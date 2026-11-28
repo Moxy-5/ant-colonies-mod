@@ -70,6 +70,19 @@ public class BoneMeshRenderer<T extends Entity & GeoAnimatable> extends GeoEntit
         super.applyRotations(entity, poseStack, ageInTicks, rotationYaw, partialTick, nativeScale);
     }
 
+    /**
+     * The model's own draw scale across and up (GeckoLib's {@code withScale}). GeckoLib has already put it on the
+     * frame when it posts its "before drawing" event, so a turn made there in blocks at the animal's place (the savanna
+     * mod's crocodile rolling what it holds, review R4-26) takes it off first and puts it back after.
+     */
+    public float modelScaleWidth() {
+        return scaleWidth;
+    }
+
+    public float modelScaleHeight() {
+        return scaleHeight;
+    }
+
     /** The in-between time this kind is drawn at in a film (the insects have their own: {@link AntRenderer}). */
     protected float filmPartial(float gamePartial) {
         return FilmDirector.animalPartial(gamePartial);

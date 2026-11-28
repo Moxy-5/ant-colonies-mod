@@ -496,6 +496,153 @@ def pitch(deg):
     return [-deg, 0.0, 0.0]
 
 
+# --- clip changes: one pose written one way (BUGS 427, 2026-11-28) ---------------------------------------------------
+# GeckoLib eases each of a bone's three angles straight from the number the old clip left to the new clip's first
+# number. A turn has many ways to be written: any angle plus a whole turn, and (x - 180, 180 - y, z - 180) for
+# (x, y, z). A maker that keeps each clip's numbers smooth from its own start can end one clip a whole turn on from
+# where the next begins, and the part then spins round through the blend (the bullfrog's feet, BUGS 249 and 427).
+# align_turns writes each clip's track of a bone the way that wastes least turning over the clip changes the game
+# makes; the poses themselves stay exactly as made.
+def _qmul(a, b):
+    return (a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3], a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+            a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1], a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0])
+
+
+def _quat(r):
+    """euler(r) as a unit quaternion (w, x, y, z)."""
+    hx, hy, hz = (math.radians(-r[0]) / 2, math.radians(r[1]) / 2, math.radians(-r[2]) / 2)
+    return _qmul(_qmul((math.cos(hz), 0.0, 0.0, math.sin(hz)), (math.cos(hy), 0.0, math.sin(hy), 0.0)),
+                 (math.cos(hx), math.sin(hx), 0.0, 0.0))
+
+
+def _qangle(a, b):
+    return math.degrees(2.0 * math.acos(min(1.0, abs(sum(x * y for x, y in zip(a, b))))))
+
+
+def blend_waste(rest, a, b, steps=12):
+    """How much further a bone turns through GeckoLib's blend from clip value a to clip value b (each angle eased
+    straight from number to number, the bone's rest turn added) than the real turn between the two poses, in degrees:
+    about 0 when the numbers take the short way, about 360 when one pose is written a whole turn on from the other."""
+    qs = [_quat([r + x + (y - x) * k / steps for r, x, y in zip(rest, a, b)]) for k in range(steps + 1)]
+    return sum(_qangle(p, q) for p, q in zip(qs, qs[1:])) - _qangle(qs[0], qs[-1])
+
+
+def same_turn(v, way, rest=(0.0, 0.0, 0.0)):
+    """Clip value v of a bone turned rest at rest, written another way that is the same turn: way = (flip, kx, ky, kz),
+    flip for the whole turn (rest + v) written (x - 180, 180 - y, z - 180), then whole turns added to each angle."""
+    x, y, z = v
+    if way[0]:
+        x, y, z = x - 180.0, 180.0 - 2.0 * rest[1] - y, z - 180.0
+    return [x + 360.0 * way[1], y + 360.0 * way[2], z + 360.0 * way[3]]
+
+
+def _then(w1, w2):
+    """The way w1 then the way w2, as one way (two flips undo each other but for half a turn back on x and z each)."""
+    both = 1 if w1[0] and w2[0] else 0
+    return (w1[0] != w2[0], w1[1] + w2[1] - both, (-w1[2] if w2[0] else w1[2]) + w2[2], w1[3] + w2[3] - both)
+
+
+WAYS = [(f, kx, ky, kz) for f in (False, True) for kx in (-1, 0, 1) for ky in (-1, 0, 1) for kz in (-1, 0, 1)]
+SAME = (False, 0, 0, 0)
+
+
+def _keys(track):
+    return sorted(track, key=float)
+
+
+def _value(entry):
+    return entry['vector'] if isinstance(entry, dict) else entry
+
+
+def _track_at(track, t):
+    if track is None:
+        return [0.0, 0.0, 0.0]
+    ks = _keys(track)
+    ts = [float(k) for k in ks]
+    if t <= ts[0]:
+        return list(_value(track[ks[0]]))
+    for i in range(1, len(ts)):
+        if t <= ts[i]:
+            f = (t - ts[i - 1]) / (ts[i] - ts[i - 1])
+            return [x + (y - x) * f for x, y in zip(_value(track[ks[i - 1]]), _value(track[ks[i]]))]
+    return list(_value(track[ks[-1]]))
+
+
+def _left_at(c):
+    """The moments the game may leave a clip at: a loop at any of four, a played clip at its end."""
+    n = float(c.get('animation_length', 1.0))
+    return [n * i / 4 for i in range(4)] if c.get('loop') is True else [n]
+
+
+def align_turns(clips, rest, changes, anchor='idle', report=None):
+    """Rewrites each clip's turn tracks the way (same_turn) that wastes least turning over the clip changes listed
+    ((from, to) pairs, as a body plan's checks.switches), the poses unchanged. clips: name -> a made clip (clip()'s
+    dict); rest: bone -> its rest turn; anchor: the clip kept as it is (any one would do: only how the clips stand to
+    each other counts). Each bone on its own: from the clips as made, a clip, or two joined by a change together, is
+    written another way while that lowers the summed waste (blend_waste, the old clip left at each moment the game may
+    leave it). A clip change whose two poses truly lie far apart still turns far; only the turning past the real turn
+    is taken away. report: a list to which a line is added for each bone whose tracks were rewritten."""
+    out = copy.deepcopy(clips)
+    bones = sorted({b for c in clips.values() for b, ch in c.get('bones', {}).items() if 'rotation' in ch})
+    for bone in bones:
+        tracks = {n: c.get('bones', {}).get(bone, {}).get('rotation') for n, c in clips.items()}
+        free = sorted(n for n, tr in tracks.items() if tr is not None and n != anchor)
+        edges = [(a, b) for a, b in changes if a in clips and b in clips and (a in free or b in free)]
+        if not edges:
+            continue
+        r = list(rest.get(bone, [0.0, 0.0, 0.0]))
+        ends = {n: [_track_at(tracks[n], t) for t in _left_at(clips[n])] for n in clips}
+        first = {n: _track_at(tracks[n], 0.0) for n in clips}
+        way = {n: SAME for n in clips}
+        memo = {}
+
+        def cost(e):
+            a, b = e
+            key = (e, way[a], way[b])
+            if key not in memo:
+                fb = same_turn(first[b], way[b], r)
+                memo[key] = max(blend_waste(r, same_turn(v, way[a], r), fb) for v in ends[a])
+            return memo[key]
+
+        def total(names):
+            return sum(cost(e) for e in edges if e[0] in names or e[1] in names)
+
+        moves = [(n,) for n in free] + sorted({tuple(sorted(e)) for e in edges if e[0] in free and e[1] in free
+                                               and e[0] != e[1]})
+        better = True
+        while better:
+            better = False
+            for group in moves:
+                was = {n: way[n] for n in group}
+                best, pick = total(group), SAME
+                for d in WAYS:
+                    if d == SAME:
+                        continue
+                    for n in group:
+                        way[n] = _then(was[n], d)
+                    s = total(group)
+                    if s < best - 0.5:
+                        best, pick = s, d
+                    for n in group:
+                        way[n] = was[n]
+                if pick != SAME:
+                    for n in group:
+                        way[n] = _then(was[n], pick)
+                    better = True
+        moved = {n: w for n, w in way.items() if w != SAME}
+        for n, w in moved.items():
+            tr = out[n]['bones'][bone]['rotation']
+            for k in tr:
+                v = [round(x, 3) for x in same_turn(_value(tr[k]), w, r)]
+                if isinstance(tr[k], dict):
+                    tr[k]['vector'] = v
+                else:
+                    tr[k] = v
+        if moved and report is not None:
+            report.append(f'{bone}: ' + ', '.join(f'{n} {w}' for n, w in sorted(moved.items())))
+    return out
+
+
 # --- round parts (from the Nile monitor) -----------------------------------------------------------------------------
 def rounded(cubes, cx, cy, rw, rh, z0, z1, part):
     """A round cross-section from z0 to z1, rw wide and rh tall (radii): a wide box, a tall box and one between (an
@@ -1483,5 +1630,22 @@ if __name__ == '__main__':
     assert len(ebones) == 5 and ebones[1]['name'] == 'eye_left'
     tbones = bird_talon_foot(1, 'left', 'leg_lower_left', (3.0, 1.5, 0.0))
     assert len(tbones) == 9 and tbones[0]['name'] == 'leg_foot_left'
+    # 6. One pose written one way (BUGS 427): every other writing is the same turn (on a bone turned at rest too), a
+    # whole turn written on wastes a whole turn, and align_turns writes it back without moving any pose
+    import random
+    rnd = random.Random(7)
+    for _ in range(200):
+        r0 = [rnd.uniform(-90, 90) for _ in range(3)]
+        v0 = [rnd.uniform(-200, 200) for _ in range(3)]
+        w0 = rnd.choice(WAYS)
+        assert _qangle(_quat(vadd(r0, v0)), _quat(vadd(r0, same_turn(v0, w0, r0)))) < 1e-3, (r0, v0, w0)
+        w1 = rnd.choice(WAYS)
+        assert max(abs(x - y) for x, y in zip(same_turn(same_turn(v0, w0, r0), w1, r0),
+                                               same_turn(v0, _then(w0, w1), r0))) < 1e-6
+    assert blend_waste([0, 0, 0], [0, 0, 0], [0, 0, 360]) > 350 and blend_waste([0, 0, 0], [0, 0, 10], [0, 0, 190]) < 1
+    two = {'idle': clip(1.0, lambda t: {'foot': {'rotation': [0, 20 * t, 3.0]}}, 4),
+           'climb': clip(1.0, lambda t: {'foot': {'rotation': [0, 10.0, -360.0 + 30 * t]}}, 4, 'hold')}
+    fixed = align_turns(two, {'foot': [5.0, 30.0, 0.0]}, [('idle', 'climb'), ('climb', 'idle')])
+    assert all(abs(v[2] - 30 * float(k)) < 1e-6 for k, v in fixed['climb']['bones']['foot']['rotation'].items())
     print('model_parts: rot_cube, world_point, mane_layer, padded_paw, feline_mouth, fur_grain, stamp_2d, '
-          'feather_grain, feather_fan, bird_beak, bird_eye, bird_talon_foot all check out')
+          'feather_grain, feather_fan, bird_beak, bird_eye, bird_talon_foot, same_turn, align_turns all check out')

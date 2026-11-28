@@ -110,9 +110,11 @@ public class BullfrogEntity extends Animal implements GeoEntity, HasLife {
     /** The hop clip's flight (seconds, at speed 1: from 0.12 to 0.6 of its 0.8 s) and the real flight (ticks). */
     static final double HOP_CLIP_FLIGHT = 0.384, HOP_FLIGHT_TICKS = 7.0;
     /**
-     * After landing it stays in its hop this many ticks, the clip's landing (from 0.6 to 0.8 of it, at the clip's
-     * speed: 3 ticks) folding it up; landing stops its slide (the polish's step 1: the course found each landing slid on
-     * in the walk clip for 8 ticks, its feet jumping at both clip changes).
+     * After landing it stays in its hop this many ticks; landing stops its slide (the polish's step 1: the course found
+     * each landing slid on in the walk clip for 8 ticks, its feet jumping at both clip changes). Not the clip's landing
+     * (measured 2026-11-28, BUGS 253): that runs from 0.48 s to the clip's end at 0.8 s, about 6 ticks at the clip's
+     * speed, and the clip starts after the controller's 3-tick blend in, so the hop ends with its clip at about 0.44 s
+     * and the blend into sitting does the landing (the hind feet through the ground).
      */
     static final int HOP_SETTLE = 3;
     /** How much of its sideways speed a landing keeps (frogs land and stop). */
@@ -969,6 +971,16 @@ public class BullfrogEntity extends Animal implements GeoEntity, HasLife {
 
     private static final java.util.Map<String, RawAnimation> FILM_CLIPS = new java.util.HashMap<>();
     private int animatedActionId = -1;
+    /**
+     * The client tick its drawn action last changed at, and how long after that it is not drawn walking (BUGS 253,
+     * 2026-11-28): Minecraft eases a mob it draws to each place the server sends over 3 ticks, so when a hop ends the
+     * drawn frog is still sliding to where it landed for a tick or so after the server has stopped it. Read as walking,
+     * that slide played the walk at its fastest for a tick after nearly every hop (the course: a flicker of the walk
+     * between each hop and sitting). The same holds after any action that moved it (a lunge, a climb out).
+     */
+    private int animatedActionAt;
+    private byte animatedAction = -1;
+    private static final int DRAWN_CATCH_UP = 3;
 
     private static final RawAnimation BLINK_CLIP = RawAnimation.begin().thenPlay("blink");
     /** The blink clip's length (ticks, its 0.3 s), and the wait between blinks (ticks: 4 to 10 s; my picks). */
@@ -1016,6 +1028,10 @@ public class BullfrogEntity extends Animal implements GeoEntity, HasLife {
             return state.setAndContinue(DEATH);
         }
         int id = entityData.get(DATA_ACTION_ID);
+        if (action() != animatedAction) {       // (an action's end changes no id: counted from here)
+            animatedAction = action();
+            animatedActionAt = tickCount;
+        }
         if (id != animatedActionId) {
             animatedActionId = id;
             if (action() != AIM) {
@@ -1077,7 +1093,7 @@ public class BullfrogEntity extends Animal implements GeoEntity, HasLife {
             }
             return state.setAndContinue(FLOAT);
         }
-        if (speed > 0.002 && onGround()) {
+        if (speed > 0.002 && onGround() && tickCount - animatedActionAt > DRAWN_CATCH_UP) {
             player.setAnimationSpeed(Mth.clamp(speed / (WALK_CLIP_PACE * size), 0.5, 3.0));
             return state.setAndContinue(WALK);
         }

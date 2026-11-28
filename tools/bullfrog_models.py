@@ -26,6 +26,7 @@ Read off the side photo on a model-pixel grid (13.9 photo pixels a model pixel):
   back under it to the heel, the foot forward again, flat and webbed with five toes (the user's detailed webbed foot
   comes later).
 """
+import json
 import math
 import sys
 from pathlib import Path
@@ -683,7 +684,7 @@ def workshop_look():
 #   dug      dug in: still, only the throat and eyes moving.
 #   dig_out  pushes up out of the ground and shakes off.
 from model_parts import (clip as _sample, smooth, turn_x, turn_y, turn_z, mat_vec, vadd, unit, blend_turn, cross,  # noqa: E402
-                         from_axes,
+                         from_axes, align_turns,
                          animations, geo, game_faces, write_assets)
 
 BODY_PIVOT = (0.0, 6.0, 0.0)
@@ -1281,7 +1282,16 @@ def clips():
             p[f'lid_rim_{side}'] = {'position': [0.0, round(LID_RISE * shut, 3), 0.0]}
         return p
     make('blink', BLINK_LEN, blink, 60, False)
-    return out
+    # one pose written one way at every clip change the game makes (BUGS 427, 2026-11-28): each clip's numbers are
+    # smooth from its own start, so the climb out ended its feet a whole turn on from the idle, and the swim's and the
+    # float's feet were 360 apart; the turns are rewritten (the poses unchanged) the way that wastes least turning over
+    # the plan's clip changes. The hind foot truly goes once round over into the water, swim, climb out, sit (in over
+    # its toes, out round the side), so one turn is left: on the changes into the swim, the leap's and the hop's dive
+    # (a 153-degree roll of the foot taken the other way round, 70 further) and the clasp's (rare).
+    plan = json.loads((Path(__file__).resolve().parent.parent / 'savanna/src/main/resources/assets/antcolonies/body_plans'
+                       / 'bullfrog.json').read_text(encoding='utf-8'))
+    rest = {b['name']: b.get('rotation', [0.0, 0.0, 0.0]) for b in model()}
+    return align_turns(out, rest, [tuple(p) for p in plan['checks']['switches']])
 
 
 def WORKSHOP_CLIPS():
