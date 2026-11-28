@@ -96,6 +96,55 @@ public final class BuffaloGoals {
         return HomeGroup.dicePoint(home, bout, SPOT_DICE, across / 2.0 + SPOT_NEAR, SPOT_SPREAD);
     }
 
+    /**
+     * The herd's place for a part of the day keeps this far from a kill (a buffalo carcass with meat on it: lions, later
+     * hyenas and vultures, feed there; blocks, from the place's middle), so its stands are about 18 or more from it, and
+     * it is checked this often (ticks; the hunt rework, 2026-11-28: a cow grazed 3.5 blocks from the lions feeding on her
+     * calf). My picks.
+     */
+    static final double KILL_PLACE = 28.0;
+    static final int KILL_CHECK = 20;
+
+    /** The nearest kill (a buffalo carcass with meat on it) within this of a place (blocks, flat), or null. */
+    @Nullable
+    static RemainsEntity killNear(Level level, Vec3 place, double reach) {
+        RemainsEntity best = null;
+        double bestGap = reach;
+        for (RemainsEntity r : level.getEntitiesOfClass(RemainsEntity.class, new net.minecraft.world.phys.AABB(place, place).inflate(reach, 16.0, reach),
+                r -> r.isAlive() && r.kind() == RemainsEntity.Kind.BUFFALO && r.bitesLeft() > 0)) {
+            double gap = flat(place, r.getX(), r.getZ());
+            if (gap < bestGap) {
+                best = r;
+                bestGap = gap;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * A place for the herd, moved off a kill: one within {@link #KILL_PLACE} of a kill goes straight on away from it (the
+     * way the place lies from it; a place on it, the way it lies from the pan) to {@link #KILL_PLACE} from it, so the herd
+     * walks away from the kill, never past it. Every mate works out the same from the same world.
+     */
+    static Vec3 clearOfKills(Level level, BlockPos home, Vec3 place) {
+        RemainsEntity kill = killNear(level, place, KILL_PLACE);
+        if (kill == null) {
+            return place;
+        }
+        double dx = place.x - kill.getX(), dz = place.z - kill.getZ(), len = Math.sqrt(dx * dx + dz * dz);
+        if (len < 3.0) {
+            dx = place.x - (home.getX() + 0.5);
+            dz = place.z - (home.getZ() + 0.5);
+            len = Math.sqrt(dx * dx + dz * dz);
+            if (len < 1.0E-3) {
+                dx = 1.0;
+                dz = 0.0;
+                len = 1.0;
+            }
+        }
+        return new Vec3(kill.getX() + dx / len * KILL_PLACE, place.y, kill.getZ() + dz / len * KILL_PLACE);
+    }
+
     /** A mate's own spot round a place: its order in the herd turned by the golden angle, this far out (blocks). */
     static Vec3 offset(int rank, double radius) {
         return HomeGroup.offset(rank, radius);
@@ -189,6 +238,8 @@ public final class BuffaloGoals {
         private int grazesLeft, drinksLeft, upAt;
         /** Whether the last thing on its stand was a graze (a little thing may follow), and whether it has just got up. */
         private boolean grazed, justUp;
+        /** The part of the day ({@link #key}) whose place it last moved off a kill. */
+        private long leftKill = Long.MIN_VALUE;
 
         DayGoal(BuffaloEntity b) {
             this.b = b;
@@ -216,6 +267,23 @@ public final class BuffaloGoals {
             trip.drop();
             going = TRIP;
             stepFrom = null;
+            leaveKill(b.tickCount);                     // (after a flight or a fight: never back to a kill's side)
+        }
+
+        /**
+         * Its place has a kill near it now (a mate killed there): the part of the day begins again, every mate setting off at
+         * once, its place moved off the kill ({@link #clearOfKills}).
+         */
+        private void leaveKill(int now) {
+            // (a place moved off a kill is KILL_PLACE from it: the margin keeps it from moving again; once a part of the day,
+            // so two kills near each other never push the herd back and forth)
+            if (act == null || centre == null || leftKill == key() || killNear(b.level(), centre, KILL_PLACE - 2.0) == null) {
+                return;
+            }
+            begin(act, bout, now);
+            leftKill = key();
+            departAt = now;
+            grazeOn = false;
         }
 
         @Override
@@ -241,6 +309,8 @@ public final class BuffaloGoals {
             long nowBout = boutAt(time);
             if (nowAct != act || nowBout != bout) {
                 begin(nowAct, nowBout, now);
+            } else if ((now + b.getId()) % KILL_CHECK == 0) {
+                leaveKill(now);
             }
             if (now < waitUntil) {
                 return;
@@ -387,7 +457,11 @@ public final class BuffaloGoals {
             int rank = b.rank();
             drinkFacing = null;
             drinksLeft = 0;
-            if (act == Act.MIDDAY) {
+            if (act == Act.MIDDAY && killNear(b.level(), Vec3.atBottomCenterOf(home), KILL_PLACE) != null) {
+                // a kill by its pan: the herd lies up at its morning's grazing place, off the kill, without a drink today
+                centre = clearOfKills(b.level(), home, grazeCentre(home, b.homeAcross(), bout));
+                spot = centre.add(offset(rank, LIE_RADIUS));
+            } else if (act == Act.MIDDAY) {
                 centre = Vec3.atBottomCenterOf(home);
                 if (!b.level().hasChunkAt(home)) {
                     return false;
@@ -401,7 +475,7 @@ public final class BuffaloGoals {
                 // no water in its pan (or no pan): it lies down round its home without drinking
                 spot = centre.add(offset(rank, b.homeAcross() / 2.0 + LIE_RADIUS));
             } else {
-                centre = grazeCentre(home, b.homeAcross(), bout);
+                centre = clearOfKills(b.level(), home, grazeCentre(home, b.homeAcross(), bout));
                 spot = centre.add(offset(rank, act == Act.GRAZE ? GRAZE_RADIUS : LIE_RADIUS));
             }
             int r = Mth.ceil(STAND_REACH);
@@ -830,7 +904,7 @@ public final class BuffaloGoals {
     }
 
     public enum Temper {
-        NONE, WATCH, WARN, CHARGE, CALM, BUNCH, FLEE
+        NONE, WATCH, WARN, CHARGE, CALM, BUNCH, FLEE, RETREAT
     }
 
     /** A player (not in creative, not a spectator) is noticed this near, crouching this near (blocks); watched up to this long (ticks). */
@@ -875,6 +949,14 @@ public final class BuffaloGoals {
      */
     static final double BUNCH_RADIUS = 2.5, BUNCH_THERE = 1.0, BUNCH_CLOSE = 2.0;
     static final int BUNCH_TICKS = 400;
+    /**
+     * A fight with lions over (the mate it fought for dead, or no lion on it any more), it trots off to this far from the
+     * lion it fought (blocks), at most this long (ticks): it never stands its ground among lions at their kill (the user,
+     * 2026-11-28, through Neon's hunt notes). Then its day takes it on, its herd's place moved off the kill
+     * ({@link #KILL_PLACE}). My picks.
+     */
+    static final double RETREAT_TO = 16.0;
+    static final int RETREAT_TICKS = 300;
     /** How fast it turns to face what it watches and what it butts (degrees a tick). */
     static final float WATCH_TURN = 6.0F, BUTT_TURN = 12.0F;
     /** A chase's route is renewed this often (ticks); after one that does not reach its target, only after this long. */
@@ -923,8 +1005,14 @@ public final class BuffaloGoals {
         /** The players it warned and watched (the shared {@link WarnMemory}). */
         private final WarnMemory memory = new WarnMemory(WARN_MEMORY);
 
-        /** What the moment calls for: a stage, at whom, whether for a hurt, and (bunching) where. */
-        private record Call(Temper stage, LivingEntity target, boolean revenge, @Nullable Vec3 bunchAt) {
+        /**
+         * What the moment calls for: a stage, at whom, whether for a hurt, (bunching) where, and (fleeing) whether it saw
+         * the hunter itself (a flight taken from a mate's is not passed on: no herd keeps itself running).
+         */
+        private record Call(Temper stage, LivingEntity target, boolean revenge, @Nullable Vec3 bunchAt, boolean saw) {
+            Call(Temper stage, LivingEntity target, boolean revenge, @Nullable Vec3 bunchAt) {
+                this(stage, target, revenge, bunchAt, false);
+            }
         }
 
         TemperGoal(BuffaloEntity b) {
@@ -966,6 +1054,7 @@ public final class BuffaloGoals {
             target = null;
             b.temper = Temper.NONE;
             b.temperOn = null;
+            b.sawHunter = false;
         }
 
         @Override
@@ -1002,21 +1091,34 @@ public final class BuffaloGoals {
                 return new Call(Temper.CHARGE, foe, true, null);
             }
             for (BuffaloEntity m : b.mates()) {             // nearest first
-                LivingEntity mateFoe = m.isAlive() ? m.angryAt() : null;
-                if (mateFoe == null || m.hurtAt() == null) {
+                if (!m.isAlive()) {
+                    continue;
+                }
+                // a lion on it now (leaping onto it or holding it: the hunt rework, 2026-11-28, so a calf's mother turns on
+                // the lion at its leap, not only at its first bite), else whoever hurt it lately
+                LivingEntity mateFoe = m.lionOn();
+                Vec3 where = mateFoe != null ? m.position() : m.hurtAt();
+                if (mateFoe == null) {
+                    mateFoe = m.angryAt();
+                }
+                if (mateFoe == null || where == null) {
                     continue;
                 }
                 if (b.life().isMale() || b.motherOf(m)) {
                     if (b.distanceTo(mateFoe) <= followRange()) {
-                        return new Call(Temper.CHARGE, mateFoe, true, null);    // the bull, and a hurt calf's mother
+                        return new Call(Temper.CHARGE, mateFoe, true, null);    // the bull, and the calf's mother
                     }
                 } else {
-                    return new Call(Temper.BUNCH, mateFoe, true, m.hurtAt().add(offset(b.rank(), BUNCH_RADIUS)));
+                    return new Call(Temper.BUNCH, mateFoe, true, where.add(offset(b.rank(), BUNCH_RADIUS)));
                 }
             }
-            LionEntity hunter = nearestLion(BuffaloEntity.LION_GALLOP_SEEN, lion -> (lion.stalking() || lion.galloping()) && b.seesLion(lion));
+            LionEntity hunter = seenHunter();
             if (hunter != null) {
-                return new Call(Temper.FLEE, hunter, false, null);     // a hunting lion seen: the herd runs (lion step 2)
+                return new Call(Temper.FLEE, hunter, false, null, true);    // a hunting lion seen: the herd runs (lion step 2)
+            }
+            LionEntity fright = matesFright();
+            if (fright != null) {
+                return new Call(Temper.FLEE, fright, false, null);          // a mate bolts from a lion it saw: it runs too
             }
             Player p = b.level().getNearestPlayer(b.getX(), b.getY(), b.getZ(), WATCH_REACH, e -> e instanceof Player q && notices(q));
             if (p == null) {
@@ -1053,6 +1155,28 @@ public final class BuffaloGoals {
             return lion != null ? new Call(Temper.WATCH, lion, false, null) : null;
         }
 
+        /** The nearest hunting lion (creeping or galloping) it sees, or null. */
+        @Nullable
+        private LionEntity seenHunter() {
+            return nearestLion(BuffaloEntity.LION_GALLOP_SEEN, lion -> (lion.stalking() || lion.galloping()) && b.seesLion(lion));
+        }
+
+        /**
+         * The lion a mate is running from, if that mate saw it itself and is not held (the hunt rework, 2026-11-28: with the
+         * blind wedge behind, a buffalo facing away would graze on while its herd bolts; real herds stampede together), and
+         * the lion still hunts (crouched or galloping); null if none.
+         */
+        @Nullable
+        private LionEntity matesFright() {
+            for (BuffaloEntity m : b.mates()) {
+                if (m.isAlive() && m.temper() == Temper.FLEE && m.sawHunter && m.holders() == 0 && m.temperOn() instanceof LionEntity lion
+                        && lion.isAlive() && (lion.stalking() || lion.galloping() || lion.frozen())) {
+                    return lion;
+                }
+            }
+            return null;
+        }
+
         /** The nearest living lion within reach that passes the test, or null. */
         @Nullable
         private LionEntity nearestLion(double reach, java.util.function.Predicate<LionEntity> test) {
@@ -1083,7 +1207,7 @@ public final class BuffaloGoals {
                 case FLEE -> revenge ? 6 : 2;              // held, pulling away, over all; seeing a hunter, under a hurt mate's call
                 case CHARGE -> revenge ? 5 : 3;
                 case BUNCH -> 4;
-                case CALM -> 3;
+                case CALM, RETREAT -> 3;                   // the end of a fight: only a hurt (its own or a mate's) cuts in
                 case WARN -> 2;
                 case WATCH -> 1;
                 case NONE -> 0;
@@ -1102,6 +1226,7 @@ public final class BuffaloGoals {
             b.getNavigation().stop();
             b.temper = stage;
             b.temperOn = target;
+            b.sawHunter = c.saw();
         }
 
         private void end() {
@@ -1134,6 +1259,7 @@ public final class BuffaloGoals {
                 case CALM -> calm();
                 case BUNCH -> bunch();
                 case FLEE -> flee();
+                case RETREAT -> retreat();
                 default -> {
                 }
             }
@@ -1159,7 +1285,11 @@ public final class BuffaloGoals {
                 return;
             }
             if (!held && ticks % 10 == 0) {
-                LionEntity hunter = nearestLion(BuffaloEntity.LION_GALLOP_SEEN, lion -> (lion.stalking() || lion.galloping()) && b.seesLion(lion));
+                LionEntity hunter = seenHunter();
+                b.sawHunter = hunter != null;
+                if (hunter == null) {
+                    hunter = matesFright();                 // still running with its herd
+                }
                 if (hunter == null) {
                     end();
                     return;
@@ -1356,10 +1486,59 @@ public final class BuffaloGoals {
         }
 
         private void toCalm() {
+            if (target instanceof LionEntity) {
+                stage = Temper.RETREAT;                     // a fight with lions over: off, never standing among them
+                ticks = 0;
+                repath = 0;
+                b.temper = Temper.RETREAT;
+                b.getNavigation().stop();
+                return;
+            }
             stage = Temper.CALM;
             ticks = 0;
             b.temper = Temper.CALM;
             b.getNavigation().stop();
+        }
+
+        /**
+         * RETREAT: a fight with lions over, it trots straight off from the lions near it (their middle) until none is within
+         * {@link #RETREAT_TO}, at most {@link #RETREAT_TICKS}; then its day (its herd's place moved off the kill,
+         * {@link DayGoal}).
+         */
+        private void retreat() {
+            if (ticks > RETREAT_TICKS) {
+                end();
+                return;
+            }
+            double sx = 0, sz = 0;
+            int n = 0;
+            for (LionEntity lion : b.level().getEntitiesOfClass(LionEntity.class, b.getBoundingBox().inflate(RETREAT_TO, 4.0, RETREAT_TO), LionEntity::isAlive)) {
+                if (flat(b.position(), lion.getX(), lion.getZ()) < RETREAT_TO) {
+                    sx += lion.getX();
+                    sz += lion.getZ();
+                    n++;
+                }
+            }
+            if (n == 0) {
+                end();
+                return;
+            }
+            byte d = b.doing();
+            if (d == BuffaloEntity.MOOD_ALERT || d == BuffaloEntity.MOOD_ANGRY || d == BuffaloEntity.GRAZE) {
+                b.setDoing(BuffaloEntity.CALM);
+            }
+            if (d != BuffaloEntity.CALM || --repath > 0) {
+                return;                                     // a butt plays out first
+            }
+            repath = 20;
+            double ax = b.getX() - sx / n, az = b.getZ() - sz / n, len = Math.sqrt(ax * ax + az * az);
+            if (len < 1.0E-3) {
+                ax = -Mth.sin(b.getYRot() * Mth.DEG_TO_RAD);
+                az = Mth.cos(b.getYRot() * Mth.DEG_TO_RAD);
+                len = 1.0;
+            }
+            double out = RETREAT_TO + 2.0;
+            b.getNavigation().moveTo(sx / n + ax / len * out, b.getY(), sz / n + az / len * out, BuffaloEntity.TROT);
         }
 
         /** CALM: it stands its ground facing them ({@code mood_angry}, a pawing) for {@link #CALM_TICKS}, then back to its day. */

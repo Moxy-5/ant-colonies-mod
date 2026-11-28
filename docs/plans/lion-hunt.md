@@ -150,3 +150,44 @@ big kill.
 - **Not done (minor):** the carcass's hitbox is the fish remains' small box (the monitor eats at its middle; a player
   breaks it only there); a calf can be born into water; two prides on one herd may both take the rump; a calf with no cow
   left stands still.
+
+## The hunt rework (2026-11-28, built; the user's notes through Neon, "Option 1": the hunt AI first, then Neon's one animation pass)
+The user, watching hunts: lions crept up straight in front of a buffalo's face and were ignored while freezing on short
+grass; the mother stood still between the lions while they took her calf, and stood by the carcass during the feast.
+The film's recording (`run-film/screenshots/lion_hunt`, 2026-11-28 morning) showed it exactly: the lionesses crept at the
+cow's face to 4 blocks unseen; she stared (`mood_alert`) through 3 s of leaps; she butted one lioness only after the calf
+was bitten; with it dead she stood 1.6 blocks from the carcass for 10 s (CALM), then grazed 3.5 blocks from the feeding
+lions. Fixed with today's clips (all numbers my picks):
+- **Sight** (`BuffaloEntity.seesLion`, still the one rule): a buffalo sees round 110 degrees each side of where its head
+  points; the wedge behind (140 degrees) is blind to any lion but a galloping one (heard all round). A creeping lion is
+  seen within 12 in its view with its head up, 6 in cover (tall grass, large fern, tall dry grass, reeds: the block tag
+  `lion_cover`); a frozen one within 6 in its view in the open with its head up (never in cover). Neon asked a 140 degree
+  view: at that a lion walking beside a buffalo's shoulder would go unseen, so 220. The stalking lion freezes by the
+  same rule (`creepSeen`): behind a buffalo it creeps on. Darkness left out: the dusk try runs mostly after dark, so a
+  darkness rule would hide the head-on approach again.
+- **The approach** (SPREAD): start spots behind the herd (its headings added and turned round; the prey's own when they
+  cancel), fanned by rank as before; of the spot and 12 and 24 degrees either side, the one with the most cover on its
+  line to the prey; kept unless the herd turns 45 degrees. A lion walks round the herd at 20 blocks to it (its next point
+  at most 45 degrees round), never across it; lionesses whose spots lie either way go round both sides.
+- **The herd's answer:** a lion on a buffalo (leaping onto it: a strike rides its prey from its start; or holding it) is
+  what its mates see: the calf's mother and the bull charge that lion at once (before, only at the first bite), the cows
+  bunch round it. A buffalo running from a lion it saw makes its mates run too (only one step on: a flight taken from a
+  mate's is not passed on, so no herd keeps itself running). A fight with lions ends in RETREAT (no CALM among them): it
+  trots off from the lions near it until none is within 16 (at most 15 s).
+- **After the kill:** the herd's place for each part of the day keeps 28 from a fresh buffalo carcass (meat on it): a
+  place nearer moves straight on away from the kill (`BuffaloGoals.clearOfKills`), every mate working out the same, all
+  setting off at once; checked once a second and whenever the day goal starts again (after a flight or a fight); once a
+  part of the day, so two kills never push a herd back and forth. A kill by the pan: the herd lies up at its grazing
+  place at midday, without a drink that day.
+- **The scene** (`LionScenes.duskHunt`, the film `tools/film/lion_hunt.film`): the herd moved to the field's middle so
+  the lionesses can go round it, and a second cow 7 blocks north facing east, so they come from behind the calf into her
+  view and freeze while her head is up.
+- **Tests:** `aBuffaloSeesACrouchedLionOnlyInItsViewAndAFrozenOneOnlyNearInTheOpen`,
+  `aLionOnACalfBringsItsMotherAtOnceAndHerFightEndsInARetreat`, `aHerdMovesItsGrazingPlaceOffAKillAndKeepsClearOfIt`;
+  the dusk hunt also checks that two or more lionesses start their stalk out of the mother's view, that she charges
+  within a second of a lion getting on her calf, never stands her ground (CALM) after, and is 12 or more from the kill at
+  the end; the freeze test's herd faces away from the lioness, one cow watching her way.
+- **Not done (ideas):** the herd bunching and facing a lion it spots far off (calves inside) before bolting; the "wings and
+  centre" of real lionesses (wings drive the prey toward a waiting centre); wind and scent; cows (not the mother)
+  joining the mob; Neon's animation pass (`cling`, `drag`, `pant`, the hold jaw, the buffalo's charge and calf gaits,
+  feast spacing) after the film.

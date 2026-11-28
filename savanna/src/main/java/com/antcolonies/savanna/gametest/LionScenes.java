@@ -39,6 +39,7 @@ public final class LionScenes {
             DuskHunt hunt = duskHunt(level, corner);
             hunt.cow().setCustomName(Component.literal("film-cow"));
             hunt.calf().setCustomName(Component.literal("film-calf"));
+            hunt.lookout().setCustomName(Component.literal("film-cow-2"));
             String[] names = {"film-elder", "film-lioness-2", "film-lioness-3", "film-male", "film-cub"};
             for (int i = 0; i < hunt.pride().size(); i++) {
                 hunt.pride().get(i).setCustomName(Component.literal(names[i]));
@@ -78,15 +79,18 @@ public final class LionScenes {
     }
 
     /**
-     * The dusk hunt ({@code LionHuntTests.atDuskAHungryPrideTakesACalfAndFeeds}): a 65 by 65 field, a cow and her calf at
-     * its east side (the cow kept where she is, grazing whenever calm), and a hungry pride at its west side by its den:
-     * three lionesses (the first the elder), the male and a cub. Run at 20:00.
+     * The dusk hunt ({@code LionHuntTests.atDuskAHungryPrideTakesACalfAndFeeds}): a 65 by 65 field, a cow and her calf in
+     * its middle facing west and a second cow 7 blocks north facing east (the cows kept where they are, grazing whenever
+     * calm), and a hungry pride at its west side by its den: three lionesses (the first the elder), the male and a cub.
+     * Run at 20:00.
      */
-    public record DuskHunt(BuffaloEntity cow, BuffaloEntity calf, List<LionEntity> pride) {
-        /** Each tick: the cow grazes while she is calm and untroubled (her head down: a stalk can creep up). */
+    public record DuskHunt(BuffaloEntity cow, BuffaloEntity calf, BuffaloEntity lookout, List<LionEntity> pride) {
+        /** Each tick: the cows graze while they are calm and untroubled (their heads down: a stalk can creep up). */
         public void tick() {
-            if (cow.isAlive() && cow.doing() == BuffaloEntity.CALM && cow.temper() == BuffaloGoals.Temper.NONE) {
-                cow.setDoing(BuffaloEntity.GRAZE);
+            for (BuffaloEntity b : new BuffaloEntity[] {cow, lookout}) {
+                if (b.isAlive() && b.doing() == BuffaloEntity.CALM && b.temper() == BuffaloGoals.Temper.NONE) {
+                    b.setDoing(BuffaloEntity.GRAZE);
+                }
             }
         }
     }
@@ -94,11 +98,17 @@ public final class LionScenes {
     public static DuskHunt duskHunt(ServerLevel level, BlockPos corner) {
         field(level, corner, 0, 0, 64, 64);
         BlockPos den = corner.offset(6, GROUND, 32);
-        BlockPos home = corner.offset(50, GROUND, 32);
-        BuffaloEntity cow = buffalo(level, corner, 46.5, 32.5, 90, Sex.FEMALE, false, home);
-        BuffaloEntity calf = buffalo(level, corner, 46.5, 34.5, 90, Sex.FEMALE, true, home);
+        BlockPos home = corner.offset(38, GROUND, 32);
+        // the herd in the field's middle, facing the den: the lionesses go round to come at it from behind (the hunt rework,
+        // 2026-11-28), 20 blocks out, all on the field
+        BuffaloEntity cow = buffalo(level, corner, 34.5, 32.5, 90, Sex.FEMALE, false, home);
+        BuffaloEntity calf = buffalo(level, corner, 34.5, 34.5, 90, Sex.FEMALE, true, home);
         cow.adopt(calf);
         cow.led = true;                                     // she grazes where she stands (her day would take her off the field)
+        // a second cow 7 blocks north, facing east: the herd faces both ways, so the lionesses come from behind the calf (east)
+        // into her view, freezing while her head is up
+        BuffaloEntity lookout = buffalo(level, corner, 34.5, 27.5, -90, Sex.FEMALE, false, home);
+        lookout.led = true;
         List<LionEntity> pride = new ArrayList<>();
         pride.add(lion(level, corner, SavannaEntities.LIONESS.get(), 8.5, 28.5, den, LionHunt.HUNGRY));
         pride.get(0).setElder(true);
@@ -106,7 +116,7 @@ public final class LionScenes {
         pride.add(lion(level, corner, SavannaEntities.LIONESS.get(), 8.5, 34.5, den, LionHunt.HUNGRY));
         pride.add(lion(level, corner, SavannaEntities.LION.get(), 5.5, 38.5, den, LionHunt.HUNGRY));
         pride.add(lion(level, corner, SavannaEntities.LION_CUB.get(), 4.5, 26.5, den, LionHunt.HUNGRY));
-        return new DuskHunt(cow, calf, pride);
+        return new DuskHunt(cow, calf, lookout, pride);
     }
 
     /** Stone under grass from (x0, z0) to (x1, z1). */

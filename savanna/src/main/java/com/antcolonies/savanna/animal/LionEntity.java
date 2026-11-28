@@ -674,6 +674,12 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         return doing() == STALK && tickCount - movedTick <= WALK_HOLD;
     }
 
+    /** Tests: it takes this doing as though it had just moved (creeping, walking: not standing still). */
+    void poseForTests(byte doing) {
+        setDoing(doing);
+        movedTick = tickCount;
+    }
+
     /** Whether it lies frozen flat ({@code ambush_freeze}): never seen. */
     public boolean frozen() {
         return doing() == FREEZE;
