@@ -18,7 +18,9 @@ plan has gaits, reports:
     e.g. python tools/turn_report.py run-film/screenshots/turn_lioness run-film/screenshots/lion_hunt
 
 The game is the one truth: headings, speeds and feet are measured from where each animal was drawn, a game tick apart
-(the first moment drawn in each tick), never across ticks not recorded. Writes turn_report.txt in each folder too.
+(the first picture of each client tick, its game tick from the scene's one line of moments, recording.line_up, as the
+replay page), each change divided by the time between the two pictures (their clocks: the drawn time creeps and jumps
+back; R12-81), never across ticks not recorded. Writes turn_report.txt in each folder too.
 """
 import glob
 import json
@@ -105,21 +107,32 @@ class Animal:
         # (the order's gaits, then those used by name: the lioness's stalk)
         self.gaits = list(gaits.get('order', [])) + [g for g in gaits if g not in ('order', 'about') and g not in gaits.get('order', [])]
 
-    def judge(self, ground):
-        """Each game tick's row: tick, pos, yaw, body clip, play, feet (slide of each planted foot, None lifted)."""
+    def keys(self):
+        """Each moment's clock (recording.clock): the scene's line of moments is laid from every animal's (line_up)."""
+        return [recording.clock(f) for f in self.frames]
+
+    def judge(self, ground, ticks, since):
+        """Each client tick's row (its earliest picture, as the scene's line has it): tick (the game tick the scene's
+        line gives that picture, recording.line_up's, as tools/replay.py), clock (its time in ticks, recording.clock),
+        pos, yaw, body clip, play, feet (slide of each planted foot, None lifted). ticks and since: each moment's game
+        tick and clock since the scene's last gap, from the scene's line_up.
+
+        R12-81 (2026-11-28): rows were one a raw game tick "ft" (read live off the server while the client draws, so
+        noisy; pictures stepped several ticks apart shared one) and a row's speed was the change from the row before,
+        not divided by the time between them, while the drawn time creeps 0.02 a tick and jumps back: rows 0.04 to 2.9
+        ticks apart read as one."""
         frames = self.frames
-        keys = [recording.clock(f) for f in frames]
-        _, slots, _, _, since = recording.line_up([keys], [[f.get('ft') for f in frames]])
-        feet = recording.feet(self.header, frames, recording.plan_legs(self.plan), ground, keys, [since[t] for t in slots[0]])
+        keys = self.keys()
+        feet = recording.feet(self.header, frames, recording.plan_legs(self.plan), ground, keys, since)
         self.px = recording.model_px(self.header, frames)
         first = {}
-        for j, f in enumerate(frames):
-            t = f['ft']
-            if t not in first or f.get('pt', 0.0) < frames[first[t]].get('pt', 0.0):
-                first[t] = j
+        for j, k in enumerate(keys):
+            whole = math.floor(k + 1e-6)                       # (the client's tick, as line_up counts it)
+            if whole not in first or k < keys[first[whole]]:
+                first[whole] = j
         rows = []
-        for t in sorted(first):
-            j = first[t]
+        for whole in sorted(first):
+            j = first[whole]
             f = frames[j]
             body = (f.get('clips', {}).get('body') or '- -').split(' ')
             play = (f.get('play', {}).get('body') or [None])[0]
@@ -127,16 +140,21 @@ class Animal:
             for foot in feet:
                 if foot['state'][j] in (recording.DOWN, recording.SLIDING) and foot['slide'][j] is not None:
                     planted.append(foot['slide'][j])
-            rows.append(dict(t=t, pos=f['pos'], yaw=f['yaw'], clip=body[0], easing=len(body) > 1 and body[1] == 'transitioning',
-                             play=play, planted=planted, sliding=sum(1 for s in planted if s > recording.SLIDE_PX)))
+            rows.append(dict(t=ticks[j], clock=keys[j], pos=f['pos'], yaw=f['yaw'], clip=body[0],
+                             easing=len(body) > 1 and body[1] == 'transitioning', play=play, planted=planted,
+                             sliding=sum(1 for s in planted if s > recording.SLIDE_PX)))
         self.rows = rows
         return rows
 
 
 def runs_of(rows):
-    """Lists of rows a tick apart with no teleport between (each a stretch the game was recorded through). A stretch's
-    first ticks after ticks not recorded while it moved (recording.CATCH_UP) or after a teleport (AFTER_JUMP) have no
-    speed or rate: the game eases the animal on to where the server has it there, which is no step of its own."""
+    """Lists of rows a game tick apart with no teleport between (each a stretch the game was recorded through). A
+    stretch's first ticks after ticks not recorded while it moved (recording.CATCH_UP) or after a teleport (AFTER_JUMP)
+    have no speed or rate: the game eases the animal on to where the server has it there, which is no step of its own.
+    Each row's speed (blocks a tick) and rate (degrees a tick) are its change from the row before divided by the time
+    between their pictures (their clocks; R12-81, as recording.feet and tools/pace_report.py do); turn is the degrees
+    turned between them, which a turn's angle adds up. Two pictures under a quarter tick apart (recording.MIN_DT)
+    give none: the drawing's noise over a tiny time reads as a fast move."""
     out, cur, skips, skip = [], [], [], 0
     for r in rows:
         across = math.hypot(r['pos'][0] - cur[-1]['pos'][0], r['pos'][2] - cur[-1]['pos'][2]) if cur else 0.0
@@ -154,13 +172,16 @@ def runs_of(rows):
         skips.append(skip)
     for run, skip in zip(out, skips):
         for i, r in enumerate(run):
-            if i == 0 or i <= skip:
-                r['rate'], r['speed'], r['travel'] = None, None, None
+            dt = r['clock'] - run[i - 1]['clock'] if i else 0.0
+            if i == 0 or i <= skip or dt < recording.MIN_DT:
+                r['rate'], r['turn'], r['speed'], r['travel'], r['dt'] = None, None, None, None, None
                 continue
             p = run[i - 1]
-            r['rate'] = wrap(r['yaw'] - p['yaw'])
+            r['dt'] = dt
+            r['turn'] = wrap(r['yaw'] - p['yaw'])
+            r['rate'] = r['turn'] / dt
             dx, dz = r['pos'][0] - p['pos'][0], r['pos'][2] - p['pos'][2]
-            r['speed'] = math.hypot(dx, dz)
+            r['speed'] = math.hypot(dx, dz) / dt
             r['travel'] = math.degrees(math.atan2(-dx, dz)) if r['speed'] > STILL else None   # Minecraft's yaw
     return out
 
@@ -177,8 +198,9 @@ def gait_of(rows, gaits):
     return max(pool, key=pool.get)
 
 
-def find_turns(run, rate_of):
-    """Runs of ticks turning one way at TURN_RATE or more (one quieter tick inside allowed), TURN_MIN or more in all."""
+def find_turns(run, rate_of, angle_of):
+    """Runs of ticks turning one way at TURN_RATE or more a tick (rate_of; one quieter tick inside allowed), TURN_MIN
+    or more in all (angle_of: the degrees each row turned since the one before)."""
     turns = []
     i, n = 1, len(run)
     while i < n:
@@ -199,7 +221,7 @@ def find_turns(run, rate_of):
                 continue
             break
         part = run[i:j + 1]
-        angle = sum(rate_of(x) or 0.0 for x in part)
+        angle = sum(angle_of(x) or 0.0 for x in part)
         if abs(angle) >= TURN_MIN and len(part) >= 2:
             turns.append(part)
         i = j + 1
@@ -212,9 +234,10 @@ def report_animal(a, say):
     for run in runs:                                    # the travel heading's change a tick (the path's corners)
         last = None
         for r in run:
-            r['trate'] = None if r['travel'] is None or last is None else wrap(r['travel'] - last)
+            r['tturn'] = None if r['travel'] is None or last is None else wrap(r['travel'] - last[0])
+            r['trate'] = None if r['tturn'] is None else r['tturn'] / (r['clock'] - last[1])
             if r['travel'] is not None:
-                last = r['travel']
+                last = (r['travel'], r['clock'])
     moving = [r for run in runs for r in run if r['speed'] is not None and r['speed'] > STILL]
     say(f'\n{a.name} ({a.entity}): {len(rows)} ticks recorded in {len(runs)} stretches, {len(moving)} of them moving; '
         f'a model pixel {a.px * 16:.3f} of a block / 16')
@@ -243,10 +266,12 @@ def report_animal(a, say):
     # turns
     turns = []
     for run in runs:
-        turns += find_turns(run, lambda r: r['rate'] if r['speed'] is not None and r['speed'] > STILL else None)
+        turns += find_turns(run, lambda r: r['rate'] if r['speed'] is not None and r['speed'] > STILL else None,
+                            lambda r: r['turn'])
     standing_turns = []
     for run in runs:
-        standing_turns += find_turns(run, lambda r: r['rate'] if r['speed'] is not None and r['speed'] <= STILL else None)
+        standing_turns += find_turns(run, lambda r: r['rate'] if r['speed'] is not None and r['speed'] <= STILL else None,
+                                     lambda r: r['turn'])
     say(f'  turns while moving: {len(turns)} ({len(turns) / seconds_moving * 10:.1f} every 10 s of moving); '
         f'turns standing: {len(standing_turns)}')
     found = []
@@ -258,7 +283,7 @@ def report_animal(a, say):
             continue
         plays = [r['play'] for r in part if r['clip'] == gait and r['play']]
         stride = a.clips.stride(gait, median(plays))
-        angle = sum(r['rate'] for r in part)
+        angle = sum(r['turn'] for r in part)
         slides = [s for r in part for s in r['planted']]
         sliding = sum(r['sliding'] for r in part)
         speed = median([r['speed'] for r in part])
@@ -275,14 +300,14 @@ def report_animal(a, say):
     # the path's corners (the travel heading, not the body)
     corners = []
     for run in runs:
-        corners += [(run, c) for c in find_turns(run, lambda r: r.get('trate'))]
+        corners += [(run, c) for c in find_turns(run, lambda r: r.get('trate'), lambda r: r.get('tturn'))]
     if other:
         say(f'    (and {other} in clips that are not gaits, left out: a placed turn of a posture)')
     say(f'  path corners (the heading of its travel turning 20 degrees or more): {len(corners)}')
     gaps = []
     prev_end = None
     for run, c in corners:
-        angle = sum(r['trate'] for r in c)
+        angle = sum(r['tturn'] for r in c)
         gap = None if prev_end is None or prev_end[0] is not run else c[0]['t'] - prev_end[1]
         if gap is not None:
             gaps.append(gap)
@@ -322,12 +347,17 @@ def report_animal(a, say):
     for label, items, key in (('starts', starts, 'starts'), ('stops', stops, 'stops')):
         say(f'  {label} (standing is under {STILL} blocks a tick; to or from {int(TOP_SHARE * 100)}% of the top speed), '
             f'gaits only:')
+        left = []
         for run, i, j, top in items:
             part = run[i:j + 1]
             at_top = part[-1] if label == 'starts' else part[0]
-            gait = at_top['clip'] if at_top['clip'] in a.gaits else gait_of(part, a.gaits)
+            gait = at_top['clip']
             if gait not in a.gaits:
-                continue                                   # (into or out of a posture: a placed move, not a gait's)
+                # (its top speed in a clip that is not a gait: a strike's lunge (the cow's charge_headbutt), a takedown
+                # (the elder's takedown_pin), a posture placed: a move of its own, not a gait's start or stop; R12-82,
+                # 2026-11-28: they were counted as the gait most played round them)
+                left.append(f'{part[0]["t"]} {gait}')
+                continue
             stride = a.clips.stride(gait, at_top['play'])
             slides = [s for r in part for s in r['planted']]
             sliding = sum(r['sliding'] for r in part)
@@ -343,6 +373,8 @@ def report_animal(a, say):
                 f'(a stride {num(stride, "{:.1f}")} ticks), top {top:.3f} blocks a tick; clips {" > ".join(clips)}; '
                 f'planted feet slide {num(out[key][-1]["slide"])} px a tick (top {num(out[key][-1]["slide_top"])}), '
                 f'{sliding} foot-ticks sliding of {len(slides)} planted')
+        if left:
+            say(f'    (and {len(left)} at their top speed in clips that are not gaits, left out: {", ".join(left)})')
     return out
 
 
@@ -371,6 +403,25 @@ def summary(results, say):
                     f'(top {num(s["slide_top"])})')
 
 
+def judged(folder, only=None):
+    """Every recording of a scene folder read, and each animal with gaits (only: the one of that name) judged on the
+    scene's one line of moments, laid from every animal's as the replay page lays it (tools/replay.py): each picture's
+    game tick (the server's tick, read live for each animal, set right by the others drawn with it) and the gaps."""
+    paths = sorted(glob.glob(os.path.join(folder, 'body.jsonl.gz')) + glob.glob(os.path.join(folder, 'body_*.jsonl.gz')))
+    every = [a for a in (Animal(p) for p in paths) if a.frames]
+    if not every:
+        return []
+    _, slots, tick_at, _, since_gap = recording.line_up([a.keys() for a in every],
+                                                        [[f.get('ft') for f in a.frames] for a in every])
+    ground = recording.Ground([e for a in every for e in a.blocks])
+    animals = []
+    for a, sl in zip(every, slots):
+        if a.gaits and (only is None or a.name == only):
+            a.judge(ground, [tick_at[s] for s in sl], [since_gap[s] for s in sl])
+            animals.append(a)
+    return animals
+
+
 def main(argv):
     only = None
     if '--animal' in argv:
@@ -381,17 +432,13 @@ def main(argv):
         print(__doc__)
         return 1
     for folder in argv:
-        paths = sorted(glob.glob(os.path.join(folder, 'body.jsonl.gz')) + glob.glob(os.path.join(folder, 'body_*.jsonl.gz')))
-        animals = [Animal(p) for p in paths]
-        animals = [a for a in animals if a.gaits and a.frames and (only is None or a.name == only)]
+        animals = judged(folder, only)
         lines = []
         say = lines.append
         say(f'Turn report for {folder}: {len(animals)} animals with gaits recorded')
         if animals:
-            ground = recording.Ground([e for a in animals for e in a.blocks])
             results = []
             for a in animals:
-                a.judge(ground)
                 r = report_animal(a, say)
                 if r:
                     results.append((a.name, r))

@@ -21,7 +21,10 @@ the one feet rule (tools/recording.py), as on the page and the strips.
 Timing: each moment is shown for the scene's clock till the next (the client's ticks: one a tick through a frozen
 burst stepped a tick a picture, so the video's 1x is the game's speed), a step of more than GAP_HOLD ticks (game ticks
 not recorded, a film's "wait") cut to GAP_HOLD with the bar saying so; 60 frames a second, so a moment a tick lasts 3
-frames, never 1 then 2. Without --to the range is 200 of the animal's game ticks (10 s).
+frames, never 1 then 2. Every video checks this as it is made (R12-74, 2026-11-28: ffmpeg had rounded each moment's
+start to 1/25 s, holding a tick 2, 5, 3, 2... frames): each picture's hold counted in the frames encoded and set
+against its time, and the mp4's frame count; a video that fails is not made. Without --to the range is 200 of the
+animal's game ticks (10 s).
 
 --check: after the video, its own check: the frames of the range's middle moment and of its moment 4 game ticks before are
 read back out of the mp4 and set against tools/replay_strips.py's picture of the middle moment (the same range, so the
@@ -220,22 +223,70 @@ def take(page, a, cams, frames):
     raise SystemExit('the page could not draw in either browser')
 
 
+def concat(pictures, out, args=()):
+    """Pictures into a video at FPS frames a second, each held for its own time: pictures is a list of (path, seconds),
+    the last one shown for its time and one frame more. Returns how many frames each picture was held, measured in
+    the frames ffmpeg encoded (each frame's checksum: one picture held n frames is n frames alike), and checks them
+    against its time (R12-74).
+
+    Each picture's start goes onto the video's frame grid: ffmpeg's concat listing reads a JPEG at 25 pictures a second
+    unless told otherwise, which rounded every start to 1/25 s and held a game tick 2, 5, 3, 2, 2, 4... frames, a clip's
+    1/60 s moments shown 26 of 60; so every picture is read at FPS ("option framerate"), its start rounded to the
+    nearest frame, as the fps filter would."""
+    rate = f'option framerate {FPS}\n'
+    lines = [f"file '{Path(p).as_posix()}'\n{rate}duration {s:.6f}\n" for p, s in pictures]
+    lines.append(f"file '{Path(pictures[-1][0]).as_posix()}'\n{rate}")
+    listing = Path(pictures[0][0]).parent / 'frames.txt'
+    listing.write_text(''.join(lines), encoding='utf-8')
+    done = subprocess.run(['ffmpeg', '-v', 'info', '-nostats', '-y', '-f', 'concat', '-safe', '0', '-i', str(listing),
+                           '-vf', f'fps={FPS},showinfo,format=yuv420p', *args, str(out)],
+                          capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if done.returncode or not Path(out).exists():
+        raise SystemExit(f'ffmpeg could not make the video: {done.stderr.strip()[-600:]}')
+    sums = [line.split('checksum:')[1].split()[0] for line in done.stderr.splitlines()
+            if 'showinfo' in line and 'checksum:' in line]
+    held = []
+    for before, now in zip([None] + sums, sums):
+        if before == now:
+            held[-1] += 1
+        else:
+            held.append(1)
+    # what each picture should be held: its start (the durations as written, in microseconds as ffmpeg reads them)
+    # rounded to the nearest frame, to the next one's start; pictures alike in a row are one hold
+    want, at, start, before = [], 0, 0, None
+    for p, s in pictures:
+        at += round(float(f'{s:.6f}') * 1_000_000)
+        end = (at * FPS + 500_000) // 1_000_000
+        now = Path(p).read_bytes()
+        if now == before and want:
+            want[-1] += end - start
+        else:
+            want.append(end - start)
+        start, before = end, now
+    want = [n for n in want if n]
+    probed = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries',
+                             'stream=nb_read_packets', '-of', 'csv=p=0', str(out)], capture_output=True, text=True)
+    in_file = probed.stdout.strip()
+    # (the last picture runs to the video's end: its time and a frame or so more)
+    if not held or held[:-1] != want[:-1] or held[-1] < want[-1] or in_file != str(len(sums)):
+        k = next((i for i, (h, w) in enumerate(zip(held, want)) if h != w), min(len(held), len(want)))
+        Path(out).unlink(missing_ok=True)
+        raise SystemExit(f'the video does not hold its pictures for their times (R12-74): {len(held)} holds for '
+                         f'{len(want)} pictures; from picture {k} held {held[k:k + 6]} frames where their times give '
+                         f'{want[k:k + 6]}; {in_file or "?"} frames in the mp4, {len(sums)} encoded')
+    return held
+
+
 def encode(frames, rows, passes, out):
-    """The frames into the mp4: each pass after the other, each moment for its time (times the pass's slowness)."""
+    """The frames into the mp4: each pass after the other, each moment for its time (times the pass's slowness).
+    Returns how many frames each moment was held (concat: checked against its time)."""
     _, lengths = times_of(rows)
-    lines = []
+    pictures = []
     for p, slow in enumerate(passes):
         for i, length in enumerate(lengths):
             hold = END_HOLD if (p == 0 and len(passes) > 1 and i == len(lengths) - 1) else 0
-            lines.append(f"file '{(frames / f'p{p}_{i:05d}.jpg').as_posix()}'\nduration {length * slow + hold:.6f}\n")
-    lines.append(f"file '{(frames / f'p{len(passes) - 1}_{len(lengths) - 1:05d}.jpg').as_posix()}'\n")
-    listing = frames / 'frames.txt'
-    listing.write_text(''.join(lines), encoding='utf-8')
-    done = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(listing),
-                           '-vf', f'fps={FPS},format=yuv420p', '-c:v', 'libx264', '-crf', '22', '-preset', 'medium',
-                           '-movflags', '+faststart', str(out)], capture_output=True, text=True)
-    if done.returncode or not out.exists():
-        raise SystemExit(f'ffmpeg could not make the video: {done.stderr.strip()[-600:]}')
+            pictures.append((frames / f'p{p}_{i:05d}.jpg', length * slow + hold))
+    return concat(pictures, out, ['-c:v', 'libx264', '-crf', '22', '-preset', 'medium', '-movflags', '+faststart'])
 
 
 def frame_at(video, seconds, work, name):
@@ -323,12 +374,15 @@ def make(folder, pick, start=None, end=None, cams=('side', 'front', 'above'), sl
             out = OUT / f'{name}.mp4'
         out = Path(out)
         out.parent.mkdir(parents=True, exist_ok=True)
-        encode(frames, rows, passes, out)
+        held = encode(frames, rows, passes, out)
         starts, lengths = times_of(rows)
         seconds = (starts[-1] + lengths[-1]) * sum(passes) + (END_HOLD if len(passes) > 1 else 0)
         made = time.time() - started
         print(f'wrote {viewer_shot.shown(out)} ({len(rows)} moments, {tick_word}s {t0} to {t1}, {len(cams)} camera{"s" if len(cams) > 1 else ""}, '
               f'{seconds:.1f} s of video, {out.stat().st_size // 1024} KB, made in {made:.0f} s, drawn by {drew})')
+        real = held[:len(rows)]
+        print(f'timing: {len(held)} pictures each held for its own time (checked in the frames encoded); the real-speed '
+              f'pass holds a moment {min(real)} to {max(real)} frames')
         ok = check(page, a, cams, rows, out, work) if check_it else True
         if side:                        # its own check, every time: the footage shown where it should be
             starts, lengths = times_of(rows)

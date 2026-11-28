@@ -651,6 +651,57 @@ def real_footage_follows_the_clips_stride_and_a_frame_off_its_stride_is_caught()
 
 
 @test
+def every_picture_of_a_video_is_held_for_its_own_time_and_a_stutter_is_caught():
+    """R12-74: pictures into a video (replay_video.concat, under every Motion Studio video): 60 clip moments of 1/60 s
+    each are 60 frames of one, 30 game ticks are 3 frames each, a game recording's uneven moments (the in-between
+    time creeping, then jumping back) each start on the frame nearest its time; the listing as it was before the fix
+    (no picture rate: ffmpeg's 25 a second) is caught by the video's own check and leaves no video."""
+    import shutil
+    import subprocess
+    import tempfile
+    from pathlib import Path
+    from PIL import Image, ImageDraw
+    import replay_video
+    if not shutil.which('ffmpeg') or not shutil.which('ffprobe'):
+        print('      (no ffmpeg here: the video timing test skipped)')
+        return
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
+        work = Path(work)
+        paths = []
+        for i in range(60):
+            im = Image.new('RGB', (64, 48), (i * 4, 40, 255 - i * 4))
+            ImageDraw.Draw(im).text((4, 4), str(i), fill=(255, 255, 255))
+            paths.append(work / f'p{i:03d}.jpg')
+            im.save(paths[-1], quality=93)
+        held = replay_video.concat([(p, 1 / 60) for p in paths], work / 'clip.mp4')
+        need(len(held) == 60 and held[:-1] == [1] * 59, f'60 moments of 1/60 s held {len(held)} times: {held[:12]}')
+        held = replay_video.concat([(p, 1 / 20) for p in paths[:30]], work / 'ticks.mp4')
+        need(held[:-1] == [3] * 29, f'game ticks held {held[:12]} frames')
+        clocks = [0.0, 1.02, 2.04, 3.2, 3.88, 4.9, 5.92, 6.94]     # (a tick apart, the in-between time drifting)
+        lengths = [(b - a) / 20 for a, b in zip(clocks, clocks[1:])]
+        held = replay_video.concat(list(zip(paths, lengths)), work / 'uneven.mp4')
+        starts = [round(c / 20 * 60) for c in clocks[:-1]] + [round(clocks[-1] / 20 * 60)]
+        need(held[:-1] == [b - a for a, b in zip(starts, starts[1:])][:-1], f'uneven moments held {held}')
+        run = subprocess.run
+
+        def old_listing(cmd, *a, **k):                            # the listing as before the fix: no picture rate
+            if 'concat' in cmd:
+                listing = Path(cmd[cmd.index('-i') + 1])
+                listing.write_text(listing.read_text(encoding='utf-8').replace(f'option framerate {replay_video.FPS}\n', ''),
+                                   encoding='utf-8')
+            return run(cmd, *a, **k)
+        replay_video.subprocess.run = old_listing
+        try:
+            replay_video.concat([(p, 1 / 20) for p in paths[:30]], work / 'stutter.mp4')
+            need(False, 'a video holding game ticks 2, 5, 3... frames passed its own check')
+        except SystemExit as e:
+            need('R12-74' in str(e), f'the stutter was refused for another reason: {e}')
+        finally:
+            replay_video.subprocess.run = run
+        need(not (work / 'stutter.mp4').exists(), 'a video that failed its timing check was left behind')
+
+
+@test
 def a_pair_recording_puts_both_where_the_pair_check_does_and_a_holder_moved_is_caught():
     """The pair video (clip_check.py --pair --video) draws what the pair check judged: a lioness biting a buffalo and
     the buffalo read back where clip_check.Pair places them (the spot tables), every corner where it is in the world;
@@ -781,8 +832,8 @@ def a_turn_a_start_and_a_stop_are_measured_and_steering_and_a_gap_are_not():
         yaw += turn
         x -= math.sin(math.radians(yaw)) * speed           # (Minecraft's yaw: 0 faces +z, 90 faces -x)
         z += math.cos(math.radians(yaw)) * speed
-        rows.append(dict(t=t, pos=[x, 0.0, z], yaw=yaw, clip=clip, easing=False, play=1.0, planted=[slide, slide],
-                         sliding=sum(1 for s in (slide, slide) if s > 0.15)))
+        rows.append(dict(t=t, clock=float(t), pos=[x, 0.0, z], yaw=yaw, clip=clip, easing=False, play=1.0,
+                         planted=[slide, slide], sliding=sum(1 for s in (slide, slide) if s > 0.15)))
     for t in range(0, 10):
         put(t, 0.0, 0.0, 'idle', 0.0)
     for t, s in zip(range(10, 14), (0.02, 0.04, 0.055, 0.06)):
@@ -811,6 +862,52 @@ def a_turn_a_start_and_a_stop_are_measured_and_steering_and_a_gap_are_not():
          f'the start: {out["starts"]}')
     need(len(out['stops']) == 1 and out['stops'][0]['ticks'] == 3, f'the stop: {out["stops"]}')
     need(abs(tr.median(out['straight']['walk']) - 0.02) < 0.001, f'the straight going: {out["straight"]}')
+
+
+@test
+def the_turn_reports_speeds_and_rates_are_per_tick_of_time_whatever_the_pictures_times():
+    """R12-81: a recording read as the report reads a film's (turn_report.judged: the file, the scene's line, judge):
+    a buffalo walking 0.05 blocks a tick, drawn where it is at each picture's own time, while the drawn time creeps
+    0.02 a tick and jumps back (0.48 to 0.16, as the bench's buffalo at tick 1005), one client tick drawn twice (once
+    at 1.0, the cub's), the server's tick read late at one picture and two pictures sharing one; then turning 10
+    degrees a tick across 180. Every row must read 0.05 blocks a tick, one row a client tick at its earliest picture,
+    one stretch, the turn 10 degrees a tick and 80 in all."""
+    import gzip
+    import json
+    import tempfile
+    import turn_report as tr
+    pictures = []                                         # (client tick, in-between time)
+    pt = 0.20
+    for ct in range(40):
+        pictures.append((ct, round(pt, 2)))
+        if ct == 20:
+            pictures.append((ct, 1.0))                    # (drawn twice in tick 20: the second is tick 21's start)
+        pt = 0.16 if ct == 9 else pt + 0.02
+    folder = tempfile.mkdtemp()
+    mat = [1.0, 0, 0, 0, 0, 1.0, 0, 0, 0, 0, 1.0, 0]
+    lines = [{'entity': 'antcolonies:buffalo', 'name': 'made-up', 'bones': [{'name': 'body', 'cubes': []}]}]
+    for ct, p in pictures:
+        c = ct + p
+        yaw = 170.0 + 10.0 * min(max(c - 30.0, 0.0), 8.0)
+        # (read a tick late at 5; 12 and 13 share 1013; the picture at 1.0 reads the next tick's, as the cub's at 647)
+        ft = 1000 + ct + (1 if ct in (5, 12) or p == 1.0 else 0)
+        lines.append({'t': ct, 'ft': ft, 'ct': ct, 'pt': p, 'pos': [0.0, 0.0, 0.05 * c], 'yaw': tr.wrap(yaw),
+                      'clips': {'body': 'walk playing'}, 'play': {'body': [1.0, 0.0]}, 'b': [mat]})
+    with gzip.open(os.path.join(folder, 'body.jsonl.gz'), 'wt', encoding='utf-8') as f:
+        f.write(''.join(json.dumps(line) + '\n' for line in lines))
+    a, = tr.judged(folder)
+    runs = tr.runs_of(a.rows)
+    need(len(a.rows) == 40 and len(runs) == 1, f'{len(a.rows)} rows in {len(runs)} stretches for 40 client ticks')
+    need([r['t'] for r in a.rows] == list(range(1000, 1040)), f'the game ticks: {[r["t"] for r in a.rows][:16]}')
+    need(a.rows[21]['clock'] == 21.0, f'tick 21 judged at its picture of {a.rows[21]["clock"]}, not its earliest')
+    speeds = [r['speed'] for r in runs[0][1:]]
+    need(all(abs(s - 0.05) < 1e-9 for s in speeds), f'speeds read {[round(s, 4) for s in speeds][:14]}')
+    lines = []
+    out = tr.report_animal(a, lines.append)
+    need(len(out['turns']) == 1 and abs(out['turns'][0]['angle'] - 80) < 1e-6, f'turns: {out["turns"]}')
+    inside = [r['rate'] for r in runs[0] if r['rate'] is not None and 31.0 <= r['clock'] - 0.5 <= 37.5]
+    need(inside and all(abs(x - 10) < 1e-6 for x in inside), f'the turn rate inside the turn: {inside}')
+    need(not out['starts'] and not out['stops'], f'a start or stop where it never stood: {out["starts"]} {out["stops"]}')
 
 
 def main(argv):
