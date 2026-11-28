@@ -19,7 +19,8 @@ Nile monitor's maker (_Poser.leg's reach, _bend_way, _foot_at, _spline, _ease, _
 - per-clip fingerprints (cached): a clip is rebuilt only when what it is made from changed (the tools review's K1);
 - turns that carry themselves (the Motion Studio phase 3, part C step 5, 2026-11-28; first the lioness): a gait walked
   round a curve (TurnPath, TurnSteps), each foot set down where the body will be over it on the curve and held there
-  in the world till it lifts, written as the clip's "arc root" note the game and the checks read (arc_note).
+  in the world till it lifts, written as the clip's "arc root" note the game and the checks read (arc_note); the curve
+  walked by the point the game turns the animal about (its box's middle), the root's place given behind it (BUGS 500).
 
 Units are whatever the maker uses (model pixels in every maker so far); points are [x, y, z] lists.
 """
@@ -83,17 +84,23 @@ def on_path(free, landed, dz, dz_end):
 # each animal's turn angle, length and its gait's numbers are its own (rule 5). Frame: the model's (forward is -z, the
 # animal's left +x), headings in degrees, + to the left; a bone's own Y turn for a left turn is negative (model_parts).
 class TurnPath:
-    """The way a turn's root goes over the ground: straight on, turning `angle` degrees (+ left) between distances s0 and
-    s1 (model units from where the clip starts), its heading eased in and out (smoothstep, so the turn's rate rises and
+    """The way a turn goes over the ground: straight on, turning `angle` degrees (+ left) between distances s0 and s1
+    (model units from where the clip starts), its heading eased in and out (smoothstep, so the turn's rate rises and
     falls with no jolt), then straight on. Places (x, z) are in the frame where the clip starts; before 0 it came
-    straight."""
+    straight.
 
-    def __init__(self, angle, s0, s1, step=0.05):
-        self.angle, self.s0, self.s1 = angle, s0, s1
+    The curve is the path of the body's turning point, `pivot` along it from the root (model units, forward -z; 0: the
+    root itself): the point the game turns the animal about and pushes along its heading (its box's middle), so the
+    curve's own way is the heading at every point, as the game's box goes. Every place given (at, to_world, to_body, the
+    arc note) is the root's, rigidly `pivot` behind or ahead of that point on the body's line (BUGS 500: walked round
+    the root, a turn drawn 2.85 px behind its box slid each planted foot the heading's rate times 2.85 px)."""
+
+    def __init__(self, angle, s0, s1, step=0.05, pivot=0.0):
+        self.angle, self.s0, self.s1, self.pivot = angle, s0, s1, pivot
         n = max(1, math.ceil((s1 - s0) / step))
         self.step = (s1 - s0) / n
-        x, z = 0.0, -s0
-        self.table = [(x, z)]                             # its place every `step` from s0 to s1 (straight before s0)
+        x, z = 0.0, pivot - s0                            # (the root starts at 0, its turning point `pivot` along it)
+        self.table = [(x, z)]                             # the turning point every `step` from s0 to s1 (straight before)
         for k in range(n):
             a, b = s0 + k * self.step, s0 + (k + 1) * self.step
             h = math.radians(self.heading((a + b) / 2.0))  # (the heading at the middle of each piece: second order)
@@ -109,10 +116,10 @@ class TurnPath:
             return self.angle
         return self.angle * ease((s - self.s0) / (self.s1 - self.s0))
 
-    def at(self, s):
-        """Its place (x, z) at distance s."""
+    def turning_point(self, s):
+        """The turning point's place (x, z) at distance s: the curve itself."""
         if s <= self.s0:
-            return 0.0, -s
+            return 0.0, self.pivot - s
         if s >= self.s1:
             x, z = self.table[-1]
             h = math.radians(self.angle)
@@ -122,6 +129,15 @@ class TurnPath:
         u = f - k
         (x0, z0), (x1, z1) = self.table[k], self.table[k + 1]
         return x0 + (x1 - x0) * u, z0 + (z1 - z0) * u
+
+    def at(self, s):
+        """The root's place (x, z) at distance s: `pivot` back along the body's line from the turning point (the body
+        point (0, -pivot) from it, turned to the heading)."""
+        x, z = self.turning_point(s)
+        if not self.pivot:
+            return x, z
+        h = math.radians(self.heading(s))
+        return x + self.pivot * math.sin(h), z - self.pivot * math.cos(h)
 
     def to_world(self, s, p):
         """A point (x, z) in the frame of the body at distance s, in the clip's starting frame."""
@@ -202,8 +218,9 @@ class TurnSteps:
 
 def arc_note(length, path, speed):
     """A turn's root as its note ("arc root t dx dz yaw ...", one row a game tick: its place in the frame where it
-    started, forward as -z, and its heading, degrees + left), the TurnPath walked at `speed`; the lab and clip_check.py
-    add it back to the root, the game hands the animal the heading's share of the turn."""
+    started, forward as -z, and its heading, degrees + left), the TurnPath walked at `speed` (the root's place, its
+    turning point's `pivot` from it); the lab and clip_check.py add it back to the root, the game hands the animal the
+    heading's share of the turn and pushes its box (the turning point) along it."""
     rows = []
     for k in range(round(length * 20) + 1):
         s = speed * k / 20.0

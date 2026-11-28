@@ -226,15 +226,8 @@ class Animal:
     def drawn_ahead(self):
         """How far toward its head the game draws its model (model px; the plan's "drawn_ahead": a "find" pattern
         whose one group is the number, read from the Java file it names, or the controller's): the game's own number,
-        never a copy."""
-        spec = self.checks.get('drawn_ahead')
-        if spec is None:
-            return 0.0
-        src = spec.get('java', self.checks.get('controller'))
-        m = re.search(spec['find'], open(os.path.join(PROJECT, src), encoding='utf-8').read())
-        if not m:
-            raise SystemExit(f'{self.name}: "{spec["find"]}" not found in {src} (the checks.drawn_ahead of its plan)')
-        return float(m.group(1))
+        never a copy (body_plan.drawn_ahead)."""
+        return body_plan.drawn_ahead(self.checks, self.name)
 
 
 class HingedModel(lab.Model):

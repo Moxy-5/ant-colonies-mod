@@ -473,6 +473,19 @@ def _turn_bow(kind):
     return {"head": bow["head"], "neck": bow["neck"], "chest": bow["chest"], "hips": bow["hips"], "tail": bow["tail_1"]}
 
 
+def _turning_point(kind):
+    """Where along the body the game turns this form about (model px from the root, forward -z): its box's middle, the
+    model drawn its drawn_ahead from it (the lioness's -2.85: the box 2.85 px ahead of the origin), read from the game's
+    Java through the plan's checks.drawn_ahead (body_plan.drawn_ahead), never a copy (BUGS 500)."""
+    import json as _json
+    import os as _os
+    import body_plan  # noqa: E402
+    from mod_paths import model_assets  # noqa: E402
+    stem = {"lioness": "lioness", "cub": "lion_cub"}.get(kind, "lion")
+    plan = _json.load(open(_os.path.join(model_assets(stem), "body_plans", f"{stem}.json"), encoding="utf-8"))
+    return body_plan.drawn_ahead(plan.get("checks", {}), stem)
+
+
 def _prey_heights(holder, hold_clip):
     """For the buffalo pair this hold is made for: the sizes, the prey's clips and the height of the spots it holds at
     every tick of each (the mean of those spots, in the holder's model px) and their spread (px)."""
@@ -768,8 +781,12 @@ def build_all_clips(raw_bones, kind="male"):
             # never folded round it. The game draws the same bow on a steered walk (step 5 part 3), so it is read from
             # the plan, not written twice.
             # The root starts turning once the head has looked (s0 = the head's lead), so the first frame is the walk's.
+            # The curve is walked by the point the game turns her about (her box's middle, between her feet), the root
+            # rigidly behind it (BUGS 500: walked round the root, her planted feet slid 0.05 to 0.09 px a tick as the
+            # game draws her, the model 2.85 px behind the box it turns).
             reach = _turn_bow(kind)
-            path = TurnPath(turn["angle"], reach["head"], reach["head"] + speed * turn["over"] * L)
+            path = TurnPath(turn["angle"], reach["head"], reach["head"] + speed * turn["over"] * L,
+                            pivot=_turning_point(kind))
             homes = {tag: (rig.fore[tag]["wr"][0] + rig.fore[tag]["side"] * stance_x_pad * sc, rig.fore[tag]["wr"][2])
                      for tag in ("fl", "fr")}
             homes.update({tag: (rig.hind[tag]["an"][0] + rig.hind[tag]["side"] * stance_x_pad * sc, rig.hind[tag]["an"][2])
