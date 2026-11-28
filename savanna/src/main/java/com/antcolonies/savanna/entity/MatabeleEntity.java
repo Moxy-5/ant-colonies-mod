@@ -737,7 +737,25 @@ public class MatabeleEntity extends AbstractAntEntity implements ColonyBorn {
 
     /** Whether a raider can get into this cell: open and not shut in (the small ones walk in), or under a cover a major bites open. */
     public static boolean wayInto(ServerLevel level, BlockPos cell) {
-        return wayIntoKind(level, cell).wayIn();
+        return wayInto(level, cell, null);
+    }
+
+    /**
+     * {@link #wayInto(ServerLevel, BlockPos)} with the raid's word on where its raiders' legs reach (BUGS 452), or null
+     * for the blocks alone: a cell to walk in to counts only if a raider's legs reach it, one behind mud only if a
+     * major's legs reach a floor to bite the mud from. The blocks say how one gets in; the legs whether one can.
+     */
+    public static boolean wayInto(ServerLevel level, BlockPos cell, @Nullable com.antcolonies.savanna.colony.RaidReach legs) {
+        WayIn kind = wayIntoKind(level, cell);
+        if (legs == null || !kind.wayIn()) {
+            return kind.wayIn();
+        }
+        return kind == WayIn.WALK_IN ? legs.walksInto(cell) : coversOf(level, cell).stream().anyMatch(legs::bitesFrom);
+    }
+
+    /** How near (blocks, the middle of the block) a major stands to a cover it bites ({@link #breakIn}). */
+    public static double biteReach() {
+        return BITE_REACH;
     }
 
     /**

@@ -497,6 +497,7 @@ thedeadarecarriedoutandtheparalysedcarriedin 0.17
 thefoundingbatchgrowsintoworkerswhoopentheentrance 0.90
 thegalleriesgrowtipbytipwiththecolony 1.88
 thehaltwaitsforaslowtailandnobodyisleftbehind 0.20
+thejudgeatthehaltcountsonlythetermitestheraiderslegsreach 0.05
 thejudgecountsonlythetermitesaraidercangetat 0.03
 thelandisquicktoworkoutandnevermoves 0.40
 theleftoversagebesideaspectator 0.00

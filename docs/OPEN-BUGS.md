@@ -34,7 +34,7 @@ A player will likely see it, and the game goes on.
 - **256** Crocodiles of every size draw their tails and heads up to half a block inside a step or bank they cross; it shows most on the young, whose tails are short. It needs the crocodile's own step moves (not done).
 - **361** Matabele that chase termites into the termites' holes can be left with no way back: a major walled in by the termites bites its way out, and now so do raiders whose only way out a termite soldier holds; still, a raider now and then stands half a minute in a termite gallery with "no route" back. *(half fixed)* *(half fixed)*
 - **378** A buffalo calf's feet slide when it runs with the herd.
-- **452** The raid's judge now counts only termites a raider can get into the cell of, and majors may bite mud open from beside it under a roof; still, now and then raiders try one after another for a termite the judge calls easy to reach and find no way, and the attack ends empty. *(half fixed)* *(half fixed)*
+- **452** The raid's judge counts only termites a raider can get at, and since the last fix it asks the raiders' own legs at the halting place, not only the blocks: a termite no raider can walk to is no reason to attack. Not yet seen in a soak. *(half fixed)* *(half fixed)*
 - **491** In a soak a full termite mound beside a Matabele nest whose raids worked lost half its workers in three days; whether the termites should hold up better is a balance call.
 - **497** A Matabele colony with one termite mound in reach can give up its only raid spot after two empty raids and starve; seen once in four colonies in the soak of the combined fixes.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
