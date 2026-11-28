@@ -223,11 +223,12 @@ def take(page, a, cams, frames):
     raise SystemExit('the page could not draw in either browser')
 
 
-def concat(pictures, out, args=()):
+def concat(pictures, out, args=(), listing=None, then=''):
     """Pictures into a video at FPS frames a second, each held for its own time: pictures is a list of (path, seconds),
     the last one shown for its time and one frame more. Returns how many frames each picture was held, measured in
     the frames ffmpeg encoded (each frame's checksum: one picture held n frames is n frames alike), and checks them
-    against its time (R12-74).
+    against its time (R12-74). listing: where ffmpeg's listing is written (default beside the first picture); then:
+    filters applied after the count (so the checksums are the pictures' own: tools/guard_films.py's size and label).
 
     Each picture's start goes onto the video's frame grid: ffmpeg's concat listing reads a JPEG at 25 pictures a second
     unless told otherwise, which rounded every start to 1/25 s and held a game tick 2, 5, 3, 2, 2, 4... frames, a clip's
@@ -236,10 +237,11 @@ def concat(pictures, out, args=()):
     rate = f'option framerate {FPS}\n'
     lines = [f"file '{Path(p).as_posix()}'\n{rate}duration {s:.6f}\n" for p, s in pictures]
     lines.append(f"file '{Path(pictures[-1][0]).as_posix()}'\n{rate}")
-    listing = Path(pictures[0][0]).parent / 'frames.txt'
+    listing = Path(listing) if listing else Path(pictures[0][0]).parent / 'frames.txt'
     listing.write_text(''.join(lines), encoding='utf-8')
+    filters = ','.join(f for f in (f'fps={FPS}', 'showinfo', then, 'format=yuv420p') if f)
     done = subprocess.run(['ffmpeg', '-v', 'info', '-nostats', '-y', '-f', 'concat', '-safe', '0', '-i', str(listing),
-                           '-vf', f'fps={FPS},showinfo,format=yuv420p', *args, str(out)],
+                           '-vf', filters, *args, str(out)],
                           capture_output=True, text=True, encoding='utf-8', errors='replace')
     if done.returncode or not Path(out).exists():
         raise SystemExit(f'ffmpeg could not make the video: {done.stderr.strip()[-600:]}')

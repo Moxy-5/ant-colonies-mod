@@ -16,7 +16,9 @@ Each film is checked four ways:
      becomes the new reference; until then the run ends with exit code 2: 1 is a problem, 0 all as approved);
   4. the drawing time: run-film/screenshots/frames.txt (client/FilmFrameMeter), the crowd of 400 ants against the
      empty scene.
-A short video of all the films (run-film/guard_films.mp4, real speed) is made for the user to watch on the phone.
+A short video of all the films (run-film/guard_films.mp4, real speed) is made for the user to watch on the phone: 60
+frames a second, so a game tick lasts 3 frames, every picture's hold checked as it is made (a burst drawn twice a tick
+shares its tick's 3 frames as 2 and 1).
 
 Run from the project folder:
   python tools/guard_films.py run                  film every guard scene, check them, make the video
@@ -27,7 +29,8 @@ Run from the project folder:
                                                    approved again with --bug "" once it is fixed
   python tools/guard_films.py video [--slow 2]     only the video (--slow 2: half speed)
 The report goes to run-film/screenshots/guard_report.txt (and the screen); "run" and "check" end with an error code
-when a check fails. Needs ffmpeg (for the picture compare and the video); nothing else beyond plain Python.
+when a check fails. Needs ffmpeg (for the picture compare and the video; the video also Pillow, through
+tools/replay_video.py); nothing else beyond plain Python.
 
 Every body bug found from now on gets its own guard scene, as with the game tests: never remove a check that once
 caught a real bug.
@@ -435,8 +438,13 @@ def bursts(film_file):
 
 
 def video(files, slow=1.0):
+    """The scenes' pictures as one video, each held for its own time (replay_video.concat, which checks it: ffmpeg's
+    listing had rounded every picture's start to 1/25 s, as in R12-74). True when every scene with pictures is in it;
+    a scene whose part fails is named and no video is left."""
+    import replay_video
     font = "C\\:/Windows/Fonts/arial.ttf" if os.name == "nt" else "DejaVuSans"
-    parts = []
+    parts, failed = [], []
+    VIDEO.unlink(missing_ok=True)       # (an older video must not pass for this one)
     work = SHOTS / "_guard_video"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
@@ -446,33 +454,37 @@ def video(files, slow=1.0):
         if not names:
             continue
         per_tick = bursts(f)
-        listing = work / f"{scene}.txt"
-        lines = []
+        pictures = []
         for name in names:
             # one game tick a picture (a burst drawn n times a tick: 1/n of a tick each); single shots 1 second
             stem = name[:-4]
             burst, _, tail = stem.rpartition("_")
             seconds = 0.05 / per_tick[burst] if tail.isdigit() and burst in per_tick else 1.0
-            lines.append(f"file '{(SHOTS / scene / name).as_posix()}'\nduration {seconds * slow:.4f}\n")
-        lines.append(f"file '{(SHOTS / scene / names[-1]).as_posix()}'\n")
-        listing.write_text("".join(lines), encoding="utf-8")
+            pictures.append((SHOTS / scene / name, seconds * slow))
         part = work / f"{scene}.mp4"
         label = f"drawtext=fontfile='{font}':text='{scene}':x=12:y=12:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.5"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-vf",
-                        f"scale=960:540,{label},fps=30", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "26",
-                        str(part)], check=False)
-        if part.exists():
-            parts.append(part)
-    if not parts:
+        try:
+            replay_video.concat(pictures, part, ["-c:v", "libx264", "-crf", "26"], listing=work / f"{scene}.txt",
+                                then=f"scale=960:540,{label}")
+        except SystemExit as e:
+            failed.append(scene)
+            print(f"{scene}: {e}")
+            continue
+        parts.append(part)
+    if failed:
+        print(f"NO VIDEO: it could not be made for {', '.join(failed)}")
+    elif not parts:
         print("no pictures for a video")
-        return
-    joined = work / "all.txt"
-    joined.write_text("".join(f"file '{p.as_posix()}'\n" for p in parts), encoding="utf-8")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(joined), "-c", "copy",
-                    str(VIDEO)], check=False)
+    else:
+        joined = work / "all.txt"
+        joined.write_text("".join(f"file '{p.as_posix()}'\n" for p in parts), encoding="utf-8")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(joined), "-c", "copy",
+                        str(VIDEO)], check=False)
     shutil.rmtree(work, ignore_errors=True)
     if VIDEO.exists():
-        print(f"video: {VIDEO.relative_to(ROOT)} ({VIDEO.stat().st_size // 1024} KB)")
+        shown = VIDEO.relative_to(ROOT) if VIDEO.is_relative_to(ROOT) else VIDEO
+        print(f"video: {shown} ({VIDEO.stat().st_size // 1024} KB)")
+    return not failed and VIDEO.exists()
 
 
 # ------------------------------------------------------------------------------------------------ the report
@@ -533,16 +545,15 @@ def main(args):
         if not film(files):
             return 1
         code = check(files)
-        video(files, slow)
-        return code
+        made = video(files, slow)
+        return code or (0 if made else 1)
     if command == "check":
         return check(files)
     if command == "approve":
         approve(rest, note)
         return 0
     if command == "video":
-        video(files, slow)
-        return 0
+        return 0 if video(files, slow) else 1
     print(f"unknown command {command}")
     return 1
 

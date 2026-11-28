@@ -702,6 +702,52 @@ def every_picture_of_a_video_is_held_for_its_own_time_and_a_stutter_is_caught():
 
 
 @test
+def the_guard_video_holds_every_game_tick_3_frames():
+    """The guard films' video (guard_films.video, R12-74's fault in it too): a made-up scene of two single shots, a
+    burst of 20 ticks and one of 6 drawn twice a tick comes out with every tick 3 frames of the mp4's 60 a second (2
+    and 1 for the half ticks), the single shots 60."""
+    import shutil
+    import subprocess
+    import tempfile
+    from pathlib import Path
+    from PIL import Image, ImageDraw
+    import guard_films as gf
+    import replay_video
+    if not shutil.which('ffmpeg') or not shutil.which('ffprobe'):
+        print('      (no ffmpeg here: the guard video test skipped)')
+        return
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
+        work = Path(work)
+        shots = work / 'screenshots'
+        (shots / 'z_scene').mkdir(parents=True)
+        names = ([f'walk_{i:02d}.png' for i in range(20)] + ['still.png']
+                 + [f'twice_{i:02d}.png' for i in range(12)] + ['last.png'])
+        for i, name in enumerate(names):
+            im = Image.new('RGB', (640, 360), (i * 7, 40, 255 - i * 7))
+            ImageDraw.Draw(im).text((300, 180), str(i), fill=(255, 255, 255))
+            im.save(shots / 'z_scene' / name)
+        (shots / 'z_scene' / 'times.txt').write_text(''.join(f'{n} 0\n' for n in names), encoding='utf-8')
+        film = work / 'z_scene.film'
+        film.write_text('burst walk 20 1\nframes 2\nburst twice 12 1\n', encoding='utf-8')
+        held = []
+        was = gf.SHOTS, gf.VIDEO, replay_video.concat
+
+        def counted(*a, **k):
+            held.extend(was[2](*a, **k))
+            return held
+        gf.SHOTS, gf.VIDEO, replay_video.concat = shots, work / 'guard.mp4', counted
+        try:
+            need(gf.video([film]), 'the video was not made')
+            need(held[:-1] == [3] * 20 + [60] + [2, 1] * 6, f'frames held: {held}')
+            probed = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_packets',
+                                     '-show_entries', 'stream=nb_read_packets,r_frame_rate', '-of', 'csv=p=0',
+                                     str(gf.VIDEO)], capture_output=True, text=True).stdout.strip()
+            need(probed == f'60/1,{sum(held)}', f'the joined video: {probed}, {sum(held)} frames in its part')
+        finally:
+            gf.SHOTS, gf.VIDEO, replay_video.concat = was
+
+
+@test
 def a_pair_recording_puts_both_where_the_pair_check_does_and_a_holder_moved_is_caught():
     """The pair video (clip_check.py --pair --video) draws what the pair check judged: a lioness biting a buffalo and
     the buffalo read back where clip_check.Pair places them (the spot tables), every corner where it is in the world;
