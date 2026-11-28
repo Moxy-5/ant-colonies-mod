@@ -832,6 +832,9 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     private BlockPos fightSpot;
     private long fightUntil;
     private double fightReach = com.antcolonies.entity.goal.FightGoal.SPOT_REACH;
+    /** The foe its fight goal is after now, null for none (BUGS 483: its nestmates count who is after whom); not saved. */
+    @Nullable
+    private UUID huntedFoe;
     /**
      * Who gave the fight order (the raid code review, finding 4): a colony part or a group job, or null for anyone (the
      * skirmish command, the tests). Only its giver ends an order with {@link #endFightOrder(Object)}, so one part
@@ -1900,7 +1903,21 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         // The raid queue and openings fix (the user's raid of 2026-11-06: termite workers packing soil into a broken
         // gallery stood untouched beside the raiders): one at an opening, a step or two in from the open, is not sheltered
         // (real Macrotermes workers rush to mend a breach, and that is where Megaponera seize them; the deep nest is safe).
-        return isIndoors() && stepsToAnOpening() < 0;
+        Colony colony = getColony();
+        return colony != null && shelteredAt(level(), colony, blockPosition());
+    }
+
+    /**
+     * <b>The one judge of "out of the hunters' reach" for a cell of this colony's nest</b> (review R5-56): inside the
+     * nest, not in a feeding way (a feeding gallery or runway, what a raid breaks into), and either in its built home
+     * (the mound: raids keep off it) or more than {@link #OPENING_STEPS} steps in from the open. The hunters ask it of
+     * the insect they would go for ({@link #isSheltered}), and a fleeing insect asks it of the cell it runs to
+     * ({@code FleeGoal}), so a worker never stops where it is still fair prey.
+     */
+    public static boolean shelteredAt(net.minecraft.world.level.Level level, Colony colony, BlockPos cell) {
+        Nest nest = colony.nest();
+        return nest.isInside(level, cell) && !nest.isFeedingWay(cell) && (nest.isStructureCell(level, cell)
+                || Fights.stepsToTheOpen(level, cell, OPENING_STEPS, at -> nest.isStructureCell(level, at)) < 0);
     }
 
     /**
@@ -1980,6 +1997,16 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     /** How far (blocks) round its fight spot it looks for foes. */
     public double getFightReach() {
         return fightReach;
+    }
+
+    /** The foe its fight goal is after now (null for none; {@code FightGoal} says so as it picks and lets go). */
+    @Nullable
+    public UUID huntedFoe() {
+        return huntedFoe;
+    }
+
+    public void setHuntedFoe(@Nullable UUID foe) {
+        huntedFoe = foe;
     }
 
     /**

@@ -737,7 +737,37 @@ public class MatabeleEntity extends AbstractAntEntity implements ColonyBorn {
 
     /** Whether a raider can get into this cell: open and not shut in (the small ones walk in), or under a cover a major bites open. */
     public static boolean wayInto(ServerLevel level, BlockPos cell) {
-        return level.getBlockState(cell).getCollisionShape(level, cell).isEmpty() && !Fights.isShutIn(level, cell) || !coversOf(level, cell).isEmpty();
+        return wayIntoKind(level, cell).wayIn();
+    }
+
+    /**
+     * How a raider gets into a cell termites are in ({@link #wayInto}): it walks in, a major bites a cover open first
+     * (with open sky over it, or, BUGS 452, only beside it under a roof: {@link #standBeside}, told apart in the raid
+     * diary to measure how many termites the second rule opens), or no way (and of those, the ones by termite mud).
+     */
+    public enum WayIn {
+        WALK_IN, BREAK_IN, BREAK_IN_UNDER_ROOF, BY_MUD, NONE;
+
+        public boolean wayIn() {
+            return this == WALK_IN || this == BREAK_IN || this == BREAK_IN_UNDER_ROOF;
+        }
+    }
+
+    public static WayIn wayIntoKind(ServerLevel level, BlockPos cell) {
+        if (level.getBlockState(cell).getCollisionShape(level, cell).isEmpty() && !Fights.isShutIn(level, cell)) {
+            return WayIn.WALK_IN;
+        }
+        List<BlockPos> covers = coversOf(level, cell);
+        if (!covers.isEmpty()) {
+            return covers.stream().anyMatch(cover -> skyOver(level, cover)) ? WayIn.BREAK_IN : WayIn.BREAK_IN_UNDER_ROOF;
+        }
+        for (Direction side : Direction.values()) {
+            BlockPos next = cell.relative(side);
+            if (side != Direction.DOWN && isMud(level.getBlockState(next))) {
+                return WayIn.BY_MUD;
+            }
+        }
+        return WayIn.NONE;
     }
 
     /** The breach to work at: the nearest cover over a cell it smells termites in, cells with a termite first. */
@@ -824,15 +854,41 @@ public class MatabeleEntity extends AbstractAntEntity implements ColonyBorn {
         return false;
     }
 
-    /** Whether a major may bite this block open from above it: soil, termite mud or soft termite soil, with open air over it. */
+    /**
+     * Whether a major may bite this block open: termite mud or soft termite soil it can get at, with open air over it
+     * to stand in ({@link #skyOver}), or, for the termites' mud, beside it under a roof ({@link #standBeside}).
+     */
     private static boolean isCover(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (!mayBite(level, pos, state)) {
-            return false;
-        }
+        return mayBite(level, pos, state) && (skyOver(level, pos) || isMud(state) && standBeside(level, pos));
+    }
+
+    /** Open air over the block, under the open sky: a major stands on it and bites down (mud lying on the ground). */
+    private static boolean skyOver(ServerLevel level, BlockPos pos) {
         BlockPos up = pos.above();
         return level.getBlockState(up).getCollisionShape(level, up).isEmpty() && Fights.isInTheOpen(level, up);
     }
+
+    /**
+     * BUGS 452: the termites' mud with an open cell beside it a raider can get to from the open (at most
+     * {@link #STAND_STEPS} steps in from it): a crust plate on a log's side under the log's overhang, the open side of
+     * a mud wall. Real Megaponera majors break the termites' sheeting wherever it lies; the old rule wanted open sky over
+     * every cover, so such sheeting was no way in, and the termites behind it were counted as prey no raider went for.
+     * The major still has to find a floor in bite reach to stand on (the legs' word, {@link #breakIn}).
+     */
+    private static boolean standBeside(ServerLevel level, BlockPos pos) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockPos beside = pos.relative(side);
+            if (level.getBlockState(beside).getCollisionShape(level, beside).isEmpty() && level.getFluidState(beside).isEmpty()
+                    && Fights.stepsToTheOpen(level, beside, STAND_STEPS, cell -> false) >= 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** How far in from the open (steps) a cell beside the termites' mud may lie for a major to stand in it and bite (my pick). */
+    private static final int STAND_STEPS = 2;
 
     /** Where termites are round the spot, out or shut in (felt through the ground with the antennae). */
     private static Set<BlockPos> termiteCells(ServerLevel level, BlockPos spot, double reach) {

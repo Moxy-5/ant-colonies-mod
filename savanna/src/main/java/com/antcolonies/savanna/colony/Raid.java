@@ -219,6 +219,11 @@ public final class Raid implements FightDiary {
     private long attackedAt = -1;
     private int gatheredAtAttack;
     private long lastActionAt = -1;
+    /**
+     * The attack: when a raider first went for a termite, stung one or picked a breach in it (-1 none yet; BUGS 452's
+     * watch rule, "nothing-to-go-for": an attack the judge sent to termites in which nobody finds one to go for).
+     */
+    private long firstWorkAt = -1;
     /** The attack: the raiders sent in, and those the leash called back (they fight again once near the spot). */
     private final Set<UUID> sentIn = new HashSet<>();
     private final Set<UUID> returning = new HashSet<>();
@@ -354,14 +359,29 @@ public final class Raid implements FightDiary {
     public static Termites termitesThere(ServerLevel level, Colony raiders, BlockPos at) {
         double reach = raiders.profile().section(SavannaNumbers.COLUMN).map(Raid::reach).orElse(10.0);
         boolean loaded = level.isPositionEntityTicking(at);
-        int seenThere = 0;
+        int outOfReach = 0;
         if (loaded) {
-            seenThere = inTheOpen(level, raiders, at, reach).size();
-            if (seenThere > 0) {
-                return MatabeleEntity.wayIn(level, at, reach) ? new Termites(seenThere, false) : Termites.noWayIn(seenThere);
+            // BUGS 452: each termite counts only if a raider can get at it, its own cell asked ({@link #preyThere}); the
+            // way in used to be asked of the whole place, so one open gallery cell counted ten termites shut in under the
+            // wood beside it, and the attack stung nothing
+            List<AbstractAntEntity> seen = inTheOpen(level, raiders, at, reach);
+            int prey = preyThere(level, seen).size();
+            if (prey > 0) {
+                return new Termites(prey, false);
             }
+            outOfReach = seen.size();
         }
-        return byRecord(level, raiders, at, reach, loaded);
+        Termites record = byRecord(level, raiders, at, reach, loaded);
+        return !record.any() && outOfReach > 0 ? Termites.noWayIn(outOfReach) : record;
+    }
+
+    /**
+     * <b>The one test of "termites a raid can get at"</b> (BUGS 452): of these termites, those in a cell a raider can get
+     * into ({@link MatabeleEntity#wayInto}: walking in, or once a major has bitten the cover open). The judge counts
+     * them, the feeders brought out make up the rest, and the numbers' catch takes only them.
+     */
+    static List<AbstractAntEntity> preyThere(ServerLevel level, List<AbstractAntEntity> termites) {
+        return termites.stream().filter(termite -> MatabeleEntity.wayInto(level, termite.blockPosition())).toList();
     }
 
     /**
@@ -383,7 +403,8 @@ public final class Raid implements FightDiary {
         }
         for (FeedingSpots.ByDay place : FeedingSpots.byDayPlaces(level, termites)) {
             if (flat(place.food(), at) <= reach) {
-                return MatabeleEntity.wayIn(level, at, reach) ? new Termites(0, true) : Termites.noWayIn(0);
+                // (BUGS 452: the very cells the feeders would come out into, {@link #feedingCells}; it asked the whole place)
+                return feedingCells(level, termites, at, reach).isEmpty() ? Termites.noWayIn(0) : new Termites(0, true);
             }
         }
         return new Termites(0, false);
@@ -482,6 +503,9 @@ public final class Raid implements FightDiary {
         say(RaidGround.shortId(ant.getUUID()) + (ant instanceof MatabeleEntity m && m.hasMajorBody() ? " (major)" : " (minor)") + " " + what);
         if (worksAtTheSpot(what) && lastLevel != null && stage == Stage.ATTACK) {
             lastActionAt = lastLevel.getGameTime();
+        }
+        if ((worksAtTheSpot(what) || what.startsWith("goes for ")) && lastLevel != null && stage == Stage.ATTACK && firstWorkAt < 0) {
+            firstWorkAt = lastLevel.getGameTime();
         }
     }
 
@@ -637,6 +661,17 @@ public final class Raid implements FightDiary {
     /** When the column left the nest's mouth (game time; -1 while it musters). */
     public long leftAt() {
         return leftAt;
+    }
+
+    /** When a raider first went for a termite, stung one or picked a breach in this attack (game time; -1 none yet). */
+    public long firstWorkAt() {
+        return firstWorkAt;
+    }
+
+    /** What the judge found at the spot at the halt (null before the halt). */
+    @Nullable
+    public Termites atHalt() {
+        return atHalt;
     }
 
     /** When the attack began (game time, -1 not yet), and how many raiders were bunched at the halting place then. */
@@ -945,6 +980,7 @@ public final class Raid implements FightDiary {
                     next(Stage.ATTACK, now, "the tail is in");
                     attackedAt = now;
                     lastActionAt = now;
+                    firstWorkAt = -1;
                     takeHidden(level);
                 }
             }
@@ -1226,6 +1262,7 @@ public final class Raid implements FightDiary {
         raid.leftAt = tag.getLong("leftAt");
         raid.attackedAt = tag.getLong("attackedAt");
         raid.lastActionAt = stage == Stage.ATTACK ? now : -1; // (the quiet clock starts again: who stung what last is not kept)
+        raid.firstWorkAt = stage == Stage.ATTACK ? now : -1; // (not kept either: taken as some, so the watch rule does not cry wolf)
         raid.atHalt = tag.contains("atHalt") ? termitesOf(tag.getCompound("atHalt")) : null;
         raid.spotEmpty = tag.getBoolean("spotEmpty");
         raid.foundNothing = tag.getBoolean("foundNothing");
@@ -1366,6 +1403,9 @@ public final class Raid implements FightDiary {
         }
         if (lastActionAt >= 0) {
             lastActionAt += by;
+        }
+        if (firstWorkAt >= 0) {
+            firstWorkAt += by;
         }
         march.holdClocks(by);
         tailCameAt += by;
@@ -1767,8 +1807,12 @@ public final class Raid implements FightDiary {
                         + (behind > 0 ? ": " + behind + " not here are left behind" : ""));
         attackedAt = now;
         lastActionAt = now;
+        firstWorkAt = -1;
         takeHidden(level);
         bringOutFeeders(level, ants.size(), now);
+        if (!ants.isEmpty()) {
+            sayWaysIn(level);
+        }
         for (MatabeleEntity ant : ants) {
             sendIn(ant);
         }
@@ -1801,11 +1845,32 @@ public final class Raid implements FightDiary {
             return;
         }
         double reach = reach(numbers);
-        int seen = inTheOpen(level, colony, find.at(), reach).size();
+        int seen = preyThere(level, inTheOpen(level, colony, find.at(), reach)).size();
         int could = Math.min(RaidCatch.couldCarry(colony, raiders, colony.random()), RaidCatch.mostToTake(colony, termites));
         int out = feedersOut(level, termites, find.at(), reach, could - seen, now + numbers.fightTicks());
         say("the termites feeding under cover there: " + out + " stand in their galleries now (these " + raiders + " raider(s) could carry "
                 + could + ", " + seen + " seen there already)");
+    }
+
+    /**
+     * BUGS 452, to measure: the termites round the spot as the attack begins, by how a raider gets at each
+     * ({@link MatabeleEntity#wayIntoKind}): walking in, once a major has bitten the mud open (and of those, how many
+     * only through mud under a roof, the way in the old rule refused), or not at all (and of those, how many by mud).
+     */
+    private void sayWaysIn(ServerLevel level) {
+        if (!level.isPositionEntityTicking(find.at())) {
+            return;
+        }
+        Map<MatabeleEntity.WayIn, Integer> ways = new java.util.EnumMap<>(MatabeleEntity.WayIn.class);
+        for (AbstractAntEntity termite : inTheOpen(level, colony, find.at(), reach(numbers))) {
+            ways.merge(MatabeleEntity.wayIntoKind(level, termite.blockPosition()), 1, Integer::sum);
+        }
+        int roofed = ways.getOrDefault(MatabeleEntity.WayIn.BREAK_IN_UNDER_ROOF, 0);
+        int none = ways.getOrDefault(MatabeleEntity.WayIn.NONE, 0) + ways.getOrDefault(MatabeleEntity.WayIn.BY_MUD, 0);
+        say("the ways in to the termites at the spot: " + ways.getOrDefault(MatabeleEntity.WayIn.WALK_IN, 0) + " to walk in to, "
+                + (ways.getOrDefault(MatabeleEntity.WayIn.BREAK_IN, 0) + roofed) + " behind mud a major may bite open (" + roofed
+                + " of them only by mud under a roof), " + none + " out of reach (" + ways.getOrDefault(MatabeleEntity.WayIn.BY_MUD, 0)
+                + " of them by mud)");
     }
 
     /**
@@ -1821,20 +1886,8 @@ public final class Raid implements FightDiary {
         if (wanted <= 0) {
             return 0;
         }
-        List<BlockPos> cells = new ArrayList<>();
-        for (FeedingSpots.ByDay place : FeedingSpots.byDayPlaces(level, termites)) {
-            if (flat(place.food(), at) > reach) {
-                continue;
-            }
-            for (BlockPos cell : place.cells()) {
-                if (flat(cell, at) <= reach && level.getBlockState(cell).getCollisionShape(level, cell).isEmpty()
-                        && level.getFluidState(cell).isEmpty() && !cells.contains(cell)
-                        && level.getEntitiesOfClass(AbstractAntEntity.class, new AABB(cell)).isEmpty()) {
-                    cells.add(cell);
-                }
-            }
-        }
-        cells.removeIf(cell -> !MatabeleEntity.wayInto(level, cell));
+        List<BlockPos> cells = new ArrayList<>(feedingCells(level, termites, at, reach));
+        cells.removeIf(cell -> !level.getEntitiesOfClass(AbstractAntEntity.class, new AABB(cell)).isEmpty());
         cells.sort(Comparator.comparingDouble(cell -> cell.distSqr(at)));
         int out = 0;
         for (BlockPos cell : cells) {
@@ -1849,6 +1902,27 @@ public final class Raid implements FightDiary {
             out++;
         }
         return out;
+    }
+
+    /**
+     * The cells of this termite colony's by-day feeding places within {@code reach} of the spot that termites can stand in
+     * and a raider can get into ({@link MatabeleEntity#wayInto}): where the feeders come out ({@link #feedersOut}), and
+     * the judge's word that termites feed there within the raiders' reach ({@link #byRecord}; BUGS 452: one rule for both).
+     */
+    static List<BlockPos> feedingCells(ServerLevel level, Colony termites, BlockPos at, double reach) {
+        List<BlockPos> cells = new ArrayList<>();
+        for (FeedingSpots.ByDay place : FeedingSpots.byDayPlaces(level, termites)) {
+            if (flat(place.food(), at) > reach) {
+                continue;
+            }
+            for (BlockPos cell : place.cells()) {
+                if (flat(cell, at) <= reach && level.getBlockState(cell).getCollisionShape(level, cell).isEmpty()
+                        && level.getFluidState(cell).isEmpty() && !cells.contains(cell) && MatabeleEntity.wayInto(level, cell)) {
+                    cells.add(cell);
+                }
+            }
+        }
+        return cells;
     }
 
     /** The middle of the bunch at the halting place: a little back from the route's end, toward home. */
@@ -1921,7 +1995,7 @@ public final class Raid implements FightDiary {
         // (BUGS 320: never the termites standing in front of somebody who can see the spot: with no ant in sight they
         // would simply vanish. The catch then comes from under the mud only)
         if (asNumbers && level.isPositionEntityTicking(find.at()) && !colony.away().seerNear(level, find.at(), RaidsAway.SHOW_PAST)) {
-            for (AbstractAntEntity insect : inTheOpen(level, colony, find.at(), reach(numbers))) {
+            for (AbstractAntEntity insect : preyThere(level, inTheOpen(level, colony, find.at(), reach(numbers)))) {
                 if (taken >= wanted) {
                     break;
                 }

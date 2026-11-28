@@ -107,10 +107,12 @@ public class FleeGoal extends Goal {
             Colony home = colony;
             BlockPos towards = colony.foragingHoles().waysOut(level).stream().map(ForagingHoles.WayOut::mouth)
                     .min(Comparator.comparingDouble(mouth -> mouth.distSqr(ant.blockPosition()))).orElse(colony.getCenter().below());
-            // To where no hunter follows (inside, no doorway, no feeding way); with no way there, under any roof.
+            // To where no hunter follows: the hunters' own judge of "sheltered" (review R5-56: the place it ran to was any
+            // cell inside with no doorway and no feeding way, which may still lie a step from an opening, where the hunters
+            // take it); with no way there, under any roof.
             double speed = flee == null ? 1.0 : flee.speed();
-            if (!errand.setOff(at -> home.nest().isInside(level, at.cell()) && !home.foragingHoles().isDoorway(level, at.cell())
-                    && !home.nest().isFeedingWay(at.cell()), towards, speed)) {
+            if (!errand.setOff(at -> !home.foragingHoles().isDoorway(level, at.cell()) && AbstractAntEntity.shelteredAt(level, home, at.cell()),
+                    towards, speed)) {
                 errand.setOff(at -> home.nest().isInside(level, at.cell()) && !home.foragingHoles().isDoorway(level, at.cell()),
                         towards, speed);
             }

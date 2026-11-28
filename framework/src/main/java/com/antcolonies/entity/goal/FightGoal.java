@@ -92,6 +92,13 @@ public class FightGoal extends Goal {
     static final double CLOSE_IN_NEAR = 1.2;
     /** How fast (degrees a tick) it turns to face its foe. */
     private static final float TURN = 20.0F;
+    /**
+     * BUGS 483: prey this many nestmates already go for is left to them by the rest, unless it is in reach to strike
+     * now (my pick, 2: one to grab it, one more if it twists away). Real Megaponera each take the termites they meet;
+     * a whole column after one termite left the galleries unopened and ran down its gallery after it. Only prey (the
+     * species it hunts): a nest's defenders still mob a player or another foe together.
+     */
+    public static final int HUNTERS_PER_FOE = 2;
 
     private final AbstractAntEntity ant;
     /** How far (blocks) it follows one that hurt it. */
@@ -139,7 +146,7 @@ public class FightGoal extends Goal {
         if ((ant.tickCount + ant.getId()) % 5 != 0 || !(ant.level() instanceof ServerLevel level) || ant.fightsNoMore()) {
             return false; // with 3 or more legs gone (M8 step 2d), or a termite clamped on (2c), it fights no more
         }
-        foe = pickFoe(level);
+        setFoe(pickFoe(level));
         return foe != null || ant.getFightSpot() != null;
     }
 
@@ -160,6 +167,7 @@ public class FightGoal extends Goal {
     public void stop() {
         ant.getNavigator().stop();
         foe = null;
+        ant.setHuntedFoe(null);
         struck = null;
         lookingOver = 0;
         walkingTo = null;
@@ -205,10 +213,12 @@ public class FightGoal extends Goal {
             LivingEntity was = foe;
             LivingEntity next = pickFoe(level);
             // Kept until caught or lost: a new one only if it is much nearer (it turned from one to another every second).
-            boolean keep = was != null && next != null && next != was && was.isAlive() && usable(was) && Fights.mayAttack(ant, was)
-                    && worthChasing(level, was) && next.distanceToSqr(ant) > MUCH_NEARER * was.distanceToSqr(ant)
-                    && ant.foeRank(next) >= ant.foeRank(was); // (one it would rather fight first is taken at once: step 3b, prey first)
-            foe = keep ? was : next;
+            // Kept only while it is still one it may go for (BUGS 483: the same rule as the pick, its spot's reach with
+            // it: a termite fleeing down its gallery was kept past the reach, and the raiders ran after it to the leash).
+            boolean keep = was != null && next != was && was.isAlive() && goesFor(level, was)
+                    && (next == null || next.distanceToSqr(ant) > MUCH_NEARER * was.distanceToSqr(ant)
+                            && ant.foeRank(next) >= ant.foeRank(was)); // (one it would rather fight first is taken at once: step 3b, prey first)
+            setFoe(keep ? was : next);
             if (foe != null && foe != was) {
                 FightDiary.note(ant, "goes for " + AbstractAntEntity.foeName(foe) + String.format(java.util.Locale.ROOT, " (%.1f blocks off%s)",
                         Math.sqrt(foe.distanceToSqr(ant)), Fights.isInTheOpen(level, foe.blockPosition()) ? ", in the open" : ", under cover"));
@@ -311,7 +321,7 @@ public class FightGoal extends Goal {
         if (++chaseTicks > CHASE_TICKS) {
             FightDiary.note(ant, "chased " + AbstractAntEntity.foeName(target) + " " + CHASE_TICKS / 20 + " s without a blow: leaves it a while");
             unreachable.put(target.getUUID(), level.getGameTime() + UNREACHABLE_TICKS);
-            foe = null;
+            setFoe(null);
             chasing = null;
             return;
         }
@@ -330,7 +340,7 @@ public class FightGoal extends Goal {
                 ant.countChaseNotFound();
                 FightDiary.note(ant, "no way to " + AbstractAntEntity.foeName(target) + ": leaves it a while");
                 unreachable.put(target.getUUID(), level.getGameTime() + UNREACHABLE_TICKS);
-                foe = null;
+                setFoe(null);
             }
         }
     }
@@ -351,9 +361,38 @@ public class FightGoal extends Goal {
         if (spot == null) {
             return null;
         }
-        AABB area = new AABB(spot).inflate(ant.getFightReach());
-        return level.getEntitiesOfClass(LivingEntity.class, area, candidate -> usable(candidate) && worthChasing(level, candidate)).stream()
+        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, new AABB(spot).inflate(ant.getFightReach()));
+        // BUGS 483: who of its nestmates goes for whom (every major of a column went for the one termite nearest the halt)
+        Map<UUID, Integer> hunters = new HashMap<>();
+        UUID home = ant.getColonyId();
+        for (LivingEntity other : near) {
+            if (other != ant && other instanceof AbstractAntEntity mate && home != null && home.equals(mate.getColonyId())
+                    && mate.huntedFoe() != null) {
+                hunters.merge(mate.huntedFoe(), 1, Integer::sum);
+            }
+        }
+        return near.stream().filter(candidate -> goesFor(level, candidate)
+                        && (hunters.getOrDefault(candidate.getUUID(), 0) < HUNTERS_PER_FOE || !Fights.hunts(ant.profile(), candidate)
+                                || ant.reachesInFight(candidate)))
                 .min(Comparator.<LivingEntity>comparingInt(ant::foeRank).thenComparingDouble(candidate -> candidate.distanceToSqr(ant))).orElse(null);
+    }
+
+    /**
+     * <b>The one rule of "a foe it may go for"</b>, asked as it picks one and again each second while it keeps one: one
+     * it may attack and can get at now ({@link #usable}, {@link #worthChasing}), within its fight spot's reach (BUGS 483:
+     * the reach was asked only of a new pick, so a termite fleeing down its gallery was followed out of it). The pick
+     * also leaves prey {@link #HUNTERS_PER_FOE} nestmates already go for to them.
+     */
+    private boolean goesFor(ServerLevel level, LivingEntity candidate) {
+        BlockPos spot = ant.getFightSpot();
+        return usable(candidate) && (spot == null || new AABB(spot).inflate(ant.getFightReach()).intersects(candidate.getBoundingBox()))
+                && worthChasing(level, candidate);
+    }
+
+    /** The foe it goes for now, said to its nestmates too ({@link AbstractAntEntity#huntedFoe}). */
+    private void setFoe(@Nullable LivingEntity next) {
+        foe = next;
+        ant.setHuntedFoe(next == null ? null : next.getUUID());
     }
 
     private boolean usable(LivingEntity candidate) {
