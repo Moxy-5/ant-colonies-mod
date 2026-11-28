@@ -468,6 +468,17 @@ def plan_check_names_that_are_not_there_are_problems():
     found = ' | '.join(body_plan.checks_problems(plan, bones))
     for word in ('bodey', 'jaww', 'swimm*'):
         need(word in found, f'the misspelt "{word}" is no problem: {found}')
+    # part C step 5: a plan's turns name real clips with arc notes, of a real gait
+    plan = body_plan.load('lioness')
+    bones = body_plan.geo_bones('lioness')
+    need(not body_plan.checks_problems(plan, bones), 'the lioness\'s real plan has problems')
+    turns = plan.data['turns'] = copy.deepcopy(plan.data['turns'])
+    turns['walk']['left']['walk_turn_lefft_0'] = 0.0             # a clip that is not there
+    turns['walk']['right']['walk'] = 0.0                          # a clip with no arc note
+    turns['trott'] = dict(turns['walk'])                          # not a gait of the plan
+    found = ' | '.join(body_plan.checks_problems(plan, bones))
+    for word in ('walk_turn_lefft_0', 'clip "walk" with no arc note', 'turns.trott is not a gait'):
+        need(word in found, f'"{word}" is no problem: {found}')
 
 
 # --- the move files (assets/<mod>/block_moves/, the game's copy of each move clip's path) ----------------------------------

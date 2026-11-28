@@ -8,6 +8,8 @@
 #   trot_wheel    the goal moved behind it (about 150 degrees), as a hunter wheels after a dodging calf
 #   gallop        from standing (put facing its way and left to settle) to the gallop (the buffalo's charge), then its
 #                 stop as it reaches the goal
+#   walk_open, walk_turn_right, walk_turn_left   (the lioness only, step 5, 2026-11-28) at a walk in the open, then
+#                 the goal moved about 90 degrees to its right, then to its left: the sharp turns its turn clips make
 # Two scenes, so each walker's recording (body.jsonl.gz) has its own folder. The paces are gait_changes.film's.
 #   ./gradlew runFilm -PfilmScene=tools/film/turning_bench.film   pictures in run-film/screenshots/turn_lioness/, turn_buffalo/
 #   python tools/turn_report.py run-film/screenshots/turn_lioness run-film/screenshots/turn_buffalo
@@ -38,6 +40,14 @@ cmd tp @e[name=film-walker] -12.5 -61 18.5 -90 0
 step 60
 go 12 -61 18 2.08
 burst gallop 120 1
+cmd tp @e[name=film-walker] -12.5 -61 6.5 -90 0
+step 60
+go 8 -61 6 0.83
+burst walk_open 70 1
+go -9 -61 22 0.83
+burst walk_turn_right 130 1
+go 12 -61 14 0.83
+burst walk_turn_left 130 1
 record off
 cam off
 scene turn_buffalo

@@ -364,7 +364,7 @@ numbers are in the review's R12-81. The turns hardly moved; the starts and stops
   `lion_hunt_rush_and_hold.mp4` (lioness 3, ticks 2920 to 3065), `feast_bench_lioness.mp4`. Claude judged the same
   moments as picture strips (`replay_strips.py`).
 
-#### Step 5: turns as moves (started 2026-11-28, branch `claude/motion-c5`; the user: "Start the next upgrade of the animal maker engine", taken as the yes to step 4's pick)
+#### Step 5: turns as moves (2026-11-28, branch `claude/motion-c5`; the user: "Start the next upgrade of the animal maker engine", taken as the yes to step 4's pick; sharp walking turns built, gentle turns the next call)
 The pick as read above: turn moves for sharp turns (A), the game picking one by the way it wants to go; gentle turns
 decided again with the numbers once these are in. Built in two halves.
 **Part 1, the clips and the checks (built):**
@@ -400,20 +400,46 @@ decided again with the numbers once these are in. Built in two halves.
   feet in the world a middle of 0.008 to 0.013 px a tick. By the one feet rule on the offline video's recording
   (`clip_check.py --video`): the turn's planted feet a middle of 0.007 to 0.016 px a tick, the plain walk's 0.004 to 0.009
   measured the same way (the game's pivoting turns today: 1.5 to 2.5).
-**Part 2, the game (to build; my picks, species-neutral in the framework):**
-- The plan names its turns (`turns`: the gait, the clips by side and the share of the stride each starts at, the angle
-  they are made for, and `from`, the one number: a turn this sharp or sharper is a move, Neon's 60 to 75, my pick 60).
-  `Clips` reads each turn clip's heading from its arc note.
-- **The server** starts a turn at once when the way ahead (the route's point a stride on, so the grid's zigzags are
-  smoothed) lies `from` degrees or more off the heading, the animal walking: it hands the heading the clip's share of the
-  turn, scaled to the turn wanted (60 to 150 degrees on a 90 degree clip; measure the feet at both ends), at the walk's
-  rate, its move control pushing the box on along the heading as always, so the box goes round the clip's curve; no new
-  turn while one plays (no circling); a turn left when the lion stops, trots or does anything else.
-- **Each screen** enters the turn clip nearest where its own walk will be after the blend (2 ticks in, none out: the
-  clip ends on the walk's first frame); the server's heading waits for the blend.
-- **Then:** the turning bench filmed again (the corner walk: no circling; the numbers against step 4's), the course
-  scenes and the `land` tests the lion touches; the gentle turns decided with those numbers; the trot's turns (the
-  wheel) the same way.
+**Part 2, the game (built 2026-11-28; my picks, species-neutral in the framework):**
+- **The plan names its turns** (`turns`: `from`, the one number, a turn this sharp or sharper is a move, Neon's 60 to
+  75, my pick 60; per gait the angle its clips are made for and its clips each way with the share of the stride each
+  starts at). `Clips` reads each turn clip's heading a tick from its arc note; `BodyPlans.turnsOf`, the framework's
+  `Turns` (read, the way ahead, the server's `Move`, the screen's `Shown`), `TurnsTest`.
+- **The server** (`LionEntity.handedHeading`, through `HeavyTurn.Handed`): walking on its route (its walk gait, no
+  doing, on the ground), when the way ahead, judged as far on as the clip takes to turn (`Turns.turnsOver`, read from
+  the clip), lies `from` or more off the heading it had before this tick's steering, with room on the route for the
+  whole clip, it starts a turn: the heading handed tick by tick at the walk's play rate, the clip's share of its turn
+  scaled to the turn wanted (at most `TURN_MOST` 135), after the screens' 2 tick blend (`TURN_IN`); its move control
+  pushes the box on along it, so the box goes round the clip's curve. Once the turn is handed its route is planned again
+  from where the curve took it; no new turn till the clip has played out; a turn is left when it trots, stops or does
+  anything else (`DATA_TURN` tells the screens).
+- **Each screen** enters the turn clip made to start nearest where its own walk will be once the 2 tick blend is over;
+  out of a played-out turn in 1 tick (`TURN_OUT`; the clip ends on the walk's first frame).
+- **The checks:** `clip_check.py --switches` checks each turn's way in (left at the game's moment: the entry's start
+  less the blend) and out, the blends read from the Java (`checks.blends`: `"clips": "turns"`, `"out"`), a turn's arc
+  left out of a blend (the game turns the animal, not a bone): all 16 pass (blend jumps 2.7 to 2.9 px against the
+  clips' own 3.2 to 3.4). `body_plan.py check` checks the turns section; `turn_report.py` counts turn clips as their
+  gait and says how many ticks of each turn were in them.
+- **Measured offline before the game** (each foot's middle slide while down, px a tick; the feet rule's line 0.15): one
+  90 degree clip scaled by the game to 22.5 degrees 0.08 to 0.27, 45: 0.07 to 0.18, 60: 0.06 to 0.13, 90: 0.01, 112.5:
+  0.05 to 0.10, 135: 0.07 to 0.18. **The plain walk with its heading only eased the same way** (no turn clip): 22.5
+  degrees 0.05 to 0.10, 45: 0.07 to 0.20, 60: 0.07 to 0.27, 90: 0.10 to 0.40, 135: 0.14 to 0.61.
+- **In the game** (the turning bench filmed again, the lioness only, with two sharp walking turns in the open:
+  `walk_open`, `walk_turn_right`, `walk_turn_left`). The film found two faults, fixed: the hook measured the way ahead
+  after Minecraft's move control had already turned the body, so no turn ever started; then the first working turn
+  turned 67 of the corner's 90 (judged only a stride on) and its curve left the route's first points behind, so the move
+  control swung her 146 degrees back for one (the circling the plan feared). Now: **79 degrees right and 81 left as
+  smooth curves over about two strides, the planted feet 0.12 and 0.16 px a tick (top 0.29, 0.30) while turning,
+  against 0.85 to 4.3 for the move control's pivots**; no turn back. The corner walk: one turn clip (61 degrees) at the
+  wall's end, the rest still pivots. The trot wheel and the turns that start as she speeds into a trot are left to the
+  move control (the turn is left at once).
+- **Left, and the next call (gentle turns):** after each turn clip the move control still corrects by 20 to 50 degrees
+  in 3 to 7 ticks (feet 0.85 to 1.8 px a tick), and every gentle turn (the corner walk's 25 to 50 degree bends) pivots.
+  The numbers put the cause in the move control's pivoting (up to 20 degrees a tick), not in a missing clip: the plain
+  walk with its heading eased holds its feet near the line for bends under about 45 degrees. **My recommendation:** the
+  walk steers smoothly, toward its route a turn's distance ahead, its heading never turning faster for the ground walked
+  than its own turn clip does (one rule, its number read from the clip; it also takes the corrections after a clip),
+  with Neon's small neck-and-tail curve for the look; the turn clips stay for the sharp turns. Then the trot's turns.
 
 ### Not in phase 3
 - **Part A's leftovers, new clips (for the animation rework):** the `cling` (a lioness on a walking cow's haunch), the

@@ -338,6 +338,32 @@ def checks_problems(plan, bones):
                 out.append(f'gaits.{name}.young names clip "{young.get("clip")}" with no speed in checks.walks (the game would not start)')
             if not 0 < young.get('below', 0) <= 1:
                 out.append(f'gaits.{name}.young.below should be a size between 0 and 1 (the young play it under it)')
+    turns = plan.data.get('turns') or {}
+    if turns:
+        # turns that carry themselves (the Motion Studio phase 3, part C step 5, 2026-11-28; framework Turns): each
+        # names a gait of the plan, an angle, and its clips each way, each with the share of the stride it starts at;
+        # a clip with no arc note gives the game no heading (Clips.arc)
+        anims = json.load(open(path, encoding='utf-8'))['animations'] if os.path.exists(path) else None
+        if not isinstance(turns.get('from'), (int, float)):
+            out.append('turns has no "from" (the degrees a turn is a move from: the game would not read the plan)')
+        for name, gait in turns.items():
+            if not isinstance(gait, dict):
+                continue                                # ("about", "from")
+            if name not in (plan.data.get('gaits') or {}):
+                out.append(f'turns.{name} is not a gait of the plan (its turns would never be played)')
+            if not isinstance(gait.get('angle'), (int, float)):
+                out.append(f'turns.{name} has no "angle" (the game would not read the plan)')
+            for side in ('left', 'right'):
+                entries = gait.get(side) or {}
+                if not entries:
+                    out.append(f'turns.{name}.{side} names no clip (the game would not read the plan)')
+                for c, phase in entries.items():
+                    clip(f'turns.{name}.{side}', c)
+                    if not isinstance(phase, (int, float)) or not 0 <= phase < 1:
+                        out.append(f'turns.{name}.{side}.{c}: its start should be a share of the stride, 0 up to 1')
+                    notes = ((anims or {}).get(c) or {}).get('timeline') or {}
+                    if anims is not None and c in anims and not any(str(v).startswith('arc ') for v in notes.values()):
+                        out.append(f'turns.{name}.{side} names clip "{c}" with no arc note (the game would hand no heading)')
     if plan.data.get('postures') and 'standing' not in plan.data['postures']:
         out.append('postures has no "standing" (every way starts and ends there; the game would not read the plan)')
     return out

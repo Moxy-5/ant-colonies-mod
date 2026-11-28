@@ -106,6 +106,9 @@ class Animal:
         gaits = self.plan.get('gaits') or {}
         # (the order's gaits, then those used by name: the lioness's stalk)
         self.gaits = list(gaits.get('order', [])) + [g for g in gaits if g not in ('order', 'about') and g not in gaits.get('order', [])]
+        # a turn clip is its gait walked round a curve (the Motion Studio phase 3, part C step 5): counted as its gait
+        self.turn_of = {clip: gait for gait, g in (self.plan.get('turns') or {}).items() if isinstance(g, dict)
+                        for side in ('left', 'right') for clip in g.get(side, {})}
 
     def keys(self):
         """Each moment's clock (recording.clock): the scene's line of moments is laid from every animal's (line_up)."""
@@ -140,7 +143,8 @@ class Animal:
             for foot in feet:
                 if foot['state'][j] in (recording.DOWN, recording.SLIDING) and foot['slide'][j] is not None:
                     planted.append(foot['slide'][j])
-            rows.append(dict(t=ticks[j], clock=keys[j], pos=f['pos'], yaw=f['yaw'], clip=body[0],
+            rows.append(dict(t=ticks[j], clock=keys[j], pos=f['pos'], yaw=f['yaw'], clip=self.turn_of.get(body[0], body[0]),
+                             turn_clip=body[0] in self.turn_of,
                              easing=len(body) > 1 and body[1] == 'transitioning', play=play, planted=planted,
                              sliding=sum(1 for s in planted if s > recording.SLIDE_PX)))
         self.rows = rows
@@ -287,7 +291,8 @@ def report_animal(a, say):
         slides = [s for r in part for s in r['planted']]
         sliding = sum(r['sliding'] for r in part)
         speed = median([r['speed'] for r in part])
-        found.append(dict(t=part[0]['t'], ticks=len(part), gait=gait, stride=stride,
+        as_clip = sum(1 for r in part if r.get('turn_clip'))
+        found.append(dict(t=part[0]['t'], ticks=len(part), gait=gait, stride=stride, as_clip=as_clip,
                           strides=(len(part) / stride) if stride else None, angle=angle,
                           top=max(abs(r['rate']) for r in part), speed=speed,
                           slide=median(slides), slide_top=max(slides) if slides else None, sliding=sliding,
@@ -295,7 +300,8 @@ def report_animal(a, say):
         say(f'    tick {part[0]["t"]:6d}: {len(part):3d} ticks = {num(found[-1]["strides"])} strides of {gait} '
             f'(a stride {num(stride, "{:.1f}")} ticks), {angle:+7.1f} degrees, top {found[-1]["top"]:.1f} a tick, '
             f'speed {speed:.3f} blocks a tick; planted feet slide {num(found[-1]["slide"])} px a tick '
-            f'(top {num(found[-1]["slide_top"])}), {sliding} foot-ticks sliding of {len(slides)} planted')
+            f'(top {num(found[-1]["slide_top"])}), {sliding} foot-ticks sliding of {len(slides)} planted'
+            + (f'; {as_clip} ticks in its turn clips' if getattr(a, 'turn_of', None) else ''))
 
     # the path's corners (the travel heading, not the body)
     corners = []

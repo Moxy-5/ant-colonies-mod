@@ -87,6 +87,25 @@
    "max": 2.0
   }
  },
+ "turns": {
+  "about": "Turns that carry themselves (the Motion Studio phase 3, part C step 5, 2026-11-28; framework entity/body/Turns): a turn 'from' degrees or sharper off the heading (the way ahead on the route, a stride on) is a move, a gait's turn clips handing the animal its heading (their arc notes) as each screen draws the clip made to start nearest its own stride; each gait's 'angle' (degrees, what its clips turn) and its clips each way with the share of its stride each starts at (0: the clip's first frame is the gait's). Made by tools/lion_anims.py (the walk walked round a curve, motion_kit.TurnSteps). 'from' is my pick (Neon's 60 to 75): the bench's corners of 60 or more slid the planted feet 1.5 to 2.5 px a tick.",
+  "from": 60,
+  "walk": {
+   "angle": 90,
+   "left": {
+    "walk_turn_left_0": 0.0,
+    "walk_turn_left_25": 0.25,
+    "walk_turn_left_50": 0.5,
+    "walk_turn_left_75": 0.75
+   },
+   "right": {
+    "walk_turn_right_0": 0.0,
+    "walk_turn_right_25": 0.25,
+    "walk_turn_right_50": 0.5,
+    "walk_turn_right_75": 0.75
+   }
+  }
+ },
  "bones": {
   "root": "root",
   "body": "body",
@@ -678,6 +697,7 @@
    ]
   ],
   "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/LionEntity.java",
+  "blends": {"find": "TURN_IN = (\\d+)", "clips": "turns", "out": "TURN_OUT = (\\d+)"},
   "drawn_ahead": {
    "find": "case LIONESS -> new Measures\\((-?[\\d.]+)"
   }

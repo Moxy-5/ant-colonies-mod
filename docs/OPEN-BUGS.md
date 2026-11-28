@@ -11,10 +11,10 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 1 |
 | In the game: B, it looks or plays wrong | 15 |
-| In the game: C, small or rare | 57 |
+| In the game: C, small or rare | 58 |
 | Waiting for your call | 27 |
 | Behind the scenes (code review) | 216 |
-| Tool faults | 7 |
+| Tool faults | 8 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *66* |
 
 ## A: it breaks play (1)
@@ -43,7 +43,7 @@ A player will likely see it, and the game goes on.
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
 - **R8-3** Likely, not proven: with a biome mod that is a data pack (Terralith, say) its biomes may not appear at all.
 
-## C: small or rare (57)
+## C: small or rare (58)
 
 Hard to notice, or it needs an unusual case.
 
@@ -69,6 +69,7 @@ Hard to notice, or it needs an unusual case.
 - **467** At a kill, lions feeding side by side push legs and manes a little into each other, and the full ones lying nearby can lie into a feeder's tail.
 - **479** The Nile monitor's climb up and down a block shuffles its feet along the ground and lets them slide while it pushes itself up; seen in the new offline video, for the animation rework.
 - **492** A termite alarm test never starts because no forager walks out to its bush any more; likely the newer rule of how far termites forage, so the test needs its bush nearer.
+- **498** When a walking lioness lies down, one back toe can flick for a moment as the walk blends into the lying pose.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.
@@ -496,7 +497,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
 - **R12-87** The hunt film's hold does not start where its comment says
 - **R12-88** The turn report's edge cases
 
-## Tool faults (7)
+## Tool faults (8)
 
 Faults in the test and film tools, not in the game.
 
@@ -507,6 +508,7 @@ Faults in the test and film tools, not in the game.
 - **435** The six walker guard scenes come out different on every launch
 - **480** The monitor's, crocodile's and crab's walks have no walking speed written in their plans, so the tools cannot tell whether their feet slide.
 - **487** The video maker's own check wrongly fails a good video of the busy lion hunt.
+- **499** A typo in a film's shot list crashes the game instead of saying which line is wrong.
 
 ## The code review so far
 

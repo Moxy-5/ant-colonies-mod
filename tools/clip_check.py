@@ -200,19 +200,28 @@ class Animal:
         raise SystemExit(f'{self.name}: the body controller\'s blend "{word}" in {src} cannot be read as a number')
 
 
-    def blend_into(self, clip):
+    def blend_into(self, clip, frm=None):
         """The blend into this clip: the controller's own, or for the clips the plan's "blends" lists the length the
         Java sets while playing for them (R12-10: the distichodus cuts into its bolt and leap in 3 ticks, not its 6),
         read from the Java by the plan's pattern, never a copy."""
         ticks, source = self.blend_ticks()
         spec = self.checks.get('blends')
-        if not spec or clip not in spec.get('clips', []):
+        # a turn played out goes on into its gait in the plan's "out" length (a turn clip ends on the gait's first frame)
+        out = spec and spec.get('out') and spec.get('clips') == 'turns' and turn_entries(self).get(frm, (None,))[0] == clip
+        if not spec or (clip not in self.blended(spec) and not out):
             return ticks, source
         src = spec.get('java', self.checks.get('controller'))
-        m = re.search(spec['find'], open(os.path.join(PROJECT, src), encoding='utf-8').read())
+        m = re.search(spec['out' if out else 'find'], open(os.path.join(PROJECT, src), encoding='utf-8').read())
         if not m:
             raise SystemExit(f'{self.name}: "{spec["find"]}" not found in {src} (the checks.blends of its plan)')
         return int(m.group(1)), f'{os.path.basename(src)} (set while playing)'
+
+    def blended(self, spec):
+        """The clips a "blends" spec names: its list, or "turns" for the plan's turn clips (the Motion Studio phase 3,
+        part C step 5: the game blends into a turn in its own few ticks, and out of one played out in its "out"; one list
+        of them, the plan's turns)."""
+        clips = spec.get('clips', [])
+        return list(turn_entries(self)) if clips == 'turns' else clips
 
     def drawn_ahead(self):
         """How far toward its head the game draws its model (model px; the plan's "drawn_ahead": a "find" pattern
@@ -1119,13 +1128,14 @@ class Blend:
     ticks (a channel clip b does not key going home over GeckoLib's own reset, RESET_TICKS, whatever the blend's
     length; R12-9), then clip b playing. A looping clip a is left at `phase` (seconds), a played one at its end; lead:
     seconds of clip a wanted before it is left (a loop's moment moved on by whole rounds so that many fit). The move's
-    path is the entity's, not a bone's, so it is left out."""
+    path and a turn's arc are the entity's, not a bone's (the game turns and moves the animal), so they are left out."""
 
     def __init__(self, animal, a, b, ticks, phase=None, lead=0.0):
         plan = animal.model.plan
         self.ca = lab.Clip(a, plan.clip_to_roles(animal.data[a]) if plan else animal.data[a])
         self.cb = lab.Clip(b, plan.clip_to_roles(animal.data[b]) if plan else animal.data[b])
         self.ca.path = self.cb.path = None
+        self.ca.arc = self.cb.arc = None
         self.ticks = ticks
         self.ta = (phase if phase is not None else 0.0) if self.ca.loop else self.ca.length
         if self.ca.loop and lead > self.ta and self.ca.length > 0:
@@ -1185,6 +1195,8 @@ def check_switch(animal, a, b, ticks):
     phases = [None]
     ca_loop = animal.data[a].get('loop') in (True, 'loop', 'true')
     moment = gait_change_at(animal, a, b)
+    if moment is None:
+        moment = turn_change_at(animal, a, b, ticks)
     if moment is not None:
         phases = [moment]
     elif ca_loop:
@@ -1251,6 +1263,34 @@ def gait_change_at(animal, a, b):
 def gait_pairs(animal):
     order = animal.plan_data.get('gaits', {}).get('order', [])
     return [(a, b) for a in order for b in order if a != b]
+
+
+def turn_entries(animal):
+    """The plan's turn clips (the Motion Studio phase 3, part C step 5): clip -> (its gait, the share of the gait's
+    stride it is made to start at)."""
+    out = {}
+    for gait, g in animal.plan_data.get('turns', {}).items():
+        if isinstance(g, dict):
+            for side in ('left', 'right'):
+                for clip, phase in g.get(side, {}).items():
+                    out[clip] = (gait, float(phase))
+    return out
+
+
+def turn_pairs(animal):
+    """Every turn's two clip changes, the game's own: its gait into it, and it played out into its gait."""
+    return [p for clip, (gait, _) in turn_entries(animal).items() for p in ((gait, clip), (clip, gait))]
+
+
+def turn_change_at(animal, a, b, ticks):
+    """The moment of gait a (seconds) the game leaves it for its turn clip b, or None: the screen enters the turn made
+    to start nearest where its gait will be once the blend is over (Turns.Shown), so it leaves the gait the blend's
+    ticks before b's start (the gait at its own speed)."""
+    gait, phase = turn_entries(animal).get(b, (None, 0.0))
+    if gait != a:
+        return None
+    L = float(animal.data[a].get('animation_length', 1.0))
+    return (phase * L - ticks / 20.0) % L
 
 
 def pose_gap(animal, pa, pb):
@@ -2333,11 +2373,12 @@ def main(argv):
         ticks, source = animal.blend_ticks()
         todo = pairs(animal, every)
         todo += [ab for ab in gait_pairs(animal) if ab not in todo]      # every gait change is one the game makes
+        todo += [ab for ab in turn_pairs(animal) if ab not in todo]      # and every turn's way in and out
         if names:
             todo = [(a, b) for a, b in todo if a in chosen or b in chosen]
         print(f'== clip changes (GeckoLib\'s blend: {ticks} ticks, from {source}; {len(todo)} changes)')
         for a, b in todo:
-            into, into_source = animal.blend_into(b)
+            into, into_source = animal.blend_into(b, a)
             if into != ticks:
                 print(f'  (into {b}: a blend of {into} ticks, from {into_source})')
             (lines, flag, phase), _ = (check_switch(animal, a, b, into), False) if fresh else cached(

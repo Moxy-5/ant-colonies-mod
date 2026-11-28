@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import javax.annotation.Nullable;
+
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 
@@ -23,8 +25,12 @@ import software.bernie.geckolib.animation.RawAnimation;
  * never its bones (the lion's file is 11 MB). Species-neutral: any animal's file.
  */
 public final class Clips {
-    /** One clip: its length (game ticks, rounded) and whether it loops (else it plays once, held on its last frame). */
-    public record Clip(int ticks, boolean loops) {
+    /**
+     * One clip: its length (game ticks, rounded), whether it loops (else it plays once, held on its last frame), and for
+     * a turn that carries itself its heading a game tick from its "arc" note (degrees, + to the animal's left; null:
+     * none; the Motion Studio phase 3, part C step 5, {@link Turns}).
+     */
+    public record Clip(int ticks, boolean loops, @Nullable float[] arc) {
     }
 
     private static final Map<String, Clips> LOADED = new ConcurrentHashMap<>();
@@ -77,6 +83,7 @@ public final class Clips {
                     String name = json.nextName();
                     double length = -1;
                     boolean loops = false;
+                    float[] arc = null;
                     json.beginObject();
                     while (json.hasNext()) {
                         String key = json.nextName();
@@ -84,6 +91,20 @@ public final class Clips {
                             length = json.nextDouble();
                         } else if (key.equals("loop") && json.peek() == JsonToken.BOOLEAN) {
                             loops = json.nextBoolean();         // ("hold_on_last_frame", a string: not a loop)
+                        } else if (key.equals("timeline") && json.peek() == JsonToken.BEGIN_OBJECT) {
+                            json.beginObject();
+                            while (json.hasNext()) {
+                                json.nextName();
+                                if (json.peek() == JsonToken.STRING) {
+                                    String note = json.nextString();
+                                    if (note.startsWith("arc ")) {
+                                        arc = arc(note, name, path);
+                                    }
+                                } else {
+                                    json.skipValue();
+                                }
+                            }
+                            json.endObject();
                         } else {
                             json.skipValue();
                         }
@@ -92,7 +113,7 @@ public final class Clips {
                     if (length < 0) {
                         throw new IllegalStateException("clip " + name + " in " + path + " has no animation_length");
                     }
-                    out.put(name, new Clip((int) Math.round(length * 20.0), loops));
+                    out.put(name, new Clip((int) Math.round(length * 20.0), loops, arc));
                 }
                 json.endObject();
             }
@@ -105,6 +126,23 @@ public final class Clips {
         return Map.copyOf(out);
     }
 
+    /**
+     * A turn's heading a game tick from its note ("arc root t dx dz yaw ...", a row a tick from 0, written by the motion
+     * kit's arc_note): the yaw column.
+     */
+    private static float[] arc(String note, String clip, String path) {
+        String[] w = note.trim().split("\\s+");
+        int rows = (w.length - 2) / 4;
+        if (rows < 1 || (w.length - 2) % 4 != 0) {
+            throw new IllegalStateException("clip " + clip + " in " + path + ": its arc note is not rows of t dx dz yaw");
+        }
+        float[] yaw = new float[rows];
+        for (int i = 0; i < rows; i++) {
+            yaw[i] = Float.parseFloat(w[2 + i * 4 + 3]);
+        }
+        return yaw;
+    }
+
     public boolean has(String clip) {
         return clips.containsKey(clip);
     }
@@ -113,6 +151,13 @@ public final class Clips {
     public int ticks(String clip) {
         Clip c = clips.get(clip);
         return c == null ? 0 : c.ticks();
+    }
+
+    /** A turn's heading a game tick (degrees, + left; its "arc" note), or null for a clip that does not turn itself. */
+    @Nullable
+    public float[] arc(String clip) {
+        Clip c = clips.get(clip);
+        return c == null ? null : c.arc();
     }
 
     /** Whether the file has the clip go round and round. */

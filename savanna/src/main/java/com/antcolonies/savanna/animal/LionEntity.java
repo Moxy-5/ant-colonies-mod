@@ -13,6 +13,7 @@ import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.ClipMap;
 import com.antcolonies.entity.body.GaitShift;
 import com.antcolonies.entity.body.Gaits;
+import com.antcolonies.entity.body.Turns;
 import com.antcolonies.entity.body.Placement;
 import com.antcolonies.entity.body.SteadyController;
 import com.antcolonies.savanna.registry.SavannaEntities;
@@ -72,7 +73,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * ({@link #mood}, synced). Its day and its temper are the goals' ({@link LionGoals}).</li>
  * </ul>
  */
-public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
+public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts, HeavyTurn.Handed {
     /** The male, the lioness and the cub: one class, three entity types. */
     public enum Form {
         MALE("lion"), LIONESS("lioness"), CUB("lion_cub");
@@ -115,6 +116,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     private static final EntityDataAccessor<Byte> DATA_HOLD = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.BYTE);
     /** The server's word on the strike playing now (-1 not yet, 0 it grips, 1 it missed): the screens place it by it. */
     private static final EntityDataAccessor<Byte> DATA_STRIKE_WORD = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.BYTE);
+    /** The server's turn playing: its number (each new one counts on) times 2, plus 1 for a left turn; 0: none (screens draw its clip). */
+    private static final EntityDataAccessor<Integer> DATA_TURN = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(LionEntity.class);
 
     /** The clips' blend (ticks; Neon's card: all 120 switches checked at 4). */
@@ -163,6 +166,25 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     final ClipMap clipMap = BodyPlans.clipMapOf(form.clips);
     /** The gait drawn (client): a change waits for the stride's matching moment. */
     private final GaitShift gaitShift = new GaitShift();
+    /**
+     * Its turns that carry themselves (the Motion Studio phase 3, part C step 5, 2026-11-28; its body plan's turns, null:
+     * none, so it steers as before): a sharp turn at a walk is a clip of its walk walked round a curve, the server
+     * handing it the clip's heading ({@link #handedHeading}), each screen drawing the clip made to start nearest its own
+     * stride ({@link #turnShown}).
+     */
+    @Nullable
+    final Turns turns = BodyPlans.turnsOf(form.clips);
+    /** The turn the server hands its heading from (null: none), and the turns it has started (for their numbers). */
+    @Nullable
+    private Turns.Move turn;
+    private int turnsStarted;
+    /** The turn clip drawn (client), and the tick until which a played-out one's blend into the walk lasts. */
+    private final Turns.Shown turnShown = new Turns.Shown();
+    private int turnOutTill = -100;
+    /** A screen blends into a turn clip over this many ticks (the server's heading waits for it); out of one, over one. */
+    static final int TURN_IN = 2, TURN_OUT = 1;
+    /** The most a 90 degree turn clip is scaled to (degrees): further, the move control steers the rest (my pick: its feet slide a third of a pixel a tick at most). */
+    static final double TURN_MOST = 135.0;
 
     /** The model's measures for one form. */
     public record Measures(double drawAheadPx, double feetPx, double feetOutPx, double eyesAheadPx, double headFront) {
@@ -314,6 +336,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         builder.define(DATA_COAT, COAT_FIRST);
         builder.define(DATA_HOLD, (byte) -1);
         builder.define(DATA_STRIKE_WORD, (byte) -1);
+        builder.define(DATA_TURN, 0);
     }
 
     // --- what it does ----------------------------------------------------------------------------------------------------
@@ -787,6 +810,67 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
 
     private int turnedTick = -100;
 
+    /**
+     * Its turn's heading this tick (server; {@link HeavyTurn}'s hook), or null: the move control steers. A turn starts
+     * when it walks (its walk gait, no doing, on the ground) on its way and the way ahead on its route (as far on as the
+     * clip takes to turn) lies the plan's {@code turns.from} degrees or more off its heading, with room on the route for
+     * the turn; it turns that much (at most {@link #TURN_MOST}) by the clip's share, at the walk's play rate, so its box
+     * goes round the clip's curve, and its route is planned again from where the curve took it. It is left (the screens
+     * told) when it stops walking, trots, starts a doing or leaves the ground; after its turn is handed, no new one
+     * starts until its clip has played out (no turn chained on a turn: no circling).
+     */
+    @Override
+    @Nullable
+    public Float handedHeading(boolean moving, float before) {
+        Turns.Gait walkTurns = turns == null ? null : turns.of("walk");
+        if (walkTurns == null) {
+            return null;
+        }
+        Gaits.Gait walk = gaits.of("walk");
+        double s = Gaits.perSize(stride, getScale());
+        boolean walkingOn = moving && doing() == CALM && !isPassenger() && onGround() && !isInWater()
+                && tickCount - movedTick <= WALK_HOLD && gaits.pick(s) == walk;
+        if (turn != null && (!walkingOn || turn.over())) {
+            turn = null;                                // left, or played out on every screen: the screens told
+            entityData.set(DATA_TURN, 0);
+        }
+        if (!walkingOn) {
+            return null;
+        }
+        if (turn == null) {
+            Turns.Entry first = walkTurns.left().get(0);
+            float[] probe = clips().arc(first.clip());
+            if (probe == null) {
+                return null;
+            }
+            // the way ahead judged as far on as the clip takes to turn, from its heading before this tick's steering
+            // (Minecraft's move control has already turned it)
+            double off = Turns.aheadOff(this, before, Turns.turnsOver(probe, walk.madeFor() * getScale()),
+                    (probe.length - 1) * walk.madeFor() * getScale());
+            if (Double.isNaN(off) || Math.abs(off) < turns.from()) {
+                return null;
+            }
+            boolean left = off > 0.0;
+            List<Turns.Entry> side = left ? walkTurns.left() : walkTurns.right();
+            int longest = 0;
+            for (Turns.Entry e : side) {
+                longest = Math.max(longest, clips().ticks(e.clip()));
+            }
+            // its heading from the clip made to start with the stride (every one of a side turns alike); over once the
+            // longest of them has played out on a screen that entered it, blend and a tick or two late included
+            turn = new Turns.Move(before, Math.copySign(Math.min(Math.abs(off), TURN_MOST), off),
+                    clips().arc(walkTurns.nearest(left, 0.0).clip()), longest + TURN_IN + 2, TURN_IN);
+            entityData.set(DATA_TURN, ++turnsStarted * 2 + (left ? 1 : 0));
+        }
+        float yaw = turn.step(walk.rate(s));
+        if (turn.justTurned()) {
+            // its curve has carried it past the first points of its route: planned again from here, it never turns
+            // back for one (the turning bench, 2026-11-28: a 146 degree swing back after a 67 degree turn)
+            getNavigation().recomputePath();
+        }
+        return turn.turned() ? null : yaw;              // (its whole turn handed, its clip walks on straight: the move control steers)
+    }
+
     // --- its mood ----------------------------------------------------------------------------------------------------------
 
     /** Its mood now (synced): the face its face layer shows. */
@@ -1070,6 +1154,10 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             out.put("prey", hunt.prey.getId());
         }
         out.put("since_meal", hunt.sinceMeal);
+        if (turn != null) {
+            out.put("turn", String.format(java.util.Locale.ROOT, "%s %.0f at %.1f", turn.toLeft() ? "left" : "right",
+                    Math.abs(turn.angle()), turn.ticks()));
+        }
         out.put("full", hunt.full);
         out.put("age", tickCount);
     }
@@ -1170,6 +1258,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     private PlayState animate(AnimationState<LionEntity> state) {
         AnimationController<LionEntity> player = state.getController();
         player.setAnimationSpeed(1.0);
+        player.transitionLength(tickCount <= turnOutTill ? TURN_OUT : BLEND);   // (out of a played-out turn: its last pose is the walk's first)
         Component film = getCustomName();
         if (film != null && film.getString().startsWith("film:")) {
             String clip = film.getString().startsWith("film:face:") ? "idle" : film.getString().substring(5);
@@ -1206,6 +1295,23 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             // (a cub plays a gait's young clip where its plan names one: Gait.at)
             Gaits.Gait walk = gaits.of("walk").at(getScale());
             double s = turning ? 0.5 * walk.madeFor() : Gaits.perSize(stride, getScale());
+            Turns.Gait walkTurns = turns == null ? null : turns.of(walk.clip());
+            if (walkTurns != null) {
+                // a sharp turn at a walk: the server's turn clip, entered nearest where this screen's walk is; at its end
+                // the walk goes on from its start, the same pose (the Motion Studio phase 3, part C step 5)
+                int number = entityData.get(DATA_TURN);
+                String turnClip = turnShown.clip(number, (number & 1) == 1, walkTurns, clips(), player, clips().ticks(walk.clip()),
+                        walk.rate(s), TURN_IN);
+                if (turnClip != null) {
+                    player.transitionLength(TURN_IN);
+                    player.setAnimationSpeed(walk.rate(s));
+                    return state.setAndContinue(clips().anim(turnClip));
+                }
+                if (turnShown.ended()) {
+                    turnOutTill = tickCount + TURN_OUT;
+                    player.transitionLength(TURN_OUT);
+                }
+            }
             Gaits.Gait gait = gaitShift.shown(turning ? walk : gaits.pick(s).at(getScale()), s, player);
             player.setAnimationSpeed(gait.rate(s));
             return state.setAndContinue(gait.loop());
