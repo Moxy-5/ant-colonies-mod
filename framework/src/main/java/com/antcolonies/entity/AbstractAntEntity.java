@@ -566,8 +566,8 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      * Review R3-38: whether its body carries a state the colony's numbers cannot hold, one that passes: venom at work, a
      * foe's jaws on it, an open wound (it closes or kills). Such an insect stays a real mob: going into the numbers, near
      * a player or when the colony goes away, it came out again whole, so wound care and a sting were undone by walking
-     * off. (Lost legs are for life and still go into the numbers and are lost there: keeping every such ant a mob for
-     * ever would fill the real-mob cap; holding legs in the numbers is its own job.)
+     * off. Lost legs are for life, so they go into the numbers with it and come out with it (the numbers keep them,
+     * {@code Population}'s legs inside; keeping every such ant a mob for ever would fill the real-mob cap).
      */
     public boolean staysABody() {
         return isDowned() || pinnedBy != null || wounds.isOpen() || level().getGameTime() < bodyUntil;
@@ -1433,6 +1433,21 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     /** The chance one of its landed blows bites a leg off a foe that can lose legs (its body's {@code leg_cut}). */
     public double legCut() {
         return legCutForTests >= 0.0 ? legCutForTests : fightNumbers().map(FightNumbers.Body::legCut).orElse(0.0);
+    }
+
+    /** When it lost its last leg (game time; {@code Long.MIN_VALUE} if none), kept with it in the numbers (review R3-38). */
+    public long lostLegAt() {
+        return lostLegAt;
+    }
+
+    /**
+     * Review R3-38: it comes out of its colony's numbers with the legs it lost before it went in (six bits) and the time
+     * the last went: no piece dropped, no new wound (it closed inside), its limp as long since then says.
+     */
+    public void comeOutWithLegsGone(int lost, long at) {
+        entityData.set(DATA_LOST_LEGS, (byte) (lost & 0x3F));
+        lostLegAt = lost == 0 ? Long.MIN_VALUE : at;
+        updateLimp();
     }
 
     /** Tests: these legs gone (six bits), the last lost {@code ticksAgo} ticks ago; no piece dropped. */

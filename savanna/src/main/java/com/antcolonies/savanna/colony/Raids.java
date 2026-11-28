@@ -1100,7 +1100,7 @@ public class Raids {
         fit.remove(leader);
         fit.add(0, leader);
         int real = Math.min(Math.min(size, numbers.mostReal()), fit.size());
-        int along = Math.max(0, Math.min(size - real, colony.population().inside(Caste.WORKER)));
+        int along = Math.max(0, Math.min(size - real, colony.population().fitInside(Caste.WORKER))); // (never the crippled: review R3-38)
         // R3, the marching order (Frank 2017 via AntWiki): the scout in front, the colony's other scouts right behind it,
         // then the rest, the majors at the back as the rear guard.
         List<MatabeleEntity> going = new ArrayList<>(fit.subList(0, real));
