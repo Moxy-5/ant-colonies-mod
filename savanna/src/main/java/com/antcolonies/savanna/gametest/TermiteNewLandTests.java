@@ -188,6 +188,71 @@ public class TermiteNewLandTests {
     }
 
     /**
+     * Review R5-59: beside a grown colony the builders' time runs the galleries' step every second
+     * ({@code BuildLife.growGalleries} into {@code GalleryCatchUp.growNow}), and it started the new-holes check by hand
+     * each time ("food first"), though once the web has used up its length nothing grows: measured 2026-11-28, the step
+     * took 1.2 to 1.9 ms on average, about 1 ms of it the check, every second, for the same answer. A full living colony
+     * of new land grows its galleries out (dug at once) till no step plans a piece, with known logs past the web's
+     * reach. Then 200 more steps, one a tick: the check runs only on its own clock (every 10 seconds, about once here),
+     * not with every step; the steps' time goes to the log.
+     */
+    @GameTest(template = "arena", timeoutTicks = 12000, skyAccess = true)
+    public static void aGrownWebsGalleryStepDoesNotAskForFoodEverySecond(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestScenes.deepGround(helper);
+        NewLandMounds book = NewLandMounds.get(level);
+        flatArena(helper);
+        Colony colony = book.put(level, helper.absolutePos(new BlockPos(32, SURFACE, 32)), NewLandMounds.pickFor("full", 0, 1234L));
+        NewLandMounds.fenceForTests(null);
+        helper.assertTrue(colony != null, "no colony put in");
+        // known dead wood past the web's reach, in each corner of the arena (the grown colony's usual state)
+        int[][] corners = {{3, 3}, {3, 61}, {61, 3}, {61, 61}};
+        for (int[] corner : corners) {
+            BlockPos log = helper.absolutePos(new BlockPos(corner[0], SURFACE, corner[1]));
+            level.setBlock(log, com.antcolonies.savanna.registry.TreeBlocks.BLEACHED_LOG.get().defaultBlockState(), 3);
+            colony.foodMap().learn(log);
+        }
+        com.antcolonies.savanna.colony.Galleries galleries = com.antcolonies.savanna.colony.Galleries.of(colony);
+        int[] still = {0};
+        int[] steps = {0};
+        int[] checksBefore = {-1};
+        long[] timed = {0, 0, 0}; // count, total ns, most ns
+        helper.onEachTick(() -> {
+            for (NestPlan.ForagingTunnel tunnel : colony.foragingHoles().tunnels(level)) {
+                for (BlockPos cell : galleries.digCells(tunnel)) {
+                    if (!com.antcolonies.colony.Nest.isDugOut(level, cell)) {
+                        level.setBlock(cell, Blocks.AIR.defaultBlockState(), 3);
+                    }
+                }
+            }
+            if (still[0] < 20) {
+                int[] grown = galleries.growNow(level);
+                steps[0]++;
+                still[0] = grown[0] == 0 ? still[0] + 1 : 0;
+                return;
+            }
+            if (checksBefore[0] < 0) {
+                checksBefore[0] = colony.foragingHoles().checksRunForTests();
+            }
+            if (timed[0] < 200) {
+                long started = System.nanoTime();
+                galleries.growNow(level);
+                long took = System.nanoTime() - started;
+                timed[0]++;
+                timed[1] += took;
+                timed[2] = Math.max(timed[2], took);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(timed[0] >= 200, "still growing: " + steps[0] + " steps, " + galleries.describe(level));
+            int checks = colony.foragingHoles().checksRunForTests() - checksBefore[0];
+            SavannaMod.LOGGER.info("[R5-59] grown in {} steps; 200 steps with nothing to grow: {} ms on average, {} ms at most, {} new-holes check(s) run",
+                    steps[0], String.format("%.3f", timed[1] / 1.0e6 / timed[0]), String.format("%.3f", timed[2] / 1.0e6), checks);
+            helper.assertTrue(checks <= 3, "the new-holes check ran " + checks + " times in 200 steps with nothing to grow (its own clock: every 200 ticks)");
+        });
+    }
+
+    /**
      * docs/BUGS.md 146: a colony new land puts in far from every player goes away before its first second here. The brain
      * must still know its queen is in her chamber and its garden holds comb (one last look as it goes away), or no nurse
      * feeds the royal pair while away and they starve.

@@ -44,6 +44,12 @@ final class GalleryCatchUp {
     }
 
     /**
+     * The web's length when this step last asked for food first ({@link #growNow}); -1 never. Not saved: after a load
+     * the first step asks.
+     */
+    private int foodAskedAtLength = -1;
+
+    /**
      * Step 4: on return, the builder numbers' saved time grows the galleries ({@link BuildLife}): one step of growth now,
      * whatever the clock, by the same rules as here (the arms, the holes along dug tunnels, rich food first, then grass
      * pulling a tip, then the even spreading; within the workers' budget and the reach). Returns the pieces planned, of
@@ -67,7 +73,15 @@ final class GalleryCatchUp {
         }
         g.turns.layOutHoles(level, own);
         if (g.web.armsPlanned) {
-            colony.foragingHoles().checkNewHolesNow(level); // food first
+            // Food first, asked again only once the web has changed since it was last asked here (review R5-59: beside a
+            // grown colony the builders' time runs this step every second, and with nothing to grow the check took
+            // about 1 of the step's 1.2 ms, every second, for the same answer; the brain's own check every 10 seconds
+            // still sees new food and a bigger workforce). While catching up each piece dug changes the web, so food
+            // still leads every step.
+            if (g.web.length() != foodAskedAtLength) {
+                colony.foragingHoles().checkNewHolesNow(level);
+                foodAskedAtLength = g.web.length();
+            }
             if (g.web.arms.size() == before.size()) {
                 g.web.growTips(level);
             }

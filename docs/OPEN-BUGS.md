@@ -10,7 +10,7 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 16 |
+| In the game: B, it looks or plays wrong | 15 |
 | In the game: C, small or rare | 59 |
 | Waiting for your call | 27 |
 | Behind the scenes (code review) | 216 |
@@ -23,7 +23,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (16)
+## B: it looks or plays wrong (15)
 
 A player will likely see it, and the game goes on.
 
@@ -39,7 +39,6 @@ A player will likely see it, and the game goes on.
 - **497** A Matabele colony with one termite mound in reach can give up its only raid spot after two empty raids and starve; seen once in four colonies in the soak of the combined fixes.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
-- **R5-59** A server that gets slower beside grown termite mounds whose web has used up its length while known logs or hay lie farther out, the usual state of a grown colony. Not measured. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
 - **R8-3** Likely, not proven: with a biome mod that is a data pack (Terralith, say) its biomes may not appear at all.
@@ -514,7 +513,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-534 findings: 286 left (above), 248 done (below). The plan: `docs/plans/code-review.md`.
+534 findings: 285 left (above), 249 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -522,7 +521,7 @@ Faults in the test and film tools, not in the game.
 | 2 | the legs | 43 | 18 | 25 |
 | 3 | the insect body | 45 | 31 | 14 |
 | 4 | how bodies are drawn | 37 | 31 | 6 |
-| 5 | the termites | 97 | 68 | 29 |
+| 5 | the termites | 97 | 67 | 30 |
 | 6 | the Matabele ants (not raids) | 33 | 29 | 4 |
 | 7 | the giant trees | 36 | 15 | 21 |
 | 8 | the world | 20 | 14 | 6 |
@@ -648,6 +647,7 @@ Faults in the test and film tools, not in the game.
 - **R5-56** (A) Workers in a raided feeding gallery do not run down it, because three rules disagree on what "safe inside" means (BUGS 361, 452, 483)
 - **R5-57** (A) The minors take every real soldier place first, so at night beside a full colony, and whenever a raid's drumming reaches the nest, every real major is sent into the numbers
 - **R5-58** (A) A creature in a gallery puts the hidden termites back, and they go under again on the very next tick, so they blink and slip past it unseen
+- **R5-59** (A) Beside a grown colony the "new holes to food" check, with up to 6 route searches, runs every second instead of every 10 seconds
 - **R5-60** (B) "it rains" is judged two ways along the same night, and in a savanna the two never agree
 - **R5-61** (B) The night's holes bind the counted foragers but not the real ones, so the watched colony and the unwatched one forage by two rules
 - **R5-63** (B) The night's holes are opened last, one at a time, from one fixed list
