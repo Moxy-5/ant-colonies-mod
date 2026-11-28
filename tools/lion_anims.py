@@ -455,6 +455,24 @@ def _mark_made_against(made, holder):
     return made
 
 
+def _turn_bow(kind):
+    """The turn clips' bow (the plan's turns.bow: each piece's look along the curve, px of the way, + ahead) as the
+    walk maker uses it: head, neck, chest, hips and the tail's pull ("tail": the first tail piece's look; each piece after
+    it trails by the first's less the hips', as the tail chain is driven, which the plan's own pieces must say)."""
+    import json as _json
+    import os as _os
+    from mod_paths import model_assets  # noqa: E402
+    stem = {"lioness": "lioness", "cub": "lion_cub"}.get(kind, "lion")
+    plan = _json.load(open(_os.path.join(model_assets(stem), "body_plans", f"{stem}.json"), encoding="utf-8"))
+    bow = plan["turns"]["bow"]
+    step = bow["tail_1"] - bow["hips"]
+    for k in range(2, 6):
+        want = bow["tail_1"] + (k - 1) * step
+        if abs(bow[f"tail_{k}"] - want) > 1e-6:
+            raise SystemExit(f"{stem}'s turns.bow: tail_{k} is {bow[f'tail_{k}']}, its tail chain trails to {want}")
+    return {"head": bow["head"], "neck": bow["neck"], "chest": bow["chest"], "hips": bow["hips"], "tail": bow["tail_1"]}
+
+
 def _prey_heights(holder, hold_clip):
     """For the buffalo pair this hold is made for: the sizes, the prey's clips and the height of the spots it holds at
     every tick of each (the mean of those spots, in the holder's model px) and their spread (px)."""
@@ -744,11 +762,13 @@ def build_all_clips(raw_bones, kind="male"):
             # first frame, played for turn["strides"] strides so it ends on the gait's first frame with every foot set
             # down after the turn (the game goes back to the gait's loop there, from its start).
             # each piece leads or trails the root's heading by the curve's turn over a short way ahead of it or behind
-            # (my picks, px of the way: the head 6 ahead, the neck 4, the chest 2.5; the hips 4 behind, the tail's pull
-            # 12): the head looks into the turn first, the forequarters steer, the hips follow, so the trunk bows into
-            # the curve as a cat's does (about 30 degrees from chest to hips at the sharpest), never folded round it.
+            # (the plan's turns.bow, my picks, px of the way: the head 6 ahead, the neck 4, the chest 2.5; the hips 4
+            # behind, the tail's pull 12): the head looks into the turn first, the forequarters steer, the hips follow,
+            # so the trunk bows into the curve as a cat's does (about 30 degrees from chest to hips at the sharpest),
+            # never folded round it. The game draws the same bow on a steered walk (step 5 part 3), so it is read from
+            # the plan, not written twice.
             # The root starts turning once the head has looked (s0 = the head's lead), so the first frame is the walk's.
-            reach = {"head": 6.0, "neck": 4.0, "chest": 2.5, "hips": -4.0, "tail": -12.0}
+            reach = _turn_bow(kind)
             path = TurnPath(turn["angle"], reach["head"], reach["head"] + speed * turn["over"] * L)
             homes = {tag: (rig.fore[tag]["wr"][0] + rig.fore[tag]["side"] * stance_x_pad * sc, rig.fore[tag]["wr"][2])
                      for tag in ("fl", "fr")}

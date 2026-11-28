@@ -180,6 +180,12 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     private int turnsStarted;
     /** The turn clip drawn (client), and the tick until which a played-out one's blend into the walk lasts. */
     private final Turns.Shown turnShown = new Turns.Shown();
+    /**
+     * Drawing only: the curve its steered walk is drawn bowed round (the turn clips' bow on its neck, head and tail; step
+     * 5 part 3), and whether this frame draws its walk's own loop (a turn clip bows itself).
+     */
+    public final Turns.Bowed bowed = new Turns.Bowed();
+    private boolean onWalkLoop;
     private int turnOutTill = -100;
     /** A screen blends into a turn clip over this many ticks (the server's heading waits for it); out of one, over one. */
     static final int TURN_IN = 2, TURN_OUT = 1;
@@ -817,7 +823,9 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
      * the turn; it turns that much (at most {@link #TURN_MOST}) by the clip's share, at the walk's play rate, so its box
      * goes round the clip's curve, and its route is planned again from where the curve took it. It is left (the screens
      * told) when it stops walking, trots, starts a doing or leaves the ground; after its turn is handed, no new one
-     * starts until its clip has played out (no turn chained on a turn: no circling).
+     * starts until its clip has played out (no turn chained on a turn: no circling). Every gentler bend of its route,
+     * and its way on after a turn clip, is steered as a curve no tighter than its turn clip turns ({@link Turns#steer};
+     * step 5 part 3); a bend tighter than that (at its route's end) the move control turns, as before.
      */
     @Override
     @Nullable
@@ -837,38 +845,48 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         if (!walkingOn) {
             return null;
         }
+        float[] probe = clips().arc(walkTurns.left().get(0).clip());
+        if (probe == null) {
+            return null;
+        }
+        double perTick = walk.madeFor() * getScale();   // (blocks its walk goes a clip tick at its size)
         if (turn == null) {
-            Turns.Entry first = walkTurns.left().get(0);
-            float[] probe = clips().arc(first.clip());
-            if (probe == null) {
-                return null;
-            }
             // the way ahead judged as far on as the clip takes to turn, from its heading before this tick's steering
             // (Minecraft's move control has already turned it)
-            double off = Turns.aheadOff(this, before, Turns.turnsOver(probe, walk.madeFor() * getScale()),
-                    (probe.length - 1) * walk.madeFor() * getScale());
-            if (Double.isNaN(off) || Math.abs(off) < turns.from()) {
-                return null;
+            double off = Turns.aheadOff(this, before, Turns.turnsOver(probe, perTick), (probe.length - 1) * perTick);
+            if (!Double.isNaN(off) && Math.abs(off) >= turns.from()) {
+                startTurn(walkTurns, off, before);
             }
-            boolean left = off > 0.0;
-            List<Turns.Entry> side = left ? walkTurns.left() : walkTurns.right();
-            int longest = 0;
-            for (Turns.Entry e : side) {
-                longest = Math.max(longest, clips().ticks(e.clip()));
+        }
+        if (turn != null) {
+            float yaw = turn.step(walk.rate(s));
+            if (turn.justTurned()) {
+                // its curve has carried it past the first points of its route: planned again from here, it never turns
+                // back for one (the turning bench, 2026-11-28: a 146 degree swing back after a 67 degree turn)
+                getNavigation().recomputePath();
             }
-            // its heading from the clip made to start with the stride (every one of a side turns alike); over once the
-            // longest of them has played out on a screen that entered it, blend and a tick or two late included
-            turn = new Turns.Move(before, Math.copySign(Math.min(Math.abs(off), TURN_MOST), off),
-                    clips().arc(walkTurns.nearest(left, 0.0).clip()), longest + TURN_IN + 2, TURN_IN);
-            entityData.set(DATA_TURN, ++turnsStarted * 2 + (left ? 1 : 0));
+            if (!turn.turned()) {
+                return yaw;
+            }
         }
-        float yaw = turn.step(walk.rate(s));
-        if (turn.justTurned()) {
-            // its curve has carried it past the first points of its route: planned again from here, it never turns
-            // back for one (the turning bench, 2026-11-28: a 146 degree swing back after a 67 degree turn)
-            getNavigation().recomputePath();
+        // a gentler turn, and the way on once a turn clip has turned: steered for its route as a curve, never tighter
+        // than its turn clip turns (step 5 part 3; the move control pivoted it up to 20 degrees a tick, its planted
+        // feet sliding 0.85 to 4.3 px a tick); null where the route bends tighter than that (the move control turns it)
+        return Turns.steer(this, before, Turns.steerReach(probe, perTick), stride);
+    }
+
+    /** A turn clip starts: the turn it wants ({@code off}, degrees + left, at most {@link #TURN_MOST}), the screens told. */
+    private void startTurn(Turns.Gait walkTurns, double off, float before) {
+        boolean left = off > 0.0;
+        int longest = 0;
+        for (Turns.Entry e : left ? walkTurns.left() : walkTurns.right()) {
+            longest = Math.max(longest, clips().ticks(e.clip()));
         }
-        return turn.turned() ? null : yaw;              // (its whole turn handed, its clip walks on straight: the move control steers)
+        // its heading from the clip made to start with the stride (every one of a side turns alike); over once the
+        // longest of them has played out on a screen that entered it, blend and a tick or two late included
+        turn = new Turns.Move(before, Math.copySign(Math.min(Math.abs(off), TURN_MOST), off),
+                clips().arc(walkTurns.nearest(left, 0.0).clip()), longest + TURN_IN + 2, TURN_IN);
+        entityData.set(DATA_TURN, ++turnsStarted * 2 + (left ? 1 : 0));
     }
 
     // --- its mood ----------------------------------------------------------------------------------------------------------
@@ -1255,7 +1273,26 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         return 0.92 + 0.16 * (Math.floorMod(bits, 1000L) / 999.0);
     }
 
+    /** Its body plan's turns (null: none). */
+    @Nullable
+    public Turns turns() {
+        return turns;
+    }
+
+    /** Whether this frame draws its walk's own loop (drawing only; asked by its model after the clips are picked). */
+    public boolean onWalkLoop() {
+        return onWalkLoop;
+    }
+
+    /** The walk's turn clips' tightest (degrees a model px at size 1; 0 when it has none): its drawn bow goes no further. */
+    public double turnSharpest() {
+        Turns.Gait walkTurns = turns == null ? null : turns.of("walk");
+        float[] arc = walkTurns == null ? null : clips().arc(walkTurns.left().get(0).clip());
+        return arc == null ? 0.0 : Turns.sharpestPerPx(arc, gaits.of("walk").madeFor());
+    }
+
     private PlayState animate(AnimationState<LionEntity> state) {
+        onWalkLoop = false;
         AnimationController<LionEntity> player = state.getController();
         player.setAnimationSpeed(1.0);
         player.transitionLength(tickCount <= turnOutTill ? TURN_OUT : BLEND);   // (out of a played-out turn: its last pose is the walk's first)
@@ -1314,6 +1351,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             }
             Gaits.Gait gait = gaitShift.shown(turning ? walk : gaits.pick(s).at(getScale()), s, player);
             player.setAnimationSpeed(gait.rate(s));
+            onWalkLoop = !turning && gait == walk;
             return state.setAndContinue(gait.loop());
         }
         player.setAnimationSpeed(loopRate());

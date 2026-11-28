@@ -999,6 +999,65 @@ def the_turn_reports_speeds_and_rates_are_per_tick_of_time_whatever_the_pictures
     need(not out['starts'] and not out['stops'], f'a start or stop where it never stood: {out["starts"]} {out["stops"]}')
 
 
+@test
+def the_steering_twin_holds_the_javas_numbers_and_never_turns_tighter_than_the_clip():
+    """Step 5 part 3 (2026-11-28): tools/steer_check.py walks the game's steering offline, so its rule must be the
+    Java's (framework Turns: steerReach, steerTurn, tightest, Bow.gains; the same numbers as TurnsTest), and walked round
+    corners of 22.5 to 120 degrees it never turns faster for the ground walked than the clip's tightest, ends on the new
+    way, and the old pivot it is compared with does turn faster."""
+    import steer_check as st
+    heading = [0.0, 0.5, 2.0, 4.88, 7.0, 8.0]
+    reach = st.steer_reach(heading, 0.06)
+    need(abs(reach - 2 * 0.06 / math.radians(2.88)) < 1e-9, f'steerReach: {reach}')
+    need(abs(st.steer_turn(90.0, reach, reach, 0.06) - 2.88) < 1e-3, "at the tightest, the clip's top change a tick")
+    need(abs(st.steer_turn(30.0, 2.5, 2.5, 0.06) - math.degrees(2 * 0.5 / 2.5 * 0.06)) < 1e-9, 'steerTurn')
+    need(math.isnan(st.steer_turn(60.0, 1.0, 2.5, 0.06)), "a point too near for the clip's curve")
+    need(abs(st.steer_turn(150.0, 2.5, 2.5, 0.06) - math.degrees(2 / 2.5 * 0.06)) < 1e-9, 'a point behind: the tightest')
+    need(abs(st.tightest(60.0, 2.5, 0.06) - math.degrees(2 / 2.5 * 0.06)) < 1e-9 and st.tightest(-0.5, 2.5, 0.06) == -0.5,
+         'tightest')
+    plan = {'chain': ['head', 'neck', 'chest', 'waist', 'hips', 'tail_1', 'tail_2'], 'forebody': 'chest',
+            'turns': {'bow': {'about': 'x', 'head': 6.0, 'neck': 4.0, 'chest': 2.5, 'hips': -4.0, 'tail_1': -12.0,
+                              'tail_2': -20.0}}}
+    gains = st.bow_gains(plan, lambda r: r in ('chest', 'waist', 'hips'))
+    need(gains == {'head': 2.0, 'neck': 4.0, 'tail_1': -12.0, 'tail_2': -8.0}, f'Bow.gains: {gains}')
+    v, reach = 0.96, 40.0
+    top = math.degrees(2.0 / reach * v)
+    for angle in (22.5, 45.0, 90.0, 120.0):
+        route = st.Route(angle, 3 * reach, 4 * reach, 16.0)
+        rows, fallback = st.walk_route(route, v, reach, 'steer', 20.0, 32.0)
+        rate = max(abs(b[3] - a[3]) for a, b in zip(rows, rows[1:]))
+        need(rate <= top + 1e-6, f"{angle}: steered at {rate:.3f} a tick, the clip's tightest {top:.3f}")
+        need(abs(rows[-1][3] - angle) < 3.0 and fallback == 0, f'{angle}: ends facing {rows[-1][3]:.1f}, {fallback} pivots')
+        pivoted, _ = st.walk_route(route, v, reach, 'pivot', 20.0, 32.0)
+        prate = max(abs(b[3] - a[3]) for a, b in zip(pivoted, pivoted[1:]))
+        need(angle < 45.0 or prate > 3 * top, f'{angle}: the old pivot turned at most {prate:.2f} a tick')
+
+
+@test
+def a_walk_turned_about_its_box_slides_its_planted_feet_and_a_gentle_one_less():
+    """Step 5 part 3: steer_check.judge sees a walk turned about the box the game turns: the lioness's walk turned
+    2.5 degrees a tick slides its planted feet over the feet rule's line, ten times gentler ten times less (a judge that
+    saw no turn, or the turn about the wrong point, would not say so)."""
+    import steer_check as st
+    animal = cc.Animal('lioness')
+    v = animal.checks['walks']['walk'] / st.TICK
+    ahead = animal.drawn_ahead()
+
+    def run(rate):
+        rows, x, z, h = [(0.0, 0.0, 0.0, 0.0)], 0.0, 0.0, 0.0
+        for k in range(1, 14):
+            h += rate
+            x += math.sin(math.radians(h)) * v
+            z -= math.cos(math.radians(h)) * v
+            rows.append((k / st.TICK, x, z, h))
+        slides, _, _ = st.judge(animal, 'walk', rows, 'root', {}, 0.0, v, False, ahead)
+        mids = [s[len(s) // 2] for s in slides.values() if s]
+        return max(mids)
+    sharp, gentle = run(2.5), run(0.25)
+    need(sharp > st.SLIDE_PX, f"turned 2.5 a tick: the worst foot's middle {sharp:.3f}")
+    need(gentle < sharp / 4, f'turned 0.25 a tick: {gentle:.3f} against {sharp:.3f}')
+
+
 def main(argv):
     wanted = [a for a in argv if not a.startswith('-')]
     failed = 0

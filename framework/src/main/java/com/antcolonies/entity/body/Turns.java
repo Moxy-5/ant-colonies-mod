@@ -4,12 +4,15 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import javax.annotation.Nullable;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -29,8 +32,14 @@ import software.bernie.geckolib.animation.AnimationController;
  * server cannot know a screen's stride, so a turn is made to be entered at several points of it. The clip ends on the
  * gait's first frame, so the gait goes on from its start.
  * <p>
+ * Gentler turns (part 3, 2026-11-28) are steered ({@link #steer}): a walker aims a curve at a point of its route a
+ * little way on and walks it, never tighter than its turn clip turns ({@link #steerReach}), instead of the move control
+ * pivoting it up to 20 degrees a tick over feet the walk clip planted straight; each screen draws the curve with the turn
+ * clips' own bow on the pieces no leg hangs from ({@link Bow}, {@link Bowed}).
+ * <p>
  * Species-neutral: any animal whose body plan has a {@code turns} section. The plan's numbers: {@code from} (degrees),
- * per gait the angle its clips are made for and its clips each way with the share of the stride each starts at.
+ * per gait the angle its clips are made for and its clips each way with the share of the stride each starts at, and
+ * {@code bow} (how far along the curve each piece of the turn clips looks).
  */
 public final class Turns {
     /** One turn clip and the share of its gait's stride (0 to 1) it is made to start at. */
@@ -82,17 +91,99 @@ public final class Turns {
         return (heading.length - 1) * perTick;
     }
 
-    /** A turn this sharp or sharper (degrees) is a move; gentler ones the move control steers. */
+    /**
+     * How far on its route a walker steers for (blocks at its size; NaN for a clip that does not turn): a curve aimed at a
+     * point {@code chord} blocks away and {@code off} degrees off the heading turns 2 sin(off) / chord radians a block
+     * walked (pure pursuit), so aimed this far on it is at its tightest, the point straight to one side, exactly as tight
+     * as the turn clip ever turns (its heading's top change a tick over {@code perTick}, the blocks it goes a tick). One
+     * number from the clip, nothing new to tune: a gentle bend is walked as a curve the gait's own turn would walk.
+     */
+    public static double steerReach(float[] heading, double perTick) {
+        double most = topChange(heading);
+        return most <= 0.0 || perTick <= 0.0 ? Double.NaN : 2.0 * perTick / Math.toRadians(most);
+    }
+
+    /** A turn clip's heading's top change a tick (degrees). */
+    private static double topChange(float[] heading) {
+        double most = 0.0;
+        for (int i = 1; i < heading.length; i++) {
+            most = Math.max(most, Math.abs(heading[i] - heading[i - 1]));
+        }
+        return most;
+    }
+
+    /**
+     * The turn (degrees, + left) of a walker that has gone {@code walked} blocks this tick, steering for a point
+     * {@code off} degrees off its heading (+ left) {@code chord} blocks away: the curve that reaches the point (2 sin(off)
+     * / chord radians a block; a point behind, the tightest), never turned past the point's own way. NaN when that curve
+     * is tighter than the turn clip turns (the point nearer than {@code reach} times sin(off): a route bending back within
+     * the reach, or its end).
+     */
+    public static double steerTurn(double off, double chord, double reach, double walked) {
+        double a = Math.abs(off);
+        double sin = a >= 90.0 ? 1.0 : Math.sin(Math.toRadians(a));
+        if (chord <= 0.0 || chord < reach * sin - 1.0E-9) {
+            return Double.NaN;
+        }
+        double turn = Math.toDegrees(2.0 * sin / chord * Math.max(0.0, walked));
+        return Math.copySign(Math.min(turn, a), off);
+    }
+
+    /** The tightest turn (degrees, + left) a walker steered for its route makes over {@code walked} blocks: its turn clip's. */
+    public static double tightest(double off, double reach, double walked) {
+        return Math.copySign(Math.min(Math.toDegrees(2.0 / reach * Math.max(0.0, walked)), Math.abs(off)), off);
+    }
+
+    /**
+     * A walker's heading this tick steered for its route {@code reach} blocks on ({@link #steerReach}), from its heading
+     * before this tick's steering, having gone {@code walked} blocks a tick; or null (no route, or the point at its feet:
+     * the move control steers, as before). Where its route bends tighter than its turn clip turns, it turns as tight as
+     * the clip does and swings a little wide (the point it aims at runs on along the route, so it catches up), but at its
+     * route's end, where a swing wide would circle the last point, the move control turns it, as before. Minecraft's yaw
+     * goes down for a left turn.
+     */
+    @Nullable
+    public static Float steer(Mob mob, float before, double reach, double walked) {
+        double[] p = ahead(mob, reach, 0.0);
+        if (p == null) {
+            return null;
+        }
+        double dx = p[0] - mob.getX(), dz = p[1] - mob.getZ();
+        double chord = Math.sqrt(dx * dx + dz * dz);
+        if (chord < 0.01) {
+            return null;
+        }
+        double off = offOf(before, dx, dz);
+        double turn = steerTurn(off, chord, reach, walked);
+        if (Double.isNaN(turn)) {
+            if (p[2] > 0.0) {
+                return null;                            // (its route's end: the move control's, as before)
+            }
+            turn = tightest(off, reach, walked);
+        }
+        return before - (float) turn;
+    }
+
+    /** A turn this sharp or sharper (degrees) is a move; gentler ones are steered. */
     private final double from;
     private final Map<String, Gait> byGait;
+    @Nullable
+    private final Bow bow;
 
-    private Turns(double from, Map<String, Gait> byGait) {
+    private Turns(double from, Map<String, Gait> byGait, @Nullable Bow bow) {
         this.from = from;
         this.byGait = Map.copyOf(byGait);
+        this.bow = bow;
     }
 
     public double from() {
         return from;
+    }
+
+    /** How the turn clips bow the body round their curve, or null when the plan does not say. */
+    @Nullable
+    public Bow bow() {
+        return bow;
     }
 
     /** The gait's turns, or null when it has none. */
@@ -124,13 +215,13 @@ public final class Turns {
         JsonObject turns = plan.getAsJsonObject("turns");
         Map<String, Gait> gaits = new LinkedHashMap<>();
         for (String key : turns.keySet()) {
-            if (key.equals("about") || key.equals("from")) {
+            if (key.equals("about") || key.equals("from") || key.equals("bow")) {
                 continue;
             }
             JsonObject g = turns.getAsJsonObject(key);
             gaits.put(key, new Gait(key, g.get("angle").getAsDouble(), entries(g, "left"), entries(g, "right")));
         }
-        return new Turns(turns.get("from").getAsDouble(), gaits);
+        return new Turns(turns.get("from").getAsDouble(), gaits, turns.has("bow") ? Bow.read(plan, turns.getAsJsonObject("bow")) : null);
     }
 
     private static List<Entry> entries(JsonObject gait, String side) {
@@ -144,15 +235,36 @@ public final class Turns {
 
     /**
      * How far off its heading the way ahead of a walker lies (degrees, + to its left; Minecraft's yaw goes down for a
-     * left turn): toward the point of its route {@code reach} blocks on from where it stands, along the route from its next
-     * point (so the grid's zigzags are smoothed, and a corner is seen as the turn it is). NaN: no route, or less than
-     * {@code room} blocks of it left (a turn near the route's end would circle its last point). {@code heading}: the yaw
-     * to measure from (its heading before this tick's steering).
+     * left turn): toward the point of its route {@code reach} blocks on ({@link #ahead}). NaN: no route, less than
+     * {@code room} blocks of it left (a turn near the route's end would circle its last point), or the point at its feet.
+     * {@code heading}: the yaw to measure from (its heading before this tick's steering).
      */
     public static double aheadOff(Mob mob, float heading, double reach, double room) {
+        double[] p = ahead(mob, reach, room);
+        if (p == null) {
+            return Double.NaN;
+        }
+        double dx = p[0] - mob.getX(), dz = p[1] - mob.getZ();
+        return dx * dx + dz * dz < 1.0E-4 ? Double.NaN : offOf(heading, dx, dz);
+    }
+
+    /** How far off a heading (yaw) a way (dx, dz) lies: degrees, + to the left. */
+    static double offOf(float heading, double dx, double dz) {
+        float want = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
+        return -Mth.wrapDegrees(want - heading);
+    }
+
+    /**
+     * The point (x, z) of a walker's route {@code reach} blocks on from where it stands, along the route from its next
+     * point (so the grid's zigzags are smoothed, and a corner is seen as the turn it is; the route's end when less is
+     * left), and 1 for the route's end, 0 for a point before it; or null: no route, or less than {@code room} blocks of
+     * it left.
+     */
+    @Nullable
+    static double[] ahead(Mob mob, double reach, double room) {
         Path path = mob.getNavigation().getPath();
         if (path == null || path.isDone()) {
-            return Double.NaN;
+            return null;
         }
         double x = mob.getX(), z = mob.getZ(), px = x, pz = z, left = reach, along = 0.0;
         double ax = Double.NaN, az = Double.NaN;
@@ -169,18 +281,9 @@ public final class Turns {
             pz = n.z;
         }
         if (along < room) {
-            return Double.NaN;
+            return null;
         }
-        if (Double.isNaN(ax)) {
-            ax = px;
-            az = pz;
-        }
-        double dx = ax - x, dz = az - z;
-        if (dx * dx + dz * dz < 1.0E-4) {
-            return Double.NaN;
-        }
-        float want = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
-        return -Mth.wrapDegrees(want - heading);
+        return Double.isNaN(ax) ? new double[] {px, pz, 1.0} : new double[] {ax, az, 0.0};
     }
 
     /**
@@ -328,5 +431,113 @@ public final class Turns {
             double p = (start + steady.clipTicks() / gaitTicks) % 1.0;
             return p < 0.0 ? p + 1.0 : p;
         }
+    }
+
+    /**
+     * How a turn clip bows the body round its curve (the plan's {@code turns.bow}, the clip maker's own numbers): how far
+     * along the curve each piece of the chain looks (model px of the way, + ahead), so on a curve of k degrees a px it is
+     * turned k times that from the root's heading (the head looks into the turn first, the hips and tail trail). The
+     * game draws the same bow on a walk it steers round a gentle curve ({@link Bowed}), on the pieces no leg hangs from
+     * only (a leg hung from a bowed piece swings its planted foot: the monitor's live bend, method M1, failed twice on
+     * that); so the head and tail of a steered walk lie as the turn clips' do at the same curve.
+     *
+     * @param look   each piece's look along the curve (px, + ahead), by its role
+     * @param parent each chain piece's parent piece (toward the forebody), by its role
+     * @param legs   each leg's first bone, by the plan's legs
+     */
+    public record Bow(Map<String, Double> look, Map<String, String> parent, List<String> legs) {
+        static Bow read(JsonObject plan, JsonObject bow) {
+            Map<String, Double> look = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonElement> e : bow.entrySet()) {
+                if (!e.getKey().equals("about")) {
+                    look.put(e.getKey(), e.getValue().getAsDouble());
+                }
+            }
+            Map<String, String> parent = new LinkedHashMap<>();
+            if (plan.has("chain") && plan.has("forebody")) {
+                List<String> chain = new ArrayList<>();
+                plan.getAsJsonArray("chain").forEach(c -> chain.add(c.getAsString()));
+                int fore = chain.indexOf(plan.get("forebody").getAsString());
+                for (int i = 0; i < chain.size() && fore >= 0; i++) {
+                    if (i != fore) {
+                        parent.put(chain.get(i), chain.get(i < fore ? i + 1 : i - 1));
+                    }
+                }
+            }
+            List<String> legs = new ArrayList<>();
+            if (plan.has("legs")) {
+                for (Map.Entry<String, JsonElement> e : plan.getAsJsonObject("legs").entrySet()) {
+                    legs.add(e.getValue().getAsJsonArray().get(0).getAsString());
+                }
+            }
+            return new Bow(Map.copyOf(look), Map.copyOf(parent), List.copyOf(legs));
+        }
+
+        /**
+         * Each drawn piece's own turn (degrees) a degree-a-px of curve: its look less its parent's as drawn (a piece a leg
+         * hangs from is kept straight, so it is drawn looking 0). {@code carriesLeg}: whether a leg hangs from a piece
+         * (its role), anywhere under it.
+         */
+        public Map<String, Double> gains(Predicate<String> carriesLeg) {
+            Map<String, Double> out = new LinkedHashMap<>();
+            for (Map.Entry<String, Double> e : look.entrySet()) {
+                String role = e.getKey();
+                if (carriesLeg.test(role)) {
+                    continue;
+                }
+                String up = parent.get(role);
+                double upLook = up == null || carriesLeg.test(up) ? 0.0 : look.getOrDefault(up, 0.0);
+                out.put(role, e.getValue() - upLook);
+            }
+            return Map.copyOf(out);
+        }
+    }
+
+    /**
+     * Drawing only, one per animal: the curve its steered walk is drawn bowed round ({@link Bow}), degrees a model px
+     * (+ left), eased on the game's clock ({@link DrawClock}). The curve is the drawn body's turn a tick over the ground it
+     * went that tick (model px at its size), at most as tight as its turn clip turns; back to straight when it is not on
+     * its gait's own loop (a turn clip bows itself) or barely moves.
+     */
+    public static final class Bowed {
+        /** How quickly the drawn bow follows the curve (seconds; my pick: about a footfall at the lioness's walk). */
+        static final double EASE = 0.25;
+        /** Under this much ground a tick (model px) the curve is not read (a turn in place, a stop). */
+        static final double STILL_PX = 0.05;
+        private double curve;
+        private long nanos;
+
+        /**
+         * The curve to draw now (degrees a px, + left).
+         *
+         * @param onLoop   whether the screen draws its gait's own loop (not a turn clip, not a doing)
+         * @param sharpest the turn clip's tightest (degrees a px at size 1: its heading's top change a tick over its px a tick)
+         * @param scale    the animal's drawn size
+         */
+        public double update(LivingEntity e, float partialTick, boolean onLoop, double sharpest, double scale) {
+            double want = 0.0;
+            double px = Math.hypot(e.getX() - e.xo, e.getZ() - e.zo) * 16.0 / Math.max(1.0E-3, scale);
+            if (onLoop && px > STILL_PX && sharpest > 0.0) {
+                double left = -Mth.wrapDegrees(e.yBodyRot - e.yBodyRotO);
+                want = Mth.clamp(left / px, -sharpest, sharpest);
+            }
+            long now = DrawClock.nanos(e, partialTick);
+            double dt = nanos == 0 ? 1.0 : Mth.clamp((now - nanos) / 1.0E9, 0.0, 0.5);
+            nanos = now;
+            curve += (want - curve) * (1.0 - Math.exp(-dt / EASE));
+            return curve;
+        }
+
+        public double curve() {
+            return curve;
+        }
+    }
+
+    /**
+     * The turn clip's tightest (degrees a model px at size 1): its heading's top change a tick over the px its gait goes a
+     * tick ({@code perTickBlocks} at size 1); 0 for a clip that does not turn.
+     */
+    public static double sharpestPerPx(float[] heading, double perTickBlocks) {
+        return perTickBlocks <= 0.0 ? 0.0 : topChange(heading) / (perTickBlocks * 16.0);
     }
 }

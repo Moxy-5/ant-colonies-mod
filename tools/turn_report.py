@@ -9,6 +9,8 @@ plan has gaits, reports:
            one feet rule, tools/recording.py: model pixels a tick at the animal's drawn size) against the same gait's
            straight going
   rates    how fast the heading turns while moving, as a spread (degrees a tick), and turns every 10 s of moving
+  curving  each clip's planted feet while the heading turns 0.5 to 2 degrees a tick (a steered curve: no turn by the
+           rule above, nor straight going; step 5 part 3, 2026-11-28, the gentle turns the game now steers)
   path     the corners of the way it went (the heading of its travel, not its body): each corner's angle and the ticks
            from one corner to the next (the game's routes turn at block corners: a turn too short for a clip to show)
   starts   from standing (under 0.01 blocks a tick) to 90% of the top speed that follows; stops the other way: ticks,
@@ -266,6 +268,14 @@ def report_animal(a, say):
     say('  straight going (the heading holding under 0.5 degrees a tick): planted feet\'s slide, px a tick')
     for clip, xs in sorted(straight.items(), key=lambda kv: -len(kv[1])):
         say(f'    {clip:12s} {spread(xs)}')
+    # curving: a steered curve's planted feet (step 5 part 3: the heading turning, but slower than a turn)
+    curving = {}
+    for r in moving:
+        if r['rate'] is not None and STRAIGHT <= abs(r['rate']) < TURN_RATE and not r['easing']:
+            curving.setdefault(r['clip'], []).extend(r['planted'])
+    say(f"  curving (the heading turning {STRAIGHT:g} to {TURN_RATE:g} degrees a tick): planted feet's slide, px a tick")
+    for clip, xs in sorted(curving.items(), key=lambda kv: -len(kv[1])):
+        say(f'    {clip:12s} {spread(xs)}')
 
     # turns
     turns = []
@@ -348,7 +358,7 @@ def report_animal(a, say):
                 begin = next((k for k in range(i - 1, still, -1) if sp[k] >= TOP_SHARE * top), None)
                 if begin is not None and top > 2 * STILL:
                     stops.append((run, begin, i, top))
-    out = dict(turns=found, starts=[], stops=[], rates=by_clip, straight=straight, corners=gaps,
+    out = dict(turns=found, starts=[], stops=[], rates=by_clip, straight=straight, curving=curving, corners=gaps,
                per10s=len(turns) / seconds_moving * 10)
     for label, items, key in (('starts', starts, 'starts'), ('stops', stops, 'stops')):
         say(f'  {label} (standing is under {STILL} blocks a tick; to or from {int(TOP_SHARE * 100)}% of the top speed), '

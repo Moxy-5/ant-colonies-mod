@@ -346,9 +346,24 @@ def checks_problems(plan, bones):
         anims = json.load(open(path, encoding='utf-8'))['animations'] if os.path.exists(path) else None
         if not isinstance(turns.get('from'), (int, float)):
             out.append('turns has no "from" (the degrees a turn is a move from: the game would not read the plan)')
+        bow = turns.get('bow')
+        if bow is not None:
+            # how the turn clips bow the body round their curve (step 5 part 3, 2026-11-28; framework Turns.Bow): each
+            # piece of the chain the clips bow and how far along the curve it looks; the game bows the same pieces on
+            # a steered walk, those no leg hangs from (it reads the chain and forebody to find each piece's parent)
+            chain = plan.data.get('chain') or []
+            for role, look in bow.items():
+                if role == 'about':
+                    continue
+                if not isinstance(look, (int, float)):
+                    out.append(f'turns.bow.{role} should be a number (px of the way along the curve)')
+                if role not in chain:
+                    out.append(f"turns.bow.{role} is not a piece of the plan's chain (the game would never bow it)")
+            if not plan.data.get('forebody') or plan.data.get('forebody') not in chain:
+                out.append("turns.bow needs the plan's \"forebody\" in its \"chain\" (each piece's parent is read from them)")
         for name, gait in turns.items():
-            if not isinstance(gait, dict):
-                continue                                # ("about", "from")
+            if not isinstance(gait, dict) or name == 'bow':
+                continue                                # ("about", "from", "bow")
             if name not in (plan.data.get('gaits') or {}):
                 out.append(f'turns.{name} is not a gait of the plan (its turns would never be played)')
             if not isinstance(gait.get('angle'), (int, float)):

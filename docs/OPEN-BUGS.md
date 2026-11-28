@@ -11,7 +11,7 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 1 |
 | In the game: B, it looks or plays wrong | 16 |
-| In the game: C, small or rare | 58 |
+| In the game: C, small or rare | 59 |
 | Waiting for your call | 27 |
 | Behind the scenes (code review) | 216 |
 | Tool faults | 8 |
@@ -44,7 +44,7 @@ A player will likely see it, and the game goes on.
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
 - **R8-3** Likely, not proven: with a biome mod that is a data pack (Terralith, say) its biomes may not appear at all.
 
-## C: small or rare (58)
+## C: small or rare (59)
 
 Hard to notice, or it needs an unusual case.
 
@@ -71,6 +71,7 @@ Hard to notice, or it needs an unusual case.
 - **479** The Nile monitor's climb up and down a block shuffles its feet along the ground and lets them slide while it pushes itself up; seen in the new offline video, for the animation rework.
 - **492** A termite alarm test never starts because no forager walks out to its bush any more; likely the newer rule of how far termites forage, so the test needs its bush nearer.
 - **498** When a walking lioness lies down, one back toe can flick for a moment as the walk blends into the lying pose.
+- **500** In a sharp turn the lioness's planted paws creep a little (about a tenth of a pixel a tick), because her turn clips were made turning about a point 2.85 px behind the one the game turns her about.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.

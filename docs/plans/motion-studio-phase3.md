@@ -364,7 +364,7 @@ numbers are in the review's R12-81. The turns hardly moved; the starts and stops
   `lion_hunt_rush_and_hold.mp4` (lioness 3, ticks 2920 to 3065), `feast_bench_lioness.mp4`. Claude judged the same
   moments as picture strips (`replay_strips.py`).
 
-#### Step 5: turns as moves (2026-11-28, branch `claude/motion-c5`; the user: "Start the next upgrade of the animal maker engine", taken as the yes to step 4's pick; sharp walking turns built, gentle turns the next call)
+#### Step 5: turns as moves (2026-11-28, branch `claude/motion-c5`; the user: "Start the next upgrade of the animal maker engine", taken as the yes to step 4's pick; sharp walking turns built; gentle turns built as part 3, branch `claude/motion-gentle-turns`, waiting for the film)
 The pick as read above: turn moves for sharp turns (A), the game picking one by the way it wants to go; gentle turns
 decided again with the numbers once these are in. Built in two halves.
 **Part 1, the clips and the checks (built):**
@@ -440,6 +440,73 @@ decided again with the numbers once these are in. Built in two halves.
   walk steers smoothly, toward its route a turn's distance ahead, its heading never turning faster for the ground walked
   than its own turn clip does (one rule, its number read from the clip; it also takes the corrections after a clip),
   with Neon's small neck-and-tail curve for the look; the turn clips stay for the sharp turns. Then the trot's turns.
+
+**Part 3, gentle turns (built 2026-11-28, branch `claude/motion-gentle-turns`; the user: "start the next upgrade of
+the animal maker engine", taken as the yes to part 2's recommendation, then "dont run in game tests just yet wait for my
+confimation but still complete the upgrade": built and checked offline, the game's films and tests not run).**
+- **The starting idea, said in one sentence:** a walking animal follows its route as a curve no tighter than its own
+  turn clip turns, instead of being spun at the route's corners. Real walkers do: a walking cat steers its body round a
+  bend step by step; it spins on the spot only when it stops. The step 5 film put the jank in the move control's pivots
+  (up to 20 degrees a tick over feet the walk clip planted straight), not in a missing clip.
+- **The rule (one number, read from the clip; framework `Turns.steer`, `steerReach`, `steerTurn`, `tightest`):** while it
+  walks on its route (the same "walking on" as a turn clip: its walk gait, no doing, on the ground), the walker aims at
+  the point of its route `reach` blocks on (`Turns.ahead`, the way the turn clips' trigger already judged) and turns
+  along the curve that reaches it (pure pursuit: 2 sin(off) / distance radians a block walked). `reach` is 2 over the
+  turn clip's tightest curve (its heading's top change a tick over the ground its walk goes a tick: the lioness 2.77
+  degrees a tick, 2.88 a px, so 39.8 px, 2.49 blocks), so the curve at its tightest, the point straight to one side, is
+  exactly as tight as the clip ever turns; a gentle bend is walked as a curve her own turn would walk. Where the route
+  bends tighter than that mid-route it turns at the clip's tightest and swings a little wide (the point it aims at runs
+  on along the route, so it catches up); at the route's end, where a swing wide would circle the last point, the move
+  control turns it as before. The turn clips still take the sudden turns (the way ahead 60 degrees or more off, a goal
+  moved, a new route); after a clip has turned, the way on is steered too (the 20 to 50 degree corrections of part 2).
+  A route's corner of about 105 degrees or less no longer starts a turn clip: steered from 2.49 blocks out, the way ahead
+  at the clips' own reach (3 blocks) gets at most 18 degrees off on a 45 degree corner, 45 on a 90, 59 on a 105 (measured
+  offline with the tool's twin); a sharper corner (120: 79 off) still starts one, as part 2 meant.
+- **The look (Neon's neck-and-tail curve, kept to the pieces no leg hangs from; framework `Turns.Bow`, `Turns.Bowed`,
+  `LionModel`):** the turn clips' own bow, moved from `tools/lion_anims.py` into the plan (`turns.bow`: how far along the
+  curve each piece looks, px of the way: the head 6 ahead, the neck 4, the chest 2.5, the hips 4 behind, the tail's
+  pieces 12, 20, 28, 36, 44 behind; the maker now reads it from there, the same numbers), drawn on a steered walk at the
+  curve it walks (its drawn turn a tick over the ground it went, eased over 0.25 s, at most the clip's tightest). Only
+  on the neck, head and tail: the chest, waist and hips carry the legs, and a leg hung from a bowed piece swings its
+  planted foot (the monitor's live bend, M1, failed twice on that); which pieces carry legs is read from the model's own
+  bones on the screen, so a wrong plan cannot bow a leg's piece. On the plain walk loop only: a turn clip bows itself.
+  Lean: none (a walk turns too slowly to lean; the trot's turns, later, may).
+- **Checked offline** (the hard rule's first half; `python tools/steer_check.py lioness`, the new tool: the walk clip
+  walked round a route's corner a game tick at a time by the Java's rule's twin, its root moved and turned as the game
+  moves the box, the model drawn 2.85 px behind the box as the game draws it, the bow on; planted feet in the world as
+  `clip_check.py` judges a turn's): planted feet's middle slide over each bend, px a tick, against the move control's
+  pivots before (tops, their middles diluted by long straight stretches):
+  | corner | steered: middle (top) | strays from the route | pivoted before: top |
+  |---|---|---|---|
+  | 22.5 degrees | 0.05 to 0.07 (0.29) | 0.20 blocks | 0.9 to 1.6 |
+  | 45 | 0.08 to 0.13 (0.33) | 0.38 | 2.1 to 3.6 |
+  | 60 | 0.11 to 0.18 (0.39) | 0.49 | 2.3 to 3.7 |
+  | 90 | 0.15 to 0.27 (0.60) | 0.61 | 3.0 to 6.5 |
+  | 120 (steered only: in the game a corner this sharp starts a turn clip) | 0.05 to 0.07 (0.92; turned at the clip's tightest for a stretch) | 0.59 | 2.3 to 7.1 |
+  Every corner under the step 4 rule's visible line (a middle of 0.5); the 60 and 90 degree corners' feet are over the
+  feet rule's line for a sliding foot (0.15), so they creep a little, where the turn clips' feet would hold better
+  (0.05 to 0.09 offline as the game draws them, BUGS 500). The bowed tail goes 0.69 to 0.90 px into the trunk against
+  the straight walk's 0.61 (under the 1 px line). The route the tool walks is the exact polyline with the game's node
+  taking (a point taken once within 2 blocks, once a tick), not the block grid; the corner cut (0.2 to 0.6 blocks
+  inside) is about what Minecraft's own path following cuts (its 2-block rule aims across a corner too), so a walker
+  rounding the end of a wall may rub it, as before.
+- **Found on the way: BUGS 500.** The turn clips were walked round the model's origin, but the game turns the lioness
+  about her box's middle, 2.85 px ahead of it (`drawAheadPx`): `steer_check.py lioness --clips` replays each turn clip
+  three ways: on its own arc note 0.01 to 0.02 px a tick, handed to the box with no draw-ahead 0.02 to 0.03, drawn as
+  the game draws it 0.05 to 0.09: most of the 0.12 to 0.16 part 2's film measured. The fix is the makers' (walk the curve
+  with the box's middle), a session of its own.
+- **Tools:** `tools/steer_check.py` (and `--clips`), its self-tests (`engine_selftest.py`: the twin held to the Java's
+  numbers, never turning tighter than the clip on corners of 22.5 to 120 degrees, the old pivot turning faster; a walk
+  turned about the box slides its feet, a ten times gentler one far less); `turn_report.py` reports a "curving" line
+  (each clip's planted feet while the heading turns 0.5 to 2 degrees a tick: a steered curve is neither a turn by step
+  4's rule nor straight going; on part 2's film the walk's curving ticks, mostly in turn clips, 0.14 px a tick);
+  `body_plan.py check` checks `turns.bow`. Java: `TurnsTest` (the reach, the curve, the tightest, the bow's gains).
+- **Not done (waiting for the user's go to run the game):** the turning bench filmed again (`./gradlew runFilm
+  -PfilmScene=tools/film/turning_bench.film`, then `python tools/turn_report.py run-film/screenshots/turn_lioness`:
+  the corner walk's bends and the corrections after each turn clip should read as "curving" with feet near the offline
+  numbers, no pivots of 20 degrees a tick in the walk, no circling), frame by frame from three sides for the bow's look
+  (its left and right are reasoned from the head aim's sign in `LionModel`, not seen yet), the `land` tests the lion
+  touches. Then the trot's turns.
 
 ### Not in phase 3
 - **Part A's leftovers, new clips (for the animation rework):** the `cling` (a lioness on a walking cow's haunch), the

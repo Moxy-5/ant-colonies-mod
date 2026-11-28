@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Map;
+import java.util.Set;
+
 import org.junit.jupiter.api.Test;
 
 import com.google.gson.JsonObject;
@@ -12,7 +15,8 @@ import com.google.gson.JsonParser;
 
 /**
  * Turns that carry themselves (the Motion Studio phase 3, part C step 5, 2026-11-28): the plan's turns read, the clip a
- * screen enters from where its drawn stride is, and the heading the server hands tick by tick.
+ * screen enters from where its drawn stride is, and the heading the server hands tick by tick; gentler turns steered as
+ * curves no tighter than the clip turns, and the clips' bow drawn on the pieces no leg hangs from (part 3).
  */
 class TurnsTest {
     private static final String PLAN = """
@@ -95,5 +99,60 @@ class TurnsTest {
         assertEquals(5 * 0.06, Turns.turnsOver(heading, 0.06), 1e-9);
         float[] right = {0.0F, -30.0F, -60.0F, -90.0F, -90.0F};
         assertEquals(3 * 0.1, Turns.turnsOver(right, 0.1), 1e-9);
+    }
+
+    /**
+     * Aimed this far on, a curve at its tightest (the point straight to one side) turns as tight as the clip ever does: 2
+     * sin(90) / reach radians a block = the clip's top change a tick over the blocks it goes a tick.
+     */
+    @Test
+    void theSteeringReachMakesTheTightestCurveTheClipsOwn() {
+        float[] heading = {0.0F, 0.5F, 2.0F, 4.88F, 7.0F, 8.0F};        // top change 2.88 a tick
+        double perTick = 0.06;
+        double reach = Turns.steerReach(heading, perTick);
+        assertEquals(2.0 * perTick / Math.toRadians(2.88), reach, 1e-4);
+        double tightest = Turns.steerTurn(90.0, reach, reach, perTick);
+        assertEquals(2.88, tightest, 1e-3, "a tick walked at the tightest: the clip's own top change");
+        assertTrue(Double.isNaN(Turns.steerReach(new float[] {5.0F, 5.0F}, perTick)), "a clip that does not turn");
+        assertEquals(2.88 / (perTick * 16.0), Turns.sharpestPerPx(heading, perTick), 1e-4, "the same, degrees a model px");
+    }
+
+    /** The curve that reaches the point, its sign the point's side, never past the point's own way; too tight: none. */
+    @Test
+    void aGentleBendIsSteeredAsTheCurveThatReachesItsPoint() {
+        double reach = 2.5;
+        double turn = Turns.steerTurn(30.0, 2.5, reach, 0.06);
+        assertEquals(Math.toDegrees(2.0 * Math.sin(Math.toRadians(30.0)) / 2.5 * 0.06), turn, 1e-9);
+        assertEquals(-turn, Turns.steerTurn(-30.0, 2.5, reach, 0.06), 1e-9, "a right bend: the same, the other way");
+        assertEquals(0.3, Turns.steerTurn(0.3, 2.5, reach, 10.0), 1e-9, "never turned past the point's way");
+        assertEquals(0.0, Turns.steerTurn(20.0, 2.5, reach, 0.0), 1e-9, "standing: no turn (the move control's, as before)");
+        assertTrue(Double.isNaN(Turns.steerTurn(60.0, 1.0, reach, 0.06)),
+                "a point nearer than reach x sin(off) needs a curve tighter than the clip's: the move control turns it");
+        assertEquals(Math.toDegrees(2.0 / 2.5 * 0.06), Turns.steerTurn(150.0, 2.5, reach, 0.06), 1e-9,
+                "a point behind: the tightest");
+        assertTrue(Double.isNaN(Turns.steerTurn(150.0, 2.0, reach, 0.06)), "behind and near: too tight");
+        assertEquals(Math.toDegrees(2.0 / 2.5 * 0.06), Turns.tightest(60.0, reach, 0.06), 1e-9,
+                "too tight mid-route: the clip's tightest");
+        assertEquals(-0.5, Turns.tightest(-0.5, reach, 0.06), 1e-9, "never past the point's way");
+    }
+
+    /**
+     * The bow read from the plan: each piece's look less its parent's as drawn, the pieces a leg hangs from kept straight
+     * (the chain's parents toward the forebody: the head's the neck, the neck's the chest, the tail's the hips).
+     */
+    @Test
+    void theBowIsDrawnOnThePiecesNoLegHangsFrom() {
+        String plan = """
+                {"chain": ["head", "neck", "chest", "waist", "hips", "tail_1", "tail_2"], "forebody": "chest",
+                 "legs": {"l1": ["leg_fl_1", "leg_fl_paw"], "l2": ["leg_bl_1", "leg_bl_paw"]},
+                 "turns": {"from": 60, "bow": {"about": "a test", "head": 6.0, "neck": 4.0, "chest": 2.5, "hips": -4.0,
+                   "tail_1": -12.0, "tail_2": -20.0},
+                  "walk": {"angle": 90, "left": {"l": 0.0}, "right": {"r": 0.0}}}}""";
+        Turns.Bow bow = Turns.read(JsonParser.parseString(plan).getAsJsonObject()).bow();
+        assertEquals(java.util.List.of("leg_fl_1", "leg_bl_1"), bow.legs());
+        Set<String> carriers = Set.of("chest", "waist", "hips", "body", "root");
+        Map<String, Double> gains = bow.gains(carriers::contains);
+        assertEquals(Map.of("head", 2.0, "neck", 4.0, "tail_1", -12.0, "tail_2", -8.0), gains);
+        assertNull(turns().bow(), "a plan with no bow draws none");
     }
 }

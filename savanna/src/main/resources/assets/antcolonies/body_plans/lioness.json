@@ -88,8 +88,20 @@
   }
  },
  "turns": {
-  "about": "Turns that carry themselves (the Motion Studio phase 3, part C step 5, 2026-11-28; framework entity/body/Turns): a turn 'from' degrees or sharper off the heading (the way ahead on the route, a stride on) is a move, a gait's turn clips handing the animal its heading (their arc notes) as each screen draws the clip made to start nearest its own stride; each gait's 'angle' (degrees, what its clips turn) and its clips each way with the share of its stride each starts at (0: the clip's first frame is the gait's). Made by tools/lion_anims.py (the walk walked round a curve, motion_kit.TurnSteps). 'from' is my pick (Neon's 60 to 75): the bench's corners of 60 or more slid the planted feet 1.5 to 2.5 px a tick.",
+  "about": "Turns that carry themselves (the Motion Studio phase 3, part C step 5, 2026-11-28; framework entity/body/Turns): a turn 'from' degrees or sharper off the heading (the way ahead on the route, a stride on) is a move, a gait's turn clips handing the animal its heading (their arc notes) as each screen draws the clip made to start nearest its own stride; each gait's 'angle' (degrees, what its clips turn) and its clips each way with the share of its stride each starts at (0: the clip's first frame is the gait's). Made by tools/lion_anims.py (the walk walked round a curve, motion_kit.TurnSteps). 'from' is my pick (Neon's 60 to 75): the bench's corners of 60 or more slid the planted feet 1.5 to 2.5 px a tick. Gentler bends, and the way on after a turn clip, are steered as curves no tighter than the turn clips turn (step 5 part 3, 2026-11-28: Turns.steer), the neck, head and tail drawn bowed by 'bow'.",
   "from": 60,
+  "bow": {
+   "about": "How the turn clips bow the body round their curve (step 5 part 3, 2026-11-28; framework Turns.Bow): how far along the curve each piece looks, model px of the way (+ ahead), so on a curve of k degrees a px it is turned k times that from the root's heading: the head looks into the turn first, the forequarters steer, the hips and tail trail (my picks, moved here from tools/lion_anims.py, which reads them). The tail's pieces each trail 8 px more than the one before, as the clips' tail chain is driven. The game draws the same bow on a walk it steers round a gentle curve, on the pieces no leg hangs from (the neck, the head, the tail).",
+   "head": 6.0,
+   "neck": 4.0,
+   "chest": 2.5,
+   "hips": -4.0,
+   "tail_1": -12.0,
+   "tail_2": -20.0,
+   "tail_3": -28.0,
+   "tail_4": -36.0,
+   "tail_5": -44.0
+  },
   "walk": {
    "angle": 90,
    "left": {
