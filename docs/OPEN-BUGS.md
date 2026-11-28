@@ -11,7 +11,7 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 1 |
 | In the game: B, it looks or plays wrong | 22 |
-| In the game: C, small or rare | 55 |
+| In the game: C, small or rare | 56 |
 | Waiting for your call | 27 |
 | Behind the scenes (code review) | 204 |
 | Tool faults | 7 |
@@ -50,7 +50,7 @@ A player will likely see it, and the game goes on.
 - **R5-75** A full mound keeps about 6 feeding spots at branches where 10 to 15 were chosen for a big colony, so there are fewer by-day places for the Matabele scouts to find; and its galleries stop at about 35 blocks out, not the 50 in the species file.
 - **R8-3** Likely, not proven: with a biome mod that is a data pack (Terralith, say) its biomes may not appear at all.
 
-## C: small or rare (55)
+## C: small or rare (56)
 
 Hard to notice, or it needs an unusual case.
 
@@ -74,6 +74,7 @@ Hard to notice, or it needs an unusual case.
 - **466** When lions let a buffalo go, its tail and ears snap to a new place in a moment as it starts to get up.
 - **467** At a kill, lions feeding side by side push legs and manes a little into each other, and the full ones lying nearby can lie into a feeder's tail.
 - **479** The Nile monitor's climb up and down a block shuffles its feet along the ground and lets them slide while it pushes itself up; seen in the new offline video, for the animation rework.
+- **492** A termite alarm test never starts because no forager walks out to its bush any more; likely the newer rule of how far termites forage, so the test needs its bush nearer.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.
