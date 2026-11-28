@@ -1421,3 +1421,190 @@ times. The hippo's `out_920` and `out_1000` have 167 rows over 8.28 s (a row eve
 - `Gaits` / `GaitShift`: one source (the plan) for speeds and change moments, read by both sides.
 - `BodyRecorder` records the drawn truth (all layers, every bone, the clip time), and `body_course.py` reads its rows
   the way they are written. `motion_kit.py`'s self-check passes.
+
+## Second look: the last two engine updates (2026-11-28)
+
+The user, 2026-11-28: "have 3 opus agents do a code review of the two last updates to the animal maker engine". Read on
+`claude/motion-c4` at `12c32b9b`: commit `5e24345e` (part B step 3, real footage beside a clip: `clip_video.py`'s
+`Footage`, `clip_check.py --ref --cycle`, `replay_video.py`'s `side`) and commit `7a15a80a` (part C step 4, the
+turning bench: `tools/turn_report.py`, `tools/film/turning_bench.film`, the `lion_hunt.film` hold). Three readers, none
+of whom wrote it: one on the footage, one on the turn report and the films, one on the self-tests and how both meet the
+other tools. They ran copies of the tools on copies of the recordings in a scratchpad; nothing in the repository was
+changed, no game or film was run. The main session checked every finding against the lines it names (R12-74 and
+R12-81 by running them again). Grades as above: **A** here is a check or a measure that gives the user a wrong
+picture (a false green, wrong numbers a decision rests on); no player meets any of these. **15 findings: 2 A, 6 B,
+7 C.** Solid: `replay_video`'s new `side` changes no other caller; the footage's ffmpeg calls take argument lists (the
+space in `C:\Ant Mod` is safe), a turned phone video comes out upright, the loop's phase never drifts; the turn
+finder's signs, heading wrap, the 20 degree floor, the stride (clip length x 20 / play), the feet (`recording.feet`,
+the rule `pair_report` and the replay page use), every film command exists. **What stands after the fixes (a reader
+re-ran the reports with R12-81 and R12-82 put right):** turns still last 3 to 7 ticks in the middle (0.1 to 0.6 of a
+stride) with planted feet sliding 1.4 to 3.8 px a tick against 0.02 to 0.1 going straight, so "turns: A, a turn as a
+move" holds; starts and stops: A probably holds, but every start and stop number in the plan's step 4 record is to
+measure again.
+
+### R12-74 (A, proven): every Motion Studio video holds its moments unevenly, a stutter the game does not have
+**What is wrong:** `encode` writes each picture into ffmpeg's concat listing with its `duration`, but the concat
+demuxer reads JPEGs through image2, whose time base is 1/25 s, so every moment's start is rounded to 0.04 s before the
+`fps=60` filter. This is step 1's code (`18aa5e39`), under every video since: game recordings, clips with no game,
+pairs, scenes, footage.
+**What the user would see:** the real-speed pass of any video judders. A game recording (20 moments a second) should
+hold each moment 3 frames; it holds them 2, 5, 3, 2, 2, 4... frames. A clip video (60 moments a second) shows 26 of
+its 60 moments, moment 0 never. The slowed pass is near even (each moment is long). The footage and the clip share
+one picture, so they stay in step with each other. Smoothness judged from these videos is wrong.
+**Where:** `tools/replay_video.py:223-238` (`encode`).
+**Proof:** run by the main session: 60 numbered pictures each 1/60 s through the same ffmpeg call: 26 distinct
+moments out; each 1/20 s: holds 2, 5, 3, 2, 2, 4... The video's own `--check` and the footage check both passed on
+such videos (they look at one moment in the middle of each hold).
+**Fix proposed:** `option framerate 60` after every `file` line of the listing (tested: 60 of 60 moments; game
+moments 3 frames each, even; the x4 pass 12 each). Then a check that counts the moments in the mp4 (each a tick's
+picture held its own number of frames).
+
+### R12-75 (B, proven): the footage check compares the video against its own mapping, and a video whose sound outlasts its picture passes
+**What is wrong:** `Footage.check` reads three moments out of the mp4 and compares them with `self.frame(rows[k])`,
+the same `phase()` and `index()` that drew the tile: it proves the tile's place and timing in the mp4, never that the
+stride was mapped to the clip right. It says "passed" when all three moments are "unproven" (likely with real walk
+footage: half a stride later the pose is the mirror image). The stride's end is checked against the file's
+`format=duration`, which is the longest stream: a video with 2 s of picture and 5 s of sound takes `--cycle 0.5,4.5`;
+ffmpeg decodes 90 frames (0.5 to 2.0 s), `index()` stretches them over the whole loop, and the label still says
+"stride 0.5 to 4.5 s".
+**What the user would see:** the footage beside the clip at the wrong point of its stride (at half the loop, 1.25 s
+where 2.5 s belongs), labelled as right, the check passed.
+**Where:** `tools/clip_video.py:461-468` (`ffprobe_seconds`), `:520-525` (`phase`, `index`), `:558-583` (`check`);
+`tools/engine_selftest.py` (the footage test's `grab` is an in-memory stand-in, not `replay_video`'s side path).
+**Proof:** read by two readers, the duration case run by one; the self-comparison read by the main session.
+**Fix proposed:** probe the video stream's own duration (`-select_streams v:0 -show_entries stream=duration`, the
+format's as a fallback); refuse when fewer frames came out than `(end - start) x 60` less one; check the mapping
+independently (the decoded frame's own time against `start + phase x (end - start)`); "unproven" three times is a
+warning, not "passed"; the plan's words to "placed and timed as drawn" until then.
+
+### R12-76 (B, proven): the footage is never lined up to a footfall, so the two pictures can sit half a stride apart
+**What is wrong:** the clip's phase 0 is its loop's first tick and the footage's phase 0 is the stride's marked start.
+The user is told to mark "the same foot down twice", but nothing ties that foot to the clip's own first tick: which
+foot is down at a clip's tick 0 is set by its per-leg offsets (`motion_kit.quadruped_gait` `phases`).
+**What the user would see:** the real lion and the clip a constant, unknown part of a stride apart (up to a half: one
+lifting the left fore while the other plants it); a good clip judged wrong. The plan's "at every moment the footage
+shows the same point of its stride as the clip" holds only if the user happened to mark the clip's first footfall.
+**Where:** `tools/clip_video.py:516-525`; the plan's claim, `docs/plans/motion-studio-phase3.md`, part B step 3's
+record.
+**Proof:** read by two readers and the main session; which foot each clip starts on not measured.
+**Fix proposed:** `--cycle <start>,<end>[,<foot>]` (the lead fore by default): shift the footage by the clip's own
+touchdown time of that foot (the checker's planted-foot spans know it), and print which foot and when.
+
+### R12-77 (C, proven): the footage check's three moments test the same stride point twice
+**What is wrong:** with the default `--plays 2` the moments taken (a quarter, a half and three quarters of all drawn
+rows) fall at stride points about 0.5, 0.0 and 0.5 (the lioness's walk: rows 37, 74 and 111 of 148).
+**Where:** `tools/clip_video.py:568`.
+**Fix proposed:** pick by phase within one loop (0.25, 0.5, 0.75).
+
+### R12-78 (C, proven): a mistyped `--cycle` with no `--ref` is ignored, and a clip pattern passes the one-clip guard
+**What is wrong:** `--cycle abc` sets `cycle = ()`, which is false, so `if ref or cycle` skips the "go together" error
+and a plain video is made with no word. The guard checks `len(names) != 1` but names are patterns: `walk*` passes and
+draws every matching clip against the one marked stride; a pattern that also hits a play-once clip stops partway.
+**Where:** `tools/clip_check.py:2216-2232`, `:2235`, the match at `:2255`.
+**Fix proposed:** `cycle is not None` (a bad value its own error); the guard on `len(chosen) == 1` after matching.
+
+### R12-79 (C, proven): a failed footage check leaves the wrong video where the user looks
+**What is wrong:** `replay_video.make` writes `vid_<model>_<clip>_ref.mp4` before the check raises, overwriting any
+earlier good one, though the plan says a failed check makes no video count as made.
+**Where:** `tools/clip_video.py:405-409`.
+**Fix proposed:** write to a temporary name and move it into place only when the check passes.
+
+### R12-80 (C, likely): the footage's housekeeping
+**What is wrong:** `ffprobe_seconds` refuses a file whose format has no duration (a browser-recorded WebM) though
+ffmpeg reads it; footage with non-square pixels is scaled by its stored size (stretched; not tried); the footage
+self-test prints "skipped" with no ffmpeg and is still counted passed, never removes its `mkdtemp()` folder (an mp4 and
+JPEGs each build), and never checks the `x0.80` stretch label (`speed()` inverted passes).
+**Where:** `tools/clip_video.py:461-468`, `:500-504`; `tools/engine_selftest.py:622-625`.
+**Fix proposed:** fall back to the stream's duration; `setsar=1` in the scale; the test's folder removed after it,
+its skip said as a skip, one line on `speed()`.
+
+### R12-81 (A, proven): the turn report's speeds and turn rates are taken per picture, not per tick of time, so its start and stop numbers are wrong
+**What is wrong:** `judge` keeps one row per raw server tick `ft` (the moment drawn at the lowest partial tick `pt`),
+and `runs_of` takes speed and turn rate as the change between two rows, never divided by the time between them. The
+positions are the drawn ones at that `pt`, and `pt` creeps 0.02 a tick then jumps back (0.48 to 0.16 at the buffalo's
+tick 1005), or sits at 1.0, so two rows are 0.04 to 1.5 ticks apart on the bench and 0.66 to 2.86 in the hunt. The
+corrected tick `line_up` works out (`tick_at`, what `replay.py` uses) is computed and thrown away; in the hunt,
+pictures stepped several ticks apart share one `ft` and collapse into one row. `pace_report.py:136` divides by the time;
+this copy dropped it.
+**What the user would see (in the plan's step 4 record, which waits for the user's yes):** the buffalo's steady walk
+reads 0.034 then 0.059 blocks a tick (0.0499 on the clock); its first walk start "27 ticks, 1.85 strides, feet 0.41"
+is 4 ticks, 0.22 strides, feet 2.69 (by the rule, A not "none"); a 1-tick stop and start that never happened (ticks
+1114 and 1115) count "under half a stride"; tops inflated (the elder 0.559 for 0.374, lioness-2 "0.700 blocks a
+tick" for 0.245); the hunt's longest turn "71 degrees in 9 ticks" is 55 in 6; the male's 1,417 recorded ticks become
+1,195. Steps 5 and 6 are to be checked "against step 4's numbers". `docs/HISTORY.md`'s "walk and stalk starts reach
+speed in 0.1 to 0.4 strides" leaves out two such artefacts (1.85 and 0.07); "turns last 3 to 7 ticks" is the middle
+turn's (9 and 10 tick turns exist).
+**Where:** `tools/turn_report.py:108-133` (`judge`), `:136-163` (`runs_of`), `:302-319` (starts and stops).
+**Proof:** run by the main session (the buffalo, ticks 1000 to 1012: each row's `pt` and speed); two readers re-ran the
+three reports with the fix: the turns' verdict does not change.
+**Fix proposed:** rows on `tick_at` (one per client tick, its earliest picture), speed and rate divided by
+`clock(row) - clock(previous)` as `recording.feet` and `pace_report` do; the three reports run again and the plan's
+step 4 numbers and the `HISTORY` bullet put right.
+
+### R12-82 (B, proven): a strike's start or stop is counted as a gait's
+**What is wrong:** when the clip at the top-speed end of a start or stop is not a gait, the code falls back to the gait
+most played in the stretch (`gait_of`) and keeps the event; the comment says such events are left out.
+**What the user would see:** the plan's "the elder's gallop stop 25 ticks (2.08 strides), feet 5.05, a skid" is her
+`takedown_pin` strike (its stride the gallop's at the strike's play speed); the cow's `charge_headbutt` lunge (tick
+3021) is "a walk start, 0.29 strides, feet 4.94". Both are quoted toward "starts and stops: A".
+**Where:** `tools/turn_report.py:328-330`.
+**Fix proposed:** a start or stop whose clip at its top-speed end is not a gait is left out and counted among the left
+out ones.
+
+### R12-83 (B, the fill proven, the shove likely): the turning bench's air fill is too big, so its walkers stand in the ground
+**What is wrong:** `cmd fill -30 -61 -24 30 -50 24 minecraft:air` is 61 x 12 x 49 = 35,868 blocks, over Minecraft's
+`commandModificationBlockLimit` (32,768), and `FilmDirector` does not raise it, so the fill fails. The flat world's
+grass stays at y -61; the walkers are summoned and teleported to y -61, inside it, and every `go` target is in solid
+ground; the wall stands 2 blocks high, not 3.
+**What the user would see:** the bench's walkers pushed out of the ground: the lioness first at (-4.5, -60, -5.5)
+facing -70 for (-3.5, -61, -4.5) facing -90; after the teleport she sits at y -61 for 6 ticks then moves about 1.2
+blocks (ticks 568 to 570), which `AFTER_JUMP`'s comment ("the drawing catches up") explains wrongly. A lead for BUGS
+486 (where the bench walkers' old speed came from: a shove out of the ground counts as a move and sets the stride; sent
+to the session fixing 486).
+**Where:** `tools/film/turning_bench.film:19`, `:45`; `tools/turn_report.py:44`.
+**Proof:** the arithmetic and the recordings (solid ground at y -61 across the field, both walkers at y -60), by a
+reader; the limit checked by the main session (no `commandModificationBlockLimit` in the framework).
+**Fix proposed:** split each fill in two (z -24 to 0, 1 to 24), film again, then decide `AFTER_JUMP` again
+(`recording.CATCH_UP` may be enough).
+
+### R12-84 (B, proven): a start or stop cut off by the end of a recorded stretch is reported as whole
+**What is wrong:** the top speed is taken over whatever ticks the stretch has, so a start whose look-ahead hits the
+stretch's end (or a stop whose look-back hits its start) is judged on 1 to 6 ticks. About 20 in the hunt; lioness-2's
+"stop at 2281: 2 ticks, 0.13 strides" right after recording began. They read "under half a stride", toward A.
+**Where:** `tools/turn_report.py:302-319`.
+**Fix proposed:** an event whose window ends at the stretch's edge, not at a stand or `TOP_LOOK`, is flagged or left
+out.
+
+### R12-85 (B, proven by mutation): the turn report's self-test never runs the recording reader
+**What is wrong:** the test hands `report_animal` rows built by hand (one picture a tick, no `pt`, play 1.0, a heading
+that never crosses 180), so `Animal.judge` and the `.jsonl.gz` reading never run. Eight changes to the tool pass it:
+the stride x play for / play (6.25 times off for the charge at 2.5), `judge` dropping sliding feet, `judge` taking the
+last picture of a tick, no catch-up or after-teleport skip, no `wrap`, a quiet tick allowed to turn the other way,
+1-tick turns allowed, the travel heading mirrored. R12-81 is the kind of fault it cannot see.
+**Where:** `tools/engine_selftest.py:765-813`.
+**Fix proposed:** a small made-up `body.jsonl.gz` through `Animal` and `judge`: two pictures in one tick, a `pt`
+jump back, play 2.5, a heading across 180, a picture at `pt` 1.0.
+
+### R12-86 (C, proven): the summary does not apply the plan's rule exactly as written
+**What is wrong:** `spread`'s middle takes the upper value of an even count (the buffalo's two charge turns, 0.23 and
+1.07 strides, print 1.07, the rule's "a stride or more"); no straight going (`straight is None`, the calf) gives
+VISIBLE; the start and stop verdict leaves out the rule's feet half (a visible slide is A) and prints 0.5 to 1 stride
+as "half a stride or more", with "a stride or more"; the visible test is a median of each turn's median, not over all
+planted foot-ticks.
+**Where:** `tools/turn_report.py:57-63`, `:362`, `:368`.
+**Fix proposed:** the true median; no straight going said as "not known"; the verdict's three bands and its feet half
+as the plan writes them.
+
+### R12-87 (C, likely): the hunt film's hold does not start where its comment says
+**What is wrong:** the comment says the hold is frozen "on the tick the first grip is taken", but the first grip
+(2926) falls inside the rush take, so `until holding=true ... freeze` is already met when reached (`FilmFactsBoard`
+"already read so"; that log line not seen, the last film log being older). The hold is still filmed (the rush and on),
+so BUGS 449's aim is met; only the comment is wrong.
+**Where:** `tools/film/lion_hunt.film:29-32`.
+**Fix proposed:** the comment put right (or the rush cut at the first grip if the frozen grip is wanted).
+
+### R12-88 (C, proven): the turn report's edge cases
+**What is wrong:** `--animal` as the last word stops with an IndexError; a mistyped folder prints "0 animals", writes
+no report and exits 0; a cut recording's warning goes only to the screen's error stream, not into `turn_report.txt`.
+**Where:** `tools/turn_report.py:374-400`, `:94`.
+**Fix proposed:** a plain error for the first two (exit 1), the warning into the report too.

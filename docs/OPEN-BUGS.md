@@ -13,7 +13,7 @@ for the number there).
 | In the game: B, it looks or plays wrong | 23 |
 | In the game: C, small or rare | 56 |
 | Waiting for your call | 27 |
-| Behind the scenes (code review) | 204 |
+| Behind the scenes (code review) | 219 |
 | Tool faults | 7 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *62* |
 
@@ -173,13 +173,20 @@ number and what you want.
 - **R11-22** (the new raid code) Numbers
   - *Your call:* Real ants in one raid. `most_real` is 75, while the project's aim is about 50 to 60 real mobs for a whole colony. Lower it to about 50 (the rest of a big raid goes along as numbers, as now), or keep 75 for the look of a long column? My pick: keep 75 unless you see lag in a big raid; it is your eye that decides.
 
-## Behind the scenes (204)
+## Behind the scenes (219)
 
 Code review findings no player sees: code that will cost us when building on it (speed not yet measured,
 rules in two places, gaps in the checks) and tidy-ups. *Open* means looked at and left for the reason
 given; *half fixed* says what is left; no word means nobody has started it.
 
-### Will cost us when building on it (47)
+### Checks that give a wrong picture (2)
+
+**Round 12, the animation engine** (`docs/reviews/full/round-12-animation-engine.md`)
+
+- **R12-74** Every Motion Studio video holds its moments unevenly, a stutter the game does not have
+- **R12-81** The turn report's speeds and turn rates are taken per picture, not per tick of time, so its start and stop numbers are wrong
+
+### Will cost us when building on it (53)
 
 **Round 1, the colony brain** (`docs/reviews/full/round-01-colony-brain.md`)
 
@@ -291,8 +298,14 @@ given; *half fixed* says what is left; no word means nobody has started it.
   - *Half fixed:* a pole exactly along the leg's line no longer divides by nothing (a second way takes over). The knee still changes side as the target crosses that line: `claude/review-fix-b6`'s easing near the line changed the monitor's approved ...
 - **R12-65** `MoveRider`, the planned one home for block moves, lacks two lessons of the monitor's copy, and the drawing half is copied three times
   - *Half fixed:* `MoveRider` has the two lessons: its room checks for up, down and out ask for the middle line too (no change for the otter: its feet stand 0.22 blocks out, so the middle is always one of the feet's columns), and a move cut on its ...
+- **R12-75** The footage check compares the video against its own mapping, and a video whose sound outlasts its picture passes
+- **R12-76** The footage is never lined up to a footfall, so the two pictures can sit half a stride apart
+- **R12-82** A strike's start or stop is counted as a gait's
+- **R12-83** The turning bench's air fill is too big, so its walkers stand in the ground
+- **R12-84** A start or stop cut off by the end of a recorded stretch is reported as whole
+- **R12-85** The turn report's self-test never runs the recording reader
 
-### Tidy-ups (157)
+### Tidy-ups (164)
 
 **Round 1, the colony brain** (`docs/reviews/full/round-01-colony-brain.md`)
 
@@ -488,6 +501,13 @@ given; *half fixed* says what is left; no word means nobody has started it.
 - **R12-67** Client-only and removed-species code inside the framework's shared package
 - **R12-69** The dragged tail does all its ground reading even when it has no say
 - **R12-73** The hippo's climb-out paths are not one row a tick, and the move writer never checks
+- **R12-77** The footage check's three moments test the same stride point twice
+- **R12-78** A mistyped `--cycle` with no `--ref` is ignored, and a clip pattern passes the one-clip guard
+- **R12-79** A failed footage check leaves the wrong video where the user looks
+- **R12-80** The footage's housekeeping
+- **R12-86** The summary does not apply the plan's rule exactly as written
+- **R12-87** The hunt film's hold does not start where its comment says
+- **R12-88** The turn report's edge cases
 
 ## Tool faults (7)
 
@@ -503,7 +523,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-519 findings: 278 left (above), 241 done (below). The plan: `docs/plans/code-review.md`.
+534 findings: 293 left (above), 241 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -518,7 +538,7 @@ Faults in the test and film tools, not in the game.
 | 9 | the river hunters | 44 | 19 | 25 |
 | 10 | the river's small life | 19 | 8 | 11 |
 | 11 | the new raid code | 22 | 6 | 16 |
-| 12 | the animation engine | 73 | 20 | 53 |
+| 12 | the animation engine | 88 | 35 | 53 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 

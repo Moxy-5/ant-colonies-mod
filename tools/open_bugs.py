@@ -46,7 +46,9 @@ GRADE_WORDS = {
     "B": "A player will likely see it, and the game goes on.",
     "C": "Hard to notice, or it needs an unusual case.",
 }
-BEHIND = {"B": "Will cost us when building on it", "C": "Tidy-ups"}
+# (an A behind the scenes is round 12's own A, the animation engine's tools: a check that says "fine" when it is
+# not, or wrong numbers a decision rests on; no player meets it, so it has no "In play" line)
+BEHIND = {"A": "Checks that give a wrong picture", "B": "Will cost us when building on it", "C": "Tidy-ups"}
 TAG = re.compile(r"^(\d+)[a-z]?\. \[(A|B|C|flake|tools)\] (.*)$")
 ENTRY = re.compile(r"^(\d+)[a-z]?\. (.*)$")
 SHORT = re.compile(r"(?m)^\s*- \*\*In short\s*(?:\([^)]*\))?:\*\*\s*(.+)$")
@@ -151,7 +153,7 @@ def build():
         elif f["play"] and not f["call"]:
             half = " *(half fixed)*" if f["state"] == "half" else ""
             rows[f["play"]].append(f"- **{f['id']}** {capital(f['play_note'])}{half}")
-        if f["grade"] == "A" and not f["play"] and not f["call"]:
+        if f["grade"] == "A" and not f["play"] and not f["call"] and f["round"] != 12:
             warnings.append(f"{f['id']} is a grade A review finding (a player can meet it) with no '**In play (date):**' line.")
 
     in_game = sum(len(rows[g]) for g in "ABC")
@@ -186,8 +188,10 @@ def build():
             "Code review findings no player sees: code that will cost us when building on it (speed not yet measured,",
             "rules in two places, gaps in the checks) and tidy-ups. *Open* means looked at and left for the reason",
             "given; *half fixed* says what is left; no word means nobody has started it.", ""]
-    for grade in "BC":
+    for grade in "ABC":
         of = [f for f in behind if f["grade"] == grade]
+        if grade == "A" and not of:
+            continue
         out += [f"### {BEHIND[grade]} ({len(of)})", ""]
         if not of:
             out += ["None.", ""]
