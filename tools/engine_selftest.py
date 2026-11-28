@@ -1024,13 +1024,72 @@ def the_steering_twin_holds_the_javas_numbers_and_never_turns_tighter_than_the_c
     top = math.degrees(2.0 / reach * v)
     for angle in (22.5, 45.0, 90.0, 120.0):
         route = st.Route(angle, 3 * reach, 4 * reach, 16.0)
-        rows, fallback = st.walk_route(route, v, reach, 'steer', 20.0, 32.0)
+        rows, fallback, _ = st.walk_route(route, v, reach, 'steer', 20.0, 32.0)
         rate = max(abs(b[3] - a[3]) for a, b in zip(rows, rows[1:]))
         need(rate <= top + 1e-6, f"{angle}: steered at {rate:.3f} a tick, the clip's tightest {top:.3f}")
         need(abs(rows[-1][3] - angle) < 3.0 and fallback == 0, f'{angle}: ends facing {rows[-1][3]:.1f}, {fallback} pivots')
-        pivoted, _ = st.walk_route(route, v, reach, 'pivot', 20.0, 32.0)
+        pivoted, _, _ = st.walk_route(route, v, reach, 'pivot', 20.0, 32.0)
         prate = max(abs(b[3] - a[3]) for a, b in zip(pivoted, pivoted[1:]))
         need(angle < 45.0 or prate > 3 * top, f'{angle}: the old pivot turned at most {prate:.2f} a tick')
+
+
+@test
+def the_route_is_kept_up_and_a_corner_turned_as_its_own_angle_as_the_java_does():
+    """The review's R12-90 and R12-91 (2026-11-28): steer_check.py's route rules are the Java's (Turns.keptUpTo and
+    bendOf; the same cases and numbers as TurnsTest, its z mirrored into the tool's frame, forward -z): a passed point
+    dropped and only that, and a sharp corner turned as its own angle where the turn clip's curve comes out on the
+    route's way on (before, a corner of 105 to 150 degrees got a turn of about 60)."""
+    import steer_check as st
+    need(st.kept_up_to(0.0, 0.5, [(1, 0), (1, 1), (1, 2), (1, 3)], 0, 2.5) == 1, "a new route's first point beside it")
+    need(st.kept_up_to(0.0, 0.0, [(0, 1), (0, 2), (0, 3)], 0, 2.5) == 0, 'its first point still ahead')
+    corner = [(0, 0), (0, 1), (0, 2), (1, 2), (2, 2)]
+    need(st.kept_up_to(0.0, 1.5, corner, 2, 2.5) == 2 and st.kept_up_to(0.4, 1.7, corner, 2, 2.5) == 3, 'a corner cut')
+    hairpin = [(0, 0), (0, 1), (0, 2), (0, 3), (1, 3), (1, 2), (1, 1), (1, 0)]
+    need(st.kept_up_to(0.0, 1.5, hairpin, 2, 6.0) == 2 and st.kept_up_to(0.0, 3.0, hairpin, 3, 6.0) == 3, 'a hairpin')
+    clip = [90.0 * min(1.0, i / 40.0) ** 2 * (3 - 2 * min(1.0, i / 40.0)) for i in range(51)]
+    per = 0.06
+
+    def route(z, angle):
+        a = math.radians(angle)
+        return ([(0.0, -z)] + [(0.0, -float(k)) for k in range(math.floor(z) + 1, 9)]
+                + [(math.sin(a) * k, -8.0 - math.cos(a) * k) for k in range(1, 9)])
+    for angle in (90.0, 120.0, 135.0):
+        z = 0.0
+        while z < 8.0:
+            b = st.bend_of(route(z, angle), 0.0, clip, per, 2, 135.0, 2.0)
+            if b and b[1] and abs(b[0]) >= 60.0:
+                break
+            z += per
+        need(z < 8.0 and abs(b[0] - min(angle, 135.0)) < 2.0, f'{angle}: turned {b and b[0]} at {z:.2f}')
+        ex, ez = st.curve_end(0.0, -z, 0.0, b[0], clip, per, 2)
+        a = math.radians(angle)
+        off = math.sin(a) * (-ez - 8.0) - math.cos(a) * ex
+        need(abs(off) < 0.15, f'{angle}: the curve comes out {off:.3f} off the way on')
+    for k in range(134):
+        b = st.bend_of(route(k * per, 30.0), 0.0, clip, per, 2, 135.0, 2.0)
+        need(b is None or abs(b[0]) < 60.0, f'a 30 degree bend read as {b}')
+    back = st.bend_of([(0.0, float(k)) for k in range(7)], 0.0, clip, per, 2, 135.0, 2.0)
+    need(abs(abs(back[0]) - 135.0) < 1e-9 and back[1], f'straight behind: {back}')
+    need(st.bend_of([(0, 0), (0, -0.3)], 0.0, clip, per, 2, 135.0, 2.0) is None, 'too little route')
+
+
+@test
+def the_steering_check_flags_the_old_pivot_and_passes_the_games_walk():
+    """The review's R12-89 (2026-11-28): steer_check.py's verdict could not fail (a middle slide over a long window
+    passed the old pivot, its feet sliding 6.5 px a tick). Its walk swapped for the old pivot, run() must flag it; the
+    game's own walk passes; and worst_tick catches one hard tick a middle would hide."""
+    import steer_check as st
+
+    def pivot(route, v, reach, mode, *rest):
+        return st.walk_route(route, v, reach, 'pivot', *rest)
+    _, ok = st.run('lioness', [22.5], say=lambda *_: None, walk_with=pivot)
+    need(not ok, 'the old pivot passed the steering check')
+    _, ok = st.run('lioness', [22.5], say=lambda *_: None)
+    need(ok, "the game's steered 22.5 degree bend was flagged")
+    calm = [(k / 80.0, 0.1) for k in range(80)]
+    need(abs(st.worst_tick(calm) - 0.1) < 1e-9, 'a steady creep reads as itself')
+    pop = calm[:40] + [(40 / 80.0 + k / 80.0, 3.0) for k in range(4)] + calm[44:]
+    need(st.worst_tick(pop) > 2.9 and sorted(s for _, s in pop)[len(pop) // 2] < 0.2, 'one hard tick a middle hides')
 
 
 @test

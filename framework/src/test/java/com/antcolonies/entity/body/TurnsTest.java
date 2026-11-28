@@ -76,10 +76,8 @@ class TurnsTest {
         left.step(1.0);
         assertEquals(40.0F, left.yaw(), 1e-4, "the whole turn wanted, not the clip's 90");
         assertTrue(left.turned());
-        assertTrue(left.justTurned(), "handed this step");
         assertFalse(left.over(), "the clip still walks on to its end");
         left.step(1.0);
-        assertFalse(left.justTurned(), "only the once");
         left.step(1.0);
         left.step(1.0);
         assertTrue(left.over());
@@ -90,6 +88,119 @@ class TurnsTest {
             right.step(1.0);
         }
         assertEquals(120.0F, right.yaw(), 1e-4, "a right turn: the yaw goes up");
+    }
+
+    /**
+     * A turn is turned from the first tick its clip's heading is whole, not at its clip's end (the review's R12-93: the
+     * lioness's clips walk on straight about a block after their turn, where the server held her off her route).
+     */
+    @Test
+    void aTurnIsTurnedOnceItsHeadingIsWhole() {
+        float[] heading = {0.0F, 0.0F, 10.0F, 45.0F, 90.0F, 90.0F, 90.0F, 90.0F};
+        assertEquals(4, Turns.wholeAt(heading));
+        Turns.Move m = new Turns.Move(0.0F, 90.0, heading, 10, 0);
+        for (int i = 0; i < 3; i++) {
+            m.step(1.0);
+        }
+        assertFalse(m.turned());
+        assertEquals(-90.0F * 45.0F / 90.0F, m.yaw(), 1e-4);
+        m.step(1.0);
+        assertTrue(m.turned(), "whole at tick 4, three ticks before the clip's last row");
+        assertEquals(-90.0F, m.yaw(), 1e-4);
+        assertFalse(m.over());
+    }
+
+    /** Minecraft's yaw goes down for a left turn: a way to a walker's left reads +, to its right -, behind 180. */
+    @Test
+    void aWayToTheLeftReadsPlus() {
+        assertEquals(90.0, Turns.offOf(0.0F, 1.0, 0.0), 1e-4, "facing south (+z), east (+x) is to its left");
+        assertEquals(-90.0, Turns.offOf(0.0F, -1.0, 0.0), 1e-4);
+        assertEquals(0.0, Turns.offOf(90.0F, -1.0, 0.0), 1e-4, "facing west (yaw 90)");
+        assertEquals(180.0, Math.abs(Turns.offOf(0.0F, 0.0, -1.0)), 1e-4);
+    }
+
+    /**
+     * The points of its route a walker has passed are dropped (the review's R12-91): a new route's first point beside
+     * it, the point of a corner it cuts once it is on the stretch after it; but a point still ahead, or the far leg of a
+     * hairpin a block over, never.
+     */
+    @Test
+    void aPassedPointIsDroppedAndOnlyThat() {
+        double[][] beside = {{1, 0}, {1, 1}, {1, 2}, {1, 3}};
+        assertEquals(1, Turns.keptUpTo(0.0, 0.5, beside, 0, 2.5), "a new route's first point a block to its side");
+        double[][] ahead = {{0, 1}, {0, 2}, {0, 3}};
+        assertEquals(0, Turns.keptUpTo(0.0, 0.0, ahead, 0, 2.5), "its first point still ahead");
+        double[][] corner = {{0, 0}, {0, 1}, {0, 2}, {1, 2}, {2, 2}};
+        assertEquals(2, Turns.keptUpTo(0.0, 1.5, corner, 2, 2.5), "on the way to the corner");
+        assertEquals(3, Turns.keptUpTo(0.4, 1.7, corner, 2, 2.5), "cutting the corner, on the stretch after it");
+        double[][] hairpin = {{0, 0}, {0, 1}, {0, 2}, {0, 3}, {1, 3}, {1, 2}, {1, 1}, {1, 0}};
+        assertEquals(2, Turns.keptUpTo(0.0, 1.5, hairpin, 2, 6.0), "the hairpin's far leg a block over stays later");
+        assertEquals(3, Turns.keptUpTo(0.0, 3.0, hairpin, 3, 6.0), "at the hairpin's end, on its point");
+    }
+
+    /** A clip heading easing from 0 to 90 over 40 ticks, then walking on straight 10 (the test's turn clip). */
+    private static float[] easedTurn() {
+        float[] h = new float[51];
+        for (int i = 0; i < h.length; i++) {
+            double u = Math.min(1.0, i / 40.0);
+            h[i] = (float) (90.0 * u * u * (3.0 - 2.0 * u));
+        }
+        return h;
+    }
+
+    /** A walker coming down a route along +z (yaw 0) to a corner at z = 8 turning {@code angle} to its left (+x first). */
+    private static double[][] cornerRoute(double z, double angle) {
+        java.util.List<double[]> line = new java.util.ArrayList<>();
+        line.add(new double[] {0.0, z});
+        for (int k = (int) Math.floor(z) + 1; k <= 8; k++) {
+            line.add(new double[] {0.0, k});
+        }
+        double a = Math.toRadians(angle);
+        for (int k = 1; k <= 8; k++) {
+            line.add(new double[] {Math.sin(a) * k, 8.0 + Math.cos(a) * k});
+        }
+        return line.toArray(new double[0][]);
+    }
+
+    /**
+     * A sharp corner is turned as the corner's own angle, the clip started where its curve comes out on the route's way
+     * on (the review's R12-90: before, every corner of 105 to 150 degrees got a turn of about 60, the first reading over
+     * {@code from}); a gentle bend never reads as sharp; a route straight behind is a turn now, at the most.
+     */
+    @Test
+    void aCornerIsTurnedAsItsOwnAngleWhereTheCurveFitsIt() {
+        float[] clip = easedTurn();
+        double perTick = 0.06;
+        for (double corner : new double[] {90.0, 120.0, 135.0}) {
+            Turns.Bend first = null;
+            double at = Double.NaN;
+            for (double z = 0.0; z < 8.0 && first == null; z += perTick) {
+                Turns.Bend b = Turns.bendOf(cornerRoute(z, corner), 0.0F, clip, perTick, 2, 135.0);
+                if (b != null && b.now() && Math.abs(b.angle()) >= 60.0) {
+                    first = b;
+                    at = z;
+                }
+            }
+            assertTrue(first != null, corner + ": a turn starts");
+            assertEquals(Math.min(corner, 135.0), first.angle(), 2.0, corner + ": the corner's own angle, at " + at);
+            // its curve's end on the way on's line: the corner (0, 8) and its way on (sin a, cos a)
+            double[] end = Turns.curveEnd(0.0, at, 0.0F, first.angle(), clip, perTick, 2);
+            double a = Math.toRadians(corner);
+            double off = Math.sin(a) * (end[1] - 8.0) - Math.cos(a) * end[0];
+            assertTrue(Math.abs(off) < 0.15, corner + ": the curve comes out " + off + " blocks off the way on");
+        }
+        for (double z = 0.0; z < 8.0; z += perTick) {
+            Turns.Bend b = Turns.bendOf(cornerRoute(z, 30.0), 0.0F, clip, perTick, 2, 135.0);
+            assertTrue(b == null || Math.abs(b.angle()) < 60.0, "a 30 degree bend read as " + (b == null ? null : b.angle()));
+        }
+        double[][] behind = {{0, 0}, {0, -1}, {0, -2}, {0, -3}, {0, -4}, {0, -5}, {0, -6}};
+        Turns.Bend back = Turns.bendOf(behind, 0.0F, clip, perTick, 2, 135.0);
+        assertEquals(135.0, Math.abs(back.angle()), 1e-6, "straight behind: the most");
+        assertTrue(back.now(), "a new route behind it: a turn now");
+        assertNull(Turns.bendOf(new double[][] {{0, 0}, {0, 0.3}}, 0.0F, clip, perTick, 2, 135.0), "too little route to read");
+        double[] straight = Turns.curveEnd(0.0, 0.0, 0.0F, 0.0, clip, perTick, 2);
+        assertEquals(0.0, straight[0], 1e-9);
+        assertEquals((2 + Turns.wholeAt(clip)) * perTick, straight[1], 1e-9, "no turn: straight on, the blend and the turn");
     }
 
     /** The way ahead is judged as far on as the clip goes while it turns: to where all but a hundredth is turned. */

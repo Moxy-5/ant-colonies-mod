@@ -10,10 +10,10 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 22 |
+| In the game: B, it looks or plays wrong | 18 |
 | In the game: C, small or rare | 63 |
 | Waiting for your call | 27 |
-| Behind the scenes (code review) | 225 |
+| Behind the scenes (code review) | 224 |
 | Tool faults | 8 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *66* |
 
@@ -23,7 +23,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (22)
+## B: it looks or plays wrong (18)
 
 A player will likely see it, and the game goes on.
 
@@ -43,10 +43,6 @@ A player will likely see it, and the game goes on.
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
 - **R8-3** Likely, not proven: with a biome mod that is a data pack (Terralith, say) its biomes may not appear at all.
-- **R12-90** At corners of 105 to 150 degrees (a wall's end, a pan, a mound, a trunk) the walking lioness swings out to the outside of the bend, into what her route went round, then corrects.
-- **R12-91** Now and then she walks a circle or an S of two or three turn clips, 1.5 to 2 times the way, up to 5 blocks off her route, where she should have walked on.
-- **R12-92** On hilly savanna her turns are chopped up: at a step down on a bend she jerks round up to 20 degrees a tick and her legs snap from mid-turn into the walk.
-- **R12-93** After a sharp turn she walks straight on for about a block whatever her route does, then corrects; on a screen that entered a later clip her feet slide while she corrects.
 - **R12-94** At the start of a sharp turn her planted paws skid briefly, typically about 0.7 px a tick (up to 1.5, about 3 px in all).
 - **R12-96** On a gentle bend the lioness's tail swings round from its root far harder than when she walks a sharp turn clip (about 127 degrees off the trunk against the clips' 74 at the tightest).
 
@@ -179,17 +175,11 @@ number and what you want.
 - **R11-22** (the new raid code) Numbers
   - *Your call:* Real ants in one raid. `most_real` is 75, while the project's aim is about 50 to 60 real mobs for a whole colony. Lower it to about 50 (the rest of a big raid goes along as numbers, as now), or keep 75 for the look of a long column? My pick: keep 75 unless you see lag in a big raid; it is your eye that decides.
 
-## Behind the scenes (225)
+## Behind the scenes (224)
 
 Code review findings no player sees: code that will cost us when building on it (speed not yet measured,
 rules in two places, gaps in the checks) and tidy-ups. *Open* means looked at and left for the reason
 given; *half fixed* says what is left; no word means nobody has started it.
-
-### Checks that give a wrong picture (1)
-
-**Round 12, the animation engine** (`docs/reviews/full/round-12-animation-engine.md`)
-
-- **R12-89** The gentle turns' offline check cannot fail: it passes the old pivot with feet sliding 6.5 px a tick
 
 ### Will cost us when building on it (56)
 
@@ -538,7 +528,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-553 findings: 305 left (above), 248 done (below). The plan: `docs/plans/code-review.md`.
+553 findings: 300 left (above), 253 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -553,7 +543,7 @@ Faults in the test and film tools, not in the game.
 | 9 | the river hunters | 44 | 19 | 25 |
 | 10 | the river's small life | 19 | 8 | 11 |
 | 11 | the new raid code | 22 | 6 | 16 |
-| 12 | the animation engine | 107 | 51 | 56 |
+| 12 | the animation engine | 107 | 46 | 61 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 
@@ -840,3 +830,8 @@ Faults in the test and film tools, not in the game.
 - **R12-74** (A) Every Motion Studio video holds its moments unevenly, a stutter the game does not have
 - **R12-81** (A) The turn report's speeds and turn rates are taken per picture, not per tick of time, so its start and stop numbers are wrong (BUGS 486)
 - **R12-82** (B) A strike's start or stop is counted as a gait's
+- **R12-89** (A) The gentle turns' offline check cannot fail: it passes the old pivot with feet sliding 6.5 px a tick
+- **R12-90** (B) On a sharp corner the turn clip turns only about 60 degrees and swings her 3 to 4 blocks wide
+- **R12-91** (B) A walking lioness now and then loops round a route point she never reached
+- **R12-92** (B) Any tick off the ground ends the turn and the steering
+- **R12-93** (B) A turn clip's straight tail holds her off her route, and the server steers while screens still draw it

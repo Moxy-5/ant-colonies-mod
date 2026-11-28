@@ -25,8 +25,9 @@ import software.bernie.geckolib.animation.AnimationController;
  * its gait walked round a curve (the motion kit's {@code TurnPath} and {@code TurnSteps}), each foot set down where it
  * will be needed and held there in the world, its heading a game tick in its "arc" note ({@link Clips#arc}).
  * <p>
- * The server starts a turn when the way ahead on the route lies {@link #from} degrees or more off the heading, and hands
- * the animal the clip's share of the turn tick by tick, at the gait's play rate, scaled to the turn it wants; its move
+ * The server starts a turn when its route bends {@link #from} degrees or more, the tick a turn started then would come
+ * out on the route's way on ({@link #bendOf}: the corner's own turn, its curve fitted to the corner; the review's R12-90),
+ * and hands the animal the clip's share of the turn tick by tick, at the gait's play rate, scaled to that turn; its move
  * control pushes the box on along that heading as always, so the box goes round the clip's own curve (both by the
  * distance gone). Each screen draws the turn clip made to start nearest where its own drawn gait is ({@link Shown}): the
  * server cannot know a screen's stride, so a turn is made to be entered at several points of it. The clip ends on the
@@ -233,25 +234,134 @@ public final class Turns {
         return List.copyOf(out);
     }
 
-    /**
-     * How far off its heading the way ahead of a walker lies (degrees, + to its left; Minecraft's yaw goes down for a
-     * left turn): toward the point of its route {@code reach} blocks on ({@link #ahead}). NaN: no route, less than
-     * {@code room} blocks of it left (a turn near the route's end would circle its last point), or the point at its feet.
-     * {@code heading}: the yaw to measure from (its heading before this tick's steering).
-     */
-    public static double aheadOff(Mob mob, float heading, double reach, double room) {
-        double[] p = ahead(mob, reach, room);
-        if (p == null) {
-            return Double.NaN;
-        }
-        double dx = p[0] - mob.getX(), dz = p[1] - mob.getZ();
-        return dx * dx + dz * dz < 1.0E-4 ? Double.NaN : offOf(heading, dx, dz);
-    }
-
     /** How far off a heading (yaw) a way (dx, dz) lies: degrees, + to the left. */
     static double offOf(float heading, double dx, double dz) {
         float want = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
         return -Mth.wrapDegrees(want - heading);
+    }
+
+    // --- the route read from where the walker is (the review's R12-90 and R12-91, 2026-11-28) ---------------------------
+
+    /** The stretch of route its way on is read over (blocks; my pick: two blocks smooth the block grid's one-block zigzags). */
+    static final double LEG = 2.0;
+
+    /**
+     * Drops the points of a walker's route it has already passed (server, each tick it walks with turns), so its
+     * steering, its turns and Minecraft's own follower all go on from where it is. Minecraft takes a point only once the
+     * walker is within half its width of it, or within 2 blocks and past it by a corner rule that for a body over a block
+     * wide measures the point half a block off, so a walker steered round a curve could pass a point by and be drawn
+     * back round it (the review's R12-91: a loop round a point never reached). {@code look}: how far on (blocks of route)
+     * a stretch may be to count.
+     */
+    public static void keepUp(Mob mob, double look) {
+        Path path = mob.getNavigation().getPath();
+        if (path == null || path.isDone()) {
+            return;
+        }
+        int next = path.getNextNodeIndex();
+        int lo = Math.max(0, next - 1);
+        List<double[]> pts = new ArrayList<>();
+        for (int i = lo; i < path.getNodeCount(); i++) {
+            Vec3 n = path.getEntityPosAtNode(mob, i);
+            pts.add(new double[] {n.x, n.z});
+        }
+        int at = keptUpTo(mob.getX(), mob.getZ(), pts.toArray(new double[0][]), next - lo, look) + lo;
+        if (at != next) {
+            path.setNextNodeIndex(at);
+        }
+    }
+
+    /**
+     * The point (its index in {@code pts}) a walker at (x, z) goes for next, from {@code next}: the end of the stretch of
+     * route nearest it, among the stretch into {@code next} (from the point before; on a route's first point, the point
+     * itself) and those after it as far as {@code look} blocks on. A point stays until a later stretch is nearer: a walker
+     * cutting a corner leaves it once it is on the stretch after it, and the near leg of a hairpin stays nearer than the
+     * far one.
+     */
+    static int keptUpTo(double x, double z, double[][] pts, int next, double look) {
+        if (next < 0 || next >= pts.length - 1) {
+            return next;
+        }
+        double best = next > 0 ? toStretch(x, z, pts[next - 1], pts[next]) : Math.hypot(x - pts[next][0], z - pts[next][1]);
+        int at = next;
+        double along = 0.0;
+        for (int j = next + 1; j < pts.length && along <= look; j++) {
+            along += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
+            double d = toStretch(x, z, pts[j - 1], pts[j]);
+            if (d < best - 1.0E-6) {
+                best = d;
+                at = j;
+            }
+        }
+        return at;
+    }
+
+    /** How far (x, z) lies from the stretch a to b. */
+    static double toStretch(double x, double z, double[] a, double[] b) {
+        double dx = b[0] - a[0], dz = b[1] - a[1], len = dx * dx + dz * dz;
+        double u = len < 1.0E-12 ? 0.0 : Mth.clamp(((x - a[0]) * dx + (z - a[1]) * dz) / len, 0.0, 1.0);
+        return Math.hypot(x - a[0] - u * dx, z - a[1] - u * dz);
+    }
+
+    /**
+     * A walker's route as a line from where it stands: its place, then its route's points from the next on (x, z); null:
+     * no route, or less than {@code room} blocks of it (a turn near the route's end would circle its last point).
+     */
+    @Nullable
+    static double[][] routeFrom(Mob mob, double room) {
+        Path path = mob.getNavigation().getPath();
+        if (path == null || path.isDone()) {
+            return null;
+        }
+        List<double[]> line = new ArrayList<>();
+        line.add(new double[] {mob.getX(), mob.getZ()});
+        for (int i = path.getNextNodeIndex(); i < path.getNodeCount(); i++) {
+            Vec3 n = path.getEntityPosAtNode(mob, i);
+            line.add(new double[] {n.x, n.z});
+        }
+        double[][] out = line.toArray(new double[0][]);
+        return length(out) < room ? null : out;
+    }
+
+    /** A line's length (blocks). */
+    static double length(double[][] line) {
+        double along = 0.0;
+        for (int i = 1; i < line.length; i++) {
+            along += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+        }
+        return along;
+    }
+
+    /** The point (x, z) {@code s} blocks along a line, and 1 for its end (s past it), 0 for a point before it. */
+    static double[] pointAt(double[][] line, double s) {
+        double left = Math.max(0.0, s);
+        for (int i = 1; i < line.length; i++) {
+            double d = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+            if (d >= left && d > 0.0) {
+                return new double[] {line[i - 1][0] + (line[i][0] - line[i - 1][0]) * left / d,
+                        line[i - 1][1] + (line[i][1] - line[i - 1][1]) * left / d, 0.0};
+            }
+            left -= d;
+        }
+        double[] last = line[line.length - 1];
+        return new double[] {last[0], last[1], 1.0};
+    }
+
+    /** How far along a line (blocks) its nearest point to (x, z) lies. */
+    static double along(double[][] line, double x, double z) {
+        double best = Double.MAX_VALUE, at = 0.0, along = 0.0;
+        for (int i = 1; i < line.length; i++) {
+            double[] a = line[i - 1], b = line[i];
+            double dx = b[0] - a[0], dz = b[1] - a[1], len = Math.sqrt(dx * dx + dz * dz);
+            double u = len < 1.0E-9 ? 0.0 : Mth.clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (len * len), 0.0, 1.0);
+            double d = Math.hypot(x - a[0] - u * dx, z - a[1] - u * dz);
+            if (d < best) {
+                best = d;
+                at = along + u * len;
+            }
+            along += len;
+        }
+        return at;
     }
 
     /**
@@ -262,28 +372,92 @@ public final class Turns {
      */
     @Nullable
     static double[] ahead(Mob mob, double reach, double room) {
-        Path path = mob.getNavigation().getPath();
-        if (path == null || path.isDone()) {
-            return null;
-        }
-        double x = mob.getX(), z = mob.getZ(), px = x, pz = z, left = reach, along = 0.0;
-        double ax = Double.NaN, az = Double.NaN;
-        for (int i = path.getNextNodeIndex(); i < path.getNodeCount(); i++) {
-            Vec3 n = path.getEntityPosAtNode(mob, i);
-            double d = Math.hypot(n.x - px, n.z - pz);
-            if (Double.isNaN(ax) && d >= left) {
-                ax = px + (n.x - px) * left / d;
-                az = pz + (n.z - pz) * left / d;
+        double[][] line = routeFrom(mob, room);
+        return line == null || line.length < 2 ? null : pointAt(line, reach);
+    }
+
+    /** A sharp bend read from a route: the turn it wants (degrees, + left), and whether a turn clip started now comes out on the route's way on. */
+    public record Bend(double angle, boolean now) {
+    }
+
+    /**
+     * A walker's route's bend ({@link #bendOf}), or null where there is no route or too little of it ({@code room}).
+     *
+     * @param heading its heading before this tick's steering (yaw)
+     */
+    @Nullable
+    public static Bend bend(Mob mob, float heading, float[] clip, double perTick, int lead, double most, double room) {
+        double[][] line = routeFrom(mob, room);
+        return line == null || line.length < 2 ? null : bendOf(line, heading, clip, perTick, lead, most);
+    }
+
+    /**
+     * The bend of a route a walker at its line's first point, facing {@code heading} (yaw), meets (the review's R12-90,
+     * 2026-11-28): the turn it wants is the route's own way ({@link #LEG} blocks of it) where a turn clip started now
+     * would come out, and the clip starts the tick its curve would come out on that way's line or past it, so the turn is
+     * the corner's own and its curve fits the corner. (Before, a clip started the first tick the way to one point 3.18
+     * blocks on lay {@code from} degrees off and turned that much: on a smooth approach that reading rose through 60, so
+     * every corner of 105 to 150 degrees got a 60 degree turn, stretched 1.5 times wider than made.) Read in two goes:
+     * the way on as far on as the clip takes to turn, then where that turn's curve comes out. A route straight behind or
+     * to one side (a new route) is a turn now. Null where too little route is left to read its way on.
+     *
+     * @param clip    the turn clip's heading a clip tick (its arc note)
+     * @param perTick the blocks its gait goes a clip tick at its size
+     * @param lead    the clip ticks the screens blend into the clip (walked straight first)
+     * @param most    the most it turns (degrees)
+     */
+    @Nullable
+    static Bend bendOf(double[][] line, float heading, float[] clip, double perTick, int lead, double most) {
+        double s = Math.min(turnsOver(clip, perTick), length(line));
+        double angle = 0.0;
+        double[] a = null, b = null, end = null;
+        for (int go = 0; go < 2; go++) {
+            a = pointAt(line, s);
+            b = pointAt(line, s + LEG);
+            double dx = b[0] - a[0], dz = b[1] - a[1];
+            if (dx * dx + dz * dz < LEG * LEG / 16.0) {
+                return null;                            // (a quarter of the stretch, half a block, or less: the route's end)
             }
-            left -= d;
-            along += d;
-            px = n.x;
-            pz = n.z;
+            double way = offOf(heading, dx, dz);
+            angle = Math.copySign(Math.min(Math.abs(way), most), way);
+            end = curveEnd(line[0][0], line[0][1], heading, angle, clip, perTick, lead);
+            if (go == 0) {
+                s = along(line, end[0], end[1]);
+            }
         }
-        if (along < room) {
-            return null;
+        // which side of the way on's line the walker is on, and its curve's end: the same side, the curve falls short
+        double ux = b[0] - a[0], uz = b[1] - a[1];
+        double mine = ux * (line[0][1] - a[1]) - uz * (line[0][0] - a[0]);
+        double its = ux * (end[1] - a[1]) - uz * (end[0] - a[0]);
+        return new Bend(angle, mine * its <= 0.0);
+    }
+
+    /**
+     * Where a walker at (x, z) facing {@code heading} (yaw) is once a turn clip's turn of {@code angle} (+ left) is whole:
+     * {@code lead} clip ticks straight on, then turned by the clip's share a clip tick, {@code perTick} blocks a clip tick
+     * (as {@link Move} hands it and the move control pushes it).
+     */
+    static double[] curveEnd(double x, double z, float heading, double angle, float[] clip, double perTick, int lead) {
+        float end = clip[clip.length - 1];
+        int whole = wholeAt(clip);
+        for (int t = 1 - lead; t <= whole; t++) {
+            double share = t <= 0 || end == 0.0F ? 0.0 : clip[t] / end;
+            double yaw = Math.toRadians(heading - angle * share);
+            x -= Math.sin(yaw) * perTick;
+            z += Math.cos(yaw) * perTick;
         }
-        return Double.isNaN(ax) ? new double[] {px, pz, 1.0} : new double[] {ax, az, 0.0};
+        return new double[] {x, z};
+    }
+
+    /** The first clip tick a turn clip's heading is whole (within a hundredth of a degree of its end). */
+    static int wholeAt(float[] clip) {
+        float end = clip[clip.length - 1];
+        for (int i = 0; i < clip.length; i++) {
+            if (Math.abs(clip[i] - end) <= 0.01F) {
+                return i;
+            }
+        }
+        return clip.length - 1;
     }
 
     /**
@@ -295,9 +469,9 @@ public final class Turns {
         private final float startYaw;
         private final double angle;
         private final float[] heading;
+        private final int whole;
         private final int length;
         private double ticks;
-        private boolean wasTurned;
 
         /**
          * @param heading the clip's heading a tick (its arc note), turning the gait's angle
@@ -308,20 +482,15 @@ public final class Turns {
             this.startYaw = startYaw;
             this.angle = angle;
             this.heading = heading;
+            this.whole = wholeAt(heading);
             this.length = length;
             this.ticks = -lead;
         }
 
         /** Plays on by the gait's play rate (clip ticks this tick); its heading now (Minecraft's yaw). */
         public float step(double rate) {
-            wasTurned = turned();
             ticks += rate;
             return yaw();
-        }
-
-        /** Whether its whole turn was handed this step (the route is then planned again from where the curve took it). */
-        public boolean justTurned() {
-            return turned() && !wasTurned;
         }
 
         /** Its heading now: where it set off facing, turned the share of its turn its clip has turned (yaw down = left). */
@@ -329,13 +498,13 @@ public final class Turns {
             return startYaw - (float) (angle * share(ticks));
         }
 
-        /** The share of the clip's own turn at that clip time (0 before it, 1 after). */
+        /** The share of the clip's own turn at that clip time (0 before it, 1 once it is whole). */
         double share(double t) {
             float end = heading[heading.length - 1];
             if (t <= 0.0 || end == 0.0F) {
                 return 0.0;
             }
-            if (t >= heading.length - 1) {
+            if (t >= whole) {
                 return 1.0;
             }
             int k = (int) t;
@@ -343,9 +512,13 @@ public final class Turns {
             return (heading[k] + (heading[k + 1] - heading[k]) * f) / end;
         }
 
-        /** Whether its whole turn has been handed (the clip may still walk on straight to its end). */
+        /**
+         * Whether its whole turn has been handed: from the first tick its clip's heading is whole, not its clip's end (the
+         * review's R12-93: the lioness's clips walk on straight about a block after their turn, where the server had held
+         * her off her route); the way on is then steered. The clip may still walk on straight to its end.
+         */
         public boolean turned() {
-            return ticks >= heading.length - 1;
+            return ticks >= whole;
         }
 
         /** Whether its clip has played out (a new turn waits for it: no turn starts in the last one's tail). */

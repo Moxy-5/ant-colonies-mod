@@ -514,6 +514,22 @@ confimation but still complete the upgrade": built and checked offline, the game
   numbers, no pivots of 20 degrees a tick in the walk, no circling), frame by frame from three sides for the bow's look
   (its left and right are reasoned from the head aim's sign in `LionModel`, not seen yet), the `land` tests the lion
   touches. Then the trot's turns.
+- **The review's fixes, R12-89 to R12-93 (2026-11-28, branch `claude/turns-fix`; the user: "Yes, fix them here";
+  `docs/reviews/full/round-12-animation-engine.md`, "Third look"):** part 2's start had a flaw in its starting idea: a
+  turn clip started the first tick the way to one point 3.18 blocks on lay `from` degrees off and turned that much, but
+  on a smooth approach that reading rises through 60, so every corner got about 60, stretched 1.5 times wider than made
+  (R12-90). **The new start, said in one sentence:** the turn is the route's own way where a turn clip started now would
+  come out, and the clip starts the tick its curve comes out on that way's line (framework `Turns.bendOf`, `curveEnd`,
+  the way read over `Turns.LEG`, 2 blocks, my pick: it smooths the grid's one-block zigzags). Offline
+  (`steer_check.py lioness`, its walk now the game's own): a 90 degree corner turned 89.2 degrees, started 2.18 blocks
+  before it, 0.39 blocks off the route at most; 120 degrees: 120.0, 2.66 blocks, 0.52. Also: the route kept up with
+  where she is (`Turns.keepUp`, R12-91: a passed point dropped once a later stretch is nearer; the turn's route re-plan
+  gone); a turn and the steering held up to 6 ticks off the ground (`LionEntity.AIR_HOLD`, R12-92, my pick); a turn
+  done the tick its heading is whole, row 55 not 73, then steered (R12-93); `steer_check.py`'s verdict each foot's worst
+  tick at most 0.5 px (R12-89: the old pivot's 0.85 to 6.8, the steered bends' 0.12 to 0.37; at 90 degrees steering
+  alone would be 0.60, but the game turns a clip there). Routes the reader found looping: one starting a block to her
+  right 0.95 times its length, a 2-block U-turn 0.93. Not walked offline: a step down (flat ground only). The turning
+  bench film still waits for the user's go.
 
 ### Not in phase 3
 - **Part A's leftovers, new clips (for the animation rework):** the `cling` (a lioness on a walking cow's haunch), the

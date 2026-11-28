@@ -1686,6 +1686,7 @@ degrees tops of 6.46, 4.94, 3.00 and 4.96 px a tick, middles 0.004 to 0.011, "pa
 looks better than the new steering (its middles are lower).
 **Fix proposed:** judge a figure the window cannot dilute (the 90th percentile, or the top of a few-tick running middle),
 and a self-test where the pivoted walk must be flagged and the steered one pass.
+**Status (2026-11-28, `claude/turns-fix`): fixed: the verdict is each planted foot's worst game tick (its slide's mean over one tick) at most 0.5 px (`steer_check.worst_tick`): the old pivot's worst ticks are 0.85 to 6.8 px a tick, the game's steered bends' 0.12 to 0.37 (22.5 to 60 degrees); the check walks the game's own rule now (steering and turn clips, the clips' own turn left out: their feet are `--clips`'); a self-test swaps its walk for the old pivot and needs it flagged, and the game's walk passed.**
 
 ### R12-90 (B, proven in a copy): on a sharp corner the turn clip turns only about 60 degrees and swings her 3 to 4 blocks wide
 **In play (2026-11-28):** B. At corners of 105 to 150 degrees (a wall's end, a pan, a mound, a trunk) the walking lioness swings out to the outside of the bend, into what her route went round, then corrects.
@@ -1703,6 +1704,7 @@ most; the same corners only steered stay within 1.05. The start's rule read by t
 **Fix proposed:** a new start (rethink first, no patch): take the turn wanted from the route's own change of direction at
 the corner, or leave route corners to the steering and keep clips for sudden turns (the way ahead jumping past 60 from
 one tick to the next).
+**Status (2026-11-28, `claude/turns-fix`): fixed (offline; the turning bench film waits for the user's go): a new start, `Turns.bendOf`: the turn wanted is the route's own way (2 blocks of it, `Turns.LEG`) where a turn clip started now would come out, and the clip starts the tick its curve comes out on that way's line or past it. `steer_check.py lioness`: a 90 degree corner turned 89.2 degrees, started 2.18 blocks before it, straying 0.39 blocks; 120 degrees turned 120.0, 2.66 blocks before, 0.52 (the game reader's copy of the old rule: 60.5 degrees, 3.11 to 4.07 blocks out). `TurnsTest` (90, 120, 135: the corner's angle within 2 degrees, the curve out within 0.15 block of the way on) and a twin self-test hold it. `Turns.aheadOff` is gone.**
 
 ### R12-91 (B, likely): a walking lioness now and then loops round a route point she never reached
 **In play (2026-11-28):** B. Now and then she walks a circle or an S of two or three turn clips, 1.5 to 2 times the way, up to 5 blocks off her route, where she should have walked on.
@@ -1724,6 +1726,7 @@ route. Steering alone circles worse; the clips end the loops. The twin reader fo
 behind her with the route after it ahead) with `path.advance()`, so the steering, the move control and Minecraft agree;
 the twin given Minecraft's rule (the box and "passed it"), a tight U-turn and a route starting at the walker's block added
 to its corners.
+**Status (2026-11-28, `claude/turns-fix`): fixed (offline): `Turns.keepUp` drops, every tick she walks with turns, the points of her route she has passed (the stretch of route nearest her among the next ones, as far as her steering's reach; the near leg of a hairpin stays nearer than the far), so the steering, the turn and Minecraft go on from where she is; the turn's `recomputePath` (and `Move.justTurned`) is gone, its job done by this. `steer_check.py` walks the same rule and two routes the reader found looping: one starting a block to her right, 0.95 times its length; a 2-block U-turn, 0.93 (a 135 degree clip); flagged at 1.3. `TurnsTest` and a twin self-test hold the cases.**
 
 ### R12-92 (B, likely): any tick off the ground ends the turn and the steering
 **In play (2026-11-28):** B. On hilly savanna her turns are chopped up: at a step down on a bend she jerks round up to 20 degrees a tick and her legs snap from mid-turn into the walk.
@@ -1735,6 +1738,7 @@ blend from mid-stride into the walk's first frame, and a fresh clip may start on
 **Proof:** read by the game reader and the main session; the headings off from the copy (`nodegap.py`).
 **Fix proposed:** keep the turn and the steering through a short time off the ground (a few ticks); leave only for a
 trot, a stop, a doing or water.
+**Status (2026-11-28, `claude/turns-fix`): fixed (not walked offline: flat ground): a turn and the steering hold while she is off the ground up to `LionEntity.AIR_HOLD` ticks (6, my pick: a step down of a block is about 4 in the air), the last tick on the ground kept each tick.**
 
 ### R12-93 (B, proven): a turn clip's straight tail holds her off her route, and the server steers while screens still draw it
 **In play (2026-11-28):** B. After a sharp turn she walks straight on for about a block whatever her route does, then corrects; on a screen that entered a later clip her feet slide while she corrects.
@@ -1748,6 +1752,7 @@ to 93 ticks, up to 20 more): steered corrections under a clip walking straight, 
 **Fix proposed:** one rule, not two: a turn is turned at the first row at its final heading (the route planned again
 then), and the clips end soon after their turn (blended back into the walk) so no screen draws a straight tail the server
 does not walk.
+**Status (2026-11-28, `claude/turns-fix`): fixed: `Move.turned` is true from the first tick the clip's heading is whole (`Turns.wholeAt`: row 55 of the lioness's clips, not 73), that tick still handed, then steered; the screens' straight tail plays on under small corrections (offline at 90 and 120 degrees the steered ticks after the clip: worst ticks 0.04 to 0.14 px). The clips were not shortened.**
 
 ### R12-94 (B, proven offline): most sharp turns can start with a short skid of the planted feet that no check sees
 **In play (2026-11-28):** B. At the start of a sharp turn her planted paws skid briefly, typically about 0.7 px a tick (up to 1.5, about 3 px in all).
