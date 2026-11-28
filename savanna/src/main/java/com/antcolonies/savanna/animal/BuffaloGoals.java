@@ -957,6 +957,12 @@ public final class BuffaloGoals {
      */
     static final double RETREAT_TO = 16.0;
     static final int RETREAT_TICKS = 300;
+    /**
+     * It stands this long first (ticks): a lion leaping back on the mate in that moment brings it straight back into the
+     * fight with no step away (the second film: between one lioness letting go and the next landing, its fight ended for a
+     * tick, and it set off and came back).
+     */
+    static final int RETREAT_BEAT = 10;
     /** How fast it turns to face what it watches and what it butts (degrees a tick). */
     static final float WATCH_TURN = 6.0F, BUTT_TURN = 12.0F;
     /** A chase's route is renewed this often (ticks); after one that does not reach its target, only after this long. */
@@ -1501,14 +1507,17 @@ public final class BuffaloGoals {
         }
 
         /**
-         * RETREAT: a fight with lions over, it trots straight off from the lions near it (their middle) until none is within
-         * {@link #RETREAT_TO}, at most {@link #RETREAT_TICKS}; then its day (its herd's place moved off the kill,
-         * {@link DayGoal}).
+         * RETREAT: a fight with lions over, after a beat standing ({@link #RETREAT_BEAT}) it trots straight off from the lions
+         * near it (their middle) until none is within {@link #RETREAT_TO}, at most {@link #RETREAT_TICKS}; then its day (its
+         * herd's place moved off the kill, {@link DayGoal}).
          */
         private void retreat() {
             if (ticks > RETREAT_TICKS) {
                 end();
                 return;
+            }
+            if (ticks <= RETREAT_BEAT) {
+                return;                                     // a beat first, standing
             }
             double sx = 0, sz = 0;
             int n = 0;

@@ -11,6 +11,7 @@ abreakinspreadsthedrummingandsendsthesoldierstothebreach 0.94
 abuffalohelddowndieswhereitliesanditsholdersletgo 0.28
 abuffaloindeepwaterfloatsandswimsout 0.36
 abuffalosdeathclipplaysoutbeforeitsbodygoes 0.79
+abuffaloseesacrouchedliononlyinitsviewandafrozenoneonlynearintheopen 0.01
 abuffalostopsandfacesalionwalkingpast 1.17
 abuffalotravelsataboutoneblockasecond 0.31
 abullfrogclimbsoutofthewaterontothebank 1.23
@@ -101,6 +102,7 @@ ahatchlingswimsatthesurfaceandclimbsout 0.01
 ahealthygardensendsupmushroomswhentherainends 1.12
 aheldcowpullsawayneveratherholderandherbullcomes 0.00
 aherdislaidwithitspanandkeptforgood 0.23
+aherdmovesitsgrazingplaceoffakillandkeepsclearofit 0.04
 aherdstaresatastandingplayerthengrazesagain 0.42
 ahippoclimbsasteponitsmove 0.29
 ahippoeatshippograssnearitspool 0.86
@@ -136,6 +138,7 @@ alionessliesdownintothefeedandaleaningcownevershovesher 1.06
 alionessshotfightsthemalejoinstherestringandthecubhides 0.08
 aliongallopsataboutsevenandahalfblocksasecond 0.79
 alionindeepwaterswimsout 0.37
+aliononacalfbringsitsmotheratonceandherfightendsinaretreat 0.03
 alionsdeathclipplaysoutbeforeitsbodygoes 0.27
 alionwalksataboutoneandafifthblocksasecond 0.14
 aloneotterswimmingfastporpoises 0.30

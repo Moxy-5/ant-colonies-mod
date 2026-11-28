@@ -73,10 +73,13 @@ public final class LionHunt {
     /** Start spots this far from the prey (blocks), fanned this far apart (degrees) by rank; reached within this. */
     static final double START_OUT = 20.0, FAN = 35.0, AT_START = 2.0;
     /**
-     * Going to its start spot it walks round the herd at {@link #START_OUT}, its next point at most this far round
-     * (degrees) from where it is, so it never cuts across the herd (the hunt rework, 2026-11-28).
+     * Going to its start spot it walks round the herd at {@link #START_OUT}, its next point this far round (degrees) from
+     * where it is and {@code START_OUT / cos(ROUND_STEP)} out, so it never cuts across the herd (the hunt rework,
+     * 2026-11-28). A point chased this far ahead at {@link #START_OUT} itself spirals a walker in to
+     * {@code START_OUT x cos(ROUND_STEP)} (14 blocks at 45 degrees: the first film's lionesses passed 12 from the cow, she
+     * turned to watch them and the herd's back swung round); the point farther out holds it on the ring.
      */
-    static final double ROUND_STEP = 45.0;
+    static final double ROUND_STEP = 30.0;
     /**
      * Its start spot is chosen among its own place behind the herd and these turns either side of it (degrees, two each
      * way), the one with the most cover ({@code SavannaTags.LION_COVER}) on its line to the prey; chosen again only when
@@ -1062,8 +1065,8 @@ public final class LionHunt {
 
         /**
          * Its next point on the way to its start spot: the spot itself when it is at most {@link #ROUND_STEP} round the prey
-         * from where the lion is now, else the point {@link #ROUND_STEP} round toward it at {@link #START_OUT} (it walks round
-         * the herd out of its sight, never across it).
+         * from where the lion is now, else the point {@link #ROUND_STEP} round toward it, out so far that the lion keeps to
+         * {@link #START_OUT} (it walks round the herd out of its sight, never across it).
          */
         private Vec3 roundTo(BuffaloEntity prey, Vec3 spot) {
             double now = Math.atan2(l.getZ() - prey.getZ(), l.getX() - prey.getX());
@@ -1072,7 +1075,7 @@ public final class LionHunt {
             if (Math.abs(turn) <= Math.toRadians(ROUND_STEP)) {
                 return spot;
             }
-            return dryAt(prey, now + Math.copySign(Math.toRadians(ROUND_STEP), turn), START_OUT);
+            return dryAt(prey, now + Math.copySign(Math.toRadians(ROUND_STEP), turn), START_OUT / Math.cos(Math.toRadians(ROUND_STEP)));
         }
 
         // STALK: crouched at the prey, freezing while a head is up near it

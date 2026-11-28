@@ -168,12 +168,16 @@ lions. Fixed with today's clips (all numbers my picks):
 - **The approach** (SPREAD): start spots behind the herd (its headings added and turned round; the prey's own when they
   cancel), fanned by rank as before; of the spot and 12 and 24 degrees either side, the one with the most cover on its
   line to the prey; kept unless the herd turns 45 degrees. A lion walks round the herd at 20 blocks to it (its next point
-  at most 45 degrees round), never across it; lionesses whose spots lie either way go round both sides.
+  30 degrees round and 20 / cos 30 = 23 out: a point chased ahead on the ring itself spirals a walker in to 20 x cos of
+  the step, 14 blocks at 45 degrees, which is what the first film showed: the cow saw them pass 12 off, turned to watch,
+  and the herd's back swung round), never across it; lionesses whose spots lie either way go round both sides.
 - **The herd's answer:** a lion on a buffalo (leaping onto it: a strike rides its prey from its start; or holding it) is
   what its mates see: the calf's mother and the bull charge that lion at once (before, only at the first bite), the cows
   bunch round it. A buffalo running from a lion it saw makes its mates run too (only one step on: a flight taken from a
-  mate's is not passed on, so no herd keeps itself running). A fight with lions ends in RETREAT (no CALM among them): it
-  trots off from the lions near it until none is within 16 (at most 15 s).
+  mate's is not passed on, so no herd keeps itself running). A fight with lions ends in RETREAT (no CALM among them): after
+  a half-second beat standing (a lioness landing on the calf again in that moment brings it straight back: the second
+  film's cows set off and came back each time one let go before the next landed) it trots off from the lions near it
+  until none is within 16 (at most 15 s).
 - **After the kill:** the herd's place for each part of the day keeps 28 from a fresh buffalo carcass (meat on it): a
   place nearer moves straight on away from the kill (`BuffaloGoals.clearOfKills`), every mate working out the same, all
   setting off at once; checked once a second and whenever the day goal starts again (after a flight or a fight); once a
@@ -186,7 +190,7 @@ lions. Fixed with today's clips (all numbers my picks):
   `aLionOnACalfBringsItsMotherAtOnceAndHerFightEndsInARetreat`, `aHerdMovesItsGrazingPlaceOffAKillAndKeepsClearOfIt`;
   the dusk hunt also checks that two or more lionesses start their stalk out of the mother's view, that she charges
   within a second of a lion getting on her calf, never stands her ground (CALM) after, and is 12 or more from the kill at
-  the end; the freeze test's herd faces away from the lioness, one cow watching her way.
+  the end, and that a lioness going round never cuts in within 16 of the calf; the freeze test's herd faces away from the lioness, one cow watching her way.
 - **Not done (ideas):** the herd bunching and facing a lion it spots far off (calves inside) before bolting; the "wings and
   centre" of real lionesses (wings drive the prey toward a waiting centre); wind and scent; cows (not the mother)
   joining the mob; Neon's animation pass (`cling`, `drag`, `pant`, the hold jaw, the buffalo's charge and calf gaits,

@@ -745,6 +745,7 @@ public class LionHuntTests {
         // the hunt rework (2026-11-28): where each lioness starts her stalk (out of the mother's view: behind the herd), when
         // a lion first gets on the calf and when its mother charges, and whether she ever stood her ground among them
         java.util.Map<LionEntity, Boolean> stalkUnseen = new java.util.HashMap<>();
+        java.util.Set<LionEntity> onRing = new java.util.HashSet<>();
         long[] onAt = {-1}, chargedAt = {-1};
         boolean[] stoodAmong = {false};
         helper.onEachTick(() -> {
@@ -753,6 +754,13 @@ public class LionHuntTests {
                 if (l.form() == LionEntity.Form.LIONESS && l.huntStage() == LionHunt.Stage.STALK && !stalkUnseen.containsKey(l)) {
                     stalkUnseen.put(l, !cow.inView(l));
                 }
+                // going round to her start spot she keeps to the ring 20 out, never cutting in toward the herd
+                double out = HomeGroup.flat(l.position(), calf.getX(), calf.getZ());
+                if (l.huntStage() == LionHunt.Stage.SPREAD && out >= 18.0) {
+                    onRing.add(l);
+                }
+                helper.assertFalse(onRing.contains(l) && l.huntStage() == LionHunt.Stage.SPREAD && out < 16.0, "a lioness going round cut in to "
+                        + String.format("%.1f", out) + " from the calf: " + l.about() + " at " + at(helper, l));
             }
             if (onAt[0] < 0 && calf.isAlive() && calf.lionOn() != null) {
                 onAt[0] = helper.getTick();
