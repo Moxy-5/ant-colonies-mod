@@ -1058,6 +1058,43 @@ def a_walk_turned_about_its_box_slides_its_planted_feet_and_a_gentle_one_less():
     need(gentle < sharp / 4, f'turned 0.25 a tick: {gentle:.3f} against {sharp:.3f}')
 
 
+@test
+def a_turn_clip_is_walked_round_the_point_the_game_turns_it_about():
+    """BUGS 500: the game hands a turning animal's box its turn clip's heading tick by tick, pushes the box on along it
+    and draws the model drawn_ahead from it, so its root must go where the clip's arc note puts it (each planted foot
+    was set in the world by that note). The lioness's real turn clips stay within 0.05 px a tick of it (the game's own
+    tick-sized steps: about 0.024); the same turn walked round her root, as the maker did before, drifts over 0.08 px a
+    tick (0.11), her planted feet sliding with it. And motion_kit.TurnPath's turning point goes along its heading at
+    every point (as the game's box), its root `pivot` behind it on the body's line, starting at 0."""
+    import motion_kit as mk
+    import steer_check as st
+    p = mk.TurnPath(90.0, 6.0, 60.0, pivot=-2.85)
+    need(p.at(0.0) == (0.0, 0.0) and abs(p.at(4.0)[1] + 4.0) < 1e-9, f'TurnPath\'s root starts at {p.at(0.0)}')
+    for s in (3.0, 15.0, 30.0, 45.0, 75.0):
+        tx, tz = p.to_body(s, p.turning_point(s))
+        need(abs(tx) < 1e-9 and abs(tz + 2.85) < 1e-9, f'at {s}: the turning point lies at ({tx:.4f}, {tz:.4f}) on the body')
+        (ax, az), (bx, bz) = p.turning_point(s - 0.01), p.turning_point(s + 0.01)
+        way = math.degrees(math.atan2(bx - ax, -(bz - az)))
+        need(abs(way - p.heading(s)) < 0.2, f'at {s}: the turning point goes {way:.2f}, its heading {p.heading(s):.2f}')
+    animal = cc.Animal('lioness')
+    v, ahead = animal.checks['walks']['walk'] / st.TICK, animal.drawn_ahead()
+
+    def drift(rows):
+        """The most the root the game draws strays from the arc note's, a tick."""
+        off = []
+        for (_, x, z, h), (_, ax, az, _) in zip(st.handed_rows(rows, v, ahead), rows):
+            hr = math.radians(h)
+            off.append((x + ahead * math.sin(hr) - ax, z - ahead * math.cos(hr) - az))
+        return max(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(off, off[1:]))
+    for clip in ('walk_turn_left_0', 'walk_turn_right_50'):
+        _, rows = cc.lab.Clip(clip, st.plan_roles(animal, clip)).arc
+        real = drift(rows)
+        need(real < 0.05, f'{clip}: the root the game draws strays {real:.3f} px a tick from its arc note')
+        hr = [math.radians(r[3]) for r in rows]                 # the old maker's: the root walked the curve itself
+        old = [(t, x - ahead * math.sin(h), z + ahead * math.cos(h) - ahead, y) for (t, x, z, y), h in zip(rows, hr)]
+        need(drift(old) > 0.08, f'{clip} walked round its root: {drift(old):.3f} px a tick (the check sees no fault)')
+
+
 def main(argv):
     wanted = [a for a in argv if not a.startswith('-')]
     failed = 0

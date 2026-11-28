@@ -495,6 +495,13 @@ confimation but still complete the upgrade": built and checked offline, the game
   three ways: on its own arc note 0.01 to 0.02 px a tick, handed to the box with no draw-ahead 0.02 to 0.03, drawn as
   the game draws it 0.05 to 0.09: most of the 0.12 to 0.16 part 2's film measured. The fix is the makers' (walk the curve
   with the box's middle), a session of its own.
+- **BUGS 500 fixed offline (2026-11-28, branch `claude/bugs-500-turn-pivot-2f4a9b`; the film waits for the user's go).**
+  `motion_kit.TurnPath` takes a `pivot`, the point along the body the game turns the animal about (the lioness's
+  -2.85 px, her box's middle between her paws, read from `LionEntity.Measures` by `body_plan.drawn_ahead`): its curve is
+  that point's path, the root's place (the arc note's) rigidly behind it. The eight clips made again: only their leg
+  bones and the arc note's root place changed (up to 4.03 px), the heading column the same, so the Java is untouched.
+  As the game draws her (`steer_check.py lioness --clips`) her planted feet slide 0.015 to 0.026 px a tick, were 0.049
+  to 0.087; `clip_check.py --switches` passes all eight and the 16 ways in and out.
 - **Tools:** `tools/steer_check.py` (and `--clips`), its self-tests (`engine_selftest.py`: the twin held to the Java's
   numbers, never turning tighter than the clip on corners of 22.5 to 120 degrees, the old pivot turning faster; a walk
   turned about the box slides its feet, a ten times gentler one far less); `turn_report.py` reports a "curving" line

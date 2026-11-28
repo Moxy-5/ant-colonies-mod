@@ -265,6 +265,21 @@ def load(model):
     return _CACHE[model]
 
 
+def drawn_ahead(checks, who='a plan'):
+    """How far toward its head the game draws a model (model px; its plan's checks.drawn_ahead: a "find" pattern whose
+    one group is the number, read from the Java file it names, or the controller's), 0 for a plan naming none: the
+    game's own number, never a copy (clip_check.py, and the turn makers walking a curve with the point the game turns
+    the animal about, BUGS 500)."""
+    spec = checks.get('drawn_ahead')
+    if spec is None:
+        return 0.0
+    src = spec.get('java', checks.get('controller'))
+    m = re.search(spec['find'], open(os.path.join(PROJECT, src), encoding='utf-8').read())
+    if not m:
+        raise SystemExit(f'{who}: "{spec["find"]}" not found in {src} (the checks.drawn_ahead of its plan)')
+    return float(m.group(1))
+
+
 def geo_bones(model):
     geo = json.load(open(os.path.join(assets(model), 'geo', 'entity', f'{model}.geo.json'), encoding='utf-8'))
     return geo['minecraft:geometry'][0]['bones']
