@@ -1637,3 +1637,274 @@ so BUGS 449's aim is met; only the comment is wrong.
 no report and exits 0; a cut recording's warning goes only to the screen's error stream, not into `turn_report.txt`.
 **Where:** `tools/turn_report.py:374-400`, `:94`.
 **Fix proposed:** a plain error for the first two (exit 1), the warning into the report too.
+
+## Third look: the turns (2026-11-28)
+
+The user, 2026-11-28: "do a code review with 3 sub agents of the 2 most recent updates of the animal maker engine". Read
+on `claude/motion-gentle-turns` at `f215c957`: the sharp turns (part C step 5, commits `18028f83`, the lioness's eight
+walk turn clips and their checks, and `37c69da5`, the game playing them) and the gentle turns (step 5 part 3, commit
+`6c49b3e8`: `Turns.steer`, the bow, `tools/steer_check.py`). Three readers, none of whom wrote it: one on the makers and
+the offline checks (`motion_kit.py`, `lion_anims.py`, `clip_check.py`, `body_plan.py`), one on the game code
+(`Turns.java`, `LionEntity`, `LionModel`; checked in a flat-ground copy of the Java and of Minecraft's own path follower,
+read from the NeoForge 21.1.256 sources), one on the offline twin and the numbers claimed (`steer_check.py`,
+`turn_report.py`, the self-tests). They ran copies in a scratchpad; nothing in the repository was changed, no game, film
+or gradle was run. The main session checked the findings against the lines they name, R12-89 and R12-97 by running them
+again, R12-90, R12-92, R12-93 and R12-106 by reading. BUGS 500 (the clips turned about the model's origin, the game's
+turn about her box's middle) is known and left out. **19 findings: 1 A (a check), 10 B (6 a player sees), 8 C.**
+
+**The short of it.** The gentle turns' offline check cannot fail (R12-89), and its headline undersells what it measures:
+steering spreads the feet's slip into an even creep with no pops, it does not take it away (R12-97). In the game, the
+starting idea of part 2 has a flaw that patches will not mend: a turn clip starts the first tick the way ahead is 60
+degrees off, and on a smooth approach that reading crosses 60 gradually, so almost every sharp corner gets a 60 degree
+clip, stretched 1.5 times wider than made, and she swings 3 to 4 blocks out (R12-90). Close to it: she can loop round a
+route point Minecraft never dropped (R12-91), any tick off the ground ends a turn (R12-92), and the clip's straight tail
+holds her off her route for about a block (R12-93). **My pick:** rethink how a turn is chosen (the corner's own angle,
+read from the route's points, or route corners left to the steering and clips kept for sudden turns) and fix R12-89 to
+R12-93 before the turning bench is filmed in the game; filmed now, it measures these faults.
+
+**Solid:** other animals untouched (the male lion, the cub and the buffalo have no `turns`; `HeavyTurn` returns at once
+without them); the heading reaches screens through Minecraft's own rotation sync and the clip through synced data,
+neither saved, so a reload mid-turn starts clean; stopping, a trot, a doing, water, a rider, a lost route, a hunt or a
+hit all leave the turn; the wrap at plus or minus 180 is right everywhere; the four clips of a side share one heading
+curve row for row (so the server's use of `_0`'s is right) and their first frames equal the walk at 0, 0.25, 0.5 and
+0.75 of its stride (0.000 px), their last its first (0.002 px); right turns are the walk bent the other way (left `X`
+equals right `X+50` mirrored), signs agree from the maker to the Java; the arc note round-trips (one row a tick, the
+Java's tick counts match); the maker rebuilds the committed clips byte for byte; the reach 2.49 blocks really is read
+from the clip in both Java and Python, and every number of the plan's steering table reproduces; the "about 105
+degrees" line reproduces at 103; the bow's signs match the clips' (GeckoLib flips Y keyframes) and its head and neck
+match the clips; an inside corner is cut about 0.5 blocks at 90 degrees, clear of a block for her 1.2-wide box; cost is
+small.
+
+### R12-89 (A, proven): the gentle turns' offline check cannot fail: it passes the old pivot with feet sliding 6.5 px a tick
+**What is wrong:** `steer_check.py` flags a bend only when a foot's middle slide is over 0.5 px a tick, the middle taken
+over a window from the first tick turning 0.1 degrees to the last, straight walking in between included. A short, hard
+pivot drowns in it. No self-test runs `run()` or shows it can flag anything.
+**What the user would see:** a green offline check (the hard rule's first half) whatever the feet do.
+**Where:** `tools/steer_check.py:200-201` (the window), `:240-242` (the slides kept), `:343` (the flag reads the middle).
+**Proof:** run again by the main session: the steering swapped for the old 20 degree pivot, the tool's own `run()`: at 90
+degrees tops of 6.46, 4.94, 3.00 and 4.96 px a tick, middles 0.004 to 0.011, "passed". By its own measure the old pivot
+looks better than the new steering (its middles are lower).
+**Fix proposed:** judge a figure the window cannot dilute (the 90th percentile, or the top of a few-tick running middle),
+and a self-test where the pivoted walk must be flagged and the steered one pass.
+
+### R12-90 (B, proven in a copy): on a sharp corner the turn clip turns only about 60 degrees and swings her 3 to 4 blocks wide
+**In play (2026-11-28):** B. At corners of 105 to 150 degrees (a wall's end, a pan, a mound, a trunk) the walking lioness swings out to the outside of the bend, into what her route went round, then corrects.
+**What is wrong:** the clip's angle is the way ahead's reading (3.18 blocks on) on the first tick it passes `from` (60).
+On a smooth approach that reading rises through 60, so it is about 60.5 whatever the corner, and the clip starts about
+1.4 blocks before the corner. `Move.share` scales the clip's angle, not its distance, so 60 degrees are turned over the
+whole way the 90 degree clip takes: a curve 1.5 times wider than the clip's own. The plan's "a sharper corner (120: 79
+off) still starts one" measured the largest reading, not the angle the clip turns. This is the starting idea's fault (a
+threshold crossed gradually always fires at the threshold), not a slip.
+**Where:** `savanna/.../animal/LionEntity.java:855-858` (the start), `:887` (the angle); `framework/.../body/Turns.java`
+`Move.yaw`/`share`.
+**Proof:** the game reader's copy of the Java and of Minecraft's path follower (`corners3.py`): corners of 105, 120, 135
+and 150 degrees all start one clip at 60.5 to 60.8; she is 3.11 blocks off the route when the clip hands over, 4.07 at
+most; the same corners only steered stay within 1.05. The start's rule read by the main session.
+**Fix proposed:** a new start (rethink first, no patch): take the turn wanted from the route's own change of direction at
+the corner, or leave route corners to the steering and keep clips for sudden turns (the way ahead jumping past 60 from
+one tick to the next).
+
+### R12-91 (B, likely): a walking lioness now and then loops round a route point she never reached
+**In play (2026-11-28):** B. Now and then she walks a circle or an S of two or three turn clips, 1.5 to 2 times the way, up to 5 blocks off her route, where she should have walked on.
+**What is wrong:** a new route starts at her own block, its point (for her 2-wide body) the block's far corner, up to 1.4
+blocks beside or behind her. The steering aims 2.49 blocks on, so she can pass a point without coming within Minecraft's
+0.6 box, and Minecraft's corner rule measures a 2-wide body's point half a block off (`atBottomCenterOf`,
+`PathNavigation.java:283`; Forge fixed only the box test), so the point is never dropped. `Turns.ahead` keeps measuring
+the way on from that old point; the aim folds back and she curls round it until a turn clip fires, whose
+`recomputePath()` often starts the same way. The offline twin takes a point "once within 2 blocks", looser than
+Minecraft, and its routes never start at the walker's block, so it cannot see this; on a tight U-turn or a 135 degree
+corner Minecraft's own rule leaves the point behind for 33 to 91 ticks.
+**Where:** `framework/.../body/Turns.java:265-271` (`ahead` from `getNextNodeIndex`); `LionEntity.java:866`;
+`tools/steer_check.py:15, 47, 150`.
+**Proof:** the game reader's copy (`mc5.py`): 41 of 1,500 random new routes toward targets within 120 degrees walked over
+1.3 times their length, 22 with the first point never dropped; `trace2.py`: walking east, a new route 15 degrees right,
+its first point 1 block to her right, passed 1.1 off: a 120 degree turn the wrong way, 3 clips, 31 blocks for a 12-block
+route. Steering alone circles worse; the clips end the loops. The twin reader found the same rule gap from its side.
+**Fix proposed:** in `Turns.ahead`, measure from her place projected onto the route, and drop points she has passed (one
+behind her with the route after it ahead) with `path.advance()`, so the steering, the move control and Minecraft agree;
+the twin given Minecraft's rule (the box and "passed it"), a tight U-turn and a route starting at the walker's block added
+to its corners.
+
+### R12-92 (B, likely): any tick off the ground ends the turn and the steering
+**In play (2026-11-28):** B. On hilly savanna her turns are chopped up: at a step down on a bend she jerks round up to 20 degrees a tick and her legs snap from mid-turn into the walk.
+**What is wrong:** `walkingOn` needs `onGround()`. A step down of one block, or a half block, takes about 4 ticks in the
+air; on those the server drops the turn and the steering (the 20 degree a tick pivot is back, while her steered heading
+lies up to 37 degrees off the next point on a 45 degree bend, 81 on a 90), every screen drops the clip with a 4-tick
+blend from mid-stride into the walk's first frame, and a fresh clip may start on landing at phase 0.
+**Where:** `savanna/.../animal/LionEntity.java:839`.
+**Proof:** read by the game reader and the main session; the headings off from the copy (`nodegap.py`).
+**Fix proposed:** keep the turn and the steering through a short time off the ground (a few ticks); leave only for a
+trot, a stop, a doing or water.
+
+### R12-93 (B, proven): a turn clip's straight tail holds her off her route, and the server steers while screens still draw it
+**In play (2026-11-28):** B. After a sharp turn she walks straight on for about a block whatever her route does, then corrects; on a screen that entered a later clip her feet slide while she corrects.
+**What is wrong:** the arc note runs to the clip's end, and the heading is whole at row 55 of `_0`, but `Move.turned()`
+is true only at the last row (73). From 55 to 73 (0.9 s, about 1.1 blocks) the server hands the same heading, with no
+new route (`justTurned`) and no steering. Then it steers from 73 while screens may still draw `_25`, `_50` or `_75` (80
+to 93 ticks, up to 20 more): steered corrections under a clip walking straight, the bow off there.
+**Where:** `framework/.../body/Turns.java:348` (`turned`); `savanna/.../animal/LionEntity.java:863-870`;
+`tools/motion_kit.py:208` (the note to the end).
+**Proof:** the main session read the arc: 74 rows, 90.0 first reached at row 55. The clip lengths from the makers reader.
+**Fix proposed:** one rule, not two: a turn is turned at the first row at its final heading (the route planned again
+then), and the clips end soon after their turn (blended back into the walk) so no screen draws a straight tail the server
+does not walk.
+
+### R12-94 (B, proven offline): most sharp turns can start with a short skid of the planted feet that no check sees
+**In play (2026-11-28):** B. At the start of a sharp turn her planted paws skid briefly, typically about 0.7 px a tick (up to 1.5, about 3 px in all).
+**What is wrong:** a screen enters the turn clip whose start is nearest its own walk; with four entries it can be up to
+an eighth of a stride off. The switch check judges walk to turn only at the moment they line up exactly
+(`turn_change_at`).
+**Where:** `framework/.../body/Turns.java:52-63, 400`; `tools/clip_check.py:1285-1293`.
+**Proof:** the makers reader, with `clip_check.py`'s own blend and the box moving on through the 2-tick blend: lined up,
+0.02 to 0.12 px a tick; a sixteenth off, 0.73 to 0.89; an eighth, 1.4 to 1.5 (the blend jumps 6.5 px against a flag line
+of 6.8, joints 61 degrees apart, not flagged). The film's "while turning" count starts at 2 degrees a tick (clip ticks 18
+to 42), long after the blend, so it misses it too (likely).
+**Fix proposed:** the switch check judges the worst entry (an eighth of a stride either side) and says it; then eight
+entries (half the skid), or the screen holds the turn's start until its walk reaches the next entry.
+
+### R12-95 (B, proven): the turn clips' world-feet check is judged only at the 90 degrees they were made for
+**What is wrong:** the check adds the clip's arc note back to its root, and that note came from the same curve that
+placed every foot, so any placement holds still (it can fail only if the leg solver cannot reach, or the note is lost or
+its sign flipped). The game reads only the note's heading, scales it to the turn it wants (60 up to 135) and its move
+control moves the box. The commit's "a middle of 0.008 to 0.013" is the leg solver's rounding, not the game's.
+**What the user would see:** "0 of 8 flagged" while a clip handed a 135 degree turn creeps its front feet over the
+checker's own 0.15 line.
+**Where:** `tools/clip_check.py:780-800`; `tools/motion_kit.py:203-212`; the game: `Clips.java:133-148`,
+`Turns.java:329`, `LionEntity.java:887`.
+**Proof:** the makers reader, the arc rebuilt as the game hands it (the heading scaled, the box pushed on at the walk's
+speed): 90 degrees 0.009 to 0.013; 60 degrees 0.06 to 0.13; 135 degrees 0.177 and 0.175, flagged. It matches part 2's
+own side measure (135: 0.07 to 0.18). Today R12-90 makes nearly every clip a 60 degree one.
+**Fix proposed:** judge each clip at the angles the game hands (`turns.from`, a middle one, the Java's `TURN_MOST`), its
+root moved as the game moves the box (about the box's middle once BUGS 500 is fixed); or clips made for more than one
+angle.
+
+### R12-96 (B, proven): on steered bends her tail hooks round much harder than in her turn clips
+**In play (2026-11-28):** B. On a gentle bend the lioness's tail swings round from its root far harder than when she walks a sharp turn clip (about 127 degrees off the trunk against the clips' 74 at the tightest).
+**What is wrong:** the maker bends the whole tail from one number (`tail_1` against `hips`, -8 px), shared over the five
+pieces by springs (gains 0.36 to 1.15); the plan's `turns.bow` turns them -12, -8, -8, -8 and -8 px of look each, so the
+plan's "the same numbers" and "lie as the turn clips' do" are not true for the tail. `_turn_bow` enforces a straight-line
+tail pattern the clips never use. Head and neck do match.
+**Where:** `tools/lion_anims.py:379, 458-473, 771, 872`; `framework/.../body/Turns.java:481` (`Bow.gains`);
+`body_plans/lioness.json` `turns.bow`.
+**Proof:** the makers reader (`tailbow.py`), at the clips' tightest curve, against the walk over a stride: `tail_1` 6.5
+degrees in the clip, 34.5 steered; `tail_2` to `tail_5` 9.2, 12.6, 15.8 and 19.4 against 23 each; head 5.0 and 5.8, neck
+10 and 11.5.
+**Fix proposed:** measure each tail piece's bend from the clips and write those into the plan (or make the maker turn each
+piece by its own number), then drop `_turn_bow`'s straight-line rule.
+
+### R12-97 (B, proven): the gentle turns' headline compares a middle with a top; measured alike, the feet slip as much in all
+**What is wrong:** "planted feet slide 0.05 to 0.27 px a tick (the old pivots' tops 0.9 to 6.5)" sets the steered walk's
+middle against the pivot's top. The plan's table does give both tops (0.29 to 0.60 against 0.9 to 6.5), but the commit,
+`CLAUDE.md`, `docs/HISTORY.md` and the status log carry the uneven pair. A walk clip whose feet are planted straight must
+slip about as far in all as the body turns, however the turn is spread: steering smooths the slip into a creep with no
+pops (the tops really are 3 to 11 times lower); it does not take it away. At 60 and 90 degrees the creep sits over the
+feet rule's 0.15 for about 5 seconds; only a clip can plant feet along a curve.
+**What the user would see:** a promise of about twenty times less sliding, where the gain is the same slip, smoothed. The
+film decides whether that reads better.
+**Where:** commit `6c49b3e8`'s message; `CLAUDE.md` (the Motion Studio line); `docs/HISTORY.md`; `docs/status-log.md`;
+`docs/plans/motion-studio-phase3.md:474-484`.
+**Proof:** run again by the main session (the twin reader's `fair.py`, one window and one measure for both): planted
+feet's slip in all over the bend 11.7 px steered against 15.7 pivoted at 22.5 degrees, 23.8 against 25.4 at 45, 48.0
+against 44.5 at 90; tops 0.29 against 1.63, 0.33 against 3.57, 0.60 against 6.46.
+**Fix proposed:** those lines put right (top against top, and the slip-in-all caveat); the tool printing one measure for
+both rows.
+
+### R12-98 (B, proven): the turn report's new "curving" line counts turn-clip ticks as the walk, and gentle steered bends as straight going
+**What is wrong:** the report files a turn clip's ticks under its gait's name (`walk`), so "curving" mixes them in; the
+`turn_clip` flag is there but unused. Its bands are wrong for a steered walk: a 22.5 degree bend turns under 0.5 degrees a
+tick throughout, so all of it is "straight going" (the baseline turns are judged against); at 45 degrees, 13.5 of the 45;
+the steered tightest (2.77 a tick) counts as a turn with no turn clip, which reads like a pivot.
+**What the user would see:** the coming film's key number for the steered walk diluted by turn clips and partly hidden in
+the baseline.
+**Where:** `tools/turn_report.py:148`, `:264-278`.
+**Proof:** the twin reader, on a copy of part 2's film: the line's "walk 0.14, n=223" is 175 turn-clip foot-ticks (0.11)
+and the plain walk's own (0.28, double); the bands from the walk's speed in the game (0.059 blocks a tick). The main
+session read the lines.
+**Fix proposed:** split "curving" and "straight going" by turn clip and the gait's own loop (`r['turn_clip']`); bands
+from the steered rates (about 0.1 to 2.8 degrees a tick at a walk), or the steered ticks marked in the recording.
+
+### R12-99 (B, proven by mutation): the new tests cannot see the faults found here
+**What is wrong:** `a_walk_turned_about_its_box_slides_its_planted_feet_and_a_gentle_one_less` says a judge with "the turn
+about the wrong point, would not say so", but the draw-ahead forced to 0, +2.85 or -10 px passes it (sharp and gentle
+middles stay over and under its lines), so "drawn as the game draws it" (BUGS 500's point) has no test. Four of the new
+Python checks have none either: body_plan's bow-in-chain check, its "start is a share of the stride" check,
+`turn_change_at` returning nothing, the turn blends read from the Java; `TurnPath` and `TurnSteps` have none.
+`TurnsTest` tests only the pure sums and the bow's gains, not `ahead`, `aheadOff`, `steer`, `offOf`'s sign, `Shown` or
+`Bowed`: R12-90 and R12-91 pass every test.
+**Where:** `tools/engine_selftest.py:1037`; `tools/body_plan.py`; `tools/clip_check.py:1285-1293`;
+`framework/src/test/.../body/TurnsTest.java`.
+**Proof:** mutations on copies by the twin and makers readers (each change above passes every self-test); `TurnsTest`
+read by the game reader.
+**Fix proposed:** a known ratio for the draw-ahead (the walk spun in place at -2.85 against 0) or one foot's track against
+a hand-worked circle; a broken input for each Python check; in `TurnsTest`, a route whose first point is beside or behind
+the walker, a 120 degree corner checking the angle turned, and `offOf`'s sign.
+
+### R12-100 (C, likely): a screen that first sees a turn half-way plays the whole clip from its start
+**In play (2026-11-28):** C. Turning the camera onto a lioness, or coming into range, while she turns: for up to about 5 s her legs walk a turn while her body goes straight, or turns at another time, and her feet slide.
+**What is wrong:** `Shown.clip` enters a clip whenever the turn's number differs from the last it saw; GeckoLib runs the
+handler only while she is drawn, so a turn begun off screen, on joining or out of range is entered at its start.
+**Where:** `framework/.../body/Turns.java:392`.
+**Fix proposed:** the turn's start game time sent with its number and the clip entered at the server's clip time, or a
+turn already under way on the first frame seen treated as seen.
+
+### R12-101 (C, possible): a turn ignores a new route until it is handed
+**In play (2026-11-28):** C. When her goal changes mid-turn she may finish up to about 2.7 s of the old turn, then turn back.
+**What is wrong:** `Move` is open loop: its angle is fixed at its start.
+**Where:** `savanna/.../animal/LionEntity.java:887`.
+**Fix proposed:** leave the turn when the route's target changes (`getNavigation().getTargetPos()` against the one at the
+start).
+
+### R12-102 (C, possible): the bow flutters a little on gentle curves
+**In play (2026-11-28):** C. On a gentle curve the tail's tip wavers about 5 degrees on a beat of 3 to 6 ticks.
+**What is wrong:** `Bowed.update` reads the curve from the drawn heading's change each tick; Minecraft sends her heading
+in steps of 1.4 degrees, at most every 3 ticks.
+**Where:** `framework/.../body/Turns.java:521`.
+**Proof:** the game reader (`bowjitter.py`): the read curve swings about 0.11 degrees a px round the true one: about 1.3
+degrees at `tail_1`.
+**Fix proposed:** a longer ease, or the server's steered curve sent in one byte.
+
+### R12-103 (C, possible): the server can start a walk turn while a screen still draws the trot
+**In play (2026-11-28):** C. Near the walk and trot's border a turn starts from a trot pose with a 2-tick blend, a quick leg snap.
+**What is wrong:** the server picks the gait from its stride; the screen's `GaitShift` keeps the trot while it can carry
+the speed (about 0.068 to 0.096 blocks a tick); `drawnPhase` is then NaN and `_0` is entered from the trot.
+**Where:** `savanna/.../animal/LionEntity.java:1339`.
+**Fix proposed:** start a walk turn only where the screen's gait is the walk (the same rule both sides), or the server's
+gait sent.
+
+### R12-104 (C, proven): the arc note stops just short of most clips' end, so the world check's tops are false
+**What is wrong:** the rows run to the clip's length rounded to a tick (3.65 of 3.66 s, 4.25 of 4.27, 3.95 of 3.965;
+the `_25` ones past it, 4.60 of 4.575); the lab holds the root still for the last 0.01 to 0.02 s. The world check's top
+reads 0.77 to 0.98 px a tick for 6 of 8 clips, a slide that is not there (a `--video` draws it red); the real tops
+(lift-off and landing, 0.45 to 0.70 against the walk's 0.20 to 0.38) are never judged, only the middle. The game is not
+touched (it reads only the heading, flat by then).
+**Where:** `tools/motion_kit.py:208`; `tools/anim_lab.py:649-658`.
+**Fix proposed:** a last row at exactly the clip's length.
+
+### R12-105 (C, proven): the turn clips' swinging forelegs fall short of their aims, and the maker's report hides it
+**What is wrong:** 69 to 90 leg poses a clip miss their aim by up to 2.6 to 3.1 px (lifted feet, 2.4 to 4.2 px up, mostly
+forelegs; planted feet are not touched); the plain walk misses 20 a stride, at most 1.33. No maker calls
+`motion_kit.clip_now`, so R12-27's report lumps all 59 lioness clips into one line ("1843 poses, worst 8.68").
+**Where:** `tools/lion_anims.py` (`_bake_clip`); `tools/motion_kit.py` (`clip_now`).
+**Fix proposed:** `clip_now` called in `_bake_clip`, each clip's misses on its own line.
+
+### R12-106 (C, proven by reading): the body plan's turns check is looser than the game's reader
+**What is wrong:** `body_plan.py` skips any `turns` entry that is not a section, but `Turns.read` calls
+`getAsJsonObject` on every entry but `about`, `from` and `bow`, so a note line (`"note": "..."`) passes the check and
+throws when the plan loads; a wrong right-side clip name is said to switch "its check" off, where in the game `startTurn`
+builds a turn with no heading and crashes the server on the first right turn; a pattern such as `walk_turn_left_*`
+passes and skips the arc-note check. No such plan exists today.
+**Where:** `tools/body_plan.py:292-295, 341-380`; `framework/.../body/Turns.java:212-224`;
+`savanna/.../animal/LionEntity.java:887-888`.
+**Fix proposed:** the check refuses any entry the reader would not skip, wants exact clip names, and says the real
+outcome; `Turns.read` refuses a clip with no arc note when the plan loads.
+
+### R12-107 (C, proven): the steering twin is a hand copy of the Java, held together by numbers typed twice
+**What is wrong:** the self-test checks the Python against numbers typed in Python that equal those typed in
+`TurnsTest.java`; neither reads the other. `steer_check.py` types `BOW_EASE`, `STILL_PX` (copies of `Turns.Bowed`) and
+`ADVANCE_BLOCKS`; only `max_turn_of` and `drawn_ahead` read the Java. Line by line they match today, but for two small
+ways (the Java gives no aim for a point under 0.01 blocks off; at a route's end the Java's move control aims at the next
+point, the twin at the end point). A Java change with a matching `TurnsTest` edit would leave the twin wrong and green.
+**Where:** `tools/engine_selftest.py:1003`; `tools/steer_check.py:45-47`;
+`framework/src/test/.../body/TurnsTest.java:110-155`.
+**Fix proposed:** `EASE` and `STILL_PX` read from `Turns.java` the way `MAX_TURN` already is; the shared cases in one data
+file both tests read.
