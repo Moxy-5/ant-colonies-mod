@@ -1,0 +1,22 @@
+# A crocodile rolling and tugging an animal GeckoLib draws (review R4-26, 2026-11-28; CrocodileFilmStage): a still
+# crocodile in a pool with a buffalo in its jaws, the death roll every 4 seconds and the tug of war's struggle between
+# rolls; the game frozen and stepped 2 ticks a picture from the side, the front and above, every animal recorded. Before
+# the fix the buffalo hung upright and still in the roll (GeckoLib never posts Minecraft's "before drawing" event).
+#   ./gradlew runFilm -PfilmScene=tools/film/croc_holds_buffalo.film   pictures in run-film/screenshots/croc_holds_buffalo/
+cmd time set noon
+cmd weather clear
+lens 50
+cmd kill @e[type=!player]
+cmd tick freeze
+stage croc_holds_buffalo 20 -61 -4
+aim film-buffalo
+cam side 0 1.5 -8
+cam front -8 1.5 0
+cam above 0.5 7 -2
+record on 1 all
+cmd tick unfreeze
+wait 6
+cmd tick freeze
+burst roll 40 2
+cmd tick unfreeze
+record off

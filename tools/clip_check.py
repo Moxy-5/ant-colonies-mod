@@ -122,6 +122,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import anim_lab as lab  # noqa: E402
 import body_plan  # noqa: E402
+import model_parts as mp  # noqa: E402
 
 PROJECT = lab.PROJECT
 BLUE, DEEP_BLUE, GREEN, RED = (40, 110, 230), (20, 60, 140), (40, 160, 60), (235, 20, 20)
@@ -1149,6 +1150,10 @@ def switch_poses(animal, a, b, ticks, phase=None):
 
 
 WORST_PHASE = {}             # (animal, a, b) -> the moment of clip a check_switch judged the change at (None: its end)
+SPIN_WASTE = 45.0            # degrees a bone may turn past the real turn through a blend before it is "the long way
+                             # round" (my pick: a whole turn wastes about 360; numbers passing 180 for a real 170 turn
+                             # waste about 20; the bullfrog's leap into the swim, a real 153 roll taken the other way
+                             # round to fit its climb out, 70)
 
 
 def check_switch(animal, a, b, ticks):
@@ -1188,23 +1193,31 @@ def check_switch(animal, a, b, ticks):
                     turn = (d, bn)
         gap = sorted(((max(abs(x - y) for x, y in zip(before[-1].get(bn, ((0, 0, 0),))[0], blend[-1].get(bn, ((0, 0, 0),))[0])), bn)
                       for bn in set(before[-1]) | set(blend[-1])), reverse=True)
-        for d, bn in gap:
-            if d > 180:
-                far[bn] = max(far.get(bn, 0.0), d)
+        # the long way round, measured as turning (BUGS 427, 2026-11-28): how much further a bone turns through the
+        # blend, each angle eased straight from number to number, than its two poses are truly apart. A whole turn
+        # written on wastes about 360; a big real turn whose numbers pass 180 (a foot rolling 175 degrees written as
+        # 190) wastes little, and was flagged before as if it spun.
+        bl = Blend(animal, a, b, ticks, ph)
+        for bn in bl.names:
+            goal = bl.goal.get(bn, bl.REST)[0] if bl.keyed[bn][0] else bl.REST[0]
+            w = mp.blend_waste(model.by.get(bn, {}).get('rotation') or (0, 0, 0), bl.start.get(bn, bl.REST)[0], goal)
+            if w > SPIN_WASTE:
+                far[bn] = max(far.get(bn, 0.0), w)
         if worst is None or blend_jump[0] > worst[1][0]:
             worst = (ph, blend_jump, own, turn, gap)
     ph, (jump, jb, jt), own, (turn, tb), gap = worst
     WORST_PHASE[(animal.name, a, b)] = ph            # (review R12-11: the picture of a flagged change shows this moment)
     # the long way round (R12-4, BUGS 249's lesson): GeckoLib eases each angle straight to the new clip's, so one pose
     # written two ways (an angle, and the same plus a turn) spins a whole turn through the blend, however long it is
-    spins = [f'{bn} {d:.0f}' for bn, d in sorted(far.items(), key=lambda kv: -kv[1])]
+    spins = [f'{bn} {d:.0f} further' for bn, d in sorted(far.items(), key=lambda kv: -kv[1])]
     flag = jump > max(2.0 * own, 3.0) or turn > 90 or bool(spins)
     when = (f' (at its gait change moment, {ph:.2f} s)' if moment is not None
             else f' (left at {ph:.2f} s of the loop)' if ph is not None else '')
     big = [f'{bn} {d:.0f}' for d, bn in gap if d > 0.5][:6]
     lines.append(f'  {a} -> {b}{when}: angles apart ' + (', '.join(big) if big else 'the same')
                  + f'; blend jump {jump:.1f} px ({jb}, tick {jt}) against {own:.1f} in the clips; fastest turn {turn:.0f} deg a tick ({tb})'
-                 + ('; the long way round (over 180 apart): ' + ', '.join(spins) if spins else '')
+                 + (f'; the long way round (deg turned past the real turn, over {SPIN_WASTE:.0f}): ' + ', '.join(spins)
+                    if spins else '')
                  + ('  FLAGGED' if flag else ''))
     return lines, flag, ph
 

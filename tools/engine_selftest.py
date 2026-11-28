@@ -109,6 +109,18 @@ def spin_a_whole_turn_at_a_clip_change_is_flagged():
         need(flag and 'the long way round' in lines[0], f'{bone} a whole turn on is not flagged at {ticks} ticks: {lines[0]}')
 
 
+@test
+def a_big_real_turn_past_180_is_not_the_long_way_round():
+    """BUGS 427: the long way round is turning past the real turn, not numbers over 180 apart: a jaw turned a real 170
+    degrees, its numbers going 0 to 190 (the bullfrog's hands, 171 written 197), turns only a little further."""
+    animal = cc.Animal('lioness')
+    ticks, _ = animal.blend_ticks()
+    animal.data['walk'] = copy.deepcopy(animal.data['walk'])
+    animal.data['walk']['bones'].setdefault('jaw', {})['rotation'] = [190.0, 0.0, 0.0]
+    lines, _, _ = cc.check_switch(animal, 'idle', 'walk', ticks)
+    need('the long way round' not in lines[0], f'a real 170 degree turn is called the long way round: {lines[0]}')
+
+
 # --- the insect lab (tools/anim_lab.py) -----------------------------------------------------------------------------
 @test
 def lab_body_pushed_into_the_floor_is_flagged():

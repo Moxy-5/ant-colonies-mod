@@ -10,8 +10,8 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 18 |
-| In the game: C, small or rare | 56 |
+| In the game: B, it looks or plays wrong | 16 |
+| In the game: C, small or rare | 57 |
 | Waiting for your call | 27 |
 | Behind the scenes (code review) | 204 |
 | Tool faults | 7 |
@@ -23,30 +23,28 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (18)
+## B: it looks or plays wrong (16)
 
 A player will likely see it, and the game goes on.
 
 - **176** A hurt ant carried down a wall (the way into every Matabele nest) sticks straight out from its carrier's head instead of lying along the wall.
 - **183** Minecraft's own, not the mod's: flying fast over new land, the game can freeze 8 to 13 seconds near a trial chamber.
 - **237** A Nile monitor diving off a bank 2 blocks high: its tail stands straight up the bank's face for about a second.
-- **253** The bullfrog's feet jump at the start of its hops, its hind feet sink into the ground when it sits, and its walk flickers in between hops.
-- **256** Young crocodiles draw their tails and heads deep inside blocks at steps and banks.
+- **253** The bullfrog's walk no longer flickers in between hops, and the foot jumps at its hops are gone; its hind feet still dip into the ground for a moment as it settles after each hop (the hop ends before its clip's landing; two fixes tried, a choice for you). *(half fixed)*
+- **256** Crocodiles of every size draw their tails and heads up to half a block inside a step or bank they cross; it shows most on the young, whose tails are short. It needs the crocodile's own step moves (not done).
 - **361** Matabele that chase termites into the termites' holes can be left with no way back: a major walled in by the termites bites its way out, and now so do raiders whose only way out a termite soldier holds; still, a raider now and then stands half a minute in a termite gallery with "no route" back. *(half fixed)* *(half fixed)*
 - **378** A buffalo calf's feet slide when it runs with the herd.
-- **427** The bullfrog's feet and hands whip the long way round when it climbs out of the water or starts to swim.
 - **452** The raid's judge now counts only termites a raider can get into the cell of, and majors may bite mud open from beside it under a roof; still, now and then raiders try one after another for a termite the judge calls easy to reach and find no way, and the attack ends empty. *(half fixed)* *(half fixed)*
 - **478** A Matabele colony can keep raiding one termite spot where it never catches anything, because the scouts keep finding it again as new, and starve.
 - **491** In a soak a full termite mound beside a Matabele nest whose raids worked lost half its workers in three days; whether the termites should hold up better is a balance call.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
-- **R4-26** A bullfrog (or a land animal later) caught by a crocodile hangs upright and still while the crocodile rolls it.
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
 - **R5-59** A server that gets slower beside grown termite mounds whose web has used up its length while known logs or hay lie farther out, the usual state of a grown colony. Not measured. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
 - **R8-3** Likely, not proven: with a biome mod that is a data pack (Terralith, say) its biomes may not appear at all.
 
-## C: small or rare (56)
+## C: small or rare (57)
 
 Hard to notice, or it needs an unusual case.
 
@@ -62,6 +60,7 @@ Hard to notice, or it needs an unusual case.
 - **359** Matabele coming home rest (and are tended) at the edge of their first room instead of spreading through it.
 - **385** A lioness holding or eating prey has a back paw 1 to 2 pixels into the grass.
 - **426** Some ant and termite clips push feet or antennae under the floor: grooming, a bite, the termites' peek and their paralysed fall (some may be meant).
+- **427** The bullfrog's feet no longer whip round when it climbs out of the water, stops to float or swims on; the one whole turn its hind foot really makes is now in its dive into the water (a quick roll of the foot) and in letting go of a female in the water. *(half fixed)*
 - **428** A few animal loops jump back at the end of each round (crocodile eating, crab cracking, a barb, a distichodus), and some feet hang in the air (bullfrog, hippo, lion and lioness clips).
 - **432** When the game lags, an otter's block move can show late and then jump forward (it mends itself within a second).
 - **453** After some attacks the raid waits 30 seconds for stung termite soldiers nobody can reach, and a rescuer can chase a hurt ant that is already walking home.
@@ -498,14 +497,14 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-519 findings: 275 left (above), 244 done (below). The plan: `docs/plans/code-review.md`.
+519 findings: 274 left (above), 245 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
 | 1 | the colony brain | 50 | 15 | 35 |
 | 2 | the legs | 43 | 18 | 25 |
 | 3 | the insect body | 45 | 31 | 14 |
-| 4 | how bodies are drawn | 37 | 32 | 5 |
+| 4 | how bodies are drawn | 37 | 31 | 6 |
 | 5 | the termites | 97 | 68 | 29 |
 | 6 | the Matabele ants (not raids) | 33 | 29 | 4 |
 | 7 | the giant trees | 36 | 15 | 21 |
@@ -607,6 +606,7 @@ Faults in the test and film tools, not in the game.
 - **R4-23** (A) A crocodile, a Nile monitor and an otter vanish at the screen's edge while most of their body is still in view
 - **R4-24** (A) A player or animal held by a crocodile gets a shadow stood on edge (and spun round in the death roll)
 - **R4-25** (A) On a slow or stalling server the crocodile's death roll jumps back, and a held player's view spins back with it
+- **R4-26** (B) A GeckoLib animal held by a crocodile is never turned with the roll, laid along or made to struggle
 
 *Round 5, the termites*
 
