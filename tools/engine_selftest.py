@@ -52,6 +52,26 @@ def walk_real_clips_are_clean():
 
 
 @test
+def a_turn_holds_its_feet_in_the_world_and_one_without_its_arc_is_flagged():
+    """Part C step 5 (2026-11-28): a turn clip's planted feet stand still once its arc note turns and moves the root as
+    the game will; the same clip with its note taken away (the body standing still while its feet step round) shows
+    them sliding, as the game would draw it if it played the clip without handing the animal its heading."""
+    animal = cc.Animal('lioness')
+    lines, _ = lines_of(animal, 'walk_turn_left_0')
+    need(any('planted feet in the world' in line for line in lines), 'the turn\'s feet were not judged:\n' + '\n'.join(lines))
+    need(not any('FLAGGED' in line for line in lines), 'the real turn is flagged: ' + '; '.join(l for l in lines if 'FLAGGED' in l))
+    animal.data['walk_turn_left_0'] = copy.deepcopy(animal.data['walk_turn_left_0'])
+    notes = animal.data['walk_turn_left_0']['timeline']
+    for k in list(notes):
+        if str(notes[k]).startswith('arc '):
+            notes[k] = 'arc root 0.0 0.0 0.0 0.0'          # the root kept still: the turn's feet now carry on round
+    lines, flagged = lines_of(animal, 'walk_turn_left_0')
+    need(sum(1 for line in lines if 'middle' in line and 'FLAGGED' in line) >= 2,
+         'a turn with no arc raised too few flags:\n' + '\n'.join(lines))
+    need(flagged, 'no flagged moment for the strip')
+
+
+@test
 def walk_foot_held_off_the_ground_is_flagged():
     """R12-1: a walk whose hind left leg is lifted 3 px for the whole clip: its foot never lands."""
     animal = cc.Animal('buffalo')

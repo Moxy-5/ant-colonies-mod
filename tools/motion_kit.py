@@ -16,7 +16,10 @@ Nile monitor's maker (_Poser.leg's reach, _bend_way, _foot_at, _spline, _ease, _
 - strikes and lunges that carry themselves (the Motion Studio phase 3, step 4, 2026-11-26; first the lioness): the
   travel's speed eased in and out (travel), written as the clip's "path root" note the game reads through the animal's
   spot table (path_note), and a foot target kept planted on the ground while the body goes along the path (on_path);
-- per-clip fingerprints (cached): a clip is rebuilt only when what it is made from changed (the tools review's K1).
+- per-clip fingerprints (cached): a clip is rebuilt only when what it is made from changed (the tools review's K1);
+- turns that carry themselves (the Motion Studio phase 3, part C step 5, 2026-11-28; first the lioness): a gait walked
+  round a curve (TurnPath, TurnSteps), each foot set down where the body will be over it on the curve and held there
+  in the world till it lifts, written as the clip's "arc root" note the game and the checks read (arc_note).
 
 Units are whatever the maker uses (model pixels in every maker so far); points are [x, y, z] lists.
 """
@@ -68,6 +71,145 @@ def on_path(free, landed, dz, dz_end):
     world: 0 where it stood before the travel, dz_end where it lands, the body's own dz while the foot is free (free:
     its leg's air or FK weight, 0 to 1; landed: whether it is past the middle of the flight)."""
     return (1.0 - free) * (dz_end if landed else 0.0) + free * dz
+
+
+# --- turns that carry themselves (the Motion Studio phase 3, part C step 5) ---------------------------------------------
+# The turning bench (step 4) measured every turn's planted feet sliding 20 to over 100 times the straight walk's: the
+# game spun the body up to 20 degrees a tick over feet the walk clip had planted straight. A turn is made here as its
+# gait walked round a curve (the engine's method M1: feet first, the body follows): each foot touching down is set where
+# its place under the body will be at the middle of its stance on the curve, and held there in the world till it lifts;
+# the body's heading follows the curve by the distance gone, so the clip is played at its gait's own rate (the speed over
+# the clip's speed) and the game hands the animal its heading from the clip's "arc root" note. Ways of building only:
+# each animal's turn angle, length and its gait's numbers are its own (rule 5). Frame: the model's (forward is -z, the
+# animal's left +x), headings in degrees, + to the left; a bone's own Y turn for a left turn is negative (model_parts).
+class TurnPath:
+    """The way a turn's root goes over the ground: straight on, turning `angle` degrees (+ left) between distances s0 and
+    s1 (model units from where the clip starts), its heading eased in and out (smoothstep, so the turn's rate rises and
+    falls with no jolt), then straight on. Places (x, z) are in the frame where the clip starts; before 0 it came
+    straight."""
+
+    def __init__(self, angle, s0, s1, step=0.05):
+        self.angle, self.s0, self.s1 = angle, s0, s1
+        n = max(1, math.ceil((s1 - s0) / step))
+        self.step = (s1 - s0) / n
+        x, z = 0.0, -s0
+        self.table = [(x, z)]                             # its place every `step` from s0 to s1 (straight before s0)
+        for k in range(n):
+            a, b = s0 + k * self.step, s0 + (k + 1) * self.step
+            h = math.radians(self.heading((a + b) / 2.0))  # (the heading at the middle of each piece: second order)
+            x += math.sin(h) * (b - a)
+            z -= math.cos(h) * (b - a)
+            self.table.append((x, z))
+
+    def heading(self, s):
+        """Its heading (degrees, + left) at distance s."""
+        if s <= self.s0:
+            return 0.0
+        if s >= self.s1:
+            return self.angle
+        return self.angle * ease((s - self.s0) / (self.s1 - self.s0))
+
+    def at(self, s):
+        """Its place (x, z) at distance s."""
+        if s <= self.s0:
+            return 0.0, -s
+        if s >= self.s1:
+            x, z = self.table[-1]
+            h = math.radians(self.angle)
+            return x + math.sin(h) * (s - self.s1), z - math.cos(h) * (s - self.s1)
+        f = (s - self.s0) / self.step
+        k = min(len(self.table) - 2, int(f))
+        u = f - k
+        (x0, z0), (x1, z1) = self.table[k], self.table[k + 1]
+        return x0 + (x1 - x0) * u, z0 + (z1 - z0) * u
+
+    def to_world(self, s, p):
+        """A point (x, z) in the frame of the body at distance s, in the clip's starting frame."""
+        h = math.radians(self.heading(s))
+        c, n = math.cos(h), math.sin(h)
+        bx, bz = self.at(s)
+        return bx + p[0] * c - p[1] * n, bz + p[0] * n + p[1] * c
+
+    def to_body(self, s, w):
+        """A point (x, z) of the clip's starting frame in the frame of the body at distance s."""
+        h = math.radians(self.heading(s))
+        c, n = math.cos(h), math.sin(h)
+        bx, bz = self.at(s)
+        dx, dz = w[0] - bx, w[1] - bz
+        return dx * c + dz * n, -dx * n + dz * c
+
+
+class TurnSteps:
+    """Each foot of a gait walked round a TurnPath: the gait's own timing (its loop `cycle` seconds, each foot's
+    `phases` offset and `duty`), its speed (model units a second), each foot's `homes` (x, z: where it is at the middle of
+    its stance, the gait's dz 0; or a function (foot, distance) giving it, for a body that bows round the curve, each
+    foot under its own shoulder or hip), and the gait's phase at the clip's start (`entry`). A foot set down before the clip
+    started stands where the straight gait put it; one set down after, where its home will be at the middle of its stance
+    on the curve; planted, it stays there in the world; swinging, it goes from its last place to its next as the gait's
+    own swing goes (so with no turn it is the gait exactly), a swing begun before the clip turned toward its new place
+    over what is left of it."""
+
+    def __init__(self, path, speed, cycle, phases, duty, homes, entry):
+        self.path, self.v, self.L, self.phases, self.homes, self.entry = path, speed, cycle, phases, homes, entry
+        self.duty = duty if isinstance(duty, dict) else {k: duty for k in phases}
+
+    def _late(self, key):
+        """A foot coming down within the first half of its swing after the clip starts was already coming down: it is
+        set where the straight gait put it (a real foot is not swung aside in its last moment), and turns on its next."""
+        return 0.5 * (1.0 - self.duty[key]) * self.L
+
+    def _times(self, key, n):
+        """Stance n of a foot: its touch-down, middle and lift-off (clip seconds)."""
+        d = (n - self.entry - self.phases[key]) * self.L
+        return d, d + self.duty[key] * self.L / 2.0, d + self.duty[key] * self.L
+
+    def _place(self, key, n, straight=False):
+        """Where a foot stands in stance n (the clip's starting frame), and the heading it was set down at."""
+        d, m, _ = self._times(key, n)
+        if straight or d < self._late(key):
+            hx, hz = self.homes(key, -1e9) if callable(self.homes) else self.homes[key]
+            return (hx, hz - self.v * m), 0.0
+        s = self.v * m
+        home = self.homes(key, s) if callable(self.homes) else self.homes[key]
+        return self.path.to_world(s, home), self.path.heading(self.v * d)
+
+    def foot(self, key, t, dz):
+        """The foot at clip time t, in the body's frame then: (x, z), whether it is planted, and its heading against the
+        body's (degrees, + left: a planted paw keeps its heading in the world while the body turns over it). dz: the
+        straight gait's own dz for this foot at this moment (its swing's shape)."""
+        ph = self.entry + t / self.L + self.phases[key]
+        n = math.floor(ph)
+        s = self.v * t
+        body = self.path.heading(s)
+        if ph - n < self.duty[key]:
+            w, h = self._place(key, n)
+            return self.path.to_body(s, w), True, h - body
+        d0, m0, u0 = self._times(key, n)
+        d1 = self._times(key, n + 1)[0]
+        w0, h0 = self._place(key, n)
+        w1, h1 = self._place(key, n + 1)
+        if d1 >= self._late(key) and u0 < 0.0:
+            # a swing begun before the clip: from the straight gait's next place toward the new one over what is left
+            ws, _ = self._place(key, n + 1, straight=True)
+            k = ease(min(1.0, t / d1))
+            w1 = (ws[0] + (w1[0] - ws[0]) * k, ws[1] + (w1[1] - ws[1]) * k)
+            h1 *= k
+        m = (t - m0) / self.L - dz / (self.v * self.L)    # how far along its swing it is, as the straight gait goes
+        w = (w0[0] + (w1[0] - w0[0]) * m, w0[1] + (w1[1] - w0[1]) * m)
+        f = min(1.0, max(0.0, (t - u0) / max(1e-9, d1 - u0)))
+        return self.path.to_body(s, w), False, h0 + (h1 - h0) * ease(f) - body
+
+
+def arc_note(length, path, speed):
+    """A turn's root as its note ("arc root t dx dz yaw ...", one row a game tick: its place in the frame where it
+    started, forward as -z, and its heading, degrees + left), the TurnPath walked at `speed`; the lab and clip_check.py
+    add it back to the root, the game hands the animal the heading's share of the turn."""
+    rows = []
+    for k in range(round(length * 20) + 1):
+        s = speed * k / 20.0
+        x, z = path.at(s)
+        rows.append(f"{k / 20:.4f} {x:.3f} {z:.3f} {path.heading(s):.3f}")
+    return "arc root " + " ".join(rows)
 
 
 # --- easing ------------------------------------------------------------------------------------------------------------

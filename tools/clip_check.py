@@ -768,6 +768,26 @@ def check_clip(animal, name, flagged):
         out(f'  planted feet hanging over the ground (more than {tol:g} px; a foot place out of its leg reach; px at time): '
             + (', '.join(hung) + '  FLAGGED' if hung else 'none')
             + (f'  ({", ".join(excused)} up on purpose: the plan\'s feet_up_ok)' if excused else ''))
+    if pl.clip.arc and animal.feet and judge_ground:
+        # a turn that carries itself (the Motion Studio phase 3, part C step 5, 2026-11-28): its root moved and turned
+        # by its arc note as the game turns the animal, so a planted foot stands still in the world. Each foot's slide
+        # while down (its own boxes' middle across, between moments 1/80 s apart with its lowest point on the ground),
+        # px a tick; the middle judged against the feet rule's line for a sliding foot (tools/recording.py SLIDE_PX)
+        from recording import SLIDE_PX
+        out(f'  planted feet in the world (a turn, its arc note added; px a tick while down: middle and top; '
+            f'a middle over {SLIDE_PX:g} flagged):')
+        for key, track in planted.items():
+            sl = sorted(math.hypot(b[1][0] - a[1][0], b[1][2] - a[1][2]) * 80 / 20
+                        for a, b in zip(track, track[1:]) if a[2][1] < 0.1 and b[2][1] < 0.1)
+            foot = animal.feet[key]
+            if not sl:
+                out(f'    {foot:16s} never down  FLAGGED')
+                flagged.add(0.0)
+                continue
+            mid = sl[len(sl) // 2]
+            out(f'    {foot:16s} middle {mid:5.3f}, top {sl[-1]:5.3f}' + ('  FLAGGED' if mid > SLIDE_PX else ''))
+            if mid > SLIDE_PX:
+                flagged.add(0.0)
     walk_speed = ground_speed(animal, name, pl.clip)
     if walk_speed is not None and animal.feet:
         out(f'  planted feet: should slide back at {walk_speed:.2f} px/s (the walking speed, '

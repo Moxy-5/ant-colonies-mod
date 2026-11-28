@@ -21,7 +21,8 @@ from model_parts import (  # noqa: E402
     aim, clip, euler, mat_mul, mat_vec, rot, transpose, unit, vadd, vlen, vsub,
 )
 from motion_kit import (  # noqa: E402
-    digitigrade_leg, ease, foot_at, on_path, path_note, pulse, quadruped_gait, ramp, secondary_lag, travel, two_bone,
+    TurnPath, TurnSteps, arc_note, digitigrade_leg, ease, foot_at, on_path, path_note, pulse, quadruped_gait, ramp,
+    secondary_lag, travel, two_bone,
 )
 
 
@@ -352,12 +353,14 @@ class LionRig:
         pose["mane_chest"] = mc
 
 
-def _bake_clip(rig, length, steps, frame_fn, loop=True, tail_lag=0.09, mane_lag=0.08):
-    """Bake frames with 2nd-order damped spring physics (`secondary_lag`) for tail_1..5 & mane_*."""
+def _bake_clip(rig, length, steps, frame_fn, loop=True, tail_lag=0.09, mane_lag=0.08, warm=0):
+    """Bake frames with 2nd-order damped spring physics (`secondary_lag`) for tail_1..5 & mane_*. warm: frames before
+    the clip's start (frame_fn at times below 0) that only settle the tail and mane, so a clip entered out of a loop
+    (a turn out of the walk) starts with the loop's own swing, not from rest."""
     is_loop = (loop is True)
     dt = length / steps
     n_eval = steps if is_loop else (steps + 1)
-    frames = [frame_fn(i, i * dt) for i in range(n_eval)]
+    frames = [frame_fn(i, i * dt) for i in range(-warm, n_eval)]
     poses = [f[0] for f in frames]
     tp_lift = [f[1] for f in frames]
     ty_drv = [f[2] for f in frames]
@@ -372,7 +375,7 @@ def _bake_clip(rig, length, steps, frame_fn, loop=True, tail_lag=0.09, mane_lag=
     m_sh = secondary_lag(mane_drv, dt, mane_lag * 1.25, damping=0.78, loop=is_loop)
     m_chest = secondary_lag(mane_drv, dt, mane_lag * 1.45, damping=0.68, loop=is_loop)
 
-    for i in range(n_eval):
+    for i in range(len(frames)):
         gains = (0.36, 0.52, 0.72, 0.92, 1.15)
         y_row = [ty_chain[k][i] * gains[k] for k in range(5)]
         p_row = [tp_chain[k][i] * gains[k] for k in range(5)]
@@ -387,6 +390,7 @@ def _bake_clip(rig, length, steps, frame_fn, loop=True, tail_lag=0.09, mane_lag=
             [mh[0] * 0.85, mh[1] * 0.45, mh[2] * 0.75],
             chest_t=m_ch_t,
         )
+    poses = poses[warm:]
 
     def pose_at(t):
         idx = int(round(t / dt))
@@ -724,16 +728,55 @@ def build_all_clips(raw_bones, kind="male"):
     def make_gait(name, L, N, phases, duty, stride_len, lift_h, bounce, suspend_h, spine_flex,
                   body_drop=0.0, chest_p=0.0, neck_p=0.0, head_p=0.0, ear_pin=0.0, squint=0.0,
                   hock_stance=None, sway_yaw=3.2, sway_roll=2.2, tail_lift=0.0, tail_yaw_amp=10.0,
-                  stance_x_pad=0.45):
+                  stance_x_pad=0.45, turn=None):
         sl = stride_len * sc
         lh = lift_h * sc
         bnc = bounce * sc
         sus = suspend_h * sc
         bdrop = body_drop * sc
-        walk_speeds[name] = round(sl / max(1e-6, duty * L), 3)
+        speed = sl / max(1e-6, duty * L)
+        steps = None
+        if turn is None:
+            walk_speeds[name] = round(speed, 3)
+        else:
+            # The gait walked round a curve (the Motion Studio phase 3, part C step 5; motion_kit.TurnSteps): entered at
+            # the gait's phase turn["entry"], turning turn["angle"] degrees (+ left) over turn["over"] strides from its
+            # first frame, played for turn["strides"] strides so it ends on the gait's first frame with every foot set
+            # down after the turn (the game goes back to the gait's loop there, from its start).
+            # each piece leads or trails the root's heading by the curve's turn over a short way ahead of it or behind
+            # (my picks, px of the way: the head 6 ahead, the neck 4, the chest 2.5; the hips 4 behind, the tail's pull
+            # 12): the head looks into the turn first, the forequarters steer, the hips follow, so the trunk bows into
+            # the curve as a cat's does (about 30 degrees from chest to hips at the sharpest), never folded round it.
+            # The root starts turning once the head has looked (s0 = the head's lead), so the first frame is the walk's.
+            reach = {"head": 6.0, "neck": 4.0, "chest": 2.5, "hips": -4.0, "tail": -12.0}
+            path = TurnPath(turn["angle"], reach["head"], reach["head"] + speed * turn["over"] * L)
+            homes = {tag: (rig.fore[tag]["wr"][0] + rig.fore[tag]["side"] * stance_x_pad * sc, rig.fore[tag]["wr"][2])
+                     for tag in ("fl", "fr")}
+            homes.update({tag: (rig.hind[tag]["an"][0] + rig.hind[tag]["side"] * stance_x_pad * sc, rig.hind[tag]["an"][2])
+                          for tag in ("bl", "br")})
+
+            def home(tag, s):
+                """A foot's place at the middle of its stance with the trunk bowed as it is at distance s: under its
+                shoulder (the chest turned about its pivot) or its hip (the hips turned about theirs)."""
+                hx, hz = homes[tag]
+                bone = "chest" if tag in ("fl", "fr") else "hips"
+                a = math.radians(path.heading(s + reach[bone]) - path.heading(s))
+                px_, pz_ = rig.piv[bone][0], rig.piv[bone][2]
+                x, z = hx - px_, hz - pz_
+                return px_ + x * math.cos(a) - z * math.sin(a), pz_ + x * math.sin(a) + z * math.cos(a)
+            steps = TurnSteps(path, speed, L, phases, duty, home, turn["entry"])
+
+        def bend(t):
+            """Each piece's turn against its parent's (degrees, + left): the head's look, the trunk's bow, the tail's pull."""
+            if steps is None:
+                return None
+            s = speed * t
+            h = {k: path.heading(s + d) - path.heading(s) for k, d in reach.items()}
+            return {"chest": h["chest"], "waist": 0.0, "hips": h["hips"], "neck": h["neck"] - h["chest"],
+                    "head": h["head"] - h["neck"], "tail": h["tail"] - h["hips"]}
 
         def frame(i, t):
-            u = (t / L) % 1.0
+            u = ((turn["entry"] if turn else 0.0) + t / L) % 1.0
             ph = 2.0 * math.pi * u
             g = quadruped_gait(u, phases, duty, sl, lh, bounce=bnc, suspend_h=sus, spine_flex=spine_flex, cycle_s=L)
             by = -0.22 * sc + bdrop + g["body_y"]
@@ -779,6 +822,23 @@ def build_all_clips(raw_bones, kind="male"):
                     "toe": toe,
                     "hock": hk,
                 }
+            b = bend(t)
+            if b is not None:
+                # round the curve: each foot where TurnSteps sets it (a planted paw keeping its heading in the world),
+                # the trunk, neck and head turned along the curve (a bone's own Y turn is - for a left turn)
+                for tag in ("fl", "fr", "bl", "br"):
+                    (fx, fz), _, paw = steps.foot(tag, t, g["feet"][tag]["dz"])
+                    targs[tag]["pos"][0], targs[tag]["pos"][2] = fx, fz
+                    targs[tag]["paw_yaw"] = -paw
+                    # the elbow's or knee's aim turned with its own chest or hips (measured: kept in the root's frame,
+                    # the inside elbow went 0.75 px into its own chest as the chest bowed 10 degrees into the turn)
+                    fore = tag in ("fl", "fr")
+                    side = (rig.fore if fore else rig.hind)[tag]["side"]
+                    px_, py_, pz_ = targs[tag].get("pole", [side * 0.22, 0.0, -1.0])
+                    a = math.radians(b["chest"] if fore else b["hips"])
+                    targs[tag]["pole"] = [px_ * math.cos(a) - pz_ * math.sin(a), py_, px_ * math.sin(a) + pz_ * math.cos(a)]
+                for bone in ("chest", "waist", "hips", "neck", "head"):
+                    p[bone]["rotation"][1] -= b[bone]
             rig.solve_legs(p, targs)
             if name == "gallop":
                 # Smooth continuous sprint traction cleats (ramp out as paw lands & pushes off, retract cleanly into flight!)
@@ -788,14 +848,21 @@ def build_all_clips(raw_bones, kind="male"):
             mane_drv = [-bp * 0.9 - (8.0 if name == "gallop" else 0.0) - g["body_y"] * 2.2, -sw_y * 1.4, -sw_r * 1.8]
             tail_p_drv = -sp * 0.45 - bp * 0.35
             tail_y_drv = tail_yaw_amp * math.sin(ph)
+            if b is not None:
+                tail_y_drv -= b["tail"]                  # the tail drawn round after the hips (its lag swings it out)
             return p, tail_lift, tail_y_drv, tail_p_drv, mane_drv
 
-        return _bake_clip(rig, L, N, frame, loop=True, tail_lag=0.075, mane_lag=0.065)
+        if turn is None:
+            return _bake_clip(rig, L, N, frame, loop=True, tail_lag=0.075, mane_lag=0.065)
+        length = L * turn["strides"]
+        made = _bake_clip(rig, length, round(N * turn["strides"]), frame, loop="hold", tail_lag=0.075, mane_lag=0.065,
+                          warm=2 * N)
+        made["timeline"] = {"0.0": arc_note(length, path, speed)}
+        return made
 
     # 2. WALK — Regal patrol lateral-sequence stride (perkier bouncy tail for Cub!)
     walk_L = 0.94 if is_cub else (1.22 if is_lns else 1.35)
-    clips["walk"] = make_gait(
-        "walk", walk_L, 32,
+    walk_args = dict(
         phases={"bl": 0.0, "fl": 0.25, "br": 0.50, "fr": 0.75},
         duty=0.66, stride_len=17.5, lift_h=3.8 if is_cub else 3.4, bounce=0.72 if is_cub else 0.45,
         suspend_h=0.0, spine_flex=5.2 if is_cub else 4.5,
@@ -803,6 +870,7 @@ def build_all_clips(raw_bones, kind="male"):
         sway_yaw=3.4 if is_cub else 3.0, sway_roll=2.4 if is_cub else 2.0,
         tail_lift=24.0 if is_cub else 8.0, tail_yaw_amp=16.0 if is_cub else 11.0, stance_x_pad=0.85,
     )
+    clips["walk"] = make_gait("walk", walk_L, 32, **walk_args)
 
     # 3. STALK — Razor-focused crouched ambush slink (extra-low silky hunter for Lioness; playful wide-eyed stalk for Cub!)
     stalk_L = 1.20 if is_cub else (1.55 if is_lns else 1.70)
@@ -2882,6 +2950,24 @@ def build_all_clips(raw_bones, kind="male"):
     else:
         clips["step_up_1000"], up_ahead = make_step_up()
         clips["step_down_1000"], dn_ahead = make_step_down()
+
+    # TURNS (the Motion Studio phase 3, part C step 5, 2026-11-28; first the lioness): her walk walked round a curve of
+    # 90 degrees, its heading eased over 2 of her strides (my pick, measured: over 1.1 and 1.5 strides her body swung up
+    # to 70 degrees round a planted paw within one stance and the elbows went 0.8 px into the chest; over 2 they stay out,
+    # and a walking big cat turns this gradually: a tight turn is a trot's or a pivot on the spot), begun once her head
+    # has looked into it, a quarter of a stride in; a curve of about 1.9 blocks' radius at its middle. Each side made to
+    # be entered at four points of her stride, a quarter apart (_0 the walk's start, the left hind's footfall; _25, _50,
+    # _75): the server starts a turn at once and hands her the heading, and each screen enters the one nearest where its
+    # own walk is (the legs jump an eighth of a stride at most, in the blend). Each is played on till the walk's start
+    # comes round again with every foot set down after the turn (2.26 strides of turning and 0.67 of a stance after:
+    # 3 to 3.75 strides), so the walk goes on from its start. The game plays them at the walk's rate and hands her the
+    # heading from the "arc root" note, scaled to the turn it wants (docs/plans/motion-studio-phase3.md, step 5).
+    if is_lns:
+        for side, angle in (("left", 90.0), ("right", -90.0)):
+            for tag, entry, strides in (("0", 0.0, 3.0), ("25", 0.25, 3.75), ("50", 0.5, 3.5), ("75", 0.75, 3.25)):
+                clips[f"walk_turn_{side}_{tag}"] = make_gait(
+                    "walk", walk_L, 32, turn={"angle": angle, "entry": entry, "over": 2.0, "strides": strides},
+                    **walk_args)
 
     meta = {
         "walks": walk_speeds,

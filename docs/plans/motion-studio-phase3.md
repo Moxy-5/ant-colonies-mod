@@ -364,6 +364,57 @@ numbers are in the review's R12-81. The turns hardly moved; the starts and stops
   `lion_hunt_rush_and_hold.mp4` (lioness 3, ticks 2920 to 3065), `feast_bench_lioness.mp4`. Claude judged the same
   moments as picture strips (`replay_strips.py`).
 
+#### Step 5: turns as moves (started 2026-11-28, branch `claude/motion-c5`; the user: "Start the next upgrade of the animal maker engine", taken as the yes to step 4's pick)
+The pick as read above: turn moves for sharp turns (A), the game picking one by the way it wants to go; gentle turns
+decided again with the numbers once these are in. Built in two halves.
+**Part 1, the clips and the checks (built):**
+- **One way of making a turn: the gait walked round a curve** (`motion_kit.TurnPath`, `TurnSteps`, `arc_note`): the
+  gait's own timing and feet; each foot that touches down is set where its place under the body will be at the middle of
+  its stance on the curve (under its own shoulder or hip, the trunk bowed as it then is) and held there in the world till
+  it lifts, a planted paw keeping its heading in the world while the body turns over it; a swing begun before the turn
+  is turned toward its new place over what is left of it, and a foot already coming down (in the last half of its swing)
+  lands where the straight gait put it. The head looks into the turn, the forequarters lead, the hips trail, so the trunk
+  bows into the curve (my picks: the head 6 px of the way ahead, the neck 4, the chest 2.5, the hips 4 behind, the
+  tail's pull 12), and each leg's elbow or knee is aimed in its own chest's or hips' frame. With no turn it gives the
+  gait exactly (tested: every foot to 0.000 px); planted feet hold to 0.000 px in the world. **This is Neon's makers
+  list in one helper** (`on_path_stride`, `turn_path`, `plant_world`, my pick: one rule instead of three), and **no
+  mirroring**: a right turn is the same walk bent the other way, which keeps the walk's own foot order.
+- **The note:** `arc root t dx dz yaw ...`, a row a game tick: the root's place from where the turn started (model px,
+  forward -z) and its heading (degrees, + to the left). `anim_lab.Clip` adds it to the root, so `clip_check.py` and
+  `clip_video.py` place a turn as the game will turn the animal; the game reads the heading's share.
+- **The lioness's turns** (`tools/lion_anims.py`, the walk with `turn`): 90 degrees, the heading eased over **2 of her
+  strides**, begun a quarter stride in (once her head has looked); about 1.9 blocks' radius at the middle. **Measured
+  before picking 2:** over 1.1 and 1.5 strides her body swung up to 70 degrees round a paw within one stance and the
+  inside elbow went 0.7 to 0.8 px into its own chest (flagged; neither aiming the elbow in the chest's frame nor setting
+  the feet under the bowed shoulders moved it, so the turn's tightness was the cause); over 2 strides the worst is 0.3.
+  A walking big cat turns this gradually; a tight turn is a trot's or a pivot on the spot (not built). **Eight clips**,
+  `walk_turn_left_0`, `_25`, `_50`, `_75` and the same right: each made to be entered at its share of the walk's stride
+  (0 the walk's start, the left hind's footfall), so each screen enters the one nearest where its own walk is (the legs
+  jump an eighth of a stride at most, in the blend), each played on till the walk's start comes round with every foot
+  set down after the turn (3 to 3.75 strides, 3.7 to 4.6 s at her walk), so the walk goes on from its start. The
+  lioness's clip file grows from 11.2 to 13.6 MB.
+- **The checks:** `clip_check.py` judges a turn's planted feet in the world (its arc added: each foot's slide while down,
+  px a tick, the middle flagged over the feet rule's 0.15), with its self-test (`engine_selftest.py`: the real turn passes,
+  the same clip with its arc taken away is flagged). **All eight pass:** nothing in the ground, no foot hanging, elbows and
+  knees at most 0.3 px into the body, no pop or joint snap (the fastest 37 degrees in 0.05 s, the walk's own 27); planted
+  feet in the world a middle of 0.008 to 0.013 px a tick. By the one feet rule on the offline video's recording
+  (`clip_check.py --video`): the turn's planted feet a middle of 0.007 to 0.016 px a tick, the plain walk's 0.004 to 0.009
+  measured the same way (the game's pivoting turns today: 1.5 to 2.5).
+**Part 2, the game (to build; my picks, species-neutral in the framework):**
+- The plan names its turns (`turns`: the gait, the clips by side and the share of the stride each starts at, the angle
+  they are made for, and `from`, the one number: a turn this sharp or sharper is a move, Neon's 60 to 75, my pick 60).
+  `Clips` reads each turn clip's heading from its arc note.
+- **The server** starts a turn at once when the way ahead (the route's point a stride on, so the grid's zigzags are
+  smoothed) lies `from` degrees or more off the heading, the animal walking: it hands the heading the clip's share of the
+  turn, scaled to the turn wanted (60 to 150 degrees on a 90 degree clip; measure the feet at both ends), at the walk's
+  rate, its move control pushing the box on along the heading as always, so the box goes round the clip's curve; no new
+  turn while one plays (no circling); a turn left when the lion stops, trots or does anything else.
+- **Each screen** enters the turn clip nearest where its own walk will be after the blend (2 ticks in, none out: the
+  clip ends on the walk's first frame); the server's heading waits for the blend.
+- **Then:** the turning bench filmed again (the corner walk: no circling; the numbers against step 4's), the course
+  scenes and the `land` tests the lion touches; the gentle turns decided with those numbers; the trot's turns (the
+  wheel) the same way.
+
 ### Not in phase 3
 - **Part A's leftovers, new clips (for the animation rework):** the `cling` (a lioness on a walking cow's haunch), the
   drag (idea 42), forepaws holding the carcass; the looks bugs 466 (a let-go buffalo's tail flick), 467 (lions in each

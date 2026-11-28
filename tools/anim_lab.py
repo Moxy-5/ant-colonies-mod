@@ -629,7 +629,7 @@ class Clip:
         # A move with its own path (the monitor's climb, the Animal Maker Engine step 2, 2026-11-19): the root bone's
         # travel is kept out of the clip and played by the game along the path ("path body t dy dz t dy dz ...", model
         # units); the lab adds it back. Its scene's step ("step <face z> <height>"): a block in front of that z, that high.
-        self.path, self.step = None, None
+        self.path, self.step, self.arc = None, None, None
         for w in self.notes.values():
             if w.startswith('path '):
                 words = w.split()
@@ -637,6 +637,25 @@ class Clip:
                 self.path = (words[1], [tuple(v[i:i + 3]) for i in range(0, len(v) - 2, 3)])
             elif w.startswith('step '):
                 self.step = tuple(map(float, w.split()[1:3]))
+            elif w.startswith('arc '):
+                # a turn that carries itself (the Motion Studio phase 3, part C step 5, 2026-11-28; motion_kit.arc_note):
+                # "arc <root> t dx dz yaw ...", the root's place in the frame where it started (forward -z) and its
+                # heading (degrees, + to the left, the model's +x); the lab adds it back to the root as the game's
+                # turning of the animal does
+                words = w.split()
+                v = list(map(float, words[2:]))
+                self.arc = (words[1], [tuple(v[i:i + 4]) for i in range(0, len(v) - 3, 4)])
+
+    def turned(self, t):
+        """(dx, dz, yaw) a turn's arc has moved and turned the root by at time t (model units, degrees + left)."""
+        keys = self.arc[1]
+        if t <= keys[0][0]:
+            return keys[0][1:]
+        for a, b in zip(keys, keys[1:]):
+            if t <= b[0]:
+                f = (t - a[0]) / (b[0] - a[0]) if b[0] > a[0] else 1.0
+                return tuple(x + (y - x) * f for x, y in zip(a[1:], b[1:]))
+        return keys[-1][1:]
 
     def travel(self, t):
         """(dy, dz) the path has moved the root by at time t (model units)."""
@@ -663,6 +682,11 @@ class Clip:
             rot, pos, scl = out.get(root, ((0, 0, 0), (0, 0, 0), (1, 1, 1)))
             dy, dz = self.travel(t)
             out[root] = (rot, (pos[0], pos[1] + dy, pos[2] + dz), scl)
+        if self.arc:
+            root = self.arc[0]
+            rot, pos, scl = out.get(root, ((0, 0, 0), (0, 0, 0), (1, 1, 1)))
+            dx, dz, yaw = self.turned(t)
+            out[root] = ((rot[0], rot[1] - yaw, rot[2]), (pos[0] + dx, pos[1], pos[2] + dz), scl)
         return out
 
 
