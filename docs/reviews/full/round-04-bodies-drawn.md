@@ -846,6 +846,8 @@ the renderer.
 **Fix proposed:** also listen to `GeoRenderEvent.Entity.Pre`/`Post` (same turn, with R4-24's push and pop), or turn the
 held one from the crocodile's own renderer as `OtterRenderer` draws its fish.
 
+**Status (2026-11-28, `claude/review-fix-b10-animals`): fixed: `CrocodileRollClient` also listens to GeckoLib's own `GeoRenderEvent.Entity.Pre`/`Post` (last of all handlers), with the same turn for both kinds of drawer (one `turn` for the roll, the lay along and the struggle): it saves the frame, takes off the model's own draw scale that GeckoLib has already put on (`BoneMeshRenderer.modelScaleWidth`/`Height`), turns, puts the scale back, and puts the frame back after the drawing. Proven on a new film stage (`CrocodileFilmStage`, `stage croc_holds_buffalo`, `tools/film/croc_holds_buffalo.film`: a still crocodile holding a buffalo by hand, its roll every 4 s and the tug of war between): the buffalo's drawn up-axis turns three whole turns with each roll and sways up to about 18 degrees through the struggle, upright between (sheets `references/anim_lab/crocodile/r4_26_after/roll_side.png`, `roll_front.png`, `roll_above.png`, `struggle_front.png`). In play nothing changes today: no animal this mod draws is dragged or rolled by a crocodile yet (the bullfrog is small prey, shaken and swallowed whole; the buffalo, lion and hippo are not its prey), so the finding's bullfrog example does not happen; it is ready for the savanna land animals. No before picture (the stage was made with the fix).
+
 ### R4-27 (B, proven): the termite queen's own posing overwrites her walk and turn clips' body bob and forebody swing
 
 **In play (2026-11-27):** C. The termite queen's walk and turn lose their body bob.

@@ -53,6 +53,11 @@ public final class RaidRules {
     static final double FOE_NEAR = 16.0;
     /** seals-open: a seal standing this long since the last foe near it (ticks): a day and a quarter (the design: next night). */
     static final long SEAL_MOST = 30000;
+    /**
+     * nothing-to-go-for (BUGS 452): an attack the judge sent to termites in which no raider went for one, stung one or
+     * picked a breach for this long (ticks; 10 s, my pick: the attack ends empty after 15 s of nothing).
+     */
+    static final long NOTHING_TICKS = 200;
     /** raid-lists: the most scent trails, finds and ants going home a colony should hold. */
     static final int MOST_TRAILS = 64;
     static final int MOST_FINDS = 64;
@@ -70,6 +75,7 @@ public final class RaidRules {
         Watch.signUp("seals-open", "a raid seal opens by the next night once the raiders are gone", RaidRules::sealsOpen);
         Watch.signUp("raid-lists", "a colony's trails, finds and ants going home stay few", RaidRules::raidLists);
         Watch.signUp("no-ground-dug", "a Matabele never bites grass or dirt open to get at termites, only the termites' mud", RaidRules::noGroundDug);
+        Watch.signUp("nothing-to-go-for", "in an attack sent to termites a raider goes for one or picks a breach within 10 s", RaidRules::nothingToGoFor);
         InsectStories.signUp(RaidRules::story);
     }
 
@@ -88,6 +94,26 @@ public final class RaidRules {
                         + " block(s) of grass or dirt open to get at termites");
             }
         }
+    }
+
+    /**
+     * BUGS 452: the judge counted termites at the spot (or their colony feeding there under cover), yet nobody of the
+     * real raiders found one to go for or a breach to open. Such raids broke no other rule and saved nothing, so their
+     * places could not be looked at again; this keeps them (the report's land, to replay).
+     */
+    static void nothingToGoFor(Watch.Look look) {
+        Raids raids = raidsOf(look.colony());
+        Raid raid = raids == null ? null : raids.column();
+        if (raid == null || raid.stage() != Raid.Stage.ATTACK || raid.goesAsNumbers() || raid.members().isEmpty()
+                || raid.attackedAt() < 0 || raid.firstWorkAt() >= 0 || look.now() - raid.attackedAt() < NOTHING_TICKS) {
+            return;
+        }
+        Raid.Termites counted = raid.atHalt();
+        if (counted == null || !counted.any()) {
+            return;
+        }
+        look.breach(raid.find().at(), raid.members(), "an attack of " + raid.members().size() + " real raider(s) at " + raid.find().at().toShortString()
+                + ": " + counted.words() + ", but in " + (look.now() - raid.attackedAt()) / 20 + " s nobody went for one or picked a breach");
     }
 
     static void stageLimit(Watch.Look look) {

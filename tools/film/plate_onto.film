@@ -1,0 +1,20 @@
+# BUGS 416 (2026-11-28): head first down the side of a ledge two blocks high onto a termite mud-crust plate lying flat
+# a block over the ground beside it (the legs once could leave such a plate but never get onto it), off the wall onto
+# the plate, then back up the wall from the plate and over the edge onto the ledge again.
+cmd time set noon
+cmd weather clear
+cmd fill -4 -60 -3 0 -59 3 stone
+cmd fill 1 -59 -1 2 -59 1 antcolonies:mud_crust[down=true]
+lens 30
+walker matabele_minor -2.5 -58 0.5 -90
+log plate
+cmd tick freeze
+fov 10
+follow 0 0.15 -7 0 0
+go 1 -59 0
+burst onto_plate 90 1
+go -2 -58 0
+burst back_up 90 1
+log off
+follow off
+quit

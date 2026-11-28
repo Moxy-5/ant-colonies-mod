@@ -1657,7 +1657,7 @@ public class MatabeleRaidTests {
                     helper.assertTrue(raid.gapsCrossed() == 0, "the raid crossed a gap too wide to pick up, with no former scout");
                     helper.assertTrue(raid.attackedAt() < 0, "the raid attacked after losing its trail");
                     Raids.Find find = raid.find();
-                    helper.assertTrue(raids.finds().contains(find) && find.misses() == 0,
+                    helper.assertTrue(raids.finds().contains(find) && raids.missesAt(find.at()) == 0,
                             "a raid that lost its trail counted as an empty check of the spot; " + raids.describe(level));
                     helper.assertTrue(raid.trail().brokenCount() > 0, "the wall's trail points are not broken");
                     // The trail fades and the ant that led there is gone: nobody knows the way.
@@ -1719,7 +1719,7 @@ public class MatabeleRaidTests {
                     Raid raid = column[0];
                     helper.assertTrue(raid.stage() == Raid.Stage.DONE && raid.cameHome() > 0, "the raid as numbers did not come home: " + raid.endedWhy());
                     Raids.Find find = raid.find();
-                    helper.assertTrue(raids.finds().contains(find) && find.misses() == 0,
+                    helper.assertTrue(raids.finds().contains(find) && raids.missesAt(find.at()) == 0,
                             "a raid gone out of sight counted as an empty check of the spot; " + raids.describe(level));
                     // (its raiders are numbers in the nest now; the next raids of this test need real ants again)
                     List<BlockPos> cells = colony.nest().getAllRoomCells(level).stream()
@@ -1763,7 +1763,7 @@ public class MatabeleRaidTests {
                     helper.assertTrue(raid.attackedAt() < 0, "the raid turned home at dusk on the march attacked");
                     helper.assertTrue(raid.cameHome() >= 1, "nobody came home with the dusk raid: " + raid.endedWhy());
                     Raids.Find find = raid.find();
-                    helper.assertTrue(raids.finds().contains(find) && find.misses() == 0,
+                    helper.assertTrue(raids.finds().contains(find) && raids.missesAt(find.at()) == 0,
                             "a raid turned home at dusk counted as an empty check of the spot; " + raids.describe(level));
                     helper.assertTrue("dusk".equals(raid.turnedBy()), "the dusk raid says it turned for " + raid.turnedBy());
                     // R7, unloaded land: no raid sets out to a spot in land not loaded (the find is only remembered).
@@ -1812,7 +1812,7 @@ public class MatabeleRaidTests {
                     colony.setRainForTests(null);
                     helper.assertTrue(raid.attackedAt() < 0, "the raid turned home by rain on the march attacked");
                     helper.assertTrue(raid.cameHome() >= 1, "nobody came home with the rain raid: " + raid.endedWhy());
-                    helper.assertTrue(raids.finds().contains(raid.find()) && raid.find().misses() == 0,
+                    helper.assertTrue(raids.finds().contains(raid.find()) && raids.missesAt(raid.find().at()) == 0,
                             "a raid turned home by rain counted as an empty check of the spot; " + raids.describe(level));
                     // BUGS 172: a raid the raid command sets out is not one of the colony's own raids of the day (to the
                     // rain raid's spot: the first spot's trail was faded on purpose above, so nobody knows the way there).
@@ -1864,6 +1864,57 @@ public class MatabeleRaidTests {
                     double nearBend = raid.trail().points().stream().mapToDouble(p -> flat(p, bend)).min().orElse(99);
                     helper.assertTrue(nearBend <= 1.5, "the raid's trail does not run the scout's new way (nearest point "
                             + Math.round(nearBend) + " from its bend)");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * BUGS 478 (the 4-server soak of 2026-11-27: a spot whose termites always fled down their gallery was raided again
+     * and again, every raid home empty, and the colony starved from 54 to 4): a spot's empty checks are kept by the place,
+     * not on the find. A scout smelling termites there again does not clear them (only a raid home with termites does);
+     * after {@code spot_misses} in a row the find is forgotten and the place given up: termites smelt there, or a few
+     * blocks off, are worth no raid however many, and a find made there again starts with its misses. The place is saved,
+     * and fades {@code spot_fade_ticks} after its last empty check; a place farther off is untouched.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true, batch = "matabele_raids")
+    public static void aPlaceWhereRaidsKeepComingHomeEmptyIsGivenUpEvenWhenAScoutFindsItAgain(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestClock clock = TestClock.still(helper, 21.0); // (night: the colony sets out no raid by itself to the finds)
+        TestScenes.shapeGround(helper, 45, (x, z) -> 0);
+        MatabeleScenes.deadMound(helper, NEST, NEST);
+        Colony colony = MatabeleScenes.colony(helper, NEST + 6, NEST, 20);
+        Raids raids = colony.part(SavannaParts.RAIDS).orElse(null);
+        helper.assertTrue(raids != null, "a Matabele colony has no raids part");
+        SavannaNumbers.ScoutNumbers numbers = raids.numbers();
+        helper.assertTrue(numbers != null && numbers.spotMisses() == 2, "this test is written for spot_misses 2");
+        BlockPos at = helper.absolutePos(new BlockPos(46, SURFACE, NEST + 4));
+        BlockPos near = at.offset(3, 0, -2); // (the same patch, a scout's find a few blocks over)
+        BlockPos elsewhere = helper.absolutePos(new BlockPos(NEST + 6, SURFACE, 52));
+        helper.startSequence()
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    List<BlockPos> line = groundLine(level, List.of(colony.getCenter(), at));
+                    raids.found(level, at, 60, line, null);
+                    Raids.Find find = raids.finds().stream().filter(one -> one.at().equals(at)).findFirst().orElse(null);
+                    helper.assertTrue(find != null && raids.missesAt(at) == 0, "the scout's find was not remembered fresh; " + raids.describe(level));
+                    raids.foundEmpty(level, find); // (a raid there came home with nothing)
+                    helper.assertTrue(raids.finds().contains(find) && raids.missesAt(at) == 1, "one empty raid: the find should be kept with 1 miss, it has "
+                            + raids.missesAt(at) + "; " + raids.describe(level));
+                    raids.found(level, near, 60, groundLine(level, List.of(colony.getCenter(), near)), null);
+                    helper.assertTrue(raids.missesAt(at) == 1, "a scout smelling termites there again cleared the raids' empty check");
+                    raids.foundEmpty(level, find); // (the next raid home empty too)
+                    helper.assertTrue(!raids.finds().contains(find), "two empty raids in a row: the find is still remembered");
+                    helper.assertTrue(raids.givenUp(at) && raids.givenUp(near), "two empty raids in a row: the place is not given up");
+                    helper.assertTrue(!raids.worthARaid(at, 999) && !raids.worthARaid(near, 999), "termites at a given-up place are worth a raid");
+                    helper.assertTrue(!raids.givenUp(elsewhere) && raids.worthARaid(elsewhere, 999), "a place 30 blocks off was given up with it");
+                    raids.reloadForTests();
+                    helper.assertTrue(raids.givenUp(at) && raids.missesAt(near) == 2, "the given-up place was not saved");
+                    raids.ageMissesForTests(numbers.spotFadeTicks() + 1); // (three days with no empty check there)
+                })
+                .thenIdle(30) // (the raids' once-a-second clock)
+                .thenExecute(() -> {
+                    helper.assertTrue(!raids.givenUp(at) && raids.missesAt(at) == 0, "the given-up place never faded");
+                    helper.assertTrue(raids.worthARaid(at, 999), "a faded place is still worth no raid");
                 })
                 .thenSucceed();
     }

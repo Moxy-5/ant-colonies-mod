@@ -1928,7 +1928,7 @@ public class AntNavigator {
         surface = to.surface();
         Vec3 target = wallPoint(to, clampY(to.cell(), ant.getY()));
         if (!sideways) {
-            target = new Vec3(target.x, to.cell().getY(), target.z);
+            target = new Vec3(target.x, lowestOnWall(to.cell(), to.cell().getY()), target.z); // (down onto a low slope: its top, BUGS 416)
         } else {
             target = with(target, sideAxis(to.surface()), centerOf(to.cell(), sideAxis(to.surface())));
         }
@@ -2819,8 +2819,19 @@ public class AntNavigator {
         Direction wall = foothold.surface();
         Direction.Axis along = sideAxis(wall);
         Vec3 here = pos();
+        y = Math.max(y, lowestOnWall(foothold.cell(), y));
         Vec3 point = with(new Vec3(here.x, y, here.z), wall.getAxis(), pinned(foothold.cell(), wall));
         return with(point, along, besideOpening(foothold.cell(), wall, along, clampIn(foothold.cell(), along, coord(here, along))));
+    }
+
+    /**
+     * docs/BUGS.md 416: the lowest a body holds a wall in this cell: over a low slope lying in it (a crust plate, a
+     * carpet, a bottom slab), the slope's top, so it never sinks into the slope; anywhere else {@code y} itself (a wall
+     * point may lie under its cell, going under a block's edge).
+     */
+    private double lowestOnWall(BlockPos cell, double y) {
+        CellMap map = new LevelCellMap(ant.level(), ant);
+        return map.isSlope(cell) ? cell.getY() + map.slopeTop(cell) / (double) Slope.PIXELS + EPS : y;
     }
 
     /**

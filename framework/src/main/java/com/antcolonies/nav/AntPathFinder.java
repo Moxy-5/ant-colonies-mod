@@ -464,13 +464,13 @@ public final class AntPathFinder {
                     if (edgesMeet(map, c, d, n)) {
                         out.add(Foothold.floor(n), StepKind.WALK, 1.0);
                     }
-                } else if (map.isSlope(n.below())) {
+                } else if (map.isSlope(n.below()) && Foothold.isValid(map, n.below(), Direction.DOWN) && edgesMeet(map, c, d, n.below())) {
                     // Down onto the high side of a slope.
-                    if (Foothold.isValid(map, n.below(), Direction.DOWN) && edgesMeet(map, c, d, n.below())) {
-                        out.add(Foothold.floor(n.below()), StepKind.WALK, 1.0);
-                    }
-                } else if (map.isOpen(n.below()) && (!onSlope || edgeHighest(map, c, d) <= LOW_EDGE_PIXELS)) {
-                    // A drop: over the edge and down the side of the block it stands on, head first.
+                    out.add(Foothold.floor(n.below()), StepKind.WALK, 1.0);
+                } else if ((map.isOpen(n.below()) || Foothold.isLowSlope(map, n.below()))
+                        && (!onSlope || edgeHighest(map, c, d) <= LOW_EDGE_PIXELS)) {
+                    // A drop: over the edge and down the side of the block it stands on, head first (onto a low slope
+                    // lying a block down too, its surface too far below to walk down onto: docs/BUGS.md 416).
                     if (Foothold.isValid(map, n.below(), d.getOpposite())) {
                         out.add(new Foothold(n.below(), d.getOpposite()), StepKind.OVER_EDGE, 1.5);
                     } else {
@@ -486,10 +486,11 @@ public final class AntPathFinder {
         }
         Direction w = from.surface();
         boolean climbs = false;
-        if (Foothold.isValid(map, c.above(), w)) {
+        // (never up into a slope's cell or down out of one: the slope lies across the bottom of its cell, docs/BUGS.md 416)
+        if (Foothold.isValid(map, c.above(), w) && !map.isSlope(c.above())) {
             out.add(new Foothold(c.above(), w), StepKind.CLIMB_UP, 1.2);
         }
-        if (Foothold.isValid(map, c.below(), w)) {
+        if (Foothold.isValid(map, c.below(), w) && !map.isSlope(c)) {
             out.add(new Foothold(c.below(), w), StepKind.CLIMB_DOWN, 1.1);
             climbs = true;
         }
@@ -529,7 +530,7 @@ public final class AntPathFinder {
         }
         // The wall ends below and the block hangs over open space: round its bottom edge onto its underside.
         BlockPos under = c.relative(w).below();
-        if (map.isOpen(c.below()) && Foothold.isValid(map, under, Direction.UP)) {
+        if (map.isOpen(c.below()) && !map.isSlope(c) && Foothold.isValid(map, under, Direction.UP)) {
             out.add(Foothold.ceiling(under), StepKind.UNDER_EDGE, 2.0);
         }
         // The wall ends below and there is no floor: nothing left but to let go.
@@ -641,8 +642,8 @@ public final class AntPathFinder {
             }
             if (Foothold.isValid(map, n, Direction.UP)) {
                 out.add(Foothold.ceiling(n), StepKind.CRAWL_CEILING, CEILING_COST);
-            } else if (Foothold.isValid(map, n.above(), d.getOpposite())) {
-                // The ceiling ends: round the block's bottom edge and up its side face.
+            } else if (Foothold.isValid(map, n.above(), d.getOpposite()) && !map.isSlope(n.above())) {
+                // The ceiling ends: round the block's bottom edge and up its side face (never up into a slope's cell).
                 out.add(new Foothold(n.above(), d.getOpposite()), StepKind.OUT_FROM_UNDER, 2.0);
             }
         }

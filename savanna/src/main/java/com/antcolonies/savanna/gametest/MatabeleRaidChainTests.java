@@ -79,6 +79,11 @@ public class MatabeleRaidChainTests {
     private static final long SLACK = 100;
     /** The leash: in the attack no raider fights farther than this (flat blocks) from the spot. */
     private static final double LEASH = 16.0;
+    /**
+     * BUGS 483: in the attack at most this many raiders out of reach to strike go for one termite at once: the fight's
+     * own cap ({@code FightGoal.HUNTERS_PER_FOE}), and one more that fights back at a termite that bit it.
+     */
+    private static final int MOST_ON_ONE = com.antcolonies.entity.goal.FightGoal.HUNTERS_PER_FOE + 1;
 
     private static final List<String> STAGES = List.of("muster", "march out", "halt", "attack", "regroup", "march home", "done");
     private static final Pattern STAGE_LINE = Pattern.compile("^\\[raid\\] (muster|march out|halt|attack|regroup|march home|done): (begins|ends after \\d+ s|\\d+ home)(.*)$");
@@ -152,6 +157,40 @@ public class MatabeleRaidChainTests {
     @GameTest(template = "arena", timeoutTicks = 6000, skyAccess = true, batch = "matabele_raid_chain")
     public static void noRaidSetsOutToTermitesTheRaidersHaveNoWayInTo(GameTestHelper helper) {
         chain(helper, 45, (x, z) -> 0, false, 30, 40, 1, true, false, Twist.NO_WAY_IN);
+    }
+
+    /**
+     * BUGS 452 (the second raid soak of 2026-11-27: 4 of 11 watched attacks stung nothing in 15 s, with 1, 2 and 10
+     * termites counted there): the judge asked for a way in once for the whole place, so one open cell counted every
+     * termite there, also those shut in under the wood beside it. Now each termite counts only if a raider can get at
+     * it: of two shut in under a whole log and one on the ground beside it, one is counted; without that one, none, and
+     * the judge says there is no way in.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true, batch = "matabele_raid_judge")
+    public static void theJudgeCountsOnlyTheTermitesARaiderCanGetAt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestScenes.shapeGround(helper, 45, (x, z) -> 0);
+        MatabeleScenes.deadMound(helper, NEST, NEST, 30);
+        List<TermiteWorkerEntity> shutIn = MatabeleScenes.feedingUnderALog(helper, 36, NEST + 3);
+        for (int x = 37; x <= 38; x++) { // (whole wood where the scene put mud casts: no way in, as Twist.NO_WAY_IN)
+            helper.setBlock(x, SURFACE, NEST + 3, Blocks.OAK_LOG.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.X));
+        }
+        TermiteWorkerEntity open = TestAnts.lone(helper, SavannaEntities.TERMITE_WORKER.get(), 37, SURFACE, NEST + 5);
+        Colony colony = MatabeleScenes.colony(helper, NEST + 6, NEST, 20);
+        BlockPos at = shutIn.get(0).blockPosition();
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(shutIn.stream().allMatch(termite -> com.antcolonies.fight.Fights.isShutIn(level, termite.blockPosition())),
+                    "the test's termites under the log are not shut in");
+            com.antcolonies.savanna.colony.Raid.Termites counted = com.antcolonies.savanna.colony.Raid.termitesThere(level, colony, at);
+            helper.assertTrue(counted.any() && counted.seen() == 1, "with two termites shut in under whole wood and one beside the log, the judge counted "
+                    + counted.seen() + " (any " + counted.any() + "), not the one a raider can get at");
+            open.discard();
+            com.antcolonies.savanna.colony.Raid.Termites none = com.antcolonies.savanna.colony.Raid.termitesThere(level, colony, at);
+            helper.assertTrue(!none.any() && none.noWayIn(), "with only the two shut in under whole wood the judge says " + none.seen()
+                    + " termite(s), any " + none.any() + ", no way in " + none.noWayIn());
+            helper.succeed();
+        });
     }
 
     /**
@@ -549,6 +588,8 @@ public class MatabeleRaidChainTests {
         private final Set<UUID> stung = new HashSet<>();
         private final Map<UUID, Integer> pastLeash = new HashMap<>();
         private final Map<UUID, Integer> fightingAfter = new HashMap<>();
+        /** BUGS 483: the most raiders out of strike reach seen going for one termite at once (told once for each new most). */
+        private int mostOnOne;
         private int blocksOut = 60;
 
         Book(GameTestHelper helper, ServerLevel level, Colony colony, Raids raids, BlockPos at, List<TermiteWorkerEntity> termites) {
@@ -577,6 +618,21 @@ public class MatabeleRaidChainTests {
             String stage = stage();
             boolean attack = "attack".equals(stage);
             boolean after = stage != null && STAGES.indexOf(stage) > STAGES.indexOf("attack");
+            // BUGS 483: no termite is gone for by more than two raiders not yet in reach to strike it (the whole column
+            // went for the one termite nearest the halt, ran down its gallery after it and past the leash)
+            Map<UUID, Integer> hunters = new HashMap<>();
+            for (MatabeleEntity ant : TestIsolation.insectsOf(level, colony, MatabeleEntity.class)) {
+                UUID foe = ant.huntedFoe();
+                if (attack && foe != null && ant.isAlive() && ant.getFightSpot() != null
+                        && !(level.getEntity(foe) instanceof net.minecraft.world.entity.LivingEntity prey && ant.reachesInFight(prey))) {
+                    int count = hunters.merge(foe, 1, Integer::sum);
+                    if (count > MOST_ON_ONE && mostOnOne < count) {
+                        mostOnOne = count;
+                        faults.add(count + " raiders out of reach to strike went for one termite at once (at most " + MOST_ON_ONE
+                                + "), at " + ant.blockPosition().toShortString());
+                    }
+                }
+            }
             for (MatabeleEntity ant : TestIsolation.insectsOf(level, colony, MatabeleEntity.class)) {
                 boolean fights = ant.isAlive() && ant.getFightSpot() != null;
                 if (attack && fights && flat(ant.blockPosition(), at) > LEASH) {

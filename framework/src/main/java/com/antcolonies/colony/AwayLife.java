@@ -114,13 +114,20 @@ public class AwayLife {
 
     /**
      * One frozen insect. Adult: its caste and when it grew up, what it held and when it last ate ({@link Colony#NOT_SET}:
-     * it does not eat). Egg: ticks left to hatch ({@code -1}: not put in its place yet). Larva: its meals so far, how long
-     * it had gone hungry, and the soldier it grows into. All as when it was frozen.
+     * it does not eat), and the legs it lost and when the last went (review R3-38: kept in the numbers). Egg: ticks left to
+     * hatch ({@code -1}: not put in its place yet). Larva: its meals so far, how long it had gone hungry, and the soldier
+     * it grows into. All as when it was frozen.
      */
     record Frozen(Kind kind, String caste, long grownUpAt, Load load, long left, int fed, @Nullable String growsInto,
-            long frozenAt, boolean folded, long lastMeal, String speciesLoad, int speciesCount) {
+            long frozenAt, boolean folded, long lastMeal, String speciesLoad, int speciesCount, int lostLegs, long lostLegAt) {
+        Frozen(Kind kind, String caste, long grownUpAt, Load load, long left, int fed, @Nullable String growsInto,
+                long frozenAt, boolean folded, long lastMeal, String speciesLoad, int speciesCount) {
+            this(kind, caste, grownUpAt, load, left, fed, growsInto, frozenAt, folded, lastMeal, speciesLoad, speciesCount, 0, Long.MIN_VALUE);
+        }
+
         Frozen fold() {
-            return new Frozen(kind, caste, grownUpAt, load, left, fed, growsInto, frozenAt, true, lastMeal, speciesLoad, speciesCount);
+            return new Frozen(kind, caste, grownUpAt, load, left, fed, growsInto, frozenAt, true, lastMeal, speciesLoad, speciesCount,
+                    lostLegs, lostLegAt);
         }
 
         /** An adult as it is now, with what it holds. */
@@ -129,7 +136,8 @@ public class AwayLife {
             CarriedLoad held = mob.getLoad();
             boolean species = load == Load.NONE && !held.isEmpty() && held.kind().folds();
             return new Frozen(Kind.ADULT, mob.nestCaste(), grownUpAt, load, 0, 0, null, now, false, mob.getLastMeal(),
-                    species ? held.kind().name().toString() : "", species ? Math.max(1, held.item().getCount()) : 0);
+                    species ? held.kind().name().toString() : "", species ? Math.max(1, held.item().getCount()) : 0,
+                    mob.lostLegs(), mob.lostLegAt());
         }
     }
 
@@ -446,7 +454,7 @@ public class AwayLife {
         long frozenFor = Math.max(0, level.getGameTime() - what.frozenAt());
         switch (what.kind()) {
             case ADULT -> {
-                colony.population().foldIn(level, what.caste(), what.grownUpAt(), what.lastMeal());
+                colony.population().foldIn(level, what.caste(), what.grownUpAt(), what.lastMeal(), what.lostLegs(), what.lostLegAt());
                 colony.foodMap().wentHome(id);
 
                 switch (what.load()) {
@@ -750,6 +758,10 @@ public class AwayLife {
                 entry.putString("speciesLoad", what.speciesLoad());
                 entry.putInt("speciesCount", what.speciesCount());
             }
+            if (what.lostLegs() != 0) {
+                entry.putByte("lostLegs", (byte) what.lostLegs()); // (review R3-38)
+                entry.putLong("lostLegAt", what.lostLegAt());
+            }
             list.add(entry);
         });
         away.put("frozen", list);
@@ -773,7 +785,8 @@ public class AwayLife {
                     entry.getLong("grownUpAt"), Load.valueOf(entry.getString("load")), entry.getLong("left"), entry.getInt("fed"),
                     growsInto, entry.getLong("frozenAt"), entry.getBoolean("folded"),
                     entry.contains("lastMeal") ? entry.getLong("lastMeal") : Colony.NOT_SET,
-                    entry.getString("speciesLoad"), entry.getInt("speciesCount")));
+                    entry.getString("speciesLoad"), entry.getInt("speciesCount"), entry.getByte("lostLegs") & 0x3F,
+                    entry.contains("lostLegAt") ? entry.getLong("lostLegAt") : Long.MIN_VALUE));
         }
     }
 }

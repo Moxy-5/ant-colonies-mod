@@ -752,6 +752,58 @@ public class MatabeleFightTests {
         });
     }
 
+    /**
+     * BUGS 361 (the third raid soak of 2026-11-27, server 4): 13 raiders stood till night in the hollow under a log, its
+     * one way out through two cells held by termite soldiers. The legs take a held cell for a wall (no route), but the
+     * bite-out judged the trap by the blocks alone, saw the open past the soldiers and never started. Now a held cell is
+     * a wall to it too: a major in a hollow under a log, the only way out through a cell a soldier holds, bites its way
+     * out through the soil beside it (it cannot fight the soldier: one holding its cell shows only its armoured head).
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
+    public static void aMatabeleWhoseOnlyWayOutASoldierHoldsBitesItsWayOutThroughTheSoil(GameTestHelper helper) {
+        floor(helper);
+        // A bank of soil; a hollow 1 high along it under a log, its mouth at the east end open to the sky.
+        for (int x = 2; x <= 9; x++) {
+            for (int z = 3; z <= 5; z++) {
+                for (int y = 1; y <= 2; y++) {
+                    helper.setBlock(x, y, z, Blocks.DIRT);
+                }
+            }
+        }
+        for (int x = 3; x <= 7; x++) {
+            helper.setBlock(x, 1, 4, Blocks.AIR);
+        }
+        for (int x = 3; x <= 6; x++) {
+            helper.setBlock(x, 2, 4, Blocks.OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X));
+        }
+        helper.setBlock(7, 2, 4, Blocks.AIR); // (the mouth)
+        ServerLevel level = helper.getLevel();
+        TermiteSoldierEntity holder = TestAnts.lone(helper, SavannaEntities.TERMITE_MINOR_SOLDIER.get(), 7, 1, 4);
+        BlockPos held = holder.blockPosition();
+        com.antcolonies.fight.HeldCells.hold(holder, held);
+        MatabeleEntity major = TestAnts.loneWithAMind(helper, SavannaEntities.MATABELE_MAJOR.get(), 4, 1, 4);
+        helper.assertTrue(!com.antcolonies.fight.Fights.isShutIn(level, major.blockPosition()), "the hollow is shut in by its blocks alone");
+        helper.assertTrue(com.antcolonies.fight.Fights.isShutIn(level, major.blockPosition(), major), "the hollow is not shut in behind the held cell");
+        long[] outAt = {-1};
+        helper.onEachTick(() -> {
+            if (holder.isAlive()) {
+                com.antcolonies.fight.HeldCells.hold(holder, held); // (it stands there head out, as a soldier at its place does)
+            }
+            if (major.blockPosition().equals(held) || major.blockPosition().equals(held.above())) {
+                helper.fail("the major walked out through the held cell");
+            }
+            if (outAt[0] < 0 && major.isAlive() && !com.antcolonies.fight.Fights.isShutIn(level, major.blockPosition(), major)) {
+                outAt[0] = helper.getTick();
+                SavannaMod.LOGGER.info("[bite out test] the major behind the held mouth got out after {} s", outAt[0] / 20);
+            }
+        });
+        helper.runAfterDelay(800, () -> {
+            helper.assertTrue(outAt[0] >= 0, "the major is still shut in behind the held cell after 40 s at "
+                    + helper.relativePos(major.blockPosition()).toShortString());
+            helper.succeed();
+        });
+    }
+
     /** Termite mound soil dried hard (age 2, a pickaxe for a player): too hard for a Matabele's jaws. */
     private static net.minecraft.world.level.block.state.BlockState hardSoil() {
         return SavannaBlocks.TERMITE_MOUND.get().defaultBlockState()

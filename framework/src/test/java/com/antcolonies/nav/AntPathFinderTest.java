@@ -476,6 +476,67 @@ class AntPathFinderTest {
         assertNull(AntPathFinder.whatChanged(map, Foothold.floor(comb), Foothold.floor(onBlock), StepKind.WALK));
     }
 
+    /**
+     * docs/BUGS.md 416 (the BUGS 351 replay: raiders sent onto a termite crust plate lying flat a block over the ground,
+     * roofing a hollow beside a log, stood 30 s with "no route"): a low part-block one pixel high lying a block over the
+     * ground, with a dirt wall two blocks high beside it. From the wall's top an insect climbs down head first onto it
+     * and back up off it by the wall, never dropping; from the ground it gets there over the wall; from the hollow under
+     * it, never up through it.
+     */
+    private void plateBesideAWall(int height) {
+        solid.add(new BlockPos(6, 64, 5));
+        solid.add(new BlockPos(6, 65, 5));
+        flats.put(new BlockPos(5, 65, 5), height); // (the hollow under it, 5, 64, 5, stays open)
+    }
+
+    @Test
+    void ontoALowPartBlockABlockDownByTheWallAndBackUp() {
+        for (int height : new int[] {1, 4}) { // (a crust plate or a carpet; two snow layers; a slab's 8 meets the top by a walk)
+            solid.clear();
+            flats.clear();
+            buildNest();
+            plateBesideAWall(height);
+            BlockPos plate = new BlockPos(5, 65, 5);
+            BlockPos wallTop = new BlockPos(6, 66, 5);
+            Route down = route(wallTop, plate);
+            assertNotNull(down, "no way from the wall's top down onto the part-block " + height + " pixels high");
+            assertLegal(down);
+            assertFalse(down.hasFall(), "it drops onto the part-block instead of climbing down: " + down);
+            assertTrue(down.steps().contains(new Route.Step(new Foothold(plate, Direction.EAST), StepKind.OVER_EDGE)),
+                    "it does not go over the edge and down the wall onto it: " + down);
+            assertTrue(down.steps().contains(new Route.Step(Foothold.floor(plate), StepKind.OFF_WALL)), "it does not step off the wall onto it: " + down);
+            Route up = route(plate, wallTop);
+            assertNotNull(up, "no way up off the part-block onto the wall's top");
+            assertLegal(up);
+            assertFalse(up.hasFall(), "it leaves the part-block by a fall: " + up);
+            assertTrue(up.steps().stream().anyMatch(step -> step.to().equals(new Foothold(plate, Direction.EAST))),
+                    "it does not climb the wall from the part-block: " + up); // (the wall in its cell is a start too)
+            Route fromGround = route(new BlockPos(9, 64, 5), plate);
+            assertNotNull(fromGround, "no way from the ground onto the part-block");
+            assertLegal(fromGround);
+            List<Route.Step> moves = new ArrayList<>();
+            AntPathFinder.neighbours(map, new Foothold(plate.below(), Direction.EAST), (to, kind, cost) -> moves.add(new Route.Step(to, kind)));
+            assertFalse(moves.stream().anyMatch(step -> step.to().cell().equals(plate)), "it climbs up through the part-block from the hollow: " + moves);
+            moves.clear();
+            AntPathFinder.neighbours(map, new Foothold(plate, Direction.EAST), (to, kind, cost) -> moves.add(new Route.Step(to, kind)));
+            assertFalse(moves.stream().anyMatch(step -> step.to().cell().equals(plate.below())), "it climbs down through the part-block into the hollow: " + moves);
+        }
+    }
+
+    /**
+     * docs/BUGS.md 416: only a low part-block is climbed down onto a block below: a ramp a block below a floor, its low
+     * edge toward it, is still neither walked, climbed nor dropped onto (no room over it to hold the wall).
+     */
+    @Test
+    void noWayDownOntoATallRampsLowEdgeABlockDown() {
+        solid.add(new BlockPos(6, 64, 5));
+        solid.add(new BlockPos(6, 65, 5));
+        ramps.put(new BlockPos(5, 65, 5), Direction.WEST); // (its low edge by the step, 2 pixels against the floor's 16)
+        List<Route.Step> moves = new ArrayList<>();
+        AntPathFinder.neighbours(map, Foothold.floor(new BlockPos(6, 66, 5)), (to, kind, cost) -> moves.add(new Route.Step(to, kind)));
+        assertFalse(moves.stream().anyMatch(step -> step.to().cell().equals(new BlockPos(5, 65, 5))), "it gets into the ramp's cell: " + moves);
+    }
+
     @Test
     void somethingDroppedOnARampLandsOnIt() {
         stepWithARamp(1);

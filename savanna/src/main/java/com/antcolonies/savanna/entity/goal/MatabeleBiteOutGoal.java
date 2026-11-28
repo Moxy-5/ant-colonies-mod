@@ -167,12 +167,15 @@ public class MatabeleBiteOutGoal extends Goal {
         if (!roofed(level, at)) {
             return false; // BUGS 160: a roof far over it (a dead tree's bare limbs) is no trap
         }
-        if (!Fights.isShutIn(level, at)) {
+        // BUGS 361: shut in for this ant, a cell a termite soldier holds being a wall to it as it is to its legs
+        // (HeldCells): 13 raiders stood till night in the hollow under a log whose only way out two soldiers held,
+        // their legs finding no route and this goal, judging by the blocks alone, seeing no trap
+        if (!Fights.isShutIn(level, at, ant)) {
             return false;
         }
         // BUGS 185: under tree wood (a giant baobab's bulge, a limb) the open may lie past the quick 40-cell look, so
         // the ant looks wider before it believes it; a seal of soil or mud is judged as before
-        return !woodOver(level, at) || Fights.isShutIn(level, at, SURE_SHUT_IN);
+        return !woodOver(level, at) || Fights.isShutIn(level, at, SURE_SHUT_IN, ant);
     }
 
     /** BUGS 185: whether the roof just over it is a tree's wood. */
@@ -236,7 +239,7 @@ public class MatabeleBiteOutGoal extends Goal {
                 if (noWay.containsKey(wall) || !MatabeleEntity.mayBiteOut(level, wall)) {
                     continue;
                 }
-                int blocks = wayOut(level, wall, side);
+                int blocks = wayOut(level, wall, side, ant);
                 if (blocks == Integer.MAX_VALUE || side == Direction.UP && blocks > 1) {
                     continue;
                 }
@@ -270,7 +273,7 @@ public class MatabeleBiteOutGoal extends Goal {
      * open or not shut in (out); a hollow still shut in counts 3 more, no end within {@link #LINE} blocks {@code LINE}
      * plus 5; a block it may not bite (the mound, stone, wood) on the way: no way ({@link Integer#MAX_VALUE}).
      */
-    private static int wayOut(ServerLevel level, BlockPos wall, Direction side) {
+    private static int wayOut(ServerLevel level, BlockPos wall, Direction side, MatabeleEntity ant) {
         BlockPos at = wall;
         int blocks = 0;
         while (blocks < LINE) {
@@ -282,13 +285,14 @@ public class MatabeleBiteOutGoal extends Goal {
             if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) {
                 return Integer.MAX_VALUE;
             }
-            return Fights.isInTheOpen(level, at) || !Fights.isShutIn(level, at) ? blocks : blocks + 3;
+            return Fights.isInTheOpen(level, at) || !Fights.isShutIn(level, at, ant) ? blocks : blocks + 3;
         }
         return LINE + 5;
     }
 
-    /** The open cells round it it can get to without biting (its pocket), up to {@link #POCKET}. */
+    /** The open cells round it it can get to without biting (its pocket; a held cell is a wall, BUGS 361), up to {@link #POCKET}. */
     private Set<BlockPos> pocket(ServerLevel level) {
+        boolean held = com.antcolonies.fight.HeldCells.any(level);
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         BlockPos start = ant.blockPosition().immutable();
@@ -298,7 +302,8 @@ public class MatabeleBiteOutGoal extends Goal {
             BlockPos at = queue.poll();
             for (Direction side : Direction.values()) {
                 BlockPos next = at.relative(side);
-                if (!seen.contains(next) && level.getBlockState(next).getCollisionShape(level, next).isEmpty()) {
+                if (!seen.contains(next) && level.getBlockState(next).getCollisionShape(level, next).isEmpty()
+                        && !(held && com.antcolonies.fight.HeldCells.barred(level, next, ant))) {
                     seen.add(next.immutable());
                     queue.add(next.immutable());
                 }
