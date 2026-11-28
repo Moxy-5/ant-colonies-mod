@@ -92,9 +92,12 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
   - Dead-wood tenants, centipedes, scorpions.
   - African dung beetle (rolls dung balls away and buries them; an animal-kit proof pick; ties to the big plant eaters' dung and dung spreading acacia seed): user's list 2026-11-18.
   - Tadpole shrimp (eggs wait in dry mud), butterflies sipping at wet mud (mud-puddling, drawn as particles), mud wasps collecting mud balls: IDEA (mud pits, 2026-11-17).
+  - Dragonflies (cheap cloud/ambient flyer over pans and oxbows; darts over hippo grass, feeds foam-nest tree frogs, bullfrogs, bee-eaters, chameleons, mantises): user's list 2026-11-26.
+  - Savanna fireflies (cheap glowing cloud near damp grass and pans at night; night-time savanna life and food for bushbabies): user's list 2026-11-26.
 - *5b. Reptiles and amphibians:*
   - African leopard tortoise (*Stigmochelys pardalis*, large dry-savanna grazer `~1.48` blocks at `0.62×`, domed chocolate-and-gold mosaic carapace, curved 3D beak, straight-back Cryptodira retraction with armored forearm shield, sunny basking sploot, 12 clips): LOOKS (ready for Java, `docs/handoff/leopard_tortoise.md`, workshop `references/workshop/leopard_tortoise/versions.html`, 2026-11-22).
   - Black mamba (fast snake, hunted by the secretarybird): user's list 2026-11-16.
+  - Puff adder (slow, camouflaged ambush viper in dry grass; everyday snake prey for secretarybirds and honey badgers, and a watch-your-step hazard in tall grass): user's list 2026-11-26.
   - Giant African bullfrog: moved to the river animals (PLANNED 2026-11-20).
   - Pythons (floodplain).
   - Flap-necked chameleon (slow swaying walk, eyes turning on their own, colour changes, shoots its tongue at insects from bushes and acacias): user's list 2026-11-18.
@@ -106,6 +109,8 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
   - Ostrich (biggest bird, runs fast, kicks, grazes the open grass; lays huge eggs): user's list 2026-11-16.
   - Red-billed oxpecker (rides rhinos, giraffes, zebras, picking ticks): user's list 2026-11-16.
   - Martial eagle (Africa's biggest eagle; soars high, stoops on monitor lizards, small antelope and game birds; a link to our Nile monitor): user's list 2026-11-18.
+  - White-backed vulture (sky scavenger circling high in thermals over lion/hyena/wild-dog kills; living beacon for carcasses, squabbles with hyenas and jackals, cleans up big remains): user's list 2026-11-26.
+  - Red-billed quelea flocks (cheap cloud mob like `fly_cloud` drawing a swirling flock of 8 to 12 tiny finches dipping at pans and roosting in camel thorns; sky life and prey for black mambas and raptors): user's list 2026-11-26.
   - Birds eating ants and termite flights; floodplain birds: carmine bee-eater (needs steep banks), herons, cranes, jacanas, flamingos, hornbills.
 - *5d. Termite eaters:* aardvark (the user's earlier pick as first land animal; burrows reused by Matabele), aardwolf, pangolin (M9 savanna life; wear termite colonies down).
 - *5e. Big plant eaters:*
@@ -115,14 +120,17 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
   - Plains zebra (grazer, crocodile prey at crossings): user's list 2026-11-16.
   - Warthog (the king of mud wallowing: kneels and slides on its face; rubs on termite mounds after): IDEA (mud pits, 2026-11-17).
   - Cape buffalo: BUILT 2026-11-25 (step 1, `docs/plans/buffalo.md`: herds laid with pans, graze, drink, lie down, the temper; Neon's model v12, the user: "perfect"). Calves BUILT 2026-11-25 with lion step 2 (`docs/plans/lion-hunt.md`: born to a cow with her bull, one at a time up to 7 buffalo near, at her side, grown in 6 days; the grown look made small until Neon's calf model). Step 2 (block moves, wallowing, river herds) PLANNED.
+  - Olive baboon (bold social troops moving between sycamore figs and pans, flipping logs/stones for scorpions and bugs, raiding fallen fruit, standing up to leopards; also primate prey for leopards, martial eagles, pythons and lions): user's list 2026-11-26.
   - Antelope, wildebeest; floodplain grazers lechwe, puku, waterbuck, sitatunga, bushbuck; monkeys; dung spreading acacia seed.
 - *5f. Big hunters and scavengers:*
   - African lion (prides): BUILT 2026-11-25 (step 1, `docs/plans/lion.md`: the pride laid with one pan in three, its den in a tree's shade, its day and roar chorus, the temper; Neon's models, coats and clips, `docs/handoff/lion.md`). Step 2, the hunt, BUILT 2026-11-25 (`docs/plans/lion-hunt.md`: dusk and dawn tries, spread, stalk and freeze, the rush and the grip, the carcass and the feast). Step 3 (cubs growing) PLANNED.
   - Cheetah (sprints), spotted hyena (clans, scavenge and hunt), African wild dog (packs): user's list 2026-11-16.
+  - Black-backed jackal (nimble mid-size scavenger and hunter between meerkat and hyena; follows lion kills to snatch scraps, hunts small prey and dung beetles, yips at dusk): user's list 2026-11-26.
   - Honey badger (digs, raids bee hives, fights snakes): user's list 2026-11-16.
   - Leopard (gallery forest).
 - *5g. Small mammals:*
   - Meerkat (mobs on dry open ground, a sentinel standing guard, digging burrows; eats scorpions, beetles and termites; real home the dry southern savanna, a stretch here, fine fun first): user's list 2026-11-18.
+  - Lesser bushbaby / galago (nocturnal leaping tree mammal in acacia and sycamore crowns; glowing eyes at night, eats tree gum, fallen figs and night bugs/fireflies): user's list 2026-11-26.
 
 **6. Desert and jungle animals (their own mods, later)**
 - Desert: horned lizard (eats harvester ants), kangaroo rat, antlion, ant-eating spiders: IDEA.
