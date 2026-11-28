@@ -207,6 +207,7 @@ anymphthatisnotfedstarves 0.03
 apanhasawallowatoneend 0.00
 apigwalksoutofawallowsdeepmiddle 0.01
 apigwalksoutofawallowsmiddle 0.57
+aplacewhereraidskeepcominghomeemptyisgivenupevenwhenascoutfindsitagain 0.04
 aplateofmudisneverputdownonatermite 0.07
 aplayerrunningfromnineandahalfgetsaway 0.66
 aplayerrunningfromsixiscaughtonce 0.30

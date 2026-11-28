@@ -10,7 +10,7 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 20 |
+| In the game: B, it looks or plays wrong | 18 |
 | In the game: C, small or rare | 56 |
 | Waiting for your call | 27 |
 | Behind the scenes (code review) | 204 |
@@ -23,7 +23,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (20)
+## B: it looks or plays wrong (18)
 
 A player will likely see it, and the game goes on.
 
@@ -34,18 +34,16 @@ A player will likely see it, and the game goes on.
 - **256** Young crocodiles draw their tails and heads deep inside blocks at steps and banks.
 - **361** Matabele that chase termites into the termites' holes can be left with no way back: a major walled in by the termites bites its way out, and now so do raiders whose only way out a termite soldier holds; still, a raider now and then stands half a minute in a termite gallery with "no route" back. *(half fixed)* *(half fixed)*
 - **378** A buffalo calf's feet slide when it runs with the herd.
-- **416** Ants and termites cannot step onto a low flat piece (a lying mud-crust plate, a carpet, a bottom slab) that hangs a block over the ground; raiders told to stand on one stand 30 seconds.
 - **427** The bullfrog's feet and hands whip the long way round when it climbs out of the water or starts to swim.
 - **452** The raid's judge now counts only termites a raider can get into the cell of, and majors may bite mud open from beside it under a roof; still, now and then raiders try one after another for a termite the judge calls easy to reach and find no way, and the attack ends empty. *(half fixed)* *(half fixed)*
 - **478** A Matabele colony can keep raiding one termite spot where it never catches anything, because the scouts keep finding it again as new, and starve.
-- **R3-38** A Matabele that lost a leg has all six again after it goes into the nest out of sight and comes out. *(half fixed)*
+- **491** In a soak a full termite mound beside a Matabele nest whose raids worked lost half its workers in three days; whether the termites should hold up better is a balance call.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R4-26** A bullfrog (or a land animal later) caught by a crocodile hangs upright and still while the crocodile rolls it.
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
 - **R5-59** A server that gets slower beside grown termite mounds whose web has used up its length while known logs or hay lie farther out, the usual state of a grown colony. Not measured. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
-- **R5-75** A full mound keeps about 6 feeding spots at branches where 10 to 15 were chosen for a big colony, so there are fewer by-day places for the Matabele scouts to find; and its galleries stop at about 35 blocks out, not the 50 in the species file.
 - **R8-3** Likely, not proven: with a biome mod that is a data pack (Terralith, say) its biomes may not appear at all.
 
 ## C: small or rare (56)
@@ -500,15 +498,15 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-519 findings: 277 left (above), 242 done (below). The plan: `docs/plans/code-review.md`.
+519 findings: 275 left (above), 244 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
 | 1 | the colony brain | 50 | 15 | 35 |
 | 2 | the legs | 43 | 18 | 25 |
-| 3 | the insect body | 45 | 32 | 13 |
+| 3 | the insect body | 45 | 31 | 14 |
 | 4 | how bodies are drawn | 37 | 32 | 5 |
-| 5 | the termites | 97 | 69 | 28 |
+| 5 | the termites | 97 | 68 | 29 |
 | 6 | the Matabele ants (not raids) | 33 | 29 | 4 |
 | 7 | the giant trees | 36 | 15 | 21 |
 | 8 | the world | 20 | 14 | 6 |
@@ -599,6 +597,7 @@ Faults in the test and film tools, not in the game.
 - **R3-32** (B) `closeIn`'s one-second "no nearer" clock never runs for the goals that use it
 - **R3-35** (B) `RescueGoal` has no claim on the caller, every free nestmate sets off for the same hurt ant
 - **R3-37** (A) A player who keeps walking is almost never stung
+- **R3-38** (A) A hurt ant that goes into the numbers comes back whole
 - **R3-39** (B) Held cells are never cleared away, so "any held?" stays yes and the old world is kept
 
 *Round 4, how bodies are drawn*
@@ -638,6 +637,7 @@ Faults in the test and film tools, not in the game.
 - **R5-64** (B) By day the colony's record names where termites could feed, not where any termite is, and the raid stands termites also in cells no raider can get at
 - **R5-65** (B) The raid reads the termites' alarm as "they have given this spot up"
 - **R5-69** (B) Termite soldiers never starve and never die of age, so a colony whose workers are all gone lives on for ever as a handful of soldiers
+- **R5-75** (B) The feeding-spot and gallery numbers were set for colonies of 600 to 700 workers and not looked at again when the cap became 200 (BUGS 478)
 - **R5-80** (B) Mud crust, mud casts, pulp heaps and termite remains age and crumble only on random ticks, so near a spectator they stand still for good
 
 *Round 6, the Matabele ants (not raids)*

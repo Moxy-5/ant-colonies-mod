@@ -56,9 +56,11 @@ public record Foothold(BlockPos cell, Direction surface, boolean inChannel) {
     /**
      * Whether an insect can hold on here: the cell is open and the block on that side has a solid face toward it. A
      * slope's cell has a floor too (its surface), if there is room over it: the cell above is open, or the slope is low
-     * (at most {@link #LOW_SLOPE_PIXELS}, like a fungus comb on the floor of a room one block tall); nothing else in it
-     * can be held. A channel foothold: the block in the cell has a channel the insect fits through, open out of at
-     * least one side.
+     * (at most {@link #LOW_SLOPE_PIXELS}, like a fungus comb on the floor of a room one block tall). In the room over a
+     * low slope a wall beside it can be held too (docs/BUGS.md 416: a crust plate, a carpet or a bottom slab lying a
+     * block below a floor beside it was left only, never got onto; the legs climb down onto it and up off it by the
+     * wall); its ceiling cannot. A channel foothold: the block in the cell has a channel the insect fits through, open
+     * out of at least one side.
      */
     public boolean isValid(CellMap map) {
         if (inChannel) {
@@ -68,10 +70,19 @@ public record Foothold(BlockPos cell, Direction surface, boolean inChannel) {
     }
 
     static boolean isValid(CellMap map, BlockPos cell, Direction surface) {
-        if (surface == Direction.DOWN && map.isSlope(cell)) {
-            return map.isOpen(cell.above()) || map.slopeTop(cell) <= LOW_SLOPE_PIXELS;
+        if (map.isSlope(cell)) {
+            if (surface == Direction.DOWN) {
+                return map.isOpen(cell.above()) || map.slopeTop(cell) <= LOW_SLOPE_PIXELS;
+            }
+            return surface.getAxis().isHorizontal() && isLowSlope(map, cell)
+                    && map.isSolidFace(cell.relative(surface), surface.getOpposite());
         }
         return map.isOpen(cell) && map.isSolidFace(cell.relative(surface), surface.getOpposite());
+    }
+
+    /** Whether the cell holds a slope low enough to leave an insect room over it in its own cell ({@link #LOW_SLOPE_PIXELS}). */
+    static boolean isLowSlope(CellMap map, BlockPos cell) {
+        return map.isSlope(cell) && map.slopeTop(cell) <= LOW_SLOPE_PIXELS;
     }
 
     @Override

@@ -60,6 +60,18 @@ public class Population {
     private final Colony colony;
     /** Caste -> (the minute they grew up -> how many). Saved. */
     private final Map<String, TreeMap<Long, Integer>> inside = new LinkedHashMap<>();
+    /**
+     * Review R3-38: the legs gone of the members inside that lost some, by caste (each its six bits and when the last
+     * went). Legs are for life: an ant that lost legs keeps them lost however often it goes into the numbers and comes
+     * out, near a player or with its colony away. The one coming out is one of them as often as they are among those
+     * inside; never more than there are inside (the numbers die of age or hunger without names). Passing hurts (an open
+     * wound, venom, a foe's jaws) keep the body real instead ({@link AbstractAntEntity#staysABody}). Saved.
+     */
+    private final Map<String, List<LegsGone>> legsInside = new HashMap<>();
+
+    /** Review R3-38: one member inside with legs gone: which ({@code LostLegs}' six bits) and when the last went. */
+    private record LegsGone(int lost, long at) {
+    }
     /** When the numbers last ate. Saved. */
     private final Meals meals;
     /** Tests only: where players' eyes are (null: the real players). Not saved. */
@@ -177,8 +189,84 @@ public class Population {
      * only where it is changes, not the headcount.
      */
     public void foldIn(ServerLevel level, String caste, long grownUpAt, long lastMeal) {
+        foldIn(level, caste, grownUpAt, lastMeal, 0, Long.MIN_VALUE);
+    }
+
+    /** {@link #foldIn}, with the legs it lost and when the last went (review R3-38: kept inside). */
+    public void foldIn(ServerLevel level, String caste, long grownUpAt, long lastMeal, int lostLegs, long lostLegAt) {
         putInside(caste, grownUpAt, 1);
         meals.add(caste, lastMeal, level.getGameTime());
+        keepLegs(caste, lostLegs, lostLegAt);
+    }
+
+    /** Review R3-38: a member going inside with legs gone is written down with them. */
+    private void keepLegs(String caste, int lostLegs, long lostLegAt) {
+        if (lostLegs == 0) {
+            return;
+        }
+        List<LegsGone> hurt = legsInside.computeIfAbsent(caste, c -> new ArrayList<>());
+        hurt.add(new LegsGone(lostLegs & 0x3F, lostLegAt));
+        trimLegs(caste);
+    }
+
+    /** Review R3-38: never more members with legs gone than there are inside (the numbers die without names). */
+    private void trimLegs(String caste) {
+        List<LegsGone> hurt = legsInside.get(caste);
+        if (hurt == null) {
+            return;
+        }
+        while (hurt.size() > Math.max(0, inside(caste))) {
+            hurt.remove(colony.random().nextInt(hurt.size()));
+        }
+        if (hurt.isEmpty()) {
+            legsInside.remove(caste);
+        }
+    }
+
+    /**
+     * Review R3-38: the legs of the one of this caste coming out now: one of those written down, as often as they are
+     * among those inside, else none (null). For a fight (a raid shown from the numbers), only one still fit to fight
+     * comes out: never a crippled one ({@code LostLegs.CRIPPLED} or more gone), as a real one never raids again.
+     */
+    @Nullable
+    private LegsGone takeLegs(String caste, boolean toFight) {
+        trimLegs(caste);
+        List<LegsGone> hurt = legsInside.get(caste);
+        if (hurt == null) {
+            return null;
+        }
+        List<LegsGone> may = toFight ? hurt.stream().filter(legs -> !crippled(legs)).toList() : hurt;
+        int among = toFight ? inside(caste) - (hurt.size() - may.size()) : inside(caste);
+        if (may.isEmpty() || among <= 0 || colony.random().nextInt(among) >= may.size()) {
+            return null;
+        }
+        LegsGone legs = may.get(colony.random().nextInt(may.size()));
+        hurt.remove(legs);
+        if (hurt.isEmpty()) {
+            legsInside.remove(caste);
+        }
+        return legs;
+    }
+
+    private static boolean crippled(LegsGone legs) {
+        return com.antcolonies.entity.body.LostLegs.count(legs.lost()) >= com.antcolonies.entity.body.LostLegs.CRIPPLED;
+    }
+
+    /**
+     * Review R3-38: how many of this caste inside are fit to fight (all but the crippled, who never raid again): a raid
+     * taken from the numbers is never bigger.
+     */
+    public int fitInside(String caste) {
+        trimLegs(caste);
+        List<LegsGone> hurt = legsInside.get(caste);
+        return inside(caste) - (hurt == null ? 0 : (int) hurt.stream().filter(Population::crippled).count());
+    }
+
+    /** Tests (review R3-38): how many of this caste inside have legs gone. */
+    public int withLegsGoneInside(String caste) {
+        trimLegs(caste);
+        List<LegsGone> hurt = legsInside.get(caste);
+        return hurt == null ? 0 : hurt.size();
     }
 
     /** How many of this caste's numbers are of each job by age (young, middle-aged, old), for the colony list. */
@@ -580,6 +668,7 @@ public class Population {
         long grownUpAt = mob.getGrownUpAt() == AbstractAntEntity.AGE_NOT_SET ? level.getGameTime() : mob.getGrownUpAt();
         putInside(mob.nestCaste(), grownUpAt, 1);
         meals.add(mob.nestCaste(), mob.getLastMeal(), level.getGameTime());
+        keepLegs(mob.nestCaste(), mob.lostLegs(), mob.lostLegAt()); // (review R3-38)
         colony.foodMap().wentHome(mob.getUUID());
         mob.discard();
     }
@@ -611,10 +700,19 @@ public class Population {
      */
     @Nullable
     public AbstractAntEntity comeOutAt(ServerLevel level, String caste, BlockPos cell) {
-        if (inside(caste) <= 0) {
+        return comeOutAt(level, caste, cell, false);
+    }
+
+    /**
+     * {@link #comeOutAt}; {@code toFight}: it comes out to fight (a raid shown from the numbers), so never a crippled one
+     * (review R3-38). Null too if none fit is inside.
+     */
+    @Nullable
+    public AbstractAntEntity comeOutAt(ServerLevel level, String caste, BlockPos cell, boolean toFight) {
+        if (inside(caste) <= 0 || toFight && fitInside(caste) <= 0) {
             return null;
         }
-        AbstractAntEntity mob = comeOut(level, caste, cell);
+        AbstractAntEntity mob = comeOut(level, caste, cell, toFight);
         if (mob != null) {
             ColonyManager.get(level).markChanged();
         }
@@ -624,6 +722,11 @@ public class Population {
     /** One of this caste comes out of the numbers as a real mob in this cell. Null if it could not be made. */
     @Nullable
     private AbstractAntEntity comeOut(ServerLevel level, String caste, BlockPos cell) {
+        return comeOut(level, caste, cell, false);
+    }
+
+    @Nullable
+    private AbstractAntEntity comeOut(ServerLevel level, String caste, BlockPos cell, boolean toFight) {
         Long minute = pickAge(level, caste);
         EntityType<? extends AbstractAntEntity> type = typeFor(caste);
         if (minute == null || type == null) {
@@ -641,6 +744,10 @@ public class Population {
         mob.comeOutOfNest(colony, minute + colony.random().nextInt((int) AGE_STEP));
         if (meals.dietOf(caste) != null) {
             mob.setLastMeal(Math.min(level.getGameTime(), meals.take(caste, colony.random(), level.getGameTime())));
+        }
+        LegsGone legs = takeLegs(caste, toFight); // (review R3-38: the legs it lost stay lost)
+        if (legs != null) {
+            mob.comeOutWithLegsGone(legs.lost(), legs.at());
         }
         takeInside(caste, minute, 1);
         level.addFreshEntity(mob);
@@ -768,6 +875,15 @@ public class Population {
             list.add(entry);
         }));
         tag.put("insideNest", list);
+        ListTag legs = new ListTag();
+        legsInside.forEach((caste, hurt) -> hurt.forEach(one -> {
+            CompoundTag entry = new CompoundTag();
+            entry.putString("caste", caste);
+            entry.putByte("lost", (byte) one.lost());
+            entry.putLong("at", one.at());
+            legs.add(entry);
+        }));
+        tag.put("legsGoneInside", legs); // (review R3-38)
         meals.save(tag);
     }
 
@@ -777,6 +893,15 @@ public class Population {
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
             putInside(entry.getString("caste"), entry.getLong("grownUpAt"), entry.getInt("count"));
+        }
+        legsInside.clear();
+        ListTag legs = tag.getList("legsGoneInside", Tag.TAG_COMPOUND);
+        for (int i = 0; i < legs.size(); i++) {
+            CompoundTag entry = legs.getCompound(i);
+            if ((entry.getByte("lost") & 0x3F) != 0) {
+                legsInside.computeIfAbsent(entry.getString("caste"), c -> new ArrayList<>())
+                        .add(new LegsGone(entry.getByte("lost") & 0x3F, entry.getLong("at")));
+            }
         }
         meals.load(tag);
     }

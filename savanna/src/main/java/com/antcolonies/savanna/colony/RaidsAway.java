@@ -197,12 +197,12 @@ public final class RaidsAway {
         }
         SavannaNumbers.ColumnNumbers column = raids.columnNumbers();
         // (review R11-9: as many as go as numbers now, never the size it set out with)
-        int real = Math.min(Math.min(raid.numbersAlong(), column == null ? 0 : column.mostReal()), colony.population().inside(Caste.WORKER));
+        int real = Math.min(Math.min(raid.numbersAlong(), column == null ? 0 : column.mostReal()), colony.population().fitInside(Caste.WORKER));
         List<BlockPos> cells = !byTheNest ? List.of(front) : colony.nest().getAllRoomCells(level).stream()
                 .filter(cell -> RaidGround.canStand(level, cell)).toList();
         List<MatabeleEntity> ants = new ArrayList<>();
         for (int i = 0; i < real && !cells.isEmpty(); i++) {
-            if (colony.population().comeOutAt(level, Caste.WORKER, cells.get(colony.random().nextInt(cells.size()))) instanceof MatabeleEntity ant) {
+            if (colony.population().comeOutAt(level, Caste.WORKER, cells.get(colony.random().nextInt(cells.size())), true) instanceof MatabeleEntity ant) {
                 ants.add(ant);
             }
         }
@@ -243,7 +243,7 @@ public final class RaidsAway {
     private void maySetOut(ServerLevel level, long now) {
         SavannaNumbers.ColumnNumbers column = raids.columnNumbers();
         // (the one rule of when the colony's own raid may leave, the same near and away: Raids.whyNoOwnRaidNow)
-        if (raids.numbers() == null || column == null || raids.whyNoOwnRaidNow(level) != null || colony.population().inside(Caste.WORKER) <= 0) {
+        if (raids.numbers() == null || column == null || raids.whyNoOwnRaidNow(level) != null || colony.population().fitInside(Caste.WORKER) <= 0) {
             return;
         }
         for (Raids.Find find : raids.finds()) {
@@ -252,11 +252,12 @@ public final class RaidsAway {
             }
             Raid.Termites counted = Raid.termitesThere(level, colony, find.at());
             if (!counted.any()) {
-                raids.diary(level, "no raid to " + find.at().toShortString() + ": no termite there now (the find is forgotten)");
-                raids.forget(find);
+                raids.forget(level, find);
+                raids.diary(level, "no raid to " + find.at().toShortString() + ": no termite there now (the find is forgotten; "
+                        + raids.missesAt(find.at()) + " empty check(s) in a row there)");
                 return;
             }
-            int size = Math.max(1, Math.min(raids.raidSize(find), colony.population().inside(Caste.WORKER)));
+            int size = Math.max(1, Math.min(raids.raidSize(find), colony.population().fitInside(Caste.WORKER))); // (never the crippled: review R3-38)
             Raid raid = new Raid(level, colony, column, raids.carryNumbers(), raids.trailNumbers(), find, raids.trailFor(level, find, now),
                     List.of(), size, counted, now);
             raids.putRaid(raid);
@@ -410,7 +411,7 @@ public final class RaidsAway {
             }
             for (BlockPos food : foods) {
                 double distance = RaidGround.flat(colony.getCenter(), food);
-                if (distance > reach || raids.findAt(food) != null || termites.keepsOff(level, food)) {
+                if (distance > reach || raids.findAt(food) != null || raids.givenUp(food) || termites.keepsOff(level, food)) {
                     continue;
                 }
                 places.add(food);

@@ -607,6 +607,55 @@ public class MatabeleAwayTests {
         });
     }
 
+    /**
+     * Review R3-38: a Matabele that lost legs came back whole once it went into the numbers (its legs lived only on the
+     * body), so a crippled ant raided again after the player walked away. Now the numbers keep the legs: a worker with
+     * three legs gone (crippled, its wound closed) folded in is one of those inside with legs gone; every member coming
+     * out after, one by one, gives back exactly one with those three legs gone and its limp's clock; a raid shown from the
+     * numbers never takes it (it never raids again), and with only it inside none comes out to fight.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void aMatabeleThatLostLegsKeepsThemInTheNumbersAndNeverRaidsFromThem(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestScenes.deepGround(helper);
+        TestClock.still(helper, 13.0); // (between the raid hours)
+        MatabeleScenes.deadMound(helper, MIDDLE, MIDDLE);
+        Colony colony = MatabeleScenes.colony(helper, MIDDLE + 9, MIDDLE, 30);
+        helper.runAfterDelay(10, () -> {
+            var population = colony.population();
+            var ant = com.antcolonies.gametest.TestIsolation.insectsOf(level, colony, com.antcolonies.savanna.entity.MatabeleEntity.class)
+                    .stream().filter(mob -> mob.nestCaste() != null && mob.isAlive()).findFirst().orElse(null);
+            helper.assertTrue(ant != null, "the colony has no real worker");
+            String caste = ant.nestCaste();
+            int threeLegs = 0b000111;
+            ant.setLostLegsForTests(threeLegs, 3000);
+            long lostAt = ant.lostLegAt();
+            helper.assertTrue(ant.isCrippled() && !ant.wounds().isOpen() && !ant.staysABody(), "the test's ant is not crippled with its wound closed");
+            helper.assertTrue(colony.away().foldInStray(level, ant), "the crippled worker was not folded into the numbers");
+            helper.assertTrue(population.withLegsGoneInside(caste) == 1, "the numbers forgot the legs it lost: "
+                    + population.withLegsGoneInside(caste) + " inside with legs gone");
+            helper.assertTrue(population.fitInside(caste) == population.inside(caste) - 1, "the crippled one counts as fit to raid: "
+                    + population.fitInside(caste) + " fit of " + population.inside(caste));
+            java.util.List<BlockPos> cells = colony.nest().getAllRoomCells(level).stream()
+                    .filter(cell -> com.antcolonies.savanna.colony.RaidGround.canStand(level, cell)).toList();
+            helper.assertTrue(!cells.isEmpty(), "the nest has no room cell to come out in");
+            int fighters = 0;
+            while (population.fitInside(caste) > 0) {
+                var out = population.comeOutAt(level, caste, cells.get(fighters % cells.size()), true);
+                helper.assertTrue(out != null, "a fit one inside did not come out to fight");
+                helper.assertTrue(out.lostLegs() == 0 || !out.isCrippled(), "a crippled one came out of the numbers to fight");
+                fighters++;
+            }
+            helper.assertTrue(population.inside(caste) == 1 && population.comeOutAt(level, caste, cells.get(0), true) == null,
+                    "with only the crippled one inside, one came out to fight (" + population.inside(caste) + " inside)");
+            var last = population.comeOutAt(level, caste, cells.get(0));
+            helper.assertTrue(last != null && last.lostLegs() == threeLegs && last.lostLegAt() == lostAt && last.isCrippled(),
+                    "the crippled one came out of the numbers whole or changed: legs " + (last == null ? "none" : Integer.toBinaryString(last.lostLegs())));
+            helper.assertTrue(population.withLegsGoneInside(caste) == 0, "its legs are still written down inside after it came out");
+            helper.succeed();
+        });
+    }
+
     /** The termite colony lives as numbers too (nobody near it either), so the raid's judge takes its own word for who feeds at the spot. */
     private static void farToo(Colony termites) {
         termites.away().setOnForTests(true);
