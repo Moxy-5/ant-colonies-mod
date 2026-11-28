@@ -61,13 +61,15 @@ import net.minecraft.world.level.Level;
  * column casts about at. Numbers: {@code raids.trails} ({@link SavannaNumbers.TrailNumbers}).
  */
 public class Raids {
-    /** A good spot a scout found: where, how much termite it smelt there, when found and last checked, empty checks, by whom. */
+    /**
+     * A good spot a scout found: where, how much termite it smelt there, when found and last checked, by whom. Its empty
+     * checks are kept by the place, not on the find (BUGS 478, {@link Raids#missesAt}): a spot found again starts with them.
+     */
     public static final class Find {
         private final BlockPos at;
         private int worth;
         private final long foundAt;
         private long checkedAt;
-        private int misses;
         /** The scent line home, the nest end first. */
         private List<BlockPos> trail;
         /** The scout who last found it (it leads the raid there, step 3b), or null. */
@@ -86,12 +88,11 @@ public class Raids {
         UUID checking;
         long pickedAt = -RECHECK_AFTER;
 
-        Find(BlockPos at, int worth, long foundAt, long checkedAt, int misses, List<BlockPos> trail, @Nullable UUID scout) {
+        Find(BlockPos at, int worth, long foundAt, long checkedAt, List<BlockPos> trail, @Nullable UUID scout) {
             this.at = at;
             this.worth = worth;
             this.foundAt = foundAt;
             this.checkedAt = checkedAt;
-            this.misses = misses;
             this.trail = trail;
             this.scout = scout;
         }
@@ -106,10 +107,6 @@ public class Raids {
 
         public long checkedAt() {
             return checkedAt;
-        }
-
-        public int misses() {
-            return misses;
         }
 
         public List<BlockPos> trail() {
@@ -127,6 +124,27 @@ public class Raids {
 
     private final Colony colony;
     private final List<Find> finds = new ArrayList<>();
+    /**
+     * BUGS 478: the places where a raid or a recheck found nothing, with how many such empty checks in a row (a raid
+     * that brought termites home clears its place). Kept by the place, not on the find: a spot forgotten after
+     * {@code spot_misses} empty checks used to be found again by the next scout as a new find with none, and a spot whose
+     * termites always fled down their gallery was raided again and again while the colony starved. A place fades
+     * {@code spot_fade_ticks} after its last empty check, as an unchecked find does. Saved.
+     */
+    private final List<Missed> missed = new ArrayList<>();
+
+    /** BUGS 478: a place that came up empty: where, how many empty checks in a row, when the last was (game time). */
+    private static final class Missed {
+        private final BlockPos at;
+        private int misses;
+        private long lastAt;
+
+        private Missed(BlockPos at, int misses, long lastAt) {
+            this.at = at;
+            this.misses = misses;
+            this.lastAt = lastAt;
+        }
+    }
     /** The raid out now, with bodies or as numbers, or null (saved with the raids out of sight, {@link RaidsAway#save}). */
     @Nullable
     private Raid column;
@@ -208,6 +226,7 @@ public class Raids {
         }
         long now = level.getGameTime();
         finds.removeIf(find -> now - find.checkedAt > numbers.spotFadeTicks());
+        missed.removeIf(place -> now - place.lastAt > numbers.spotFadeTicks()); // (BUGS 478: a place given up fades as a find does)
         if (waiting != null && !finds.contains(waiting)) {
             waitNoMore();
         }
@@ -242,8 +261,12 @@ public class Raids {
         whyNoRaid = null;
     }
 
-    /** This find is forgotten: the judge found no termite there now. */
-    void forget(Find find) {
+    /**
+     * This find is forgotten: the judge found no termite there now (or no way in to them), as a raid would have found
+     * it: one empty check of the place (BUGS 478).
+     */
+    void forget(ServerLevel level, Find find) {
+        emptyCheck(level, find.at);
         finds.remove(find);
         forgetWaiting(find);
     }
@@ -287,7 +310,7 @@ public class Raids {
     /** A find as a raid read back after a reload needs it: the remembered one at that spot, else one made for it. */
     Find findFor(BlockPos at, int worth, long now) {
         Find known = finds.stream().filter(find -> find.at.equals(at)).findFirst().orElse(null);
-        return known != null ? known : new Find(at.immutable(), worth, now, now, 0, RaidsAway.line(colony.getCenter(), at), null);
+        return known != null ? known : new Find(at.immutable(), worth, now, now, RaidsAway.line(colony.getCenter(), at), null);
     }
 
     /**
@@ -352,7 +375,7 @@ public class Raids {
      */
     void remember(ServerLevel level, BlockPos at, int worth, List<BlockPos> line) {
         long now = level.getGameTime();
-        Find find = new Find(at.immutable(), worth, now, now, 0, List.copyOf(line), null);
+        Find find = new Find(at.immutable(), worth, now, now, List.copyOf(line), null);
         finds.add(find);
         if (LandReady.at(level, colony.getCenter()) && LandReady.at(level, at)) {
             layTrail(level, find, now);
@@ -361,7 +384,7 @@ public class Raids {
 
     /** M8 step 3f, tests: a find remembered by hand (a scout's find, no trail laid). */
     public void rememberForTests(BlockPos at, int worth, long now) {
-        finds.add(new Find(at.immutable(), worth, now, now, 0, RaidsAway.line(colony.getCenter(), at), null));
+        finds.add(new Find(at.immutable(), worth, now, now, RaidsAway.line(colony.getCenter(), at), null));
     }
 
     @Nullable
@@ -431,6 +454,7 @@ public class Raids {
         // (the raid code review, finding 1: one only out of sight is kept a grace first; only the dead or long unseen go)
         scouts.upkeep(level, now);
         finds.removeIf(find -> now - find.checkedAt > numbers.spotFadeTicks());
+        missed.removeIf(place -> now - place.lastAt > numbers.spotFadeTicks()); // (BUGS 478: a place given up fades as a find does)
         raidTheWaitingFind(level, null);
         SavannaNumbers.CarryNumbers carry = carryNumbers();
         int limpTicks = carry == null ? SavannaNumbers.CarryNumbers.DEFAULT.limpTicks() : carry.limpTicks();
@@ -544,30 +568,88 @@ public class Raids {
 
     /**
      * Step 3c: a raid is home. One that brought termites back keeps its spot fresh (the termites may well be there
-     * again); one that came back empty counts as an empty check of the spot, forgotten after {@code spot_misses} such
-     * (the next scouts, sent out at once while the colony is hungry, look elsewhere first).
+     * again) and clears the place's empty checks; one that came back empty counts as an empty check of the place, the
+     * spot forgotten after {@code spot_misses} such (the next scouts, sent out at once while the colony is hungry, look
+     * elsewhere first) and the place given up a while (BUGS 478, {@link #givenUp}).
      */
     private void raidHome(ServerLevel level, Raid raid) {
         Raids.Find find = raid.find();
         bringHiddenHome(level, raid);
-        if (!finds.contains(find)) {
-            return;
-        }
         if (raid.carried() > 0 || raid.hiddenCatch() > 0) {
             find.checkedAt = level.getGameTime();
-            find.misses = 0;
-        } else if (raid.spotEmpty()) {
-            // The raid rewrite: the column halted at the spot, looked round and nobody was there: forgotten at once.
+            missed.removeIf(place -> samePlace(place.at, find.at)); // (BUGS 478: the place pays)
+            return;
+        }
+        if (raid.spotEmpty()) {
+            // The raid rewrite: the column halted at the spot, looked round and nobody was there: forgotten at once
+            // (BUGS 478: and one empty check of the place, which a find there later starts with).
+            int misses = emptyCheck(level, find.at);
             finds.remove(find);
-            say(level, "the raid to " + find.at.toShortString() + " found no termite there: the find is forgotten");
-        } else if (raid.turned() != null || raid.lostTrail()) {
+            forgetWaiting(find);
+            say(level, "the raid to " + find.at.toShortString() + " found no termite there: the find is forgotten" + missesWords(misses));
+            return;
+        }
+        if (raid.turned() != null || raid.lostTrail()) {
             // Turned home on the way (dusk, rain, the scout lost, a gap in the trail, land not loaded): the spot was
             // never looked over, so it is no empty check (a scout rechecks it later).
-            say(level, "the raid to " + find.at.toShortString() + " never looked the spot over ("
-                    + (raid.turned() != null ? raid.turned() : "the trail lost") + "): it still counts as a good spot");
+            if (finds.contains(find)) {
+                say(level, "the raid to " + find.at.toShortString() + " never looked the spot over ("
+                        + (raid.turned() != null ? raid.turned() : "the trail lost") + "): it still counts as a good spot");
+            }
         } else if (raid.foundNothing()) {
-            foundEmpty(level, find); // (they fought there and brought nothing back)
+            int misses = foundEmpty(level, find); // (they fought there and brought nothing back)
+            say(level, "the raid to " + find.at.toShortString() + " brought nothing home" + missesWords(misses)
+                    + (finds.contains(find) ? "" : ": the find is forgotten"));
         }
+    }
+
+    /**
+     * BUGS 478: whether two places are the same spot for the raids: within two smelling distances, the reach within
+     * which a scout's find is taken for a known one ({@link #found}).
+     */
+    private boolean samePlace(BlockPos one, BlockPos other) {
+        return one.closerThan(other, trailReach());
+    }
+
+    /** BUGS 478: the empty checks in a row remembered at this place (0 if none): a find here counts them as its own. */
+    public int missesAt(BlockPos at) {
+        for (Missed place : missed) {
+            if (samePlace(place.at, at)) {
+                return place.misses;
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * BUGS 478: whether the colony has given this place up for now: {@code spot_misses} empty checks in a row there
+     * (raids home with nothing, rechecks that smelt nothing), the last within {@code spot_fade_ticks}. A scout passes
+     * termites there over ({@link #worthARaid}) and searches on. As far as is known real Megaponera colonies do not
+     * follow a scout again and again to a place their raids keep failing at; not measured.
+     */
+    public boolean givenUp(BlockPos at) {
+        SavannaNumbers.ScoutNumbers numbers = numbers();
+        return missesAt(at) >= (numbers == null ? 2 : numbers.spotMisses());
+    }
+
+    /** BUGS 478: one more empty check of the place (a find there or not); how many in a row there now. */
+    private int emptyCheck(ServerLevel level, BlockPos at) {
+        long now = level.getGameTime();
+        for (Missed place : missed) {
+            if (samePlace(place.at, at)) {
+                place.lastAt = now;
+                return ++place.misses;
+            }
+        }
+        missed.add(new Missed(at.immutable(), 1, now));
+        return 1;
+    }
+
+    /** The diary's words for a place's empty checks. */
+    private String missesWords(int misses) {
+        SavannaNumbers.ScoutNumbers numbers = numbers();
+        int most = numbers == null ? 2 : numbers.spotMisses();
+        return " (" + misses + " empty check(s) in a row there" + (misses >= most ? ": the place is given up for now" : "") + ")";
     }
 
     /**
@@ -677,10 +759,11 @@ public class Raids {
      * <b>The one judge of "worth a raid"</b> (the raid rewrite, step 5): a find of this worth here is worth a raid now
      * if it reaches what the colony needs ({@link #need}: more the farther out, less the hungrier). Asked by a scout
      * reporting its look ({@link #looked}), by the scouts out of sight, and before a raid leaves out of sight
-     * ({@link RaidsAway}); nobody else compares a worth with a need.
+     * ({@link RaidsAway}); nobody else compares a worth with a need. A place the colony has given up for now
+     * ({@link #givenUp}, BUGS 478) is worth no raid, whatever termites are smelt there.
      */
     public boolean worthARaid(BlockPos at, int worth) {
-        return worth > 0 && worth >= need(at);
+        return worth > 0 && worth >= need(at) && !givenUp(at);
     }
 
     /** Whether the colony remembers a find worth a raid now. */
@@ -740,6 +823,11 @@ public class Raids {
         }
     }
 
+    /** Tests (BUGS 478): every place's last empty check moved this many ticks into the past. */
+    public void ageMissesForTests(long ticks) {
+        missed.forEach(place -> place.lastAt -= ticks);
+    }
+
     /** Tests: every remembered find forgotten (a scene that wants the colony's scouts out, not a raid). */
     public void forgetFindsForTests() {
         finds.clear();
@@ -779,13 +867,14 @@ public class Raids {
         SavannaNumbers.ScoutNumbers numbers = numbers();
         Find known = finds.stream().filter(find -> find.at.closerThan(at, numbers == null ? 5 : numbers.smell() * 2)).findFirst().orElse(null);
         if (known != null) {
+            // (BUGS 478: its empty checks stay: a scout smelling termites there again does not show the raids will catch
+            // them; only a raid home with termites clears the place)
             known.worth = worth;
             known.checkedAt = now;
-            known.misses = 0;
             known.trail = List.copyOf(trail);
             known.scout = scout;
         } else {
-            finds.add(new Find(at.immutable(), worth, now, now, 0, List.copyOf(trail), scout));
+            finds.add(new Find(at.immutable(), worth, now, now, List.copyOf(trail), scout));
         }
         Find find = known != null ? known : finds.get(finds.size() - 1);
         // R4, made newer by BUGS 360: the scout's line home is a scent trail in the world now, and the find's trail: the
@@ -974,9 +1063,8 @@ public class Raids {
         Raid.Termites counted = Raid.termitesThere(level, colony, find.at);
         if (!counted.any()) {
             whyNoRaid = (counted.noWayIn() ? "no way in to the termites there" : "no termite there now") + " (the find is forgotten)";
-            say(level, "no raid to " + find.at.toShortString() + ": " + whyNoRaid);
-            finds.remove(find);
-            forgetWaiting(find);
+            forget(level, find);
+            say(level, "no raid to " + find.at.toShortString() + ": " + whyNoRaid + missesWords(missesAt(find.at)));
             return null;
         }
         int size = raidSize(find);
@@ -1073,7 +1161,7 @@ public class Raids {
      */
     @Nullable
     public Raid raidForTests(ServerLevel level, BlockPos at, int worth, List<BlockPos> trail, @Nullable UUID scout) {
-        Find find = new Find(at.immutable(), worth, level.getGameTime(), level.getGameTime(), 0, List.copyOf(trail), scout);
+        Find find = new Find(at.immutable(), worth, level.getGameTime(), level.getGameTime(), List.copyOf(trail), scout);
         finds.add(find);
         layTrail(level, find, level.getGameTime()); // (R4: the scout's line, laid as it ran home)
         return keepNoHoursOutsideThem(level, startRaid(level, find, true, scout));
@@ -1085,13 +1173,19 @@ public class Raids {
         return column != null ? null : keepNoHoursOutsideThem(level, startRaid(level, find, false, null));
     }
 
-    /** A remembered spot was checked and nothing smelt there: forgotten after {@code spot_misses} such checks. */
-    public void foundEmpty(ServerLevel level, Find find) {
-        SavannaNumbers.ScoutNumbers numbers = numbers();
+    /**
+     * A remembered spot was checked and nothing smelt there, or a raid there brought nothing home: one more empty check
+     * of the place (BUGS 478: kept by the place, {@link #missesAt}); forgotten after {@code spot_misses} such checks in
+     * a row. Returns how many in a row there now.
+     */
+    public int foundEmpty(ServerLevel level, Find find) {
         find.checkedAt = level.getGameTime();
-        if (++find.misses >= (numbers == null ? 2 : numbers.spotMisses())) {
+        int misses = emptyCheck(level, find.at);
+        if (givenUp(find.at)) {
             finds.remove(find);
+            forgetWaiting(find);
         }
+        return misses;
     }
 
     /** The good spots known now, best first. */
@@ -1108,8 +1202,9 @@ public class Raids {
     public MatabeleEntity sendTo(ServerLevel level, BlockPos at) {
         long now = level.getGameTime();
         finds.removeIf(find -> find.at.closerThan(at, 4.0));
+        missed.removeIf(place -> samePlace(place.at, at)); // (BUGS 478: the player's pointing outweighs the colony's given-up place)
         finds.forEach(find -> find.pickedAt = now); // (the other spots wait their turn: this trip is the tip's)
-        Find tip = new Find(at.immutable(), 1, now, now - RECHECK_AFTER, 0, RaidsAway.line(colony.getCenter(), at), null);
+        Find tip = new Find(at.immutable(), 1, now, now - RECHECK_AFTER, RaidsAway.line(colony.getCenter(), at), null);
         finds.add(tip);
         MatabeleEntity ant = scouts.sendNow(level, true);
         if (ant == null) {
@@ -1157,7 +1252,6 @@ public class Raids {
             one.putInt("worth", find.worth);
             one.putLong("foundAt", find.foundAt);
             one.putLong("checkedAt", find.checkedAt);
-            one.putInt("misses", find.misses);
             one.put("trail", new LongArrayTag(find.trail.stream().mapToLong(BlockPos::asLong).toArray()));
             if (find.scout != null) {
                 one.putUUID("scout", find.scout);
@@ -1166,6 +1260,15 @@ public class Raids {
             list.add(one);
         }
         tag.put("raidFinds", list);
+        ListTag places = new ListTag();
+        for (Missed place : missed) {
+            CompoundTag one = new CompoundTag();
+            one.put("at", NbtUtils.writeBlockPos(place.at));
+            one.putInt("misses", place.misses);
+            one.putLong("lastAt", place.lastAt);
+            places.add(one);
+        }
+        tag.put("raidMissed", places); // (BUGS 478)
         // (scouts search like real ants: no map of searched land; each scout keeps its own way and reach, saved on the
         // ant; R5's "raidSearchedRings" and "raidRange" are no longer read: the user's test worlds may drop them)
         if (waiting != null) {
@@ -1188,10 +1291,15 @@ public class Raids {
             for (long point : one.getLongArray("trail")) {
                 trail.add(BlockPos.of(point));
             }
-            Find find = new Find(at, one.getInt("worth"), one.getLong("foundAt"), one.getLong("checkedAt"), one.getInt("misses"), trail,
+            Find find = new Find(at, one.getInt("worth"), one.getLong("foundAt"), one.getLong("checkedAt"), trail,
                     one.hasUUID("scout") ? one.getUUID("scout") : null);
             find.trailId = one.getInt("trailId"); // (0 in saves from before BUGS 360: the find's line is laid anew when a raid needs it)
             finds.add(find);
+        }
+        missed.clear();
+        for (Tag t : tag.getList("raidMissed", Tag.TAG_COMPOUND)) {
+            CompoundTag one = (CompoundTag) t;
+            NbtUtils.readBlockPos(one, "at").ifPresent(at -> missed.add(new Missed(at, one.getInt("misses"), one.getLong("lastAt"))));
         }
         scouts.load(tag);
         waiting = null;
@@ -1216,8 +1324,9 @@ public class Raids {
 
     void fillForTests(ServerLevel level) {
         BlockPos at = colony.getCenter().offset(20, 0, 6);
-        finds.add(new Find(at, 14, 100, 140, 1, List.of(colony.getCenter(), colony.getCenter().east(2), at.west(2)),
+        finds.add(new Find(at, 14, 100, 140, List.of(colony.getCenter(), colony.getCenter().east(2), at.west(2)),
                 new UUID(7, 11)));
+        missed.add(new Missed(at, 1, 140));
         waiting = finds.get(finds.size() - 1);
         scouts.fillForTests();
         trails.fillForTests(colony.getCenter());

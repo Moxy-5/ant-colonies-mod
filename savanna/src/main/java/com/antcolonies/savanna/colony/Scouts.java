@@ -579,6 +579,7 @@ public class Scouts {
         boolean taken = wayIn && raids.worthARaid(at, worth);
         say(level, "scout " + RaidGround.shortId(ant.getUUID()) + (taken ? " takes the termites at " : " passes over termites at ")
                 + at.toShortString() + ", " + away + " blocks out: " + (wayIn ? "" : "no way in to them (no open gallery, no mud to bite open); ")
+                + (raids.givenUp(at) ? "the colony has given the place up for now (" + raids.missesAt(at) + " empty checks in a row there); " : "")
                 + "worth " + worth + ", a raid that far needs "
                 + String.format(Locale.ROOT, "%.1f", raids.need(at)) + " with the colony " + Math.round(raids.fedShare() * 100) + " percent fed");
         if (taken) {

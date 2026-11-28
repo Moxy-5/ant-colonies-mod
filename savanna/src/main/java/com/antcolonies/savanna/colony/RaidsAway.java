@@ -252,8 +252,9 @@ public final class RaidsAway {
             }
             Raid.Termites counted = Raid.termitesThere(level, colony, find.at());
             if (!counted.any()) {
-                raids.diary(level, "no raid to " + find.at().toShortString() + ": no termite there now (the find is forgotten)");
-                raids.forget(find);
+                raids.forget(level, find);
+                raids.diary(level, "no raid to " + find.at().toShortString() + ": no termite there now (the find is forgotten; "
+                        + raids.missesAt(find.at()) + " empty check(s) in a row there)");
                 return;
             }
             int size = Math.max(1, Math.min(raids.raidSize(find), colony.population().inside(Caste.WORKER)));
@@ -410,7 +411,7 @@ public final class RaidsAway {
             }
             for (BlockPos food : foods) {
                 double distance = RaidGround.flat(colony.getCenter(), food);
-                if (distance > reach || raids.findAt(food) != null || termites.keepsOff(level, food)) {
+                if (distance > reach || raids.findAt(food) != null || raids.givenUp(food) || termites.keepsOff(level, food)) {
                     continue;
                 }
                 places.add(food);

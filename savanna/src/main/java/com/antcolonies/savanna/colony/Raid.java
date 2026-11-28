@@ -2162,8 +2162,10 @@ public final class Raid implements FightDiary {
         if (!anyFetching && gathered || spent >= numbers.regroupTicks()) {
             taking.clear();
             int leftLying = (int) prey.stream().filter(insect -> insect.isAlive()).count();
-            if (turned == null && carried == 0 && hiddenCatch == 0 && hurtAtSpot == 0) {
-                foundNothing = true; // (they were at the spot and bring nothing back)
+            if (turned == null && carried == 0 && hiddenCatch == 0) {
+                // (they were at the spot and bring nothing back; BUGS 478: with only their own hurt too, as the raid out
+                // of sight counts it: a raid home with no termite is an empty check of the place, hurt raiders or not)
+                foundNothing = true;
             }
             String why = anyFetching || !gathered ? "its time is up" + (leftLying > 0 ? ", " + leftLying + " stung termite(s) left lying" : "")
                     : leftLying > 0 ? "every jaw is full, " + leftLying + " stung termite(s) left lying" : "everything stung is picked up";
