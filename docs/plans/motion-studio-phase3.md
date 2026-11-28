@@ -317,7 +317,7 @@ clip it was in, at the play speed it played):
   (2.08) with her feet sliding 5.05 px a tick (a skid), the calf's starts and stops 4 to 16 ticks, feet 1.7 to 3.2.
 - **Found on the way:** BUGS 486, a start from standing plays a faster gait's legs for its first ticks (the stride kept
   while standing).
-**The pick, by the rule (to confirm with the user before step 5):**
+**The pick, by the rule (to confirm with the user before step 5; the user, 2026-11-28: "Put that question in the neon handoff for their input", so asked of Neon on `docs/HANDOFF.md` too):**
 - **Turns: A, a turn as a move.** The planted feet slide visibly in every turn of every gait, 15 to 100 times the
   straight going's, so clips (a live bend cannot fix feet). The middle turn is 3 to 7 ticks, a tenth to a third of a
   stride, so not clips picked by the turn rate (they would barely start): the turn clip carries its own turn over its
