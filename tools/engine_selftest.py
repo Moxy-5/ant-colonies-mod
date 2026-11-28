@@ -760,6 +760,59 @@ def film_lock_refuses_a_second_film_and_takes_over_a_dead_one():
     need(not os.path.exists(lock), 'its own lock was not let go')
 
 
+# --- how an animal really turns, starts and stops (tools/turn_report.py; phase 3 part C step 4) -----------------------
+@test
+def a_turn_a_start_and_a_stop_are_measured_and_steering_and_a_gap_are_not():
+    """A made-up walk: standing, a start, straight going, a 60 degree turn with one quieter tick inside it and its feet
+    sliding 2 px a tick, a 10 degree drift (steering, not a turn), ticks not recorded, a stop. The report must find one
+    turn of 60 degrees over 7 ticks (0.29 strides of a 1.2 s walk at play 1), its feet against the straight going's,
+    one start and one stop, and no turn across the gap."""
+    import turn_report as tr
+
+    class Fake:
+        name, entity, px, gaits = 'fake', 'antcolonies:fake', 1 / 16, ['walk']
+
+    a = Fake()
+    a.clips = tr.Clips({})
+    a.clips.length = {'walk': 1.2}
+    rows, x, z, yaw = [], 0.0, 0.0, 0.0
+    def put(t, speed, turn, clip='walk', slide=0.02):
+        nonlocal x, z, yaw
+        yaw += turn
+        x -= math.sin(math.radians(yaw)) * speed           # (Minecraft's yaw: 0 faces +z, 90 faces -x)
+        z += math.cos(math.radians(yaw)) * speed
+        rows.append(dict(t=t, pos=[x, 0.0, z], yaw=yaw, clip=clip, easing=False, play=1.0, planted=[slide, slide],
+                         sliding=sum(1 for s in (slide, slide) if s > 0.15)))
+    for t in range(0, 10):
+        put(t, 0.0, 0.0, 'idle', 0.0)
+    for t, s in zip(range(10, 14), (0.02, 0.04, 0.055, 0.06)):
+        put(t, s, 0.0)
+    for t in range(14, 30):
+        put(t, 0.06, 0.0)
+    for t, turn in zip(range(30, 37), (10, 10, 10, 1, 10, 10, 9)):
+        put(t, 0.06, turn, slide=2.0)
+    for t in range(37, 50):
+        put(t, 0.06, 0.0)
+    for t in range(50, 55):
+        put(t, 0.06, 2.0)                                   # steering: 10 degrees in all
+    for t in range(80, 85):                                 # after 25 ticks not recorded: a turn across the gap is none
+        put(t, 0.06, 0.0 if t > 80 else 40.0)
+    for t, s in zip(range(85, 92), (0.06, 0.06, 0.05, 0.03, 0.01, 0.0, 0.0)):
+        put(t, s, 0.0)
+    a.rows = rows
+    lines = []
+    out = tr.report_animal(a, lines.append)
+    turns = out['turns']
+    need(len(turns) == 1, f'turns found: {[(t["t"], t["ticks"], round(t["angle"])) for t in turns]}\n' + '\n'.join(lines))
+    t = turns[0]
+    need(t['t'] == 30 and t['ticks'] == 7 and abs(t['angle'] - 60) < 0.01, f'the turn: {t}')
+    need(abs(t['strides'] - 7 / 24) < 0.01 and abs(t['slide'] - 2.0) < 0.01, f'its strides and feet: {t}')
+    need(len(out['starts']) == 1 and out['starts'][0]['t'] == 9 and out['starts'][0]['ticks'] == 3,
+         f'the start: {out["starts"]}')
+    need(len(out['stops']) == 1 and out['stops'][0]['ticks'] == 3, f'the stop: {out["stops"]}')
+    need(abs(tr.median(out['straight']['walk']) - 0.02) < 0.001, f'the straight going: {out["straight"]}')
+
+
 def main(argv):
     wanted = [a for a in argv if not a.startswith('-')]
     failed = 0

@@ -1,0 +1,67 @@
+# The turning bench (the Motion Studio, phase 3 part C step 4, 2026-11-28; docs/plans/motion-studio-phase3.md): how a
+# lioness and a grown buffalo cow really turn, start and stop in the game, measured before any turn, start or stop clip
+# is made (python tools/turn_report.py on the recordings). Each walker is sent with the film's "go" (its own legs: the
+# game's route and its move control, HeavyTurn's 20 degrees a tick), one take a moment, stepped a tick a picture:
+#   corner_walk   at a walk round the end of a wall 3 blocks high (the game's route turns at block corners: the plan's
+#                 named risk, a turn too short for a turn clip to show)
+#   trot_out      at a trot into the open, then
+#   trot_wheel    the goal moved behind it (about 150 degrees), as a hunter wheels after a dodging calf
+#   gallop        from standing (put facing its way and left to settle) to the gallop (the buffalo's charge), then its
+#                 stop as it reaches the goal
+# Two scenes, so each walker's recording (body.jsonl.gz) has its own folder. The paces are gait_changes.film's.
+#   ./gradlew runFilm -PfilmScene=tools/film/turning_bench.film   pictures in run-film/screenshots/turn_lioness/, turn_buffalo/
+#   python tools/turn_report.py run-film/screenshots/turn_lioness run-film/screenshots/turn_buffalo
+# The field: -30 to 30 by -24 to 24, the wall at x 0 from z -24 to 0.
+scene turn_lioness
+cmd time set noon
+cmd weather clear
+lens 50
+cmd fill -30 -61 -24 30 -50 24 minecraft:air
+cmd fill -30 -63 -24 30 -63 24 minecraft:dirt
+cmd fill -30 -62 -24 30 -62 24 minecraft:grass_block
+cmd fill 0 -61 -24 0 -59 0 minecraft:stone
+wait 20
+walker antcolonies:lioness -3.5 -61 -4.5 -90
+aim film-walker
+cam above 0 9 0.4
+cam three 5 3.5 -5
+record on 1 all
+go 4 -61 -4 0.83
+burst corner_walk 220 1
+go 4 -61 14 1.27
+burst trot_out 30 1
+go -6 -61 6 1.27
+burst trot_wheel 60 1
+cmd tp @e[name=film-walker] -12.5 -61 18.5 -90 0
+step 60
+go 12 -61 18 2.08
+burst gallop 120 1
+record off
+cam off
+scene turn_buffalo
+cmd time set noon
+cmd weather clear
+lens 50
+cmd fill -30 -61 -24 30 -50 24 minecraft:air
+cmd fill -30 -63 -24 30 -63 24 minecraft:dirt
+cmd fill -30 -62 -24 30 -62 24 minecraft:grass_block
+cmd fill 0 -61 -24 0 -59 0 minecraft:stone
+wait 20
+walker antcolonies:buffalo -4.5 -61 -5.5 -90 OwnSize:1.0f,Led:1b
+aim film-walker
+cam above 0 12 0.5
+cam three 7 4.5 -7
+record on 1 all
+go 5 -61 -5 0.76
+burst corner_walk 320 1
+go 5 -61 14 0.96
+burst trot_out 40 1
+go -6 -61 6 0.96
+burst trot_wheel 80 1
+cmd tp @e[name=film-walker] -14.5 -61 18.5 -90 0
+step 60
+go 12 -61 18 1.70
+burst gallop 160 1
+record off
+cam off
+cmd tick unfreeze

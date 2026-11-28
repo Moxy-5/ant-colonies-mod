@@ -20,23 +20,22 @@ cmd tick unfreeze
 until stage=STALK 2400
 cmd tick rate 20
 record on 1 all
-until stage=FIGHT 3000
-cmd tick freeze
+until stage=FIGHT 3000 freeze
 cam off
 cam south 0 2.5 -10
 cam east 10 2.5 0
 cam above 5 8 -5
 burst rush 60 1
+# the hold: frozen on the game's own side on the tick the first grip is taken (BUGS 449: frozen from the drawing side,
+# the backlog after the rush ran the hunt on to the feast before the client saw the grip)
 cmd tick unfreeze
-until holding=true 200
-cmd tick freeze
+until holding=true 600 freeze
 burst hold 80 1
 cam off
 aim fact stage=FEAST
 cam wide -10 8 -14
 cmd tick unfreeze
-until stage=FEAST 1500
-cmd tick freeze
+until stage=FEAST 1500 freeze
 cam off
 cam south 0 3 -9
 cam east 9 3 0

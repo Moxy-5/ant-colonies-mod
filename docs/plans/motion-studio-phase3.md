@@ -245,6 +245,96 @@ wrote them, in `docs/plans/motion-studio.md`): the user picks between the two on
 Checks: `clip_check.py` with `--switches`, the bench again (the slide in turns, starts and stops against step 4's
 numbers), the course scenes and the `land` tests the lion and the buffalo touch.
 
+#### Step 4: the deciding rule (written 2026-11-28, before the bench was filmed, so the numbers cannot bend it)
+The night's scheduled session for this step stopped at its first file read (an approval prompt nobody answered), so
+it was started by hand in the morning (the user: "Start the next step of the animal maker engine").
+**What is measured** (from the recordings, the game the one truth; my picks for every line):
+- **The heading** is the recorded body yaw, one moment a tick. **A turn** is a run of ticks where it changes 2 degrees a
+  tick or more (one quieter tick inside the run allowed), 20 degrees or more in all; less is steering, not a turn. Its
+  length in ticks and in **strides** of the gait clip it is in (a stride: one loop of that clip at the play speed it
+  played); its angle; its top rate.
+- **The feet:** the one feet rule (`tools/recording.py`): each planted foot's slide in model pixels a tick at the
+  animal's drawn size. **Visible** is a middle slide of the planted feet over 0.5 px a tick (a pixel every two ticks,
+  10 a second, which the eye catches at real speed) and at least twice the same gait's straight going.
+- **A start** is from standing (under 0.01 blocks a tick) to 90% of the take's top speed; **a stop** from 90% of the top
+  speed to standing. Their length in ticks and in strides of the gait at the top speed; the feet in them.
+- **The paths:** each corner of the game's route (from `go`, and in the hunt the game's own routes): its angle and the
+  ticks from one corner to the next.
+**The rule:**
+- **Turns.** If the planted feet slide visibly in turns: **A**, clips (a clip's feet are placed by hand and judged by the
+  feet rule before the game; a live bend cannot fix feet, the monitor's M1 failed twice on exactly that). Its form by
+  the length: a typical turn (the middle one) of a stride or more, turn clips the game picks by its turn rate (the
+  plan's step 5 as written); shorter, **a turn as a move**: the clip carries its own turn over its length (as a strike
+  carries its travel) and the game hands it the heading, so the turn lasts as long as the clip shows it. If the feet
+  do not slide visibly: **B**'s smallest form (the hips lagging the shoulders) when turns are frequent in real play
+  (more than one every 10 seconds of moving, in the hunt), else **none**.
+- **Starts and stops.** If the speed goes from standing to full, or full to standing, in under half a stride, or the
+  planted feet slide visibly in them: **A** (clips that carry their own travel: the clip sets the pace and the box
+  follows it). If they already take a stride or more with the feet held: **none** (option B's wind-up would only
+  decorate a start the legs already show).
+
+#### Step 4, built (2026-11-28, branch `claude/motion-c4`)
+**What was built:**
+- **The turning bench** (`tools/film/turning_bench.film`, two scenes, `turn_lioness` and `turn_buffalo`): each walker
+  sent with the film's `go` (the game's own route and move control, `HeavyTurn`'s 20 degrees a tick), one take a
+  moment, stepped a tick a picture, recorded (`record on 1 all`): `corner_walk` round the end of a wall 3 blocks high (the
+  route turns at block corners), `trot_out` and `trot_wheel` (the goal moved behind it at a trot, about 150 degrees, as a
+  hunter wheels after a dodging calf), `gallop` (put facing its way, left to settle, then a gallop or the buffalo's
+  charge from standing and its stop on reaching the goal). The paces are `gait_changes.film`'s.
+- **`python tools/turn_report.py <scene> [...] [--animal name]`** reads every recording of a film and writes
+  `turn_report.txt`: the heading's rate by clip, the straight going's feet, each turn (ticks, strides of its gait, angle,
+  top rate, speed, its planted feet's slide by the one feet rule), the route's corners and the ticks between them,
+  starts and stops; then each gait against the rule above. Gaits are the plan's `gaits` (the order's, then those used by
+  name: the lioness's stalk); turns, starts and stops in clips that are not gaits (a posture placed at a kill) are left
+  out and counted. Not judged (my picks): a stretch's first 3 ticks after ticks not recorded when the animal moved
+  meanwhile (the drawing catching up, `recording.CATCH_UP`), 10 ticks after a teleport (the bench's `tp`: the lioness
+  was drawn sliding 1.4 blocks in 3 ticks, 6 ticks after it). Self-test
+  (`a_turn_a_start_and_a_stop_are_measured_and_steering_and_a_gap_are_not`): a made-up walk with one 60 degree turn
+  (a quieter tick inside), steering of 10 degrees, a gap with a 40 degree jump across it, one start, one stop; its first
+  run caught the tool reading the unknown speed after a gap as standing (a start that was not there).
+- **The hold filmed at last (BUGS 449 fixed):** `tools/film/lion_hunt.film` waits with `until ... freeze` (the game
+  frozen on its own side on the tick the facts read so) for the fight, the hold and the feast. Re-filmed: the rush (game
+  ticks 2926 to 2986) and the hold (2985 to 3065) recorded tick by tick with nothing missing between; the first grip is
+  lioness 3's leap-bite at 2926, the three lionesses hold till about 3030.
+**The numbers** (`run-film/screenshots/turn_lioness/turn_report.txt`, `turn_buffalo/`, `lion_hunt/`; strides are of the
+clip it was in, at the play speed it played):
+| | turns (every 10 s of moving) | the middle turn | the longest | planted feet in turns, against straight going (px a tick) |
+|---|---|---|---|---|
+| lioness, bench | 10 (5.2) | walk 7 ticks = 0.28 strides, trot 3 = 0.19, gallop 7 = 0.64 (one) | 115 degrees in 7 ticks (walk, 0.48 strides) | walk 2.29 / 0.02, trot 1.61 / 0.04, gallop 2.55 / 0.10 |
+| buffalo cow, bench | 10 (3.8) | walk 4 ticks = 0.27, trot 3 = 0.24, charge 6 = 1.07 (two: 0.23, 1.07) | 111 degrees in 10 ticks (walk, 0.83 strides) | walk 2.52 / 0.04, trot 1.54 / 0.04, charge 2.42 / 0.05 |
+| lionesses, the hunt (minds on, from the stalk) | 6 to 8 each (2.2 to 3.0) | stalk 4 ticks = 0.10 to 0.13 | 71 degrees in 9 ticks (stalk, 0.42) | stalk 1.62 to 2.32 / 0.00 to 0.01 |
+| the calf, the hunt (dodging) | 5 (19.6) | 6 to 8 ticks = 0.22 to 0.91 | 106 degrees in 8 ticks (trot, 0.91) | 2.4 to 4.6 (no straight going recorded) |
+- **How fast:** the heading turns at most 20.6 (lioness) and 21.0 (buffalo) degrees a tick, `HeavyTurn`'s cap; a turn's
+  top rate is mostly 7 to 15. Every planted foot-tick inside a turn was over the feet rule's slide (0.15 px a tick).
+- **The route's corners** (the heading of its travel): 20 to 80 degrees over 2 to 5 ticks; round the wall's end the
+  lioness's route zigzags (+44, -46, -22 degrees within 6 ticks); from one corner to the next a middle of 17 ticks
+  (lioness) and 38 (buffalo), as few as 2. The plan's named risk is real: a corner is a turn of a fifth of a stride.
+- **Starts and stops:** the lioness's walk start 5 ticks (0.20 strides, its feet 1.96 px a tick, part of it BUGS 486's
+  gallop legs), her gallop start 7 ticks (0.69, feet 1.90, top 7.75), her gallop stop 8 ticks (0.81, feet 1.70); the
+  buffalo's walk starts 6 ticks (0.39, feet 0.11), its charge start 7 ticks (1.26 strides of its charge clip played
+  at 2.5, feet 1.45, top 4.38), its charge stop 8 ticks (1.42, feet 0.45, top 1.61), its walk stop 12 ticks (0.79,
+  feet 0.25); in the hunt the lionesses' stalk starts 4 to 7 ticks (0.11 to 0.21), the elder's gallop stop 25 ticks
+  (2.08) with her feet sliding 5.05 px a tick (a skid), the calf's starts and stops 4 to 16 ticks, feet 1.7 to 3.2.
+- **Found on the way:** BUGS 486, a start from standing plays a faster gait's legs for its first ticks (the stride kept
+  while standing).
+**The pick, by the rule (to confirm with the user before step 5):**
+- **Turns: A, a turn as a move.** The planted feet slide visibly in every turn of every gait, 15 to 100 times the
+  straight going's, so clips (a live bend cannot fix feet). The middle turn is 3 to 7 ticks, a tenth to a third of a
+  stride, so not clips picked by the turn rate (they would barely start): the turn clip carries its own turn over its
+  length and the game hands it the heading. **What it means for step 5 (my reading, to measure there first):** a turn
+  then lasts about a stride instead of 3 to 7 ticks, so the body arcs where it pivots now; the route's corners (2 to
+  5 ticks, some 2 ticks apart) must be followed by an animal that turns slower, and a slow turner can miss the route's
+  next point and circle it (Minecraft's own trouble with slow turners). Step 5 builds it on the lioness and films the
+  corner walk again before anything else.
+- **Starts and stops: A, clips that carry their own travel.** The walk and stalk starts reach speed in under half a
+  stride (0.11 to 0.39), and the gallop and charge starts and stops, though 0.7 to 2 strides long, slide their planted
+  feet visibly (1.45 to 5 px a tick); only the buffalo's walk and charge stops stay under the visible line.
+- **Videos for the user's eye** (`references/replay/video/`, part B's `replay_video.py`, above and side, real speed
+  then a quarter): `turn_lioness_corner_walk.mp4`, `turn_lioness_trot_wheel.mp4`, `turn_lioness_gallop_start_stop.mp4`,
+  `turn_buffalo_corner_walk.mp4`, `turn_buffalo_trot_wheel.mp4`, `turn_buffalo_charge_start_stop.mp4`,
+  `lion_hunt_rush_and_hold.mp4` (lioness 3, ticks 2920 to 3065), `feast_bench_lioness.mp4`. Claude judged the same
+  moments as picture strips (`replay_strips.py`).
+
 ### Not in phase 3
 - **Part A's leftovers, new clips (for the animation rework):** the `cling` (a lioness on a walking cow's haunch), the
   drag (idea 42), forepaws holding the carcass; the looks bugs 466 (a let-go buffalo's tail flick), 467 (lions in each
