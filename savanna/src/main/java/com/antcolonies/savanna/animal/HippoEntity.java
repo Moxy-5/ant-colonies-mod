@@ -658,8 +658,10 @@ public class HippoEntity extends PathfinderMob implements GeoEntity, HasLife {
         chain.place();
         double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
         if (moved > 0.004) {
+            // a start from standing takes its real first move: a stride kept from the last run would draw its first ticks
+            // on a faster gait's legs (BUGS 486)
+            stride = tickCount - movedTick > WALK_HOLD ? moved : stride + (moved - stride) * 0.5;
             movedTick = tickCount;
-            stride += (moved - stride) * 0.5;
         }
         if (level().isClientSide) {
             splashes();

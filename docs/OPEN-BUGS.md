@@ -10,8 +10,8 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 23 |
-| In the game: C, small or rare | 56 |
+| In the game: B, it looks or plays wrong | 22 |
+| In the game: C, small or rare | 55 |
 | Waiting for your call | 27 |
 | Behind the scenes (code review) | 204 |
 | Tool faults | 7 |
@@ -23,7 +23,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (23)
+## B: it looks or plays wrong (22)
 
 A player will likely see it, and the game goes on.
 
@@ -39,7 +39,6 @@ A player will likely see it, and the game goes on.
 - **452** Some raids still reach termites they can smell but not get at (shut in under ground or wood beside an open gallery): the ants search 15 seconds and go home empty.
 - **478** A Matabele colony can keep raiding one termite spot where it never catches anything, because the scouts keep finding it again as new, and starve.
 - **483** At a raid nearly every raider chases the same single termite, which runs off down its tunnel, so the raid catches little and the termite soldiers win.
-- **493** In the hunt a lioness leaps at the calf three times in a row, even after it is down, before she pins it.
 - **R3-38** A Matabele that lost a leg has all six again after it goes into the nest out of sight and comes out. *(half fixed)*
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R4-26** A bullfrog (or a land animal later) caught by a crocodile hangs upright and still while the crocodile rolls it.
@@ -51,7 +50,7 @@ A player will likely see it, and the game goes on.
 - **R5-75** A full mound keeps about 6 feeding spots at branches where 10 to 15 were chosen for a big colony, so there are fewer by-day places for the Matabele scouts to find; and its galleries stop at about 35 blocks out, not the 50 in the species file.
 - **R8-3** Likely, not proven: with a biome mod that is a data pack (Terralith, say) its biomes may not appear at all.
 
-## C: small or rare (56)
+## C: small or rare (55)
 
 Hard to notice, or it needs an unusual case.
 
@@ -75,7 +74,6 @@ Hard to notice, or it needs an unusual case.
 - **466** When lions let a buffalo go, its tail and ears snap to a new place in a moment as it starts to get up.
 - **467** At a kill, lions feeding side by side push legs and manes a little into each other, and the full ones lying nearby can lie into a feeder's tail.
 - **479** The Nile monitor's climb up and down a block shuffles its feet along the ground and lets them slide while it pushes itself up; seen in the new offline video, for the animation rework.
-- **486** A lion or buffalo setting off at a walk flashes its gallop or charge legs for a moment first.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.

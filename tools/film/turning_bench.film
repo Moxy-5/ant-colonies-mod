@@ -11,12 +11,14 @@
 # Two scenes, so each walker's recording (body.jsonl.gz) has its own folder. The paces are gait_changes.film's.
 #   ./gradlew runFilm -PfilmScene=tools/film/turning_bench.film   pictures in run-film/screenshots/turn_lioness/, turn_buffalo/
 #   python tools/turn_report.py run-film/screenshots/turn_lioness run-film/screenshots/turn_buffalo
-# The field: -30 to 30 by -24 to 24, the wall at x 0 from z -24 to 0.
+# The field: -30 to 30 by -24 to 24, the wall at x 0 from z -24 to 0. Its air is filled in two halves (2026-11-28): one
+# fill of it (35,868 blocks) was over Minecraft's 32,768 a command and failed, leaving the walkers put down in the grass.
 scene turn_lioness
 cmd time set noon
 cmd weather clear
 lens 50
-cmd fill -30 -61 -24 30 -50 24 minecraft:air
+cmd fill -30 -61 -24 30 -50 0 minecraft:air
+cmd fill -30 -61 1 30 -50 24 minecraft:air
 cmd fill -30 -63 -24 30 -63 24 minecraft:dirt
 cmd fill -30 -62 -24 30 -62 24 minecraft:grass_block
 cmd fill 0 -61 -24 0 -59 0 minecraft:stone
@@ -42,7 +44,8 @@ scene turn_buffalo
 cmd time set noon
 cmd weather clear
 lens 50
-cmd fill -30 -61 -24 30 -50 24 minecraft:air
+cmd fill -30 -61 -24 30 -50 0 minecraft:air
+cmd fill -30 -61 1 30 -50 24 minecraft:air
 cmd fill -30 -63 -24 30 -63 24 minecraft:dirt
 cmd fill -30 -62 -24 30 -62 24 minecraft:grass_block
 cmd fill 0 -61 -24 0 -59 0 minecraft:stone

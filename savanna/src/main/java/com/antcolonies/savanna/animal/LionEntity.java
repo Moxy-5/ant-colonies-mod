@@ -860,8 +860,10 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
         Gaits.Gait fastest = gaits.order().get(gaits.order().size() - 1);
         if (moved > 0.004 && Gaits.perSize(moved, getScale()) <= fastest.madeFor() * fastest.max()) {
+            // a start from standing takes its real first move: a stride kept from the last run would draw its first ticks
+            // on a faster gait's legs (BUGS 486); a move faster than its fastest legs go is a jump of place (BUGS 386)
+            stride = tickCount - movedTick > WALK_HOLD ? moved : stride + (moved - stride) * 0.5;
             movedTick = tickCount;
-            stride += (moved - stride) * 0.5;           // (a move faster than its fastest legs go is a jump of place, BUGS 386)
         }
         if (Math.abs(Mth.wrapDegrees(yBodyRot - yBodyRotO)) > 1.0F) {
             turnedTick = tickCount;                     // a turn in place shows a slow walk (its feet never skate); both sides

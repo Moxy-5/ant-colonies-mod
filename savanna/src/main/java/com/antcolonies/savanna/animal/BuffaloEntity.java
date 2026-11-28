@@ -526,6 +526,11 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         if (doing == now && !(oneShot(now) && doingFor() >= doingTicks(now))) {
             return;
         }
+        if (doing == REST_UP && !grownUp() && down(now) && holders() > 0) {
+            // a calf knocked down and held stays down: pinned (BUGS 493: its own goals got it up while its lioness's
+            // strike played out, so she could not pin it and struck again); let go, it gets up
+            return;
+        }
         doingSince = tickCount;
         entityData.set(DATA_DOING, doing);
         entityData.set(DATA_DOING_ID, entityData.get(DATA_DOING_ID) + 1);
@@ -746,8 +751,10 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         chain.place();
         double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
         if (moved > 0.004) {
+            // a start from standing takes its real first move: a stride kept from the last run would draw its first ticks
+            // on a faster gait's legs (BUGS 486)
+            stride = tickCount - movedTick > WALK_HOLD ? moved : stride + (moved - stride) * 0.5;
             movedTick = tickCount;
-            stride += (moved - stride) * 0.5;
         }
         if (level().isClientSide) {
             attention.tick(this);

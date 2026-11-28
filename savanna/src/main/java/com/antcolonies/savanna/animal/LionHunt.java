@@ -1071,6 +1071,10 @@ public final class LionHunt {
             if (!onFeet() || l.striking()) {
                 return;                                         // (a strike cut short plays out where it was let go)
             }
+            if (BuffaloEntity.down(prey.doing())) {
+                closeIn(prey, now);                             // a prey down is gripped, never leapt at (BUGS 493)
+                return;
+            }
             if (strike(prey, LionEntity.JUMP_SMACK, now)) {
                 return;
             }
@@ -1082,6 +1086,35 @@ public final class LionHunt {
                 repath = 4;
                 l.getNavigation().moveTo(prey, LionEntity.GALLOP);
             }
+        }
+
+        /**
+         * The prey is down (a calf knocked down, a buffalo brought down or lying): it runs in to the free spot nearest it and
+         * grips there from where it stands, with no leap (real lionesses swat and leap at prey on its feet, and grab and
+         * pin one that is down; BUGS 493: a leap at a calf knocked down under it by a mate landed where the calf no longer
+         * was, a miss, and the next leap came at once). It grips once its place is within a jaw's reach
+         * ({@link com.antcolonies.entity.body.Strikes#GRIP}), settling onto it over its blend.
+         */
+        private void closeIn(BuffaloEntity prey, int now) {
+            byte d = l.doing();
+            if (d == LionEntity.STALK || d == LionEntity.FREEZE) {
+                l.setDoing(LionEntity.CALM);
+            }
+            int spot = freeSpot(l, prey);
+            Place p = spot < 0 ? null : placeOn(l, prey, spot);
+            if (p == null) {
+                l.getNavigation().stop();                       // no spot free on it: it waits by it
+                return;
+            }
+            if (HomeGroup.flat(l.position(), p.at().x, p.at().z) > com.antcolonies.entity.body.Strikes.GRIP * l.getScale()) {
+                walkTo(p.at(), LionEntity.GALLOP);
+                return;
+            }
+            l.getNavigation().stop();
+            s.holdSpot = spot;
+            s.holding = true;
+            s.struck = true;                                    // no strike to wait for: it grips from now
+            hold(prey, now);
         }
 
         /** A strike when its place on the prey is within the strike's reach ({@link #strikeSpot}); false: none now. */

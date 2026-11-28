@@ -330,6 +330,23 @@ clip it was in, at the play speed it played):
   stride (0.11 to 0.39), and the gallop and charge starts and stops, though 0.7 to 2 strides long, slide their planted
   feet visibly (1.45 to 5 px a tick); only the buffalo's walk and charge stops stay under the visible line.
 - **Neon's input (2026-11-28, `docs/HANDOFF.md`, "Ready for Claude"; merged from `neon/studio`):** starts and stops A, for the fast gaits only (`gallop_start`, `gallop_stop`, `charge_start`, `charge_stop`; its live `stop_pitch` and `accel_stride` dropped), walk and stalk ones skipped once BUGS 486 is fixed; turns a mix: A (turn moves) for sharp turns and wheels (about 60 to 75 degrees or more), and a small live curve with an inward lean (its `turn_curve`, `turn_lean`, one cap a plan) for gentler turns and the routes' zigzags, because a turn move on a 20 to 45 degree corner would circle the route's points; and what A needs in the makers: `on_path_stride` (each foot held at its touchdown through its stance), a yaw column in the path note, `turn_path`, `plant_world`, the checker and the video maker applying the yaw, one side authored and mirrored. It also saw BUGS 493 (`jump_smack` three times in a row). **My reading:** agreed on all of A and on the makers list (it is what A needs). Two corrections to the gentle-turn curve: it is foot-safe only on the neck, head and tail, because the legs hang from the spine (the lioness's front legs from `chest`, her hind legs from `hips` under `waist`), so a yaw bend along them swings the planted feet (M1 again); and it hides the stiff look but not the skid, while the bench's everyday 20 to 50 degree turns slide the feet 1.5 to 2.5 px a tick, as visibly as the wheels. So: (1) BUGS 486 fixed first; (2) step 5 builds the makers list and the lioness's turn moves for sharp turns, the game picking one by the route's angle (Neon's 60 to 75 degrees, one number in the plan, set by the bench); the bench re-filmed (wheel and corner walk: no circling); (3) gentle turns decided again with those numbers: the neck-and-tail curve alone, or turn moves for them too; (4) step 6 the gallop and charge starts and stops, the walk and stalk ones only if their feet still slide after 486. **Waiting for the user's yes.**
+- **BUGS 486 fixed, the starts re-filmed (2026-11-28, branch `claude/lion-bugs-486-493-579055`; for step 6):** a start
+  from standing now takes its real first move as its stride, and the bench's air fill (over Minecraft's block limit, so
+  the walkers stood in the grass) is split in two. New numbers (`turn_report.py`, the re-filmed bench):
+  | start | before (the stale stride) | after |
+  |---|---|---|
+  | lioness, walk | 5 ticks, 0.20 strides; clips gallop > trot > walk; feet 1.96 px a tick (top 4.51) | 4 ticks, 0.14 strides; clips walk; feet 2.77 (top 4.76), 16 of 17 planted foot-ticks sliding |
+  | buffalo cow, walk (corner walk) | 27 ticks, 1.85 strides; clips charge > trot > walk; feet 0.41 (top 4.71) | 4 ticks, 0.24 strides; clips walk; feet 3.80 (top 4.44), 14 of 18 sliding |
+  | buffalo cow, walk (the other) | 6 ticks, 0.39; feet 0.11 | 7 ticks, 0.45; feet 0.10 (top 0.21), 4 of 20 |
+  | lioness, gallop | 7 ticks, 0.69 strides; clips gallop; feet 1.90 (top 7.75) | 5 ticks to 90% speed, 0.59 strides of trot; clips idle > trot (then gallop); feet 0.90 (top 7.05) |
+  | buffalo cow, charge | 7 ticks, 1.26 strides; clips charge; feet 1.45 (top 4.38) | 8 ticks, 1.37 strides; clips walk > trot > charge; feet 2.28 (top 4.87) |
+  Stops: the lioness's gallop stop 7 ticks, 0.59 strides, feet 1.16 (top 4.89); the cow's charge stop 8 ticks, 1.46,
+  feet 0.33; her walk stops 16 ticks (1.08, feet 0.36) and 1 tick. **What it says for step 6:** the walk starts now show
+  walk legs from their first tick but still slide their planted feet visibly in two of three (2.8 and 3.8 px a tick over
+  4 ticks: the body speeds up faster than the legs' first steps), so walk starts are not settled by 486 alone; the
+  gallop and charge starts now pass through the slower gaits as a real start does, still sliding (0.9 and 2.3). The
+  stalk starts were not re-filmed (the hunt's are 4 to 7 ticks, judged in step 6). Also from the hunt (BUGS 493's fix):
+  a lioness running in to grip a downed calf slides her feet up to 7.4 px a tick as she settles onto her spot.
 - **Videos for the user's eye** (`references/replay/video/`, part B's `replay_video.py`, above and side, real speed
   then a quarter): `turn_lioness_corner_walk.mp4`, `turn_lioness_trot_wheel.mp4`, `turn_lioness_gallop_start_stop.mp4`,
   `turn_buffalo_corner_walk.mp4`, `turn_buffalo_trot_wheel.mp4`, `turn_buffalo_charge_start_stop.mp4`,
