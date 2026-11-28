@@ -10,7 +10,7 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 15 |
+| In the game: B, it looks or plays wrong | 16 |
 | In the game: C, small or rare | 57 |
 | Waiting for your call | 27 |
 | Behind the scenes (code review) | 204 |
@@ -23,7 +23,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (15)
+## B: it looks or plays wrong (16)
 
 A player will likely see it, and the game goes on.
 
@@ -36,6 +36,7 @@ A player will likely see it, and the game goes on.
 - **378** A buffalo calf's feet slide when it runs with the herd.
 - **452** The raid's judge now counts only termites a raider can get into the cell of, and majors may bite mud open from beside it under a roof; still, now and then raiders try one after another for a termite the judge calls easy to reach and find no way, and the attack ends empty. *(half fixed)* *(half fixed)*
 - **491** In a soak a full termite mound beside a Matabele nest whose raids worked lost half its workers in three days; whether the termites should hold up better is a balance call.
+- **497** A Matabele colony with one termite mound in reach can give up its only raid spot after two empty raids and starve; seen once in four colonies in the soak of the combined fixes.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
 - **R5-59** A server that gets slower beside grown termite mounds whose web has used up its length while known logs or hay lie farther out, the usual state of a grown colony. Not measured. *(half fixed)*

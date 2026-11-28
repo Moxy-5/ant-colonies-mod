@@ -1,0 +1,178 @@
+The combined soak of `claude/review-fix-b10` (2026-11-28): the three b10 batches together (BUGS 483, 452, 361, R5-56; 478, R5-75 at 14 spots, 416, R3-38; the animal looks). Same 4 seeds as the b8 and b10 soaks.
+
+Summary (main session): Matabele colonies on the last day 33, 79, 3, 47 (b8: 34, 90, 36, 50; raid branch alone 35, 82, 36, 42; spots branch alone 18, 91, 30, 43). Termite colonies 221, 100, 216, 198. Termites on the pile from watched raids: 110 (server 1 18, server 2 58, server 3 10, server 4 24; raid branch alone 101, spots branch alone 238, b8 186). Lines "past the leash": 215 (202 of them server 2's big colony; raid branch alone 65, b8 397).
+Server 3's colony starved on day 5 (36 to 3): "0 percent fed", its raids had brought 10 and 6 termites in four days, and the place by the one termite mound in reach was given up after two empty checks (BUGS 478's fix) though a scout rated it worth a raid. BUGS 497.
+
+Soak run: 4 servers, 5 game day(s) each, Sat Nov 28 11:34:19 PST 2026
+
+=== server 1 (seed 8675309) ===
+Soak report, seed 8675309
+Game days: 5.00 of 5 asked; restarts: 4
+Place: 2048, 2048
+Watched at the start:
+  megaponera_analis 437efaf1 at 2108, 80, 2106, 40 members
+  macrotermes 335648f1 at 2051, 72, 2140, 218 members
+Watched now:
+  megaponera_analis 437efaf1 at 2108, 80, 2106, 33 members
+  macrotermes 335648f1 at 2051, 72, 2140, 221 members
+Raids started: 8
+Raids ended, by the farthest stage reached: MARCH_HOME 7
+Pokes: trail-dig 2, save-and-load 7, trail-block 4, dig-nest 2, unload 9, kill-raider 1, raid 8,
+Rules broken: 1 (all in soak-breaches.txt, each with its report folder)
+  raider-stuck: 1
+    [day 1.36, 20:43] raider-stuck at 2041, 72, 2148: 1 raider(s) stuck: 541f2669 told to 2061, 72, 2144 (20 off), still 30 s (report reports/2026-11-28_11-16-14-raider-stuck)
+Ms a tick (one line a game minute, in soak-ticks.txt): lowest 0.07, middle 6.56, highest 18.34; first [day 0.05, 13:14] 5.37 ms a tick, 130 ticks a second, 78 insects; last [day 4.97, 11:22] 7.68 ms a tick, 178 ticks a second, 95 insects
+Slow things (B5; one line a game day in soak-trend.txt):
+  ms a tick: 8.09 the first 2 day(s), 6.06 the last 2
+  saves: 1398 kB on day 1, 1299 kB halfway, 1297 kB on the last day (-0.2 percent a day in the last half)
+  real insects in the world: 0 on day 1, 102 on the last day
+  strays folded in (stuck 3 minutes out of sight): 0
+  colony 437efaf1: 40 members on day 1, 37 on the last day
+  colony 335648f1: 221 members on day 1, 221 on the last day
+Sizes by day (soak-sizes.txt):
+  [day 0.00, 12:02] megaponera_analis 437efaf1 at 2108, 80, 2106, 40 members, save 36 kB; biggest: insideNest 13 kB, mealsInside 6 kB, nestReadyRooms 5 kB, field 1 kB, away 0 kB
+  [day 0.00, 12:02] macrotermes 335648f1 at 2051, 72, 2140, 218 members, save 137 kB; biggest: insideNest 69 kB, field 18 kB, mealsInside 13 kB, knownFood 9 kB, galleries 9 kB
+  [day 1.00, 12:02] megaponera_analis 437efaf1 at 2108, 80, 2106, 40 members, save 60 kB; biggest: away 42 kB, nestReadyRooms 5 kB, raidTrails 1 kB, raidFinds 1 kB, field 1 kB
+  [day 1.00, 12:02] macrotermes 335648f1 at 2051, 72, 2140, 221 members, save 306 kB; biggest: galleries 66 kB, away 61 kB, insideNest 57 kB, newTunnels 27 kB, hiddenTrips 23 kB
+  [day 2.00, 12:02] megaponera_analis 437efaf1 at 2108, 80, 2106, 40 members, save 63 kB; biggest: away 41 kB, nestReadyRooms 5 kB, raidsAway 3 kB, raidTrails 2 kB, field 1 kB
+  [day 2.00, 12:02] macrotermes 335648f1 at 2051, 72, 2140, 220 members, save 359 kB; biggest: hiddenTrips 76 kB, galleries 70 kB, away 56 kB, insideNest 55 kB, newTunnels 27 kB
+  [day 3.00, 12:02] megaponera_analis 437efaf1 at 2108, 80, 2106, 40 members, save 18 kB; biggest: nestReadyRooms 5 kB, raidTrails 1 kB, field 1 kB, nestLife 0 kB, away 0 kB
+  [day 3.00, 12:02] macrotermes 335648f1 at 2051, 72, 2140, 220 members, save 227 kB; biggest: galleries 70 kB, insideNest 56 kB, newTunnels 27 kB, field 24 kB, knownFood 10 kB
+  [day 4.00, 12:02] megaponera_analis 437efaf1 at 2108, 80, 2106, 37 members, save 21 kB; biggest: nestReadyRooms 5 kB, raidTrails 2 kB, raidFinds 1 kB, raidMissed 1 kB, field 1 kB
+  [day 4.00, 12:02] macrotermes 335648f1 at 2051, 72, 2140, 221 members, save 227 kB; biggest: galleries 70 kB, insideNest 56 kB, newTunnels 27 kB, field 25 kB, knownFood 10 kB
+  [day 5.00, 12:01] megaponera_analis 437efaf1 at 2108, 80, 2106, 33 members, save 22 kB; biggest: nestReadyRooms 5 kB, raidTrails 2 kB, raidFinds 1 kB, raidMissed 1 kB, field 1 kB
+  [day 5.00, 12:01] macrotermes 335648f1 at 2051, 72, 2140, 221 members, save 241 kB; biggest: galleries 71 kB, insideNest 54 kB, newTunnels 27 kB, field 25 kB, hiddenTrips 12 kB
+
+=== server 2 (seed 20261105) ===
+Soak report, seed 20261105
+Game days: 5.00 of 5 asked; restarts: 4
+Place: 18656, 2240
+Watched at the start:
+  megaponera_analis 37d90ff3 at 18634, 80, 2291, 92 members
+  macrotermes 9f3a286f at 18696, 72, 2294, 134 members
+Watched now:
+  megaponera_analis 37d90ff3 at 18634, 80, 2291, 79 members
+  macrotermes 9f3a286f at 18696, 72, 2294, 100 members
+Raids started: 14 (1 out now)
+Raids ended, by the farthest stage reached: REGROUP 1, MARCH_HOME 10
+Pokes: trail-dig 4, save-and-load 4, dig-nest 5, trail-block 3, unload 3, kill-raider 3, raid 7,
+Rules broken: 27 (all in soak-breaches.txt, each with its report folder)
+  not-stuck: 10
+    [day 1.38, 17:16] not-stuck at 18687, 70, 2316: 3 insect(s) with a route but not moving for 30 s or more: matabele_major bac916c5 at 18687, 70, 2316, matabele_major e9b6397c at 18687, 69, 2315, matabele_major 70386471 at 18687, 70, 2315 (report reports/2026-11-28_11-22-10-not-stuck)
+    [day 1.38, 17:18] not-stuck at 18687, 70, 2316: 8 insect(s) with a route but not moving for 30 s or more: matabele_major b9482e30 at 18687, 70, 2316, matabele_major bac916c5 at 18687, 70, 2316, matabele_major e9b6397c at 18687, 70, 2315, matabele_major 70386471 at 18687, 69, 2315, matabele_major 3d0001d6 at 18687, 70, 2315, matabele_major 133cc506 at 18687, 69, 2315, matabele_major 9e49e650 at 18687, 69, 2315, matabele_major 4173b858 at 18687, 69, 2315
+    [day 1.40, 17:48] not-stuck at 18687, 70, 2315: 1 insect(s) with a route but not moving for 30 s or more: matabele_major 4173b858 at 18687, 70, 2315
+  home-by-night: 1
+    [day 0.71, 01:08] home-by-night at 18677, 70, 2301: 1 Matabele out at 1:08, not walking home: 0f87908b at 18677, 70, 2301 (report reports/2026-11-28_11-19-05-home-by-night)
+  raider-stuck: 15
+    [day 0.68, 00:31] raider-stuck at 18677, 70, 2301: 1 raider(s) stuck: 0f87908b going home (left outside with nothing to do there), still 60 s (report reports/2026-11-28_11-18-58-raider-stuck)
+    [day 0.73, 01:36] raider-stuck at 18677, 70, 2307: 1 raider(s) stuck: 3c373ed2 going home (left outside with nothing to do there), still 79 s
+    [day 0.75, 02:14] raider-stuck at 18680, 70, 2302: 1 raider(s) stuck: a6704d42 told to 18667, 72, 2303 (13 off), still 30 s
+  not-in-a-block: 1
+    [day 1.05, 09:20] not-in-a-block at 18634, 69, 2295: matabele_major dadf617b inside Air for 4 s (report reports/2026-11-28_11-20-56-not-in-a-block)
+Ms a tick (one line a game minute, in soak-ticks.txt): lowest 0.08, middle 7.43, highest 16.94; first [day 0.05, 09:25] 13.23 ms a tick, 71 ticks a second, 131 insects; last [day 5.00, 08:10] 5.92 ms a tick, 122 ticks a second, 139 insects
+Slow things (B5; one line a game day in soak-trend.txt):
+  ms a tick: 9.54 the first 2 day(s), 8.30 the last 2
+  saves: 2318 kB on day 1, 2357 kB halfway, 2363 kB on the last day (0.3 percent a day in the last half)
+  real insects in the world: 138 on day 1, 136 on the last day
+  strays folded in (stuck 3 minutes out of sight): 0
+  colony 37d90ff3: 87 members on day 1, 79 on the last day
+  colony 9f3a286f: 129 members on day 1, 101 on the last day
+Sizes by day (soak-sizes.txt):
+  [day 0.00, 08:13] megaponera_analis 37d90ff3 at 18634, 80, 2291, 92 members, save 54 kB; biggest: insideNest 31 kB, mealsInside 6 kB, nestReadyRooms 5 kB, field 1 kB, away 0 kB
+  [day 0.00, 08:13] macrotermes 9f3a286f at 18696, 72, 2294, 134 members, save 102 kB; biggest: insideNest 43 kB, galleries 14 kB, field 11 kB, mealsInside 10 kB, knownFood 4 kB
+  [day 1.00, 08:13] megaponera_analis 37d90ff3 at 18634, 80, 2291, 87 members, save 27 kB; biggest: nestReadyRooms 5 kB, insideNest 3 kB, raidFinds 2 kB, raidTrails 2 kB, mealsInside 1 kB
+  [day 1.00, 08:13] macrotermes 9f3a286f at 18696, 72, 2294, 129 members, save 178 kB; biggest: galleries 73 kB, insideNest 26 kB, newTunnels 24 kB, field 16 kB, mealsInside 6 kB
+  [day 2.00, 08:13] megaponera_analis 37d90ff3 at 18634, 80, 2291, 84 members, save 37 kB; biggest: nestReadyRooms 5 kB, raidsAway 5 kB, raidTrails 4 kB, raidFinds 3 kB, insideNest 3 kB
+  [day 2.00, 08:13] macrotermes 9f3a286f at 18696, 72, 2294, 136 members, save 183 kB; biggest: galleries 75 kB, insideNest 29 kB, newTunnels 24 kB, field 16 kB, mealsInside 6 kB
+  [day 3.00, 08:13] megaponera_analis 37d90ff3 at 18634, 80, 2291, 78 members, save 24 kB; biggest: nestReadyRooms 5 kB, raidTrails 3 kB, raidFinds 1 kB, raidMissed 1 kB, field 1 kB
+  [day 3.00, 08:13] macrotermes 9f3a286f at 18696, 72, 2294, 104 members, save 178 kB; biggest: galleries 77 kB, newTunnels 24 kB, insideNest 18 kB, field 16 kB, danger 7 kB
+  [day 4.00, 08:13] megaponera_analis 37d90ff3 at 18634, 80, 2291, 79 members, save 24 kB; biggest: nestReadyRooms 5 kB, raidFinds 2 kB, raidMissed 1 kB, insideNest 1 kB, raidTrails 1 kB
+  [day 4.00, 08:13] macrotermes 9f3a286f at 18696, 72, 2294, 101 members, save 186 kB; biggest: galleries 82 kB, newTunnels 24 kB, insideNest 17 kB, field 17 kB, danger 8 kB
+  [day 5.00, 08:12] megaponera_analis 37d90ff3 at 18634, 80, 2291, 79 members, save 30 kB; biggest: nestReadyRooms 5 kB, raidsAway 5 kB, raidFinds 2 kB, raidTrails 2 kB, insideNest 1 kB
+  [day 5.00, 08:12] macrotermes 9f3a286f at 18696, 72, 2294, 100 members, save 188 kB; biggest: galleries 83 kB, newTunnels 24 kB, field 17 kB, insideNest 16 kB, danger 7 kB
+
+=== server 3 (seed 424242) ===
+Soak report, seed 424242
+Game days: 5.00 of 5 asked; restarts: 4
+Place: 31264, 1536
+Watched at the start:
+  megaponera_analis e865c010 at 31220, 77, 1448, 40 members
+  macrotermes 525786c2 at 31188, 72, 1495, 185 members
+Watched now:
+  megaponera_analis e865c010 at 31220, 77, 1448, 3 members
+  macrotermes 525786c2 at 31188, 72, 1495, 216 members
+Raids started: 7
+Raids ended, by the farthest stage reached: MARCH_HOME 4
+Pokes: trail-dig 4, save-and-load 8, trail-block 1, unload 8, raid 18,
+Rules broken: 5 (all in soak-breaches.txt, each with its report folder)
+  not-stuck: 1
+    [day 1.79, 15:44] not-stuck at 31202, 69, 1496: 1 insect(s) with a route but not moving for 30 s or more: termite_worker 36988559 at 31202, 69, 1496 (report reports/2026-11-28_11-24-14-not-stuck)
+  raider-stuck: 4
+    [day 0.72, 13:52] raider-stuck at 31186, 71, 1469: 18 raider(s) stuck: 2540a2dc told to 31194, 72, 1468 (8 off), still 30 s; 2e0052c1 told to 31194, 72, 1468 (8 off), still 30 s; 96dc6f37 told to 31194, 72, 1468 (8 off), still 30 s; 0f3d4a85 told to 31194, 72, 1468 (9 off), still 30 s; df0e3b3a told to 31194, 72, 1468 (5 off), still 30 s; 0b15720c told to 31194, 72, 1468 (9 off), still 30 s; a8bd3e51 told to 31197, 72, 1465 (9 off), still 30 s; 22768ee9 told to 31195, 71, 1471 (7 off), still 30 s; 80adb633 told to 31197, 71, 1470 (10 off), still 30 s; 0af8bca5 told to 31194, 72, 1468 (8 off), still 30 s; 2fbfc10e told to 31198, 71, 1467 (9 off), still 30 s; 00ee9afe told to 31194, 72, 1468 (8 off), still 30 s; dda70aed told to 31196, 71, 1470 (8 off), still 30 s; c59815cd told to 31199, 71, 1467 (10 off), still 30 s; c5d3e261 told to 31194, 72, 1468 (8 off), still 30 s; ff7dd7f1 told to 31194, 71, 1470 (6 off), still 30 s; aac01139 told to 31194, 72, 1468 (9 off), still 30 s; 61db2192 told to 31194, 72, 1468 (8 off), still 30 s (report reports/2026-11-28_11-21-31-raider-stuck)
+    [day 0.77, 15:12] raider-stuck at 31186, 70, 1469: 9 raider(s) stuck: bd9dea91 going home (the march home's time ran out), still 87 s; 96dc6f37 going home (the march home's time ran out), still 136 s; 03ea1b01 going home (a carrier with no way to the prey pile), still 89 s; 0f3d4a85 going home (hurt: fights no more), still 128 s; df0e3b3a going home (the march home's time ran out), still 111 s; 00ee9afe going home (the march home's time ran out), still 101 s; 7684cb81 going home (a carrier with no way to the prey pile), still 116 s; aac01139 going home (the march home's time ran out), still 102 s; 644c420f going home (a carrier with no way to the prey pile), still 90 s
+    [day 0.77, 15:13] raider-stuck at 31187, 69, 1463: 1 raider(s) stuck: 0f3d4a85 going home (hurt: fights no more), still 129 s
+Ms a tick (one line a game minute, in soak-ticks.txt): lowest 0.07, middle 5.11, highest 13.81; first [day 0.05, 21:56] 6.73 ms a tick, 134 ticks a second, 91 insects; last [day 5.00, 20:37] 3.05 ms a tick, 280 ticks a second, 65 insects
+Slow things (B5; one line a game day in soak-trend.txt):
+  ms a tick: 6.26 the first 2 day(s), 4.43 the last 2
+  saves: 1972 kB on day 1, 2098 kB halfway, 2104 kB on the last day (0.3 percent a day in the last half)
+  LOOK: real insects in the world: 92 on day 1, 0 on the last day
+  strays folded in (stuck 3 minutes out of sight): 0
+  colony e865c010: 37 members on day 1, 36 on the last day
+  colony 525786c2: 190 members on day 1, 208 on the last day
+Sizes by day (soak-sizes.txt):
+  [day 0.00, 20:44] megaponera_analis e865c010 at 31220, 77, 1448, 40 members, save 35 kB; biggest: insideNest 13 kB, mealsInside 6 kB, nestReadyRooms 4 kB, field 1 kB, away 0 kB
+  [day 0.00, 20:44] macrotermes 525786c2 at 31188, 72, 1495, 185 members, save 112 kB; biggest: insideNest 59 kB, field 13 kB, mealsInside 12 kB, knownFood 6 kB, galleries 6 kB
+  [day 1.00, 20:44] megaponera_analis e865c010 at 31220, 77, 1448, 37 members, save 17 kB; biggest: nestReadyRooms 4 kB, raidTrails 1 kB, field 1 kB, raidFinds 0 kB, nestLife 0 kB
+  [day 1.00, 20:44] macrotermes 525786c2 at 31188, 72, 1495, 190 members, save 178 kB; biggest: galleries 64 kB, insideNest 46 kB, field 14 kB, newTunnels 11 kB, knownFood 7 kB
+  [day 2.00, 20:44] megaponera_analis e865c010 at 31220, 77, 1448, 37 members, save 58 kB; biggest: away 41 kB, nestReadyRooms 4 kB, raidTrails 1 kB, field 1 kB, raidFinds 0 kB
+  [day 2.00, 20:44] macrotermes 525786c2 at 31188, 72, 1495, 200 members, save 247 kB; biggest: galleries 65 kB, away 62 kB, insideNest 49 kB, field 14 kB, newTunnels 11 kB
+  [day 3.00, 20:44] megaponera_analis e865c010 at 31220, 77, 1448, 36 members, save 17 kB; biggest: nestReadyRooms 4 kB, raidTrails 1 kB, field 1 kB, nestLife 0 kB, away 0 kB
+  [day 3.00, 20:44] macrotermes 525786c2 at 31188, 72, 1495, 200 members, save 297 kB; biggest: hiddenTrips 108 kB, galleries 69 kB, insideNest 49 kB, field 14 kB, newTunnels 12 kB
+  [day 4.00, 20:44] megaponera_analis e865c010 at 31220, 77, 1448, 36 members, save 61 kB; biggest: away 38 kB, nestReadyRooms 4 kB, raidsAway 4 kB, raidTrails 2 kB, raidFinds 1 kB
+  [day 4.00, 20:44] macrotermes 525786c2 at 31188, 72, 1495, 208 members, save 253 kB; biggest: galleries 69 kB, away 59 kB, insideNest 52 kB, field 13 kB, newTunnels 12 kB
+  [day 5.00, 20:43] megaponera_analis e865c010 at 31220, 77, 1448, 3 members, save 17 kB; biggest: nestReadyRooms 4 kB, raidTrails 1 kB, raidMissed 1 kB, field 1 kB, nestLife 0 kB
+  [day 5.00, 20:43] macrotermes 525786c2 at 31188, 72, 1495, 216 members, save 232 kB; biggest: galleries 72 kB, insideNest 54 kB, hiddenTrips 30 kB, newTunnels 13 kB, field 13 kB
+
+=== server 4 (seed 1300) ===
+Soak report, seed 1300
+Game days: 5.00 of 5 asked; restarts: 4
+Place: 2048, 2048
+Watched at the start:
+  megaponera_analis 97d82e37 at 2075, 84, 2044, 54 members
+  macrotermes 44a20e67 at 2117, 71, 1994, 189 members
+Watched now:
+  megaponera_analis 97d82e37 at 2075, 84, 2044, 47 members
+  macrotermes 44a20e67 at 2117, 71, 1994, 198 members
+Raids started: 11
+Raids ended, by the farthest stage reached: MARCH_HOME 4, DONE 3
+Pokes: trail-dig 3, save-and-load 6, dig-nest 6, trail-block 4, unload 5, raid 11,
+Rules broken: 7 (all in soak-breaches.txt, each with its report folder)
+  not-stuck: 1
+    [day 0.73, 05:24] not-stuck at 2116, 70, 2018: 1 insect(s) with a route but not moving for 30 s or more: matabele_major 1b44d8af at 2116, 70, 2018 (report reports/2026-11-28_11-15-04-not-stuck)
+  nothing-to-go-for: 1
+    [day 3.22, 17:07] nothing-to-go-for at 2126, 71, 2027: an attack of 36 real raider(s) at 2126, 71, 2027: 0 termite(s) counted there, but their colony feeds there under cover, but in 10 s nobody went for one or picked a breach (report reports/2026-11-28_11-25-14-nothing-to-go-for)
+  raider-stuck: 5
+    [day 0.75, 05:44] raider-stuck at 2116, 70, 2018: 1 raider(s) stuck: 1b44d8af going home (left outside with nothing to do there), still 60 s (report reports/2026-11-28_11-15-08-raider-stuck)
+    [day 0.77, 06:15] raider-stuck at 2119, 72, 2010: 3 raider(s) stuck: 666412cc told to 2107, 72, 2024 (18 off), still 30 s; 14878c74 going home (left outside with nothing to do there), still 60 s; 8d30beda told to 2107, 72, 2024 (19 off), still 30 s
+    [day 0.77, 06:16] raider-stuck at 2117, 68, 2011: 2 raider(s) stuck: 14878c74 going home (left outside with nothing to do there), still 61 s; 8d30beda told to 2108, 72, 2024 (18 off), still 31 s
+Ms a tick (one line a game minute, in soak-ticks.txt): lowest 0.09, middle 8.17, highest 34.77; first [day 0.05, 13:02] 10.52 ms a tick, 85 ticks a second, 105 insects; last [day 4.99, 11:30] 5.74 ms a tick, 160 ticks a second, 114 insects
+Slow things (B5; one line a game day in soak-trend.txt):
+  ms a tick: 9.59 the first 2 day(s), 7.82 the last 2
+  saves: 1519 kB on day 1, 1531 kB halfway, 1486 kB on the last day (-2.9 percent a day in the last half)
+  real insects in the world: 119 on day 1, 116 on the last day
+  strays folded in (stuck 3 minutes out of sight): 0
+  colony 97d82e37: 52 members on day 1, 48 on the last day
+  colony 44a20e67: 196 members on day 1, 199 on the last day
+Sizes by day (soak-sizes.txt):
+  [day 0.00, 11:50] megaponera_analis 97d82e37 at 2075, 84, 2044, 54 members, save 41 kB; biggest: insideNest 18 kB, mealsInside 6 kB, nestReadyRooms 6 kB, field 1 kB, away 0 kB
+  [day 0.00, 11:50] macrotermes 44a20e67 at 2117, 71, 1994, 189 members, save 115 kB; biggest: insideNest 60 kB, mealsInside 12 kB, galleries 10 kB, knownFood 9 kB, field 7 kB
+  [day 1.00, 11:50] megaponera_analis 97d82e37 at 2075, 84, 2044, 52 members, save 21 kB; biggest: nestReadyRooms 6 kB, raidTrails 2 kB, raidFinds 2 kB, field 1 kB, nestLife 0 kB
+  [day 1.00, 11:50] macrotermes 44a20e67 at 2117, 71, 1994, 196 members, save 214 kB; biggest: galleries 65 kB, insideNest 48 kB, newTunnels 27 kB, field 19 kB, hiddenTrips 13 kB
+  [day 2.00, 11:50] megaponera_analis 97d82e37 at 2075, 84, 2044, 52 members, save 20 kB; biggest: nestReadyRooms 6 kB, raidTrails 2 kB, raidFinds 1 kB, field 1 kB, nestLife 0 kB
+  [day 2.00, 11:50] macrotermes 44a20e67 at 2117, 71, 1994, 205 members, save 215 kB; biggest: galleries 71 kB, insideNest 51 kB, newTunnels 28 kB, field 19 kB, knownFood 9 kB
+  [day 3.00, 11:50] megaponera_analis 97d82e37 at 2075, 84, 2044, 52 members, save 24 kB; biggest: nestReadyRooms 6 kB, raidsAway 4 kB, raidFinds 1 kB, raidTrails 1 kB, field 1 kB
+  [day 3.00, 11:50] macrotermes 44a20e67 at 2117, 71, 1994, 209 members, save 263 kB; biggest: galleries 72 kB, insideNest 52 kB, hiddenTrips 43 kB, newTunnels 28 kB, field 19 kB
+  [day 4.00, 11:50] megaponera_analis 97d82e37 at 2075, 84, 2044, 48 members, save 22 kB; biggest: nestReadyRooms 6 kB, raidTrails 5 kB, raidMissed 1 kB, field 1 kB, nestLife 0 kB
+  [day 4.00, 11:50] macrotermes 44a20e67 at 2117, 71, 1994, 199 members, save 216 kB; biggest: galleries 72 kB, insideNest 48 kB, newTunnels 28 kB, field 19 kB, knownFood 9 kB
+  [day 5.00, 11:49] megaponera_analis 97d82e37 at 2075, 84, 2044, 47 members, save 20 kB; biggest: nestReadyRooms 6 kB, raidTrails 1 kB, raidFinds 1 kB, field 1 kB, nestLife 0 kB
+  [day 5.00, 11:49] macrotermes 44a20e67 at 2117, 71, 1994, 198 members, save 217 kB; biggest: galleries 72 kB, insideNest 48 kB, newTunnels 28 kB, field 19 kB, knownFood 9 kB
