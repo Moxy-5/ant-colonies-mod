@@ -13,7 +13,7 @@ for the number there).
 | In the game: B, it looks or plays wrong | 22 |
 | In the game: C, small or rare | 55 |
 | Waiting for your call | 27 |
-| Behind the scenes (code review) | 219 |
+| Behind the scenes (code review) | 216 |
 | Tool faults | 7 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *62* |
 
@@ -171,20 +171,13 @@ number and what you want.
 - **R11-22** (the new raid code) Numbers
   - *Your call:* Real ants in one raid. `most_real` is 75, while the project's aim is about 50 to 60 real mobs for a whole colony. Lower it to about 50 (the rest of a big raid goes along as numbers, as now), or keep 75 for the look of a long column? My pick: keep 75 unless you see lag in a big raid; it is your eye that decides.
 
-## Behind the scenes (219)
+## Behind the scenes (216)
 
 Code review findings no player sees: code that will cost us when building on it (speed not yet measured,
 rules in two places, gaps in the checks) and tidy-ups. *Open* means looked at and left for the reason
 given; *half fixed* says what is left; no word means nobody has started it.
 
-### Checks that give a wrong picture (2)
-
-**Round 12, the animation engine** (`docs/reviews/full/round-12-animation-engine.md`)
-
-- **R12-74** Every Motion Studio video holds its moments unevenly, a stutter the game does not have
-- **R12-81** The turn report's speeds and turn rates are taken per picture, not per tick of time, so its start and stop numbers are wrong
-
-### Will cost us when building on it (53)
+### Will cost us when building on it (52)
 
 **Round 1, the colony brain** (`docs/reviews/full/round-01-colony-brain.md`)
 
@@ -298,10 +291,11 @@ given; *half fixed* says what is left; no word means nobody has started it.
   - *Half fixed:* `MoveRider` has the two lessons: its room checks for up, down and out ask for the middle line too (no change for the otter: its feet stand 0.22 blocks out, so the middle is always one of the feet's columns), and a move cut on its ...
 - **R12-75** The footage check compares the video against its own mapping, and a video whose sound outlasts its picture passes
 - **R12-76** The footage is never lined up to a footfall, so the two pictures can sit half a stride apart
-- **R12-82** A strike's start or stop is counted as a gait's
 - **R12-83** The turning bench's air fill is too big, so its walkers stand in the ground
+  - *Half fixed:* each air fill split in two (`turning_bench.film` lines 20 to 21 and 47 to 48) and the bench filmed again. Left: `AFTER_JUMP` decided again on the re-filmed bench.
 - **R12-84** A start or stop cut off by the end of a recorded stretch is reported as whole
 - **R12-85** The turn report's self-test never runs the recording reader
+  - *Half fixed:* R12-81's new self-test runs a made-up `body.jsonl.gz` through the reader, the scene's line and `judge` with two pictures in one tick, a jump back, a picture at 1.0 and a heading across 180. Left: play 2.5 (the stride's play), ...
 
 ### Tidy-ups (164)
 
@@ -521,7 +515,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-534 findings: 293 left (above), 241 done (below). The plan: `docs/plans/code-review.md`.
+534 findings: 290 left (above), 244 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -536,7 +530,7 @@ Faults in the test and film tools, not in the game.
 | 9 | the river hunters | 44 | 19 | 25 |
 | 10 | the river's small life | 19 | 8 | 11 |
 | 11 | the new raid code | 22 | 6 | 16 |
-| 12 | the animation engine | 88 | 35 | 53 |
+| 12 | the animation engine | 88 | 32 | 56 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 
@@ -816,3 +810,6 @@ Faults in the test and film tools, not in the game.
 - **R12-70** (A) The monitor's drawn leg fold turns its right hind foot the wrong way (a Java copy of the swim pose, "kept in step by hand", is out of step)
 - **R12-71** (A) The spot tables and the pair check never see what the game draws on top of the clips, so a throat hold bites the air with every check green
 - **R12-72** (B) The move files have no staleness check (the spot tables do), and their unit test reads only the monitor's
+- **R12-74** (A) Every Motion Studio video holds its moments unevenly, a stutter the game does not have
+- **R12-81** (A) The turn report's speeds and turn rates are taken per picture, not per tick of time, so its start and stop numbers are wrong (BUGS 486)
+- **R12-82** (B) A strike's start or stop is counted as a gait's

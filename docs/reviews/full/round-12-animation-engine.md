@@ -1458,6 +1458,14 @@ such videos (they look at one moment in the middle of each hold).
 **Fix proposed:** `option framerate 60` after every `file` line of the listing (tested: 60 of 60 moments; game
 moments 3 frames each, even; the x4 pass 12 each). Then a check that counts the moments in the mp4 (each a tick's
 picture held its own number of frames).
+**Status (2026-11-28, `claude/review-fix-r12-74-81`): fixed: every picture is read at 60 a second
+(`replay_video.concat`, under `encode`, so every Motion Studio video); each video checks its own timing as it is made:
+each picture's hold counted in the frames ffmpeg encoded (`showinfo` checksums, no compression noise) against its time
+rounded to the frame grid, and the mp4's frame count; a video that fails is refused and not left behind. Self-test
+`every_picture_of_a_video_is_held_for_its_own_time_and_a_stutter_is_caught` (60 moments of 1/60 s, 30 ticks of 3
+frames, uneven game moments; the old listing put back is caught). The eight videos in `references/replay/video/` made
+again from the same recordings and ranges. Not this finding's: `tools/guard_films.py`'s video (the ants' and termites'
+guard films) builds its listing the same way, so it rounds to 1/25 s too.**
 
 ### R12-75 (B, proven): the footage check compares the video against its own mapping, and a video whose sound outlasts its picture passes
 **What is wrong:** `Footage.check` reads three moments out of the mp4 and compares them with `self.frame(rows[k])`,
@@ -1540,6 +1548,16 @@ three reports with the fix: the turns' verdict does not change.
 **Fix proposed:** rows on `tick_at` (one per client tick, its earliest picture), speed and rate divided by
 `clock(row) - clock(previous)` as `recording.feet` and `pace_report` do; the three reports run again and the plan's
 step 4 numbers and the `HISTORY` bullet put right.
+**Status (2026-11-28, `claude/review-fix-r12-74-81`): fixed: one row a client tick (its earliest picture), its game
+tick from the scene's one line laid from every animal in the folder (`turn_report.judged`, as `replay.py`), speed and
+turn rate divided by the time between the two pictures (two under a quarter tick apart give none,
+`recording.MIN_DT`); a turn's angle adds the degrees turned, not the rates. Self-test
+`the_turn_reports_speeds_and_rates_are_per_tick_of_time_whatever_the_pictures_times`, through the real file reader
+and `judge` (the time creeping and jumping back, a tick drawn twice, once at 1.0, server ticks read late or shared, a
+heading across 180); with the division taken out it reads 0.039 for 0.05. Run again: the buffalo walks 0.050 blocks a
+tick; its first start 4 ticks (0.22 strides of trot, feet 2.69); the made-up stop and start at 1114 and 1115 gone; the
+male's 1,417 ticks all there. The verdicts stand (turns A as a move, starts and stops A); the plan's step 4 numbers,
+the BUGS 486 session's table beside them and the `HISTORY` numbers put right (`HISTORY`: a new bullet).**
 
 ### R12-82 (B, proven): a strike's start or stop is counted as a gait's
 **What is wrong:** when the clip at the top-speed end of a start or stop is not a gait, the code falls back to the gait
@@ -1550,6 +1568,10 @@ most played in the stretch (`gait_of`) and keeps the event; the comment says suc
 **Where:** `tools/turn_report.py:328-330`.
 **Fix proposed:** a start or stop whose clip at its top-speed end is not a gait is left out and counted among the left
 out ones.
+**Status (2026-11-28, `claude/review-fix-r12-74-81`): fixed, with R12-81 (its numbers were rewritten the same day): a
+start or stop whose clip at its top-speed end is not a gait is left out and named with its tick (the cow's
+`charge_headbutt` at 3021 and 3035, the lionesses' `jump_smack` and `takedown_pin`, and the stalks that stop in
+`ambush_freeze`, a freeze clip of its own, which the corrected speeds now see).**
 
 ### R12-83 (B, the fill proven, the shove likely): the turning bench's air fill is too big, so its walkers stand in the ground
 **What is wrong:** `cmd fill -30 -61 -24 30 -50 24 minecraft:air` is 61 x 12 x 49 = 35,868 blocks, over Minecraft's
@@ -1566,6 +1588,9 @@ to the session fixing 486).
 reader; the limit checked by the main session (no `commandModificationBlockLimit` in the framework).
 **Fix proposed:** split each fill in two (z -24 to 0, 1 to 24), film again, then decide `AFTER_JUMP` again
 (`recording.CATCH_UP` may be enough).
+**Status (2026-11-28, written by `claude/review-fix-r12-74-81` for the BUGS 486 session, which made the fix on
+`claude/lion-bugs-486-493-579055`): half fixed: each air fill split in two (`turning_bench.film` lines 20 to 21 and 47
+to 48) and the bench filmed again. Left: `AFTER_JUMP` decided again on the re-filmed bench.**
 
 ### R12-84 (B, proven): a start or stop cut off by the end of a recorded stretch is reported as whole
 **What is wrong:** the top speed is taken over whatever ticks the stretch has, so a start whose look-ahead hits the
@@ -1584,6 +1609,10 @@ last picture of a tick, no catch-up or after-teleport skip, no `wrap`, a quiet t
 **Where:** `tools/engine_selftest.py:765-813`.
 **Fix proposed:** a small made-up `body.jsonl.gz` through `Animal` and `judge`: two pictures in one tick, a `pt`
 jump back, play 2.5, a heading across 180, a picture at `pt` 1.0.
+**Status (2026-11-28, `claude/review-fix-r12-74-81`): half fixed: R12-81's new self-test runs a made-up
+`body.jsonl.gz` through the reader, the scene's line and `judge` with two pictures in one tick, a jump back, a picture
+at 1.0 and a heading across 180. Left: play 2.5 (the stride's play), sliding feet through `judge`, the catch-up and
+after-teleport skips.**
 
 ### R12-86 (C, proven): the summary does not apply the plan's rule exactly as written
 **What is wrong:** `spread`'s middle takes the upper value of an even count (the buffalo's two charge turns, 0.23 and

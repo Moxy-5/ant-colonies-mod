@@ -380,9 +380,8 @@ def make(folder, pick, start=None, end=None, cams=('side', 'front', 'above'), sl
         made = time.time() - started
         print(f'wrote {viewer_shot.shown(out)} ({len(rows)} moments, {tick_word}s {t0} to {t1}, {len(cams)} camera{"s" if len(cams) > 1 else ""}, '
               f'{seconds:.1f} s of video, {out.stat().st_size // 1024} KB, made in {made:.0f} s, drawn by {drew})')
-        real = held[:len(rows)]
-        print(f'timing: {len(held)} pictures each held for its own time (checked in the frames encoded); the real-speed '
-              f'pass holds a moment {min(real)} to {max(real)} frames')
+        print(f'timing: {len(held)} pictures each held for its own time, checked in the frames encoded ({FPS // 20} '
+              f'frames a game tick at real speed)')
         ok = check(page, a, cams, rows, out, work) if check_it else True
         if side:                        # its own check, every time: the footage shown where it should be
             starts, lengths = times_of(rows)
