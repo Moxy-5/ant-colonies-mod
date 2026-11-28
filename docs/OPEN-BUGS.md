@@ -10,7 +10,7 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 22 |
+| In the game: B, it looks or plays wrong | 20 |
 | In the game: C, small or rare | 56 |
 | Waiting for your call | 27 |
 | Behind the scenes (code review) | 204 |
@@ -23,7 +23,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (22)
+## B: it looks or plays wrong (20)
 
 A player will likely see it, and the game goes on.
 
@@ -32,18 +32,16 @@ A player will likely see it, and the game goes on.
 - **237** A Nile monitor diving off a bank 2 blocks high: its tail stands straight up the bank's face for about a second.
 - **253** The bullfrog's feet jump at the start of its hops, its hind feet sink into the ground when it sits, and its walk flickers in between hops.
 - **256** Young crocodiles draw their tails and heads deep inside blocks at steps and banks.
-- **361** Matabele that chase termites into the termites' holes and tunnels during an attack can be left with no way back to the column: in the last long run 13 raiders stood in one termite hole till night, and 8 stood half a minute at one place twice (a major walled in by the termites now bites its way out). *(half fixed)* *(half fixed)*
+- **361** Matabele that chase termites into the termites' holes can be left with no way back: a major walled in by the termites bites its way out, and now so do raiders whose only way out a termite soldier holds; still, a raider now and then stands half a minute in a termite gallery with "no route" back. *(half fixed)* *(half fixed)*
 - **378** A buffalo calf's feet slide when it runs with the herd.
 - **416** Ants and termites cannot step onto a low flat piece (a lying mud-crust plate, a carpet, a bottom slab) that hangs a block over the ground; raiders told to stand on one stand 30 seconds.
 - **427** The bullfrog's feet and hands whip the long way round when it climbs out of the water or starts to swim.
-- **452** Some raids still reach termites they can smell but not get at (shut in under ground or wood beside an open gallery): the ants search 15 seconds and go home empty.
+- **452** The raid's judge now counts only termites a raider can get into the cell of, and majors may bite mud open from beside it under a roof; still, now and then raiders try one after another for a termite the judge calls easy to reach and find no way, and the attack ends empty. *(half fixed)* *(half fixed)*
 - **478** A Matabele colony can keep raiding one termite spot where it never catches anything, because the scouts keep finding it again as new, and starve.
-- **483** At a raid nearly every raider chases the same single termite, which runs off down its tunnel, so the raid catches little and the termite soldiers win.
 - **R3-38** A Matabele that lost a leg has all six again after it goes into the nest out of sight and comes out. *(half fixed)*
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R4-26** A bullfrog (or a land animal later) caught by a crocodile hangs upright and still while the crocodile rolls it.
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
-- **R5-56** At a raided feeding spot the termite workers stay in the roofed part of the gallery beside the break, some still feeding, and are stung and carried off one by one; they do not pour back down the gallery while the soldiers hold the opening, as real Macrotermes workers do. *(half fixed)*
 - **R5-59** A server that gets slower beside grown termite mounds whose web has used up its length while known logs or hay lie farther out, the usual state of a grown colony. Not measured. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
@@ -502,7 +500,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-519 findings: 278 left (above), 241 done (below). The plan: `docs/plans/code-review.md`.
+519 findings: 277 left (above), 242 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -510,7 +508,7 @@ Faults in the test and film tools, not in the game.
 | 2 | the legs | 43 | 18 | 25 |
 | 3 | the insect body | 45 | 32 | 13 |
 | 4 | how bodies are drawn | 37 | 32 | 5 |
-| 5 | the termites | 97 | 70 | 27 |
+| 5 | the termites | 97 | 69 | 28 |
 | 6 | the Matabele ants (not raids) | 33 | 29 | 4 |
 | 7 | the giant trees | 36 | 15 | 21 |
 | 8 | the world | 20 | 14 | 6 |
@@ -631,6 +629,7 @@ Faults in the test and film tools, not in the game.
 - **R5-53** (A) Eaten dry grass grows back green and only dries on Minecraft's random ticks, so near a spectator, and far from every player, a colony's grass never becomes food again
 - **R5-54** (A) One gallery block the termites cannot dig stops the whole web from growing, for good
 - **R5-55** (A) A termite alarm never ends while one living enemy insect stays within 4 blocks of it, and it walks along with that enemy
+- **R5-56** (A) Workers in a raided feeding gallery do not run down it, because three rules disagree on what "safe inside" means (BUGS 361, 452, 483)
 - **R5-57** (A) The minors take every real soldier place first, so at night beside a full colony, and whenever a raid's drumming reaches the nest, every real major is sent into the numbers
 - **R5-58** (A) A creature in a gallery puts the hidden termites back, and they go under again on the very next tick, so they blink and slip past it unseen
 - **R5-60** (B) "it rains" is judged two ways along the same night, and in a savanna the two never agree
