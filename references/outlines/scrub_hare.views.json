@@ -1,0 +1,32 @@
+{
+  "length_blocks": 0.8125,
+  "views": {
+    "side": {
+      "box": [
+        20,
+        20,
+        190,
+        205
+      ],
+      "head": "right"
+    },
+    "top": {
+      "box": [
+        20,
+        205,
+        190,
+        290
+      ],
+      "head": "right"
+    },
+    "front": {
+      "box": [
+        190,
+        20,
+        275,
+        205
+      ]
+    }
+  },
+  "made_by": "python tools/workshop.py outline scrub_hare (from references/outlines/scrub_hare.json)"
+}

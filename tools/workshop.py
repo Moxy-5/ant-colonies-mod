@@ -502,13 +502,15 @@ def outline_page(animal):
             scores[view] = {"cover": round(cover, 4), "inside": round(inside, 4)}
             score = (f'<p class="score"><b>{cover:.0%}</b> of the picture covered by the outline, <b>{inside:.0%}</b> of '
                      f'the outline inside the picture (grey both, blue picture only, red outline only)</p>'
-                     f'<img class="diff" src="{uri(diff)}" alt="difference">')
+                     f'<img class="diff" src="{uri(diff)}" alt="difference" '
+                     f'style="width:{min(420, diff.width * S / 4):.0f}px">')     # drawn 4 a pixel: shown at the svg's size
         label = {"side": "Side (snout right)", "top": "From above (snout right)", "front": "From the front"}[view]
         sections.append(f'<div class="view"><b>{label}</b>{svg}{score}</div>')
     note = html.escape(outline.get("note", ""))
     length = outline.get("length_px") or round(bounds(boxes["side"])[1] - bounds(boxes["side"])[0])
     body = (f"<h1>{html.escape(animal.replace("_", " ").title())}: the outline</h1>"
-            f"<p>Step 1 of the five: the shape in flat boxes over the picture's own views. Thin lines are model "
+            f"<p>Step 2 of the workshop, after the brief (the first of the five stages: outline, plain 3D shape, "
+            f"detail, paint, animations): the shape in flat boxes over the picture's own views. Thin lines are model "
             f"pixels, thick ones blocks. {length} px = {length / PX:g} blocks long.</p>"
             + (f'<p class="muted">{note}</p>' if note else "")
             + ("" if found else '<p class="muted">No picture in references/inspiration yet, so no scores.</p>')
