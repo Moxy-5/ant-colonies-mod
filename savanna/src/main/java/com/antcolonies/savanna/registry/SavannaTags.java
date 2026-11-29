@@ -58,4 +58,11 @@ public class SavannaTags {
      */
     public static final TagKey<Block> LION_COVER = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "lion_cover"));
+
+    /**
+     * Tall cover a scrub hare lies up in by day (2026-11-28; data/antcolonies/tags/block/hare_cover.json): tall grass, big
+     * ferns, tall dry grass, dead bushes ({@code ScrubHareGoals.coverAt}).
+     */
+    public static final TagKey<Block> HARE_COVER = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "hare_cover"));
 }

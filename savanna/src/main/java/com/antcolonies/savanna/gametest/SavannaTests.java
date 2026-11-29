@@ -77,6 +77,7 @@ public final class SavannaTests {
         TestFilter.addCategory("land", BuffaloTests.class);
         TestFilter.addCategory("land", LionTests.class);
         TestFilter.addCategory("land", LionHuntTests.class);
+        TestFilter.addCategory("land", ScrubHareTests.class);     // the scrub hare (2026-11-28)
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
         TestFilter.addCategory("stress", TermiteStressTests.class, SpawnerCostTests.class);
 

@@ -97,6 +97,9 @@ agrownwebssecondlygallerystepistimed 0.10
 aguardingfathergoesforamonitornearhiseggs 0.00
 aguardingfatherlungesatatilapiaathiseggs 0.00
 ahalffedcolonysscoutspassoverlonetermitesandtakearicherspotfurtherout 0.16
+aharehitinitsformbolts 0.02
+ahareliesupincoverbydayandboltsonlyatthelastmoment 0.02
+ahareoutatnightwatchesthenboltsfasterthanaplayerruns 0.03
 ahatchlingcrocodileandacatfisheattadpoles 0.95
 ahatchlingcrocodilesnapsalandedfly 0.79
 ahatchlingcrocodilesnapsupabarb 0.29
@@ -363,6 +366,7 @@ foragerswearlastingtrunktrailsthatfadeandgrowback 2.23
 freshoxbowis32acrossandfourdeep 0.00
 frogeggshatchintoaschoolthefatherguardsandnevereats 0.00
 gianttreesstandinnewland 0.01
+haresgrazeandhopaboutatnight 0.04
 hatchlingsrestinthereedsbytheircreche 0.16
 haynearaholegetsarunwayofmudandiseatenunderitbyday 1.56
 heartrotshowsbracketsthenhollowsthetrunk 0.01
@@ -463,6 +467,7 @@ savannahasnovanillamobs 0.00
 savannariversrunthroughflatland 1.32
 scaredfishhideinthereedsthencomeout 0.80
 scoutssetouttheirownwayssearchonwindingpathsandreachfartherafteremptytrips 0.67
+scrubharesspawnbythemselvesonopengrass 0.00
 seedlingscomeupafterrainscattered 0.00
 seedslyingbyafullstoreareleftthereandfetchedoncethereisroom 0.30
 siltingoxbowis24acrossandthreedeep 0.00

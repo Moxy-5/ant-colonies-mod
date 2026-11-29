@@ -161,6 +161,18 @@
         false,
         128
       ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "ANTCOLONIES_SCRUB_HARE",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "antcolonies:scrub_hare",
+        8,
+        true,
+        false,
+        128
+      ]
     }
   ]
 }
