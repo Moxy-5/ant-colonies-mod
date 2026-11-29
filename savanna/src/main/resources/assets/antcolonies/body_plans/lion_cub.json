@@ -198,7 +198,13 @@
    "rest_up",
    "death",
    "step_up_1000",
-   "step_down_1000"
+   "step_down_1000",
+   "hit_recoil",
+   "pant",
+   "duet_pounce_a",
+   "duet_pounce_b",
+   "duet_box_a",
+   "duet_box_b"
   ],
   "tuck_ok": [
    "sit_down",
@@ -226,7 +232,13 @@
    "mood_angry",
    "mood_fearful",
    "mood_submissive",
-   "mood_sleepy"
+   "mood_sleepy",
+   "hit_recoil",
+   "pant",
+   "duet_pounce_a",
+   "duet_pounce_b",
+   "duet_box_a",
+   "duet_box_b"
   ],
   "feet_up_ok": {
    "groom": [
@@ -241,7 +253,15 @@
    "play_wrestle": [
     "l1",
     "r1"
-   ]
+   ],
+   "hit_recoil": [
+    "l1",
+    "r1"
+   ],
+   "duet_pounce_a": "*",
+   "duet_pounce_b": "*",
+   "duet_box_a": "*",
+   "duet_box_b": "*"
   },
   "body_bones": [
    "chest",
@@ -519,10 +539,74 @@
    [
     "feed",
     "rest_up"
+   ],
+   [
+    "idle",
+    "hit_recoil"
+   ],
+   [
+    "hit_recoil",
+    "idle"
+   ],
+   [
+    "hit_recoil",
+    "trot"
+   ],
+   [
+    "rest_down",
+    "pant"
+   ],
+   [
+    "rest",
+    "pant"
+   ],
+   [
+    "pant",
+    "rest"
+   ],
+   [
+    "pant",
+    "rest_up"
+   ],
+   [
+    "idle",
+    "duet_pounce_a"
+   ],
+   [
+    "duet_pounce_a",
+    "idle"
+   ],
+   [
+    "idle",
+    "duet_pounce_b"
+   ],
+   [
+    "duet_pounce_b",
+    "idle"
+   ],
+   [
+    "idle",
+    "duet_box_a"
+   ],
+   [
+    "duet_box_a",
+    "idle"
+   ],
+   [
+    "idle",
+    "duet_box_b"
+   ],
+   [
+    "duet_box_b",
+    "idle"
    ]
   ],
   "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/LionEntity.java",
-  "blends": {"find": "TURN_IN = (\\d+)", "clips": "turns", "out": "TURN_OUT = (\\d+)"},
+  "blends": {
+   "find": "TURN_IN = (\\d+)",
+   "clips": "turns",
+   "out": "TURN_OUT = (\\d+)"
+  },
   "drawn_ahead": {
    "find": "case CUB -> new Measures\\((-?[\\d.]+)"
   }
@@ -549,7 +633,8 @@
    ],
    "clips": [
     "groom",
-    "feed"
+    "feed",
+    "pant"
    ]
   },
   "sitting": {
@@ -557,6 +642,88 @@
    "down": "sit_down",
    "up": [
     "sit_up"
+   ]
+  }
+ },
+ "duets": {
+  "about": "Synchronized lion cub play-wrestling duets (2026-11-28; tools/duets.py, clip_check.py --duet). Soft sheathed velvet mittens, call-and-response timing, zero body cutting.",
+  "cub_pounce_tumble": {
+   "about": "Ambush butt-wiggle pounce -> belly-up kitten bunny-kicks -> cheeky hind-paw shove & startled pop-off.",
+   "partner": "lion_cub",
+   "clip_a": "duet_pounce_a",
+   "clip_b": "duet_pounce_b",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 38.0,
+   "water_ok": false,
+   "entry_clip": "idle",
+   "exit_clip": "idle",
+   "soft_bones": [
+    "leg_fl_paw",
+    "leg_fr_paw",
+    "leg_bl_paw",
+    "leg_br_paw"
+   ],
+   "beats": [
+    {
+     "t": 0.9,
+     "name": "pounce_launch",
+     "kind": "event"
+    },
+    {
+     "t": 1.5,
+     "name": "pin_land",
+     "kind": "contact",
+     "bone_a": "leg_fl_paw",
+     "bone_b": "chest",
+     "max_gap": 2.5
+    },
+    {
+     "t": 2.15,
+     "name": "bunny_kick",
+     "kind": "event"
+    },
+    {
+     "t": 2.88,
+     "name": "shove_off",
+     "kind": "event"
+    }
+   ]
+  },
+  "cub_box_flip": {
+   "about": "Stand-up kitten paw boxing -> playful shoulder nudge -> goofy side-roll & scramble up.",
+   "partner": "lion_cub",
+   "clip_a": "duet_box_a",
+   "clip_b": "duet_box_b",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 38.0,
+   "water_ok": false,
+   "entry_clip": "idle",
+   "exit_clip": "idle",
+   "soft_bones": [
+    "leg_fl_paw",
+    "leg_fr_paw",
+    "leg_bl_paw",
+    "leg_br_paw"
+   ],
+   "beats": [
+    {
+     "t": 0.78,
+     "name": "paw_box",
+     "kind": "contact",
+     "bone_a": "leg_fl_paw",
+     "bone_b": "leg_fr_paw",
+     "max_gap": 4.0
+    },
+    {
+     "t": 1.95,
+     "name": "shoulder_pat",
+     "kind": "contact",
+     "bone_a": "leg_fl_paw",
+     "bone_b": "chest",
+     "max_gap": 3.5
+    }
    ]
   }
  }

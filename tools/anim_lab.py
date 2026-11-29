@@ -629,7 +629,7 @@ class Clip:
         # A move with its own path (the monitor's climb, the Animal Maker Engine step 2, 2026-11-19): the root bone's
         # travel is kept out of the clip and played by the game along the path ("path body t dy dz t dy dz ...", model
         # units); the lab adds it back. Its scene's step ("step <face z> <height>"): a block in front of that z, that high.
-        self.path, self.step, self.arc = None, None, None
+        self.path, self.step, self.arc, self.stage = None, None, None, None
         for w in self.notes.values():
             if w.startswith('path '):
                 words = w.split()
@@ -645,6 +645,13 @@ class Clip:
                 words = w.split()
                 v = list(map(float, words[2:]))
                 self.arc = (words[1], [tuple(v[i:i + 4]) for i in range(0, len(v) - 3, 4)])
+            elif w.startswith('stage '):
+                # a duet's shared stage track (2026-11-28; motion_kit.stage_note): "stage <root> t x z yaw ..."
+                # kept apart from pose(t) so single-clip & blend checks stay at local origin while duets.py and
+                # clip_check.py --duet place both partners into the shared stage frame
+                words = w.split()
+                v = list(map(float, words[2:]))
+                self.stage = (words[1], [tuple(v[i:i + 4]) for i in range(0, len(v) - 3, 4)])
 
     def turned(self, t):
         """(dx, dz, yaw) a turn's arc has moved and turned the root by at time t (model units, degrees + left)."""

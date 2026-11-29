@@ -19,7 +19,11 @@ Nile monitor's maker (_Poser.leg's reach, _bend_way, _foot_at, _spline, _ease, _
 - per-clip fingerprints (cached): a clip is rebuilt only when what it is made from changed (the tools review's K1);
 - turns that carry themselves (the Motion Studio phase 3, part C step 5, 2026-11-28; first the lioness): a gait walked
   round a curve (TurnPath, TurnSteps), each foot set down where the body will be over it on the curve and held there
-  in the world till it lifts, written as the clip's "arc root" note the game and the checks read (arc_note).
+  in the world till it lifts, written as the clip's "arc root" note the game and the checks read (arc_note);
+- synchronized play-wrestling duets (2026-11-28): two animals choreographed together in one shared stage frame
+  (stage_vectors, stage_to_world, world_to_stage, stage_note, parse_stage_note, sample_stage, duet_foot_on_stage,
+  surface_target), so paws and muzzles meet the partner's moving body cleanly with zero drift and planted feet hold
+  still in the stage frame.
 
 Units are whatever the maker uses (model pixels in every maker so far); points are [x, y, z] lists.
 """
@@ -210,6 +214,94 @@ def arc_note(length, path, speed):
         x, z = path.at(s)
         rows.append(f"{k / 20:.4f} {x:.3f} {z:.3f} {path.heading(s):.3f}")
     return "arc root " + " ".join(rows)
+
+
+# --- duets: two animals in one shared stage frame (2026-11-28) --------------------------------------------------------
+# Play-wrestling duets author Partner A and Partner B together in one shared Stage Frame (units: sixteenths of a block,
+# 16 px = 1 block; +x stage left, +y up, -z stage forward). Each actor's clip keeps its local root at [0, 0, 0] and
+# carries a "stage root t x z yaw ..." timeline note naming where its entity box stands in the stage frame each game
+# tick (degrees + left: 0 faces stage -z, 180 faces stage +z). tools/duets.py bakes both tracks into one table the game
+# plays on one clock through Placement (zero client/server drift), and clip_check.py --duet checks both bodies together
+# for zero cutting, real paw/muzzle contact, ground clearance, and planted feet.
+def stage_vectors(yaw_deg):
+    """(forward, left) 2D unit tuples (dx, dz) in the shared stage frame for heading yaw_deg (degrees, + left; 0 faces -z)."""
+    r = math.radians(yaw_deg)
+    return (math.sin(r), -math.cos(r)), (math.cos(r), math.sin(r))
+
+
+def stage_to_world(feet, yaw_deg, p, size=1.0, drawn_ahead=0.0):
+    """Transforms a 3D point p [x, y, z] in an actor's local model frame (px) into the shared 3D stage frame (sixteenths
+    of a block), matching clip_check.place_point and framework Spots.world bit for bit."""
+    d, left = stage_vectors(yaw_deg)
+    ahead = (-p[2] + drawn_ahead) * size
+    side = p[0] * size
+    return [feet[0] + d[0] * ahead + left[0] * side, p[1] * size, feet[1] + d[1] * ahead + left[1] * side]
+
+
+def world_to_stage(feet, yaw_deg, q, size=1.0, drawn_ahead=0.0):
+    """Exact inverse of stage_to_world: converts a 3D point q [wx, wy, wz] in the shared stage frame into an actor's
+    local model frame [x, y, z] (px), so IK limbs can target the partner's posed body surface directly."""
+    d, left = stage_vectors(yaw_deg)
+    dx, dz = q[0] - feet[0], q[2] - feet[1]
+    ahead = dx * d[0] + dz * d[1]
+    side = dx * left[0] + dz * left[1]
+    return [side / size, q[1] / size, drawn_ahead - ahead / size]
+
+
+def stage_note(length, path_fn, root='root'):
+    """Writes a clip's duet stage track as its timeline note ("stage <root> t x z yaw ...", one row per 20 Hz game tick),
+    where path_fn(t) returns (x, z, yaw_deg) in sixteenths of a block and degrees (+ left)."""
+    rows = []
+    for k in range(round(length * 20) + 1):
+        t = k / 20.0
+        x, z, yaw = path_fn(t)
+        rows.append(f"{t:.4f} {x:.3f} {z:.3f} {yaw:.3f}")
+    return f"stage {root} " + " ".join(rows)
+
+
+def parse_stage_note(notes):
+    """Parses a clip's timeline dict for a 'stage <root> t x z yaw ...' note. Returns (root, [(t, x, z, yaw), ...]) or None."""
+    for w in (notes or {}).values():
+        s = str(w)
+        if s.startswith('stage '):
+            words = s.split()
+            if len(words) < 6:
+                continue
+            vals = list(map(float, words[2:]))
+            return words[1], [tuple(vals[i:i + 4]) for i in range(0, len(vals) - 3, 4)]
+    return None
+
+
+def _wrap_deg(a):
+    return ((a + 180.0) % 360.0) - 180.0
+
+
+def sample_stage(keys, t):
+    """Linearly samples (x, z, yaw_deg) at time t from parsed stage keys, interpolating yaw along the shortest arc."""
+    if t <= keys[0][0]:
+        return keys[0][1], keys[0][2], keys[0][3]
+    for a, b in zip(keys, keys[1:]):
+        if t <= b[0]:
+            f = (t - a[0]) / (b[0] - a[0]) if b[0] > a[0] else 1.0
+            dyaw = _wrap_deg(b[3] - a[3])
+            return a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + dyaw * f
+    return keys[-1][1], keys[-1][2], keys[-1][3]
+
+
+def duet_foot_on_stage(path_fn, t, t_down, local_home, size=1.0, drawn_ahead=0.0):
+    """Keeps a planted foot pinned in the shared stage frame while the actor shifts or turns along path_fn(t) -> (x, z, yaw):
+    computes where local_home stood in stage space at t_down and returns its local model coordinates at time t."""
+    x0, z0, y0 = path_fn(t_down)
+    w = stage_to_world((x0, z0), y0, local_home, size=size, drawn_ahead=drawn_ahead)
+    xt, zt, yt = path_fn(t)
+    return world_to_stage((xt, zt), yt, w, size=size, drawn_ahead=drawn_ahead)
+
+
+def surface_target(stage_point, normal=(0.0, 1.0, 0.0), stand_off=0.8):
+    """Offsets a partner surface point in stage space outward along normal by stand_off px so paws/muzzles kiss cleanly
+    without cutting into the partner's boxes."""
+    n = unit(normal) if vlen(normal) > 1e-9 else [0.0, 1.0, 0.0]
+    return [stage_point[i] + n[i] * stand_off for i in range(3)]
 
 
 # --- easing ------------------------------------------------------------------------------------------------------------
@@ -825,5 +917,22 @@ if __name__ == '__main__':
     bg_walk = biped_bird_gait(0.25, duty=0.62)
     bg_run = [biped_bird_gait(k / 40.0, duty=0.38)['airborne'] for k in range(40)]
     assert not bg_walk['airborne'] and any(bg_run) and not all(bg_run)
+    # Duet stage transforms: exact round-trip across yaws, sizes, drawn_ahead, and +-180 wrap
+    for yaw in (0.0, 90.0, 180.0, -135.0, 37.5):
+        for sz, da in ((1.0, 0.0), (0.55, -0.85), (1.0, -2.85)):
+            pt = [3.2, 7.5, -11.4]
+            w = stage_to_world((4.5, -12.0), yaw, pt, size=sz, drawn_ahead=da)
+            back = world_to_stage((4.5, -12.0), yaw, w, size=sz, drawn_ahead=da)
+            assert all(near(a, b, 1e-6) for a, b in zip(pt, back)), (yaw, sz, da, pt, back)
+    note = stage_note(0.10, lambda t: (2.0 * t, -10.0 + 4.0 * t, 175.0 + 100.0 * t))
+    parsed = parse_stage_note({"0": note})
+    assert parsed is not None and parsed[0] == 'root' and len(parsed[1]) == 3
+    sx, sz, sy = sample_stage(parsed[1], 0.075)
+    assert near(sx, 0.15, 1e-3) and near(sz, -9.7, 1e-3) and near(_wrap_deg(sy - 182.5), 0.0, 1e-2)
+    pinned = duet_foot_on_stage(lambda t: (0.0, -10.0 * t, 45.0 * t), 0.5, 0.0, [3.0, 0.0, -5.0])
+    w_check = stage_to_world((0.0, -5.0), 22.5, pinned)
+    w_orig = stage_to_world((0.0, 0.0), 0.0, [3.0, 0.0, -5.0])
+    assert all(near(a, b, 1e-6) for a, b in zip(w_check, w_orig))
+    assert near(surface_target([0.0, 5.0, 0.0], [0.0, 2.0, 0.0], 0.8)[1], 5.8, 1e-6)
     print('motion_kit: limbs, digitigrade_leg, quadruped_gait, secondary_lag, wing_cycle, soar_bank, '
-          'head_stabilize, bird_look, biped_bird_gait, path chain and stride all check out')
+          'head_stabilize, bird_look, biped_bird_gait, duet stage, path chain and stride all check out')
