@@ -1058,6 +1058,87 @@ def a_walk_turned_about_its_box_slides_its_planted_feet_and_a_gentle_one_less():
     need(gentle < sharp / 4, f'turned 0.25 a tick: {gentle:.3f} against {sharp:.3f}')
 
 
+@test
+def duet_cutting_and_air_gap_are_flagged_and_clean_duet_passes():
+    """Play-wrestling Duet Engine (2026-11-28): a clean synchronized duet with proper clearance and contact beat raises
+    zero flags, whereas moving the partners into each other flags body cutting (with red dots), pulling them apart flags
+    the contact-beat air gap, and dropping a body below ground or past arena_radius flags ground/arena bounds."""
+    import motion_kit as mk
+    cub = cc.Animal('lion_cub')
+    base = copy.deepcopy(cub.data['idle'])
+    base['loop'] = False
+    base['animation_length'] = 0.25
+    # Trim keyframes safely to 0.25s by keeping rest-compatible idle pose
+    def make_duet_clip(z_pos, yaw_deg, dy_body=0.0):
+        c = copy.deepcopy(base)
+        c['timeline'] = {'0.0': mk.stage_note(0.25, lambda t: (0.0, z_pos, yaw_deg))}
+        if dy_body != 0.0:
+            c['bones']['body'] = {'position': [0.0, dy_body, 0.0], 'rotation': [0.0, 0.0, 0.0]}
+        return c
+
+    # 1. Clean duet: two cubs facing head-to-head separated nicely so noses sit ~2 px apart, zero cutting
+    cub.data['_duet_a'] = make_duet_clip(18.0, 0.0)
+    cub.data['_duet_b'] = make_duet_clip(-18.0, 180.0)
+    spec = {
+        'partner': 'lion_cub', 'clip_a': '_duet_a', 'clip_b': '_duet_b',
+        'size_a': 1.0, 'size_b': 1.0, 'arena_radius': 42.0, 'water_ok': False,
+        'entry_clip': 'idle', 'exit_clip': 'idle', 'soft_bones': ['leg_fl_paw', 'leg_fr_paw'],
+        'beats': [{'t': 0.10, 'name': 'nose_check', 'kind': 'contact', 'bone_a': 'head', 'bone_b': 'head', 'max_gap': 14.0}],
+    }
+    lines, flags, duet = cc.check_duet(cub, '_test_clean', spec, partner=cub)
+    need(flags == 0, 'clean duet raised flags:\n' + '\n'.join(lines))
+
+    # 2. Hard body cutting: pull them right on top of each other -> body cutting FLAGGED + red dots present
+    cub.data['_duet_b_cut'] = make_duet_clip(-4.0, 180.0)
+    lines_cut, flags_cut, duet_cut = cc.check_duet(cub, '_test_cut', dict(spec, clip_b='_duet_b_cut'), partner=cub)
+    need(flags_cut > 0 and flagged_line(lines_cut, 'body cutting'), 'overlapping duet not flagged:\n' + '\n'.join(lines_cut))
+    pa, _, _ = duet_cut.posed('a', 0.10)
+    pb, _, _ = duet_cut.posed('b', 0.10)
+    reds = cc.in_each_other_duet(pa, pb, duet_cut.soft_bones)
+    need(len(reds[0]) > 0 and len(reds[1]) > 0, 'in_each_other_duet returned no red dots on deep overlap')
+
+    # 3. Air-boxing gap: move them too far apart -> contact beat FLAGGED
+    cub.data['_duet_b_far'] = make_duet_clip(-34.0, 180.0)
+    lines_far, flags_far, _ = cc.check_duet(
+        cub, '_test_far', dict(spec, clip_b='_duet_b_far', arena_radius=60.0), partner=cub)
+    need(flags_far > 0 and flagged_line(lines_far, 'nose_check'), 'air-gap beat not flagged:\n' + '\n'.join(lines_far))
+
+    # 4. Ground clipping & arena exceed
+    cub.data['_duet_a_low'] = make_duet_clip(18.0, 0.0, dy_body=-4.0)
+    lines_low, flags_low, _ = cc.check_duet(
+        cub, '_test_low', dict(spec, clip_a='_duet_a_low', arena_radius=12.0), partner=cub)
+    need(flags_low >= 2 and flagged_line(lines_low, 'ground clearance') and flagged_line(lines_low, 'arena reach'),
+         'ground/arena faults not flagged:\n' + '\n'.join(lines_low))
+
+
+@test
+def duet_video_recording_matches_checker_placement():
+    """Play-wrestling Duet Engine (2026-11-28): clip_video.duet_actor + group_recording writes both partners' exact
+    world box corners matching clip_check.Duet.posed within CHECK_PX (no browser needed)."""
+    import tempfile
+    from pathlib import Path
+    import clip_video as cv
+    import motion_kit as mk
+    cub = cc.Animal('lion_cub')
+    base = copy.deepcopy(cub.data['idle'])
+    base['loop'] = False
+    base['animation_length'] = 0.20
+    c_a = copy.deepcopy(base)
+    c_b = copy.deepcopy(base)
+    c_a['timeline'] = {'0.0': mk.stage_note(0.20, lambda t: (2.0 * t, 18.0 - 5.0 * t, 15.0 * t))}
+    c_b['timeline'] = {'0.0': mk.stage_note(0.20, lambda t: (-2.0 * t, -18.0 + 5.0 * t, 180.0 - 15.0 * t))}
+    cub.data['_vid_a'], cub.data['_vid_b'] = c_a, c_b
+    spec = {'partner': 'lion_cub', 'clip_a': '_vid_a', 'clip_b': '_vid_b', 'size_a': 1.0, 'size_b': 1.0, 'arena_radius': 45.0}
+    duet = cc.Duet(cub, '_vid', spec, partner=cub)
+    actors = [cv.duet_actor(duet, 'a', 'cub_A'), cv.duet_actor(duet, 'b', 'cub_B')]
+    with tempfile.TemporaryDirectory() as tmp:
+        paths, per, wants = cv.group_recording(cc, actors, duet.ticks, Path(tmp),
+                                               marks_fn=lambda pl: cc.in_each_other_duet(pl[0], pl[1], duet.soft_bones))
+        for p, a, ms, ws in zip(paths, actors, per, wants):
+            worst, _ = cv.check(p, a.animal, ms, 1.0 / 16.0, ws)
+            need(worst <= cv.CHECK_PX, f'duet recording drifted {worst:.4f} px from checker (> {cv.CHECK_PX})')
+
+
 def main(argv):
     wanted = [a for a in argv if not a.startswith('-')]
     failed = 0

@@ -2117,6 +2117,32 @@ public class RiverLifeTests {
     }
 
     /** The otter's pool: stone ground at TOP, a pool 3 deep from x = poolX on, its water's top level with the bank. */
+    /** In the rear spar duet's boxing, from its first paw clash to its last: reared face to face, as the old rearing. */
+    static boolean sparBoxing(com.antcolonies.savanna.animal.OtterEntity o) {
+        com.antcolonies.entity.body.Duets.Duet d = o.duet().duet();
+        if (d == null || !d.name().equals(com.antcolonies.savanna.animal.OtterEntity.SPAR)) {
+            return false;
+        }
+        int t = o.duet().clipTick();
+        return t >= beatTick(d, "paw_clash") && t <= beatTick(d, "paw_clash_3");
+    }
+
+    /** At this beat of the rear spar duet (this tick). */
+    static boolean atSparBeat(com.antcolonies.savanna.animal.OtterEntity o, String beat) {
+        com.antcolonies.entity.body.Duets.Duet d = o.duet().duet();
+        return d != null && d.name().equals(com.antcolonies.savanna.animal.OtterEntity.SPAR) && o.duet().clipTick() == beatTick(d, beat);
+    }
+
+    /** The tick of a duet's beat by name (the duet table's). */
+    static int beatTick(com.antcolonies.entity.body.Duets.Duet d, String beat) {
+        for (com.antcolonies.entity.body.Duets.Beat b : d.beats()) {
+            if (b.name().equals(beat)) {
+                return b.tick();
+            }
+        }
+        throw new IllegalArgumentException(d.name() + " has no beat " + beat);
+    }
+
     private static void otterPool(GameTestHelper helper, int poolX) {
         for (int x = MX0; x <= MX1; x++) {
             for (int zz = MZ0; zz <= MZ1; zz++) {
@@ -2159,8 +2185,11 @@ public class RiverLifeTests {
                 endedAt[0] = helper.getTick();
                 SavannaMod.LOGGER.info("[otter play] the bout ends at t{}", helper.getTick());
             }
-            if (reared[0] < 0 && a.doing() == com.antcolonies.savanna.animal.OtterEntity.PLAY
-                    && b.doing() == com.antcolonies.savanna.animal.OtterEntity.PLAY && a.onGround() && b.onGround()) {
+            // reared face to face: the old rearing, or the rear spar duet's boxing (2026-11-28: a bout's first round is the
+            // spar where the ground fits; its reared gap is the old rearing's)
+            boolean oldWay = a.doing() == com.antcolonies.savanna.animal.OtterEntity.PLAY
+                    && b.doing() == com.antcolonies.savanna.animal.OtterEntity.PLAY;
+            if (reared[0] < 0 && (oldWay || sparBoxing(a) && sparBoxing(b)) && a.onGround() && b.onGround()) {
                 reared[0] = a.position().subtract(b.position()).horizontalDistance();
                 reared[1] = Math.abs(net.minecraft.util.Mth.wrapDegrees(a.getYRot() - b.getYRot() - 180.0F));
                 SavannaMod.LOGGER.info("[otter play] rearing {} apart (the gap {}), {} degrees off facing", String.format("%.2f", reared[0]),
@@ -2326,7 +2355,8 @@ public class RiverLifeTests {
                 lastState[0] = state;
             }
             byte bite = com.antcolonies.savanna.animal.OtterEntity.BITE, lie = com.antcolonies.savanna.animal.OtterEntity.REST;
-            if (poke[0] < 0 && a.inBout() && b.inBout() && (a.doing() == bite || b.doing() == bite)) {
+            // the poke: the old way's bite, or the rear spar duet's nose poke (2026-11-28; its noses touch at its gap)
+            if (poke[0] < 0 && a.inBout() && b.inBout() && (a.doing() == bite || b.doing() == bite || atSparBeat(a, "nose_poke"))) {
                 poke[0] = a.position().subtract(b.position()).horizontalDistance();
             }
             if (rest[0] < 0 && a.doing() == lie && b.doing() == lie) {
@@ -2349,6 +2379,171 @@ public class RiverLifeTests {
             helper.assertTrue(rest[1] < 25.0, "resting they faced " + rest[1] + " degrees apart, not the same way");
             helper.assertTrue(rest[2] < 0.5, "resting one lay " + rest[2] + " ahead of the other, not flank to flank");
         });
+    }
+
+    // --- the otters' play-wrestling duets (Neon's play-duets plan, step 4, 2026-11-28) ---------------------------------
+
+    /** Two fed playful otters on an open stone field (x, z relative), a bout started at once, its duet picked by a tag. */
+    private static DuetWatch<com.antcolonies.savanna.animal.OtterEntity, com.antcolonies.savanna.animal.OtterEntity> duetOtters(
+            GameTestHelper helper, String duet) {
+        reviewFloor(helper, 2, 2, 40, 30);
+        com.antcolonies.savanna.animal.OtterEntity a = playOtter(helper, 18.5, 16.5, true, 20, 16);
+        com.antcolonies.savanna.animal.OtterEntity b = playOtter(helper, 22.5, 16.5, true, 20, 16);
+        for (com.antcolonies.savanna.animal.OtterEntity o : new com.antcolonies.savanna.animal.OtterEntity[] {a, b}) {
+            o.addTag("play.now");
+            o.addTag("play.duet." + duet);
+        }
+        return new DuetWatch<>(a, b);
+    }
+
+    /**
+     * The rear spar (2026-11-28): two otters on flat open ground walk to their spots and play it to its end, each held on
+     * its stage spot every tick (no drift, nothing shoving), reared face to face the old rearing's gap apart at the paw
+     * clashes, neither ever in a block, neither scared; then the bout goes on.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400)
+    public static void twoOttersPlayTheRearSparDuetToItsEnd(GameTestHelper helper) {
+        var w = duetOtters(helper, com.antcolonies.savanna.animal.OtterEntity.SPAR);
+        double gap = com.antcolonies.savanna.animal.OtterEntity.REAR_REACH * 2.0;
+        double[] reared = {-1};
+        boolean[] scared = {false};
+        helper.onEachTick(() -> {
+            w.tick(helper);
+            if (reared[0] < 0 && atSparBeat(w.a, "paw_clash_2")) {
+                reared[0] = w.a.position().subtract(w.b.position()).horizontalDistance();
+            }
+            scared[0] |= w.a.scared() || w.b.scared();
+            if (w.over()) {
+                SavannaMod.LOGGER.info("[otter duet] {}; reared {} apart at the second paw clash (the old rearing's {})", w,
+                        String.format("%.2f", reared[0]), String.format("%.2f", gap));
+                helper.assertTrue(w.playedOut(), "the spar was cut short: " + w);
+                helper.assertTrue(w.worstOff < 0.02, "an otter stood off its stage spot: " + w);
+                helper.assertTrue(w.inBlock.isEmpty(), "an otter was in a block: " + w);
+                helper.assertTrue(Math.abs(reared[0] - gap) < 0.15, "reared " + reared[0] + " apart at the paw clash, not about " + gap);
+                helper.assertTrue(!scared[0], "an otter was scared playing");
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(2390, () -> helper.fail("no spar played to its end: " + w + "; a " + w.a.playState()));
+    }
+
+    /**
+     * The roll and tangle (2026-11-28): on dry flat ground it plays to its end, both held on their spots, neither in a
+     * block, and A ends turned beside B, the same way round (the stage's last rows: ready to rest side by side).
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400)
+    public static void twoOttersPlayTheRollAndTangleOnDryGround(GameTestHelper helper) {
+        var w = duetOtters(helper, "otter_roll_tangle");
+        helper.onEachTick(() -> {
+            w.tick(helper);
+            if (w.over()) {
+                float apart = Math.abs(net.minecraft.util.Mth.wrapDegrees(w.a.getYRot() - w.b.getYRot()));
+                SavannaMod.LOGGER.info("[otter duet] {}; at its end {} degrees apart", w, (int) apart);
+                helper.assertTrue(w.playedOut(), "the roll and tangle was cut short: " + w);
+                helper.assertTrue(w.worstOff < 0.02, "an otter stood off its stage spot: " + w);
+                helper.assertTrue(w.inBlock.isEmpty(), "an otter was in a block: " + w);
+                helper.assertTrue(apart < 15.0F, "at the end they faced " + apart + " degrees apart, not side by side");
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(2390, () -> helper.fail("no roll and tangle played to its end: " + w + "; a " + w.a.playState()));
+    }
+
+    /**
+     * No room, no duet (2026-11-28): among fence posts 3 blocks apart no arena fits anywhere, so two otters play their
+     * bout the old way (the nose poke's bite, the rearing) and never start a duet, and neither is ever in a block.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400)
+    public static void ottersAmongPostsPlayTheOldWayNoDuet(GameTestHelper helper) {
+        reviewFloor(helper, 2, 2, 40, 30);
+        for (int x = 3; x <= 39; x += 3) {
+            for (int zz = 3; zz <= 29; zz += 3) {
+                helper.setBlock(new BlockPos(x, TOP + 1, zz), Blocks.OAK_FENCE);
+            }
+        }
+        com.antcolonies.savanna.animal.OtterEntity a = playOtter(helper, 19.5, 16.5, true, 20, 16);
+        com.antcolonies.savanna.animal.OtterEntity b = playOtter(helper, 22.5, 17.5, true, 20, 16);
+        a.addTag("play.now");
+        b.addTag("play.now");
+        var w = new DuetWatch<>(a, b);
+        boolean[] oldWay = {false};
+        helper.onEachTick(() -> {
+            w.tick(helper);
+            byte da = a.doing(), db = b.doing();
+            byte bite = com.antcolonies.savanna.animal.OtterEntity.BITE, rear = com.antcolonies.savanna.animal.OtterEntity.PLAY;
+            oldWay[0] |= a.inBout() && (da == bite || db == bite || da == rear || db == rear);
+            helper.assertTrue(w.duets == 0, "a duet started among the posts: " + w);
+            helper.assertTrue(w.inBlock.isEmpty(), "an otter was in a block: " + w);
+            if (oldWay[0]) {
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(2390, () -> helper.fail("they never played the old way: a " + a.playState() + "; b " + b.playState()));
+    }
+
+    /**
+     * A hurt cuts it (2026-11-28): one otter hurt in the middle of the spar's boxing: both are out of the duet at once,
+     * free (nothing holds them on a spot), neither left in a block, and the hurt one runs.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400)
+    public static void aHurtOtterCutsTheDuetCleanly(GameTestHelper helper) {
+        var w = duetOtters(helper, com.antcolonies.savanna.animal.OtterEntity.SPAR);
+        long[] hurtAt = {-1};
+        helper.onEachTick(() -> {
+            w.tick(helper);
+            if (hurtAt[0] < 0 && atSparBeat(w.a, "paw_clash")) {
+                w.b.hurt(helper.getLevel().damageSources().generic(), 1.0F);
+                hurtAt[0] = helper.getTick();
+            }
+            if (hurtAt[0] >= 0 && helper.getTick() == hurtAt[0] + 2) {
+                helper.assertTrue(!w.a.duet().on() && !w.b.duet().on(), "the duet went on after the hurt: " + w);
+                helper.assertTrue(w.a.isPushable() && w.b.isPushable(), "an otter is still held on its spot");
+            }
+            if (hurtAt[0] >= 0 && helper.getTick() >= hurtAt[0] + 40) {
+                SavannaMod.LOGGER.info("[otter duet] cut by a hurt: {}", w);
+                helper.assertTrue(!w.playedOut(), "the duet played out though cut: " + w);
+                helper.assertTrue(w.inBlock.isEmpty(), "an otter was left in a block: " + w);
+                helper.assertTrue(w.b.scared(), "the hurt otter is not running");
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(2390, () -> helper.fail("the spar never reached its boxing: " + w + "; a " + w.a.playState()));
+    }
+
+    /**
+     * In the shallows (2026-11-28): the rear spar may be played in water a block deep over a firm bed (its heads kept over
+     * the water by the clips, checked offline); two otters standing in such water play it to its end, held on their spots.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400)
+    public static void twoOttersSparInTheShallows(GameTestHelper helper) {
+        for (int x = 2; x <= 40; x++) {
+            for (int zz = 2; zz <= 30; zz++) {
+                helper.setBlock(new BlockPos(x, TOP - 1, zz), Blocks.STONE);
+                helper.setBlock(new BlockPos(x, TOP, zz), Blocks.WATER);
+                for (int y = TOP + 1; y <= TOP + 4; y++) {
+                    helper.setBlock(new BlockPos(x, y, zz), Blocks.AIR);
+                }
+            }
+        }
+        com.antcolonies.savanna.animal.OtterEntity a = playOtter(helper, 18.5, 16.5, true, 20, 16);
+        com.antcolonies.savanna.animal.OtterEntity b = playOtter(helper, 22.5, 16.5, true, 20, 16);
+        for (com.antcolonies.savanna.animal.OtterEntity o : new com.antcolonies.savanna.animal.OtterEntity[] {a, b}) {
+            o.addTag("play.now");
+            o.addTag("play.duet." + com.antcolonies.savanna.animal.OtterEntity.SPAR);
+        }
+        var w = new DuetWatch<>(a, b);
+        helper.onEachTick(() -> {
+            w.tick(helper);
+            if (w.over()) {
+                SavannaMod.LOGGER.info("[otter duet] in the shallows: {}; a at y {} in water {}", w, String.format("%.2f", a.getY()), a.isInWater());
+                helper.assertTrue(w.playedOut(), "the spar was cut short in the shallows: " + w);
+                helper.assertTrue(w.worstOff < 0.02, "an otter stood off its stage spot: " + w);
+                helper.assertTrue(a.isInWater() && b.isInWater(), "they did not play it in the water");
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(2390, () -> helper.fail("no spar in the shallows: " + w + "; a at y " + String.format("%.2f", a.getY())
+                + ", " + a.playState()));
     }
 
     /**

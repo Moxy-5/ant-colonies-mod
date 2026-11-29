@@ -145,6 +145,34 @@ def check_pairs(animal, log):
     return '; '.join(parts)
 
 
+def duets_of(animal):
+    """Every plan that lists a duet involving this animal (as owner or partner)."""
+    out = []
+    for model, _mod in body_plan.all_plans(drafts=False):
+        data = json.load(open(body_plan.plan_path(model), encoding='utf-8'))
+        for name, spec in (data.get('duets') or {}).items():
+            if isinstance(spec, dict) and animal in (model, spec.get('partner')) and model not in out:
+                out.append(model)
+    return out
+
+
+def check_duets(animal, log):
+    owners = duets_of(animal)
+    if not owners:
+        return 'none (in no duets of any plan)'
+    code, out = run([PY, 'tools/duets.py', '--check'] + owners, log)
+    if code != 0:
+        raise Hard('the duet tables are behind: ' + out.strip().splitlines()[0][:200])
+    parts = []
+    for owner in owners:
+        code, out = run([PY, 'tools/clip_check.py', owner, '--duet'], log)
+        if code not in (0, 2) or 'Traceback' in out:
+            raise Hard(f'clip_check.py --duet failed on {owner} (exit {code}): ' + out.strip().splitlines()[-1][:200])
+        m = re.search(r'^\s+(\d+) flagged', out, re.M)
+        parts.append(f'{owner} duets: {m.group(1) if m else "?"} flagged')
+    return '; '.join(parts)
+
+
 # --- 3 to 5: one game launch -----------------------------------------------------------------------------------------
 def frame_films(animal, plan, quick):
     named = plan.get('verify', {}).get('films')
@@ -362,6 +390,7 @@ def main(argv):
         step(a, 'clips', check_clips, a, plans[a], logs[a])
         step(a, 'boxes', check_boxes, a, plans[a], logs[a])
         step(a, 'pairs', check_pairs, a, logs[a])
+        step(a, 'duets', check_duets, a, logs[a])
     live = [a for a in animals if a not in stopped]
     # what keeps an animal that was not stopped from a plain "passed": no film of its moves in the game, course
     # scenes it did not walk to the end (code review R12-35, R12-38)

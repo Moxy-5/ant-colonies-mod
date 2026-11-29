@@ -1,6 +1,6 @@
 # Motion Studio: seeing the game's real motion, and animals that touch (ideas, 2026-11-25)
 
-**Ideas, then phase 0 built 2026-11-25 (below).** The user's ask (2026-11-25): now that the land animals are coming, the
+**Ideas (the built phases' records deleted 2026-11-28, in git at `6b2f7956`).** The user's ask (2026-11-25): now that the land animals are coming, the
 animation lab should show a motion the way it really looks in the game, not a clip playing in place on a stand-in, and
 should handle animations where two models touch, like a lion biting an African buffalo. The user has plenty of time for
 it; land animals are getting harder to make look right. Two read-only agents went through the code (one the offline
@@ -226,31 +226,17 @@ in (`docs/plans/motion-studio-phase3.md`, part C).
 Every idea above has one place here. **(Neon's)** marks an idea Neon wrote (57 to 64, and Neon's own order notes);
 **(Neon's lane)** one in Neon's lane (the viewer pages, the models, the clips) that Claude wrote.
 
-**Built**
-- **Phase 0, eyes on the real hunt** (2026-11-25): 1, 2, 11, 12, 14, 16, 29, 30. 13 is there as the film's `aim` and
-  `cam` (cameras round any named animal, sized to it since phase 2), 15 as the film's `until <fact>` (films only: no
-  command for the user in play).
-- **Phase 1, the lab shows the game** (2026-11-27): 3, 5, 6, 7 (Neon's lane, built by Claude while Neon was out); 8 as
-  foot paths in the replay, not dots in the game.
-- **The first phase 2, one source of truth for motion** (2026-11-25): 20 to 26.
-- **Phase 2, the glue** (2026-11-27): 51 to 56, and 57, 58, 59 (Neon's).
-- **Phase 3 part A, partner moves** (2026-11-26): 31 to 34, 36 to 41, and the tests 43 and 44.
-- **Phase 3 part B, step 1** (2026-11-27): 60 (Neon's).
-- **Phase 3 part B, step 2** (2026-11-28): 61 (Neon's) for one clip and a clip change, then (the same day, the
-  user: "I meant phase 3 part 2") its `--pair` and `--scene` videos: 61 whole.
+**Built, and deleted here** (the user, 2026-11-28: "just delete the old phases that were already
+completed"): phases 0, 1, the first and the new phase 2, phase 3 parts A and B and part C up to step 5 part 3. Their
+record is in git (this file and `docs/plans/motion-studio-phase2.md` at commit `6b2f7956`) and in `docs/HISTORY.md`.
 
-**Next, in this order**
-1. **Step 0, the branches in step** (Neon's "branch sync first"): **Claude's half is done** (2026-11-27, the user's yes,
-   branch `claude/master-step0`: the full run, the guard films approved again, `master` holds the Motion Studio's
-   phases 1, 2 and 3 part A). **Left, Neon's half:** Neon merges `master` into `neon/studio` before any new clip,
-   keeping both the Motion Studio's work and its own flier foundation (`motion_kit.py`, `clip_check.py`,
-   `body_plan.py`, `viewer_common.js`); 58 (built) then keeps the plans' tables safe through Neon's exports. Part B
-   step 1 and this list (`claude/motion-video`) are not in `master` yet, nor step 2 (`claude/motion-clip-video`).
-2. **Phase 3 part B, motion as video** (Neon's): 62 (47 folded into it), when the user gives a real animal's video. Neon's note: 60 and 61 are tools only,
-   so they may run beside other work.
-3. **Phase 3 part C, living motion** (Neon's 63 and 64, promoting 27 and 28): the turning bench first (how fast the
-   lion and buffalo really turn, start and stop in the game, and how far their feet slide then); then turns, then
-   starts and stops, built the way the bench's numbers and the user decide: Neon's live layers or my clips.
+**Next, in this order** (what is left of each, in full: `docs/plans/motion-studio-phase3.md`)
+1. **The duets** (Neon's play-wrestling plan, `docs/handoff/play-duets.md`; two animals playing one move on one
+   stage): steps 1 (the tools) and 2 (the lion cubs) built by Neon; **step 3, the otters, now** (`claude/otter-duets`);
+   step 4, the game's `Duets.java`, next.
+2. **Phase 3 part C, living motion:** the turns' in-game check (the user's go), the trot's turns, step 6 (starts and
+   stops).
+3. **Phase 3 part B, real footage** (62): when the user gives a real animal's video.
 
 **Later**
 4. **Phase 4, tests and the replay key** (on hold, the user 2026-11-26): 9 (the replay key: the last 20 to 30 seconds
@@ -269,101 +255,6 @@ Every idea above has one place here. **(Neon's)** marks an idea Neon wrote (57 t
 
 **Not kept:** 35 (the drawing-only hold: 34, riding, was built in its place); 8 in the game (the replay's foot paths
 show the same).
-
-## Phase 0, built (2026-11-25, branch `claude/motion-studio`, the user's go-ahead)
-**What was built (ideas 1, 2, 11, 12, 14, 16, 30; 29 looked at):**
-- **Every animal recorded** (`client/BodyRecorder`): `record on 1 all` writes each animal drawn into its own file
-  (`body_<its name>.jsonl.gz`, streamed, the walker's `body.jsonl.gz` unchanged for the course), each moment with its
-  clips' play speed and how far into each clip, every bone's pivot, and its mind's facts.
-- **The mind's facts** (`debug/FilmFacts`, `client/FilmFactsBoard`): an animal says what its mind is doing on the
-  game's side (the lion: doing, clip tick, part of the day, temper, hunt stage, prey, holding and where, hunger; the
-  buffalo: doing, temper, health, how many hold it, grown or not), read once a game tick while filming.
-- **Scenes with their minds on** (`debug/FilmStages`, film step `stage`): a species signs up a scene; the lions' dusk
-  hunt is `savanna/.../gametest/LionScenes.duskHunt`, the same code the game test `atDuskAHungryPrideTakesACalfAndFeeds`
-  now builds its scene with. Film steps `seed` (the dice set, so takes repeat: three takes started the stalk and rush
-  within a tick of each other once the scene is built in the frozen game), `until <fact>=<value> <ticks>` (the game runs
-  until a mind reaches that point), `aim` and `cam` (cameras round a named animal; every picture of a burst taken from
-  each camera before the game is stepped: one take, three sides).
-- **The camera's picture checks for every animal** (`client/FilmChecks`, until now ants only): parts inside blocks (a
-  model pixel allowed, as offline), and jumps no longer measured across two takes.
-- **The hunt film** `tools/film/lion_hunt.film` (about 3 minutes) and **the report** `tools/pair_report.py` (jaws
-  against the prey's body, planted feet sliding, the strike's travel, clip changes, empty clip players).
-- **The lion plans** got the clip changes the hunt and feast really make, checked offline: 0 flagged.
-
-**What the films showed (BUGS 372 to 377; numbers from three takes):**
-- **372, the worst:** after her first freeze a stalking lioness has no clip at all, so she stands up to full height
-  (1.02 blocks over her feet against 0.74 crouched) and glides forward with still legs for 9 to 18 seconds, every
-  freeze. A plain bug, not a design question.
-- **373:** a holding lioness's jaws are 0.4 to 1.0 blocks off the calf (they touch for 2 to 4 moments in about 22).
-- **374:** her planted feet slide 0.10 to 0.26 blocks a tick while she holds a calf that lies still.
-- **375:** the strike carries her box 4.1 to 4.8 blocks while the leap clip stays in place (a crouched slide).
-- **376:** a one-tick `idle` or `trot` between one-shots (each feeding turn, the grip): a twitch.
-- **377:** three lionesses stand through each other round one small calf.
-- **The buffalo film (idea 29):** walking up a step with no step moves, its hind feet go up to 0.18 blocks into the
-  step: its step moves (buffalo step 2) are needed. The lion was not filmed on a step yet.
-- **The checks on big animals:** quiet on gaits (the buffalo's walk 11 flags in three bursts, trot 3); loud on films
-  that loop a one-shot clip (the loop's snap back to its start is a real jump in that film, not a game fault) and on
-  bursts stepped 4 ticks a picture. Read the hunt's jump flags with the report beside them, not alone.
-
-**What phase 0 did not do:** the replay page (phase 1, Neon's viewer); no fix to the hunt itself (373 to 377 are the
-evidence for phase 3's partner moves; 372 is a plain bug for its own session).
-
-## Phase 1, built (2026-11-27, branch `claude/motion-phase1`, Claude covering Neon's lane; the user's go-ahead)
-**What was built (ideas 3, 5, 6, 7; foot paths in the replay in place of idea 8's dots in the game), in three stages,
-each reviewed by three subagents and their findings fixed:**
-- **The replay page (3):** `python tools/replay.py run-film/screenshots/<scene>` writes `references/replay/<scene>.html`,
-  one file that works offline: every animal of a film's recording on the recorded blocks and water, each part where the
-  game drew it (the recorded matrices, nothing re-imagined), any angle, play at 1/10 to 2 times, a moment at a time,
-  the scrub bar, cameras round a picked animal, follow, labels, the pieces, hide an animal. Each camera turns with the
-  animal and stands at one distance for its whole recording: fitted to the space the animal takes up in its own frame
-  over the recording (a fit to one moment's pose made the zoom jump from moment to moment and a turn crop it, the
-  stage 3 review; a strip is fitted to its own moments). Follow keeps a lit camera on the animal, turning with it.
-  Click an animal to read its clips, play speed, how far in, standing, and its mind's facts. The page's address holds
-  the moment, the animal, the camera and the traces: a link brings back the same view. Game ticks run but not drawn show
-  as gaps ("after 61 game ticks not recorded").
-- **One clock:** the recorder now writes the client's own tick count (`ct`, counted only while the game runs: not while
-  frozen or paused) beside the game time (`ft`); animals are lined up on `ct` plus the partial tick. Older recordings
-  fall back to `ft` (the page says so).
-- **One reader:** `tools/recording.py` reads every recording (the page, `tools/pair_report.py`, `tools/body_course.py`;
-  their outputs checked unchanged).
-- **The footfall chart (6):** under the scene, the picked animal's clip and each foot moment by moment (dark on the
-  ground, red sliding, light lifted, a dashed blue line for ticks not recorded), three seconds each side of now or the
-  whole recording; press or drag on it to go to a moment.
-- **Ghosts (7)** (4 or 8, a tenth of a second apart, never across ticks not recorded) and **foot paths** (each foot's
-  middle over the last 1.5 s, coloured the same way).
-- **Picture strips (5):** `python tools/replay_strips.py <scene> --pick <animal> --from <tick> --to <tick> --every N
-  [--cams side,front,above] [--fixed] [--list]` lays the animal at every N-th of its own moments from each camera on
-  sheets of ten rows with its clip, play speed and feet (heights in model pixels, a sliding row framed red), its foot
-  paths in the pictures, the chart under the last sheet, and a text file: a summary (clip changes, ticks not recorded,
-  slide stretches, the body's biggest step) and every moment with clips, feet, the body's drawn step and turn a tick
-  and the mind's facts (`references/replay/strips/`). `--fixed` keeps each camera where its first picture was taken (the
-  animal's own travel shows); `--list` writes only the text, to find the ticks worth a picture. The page is built afresh
-  for each run. For checking a motion before the user sees it.
-- **The feet rule (my picks, set from the lion hunt's numbers):** a foot is the last bone of each leg in the body plan
-  with the bones below it (as the offline checker); every corner is measured against the recorded ground under it, in
-  the animal's own model pixels: on the ground within 1 pixel, touching within 0.25, sliding when its touching corners
-  move more than 0.15 a tick (still feet drift under 0.04); not judged in the 3 ticks after ticks not recorded (the game
-  eases an animal to its new place over 3 ticks).
-
-**What the page shows in the lion hunt film (to look into, nothing fixed here):**
-- Still clips are quiet: graze, rest and feed slide on fewer than 1 standing moment in 100.
-- The walk slides on a fifth to a half of its standing moments, the stalk on about 1 in 10; the buffalo's charge and
-  trot skate.
-- Each switch from `stalk` to `ambush_freeze` slides all four feet 0.2 to 2.7 pixels a tick for about 6 ticks, and early
-  in the freeze all four slide the same 0.19 pixels a tick: the body still gliding while the clip stands still.
-- `rest_down` and `rest_up` slide on about half their standing moments (paws dragged as she lies down or gets up).
-- In `jump_smack` and `stalk_leap_bite` a lioness's front claw reaches 1.5 to 1.7 blocks to either side of her (98 in
-  100 of her moments stay within 0.8): a paw flung wide, or something to look at in the clip.
-- The cow's `mood_alert`: about 1 foot moment in 8 slides (likely turning on the spot on planted hooves).
-- The film itself misses the hold (BUGS 449). Two measuring tools have their own feet rules with faults (BUGS 456,
-  457); later, one Python feet rule in `tools/recording.py` matching the page's.
-
-**Other animals in the strips (the user's call, 2026-11-27, "Yes, see-through"):** two tries at judging which animal
-stands in the way failed (the prey faded; then crowding pride-mates kept solid), so in a strip every animal but the
-picked one is drawn as one even layer of glass (40 in 100, only its nearest surface, no shadow): none hides the animal
-checked, and the shape of its prey or holder still shows. The page itself draws them solid.
-
-**What phase 1 did not do:** idea 4 (the clip as made beside the clip as drawn); idea 8 in the game.
 
 ## Watch out for
 - **Never copy the game's rules into Python.** A lab that re-imagines the game drifts from it; the recording is the

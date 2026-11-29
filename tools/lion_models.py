@@ -1340,6 +1340,10 @@ def _build_body_plan(model_name, raw_bones, meta, kind="male", verify_models=Non
         ["idle", "swipe_combo"], ["swipe_combo", "idle"],
         ["idle", "jump_smack"], ["jump_smack", "idle"],
         ["pounce", "takedown_pin"], ["takedown_pin", "idle"],
+        ["gallop", "cling"], ["cling", "idle"], ["cling", "gallop"],
+        ["idle", "hit_recoil"], ["hit_recoil", "idle"], ["hit_recoil", "trot"],
+        ["bite", "hit_recoil"], ["takedown_pin", "hit_recoil"], ["cling", "hit_recoil"],
+        ["rest_down", "pant"], ["rest", "pant"], ["pant", "rest"], ["pant", "rest_up"],
         ["idle", "bluff_charge"], ["bluff_charge", "idle"],
         ["idle", "pride_greet"], ["pride_greet", "idle"],
         ["idle", "cub_groom"], ["cub_groom", "idle"],
@@ -1364,7 +1368,7 @@ def _build_body_plan(model_name, raw_bones, meta, kind="male", verify_models=Non
     all_feet_free = [
         "walk", "stalk", "ambush_freeze", "trot", "gallop", "pounce", "play_pounce", "play_wrestle",
         "swipe", "swipe_heavy", "swipe_quick", "swipe_combo", "jump_smack", "stalk_leap_bite",
-        "gallop_swat", "takedown_pin", "bluff_charge", "rest_stretch_up", "pride_greet",
+        "gallop_swat", "takedown_pin", "cling", "hit_recoil", "pant", "bluff_charge", "rest_stretch_up", "pride_greet",
         "groom", "cub_groom", "cub_call", "mama_nuzzle",
         "mood_content", "mood_alert", "mood_curious", "mood_angry", "mood_fearful",
         "mood_submissive", "mood_sleepy", "mood_flehmen",
@@ -1384,7 +1388,7 @@ def _build_body_plan(model_name, raw_bones, meta, kind="male", verify_models=Non
     tuck_ok = [c for c in all_tuck_ok if have is None or c in have]
     # the feet a clip holds off the ground on purpose (clip_check's hanging-feet check flags every other still foot
     # that does not reach the ground; review R12-2): the licked paw, the swiping paw, a cub's paws in a wrestle
-    all_feet_up = {"groom": ["r1"], "swipe": ["l1"], "swipe_quick": ["l1"], "play_wrestle": ["l1", "r1"]}
+    all_feet_up = {"groom": ["r1"], "swipe": ["l1"], "swipe_quick": ["l1"], "play_wrestle": ["l1", "r1"], "cling": ["l1", "r1"], "hit_recoil": ["l1", "r1"]}
     feet_up = {c: f for c, f in all_feet_up.items() if have is None or c in have}
     plan = {
         "model": model_name,

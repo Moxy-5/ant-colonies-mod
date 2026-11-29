@@ -54,6 +54,22 @@ public final class LionScenes {
             feast.male().setCustomName(Component.literal("film-male"));
             return null;
         });
+        // the cubs' duets (Neon's play-duets plan, step 4, 2026-11-28): a lioness and two cubs at their den at midday, the
+        // cubs' next play the pounce and tumble (their tag; the film changes it for the next take)
+        com.antcolonies.debug.FilmStages.signUp("cub_duets", (level, corner) -> {
+            field(level, corner, 0, 0, 32, 32);
+            BlockPos den = corner.offset(16, GROUND, 26);
+            LionEntity mother = lion(level, corner, SavannaEntities.LIONESS.get(), 16.5, 22.5, den, 0);
+            mother.setElder(true);
+            mother.setCustomName(Component.literal("film-lioness"));
+            String[] names = {"film-cub-a", "film-cub-b"};
+            for (int i = 0; i < 2; i++) {
+                LionEntity cub = lion(level, corner, SavannaEntities.LION_CUB.get(), 14.5 + 4 * i, 18.5, den, 0);
+                cub.setCustomName(Component.literal(names[i]));
+                cub.addTag("play.duet.cub_pounce_tumble");
+            }
+            return null;
+        });
     }
 
     /**

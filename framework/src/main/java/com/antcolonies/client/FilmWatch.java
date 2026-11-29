@@ -304,7 +304,7 @@ final class FilmWatch {
                 }
                 gecko = true;
             } else if (parts.length > 2 && (parts[2].equals("block_moves") || parts[2].equals("spots")
-                    || parts[2].equals("body_plans"))) {
+                    || parts[2].equals("duets") || parts[2].equals("body_plans"))) {
                 // an animal's move file (the Animal Maker Engine step B), spot table (tools/spots.py) or body plan (its
                 // gaits, their change moments, its clip map): the game keeps them for ever, no resource reload reads them
                 // again; read again from the copied file, both sides
@@ -320,6 +320,7 @@ final class FilmWatch {
                     case "clips" -> com.antcolonies.entity.body.Clips.reloadAll();
                     case "block_moves" -> com.antcolonies.entity.body.BlockMoves.reloadAll();
                     case "spots" -> com.antcolonies.entity.body.Spots.reloadAll();
+                    case "duets" -> com.antcolonies.entity.body.Duets.reloadAll();
                     default -> com.antcolonies.entity.body.BodyPlans.reloadAll();
                 }
             } catch (RuntimeException e) {

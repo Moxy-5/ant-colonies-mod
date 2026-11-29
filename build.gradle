@@ -82,6 +82,13 @@ def checkSpotTables = tasks.register('checkSpotTables', Exec) {
 }
 tasks.named('check') { dependsOn checkSpotTables }
 
+// The duet tables (assets/<mod>/duets/: two animals playing one move together, Neon's play-duets plan) are written by
+// tools/duets.py from the body plans' "duets" and the two clips' stage notes; this fails when one is behind them.
+def checkDuetTables = tasks.register('checkDuetTables', Exec) {
+    commandLine 'python', 'tools/duets.py', '--check'
+}
+tasks.named('check') { dependsOn checkDuetTables }
+
 // The animation engine's own checks, checked (tools/engine_selftest.py, code review round 12): each test breaks a
 // real clip or recording the way a real fault would and expects the check to say so. Runs again only when a tool, a
 // body plan, a model or a clip has changed (about 15 seconds).

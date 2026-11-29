@@ -105,11 +105,13 @@ class BodyPlansTest {
         Gaits buffalo = BodyPlans.gaitsOf("buffalo");
         assertEquals(0.6076 * tick, buffalo.of("walk").madeFor(), 0.001 * tick);
         assertEquals(1.389 * tick, buffalo.of("trot").madeFor(), 0.001 * tick);
-        assertEquals(2.447 * tick, buffalo.of("charge").madeFor(), 0.001 * tick);
+        // the charge remade for real speed by Neon (2026-11-28, buffalo batch 2, asked for on docs/HANDOFF.md: about 5
+        // blocks a second, it played at about 2x before): made for 4.96, was 2.447; its top play rate 2.0, was 2.5
+        assertEquals(4.960 * tick, buffalo.of("charge").madeFor(), 0.001 * tick);
         assertEquals(1.25 * tick, buffalo.of("trot").from(), 1e-9);
         assertEquals(2.6 * tick, buffalo.of("charge").from(), 1e-9);
         assertEquals(0.7, buffalo.of("trot").rate(0.0), 1e-9);
-        assertEquals(2.5, buffalo.of("charge").rate(1.0), 1e-9);
+        assertEquals(2.0, buffalo.of("charge").rate(1.0), 1e-9);
         assertEquals("charge", buffalo.pick(2.7 * tick).clip());
         assertEquals(buffalo.of("walk").loop(), buffalo.of("walk").loop(), "a gait's loop is the same loop every time");
     }
