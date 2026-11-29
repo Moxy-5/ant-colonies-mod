@@ -10,9 +10,9 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 15 |
+| In the game: B, it looks or plays wrong | 14 |
 | In the game: C, small or rare | 59 |
-| Waiting for your call | 27 |
+| Waiting for your call | 28 |
 | Behind the scenes (code review) | 216 |
 | Tool faults | 8 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *66* |
@@ -23,7 +23,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (15)
+## B: it looks or plays wrong (14)
 
 A player will likely see it, and the game goes on.
 
@@ -41,7 +41,6 @@ A player will likely see it, and the game goes on.
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
-- **R8-3** Likely, not proven: with a biome mod that is a data pack (Terralith, say) its biomes may not appear at all.
 
 ## C: small or rare (59)
 
@@ -107,7 +106,7 @@ Hard to notice, or it needs an unusual case.
 - **R9-18** When a hippo pool dries up, each hippo picks its own new spot instead of the pod going together. *(half fixed)*
 - **R9-23** A bull shark that spawned in a hole too small to swim in lies still. *(half fixed)*
 
-## Waiting for your call (27)
+## Waiting for your call (28)
 
 Code review findings whose fix changes how the game looks or plays, or a balance number, so nothing is
 built until you say. Each has what happens today and my pick. Answer whenever you like: tell Claude the
@@ -161,6 +160,8 @@ number and what you want.
   - *Your call:* An egg comes 3 minutes after the queen's full meal, hatches in 1 minute, and the larva grows as fast as it is fed, so a fed colony turns termites into workers within minutes, while a worker lives 60 game days and a wound takes a day. Real ponerine brood takes weeks. My pick: look up the real Megaponera times and put them on the same day-for-a-day scale as the rest (then the young limit of 10 and the queen's rate need a second look with R6-17), or, if fast brood is wanted for play, write that down in the species file.
 - **R6-33** (the Matabele ants (not raids)) A dead Matabele worker leaves no body
   - *Your call:* A Matabele killed in the field vanishes in a puff today. Should it lie there as a body, as the termites' dead do? My pick: yes (real dead raiders are left where they fall); it is one line, and the body crumbles by the rules already there.
+- **R8-3** (the world) Biome mods that are data packs lose all their biomes
+  - *Your call:* With a biome mod that is a data pack (Terralith is the best known), should its biomes show? Today none of them would: our big-savannas change empties Minecraft's own zones, the only ones that use the world's own biome list. My pick: yes: when the game finds biomes in the world's list that no TerraBlender region gives, Minecraft's zones come back for that world (its biomes show there, along with Minecraft's own small savannas, and those zones' edges cut some big savannas again), and the log says so; with no such mod nothing changes. The other way: leave it, and note that data-pack biome mods do not work with this mod.
 - **R9-19** (the river hunters) Several small things, listed in the review file
   - *Your call:* Hippo paths. Today the ground a pod walks wears to path blocks and never heals, a player's lawn by a pool too (only with mobGriefing on). Let worn paths grow back to grass when no hippo has walked them for some days? My pick: yes, slowly. (The other small things in this finding need no call.)
 - **R9-44** (the river hunters) Small things in the monitor
