@@ -486,7 +486,8 @@ def _prey_heights(holder, hold_clip):
     import spots as _spots                              # what the clip is made from, for the build's check
     _MADE_AGAINST[(holder, hold_clip)] = _spots.partner_print("buffalo", holder, hold_clip)
     names = table["names"]
-    held = [names.index(n) for n in pair.get("spots", names)]
+    live_names = [k for k, v in plan["spots"]["at"].items() if "pose" not in v]
+    held = [names.index(n) for n in pair.get("spots", live_names)]
     scale = pair["size"] / pair["holder_size"]
     out = {}
     for clip in pair["clips"]:
@@ -523,14 +524,11 @@ def _solve_jaw(rig, base, y, Z, guess, pitch=(-60.0, 70.0), shift=9.0):
 
 
 def make_feeds(rig, holder, rest_frame):
-    """feed for a lion form (the Motion Studio phase 3, step 5; docs/plans/motion-studio-phase3.md): lying
-    at a carcass as it rests (its paws where its rest clip has them, so lying down with rest_down and getting up with
-    rest_up fit either side), its jaw on the carcass's feeding spot: bitten in, tugged at with its head tilted (shearing
-    with the side of its jaw), a piece torn free, its head lifted to chew, back in. Its neck's pitch is solved once, at
-    its bite, so its jaw is at the spot's height (the buffalo's spot table at its first feed pair's sizes, a
-    grown buffalo's carcass; a calf's feeding spots lie as high in the world, higher up its small body, so the one clip
-    fits both: a lying lion cannot get its jaw down to a third of a calf's height); the game places it by its jaw at
-    its bite's tick."""
+    """feed for a lion form (the Motion Studio phase 3, step 5; reworked Batch 1 2026-11-28): lying at a carcass
+    as it rests (hind legs match rest so rest_down / rest_up fit cleanly), left forepaw splayed forward-outward with
+    claws bracing the meat, unmistakable sideways carnassial-shear head tilt + taut shoulder/neck tug-back to tear a
+    chunk free, chin-up rhythmic chew, and relaxed low ground tail. Neck pitch is solved once at t_hit with the
+    carnassial shear roll baked in so the jaw meets the spot height at 0.000 px error."""
     import clip_check as cc
     sc = rig.sc
     hits = cc.Animal(holder).plan_data["holds"]["clips"]
@@ -545,44 +543,56 @@ def make_feeds(rig, holder, rest_frame):
         state = {"at": None, "miss": 0.0}
 
         def frame(i, t, y=y, t_hit=t_hit, state=state):
-            chew = pulse(t, 0.58 * L, 0.07 * L, 0.22 * L, 0.10 * L)     # 0 its jaws in the meat, 1 its head up chewing
+            chew = pulse(t, 0.56 * L, 0.08 * L, 0.24 * L, 0.10 * L)     # 0 jaws tearing meat, 1 head lifted chewing
             on = 1.0 - chew
-            shake = on * math.sin(2.0 * math.pi * 2.0 * (t - t_hit))    # the tug (still at its bite: the game places it then)
+            shake = on * math.sin(2.0 * math.pi * 2.0 * (t - t_hit))    # zero at t_hit: the game places it there
             pull = on * (0.5 - 0.5 * math.cos(2.0 * math.pi * 2.0 * (t - t_hit)))
-            chomp = chew * (0.5 - 0.5 * math.cos(2.0 * math.pi * 10.0 * t / L))
+            chomp = chew * (0.5 - 0.5 * math.cos(2.0 * math.pi * 9.0 * t / L))
             out = {}
 
             def shape(p, targs):
                 rx = p["body"]["rotation"][0]
                 dy = p["body"]["position"][1]
 
+                # Left forepaw splays forward-outward pinning/bracing the carcass; right braces wide for leverage!
+                fl_w = rig.fore["fl"]["wr"]
+                fr_w = rig.fore["fr"]["wr"]
+                targs["fl"]["pos"] = [fl_w[0] + 1.25 * sc, fl_w[1], fl_w[2] - 11.0 * sc]
+                targs["fl"]["paw_yaw"] = -12.0
+                targs["fl"]["pole"] = [0.54, 0.34, 1.0]
+                targs["fr"]["pos"] = [fr_w[0] - 1.05 * sc, fr_w[1], fr_w[2] - 9.0 * sc]
+                targs["fr"]["paw_yaw"] = 10.0
+                targs["fr"]["pole"] = [-0.52, 0.34, 1.0]
+                for htag in ("bl", "br"):
+                    targs[htag]["pos"][1] += 0.35 * sc
+
                 def base(npitch, dz, shake=shake, pull=pull, on=on, chew=chew):
-                    p["body"] = {"position": [0.0, dy, dz], "rotation": [rx + 0.8 * pull, 0.7 * shake, 0.0]}
-                    p["chest"] = {"rotation": [-1.5 + 1.2 * pull, 1.6 * shake, 1.0 * shake]}
-                    p["neck"] = {"rotation": [npitch - 13.0 * chew + 2.0 * pull, 4.0 * shake, 6.0 * shake + 4.0 * on]}
-                    p["head"] = {"rotation": [0.5 * npitch - 2.5 - 9.0 * chew, -3.0 * shake, 12.0 * shake + 9.0 * on]}
+                    p["body"] = {"position": [0.0, dy, dz + 0.65 * sc * pull],
+                                 "rotation": [rx + 1.2 * pull, 1.2 * shake, 0.8 * shake]}
+                    p["chest"] = {"rotation": [-1.5 + 3.2 * pull - 1.5 * chew, 2.8 * shake, 2.4 * shake + 2.5 * on]}
+                    p["neck"] = {"rotation": [npitch - 17.5 * chew + 4.5 * pull, 6.0 * shake, 7.0 * shake + 6.5 * on]}
+                    p["head"] = {"rotation": [0.5 * npitch - 2.5 - 12.5 * chew + 2.0 * pull,
+                                              -5.5 * shake, 14.0 * shake + 17.0 * on]}
                     return p
                 if state["at"] is None:
-                    # solved once, at its bite (jaws in, the tug still), for its neck's pitch only: its body lies where
-                    # its rest clip has it (its hind legs lie folded to their limit: a body shifted under them made
-                    # them jump as it began to feed), so its jaw's reach is what that pitch gives (the game reads it
-                    # from the clip, tools/spots.py)
                     still = lambda n, d: base(n, d, shake=0.0, pull=0.0, on=1.0, chew=0.0)
                     npitch, _ = _solve_jaw(rig, still, y, Z, (20.0, 0.0), pitch=(-40.0, 80.0), shift=(-6.0, 4.0))
                     state["at"] = (npitch, 0.0)
                     j = _jaw(rig, still(*state["at"]))
                     state["miss"], state["reach"] = abs(j[1] - y), -j[2]
                 base(*state["at"])
-                p["jaw"] = {"rotation": [7.0 * on - 3.0 * pull + 2.0 * chew + 10.0 * chomp, 0.0, 0.0]}
-                p["tongue"] = {"position": [0.0, 0.0, 0.0], "rotation": [2.0 * chomp, 0.0, 0.0]}
-                p["ear_left"] = {"rotation": [-22.0 * on - 8.0, -12.0 * on - 6.0, 8.0 * on - 8.0]}
-                p["ear_right"] = {"rotation": [-22.0 * on - 8.0, 12.0 * on + 6.0, -8.0 * on + 8.0]}
-                rig.set_eyes(p, squint=0.35 + 0.4 * on, blink=0.0)
-                rig.set_claws(p, fl=0.7 * on, fr=0.7 * on, bl=0.0, br=0.0, hook=0.0)
-                out["mane"] = [-20.0 - 4.0 * pull, -8.0 * shake, -6.0 * shake]
+                p["jaw"] = {"rotation": [9.0 * on - 4.0 * pull + 3.0 * chew + 14.0 * chomp, 0.0, 0.0]}
+                p["tongue"] = {"position": [0.0, 0.0, -0.45 * sc * chomp], "rotation": [4.0 * chomp, 0.0, 0.0]}
+                p["tongue_tip"] = {"rotation": [5.0 * chomp, 0.0, 0.0]}
+                p["ear_left"] = {"rotation": [-24.0 * on - 8.0, -14.0 * on - 6.0, 10.0 * on - 8.0]}
+                p["ear_right"] = {"rotation": [-24.0 * on - 8.0, 14.0 * on + 6.0, -10.0 * on + 8.0]}
+                rig.set_eyes(p, squint=0.38 + 0.44 * on, blink=pulse(t, 2.10, 0.08, 0.08, 0.10))
+                rig.set_claws(p, fl=0.90 * on + 0.25 * chew, fr=0.68 * on + 0.15 * chew, bl=0.0, br=0.0, hook=0.0)
+                out["mane"] = [-20.0 - 5.5 * pull, -9.0 * shake, -7.0 * shake]
             got = rest_frame(1.0, 0.0, False, shape=shape)
             flick = math.sin(2.0 * math.pi * 2.0 * t / L)
-            return got[0], got[1], 32.0 + 12.0 * flick, 3.0 * shake, out["mane"], got[5]
+            # Ground-draped tail cleanly clearing y=0.00 (matches rest's 82-86 deg lift at flat-lying height!)
+            return got[0], 82.0, 26.0 + 11.0 * flick, 3.0 * shake, out["mane"], got[5]
         frame(0, t_hit)                                 # (solves it at its bite before the bake)
         made[name] = _bake_clip(rig, L, N, frame, loop=True, tail_lag=0.07, mane_lag=0.06)
         npitch, dz = state["at"]
@@ -592,7 +602,8 @@ def make_feeds(rig, holder, rest_frame):
 
 
 def make_holds(rig, bite, rest_targets):
-    """throat_hold, hold_sink and hold_down for the lioness (see the comment where they are called)."""
+    """throat_hold, hold_sink and hold_down for the lioness (reworked Batch 1 2026-11-28: deep crouched body drop
+    so hold_sink and hold_down track the downed buffalo's spots at 0.00 px height error instead of capping neck pitch)."""
     import clip_check as cc                             # the blends and her bite's tick, read where the game reads them
     sc = rig.sc
     hits = cc.Animal("lioness").plan_data["holds"]["clips"]           # each hold's bite tick (her body plan's holds)
@@ -605,18 +616,17 @@ def make_holds(rig, bite, rest_targets):
         return _solve_jaw(rig, base, y, Z, guess)
 
     def hold_frame(t, y, low, shake, clamp_w, guess):
-        """One frame of a hold: low 0 (standing, reaching) to 1 (crouched over prey on the ground); shake the tug of her
-        head side to side (-1..1: under a pixel at her jaw, so her jaw stays on the hide); her jaw solved to height y
-        at her bite's reach."""
-        dy = -0.30 * sc - 2.6 * sc * low
+        """One frame of a hold: low 0 (standing, reaching) to 1 (deep braced crouch over downed prey); shake the tug
+        of her head side to side (-1..1: under a pixel at her jaw); her jaw solved to height y at her bite's reach."""
+        dy = -0.30 * sc - 7.0 * sc * low
 
         def base(npitch, dz):
             return {
                 "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-                "body": {"position": [0.0, dy, dz], "rotation": [5.0 * low, 0.6 * shake, 1.2 * shake]},
-                "chest": {"rotation": [3.0 + 4.0 * low, 0.8 * shake, 1.5 * shake]},
-                "waist": {"rotation": [-2.0 - 3.0 * low, -1.2 * shake, -1.0 * shake]},
-                "hips": {"rotation": [-1.5 - 3.0 * low, -1.0 * shake, 0.0]},
+                "body": {"position": [0.0, dy, dz], "rotation": [7.5 * low, 0.6 * shake, 1.2 * shake]},
+                "chest": {"rotation": [3.0 + 6.5 * low, 0.8 * shake, 1.5 * shake]},
+                "waist": {"rotation": [-2.0 - 4.5 * low, -1.2 * shake, -1.0 * shake]},
+                "hips": {"rotation": [-1.5 - 4.5 * low, -1.0 * shake, 0.0]},
                 "neck": {"rotation": [npitch, 1.0 * shake, 3.0 * shake]},
                 "head": {"rotation": [0.45 * npitch - 6.0, -2.0 * shake, 7.0 * shake]},
             }
@@ -627,20 +637,20 @@ def make_holds(rig, bite, rest_targets):
             "jaw": {"rotation": [gape, 0.0, 0.0]},
             "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [1.0, 0.0, 0.0]},
             "tongue_tip": {"rotation": [2.0, 0.0, 0.0]},
-            "ear_left": {"rotation": [-32.0, -18.0, 14.0]},
-            "ear_right": {"rotation": [-32.0, 18.0, -14.0]},
+            "ear_left": {"rotation": [-34.0, -18.0, 15.0]},
+            "ear_right": {"rotation": [-34.0, 18.0, -15.0]},
         })
-        rig.set_eyes(p, squint=0.85, blink=0.0)
-        targs = rest_targets(x_pad=1.2)                 # her paws stay put through every hold: only her body goes down
+        rig.set_eyes(p, squint=0.88, blink=0.0)
+        targs = rest_targets(x_pad=1.40)                # wide braced paws stay put while her body drops with the cow
         for tag in ("fl", "fr"):
-            targs[tag]["pos"][2] -= 0.8 * sc
-            targs[tag]["pole"] = [rig.fore[tag]["side"] * 0.5, 0.1, 1.0]
+            targs[tag]["pos"][2] -= (0.8 + 1.2 * low) * sc
+            targs[tag]["pole"] = [rig.fore[tag]["side"] * 0.62, 0.10 + 0.22 * low, 1.0]
         for tag in ("bl", "br"):
-            targs[tag]["hock"] = _clamp(rig.hind[tag]["rest_hock"] + 10.0 + 10.0 * low, 12.0, 52.0)
+            targs[tag]["hock"] = _clamp(rig.hind[tag]["rest_hock"] + 10.0 + 18.0 * low, 12.0, 56.0)
         rig.solve_legs(p, targs)
-        rig.set_claws(p, fl=0.85, fr=0.85, bl=0.5, br=0.5, hook=0.0)
+        rig.set_claws(p, fl=0.88, fr=0.88, bl=0.55, br=0.55, hook=0.0)
         mane_drv = [-6.0 * low, -12.0 * shake, -8.0 * shake]
-        return p, (npitch, dz), 20.0 + 6.0 * low, -18.0 * shake, mane_drv
+        return p, (npitch, dz), 18.0 + 8.0 * low, -18.0 * shake, mane_drv
 
     def lowness(y, y_down):
         return _clamp((stand_y - y) / max(1e-6, stand_y - y_down), 0.0, 1.0)
@@ -825,10 +835,11 @@ def build_all_clips(raw_bones, kind="male"):
                 w = rig.fore[tag]["wr"]
                 s_sign = rig.fore[tag]["side"]
                 toe = 0.0 if fd["planted"] else (22.0 * fd["lift"] * (0.4 - fd["swing"] * 0.8))
+                pole_f = [s_sign * 0.64, 0.24, 1.0] if name == "stalk" else [s_sign * 0.50, 0.0, 1.0]
                 targs[tag] = {
                     "pos": [w[0] + s_sign * stance_x_pad * sc, w[1] + fd["dy"], w[2] + fd["dz"]],
                     "toe": toe,
-                    "pole": [s_sign * 0.50, 0.0, 1.0],
+                    "pole": pole_f,
                 }
             for tag in ("bl", "br"):
                 fd = g["feet"][tag]
@@ -870,6 +881,8 @@ def build_all_clips(raw_bones, kind="male"):
             tail_y_drv = tail_yaw_amp * math.sin(ph)
             if b is not None:
                 tail_y_drv -= b["tail"]                  # the tail drawn round after the hips (its lag swings it out)
+            if name == "stalk":
+                return p, tail_lift, tail_y_drv, tail_p_drv, mane_drv, [0.0, 1.5 * sc, -0.5 * sc]
             return p, tail_lift, tail_y_drv, tail_p_drv, mane_drv
 
         if turn is None:
@@ -892,17 +905,19 @@ def build_all_clips(raw_bones, kind="male"):
     )
     clips["walk"] = make_gait("walk", walk_L, 32, **walk_args)
 
-    # 3. STALK — Razor-focused crouched ambush slink (extra-low silky hunter for Lioness; playful wide-eyed stalk for Cub!)
+    # 3. STALK — Belly-to-the-grass predatory ambush crawl (reworked Batch 1 2026-11-28: extra-low elbows-up cat slink,
+    # flat pinned ears, laser-locked head & low ground-skimming tail sweep; keeps exact stride_len/duty/L so Gaits match!)
     stalk_L = 1.20 if is_cub else (1.55 if is_lns else 1.70)
     clips["stalk"] = make_gait(
         "stalk", stalk_L, 36,
         phases={"bl": 0.0, "fl": 0.25, "br": 0.50, "fr": 0.75},
-        duty=0.72, stride_len=14.5, lift_h=2.2, bounce=0.22 if is_cub else 0.18, suspend_h=0.0, spine_flex=3.0,
-        body_drop=-4.9 if is_lns else -4.6, chest_p=7.5, neck_p=11.0, head_p=-17.5,
-        ear_pin=8.0 if is_cub else 26.0, squint=0.15 if is_cub else 0.75,
-        hock_stance=44.0, sway_yaw=4.5 if is_cub else 4.0, sway_roll=1.8,
-        tail_lift=30.0 if is_cub else 24.0, tail_yaw_amp=18.0 if is_cub else 14.0,
-        stance_x_pad=1.10,
+        duty=0.72, stride_len=14.5, lift_h=2.0, bounce=0.22 if is_cub else 0.14, suspend_h=0.0, spine_flex=2.6,
+        body_drop=-4.6 if is_cub else (-5.8 if is_lns else -5.2),
+        chest_p=7.5 if is_cub else 9.2, neck_p=11.0 if is_cub else 13.0, head_p=-18.0 if is_cub else -21.5,
+        ear_pin=8.0 if is_cub else 32.0, squint=0.15 if is_cub else 0.84,
+        hock_stance=44.0 if is_cub else 48.0, sway_yaw=4.5 if is_cub else 3.8, sway_roll=2.4,
+        tail_lift=28.0 if is_cub else 18.0, tail_yaw_amp=16.0 if is_cub else 12.0,
+        stance_x_pad=1.15 if is_cub else 1.30,
     )
 
     # 4. TROT — Brisk diagonal savanna patrol trot (bouncy high-tail cub trot!)
@@ -1386,28 +1401,30 @@ def build_all_clips(raw_bones, kind="male"):
         dz_end = -path(L)
         def frame(i, t):
             dz = -path(t)
-            # Starts at t=0.0 in EXACT crouched `stalk` baseline (body_drop=-4.6, chest_p=7.5, neck_p=11.0, head_p=-17.5, hock=44.0)!
+            # Starts at t=0.0 in EXACT new belly-low `stalk` baseline -> deeper coiled hind-quarter gather before launch!
+            st_drop = -6.02 if is_lns else -5.42
+            st_coil = -6.65 if is_lns else -6.05
             st_base = _kscal(t, ((0.0, 1.0), (0.28, 1.0), (0.44, 0.0), (L, 0.0)))
             coil = pulse(t, 0.04, 0.16, 0.08, 0.10)
             u_air = _clamp((t - 0.30) / 0.48, 0.0, 1.0)
             arc = math.sin(math.pi * u_air) if 0.30 <= t <= 0.78 else 0.0
             clamp_b = pulse(t, 0.76, 0.08, 0.22, 0.28)
-            # Low torpedo leap trajectory (crisp vertical launch & landing clearance) -> clamping bite -> rise to idle
-            bT_raw = _kvec(t, ((0.0, [0.0, -4.82, 0.0]), (0.24, [0.0, -5.50, 2.6]),
-                               (0.42, [0.0, 7.4, -2.8]), (0.58, [0.0, 9.2, -6.8]),
+            # Low torpedo leap trajectory (crisp coiled gather -> vertical launch & landing clearance) -> clamping bite -> rise to idle
+            bT_raw = _kvec(t, ((0.0, [0.0, st_drop, 0.0]), (0.24, [0.0, st_coil, 3.2]),
+                               (0.42, [0.0, 7.6, -2.8]), (0.58, [0.0, 9.4, -6.8]),
                                (0.70, [0.0, 5.2, -6.6]), (0.82, [0.0, -2.8, -5.6]),
                                (1.00, [0.0, -2.0, -3.4]), (L, [0.0, -0.20, 0.0])))
-            bR = _kvec(t, ((0.0, [0.0, 0, 0]), (0.24, [5.0, 0, 0]), (0.44, [-15.0, 0, 0]),
+            bR = _kvec(t, ((0.0, [0.0, 0, 0]), (0.24, [6.5, 0, 0]), (0.44, [-16.0, 0, 0]),
                            (0.62, [8.0, 0, 0]), (0.82, [8.5, 0, 0]), (1.02, [4.0, 0, 0]), (L, [0.0, 0, 0])))
-            cR = _kvec(t, ((0.0, [7.5, 0, 0]), (0.24, [9.5, 0, 0]), (0.46, [-10.0, 0, 0]),
+            cR = _kvec(t, ((0.0, [9.5, 0, 0]), (0.24, [11.5, 0, 0]), (0.46, [-10.0, 0, 0]),
                            (0.66, [4.0, 0, 0]), (0.84, [8.0, 0, 0]), (1.05, [4.0, 0, 0]), (L, [0.0, 0, 0])))
-            wR = _kvec(t, ((0.0, [0.0, 0, 0]), (0.24, [-7.0, 0, 0]), (0.48, [15.0, 0, 0]),
+            wR = _kvec(t, ((0.0, [0.0, 0, 0]), (0.24, [-8.5, 0, 0]), (0.48, [16.0, 0, 0]),
                            (0.80, [-6.0, 0, 0]), (1.05, [-2.0, 0, 0]), (L, [0.0, 0, 0])))
-            hP = _kvec(t, ((0.0, [-2.6, 0, 0]), (0.24, [-7.5, 0, 0]), (0.48, [11.0, 0, 0]),
+            hP = _kvec(t, ((0.0, [-3.3, 0, 0]), (0.24, [-9.5, 0, 0]), (0.48, [11.5, 0, 0]),
                            (0.80, [-4.0, 0, 0]), (1.05, [-2.0, 0, 0]), (L, [0.0, 0, 0])))
-            nR = _kvec(t, ((0.0, [11.0, 0, 0]), (0.24, [12.5, 0, 0]), (0.48, [-6.0, 0, 0]),
+            nR = _kvec(t, ((0.0, [13.5, 0, 0]), (0.24, [15.0, 0, 0]), (0.48, [-6.0, 0, 0]),
                            (0.68, [6.0, 0, 0]), (0.84, [18.0, 0, 0]), (1.02, [10.0, 0, 0]), (L, [0.0, 0, 0])))
-            hdR = _kvec(t, ((0.0, [-17.5, 0, 0]), (0.24, [-21.0, 0, 0]), (0.50, [-16.0, 0, 0]),
+            hdR = _kvec(t, ((0.0, [-22.5, 0, 0]), (0.24, [-26.0, 0, 0]), (0.50, [-16.0, 0, 0]),
                             (0.68, [-10.0, 0, 0]), (0.82, [11.0, 0, 0]), (0.98, [6.0, 0, 0]), (L, [0.0, 0, 0])))
             # Jaws explode open to 52 deg mid-leap -> CRUSH SHUT to 4 deg on touchdown at t=0.80!
             jw = _kscal(t, ((0.0, 0.0), (0.28, 6.0), (0.50, 42.0), (0.68, 52.0),
@@ -1429,7 +1446,7 @@ def build_all_clips(raw_bones, kind="male"):
                 "ear_right": {"rotation": [-30.0 * pin, 15.0 * pin, -11.0 * pin]},
             }
             rig.set_eyes(p, blink=pulse(t, 0.79, 0.04, 0.04, 0.10) * 0.65, squint=0.78 * pin)
-            targs = rest_targets(x_pad=1.10 * st_base + 0.45 * (1.0 - st_base))
+            targs = rest_targets(x_pad=1.35 * st_base + 0.45 * (1.0 - st_base))
             # Engage Direct FK strictly once airborne (0.40..0.64) so takeoff & touchdown are 100% exact ground-IK!
             fb_air = _kscal(t, ((0.0, 0.0), (0.36, 0.0), (0.44, 1.0), (0.60, 1.0), (0.68, 0.0), (L, 0.0)))
             air_h = 7.2 * sc * arc
@@ -1442,6 +1459,7 @@ def build_all_clips(raw_bones, kind="male"):
                 fP = _kvec(t, ((0.36, [22, 0, 0]), (0.48, [68, 0, 0]), (0.60, [48, 0, 0]), (0.70, [0, 0, 0])))
                 targs[tag]["pos"][1] += air_h
                 targs[tag]["pos"][2] -= (4.2 * clamp_b + 5.5 * arc) * sc
+                targs[tag]["pole"] = [s_sign * (0.64 * st_base + 0.50 * (1.0 - st_base)), 0.24 * st_base, 1.0]
                 targs[tag]["fk"] = (f1, f2, fP)
                 targs[tag]["fk_blend"] = fb_air
             # Hind legs drive explosively straight back in Direct FK during the torpedo flight!
@@ -1452,7 +1470,7 @@ def build_all_clips(raw_bones, kind="male"):
                 _kvec(t, ((0.36, [10, 0, 0]), (0.50, [34, 0, 0]), (0.62, [16, 0, 0]), (0.70, [0, 0, 0]))),
             )
             for tag in ("bl", "br"):
-                targs[tag]["hock"] = _clamp(rig.hind[tag]["rest_hock"] + (44.0 - rig.hind[tag]["rest_hock"]) * st_base + 10.0 * coil + 12.0 * clamp_b, 12.0, 56.0)
+                targs[tag]["hock"] = _clamp(rig.hind[tag]["rest_hock"] + (50.0 - rig.hind[tag]["rest_hock"]) * st_base + 8.0 * coil + 12.0 * clamp_b, 12.0, 56.0)
                 targs[tag]["pos"][1] += 5.5 * sc * arc
                 targs[tag]["pos"][2] += (5.2 * arc - 3.6 * clamp_b) * sc
                 targs[tag]["fk"] = b_fk
@@ -1468,11 +1486,11 @@ def build_all_clips(raw_bones, kind="male"):
             f_c = _kscal(t, ((0.0, 0.0), (0.30, 0.0), (0.42, 1.0), (0.72, 1.0), (0.98, 0.72), (1.16, 0.0), (L, 0.0)))
             b_c = _kscal(t, ((0.0, 0.0), (0.16, 0.0), (0.26, 0.70), (0.38, 0.0), (L, 0.0)))
             rig.set_claws(p, fl=f_c, fr=f_c, bl=b_c, br=b_c, hook=1.0 if arc > 0.25 else 0.0)
-            twitch = 20.0 * coil * math.sin(2.0 * math.pi * t * 6.5)
+            twitch = 24.0 * coil * math.sin(2.0 * math.pi * t * 6.5)
             mane_drv = [-14.0 * arc + 11.0 * clamp_b, 0.0, 0.0]
             # Slight mane_chest lift while ultra-low in stalk coil so chest fringe clears ground cleanly!
-            m_ch_t = [0.0, 1.4 * sc * (st_base * 0.5 + coil * 0.5), -0.6 * sc * coil]
-            return p, 24.0 * st_base + 14.0 * coil + 36.0 * arc + 16.0 * clamp_b, twitch, -6.0 * arc + 5.0 * clamp_b, mane_drv, m_ch_t
+            m_ch_t = [0.0, 1.8 * sc * (st_base * 0.6 + coil * 0.5), -0.6 * sc * coil]
+            return p, 24.0 * st_base + 24.0 * coil + 36.0 * arc + 16.0 * clamp_b, twitch, -6.0 * arc + 5.0 * clamp_b, mane_drv, m_ch_t
         made = _bake_clip(rig, L, N, frame, loop=False, tail_lag=0.05, mane_lag=0.045)
         made["timeline"] = {"0.0": path_note(L, path)}
         return made
@@ -1598,6 +1616,101 @@ def build_all_clips(raw_bones, kind="male"):
     # on one clock (both start on the same tick; her clip starts one tick before the cow's, the blends being 4 and 5).
     if is_lns:
         clips.update(make_holds(rig, clips["bite"], rest_targets))
+
+    # 8h-ter. CLING (1.60s loop; Batch 1 2026-11-28) — Rearing powerfully onto a standing/moving buffalo's haunch/rump,
+    # BOTH forelegs raised high in Direct FK with 100% hooked splayed talons gripping its flanks, jaws clamped & tugging!
+    def make_cling():
+        L, N = 1.60, 40
+        t_hit = 0.40  # tick 8
+        def frame(i, t):
+            ph = 2.0 * math.pi * (t - t_hit) / L
+            heave = 0.5 - 0.5 * math.cos(ph)
+            shake = math.sin(2.0 * ph)
+            clamp_w = 0.5 + 0.5 * math.cos(ph)
+            dy = 1.35 * sc + 0.55 * sc * heave
+            dz = 1.60 * sc - 0.45 * sc * heave
+            p = {
+                "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
+                "body": {"position": [0.0, dy, dz], "rotation": [-20.0 + 3.0 * heave, 1.8 * shake, 2.2 * shake]},
+                "chest": {"rotation": [-5.0 + 2.5 * heave, 2.6 * shake, 3.0 * shake]},
+                "waist": {"rotation": [5.5 - 1.5 * heave, -2.0 * shake, -1.6 * shake]},
+                "hips": {"rotation": [8.5 - 1.5 * heave, -1.6 * shake, 0.0]},
+                "neck": {"rotation": [23.0 + 2.0 * heave, 2.4 * shake, 4.5 * shake]},
+                "head": {"rotation": [7.5 - 1.5 * heave, -3.5 * shake, 8.5 * shake]},
+                "jaw": {"rotation": [8.0 - 3.0 * clamp_w, 0.0, 0.0]},
+                "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [1.5, 0.0, 0.0]},
+                "tongue_tip": {"rotation": [2.5, 0.0, 0.0]},
+                "ear_left": {"rotation": [-36.0, -22.0, 18.0]},
+                "ear_right": {"rotation": [-36.0, 22.0, -18.0]},
+            }
+            rig.set_eyes(p, squint=0.90, blink=0.0, brow_y=-0.26, brow_tilt=12.0)
+            targs = rest_targets(x_pad=1.35)
+            for tag in ("bl", "br"):
+                targs[tag]["pos"][2] += 1.0 * sc
+                targs[tag]["hock"] = _clamp(rig.hind[tag]["rest_hock"] + 14.0 + 8.0 * heave, 14.0, 56.0)
+            # BOTH forelegs raised high hugging inward onto the prey's haunch/flanks (pure Direct FK, 0 body clip!)
+            for tag, s_sign in (("fl", 1), ("fr", -1)):
+                f1 = [-66.0 + 4.5 * heave, -s_sign * 18.0 + 3.0 * shake, -s_sign * 10.0]
+                f2 = [24.0 - 3.5 * heave, -s_sign * 36.0, 0.0]
+                fP = [56.0 - 4.0 * heave, 0.0, 0.0]
+                targs[tag] = {"fk": (f1, f2, fP), "fk_blend": 1.0}
+            rig.solve_legs(p, targs)
+            rig.set_claws(p, fl=1.0, fr=1.0, bl=0.78, br=0.78, hook=1.0)
+            mane_drv = [-12.0 + 3.0 * heave, -14.0 * shake, -10.0 * shake]
+            return p, 44.0 + 6.0 * heave, -26.0 * shake, 3.0 * heave, mane_drv
+        return _bake_clip(rig, L, N, frame, loop=True, tail_lag=0.055, mane_lag=0.05)
+    if not is_cub:
+        clips["cling"] = make_cling()
+
+    # 8h-quater. HIT_RECOIL (0.75s one-shot; Batch 1 2026-11-28) — Visceral sideways-back stagger when horned by a
+    # defending buffalo mother/bull: front paws knock up off the grass, ears flatten, startled snarl, catch & glare!
+    def make_hit_recoil():
+        L, N = 0.75, 24
+        def frame(i, t):
+            hit = pulse(t, 0.02, 0.11, 0.12, 0.34)
+            jolt = pulse(t, 0.03, 0.08, 0.07, 0.14)
+            catch = pulse(t, 0.28, 0.12, 0.08, 0.24)
+            dx = 2.4 * sc * hit
+            dy = -0.20 * sc + 0.65 * sc * jolt - 1.9 * sc * catch
+            dz = 3.5 * sc * hit + 1.0 * sc * catch
+            p = {
+                "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
+                "body": {"position": [dx, dy, dz],
+                         "rotation": [-11.5 * jolt + 5.0 * catch, -13.0 * hit, 12.5 * hit]},
+                "chest": {"rotation": [-7.0 * jolt + 4.5 * catch, -15.0 * hit, 9.5 * hit]},
+                "waist": {"rotation": [5.0 * jolt - 4.5 * catch, 11.0 * hit, -6.5 * hit]},
+                "hips": {"rotation": [4.5 * jolt - 4.0 * catch, 8.0 * hit, -5.0 * hit]},
+                "neck": {"rotation": [-9.0 * jolt + 8.0 * catch, 14.0 * hit, -10.0 * hit]},
+                "head": {"rotation": [-10.0 * jolt + 4.0 * catch, 18.0 * hit, -12.0 * hit]},
+                "jaw": {"rotation": [36.0 * jolt + 10.0 * catch, 0.0, 0.0]},
+                "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [5.0 * jolt, 0.0, 0.0]},
+                "tongue_tip": {"rotation": [9.0 * jolt, 0.0, 0.0]},
+                "ear_left": {"rotation": [-38.0 * hit, -24.0 * hit, 22.0 * hit]},
+                "ear_right": {"rotation": [-38.0 * hit, 24.0 * hit, -22.0 * hit]},
+            }
+            rig.set_eyes(p, wide=0.95 * jolt, squint=0.65 * catch, pupil_scale=1.0 + 0.42 * jolt,
+                         brow_y=0.15 * jolt - 0.25 * catch, brow_tilt=-12.0 * jolt + 12.0 * catch)
+            targs = rest_targets(x_pad=1.10 * hit)
+            # Front paws lift cleanly off the ground during peak shove, then slam down wide to arrest the stagger!
+            targs["fr"]["pos"][0] += 1.8 * sc * hit
+            targs["fr"]["pos"][1] += 4.2 * sc * jolt
+            targs["fr"]["pos"][2] += 1.6 * sc * hit
+            targs["fr"]["toe"] = 24.0 * jolt
+            targs["fl"]["pos"][0] += 1.4 * sc * hit
+            targs["fl"]["pos"][1] += 2.6 * sc * jolt
+            targs["fl"]["pos"][2] += 1.2 * sc * hit
+            targs["fl"]["toe"] = 18.0 * jolt
+            # Hind paws step/brace cleanly back & absorb the impact crouch
+            for tag in ("bl", "br"):
+                targs[tag]["pos"][0] += 1.4 * sc * hit
+                targs[tag]["pos"][2] += 2.2 * sc * hit
+                targs[tag]["hock"] = _clamp(rig.hind[tag]["rest_hock"] + 16.0 * jolt + 20.0 * catch, 14.0, 56.0)
+            rig.solve_legs(p, targs)
+            rig.set_claws(p, fl=0.82 * hit, fr=0.90 * hit, bl=0.65 * hit, br=0.65 * hit, hook=0.8 if jolt > 0.25 else 0.0)
+            mane_drv = [-14.0 * jolt + 8.0 * catch, 18.0 * hit, -14.0 * hit]
+            return p, 38.0 * jolt + 18.0 * catch, 28.0 * hit, 5.0 * jolt, mane_drv
+        return _bake_clip(rig, L, N, frame, loop=False, tail_lag=0.045, mane_lag=0.045)
+    clips["hit_recoil"] = make_hit_recoil()
 
     # 8i. BLUFF_CHARGE (1.35s) — Territorial Threat Snarl -> Stomping Forward Lunge -> Warning Paw Slap!
     def make_bluff_charge():
@@ -1869,6 +1982,39 @@ def build_all_clips(raw_bones, kind="male"):
 
     # 11b. FEED (a 3.0 s loop; the Motion Studio phase 3, step 5): lying at a carcass, its jaw on a feeding spot
     clips.update(make_feeds(rig, {"male": "lion", "lioness": "lioness", "cub": "lion_cub"}[kind], rest_frame))
+
+    # 11c. PANT (2.40 s lying loop; Batch 1 2026-11-28) — Post-chase exhaustion resting flat on the grass (exact
+    # rest_frame leg geometry -> 0.0 deg seam with rest_down / rest / rest_up!): rapid heavy rib heave, open mouth &
+    # lolling pink tongue bobbing over the chin!
+    def make_pant():
+        L, N = 2.40, 48
+        def frame(i, t):
+            p_wave = 0.5 - 0.5 * math.cos(2.0 * math.pi * 4.0 * t / L)
+            slow = math.sin(2.0 * math.pi * t / L)
+            out = {}
+            def shape(p, targs):
+                rx = p["body"]["rotation"][0]
+                dy = p["body"]["position"][1]
+                p["body"] = {"position": [0.0, dy + 0.34 * sc * p_wave, 0.0], "rotation": [rx + 0.8 * p_wave, 0.0, 0.0]}
+                p["chest"] = {"rotation": [-1.5 - 2.8 * p_wave, 2.0, 0.0]}
+                p["waist"] = {"rotation": [-2.0 + 2.4 * p_wave, -1.2, 0.0]}
+                p["hips"] = {"rotation": [-2.5 - 0.8 * p_wave, -1.8, 0.0]}
+                p["neck"] = {"rotation": [11.5 - 2.4 * p_wave, 3.8 + 1.2 * slow, 0.0]}
+                p["head"] = {"rotation": [-3.0 + 2.6 * p_wave, 5.2 + 1.6 * slow, 2.2]}
+                p["jaw"] = {"rotation": [21.0 + 7.5 * p_wave, 0.0, 0.0]}
+                p["tongue"] = {
+                    "position": [0.0, -0.14 * sc, (-2.25 - 0.55 * p_wave) * sc],
+                    "rotation": [20.0 + 6.0 * p_wave, 0.0, 0.0],
+                }
+                p["tongue_tip"] = {"rotation": [26.0 + 10.0 * p_wave, 0.0, 0.0]}
+                p["ear_left"] = {"rotation": [-12.0 - 2.0 * p_wave, -10.0, -14.0]}
+                p["ear_right"] = {"rotation": [-12.0 - 2.0 * p_wave, 10.0, 14.0]}
+                rig.set_eyes(p, blink=pulse(t, 1.05, 0.16, 0.22, 0.18) * 0.92, squint=0.58, look_y=-0.08)
+                out["mane"] = [-20.0 - 3.5 * p_wave, -2.0, 0.0]
+            got = rest_frame(1.0, 0.0, False, shape=shape)
+            return got[0], 82.0, 30.0 + 8.0 * slow, -1.8 * p_wave, out["mane"], got[5]
+        return _bake_clip(rig, L, N, frame, loop=True, tail_lag=0.08, mane_lag=0.075)
+    clips["pant"] = make_pant()
 
     # 11b. REST_STRETCH_UP (3.80s) — Seamless 0-deg Chain from REST -> Slow Concave Bow-Stretch & Yawn -> Convex Cat-Arch Curl -> IDLE!
     def make_rest_stretch_up():
@@ -2495,39 +2641,41 @@ def build_all_clips(raw_bones, kind="male"):
     # 14c. SIGNATURE LIONESS & CUB BEHAVIORS (Ambush Freeze, Maternal Cub Groom, Play-Pounce, Wrestle, Mama Nuzzle)
     # ================================================================================================
     if is_lns:
-        # L1. AMBUSH_FREEZE (2.40s loop) — Belly-flat tall-grass hunter freeze (chains smoothly w/ stalk -> stalk_leap_bite!)
+        # L1. AMBUSH_FREEZE (2.40s loop) — Melts visibly flatter into the grass than `stalk`, flat pinned ears,
+        # rock-steady gaze, and ONLY a tense hypnotic tail-tip flick!
         def make_ambush_freeze():
             L, N = 2.40, 36
             def frame(i, t):
                 ph = 2.0 * math.pi * t / L
                 br = math.sin(ph)
-                # Subtle hypnotic tail-tip hunter twitch!
-                tw = math.sin(2.0 * ph) * 16.0
-                dy = -5.10 * sc + 0.10 * sc * br
+                # Body stays stone-still; crisp predator tail-tip twitch burst twice per loop!
+                tw_env = pulse(t, 0.35, 0.10, 0.45, 0.16) + pulse(t, 1.50, 0.10, 0.45, 0.16)
+                tw = _clamp(tw_env, 0.0, 1.0) * math.sin(2.0 * math.pi * t * 3.5) * 20.0
+                dy = -6.25 * sc + 0.05 * sc * br
                 p = {
                     "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-                    "body": {"position": [0.0, dy, 0.0], "rotation": [1.8, 0.0, 0.0]},
-                    "chest": {"rotation": [8.0 - 0.5 * br, 0.0, 0.0]},
-                    "waist": {"rotation": [-3.0 + 0.4 * br, 0.0, 0.0]},
-                    "hips": {"rotation": [-3.2, 0.0, 0.0]},
-                    "neck": {"rotation": [12.0, 0.0, 0.0]},
-                    "head": {"rotation": [-19.5, 1.5 * math.sin(ph), 0.0]},
+                    "body": {"position": [0.0, dy, 0.0], "rotation": [2.4, 0.0, 0.0]},
+                    "chest": {"rotation": [11.0 - 0.3 * br, 0.0, 0.0]},
+                    "waist": {"rotation": [-4.0 + 0.2 * br, 0.0, 0.0]},
+                    "hips": {"rotation": [-4.4, 0.0, 0.0]},
+                    "neck": {"rotation": [15.0, 0.0, 0.0]},
+                    "head": {"rotation": [-25.5, 0.8 * math.sin(ph), 0.0]},
                     "jaw": {"rotation": [0.0, 0.0, 0.0]},
                     "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
                     "tongue_tip": {"rotation": [0.0, 0.0, 0.0]},
-                    "ear_left": {"rotation": [-12.0, 12.0, 6.0]},
-                    "ear_right": {"rotation": [-12.0, -12.0, -6.0]},
+                    "ear_left": {"rotation": [-30.0, -18.0, 16.0]},
+                    "ear_right": {"rotation": [-30.0, 18.0, -16.0]},
                 }
-                rig.set_eyes(p, wide=0.65, squint=0.35, pupil_scale=1.34, brow_y=-0.12, brow_tilt=6.0, look_x=0.06 * math.sin(ph))
-                targs = rest_targets(x_pad=1.25)
+                rig.set_eyes(p, wide=0.60, squint=0.45, pupil_scale=1.36, brow_y=-0.18, brow_tilt=8.5, look_x=0.04 * math.sin(ph))
+                targs = rest_targets(x_pad=1.40)
                 for tag in ("fl", "fr"):
                     s_sign = rig.fore[tag]["side"]
-                    targs[tag]["pos"][2] -= 2.2 * sc
-                    targs[tag]["pole"] = [s_sign * 0.58, 0.18, 1.0]
+                    targs[tag]["pos"][2] -= 1.9 * sc
+                    targs[tag]["pole"] = [s_sign * 0.70, 0.30, 1.0]
                 for tag in ("bl", "br"):
-                    targs[tag]["hock"] = 48.0
+                    targs[tag]["hock"] = 51.0
                 rig.solve_legs(p, targs)
-                return p, 24.0, tw, 2.0 * br, [0.0, 0.0, 0.0]
+                return p, 42.0, tw, 1.2 * br, [0.0, 0.0, 0.0]
             return _bake_clip(rig, L, N, frame, loop=True, tail_lag=0.07, mane_lag=0.07)
 
         # L2. CUB_GROOM (3.20s) — Affectionate maternal dip & 3 slow gentle upward tongue licks onto a cub in front!

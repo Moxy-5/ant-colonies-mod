@@ -198,7 +198,9 @@
    "rest_up",
    "death",
    "step_up_1000",
-   "step_down_1000"
+   "step_down_1000",
+   "hit_recoil",
+   "pant"
   ],
   "tuck_ok": [
    "sit_down",
@@ -226,7 +228,9 @@
    "mood_angry",
    "mood_fearful",
    "mood_submissive",
-   "mood_sleepy"
+   "mood_sleepy",
+   "hit_recoil",
+   "pant"
   ],
   "feet_up_ok": {
    "groom": [
@@ -239,6 +243,10 @@
     "l1"
    ],
    "play_wrestle": [
+    "l1",
+    "r1"
+   ],
+   "hit_recoil": [
     "l1",
     "r1"
    ]
@@ -519,10 +527,42 @@
    [
     "feed",
     "rest_up"
+   ],
+   [
+    "idle",
+    "hit_recoil"
+   ],
+   [
+    "hit_recoil",
+    "idle"
+   ],
+   [
+    "hit_recoil",
+    "trot"
+   ],
+   [
+    "rest_down",
+    "pant"
+   ],
+   [
+    "rest",
+    "pant"
+   ],
+   [
+    "pant",
+    "rest"
+   ],
+   [
+    "pant",
+    "rest_up"
    ]
   ],
   "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/LionEntity.java",
-  "blends": {"find": "TURN_IN = (\\d+)", "clips": "turns", "out": "TURN_OUT = (\\d+)"},
+  "blends": {
+   "find": "TURN_IN = (\\d+)",
+   "clips": "turns",
+   "out": "TURN_OUT = (\\d+)"
+  },
   "drawn_ahead": {
    "find": "case CUB -> new Measures\\((-?[\\d.]+)"
   }
@@ -549,7 +589,8 @@
    ],
    "clips": [
     "groom",
-    "feed"
+    "feed",
+    "pant"
    ]
   },
   "sitting": {

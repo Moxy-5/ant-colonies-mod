@@ -278,9 +278,9 @@
     "from": [
      -3,
      20,
-     21
+     24
     ],
-    "out": -140
+    "out": -160
    },
    "calf_back": {
     "bone": "hips",
@@ -288,19 +288,19 @@
     "from": [
      -3,
      20,
-     5
+     6
     ],
-    "out": -90
+    "out": -85
    },
    "calf_shoulder": {
     "bone": "chest",
     "pose": "carcass",
     "from": [
-     -3,
+     -2,
      20,
-     -8
+     -12
     ],
-    "out": -45
+    "out": 10
    },
    "calf_belly": {
     "bone": "hips",
@@ -308,9 +308,9 @@
     "from": [
      2,
      20,
-     13
+     12
     ],
-    "out": 90
+    "out": 105
    }
   },
   "pairs": [

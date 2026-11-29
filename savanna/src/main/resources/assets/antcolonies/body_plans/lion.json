@@ -206,7 +206,10 @@
    "rest_up",
    "death",
    "step_up_1000",
-   "step_down_1000"
+   "step_down_1000",
+   "cling",
+   "hit_recoil",
+   "pant"
   ],
   "tuck_ok": [
    "sit_down",
@@ -238,7 +241,10 @@
    "mood_fearful",
    "mood_submissive",
    "mood_sleepy",
-   "mood_flehmen"
+   "mood_flehmen",
+   "cling",
+   "hit_recoil",
+   "pant"
   ],
   "feet_up_ok": {
    "groom": [
@@ -249,6 +255,14 @@
    ],
    "swipe_quick": [
     "l1"
+   ],
+   "cling": [
+    "l1",
+    "r1"
+   ],
+   "hit_recoil": [
+    "l1",
+    "r1"
    ]
   },
   "body_bones": [
@@ -619,10 +633,66 @@
    [
     "feed",
     "rest_up"
+   ],
+   [
+    "idle",
+    "hit_recoil"
+   ],
+   [
+    "hit_recoil",
+    "idle"
+   ],
+   [
+    "hit_recoil",
+    "trot"
+   ],
+   [
+    "rest_down",
+    "pant"
+   ],
+   [
+    "rest",
+    "pant"
+   ],
+   [
+    "pant",
+    "rest"
+   ],
+   [
+    "pant",
+    "rest_up"
+   ],
+   [
+    "gallop",
+    "cling"
+   ],
+   [
+    "cling",
+    "idle"
+   ],
+   [
+    "cling",
+    "gallop"
+   ],
+   [
+    "bite",
+    "hit_recoil"
+   ],
+   [
+    "takedown_pin",
+    "hit_recoil"
+   ],
+   [
+    "cling",
+    "hit_recoil"
    ]
   ],
   "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/LionEntity.java",
-  "blends": {"find": "TURN_IN = (\\d+)", "clips": "turns", "out": "TURN_OUT = (\\d+)"},
+  "blends": {
+   "find": "TURN_IN = (\\d+)",
+   "clips": "turns",
+   "out": "TURN_OUT = (\\d+)"
+  },
   "drawn_ahead": {
    "find": "case MALE -> new Measures\\((-?[\\d.]+)"
   }
@@ -638,7 +708,8 @@
   "clips": {
    "bite": 7,
    "takedown_pin": 4,
-   "feed": 12
+   "feed": 12,
+   "cling": 8
   }
  },
  "strikes": {
@@ -662,7 +733,8 @@
    ],
    "clips": [
     "groom",
-    "feed"
+    "feed",
+    "pant"
    ]
   },
   "sitting": {
