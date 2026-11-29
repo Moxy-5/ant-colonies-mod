@@ -670,88 +670,439 @@ def make_fly_flap():
     return clip(L, lambda t: _fly_flap_pose((t / L) % 1.0), steps=32, loop=True)
 
 
+def make_fly_climb():
+    """1.05 s steep nose-up climbing wingbeats after takeoff: heavy forward-swept power strokes & wide lift tail!"""
+    L = 1.05
+
+    def pose(t):
+        p = {}
+        ph = (t / L) % 1.0
+        wc = wing_cycle(ph, flap_amp=42.0, up_fold=34.0, wrist_lead=0.15, feather_twist=20.0,
+                        asymmetry=0.42, body_heave=3.4, tip_flex=18.0)
+        # Negative body_pitch_extra pitches torso UP toward the sky (~21 deg climb angle!)
+        _set_flight_base(
+            p,
+            body_pitch_extra=-21.0 + wc['body_pitch'] * 1.05,
+            body_y=wc['body_y'] + 0.8,
+            head_pitch=5.0,
+            leg_tuck=1.0, toe_clench=1.0,
+            tail_pitch=7.5 - wc['body_pitch'] * 0.65,
+            tail_spread=0.68 + wc['power'] * 0.22,
+        )
+        _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
+        _set_crest(p, raise_delta=-8.0)
+        _set_eyes(p, brow_deg=8.0)
+        for s, side in ((1, 'left'), (-1, 'right')):
+            _apply_spread_wing(
+                p, s, side,
+                sh_roll=wc['shoulder_roll'] + 4.0,
+                sh_yaw=wc['shoulder_yaw'] + 6.5,
+                sh_pitch=wc['shoulder_pitch'] + 5.5,
+                el_roll=wc['elbow_roll'],
+                el_yaw=-wc['elbow_fold'] * 0.85,
+                ha_roll=wc['wrist_flex'],
+                ha_yaw=wc['elbow_fold'] * 0.30,
+                ha_pitch=wc['wrist_twist'] + 3.0,
+                tip_roll=wc['wrist_flex'] * 0.58 + wc['power'] * 10.0,
+                tip_yaw=wc['primary_splay'] * 7.5,
+                alula_pitch=wc['power'] * 13.0 + 3.0,
+                alula_roll=wc['power'] * 7.0,
+            )
+        return p
+
+    return clip(L, pose, steps=34, loop=True)
+
+
+# Base thermal-soar wing/body anchor shared by soar_glide(0) and all 5 mid-glide life one-shots!
+SOAR_BASE_WING = dict(
+    sh_roll=9.5, sh_yaw=-2.5, sh_pitch=3.5,
+    el_roll=3.2, el_yaw=-3.0,
+    ha_roll=6.5, ha_yaw=0.0, ha_pitch=2.5,
+    tip_roll=12.5, tip_yaw=4.5,
+    alula_pitch=5.0, alula_roll=3.5,
+)
+
+
 def make_soar_glide():
-    """3.2 s effortless thermal soaring on 3.32-block wings: raised dihedral, periodic tip gusts, scanning head."""
-    L = 3.2
+    """4.0 s visibly alive thermal soaring on 3.32-block wings: buoyant dihedral breathing, upturned slotted tips,
+    active twisting/fanning tail rudder, and crisp ground-scanning head! Exact symmetric anchor at t=0 == t=L."""
+    L = 4.0
     waypoints = [
-        (0.0,   0.0,  6.0,  0.0, 0.0, 6.0),
-        (0.95, 18.0, 12.0, -5.0, 0.0, 8.0),
-        (2.05,-16.0, 10.0,  5.0, 0.0, 8.0),
-        (2.90,  0.0,  6.0,  0.0, 0.0, 6.0),
-        (3.20,  0.0,  6.0,  0.0, 0.0, 6.0),
+        (0.0,   0.0,  8.0,  0.0, 0.0, 6.0),
+        (0.95, 24.0, 16.0, -7.0, 0.0, 8.0),   # crisp scan left & down
+        (2.15,-24.0, 17.0,  7.0, 0.0, 9.0),   # crisp scan right & down
+        (3.30,  0.0,  8.0,  0.0, 0.0, 6.0),
+        (4.00,  0.0,  8.0,  0.0, 0.0, 6.0),
     ]
 
     def pose(t):
         p = {}
-        # Exact periodic harmonic thermal micro-gusts (0.0 px loop seam at t=0 == t=L!)
         th = 2.0 * math.pi * (t / L)
-        g1 = math.sin(th) * 0.65 + math.sin(th * 2.0 + 0.7) * 0.35
-        g2 = math.sin(th + 1.4) * 0.65 + math.sin(th * 2.0 + 2.1) * 0.35
+        # Asymmetric left/right thermal harmonics that BOTH vanish at t=0 and t=L for a 0.0 px anchor seam!
+        g1 = math.sin(th) * 0.65 + math.sin(th * 2.0) * 0.35
+        g2 = math.sin(th) * 0.65 - math.sin(th * 2.0) * 0.35
+        lift = math.sin(th)
         hyaw, hpit, hroll, _, brow = bird_look(t, waypoints, snap_s=0.22)
         _set_flight_base(
-            p, body_pitch_extra=-1.5 + math.sin(th) * 1.2,
-            body_roll=g1 * 1.1, body_y=math.sin(th) * 0.9,
+            p,
+            body_pitch_extra=-2.0 + math.sin(th) * 3.4,
+            body_roll=(g1 - g2) * 3.5 + math.sin(th) * 2.2,
+            body_y=lift * 2.2,
             head_yaw=hyaw, head_pitch=hpit,
-            tail_pitch=-4.0 - g1 * 1.0, tail_yaw=g1 * 1.5, tail_roll=-g1 * 0.8,
-            tail_spread=0.58,
+            tail_pitch=-4.5 + lift * 4.5,
+            tail_yaw=g1 * 8.5,
+            tail_roll=-g1 * 10.5 + math.sin(th * 2.0) * 4.0,
+            tail_spread=0.62 + 0.20 * lift,
         )
         _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
         _set_crest(p, raise_delta=-12.0)
-        _set_eyes(p, brow_deg=brow, pupil_z=hyaw / 25.0, blink=_blink_pulse(t, (1.65,)))
+        _set_eyes(p, brow_deg=brow, pupil_z=hyaw / 25.0, blink=_blink_pulse(t, (1.70, 3.45)))
         for s, side in ((1, 'left'), (-1, 'right')):
             g = g1 if s > 0 else g2
-            w_roll = 7.5 + g * 2.2
-            w_tip = 8.0 + g * 2.6
             _apply_spread_wing(
                 p, s, side,
-                sh_roll=w_roll, sh_yaw=-2.5, sh_pitch=3.0,
-                el_roll=w_roll * 0.25, el_yaw=-2.0,
-                ha_roll=w_tip * 0.45, ha_pitch=2.0,
-                tip_roll=w_tip * 0.85, tip_yaw=4.0,
-                alula_pitch=4.0, alula_roll=3.0,
+                sh_roll=SOAR_BASE_WING['sh_roll'] + g * 5.0,
+                sh_yaw=SOAR_BASE_WING['sh_yaw'] - abs(g) * 1.5,
+                sh_pitch=SOAR_BASE_WING['sh_pitch'] + g * 2.0,
+                el_roll=SOAR_BASE_WING['el_roll'] + g * 2.8,
+                el_yaw=SOAR_BASE_WING['el_yaw'] - max(0.0, -g) * 2.5,
+                ha_roll=SOAR_BASE_WING['ha_roll'] + g * 4.2,
+                ha_pitch=SOAR_BASE_WING['ha_pitch'] + g * 1.6,
+                tip_roll=SOAR_BASE_WING['tip_roll'] + g * 6.0,
+                tip_yaw=SOAR_BASE_WING['tip_yaw'] + max(0.0, g) * 2.5,
+                alula_pitch=SOAR_BASE_WING['alula_pitch'] + max(0.0, g) * 4.0,
+                alula_roll=SOAR_BASE_WING['alula_roll'] + max(0.0, g) * 2.5,
             )
         return p
 
-    return clip(L, pose, steps=40, loop=True)
+    return clip(L, pose, steps=48, loop=True)
 
 
-def make_bank(direction):
-    """1.6 s graceful thermal banking turn ('left' = -18 deg, 'right' = +18 deg) with gimbal-leveled head & tail rudder!"""
-    L = 1.6
-    bank_deg = -18.0 if direction == 'left' else 18.0
+def make_glide_fast():
+    """2.4 s sleek swept gull-wing / tucked M-shape cruise glide with narrowed blade tail (straight cruising & going home)."""
+    L = 2.4
 
     def pose(t):
         p = {}
         th = 2.0 * math.pi * (t / L)
-        g1 = math.sin(th) * 0.70 + math.sin(th * 2.0 + 0.6) * 0.30
-        g2 = math.sin(th + 1.2) * 0.70 + math.sin(th * 2.0 + 1.9) * 0.30
-        b_norm = bank_deg / 35.0
-        look_into = 14.0 if direction == 'left' else -14.0
+        g1 = math.sin(th) * 0.70 + math.sin(th * 2.0) * 0.30
+        g2 = math.sin(th) * 0.70 - math.sin(th * 2.0) * 0.30
         _set_flight_base(
-            p, body_pitch_extra=0.5, body_roll=bank_deg + g1 * 1.2,
-            body_y=math.sin(th) * 0.7,
-            head_yaw=look_into, head_pitch=8.0,
-            tail_pitch=-5.5, tail_yaw=b_norm * 10.0, tail_roll=-bank_deg * 0.50,
-            tail_spread=0.72,
+            p,
+            body_pitch_extra=8.0 + math.sin(th) * 1.4,
+            body_roll=math.sin(th) * 1.4,
+            body_y=math.sin(th) * 1.0,
+            head_yaw=math.sin(th) * 6.0, head_pitch=2.5,
+            tail_pitch=-2.0 + math.sin(th) * 1.8,
+            tail_yaw=math.sin(th) * 3.5,
+            tail_roll=-math.sin(th) * 4.5,
+            tail_spread=0.04 + 0.06 * math.sin(th),
         )
         _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
-        _set_crest(p, raise_delta=-14.0)
-        _set_eyes(p, brow_deg=8.0, pupil_z=0.35 if direction == 'left' else -0.35)
+        _set_crest(p, raise_delta=-18.0)
+        _set_eyes(p, brow_deg=11.0, pupil_z=0.35)
         for s, side in ((1, 'left'), (-1, 'right')):
             g = g1 if s > 0 else g2
-            w_roll = 8.0 + g * 1.8 - s * b_norm * 3.5
-            w_tip = 8.0 + g * 2.2
             _apply_spread_wing(
                 p, s, side,
-                sh_roll=w_roll, sh_yaw=-3.5, sh_pitch=3.5,
-                el_roll=w_roll * 0.25, el_yaw=-2.5,
-                ha_roll=w_tip * 0.45, ha_pitch=2.5,
-                tip_roll=w_tip * 0.85, tip_yaw=5.0,
-                alula_pitch=6.0, alula_roll=4.0,
+                sh_roll=12.0 + g * 2.0,
+                sh_yaw=-14.5,
+                sh_pitch=-2.8,
+                el_roll=-11.8 + g * 1.4,
+                el_yaw=-13.2,
+                ha_roll=-6.5 + g * 1.6,
+                ha_yaw=-8.5,
+                ha_pitch=-2.2,
+                tip_roll=1.5 + g * 2.2,
+                tip_yaw=-6.0,
+                alula_pitch=0.5, alula_roll=0.5,
             )
         return p
 
-    return clip(L, pose, steps=24, loop=True)
+    return clip(L, pose, steps=32, loop=True)
+
+
+def make_bank(direction):
+    """2.0 s graceful thermal banking turn ('left' = -19 deg, 'right' = +19 deg) with asymmetric inside-wing tuck,
+    active counter-rolled rudder tail, and gimbal-leveled head scanning down into the turn!"""
+    L = 2.0
+    bank_deg = -19.0 if direction == 'left' else 19.0
+
+    def pose(t):
+        p = {}
+        th = 2.0 * math.pi * (t / L)
+        g1 = math.sin(th) * 0.70 + math.sin(th * 2.0) * 0.30
+        g2 = math.sin(th) * 0.70 - math.sin(th * 2.0) * 0.30
+        b_norm = bank_deg / 35.0
+        look_into = 18.0 if direction == 'left' else -18.0
+        _set_flight_base(
+            p,
+            body_pitch_extra=0.5 + math.sin(th) * 1.5,
+            body_roll=bank_deg + g1 * 1.8,
+            body_y=math.sin(th) * 1.2,
+            head_yaw=look_into + math.sin(th) * 3.5,
+            head_pitch=12.0,
+            tail_pitch=-6.0 + math.sin(th) * 2.2,
+            tail_yaw=b_norm * 13.0 + g1 * 2.8,
+            tail_roll=-bank_deg * 0.54 - g1 * 3.5,
+            tail_spread=0.78 + 0.12 * math.sin(th),
+        )
+        _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
+        _set_crest(p, raise_delta=-14.0)
+        _set_eyes(p, brow_deg=9.0, pupil_z=0.45 if direction == 'left' else -0.45)
+        for s, side in ((1, 'left'), (-1, 'right')):
+            g = g1 if s > 0 else g2
+            # Inside wing (left when bank_deg < 0 -> s*b_norm < 0) tucks slightly; outside wing stretches wider for lift!
+            inside = 1.0 if (s * bank_deg < 0.0) else 0.0
+            outside = 1.0 - inside
+            _apply_spread_wing(
+                p, s, side,
+                sh_roll=9.0 + g * 2.4 + outside * 3.0 - inside * 1.8,
+                sh_yaw=-3.5 - inside * 3.0 + outside * 1.5,
+                sh_pitch=3.5 + outside * 1.5,
+                el_roll=2.5 + g * 1.6 - inside * 2.8,
+                el_yaw=-3.0 - inside * 4.5,
+                ha_roll=5.5 + g * 2.4 + outside * 2.0,
+                ha_yaw=-inside * 3.0,
+                ha_pitch=2.5,
+                tip_roll=10.5 + g * 3.4 + outside * 2.5,
+                tip_yaw=5.0 + outside * 2.0 - inside * 2.0,
+                alula_pitch=7.0 + outside * 3.0,
+                alula_roll=4.5,
+            )
+        return p
+
+    return clip(L, pose, steps=28, loop=True)
+
+
+def make_glide_flap_burst():
+    """2.1 s mid-glide life one-shot: smoothly throws 2 lazy cruise maintenance flaps and settles right back into
+    soar_glide(0)! Sound hooks (wingBeat): tick 10 (0.50 s) and tick 26 (1.30 s)."""
+    L = 2.1
+
+    def pose(t):
+        p = {}
+        u = _clamp(t / L, 0.0, 1.0)
+        # Smooth bell envelope ramping wingbeat onto SOAR_BASE_WING (exact 0 at u=0 and u=1!)
+        env = bell(u, 0.05, 0.44, 0.95)
+        # Second beat is slightly lazier (~78% power) as the eagle coasts back into a glide
+        decay = _lerp(1.0, 0.78, _smoothstep(0.45, 0.85, u))
+        ph = ((u - 0.05) / 0.90) * 2.0 if 0.05 < u < 0.95 else 0.0
+        wc = wing_cycle(ph, flap_amp=30.0 * decay, up_fold=24.0 * decay, wrist_lead=0.14,
+                        feather_twist=14.0 * decay, asymmetry=0.45, body_heave=2.2 * decay, tip_flex=14.0 * decay)
+        e = env
+        _set_flight_base(
+            p,
+            body_pitch_extra=_lerp(-2.0, wc['body_pitch'] * 0.65 - 1.5, e),
+            body_roll=0.0,
+            body_y=wc['body_y'] * e,
+            head_yaw=0.0, head_pitch=_lerp(8.0, 4.0, e),
+            tail_pitch=_lerp(-4.5, -wc['body_pitch'] * 0.55 - 2.0, e),
+            tail_yaw=0.0, tail_roll=0.0,
+            tail_spread=_lerp(0.62, 0.44 + wc['power'] * 0.24, e),
+        )
+        _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
+        _set_crest(p, raise_delta=-12.0)
+        _set_eyes(p, brow_deg=6.0)
+        for s, side in ((1, 'left'), (-1, 'right')):
+            _apply_spread_wing(
+                p, s, side,
+                sh_roll=_lerp(SOAR_BASE_WING['sh_roll'], wc['shoulder_roll'] + 4.0, e),
+                sh_yaw=_lerp(SOAR_BASE_WING['sh_yaw'], wc['shoulder_yaw'], e),
+                sh_pitch=_lerp(SOAR_BASE_WING['sh_pitch'], wc['shoulder_pitch'], e),
+                el_roll=_lerp(SOAR_BASE_WING['el_roll'], wc['elbow_roll'], e),
+                el_yaw=_lerp(SOAR_BASE_WING['el_yaw'], -wc['elbow_fold'] * 0.80, e),
+                ha_roll=_lerp(SOAR_BASE_WING['ha_roll'], wc['wrist_flex'] + 2.0, e),
+                ha_yaw=_lerp(SOAR_BASE_WING['ha_yaw'], wc['elbow_fold'] * 0.28, e),
+                ha_pitch=_lerp(SOAR_BASE_WING['ha_pitch'], wc['wrist_twist'], e),
+                tip_roll=_lerp(SOAR_BASE_WING['tip_roll'], wc['wrist_flex'] * 0.55 + wc['power'] * 8.0 + 4.0, e),
+                tip_yaw=_lerp(SOAR_BASE_WING['tip_yaw'], wc['primary_splay'] * 6.0, e),
+                alula_pitch=_lerp(SOAR_BASE_WING['alula_pitch'], wc['power'] * 9.0 + 2.0, e),
+                alula_roll=_lerp(SOAR_BASE_WING['alula_roll'], wc['power'] * 5.0 + 2.0, e),
+            )
+        return p
+
+    return clip(L, pose, steps=42, loop=False)
+
+
+def make_glide_gust():
+    """1.8 s wind-gust balance check: savanna crosswind bumps one wing down while the opposite tip flexes up,
+    alula thumbs pop, and the tail snaps wide and twisted to counter-correct — head stays gimbal-locked steady!"""
+    L = 1.8
+
+    def pose(t):
+        p = {}
+        u = _clamp(t / L, 0.0, 1.0)
+        hit = bell(u, 0.06, 0.34, 0.72)
+        rebound = bell(u, 0.48, 0.68, 0.94)
+        roll = 16.0 * hit - 6.0 * rebound
+        flare = max(hit, rebound * 0.65)
+        _set_flight_base(
+            p,
+            body_pitch_extra=-2.0 - 4.0 * hit + 2.0 * rebound,
+            body_roll=roll,
+            body_y=2.4 * hit - 0.8 * rebound,
+            head_yaw=-6.0 * hit, head_pitch=8.0 + 3.0 * hit,
+            tail_pitch=-4.5 + 8.0 * hit - 3.0 * rebound,
+            tail_yaw=14.0 * hit - 5.0 * rebound,
+            tail_roll=-18.0 * hit + 7.0 * rebound,
+            tail_spread=_clamp(0.62 + 0.34 * flare, 0.0, 0.98),
+        )
+        _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
+        _set_crest(p, raise_delta=-12.0 + 8.0 * hit)
+        _set_eyes(p, brow_deg=6.0 + 5.0 * hit)
+        # Left wing (s=+1) catches the gust and bends upward/spills air; right wing (s=-1) dips & flexes wrist to steady!
+        for s, side in ((1, 'left'), (-1, 'right')):
+            if s > 0:
+                _apply_spread_wing(
+                    p, s, side,
+                    sh_roll=SOAR_BASE_WING['sh_roll'] + 12.0 * hit - 4.0 * rebound,
+                    sh_yaw=SOAR_BASE_WING['sh_yaw'] - 4.0 * hit,
+                    sh_pitch=SOAR_BASE_WING['sh_pitch'] + 10.0 * hit,
+                    el_roll=SOAR_BASE_WING['el_roll'] + 8.0 * hit - 3.0 * rebound,
+                    el_yaw=SOAR_BASE_WING['el_yaw'] - 6.0 * hit,
+                    ha_roll=SOAR_BASE_WING['ha_roll'] + 11.0 * hit - 3.0 * rebound,
+                    ha_pitch=SOAR_BASE_WING['ha_pitch'] + 8.0 * hit,
+                    tip_roll=SOAR_BASE_WING['tip_roll'] + 14.0 * hit - 4.0 * rebound,
+                    tip_yaw=SOAR_BASE_WING['tip_yaw'] + 6.0 * hit,
+                    alula_pitch=SOAR_BASE_WING['alula_pitch'] + 16.0 * hit,
+                    alula_roll=SOAR_BASE_WING['alula_roll'] + 9.0 * hit,
+                )
+            else:
+                _apply_spread_wing(
+                    p, s, side,
+                    sh_roll=SOAR_BASE_WING['sh_roll'] - 13.0 * hit + 6.0 * rebound,
+                    sh_yaw=SOAR_BASE_WING['sh_yaw'] + 5.0 * hit,
+                    sh_pitch=SOAR_BASE_WING['sh_pitch'] - 4.0 * hit + 5.0 * rebound,
+                    el_roll=SOAR_BASE_WING['el_roll'] - 10.0 * hit + 5.0 * rebound,
+                    el_yaw=SOAR_BASE_WING['el_yaw'] - 10.0 * hit,
+                    ha_roll=SOAR_BASE_WING['ha_roll'] - 8.0 * hit + 6.0 * rebound,
+                    ha_pitch=SOAR_BASE_WING['ha_pitch'] + 6.0 * hit,
+                    tip_roll=SOAR_BASE_WING['tip_roll'] - 6.0 * hit + 8.0 * rebound,
+                    tip_yaw=SOAR_BASE_WING['tip_yaw'] + 5.0 * hit,
+                    alula_pitch=SOAR_BASE_WING['alula_pitch'] + 14.0 * hit,
+                    alula_roll=SOAR_BASE_WING['alula_roll'] + 8.0 * hit,
+                )
+        return p
+
+    return clip(L, pose, steps=36, loop=False)
+
+
+def make_glide_scan():
+    """4.4 s rich two-sided hunting scan while gliding: slows slightly with fanned tail & raised alula, rocks left to
+    peer steeply down below its left wing with crisp avian saccades & head-tilt, holds a keen center downward check,
+    rocks right to scan the opposite flank of the savanna, then levels serenely back into soar_glide(0)!"""
+    L = 4.4
+    # (time_s, yaw_deg, pitch_deg, head_roll_tilt_deg, crest_01, brow_deg)
+    # Exact match to soar_glide(0) at t=0 and t=L: yaw=0, pitch=8, roll=0, crest=0, brow=6
+    waypoints = [
+        (0.00,   0.0,  8.0,   0.0, 0.00,  6.0),
+        (0.65,  26.0, 36.0, -11.0, 0.72, 12.0),  # crisp saccade down-left peering past dropped left wing
+        (1.45,  20.0, 40.0, -14.0, 0.85, 13.0),  # curious deeper head-tilt locking onto grass below
+        (2.15,   0.0, 38.0,   0.0, 0.65, 11.0),  # checks straight below belly during rock-over
+        (2.90, -26.0, 36.0,  11.0, 0.80, 12.0),  # sharp saccade down-right past dipped right wing
+        (3.60, -18.0, 38.0,  13.0, 0.90, 13.0),  # keen fixation hold — checking for movement!
+        (4.15,   0.0,  8.0,   0.0, 0.00,  6.0),  # smooth return to cruising gaze
+        (4.40,   0.0,  8.0,   0.0, 0.00,  6.0),
+    ]
+
+    def pose(t):
+        p = {}
+        u = _clamp(t / L, 0.0, 1.0)
+        # Overall hunting-attention envelope (slows slightly with fanned tail & lifted alula)
+        attn = bell(u, 0.05, 0.48, 0.95)
+        # Two distinct wing-rocking peeks: left wing dips first (0.06..0.52), then right wing dips (0.48..0.94)!
+        peek_l = bell(u, 0.06, 0.28, 0.54)
+        peek_r = bell(u, 0.46, 0.72, 0.94)
+        rock = peek_r - peek_l  # -1 rocking left, +1 rocking right
+        hyaw, hpit, hroll, hcr, brow = bird_look(t, waypoints, snap_s=0.22)
+
+        body_roll = 13.5 * rock
+        _set_flight_base(
+            p,
+            body_pitch_extra=-2.0 + 6.0 * attn - 1.5 * abs(rock),
+            body_roll=body_roll,
+            body_y=1.6 * attn + 0.8 * math.sin(2.0 * math.pi * u),
+            head_yaw=hyaw,
+            head_pitch=hpit,
+            tail_pitch=-4.5 + 8.5 * attn,
+            tail_yaw=10.5 * rock,
+            tail_roll=-12.5 * rock,
+            tail_spread=_clamp(0.62 + 0.28 * attn, 0.0, 0.94),
+        )
+        # Add expressive curious raptor head-tilt on top of gimbal-stabilized head!
+        if abs(hroll) > 1e-4:
+            p['head']['rotation'][2] += hroll * 0.70
+            p['neck_2']['rotation'][2] += hroll * 0.30
+        _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
+        _set_crest(p, raise_delta=-12.0 + 22.0 * hcr)
+        _set_eyes(p, brow_deg=brow, pupil_z=_clamp(hyaw / 26.0, -0.75, 0.75), blink=_blink_pulse(t, (1.85, 3.90)))
+        for s, side in ((1, 'left'), (-1, 'right')):
+            # When rocking left (rock < 0), left wing (s=+1) drops slightly & sweeps slightly forward-open to look under;
+            # opposite wing lifts higher with upturned primary tips to stay buoyant!
+            dip = s * rock  # negative on the lower/peeking side, positive on the upper/lifting side
+            _apply_spread_wing(
+                p, s, side,
+                sh_roll=SOAR_BASE_WING['sh_roll'] + 6.5 * dip + 2.5 * attn,
+                sh_yaw=SOAR_BASE_WING['sh_yaw'] + 2.5 * attn - 2.0 * max(0.0, -dip),
+                sh_pitch=SOAR_BASE_WING['sh_pitch'] + 5.5 * attn + 2.5 * max(0.0, dip),
+                el_roll=SOAR_BASE_WING['el_roll'] + 3.2 * dip + 1.5 * attn,
+                el_yaw=SOAR_BASE_WING['el_yaw'] - 3.5 * max(0.0, -dip),
+                ha_roll=SOAR_BASE_WING['ha_roll'] + 4.0 * dip + 3.0 * attn,
+                ha_pitch=SOAR_BASE_WING['ha_pitch'] + 4.0 * attn,
+                tip_roll=SOAR_BASE_WING['tip_roll'] + 5.5 * dip + 4.5 * attn,
+                tip_yaw=SOAR_BASE_WING['tip_yaw'] + 3.5 * attn,
+                alula_pitch=SOAR_BASE_WING['alula_pitch'] + 11.0 * attn,
+                alula_roll=SOAR_BASE_WING['alula_roll'] + 6.5 * attn,
+            )
+        return p
+
+    return clip(L, pose, steps=64, loop=False)
+
+
+def make_glide_call():
+    """1.8 s piercing mid-air sky whistle: throws head skyward, opens beak wide showing tongue, flares crest & tail
+    while riding a thermal, then settles back into soar_glide(0). Sound hook at tick 7 (0.35 s, same as perch_call)."""
+    L = 1.8
+
+    def pose(t):
+        p = {}
+        u = _clamp(t / L, 0.0, 1.0)
+        cry = bell(u, 0.10, 0.42, 0.88)
+        trem = math.sin(t * 28.0) * 1.4 * bell(u, 0.20, 0.48, 0.78)
+        _set_flight_base(
+            p,
+            body_pitch_extra=-2.0 - 5.5 * cry,
+            body_roll=0.0,
+            body_y=1.4 * cry,
+            head_yaw=0.0,
+            head_pitch=8.0 - 26.0 * cry + trem,
+            tail_pitch=-4.5 - 6.0 * cry,
+            tail_yaw=0.0, tail_roll=0.0,
+            tail_spread=_clamp(0.62 + 0.24 * cry, 0.0, 0.90),
+        )
+        _set(p, 'jaw', rot=[28.0 * cry + abs(trem) * 1.1, 0.0, 0.0])
+        _set(p, 'tongue', rot=[-6.0 * cry, 0.0, 0.0])
+        _set_crest(p, raise_delta=-12.0 + 26.0 * cry)
+        _set_eyes(p, brow_deg=6.0 + 4.0 * cry, pupil_z=0.25 * cry, blink=_blink_pulse(t, (0.12, 1.55)))
+        for s, side in ((1, 'left'), (-1, 'right')):
+            _apply_spread_wing(
+                p, s, side,
+                sh_roll=SOAR_BASE_WING['sh_roll'] - 4.5 * cry,
+                sh_yaw=SOAR_BASE_WING['sh_yaw'] + 2.5 * cry,
+                sh_pitch=SOAR_BASE_WING['sh_pitch'] + 3.0 * cry,
+                el_roll=SOAR_BASE_WING['el_roll'] - 2.0 * cry,
+                el_yaw=SOAR_BASE_WING['el_yaw'],
+                ha_roll=SOAR_BASE_WING['ha_roll'] + 3.0 * cry,
+                ha_pitch=SOAR_BASE_WING['ha_pitch'] + 2.0 * cry,
+                tip_roll=SOAR_BASE_WING['tip_roll'] + 4.0 * cry,
+                tip_yaw=SOAR_BASE_WING['tip_yaw'] + 3.0 * cry,
+                alula_pitch=SOAR_BASE_WING['alula_pitch'] + 5.0 * cry,
+                alula_roll=SOAR_BASE_WING['alula_roll'] + 3.0 * cry,
+            )
+        return p
+
+    return clip(L, pose, steps=36, loop=False)
 
 
 def make_stoop_dive():
@@ -1014,19 +1365,23 @@ def build_body_plan(bones):
             'px': round(me.MODEL_SCALE / 16.0, 6),  # 0.03125 blocks/px (MODEL_SCALE = 0.50)
             'blend': 8,  # Smooth 0.40s large-raptor SteadyController blend for graceful 3.32b wing transitions!
             'air': [
-                'takeoff', 'fly_flap', 'soar_glide', 'bank_left', 'bank_right',
+                'takeoff', 'fly_flap', 'fly_climb', 'soar_glide', 'glide_fast',
+                'bank_left', 'bank_right',
+                'glide_flap_burst', 'glide_gust', 'glide_scan', 'glide_call',
                 'stoop_dive', 'stoop_strike', 'land_flare',
                 'duet_snatch',  # (in the air, then stood on the hare: judged with it, clip_check --duet)
                 'mantle_takeoff',
             ],
             'perch': ['perch_*'],
             'perch_bar': {'y': 0.0, 'r': 1.8, 'z': -1.6},
-            'wing_wave': ['fly_flap'],
+            'wing_wave': ['fly_flap', 'fly_climb'],
             'wing_tuck_ok': [
                 'perch_*', 'idle', 'walk', 'hop', 'eat_tear', 'death', 'takeoff', 'land_flare',
             ],
             'tuck_ok': [
-                'fly_flap', 'soar_glide', 'bank_left', 'bank_right',
+                'fly_flap', 'fly_climb', 'soar_glide', 'glide_fast',
+                'bank_left', 'bank_right',
+                'glide_flap_burst', 'glide_gust', 'glide_scan', 'glide_call',
                 'stoop_dive', 'stoop_strike', 'takeoff', 'land_flare', 'death', 'duet_snatch', 'mantle_takeoff',
             ],
             'feet_free': ['hop', 'death', 'duet_snatch', 'mantle', 'mantle_feed', 'mantle_takeoff'],  # (on the hare)
@@ -1091,6 +1446,55 @@ def build_body_plan(bones):
                 ['fly_flap', 'death'],
                 ['soar_glide', 'death'],
                 ['land_flare', 'perch_alert'],
+                # alive flight suite switches (2026-11-29: climb, fast gull-wing cruise, and 5 mid-glide life one-shots)
+                ['takeoff', 'fly_climb'],
+                ['mantle_takeoff', 'fly_climb'],
+                ['stoop_strike', 'fly_climb'],
+                ['fly_climb', 'soar_glide'],
+                ['soar_glide', 'fly_climb'],
+                ['fly_climb', 'fly_flap'],
+                ['fly_flap', 'fly_climb'],
+                ['fly_climb', 'glide_fast'],
+                ['fly_climb', 'bank_left'],
+                ['fly_climb', 'bank_right'],
+                ['fly_climb', 'stoop_dive'],
+                ['fly_climb', 'land_flare'],
+                ['fly_climb', 'death'],
+                ['soar_glide', 'glide_fast'],
+                ['glide_fast', 'soar_glide'],
+                ['glide_fast', 'fly_flap'],
+                ['fly_flap', 'glide_fast'],
+                ['glide_fast', 'bank_left'],
+                ['bank_left', 'glide_fast'],
+                ['glide_fast', 'bank_right'],
+                ['bank_right', 'glide_fast'],
+                ['glide_fast', 'stoop_dive'],
+                ['glide_fast', 'land_flare'],
+                ['glide_fast', 'death'],
+                ['soar_glide', 'glide_flap_burst'],
+                ['glide_flap_burst', 'soar_glide'],
+                ['glide_flap_burst', 'bank_left'],
+                ['glide_flap_burst', 'bank_right'],
+                ['glide_flap_burst', 'stoop_dive'],
+                ['glide_flap_burst', 'land_flare'],
+                ['soar_glide', 'glide_gust'],
+                ['glide_gust', 'soar_glide'],
+                ['glide_gust', 'bank_left'],
+                ['glide_gust', 'bank_right'],
+                ['glide_gust', 'stoop_dive'],
+                ['glide_gust', 'land_flare'],
+                ['soar_glide', 'glide_scan'],
+                ['glide_scan', 'soar_glide'],
+                ['glide_scan', 'bank_left'],
+                ['glide_scan', 'bank_right'],
+                ['glide_scan', 'stoop_dive'],
+                ['glide_scan', 'land_flare'],
+                ['soar_glide', 'glide_call'],
+                ['glide_call', 'soar_glide'],
+                ['glide_call', 'bank_left'],
+                ['glide_call', 'bank_right'],
+                ['glide_call', 'stoop_dive'],
+                ['glide_call', 'land_flare'],
             ],
         },
         'verify': {
@@ -1108,26 +1512,32 @@ def _catch_duets():
 
 
 def build_all_clips():
-    """Builds all 18 intelligent Martial Eagle clips."""
+    """Builds all 28 intelligent Martial Eagle clips (incl. alive flight suite & hare-hunt duet/mantle)."""
     return {
-        'perch_idle':   make_perch_idle(),
-        'perch_alert':  make_perch_alert(),
-        'perch_call':   make_perch_call(),
-        'perch_preen':  make_perch_preen(),
-        'perch_rouse':  make_perch_rouse(),
-        'idle':         make_idle(),
-        'walk':         make_walk(),
-        'hop':          make_hop(),
-        'eat_tear':     make_eat_tear(),
-        'takeoff':      make_takeoff(),
-        'fly_flap':     make_fly_flap(),
-        'soar_glide':   make_soar_glide(),
-        'bank_left':    make_bank('left'),
-        'bank_right':   make_bank('right'),
-        'stoop_dive':   make_stoop_dive(),
-        'stoop_strike': make_stoop_strike(),
-        'land_flare':   make_land_flare(),
-        'death':        make_death(),
+        'perch_idle':       make_perch_idle(),
+        'perch_alert':      make_perch_alert(),
+        'perch_call':       make_perch_call(),
+        'perch_preen':      make_perch_preen(),
+        'perch_rouse':      make_perch_rouse(),
+        'idle':             make_idle(),
+        'walk':             make_walk(),
+        'hop':              make_hop(),
+        'eat_tear':         make_eat_tear(),
+        'takeoff':          make_takeoff(),
+        'fly_flap':         make_fly_flap(),
+        'fly_climb':        make_fly_climb(),
+        'soar_glide':       make_soar_glide(),
+        'glide_fast':       make_glide_fast(),
+        'bank_left':        make_bank('left'),
+        'bank_right':       make_bank('right'),
+        'glide_flap_burst': make_glide_flap_burst(),
+        'glide_gust':       make_glide_gust(),
+        'glide_scan':       make_glide_scan(),
+        'glide_call':       make_glide_call(),
+        'stoop_dive':       make_stoop_dive(),
+        'stoop_strike':     make_stoop_strike(),
+        'land_flare':       make_land_flare(),
+        'death':            make_death(),
         **_catch_clips(),
     }
 

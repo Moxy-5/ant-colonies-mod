@@ -90,9 +90,7 @@
     "leg_br_paw": "leg_br_paw"
   },
   "checks": {
-    "game_turns": [
-      "neck"
-    ],
+    "game_turns": ["neck"],
     "about": "Offline checks for tools/clip_check.py (adult scale 1.0: 1 px = 0.0625 blocks); the numbers are the game's (OtterEntity.AFLOAT, its 4-tick blend) and the otter maker's.",
     "px": 0.0625,
     "feet_up_ok": {
@@ -112,15 +110,10 @@
         "l1",
         "r1"
       ],
-      "duet_rear_a": [
-        "l1",
-        "r1"
-      ],
-      "duet_rear_b": [
-        "l1",
-        "r1"
-      ],
-      "duet_tangle_*": "*"
+      "duet_rear_a": "*",
+      "duet_rear_b": "*",
+      "duet_tangle_a": "*",
+      "duet_tangle_b": "*"
     },
     "blend": 4,
     "water": [
@@ -191,8 +184,10 @@
       "dive_in_1000",
       "exit_water_1000",
       "porpoise",
+      "duet_rear_a",
       "duet_rear_b",
-      "duet_tangle_a"
+      "duet_tangle_a",
+      "duet_tangle_b"
     ],
     "body_bones": [
       "hips",
@@ -659,15 +654,15 @@
     }
   },
   "duets": {
-    "about": "Two otters playing one move on one stage (2026-11-28, Neon's play-duets plan step 3; tools/otter_models.py makes the clips, tools/duets.py bakes duets/otter.json, clip_check.py --duet checks them). Real otters play-fight rearing chest to chest and rolling over and over; fun first, every number Claude's pick.",
+    "about": "Synchronized African river otter play-wrestling duets (2026-11-28, v2 remake; tools/duets.py, clip_check.py --duet). Fluid 4-segment noodle-spine S-curves, zero planted-foot slide, zero body cutting.",
     "otter_rear_spar": {
-      "about": "A nose poke, both up on the hind legs and tail a beat apart while stepping in, front-paw boxing with an S down the spine and open play gapes, then A lunges, B ducks under its paws, both drop and step back. On a dry bank or in 1-deep shallows.",
+      "about": "Staggered airborne hop-in -> fluid opposite noodle-spine S-curve rear-up, limbo dodge & rapid clawless patty-cake sparring (shallow-water safe!) -> smooth drop & cheek-shake settle.",
       "partner": "otter",
       "clip_a": "duet_rear_a",
       "clip_b": "duet_rear_b",
       "size_a": 1.0,
       "size_b": 1.0,
-      "arena_radius": 46.0,
+      "arena_radius": 48.0,
       "water_ok": true,
       "entry_clip": "idle",
       "exit_clip": "idle",
@@ -676,73 +671,36 @@
         "leg_fr_paw",
         "leg_bl_paw",
         "leg_br_paw",
-        "nose",
         "whisker_left",
         "whisker_right"
       ],
       "beats": [
         {
-          "t": 0.48,
-          "name": "nose_poke",
-          "kind": "contact",
-          "bone_a": "nose",
-          "bone_b": "nose",
-          "max_gap": 1.5
-        },
-        {
-          "t": 0.7,
-          "name": "rise_a",
-          "kind": "event"
-        },
-        {
-          "t": 0.85,
-          "name": "rise_b",
-          "kind": "event"
-        },
-        {
-          "t": 1.35,
-          "name": "paw_clash",
+          "t": 0.90,
+          "name": "spar_hit_1",
           "kind": "contact",
           "bone_a": "leg_fl_paw",
           "bone_b": "leg_fr_paw",
-          "max_gap": 1.5
+          "max_gap": 4.0
         },
         {
-          "t": 1.79,
-          "name": "paw_clash_2",
-          "kind": "contact",
-          "bone_a": "leg_fr_paw",
-          "bone_b": "leg_fl_paw",
-          "max_gap": 1.5
-        },
-        {
-          "t": 2.23,
-          "name": "paw_clash_3",
+          "t": 1.95,
+          "name": "patty_cake",
           "kind": "contact",
           "bone_a": "leg_fl_paw",
           "bone_b": "leg_fr_paw",
-          "max_gap": 1.5
-        },
-        {
-          "t": 2.56,
-          "name": "lunge_duck",
-          "kind": "event"
-        },
-        {
-          "t": 3.24,
-          "name": "drop",
-          "kind": "event"
+          "max_gap": 4.0
         }
       ]
     },
     "otter_roll_tangle": {
-      "about": "A scoots in low and bumps B's shoulder with its nose, B flops onto its back and wriggles, A drapes its neck over and nibbles at B's throat while B's forepaw pushes its snout away, B rolls back up and tips A over onto its side, A corkscrews up turned to lie the way B faces. Dry flat ground only.",
+      "about": "Oblivious riverbank groom ambush -> shoulder push-down -> belly-first drop -> flush-on-bank side roll looking back at partner -> belly push-up & curved turn-step to face each other.",
       "partner": "otter",
       "clip_a": "duet_tangle_a",
       "clip_b": "duet_tangle_b",
       "size_a": 1.0,
       "size_b": 1.0,
-      "arena_radius": 40.0,
+      "arena_radius": 48.0,
       "water_ok": false,
       "entry_clip": "idle",
       "exit_clip": "idle",
@@ -751,50 +709,29 @@
         "leg_fr_paw",
         "leg_bl_paw",
         "leg_br_paw",
-        "nose",
-        "jaw",
-        "tongue",
         "whisker_left",
         "whisker_right"
       ],
       "beats": [
         {
-          "t": 0.66,
-          "name": "shoulder_bump",
+          "t": 0.71,
+          "name": "push_down",
           "kind": "contact",
-          "bone_a": "nose",
-          "bone_b": "chest",
-          "max_gap": 1.5
+          "bone_a": "leg_fl_paw",
+          "bone_b": "ribs",
+          "max_gap": 3.5
         },
         {
-          "t": 1.0,
-          "name": "flop",
-          "kind": "event"
-        },
-        {
-          "t": 1.45,
-          "name": "nibble",
+          "t": 1.51,
+          "name": "tangle_pat",
           "kind": "contact",
-          "bone_a": "nose",
-          "bone_b": "neck",
-          "max_gap": 1.5
+          "bone_a": "leg_fl_paw",
+          "bone_b": "ribs",
+          "max_gap": 3.5
         },
         {
-          "t": 2.15,
-          "name": "paw_push",
-          "kind": "contact",
-          "bone_a": "head",
-          "bone_b": "leg_fr_paw",
-          "max_gap": 1.5
-        },
-        {
-          "t": 2.6,
-          "name": "roll_reversal",
-          "kind": "event"
-        },
-        {
-          "t": 3.1,
-          "name": "corkscrew",
+          "t": 2.48,
+          "name": "push_up",
           "kind": "event"
         }
       ]

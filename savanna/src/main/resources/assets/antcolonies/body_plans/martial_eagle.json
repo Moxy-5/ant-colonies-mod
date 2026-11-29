@@ -28,12 +28,18 @@
   "walk": {
    "from": 0.0,
    "min": 0.5,
-   "max": 1.6
+   "max": 1.6,
+   "change": {
+    "hop": 0.37
+   }
   },
   "hop": {
    "from": 21.0,
    "min": 0.6,
-   "max": 1.8
+   "max": 1.8,
+   "change": {
+    "walk": 0.06
+   }
   }
  },
  "bones": {
@@ -103,16 +109,16 @@
  "checks": {
   "px": 0.03125,
   "blend": 8,
-  "air": ["takeoff", "fly_flap", "soar_glide", "bank_left", "bank_right", "stoop_dive", "stoop_strike", "land_flare", "duet_snatch", "mantle_takeoff"],
+  "air": ["takeoff", "fly_flap", "fly_climb", "soar_glide", "glide_fast", "bank_left", "bank_right", "glide_flap_burst", "glide_gust", "glide_scan", "glide_call", "stoop_dive", "stoop_strike", "land_flare", "duet_snatch", "mantle_takeoff"],
   "perch": ["perch_*"],
   "perch_bar": {
    "y": 0.0,
    "r": 1.8,
    "z": -1.6
   },
-  "wing_wave": ["fly_flap"],
+  "wing_wave": ["fly_flap", "fly_climb"],
   "wing_tuck_ok": ["perch_*", "idle", "walk", "hop", "eat_tear", "death", "takeoff", "land_flare"],
-  "tuck_ok": ["fly_flap", "soar_glide", "bank_left", "bank_right", "stoop_dive", "stoop_strike", "takeoff", "land_flare", "death", "duet_snatch", "mantle_takeoff"],
+  "tuck_ok": ["fly_flap", "fly_climb", "soar_glide", "glide_fast", "bank_left", "bank_right", "glide_flap_burst", "glide_gust", "glide_scan", "glide_call", "stoop_dive", "stoop_strike", "takeoff", "land_flare", "death", "duet_snatch", "mantle_takeoff"],
   "feet_free": ["hop", "death", "duet_snatch", "mantle", "mantle_feed", "mantle_takeoff"],
   "feet_up_ok": {
    "duet_snatch": "*",
@@ -179,7 +185,55 @@
    ["perch_idle", "death"],
    ["fly_flap", "death"],
    ["soar_glide", "death"],
-   ["land_flare", "perch_alert"]
+   ["land_flare", "perch_alert"],
+   ["takeoff", "fly_climb"],
+   ["mantle_takeoff", "fly_climb"],
+   ["stoop_strike", "fly_climb"],
+   ["fly_climb", "soar_glide"],
+   ["soar_glide", "fly_climb"],
+   ["fly_climb", "fly_flap"],
+   ["fly_flap", "fly_climb"],
+   ["fly_climb", "glide_fast"],
+   ["fly_climb", "bank_left"],
+   ["fly_climb", "bank_right"],
+   ["fly_climb", "stoop_dive"],
+   ["fly_climb", "land_flare"],
+   ["fly_climb", "death"],
+   ["soar_glide", "glide_fast"],
+   ["glide_fast", "soar_glide"],
+   ["glide_fast", "fly_flap"],
+   ["fly_flap", "glide_fast"],
+   ["glide_fast", "bank_left"],
+   ["bank_left", "glide_fast"],
+   ["glide_fast", "bank_right"],
+   ["bank_right", "glide_fast"],
+   ["glide_fast", "stoop_dive"],
+   ["glide_fast", "land_flare"],
+   ["glide_fast", "death"],
+   ["soar_glide", "glide_flap_burst"],
+   ["glide_flap_burst", "soar_glide"],
+   ["glide_flap_burst", "bank_left"],
+   ["glide_flap_burst", "bank_right"],
+   ["glide_flap_burst", "stoop_dive"],
+   ["glide_flap_burst", "land_flare"],
+   ["soar_glide", "glide_gust"],
+   ["glide_gust", "soar_glide"],
+   ["glide_gust", "bank_left"],
+   ["glide_gust", "bank_right"],
+   ["glide_gust", "stoop_dive"],
+   ["glide_gust", "land_flare"],
+   ["soar_glide", "glide_scan"],
+   ["glide_scan", "soar_glide"],
+   ["glide_scan", "bank_left"],
+   ["glide_scan", "bank_right"],
+   ["glide_scan", "stoop_dive"],
+   ["glide_scan", "land_flare"],
+   ["soar_glide", "glide_call"],
+   ["glide_call", "soar_glide"],
+   ["glide_call", "bank_left"],
+   ["glide_call", "bank_right"],
+   ["glide_call", "stoop_dive"],
+   ["glide_call", "land_flare"]
   ]
  },
  "verify": {
