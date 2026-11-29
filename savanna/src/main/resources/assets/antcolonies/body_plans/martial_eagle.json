@@ -109,7 +109,7 @@
  "checks": {
   "px": 0.03125,
   "blend": 8,
-  "air": ["takeoff", "fly_flap", "soar_glide", "bank_left", "bank_right", "stoop_dive", "stoop_strike", "land_flare"],
+  "air": ["takeoff", "fly_flap", "soar_glide", "bank_left", "bank_right", "stoop_dive", "stoop_strike", "land_flare", "duet_snatch"],
   "perch": ["perch_*"],
   "perch_bar": {
    "y": 0.0,
@@ -118,8 +118,12 @@
   },
   "wing_wave": ["fly_flap"],
   "wing_tuck_ok": ["perch_*", "idle", "walk", "hop", "eat_tear", "death", "takeoff", "land_flare"],
-  "tuck_ok": ["fly_flap", "soar_glide", "bank_left", "bank_right", "stoop_dive", "stoop_strike", "takeoff", "land_flare", "death"],
-  "feet_free": ["hop", "death"],
+  "tuck_ok": ["fly_flap", "soar_glide", "bank_left", "bank_right", "stoop_dive", "stoop_strike", "takeoff", "land_flare", "death", "duet_snatch"],
+  "feet_free": ["hop", "death", "duet_snatch", "mantle"],
+  "feet_up_ok": {
+   "duet_snatch": "*",
+   "mantle": "*"
+  },
   "feet_parts": ["foot", "toe", "talon", "hallux"],
   "body_bones": ["body", "neck_1", "neck_2"],
   "hide_in": ["head", "jaw"],
@@ -170,6 +174,82 @@
  "verify": {
   "compare": {
    "version": "v9"
+  }
+ },
+ "duets": {
+  "about": "The martial eagle's swoop on a scrub hare (2026-11-28; tools/eagle_hare_duet.py makes both clips, tools/duets.py bakes duets/martial_eagle.json, clip_check.py --duet checks them). Fun first, inspired by the real hunt: a long shallow stoop, a flare with the legs thrown forward, the kill on the ground and the mantle over it.",
+  "eagle_snatch": {
+   "about": "The eagle stoops from 2.75 blocks behind and 2 up; the grazing hare hears it, bolts one bound and is struck on its back as its front paws land, knocked onto its right side, kicks and screams in the eagle's feet and goes still; the eagle mantles over it. Dry flat ground; the eagle flies in at its stoop's height (entry_lift_a, eagle px), the game easing it down onto the stage.",
+   "partner": "scrub_hare",
+   "clip_a": "duet_snatch",
+   "clip_b": "duet_snatched",
+   "size_a": 0.5,
+   "size_b": 1.0,
+   "arena_radius": 60.0,
+   "water_ok": false,
+   "entry_clip_a": "stoop_dive",
+   "entry_lift_a": 60.0,
+   "exit_clip_a": "mantle",
+   "entry_clip_b": "graze",
+   "exit_clip_b": "dead",
+   "soft_bones": ["leg_foot_left", "leg_foot_right"],
+   "beats": [
+    {
+     "t": 0.42,
+     "name": "hare_hears",
+     "kind": "event"
+    },
+    {
+     "t": 0.58,
+     "name": "hare_bolts",
+     "kind": "event"
+    },
+    {
+     "t": 1.15,
+     "name": "strike_shoulders",
+     "kind": "contact",
+     "bone_a": "leg_foot_right",
+     "bone_b": "chest",
+     "max_gap": 0.5
+    },
+    {
+     "t": 1.15,
+     "name": "strike_rump",
+     "kind": "contact",
+     "bone_a": "leg_foot_left",
+     "bone_b": "hips",
+     "max_gap": 0.5
+    },
+    {
+     "t": 1.62,
+     "name": "pinned_kick",
+     "kind": "contact",
+     "bone_a": "leg_foot_left",
+     "bone_b": "hips",
+     "max_gap": 0.5
+    },
+    {
+     "t": 2.58,
+     "name": "pinned_kick_3",
+     "kind": "contact",
+     "bone_a": "leg_foot_right",
+     "bone_b": "chest",
+     "max_gap": 0.5
+    },
+    {
+     "t": 3.95,
+     "name": "hare_dead",
+     "kind": "event"
+    },
+    {
+     "t": 5.0,
+     "name": "mantled",
+     "kind": "contact",
+     "bone_a": "leg_foot_left",
+     "bone_b": "hips",
+     "max_gap": 0.5
+    }
+   ]
   }
  }
 }

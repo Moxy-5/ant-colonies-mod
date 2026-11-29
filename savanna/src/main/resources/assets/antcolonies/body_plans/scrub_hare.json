@@ -79,14 +79,18 @@
       "hop",
       "run",
       "wash",
-      "death"
+      "death",
+      "duet_snatched",
+      "dead"
     ],
     "tuck_ok": [
       "rest",
       "hop",
       "run",
       "flat",
-      "death"
+      "death",
+      "duet_snatched",
+      "dead"
     ],
     "body_bones": [
       "hips",
@@ -185,7 +189,9 @@
         "l1",
         "r1"
       ],
-      "death": "*"
+      "death": "*",
+      "duet_snatched": "*",
+      "dead": "*"
     }
   }
 }

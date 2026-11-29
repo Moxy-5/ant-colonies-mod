@@ -989,6 +989,7 @@ def build_body_plan(bones):
             'air': [
                 'takeoff', 'fly_flap', 'soar_glide', 'bank_left', 'bank_right',
                 'stoop_dive', 'stoop_strike', 'land_flare',
+                'duet_snatch',  # (in the air, then stood on the hare: judged with it, clip_check --duet)
             ],
             'perch': ['perch_*'],
             'perch_bar': {'y': 0.0, 'r': 1.8, 'z': -1.6},
@@ -998,9 +999,10 @@ def build_body_plan(bones):
             ],
             'tuck_ok': [
                 'fly_flap', 'soar_glide', 'bank_left', 'bank_right',
-                'stoop_dive', 'stoop_strike', 'takeoff', 'land_flare', 'death',
+                'stoop_dive', 'stoop_strike', 'takeoff', 'land_flare', 'death', 'duet_snatch',
             ],
-            'feet_free': ['hop', 'death'],
+            'feet_free': ['hop', 'death', 'duet_snatch', 'mantle'],  # (the last two stand on the hare)
+            'feet_up_ok': {'duet_snatch': '*', 'mantle': '*'},
             'feet_parts': ['foot', 'toe', 'talon', 'hallux'],
             'body_bones': ['body', 'neck_1', 'neck_2'],
             'hide_in': ['head', 'jaw'],
@@ -1050,7 +1052,13 @@ def build_body_plan(bones):
                 'version': 'v9',
             },
         },
+        'duets': _catch_duets(),
     }
+
+
+def _catch_duets():
+    import eagle_hare_duet as duet
+    return duet.plan_duets()
 
 
 def build_all_clips():
@@ -1074,7 +1082,15 @@ def build_all_clips():
         'stoop_strike': make_stoop_strike(),
         'land_flare':   make_land_flare(),
         'death':        make_death(),
+        **_catch_clips(),
     }
+
+
+def _catch_clips():
+    """The swoop on the scrub hare (the eagle's part of the duet, made with the hare's in tools/eagle_hare_duet.py; its
+    feet are solved onto the hare on the game's own eagle model file) and the mantle over the kill it ends in."""
+    import eagle_hare_duet as duet
+    return {'duet_snatch': duet.eagle_clip(), 'mantle': duet.eagle_mantle_clip()}
 
 
 def register_plan_index(name='martial_eagle', mod='savanna'):

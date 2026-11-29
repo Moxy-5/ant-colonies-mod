@@ -14,7 +14,7 @@ for the number there).
 | In the game: C, small or rare | 58 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 212 |
-| Tool faults | 8 |
+| Tool faults | 9 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *69* |
 
 ## A: it breaks play (1)
@@ -490,7 +490,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
 - **R12-87** The hunt film's hold does not start where its comment says
 - **R12-88** The turn report's edge cases
 
-## Tool faults (8)
+## Tool faults (9)
 
 Faults in the test and film tools, not in the game.
 
@@ -502,6 +502,7 @@ Faults in the test and film tools, not in the game.
 - **480** The monitor's, crocodile's and crab's walks have no walking speed written in their plans, so the tools cannot tell whether their feet slide.
 - **487** The video maker's own check wrongly fails a good video of the busy lion hunt.
 - **499** A typo in a film's shot list crashes the game instead of saying which line is wrong.
+- **507** The animation strips sometimes draw red sliding lines under feet that are standing still; only the pictures are wrong.
 
 ## The code review so far
 

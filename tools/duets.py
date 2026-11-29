@@ -26,6 +26,13 @@ A plan's "duets" section:
       water_ok      whether 1-deep shallow water is allowed (e.g. otters; default false)
       entry_clip    clip both actors blend from on entry (default "idle")
       exit_clip     clip both actors blend to on exit (default "idle")
+      entry_clip_a, entry_clip_b, exit_clip_a, exit_clip_b
+                    one partner's own entry or exit clip, over the shared one (the eagle enters from its stoop_dive and
+                    leaves into its mantle, the hare from its graze into dead; 2026-11-28)
+      entry_lift_a, entry_lift_b
+                    a flier's height when it starts the duet (its model px over the stage): its duet clip holds the
+                    height in its root (the stage track has none), so the seam check plays its entry clip that high;
+                    the game must ease it down onto the stage as the clip's root takes the height over (default 0)
       soft_bones    role names of paws/muzzle allowed gentle skin-graze contact (default [])
       beats         optional list of timed moments:
                       {"t": 1.45, "name": "pin_land", "kind": "contact", "bone_a": "leg_fl_paw", "bone_b": "chest",

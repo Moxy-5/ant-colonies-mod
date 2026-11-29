@@ -768,6 +768,18 @@ def _death(t):
     fall = ease(min(1.0, max(0.0, (t - 0.15) / 0.55)))
     settle = pulse(t, 0.7, 0.08, 0.0, 0.25)                              # the bump as it lands
     twitch = pulse(t, 1.05, 0.05, 0.0, 0.15)
+    p = _death_base(kick, fall, twitch)
+    # the roll onto the right side, about the right feet' outer edge on the ground, then the bump of landing
+    _roll(p, -88.0 * fall + 3.0 * settle, DEATH_EDGE)
+    return p
+
+
+DEATH_EDGE = -(HAUNCH + 0.03)      # the line on the ground it rolls over (the right hind foot's outer edge)
+
+
+def _death_base(kick, fall, twitch):
+    """Death's pose before the roll onto its side (the eagle's catch, tools/eagle_hare_duet.py, adds its struggle to
+    it): kick the hind legs' last push (0 to 1), fall how far it has gone slack (0 to 1), twitch the last jerk."""
     p = {}
     _body(p, dy=-0.4 * fall, pitch=-6.0 * kick + 4.0 * fall)
     p["neck"] = {"rotation": [-8.0 * kick + 10.0 * fall, 0.0, -18.0 * fall]}
@@ -791,8 +803,6 @@ def _death(t):
             p[b] = {"rotation": [r * (1.0 - fall) + lie[j] * fall, 0.0,
                                  (6.0 if leg.endswith("left") else 0.0) * fall * (j == 0)]}
     p[LEGS["hind_left"][1][2]]["rotation"][0] += 25.0 * twitch
-    # the roll onto the right side, about the right feet' outer edge on the ground, then the bump of landing
-    _roll(p, -88.0 * fall + 3.0 * settle, -(HAUNCH + 0.03))
     return p
 
 
@@ -947,7 +957,16 @@ def clips():
         "wash": _clip("wash", WASH_LEN, _wash, 76, loop=False),
         "flat": _clip("flat", FLAT_LEN, _flat, 80),
         "death": _unwrap(_clip("death", DEATH_LEN, _death, 32, loop="hold")),
+        **_catch_clips(),
     }
+
+
+def _catch_clips():
+    """The martial eagle's catch (the hare's part of the duet; both parts are made in tools/eagle_hare_duet.py) and the
+    hare left dead after it."""
+    import eagle_hare_duet as duet
+    _NOW[0] = "duet_snatched"
+    return {"duet_snatched": duet.hare_clip(), "dead": duet.hare_dead_clip()}
 
 
 WORKSHOP_CLIPS = clips
@@ -960,6 +979,9 @@ WORKSHOP_CLIP_INFO = {"notes": {
     "wash": "Washing its face once: sits up, licks its paws, wipes its face three times, strokes its ears through.",
     "flat": "Pressed flat in its scrape: belly and chin down, ears flat on the back, still but for its breath.",
     "death": "Death: a last kick, rolling onto its right side, the head lolling; held on the last frame.",
+    "duet_snatched": "Caught by the martial eagle (the hare's part of the duet): grazing, it hears the wings, bolts one "
+                     "bound, is struck and knocked onto its side, kicks and screams, goes still.",
+    "dead": "Dead: death's last frame held (the hare left after the eagle's catch).",
 }}
 
 
