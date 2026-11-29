@@ -226,6 +226,21 @@ def _apply_spread_wing(pose, s, side, sh_roll=0.0, sh_yaw=0.0, sh_pitch=0.0,
     _set(pose, f'alula_{side}',      rot=[-alula_pitch, s * (alula_pitch * 0.35), -s * alula_roll])
 
 
+# The spread wing laid back along the body (BUGS 513, 2026-11-29): the arm dropped and swept back, the hand folded a
+# little, the tip turned in, so it lies along the flank and back where the folded wing cape lies. The model's spread
+# wing cannot fold as small as the cape (its feather boxes are long), so the swap between the two sets is spread over
+# about 4 ticks with both lying along the back: the open wing draws in as the cape settles, the wing tucking into place.
+# Landing, the spread wings fold into this before and through the swap; taking off, the swap comes first and they open
+# from this into the first beat.
+TUCK = dict(sh_roll=-38.0, sh_yaw=-62.0, sh_pitch=-8.0, el_roll=-10.0, el_yaw=-40.0,
+            ha_roll=20.0, ha_yaw=-36.0, ha_pitch=-6.0, tip_roll=14.0, tip_yaw=-20.0, alula_pitch=0.0, alula_roll=0.0)
+
+
+def _tuck_blend(open_pose, k):
+    """A spread wing's joint angles k of the way (0 to 1) from an open pose (a dict of _apply_spread_wing's keys) to TUCK."""
+    return {key: _lerp(open_pose.get(key, 0.0), TUCK[key], k) for key in TUCK}
+
+
 # ======================================================================================================================
 # 1. PERCHED / INTELLIGENT SENTINEL CLIPS
 # ======================================================================================================================
@@ -836,12 +851,13 @@ def make_takeoff():
                 _set(p, f'wing_fold_{side}', rot=[-8.0 * c, s * 6.0 * c, -s * (18.0 * c)])
             return p
 
-        # Phase 2 & 3 (u >= 0.26): Dual-wing pop & powerful accelerating launch downstrokes -> seamless into fly_flap(0)!
+        # Phase 2 & 3 (u >= 0.26): the launch downstrokes -> seamless into fly_flap(0)! The capes swap for spread wings
+        # folded as they lie (TAKEOFF_SWAP), which then open into the first beat (TAKEOFF_OPEN; BUGS 513)
         f_air = _smoothstep(0.26, 0.44, u)
-        # Fast 2-tick clean cross-scale right as the eagle springs upward
-        pop = _smoothstep(0.26, 0.34, u)
+        pop = _smoothstep(*TAKEOFF_SWAP, u)
         fold_s = 1.0 - pop
         spread_s = pop
+        tucked = 1.0 - _smoothstep(*TAKEOFF_OPEN, u)
 
         # Blend smoothly from launch stroke into exact _fly_flap_pose(0.0) at u=1.0!
         f_end = _smoothstep(0.42, 1.0, u)
@@ -863,17 +879,22 @@ def make_takeoff():
         _set_crest(p, raise_delta=-10.0)
         _set_eyes(p, brow_deg=8.0)
         for s, side in ((1, 'left'), (-1, 'right')):
-            _apply_spread_wing(
-                p, s, side,
+            beat = dict(
                 sh_roll=wc['shoulder_roll'], sh_yaw=wc['shoulder_yaw'], sh_pitch=wc['shoulder_pitch'],
                 el_roll=wc['elbow_roll'], el_yaw=-wc['elbow_fold'] * 0.85,
                 ha_roll=wc['wrist_flex'], ha_yaw=wc['elbow_fold'] * 0.30, ha_pitch=wc['wrist_twist'],
                 tip_roll=wc['wrist_flex'] * 0.55 + wc['power'] * 8.0, tip_yaw=wc['primary_splay'] * 6.0,
                 alula_pitch=wc['power'] * 14.0, alula_roll=wc['power'] * 8.0,
             )
+            _apply_spread_wing(p, s, side, **_tuck_blend(beat, tucked))
+            _set(p, f'wing_fold_{side}', rot=[-8.0, s * 6.0, -s * 18.0])
         return p
 
     return clip(L, pose, steps=36, loop=False)
+
+
+TAKEOFF_SWAP = (0.26, 0.37)  # the takeoff's swap of the capes for spread wings laid back (clip fraction)
+TAKEOFF_OPEN = (0.30, 0.50)  # ... which then open into the first beat
 
 
 def make_land_flare():
@@ -896,22 +917,12 @@ def make_land_flare():
                 head_pitch=6.0 * flare, leg_tuck=leg_tuck, toe_clench=toe_cl,
                 tail_pitch=24.0 * flare, tail_spread=0.85 * flare + 0.15,
             )
-            # Begin fast clean wing-fold cross-scale right as talons touch perch (u=0.52..0.60)
-            fold_t = _smoothstep(0.52, 0.60, u)
-            _wings_visibility(p, fold_s=fold_t, spread_s=1.0 - fold_t)
+            # From touchdown the spread wings fold in against the flanks (LAND_FOLD); they swap for the capes only once
+            # folded (LAND_SWAP), where both sets lie alike (BUGS 513)
+            _land_wings(p, u, flare)
             _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
             _set_crest(p, raise_delta=12.0 * flare)
             _set_eyes(p, brow_deg=8.0 * flare)
-            for s, side in ((1, 'left'), (-1, 'right')):
-                _apply_spread_wing(
-                    p, s, side,
-                    sh_roll=34.0 * flare + 14.0 * fold_t, sh_yaw=16.0 * flare, sh_pitch=28.0 * flare,
-                    el_roll=-8.0 * flare, el_yaw=-20.0 * fold_t,
-                    ha_roll=14.0 * flare, ha_pitch=20.0 * flare,
-                    tip_roll=16.0 * flare, tip_yaw=10.0 * flare,
-                    alula_pitch=24.0 * flare, alula_roll=12.0 * flare,
-                )
-                _set(p, f'wing_fold_{side}', rot=[-8.0 * (1.0 - fold_t), 0.0, -s * (16.0 * (1.0 - fold_t))])
             return p
 
         # Phase 2 (u >= 0.60): Cushioned knee absorb on touchdown -> regal perched settle matching perch_idle(0)!
@@ -919,7 +930,6 @@ def make_land_flare():
         absorb = math.sin(math.pi * min(1.0, f2 * 1.35)) * (1.0 - f2)
         hip_y = -2.2 * absorb
         d_hip, d_knee, d_foot = _solve_bird_leg(0.0, 0.0, hip_y_shift=hip_y)
-        _wings_visibility(p, fold_s=1.0, spread_s=0.0)
         _set_perch_grip(p, curl=14.0 * ease(f2))
         _set(p, 'root', pos=[0.0, hip_y, 0.0])
         _set(p, 'body', rot=[6.0 * absorb, 0.0, 0.0])
@@ -934,10 +944,27 @@ def make_land_flare():
             _set(p, f'leg_upper_{side}', rot=[d_hip, 0.0, 0.0])
             _set(p, f'leg_lower_{side}', rot=[d_knee, 0.0, 0.0])
             _set(p, f'leg_foot_{side}',  rot=[d_foot, 0.0, 0.0])
-            _set(p, f'wing_fold_{side}', rot=[-4.0 * absorb, 0.0, -s * (10.0 * absorb)])
+        _land_wings(p, u, 0.0, absorb)
         return p
 
     return clip(L, pose, steps=36, loop=False)
+
+
+LAND_FOLD = (0.48, 0.74)     # the landing's fold of the spread wings (clip fraction)
+LAND_SWAP = (0.64, 0.82)     # ... and their swap for the capes as they fold (about 4 ticks)
+
+
+def _land_wings(p, u, flare, absorb=0.0):
+    """The landing's wings: the flare's spread wings folding in from touchdown, swapped for the capes once folded."""
+    k = _smoothstep(*LAND_FOLD, u)
+    swap = _smoothstep(*LAND_SWAP, u)
+    _wings_visibility(p, fold_s=swap, spread_s=1.0 - swap)
+    for s, side in ((1, 'left'), (-1, 'right')):
+        open_pose = dict(sh_roll=34.0 * flare, sh_yaw=16.0 * flare, sh_pitch=28.0 * flare, el_roll=-8.0 * flare,
+                         ha_roll=14.0 * flare, ha_pitch=20.0 * flare, tip_roll=16.0 * flare, tip_yaw=10.0 * flare,
+                         alula_pitch=24.0 * flare, alula_roll=12.0 * flare)
+        _apply_spread_wing(p, s, side, **_tuck_blend(open_pose, k))
+        _set(p, f'wing_fold_{side}', rot=[-4.0 * absorb, 0.0, -s * (10.0 * absorb)])
 
 
 # ======================================================================================================================

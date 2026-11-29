@@ -54,7 +54,7 @@
 - [x] `model_parts.game_faces()` applied automatically on export (`faces=True`)
 - [x] `clip_check.py --gait-changes --write` populated `walk <-> hop` matching-footfall switch moments (`0.37 s`, `0.06 s`)
 - [x] Offline `clip_check.py` (all 18 clips + `wing_wave` + `perch` + `air` + `hidden_at_rest: tongue -0.1`) & `--switches` (`0/34` flagged!) passed
-- [x] In-game 3-angle frame check (2026-11-29, `tools/film/martial_eagle_frames.film`: every clip, the homecoming and the hunt; the wings' swap at takeoff and landing pops in a tick or two, BUGS 513)
+- [x] In-game 3-angle frame check (2026-11-29, `tools/film/martial_eagle_frames.film`: every clip, the homecoming and the hunt; the wings' swap at takeoff and landing popped in a tick or two, BUGS 513: since 2026-11-29 `takeoff` and `land_flare` lay the spread wings back along the body (`TUCK`) and swap over about 4 ticks)
 
 ## Notes for Java
 - Use `SteadyController<>(this, "body", 8, ...)` so blends match the verified 8-tick offline check (and `Gaits` from `BodyPlans.gaitsOf("martial_eagle")` for `walk`/`hop` ground locomotion once `claude/gait-rule` merges).
