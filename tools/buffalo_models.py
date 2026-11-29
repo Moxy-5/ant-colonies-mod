@@ -55,7 +55,7 @@ WORKSHOP_SHAPE = [
 ]
 
 WORKSHOP_PARTS = {
-    "head":       ["head", "brow_left", "brow_right", "ear_left", "ear_right",
+    "head":       ["head", "horns", "brow_left", "brow_right", "ear_left", "ear_right",
                    "eye_left", "eye_right", "lid_left", "lid_right", "ulid_left", "ulid_right",
                    "pupil_left", "pupil_right"],
     "jaw":        ["jaw", "tongue", "tongue_tip"],
@@ -387,8 +387,13 @@ def build_bones():
     for s in (1, -1):
         box(head_cubes, s * 1.80, s * 2.45, hy(19.85), hy(20.45), 52.2, 55.2, "teeth")
 
-    # Approved v5 Horns + Stage 3 Bossing & Corrugated Bovine Growth Rings!
-    _build_horns(head_cubes, hy)
+    # Enclosed furry skull dome cap strictly inside the boss footprint -> zero visual change when horns are visible,
+    # clean rounded hornless forehead if the game hides or shrinks the `horns` bone (e.g. teen growth or toggle)!
+    sym(head_cubes, 4.45, hy(29.35), hy(30.85), 49.4, 54.6, "head_brow")
+
+    # Approved v5 Horns + Stage 3 Bossing & Corrugated Bovine Growth Rings on dedicated `horns` child bone!
+    horns_cubes = []
+    _build_horns(horns_cubes, hy)
 
     # --- ARTICULATED HEAVY BROW SHELVES (brow_left, brow_right, parent head — for fierce angry/alert moods!) ---------
     brow_l_cubes, brow_r_cubes = [], []
@@ -575,6 +580,7 @@ def build_bones():
         {"name": "chest", "parent": "hips", "pivot": [0, round(hy(22.5), 2), round(oz(28.2), 2)], "cubes": chest_cubes},
         {"name": "neck", "parent": "chest", "pivot": [0, round(hy(24.0), 2), round(oz(42.4), 2)], "cubes": neck_cubes},
         {"name": "head", "parent": "neck", "pivot": [0, round(hy(24.8), 2), round(oz(49.0), 2)], "cubes": head_cubes},
+        {"name": "horns", "parent": "head", "pivot": [0, round(hy(24.8), 2), round(oz(49.0), 2)], "cubes": horns_cubes},
         {"name": "brow_left",  "parent": "head", "pivot": [ 4.7, round(hy(26.9), 2), round(oz(54.4), 2)], "cubes": brow_l_cubes},
         {"name": "brow_right", "parent": "head", "pivot": [-4.7, round(hy(26.9), 2), round(oz(54.4), 2)], "cubes": brow_r_cubes},
         {"name": "jaw", "parent": "head", "pivot": jaw_piv,
@@ -596,6 +602,230 @@ def build_bones():
     bones += make_front_leg("leg_fr", -1)
     bones += make_hind_leg("leg_bl",  1)
     bones += make_hind_leg("leg_br", -1)
+    return bones
+
+
+def build_calf_bones():
+    """Bespoke Hornless Cape Buffalo Calf model (Batch 2, 2026-11-28):
+    - Shares the exact 36-bone hierarchy & leg/spine pivot heights of `buffalo.geo.json` so EVERY adult & calf clip
+      in `buffalo.animation.json` and `buffalo_carcass.animation.json` plays with 0.000 px hoof float/clip!
+    - True juvenile anatomy: ZERO horns/boss, soft rounded furry forehead dome with tiny dark fuzzy horn-bud whorls,
+      BIG expressive floppy cupped leaf ears (~1.38x adult width), flat non-humped slimmer shallow torso that makes
+      the slender calf legs read ~22% lankier, bigger soulful eyes, shorter boxy muzzle, and fluffy calf tail switch!
+    """
+    hy = _scale_y
+    cw = 0.80                      # slimmer juvenile barrel (hw ~ 7.75 px vs 9.7 adult)
+    muzzle_end = 59.5              # shorter cute calf snout (vs 60.8 adult)
+
+    # --- HIPS (shorter/shallower juvenile hindquarters, belly raised +2.2 px -> lanky leg read!) ---------------------
+    hips_cubes = []
+    _barrel_slice(hips_cubes, 3.4, 6.4, 19.2, 29.8, 5.8 * cw, belly_hw=4.0 * cw, ridge=False)
+    _barrel_slice(hips_cubes, 6.0, 11.2, 16.8, 31.4, 7.2 * cw, belly_hw=4.2 * cw, ridge=True)
+    _barrel_slice(hips_cubes, 10.8, 17.0, 16.0, 31.8, 7.6 * cw, belly_hw=5.2 * cw, ridge=True)
+    _barrel_slice(hips_cubes, 16.6, 23.8, 15.6, 32.0, 7.8 * cw, belly_hw=6.0 * cw, ridge=True)
+    _barrel_slice(hips_cubes, 23.4, 29.0, 15.4, 32.2, 7.9 * cw, belly_hw=6.1 * cw, ridge=True)
+    for s in (1, -1):
+        box(hips_cubes, s * (5.2 * cw), s * (7.7 * cw), hy(17.4), hy(29.4), 6.2, 14.8, "body_muscle")
+        box(hips_cubes, s * (4.0 * cw), s * (6.7 * cw), hy(16.0), hy(19.6), 13.4, 18.6, "underbelly",
+            rotation=[14.0, 0.0, 0.0], pivot=[s * 5.4 * cw, hy(17.8), oz(16.0)])
+
+    # --- TAIL (fluffy shorter calf tail switch at exact adult tail pivots) -------------------------------------------
+    t1_cubes, t2_cubes, t3_cubes = [], [], []
+    sym(t1_cubes, 1.15, hy(26.8), hy(29.4), 2.2, 4.6, "tail")
+    sym(t1_cubes, 0.85, hy(22.2), hy(27.6), 1.4, 3.2, "tail")
+    sym(t2_cubes, 0.78, hy(15.2), hy(22.6), 0.7, 2.3, "tail")
+    sym(t3_cubes, 1.35, hy(12.2), hy(15.6), 0.1, 2.5, "tail_tuft")
+    sym(t3_cubes, 1.55, hy(12.8), hy(14.8), 0.4, 2.2, "tail_tuft_dark")
+    sym(t3_cubes, 0.90, hy(10.8), hy(12.6), 0.4, 2.1, "tail_tuft")
+
+    # --- CHEST (flat youthful back — NO heavy adult bull hump or deep hanging dewlap!) -------------------------------
+    chest_cubes = []
+    _barrel_slice(chest_cubes, 27.4, 32.2, 15.2, 32.6, 8.0 * cw, belly_hw=5.6 * cw,
+                  top_part="back_crest", ridge=True)
+    _barrel_slice(chest_cubes, 31.8, 38.6, 14.8, 32.8, 8.1 * cw, belly_hw=4.6 * cw,
+                  top_part="back_crest", belly_part="brisket", ridge=True)
+    _barrel_slice(chest_cubes, 38.2, 43.2, 16.4, 31.8, 7.4 * cw, belly_hw=4.8 * cw,
+                  top_part="back_crest", belly_part="brisket", ridge=True)
+    for s in (1, -1):
+        box(chest_cubes, s * (5.6 * cw), s * (8.2 * cw), hy(17.2), hy(29.6), 30.2, 38.6, "body_muscle")
+    sym(chest_cubes, 3.6 * cw, hy(14.4), hy(17.6), 32.4, 40.6, "brisket")
+
+    # --- NECK (slimmer youthful calf neck with internal rear overlap) ------------------------------------------------
+    neck_cubes = []
+    sym(neck_cubes, 6.0 * cw, hy(19.6), hy(30.8), 39.8, 46.6, "neck")
+    sym(neck_cubes, 5.4 * cw, hy(19.8), hy(29.8), 46.0, 50.8, "neck")
+    sym(neck_cubes, 4.2 * cw, hy(29.6), hy(31.6), 40.2, 46.4, "back_crest")
+    sym(neck_cubes, 3.8 * cw, hy(17.8), hy(20.4), 40.4, 46.6, "brisket")
+
+    # --- HEAD (HORNLESS cute rounded fuzzy forehead, tiny horn-bud whorls, bigger eyes, shorter muzzle!) --------------
+    head_cubes = []
+    # Main youthful cranium & soft cheeks
+    sym(head_cubes, 5.25, hy(19.6), hy(24.75), 47.0, 55.2, "head")
+    # Rear upper skull behind eyes
+    sym(head_cubes, 5.20, hy(24.6), hy(29.20), 47.0, 52.8, "head")
+    # Forehead bridge between carved eye sockets
+    sym(head_cubes, 3.15, hy(24.6), hy(26.75), 52.6, 55.4, "head")
+    # Soft rounded hornless forehead & fuzzy dome crown (NO scowling brow overhang, NO horn boss!)
+    sym(head_cubes, 5.45, hy(26.55), hy(29.40), 48.2, 55.5, "head")
+    sym(head_cubes, 4.65, hy(29.05), hy(30.65), 48.4, 54.5, "head_brow")
+    sym(head_cubes, 3.55, hy(30.35), hy(31.45), 49.4, 53.6, "head_brow")
+    # Adorable tiny dark fuzzy horn-bud whorls on top corners of forehead (zero spikes!)
+    for s in (1, -1):
+        box(head_cubes, s * 2.65, s * 4.10, hy(30.10), hy(31.15), 50.4, 52.3, "calf_bud")
+        box(head_cubes, s * 3.9, s * 5.45, hy(19.6), hy(24.6), 49.0, 54.0, "head")
+
+    # Shorter boxy calf muzzle & cute dark nose-pad
+    sym(head_cubes, 3.85, hy(19.85), hy(24.65), 54.4, muzzle_end - 0.6, "muzzle")
+    for s in (1, -1):
+        box(head_cubes, s * 2.70, s * 3.98, hy(19.55), hy(22.1), 52.6, muzzle_end - 0.5, "muzzle")
+    sym(head_cubes, 3.25, hy(24.3), hy(26.3), 54.4, 57.6, "head")
+    sym(head_cubes, 3.00, hy(24.2), hy(25.3), 57.0, muzzle_end - 1.0, "muzzle")
+    sym(head_cubes, 3.92, hy(19.85), hy(24.45), muzzle_end - 1.1, muzzle_end, "nose_pad")
+    sym(head_cubes, 0.22, hy(20.0), hy(21.7), muzzle_end - 0.15, muzzle_end + 0.08, "nose_crease")
+    sym(head_cubes, 3.45, hy(19.65), hy(20.40), muzzle_end - 0.9, muzzle_end + 0.08, "nose_pad")
+    for s in (1, -1):
+        box(head_cubes, s * 1.30, s * 2.85, hy(21.35), hy(22.95), muzzle_end - 0.35, muzzle_end + 0.12, "nostril")
+        box(head_cubes, s * 2.80, s * 3.55, hy(21.25), hy(23.25), muzzle_end - 0.45, muzzle_end + 0.15, "nose_rim")
+
+    # Sealed 3D upper mouth interior (exact same sealed tolerances)
+    sym(head_cubes, 2.35, hy(20.15), hy(20.80), 51.4, muzzle_end - 1.5, "mouth_palate")
+    sym(head_cubes, 2.05, hy(20.00), hy(20.50), muzzle_end - 2.4, muzzle_end - 1.4, "mouth_gum")
+    sym(head_cubes, 2.45, hy(19.45), hy(22.00), 49.8, 51.5, "throat_dark")
+    for s in (1, -1):
+        box(head_cubes, s * 1.65, s * 2.25, hy(19.85), hy(20.40), 52.2, 54.8, "teeth")
+
+    # Soft youthful brow shelves (still articulated for expression!)
+    brow_l_cubes, brow_r_cubes = [], []
+    for s, bc in ((1, brow_l_cubes), (-1, brow_r_cubes)):
+        x0, x1 = (3.10, 5.55) if s > 0 else (-5.55, -3.10)
+        box(bc, x0, x1, hy(26.52), hy(27.45), 52.4, 55.65, "head")
+
+    # Lower jaw & 2-bone tongue (sealed when shut!)
+    jaw_cubes = []
+    sym(jaw_cubes, 3.30, hy(18.2), hy(19.85), 49.8, 55.6, "jaw")
+    sym(jaw_cubes, 2.95, hy(18.3), hy(19.80), 55.2, muzzle_end - 1.1, "jaw")
+    sym(jaw_cubes, 2.20, hy(19.20), hy(19.72), 51.2, muzzle_end - 1.5, "mouth_gum")
+    sym(jaw_cubes, 1.85, hy(19.35), hy(19.88), muzzle_end - 2.25, muzzle_end - 1.45, "teeth")
+    for s in (1, -1):
+        box(jaw_cubes, s * 1.60, s * 2.15, hy(19.35), hy(19.85), 52.2, 54.6, "teeth")
+    tongue_cubes, tongue_tip_cubes = [], []
+    sym(tongue_cubes, 1.55, hy(19.30), hy(19.80), 51.5, 55.4, "tongue")
+    sym(tongue_tip_cubes, 1.20, hy(19.32), hy(19.76), 55.0, muzzle_end - 2.3, "tongue")
+
+    # Big expressive soulful calf eyes (angled 32-deg single-plane socket, taller by +0.40 px!)
+    eye_l_cubes, eye_r_cubes = [], []
+    lid_l_cubes, lid_r_cubes = [], []
+    ulid_l_cubes, ulid_r_cubes = [], []
+    pupil_l_cubes, pupil_r_cubes = [], []
+    ey0, ey1 = hy(24.75), hy(26.55)
+    ez_ox0, ez_ox1 = 52.8, 55.35
+    ex_in, ex_out = 3.15, 5.25
+    for s, ec, lc, uc, pc in ((1, eye_l_cubes, lid_l_cubes, ulid_l_cubes, pupil_l_cubes),
+                              (-1, eye_r_cubes, lid_r_cubes, ulid_r_cubes, pupil_r_cubes)):
+        x0, x1 = (ex_in, ex_out) if s > 0 else (-ex_out, -ex_in)
+        box(head_cubes, x0, x1, ey0 - 0.06, ey1 + 0.06, ez_ox0 - 0.1, ez_ox1 - 1.0, "head_brow")
+        epiv = [s * 4.25, (ey0 + ey1) * 0.5, oz(54.85)]
+        erot = [0.0, s * -32.0, 0.0]
+        px0_b, px1_b = (3.12, 4.62) if s > 0 else (-4.62, -3.12)
+        sx0_b, sx1_b = (4.62, 5.42) if s > 0 else (-5.42, -4.62)
+        box(pc, px0_b, px1_b, ey0, ey1, 54.82, 55.22, "eye_pupil", rotation=erot, pivot=epiv)
+        box(ec, sx0_b, sx1_b, ey0, ey1, 54.82, 55.19, "eye_sclera", rotation=erot, pivot=epiv)
+        cx0_b, cx1_b = (5.42, 5.66) if s > 0 else (-5.66, -5.42)
+        box(head_cubes, cx0_b, cx1_b, ey0 - 0.05, ey1 + 0.05, 54.68, 55.20, "head_brow", rotation=erot, pivot=epiv)
+        lx0_b, lx1_b = (3.04, 5.56) if s > 0 else (-5.56, -3.04)
+        box(lc, lx0_b, lx1_b, ey1 + 0.06, ey1 + 1.50, 54.76, 55.30, "head", rotation=erot, pivot=epiv)
+        box(uc, lx0_b, lx1_b, ey0 - 0.90, ey0 - 0.06, 54.76, 55.28, "head", rotation=erot, pivot=epiv)
+
+    # --- BIG FLOPPY CALF LEAF EARS (~1.38x adult span, warm pinkish-terracotta inner cup & fluffy rim!) --------------
+    ear_l_cubes, ear_r_cubes = [], []
+    for s, ec in ((1, ear_l_cubes), (-1, ear_r_cubes)):
+        epiv = [s * 5.0, hy(25.6), oz(50.2)]
+        erot = [6.0, s * -14.0, s * 20.0]
+        # Wide cupped outer leaf ear (sweeps out to x = +-14.6!)
+        box(ec, s * 4.6, s * 12.2, hy(20.6), hy(26.6), 48.4, 50.3, "ear_outer", rotation=erot, pivot=epiv)
+        box(ec, s * 4.8, s * 13.0, hy(25.4), hy(27.0), 48.8, 51.1, "head_brow", rotation=erot, pivot=epiv)
+        box(ec, s * 11.4, s * 14.6, hy(21.6), hy(25.8), 48.6, 50.2, "ear_outer", rotation=erot, pivot=epiv)
+        # Big warm inner ear cup & fluffy lower fringe
+        box(ec, s * 5.4, s * 12.4, hy(21.2), hy(25.4), 50.0, 51.0, "ear_inner", rotation=erot, pivot=epiv)
+        box(ec, s * 5.2, s * 12.6, hy(20.3), hy(21.3), 49.0, 50.9, "head_brow", rotation=erot, pivot=epiv)
+        box(ec, s * 6.2, s * 10.8, hy(22.9), hy(24.0), 50.6, 51.15, "ear_fold", rotation=erot, pivot=epiv)
+
+    # --- SLENDER LANKY CALF LEGS (exact adult pivot Y/Z so all IK clips ground to minY = 0.000 px!) -----------------
+    def make_calf_front(prefix, side):
+        cx = side * 4.85
+        ox_mid = 33.6
+        cz = oz(ox_mid)
+        y_sh, y_kn, y_an = hy(21.2), hy(11.0), hy(3.4)
+        u_cubes, l_cubes, f_cubes = [], [], []
+        box(u_cubes, cx - 2.25, cx + 2.25, hy(15.2), hy(22.8), ox_mid - 3.0, ox_mid + 3.0, "leg_upper")
+        box(u_cubes, cx - 1.95, cx + 1.95, y_kn - 0.5, hy(16.0), ox_mid - 2.35, ox_mid + 2.35, "leg_upper")
+        box(l_cubes, cx - 1.90, cx + 1.90, y_kn - 1.2, y_kn + 1.1, ox_mid - 2.15, ox_mid + 2.15, "leg_lower")
+        box(l_cubes, cx - 1.45, cx + 1.45, y_kn - 0.8, y_kn + 0.8, ox_mid + 1.85, ox_mid + 2.40, "leg_joint")
+        box(l_cubes, cx - 1.68, cx + 1.68, y_an - 0.3, y_kn - 0.5, ox_mid - 1.85, ox_mid + 1.85, "leg_lower")
+        box(f_cubes, cx - 1.85, cx + 1.85, 2.1, y_an + 0.4, ox_mid - 2.05, ox_mid + 2.15, "hoof_crown")
+        box(f_cubes, cx - 2.02, cx + 2.02, 1.95, 2.50, ox_mid - 2.15, ox_mid + 2.40, "hoof_rim")
+        box(f_cubes, cx - 1.98, cx - 0.14, 0.0, 2.10, ox_mid - 2.10, ox_mid + 2.55, "hoof")
+        box(f_cubes, cx + 0.14, cx + 1.98, 0.0, 2.10, ox_mid - 2.10, ox_mid + 2.55, "hoof")
+        box(f_cubes, cx - 0.95, cx + 0.95, 0.0, 2.00, ox_mid - 2.05, ox_mid + 0.6, "hoof")
+        return [
+            {"name": f"{prefix}_1", "parent": "chest", "pivot": [round(cx, 2), round(y_sh, 2), round(cz, 2)], "cubes": u_cubes},
+            {"name": f"{prefix}_2", "parent": f"{prefix}_1", "pivot": [round(cx, 2), round(y_kn, 2), round(cz, 2)], "cubes": l_cubes},
+            {"name": f"{prefix}_foot", "parent": f"{prefix}_2", "pivot": [round(cx, 2), round(y_an, 2), round(cz, 2)], "cubes": f_cubes},
+        ]
+
+    def make_calf_hind(prefix, side):
+        cx = side * 4.85
+        ox_hip, ox_hock, ox_foot = 10.6, 6.9, 7.0
+        y_hip, y_hock, y_an = hy(22.4), hy(11.2), hy(3.4)
+        u_cubes, l_cubes, f_cubes = [], [], []
+        box(u_cubes, cx - 2.25, cx + 2.25, hy(16.8), hy(23.4), ox_hip - 3.4, ox_hip + 3.2, "leg_upper")
+        _aligned_limb_box(u_cubes, [cx, hy(18.5), oz(10.0)], [cx, y_hock, oz(ox_hock)], 3.8, 4.9, "leg_upper", pad=0.55)
+        box(l_cubes, cx - 1.90, cx + 1.90, y_hock - 1.2, y_hock + 1.2, ox_hock - 2.25, ox_hock + 2.05, "leg_lower")
+        box(l_cubes, cx - 1.35, cx + 1.35, y_hock - 0.5, y_hock + 1.0, ox_hock - 2.65, ox_hock - 1.75, "leg_joint")
+        box(l_cubes, cx - 1.68, cx + 1.68, y_an - 0.3, y_hock - 0.5, ox_foot - 1.85, ox_foot + 1.85, "leg_lower")
+        box(f_cubes, cx - 1.85, cx + 1.85, 2.1, y_an + 0.4, ox_foot - 2.05, ox_foot + 2.15, "hoof_crown")
+        box(f_cubes, cx - 2.02, cx + 2.02, 1.95, 2.50, ox_foot - 2.15, ox_foot + 2.40, "hoof_rim")
+        box(f_cubes, cx - 1.98, cx - 0.14, 0.0, 2.10, ox_foot - 2.10, ox_foot + 2.55, "hoof")
+        box(f_cubes, cx + 0.14, cx + 1.98, 0.0, 2.10, ox_foot - 2.10, ox_foot + 2.55, "hoof")
+        box(f_cubes, cx - 0.95, cx + 0.95, 0.0, 2.00, ox_foot - 2.05, ox_foot + 0.6, "hoof")
+        return [
+            {"name": f"{prefix}_1", "parent": "hips", "pivot": [round(cx, 2), round(y_hip, 2), round(oz(ox_hip), 2)], "cubes": u_cubes},
+            {"name": f"{prefix}_2", "parent": f"{prefix}_1", "pivot": [round(cx, 2), round(y_hock, 2), round(oz(ox_hock), 2)], "cubes": l_cubes},
+            {"name": f"{prefix}_foot", "parent": f"{prefix}_2", "pivot": [round(cx, 2), round(y_an, 2), round(oz(ox_foot), 2)], "cubes": f_cubes},
+        ]
+
+    jaw_piv = [0, round(hy(19.8), 2), round(oz(50.2), 2)]
+    bones = [
+        {"name": "root", "pivot": [0, 0, 0], "cubes": []},
+        {"name": "hips", "parent": "root", "pivot": [0, round(hy(22.0), 2), round(oz(19.0), 2)], "cubes": hips_cubes},
+        {"name": "tail_1", "parent": "hips", "pivot": [0, round(hy(29.0), 2), round(oz(2.2), 2)], "cubes": t1_cubes},
+        {"name": "tail_2", "parent": "tail_1", "pivot": [0, round(hy(22.6), 2), round(oz(1.1), 2)], "cubes": t2_cubes},
+        {"name": "tail_3", "parent": "tail_2", "pivot": [0, round(hy(15.2), 2), round(oz(1.0), 2)], "cubes": t3_cubes},
+        {"name": "chest", "parent": "hips", "pivot": [0, round(hy(22.5), 2), round(oz(28.2), 2)], "cubes": chest_cubes},
+        {"name": "neck", "parent": "chest", "pivot": [0, round(hy(24.0), 2), round(oz(42.4), 2)], "cubes": neck_cubes},
+        {"name": "head", "parent": "neck", "pivot": [0, round(hy(24.8), 2), round(oz(49.0), 2)], "cubes": head_cubes},
+        {"name": "horns", "parent": "head", "pivot": [0, round(hy(24.8), 2), round(oz(49.0), 2)], "cubes": []},
+        {"name": "brow_left",  "parent": "head", "pivot": [ 4.3, round(hy(27.0), 2), round(oz(54.1), 2)], "cubes": brow_l_cubes},
+        {"name": "brow_right", "parent": "head", "pivot": [-4.3, round(hy(27.0), 2), round(oz(54.1), 2)], "cubes": brow_r_cubes},
+        {"name": "jaw", "parent": "head", "pivot": jaw_piv,
+         "rotation": [round(JAW_OPEN, 2), 0, 0] if JAW_OPEN else [0, 0, 0], "cubes": jaw_cubes},
+        {"name": "tongue",     "parent": "jaw", "pivot": [0, round(hy(19.7), 2), round(oz(52.0), 2)], "cubes": tongue_cubes},
+        {"name": "tongue_tip", "parent": "tongue", "pivot": [0, round(hy(19.7), 2), round(oz(55.4), 2)], "cubes": tongue_tip_cubes},
+        {"name": "ear_left",   "parent": "head", "pivot": [ 5.0, round(hy(25.6), 2), round(oz(50.2), 2)], "cubes": ear_l_cubes},
+        {"name": "ear_right",  "parent": "head", "pivot": [-5.0, round(hy(25.6), 2), round(oz(50.2), 2)], "cubes": ear_r_cubes},
+        {"name": "eye_left",   "parent": "head", "pivot": [ 4.25, round((ey0 + ey1) * 0.5, 2), round(oz(54.0), 2)], "cubes": eye_l_cubes},
+        {"name": "eye_right",  "parent": "head", "pivot": [-4.25, round((ey0 + ey1) * 0.5, 2), round(oz(54.0), 2)], "cubes": eye_r_cubes},
+        {"name": "lid_left",   "parent": "head", "pivot": [ 4.25, round(ey1, 2), round(oz(54.0), 2)], "cubes": lid_l_cubes},
+        {"name": "lid_right",  "parent": "head", "pivot": [-4.25, round(ey1, 2), round(oz(54.0), 2)], "cubes": lid_r_cubes},
+        {"name": "ulid_left",  "parent": "head", "pivot": [ 4.25, round(ey0, 2), round(oz(54.0), 2)], "cubes": ulid_l_cubes},
+        {"name": "ulid_right", "parent": "head", "pivot": [-4.25, round(ey0, 2), round(oz(54.0), 2)], "cubes": ulid_r_cubes},
+        {"name": "pupil_left",  "parent": "head", "pivot": [ 3.85, round((ey0 + ey1) * 0.5, 2), round(oz(ez_ox1), 2)], "cubes": pupil_l_cubes},
+        {"name": "pupil_right", "parent": "head", "pivot": [-3.85, round((ey0 + ey1) * 0.5, 2), round(oz(ez_ox1), 2)], "cubes": pupil_r_cubes},
+    ]
+    bones += make_calf_front("leg_fl",  1)
+    bones += make_calf_front("leg_fr", -1)
+    bones += make_calf_hind("leg_bl",  1)
+    bones += make_calf_hind("leg_br", -1)
     return bones
 
 
@@ -981,6 +1211,87 @@ def make_painter(look="var_b"):
     return colour
 
 
+CALF_COLOURS = {
+    "body":           (118, 76, 56),    # warm reddish-chocolate fuzzy calf coat!
+    "body_muscle":    (128, 84, 62),
+    "back_crest":     (96, 62, 46),
+    "underbelly":     (102, 68, 52),
+    "brisket":        (92, 60, 46),
+    "neck":           (108, 70, 52),
+    "head":           (100, 65, 49),
+    "head_brow":      (82, 54, 42),
+    "calf_bud":       (54, 38, 32),     # tiny dark fuzzy horn-bud whorls
+    "muzzle":         (74, 58, 54),
+    "nose_pad":       (54, 46, 48),
+    "nose_rim":       (64, 54, 56),
+    "nose_crease":    (38, 32, 34),
+    "nostril":        (20, 16, 18),
+    "jaw":            (82, 56, 46),
+    "ear_outer":      (94, 61, 46),
+    "ear_inner":      (152, 96, 76),    # warm pinkish-terracotta calf inner ear cup
+    "ear_fold":       (126, 78, 60),
+    "leg_upper":      (108, 70, 52),
+    "leg_lower":      (92, 62, 48),
+    "leg_joint":      (100, 68, 52),
+    "hoof_crown":     (62, 48, 42),
+    "hoof_rim":       (54, 46, 44),
+    "hoof":           (40, 36, 38),
+    "tail":           (92, 60, 46),
+    "tail_tuft":      (48, 34, 28),
+    "tail_tuft_dark": (36, 26, 22),
+}
+
+
+def make_calf_painter():
+    """Warm mahogany-russet / reddish-chocolate fuzzy Cape Buffalo calf texture (real savanna calves are warm russet!)."""
+    adult = make_painter("var_b")
+
+    def colour(c, face, x, y, z):
+        part = c.get("_part", "body")
+        if part in ("eye_sclera", "eye_pupil", "mouth_palate", "mouth_gum", "tongue",
+                    "teeth", "throat_dark", "nostril", "nose_crease", "nose_pad", "nose_rim", "hoof", "hoof_rim"):
+            return adult(c, face, x, y, z)
+        fk = {"up": 1.05, "down": 0.85, "north": 1.00, "south": 0.95, "east": 0.97, "west": 0.97}.get(face, 1.0)
+        base = CALF_COLOURS.get(part, (118, 76, 56))
+        gx, gy, gz = math.floor(x + 0.01), math.floor(y + 0.01), math.floor(z + 0.01)
+        h1 = _h3(gx, gy, gz, seed=31)
+        sgx, sgy, sgz = math.floor(x * 1.1 + 0.01), math.floor(y * 0.65 + 0.01), math.floor(z * 1.1 + 0.01)
+        fuzz = _h3(sgx, sgy, sgz, seed=47)
+        broad = _vnoise(x, y * 0.9, z, scale=8.5, seed=23)
+        if part == "ear_inner":
+            out_f = max(0.0, min(1.0, (abs(x) - 5.4) / 6.5))
+            col = mix((106, 66, 54), (164, 106, 84), max(0.0, min(1.0, 0.25 + 0.68 * out_f + (h1 - 0.5) * 0.12)))
+            return _shade(col, fk)
+        if part == "ear_fold":
+            return _shade(mix((102, 64, 52), (132, 82, 64), 0.4 + 0.35 * h1), fk)
+        sun_t = max(0.0, min(1.0, (y - 12.0) / 20.0))
+        col = base
+        if part in ("body", "body_muscle", "leg_upper", "neck"):
+            warm_top = (min(255, base[0] * 1.14 + 6), min(255, base[1] * 1.10 + 3), min(255, base[2] * 1.04))
+            soft_low = (base[0] * 0.88, base[1] * 0.86, base[2] * 0.88)
+            col = mix(soft_low, warm_top, 0.25 + 0.75 * sun_t)
+            col = _shade(col, 0.94 + 0.12 * broad)
+        elif part == "muzzle":
+            snout_f = max(0.0, min(1.0, (-z - 25.0) / 4.2))
+            col = mix((96, 66, 54), (58, 49, 51), snout_f * 0.65)
+        elif part in ("leg_lower", "leg_joint", "hoof_crown"):
+            if y < 5.0:
+                col = mix(base, (72, 54, 46), ((5.0 - y) / 5.0) * 0.30)
+        stroke = 0.62 * fuzz + 0.38 * h1
+        amp = 0.20 if part not in ("head", "head_brow", "muzzle", "calf_bud") else 0.14
+        col = _shade(col, (1.0 - amp * 0.5) + amp * stroke)
+        return _shade(col, fk)
+
+    return colour
+
+
+def workshop_calf_look():
+    """Returns painted hornless Cape Buffalo calf (bones, png_bytes, w, h)."""
+    raw = build_calf_bones()
+    bones, rows, w, h = paint_faces(raw, TEXELS, make_calf_painter(), world_coords=True)
+    return bones, png(rows), w, h
+
+
 def workshop_look(look=None):
     """Entry point for tools/workshop.py snapshot/versions/serve."""
     mode = look or WORKSHOP_LOOK
@@ -1002,39 +1313,71 @@ WORKSHOP_CLIP_INFO = {
         "idle": "Heavy savanna breathing with natural blinks, classic buffalo rapid ear flutters, and fly-swatting tail.",
         "walk": "Heavy 4-beat lateral savanna walk (0.61 b/s, 100% ground-locked hooves) with casual blinks & ear flutter.",
         "trot": "Purposeful diagonal-pair herd trot (1.39 b/s).",
-        "charge": "Thunderous African Buffalo locomotive gallop (2.45 b/s): head lowered, helmet boss forward, angry brows.",
-        "headbutt": "Authentic bull headbutt: dips head & boss down low, then explodes UP and OUT with full neck/chest surge!",
-        "charge_headbutt": "Chained attack: 2 thunderous charge strides into a braking plant & explosive down->up-and-out headbutt!",
-        "gore": "Signature upward horn-hook toss: coils low to the side then explodes upward.",
+        "charge": "Real-speed locomotive bull charge (4.96 b/s at 1.0x): head lowered, helmet boss forward, angry brows.",
+        "flee": "Panicked herd flight gallop (4.96 b/s): head strained high, wide alarmed eyes, pinned ears, streaming alarm tail.",
+        "calf_walk": "Brisk bouncy juvenile calf walk (below scale 0.72, fixes BUGS 378).",
+        "calf_trot": "Springy juvenile calf trot with floppy ear bounce (below scale 0.72).",
+        "calf_charge": "Fast high-turnover calf gallop keeping up with stampeding mothers with zero hoof slide (fixes BUGS 378).",
+        "headbutt": "Reworked bull headbutt: coiled boss dip -> explosive front-right power-lunge stomp & UP/OUT ram (hit tick 9).",
+        "charge_headbutt": "Reworked chained charge attack: real-speed charging strides -> braking wide hoof-slam plant -> UP/OUT ram (hit tick 24).",
+        "gore": "Signature upward horn-hook toss: coils low to the side then explodes upward (hit tick 8).",
+        "threat_stomp": "Mother/bull warning display: angry lowered boss with alternating heavy front-hoof dirt slams.",
+        "head_toss": "Defiant intimidation horn toss: sharp low-to-high boss whip & left-right warning shake.",
+        "retreat_lookback": "Mother trotting away (22.22 px/s) while glaring back over her shoulder at pursuing lions.",
         "paw_ground": "Territorial threat warning: low glare & two front-left hoof scrapes across the dirt.",
         "bellow": "Deep territorial bellow opening jaw 34 deg to reveal ridged palate, teeth & tongue.",
         "ear_flutter": "Classic African Buffalo rapid double ear-flutter with natural blink & tail flick against flies.",
         "snort": "Sharp warning huff: head snaps alert with rapid double chest-heave snort & ear flicks.",
         "horn_rub": "Savanna bull rubbing & polishing its massive curved horns side-to-side against the dirt.",
         "shake_off": "Travelling torsional dust/fly shake from nose & horns down to tail switch.",
-        "graze": "Lowers muzzle cleanly to grass with rhythmic bovine cud-chewing, blinks & ear flutters.",
-        "drink": "Braced watering-hole stance with calm sipping pulses & blinks.",
+        "graze": "Deep grass-reaching graze (~0.3 px muzzle clearance) with wide foreleg brace & rhythmic chewing.",
+        "graze_down": "Smooth transition lowering muzzle all the way into the grass (posture entry for graze_loop).",
+        "graze_loop": "Looping head-down grazing with slow sweeping crops, rhythmic cud-chew, blinks & ear flutters.",
+        "graze_up": "Smooth lift from head-down grazing back to watchful standing.",
+        "drink": "Deep watering-hole brace reaching flush water surface with calm sipping pulses & blinks.",
         "rest_down": "Slow, heavy, grounded bovine lie-down (2.4s): front knees lower onto grass, hind legs fold without floating.",
         "rest": "Relaxed folded-leg bovine ruminating loaf with slow breathing, cud chew, blinks & ear flutters.",
-        "rest_up": "Slow, heavy bovine stand-up (2.4s): heaves hindquarters up first, then front legs one by one.",
-        "step_up_1000": "Heavy 1-block ledge climb (16 px) played on the game's BlockMoves path.",
-        "step_down_1000": "Careful 1-block ledge descent (16 px) lifting tail safely clear of the upper lip.",
+        "rest_up": "Slow, heavy bovine stand-up (2.4s): heaves hindquarters up first, then front legs one by one (aligned tail seam with held_sink/held_down, BUGS 466).",
+        "death": "Heavy weighted flank collapse with chest, hips, and sweeping lower horn grounded flush on grass.",
+        "death_down": "Dying where it lies (from rest or held_down) onto the exact same grounded carcass pose.",
+        "walk_turn_left_0": "Zero-slide 90-deg left walk curve (TurnSteps / arc root note; 4 stride entries _0.._75, left & right).",
+        "trot_turn_left_0": "Zero-slide 90-deg left trot wheel for defending mothers & herd turns (4 stride entries _0.._75, left & right).",
+        "step_up_1000": "Dignified heavy 1-block ledge climb (2.40s, bull 1.0 & cow 0.9 sizes, lead_ticks=5).",
+        "step_down_1000": "Careful 1-block ledge descent (2.10s, bull 1.0 & cow 0.9 sizes, lead_ticks=5).",
     },
 }
 
 
 def build_body_plan(raw_bones, meta):
     """Builds savanna/src/main/resources/assets/antcolonies/body_plans/buffalo.json."""
+    import buffalo_anims
     bnames = [b["name"] for b in raw_bones]
+    turn_clips = [f"{g}_turn_{side}_{tag}"
+                  for g in ("walk", "trot")
+                  for side in ("left", "right")
+                  for tag in ("0", "25", "50", "75")]
     switches = [
         ["idle", "walk"], ["walk", "idle"],
         ["walk", "trot"], ["trot", "walk"],
         ["trot", "charge"], ["charge", "trot"],
+        ["idle", "flee"], ["flee", "idle"],
+        ["trot", "flee"], ["flee", "trot"],
+        ["charge", "flee"], ["flee", "charge"],
+        ["idle", "calf_walk"], ["calf_walk", "idle"],
+        ["calf_walk", "calf_trot"], ["calf_trot", "calf_walk"],
+        ["calf_trot", "calf_charge"], ["calf_charge", "calf_trot"],
         ["charge", "charge_headbutt"], ["charge_headbutt", "idle"],
         ["idle", "charge_headbutt"],
         ["charge", "gore"], ["charge", "headbutt"],
         ["idle", "paw_ground"], ["paw_ground", "idle"],
         ["paw_ground", "charge"],
+        ["idle", "threat_stomp"], ["threat_stomp", "idle"],
+        ["mood_angry", "threat_stomp"], ["threat_stomp", "mood_angry"],
+        ["threat_stomp", "charge"],
+        ["idle", "head_toss"], ["head_toss", "idle"],
+        ["mood_angry", "head_toss"], ["head_toss", "mood_angry"],
+        ["head_toss", "charge"],
+        ["trot", "retreat_lookback"], ["retreat_lookback", "trot"],
         ["idle", "bellow"], ["bellow", "idle"],
         ["idle", "gore"], ["gore", "idle"],
         ["idle", "headbutt"], ["headbutt", "idle"],
@@ -1043,6 +1386,8 @@ def build_body_plan(raw_bones, meta):
         ["idle", "horn_rub"], ["horn_rub", "idle"],
         ["idle", "shake_off"], ["shake_off", "idle"],
         ["idle", "graze"], ["graze", "idle"],
+        ["idle", "graze_down"], ["graze_down", "graze_loop"],
+        ["graze_loop", "graze_up"], ["graze_up", "idle"],
         ["idle", "drink"], ["drink", "idle"],
         ["idle", "mood_alert"], ["mood_alert", "idle"],
         ["idle", "mood_angry"], ["mood_angry", "idle"],
@@ -1067,62 +1412,120 @@ def build_body_plan(raw_bones, meta):
             "l2": ["leg_bl_1", "leg_bl_2", "leg_bl_foot"],
             "r2": ["leg_br_1", "leg_br_2", "leg_br_foot"],
         },
+        "gaits": {
+            "about": "The game's gaits (updated Batch 2, 2026-11-28): real-speed charge (~4.96 b/s), named flee gallop, and calf-scaled young gaits (below scale 0.72, fixes BUGS 378).",
+            "order": ["walk", "trot", "charge"],
+            "walk": {
+                "min": 0.4,
+                "max": 2.0,
+                "young": {"clip": "calf_walk", "below": 0.72, "min": 0.4, "max": 2.2},
+            },
+            "trot": {
+                "from": 20.0,
+                "min": 0.7,
+                "max": 1.8,
+                "young": {"clip": "calf_trot", "below": 0.72, "min": 0.6, "max": 2.0},
+            },
+            "charge": {
+                "from": 41.6,
+                "min": 0.5,
+                "max": 2.0,
+                "young": {"clip": "calf_charge", "below": 0.72, "min": 0.6, "max": 2.2},
+            },
+            "flee": {
+                "min": 0.5,
+                "max": 2.0,
+            },
+        },
+        "turns": {
+            "about": "Turns that carry themselves (Batch 2, 2026-11-28): walk and trot 90-deg curve clips (motion_kit.TurnSteps) so defending mothers and herds wheel without ice-skating.",
+            "from": 60,
+            "bow": dict(buffalo_anims.BUFFALO_TURN_BOW),
+            "walk": {
+                "angle": 90,
+                "left":  {"walk_turn_left_0": 0.0,  "walk_turn_left_25": 0.25,  "walk_turn_left_50": 0.5,  "walk_turn_left_75": 0.75},
+                "right": {"walk_turn_right_0": 0.0, "walk_turn_right_25": 0.25, "walk_turn_right_50": 0.5, "walk_turn_right_75": 0.75},
+            },
+            "trot": {
+                "angle": 90,
+                "left":  {"trot_turn_left_0": 0.0,  "trot_turn_left_25": 0.25,  "trot_turn_left_50": 0.5,  "trot_turn_left_75": 0.75},
+                "right": {"trot_turn_right_0": 0.0, "trot_turn_right_25": 0.25, "trot_turn_right_50": 0.5, "trot_turn_right_75": 0.75},
+            },
+        },
         "bones": {n: n for n in bnames},
         "checks": {
-            "about": "Offline checks for tools/clip_check.py (canonical adult scale 1.0: 1 px = 0.0625 blocks). Update controller once BuffaloEntity.java lands.",
+            "about": "Offline checks for tools/clip_check.py (canonical adult scale 1.0: 1 px = 0.0625 blocks).",
             "px": 0.0625,
             "blend": 5,
             "feet_parts": ["foot"],
             "feet_free": [
-                "walk", "trot", "charge", "charge_headbutt",
-                "paw_ground", "gore",
-                "rest_down", "rest", "rest_up", "death",
-                "step_up_1000", "step_down_1000",
-            ],
+                "walk", "trot", "charge", "flee",
+                "calf_walk", "calf_trot", "calf_charge",
+                "headbutt", "charge_headbutt",
+                "paw_ground", "gore", "threat_stomp", "retreat_lookback",
+                "graze", "graze_down", "graze_up",
+                "rest_down", "rest", "rest_up", "death", "death_down",
+                "held_sink", "held_down",
+                "step_up_0900", "step_up_1000", "step_down_0900", "step_down_1000",
+            ] + turn_clips,
             "tuck_ok": [
-                "rest_down", "rest", "rest_up", "death",
-                "step_up_1000", "step_down_1000",
+                "rest_down", "rest", "rest_up", "death", "death_down",
+                "held_sink", "held_down",
+                "step_up_0900", "step_up_1000", "step_down_0900", "step_down_1000",
             ],
-            # the feet a clip holds off the ground on purpose (clip_check's hanging-feet check, review R12-2)
-            "feet_up_ok": {"death": "*", "death_down": "*"},
+            "feet_up_ok": {"death": "*", "death_down": "*", "threat_stomp": ["l1", "r1"]},
             "body_bones": ["hips", "chest"],
             "walks": meta["walks"],
             "switches": switches,
+        },
+        "postures": {
+            "about": "The clip map (standing, lying, held, grazing): grazing posture adds graze_down -> graze_loop -> graze_up.",
+            "standing": {"hold": "idle"},
+            "lying":    {"hold": "rest", "down": "rest_down", "up": ["rest_up"]},
+            "held":     {"hold": "held_down", "down": "held_sink", "up": ["rest_up"]},
+            "grazing":  {"hold": "graze_loop", "down": "graze_down", "up": ["graze_up"]},
         },
     }
 
 
 def export_game():
-    """Exports buffalo.geo.json (with game_faces), buffalo.png (approved Crafted Fur var_b),
-    buffalo.animation.json (19 clips), body_plans/buffalo.json, and block_moves/buffalo.json into savanna!"""
-    import json
+    """Exports buffalo.geo.json (with toggleable `horns` bone + game_faces), buffalo.png,
+    buffalo_calf.geo.json & buffalo_calf.png (hornless calf pass), buffalo.animation.json,
+    buffalo_carcass.animation.json, body_plans/buffalo.json (preserving gaits/turns/spots/postures/course/verify),
+    and block_moves/buffalo.json (cow 0.9 + bull 1.0, lead_ticks=5) into savanna!"""
     import buffalo_anims
     import body_plan
 
     raw = build_bones()
     bones, rows, tw, th = paint_faces(raw, TEXELS, make_painter("var_b"), world_coords=True)
+    calf_raw = build_calf_bones()
+    calf_bones, calf_rows, ctw, cth = paint_faces(calf_raw, TEXELS, make_calf_painter(), world_coords=True)
     all_clips, meta = buffalo_anims.build_clips(raw)
 
     write_assets({
         "geo/entity/buffalo.geo.json": geo("buffalo", bones, tw, th, (4.8, 2.8, [0, 1.2, 0])),
         "textures/entity/buffalo.png": png(rows),
+        "geo/entity/buffalo_calf.geo.json": geo("buffalo_calf", calf_bones, ctw, cth, (3.2, 2.2, [0, 1.0, 0])),
+        "textures/entity/buffalo_calf.png": png(calf_rows),
         "animations/entity/buffalo.animation.json": animations(all_clips),
         "animations/entity/buffalo_carcass.animation.json": animations(carcass_clip(all_clips)),
     }, mod="savanna", faces=True)
 
+    # Keep all hand/tool-maintained body_plan sections (gaits, turns, course, verify, spots, postures, controller, drawn_ahead)
     plan_data = build_body_plan(raw, meta)
     body_plan.write_plan("buffalo", plan_data)
 
     move_specs = [
-        {"name": "up", "clip": lambda s: "step_up_1000", "ahead_px": meta["step_up_ahead"],
+        {"name": "up", "clip": lambda s: f"step_up_{round(s * 1000):04d}", "ahead_px": meta["step_up_ahead"],
          "starts_afloat": False, "ends_afloat": False, "goes_down": False, "end_level": 1, "wades": False},
-        {"name": "down", "clip": lambda s: "step_down_1000", "ahead_px": meta["step_down_ahead"],
+        {"name": "down", "clip": lambda s: f"step_down_{round(s * 1000):04d}", "ahead_px": meta["step_down_ahead"],
          "starts_afloat": False, "ends_afloat": False, "goes_down": True, "end_level": -1, "wades": False},
     ]
-    write_block_moves("buffalo", block_moves(all_clips, [1.0], lambda s: 16.0 / s, move_specs, lead=4),
+    write_block_moves("buffalo", block_moves(all_clips, [0.9, 1.0], lambda s: 16.0 / s, move_specs, lead=5),
                       "tools/buffalo_models.py game")
-    print(f"Exported African Buffalo to savanna: {len(raw)} bones, {sum(len(b['cubes']) for b in raw)} boxes, "
-          f"{tw}x{th} Crafted Fur texture, {len(all_clips)} clips, body_plan + block_moves.")
+    print(f"Exported African Buffalo to savanna: {len(raw)} bones, {sum(len(b['cubes']) for b in raw)} boxes ({tw}x{th}), "
+          f"Calf: {len(calf_raw)} bones, {sum(len(b['cubes']) for b in calf_raw)} boxes ({ctw}x{cth}), "
+          f"{len(all_clips)} clips, body_plan + block_moves (sizes [0.9, 1.0], lead=5).")
 
 
 def carcass_clip(all_clips):

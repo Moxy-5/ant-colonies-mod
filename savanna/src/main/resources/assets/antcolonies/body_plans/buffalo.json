@@ -16,32 +16,97 @@
   "r2": ["leg_br_1", "leg_br_2", "leg_br_foot"]
  },
  "gaits": {
-  "about": "The game's gaits (the Motion Studio phase 2, 2026-11-25; framework entity/body/Gaits): 'order' the moving gaits slowest first, each picked once the animal goes faster than its 'from' (px a second at size 1, as checks.walks, which holds each clip's own speed); its clip played at the speed its stride needs, within 'min' and 'max'. A gait outside the order is used by name. The numbers are today's (moved here from the Java).",
+  "about": "The game's gaits (updated Batch 2, 2026-11-28): real-speed charge (~4.96 b/s), named flee gallop, and calf-scaled young gaits (below scale 0.72, fixes BUGS 378).",
   "order": ["walk", "trot", "charge"],
   "walk": {
    "min": 0.4,
    "max": 2.0,
+   "young": {
+    "clip": "calf_walk",
+    "below": 0.72,
+    "min": 0.4,
+    "max": 2.2
+   },
    "change": {
     "trot": 0.85,
-    "charge": 1.18
+    "charge": 1.1
    }
   },
   "trot": {
    "from": 20.0,
    "min": 0.7,
    "max": 1.8,
+   "young": {
+    "clip": "calf_trot",
+    "below": 0.72,
+    "min": 0.6,
+    "max": 2.0
+   },
    "change": {
     "walk": 0.55,
-    "charge": 0.64
+    "charge": 0.6
    }
   },
   "charge": {
    "from": 41.6,
-   "min": 0.7,
-   "max": 2.5,
+   "min": 0.5,
+   "max": 2.0,
+   "young": {
+    "clip": "calf_charge",
+    "below": 0.72,
+    "min": 0.6,
+    "max": 2.2
+   },
    "change": {
-    "walk": 0.4,
-    "trot": 0.36
+    "walk": 0.3,
+    "trot": 0.28
+   }
+  },
+  "flee": {
+   "min": 0.5,
+   "max": 2.0
+  }
+ },
+ "turns": {
+  "about": "Turns that carry themselves (Batch 2, 2026-11-28): walk and trot 90-deg curve clips (motion_kit.TurnSteps) so defending mothers and herds wheel without ice-skating.",
+  "from": 60,
+  "bow": {
+   "head": 6.0,
+   "neck": 4.0,
+   "chest": 2.0,
+   "hips": -3.5,
+   "tail_1": -9.5,
+   "tail_2": -15.5,
+   "tail_3": -21.5
+  },
+  "walk": {
+   "angle": 90,
+   "left": {
+    "walk_turn_left_0": 0.0,
+    "walk_turn_left_25": 0.25,
+    "walk_turn_left_50": 0.5,
+    "walk_turn_left_75": 0.75
+   },
+   "right": {
+    "walk_turn_right_0": 0.0,
+    "walk_turn_right_25": 0.25,
+    "walk_turn_right_50": 0.5,
+    "walk_turn_right_75": 0.75
+   }
+  },
+  "trot": {
+   "angle": 90,
+   "left": {
+    "trot_turn_left_0": 0.0,
+    "trot_turn_left_25": 0.25,
+    "trot_turn_left_50": 0.5,
+    "trot_turn_left_75": 0.75
+   },
+   "right": {
+    "trot_turn_right_0": 0.0,
+    "trot_turn_right_25": 0.25,
+    "trot_turn_right_50": 0.5,
+    "trot_turn_right_75": 0.75
    }
   }
  },
@@ -54,6 +119,7 @@
   "chest": "chest",
   "neck": "neck",
   "head": "head",
+  "horns": "horns",
   "brow_left": "brow_left",
   "brow_right": "brow_right",
   "jaw": "jaw",
@@ -83,22 +149,28 @@
   "leg_br_foot": "leg_br_foot"
  },
  "checks": {
-  "about": "Offline checks for tools/clip_check.py (canonical adult scale 1.0: 1 px = 0.0625 blocks). Update controller once BuffaloEntity.java lands.",
+  "about": "Offline checks for tools/clip_check.py (canonical adult scale 1.0: 1 px = 0.0625 blocks).",
   "px": 0.0625,
   "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/BuffaloEntity.java",
   "blend": 5,
   "feet_parts": ["foot"],
-  "feet_free": ["walk", "trot", "charge", "charge_headbutt", "paw_ground", "gore", "rest_down", "rest", "rest_up", "death", "step_up_1000", "step_down_1000", "held_sink", "held_down", "death_down"],
-  "tuck_ok": ["rest_down", "rest", "rest_up", "death", "step_up_1000", "step_down_1000", "held_sink", "held_down", "death_down"],
+  "feet_free": ["walk", "trot", "charge", "flee", "calf_walk", "calf_trot", "calf_charge", "headbutt", "charge_headbutt", "paw_ground", "gore", "threat_stomp", "retreat_lookback", "graze", "graze_down", "graze_up", "rest_down", "rest", "rest_up", "death", "death_down", "held_sink", "held_down", "step_up_0900", "step_up_1000", "step_down_0900", "step_down_1000", "walk_turn_left_0", "walk_turn_left_25", "walk_turn_left_50", "walk_turn_left_75", "walk_turn_right_0", "walk_turn_right_25", "walk_turn_right_50", "walk_turn_right_75", "trot_turn_left_0", "trot_turn_left_25", "trot_turn_left_50", "trot_turn_left_75", "trot_turn_right_0", "trot_turn_right_25", "trot_turn_right_50", "trot_turn_right_75"],
+  "tuck_ok": ["rest_down", "rest", "rest_up", "death", "death_down", "held_sink", "held_down", "step_up_0900", "step_up_1000", "step_down_0900", "step_down_1000"],
   "feet_up_ok": {
    "death": "*",
-   "death_down": "*"
+   "death_down": "*",
+   "threat_stomp": ["l1", "r1"]
   },
   "body_bones": ["hips", "chest"],
   "walks": {
    "walk": 9.722,
    "trot": 22.222,
-   "charge": 39.148
+   "charge": 79.365,
+   "flee": 79.365,
+   "calf_walk": 19.36,
+   "calf_trot": 43.981,
+   "calf_charge": 130.208,
+   "retreat_lookback": 22.222
   },
   "switches": [
    ["idle", "walk"],
@@ -107,6 +179,18 @@
    ["trot", "walk"],
    ["trot", "charge"],
    ["charge", "trot"],
+   ["idle", "flee"],
+   ["flee", "idle"],
+   ["trot", "flee"],
+   ["flee", "trot"],
+   ["charge", "flee"],
+   ["flee", "charge"],
+   ["idle", "calf_walk"],
+   ["calf_walk", "idle"],
+   ["calf_walk", "calf_trot"],
+   ["calf_trot", "calf_walk"],
+   ["calf_trot", "calf_charge"],
+   ["calf_charge", "calf_trot"],
    ["charge", "charge_headbutt"],
    ["charge_headbutt", "idle"],
    ["idle", "charge_headbutt"],
@@ -115,6 +199,18 @@
    ["idle", "paw_ground"],
    ["paw_ground", "idle"],
    ["paw_ground", "charge"],
+   ["idle", "threat_stomp"],
+   ["threat_stomp", "idle"],
+   ["mood_angry", "threat_stomp"],
+   ["threat_stomp", "mood_angry"],
+   ["threat_stomp", "charge"],
+   ["idle", "head_toss"],
+   ["head_toss", "idle"],
+   ["mood_angry", "head_toss"],
+   ["head_toss", "mood_angry"],
+   ["head_toss", "charge"],
+   ["trot", "retreat_lookback"],
+   ["retreat_lookback", "trot"],
    ["idle", "bellow"],
    ["bellow", "idle"],
    ["idle", "gore"],
@@ -131,6 +227,10 @@
    ["shake_off", "idle"],
    ["idle", "graze"],
    ["graze", "idle"],
+   ["idle", "graze_down"],
+   ["graze_down", "graze_loop"],
+   ["graze_loop", "graze_up"],
+   ["graze_up", "idle"],
    ["idle", "drink"],
    ["drink", "idle"],
    ["idle", "mood_alert"],
@@ -444,7 +544,7 @@
   }
  },
  "postures": {
-  "about": "The clip map (the Motion Studio, the new phase 2, step 5, 2026-11-27; framework entity/body/ClipMap): the clips it plays in each posture, the clip that takes it down into one from standing ('down') and the clips back up ('up': the first is the map's own, the others a goal picks), its other clips there ('clips'). A goal asks for the clip it wants and the map walks the way there (up first, then down, then the clip, nothing between); a one-shot ends in the 'hold' of the posture it leaves it in. A clip it does not name is played standing. tools/clip_check.py --switches checks the clip changes it makes.",
+  "about": "The clip map (standing, lying, held, grazing): grazing posture adds graze_down -> graze_loop -> graze_up.",
   "standing": {
    "hold": "idle"
   },
@@ -457,6 +557,11 @@
    "hold": "held_down",
    "down": "held_sink",
    "up": ["rest_up"]
+  },
+  "grazing": {
+   "hold": "graze_loop",
+   "down": "graze_down",
+   "up": ["graze_up"]
   }
  }
 }

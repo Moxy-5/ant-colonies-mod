@@ -44,22 +44,34 @@ Every clip is verified offline via `clip_check.py` (with `--switches`, `--pair`,
 
 ---
 
-## Batch 2 — Cape Buffalo Defense, Grazing & Calf Pass (`tools/buffalo_anims.py`, `tools/buffalo_models.py`, `body_plans/buffalo.json`)
+## Batch 2 — Cape Buffalo Defense, Grazing, Turns & Calf Pass (`tools/buffalo_anims.py`, `tools/buffalo_models.py`, `body_plans/buffalo.json`) — **COMPLETE (2026-11-28, `neon/studio`)**
 
 ### Adjustments to existing clips (from watching `lion_hunt_film-cow` & `turn_buffalo`)
-1. **`charge_headbutt` & `headbutt` (biggest visual catch in cow video):**
-   - Replace stiff sliding hooves (`5.8–8.6 px/tick` red skids during mother defense!) with real driving/bracing leg steps (hind hooves digging in, front hooves slamming down on impact) and travel-matched forward lunge.
-2. **`charge` real-speed stride (~5 b/s) & `flee` gallop:**
-   - Rework `charge` stride length/cycle so it runs near `1.0×` at real pursuit/flee speed instead of playing hurried at `2.0–2.5×`.
-3. **`graze_down` / `graze_loop` / `graze_up` split:**
-   - Lower the muzzle genuinely onto the grass while grazing so players can clearly read "head down (safe to creep) vs. head up (watching!)" during hunts.
-4. **`held_sink → rest_up` tail flick (`BUGS 466`) & `death` / `carcass` head grounding:**
-   - Fix the tail snap exiting `held_sink` and ground the dead buffalo's head (currently ~4.5 px above ground) so the carcass lies naturally on its flank.
-5. **Buffalo turn/pivot clips & block moves:**
-   - Add walk/trot turn clips (`TurnSteps` / `arc_note`) so mothers whipping 180° around to defend a calf don't spin on ice (`5–6 px/tick` skid); export `block_moves/buffalo.json` with `lead_ticks=5` and slower `step_up_1000` + cow size.
-6. **Calf gaits (`BUGS 378`) & hornless Buffalo Calf look:**
-   - Add calf-scaled gait clips so running calves don't skate at max play speed; add a hornless calf model/bone toggle (big ears, lanky legs, rounded hornless brow) so calves and calf carcasses no longer show tiny adult horns.
+1. **`charge_headbutt` & `headbutt`:**
+   - Reworked `charge_headbutt` (`1.80 s`, `RUN_UNTIL=16`, `CHARGE_HIT=24`) with real-speed charging strides (`0..0.80 s`) into wide braking hoof-slam plant into an explosive UP/OUT horn-launch strike; reworked `headbutt` (`1.25 s`, `HEADBUTT_HIT=9`) with coiled boss dip into a grounded front-right power-lunge stomp (`0` flags).
+2. **`charge` real-speed stride (`79.365 px/s` / `4.96 b/s`) & `flee` gallop:**
+   - Rebuilt `charge` (`0.45 s`) to run at `~1.0×` at pursuit speed (`4.960 b/s` at `1.0×`) and added dedicated panic `flee` (`0.45 s`, `79.365 px/s`: head strained high, wide eyes, pinned ears, high alarm tail).
+3. **`graze_down` / `graze_loop` / `graze_up` split + deepened `graze` / `drink`:**
+   - Split grazing into `graze_down` (`0.85 s`), looping `graze_loop` (`3.20 s`), and `graze_up` (`0.85 s`, registered in `postures.grazing`), and deepened `graze` (`4.00 s`, preserving `GRAZE_HEAD_DOWN=9`, `GRAZE_BITE=30`, `GRAZE_HEAD_UP=69`) & `drink` (`3.60 s`) so the muzzle reaches grass/water (`head minY +0.04..+0.31 px`, `0` ground clip).
+4. **`held_sink → rest_up` tail flick (`BUGS 466`) & `death` / `carcass` grounding:**
+   - Aligned resting/held tail & ear poses so `held_down → rest_up` (`1.0 px`) and `held_sink → rest_up` (`0.8 px`) pass with `0` flags while keeping haunch-biting lioness clear (`0.0 px` overlap).
+   - Grounded `death`, `death_down`, and `buffalo_carcass.animation.json` (`chest minY=0.00 px`, `hips=0.75 px`, `horns=1.24 px`, `0.00 px` tail clip) and re-synced lion/lioness/cub `spots/` (`feed` jaw miss `0.000 px`).
+5. **16 Buffalo turn clips (`walk_turn_*` & `trot_turn_*`), `block_moves`, and mud masks:**
+   - Upgraded `BuffaloRig.solve_legs` with singularity-free 3D bend-plane alignment and authored 16 zero-slide 90° turn clips (`walk_turn_{left,right}_{0,25,50,75}` & `trot_turn_{left,right}_{0,25,50,75}`, `0.002–0.023 px/tick` planted foot slide) + `turns` config in `body_plans/buffalo.json`.
+   - Exported `block_moves/buffalo.json` with `lead_ticks=5`, multi-size cow (`0.9`) & bull (`1.0`), and slower `2.40 s` climb / `2.10 s` descent; generated all 4 mud masks (`buffalo_mud_{low,full}.png`, `buffalo_calf_mud_{low,full}.png`).
+6. **Calf gaits (`BUGS 378`) & bespoke hornless Buffalo Calf + toggleable `horns` bone:**
+   - Added `calf_walk` (`19.36 px/s`), `calf_trot` (`43.98 px/s`), and `calf_charge` (`130.21 px/s`) wired under `gaits.*.young` (`below: 0.72`) so `Gaits.java` picks them automatically.
+   - Extracted adult boss + sweeping horns onto dedicated `horns` child bone (`parent: "head"`) with enclosed cranium dome underneath, and sculpted bespoke hornless `buffalo_calf.geo.json` (`149/250` boxes, `36` bones) + `buffalo_calf.png` (warm russet coat, `1.38×` floppy leaf ears, flat non-humped barrel, lanky legs).
 
 ### New buffalo defense clips (Batch 2)
-7. **`threat_stomp` / `head_toss`:** Mother or bull pawing the savanna dirt and tossing horns low as a fierce visual warning when spotting stalking lions.
-8. **`retreat_lookback` (optional):** Quick over-the-shoulder glare as a mother trots away from a lost calf.
+7. **`threat_stomp` (`1.60 s`) & `head_toss` (`1.35 s`):** Alternating heavy front-hoof ground-slam stomp and sharp low-to-high defiant horn toss & shake.
+8. **`retreat_lookback` (`1.44 s`):** Exact 2 trot cycles (`22.222 px/s`) with 56° over-the-shoulder glare as a mother trots away.
+
+### Batch 2 Offline Verification
+- `spots.py --check`: PASS (`lion`/`lioness`/`lion_cub`/`buffalo` synced, `0.000 px` feed height error)
+- `body_plan.py check`: 27/27 OK
+- `clip_check.py buffalo "*" --switches --fresh`: **0 of 54 clip(s) flagged, 0 of 178 clip change(s) flagged**
+- `clip_check.py buffalo --model buffalo_calf --size 0.4 ...`: **0 of 9 calf clip(s) flagged**
+- `steer_check.py buffalo --clips` & `--gait walk`: **passed**
+- Watched 9 rendered `--video` `.mp4`s directly (`charge_headbutt`, `headbutt`, `charge`, `flee`, `graze_loop`, `threat_stomp`, `trot_turn_left_0`, `death`, `buffalo_calf` `calf_charge`).
+- Handoff card: `docs/handoff/buffalo.md` + `docs/HANDOFF.md`.
