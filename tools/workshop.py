@@ -836,6 +836,64 @@ def angles(animal, now=False, size="1100,1300"):
     return out
 
 
+def poses(animal, size="1100,900"):   # python tools/workshop.py poses <animal>
+    """One sheet for the animations stage: for each of the views file's "poses" (a name, the picture's crop, a clip
+    and a moment of it, a camera), the picture's pose and the maker's clip frozen at that moment, all at one scale.
+    The maker as it is now (its model and its clips)."""
+    import tempfile
+    import viewer_shot
+    spec = json.loads((INSPIRATION / f"{animal}.views.json").read_text(encoding="utf-8"))
+    wanted = spec.get("poses")
+    if not wanted:
+        raise SystemExit(f'{animal}.views.json has no "poses"')
+    shots = ROOT / "references/viewer_shots" / f"{animal}_poses"
+    shots.mkdir(parents=True, exist_ok=True)
+    look, _ = make(animal)
+    mod = maker(animal)
+    data = {"animal": animal, "title": animal.replace("_", " ").title(), "live": False, "port": PORT,
+            "versions": [{"key": "try", "note": "the maker as it is now", "date": "", "boxes": look.pop("boxes"),
+                          "numbers": look.pop("numbers"), "look": look}],
+            "shape": [], "parts": getattr(mod, "WORKSHOP_PARTS", {}), "clips": mod.WORKSHOP_CLIPS(),
+            "clipInfo": getattr(mod, "WORKSHOP_CLIP_INFO", {}),
+            "pictures": viewer_page.pictures((f"references/inspiration/{animal}", "picture", "Your picture"))}
+    page = viewer_page.build("versions_viewer.template.html", data, shots / "now.html")
+    picture = Image.open(INSPIRATION / f"{animal}.png").convert("RGB")
+    tiles = []
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+        b = viewer_shot.Browser(profile, size)
+        try:
+            for i, a in enumerate(wanted):
+                shot = shots / f"pose_{i}.png"
+                b.view(page, f"cam=free&plain=1&yaw={a.get('yaw', 180)}&pitch={a.get('pitch', 0)}&far={a.get('far', 2.6)}"
+                             f"&clip={a['clip']}&t={a['t']}", shot)
+                tiles.append((f"{a['name']}  ({a['clip']} at {a['t']} s)", picture.crop(tuple(a["box"])),
+                              _model_alone(Image.open(shot).convert("RGB"))))
+        finally:
+            b.close()
+    th = 300
+    k = th / max(m.height for _, _, m in tiles)              # the model's tiles all at one scale
+    rows = []
+    for name, pic, m in tiles:
+        pic = pic.resize((max(1, round(pic.width * th / pic.height)), th), Image.LANCZOS)
+        rows.append((name, pic, m.resize((max(1, round(m.width * k)), max(1, round(m.height * k))), Image.LANCZOS)))
+    gap, head, per = 16, 30, 3
+    widths = [p.width + m.width + gap * 2 for _, p, m in rows]
+    width = max(sum(widths[i:i + per]) for i in range(0, len(rows), per)) + gap
+    sheet = Image.new("RGB", (width, -(-len(rows) // per) * (th + head + gap) + 34), SHEET_DARK)
+    d = ImageDraw.Draw(sheet)
+    d.text((gap, 8), f"{animal.replace('_', ' ')}: your picture's pose (left of each pair) and the clip frozen at that "
+                     f"moment (right)", fill=(236, 232, 220))
+    for i, (name, pic, m) in enumerate(rows):
+        y = 30 + (i // per) * (th + head + gap)
+        x = gap + sum(widths[i - i % per:i])
+        d.text((x, y + 8), name, fill=(224, 184, 80))
+        sheet.paste(pic, (x, y + head)); sheet.paste(m, (x + pic.width + gap, y + head + (th - m.height) // 2))
+    out = WORKSHOP / animal / "poses.png"
+    sheet.save(out)
+    print("wrote", out.relative_to(ROOT))
+    return out
+
+
 def _model_alone(shot, pad=14):
     """A page picture cut to the model: the biggest patch that is not the sheet's dark (the page's own text and
     buttons lie on other colours and outside the 3D view)."""
@@ -872,7 +930,7 @@ def main():
         i = argv.index("--set"); k, _, v = argv[i + 1].partition("="); del argv[i:i + 2]
         numbers[k] = v if k == "WORKSHOP_LOOK" else float(v)
     args = [a for a in argv if not a.startswith("--")]
-    if len(args) != 2 or args[0] not in ("brief", "starter", "outline", "snapshot", "versions", "serve", "angles"):
+    if len(args) != 2 or args[0] not in ("brief", "starter", "outline", "snapshot", "versions", "serve", "angles", "poses"):
         raise SystemExit(__doc__.split("\n\n")[1])
     cmd, animal = args
     if cmd == "snapshot":
@@ -882,6 +940,8 @@ def main():
         print("wrote", versions_page(animal).relative_to(ROOT))
     elif cmd == "serve":
         serve(animal)
+    elif cmd == "poses":
+        poses(animal)
     elif cmd == "angles":
         angles(animal, now="--now" in sys.argv)
     elif cmd == "brief":

@@ -25,7 +25,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from model_parts import face_clashes, hash3, paint_faces, png, rot_cube, world_point   # noqa: E402
+from model_parts import (animations, clip, euler, face_clashes, geo, hash3, mat_mul, mat_vec, paint_faces,   # noqa: E402
+                         png, rot_cube, vadd, vsub, world_point, write_assets)
+from motion_kit import ease, pulse, spline   # noqa: E402
 
 LENGTH = 13.0
 TEXELS = 2                                # texture pixels a model pixel: one a hare pixel
@@ -102,6 +104,7 @@ def point(c, x, y, s):
 
 # --- the bones' joints (model space: across, up, s along) -------------------------------------------------------------
 WAIST = (0.0, 5.5, 8.0)
+SPINE = (0.0, 8.0, 8.0)                   # where the back bends: on top, at the seam of chest and hips
 NECK = (0.0, 6.75, 5.0)
 HEAD = (0.0, 8.0, 4.0)
 JAW = (0.0, 6.9, 2.75)
@@ -130,6 +133,8 @@ def model():
     # the bib: the chest's front, a slab leaning with the throat
     chest.append(box(-1.25, 1.25, 3.9, 7.0, 3.1, 4.85, "bib", (19, 0, 0)))
     trunk(hips, 8.0, 9.5, 3.0, 8.0, 1.75)
+    # a plug inside the seam (hidden at rest): when the back bends there the gap shows fur, never the inside
+    trunk(chest, 7.6, 8.6, 4.06, 7.94, 1.69)
     trunk(hips, 9.5, 10.5, 2.0, 7.5, 1.75)
     trunk(hips, 10.5, 11.0, 1.5, 7.0, 1.75)
     trunk(hips, 11.0, 11.5, 1.5, 6.5, 1.75)
@@ -230,7 +235,7 @@ def model():
     return [
         {"name": "root", "pivot": [0, 0, 0], "cubes": []},
         {"name": "hips", "parent": "root", "pivot": at(WAIST), "cubes": hips},
-        {"name": "chest", "parent": "hips", "pivot": at(WAIST), "cubes": chest},
+        {"name": "chest", "parent": "hips", "pivot": at(SPINE), "cubes": chest},
         {"name": "neck", "parent": "chest", "pivot": at(NECK), "cubes": neck},
         {"name": "head", "parent": "neck", "pivot": at(HEAD), "cubes": head},
         {"name": "jaw", "parent": "head", "pivot": at(JAW), "cubes": jaw},
@@ -454,6 +459,288 @@ def workshop_look():
     return bones, png(rows), w, h
 
 
+# --- the clips (the animations stage, 2026-11-28) ---------------------------------------------------------------------
+# The sheet's six poses first: sitting alert (idle), crouched with the ears laid back (rest), and the hop's start, air
+# and landing and the run (hop and run, both loops of one bound: the front paws land, the long hind feet swing up past
+# them and push, a flight with the body stretched out). Fun first, a real hare's ideas: the back hunches as the hind
+# feet come under and stretches in the flight, the head rides level, the ears lie back in the air a beat late, the white
+# tail flashes up. Every number is my pick, judged on the strips (python tools/clip_check.py scrub_hare --times ...).
+# The legs are solved in the body's side plane (every body turn here is a pitch, so the turns of a leg's pieces add
+# up): the toe is put on its spot, the foot turned heel up as asked, the two pieces above it bent to reach.
+CENTRE = (5.5, 1.5)                # the body's middle (up, z): it rises, falls and pitches about here
+HIND_TOE = z_of(6.0)               # the toes' ends at rest (z)
+FRONT_TOE = z_of(2.8)
+LEGS = {   # leg: (the bone it hangs from, its three pieces, which way its middle joint bends: +1 forward, -1 back)
+    "hind_left": ("hips", ("thigh_left", "shin_left", "foot_left"), 1, HIND_TOE),
+    "hind_right": ("hips", ("thigh_right", "shin_right", "foot_right"), 1, HIND_TOE),
+    "front_left": ("chest", ("front_upper_left", "front_lower_left", "front_paw_left"), -1, FRONT_TOE),
+    "front_right": ("chest", ("front_upper_right", "front_lower_right", "front_paw_right"), -1, FRONT_TOE),
+}
+_BY = {}
+MISSES = {}                        # clip -> the furthest a toe fell short of its spot (px)
+_NOW = [""]
+
+
+def _by():
+    if not _BY:
+        _BY.update({b["name"]: b for b in model()})
+    return _BY
+
+
+def _fk(pose, name):
+    """Where a bone's joint is and how it is turned under a pose (the viewer's and the checker's own sums)."""
+    by, chain = _by(), []
+    while name:
+        chain.append(name)
+        name = by[name].get("parent")
+    wp, wm, prev = [0.0, 0.0, 0.0], euler([0, 0, 0]), [0.0, 0.0, 0.0]
+    for n in reversed(chain):
+        ch = pose.get(n, {})
+        dp = ch.get("position", [0.0, 0.0, 0.0])
+        wp = vadd(wp, mat_vec(wm, [by[n]["pivot"][i] - prev[i] + dp[i] for i in range(3)]))
+        wm = mat_mul(wm, euler(ch.get("rotation", [0.0, 0.0, 0.0])))
+        prev = by[n]["pivot"]
+    return wp, wm
+
+
+def _angle(dy, dz):
+    """A piece's direction in the side plane: degrees from straight down, + toward the head."""
+    return math.degrees(math.atan2(-dz, -dy))
+
+
+def _near(a):
+    return (a + 180.0) % 360.0 - 180.0
+
+
+def _leg(pose, leg, y, z, heel=0.0):
+    """Puts a leg's toe end at (y up, z) with the foot turned heel up by `heel` degrees (0 flat), the two pieces above
+    bent to reach. The body's own bones must be posed first."""
+    parent, (b1, b2, b3), bend, toe_z = LEGS[leg]
+    by = _by()
+    p1, p2, p3 = (by[b]["pivot"] for b in (b1, b2, b3))
+    pp, pm = _fk(pose, parent)
+    start = vadd(pp, mat_vec(pm, vsub(p1, by[parent]["pivot"])))
+    down = mat_vec(pm, [0.0, -1.0, 0.0])
+    body = -_angle(down[1], down[2])                                   # the parent's own pitch
+    off = mat_vec(euler([heel, 0, 0]), [0.0, -p3[1], toe_z - p3[2]])   # the joint to the toe end, the foot turned
+    ty, tz = y - off[1], z - off[2]
+    l1, l2 = math.hypot(p2[1] - p1[1], p2[2] - p1[2]), math.hypot(p3[1] - p2[1], p3[2] - p2[2])
+    far = math.hypot(ty - start[1], tz - start[2])
+    d = max(abs(l1 - l2) + 0.02, min((l1 + l2) * 0.999, far))
+    if y == 0.0 and abs(far - d) > MISSES.get(_NOW[0], 0.0):          # only a planted foot's miss counts
+        MISSES[_NOW[0]] = abs(far - d)
+    line = _angle(ty - start[1], tz - start[2])
+    a1 = line + bend * math.degrees(math.acos(max(-1.0, min(1.0, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))))
+    ky, kz = start[1] - l1 * math.cos(math.radians(a1)), start[2] - l1 * math.sin(math.radians(a1))
+    ey, ez = start[1] - d * math.cos(math.radians(line)), start[2] - d * math.sin(math.radians(line))
+    a2 = _angle(ey - ky, ez - kz)
+    r1 = -_near(a1 - _angle(p2[1] - p1[1], p2[2] - p1[2]))
+    r2 = -_near(a2 - _angle(p3[1] - p2[1], p3[2] - p2[2]))
+    pose[b1] = {"rotation": [_near(r1 - body), 0.0, 0.0]}
+    pose[b2] = {"rotation": [_near(r2 - r1), 0.0, 0.0]}
+    pose[b3] = {"rotation": [_near(heel - r2), 0.0, 0.0]}
+
+
+def _body(pose, dy=0.0, dz=0.0, pitch=0.0, flex=0.0, about=CENTRE[1]):
+    """The whole body raised, moved and pitched (pitch + nose down) about its middle, or about the point `about` along
+    it (the shoulders: the rump then rises as the nose goes down), the back hunched by flex."""
+    at = mat_vec(euler([pitch, 0, 0]), [0.0, CENTRE[0], about])
+    pose["root"] = {"position": [0.0, CENTRE[0] + dy - at[1], about + dz - at[2]], "rotation": [pitch, 0.0, 0.0]}
+    pose["chest"] = {"rotation": [flex, 0.0, 0.0]}
+
+
+def _ears(pose, back=0.0, left=(0.0, 0.0), right=(0.0, 0.0), fold=0.0):
+    """The ears laid back by `back` degrees, each turned (yaw, + its open side forward) and leaned out (roll) by its
+    own pair, the tips folded further back by `fold`."""
+    pose["ear_left"] = {"rotation": [-back, left[0], left[1]]}
+    pose["ear_right"] = {"rotation": [-back, -right[0], -right[1]]}
+    pose["ear_left_tip"] = {"rotation": [-fold, 0.0, 0.0]}
+    pose["ear_right_tip"] = {"rotation": [-fold, 0.0, 0.0]}
+
+
+def _nose(pose, twitch):
+    """The nose's wiggle (twitch -1..1): the pad up and down, the whiskers swinging with it."""
+    pose["nose"] = {"position": [0.0, 0.1 * twitch, 0.0]}
+    pose["whiskers_left"] = {"rotation": [0.0, 5.0 * twitch, 3.0 * twitch]}
+    pose["whiskers_right"] = {"rotation": [0.0, -5.0 * twitch, -3.0 * twitch]}
+
+
+def _stand(pose, front=0.0, hind=0.0):
+    """All four feet flat on their own spots (front and hind moved that far ahead, px)."""
+    for leg, (_, _, _, toe) in LEGS.items():
+        _leg(pose, leg, 0.0, toe - (hind if leg.startswith("hind") else front))
+
+
+IDLE_LEN = 4.0
+
+
+def _idle(t):
+    """Sitting alert: breathing, the nose never still, one ear turning to a sound and then the other, a look round."""
+    w = 2.0 * math.pi * t / IDLE_LEN
+    breath = math.sin(w)
+    look = pulse(t, 1.9, 0.35, 0.9, 0.45)
+    p = {}
+    _body(p, dy=-0.05 + 0.05 * breath, flex=0.5 * breath)
+    p["neck"] = {"rotation": [-0.8 * breath - 2.0 * look, 7.0 * look, 0.0]}
+    p["head"] = {"rotation": [0.6 * breath, 11.0 * look, 3.0 * look]}
+    hark_l, hark_r = pulse(t, 0.5, 0.15, 0.7, 0.3), pulse(t, 2.9, 0.15, 0.5, 0.3)
+    _ears(p, back=1.5 * breath, left=(30.0 * hark_l, 4.0 * hark_l), right=(30.0 * hark_r, 4.0 * hark_r))
+    _nose(p, math.sin(w * 14.0) * (0.45 + 0.55 * pulse(t, 0.2, 0.3, 1.2, 0.5)))
+    p["tail"] = {"rotation": [6.0 * pulse(t, 3.3, 0.1, 0.05, 0.25), 0.0, 0.0]}
+    _stand(p)
+    return p
+
+
+REST_LEN = 4.0
+
+
+def _rest(t):
+    """Crouched and at ease (the sheet's relaxed idle): the belly down, the paws out in front, the head drawn in, the
+    ears laid along the back; slow breaths, an ear flicking a fly off once."""
+    w = 2.0 * math.pi * t / REST_LEN
+    breath = math.sin(w)
+    flick = pulse(t, 2.2, 0.08, 0.04, 0.2)
+    p = {}
+    _body(p, dy=-1.35 + 0.08 * breath, dz=0.3, pitch=9.0, flex=5.0 + 0.8 * breath)
+    p["neck"] = {"rotation": [12.0, 0.0, 0.0]}
+    p["head"] = {"rotation": [-20.0 - 0.6 * breath, 0.0, 0.0]}
+    _ears(p, back=74.0 - 2.0 * breath, left=(0.0, -6.0), right=(0.0, -6.0 + 22.0 * flick), fold=8.0)
+    _nose(p, 0.5 * math.sin(w * 8.0))
+    p["tail"] = {"rotation": [-4.0, 0.0, 0.0]}
+    _stand(p, front=1.3)
+    return p
+
+
+# The bound, one stride (u 0 to 1): the front paws land at 0, the hind feet swing up past them, land and push, then the
+# flight with the body stretched out. Each number is its own for the hop and the run:
+#   speed px a second, len seconds a stride; front and hind: (lands at u, planted share, the toes' z as they land)
+#   pitch, height, hunch: the body's pitch (+ nose down, about the shoulders: the rump rises), its rise and the back's
+#     hunch through the stride, as (u, value) keys joined in a smooth loop
+#   ears (least laid back, more in the air); lift: how high the paws swing; trail: how far behind the hips the hind
+#     toes trail in the flight; push: the hind heels' rise as they push off; lead: one side ahead of the other (u);
+#     reach: how far past their landing spot the front paws stretch in the flight; tuck: where the front paws
+#     pass under the chest as they come off (px behind the spot they left)
+# (measured, 2026-11-28: the hind legs above the foot are short, 5.85 px, so the hips must be low over the feet as they
+# land and rise as they push, the toes left far behind the hips at the end; the rump high all through, as first made,
+# had the leg straight at landing and folding as it pushed)
+HOP = {"speed": 28.0, "len": 0.6, "front": (0.0, 0.24, -4.4), "hind": (0.30, 0.34, -0.2),
+       "pitch": [(0.0, 14.0), (0.14, 19.0), (0.3, 13.0), (0.58, 24.0), (0.72, 10.0), (0.86, -2.0)],
+       "height": [(0.0, -0.5), (0.14, -0.6), (0.32, -1.0), (0.58, 0.4), (0.72, 0.9), (0.88, 0.8)],
+       "hunch": [(0.05, 2.0), (0.28, 9.0), (0.6, -2.0), (0.82, -5.0)],
+       "ears": (12.0, 30.0), "lift": 1.4, "trail": 8.5, "push": 50.0, "lead": 0.03, "reach": 1.2, "tuck": -0.6}
+RUN = {"speed": 64.0, "len": 0.44, "front": (0.0, 0.12, -4.4), "hind": (0.22, 0.18, -0.5),
+       "pitch": [(0.0, 8.0), (0.12, 11.0), (0.22, 8.0), (0.4, 15.0), (0.55, 5.0), (0.8, -3.0)],
+       "height": [(0.0, -0.7), (0.12, -0.9), (0.24, -1.2), (0.4, -0.2), (0.55, 0.2), (0.82, 0.3)],
+       "hunch": [(0.05, 3.0), (0.22, 11.0), (0.45, 0.0), (0.8, -6.0)],
+       "ears": (48.0, 24.0), "lift": 0.7, "trail": 10.0, "push": 55.0, "lead": 0.07, "reach": 0.8, "tuck": 1.5}
+SHOULDERS = -0.5                   # the bound pitches about here (z): the rump rises as the hind feet push
+
+
+def _loop(u, keys):
+    """A value through its (u, value) keys, joined smoothly and going round (u 0 to 1)."""
+    n = len(keys)
+    u %= 1.0
+    for i in range(n):
+        (u0, v0), (u1, v1) = keys[i], keys[(i + 1) % n]
+        span = (u1 - u0) % 1.0 or 1.0
+        f = ((u - u0) % 1.0) / span
+        if f <= 1.0 and (i < n - 1 or u >= u0 or u <= u1):
+            (ub, vb), (ua, va) = keys[i - 1], keys[(i + 2) % n]
+            m0 = (v1 - vb) / (span + ((u0 - ub) % 1.0 or 1.0))
+            m1 = (va - v0) / (span + ((ua - u1) % 1.0 or 1.0))
+            return (v0 * (2 * f ** 3 - 3 * f ** 2 + 1) + m0 * span * (f ** 3 - 2 * f ** 2 + f)
+                    + v1 * (-2 * f ** 3 + 3 * f ** 2) + m1 * span * (f ** 3 - f ** 2))
+    return keys[0][1]
+
+
+def _swing(u, lands, share):
+    """A foot's phase: (planted 0..1, None) while it is down, (None, in the air 0..1) while it swings."""
+    ph = (u - lands) % 1.0
+    return (ph / share, None) if ph < share else (None, (ph - share) / (1.0 - share))
+
+
+def _bound(u, g):
+    pitch, dy, hunch = _loop(u, g["pitch"]), _loop(u, g["height"]), _loop(u, g["hunch"])
+    air = 0.5 - 0.5 * math.cos(2.0 * math.pi * (u - 0.92))                          # the ears and tail, a beat late
+    p = {}
+    _body(p, dy=dy, pitch=pitch + 0.4 * hunch, flex=hunch, about=SHOULDERS)
+    p["hips"] = {"rotation": [-0.6 * hunch, 0.0, 0.0]}
+    p["neck"] = {"rotation": [-0.45 * pitch - 0.3 * hunch, 0.0, 0.0]}
+    p["head"] = {"rotation": [-0.35 * pitch - 0.1 * hunch + 3.0, 0.0, 0.0]}
+    _ears(p, back=g["ears"][0] + g["ears"][1] * air, left=(0.0, 3.0), right=(0.0, 3.0), fold=6.0 + 10.0 * air)
+    _nose(p, 0.0)
+    p["tail"] = {"rotation": [8.0 + 26.0 * air, 0.0, 0.0]}
+    go = g["speed"] * g["len"]                                                      # px a stride
+    hip = _fk(p, "hips")
+    hip_z = vadd(hip[0], mat_vec(hip[1], vsub(_by()["thigh_left"]["pivot"], _by()["hips"]["pivot"])))[2]
+    for leg in LEGS:
+        side = g["lead"] if leg.endswith("left") else -g["lead"]
+        if leg.startswith("front"):
+            lands, share, z0 = g["front"]
+            down, up = _swing(u, lands + 0.5 * side, share)
+            off = z0 + go * share
+            if up is None:
+                _leg(p, leg, 0.0, z0 + (off - z0) * down, heel=24.0 * max(0.0, down - 0.6) / 0.4)
+            else:
+                z = spline(up, [(0.0, off), (0.25, off + g["tuck"]), (0.7, z0 - g["reach"]), (1.0, z0)], start=go * (1 - share))
+                y = spline(up, [(0.0, 0.0), (0.25, g["lift"]), (0.7, 2.0 + dy), (0.9, 1.2), (1.0, 0.0)])
+                heel = spline(up, [(0.0, 24.0), (0.25, 30.0), (0.7, 25.0), (0.92, 4.0), (1.0, 0.0)])
+                _leg(p, leg, y, z, heel=heel)
+        else:
+            lands, share, z0 = g["hind"]
+            down, up = _swing(u, lands + 0.2 * side, share)
+            off = z0 + go * share
+            if up is None:
+                _leg(p, leg, 0.0, z0 + (off - z0) * down, heel=g["push"] * ease(max(0.0, down - 0.35) / 0.65))
+            else:
+                back = hip_z + g["trail"]
+                z = spline(up, [(0.0, off), (0.35, back), (0.5, back - 1.0), (0.8, z0 + 2.5), (1.0, z0)],
+                           start=go * (1 - share))
+                y = spline(up, [(0.0, 0.0), (0.35, 2.8 + dy), (0.5, 2.6 + dy), (0.8, 0.8), (1.0, 0.0)])
+                heel = spline(up, [(0.0, g["push"]), (0.35, 150.0), (0.55, 125.0), (0.86, 18.0), (1.0, 0.0)])
+                _leg(p, leg, y, z, heel=heel)
+    return p
+
+
+def _clip(name, length, pose_at, steps, loop=True):
+    _NOW[0] = name
+    return clip(length, pose_at, steps, loop=loop)
+
+
+def _bound_clip(name, g, steps):
+    out = _clip(name, g["len"], lambda t: _bound((t / g["len"]) % 1.0, g), steps)
+    out["timeline"] = {"0": f"stride {g['speed']:.3f}"}
+    return out
+
+
+def clips():
+    return {
+        "idle": _clip("idle", IDLE_LEN, _idle, 80),
+        "rest": _clip("rest", REST_LEN, _rest, 80),
+        "hop": _bound_clip("hop", HOP, 24),
+        "run": _bound_clip("run", RUN, 22),
+    }
+
+
+WORKSHOP_CLIPS = clips
+WORKSHOP_CLIP_INFO = {"notes": {
+    "idle": "Sitting alert: the nose never still, one ear turning to a sound, then the other, a look round.",
+    "rest": "Crouched and at ease, the ears laid along the back; an ear flicks once.",
+    "hop": f"The slow hop it moves about with ({HOP['speed'] / 16:.2f} blocks a second): the sheet's start, air and landing.",
+    "run": f"The run ({RUN['speed'] / 16:.1f} blocks a second): the same bound stretched long and low, the ears back.",
+}}
+
+
+def export_game():
+    """The game's files: the model, its texture and its clips (savanna assets)."""
+    bones, png_bytes, w, h = workshop_look()
+    write_assets({
+        "geo/entity/scrub_hare.geo.json": geo("scrub_hare", bones, w, h, (2.0, 2.0, [0, 0.5, 0])),
+        "textures/entity/scrub_hare.png": png_bytes,
+        "animations/entity/scrub_hare.animation.json": animations(clips()),
+    }, mod="savanna")
+
+
 def main():
     bones = model()
     n = sum(len(b["cubes"]) for b in bones)
@@ -468,7 +755,15 @@ def main():
     print(f"faces in one plane (would flicker): {len(clashes)}")
     for a, b, face, where in clashes:
         print(f"  {a} / {b}: {face} at {where}")
+    made = clips()
+    print(f"clips: {', '.join(made)}")
+    for name, miss in MISSES.items():
+        if miss > 0.05:
+            print(f"  {name}: a toe fell {miss:.2f} px short of its spot")
 
 
 if __name__ == "__main__":
-    main()
+    if "game" in sys.argv[1:]:
+        export_game()
+    else:
+        main()
