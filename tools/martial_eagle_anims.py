@@ -1511,6 +1511,23 @@ def build_body_plan(bones):
                 ['bank_right', 'glide_flap_burst'],
                 ['bank_right', 'glide_gust'],
                 ['bank_right', 'glide_call'],
+                # on its perch, each clip played for its reason (Claude, 2026-11-29): a call owed, a preen due, the
+                # rouse after a preen and before it leaves, a flee from any of them
+                ['perch_alert', 'perch_call'],
+                ['perch_alert', 'perch_preen'],
+                ['perch_alert', 'perch_rouse'],
+                ['perch_call', 'perch_preen'],
+                ['perch_call', 'perch_rouse'],
+                ['perch_call', 'takeoff'],
+                ['perch_call', 'perch_alert'],
+                ['perch_preen', 'perch_call'],
+                ['perch_preen', 'perch_rouse'],
+                ['perch_preen', 'takeoff'],
+                ['perch_preen', 'perch_alert'],
+                ['perch_rouse', 'perch_call'],
+                ['perch_rouse', 'perch_preen'],
+                ['perch_rouse', 'takeoff'],
+                ['perch_rouse', 'perch_alert'],
             ],
         },
         'verify': {

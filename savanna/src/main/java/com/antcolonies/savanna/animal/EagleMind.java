@@ -26,9 +26,13 @@ import net.minecraft.world.phys.Vec3;
  * gets there.
  * <ul>
  * <li><b>Its day:</b> it roosts on its perch from 18:30 to 6:30; by day it soars over its range in bouts, circling in
- * thermals, and glides home to sit between them (preening, rousing its feathers, calling). It climbs nose up on heavy
- * beats, glides fast with its wings tucked between thermals and home, and soaring level in a thermal now and then looks
- * down for prey, flaps twice, rides out a gust or calls (Neon's flight set, 2026-11-29).</li>
+ * thermals, and glides home to sit between them. It climbs nose up on heavy beats, glides fast with its wings tucked
+ * between thermals and home (Neon's flight set, 2026-11-29).</li>
+ * <li><b>Why it does each thing</b> (the user, 2026-11-29: every clip for its real reason, never a dice roll): soaring,
+ * it looks down for prey only while hungry and hunting, flaps twice when it has sunk under its height, wobbles in the bump
+ * of rising air as it rides into a thermal; perched, it preens once each rest (at once after a meal), rouses its feathers
+ * after a preen and before it leaves (not when it flees or goes after prey); it calls, once a bout at most, when a rival
+ * comes into sight, over its own tree, and from its perch at dawn.</li>
  * <li><b>Its hunt:</b> once a day at most, on a grazing scrub hare out in the open within {@link #HUNT_REACH}, come at
  * from behind: a smooth stoop ending at the duet's fly-in point, then the duet {@code eagle_snatch}. One hunt in
  * {@link #MISS_ONE_IN} the hare hears it first and bolts, and the eagle strikes the empty ground and climbs away.</li>
@@ -69,10 +73,16 @@ final class EagleMind {
     /** Its climbing beat's sound: the middle of the climb clip's downstroke (its tick 4 of 21). */
     static final int CLIMB_BEAT = 4;
     /**
-     * Soaring in a thermal, something to do in its glide every this many ticks and up to as many more (my pick: 10 to 20 s,
-     * so it circles banked most of the time).
+     * Soaring in a thermal, a look down for prey or flaps at most every this many ticks and up to as many more (my pick:
+     * 10 to 20 s, so it circles banked most of the time); each only for its reason (see {@link #glideReason}).
      */
     static final int GLIDE_LIFE = 200;
+    /** Its reasons in a glide and on its perch (my picks): sunk this far under its soaring height it flaps (blocks). */
+    static final double LOW = 2.0;
+    /** Another eagle this near is a rival in sight; within this of its tree it is over its home (blocks). */
+    static final double RIVAL_SIGHT = 48.0, OVER_HOME = 16.0;
+    /** The bump of rising air as it rides into a thermal comes within this many ticks of its getting there. */
+    static final int BUMP_TICKS = 40;
 
     enum Phase { START, PERCHED, TAKING_OFF, CLIMBING, SOARING, LINING_UP, STOOPING, STRIKING, DUET, ON_KILL, LIFTING_OFF,
         GOING_HOME, LANDING, GROUND }
@@ -108,6 +118,14 @@ final class EagleMind {
     /** On a kill: until when it feeds. */
     private int feedUntil;
     private int nextPerchLook, planAt;
+    /**
+     * Its reasons for what it does in a glide and on its perch: the bump of riding into a thermal (till when), whether it
+     * was on its way to one, a call it owes (a rival newly in sight, its tree come over, the dawn) and the next time it may
+     * call, whether a rival is in sight and it is over its tree, whether it roosted, whether it has just eaten, and when it
+     * preens on this perch.
+     */
+    private int bumpUntil, callRest, preenAt;
+    private boolean wasBetween, callDue, rivalNear, overHome, wasRoosting, justAte;
 
     EagleMind(MartialEagleEntity e) {
         this.e = e;
@@ -177,12 +195,17 @@ final class EagleMind {
 
     // --- perched ---------------------------------------------------------------------------------------------------------
 
+    /**
+     * Onto its perch: it preens once in each rest there (its feathers' upkeep), straight away after a meal (cleaning up
+     * after eating), else some time in the rest.
+     */
     private void perch() {
         e.setNoGravity(true);
         e.flight.stop();
         e.setDoing(MartialEagleEntity.PERCH);
         spellUntil = e.tickCount + MartialEagleEntity.BLEND + SPELL_TICKS + e.getRandom().nextInt(SPELL_TICKS);
-        nextPerchLook = e.tickCount + 100 + e.getRandom().nextInt(200);
+        preenAt = e.tickCount + MartialEagleEntity.BLEND + (justAte ? 20 : 100 + e.getRandom().nextInt(SPELL_TICKS));
+        justAte = false;
         to(Phase.PERCHED);
     }
 
@@ -204,16 +227,29 @@ final class EagleMind {
             return;
         }
         boolean roost = roosting();
+        noticeCalls(false);
+        if (wasRoosting && !roost) {
+            callDue = true;                                 // awake at dawn: its call from its tree
+        }
+        wasRoosting = roost;
         if (!roost && (e.tickCount + e.getId()) % 10 == 0 && canHunt()) {
             ScrubHareEntity h = findQuarry();
             if (h != null) {
                 quarry = h;
                 huntAfter = true;
-                takeOff(h.position().subtract(e.position()));
+                takeOff(h.position().subtract(e.position()));   // (after prey, no rouse first)
                 return;
             }
         }
         if (!roost && e.tickCount >= spellUntil) {
+            // its rest is over: it rouses its feathers, then goes (a raptor's shake before it flies)
+            if (d != MartialEagleEntity.PERCH_ROUSE) {
+                e.setDoing(MartialEagleEntity.PERCH_ROUSE);
+                return;
+            }
+            if (!e.doingDone()) {
+                return;
+            }
             boutUntil = e.tickCount + BOUT_TICKS + e.getRandom().nextInt(BOUT_TICKS);
             takeOff(null);
             return;
@@ -221,13 +257,58 @@ final class EagleMind {
         if (MartialEagleEntity.oneShot(d) && !e.doingDone()) {
             return;                                         // a preen, a rouse or a call plays out
         }
-        if (!roost && e.tickCount >= nextPerchLook) {
-            nextPerchLook = e.tickCount + 160 + e.getRandom().nextInt(240);
-            float r = e.getRandom().nextFloat();
-            e.setDoing(r < 0.25F ? MartialEagleEntity.PERCH_CALL : r < 0.65F ? MartialEagleEntity.PERCH_PREEN : MartialEagleEntity.PERCH_ROUSE);
+        byte why = roost ? -1 : perchReason(d);
+        e.setDoing(why >= 0 ? why : watching() ? MartialEagleEntity.PERCH_ALERT : MartialEagleEntity.PERCH);
+    }
+
+    /**
+     * What it does on its perch, and why (or -1: it sits, watching what holds its eye): its call when one is owed (a rival
+     * in sight, the dawn), its feathers shaken into place after a preen, its preen when its rest's preen is due.
+     */
+    private byte perchReason(byte d) {
+        if (takeCall()) {
+            return MartialEagleEntity.PERCH_CALL;
+        }
+        if (d == MartialEagleEntity.PERCH_PREEN) {
+            return MartialEagleEntity.PERCH_ROUSE;
+        }
+        if (e.tickCount >= preenAt) {
+            preenAt = Integer.MAX_VALUE;
+            return MartialEagleEntity.PERCH_PREEN;
+        }
+        return -1;
+    }
+
+    /**
+     * Notices a reason to call (its territory's, every second): another eagle newly within {@link #RIVAL_SIGHT}, or, soaring,
+     * coming over its own tree; the call is owed till it can give it.
+     */
+    private void noticeCalls(boolean soaring) {
+        if ((e.tickCount + e.getId()) % 20 != 0) {
             return;
         }
-        e.setDoing(watching() ? MartialEagleEntity.PERCH_ALERT : MartialEagleEntity.PERCH);
+        boolean rival = !e.level().getEntitiesOfClass(MartialEagleEntity.class, e.getBoundingBox().inflate(RIVAL_SIGHT),
+                o -> o != e && o.isAlive() && o.distanceTo(e) < RIVAL_SIGHT).isEmpty();
+        BlockPos h = home();
+        boolean over = soaring && Math.hypot(e.getX() - h.getX() - 0.5, e.getZ() - h.getZ() - 0.5) < OVER_HOME;
+        if (rival && !rivalNear || over && !overHome) {
+            callDue = true;
+        }
+        rivalNear = rival;
+        overHome = over;
+    }
+
+    /** Whether it calls now: a call is owed and it has not called this bout (one a bout at most: it is a quiet eagle). */
+    private boolean takeCall() {
+        if (!callDue) {
+            return false;
+        }
+        callDue = false;
+        if (e.tickCount < callRest) {
+            return false;
+        }
+        callRest = e.tickCount + BOUT_TICKS;
+        return true;
     }
 
     /** Something below holds its eye: a hare within 24 blocks or a player within 16 (not too near yet). */
@@ -315,7 +396,8 @@ final class EagleMind {
 
     /** Up at its height: soaring (straight into a bank if it is turning), its first something-to-do in its glide a while off. */
     private void soar() {
-        bank(betweenThermals() ? MartialEagleEntity.GLIDE_FAST : MartialEagleEntity.SOAR);
+        wasBetween = betweenThermals();
+        bank(wasBetween ? MartialEagleEntity.GLIDE_FAST : MartialEagleEntity.SOAR);
         glideLifeAt = e.tickCount + GLIDE_LIFE / 2 + e.getRandom().nextInt(GLIDE_LIFE);
         to(Phase.SOARING);
     }
@@ -362,8 +444,14 @@ final class EagleMind {
             newThermal();
         }
         boolean between = betweenThermals();
-        e.flight.steer(thermalAim(), between ? HOME_CRUISE : SOAR_SPEED, 3.0);
-        if (!glideLife()) {
+        if (wasBetween && !between) {
+            bumpUntil = e.tickCount + BUMP_TICKS;           // riding into its thermal: the bump of the rising air
+        }
+        wasBetween = between;
+        noticeCalls(true);
+        Vec3 aim = thermalAim();
+        e.flight.steer(aim, between ? HOME_CRUISE : SOAR_SPEED, 3.0);
+        if (!glideLife(aim.y - e.getY() > LOW)) {
             bank(between ? MartialEagleEntity.GLIDE_FAST : MartialEagleEntity.SOAR);
         }
         if (roosting() || e.tickCount >= boutUntil) {
@@ -407,13 +495,12 @@ final class EagleMind {
     }
 
     /**
-     * Soaring in its thermal, now and then something to do in its glide, played out before it banks again (each starts
-     * and ends in the level soaring glide, so it levels its wings for it, circling banked as it does nearly all the time in
-     * a thermal: 2026-11-29, the soaring test banked 600 ticks of 600): a long look down for prey most often, two lazy
-     * flaps, a gust ridden out, a call now and then (my picks). Not on its fast glide between thermals. True while one
-     * plays.
+     * Soaring in its thermal, something done in its glide when it has a reason ({@link #glideReason}), played out before it
+     * banks again (each starts and ends in the level soaring glide, so it levels its wings for it, circling banked as it
+     * does nearly all the time in a thermal: 2026-11-29, the soaring test banked 600 ticks of 600). Not on its fast glide
+     * between thermals. {@code low}: sunk under its soaring height. True while one plays.
      */
-    private boolean glideLife() {
+    private boolean glideLife(boolean low) {
         byte d = e.doing();
         int t = e.clipTick();
         if (d == MartialEagleEntity.GLIDE_FLAP && (t == 10 || t == 26)) {
@@ -425,14 +512,36 @@ final class EagleMind {
             return true;
         }
         boolean soaring = d == MartialEagleEntity.SOAR || d == MartialEagleEntity.BANK_LEFT || d == MartialEagleEntity.BANK_RIGHT;
-        if (!soaring || e.tickCount < glideLifeAt || e.doingFor() < MartialEagleEntity.BLEND) {
+        if (!soaring || e.doingFor() < MartialEagleEntity.BLEND) {
             return false;
         }
-        glideLifeAt = e.tickCount + GLIDE_LIFE + e.getRandom().nextInt(GLIDE_LIFE);
-        float r = e.getRandom().nextFloat();
-        e.setDoing(r < 0.4F ? MartialEagleEntity.GLIDE_SCAN : r < 0.65F ? MartialEagleEntity.GLIDE_FLAP
-                : r < 0.9F ? MartialEagleEntity.GLIDE_GUST : MartialEagleEntity.GLIDE_CALL);
+        byte why = glideReason(low);
+        if (why < 0) {
+            return false;
+        }
+        e.setDoing(why);
         return true;
+    }
+
+    /**
+     * What it does in its glide, and why (or -1: it glides on): the bump of rising air as it rides into a thermal (a
+     * wobble), a call owed (a rival newly in sight, its own tree come over), and, at most every {@link #GLIDE_LIFE} to twice
+     * that, two flaps when it has sunk under its soaring height (the lift too weak: a higher thermal, rising ground) or,
+     * hungry and hunting, a long look down for prey (a fed eagle does not search).
+     */
+    private byte glideReason(boolean low) {
+        if (e.tickCount < bumpUntil) {
+            bumpUntil = 0;
+            return MartialEagleEntity.GLIDE_GUST;
+        }
+        if (takeCall()) {
+            return MartialEagleEntity.GLIDE_CALL;
+        }
+        if (e.tickCount < glideLifeAt || !low && !canHunt()) {
+            return -1;
+        }
+        glideLifeAt = e.tickCount + GLIDE_LIFE + e.getRandom().nextInt(GLIDE_LIFE);
+        return low ? MartialEagleEntity.GLIDE_FLAP : MartialEagleEntity.GLIDE_SCAN;
     }
 
     static boolean glideOneShot(byte d) {
@@ -671,6 +780,7 @@ final class EagleMind {
             if (e.tickCount >= feedUntil + AFTER_TICKS) {
                 h.eaten();
                 quarry = null;
+                justAte = true;                             // (it preens as soon as it next perches)
                 takeOff(e.flight.forward());
             }
             return;
