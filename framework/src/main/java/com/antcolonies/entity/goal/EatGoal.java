@@ -137,6 +137,17 @@ public class EatGoal extends Goal {
         }
     }
 
+    /**
+     * Review R6-21 (R3-36's other side): it is going into the colony's numbers in the middle of a meal: the meal in its
+     * jaws counts as eaten, as when the goal is pushed aside. Before, the fold read the meal as a load (the Matabele's
+     * termite as nurse food) and counted it back in: a whole new piece of food from one already taken.
+     */
+    public void eatUp() {
+        if (eating) {
+            finishMeal();
+        }
+    }
+
     /** The meal is eaten: the worker is full for another meal interval. */
     private void finishMeal() {
         ant.setCarriedSeed(ItemStack.EMPTY);

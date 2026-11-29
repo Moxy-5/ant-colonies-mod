@@ -22,6 +22,8 @@ public class SpeciesProfiles extends SimpleJsonResourceReloadListener {
     public static final SpeciesProfiles INSTANCE = new SpeciesProfiles();
 
     private static volatile Map<ResourceLocation, SpeciesProfile> profiles = Map.of();
+    /** Review R6-14: each loaded file's keys that nothing reads (likely misspellings), for the log and the tests. */
+    private static volatile Map<ResourceLocation, java.util.List<String>> unread = Map.of();
 
     private SpeciesProfiles() {
         super(new Gson(), "species");
@@ -42,8 +44,17 @@ public class SpeciesProfiles extends SimpleJsonResourceReloadListener {
     static Map<ResourceLocation, SpeciesProfile> read(Map<ResourceLocation, JsonElement> files, Map<ResourceLocation, SpeciesProfile> before) {
         Map<ResourceLocation, SpeciesProfile> loaded = new HashMap<>();
         Map<ResourceLocation, String> broken = new TreeMap<>();
+        Map<ResourceLocation, java.util.List<String>> unreadNow = new TreeMap<>();
         files.forEach((id, json) -> { // the shared numbers, then each species mod's own sections (Apex part 3, T1)
             var read = SpeciesProfile.read(json);
+            // Review R6-14: a key nothing reads is likely a misspelling, which quietly took the number in code or
+            // switched a system off; said loudly (not refused: the rest of the file is sound).
+            java.util.List<String> unknown = SpeciesProfile.unreadKeys(json);
+            if (!unknown.isEmpty()) {
+                unreadNow.put(id, unknown);
+                ColonyFrameworkMod.LOGGER.error("Species profile {} has keys nothing reads (a misspelling? those numbers are taken from the code): {}",
+                        id, String.join(", ", unknown));
+            }
             String error = read.error().map(e -> e.message()).orElse(null);
             SpeciesProfile profile = error == null ? read.result().orElse(null) : before.get(id);
             if (error != null && profile != null) {
@@ -58,10 +69,17 @@ public class SpeciesProfiles extends SimpleJsonResourceReloadListener {
         if (!broken.isEmpty()) {
             throw new IllegalStateException("Broken species profile" + (broken.size() == 1 ? "" : "s") + ", fix the file and start again: " + broken);
         }
-        // A part name nothing signed up stops the loading here, with a clear message (Project Apex, colony parts step 2).
-        loaded.forEach((id, profile) -> com.antcolonies.colony.ColonyParts.checkSpecies(id, profile.parts()));
+        // A part name nothing signed up stops the loading here, with a clear message (Project Apex, colony parts step 2),
+        // and so does a part listed without the section it cannot work without (review R6-14).
+        loaded.forEach((id, profile) -> com.antcolonies.colony.ColonyParts.checkSpecies(id, profile));
+        unread = Map.copyOf(unreadNow);
         loaded.forEach((id, profile) -> profile.food().checkPile(id)); // and a food store heap that is no heap block (the split, S3)
         return loaded;
+    }
+
+    /** Review R6-14: the loaded files' keys that nothing reads, by file (none for a sound file). */
+    public static Map<ResourceLocation, java.util.List<String>> unreadKeys() {
+        return unread;
     }
 
     /** Tests only: what {@link #apply} would make of these files, with {@code before} the numbers already loaded. */

@@ -190,6 +190,12 @@ public class MatabeleEntity extends AbstractAntEntity implements ColonyBorn {
         return true;
     }
 
+    /**
+     * The goal table's number of the nest chores (feeding the queen and the young, carrying eggs, remains and prey home,
+     * clamp care, rescue, wound care); review R6-8: "busy with a chore" asks this number ({@link #isBusyWithChore}).
+     */
+    private static final int CHORES = 2;
+
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
@@ -200,20 +206,21 @@ public class MatabeleEntity extends AbstractAntEntity implements ColonyBorn {
         // Step 1e: they eat from the prey pile, feed the queen and the larvae from it, carry eggs and carry the waste out
         // (real Megaponera: any nestmate does any of it, no special nurses).
         this.goalSelector.addGoal(1, new EatGoal(this, hunger()));
-        this.goalSelector.addGoal(2, new FeedQueenGoal(this));
-        this.goalSelector.addGoal(2, new FeedLarvaGoal(this));
-        this.goalSelector.addGoal(2, new CarryEggGoal(this));
-        this.goalSelector.addGoal(2, new CarryRemainsGoal(this));
-        this.goalSelector.addGoal(2, new ClampCareGoal(this)); // M8 2c: termites off nestmates' legs in the nest
-        this.goalSelector.addGoal(2, new RescueGoal(this)); // M8 5: the hurt carried home, clamps pulled off on the field
-        this.goalSelector.addGoal(2, new WoundCareGoal(this)); // M8 5: wounds licked, infected ones treated
+        this.goalSelector.addGoal(CHORES, new FeedQueenGoal(this));
+        this.goalSelector.addGoal(CHORES, new FeedLarvaGoal(this));
+        this.goalSelector.addGoal(CHORES, new CarryEggGoal(this));
+        this.goalSelector.addGoal(CHORES, new CarryRemainsGoal(this));
+        this.goalSelector.addGoal(CHORES, new ClampCareGoal(this)); // M8 2c: termites off nestmates' legs in the nest
+        rescueGoal = new RescueGoal(this);
+        this.goalSelector.addGoal(CHORES, rescueGoal); // M8 5: the hurt carried home, clamps pulled off on the field
+        this.goalSelector.addGoal(CHORES, new WoundCareGoal(this)); // M8 5: wounds licked, infected ones treated
         // (the raid code review, finding 3: priority 1, so a scout or raider is really taken off its nest chores; chores
         // that carry something are never called to a raid or a scout's trip, and eating stands aside while it is out)
         scoutGoal = new MatabeleScoutGoal(this);
         this.goalSelector.addGoal(1, scoutGoal); // M8 3a: a major out scouting for termites
         this.goalSelector.addGoal(1, new MatabeleRaidGoal(this)); // M8 3b: walking in a raid (3c: fetching the stung)
         this.goalSelector.addGoal(1, new MatabeleWayHomeGoal(this)); // 3c: going home from the field by itself
-        this.goalSelector.addGoal(2, new BringPreyGoal(this)); // M8 3c: the termites carried home onto the prey pile
+        this.goalSelector.addGoal(CHORES, new BringPreyGoal(this)); // M8 3c: the termites carried home onto the prey pile
         this.goalSelector.addGoal(3, new DigGoal(this, () -> true));
         this.goalSelector.addGoal(4, new GoInsideGoal(this));
         this.goalSelector.addGoal(5, new WaitAtNestGoal(this));
@@ -378,6 +385,15 @@ public class MatabeleEntity extends AbstractAntEntity implements ColonyBorn {
     @Nullable
     public MatabeleScoutGoal scoutGoalForTests() {
         return scoutGoal;
+    }
+
+    /** Its rescue goal (review R6-5: its walk home asks it whether it would answer a call now). */
+    @Nullable
+    private RescueGoal rescueGoal;
+
+    @Nullable
+    public RescueGoal rescueGoal() {
+        return rescueGoal;
     }
 
     /**
@@ -1004,10 +1020,13 @@ public class MatabeleEntity extends AbstractAntEntity implements ColonyBorn {
                 .map(raids -> raids.scouts().isScouting(getUUID()) || raids.isRaider(getUUID()) || raids.isGoingHome(getUUID())).orElse(false);
     }
 
-    /** Whether it is busy with a nest chore now (feeding the queen or the young, carrying eggs, waste or prey, care). */
+    /**
+     * Whether it is busy with a nest chore now: it runs a goal of the table's chore number (feeding the queen or the
+     * young, carrying eggs, waste or prey, clamp care, rescue, wound care). Review R6-8: a hand-kept list of goal classes
+     * forgot the rescue and the wound care, so the ants tending the wounded were the first taken for a raid.
+     */
     public boolean isBusyWithChore() {
-        return runsGoal(FeedQueenGoal.class) || runsGoal(FeedLarvaGoal.class) || runsGoal(CarryEggGoal.class)
-                || runsGoal(CarryRemainsGoal.class) || runsGoal(ClampCareGoal.class) || runsGoal(BringPreyGoal.class);
+        return runsGoalAt(CHORES);
     }
 
     /** M8 step 3b: whether it walks in its colony's raid column now. */
@@ -1075,13 +1094,21 @@ public class MatabeleEntity extends AbstractAntEntity implements ColonyBorn {
         return colony.nest().getFinishedRoomCenter(level());
     }
 
-    /** M8 step 5: not while it is in a raid column (the column fetches its own hurt, {@code Raid}). */
+    /**
+     * M8 step 5: not while it is in a raid column (the column fetches its own hurt, {@code Raid}), nor out scouting
+     * alone (review R6-5: its trip holds it, so a hurt nestmate calling for it stood calling for nobody). Walking home by
+     * itself it does answer (the user's call, 2026-11-28, on R6-5: real Megaponera coming back from a raid pick up a
+     * calling nestmate, Frank et al. 2017; {@code MatabeleWayHomeGoal} stands aside for the rescue).
+     */
     @Override
     public boolean answersHelpCalls() {
         Colony colony = getColony();
-        Raid column = colony == null ? null
-                : colony.part(SavannaParts.RAIDS).map(Raids::column).orElse(null);
-        return column == null || !column.has(getUUID());
+        Raids raids = colony == null ? null : colony.part(SavannaParts.RAIDS).orElse(null);
+        if (raids == null) {
+            return true;
+        }
+        Raid column = raids.column();
+        return (column == null || !column.has(getUUID())) && !(raids.scouts().isScouting(getUUID()) && !raids.isGoingHome(getUUID()));
     }
 
     /** M8 step 5: its clip file has the rescue clips (carried, gland_dab; tools/matabele_anims.py). */

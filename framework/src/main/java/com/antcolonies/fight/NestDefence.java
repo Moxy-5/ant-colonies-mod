@@ -209,7 +209,9 @@ public final class NestDefence {
      * searching, its raiders sent in to fight at their spot; the raid code review, finding 4).
      */
     private boolean mayDefend(AbstractAntEntity member) {
-        return Caste.WORKER.equals(member.nestCaste()) && !member.fightsNoMore() && !member.isDowned() && member.fightBody() != null
+        // (review R6-6 and R6-7: the one judge of "fit and free", so the wounded, the carriers and the carried stay in too)
+        return Caste.WORKER.equals(member.nestCaste()) && member.fightBody() != null
+                && member.mayBeCalledAway(AbstractAntEntity.Call.DEFENCE)
                 && !colony.questions().ask(member.level(), ColonyQuestions.KEEP_FROM_DEFENCE, member);
     }
 
@@ -475,6 +477,8 @@ public final class NestDefence {
         for (AbstractAntEntity member : members) {
             String reason = !Caste.WORKER.equals(member.nestCaste()) ? "caste " + member.nestCaste()
                     : member.fightsNoMore() ? "fights no more" : member.isDowned() ? "downed" : member.fightBody() == null ? "no fight body"
+                    : member.wounds().isOpen() ? "wound open" : member.isPassenger() ? "carried" : member.hasFullMandibles() ? "jaws full"
+                    : !member.mayBeCalledAway(AbstractAntEntity.Call.DEFENCE) ? "not free"
                     : colony.questions().ask(member.level(), ColonyQuestions.KEEP_FROM_DEFENCE, member) ? "kept from defence"
                     : defenders.contains(member.getUUID()) ? "defending" : "may defend";
             why.merge(reason, 1, Integer::sum);

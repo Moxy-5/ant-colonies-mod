@@ -132,6 +132,7 @@ public class AwayLife {
 
         /** An adult as it is now, with what it holds. */
         static Frozen adult(AbstractAntEntity mob, long grownUpAt, long now) {
+            mob.eatUpItsMeal(); // (review R6-21: a meal in its jaws is eaten, never counted in as food it carries)
             Load load = loadOf(mob);
             CarriedLoad held = mob.getLoad();
             boolean species = load == Load.NONE && !held.isEmpty() && held.kind().folds();

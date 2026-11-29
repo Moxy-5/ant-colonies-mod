@@ -46,12 +46,22 @@ public final class ColonyParts {
         private final boolean shared;
         private final Function<Colony, T> make;
         private final UnaryOperator<ColonyPart<T>> rows;
+        private final List<com.antcolonies.species.SpeciesSection<?>> needs = new ArrayList<>();
 
         private Type(String name, boolean shared, Function<Colony, T> make, UnaryOperator<ColonyPart<T>> rows) {
             this.name = name;
             this.shared = shared;
             this.make = make;
             this.rows = rows;
+        }
+
+        /**
+         * Review R6-14: a species file that lists this part must have this section (without it the part does nothing:
+         * the nest defence with no {@code defence} never defended, with no word in the log).
+         */
+        public Type<T> needs(com.antcolonies.species.SpeciesSection<?> section) {
+            needs.add(section);
+            return this;
         }
 
         public String name() {
@@ -151,7 +161,8 @@ public final class ColonyParts {
             .hears(ColonyNews.MEMBER_HURT, 55, (defence, level, news) -> defence.memberHurt(level, news.member(), news.by())) // hit by a player
             .hears(ColonyNews.BLOCK_BROKEN, 35, (defence, level, news) -> defence.blockBroken(level, news.where(), news.breaker())) // the nest broken into
             .answers(ColonyQuestions.PROVOKED_BY, 10, com.antcolonies.fight.NestDefence::provokedBy)
-            .notSaved("after a load the nest has calmed: nobody provoking it, the defenders home"));
+            .notSaved("after a load the nest has calmed: nobody provoking it, the defenders home"))
+            .needs(com.antcolonies.fight.DefenceNumbers.SECTION);
 
     private ColonyParts() {
     }
@@ -186,9 +197,9 @@ public final class ColonyParts {
      * Checks a species file's {@code parts} list: every name signed up, none shared (every colony has those), none twice.
      * Throws with a clear message otherwise, so the species files stop loading instead of a colony quietly missing a part.
      */
-    public static void checkSpecies(ResourceLocation species, List<String> names) {
+    public static void checkSpecies(ResourceLocation species, com.antcolonies.species.SpeciesProfile profile) {
         Set<String> seen = new HashSet<>();
-        for (String name : names) {
+        for (String name : profile.parts()) {
             Type<?> type = byName(name).orElse(null);
             if (type == null) {
                 List<String> known = all().stream().filter(kind -> !kind.shared()).map(Type::name).toList();
@@ -201,6 +212,12 @@ public final class ColonyParts {
             }
             if (!seen.add(name)) {
                 throw new IllegalStateException("The species file " + species + " lists the part \"" + name + "\" twice");
+            }
+            for (com.antcolonies.species.SpeciesSection<?> section : type.needs) {
+                if (profile.section(section).isEmpty()) {
+                    throw new IllegalStateException("The species file " + species + " lists the part \"" + name
+                            + "\" but has no \"" + section.path() + "\" section, which it cannot work without");
+                }
             }
         }
     }

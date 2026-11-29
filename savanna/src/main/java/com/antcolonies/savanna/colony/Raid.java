@@ -134,8 +134,6 @@ public final class Raid implements FightDiary {
     static final double MARCH_CLIMB = 2.0;
     /** A raider picks up a termite this near it (blocks). */
     public static final double PICK_REACH = 1.6;
-    /** A raider carries a hurt nestmate only if at least this share of its width (my pick: minors carry minors). */
-    private static final double RESCUER_SIZE = 0.8;
     /** A termite a raider found no way to is left to the others this long (ticks; BUGS 76: never searched every tick). */
     private static final int NO_WAY_TICKS = 200;
     /** A bunch spreads this many blocks for the square root of its ants (about 3 ants to a block of ground; my pick). */
@@ -2232,8 +2230,7 @@ public final class Raid implements FightDiary {
         for (MatabeleEntity ant : byJaws) {
             UUID mine = taking.get(ant.getUUID());
             if (mine == null && !ant.hasFullMandibles()) {
-                MatabeleEntity nearest = hurt.stream().filter(one -> !taken.contains(one.getUUID())
-                                && ant.getBbWidth() >= one.getBbWidth() * RESCUER_SIZE)
+                MatabeleEntity nearest = hurt.stream().filter(one -> !taken.contains(one.getUUID()) && ant.bigEnoughToCarry(one))
                         .min(Comparator.comparingDouble(one -> one.distanceToSqr(ant))).orElse(null);
                 if (nearest != null) {
                     mine = nearest.getUUID();

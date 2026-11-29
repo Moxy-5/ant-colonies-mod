@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.colony.Colony;
+import com.antcolonies.entity.goal.RescueGoal;
 import com.antcolonies.savanna.colony.RaidGround;
 import com.antcolonies.savanna.colony.Raids;
 import com.antcolonies.savanna.colony.SavannaParts;
@@ -38,12 +39,23 @@ public class MatabeleWayHomeGoal extends Goal {
     private static final int LEAVE_TRAIL_AFTER = 3;
     /** B7: the turns (radians) a blocked hop tries, after a half hop straight: 45 degrees, then 90, each side. */
     private static final double[] SIDE_TURNS = {0.0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2};
+    /**
+     * Review R6-5 (the user's call, 2026-11-28: real Megaponera coming back from a raid pick up a calling nestmate,
+     * Frank et al. 2017): with a calling nestmate it would go to within reach it stands aside for its rescue goal, which
+     * walks to the caller and takes it up; then it walks on home, the nestmate in its jaws or not. Before, the walk home
+     * outranked the rescue, so a limper on the trail stood calling while its nestmates went past. This long (ticks) at
+     * least, so the rescue has its look (the table asks a better number first); after it, as long as the rescue is on
+     * its way to the caller.
+     */
+    private static final int ASIDE_TICKS = 20;
 
     private final MatabeleEntity ant;
     private int waitUntil;
     /** The tries in a row that found no way. */
     private int fails;
     private final Headway headway = new Headway();
+    /** It stands aside for a rescue until this game time (R6-5). */
+    private long asideUntil;
 
     public MatabeleWayHomeGoal(MatabeleEntity ant) {
         this.ant = ant;
@@ -64,12 +76,28 @@ public class MatabeleWayHomeGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return ant.getFightSpot() == null && !ant.isDowned() && ant.level() instanceof ServerLevel && goesHome();
+        RescueGoal rescue = ant.rescueGoal();
+        return ant.getFightSpot() == null && !ant.isDowned() && ant.level() instanceof ServerLevel level
+                && level.getGameTime() >= asideUntil && (rescue == null || !rescue.isGoingToACaller()) && goesHome();
     }
 
     @Override
     public boolean canContinueToUse() {
-        return ant.getFightSpot() == null && !ant.isDowned() && goesHome();
+        return ant.getFightSpot() == null && !ant.isDowned() && goesHome() && !standsAside();
+    }
+
+    /**
+     * R6-5: whether its rescue goal would go to a calling nestmate now, asked when the rescue looks (once a second, on
+     * the same tick, so the rescue starts as this stops): it stands aside.
+     */
+    private boolean standsAside() {
+        RescueGoal rescue = ant.rescueGoal();
+        if (rescue == null || (ant.tickCount + ant.getId()) % 20 != 0 || !(ant.level() instanceof ServerLevel level)
+                || rescue.callerToGoTo(level) == null) {
+            return false;
+        }
+        asideUntil = level.getGameTime() + ASIDE_TICKS;
+        return true;
     }
 
     @Override

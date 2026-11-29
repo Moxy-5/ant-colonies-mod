@@ -57,9 +57,15 @@ public class MatabeleDefenceTests {
         // BUGS 79: the player on the entrance jumps (high, now and then out of the entrance's height at the once-a-second
         // check) all the while; the ants still come out, and sting once it has stayed 3 s.
         BlockPos[] hopping = new BlockPos[1];
+        // Review R6-6 (the user's call, 2026-11-28): an ant with a fresh wound stays in when the nest is broken into.
+        MatabeleEntity[] wounded = new MatabeleEntity[1];
+        boolean[] woundedSentOut = new boolean[1];
         helper.onEachTick(() -> {
             if (hopping[0] != null) {
                 stand(player, helper.getTick() % 13 < 6 ? hopping[0].above(5) : hopping[0]);
+            }
+            if (wounded[0] != null && wounded[0].wounds().isOpen() && wounded[0].fightOrderBy() == defence) {
+                woundedSentOut[0] = true;
             }
         });
         helper.startSequence()
@@ -108,6 +114,14 @@ public class MatabeleDefenceTests {
                 .thenExecute(() -> {
                     // Hitting one provokes the colony.
                     MatabeleEntity ant = TestIsolation.insectsOf(level, colony, MatabeleEntity.class).stream().findFirst().orElseThrow();
+                    // (R6-6: the one nearest the entrance, first in any wave, has just lost a leg; it must stay in)
+                    wounded[0] = TestIsolation.insectsOf(level, colony, MatabeleEntity.class).stream()
+                            .filter(other -> other != ant && other.canLoseLegs() && other.getFightSpot() == null)
+                            .min(java.util.Comparator.comparingDouble(other -> other.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(colony.getCenter()))))
+                            .orElse(null);
+                    helper.assertTrue(wounded[0] != null, "no Matabele worker to wound");
+                    wounded[0].loseLeg(2);
+                    helper.assertTrue(wounded[0].wounds().isOpen(), "a lost leg left no open wound");
                     stand(player, ant.blockPosition().above(2));
                     ant.hurt(level.damageSources().playerAttack(player), 0.5F);
                     helper.assertTrue(defence.isProvoking(player), "hitting a Matabele did not provoke its colony");
@@ -124,6 +138,8 @@ public class MatabeleDefenceTests {
                         "only " + defence.defendersOut() + " defenders out after the nest was broken (" + hitAndBroken[0] + "; now "
                                 + defence.explainForTests(level) + ")"))
                 .thenExecute(() -> {
+                    helper.assertFalse(woundedSentOut[0], "an ant with a fresh wound was sent out to defend the nest ("
+                            + defence.explainForTests(level) + ")");
                     player.discard();
                     builder.discard();
                 })

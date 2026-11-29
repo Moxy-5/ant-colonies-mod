@@ -96,13 +96,14 @@ public class MatabeleFoodTests {
                     helper.assertTrue(pile.edible() < 6, "nobody took a termite off the pile" + pile.describe(level));
                 })
                 // M8 step 2c: a nestmate in the nest takes the head off (real: 9 in 10 within a day, Frank et al. 2017).
-                .thenWaitUntil(() -> helper.assertTrue(!clamped[0].isAlive() || !clamped[0].clamp().isOn(),
+                // (review R6-22: these three are in the nest with no foe; one that dies is a fault, never a pass)
+                .thenWaitUntil(() -> helper.assertTrue(clamped[0].isAlive() && !clamped[0].clamp().isOn(),
                         "nobody in the nest has bitten the termite head off the worker at " + helper.relativePos(clamped[0].blockPosition())
                                 + " (goals " + clamped[0].runningGoals() + ")"))
                 // M8 step 5: nestmates lick the fresh wound and dab gland secretion on the infected one (Frank et al. 2018, 2023).
-                .thenWaitUntil(() -> helper.assertTrue(!wounded[0].isAlive() || wounded[0].wounds().licks() >= 1,
+                .thenWaitUntil(() -> helper.assertTrue(wounded[0].isAlive() && wounded[0].wounds().licks() >= 1,
                         "nobody licked the fresh wound: " + wounded[0].wounds().describe() + " at " + helper.relativePos(wounded[0].blockPosition())))
-                .thenWaitUntil(() -> helper.assertTrue(!wounded[1].isAlive() || wounded[1].wounds().isDabbed(),
+                .thenWaitUntil(() -> helper.assertTrue(wounded[1].isAlive() && wounded[1].wounds().isDabbed(),
                         "nobody treated the infected wound: " + wounded[1].wounds().describe() + " at " + helper.relativePos(wounded[1].blockPosition())))
                 .thenExecute(() -> {
                     pile.stock(level, 2); // (the queen may have been fed the rest meanwhile)
@@ -124,6 +125,137 @@ public class MatabeleFoodTests {
                             "no heap of termite remains beside the entrance" + pile.describe(level));
                     double off = Math.sqrt(heap.distToLowCornerSqr(colony.getCenter().getX(), heap.getY(), colony.getCenter().getZ()));
                     helper.assertTrue(off >= 1.5 && off <= 5, "the heap lies " + off + " blocks from the entrance");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Review R6-10 and R6-22 (the rescue out of a raid column had no test): a major hurt just outside the nest, two legs
+     * gone, stands calling; a small nestmate stands beside it and a big one three blocks off. The small one may not take
+     * it up (minors carry minors, majors anyone: {@code AbstractAntEntity.bigEnoughToCarry}, before only the raid asked
+     * it); a nestmate big enough carries it into the nest and sets it down there.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true)
+    public static void aHurtMajorAtTheDoorIsCarriedInByABigNestmateNeverASmallOne(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Colony colony = settled(helper);
+        MatabeleEntity[] hurt = new MatabeleEntity[1];
+        MatabeleEntity[] small = new MatabeleEntity[1];
+        boolean[] carried = new boolean[1];
+        String[] wrong = new String[1];
+        helper.onEachTick(() -> {
+            if (hurt[0] != null && hurt[0].getVehicle() instanceof com.antcolonies.entity.AbstractAntEntity carrier) {
+                carried[0] = true;
+                if (wrong[0] == null && (carrier == small[0] || !carrier.bigEnoughToCarry(hurt[0]))) {
+                    wrong[0] = "a nestmate " + carrier.getBbWidth() + " wide took up the hurt one " + hurt[0].getBbWidth() + " wide";
+                }
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(colony.nest().getFinishedRoomCenter(level) != null, "the queen's room is not open yet"))
+                .thenExecute(() -> {
+                    List<MatabeleEntity> ants = TestIsolation.insectsOf(level, colony, MatabeleEntity.class).stream()
+                            .filter(ant -> ant.canLoseLegs() && ant.getLoad().isEmpty() && !ant.isPassenger()).limit(3).toList();
+                    helper.assertTrue(ants.size() == 3, "no three Matabele workers for the rescue");
+                    hurt[0] = ants.get(0);
+                    small[0] = ants.get(1);
+                    MatabeleEntity big = ants.get(2);
+                    hurt[0].setLengthMm(17.0F); // a big major,
+                    small[0].setLengthMm(7.0F); // a small minor (well under 0.8 of its width)
+                    big.setLengthMm(16.0F); // and a major nearly its size
+                    helper.assertTrue(!small[0].bigEnoughToCarry(hurt[0]) && big.bigEnoughToCarry(hurt[0]), "the sizes do not make the scene: "
+                            + small[0].getBbWidth() + " and " + big.getBbWidth() + " against " + hurt[0].getBbWidth());
+                    BlockPos door = colony.nest().getEntrance();
+                    BlockPos at = com.antcolonies.colony.GroundTop.cell(level, door.offset(4, 0, 0));
+                    BlockPos beside = com.antcolonies.colony.GroundTop.cell(level, door.offset(4, 0, 1));
+                    BlockPos off = com.antcolonies.colony.GroundTop.cell(level, door.offset(4, 0, -3));
+                    hurt[0].moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, hurt[0].getYRot(), 0.0F);
+                    small[0].moveTo(beside.getX() + 0.5, beside.getY(), beside.getZ() + 0.5, small[0].getYRot(), 0.0F);
+                    big.moveTo(off.getX() + 0.5, off.getY(), off.getZ() + 0.5, big.getYRot(), 0.0F);
+                    helper.assertTrue(!colony.nest().isInside(level, hurt[0].blockPosition()), "the hurt one is not outside the nest at "
+                            + hurt[0].blockPosition().toShortString());
+                    hurt[0].loseLeg(1);
+                    hurt[0].loseLeg(4);
+                    helper.assertTrue(hurt[0].needsRescue() && hurt[0].isCarriable(), "two legs gone should need carrying home");
+                    hurt[0].callForHelp(level.getGameTime() + 1200); // it stands calling (a minute: long enough for any helper)
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(wrong[0] == null, wrong[0]);
+                    helper.assertTrue(hurt[0].isAlive(), "the hurt major died");
+                    helper.assertTrue(carried[0], "nobody carried the hurt major; it is at " + hurt[0].blockPosition().toShortString()
+                            + ", calling " + hurt[0].isCallingForHelp() + ", goals " + hurt[0].runningGoals());
+                    helper.assertTrue(!hurt[0].isPassenger() && colony.nest().isInside(level, hurt[0].blockPosition()),
+                            "the hurt major is not set down in the nest: at " + hurt[0].blockPosition().toShortString() + " carried " + hurt[0].isPassenger());
+                })
+                .thenExecute(() -> helper.assertTrue(wrong[0] == null, wrong[0]))
+                .thenSucceed();
+    }
+
+    /**
+     * Review R6-5 (the user's call, 2026-11-28): after a raid broke up, a whole ant walking home by itself passes a
+     * limping nestmate calling on the way: it stops, takes it up (real Megaponera coming back from a raid pick up a
+     * caller, Frank et al. 2017), walks on home with it and it is set down in the nest. Before, the walk home outranked
+     * the rescue and it walked past.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true)
+    public static void aNestmateWalkingHomeStopsForACallingLimperAndCarriesItHome(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Colony colony = settled(helper);
+        MatabeleEntity[] hurt = new MatabeleEntity[1];
+        MatabeleEntity[] walker = new MatabeleEntity[1];
+        boolean[] takenUp = new boolean[1];
+        String[] death = {null};
+        helper.onEachTick(() -> {
+            if (hurt[0] != null && walker[0] != null && hurt[0].getVehicle() == walker[0]) {
+                takenUp[0] = true;
+            }
+            if (hurt[0] != null && death[0] == null && !hurt[0].isAlive()) {
+                net.minecraft.world.damagesource.DamageSource source = hurt[0].getLastDamageSource();
+                death[0] = "at tick " + helper.getTick() + " at " + hurt[0].blockPosition().toShortString() + " of "
+                        + (source == null ? "nothing known" : source.getMsgId()) + ", health " + hurt[0].getHealth() + ", removed "
+                        + hurt[0].getRemovalReason() + ", taken up before " + takenUp[0] + ", in a wall " + hurt[0].isInWall();
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(colony.nest().getFinishedRoomCenter(level) != null, "the queen's room is not open yet"))
+                .thenExecute(() -> {
+                    com.antcolonies.savanna.colony.Raids raids = colony.part(SavannaParts.RAIDS).orElse(null);
+                    helper.assertTrue(raids != null, "a Matabele colony has no raids part");
+                    List<MatabeleEntity> ants = TestIsolation.insectsOf(level, colony, MatabeleEntity.class).stream()
+                            .filter(ant -> ant.canLoseLegs() && ant.getLoad().isEmpty() && !ant.isPassenger()).limit(2).toList();
+                    helper.assertTrue(ants.size() == 2, "no two Matabele workers for the walk home");
+                    hurt[0] = ants.get(0);
+                    walker[0] = ants.get(1);
+                    hurt[0].setLengthMm(11.0F);
+                    walker[0].setLengthMm(15.0F); // (big enough to carry it)
+                    BlockPos door = colony.getCenter();
+                    BlockPos at = com.antcolonies.colony.GroundTop.cell(level, door.offset(0, 0, -10)); // (past home's 8 blocks)
+                    BlockPos from = com.antcolonies.colony.GroundTop.cell(level, door.offset(-2, 0, -11));
+                    hurt[0].moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, hurt[0].getYRot(), 0.0F);
+                    walker[0].moveTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5, walker[0].getYRot(), 0.0F);
+                    hurt[0].loseLeg(1);
+                    hurt[0].loseLeg(4);
+                    raids.sendHome(level, hurt[0], "test: hurt on the way home");
+                    raids.sendHome(level, walker[0], "test: walking home by itself");
+                    helper.assertTrue(raids.isGoingHome(hurt[0].getUUID()) && raids.isGoingHome(walker[0].getUUID()),
+                            "the two are not sent home along a trail (at " + at.toShortString() + " and " + from.toShortString() + ", the door "
+                                    + door.toShortString() + ")");
+                    helper.assertTrue(hurt[0].needsRescue() && hurt[0].isCarriable(), "two legs gone should need carrying home");
+                    hurt[0].callForHelp(level.getGameTime() + 1200); // it stands calling
+                })
+                .thenWaitUntil(() -> helper.assertTrue(takenUp[0] || death[0] != null, "the nestmate walking home never took up the limper calling beside it: it is at "
+                        + walker[0].blockPosition().toShortString() + " running " + walker[0].runningGoals() + ", the hurt one at "
+                        + hurt[0].blockPosition().toShortString() + " calling " + hurt[0].isCallingForHelp()))
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(hurt[0].isAlive(), "the hurt one died " + death[0] + "; at the check at " + hurt[0].blockPosition().toShortString() + " of "
+                            + (hurt[0].getLastDamageSource() == null ? "nothing known" : hurt[0].getLastDamageSource().getMsgId())
+                            + " (removed: " + hurt[0].getRemovalReason() + ", wound " + hurt[0].wounds().describe() + ", stays a body "
+                            + hurt[0].staysABody() + ")"
+                            + ", carried " + hurt[0].isPassenger() + ", its carrier at " + walker[0].blockPosition().toShortString()
+                            + " running " + walker[0].runningGoals());
+                    helper.assertTrue(!hurt[0].isPassenger() && colony.nest().isInside(level, hurt[0].blockPosition()),
+                            "the hurt one is not set down in the nest: at " + hurt[0].blockPosition().toShortString() + " carried "
+                                    + hurt[0].isPassenger() + ", its carrier running " + walker[0].runningGoals());
                 })
                 .thenSucceed();
     }

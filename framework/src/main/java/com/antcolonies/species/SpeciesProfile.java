@@ -97,6 +97,20 @@ public record SpeciesProfile(ColonyNumbers colony, WorkerNumbers worker, QueenNu
         return result;
     }
 
+    /**
+     * Review R6-14: every key of a species file that neither the shared numbers nor any signed-up section reads, by its
+     * path: each is likely a misspelling (a misspelt optional key quietly takes the number in code, a misspelt section
+     * switches its system off). Notes, keys starting with {@code _}, aside.
+     */
+    public static java.util.List<String> unreadKeys(JsonElement file) {
+        KeysRead ops = new KeysRead();
+        CODEC.parse(ops, file);
+        for (SpeciesSection<?> section : SpeciesSection.all()) {
+            section.readWith(ops, file);
+        }
+        return ops.unread(file);
+    }
+
     private static <T> DataResult<SpeciesProfile> addSection(SpeciesProfile profile, SpeciesSection<T> section, JsonElement file) {
         return section.read(file).map(found -> found.map(numbers -> profile.withSection(section, numbers)).orElse(profile));
     }
