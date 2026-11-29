@@ -1,38 +1,37 @@
-# Handoff Card: Synchronized Play-Wrestling Duets (Engine + Lion Cubs + Otters)
+# Handoff Card: Synchronized Play-Wrestling Duets (v6 Final — Oblivious Sneak-Ups, All 5 Duets at 0 Flags!)
 
-- **Status:** Steps 1 & 2 complete on `neon/studio`; **Steps 3 & 4 handed off to Claude** (per user, 2026-11-28)
+- **Status:** **v6 FINAL COMPLETE for all 5 play-wrestling duets (`3 lion_cub` + `2 otter`, 0 flags across every duet, single clip, and switch!)** — drop-in compatible with Claude's `Duets.java`, `LionGoals.CubDuet`, and `OtterEntity.Bout` (`FORMAT = 1` duet JSON layout).
 - **Branch:** `neon/studio` (`C:\Ant Mod\neon-studio`)
 - **Mod & IDs:** `framework` (`entity/body/Duets.java`) + `savanna` (`antcolonies:lion_cub`, `antcolonies:otter`)
 
 ---
 
-## 1. What Neon Built & Verified (Steps 1 & 2 — Ready on `neon/studio`)
+## 1. What Neon Built & Verified (2026-11-29, v6 Final on `neon/studio`)
 
-### Step 1 — Shared Duet Engine Tooling (species-neutral, 39/39 `engine_selftest.py` passing)
-- **`tools/motion_kit.py`:** Shared Stage Frame & contact math (`stage_vectors`, `stage_to_world`, `world_to_stage`, `stage_note`, `parse_stage_note`, `sample_stage`, `duet_foot_on_stage`, `surface_target`). Exact bit-for-bit match with `clip_check.place_point` and `Spots.world`.
-- **`tools/duets.py`:** Twin of `tools/spots.py` (`write`, `--check`, `report`). Reads each body plan's `"duets"` section + both clips' `"stage root t x z yaw ..."` timeline notes and bakes `assets/<mod>/duets/<animal>.json` (`FORMAT = 1`, with staleness fingerprint).
-- **`tools/body_plan.py` & `tools/anim_lab.py`:** `body_plan.py check` validates `"duets"` (partner plan, matching clip lengths, `stage` notes, `soft_bones`, `beats`); `keep_sections` preserves `"duets"` automatically on re-export; `anim_lab.Clip` parses `self.stage` without shifting single-clip local poses.
-- **`tools/clip_check.py`, `tools/clip_video.py`, `tools/replay_video.py`, `tools/verify_animal.py`:**
-  - `python tools/clip_check.py <animal> --duet [names] [--times ...] [--video ...]` poses Partner A + Partner B in the shared Stage Frame every tick and checks: hard body cutting (`> 1.0 px`), soft paw/muzzle over-penetration (`> 1.2 px` on `soft_bones`), contact-beat surface reach (`<= max_gap`, preventing air-boxing), ground clearance, `arena_radius`, shallow waterline (when `water_ok: true`), stage-space planted foot slide (`<= 0.30 px/tick`), and `entry_clip -> duet -> exit_clip` seams.
-  - `--duet --video` renders both partners **solid** (`solid_others=True` in `replay_video.py`) at 60 fps (`SUB = 3`) with red dots on cutting parts.
-  - `verify_animal.py` now runs `duets.py --check` + `clip_check.py <animal> --duet` automatically.
-- **`tools/engine_selftest.py`:** Added `duet_cutting_and_air_gap_are_flagged_and_clean_duet_passes` and `duet_video_recording_matches_checker_placement` — **all 39/39 tests pass**.
+All four ambush/sneak-up duets (**`cub_pounce_tumble`**, **`cub_box_flip`**, **`cub_tail_stalk`**, and **`otter_roll_tangle`**) now start **100% genuinely mid-surprise**:
+- **Zero fake setup turn-around & zero artificial walk-back reset!** Partner B starts **already turned away / broadside** doing a relaxed oblivious behavior (grooming its lifted paw, sniffing grass, scanning the horizon, or grooming along the riverbank), while Partner A sneaks up behind/beside it and both finish naturally facing each other in `idle`.
+- **`otter_rear_spar`** remains a face-to-face mutual nose-poke & rearing patty-cake spar (`water_ok: true`).
 
-### Step 2 — African Lion Cub Duets (`antcolonies:lion_cub`, 0 flags offline)
-- **Files updated/created:**
-  - `tools/lion_anims.py` (`make_cub_duets()`)
-  - `savanna/src/main/resources/assets/antcolonies/animations/entity/lion_cub.animation.json`
-  - `savanna/src/main/resources/assets/antcolonies/body_plans/lion_cub.json` (`"duets"` + `feet_free`/`tuck_ok`/`feet_up_ok`/`switches`)
-  - `savanna/src/main/resources/assets/antcolonies/spots/lion_cub.json` (re-synced via `spots.py write lion_cub`)
-  - `savanna/src/main/resources/assets/antcolonies/duets/lion_cub.json` (baked via `duets.py write lion_cub`)
-- **Clips & Verification (`clip_check.py lion_cub --duet` = `0 flagged`; `clip_check.py lion_cub "duet_*" --switches --fresh` = `0/4 clips, 0/8 switches`):**
+### Lion Cub Duets (`tools/lion_anims.py`, `body_plans/lion_cub.json`, `duets/lion_cub.json`, fp `c10cc7a48fe31ff1`)
+| Duet | Clips (`A` / `B`) | Length | Start Facing (`A` / `B`) | Verified Offline Numbers (`clip_check.py lion_cub --duet`) | Beats (20 tps) |
+|---|---|---|---|---|---|
+| `cub_pounce_tumble` *(Oblivious Paw-Groom Ambush & Roll)* | `duet_pounce_a` / `duet_pounce_b` | `3.50 s` (`70` ticks) | `0°` / `136°` *(anchor on B)* | **0 flagged**; Hard: `0.7 px`; soft: `0.8 px`; `push_down -0.12 px`, `chest_pat -0.30 px`; ground clean; planted feet A `0.00 px`, B `0.00–0.21 px`; seams clean | `pounce_launch@11`, `push_down@19`, `chest_pat@31`, `buck_off@51` |
+| `cub_box_flip` *(Oblivious Grass-Sniff Sneak-Boop & Cat-Bounce)* | `duet_box_a` / `duet_box_b` | `3.50 s` (`70` ticks) | `0°` / `146°` *(anchor on B)* | **0 flagged**; Hard: `0.7 px`; soft: `0.9 px`; `sneak_boop +0.00 px`, `counter_swat -0.93 px`; ground clean; **all 8 planted feet `0.00 px`**; seams clean | `sneak_boop@18`, `cat_boing@23`, `counter_swat@42` |
+| `cub_tail_stalk` *(Oblivious Horizon-Scan & Tail-Tuft Swat)* | `duet_tail_a` / `duet_tail_b` | `3.50 s` (`70` ticks) | `-6°` / `0°` *(anchor on B)* | **0 flagged**; Hard: `0.8 px`; soft: `1.1 px`; `tail_swat +1.17 px`, `payback_boop -0.58 px`; ground clean; **all 8 planted feet `0.00 px`**; seams clean | `tail_swat@19`, `trot_pivot@29`, `payback_boop@44` |
 
-| Duet | Clips (`A` / `B`) | Length | Start/End Gap | Arena Radius | Verified Offline Numbers | Event Beats (20 tps) |
-|---|---|---|---|---|---|---|
-| `cub_pounce_tumble` | `duet_pounce_a` / `duet_pounce_b` | `3.80 s` (`76` ticks) | `36.0 -> 36.0 px` (`2.25 b`) | `38.0 px` (`2.38 b`) | Hard cut: `none`; soft: `0.8 px`; `pin_land` gap `+0.58 px`; ground clean; foot slide `0.00 px/tick` (all 8 paws); seams clean | `pounce_launch@18`, `pin_land@30`, `bunny_kick@43`, `shove_off@58` |
-| `cub_box_flip` | `duet_box_a` / `duet_box_b` | `3.40 s` (`68` ticks) | `35.0 -> 35.0 px` (`2.19 b`) | `38.0 px` (`2.38 b`) | Hard cut: `0.7 px`; soft: `0.8 px`; `paw_box` `+2.92 px`, `shoulder_pat` `+0.94 px`; ground clean; foot slide `0.00 px/tick`; seams clean | `paw_box@16`, `shoulder_pat@39` |
+### African River Otter Duets (`tools/otter_models.py`, `body_plans/otter.json`, `duets/otter.json`, fp `389e1e9cba707d70`)
+| Duet | Clips (`A` / `B`) | Length | Start Facing (`A` / `B`) | Verified Offline Numbers (`clip_check.py otter --duet`) | Beats (20 tps) |
+|---|---|---|---|---|---|
+| `otter_rear_spar` *(`water_ok: true`, face-to-face)* | `duet_rear_a` / `duet_rear_b` | `3.80 s` (`76` ticks) | `0°` / `180°` *(mutual)* | **0 flagged**; Hard: `none`; soft: `none`; `spar_hit_1 +3.43 px`, `patty_cake +1.67 px`; ground clean; waterline `16.12 px >= 11.30 px`; planted feet `0.02–0.29 px`; seams clean | `spar_hit_1@18`, `patty_cake@39` |
+| `otter_roll_tangle` *(Oblivious Riverbank-Groom Ambush & Roll)* | `duet_tangle_a` / `duet_tangle_b` | `3.50 s` (`70` ticks) | `0°` / `126°` *(anchor on B)* | **0 flagged**; Hard: `0.7 px`; soft: `1.1 px`; `push_down +0.58 px`, `tangle_pat +1.47 px`; ground clean (`0.00` floor clip!); planted feet A `0.02–0.03 px`, B `0.00–0.01 px`; seams clean | `push_down@14`, `tangle_pat@30`, `push_up@50` |
 
-- **Note for Claude:** Both cub duets keep claws 100% sheathed (`0.0`) with expressive eyes/ears/tongues and exact `0.0°` `idle` seams. Offline `--duet --video` rendering could not open headless Edge inside Neon's sandbox (`clip_check.py lion_cub --duet --video --cams side,three-quarter,above --slow 2 --fixed`), so please render and visually inspect the mp4s/strips when picking up Step 3/4 (recording accuracy already verified to `0.0000 px`).
+### Offline Verification Summary
+- `clip_check.py lion_cub --duet` -> **0 flagged**; `clip_check.py lion_cub "duet_*" --switches --fresh` -> **0/6 clips, 0/12 switches flagged**
+- `clip_check.py otter --duet` -> **0 flagged**; `clip_check.py otter "duet_*" --switches --fresh` -> **0/4 clips, 0/8 switches flagged**
+- `body_plan.py check` -> **27/27 OK**; `duets.py --check` -> **OK (`otter` 2 duets, `lion_cub` 3 duets)**; `spots.py --check` -> **OK**; `engine_selftest.py duet` -> **all passed**
+
+### Shared Duet Engine Tooling (Step 1, unchanged & verified)
+- `tools/motion_kit.py`, `tools/duets.py`, `tools/body_plan.py`, `tools/anim_lab.py`, `tools/clip_check.py`, `tools/clip_video.py`, `tools/replay_video.py`, `tools/verify_animal.py`, `tools/engine_selftest.py`.
 
 ---
 
@@ -83,11 +82,19 @@ Author two synchronized otter duets in `tools/otter_models.py` (following Rule 5
 - **Safe `Duets.cut()` Interrupt:**
   - Immediately abort if either animal is hurt (`hurtTime > 0`), scared/predator near, dies, unloads, or a ground block breaks under the arena: dismount Partner B onto safe non-colliding ground (`BlockMoves.cut()` pattern), release `Placement`, and let GeckoLib's 4-tick blend ease out into `idle`/`flee`/`hit_recoil`.
 
-### Species Wiring
+### Species Wiring (Clever Anchor-on-Target Sneak-Up Approach!)
+- **Anchor-on-Target rule for ambush duets (when `b[0][2]` is NOT `180°` — i.e., `cub_pounce_tumble` `136°`, `cub_box_flip` `146°`, `cub_tail_stalk` `0°`, and `otter_roll_tangle` `126°`):**
+  - Instead of making Partner B awkwardly walk up face-to-face and turn its back on Partner A, **anchor the stage directly to Partner B's live world position & facing!**
+  - Specifically, given Partner B currently calm/standing/sniffing/grooming at `(bWorldX, stageY, bWorldZ)` with facing `bWorldYaw`, compute:
+    - `stageYaw = Mth.wrapDegrees(bWorldYaw + (float) b[0][2])`
+    - Solve `(stageX, stageZ)` by inverting the World Transform for row `b[0] = [bx0, bz0, byaw0]` so Partner B's current world spot IS `b[0]` with **zero teleport and zero turn**!
+  - Only **Partner A** quietly walks (using `stalk` / slow walk) to the world position & yaw of `a[0]` behind/beside oblivious Partner B. The moment Partner A arrives at `a[0]` (and Partner B hasn't turned toward A or walked off), lock in the duet — Partner B keeps grooming/sniffing/looking away seamlessly right into the surprise pounce/boop/tail-swat, and both finish naturally facing each other in `idle`!
+- **Mutual face-to-face rule (`otter_rear_spar`, where `b[0][2] == 180°`):**
+  - Both otters walk up face-to-face to `start_gap * s / 16.0` on a dry flat bank or 1-deep shallows (spawning water splash particles on sparring beats), supporting both adult+adult (`1.0:1.0`) and pup+pup (`0.55:0.55`).
 - **Lion Cubs (`LionEntity` / `LionGoals.cubPlay`):**
-  - When two nearby calm/resting cubs (same scale) choose to wrestle on a flat pad, both get upright via `ClipMap`, walk to `start_gap * s / 16.0` facing each other, randomly assign roles `A`/`B`, and play `cub_pounce_tumble` or `cub_box_flip` (firing soft kitten squeak/play-growl sounds on `beats`).
+  - When a playful cub spots a calm/standing sibling (same scale) on a flat pad, pick `cub_pounce_tumble`, `cub_box_flip`, or `cub_tail_stalk`, anchor the stage to the oblivious sibling (`B`), have the stalker (`A`) quietly approach `a[0]`, and fire soft kitten squeaks/play-growls on `beats`.
 - **Otters (`OtterEntity.Bout`):**
-  - Replace/upgrade the static `REAR` stage with `otter_rear_spar` (dry bank or 1-deep shallows, spawning water splash particles on sparring beats) and `otter_roll_tangle` (dry flat bank), supporting both adult+adult (`1.0:1.0`) and pup+pup (`0.55:0.55`). Mixed-size mother+pup keeps gentle non-contact play until a dedicated Pass 2 mom+pup duet is authored.
+  - Use `otter_rear_spar` for face-to-face riverbank/shallows sparring and `otter_roll_tangle` (using the Anchor-on-Target sneak-up rule on a dry flat bank). Mixed-size mother+pup keeps gentle non-contact play until a dedicated Pass 2 mom+pup duet is authored.
 
 ### Build Checks, Films & Tests
 - Add Gradle `checkDuetTables` (`python tools/duets.py --check`, alongside `checkSpotTables`).

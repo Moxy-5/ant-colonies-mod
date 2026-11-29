@@ -2857,392 +2857,722 @@ def build_all_clips(raw_bones, kind="male"):
         clips["play_wrestle"] = make_play_wrestle()
         clips["mama_nuzzle"] = make_mama_nuzzle()
 
-        # C4. PLAY-WRESTLING DUETS (2026-11-28) — Synchronized two-cub wrestling in one shared stage frame!
-        # Partner B is evaluated first so Partner A's soft velvet paws (claws 100% sheathed!) solve directly onto
-        # Partner B's actual posed 3D shoulder/chest surface in stage space (zero air-boxing, zero torso cutting).
+        # C4. PLAY-WRESTLING DUETS (2026-11-28, v2 remake) — Lively, bouncy, zero-slide two-cub play wrestling!
+        # Grounded paws stay 100% locked at rest (x, z); all stage travel happens strictly while airborne; soft velvet
+        # paws (claws 0.0) solve directly onto the partner's posed 3D chest surface; active beats every 0.4-0.6s!
         def make_cub_duets():
             DA = -0.85  # LionEntity.Measures.of(CUB).drawAheadPx
 
-            # --- DUET 1: cub_pounce_tumble (3.80 s, 76 ticks) -------------------------------------------------
-            # Beat 1 (0.00..0.90): Cub A butt-wiggle ambush crouch; Cub B curious head-tilt & playful brace (+3 ticks).
-            # Beat 2 (0.90..1.45): Cub A bouncy kitten pounce; Cub B dramatic belly-up side-flop onto grass.
-            # Beat 3 (1.45..2.85): Cub A pins with alternating soft paw-pats & fake scruff-bob; Cub B bunny-kicks & bats.
-            # Beat 4 (2.85..3.80): Cub B cheeky shove -> Cub A startled hop-back; both pop cleanly back to idle.
-            L1, N1 = 3.80, 76
+            # --- DUET 1: cub_pounce_tumble (3.50 s, 70 ticks — Oblivious Paw-Groom Ambush & Flush-on-Grass Roll!) --
+            # Clever genuine sneak-up: Cub B is ALREADY turned broadside (136 deg) casually licking/grooming its lifted
+            # front right paw, completely oblivious! No fake "walk-turn around to expose your flank" setup!
+            # Beat 1 (0.00..0.52): Cub B calmly grooms its lifted front paw; Cub A drops into a low butt-wiggle crouch!
+            # Beat 2 (0.52..0.95): Cub A launches a spring-pounce squarely onto Cub B's broadside shoulder (push_down)!
+            # Beat 3 (0.95..2.42): REAL GRAVITY push-down -> flush-on-grass side roll (-82 deg, ZERO floating!) with
+            #                      Cub B's head & eyes curled back up looking right at Cub A + playful chest pats!
+            # Beat 4 (2.42..3.50): B rolls back to belly FIRST, pushes up, bucks A back, and takes a quick curved
+            #                      4-beat turn-step (136 -> 176 deg) so both cubs finish naturally facing each other!
+            L1, N1 = 3.50, 70
 
             def pounce_path_a(t):
-                # Moves ONLY while airborne (pounce 0.90..1.40 & startled hop-back 2.94..3.46) -> 0.00 px foot slide!
-                go = ease(_clamp((t - 0.90) / 0.50, 0.0, 1.0))
-                back = ease(_clamp((t - 2.94) / 0.52, 0.0, 1.0))
-                w = go * (1.0 - back)
-                return (-2.2 * w, 18.0 + (9.4 - 18.0) * w, 10.0 * w)
+                # Moves ONLY on genuine pounce leap (0.52..0.88) and startled buck-back hop (2.56..3.04)!
+                w_go = ease(_clamp((t - 0.52) / 0.36, 0.0, 1.0))
+                w_bk = ease(_clamp((t - 2.56) / 0.48, 0.0, 1.0))
+                w = w_go * (1.0 - w_bk)
+                return (-2.0 * w, 18.0 + (10.0 - 18.0) * w, 10.0 * w)
 
             def pounce_path_b(t):
-                # Moves ONLY while tumbling into flop (1.00..1.40) & hopping back up (2.98..3.52) -> 0.00 px foot slide!
-                go = ease(_clamp((t - 1.00) / 0.40, 0.0, 1.0))
-                back = ease(_clamp((t - 2.98) / 0.54, 0.0, 1.0))
-                w = go * (1.0 - back)
-                return (3.4 * w, -18.0 + (-12.6 - (-18.0)) * w, 180.0 + (128.0 - 180.0) * w)
+                # Starts ALREADY broadside at (2.6, -12.4, 136 deg) oblivious & grooming — 100% stationary through
+                # grooming, push-down, flush roll & belly push-up (0.00..2.80), then does a snappy curved 40-deg
+                # turn-step (2.80..3.32) to face Cub A cleanly at (2.6, -13.6, 176 deg)!
+                if t < 2.80:
+                    return (2.6, -12.4, 136.0)
+                u = ease(_clamp((t - 2.80) / 0.52, 0.0, 1.0))
+                return (2.6, -12.4 - 1.2 * u, 136.0 + 40.0 * u)
 
-            def pose_pounce_b(t):
-                # Curious tilt (0.15..0.95), dramatic belly-up side-flop onto right flank (-rz lifts +x left flank UP!),
-                # cheeky hind-paw shove (2.78..3.04), hop-up back to idle (2.98..3.52)
-                curious = pulse(t, 0.14, 0.22, 0.42, 0.22)
-                brace = pulse(t, 0.70, 0.14, 0.14, 0.12)
-                flop = _kscal(t, ((0.0, 0.0), (1.00, 0.0), (1.40, 1.0), (2.96, 1.0), (3.44, 0.0), (L1, 0.0)))
-                hop_in = math.sin(math.pi * _clamp((t - 1.00) / 0.40, 0.0, 1.0)) if 1.00 <= t <= 1.40 else 0.0
-                hop_up = math.sin(math.pi * _clamp((t - 2.98) / 0.54, 0.0, 1.0)) if 2.98 <= t <= 3.52 else 0.0
-                shove = pulse(t, 2.78, 0.10, 0.06, 0.14)
-                wiggle = flop * math.sin(2.0 * math.pi * (t - 1.40) * 1.6)
-                kick_l = flop * math.sin(2.0 * math.pi * (t - 1.45) * 3.4)
-                kick_r = flop * math.sin(2.0 * math.pi * (t - 1.45) * 3.4 + math.pi)
-                bat_l = flop * math.sin(2.0 * math.pi * (t - 1.50) * 2.2)
-                bat_r = flop * math.sin(2.0 * math.pi * (t - 1.50) * 2.2 + math.pi * 0.85)
-                # -rz rolls onto RIGHT flank (-x down, +x left flank facing SKY) so right ribs rest cozily at y >= +1 px!
-                dy = -0.18 * sc - 1.4 * sc * brace - 2.7 * sc * flop + 3.6 * sc * hop_in + 3.8 * sc * hop_up
-                body_roll = -64.0 * flop + 4.0 * wiggle
-                body_p = 7.0 * brace - 6.0 * flop + 8.0 * hop_in - 8.0 * hop_up
+            # 4-beat world-locked stepping plan for Cub B's quick end turn-step (2.80..3.32) to face Cub A.
+            _CUB_B_STEPS = {
+                "br": [(2.80, 2.98, 3.08), (3.08, 3.24, 3.32)],
+                "fr": [(2.86, 3.04, 3.14), (3.14, 3.28, 3.32)],
+                "bl": [(2.92, 3.10, 3.20), (3.16, 3.30, 3.32)],
+                "fl": [(2.98, 3.16, 3.26), (3.20, 3.32, 3.32)],
+            }
+
+            def _cub_b_rest(tag):
+                return list(rig.fore[tag]["wr"]) if tag in ("fl", "fr") else list(rig.hind[tag]["an"])
+
+            def _cub_b_foot_world(tag, t_pose):
+                bx, bz, byaw = pounce_path_b(t_pose)
+                rp = _cub_b_rest(tag)
+                return stage_to_world((bx, bz), byaw, [rp[0], 0.0, rp[2]], 1.0, DA)
+
+            def _cub_b_step_target(tag, t):
+                bx, bz, byaw = pounce_path_b(t)
+                rp = _cub_b_rest(tag)
+                w_cur = _cub_b_foot_world(tag, 0.0)
+                lift = 0.0
+                for t0, t1, t_land in _CUB_B_STEPS[tag]:
+                    w_nxt = _cub_b_foot_world(tag, t_land)
+                    if t < t0:
+                        break
+                    if t <= t1:
+                        u_sw = _clamp((t - t0) / max(1e-6, t1 - t0), 0.0, 1.0)
+                        ue = ease(_clamp((u_sw - 0.18) / 0.64, 0.0, 1.0))
+                        w_cur = [w_cur[k] * (1.0 - ue) + w_nxt[k] * ue for k in range(3)]
+                        lift = math.sin(math.pi * u_sw)
+                        break
+                    w_cur = w_nxt
+                loc = world_to_stage((bx, bz), byaw, w_cur, 1.0, DA)
+                return [loc[0], rp[1] + 2.6 * sc * lift, loc[2]], lift
+
+            def torso_pounce_b(t):
+                # Oblivious paw-grooming right from t=0 (smoothly from idle), then startled glance right before impact!
+                groom = _kscal(t, ((0.0, 0.0), (0.14, 1.0), (0.56, 1.0), (0.70, 0.0), (L1, 0.0)))
+                lick = groom * max(0.0, math.sin(2.0 * math.pi * (t - 0.14) * 3.2))
+                brace = pulse(t, 0.68, 0.08, 0.12, 0.10)
+                # REAL GRAVITY: On exact impact (0.86..1.10), drop straight down to grass (drop=1.0, dy=-4.15).
+                # ONLY AFTER belly is down on grass (1.14..1.44) roll sideways -82 deg flush ON the grass (roll_w=1.0).
+                # To stand up: unroll back to belly FIRST (2.12..2.42), THEN push straight up off grass (2.46..2.78)!
+                drop = _kscal(t, ((0.0, 0.0), (0.86, 0.0), (1.10, 1.0), (2.46, 1.0), (2.78, 0.0), (L1, 0.0)))
+                roll_w = _kscal(t, ((0.0, 0.0), (1.14, 0.0), (1.44, 1.0), (2.12, 1.0), (2.42, 0.0), (L1, 0.0)))
+                heave = pulse(t, 2.44, 0.10, 0.08, 0.16)
+                turn_end = pulse(t, 2.78, 0.10, 0.34, 0.14)
+                lead_end = pulse(t, 2.74, 0.10, 0.30, 0.16)
+                wiggle = roll_w * math.sin(2.0 * math.pi * (t - 1.36) * 2.4)
+                bat_l = roll_w * math.sin(2.0 * math.pi * (t - 1.38) * 3.0)
+                bat_r = roll_w * math.sin(2.0 * math.pi * (t - 1.38) * 3.0 + math.pi * 0.85)
+                kick_l = roll_w * math.sin(2.0 * math.pi * (t - 1.38) * 4.0)
+                kick_r = roll_w * math.sin(2.0 * math.pi * (t - 1.38) * 4.0 + math.pi)
+                w_bob = turn_end * 0.24 * math.sin(4.0 * math.pi * (t - 2.80) / 0.52)
+
+                dy = (-0.18 * sc - 0.55 * sc * groom - 0.45 * sc * turn_end + w_bob * sc - 1.0 * sc * brace
+                      - 4.15 * sc * drop - 0.65 * sc * roll_w + 1.2 * sc * heave)
+                body_p = (4.0 * groom - 2.0 * turn_end + 5.0 * brace + 4.0 * drop * (1.0 - roll_w) - 4.0 * roll_w
+                          - 12.0 * heave)
+                body_y = 6.0 * roll_w + 4.0 * wiggle
+                body_r = 4.0 * groom + 3.5 * turn_end - 82.0 * roll_w + 4.0 * wiggle
                 p = {
                     "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-                    "body": {"position": [0.0, dy, 0.0], "rotation": [body_p, 6.0 * flop + 4.0 * wiggle, body_roll]},
-                    "chest": {"rotation": [-4.0 * flop + 4.0 * brace, -6.0 * flop + 4.0 * bat_l, 6.0 * flop]},
-                    "waist": {"rotation": [-5.0 * flop - 4.0 * brace, -6.0 * wiggle, 8.0 * flop]},
-                    "hips": {"rotation": [-6.0 * flop + 10.0 * shove, -8.0 * wiggle, 10.0 * flop]},
-                    "neck": {"rotation": [8.0 * curious - 8.0 * flop, -12.0 * flop, 24.0 * flop + 12.0 * curious]},
-                    "head": {"rotation": [-6.0 * curious - 10.0 * flop, -14.0 * flop + 6.0 * bat_l, 26.0 * flop + 18.0 * curious]},
-                    "jaw": {"rotation": [22.0 * flop + 6.0 * abs(bat_l) + 6.0 * brace, 0.0, 0.0]},
-                    "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [6.0 * flop, 0.0, 0.0]},
-                    "tongue_tip": {"rotation": [12.0 * flop, 0.0, 0.0]},
-                    "ear_left": {"rotation": [-10.0 * flop + 8.0 * curious, -10.0 * flop, -12.0 * flop + 10.0 * curious]},
-                    "ear_right": {"rotation": [-8.0 * flop - 6.0 * curious, 12.0 * flop, 12.0 * flop - 8.0 * curious]},
+                    "body": {"position": [0.0, dy, 0.0], "rotation": [body_p, body_y, body_r]},
+                    "chest": {"rotation": [5.0 * groom + 4.0 * brace + 8.0 * roll_w - 6.0 * heave,
+                                           8.0 * groom - 10.0 * turn_end - 14.0 * roll_w + 4.0 * bat_l, 4.0 * roll_w]},
+                    "waist": {"rotation": [-3.0 * groom - 4.0 * brace - 4.0 * roll_w + 6.0 * heave,
+                                           -8.0 * turn_end - 5.0 * wiggle, 5.0 * roll_w]},
+                    "hips": {"rotation": [-3.0 * groom - 5.0 * brace - 4.0 * roll_w + 8.0 * heave,
+                                          -6.0 * turn_end - 6.0 * wiggle, 6.0 * roll_w]},
+                    "neck": {"rotation": [20.0 * groom - 6.0 * lick - 6.0 * drop * (1.0 - roll_w) + 14.0 * roll_w + 8.0 * heave,
+                                          12.0 * groom - 14.0 * lead_end - 14.0 * brace - 22.0 * roll_w,
+                                          6.0 * groom - 5.0 * lead_end + 18.0 * roll_w]},
+                    "head": {"rotation": [16.0 * groom - 8.0 * lick - 6.0 * drop * (1.0 - roll_w) + 16.0 * roll_w,
+                                          14.0 * groom - 18.0 * lead_end - 18.0 * brace - 26.0 * roll_w + 6.0 * bat_l,
+                                          8.0 * groom - 6.0 * lead_end + 20.0 * roll_w]},
+                    "jaw": {"rotation": [14.0 * lick + 20.0 * roll_w + 6.0 * abs(bat_l) + 12.0 * drop * (1.0 - roll_w) + 16.0 * heave, 0.0, 0.0]},
+                    "tongue": {"position": [0.0, -0.05 * sc * lick, -1.6 * sc * lick], "rotation": [12.0 * lick + 5.0 * max(roll_w, heave), 0.0, 0.0]},
+                    "tongue_tip": {"rotation": [18.0 * lick + 10.0 * max(roll_w, heave), 0.0, 0.0]},
+                    "ear_left": {"rotation": [-6.0 * groom - 10.0 * roll_w, -8.0 * roll_w, -8.0 * groom - 10.0 * roll_w]},
+                    "ear_right": {"rotation": [-6.0 * groom - 8.0 * roll_w, 10.0 * roll_w, 8.0 * groom + 10.0 * roll_w]},
                 }
-                blink_b = pulse(t, 1.95, 0.06, 0.04, 0.08)
-                rig.set_eyes(p, blink=0.85 * blink_b, wide=0.85 * max(curious, flop), pupil_scale=1.36,
-                             brow_y=0.22 * curious + 0.14 * flop, look_x=-0.14 * flop)
-                targs = rest_targets(x_pad=0.5 * brace)
-                fb_f = _kscal(t, ((0.0, 0.0), (0.98, 0.0), (1.10, 1.0), (3.16, 1.0), (3.46, 0.0), (L1, 0.0)))
-                fb_b = _kscal(t, ((0.0, 0.0), (1.00, 0.0), (1.14, 1.0), (3.14, 1.0), (3.46, 0.0), (L1, 0.0)))
-                # Front paws: fl raised UP & slightly OUTWARD (+yaw/+roll away from A's head!) waving playfully in clear air!
+                st = (groom, lick, brace, drop, roll_w, heave, turn_end, lead_end, wiggle, bat_l, bat_r, kick_l, kick_r)
+                return p, st
+
+            def frame_pounce_b(i, t):
+                p, st = torso_pounce_b(t)
+                groom, lick, brace, drop, roll_w, heave, turn_end, lead_end, wiggle, bat_l, bat_r, kick_l, kick_r = st
+                blink_b = pulse(t, 0.34, 0.08, 0.06, 0.08) + pulse(t, 1.68, 0.06, 0.04, 0.08) + pulse(t, 2.86, 0.06, 0.04, 0.08)
+                rig.set_eyes(p, blink=0.85 * min(1.0, blink_b), squint=0.45 * groom,
+                             wide=0.90 * max(brace, drop, heave),
+                             pupil_scale=1.38, brow_y=0.20 * max(brace, drop, heave),
+                             look_x=-0.38 * roll_w - 0.20 * brace, look_y=-0.16 * groom + 0.14 * roll_w)
+                targs = {}
+                fb_f = _kscal(t, ((0.0, 0.0), (0.98, 0.0), (1.18, 1.0), (2.38, 1.0), (2.60, 0.0), (L1, 0.0)))
+                fb_b = _kscal(t, ((0.0, 0.0), (1.04, 0.0), (1.24, 1.0), (2.32, 1.0), (2.54, 0.0), (L1, 0.0)))
+                fl_pos, fl_lift = _cub_b_step_target("fl", t)
+                fr_pos, fr_lift = _cub_b_step_target("fr", t)
+                bl_pos, bl_lift = _cub_b_step_target("bl", t)
+                br_pos, br_lift = _cub_b_step_target("br", t)
+                # Lift front right paw smoothly up toward lowered muzzle during oblivious paw-grooming (0.00..0.70)!
+                fr_groom = [fr_pos[0] + 0.6 * sc * groom, fr_pos[1] + 4.4 * sc * groom + 0.4 * sc * lick, fr_pos[2] - 2.6 * sc * groom]
                 targs["fl"] = {
-                    "pos": [targs["fl"]["pos"][0], targs["fl"]["pos"][1] + 3.8 * sc * (hop_in + hop_up), targs["fl"]["pos"][2]],
-                    "fk": ([-56.0 * flop + 12.0 * bat_l, 28.0 * flop, 28.0 * flop],
-                           [56.0 * flop + 12.0 * bat_l, 14.0 * flop, 0.0],
-                           [24.0 * flop + 8.0 * bat_l, 0.0, 0.0]),
+                    "pos": fl_pos,
+                    "toe": 20.0 * fl_lift,
+                    "fk": ([-82.0 + 18.0 * roll_w + 14.0 * bat_l, 10.0 + 16.0 * roll_w, 6.0 + 22.0 * roll_w],
+                           [18.0 + 38.0 * roll_w + 14.0 * bat_l, 12.0 * roll_w, 0.0],
+                           [14.0 + 12.0 * roll_w + 10.0 * bat_l, 0.0, 0.0]),
                     "fk_blend": fb_f,
                 }
                 targs["fr"] = {
-                    "pos": [targs["fr"]["pos"][0], targs["fr"]["pos"][1] + 4.4 * sc * (hop_in + hop_up), targs["fr"]["pos"][2]],
-                    "fk": ([-84.0 * flop + 14.0 * bat_r, -16.0 * flop, -30.0 * flop],
-                           [60.0 * flop + 14.0 * bat_r, -12.0 * flop, 0.0],
-                           [30.0 * flop + 10.0 * bat_r, 0.0, 0.0]),
+                    "pos": fr_groom,
+                    "toe": 20.0 * fr_lift,
+                    "paw_local": [36.0, -14.0, 10.0],
+                    "paw_blend": groom,
+                    "fk": ([-82.0 - 22.0 * roll_w + 10.0 * bat_r, -8.0 - 10.0 * roll_w, -8.0 - 48.0 * roll_w],
+                           [18.0 + 74.0 * roll_w + 10.0 * bat_r, -12.0 * roll_w, 0.0],
+                           [14.0 + 20.0 * roll_w, 0.0, 0.0]),
                     "fk_blend": fb_f,
                 }
-                # Hind paws: rapid adorable kitten bunny-kicks (br is lower right -> tucked up clearly off grass!)
                 targs["bl"] = {
-                    "pos": [targs["bl"]["pos"][0], targs["bl"]["pos"][1] + 2.6 * sc * (hop_in + hop_up), targs["bl"]["pos"][2]],
-                    "hock": _clamp(rig.hind["bl"]["rest_hock"] + 16.0 * brace, 12.0, 52.0),
-                    "fk": ([-54.0 * flop + 20.0 * kick_l - 20.0 * shove, -10.0 * flop, -16.0 * flop],
-                           [62.0 * flop - 18.0 * kick_l - 16.0 * shove, 0.0, 0.0],
-                           [-38.0 * flop + 14.0 * kick_l + 12.0 * shove, 0.0, 0.0],
-                           [24.0 * flop + 10.0 * kick_l, 0.0, 0.0]),
+                    "pos": bl_pos,
+                    "toe": 20.0 * bl_lift,
+                    "hock": _clamp(rig.hind["bl"]["rest_hock"] + 14.0 * bl_lift + 16.0 * brace + 24.0 * drop * (1.0 - roll_w), 12.0, 56.0),
+                    "fk": ([-52.0 + 22.0 * kick_l, -10.0, -16.0],
+                           [62.0 - 18.0 * kick_l, 0.0, 0.0],
+                           [-38.0 + 14.0 * kick_l, 0.0, 0.0],
+                           [24.0 + 10.0 * kick_l, 0.0, 0.0]),
                     "fk_blend": fb_b,
                 }
                 targs["br"] = {
-                    "pos": [targs["br"]["pos"][0], targs["br"]["pos"][1] + 2.6 * sc * (hop_in + hop_up), targs["br"]["pos"][2]],
-                    "hock": _clamp(rig.hind["br"]["rest_hock"] + 16.0 * brace, 12.0, 52.0),
-                    "fk": ([-68.0 * flop + 16.0 * kick_r - 18.0 * shove, -14.0 * flop, -28.0 * flop],
-                           [72.0 * flop - 16.0 * kick_r - 14.0 * shove, 0.0, 0.0],
-                           [-44.0 * flop + 12.0 * kick_r + 10.0 * shove, 0.0, 0.0],
-                           [28.0 * flop + 10.0 * kick_r, 0.0, 0.0]),
+                    "pos": br_pos,
+                    "toe": 20.0 * br_lift,
+                    "hock": _clamp(rig.hind["br"]["rest_hock"] + 14.0 * br_lift + 16.0 * brace + 24.0 * drop * (1.0 - roll_w), 12.0, 56.0),
+                    "fk": ([-78.0 + 12.0 * kick_r, -16.0, -46.0],
+                           [84.0 - 12.0 * kick_r, 0.0, 0.0],
+                           [-52.0 + 10.0 * kick_r, 0.0, 0.0],
+                           [30.0, 0.0, 0.0]),
                     "fk_blend": fb_b,
                 }
                 rig.solve_legs(p, targs)
-                rig.set_claws(p, fl=0.0, fr=0.0, bl=0.0, br=0.0)  # 100% soft velvet play mittens!
-                # Tail lifted comfortably off the grass while rolled!
-                return p, 48.0 * curious + 46.0 * flop, 22.0 * wiggle + 14.0 * curious, 0.0, [0.0, 0.0, 0.0]
-
-            def frame_pounce_b(i, t):
-                return pose_pounce_b(t)
+                rig.set_claws(p, fl=0.0, fr=0.0, bl=0.0, br=0.0)
+                return p, 22.0 * groom + 44.0 * brace + 52.0 * roll_w + 38.0 * heave, 12.0 * groom * math.sin(2.0 * math.pi * t * 1.4) + 20.0 * wiggle - 16.0 * turn_end, 0.0, [0.0, 0.0, 0.0]
 
             def frame_pounce_a(i, t):
-                # Evaluate Partner B's actual posed chest & shoulder in Stage Space for exact soft-paw contact!
-                pb, _, _, _, _ = pose_pounce_b(t)
+                pb, _ = torso_pounce_b(t)
                 mb, ob = rig.fk_world(pb, ("root", "body", "chest", "waist", "hips", "neck", "head"))
                 xb, zb, yb = pounce_path_b(t)
                 xa, za, ya = pounce_path_a(t)
-                # Partner B's upper-left chest/shoulder surface (facing UP after -64 deg roll! +2.7 stand_off accounts for 1.85 px paw thickness)
-                b_sh_l = rig.world_pt(mb, ob, "chest", [4.1, 10.8, -5.2])
-                b_sh_r = rig.world_pt(mb, ob, "chest", [4.1, 10.8, -8.6])
-                st_fl = surface_target(stage_to_world((xb, zb), yb, b_sh_l, 1.0, DA), (0.0, 1.0, 0.0), 2.1)
-                st_fr = surface_target(stage_to_world((xb, zb), yb, b_sh_r, 1.0, DA), (0.0, 1.0, 0.0), 2.1)
-                loc_fl = world_to_stage((xa, za), ya, st_fl, 1.0, DA)
-                loc_fr = world_to_stage((xa, za), ya, st_fr, 1.0, DA)
+                roll_b = _kscal(t, ((0.0, 0.0), (1.14, 0.0), (1.44, 1.0), (2.12, 1.0), (2.42, 0.0), (L1, 0.0)))
+                b_pt_l = [4.0 * roll_b + 2.2 * (1.0 - roll_b), 10.2 * roll_b + 12.6 * (1.0 - roll_b), -5.0]
+                b_pt_r = [4.0 * roll_b - 2.2 * (1.0 - roll_b), 10.2 * roll_b + 12.6 * (1.0 - roll_b), -8.2]
+                loc_fl = world_to_stage((xa, za), ya, surface_target(stage_to_world((xb, zb), yb, rig.world_pt(mb, ob, "chest", b_pt_l), 1.0, DA), (0.0, 1.0, 0.0), 1.8), 1.0, DA)
+                loc_fr = world_to_stage((xa, za), ya, surface_target(stage_to_world((xb, zb), yb, rig.world_pt(mb, ob, "chest", b_pt_r), 1.0, DA), (0.0, 1.0, 0.0), 1.8), 1.0, DA)
 
-                crouch = _kscal(t, ((0.0, 0.0), (0.18, 1.0), (0.82, 1.0), (0.94, 0.0), (L1, 0.0)))
-                wig_env = pulse(t, 0.22, 0.08, 0.48, 0.10)
-                wig = wig_env * math.sin(2.0 * math.pi * (t - 0.22) * 5.0)
-                u_p = _clamp((t - 0.90) / 0.50, 0.0, 1.0)
-                pounce_arc = math.sin(math.pi * u_p) if 0.90 <= t <= 1.40 else 0.0
-                pin = _kscal(t, ((0.0, 0.0), (1.30, 0.0), (1.46, 1.0), (2.86, 1.0), (2.98, 0.0), (L1, 0.0)))
-                u_b = _clamp((t - 2.94) / 0.52, 0.0, 1.0)
-                back_arc = math.sin(math.pi * u_b) if 2.94 <= t <= 3.46 else 0.0
-                land_b = pulse(t, 3.42, 0.06, 0.04, 0.20)
-                pat_l = pin * max(0.0, math.sin(2.0 * math.pi * (t - 1.50) * 2.2))
-                pat_r = pin * max(0.0, math.sin(2.0 * math.pi * (t - 1.50) * 2.2 + math.pi))
-                nip_bob = pulse(t, 1.88, 0.14, 0.10, 0.18)
+                crouch = _kscal(t, ((0.0, 0.0), (0.12, 1.0), (0.44, 1.0), (0.54, 0.0), (L1, 0.0)))
+                wig_env = pulse(t, 0.14, 0.06, 0.24, 0.08)
+                wig = wig_env * math.sin(2.0 * math.pi * (t - 0.14) * 5.8)
+                pounce_arc = math.sin(math.pi * _clamp((t - 0.52) / 0.36, 0.0, 1.0)) if 0.52 <= t <= 0.88 else 0.0
+                pin = _kscal(t, ((0.0, 0.0), (0.82, 0.0), (0.92, 1.0), (2.46, 1.0), (2.58, 0.0), (L1, 0.0)))
+                push_down = pulse(t, 0.86, 0.10, 0.16, 0.16)
+                pat_l = pin * (1.0 - push_down) * max(0.0, math.sin(2.0 * math.pi * (t - 1.18) * 2.6))
+                pat_r = pin * (1.0 - push_down) * max(0.0, math.sin(2.0 * math.pi * (t - 1.18) * 2.6 + math.pi))
+                nip_bob = pulse(t, 1.60, 0.12, 0.08, 0.14)
+                hop_bk = math.sin(math.pi * _clamp((t - 2.56) / 0.48, 0.0, 1.0)) if 2.56 <= t <= 3.04 else 0.0
+                bow_end = pulse(t, 3.02, 0.08, 0.18, 0.18)
+                bounce = pin * 0.45 * math.sin(2.0 * math.pi * (t - 1.18) * 2.6)
 
-                dy = (-0.18 * sc - 3.2 * sc * crouch + 7.2 * sc * pounce_arc
-                      - 0.6 * sc * pin + 0.5 * sc * nip_bob + 5.6 * sc * back_arc - 1.4 * sc * land_b)
-                body_p = (10.0 * crouch - 16.0 * math.sin(math.pi * _clamp((t - 0.90) / 0.28, 0.0, 1.0))
-                          + 10.0 * math.sin(math.pi * _clamp((t - 1.18) / 0.22, 0.0, 1.0))
-                          - 10.0 * pin + 12.0 * back_arc + 4.0 * land_b)
+                dy = (-0.18 * sc - 2.9 * sc * crouch + 6.8 * sc * pounce_arc
+                      - 0.8 * sc * pin - 1.4 * sc * push_down + bounce * sc + 0.4 * sc * nip_bob
+                      + 4.8 * sc * hop_bk - 2.4 * sc * bow_end)
+                body_p = (11.0 * crouch - 16.0 * math.sin(math.pi * _clamp((t - 0.52) / 0.20, 0.0, 1.0))
+                          + 10.0 * math.sin(math.pi * _clamp((t - 0.72) / 0.16, 0.0, 1.0))
+                          + 8.0 * push_down - 6.0 * pin * (1.0 - push_down)
+                          + 10.0 * hop_bk + 10.0 * bow_end)
                 p = {
                     "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-                    "body": {"position": [0.4 * sc * wig, dy, 0.0], "rotation": [body_p, 4.0 * wig, 5.0 * wig + 3.0 * (pat_l - pat_r)]},
-                    "chest": {"rotation": [8.0 * crouch - 8.0 * pounce_arc - 4.0 * pin + 6.0 * nip_bob, -4.0 * wig + 6.0 * (pat_l - pat_r), -3.0 * wig]},
-                    "waist": {"rotation": [-5.0 * crouch + 10.0 * pounce_arc + 6.0 * pin, 16.0 * wig, 10.0 * wig]},
-                    "hips": {"rotation": [-6.0 * crouch + 8.0 * pounce_arc + 6.0 * pin, 20.0 * wig, 12.0 * wig]},
-                    "neck": {"rotation": [12.0 * crouch - 4.0 * pounce_arc + 14.0 * pin + 12.0 * nip_bob, -5.0 * wig, -6.0 * nip_bob]},
-                    "head": {"rotation": [-20.0 * crouch + 4.0 * pounce_arc + 16.0 * pin + 14.0 * nip_bob - 8.0 * back_arc,
-                                          -4.0 * wig + 8.0 * (pat_l - pat_r), 8.0 * nip_bob]},
-                    "jaw": {"rotation": [22.0 * pounce_arc + 18.0 * pin + 12.0 * nip_bob + 14.0 * back_arc, 0.0, 0.0]},
-                    "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [5.0 * pin, 0.0, 0.0]},
-                    "tongue_tip": {"rotation": [10.0 * pin, 0.0, 0.0]},
-                    "ear_left": {"rotation": [12.0 * crouch - 8.0 * pounce_arc - 12.0 * back_arc, 12.0 * crouch, 8.0 * crouch - 14.0 * back_arc]},
-                    "ear_right": {"rotation": [12.0 * crouch - 8.0 * pounce_arc - 12.0 * back_arc, -12.0 * crouch, -8.0 * crouch + 14.0 * back_arc]},
+                    "body": {"position": [0.4 * sc * wig, dy, 0.0], "rotation": [body_p, 5.0 * wig, 6.0 * wig + 4.0 * (pat_l - pat_r)]},
+                    "chest": {"rotation": [9.0 * crouch - 8.0 * pounce_arc + 6.0 * push_down - 3.0 * pin + 7.0 * nip_bob + 8.0 * bow_end,
+                                           -5.0 * wig + 8.0 * (pat_l - pat_r), -4.0 * wig]},
+                    "waist": {"rotation": [-6.0 * crouch + 10.0 * pounce_arc + 5.0 * pin - 5.0 * bow_end, 18.0 * wig, 11.0 * wig]},
+                    "hips": {"rotation": [-6.0 * crouch + 8.0 * pounce_arc + 5.0 * pin - 5.0 * bow_end, 22.0 * wig, 12.0 * wig]},
+                    "neck": {"rotation": [12.0 * crouch - 4.0 * pounce_arc + 14.0 * pin + 12.0 * nip_bob + 10.0 * bow_end, -5.0 * wig, -6.0 * nip_bob]},
+                    "head": {"rotation": [-20.0 * crouch + 4.0 * pounce_arc + 16.0 * pin + 14.0 * nip_bob - 10.0 * hop_bk - 14.0 * bow_end,
+                                          -4.0 * wig + 10.0 * (pat_l - pat_r), 8.0 * nip_bob]},
+                    "jaw": {"rotation": [22.0 * pounce_arc + 18.0 * pin + 12.0 * nip_bob + 18.0 * hop_bk + 12.0 * bow_end, 0.0, 0.0]},
+                    "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [5.0 * max(pin, bow_end), 0.0, 0.0]},
+                    "tongue_tip": {"rotation": [10.0 * max(pin, bow_end), 0.0, 0.0]},
+                    "ear_left": {"rotation": [12.0 * crouch - 8.0 * pounce_arc - 14.0 * hop_bk + 8.0 * bow_end, 12.0 * crouch, 8.0 * crouch - 12.0 * hop_bk]},
+                    "ear_right": {"rotation": [12.0 * crouch - 8.0 * pounce_arc - 14.0 * hop_bk + 8.0 * bow_end, -12.0 * crouch, -8.0 * crouch + 12.0 * hop_bk]},
                 }
-                blink_a = pulse(t, 2.38, 0.06, 0.04, 0.08)
-                rig.set_eyes(p, blink=0.85 * blink_a, wide=0.92 * max(crouch, pounce_arc, back_arc),
-                             pupil_scale=1.36, brow_y=0.22 * max(crouch, back_arc))
-                targs = rest_targets(x_pad=0.7 * max(crouch, land_b))
+                blink_a = pulse(t, 1.95, 0.06, 0.04, 0.08) + pulse(t, 3.15, 0.06, 0.04, 0.08)
+                rig.set_eyes(p, blink=0.85 * min(1.0, blink_a), wide=0.92 * max(crouch, pounce_arc, hop_bk, bow_end),
+                             pupil_scale=1.38, brow_y=0.22 * max(crouch, hop_bk))
+                targs = rest_targets(x_pad=0.0)
+                air = max(pounce_arc, hop_bk)
                 for tag, loc, pat in (("fl", loc_fl, pat_l), ("fr", loc_fr, pat_r)):
                     w = rig.fore[tag]["wr"]
                     s_sign = rig.fore[tag]["side"]
-                    # Blend cleanly from crouch -> pounce arc -> Partner B's posed shoulder surface -> back-hop!
-                    base_p = [w[0] + s_sign * (0.8 * crouch + 1.4 * pounce_arc + 1.0 * back_arc) * sc,
-                              w[1] + 5.8 * sc * pounce_arc + 4.4 * sc * back_arc,
-                              w[2] - (1.4 * crouch + 5.4 * pounce_arc - 1.2 * back_arc) * sc]
-                    # Keep paw target cleanly below shoulder height (<= 8.8 px) and use local paw pitch during pin
-                    # so foreleg IK stays far from Euler gimbal lock (zero 180-deg wrist flips!).
-                    x_lo, x_hi = (w[0] - 2.0, w[0] + 3.6) if s_sign > 0 else (w[0] - 3.6, w[0] + 2.0)
+                    base_p = [w[0] + s_sign * 1.1 * air * sc, w[1] + 5.6 * sc * air, w[2] - 4.0 * sc * pounce_arc + 1.4 * sc * hop_bk]
+                    x_lo, x_hi = (w[0] - 2.4, w[0] + 3.8) if s_sign > 0 else (w[0] - 3.8, w[0] + 2.4)
                     pin_p = [_clamp(loc[0], x_lo, x_hi),
-                             _clamp(loc[1] + 1.8 * pat, 4.4, 8.8),
-                             _clamp(loc[2], w[2] - 7.0, w[2] + 1.5)]
+                             _clamp(loc[1] + 1.8 * pat, 2.8, 8.8),
+                             _clamp(loc[2], w[2] - 7.4, w[2] + 1.5)]
                     targs[tag] = {
                         "pos": [base_p[k] * (1.0 - pin) + pin_p[k] * pin for k in range(3)],
-                        "toe": 20.0 * max(pounce_arc, back_arc),
-                        "paw_local": [24.0 + 12.0 * pat, 0.0, 0.0],
+                        "toe": 22.0 * air,
+                        "paw_local": [26.0 + 14.0 * pat, 0.0, 0.0],
                         "paw_blend": pin,
                         "pole": [s_sign * 0.45, 0.05, 0.90],
                     }
                 for tag in ("bl", "br"):
                     a = rig.hind[tag]["an"]
-                    s_sign = rig.hind[tag]["side"]
-                    air = max(pounce_arc, back_arc)
                     targs[tag] = {
-                        "pos": [a[0] + s_sign * (0.6 * crouch + 0.8 * pin) * sc,
-                                a[1] + 5.0 * sc * pounce_arc + 4.8 * sc * back_arc,
-                                a[2] + (1.2 * crouch + 4.4 * pounce_arc - 1.6 * back_arc) * sc],
+                        "pos": [a[0], a[1] + 4.8 * sc * air, a[2] + 3.2 * sc * pounce_arc - 1.4 * sc * hop_bk],
                         "toe": 24.0 * air,
-                        "hock": _clamp(rig.hind[tag]["rest_hock"] + 20.0 * crouch + 10.0 * pin, 12.0, 56.0),
+                        "hock": _clamp(rig.hind[tag]["rest_hock"] + 20.0 * crouch + 12.0 * pin + 16.0 * bow_end, 12.0, 56.0),
                     }
                 rig.solve_legs(p, targs)
                 rig.set_claws(p, fl=0.0, fr=0.0, bl=0.0, br=0.0)
-                return p, 52.0 * crouch + 46.0 * pin + 34.0 * back_arc, 30.0 * wig + 18.0 * (pat_l - pat_r), -4.0 * pounce_arc, [0.0, 0.0, 0.0]
+                return p, 54.0 * crouch + 48.0 * pin + 38.0 * hop_bk + 48.0 * bow_end, 32.0 * wig + 20.0 * (pat_l - pat_r), -4.0 * pounce_arc, [0.0, 0.0, 0.0]
 
-            duet_pounce_b = _bake_clip(rig, L1, N1, frame_pounce_b, loop=False, tail_lag=0.06, mane_lag=0.06)
+            duet_pounce_b = _bake_clip(rig, L1, N1, frame_pounce_b, loop=False, tail_lag=0.055, mane_lag=0.055)
             duet_pounce_b["timeline"] = {"0.0": stage_note(L1, pounce_path_b)}
             duet_pounce_a = _bake_clip(rig, L1, N1, frame_pounce_a, loop=False, tail_lag=0.055, mane_lag=0.055)
             duet_pounce_a["timeline"] = {"0.0": stage_note(L1, pounce_path_a)}
 
-            # --- DUET 2: cub_box_flip (3.40 s, 68 ticks) ------------------------------------------------------
-            # Beat 1 (0.00..0.65): Both cubs hop slightly closer & rear up onto hind paws (staggered 3 ticks!).
-            # Beat 2 (0.65..1.55): Alternating soft-mitten boxing swats & playful ducks (zero air-boxing!).
-            # Beat 3 (1.55..2.65): Cub A drops in with a playful shoulder nudge; Cub B flops onto side waving paws.
-            # Beat 4 (2.65..3.40): Both hop cleanly back to starting stance & settle to exact idle.
-            L2, N2 = 3.40, 68
+            # Shared curved-walk & natural spine-curving helpers for all Lion Cub duets (zero chess-piece movement!)
+            def _make_step_walker(path_fn, steps_map, lift_h=2.6):
+                def _rest(tag):
+                    return list(rig.fore[tag]["wr"]) if tag in ("fl", "fr") else list(rig.hind[tag]["an"])
+                def _foot_w(tag, tp):
+                    bx, bz, byaw = path_fn(tp)
+                    rp = _rest(tag)
+                    return stage_to_world((bx, bz), byaw, [rp[0], 0.0, rp[2]], 1.0, DA)
+                def step_at(tag, t, air_lift=0.0):
+                    bx, bz, byaw = path_fn(t)
+                    rp = _rest(tag)
+                    w_cur = _foot_w(tag, 0.0)
+                    lift = 0.0
+                    for t0, t1, t_land in steps_map.get(tag, ()):
+                        w_nxt = _foot_w(tag, t_land)
+                        if t < t0:
+                            break
+                        if t <= t1:
+                            u_sw = _clamp((t - t0) / max(1e-6, t1 - t0), 0.0, 1.0)
+                            # Lift paw off grass BEFORE moving horizontally & set straight down -> real cat step + 0.00 px slide!
+                            ue = ease(_clamp((u_sw - 0.18) / 0.64, 0.0, 1.0))
+                            w_cur = [w_cur[k] * (1.0 - ue) + w_nxt[k] * ue for k in range(3)]
+                            lift = math.sin(math.pi * u_sw)
+                            break
+                        w_cur = w_nxt
+                    loc = world_to_stage((bx, bz), byaw, w_cur, 1.0, DA)
+                    return [loc[0], rp[1] + lift_h * sc * lift + air_lift, loc[2]], lift
+                return step_at
+
+            def _turn_rate(path_fn, t, L_max, scale_dps=130.0):
+                """Signed turning curvature (+ = turning RIGHT, - = turning LEFT) from path yaw rate."""
+                t0 = _clamp(t - 0.04, 0.0, L_max)
+                t1 = _clamp(t + 0.04, 0.0, L_max)
+                if t1 - t0 < 1e-4:
+                    return 0.0
+                dyaw = path_fn(t1)[2] - path_fn(t0)[2]
+                while dyaw > 180.0:
+                    dyaw -= 360.0
+                while dyaw < -180.0:
+                    dyaw += 360.0
+                return _clamp(-(dyaw / (t1 - t0)) / scale_dps, -1.0, 1.0)
+
+            # --- DUET 2: cub_box_flip (3.50 s, 70 ticks — Option A: Oblivious Grass-Sniff Sneak-Boop & Cat-Bounce!) -
+            # Clever genuine sneak-up: Cub B is ALREADY standing angled away (146 deg) peacefully sniffing a patch
+            # of savanna grass (ZERO setup turn-around & ZERO fake walk-back at the end!).
+            # Beat 1 (0.00..0.78): Cub B sniffs the grass oblivious; Cub A immediately creeps in on flat stalking paws!
+            # Beat 2 (0.78..1.08): Cub A flicks a cheeky velvet paw BOOP onto Cub B's shoulder (sneak_boop)!
+            # Beat 3 (0.94..1.42): STARTLED HALLOWEEN-CAT BOING! B explodes straight up in mid-air with arched spine,
+            #                      spinning to face A (146 -> 174 deg), landing in a puffed defensive crouch!
+            # Beat 4 (1.66..3.50): Playful counter-swat -> A dodges into a giggly butt-wiggle play-bow -> both cubs
+            #                      finish cleanly in idle facing each other!
+            L2, N2 = 3.50, 70
 
             def box_path_a(t):
-                in_w = ease(_clamp((t - 0.06) / 0.28, 0.0, 1.0))
-                nudge = ease(_clamp((t - 1.56) / 0.34, 0.0, 1.0))
-                back = ease(_clamp((t - 2.66) / 0.50, 0.0, 1.0))
-                # Start +18.0 -> box at +15.2 -> nudge at (-2.2, +9.8, +10 deg) -> return +18.0
-                x = (-2.2 * nudge) * (1.0 - back)
-                z = (18.0 - 2.8 * in_w - 5.4 * nudge) * (1.0 - back) + 18.0 * back
-                yaw = (10.0 * nudge) * (1.0 - back)
-                return (x, z, yaw)
+                # Immediate flat stalk-walk in (0.06..0.76), recoil hop (1.16..1.52), dodge hop (2.12..2.46) -> ends facing B!
+                if t <= 0.76:
+                    u = ease(_clamp((t - 0.06) / 0.70, 0.0, 1.0))
+                    uy = ease(_clamp((t - 0.12) / 0.60, 0.0, 1.0))
+                    return (-2.8 * u, 18.0 + (9.8 - 18.0) * u, 10.0 * uy)
+                if t <= 1.16:
+                    return (-2.8, 9.8, 10.0)
+                if t <= 1.52:
+                    u = ease(_clamp((t - 1.16) / 0.36, 0.0, 1.0))
+                    return (-2.8 + (-3.2 - (-2.8)) * u, 9.8 + (14.4 - 9.8) * u, 10.0 + (4.0 - 10.0) * u)
+                if t <= 2.12:
+                    return (-3.2, 14.4, 4.0)
+                if t <= 2.46:
+                    u = ease(_clamp((t - 2.12) / 0.34, 0.0, 1.0))
+                    return (-3.2 + (-2.4 - (-3.2)) * u, 14.4 + (16.4 - 14.4) * u, 4.0 * (1.0 - u))
+                return (-2.4, 16.4, 0.0)
 
             def box_path_b(t):
-                in_w = ease(_clamp((t - 0.14) / 0.28, 0.0, 1.0))
-                roll = ease(_clamp((t - 1.54) / 0.38, 0.0, 1.0))
-                back = ease(_clamp((t - 2.72) / 0.50, 0.0, 1.0))
-                x = (3.4 * roll) * (1.0 - back)
-                z = (-18.0 + 2.8 * in_w + 2.4 * roll) * (1.0 - back) - 18.0 * back
-                yaw = (180.0 - 52.0 * roll) * (1.0 - back) + 180.0 * back
-                return (x, z, yaw)
+                # Starts ALREADY positioned & sniffing grass at (3.2, -13.6, 146 deg), startled mid-air BOING spin
+                # (0.96..1.38) to face A at (3.2, -15.6, 174 deg), counter-lunge hop (1.68..2.02) -> ends facing A!
+                if t <= 0.96:
+                    return (3.2, -13.6, 146.0)
+                if t <= 1.38:
+                    u = ease(_clamp((t - 0.96) / 0.42, 0.0, 1.0))
+                    return (3.2, -13.6 + (-15.6 - (-13.6)) * u, 146.0 + (174.0 - 146.0) * u)
+                if t <= 1.68:
+                    return (3.2, -15.6, 174.0)
+                if t <= 2.02:
+                    u = ease(_clamp((t - 1.68) / 0.34, 0.0, 1.0))
+                    return (3.2 + (2.6 - 3.2) * u, -15.6 + (-13.2 - (-15.6)) * u, 174.0 + (172.0 - 174.0) * u)
+                return (2.6, -13.2, 172.0)
 
-            def pose_box_b(t):
-                hop_in = math.sin(math.pi * _clamp((t - 0.14) / 0.28, 0.0, 1.0)) if 0.14 <= t <= 0.42 else 0.0
-                rear = _kscal(t, ((0.0, 0.0), (0.22, 0.0), (0.56, 1.0), (1.50, 1.0), (1.70, 0.0), (L2, 0.0)))
-                flop = _kscal(t, ((0.0, 0.0), (1.54, 0.0), (1.92, 1.0), (2.68, 1.0), (3.12, 0.0), (L2, 0.0)))
-                hop_fl = math.sin(math.pi * _clamp((t - 1.54) / 0.38, 0.0, 1.0)) if 1.54 <= t <= 1.92 else 0.0
-                hop_bk = math.sin(math.pi * _clamp((t - 2.72) / 0.50, 0.0, 1.0)) if 2.72 <= t <= 3.22 else 0.0
-                duck = pulse(t, 0.80, 0.10, 0.06, 0.14)
-                swat_r = pulse(t, 0.96, 0.10, 0.06, 0.16)
-                swat_l = pulse(t, 1.24, 0.10, 0.06, 0.16)
-                wave = flop * math.sin(2.0 * math.pi * (t - 1.96) * 2.8)
+            _BOX_A_STEPS = {
+                "bl": [(0.06, 0.22, 0.30), (0.36, 0.52, 0.60), (0.58, 0.72, 0.76), (1.16, 1.52, 1.52), (2.12, 2.46, 2.46)],
+                "fl": [(0.14, 0.30, 0.38), (0.44, 0.60, 0.68), (0.62, 0.76, 0.76), (1.16, 1.52, 1.52), (2.12, 2.46, 2.46)],
+                "br": [(0.22, 0.38, 0.46), (0.50, 0.66, 0.74), (1.16, 1.52, 1.52), (2.12, 2.46, 2.46)],
+                "fr": [(0.30, 0.46, 0.54), (0.56, 0.72, 0.76), (1.16, 1.52, 1.52), (2.12, 2.46, 2.46)],
+            }
+            _BOX_B_STEPS = {
+                "bl": [(0.96, 1.38, 1.38), (1.68, 2.02, 2.02)],
+                "fl": [(0.96, 1.38, 1.38), (1.68, 2.02, 2.02)],
+                "br": [(0.96, 1.38, 1.38), (1.68, 2.02, 2.02)],
+                "fr": [(0.96, 1.38, 1.38), (1.68, 2.02, 2.02)],
+            }
+            _box_a_step = _make_step_walker(box_path_a, _BOX_A_STEPS, lift_h=2.4)
+            _box_b_step = _make_step_walker(box_path_b, _BOX_B_STEPS, lift_h=2.4)
 
-                dy = (-0.18 * sc + 3.4 * sc * hop_in - 1.4 * sc * rear - 2.7 * sc * flop
-                      + 3.2 * sc * hop_fl + 4.0 * sc * hop_bk)
-                body_p = -32.0 * rear - 6.0 * flop + 6.0 * hop_in - 8.0 * hop_bk
-                body_y = -12.0 * duck + 10.0 * swat_r - 10.0 * swat_l + 6.0 * flop
-                body_r = -62.0 * flop + 5.0 * wave - 6.0 * duck
+            def torso_box_b(t):
+                # Already positioned & immediately dips nose to sniff savanna grass (0.00..0.94)!
+                sniff = _kscal(t, ((0.0, 0.0), (0.14, 1.0), (0.82, 1.0), (0.94, 0.0), (L2, 0.0)))
+                boing = math.sin(math.pi * _clamp((t - 0.94) / 0.46, 0.0, 1.0)) if 0.94 <= t <= 1.40 else 0.0
+                land_crouch = pulse(t, 1.38, 0.08, 0.10, 0.14)
+                hop_lunge = math.sin(math.pi * _clamp((t - 1.66) / 0.38, 0.0, 1.0)) if 1.66 <= t <= 2.04 else 0.0
+                swat = _kscal(t, ((0.0, 0.0), (1.94, 0.0), (2.06, 1.0), (2.24, 1.0), (2.42, 0.0), (L2, 0.0)))
+                sniff_bob = sniff * math.sin(2.0 * math.pi * (t - 0.14) * 3.8)
+                swat_pat = swat * max(0.0, math.sin(2.0 * math.pi * (t - 2.06) * 3.2))
+
+                dy = (-0.18 * sc - 1.6 * sc * sniff + 8.6 * sc * boing - 2.4 * sc * land_crouch
+                      + 4.8 * sc * hop_lunge - 0.7 * sc * swat)
+                body_p = (9.0 * sniff - 6.0 * boing + 8.0 * land_crouch - 10.0 * hop_lunge - 5.0 * swat)
+                body_r = 6.0 * boing * math.sin(math.pi * _clamp((t - 0.94) / 0.46, 0.0, 1.0))
                 p = {
                     "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-                    "body": {"position": [0.0, dy, 0.0], "rotation": [body_p, body_y, body_r]},
-                    "chest": {"rotation": [-10.0 * rear - 4.0 * flop, 10.0 * (swat_r - swat_l) - 6.0 * flop, 6.0 * flop]},
-                    "waist": {"rotation": [8.0 * rear - 5.0 * flop, -6.0 * wave, 8.0 * flop]},
-                    "hips": {"rotation": [16.0 * rear - 5.0 * flop, -6.0 * wave, 10.0 * flop]},
-                    "neck": {"rotation": [14.0 * rear - 6.0 * flop, -12.0 * flop, 20.0 * flop]},
-                    "head": {"rotation": [20.0 * rear - 10.0 * flop, -14.0 * flop - 8.0 * duck, 22.0 * flop]},
-                    "jaw": {"rotation": [18.0 * rear + 20.0 * flop + 8.0 * swat_r, 0.0, 0.0]},
-                    "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [5.0 * max(rear, flop), 0.0, 0.0]},
-                    "tongue_tip": {"rotation": [10.0 * max(rear, flop), 0.0, 0.0]},
-                    "ear_left": {"rotation": [-10.0 * max(rear, flop), -8.0 * flop, -12.0 * flop]},
-                    "ear_right": {"rotation": [-10.0 * max(rear, flop), 8.0 * flop, 12.0 * flop]},
+                    "body": {"position": [0.0, dy, 0.0], "rotation": [body_p, 8.0 * swat_pat, body_r]},
+                    "chest": {"rotation": [8.0 * sniff + 15.0 * boing + 6.0 * land_crouch - 4.0 * swat, 10.0 * swat_pat, 0.0]},
+                    "waist": {"rotation": [-5.0 * sniff - 22.0 * boing - 6.0 * land_crouch + 4.0 * swat, 0.0, 0.0]},
+                    "hips": {"rotation": [-5.0 * sniff - 16.0 * boing - 5.0 * land_crouch + 4.0 * swat, 0.0, 0.0]},
+                    "neck": {"rotation": [16.0 * sniff + 4.0 * sniff_bob - 10.0 * boing + 10.0 * land_crouch + 10.0 * swat,
+                                          14.0 * sniff, 8.0 * sniff]},
+                    "head": {"rotation": [12.0 * sniff + 6.0 * sniff_bob - 8.0 * boing - 14.0 * land_crouch + 10.0 * swat,
+                                          16.0 * sniff + 8.0 * swat_pat, 10.0 * sniff]},
+                    "jaw": {"rotation": [26.0 * boing + 16.0 * hop_lunge + 16.0 * swat, 0.0, 0.0]},
+                    "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [5.0 * max(boing, swat), 0.0, 0.0]},
+                    "tongue_tip": {"rotation": [10.0 * max(boing, swat), 0.0, 0.0]},
+                    "ear_left": {"rotation": [6.0 * sniff - 26.0 * boing + 10.0 * land_crouch + 6.0 * swat, -14.0 * boing, -24.0 * boing]},
+                    "ear_right": {"rotation": [6.0 * sniff - 26.0 * boing + 10.0 * land_crouch + 6.0 * swat, 14.0 * boing, 24.0 * boing]},
                 }
-                rig.set_eyes(p, wide=0.86 * max(rear, flop), pupil_scale=1.35, brow_y=0.16 * max(rear, flop))
-                targs = rest_targets(x_pad=0.5 * rear)
-                fb_f = _kscal(t, ((0.0, 0.0), (0.24, 0.0), (0.42, 1.0), (2.78, 1.0), (3.14, 0.0), (L2, 0.0)))
-                fb_b = _kscal(t, ((0.0, 0.0), (1.52, 0.0), (1.66, 1.0), (2.78, 1.0), (3.14, 0.0), (L2, 0.0)))
-                # Raised boxing paws during rear, waving paws cleanly UP & OUTWARD (+yaw/+roll away from A's head!)
-                targs["fl"] = {
-                    "pos": [targs["fl"]["pos"][0], targs["fl"]["pos"][1] + 3.2 * sc * (hop_in + hop_bk), targs["fl"]["pos"][2]],
-                    "fk": ([-54.0 * rear - 34.0 * swat_l - 56.0 * flop + 12.0 * wave, -16.0 * rear + 28.0 * flop, -14.0 * rear + 28.0 * flop],
-                           [34.0 * rear - 18.0 * swat_l + 56.0 * flop + 12.0 * wave, 14.0 * flop, 0.0],
-                           [22.0 * rear + 24.0 * flop, 0.0, 0.0]),
-                    "fk_blend": fb_f,
-                }
-                targs["fr"] = {
-                    "pos": [targs["fr"]["pos"][0], targs["fr"]["pos"][1] + 3.2 * sc * (hop_in + hop_bk), targs["fr"]["pos"][2]],
-                    "fk": ([-54.0 * rear - 38.0 * swat_r - 82.0 * flop - 14.0 * wave, 16.0 * rear - 16.0 * flop, 14.0 * rear - 28.0 * flop],
-                           [34.0 * rear - 20.0 * swat_r + 56.0 * flop - 14.0 * wave, -12.0 * flop, 0.0],
-                           [22.0 * rear + 28.0 * flop, 0.0, 0.0]),
-                    "fk_blend": fb_f,
-                }
-                targs["bl"] = {
-                    "pos": [rig.hind["bl"]["an"][0], rig.hind["bl"]["an"][1] + 2.8 * sc * (hop_in + hop_bk), rig.hind["bl"]["an"][2] + 0.6 * rear],
-                    "hock": _clamp(rig.hind["bl"]["rest_hock"] + 14.0 * rear, 12.0, 52.0),
-                    "fk": ([-52.0 * flop - 16.0 * wave, -10.0 * flop, -16.0 * flop],
-                           [62.0 * flop + 14.0 * wave, 0.0, 0.0],
-                           [-38.0 * flop - 10.0 * wave, 0.0, 0.0],
-                           [24.0 * flop, 0.0, 0.0]),
-                    "fk_blend": fb_b,
-                }
-                targs["br"] = {
-                    "pos": [rig.hind["br"]["an"][0], rig.hind["br"]["an"][1] + 2.8 * sc * (hop_in + hop_bk), rig.hind["br"]["an"][2] + 0.6 * rear],
-                    "hock": _clamp(rig.hind["br"]["rest_hock"] + 14.0 * rear, 12.0, 52.0),
-                    "fk": ([-68.0 * flop + 14.0 * wave, -14.0 * flop, -28.0 * flop],
-                           [72.0 * flop - 14.0 * wave, 0.0, 0.0],
-                           [-44.0 * flop + 10.0 * wave, 0.0, 0.0],
-                           [28.0 * flop, 0.0, 0.0]),
-                    "fk_blend": fb_b,
-                }
-                rig.solve_legs(p, targs)
-                rig.set_claws(p, fl=0.0, fr=0.0, bl=0.0, br=0.0)
-                return p, 24.0 * rear + 46.0 * flop, 16.0 * (swat_r - swat_l) + 18.0 * wave, 0.0, [0.0, 0.0, 0.0]
+                st = (sniff, boing, land_crouch, hop_lunge, swat, swat_pat)
+                return p, st
 
-            def frame_box_b(i, t):
-                return pose_box_b(t)
+            def torso_box_a(t):
+                stalk = _kscal(t, ((0.0, 0.0), (0.08, 1.0), (0.72, 1.0), (0.82, 0.0), (L2, 0.0)))
+                boop = _kscal(t, ((0.0, 0.0), (0.74, 0.0), (0.86, 1.0), (1.08, 1.0), (1.18, 0.0), (L2, 0.0)))
+                hop_rec = math.sin(math.pi * _clamp((t - 1.14) / 0.40, 0.0, 1.0)) if 1.14 <= t <= 1.54 else 0.0
+                hop_dg = math.sin(math.pi * _clamp((t - 2.10) / 0.38, 0.0, 1.0)) if 2.10 <= t <= 2.48 else 0.0
+                play_bow = _kscal(t, ((0.0, 0.0), (2.40, 0.0), (2.52, 1.0), (3.00, 1.0), (3.24, 0.0), (L2, 0.0)))
+                wig = play_bow * math.sin(2.0 * math.pi * (t - 2.50) * 5.2)
+                s_bob = stalk * 0.24 * math.sin(6.0 * math.pi * (t - 0.06) / 0.70)
+                tr_hd = _turn_rate(box_path_a, t + 0.10, L2)
+                tr_ch = _turn_rate(box_path_a, t + 0.03, L2)
+                tr_hp = _turn_rate(box_path_a, t - 0.05, L2)
+
+                dy = (-0.18 * sc - 2.2 * sc * stalk + s_bob * sc - 0.8 * sc * boop + 4.4 * sc * hop_rec
+                      + 4.6 * sc * hop_dg - 3.0 * sc * play_bow)
+                body_p = (7.0 * stalk - 5.0 * boop - 8.0 * hop_rec - 8.0 * hop_dg + 13.0 * play_bow)
+                p = {
+                    "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
+                    "body": {"position": [0.35 * sc * wig, dy, 0.0], "rotation": [body_p, 6.0 * wig, -4.0 * tr_ch + 6.0 * wig]},
+                    "chest": {"rotation": [7.0 * stalk - 4.0 * boop + 9.0 * play_bow, 12.0 * tr_ch + 10.0 * boop, 0.0]},
+                    "waist": {"rotation": [-5.0 * stalk + 4.0 * boop - 10.0 * play_bow, 10.0 * tr_hp + 18.0 * wig, 10.0 * wig]},
+                    "hips": {"rotation": [-5.0 * stalk + 4.0 * boop - 9.0 * play_bow, 8.0 * tr_hp + 22.0 * wig, 11.0 * wig]},
+                    "neck": {"rotation": [11.0 * stalk + 10.0 * boop + 12.0 * play_bow, 14.0 * tr_hd, 5.0 * tr_hd]},
+                    "head": {"rotation": [-18.0 * stalk + 10.0 * boop - 20.0 * play_bow, 18.0 * tr_hd + 8.0 * boop, 6.0 * tr_hd]},
+                    "jaw": {"rotation": [14.0 * boop + 18.0 * hop_rec + 18.0 * play_bow, 0.0, 0.0]},
+                    "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [5.0 * max(boop, play_bow), 0.0, 0.0]},
+                    "tongue_tip": {"rotation": [10.0 * max(boop, play_bow), 0.0, 0.0]},
+                    "ear_left": {"rotation": [12.0 * stalk - 10.0 * hop_dg + 10.0 * play_bow, 10.0 * stalk, 8.0 * stalk]},
+                    "ear_right": {"rotation": [12.0 * stalk - 10.0 * hop_dg + 10.0 * play_bow, -10.0 * stalk, -8.0 * stalk]},
+                }
+                st = (stalk, boop, hop_rec, hop_dg, play_bow, wig, tr_hp)
+                return p, st
 
             def frame_box_a(i, t):
-                # Solve A's left patting paw directly onto B's actual posed chest surface during nudge!
-                pb, _, _, _, _ = pose_box_b(t)
+                p, st = torso_box_a(t)
+                stalk, boop, hop_rec, hop_dg, play_bow, wig, tr_hp = st
+                pb, _ = torso_box_b(t)
                 mb, ob = rig.fk_world(pb, ("root", "body", "chest", "waist", "hips", "neck", "head"))
                 xb, zb, yb = box_path_b(t)
                 xa, za, ya = box_path_a(t)
-                b_sh = rig.world_pt(mb, ob, "chest", [4.1, 10.8, -6.2])
-                st_fl = surface_target(stage_to_world((xb, zb), yb, b_sh, 1.0, DA), (0.0, 1.0, 0.0), 2.1)
-                loc_fl = world_to_stage((xa, za), ya, st_fl, 1.0, DA)
+                b_sh = rig.world_pt(mb, ob, "chest", [2.6, 11.2, -6.2])
+                loc_fl = world_to_stage((xa, za), ya, surface_target(stage_to_world((xb, zb), yb, b_sh, 1.0, DA), (0.0, 1.0, 0.0), 2.0), 1.0, DA)
 
-                hop_in = math.sin(math.pi * _clamp((t - 0.06) / 0.28, 0.0, 1.0)) if 0.06 <= t <= 0.34 else 0.0
-                rear = _kscal(t, ((0.0, 0.0), (0.16, 0.0), (0.48, 1.0), (1.46, 1.0), (1.66, 0.0), (L2, 0.0)))
-                nudge = _kscal(t, ((0.0, 0.0), (1.56, 0.0), (1.90, 1.0), (2.60, 1.0), (2.78, 0.0), (L2, 0.0)))
-                hop_nd = math.sin(math.pi * _clamp((t - 1.56) / 0.34, 0.0, 1.0)) if 1.56 <= t <= 1.90 else 0.0
-                hop_bk = math.sin(math.pi * _clamp((t - 2.66) / 0.50, 0.0, 1.0)) if 2.66 <= t <= 3.16 else 0.0
-                swat_l = pulse(t, 0.72, 0.10, 0.06, 0.16)
-                duck = pulse(t, 1.04, 0.10, 0.06, 0.14)
-                swat_r = pulse(t, 1.18, 0.10, 0.06, 0.16)
-                bob = nudge * math.sin(2.0 * math.pi * (t - 1.90) * 2.0)
-
-                dy = (-0.18 * sc + 3.4 * sc * hop_in - 1.4 * sc * rear - 0.9 * sc * nudge
-                      + 2.4 * sc * hop_nd + 4.0 * sc * hop_bk)
-                body_p = -34.0 * rear - 6.0 * nudge + 6.0 * hop_in - 8.0 * hop_bk
-                body_y = 10.0 * swat_l - 10.0 * swat_r + 10.0 * duck
-                p = {
-                    "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
-                    "body": {"position": [0.0, dy, 0.0], "rotation": [body_p, body_y, 6.0 * duck]},
-                    "chest": {"rotation": [-10.0 * rear + 5.0 * nudge, 12.0 * (swat_l - swat_r), 0.0]},
-                    "waist": {"rotation": [8.0 * rear - 3.0 * nudge, 6.0 * bob, 0.0]},
-                    "hips": {"rotation": [16.0 * rear, 6.0 * bob, 0.0]},
-                    "neck": {"rotation": [14.0 * rear + 10.0 * nudge + 6.0 * bob, -6.0 * duck, 0.0]},
-                    "head": {"rotation": [22.0 * rear + 12.0 * nudge + 8.0 * bob, 8.0 * (swat_l - swat_r), 8.0 * bob]},
-                    "jaw": {"rotation": [18.0 * rear + 16.0 * nudge + 8.0 * swat_l, 0.0, 0.0]},
-                    "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [5.0 * max(rear, nudge), 0.0, 0.0]},
-                    "tongue_tip": {"rotation": [10.0 * max(rear, nudge), 0.0, 0.0]},
-                    "ear_left": {"rotation": [-10.0 * rear + 6.0 * nudge, 0.0, 0.0]},
-                    "ear_right": {"rotation": [-10.0 * rear + 6.0 * nudge, 0.0, 0.0]},
-                }
-                rig.set_eyes(p, wide=0.88 * max(rear, nudge), pupil_scale=1.35, brow_y=0.18 * max(rear, nudge))
-                targs = rest_targets(x_pad=0.6 * max(rear, nudge))
-                fb_f = _kscal(t, ((0.0, 0.0), (0.18, 0.0), (0.36, 1.0), (1.48, 1.0), (1.66, 0.0), (L2, 0.0)))
+                blink_a = pulse(t, 1.65, 0.06, 0.04, 0.08) + pulse(t, 3.15, 0.06, 0.04, 0.08)
+                rig.set_eyes(p, blink=0.85 * min(1.0, blink_a), wide=0.95 * max(stalk, boop, hop_rec, play_bow),
+                             pupil_scale=1.42, brow_y=0.22 * max(stalk, hop_rec))
+                air = max(hop_rec, hop_dg)
+                targs = {}
+                for tag in ("fl", "fr", "bl", "br"):
+                    pos_s, lift = _box_a_step(tag, t, air_lift=4.0 * sc * air)
+                    targs[tag] = {"pos": pos_s, "toe": 22.0 * max(lift, air)}
+                    if tag in ("bl", "br"):
+                        targs[tag]["hock"] = _clamp(rig.hind[tag]["rest_hock"] + 16.0 * stalk + 18.0 * play_bow + 12.0 * lift, 12.0, 56.0)
                 w_fl = rig.fore["fl"]["wr"]
-                base_fl = [w_fl[0], w_fl[1] + 2.8 * sc * (hop_in + hop_nd + hop_bk), w_fl[2]]
-                pat_fl = [_clamp(loc_fl[0], w_fl[0] - 2.0, w_fl[0] + 3.6),
-                          _clamp(loc_fl[1] + 1.6 * max(0.0, bob), 4.4, 8.8),
-                          _clamp(loc_fl[2], w_fl[2] - 7.0, w_fl[2] + 1.5)]
-                targs["fl"] = {
-                    "pos": [base_fl[k] * (1.0 - nudge) + pat_fl[k] * nudge for k in range(3)],
-                    "toe": 20.0 * max(hop_in, hop_bk),
-                    "paw_local": [22.0 + 10.0 * max(0.0, bob), 0.0, 0.0],
-                    "paw_blend": nudge,
-                    "pole": [0.45, 0.05, 0.90],
-                    "fk": ([-54.0 * rear - 40.0 * swat_l, -16.0 * rear, -14.0 * rear],
-                           [34.0 * rear - 22.0 * swat_l, 0.0, 0.0],
-                           [22.0 * rear, 0.0, 0.0]),
-                    "fk_blend": fb_f,
-                }
-                targs["fr"] = {
-                    "pos": [targs["fr"]["pos"][0],
-                            targs["fr"]["pos"][1] + 2.8 * sc * (hop_in + hop_nd + hop_bk),
-                            targs["fr"]["pos"][2]],
-                    "toe": 22.0 * max(hop_in, hop_bk),
-                    "fk": ([-54.0 * rear - 36.0 * swat_r, 16.0 * rear, 14.0 * rear],
-                           [34.0 * rear - 20.0 * swat_r, 0.0, 0.0],
-                           [22.0 * rear, 0.0, 0.0]),
-                    "fk_blend": fb_f,
-                }
-                for tag in ("bl", "br"):
-                    a = rig.hind[tag]["an"]
-                    targs[tag] = {
-                        "pos": [a[0], a[1] + 2.6 * sc * (hop_in + hop_nd + hop_bk), a[2] + 0.6 * rear],
-                        "toe": 22.0 * max(hop_in, hop_nd, hop_bk),
-                        "hock": _clamp(rig.hind[tag]["rest_hock"] + 14.0 * rear, 12.0, 52.0),
-                    }
+                boop_fl = [_clamp(loc_fl[0], w_fl[0] - 2.4, w_fl[0] + 4.0),
+                           _clamp(loc_fl[1], 3.2, 9.2),
+                           _clamp(loc_fl[2], w_fl[2] - 7.6, w_fl[2] + 1.5)]
+                targs["fl"]["pos"] = [targs["fl"]["pos"][k] * (1.0 - boop) + boop_fl[k] * boop for k in range(3)]
+                targs["fl"]["paw_local"] = [28.0, 0.0, 0.0]
+                targs["fl"]["paw_blend"] = boop
+                targs["fl"]["pole"] = [0.45, 0.05, 0.90]
                 rig.solve_legs(p, targs)
                 rig.set_claws(p, fl=0.0, fr=0.0, bl=0.0, br=0.0)
-                return p, 24.0 * rear + 54.0 * nudge, 18.0 * (swat_l - swat_r) + 20.0 * bob, 0.0, [0.0, 0.0, 0.0]
+                return p, 12.0 * stalk + 46.0 * boop + 54.0 * play_bow + 36.0 * air, 28.0 * wig + 18.0 * stalk * math.sin(2.0 * math.pi * t * 3.5) + 14.0 * tr_hp, 0.0, [0.0, 0.0, 0.0]
 
-            duet_box_b = _bake_clip(rig, L2, N2, frame_box_b, loop=False, tail_lag=0.06, mane_lag=0.06)
+            def frame_box_b(i, t):
+                p, st = torso_box_b(t)
+                sniff, boing, land_crouch, hop_lunge, swat, swat_pat = st
+                pa, _ = torso_box_a(t)
+                ma, oa = rig.fk_world(pa, ("root", "body", "chest", "waist", "hips", "neck", "head"))
+                xa, za, ya = box_path_a(t)
+                xb, zb, yb = box_path_b(t)
+                a_sh = rig.world_pt(ma, oa, "chest", [2.8, 11.8, -4.6])
+                loc_fl = world_to_stage((xb, zb), yb, surface_target(stage_to_world((xa, za), ya, a_sh, 1.0, DA), (0.0, 1.0, 0.0), 3.6), 1.0, DA)
+
+                blink_b = pulse(t, 0.45, 0.08, 0.05, 0.08) + pulse(t, 2.95, 0.06, 0.04, 0.08)
+                rig.set_eyes(p, blink=0.85 * min(1.0, blink_b), wide=1.0 * boing + 0.88 * max(land_crouch, hop_lunge, swat),
+                             pupil_scale=1.42, brow_y=0.28 * boing + 0.18 * max(land_crouch, swat), look_y=-0.16 * sniff)
+                air = max(boing, hop_lunge)
+                targs = {}
+                for tag in ("fl", "fr", "bl", "br"):
+                    s_sign = rig.fore[tag]["side"] if tag in ("fl", "fr") else rig.hind[tag]["side"]
+                    pos_s, lift = _box_b_step(tag, t, air_lift=6.2 * sc * boing + 4.4 * sc * hop_lunge)
+                    pos_s = [pos_s[0] + s_sign * 1.4 * sc * boing, pos_s[1], pos_s[2] + (1.4 if tag in ("bl", "br") else -1.2) * sc * boing]
+                    targs[tag] = {"pos": pos_s, "toe": 26.0 * max(lift, air)}
+                    if tag in ("bl", "br"):
+                        targs[tag]["hock"] = _clamp(rig.hind[tag]["rest_hock"] + 18.0 * land_crouch + 14.0 * lift - 10.0 * boing, 10.0, 56.0)
+                w_fl = rig.fore["fl"]["wr"]
+                swat_fl = [_clamp(loc_fl[0], w_fl[0] - 2.4, w_fl[0] + 4.0),
+                           _clamp(loc_fl[1] + 1.6 * swat_pat, 3.2, 9.2),
+                           _clamp(loc_fl[2], w_fl[2] - 7.6, w_fl[2] + 1.5)]
+                targs["fl"]["pos"] = [targs["fl"]["pos"][k] * (1.0 - swat) + swat_fl[k] * swat for k in range(3)]
+                targs["fl"]["paw_local"] = [26.0 + 10.0 * swat_pat, 0.0, 0.0]
+                targs["fl"]["paw_blend"] = swat
+                targs["fl"]["pole"] = [0.45, 0.05, 0.90]
+                rig.solve_legs(p, targs)
+                rig.set_claws(p, fl=0.0, fr=0.0, bl=0.0, br=0.0)
+                return p, 24.0 * sniff + 68.0 * boing + 48.0 * swat + 32.0 * land_crouch, 14.0 * sniff * math.sin(2.0 * math.pi * t * 1.6) + 20.0 * swat_pat, -8.0 * boing, [0.0, 0.0, 0.0]
+
+            duet_box_b = _bake_clip(rig, L2, N2, frame_box_b, loop=False, tail_lag=0.055, mane_lag=0.055)
             duet_box_b["timeline"] = {"0.0": stage_note(L2, box_path_b)}
             duet_box_a = _bake_clip(rig, L2, N2, frame_box_a, loop=False, tail_lag=0.055, mane_lag=0.055)
             duet_box_a["timeline"] = {"0.0": stage_note(L2, box_path_a)}
+
+            # --- DUET 3: cub_tail_stalk (3.50 s, 70 ticks — Option D: Oblivious Horizon-Scan & Tail-Tuft Swat!) -----
+            # Clever genuine sneak-up: Cub B is ALREADY facing straight away (0 deg) scanning the savanna horizon
+            # while its lifted black tail tuft lazily flicks side-to-side — ZERO fake 180-deg setup stroll & ZERO
+            # awkward walk-back at the end!
+            # Beat 1 (0.00..0.90): Cub B scans the horizon oblivious, flicking its black tail tuft; Cub A stalks in & wiggles!
+            # Beat 2 (0.80..1.04): Cub A dab-steps & SWATS B's waving tail_4/tail_5 tuft!
+            # Beat 3 (0.98..2.06): Shocked tail-snap + head-whip + snappy 172-deg curved left trot-pivot (0 -> 172 deg)
+            #                      on lift-before-swing world-locked paws!
+            # Beat 4 (2.06..3.50): Cheeky payback shoulder boop -> A's startled play-bow -> both finish cleanly facing each other!
+            L3, N3 = 3.50, 70
+
+            def tail_path_b(t):
+                # Starts ALREADY facing straight away at (0.0, -13.6, 0.0 deg) oblivious!
+                # Snappy 172-deg curved left trot-pivot (1.12..2.06) to (3.2, -14.4, 172 deg) -> ends facing Cub A!
+                if t <= 1.12:
+                    return (0.0, -13.6, 0.0)
+                if t <= 2.06:
+                    u = ease(_clamp((t - 1.12) / 0.94, 0.0, 1.0))
+                    uy = ease(_clamp((t - 1.14) / 0.90, 0.0, 1.0))
+                    x = 3.2 * u - 2.6 * math.sin(math.pi * u)
+                    z = -13.6 + (-14.4 - (-13.6)) * u - 1.2 * math.sin(math.pi * u)
+                    return (x, z, 172.0 * uy)
+                return (3.2, -14.4, 172.0)
+
+            def tail_path_a(t):
+                # Starts slightly back & right at (2.2, 19.8, -6 deg) clear of B's idle tail tip at t=0,
+                # stalk-walks in (0.14..0.68), dab-step onto tuft (0.76..1.00), innocent hop back & left (1.20..1.60),
+                # dodge play-bow hop (2.20..2.48) -> ends cleanly facing Cub B!
+                if t <= 0.14:
+                    return (2.2, 19.8, -6.0)
+                if t <= 0.68:
+                    u = ease(_clamp((t - 0.14) / 0.54, 0.0, 1.0))
+                    uy = ease(_clamp((t - 0.16) / 0.48, 0.0, 1.0))
+                    return (2.2 + (2.8 - 2.2) * u, 19.8 + (17.2 - 19.8) * u, -6.0 + (-8.0 - (-6.0)) * uy)
+                if t <= 0.76:
+                    return (2.8, 17.2, -8.0)
+                if t <= 1.00:
+                    u = ease(_clamp((t - 0.76) / 0.24, 0.0, 1.0))
+                    return (2.8 + (2.4 - 2.8) * u, 17.2 + (15.8 - 17.2) * u, -8.0 + (-10.0 - (-8.0)) * u)
+                if t <= 1.20:
+                    return (2.4, 15.8, -10.0)
+                if t <= 1.60:
+                    u = ease(_clamp((t - 1.20) / 0.40, 0.0, 1.0))
+                    return (2.4 + (-3.4 - 2.4) * u, 15.8, -10.0 + (6.0 - (-10.0)) * u)
+                if t <= 2.20:
+                    return (-3.4, 15.8, 6.0)
+                if t <= 2.48:
+                    u = ease(_clamp((t - 2.20) / 0.28, 0.0, 1.0))
+                    return (-3.4 + (-2.4 - (-3.4)) * u, 15.8 + (16.8 - 15.8) * u, 6.0 * (1.0 - u))
+                return (-2.4, 16.8, 0.0)
+
+            _TAIL_B_STEPS = {
+                "bl": [(1.12, 1.24, 1.30), (1.30, 1.44, 1.50), (1.50, 1.64, 1.70), (1.70, 1.84, 1.90), (1.88, 2.02, 2.06)],
+                "fl": [(1.16, 1.28, 1.34), (1.34, 1.48, 1.54), (1.54, 1.68, 1.74), (1.74, 1.88, 1.94), (1.92, 2.04, 2.06)],
+                "br": [(1.20, 1.32, 1.38), (1.38, 1.52, 1.58), (1.58, 1.72, 1.78), (1.78, 1.92, 1.98), (1.94, 2.06, 2.06)],
+                "fr": [(1.24, 1.36, 1.42), (1.42, 1.56, 1.62), (1.62, 1.76, 1.82), (1.82, 1.96, 2.02), (1.96, 2.06, 2.06)],
+            }
+            _TAIL_A_STEPS = {
+                "bl": [(0.14, 0.30, 0.40), (0.42, 0.60, 0.68), (0.76, 1.00, 1.00), (1.20, 1.60, 1.60), (2.20, 2.48, 2.48)],
+                "fl": [(0.20, 0.36, 0.46), (0.46, 0.64, 0.68), (0.76, 1.00, 1.00), (1.20, 1.60, 1.60), (2.20, 2.48, 2.48)],
+                "br": [(0.28, 0.44, 0.54), (0.52, 0.68, 0.68), (0.76, 1.00, 1.00), (1.20, 1.60, 1.60), (2.20, 2.48, 2.48)],
+                "fr": [(0.34, 0.50, 0.60), (0.54, 0.68, 0.68), (0.76, 1.00, 1.00), (1.20, 1.60, 1.60), (2.20, 2.48, 2.48)],
+            }
+            _tail_b_step = _make_step_walker(tail_path_b, _TAIL_B_STEPS, lift_h=3.2)
+            _tail_a_step = _make_step_walker(tail_path_a, _TAIL_A_STEPS, lift_h=2.8)
+
+            def torso_tail_b(t):
+                # Already facing straight away (0 deg) scanning the horizon oblivious & flicking its black tail tuft!
+                tempt = _kscal(t, ((0.0, 0.0), (0.14, 1.0), (0.92, 1.0), (1.02, 0.0), (L3, 0.0)))
+                scan = tempt * math.sin(2.0 * math.pi * (t - 0.14) * 1.15)
+                shock = pulse(t, 0.96, 0.08, 0.14, 0.14)
+                pivot = pulse(t, 1.10, 0.10, 0.74, 0.14)
+                boop = _kscal(t, ((0.0, 0.0), (2.02, 0.0), (2.14, 1.0), (2.28, 1.0), (2.44, 0.0), (L3, 0.0)))
+                pat = boop * max(0.0, math.sin(2.0 * math.pi * (t - 2.14) * 3.0))
+                w_bob = pivot * 0.34 * math.sin(10.0 * math.pi * (t - 1.12) / 0.94)
+
+                tr_hd = _turn_rate(tail_path_b, t + 0.10, L3)
+                tr_ch = _turn_rate(tail_path_b, t + 0.03, L3)
+                tr_hp = _turn_rate(tail_path_b, t - 0.05, L3)
+
+                dy = (-0.18 * sc - 0.65 * sc * pivot + w_bob * sc - 0.4 * sc * tempt + 2.0 * sc * shock - 0.7 * sc * boop)
+                body_p = (3.0 * tempt - 8.0 * shock - 6.0 * boop)
+                body_r = -6.5 * tr_ch
+                p = {
+                    "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
+                    "body": {"position": [0.0, dy, 0.0], "rotation": [body_p, 8.0 * pat, body_r]},
+                    "chest": {"rotation": [3.0 * tempt - 5.0 * boop, 16.0 * tr_ch + 6.0 * scan - 14.0 * shock + 10.0 * pat, 0.0]},
+                    "waist": {"rotation": [-3.0 * tempt + 5.0 * boop, 14.0 * tr_hp - 10.0 * shock, 0.0]},
+                    "hips": {"rotation": [-3.0 * tempt + 5.0 * boop, 10.0 * tr_hp, 0.0]},
+                    "neck": {"rotation": [-5.0 * tempt - 6.0 * shock + 10.0 * boop,
+                                          20.0 * tr_hd + 14.0 * scan - 24.0 * shock, 6.0 * tr_hd + 5.0 * scan - 8.0 * shock]},
+                    "head": {"rotation": [-6.0 * tempt - 8.0 * shock + 10.0 * boop,
+                                          24.0 * tr_hd + 18.0 * scan - 28.0 * shock + 8.0 * pat, 8.0 * tr_hd + 6.0 * scan - 10.0 * shock]},
+                    "jaw": {"rotation": [22.0 * shock + 16.0 * pivot + 16.0 * boop, 0.0, 0.0]},
+                    "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [5.0 * max(shock, boop), 0.0, 0.0]},
+                    "tongue_tip": {"rotation": [10.0 * max(shock, boop), 0.0, 0.0]},
+                    "ear_left": {"rotation": [10.0 * tempt - 20.0 * shock + 8.0 * boop, 8.0 * tempt - 10.0 * shock, -16.0 * shock]},
+                    "ear_right": {"rotation": [10.0 * tempt - 20.0 * shock + 8.0 * boop, -8.0 * tempt + 10.0 * shock, 16.0 * shock]},
+                }
+                t_wave = tempt * math.sin(2.0 * math.pi * (t - 0.14) * 1.9)
+                tail_lift = 24.0 * tempt + 72.0 * shock + 56.0 * pivot + 48.0 * boop
+                tail_sway = 14.0 * t_wave + 22.0 * tr_hp + 16.0 * pat
+                st = (tempt, scan, shock, pivot, boop, pat, tail_lift, tail_sway)
+                return p, st
+
+            def torso_tail_a(t):
+                stalk = _kscal(t, ((0.0, 0.0), (0.04, 0.0), (0.24, 1.0), (0.72, 1.0), (0.84, 0.0), (L3, 0.0)))
+                wig_env = pulse(t, 0.44, 0.08, 0.22, 0.08)
+                wig = wig_env * math.sin(2.0 * math.pi * (t - 0.44) * 5.8)
+                dab_hop = math.sin(math.pi * _clamp((t - 0.76) / 0.24, 0.0, 1.0)) if 0.76 <= t <= 1.00 else 0.0
+                dab = _kscal(t, ((0.0, 0.0), (0.82, 0.0), (0.92, 1.0), (1.08, 1.0), (1.18, 0.0), (L3, 0.0)))
+                hop_inn = math.sin(math.pi * _clamp((t - 1.20) / 0.40, 0.0, 1.0)) if 1.20 <= t <= 1.60 else 0.0
+                hop_dg = math.sin(math.pi * _clamp((t - 2.20) / 0.28, 0.0, 1.0)) if 2.20 <= t <= 2.48 else 0.0
+                play_bow = _kscal(t, ((0.0, 0.0), (2.42, 0.0), (2.54, 1.0), (2.98, 1.0), (3.22, 0.0), (L3, 0.0)))
+                bow_wig = play_bow * math.sin(2.0 * math.pi * (t - 2.52) * 5.0)
+                tr_hd = _turn_rate(tail_path_a, t + 0.10, L3)
+                tr_ch = _turn_rate(tail_path_a, t + 0.03, L3)
+                tr_hp = _turn_rate(tail_path_a, t - 0.05, L3)
+
+                dy = (-0.18 * sc - 2.0 * sc * stalk + 2.8 * sc * dab_hop - 0.8 * sc * dab
+                      + 4.4 * sc * hop_inn + 3.6 * sc * hop_dg - 2.7 * sc * play_bow)
+                body_p = (8.0 * stalk - 6.0 * dab_hop - 4.0 * dab - 8.0 * hop_inn - 7.0 * hop_dg + 14.0 * play_bow)
+                p = {
+                    "root": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
+                    "body": {"position": [0.35 * sc * (wig + bow_wig), dy, 0.0],
+                             "rotation": [body_p, 6.0 * (wig + bow_wig), -4.0 * tr_ch + 6.0 * (wig + bow_wig)]},
+                    "chest": {"rotation": [8.0 * stalk - 4.0 * dab + 10.0 * play_bow, 12.0 * tr_ch + 10.0 * dab, 0.0]},
+                    "waist": {"rotation": [-5.0 * stalk + 4.0 * dab - 11.0 * play_bow, 10.0 * tr_hp + 18.0 * (wig + bow_wig), 10.0 * (wig + bow_wig)]},
+                    "hips": {"rotation": [-5.0 * stalk + 4.0 * dab - 10.0 * play_bow, 8.0 * tr_hp + 22.0 * (wig + bow_wig), 11.0 * (wig + bow_wig)]},
+                    "neck": {"rotation": [12.0 * stalk + 12.0 * dab + 12.0 * play_bow, 14.0 * tr_hd, 5.0 * tr_hd]},
+                    "head": {"rotation": [-18.0 * stalk + 12.0 * dab - 22.0 * play_bow, 18.0 * tr_hd + 8.0 * dab, 6.0 * tr_hd]},
+                    "jaw": {"rotation": [16.0 * dab + 14.0 * hop_inn + 18.0 * play_bow, 0.0, 0.0]},
+                    "tongue": {"position": [0.0, 0.0, 0.0], "rotation": [5.0 * max(dab, play_bow), 0.0, 0.0]},
+                    "tongue_tip": {"rotation": [10.0 * max(dab, play_bow), 0.0, 0.0]},
+                    "ear_left": {"rotation": [12.0 * stalk - 10.0 * hop_inn + 10.0 * play_bow, 10.0 * stalk, 8.0 * stalk]},
+                    "ear_right": {"rotation": [12.0 * stalk - 10.0 * hop_inn + 10.0 * play_bow, -10.0 * stalk, -8.0 * stalk]},
+                }
+                st = (stalk, wig, dab_hop, dab, hop_inn, hop_dg, play_bow, bow_wig, tr_hp)
+                return p, st
+
+            def frame_tail_b(i, t):
+                p, st = torso_tail_b(t)
+                tempt, scan, shock, pivot, boop, pat, tail_lift, tail_sway = st
+                pa, _ = torso_tail_a(t)
+                ma, oa = rig.fk_world(pa, ("root", "body", "chest", "waist", "hips", "neck", "head"))
+                xa, za, ya = tail_path_a(t)
+                xb, zb, yb = tail_path_b(t)
+                a_sh = rig.world_pt(ma, oa, "chest", [2.8, 11.8, -4.6])
+                loc_fl = world_to_stage((xb, zb), yb, surface_target(stage_to_world((xa, za), ya, a_sh, 1.0, DA), (0.0, 1.0, 0.0), 3.6), 1.0, DA)
+
+                blink_b = pulse(t, 0.42, 0.06, 0.04, 0.08) + pulse(t, 2.88, 0.06, 0.04, 0.08)
+                rig.set_eyes(p, blink=0.85 * min(1.0, blink_b), wide=1.0 * shock + 0.88 * max(pivot, boop),
+                             pupil_scale=1.40, brow_y=0.26 * shock + 0.18 * max(pivot, boop),
+                             look_x=0.22 * scan - 0.35 * shock)
+                targs = {}
+                for tag in ("fl", "fr", "bl", "br"):
+                    pos_s, lift = _tail_b_step(tag, t, air_lift=1.6 * sc * shock)
+                    targs[tag] = {"pos": pos_s, "toe": 22.0 * max(lift, shock)}
+                    if tag in ("bl", "br"):
+                        targs[tag]["hock"] = _clamp(rig.hind[tag]["rest_hock"] + 12.0 * lift + 10.0 * pivot, 12.0, 56.0)
+                w_fl = rig.fore["fl"]["wr"]
+                boop_fl = [_clamp(loc_fl[0], w_fl[0] - 2.4, w_fl[0] + 4.0),
+                           _clamp(loc_fl[1] + 1.6 * pat, 3.2, 9.2),
+                           _clamp(loc_fl[2], w_fl[2] - 7.6, w_fl[2] + 1.5)]
+                targs["fl"]["pos"] = [targs["fl"]["pos"][k] * (1.0 - boop) + boop_fl[k] * boop for k in range(3)]
+                targs["fl"]["paw_local"] = [26.0 + 10.0 * pat, 0.0, 0.0]
+                targs["fl"]["paw_blend"] = boop
+                targs["fl"]["pole"] = [0.45, 0.05, 0.90]
+                rig.solve_legs(p, targs)
+                rig.set_claws(p, fl=0.0, fr=0.0, bl=0.0, br=0.0)
+                return p, tail_lift, tail_sway, 0.0, [0.0, 0.0, 0.0]
+
+            def frame_tail_a(i, t):
+                p, st = torso_tail_a(t)
+                stalk, wig, dab_hop, dab, hop_inn, hop_dg, play_bow, bow_wig, tr_hp = st
+                pb, stb = torso_tail_b(t)
+                t_lift, t_sway = stb[6], stb[7]
+                for k_t in range(1, 5):
+                    pb[f"tail_{k_t}"] = {"rotation": [t_lift * (0.28 if k_t == 1 else 0.16), t_sway * (0.22 + 0.08 * k_t), 0.0]}
+                mb, ob = rig.fk_world(pb, ("root", "body", "waist", "hips", "tail_1", "tail_2", "tail_3", "tail_4"))
+                xb, zb, yb = tail_path_b(t)
+                xa, za, ya = tail_path_a(t)
+                b_tuft = rig.world_pt(mb, ob, "tail_4", [0.0, 0.0, 2.0])
+                loc_fl = world_to_stage((xa, za), ya, surface_target(stage_to_world((xb, zb), yb, b_tuft, 1.0, DA), (0.0, 1.0, 0.0), 1.6), 1.0, DA)
+
+                blink_a = pulse(t, 1.75, 0.06, 0.04, 0.08) + pulse(t, 3.12, 0.06, 0.04, 0.08)
+                rig.set_eyes(p, blink=0.85 * min(1.0, blink_a), wide=0.95 * max(stalk, dab, hop_inn, play_bow),
+                             pupil_scale=1.44, brow_y=0.22 * max(stalk, dab, hop_inn))
+                air = max(dab_hop, hop_inn, hop_dg)
+                targs = {}
+                for tag in ("fl", "fr", "bl", "br"):
+                    pos_s, lift = _tail_a_step(tag, t, air_lift=2.6 * sc * dab_hop + 4.2 * sc * hop_inn + 3.4 * sc * hop_dg)
+                    targs[tag] = {"pos": pos_s, "toe": 22.0 * max(lift, air)}
+                    if tag in ("bl", "br"):
+                        targs[tag]["hock"] = _clamp(rig.hind[tag]["rest_hock"] + 16.0 * stalk + 18.0 * play_bow + 12.0 * lift, 12.0, 56.0)
+                w_fl = rig.fore["fl"]["wr"]
+                dab_fl = [_clamp(loc_fl[0], w_fl[0] - 2.6, w_fl[0] + 4.2),
+                          _clamp(loc_fl[1], 4.4, 9.2),
+                          _clamp(loc_fl[2], w_fl[2] - 8.2, w_fl[2] + 1.5)]
+                targs["fl"]["pos"] = [targs["fl"]["pos"][k] * (1.0 - dab) + dab_fl[k] * dab for k in range(3)]
+                targs["fl"]["paw_local"] = [16.0, 0.0, 0.0]
+                targs["fl"]["paw_blend"] = dab
+                targs["fl"]["pole"] = [0.45, 0.05, 0.90]
+                rig.solve_legs(p, targs)
+                rig.set_claws(p, fl=0.0, fr=0.0, bl=0.0, br=0.0)
+                return p, 14.0 * stalk + 42.0 * dab + 54.0 * play_bow + 34.0 * max(hop_inn, hop_dg), 30.0 * (wig + bow_wig) + 14.0 * tr_hp, 0.0, [0.0, 0.0, 0.0]
+
+            duet_tail_b = _bake_clip(rig, L3, N3, frame_tail_b, loop=False, tail_lag=0.055, mane_lag=0.055)
+            duet_tail_b["timeline"] = {"0.0": stage_note(L3, tail_path_b)}
+            duet_tail_a = _bake_clip(rig, L3, N3, frame_tail_a, loop=False, tail_lag=0.055, mane_lag=0.055)
+            duet_tail_a["timeline"] = {"0.0": stage_note(L3, tail_path_a)}
 
             return {
                 "duet_pounce_a": duet_pounce_a,
                 "duet_pounce_b": duet_pounce_b,
                 "duet_box_a": duet_box_a,
                 "duet_box_b": duet_box_b,
+                "duet_tail_a": duet_tail_a,
+                "duet_tail_b": duet_tail_b,
             }
 
         clips.update(make_cub_duets())
