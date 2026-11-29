@@ -24,6 +24,11 @@ the game draws it, then in the game frame by frame.
                game lays them (savanna LionHunt.lieByKill, its numbers read from the Java), the carcass turned every 30
                degrees. It names the parts in each other ("lion leg_fl_2 in lioness chest 1.8"); flagged: bodies over
                1 px in each other (a feeder's head on the hide is its bite, shown, not flagged).
+  --duet       (play-wrestling duets, 2026-11-28; tools/duets.py) checks every duet in the plan's "duets" section (or
+               those named): poses Partner A and Partner B together in the shared stage frame every tick, checking
+               body-to-body cutting (> 1.0 px hard, > 1.2 px soft_bones), contact-beat reach (no air-boxing gaps),
+               ground clearance, arena bounds, stage-space planted foot slide, and entry/exit clip seams. Add --times
+               for multi-view contact sheets and --video for a 60 fps solid dual-actor mp4 with red cutting marks.
   --size s     (the Motion Studio, the new phase 2, step 6, 2026-11-27) checks the clips as a young animal of size s
                plays them (a calf 0.5, a cub 0.4): a model pixel s times as many blocks, so speeds are its own blocks a
                second and a step or bank made for a grown one is raised to a block at its size (a cub stepping up a
@@ -2208,6 +2213,338 @@ def run_scene(prey, pose, times, views, out_dir, filmed=None):
     return 2 if flags else 0
 
 
+# --- synchronized play-wrestling duets (2026-11-28; tools/duets.py, motion_kit.stage_note) ----------------------------
+DUET_SOFT_IN = 1.2           # px: soft_bones (paws/muzzle touching fur) may graze up to this depth; deeper is flagged
+DUET_SLIDE_PX = 0.30         # px/tick: middle planted-foot slide in stage space over this is flagged
+
+
+class Duet:
+    """Two animals choreographed together in one shared stage frame (units: sixteenths of a block, 16 px = 1 block;
+    +x stage left, +y up, -z stage forward). Each actor's clip keeps its local root at [0, 0, 0] and carries a
+    'stage <root> t x z yaw ...' timeline note giving its feet position and heading (degrees + left) each game tick."""
+
+    def __init__(self, animal_a, name, spec, partner=None):
+        import motion_kit as mk
+        self.a = animal_a
+        self.b = partner if partner is not None else (animal_a if spec['partner'] == animal_a.name else Animal(spec['partner']))
+        self.name = name
+        self.spec = spec
+        self.clip_a, self.clip_b = spec['clip_a'], spec['clip_b']
+        self.sa = float(spec.get('size_a', 1.0))
+        self.sb = float(spec.get('size_b', 1.0))
+        self.da_a, self.da_b = self.a.drawn_ahead(), self.b.drawn_ahead()
+        self.play_a = Played(self.a, self.clip_a)
+        self.play_b = Played(self.b, self.clip_b)
+        self.length = min(self.play_a.length, self.play_b.length)
+        self.ticks = round(self.length * 20)
+        parsed_a = mk.parse_stage_note(self.a.data[self.clip_a].get('timeline'))
+        parsed_b = mk.parse_stage_note(self.b.data[self.clip_b].get('timeline'))
+        if parsed_a is None:
+            raise SystemExit(f'{self.a.name}: duet clip "{self.clip_a}" has no stage timeline note')
+        if parsed_b is None:
+            raise SystemExit(f'{self.b.name}: duet clip "{self.clip_b}" has no stage timeline note')
+        self.keys_a, self.keys_b = parsed_a[1], parsed_b[1]
+        self.arena_radius = float(spec.get('arena_radius', 24.0))
+        self.water_ok = bool(spec.get('water_ok', False))
+        # Expand soft_bones to include descendants (e.g. leg_fl_paw -> its toes & claws)
+        soft = set()
+        for role in spec.get('soft_bones', []):
+            if role in self.a.model.by:
+                soft |= lab_descendants(self.a.model, role)
+            if role in self.b.model.by:
+                soft |= lab_descendants(self.b.model, role)
+        self.soft_bones = frozenset(soft)
+
+    def frame_at(self, role, t):
+        import motion_kit as mk
+        keys = self.keys_a if role == 'a' else self.keys_b
+        x, z, yaw = mk.sample_stage(keys, t)
+        d, left = mk.stage_vectors(yaw)
+        return (x, z), d, left
+
+    def point(self, role, frame, p):
+        size = self.sa if role == 'a' else self.sb
+        da = self.da_a if role == 'a' else self.da_b
+        return place_point(frame[0], frame[1], frame[2], size, da, p)
+
+    def posed(self, role, t):
+        actor = self.a if role == 'a' else self.b
+        play = self.play_a if role == 'a' else self.play_b
+        fr = self.frame_at(role, t)
+        pose = play.pose(t)
+        boxes = [(bn, [self.point(role, fr, p) for p in cs], col) for bn, cs, col in actor.model.posed(pose)]
+        return boxes, pose, fr
+
+
+def in_each_other_duet(posed_a, posed_b, soft_bones=frozenset()):
+    """Red cutting points for a duet: any point of A inside B (and B inside A) deeper than BODIES_IN (1.0 px), or
+    deeper than DUET_SOFT_IN (1.2 px) when both touching bones are designated soft_bones (paws/muzzle)."""
+    ba, bb = Boxes(posed_a), Boxes(posed_b)
+    if not ba.overlaps(bb):
+        return [[], []]
+    na, nb = ba.near(bb), bb.near(ba)
+    out = []
+    for mine_posed, into in ((posed_a, nb), (posed_b, na)):
+        if not into.boxes:
+            out.append([])
+            continue
+        pts, got = with_edges_all(mine_posed), {}
+        (x0, y0, z0), (x1, y1, z1) = into.lo, into.hi
+        for bn, q in pts:
+            if id(q) not in got and x0 <= q[0] <= x1 and y0 <= q[1] <= y1 and z0 <= q[2] <= z1:
+                d, hit = into.where(q)
+                if hit is not None:
+                    lim = DUET_SOFT_IN if (bn in soft_bones or hit in soft_bones) else BODIES_IN
+                    if d > lim:
+                        got[id(q)] = q
+        out.append(list(got.values()))
+    return out
+
+
+def _bone_surface_gap(posed_a, model_a, bone_a, posed_b, model_b, bone_b):
+    """Minimum 3D signed surface distance (px) between bone_a's boxes (+ descendants) and bone_b's boxes (+ descendants)."""
+    set_a = lab_descendants(model_a, bone_a)
+    set_b = lab_descendants(model_b, bone_b)
+    sub_a = [c for c in posed_a if c[0] in set_a]
+    sub_b = [c for c in posed_b if c[0] in set_b]
+    if not sub_a or not sub_b:
+        return 1e9
+    ba, bb = Boxes(sub_a), Boxes(sub_b)
+    best = min((bb.gap(q) for _, q in with_edges_all(sub_a)), default=1e9)
+    best = min(best, min((ba.gap(q) for _, q in with_edges_all(sub_b)), default=1e9))
+    return best
+
+
+def _duet_foot_slides(actor, posed_series, size):
+    """Per-foot planted slide in stage space (px/tick at 20 Hz) for a sequence of posed frames."""
+    if not actor.feet:
+        return {}
+    out = {}
+    for key, fbone in actor.feet.items():
+        desc = lab_descendants(actor.model, fbone)
+        track = []
+        for posed in posed_series:
+            pts = [p for bn, cs, _ in posed if bn in desc for p in cs]
+            if not pts:
+                continue
+            mid_x = sum(p[0] for p in pts) / len(pts)
+            mid_z = sum(p[2] for p in pts) / len(pts)
+            low_y = min(p[1] for p in pts)
+            track.append((mid_x, low_y, mid_z))
+        sl = sorted(math.hypot(b[0] - a[0], b[2] - a[2])
+                    for a, b in zip(track, track[1:]) if a[1] < 0.25 * size and b[1] < 0.25 * size)
+        out[fbone] = (sl[len(sl) // 2], sl[-1], len(sl)) if sl else None
+    return out
+
+
+def check_duet(animal, name, spec, step=1, partner=None):
+    """Checks a synchronized duet tick by tick: body-to-body cutting, contact-beat reach, ground clearance, arena bounds,
+    stage-space foot slide, waterline (if water_ok), and entry/exit clip seams."""
+    duet = Duet(animal, name, spec, partner=partner)
+    lines = [f'== duet {animal.name}.{name}: A={duet.clip_a} (size {duet.sa:g}) + '
+             f'B={duet.b.name}:{duet.clip_b} (size {duet.sb:g}), {duet.ticks} ticks ({duet.length:.2f}s), '
+             f'arena r={duet.arena_radius:g} px' + (' [water_ok]' if duet.water_ok else '')]
+    flags = 0
+    hard_into, soft_into = {}, {}
+    worst_hard, worst_soft = (0.0, None), (0.0, None)
+    ground_a, ground_b = (0.0, None, None), (0.0, None, None)
+    max_rad = 0.0
+    series_a, series_b = [], []
+    feet_parts_a = tuple(duet.a.checks.get('feet_parts', []))
+    feet_parts_b = tuple(duet.b.checks.get('feet_parts', []))
+    skip_a = set(duet.a.checks.get('skip_bones', []))
+    skip_b = set(duet.b.checks.get('skip_bones', []))
+    min_water_head = 1e9
+
+    for k in range(0, duet.ticks + 1, step):
+        t = min(k / 20.0, duet.length)
+        pa, _, _ = duet.posed('a', t)
+        pb, _, _ = duet.posed('b', t)
+        series_a.append(pa)
+        series_b.append(pb)
+        # 1. Ground clearance & arena bounds
+        for role, posed, sz, fparts, skip in (('A', pa, duet.sa, feet_parts_a, skip_a),
+                                              ('B', pb, duet.sb, feet_parts_b, skip_b)):
+            for bn, cs, _ in posed:
+                if bn in skip:
+                    continue
+                is_foot = any(fp in bn for fp in fparts)
+                lim = -1.05 * sz if is_foot else -0.5 * sz
+                lo_y = min(p[1] for p in cs)
+                if lo_y < lim:
+                    pen = -lo_y
+                    cur = ground_a if role == 'A' else ground_b
+                    if pen > cur[0]:
+                        if role == 'A':
+                            ground_a = (pen, bn, k)
+                        else:
+                            ground_b = (pen, bn, k)
+                for p in cs:
+                    r = math.hypot(p[0], p[2])
+                    if r > max_rad:
+                        max_rad = r
+        if duet.water_ok:
+            for actor, posed in ((duet.a, pa), (duet.b, pb)):
+                head_bn = actor.plan_data.get('head', {}).get('bone', 'head')
+                h_pts = [p[1] for bn, cs, _ in posed if bn == head_bn for p in cs]
+                if h_pts:
+                    min_water_head = min(min_water_head, max(h_pts))
+        # 2. Body-to-body cutting (both directions)
+        ba, bb = Boxes(pa), Boxes(pb)
+        if ba.overlaps(bb):
+            na, nb = ba.near(bb), bb.near(ba)
+            for label_from, label_to, pts, into in (('A', 'B', with_edges_all(pa), nb),
+                                                    ('B', 'A', with_edges_all(pb), na)):
+                for (bn, hit), d in into.deepest_named(pts).items():
+                    key = (f'{label_from}:{bn}', f'{label_to}:{hit}')
+                    is_soft = bn in duet.soft_bones or hit in duet.soft_bones
+                    if is_soft:
+                        if d > soft_into.get(key, 0.0):
+                            soft_into[key] = d
+                        if d > worst_soft[0]:
+                            worst_soft = (d, k)
+                    else:
+                        if d > hard_into.get(key, 0.0):
+                            hard_into[key] = d
+                        if d > worst_hard[0]:
+                            worst_hard = (d, k)
+
+    # Report body-to-body overlaps
+    hard_bad = worst_hard[0] > BODIES_IN
+    soft_bad = worst_soft[0] > DUET_SOFT_IN
+    flags += hard_bad + soft_bad
+    lines.append(f'  body cutting (hard > {BODIES_IN:g} px flagged): {named(hard_into)}'
+                 + (f' (peak tick {worst_hard[1]})' if worst_hard[1] is not None else '')
+                 + ('  FLAGGED' if hard_bad else ''))
+    if soft_into or duet.soft_bones:
+        lines.append(f'  soft contact (paws/muzzle > {DUET_SOFT_IN:g} px flagged): {named(soft_into)}'
+                     + (f' (peak tick {worst_soft[1]})' if worst_soft[1] is not None else '')
+                     + ('  FLAGGED' if soft_bad else ''))
+
+    # 3. Contact beats (no air-boxing gaps!)
+    contact_beats = [b for b in spec.get('beats', []) if b.get('kind') == 'contact']
+    if contact_beats:
+        lines.append('  contact beats (surface gap between active bones; > max_gap flagged):')
+        for beat in contact_beats:
+            bt = min(float(beat['t']), duet.length)
+            pa, _, _ = duet.posed('a', bt)
+            pb, _, _ = duet.posed('b', bt)
+            gap = _bone_surface_gap(pa, duet.a.model, beat['bone_a'], pb, duet.b.model, beat['bone_b'])
+            lim = float(beat.get('max_gap', 2.5))
+            bad = gap > lim
+            flags += bad
+            lines.append(f'    t={bt:4.2f}s {beat["name"]:16s} A:{beat["bone_a"]} <-> B:{beat["bone_b"]}: '
+                         f'{gap:+.2f} px (limit <= {lim:g})' + ('  FLAGGED' if bad else ''))
+
+    # 4. Ground & arena bounds
+    g_bad_a, g_bad_b = ground_a[0] > 0.0, ground_b[0] > 0.0
+    r_bad = max_rad > duet.arena_radius + 0.5
+    flags += g_bad_a + g_bad_b + r_bad
+    lines.append(f'  ground clearance: A ' + (f'{ground_a[1]} {ground_a[0]:.2f} px below at tick {ground_a[2]}  FLAGGED' if g_bad_a else 'clean')
+                 + '; B ' + (f'{ground_b[1]} {ground_b[0]:.2f} px below at tick {ground_b[2]}  FLAGGED' if g_bad_b else 'clean'))
+    lines.append(f'  arena reach: max {max_rad:.2f} px against r={duet.arena_radius:g} px' + ('  FLAGGED' if r_bad else ''))
+
+    # 5. Waterline (when water_ok)
+    if duet.water_ok and duet.a.checks.get('surface') is not None:
+        surf = float(duet.a.checks['surface']) * min(duet.sa, duet.sb)
+        w_bad = min_water_head < surf
+        flags += w_bad
+        lines.append(f'  waterline (water_ok): lowest head top {min_water_head:.2f} px vs surface {surf:.2f} px'
+                     + ('  FLAGGED' if w_bad else ''))
+
+    # 6. Planted foot slide in stage space (when step == 1)
+    if step == 1:
+        for label, actor, series, sz in (('A', duet.a, series_a, duet.sa), ('B', duet.b, series_b, duet.sb)):
+            slides = _duet_foot_slides(actor, series, sz)
+            bad_feet = [f'{fn} mid {v[0]:.2f} (top {v[1]:.2f})' for fn, v in slides.items() if v and v[0] > DUET_SLIDE_PX]
+            if bad_feet:
+                flags += 1
+                lines.append(f'  planted feet {label} (middle > {DUET_SLIDE_PX:g} px/tick flagged): ' + ', '.join(bad_feet) + '  FLAGGED')
+            else:
+                tops = [f'{fn}={v[0]:.2f}' for fn, v in slides.items() if v]
+                lines.append(f'  planted feet {label}: clean (' + (', '.join(tops) if tops else 'none planted') + ')')
+
+    # 7. Entry and exit clip seams
+    entry_c = spec.get('entry_clip', 'idle')
+    exit_c = spec.get('exit_clip', 'idle')
+    seam_bad = []
+    for label, actor, clip_n in (('A', duet.a, duet.clip_a), ('B', duet.b, duet.clip_b)):
+        ticks_bl = actor.blend_ticks()[0]
+        for c0, c1 in ((entry_c, clip_n), (clip_n, exit_c)):
+            if c0 in actor.data and c1 in actor.data:
+                sline, sflag, _ = check_switch(actor, c0, c1, ticks_bl)
+                if sflag:
+                    msg = ' '.join(s.strip() for s in sline) if isinstance(sline, list) else str(sline).strip()
+                    seam_bad.append(f'{label}:{c0}->{c1} ({msg})')
+    if seam_bad:
+        flags += len(seam_bad)
+        lines.append('  entry/exit seams:  FLAGGED')
+        for sb in seam_bad:
+            lines.append('    ' + sb)
+    else:
+        lines.append(f'  entry/exit seams ({entry_c} -> duet -> {exit_c}): clean')
+
+    return lines, flags, duet
+
+
+def duet_strip(duet, ticks, views, path):
+    """Multi-view contact sheet of Partner A + Partner B in the shared stage frame with red cutting dots."""
+    seq = []
+    for k in ticks:
+        t = min(k / 20.0, duet.length)
+        pa, _, _ = duet.posed('a', t)
+        pb, _, _ = duet.posed('b', t)
+        red = in_each_other_duet(pa, pb, duet.soft_bones)
+        seq.append((k, t, pa, pb, red[0] + red[1]))
+    all_pts = [p for _, _, pa, pb, _ in seq for _, cs, _ in (pa + pb) for p in cs]
+    cw, ch, lh = 340, 260, 22
+    cv = lab.Canvas(cw * len(seq), (ch + lh) * len(views) + 32)
+    cv.text(10, 8, f'duet {duet.a.name}.{duet.name}  (A={duet.clip_a} + B={duet.b.name}:{duet.clip_b})', scale=2)
+    for vi, vname in enumerate(views):
+        view = lab.VIEWS[vname]
+        pr = [view.project(q) for q in all_pts]
+        bounds = ((min(x for x, _, _ in pr) - 4, max(x for x, _, _ in pr) + 4),
+                  (min(y for _, y, _ in pr) - 4, max(y for _, y, _ in pr) + 4))
+        for ci, (k, t, pa, pb, reds) in enumerate(seq):
+            x0, y0 = cw * ci, 32 + (ch + lh) * vi
+            cv.frame(x0, y0, cw, ch + lh)
+            cv.text(x0 + 6, y0 + 5, f'{view.title} t={t:.2f}s (tk {k})' + (f'  RED:{len(reds)}' if reds else ''))
+            fr = lab.Frame(cv, (x0 + 1, y0 + lh, cw - 2, ch - 1), view, bounds)
+            fr.grid(0.0, 0.0, ((-duet.arena_radius, duet.arena_radius), (-duet.arena_radius, duet.arena_radius)), step=8.0)
+            fr.boxes(pa + pb)
+            for p in reds:
+                x, y, _ = fr.px(p)
+                fr.canvas.dot(x, y, 3, RED, fr.cell)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    cv.save(path)
+    return path
+
+
+def run_duets(animal, wanted, times, views, out_dir, filmed=None):
+    """--duet: checks every duet in the plan's 'duets' section (or those matching wanted patterns), with optional
+    --times strips and --video 60 fps solid dual-actor mp4s."""
+    specs = {k: v for k, v in (animal.plan_data.get('duets') or {}).items() if isinstance(v, dict)}
+    if wanted:
+        specs = {k: v for k, v in specs.items() if any(fnmatch.fnmatch(k, p) for p in wanted)}
+    if not specs:
+        print(f'the plan of {animal.name} lists no matching duets ("duets")')
+        return 1
+    flags = 0
+    for name, spec in specs.items():
+        lines, f, duet = check_duet(animal, name, spec)
+        flags += f
+        print('\n'.join(lines))
+        if times:
+            ticks = [round(t * 20) for t in times]
+            png = duet_strip(duet, ticks, views, os.path.join(out_dir, f'duet_{animal.name}_{name}.png'))
+            print('  wrote', png)
+        if filmed:
+            import clip_video
+            print('    drew', clip_video.duet_video(duet, **filmed))
+    print(f'  {flags} flagged')
+    return 2 if flags else 0
+
+
 # --- the command ------------------------------------------------------------------------------------------------------
 def main(argv):
     if not argv or argv[0] in ('-h', '--help'):
@@ -2217,7 +2554,7 @@ def main(argv):
     times, views, model, out_dir, names, switches = None, ('side', 'three', 'front'), None, None, [], False
     changes, write, fresh = False, False, False
     hold, angles = None, [90.0, 25.0, 155.0]
-    pair_with, spots_wanted, size, scene = None, [], 1.0, None
+    pair_with, spots_wanted, size, scene, duet_mode = None, [], 1.0, None, False
     video, cams, slow, plays, fixed, no_paths = False, ['side', 'front', 'above'], 4.0, 2, False, False
     ref, cycle = None, None
     i = 0
@@ -2265,6 +2602,9 @@ def main(argv):
         elif a == '--scene':
             scene = args[i + 1]
             i += 2
+        elif a == '--duet':
+            duet_mode = True
+            i += 1
         elif a == '--video':
             video = True
             i += 1
@@ -2305,9 +2645,9 @@ def main(argv):
         if not (ref and cycle and len(cycle) == 2):
             print('--ref <video> and --cycle <start>,<end> (the marked stride, in seconds) go together')
             return 1
-        if not video or switches or changes or hold or pair_with or scene or len(names) != 1:
+        if not video or switches or changes or hold or pair_with or scene or duet_mode or len(names) != 1:
             print("--ref is made for one looping clip's --video (a walk, a trot): name one clip, with no --switches, "
-                  '--pair, --scene, --hold or --gait-changes')
+                  '--pair, --scene, --duet, --hold or --gait-changes')
             return 1
         ref = (ref, cycle[0], cycle[1])
     filmed = None
@@ -2319,6 +2659,8 @@ def main(argv):
         return run_pairs(animal, pair_with, names, spots_wanted, times, views, out_dir, filmed)
     if scene:
         return run_scene(animal, scene, times, views, out_dir, filmed)
+    if duet_mode:
+        return run_duets(animal, names, times, views, out_dir, filmed)
     every = list(animal.data)
     if changes:
         print(f'{animal_name}, clips of {animal.anim_stem}')

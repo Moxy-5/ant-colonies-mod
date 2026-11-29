@@ -662,7 +662,7 @@ def lying_actor(cc, pr, rank, wx, wz, label):
                  lambda k: cc.place_points(pr.holder.model.posed(pose_at(k)), pr.hs, pr.da_h, (x, z), d, left), False)
 
 
-def group_recording(cc, actors, ticks, folder):
+def group_recording(cc, actors, ticks, folder, marks_fn=None):
     """Every actor through `ticks` ticks, SUB moments a tick, written (the first carries the ground): (the recordings'
     paths, each one's moments, each one's checker posing at every whole tick, for check)."""
     per = [[] for _ in actors]
@@ -674,7 +674,7 @@ def group_recording(cc, actors, ticks, folder):
         states = [a.at(tk) for a in actors]
         placed = [[(bn, [st[1](p) for p in cs], col) for bn, cs, col in a.animal.model.posed(st[0])]
                   for a, st in zip(actors, states)]
-        red = cc.in_each_other([(pl, a.head) for a, pl in zip(actors, placed)])
+        red = marks_fn(placed) if marks_fn is not None else cc.in_each_other([(pl, a.head) for a, pl in zip(actors, placed)])
         for i, (a, (pose, to, feet, d, clip, ct)) in enumerate(zip(actors, states)):
             f3 = (feet[0], 0.0, feet[1])
             pos = tuple(P0[j] + v for j, v in enumerate(mul(W16, f3)))
@@ -696,16 +696,17 @@ def group_recording(cc, actors, ticks, folder):
     return write(folder, world, [(a.animal, a.label, ms) for a, ms in zip(actors, per)]), per, wants
 
 
-def group_video(cc, actors, ticks, folder, video, title, cams, slow, fixed, no_paths, **_):
+def group_video(cc, actors, ticks, folder, video, title, cams, slow, fixed, no_paths, marks_fn=None,
+                solid_others=False, **_):
     """The recordings, checked against the checker's own placing, then drawn round the first actor."""
     import replay_video
-    paths, per, wants = group_recording(cc, actors, ticks, folder)
+    paths, per, wants = group_recording(cc, actors, ticks, folder, marks_fn=marks_fn)
     worst = max(((*check(p, a.animal, ms, 1.0 / 16.0, ws),) for p, a, ms, ws in zip(paths, actors, per, wants)),
                 key=lambda w: w[0])
     held_to(*worst, 'sixteenths of a block')
     out, _ = replay_video.make(folder, actors[0].label, end=ticks, cams=cams, slow=slow, fixed=fixed,
                                no_paths=no_paths, out=video, tick_word='tick', title=title,
-                               fit_with=[a.label for a in actors if a.framed])
+                               fit_with=[a.label for a in actors if a.framed], solid_others=solid_others)
     return out
 
 
@@ -753,3 +754,35 @@ def scene_video(prey, pose, kind, size, holders, allowed, spots_all, cc, **filme
     print(f'  video of the {prey.name} {pose} scene (size {size:g}): {len(actors) - 1} round it, {n} ticks, '
           f'{n * SUB + 1} moments')
     return group_video(cc, actors, n, folder, video, f'{prey.name} {pose}, everyone round it (offline)', **filmed)
+
+
+def duet_actor(duet, role, label):
+    """Partner A or B of a synchronized play-wrestling duet in the shared stage frame."""
+    actor = duet.a if role == 'a' else duet.b
+    play = duet.play_a if role == 'a' else duet.play_b
+    clip = duet.clip_a if role == 'a' else duet.clip_b
+
+    def at(tk):
+        t = min(tk / 20.0, play.length)
+        feet, d, left = duet.frame_at(role, t)
+        to = (lambda p, feet=feet, d=d, left=left: duet.point(role, (feet, d, left), p))
+        return play.pose(t), to, feet, d, clip, t * 20.0
+
+    def posed(k):
+        return duet.posed(role, min(k / 20.0, play.length))[0]
+
+    return Actor(actor, label, frozenset(), at, posed)
+
+
+def duet_video(duet, cc, **filmed):
+    """A synchronized duet (clip_check.py <animal> --duet [name] --video): Partner A and Partner B posed together in
+    the shared stage frame at 60 fps, both rendered solid with red dots on any cutting body parts."""
+    n = duet.ticks + HOLD_TICKS
+    actors = [duet_actor(duet, 'a', f'{duet.a.name}_A'), duet_actor(duet, 'b', f'{duet.b.name}_B')]
+    folder = ROOT / 'run-film' / 'clip_video' / duet.a.name / f'duet_{duet.name}'
+    video = ROOT / 'references' / 'anim_lab' / duet.a.name / 'video' / f'vid_duet_{duet.name}.mp4'
+    print(f'  video of duet {duet.a.name}.{duet.name} ({duet.clip_a} + {duet.b.name}:{duet.clip_b}, '
+          f'sizes {duet.sa:g}:{duet.sb:g}): {n} ticks, {n * SUB + 1} moments')
+    marks = lambda placed: cc.in_each_other_duet(placed[0], placed[1], duet.soft_bones)
+    return group_video(cc, actors, n, folder, video,
+                       f'{duet.a.name} duet {duet.name} (offline)', marks_fn=marks, solid_others=True, **filmed)

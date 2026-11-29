@@ -1,0 +1,247 @@
+"""Duets: synchronized two-animal interactions (play-wrestling, grooming, greeting) authored in one shared stage frame
+(the Animal Maker Engine, 2026-11-28; twin of tools/spots.py).
+
+Unlike spots (one stationary/walking prey + holders pinned by a jaw ray), a duet choreographs Partner A and Partner B
+together in one shared Stage Frame (units: sixteenths of a block, 16 px = 1 block; +x stage left, +y up, -z stage
+forward). Each actor's clip keeps its local root at [0, 0, 0] and carries a "stage root t x z yaw ..." timeline note
+(written by motion_kit.stage_note). This tool reads each body plan's "duets" section and bakes the game's duet table:
+
+    assets/<mod>/duets/<animal>.json          written here, never by hand
+
+    python tools/duets.py write [animal ...]  every plan with "duets" (or the named): writes its table
+    python tools/duets.py --check             fails when any duet table is behind its plan, models or clips
+    python tools/duets.py report <animal> [duet ...]
+                                              prints spacing, arena radius, blend lengths, duration and beats
+
+A plan's "duets" section:
+  duets:
+    <name>:
+      about         plain-English description
+      partner       partner model name (often the same animal, e.g. "lion_cub" or "otter")
+      clip_a        this animal's clip name (must carry a "stage <root> ..." timeline note)
+      clip_b        partner's clip name (must carry a "stage <root> ..." timeline note)
+      size_a        drawn scale of A for which the duet is authored (default 1.0)
+      size_b        drawn scale of B for which the duet is authored (default 1.0)
+      arena_radius  flat ground pad radius needed around stage origin (sixteenths of a block, default 24.0 = 1.5 blocks)
+      water_ok      whether 1-deep shallow water is allowed (e.g. otters; default false)
+      entry_clip    clip both actors blend from on entry (default "idle")
+      exit_clip     clip both actors blend to on exit (default "idle")
+      soft_bones    role names of paws/muzzle allowed gentle skin-graze contact (default [])
+      beats         optional list of timed moments:
+                      {"t": 1.45, "name": "pin_land", "kind": "contact", "bone_a": "leg_fl_paw", "bone_b": "chest",
+                       "max_gap": 2.5}
+                      {"t": 0.95, "name": "pounce_launch", "kind": "event"}
+
+The baked table (all distances in sixteenths of a block at the authored sizes, yaws in degrees + left):
+  format, animal, fingerprint
+  duets:
+    <name>:
+      partner, clip_a, clip_b, size_a, size_b, ticks, blend_a, blend_b, arena_radius, water_ok,
+      start_gap, end_gap,
+      a: [[x, z, yaw], ...]     one row per game tick (0..ticks), Partner A in the stage frame
+      b: [[x, z, yaw], ...]     one row per game tick (0..ticks), Partner B in the stage frame
+      beats: [{"tick": k, "name": "..."}]
+"""
+import hashlib
+import json
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import body_plan  # noqa: E402
+import clip_check as cc  # noqa: E402
+import motion_kit as mk  # noqa: E402
+
+FORMAT = 1
+
+
+def table_path(animal):
+    return os.path.join(body_plan.assets(animal), 'duets', f'{animal}.json')
+
+
+def plan_data(animal):
+    return json.load(open(body_plan.plan_path(animal), encoding='utf-8'))
+
+
+def duet_specs(data):
+    """Named duet specs from a plan dict, skipping 'about'."""
+    return {k: v for k, v in (data.get('duets') or {}).items() if isinstance(v, dict)}
+
+
+def with_duets():
+    """Every non-draft plan that defines at least one duet."""
+    out = []
+    for model, _mod in body_plan.all_plans(drafts=False):
+        if duet_specs(plan_data(model)):
+            out.append(model)
+    return out
+
+
+def _anim_path(animal):
+    return cc.lab.model_file(animal.anim_stem, 'animations', 'entity', f'{animal.anim_stem}.animation.json')
+
+
+def _geo_path(animal):
+    return cc.lab.model_file(animal.model_name, 'geo', 'entity', f'{animal.model_name}.geo.json')
+
+
+def fingerprint(animal_name, data):
+    """What a duet table is made from: format, plan's duets, both actors' blends/drawn_ahead, geo and animation files."""
+    a = cc.Animal(animal_name)
+    specs = duet_specs(data)
+    h = hashlib.sha1()
+    partners = sorted({spec['partner'] for spec in specs.values()})
+    actor_meta = {animal_name: (a.blend_ticks()[0], a.drawn_ahead(), a.px)}
+    files = {_geo_path(a), _anim_path(a)}
+    for p_name in partners:
+        p = cc.Animal(p_name)
+        actor_meta[p_name] = (p.blend_ticks()[0], p.drawn_ahead(), p.px)
+        files.add(_geo_path(p))
+        files.add(_anim_path(p))
+    h.update(json.dumps([FORMAT, specs, actor_meta], sort_keys=True).encode())
+    for path in sorted(files):
+        with open(path, encoding='utf-8') as f:
+            h.update(json.dumps(json.load(f), sort_keys=True).encode())
+    return h.hexdigest()[:16]
+
+
+def _stage_rows(actor, clip_name, ticks):
+    """Samples the clip's 'stage <root> ...' note at ticks 0..ticks as [[x, z, yaw], ...]."""
+    if clip_name not in actor.data:
+        raise SystemExit(f'{actor.name}: duet clip "{clip_name}" not found in {actor.anim_stem}.animation.json')
+    parsed = mk.parse_stage_note(actor.data[clip_name].get('timeline'))
+    if parsed is None:
+        raise SystemExit(f'{actor.name}: duet clip "{clip_name}" has no "stage <root> t x z yaw ..." timeline note')
+    _, keys = parsed
+    rows = []
+    for k in range(ticks + 1):
+        x, z, yaw = mk.sample_stage(keys, k / 20.0)
+        rows.append([round(x, 3), round(z, 3), round(yaw, 2)])
+    return rows
+
+
+def build_table(animal_name):
+    data = plan_data(animal_name)
+    specs = duet_specs(data)
+    if not specs:
+        raise SystemExit(f'{animal_name}: plan has no "duets" section')
+    a = cc.Animal(animal_name)
+    cache = {animal_name: a}
+    out = {}
+    for name, spec in specs.items():
+        p_name = spec['partner']
+        b = cache.get(p_name) or cache.setdefault(p_name, cc.Animal(p_name))
+        clip_a, clip_b = spec['clip_a'], spec['clip_b']
+        if clip_a not in a.data:
+            raise SystemExit(f'{animal_name}: duet {name} names missing clip_a "{clip_a}"')
+        if clip_b not in b.data:
+            raise SystemExit(f'{animal_name}: duet {name} names missing clip_b "{clip_b}" on partner {p_name}')
+        len_a = float(a.data[clip_a].get('animation_length', 0.0))
+        len_b = float(b.data[clip_b].get('animation_length', 0.0))
+        if abs(len_a - len_b) > 0.005 or len_a <= 0.0:
+            raise SystemExit(f'{animal_name}: duet {name} clip lengths disagree ({clip_a}={len_a}s, {clip_b}={len_b}s)')
+        ticks = round(len_a * 20)
+        rows_a = _stage_rows(a, clip_a, ticks)
+        rows_b = _stage_rows(b, clip_b, ticks)
+        start_gap = round(math.hypot(rows_a[0][0] - rows_b[0][0], rows_a[0][1] - rows_b[0][1]), 2)
+        end_gap = round(math.hypot(rows_a[-1][0] - rows_b[-1][0], rows_a[-1][1] - rows_b[-1][1]), 2)
+        beats = []
+        for beat in spec.get('beats', []):
+            tk = round(float(beat['t']) * 20)
+            if not 0 <= tk <= ticks:
+                raise SystemExit(f'{animal_name}: duet {name} beat "{beat.get("name")}" at t={beat["t"]} is outside 0..{len_a}s')
+            beats.append({'tick': tk, 'name': beat['name']})
+        out[name] = {
+            'partner': p_name,
+            'clip_a': clip_a,
+            'clip_b': clip_b,
+            'size_a': float(spec.get('size_a', 1.0)),
+            'size_b': float(spec.get('size_b', 1.0)),
+            'ticks': ticks,
+            'blend_a': a.blend_ticks()[0],
+            'blend_b': b.blend_ticks()[0],
+            'arena_radius': float(spec.get('arena_radius', 24.0)),
+            'water_ok': bool(spec.get('water_ok', False)),
+            'start_gap': start_gap,
+            'end_gap': end_gap,
+            'a': rows_a,
+            'b': rows_b,
+            'beats': beats,
+        }
+    return {
+        'format': FORMAT,
+        'animal': animal_name,
+        'fingerprint': fingerprint(animal_name, data),
+        'duets': out,
+    }
+
+
+def write_tables(animals=None):
+    targets = animals or with_duets()
+    if not targets:
+        print('duets: no body plans define a "duets" section yet')
+        return 0
+    for animal in targets:
+        table = build_table(animal)
+        path = table_path(animal)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:
+            json.dump(table, f, indent=1, ensure_ascii=False)
+            f.write('\n')
+        print(f'wrote {os.path.relpath(path, body_plan.PROJECT)} ({len(table["duets"])} duet(s), fp {table["fingerprint"]})')
+    return 0
+
+
+def check_tables(animals=None):
+    targets = animals or with_duets()
+    bad = 0
+    for animal in targets:
+        path = table_path(animal)
+        if not os.path.exists(path):
+            print(f'FAIL  {animal}: missing duet table {os.path.relpath(path, body_plan.PROJECT)} (run python tools/duets.py write {animal})')
+            bad += 1
+            continue
+        held = json.load(open(path, encoding='utf-8'))
+        want = fingerprint(animal, plan_data(animal))
+        if held.get('format') != FORMAT or held.get('fingerprint') != want:
+            print(f'FAIL  {animal}: duet table is out of date ({held.get("fingerprint")} vs {want}; run python tools/duets.py write {animal})')
+            bad += 1
+        else:
+            print(f'OK    {animal}: {len(held.get("duets", {}))} duet(s) up to date ({want})')
+    if not targets:
+        print('OK    duets: no plans define duets yet')
+    return 1 if bad else 0
+
+
+def report(animal_name, wanted=()):
+    table = build_table(animal_name)
+    for name, d in table['duets'].items():
+        if wanted and name not in wanted:
+            continue
+        beats = ', '.join(f'{b["name"]}@{b["tick"]}' for b in d['beats']) or 'none'
+        print(f'  {animal_name}.{name} ({d["clip_a"]} + {d["partner"]}:{d["clip_b"]}): '
+              f'{d["ticks"]} ticks ({d["ticks"] / 20:.2f}s), sizes {d["size_a"]:g}:{d["size_b"]:g}, '
+              f'gap {d["start_gap"]:.1f} -> {d["end_gap"]:.1f} px, arena r={d["arena_radius"]:.1f} px '
+              f'({d["arena_radius"] / 16:.2f} b), water_ok={d["water_ok"]}, beats=[{beats}]')
+    return 0
+
+
+def main(argv):
+    if not argv or argv[0] in ('-h', '--help'):
+        print(__doc__)
+        return 1
+    cmd = argv[0]
+    if cmd == 'write':
+        return write_tables(argv[1:])
+    if cmd == '--check':
+        return check_tables(argv[1:])
+    if cmd == 'report' and len(argv) >= 2:
+        return report(argv[1], argv[2:])
+    print(__doc__)
+    return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

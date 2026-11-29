@@ -116,6 +116,9 @@ The files are <mod>/src/main/resources/assets/<mod name>/body_plans/<model>.json
             clips and spots, at which size: the game picks a holder's clip by them; "together": the two clips start
             on one tick and play on one clock), checked by clip_check.py --pair
   holds     (a holder) the clips it grips with and the tick each bites, and its "jaw" bone (tools/spots.py)
+  duets     (synchronized two-animal play/social duets, 2026-11-28; tools/duets.py, clip_check.py --duet) named
+            duets choreographed in one shared stage frame: partner, clip_a, clip_b (each carrying a "stage root ..."
+            timeline note), size_a, size_b, arena_radius, water_ok, entry_clip, exit_clip, soft_bones, and beats.
 
 Inside the tools everything works in role names: a model read from the game's geo file has its bones renamed to their
 roles as it is read (Plan.model_to_roles), clips read from the game's animation file the same (Plan.clip_to_roles),
@@ -379,6 +382,62 @@ def checks_problems(plan, bones):
                     notes = ((anims or {}).get(c) or {}).get('timeline') or {}
                     if anims is not None and c in anims and not any(str(v).startswith('arc ') for v in notes.values()):
                         out.append(f'turns.{name}.{side} names clip "{c}" with no arc note (the game would hand no heading)')
+    duets = plan.data.get('duets') or {}
+    if duets:
+        anims = json.load(open(path, encoding='utf-8'))['animations'] if os.path.exists(path) else None
+        for dname, dspec in duets.items():
+            if not isinstance(dspec, dict):
+                continue
+            p_name = dspec.get('partner')
+            if not p_name:
+                out.append(f'duets.{dname} has no "partner"')
+                continue
+            p_plan = load(p_name)
+            if p_plan is None:
+                out.append(f'duets.{dname} names unknown partner plan "{p_name}"')
+                continue
+            p_ck = p_plan.data.get('checks') or {}
+            p_stem = p_ck.get('animations', p_plan.data['model'])
+            p_anim_path = os.path.join(assets(p_stem), 'animations', 'entity', f'{p_stem}.animation.json')
+            p_anims = json.load(open(p_anim_path, encoding='utf-8'))['animations'] if os.path.exists(p_anim_path) else None
+            ca, cb = dspec.get('clip_a'), dspec.get('clip_b')
+            if not ca:
+                out.append(f'duets.{dname} has no "clip_a"')
+            elif anims is not None and ca not in anims:
+                out.append(f'duets.{dname}.clip_a names missing clip "{ca}"')
+            elif anims is not None and not any(str(v).startswith('stage ') for v in (anims[ca].get('timeline') or {}).values()):
+                out.append(f'duets.{dname}.clip_a "{ca}" has no "stage <root> ..." timeline note')
+            if not cb:
+                out.append(f'duets.{dname} has no "clip_b"')
+            elif p_anims is not None and cb not in p_anims:
+                out.append(f'duets.{dname}.clip_b names missing clip "{cb}" on partner "{p_name}"')
+            elif p_anims is not None and not any(str(v).startswith('stage ') for v in (p_anims[cb].get('timeline') or {}).values()):
+                out.append(f'duets.{dname}.clip_b "{cb}" has no "stage <root> ..." timeline note')
+            if anims is not None and p_anims is not None and ca in anims and cb in p_anims:
+                la = float(anims[ca].get('animation_length', 0.0))
+                lb = float(p_anims[cb].get('animation_length', 0.0))
+                if abs(la - lb) > 0.005:
+                    out.append(f'duets.{dname}: clip lengths differ ({ca}={la}s vs {cb}={lb}s)')
+            for ek in ('entry_clip', 'exit_clip'):
+                ec = dspec.get(ek)
+                if ec:
+                    if anims is not None and ec not in anims:
+                        out.append(f'duets.{dname}.{ek} names missing clip "{ec}"')
+                    if p_anims is not None and ec not in p_anims:
+                        out.append(f'duets.{dname}.{ek} names missing clip "{ec}" on partner "{p_name}"')
+            for sb in dspec.get('soft_bones', []):
+                if sb not in names and sb not in p_plan.to_bone:
+                    out.append(f'duets.{dname}.soft_bones names unknown bone "{sb}"')
+            p_names = set(p_plan.to_bone) | set(p_plan.to_bone.values())
+            for beat in dspec.get('beats', []):
+                if not isinstance(beat, dict) or 't' not in beat or 'name' not in beat:
+                    out.append(f'duets.{dname}.beats entry must have "t" and "name"')
+                    continue
+                if beat.get('kind') == 'contact':
+                    if beat.get('bone_a') not in names:
+                        out.append(f'duets.{dname}.beats.{beat["name"]} names unknown bone_a "{beat.get("bone_a")}"')
+                    if beat.get('bone_b') not in p_names:
+                        out.append(f'duets.{dname}.beats.{beat["name"]} names unknown bone_b "{beat.get("bone_b")}" on "{p_name}"')
     if plan.data.get('postures') and 'standing' not in plan.data['postures']:
         out.append('postures has no "standing" (every way starts and ends there; the game would not read the plan)')
     return out
