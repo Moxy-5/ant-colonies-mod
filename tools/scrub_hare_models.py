@@ -162,6 +162,7 @@ def model():
         eye = box(a, b, 7.9, 8.9, 1.95, 2.95, "eye", tilt, mid)
         spot = world_point(eye, a, 8.65, z_of(2.2))                      # the eye's upper front hare pixel
         eye["_glint"] = lambda x, y, z, spot=spot: abs(y - spot[1]) < 0.26 and abs(z - spot[2]) < 0.26
+        eye["_mid"] = world_point(eye, a, 8.4, z_of(2.45))
         head.append(eye)
     nose = [box(-0.4, 0.4, 7.25, 7.7, 0.15, 0.4, "nose")]
     jaw = [box(-0.6, 0.6, 6.5, 7.0, 0.5, 2.75, "chin")]
@@ -301,8 +302,135 @@ def plain_colour(c, face, x, y, z):
     return tuple(min(255, v * k) for v in base)
 
 
-LOOKS = {"plain": plain_colour}
-WORKSHOP_LOOK = "plain"
+# --- the paint (the workshop's paint stage): the picture's grizzled fur, one texture pixel a hare pixel ---------------
+# Each hare pixel takes its place's colour and is then nudged, or swapped for a dark or a pale fleck, by a fixed
+# scatter (the same pixel always the same), in single pixels and in soft patches two or three pixels wide, as the
+# picture's fur is. Places: the back dark and heavily flecked, the sides warm brown, the lower sides and legs paler
+# tan, the chin, bib and belly off-white; a ginger nape behind the ears and black on top of the tail (the brief's two
+# real details); the ears pink inside with a pale front rim, a dark back rim and dark tips.
+FUR = {
+    "back": ((100, 73, 56), (58, 42, 34), (150, 112, 82), 0.32, 0.22),      # colour, its darkest, its palest, how
+    "side": ((142, 101, 72), (84, 60, 46), (182, 142, 106), 0.26, 0.24),    # far a pixel may go to each (times 3)
+    "low": ((164, 130, 98), (120, 90, 66), (196, 166, 134), 0.16, 0.24),
+    "leg": ((168, 134, 100), (128, 98, 72), (198, 170, 138), 0.16, 0.22),
+    "pale": ((234, 224, 210), (208, 194, 176), (246, 240, 230), 0.12, 0.20),
+    "paw": ((204, 176, 142), (176, 146, 112), (224, 202, 172), 0.10, 0.18),
+    "muzzle": ((192, 154, 118), (160, 122, 90), (214, 184, 150), 0.10, 0.18),
+    "nape": ((158, 108, 70), (112, 76, 52), (184, 134, 92), 0.18, 0.18),
+    "ear": ((138, 102, 74), (96, 70, 52), (166, 126, 92), 0.18, 0.14),
+    "pink": ((204, 138, 118), (182, 114, 98), (220, 160, 138), 0.14, 0.20),
+    "tip": ((56, 40, 33), (40, 28, 24), (78, 56, 44), 0.20, 0.12),
+    "tail": ((238, 232, 222), (216, 206, 192), (246, 242, 234), 0.10, 0.20),
+    "tail_top": ((52, 40, 36), (36, 28, 26), (74, 56, 46), 0.15, 0.10),
+}
+
+
+def fleck(place, x, y, z):
+    base, dark, pale, p_dark, p_pale = FUR[place]
+    ix, iy, iz = (math.floor(v * 2 + 0.01) for v in (x, y, z))
+    one = hash3(ix, iy, iz)                                   # this pixel
+    patch = hash3(ix // 2 + 91, iy // 2 + 17, iz // 3 + 53)   # its patch (longer along the body, as fur lies)
+    v = round((0.72 * one + 0.28 * patch) * 6) / 6            # seven shades from darkest to palest, the middle commonest
+    if v < 0.5:
+        return blend(base, dark, (0.5 - v) * 2 * min(1.0, p_dark * 3))
+    return blend(base, pale, (v - 0.5) * 2 * min(1.0, p_pale * 3))
+
+
+def blend(a, b, t):
+    t = max(0.0, min(1.0, t))
+    return tuple(p + (q - p) * t for p, q in zip(a, b))
+
+
+def trunk_place(face, y, scatter):
+    """The trunk's fur by height: the dark back over the top and down the upper sides, warm sides, paler low down;
+    the borders ragged (scatter 0 to 1 moves them by a hare pixel)."""
+    if face == "up":
+        return "back"
+    edge = (scatter - 0.5) * 1.0
+    if y > 6.6 + edge:
+        return "back"
+    if y > 4.4 + edge:
+        return "side"
+    return "low"
+
+
+def painted_colour(c, face, x, y, z):
+    part, bone, s = c["_part"], c["_bone"], z + LENGTH / 2
+    scatter = hash3(math.floor(x * 2) + 31, math.floor(y * 2) + 5, math.floor(z * 2) + 11)
+    if part == "eye":
+        if face in ("east", "west"):
+            if c["_glint"](x, y, z):
+                return PLAIN["glint"]
+            low_back = y < c["_mid"][1] and z > c["_mid"][2]
+            return (112, 66, 34) if low_back else (38, 20, 12)      # the amber-brown iris showing at the lower back
+        return (38, 20, 12)
+    if part == "nose":
+        return (58, 38, 32)
+    if part == "whisker":
+        return PLAIN["whisker"]
+    if part == "brow":
+        return fleck("tip", x, y, z) if face != "down" else (50, 36, 30)
+    if part in ("ear", "ear_rim", "ear_roll"):
+        outward = "east" if c.get("_side") == "left" else "west"
+        if y >= EAR_DARK_FROM + (scatter - 0.5) * 0.5:
+            return fleck("tip", x, y, z)
+        if part == "ear_rim":
+            return fleck("muzzle" if c["origin"][2] < z_of(3.5) else "tip", x, y, z)
+        if part == "ear" and face == outward:
+            return fleck("pink", x, y, z)
+        if part == "ear_roll":
+            return fleck("muzzle", x, y, z)
+        return fleck("ear", x, y, z)
+    if part == "tail":
+        return fleck("tail_top" if face == "up" else "tail", x, y, z)
+    if part == "paw":
+        return fleck("paw", x, y, z)
+    if part == "chin":
+        return fleck("pale", x, y, z)
+    if part == "muzzle":
+        if face == "north" or s < 0.9:                     # round the nose: pale
+            return fleck("pale" if y < 7.3 or abs(x) > 0.4 else "muzzle", x, y, z)
+        return fleck("muzzle" if face != "down" else "pale", x, y, z)
+    if part == "cheek":
+        return fleck("muzzle" if s < 1.4 + scatter * 0.6 else "side", x, y, z)
+    if part == "bib":
+        if face == "north":
+            return fleck("pale" if abs(x) < 0.9 + scatter * 0.3 else "low", x, y, z)   # ragged edges into the fur
+        if face == "down":
+            return fleck("pale", x, y, z)
+        return fleck("low" if y < 6.0 else "side", x, y, z)
+    if part == "belly":
+        return fleck("pale" if face != "up" else "low", x, y, z)
+    if bone == "head":
+        if face == "up" or y > 8.9:
+            return fleck("nape" if s > 4.1 else "back", x, y, z)
+        if face == "down":
+            return fleck("pale", x, y, z)
+        if face == "south":
+            return fleck("nape" if y > 8.2 else "side", x, y, z)
+        # a pale ring before and under the eye, as the picture's
+        if face in ("east", "west") and 1.2 < s < 2.0 and 7.6 < y < 8.8:
+            return fleck("muzzle", x, y, z)
+        return fleck("side" if y > 7.4 + (scatter - 0.5) * 0.5 else "low", x, y, z)
+    if bone == "neck":
+        return fleck("nape" if face == "up" else "side", x, y, z)
+    if bone in ("chest", "hips"):
+        if face == "down":
+            return fleck("pale", x, y, z)
+        return fleck(trunk_place(face, y, scatter), x, y, z)
+    if bone.startswith("thigh"):
+        if face == "down":
+            return fleck("pale", x, y, z)
+        return fleck("side" if y > 2.6 + (scatter - 0.5) * 1.2 else "low", x, y, z)
+    if bone.startswith("shin"):
+        return fleck("low", x, y, z)
+    if bone.startswith("front_"):
+        return fleck("leg" if y > 1.6 + (scatter - 0.5) else "paw", x, y, z)
+    return fleck("side", x, y, z)
+
+
+LOOKS = {"plain": plain_colour, "painted": painted_colour}
+WORKSHOP_LOOK = "painted"
 WORKSHOP_SHAPE = [
     ("HEAD_TILT", "Head tilt, nose down (degrees)", 0.0, 30.0, 1.0),
     ("BRIDGE", "Nose bridge slope (degrees)", 20.0, 50.0, 1.0),
@@ -334,7 +462,7 @@ def main():
     for b in bones:
         print(f"  {b['name']:18} {len(b['cubes']):3} boxes  parent {b.get('parent', '-'):16} pivot "
               f"{[round(v, 2) for v in b['pivot']]}")
-    _, _, w, h = paint_faces(bones, TEXELS, plain_colour, world_coords=True)
+    _, _, w, h = paint_faces(bones, TEXELS, LOOKS[WORKSHOP_LOOK], world_coords=True)
     print(f"texture {w} x {h}")
     clashes = face_clashes(bones)
     print(f"faces in one plane (would flicker): {len(clashes)}")
