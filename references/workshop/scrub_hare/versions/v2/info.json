@@ -1,0 +1,16 @@
+{
+ "note": "shape detail: brows, whiskers, ear rims, front toes; faces in one plane pulled apart",
+ "date": "2026-11-28",
+ "boxes": 85,
+ "numbers": {
+  "HEAD_TILT": 8.0,
+  "BRIDGE": 43.0,
+  "FACE_TAPER": 13.0,
+  "EAR_RAKE": 8.0,
+  "EAR_SPLAY": 9.0,
+  "EAR_TURN": 22.0,
+  "THIGH_TILT": 22.0,
+  "LEG_LEAN": 21.0,
+  "HAUNCH": 2.25
+ }
+}

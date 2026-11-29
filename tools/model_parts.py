@@ -70,6 +70,37 @@ def rot_cube(lo, hi, part, rotation=None, pivot=None, **extra):
     return c
 
 
+def face_clashes(bones):
+    """Pairs of boxes with a face in the same plane, facing the same way and overlapping: the game draws both and
+    they flicker against each other (the model workshop's shape detail stage pulls such boxes apart; 2026-11-28, the
+    scrub hare). Looked for among boxes turned the same way about the same point (upright ones together), in the
+    rest pose. A clash buried inside other boxes is listed too: judge each. Returns [(bone a, bone b, face, at)]."""
+    groups = {}
+    for b in bones:
+        for c in b.get('cubes', []):
+            key = (tuple(c.get('rotation', (0, 0, 0))), tuple(c.get('pivot', (0, 0, 0))) if 'rotation' in c else ())
+            groups.setdefault(key, []).append((b['name'], c))
+    names = (('west', 'east'), ('down', 'up'), ('north', 'south'))
+    out = []
+    for cubes in groups.values():
+        for i, (na, a) in enumerate(cubes):
+            for nb, b in cubes[i + 1:]:
+                for axis in range(3):
+                    u, v = [k for k in range(3) if k != axis]
+                    area = 1.0
+                    for k in (u, v):
+                        area *= max(0.0, min(a['origin'][k] + a['size'][k], b['origin'][k] + b['size'][k])
+                                    - max(a['origin'][k], b['origin'][k]))
+                    if area < 1e-6:
+                        continue
+                    for far in (0, 1):
+                        pa, pb = (c['origin'][axis] + far * c['size'][axis] for c in (a, b))
+                        if abs(pa - pb) < 1e-6:
+                            out.append((na, nb, names[axis][far], [round(a['origin'][k] + a['size'][k] / 2, 2)
+                                                                   if k != axis else round(pa, 2) for k in range(3)]))
+    return out
+
+
 def faces(c):
     """Each face of a box and its size (across, down)."""
     sx, sy, sz = c['size']

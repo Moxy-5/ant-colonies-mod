@@ -1,4 +1,4 @@
-"""The scrub hare's model maker (the model workshop, the plain 3D shape; the restart, 2026-11-28). Built from the
+"""The scrub hare's model maker (the model workshop, the 3D shape and its detail; the restart, 2026-11-28). Built from the
 user's one picture (references/inspiration/scrub_hare.png) and the brief beside it: the hare sitting at rest, 0.81
 blocks nose to tail, 0.84 to the ear tips, drawn at its real game size (no scale in the renderer).
 
@@ -25,7 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from model_parts import hash3, paint_faces, png, rot_cube, world_point   # noqa: E402
+from model_parts import face_clashes, hash3, paint_faces, png, rot_cube, world_point   # noqa: E402
 
 LENGTH = 13.0
 TEXELS = 2                                # texture pixels a model pixel: one a hare pixel
@@ -90,8 +90,9 @@ def both(cubes, *made):
 
 def trunk(cubes, s0, s1, bottom, top, hw, part="fur", cut=0.5):
     """A piece of the trunk with its top and bottom edges cut in by a hare pixel (the picture's rounded back)."""
-    cubes.append(box(-hw, hw, bottom + cut, top - cut, s0, s1, part))
     cubes.append(box(-(hw - cut), hw - cut, bottom, top, s0, s1, part))
+    for a, b in ((hw - cut, hw), (-hw, -(hw - cut))):                # the two sides, beside the middle (never over it:
+        cubes.append(box(a, b, bottom + cut, top - cut, s0, s1, part))  # faces in one plane would flicker)
 
 
 def point(c, x, y, s):
@@ -125,7 +126,7 @@ def model():
     # (one width from the shoulders to the rump: steps in width read as armour plates; the haunches make the rear wide)
     trunk(chest, 4.75, 5.5, 3.5, 7.5, 1.75)
     trunk(chest, 5.5, 8.0, 4.0, 8.0, 1.75)
-    chest.append(box(-1.0, 1.0, 3.25, 4.5, 4.75, 6.5, "belly"))                      # the brisket between the legs
+    chest.append(box(-1.0, 1.0, 3.25, 4.5, 4.85, 6.5, "belly"))                      # the brisket between the legs
     # the bib: the chest's front, a slab leaning with the throat
     chest.append(box(-1.25, 1.25, 3.9, 7.0, 3.1, 4.85, "bib", (19, 0, 0)))
     trunk(hips, 8.0, 9.5, 3.0, 8.0, 1.75)
@@ -137,7 +138,7 @@ def model():
     # the pale belly hanging to the knees, in front of the thighs and tilted as they are
     hips.append(box(-1.25, 1.25, 2.2, 4.4, 7.0, 9.0, "belly", (THIGH_TILT, 0, 0), (0.0, 3.25, 9.35)))
 
-    neck = [box(-1.0, 1.0, 6.25, 8.0, 3.25, 5.5, "fur")]
+    neck = [box(-1.0, 1.0, 6.25, 7.9, 3.25, 5.6, "fur")]
 
     # --- the head: a box tilted nose down, the muzzle under a sloping bridge -------------------------------------------
     tilt, mid = (HEAD_TILT, 0, 0), (0.0, 8.1, 3.2)
@@ -148,27 +149,38 @@ def model():
     # cheek plate under it, both swung in toward the nose
     sides = {}
     both(sides, wedge(0.5, 1.25, 7.6, 8.6, 0.35, 2.6, "fur", BRIDGE, (0.0, 8.1, 1.475), FACE_TAPER, (1.25, 8.1, 2.4)),
-         box(0.75, 1.25, 6.65, 7.9, 0.5, 2.4, "cheek", (0, FACE_TAPER, 0), (1.25, 7.3, 2.4)))
+         box(0.75, 1.25, 6.7, 7.9, 0.5, 2.4, "cheek", (0, FACE_TAPER, 0), (1.25, 7.3, 2.4)),
+         # the brow: a ridge over the eye, running down toward the nose, the eye in its shade
+         box(1.05, 1.4, 8.9, 9.2, 1.75, 3.25, "brow", (28, 0, 0)))
     head += sides["left"] + sides["right"]
+    # the whiskers: three a side, fanned up, level and down and swept back, on their own bones to twitch
+    whiskers = {}
+    root = (0.75, 7.2, 0.8)
+    both(whiskers, *[box(0.75, 2.4, 7.15, 7.25, 0.75, 0.85, "whisker", (0, -18, roll), root) for roll in (-16, 2, 20)])
     for s in (1, -1):                                                   # the eye on the head box
         a, b = (1.0, 1.3) if s > 0 else (-1.3, -1.0)
         eye = box(a, b, 7.9, 8.9, 1.95, 2.95, "eye", tilt, mid)
         spot = world_point(eye, a, 8.65, z_of(2.2))                      # the eye's upper front hare pixel
         eye["_glint"] = lambda x, y, z, spot=spot: abs(y - spot[1]) < 0.26 and abs(z - spot[2]) < 0.26
         head.append(eye)
-    nose = [box(-0.4, 0.4, 7.25, 7.75, 0.15, 0.4, "nose")]
+    nose = [box(-0.4, 0.4, 7.25, 7.7, 0.15, 0.4, "nose")]
     jaw = [box(-0.6, 0.6, 6.5, 7.0, 0.5, 2.75, "chin")]
 
     # --- the ears: thin cups, built upright with the open side out, then turned, raked back and splayed ---------------
     ears = {}
     ear_turn = (-EAR_RAKE, EAR_TURN, EAR_SPLAY)
     # the blade widens up its length (to the back), then its front corner is cut away to the tip, as the picture's
+    # (shape detail: the cup's two rims stand a little off the inside, the front one pale, the back one dark)
     for bone, made in (("ear", [box(0.35, 0.85, 9.2, 10.25, 2.75, 4.3, "ear"),
                                 box(0.35, 0.85, 10.25, EAR_BEND, 2.7, 4.6, "ear"),
-                                box(0.35, 1.1, 9.2, 10.0, 3.0, 4.0, "ear_roll")]),              # the rolled base
+                                box(0.85, 1.1, 9.2, 10.0, 3.0, 4.0, "ear_roll"),                # the rolled base
+                                box(0.85, 1.0, 10.0, EAR_BEND, 2.7, 3.0, "ear_rim"),
+                                box(0.85, 1.0, 10.0, EAR_BEND, 4.3, 4.6, "ear_rim")]),
                        ("ear_tip", [box(0.35, 0.85, EAR_BEND, 12.5, 2.6, 4.9, "ear"),
                                     box(0.35, 0.85, 12.5, 13.2, 2.6, 5.0, "ear"),
-                                    box(0.35, 0.85, 13.2, 13.7, 3.4, 5.0, "ear")])):
+                                    box(0.35, 0.85, 13.2, 13.7, 3.4, 5.0, "ear"),
+                                    box(0.85, 1.0, EAR_BEND, 13.2, 2.6, 2.9, "ear_rim"),
+                                    box(0.85, 1.0, EAR_BEND, 13.2, 4.6, 4.9, "ear_rim")])):
         cubes = {}
         for c in made:
             c["rotation"] = [round(v, 3) for v in ear_turn]
@@ -177,15 +189,15 @@ def model():
         ears[bone] = cubes
     bend_at = point(ears["ear"]["left"][0], 0.6, EAR_BEND, 3.5)          # the tip bone's joint, on the turned ear
 
-    tail = [box(-1.0, 1.0, 1.75, 3.5, 11.75, 12.75, "tail"),
-            box(-0.75, 0.75, 2.0, 3.25, 12.0, 13.0, "tail")]
+    tail = [box(-0.875, 0.875, 1.75, 3.5, 11.75, 12.75, "tail"),
+            box(-0.625, 0.625, 2.25, 3.25, 12.75, 13.0, "tail")]
 
     # --- the hind legs: the thigh a tilted slab over the shin and the long foot ---------------------------------------
     thigh, shin, foot = {}, {}, {}
     slab = (THIGH_TILT, 0, 0)
     mid = (0.0, 3.25, 9.35)
     both(thigh, box(HAUNCH - 1.0, HAUNCH, 1.5, 5.0, 7.6, 11.1, "fur", slab, mid))
-    both(shin, box(1.25, 2.0, 0.9, 1.6, 8.5, 10.75, "fur"))
+    both(shin, box(1.3, 2.0, 1.25, 1.6, 8.5, 10.75, "fur"))
     both(foot, box(1.25, 2.25, 0.0, 1.25, 6.5, 10.75, "paw"),
          box(1.25, 2.25, 0.0, 0.75, 6.0, 6.5, "paw"))                                   # the toes
 
@@ -194,7 +206,8 @@ def model():
     lean, elbow = (-LEG_LEAN, 0, 0), (0.875, 2.65, 4.62)
     both(upper, box(0.5, 1.25, 2.65, 4.55, 4.0, 5.25, "fur", lean, elbow))
     both(lower, box(0.5, 1.25, 0.75, 2.65, 4.0, 5.25, "fur", lean, elbow))
-    both(paw, box(0.375, 1.375, 0.0, 0.75, 3.0, 4.6, "paw"))
+    both(paw, box(0.375, 1.375, 0.0, 0.75, 3.0, 4.6, "paw"),
+         box(0.375, 1.375, 0.0, 0.5, 2.8, 3.0, "paw"))                                   # the toes
 
     def leg(side, s):
         return [
@@ -221,6 +234,10 @@ def model():
         {"name": "head", "parent": "neck", "pivot": at(HEAD), "cubes": head},
         {"name": "jaw", "parent": "head", "pivot": at(JAW), "cubes": jaw},
         {"name": "nose", "parent": "head", "pivot": at(NOSE), "cubes": nose},
+        {"name": "whiskers_left", "parent": "head", "pivot": [root[0], root[1], z_of(root[2])],
+         "cubes": whiskers["left"]},
+        {"name": "whiskers_right", "parent": "head", "pivot": [-root[0], root[1], z_of(root[2])],
+         "cubes": whiskers["right"]},
         *ear("left", 1), *ear("right", -1),
         {"name": "tail", "parent": "hips", "pivot": at(TAIL), "cubes": tail},
         *leg("left", 1), *leg("right", -1),
@@ -241,6 +258,9 @@ PLAIN = {
     "brow": (104, 76, 56),
     "nose": (62, 42, 34),
     "tail": (236, 230, 220),
+    "whisker": (240, 236, 226),
+    "rim_front": (176, 142, 110),  # the ear's pale front rim
+    "rim_back": (84, 60, 46),      # and its dark back rim
 }
 EAR_DARK_FROM = 12.6               # the ears' dark tips start here (model y)
 GRAIN = 0.07                       # how far a hare pixel's shade strays from its colour
@@ -254,11 +274,13 @@ def plain_colour(c, face, x, y, z):
             base = PLAIN["tip"]
         elif part == "ear" and face == outward:
             base = PLAIN["pink"]                    # the cup's inside
+        elif part == "ear_rim":
+            base = PLAIN["rim_front"] if c["size"][2] and c["origin"][2] < z_of(3.5) else PLAIN["rim_back"]
         else:
             base = PLAIN["fur"]
     elif part == "cheek":
         base = PLAIN["muzzle"] if z < z_of(1.6) else PLAIN["fur"]
-    elif part in ("eye", "nose", "paw", "tail", "muzzle", "brow"):
+    elif part in ("eye", "nose", "paw", "tail", "muzzle", "brow", "whisker"):
         base = PLAIN[part]
     elif part in ("bib", "belly", "chin"):
         base = PLAIN["under"] if face != "up" else PLAIN["fur"]
@@ -273,7 +295,7 @@ def plain_colour(c, face, x, y, z):
     if part == "eye":
         lit = face in ("east", "west") and c["_glint"](x, y, z)
         return PLAIN["glint"] if lit else base
-    if part == "nose":
+    if part in ("nose", "whisker"):
         return base
     k = 1 + GRAIN * (2 * hash3(math.floor(x * 2 + 0.01), math.floor(y * 2 + 0.01), math.floor(z * 2 + 0.01)) - 1)
     return tuple(min(255, v * k) for v in base)
@@ -292,7 +314,7 @@ WORKSHOP_SHAPE = [
     ("LEG_LEAN", "Front legs' lean (degrees)", 0.0, 35.0, 1.0),
     ("HAUNCH", "Haunches, half width (model pixels)", 1.75, 2.75, 0.25),
 ]
-WORKSHOP_PARTS = {"head": ["neck", "head", "jaw", "nose"],
+WORKSHOP_PARTS = {"head": ["neck", "head", "jaw", "nose", "whiskers_left", "whiskers_right"],
                   "ears": ["ear_left", "ear_left_tip", "ear_right", "ear_right_tip"],
                   "body": ["hips", "chest"], "tail": ["tail"],
                   "front legs": [f"front_{p}_{s}" for p in ("upper", "lower", "paw") for s in ("left", "right")],
@@ -314,6 +336,10 @@ def main():
               f"{[round(v, 2) for v in b['pivot']]}")
     _, _, w, h = paint_faces(bones, TEXELS, plain_colour, world_coords=True)
     print(f"texture {w} x {h}")
+    clashes = face_clashes(bones)
+    print(f"faces in one plane (would flicker): {len(clashes)}")
+    for a, b, face, where in clashes:
+        print(f"  {a} / {b}: {face} at {where}")
 
 
 if __name__ == "__main__":
