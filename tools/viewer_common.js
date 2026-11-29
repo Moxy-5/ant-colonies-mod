@@ -123,7 +123,18 @@ const Viewer = (() => {
           bones[bone][ch] = Object.entries(keys).map(([t, v]) => [parseFloat(t), v]).sort((a, b) => a[0] - b[0]);
         });
       });
-      clips[name] = {length: c.animation_length, loop: !!c.loop, bones};
+      // a clip's own travel in its notes (2026-11-28, the scrub hare's turns): "arc <root> t dx dz yaw ..." (a turn that
+      // carries itself, motion_kit.arc_note) and "path <root> t dy dz ..." (a move's travel), a row a game tick; the
+      // game turns and moves the animal by them, not a bone, so pose() adds them to that bone as anim_lab's Clip.pose does
+      const travel = {};
+      Object.values(c.timeline || {}).forEach(w => {
+        const words = String(w).trim().split(/\s+/), n = {arc: 4, path: 3}[words[0]];
+        if (!n || words.length < 2 + n) return;
+        const v = words.slice(2).map(parseFloat), rows = [];
+        for (let i = 0; i + n <= v.length; i += n) rows.push([v[i], v.slice(i + 1, i + n)]);
+        travel[words[0]] = {bone: words[1], rows};
+      });
+      clips[name] = {length: c.animation_length, loop: !!c.loop, bones, ...travel};
     });
     return clips;
   }
@@ -137,16 +148,28 @@ const Viewer = (() => {
     }
     return list[list.length - 1][1];
   }
-  // the model at its rest pose, then the clip (if any) at time t
+  // the model at its rest pose, then the clip (if any) at time t: its turn's heading added to its root bone (degrees,
+  // + left; the turn's own move along left out, so a turn is seen on the spot, as a walk is) and its path's travel
   function pose(model, clip, t) {
     const groups = model.userData.groups;
     Object.values(groups).forEach(g => { setRot(g, g.userData.rest); g.position.copy(g.userData.base); g.scale.set(1, 1, 1); });
     if (!clip) return;
-    Object.entries(clip.bones).forEach(([bone, chans]) => {
-      const g = groups[bone];
+    const names = new Set(Object.keys(clip.bones));
+    if (clip.arc) names.add(clip.arc.bone);
+    if (clip.path) names.add(clip.path.bone);
+    names.forEach(bone => {
+      const g = groups[bone], chans = clip.bones[bone] || {};
       if (!g) return;
-      if (chans.rotation) { const r = sample(chans.rotation, t), rest = g.userData.rest; setRot(g, [rest[0] + r[0], rest[1] + r[1], rest[2] + r[2]]); }
-      if (chans.position) { const p = sample(chans.position, t); g.position.set(g.userData.base.x - p[0], g.userData.base.y + p[1], g.userData.base.z + p[2]); }
+      const yaw = clip.arc && clip.arc.bone === bone ? sample(clip.arc.rows, t)[2] : 0;
+      const [dy, dz] = clip.path && clip.path.bone === bone ? sample(clip.path.rows, t) : [0, 0];
+      if (chans.rotation || yaw) {
+        const r = chans.rotation ? sample(chans.rotation, t) : [0, 0, 0], rest = g.userData.rest;
+        setRot(g, [rest[0] + r[0], rest[1] + r[1] - yaw, rest[2] + r[2]]);
+      }
+      if (chans.position || dy || dz) {
+        const p = chans.position ? sample(chans.position, t) : [0, 0, 0];
+        g.position.set(g.userData.base.x - p[0], g.userData.base.y + p[1] + dy, g.userData.base.z + p[2] + dz);
+      }
       if (chans.scale) { const sc = sample(chans.scale, t); g.scale.set(sc[0], sc[1], sc[2]); }
     });
   }
