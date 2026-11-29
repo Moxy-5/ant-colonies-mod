@@ -1,0 +1,101 @@
+{
+  "height_blocks": 0.85,
+  "_note": "Scrub hare (Lepus saxatilis), the user's picture (2026-11-28; the restart's only picture): the sitting hare's side, front and back views measured, its three-quarter view and the big picture kept as angles to judge the 3D shape from (python tools/workshop.py angles scrub_hare). The scale is the height to the ear tips when sitting (0.85 blocks, my pick: about 1.7 times life, the lions' and otter's enlargement); the length is read from it (0.82 blocks).",
+  "views": {
+    "side": {
+      "box": [
+        448,
+        526,
+        670,
+        756
+      ],
+      "head": "left",
+      "holes": [
+        [
+          560,
+          725
+        ]
+      ]
+    },
+    "front": {
+      "box": [
+        333,
+        526,
+        419,
+        756
+      ]
+    },
+    "back": {
+      "box": [
+        706,
+        526,
+        803,
+        756
+      ]
+    }
+  },
+  "angles": [
+    {
+      "name": "Three quarters (your sheet)",
+      "box": [
+        829,
+        524,
+        1020,
+        756
+      ],
+      "yaw": 38,
+      "pitch": 6
+    },
+    {
+      "name": "The big picture",
+      "box": [
+        330,
+        0,
+        800,
+        512
+      ],
+      "yaw": 142,
+      "pitch": 4
+    },
+    {
+      "name": "Side",
+      "box": [
+        444,
+        524,
+        674,
+        756
+      ],
+      "yaw": 0,
+      "pitch": 0
+    },
+    {
+      "name": "Front",
+      "box": [
+        325,
+        524,
+        427,
+        756
+      ],
+      "yaw": 90,
+      "pitch": 0
+    },
+    {
+      "name": "Back",
+      "box": [
+        700,
+        524,
+        809,
+        756
+      ],
+      "yaw": 270,
+      "pitch": 0
+    }
+  ],
+  "marks": {
+    "snout": 453,
+    "head_back": 528,
+    "hips": 620,
+    "tail_base": 650
+  },
+  "background_tolerance": 18
+}

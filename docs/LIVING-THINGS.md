@@ -131,7 +131,7 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
 - *5g. Small mammals:*
   - Meerkat (mobs on dry open ground, a sentinel standing guard, digging burrows; eats scorpions, beetles and termites; real home the dry southern savanna, a stretch here, fine fun first): user's list 2026-11-18.
   - Lesser bushbaby / galago (nocturnal leaping tree mammal in acacia and sycamore crowns; glowing eyes at night, eats tree gum, fallen figs and night bugs/fireflies): user's list 2026-11-26.
-  - Scrub hare (*Lepus saxatilis*; the first hare: lies up by day pressed flat in a scrape under a bush, grazes at dusk and night, bolts at the last moment and zigzags; prey for the martial eagle, jackals and lions): the user's pick 2026-11-28; its first model (brief, outline, plain 3D shape) was deleted for a restart the same day (the 3D shape failed); the redo is planned from the picture `references/inspiration/scrub_hare.png`. PLANNED.
+  - Scrub hare (*Lepus saxatilis*; the first hare: lies up by day pressed flat in a scrape under a bush, grazes at dusk and night, bolts at the last moment and zigzags; prey for the martial eagle, jackals and lions): the user's pick 2026-11-28; its first model was deleted for a restart the same day (the 3D shape failed); the restart's brief and plain 3D shape are built from the one picture (`tools/scrub_hare_models.py`, `references/workshop/scrub_hare/angles.png` and `versions.html`), waiting for the user's OK before shape detail. PLANNED.
 
 **6. Desert and jungle animals (their own mods, later)**
 - Desert: horned lizard (eats harvester ants), kangaroo rat, antlion, ant-eating spiders: IDEA.

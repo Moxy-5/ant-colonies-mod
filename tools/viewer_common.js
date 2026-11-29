@@ -271,6 +271,8 @@ const Viewer = (() => {
     side: {label: 'Side', dir: [0, 0, 1], up: [0, 1, 0], to2d: p => [p.x, p.y], from2d: (x, y, c) => [x, y, c.z], ground: true},
     top: {label: 'From above', dir: [0, 1, 0], up: [0, 0, -1], to2d: p => [p.x, -p.z], from2d: (x, y, c) => [x, c.y, -y], ground: false},
     front: {label: 'Front', dir: [-1, 0, 0], up: [0, 1, 0], to2d: p => [p.z, p.y], from2d: (x, y, c) => [c.x, y, x], ground: true},
+    // from behind (2026-11-28, the scrub hare's restart: its first model matched side and front and was wrong between)
+    back: {label: 'Back', dir: [1, 0, 0], up: [0, 1, 0], to2d: p => [-p.z, p.y], from2d: (x, y, c) => [c.x, y, -x], ground: true},
   };
   const MASK_W = 480;
 
@@ -386,6 +388,7 @@ const Viewer = (() => {
         if (settings.compare === 'side') { plane.rotation.set(0, 0, 0); plane.position.set(at[0], at[1], b.min.z - behind); }
         if (settings.compare === 'top') { plane.rotation.set(-Math.PI / 2, 0, 0); plane.position.set(at[0], b.min.y - behind, at[2]); }
         if (settings.compare === 'front') { plane.rotation.set(0, -Math.PI / 2, 0); plane.position.set(b.max.x + behind, at[1], at[2]); }
+        if (settings.compare === 'back') { plane.rotation.set(0, Math.PI / 2, 0); plane.position.set(b.min.x - behind, at[1], at[2]); }
         plane.material.map = pv.texture;
         plane.material.opacity = 1 - settings.see * (settings.over ? 1 : 0.6);
         plane.material.depthTest = !settings.over;

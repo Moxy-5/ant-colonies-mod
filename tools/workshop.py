@@ -11,9 +11,15 @@ versions and shape sliders (docs/plans/model-workshop.md, built 2026-11-19).
     python tools/workshop.py versions <animal>  the versions page (references/workshop/<animal>/versions.html): one
                                                 version or two side by side, one over the other, parts mixed, Compare
     python tools/workshop.py serve <animal>     the same page with live shape sliders, at http://localhost:8790/
+    python tools/workshop.py angles <animal>    the newest version beside the picture from the picture's own angles
+                                                (references/workshop/<animal>/angles.png; --now: the maker as it is
+                                                now, nothing kept, into references/viewer_shots/)
 
 The picture is references/inspiration/<animal>.png with its views file beside it (<animal>.views.json, written by
-Claude after looking at the picture; its format is in tools/viewer_page.py). The views file may also hold "marks":
+Claude after looking at the picture; its format is in tools/viewer_page.py). It may hold "angles", the picture's
+views that are not flat (three quarters, the big posed picture) and the flat ones again, each with the camera that
+matches it, for `angles`: [{"name": "Three quarters", "box": [x0, y0, x1, y1], "yaw": 38, "pitch": 6}] (yaw 0 the
+side with the head left, 90 the front, 180 the other side, 270 the back). The views file may also hold "marks":
 where along the side view (x in the whole picture's pixels) the snout tip, the back of the head, the shoulders, the
 hips and the tail's base are, so the brief can give the head's and the tail's shares of the length; a script cannot
 reliably find those itself.
@@ -757,6 +763,105 @@ def serve(animal, port=PORT):
         pass
 
 
+# --- the picture's own angles ------------------------------------------------------------------------------------
+# (2026-11-28, the scrub hare's restart: its first model scored 92 percent from the side and the front and was a block
+# from three quarters, the angle a player sees. So a model is also laid beside every view the picture has, drawn from
+# that view's angle, for Claude and the user to judge by eye.)
+SHEET_DARK = (41, 34, 34)
+
+
+def angles(animal, now=False, size="1100,1300"):
+    """One sheet: for each of the views file's "angles", the picture's own crop and the model from the same angle on
+    the same dark; then the side, front and back fill scores. now: the maker as it is, no version kept."""
+    import tempfile
+    import viewer_shot
+    spec = json.loads((INSPIRATION / f"{animal}.views.json").read_text(encoding="utf-8"))
+    wanted = spec.get("angles")
+    if not wanted:
+        raise SystemExit(f'{animal}.views.json has no "angles"')
+    shots = ROOT / "references/viewer_shots" / f"{animal}_angles"
+    shots.mkdir(parents=True, exist_ok=True)
+    if now:
+        look, _ = make(animal)
+        mod = maker(animal)
+        data = {"animal": animal, "title": animal.replace("_", " ").title(), "live": False, "port": PORT,
+                "versions": [{"key": "try", "note": "the maker as it is now", "date": "", "boxes": look.pop("boxes"),
+                              "numbers": look.pop("numbers"), "look": look}],
+                "shape": [], "parts": getattr(mod, "WORKSHOP_PARTS", {}), "clips": {}, "clipInfo": {},
+                "pictures": viewer_page.pictures((f"references/inspiration/{animal}", "picture", "Your picture"))}
+        page = viewer_page.build("versions_viewer.template.html", data, shots / "now.html")
+        label, out = "as it is now", shots / "angles.png"
+    else:
+        page = versions_page(animal)
+        label, out = versions(animal)[-1][0], WORKSHOP / animal / "angles.png"
+    picture = Image.open(INSPIRATION / f"{animal}.png").convert("RGB")
+    W, H = (int(v) for v in size.split(","))
+    tiles, scores = [], []
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+        b = viewer_shot.Browser(profile, size)
+        try:
+            for i, a in enumerate(wanted):
+                shot = shots / f"angle_{i}.png"
+                b.view(page, f"cam=free&plain=1&yaw={a['yaw']}&pitch={a.get('pitch', 0)}&far={a.get('far', 2.2)}", shot)
+                tiles.append((a["name"], picture.crop(tuple(a["box"])), _model_alone(Image.open(shot).convert("RGB"))))
+            for view in ("side", "front", "back"):
+                if view in spec["views"]:
+                    state = b.view(page, f"compare={view}&picture=picture", shots / f"compare_{view}.png")
+                    if state:
+                        scores.append(f"{view}: {state['cover']:.0%} of the picture covered, {state['inside']:.0%} of "
+                                      f"the model inside it")
+        finally:
+            b.close()
+    th = 520                                                 # every tile this tall: the picture, then the model
+    def fit(im):
+        return im.resize((max(1, round(im.width * th / im.height)), th), Image.LANCZOS)
+    rows = [(name, fit(p), fit(m)) for name, p, m in tiles]
+    gap, head = 16, 30
+    width = max(sum(p.width + m.width + gap * 2 for _, p, m in rows[i:i + 2]) for i in range(0, len(rows), 2)) + gap
+    sheet = Image.new("RGB", (width, ((len(rows) + 1) // 2) * (th + head + gap) + 34 + 18 * len(scores)), SHEET_DARK)
+    d = ImageDraw.Draw(sheet)
+    d.text((gap, 8), f"{animal.replace('_', ' ')} {label}: your picture (left of each pair) and the model from the same "
+                     f"angle (right)", fill=(236, 232, 220))
+    for i, (name, p, m) in enumerate(rows):
+        y = 30 + (i // 2) * (th + head + gap)
+        x = gap if i % 2 == 0 else gap + rows[i - 1][1].width + rows[i - 1][2].width + gap * 2
+        d.text((x, y + 8), name, fill=(224, 184, 80))
+        sheet.paste(p, (x, y + head)); sheet.paste(m, (x + p.width + gap, y + head))
+    for i, line in enumerate(scores):
+        d.text((gap, sheet.height - 18 * (len(scores) - i) - 6), "fill score, " + line, fill=(200, 196, 184))
+    sheet.save(out)
+    print("wrote", out.relative_to(ROOT))
+    for line in scores:
+        print("  ", line)
+    return out
+
+
+def _model_alone(shot, pad=14):
+    """A page picture cut to the model: the biggest patch that is not the sheet's dark (the page's own text and
+    buttons lie on other colours and outside the 3D view)."""
+    w, h = shot.size
+    px = shot.load()
+    def dark(p):
+        return max(abs(p[i] - SHEET_DARK[i]) for i in range(3)) < 10
+    # the 3D view: the rows and columns where the dark runs long
+    xs = [x for x in range(0, w, 2) if sum(dark(px[x, y]) for y in range(0, h, 4)) > h / 4 * 0.25]
+    ys = [y for y in range(0, h, 2) if sum(dark(px[x, y]) for x in range(0, w, 4)) > w / 4 * 0.5]
+    if not xs or not ys:
+        return shot
+    view = shot.crop((min(xs) + 3, min(ys) + 3, max(xs) - 2, max(ys) - 2))
+    mask = view.point(lambda v: v).convert("RGB")
+    bw = Image.new("L", view.size, 0)
+    vp, bp = mask.load(), bw.load()
+    for y in range(view.height):
+        for x in range(view.width):
+            if not dark(vp[x, y]):
+                bp[x, y] = 255
+    box = bw.getbbox()
+    if not box:
+        return view
+    return view.crop((max(0, box[0] - pad), max(0, box[1] - pad), min(view.width, box[2] + pad), min(view.height, box[3] + pad)))
+
+
 def main():
     argv = sys.argv[1:]
     note = ""
@@ -767,7 +872,7 @@ def main():
         i = argv.index("--set"); k, _, v = argv[i + 1].partition("="); del argv[i:i + 2]
         numbers[k] = v if k == "WORKSHOP_LOOK" else float(v)
     args = [a for a in argv if not a.startswith("--")]
-    if len(args) != 2 or args[0] not in ("brief", "starter", "outline", "snapshot", "versions", "serve"):
+    if len(args) != 2 or args[0] not in ("brief", "starter", "outline", "snapshot", "versions", "serve", "angles"):
         raise SystemExit(__doc__.split("\n\n")[1])
     cmd, animal = args
     if cmd == "snapshot":
@@ -777,6 +882,8 @@ def main():
         print("wrote", versions_page(animal).relative_to(ROOT))
     elif cmd == "serve":
         serve(animal)
+    elif cmd == "angles":
+        angles(animal, now="--now" in sys.argv)
     elif cmd == "brief":
         m = brief_page(animal)
         print(json.dumps({k: v for k, v in m.items() if not k.endswith("profile") and k != "views"}, indent=1))

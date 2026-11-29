@@ -94,7 +94,7 @@ def picture(stem, key, label, note=""):
     spec = json.loads(views_file.read_text(encoding="utf-8"))
     img = Image.open(png)
     views = {}
-    for name in ("side", "top", "front"):
+    for name in ("side", "top", "front", "back"):
         v = spec["views"].get(name)
         if v and v.get("box"):
             views[name] = cut_view(img, v["box"], v.get("head"), spec.get("background_tolerance", 40), v.get("holes"))

@@ -174,6 +174,8 @@ and that part joins the library. Each model is still judged against its own pict
     block-art scripts' own PNG writers (about 15, different shapes, not models) and the insect makers' (`ant_models`,
     `matabele_models`, `termite_models`; they have body plans and their own pipeline).
 
+**5. Judged from the picture's own angles (2026-11-28, the scrub hare's restart).** The hare's first model scored 92 percent from the side and the front and was a block from three quarters: it was the flat outline pushed sideways in upright stair steps, where the picture turns its boxes. So: (a) before building, read each view of the picture blown up on a model-pixel grid and note which parts are turned boxes; (b) `python tools/workshop.py angles <animal> [--now]` lays the model beside every view the picture has (three quarters and the big posed picture too), each from that view's angle (`angles` in the views file), with the side, front and back fill scores: look at it after every change to the shape and show it to the user with the versions page; (c) the flat outline stage may be skipped when the picture is built of turned boxes (the hare's was), the plain 3D shape then being the first stage the user sees.
+
 **Animations (stage 5) are not in this plan:** they use the clip tools; the pose viewer for any model is the tools
 review's K6.
 
