@@ -16,7 +16,7 @@ the game, `Turns`; gentle bends steered as curves, `Turns.steer`, `steer_check.p
    otters' two duets** (`otter_rear_spar`, `otter_roll_tangle`, `tools/otter_models.py`, `duets/otter.json`, the
    cubs' and otters' videos looked at): Claude, `claude/otter-duets`, below. **Step 4** (the game: a species-neutral
    `Duets.java` in the framework, wired into the cubs' play and the otters' bouts, `checkDuetTables`, a film, tests):
-   after step 3.
+   **built 2026-11-28** (below); its game tests and film (`tools/film/play_duets.film`) wait for the user's go.
 2. **Part C, the turns' in-game check (waits for the user's go to run the game).** The turning bench filmed again
    (`tools/film/turning_bench.film`, then `python tools/turn_report.py run-film/screenshots/turn_lioness`), the turns
    frame by frame from three sides, the `land` tests. The newest turns are on `claude/turns-fix` (BUGS 500 fixed
@@ -81,6 +81,48 @@ committed there as Neon's stage (`2867d19d`, pushed) and merged. Every number is
   `references/anim_lab/<animal>/video/`): `vid_duet_otter_rear_spar.mp4`, `vid_duet_otter_roll_tangle.mp4`, and the
   cubs' `vid_duet_cub_pounce_tumble.mp4`, `vid_duet_cub_box_flip.mp4` (Neon's sandbox could not draw them). Claude
   looked at the same moments as contact sheets (`--times`): the cubs' two duets read cleanly from all three sides.
-- **Next, step 4:** the game's species-neutral `Duets.java`, wired into the cubs' play and the otters' bouts
-  (`OtterEntity.Bout`'s REAR stage today stands them 27 px apart, the spar's reared spacing is 27 px too), the
-  `checkDuetTables` build check, `tools/film/play_duets.film`, tests.
+- **Next, step 4:** built, below.
+
+## Step 4, the game plays the duets (built 2026-11-28, branch `claude/otter-duets`; the user: "Start step 4")
+Not run in the game yet (the user, for this engine work: "dont run in game tests just yet wait for my confimation").
+- **`framework/.../entity/body/Duets.java`** (species-neutral): reads `assets/<mod>/duets/<animal>.json` (`Duets.of`,
+  `reloadAll` for the film's watch mode); `Duets.Stage` turns the stage into the world with the tools' own sums
+  (`motion_kit.stage_to_world`, `Spots.world`: x the stage's left, -z its forward, a heading + left);
+  `Stage.between` sets a stage between two animals where they stand (the line from A's first spot to B's along the
+  line between them, round their middle: each walks least); `Duets.fits` checks the arena (every block column its
+  ring touches: a full block top at the stage's height, two open blocks over it, no water, or for a `water_ok` duet
+  water a block deep at most; no other animal in the ring at least half as wide as the smaller partner);
+  `Duets.Player`, one an animal: its synced `Show` (the duet, its part, the stage, the start's game time, where it
+  stood, its partner's id).
+- **How the two stay together (my change to Neon's spec, which had B ride A):** each partner keeps the same synced
+  show, and the server and every screen work out both one's places from the same clock, as a block move is played
+  (`BlockMoves`): the server sets each on its spot every tick through `Placement` (nothing pushes it, its walk's
+  leftovers cleared, its height the ground's); a screen sets each on its spot and heading at its own clock
+  (`MoveClock`: never follows the server setting the time back) and plays its clip at that moment through the clip
+  player's clock (`SteadyController.clock`). No mount, no dismount, nothing left stuck on the other, no drift between
+  the two. The start eases each from where it stood onto its first spot over the clips' blend (4 ticks), as its clip
+  player blends from idle into the duet's first frame. A cut (either hurt, its partner gone or out of the duet,
+  nothing under its feet) leaves it where its last spot put it: on the arena's open flat ground.
+- **The otters (`OtterEntity.Bout`):** a round is a duet where one fits: the first round the rear spar (its own nose
+  poke opens it), later rounds either (the roll and tangle on dry ground only); stage `GATHER` (each walks straight
+  to its first spot and turns there, 3 s at most) and `DUET`; the old poke and rearing stay for where none fits (a
+  slope, a narrow bank, a third otter in the way, a mother and her pup). Chirps at the touches, a splash where they
+  meet in the shallows (paw clashes, the drop).
+- **The cubs (`LionGoals.CubDuet`, `CubDuetGoal`):** a cub's wrestle with a sibling its size, lying, sitting or
+  standing calm, is a duet when one fits: tried between the two, then out in front of the pride's beds an arena's
+  width at a time (twice; at the den the pride lies in a row, and between two cubs' beds an adult lies too near: my
+  pick, as real cubs play just out from the resting pride). Both get up, walk to their spots, turn, play it, and go
+  back to their beds. Squeaks at the touches, a soft growl at the shove off.
+- **Tags for films and tests:** `play.duet.<name>` picks a duet (and a cub's next play is its wrestle),
+  `play.noduet` keeps the old way.
+- **Checks:** `checkDuetTables` in the build (`python tools/duets.py --check`); unit tests `DuetsTest` (the stage's
+  sums against the tools', a stage between two, a side-on duet, the ease, sizes, the synced show) and
+  `DuetTablesTest` (the savanna's four duets read, their gaps); `./gradlew build` passes. **Game tests written, not
+  run:** `river`: `twoOttersPlayTheRearSparDuetToItsEnd`, `twoOttersPlayTheRollAndTangleOnDryGround`,
+  `ottersAmongPostsPlayTheOldWayNoDuet`, `aHurtOtterCutsTheDuetCleanly`, `twoOttersSparInTheShallows`; `land`:
+  `twoCubsWrestleADuetAndGoBackToTheirBeds`, `twoCubsBoxAndFlipADuet`, `aHurtCubCutsTheDuetCleanly`; and the two old
+  otter play tests and the den's play test changed to count the duet (box 2: on purpose). **The film:**
+  `tools/film/play_duets.film` (each take frozen on its duet's first tick, a tick a picture from three sides, all
+  recorded; the cubs on the new film stage `cub_duets`).
+- **Unsure until the game is run:** whether an otter in water a block deep stands on the bed (the arena check wants
+  its feet on a block top; afloat it plays the old way); how often a real bank or den has an arena free.

@@ -241,7 +241,9 @@ public class LionTests {
             }
             for (LionEntity l : pride) {
                 byte d = l.doing();
-                played[0] |= l.isCub() && (d == LionEntity.PLAY_POUNCE || d == LionEntity.PLAY_WRESTLE || d == LionEntity.NUZZLE);
+                // (a wrestle with a sibling is a duet where the ground fits, 2026-11-28)
+                played[0] |= l.isCub() && (d == LionEntity.PLAY_POUNCE || d == LionEntity.PLAY_WRESTLE || d == LionEntity.NUZZLE
+                        || l.duet().on());
             }
             if (lay[0] && played[0]) {
                 helper.succeed();
@@ -249,6 +251,87 @@ public class LionTests {
         });
         helper.runAtTickTime(2390, () -> helper.fail("all lying " + lay[0] + ", a cub played " + played[0] + "; the elder: " + pride.get(0).about()
                 + " at " + at(helper, pride.get(0)) + "; a cub: " + pride.get(4).about()));
+    }
+
+    // --- the cubs' play-wrestling duets (Neon's play-duets plan, step 4, 2026-11-28) ----------------------------------
+
+    /** A pride at midday on an open field whose two cubs' next play is the duet named (their tag). */
+    private static DuetWatch<LionEntity, LionEntity> duetCubs(GameTestHelper helper, String duet) {
+        TestClock.still(helper, 12.0);
+        field(helper, 0, 0, 64, 64);
+        BlockPos den = helper.absolutePos(new BlockPos(32, GROUND, 40));
+        List<LionEntity> pride = pride(helper, 32.5, 24.5, den, 0.0F, null, 0);
+        LionEntity a = pride.get(4), b = pride.get(5);
+        a.addTag("play.duet." + duet);
+        b.addTag("play.duet." + duet);
+        return new DuetWatch<>(a, b);
+    }
+
+    /**
+     * Two cubs wrestle a duet (2026-11-28): at the den one gets up to play with its sibling, both walk to their spots and
+     * play the pounce and tumble to its end, each held on its stage spot every tick, neither in a block, and both go back
+     * to their beds and lie down again.
+     */
+    @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
+    public static void twoCubsWrestleADuetAndGoBackToTheirBeds(GameTestHelper helper) {
+        var w = duetCubs(helper, "cub_pounce_tumble");
+        helper.onEachTick(() -> {
+            w.tick(helper);
+            if (w.over() && w.a.doing() == LionEntity.REST && w.b.doing() == LionEntity.REST) {
+                SavannaMod.LOGGER.info("[cub duet] {}; back lying at t{}", w, helper.getTick());
+                helper.assertTrue(w.playedOut(), "the duet was cut short: " + w);
+                helper.assertTrue(w.worstOff < 0.02, "a cub stood off its stage spot: " + w);
+                helper.assertTrue(w.inBlock.isEmpty(), "a cub was in a block: " + w);
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(3590, () -> helper.fail("no duet played and both back in bed: " + w + "; a " + w.a.about() + "; b "
+                + w.b.about()));
+    }
+
+    /** The boxing and flip (2026-11-28): the cubs' other duet, played to its end the same way. */
+    @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
+    public static void twoCubsBoxAndFlipADuet(GameTestHelper helper) {
+        var w = duetCubs(helper, "cub_box_flip");
+        helper.onEachTick(() -> {
+            w.tick(helper);
+            if (w.over()) {
+                SavannaMod.LOGGER.info("[cub duet] {}", w);
+                helper.assertTrue(w.playedOut(), "the duet was cut short: " + w);
+                helper.assertTrue(w.worstOff < 0.02, "a cub stood off its stage spot: " + w);
+                helper.assertTrue(w.inBlock.isEmpty(), "a cub was in a block: " + w);
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(3590, () -> helper.fail("no box and flip played: " + w + "; a " + w.a.about()));
+    }
+
+    /**
+     * A hurt cuts it (2026-11-28): a cub hurt in the middle of the pounce and tumble: both are out of the duet at once and
+     * free, neither left in a block.
+     */
+    @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
+    public static void aHurtCubCutsTheDuetCleanly(GameTestHelper helper) {
+        var w = duetCubs(helper, "cub_pounce_tumble");
+        long[] hurtAt = {-1};
+        helper.onEachTick(() -> {
+            w.tick(helper);
+            if (hurtAt[0] < 0 && w.a.duet().on() && w.a.duet().clipTick() == 30) {
+                w.b.hurt(helper.getLevel().damageSources().generic(), 1.0F);
+                hurtAt[0] = helper.getTick();
+            }
+            if (hurtAt[0] >= 0 && helper.getTick() == hurtAt[0] + 2) {
+                helper.assertTrue(!w.a.duet().on() && !w.b.duet().on(), "the duet went on after the hurt: " + w);
+                helper.assertTrue(w.a.isPushable() && w.b.isPushable(), "a cub is still held on its spot");
+            }
+            if (hurtAt[0] >= 0 && helper.getTick() >= hurtAt[0] + 40) {
+                SavannaMod.LOGGER.info("[cub duet] cut by a hurt: {}", w);
+                helper.assertTrue(!w.playedOut(), "the duet played out though cut: " + w);
+                helper.assertTrue(w.inBlock.isEmpty(), "a cub was left in a block: " + w);
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(3590, () -> helper.fail("the duet never got going: " + w + "; a " + w.a.about()));
     }
 
     /**
