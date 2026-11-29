@@ -233,7 +233,20 @@
    ["glide_call", "bank_left"],
    ["glide_call", "bank_right"],
    ["glide_call", "stoop_dive"],
-   ["glide_call", "land_flare"]
+   ["glide_call", "land_flare"],
+   ["stoop_dive", "fly_climb"],
+   ["glide_scan", "glide_fast"],
+   ["glide_flap_burst", "glide_fast"],
+   ["glide_gust", "glide_fast"],
+   ["glide_call", "glide_fast"],
+   ["bank_left", "glide_scan"],
+   ["bank_left", "glide_flap_burst"],
+   ["bank_left", "glide_gust"],
+   ["bank_left", "glide_call"],
+   ["bank_right", "glide_scan"],
+   ["bank_right", "glide_flap_burst"],
+   ["bank_right", "glide_gust"],
+   ["bank_right", "glide_call"]
   ]
  },
  "verify": {

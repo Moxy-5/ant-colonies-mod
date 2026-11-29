@@ -1495,6 +1495,22 @@ def build_body_plan(bones):
                 ['glide_call', 'bank_right'],
                 ['glide_call', 'stoop_dive'],
                 ['glide_call', 'land_flare'],
+                # the game's own (Claude, 2026-11-29, EagleMind): a broken-off stoop climbs away; going home or a far
+                # thermal cuts a glide one-shot into the fast glide
+                ['stoop_dive', 'fly_climb'],
+                ['glide_scan', 'glide_fast'],
+                ['glide_flap_burst', 'glide_fast'],
+                ['glide_gust', 'glide_fast'],
+                ['glide_call', 'glide_fast'],
+                # ... and soaring banked in its thermal it levels for a glide one-shot
+                ['bank_left', 'glide_scan'],
+                ['bank_left', 'glide_flap_burst'],
+                ['bank_left', 'glide_gust'],
+                ['bank_left', 'glide_call'],
+                ['bank_right', 'glide_scan'],
+                ['bank_right', 'glide_flap_burst'],
+                ['bank_right', 'glide_gust'],
+                ['bank_right', 'glide_call'],
             ],
         },
         'verify': {

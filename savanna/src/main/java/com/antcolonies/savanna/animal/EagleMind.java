@@ -26,7 +26,9 @@ import net.minecraft.world.phys.Vec3;
  * gets there.
  * <ul>
  * <li><b>Its day:</b> it roosts on its perch from 18:30 to 6:30; by day it soars over its range in bouts, circling in
- * thermals, and glides home to sit between them (preening, rousing its feathers, calling).</li>
+ * thermals, and glides home to sit between them (preening, rousing its feathers, calling). It climbs nose up on heavy
+ * beats, glides fast with its wings tucked between thermals and home, and soaring level in a thermal now and then looks
+ * down for prey, flaps twice, rides out a gust or calls (Neon's flight set, 2026-11-29).</li>
  * <li><b>Its hunt:</b> once a day at most, on a grazing scrub hare out in the open within {@link #HUNT_REACH}, come at
  * from behind: a smooth stoop ending at the duet's fly-in point, then the duet {@code eagle_snatch}. One hunt in
  * {@link #MISS_ONE_IN} the hare hears it first and bolts, and the eagle strikes the empty ground and climbs away.</li>
@@ -64,6 +66,13 @@ final class EagleMind {
     static final int LAND_TICKS = 18;
     /** A takeoff's spring (ticks into its doing): the takeoff's clip tick 6, the kill's 7, each after the blend. */
     static final int SPRING = MartialEagleEntity.BLEND + 6, LIFT_SPRING = MartialEagleEntity.BLEND + 7;
+    /** Its climbing beat's sound: the middle of the climb clip's downstroke (its tick 4 of 21). */
+    static final int CLIMB_BEAT = 4;
+    /**
+     * Soaring in a thermal, something to do in its glide every this many ticks and up to as many more (my pick: 10 to 20 s,
+     * so it circles banked most of the time).
+     */
+    static final int GLIDE_LIFE = 200;
 
     enum Phase { START, PERCHED, TAKING_OFF, CLIMBING, SOARING, LINING_UP, STOOPING, STRIKING, DUET, ON_KILL, LIFTING_OFF,
         GOING_HOME, LANDING, GROUND }
@@ -75,7 +84,7 @@ final class EagleMind {
     @Nullable
     private Vec3 thermal;
     private double radius = THERMAL_RADIUS, height = SOAR_HEIGHT;
-    private int way = 1, thermalUntil, boutUntil, spellUntil;
+    private int way = 1, thermalUntil, boutUntil, spellUntil, glideLifeAt;
     /** How fast it is turning, eased (degrees a tick): soaring, it banks into its turns. */
     private double turning;
     private float lastYaw;
@@ -273,9 +282,9 @@ final class EagleMind {
         }
     }
 
-    /** Flapping up to its soaring height (or, with a hunt waiting, a moment's flap before its stoop is planned). */
+    /** Flapping up to its soaring height, nose up (or, with a hunt waiting, a moment's flap before its stoop is planned). */
     private void climb() {
-        e.setDoing(MartialEagleEntity.FLAP);
+        e.setDoing(MartialEagleEntity.CLIMB);
         to(Phase.CLIMBING);
         if (thermal == null) {
             newThermal();
@@ -285,7 +294,7 @@ final class EagleMind {
     private void climbing() {
         Vec3 aim = thermalAim();
         e.flight.steer(aim, FLAP_SPEED, 4.0);
-        if (inPhase() % 20 == 10) {
+        if (e.doing() == MartialEagleEntity.CLIMB && e.loopPassed(CLIMB_BEAT)) {
             e.wingBeat();
         }
         if (huntAfter && inPhase() >= MartialEagleEntity.BLEND) {
@@ -300,9 +309,15 @@ final class EagleMind {
             return;
         }
         if (e.getY() >= aim.y - 2.0) {
-            e.setDoing(MartialEagleEntity.SOAR);
-            to(Phase.SOARING);
+            soar();
         }
+    }
+
+    /** Up at its height: soaring (straight into a bank if it is turning), its first something-to-do in its glide a while off. */
+    private void soar() {
+        bank(betweenThermals() ? MartialEagleEntity.GLIDE_FAST : MartialEagleEntity.SOAR);
+        glideLifeAt = e.tickCount + GLIDE_LIFE / 2 + e.getRandom().nextInt(GLIDE_LIFE);
+        to(Phase.SOARING);
     }
 
     // --- soaring ---------------------------------------------------------------------------------------------------------
@@ -318,12 +333,18 @@ final class EagleMind {
         thermalUntil = e.tickCount + THERMAL_TICKS + rnd.nextInt(THERMAL_TICKS);
     }
 
+    /** Whether it is still on its way to its thermal (farther than its circle and 6 blocks more): it glides there fast. */
+    private boolean betweenThermals() {
+        Vec3 c = thermal;
+        return c != null && Math.hypot(e.getX() - c.x, e.getZ() - c.z) > radius + 6.0;
+    }
+
     /** A point ahead on its thermal's circle at its height over the ground (or the thermal's middle while it is far off). */
     private Vec3 thermalAim() {
         Vec3 c = thermal;
-        double dx = e.getX() - c.x, dz = e.getZ() - c.z, d = Math.sqrt(dx * dx + dz * dz);
+        double dx = e.getX() - c.x, dz = e.getZ() - c.z;
         double ax, az;
-        if (d > radius + 6.0) {
+        if (betweenThermals()) {
             ax = c.x;
             az = c.z;
         } else {
@@ -340,8 +361,11 @@ final class EagleMind {
         if (e.tickCount >= thermalUntil || thermal == null) {
             newThermal();
         }
-        e.flight.steer(thermalAim(), SOAR_SPEED, 3.0);
-        bank();
+        boolean between = betweenThermals();
+        e.flight.steer(thermalAim(), between ? HOME_CRUISE : SOAR_SPEED, 3.0);
+        if (!glideLife()) {
+            bank(between ? MartialEagleEntity.GLIDE_FAST : MartialEagleEntity.SOAR);
+        }
         if (roosting() || e.tickCount >= boutUntil) {
             goHome();
             return;
@@ -363,16 +387,56 @@ final class EagleMind {
         lastYaw = yaw;
     }
 
-    /** Soaring, it banks into its turns: into a bank past 1 degree a tick, out of it under 0.4 (the server picks the clip). */
-    private void bank() {
+    /**
+     * Gliding, it banks into its turns: into a bank past 1 degree a tick, out of it under 0.4 back to its level glide
+     * ({@code level}: soaring, or its fast glide), the server picking the clip. A glide or bank just started is held till
+     * its blend is in (2026-11-29: the soaring film's way home swapped glide and banks every 1 to 4 ticks, its path
+     * turning left, straight and right within a blend, so each clip was left before it had blended in).
+     */
+    private void bank(byte level) {
         byte d = e.doing();
-        if (d == MartialEagleEntity.SOAR && Math.abs(turning) > 1.0) {
-            e.setDoing(turning > 0 ? MartialEagleEntity.BANK_RIGHT : MartialEagleEntity.BANK_LEFT);
-        } else if ((d == MartialEagleEntity.BANK_LEFT || d == MartialEagleEntity.BANK_RIGHT) && Math.abs(turning) < 0.4) {
-            e.setDoing(MartialEagleEntity.SOAR);
-        } else if (d != MartialEagleEntity.SOAR && d != MartialEagleEntity.BANK_LEFT && d != MartialEagleEntity.BANK_RIGHT) {
-            e.setDoing(MartialEagleEntity.SOAR);
+        boolean banking = d == MartialEagleEntity.BANK_LEFT || d == MartialEagleEntity.BANK_RIGHT;
+        if ((banking || d == MartialEagleEntity.SOAR || d == MartialEagleEntity.GLIDE_FAST) && e.doingFor() < MartialEagleEntity.BLEND) {
+            return;
         }
+        if (!banking && Math.abs(turning) > 1.0) {
+            e.setDoing(turning > 0 ? MartialEagleEntity.BANK_RIGHT : MartialEagleEntity.BANK_LEFT);
+        } else if (!banking || Math.abs(turning) < 0.4) {
+            e.setDoing(level);                              // (the same loop asked again goes on as it is)
+        }
+    }
+
+    /**
+     * Soaring in its thermal, now and then something to do in its glide, played out before it banks again (each starts
+     * and ends in the level soaring glide, so it levels its wings for it, circling banked as it does nearly all the time in
+     * a thermal: 2026-11-29, the soaring test banked 600 ticks of 600): a long look down for prey most often, two lazy
+     * flaps, a gust ridden out, a call now and then (my picks). Not on its fast glide between thermals. True while one
+     * plays.
+     */
+    private boolean glideLife() {
+        byte d = e.doing();
+        int t = e.clipTick();
+        if (d == MartialEagleEntity.GLIDE_FLAP && (t == 10 || t == 26)) {
+            e.wingBeat();                                   // (the flaps' downstrokes)
+        } else if (d == MartialEagleEntity.GLIDE_CALL && t == 7) {
+            e.call();
+        }
+        if (glideOneShot(d) && !e.doingDone()) {
+            return true;
+        }
+        boolean soaring = d == MartialEagleEntity.SOAR || d == MartialEagleEntity.BANK_LEFT || d == MartialEagleEntity.BANK_RIGHT;
+        if (!soaring || e.tickCount < glideLifeAt || e.doingFor() < MartialEagleEntity.BLEND) {
+            return false;
+        }
+        glideLifeAt = e.tickCount + GLIDE_LIFE + e.getRandom().nextInt(GLIDE_LIFE);
+        float r = e.getRandom().nextFloat();
+        e.setDoing(r < 0.4F ? MartialEagleEntity.GLIDE_SCAN : r < 0.65F ? MartialEagleEntity.GLIDE_FLAP
+                : r < 0.9F ? MartialEagleEntity.GLIDE_GUST : MartialEagleEntity.GLIDE_CALL);
+        return true;
+    }
+
+    static boolean glideOneShot(byte d) {
+        return d >= MartialEagleEntity.GLIDE_SCAN && d <= MartialEagleEntity.GLIDE_CALL;
     }
 
     // --- the hunt ----------------------------------------------------------------------------------------------------------
@@ -443,8 +507,7 @@ final class EagleMind {
         if (inPhase() >= MartialEagleEntity.BLEND && !stoop()) {
             quarry = null;
             huntRest = e.tickCount + 100;                   // (no clear way down now: it soars on and looks again)
-            e.setDoing(MartialEagleEntity.SOAR);
-            to(Phase.SOARING);
+            soar();
         }
     }
 
@@ -638,8 +701,9 @@ final class EagleMind {
 
     // --- going home and landing ----------------------------------------------------------------------------------------
 
+    /** Home it goes on its fast glide, wings tucked (a bank it is in goes on while it turns). */
     private void goHome() {
-        e.setDoing(MartialEagleEntity.SOAR);
+        bank(MartialEagleEntity.GLIDE_FAST);
         to(Phase.GOING_HOME);
         planAt = e.tickCount;
     }
@@ -649,7 +713,7 @@ final class EagleMind {
             if (e.flight.follow()) {
                 landing0();
             } else {
-                bank();
+                bank(MartialEagleEntity.GLIDE_FAST);
             }
             return;
         }
@@ -668,7 +732,6 @@ final class EagleMind {
                     landAt = target;
                     landFrom = from;
                     landWay = in;
-                    e.setDoing(MartialEagleEntity.SOAR);
                     return;
                 }
             }
@@ -677,7 +740,7 @@ final class EagleMind {
         Vec3 out = flat.lengthSqr() > 1.0E-4 ? flat.normalize().scale(-16.0) : e.flight.forward().scale(16.0);
         e.flight.steer(new Vec3(target.x + out.x, Math.max(target.y + 8.0, groundAt(e.getX(), e.getZ()) + 6.0), target.z + out.z),
                 SOAR_SPEED, 3.0);
-        bank();
+        bank(MartialEagleEntity.GLIDE_FAST);
     }
 
     private void landing0() {

@@ -4,8 +4,8 @@
 # on flat grass, the air clips held in the air (NoGravity), the kill's clips over a dead hare (film:dead, lying where
 # the duet leaves it: 0.11 blocks ahead and 0.5 to the eagle's left); from the side, three quarters from the front and
 # above, and from the front, each burst covering the whole clip. The still eagle faces east (+x). Pictures are
-# <clip>_<camera>_<nn>. Then, with their minds on (the game tests' own scenes, MartialEagleTests.signUpFilms): coming
-# home to roost on a snag (its glide in and landing stepped a tick a picture), and the hunt at 17:30 (the stoop from
+# <clip>_<camera>_<nn>. Then, with their minds on (the game tests' own scenes, MartialEagleTests.signUpFilms): soaring
+# at noon (recorded only), coming home to roost on a snag (its glide in and landing stepped a tick a picture), and the hunt at 17:30 (the stoop from
 # its start, stepped two ticks a picture; the duet a tick a picture; the feeding; the takeoff from the kill), all
 # recorded (record on 1 all) for the replay tools.
 #   ./gradlew runFilm -PfilmScene=tools/film/martial_eagle_frames.film   pictures in run-film/screenshots/<scene>/
@@ -158,6 +158,61 @@ cmd tick unfreeze
 cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
 wait 40
 cmd kill @e[type=item]
+# Neon's flight set (2026-11-29): the climb, the fast glide and the four things done in a glide
+cmd summon antcolonies:martial_eagle 54.5 -57 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:fly_climb"'}
+aim film:fly_climb
+wait 10
+cmd tick freeze
+burst fly_climb 21 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -57 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:glide_fast"'}
+aim film:glide_fast
+wait 10
+cmd tick freeze
+burst glide_fast 16 3
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -57 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:glide_scan"'}
+aim film:glide_scan
+wait 10
+cmd tick freeze
+burst glide_scan 22 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -57 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:glide_flap_burst"'}
+aim film:glide_flap_burst
+wait 10
+cmd tick freeze
+burst glide_flap_burst 21 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -57 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:glide_gust"'}
+aim film:glide_gust
+wait 10
+cmd tick freeze
+burst glide_gust 18 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -57 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:glide_call"'}
+aim film:glide_call
+wait 10
+cmd tick freeze
+burst glide_call 18 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
 cmd summon antcolonies:martial_eagle 54.5 -57 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:stoop_dive"'}
 aim film:stoop_dive
 wait 10
@@ -220,6 +275,27 @@ wait 40
 cmd kill @e[type=item]
 cam off
 aim off
+# --- soaring at noon (its own mind; 2026-11-29, Neon's flight set): up from low over the field nose up, then circling,
+# its fast glide between thermals and the things it does in a level glide; recorded only (no pictures): read it with
+#   python tools/replay_strips.py run-film/screenshots/martial_eagle_soar --pick martial_eagle --list
+scene martial_eagle_soar
+cmd time set 6000
+cmd weather clear
+cmd kill @e[type=!player]
+# (cleared in slices: one fill takes 32,768 blocks at most, and a bigger one does nothing)
+cmd fill 0 -61 0 64 -55 64 minecraft:air
+cmd fill 0 -54 0 64 -48 64 minecraft:air
+cmd fill 0 -47 0 64 -41 64 minecraft:air
+cmd fill 0 -40 0 64 -34 64 minecraft:air
+cmd fill 0 -33 0 64 -30 64 minecraft:air
+lens 50
+wait 20
+record on 1 all
+cmd tick freeze
+stage eagle_soar 0 -63 0
+cmd tick unfreeze
+wait 2400
+record off
 # --- coming home to roost on a snag at 19:00 (its own mind): the glide in and the landing a tick a picture
 scene martial_eagle_home
 cmd time set 13000

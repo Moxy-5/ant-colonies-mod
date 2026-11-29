@@ -11,7 +11,7 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 1 |
 | In the game: B, it looks or plays wrong | 16 |
-| In the game: C, small or rare | 60 |
+| In the game: C, small or rare | 61 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 212 |
 | Tool faults | 9 |
@@ -44,7 +44,7 @@ A player will likely see it, and the game goes on.
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
 
-## C: small or rare (60)
+## C: small or rare (61)
 
 Hard to notice, or it needs an unusual case.
 
@@ -74,6 +74,7 @@ Hard to notice, or it needs an unusual case.
 - **500** In a sharp turn the lioness's planted paws creep a little (about a tenth of a pixel a tick), because her turn clips were made turning about a point 2.85 px behind the one the game turns her about.
 - **511** A scrub hare's nose can poke a little into a wall or the face of a step it runs up.
 - **513** An eagle killed while flying still loses its open wings in a blink as it falls (its takeoff and landing are fixed). *(half fixed)*
+- **522** An eagle landing on the open ground (no tree) skids a little as its feet touch down.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.

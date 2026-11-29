@@ -58,13 +58,19 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * partner B), which it flies into from its stoop ({@link Duets.Stage#flyIn}).
  */
 public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
-    /** What it is doing (synced): each doing plays its clip ({@link #DOING_CLIPS}). */
+    /**
+     * What it is doing (synced): each doing plays its clip ({@link #DOING_CLIPS}). Neon's flight set (2026-11-29): it climbs
+     * nose up ({@link #CLIMB}), glides fast and tucked between thermals and home ({@link #GLIDE_FAST}), and soaring level it
+     * now and then looks down for prey, flaps twice, rides out a gust or calls (the four glide one-shots).
+     */
     public static final byte PERCH = 0, PERCH_ALERT = 1, PERCH_CALL = 2, PERCH_PREEN = 3, PERCH_ROUSE = 4, TAKEOFF = 5,
             FLAP = 6, SOAR = 7, BANK_LEFT = 8, BANK_RIGHT = 9, STOOP = 10, STRIKE = 11, LAND = 12, STAND = 13, MANTLE = 14,
-            FEED = 15, LIFT_OFF = 16;
+            FEED = 15, LIFT_OFF = 16, CLIMB = 17, GLIDE_FAST = 18, GLIDE_SCAN = 19, GLIDE_FLAP = 20, GLIDE_GUST = 21,
+            GLIDE_CALL = 22;
     static final String[] DOING_CLIPS = {"perch_idle", "perch_alert", "perch_call", "perch_preen", "perch_rouse", "takeoff",
             "fly_flap", "soar_glide", "bank_left", "bank_right", "stoop_dive", "stoop_strike", "land_flare", "idle", "mantle",
-            "mantle_feed", "mantle_takeoff"};
+            "mantle_feed", "mantle_takeoff", "fly_climb", "glide_fast", "glide_scan", "glide_flap_burst", "glide_gust",
+            "glide_call"};
 
     /** The model is drawn at half its size (the card: 1.25 blocks tall perched at 0.5). */
     public static final float MODEL_SCALE = 0.5F;
@@ -190,6 +196,16 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     boolean doingDone() {
         byte d = doing();
         return oneShot(d) && doingFor() >= doingTicks(d);
+    }
+
+    /**
+     * Whether its looping doing's clip passed tick {@code at} of its loop this tick (a sound on the clip's own beat: the
+     * loop plays at {@link #loopRate}, after the blend, as the body's player plays it).
+     */
+    boolean loopPassed(int at) {
+        int len = clips().ticks(DOING_CLIPS[doing()]);
+        double now = (doingFor() - BLEND) * loopRate(), before = now - loopRate();
+        return len > 0 && now >= 0 && Math.floor((now - at) / len) > Math.floor((before - at) / len);
     }
 
     /** Whether it is on its perch (any perched doing). */
@@ -448,7 +464,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         return 0.6F + (random.nextFloat() - 0.5F) * 0.08F;
     }
 
-    /** Its whistled call (the perch call's sound moment, its clip's tick 7). */
+    /** Its whistled call (the perch call's and the glide call's sound moment, their clips' tick 7). */
     void call() {
         playSound(SoundEvents.PARROT_AMBIENT, 1.6F, 0.55F + random.nextFloat() * 0.1F);
     }
