@@ -127,11 +127,12 @@ class DuetsTest {
     void aPartnerIsEasedOntoItsFirstSpotThenFollowsItsRows() {
         Duets.Duet d = faceToFace();
         Duets.Stage st = new Duets.Stage(0.0, 64.0, 0.0, 0.0F, 1.0);
-        Duets.Show show = new Duets.Show(0, false, st, 100L, 0.2, -1.5, 20.0F, 7);
+        Duets.Show show = new Duets.Show(0, false, st, 100L, 0.2, 64.0, -1.5, 20.0F, 7);
         double[] at0 = show.pose(d, 0.0), atLead = show.pose(d, d.lead()), half = show.pose(d, d.lead() * 0.5);
-        assertArrayEquals(new double[] {0.2, -1.5, 20.0}, at0, 1.0E-6, "where it stood");
+        assertArrayEquals(new double[] {0.2, -1.5, 20.0}, java.util.Arrays.copyOf(at0, 3), 1.0E-6, "where it stood");
+        assertTrue(Double.isNaN(at0[3]), "its height the game's own");
         Vec3 first = st.at(0.0, 22.0);
-        assertArrayEquals(new double[] {first.x, first.z, 0.0}, atLead, 1.0E-6, "on its first spot");
+        assertArrayEquals(new double[] {first.x, first.z, 0.0}, java.util.Arrays.copyOf(atLead, 3), 1.0E-6, "on its first spot");
         assertEquals(0.5 * (0.2 + first.x), half[0], 1.0E-6, "half way at half the lead (an eased start and end)");
         Vec3 last = st.at(0.0, 22.0 - 8.5);
         double[] end = show.pose(d, d.length() + 30.0);
@@ -152,10 +153,56 @@ class DuetsTest {
     @Test
     void aShowIsSavedAndReadBackAndKnowsItsPartner() {
         Duets.Stage st = new Duets.Stage(1.5, 64.0, -3.25, 33.0F, 0.9);
-        Duets.Show a = new Duets.Show(1, false, st, 500L, 1.0, 2.0, 10.0F, 42), b = new Duets.Show(1, true, st, 500L, 3.0, 4.0, 190.0F, 41);
+        Duets.Show a = new Duets.Show(1, false, st, 500L, 1.0, 66.5, 2.0, 10.0F, 42), b = new Duets.Show(1, true, st, 500L, 3.0, 64.0, 4.0, 190.0F, 41);
         assertEquals(a, Duets.Show.of(a.save()));
         assertTrue(a.partOf(b, 42, 41));
-        assertFalse(a.partOf(new Duets.Show(1, true, st, 501L, 3.0, 4.0, 190.0F, 41), 42, 41), "another start: another duet");
+        assertFalse(a.partOf(new Duets.Show(1, true, st, 501L, 3.0, 64.0, 4.0, 190.0F, 41), 42, 41), "another start: another duet");
         assertEquals(null, Duets.Show.of(new net.minecraft.nbt.CompoundTag()));
+    }
+
+    /**
+     * A partner that flies in (2026-11-29, the martial eagle's stoop): A starts 44 px behind B and 30 px up (its clip's
+     * root), stepping 1.6 px forward and its root 1.5 px down a tick, eight ticks' lead.
+     */
+    private static Duets.Duet flownIn() {
+        StringBuilder a = new StringBuilder(), b = new StringBuilder();
+        for (int t = 0; t <= 10; t++) {
+            a.append(t == 0 ? "" : ",").append("[0.0,").append(44.0 - 1.6 * t).append(",0.0]");
+            b.append(t == 0 ? "" : ",").append("[0.0,0.0,0.0]");
+        }
+        return duet("{\"partner\":\"x\",\"clip_a\":\"a\",\"clip_b\":\"b\",\"size_a\":0.5,\"size_b\":1.0,\"ticks\":10,"
+                + "\"blend_a\":8,\"blend_b\":4,\"arena_radius\":60.0,\"water_ok\":false,\"start_gap\":44.0,\"end_gap\":28.0,"
+                + "\"lift_a\":30.0,\"drop_a\":1.5,\"a\":[" + a + "],\"b\":[" + b + "],\"beats\":[]}");
+    }
+
+    /**
+     * It begins at its fly-in point going the clips' own speed; over the lead it goes on at that even speed and its height
+     * comes down evenly to the stage's, so with its clip player's root blended up evenly to the lift over the same ticks,
+     * the bird drawn flies one straight line into the clips' first step.
+     */
+    @Test
+    void aFlierFliesInOnOneStraightLine() {
+        Duets.Duet d = flownIn();
+        assertTrue(d.fliesIn(false));
+        assertFalse(d.fliesIn(true));
+        Duets.Stage st = new Duets.Stage(10.0, 64.0, -5.0, 30.0F, 1.0);
+        Vec3 in = st.flyIn(d, false), v = st.flyInVelocity(d, false);
+        Vec3 first = st.spot(d, false);
+        assertEquals(1.6 / 16.0, Math.hypot(v.x, v.z), 1.0E-6, "the clips' first step a tick");
+        assertEquals(-1.5 / 16.0, v.y, 1.0E-9, "the root's first drop a tick");
+        assertEquals(64.0 + 30.0 / 16.0 + 8 * 1.5 / 16.0, in.y, 1.0E-9);
+        Duets.Show show = new Duets.Show(0, false, st, 0L, in.x, in.y, in.z, st.firstFacing(d, false), 1);
+        double lift = 30.0 / 16.0;
+        for (int t = 0; t <= d.lead(); t++) {
+            double[] p = show.pose(d, t);
+            double root = lift * t / (double) d.lead();          // its clip player's root, blended up evenly
+            assertEquals(in.x + v.x * t, p[0], 1.0E-6, "even speed over the ground at " + t);
+            assertEquals(in.z + v.z * t, p[1], 1.0E-6);
+            assertEquals(in.y + v.y * t, p[3] + root, 1.0E-6, "the bird drawn on its straight line at " + t);
+        }
+        double[] atLead = show.pose(d, d.lead());
+        assertEquals(first.x, atLead[0], 1.0E-6);
+        assertEquals(64.0, atLead[3], 1.0E-9, "on the stage at the lead's end");
+        assertTrue(Double.isNaN(show.pose(d, d.lead() + 2)[3]), "then its height the game's own");
     }
 }

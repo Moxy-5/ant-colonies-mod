@@ -25,6 +25,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -48,6 +49,13 @@ import net.minecraft.world.phys.Vec3;
  * <li><b>The start</b>: each walks to its first spot itself (its own legs), and the duet eases it from where it stands
  * onto that spot over the clips' blend ({@link Duet#lead}), as its clip player blends from its idle into the duet's first
  * frame (both the idle's pose: the checker's seams).</li>
+ * <li><b>A flier's start</b> (2026-11-29, the martial eagle's stoop on a hare): a partner whose duet clip holds its
+ * height in its root ({@link Duet#lift}, the table's {@code lift_a}) flies in. Its own flight brings it to its fly-in point
+ * ({@link Stage#flyIn}: the lead's worth of the clips' first step short of its first spot, at its first spot's height plus
+ * the lift plus the lead's worth of the root's first drop), going the clips' own speed ({@link Stage#flyInVelocity}); over
+ * the lead the duet moves it on straight to its first spot at that even speed, its height down to the stage's at the
+ * same even rate as its clip player blends its root up to the lift, so the bird drawn flies on one straight line; from
+ * then its clip's root carries its height. Off the ground over the lead (and the tick after) is no cut.</li>
  * <li><b>A cut</b> ({@link Player#cut}): either one hurt, its partner gone or out of the duet, the ground gone from under
  * it. It stands where its last spot put it (every spot is on the arena's open, flat ground, so never in a block) and its
  * clip player blends into whatever it does next.</li>
@@ -74,7 +82,7 @@ public final class Duets {
     public static final class Duet {
         private final int index;
         private final String name, partner, clipA, clipB;
-        private final double sizeA, sizeB, arenaRadius, startGap, endGap;
+        private final double sizeA, sizeB, arenaRadius, startGap, endGap, liftA, liftB, dropA, dropB;
         private final int ticks, lead;
         private final boolean waterOk;
         /** Each partner's rows, one a tick from the clips' start to their end (ticks + 1 rows): x, z (px), heading (degrees + left). */
@@ -95,6 +103,10 @@ public final class Duets {
             waterOk = d.get("water_ok").getAsBoolean();
             startGap = d.get("start_gap").getAsDouble();
             endGap = d.get("end_gap").getAsDouble();
+            liftA = d.has("lift_a") ? d.get("lift_a").getAsDouble() : 0.0;
+            liftB = d.has("lift_b") ? d.get("lift_b").getAsDouble() : 0.0;
+            dropA = d.has("drop_a") ? d.get("drop_a").getAsDouble() : 0.0;
+            dropB = d.has("drop_b") ? d.get("drop_b").getAsDouble() : 0.0;
             a = rows(d.getAsJsonArray("a"));
             b = rows(d.getAsJsonArray("b"));
             List<Beat> list = new ArrayList<>();
@@ -171,6 +183,23 @@ public final class Duets {
 
         public List<Beat> beats() {
             return beats;
+        }
+
+        /**
+         * A partner that flies in: its height over the stage when the clips start, carried by its clip's root (px at the
+         * sizes it was made for; 0: it walks in).
+         */
+        public double lift(boolean asB) {
+            return asB ? liftB : liftA;
+        }
+
+        public boolean fliesIn(boolean asB) {
+            return lift(asB) > 0.0;
+        }
+
+        /** How far a flier's clip root comes down over the clips' first tick (px at the sizes it was made for). */
+        public double drop(boolean asB) {
+            return asB ? dropB : dropA;
         }
 
         /** The beat at this tick of the clips, or null. */
@@ -331,6 +360,23 @@ public final class Duets {
             return Mth.wrapDegrees(yaw - (float) stageYaw);
         }
 
+        /**
+         * Where a partner that flies in must be when the duet begins ({@link Duet#fliesIn}): the lead's worth of the clips'
+         * first step short of its first spot, its height the stage's plus its lift plus the lead's worth of its root's
+         * first drop (the bird's height: its clip's root is its entry clip's then, at 0).
+         */
+        public Vec3 flyIn(Duet d, boolean asB) {
+            Vec3 at = spot(d, asB), step = flyInVelocity(d, asB);
+            return new Vec3(at.x - step.x * d.lead(), y + d.lift(asB) * size / 16.0 - step.y * d.lead(), at.z - step.z * d.lead());
+        }
+
+        /** How fast (blocks a tick) and which way a partner that flies in goes there: the clips' first step, and its drop. */
+        public Vec3 flyInVelocity(Duet d, boolean asB) {
+            float[] r0 = (asB ? d.b : d.a)[0], r1 = (asB ? d.b : d.a)[Math.min(1, (asB ? d.b : d.a).length - 1)];
+            Vec3 p0 = at(r0[0], r0[1]), p1 = at(r1[0], r1[1]);
+            return new Vec3(p1.x - p0.x, -d.drop(asB) * size / 16.0, p1.z - p0.z);
+        }
+
         /** A partner's first spot and heading. */
         public Vec3 spot(Duet d, boolean asB) {
             float[] r = d.first(asB);
@@ -431,7 +477,7 @@ public final class Duets {
      * game time it started at, where it stood and faced then (it is eased from there onto its first spot), and its
      * partner (the entity's id).
      */
-    public record Show(int duet, boolean asB, Stage stage, long start, double fromX, double fromZ, float fromYaw, int partner) {
+    public record Show(int duet, boolean asB, Stage stage, long start, double fromX, double fromY, double fromZ, float fromYaw, int partner) {
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
             t.putInt("duet", duet);
@@ -439,6 +485,7 @@ public final class Duets {
             t.put("stage", stage.save());
             t.putLong("start", start);
             t.putDouble("fx", fromX);
+            t.putDouble("fy", fromY);
             t.putDouble("fz", fromZ);
             t.putFloat("fyaw", fromYaw);
             t.putInt("partner", partner);
@@ -448,17 +495,21 @@ public final class Duets {
         @Nullable
         static Show of(CompoundTag t) {
             return t.isEmpty() ? null : new Show(t.getInt("duet"), t.getBoolean("b"), Stage.of(t.getCompound("stage")),
-                    t.getLong("start"), t.getDouble("fx"), t.getDouble("fz"), t.getFloat("fyaw"), t.getInt("partner"));
+                    t.getLong("start"), t.getDouble("fx"), t.getDouble("fy"), t.getDouble("fz"), t.getFloat("fyaw"), t.getInt("partner"));
         }
 
-        /** Whether this is the other half of that show. */
+        /**
+         * Whether this show (its owner's id myId) and that one (its owner's id otherId) are the two halves of one duet: each
+         * names the other's owner as its partner.
+         */
         boolean partOf(Show other, int otherId, int myId) {
             return other.duet == duet && other.start == start && other.asB != asB && other.partner == myId && partner == otherId;
         }
 
         /**
-         * Where it is (x, z blocks) and faces (Minecraft's yaw) this many game ticks after the start: eased from where it
-         * stood onto its first spot over the lead, then the stage's rows.
+         * Where it is (x, z blocks) and faces (Minecraft's yaw) this many game ticks after the start, and its height (NaN:
+         * the game's own): eased from where it stood onto its first spot over the lead, then the stage's rows. One that
+         * flies in goes on at an even speed over the lead, its height set, down to the stage's at the lead's end.
          */
         double[] pose(Duet d, double since) {
             if (since < d.lead()) {
@@ -466,12 +517,16 @@ public final class Duets {
                 Vec3 to = stage.at(r[0], r[1]);
                 float toYaw = stage.facing(r[2]);
                 double f = Mth.clamp(since / Math.max(1, d.lead()), 0.0, 1.0);
-                f = f * f * (3.0 - 2.0 * f);
-                return new double[] {Mth.lerp(f, fromX, to.x), Mth.lerp(f, fromZ, to.z), fromYaw + Mth.wrapDegrees(toYaw - fromYaw) * f};
+                boolean flies = d.fliesIn(asB);
+                if (!flies) {
+                    f = f * f * (3.0 - 2.0 * f);
+                }
+                return new double[] {Mth.lerp(f, fromX, to.x), Mth.lerp(f, fromZ, to.z), fromYaw + Mth.wrapDegrees(toYaw - fromYaw) * f,
+                        flies ? Mth.lerp(f, fromY, stage.y()) : Double.NaN};
             }
             float[] r = d.at(asB, since - d.lead());
             Vec3 at = stage.at(r[0], r[1]);
-            return new double[] {at.x, at.z, stage.facing(r[2])};
+            return new double[] {at.x, at.z, stage.facing(r[2]), d.fliesIn(asB) && since <= d.lead() + 1 ? stage.y() : Double.NaN};
         }
     }
 
@@ -578,10 +633,21 @@ public final class Duets {
             return d == null ? null : s.pose(d, gameTime - s.start());
         }
 
+        /**
+         * Ground under its feet: a solid face within a tenth of a block below its box. (Not Minecraft's onGround: that is
+         * set only by a move that bumps down into the ground, and the duet sets it on its spot with no move left, so a
+         * partner standing still on grass read as in the air on its second tick and every duet was cut: BUGS 517.)
+         */
+        private static boolean standing(Mob mob) {
+            AABB box = mob.getBoundingBox();
+            return mob.onGround() || !mob.level().noBlockCollision(mob, new AABB(box.minX + 0.01, box.minY - 0.1, box.minZ + 0.01,
+                    box.maxX - 0.01, box.minY, box.maxZ - 0.01));
+        }
+
         /** Starts its part (the server; {@link Duets#begin} starts both). */
         void begin(Duet d, Stage stage, boolean asB, long start, Entity partner) {
             float yaw = mob.yBodyRot;
-            mob.getEntityData().set(data, new Show(d.index(), asB, stage, start, mob.getX(), mob.getZ(), yaw, partner.getId()).save());
+            mob.getEntityData().set(data, new Show(d.index(), asB, stage, start, mob.getX(), mob.getY(), mob.getZ(), yaw, partner.getId()).save());
         }
 
         /** Cuts its duet short (the server): it stands where it is; its clip player blends into what comes next. */
@@ -619,13 +685,18 @@ public final class Duets {
             // whose partner's show is gone before its own end was cut)
             Entity other = mob.level().getEntity(s.partner());
             Show theirs = other instanceof Dancer dancer && other.isAlive() && !other.isRemoved() ? dancer.duet().show() : null;
-            boolean partnered = theirs != null && theirs.partOf(s, other.getId(), mob.getId());
-            if (mob.hurtTime > 0 || !partnered || since > 0 && !mob.onGround() && !mob.isInWater() || mob.isPassenger()) {
+            boolean partnered = theirs != null && s.partOf(theirs, other.getId(), mob.getId());   // (mine, theirs: BUGS 514)
+            // (one that flies in is in the air over the lead: on the ground from the tick after)
+            long grounded = d.fliesIn(s.asB()) ? d.lead() + 1 : 0;
+            if (mob.hurtTime > 0 || !partnered || since > grounded && !standing(mob) && !mob.isInWater() || mob.isPassenger()) {
+                com.antcolonies.ColonyFrameworkMod.LOGGER.info("[duet] {} cut at tick {} of {}: {}", mob.getName().getString(), since,
+                        d.name(), mob.hurtTime > 0 ? "hurt" : !partnered ? "its partner " + (theirs == null ? "gone or out" : "in another")
+                        : mob.isPassenger() ? "riding" : "off the ground at " + String.format("%.2f", mob.getY()));
                 cut();
                 return Step.CUT;
             }
             double[] p = s.pose(d, since);
-            placement.place(p[0], p[1], (float) p[2]);
+            placement.place(p[0], p[3], p[1], (float) p[2]);
             Beat beat = d.beat((int) since - d.lead());
             beatNow = since >= d.lead() ? beat : null;
             return Step.ON;
@@ -638,7 +709,7 @@ public final class Duets {
             drawnNow = since;
             drawn = true;
             double[] p = s.pose(d, since);
-            mob.setPos(p[0], mob.getY(), p[1]);
+            mob.setPos(p[0], Double.isNaN(p[3]) ? mob.getY() : p[3], p[1]);
             float yaw = (float) p[2];
             mob.setYRot(yaw);
             mob.yBodyRot = yaw;

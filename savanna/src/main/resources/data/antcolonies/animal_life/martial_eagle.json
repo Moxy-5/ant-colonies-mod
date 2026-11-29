@@ -1,0 +1,15 @@
+{
+  "_note": "The martial eagle's life (the animal life kit, 2026-11-29, docs/plans/martial-eagle-game.md; my picks, fun first). Sizes are shares of the model drawn at half its size (1.25 blocks tall perched). Females about a tenth bigger than males, as in real martial eagles. No young (the pale juvenile needs its own coat) and no breeding yet.",
+  "sexes": "two",
+  "male_size": [
+    0.95,
+    1.0
+  ],
+  "female_size": [
+    1.05,
+    1.1
+  ],
+  "max_size": 1.1,
+  "young_at_spawn": 0.0,
+  "breeds": false
+}

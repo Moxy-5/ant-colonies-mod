@@ -53,8 +53,9 @@ it: `tools/eagle_hare_duet.py`.
    and bolts at the last moment, bolts from a player in the open, its run and hop paces.
 2. **Spawning by itself:** the spawning check list (`CLAUDE.md`): its group, its spawn rule, the gate, the world's own
    checks in a game test, its row in `docs/LIVING-THINGS.md`.
-3. **The eagle's swoop** (with the martial eagle's own entity, next): the hare as partner B of `eagle_snatch`, its duet
-   player and the eagle's hunt ending on the duet's first spot.
+3. **The eagle's swoop** (built 2026-11-29 with the martial eagle's own entity, `docs/plans/martial-eagle-game.md`): the
+   hare as partner B of `eagle_snatch`, its duet player and the eagle's hunt ending on the duet's first spot; taken, it
+   lies dead (its `dead` clip held, no loot) while the eagle feeds and is gone when eaten.
 
 Later (not planned yet): breeding and leverets left alone in their forms (real hares visit them once a night), jackals and
 lions hunting it, the linked session's new clips (a hop that stops on its hind feet landing, jinks, sitting up tall,

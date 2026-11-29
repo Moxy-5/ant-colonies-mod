@@ -525,6 +525,113 @@ def mantle_pose(tm):
     return p
 
 
+# --- after the kill (2026-11-29, the game's own changes, docs/plans/martial-eagle-game.md): the mantle's spread wings
+# cannot blend into the folded-wing clips (each spread wing would shrink to its shoulder over the blend; clip_check
+# flagged mantle -> idle, eat_tear and takeoff), so the eagle feeds on the kill and leaves it from its mantle, as real
+# eagles feed mantled over their prey. Both start on the mantle loop's first frame, the feed ends on it too.
+FEED_LEN = 2.4                 # one tear at the kill (plays once, then again)
+
+
+def _on_holds(par, root_y, clip_name):
+    """A mantle pose from its numbers, its feet solved onto the dead hare as the mantle's."""
+    p = eagle_build(par, root_y)
+    h = holds(LEN)
+    for side in ("left", "right"):
+        miss = reach_leg(p, side, _to_eagle(LEN, h[side]), root_y, foot_pitch=FOOT_TILT[1])
+        MISS[clip_name] = max(MISS.get(clip_name, 0.0), miss)
+    return p
+
+
+def feed_pose(t):
+    """Feeding under its mantle: it leans down over the hare, the beak plunges to its flank, clamps, rips up with a
+    twist of the head, swallows and looks up; the wings stay spread and arched round the kill, hitching at the rip."""
+    par, lift = _mantle_life(MANTLE, 0.0)
+    u = _clamp(t / FEED_LEN)
+    if u < 0.32:                                       # the plunge
+        f = ease(u / 0.32)
+        lean, dip, jaw, pull = 34.0 * f, 58.0 * f, 16.0 * math.sin(math.pi * f), 0.0
+    elif u < 0.48:                                     # the clamp: a little worry at the meat
+        f = (u - 0.32) / 0.16
+        lean, dip, jaw, pull = 34.0 + 3.0 * math.sin(math.pi * f), 58.0 + 5.0 * math.sin(math.pi * f), 3.0 * (1.0 - f), 0.0
+    elif u < 0.72:                                     # the rip upward
+        f = ease((u - 0.48) / 0.24)
+        lean, dip, jaw, pull = 34.0 + (6.0 - 34.0) * f, 58.0 + (-12.0 - 58.0) * f, 3.0, math.sin(math.pi * f)
+    else:                                              # the swallow, head up and a look round
+        f = ease((u - 0.72) / 0.28)
+        lean, dip, jaw, pull = 6.0 * (1.0 - f), -12.0 * (1.0 - f), 9.0 * math.sin(math.pi * f), 0.0
+    par["pitch"] += lean
+    par["head_pitch"] += dip
+    par["head_yaw"] += 10.0 * pull
+    par["jaw"] += jaw
+    par["crest"] += 8.0 * pull
+    # leaning down tips the arched wings toward the ground: they lift and flatten their arch as it leans (wingtips kept
+    # out of the ground), and hitch at the rip
+    k = lean / 34.0
+    par["sh_roll"] += 16.0 * k + 6.0 * pull
+    par["el_roll"] += 10.0 * k
+    par["ha_roll"] += 22.0 * k + 4.0 * pull
+    par["tip_roll"] += 12.0 * k
+    par["tail_spread"] += 0.05 * pull
+    par["blink"] = ea._blink_pulse(t, (0.5, 1.9))
+    _, _, root_y = eagle_root(LEN)
+    return _on_holds(par, root_y + lift - 0.6 * (lean / 34.0), "mantle_feed")
+
+
+def _launch(p, u):
+    """The ordinary takeoff's launch from its spring (u >= 0.26 of it: the power beats ending flush on fly_flap's first
+    frame, martial_eagle_anims.make_takeoff), its wings spread all through."""
+    f_air = ea._smoothstep(0.26, 0.44, u)
+    f_end = ea._smoothstep(0.42, 1.0, u)
+    wc = mk.wing_cycle((u - 0.30) / 0.70, flap_amp=42.0 - 6.0 * f_end, up_fold=28.0, wrist_lead=0.14,
+                       feather_twist=20.0, asymmetry=0.44, body_heave=2.8, tip_flex=16.0)
+    tuck = ea._smoothstep(0.32, 0.88, u)
+    ea._set_flight_base(p, body_pitch_extra=ea._lerp(-24.0, wc["body_pitch"] * 0.65, f_air),
+                        body_y=ea._lerp(-1.2, wc["body_y"], f_air), leg_tuck=tuck, toe_clench=tuck,
+                        tail_pitch=-wc["body_pitch"] * 0.55 - 2.0,
+                        tail_spread=ea._lerp(0.60, 0.35 + wc["power"] * 0.20, f_end))
+    ea._set(p, "jaw", rot=[0.0, 0.0, 0.0])
+    ea._set_crest(p, raise_delta=-10.0)
+    ea._set_eyes(p, brow_deg=8.0)
+    for s, side in ((1, "left"), (-1, "right")):
+        ea._apply_spread_wing(p, s, side, sh_roll=wc["shoulder_roll"], sh_yaw=wc["shoulder_yaw"],
+                              sh_pitch=wc["shoulder_pitch"], el_roll=wc["elbow_roll"], el_yaw=-wc["elbow_fold"] * 0.85,
+                              ha_roll=wc["wrist_flex"], ha_yaw=wc["elbow_fold"] * 0.30, ha_pitch=wc["wrist_twist"],
+                              tip_roll=wc["wrist_flex"] * 0.55 + wc["power"] * 8.0, tip_yaw=wc["primary_splay"] * 6.0,
+                              alula_pitch=wc["power"] * 14.0, alula_roll=wc["power"] * 8.0)
+    return p
+
+
+TAKEOFF_LEN = 1.2              # leaving the kill (the takeoff's length: its launch is the takeoff's own)
+T_CROUCH = 0.30                # crouched on the kill, wings raised for the first beat, by this share of it
+
+
+def lift_off_pose(t):
+    """Leaving the kill: it crouches on it, the wings lifting for the first beat, springs off it (the feet let go and
+    swing back) and beats away, ending on fly_flap's first frame as the ordinary takeoff does."""
+    u = _clamp(t / TAKEOFF_LEN)
+    c = ease(_clamp(u / T_CROUCH))
+    par, lift = _mantle_life(MANTLE, 0.0)
+    par["pitch"] += 14.0 * c
+    par["head_pitch"] -= 10.0 * c
+    par["sh_roll"] += 26.0 * c
+    par["ha_roll"] += 20.0 * c
+    par["crest"] -= 20.0 * c
+    _, _, root_y = eagle_root(LEN)
+    crouch = _on_holds(par, root_y + lift - 1.8 * c, "mantle_takeoff")
+    w = ea._smoothstep(T_CROUCH, 0.52, u)
+    if w <= 0.0:
+        return crouch
+    return _mix(crouch, _launch({}, max(u, 0.26)), w)
+
+
+def eagle_feed_clip():
+    return clip(FEED_LEN, feed_pose, 48, loop=False)
+
+
+def eagle_lift_off_clip():
+    return clip(TAKEOFF_LEN, lift_off_pose, 36, loop=False)
+
+
 ARENA = 60.0                   # px: the furthest any part goes from the stage's middle (the eagle's start, 2.75 blocks
                                # behind the hare, its wings half spread), so the ring the game wants clear: 3.6 blocks
 

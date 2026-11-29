@@ -172,6 +172,9 @@ amoundhandedoverastheworldclosesisnotlost 0.00
 anantcolonyawaydigsitsroomsandheapsitshilloutofsightonreturn 0.87
 anantcolonyawaylivesonthroughasaveandloadandcatchesuponreturn 0.91
 anantgoinghomewalkseachwalktoitsend 0.05
+aneaglecomeshomeandperchesonitstreeatnight 0.04
+aneaglesoarsinthermalsatitsheight 0.12
+aneaglestoopsonagrazinghareandtakesit 0.02
 anearraidsnumberstaketermitesfromthecolonyandbringthemhome 0.23
 anestmatewalkinghomestopsforacallinglimperandcarriesithome 0.29
 anightsleptthroughisforagedbythetermitenumbers 1.26
@@ -218,6 +221,7 @@ antwalksfromthequeensroomdowntotherefusechamberandback 0.88
 antwalksfromthesurfacedowntothedeepestroom 1.21
 anymphthatisnotfedstarves 0.03
 apanhasawallowatoneend 0.00
+aperchedeaglefliesofffromaplayertoonear 0.05
 apigwalksoutofawallowsdeepmiddle 0.01
 apigwalksoutofawallowsmiddle 0.03
 aplacewhereraidskeepcominghomeemptyisgivenupevenwhenascoutfindsitagain 0.04
@@ -278,6 +282,7 @@ astandingdeadtreeissensedandgetsagallerytoitsfoot 4.83
 astarvingantcolonyawaylosesitsyounganditsqueen 0.58
 astarvingtermitepairawaydiewhentheirlandloads 0.14
 astarvingworkerslowsdownanddies 0.40
+astooptheharehearsendsinastrikeatemptyground 0.05
 astrandedsharkflopsbackintothewater 0.00
 astrandedsharksuffocatesslowly 0.01
 asummonedbuffalonexttoaherdtakesitshome 0.05
@@ -421,6 +426,7 @@ nymphsgrowintosoldierswhenthecolonyneedsthem 0.11
 nymphswaitwhenthecolonyhasenoughworkers 0.22
 oldcoloniesyieldtoneighboursandyoungonespushon 0.36
 oldoxbowis16acrossandshallow 0.00
+onegianttreeinfourhasaneagle 0.00
 ottersspawninthewaterbybanksbythemselves 0.00
 oxbowandpanroomismeasured 5.91
 oxbowsandpansgoroundwhatisintheirway 0.01

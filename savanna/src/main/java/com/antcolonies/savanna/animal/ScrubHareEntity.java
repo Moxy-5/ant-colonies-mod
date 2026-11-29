@@ -7,8 +7,10 @@ import com.antcolonies.animal.Attention;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.Clips;
+import com.antcolonies.entity.body.Duets;
 import com.antcolonies.entity.body.GaitShift;
 import com.antcolonies.entity.body.Gaits;
+import com.antcolonies.entity.body.Placement;
 import com.antcolonies.entity.body.SteadyController;
 
 import net.minecraft.core.BlockPos;
@@ -60,8 +62,13 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>
  * Its body: its clips by name from its clip file ({@link Clips}); its gaits (the hop, then the run) from its body plan,
  * each played at the speed its stride needs ({@link Gaits}, {@link GaitShift}); what it is doing synced as one byte.
+ * <p>
+ * The martial eagle's prey (2026-11-29, {@code docs/plans/martial-eagle-game.md}): partner B of the eagle's swoop, the duet
+ * {@code eagle_snatch} from the eagle's own table ({@link MartialEagleEntity#DUETS}), grazing when it starts; at its end the
+ * hare is dead ("taken"): its {@code dead} clip held, no loot, its body left lying while its eagle feeds and gone when it is
+ * eaten.
  */
-public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
+public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced). Calm is sitting up, or moving in its gait. */
     public static final byte CALM = 0, GRAZE = 1, REST = 2, FLAT = 3, WASH = 4;
     /** Each doing's clip (calm: sitting up, {@code idle}). */
@@ -87,6 +94,11 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
     /** Counted up at every doing started, so the same one-shot started again plays from its start. */
     private static final EntityDataAccessor<Integer> DATA_DOING_ID = SynchedEntityData.defineId(ScrubHareEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(ScrubHareEntity.class);
+    private static final EntityDataAccessor<CompoundTag> DATA_DUET = SynchedEntityData.defineId(ScrubHareEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** Killed by an eagle in its duet (synced: drawn dead, not dying). */
+    private static final EntityDataAccessor<Boolean> DATA_TAKEN = SynchedEntityData.defineId(ScrubHareEntity.class, EntityDataSerializers.BOOLEAN);
+    /** A taken hare's body lies this long at most while its eagle feeds, and this long once it has gone (ticks). */
+    static final int BODY_KEPT = 2400, BODY_LEFT = 600;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final AnimalLife life;
@@ -94,6 +106,12 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
     final Gaits gaits = BodyPlans.gaitsOf("scrub_hare");
     /** The gait drawn (client): a change waits for the stride's matching moment. */
     private final GaitShift gaitShift = new GaitShift();
+    /** Set on its place by its game code (the eagle's duet), not walking there: nothing pushes it. */
+    final Placement placement = new Placement(this);
+    private final Duets.Player duet = new Duets.Player(this, MartialEagleEntity.DUETS, DATA_DUET, placement);
+    /** Its eagle (the entity's id) while in its duet and on its kill, and whether its body has been eaten. */
+    private int takenBy = -1;
+    private boolean eaten;
 
     /** The game tick its doing started. */
     int doingSince;
@@ -158,6 +176,28 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
         AnimalLife.define(builder, DATA_LIFE);
         builder.define(DATA_DOING, CALM);
         builder.define(DATA_DOING_ID, 0);
+        Duets.Player.define(builder, DATA_DUET);
+        builder.define(DATA_TAKEN, false);
+    }
+
+    @Override
+    public Duets.Player duet() {
+        return duet;
+    }
+
+    /** Whether an eagle took it (dead in its feet). */
+    public boolean taken() {
+        return entityData.get(DATA_TAKEN);
+    }
+
+    /** Whether its own mind runs: not led, not in a duet. */
+    boolean free() {
+        return !led && !duet.on();
+    }
+
+    /** Its eagle has eaten it: its body goes. */
+    void eaten() {
+        eaten = true;
     }
 
     // --- what it does -------------------------------------------------------------------------------------------------
@@ -319,6 +359,8 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
     @Override
     public void tick() {
         super.tick();
+        Duets.Step played = duet.tick();                // (on its duet's spot this tick, both sides: before the placement)
+        placement.afterTick();
         double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
         if (moved > 0.004) {
             stride = tickCount - movedTick > WALK_HOLD ? moved : stride + (moved - stride) * 0.5;
@@ -330,6 +372,27 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
         }
         if (home == null) {
             home = blockPosition();
+        }
+        Duets.Show show = duet.show();
+        if (show != null) {
+            takenBy = show.partner();
+            Duets.Duet d = duet.duet();
+            Duets.Beat dead = null;
+            for (Duets.Beat b : d == null ? java.util.List.<Duets.Beat>of() : d.beats()) {
+                if (b.name().equals("hare_dead")) {
+                    dead = b;
+                }
+            }
+            if (show.asB() && dead != null && duet.clipTick() >= dead.tick() && !taken()) {
+                entityData.set(DATA_TAKEN, true);           // still in its clip: from here it is drawn dead, and dies so
+            }
+        }
+        if (played == Duets.Step.DONE || played == Duets.Step.CUT && taken()) {
+            taken(takenBy);                                  // the eagle's duet played out: dead in its feet
+            return;
+        }
+        if (played == Duets.Step.ON || played == Duets.Step.DONE) {
+            return;
         }
         ScrubHareGoals.look(this);
         byte d = doing();
@@ -351,10 +414,41 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
         return stride;
     }
 
-    /** The death clip is played to its end, and it lies a second more before the body goes. */
+    /** Killed in the eagle's feet at its duet's end: dead at once (its clip ended dead), no loot, no cry (heard in the duet). */
+    private void taken(int eagle) {
+        entityData.set(DATA_TAKEN, true);
+        takenBy = eagle;
+        Entity by = level().getEntity(eagle);
+        setHealth(0.0F);
+        die(by instanceof net.minecraft.world.entity.LivingEntity l ? damageSources().mobAttack(l) : damageSources().generic());
+    }
+
+    @Override
+    protected boolean shouldDropLoot() {
+        return !taken() && super.shouldDropLoot();
+    }
+
+    /**
+     * The death clip is played to its end, and it lies a second more before the body goes. Taken by an eagle, its body lies
+     * while its eagle is on it (up to {@link #BODY_KEPT}), and goes when eaten, or {@link #BODY_LEFT} after its eagle left.
+     */
     @Override
     protected void tickDeath() {
         deathTime++;
+        if (taken()) {
+            if (level().isClientSide() || isRemoved()) {
+                return;
+            }
+            Entity eagle = level().getEntity(takenBy);
+            boolean fed = eagle instanceof MartialEagleEntity m && m.isAlive() && m.onKill() && m.distanceTo(this) < 3.0;
+            if (eaten) {
+                remove(Entity.RemovalReason.KILLED);
+            } else if (fed ? deathTime >= BODY_KEPT : deathTime >= BODY_LEFT && !(eagle instanceof MartialEagleEntity m2 && m2.onKill())) {
+                level().broadcastEntityEvent(this, (byte) 60);
+                remove(Entity.RemovalReason.KILLED);
+            }
+            return;
+        }
         if (deathTime >= clips().ticks("death") + BLEND + 20 && !level().isClientSide() && !isRemoved()) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(Entity.RemovalReason.KILLED);
@@ -376,7 +470,14 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
     /** Never pushed along by others' boxes as a block of meat: it steps aside lightly (Minecraft's own push, kept). */
     @Override
     public boolean isPushable() {
-        return !lyingUp() && super.isPushable();
+        return !lyingUp() && !placement.placed() && super.isPushable();
+    }
+
+    @Override
+    protected void doPush(Entity other) {
+        if (!placement.placed()) {
+            super.doPush(other);
+        }
     }
 
     @Override
@@ -497,7 +598,7 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.RABBIT_DEATH;
+        return taken() ? null : SoundEvents.RABBIT_DEATH;
     }
 
     @Override
@@ -521,10 +622,17 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
     private static final java.util.Map<String, RawAnimation> FILM_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
+    /** Dead in the eagle's feet: the duet's last frame held (its exit, the death clip's own last frame). */
+    private static final RawAnimation DEAD = RawAnimation.begin().thenPlayAndHold("dead");
+    private static final java.util.Map<String, RawAnimation> DUET_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate));
+        SteadyController<ScrubHareEntity> body = new SteadyController<>(this, "body", BLEND, this::animate);
+        body.clock((hare, clip, tick) -> hare.duet.clock(clip, tick));     // its duet's clip at the duet's moment
+        body.setCustomInstructionKeyframeHandler(note -> {
+        });         // (the duet clip's stage note is for the tools only)
+        controllers.add(body);
     }
 
     /** How fast its looping clips play: 0.92 to 1.08 of their speed, fixed for each hare, so no two breathe in step. */
@@ -541,7 +649,11 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
             return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film.getString().substring(5), c -> RawAnimation.begin().thenLoop(c)));
         }
         if (isDeadOrDying()) {
-            return state.setAndContinue(DEATH);
+            return state.setAndContinue(taken() ? DEAD : DEATH);
+        }
+        String duetClip = duet.clip();
+        if (duetClip != null) {                         // a duet wins over everything else it does
+            return state.setAndContinue(DUET_CLIPS.computeIfAbsent(duetClip, n -> RawAnimation.begin().thenPlayAndHold(n)));
         }
         byte d = doing();
         int id = entityData.get(DATA_DOING_ID);

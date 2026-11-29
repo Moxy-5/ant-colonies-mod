@@ -62,6 +62,7 @@ public class ScrubHareTests {
         h.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.SPAWN_EGG, null);
         h.life().setUp(false, level.getRandom());
         h.life().apply();
+        h.setPersistenceRequired();                         // (a stand-in player another test left in the world must not despawn it)
         level.addFreshEntity(h);
         return h;
     }

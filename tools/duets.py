@@ -45,6 +45,10 @@ The baked table (all distances in sixteenths of a block at the authored sizes, y
     <name>:
       partner, clip_a, clip_b, size_a, size_b, ticks, blend_a, blend_b, arena_radius, water_ok,
       start_gap, end_gap,
+      lift_a, lift_b, drop_a, drop_b   (only for a partner that flies in, entry_lift_a / _b, 2026-11-29): its height over
+                                the stage when the clips start (its entry_lift times its size), and how far its clip's
+                                root comes down over the clips' first tick; the game eases it from the air onto its
+                                first spot over the lead, its height down as its clip player blends its root up
       a: [[x, z, yaw], ...]     one row per game tick (0..ticks), Partner A in the stage frame
       b: [[x, z, yaw], ...]     one row per game tick (0..ticks), Partner B in the stage frame
       beats: [{"tick": k, "name": "..."}]
@@ -129,6 +133,16 @@ def _stage_rows(actor, clip_name, ticks):
     return rows
 
 
+def _root_drop(actor, clip_name):
+    """How far a clip's root comes down over its first tick (its model px; + down)."""
+    role = actor.plan_data.get('root', 'root')
+    root = actor.data[clip_name].get('bones', {}).get(actor.plan_data.get('bones', {}).get(role, role), {})
+    if 'position' not in root:
+        return 0.0
+    frames = cc.lab.keyframes(root['position'])
+    return cc.lab.sample_channel(frames, 0.0)[1] - cc.lab.sample_channel(frames, 0.05)[1]
+
+
 def build_table(animal_name):
     data = plan_data(animal_name)
     specs = duet_specs(data)
@@ -173,6 +187,7 @@ def build_table(animal_name):
             'water_ok': bool(spec.get('water_ok', False)),
             'start_gap': start_gap,
             'end_gap': end_gap,
+            **_lifts(spec, a, b, clip_a, clip_b),
             'a': rows_a,
             'b': rows_b,
             'beats': beats,
@@ -183,6 +198,18 @@ def build_table(animal_name):
         'fingerprint': fingerprint(animal_name, data),
         'duets': out,
     }
+
+
+def _lifts(spec, a, b, clip_a, clip_b):
+    """A flier's lift and its first tick's drop (stage px), for each partner that flies in (none: nothing)."""
+    out = {}
+    for role, actor, clip_n in (('a', a, clip_a), ('b', b, clip_b)):
+        lift = float(spec.get(f'entry_lift_{role}', 0.0))
+        if lift:
+            size = float(spec.get(f'size_{role}', 1.0))
+            out[f'lift_{role}'] = round(lift * size, 3)
+            out[f'drop_{role}'] = round(_root_drop(actor, clip_n) * size, 4)
+    return out
 
 
 def write_tables(animals=None):

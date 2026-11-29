@@ -52,7 +52,7 @@ final class ScrubHareGoals {
      * ({@link ScrubHareEntity#noticeReach}) is what it is wary of; any danger inside its bolt reach sends it running.
      */
     static void look(ScrubHareEntity h) {
-        if (h.led || (h.tickCount + h.getId()) % LOOK_EVERY != 0) {
+        if (!h.free() || (h.tickCount + h.getId()) % LOOK_EVERY != 0) {
             return;
         }
         Entity nearest = null;
@@ -102,12 +102,12 @@ final class ScrubHareGoals {
 
         @Override
         public boolean canUse() {
-            return !h.led && h.bolting();
+            return h.free() && h.bolting();
         }
 
         @Override
         public boolean canContinueToUse() {
-            return !h.led && h.bolting();
+            return h.free() && h.bolting();
         }
 
         @Override
@@ -178,7 +178,7 @@ final class ScrubHareGoals {
 
         @Override
         public boolean canUse() {
-            return !h.led && !h.bolting() && (h.wary != null || h.tickCount < h.sitUntil);
+            return h.free() && !h.bolting() && (h.wary != null || h.tickCount < h.sitUntil);
         }
 
         @Override
@@ -213,7 +213,7 @@ final class ScrubHareGoals {
 
         @Override
         public boolean canUse() {
-            return !h.led && !h.bolting() && h.wary == null && h.tickCount >= h.sitUntil && h.lyingUpTime();
+            return h.free() && !h.bolting() && h.wary == null && h.tickCount >= h.sitUntil && h.lyingUpTime();
         }
 
         @Override
@@ -356,7 +356,7 @@ final class ScrubHareGoals {
 
         @Override
         public boolean canUse() {
-            return !h.led && !h.bolting() && h.wary == null && h.tickCount >= h.sitUntil && !h.lyingUpTime();
+            return h.free() && !h.bolting() && h.wary == null && h.tickCount >= h.sitUntil && !h.lyingUpTime();
         }
 
         @Override

@@ -990,6 +990,7 @@ def build_body_plan(bones):
                 'takeoff', 'fly_flap', 'soar_glide', 'bank_left', 'bank_right',
                 'stoop_dive', 'stoop_strike', 'land_flare',
                 'duet_snatch',  # (in the air, then stood on the hare: judged with it, clip_check --duet)
+                'mantle_takeoff',
             ],
             'perch': ['perch_*'],
             'perch_bar': {'y': 0.0, 'r': 1.8, 'z': -1.6},
@@ -999,10 +1000,10 @@ def build_body_plan(bones):
             ],
             'tuck_ok': [
                 'fly_flap', 'soar_glide', 'bank_left', 'bank_right',
-                'stoop_dive', 'stoop_strike', 'takeoff', 'land_flare', 'death', 'duet_snatch',
+                'stoop_dive', 'stoop_strike', 'takeoff', 'land_flare', 'death', 'duet_snatch', 'mantle_takeoff',
             ],
-            'feet_free': ['hop', 'death', 'duet_snatch', 'mantle'],  # (the last two stand on the hare)
-            'feet_up_ok': {'duet_snatch': '*', 'mantle': '*'},
+            'feet_free': ['hop', 'death', 'duet_snatch', 'mantle', 'mantle_feed', 'mantle_takeoff'],  # (on the hare)
+            'feet_up_ok': {'duet_snatch': '*', 'mantle': '*', 'mantle_feed': '*', 'mantle_takeoff': '*'},
             'feet_parts': ['foot', 'toe', 'talon', 'hallux'],
             'body_bones': ['body', 'neck_1', 'neck_2'],
             'hide_in': ['head', 'jaw'],
@@ -1045,6 +1046,24 @@ def build_body_plan(bones):
                 ['idle', 'eat_tear'],
                 ['eat_tear', 'idle'],
                 ['idle', 'death'],
+                # the game's own changes (2026-11-29, docs/plans/martial-eagle-game.md)
+                # (a stoop starts only from a straight glide or a flap: the game picks the bank, bank -> stoop_dive
+                # flagged; the mantle's spread wings go only into the clips made from it: mantle -> idle flagged)
+                ['fly_flap', 'stoop_dive'],
+                ['bank_left', 'land_flare'],
+                ['bank_right', 'land_flare'],
+                ['mantle', 'mantle_feed'],
+                ['mantle_feed', 'mantle'],
+                ['mantle_feed', 'mantle_feed'],
+                ['mantle', 'mantle_takeoff'],
+                ['mantle_feed', 'mantle_takeoff'],
+                ['mantle_takeoff', 'fly_flap'],
+                ['eat_tear', 'takeoff'],
+                ['eat_tear', 'eat_tear'],
+                ['perch_idle', 'death'],
+                ['fly_flap', 'death'],
+                ['soar_glide', 'death'],
+                ['land_flare', 'perch_alert'],
             ],
         },
         'verify': {
@@ -1090,7 +1109,9 @@ def _catch_clips():
     """The swoop on the scrub hare (the eagle's part of the duet, made with the hare's in tools/eagle_hare_duet.py; its
     feet are solved onto the hare on the game's own eagle model file) and the mantle over the kill it ends in."""
     import eagle_hare_duet as duet
-    return {'duet_snatch': duet.eagle_clip(), 'mantle': duet.eagle_mantle_clip()}
+    return {'duet_snatch': duet.eagle_clip(), 'mantle': duet.eagle_mantle_clip(),
+            # (the game's own, 2026-11-29: feeding on the kill and leaving it, both from the mantle's first frame)
+            'mantle_feed': duet.eagle_feed_clip(), 'mantle_takeoff': duet.eagle_lift_off_clip()}
 
 
 def register_plan_index(name='martial_eagle', mod='savanna'):

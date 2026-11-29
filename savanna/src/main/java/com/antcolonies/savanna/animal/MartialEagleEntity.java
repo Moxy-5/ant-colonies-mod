@@ -1,0 +1,531 @@
+package com.antcolonies.savanna.animal;
+
+import javax.annotation.Nullable;
+
+import com.antcolonies.animal.AnimalLife;
+import com.antcolonies.animal.Attention;
+import com.antcolonies.animal.HasLife;
+import com.antcolonies.entity.body.Clips;
+import com.antcolonies.entity.body.Duets;
+import com.antcolonies.entity.body.Placement;
+import com.antcolonies.entity.body.SteadyController;
+import com.antcolonies.savanna.SavannaMod;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * The martial eagle (M9 savanna land animals, 2026-11-29, {@code docs/plans/martial-eagle-game.md}; its model and clips from
+ * the model workshop, {@code tools/martial_eagle_models.py}, {@code tools/martial_eagle_anims.py}, the card
+ * {@code docs/handoff/martial_eagle.md}). Animals are fun first: inspired by the real martial eagle (<i>Polemaetus
+ * bellicosus</i>), every number my pick.
+ * <p>
+ * Three layers, as every animal's: its mind ({@link EagleMind}: its day, its perch, its hunt, its meal, its shyness), its
+ * legs in the air ({@link EagleFlight}: flight the game places, no physics), and its body here (what it is doing, synced
+ * as one byte, and the clip each doing plays, blended 8 ticks as the card's checks were made). Its hunt on the scrub hare
+ * ends in the approved duet {@code eagle_snatch} (framework {@link Duets}; its table is this animal's, the hare its
+ * partner B), which it flies into from its stoop ({@link Duets.Stage#flyIn}).
+ */
+public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
+    /** What it is doing (synced): each doing plays its clip ({@link #DOING_CLIPS}). */
+    public static final byte PERCH = 0, PERCH_ALERT = 1, PERCH_CALL = 2, PERCH_PREEN = 3, PERCH_ROUSE = 4, TAKEOFF = 5,
+            FLAP = 6, SOAR = 7, BANK_LEFT = 8, BANK_RIGHT = 9, STOOP = 10, STRIKE = 11, LAND = 12, STAND = 13, MANTLE = 14,
+            FEED = 15, LIFT_OFF = 16;
+    static final String[] DOING_CLIPS = {"perch_idle", "perch_alert", "perch_call", "perch_preen", "perch_rouse", "takeoff",
+            "fly_flap", "soar_glide", "bank_left", "bank_right", "stoop_dive", "stoop_strike", "land_flare", "idle", "mantle",
+            "mantle_feed", "mantle_takeoff"};
+
+    /** The model is drawn at half its size (the card: 1.25 blocks tall perched at 0.5). */
+    public static final float MODEL_SCALE = 0.5F;
+    /** The clips' blend (ticks): the card's verified 8 (read by {@code tools/clip_check.py}). */
+    public static final int BLEND = 8;
+    /** Drawn this far off (blocks): it soars high; Minecraft would draw its box only to about 60. */
+    static final double DRAW_DISTANCE = 160.0;
+
+    private static final EntityDataAccessor<Byte> DATA_DOING = SynchedEntityData.defineId(MartialEagleEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Integer> DATA_DOING_ID = SynchedEntityData.defineId(MartialEagleEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(MartialEagleEntity.class);
+    private static final EntityDataAccessor<CompoundTag> DATA_DUET = SynchedEntityData.defineId(MartialEagleEntity.class, EntityDataSerializers.COMPOUND_TAG);
+
+    /** Its duets (the swoop on the scrub hare), read from its own table; the hare plays its part from the same one. */
+    public static final Duets DUETS = Duets.of(MartialEagleEntity.class, SavannaMod.MODID, "martial_eagle");
+
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final AnimalLife life;
+    /** Set on its place by its game code (a duet), not moving there itself: nothing pushes it. */
+    final Placement placement = new Placement(this);
+    private final Duets.Player duet = new Duets.Player(this, DUETS, DATA_DUET, placement);
+    final EagleFlight flight = new EagleFlight(this);
+    final EagleMind mind = new EagleMind(this);
+
+    /** The game tick its doing started. */
+    int doingSince;
+    /** Drawing only: the doing whose clip was last started. */
+    private int shownDoingId = -1;
+    /** Drawing only: the last tick it moved over the ground (standing: walking or still). */
+    private int movedTick = -100;
+
+    /** Its tree (a giant tree's foot, or the column of the perch an egg's eagle found), and its perch (the block it stands on). */
+    @Nullable
+    BlockPos home;
+    @Nullable
+    BlockPos perch;
+    /** The game day it last ate (it hunts once a day at most). */
+    long fedDay = Long.MIN_VALUE;
+    /**
+     * Led by a game test or the film camera ("Led:1b"): its mind is off, so only what it is sent to do moves it.
+     */
+    public boolean led;
+    /** Its range and soaring height over the ground (blocks; tests set smaller ones so it stays over its own arena). */
+    public double range = EagleMind.RANGE, soarHeight = EagleMind.SOAR_HEIGHT;
+
+    /**
+     * Where its eyes go when it perches or stands (drawn only, {@code client/MartialEagleModel}): a player or a big animal
+     * moving within 24 blocks, a hare within 32 (my picks).
+     */
+    public final Attention attention = new Attention(32.0, MartialEagleEntity::catchesEye);
+
+    public MartialEagleEntity(EntityType<? extends MartialEagleEntity> type, Level level) {
+        super(type, level);
+        life = new AnimalLife(this, DATA_LIFE);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 16.0).add(Attributes.MOVEMENT_SPEED, 0.2)
+                .add(Attributes.FOLLOW_RANGE, 48.0);
+    }
+
+    @Override
+    protected void registerGoals() {
+        // (none: its mind, EagleMind, decides what it does; its flight places it)
+    }
+
+    @Override
+    public AnimalLife life() {
+        return life;
+    }
+
+    @Override
+    public Duets.Player duet() {
+        return duet;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        AnimalLife.define(builder, DATA_LIFE);
+        builder.define(DATA_DOING, PERCH);
+        builder.define(DATA_DOING_ID, 0);
+        Duets.Player.define(builder, DATA_DUET);
+    }
+
+    // --- what it does -------------------------------------------------------------------------------------------------
+
+    public byte doing() {
+        return entityData.get(DATA_DOING);
+    }
+
+    /** Starts a doing and its clip; a one-shot started again plays from its start (the same loop goes on as it is). */
+    public void setDoing(byte doing) {
+        if (doing == doing() && !oneShot(doing)) {
+            return;
+        }
+        doingSince = tickCount;
+        entityData.set(DATA_DOING, doing);
+        entityData.set(DATA_DOING_ID, entityData.get(DATA_DOING_ID) + 1);
+    }
+
+    /** Ticks since its doing started. */
+    int doingFor() {
+        return tickCount - doingSince;
+    }
+
+    /** How far into its doing's clip it is (clip ticks; below 0 while the clip is being blended into). */
+    int clipTick() {
+        return doingFor() - BLEND;
+    }
+
+    /** A doing whose clip plays once (its clip file says so). */
+    static boolean oneShot(byte doing) {
+        return doing >= 0 && doing < DOING_CLIPS.length && !clips().loops(DOING_CLIPS[doing]);
+    }
+
+    /** How long a one-shot doing lasts (ticks: its blend in, then its clip). */
+    static int doingTicks(byte doing) {
+        return clips().ticks(DOING_CLIPS[doing]) + BLEND;
+    }
+
+    /** Whether a one-shot doing has played out. */
+    boolean doingDone() {
+        byte d = doing();
+        return oneShot(d) && doingFor() >= doingTicks(d);
+    }
+
+    /** Whether it is on its perch (any perched doing). */
+    public boolean perched() {
+        return perchedDoing(doing());
+    }
+
+    /** Whether it is in the air (flying, soaring, stooping, landing or taking off): its flight places it, no gravity. */
+    public boolean airborne() {
+        return isNoGravity() && !perchedDoing(doing());
+    }
+
+    static boolean perchedDoing(byte d) {
+        return d <= PERCH_ROUSE;
+    }
+
+    /** Whether it is on or over a kill (mantling, feeding, or leaving it). */
+    public boolean onKill() {
+        byte d = doing();
+        return d == MANTLE || d == FEED;
+    }
+
+    /** The game day now (its meals are counted in days), from the one shared day clock. */
+    long day() {
+        return com.antcolonies.colony.Colony.dayTimeAt(level(), blockPosition()) / 24000L;
+    }
+
+    /** The time of day now (0 to 23999, 0 = 6:00), from the one shared day clock. */
+    long dayTime() {
+        return com.antcolonies.colony.Colony.dayTimeAt(level(), blockPosition()) % 24000L;
+    }
+
+    // --- what catches its eye ------------------------------------------------------------------------------------------
+
+    private static double catchesEye(Entity seen, double distance, boolean moving) {
+        if (seen instanceof ScrubHareEntity) {
+            return distance < 32.0 ? 0.8 : 0;
+        }
+        if (seen instanceof Player p) {
+            return !p.isSpectator() && distance < 24.0 ? 0.5 : 0;
+        }
+        return moving && seen.getBbWidth() > 0.6F && distance < 24.0 ? 0.3 : 0;
+    }
+
+    // --- its body -----------------------------------------------------------------------------------------------------
+
+    @Override
+    public void tick() {
+        super.tick();
+        Duets.Step played = duet.tick();                // (on its duet's spot this tick, both sides: before the placement)
+        placement.afterTick();
+        double dx = getX() - xo, dz = getZ() - zo;
+        if (dx * dx + dz * dz > 1.0E-4) {
+            movedTick = tickCount;
+        }
+        if (level().isClientSide) {
+            if (isNoGravity() || duet.on()) {
+                yBodyRot = getYRot();                    // in the air its body faces its way (no walking body turn)
+                yHeadRot = getYRot();
+            }
+            attention.tick(this);
+            return;
+        }
+        fallDistance = 0.0F;
+        mind.tick(played);
+    }
+
+    /** In the air its flight places it each tick (no physics); on the ground (a kill, an egg's) the game's own. */
+    @Override
+    public void travel(Vec3 travelVector) {
+        if (isNoGravity() && !duet.on()) {
+            return;
+        }
+        super.travel(travelVector);
+    }
+
+    @Override
+    public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    protected void checkFallDamage(double y, boolean onGround, BlockState state, net.minecraft.core.BlockPos pos) {
+        // (a bird: no fall damage, no landing dust)
+    }
+
+    /** Placed (in a duet) or in the air, nothing shoves it off its way, nor does it shove anything. */
+    @Override
+    public boolean isPushable() {
+        return !placement.placed() && !isNoGravity() && super.isPushable();
+    }
+
+    @Override
+    protected void doPush(Entity other) {
+        if (!placement.placed() && !isNoGravity()) {
+            super.doPush(other);
+        }
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && !level().isClientSide && isAlive()) {
+            mind.hurt(source);
+        }
+        return hit;
+    }
+
+    /** Dead in the air, it falls. */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        setNoGravity(false);
+        duet.cut();
+    }
+
+    /** The death clip is played to its end, and it lies a second more before the body goes. */
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (deathTime >= clips().ticks("death") + BLEND + 20 && !level().isClientSide() && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(Entity.RemovalReason.KILLED);
+        }
+    }
+
+    /** Laid with the land (or from an egg): kept for good. */
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return false;
+    }
+
+    @Override
+    public boolean requiresCustomPersistence() {
+        return true;
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distanceSqr) {
+        double reach = DRAW_DISTANCE * getViewScale();
+        return distanceSqr < reach * reach;
+    }
+
+    /** Its spread wings (3.3 blocks across) and a duet's clip root (up to 1.9 blocks over its box) are drawn outside its box. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(1.8 * getScale(), 2.0 * getScale(), 1.8 * getScale());
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData data) {
+        SpawnGroupData out = super.finalizeSpawn(level, difficulty, spawnType, data);
+        var follow = getAttribute(Attributes.FOLLOW_RANGE);
+        if (follow != null) {
+            follow.removeModifiers();                        // Minecraft's random bonus off
+        }
+        life.setUp(false, level.getRandom());
+        life.apply();
+        setPersistenceRequired();
+        return out;
+    }
+
+    // --- saving -------------------------------------------------------------------------------------------------------
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        life.save(tag);
+        if (home != null) {
+            tag.put("Home", NbtUtils.writeBlockPos(home));
+        }
+        if (perch != null) {
+            tag.put("Perch", NbtUtils.writeBlockPos(perch));
+        }
+        tag.putLong("FedDay", fedDay);
+        if (led) {
+            tag.putBoolean("Led", true);
+        }
+        if (range != EagleMind.RANGE) {
+            tag.putDouble("Range", range);
+        }
+        if (soarHeight != EagleMind.SOAR_HEIGHT) {
+            tag.putDouble("SoarHeight", soarHeight);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        life.load(tag);
+        home = NbtUtils.readBlockPos(tag, "Home").orElse(null);
+        perch = NbtUtils.readBlockPos(tag, "Perch").orElse(null);
+        fedDay = tag.contains("FedDay") ? tag.getLong("FedDay") : Long.MIN_VALUE;
+        led = tag.getBoolean("Led");
+        range = tag.contains("Range") ? tag.getDouble("Range") : EagleMind.RANGE;
+        soarHeight = tag.contains("SoarHeight") ? tag.getDouble("SoarHeight") : EagleMind.SOAR_HEIGHT;
+        life.apply();
+    }
+
+    /** For the in-game camera's recordings: its doing, its mind's phase, its perch and its duet. */
+    @Override
+    public void filmFacts(java.util.Map<String, Object> out) {
+        out.put("doing", DOING_CLIPS[Mth.clamp(doing(), 0, DOING_CLIPS.length - 1)]);
+        out.put("doing_for", doingFor());
+        out.put("phase", mind.phase().name().toLowerCase(java.util.Locale.ROOT));
+        out.put("perch", perch == null ? "" : perch.toShortString());
+        Duets.Duet playing = duet.duet();
+        out.put("duet", playing == null ? "none" : playing.name());
+        if (playing != null) {
+            out.put("duet_tick", duet.clipTick());
+        }
+    }
+
+    /** What it is about, for tests' messages. */
+    public String about() {
+        return "doing " + DOING_CLIPS[Mth.clamp(doing(), 0, DOING_CLIPS.length - 1)] + " for " + doingFor() + ", " + mind.about()
+                + ", at " + String.format("%.2f %.2f %.2f", getX(), getY(), getZ()) + ", perch " + perch + ", home " + home
+                + ", day " + dayTime();
+    }
+
+    /** For game tests and films: its mind's phase now. */
+    public String phaseForTests() {
+        return mind.phase().name();
+    }
+
+    /** Its home and its perch (set before it first ticks: its tree's foot, and the branch it sits on; worldgen and tests). */
+    public void homeForTests(@Nullable BlockPos home, @Nullable BlockPos perch) {
+        this.home = home;
+        this.perch = perch;
+    }
+
+    @Nullable
+    public BlockPos perchForTests() {
+        return perch;
+    }
+
+    // --- sounds (vanilla ones, my picks: a whistled call, the rustle of big wings, a scream when hurt) ------------------
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return null;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.PARROT_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.PARROT_DEATH;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return 0.6F + (random.nextFloat() - 0.5F) * 0.08F;
+    }
+
+    /** Its whistled call (the perch call's sound moment, its clip's tick 7). */
+    void call() {
+        playSound(SoundEvents.PARROT_AMBIENT, 1.6F, 0.55F + random.nextFloat() * 0.1F);
+    }
+
+    /** One beat of its big wings (a flap, a takeoff's power beats). */
+    void wingBeat() {
+        playSound(SoundEvents.PARROT_FLY, 0.6F, 0.5F + random.nextFloat() * 0.1F);
+    }
+
+    // --- clips --------------------------------------------------------------------------------------------------------
+
+    /** Its clips as its clip file says them (each one's length and whether it loops). */
+    static Clips clips() {
+        return Clips.of(MartialEagleEntity.class, SavannaMod.MODID, "martial_eagle");
+    }
+
+    /** Clips named by the film camera ({@code film:<clip>}, played looped). */
+    private static final java.util.Map<String, RawAnimation> FILM_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, RawAnimation> HELD_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        SteadyController<MartialEagleEntity> body = new SteadyController<>(this, "body", BLEND, this::animate);
+        body.clock((eagle, clip, tick) -> eagle.duet.clock(clip, tick));   // a duet's clip at the duet's moment
+        body.setCustomInstructionKeyframeHandler(note -> {
+        });         // (the duet clip's stage note is for the tools only)
+        controllers.add(body);
+    }
+
+    /** How fast its looping clips play: 0.94 to 1.06 of their speed, fixed for each eagle (no two in step). */
+    public double loopRate() {
+        long bits = getUUID().getLeastSignificantBits() ^ getUUID().getMostSignificantBits();
+        return 0.94 + 0.12 * (Math.floorMod(bits, 1000L) / 999.0);
+    }
+
+    private PlayState animate(AnimationState<MartialEagleEntity> state) {
+        AnimationController<MartialEagleEntity> player = state.getController();
+        player.setAnimationSpeed(1.0);
+        Component film = getCustomName();
+        if (film != null && film.getString().startsWith("film:")) {
+            return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film.getString().substring(5), c -> RawAnimation.begin().thenLoop(c)));
+        }
+        if (isDeadOrDying()) {
+            return state.setAndContinue(DEATH);
+        }
+        String duetClip = duet.clip();
+        if (duetClip != null) {                         // a duet wins over everything else it does
+            return state.setAndContinue(HELD_CLIPS.computeIfAbsent(duetClip, n -> RawAnimation.begin().thenPlayAndHold(n)));
+        }
+        byte d = doing();
+        int id = entityData.get(DATA_DOING_ID);
+        if (id != shownDoingId) {
+            shownDoingId = id;
+            if (oneShot(d)) {
+                player.forceAnimationReset();            // a one-shot started (again): from its start
+            }
+        }
+        if (d < 0 || d >= DOING_CLIPS.length) {
+            d = PERCH;
+        }
+        String clip = DOING_CLIPS[d];
+        if (oneShot(d)) {
+            return state.setAndContinue(HELD_CLIPS.computeIfAbsent(clip, n -> RawAnimation.begin().thenPlayAndHold(n)));
+        }
+        if (d == STAND && tickCount - movedTick <= 3) {
+            return state.setAndContinue(WALK);
+        }
+        if (d != STOOP) {
+            player.setAnimationSpeed(loopRate());
+        }
+        return state.setAndContinue(clips().anim(clip));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
+    }
+}

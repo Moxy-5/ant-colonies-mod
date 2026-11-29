@@ -1,7 +1,7 @@
 {
  "format": 1,
  "animal": "martial_eagle",
- "fingerprint": "e22d38a3f8405eac",
+ "fingerprint": "5d4819ec78925fef",
  "duets": {
   "eagle_snatch": {
    "partner": "scrub_hare",
@@ -16,6 +16,8 @@
    "water_ok": false,
    "start_gap": 44.0,
    "end_gap": 8.13,
+   "lift_a": 30.0,
+   "drop_a": 1.475,
    "a": [
     [
      0.0,

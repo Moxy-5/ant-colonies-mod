@@ -143,6 +143,10 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> SCRUB_HARE_SPAWN_EGG =
             ITEMS.register("scrub_hare_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.SCRUB_HARE, 0x8A7A66, 0xEDE6D8, new Item.Properties()));
+    // Dark chocolate with a white, black-spotted belly (the martial eagle's back and breast), my pick.
+    public static final DeferredItem<DeferredSpawnEggItem> MARTIAL_EAGLE_SPAWN_EGG =
+            ITEMS.register("martial_eagle_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.MARTIAL_EAGLE, 0x3B2E26, 0xEFEBE2, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> OTTER_SPAWN_EGG =
             ITEMS.register("otter_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.OTTER, 0x5A4030, 0xE3D3B0, new Item.Properties()));

@@ -1,0 +1,881 @@
+package com.antcolonies.savanna.animal;
+
+import java.util.Comparator;
+import java.util.List;
+
+import javax.annotation.Nullable;
+
+import com.antcolonies.entity.body.Duets;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The martial eagle's mind (2026-11-29, {@code docs/plans/martial-eagle-game.md}; every number my pick, fun first,
+ * inspired by the real eagle): what it does and why, one phase at a time; its flight ({@link EagleFlight}) says how it
+ * gets there.
+ * <ul>
+ * <li><b>Its day:</b> it roosts on its perch from 18:30 to 6:30; by day it soars over its range in bouts, circling in
+ * thermals, and glides home to sit between them (preening, rousing its feathers, calling).</li>
+ * <li><b>Its hunt:</b> once a day at most, on a grazing scrub hare out in the open within {@link #HUNT_REACH}, come at
+ * from behind: a smooth stoop ending at the duet's fly-in point, then the duet {@code eagle_snatch}. One hunt in
+ * {@link #MISS_ONE_IN} the hare hears it first and bolts, and the eagle strikes the empty ground and climbs away.</li>
+ * <li><b>Its meal:</b> it mantles, then feeds on the kill under its spread wings, and leaves it eaten.</li>
+ * <li><b>Shy:</b> perched, on the ground or on a kill, a player too near ({@link #tooNear}) or a hit sends it off.</li>
+ * </ul>
+ */
+final class EagleMind {
+    /** Its range round its tree, and how high it soars over the ground (blocks; each thermal a little higher, up to SOAR_MORE). */
+    static final double RANGE = 64.0, SOAR_HEIGHT = 24.0, SOAR_MORE = 12.0;
+    /** Soaring and flapping speeds, and a planned flight's cruise home and in its stoop (blocks a tick). */
+    static final double SOAR_SPEED = 0.25, FLAP_SPEED = 0.2, HOME_CRUISE = 0.32, STOOP_CRUISE = 0.55;
+    /** A thermal's circle (blocks), and how long it rides one (ticks, and up to as many more). */
+    static final double THERMAL_RADIUS = 11.0, THERMAL_MORE = 5.0;
+    static final int THERMAL_TICKS = 600;
+    /** By day: a soaring bout and a perched spell (ticks, and up to as many more). */
+    static final int BOUT_TICKS = 1200, SPELL_TICKS = 800;
+    /** The day: it roosts from 18:30 (12500) to 6:30 (500); hares are out from 17:00 (11000) to 7:00 (1000). */
+    static final long ROOST_FROM = 12500L, ROOST_TO = 500L;
+    /** It sees a grazing hare this far (blocks across the ground), and hunts one in this many it misses. */
+    static final double HUNT_REACH = 40.0;
+    static final int MISS_ONE_IN = 3;
+    /** After a missed or broken-off hunt it waits this long before the next (ticks). */
+    static final int HUNT_REST = 400;
+    /** On a kill: it mantles this long, then feeds this long, then mantles a moment more and leaves (ticks). */
+    static final int MANTLE_TICKS = 100, FEED_TICKS = 800, AFTER_TICKS = 40;
+    /** A player nearer than this (blocks; crouching half) is too near: it leaves its perch or its kill, or hunts elsewhere. */
+    static final double SHY = 10.0;
+    /** A perch: the highest open top of its tree within this reach of its trunk, at least this high over the ground. */
+    static final int PERCH_REACH = 12, PERCH_LOWEST = 5;
+    /** An egg's eagle looks for a tree this far round. */
+    static final int TREE_LOOK = 32;
+    /** The last settle of a landing: from this far off (blocks, at the landing's speed) over the clip's first 18 ticks. */
+    static final double LAND_SPEED = 0.125, LAND_REACH = 9.0 * LAND_SPEED;
+    static final int LAND_TICKS = 18;
+    /** A takeoff's spring (ticks into its doing): the takeoff's clip tick 6, the kill's 7, each after the blend. */
+    static final int SPRING = MartialEagleEntity.BLEND + 6, LIFT_SPRING = MartialEagleEntity.BLEND + 7;
+
+    enum Phase { START, PERCHED, TAKING_OFF, CLIMBING, SOARING, LINING_UP, STOOPING, STRIKING, DUET, ON_KILL, LIFTING_OFF,
+        GOING_HOME, LANDING, GROUND }
+
+    private final MartialEagleEntity e;
+    private Phase phase = Phase.START;
+    private int phaseSince;
+    /** Soaring: its thermal's middle, circle, way round and height over the ground; until when it rides it, and the bout. */
+    @Nullable
+    private Vec3 thermal;
+    private double radius = THERMAL_RADIUS, height = SOAR_HEIGHT;
+    private int way = 1, thermalUntil, boutUntil, spellUntil;
+    /** How fast it is turning, eased (degrees a tick): soaring, it banks into its turns. */
+    private double turning;
+    private float lastYaw;
+    /** The hunt: its hare, the duet and its stage, whether the hare hears it first, and the next hunt's earliest tick. */
+    @Nullable
+    private ScrubHareEntity quarry;
+    @Nullable
+    private Duets.Duet duet;
+    @Nullable
+    private Duets.Stage stage;
+    private boolean missed, warned;
+    private int huntRest, replanAt;
+    /** Where a takeoff goes (level, or null: ahead), and whether a hunt waits for it in the air. */
+    @Nullable
+    private Vec3 away;
+    private boolean huntAfter;
+    /** A landing: where it settles, from where, and its way in. */
+    @Nullable
+    private Vec3 landAt, landFrom;
+    private Vec3 landWay = Vec3.ZERO;
+    /** On a kill: until when it feeds. */
+    private int feedUntil;
+    private int nextPerchLook, planAt;
+
+    EagleMind(MartialEagleEntity e) {
+        this.e = e;
+    }
+
+    Phase phase() {
+        return phase;
+    }
+
+    String about() {
+        return "phase " + phase + " for " + (e.tickCount - phaseSince) + (quarry != null ? ", quarry " + quarry.getId() : "")
+                + (thermal != null ? String.format(", thermal %.1f %.1f r %.1f h %.1f", thermal.x, thermal.z, radius, height) : "");
+    }
+
+    private void to(Phase next) {
+        if (e.getTags().contains("diary")) {             // (a test's or a film's eagle: its phases in the log)
+            com.antcolonies.savanna.SavannaMod.LOGGER.info("[eagle] t{} {} -> {}: {}", e.tickCount, phase, next, e.about());
+        }
+        phase = next;
+        phaseSince = e.tickCount;
+    }
+
+    private int inPhase() {
+        return e.tickCount - phaseSince;
+    }
+
+    // --- each tick ------------------------------------------------------------------------------------------------------
+
+    void tick(Duets.Step played) {
+        if (e.led || !e.isAlive()) {
+            return;
+        }
+        if (phase == Phase.START) {
+            start();
+        }
+        trackTurn();
+        switch (phase) {
+            case PERCHED -> perched();
+            case TAKING_OFF, LIFTING_OFF -> takingOff();
+            case CLIMBING -> climbing();
+            case SOARING -> soaring();
+            case LINING_UP -> liningUp();
+            case STOOPING -> stooping();
+            case STRIKING -> striking();
+            case DUET -> inDuet(played);
+            case ON_KILL -> onKill();
+            case GOING_HOME -> goingHome();
+            case LANDING -> landing();
+            case GROUND -> onGround();
+            default -> {
+            }
+        }
+    }
+
+    /** Its first tick (new, or loaded): on its perch if it stands there, on the ground if it stands on it, else flying. */
+    private void start() {
+        if (e.perch != null && e.position().distanceTo(spot(e.level(), e.perch)) < 0.3 && perchStands(e.level(), e.perch)) {
+            perch();
+        } else if (e.onGround() && !e.isNoGravity()) {
+            ground();
+        } else {
+            e.setNoGravity(true);
+            boutUntil = e.tickCount + BOUT_TICKS;
+            climb();
+        }
+    }
+
+    // --- perched ---------------------------------------------------------------------------------------------------------
+
+    private void perch() {
+        e.setNoGravity(true);
+        e.flight.stop();
+        e.setDoing(MartialEagleEntity.PERCH);
+        spellUntil = e.tickCount + MartialEagleEntity.BLEND + SPELL_TICKS + e.getRandom().nextInt(SPELL_TICKS);
+        nextPerchLook = e.tickCount + 100 + e.getRandom().nextInt(200);
+        to(Phase.PERCHED);
+    }
+
+    private void perched() {
+        BlockPos p = e.perch;
+        if (p == null || !perchStands(e.level(), p)) {
+            e.perch = null;
+            takeOff(null);                                  // its branch is gone
+            return;
+        }
+        e.flight.placeAt(spot(e.level(), p), e.getYRot());
+        byte d = e.doing();
+        if (d == MartialEagleEntity.PERCH_CALL && e.clipTick() == 7) {
+            e.call();
+        }
+        Player near = nearestTooNear(e.position());
+        if (near != null) {
+            takeOff(e.position().subtract(near.position()));
+            return;
+        }
+        boolean roost = roosting();
+        if (!roost && (e.tickCount + e.getId()) % 10 == 0 && canHunt()) {
+            ScrubHareEntity h = findQuarry();
+            if (h != null) {
+                quarry = h;
+                huntAfter = true;
+                takeOff(h.position().subtract(e.position()));
+                return;
+            }
+        }
+        if (!roost && e.tickCount >= spellUntil) {
+            boutUntil = e.tickCount + BOUT_TICKS + e.getRandom().nextInt(BOUT_TICKS);
+            takeOff(null);
+            return;
+        }
+        if (MartialEagleEntity.oneShot(d) && !e.doingDone()) {
+            return;                                         // a preen, a rouse or a call plays out
+        }
+        if (!roost && e.tickCount >= nextPerchLook) {
+            nextPerchLook = e.tickCount + 160 + e.getRandom().nextInt(240);
+            float r = e.getRandom().nextFloat();
+            e.setDoing(r < 0.25F ? MartialEagleEntity.PERCH_CALL : r < 0.65F ? MartialEagleEntity.PERCH_PREEN : MartialEagleEntity.PERCH_ROUSE);
+            return;
+        }
+        e.setDoing(watching() ? MartialEagleEntity.PERCH_ALERT : MartialEagleEntity.PERCH);
+    }
+
+    /** Something below holds its eye: a hare within 24 blocks or a player within 16 (not too near yet). */
+    private boolean watching() {
+        if ((e.tickCount + e.getId()) % 10 != 0) {
+            return e.doing() == MartialEagleEntity.PERCH_ALERT;
+        }
+        AABB box = e.getBoundingBox().inflate(24.0, 32.0, 24.0);
+        if (!e.level().getEntitiesOfClass(ScrubHareEntity.class, box, h -> h.isAlive() && h.distanceTo(e) < 24.0).isEmpty()) {
+            return true;
+        }
+        return !e.level().getEntitiesOfClass(Player.class, box, pl -> !pl.isSpectator() && pl.distanceTo(e) < 16.0).isEmpty();
+    }
+
+    // --- off and up ------------------------------------------------------------------------------------------------------
+
+    /** Takes off from its perch, the ground or its kill, toward {@code way} (null: the way it faces). */
+    private void takeOff(@Nullable Vec3 way) {
+        away = way == null || way.horizontalDistanceSqr() < 1.0E-4 ? e.flight.forward() : new Vec3(way.x, 0.0, way.z).normalize();
+        e.flight.stop();
+        boolean fromKill = e.onKill();
+        e.setDoing(fromKill ? MartialEagleEntity.LIFT_OFF : MartialEagleEntity.TAKEOFF);
+        to(fromKill ? Phase.LIFTING_OFF : Phase.TAKING_OFF);
+    }
+
+    private void takingOff() {
+        int t = e.doingFor();
+        int spring = phase == Phase.LIFTING_OFF ? LIFT_SPRING : SPRING;
+        if (t < spring) {
+            // crouched, it turns to the way it goes (12 degrees a tick)
+            float yaw = Mth.approachDegrees(e.getYRot(), EagleFlight.yawOf(away.x, away.z), 12.0F);
+            if (e.isNoGravity()) {
+                e.flight.placeAt(e.position(), yaw);       // (on its perch: no gravity there)
+            } else {
+                e.setYRot(yaw);
+                e.yBodyRot = yaw;
+                e.yHeadRot = yaw;
+            }
+            return;
+        }
+        if (t == spring) {
+            e.setNoGravity(true);
+            e.wingBeat();
+        }
+        double f = Mth.clamp((t - spring) / 14.0, 0.0, 1.0);
+        e.flight.push(new Vec3(away.x * (0.06 + 0.14 * f), 0.04 + 0.08 * f, away.z * (0.06 + 0.14 * f)));
+        if ((t - spring) % 10 == 9) {
+            e.wingBeat();
+        }
+        if (e.doingDone()) {
+            climb();
+        }
+    }
+
+    /** Flapping up to its soaring height (or, with a hunt waiting, a moment's flap before its stoop is planned). */
+    private void climb() {
+        e.setDoing(MartialEagleEntity.FLAP);
+        to(Phase.CLIMBING);
+        if (thermal == null) {
+            newThermal();
+        }
+    }
+
+    private void climbing() {
+        Vec3 aim = thermalAim();
+        e.flight.steer(aim, FLAP_SPEED, 4.0);
+        if (inPhase() % 20 == 10) {
+            e.wingBeat();
+        }
+        if (huntAfter && inPhase() >= MartialEagleEntity.BLEND) {
+            huntAfter = false;
+            if (quarry != null && stoop()) {
+                return;
+            }
+            quarry = null;
+        }
+        if (roosting()) {
+            goHome();
+            return;
+        }
+        if (e.getY() >= aim.y - 2.0) {
+            e.setDoing(MartialEagleEntity.SOAR);
+            to(Phase.SOARING);
+        }
+    }
+
+    // --- soaring ---------------------------------------------------------------------------------------------------------
+
+    private void newThermal() {
+        BlockPos h = home();
+        var rnd = e.getRandom();
+        double a = rnd.nextDouble() * Math.PI * 2.0, r = Math.sqrt(rnd.nextDouble()) * Math.max(0.0, e.range - THERMAL_RADIUS);
+        thermal = new Vec3(h.getX() + 0.5 + Math.cos(a) * r, 0.0, h.getZ() + 0.5 + Math.sin(a) * r);
+        radius = THERMAL_RADIUS + rnd.nextDouble() * THERMAL_MORE;
+        way = rnd.nextBoolean() ? 1 : -1;
+        height = e.soarHeight + rnd.nextDouble() * Math.min(SOAR_MORE, e.soarHeight * 0.5);
+        thermalUntil = e.tickCount + THERMAL_TICKS + rnd.nextInt(THERMAL_TICKS);
+    }
+
+    /** A point ahead on its thermal's circle at its height over the ground (or the thermal's middle while it is far off). */
+    private Vec3 thermalAim() {
+        Vec3 c = thermal;
+        double dx = e.getX() - c.x, dz = e.getZ() - c.z, d = Math.sqrt(dx * dx + dz * dz);
+        double ax, az;
+        if (d > radius + 6.0) {
+            ax = c.x;
+            az = c.z;
+        } else {
+            double th = Math.atan2(dz, dx) + way * 0.6;
+            ax = c.x + Math.cos(th) * radius;
+            az = c.z + Math.sin(th) * radius;
+        }
+        Vec3 ahead = e.flight.forward().scale(8.0);
+        double ground = Math.max(groundAt(e.getX(), e.getZ()), groundAt(e.getX() + ahead.x, e.getZ() + ahead.z));
+        return new Vec3(ax, ground + height, az);
+    }
+
+    private void soaring() {
+        if (e.tickCount >= thermalUntil || thermal == null) {
+            newThermal();
+        }
+        e.flight.steer(thermalAim(), SOAR_SPEED, 3.0);
+        bank();
+        if (roosting() || e.tickCount >= boutUntil) {
+            goHome();
+            return;
+        }
+        if ((e.tickCount + e.getId()) % 10 == 0 && canHunt()) {
+            ScrubHareEntity h = findQuarry();
+            if (h != null) {
+                quarry = h;
+                e.setDoing(MartialEagleEntity.SOAR);         // straightened: a stoop starts from a glide
+                to(Phase.LINING_UP);
+            }
+        }
+    }
+
+    /** Its turn, eased each tick (degrees a tick, + to its right). */
+    private void trackTurn() {
+        float yaw = e.getYRot();
+        turning += (Mth.wrapDegrees(yaw - lastYaw) - turning) * 0.2;
+        lastYaw = yaw;
+    }
+
+    /** Soaring, it banks into its turns: into a bank past 1 degree a tick, out of it under 0.4 (the server picks the clip). */
+    private void bank() {
+        byte d = e.doing();
+        if (d == MartialEagleEntity.SOAR && Math.abs(turning) > 1.0) {
+            e.setDoing(turning > 0 ? MartialEagleEntity.BANK_RIGHT : MartialEagleEntity.BANK_LEFT);
+        } else if ((d == MartialEagleEntity.BANK_LEFT || d == MartialEagleEntity.BANK_RIGHT) && Math.abs(turning) < 0.4) {
+            e.setDoing(MartialEagleEntity.SOAR);
+        } else if (d != MartialEagleEntity.SOAR && d != MartialEagleEntity.BANK_LEFT && d != MartialEagleEntity.BANK_RIGHT) {
+            e.setDoing(MartialEagleEntity.SOAR);
+        }
+    }
+
+    // --- the hunt ----------------------------------------------------------------------------------------------------------
+
+    /** Whether it hunts now: awake, not fed today, rested from its last try. */
+    private boolean canHunt() {
+        return !roosting() && e.fedDay < e.day() && e.tickCount >= huntRest;
+    }
+
+    /**
+     * The grazing hare it goes for, or null: within its reach and its range, out in the open (the sky over it), its size
+     * fitting the duet's, no player too near it, the duet's ground flat and clear round it, and the eagle behind it.
+     */
+    @Nullable
+    private ScrubHareEntity findQuarry() {
+        Duets.Duet d = MartialEagleEntity.DUETS.duet("eagle_snatch");
+        if (d == null) {
+            return null;
+        }
+        Level level = e.level();
+        AABB box = new AABB(e.getX() - HUNT_REACH, e.getY() - 64.0, e.getZ() - HUNT_REACH, e.getX() + HUNT_REACH, e.getY() + 8.0,
+                e.getZ() + HUNT_REACH);
+        BlockPos h0 = home();
+        List<ScrubHareEntity> hares = level.getEntitiesOfClass(ScrubHareEntity.class, box, h -> h.isAlive() && grazing(h)
+                && h.distanceToSqr(h0.getX() + 0.5, h.getY(), h0.getZ() + 0.5) < e.range * e.range);
+        hares.sort(Comparator.comparingDouble(h -> h.distanceToSqr(e)));
+        for (ScrubHareEntity h : hares) {
+            if (!d.fitsSizes(drawn(e), h.getScale()) || !level.canSeeSky(h.blockPosition().above())
+                    || nearestTooNear(h.position()) != null) {
+                continue;
+            }
+            Duets.Stage st = stageAt(d, e, h);
+            if (!Duets.fits(d, st, e, h)) {
+                continue;
+            }
+            Vec3 in = st.flyIn(d, false), fwd = st.flyInVelocity(d, false);
+            Vec3 to = new Vec3(in.x - e.getX(), 0.0, in.z - e.getZ());
+            if (to.lengthSqr() > 1.0 && new Vec3(fwd.x, 0.0, fwd.z).normalize().dot(to.normalize()) < -0.2) {
+                continue;                                   // in front of it: it circles on till it is behind
+            }
+            return h;
+        }
+        return null;
+    }
+
+    /** A hare grazing, free (not in a duet, not taken, not running). */
+    static boolean grazing(ScrubHareEntity h) {
+        return h.doing() == ScrubHareEntity.GRAZE && !h.bolting() && !h.duet().on() && !h.taken();
+    }
+
+    /** Its drawn size (the duet's sizes are drawn sizes). */
+    static double drawn(MartialEagleEntity e) {
+        return MartialEagleEntity.MODEL_SCALE * e.getScale();
+    }
+
+    /** The duet's stage on a hare where it grazes: its first spot is the stage's middle, facing the stage's forward. */
+    static Duets.Stage stageAt(Duets.Duet d, MartialEagleEntity e, ScrubHareEntity h) {
+        return new Duets.Stage(h.getX(), h.getY(), h.getZ(), h.yBodyRot, d.stageSize(drawn(e), h.getScale()));
+    }
+
+    private void liningUp() {
+        ScrubHareEntity h = quarry;
+        if (h == null || !h.isAlive() || !grazing(h)) {
+            giveUp();
+            return;
+        }
+        e.flight.steer(new Vec3(h.getX(), e.getY(), h.getZ()), SOAR_SPEED, 1.5);
+        if (inPhase() >= MartialEagleEntity.BLEND && !stoop()) {
+            quarry = null;
+            huntRest = e.tickCount + 100;                   // (no clear way down now: it soars on and looks again)
+            e.setDoing(MartialEagleEntity.SOAR);
+            to(Phase.SOARING);
+        }
+    }
+
+    /** Plans its stoop on its quarry and starts it; false when no clear smooth way down is there now. */
+    private boolean stoop() {
+        ScrubHareEntity h = quarry;
+        Duets.Duet d = MartialEagleEntity.DUETS.duet("eagle_snatch");
+        if (h == null || d == null) {
+            return false;
+        }
+        Duets.Stage st = stageAt(d, e, h);
+        if (!e.flight.plan(st.flyIn(d, false), st.flyInVelocity(d, false), STOOP_CRUISE, false)) {
+            return false;
+        }
+        duet = d;
+        stage = st;
+        // (a film or a test may name the outcome: "hunt.hit" or "hunt.miss" on the eagle)
+        missed = e.getTags().contains("hunt.miss") || !e.getTags().contains("hunt.hit") && e.getRandom().nextInt(MISS_ONE_IN) == 0;
+        warned = false;
+        replanAt = e.tickCount + 10;
+        e.setDoing(MartialEagleEntity.STOOP);
+        to(Phase.STOOPING);
+        return true;
+    }
+
+    private void stooping() {
+        ScrubHareEntity h = quarry;
+        Duets.Duet d = duet;
+        if (h == null || d == null || stage == null || !h.isAlive() || !warned && !grazing(h)) {
+            giveUp();
+            return;
+        }
+        if (!warned) {
+            // it grazes on, but may have moved or turned: the stoop is planned again onto where it is now
+            Duets.Stage now = stageAt(d, e, h);
+            boolean moved = Math.hypot(now.x() - stage.x(), now.z() - stage.z()) > 0.3
+                    || Math.abs(Mth.wrapDegrees(now.yaw() - stage.yaw())) > 10.0F;
+            if (moved && e.tickCount >= replanAt) {
+                replanAt = e.tickCount + 10;
+                if (e.flight.plan(now.flyIn(d, false), now.flyInVelocity(d, false), STOOP_CRUISE, false)) {
+                    stage = now;
+                } else {
+                    giveUp();
+                    return;
+                }
+            }
+        }
+        if (missed && !warned && e.flight.left() < 7.0) {
+            warned = true;
+            h.bolt(e, null);                                // it hears the wings first: away
+        }
+        if (!e.flight.follow()) {
+            return;
+        }
+        // at its fly-in point, going the duet's speed
+        if (!missed && grazing(h) && Duets.fits(d, stage, e, h)) {
+            Duets.begin(d, stage, e, h);
+            e.flight.stop();
+            to(Phase.DUET);
+            return;
+        }
+        strike();
+    }
+
+    /** A strike at empty ground (a miss): on down past the hare's old spot, talons thrown, and up again. */
+    private void strike() {
+        e.setDoing(MartialEagleEntity.STRIKE);
+        to(Phase.STRIKING);
+        huntRest = e.tickCount + HUNT_REST;
+        quarry = null;
+    }
+
+    private void striking() {
+        Vec3 v = e.flight.velocity();
+        Vec3 dir = v.horizontalDistanceSqr() > 1.0E-6 ? new Vec3(v.x, 0.0, v.z).normalize() : e.flight.forward();
+        int t = e.doingFor();
+        double ground = groundAt(e.getX(), e.getZ());
+        double aimY = t < MartialEagleEntity.BLEND + 10 ? ground + 0.4 : ground + 6.0;
+        e.flight.steer(e.position().add(dir.scale(4.0)).with(net.minecraft.core.Direction.Axis.Y, aimY), 0.14, 1.0);
+        if (e.getY() < ground + 0.05) {
+            e.setPos(e.getX(), ground + 0.05, e.getZ());
+        }
+        if (e.doingDone()) {
+            climb();
+        }
+    }
+
+    /** A hunt broken off: it climbs away and rests before the next. */
+    private void giveUp() {
+        quarry = null;
+        duet = null;
+        stage = null;
+        huntRest = e.tickCount + HUNT_REST;
+        climb();
+    }
+
+    // --- the duet and the kill -----------------------------------------------------------------------------------------
+
+    private void inDuet(Duets.Step played) {
+        var player = e.duet();
+        if (played == Duets.Step.ON) {
+            if (player.clipTick() >= 0 && e.isNoGravity()) {
+                e.setNoGravity(false);                      // on the stage: its clip's root carries its height now
+            }
+            beat(player.beat());
+            return;
+        }
+        if (played == Duets.Step.DONE) {
+            e.fedDay = e.day();
+            e.setNoGravity(false);
+            e.setDoing(MartialEagleEntity.MANTLE);
+            feedUntil = e.tickCount + MANTLE_TICKS + FEED_TICKS;
+            to(Phase.ON_KILL);
+            return;
+        }
+        // cut short (hurt, its partner gone): off it goes
+        quarry = null;
+        huntRest = e.tickCount + HUNT_REST;
+        if (e.onGround()) {
+            e.setDoing(MartialEagleEntity.MANTLE);
+            takeOff(e.flight.forward());
+        } else {
+            e.setNoGravity(true);
+            climb();
+        }
+    }
+
+    /** The duet's sounds (my picks): the thump of the strike, the hare's screams as it kicks, its last cry. */
+    private void beat(@Nullable Duets.Beat beat) {
+        if (beat == null) {
+            return;
+        }
+        ScrubHareEntity h = quarry;
+        Entity at = h != null ? h : e;
+        switch (beat.name()) {
+            case "strike_shoulders" -> {
+                at.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.8F, 0.7F);
+                at.playSound(SoundEvents.RABBIT_HURT, 1.0F, 0.85F);
+                e.wingBeat();
+            }
+            case "pinned_kick", "pinned_kick_3" -> at.playSound(SoundEvents.RABBIT_HURT, 0.7F, 0.8F);
+            case "hare_dead" -> at.playSound(SoundEvents.RABBIT_DEATH, 0.8F, 0.85F);
+            default -> {
+            }
+        }
+    }
+
+    private void onKill() {
+        ScrubHareEntity h = quarry;
+        Player near = nearestTooNear(e.position());
+        if (near != null || h == null || h.isRemoved()) {
+            takeOff(near != null ? e.position().subtract(near.position()) : e.flight.forward());
+            return;
+        }
+        int t = inPhase();
+        byte d = e.doing();
+        if (e.tickCount >= feedUntil) {
+            if (d != MartialEagleEntity.MANTLE) {
+                e.setDoing(MartialEagleEntity.MANTLE);
+            }
+            if (e.tickCount >= feedUntil + AFTER_TICKS) {
+                h.eaten();
+                quarry = null;
+                takeOff(e.flight.forward());
+            }
+            return;
+        }
+        if (t >= MANTLE_TICKS && (d == MartialEagleEntity.MANTLE || e.doingDone())) {
+            e.setDoing(MartialEagleEntity.FEED);           // another tear at it
+        }
+        if (d == MartialEagleEntity.FEED && e.clipTick() == 26) {
+            e.playSound(SoundEvents.GENERIC_EAT, 0.5F, 0.7F + e.getRandom().nextFloat() * 0.2F);
+        }
+    }
+
+    /** Hurt: off it goes, away from what hit it (a hunt or a meal left). */
+    void hurt(DamageSource source) {
+        Entity by = source.getEntity();
+        Vec3 from = by != null ? by.position() : source.getSourcePosition();
+        Vec3 way = from == null ? e.flight.forward() : e.position().subtract(from);
+        if (e.duet().on()) {
+            return;                                         // (the duet cuts itself on a hurt: its next tick says how)
+        }
+        switch (phase) {
+            case PERCHED, GROUND, ON_KILL -> takeOff(way);
+            case LINING_UP, STOOPING -> giveUp();
+            default -> {
+            }
+        }
+    }
+
+    // --- going home and landing ----------------------------------------------------------------------------------------
+
+    private void goHome() {
+        e.setDoing(MartialEagleEntity.SOAR);
+        to(Phase.GOING_HOME);
+        planAt = e.tickCount;
+    }
+
+    private void goingHome() {
+        if (e.flight.planned()) {
+            if (e.flight.follow()) {
+                landing0();
+            } else {
+                bank();
+            }
+            return;
+        }
+        if (e.perch == null && e.tickCount >= nextPerchLook) {
+            nextPerchLook = e.tickCount + 200;
+            e.perch = findPerch(e.level(), home(), PERCH_REACH);
+        }
+        Vec3 target = e.perch != null ? spot(e.level(), e.perch) : groundSpot();
+        Vec3 flat = new Vec3(target.x - e.getX(), 0.0, target.z - e.getZ());
+        if (e.tickCount >= planAt) {
+            planAt = e.tickCount + 10;
+            if (flat.lengthSqr() > 9.0) {
+                Vec3 in = new Vec3(flat.x, -0.35 * flat.length(), flat.z).normalize();
+                Vec3 from = target.subtract(in.scale(LAND_REACH));
+                if (e.flight.plan(from, in.scale(LAND_SPEED), HOME_CRUISE, true)) {
+                    landAt = target;
+                    landFrom = from;
+                    landWay = in;
+                    e.setDoing(MartialEagleEntity.SOAR);
+                    return;
+                }
+            }
+        }
+        // no clear smooth way in from here: out to a point 16 blocks off its perch and 8 over it, and try again
+        Vec3 out = flat.lengthSqr() > 1.0E-4 ? flat.normalize().scale(-16.0) : e.flight.forward().scale(16.0);
+        e.flight.steer(new Vec3(target.x + out.x, Math.max(target.y + 8.0, groundAt(e.getX(), e.getZ()) + 6.0), target.z + out.z),
+                SOAR_SPEED, 3.0);
+        bank();
+    }
+
+    private void landing0() {
+        e.setDoing(MartialEagleEntity.LAND);
+        to(Phase.LANDING);
+    }
+
+    private void landing() {
+        Vec3 at = landAt, from = landFrom;
+        if (at == null || from == null) {
+            climb();
+            return;
+        }
+        int t = e.doingFor();
+        double f = Mth.clamp(t / (double) LAND_TICKS, 0.0, 1.0);
+        double s = 1.0 - (1.0 - f) * (1.0 - f);
+        e.flight.placeAt(from.add(at.subtract(from).scale(s)), EagleFlight.yawOf(landWay.x, landWay.z));
+        if (e.doingDone()) {
+            if (e.perch != null && perchStands(e.level(), e.perch)) {
+                perch();
+            } else {
+                ground();
+            }
+        }
+    }
+
+    // --- on the ground (an egg's eagle, or no perch) --------------------------------------------------------------------
+
+    private void ground() {
+        e.setNoGravity(false);
+        e.flight.stop();
+        e.setDoing(MartialEagleEntity.STAND);
+        spellUntil = e.tickCount + MartialEagleEntity.BLEND + 200 + e.getRandom().nextInt(200);
+        to(Phase.GROUND);
+    }
+
+    private void onGround() {
+        Player near = nearestTooNear(e.position());
+        if (near != null) {
+            takeOff(e.position().subtract(near.position()));
+            return;
+        }
+        if (roosting()) {
+            return;
+        }
+        if (canHunt() && (e.tickCount + e.getId()) % 10 == 0) {
+            ScrubHareEntity h = findQuarry();
+            if (h != null) {
+                quarry = h;
+                huntAfter = true;
+                takeOff(h.position().subtract(e.position()));
+                return;
+            }
+        }
+        if (e.tickCount >= spellUntil) {
+            boutUntil = e.tickCount + BOUT_TICKS + e.getRandom().nextInt(BOUT_TICKS);
+            takeOff(null);
+        }
+    }
+
+    // --- its tree and perch --------------------------------------------------------------------------------------------
+
+    /** Its range's middle: its tree, else (an egg's eagle with no tree found yet) where it is. */
+    private BlockPos home() {
+        if (e.home == null) {
+            BlockPos found = findPerch(e.level(), e.blockPosition(), TREE_LOOK);
+            e.home = found != null ? found : e.blockPosition();
+            if (found != null && e.perch == null) {
+                e.perch = found;
+            }
+        }
+        return e.home;
+    }
+
+    /** Where it stands on a perch block: the middle of its top (a thin branch's own top). */
+    static Vec3 spot(Level level, BlockPos perch) {
+        double top = 1.0;
+        if (level.hasChunkAt(perch)) {
+            var shape = level.getBlockState(perch).getCollisionShape(level, perch);
+            if (!shape.isEmpty()) {
+                top = shape.max(net.minecraft.core.Direction.Axis.Y);
+            }
+        }
+        return new Vec3(perch.getX() + 0.5, perch.getY() + top, perch.getZ() + 0.5);
+    }
+
+    /** A tree's wood (a log, its bark-all-round wood, a branch) or leaves: vanilla's and the savanna trees' own. */
+    static boolean wood(BlockState s) {
+        return s.is(BlockTags.LOGS) || s.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_WOOD);
+    }
+
+    static boolean leaves(BlockState s) {
+        return s.is(BlockTags.LEAVES) || s.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_LEAVES);
+    }
+
+    /** Where it lands with no perch: the ground at its home. */
+    private Vec3 groundSpot() {
+        BlockPos h = home();
+        return new Vec3(h.getX() + 0.5, groundAt(h.getX() + 0.5, h.getZ() + 0.5), h.getZ() + 0.5);
+    }
+
+    /** Whether a perch block still stands: a tree's log or leaves, open over it. */
+    static boolean perchStands(Level level, BlockPos p) {
+        if (!level.hasChunkAt(p)) {
+            return true;                                    // (not loaded: it cannot have changed)
+        }
+        BlockState s = level.getBlockState(p);
+        return (wood(s) || leaves(s)) && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                && level.getBlockState(p.above(2)).getCollisionShape(level, p.above(2)).isEmpty();
+    }
+
+    /**
+     * Its perch on the tree round {@code around}: the highest top open to the sky within {@code reach} of it (a log top
+     * three blocks better than leaves: a bare branch end), at least {@link #PERCH_LOWEST} over the ground under it; null
+     * when there is none.
+     */
+    @Nullable
+    static BlockPos findPerch(Level level, BlockPos around, int reach) {
+        BlockPos best = null;
+        double bestScore = Double.NEGATIVE_INFINITY;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -reach; dx <= reach; dx++) {
+            for (int dz = -reach; dz <= reach; dz++) {
+                if (dx * dx + dz * dz > reach * reach) {
+                    continue;
+                }
+                int x = around.getX() + dx, z = around.getZ() + dz;
+                if (!level.hasChunkAt(p.set(x, around.getY(), z))) {
+                    continue;
+                }
+                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+                BlockState s = level.getBlockState(p.set(x, top, z));
+                boolean log = wood(s);
+                if (!log && !leaves(s)) {
+                    continue;
+                }
+                int ground = top;
+                while (ground > top - 48) {
+                    BlockState under = level.getBlockState(p.set(x, ground - 1, z));
+                    if (!under.isAir() && !wood(under) && !leaves(under) && !under.canBeReplaced()) {
+                        break;
+                    }
+                    ground--;
+                }
+                if (top + 1 - ground < PERCH_LOWEST) {
+                    continue;
+                }
+                double score = top + (log ? 3.0 : 0.0) - 0.05 * Math.sqrt(dx * dx + dz * dz);
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = new BlockPos(x, top, z);
+                }
+            }
+        }
+        return best;
+    }
+
+    /** The ground's height over a column (its top that stops a body, leaves and all), or its own height unloaded. */
+    private double groundAt(double x, double z) {
+        Level level = e.level();
+        int bx = Mth.floor(x), bz = Mth.floor(z);
+        if (!level.hasChunkAt(new BlockPos(bx, (int) e.getY(), bz))) {
+            return e.getY() - height;
+        }
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
+    }
+
+    // --- its day and its shyness ---------------------------------------------------------------------------------------
+
+    /** Whether it roosts now (18:30 to 6:30). */
+    private boolean roosting() {
+        long t = e.dayTime();
+        return t >= ROOST_FROM || t < ROOST_TO;
+    }
+
+    /** The nearest player too near this place, or null: within {@link #SHY} blocks, half that crouching; spectators never. */
+    @Nullable
+    private Player nearestTooNear(Vec3 at) {
+        Player best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Player p : e.level().players()) {
+            if (!tooNear(p, at)) {
+                continue;
+            }
+            double d = p.position().distanceToSqr(at);
+            if (d < bestD) {
+                bestD = d;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    static boolean tooNear(Player p, Vec3 at) {
+        if (p.isSpectator() || !p.isAlive()) {
+            return false;
+        }
+        double reach = p.isCrouching() ? SHY * 0.5 : SHY;
+        return p.position().distanceToSqr(at) < reach * reach;
+    }
+}

@@ -30,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Placement {
     private final Mob mob;
-    private double x, z;
+    private double x, y = Double.NaN, z;
     private float yaw;
     private int placedAt = Integer.MIN_VALUE / 2;
 
@@ -43,10 +43,19 @@ public final class Placement {
      * the server; asked every tick it stays).
      */
     public void place(double x, double z, float yaw) {
-        if (!Double.isFinite(x) || !Double.isFinite(z) || !Float.isFinite(yaw)) {
+        place(x, Double.NaN, z, yaw);
+    }
+
+    /**
+     * The same with its height set too (NaN: the game's own): a flier placed in the air (2026-11-29, the martial eagle
+     * flying in to its duet).
+     */
+    public void place(double x, double y, double z, float yaw) {
+        if (!Double.isFinite(x) || !Double.isFinite(z) || !Float.isFinite(yaw) || Double.isInfinite(y)) {
             return;                                     // (a broken sum never puts an animal out of the world)
         }
         this.x = x;
+        this.y = y;
         this.z = z;
         this.yaw = yaw;
         this.placedAt = mob.tickCount;
@@ -68,7 +77,7 @@ public final class Placement {
         if (mob.tickCount != placedAt || mob.isPassenger()) {
             return;
         }
-        mob.setPos(x, mob.getY(), z);
+        mob.setPos(x, Double.isNaN(y) ? mob.getY() : y, z);
         face(mob, yaw);
         still(mob);
     }
