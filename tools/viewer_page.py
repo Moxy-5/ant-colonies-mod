@@ -15,7 +15,8 @@ reads pictures to compare a model with. Each is a PNG with a views file beside i
      "views": {"side":  {"box": [x0, y0, x1, y1], "head": "left"},     where each view is in the picture, in pixels,
                "top":   {"box": [...], "head": "right"},               and which way its head points ("left", "right",
                                                                          or "up"/"down" for a view drawn standing up)
-               "front": {"box": [...]}},
+               "front": {"box": [...], "holes": [[x, y]]}},                optional: spots of background closed in by
+                                                                         the animal (between legs on the ground)
      "background_tolerance": 40}             optional: how far a colour may be from the background and still count as it
 
 Each view is cut out of its box: the plain background round it (found from the box's edge and flood-filled from the
@@ -56,8 +57,10 @@ def _uri(img):
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-def cut_view(img, box, head=None, tolerance=40):
-    """One view cut out of the picture: background see-through, cropped to the animal, head to the left."""
+def cut_view(img, box, head=None, tolerance=40, holes=None):
+    """One view cut out of the picture: background see-through, cropped to the animal, head to the left.
+    holes: [[x, y], ...] in the whole picture's pixels, background closed in by the animal (the gap under a sitting
+    hare's belly, shut by its legs and the ground), each filled from that spot with the same tolerance."""
     crop = img.crop(tuple(box)).convert("RGBA")
     w, h = crop.size
     edge = [crop.getpixel((x, 0)) for x in range(w)] + [crop.getpixel((x, h - 1)) for x in range(w)] + \
@@ -66,6 +69,8 @@ def cut_view(img, box, head=None, tolerance=40):
     framed = Image.new("RGBA", (w + 2, h + 2), background)  # a background rim, so one fill reaches every edge
     framed.paste(crop, (1, 1))
     ImageDraw.floodfill(framed, (0, 0), (0, 0, 0, 0), thresh=tolerance)
+    for x, y in holes or ():
+        ImageDraw.floodfill(framed, (x - box[0] + 1, y - box[1] + 1), (0, 0, 0, 0), thresh=tolerance)
     framed = framed.crop((1, 1, w + 1, h + 1))
     shape = framed.getchannel("A").point(lambda a: 255 if a > 0 else 0).getbbox()
     if not shape:
@@ -92,7 +97,7 @@ def picture(stem, key, label, note=""):
     for name in ("side", "top", "front"):
         v = spec["views"].get(name)
         if v and v.get("box"):
-            views[name] = cut_view(img, v["box"], v.get("head"), spec.get("background_tolerance", 40))
+            views[name] = cut_view(img, v["box"], v.get("head"), spec.get("background_tolerance", 40), v.get("holes"))
     if "side" not in views:
         raise ValueError(str(views_file) + " needs a side view: the scale comes from it")
     if "height_blocks" in spec and "length_blocks" not in spec:

@@ -64,7 +64,8 @@ def picture_views(animal):
     for name in VIEWS:
         v = spec["views"].get(name)
         if v and v.get("box"):
-            views[name] = viewer_page.cut_view(img, v["box"], v.get("head"), spec.get("background_tolerance", 40))
+            views[name] = viewer_page.cut_view(img, v["box"], v.get("head"), spec.get("background_tolerance", 40),
+                                               v.get("holes"))
     if "height_blocks" in spec and "length_blocks" not in spec:
         ppb = views["side"].height / spec["height_blocks"]
     else:
@@ -150,7 +151,8 @@ def measure(animal):
         raise SystemExit(f"no picture: save references/inspiration/{animal}.png and write {animal}.views.json beside it")
     views, spec, ppb = found
     length_blocks = spec.get("length_blocks", round(views["side"].width / ppb, 3))
-    m = {"animal": animal, "length_blocks": length_blocks, "picture_px_per_block": round(ppb, 2), "views": {}}
+    m = {"animal": animal, "length_blocks": length_blocks, "picture_px_per_block": round(ppb, 2),
+         "scale_from": "height" if "height_blocks" in spec and "length_blocks" not in spec else "length", "views": {}}
     for name, img in views.items():
         m["views"][name] = {"width_blocks": round(img.width / ppb, 3), "height_blocks": round(img.height / ppb, 3)}
     side = mask_of(views["side"])
@@ -364,6 +366,15 @@ def uri(img):
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+def thumb(path, width=900):
+    """A whole picture made small (JPEG) for a page, so a big sheet does not make the page megabytes."""
+    img = Image.open(path).convert("RGB")
+    if img.width > width:
+        img = img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
+    buf = io.BytesIO(); img.save(buf, "JPEG", quality=85)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
 def page(title, body):
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
             f'content="width=device-width, initial-scale=1"><title>{html.escape(title)}</title><style>{STYLE}</style>'
@@ -399,8 +410,11 @@ def brief_page(animal):
     text_file = INSPIRATION / f"{animal}.brief.md"
     words = md_to_html(text_file.read_text(encoding="utf-8")) if text_file.exists() else \
         f'<p class="muted">No brief written yet: Claude writes it in references/inspiration/{animal}.brief.md.</p>'
-    rows = [("Length", f"{m['length_blocks']} blocks (written on the picture)"),
-            ("Height", f"{m['height_blocks']} blocks; length {m['length_to_height']} times the height")]
+    by_height = m["scale_from"] == "height"            # which of the two the views file gives; the other is read off
+    rows = [("Length", f"{m['length_blocks']} blocks" + (" (read off the picture at that height)" if by_height
+                                                         else " (written on the picture)")),
+            ("Height", f"{m['height_blocks']} blocks" + (" (written on the picture)" if by_height else "") +
+             f"; length {m['length_to_height']} times the height")]
     if m.get("widest_blocks"):
         rows.append(("Widest (from above)", f"{m['widest_blocks']} blocks; length {m['length_to_width']} times the width"))
     if m.get("belly_clearance_blocks") is not None:
@@ -426,16 +440,21 @@ def brief_page(animal):
                 f'<polyline points="{pts_under}" fill="none" stroke="#3c78e6" stroke-width="2"/>{marks}</svg>')
     others = "".join(f'<div class="view"><b>{n}</b><img class="pic" src="{uri(v)}" alt="{n} view"></div>'
                      for n, v in views.items() if n != "side")
-    body = (f"<h1>{html.escape(animal.title())}: the brief</h1>"
+    # the user's whole pictures, the measured one and any other sheets (<animal>_sheet*.png, for the look only)
+    sheets = [INSPIRATION / f"{animal}.png"] + sorted(INSPIRATION.glob(f"{animal}_sheet*.png"))
+    shown = "".join(f'<div class="view"><b>{s.name}</b><img class="pic" src="{thumb(s)}" alt="{s.name}"></div>'
+                    for s in sheets)
+    body = (f"<h1>{html.escape(animal.replace("_", " ").title())}: the brief</h1>"
             f'<p class="muted">Step 1 of the workshop: agree the size and shape before any model. '
             f"Measured from references/inspiration/{animal}.png.</p>"
             f'<div class="view">{words}</div>'
+            f'<h2>Your pictures</h2><div class="row">{shown}</div>'
             f"<h2>Measured from the picture</h2><table>{table}</table>"
             f'<h2>Side view</h2><div class="view">{side_svg}<p class="muted">Red: the top of the animal. Blue: the '
             f"underside of its body (the legs below it left out). Dashed: the marks.</p></div>"
             f'<div class="row">{others}</div><h2>Colours</h2><div class="view">{colours}</div>')
     out = WORKSHOP / animal / "brief.html"
-    out.write_text(page(f"{animal.title()} brief", body), encoding="utf-8")
+    out.write_text(page(f"{animal.replace('_', ' ').title()} brief", body), encoding="utf-8")
     print("wrote", out.relative_to(ROOT))
     return m
 
@@ -488,7 +507,7 @@ def outline_page(animal):
         sections.append(f'<div class="view"><b>{label}</b>{svg}{score}</div>')
     note = html.escape(outline.get("note", ""))
     length = outline.get("length_px") or round(bounds(boxes["side"])[1] - bounds(boxes["side"])[0])
-    body = (f"<h1>{html.escape(animal.title())}: the outline</h1>"
+    body = (f"<h1>{html.escape(animal.replace("_", " ").title())}: the outline</h1>"
             f"<p>Step 1 of the five: the shape in flat boxes over the picture's own views. Thin lines are model "
             f"pixels, thick ones blocks. {length} px = {length / PX:g} blocks long.</p>"
             + (f'<p class="muted">{note}</p>' if note else "")
@@ -496,7 +515,7 @@ def outline_page(animal):
             + "".join(sections))
     out = WORKSHOP / animal / "outline.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(page(f"{animal.title()} outline", body), encoding="utf-8")
+    out.write_text(page(f"{animal.replace('_', ' ').title()} outline", body), encoding="utf-8")
     print("wrote", out.relative_to(ROOT), "  scores:", json.dumps(scores) if scores else "none (no picture)")
     outline_picture(animal, outline)
     return scores
