@@ -28,12 +28,15 @@ tip (0) to the snout, y up from the ground (0), z across (0 the middle line). Ea
     {"name": "front foot", "side": [...], "top": [x0, x1, z0, z1],         a part off the middle line: its own top and
      "front": [z0, z1, y0, y1], "mirror": true}                            front boxes, mirrored to the other side
 A part may leave a view out (null). "marks" are coloured spots drawn on the page but not part of the shape (an eye).
+"close_ups" draws a small part big under the views, the picture under it as above:
+    [{"name": "The ears", "zoom": 3, "grid": 0.25, "views": {"side": [x0, x1, y0, y1], "front": [z0, z1, y0, y1]}}]
 The 3D maker reads the outline (load_outline), so a shape change is made once, here.
 """
 import base64
 import html
 import io
 import json
+import math
 import statistics
 import sys
 from pathlib import Path
@@ -459,12 +462,43 @@ def brief_page(animal):
     return m
 
 
+def draw_view(view, rects, outline, pic, prect, frame, S, fine, bold):
+    """One view of the outline as an SVG: grid lines every `fine` model pixels (thick every `bold`), the picture
+    under it, the boxes, the marks; frame (x0, x1, y0, y1) is the window drawn, S screen pixels a model pixel."""
+    x0, x1, y0, y1 = frame
+    parts = []
+    def steps(a, b):
+        i = math.ceil(a / fine - 1e-9)
+        while i * fine <= b + 1e-9:
+            yield i * fine
+            i += 1
+    for x in steps(x0, x1):
+        parts.append(f'<line x1="{x * S}" y1="{-y1 * S}" x2="{x * S}" y2="{-y0 * S}" '
+                     f'class="{"gm" if abs(x / bold - round(x / bold)) < 1e-9 else "gp"}"/>')
+    for y in steps(y0, y1):
+        parts.append(f'<line x1="{x0 * S}" y1="{-y * S}" x2="{x1 * S}" y2="{-y * S}" '
+                     f'class="{"gm" if abs(y / bold - round(y / bold)) < 1e-9 else "gp"}"/>')
+    if pic:
+        parts.append(f'<image href="{uri(pic)}" x="{prect[0] * S}" y="{-prect[3] * S}" width="{(prect[1] - prect[0]) * S}" '
+                     f'height="{(prect[3] - prect[2]) * S}" opacity="0.55" preserveAspectRatio="none"/>')
+    for r in rects:
+        parts.append(f'<rect x="{r[0] * S}" y="{-r[3] * S}" width="{(r[1] - r[0]) * S}" height="{(r[3] - r[2]) * S}" '
+                     f'fill="#3a3633" fill-opacity="{0.55 if pic else 0.9}" stroke="#1b1b1b" stroke-width="1"/>')
+    for mk in outline.get("marks", []):
+        if mk.get(view):
+            a, b, c, d = mk[view]
+            parts.append(f'<rect x="{a * S}" y="{-d * S}" width="{(b - a) * S}" height="{(d - c) * S}" '
+                         f'fill="{mk.get("colour", "#e8c547")}"/>')
+    return (f'<svg viewBox="{x0 * S} {-y1 * S} {(x1 - x0) * S} {(y1 - y0) * S}" style="max-width:{(x1 - x0) * S:.0f}px" '
+            f'xmlns="http://www.w3.org/2000/svg">' + "".join(parts) + "</svg>")
+
+
 def outline_page(animal):
     outline = load_outline(animal)
     boxes = view_boxes(outline)
     found = picture_views(animal)
     S = max(7, round(420 / outline["length_px"]))           # screen pixels a model pixel (small animals bigger)
-    sections, scores = [], {}
+    sections, scores, pictures = [], {}, {}
     for view in VIEWS:
         rects = boxes[view]
         if not rects:
@@ -478,24 +512,9 @@ def outline_page(animal):
             prect = placed_picture(view, rects, pic, found[2])
             x0, x1, y0, y1 = min(x0, prect[0]), max(x1, prect[1]), min(y0, prect[2]), max(y1, prect[3])
         x0, x1, y0, y1 = x0 - 3, x1 + 3, y0 - 3, y1 + 3
-        parts = []
-        for x in range(int(x0), int(x1) + 1):
-            parts.append(f'<line x1="{x * S}" y1="{-y1 * S}" x2="{x * S}" y2="{-y0 * S}" class="{"gm" if x % 16 == 0 else "gp"}"/>')
-        for y in range(int(y0), int(y1) + 1):
-            parts.append(f'<line x1="{x0 * S}" y1="{-y * S}" x2="{x1 * S}" y2="{-y * S}" class="{"gm" if y % 16 == 0 else "gp"}"/>')
+        svg = draw_view(view, rects, outline, pic, prect if pic else None, (x0, x1, y0, y1), S, 1, PX)
         if pic:
-            parts.append(f'<image href="{uri(pic)}" x="{prect[0] * S}" y="{-prect[3] * S}" width="{(prect[1] - prect[0]) * S}" '
-                         f'height="{(prect[3] - prect[2]) * S}" opacity="0.55" preserveAspectRatio="none"/>')
-        for r in rects:
-            parts.append(f'<rect x="{r[0] * S}" y="{-r[3] * S}" width="{(r[1] - r[0]) * S}" height="{(r[3] - r[2]) * S}" '
-                         f'fill="#3a3633" fill-opacity="{0.55 if pic else 0.9}" stroke="#1b1b1b" stroke-width="1"/>')
-        for mk in outline.get("marks", []):
-            if mk.get(view):
-                a, b, c, d = mk[view]
-                parts.append(f'<rect x="{a * S}" y="{-d * S}" width="{(b - a) * S}" height="{(d - c) * S}" fill="{mk.get("colour", "#e8c547")}"/>')
-        svg = (f'<svg viewBox="{x0 * S} {-y1 * S} {(x1 - x0) * S} {(y1 - y0) * S}" style="max-width:{(x1 - x0) * S:.0f}px" '
-               f'xmlns="http://www.w3.org/2000/svg">'
-               + "".join(parts) + "</svg>")
+            pictures[view] = (pic, prect)
         score = ""
         if pic:
             cover, inside, diff = fill_score(view, rects, pic, found[2])
@@ -506,6 +525,15 @@ def outline_page(animal):
                      f'style="width:{min(420, diff.width * S / 4):.0f}px">')     # drawn 4 a pixel: shown at the svg's size
         label = {"side": "Side (snout right)", "top": "From above (snout right)", "front": "From the front"}[view]
         sections.append(f'<div class="view"><b>{label}</b>{svg}{score}</div>')
+    for cu in outline.get("close_ups", []):                 # a small part drawn big (the hare's ears)
+        zoom, grid = cu.get("zoom", 3), cu.get("grid", 0.5)
+        row = []
+        for view, frame in cu["views"].items():
+            pic, prect = pictures.get(view, (None, None))
+            row.append(f'<div class="view"><b>{html.escape(cu["name"])}, {view}</b>'
+                       f'{draw_view(view, boxes[view], outline, pic, prect, frame, S * zoom, grid, 1)}</div>')
+        sections.append(f'<h2>Close up: {html.escape(cu["name"])}</h2><p class="muted">Thin lines every {grid:g} '
+                        f'model pixel, thick ones every pixel.</p><div class="row">{"".join(row)}</div>')
     note = html.escape(outline.get("note", ""))
     length = outline.get("length_px") or round(bounds(boxes["side"])[1] - bounds(boxes["side"])[0])
     body = (f"<h1>{html.escape(animal.replace("_", " ").title())}: the outline</h1>"
