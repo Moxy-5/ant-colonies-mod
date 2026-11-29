@@ -236,6 +236,15 @@ public class MatabeleRaidChainTests {
                 com.antcolonies.savanna.colony.Raid.Termites bank = com.antcolonies.savanna.colony.Raid.termitesThere(level, colony, at, legs);
                 helper.assertTrue(bank.any() && bank.seen() == 1, "with one more termite on the bank the judge with the legs counted "
                         + bank.seen() + " (any " + bank.any() + "), not the one on the bank");
+                // (the soak of 2026-11-28: a raid halted 25 blocks short of its spot, and a flood kept to a box round the
+                // spot alone reached only its first cell; the box takes in the way from the halting place)
+                BlockPos farHalt = helper.absolutePos(new BlockPos(cx - 22, SURFACE, cz));
+                com.antcolonies.savanna.colony.RaidReach far = com.antcolonies.savanna.colony.RaidReach.from(level, farHalt, at, 10.0, List.of(major, minor));
+                helper.assertTrue(far != null, "no legs' reach from a halting place 22 blocks short of the spot");
+                SavannaMod.LOGGER.info("[raid test] 22 blocks short: {}", far.words());
+                com.antcolonies.savanna.colony.Raid.Termites fromFar = com.antcolonies.savanna.colony.Raid.termitesThere(level, colony, at, far);
+                helper.assertTrue(fromFar.any() && fromFar.seen() == 1, "from a halting place 22 blocks short of the spot the judge with the legs counted "
+                        + fromFar.seen() + " (any " + fromFar.any() + "), not the one on the bank: " + far.words());
                 helper.succeed();
             });
         });

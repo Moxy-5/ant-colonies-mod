@@ -31,9 +31,9 @@ import net.minecraft.world.phys.Vec3;
  * route through the land that far is planned for a choice.
  */
 public final class RaidReach {
-    /** How many blocks past the raid's reach round the spot the flood may go (a way in may swing out a little). */
+    /** How many blocks past the raid's reach round the spot (and round the way to it) the flood may go (a way in may swing out a little). */
     private static final int ROOM = 3;
-    /** How far up and down from the spot the flood may go (blocks; the termites' galleries lie a few blocks down). */
+    /** How far up and down past the spot and the halting place the flood may go (blocks; the termites' galleries lie a few blocks down). */
     private static final int HEIGHT = 8;
     /** The flood's cap for each body (footholds): a full reach of about 10 blocks round the spot is about 3,000 to 6,000. */
     private static final int MOST = 12000;
@@ -66,9 +66,13 @@ public final class RaidReach {
         MatabeleEntity smallest = living.stream().min(Comparator.comparingDouble(MatabeleEntity::getBbWidth)).orElseThrow();
         MatabeleEntity biggestMajor = living.stream().filter(MatabeleEntity::breaksIn)
                 .max(Comparator.comparingDouble(MatabeleEntity::getBbWidth)).orElse(null);
+        // (the box round the spot and the way to it from the halting place: in the soak of 2026-11-28 one raid halted 25
+        // blocks short of its spot, outside a box round the spot alone, and its flood reached only its first cell)
         double room = reach + ROOM;
-        java.util.function.Predicate<BlockPos> within = cell -> Math.abs(cell.getY() - spot.getY()) <= HEIGHT
-                && flat(cell, spot) <= room;
+        int low = Math.min(spot.getY(), from.getY()) - HEIGHT;
+        int high = Math.max(spot.getY(), from.getY()) + HEIGHT;
+        java.util.function.Predicate<BlockPos> within = cell -> cell.getY() >= low && cell.getY() <= high
+                && fromWay(cell, from, spot) <= room;
         long started = System.nanoTime();
         Set<BlockPos> walked = new HashSet<>();
         Set<BlockPos> floorsOfMajors = new HashSet<>();
@@ -135,9 +139,14 @@ public final class RaidReach {
                 + String.format("%.1f", nanos / 1.0e6) + " ms";
     }
 
-    private static double flat(BlockPos a, BlockPos b) {
-        double dx = a.getX() - b.getX();
-        double dz = a.getZ() - b.getZ();
+    /** How far (blocks, flat) a cell lies from the straight way between the halting place and the spot. */
+    private static double fromWay(BlockPos cell, BlockPos from, BlockPos spot) {
+        double ax = from.getX(), az = from.getZ();
+        double bx = spot.getX() - ax, bz = spot.getZ() - az;
+        double px = cell.getX() - ax, pz = cell.getZ() - az;
+        double length = bx * bx + bz * bz;
+        double t = length < 1.0E-9 ? 0.0 : Math.max(0.0, Math.min(1.0, (px * bx + pz * bz) / length));
+        double dx = px - bx * t, dz = pz - bz * t;
         return Math.sqrt(dx * dx + dz * dz);
     }
 }
