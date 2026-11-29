@@ -39,8 +39,8 @@ FACE_TAPER = 13.0       # how fast the face closes in from the eyes to the nose,
 EAR_RAKE = 8.0          # the ears leaning back
 EAR_SPLAY = 9.0         # the ears leaning out
 EAR_TURN = 22.0         # the ears' open side turned from straight out toward the front
-THIGH_TILT = 22.0       # the thigh slab, its front end down
-LEG_LEAN = 21.0         # the front legs, feet forward of the shoulders
+THIGH_TILT = 27.0       # the thigh slab, its front end down
+LEG_LEAN = 12.0         # the front legs, feet forward of the shoulders
 HAUNCH = 2.25           # how far out the thigh slab's outside lies (half the width over the haunches)
 
 
@@ -110,11 +110,12 @@ HEAD = (0.0, 8.0, 4.0)
 JAW = (0.0, 6.9, 2.75)
 NOSE = (0.0, 7.5, 0.4)
 TAIL = (0.0, 3.0, 12.25)
-HIP = (1.75, 4.75, 9.75)
-KNEE = (1.75, 1.5, 8.5)
-HOCK = (1.75, 0.75, 10.75)
-SHOULDER = (0.9, 4.5, 5.35)
-WRIST = (0.9, 0.75, 4.0)
+HIP = (1.75, 5.0, 10.3)
+SHOULDER = (0.75, 5.3, 5.2)
+SHIN = 4.2                                # the shin's length, knee to heel
+SHIN_SLOPE = 31.0                         # how steeply it runs back down to the heel (sitting)
+HIND_TOES = 5.5                           # where the hind toes end (s), sitting
+FRONT_TOES = 2.7                          # and the front toes
 EAR = (0.6, 9.3, 3.5)                     # an ear's base (left)
 EAR_BEND = 11.3                           # where the ear's tip bone starts, before the ear is raked and splayed
 
@@ -198,32 +199,50 @@ def model():
     tail = [box(-0.875, 0.875, 1.75, 3.5, 11.75, 12.75, "tail"),
             box(-0.625, 0.625, 2.25, 3.25, 12.75, 13.0, "tail")]
 
-    # --- the hind legs: the thigh a tilted slab over the shin and the long foot ---------------------------------------
+    # --- the hind legs (remade 2026-11-28 to the picture's: three long pieces folded like a Z) --------------------------
+    # the thigh a tilted slab from the hip forward and down to the knee, the shin a slender bar from the knee back down
+    # to the heel, the long foot flat on the ground forward again; stretched out they are as long as the body
     thigh, shin, foot = {}, {}, {}
-    slab = (THIGH_TILT, 0, 0)
-    mid = (0.0, 3.25, 9.35)
-    both(thigh, box(HAUNCH - 1.0, HAUNCH, 1.5, 5.0, 7.6, 11.1, "fur", slab, mid))
-    both(shin, box(1.3, 2.0, 1.25, 1.6, 8.5, 10.75, "fur"))
-    both(foot, box(1.25, 2.25, 0.0, 1.25, 6.5, 10.75, "paw"),
-         box(1.25, 2.25, 0.0, 0.75, 6.0, 6.5, "paw"))                                   # the toes
+    slab, hip = (THIGH_TILT, 0, 0), (0.0, HIP[1], HIP[2])
+    haunch = box(HAUNCH - 1.0, HAUNCH, 2.9, 6.1, 7.4, 11.6, "fur", slab, hip)
+    both(thigh, haunch, box(HAUNCH - 0.9, HAUNCH - 0.1, 3.2, 5.6, 6.8, 7.4, "fur", slab, hip))    # the knee's end
+    knee = point(haunch, HIP[0], 4.3, 7.3)
+    bar = box(1.35, 2.15, knee[1] - 0.6, knee[1] + 0.6, 6.5 + knee[2] - 0.35, 6.5 + knee[2] + SHIN, "leg",
+              (-SHIN_SLOPE, 0, 0), (0.0, knee[1], 6.5 + knee[2]))
+    both(shin, bar)
+    hock = point(bar, HIP[0], knee[1], 6.5 + knee[2] + SHIN - 0.35)
+    heel = 6.5 + hock[2] + 0.45
+    both(foot, box(1.25, 2.25, 0.0, 1.0, HIND_TOES + 0.3, heel, "paw"),
+         box(1.25, 1.65, 0.0, 0.6, HIND_TOES, HIND_TOES + 0.3, "paw"),                   # the toes, two blocks
+         box(1.85, 2.25, 0.0, 0.6, HIND_TOES, HIND_TOES + 0.3, "paw"))
 
-    # --- the front legs: leaning posts, the paws flat ------------------------------------------------------------------
+    # --- the front legs: long slender posts leaning a little, feet forward, the paws flat with two toe blocks ---------
+    # (the upper half mostly inside the chest at rest: it comes out as the leg swings, like a shoulder)
     upper, lower, paw = {}, {}, {}
-    lean, elbow = (-LEG_LEAN, 0, 0), (0.875, 2.65, 4.62)
-    both(upper, box(0.5, 1.25, 2.65, 4.55, 4.0, 5.25, "fur", lean, elbow))
-    both(lower, box(0.5, 1.25, 0.75, 2.65, 4.0, 5.25, "fur", lean, elbow))
-    both(paw, box(0.375, 1.375, 0.0, 0.75, 3.0, 4.6, "paw"),
-         box(0.375, 1.375, 0.0, 0.5, 2.8, 3.0, "paw"))                                   # the toes
+    lean, top = (-LEG_LEAN, 0, 0), (0.0, SHOULDER[1], SHOULDER[2])
+    half = (SHOULDER[1] - 0.7) / 2.0 / math.cos(math.radians(LEG_LEAN))
+    post = box(0.25, 1.25, SHOULDER[1] - half, SHOULDER[1] + 0.2, SHOULDER[2] - 0.55, SHOULDER[2] + 0.55, "fur", lean, top)
+    fore = box(0.25, 1.25, SHOULDER[1] - 2 * half, SHOULDER[1] - half, SHOULDER[2] - 0.55, SHOULDER[2] + 0.55, "leg",
+               lean, top)
+    both(upper, post)
+    both(lower, fore)
+    elbow = point(post, SHOULDER[0], SHOULDER[1] - half, SHOULDER[2])
+    wrist = point(fore, SHOULDER[0], SHOULDER[1] - 2 * half, SHOULDER[2])
+    ws = 6.5 + wrist[2]
+    both(paw, box(0.2, 1.3, 0.0, 0.7, FRONT_TOES + 0.25, ws + 0.6, "paw"),
+         box(0.2, 0.65, 0.0, 0.5, FRONT_TOES, FRONT_TOES + 0.25, "paw"),                 # the toes, two blocks
+         box(0.85, 1.3, 0.0, 0.5, FRONT_TOES, FRONT_TOES + 0.25, "paw"))
 
     def leg(side, s):
+        def j(pt):
+            return [s * pt[0], pt[1], pt[2]]
         return [
             {"name": f"thigh_{side}", "parent": "hips", "pivot": at(HIP, s), "cubes": thigh[side]},
-            {"name": f"shin_{side}", "parent": f"thigh_{side}", "pivot": at(KNEE, s), "cubes": shin[side]},
-            {"name": f"foot_{side}", "parent": f"shin_{side}", "pivot": at(HOCK, s), "cubes": foot[side]},
+            {"name": f"shin_{side}", "parent": f"thigh_{side}", "pivot": j(knee), "cubes": shin[side]},
+            {"name": f"foot_{side}", "parent": f"shin_{side}", "pivot": j(hock), "cubes": foot[side]},
             {"name": f"front_upper_{side}", "parent": "chest", "pivot": at(SHOULDER, s), "cubes": upper[side]},
-            {"name": f"front_lower_{side}", "parent": f"front_upper_{side}",
-             "pivot": [s * elbow[0], elbow[1], z_of(elbow[2])], "cubes": lower[side]},
-            {"name": f"front_paw_{side}", "parent": f"front_lower_{side}", "pivot": at(WRIST, s), "cubes": paw[side]},
+            {"name": f"front_lower_{side}", "parent": f"front_upper_{side}", "pivot": j(elbow), "cubes": lower[side]},
+            {"name": f"front_paw_{side}", "parent": f"front_lower_{side}", "pivot": j(wrist), "cubes": paw[side]},
         ]
 
     def ear(side, s):
@@ -468,8 +487,8 @@ def workshop_look():
 # The legs are solved in the body's side plane (every body turn here is a pitch, so the turns of a leg's pieces add
 # up): the toe is put on its spot, the foot turned heel up as asked, the two pieces above it bent to reach.
 CENTRE = (5.5, 1.5)                # the body's middle (up, z): it rises, falls and pitches about here
-HIND_TOE = z_of(6.0)               # the toes' ends at rest (z)
-FRONT_TOE = z_of(2.8)
+HIND_TOE = z_of(HIND_TOES)              # the toes' ends at rest (z)
+FRONT_TOE = z_of(FRONT_TOES)
 LEGS = {   # leg: (the bone it hangs from, its three pieces, which way its middle joint bends: +1 forward, -1 back)
     "hind_left": ("hips", ("thigh_left", "shin_left", "foot_left"), 1, HIND_TOE),
     "hind_right": ("hips", ("thigh_right", "shin_right", "foot_right"), 1, HIND_TOE),
@@ -616,23 +635,32 @@ def _rest(t):
 #   speed px a second, len seconds a stride; front and hind: (lands at u, planted share, the toes' z as they land)
 #   pitch, height, hunch: the body's pitch (+ nose down, about the shoulders: the rump rises), its rise and the back's
 #     hunch through the stride, as (u, value) keys joined in a smooth loop
-#   ears (least laid back, more in the air); lift: how high the paws swing; trail: how far behind the hips the hind
-#     toes trail in the flight; push: the hind heels' rise as they push off; lead: one side ahead of the other (u);
-#     reach: how far past their landing spot the front paws stretch in the flight; tuck: where the front paws
-#     pass under the chest as they come off (px behind the spot they left)
-# (measured, 2026-11-28: the hind legs above the foot are short, 5.85 px, so the hips must be low over the feet as they
-# land and rise as they push, the toes left far behind the hips at the end; the rump high all through, as first made,
-# had the leg straight at landing and folding as it pushed)
-HOP = {"speed": 28.0, "len": 0.6, "front": (0.0, 0.24, -4.4), "hind": (0.30, 0.34, -0.2),
+#   ears (least laid back, more in the air); push: the hind heels' rise as they push off; lead: one side ahead (u)
+#   front_air, hind_air: the legs in the air, as (share of the swing, (the three pieces' directions)) keys: each
+#     direction in degrees from straight down, + toward the head, against the body. Hind: the heel thrown up as the
+#     toes leave (the long foot must clear the ground), trailing in one line, then folded under the rump, the foot
+#     level, on the way forward. Front: tucked under the chest, then reaching.
+# Two lessons, both measured (2026-11-28). The hips must be low over the hind feet as they land, the legs folded, and
+# rise as they push (the rump high all through had the legs straight at landing and folding at the push). And a leg in
+# the air is not steered to a spot: solving it to a moving toe spot took it through its folded-up point and spun its
+# joints (up to 147 degrees a tick, after four retimings); in the air the joints just fold and stretch, from the pose
+# the leg left the ground in to the pose it lands in, as a real leg does. Planted feet are still solved to their spots.
+HOP = {"speed": 28.0, "len": 0.7, "front": (0.0, 0.21, -5.0), "hind": (0.30, 0.30, -1.6),
        "pitch": [(0.0, 14.0), (0.14, 19.0), (0.3, 13.0), (0.58, 24.0), (0.72, 10.0), (0.86, -2.0)],
        "height": [(0.0, -0.5), (0.14, -0.6), (0.32, -1.0), (0.58, 0.4), (0.72, 0.9), (0.88, 0.8)],
        "hunch": [(0.05, 2.0), (0.28, 9.0), (0.6, -2.0), (0.82, -5.0)],
-       "ears": (12.0, 30.0), "lift": 1.4, "trail": 8.5, "push": 50.0, "lead": 0.03, "reach": 1.2, "tuck": -0.6}
-RUN = {"speed": 64.0, "len": 0.44, "front": (0.0, 0.12, -4.4), "hind": (0.22, 0.18, -0.5),
-       "pitch": [(0.0, 8.0), (0.12, 11.0), (0.22, 8.0), (0.4, 15.0), (0.55, 5.0), (0.8, -3.0)],
-       "height": [(0.0, -0.7), (0.12, -0.9), (0.24, -1.2), (0.4, -0.2), (0.55, 0.2), (0.82, 0.3)],
+       "ears": (12.0, 30.0), "push": 60.0, "lead": 0.03,
+       "front_air": [(0.3, (-25.0, 45.0, 20.0)), (0.75, (45.0, 55.0, 70.0))],
+       "hind_air": [(0.25, (-50.0, -95.0, -15.0)), (0.45, (-60.0, -72.0, -75.0)), (0.62, (0.0, -112.0, -30.0)),
+                    (0.8, (45.0, -115.0, 72.0))]}
+RUN = {"speed": 64.0, "len": 0.6, "front": (0.0, 0.12, -5.0), "hind": (0.22, 0.18, -1.8),
+       "pitch": [(0.0, 8.0), (0.12, 11.0), (0.22, 8.0), (0.4, 18.0), (0.55, 5.0), (0.8, -3.0)],
+       "height": [(0.0, -0.7), (0.12, -0.9), (0.24, -1.2), (0.4, 0.3), (0.55, 0.5), (0.82, 0.3)],
        "hunch": [(0.05, 3.0), (0.22, 11.0), (0.45, 0.0), (0.8, -6.0)],
-       "ears": (48.0, 24.0), "lift": 0.7, "trail": 10.0, "push": 55.0, "lead": 0.07, "reach": 0.8, "tuck": 1.5}
+       "ears": (48.0, 24.0), "push": 60.0, "lead": 0.07,
+       "front_air": [(0.3, (-40.0, 35.0, 10.0)), (0.72, (58.0, 64.0, 78.0))],
+       "hind_air": [(0.25, (-55.0, -98.0, -20.0)), (0.45, (-68.0, -78.0, -82.0)), (0.62, (0.0, -115.0, -35.0)),
+                    (0.8, (50.0, -118.0, 75.0))]}
 SHOULDERS = -0.5                   # the bound pitches about here (z): the rump rises as the hind feet push
 
 
@@ -653,13 +681,8 @@ def _loop(u, keys):
     return keys[0][1]
 
 
-def _swing(u, lands, share):
-    """A foot's phase: (planted 0..1, None) while it is down, (None, in the air 0..1) while it swings."""
-    ph = (u - lands) % 1.0
-    return (ph / share, None) if ph < share else (None, (ph - share) / (1.0 - share))
-
-
-def _bound(u, g):
+def _trunk(u, g):
+    """The body's own bones at u of the stride (no legs)."""
     pitch, dy, hunch = _loop(u, g["pitch"]), _loop(u, g["height"]), _loop(u, g["hunch"])
     air = 0.5 - 0.5 * math.cos(2.0 * math.pi * (u - 0.92))                          # the ears and tail, a beat late
     p = {}
@@ -670,35 +693,48 @@ def _bound(u, g):
     _ears(p, back=g["ears"][0] + g["ears"][1] * air, left=(0.0, 3.0), right=(0.0, 3.0), fold=6.0 + 10.0 * air)
     _nose(p, 0.0)
     p["tail"] = {"rotation": [8.0 + 26.0 * air, 0.0, 0.0]}
-    go = g["speed"] * g["len"]                                                      # px a stride
-    hip = _fk(p, "hips")
-    hip_z = vadd(hip[0], mat_vec(hip[1], vsub(_by()["thigh_left"]["pivot"], _by()["hips"]["pivot"])))[2]
+    return p
+
+
+def _turns(leg, dirs):
+    """A leg's three joint turns for its pieces pointing the ways given (degrees from down, + to the head, against
+    the bone the leg hangs from)."""
+    _, (b1, b2, b3), _, toe_z = LEGS[leg]
+    p1, p2, p3 = (_by()[b]["pivot"] for b in (b1, b2, b3))
+    rest = (_angle(p2[1] - p1[1], p2[2] - p1[2]), _angle(p3[1] - p2[1], p3[2] - p2[2]), _angle(-p3[1], toe_z - p3[2]))
+    r = [-(d - r0) for d, r0 in zip(dirs, rest)]                                     # each piece's own turn
+    return [r[0], r[1] - r[0], r[2] - r[1]]
+
+
+def _planted(u, g, leg, lands, share, z0, down, heel):
+    """A planted leg's three joint turns at u (down: 0 as it lands to 1 as it leaves)."""
+    p = _trunk(u, g)
+    _leg(p, leg, 0.0, z0 + g["speed"] * g["len"] * share * down, heel=heel)
+    return [p[b]["rotation"][0] for b in LEGS[leg][1]]
+
+
+def _bound(u, g):
+    p = _trunk(u, g)
     for leg in LEGS:
         side = g["lead"] if leg.endswith("left") else -g["lead"]
-        if leg.startswith("front"):
-            lands, share, z0 = g["front"]
-            down, up = _swing(u, lands + 0.5 * side, share)
-            off = z0 + go * share
-            if up is None:
-                _leg(p, leg, 0.0, z0 + (off - z0) * down, heel=24.0 * max(0.0, down - 0.6) / 0.4)
-            else:
-                z = spline(up, [(0.0, off), (0.25, off + g["tuck"]), (0.7, z0 - g["reach"]), (1.0, z0)], start=go * (1 - share))
-                y = spline(up, [(0.0, 0.0), (0.25, g["lift"]), (0.7, 2.0 + dy), (0.9, 1.2), (1.0, 0.0)])
-                heel = spline(up, [(0.0, 24.0), (0.25, 30.0), (0.7, 25.0), (0.92, 4.0), (1.0, 0.0)])
-                _leg(p, leg, y, z, heel=heel)
-        else:
-            lands, share, z0 = g["hind"]
-            down, up = _swing(u, lands + 0.2 * side, share)
-            off = z0 + go * share
-            if up is None:
-                _leg(p, leg, 0.0, z0 + (off - z0) * down, heel=g["push"] * ease(max(0.0, down - 0.35) / 0.65))
-            else:
-                back = hip_z + g["trail"]
-                z = spline(up, [(0.0, off), (0.35, back), (0.5, back - 1.0), (0.8, z0 + 2.5), (1.0, z0)],
-                           start=go * (1 - share))
-                y = spline(up, [(0.0, 0.0), (0.35, 2.8 + dy), (0.5, 2.6 + dy), (0.8, 0.8), (1.0, 0.0)])
-                heel = spline(up, [(0.0, g["push"]), (0.35, 150.0), (0.55, 125.0), (0.86, 18.0), (1.0, 0.0)])
-                _leg(p, leg, y, z, heel=heel)
+        front = leg.startswith("front")
+        lands, share, z0 = g["front"] if front else g["hind"]
+        lands += (0.5 if front else 0.2) * side
+        push = 24.0 if front else g["push"]
+        ph = (u - lands) % 1.0
+        if ph < share:
+            down = ph / share
+            heel = push * (max(0.0, down - 0.6) / 0.4 if front else ease(max(0.0, down - 0.35) / 0.65))
+            _leg(p, leg, 0.0, z0 + g["speed"] * g["len"] * share * down, heel=heel)
+            continue
+        up = (ph - share) / (1.0 - share)
+        keys = [(0.0, _planted(lands + share, g, leg, lands, share, z0, 1.0, push))]
+        keys += [(k, _turns(leg, dirs)) for k, dirs in g["front_air" if front else "hind_air"]]
+        keys.append((1.0, _planted(lands, g, leg, lands, share, z0, 0.0, 0.0)))
+        for i in range(1, len(keys)):                                                # no key the long way round
+            keys[i] = (keys[i][0], [b + _near(a - b) for a, b in zip(keys[i][1], keys[i - 1][1])])
+        for j, bone in enumerate(LEGS[leg][1]):
+            p[bone] = {"rotation": [spline(up, [(k, v[j]) for k, v in keys]), 0.0, 0.0]}
     return p
 
 
@@ -707,8 +743,20 @@ def _clip(name, length, pose_at, steps, loop=True):
     return clip(length, pose_at, steps, loop=loop)
 
 
+def _unwrap(made):
+    """Each joint's turns written so no two frames next to each other are over half a turn apart (the game goes
+    straight from one frame's number to the next: 350 after -5 would spin the joint right round)."""
+    for chans in made["bones"].values():
+        keys, last = chans.get("rotation"), None
+        for t in sorted(keys or (), key=float):
+            if last is not None:
+                keys[t] = [round(b + _near(a - b), 3) for a, b in zip(keys[t], last)]
+            last = keys[t]
+    return made
+
+
 def _bound_clip(name, g, steps):
-    out = _clip(name, g["len"], lambda t: _bound((t / g["len"]) % 1.0, g), steps)
+    out = _unwrap(_clip(name, g["len"], lambda t: _bound((t / g["len"]) % 1.0, g), steps))
     out["timeline"] = {"0": f"stride {g['speed']:.3f}"}
     return out
 
@@ -717,8 +765,8 @@ def clips():
     return {
         "idle": _clip("idle", IDLE_LEN, _idle, 80),
         "rest": _clip("rest", REST_LEN, _rest, 80),
-        "hop": _bound_clip("hop", HOP, 24),
-        "run": _bound_clip("run", RUN, 22),
+        "hop": _bound_clip("hop", HOP, 28),
+        "run": _bound_clip("run", RUN, 24),
     }
 
 
