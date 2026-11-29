@@ -1,6 +1,6 @@
 # Handoff Card: Synchronized Play-Wrestling Duets (Engine + Lion Cubs + Otters)
 
-- **Status:** Steps 1 & 2 complete on `neon/studio`; **Steps 3 & 4 handed off to Claude** (per user, 2026-11-28)
+- **Status:** Steps 1 & 2 complete on `neon/studio`; **Step 3 built by Claude 2026-11-28** (`claude/otter-duets`: `otter_rear_spar` and `otter_roll_tangle`, 0 flagged, `docs/plans/motion-studio-phase3.md`, "Step 3"); step 4 next (Claude)
 - **Branch:** `neon/studio` (`C:\Ant Mod\neon-studio`)
 - **Mod & IDs:** `framework` (`entity/body/Duets.java`) + `savanna` (`antcolonies:lion_cub`, `antcolonies:otter`)
 

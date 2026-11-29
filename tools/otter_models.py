@@ -26,7 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from model_parts import (cube, pitch, mix, shade, paint_faces, png, geo, animations, clip,  # noqa: E402
                          write_assets, euler, mat_mul, mat_vec, vadd, vsub, block_moves, write_block_moves)
-from motion_kit import two_bone, stride, ease, pulse, ramp, spline  # noqa: E402
+from motion_kit import two_bone, stride, ease, pulse, ramp, spline, stage_note  # noqa: E402
 
 # --- workshop sliders (editable live in tools/workshop.py serve otter) -----------------------------------------------
 BODY_EXTRA = 6.4        # +0.40 blocks added in the sleek torso (0.0 -> 2.2 blocks, 6.4 -> 2.6 blocks!)
@@ -2535,6 +2535,472 @@ def _clip_exit_water_up():
     )
 
 
+# --- DUETS: two otters playing one move on one stage (2026-11-28; Neon's play-duets plan step 3, docs/handoff/
+# play-duets.md). Each duet is two clips, one an otter, each carrying its "stage root t x z yaw" note (motion_kit
+# stage_note): where that otter stands on the shared stage and which way it faces, a game tick at a time (sixteenths of
+# a block; A starts at +z facing -z, B at -z facing +z, yaw degrees + left). Tools: tools/duets.py bakes the game's
+# table, clip_check.py --duet checks the pair together. Inspired by real Cape clawless otters, which play-fight a lot:
+# rearing chest to chest, batting and pushing with their forepaws, mouthing faces and necks with open mouths, rolling
+# over and over (animals are fun first: the numbers are my picks, not measured). Never two mirrored clones: B answers A
+# a few ticks late, with its own moves.
+DUET_GAP = 44.0        # px between the two at the start and end: their idle noses (20.9 px ahead each) 2.2 px apart
+SPAR_LEN = IDLE_LEN    # 3.60 s: the idle's own loop, so the breathing under it starts and ends on the idle's frame
+SPAR_IN = 8.5          # px each steps in while rearing (reared noses then 0.8 px apart, chins up on a swat)
+SPAR_MEET = (15.2, 2.9)  # a paw clash: the paws' height (px) and how far each wrist stays short of the middle (px)
+FEET = ("leg_fl", "leg_fr", "leg_bl", "leg_br")
+
+
+def _travel(t, legs):
+    """How far an otter has gone forward (px) at t: legs ((t0, t1, px), ...) eased one after another."""
+    s = 0.0
+    for t0, t1, d in legs:
+        s += d * ease(max(0.0, min(1.0, (t - t0) / (t1 - t0))))
+    return s
+
+
+def _foot_on_stage(t, travel, windows, zr, lift=1.6):
+    """One foot while its otter travels travel(t) px forward: (local z, sole height). Planted it holds its place on the
+    stage (so it drifts back under a body going on: 0 px slide), over each (t0, t1) window it lifts and comes down on
+    its rest place zr."""
+    land = travel(0.0)
+    for t0, t1 in windows:
+        if t < t0:
+            break
+        if t <= t1:
+            u = (t - t0) / (t1 - t0)
+            z0 = zr + travel(t0) - land
+            return z0 + (zr - z0) * ease(u), lift * math.sin(math.pi * u)
+        land = travel(t1)
+    return zr + travel(t) - land, 0.0
+
+
+def _socket(p, pref):
+    """A leg's shoulder or hip socket under pose p (model px)."""
+    info = _rig()["legs"][pref]
+    par_p, par_m = _fk_bone(p, info["parent"])
+    by = _rig()["by"]
+    return vadd(par_p, mat_vec(par_m, vsub(by[f"{pref}_1"]["pivot"], by[info["parent"]]["pivot"])))
+
+
+def _on_bone(p, bone, q):
+    """Where a point q of the model at rest (model px) is under pose p (it moves with bone)."""
+    piv, m = _fk_bone(p, bone)
+    return vadd(piv, mat_vec(m, vsub(q, _rig()["by"][bone]["pivot"])))
+
+
+def _plant_feet(p, t, travel, steps, skip=()):
+    for pref in FEET:
+        if pref not in skip:
+            z, y = _foot_on_stage(t, travel, steps.get(pref, ()), _rig()["legs"][pref]["w_rest"][2])
+            _solve_leg(p, pref, y, z, -14.0 * min(1.0, y / 1.6))
+
+
+def _rear_spine(p, k, sway=0.0, lean=0.0, crouch=0.0):
+    """The play rear's body on pose p: k 0 standing .. 1 up on the hind legs and tail (the play_rear clip's own spine),
+    sway an S down the noodle spine (waist one way, ribs back, chest the first way again: the front end swings sideways
+    and comes back parallel; the hips, which carry the planted hind feet, never turn), lean a forward lunge from the
+    reared pose, crouch a duck low over the front feet."""
+    pos = p["body"]["position"]
+    p["body"]["position"] = [pos[0], pos[1] - 1.15 * k - 0.5 * crouch, pos[2] + 1.5 * k - 1.2 * lean - 0.8 * crouch]
+    _add_rot(p, "body", [-10.0 * k + 4.0 * lean + 3.0 * crouch, 0.0, 0.0])
+    _add_rot(p, "hips", [10.0 * k - 3.0 * lean, 0.0, 0.0])
+    _add_rot(p, "waist", [-18.0 * k + 7.0 * lean - 2.0 * crouch, sway, 0.4 * sway])
+    _add_rot(p, "ribs", [-16.0 * k + 6.0 * lean - 2.0 * crouch, -1.8 * sway, -0.3 * sway])
+    _add_rot(p, "chest", [-10.0 * k + 5.0 * lean + 2.0 * crouch, 0.9 * sway, 0.0])
+    # the head kept on the partner: the neck takes back most of the rear's tilt and the S's swing
+    _add_rot(p, "neck", [16.0 * k + 6.0 * lean + 20.0 * crouch, -0.5 * sway, 0.0])
+    _add_rot(p, "head", [30.0 * k - 4.0 * lean + 2.0 * crouch, -0.3 * sway, 0.25 * sway])
+
+
+def _rear_tail(p, k, w, lift=0.0):
+    """The tail as the third leg of the tripod while reared (on the ground, never under it), a lazy wave in it."""
+    _set_tail(p, lambda i: ((12.0 if i == 0 else 7.0 if i == 1 else 2.5) + 1.0 * math.sin(w - 0.3 * i)) * k
+              + 1.4 * math.sin(0.5 * w - 0.35 * i) * (1.0 - k) + lift * (i == 0),
+              lambda i: (3.0 + i) * math.sin(w - 0.5 * i) * k + (2.2 + 0.9 * i) * math.sin(0.5 * w - 0.45 * i) * (1 - k))
+
+
+# the rear spar's two parts: when each rises, steps in, swats, ducks or lunges, drops and steps back (s)
+SPAR = {
+    "a": {"up": (0.70, 1.10), "in": (0.74, 1.12), "down": (2.92, 3.24), "out": (2.94, 3.28),
+          "steps": {"leg_bl": ((0.80, 1.00), (3.12, 3.30)), "leg_br": ((0.96, 1.16), (2.96, 3.14), (3.30, 3.46)),
+                    "leg_fl": ((0.70, 3.24),), "leg_fr": ((0.70, 3.24),)},
+          "poke": 0.30, "lunge": 2.56, "sway": 0.0},
+    # B dodges the lunge: down onto its front feet while it scoots back the way it came, in one quick shuffle
+    "b": {"up": (0.85, 1.25), "in": (0.88, 1.26), "down": (2.36, 2.62), "out": (2.34, 2.62),
+          "steps": {"leg_br": ((0.94, 1.12), (2.36, 2.52), (2.66, 2.82)), "leg_bl": ((1.08, 1.28), (2.48, 2.64)),
+                    "leg_fl": ((0.85, 2.62),), "leg_fr": ((0.85, 2.62),)},
+          "duck": 2.38, "sway": math.pi},
+}
+# the swats, (time, paw): call and answer, each meeting the other's paw over the middle (A's left meets B's right)
+SPAR_SWATS = {
+    "a": ((1.33, "leg_fl"), (1.80, "leg_fr"), (2.21, "leg_fl")),
+    "b": ((1.36, "leg_fr"), (1.77, "leg_fl"), (2.24, "leg_fr")),
+}
+
+
+def _spar_rise(t, me):
+    (u0, u1), (d0, d1) = SPAR[me]["up"], SPAR[me]["down"]
+    return ease(ramp(t, ((0.0, 0.0), (u0, 0.0), (u1, 1.0), (d0, 1.0), (d1, 0.0), (SPAR_LEN, 0.0))))
+
+
+def _spar_travel(t, me):
+    (i0, i1), (o0, o1) = SPAR[me]["in"], SPAR[me]["out"]
+    return _travel(t, ((i0, i1, SPAR_IN), (o0, o1, -SPAR_IN)))
+
+
+def _spar_path(me):
+    """The spar's stage track for A ('a') or B ('b'): straight in and out along the line between them."""
+    if me == "a":
+        return lambda t: (0.0, DUET_GAP / 2.0 - _spar_travel(t, "a"), 0.0)
+    return lambda t: (0.0, -DUET_GAP / 2.0 + _spar_travel(t, "b"), 180.0)
+
+
+def _spar_pose(t, me):
+    L = SPAR_LEN
+    other = "b" if me == "a" else "a"
+    cfg = SPAR[me]
+    p = _idle_pose(t)                                  # breathing and blinks under it; the idle's frame at both ends
+    k = _spar_rise(t, me)
+    w = 2.0 * math.pi * t / 0.9
+    play = pulse(t, cfg["up"][0], 0.30, cfg["down"][0] - cfg["up"][0] - 0.30, 0.30)
+    sway = 6.0 * math.sin(w + cfg["sway"]) * play
+    lean = 0.6 * pulse(t, cfg.get("lunge", 99.0), 0.14, 0.14, 0.26)   # a mock bite over the ducked head
+    duck = pulse(t, cfg.get("duck", 99.0), 0.14, 0.26, 0.30)
+    poke = pulse(t, cfg.get("poke", 99.0), 0.18, 0.10, 0.20)
+    flinch = pulse(t, 0.42, 0.08, 0.06, 0.24) if me == "b" else 0.0
+    # the look: a nose poke stretches the neck forward, the other flinches its head back a little
+    _add_rot(p, "neck", [9.0 * poke - 6.0 * flinch, -0.35 * p["neck"]["rotation"][1], 0.0])
+    _add_rot(p, "head", [-7.0 * poke + 4.0 * flinch, -0.65 * p["head"]["rotation"][1], 0.0])
+    p["body"]["position"][2] -= 1.0 * poke
+    swat = max((pulse(t, ts - 0.12, 0.12, 0.05, 0.16) for ts, _ in SPAR_SWATS[me]), default=0.0)
+    _add_rot(p, "neck", [-9.0 * swat, 0.0, 0.0])         # chin up out of the way as it swats
+    _add_rot(p, "head", [5.0 * swat, 0.0, 0.0])
+    _rear_spine(p, k, sway, lean, duck)
+    _rear_tail(p, k, w)
+    # the face: a play gape with the mouth open, ears forward, whiskers forward (swept back on a touch)
+    gape = play * (20.0 + 7.0 * (0.5 + 0.5 * math.sin(2.0 * w))) + 10.0 * lean + 4.0 * poke
+    p["jaw"] = {"rotation": [gape, 0.0, 0.0]}
+    p["tongue"] = {"rotation": [-5.0 * play, 0.0, 0.0]}
+    _set_whiskers(p, 6.0 * play - 22.0 * max(poke, flinch, lean, duck), 6.0 * play - 22.0 * max(poke, flinch, lean, duck))
+    _set_ears(p, -6.0 * play - 10.0 * duck + 4.0 * poke, 4.0 * play)
+    trav = lambda u: _spar_travel(u, me)  # noqa: E731
+    # the front legs: planted when down, up in a guard in front of the chest when reared, a swat reaching out
+    if k > 0.0:
+        here, there = _spar_path(me)(t), _spar_path(other)(t)
+        mid_z = 0.5 * (here[1] + there[1])
+        for pref in ("leg_fl", "leg_fr"):
+            sock = _socket(p, pref)
+            paw_h = _rig()["legs"][pref]["paw_h"]           # every height here is the sole's (_solve_leg's)
+            guard_y = sock[1] - 3.0 - paw_h + 1.2 * math.sin(w * 2.0 + (pref == "leg_fr") * math.pi)
+            guard_z = sock[2] - 4.0
+            reach, ty, tz = 0.0, guard_y, guard_z
+            for ts, paw in SPAR_SWATS[me]:
+                if paw != pref:
+                    continue
+                sw = pulse(t, ts - 0.12, 0.12, 0.05, 0.16)
+                if sw <= 0.0:
+                    continue
+                # the wrist stops SPAR_MEET[1] short of the middle: the two paws meet over it
+                gz = (mid_z + SPAR_MEET[1] - here[1]) if me == "a" else (here[1] - mid_z + SPAR_MEET[1])
+                gy = SPAR_MEET[0] - paw_h
+                reach, ty, tz = sw, guard_y + (gy - guard_y) * sw, guard_z + (gz - guard_z) * sw
+            # the paw over the other's head in the lunge
+            if lean > 0.0:
+                ty, tz = ty + 1.5 * lean, tz - 3.0 * lean
+            low = 1.0 - k                                   # on the way up or down: from the ground to the guard
+            fz, fy = _foot_on_stage(t, trav, cfg["steps"].get(pref, ()), _rig()["legs"][pref]["w_rest"][2])
+            ty, tz = ty * k + fy * low, tz * k + fz * low
+            # elbows splayed out from the chest while the paws are up (folded straight back they press into it)
+            _solve_leg(p, pref, ty, tz, 40.0 * k + 20.0 * reach, pole=[0.0, -0.6, 1.0], roll_z=1.8 * _leg_roll(pref) * k)
+        _plant_feet(p, t, trav, cfg["steps"], skip=("leg_fl", "leg_fr"))
+    else:
+        _plant_feet(p, t, trav, cfg["steps"])
+    return p
+
+
+def _clip_spar(me):
+    out = clip(SPAR_LEN, lambda t: _spar_pose(t, me), round(SPAR_LEN * 20), loop=False)
+    out["timeline"] = {"0.0": stage_note(SPAR_LEN, _spar_path(me))}
+    return out
+
+
+# --- the roll and tangle (4.0 s, dry ground): A nose-bumps B's shoulder, B flops belly up and wriggles, A drapes its
+# neck over and nibbles at B's throat while B's paws push its snout away, B rolls back up and tips A over onto its side,
+# A corkscrews up again turned to lie beside B. B stands at the middle facing stage +x (its left side to A).
+TANGLE_LEN = 4.0
+TANGLE_B = (-4.0, -20.0)      # B's feet on the stage (it faces +x)
+TANGLE_A_X = 8.0              # A comes in square to B's shoulder
+TANGLE_A = ((0.20, 0.48, 7.0),)                     # A's scoot in (px forward); it drapes by reaching down, not in
+TANGLE_SHOVE = (2.40, 2.84, 9.0)                     # px A is shoved back as B rolls up under it
+TANGLE_TURN = (2.95, 3.55, 90.0)                     # A's corkscrew turns it this far left (to face as B does)
+
+
+def _box_corners(bone):
+    out = []
+    for c in _rig()["by"][bone].get("cubes", []):
+        o, s = c["origin"], c["size"]
+        out += [[o[0] + s[0] * i, o[1] + s[1] * j, o[2] + s[2] * k] for i in (0, 1) for j in (0, 1) for k in (0, 1)]
+    return out
+
+
+def _box_points(bone, n=3):
+    """Points over the surface of a bone's boxes at rest (each face an n x n grid), for finding the nearest skin."""
+    out = []
+    for c in _rig()["by"][bone].get("cubes", []):
+        o, sz = c["origin"], c["size"]
+        g = [i / (n - 1) for i in range(n)]
+        for ax in range(3):
+            for side in (0.0, 1.0):
+                for u in g:
+                    for v in g:
+                        q = [0.0, 0.0, 0.0]
+                        a1, a2 = [a for a in range(3) if a != ax]
+                        q[ax], q[a1], q[a2] = o[ax] + sz[ax] * side, o[a1] + sz[a1] * u, o[a2] + sz[a2] * v
+                        out.append(q)
+    return out
+
+
+def _floor(p):
+    """Nothing under the ground: raises the body if any box (legs too) dips below it."""
+    lo = _lowest(p, legs=True)
+    if lo < 0.02:
+        p["body"]["position"][1] += 0.02 - lo
+
+
+def _lowest(p, legs=False):
+    """The lowest corner of the otter's boxes under pose p (its legs left out unless legs)."""
+    lo = 1e9
+    for name, b in _rig()["by"].items():
+        if name.startswith("leg_") and not legs:
+            continue
+        cs = _box_corners(name)
+        if cs:
+            piv, m = _fk_bone(p, name)
+            pv = b["pivot"]
+            lo = min(lo, min(piv[1] + sum(m[1][i] * (q[i] - pv[i]) for i in range(3)) for q in cs))
+    return lo
+
+
+def _ground(p, k=1.0, clear=0.08, legs=False):
+    """Lets a rolled body down (or up) onto the ground: its lowest box (legs too, if legs) clear by `clear` px, eased in
+    by k."""
+    p["body"]["position"][1] += k * (clear - _lowest(p, legs))
+
+
+def _paw_mid(pref):
+    cs = _box_corners(f"{pref}_paw")
+    return [sum(q[i] for q in cs) / len(cs) for i in range(3)]
+
+
+def _reach(p, knobs, bone, point, target, rounds=7, step=24.0):
+    """Turns the knobs ((bone, axis, lo, hi), ...: degrees added to the pose's own turn) one at a time, halving the
+    step each round, so the point (model px at rest, on bone) comes as near the target as the joints allow: a small
+    search, not a solver, for a limb or a neck whose parent is rolled (the leg solver works only in the side plane)."""
+    base = {b: list(p.setdefault(b, {}).get("rotation", [0.0, 0.0, 0.0])) for b, _, _, _ in knobs}
+    for b in base:
+        p[b]["rotation"] = list(base[b])
+    add = [0.0] * len(knobs)
+
+    def miss():
+        q = _on_bone(p, bone, point)
+        return sum((q[i] - target[i]) ** 2 for i in range(3))
+
+    best = miss()
+    for _ in range(rounds):
+        for n, (b, ax, lo, hi) in enumerate(knobs):
+            for d in (step, -step):
+                v = max(lo, min(hi, add[n] + d))
+                if v == add[n]:
+                    continue
+                old = add[n]
+                add[n] = v
+                p[b]["rotation"][ax] = base[b][ax] + v
+                m = miss()
+                if m < best:
+                    best = m
+                    break
+                add[n] = old
+                p[b]["rotation"][ax] = base[b][ax] + old
+        step *= 0.5
+    return math.sqrt(best)
+
+
+def _tangle_path(me):
+    if me == "b":
+        return lambda t: (TANGLE_B[0], TANGLE_B[1], 90.0)
+
+    def a(t):
+        s = _travel(t, TANGLE_A) - _travel(t, (TANGLE_SHOVE,))
+        z0 = TANGLE_B[1] + 4.7 + 0.6 + 20.9 + TANGLE_A[0][2]   # its nose 0.6 px off B's flank after the scoot
+        t0, t1, turn = TANGLE_TURN
+        return TANGLE_A_X, z0 - s, turn * ease(max(0.0, min(1.0, (t - t0) / (t1 - t0))))
+    return a
+
+
+def _to_local(me, t, q_stage):
+    """A stage point (x, y, z) into this otter's own model frame at t."""
+    x, z, yaw = _tangle_path(me)(t)
+    d, left = (math.sin(math.radians(yaw)), -math.cos(math.radians(yaw))), (math.cos(math.radians(yaw)),
+                                                                          math.sin(math.radians(yaw)))
+    dx, dz = q_stage[0] - x, q_stage[2] - z
+    return [dx * left[0] + dz * left[1], q_stage[1], -(dx * d[0] + dz * d[1])]
+
+
+def _to_stage(me, t, q):
+    x, z, yaw = _tangle_path(me)(t)
+    d, left = (math.sin(math.radians(yaw)), -math.cos(math.radians(yaw))), (math.cos(math.radians(yaw)),
+                                                                          math.sin(math.radians(yaw)))
+    return [x + d[0] * -q[2] + left[0] * q[0], q[1], z + d[1] * -q[2] + left[1] * q[0]]
+
+
+def _tangle_b(t, reach=True):
+    """B: looks round at A, flops onto its back, wriggles and paddles, pushes A's snout away with a forepaw, rolls back
+    up the way it went down, gives a little shake."""
+    L = TANGLE_LEN
+    p = _idle_pose(t * IDLE_LEN / L)
+    look = pulse(t, 0.28, 0.20, 0.30, 0.25)
+    roll = -186.0 * ease(ramp(t, ((0.0, 0.0), (0.80, 0.0), (1.24, 1.0), (2.50, 1.0), (2.96, 0.0), (L, 0.0))))
+    up = min(1.0, abs(roll) / 60.0)                     # how far its legs are off the ground (0 standing)
+    wig_env = pulse(t, 1.20, 0.10, 1.05, 0.15)
+    wig = wig_env * math.sin(2.0 * math.pi * (t - 1.20) * 1.6)
+    shake = pulse(t, 2.98, 0.08, 0.30, 0.20) * math.sin(2.0 * math.pi * (t - 2.98) * 4.0)
+    _add_rot(p, "neck", [0.0, 24.0 * look - 0.35 * p["neck"]["rotation"][1], 0.0])
+    _add_rot(p, "head", [0.0, 14.0 * look - 0.65 * p["head"]["rotation"][1], 6.0 * look])
+    # the roll: the whole body turns about its long line, the neck and head turned back a little so the face keeps
+    # toward A; on its back a goofy S-wriggle down the spine
+    _add_rot(p, "body", [0.0, 5.0 * wig, roll + 6.0 * wig])
+    _add_rot(p, "waist", [0.0, 7.0 * wig, 0.0])
+    _add_rot(p, "ribs", [0.0, -9.0 * wig, 0.0])
+    _add_rot(p, "chest", [0.0, 5.0 * wig + 6.0 * shake, 4.0 * shake])
+    _add_rot(p, "neck", [-10.0 * up, -4.0 * wig + 8.0 * shake, -0.30 * roll])
+    _add_rot(p, "head", [-6.0 * up, 10.0 * shake, -0.15 * roll + 6.0 * shake])
+    p["jaw"] = {"rotation": [8.0 * up + 14.0 * pulse(t, 1.95, 0.10, 0.25, 0.15), 0.0, 0.0]}
+    _set_whiskers(p, 5.0 * up, 5.0 * up)
+    _set_ears(p, 4.0 * look - 6.0 * up, 4.0 * up)
+    # the tail: curled up off the ground toward the belly while on its back, a lazy wave
+    _set_tail(p, lambda i: -10.0 * up * (1.0 if i < 3 else 0.6) + 1.4 * math.sin(2.0 * math.pi * t / 1.2 - 0.35 * i),
+              lambda i: (2.2 + 0.9 * i) * math.sin(2.0 * math.pi * t / 1.2 - 0.45 * i) + 8.0 * wig)
+    # the legs: planted standing; paddling in the air on its back (front paws batting, hind feet kicking)
+    _plant_feet(p, t, lambda u: 0.0, {})
+    if up > 0.0:
+        tuck = pulse(t, 2.40, 0.14, 0.36, 0.14)          # paws folded in to roll back up
+        pad = math.sin(2.0 * math.pi * (t - 1.2) * 2.6) * (1.0 - tuck)
+        kick = math.sin(2.0 * math.pi * (t - 1.2) * 3.2) * (1.0 - tuck)
+        air = {
+            "leg_fl": ([-70.0 + 14.0 * pad, 0.0, 18.0], [62.0, 0.0, 0.0], [30.0, 0.0, 0.0]),
+            "leg_fr": ([-62.0 - 8.0 * pad, 0.0, 14.0], [58.0, 0.0, 0.0], [28.0, 0.0, 0.0]),   # over its own chest
+            "leg_bl": ([-36.0 + 18.0 * kick, 0.0, 12.0], [44.0 - 10.0 * kick, 0.0, 0.0], [26.0, 0.0, 0.0]),
+            "leg_br": ([-30.0 - 18.0 * kick, 0.0, -12.0], [40.0 + 10.0 * kick, 0.0, 0.0], [24.0, 0.0, 0.0]),
+        }
+        folded = {"leg_fl": ([-20.0, 0.0, 6.0], [100.0, 0.0, 0.0], [40.0, 0.0, 0.0]),
+                  "leg_fr": ([-20.0, 0.0, -6.0], [100.0, 0.0, 0.0], [40.0, 0.0, 0.0]),
+                  "leg_bl": ([40.0, 0.0, 6.0], [-60.0, 0.0, 0.0], [50.0, 0.0, 0.0]),
+                  "leg_br": ([40.0, 0.0, -6.0], [-60.0, 0.0, 0.0], [50.0, 0.0, 0.0])}
+        for pref, (r1, r2, r3) in air.items():
+            for bone, r, f in zip((f"{pref}_1", f"{pref}_2", f"{pref}_paw"), (r1, r2, r3), folded[pref]):
+                r = [r[i] * (1.0 - tuck) + f[i] * tuck for i in range(3)]
+                was = p[bone]["rotation"]
+                p[bone]["rotation"] = [was[i] * (1.0 - up) + r[i] * up for i in range(3)]
+    # the push: its right forepaw (on A's side while it lies on its back) set against A's snout, shoving it up and away
+    push = pulse(t, 1.92, 0.14, 0.22, 0.20)
+    if reach and push > 0.0:
+        pa = _tangle_a(t)
+        snout = _to_stage("a", t, _on_bone(pa, "head", [0.0, 8.6, -18.2]))
+        tgt = _to_local("b", t, [snout[0], snout[1] - TANGLE_PAW_OUT, snout[2]])
+        here = _on_bone(p, "leg_fr_paw", _paw_mid("leg_fr"))
+        goal = [here[i] + (tgt[i] - here[i]) * push for i in range(3)]
+        _reach(p, (("leg_fr_1", 0, -80, 80), ("leg_fr_1", 2, -60, 60), ("leg_fr_2", 0, -70, 70)),
+               "leg_fr_paw", _paw_mid("leg_fr"), goal)
+    if up > 0.0:
+        _ground(p, up)
+        _floor(p)
+    return p
+
+
+def _tangle_a(t):
+    """A: scoots in low, bumps B's shoulder with its nose, creeps in low and arches its neck over B's throat to nibble,
+    its snout pushed up and away, tipped over onto its side as B rolls up and shoved back, corkscrews up again turned
+    to lie the way B faces."""
+    L = TANGLE_LEN
+    p = _idle_pose(t * IDLE_LEN / L)
+    _add_rot(p, "neck", [0.0, -0.35 * p["neck"]["rotation"][1], 0.0])
+    _add_rot(p, "head", [0.0, -0.65 * p["head"]["rotation"][1], 0.0])
+    crouch = pulse(t, 0.14, 0.08, 0.08, 0.14)                     # gathered low for the scoot
+    hop = math.sin(math.pi * max(0.0, min(1.0, (t - 0.24) / 0.22))) if 0.24 <= t <= 0.46 else 0.0
+    bump = pulse(t, 0.52, 0.12, 0.06, 0.18)
+    drape = pulse(t, 1.00, 0.40, 1.08, 0.24)                    # low over B, neck arched down to its throat
+    nib_env = pulse(t, 1.50, 0.10, 0.80, 0.12)
+    nib = nib_env * (0.5 + 0.5 * math.sin(2.0 * math.pi * (t - 1.50) * 3.0))
+    pushed = pulse(t, 2.06, 0.12, 0.20, 0.18)
+    side = 78.0 * ease(ramp(t, ((0.0, 0.0), (2.54, 0.0), (2.84, 1.0), (3.00, 1.0), (3.52, 0.0), (L, 0.0))))
+    up = ease(min(1.0, side / 78.0))                        # its legs leave the ground as it tips
+    flail = math.sin(2.0 * math.pi * (t - 2.6) * 3.0) * pulse(t, 2.6, 0.1, 0.7, 0.2)
+    pos = p["body"]["position"]
+    p["body"]["position"] = [pos[0], pos[1] - 1.2 * crouch + 1.0 * hop - 1.6 * drape, pos[2] + 0.6 * crouch]
+    _add_rot(p, "body", [3.0 * crouch - 4.0 * hop + 5.0 * drape, 0.0, side])
+    # the S down the spine as it drapes (the hips, on the planted hind feet, kept straight)
+    _add_rot(p, "waist", [2.0 * crouch - 3.0 * drape, 5.0 * drape, 0.0])
+    _add_rot(p, "ribs", [-4.0 * drape, -9.0 * drape, 0.0])
+    _add_rot(p, "chest", [3.0 * drape, 6.0 * drape + 10.0 * flail * up, 0.0])
+    _add_rot(p, "neck", [6.0 * crouch + 12.0 * bump + 8.0 * drape - 18.0 * pushed + 4.0 * nib - 20.0 * up,
+                         -4.0 * drape, 0.0])
+    _add_rot(p, "head", [-4.0 * crouch - 8.0 * bump + 4.0 * drape - 10.0 * pushed + 3.0 * nib - 10.0 * up,
+                         10.0 * drape, 8.0 * drape])
+    p["jaw"] = {"rotation": [8.0 * bump + 6.0 * drape + 18.0 * nib + 16.0 * pushed + 14.0 * up, 0.0, 0.0]}
+    _set_whiskers(p, 6.0 - 40.0 * max(bump, drape), 6.0 - 40.0 * max(bump, drape))
+    _set_ears(p, 6.0 * crouch - 6.0 * drape - 10.0 * up, 3.0 * drape)
+    _set_lids(p, 0.5 * pushed)
+    _set_tail(p, lambda i: 1.4 * math.sin(2.0 * math.pi * t / 1.2 - 0.35 * i) + 4.0 * hop - 10.0 * up * (i < 3),
+              lambda i: (2.2 + 0.9 * i) * math.sin(2.0 * math.pi * t / 1.2 - 0.45 * i) + 6.0 * drape)
+    # the feet: the scoot a hop (all four up together); off the ground from the shove till it stands again
+    trav = lambda u: _travel(u, TANGLE_A)  # noqa: E731
+    steps = {"leg_fl": ((0.26, 0.44), (2.40, 3.54)),
+             "leg_fr": ((0.24, 0.44), (2.40, 3.54)),
+             "leg_bl": ((0.26, 0.46), (2.42, 3.56)),
+             "leg_br": ((0.28, 0.46), (2.42, 3.56))}
+    _plant_feet(p, t, trav, steps)
+    if up > 0.0:
+        air = {
+            "leg_fl": ([-40.0 + 16.0 * flail, 0.0, -14.0], [50.0, 0.0, 0.0], [24.0, 0.0, 0.0]),   # splayed out
+            "leg_fr": ([-34.0 - 16.0 * flail, 0.0, 14.0], [46.0, 0.0, 0.0], [22.0, 0.0, 0.0]),
+            "leg_bl": ([-26.0 + 14.0 * flail, 0.0, -10.0], [36.0, 0.0, 0.0], [22.0, 0.0, 0.0]),
+            "leg_br": ([-20.0 - 14.0 * flail, 0.0, 10.0], [32.0, 0.0, 0.0], [20.0, 0.0, 0.0]),
+        }
+        for pref, rs in air.items():
+            for bone, r in zip((f"{pref}_1", f"{pref}_2", f"{pref}_paw"), rs):
+                was = p[bone]["rotation"]
+                p[bone]["rotation"] = [was[i] * (1.0 - up) + r[i] * up for i in range(3)]
+        _ground(p, up)
+        _floor(p)
+    # the nibble: the nose brought to the nearest of B's neck, a little out from it (B's body as it lies, its paw left
+    # out)
+    if drape > 0.0:
+        pb = _tangle_b(t, reach=False)
+        root = _to_stage("a", t, _fk_bone(p, "neck")[0])
+        near = min((_to_stage("b", t, _on_bone(pb, bone, q)) for bone in ("neck",) for q in _box_points(bone)),
+                   key=lambda q: sum((q[i] - root[i]) ** 2 for i in range(3)))
+        out = [root[i] - near[i] for i in range(3)]
+        n = math.sqrt(sum(c * c for c in out)) or 1.0
+        tgt = _to_local("a", t, [near[i] + out[i] / n * TANGLE_NIB_OUT for i in range(3)])
+        nose = [0.0, 12.4, -20.9]
+        here = _on_bone(p, "nose", nose)
+        k = drape * (1.0 - 0.6 * pushed) * (1.0 - up)
+        goal = [here[i] + (tgt[i] - here[i]) * k for i in range(3)]
+        _reach(p, (("neck", 0, -40, 50), ("neck", 1, -30, 30), ("head", 0, -30, 40)), "nose", nose, goal)
+    return p
+
+
+TANGLE_PAW_OUT = 1.2          # px under A's snout the pushing paw's middle stays (the paw's own thickness)
+TANGLE_NIB_OUT = 0.0          # px the nibbling nose stays above B's throat (a play nibble, not a bite)
+
+
+def _clip_tangle(me):
+    fn = (lambda t: _tangle_a(t)) if me == "a" else (lambda t: _tangle_b(t))
+    out = clip(TANGLE_LEN, fn, round(TANGLE_LEN * 20), loop=False)
+    out["timeline"] = {"0.0": stage_note(TANGLE_LEN, _tangle_path(me))}
+    return out
+
+
 def move_specs():
     """The otter's moves for the shared move file (assets/antcolonies/block_moves/otter.json)."""
     return [
@@ -2590,6 +3056,10 @@ def clips():
         "dive_in_1000":     _clip_dive_in(),
         "exit_water_1000":  _clip_exit_water(),
         "exit_water_up_1000": _clip_exit_water_up(),
+        "duet_rear_a":      _clip_spar("a"),
+        "duet_rear_b":      _clip_spar("b"),
+        "duet_tangle_a":    _clip_tangle("a"),
+        "duet_tangle_b":    _clip_tangle("b"),
     }
 
 
