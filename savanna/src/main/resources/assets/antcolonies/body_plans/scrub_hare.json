@@ -1,197 +1,325 @@
 {
-  "model": "scrub_hare",
-  "about": "The scrub hare's body plan (the Animal Maker Engine, upright four legs; its own pieces: sitting on its long hind feet, and the bound). 0.81 blocks nose to tail, 0.84 to the ear tips, at its real size (16 px a block). Read by tools/clip_check.py, tools/body_plan.py and the game.",
-  "family": "upright_four_legs",
-  "root": "root",
-  "forebody": "chest",
-  "head": {
-    "bone": "head",
-    "jaws": [
-      "jaw"
-    ]
-  },
-  "chain": [
-    "head",
-    "neck",
-    "chest",
-    "hips",
-    "tail"
+ "model": "scrub_hare",
+ "about": "The scrub hare's body plan (the Animal Maker Engine, upright four legs; its own pieces: sitting on its long hind feet, and the bound). 0.81 blocks nose to tail, 0.84 to the ear tips, at its real size (16 px a block). Read by tools/clip_check.py, tools/body_plan.py and the game.",
+ "family": "upright_four_legs",
+ "root": "root",
+ "forebody": "chest",
+ "head": {
+  "bone": "head",
+  "jaws": [
+   "jaw"
+  ]
+ },
+ "chain": [
+  "head",
+  "neck",
+  "chest",
+  "hips",
+  "tail"
+ ],
+ "legs": {
+  "l1": [
+   "front_upper_left",
+   "front_lower_left",
+   "front_paw_left"
   ],
-  "legs": {
-    "l1": [
-      "front_upper_left",
-      "front_lower_left",
-      "front_paw_left"
-    ],
-    "r1": [
-      "front_upper_right",
-      "front_lower_right",
-      "front_paw_right"
-    ],
-    "l2": [
-      "thigh_left",
-      "shin_left",
-      "foot_left"
-    ],
-    "r2": [
-      "thigh_right",
-      "shin_right",
-      "foot_right"
-    ]
+  "r1": [
+   "front_upper_right",
+   "front_lower_right",
+   "front_paw_right"
+  ],
+  "l2": [
+   "thigh_left",
+   "shin_left",
+   "foot_left"
+  ],
+  "r2": [
+   "thigh_right",
+   "shin_right",
+   "foot_right"
+  ]
+ },
+ "bones": {
+  "root": "root",
+  "hips": "hips",
+  "chest": "chest",
+  "neck": "neck",
+  "head": "head",
+  "jaw": "jaw",
+  "nose": "nose",
+  "whiskers_left": "whiskers_left",
+  "whiskers_right": "whiskers_right",
+  "ear_left": "ear_left",
+  "ear_left_tip": "ear_left_tip",
+  "ear_right": "ear_right",
+  "ear_right_tip": "ear_right_tip",
+  "tail": "tail",
+  "thigh_left": "thigh_left",
+  "shin_left": "shin_left",
+  "foot_left": "foot_left",
+  "front_upper_left": "front_upper_left",
+  "front_lower_left": "front_lower_left",
+  "front_paw_left": "front_paw_left",
+  "thigh_right": "thigh_right",
+  "shin_right": "shin_right",
+  "foot_right": "foot_right",
+  "front_upper_right": "front_upper_right",
+  "front_lower_right": "front_lower_right",
+  "front_paw_right": "front_paw_right"
+ },
+ "checks": {
+  "about": "Offline checks for tools/clip_check.py; the numbers are the hare maker's (tools/scrub_hare_models.py). The blend is my pick until the hare has its Java.",
+  "px": 0.0625,
+  "blend": 4,
+  "feet_parts": [
+   "paw",
+   "foot"
+  ],
+  "feet_free": [
+   "hop",
+   "run",
+   "wash",
+   "death",
+   "duet_snatched",
+   "dead",
+   "stop",
+   "jink_*",
+   "turn_*",
+   "sit_up",
+   "scratch_*"
+  ],
+  "tuck_ok": [
+   "rest",
+   "hop",
+   "run",
+   "flat",
+   "death",
+   "duet_snatched",
+   "dead",
+   "stop",
+   "jink_*"
+  ],
+  "body_bones": [
+   "hips",
+   "chest"
+  ],
+  "walks": {
+   "hop": 28.0,
+   "run": 64.0
   },
-  "bones": {
-    "root": "root",
-    "hips": "hips",
-    "chest": "chest",
-    "neck": "neck",
-    "head": "head",
-    "jaw": "jaw",
-    "nose": "nose",
-    "whiskers_left": "whiskers_left",
-    "whiskers_right": "whiskers_right",
-    "ear_left": "ear_left",
-    "ear_left_tip": "ear_left_tip",
-    "ear_right": "ear_right",
-    "ear_right_tip": "ear_right_tip",
-    "tail": "tail",
-    "thigh_left": "thigh_left",
-    "shin_left": "shin_left",
-    "foot_left": "foot_left",
-    "front_upper_left": "front_upper_left",
-    "front_lower_left": "front_lower_left",
-    "front_paw_left": "front_paw_left",
-    "thigh_right": "thigh_right",
-    "shin_right": "shin_right",
-    "foot_right": "foot_right",
-    "front_upper_right": "front_upper_right",
-    "front_lower_right": "front_lower_right",
-    "front_paw_right": "front_paw_right"
-  },
-  "checks": {
-    "about": "Offline checks for tools/clip_check.py; the numbers are the hare maker's (tools/scrub_hare_models.py). The blend is my pick until the hare has its Java.",
-    "px": 0.0625,
-    "blend": 4,
-    "feet_parts": [
-      "paw",
-      "foot"
-    ],
-    "feet_free": [
-      "hop",
-      "run",
-      "wash",
-      "death",
-      "duet_snatched",
-      "dead"
-    ],
-    "tuck_ok": [
-      "rest",
-      "hop",
-      "run",
-      "flat",
-      "death",
-      "duet_snatched",
-      "dead"
-    ],
-    "body_bones": [
-      "hips",
-      "chest"
-    ],
-    "walks": {
-      "hop": 28.0,
-      "run": 64.0
-    },
-    "switches": [
-      [
-        "idle",
-        "hop"
-      ],
-      [
-        "hop",
-        "idle"
-      ],
-      [
-        "hop",
-        "run"
-      ],
-      [
-        "run",
-        "hop"
-      ],
-      [
-        "idle",
-        "rest"
-      ],
-      [
-        "rest",
-        "idle"
-      ],
-      [
-        "idle",
-        "run"
-      ],
-      [
-        "idle",
-        "graze"
-      ],
-      [
-        "graze",
-        "idle"
-      ],
-      [
-        "hop",
-        "graze"
-      ],
-      [
-        "graze",
-        "hop"
-      ],
-      [
-        "idle",
-        "wash"
-      ],
-      [
-        "wash",
-        "idle"
-      ],
-      [
-        "rest",
-        "flat"
-      ],
-      [
-        "flat",
-        "rest"
-      ],
-      [
-        "flat",
-        "run"
-      ],
-      [
-        "idle",
-        "death"
-      ],
-      [
-        "hop",
-        "death"
-      ],
-      [
-        "run",
-        "death"
-      ],
-      [
-        "graze",
-        "run"
-      ]
-    ],
-    "feet_up_ok": {
-      "hop": "*",
-      "run": "*",
-      "wash": [
-        "l1",
-        "r1"
-      ],
-      "death": "*",
-      "duet_snatched": "*",
-      "dead": "*"
-    }
+  "switches": [
+   [
+    "idle",
+    "hop"
+   ],
+   [
+    "hop",
+    "run"
+   ],
+   [
+    "run",
+    "hop"
+   ],
+   [
+    "idle",
+    "rest"
+   ],
+   [
+    "rest",
+    "idle"
+   ],
+   [
+    "idle",
+    "run"
+   ],
+   [
+    "idle",
+    "graze"
+   ],
+   [
+    "graze",
+    "idle"
+   ],
+   [
+    "graze",
+    "hop"
+   ],
+   [
+    "idle",
+    "wash"
+   ],
+   [
+    "wash",
+    "idle"
+   ],
+   [
+    "rest",
+    "flat"
+   ],
+   [
+    "flat",
+    "rest"
+   ],
+   [
+    "flat",
+    "run"
+   ],
+   [
+    "idle",
+    "death"
+   ],
+   [
+    "hop",
+    "death"
+   ],
+   [
+    "run",
+    "death"
+   ],
+   [
+    "graze",
+    "run"
+   ],
+   [
+    "hop",
+    "stop"
+   ],
+   [
+    "stop",
+    "idle"
+   ],
+   [
+    "stop",
+    "graze"
+   ],
+   [
+    "stop",
+    "hop"
+   ],
+   [
+    "stop",
+    "run"
+   ],
+   [
+    "stop",
+    "sit_up"
+   ],
+   [
+    "stop",
+    "turn_*"
+   ],
+   [
+    "jink_left",
+    "jink_right"
+   ],
+   [
+    "jink_right",
+    "jink_left"
+   ],
+   [
+    "idle",
+    "turn_*"
+   ],
+   [
+    "turn_*",
+    "idle"
+   ],
+   [
+    "turn_left",
+    "turn_right"
+   ],
+   [
+    "turn_right",
+    "turn_left"
+   ],
+   [
+    "turn_*",
+    "hop"
+   ],
+   [
+    "turn_*",
+    "run"
+   ],
+   [
+    "idle",
+    "sit_up"
+   ],
+   [
+    "sit_up",
+    "idle"
+   ],
+   [
+    "sit_up",
+    "run"
+   ],
+   [
+    "idle",
+    "scratch_*"
+   ],
+   [
+    "scratch_*",
+    "idle"
+   ]
+  ],
+  "feet_up_ok": {
+   "hop": "*",
+   "run": "*",
+   "wash": [
+    "l1",
+    "r1"
+   ],
+   "death": "*",
+   "duet_snatched": "*",
+   "dead": "*",
+   "stop": "*",
+   "jink_*": "*",
+   "turn_*": "*",
+   "sit_up": [
+    "l1",
+    "r1"
+   ],
+   "scratch_left": [
+    "l2"
+   ],
+   "scratch_right": [
+    "r2"
+   ]
   }
+ },
+ "gaits": {
+  "about": "The game's gaits (the hare in the game, 2026-11-28; my picks): it forages in its hop (made for 1.75 blocks a second, played for 1.6) and bolts in its run (made for 4, played up to 7.2, its bound quicker); drawn running from 2.8 blocks a second. 'change' to stop (the linked session's clips, 2026-11-28): the hop is left for its stop 4 ticks before its stride ends, in its flight, so the blend lands on the stop's first frame (the hop's own first).",
+  "order": [
+   "hop",
+   "run"
+  ],
+  "hop": {
+   "min": 0.5,
+   "max": 1.6,
+   "change": {
+    "run": 0.08,
+    "stop": 0.5
+   }
+  },
+  "run": {
+   "from": 45.0,
+   "min": 0.6,
+   "max": 1.8,
+   "change": {
+    "hop": 0.53
+   }
+  }
+ },
+ "turns": {
+  "about": "The jinks (2026-11-28): the run's turns that carry themselves (framework Turns, as the lioness's), each a stride of the run turning 'angle' degrees in its flight, made to start at the run's first frame (0); the game hands the hare its heading from each clip's arc note. The chase plays them for its zigzag; a bend of 'from' degrees or more in a run is one too (my pick). Turning on the spot (turn_left, turn_right) is a clip of its own from idle, not a gait's turn.",
+  "from": 30,
+  "run": {
+   "angle": 45,
+   "left": {
+    "jink_left": 0.0
+   },
+   "right": {
+    "jink_right": 0.0
+   }
+  }
+ }
 }

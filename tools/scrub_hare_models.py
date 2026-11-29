@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from model_parts import (animations, clip, euler, face_clashes, geo, hash3, mat_mul, mat_vec, paint_faces,   # noqa: E402
                          png, rot_cube, vadd, vsub, world_point, write_assets)
-from motion_kit import ease, pulse, spline   # noqa: E402
+from motion_kit import TurnPath, arc_note, ease, path_note, pulse, spline, travel   # noqa: E402
 
 LENGTH = 13.0
 TEXELS = 2                                # texture pixels a model pixel: one a hare pixel
@@ -958,6 +958,11 @@ def clips():
         "flat": _clip("flat", FLAT_LEN, _flat, 80),
         "death": _unwrap(_clip("death", DEATH_LEN, _death, 32, loop="hold")),
         **_catch_clips(),
+        "stop": _stop_clip(),
+        "jink_left": _jink_clip(1), "jink_right": _jink_clip(-1),
+        "turn_left": _spot_turn_clip(1), "turn_right": _spot_turn_clip(-1),
+        "sit_up": _clip("sit_up", SIT_UP_LEN, _sit_up, 72, loop=False),
+        "scratch_left": _scratch_clip(1), "scratch_right": _scratch_clip(-1),
     }
 
 
@@ -967,6 +972,329 @@ def _catch_clips():
     import eagle_hare_duet as duet
     _NOW[0] = "duet_snatched"
     return {"duet_snatched": duet.hare_clip(), "dead": duet.hare_dead_clip()}
+
+
+# --- the rest of the clips (2026-11-28): the stop, the jinks, the turns on the spot, sitting up, the scratch ---------
+# One rule for every turn (my pick): the heading turns only while all four feet are off the ground, so no planted foot
+# is ever turned under the body (the legs are solved in the body's side plane, as above). A turn that carries the hare
+# has its way in an "arc root" note (motion_kit.arc_note: the game hands the hare its heading from it, as it does the
+# lioness's), the stop its braking in a "path root" note (the game moves it so far, a tick at a time). Each is played
+# once and starts and ends on the first frame of the clip it comes from or goes to (the hop's, the run's, idle's), so
+# the blends into and out of them have nothing to close; the game leaves a gait for one in its flight, all four feet
+# up (the plan's gaits.hop.change and turns). Nothing above is changed for them: the eagle's duet uses those.
+def _mix(a, b, f):
+    """Two poses mixed bone by bone (f 0: a, 1: b), each angle the short way round."""
+    out = {}
+    for bone in set(a) | set(b):
+        ca, cb = a.get(bone, {}), b.get(bone, {})
+        out[bone] = {}
+        for ch in set(ca) | set(cb):
+            va, vb = ca.get(ch, [0.0, 0.0, 0.0]), cb.get(ch, [0.0, 0.0, 0.0])
+            turn = ch == "rotation"
+            out[bone][ch] = [x + (_near(y - x) if turn else y - x) * f for x, y in zip(va, vb)]
+    return out
+
+
+def _lean(pose, roll, height):
+    """The whole body, as posed, leaned (+ roll: the top to the left) about a line along it `height` px up."""
+    root = pose["root"]
+    c = [0.0, height, 0.0]
+    r = euler([0.0, 0.0, roll])
+    pose["root"] = {"position": vadd(mat_vec(r, root["position"]), vsub(c, mat_vec(r, c))),
+                    "rotation": [root["rotation"][0], root["rotation"][1], roll]}
+
+
+def _solved(pose, leg, y, z, heel=0.0):
+    """A leg's three joint turns with its toe end put at (y, z) under a pose of the body (the pose is not changed)."""
+    q = dict(pose)
+    _leg(q, leg, y, z, heel)
+    return [q[b]["rotation"][0] for b in LEGS[leg][1]]
+
+
+def _set(pose, leg, turns):
+    for b, r in zip(LEGS[leg][1], turns):
+        pose[b] = {"rotation": [r, 0.0, 0.0]}
+
+
+def _phase(g, leg):
+    """A leg's timing in a bound, as _bound times it: (lands at u, its planted share, the toes' z as it lands, push)."""
+    side = g["lead"] if leg.endswith("left") else -g["lead"]
+    front = leg.startswith("front")
+    lands, share, z0 = g["front"] if front else g["hind"]
+    return lands + (0.5 if front else 0.2) * side, share, z0, (24.0 if front else g["push"])
+
+
+def _swing_keys(g, leg, landing):
+    """A leg's joint turns through its swing in a bound (up 0 to 1, as _bound swings it), landing in `landing`."""
+    lands, share, z0, push = _phase(g, leg)
+    keys = [(0.0, _planted(lands + share, g, leg, lands, share, z0, 1.0, push))]
+    keys += [(k, _turns(leg, dirs)) for k, dirs in g["front_air" if leg.startswith("front") else "hind_air"]]
+    keys.append((1.0, landing))
+    for i in range(1, len(keys)):
+        keys[i] = (keys[i][0], [b + _near(a - b) for a, b in zip(keys[i][1], keys[i - 1][1])])
+    return keys
+
+
+# The stop (a hare hopping about pulls up and sits, ears up, to listen): it starts on the hop's first frame (the front
+# paws coming down, the hind feet in the air), the hop's own moves going on under it for a moment so it takes the hop's
+# speed; it brakes low over its front paws, the hind feet swing on and land on their places for sitting, the body
+# rocks back up onto its haunches a little past sitting, each front paw takes a small step up to its place, the ears
+# come up and forward and the nose starts working; it ends on idle's first pose. The game leaves the hop for it 4 ticks
+# before the hop's stride ends (in its flight: the plan's gaits.hop.change.stop).
+STOP_LEN = 0.85
+STOP_BRAKE = 0.13      # from the hop's speed to still (s): it goes on 1.8 px, half its speed's worth
+STOP_INTO = 0.12       # the hop's own moves go on under the stop's this long (s)
+# the body (s, the bound's pitch, height, hunch), after the hop's own at 0: braking low over the front paws, the hind
+# feet landing under the rump, rocking back up, a touch past sitting, then sitting as in idle
+STOP_TRUNK = [(0.1, 19.0, -0.85, 5.0), (0.21, 12.0, -0.95, 7.0), (0.36, 2.0, -0.35, 2.0), (0.5, -1.5, 0.0, -0.5),
+              (STOP_LEN, 0.0, -0.05, 0.0)]
+STOP_STEPS = {"front_left": (0.34, 0.5), "front_right": (0.44, 0.6)}     # each front paw's step up to its place (s)
+
+
+def _stop_gone(t):
+    """How far the stop has gone on (px): the hop's speed eased to still (before 0, the hop's own)."""
+    return HOP["speed"] * t if t < 0.0 else travel(t, HOP["speed"], 0.0, 0.0, 0.0, STOP_BRAKE)
+
+
+def _stop_trunk(t):
+    """The stop's own body, head, ears and tail (no legs)."""
+    keys = [(0.0, _loop(0.0, HOP["pitch"]), _loop(0.0, HOP["height"]), _loop(0.0, HOP["hunch"]))] + STOP_TRUNK
+    pitch, dy, hunch = (spline(t, [(k[0], k[i]) for k in keys]) for i in (1, 2, 3))
+    g = ease(min(1.0, max(0.0, (t - 0.12) / 0.5)))           # the bound's carriage giving way to sitting's
+    air0 = 0.5 - 0.5 * math.cos(2.0 * math.pi * -0.92)         # the hop's ears and tail as its front paws land
+    prick = pulse(t, 0.3, 0.15, 0.1, 0.3)                      # the ears up and forward as it sits: it listens
+    p = {}
+    _body(p, dy=dy, pitch=pitch + 0.4 * hunch, flex=hunch, about=SHOULDERS)
+    p["hips"] = {"rotation": [-0.6 * hunch, 0.0, 0.0]}
+    p["neck"] = {"rotation": [-0.45 * pitch - 0.3 * hunch, 0.0, 0.0]}
+    p["head"] = {"rotation": [-0.35 * pitch - 0.1 * hunch + 3.0 * (1.0 - g), 0.0, 0.0]}
+    _ears(p, back=(HOP["ears"][0] + HOP["ears"][1] * air0) * (1.0 - g) - 8.0 * prick,
+          left=(12.0 * prick, 3.0 * (1.0 - g)), right=(12.0 * prick, 3.0 * (1.0 - g)), fold=(6.0 + 10.0 * air0) * (1.0 - g))
+    _nose(p, 0.4 * math.sin(2.0 * math.pi * 8.0 * (t - STOP_LEN)) * pulse(t, 0.4, 0.15, 0.1, 0.2))
+    p["tail"] = {"rotation": [(8.0 + 26.0 * air0) * (1.0 - g), 0.0, 0.0]}
+    return p
+
+
+def _stop_own(t):
+    """The stop's own pose: its body, and its hind legs swinging on as the hop swings them to land where it sits."""
+    p = _stop_trunk(t)
+    for leg in ("hind_left", "hind_right"):
+        lands, share, _, _ = _phase(HOP, leg)
+        down = lands * HOP["len"]
+        if t < down:
+            land = _solved(_stop_trunk(down), leg, 0.0, LEGS[leg][3])
+            keys = _swing_keys(HOP, leg, land)
+            up = ((t / HOP["len"] - lands - share) % 1.0) / (1.0 - share)
+            _set(p, leg, [spline(up, [(k, v[j]) for k, v in keys]) for j in range(3)])
+    return p
+
+
+def _stop(t):
+    """The stop (one pose): the hop going on, mixed over into the stop's own, its planted feet on their places."""
+    hop = _bound((t / HOP["len"]) % 1.0, HOP)
+    p = _mix(hop, _stop_own(t), ease(min(1.0, t / STOP_INTO)))
+    gone = _stop_gone(t)
+    for leg in LEGS:
+        lands, _, z0, _ = _phase(HOP, leg)
+        if leg.startswith("hind"):
+            if t >= lands * HOP["len"]:
+                _leg(p, leg, 0.0, LEGS[leg][3])
+            continue
+        down = (lands if lands < 0.5 else lands - 1.0) * HOP["len"]      # when it lands (s): the right a hair before 0
+        if t < down:
+            for b in LEGS[leg][1]:
+                p[b] = hop[b]                                              # (still in the air, as the hop has it)
+            continue
+        a, b = STOP_STEPS[leg]
+        k = ease(min(1.0, max(0.0, (t - a) / (b - a))))
+        arc = math.sin(math.pi * k) ** 2         # (set down gently: the leg is near straight on its place, where a
+        z_from = z0 + _stop_gone(min(t, a)) - _stop_gone(down)   # hair of height turns its elbow a lot)
+        _leg(p, leg, 0.5 * arc, z_from + (LEGS[leg][3] - z_from) * k, heel=15.0 * arc)
+    return p
+
+
+def _stop_clip():
+    out = _unwrap(_clip("stop", STOP_LEN, _stop, 34, loop="hold"))
+    out["timeline"] = {"0": path_note(STOP_LEN, _stop_gone)}
+    return out
+
+
+# The jinks (a hare chased zigzags, cutting aside so suddenly a dog or a jackal overshoots): one stride of the run with
+# its heading turned in the flight, the head looking into the turn first and the tail trailing, the body leaning in,
+# the white tail thrown up as it turns. Starts and ends on the run's first frame; the game plays one from the run's
+# flight (the plan's turns.run) and back to back for a zigzag.
+JINK = 45.0                     # the degrees a jink turns (my pick: two the other way round make a zigzag of 90)
+JINK_TURN = (0.42, 0.85)        # the share of the stride its heading turns over: the hind feet off to before the
+                                # front paws come down
+JINK_LEAN = 16.0                # the lean into it at its sharpest (degrees, my pick)
+JINK_BOW = {"neck": 4.0, "head": 7.0, "tail": -5.0}   # how far along the curve each piece looks (px, + ahead)
+
+
+def _jink_path(side):
+    way = RUN["speed"] * RUN["len"]
+    return TurnPath(side * JINK, JINK_TURN[0] * way, JINK_TURN[1] * way)
+
+
+def _jink(u, side):
+    """A jink at u of its stride (side +1 to the left, -1 to the right)."""
+    path = _jink_path(side)
+    s = RUN["speed"] * RUN["len"] * u
+    p = _bound(u, RUN)
+    h = path.heading(s)
+    look = {k: path.heading(max(0.0, s + b)) - h for k, b in JINK_BOW.items()}
+    x = min(1.0, max(0.0, (s - path.s0) / (path.s1 - path.s0)))
+    sharp = 4.0 * x * (1.0 - x)                                    # 0 going straight, 1 at the turn's sharpest
+    p["neck"]["rotation"][1] = -look["neck"]                        # (a bone's own turn to the left is negative)
+    p["head"]["rotation"][1] = -(look["head"] - look["neck"])
+    p["tail"]["rotation"][0] += 16.0 * sharp
+    p["tail"]["rotation"][1] = -look["tail"]
+    _lean(p, side * JINK_LEAN * sharp, CENTRE[0] + p["root"]["position"][1])
+    return p
+
+
+def _jink_clip(side):
+    name = "jink_left" if side > 0 else "jink_right"
+    # (48 keys, twice the run's: between the run's 24 the game's straight blend of each joint lets a planted toe drift
+    # 0.1 to 0.25 px a tick; at 48 it holds to 0.001)
+    out = _unwrap(_clip(name, RUN["len"], lambda t: _jink(t / RUN["len"], side), 48, loop="hold"))
+    out["timeline"] = {"0": arc_note(RUN["len"], _jink_path(side), RUN["speed"])}
+    return out
+
+
+# Turning on the spot (a hare sitting turns itself round in small hops): one little hop round, the head looking the new
+# way first, the heading turned while all four feet are up, landing front paws first; the game hops again for more.
+# Starts and ends on idle's first pose. The body pitches about the ground under its middle (the root kept at the
+# animal's own place across), so the game's turning of the animal and the clip's agree.
+SPOT_TURN = 45.0                # the degrees one hop round turns (my pick)
+SPOT_LEN = 0.75
+SPOT_AIR = (0.21, 0.45)         # the heading turns over these seconds, all four feet off the ground
+# (s, height, pitch + nose down, the back's hunch): idle's, gathered, the front up first as it pushes off, the top of
+# the little hop, the front paws down, the hind feet down taking its weight, idle's again
+SPOT_TRUNK = [(0.0, -0.05, 0.0, 0.0), (0.13, -0.5, 3.0, 3.0), (0.2, 0.1, -5.0, 0.0), (0.33, 1.05, 0.0, -1.5),
+              (0.46, 0.15, 5.0, 1.0), (0.55, -0.45, 2.0, 3.0), (SPOT_LEN, -0.05, 0.0, 0.0)]
+SPOT_FEET = {"front": (0.14, 0.46, 1.4, 12.0), "hind": (0.2, 0.5, 1.3, 18.0)}   # each pair off and down (s), its
+                                                                                # toes' lift (px), its push on the toes
+
+
+def _spot_heading(t, side):
+    a, b = SPOT_AIR
+    return side * SPOT_TURN * ease(min(1.0, max(0.0, (t - a) / (b - a))))
+
+
+def _spot_turn(t, side):
+    """Turning on the spot at t (side +1 to the left, -1 to the right)."""
+    dy, pitch, flex = (spline(t, [(k[0], k[i]) for k in SPOT_TRUNK]) for i in (1, 2, 3))
+    h = _spot_heading(t, side)
+    neck = _spot_heading(t + 0.08, side) - h
+    head = _spot_heading(t + 0.15, side) - h - neck
+    hop = pulse(t, 0.08, 0.12, 0.3, 0.2)                          # the ears back and the tail up for the hop
+    p = {"root": {"position": [0.0, dy, 0.0], "rotation": [pitch, 0.0, 0.0]}, "chest": {"rotation": [flex, 0.0, 0.0]}}
+    p["neck"] = {"rotation": [-0.4 * pitch, -neck, 0.0]}
+    p["head"] = {"rotation": [-0.3 * pitch, -head, 0.0]}
+    _ears(p, back=14.0 * hop, left=(0.0, 3.0 * hop), right=(0.0, 3.0 * hop), fold=5.0 * hop)
+    _nose(p, 0.0)
+    p["tail"] = {"rotation": [12.0 * hop, 0.0, 0.0]}
+    for leg in LEGS:
+        front = leg.startswith("front")
+        off, on, lift, push = SPOT_FEET["front" if front else "hind"]
+        k = min(1.0, max(0.0, (t - off) / (on - off)))
+        arc = math.sin(math.pi * k)
+        if t < off:
+            heel = push * ease(min(1.0, max(0.0, (t - off + 0.08) / 0.08)))     # up on its toes as it pushes
+        else:
+            heel = push * (1.0 - ease(k)) + (12.0 * arc if front else 0.0)
+        _leg(p, leg, lift * arc, LEGS[leg][3] + (0.4 if front else -0.3) * arc, heel=heel)
+    return p
+
+
+def _spot_turn_clip(side):
+    name = "turn_left" if side > 0 else "turn_right"
+    out = _unwrap(_clip(name, SPOT_LEN, lambda t: _spot_turn(t, side), 30, loop="hold"))
+    out["timeline"] = {"0": "arc root " + " ".join(f"{k / 20:.4f} 0.000 0.000 {_spot_heading(k / 20, side):.3f}"
+                                                   for k in range(round(SPOT_LEN * 20) + 1))}
+    return out
+
+
+SIT_UP_LEN = 3.6
+
+
+def _sit_up(t):
+    """Sitting up tall to look round (a hare uneasy or curious rises on its haunches, its forepaws off the ground,
+    ears high): up in half a second, once a moment stretching its neck up to see over the grass, the head turning one
+    way then the other, each ear swivelling on its own, the nose busy at the air; then down again. Its hind feet stay
+    flat (up on its toes its long feet stood out like stilts). Starts and ends on idle's first pose."""
+    up = pulse(t, 0.0, 0.55, 2.35, 0.7)
+    tall = pulse(t, 1.1, 0.25, 0.8, 0.3)
+    look = math.sin(2.0 * math.pi * (t - 0.8) / 1.8) * pulse(t, 0.6, 0.3, 1.6, 0.4)
+    hark_l, hark_r = pulse(t, 0.7, 0.15, 0.6, 0.3), pulse(t, 1.9, 0.15, 0.5, 0.3)
+    p = {}
+    _body(p, dy=-0.05 + 0.8 * up + 0.15 * tall, dz=0.3 * up, pitch=-52.0 * up, flex=-6.0 * up, about=z_of(10.5))
+    p["neck"] = {"rotation": [26.0 * up - 10.0 * tall, 22.0 * look, 0.0]}
+    p["head"] = {"rotation": [20.0 * up + 8.0 * tall, 14.0 * look, 4.0 * look]}
+    _ears(p, back=-6.0 * up, left=(32.0 * hark_l, 3.0 * hark_l), right=(32.0 * hark_r, 3.0 * hark_r))
+    _nose(p, 0.7 * up * math.sin(2.0 * math.pi * 7.0 * t))
+    p["tail"] = {"rotation": [0.0, 0.0, 0.0]}
+    for leg in ("hind_left", "hind_right"):
+        _leg(p, leg, 0.0, LEGS[leg][3])
+    # the front paws off the ground, hanging loose under the shoulders, the wrists bent
+    w = ease(min(1.0, up * 1.5))
+    for leg in ("front_left", "front_right"):
+        toe = LEGS[leg][3]
+        sh = _fk(p, LEGS[leg][1][0])[0]
+        hang = (sh[1] - 4.4, sh[2] - 0.9)
+        _leg(p, leg, hang[0] * w, toe + (hang[1] - toe) * w, heel=75.0 * w)
+    return p
+
+
+SCRATCH_LEN = 2.6
+SCRATCH_AT = (8.4, 4.6, 0.9)    # where the scratching toes go: behind the ear (rest place on the head: y up, s back,
+                                # x out to the foot's side)
+SCRATCH_OUT = 16.0              # the leg turned out about the hip, to clear the shoulder and neck (degrees)
+SCRATCH_HOCK = (1.3, 5.5)       # where the hock would sit (y up, s back): low, forward under the belly, so the long
+                                # foot points up to the ear and the thigh reaches forward, as a rabbit's does
+
+
+def _scratch(t, side):
+    """A scratch behind the ear with a hind foot (side +1 the left, -1 the right; a hare grooms often): the weight onto
+    the other three feet, the head turned down and round to the foot, the foot brought forward beside the body, its
+    hock low and the long foot pointing up to the back of the ear, five strokes a second for a second and a half, the
+    ear on that side laid back out of the way; then the foot down again. Starts and ends on idle's first pose."""
+    e = pulse(t, 0.05, 0.4, 1.55, 0.55)
+    rub = math.sin(2.0 * math.pi * 5.0 * (t - 0.45)) * pulse(t, 0.4, 0.1, 1.45, 0.1)
+    p = {}
+    _body(p, dy=-0.2 * e, dz=-0.2 * e, pitch=5.0 * e, flex=4.0 * e)
+    # the head down and round to the foot's side, that ear tipped down to it (a turn to the left is negative)
+    p["neck"] = {"rotation": [20.0 * e, -side * 30.0 * e, side * 18.0 * e]}
+    p["head"] = {"rotation": [10.0 * e + 2.0 * rub, -side * 12.0 * e, side * 14.0 * e]}
+    for ear in ("ear_left", "ear_right"):
+        near = (side > 0) == ear.endswith("left")
+        sign = 1.0 if ear.endswith("left") else -1.0
+        back = (35.0 + 6.0 * rub) * e if near else 12.0 * e
+        p[ear] = {"rotation": [-back, 0.0, sign * (10.0 if near else 0.0) * e]}
+        p[ear + "_tip"] = {"rotation": [-(14.0 if near else 4.0) * e, 0.0, 0.0]}
+    _nose(p, 0.0)
+    p["tail"] = {"rotation": [0.0, 0.0, 0.0]}
+    foot = "hind_left" if side > 0 else "hind_right"
+    for leg in LEGS:
+        if leg != foot:
+            _leg(p, leg, 0.0, LEGS[leg][3])
+    at = _on(p, "head", SCRATCH_AT[0] + 0.5 * rub, SCRATCH_AT[1], side * SCRATCH_AT[2])
+    hock = (SCRATCH_HOCK[0], z_of(SCRATCH_HOCK[1]))
+    flat = math.degrees(math.atan2(1.15, HEEL - HIND_TOES - 0.4))        # the foot at rest, toes below the hock
+    up = math.degrees(math.atan2(at[1] - hock[0], hock[1] - at[2]))      # the foot from the hock up to the ear
+    down = _solved(p, foot, 0.0, LEGS[foot][3])
+    raised = _solved(p, foot, at[1], at[2], heel=-(up + flat))
+    _set(p, foot, [a + _near(b - a) * e for a, b in zip(down, raised)])
+    # the leg swung out past the shoulder: the whole leg turned out about the hip (a lean out at the hip would bring the
+    # toes, above it, in through the shoulder), and leaned out a little to keep the hock off the belly
+    p[LEGS[foot][1][0]]["rotation"][1] = -side * SCRATCH_OUT * e
+    p[LEGS[foot][1][0]]["rotation"][2] = -side * 6.0 * e
+    return p
+
+
+def _scratch_clip(side):
+    name = "scratch_left" if side > 0 else "scratch_right"
+    return _unwrap(_clip(name, SCRATCH_LEN, lambda t: _scratch(t, side), 104, loop=False))
 
 
 WORKSHOP_CLIPS = clips
@@ -982,6 +1310,17 @@ WORKSHOP_CLIP_INFO = {"notes": {
     "duet_snatched": "Caught by the martial eagle (the hare's part of the duet): grazing, it hears the wings, bolts one "
                      "bound, is struck and knocked onto its side, kicks and screams, goes still.",
     "dead": "Dead: death's last frame held (the hare left after the eagle's catch).",
+    "stop": "Pulling up from the hop: brakes over its front paws, the hind feet land where it sits, it rocks back up, "
+            "the ears come up; ends as idle starts.",
+    "jink_left": f"The jink to the left: one stride of the run turning {JINK:.0f} degrees in the air, leaning in, the "
+                 "white tail up.",
+    "jink_right": f"The jink to the right: one stride of the run turning {JINK:.0f} degrees in the air, leaning in, the "
+                  "white tail up.",
+    "turn_left": f"Turning on the spot to the left: one small hop round of {SPOT_TURN:.0f} degrees, the head first.",
+    "turn_right": f"Turning on the spot to the right: one small hop round of {SPOT_TURN:.0f} degrees, the head first.",
+    "sit_up": "Sitting up tall on its haunches to look round, the forepaws hanging, once up on its toes; then down.",
+    "scratch_left": "Scratching behind the left ear with the left hind foot, the head tipped to it.",
+    "scratch_right": "Scratching behind the right ear with the right hind foot, the head tipped to it.",
 }}
 
 

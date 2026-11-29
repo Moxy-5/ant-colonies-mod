@@ -11,10 +11,10 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 1 |
 | In the game: B, it looks or plays wrong | 13 |
-| In the game: C, small or rare | 58 |
+| In the game: C, small or rare | 59 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 212 |
-| Tool faults | 9 |
+| Tool faults | 10 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *69* |
 
 ## A: it breaks play (1)
@@ -41,7 +41,7 @@ A player will likely see it, and the game goes on.
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
 
-## C: small or rare (58)
+## C: small or rare (59)
 
 Hard to notice, or it needs an unusual case.
 
@@ -69,6 +69,7 @@ Hard to notice, or it needs an unusual case.
 - **492** A termite alarm test never starts because no forager walks out to its bush any more; likely the newer rule of how far termites forage, so the test needs its bush nearer.
 - **498** When a walking lioness lies down, one back toe can flick for a moment as the walk blends into the lying pose.
 - **500** In a sharp turn the lioness's planted paws creep a little (about a tenth of a pixel a tick), because her turn clips were made turning about a point 2.85 px behind the one the game turns her about.
+- **509** When the hare hops or runs, its front paws scrape a little way through the ground as they swing forward; it waits for your OK because the approved swoop uses the run.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.
@@ -490,7 +491,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
 - **R12-87** The hunt film's hold does not start where its comment says
 - **R12-88** The turn report's edge cases
 
-## Tool faults (9)
+## Tool faults (10)
 
 Faults in the test and film tools, not in the game.
 
@@ -503,6 +504,7 @@ Faults in the test and film tools, not in the game.
 - **487** The video maker's own check wrongly fails a good video of the busy lion hunt.
 - **499** A typo in a film's shot list crashes the game instead of saying which line is wrong.
 - **507** The animation strips sometimes draw red sliding lines under feet that are standing still; only the pictures are wrong.
+- **508** The animation checker says the hare's planted feet slide in its zigzag jumps, but measured properly they stand still; only the checker is wrong.
 
 ## The code review so far
 
