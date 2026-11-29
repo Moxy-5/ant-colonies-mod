@@ -650,6 +650,162 @@ def _rest(t):
     return p
 
 
+def _on(pose, bone, y, s, x=0.0):
+    """Where a rest point (x, y, s along) on a bone is under a pose (model space)."""
+    wp, wm = _fk(pose, bone)
+    piv = _by()[bone]["pivot"]
+    return vadd(wp, mat_vec(wm, [x - piv[0], y - piv[1], z_of(s) - piv[2]]))
+
+
+def _chew(pose, t, open_=0.0, rate=3.2):
+    """The jaw chewing (a hare grinds side to side, fast): open by `open_` degrees more at a bite."""
+    c = 2.0 * math.pi * rate * t
+    pose["jaw"] = {"rotation": [2.5 + 2.5 * math.sin(c) + open_, 2.5 * math.cos(c), 0.0]}
+
+
+GRAZE_LEN = 5.0
+GRAZE_NIPS = (0.35, 0.95, 1.55, 2.15, 4.7)     # each nip of a blade of grass (s)
+
+
+def _graze(t):
+    """Grazing (a hare feeds at dusk and by night, crouched, nipping the grass short and chewing as it goes): the
+    forebody down and forward over the front paws (a short step back under the chest, so the head reaches the grass in
+    front of them), the back rounded, the nose at the grass taking one blade at a time with a nip and a tug, the jaw
+    grinding all through; once a loop the head comes up, ears high and turning, to look round while it chews."""
+    up = pulse(t, 2.55, 0.4, 1.15, 0.45)                                   # the look round, 2.95 to 4.1
+    g = 1.0 - up
+    bite = sum(pulse(t, n, 0.07, 0.03, 0.08) for n in GRAZE_NIPS) * g
+    tug = sum(pulse(t, n + 0.12, 0.06, 0.02, 0.15) for n in GRAZE_NIPS) * g
+    w = 2.0 * math.pi * t / GRAZE_LEN
+    look = math.sin(2.0 * math.pi * (t - 2.95) / 1.15) * up                # left, then right, while up
+    p = {}
+    _body(p, dy=-0.8 * g - 0.1 * up + 0.03 * math.sin(2 * w), dz=-1.1, pitch=28.0 * g + 4.0 * up,
+          flex=4.0 * g + 0.3 * math.sin(2 * w), about=z_of(10.0))
+    p["neck"] = {"rotation": [-4.0 * up - 1.5 * tug, 9.0 * look, 0.0]}
+    p["head"] = {"rotation": [24.0 * g - 4.0 * up + 5.0 * bite - 4.0 * tug, 12.0 * look, 4.0 * look]}
+    _chew(p, t, open_=7.0 * bite)
+    # the ears half back while it feeds, each turning on its own to a sound; up and forward when it looks round
+    _ears(p, back=24.0 * g + 2.0 * up,
+          left=(18.0 * math.sin(w * 2.0 + 0.6) * g + 26.0 * up, 3.0), right=(16.0 * math.sin(w * 3.0 + 2.0) * g + 26.0 * up, 3.0))
+    _nose(p, math.sin(w * 18.0) * (0.3 + 0.5 * up))
+    p["tail"] = {"rotation": [-3.0 * g, 0.0, 0.0]}
+    _stand(p, front=-0.5)
+    return p
+
+
+WASH_LEN = 3.8
+# where the front paws' tips go, on the head (y up, s back from the snout at rest), at each moment (s): lifted before
+# the chest, licked at the mouth, three wipes (each up off the face in front, then down over it from the brow to the
+# nose, the head nodding into it), held on the brow while the ears are pulled down through them, back before the chest
+WASH_PAWS = [(0.4, 4.8, 2.2), (0.6, 6.2, 0.9), (0.85, 6.2, 0.9),
+             (1.0, 8.6, -0.2), (1.12, 9.1, 1.0), (1.36, 6.9, -0.3),
+             (1.5, 8.6, -0.2), (1.62, 9.1, 1.0), (1.86, 6.9, -0.3),
+             (2.0, 8.6, -0.2), (2.12, 9.1, 1.0), (2.36, 6.9, -0.3),
+             (2.55, 10.2, 1.0), (3.05, 10.2, 1.0), (3.3, 4.8, 2.2)]
+WASH_WIPES = (1.12, 1.62, 2.12)                                        # each wipe's start (it takes 0.24 s)
+
+
+def _wash(t):
+    """Washing its face, once (a hare washes often, sitting up): it sits up on its haunches, licks its front paws,
+    wipes them down over its face three times from the brow to the nose, then pulls both ears forward and down and
+    strokes them through its paws, and sits back down as in its idle. Starts and ends on idle's first pose."""
+    e = pulse(t, 0.0, 0.45, WASH_LEN - 0.45 - 0.55, 0.55)                 # sat up
+    lick = pulse(t, 0.5, 0.12, 0.25, 0.15)
+    ears = pulse(t, 2.4, 0.2, 0.6, 0.25)
+    nod = sum(pulse(t, w0, 0.1, 0.06, 0.14) for w0 in WASH_WIPES)        # the head dips into each wipe
+    p = {}
+    _body(p, dy=-0.05 + 0.45 * e, dz=0.6 * e, pitch=-15.0 * e, flex=-5.0 * e, about=z_of(10.0))
+    p["neck"] = {"rotation": [(22.0 * lick + 8.0 * ears + 4.0 * nod) * e, 0.0, 0.0]}
+    p["head"] = {"rotation": [(12.0 * lick + 24.0 * ears + 9.0 * nod) * e, 0.0, 0.0]}
+    _chew(p, t, open_=6.0 * lick, rate=5.0)
+    # the ears pulled forward and down and let slide back up through the paws, twice
+    pull = ears * (0.65 + 0.35 * math.cos(2.0 * math.pi * (t - 2.6) / 0.4))
+    _ears(p, back=-62.0 * pull, left=(-8.0 * pull, -5.0 * pull), right=(-8.0 * pull, -5.0 * pull), fold=-12.0 * pull)
+    _nose(p, 0.4 * math.sin(t * 40.0) * (1.0 - e))
+    p["tail"] = {"rotation": [0.0, 0.0, 0.0]}
+    for leg in ("hind_left", "hind_right") if e > 0.0 else LEGS:
+        _leg(p, leg, 0.0, LEGS[leg][3])
+    if e > 0.0:
+        y = spline(t, [(k, a) for k, a, _ in WASH_PAWS])
+        s = spline(t, [(k, b) for k, _, b in WASH_PAWS])
+        held = _on(p, "head", y, s)
+        up = ease(min(1.0, e * 1.6))                                       # how far off the ground
+        for leg in ("front_left", "front_right"):
+            toe = LEGS[leg][3]
+            _leg(p, leg, held[1] * up, toe + (held[2] - toe) * up, heel=-95.0 * up)
+    return p
+
+
+FLAT_LEN = 4.0
+
+
+def _flat(t):
+    """Pressed flat in its scrape (a hare lies up by day in a shallow form, trusting its colour, and does not move
+    till the last moment): lower than at rest, the belly and chin on the ground, the head stretched out along it, the
+    ears laid flat down the back, the hind feet drawn under, the front paws tucked; only slow shallow breaths, the
+    nose still, and once an ear tip quivers. Eyes open (it watches)."""
+    w = 2.0 * math.pi * t / FLAT_LEN
+    breath = math.sin(w)
+    quiver = pulse(t, 2.6, 0.05, 0.25, 0.1) * math.sin(t * 70.0)
+    p = {}
+    _body(p, dy=-1.85 + 0.05 * breath, dz=0.0, pitch=10.0, flex=3.0 + 0.4 * breath)
+    p["neck"] = {"rotation": [42.0, 0.0, 0.0]}                            # stretched out low, the chin over the paws
+    p["head"] = {"rotation": [-20.0, 0.0, 0.0]}
+    _ears(p, back=86.0, left=(0.0, -10.0), right=(0.0, -10.0 + 2.0 * quiver), fold=-4.0)
+    _nose(p, 0.08 * math.sin(w * 3.0))
+    p["tail"] = {"rotation": [-10.0, 0.0, 0.0]}
+    _stand(p, front=1.2, hind=0.3)
+    return p
+
+
+DEATH_LEN = 1.6
+
+
+def _death(t):
+    """Death, falling onto its right side: a last kick of the hind legs, the body rolling over the right feet' outer
+    edge onto its side, the head lolling to the ground, the ears flopping, a final twitch, then still."""
+    kick = pulse(t, 0.0, 0.2, 0.05, 0.35)
+    fall = ease(min(1.0, max(0.0, (t - 0.15) / 0.55)))
+    settle = pulse(t, 0.7, 0.08, 0.0, 0.25)                              # the bump as it lands
+    twitch = pulse(t, 1.05, 0.05, 0.0, 0.15)
+    p = {}
+    _body(p, dy=-0.4 * fall, pitch=-6.0 * kick + 4.0 * fall)
+    p["neck"] = {"rotation": [-8.0 * kick + 10.0 * fall, 0.0, -18.0 * fall]}
+    p["head"] = {"rotation": [-6.0 * kick + 6.0 * fall, 0.0, -14.0 * fall]}
+    _chew(p, 0.0, open_=6.0 * fall - 2.5)
+    # (the ears laid back along the neck; the lower one rolled in toward the body, so it lies on the ground, not in it)
+    _ears(p, back=10.0 * kick + 58.0 * fall, left=(0.0, -16.0 * fall), right=(0.0, -14.0 * fall), fold=-8.0 * fall)
+    p["ear_right"] = {"rotation": [-(10.0 * kick + 90.0 * fall), 0.0, 0.0]}    # the lower ear down the neck,
+    p["ear_right_tip"] = {"rotation": [-25.0 * fall, 0.0, 0.0]}                # its tip lifted off the ground
+    _nose(p, 0.0)
+    p["tail"] = {"rotation": [10.0 * kick - 6.0 * fall, 0.0, 0.0]}
+    # the legs: the hind feet kick, pushing back heel up off the ground, then every leg goes slack and straightens a
+    # little as it falls
+    for leg, (_, _, _, toe) in LEGS.items():
+        back = leg.startswith("hind")
+        _leg(p, leg, 0.0, toe + (1.0 * kick if back else 0.0), heel=(35.0 * kick if back else 0.0))
+    for leg, (_, bones, _, _) in LEGS.items():
+        lie = (-28.0, 22.0, 30.0) if leg.startswith("hind") else (26.0, -14.0, -18.0)
+        for j, b in enumerate(bones):
+            r = p[b]["rotation"][0]
+            p[b] = {"rotation": [r * (1.0 - fall) + lie[j] * fall, 0.0,
+                                 (6.0 if leg.endswith("left") else 0.0) * fall * (j == 0)]}
+    p[LEGS["hind_left"][1][2]]["rotation"][0] += 25.0 * twitch
+    # the roll onto the right side, about the right feet' outer edge on the ground, then the bump of landing
+    _roll(p, -88.0 * fall + 3.0 * settle, -(HAUNCH + 0.03))
+    return p
+
+
+def _roll(pose, roll, edge_x):
+    """The whole body, as posed, rolled about a line along it on the ground at x = edge_x (+ roll: the top to the left).
+    The file's turn is (pitch, yaw, roll) taken roll last, so the roll goes on after the pose's own pitch."""
+    root = pose["root"]
+    edge = [edge_x, 0.0, 0.0]
+    r = euler([0.0, 0.0, roll])
+    pose["root"] = {"position": vadd(mat_vec(r, root["position"]), vsub(edge, mat_vec(r, edge))),
+                    "rotation": [root["rotation"][0], root["rotation"][1], roll]}
+
+
 # The bound, one stride (u 0 to 1): the front paws land at 0, the hind feet swing up past them, land and push, then the
 # flight with the body stretched out. Each number is its own for the hop and the run:
 #   speed px a second, len seconds a stride; front and hind: (lands at u, planted share, the toes' z as they land)
@@ -787,6 +943,10 @@ def clips():
         "rest": _clip("rest", REST_LEN, _rest, 80),
         "hop": _bound_clip("hop", HOP, 28),
         "run": _bound_clip("run", RUN, 24),
+        "graze": _clip("graze", GRAZE_LEN, _graze, 100),
+        "wash": _clip("wash", WASH_LEN, _wash, 76, loop=False),
+        "flat": _clip("flat", FLAT_LEN, _flat, 80),
+        "death": _unwrap(_clip("death", DEATH_LEN, _death, 32, loop="hold")),
     }
 
 
@@ -796,6 +956,10 @@ WORKSHOP_CLIP_INFO = {"notes": {
     "rest": "Crouched and at ease, the ears laid along the back; an ear flicks once.",
     "hop": f"The slow hop it moves about with ({HOP['speed'] / 16:.2f} blocks a second): the sheet's start, air and landing.",
     "run": f"The run ({RUN['speed'] / 16:.1f} blocks a second): the same bound stretched long and low, the ears back.",
+    "graze": "Grazing: the head down at the grass nipping blade by blade and chewing; once a loop it looks round.",
+    "wash": "Washing its face once: sits up, licks its paws, wipes its face three times, strokes its ears through.",
+    "flat": "Pressed flat in its scrape: belly and chin down, ears flat on the back, still but for its breath.",
+    "death": "Death: a last kick, rolling onto its right side, the head lolling; held on the last frame.",
 }}
 
 

@@ -77,12 +77,16 @@
     ],
     "feet_free": [
       "hop",
-      "run"
+      "run",
+      "wash",
+      "death"
     ],
     "tuck_ok": [
       "rest",
       "hop",
-      "run"
+      "run",
+      "flat",
+      "death"
     ],
     "body_bones": [
       "hips",
@@ -120,11 +124,68 @@
       [
         "idle",
         "run"
+      ],
+      [
+        "idle",
+        "graze"
+      ],
+      [
+        "graze",
+        "idle"
+      ],
+      [
+        "hop",
+        "graze"
+      ],
+      [
+        "graze",
+        "hop"
+      ],
+      [
+        "idle",
+        "wash"
+      ],
+      [
+        "wash",
+        "idle"
+      ],
+      [
+        "rest",
+        "flat"
+      ],
+      [
+        "flat",
+        "rest"
+      ],
+      [
+        "flat",
+        "run"
+      ],
+      [
+        "idle",
+        "death"
+      ],
+      [
+        "hop",
+        "death"
+      ],
+      [
+        "run",
+        "death"
+      ],
+      [
+        "graze",
+        "run"
       ]
     ],
     "feet_up_ok": {
       "hop": "*",
-      "run": "*"
+      "run": "*",
+      "wash": [
+        "l1",
+        "r1"
+      ],
+      "death": "*"
     }
   }
 }
