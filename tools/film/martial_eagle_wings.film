@@ -1,0 +1,68 @@
+# The martial eagle's wings folding and unfolding (BUGS 513, 2026-11-29): its takeoff and its landing on still eagles
+# named film:<clip> (each plays only that clip, looped; the takeoff on flat grass, the landing on a snag's top log),
+# a tick a picture from the side, three quarters from the front and above, and from the front, each burst covering
+# the whole clip (a burst starts anywhere in the loop: the loop's seam, its end back to its start, is the film's own
+# jump, not the game's); then, with its mind on, the homecoming landing on a snag (MartialEagleTests' eagle_home), a
+# tick a picture. The pictures to judge: the spread wings opening through their joints after the crouch (no wing
+# appearing whole) and folding back after touchdown, and the one tick each where the spread wings and the capes swap.
+#   ./gradlew runFilm -PfilmScene=tools/film/martial_eagle_wings.film   pictures in run-film/screenshots/<scene>/
+#   python tools/film_sheet.py run-film/screenshots/martial_eagle_wings takeoff_side_ takeoff_side.png
+scene martial_eagle_wings
+cmd time set noon
+cmd weather clear
+cmd effect give @s minecraft:night_vision infinite 0 true
+cmd kill @e[type=!player]
+cmd fill 36 -61 -14 62 -40 14 minecraft:air
+cmd fill 36 -62 -14 62 -62 14 minecraft:grass_block
+cmd fill 46 -61 0 46 -56 0 minecraft:oak_log
+lens 50
+wait 40
+cam side 0 0.3 -5.0
+cam three 3.6 1.8 -3.6
+cam front 5.0 0.3 0
+cmd summon antcolonies:martial_eagle 54.5 -61 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,Rotation:[-90f,0f],CustomName:'"film:takeoff"'}
+aim film:takeoff
+wait 10
+cmd tick freeze
+burst takeoff 24 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 46.5 -55 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:land_flare"'}
+aim film:land_flare
+wait 10
+cmd tick freeze
+burst land_flare 24 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cam off
+aim off
+scene martial_eagle_wings_home
+cmd time set 13000
+cmd weather clear
+cmd kill @e[type=!player]
+# (cleared in slices: one fill takes 32,768 blocks at most, and a bigger one does nothing)
+cmd fill 0 -61 0 64 -55 64 minecraft:air
+cmd fill 0 -54 0 64 -48 64 minecraft:air
+cmd fill 0 -47 0 64 -41 64 minecraft:air
+cmd fill 0 -40 0 64 -34 64 minecraft:air
+cmd fill 0 -33 0 64 -30 64 minecraft:air
+lens 50
+wait 20
+record on 1 all
+cmd tick freeze
+stage eagle_home 0 -63 0
+cmd tick unfreeze
+until phase=landing,name=film-eagle 1600 freeze
+aim film-eagle
+cam side 0 0.6 -6.0
+cam three 4.2 2.4 -4.2
+cam front 6.0 0.6 0
+burst landing 40 1
+cam off
+aim off
+cmd tick unfreeze
+record off

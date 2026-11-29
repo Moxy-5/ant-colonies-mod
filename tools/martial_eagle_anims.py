@@ -10,7 +10,10 @@ Exports all game assets for antcolonies:martial_eagle (savanna mod, flier family
 Dual-Wing Scale-Switching Architecture:
   - Perched / ground clips show sculpted folded wing capes (wing_fold_* scale 1) and hide spread wings (scale 0).
   - Flight clips show 3.32-block spread airfoil wings (wing_upper_* scale 1) and hide folded capes (scale 0).
-  - takeoff and land_flare smoothly cross-scale wings mid-beat so every clip-to-clip blend is 100% seamless.
+  - takeoff and land_flare change one set for the other only where both lie alike (BUGS 513, 2026-11-29): the spread
+    wings folded against the flanks (FOLDED_SPREAD) over the cape lifted off them (CAPE_LIFT). The takeoff swaps them
+    at the end of its crouch and then unfolds the wings through their joints as it leaps (shoulder first, the long
+    primaries last); the landing folds them the same way back after touchdown and swaps them once they are folded.
 
 Run from C:\\Ant Mod\\neon-studio:
     python tools/martial_eagle_anims.py
@@ -49,6 +52,24 @@ PERCH_BODY_PITCH = me.BODY_PITCH  # 48.0 deg
 
 FOLD_WING_BONES = ('wing_fold_left', 'wing_fold_right')
 SPREAD_WING_BONES = ('wing_upper_left', 'wing_upper_right')
+
+# The spread wing folded against the flank (BUGS 513, 2026-11-29): each joint's turn (the left wing's, as the clip file
+# writes it; the right wing's mirrored, y and z turned the other way) that lays the spread wing over the folded cape
+# lifted to CAPE_LIFT, dark upper side out. Found by fitting the one onto the other (`python tools/martial_eagle_anims.py
+# --fit-fold`, about 20 minutes): run it again if either wing's shape changes. Where they lie alike the two sets can be
+# swapped in a tick without it showing; everywhere else a swap pops the whole 3.3-block wing in or out.
+FOLDED_SPREAD = {
+    'wing_upper': (0.17, -55.52, -31.55),
+    'wing_fore': (35.57, -27.78, 120.62),
+    'wing_hand': (-7.47, -139.58, -54.67),
+    'wing_tips': (20.56, -88.78, -1.95),
+}
+SPREAD_CHAIN = ('wing_upper', 'wing_fore', 'wing_hand', 'wing_tips')
+# The cape at the swap: lifted a little off the flanks, as an eagle loosens its wings before it opens them.
+CAPE_LIFT = (-8.0, 6.0, -18.0)
+# When each joint opens over an unfold (0 folded, 1 open): the shoulder leads, then the elbow, the wrist and last the
+# long primaries, as a bird's wing opens from the arm out; a fold plays it backwards (the primaries tuck in first).
+UNFOLD_LEAD = ((0.0, 0.7), (0.1, 0.8), (0.25, 0.95), (0.35, 1.0))
 
 
 def _clamp(v, lo, hi):
@@ -224,6 +245,27 @@ def _apply_spread_wing(pose, s, side, sh_roll=0.0, sh_yaw=0.0, sh_pitch=0.0,
     _set(pose, f'wing_hand_{side}',  rot=[-ha_pitch, s * ha_yaw, -s * ha_roll])
     _set(pose, f'wing_tips_{side}',  rot=[-ha_pitch * 0.35, s * tip_yaw, -s * tip_roll])
     _set(pose, f'alula_{side}',      rot=[-alula_pitch, s * (alula_pitch * 0.35), -s * alula_roll])
+
+
+def _set_cape(pose, rot):
+    """Both folded capes at the left one's turn rot (the right mirrored)."""
+    for s, side in ((1, 'left'), (-1, 'right')):
+        _set(pose, f'wing_fold_{side}', rot=[rot[0], s * rot[1], s * rot[2]])
+
+
+def _set_spread_unfolded(pose, g, open_pose):
+    """The spread wings g of the way open (0: folded on the flanks, FOLDED_SPREAD; 1: open_pose, a pose dict holding
+    the spread wings' rotations), each joint at its own moment of the unfold (UNFOLD_LEAD)."""
+    for k, bone in enumerate(SPREAD_CHAIN):
+        lead = _smoothstep(UNFOLD_LEAD[k][0], UNFOLD_LEAD[k][1], g)
+        fx, fy, fz = FOLDED_SPREAD[bone]
+        for s, side in ((1, 'left'), (-1, 'right')):
+            name = f'{bone}_{side}'
+            folded = (fx, s * fy, s * fz)
+            _set(pose, name, rot=[_lerp(a, b, lead) for a, b in zip(folded, open_pose[name]['rotation'])])
+    lead = _smoothstep(UNFOLD_LEAD[2][0], UNFOLD_LEAD[2][1], g)        # the alula opens with its hand
+    for side in ('left', 'right'):
+        _set(pose, f'alula_{side}', rot=[v * lead for v in open_pose[f'alula_{side}']['rotation']])
 
 
 # ======================================================================================================================
@@ -808,18 +850,44 @@ def make_stoop_strike():
 
 
 def make_takeoff():
-    """1.2 s explosive launch: crouched perch coil -> upward leap & wing pop (fold 1->0, spread 0->1) -> power beats!"""
+    """1.2 s launch: crouched coil (the wings loosened off the flanks) -> the leap, the wings unfolding through their
+    joints as it springs up (BUGS 513: no pop) -> one deep power beat ending flush at fly_flap(0)."""
     L = 1.2
+    U_SHOW = 0.21    # the spread wings shown, folded under the lifted capes (clip tick 5)
+    U_LEAP = 0.26    # the crouch's end: the game springs it off here (EagleMind.SPRING, clip tick 6)
+    U_TOP = 0.48     # unfolded at the top of the first stroke (tick 11.5); about a quarter second, as a raptor's
+                     # wings open on a leap
 
     def pose(t):
         p = {}
         u = t / L
-        if u < 0.26:
-            # Phase 1: Athletic crouch coil on perch/ground (folded wings active, feet planted cleanly!)
-            c = ease(u / 0.26)
+        lift = _smoothstep(0.0, U_SHOW, u)                 # the capes loosened off the flanks by the swap
+        # the capes go once the spread wings lie over them: shrunk away to their shoulders under the folded wings
+        fold_s = 1.0 - _smoothstep(U_SHOW + 0.02, U_SHOW + 0.08, u)
+        spread_s = 1.0 if u >= U_SHOW else 0.0
+
+        # the first stroke's wing pose (its top until the unfold is done); at u = 1 it is fly_flap(0)
+        f_end = _smoothstep(0.42, 1.0, u)
+        ph_beat = max(0.0, (u - U_TOP) / (1.0 - U_TOP))
+        wc = wing_cycle(ph_beat, flap_amp=42.0 - 6.0 * f_end, up_fold=28.0, wrist_lead=0.14,
+                        feather_twist=20.0, asymmetry=0.44, body_heave=2.8, tip_flex=16.0)
+        stroke = {}
+        for s, side in ((1, 'left'), (-1, 'right')):
+            _apply_spread_wing(
+                stroke, s, side,
+                sh_roll=wc['shoulder_roll'], sh_yaw=wc['shoulder_yaw'], sh_pitch=wc['shoulder_pitch'],
+                el_roll=wc['elbow_roll'], el_yaw=-wc['elbow_fold'] * 0.85,
+                ha_roll=wc['wrist_flex'], ha_yaw=wc['elbow_fold'] * 0.30, ha_pitch=wc['wrist_twist'],
+                tip_roll=wc['wrist_flex'] * 0.55 + wc['power'] * 8.0, tip_yaw=wc['primary_splay'] * 6.0,
+                alula_pitch=wc['power'] * 14.0, alula_roll=wc['power'] * 8.0,
+            )
+        unfold = _clamp((u - U_LEAP) / (U_TOP - U_LEAP), 0.0, 1.0)
+
+        if u < U_LEAP:
+            # Phase 1: Athletic crouch coil on perch/ground (feet planted cleanly!)
+            c = ease(u / U_LEAP)
             hip_y = -2.8 * c
             d_hip, d_knee, d_foot = _solve_bird_leg(0.0, 0.0, hip_y_shift=hip_y)
-            _wings_visibility(p, fold_s=1.0, spread_s=0.0)
             _set(p, 'root', pos=[0.0, hip_y, 0.0])
             _set(p, 'body', rot=[22.0 * c, 0.0, 0.0])
             _set(p, 'neck_1', rot=[-6.0 * c, 0.0, 0.0])
@@ -833,52 +901,35 @@ def make_takeoff():
                 _set(p, f'leg_upper_{side}', rot=[d_hip, 0.0, 0.0])
                 _set(p, f'leg_lower_{side}', rot=[d_knee, 0.0, 0.0])
                 _set(p, f'leg_foot_{side}',  rot=[d_foot, 0.0, 0.0])
-                _set(p, f'wing_fold_{side}', rot=[-8.0 * c, s * 6.0 * c, -s * (18.0 * c)])
-            return p
-
-        # Phase 2 & 3 (u >= 0.26): Dual-wing pop & powerful accelerating launch downstrokes -> seamless into fly_flap(0)!
-        f_air = _smoothstep(0.26, 0.44, u)
-        # Fast 2-tick clean cross-scale right as the eagle springs upward
-        pop = _smoothstep(0.26, 0.34, u)
-        fold_s = 1.0 - pop
-        spread_s = pop
-
-        # Blend smoothly from launch stroke into exact _fly_flap_pose(0.0) at u=1.0!
-        f_end = _smoothstep(0.42, 1.0, u)
-        ph_beat = (u - 0.30) / 0.70  # 1 full powerful launch cycle ending at ph=1.0 == fly_flap(0.0)!
-        wc = wing_cycle(ph_beat, flap_amp=42.0 - 6.0 * f_end, up_fold=28.0, wrist_lead=0.14,
-                        feather_twist=20.0, asymmetry=0.44, body_heave=2.8, tip_flex=16.0)
-
-        tuck = _smoothstep(0.32, 0.88, u)
-        _set_flight_base(
-            p,
-            body_pitch_extra=_lerp(-24.0, wc['body_pitch'] * 0.65, f_air),
-            body_y=_lerp(-1.2, wc['body_y'], f_air),
-            leg_tuck=tuck, toe_clench=tuck,
-            tail_pitch=-wc['body_pitch'] * 0.55 - 2.0,
-            tail_spread=_lerp(0.60, 0.35 + wc['power'] * 0.20, f_end),
-        )
-        _wings_visibility(p, fold_s=fold_s, spread_s=spread_s)
-        _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
-        _set_crest(p, raise_delta=-10.0)
-        _set_eyes(p, brow_deg=8.0)
-        for s, side in ((1, 'left'), (-1, 'right')):
-            _apply_spread_wing(
-                p, s, side,
-                sh_roll=wc['shoulder_roll'], sh_yaw=wc['shoulder_yaw'], sh_pitch=wc['shoulder_pitch'],
-                el_roll=wc['elbow_roll'], el_yaw=-wc['elbow_fold'] * 0.85,
-                ha_roll=wc['wrist_flex'], ha_yaw=wc['elbow_fold'] * 0.30, ha_pitch=wc['wrist_twist'],
-                tip_roll=wc['wrist_flex'] * 0.55 + wc['power'] * 8.0, tip_yaw=wc['primary_splay'] * 6.0,
-                alula_pitch=wc['power'] * 14.0, alula_roll=wc['power'] * 8.0,
+        else:
+            # Phase 2 & 3: the leap and the launch beat -> seamless into fly_flap(0)!
+            f_air = _smoothstep(U_LEAP, 0.44, u)
+            tuck = _smoothstep(0.32, 0.88, u)
+            _set_flight_base(
+                p,
+                body_pitch_extra=_lerp(-24.0, wc['body_pitch'] * 0.65, f_air),
+                body_y=_lerp(-1.2, wc['body_y'], f_air),
+                leg_tuck=tuck, toe_clench=tuck,
+                tail_pitch=-wc['body_pitch'] * 0.55 - 2.0,
+                tail_spread=_lerp(0.60, 0.35 + wc['power'] * 0.20, f_end),
             )
+            _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
+            _set_crest(p, raise_delta=-10.0)
+            _set_eyes(p, brow_deg=8.0)
+        _wings_visibility(p, fold_s=fold_s, spread_s=spread_s)
+        _set_cape(p, [v * lift for v in CAPE_LIFT])
+        _set_spread_unfolded(p, unfold, stroke)
         return p
 
     return clip(L, pose, steps=36, loop=False)
 
 
 def make_land_flare():
-    """1.2 s dramatic aerodynamic braking flare -> cushioned touchdown -> clean wing fold -> regal perched settle!"""
+    """1.2 s braking flare -> cushioned touchdown, the wings held up a moment -> folded through their joints, the long
+    primaries tucked in first (BUGS 513: no pop) -> swapped for the capes once folded -> regal perched settle."""
     L = 1.2
+    U_TOUCH = 0.46    # down on its perch (the game sets it there at clip tick 10, EagleMind.LAND_TICKS); folding starts
+    U_FOLDED = 0.76   # folded on the flanks (tick 18): the capes grow under the folded wings, then the wings go
 
     def pose(t):
         p = {}
@@ -896,45 +947,46 @@ def make_land_flare():
                 head_pitch=6.0 * flare, leg_tuck=leg_tuck, toe_clench=toe_cl,
                 tail_pitch=24.0 * flare, tail_spread=0.85 * flare + 0.15,
             )
-            # Begin fast clean wing-fold cross-scale right as talons touch perch (u=0.52..0.60)
-            fold_t = _smoothstep(0.52, 0.60, u)
-            _wings_visibility(p, fold_s=fold_t, spread_s=1.0 - fold_t)
             _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
             _set_crest(p, raise_delta=12.0 * flare)
             _set_eyes(p, brow_deg=8.0 * flare)
+        else:
+            # Phase 2 (u >= 0.60): Cushioned knee absorb on touchdown -> regal perched settle matching perch_idle(0)!
+            f2 = (u - 0.60) / 0.40
+            absorb = math.sin(math.pi * min(1.0, f2 * 1.35)) * (1.0 - f2)
+            hip_y = -2.2 * absorb
+            d_hip, d_knee, d_foot = _solve_bird_leg(0.0, 0.0, hip_y_shift=hip_y)
+            _set_perch_grip(p, curl=14.0 * ease(f2))
+            _set(p, 'root', pos=[0.0, hip_y, 0.0])
+            _set(p, 'body', rot=[6.0 * absorb, 0.0, 0.0])
+            _set(p, 'neck_1', rot=[-2.0 * absorb, 0.0, 0.0])
+            _set(p, 'neck_2', rot=[-2.0 * absorb, 0.0, 0.0])
+            _set(p, 'head',   rot=[-2.0 * absorb, 0.0, 0.0])
+            _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
+            _set_crest(p, raise_delta=10.0 * absorb)
+            _set_eyes(p, brow_deg=2.0, blink=_blink_pulse(t, (1.02,)))
+            _set_tail(p, pitch=-8.0 * absorb, spread=0.35 * (1.0 - ease(f2)))
             for s, side in ((1, 'left'), (-1, 'right')):
-                _apply_spread_wing(
-                    p, s, side,
-                    sh_roll=34.0 * flare + 14.0 * fold_t, sh_yaw=16.0 * flare, sh_pitch=28.0 * flare,
-                    el_roll=-8.0 * flare, el_yaw=-20.0 * fold_t,
-                    ha_roll=14.0 * flare, ha_pitch=20.0 * flare,
-                    tip_roll=16.0 * flare, tip_yaw=10.0 * flare,
-                    alula_pitch=24.0 * flare, alula_roll=12.0 * flare,
-                )
-                _set(p, f'wing_fold_{side}', rot=[-8.0 * (1.0 - fold_t), 0.0, -s * (16.0 * (1.0 - fold_t))])
-            return p
+                _set(p, f'leg_upper_{side}', rot=[d_hip, 0.0, 0.0])
+                _set(p, f'leg_lower_{side}', rot=[d_knee, 0.0, 0.0])
+                _set(p, f'leg_foot_{side}',  rot=[d_foot, 0.0, 0.0])
 
-        # Phase 2 (u >= 0.60): Cushioned knee absorb on touchdown -> regal perched settle matching perch_idle(0)!
-        f2 = (u - 0.60) / 0.40
-        absorb = math.sin(math.pi * min(1.0, f2 * 1.35)) * (1.0 - f2)
-        hip_y = -2.2 * absorb
-        d_hip, d_knee, d_foot = _solve_bird_leg(0.0, 0.0, hip_y_shift=hip_y)
-        _wings_visibility(p, fold_s=1.0, spread_s=0.0)
-        _set_perch_grip(p, curl=14.0 * ease(f2))
-        _set(p, 'root', pos=[0.0, hip_y, 0.0])
-        _set(p, 'body', rot=[6.0 * absorb, 0.0, 0.0])
-        _set(p, 'neck_1', rot=[-2.0 * absorb, 0.0, 0.0])
-        _set(p, 'neck_2', rot=[-2.0 * absorb, 0.0, 0.0])
-        _set(p, 'head',   rot=[-2.0 * absorb, 0.0, 0.0])
-        _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
-        _set_crest(p, raise_delta=10.0 * absorb)
-        _set_eyes(p, brow_deg=2.0, blink=_blink_pulse(t, (1.02,)))
-        _set_tail(p, pitch=-8.0 * absorb, spread=0.35 * (1.0 - ease(f2)))
+        # The wings: the flare's spread until touchdown, held there as they fold, then swapped for the capes
+        held = math.sin(math.pi * min(1.0, min(u, U_TOUCH) / 0.56))
+        spread = {}
         for s, side in ((1, 'left'), (-1, 'right')):
-            _set(p, f'leg_upper_{side}', rot=[d_hip, 0.0, 0.0])
-            _set(p, f'leg_lower_{side}', rot=[d_knee, 0.0, 0.0])
-            _set(p, f'leg_foot_{side}',  rot=[d_foot, 0.0, 0.0])
-            _set(p, f'wing_fold_{side}', rot=[-4.0 * absorb, 0.0, -s * (10.0 * absorb)])
+            _apply_spread_wing(
+                spread, s, side,
+                sh_roll=34.0 * held, sh_yaw=16.0 * held, sh_pitch=28.0 * held,
+                el_roll=-8.0 * held, ha_roll=14.0 * held, ha_pitch=20.0 * held,
+                tip_roll=16.0 * held, tip_yaw=10.0 * held,
+                alula_pitch=24.0 * held, alula_roll=12.0 * held,
+            )
+        fold = _clamp((u - U_TOUCH) / (U_FOLDED - U_TOUCH), 0.0, 1.0)
+        _set_spread_unfolded(p, 1.0 - fold, spread)
+        _wings_visibility(p, fold_s=_smoothstep(U_FOLDED, U_FOLDED + 0.05, u),
+                          spread_s=1.0 if u < U_FOLDED + 0.07 else 0.0)
+        _set_cape(p, [v * (1.0 - _smoothstep(U_FOLDED + 0.07, 1.0, u)) for v in CAPE_LIFT])   # settled sleek
         return p
 
     return clip(L, pose, steps=36, loop=False)
@@ -1145,5 +1197,92 @@ def export_all():
           f'{tw}x{th} texture, {len(clips)} clips')
 
 
+def fit_folded_wing():
+    """--fit-fold (BUGS 513, 2026-11-29): finds FOLDED_SPREAD again, the left spread wing's four joint turns that lay
+    it over the left cape turned to CAPE_LIFT, on the game's own model file (export first). Scored on every box's
+    corners and middle: the spread wing's distance outside the cape (or, 0.6 px dearer, inside the torso), and the
+    cape's left uncovered by the spread wing at half weight. Nelder-Mead from a few hand starts; prints the best."""
+    import anim_lab as lab
+    model = lab.Model('martial_eagle')
+    spread_bones = tuple(f'{b}_left' for b in SPREAD_CHAIN) + ('alula_left',)
+    cape_bones = ('wing_fold_left', 'wing_fold_tip_left')
+
+    def box(cs):                    # (centre, unit axes, half sizes) of a posed box from its 8 corners
+        o, axes, halves = cs[0], [], []
+        for k in (4, 2, 1):
+            e = [cs[k][i] - o[i] for i in range(3)]
+            n = math.sqrt(sum(v * v for v in e)) or 1e-9
+            axes.append([v / n for v in e])
+            halves.append(n / 2)
+        return [o[i] + sum(cs[k][i] - o[i] for k in (4, 2, 1)) / 2 for i in range(3)], axes, halves
+
+    def outside(pt, b):
+        c, axes, h = b
+        d = [pt[i] - c[i] for i in range(3)]
+        return math.sqrt(sum(max(0.0, abs(sum(d[i] * a[i] for i in range(3))) - hh) ** 2 for a, hh in zip(axes, h)))
+
+    def points(cs):
+        return list(cs) + [[sum(q[i] for q in cs) / 8 for i in range(3)]]
+
+    rest = {'wing_fold_left': (CAPE_LIFT, (0, 0, 0), (1, 1, 1))}
+    xf = model.transforms(rest)
+    posed = [(bn, [lab.place(model._steps(bn, xf), q) for q in cs]) for bn, cs, _ in model.cubes]
+    cape = [box(cs) for bn, cs in posed if bn in cape_bones]
+    cover = [q for bn, cs in posed if bn in cape_bones for q in points(cs)]
+    body = [box(cs) for bn, cs in posed if bn in ('body', 'tail_base')]    # (not the legs: a plate over them shows)
+    mine = [(bn, cs) for bn, cs, _ in model.cubes if bn in spread_bones]
+
+    def score(x):
+        pose = {f'{b}_left': (tuple(x[3 * k:3 * k + 3]), (0, 0, 0), (1, 1, 1)) for k, b in enumerate(SPREAD_CHAIN)}
+        xs = model.transforms(pose)
+        boxes, out, n = [], 0.0, 0
+        for bn, cs in mine:
+            moved = [lab.place(model._steps(bn, xs), q) for q in cs]
+            boxes.append(box(moved))
+            for q in points(moved):
+                d = min(min(outside(q, b) for b in cape), min(outside(q, b) for b in body) + 0.6)
+                out, n = out + d * d, n + 1
+        return out / n + 0.5 * sum(min(outside(q, b) for b in boxes) ** 2 for q in cover) / len(cover)
+
+    def simplex(x0, step, iters):
+        pts = [list(x0)] + [[v + (step if j == i else 0) for j, v in enumerate(x0)] for i in range(len(x0))]
+        vals = [score(q) for q in pts]
+        for _ in range(iters):
+            order = sorted(range(len(pts)), key=vals.__getitem__)
+            pts, vals = [pts[i] for i in order], [vals[i] for i in order]
+            cen = [sum(q[j] for q in pts[:-1]) / (len(pts) - 1) for j in range(len(x0))]
+            refl = [2 * c - w for c, w in zip(cen, pts[-1])]
+            fr = score(refl)
+            if fr < vals[0]:
+                expd = [3 * c - 2 * w for c, w in zip(cen, pts[-1])]
+                fe = score(expd)
+                pts[-1], vals[-1] = (expd, fe) if fe < fr else (refl, fr)
+            elif fr < vals[-2]:
+                pts[-1], vals[-1] = refl, fr
+            else:
+                cont = [(c + w) / 2 for c, w in zip(cen, pts[-1])]
+                fc = score(cont)
+                if fc < vals[-1]:
+                    pts[-1], vals[-1] = cont, fc
+                else:
+                    pts = [pts[0]] + [[(a + b) / 2 for a, b in zip(pts[0], q)] for q in pts[1:]]
+                    vals = [vals[0]] + [score(q) for q in pts[1:]]
+        i = min(range(len(pts)), key=vals.__getitem__)
+        return pts[i], vals[i]
+
+    best = None
+    for x0 in ([v for b in SPREAD_CHAIN for v in FOLDED_SPREAD[b]],    # the numbers in use first: it can only improve
+               [80, -80, 0] + [0] * 9, [90, -90, 0, 0, 60, 0, 0, -60, 0, 0, 0, 0],
+               [60, -70, -20, 0, 30, 0, 0, -40, 0, 0, -20, 0], [0, -80, -60] + [0] * 9,
+               [-60, -80, 0, 0, 40, 0, 0, -40, 0, 0, 0, 0]):
+        x, v = simplex(*simplex(x0, 25.0, 500)[:1], 6.0, 400)
+        print(f'{v:.3f}', [round(a, 2) for a in x], flush=True)
+        best = (x, v) if best is None or v < best[1] else best
+    print('FOLDED_SPREAD =', {b: tuple(round(a, 2) for a in best[0][3 * k:3 * k + 3]) for k, b in enumerate(SPREAD_CHAIN)})
+
+
 if __name__ == '__main__':
-    export_all()
+    if '--fit-fold' in sys.argv:
+        fit_folded_wing()
+    else:
+        export_all()

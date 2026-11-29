@@ -33,18 +33,18 @@
 | `walk` | `1.0` | `true` | `land` | Proud bipedal IK ground strut (`17.19 px/s`, `0.00 px` clip, hitched folded wingtips, head-bob); `Gaits` #1 |
 | `hop` | `0.65` | `true` | `land` | Bounding two-footed ground hop-run (`25.39 px/s`); takeoff tick `6`, landing tick `11`; `Gaits` #2 |
 | `eat_tear` | `2.2` | `false` | `land` | Braces feet over carcass, plunges beak down, clamps (tick `9`), rips sharply upward (tick `13`), swallows |
-| `takeoff` | `1.2` | `false` | `air` | Crouch coil (`0–5` ticks) -> upward leap & dual-wing pop (`5–7` ticks) -> launch beat ending flush at `fly_flap(0)` |
+| `takeoff` | `1.2` | `false` | `air` | Crouch coil (`0–6` ticks, wings loosened off the flanks; the folded spread wings swapped in under cover at `5–7`) -> leap, wings unfolding through their joints (`6–11.5`) -> one launch beat ending flush at `fly_flap(0)` (BUGS 513) |
 | `fly_flap` | `1.0` | `true` | `air` | Deep majestic wingbeats with outer-primary wrist whip lag (`wing_wave` verified) & gimbal-leveled head |
 | `soar_glide` | `3.2` | `true` | `air` | Effortless 3.32b thermal soaring with raised dihedral, micro tip gusts, tail rudder trim & ground scan |
 | `bank_left` | `1.6` | `true` | `air` | Graceful `-18°` left thermal bank with counter-tilted tail rudder & horizon-locked gimbal head |
 | `bank_right` | `1.6` | `true` | `air` | Graceful `+18°` right thermal bank with counter-tilted tail rudder & horizon-locked gimbal head |
 | `stoop_dive` | `1.4` | `true` | `air` | High-speed `+20°` nose-down hunting stoop with M-delta swept wings (`0` midline crossings) |
 | `stoop_strike` | `1.1` | `false` | `air` | Starts flush from `stoop_dive`; flares wings & shoots talons wide forward, **strike/grab at tick `10` (`0.50 s`)** |
-| `land_flare` | `1.2` | `false` | `air` | Stall-braking flare (alula up, wide tail fan, forward talons) -> touchdown & wing-fold (`10–12` ticks) -> perch settle |
+| `land_flare` | `1.2` | `false` | `air` | Stall-braking flare (alula up, wide tail fan, forward talons) -> touchdown (`11`), wings folded through their joints (`11–18`), swapped for the capes under cover (`18–20`) -> perch settle (BUGS 513) |
 | `death` | `1.4` | `hold` | `land` | Natural ground collapse (`0.00 px` ground clip), eyelids shut, relaxed wings |
 
 ## Special Bones (for Java / Renderer)
-- **Dual-Wing Architecture (ZERO Java work needed!):** Both folded capes (`wing_fold_left/right` + `wing_fold_tip_*`) and spread soaring wings (`wing_upper_* -> wing_fore_* -> wing_hand_* -> wing_tips_* + alula_*`) live in the single `.geo.json` (`349/400` boxes). **Every clip sets their `scale` channels directly (`[1,1,1]` vs `[0,0,0]`)**, and `takeoff` / `land_flare` cross-scale them mid-beat!
+- **Dual-Wing Architecture (ZERO Java work needed!):** Both folded capes (`wing_fold_left/right` + `wing_fold_tip_*`) and spread soaring wings (`wing_upper_* -> wing_fore_* -> wing_hand_* -> wing_tips_* + alula_*`) live in the single `.geo.json` (`349/400` boxes). **Every clip sets their `scale` channels directly (`[1,1,1]` vs `[0,0,0]`)**; `takeoff` / `land_flare` swap them only where both lie alike (the spread wings folded on the flanks, `FOLDED_SPREAD` over the capes at `CAPE_LIFT` in `tools/martial_eagle_anims.py`, BUGS 513) and fold or unfold the spread wings through their joints either side.
 - **Head look / `Attention`:** `head` (plus `neck_1`, `neck_2` for soft distributed tracking; see `head_player` list in `body_plans/martial_eagle.json`).
 - **Expressive face bones:** `brow_left/right`, `eye_left/right`, `pupil_left/right`, `ulid_left/right`, `lid_left/right`, `crest_c/left/right`, `jaw`, `tongue`.
 - **Talon grip / carried prey socket:** `leg_foot_left` & `leg_foot_right` (when flying with small savanna prey like monitor/hare/cub, hang prey cleanly beneath the clenched ankles!).
@@ -54,7 +54,7 @@
 - [x] `model_parts.game_faces()` applied automatically on export (`faces=True`)
 - [x] `clip_check.py --gait-changes --write` populated `walk <-> hop` matching-footfall switch moments (`0.37 s`, `0.06 s`)
 - [x] Offline `clip_check.py` (all 18 clips + `wing_wave` + `perch` + `air` + `hidden_at_rest: tongue -0.1`) & `--switches` (`0/34` flagged!) passed
-- [x] In-game 3-angle frame check (2026-11-29, `tools/film/martial_eagle_frames.film`: every clip, the homecoming and the hunt; the wings' swap at takeoff and landing pops in a tick or two, BUGS 513)
+- [x] In-game 3-angle frame check (2026-11-29, `tools/film/martial_eagle_frames.film`: every clip, the homecoming and the hunt; the wings' swap at takeoff and landing popped in a tick or two, BUGS 513, fixed 2026-11-29 by folding them first)
 
 ## Notes for Java
 - Use `SteadyController<>(this, "body", 8, ...)` so blends match the verified 8-tick offline check (and `Gaits` from `BodyPlans.gaitsOf("martial_eagle")` for `walk`/`hop` ground locomotion once `claude/gait-rule` merges).
