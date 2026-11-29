@@ -1778,6 +1778,127 @@ public class RiverLifeTests {
         });
     }
 
+    // --- every way into the water (BUGS 519, 2026-11-29) ---------------------------------------------------------------
+    /** The monitor's pool: stone at TOP up to x = POOL_X, then a pool 3 deep whose water is level with the bank's top. */
+    private static final int POOL_X = MX0 + 12;
+
+    private static com.antcolonies.savanna.animal.MonitorEntity monitorAtPool(GameTestHelper helper, double x0, double z0, float yaw) {
+        for (int x = MX0; x <= MX1; x++) {
+            for (int z = MZ0; z <= MZ1; z++) {
+                boolean pool = x >= POOL_X, wall = pool && (x == MX1 || z == MZ0 || z == MZ1);
+                helper.setBlock(new BlockPos(x, TOP - 3, z), Blocks.STONE);
+                for (int y = TOP - 2; y <= TOP; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), pool && !wall ? Blocks.WATER : Blocks.STONE);
+                }
+                for (int y = TOP + 1; y <= TOP + 5; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                }
+            }
+        }
+        com.antcolonies.savanna.animal.MonitorEntity monitor = helper.spawn(SavannaEntities.MONITOR.get(),
+                new net.minecraft.world.phys.Vec3(x0, TOP + 1, z0));
+        monitor.setPersistenceRequired();
+        monitor.calmForTests();
+        monitor.goalSelector.removeAllGoals(g -> g instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal
+                || g.getClass().getSimpleName().equals("SeekMateGoal"));
+        monitor.setYRot(yaw);
+        monitor.yBodyRot = yaw;
+        monitor.yHeadRot = yaw;
+        return monitor;
+    }
+
+    /**
+     * Sent into the water at a slant (45 degrees to the bank's edge, as most real routes reach a river), the monitor
+     * goes in on its own water move, turned square at the edge first, never the old way (BUGS 519: Minecraft's route maker
+     * crossed the edge on a slanted step, which no move was looked for on, so it walked in with the old leg fold). Once
+     * the move has ended afloat it does not settle again (the move's clip has already folded its legs).
+     */
+    @GameTest(template = "arena", timeoutTicks = 900)
+    public static void aMonitorComingAtTheWaterAtASlantGoesInOnItsMove(GameTestHelper helper) {
+        com.antcolonies.savanna.animal.MonitorEntity monitor = monitorAtPool(helper, POOL_X - 5 + 0.5, MZ0 + 1.5, -45.0F);
+        int[] move = {-1};
+        boolean[] seen = {false, false};        // in the water off a move, settling after the move
+        long[] ended = {-1};
+        helper.onEachTick(() -> {
+            com.antcolonies.entity.body.BlockMoves.Play play = monitor.climb();
+            if (play != null && move[0] < 0) {
+                move[0] = play.move();
+            }
+            if (play == null && move[0] < 0 && monitor.isInWater()) {
+                seen[0] = true;
+            }
+            if (move[0] >= 0 && play == null && ended[0] < 0) {
+                ended[0] = helper.getTick();
+            }
+            if (ended[0] >= 0 && monitor.settling()) {
+                seen[1] = true;
+            }
+            if (move[0] < 0 && !seen[0] && monitor.getNavigation().isDone()) {
+                BlockPos goal = helper.absolutePos(new BlockPos(POOL_X + 3, TOP, MZ0 + 9));
+                monitor.getNavigation().moveTo(goal.getX() + 0.5, goal.getY(), goal.getZ() + 0.5, 1.0);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!seen[0], "the monitor walked into the water the old way, on no move (at "
+                    + monitor.position().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO))) + ")");
+            helper.assertTrue(move[0] == com.antcolonies.savanna.animal.MonitorEntity.IN || move[0] == com.antcolonies.savanna.animal.MonitorEntity.DASH,
+                    "no walk or dash into the water yet (move " + move[0] + ", at " + monitor.position().subtract(
+                            net.minecraft.world.phys.Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO))) + ")");
+            helper.assertTrue(ended[0] >= 0 && helper.getTick() > ended[0] + 20 && monitor.isInWater(),
+                    "the move into the water is not over and afloat yet (ended at " + ended[0] + ")");
+            helper.assertTrue(!seen[1], "the monitor settled again after its move into the water had folded its legs");
+        });
+    }
+
+    /**
+     * Into the water where no move fits (here knocked off the bank into the pool), the monitor settles into the swim
+     * (BUGS 519): from the moment it floats its settle plays for the clip's own length, once, then the swim. It used to
+     * swim on with its legs turned straight to the swim pose by the model, the snap of BUGS 289.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400)
+    public static void aMonitorKnockedIntoTheWaterSettlesIntoTheSwim(GameTestHelper helper) {
+        com.antcolonies.savanna.animal.MonitorEntity monitor = monitorAtPool(helper, POOL_X - 3 + 0.5, MZ0 + 5.5, -90.0F);
+        int clip = com.antcolonies.entity.body.Clips.of(com.antcolonies.savanna.animal.MonitorEntity.class,
+                com.antcolonies.savanna.SavannaMod.MODID, "monitor").ticks("settle");
+        helper.assertTrue(clip > 60, "the monitor's settle clip is missing or short (" + clip + " ticks)");
+        int want = com.antcolonies.savanna.animal.MonitorEntity.MOVES.lead() + clip;
+        long[] floated = {-1}, settled = {-1, -1};
+        int[] starts = {0};
+        boolean[] was = {false};
+        helper.runAfterDelay(20, () -> {
+            BlockPos in = helper.absolutePos(new BlockPos(POOL_X + 3, TOP + 1, MZ0 + 5));
+            helper.assertTrue(monitor.stood(), "the monitor has not stood on the bank before it was knocked in");
+            monitor.teleportTo(in.getX() + 0.5, in.getY() + 0.3, in.getZ() + 0.5);
+        });
+        helper.onEachTick(() -> {
+            if (helper.getTick() <= 20) {
+                return;
+            }
+            if (floated[0] < 0 && monitor.isInWater() && !monitor.onGround()) {
+                floated[0] = helper.getTick();
+            }
+            boolean now = monitor.settling();
+            if (now && !was[0]) {
+                starts[0]++;
+            }
+            if (now) {
+                settled[0] = settled[0] < 0 ? helper.getTick() : settled[0];
+                settled[1] = helper.getTick();
+            }
+            was[0] = now;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(floated[0] >= 0, "the monitor never floated");
+            helper.assertTrue(settled[0] >= 0 && settled[0] - floated[0] <= 1, "the monitor did not settle as it floated (floated at "
+                    + floated[0] + ", settled at " + settled[0] + ")");
+            helper.assertTrue(!was[0] && helper.getTick() > settled[1] + 10, "the settle is not over yet");
+            long length = settled[1] - settled[0] + 1;
+            helper.assertTrue(Math.abs(length - want) <= 1 && starts[0] == 1, "the settle played " + starts[0] + " time(s), the last "
+                    + length + " ticks (the clip and its blend: " + want + ")");
+            helper.assertTrue(monitor.climb() == null && monitor.isInWater(), "the monitor left the water or went on a move while settling");
+        });
+    }
+
     /**
      * A Nile monitor watches a survival player (2026-11-17, the user's ask): 11 blocks off it stops and faces them; when
      * they step back to 13.5 it trails them back toward 6; when they walk right up to its jaws it hisses, then lunges and

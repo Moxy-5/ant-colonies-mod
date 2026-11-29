@@ -15,7 +15,7 @@ for the number there).
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 212 |
 | Tool faults | 9 |
-| *Test flakes, in `docs/TEST-FLAKES.md`* | *70* |
+| *Test flakes, in `docs/TEST-FLAKES.md`* | *71* |
 
 ## A: it breaks play (1)
 
@@ -38,7 +38,7 @@ A player will likely see it, and the game goes on.
 - **497** A Matabele colony with one termite mound in reach can give up its only raid spot after two empty raids and starve; seen once in four colonies in the soak of the combined fixes.
 - **510** A scrub hare's feet slide a little on the ground while it hops or runs, and its hind feet dip into the ground for a moment as it sets off.
 - **512** Lion cubs at their den may never play their new wrestling and boxing moves together; their three tests fail.
-- **519** On real riverbanks most monitors still go into the water with the old jerky leg fold; the approved slow fold plays only where the bank is shaped like the test banks.
+- **520** Otters may no longer play together (sparring, tag, rearing up face to face); three of their tests fail, and did before the monitor fix.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*

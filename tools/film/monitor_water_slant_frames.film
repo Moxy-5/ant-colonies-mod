@@ -1,0 +1,44 @@
+# The Nile monitor coming at the water at a slant (BUGS 519, 2026-11-29): it walks 45 degrees to a level bank's edge,
+# turns square at the walk-in's start and walks in on its move (it went in the old way before: no move was looked for on
+# a slanted step). Frozen and stepped 3 ticks a picture, from the side, from the water in front and from behind. The
+# bank's edge at x 1, the water past it.
+#   ./gradlew runFilm -PfilmScene=tools/film/monitor_water_slant_frames.film   pictures in run-film/screenshots/monitor_water_slant_frames/
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill -12 -63 -7 16 -62 9 minecraft:dirt
+cmd fill -12 -61 -7 16 -61 9 minecraft:grass_block
+cmd fill -12 -60 -7 16 -56 9 minecraft:air
+cmd fill 1 -63 -7 16 -61 9 minecraft:water
+lens 50
+wait 40
+# side
+walker antcolonies:monitor -4.0 -60 -2.5 -45 OwnSize:1.0f,HungryIn:99999,SunIn:99999
+camera 1.2 -60.2 -6.4 0 6
+cmd tick unfreeze
+go 6 -61 7 0.8
+wait 2
+cmd tick freeze
+burst side 90 3
+cmd kill @e[type=antcolonies:monitor]
+wait 10
+# front
+walker antcolonies:monitor -4.0 -60 -2.5 -45 OwnSize:1.0f,HungryIn:99999,SunIn:99999
+camera 6.2 -59.9 3.6 122 10
+cmd tick unfreeze
+go 6 -61 7 0.8
+wait 2
+cmd tick freeze
+burst front 90 3
+cmd kill @e[type=antcolonies:monitor]
+wait 10
+# behind, three quarters
+walker antcolonies:monitor -4.0 -60 -2.5 -45 OwnSize:1.0f,HungryIn:99999,SunIn:99999
+camera -5.0 -58.6 4.0 -125 20
+cmd tick unfreeze
+go 6 -61 7 0.8
+wait 2
+cmd tick freeze
+burst back 90 3
+cmd kill @e[type=antcolonies:monitor]
+quit

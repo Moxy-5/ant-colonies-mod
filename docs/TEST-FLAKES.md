@@ -6,7 +6,7 @@ from the list of bugs (`docs/OPEN-BUGS.md`) on purpose. **This file is written b
 `python tools/open_bugs.py`; never edit it by hand.** Each number is an entry in `docs/BUGS.md` tagged
 `[flake]`, one per test: a new failure of a listed test is a line on its entry.
 
-**70 flaky tests.**
+**71 flaky tests.**
 
 - **62** The fallen tree up a bowl fails beside other tests (`aFallenTreeLiesOnTheSlopeUphill`)
 - **75** The minors at the holes test failed once beside the fight tests (`minorsGuardTheHolesAndLineTheForagersTrailThenGoInLast`)
@@ -76,5 +76,6 @@ from the list of bugs (`docs/OPEN-BUGS.md`) on purpose. **This file is written b
 - **505** The big raid test now and then fails because nobody licks the hurt raider in time; it passes alone.
 - **506** An open-ground raid test once counted more raiders on one termite than the limit beside other tests; alone it passes.
 - **518** A hare test sometimes fails when run beside other tests; only the test is affected.
+- **521** A crocodile test sometimes fails beside other tests; alone it passes.
 - **R5-47** The new-land tests set a static fence and read the world's "last" things, the leak BUGS 363 traced a flake to *(code review; not started)*
 - **R9-39** The mid-climb tests fail now and then because the monitor's own idle goals take it off the test's route (BUGS 255, 290, 292) *(code review; half fixed)*

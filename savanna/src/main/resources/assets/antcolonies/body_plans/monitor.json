@@ -297,6 +297,18 @@
         "swim"
       ],
       [
+        "walk",
+        "settle"
+      ],
+      [
+        "idle",
+        "settle"
+      ],
+      [
+        "settle",
+        "swim"
+      ],
+      [
         "swim",
         "water_out_*"
       ],

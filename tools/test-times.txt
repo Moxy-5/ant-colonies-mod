@@ -134,6 +134,7 @@ ahungryottergulpsdownasmallfishatonce 0.38
 ahungrysharkprowlsatnightandswallowsatilapia 0.01
 ahungryworkereatsoneseedfromthefoodstore 9.13
 ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.32
+ahurtottercutstheduetcleanly 0.04
 alarvathatisnotfedfortwodaysstarves 0.02
 aleapcannotsteerintheairandmisses 0.75
 aleapcarriesitselfontoitsspotandbites 0.75
@@ -163,7 +164,9 @@ amatabelethatlostlegskeepstheminthenumbersandneverraidsfromthem 0.07
 amatabelewhoseonlywayoutasoldierholdsbitesitswayoutthroughthesoil 0.25
 amisspeltkeyinaspeciesfileisfoundandtheshippedfileshavenone 0.00
 amonitoratanangleturnssquareandclimbs 0.01
+amonitorcomingatthewaterataslantgoesinonitsmove 0.02
 amonitorhurtmidclimbissetdownandwalkson 0.27
+amonitorknockedintothewatersettlesintotheswim 0.01
 amonitorwatchestrailsandbitesaplayer 0.29
 amonitorwhosestepisbrokenmidclimbfallsback 0.05
 amoundaskedwithnoplankeptnevergrowsitonthegamesownthread 0.79
@@ -427,6 +430,7 @@ nymphswaitwhenthecolonyhasenoughworkers 0.22
 oldcoloniesyieldtoneighboursandyoungonespushon 0.36
 oldoxbowis16acrossandshallow 0.00
 onegianttreeinfourhasaneagle 0.00
+ottersamongpostsplaytheoldwaynoduet 0.06
 ottersspawninthewaterbybanksbythemselves 0.00
 oxbowandpanroomismeasured 5.91
 oxbowsandpansgoroundwhatisintheirway 0.01
@@ -537,6 +541,8 @@ treeblocksplaceandbranchesjoin 0.00
 tunnelblocksjoinupontheirown 0.00
 twofedottersplayaboutahungrypairdoesnot 0.33
 twolionessesbringacowdownandgodownwithitonitsclock 0.25
+twoottersplaytherearsparduettoitsend 0.12
+twoottersplaytherollandtangleondryground 0.06
 whatanantcarriesiskeptafterareload 0.32
 whatatermitecarriesiskeptafterareload 0.85
 whatthespawnercostsforourgroups 0.02

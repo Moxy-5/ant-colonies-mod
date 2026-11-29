@@ -12,8 +12,9 @@ import com.google.gson.JsonParser;
 
 /**
  * A swim clip's legs folded back along the body, read from the clip itself (code review R12-70, 2026-11-26): the first
- * pose of each leg bone, both sides as the clip file has them. {@link MonitorModel} folds a pair of legs toward it when
- * their feet lose the ground over water and no block move fits.
+ * pose of each leg bone, both sides as the clip file has them. {@link MonitorModel} holds a pair of legs at it while
+ * that pair is still afloat and the other has found its footing, coming out of the water where no block move fits
+ * (going in, the settle clip folds them since BUGS 519).
  * <p>
  * Before, the model kept a hand-copied table of the left legs' angles and made the right side by mirroring them. That
  * was true of the arms; the hind legs' lower leg and foot carry the same angles on both sides in the clip (its maker
