@@ -39,9 +39,11 @@ FACE_TAPER = 13.0       # how fast the face closes in from the eyes to the nose,
 EAR_RAKE = 8.0          # the ears leaning back
 EAR_SPLAY = 9.0         # the ears leaning out
 EAR_TURN = 22.0         # the ears' open side turned from straight out toward the front
-THIGH_TILT = 27.0       # the thigh slab, its front end down
+THIGH_TILT = 22.0       # the thigh slab, its front end down (the picture's: 21 to 27)
+BELLY_TILT = 27.0       # the pale belly before the thighs
 LEG_LEAN = 12.0         # the front legs, feet forward of the shoulders
 HAUNCH = 2.25           # how far out the thigh slab's outside lies (half the width over the haunches)
+HAUNCH_THICK = 1.3      # the slab's thickness (the picture's leg seen from behind: 1.45)
 
 
 def z_of(s):
@@ -110,11 +112,18 @@ HEAD = (0.0, 8.0, 4.0)
 JAW = (0.0, 6.9, 2.75)
 NOSE = (0.0, 7.5, 0.4)
 TAIL = (0.0, 3.0, 12.25)
-HIP = (1.75, 5.0, 10.3)
 SHOULDER = (0.75, 5.3, 5.2)
-SHIN = 4.2                                # the shin's length, knee to heel
-SHIN_SLOPE = 31.0                         # how steeply it runs back down to the heel (sitting)
-HIND_TOES = 5.5                           # where the hind toes end (s), sitting
+# the hind leg, measured on the picture's side view (model pixels, s back from the snout, sitting):
+SLAB = (3.0, 3.2)                         # the haunch slab, along and tall (the picture's: 3.0 by 3.1)
+KNEE_TOP = (0.0, 4.2, 7.0)                # its top front corner (the picture's: s 7.0, 4.15 up)
+HIP = (1.75, 5.0, 9.75)                   # the hip, inside the slab's top back corner
+KNEE = (1.6, 3.55, 7.75)                  # the knee, inside its front
+ANKLE = (1.6, 1.15, 10.15)                # the ankle, over the heel
+SHIN_THICK = 1.1
+FOOT_WIDE = 1.3                           # the hind foot across (the picture's heel from behind: 1.45)
+HEEL = 10.55                              # the heel's back (s; the picture's: 10.4)
+HIND_TOES = 5.4                           # where the hind toes end (s), sitting (the picture's: 5.35)
+TOE_LONG = 0.55                           # the toes, a little lower than the foot
 FRONT_TOES = 2.7                          # and the front toes
 EAR = (0.6, 9.3, 3.5)                     # an ear's base (left)
 EAR_BEND = 11.3                           # where the ear's tip bone starts, before the ear is raked and splayed
@@ -142,7 +151,9 @@ def model():
     trunk(hips, 11.5, 12.0, 1.5, 6.0, 1.75)
     trunk(hips, 12.0, 12.5, 2.0, 5.5, 1.5)
     # the pale belly hanging to the knees, in front of the thighs and tilted as they are
-    hips.append(box(-1.25, 1.25, 2.2, 4.4, 7.0, 9.0, "belly", (THIGH_TILT, 0, 0), (0.0, 3.25, 9.35)))
+    # (its bottom at 2.9, so it ends where the picture's does, at the slab's front and 2 up: lower it showed as a pale
+    # slab of its own once the haunch was made the picture's size)
+    hips.append(box(-1.25, 1.25, 2.9, 4.4, 7.0, 9.0, "belly", (BELLY_TILT, 0, 0), (0.0, 3.25, 9.35)))
 
     neck = [box(-1.0, 1.0, 6.25, 7.9, 3.25, 5.6, "fur")]
 
@@ -199,22 +210,25 @@ def model():
     tail = [box(-0.875, 0.875, 1.75, 3.5, 11.75, 12.75, "tail"),
             box(-0.625, 0.625, 2.25, 3.25, 12.75, 13.0, "tail")]
 
-    # --- the hind legs (remade 2026-11-28 to the picture's: three long pieces folded like a Z) --------------------------
-    # the thigh a tilted slab from the hip forward and down to the knee, the shin a slender bar from the knee back down
-    # to the heel, the long foot flat on the ground forward again; stretched out they are as long as the body
+    # --- the hind legs (remade again 2026-11-28, measured on the picture's sitting hare) --------------------------------
+    # The haunch a squarish slab tilted from the knee up to the hip; the shin folded under it from the knee back down
+    # to the ankle, hidden but for its lower end; the long foot flat on the ground, a thick heel standing on its back
+    # end behind the ankle, so the haunch, hock and heel read as one solid leg down to the ground (the picture's). The
+    # first remake showed a long slender shin under the slab and a narrow plank of a foot sticking out under the tail.
     thigh, shin, foot = {}, {}, {}
-    slab, hip = (THIGH_TILT, 0, 0), (0.0, HIP[1], HIP[2])
-    haunch = box(HAUNCH - 1.0, HAUNCH, 2.9, 6.1, 7.4, 11.6, "fur", slab, hip)
-    both(thigh, haunch, box(HAUNCH - 0.9, HAUNCH - 0.1, 3.2, 5.6, 6.8, 7.4, "fur", slab, hip))    # the knee's end
-    knee = point(haunch, HIP[0], 4.3, 7.3)
-    bar = box(1.35, 2.15, knee[1] - 0.6, knee[1] + 0.6, 6.5 + knee[2] - 0.35, 6.5 + knee[2] + SHIN, "leg",
-              (-SHIN_SLOPE, 0, 0), (0.0, knee[1], 6.5 + knee[2]))
-    both(shin, bar)
-    hock = point(bar, HIP[0], knee[1], 6.5 + knee[2] + SHIN - 0.35)
-    heel = 6.5 + hock[2] + 0.45
-    both(foot, box(1.25, 2.25, 0.0, 1.0, HIND_TOES + 0.3, heel, "paw"),
-         box(1.25, 1.65, 0.0, 0.6, HIND_TOES, HIND_TOES + 0.3, "paw"),                   # the toes, two blocks
-         box(1.85, 2.25, 0.0, 0.6, HIND_TOES, HIND_TOES + 0.3, "paw"))
+    inner = HAUNCH - HAUNCH_THICK
+    slab, top = (THIGH_TILT, 0, 0), (0.0, KNEE_TOP[1], KNEE_TOP[2])           # turned about its top front corner
+    ks, ky = KNEE_TOP[2], KNEE_TOP[1]
+    both(thigh, box(inner, HAUNCH, ky - SLAB[1], ky, ks, ks + SLAB[0], "fur", slab, top))
+    run, fall = ANKLE[2] - KNEE[2], KNEE[1] - ANKLE[1]
+    slope, long_ = math.degrees(math.atan2(fall, run)), math.hypot(run, fall)
+    both(shin, box(inner + 0.1, HAUNCH - 0.1, KNEE[1] - SHIN_THICK / 2, KNEE[1] + SHIN_THICK / 2,
+                   KNEE[2], KNEE[2] + long_ + 0.2, "leg", (-slope, 0, 0), (0.0, KNEE[1], KNEE[2])))
+    w0, w1 = HAUNCH - FOOT_WIDE - 0.03, HAUNCH + 0.03                        # the foot a little wider than the slab
+    both(foot, box(w0, w1, 0.0, 1.0, HIND_TOES + TOE_LONG, HEEL, "paw"),
+         box(inner + 0.05, HAUNCH - 0.05, 1.0, 2.2, HEEL - 0.8, HEEL - 0.07, "heel"),     # the heel, up behind the ankle
+         box(w0 + 0.05, (w0 + w1) / 2 - 0.05, 0.0, 0.75, HIND_TOES, HIND_TOES + TOE_LONG, "paw"),  # the toes, two
+         box((w0 + w1) / 2 + 0.05, w1 - 0.05, 0.0, 0.75, HIND_TOES, HIND_TOES + TOE_LONG, "paw"))  # stubby blocks
 
     # --- the front legs: long slender posts leaning a little, feet forward, the paws flat with two toe blocks ---------
     # (the upper half mostly inside the chest at rest: it comes out as the leg swings, like a shoulder)
@@ -238,8 +252,8 @@ def model():
             return [s * pt[0], pt[1], pt[2]]
         return [
             {"name": f"thigh_{side}", "parent": "hips", "pivot": at(HIP, s), "cubes": thigh[side]},
-            {"name": f"shin_{side}", "parent": f"thigh_{side}", "pivot": j(knee), "cubes": shin[side]},
-            {"name": f"foot_{side}", "parent": f"shin_{side}", "pivot": j(hock), "cubes": foot[side]},
+            {"name": f"shin_{side}", "parent": f"thigh_{side}", "pivot": at(KNEE, s), "cubes": shin[side]},
+            {"name": f"foot_{side}", "parent": f"shin_{side}", "pivot": at(ANKLE, s), "cubes": foot[side]},
             {"name": f"front_upper_{side}", "parent": "chest", "pivot": at(SHOULDER, s), "cubes": upper[side]},
             {"name": f"front_lower_{side}", "parent": f"front_upper_{side}", "pivot": j(elbow), "cubes": lower[side]},
             {"name": f"front_paw_{side}", "parent": f"front_lower_{side}", "pivot": j(wrist), "cubes": paw[side]},
@@ -407,6 +421,12 @@ def painted_colour(c, face, x, y, z):
         return fleck("ear", x, y, z)
     if part == "tail":
         return fleck("tail_top" if face == "up" else "tail", x, y, z)
+    if bone.startswith("foot"):
+        # the hind foot tan as the leg, as the picture's (it read as a pale plank), the toes and sole pale, the heel's
+        # end the hock's darker fur
+        if part == "heel" or s > HEEL - 1.0 + scatter * 0.5:
+            return fleck("low", x, y, z)
+        return fleck("paw" if face in ("down", "north") else "leg", x, y, z)
     if part == "paw":
         return fleck("paw", x, y, z)
     if part == "chin":
@@ -446,7 +466,7 @@ def painted_colour(c, face, x, y, z):
         if face == "down":
             return fleck("pale", x, y, z)
         return fleck("side" if y > 2.6 + (scatter - 0.5) * 1.2 else "low", x, y, z)
-    if bone.startswith("shin"):
+    if bone.startswith("shin") or part == "heel":
         return fleck("low", x, y, z)
     if bone.startswith("front_"):
         return fleck("leg" if y > 1.6 + (scatter - 0.5) else "paw", x, y, z)

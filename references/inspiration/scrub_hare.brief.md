@@ -18,7 +18,7 @@ A small savanna grazer, fun first and inspired by the real one. Built from your 
 - Ears 4 long, 1.5 wide at the base and 2 at the top, half a pixel thick; raked back about 12 degrees, splayed out about 14, their open side turned out and a little forward.
 - Chest 3 wide, the body 3.5, the rump 3.5, over the haunches 4.5.
 - The back 8 up, level from the shoulders to the middle, then stepping down to the rump at 5.5.
-- The thigh slab 3.5 by 3.5 and 1 thick, tilted about 22 degrees; the hind foot 4.5 long and flat on the ground; the front leg 4 long, leaning about 22 degrees, its paw 1.5 long.
+- The hind leg (measured again on a model-pixel grid, 2026-11-28): the haunch slab 3 by 3.1, tilted about 22 degrees, its top front corner 7 back from the snout and 4.15 up; no shin showing, but under the slab's back end a thick hock coming down onto the heel; the hind foot 5 long with its toes (5.35 to 10.4 back from the snout), 1 tall, about 1.4 wide, tan as the leg, its toes a little lower. From behind each hind leg is one column 1.45 wide from the ground up to the haunch. The front leg 4 long, leaning about 22 degrees, its paw 1.5 long.
 - The tail 1.5 long, 2 wide and 2 tall, low on the rump.
 
 # Real details kept from the first brief (my picks: say no to any)
