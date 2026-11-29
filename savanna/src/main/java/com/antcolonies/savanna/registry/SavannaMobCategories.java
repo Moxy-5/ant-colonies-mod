@@ -105,6 +105,20 @@ public final class SavannaMobCategories {
         return riverHunter;
     }
 
+    private static MobCategory scrubHare;
+
+    /**
+     * The scrub hares' group (2026-11-28, the spawning check list): its own, so no river kind fills its places and it fills
+     * none of theirs. Cap 8 round a player (a common animal on the land plan's ladder, though each lies alone and hidden
+     * by day; drawn out to 48 blocks), each spawned alone, friendly, removed past 128 blocks (my picks).
+     */
+    public static MobCategory scrubHare() {
+        if (scrubHare == null) {
+            scrubHare = MobCategory.valueOf("ANTCOLONIES_SCRUB_HARE");
+        }
+        return scrubHare;
+    }
+
     private static MobCategory tadpole;
 
     /**

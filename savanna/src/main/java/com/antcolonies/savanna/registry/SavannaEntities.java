@@ -273,6 +273,30 @@ public class SavannaEntities {
                     .clientTrackingRange(8)
                     .build("otter"));
 
+    // The scrub hare (M9 savanna land animals, 2026-11-28, docs/plans/scrub-hare-game.md): drawn 0.8 blocks nose to tail,
+    // 0.3 wide, its ears 0.86 up (the model workshop's, real size); its box covers its body and head, 0.4 wide and 0.55 tall
+    // (my picks), so it runs one-block gaps. From the spawner, kept near a player: its own group (SavannaMobCategories).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.ScrubHareEntity>> SCRUB_HARE =
+            ENTITY_TYPES.register("scrub_hare", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.ScrubHareEntity::new, SavannaMobCategories.scrubHare())
+                    .sized(0.4F, 0.55F)
+                    .eyeHeight(0.45F)
+                    .clientTrackingRange(6)
+                    .build("scrub_hare"));
+
+    // The martial eagle (M9 savanna land animals, 2026-11-29, docs/plans/martial-eagle-game.md): drawn at half its model
+    // (1.25 blocks tall perched, 3.3 blocks across the wings soaring); one box always, 0.7 wide and 1.1 tall (my picks, the
+    // card's perched box: flying, its wings overhang it). Laid with the land at giant trees (worldgen/EagleHomes), never
+    // from the spawner: MISC. Seen and tracked far (it soars high), its place sent every 2 ticks (smooth flight).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.MartialEagleEntity>> MARTIAL_EAGLE =
+            ENTITY_TYPES.register("martial_eagle", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.MartialEagleEntity::new, MobCategory.MISC)
+                    .sized(0.7F, 1.1F)
+                    .eyeHeight(1.0F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("martial_eagle"));
+
     // The river crab (M9 river life, the clean-up crew, 2026-11-15): drawn about 0.8 blocks across with its legs and 0.3
     // tall; its box a little narrower than the legs' spread (my pick); each crab's own size through its SCALE attribute.
     public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.CrabEntity>> CRAB =

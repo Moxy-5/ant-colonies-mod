@@ -556,6 +556,18 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     public void setLastMeal(long gameTime) {
     }
 
+    /**
+     * Review R6-21: before it is written into its colony's numbers, a meal under way in its jaws is eaten (its eat goal's
+     * own end), so the fold never takes the meal for food it carries.
+     */
+    public void eatUpItsMeal() {
+        for (net.minecraft.world.entity.ai.goal.WrappedGoal goal : goalSelector.getAvailableGoals()) {
+            if (goal.isRunning() && goal.getGoal() instanceof com.antcolonies.entity.goal.EatGoal eat) {
+                eat.eatUp();
+            }
+        }
+    }
+
     /** Whether it may go back into its colony's numbers now: not while it holds anything or is after an enemy. */
     public boolean mayGoIntoNest() {
         return isAlive() && !hasFullMandibles() && getTarget() == null && !isPassenger() && !clamp.isOn() && clampingOn == null
@@ -707,9 +719,11 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (clampingOn != null && (source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)
+        if ((clampingOn != null || getVehicle() instanceof AbstractAntEntity) && (source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)
                 || source.is(net.minecraft.tags.DamageTypeTags.IS_FALL))) {
-            return false; // dragged along on a leg, past walls (M8 step 2c)
+            // Dragged along on a leg, past walls (M8 step 2c); or a hurt nestmate held in a carrier's jaws, its body
+            // where the jaws put it (BUGS 503: one carried down the nest's shaft stuck out into its wall and suffocated).
+            return false;
         }
         boolean hurt = super.hurt(source, amount);
         if (hurt && level() instanceof ServerLevel serverLevel && source.getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
@@ -993,6 +1007,42 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
         return isCrippled() || clamp.isLiving() || badlyWounded();
     }
 
+    /** Review R6-7: what a nestmate may be called away to ({@link #mayBeCalledAway}). */
+    public enum Call {
+        /** A colony errand out of the nest: a raid, a scouting trip. */
+        ERRAND,
+        /** Helping a nestmate: a rescue, wound care, a clamped head bitten off. */
+        HELP,
+        /** The nest's defence (it gives its own fight orders and renews them, and a dead head on a leg fights on, BUGS 173). */
+        DEFENCE
+    }
+
+    /**
+     * Review R6-7: whether it is fit and free to be called away now, the one judge every taker asks (the raid, the
+     * scouts, the rescue, the two care goals, the nest's defence; before, each had its own rule, and a new state such as
+     * the wound or the carried ant was added to some and not to others). Never: dead, felled, carried or carrying
+     * (anything in its jaws, a hurt nestmate too), its jaws locked on a foe, out of the fight ({@link #fightsNoMore}),
+     * or a wound still open (the design's "the hurt rest until the wound closes"; for the defence too, the user's call
+     * 2026-11-28 on R6-6: real Megaponera with a leg gone do fight again, once the wound has closed). For an errand or to
+     * help, also no fight order (whoever gave it) and no dead head on a leg (it waits in the nest to have it bitten off).
+     * Each taker adds only whom it wants (a worker, a major).
+     */
+    public boolean mayBeCalledAway(Call call) {
+        if (!isAlive() || isDowned() || isPassenger() || isVehicle() || hasFullMandibles() || clampingOn != null
+                || fightsNoMore() || wounds.isOpen()) {
+            return false;
+        }
+        return call == Call.DEFENCE || getFightSpot() == null && !clamp.isOn();
+    }
+
+    /**
+     * Whether it runs a goal it was given at this number of its goal table now (review R6-8: "busy with a chore" asks
+     * the table's chore number, not a hand-kept list of goal classes that forgot the care and the rescue).
+     */
+    public boolean runsGoalAt(int priority) {
+        return goalSelector.getAvailableGoals().stream().anyMatch(goal -> goal.isRunning() && goal.getPriority() == priority);
+    }
+
     /**
      * M8 step 3S (the user, 2026-11-05: "just retreat when badly wounded"): whether it is hurt so badly it leaves the
      * fight and goes home. A species says when (none by default).
@@ -1242,11 +1292,26 @@ public abstract class AbstractAntEntity extends PathfinderMob implements GeoEnti
     }
 
     /**
+     * A carrier takes up a hurt nestmate only if it is at least this share of the nestmate's width (the design's
+     * "minors carry minors, majors anyone"; 0.8 the user-era pick, kept: as far as known the papers do not say how a
+     * rescuer's size matches the hurt one's).
+     */
+    public static final double CARRIER_SIZE = 0.8;
+
+    /**
+     * Review R6-10: whether it is big enough to carry this hurt nestmate home. The one rule for every carrier: before,
+     * only the raid column asked it, so at the doorstep a 7.5 mm minor took up an 18 mm major.
+     */
+    public boolean bigEnoughToCarry(AbstractAntEntity hurt) {
+        return getBbWidth() >= hurt.getBbWidth() * CARRIER_SIZE;
+    }
+
+    /**
      * Takes a hurt nestmate in its jaws to carry it home (M8 step 5): the nestmate rides it, its legs folded. False if
-     * it cannot (its jaws full, the nestmate not carriable, or already carried).
+     * it cannot (its jaws full, the nestmate not carriable, already carried, or too big for it: {@link #bigEnoughToCarry}).
      */
     public boolean pickUpHurt(AbstractAntEntity hurt) {
-        if (hasFullMandibles() || isPassenger() || isVehicle() || hurt == this || !hurt.isCarriable()) {
+        if (hasFullMandibles() || isPassenger() || isVehicle() || hurt == this || !hurt.isCarriable() || !bigEnoughToCarry(hurt)) {
             return false;
         }
         hurt.getNavigator().stop();

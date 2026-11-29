@@ -227,10 +227,16 @@ const CAMS = {
   side: () => [[0, Hh() * 0.5, D() * 1.35], [0, Hh() * 0.5, 0]],
   'from above': () => [[0, D() * 1.5, 0.01], [0, 0, 0]],
   front: () => [[-D() * 1.1, Hh() * 0.6, 0.001], [0, Hh() * 0.5, 0]],
+  'from behind': () => [[D() * 0.75, D() * 0.42, D() * 0.8], [0, Hh() * 0.4, 0]],
+  // any angle by the page's address (tools/workshop.py angles): #cam=free&yaw=35&pitch=8 ; yaw 0 is the side with the
+  // head left, 90 the front, 180 the other side, 270 the back; pitch degrees over level; far: how far back, in D
+  free: () => { const y = Viewer.deg(settings.yaw || 0), p = Viewer.deg(settings.pitch || 0), f = D() * (settings.far || 1.6),
+                      t = [0, Hh() * (settings.up === undefined ? 0.5 : settings.up), 0];
+                return [[t[0] - Math.sin(y) * Math.cos(p) * f, t[1] + Math.sin(p) * f, Math.cos(y) * Math.cos(p) * f], t]; },
   'head, close': () => { const a = model(settings.a, 'own'), l = a.userData.length, x = a.position.x;
                          return [[x - l * 0.75, Hh() * 1.4, l * 0.35], [x - l * 0.4, Hh() * 0.7, 0]]; },
 };
-const showCam = Viewer.buttons(document.getElementById('cams'), Object.keys(CAMS).map(n => [n, n]), setCam);
+const showCam = Viewer.buttons(document.getElementById('cams'), Object.keys(CAMS).filter(n => n !== 'free').map(n => [n, n]), setCam);
 function setCam(name) {
   settings.cam = name;
   if (cmp && settings.compare in Viewer.VIEWS) { settings.compare = 'off'; cmp.refresh(); }
@@ -358,6 +364,8 @@ setSliders(settings.a);
 st.resize();
 setCam(CAMS[settings.cam] ? settings.cam : 'three-quarter');
 cmp = Viewer.compare(st, settings, () => compareModel, DATA.pictures, document.getElementById('compare'));
+// #plain=1: the model alone on the dark of the user's picture sheets, no ground or sky (tools/workshop.py angles)
+if (settings.plain) { st.props.forEach(p => p.visible = false); st.scene.fog = null; st.scene.background = new THREE.Color('#292222'); }
 st.start();
 </script>
 </body>

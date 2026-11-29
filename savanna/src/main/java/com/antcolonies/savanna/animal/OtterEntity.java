@@ -10,6 +10,7 @@ import com.antcolonies.animal.Attention;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.HitChain;
 import com.antcolonies.entity.body.BlockMoves;
+import com.antcolonies.entity.body.Duets;
 import com.antcolonies.entity.body.MoveRider;
 import com.antcolonies.entity.body.SteadyController;
 import com.antcolonies.entity.body.Placement;
@@ -75,7 +76,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * </ul>
  * Not yet (later steps of the plan): hunting crabs, fish and frogs, play-wrestling, biting back, the pet.
  */
-public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
+public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
     /** What it is doing, for the clips. */
     public static final byte CALM = 0, SHAKE = 1, REST = 2, REST_UP = 3, FORAGE = 4, BITE = 5, EAT = 6, SKID = 7, HOP = 8,
             PLAY_UP = 9, PLAY = 10, PLAY_DOWN = 11, GULP = 12, SIDE_L = 13, SIDE_R = 14, POUNCE = 15, PORPOISE = 16,
@@ -93,6 +94,9 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
      * play_rear clip), a playful otter tries to start a bout every so often, and waits longer after one (my picks).
      */
     static final int PLAY_UP_TICKS = 12, PLAY_DOWN_TICKS = 12, PLAY_EVERY = 200, PLAY_AFTER = 600;
+    /** A duet round: the one that opens a bout (its nose poke is in it), and how long the two may take to reach their spots (ticks; my pick). */
+    public static final String SPAR = "otter_rear_spar";
+    static final int GATHER_MOST = 60;
     public static final double REAR_REACH = 13.5 / 16.0;
     /**
      * Where they meet without one body inside the other (measured on the clips, 2026-11-23, after the user saw them
@@ -169,6 +173,9 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
     private static final EntityDataAccessor<Boolean> DATA_DIVING = SynchedEntityData.defineId(OtterEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<CompoundTag> DATA_MOVE = SynchedEntityData.defineId(OtterEntity.class,
             EntityDataSerializers.COMPOUND_TAG);
+    /** The duet it plays with a playmate now ({@link Duets.Show}; empty: none). */
+    private static final EntityDataAccessor<CompoundTag> DATA_DUET = SynchedEntityData.defineId(OtterEntity.class,
+            EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(OtterEntity.class);
     /**
      * Its mood (2026-11-22, the faces; plan {@code docs/plans/otter-play-and-fish.md}, section 6a): one value, worked
@@ -234,6 +241,15 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
      * {@code python tools/otter_models.py game}), played by the shared {@link MoveRider}; pups (under 0.8) step the old way.
      */
     public static final BlockMoves MOVES = BlockMoves.of(OtterEntity.class, SavannaMod.MODID, "otter");
+    /**
+     * Its play-wrestling duets with another otter its size (2026-11-28, Neon's plan {@code docs/handoff/play-duets.md}):
+     * {@code otter_rear_spar} (reared face to face, boxing; on a bank or in the shallows) and {@code otter_roll_tangle}
+     * (a shoulder bump, a flop onto its back, a nibble, a roll; dry ground only), played by its {@link Bout}.
+     */
+    public static final Duets DUETS = Duets.of(OtterEntity.class, SavannaMod.MODID, "otter");
+    /** Set on its place by its game code (a duet), not walking there: nothing pushes it. */
+    final Placement placement = new Placement(this);
+    private final Duets.Player duet = new Duets.Player(this, DUETS, DATA_DUET, placement);
     private final MoveRider rider = new MoveRider(this, new MoveRider.Setup(MOVES, DATA_MOVE)
             .edge(MoveRider.Edge.UP, "up").edge(MoveRider.Edge.DOWN, "down")
             .edge(MoveRider.Edge.IN, "in").edge(MoveRider.Edge.RUN_IN, "dive").edge(MoveRider.Edge.DROP, "dive")
@@ -357,6 +373,7 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
         super.defineSynchedData(builder);
         AnimalLife.define(builder, DATA_LIFE);
         MoveRider.define(builder, DATA_MOVE);
+        Duets.Player.define(builder, DATA_DUET);
         builder.define(DATA_DOING, CALM);
         builder.define(DATA_DIVING, false);
         builder.define(DATA_MOOD, CALM_MOOD);
@@ -366,6 +383,25 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
 
     public MoveRider rider() {
         return rider;
+    }
+
+    /** Its duet player (both sides). */
+    @Override
+    public Duets.Player duet() {
+        return duet;
+    }
+
+    /** For the film camera ({@code until}, {@code aim}, the recordings): what it does, its bout's stage, its duet. */
+    @Override
+    public void filmFacts(java.util.Map<String, Object> out) {
+        out.put("doing", (int) doing());
+        out.put("bout", boutStage());
+        Duets.Duet playing = duet.duet();
+        out.put("duet", playing == null ? "none" : playing.name());
+        if (playing != null) {
+            out.put("duet_tick", duet.clipTick());
+        }
+        out.put("scared", scared());
     }
 
     public byte doing() {
@@ -603,7 +639,7 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
      * close gives way). Resting flank to flank (middles 0.9 apart) and noses meeting at the poke do not overlap. My picks.
      */
     private void keepApart() {
-        if (isPassenger() || isVehicle() || rider.play() != null || doing() == REST) {
+        if (isPassenger() || isVehicle() || rider.play() != null || doing() == REST || duet.on()) {
             return;
         }
         Vec3 v = getDeltaMovement();
@@ -688,6 +724,46 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
         yHeadRot = yaw;
     }
 
+    /** Placed (in a duet: {@link Placement}) nothing shoves it off its spot, nor does it shove anything. */
+    @Override
+    public boolean isPushable() {
+        return !placement.placed() && super.isPushable();
+    }
+
+    @Override
+    protected void doPush(Entity other) {
+        if (!placement.placed()) {
+            super.doPush(other);
+        }
+    }
+
+    /**
+     * A duet's beats (the server, A's half only, so each is heard once): a chirp at each touch (a poke, a paw clash, a
+     * nibble), in the shallows a splash where the two meet as their paws clash and as they drop down (my picks: fun, as
+     * real playing otters squeak and splash).
+     */
+    private void duetBeat() {
+        Duets.Beat beat = duet.beat();
+        Duets.Show show = duet.show();
+        if (beat == null || show == null || show.asB()) {
+            return;
+        }
+        String n = beat.name();
+        boolean touch = n.startsWith("paw_") || n.equals("nose_poke") || n.equals("nibble") || n.equals("shoulder_bump")
+                || n.equals("lunge_duck");
+        if (touch) {
+            playSound(SoundEvents.FOX_AMBIENT, 0.5F, getVoicePitch() * 1.15F);
+        }
+        if ((n.startsWith("paw_clash") || n.equals("drop") || n.equals("flop")) && isInWater()
+                && level() instanceof net.minecraft.server.level.ServerLevel server) {
+            Entity mate = level().getEntity(show.partner());
+            double x = mate == null ? getX() : 0.5 * (getX() + mate.getX()), z = mate == null ? getZ() : 0.5 * (getZ() + mate.getZ());
+            double y = getY() + getFluidHeight(FluidTags.WATER);
+            server.sendParticles(ParticleTypes.SPLASH, x, y + 0.05, z, 14, 0.3 * getScale(), 0.02, 0.3 * getScale(), 0.12);
+            playSound(SoundEvents.GENERIC_SPLASH, 0.25F, 1.4F + random.nextFloat() * 0.3F);
+        }
+    }
+
     /** Afloat or under: in water and off the bed. */
     public boolean swimming() {
         return isInWater() && !onGround();
@@ -698,7 +774,7 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
     /** In water it swims where it points, weightless; on a move the move places it. */
     @Override
     public void travel(Vec3 travelVector) {
-        if (rider.travel(doing() == CALM && !isDeadOrDying())) {
+        if (rider.travel(doing() == CALM && !duet.on() && !isDeadOrDying())) {
             return;
         }
         if (isControlledByLocalInstance() && isInWater()) {
@@ -736,6 +812,8 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
             }
         }
         super.tick();
+        Duets.Step played = duet.tick();                // (on its duet's spot this tick, both sides: before the placement)
+        placement.afterTick();
         chain.place();
         rider.noteMoved();
         if (level().isClientSide) {
@@ -749,6 +827,9 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
             return;
         }
         keepApart();
+        if (played == Duets.Step.ON) {
+            duetBeat();
+        }
         if (tickCount % 5 == 0) {
             updateMood();
         }
@@ -936,6 +1017,7 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
         boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide) {
             rider.cut();
+            duet.cut();                                  // (its playmate's half is cut on its own next tick)
             release();                                   // a fright and its catch is dropped
             if (isAlive()) {
                 scare(source.getEntity(), 200);
@@ -1885,7 +1967,7 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
      * now. 3 to 6 tags. In deep water the swimming chase porpoises now and then. Numbers my picks.
      */
     static final class Bout {
-        private enum Stage { INVITE, DANCE, STEP_IN, POKE, SPACE, UP, REAR, DOWN, CHASE, SWIM, NIP, RUN, CATCH, POUNCE }
+        private enum Stage { INVITE, DANCE, STEP_IN, POKE, SPACE, UP, REAR, DOWN, CHASE, SWIM, NIP, RUN, CATCH, POUNCE, GATHER, DUET }
         final OtterEntity lead, mate;
         private int rounds, left, again;
         private Stage stage = Stage.INVITE;
@@ -1905,6 +1987,16 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
         /** Tag's pounce: whether the runner has hopped out from under, and its hop's whole turn (degrees). */
         private boolean hopped;
         private float hopTurn;
+        /**
+         * A round played as a duet ({@link #tryDuet}): which, its stage in the world, whether it is the bout's first round
+         * (the old way after it, if they cannot get to their spots, is the poke), and the game time it started.
+         */
+        @Nullable
+        private Duets.Duet playing;
+        @Nullable
+        private Duets.Stage arena;
+        private boolean firstRound;
+        private long duetStart;
 
         Bout(OtterEntity lead, OtterEntity mate, int rounds) {
             this.lead = lead;
@@ -1928,7 +2020,7 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
          */
         boolean faceToFace() {
             return stage == Stage.STEP_IN || stage == Stage.POKE || stage == Stage.SPACE || stage == Stage.UP
-                    || stage == Stage.REAR || stage == Stage.DOWN;
+                    || stage == Stage.REAR || stage == Stage.DOWN || stage == Stage.GATHER || stage == Stage.DUET;
         }
 
         /** How far apart their middles stand rearing face to face: their noses nearly touch. */
@@ -1964,7 +2056,7 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
                             stage = Stage.DANCE;
                             left = 60;
                         } else {
-                            stepIn();
+                            openRound();
                         }
                     } else if (--again <= 0) {
                         again = 10;
@@ -1979,7 +2071,7 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
                     if (!lead.dancing() || left <= 0) {
                         lead.danceLeft = 0;
                         if (lead.distanceTo(mate) < pokeGap() + 1.5) {
-                            stepIn();
+                            openRound();
                         } else {
                             stage = Stage.INVITE;                  // danced off a little: bound back in and poke
                             left = 60;
@@ -2039,14 +2131,40 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
                 }
                 case DOWN -> {
                     if (left <= 0) {
-                        if (rounds <= 0) {
-                            end(true);
-                        } else if (tagGame()) {
-                            nip();
+                        afterRound();
+                    }
+                }
+                case GATHER -> {
+                    boolean aReady = gather(lead, false), bReady = gather(mate, true);
+                    if (aReady && bReady) {
+                        Duets.begin(playing, arena, lead, mate);
+                        duetStart = lead.level().getGameTime();
+                        stage = Stage.DUET;
+                        left = playing.length() + 20;
+                    } else if (left <= 0) {
+                        playing = null;                    // they could not get to their spots: the old way
+                        if (firstRound) {
+                            stepIn();
                         } else {
-                            chase();
+                            spaceOut();
                         }
                     }
+                }
+                case DUET -> {
+                    if (lead.duet().on() || mate.duet().on()) {
+                        if (left <= 0) {
+                            end(false);                    // (never: a duet ends at its length)
+                        }
+                        return;
+                    }
+                    boolean done = lead.level().getGameTime() - duetStart > playing.length();
+                    playing = null;
+                    if (!done) {
+                        end(false);                        // cut short (one hurt, a block gone): the bout is over
+                        return;
+                    }
+                    rounds--;
+                    afterRound();
                 }
                 case NIP -> {
                     OtterEntity chaser = other(runner);
@@ -2114,6 +2232,98 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
                     }
                 }
             }
+        }
+
+        /** After a round (dropped down from rearing, or a duet played out): over, tag, or a chase to the next round. */
+        private void afterRound() {
+            if (rounds <= 0) {
+                end(true);
+            } else if (tagGame()) {
+                nip();
+            } else {
+                chase();
+            }
+        }
+
+        /** The bout's first round: a duet if one fits here, else the poker steps in for the nose poke. */
+        private void openRound() {
+            if (!tryDuet(true)) {
+                stepIn();
+            }
+        }
+
+        /**
+         * A round as a duet (2026-11-28, Neon's play-duets step 4): two otters the same size on ground flat and open enough
+         * walk to their first spots and play one, the lead as A (it pokes, lunges, bumps). The first round is the rear spar
+         * (it opens with the nose poke), later rounds either (the roll and tangle on dry ground only, as the table says).
+         * A tag {@code play.duet.<name>} on either picks one, {@code play.noduet} keeps the old way (films, tests). False:
+         * none fits here (a mother and her pup, a slope, a bank too narrow), and the round goes the old way.
+         */
+        private boolean tryDuet(boolean first) {
+            if (lead.life.isYoung() != mate.life.isYoung() || !canRear(lead) || !canRear(mate)
+                    || has("play.noduet")) {
+                return false;
+            }
+            List<Duets.Duet> pick = new java.util.ArrayList<>(DUETS.all());
+            String forced = null;
+            for (OtterEntity o : new OtterEntity[] {lead, mate}) {
+                for (String tag : o.getTags()) {
+                    if (tag.startsWith("play.duet.")) {
+                        forced = tag.substring("play.duet.".length());
+                    }
+                }
+            }
+            String only = forced != null ? forced : first ? SPAR : null;
+            if (only != null) {
+                pick.removeIf(d -> !d.name().equals(only));
+            } else if (pick.size() > 1 && lead.random.nextBoolean()) {
+                java.util.Collections.reverse(pick);
+            }
+            double sa = lead.getScale() * MODEL_SCALE, sb = mate.getScale() * MODEL_SCALE;
+            for (Duets.Duet d : pick) {
+                if (!d.fitsSizes(sa, sb)) {
+                    continue;
+                }
+                Duets.Stage st = Duets.Stage.between(d, lead.position(), mate.position(), d.stageSize(sa, sb));
+                if (!Duets.fits(d, st, lead, mate)) {
+                    continue;
+                }
+                playing = d;
+                arena = st;
+                firstRound = first;
+                halt(lead);
+                halt(mate);
+                stage = Stage.GATHER;
+                left = GATHER_MOST;
+                return true;
+            }
+            return false;
+        }
+
+        private boolean has(String tag) {
+            return lead.getTags().contains(tag) || mate.getTags().contains(tag);
+        }
+
+        /**
+         * One walks straight to its first spot and turns to its first heading there; true when it is on it (near enough to
+         * be eased on: {@link Duets.Stage#ready}).
+         */
+        private boolean gather(OtterEntity o, boolean asB) {
+            Vec3 at = arena.spot(playing, asB);
+            double dx = at.x - o.getX(), dz = at.z - o.getZ(), near = Duets.READY * arena.size();
+            if (dx * dx + dz * dz > near * near) {
+                o.getNavigation().stop();
+                o.getMoveControl().setWantedPosition(at.x, o.getY(), at.z, STROLL);
+                o.straightFor = 5;
+                return false;
+            }
+            halt(o);
+            o.straightFor = 0;
+            float yaw = Mth.approachDegrees(o.getYRot(), arena.firstFacing(playing, asB), 20.0F);
+            o.setYRot(yaw);
+            o.yBodyRot = yaw;
+            o.yHeadRot = yaw;
+            return arena.ready(playing, asB, o);
         }
 
         /** Tag or more rearing, picked once, after the first round: tag only where both can stand. */
@@ -2373,6 +2583,13 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
                 swim();
                 return;
             }
+            if (!tryDuet(false)) {
+                spaceOut();
+            }
+        }
+
+        /** The old round: the mate steps to the rearing gap from the lead, and they rear face to face. */
+        private void spaceOut() {
             // the mate steps to the gap from the lead, on the line between them
             double dx = mate.getX() - lead.getX(), dz = mate.getZ() - lead.getZ(), d = Math.sqrt(dx * dx + dz * dz);
             if (d < 1.0E-3) {
@@ -2425,6 +2642,7 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
                     continue;
                 }
                 o.bout = null;
+                o.duet().cut();                            // (a duet played out is over already)
                 o.getNavigation().stop();
                 o.straightFor = 0;
                 o.setDiving(false);
@@ -2861,7 +3079,10 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        bodyClips = new SteadyController<>(this, "body", MOVES.lead(), this::animate).clock((otter, clip, tick) -> otter.rider.clock(clip, tick));
+        bodyClips = new SteadyController<>(this, "body", MOVES.lead(), this::animate).clock((otter, clip, tick) -> {
+            double at = otter.duet.clock(clip, tick);   // a duet's clip at the duet's moment, a move's at the move's
+            return at >= 0.0 ? at : otter.rider.clock(clip, tick);
+        });
         bodyClips.setCustomInstructionKeyframeHandler(note -> {
         });         // the moves' clips' notes (their path) are for the tools only
         controllers.add(bodyClips);
@@ -2890,6 +3111,10 @@ public class OtterEntity extends PathfinderMob implements GeoEntity, HasLife {
         }
         if (isDeadOrDying()) {
             return state.setAndContinue(DEATH);
+        }
+        String duetClip = duet.clip();
+        if (duetClip != null) {                         // a duet wins over everything else it does
+            return state.setAndContinue(MOVE_CLIPS.computeIfAbsent(duetClip, n -> RawAnimation.begin().thenPlayAndHold(n)));
         }
         BlockMoves.Play c = rider.play();
         if (c != null && !c.turning(level().getGameTime())) {     // a move wins over everything else it does

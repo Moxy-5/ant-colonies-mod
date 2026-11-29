@@ -1,0 +1,296 @@
+# The martial eagle in the game, frame by frame (2026-11-29, CLAUDE.md's hard rule: every clip filmed in the real game,
+# frozen and stepped, from three sides; docs/plans/martial-eagle-game.md step 5): each clip on a still eagle named
+# film:<clip> (it plays only that clip, looped): the perch clips on a snag's top log (its top at -55), the ground clips
+# on flat grass, the air clips held in the air (NoGravity), the kill's clips over a dead hare (film:dead, lying where
+# the duet leaves it: 0.11 blocks ahead and 0.5 to the eagle's left); from the side, three quarters from the front and
+# above, and from the front, each burst covering the whole clip. The still eagle faces east (+x). Pictures are
+# <clip>_<camera>_<nn>. Then, with their minds on (the game tests' own scenes, MartialEagleTests.signUpFilms): coming
+# home to roost on a snag (its glide in and landing stepped a tick a picture), and the hunt at 17:30 (the stoop from
+# its start, stepped two ticks a picture; the duet a tick a picture; the feeding; the takeoff from the kill), all
+# recorded (record on 1 all) for the replay tools.
+#   ./gradlew runFilm -PfilmScene=tools/film/martial_eagle_frames.film   pictures in run-film/screenshots/<scene>/
+#   python tools/film_sheet.py run-film/screenshots/martial_eagle_frames perch_idle_side_ perch_idle_side.png
+scene martial_eagle_frames
+cmd time set noon
+cmd weather clear
+cmd effect give @s minecraft:night_vision infinite 0 true
+cmd kill @e[type=!player]
+cmd fill 36 -61 -14 62 -40 14 minecraft:air
+cmd fill 36 -62 -14 62 -62 14 minecraft:grass_block
+cmd fill 46 -61 0 46 -56 0 minecraft:oak_log
+lens 50
+wait 40
+cam side 0 0.3 -5.0
+cam three 3.6 1.8 -3.6
+cam front 5.0 0.3 0
+cmd summon antcolonies:martial_eagle 46.5 -55 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:perch_idle"'}
+aim film:perch_idle
+wait 10
+cmd tick freeze
+burst perch_idle 24 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 46.5 -55 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:perch_alert"'}
+aim film:perch_alert
+wait 10
+cmd tick freeze
+burst perch_alert 20 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 46.5 -55 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:perch_call"'}
+aim film:perch_call
+wait 10
+cmd tick freeze
+burst perch_call 18 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 46.5 -55 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:perch_preen"'}
+aim film:perch_preen
+wait 10
+cmd tick freeze
+burst perch_preen 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 46.5 -55 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:perch_rouse"'}
+aim film:perch_rouse
+wait 10
+cmd tick freeze
+burst perch_rouse 22 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -61 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst idle 18 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -61 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst walk 20 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -61 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,Rotation:[-90f,0f],CustomName:'"film:hop"'}
+aim film:hop
+wait 10
+cmd tick freeze
+burst hop 13 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -61 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,Rotation:[-90f,0f],CustomName:'"film:eat_tear"'}
+aim film:eat_tear
+wait 10
+cmd tick freeze
+burst eat_tear 22 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -61 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,Rotation:[-90f,0f],CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst death 14 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -61 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,Rotation:[-90f,0f],CustomName:'"film:takeoff"'}
+aim film:takeoff
+wait 10
+cmd tick freeze
+burst takeoff 24 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -57 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:fly_flap"'}
+aim film:fly_flap
+wait 10
+cmd tick freeze
+burst fly_flap 20 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -57 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:soar_glide"'}
+aim film:soar_glide
+wait 10
+cmd tick freeze
+burst soar_glide 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -57 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:bank_left"'}
+aim film:bank_left
+wait 10
+cmd tick freeze
+burst bank_left 16 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -57 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:bank_right"'}
+aim film:bank_right
+wait 10
+cmd tick freeze
+burst bank_right 16 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -57 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:stoop_dive"'}
+aim film:stoop_dive
+wait 10
+cmd tick freeze
+burst stoop_dive 14 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 54.5 -57 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:stoop_strike"'}
+aim film:stoop_strike
+wait 10
+cmd tick freeze
+burst stoop_strike 22 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:martial_eagle 46.5 -55 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:land_flare"'}
+aim film:land_flare
+wait 10
+cmd tick freeze
+burst land_flare 24 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:scrub_hare 54.612 -61 0.004 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:dead"'}
+cmd summon antcolonies:martial_eagle 54.5 -61 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,Rotation:[-90f,0f],CustomName:'"film:mantle"'}
+aim film:mantle
+wait 10
+cmd tick freeze
+burst mantle 20 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+cmd tp @e[type=antcolonies:scrub_hare] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:scrub_hare 54.612 -61 0.004 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:dead"'}
+cmd summon antcolonies:martial_eagle 54.5 -61 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,Rotation:[-90f,0f],CustomName:'"film:mantle_feed"'}
+aim film:mantle_feed
+wait 10
+cmd tick freeze
+burst mantle_feed 24 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+cmd tp @e[type=antcolonies:scrub_hare] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:scrub_hare 54.612 -61 0.004 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:dead"'}
+cmd summon antcolonies:martial_eagle 54.5 -61 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,Rotation:[-90f,0f],CustomName:'"film:mantle_takeoff"'}
+aim film:mantle_takeoff
+wait 10
+cmd tick freeze
+burst mantle_takeoff 24 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 54.5 -250 0.5
+cmd tp @e[type=antcolonies:scrub_hare] 54.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cam off
+aim off
+# --- coming home to roost on a snag at 19:00 (its own mind): the glide in and the landing a tick a picture
+scene martial_eagle_home
+cmd time set 13000
+cmd weather clear
+cmd kill @e[type=!player]
+# (cleared in slices: one fill takes 32,768 blocks at most, and a bigger one does nothing)
+cmd fill 0 -61 0 64 -55 64 minecraft:air
+cmd fill 0 -54 0 64 -48 64 minecraft:air
+cmd fill 0 -47 0 64 -41 64 minecraft:air
+cmd fill 0 -40 0 64 -34 64 minecraft:air
+cmd fill 0 -33 0 64 -30 64 minecraft:air
+lens 50
+wait 20
+record on 1 all
+cmd tick freeze
+stage eagle_home 0 -63 0
+cmd tick unfreeze
+until phase=landing,name=film-eagle 1600 freeze
+aim film-eagle
+cam side 0 0.6 -6.0
+cam three 4.2 2.4 -4.2
+cam front 6.0 0.6 0
+burst landing 40 1
+cam off
+aim off
+cmd tick unfreeze
+record off
+# --- the hunt at 17:30 (its own mind, "hunt.hit"): the stoop from its start two ticks a picture, the duet a tick a
+# picture, then its feeding on the kill and its takeoff from it
+scene martial_eagle_hunt
+cmd time set 11500
+cmd weather clear
+cmd kill @e[type=!player]
+# (cleared in slices: one fill takes 32,768 blocks at most, and a bigger one does nothing)
+cmd fill 0 -61 0 64 -55 64 minecraft:air
+cmd fill 0 -54 0 64 -48 64 minecraft:air
+cmd fill 0 -47 0 64 -41 64 minecraft:air
+cmd fill 0 -40 0 64 -34 64 minecraft:air
+cmd fill 0 -33 0 64 -30 64 minecraft:air
+lens 50
+wait 20
+record on 1 all
+cmd tick freeze
+stage eagle_hunt 0 -63 0
+cmd tick unfreeze
+until phase=stooping,name=film-eagle 2400 freeze
+aim film-eagle
+cam side 0 0.6 -7.0
+cam three 5.0 3.0 -5.0
+cam above 0 9 0.01
+burst stoop 60 2
+cam off
+aim off
+cmd tick unfreeze
+until duet=eagle_snatch,name=film-eagle 600 freeze
+aim film-hare
+cam south 0 1.2 -5.0
+cam east 5.0 1.2 0
+cam three 3.6 2.4 -3.6
+burst snatch 110 1
+burst on_kill 40 6
+cam off
+aim off
+cmd tick unfreeze
+until phase=lifting_off,name=film-eagle 1600 freeze
+aim film-eagle
+cam south 0 1.0 -5.0
+cam east 5.0 1.0 0
+cam three 3.6 2.2 -3.6
+burst lift_off 50 1
+cam off
+aim off
+cmd tick unfreeze
+record off

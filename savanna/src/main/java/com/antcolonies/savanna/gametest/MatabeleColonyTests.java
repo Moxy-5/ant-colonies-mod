@@ -41,6 +41,41 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
 public class MatabeleColonyTests {
+    /**
+     * Review R6-14: a misspelt key or section in a species file quietly took the number in code or switched a system off
+     * (a misspelt {@code defence}: the nest never defended). Now every key nothing reads is listed at load (the log
+     * says it as an error): the shipped files have none; a Matabele file with {@code defence} misspelt is caught, and a
+     * file that lists the nest defence with no {@code defence} section at all stops the loading, naming the section.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void aMisspeltKeyInASpeciesFileIsFoundAndTheShippedFilesHaveNone(GameTestHelper helper) {
+        helper.assertTrue(SpeciesProfiles.unreadKeys().isEmpty(), "the shipped species files have keys nothing reads: " + SpeciesProfiles.unreadKeys());
+        com.google.gson.JsonObject file;
+        try (java.io.Reader reader = helper.getLevel().getServer().getResourceManager()
+                .openAsReader(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "species/megaponera_analis.json"))) {
+            file = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+        } catch (java.io.IOException e) {
+            throw new net.minecraft.gametest.framework.GameTestAssertException("the Matabele species file could not be read: " + e);
+        }
+        helper.assertTrue(com.antcolonies.species.SpeciesProfile.unreadKeys(file).isEmpty(), "the Matabele file read here has keys nothing reads");
+        com.google.gson.JsonObject typo = file.deepCopy();
+        typo.add("defense", typo.remove("defence"));
+        typo.getAsJsonObject("raids").getAsJsonObject("scouting").addProperty("most_rang", 64);
+        List<String> unknown = com.antcolonies.species.SpeciesProfile.unreadKeys(typo);
+        helper.assertTrue(unknown.contains("defense") && unknown.contains("raids.scouting.most_rang") && unknown.size() == 2,
+                "the misspelt keys were not found: " + unknown);
+        com.antcolonies.species.SpeciesProfile without = com.antcolonies.species.SpeciesProfile.read(typo).result().orElse(null);
+        helper.assertTrue(without != null, "a file with a misspelt key should still read");
+        boolean stopped = false;
+        try {
+            com.antcolonies.colony.ColonyParts.checkSpecies(MatabeleEntity.SPECIES, without);
+        } catch (IllegalStateException expected) {
+            stopped = expected.getMessage().contains("\"defence\"");
+        }
+        helper.assertTrue(stopped, "the nest defence listed with no defence section should stop the loading, naming the section");
+        helper.succeed();
+    }
+
     @GameTest(template = "arena", timeoutTicks = 520, skyAccess = true)
     public static void aMatabeleQueenStartsAColonyThatMajorsAndMinorsJoinEachWithItsOwnSize(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

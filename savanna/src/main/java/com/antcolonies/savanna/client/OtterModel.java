@@ -50,8 +50,9 @@ public class OtterModel extends DefaultedEntityGeoModel<OtterEntity> {
         Vector3d shift = otter.rider().drawnShift(x, y, z, yaw, pt);
         nudge(getAnimationProcessor().getBone("root"), shift);
         byte doing = otter.doing();
-        // (rearing at a playmate it looks straight at it: its body faces it)
-        boolean looks = !onMove && !otter.isDeadOrDying() && doing != OtterEntity.REST && doing != OtterEntity.SHAKE
+        boolean inDuet = otter.duet().on();
+        // (rearing at a playmate it looks straight at it: its body faces it; a duet's clip aims its head itself)
+        boolean looks = !onMove && !inDuet && !otter.isDeadOrDying() && doing != OtterEntity.REST && doing != OtterEntity.SHAKE
                 && doing != OtterEntity.PLAY_UP && doing != OtterEntity.PLAY && doing != OtterEntity.PLAY_DOWN
                 && doing != OtterEntity.GULP;
         double scale = OtterEntity.MODEL_SCALE * otter.getScale(), ahead = EYES_AHEAD * scale / 16.0;
@@ -61,8 +62,9 @@ public class OtterModel extends DefaultedEntityGeoModel<OtterEntity> {
             turnY(getAnimationProcessor().getBone("neck"), otter.attention.headAim * 0.45);
             turnY(getAnimationProcessor().getBone("head"), otter.attention.headAim * 0.55);
         }
-        if (!otter.isDeadOrDying()) {
-            // standing, its mood's stance clip carries the tail; the bite and the eat clips carry the jaw
+        if (!otter.isDeadOrDying() && !inDuet) {
+            // standing, its mood's stance clip carries the tail; the bite and the eat clips carry the jaw (a duet's clip
+            // carries its whole face, gapes and whiskers: its face layer on top would tilt the head the checker measured)
             double tail = otter.standing() || doing != OtterEntity.CALM ? 0.0 : otter.swimming() ? TAIL_SWIMMING : TAIL_LAND;
             boolean jawFree = doing != OtterEntity.BITE && doing != OtterEntity.EAT && doing != OtterEntity.GULP;
             FACE.draw(otter, getAnimationProcessor()::getBone, new FaceLayer.Frame(OtterEntity.MOODS[otter.mood()],

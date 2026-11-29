@@ -194,6 +194,63 @@ public class MatabeleRaidChainTests {
     }
 
     /**
+     * BUGS 452, its leftover (the soak of 2026-11-28: 33 majors went in turn for two termites "in the open" 4 to 7 blocks
+     * off and each at once found no way, and the attack ended empty): at the halting place the judge asks the raiders'
+     * legs ({@code RaidReach}). A termite on a one-block island in a pond is in the open by its blocks (open sky, not
+     * shut in) but no raider's legs reach it (they do not swim): the blocks count it, the legs do not, and with only it
+     * there the judge sends nobody in; one on the bank is counted by both.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true, batch = "matabele_raid_chain")
+    public static void theJudgeAtTheHaltCountsOnlyTheTermitesTheRaidersLegsReach(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestScenes.shapeGround(helper, 45, (x, z) -> 0);
+        MatabeleScenes.deadMound(helper, NEST, NEST, 30);
+        int cx = 36;
+        int cz = 34;
+        for (int x = cx - 2; x <= cx + 2; x++) {
+            for (int z = cz - 2; z <= cz + 2; z++) {
+                if (x != cx || z != cz) {
+                    helper.setBlock(x, SURFACE - 1, z, Blocks.WATER.defaultBlockState());
+                }
+            }
+        }
+        TermiteWorkerEntity island = TestAnts.lone(helper, SavannaEntities.TERMITE_WORKER.get(), cx, SURFACE, cz);
+        Colony colony = MatabeleScenes.colony(helper, NEST + 6, NEST, 20);
+        MatabeleEntity major = TestAnts.lone(helper, SavannaEntities.MATABELE_MAJOR.get(), cx - 7, SURFACE, cz);
+        MatabeleEntity minor = TestAnts.lone(helper, SavannaEntities.MATABELE_MINOR.get(), cx - 7, SURFACE, cz + 1);
+        BlockPos halt = helper.absolutePos(new BlockPos(cx - 6, SURFACE, cz));
+        BlockPos at = island.blockPosition();
+        helper.runAfterDelay(5, () -> {
+            com.antcolonies.savanna.colony.RaidReach legs = com.antcolonies.savanna.colony.RaidReach.from(level, halt, at, 10.0, List.of(major, minor));
+            helper.assertTrue(legs != null, "no legs' reach from the halting place on flat ground");
+            SavannaMod.LOGGER.info("[raid test] {}", legs.words());
+            helper.assertTrue(com.antcolonies.fight.Fights.isInTheOpen(level, at) && !com.antcolonies.fight.Fights.isShutIn(level, at),
+                    "the test's termite on the island is not in the open by its blocks");
+            com.antcolonies.savanna.colony.Raid.Termites byBlocks = com.antcolonies.savanna.colony.Raid.termitesThere(level, colony, at);
+            helper.assertTrue(byBlocks.seen() == 1, "the blocks alone counted " + byBlocks.seen() + " termite(s) on the island, not 1");
+            com.antcolonies.savanna.colony.Raid.Termites byLegs = com.antcolonies.savanna.colony.Raid.termitesThere(level, colony, at, legs);
+            helper.assertTrue(!byLegs.any() && byLegs.noWayIn(), "with the legs asked, the termite on the island counted " + byLegs.seen()
+                    + " (any " + byLegs.any() + ", no way in " + byLegs.noWayIn() + "): no raider's legs reach it");
+            TestAnts.lone(helper, SavannaEntities.TERMITE_WORKER.get(), cx - 3, SURFACE, cz + 3);
+            helper.runAfterDelay(2, () -> {
+                com.antcolonies.savanna.colony.Raid.Termites bank = com.antcolonies.savanna.colony.Raid.termitesThere(level, colony, at, legs);
+                helper.assertTrue(bank.any() && bank.seen() == 1, "with one more termite on the bank the judge with the legs counted "
+                        + bank.seen() + " (any " + bank.any() + "), not the one on the bank");
+                // (the soak of 2026-11-28: a raid halted 25 blocks short of its spot, and a flood kept to a box round the
+                // spot alone reached only its first cell; the box takes in the way from the halting place)
+                BlockPos farHalt = helper.absolutePos(new BlockPos(cx - 22, SURFACE, cz));
+                com.antcolonies.savanna.colony.RaidReach far = com.antcolonies.savanna.colony.RaidReach.from(level, farHalt, at, 10.0, List.of(major, minor));
+                helper.assertTrue(far != null, "no legs' reach from a halting place 22 blocks short of the spot");
+                SavannaMod.LOGGER.info("[raid test] 22 blocks short: {}", far.words());
+                com.antcolonies.savanna.colony.Raid.Termites fromFar = com.antcolonies.savanna.colony.Raid.termitesThere(level, colony, at, far);
+                helper.assertTrue(fromFar.any() && fromFar.seen() == 1, "from a halting place 22 blocks short of the spot the judge with the legs counted "
+                        + fromFar.seen() + " (any " + fromFar.any() + "), not the one on the bank: " + far.words());
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * The termites leave while the column is on its way: at the halt the raid finds nobody, looks round a short while
      * and goes home empty; no stage hangs, nobody is left out, and the find is forgotten.
      */

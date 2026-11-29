@@ -1119,14 +1119,12 @@ public class Raids {
     }
 
     /**
-     * Whether this ant may leave the nest on a colony errand, a raid or a scouting trip: a worker, whole, not clamped,
-     * not downed or fighting, carrying nothing (finding 3), no open wound. The one judge of it (review R6-3: the
-     * scouts had their own, which forgot the wound).
+     * Whether this ant may leave the nest on a colony errand, a raid or a scouting trip: a worker fit and free to be
+     * called away on an errand (whole, not clamped, not downed or fighting, carrying nothing, finding 3, no open wound:
+     * the ant's one judge, review R6-7; R6-3: the scouts had their own, which forgot the wound).
      */
     static boolean raiderFit(MatabeleEntity ant) {
-        return ant.isAlive() && ant.isColonyWorker() && !ant.isCrippled() && !ant.clamp().isOn() && !ant.isDowned()
-                && !ant.fightsNoMore() && ant.getFightSpot() == null && !ant.hasFullMandibles()
-                && !ant.wounds().isOpen() && !ant.needsRescue(); // (M8 step 5: the hurt rest until the wound closes)
+        return ant.isColonyWorker() && ant.mayBeCalledAway(AbstractAntEntity.Call.ERRAND);
     }
 
     /** The raid command: a raid sets out now to the best known find, whatever the hour or hunger; null if none could. */

@@ -11,6 +11,7 @@ import javax.annotation.Nullable;
 
 import com.antcolonies.animal.Attention;
 import com.antcolonies.colony.Colony;
+import com.antcolonies.entity.body.Duets;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -43,6 +44,7 @@ public final class LionGoals {
         goals.addGoal(0, new SwimOutGoal(lion, LionEntity.WALK));
         goals.addGoal(1, new TemperGoal(lion));
         goals.addGoal(2, new LionHunt.HuntGoal(lion));
+        goals.addGoal(2, new CubDuetGoal(lion));
         goals.addGoal(3, new DayGoal(lion));
     }
 
@@ -807,11 +809,16 @@ public final class LionGoals {
                 }
             }
             RandomSource r = l.getRandom();
-            int roll = r.nextInt(3);
+            // (a tag play.duet.<name> picks the wrestle, and so its duet with a sibling: films, tests)
+            boolean duetTag = l.getTags().stream().anyMatch(t -> t.startsWith("play.duet."));
+            int roll = duetTag ? 1 : r.nextInt(3);
             if (roll == 0 && !lionesses.isEmpty()) {
                 playWith = lionesses.get(0);                    // the nearest
                 playClip = LionEntity.NUZZLE;
             } else if (roll == 1 && !cubs.isEmpty()) {
+                if (CubDuet.invite(l, cubs.get(0))) {
+                    return;                                     // a duet with its sibling: its duet goal takes it from here
+                }
                 playWith = cubs.get(0);
                 playClip = LionEntity.PLAY_WRESTLE;
             } else if (!cubs.isEmpty() || !lionesses.isEmpty()) {
@@ -1836,6 +1843,212 @@ public final class LionGoals {
             l.face(target.getX(), target.getZ(), WATCH_TURN);
             if (l.doing() == LionEntity.CALM) {
                 l.setDoing(LionEntity.MOOD_ANGRY);
+            }
+        }
+    }
+
+    // --- the cubs' play-wrestling duets ------------------------------------------------------------------------------------
+
+    /**
+     * Two cubs play-wrestling together (2026-11-28, Neon's plan {@code docs/handoff/play-duets.md}, step 4): a cub's wrestle at
+     * the den, when the sibling it picked is its size and lying, sitting or standing calm, on ground flat and open enough
+     * round the two, is a duet with it ({@code cub_pounce_tumble} or {@code cub_box_flip}, picked at random; a tag
+     * {@code play.duet.<name>} on either picks one, {@code play.noduet} keeps the old wrestle beside it), instead of a wrestle
+     * played alone beside it. Both get up, walk to their first spots and turn there, play it, and go back to their beds
+     * (their day goal starts again). Run by the cub that asked (A: it pounces, it boxes first); each one's
+     * {@link CubDuetGoal} holds its legs. Over at once when either is hurt or upset, leaves, or cannot get to its spot.
+     */
+    static final class CubDuet {
+        private enum Step { UP, GATHER, PLAY }
+
+        /**
+         * Getting up and to their spots may take this long (ticks: 10 s; my pick); the stage is tried between the two, then
+         * out in front of the pride's beds an arena's width at a time, this many times (the pride lies in a row: between
+         * two cubs' beds an adult lies too near).
+         */
+        static final int GATHER_TICKS = 200, OUT_FRONT = 2;
+
+        final LionEntity a, b;
+        private final Duets.Duet duet;
+        private final Duets.Stage stage;
+        private Step step = Step.UP;
+        private int left = GATHER_TICKS;
+        private boolean over;
+
+        private CubDuet(LionEntity a, LionEntity b, Duets.Duet duet, Duets.Stage stage) {
+            this.a = a;
+            this.b = b;
+            this.duet = duet;
+            this.stage = stage;
+            a.cubDuet = this;
+            b.cubDuet = this;
+        }
+
+        /** Asks a sibling for a duet; true when one fits here (they start getting up for it). */
+        static boolean invite(LionEntity a, LionEntity b) {
+            if (!a.isCub() || !b.isCub() || a.cubDuet != null || b.cubDuet != null || b.temper() != Temper.NONE
+                    || a.duet().on() || b.duet().on() || a.isPassenger() || b.isPassenger()
+                    || a.getTags().contains("play.noduet") || b.getTags().contains("play.noduet")) {
+                return false;
+            }
+            byte d = b.doing();
+            if (d != LionEntity.REST && d != LionEntity.SIT && d != LionEntity.CALM) {
+                return false;                                   // (busy: being groomed, playing, drinking)
+            }
+            List<Duets.Duet> pick = new ArrayList<>(LionEntity.CUB_DUETS.all());
+            String forced = null;
+            for (LionEntity c : new LionEntity[] {a, b}) {
+                for (String tag : c.getTags()) {
+                    if (tag.startsWith("play.duet.")) {
+                        forced = tag.substring("play.duet.".length());
+                    }
+                }
+            }
+            String only = forced;
+            if (only != null) {
+                pick.removeIf(x -> !x.name().equals(only));
+            } else if (pick.size() > 1 && a.getRandom().nextBoolean()) {
+                java.util.Collections.reverse(pick);
+            }
+            double sa = a.getScale(), sb = b.getScale();
+            float faces = a.denYaw() * Mth.DEG_TO_RAD;          // the way the pride lies facing at its den
+            for (Duets.Duet x : pick) {
+                if (!x.fitsSizes(sa, sb)) {
+                    continue;
+                }
+                Duets.Stage mid = Duets.Stage.between(x, a.position(), b.position(), x.stageSize(sa, sb));
+                for (int k = 0; k <= OUT_FRONT; k++) {
+                    double out = k * 2.0 * mid.reach(x);
+                    Duets.Stage st = mid.moved(-Mth.sin(faces) * out, Mth.cos(faces) * out);
+                    if (Duets.fits(x, st, a, b)) {
+                        new CubDuet(a, b, x, st);
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /** Still on: both here, near each other, calm, in this duet. */
+        boolean on() {
+            if (over) {
+                return false;
+            }
+            for (LionEntity c : new LionEntity[] {a, b}) {
+                if (!c.isAlive() || c.isRemoved() || c.cubDuet != this || c.temper() != Temper.NONE || c.isPassenger()) {
+                    return false;
+                }
+            }
+            return a.distanceToSqr(b) < PLAY_REACH * PLAY_REACH;
+        }
+
+        /** A's goal, each tick: up, to their spots, the duet, then over. */
+        void tick() {
+            if (!on()) {
+                end();
+                return;
+            }
+            switch (step) {
+                case UP -> {
+                    boolean upA = a.upright(), upB = b.upright();
+                    if (upA && upB) {
+                        step = Step.GATHER;
+                    } else if (--left <= 0) {
+                        end();
+                    }
+                }
+                case GATHER -> {
+                    boolean readyA = gather(a, false), readyB = gather(b, true);
+                    if (readyA && readyB) {
+                        a.focus = null;
+                        b.focus = null;
+                        Duets.begin(duet, stage, a, b);
+                        step = Step.PLAY;
+                    } else if (--left <= 0) {
+                        end();                                  // (one could not get to its spot: the play is dropped)
+                    }
+                }
+                case PLAY -> {
+                    if (!a.duet().on() && !b.duet().on()) {
+                        end();                                  // played out (or cut): back to their beds
+                    }
+                }
+            }
+        }
+
+        /** One walks to its first spot and turns to its first heading there; true when it is on it. */
+        private boolean gather(LionEntity c, boolean asB) {
+            if (c.doing() != LionEntity.CALM) {
+                c.upright();                                    // (a mood or a doing come on: up and calm again first)
+                return false;
+            }
+            Vec3 at = stage.spot(duet, asB);
+            double dx = at.x - c.getX(), dz = at.z - c.getZ(), near = Duets.READY * stage.size();
+            if (dx * dx + dz * dz > near * near) {
+                c.getNavigation().stop();
+                c.getMoveControl().setWantedPosition(at.x, c.getY(), at.z, LionEntity.STEP);
+                return false;
+            }
+            c.getNavigation().stop();
+            c.getMoveControl().setWantedPosition(c.getX(), c.getY(), c.getZ(), 0.0);
+            c.faceYaw(stage.firstFacing(duet, asB), LionEntity.MAX_TURN);
+            return stage.ready(duet, asB, c);
+        }
+
+        /** Over: both out of the duet (a duet played out is over already), their legs free for their day goal. */
+        void end() {
+            over = true;
+            for (LionEntity c : new LionEntity[] {a, b}) {
+                c.duet().cut();
+                if (c.cubDuet == this) {
+                    c.cubDuet = null;
+                    c.getNavigation().stop();
+                }
+            }
+        }
+
+        /** For tests and logs: the step it is at. */
+        String step() {
+            return over ? "over" : step.name();
+        }
+    }
+
+    /** A cub in a duet: its legs are the duet's, over its day goal (a scare or a temper, more urgent, ends the duet). */
+    static final class CubDuetGoal extends Goal {
+        private final LionEntity l;
+
+        CubDuetGoal(LionEntity l) {
+            this.l = l;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return l.cubDuet != null && l.cubDuet.on();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            CubDuet d = l.cubDuet;
+            if (d != null && d.a == l) {
+                d.tick();
+            }
+        }
+
+        @Override
+        public void stop() {
+            if (l.cubDuet != null) {
+                l.cubDuet.end();
             }
         }
     }

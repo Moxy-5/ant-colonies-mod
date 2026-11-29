@@ -10,12 +10,12 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 16 |
-| In the game: C, small or rare | 59 |
-| Waiting for your call | 27 |
-| Behind the scenes (code review) | 216 |
-| Tool faults | 8 |
-| *Test flakes, in `docs/TEST-FLAKES.md`* | *66* |
+| In the game: B, it looks or plays wrong | 15 |
+| In the game: C, small or rare | 60 |
+| Waiting for your call | 26 |
+| Behind the scenes (code review) | 212 |
+| Tool faults | 9 |
+| *Test flakes, in `docs/TEST-FLAKES.md`* | *70* |
 
 ## A: it breaks play (1)
 
@@ -23,7 +23,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (16)
+## B: it looks or plays wrong (15)
 
 A player will likely see it, and the game goes on.
 
@@ -34,17 +34,16 @@ A player will likely see it, and the game goes on.
 - **256** Crocodiles of every size draw their tails and heads up to half a block inside a step or bank they cross; it shows most on the young, whose tails are short. It needs the crocodile's own step moves (not done).
 - **361** Matabele that chase termites into the termites' holes can be left with no way back: a major walled in by the termites bites its way out, and now so do raiders whose only way out a termite soldier holds; still, a raider now and then stands half a minute in a termite gallery with "no route" back. *(half fixed)* *(half fixed)*
 - **378** A buffalo calf's feet slide when it runs with the herd.
-- **452** The raid's judge now counts only termites a raider can get into the cell of, and majors may bite mud open from beside it under a roof; still, now and then raiders try one after another for a termite the judge calls easy to reach and find no way, and the attack ends empty. *(half fixed)* *(half fixed)*
 - **491** In a soak a full termite mound beside a Matabele nest whose raids worked lost half its workers in three days; whether the termites should hold up better is a balance call.
 - **497** A Matabele colony with one termite mound in reach can give up its only raid spot after two empty raids and starve; seen once in four colonies in the soak of the combined fixes.
+- **510** A scrub hare's feet slide a little on the ground while it hops or runs, and its hind feet dip into the ground for a moment as it sets off.
+- **512** Lion cubs at their den may never play their new wrestling and boxing moves together; their three tests fail.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
-- **R5-59** A server that gets slower beside grown termite mounds whose web has used up its length while known logs or hay lie farther out, the usual state of a grown colony. Not measured. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
-- **R8-3** Likely, not proven: with a biome mod that is a data pack (Terralith, say) its biomes may not appear at all.
 
-## C: small or rare (59)
+## C: small or rare (60)
 
 Hard to notice, or it needs an unusual case.
 
@@ -72,6 +71,8 @@ Hard to notice, or it needs an unusual case.
 - **492** A termite alarm test never starts because no forager walks out to its bush any more; likely the newer rule of how far termites forage, so the test needs its bush nearer.
 - **498** When a walking lioness lies down, one back toe can flick for a moment as the walk blends into the lying pose.
 - **500** In a sharp turn the lioness's planted paws creep a little (about a tenth of a pixel a tick), because her turn clips were made turning about a point 2.85 px behind the one the game turns her about.
+- **511** A scrub hare's nose can poke a little into a wall or the face of a step it runs up.
+- **513** An eagle killed while flying still loses its open wings in a blink as it falls (its takeoff and landing are fixed). *(half fixed)*
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.
@@ -97,7 +98,6 @@ Hard to notice, or it needs an unusual case.
 - **R5-84** Rarely, a termite put back inside a block a player placed in a gallery where a hidden termite "was"; it suffocates or walks out oddly.
 - **R5-88** Over the first weeks the grazed band round a colony loses its tall dry grass; only short tufts come back.
 - **R6-4** A termite soldier clamped on a raider's leg vanishes when its mound is far from every player.
-- **R6-8** The ants tending the wounded are the first taken for a raid.
 - **R6-9** A shut-in Matabele with a termite soldier on it bites the wall instead of fighting.
 - **R6-11** In a raid a clamped ant is fetched only after the attack, so the clamp squeezes all through it.
 - **R6-15** Beside a raid column you are squeaked at by two rules at once.
@@ -108,7 +108,7 @@ Hard to notice, or it needs an unusual case.
 - **R9-18** When a hippo pool dries up, each hippo picks its own new spot instead of the pod going together. *(half fixed)*
 - **R9-23** A bull shark that spawned in a hole too small to swim in lies still. *(half fixed)*
 
-## Waiting for your call (27)
+## Waiting for your call (26)
 
 Code review findings whose fix changes how the game looks or plays, or a balance number, so nothing is
 built until you say. Each has what happens today and my pick. Answer whenever you like: tell Claude the
@@ -148,10 +148,6 @@ number and what you want.
   - *Your call:* should the alarm be passed on from soldier to soldier, as real termites drum it along their galleries? Today a raid far out is answered only by the soldiers within 16 blocks of it. My pick: yes, the relay (it is the real behaviour), built with a balance check on a soak, because more soldiers would then reach far raids and too many soldiers at once wiped raids out before.
 - **R5-87** (the termites) Leaf litter is in the diet on paper only; in the mod's savannas there are almost no leaves it matches
   - *Your call:* should termites eat the giant trees' dead leaves? Today they eat no leaves in your savannas (only vanilla leaves cut off a tree count). Real Macrotermes eat a lot of leaf litter. My pick: yes, the dead leaves lying under the crowns, 2 pieces each, not "rich" food (no gallery is dug out to them).
-- **R6-5** (the Matabele ants (not raids)) A limping ant stops to call for helpers who can never come
-  - *Your call:* After a raid that broke up, a limping ant on the way home stops and squeaks for 10 seconds every 40 while healthy nestmates walking home beside it go past: they count as "help is near" but their walk home outranks the rescue. Should an ant walking home by itself stop and carry a calling nestmate? My pick: yes (real Megaponera coming back from a raid do pick up a caller, Frank et al. 2017). The other way is the small fix: the hurt one no longer calls for them and just limps on.
-- **R6-6** (the Matabele ants (not raids)) The nest's defence calls out the wounded first, and ants carrying a hurt nestmate or carried themselves
-  - *Your call:* Break into a Matabele nest after a raid came home with hurt ants: today the ants with a fresh wound are the first to charge (their room is the one nearest the entrance), and now and then an ant stings with a nestmate hanging in its jaws. Should an ant with a fresh wound defend its nest? My pick: no for the wounded and for anyone carrying or carried (the design's "the hurt rest until the wound closes"; real Megaponera with a leg gone do fight again, but after the wound has closed).
 - **R6-12** (the Matabele ants (not raids)) One continuous size spread, but two bodies decide everything, and 77 in 100 workers get the full major's numbers
   - *Your call:* Each ant has its own real length (5 to 18 mm), but only how big it is drawn and how much it carries follow it. Health, bite, breaking the termites' mud open, scouting and leading a raid all go by which of the two models is nearer, split at 10.6 mm: a 10.5 mm ant has half the health of a 10.7 mm one, and 77 in 100 workers count as full majors. Should an ant's strength follow its own length? My pick: yes: health and damage by length (as the carry load already is), breaking in and scouting from about 12.5 mm up (about 60 in 100).
 - **R6-13** (the Matabele ants (not raids)) The sting can kill an unarmoured player standing at the nest in about 2.5 seconds
@@ -162,6 +158,8 @@ number and what you want.
   - *Your call:* An egg comes 3 minutes after the queen's full meal, hatches in 1 minute, and the larva grows as fast as it is fed, so a fed colony turns termites into workers within minutes, while a worker lives 60 game days and a wound takes a day. Real ponerine brood takes weeks. My pick: look up the real Megaponera times and put them on the same day-for-a-day scale as the rest (then the young limit of 10 and the queen's rate need a second look with R6-17), or, if fast brood is wanted for play, write that down in the species file.
 - **R6-33** (the Matabele ants (not raids)) A dead Matabele worker leaves no body
   - *Your call:* A Matabele killed in the field vanishes in a puff today. Should it lie there as a body, as the termites' dead do? My pick: yes (real dead raiders are left where they fall); it is one line, and the body crumbles by the rules already there.
+- **R8-3** (the world) Biome mods that are data packs lose all their biomes
+  - *Your call:* With a biome mod that is a data pack (Terralith is the best known), should its biomes show? Today none of them would: our big-savannas change empties Minecraft's own zones, the only ones that use the world's own biome list. My pick: yes: when the game finds biomes in the world's list that no TerraBlender region gives, Minecraft's zones come back for that world (its biomes show there, along with Minecraft's own small savannas, and those zones' edges cut some big savannas again), and the log says so; with no such mod nothing changes. The other way: leave it, and note that data-pack biome mods do not work with this mod.
 - **R9-19** (the river hunters) Several small things, listed in the review file
   - *Your call:* Hippo paths. Today the ground a pod walks wears to path blocks and never heals, a player's lawn by a pool too (only with mobGriefing on). Let worn paths grow back to grass when no hippo has walked them for some days? My pick: yes, slowly. (The other small things in this finding need no call.)
 - **R9-44** (the river hunters) Small things in the monitor
@@ -169,13 +167,13 @@ number and what you want.
 - **R11-22** (the new raid code) Numbers
   - *Your call:* Real ants in one raid. `most_real` is 75, while the project's aim is about 50 to 60 real mobs for a whole colony. Lower it to about 50 (the rest of a big raid goes along as numbers, as now), or keep 75 for the look of a long column? My pick: keep 75 unless you see lag in a big raid; it is your eye that decides.
 
-## Behind the scenes (216)
+## Behind the scenes (212)
 
 Code review findings no player sees: code that will cost us when building on it (speed not yet measured,
 rules in two places, gaps in the checks) and tidy-ups. *Open* means looked at and left for the reason
 given; *half fixed* says what is left; no word means nobody has started it.
 
-### Will cost us when building on it (52)
+### Will cost us when building on it (48)
 
 **Round 1, the colony brain** (`docs/reviews/full/round-01-colony-brain.md`)
 
@@ -222,11 +220,8 @@ given; *half fixed* says what is left; no word means nobody has started it.
 
 **Round 6, the Matabele ants (not raids)** (`docs/reviews/full/round-06-matabele.md`)
 
-- **R6-7** "is this ant fit and free" is judged in nine places by nine different rules
-- **R6-10** Out of a raid column any nestmate carries any hurt ant; the size rule lives only in the raid
-- **R6-14** A misspelt key or section in the species file quietly uses a number nobody chose, or switches a whole system off
-- **R6-21** R1-28's Matabele side: which carriers lose their termites in a fold, and a meal that folds in as a whole new termite
 - **R6-22** What the player sees of the Matabele's food, care and defence has few tests, and two tests pass if the hurt ant dies
+  - *Half fixed:* tests now guard the rescue out of a column (`aHurtMajorAtTheDoorIsCarriedInByABigNestmateNeverASmallOne`, `aNestmateWalkingHomeStopsForACallingLimperAndCarriesItHome`, each failing if the hurt ant dies), a carrier's meal through ...
 
 **Round 7, the giant trees** (`docs/reviews/full/round-07-trees.md`)
 
@@ -499,7 +494,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
 - **R12-87** The hunt film's hold does not start where its comment says
 - **R12-88** The turn report's edge cases
 
-## Tool faults (8)
+## Tool faults (9)
 
 Faults in the test and film tools, not in the game.
 
@@ -511,10 +506,11 @@ Faults in the test and film tools, not in the game.
 - **480** The monitor's, crocodile's and crab's walks have no walking speed written in their plans, so the tools cannot tell whether their feet slide.
 - **487** The video maker's own check wrongly fails a good video of the busy lion hunt.
 - **499** A typo in a film's shot list crashes the game instead of saying which line is wrong.
+- **507** The animation strips sometimes draw red sliding lines under feet that are standing still; only the pictures are wrong.
 
 ## The code review so far
 
-534 findings: 286 left (above), 248 done (below). The plan: `docs/plans/code-review.md`.
+534 findings: 278 left (above), 256 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -522,8 +518,8 @@ Faults in the test and film tools, not in the game.
 | 2 | the legs | 43 | 18 | 25 |
 | 3 | the insect body | 45 | 31 | 14 |
 | 4 | how bodies are drawn | 37 | 31 | 6 |
-| 5 | the termites | 97 | 68 | 29 |
-| 6 | the Matabele ants (not raids) | 33 | 29 | 4 |
+| 5 | the termites | 97 | 67 | 30 |
+| 6 | the Matabele ants (not raids) | 33 | 22 | 11 |
 | 7 | the giant trees | 36 | 15 | 21 |
 | 8 | the world | 20 | 14 | 6 |
 | 9 | the river hunters | 44 | 19 | 25 |
@@ -648,6 +644,7 @@ Faults in the test and film tools, not in the game.
 - **R5-56** (A) Workers in a raided feeding gallery do not run down it, because three rules disagree on what "safe inside" means (BUGS 361, 452, 483)
 - **R5-57** (A) The minors take every real soldier place first, so at night beside a full colony, and whenever a raid's drumming reaches the nest, every real major is sent into the numbers
 - **R5-58** (A) A creature in a gallery puts the hidden termites back, and they go under again on the very next tick, so they blink and slip past it unseen
+- **R5-59** (A) Beside a grown colony the "new holes to food" check, with up to 6 route searches, runs every second instead of every 10 seconds
 - **R5-60** (B) "it rains" is judged two ways along the same night, and in a savanna the two never agree
 - **R5-61** (B) The night's holes bind the counted foragers but not the real ones, so the watched colony and the unwatched one forage by two rules
 - **R5-63** (B) The night's holes are opened last, one at a time, from one fixed list
@@ -662,7 +659,14 @@ Faults in the test and film tools, not in the game.
 - **R6-1** (A) A second player joining over LAN, or anyone on a server, is thrown out (or crashes) when a Matabele worker comes into view
 - **R6-2** (A) A Matabele colony whose workers all die keeps its queen for ever, and its dead mound stays taken
 - **R6-3** (A) A major with a fresh wound, or badly wounded, is sent out scouting alone
+- **R6-5** (B) A limping ant stops to call for helpers who can never come
+- **R6-6** (B) The nest's defence calls out the wounded first, and ants carrying a hurt nestmate or carried themselves (BUGS 173)
+- **R6-7** (B) "is this ant fit and free" is judged in nine places by nine different rules
+- **R6-8** (B) "busy with a chore" leaves out wound care and rescue, so the ants tending the wounded are the first taken for a raid
+- **R6-10** (B) Out of a raid column any nestmate carries any hurt ant; the size rule lives only in the raid
+- **R6-14** (B) A misspelt key or section in the species file quietly uses a number nobody chose, or switches a whole system off
 - **R6-20** (B) One block a player puts anywhere in the chimney hides every room of the nest
+- **R6-21** (B) R1-28's Matabele side: which carriers lose their termites in a fold, and a meal that folds in as a whole new termite
 
 *Round 7, the giant trees*
 

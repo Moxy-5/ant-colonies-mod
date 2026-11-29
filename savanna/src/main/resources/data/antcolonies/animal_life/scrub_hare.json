@@ -1,0 +1,19 @@
+{
+  "_note": "The scrub hare's life (the animal life kit, 2026-11-28; all my picks, fun first). Sizes are shares of its usual size (0.8 blocks nose to tail). Females a little bigger than males, as in real hares. About one world spawn in seven is a half-grown leveret (0.55 of grown), teen at 0.8 after 2 days, grown 2 days later; breeding comes later.",
+  "sexes": "two",
+  "male_size": [
+    0.9,
+    1.0
+  ],
+  "female_size": [
+    0.95,
+    1.05
+  ],
+  "max_size": 1.05,
+  "young_size": 0.55,
+  "young_days": 2,
+  "teen_size": 0.8,
+  "teen_days": 2,
+  "young_at_spawn": 0.15,
+  "breeds": false
+}

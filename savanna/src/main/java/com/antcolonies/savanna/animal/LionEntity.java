@@ -14,6 +14,7 @@ import com.antcolonies.entity.body.ClipMap;
 import com.antcolonies.entity.body.GaitShift;
 import com.antcolonies.entity.body.Gaits;
 import com.antcolonies.entity.body.Turns;
+import com.antcolonies.entity.body.Duets;
 import com.antcolonies.entity.body.Placement;
 import com.antcolonies.entity.body.SteadyController;
 import com.antcolonies.savanna.registry.SavannaEntities;
@@ -73,7 +74,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * ({@link #mood}, synced). Its day and its temper are the goals' ({@link LionGoals}).</li>
  * </ul>
  */
-public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts, HeavyTurn.Handed {
+public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts, HeavyTurn.Handed,
+        Duets.Dancer {
     /** The male, the lioness and the cub: one class, three entity types. */
     public enum Form {
         MALE("lion"), LIONESS("lioness"), CUB("lion_cub");
@@ -110,6 +112,14 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
 
     private static final EntityDataAccessor<Byte> DATA_DOING = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> DATA_DOING_ID = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.INT);
+    /** The duet a cub plays with a sibling now ({@link Duets.Show}; empty: none). */
+    private static final EntityDataAccessor<net.minecraft.nbt.CompoundTag> DATA_DUET = SynchedEntityData.defineId(LionEntity.class,
+            EntityDataSerializers.COMPOUND_TAG);
+    /**
+     * The cubs' play-wrestling duets (2026-11-28, Neon's plan {@code docs/handoff/play-duets.md}): {@code cub_pounce_tumble}
+     * and {@code cub_box_flip}, played by two cubs through {@link LionGoals.CubDuet}.
+     */
+    public static final Duets CUB_DUETS = Duets.of(LionEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "lion_cub");
     private static final EntityDataAccessor<Byte> DATA_MOOD = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_COAT = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.BYTE);
     /** The spot of its prey it holds (the prey's spot table's index; -1: none), for the players' screens to place it on. */
@@ -337,6 +347,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         super.defineSynchedData(builder);
         AnimalLife.define(builder, DATA_LIFE);
         builder.define(DATA_DOING, CALM);
+        Duets.Player.define(builder, DATA_DUET);
         builder.define(DATA_DOING_ID, 0);
         builder.define(DATA_MOOD, CONTENT);
         builder.define(DATA_COAT, COAT_FIRST);
@@ -668,10 +679,26 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     final LionHunt.State hunt = new LionHunt.State();
     /** Set on a place by its hunt (lying at its feeding spot), or carried by its prey (a hold): the framework's rule for both. */
     final Placement placement = new Placement(this);
+    private final Duets.Player duet = new Duets.Player(this, CUB_DUETS, DATA_DUET, placement);
+    /** The play-wrestling duet it is in with a sibling (a cub), or null; run by the cub that asked. */
+    @Nullable
+    LionGoals.CubDuet cubDuet;
+
+    /** Its duet player (both sides; only a cub plays). */
+    @Override
+    public Duets.Player duet() {
+        return duet;
+    }
 
     /** Whether it is creeping crouched (and moving): a buffalo with its head up sees it within 12. */
     public boolean stalking() {
         return doing() == STALK && tickCount - movedTick <= WALK_HOLD;
+    }
+
+    /** Tests: it takes this doing as though it had just moved (creeping, walking: not standing still). */
+    void poseForTests(byte doing) {
+        setDoing(doing);
+        movedTick = tickCount;
     }
 
     /** Whether it lies frozen flat ({@code ambush_freeze}): never seen. */
@@ -949,6 +976,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     @Override
     public void tick() {
         super.tick();
+        Duets.Step played = duet.tick();                // (on its duet's spot this tick, both sides: before the placement)
         placement.afterTick();                          // (placed by its hunt this tick: there, after the game's physics)
         if (!isPassenger()) {
             settle = null;
@@ -985,6 +1013,9 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         if (d == ROAR && clipTick() == (isCub() ? 5 : 10)) {
             roarSound();
         }
+        if (played == Duets.Step.ON) {
+            duetBeat();
+        }
         endPlayedOut();
         if (tickCount % 5 == 0) {
             byte now = mood(), want = workOutMood();
@@ -992,6 +1023,23 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
                 entityData.set(DATA_MOOD, want);
                 moodSince = tickCount;
             }
+        }
+    }
+
+    /**
+     * A duet's beats (the server, A's half only, so each is heard once): a cub's play squeak at each touch, a soft growl
+     * as it shoves off (my picks: fun, as real cubs mew and growl at play).
+     */
+    private void duetBeat() {
+        Duets.Beat beat = duet.beat();
+        Duets.Show show = duet.show();
+        if (beat == null || show == null || show.asB()) {
+            return;
+        }
+        if (beat.name().equals("shove_off")) {
+            playSound(SoundEvents.CAT_HISS, 0.25F, 1.6F);
+        } else if (!beat.name().equals("pounce_launch")) {
+            playSound(SoundEvents.CAT_PURREOW, 0.4F, 1.45F + random.nextFloat() * 0.2F);
         }
     }
 
@@ -1178,6 +1226,11 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         }
         out.put("full", hunt.full);
         out.put("age", tickCount);
+        Duets.Duet playing = duet.duet();
+        out.put("duet", playing == null ? "none" : playing.name());
+        if (playing != null) {
+            out.put("duet_tick", duet.clipTick());
+        }
     }
 
     // --- sounds (vanilla ones, re-pitched) ----------------------------------------------------------------------------------
@@ -1220,6 +1273,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     // --- clips -----------------------------------------------------------------------------------------------------------
 
     private static final java.util.Map<String, RawAnimation> FILM_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, RawAnimation> DUET_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
     private static final RawAnimation[] FACES = new RawAnimation[MOODS.length];
@@ -1232,7 +1286,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate));
+        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((lion, clip, tick) -> lion.duet.clock(clip, tick)));
         // the face's own layer: face_<mood> over the plain loops only (idle, the gaits, sitting, lying); during a one-shot
         // or a whole-body mood clip it stops, as the otter's head layer does, because every lion clip keys the face's
         // bones and the later controller's keys win (a face over the roar would hold its jaw shut)
@@ -1259,7 +1313,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             return film.getString().startsWith("film:face:");
         }
         byte d = doing();
-        return d == CALM || d == SIT || d == REST;
+        return (d == CALM || d == SIT || d == REST) && !duet.on();   // (a duet's clip carries its whole face)
     }
 
     /** Whether it walks (drawing only): it moved within the last few ticks, or is turning in place. */
@@ -1303,6 +1357,10 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         }
         if (isDeadOrDying()) {
             return state.setAndContinue(DEATH);
+        }
+        String duetClip = duet.clip();
+        if (duetClip != null) {                         // a duet wins over everything else it does
+            return state.setAndContinue(DUET_CLIPS.computeIfAbsent(duetClip, c -> RawAnimation.begin().thenPlayAndHold(c)));
         }
         byte d = doing();
         int id = entityData.get(DATA_DOING_ID);

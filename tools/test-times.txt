@@ -11,6 +11,7 @@ abreakinspreadsthedrummingandsendsthesoldierstothebreach 0.94
 abuffalohelddowndieswhereitliesanditsholdersletgo 0.28
 abuffaloindeepwaterfloatsandswimsout 0.36
 abuffalosdeathclipplaysoutbeforeitsbodygoes 0.79
+abuffaloseesacrouchedliononlyinitsviewandafrozenoneonlynearintheopen 0.01
 abuffalostopsandfacesalionwalkingpast 1.17
 abuffalotravelsataboutoneblockasecond 0.31
 abullfrogclimbsoutofthewaterontothebank 1.23
@@ -91,9 +92,14 @@ agallopinglionsendstheherdrunningandahurtcalfbringsitsmother 0.00
 agardenawayknowseverypiecebroughtinasfreshcombthoughasmanyoldlayersareeaten 0.14
 agrowntreecutthroughatthefootfalls 0.15
 agrowntreediesofoldageandfalls 0.01
+agrownwebsgallerystepdoesnotaskforfoodeverysecond 0.06
+agrownwebssecondlygallerystepistimed 0.10
 aguardingfathergoesforamonitornearhiseggs 0.00
 aguardingfatherlungesatatilapiaathiseggs 0.00
 ahalffedcolonysscoutspassoverlonetermitesandtakearicherspotfurtherout 0.16
+aharehitinitsformbolts 0.02
+ahareliesupincoverbydayandboltsonlyatthelastmoment 0.02
+ahareoutatnightwatchesthenboltsfasterthanaplayerruns 0.03
 ahatchlingcrocodileandacatfisheattadpoles 0.95
 ahatchlingcrocodilesnapsalandedfly 0.79
 ahatchlingcrocodilesnapsupabarb 0.29
@@ -101,6 +107,7 @@ ahatchlingswimsatthesurfaceandclimbsout 0.01
 ahealthygardensendsupmushroomswhentherainends 1.12
 aheldcowpullsawayneveratherholderandherbullcomes 0.00
 aherdislaidwithitspanandkeptforgood 0.23
+aherdmovesitsgrazingplaceoffakillandkeepsclearofit 0.04
 aherdstaresatastandingplayerthengrazesagain 0.42
 ahippoclimbsasteponitsmove 0.29
 ahippoeatshippograssnearitspool 0.86
@@ -126,6 +133,7 @@ ahungryottercatchesitspreyandeatsitonthebank 0.07
 ahungryottergulpsdownasmallfishatonce 0.38
 ahungrysharkprowlsatnightandswallowsatilapia 0.01
 ahungryworkereatsoneseedfromthefoodstore 9.13
+ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.32
 alarvathatisnotfedfortwodaysstarves 0.02
 aleapcannotsteerintheairandmisses 0.75
 aleapcarriesitselfontoitsspotandbites 0.75
@@ -136,6 +144,7 @@ alionessliesdownintothefeedandaleaningcownevershovesher 1.06
 alionessshotfightsthemalejoinstherestringandthecubhides 0.08
 aliongallopsataboutsevenandahalfblocksasecond 0.79
 alionindeepwaterswimsout 0.37
+aliononacalfbringsitsmotheratonceandherfightendsinaretreat 0.03
 alionsdeathclipplaysoutbeforeitsbodygoes 0.27
 alionwalksataboutoneandafifthblocksasecond 0.14
 aloneotterswimmingfastporpoises 0.30
@@ -144,6 +153,7 @@ alyingpridestaresataplayerandstaysdown 0.35
 amatabelecolonymovesintoadeadtermitemound 0.06
 amatabelecolonywithanemptypreypilestarves 0.32
 amatabelefoldedintothenumbersbringsitsstungtermiteshome 0.14
+amatabelefoldedintothenumbersmidmealhaseatenitstermite 0.08
 amatabelehangingfromthepocketsceilingstepsdownandbitesitswayout 1.36
 amatabelepreypileiseatenthenrotsandiscarriedout 0.22
 amatabelequeenstartsacolonythatmajorsandminorsjoineachwithitsownsize 1.32
@@ -151,6 +161,7 @@ amatabelequeenwithnodeadmoundnearwaitsforone 0.76
 amatabeleshutinunderthegroundbitesitswayoutbutneverthroughthemound 2.66
 amatabelethatlostlegskeepstheminthenumbersandneverraidsfromthem 0.07
 amatabelewhoseonlywayoutasoldierholdsbitesitswayoutthroughthesoil 0.25
+amisspeltkeyinaspeciesfileisfoundandtheshippedfileshavenone 0.00
 amonitoratanangleturnssquareandclimbs 0.01
 amonitorhurtmidclimbissetdownandwalkson 0.27
 amonitorwatchestrailsandbitesaplayer 0.29
@@ -161,7 +172,11 @@ amoundhandedoverastheworldclosesisnotlost 0.00
 anantcolonyawaydigsitsroomsandheapsitshilloutofsightonreturn 0.87
 anantcolonyawaylivesonthroughasaveandloadandcatchesuponreturn 0.91
 anantgoinghomewalkseachwalktoitsend 0.05
+aneaglecomeshomeandperchesonitstreeatnight 0.04
+aneaglesoarsinthermalsatitsheight 0.12
+aneaglestoopsonagrazinghareandtakesit 0.02
 anearraidsnumberstaketermitesfromthecolonyandbringthemhome 0.23
+anestmatewalkinghomestopsforacallinglimperandcarriesithome 0.29
 anightsleptthroughisforagedbythetermitenumbers 1.26
 aninsecthitonawallfallsoffit 0.27
 aninsectknockedintoadipbesideitswayplansagainwhenitlands 0.27
@@ -206,6 +221,7 @@ antwalksfromthequeensroomdowntotherefusechamberandback 0.88
 antwalksfromthesurfacedowntothedeepestroom 1.21
 anymphthatisnotfedstarves 0.03
 apanhasawallowatoneend 0.00
+aperchedeaglefliesofffromaplayertoonear 0.05
 apigwalksoutofawallowsdeepmiddle 0.01
 apigwalksoutofawallowsmiddle 0.03
 aplacewhereraidskeepcominghomeemptyisgivenupevenwhenascoutfindsitagain 0.04
@@ -266,6 +282,7 @@ astandingdeadtreeissensedandgetsagallerytoitsfoot 4.83
 astarvingantcolonyawaylosesitsyounganditsqueen 0.58
 astarvingtermitepairawaydiewhentheirlandloads 0.14
 astarvingworkerslowsdownanddies 0.40
+astooptheharehearsendsinastrikeatemptyground 0.05
 astrandedsharkflopsbackintothewater 0.00
 astrandedsharksuffocatesslowly 0.01
 asummonedbuffalonexttoaherdtakesitshome 0.05
@@ -354,6 +371,7 @@ foragerswearlastingtrunktrailsthatfadeandgrowback 2.23
 freshoxbowis32acrossandfourdeep 0.00
 frogeggshatchintoaschoolthefatherguardsandnevereats 0.00
 gianttreesstandinnewland 0.01
+haresgrazeandhopaboutatnight 0.04
 hatchlingsrestinthereedsbytheircreche 0.16
 haynearaholegetsarunwayofmudandiseatenunderitbyday 1.56
 heartrotshowsbracketsthenhollowsthetrunk 0.01
@@ -408,6 +426,7 @@ nymphsgrowintosoldierswhenthecolonyneedsthem 0.11
 nymphswaitwhenthecolonyhasenoughworkers 0.22
 oldcoloniesyieldtoneighboursandyoungonespushon 0.36
 oldoxbowis16acrossandshallow 0.00
+onegianttreeinfourhasaneagle 0.00
 ottersspawninthewaterbybanksbythemselves 0.00
 oxbowandpanroomismeasured 5.91
 oxbowsandpansgoroundwhatisintheirway 0.01
@@ -454,6 +473,7 @@ savannahasnovanillamobs 0.00
 savannariversrunthroughflatland 1.32
 scaredfishhideinthereedsthencomeout 0.80
 scoutssetouttheirownwayssearchonwindingpathsandreachfartherafteremptytrips 0.67
+scrubharesspawnbythemselvesonopengrass 0.00
 seedlingscomeupafterrainscattered 0.00
 seedslyingbyafullstoreareleftthereandfetchedoncethereisroom 0.30
 siltingoxbowis24acrossandthreedeep 0.00
@@ -494,6 +514,7 @@ thedeadarecarriedoutandtheparalysedcarriedin 0.17
 thefoundingbatchgrowsintoworkerswhoopentheentrance 0.90
 thegalleriesgrowtipbytipwiththecolony 1.88
 thehaltwaitsforaslowtailandnobodyisleftbehind 0.20
+thejudgeatthehaltcountsonlythetermitestheraiderslegsreach 0.05
 thejudgecountsonlythetermitesaraidercangetat 0.03
 thelandisquicktoworkoutandnevermoves 0.40
 theleftoversagebesideaspectator 0.00

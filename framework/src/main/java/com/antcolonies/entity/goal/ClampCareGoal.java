@@ -64,10 +64,12 @@ public class ClampCareGoal extends Goal {
         return patient != null && patient.claimCare(AbstractAntEntity.CareJob.CLAMP, ant.getUUID(), level.getGameTime() + AbstractAntEntity.CARE_CLAIM_TICKS);
     }
 
-    /** Whether it may tend a nestmate: not fighting, holding nothing, nothing clamped on itself, not downed. */
+    /**
+     * Whether it may tend a nestmate: fit and free to be called away to help (not fighting, holding nothing, nothing
+     * clamped on itself, not downed, no wound of its own open: the one judge, review R6-7).
+     */
     private boolean free() {
-        return ant.isAlive() && !ant.isDowned() && !ant.fightsNoMore() && !ant.clamp().isOn() && ant.clampingOn() == null
-                && ant.getFightSpot() == null && ant.getLoad().isEmpty();
+        return ant.mayBeCalledAway(AbstractAntEntity.Call.HELP);
     }
 
     @Override

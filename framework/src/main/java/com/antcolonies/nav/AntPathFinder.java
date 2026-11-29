@@ -298,6 +298,41 @@ public final class AntPathFinder {
         return timed(map, starts, isGoal, cell -> distance(cell, towards), maxExpansions, costs);
     }
 
+    /**
+     * <b>Every cell the legs reach from the {@code starts}</b> by the same moves as a route ({@link #neighbours}), keeping
+     * within the cells {@code within} says yes to, after at most {@code maxExpansions} footholds: the cells some reached
+     * foothold lies in. One flood answers "can it walk there" for many cells at once, where a search for each would cost
+     * a whole search each, and a whole one for every cell it cannot reach (the raids' reach at the halting place, BUGS
+     * 452: the raid judged by blocks which termites its raiders could get at, and the legs then found no way). The
+     * answer is the footholds reached (a mind that wants a floor to stand on asks their surface). The flood stops at the
+     * cap without a word: a foothold not in the answer may lie past it.
+     */
+    public static Set<Foothold> reachable(CellMap map, List<Foothold> starts, Predicate<BlockPos> within, int maxExpansions) {
+        CellMap memo = memoOffForTests ? map : new SearchMemo(map);
+        Set<Foothold> seen = new HashSet<>(starts);
+        java.util.ArrayDeque<Foothold> open = new java.util.ArrayDeque<>(starts);
+        Set<Foothold> reached = new HashSet<>();
+        boolean timed = Perf.begin(Perf.Part.ROUTES);
+        try {
+            int expansions = 0;
+            while (!open.isEmpty() && expansions < maxExpansions) {
+                Foothold at = open.poll();
+                reached.add(at);
+                expansions++;
+                neighbours(memo, at, (to, kind, moveCost) -> {
+                    if (within.test(to.cell()) && seen.add(to)) {
+                        open.add(to);
+                    }
+                });
+            }
+        } finally {
+            if (timed) {
+                Perf.end();
+            }
+        }
+        return reached;
+    }
+
     /** The most steps a search that found a route has taken since the game started (see the log line in {@link #timed}). */
     private static volatile int mostStepsFound;
 

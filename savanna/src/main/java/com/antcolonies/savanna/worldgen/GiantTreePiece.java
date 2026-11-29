@@ -168,6 +168,8 @@ public class GiantTreePiece extends StructurePiece {
         }
         TreePlacer.place(level, tree, foot, box, Block.UPDATE_CLIENTS);
         TreePlacer.place(level, litter, foot, box, Block.UPDATE_CLIENTS);
+        // One giant tree in four has a martial eagle (laid with the land, kept for good; 2026-11-29).
+        EagleHomes.lay(level, foot, box);
         // The tree goes into the tree book (M7.5 step 4), so it grows from here (once, whichever of its chunks is first).
         com.antcolonies.savanna.tree.Forest.queue(level.getLevel(), pick.kind(), foot, pick.seed(), pick.age(), pick.stage());
     }

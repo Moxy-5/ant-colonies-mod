@@ -319,6 +319,10 @@ simpler fix after it.
 
 **Your call (2026-11-26):** After a raid that broke up, a limping ant on the way home stops and squeaks for 10 seconds every 40 while healthy nestmates walking home beside it go past: they count as "help is near" but their walk home outranks the rescue. Should an ant walking home by itself stop and carry a calling nestmate? My pick: yes (real Megaponera coming back from a raid do pick up a caller, Frank et al. 2017). The other way is the small fix: the hurt one no longer calls for them and just limps on.
 
+**Call made (2026-11-28):** yes, an ant walking home picks up a calling nestmate (the user, my pick).
+
+**Status (2026-11-28, `claude/review-fix-b12`): fixed: an ant walking home by itself answers a call. `MatabeleWayHomeGoal` stands aside once a second when its own rescue goal would go to a caller (`RescueGoal.callerToGoTo`: it may help, it answers calls, a caller in reach it can help that it did not just find no way to), and stays aside while the rescue walks to the caller (`RescueGoal.isGoingToACaller`; the table lets the walk home, number 1, take the ant back from the rescue, 2, at once otherwise); with the nestmate in its jaws the walk home takes it on home along the trail, and at home the rescue carries it to the hurt room. A scout out searching answers no call (`MatabeleEntity.answersHelpCalls`), so the hurt no longer call for one, and `RescueGoal.canUse` asks `answersHelpCalls` too (the care reader's half). Test `aNestmateWalkingHomeStopsForACallingLimperAndCarriesItHome`. Left: an ant on its way to a meal or a chore still counts as help near for the caller (`helpWithin`), though its table cannot start the rescue; rare out of the nest.**
+
 ### R6-6 (B, who is called proven; how it plays out likely, not run): the nest's defence calls out the wounded first, and ants carrying a hurt nestmate or carried themselves
 
 **Found by two readers**; the cross reader's walk is given. The care reader adds: `FightGoal` has no test of a
@@ -355,6 +359,10 @@ up to defend lose their care while the infection's clock runs (a lick needs them
 
 **Your call (2026-11-26):** Break into a Matabele nest after a raid came home with hurt ants: today the ants with a fresh wound are the first to charge (their room is the one nearest the entrance), and now and then an ant stings with a nestmate hanging in its jaws. Should an ant with a fresh wound defend its nest? My pick: no for the wounded and for anyone carrying or carried (the design's "the hurt rest until the wound closes"; real Megaponera with a leg gone do fight again, but after the wound has closed).
 
+**Call made (2026-11-28):** they stay in (the user, my pick): no ant with an open wound, a nestmate in its jaws or riding a carrier is sent out.
+
+**Status (2026-11-28, `claude/review-fix-b12`): fixed with R6-7: `NestDefence.mayDefend` asks the ant's one judge (`mayBeCalledAway(DEFENCE)`), so the wounded, anyone carrying (a hurt nestmate or anything else in its jaws, as every other drafter) and the carried stay in; a dead head on a leg may still fight (BUGS 173). `explainForTests` says why ("wound open", "carried", "jaws full"). Checked in `matabeleDefendTheirNestAgainstAPlayer`: the worker nearest the entrance loses a leg before the nest is broken into and is never given the defence's order.**
+
 ### R6-7 (B, proven): "is this ant fit and free" is judged in nine places by nine different rules
 
 The root of R6-3, R6-5, R6-6 and R6-8. The fix proposed is in the section "Is the goal table sound" below. The question its reader put to the user (may a wounded major scout) is answered by the design: see R6-3.
@@ -387,6 +395,8 @@ The root of R6-3, R6-5, R6-6 and R6-8. The fix proposed is in the section "Is th
 - **The fix proposed:** one method on the ant, "what state am I in" (whole; hurt and resting; cannot fight; carried;
   carrying), and one "may be called away now", asked by all nine. See the verdict at the end.
 
+**Status (2026-11-28, `claude/review-fix-b12`): fixed: one judge, `AbstractAntEntity.mayBeCalledAway(Call)` (ERRAND, HELP, DEFENCE), asked by `Raids.raiderFit` (so `Scouts.fit`), `RescueGoal.mayHelp` (so `WoundCareGoal`), `ClampCareGoal.free` and `NestDefence.mayDefend`. Never: dead, felled, carried or carrying, its jaws on a foe, `fightsNoMore`, a wound open; for an errand or help also no fight order and no dead head on a leg (the defence gives its own orders, and a dead head fights on). Each taker adds only whom it wants (a worker, a major). Changes in play: the defence (R6-6, the user's call); a nestmate with an open wound no longer bites clamped heads off others (it rests); a carried or carrying ant is never drafted. Left apart on purpose, as different questions: `MatabeleScoutGoal.fitToGoOn` (a trip under way goes on, R6-3), `Raids.sweep` (has it a job outside), `mayGoIntoNest` and the fold (can the numbers hold its state, R3-38; its dead `getTarget` check is R6-9's).**
+
 ### R6-8 (B, proven): "busy with a chore" leaves out wound care and rescue, so the ants tending the wounded are the first taken for a raid
 
 **In play (2026-11-27):** C. The ants tending the wounded are the first taken for a raid.
@@ -412,6 +422,8 @@ The root of R6-3, R6-5, R6-6 and R6-8. The fix proposed is in the section "Is th
 - **The fix proposed:** do not add two more class names. Ask the ant instead of listing its goals: "runs a goal of
   number 2 or lower" is the same question for every goal there is and will be (the table already says which goals
   are work), or the owner slot of R6-7.
+
+**Status (2026-11-28, `claude/review-fix-b12`): fixed: `MatabeleEntity.isBusyWithChore` asks whether it runs a goal of the table's chore number (`CHORES`, 2, the one number the table and the question share; `AbstractAntEntity.runsGoalAt`), so the rescue, the wound care and any chore added later count; the raid and the scouts take the ants tending the wounded last.**
 
 ### R6-9 (B, proven; how often a soldier is shut in with raiders not known): the bite-out goal's "a foe right beside it: the fight first" never fires, so a shut-in ant with a termite soldier on it bites the wall instead of fighting
 
@@ -457,6 +469,8 @@ The lead read `MatabeleBiteOutGoal.foeNear` (`:204-207`, it asks `ant.getTarget(
 - **Fix proposed:** the size rule moves into `pickUpHurt` (one place, the raid's filter then asks it); `RescueGoal`'s
   `callers` skips a caller it could not carry unless it only needs a clamp pulled. As far as I know the papers do not
   say how rescuer size matches the hurt one's; the 0.8 is the user-era pick and is kept.
+
+**Status (2026-11-28, `claude/review-fix-b12`): fixed: the size rule is the ant's (`AbstractAntEntity.bigEnoughToCarry`, `CARRIER_SIZE` 0.8 kept), asked by `pickUpHurt` itself and by the raid's hand-out; `RescueGoal.callers` skips a caller too big for it unless a living foe clings to it, and one that pulled the foe off but cannot carry leaves it calling for a bigger nestmate. Test `aHurtMajorAtTheDoorIsCarriedInByABigNestmateNeverASmallOne`.**
 
 ### R6-11 (B, proven): in a raid the hurt are fetched only after the attack, so a clamp squeezes all through it (a correction to R3-41)
 
@@ -554,6 +568,8 @@ One link is from memory, not read: Minecraft's half-second hurt cooldown and how
   log it as an error (or refuse the file, as R1-42 does for a broken one); and a part that cannot work without its
   section (`nest_defence` without `defence`) says so at load, as `ColonyParts.checkSpecies` already does for an unknown
   part name. This is framework-wide (the termites' file has the same shape); I found no earlier finding on it.
+
+**Status (2026-11-28, `claude/review-fix-b12`): fixed: at load every key of a species file that neither the shared numbers nor any section reads is listed (`SpeciesProfile.unreadKeys`: the file read again through `KeysRead`, a `JsonOps` that notes each key a reader asks for; notes starting with `_` aside) and logged as an error naming the file and each key's path (not refused: the rest of the file is sound); and a part listed without the section it cannot work without stops the loading (`ColonyParts.Type.needs`, the nest defence needs `defence`). Test `aMisspeltKeyInASpeciesFileIsFoundAndTheShippedFilesHaveNone` (the shipped files have none; `defense` and `raids.scouting.most_rang` are found; the defence without its section stops). Framework-wide: the termites' file is checked the same.**
 
 ### R6-15 (B, proven): two rules squeak at a player beside a raid column
 
@@ -712,6 +728,8 @@ day's food).
   TERMITES then counts its termites onto the pile (`PreyPile.bringInCounted(now, count)`, the path raids as numbers use),
   TERMITE_REMAINS calls `loadDropped`. A test: a far colony folds a carrier holding 5 termites; the pile's count rises by 5.
 
+**Status (2026-11-28, `claude/review-fix-b12`): fixed: the stung termites were R1-28's (fixed 2026-11-26); the meal: an ant folded into the numbers mid-meal has eaten it (`AwayLife.Frozen.adult` asks `eatUpItsMeal`, its eat goal's own end, `EatGoal.eatUp`), so the meal is never read as nurse food and counted back onto the pile. Test `aMatabeleFoldedIntoTheNumbersMidMealHasEatenItsTermite`. The TERMITE_REMAINS load folding as nothing stays (harmless, a heap layer).**
+
 ### R6-22 (B, test gaps): what the player sees of the Matabele's food, care and defence has few tests, and two tests pass if the hurt ant dies
 
 What the player sees of the Matabele that no test guards, or that a test would still pass with the feature broken
@@ -747,6 +765,8 @@ What the player sees of the Matabele that no test guards, or that a test would s
   level with the species profiles emptied (or a client-side `create`) would.
 - `MatabeleBodyTests` (naps) and `MatabeleTests` (climbing) touch nothing of the size code; the length's save and the
   body mix are guarded in `MatabeleColonyTests.java:86-103, 136-154` (good).
+
+**Status (2026-11-28, `claude/review-fix-b12`): half fixed: tests now guard the rescue out of a column (`aHurtMajorAtTheDoorIsCarriedInByABigNestmateNeverASmallOne`, `aNestmateWalkingHomeStopsForACallingLimperAndCarriesItHome`, each failing if the hurt ant dies), a carrier's meal through a fold (`aMatabeleFoldedIntoTheNumbersMidMealHasEatenItsTermite`; the bundle is R1-28's test), a wounded ant kept from the defence (R6-6), and the wound-care test no longer passes when a tended ant dies (`aMatabelePreyPileIsEatenThenRotsAndIsCarriedOut`; in the nest with no foe). The raid test's escape (`!hurt[0].isAlive() ||`) stays: a raider there may really die to termite soldiers. Left: young raised from the pile (the queen and the larvae fed from the heap), the pile's count against its heaps (R6-19), near and away growing alike, the defence's stings (a wave stinging, the queen, armour, a sneaking player, a column touched, two players), R6-1's client check.**
 
 ---
 

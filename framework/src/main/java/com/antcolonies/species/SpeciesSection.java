@@ -82,6 +82,19 @@ public final class SpeciesSection<T> {
         return codec.parse(JsonOps.INSTANCE, found.get()).map(Optional::of).mapError(error -> path + ": " + error);
     }
 
+    /** Review R6-14: reads this section as {@link #read} does, noting every key on its way and inside it in {@code ops}. */
+    void readWith(KeysRead ops, JsonElement file) {
+        JsonElement at = file;
+        for (String key : keys) {
+            if (!(at instanceof JsonObject object) || !object.has(key)) {
+                return;
+            }
+            ops.mark(object, key);
+            at = object.get(key);
+        }
+        codec.parse(ops, at);
+    }
+
     @Override
     public String toString() {
         return path;

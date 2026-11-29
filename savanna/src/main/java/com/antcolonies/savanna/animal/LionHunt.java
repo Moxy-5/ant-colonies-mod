@@ -34,9 +34,12 @@ import net.minecraft.world.phys.Vec3;
  * {@link #HERD_FLOOR} grown or more (the weakest, then the smallest). Her lionesses join; the male and the cubs lie where
  * they are until a kill calls them or the try ends.</li>
  * <li><b>SPREAD</b> (deadline {@link #SPREAD_TICKS}): each hunter trots to its own start spot {@link #START_OUT} from the
- * prey on the den's side, fanned by its rank among the hunters; STALK starts for all when all are there.</li>
- * <li><b>STALK</b> (deadline {@link #STALK_TICKS}): crouched straight at the prey; while any buffalo of the herd within
- * {@link BuffaloEntity#LION_STALK_SEEN} has its head up, it freezes flat (at most {@link #FREEZE_MOST}, then on).
+ * prey behind its herd (the way they face, turned round), fanned by its rank among the hunters, on the side with the
+ * most tall grass of a few looked at; it walks round the herd at that distance, never across it (the hunt rework,
+ * 2026-11-28). STALK starts for all when all are there.</li>
+ * <li><b>STALK</b> (deadline {@link #STALK_TICKS}): crouched straight at the prey; while any buffalo near that would see it
+ * creeping ({@link BuffaloEntity#creepSeen}: in its view, nearer in cover) has its head up, it freezes flat (at most
+ * {@link #FREEZE_MOST}, then on; frozen in the open right in front of a buffalo's face it is seen all the same).
  * Unseen, once its place on the prey is within its leap's reach, it leaps ({@code stalk_leap_bite}; {@link #strike}).</li>
  * <li><b>FIGHT</b> (a sprint of at most {@link #RUSH_TICKS} without a grip): when the herd flees, a mate is fighting, or
  * the stalk ran out: a gallop at the prey; once its place on the prey is within its smack's reach, it leaps out of the
@@ -69,6 +72,20 @@ public final class LionHunt {
     static final long DUSK_UNTIL = 16000, DAWN_FROM = 23500, DAWN_UNTIL = 1000;
     /** Start spots this far from the prey (blocks), fanned this far apart (degrees) by rank; reached within this. */
     static final double START_OUT = 20.0, FAN = 35.0, AT_START = 2.0;
+    /**
+     * Going to its start spot it walks round the herd at {@link #START_OUT}, its next point this far round (degrees) from
+     * where it is and {@code START_OUT / cos(ROUND_STEP)} out, so it never cuts across the herd (the hunt rework,
+     * 2026-11-28). A point chased this far ahead at {@link #START_OUT} itself spirals a walker in to
+     * {@code START_OUT x cos(ROUND_STEP)} (14 blocks at 45 degrees: the first film's lionesses passed 12 from the cow, she
+     * turned to watch them and the herd's back swung round); the point farther out holds it on the ring.
+     */
+    static final double ROUND_STEP = 30.0;
+    /**
+     * Its start spot is chosen among its own place behind the herd and these turns either side of it (degrees, two each
+     * way), the one with the most cover ({@code SavannaTags.LION_COVER}) on its line to the prey; chosen again only when
+     * the herd has turned more than {@link #RESPREAD} (degrees) since.
+     */
+    static final double COVER_STEP = 12.0, RESPREAD = 45.0;
     static final int SPREAD_TICKS = 1200, STALK_TICKS = 1800;
     /**
      * The rush: a lion is a sprinter, it gallops at most this long (ticks) without a grip on the prey, then gives up (most
@@ -136,6 +153,11 @@ public final class LionHunt {
         /** Its start spot (worked out at each repath). */
         @Nullable
         Vec3 spot;
+        /**
+         * The way behind the herd its start spot was chosen for and the way to that spot from the prey (radians, Minecraft's
+         * x and z; NaN: none chosen yet this hunt).
+         */
+        double spreadIdeal = Double.NaN, spreadAngle = Double.NaN;
         int buffaloHit = -1000;
         @Nullable
         UUID buffaloHitId;
@@ -208,6 +230,8 @@ public final class LionHunt {
             struck = false;
             ready = false;
             spot = null;
+            spreadIdeal = Double.NaN;
+            spreadAngle = Double.NaN;
             frozenSince = -1;
         }
     }
@@ -295,6 +319,11 @@ public final class LionHunt {
         s.holding = true;
         s.holdSpot = BuffaloEntity.SPOTS.index("rump");
         prey.heldBy(l);
+    }
+
+    /** Tests: it takes this doing ({@link LionEntity#STALK}, {@link LionEntity#FREEZE}, ...) as though it had just moved. */
+    public static void poseForTests(LionEntity l, byte doing) {
+        l.poseForTests(doing);
     }
 
     /** Tests: a grip at this spot (by its name), as above. */
@@ -950,7 +979,8 @@ public final class LionHunt {
                 repath = 20;
                 s.spot = startSpot(prey, hunters.indexOf(l));
                 if (!s.ready) {
-                    l.getNavigation().moveTo(s.spot.x, s.spot.y, s.spot.z, LionEntity.TROT);
+                    Vec3 next = roundTo(prey, s.spot);
+                    l.getNavigation().moveTo(next.x, next.y, next.z, LionEntity.TROT);
                 }
             }
             if (s.ready || HomeGroup.flat(l.position(), s.spot.x, s.spot.z) <= AT_START) {
@@ -960,21 +990,92 @@ public final class LionHunt {
             }
         }
 
-        /** Its start spot: {@link #START_OUT} from the prey toward the den, turned {@link #FAN} degrees a rank each side. */
+        /**
+         * Its start spot: {@link #START_OUT} from the prey behind its herd ({@link #herdBack}: real lionesses come at prey from
+         * behind and the flanks, out of its sight, the hunt rework, 2026-11-28; it was the den's side, so they crept up
+         * straight into a cow's face), turned {@link #FAN} degrees a rank each side, on the side with the most cover of a
+         * few looked at ({@link #COVER_STEP}); kept while the herd turns less than {@link #RESPREAD}.
+         */
         private Vec3 startSpot(BuffaloEntity prey, int rank) {
-            Vec3 den = Vec3.atBottomCenterOf(l.den());
-            double ax = den.x - prey.getX(), az = den.z - prey.getZ(), a = Math.sqrt(ax * ax + az * az);
-            double base = a < 1.0E-3 ? 0 : Math.atan2(az, ax);
             int side = rank % 2 == 1 ? 1 : -1, steps = (rank + 1) / 2;
-            double angle = base + Math.toRadians(FAN) * steps * side;
-            double x = prey.getX() + Math.cos(angle) * START_OUT, z = prey.getZ() + Math.sin(angle) * START_OUT;
+            double ideal = herdBack(prey) + Math.toRadians(FAN) * steps * side;
+            if (Double.isNaN(s.spreadIdeal) || Math.abs(Mth.wrapDegrees(Math.toDegrees(ideal - s.spreadIdeal))) > RESPREAD) {
+                s.spreadIdeal = ideal;
+                s.spreadAngle = coverWay(prey, ideal);
+            }
+            return dryAt(prey, s.spreadAngle, START_OUT);
+        }
+
+        /**
+         * The way behind the prey's herd from the prey (radians, Minecraft's x and z): the prey's and its grown mates'
+         * headings near it added and turned round (the prey's own when they cancel out: they face every way).
+         */
+        private static double herdBack(BuffaloEntity prey) {
+            double sx = 0, sz = 0;
+            for (BuffaloEntity b : prey.mates()) {
+                if (b.isAlive() && b.grownUp() && b.distanceTo(prey) <= BuffaloEntity.LION_GALLOP_SEEN) {
+                    float yaw = b.getYRot() * Mth.DEG_TO_RAD;
+                    sx -= Mth.sin(yaw);
+                    sz += Mth.cos(yaw);
+                }
+            }
+            float own = prey.getYRot() * Mth.DEG_TO_RAD;
+            double ox = -Mth.sin(own), oz = Mth.cos(own);
+            sx += ox;
+            sz += oz;
+            if (sx * sx + sz * sz < 0.25) {
+                sx = ox;                                        // facing every way: behind the prey itself
+                sz = oz;
+            }
+            return Math.atan2(-sz, -sx);
+        }
+
+        /** Of its ideal way and {@link #COVER_STEP} turns either side, the way with the most cover on the line to the prey (ties: the nearest the ideal). */
+        private double coverWay(BuffaloEntity prey, double ideal) {
+            double best = ideal;
+            int most = -1;
+            for (int k : new int[] {0, -1, 1, -2, 2}) {
+                double way = ideal + Math.toRadians(COVER_STEP) * k;
+                int cover = 0;
+                for (double r = START_OUT; r >= 3.0; r -= 1.0) {
+                    BlockPos cell = GroundTop.cell(l.level(), Mth.floor(prey.getX() + Math.cos(way) * r), Mth.floor(prey.getZ() + Math.sin(way) * r));
+                    if (l.level().getBlockState(cell).is(com.antcolonies.savanna.registry.SavannaTags.LION_COVER)) {
+                        cover++;
+                    }
+                }
+                if (cover > most) {
+                    most = cover;
+                    best = way;
+                }
+            }
+            return best;
+        }
+
+        /** A point this far from the prey along a way, on dry ground (water there: nearer the prey till dry). */
+        private Vec3 dryAt(BuffaloEntity prey, double way, double out) {
+            double x = prey.getX() + Math.cos(way) * out, z = prey.getZ() + Math.sin(way) * out;
             BlockPos cell = GroundTop.cell(l.level(), Mth.floor(x), Mth.floor(z));
             for (int i = 0; i < 6 && !l.level().getFluidState(cell.below()).isEmpty(); i++) {
-                x += (prey.getX() - x) * 0.15;                  // water there: nearer the prey till dry
+                x += (prey.getX() - x) * 0.15;
                 z += (prey.getZ() - z) * 0.15;
                 cell = GroundTop.cell(l.level(), Mth.floor(x), Mth.floor(z));
             }
             return new Vec3(x, cell.getY(), z);
+        }
+
+        /**
+         * Its next point on the way to its start spot: the spot itself when it is at most {@link #ROUND_STEP} round the prey
+         * from where the lion is now, else the point {@link #ROUND_STEP} round toward it, out so far that the lion keeps to
+         * {@link #START_OUT} (it walks round the herd out of its sight, never across it).
+         */
+        private Vec3 roundTo(BuffaloEntity prey, Vec3 spot) {
+            double now = Math.atan2(l.getZ() - prey.getZ(), l.getX() - prey.getX());
+            double want = Math.atan2(spot.z - prey.getZ(), spot.x - prey.getX());
+            double turn = Math.toRadians(Mth.wrapDegrees(Math.toDegrees(want - now)));
+            if (Math.abs(turn) <= Math.toRadians(ROUND_STEP)) {
+                return spot;
+            }
+            return dryAt(prey, now + Math.copySign(Math.toRadians(ROUND_STEP), turn), START_OUT / Math.cos(Math.toRadians(ROUND_STEP)));
         }
 
         // STALK: crouched at the prey, freezing while a head is up near it
@@ -998,7 +1099,8 @@ public final class LionHunt {
             double reach = BuffaloEntity.LION_STALK_SEEN + FREEZE_MARGIN;
             boolean watched = false;
             for (BuffaloEntity b : l.level().getEntitiesOfClass(BuffaloEntity.class, l.getBoundingBox().inflate(reach, 4.0, reach), BuffaloEntity::isAlive)) {
-                if (b.grownUp() && !b.headDownAWhile() && b.distanceTo(l) <= reach) {
+                // (behind it, out of its view, it creeps on; in cover a buffalo sees it only nearer: BuffaloEntity.creepSeen)
+                if (b.grownUp() && !b.headDownAWhile() && b.distanceTo(l) <= b.creepSeen(l) + FREEZE_MARGIN) {
                     watched = true;
                     break;
                 }

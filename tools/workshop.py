@@ -11,9 +11,15 @@ versions and shape sliders (docs/plans/model-workshop.md, built 2026-11-19).
     python tools/workshop.py versions <animal>  the versions page (references/workshop/<animal>/versions.html): one
                                                 version or two side by side, one over the other, parts mixed, Compare
     python tools/workshop.py serve <animal>     the same page with live shape sliders, at http://localhost:8790/
+    python tools/workshop.py angles <animal>    the newest version beside the picture from the picture's own angles
+                                                (references/workshop/<animal>/angles.png; --now: the maker as it is
+                                                now, nothing kept, into references/viewer_shots/)
 
 The picture is references/inspiration/<animal>.png with its views file beside it (<animal>.views.json, written by
-Claude after looking at the picture; its format is in tools/viewer_page.py). The views file may also hold "marks":
+Claude after looking at the picture; its format is in tools/viewer_page.py). It may hold "angles", the picture's
+views that are not flat (three quarters, the big posed picture) and the flat ones again, each with the camera that
+matches it, for `angles`: [{"name": "Three quarters", "box": [x0, y0, x1, y1], "yaw": 38, "pitch": 6}] (yaw 0 the
+side with the head left, 90 the front, 180 the other side, 270 the back). The views file may also hold "marks":
 where along the side view (x in the whole picture's pixels) the snout tip, the back of the head, the shoulders, the
 hips and the tail's base are, so the brief can give the head's and the tail's shares of the length; a script cannot
 reliably find those itself.
@@ -28,12 +34,15 @@ tip (0) to the snout, y up from the ground (0), z across (0 the middle line). Ea
     {"name": "front foot", "side": [...], "top": [x0, x1, z0, z1],         a part off the middle line: its own top and
      "front": [z0, z1, y0, y1], "mirror": true}                            front boxes, mirrored to the other side
 A part may leave a view out (null). "marks" are coloured spots drawn on the page but not part of the shape (an eye).
+"close_ups" draws a small part big under the views, the picture under it as above:
+    [{"name": "The ears", "zoom": 3, "grid": 0.25, "views": {"side": [x0, x1, y0, y1], "front": [z0, z1, y0, y1]}}]
 The 3D maker reads the outline (load_outline), so a shape change is made once, here.
 """
 import base64
 import html
 import io
 import json
+import math
 import statistics
 import sys
 from pathlib import Path
@@ -64,7 +73,8 @@ def picture_views(animal):
     for name in VIEWS:
         v = spec["views"].get(name)
         if v and v.get("box"):
-            views[name] = viewer_page.cut_view(img, v["box"], v.get("head"), spec.get("background_tolerance", 40))
+            views[name] = viewer_page.cut_view(img, v["box"], v.get("head"), spec.get("background_tolerance", 40),
+                                               v.get("holes"))
     if "height_blocks" in spec and "length_blocks" not in spec:
         ppb = views["side"].height / spec["height_blocks"]
     else:
@@ -150,7 +160,8 @@ def measure(animal):
         raise SystemExit(f"no picture: save references/inspiration/{animal}.png and write {animal}.views.json beside it")
     views, spec, ppb = found
     length_blocks = spec.get("length_blocks", round(views["side"].width / ppb, 3))
-    m = {"animal": animal, "length_blocks": length_blocks, "picture_px_per_block": round(ppb, 2), "views": {}}
+    m = {"animal": animal, "length_blocks": length_blocks, "picture_px_per_block": round(ppb, 2),
+         "scale_from": "height" if "height_blocks" in spec and "length_blocks" not in spec else "length", "views": {}}
     for name, img in views.items():
         m["views"][name] = {"width_blocks": round(img.width / ppb, 3), "height_blocks": round(img.height / ppb, 3)}
     side = mask_of(views["side"])
@@ -364,6 +375,15 @@ def uri(img):
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+def thumb(path, width=900):
+    """A whole picture made small (JPEG) for a page, so a big sheet does not make the page megabytes."""
+    img = Image.open(path).convert("RGB")
+    if img.width > width:
+        img = img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
+    buf = io.BytesIO(); img.save(buf, "JPEG", quality=85)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
 def page(title, body):
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
             f'content="width=device-width, initial-scale=1"><title>{html.escape(title)}</title><style>{STYLE}</style>'
@@ -399,8 +419,11 @@ def brief_page(animal):
     text_file = INSPIRATION / f"{animal}.brief.md"
     words = md_to_html(text_file.read_text(encoding="utf-8")) if text_file.exists() else \
         f'<p class="muted">No brief written yet: Claude writes it in references/inspiration/{animal}.brief.md.</p>'
-    rows = [("Length", f"{m['length_blocks']} blocks (written on the picture)"),
-            ("Height", f"{m['height_blocks']} blocks; length {m['length_to_height']} times the height")]
+    by_height = m["scale_from"] == "height"            # which of the two the views file gives; the other is read off
+    rows = [("Length", f"{m['length_blocks']} blocks" + (" (read off the picture at that height)" if by_height
+                                                         else " (written on the picture)")),
+            ("Height", f"{m['height_blocks']} blocks" + (" (written on the picture)" if by_height else "") +
+             f"; length {m['length_to_height']} times the height")]
     if m.get("widest_blocks"):
         rows.append(("Widest (from above)", f"{m['widest_blocks']} blocks; length {m['length_to_width']} times the width"))
     if m.get("belly_clearance_blocks") is not None:
@@ -426,18 +449,54 @@ def brief_page(animal):
                 f'<polyline points="{pts_under}" fill="none" stroke="#3c78e6" stroke-width="2"/>{marks}</svg>')
     others = "".join(f'<div class="view"><b>{n}</b><img class="pic" src="{uri(v)}" alt="{n} view"></div>'
                      for n, v in views.items() if n != "side")
-    body = (f"<h1>{html.escape(animal.title())}: the brief</h1>"
+    # the user's whole pictures, the measured one and any other sheets (<animal>_sheet*.png, for the look only)
+    sheets = [INSPIRATION / f"{animal}.png"] + sorted(INSPIRATION.glob(f"{animal}_sheet*.png"))
+    shown = "".join(f'<div class="view"><b>{s.name}</b><img class="pic" src="{thumb(s)}" alt="{s.name}"></div>'
+                    for s in sheets)
+    body = (f"<h1>{html.escape(animal.replace("_", " ").title())}: the brief</h1>"
             f'<p class="muted">Step 1 of the workshop: agree the size and shape before any model. '
             f"Measured from references/inspiration/{animal}.png.</p>"
             f'<div class="view">{words}</div>'
+            f'<h2>Your pictures</h2><div class="row">{shown}</div>'
             f"<h2>Measured from the picture</h2><table>{table}</table>"
             f'<h2>Side view</h2><div class="view">{side_svg}<p class="muted">Red: the top of the animal. Blue: the '
             f"underside of its body (the legs below it left out). Dashed: the marks.</p></div>"
             f'<div class="row">{others}</div><h2>Colours</h2><div class="view">{colours}</div>')
     out = WORKSHOP / animal / "brief.html"
-    out.write_text(page(f"{animal.title()} brief", body), encoding="utf-8")
+    out.write_text(page(f"{animal.replace('_', ' ').title()} brief", body), encoding="utf-8")
     print("wrote", out.relative_to(ROOT))
     return m
+
+
+def draw_view(view, rects, outline, pic, prect, frame, S, fine, bold):
+    """One view of the outline as an SVG: grid lines every `fine` model pixels (thick every `bold`), the picture
+    under it, the boxes, the marks; frame (x0, x1, y0, y1) is the window drawn, S screen pixels a model pixel."""
+    x0, x1, y0, y1 = frame
+    parts = []
+    def steps(a, b):
+        i = math.ceil(a / fine - 1e-9)
+        while i * fine <= b + 1e-9:
+            yield i * fine
+            i += 1
+    for x in steps(x0, x1):
+        parts.append(f'<line x1="{x * S}" y1="{-y1 * S}" x2="{x * S}" y2="{-y0 * S}" '
+                     f'class="{"gm" if abs(x / bold - round(x / bold)) < 1e-9 else "gp"}"/>')
+    for y in steps(y0, y1):
+        parts.append(f'<line x1="{x0 * S}" y1="{-y * S}" x2="{x1 * S}" y2="{-y * S}" '
+                     f'class="{"gm" if abs(y / bold - round(y / bold)) < 1e-9 else "gp"}"/>')
+    if pic:
+        parts.append(f'<image href="{uri(pic)}" x="{prect[0] * S}" y="{-prect[3] * S}" width="{(prect[1] - prect[0]) * S}" '
+                     f'height="{(prect[3] - prect[2]) * S}" opacity="0.55" preserveAspectRatio="none"/>')
+    for r in rects:
+        parts.append(f'<rect x="{r[0] * S}" y="{-r[3] * S}" width="{(r[1] - r[0]) * S}" height="{(r[3] - r[2]) * S}" '
+                     f'fill="#3a3633" fill-opacity="{0.55 if pic else 0.9}" stroke="#1b1b1b" stroke-width="1"/>')
+    for mk in outline.get("marks", []):
+        if mk.get(view):
+            a, b, c, d = mk[view]
+            parts.append(f'<rect x="{a * S}" y="{-d * S}" width="{(b - a) * S}" height="{(d - c) * S}" '
+                         f'fill="{mk.get("colour", "#e8c547")}"/>')
+    return (f'<svg viewBox="{x0 * S} {-y1 * S} {(x1 - x0) * S} {(y1 - y0) * S}" style="max-width:{(x1 - x0) * S:.0f}px" '
+            f'xmlns="http://www.w3.org/2000/svg">' + "".join(parts) + "</svg>")
 
 
 def outline_page(animal):
@@ -445,7 +504,7 @@ def outline_page(animal):
     boxes = view_boxes(outline)
     found = picture_views(animal)
     S = max(7, round(420 / outline["length_px"]))           # screen pixels a model pixel (small animals bigger)
-    sections, scores = [], {}
+    sections, scores, pictures = [], {}, {}
     for view in VIEWS:
         rects = boxes[view]
         if not rects:
@@ -459,44 +518,40 @@ def outline_page(animal):
             prect = placed_picture(view, rects, pic, found[2])
             x0, x1, y0, y1 = min(x0, prect[0]), max(x1, prect[1]), min(y0, prect[2]), max(y1, prect[3])
         x0, x1, y0, y1 = x0 - 3, x1 + 3, y0 - 3, y1 + 3
-        parts = []
-        for x in range(int(x0), int(x1) + 1):
-            parts.append(f'<line x1="{x * S}" y1="{-y1 * S}" x2="{x * S}" y2="{-y0 * S}" class="{"gm" if x % 16 == 0 else "gp"}"/>')
-        for y in range(int(y0), int(y1) + 1):
-            parts.append(f'<line x1="{x0 * S}" y1="{-y * S}" x2="{x1 * S}" y2="{-y * S}" class="{"gm" if y % 16 == 0 else "gp"}"/>')
+        svg = draw_view(view, rects, outline, pic, prect if pic else None, (x0, x1, y0, y1), S, 1, PX)
         if pic:
-            parts.append(f'<image href="{uri(pic)}" x="{prect[0] * S}" y="{-prect[3] * S}" width="{(prect[1] - prect[0]) * S}" '
-                         f'height="{(prect[3] - prect[2]) * S}" opacity="0.55" preserveAspectRatio="none"/>')
-        for r in rects:
-            parts.append(f'<rect x="{r[0] * S}" y="{-r[3] * S}" width="{(r[1] - r[0]) * S}" height="{(r[3] - r[2]) * S}" '
-                         f'fill="#3a3633" fill-opacity="{0.55 if pic else 0.9}" stroke="#1b1b1b" stroke-width="1"/>')
-        for mk in outline.get("marks", []):
-            if mk.get(view):
-                a, b, c, d = mk[view]
-                parts.append(f'<rect x="{a * S}" y="{-d * S}" width="{(b - a) * S}" height="{(d - c) * S}" fill="{mk.get("colour", "#e8c547")}"/>')
-        svg = (f'<svg viewBox="{x0 * S} {-y1 * S} {(x1 - x0) * S} {(y1 - y0) * S}" style="max-width:{(x1 - x0) * S:.0f}px" '
-               f'xmlns="http://www.w3.org/2000/svg">'
-               + "".join(parts) + "</svg>")
+            pictures[view] = (pic, prect)
         score = ""
         if pic:
             cover, inside, diff = fill_score(view, rects, pic, found[2])
             scores[view] = {"cover": round(cover, 4), "inside": round(inside, 4)}
             score = (f'<p class="score"><b>{cover:.0%}</b> of the picture covered by the outline, <b>{inside:.0%}</b> of '
                      f'the outline inside the picture (grey both, blue picture only, red outline only)</p>'
-                     f'<img class="diff" src="{uri(diff)}" alt="difference">')
+                     f'<img class="diff" src="{uri(diff)}" alt="difference" '
+                     f'style="width:{min(420, diff.width * S / 4):.0f}px">')     # drawn 4 a pixel: shown at the svg's size
         label = {"side": "Side (snout right)", "top": "From above (snout right)", "front": "From the front"}[view]
         sections.append(f'<div class="view"><b>{label}</b>{svg}{score}</div>')
+    for cu in outline.get("close_ups", []):                 # a small part drawn big (the hare's ears)
+        zoom, grid = cu.get("zoom", 3), cu.get("grid", 0.5)
+        row = []
+        for view, frame in cu["views"].items():
+            pic, prect = pictures.get(view, (None, None))
+            row.append(f'<div class="view"><b>{html.escape(cu["name"])}, {view}</b>'
+                       f'{draw_view(view, boxes[view], outline, pic, prect, frame, S * zoom, grid, 1)}</div>')
+        sections.append(f'<h2>Close up: {html.escape(cu["name"])}</h2><p class="muted">Thin lines every {grid:g} '
+                        f'model pixel, thick ones every pixel.</p><div class="row">{"".join(row)}</div>')
     note = html.escape(outline.get("note", ""))
     length = outline.get("length_px") or round(bounds(boxes["side"])[1] - bounds(boxes["side"])[0])
-    body = (f"<h1>{html.escape(animal.title())}: the outline</h1>"
-            f"<p>Step 1 of the five: the shape in flat boxes over the picture's own views. Thin lines are model "
+    body = (f"<h1>{html.escape(animal.replace("_", " ").title())}: the outline</h1>"
+            f"<p>Step 2 of the workshop, after the brief (the first of the five stages: outline, plain 3D shape, "
+            f"detail, paint, animations): the shape in flat boxes over the picture's own views. Thin lines are model "
             f"pixels, thick ones blocks. {length} px = {length / PX:g} blocks long.</p>"
             + (f'<p class="muted">{note}</p>' if note else "")
             + ("" if found else '<p class="muted">No picture in references/inspiration yet, so no scores.</p>')
             + "".join(sections))
     out = WORKSHOP / animal / "outline.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(page(f"{animal.title()} outline", body), encoding="utf-8")
+    out.write_text(page(f"{animal.replace('_', ' ').title()} outline", body), encoding="utf-8")
     print("wrote", out.relative_to(ROOT), "  scores:", json.dumps(scores) if scores else "none (no picture)")
     outline_picture(animal, outline)
     return scores
@@ -708,6 +763,163 @@ def serve(animal, port=PORT):
         pass
 
 
+# --- the picture's own angles ------------------------------------------------------------------------------------
+# (2026-11-28, the scrub hare's restart: its first model scored 92 percent from the side and the front and was a block
+# from three quarters, the angle a player sees. So a model is also laid beside every view the picture has, drawn from
+# that view's angle, for Claude and the user to judge by eye.)
+SHEET_DARK = (41, 34, 34)
+
+
+def angles(animal, now=False, size="1100,1300"):
+    """One sheet: for each of the views file's "angles", the picture's own crop and the model from the same angle on
+    the same dark; then the side, front and back fill scores. now: the maker as it is, no version kept."""
+    import tempfile
+    import viewer_shot
+    spec = json.loads((INSPIRATION / f"{animal}.views.json").read_text(encoding="utf-8"))
+    wanted = spec.get("angles")
+    if not wanted:
+        raise SystemExit(f'{animal}.views.json has no "angles"')
+    shots = ROOT / "references/viewer_shots" / f"{animal}_angles"
+    shots.mkdir(parents=True, exist_ok=True)
+    if now:
+        look, _ = make(animal)
+        mod = maker(animal)
+        data = {"animal": animal, "title": animal.replace("_", " ").title(), "live": False, "port": PORT,
+                "versions": [{"key": "try", "note": "the maker as it is now", "date": "", "boxes": look.pop("boxes"),
+                              "numbers": look.pop("numbers"), "look": look}],
+                "shape": [], "parts": getattr(mod, "WORKSHOP_PARTS", {}), "clips": {}, "clipInfo": {},
+                "pictures": viewer_page.pictures((f"references/inspiration/{animal}", "picture", "Your picture"))}
+        page = viewer_page.build("versions_viewer.template.html", data, shots / "now.html")
+        label, out = "as it is now", shots / "angles.png"
+    else:
+        page = versions_page(animal)
+        label, out = versions(animal)[-1][0], WORKSHOP / animal / "angles.png"
+    picture = Image.open(INSPIRATION / f"{animal}.png").convert("RGB")
+    W, H = (int(v) for v in size.split(","))
+    tiles, scores = [], []
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+        b = viewer_shot.Browser(profile, size)
+        try:
+            for i, a in enumerate(wanted):
+                shot = shots / f"angle_{i}.png"
+                b.view(page, f"cam=free&plain=1&yaw={a['yaw']}&pitch={a.get('pitch', 0)}&far={a.get('far', 2.2)}", shot)
+                tiles.append((a["name"], picture.crop(tuple(a["box"])), _model_alone(Image.open(shot).convert("RGB"))))
+            for view in ("side", "front", "back"):
+                if view in spec["views"]:
+                    state = b.view(page, f"compare={view}&picture=picture", shots / f"compare_{view}.png")
+                    if state:
+                        scores.append(f"{view}: {state['cover']:.0%} of the picture covered, {state['inside']:.0%} of "
+                                      f"the model inside it")
+        finally:
+            b.close()
+    th = 520                                                 # every tile this tall: the picture, then the model
+    def fit(im):
+        return im.resize((max(1, round(im.width * th / im.height)), th), Image.LANCZOS)
+    rows = [(name, fit(p), fit(m)) for name, p, m in tiles]
+    gap, head = 16, 30
+    width = max(sum(p.width + m.width + gap * 2 for _, p, m in rows[i:i + 2]) for i in range(0, len(rows), 2)) + gap
+    sheet = Image.new("RGB", (width, ((len(rows) + 1) // 2) * (th + head + gap) + 34 + 18 * len(scores)), SHEET_DARK)
+    d = ImageDraw.Draw(sheet)
+    d.text((gap, 8), f"{animal.replace('_', ' ')} {label}: your picture (left of each pair) and the model from the same "
+                     f"angle (right)", fill=(236, 232, 220))
+    for i, (name, p, m) in enumerate(rows):
+        y = 30 + (i // 2) * (th + head + gap)
+        x = gap if i % 2 == 0 else gap + rows[i - 1][1].width + rows[i - 1][2].width + gap * 2
+        d.text((x, y + 8), name, fill=(224, 184, 80))
+        sheet.paste(p, (x, y + head)); sheet.paste(m, (x + p.width + gap, y + head))
+    for i, line in enumerate(scores):
+        d.text((gap, sheet.height - 18 * (len(scores) - i) - 6), "fill score, " + line, fill=(200, 196, 184))
+    sheet.save(out)
+    print("wrote", out.relative_to(ROOT))
+    for line in scores:
+        print("  ", line)
+    return out
+
+
+def poses(animal, size="1100,900"):   # python tools/workshop.py poses <animal>
+    """One sheet for the animations stage: for each of the views file's "poses" (a name, the picture's crop, a clip
+    and a moment of it, a camera), the picture's pose and the maker's clip frozen at that moment, all at one scale.
+    The maker as it is now (its model and its clips)."""
+    import tempfile
+    import viewer_shot
+    spec = json.loads((INSPIRATION / f"{animal}.views.json").read_text(encoding="utf-8"))
+    wanted = spec.get("poses")
+    if not wanted:
+        raise SystemExit(f'{animal}.views.json has no "poses"')
+    shots = ROOT / "references/viewer_shots" / f"{animal}_poses"
+    shots.mkdir(parents=True, exist_ok=True)
+    look, _ = make(animal)
+    mod = maker(animal)
+    data = {"animal": animal, "title": animal.replace("_", " ").title(), "live": False, "port": PORT,
+            "versions": [{"key": "try", "note": "the maker as it is now", "date": "", "boxes": look.pop("boxes"),
+                          "numbers": look.pop("numbers"), "look": look}],
+            "shape": [], "parts": getattr(mod, "WORKSHOP_PARTS", {}), "clips": mod.WORKSHOP_CLIPS(),
+            "clipInfo": getattr(mod, "WORKSHOP_CLIP_INFO", {}),
+            "pictures": viewer_page.pictures((f"references/inspiration/{animal}", "picture", "Your picture"))}
+    page = viewer_page.build("versions_viewer.template.html", data, shots / "now.html")
+    picture = Image.open(INSPIRATION / f"{animal}.png").convert("RGB")
+    tiles = []
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+        b = viewer_shot.Browser(profile, size)
+        try:
+            for i, a in enumerate(wanted):
+                shot = shots / f"pose_{i}.png"
+                b.view(page, f"cam=free&plain=1&yaw={a.get('yaw', 180)}&pitch={a.get('pitch', 0)}&far={a.get('far', 2.6)}"
+                             f"&clip={a['clip']}&t={a['t']}", shot)
+                tiles.append((f"{a['name']}  ({a['clip']} at {a['t']} s)", picture.crop(tuple(a["box"])),
+                              _model_alone(Image.open(shot).convert("RGB"))))
+        finally:
+            b.close()
+    th = 300
+    k = th / max(m.height for _, _, m in tiles)              # the model's tiles all at one scale
+    rows = []
+    for name, pic, m in tiles:
+        pic = pic.resize((max(1, round(pic.width * th / pic.height)), th), Image.LANCZOS)
+        rows.append((name, pic, m.resize((max(1, round(m.width * k)), max(1, round(m.height * k))), Image.LANCZOS)))
+    gap, head, per = 16, 30, 3
+    widths = [p.width + m.width + gap * 2 for _, p, m in rows]
+    width = max(sum(widths[i:i + per]) for i in range(0, len(rows), per)) + gap
+    sheet = Image.new("RGB", (width, -(-len(rows) // per) * (th + head + gap) + 34), SHEET_DARK)
+    d = ImageDraw.Draw(sheet)
+    d.text((gap, 8), f"{animal.replace('_', ' ')}: your picture's pose (left of each pair) and the clip frozen at that "
+                     f"moment (right)", fill=(236, 232, 220))
+    for i, (name, pic, m) in enumerate(rows):
+        y = 30 + (i // per) * (th + head + gap)
+        x = gap + sum(widths[i - i % per:i])
+        d.text((x, y + 8), name, fill=(224, 184, 80))
+        sheet.paste(pic, (x, y + head)); sheet.paste(m, (x + pic.width + gap, y + head + (th - m.height) // 2))
+    out = WORKSHOP / animal / "poses.png"
+    sheet.save(out)
+    print("wrote", out.relative_to(ROOT))
+    return out
+
+
+def _model_alone(shot, pad=14):
+    """A page picture cut to the model: the biggest patch that is not the sheet's dark (the page's own text and
+    buttons lie on other colours and outside the 3D view)."""
+    w, h = shot.size
+    px = shot.load()
+    def dark(p):
+        return max(abs(p[i] - SHEET_DARK[i]) for i in range(3)) < 10
+    # the 3D view: the rows and columns where the dark runs long
+    xs = [x for x in range(0, w, 2) if sum(dark(px[x, y]) for y in range(0, h, 4)) > h / 4 * 0.25]
+    ys = [y for y in range(0, h, 2) if sum(dark(px[x, y]) for x in range(0, w, 4)) > w / 4 * 0.5]
+    if not xs or not ys:
+        return shot
+    view = shot.crop((min(xs) + 3, min(ys) + 3, max(xs) - 2, max(ys) - 2))
+    mask = view.point(lambda v: v).convert("RGB")
+    bw = Image.new("L", view.size, 0)
+    vp, bp = mask.load(), bw.load()
+    for y in range(view.height):
+        for x in range(view.width):
+            if not dark(vp[x, y]):
+                bp[x, y] = 255
+    box = bw.getbbox()
+    if not box:
+        return view
+    return view.crop((max(0, box[0] - pad), max(0, box[1] - pad), min(view.width, box[2] + pad), min(view.height, box[3] + pad)))
+
+
 def main():
     argv = sys.argv[1:]
     note = ""
@@ -718,7 +930,7 @@ def main():
         i = argv.index("--set"); k, _, v = argv[i + 1].partition("="); del argv[i:i + 2]
         numbers[k] = v if k == "WORKSHOP_LOOK" else float(v)
     args = [a for a in argv if not a.startswith("--")]
-    if len(args) != 2 or args[0] not in ("brief", "starter", "outline", "snapshot", "versions", "serve"):
+    if len(args) != 2 or args[0] not in ("brief", "starter", "outline", "snapshot", "versions", "serve", "angles", "poses"):
         raise SystemExit(__doc__.split("\n\n")[1])
     cmd, animal = args
     if cmd == "snapshot":
@@ -728,6 +940,10 @@ def main():
         print("wrote", versions_page(animal).relative_to(ROOT))
     elif cmd == "serve":
         serve(animal)
+    elif cmd == "poses":
+        poses(animal)
+    elif cmd == "angles":
+        angles(animal, now="--now" in sys.argv)
     elif cmd == "brief":
         m = brief_page(animal)
         print(json.dumps({k: v for k, v in m.items() if not k.endswith("profile") and k != "views"}, indent=1))

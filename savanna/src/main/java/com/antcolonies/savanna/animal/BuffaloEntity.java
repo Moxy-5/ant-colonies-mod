@@ -15,6 +15,7 @@ import com.antcolonies.entity.body.GaitShift;
 import com.antcolonies.entity.body.Gaits;
 import com.antcolonies.entity.body.SteadyController;
 import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.registry.SavannaTags;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -233,9 +234,22 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
 
     private final AnimalLife life;
 
-    // --- lions (lion step 2, docs/plans/lion-hunt.md, part C) -----------------------------------------------------------
+    // --- lions (lion step 2, docs/plans/lion-hunt.md, part C; the hunt rework, 2026-11-28) ---------------------------------
     /** A walking or creeping lion is seen this near, a galloping one this near (blocks). */
     public static final double LION_SEEN = 12.0, LION_STALK_SEEN = 12.0, LION_GALLOP_SEEN = 24.0;
+    /**
+     * Its eyes see this far round to each side of the way its head points (degrees): a buffalo's eyes sit at the sides of
+     * its head, so it sees far round, but the wedge behind its tail ({@code 360 - 2 x this}) is blind to a lion that is not
+     * galloping (a gallop is heard all round). My pick (Neon asked a 140 degree view; at that a lion walking beside a
+     * buffalo's shoulder would go unseen).
+     */
+    public static final float LION_VIEW_HALF = 110.0F;
+    /**
+     * A lion frozen flat is seen this near (blocks), in its view, its head up, in the open: lying still right in front of
+     * a buffalo's face on short grass does not hide a lioness (the user, 2026-11-28, through Neon's hunt notes). In cover
+     * a frozen lion is never seen, and a creeping one only {@link #COVER_SHARE} as far.
+     */
+    public static final double LION_FROZEN_SEEN = 6.0, COVER_SHARE = 0.5;
     /** A graze's head is down from this clip tick to this one (the neck past 20 degrees in Neon's clip). */
     static final int GRAZE_HEAD_DOWN = 9, GRAZE_HEAD_UP = 69;
     /** The lions holding it now (their ids and the game time each last held it): its pace drops by half for each. */
@@ -271,12 +285,13 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
     static final int HEAD_UP_WARNING = 9, DRINK_HEAD_UP = 60;
 
     /**
-     * Whether it sees this lion (the one rule for its gaze, its watch and its flight): a frozen lion never; lying, it sees
-     * none; a galloping lion within {@link #LION_GALLOP_SEEN}; a creeping one within {@link #LION_STALK_SEEN} with its
-     * head up; a walking one within {@link #LION_SEEN}.
+     * Whether it sees this lion (the one rule for its watch and its flight, and for where a stalking lion freezes): lying,
+     * it sees none; a galloping lion within {@link #LION_GALLOP_SEEN} all round (heard); any other only in its view
+     * ({@link #inView}): a walking one within {@link #LION_SEEN}, a creeping one as far as {@link #creepSeen} with its head
+     * up, a frozen one within {@link #LION_FROZEN_SEEN} with its head up and not in cover.
      */
     public boolean seesLion(LionEntity lion) {
-        if (!lion.isAlive() || lion.frozen()) {
+        if (!lion.isAlive()) {
             return false;
         }
         byte d = doing();
@@ -287,11 +302,58 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         if (lion.galloping()) {
             return dist <= LION_GALLOP_SEEN;
         }
+        if (!inView(lion)) {
+            return false;
+        }
+        if (lion.frozen()) {
+            return dist <= LION_FROZEN_SEEN && headUp() && !inCover(lion);
+        }
         if (lion.stalking()) {
-            return dist <= LION_STALK_SEEN && headUp();
+            return dist <= creepSeen(lion) && headUp();
         }
         return lion.walking() && dist <= LION_SEEN;
     }
+
+    /** How near it would see this lion creeping where it is now (blocks): 0 out of its view, less in cover. */
+    public double creepSeen(LionEntity lion) {
+        if (!inView(lion)) {
+            return 0;
+        }
+        return inCover(lion) ? LION_STALK_SEEN * COVER_SHARE : LION_STALK_SEEN;
+    }
+
+    /** Whether something is in its view: within {@link #LION_VIEW_HALF} of the way its head points. */
+    public boolean inView(Entity e) {
+        double dx = e.getX() - getX(), dz = e.getZ() - getZ();
+        if (dx * dx + dz * dz < 1.0E-4) {
+            return true;
+        }
+        float bearing = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0F;
+        return Math.abs(Mth.wrapDegrees(bearing - getYHeadRot())) <= LION_VIEW_HALF;
+    }
+
+    /** Whether a lion is in cover: a tall plant ({@link SavannaTags#LION_COVER}) where it stands or just over it. */
+    public static boolean inCover(Entity lion) {
+        BlockPos at = lion.blockPosition();
+        return lion.level().getBlockState(at).is(SavannaTags.LION_COVER) || lion.level().getBlockState(at.above()).is(SavannaTags.LION_COVER);
+    }
+
+    /**
+     * A lion on it: leaping onto it or holding it (a strike rides its prey from its start, {@code LionHunt.setOff}), or
+     * null. Its mates see it: its mother and its herd's bull charge that lion, the cows bunch round it.
+     */
+    @Nullable
+    public LionEntity lionOn() {
+        for (Entity e : getPassengers()) {
+            if (e instanceof LionEntity lion && lion.isAlive()) {
+                return lion;
+            }
+        }
+        return null;
+    }
+
+    /** Whether its flight now is from a hunter it saw itself (its mates take fright from it; a flight taken from a mate's is not passed on). */
+    boolean sawHunter;
 
     /** A lion clings to it this tick (each holder calls it every tick it holds). */
     public void heldBy(Entity lion) {
@@ -1050,6 +1112,8 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         out.put("doing", DOING_CLIPS[Mth.clamp(doing(), 0, DOING_CLIPS.length - 1)]);
         out.put("doing_for", doingFor());
         out.put("temper", temper.name());
+        out.put("temper_on", temperOn == null ? "" : temperOn.hasCustomName() ? temperOn.getName().getString()
+                : temperOn.getType().toShortString() + " " + temperOn.getId());
         out.put("health", getHealth());
         out.put("held_by", holders());
         out.put("grown", grownUp());

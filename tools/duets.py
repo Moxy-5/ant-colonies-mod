@@ -26,6 +26,13 @@ A plan's "duets" section:
       water_ok      whether 1-deep shallow water is allowed (e.g. otters; default false)
       entry_clip    clip both actors blend from on entry (default "idle")
       exit_clip     clip both actors blend to on exit (default "idle")
+      entry_clip_a, entry_clip_b, exit_clip_a, exit_clip_b
+                    one partner's own entry or exit clip, over the shared one (the eagle enters from its stoop_dive and
+                    leaves into its mantle, the hare from its graze into dead; 2026-11-28)
+      entry_lift_a, entry_lift_b
+                    a flier's height when it starts the duet (its model px over the stage): its duet clip holds the
+                    height in its root (the stage track has none), so the seam check plays its entry clip that high;
+                    the game must ease it down onto the stage as the clip's root takes the height over (default 0)
       soft_bones    role names of paws/muzzle allowed gentle skin-graze contact (default [])
       beats         optional list of timed moments:
                       {"t": 1.45, "name": "pin_land", "kind": "contact", "bone_a": "leg_fl_paw", "bone_b": "chest",
@@ -38,6 +45,10 @@ The baked table (all distances in sixteenths of a block at the authored sizes, y
     <name>:
       partner, clip_a, clip_b, size_a, size_b, ticks, blend_a, blend_b, arena_radius, water_ok,
       start_gap, end_gap,
+      lift_a, lift_b, drop_a, drop_b   (only for a partner that flies in, entry_lift_a / _b, 2026-11-29): its height over
+                                the stage when the clips start (its entry_lift times its size), and how far its clip's
+                                root comes down over the clips' first tick; the game eases it from the air onto its
+                                first spot over the lead, its height down as its clip player blends its root up
       a: [[x, z, yaw], ...]     one row per game tick (0..ticks), Partner A in the stage frame
       b: [[x, z, yaw], ...]     one row per game tick (0..ticks), Partner B in the stage frame
       beats: [{"tick": k, "name": "..."}]
@@ -122,6 +133,16 @@ def _stage_rows(actor, clip_name, ticks):
     return rows
 
 
+def _root_drop(actor, clip_name):
+    """How far a clip's root comes down over its first tick (its model px; + down)."""
+    role = actor.plan_data.get('root', 'root')
+    root = actor.data[clip_name].get('bones', {}).get(actor.plan_data.get('bones', {}).get(role, role), {})
+    if 'position' not in root:
+        return 0.0
+    frames = cc.lab.keyframes(root['position'])
+    return cc.lab.sample_channel(frames, 0.0)[1] - cc.lab.sample_channel(frames, 0.05)[1]
+
+
 def build_table(animal_name):
     data = plan_data(animal_name)
     specs = duet_specs(data)
@@ -166,6 +187,7 @@ def build_table(animal_name):
             'water_ok': bool(spec.get('water_ok', False)),
             'start_gap': start_gap,
             'end_gap': end_gap,
+            **_lifts(spec, a, b, clip_a, clip_b),
             'a': rows_a,
             'b': rows_b,
             'beats': beats,
@@ -176,6 +198,18 @@ def build_table(animal_name):
         'fingerprint': fingerprint(animal_name, data),
         'duets': out,
     }
+
+
+def _lifts(spec, a, b, clip_a, clip_b):
+    """A flier's lift and its first tick's drop (stage px), for each partner that flies in (none: nothing)."""
+    out = {}
+    for role, actor, clip_n in (('a', a, clip_a), ('b', b, clip_b)):
+        lift = float(spec.get(f'entry_lift_{role}', 0.0))
+        if lift:
+            size = float(spec.get(f'size_{role}', 1.0))
+            out[f'lift_{role}'] = round(lift * size, 3)
+            out[f'drop_{role}'] = round(_root_drop(actor, clip_n) * size, 4)
+    return out
 
 
 def write_tables(animals=None):

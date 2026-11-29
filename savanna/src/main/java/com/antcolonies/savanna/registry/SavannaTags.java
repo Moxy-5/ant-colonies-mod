@@ -50,4 +50,19 @@ public class SavannaTags {
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "stops_falling_trees"));
     public static final TagKey<Block> MATABELE_BREAKS_OPEN = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "matabele_breaks_open"));
+
+    /**
+     * Plants a crouched lion hides in (the hunt rework, 2026-11-28; data/antcolonies/tags/block/lion_cover.json): the tall
+     * grasses and reeds, as tall as a lioness creeping. A buffalo sees a lion creeping there only half as far, and a frozen
+     * one there never ({@code BuffaloEntity.seesLion}).
+     */
+    public static final TagKey<Block> LION_COVER = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "lion_cover"));
+
+    /**
+     * Tall cover a scrub hare lies up in by day (2026-11-28; data/antcolonies/tags/block/hare_cover.json): tall grass, big
+     * ferns, tall dry grass, dead bushes ({@code ScrubHareGoals.coverAt}).
+     */
+    public static final TagKey<Block> HARE_COVER = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "hare_cover"));
 }

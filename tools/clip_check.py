@@ -1133,24 +1133,36 @@ class Blend:
     ticks (a channel clip b does not key going home over GeckoLib's own reset, RESET_TICKS, whatever the blend's
     length; R12-9), then clip b playing. A looping clip a is left at `phase` (seconds), a played one at its end; lead:
     seconds of clip a wanted before it is left (a loop's moment moved on by whole rounds so that many fit). The move's
-    path and a turn's arc are the entity's, not a bone's (the game turns and moves the animal), so they are left out."""
+    path and a turn's arc are the entity's, not a bone's (the game turns and moves the animal), so they are left out.
+    lift (model px): clip a played that high over where clip b starts (a flier flying into a duet whose clip holds its
+    height in its root, the eagle's swoop: the game eases it down as clip b's root takes the height over), added to clip
+    a's root, so a seam compares the two where they are drawn."""
 
-    def __init__(self, animal, a, b, ticks, phase=None, lead=0.0):
+    def __init__(self, animal, a, b, ticks, phase=None, lead=0.0, lift=0.0):
         plan = animal.model.plan
         self.ca = lab.Clip(a, plan.clip_to_roles(animal.data[a]) if plan else animal.data[a])
         self.cb = lab.Clip(b, plan.clip_to_roles(animal.data[b]) if plan else animal.data[b])
         self.ca.path = self.cb.path = None
         self.ca.arc = self.cb.arc = None
         self.ticks = ticks
+        self.root, self.lift = (plan.root if plan else 'root'), lift
         self.ta = (phase if phase is not None else 0.0) if self.ca.loop else self.ca.length
         if self.ca.loop and lead > self.ta and self.ca.length > 0:
             self.ta += math.ceil((lead - self.ta) / self.ca.length) * self.ca.length
-        self.start, self.goal = self.ca.pose(max(0.0, self.ta)), self.cb.pose(0.0)
+        self.start, self.goal = self.a_pose(max(0.0, self.ta)), self.cb.pose(0.0)
         self.names = set(self.start) | set(self.goal)
         self.keyed = {n: tuple(ch in self.cb.bones.get(n, {}) for ch in ('rotation', 'position', 'scale'))
                       for n in self.names}
 
     REST = ((0, 0, 0), (0, 0, 0), (1, 1, 1))
+
+    def a_pose(self, t):
+        """Clip a's pose at t, lifted."""
+        pose = self.ca.pose(t)
+        if self.lift:
+            rot, pos, scl = pose.get(self.root, self.REST)
+            pose[self.root] = (rot, (pos[0], pos[1] + self.lift, pos[2]), scl)
+        return pose
 
     def eased(self, n, k):
         """Bone n, k ticks (any fraction) into the change: its channels clip b keys eased to its first frame over the
@@ -1167,7 +1179,7 @@ class Blend:
     def at(self, k):
         """The pose k ticks (any fraction) after clip a is left: clip a before (k <= 0), the blend, then clip b."""
         if k <= 0:
-            return self.ca.pose(max(0.0, self.ta + k * 0.05))
+            return self.a_pose(max(0.0, self.ta + k * 0.05))
         if k <= self.ticks:
             return {n: self.eased(n, k) for n in self.names}
         pose = self.cb.pose((k - self.ticks) * 0.05)
@@ -1175,9 +1187,9 @@ class Blend:
                 for n in self.names}
 
 
-def switch_poses(animal, a, b, ticks, phase=None):
+def switch_poses(animal, a, b, ticks, phase=None, lift=0.0):
     """The poses a tick apart from the end of clip a, through GeckoLib's blend, into clip b's first ticks (Blend)."""
-    bl = Blend(animal, a, b, ticks, phase)
+    bl = Blend(animal, a, b, ticks, phase, lift=lift)
     before = [bl.at(-(3 - i)) for i in range(4)]
     blend = [bl.at(k) for k in range(1, ticks + 1)]
     after = [bl.at(ticks + i) for i in range(1, 4)]
@@ -1191,10 +1203,11 @@ SPIN_WASTE = 45.0            # degrees a bone may turn past the real turn throug
                              # round to fit its climb out, 70)
 
 
-def check_switch(animal, a, b, ticks):
+def check_switch(animal, a, b, ticks, lift=0.0):
     """One clip change: how far apart the two clips' poses are, and how hard the blend jumps against the clips' own
     moves (a loop left at the worst of four moments; a gait change at its moment from the plan, the one the game
-    changes at). Returns (lines, flagged, the moment of clip a judged: the one a picture of it must show)."""
+    changes at). lift: clip a played that high over clip b's start (Blend). Returns (lines, flagged, the moment of clip
+    a judged: the one a picture of it must show)."""
     model = animal.model
     lines = []
     phases = [None]
@@ -1209,7 +1222,7 @@ def check_switch(animal, a, b, ticks):
         phases = [L * i / 4 for i in range(4)]
     worst, far = None, {}
     for ph in phases:
-        before, blend, after, ca, cb = switch_poses(animal, a, b, ticks, ph)
+        before, blend, after, ca, cb = switch_poses(animal, a, b, ticks, ph, lift)
         seq = before + blend + after
         corners = [{bn: cs for bn, cs, _ in model.posed(p)} for p in seq]
         own, blend_jump = 0.0, (0.0, '', 0)
@@ -1234,7 +1247,7 @@ def check_switch(animal, a, b, ticks):
         # blend, each angle eased straight from number to number, than its two poses are truly apart. A whole turn
         # written on wastes about 360; a big real turn whose numbers pass 180 (a foot rolling 175 degrees written as
         # 190) wastes little, and was flagged before as if it spun.
-        bl = Blend(animal, a, b, ticks, ph)
+        bl = Blend(animal, a, b, ticks, ph, lift=lift)
         for bn in bl.names:
             goal = bl.goal.get(bn, bl.REST)[0] if bl.keyed[bn][0] else bl.REST[0]
             w = mp.blend_waste(model.by.get(bn, {}).get('rotation') or (0, 0, 0), bl.start.get(bn, bl.REST)[0], goal)
@@ -2465,24 +2478,32 @@ def check_duet(animal, name, spec, step=1, partner=None):
                 lines.append(f'  planted feet {label}: clean (' + (', '.join(tops) if tops else 'none planted') + ')')
 
     # 7. Entry and exit clip seams
+    # (each partner's own when the spec names one: entry_clip_a, exit_clip_b, ...; a flier's entry clip is judged at
+    # the height it is flown at before the duet, entry_lift_a / _b, its model px over the stage)
     entry_c = spec.get('entry_clip', 'idle')
     exit_c = spec.get('exit_clip', 'idle')
-    seam_bad = []
+    seam_bad, seams = [], []
     for label, actor, clip_n in (('A', duet.a, duet.clip_a), ('B', duet.b, duet.clip_b)):
         ticks_bl = actor.blend_ticks()[0]
-        for c0, c1 in ((entry_c, clip_n), (clip_n, exit_c)):
-            if c0 in actor.data and c1 in actor.data:
-                sline, sflag, _ = check_switch(actor, c0, c1, ticks_bl)
-                if sflag:
-                    msg = ' '.join(s.strip() for s in sline) if isinstance(sline, list) else str(sline).strip()
-                    seam_bad.append(f'{label}:{c0}->{c1} ({msg})')
+        role = label.lower()
+        c_in, c_out = spec.get(f'entry_clip_{role}', entry_c), spec.get(f'exit_clip_{role}', exit_c)
+        lift = float(spec.get(f'entry_lift_{role}', 0.0))
+        seams.append(f'{label}: {c_in}' + (f' (flown {lift:g} px up)' if lift else '') + f' -> duet -> {c_out}')
+        for c0, c1, up in ((c_in, clip_n, lift), (clip_n, c_out, 0.0)):
+            if c0 not in actor.data or c1 not in actor.data:
+                seam_bad.append(f'{label}:{c0}->{c1} (no such clip)')
+                continue
+            sline, sflag, _ = check_switch(actor, c0, c1, ticks_bl, lift=up)
+            if sflag:
+                msg = ' '.join(s.strip() for s in sline) if isinstance(sline, list) else str(sline).strip()
+                seam_bad.append(f'{label}:{c0}->{c1} ({msg})')
     if seam_bad:
         flags += len(seam_bad)
-        lines.append('  entry/exit seams:  FLAGGED')
+        lines.append('  entry/exit seams (' + '; '.join(seams) + '):  FLAGGED')
         for sb in seam_bad:
             lines.append('    ' + sb)
     else:
-        lines.append(f'  entry/exit seams ({entry_c} -> duet -> {exit_c}): clean')
+        lines.append('  entry/exit seams (' + '; '.join(seams) + '): clean')
 
     return lines, flags, duet
 

@@ -72,6 +72,12 @@ public class ForagingHoles {
     /** M8 step 3F: how many foods a check tries for a gallery piece, nearest first (each try plans a route). */
     private static final int FOODS_TRIED = 6;
     private long newHolesCheckedAt = Long.MIN_VALUE;
+    /** How many times the new-holes check has run (tests only, review R5-59). Not saved. */
+    private int checksRun;
+
+    public int checksRunForTests() {
+        return checksRun;
+    }
     /**
      * Plants the colony found no tunnel route to, and until when it leaves them. Saved (review R1-48: after a load
      * every grown colony planned each route it had given up on again, in the world's first seconds).
@@ -461,6 +467,7 @@ public class ForagingHoles {
             return;
         }
         newHolesCheckedAt = now;
+        checksRun++;
         foodWaiting = false;
         List<BlockPos> plants = colony.food().plants(level);
         tickRunways(level, plants, numbers);

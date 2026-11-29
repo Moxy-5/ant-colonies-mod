@@ -50,14 +50,19 @@ public class RescueGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
-    /** Whether this insect may help a hurt nestmate: whole, not fighting, jaws empty, not itself carried or in a raid's care. */
+    /**
+     * Whether this insect may help a hurt nestmate: fit and free to be called away to help (whole, no wound open, not
+     * fighting, jaws empty, not carried; the one judge, review R6-7).
+     */
     public static boolean mayHelp(AbstractAntEntity ant) {
-        return ant.isAlive() && !ant.isDowned() && !ant.fightsNoMore() && !ant.clamp().isOn() && ant.clampingOn() == null
-                && ant.getFightSpot() == null && ant.getLoad().isEmpty() && !ant.isPassenger() && !ant.isVehicle()
-                && !ant.needsRescue();
+        return ant.mayBeCalledAway(AbstractAntEntity.Call.HELP);
     }
 
-    /** The calling nestmates of its colony within its species' help reach, nearest first. */
+    /**
+     * The calling nestmates of its colony within its species' help reach that it can help, nearest first: never one
+     * to be carried that is too big for it ({@link AbstractAntEntity#bigEnoughToCarry}, review R6-10), unless a living
+     * foe clings to it (any nestmate can pull that off).
+     */
     public static List<AbstractAntEntity> callers(ServerLevel level, AbstractAntEntity ant) {
         Colony colony = ant.getColony();
         FightNumbers.Rescue n = Wounds.numbers(ant);
@@ -66,7 +71,8 @@ public class RescueGoal extends Goal {
         }
         return level.getEntitiesOfClass(AbstractAntEntity.class, ant.getBoundingBox().inflate(n.helpReach()),
                         other -> other != ant && colony.getId().equals(other.getColonyId()) && other.isCallingForHelp()
-                                && other.tender() == null && other.careTaker(AbstractAntEntity.CareJob.RESCUE) == null)
+                                && other.tender() == null && other.careTaker(AbstractAntEntity.CareJob.RESCUE) == null
+                                && (other.clamp().isLiving() || !other.isCarriable() || ant.bigEnoughToCarry(other)))
                 .stream().sorted(Comparator.comparingDouble(other -> other.distanceToSqr(ant))).toList();
     }
 
@@ -78,13 +84,32 @@ public class RescueGoal extends Goal {
         if (ant.isCarrying(FrameworkLoads.HURT)) {
             return ant.carriedNestmate() != null;
         }
-        if ((ant.tickCount + ant.getId()) % 20 != 0 || !mayHelp(ant)) {
+        if ((ant.tickCount + ant.getId()) % 20 != 0) {
             return false;
         }
         // The nearest caller nobody is on the way to yet, claimed as it is picked (review R3-35: every free nestmate in
         // reach set off for the same hurt ant); never one it just found no way to (review R3-11).
-        patient = callers(level, ant).stream().filter(other -> !noWayTo.is(other)).findFirst().orElse(null);
-        return patient != null && patient.claimCare(AbstractAntEntity.CareJob.RESCUE, ant.getUUID(), level.getGameTime() + AbstractAntEntity.CARE_CLAIM_TICKS);
+        AbstractAntEntity caller = callerToGoTo(level);
+        patient = caller != null && caller.claimCare(AbstractAntEntity.CareJob.RESCUE, ant.getUUID(),
+                level.getGameTime() + AbstractAntEntity.CARE_CLAIM_TICKS) ? caller : null; // (none kept unclaimed: isGoingToACaller)
+        return patient != null;
+    }
+
+    /**
+     * The caller it would go to now, or null: it may help and answers calls, and the nearest caller in reach it can help
+     * that it did not just find no way to. Also asked by a species' walk home, which stands aside for it (review R6-5).
+     */
+    @Nullable
+    public AbstractAntEntity callerToGoTo(ServerLevel level) {
+        if (!mayHelp(ant) || !ant.answersHelpCalls()) {
+            return null;
+        }
+        return callers(level, ant).stream().filter(other -> !noWayTo.is(other)).findFirst().orElse(null);
+    }
+
+    /** Whether it is on its way to a hurt nestmate or working on one (not yet carrying it). */
+    public boolean isGoingToACaller() {
+        return patient != null && !ant.isCarrying(FrameworkLoads.HURT);
     }
 
     @Override
@@ -156,6 +181,13 @@ public class RescueGoal extends Goal {
         }
         if (patient.isCarriable() && ant.pickUpHurt(patient)) {
             walking = 0;
+            patient = null;
+            return;
+        }
+        if (patient.isCarriable() && !ant.bigEnoughToCarry(patient)) {
+            // Review R6-10: the foe pulled off, but too big for it to carry: it leaves it calling for a bigger nestmate
+            // (it is no caller of this one's any more, `callers`).
+            patient.releaseCare(AbstractAntEntity.CareJob.RESCUE, ant.getUUID());
             patient = null;
             return;
         }

@@ -608,6 +608,45 @@ public class MatabeleAwayTests {
     }
 
     /**
+     * Review R6-21 (R3-36's Matabele side): a worker folded into the numbers in the 3 seconds it holds its meal, a
+     * termite off the pile, folded as an ant carrying nurse food, and the pile counted a whole new termite in. Now the
+     * meal counts as eaten: the pile has no more good termites after the fold than before it, and the worker is fed.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
+    public static void aMatabeleFoldedIntoTheNumbersMidMealHasEatenItsTermite(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestScenes.deepGround(helper);
+        TestClock.still(helper, 13.0); // (between the raid hours)
+        MatabeleScenes.deadMound(helper, MIDDLE, MIDDLE);
+        Colony colony = MatabeleScenes.colony(helper, MIDDLE + 9, MIDDLE, 4);
+        PreyPile pile = colony.part(SavannaParts.PREY_PILE).orElseThrow();
+        long[] hungrySince = new long[1];
+        com.antcolonies.savanna.entity.MatabeleEntity[] eater = new com.antcolonies.savanna.entity.MatabeleEntity[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(colony.nest().getFinishedRoomCenter(level) != null, "the queen's room is not open yet"))
+                .thenExecute(() -> {
+                    pile.stock(level, 4);
+                    hungrySince[0] = level.getGameTime() - 30000; // (a day and a quarter: hungry)
+                    for (var ant : com.antcolonies.gametest.TestIsolation.insectsOf(level, colony, com.antcolonies.savanna.entity.MatabeleEntity.class)) {
+                        ant.setLastMeal(hungrySince[0]);
+                    }
+                })
+                .thenWaitUntil(() -> {
+                    eater[0] = com.antcolonies.gametest.TestIsolation.insectsOf(level, colony, com.antcolonies.savanna.entity.MatabeleEntity.class)
+                            .stream().filter(ant -> ant.isAlive() && ant.runsGoal(com.antcolonies.entity.goal.EatGoal.class)
+                                    && !ant.getCarriedSeed().isEmpty()).findFirst().orElse(null);
+                    helper.assertTrue(eater[0] != null, "no hungry worker is eating from the pile" + pile.describe(level));
+                })
+                .thenExecute(() -> {
+                    int good = pile.edible();
+                    helper.assertTrue(colony.away().foldInStray(level, eater[0]), "the eating worker was not folded into the numbers");
+                    helper.assertTrue(pile.edible() == good, "the meal it was eating came back onto the pile: " + good + " good termites before the fold, "
+                            + pile.edible() + " after" + pile.describe(level));
+                })
+                .thenSucceed();
+    }
+
+    /**
      * Review R3-38: a Matabele that lost legs came back whole once it went into the numbers (its legs lived only on the
      * body), so a crippled ant raided again after the player walked away. Now the numbers keep the legs: a worker with
      * three legs gone (crippled, its wound closed) folded in is one of those inside with legs gone; every member coming

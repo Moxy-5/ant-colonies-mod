@@ -1112,6 +1112,38 @@ def duet_cutting_and_air_gap_are_flagged_and_clean_duet_passes():
 
 
 @test
+def a_fliers_entry_seam_is_judged_at_the_height_it_flies_in_at():
+    """The eagle's swoop (2026-11-28): a duet clip that holds its animal's height in its root (a flier coming down
+    from the air) is entered from a clip flown that high, so the seam check lifts the entry clip by the spec's
+    entry_lift_<a|b> (model px) before judging the blend; each partner may also name its own entry and exit clips
+    (entry_clip_a, exit_clip_b, ...). Without the lift the same seam is a 40 px jump, flagged; with it, clean."""
+    import motion_kit as mk
+    cub = cc.Animal('lion_cub')
+    root = cub.model.plan.root
+    base = copy.deepcopy(cub.data['idle'])
+    base['loop'] = False
+    base['animation_length'] = 0.25
+
+    def clip_at(z_pos, yaw_deg, up=0.0):
+        c = copy.deepcopy(base)
+        c['timeline'] = {'0.0': mk.stage_note(0.25, lambda t: (0.0, z_pos, yaw_deg))}
+        if up:
+            c['bones'].setdefault(root, {})['position'] = [0.0, up, 0.0]
+        return c
+
+    cub.data['_lift_a'] = clip_at(18.0, 0.0, up=40.0)
+    cub.data['_lift_b'] = clip_at(-18.0, 180.0)
+    spec = {'partner': 'lion_cub', 'clip_a': '_lift_a', 'clip_b': '_lift_b', 'size_a': 1.0, 'size_b': 1.0,
+            'arena_radius': 42.0, 'water_ok': False, 'entry_clip': 'idle', 'exit_clip': 'idle',
+            'exit_clip_a': '_lift_a', 'soft_bones': [], 'beats': []}
+    lines, flags, _ = cc.check_duet(cub, '_test_no_lift', spec, partner=cub)
+    need(flags > 0 and any('idle->_lift_a' in ln for ln in lines),
+         'a 40 px entry jump was not flagged:\n' + '\n'.join(lines))
+    lines, flags, _ = cc.check_duet(cub, '_test_lift', dict(spec, entry_lift_a=40.0), partner=cub)
+    need(flags == 0, 'the lifted entry (and A\'s own exit clip) still flagged:\n' + '\n'.join(lines))
+
+
+@test
 def duet_video_recording_matches_checker_placement():
     """Play-wrestling Duet Engine (2026-11-28): clip_video.duet_actor + group_recording writes both partners' exact
     world box corners matching clip_check.Duet.posed within CHECK_PX (no browser needed)."""
