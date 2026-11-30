@@ -19,5 +19,18 @@
   "shoulders": 470,
   "hips": 275,
   "tail_base": 128
- }
+ },
+ "angles": [
+  {
+   "name": "Your photo",
+   "box": [
+    20,
+    20,
+    576,
+    541
+   ],
+   "yaw": 180,
+   "pitch": 4
+  }
+ ]
 }
