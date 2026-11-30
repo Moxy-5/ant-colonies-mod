@@ -100,7 +100,7 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
   - Black mamba (fast snake, hunted by the secretarybird): user's list 2026-11-16.
   - Puff adder (slow, camouflaged ambush viper in dry grass; everyday snake prey for secretarybirds and honey badgers, and a watch-your-step hazard in tall grass): user's list 2026-11-26.
   - Giant African bullfrog: moved to the river animals (PLANNED 2026-11-20).
-  - Pythons (floodplain).
+  - African rock python (*Python sebae*, floodplain & savanna giant constrictor; `8.0` blocks base scaling `4.0–12.0` blocks with Look A Savanna Adult + Look B Ancient River Giant `>= 10b`, 28-segment legless rig, lidless golden cat-slit eyes, fang-free 6-row Deep Crimson Vault mouth, 4-bone obsidian forked tongue, 21 clips incl. Hirose serpenoid slithers, swim, basking coil, open hiss-feint, coiled fortress turret, strike, constriction & gape yawn): LOOKS (ready for Java, `docs/handoff/african_rock_python.md`, workshop `references/workshop/african_rock_python/versions.html` `v10`, 2026-11-29).
   - Flap-necked chameleon (slow swaying walk, eyes turning on their own, colour changes, shoots its tongue at insects from bushes and acacias): user's list 2026-11-18.
   - Southern foam-nest tree frog (whips up white foam nests on branches over pans and the river; the tadpoles drop into the water below; a link to the pans): user's list 2026-11-18.
 - *5c. Birds:*
