@@ -1623,8 +1623,12 @@ class Pair:
 
     def __init__(self, holder, prey_name, spec):
         import spots
-        self.holder, self.prey, self.spec = holder, Animal(prey_name), spec
-        self.table = json.load(open(spots.table_path(prey_name), encoding='utf-8'))['spots']
+        # a prey under its young size is its young, drawn with their own model and measured on it (spots.young)
+        young = Animal(prey_name).plan_data.get('spots', {}).get('young')
+        young = young is not None and spec['size'] < young['below']
+        self.holder, self.spec = holder, spec
+        self.prey = Animal(prey_name, model=spots.young_model(prey_name) if young else None)
+        self.table = json.load(open(spots.table_path(prey_name, young), encoding='utf-8'))['spots']
         self.hold = json.load(open(spots.table_path(holder.name), encoding='utf-8'))['holds'][spec['hold']]
         self.hs, self.ps = spec['holder_size'], spec['size']
         self.h_play = Played(holder, spec['hold'])

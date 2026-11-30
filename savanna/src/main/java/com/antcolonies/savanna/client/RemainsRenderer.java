@@ -19,6 +19,9 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
     private static final ResourceLocation CARCASS_POSE = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "animations/entity/buffalo_carcass.animation.json");
     /** The living buffalo's model, which a carcass is drawn on. */
     private static final ResourceLocation BUFFALO_GEO = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "geo/entity/buffalo.geo.json");
+    /** A calf's carcass: the calf's own model and coat (Neon's batch 2, 2026-11-29; the same bones and carcass pose). */
+    private static final ResourceLocation CALF_GEO = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "geo/entity/buffalo_calf.geo.json"),
+            CALF_COAT = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/buffalo_calf.png");
     private static final ResourceLocation[][] MODELS = new ResourceLocation[RemainsEntity.Kind.values().length][4];
     private static final ResourceLocation[][] TEXTURES = new ResourceLocation[RemainsEntity.Kind.values().length][4];
     /** A tilapia's remains in the young fish's and the breeding male's colours (by kind, look word, stage); the everyday fish wears {@link #TEXTURES}. */
@@ -45,7 +48,7 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
     public RemainsRenderer(EntityRendererProvider.Context context) {
         super(context, new GeoModel<>() {
             /** The carcass draws on bones of its own, not the living buffalo's (BUGS 383: a still frame drew the bull as the carcass). */
-            private final com.antcolonies.entity.body.OwnBones bones = new com.antcolonies.entity.body.OwnBones(BUFFALO_GEO);
+            private final com.antcolonies.entity.body.OwnBones bones = new com.antcolonies.entity.body.OwnBones(BUFFALO_GEO, CALF_GEO);
 
             @Override
             public software.bernie.geckolib.cache.object.BakedGeoModel getBakedModel(ResourceLocation location) {
@@ -55,7 +58,7 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
 
             @Override
             public ResourceLocation getModelResource(RemainsEntity remains) {
-                return MODELS[remains.kind().ordinal()][remains.stage() - 1];
+                return calfCarcass(remains) ? CALF_GEO : MODELS[remains.kind().ordinal()][remains.stage() - 1];
             }
 
             @Override
@@ -65,7 +68,7 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
                 if (tilapia && look != com.antcolonies.savanna.animal.TilapiaEntity.EVERYDAY) {
                     return LOOKS[remains.kind().ordinal()][look == com.antcolonies.savanna.animal.TilapiaEntity.YOUNG ? 0 : 1][remains.stage() - 1];
                 }
-                return TEXTURES[remains.kind().ordinal()][remains.stage() - 1];
+                return calfCarcass(remains) ? CALF_COAT : TEXTURES[remains.kind().ordinal()][remains.stage() - 1];
             }
 
             @Override
@@ -89,6 +92,11 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
             }
         });
         shadowRadius = 0.0F;
+    }
+
+    /** A buffalo's carcass of a calf's size: drawn with the calf's model (as the living calf: {@link BuffaloEntity#calfBody}). */
+    private static boolean calfCarcass(RemainsEntity remains) {
+        return remains.kind() == RemainsEntity.Kind.BUFFALO && com.antcolonies.savanna.animal.BuffaloEntity.calfBody(remains.size());
     }
 
     @Override

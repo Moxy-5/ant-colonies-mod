@@ -677,9 +677,10 @@
   ],
   "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/LionEntity.java",
   "blends": {
-   "find": "TURN_IN = (\\d+)",
+   "java": "framework/src/main/java/com/antcolonies/entity/body/Turns.java",
+   "find": "int IN = (\\d+)",
    "clips": "turns",
-   "out": "TURN_OUT = (\\d+)"
+   "out": ", OUT = (\\d+);"
   },
   "drawn_ahead": {
    "find": "case CUB -> new Measures\\((-?[\\d.]+)"

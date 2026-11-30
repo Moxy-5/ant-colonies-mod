@@ -21,6 +21,8 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
  * <li>Its eyes and head on what caught its eye ({@link BuffaloEntity#attention}, as the hippo's): each pupil sits at the
  * inner side of its eye looking ahead and slides out across the white to look to its own side; the head turns a little
  * toward it, slowly. Pupils are never moved by the clips.</li>
+ * <li>Walking or trotting a steered curve (Neon's batch 2, 2026-11-29), its neck, head and tail bowed into it as its turn
+ * clips bow them at the same curve ({@link BowDraw}, the lioness's); the trunk, which its legs hang from, kept straight.</li>
  * </ul>
  */
 public class BuffaloModel extends DefaultedEntityGeoModel<BuffaloEntity> {
@@ -39,8 +41,24 @@ public class BuffaloModel extends DefaultedEntityGeoModel<BuffaloEntity> {
      */
     private static final double EYES_AHEAD = 24.8 + BuffaloEntity.DRAW_AHEAD_PX, PUPIL_SLIDE = 0.7, EYE_PLANE = 32.0, HEAD_TURN = 20.0;
 
+    /** A calf's own model and coat (Neon's batch 2, 2026-11-29): hornless, floppy-eared, flat-backed, long-legged; the same bones and clips. */
+    private static final ResourceLocation CALF_GEO = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "geo/entity/buffalo_calf.geo.json"),
+            CALF_COAT = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/buffalo_calf.png");
+
     public BuffaloModel() {
         super(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "buffalo"));
+    }
+
+    /** A calf (under its gaits' young size, {@link BuffaloEntity#calfBody}) is drawn with the calf's own model. */
+    @Override
+    public ResourceLocation getModelResource(BuffaloEntity buffalo) {
+        return BuffaloEntity.calfBody(buffalo.getScale()) ? CALF_GEO : super.getModelResource(buffalo);
+    }
+
+    /** ... and its coat (its mud masks are found by this name: {@code buffalo_calf_mud_*}). */
+    @Override
+    public ResourceLocation getTextureResource(BuffaloEntity buffalo) {
+        return BuffaloEntity.calfBody(buffalo.getScale()) ? CALF_COAT : super.getTextureResource(buffalo);
     }
 
     @Override
@@ -53,19 +71,26 @@ public class BuffaloModel extends DefaultedEntityGeoModel<BuffaloEntity> {
         double scale = BuffaloEntity.MODEL_SCALE * buffalo.getScale();
         TILT.place(buffalo, buffalo.drawn, getAnimationProcessor().getBone("root"), scale, x, y, z, yaw, pt, buffalo.held());
         eyes(buffalo, scale, pt, x, z, yaw);
+        java.util.Map<String, Double> bow = BuffaloEntity.calfBody(buffalo.getScale()) ? java.util.Map.of()
+                : BowDraw.gains(this, getModelResource(buffalo), buffalo.turns().bow());
+        double curve = bow.isEmpty() ? 0.0 : buffalo.bowed.update(buffalo, pt, buffalo.onTurnLoop(), buffalo.turnSharpest(),
+                buffalo.getScale());
+        BowDraw.apply(this, bow, curve, null);
     }
 
     /**
      * The eyes and head on what caught its eye: the pupil on the side it looks to slides out across its eye's white,
      * along the eye's plane (turned {@link #EYE_PLANE} back toward its side), darting there; the head turns a little
-     * toward it, slowly (not in the clips that carry the head: the hits, lying down and getting up, dying; and never
+     * toward it, slowly (not in the clips that carry the head: the hits, the horn toss and the look back, lying down and
+     * getting up, dying; and never
      * while a lion holds it: a clamped throat cannot turn, and its holders are set on its body as its clips alone pose
      * it, so the turn slid the hide 3 px from under their jaws, code review R12-71).
      */
     private void eyes(BuffaloEntity buffalo, double scale, float pt, double x, double z, float yaw) {
         byte d = buffalo.doing();
         boolean turnHead = buffalo.isAlive() && d != BuffaloEntity.HEADBUTT && d != BuffaloEntity.GORE && d != BuffaloEntity.CHARGE_HEADBUTT
-                && d != BuffaloEntity.REST_DOWN && d != BuffaloEntity.REST_UP && !buffalo.held();
+                && d != BuffaloEntity.REST_DOWN && d != BuffaloEntity.REST_UP && d != BuffaloEntity.HEAD_TOSS
+                && d != BuffaloEntity.RETREAT_LOOKBACK && !buffalo.held();
         double ahead = EYES_AHEAD * scale / 16.0;
         buffalo.attention.aim(buffalo, pt, x - Mth.sin(yaw * Mth.DEG_TO_RAD) * ahead, z + Mth.cos(yaw * Mth.DEG_TO_RAD) * ahead, yaw,
                 turnHead ? HEAD_TURN : 0.0);

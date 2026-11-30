@@ -822,4 +822,47 @@ public class LionTests {
         });
         helper.runAtTickTime(590, () -> helper.fail("the buffalo never watched the lion: " + b.about()));
     }
+
+    /**
+     * A buffalo watching a lioness walk past 4 blocks off stamps at her (threat_stomp, Neon's batch 2, 2026-11-29) when she
+     * comes within {@link BuffaloGoals#WARN_REACH}, and again only when she has come {@link BuffaloGoals#COMES_ON} nearer
+     * than at its last stamp; it never warns or charges her.
+     */
+    @GameTest(template = "arena", timeoutTicks = 800, skyAccess = true)
+    public static void aBuffaloStampsAtALionessComingNearAndAgainOnlyNearer(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        field(helper, 0, 10, 64, 54);
+        BlockPos home = helper.absolutePos(new BlockPos(32, GROUND, 20));
+        BuffaloEntity b = helper.spawn(SavannaEntities.BUFFALO.get(), new Vec3(32.5, FEET, 20.5));
+        b.setHome(home, 0);
+        b.led = true;
+        LionEntity l = lion(helper, SavannaEntities.LIONESS.get(), 16.5, 24.5, -90.0F, helper.absolutePos(new BlockPos(56, GROUND, 24)), 0, null, 0);
+        l.led = true;
+        Vec3 goal = helper.absoluteVec(new Vec3(60.5, FEET, 24.5));
+        int[] stamps = {0};
+        double[] lastAt = {Double.MAX_VALUE};
+        byte[] was = {BuffaloEntity.CALM};
+        helper.onEachTick(() -> {
+            if (helper.getTick() >= 2 && l.getNavigation().isDone()) {
+                l.getNavigation().moveTo(goal.x, goal.y, goal.z, LionEntity.WALK);   // (a route reaches only so far: on again)
+            }
+            helper.assertFalse(b.temper() == BuffaloGoals.Temper.WARN || b.temper() == BuffaloGoals.Temper.CHARGE, "a buffalo warned or charged a lion");
+            byte d = b.doing();
+            if (d == BuffaloEntity.THREAT_STOMP && was[0] != BuffaloEntity.THREAT_STOMP) {
+                double gap = b.distanceTo(l);
+                helper.assertTrue(gap <= BuffaloGoals.WARN_REACH + 0.2, "a stamp at a lioness " + String.format("%.1f", gap) + " off");
+                helper.assertTrue(gap <= lastAt[0] - BuffaloGoals.COMES_ON + 0.2, "a stamp at " + String.format("%.1f", gap)
+                        + " after one at " + String.format("%.1f", lastAt[0]) + ": she had not come nearer");
+                lastAt[0] = gap;
+                stamps[0]++;
+            }
+            was[0] = d;
+            if (l.getX() - helper.absoluteVec(Vec3.ZERO).x > 40.0) {
+                helper.assertTrue(stamps[0] >= 1, "the lioness walked past 4 off with no stamp: " + b.about());
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(790, () -> helper.fail(stamps[0] + " stamps; the lioness at " + String.format("%.1f", l.getX()
+                - helper.absoluteVec(Vec3.ZERO).x) + ": " + b.about()));
+    }
 }

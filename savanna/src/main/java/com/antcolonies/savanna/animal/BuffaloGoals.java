@@ -181,7 +181,7 @@ public final class BuffaloGoals {
     /** One gap between grazes in this many gets a little thing (an ear flutter, a shake, a snort), a bull's bellow one of those in this many. */
     static final int LITTLE_ONE_IN = 3, BELLOW_ONE_IN = 8;
     /** The plant at its jaws is cropped at this tick of the graze clip (its head down and chewing from about tick 13 to 64). */
-    static final int GRAZE_BITE = 30;
+    static final int GRAZE_BITE = 16;
     /** Drinks at the shore at midday. */
     static final int DRINKS_FEWEST = 1, DRINKS_MOST = 2;
     /** Lying long, it gets up now and then, every this many ticks (60 to 120 s). */
@@ -300,7 +300,7 @@ public final class BuffaloGoals {
         @Override
         public void tick() {
             int now = b.tickCount;
-            if (b.doing() == BuffaloEntity.GRAZE && b.clipTick() == GRAZE_BITE) {
+            if (b.doing() == BuffaloEntity.GRAZE && b.clipTick() >= 0 && b.clipTick() % BuffaloEntity.grazeLoopTicks() == GRAZE_BITE) {
                 grazedAt = BlockPos.containing(b.jawPoint());
                 b.cropAtJaws();                         // the chewing part of a graze
             }
@@ -349,7 +349,7 @@ public final class BuffaloGoals {
             if (stand == null) {
                 if (now < departAt) {
                     if (grazeOn && d == BuffaloEntity.CALM && roomy(b.getX(), b.getZ())) {
-                        b.setDoing(BuffaloEntity.GRAZE);            // grazing on until its turn to set off
+                        b.startGraze(1);                            // grazing on until its turn to set off
                     }
                     return;
                 }
@@ -632,7 +632,7 @@ public final class BuffaloGoals {
                     grazed = false;
                     return;
                 }
-                b.setDoing(BuffaloEntity.GRAZE);
+                b.startGraze(1);
                 grazesLeft--;
                 grazed = true;
                 return;
@@ -867,11 +867,12 @@ public final class BuffaloGoals {
                     b.setDoing(BuffaloEntity.REST_UP);
                     return;
                 }
-                if (d != BuffaloEntity.CALM && d != BuffaloEntity.GRAZE) {
-                    return;                                     // a clip plays out first
-                }
                 if (d == BuffaloEntity.GRAZE) {
-                    b.setDoing(BuffaloEntity.CALM);
+                    b.setDoing(BuffaloEntity.GRAZE_UP);         // its head up first, then after its mother
+                    return;
+                }
+                if (d != BuffaloEntity.CALM) {
+                    return;                                     // a clip plays out first
                 }
                 double pace = mom.stride() > mom.gaits.of("charge").from() ? BuffaloEntity.CHARGE
                         : dist > 3.0 || mom.stride() > mom.gaits.of("trot").from() ? BuffaloEntity.TROT : BuffaloEntity.TRAVEL;
@@ -895,7 +896,7 @@ public final class BuffaloGoals {
                     b.setDoing(BuffaloEntity.REST_DOWN);
                 } else if (mom.doing() == BuffaloEntity.GRAZE && danger == null && b.tickCount % 20 == 0
                         && b.getRandom().nextInt(CALF_GRAZE_ONE_IN) == 0) {
-                    b.setDoing(BuffaloEntity.GRAZE);
+                    b.startGraze(1);
                 }
             } else if (d == BuffaloEntity.REST && (!momDown || danger != null)) {
                 b.setDoing(BuffaloEntity.REST_UP);
@@ -918,8 +919,8 @@ public final class BuffaloGoals {
     /** A player it watched is watched again only after coming this much nearer (blocks), or sprinting. */
     static final double NEARER = 3.0;
     /** The herd's nearest member warns a player this near (blocks); a warning is remembered this long for that player (ticks), and may take this long. */
-    static final double WARN_REACH = 7.0;
-    static final int WARN_MEMORY = 600, WARN_TICKS = 100;
+    public static final double WARN_REACH = 7.0;
+    static final int WARN_MEMORY = 600, WARN_TICKS = 140;
     /** It charges a player still this near after its warning, or this near at any time (blocks). */
     static final double CHARGE_WARNED = 5.0, CHARGE_ANY = 3.0;
     /** A charge at a player who only came too near ends after one hit or this long (ticks). */
@@ -963,6 +964,14 @@ public final class BuffaloGoals {
      * tick, and it set off and came back).
      */
     static final int RETREAT_BEAT = 10;
+    /**
+     * A foe it stands facing (bunched round a hurt mate, or a lion it watches walk past) that comes within
+     * {@link #WARN_REACH} gets a threat stomp ({@code threat_stomp}), and another only when it has come this much nearer
+     * (blocks); likewise, trotting off from lions after a fight, it looks back ({@code retreat_lookback}) as it sets off
+     * and again whenever the nearest lion is this much nearer than at its last look (it is followed). My picks (Neon's
+     * batch 2, 2026-11-29).
+     */
+    public static final double COMES_ON = 1.0;
     /** How fast it turns to face what it watches and what it butts (degrees a tick). */
     static final float WATCH_TURN = 6.0F, BUTT_TURN = 12.0F;
     /** A chase's route is renewed this often (ticks); after one that does not reach its target, only after this long. */
@@ -999,6 +1008,11 @@ public final class BuffaloGoals {
         private boolean revenge, hit;
         /** Ticks in its stage (counted once it is on its feet), the part of its warning (snort, pawing), ticks to its next route. */
         private int ticks, part, repath;
+        /**
+         * How near its foe was at its last threat stomp, and the lions at its last look back trotting off (blocks; a new
+         * one only when nearer by {@link #COMES_ON}).
+         */
+        private double stompedAt = Double.MAX_VALUE, lookedAt = Double.MAX_VALUE;
         /** Bunching: its spot round where its mate was hurt. */
         @Nullable
         private Vec3 bunchAt;
@@ -1229,6 +1243,7 @@ public final class BuffaloGoals {
             part = 0;
             hit = false;
             repath = 0;
+            stompedAt = Double.MAX_VALUE;
             b.getNavigation().stop();
             b.temper = stage;
             b.temperOn = target;
@@ -1256,6 +1271,14 @@ public final class BuffaloGoals {
             Call c = call();
             if (c != null && weight(c.stage(), c.revenge()) > weight(stage, revenge)) {
                 enter(c);                                   // a stronger call cuts in
+            }
+            if ((stage == Temper.WATCH || stage == Temper.WARN) && b.grazing()) {
+                // only noticing (no alarm): its head comes up from the grass first (graze_up); an alarm (a flight, a
+                // charge, a mate hurt) snaps it up at once, startled
+                if (b.doing() == BuffaloEntity.GRAZE) {
+                    b.setDoing(BuffaloEntity.GRAZE_UP);
+                }
+                return;
             }
             ticks++;
             switch (stage) {
@@ -1307,8 +1330,8 @@ public final class BuffaloGoals {
                 return;
             }
             byte d = b.doing();
-            if (d == BuffaloEntity.MOOD_ALERT || d == BuffaloEntity.MOOD_ANGRY || d == BuffaloEntity.GRAZE) {
-                b.setDoing(BuffaloEntity.CALM);
+            if (d == BuffaloEntity.MOOD_ALERT || d == BuffaloEntity.MOOD_ANGRY || b.grazing()) {
+                b.setDoing(BuffaloEntity.CALM);             // (grazing: its head snaps up, startled)
             }
             Vec3 away = b.position().subtract(target.position());
             double len = Math.sqrt(away.x * away.x + away.z * away.z);
@@ -1333,7 +1356,8 @@ public final class BuffaloGoals {
                     end();
                     return;
                 }
-                if (b.doing() != BuffaloEntity.MOOD_ALERT) {
+                stompAt(lion);
+                if (b.doing() != BuffaloEntity.MOOD_ALERT && b.doing() != BuffaloEntity.THREAT_STOMP) {
                     b.setDoing(BuffaloEntity.MOOD_ALERT);
                 }
                 b.face(lion.getX(), lion.getZ(), WATCH_TURN);
@@ -1368,6 +1392,11 @@ public final class BuffaloGoals {
             }
             if (part == 0) {
                 part = 1;
+                b.setDoing(BuffaloEntity.HEAD_TOSS);        // a toss of the horns at them
+                return;
+            }
+            if (part == 1) {
+                part = 2;
                 b.setDoing(BuffaloEntity.PAW_GROUND);
                 return;
             }
@@ -1496,6 +1525,7 @@ public final class BuffaloGoals {
                 stage = Temper.RETREAT;                     // a fight with lions over: off, never standing among them
                 ticks = 0;
                 repath = 0;
+                lookedAt = Double.MAX_VALUE;
                 b.temper = Temper.RETREAT;
                 b.getNavigation().stop();
                 return;
@@ -1519,13 +1549,15 @@ public final class BuffaloGoals {
             if (ticks <= RETREAT_BEAT) {
                 return;                                     // a beat first, standing
             }
-            double sx = 0, sz = 0;
+            double sx = 0, sz = 0, nearest = Double.MAX_VALUE;
             int n = 0;
             for (LionEntity lion : b.level().getEntitiesOfClass(LionEntity.class, b.getBoundingBox().inflate(RETREAT_TO, 4.0, RETREAT_TO), LionEntity::isAlive)) {
-                if (flat(b.position(), lion.getX(), lion.getZ()) < RETREAT_TO) {
+                double gap = flat(b.position(), lion.getX(), lion.getZ());
+                if (gap < RETREAT_TO) {
                     sx += lion.getX();
                     sz += lion.getZ();
                     n++;
+                    nearest = Math.min(nearest, gap);
                 }
             }
             if (n == 0) {
@@ -1533,10 +1565,14 @@ public final class BuffaloGoals {
                 return;
             }
             byte d = b.doing();
-            if (d == BuffaloEntity.MOOD_ALERT || d == BuffaloEntity.MOOD_ANGRY || d == BuffaloEntity.GRAZE) {
-                b.setDoing(BuffaloEntity.CALM);
+            if (d == BuffaloEntity.MOOD_ALERT || d == BuffaloEntity.MOOD_ANGRY || b.grazing()) {
+                b.setDoing(BuffaloEntity.CALM);             // (grazing: its head snaps up, startled)
             }
-            if (d != BuffaloEntity.CALM || --repath > 0) {
+            if (d == BuffaloEntity.CALM && b.grownUp() && b.getNavigation().isInProgress() && nearest <= lookedAt - COMES_ON) {
+                b.setDoing(BuffaloEntity.RETREAT_LOOKBACK); // a look back at them as it trots off (followed: again)
+                lookedAt = nearest;
+            }
+            if (d != BuffaloEntity.CALM && d != BuffaloEntity.RETREAT_LOOKBACK || --repath > 0) {
                 return;                                     // a butt plays out first
             }
             repath = 20;
@@ -1562,7 +1598,9 @@ public final class BuffaloGoals {
             if (valid(target)) {
                 b.face(target.getX(), target.getZ(), WATCH_TURN);
             }
-            if (ticks == CALM_PAW) {
+            if (ticks == 1 && hit) {
+                b.setDoing(BuffaloEntity.HEAD_TOSS);        // its butt landed: a toss of the horns over it
+            } else if (ticks == CALM_PAW) {
                 b.setDoing(BuffaloEntity.PAW_GROUND);
             } else if (b.doing() == BuffaloEntity.CALM) {
                 b.setDoing(BuffaloEntity.MOOD_ANGRY);
@@ -1601,8 +1639,23 @@ public final class BuffaloGoals {
             }
             nav.stop();
             b.face(target.getX(), target.getZ(), WATCH_TURN);
+            stompAt(target);
             if (b.doing() == BuffaloEntity.CALM) {
                 b.setDoing(BuffaloEntity.MOOD_ANGRY);
+            }
+        }
+
+        /**
+         * Standing facing a foe: a threat stomp when it comes within {@link #WARN_REACH}, again only when it has come
+         * {@link #COMES_ON} nearer than at the last one (never mid-clip: a stomp, a pawing, a butt plays out).
+         */
+        private void stompAt(LivingEntity foe) {
+            double near = b.distanceTo(foe);
+            byte d = b.doing();
+            if (near <= WARN_REACH && near <= stompedAt - COMES_ON
+                    && (d == BuffaloEntity.CALM || d == BuffaloEntity.MOOD_ALERT || d == BuffaloEntity.MOOD_ANGRY)) {
+                b.setDoing(BuffaloEntity.THREAT_STOMP);
+                stompedAt = near;
             }
         }
     }

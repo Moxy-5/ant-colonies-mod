@@ -179,12 +179,14 @@ public class LionHuntTests {
         LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 20.5, 40.5, den, 0);
         she.led = true;
         double startX = bull.getX();
-        boolean[] fled = {false};
+        boolean[] fled = {false}, panic = {false};
         helper.onEachTick(() -> {
             if (helper.getTick() < 60) {
                 she.getMoveControl().setWantedPosition(bull.getX(), bull.getY(), bull.getZ(), LionEntity.GALLOP);
             }
             fled[0] |= bull.temper() == BuffaloGoals.Temper.FLEE && bull.temperOn() == she;
+            // running from her it gallops on the flee clip (head high, ears back; Neon's batch 2), the screens told
+            panic[0] |= bull.fleeing();
             if (helper.getTick() < 100) {
                 helper.assertFalse(bull.temper() == BuffaloGoals.Temper.CHARGE, "the bull charged a lion it should run from: " + bull.about());
             }
@@ -192,6 +194,7 @@ public class LionHuntTests {
         helper.runAtTickTime(100, () -> {
             helper.assertTrue(fled[0] && bull.getX() - startX > 3.0, "the bull did not run from a galloping lion: moved "
                     + String.format("%.1f", bull.getX() - startX) + "; " + bull.about());
+            helper.assertTrue(panic[0], "the bull ran from her without its flee clip: " + bull.about());
             // a hurt calf brings its mother's charge (another herd's: the bull far off)
             BlockPos home2 = helper.absolutePos(new BlockPos(50, GROUND, 8));
             BuffaloEntity cow = buffalo(helper, 50.5, 10.5, 0, Sex.FEMALE, false, home2);
@@ -936,7 +939,7 @@ public class LionHuntTests {
                 }
             }
             if (grazeOn[0] >= 0 && cow.doing() == BuffaloEntity.CALM && helper.getTick() > grazeOn[0] + 20) {
-                cow.setDoing(BuffaloEntity.GRAZE);                     // she grazes on and on: heads down most of the time
+                cow.startGraze(1);                     // she grazes on and on: heads down most of the time
             }
             if (froze[0] && d < BuffaloEntity.LION_STALK_SEEN - 2.0 && she.huntStage() == LionHunt.Stage.STALK) {
                 creptNear[0] = true;
@@ -1019,7 +1022,12 @@ public class LionHuntTests {
         cow.adopt(calf);
         LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 33.5, 34.5, helper.absolutePos(new BlockPos(4, GROUND, 4)), 0);
         she.led = true;
-        boolean[] charged = {false}, retreated = {false};
+        boolean[] charged = {false}, retreated = {false}, lookedBack = {false};
+        // the calf is drawn with its own model and held at its own spots (Neon's batch 2, 2026-11-29: hornless, long-legged)
+        helper.assertTrue(BuffaloEntity.calfBody(calf.getScale()) && !BuffaloEntity.calfBody(cow.getScale())
+                && BuffaloEntity.spotsFor(calf.getScale()) == BuffaloEntity.CALF_SPOTS
+                && BuffaloEntity.spotsFor(cow.getScale()) == BuffaloEntity.SPOTS, "a calf of size " + calf.getScale()
+                + " is not drawn and held as a calf, or its mother of size " + cow.getScale() + " is");
         helper.runAtTickTime(5, () -> {
             LionHunt.gripForTests(she, calf);
             helper.assertTrue(she.startRiding(calf, true), "the lioness could not get on the calf");
@@ -1037,14 +1045,17 @@ public class LionHuntTests {
             if (t > 16) {
                 helper.assertFalse(cow.temper() == BuffaloGoals.Temper.CALM, "the mother stood her ground among the lions: " + cow.about());
                 retreated[0] |= cow.temper() == BuffaloGoals.Temper.RETREAT;
+                lookedBack[0] |= cow.doing() == BuffaloEntity.RETREAT_LOOKBACK;     // a look back at her as she trots off
                 if (retreated[0] && cow.temper() == BuffaloGoals.Temper.NONE) {
                     double off = HomeGroup.flat(cow.position(), she.getX(), she.getZ());
                     helper.assertTrue(off >= 15.0, "her retreat ended " + String.format("%.1f", off) + " from the lioness: " + cow.about());
+                    helper.assertTrue(lookedBack[0], "she trotted off from the lioness without a look back: " + cow.about());
                     helper.succeed();
                 }
             }
         });
-        helper.runAtTickTime(480, () -> helper.fail("charged " + charged[0] + ", retreated " + retreated[0] + "; cow " + cow.about() + " at " + at(helper, cow)
+        helper.runAtTickTime(480, () -> helper.fail("charged " + charged[0] + ", retreated " + retreated[0] + ", looked back " + lookedBack[0]
+                + "; cow " + cow.about() + " at " + at(helper, cow)
                 + "; lioness at " + at(helper, she)));
     }
 

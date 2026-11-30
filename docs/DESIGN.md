@@ -482,6 +482,14 @@ pair); any lion horned by a buffalo on its feet staggers on the spot (`hit_recoi
 still pants (`pant` in place of `rest`) while it is hot: each tick at a gallop owes 10 ticks of panting (at most 2
 minutes: a 6-second rush is a minute), or lying in the midday heat (12:00 to 14:00, dry, open sky over its head; in a
 tree's shade, where a den usually is, it rests).
+**Neon's buffalo batch 2, each for its reason (2026-11-29, my picks):** a calf (under 0.72 of grown size) has its own
+hornless model, and lions grip and feed on it at spots measured on that model; a buffalo running from lions gallops head
+high, ears back (`flee`); a warning is a snort, a toss of the horns and pawing, and a butt that lands on a player is
+followed by a toss; standing facing a foe it stamps when the foe comes within 7 blocks, again only each block nearer; trotting off from
+lions after a fight it looks back as it sets off and whenever they follow a block nearer; a graze is head down, one
+cropping loop, head up, the head lifting slowly when it only notices something and snapping up at an alarm; sharp turns
+at a walk or a trot play its turn clips (the lioness's rule, shared in the framework), gentler bends are steered curves
+with the neck, head and tail bowed into them.
 
 ### Mud pits and wallows (the user, 2026-11-17, from videos of pangolins and many other animals playing in mud; ideas for savanna life, M9, nothing planned in detail or built)
 - **Where they come from (the user's call):** mud pits spawn naturally in new land near water (river banks, the floodplain, pans and oxbows), and some are made after rain (a dip fills and turns to mud, then dries away). Animals do not dig or deepen them (the user removed that idea).

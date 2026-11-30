@@ -165,7 +165,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
      * buffalo's size and place).
      */
     public Vec3 spotAt(int spot) {
-        return com.antcolonies.entity.body.Spots.world(BuffaloEntity.SPOTS.at(spot, CARCASS_POSE, 0, false), position(), getYRot(),
+        return com.antcolonies.entity.body.Spots.world(BuffaloEntity.spotsFor(size()).at(spot, CARCASS_POSE, 0, false), position(), getYRot(),
                 BuffaloEntity.MODEL_SCALE * size(), BuffaloEntity.DRAW_AHEAD_PX);
     }
 
