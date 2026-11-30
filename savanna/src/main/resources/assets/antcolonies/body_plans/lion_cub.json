@@ -575,6 +575,18 @@
     "rest_up"
    ],
    [
+    "stalk",
+    "duet_pounce_a"
+   ],
+   [
+    "stalk",
+    "duet_box_a"
+   ],
+   [
+    "stalk",
+    "duet_tail_a"
+   ],
+   [
     "idle",
     "duet_pounce_a"
    ],

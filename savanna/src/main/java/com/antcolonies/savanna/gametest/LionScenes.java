@@ -55,7 +55,8 @@ public final class LionScenes {
             return null;
         });
         // the cubs' duets (Neon's play-duets plan, step 4, 2026-11-28): a lioness and two cubs at their den at midday, the
-        // cubs' next play the pounce and tumble (their tag; the film changes it for the next take)
+        // cubs' next play a potter out, and the ambush its sibling plays on it the pounce and tumble (their tag; the film
+        // changes it for the next take)
         com.antcolonies.debug.FilmStages.signUp("cub_duets", (level, corner) -> {
             field(level, corner, 0, 0, 32, 32);
             BlockPos den = corner.offset(16, GROUND, 26);

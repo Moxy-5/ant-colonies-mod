@@ -3,6 +3,7 @@ package com.antcolonies.entity.body;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -36,6 +37,18 @@ public final class Placement {
 
     public Placement(Mob mob) {
         this.mob = mob;
+    }
+
+    /**
+     * Whether there is floor under its feet: a solid face within a tenth of a block below its box. Not Minecraft's
+     * {@code onGround}, which is set only by a move that bumps down into the ground: an animal the game sets on its place
+     * (here) moves nowhere, and reads as in the air on its next tick (BUGS 517: every duet cut; BUGS 520: otters that had
+     * played a duet never played tag after it). Ask this wherever a placed animal's footing counts.
+     */
+    public static boolean onFloor(Entity e) {
+        AABB box = e.getBoundingBox();
+        return e.onGround() || !e.level().noBlockCollision(e, new AABB(box.minX + 0.01, box.minY - 0.1, box.minZ + 0.01,
+                box.maxX - 0.01, box.minY, box.maxZ - 0.01));
     }
 
     /**

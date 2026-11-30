@@ -54,6 +54,7 @@ acrocodilenevertakesagrownbuffalo 0.74
 acrocodilesnapsupfishandcallsotherstotheschool 1.72
 acrocodileswimstoasandbanktobask 0.94
 acrocodiletakesadistichodus 0.71
+acubstalksitssiblingstailandswatsit 0.09
 acuriousotterskittersinburstsacalmonestrolls 1.83
 adaytimeraidonafullcolonyismeasured 0.20
 adeadbaobabslumpsintoaheapandisgone 0.00
@@ -133,6 +134,7 @@ ahungryottercatchesitspreyandeatsitonthebank 0.07
 ahungryottergulpsdownasmallfishatonce 0.38
 ahungrysharkprowlsatnightandswallowsatilapia 0.01
 ahungryworkereatsoneseedfromthefoodstore 9.13
+ahurtcubcutstheduetcleanly 0.07
 ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.32
 ahurtottercutstheduetcleanly 0.04
 alarvathatisnotfedfortwodaysstarves 0.02
@@ -539,10 +541,13 @@ tilapiabreedinanestpitandthemotherkeepsherfryinhermouth 0.01
 tilapiagrazegrowupandweartheirlooks 0.95
 treeblocksplaceandbranchesjoin 0.00
 tunnelblocksjoinupontheirown 0.00
+twocubsboxandflipaduet 0.08
+twocubswrestleaduetandgobacktotheirbeds 0.13
 twofedottersplayaboutahungrypairdoesnot 0.33
 twolionessesbringacowdownandgodownwithitonitsclock 0.25
 twoottersplaytherearsparduettoitsend 0.12
 twoottersplaytherollandtangleondryground 0.06
+twootterssparintheshallows 0.06
 whatanantcarriesiskeptafterareload 0.32
 whatatermitecarriesiskeptafterareload 0.85
 whatthespawnercostsforourgroups 0.02

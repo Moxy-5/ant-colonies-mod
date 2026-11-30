@@ -116,8 +116,9 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     private static final EntityDataAccessor<net.minecraft.nbt.CompoundTag> DATA_DUET = SynchedEntityData.defineId(LionEntity.class,
             EntityDataSerializers.COMPOUND_TAG);
     /**
-     * The cubs' play-wrestling duets (2026-11-28, Neon's plan {@code docs/handoff/play-duets.md}): {@code cub_pounce_tumble}
-     * and {@code cub_box_flip}, played by two cubs through {@link LionGoals.CubDuet}.
+     * The cubs' play-wrestling duets (2026-11-28, Neon's plan {@code docs/handoff/play-duets.md}): the ambushes
+     * {@code cub_pounce_tumble}, {@code cub_box_flip} and {@code cub_tail_stalk} (v6, 2026-11-29), played by two cubs
+     * through {@link LionGoals.CubDuet}.
      */
     public static final Duets CUB_DUETS = Duets.of(LionEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "lion_cub");
     private static final EntityDataAccessor<Byte> DATA_MOOD = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.BYTE);
@@ -683,6 +684,11 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     /** The play-wrestling duet it is in with a sibling (a cub), or null; run by the cub that asked. */
     @Nullable
     LionGoals.CubDuet cubDuet;
+    /**
+     * A cub out from the den on its own, standing still and looking about (its day goal's potter, 2026-11-29): a sibling
+     * that sees it may stalk it and ambush it ({@link LionGoals.CubDuet#ambush}).
+     */
+    boolean pottering;
 
     /** Its duet player (both sides; only a cub plays). */
     @Override
@@ -1197,7 +1203,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
                 + ", act " + act + ", temper " + temper + (temperOn == null ? "" : " on " + temperOn.getName().getString())
                 + ", mood " + MOODS[Mth.clamp(mood(), 0, MOODS.length - 1)] + ", route " + (p == null ? "none" : p.getNextNodeIndex() + "/"
                 + p.getNodeCount() + " to " + p.getTarget() + (p.canReach() ? "" : " (can't reach)")) + ", on ground " + onGround()
-                + ", hunt " + hunt.stage + (hunt.holding ? " holding" : "") + ", since meal " + hunt.sinceMeal + (hunt.full ? " full" : "");
+                + ", hunt " + hunt.stage + (hunt.holding ? " holding" : "") + ", since meal " + hunt.sinceMeal + (hunt.full ? " full" : "")
+                + (pottering ? ", pottering" : "") + (cubDuet == null ? "" : ", cub duet " + cubDuet);
     }
 
     /**
@@ -1228,6 +1235,10 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         out.put("age", tickCount);
         Duets.Duet playing = duet.duet();
         out.put("duet", playing == null ? "none" : playing.name());
+        if (isCub()) {
+            out.put("pottering", pottering);
+            out.put("cub_duet", cubDuet == null ? "none" : cubDuet.step());
+        }
         if (playing != null) {
             out.put("duet_tick", duet.clipTick());
         }

@@ -255,7 +255,10 @@ public class LionTests {
 
     // --- the cubs' play-wrestling duets (Neon's play-duets plan, step 4, 2026-11-28) ----------------------------------
 
-    /** A pride at midday on an open field whose two cubs' next play is the duet named (their tag). */
+    /**
+     * A pride at midday on an open field whose two cubs' next play is a potter out from the den, and the duet named (their
+     * tag) the ambush a sibling plays on one out on its own (2026-11-29, v6).
+     */
     private static DuetWatch<LionEntity, LionEntity> duetCubs(GameTestHelper helper, String duet) {
         TestClock.still(helper, 12.0);
         field(helper, 0, 0, 64, 64);
@@ -268,9 +271,10 @@ public class LionTests {
     }
 
     /**
-     * Two cubs wrestle a duet (2026-11-28): at the den one gets up to play with its sibling, both walk to their spots and
-     * play the pounce and tumble to its end, each held on its stage spot every tick, neither in a block, and both go back
-     * to their beds and lie down again.
+     * Two cubs wrestle a duet (2026-11-28; an ambush since v6, 2026-11-29): at the den one gets up and potters out on its
+     * own, its sibling sees it standing looking about and stalks it, and the two play the pounce and tumble to its end, the
+     * one ambushed neither stepping nor turning into it, each held on its stage spot every tick, neither in a block; both
+     * go back to their beds and lie down again.
      */
     @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
     public static void twoCubsWrestleADuetAndGoBackToTheirBeds(GameTestHelper helper) {
@@ -280,6 +284,7 @@ public class LionTests {
             if (w.over() && w.a.doing() == LionEntity.REST && w.b.doing() == LionEntity.REST) {
                 SavannaMod.LOGGER.info("[cub duet] {}; back lying at t{}", w, helper.getTick());
                 helper.assertTrue(w.playedOut(), "the duet was cut short: " + w);
+                helper.assertTrue(w.bStill(), "the cub ambushed stepped or turned into it: " + w);
                 helper.assertTrue(w.worstOff < 0.02, "a cub stood off its stage spot: " + w);
                 helper.assertTrue(w.inBlock.isEmpty(), "a cub was in a block: " + w);
                 helper.succeed();
@@ -289,21 +294,33 @@ public class LionTests {
                 + w.b.about()));
     }
 
-    /** The boxing and flip (2026-11-28): the cubs' other duet, played to its end the same way. */
+    /** The boxing and flip (2026-11-28): the sneak-up boop on a cub sniffing the grass, played to its end the same way. */
     @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
     public static void twoCubsBoxAndFlipADuet(GameTestHelper helper) {
-        var w = duetCubs(helper, "cub_box_flip");
+        cubAmbushPlaysOut(helper, "cub_box_flip");
+    }
+
+    /** The tail stalk (v6, 2026-11-29): a swat at the tail of a cub looking out, from behind it, played to its end the same way. */
+    @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
+    public static void aCubStalksItsSiblingsTailAndSwatsIt(GameTestHelper helper) {
+        cubAmbushPlaysOut(helper, "cub_tail_stalk");
+    }
+
+    private static void cubAmbushPlaysOut(GameTestHelper helper, String duet) {
+        var w = duetCubs(helper, duet);
         helper.onEachTick(() -> {
             w.tick(helper);
             if (w.over()) {
                 SavannaMod.LOGGER.info("[cub duet] {}", w);
+                helper.assertTrue(w.name.equals(duet), "another duet played: " + w);
                 helper.assertTrue(w.playedOut(), "the duet was cut short: " + w);
+                helper.assertTrue(w.bStill(), "the cub ambushed stepped or turned into it: " + w);
                 helper.assertTrue(w.worstOff < 0.02, "a cub stood off its stage spot: " + w);
                 helper.assertTrue(w.inBlock.isEmpty(), "a cub was in a block: " + w);
                 helper.succeed();
             }
         });
-        helper.runAtTickTime(3590, () -> helper.fail("no box and flip played: " + w + "; a " + w.a.about()));
+        helper.runAtTickTime(3590, () -> helper.fail("no " + duet + " played: " + w + "; a " + w.a.about() + "; b " + w.b.about()));
     }
 
     /**
@@ -322,6 +339,10 @@ public class LionTests {
             }
             if (hurtAt[0] >= 0 && helper.getTick() == hurtAt[0] + 2) {
                 helper.assertTrue(!w.a.duet().on() && !w.b.duet().on(), "the duet went on after the hurt: " + w);
+            }
+            // (free a tick later: a partner that ticked before the hurt one was set on its spot once more that tick, and
+            // a placed animal counts as placed for the tick after: Placement.placed)
+            if (hurtAt[0] >= 0 && helper.getTick() == hurtAt[0] + 3) {
                 helper.assertTrue(w.a.isPushable() && w.b.isPushable(), "a cub is still held on its spot");
             }
             if (hurtAt[0] >= 0 && helper.getTick() >= hurtAt[0] + 40) {

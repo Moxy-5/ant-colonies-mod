@@ -1,8 +1,10 @@
 # The play-wrestling duets in the game (Neon's play-duets plan, step 4, 2026-11-28; docs/handoff/play-duets.md): two
 # animals placed on one shared stage from one synced clock (framework Duets), each take frozen on the tick its duet
 # starts ("until duet=... freeze") and stepped a tick a picture from three sides, everything recorded (record on 1 all)
-# for the replay tools. Takes: the otters' rear spar on a grass bank, their roll and tangle, the spar in water a block
-# deep; then the cubs at their den, the pounce and tumble and the boxing and flip.
+# for the replay tools. Takes: the otters' rear spar on a grass bank, their roll and tangle (an ambush, v6 2026-11-29: one
+# lounging content, the other sneaking up on it), the spar in water a block deep; then the cubs at their den (one
+# potters out, its sibling stalks it: a take of the stalk, then the ambush), the pounce and tumble, the boxing and flip
+# and the tail stalk.
 #   ./gradlew runFilm -PfilmScene=tools/film/play_duets.film     pictures in run-film/screenshots/play_duets/
 #   python tools/replay_strips.py run-film/screenshots/play_duets --pick otter --list
 #   python tools/replay_video.py run-film/screenshots/play_duets --pick otter
@@ -29,9 +31,9 @@ aim off
 cmd tick unfreeze
 cmd kill @e[type=antcolonies:otter]
 wait 10
-# their roll and tangle (dry ground only)
+# their roll and tangle (dry ground only): b lounges content facing north, a sneaks up on it from the west
 cmd summon antcolonies:otter 18.5 -60 17.5 {PersistenceRequired:1b,Rotation:[90f,0f],OwnSize:1.0f,HungryIn:6000,Tags:["play.now","play.duet.otter_roll_tangle"],CustomName:'"film-otter-a"'}
-cmd summon antcolonies:otter 21.5 -60 17.5 {PersistenceRequired:1b,Rotation:[-90f,0f],OwnSize:1.0f,HungryIn:6000,Tags:["play.now","play.duet.otter_roll_tangle"],CustomName:'"film-otter-b"'}
+cmd summon antcolonies:otter 21.5 -60 17.5 {PersistenceRequired:1b,Rotation:[180f,0f],OwnSize:1.0f,HungryIn:6000,ContentFor:400,Tags:["play.duet.otter_roll_tangle"],CustomName:'"film-otter-b"'}
 until duet=otter_roll_tangle,name=film-otter-a 1500 freeze
 aim film-otter-a
 cam south 0 1.6 -6.5
@@ -58,9 +60,18 @@ aim off
 cmd tick unfreeze
 cmd kill @e[type=antcolonies:otter]
 cmd fill 0 -61 0 40 -61 34 minecraft:air
-# the cubs at their den: the pounce and tumble, then the boxing and flip
+# the cubs at their den: one potters out, the other stalks it (a picture every 4 ticks), then the pounce and tumble
 cmd tick freeze
 stage cub_duets 40 -62 0
+cmd tick unfreeze
+until cub_duet=STALK 2400 freeze
+aim fact cub_duet=STALK
+cam south 0 1.2 -4.5
+cam east 4.5 1.2 0
+cam three 3.2 2.0 -3.2
+burst pounce_stalk 30 4
+cam off
+aim off
 cmd tick unfreeze
 until duet=cub_pounce_tumble,name=film-cub-a 2400 freeze
 aim film-cub-a
@@ -81,6 +92,19 @@ cam south 0 1.2 -4.5
 cam east 4.5 1.2 0
 cam three 3.2 2.0 -3.2
 burst box_flip 76 1
+cam off
+aim off
+cmd tag @e[name=film-cub-a] remove play.duet.cub_box_flip
+cmd tag @e[name=film-cub-b] remove play.duet.cub_box_flip
+cmd tag @e[name=film-cub-a] add play.duet.cub_tail_stalk
+cmd tag @e[name=film-cub-b] add play.duet.cub_tail_stalk
+cmd tick unfreeze
+until duet=cub_tail_stalk,name=film-cub-a 2400 freeze
+aim film-cub-a
+cam south 0 1.2 -4.5
+cam east 4.5 1.2 0
+cam three 3.2 2.0 -3.2
+burst tail_stalk 76 1
 record off
 cmd tick unfreeze
 quit
