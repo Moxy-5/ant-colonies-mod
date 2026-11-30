@@ -25,7 +25,7 @@ public final class SavannaBlockEntities {
             () -> BlockEntityType.Builder.<com.antcolonies.animal.EggClutchBlockEntity>of(
                     (pos, state) -> new com.antcolonies.animal.EggClutchBlockEntity(SavannaBlockEntities.EGG_CLUTCH.get(), pos, state),
                     SavannaBlocks.SNAIL_EGGS.get(), SavannaBlocks.CATFISH_EGGS.get(), SavannaBlocks.CROCODILE_NEST.get(),
-                    SavannaBlocks.FROG_EGGS.get()).build(null));
+                    SavannaBlocks.FROG_EGGS.get(), SavannaBlocks.EAGLE_EGG.get()).build(null));
 
     private SavannaBlockEntities() {
     }

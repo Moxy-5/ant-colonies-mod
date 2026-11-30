@@ -6,7 +6,7 @@ from the list of bugs (`docs/OPEN-BUGS.md`) on purpose. **This file is written b
 `python tools/open_bugs.py`; never edit it by hand.** Each number is an entry in `docs/BUGS.md` tagged
 `[flake]`, one per test: a new failure of a listed test is a line on its entry.
 
-**74 flaky tests.**
+**75 flaky tests.**
 
 - **62** The fallen tree up a bowl fails beside other tests (`aFallenTreeLiesOnTheSlopeUphill`)
 - **75** The minors at the holes test failed once beside the fight tests (`minorsGuardTheHolesAndLineTheForagersTrailThenGoInLast`)
@@ -80,5 +80,6 @@ from the list of bugs (`docs/OPEN-BUGS.md`) on purpose. **This file is written b
 - **524** A lion hunt test sometimes fails beside other tests; alone it passes.
 - **525** A hippo grass test fails some runs depending on where the test lands in the world; the game is not at fault.
 - **527** A lion hunt test sometimes fails beside other tests; alone it passes.
+- **532** a lion cub test failed twice among others and passes alone; not a game fault as far as known.
 - **R5-47** The new-land tests set a static fence and read the world's "last" things, the leak BUGS 363 traced a flake to *(code review; not started)*
 - **R9-39** The mid-climb tests fail now and then because the monitor's own idle goals take it off the test's route (BUGS 255, 290, 292) *(code review; half fixed)*

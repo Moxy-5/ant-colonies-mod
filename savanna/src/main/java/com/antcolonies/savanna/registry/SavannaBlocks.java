@@ -268,6 +268,22 @@ public class SavannaBlocks {
      * The Nile crocodile's nest on a sand bank (M9, animal life cycle step 4, 2026-11-20; block/CrocodileNestBlock): a low
      * heap of churned sand over her eggs, dug open when they hatch. Drops nothing.
      */
+    /**
+     * The martial eagle's nest in its tree's fork (2026-11-30, block/EagleNestBlock; Neon's look): sticks, in four
+     * stages; drops sticks.
+     */
+    public static final DeferredBlock<com.antcolonies.savanna.block.EagleNestBlock> EAGLE_EYRIE = BLOCKS.registerBlock("eagle_eyrie",
+            com.antcolonies.savanna.block.EagleNestBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).strength(0.6F).sound(SoundType.WOOD).noOcclusion()
+                    .ignitedByLava().pushReaction(PushReaction.DESTROY));
+    /**
+     * A martial eagle's egg in its nest (2026-11-30, block/EagleEggBlock; Neon's "Style A" egg): hatches into a chick.
+     * Drops nothing.
+     */
+    public static final DeferredBlock<com.antcolonies.savanna.block.EagleEggBlock> EAGLE_EGG = BLOCKS.registerBlock("eagle_egg",
+            com.antcolonies.savanna.block.EagleEggBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).noCollission().instabreak().noOcclusion()
+                    .sound(SoundType.METAL).randomTicks().pushReaction(PushReaction.DESTROY).noLootTable());
     public static final DeferredBlock<com.antcolonies.savanna.block.CrocodileNestBlock> CROCODILE_NEST = BLOCKS.registerBlock("crocodile_nest",
             com.antcolonies.savanna.block.CrocodileNestBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.SAND).noCollission().instabreak().noOcclusion()

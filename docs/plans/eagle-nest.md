@@ -41,6 +41,43 @@ Animals are fun first: every number here is my pick, inspired by the real martia
   droppings). No animation stage. Made by Claude (a world block like the doum's, not a rigged animal); the user may hand
   it to Neon instead.
 
+## Settled 2026-11-30 (my picks; the user: "go to step 2", the nest, egg and chicks in today's trees)
+
+- **Where:** each eagle tree that is a standing living tree gets a nest with the land, at its main fork: the trunk is
+  followed up from its foot (its full wood blocks round its middle) to where it splits or ends; the nest goes in the
+  lowest open cell on the trunk's top there (within a block of its middle) with wood under it, two cells over it free of
+  wood, and a way in from the side (`worldgen/EagleNests`). Leaves in the bowl (the 3 x 3 cells round it, its own row and
+  the two over it) go, and never grow back (`TreePlacer.grow`). Stage 2 (lined), one in three stage 3 (an old one, used
+  for years). No such cell: a lone eagle and no nest, as before. Over 40 trees of each kind (seeds 1 to 10, four ages):
+  umbrella thorn 35, camel thorn 37, baobab 30 have a nest place (`EagleNestSiteTest`).
+- **The way in (`animal/NestLane`, the one rule the placing and the flying both read):** of the eight ways round the
+  nest, the one with the nearest mouth along which the eagle's own box (0.7 wide, 1.1 high, sampled every quarter
+  block) flies level through the two rows over the nest with nothing in its way (the nest's own row too for its last 1.6
+  blocks, where it settles and springs off); the mouth is where the sky has been open over it for a block, and it must
+  go on clear and open 5 blocks more. She comes home in two smooth planned flights: to a line-up point 5 blocks past the
+  mouth, arriving along the way in, then level in under the crown to just off the cup, and settles beside its middle on
+  that side (the egg's and the chick's place left free); with no smooth way to the line-up point she flies out past it
+  over the crown and tries again. Off the nest she flies out the same way at the lane's height, then on along it,
+  climbing only where nothing is over it or the next three blocks, till she is over the tree's top. A nest she finds
+  no way into (grown over, built round) she gives up.
+- **The pair:** a nest tree gets a male and a female (they know each other, saved); a tree with no nest one eagle.
+- **The egg block** sits in the cell over the nest, drawn down into the cup (a lined nest's cup is 3.8 px under its
+  block's top; an old one's 0.7 over it: the egg's `low` models for the first, written by `tools/eagle_egg_low.py`).
+  The life kit's clutch (`EggClutchBlock`): 4 days, hatching only watched and with room; it shows its crack (`pipping`)
+  its last fifth.
+- **Laying:** the female, ready by the life file (breeds once every 20 days, one egg, any season the shared source
+  gives), her mate alive and the nest empty, flies home by day and lays after 2 s on it. With an egg or a chick in it
+  her perch is the nest (she stands beside the egg or chick, roosts there, comes straight home from soaring); a hare
+  seen from the nest she still hunts; the male keeps the crown.
+- **The chick** (`martial_eagle_chick`, its own life file): hatches playing Neon's `hatch` (its own egg bones), the egg
+  block then shells. Young 3 days on the hatchling model, teen 3 days on the brancher model (the kit's sizes, the
+  hatchling drawn 1.73 times so the two meet at the swap). Its clips each for its reason: `sleep` while the eagles roost
+  and in the midday heat, `beg` for 8 s when a parent lands at the nest, `flap` (a brancher, wing exercise) in bouts by
+  day, else `idle`. It never leaves the nest. Grown, it fledges: it becomes a martial eagle that takes off and flies far
+  away for a range of its own (not kept: gone once no one is near, so eagles never pile up).
+- **Waits for Neon** (requests on the board): sitting on the egg (`brood`), carrying a kill home and feeding the chick,
+  carrying and placing a stick, the pale juvenile coat. Until then no food is carried: the chick grows on its days.
+
 ## Its life (my picks, to settle once the look is approved)
 
 - **A pair at each eagle tree** (today one eagle): male and female (she about 10 percent bigger, as now). Balance: two

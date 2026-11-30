@@ -69,6 +69,8 @@ public class SavannaItems {
     public static final DeferredItem<BlockItem> CATFISH_EGGS = ITEMS.registerSimpleBlockItem(SavannaBlocks.CATFISH_EGGS);
     public static final DeferredItem<BlockItem> FROG_EGGS = ITEMS.registerSimpleBlockItem(SavannaBlocks.FROG_EGGS);
     public static final DeferredItem<BlockItem> CROCODILE_NEST = ITEMS.registerSimpleBlockItem(SavannaBlocks.CROCODILE_NEST);
+    public static final DeferredItem<BlockItem> EAGLE_EYRIE = ITEMS.registerSimpleBlockItem(SavannaBlocks.EAGLE_EYRIE);
+    public static final DeferredItem<BlockItem> EAGLE_EGG = ITEMS.registerSimpleBlockItem(SavannaBlocks.EAGLE_EGG);
     /** River sand in its three tones (dry, wet, rippled, crocodile slide each) and river pebbles (sand banks, 2026-11-16). */
     public static final java.util.List<DeferredItem<BlockItem>> RIVER_SAND = java.util.stream.Stream.of(
                     SavannaBlocks.RED_SAND, SavannaBlocks.GOLDEN_SAND, SavannaBlocks.PALE_SAND)
@@ -147,6 +149,10 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> MARTIAL_EAGLE_SPAWN_EGG =
             ITEMS.register("martial_eagle_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.MARTIAL_EAGLE, 0x3B2E26, 0xEFEBE2, new Item.Properties()));
+    // White down with a pink gape (the hatchling), my pick.
+    public static final DeferredItem<DeferredSpawnEggItem> MARTIAL_EAGLE_CHICK_SPAWN_EGG =
+            ITEMS.register("martial_eagle_chick_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.MARTIAL_EAGLE_CHICK, 0xF2EFE8, 0xD98C8C, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> OTTER_SPAWN_EGG =
             ITEMS.register("otter_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.OTTER, 0x5A4030, 0xE3D3B0, new Item.Properties()));

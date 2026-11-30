@@ -7,6 +7,7 @@ abiggermonitorswalkintothewaterisnotcutshort 0.00
 abigpanis3deeponslopinggroundandholds 0.01
 abigtermitecolonyshowsnomorethanthecap 0.46
 ablockoveragapisbuiltoutfromsetsoilbesideit 0.00
+abrancherflapsandfledgesintoaneaglethatleaves 0.05
 abreakinspreadsthedrummingandsendsthesoldierstothebreach 0.94
 abuffalohelddowndieswhereitliesanditsholdersletgo 0.28
 abuffaloindeepwaterfloatsandswimsout 0.36
@@ -32,6 +33,7 @@ acatfishcomesuptogulpair 0.01
 acatfishpassesoverabarbhiddeninthereeds 0.77
 acatfishtakesabarbandtheschoolbursts 0.09
 achargerunsataboutfiveblocksasecondanditshitlands 0.10
+achickbegswhenitsmotherlandsandsleepsatnight 0.02
 aclampedanthomeiscaredforintheroomsbyonenestmate 0.17
 acloudwithnobodynearlosesnolandedflies 0.52
 acolonyawayeatsmillsbreadandraisesitsyoungasnumbers 0.55
@@ -183,6 +185,7 @@ aneaglecomeshomeandperchesonitstreeatnight 0.04
 aneaglesoarsinthermalsatitsheight 0.12
 aneaglestoopsonagrazinghareandtakesit 0.02
 anearraidsnumberstaketermitesfromthecolonyandbringthemhome 0.23
+aneggpipsthenhatchesintoachickthatleavesitsshells 0.01
 anestmatewalkinghomestopsforacallinglimperandcarriesithome 0.29
 anightsleptthroughisforagedbythetermitenumbers 1.26
 aninsecthitonawallfallsoffit 0.27
@@ -485,6 +488,7 @@ scoutssetouttheirownwayssearchonwindingpathsandreachfartherafteremptytrips 0.67
 scrubharesspawnbythemselvesonopengrass 0.00
 seedlingscomeupafterrainscattered 0.00
 seedslyingbyafullstoreareleftthereandfetchedoncethereisroom 0.30
+shecomeshomeunderthecrownandlaysinhernest 0.06
 siltingoxbowis24acrossandthreedeep 0.00
 snailsmeetlayatthewaterlineandhatch 0.01
 soldiersfindnowayintotermitetunnels 0.10

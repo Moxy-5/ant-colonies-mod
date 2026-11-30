@@ -1058,6 +1058,9 @@ public final class TreePlacer {
             if (state.getBlock() instanceof FallenBranchBlock && !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
                 continue;
             }
+            if (!own && state.is(TreeBlocks.TREE_LEAVES) && EagleNests.inBowl(level, pos)) {
+                continue;                                   // an eagle's nest keeps its bowl clear (its way in: animal/NestLane)
+            }
             if (own && isCharred(there) && charredOf(was.getBlock()) != null) {
                 state = charred(state); // a fire's scar stays as the wood changes (step 5d)
             }

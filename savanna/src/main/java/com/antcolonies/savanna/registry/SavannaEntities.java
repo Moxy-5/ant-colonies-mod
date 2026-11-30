@@ -297,6 +297,17 @@ public class SavannaEntities {
                     .updateInterval(2)
                     .build("martial_eagle"));
 
+    // A martial eagle's chick (2026-11-30, docs/plans/eagle-nest.md): hatched in its nest, never leaves it till it fledges.
+    // Its box the brancher's body at its grown size (0.45 wide, 0.7 tall, my picks; the kit draws it smaller while young).
+    // Laid with the land or hatched: MISC, never from the spawner.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.MartialEagleChickEntity>> MARTIAL_EAGLE_CHICK =
+            ENTITY_TYPES.register("martial_eagle_chick", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.MartialEagleChickEntity::new, MobCategory.MISC)
+                    .sized(0.45F, 0.7F)
+                    .eyeHeight(0.55F)
+                    .clientTrackingRange(8)
+                    .build("martial_eagle_chick"));
+
     // The river crab (M9 river life, the clean-up crew, 2026-11-15): drawn about 0.8 blocks across with its legs and 0.3
     // tall; its box a little narrower than the legs' spread (my pick); each crab's own size through its SCALE attribute.
     public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.CrabEntity>> CRAB =

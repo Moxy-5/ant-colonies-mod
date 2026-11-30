@@ -110,6 +110,17 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     /** The game day it last ate (it hunts once a day at most). */
     long fedDay = Long.MIN_VALUE;
     /**
+     * Its nest (in its tree's fork: {@code worldgen/EagleNests}), its mate (the pair's other: both kept), and whether it
+     * is a fledgling leaving for a range of its own far off ({@link #fledge}: gone once no one is near). 2026-11-30.
+     */
+    @Nullable
+    BlockPos nest;
+    @Nullable
+    java.util.UUID mate;
+    boolean leaving;
+    /** A fledgling's range is this far off its nest (blocks), the way it happens to go. */
+    static final double LEAVE_FAR = 400.0;
+    /**
      * Led by a game test or the film camera ("Led:1b"): its mind is off, so only what it is sent to do moves it.
      */
     public boolean led;
@@ -261,6 +272,10 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         if (dx * dx + dz * dz > 1.0E-4) {
             movedTick = tickCount;
         }
+        if (!level().isClientSide && leaving && (tickCount + getId()) % 40 == 0 && level().getNearestPlayer(this, 128.0) == null) {
+            discard();                                  // a fledgling gone off to a range of its own
+            return;
+        }
         if (level().isClientSide) {
             if (isNoGravity() || duet.on()) {
                 yBodyRot = getYRot();                    // in the air its body faces its way (no walking body turn)
@@ -390,6 +405,15 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         if (soarHeight != EagleMind.SOAR_HEIGHT) {
             tag.putDouble("SoarHeight", soarHeight);
         }
+        if (nest != null) {
+            tag.put("Nest", NbtUtils.writeBlockPos(nest));
+        }
+        if (mate != null) {
+            tag.putUUID("Mate", mate);
+        }
+        if (leaving) {
+            tag.putBoolean("Leaving", true);
+        }
     }
 
     @Override
@@ -402,6 +426,9 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         led = tag.getBoolean("Led");
         range = tag.contains("Range") ? tag.getDouble("Range") : EagleMind.RANGE;
         soarHeight = tag.contains("SoarHeight") ? tag.getDouble("SoarHeight") : EagleMind.SOAR_HEIGHT;
+        nest = NbtUtils.readBlockPos(tag, "Nest").orElse(null);
+        mate = tag.hasUUID("Mate") ? tag.getUUID("Mate") : null;
+        leaving = tag.getBoolean("Leaving");
         life.apply();
     }
 
@@ -440,6 +467,63 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     @Nullable
     public BlockPos perchForTests() {
         return perch;
+    }
+
+    /** Its nest (worldgen and tests). */
+    public void nestForTests(@Nullable BlockPos nest) {
+        this.nest = nest;
+    }
+
+    @Nullable
+    public BlockPos nestForTests() {
+        return nest;
+    }
+
+    /** Whether it keeps to its nest now (a female with an egg or a chick there, or about to lay; tests). */
+    public boolean keepsNestForTests() {
+        return mind.keepsNest();
+    }
+
+    /** Whether it is a fledgling leaving for a range of its own. */
+    public boolean leaving() {
+        return leaving;
+    }
+
+    /** The pair: each the other's mate, for good. */
+    public void pairWith(MartialEagleEntity other) {
+        mate = other.getUUID();
+        other.mate = getUUID();
+    }
+
+    /** Its mate, alive and in loaded land, or null. */
+    @Nullable
+    MartialEagleEntity mateNow() {
+        if (mate != null && level() instanceof net.minecraft.server.level.ServerLevel server
+                && server.getEntity(mate) instanceof MartialEagleEntity m && m.isAlive()) {
+            return m;
+        }
+        return null;
+    }
+
+    /**
+     * A grown chick fledges (2026-11-30): it becomes a martial eagle of its sex where it stands, which takes off and flies
+     * off far ({@link #LEAVE_FAR}) the way it happens to go, for a range of its own; not kept (gone once no one is near),
+     * so eagles never pile up round a nest. (The pale juvenile's coat waits for Neon: it wears the grown coat.)
+     */
+    static void fledge(net.minecraft.server.level.ServerLevel level, MartialEagleChickEntity chick) {
+        MartialEagleEntity e = com.antcolonies.savanna.registry.SavannaEntities.MARTIAL_EAGLE.get().create(level);
+        if (e == null) {
+            return;
+        }
+        e.moveTo(chick.getX(), chick.getY(), chick.getZ(), chick.getYRot(), 0.0F);
+        e.finalizeSpawn(level, level.getCurrentDifficultyAt(chick.blockPosition()), MobSpawnType.BREEDING, null);
+        e.life.setUp(false, chick.life().sex(), level.getRandom());
+        double a = level.getRandom().nextDouble() * Math.PI * 2.0;
+        e.home = BlockPos.containing(chick.getX() + Math.cos(a) * LEAVE_FAR, chick.getY(), chick.getZ() + Math.sin(a) * LEAVE_FAR);
+        e.leaving = true;
+        e.nest = chick.nest;                            // (only to leave it along its open side)
+        level.addFreshEntity(e);
+        chick.discard();
     }
 
     // --- sounds (vanilla ones, my picks: a whistled call, the rustle of big wings, a scream when hurt) ------------------
