@@ -24,6 +24,24 @@ the game needs that the viewer does not have (termite-eaten and mud-cased dead w
 list is under "Neon's part". The biggest: as Neon's page grows a tree day by day it loses and moves wood (the game's
 rule since 2026-10-18 is that wood never moves); that must be fixed in the page before step 6 (growing).
 
+## The goal: good and clean when done (the user, 2026-11-30)
+
+The user: "I dont care how we get there I care about when its done and all that work is done its actually good and
+clean but I would imagine spawning them in would have heavy load on the game". So the trees are done only when they
+are as light as today's, measured, not guessed (my picks for the limits):
+- **New land:** made no slower with the new trees than with today's (the server's time to make chunks, flying through
+  new land in spectator at full speed, the same seed and route both ways); a tree's shape worked out in the background
+  in at most about 18 ms (today's worst), once per tree (cached), never on the main game thread.
+- **On screen:** frames per second over a grove of 30 grown trees within about 10% of today's trees on this PC; no
+  stutter when chunks with trees come into view.
+- **Saved and sent:** a chunk holding a tree at most about twice today's size on disk and over the network.
+- **Daily life:** a tree growing, shedding or dying changes only the cells that changed (as today), with no stutter.
+
+The ways to get there, used as the measurements say: each tree worked out once and kept; whole wood cells as plain
+blocks with no data box; faces between cells hidden and flat faces merged into bigger ones; part-filled cells worked
+out from the tree book instead of kept in data boxes; the finest twigs drawn as flat strips. Measured in step 4 against
+the old trees, and again over the whole savanna in step 10.
+
 ## Sources (kept in the project 2026-11-30)
 
 - Neon's final page `references/workshop/acacias/savanna_complete_final_viewer.html` (byte for byte the one in Neon's own
@@ -220,9 +238,10 @@ beside the viewer.
 **Done when** the film matches the viewer.
 
 ### Step 4: collision, light, the measuring
-Collision from the cubes (kept per cell), light fixed, then measured on 30 grown trees: block entities a chunk, save
-size, chunk drawing time, frames per second on this PC.
-**Done when** the numbers are within budget (or the other way is chosen and redone).
+Collision from the cubes (kept per cell), light fixed, then measured against today's trees ("The goal" above): new
+land made while flying through it, a grove of 30 grown trees (frames per second, chunk drawing time), block entities a
+chunk, save and network size.
+**Done when** every number meets the goal (or the next way to lighten it is built and measured again).
 
 ### Step 5: leaves, wisps, thorns, pods
 Leaf tone at draw time, the umbrella's fringe, the camel's slab-leaves, wisps, thorns and pods, the thorny prick.
@@ -252,7 +271,8 @@ Fire and lightning (burnt lives, scorched leaves). Matabele `RaidGround` and `wo
 **Done when** `termitefood`, `mound`, `raids`, `soldiers` pass and a film shows a fallen log eaten.
 
 ### Step 10: new land, balance, the full check
-New land puts the new trees (`GiantTreeStructure`, the young trees, `NewLandMounds`); balance written up (spacing
+New land puts the new trees (`GiantTreeStructure`, the young trees, `NewLandMounds`); the goal's numbers measured
+again over the whole savanna; balance written up (spacing
 against the smaller trees, shade, termite food per area against today's, raid feeding spots, eagle trees per form, lion
 dens); a 2-day soak and a full run; the old shape makers removed. Notes: `docs/DESIGN.md`, `docs/LIVING-THINGS.md`,
 `docs/HISTORY.md`.
