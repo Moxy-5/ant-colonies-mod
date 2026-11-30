@@ -916,6 +916,11 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         return turnHand.heading(walkingOn ? walk : null, clips(), getScale(), stride, before);
     }
 
+    @Override
+    public double drawnAhead() {
+        return measures.drawAheadPx() * getScale() / 16.0;
+    }
+
     // --- its mood ----------------------------------------------------------------------------------------------------------
 
     /** Its mood now (synced): the face its face layer shows. */
@@ -987,7 +992,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             setHoldSpot(-1);
         }
         chain.place();
-        double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
+        double moved = Math.abs(com.antcolonies.entity.body.Turns.forward(this));   // (along its heading: its turns swing its box, BUGS 528)
         Gaits.Gait fastest = gaits.order().get(gaits.order().size() - 1);
         if (moved > 0.004 && Gaits.perSize(moved, getScale()) <= fastest.madeFor() * fastest.max()) {
             // a start from standing takes its real first move: a stride kept from the last run would draw its first ticks
@@ -1345,6 +1350,11 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         return turns;
     }
 
+    /** How far to turn its drawing from its drawn heading this frame so it faces as its turn clip has turned it (degrees; 0: none). */
+    public double turnCorrection() {
+        return turnHand == null ? 0.0 : turnHand.correction();
+    }
+
     /** Whether this frame draws its walk's own loop (drawing only; asked by its model after the clips are picked). */
     public boolean onWalkLoop() {
         return onWalkLoop;
@@ -1362,6 +1372,9 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         AnimationController<LionEntity> player = state.getController();
         player.setAnimationSpeed(1.0);
         player.transitionLength(turnHand == null ? BLEND : turnHand.blend(tickCount, BLEND));   // (out of a played-out turn: one tick)
+        if (turnHand != null) {
+            turnHand.frame();
+        }
         Component film = getCustomName();
         if (film != null && film.getString().startsWith("film:")) {
             String clip = film.getString().startsWith("film:face:") ? "idle" : film.getString().substring(5);
@@ -1405,7 +1418,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             if (turnHand != null && turns.of(walk.clip()) != null) {
                 // a sharp turn at a walk: the server's turn clip, entered nearest where this screen's walk is; at its end
                 // the walk goes on from its start, the same pose (the Motion Studio phase 3, part C step 5)
-                String turnClip = turnHand.drawn(clips(), player, g -> gaits.of(g).at(getScale()).rate(s), tickCount);
+                String turnClip = turnHand.drawn(clips(), player, g -> gaits.of(g).at(getScale()).rate(s), tickCount,
+                        Mth.rotLerp(state.getPartialTick(), yBodyRotO, yBodyRot));
                 if (turnClip != null) {
                     player.setAnimationSpeed(walk.rate(s));
                     return state.setAndContinue(clips().anim(turnClip));

@@ -896,7 +896,7 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
     public void tick() {
         super.tick();
         chain.place();
-        double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
+        double moved = Math.abs(com.antcolonies.entity.body.Turns.forward(this));   // (along its heading: its turns swing its box, BUGS 528)
         if (moved > 0.004) {
             // a start from standing takes its real first move: a stride kept from the last run would draw its first ticks
             // on a faster gait's legs (BUGS 486)
@@ -1286,6 +1286,11 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         return turnHand.turns();
     }
 
+    /** How far to turn its drawing from its drawn heading this frame so it faces as its turn clip has turned it (degrees; 0: none). */
+    public double turnCorrection() {
+        return turnHand.correction();
+    }
+
     /** Whether this frame draws the own loop of a gait with turn clips (drawing only; asked by its model after the clips). */
     public boolean onTurnLoop() {
         return bowGait != null;
@@ -1312,6 +1317,11 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         return turnHand.heading(gait, clips(), getScale(), stride, before);
     }
 
+    @Override
+    public double drawnAhead() {
+        return DRAW_AHEAD_PX * MODEL_SCALE * getScale() / 16.0;
+    }
+
     /**
      * How fast its looping clips play (idle, lying, the moods): 0.92 to 1.08 of their speed, fixed for each buffalo from its
      * id, so a herd does not breathe and flick its ears in step.
@@ -1326,6 +1336,7 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         AnimationController<BuffaloEntity> player = state.getController();
         player.setAnimationSpeed(1.0);
         player.transitionLength(turnHand.blend(tickCount, BLEND));     // (out of a played-out turn: one tick)
+        turnHand.frame();
         Component film = getCustomName();
         if (film != null && film.getString().startsWith("film:")) {
             return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film.getString().substring(5), c -> RawAnimation.begin().thenLoop(c)));
@@ -1359,7 +1370,8 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
             double s = Gaits.perSize(stride, getScale());
             // a sharp turn at a walk or a trot: the server's turn clip, entered nearest where this screen's stride is; at
             // its end the gait goes on from its start, the same pose
-            String turnClip = turnHand.drawn(clips(), player, g -> gaits.of(g).rate(s), tickCount);
+            String turnClip = turnHand.drawn(clips(), player, g -> gaits.of(g).rate(s), tickCount,
+                    Mth.rotLerp(state.getPartialTick(), yBodyRotO, yBodyRot));
             if (turnClip != null) {
                 player.setAnimationSpeed(gaits.of(turnHand.turns().ofClip(turnClip).gait()).rate(s));
                 return state.setAndContinue(clips().anim(turnClip));

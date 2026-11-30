@@ -78,6 +78,7 @@ public class LionModel extends DefaultedEntityGeoModel<LionEntity> {
         LionEntity.Measures m = lion.measures;
         new StandTilt(m.feetPx(), m.feetPx(), m.feetOutPx(), m.drawAheadPx(), 30.0).place(lion, lion.drawn, getAnimationProcessor().getBone("root"), scale, x, y, z, yaw, pt,
                 lion.isPassenger());     // on its prey (holding it, feeding on it): set on the prey's spot, drawn level (R12-71)
+        BowDraw.turnBone(getAnimationProcessor().getBone("root"), -lion.turnCorrection());   // a turn clip's own heading, about its origin (BUGS 528)
         Map<String, Double> bow = BowDraw.gains(this, getModelResource(lion), lion.turns() == null ? null : lion.turns().bow());
         double curve = bow.isEmpty() ? 0.0 : lion.bowed.update(lion, pt, lion.onWalkLoop(), lion.turnSharpest(), scale);
         head(lion, scale, pt, x, z, yaw, curve * bow.getOrDefault("neck", 0.0));

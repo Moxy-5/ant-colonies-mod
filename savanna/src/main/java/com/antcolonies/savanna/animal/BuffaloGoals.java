@@ -1352,7 +1352,9 @@ public final class BuffaloGoals {
         /** WATCH: it stands and faces the player (or a passing lion); ends when they are no longer noticed or at {@link #WATCH_TICKS}. */
         private void watch() {
             if (target instanceof LionEntity lion) {
-                if (!lion.isAlive() || b.distanceTo(lion) > LION_WATCH + 2.0 || ticks > WATCH_TICKS) {
+                // one watch for the whole walk past (BUGS 530: timed out mid-pass it began again at once, its last stamp
+                // forgotten, and stamped again before she came nearer); a lion that stops is watched WATCH_TICKS
+                if (!lion.isAlive() || b.distanceTo(lion) > LION_WATCH + 2.0 || ticks > WATCH_TICKS && !lion.walking()) {
                     end();
                     return;
                 }

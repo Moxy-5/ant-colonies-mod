@@ -70,6 +70,7 @@ public class BuffaloModel extends DefaultedEntityGeoModel<BuffaloEntity> {
         float yaw = Mth.rotLerp(pt, buffalo.yBodyRotO, buffalo.yBodyRot);
         double scale = BuffaloEntity.MODEL_SCALE * buffalo.getScale();
         TILT.place(buffalo, buffalo.drawn, getAnimationProcessor().getBone("root"), scale, x, y, z, yaw, pt, buffalo.held());
+        BowDraw.turnBone(getAnimationProcessor().getBone("root"), -buffalo.turnCorrection());   // a turn clip's own heading, about its origin (BUGS 528)
         eyes(buffalo, scale, pt, x, z, yaw);
         java.util.Map<String, Double> bow = BuffaloEntity.calfBody(buffalo.getScale()) ? java.util.Map.of()
                 : BowDraw.gains(this, getModelResource(buffalo), buffalo.turns().bow());
