@@ -189,7 +189,20 @@ Measured in step 4 against the old trees, and again over the whole savanna in st
    fungus are drawn on the cell (in its recipe) instead of as blocks at its edge; the eagle stands on the cubes' real
    top, on a perch and at the nest.
 6. **Termite food by wood volume:** a dead cell gives 32 pieces times its wood (in blocks), through a neutral food
-   socket; the dead-wood call counts wood volume, not blocks (numbers settled in step 1 from the measured logs).
+   socket; the dead-wood call counts wood volume, not blocks. **Measured in step 1 (2026-11-30), the number not yet
+   settled:** a new dead tree holds far less wood than today's "Huge" ones (half as tall, half the trunk). Today
+   (`TreeShapes`, 9 seeds, dead at ancient age as most are): umbrella snag 1,179 to 1,678 dead wood blocks (food 35,500
+   to 50,500), fallen 618 to 954 (19,200 to 30,000); camel snag 810 to 1,147 (25,700 to 36,500), fallen 386 to 516
+   (12,100 to 16,300). The page now (dead stages drawn from grown): umbrella snag 201 to 262 blocks of wood (food 6,400
+   to 8,400 at 32 a block), fallen 73 to 93 (2,300 to 3,000); camel snag 358 to 451 (11,500 to 14,400), fallen 130 to
+   186 (4,200 to 6,000). So at 32 a block a dead umbrella gives about a sixth to a tenth of today's food, a camel about
+   a third to a half; counting part-filled cells as whole blocks would give two to three and a half times the
+   volume's food. The
+   numbers move once Neon's fix 3 draws the dead from the age the tree died at (an ancient tree has 349 to 646 blocks of
+   wood living). **A call for the user before step 9** (it changes how fast mounds grow and where Matabele raid): my
+   pick, keep a dead tree's food about today's by raising the pieces a block of wood gives, one number for both kinds,
+   set from the measures after fix 3 and checked in step 10's soak; the other way is to let termites have less wood and
+   lean more on grass.
 7. **Leaf tone worked out when the chunk is drawn** from the neighbouring cells (as the page does, 1246-1248), not
    stored; scorched kept as today. A leaf hides its sides against another leaf, as the page does ("The goal"). Wisps as plain blocks (crossed planes in four model files turned 0, 22.5, 45, 67.5
    degrees, picked at random by the blockstate with the four quarter turns: 16 turns, no code); camel leaves as
@@ -262,6 +275,12 @@ itself (`check.js`, "Neon's part"): cubes lost or moved from one day to the next
 (fix 1), the nest anchor (fix 2), each dead cell's wood volume (the food numbers, pick 6). `weigh.js` (made
 2026-11-30) weighs the trees as the game would hold them ("The goal").
 **Done when** the dump is in, its counts match the page's own, and the faults and `check.js` are in Neon's hands.
+**Done (2026-11-30, `claude/acacia-step1`):** `harness.js` now finds the page's code by markers (it loads Neon's edited
+pages) and hooks the stage settings, leaf tones, wisps, thorns and pods; `tree.js` (shared: growing a stage or a game
+day, the measures), `dump.js` (18 files, 5.1 MB, every file read back and matched: wood faces at every stage equal the
+page's own, every day rebuilt from the changes, day 30 equal to the grown stage and day 130 to the ancient), `check.js`
+(about 1.5 minutes). Findings, all 18 trees failing fixes 1 to 3: `docs/handoff/acacia_checks.md`, and the food
+numbers under pick 6.
 
 ### Step 2: the shape in Java (no blocks yet)
 A new package `tree/acacia/`: `AcaciaSkeleton` (`generateSkeleton`), `AcaciaStamp` (`stampTree`, `makeVoxelGrid`, the
@@ -351,5 +370,6 @@ told to make a new world.
 - **The growing rule:** the page loses and moves wood day to day (Neon's fix 3, the biggest); a cell changing its cubes
   means a block entity update a day per cell that changes (small).
 - **Termite balance:** the new fallen log is a hollow tube about 7.5 to 15 blocks long (`max(7.5, 1.15 * forkY)`) and
-  as thick as the fork, the trunk about half as thick as the 2026-10-18 pick; how its food compares with today's fallen
-  giant is counted in step 1 and balanced in step 9.
+  as thick as the fork, the trunk about half as thick as the 2026-10-18 pick; counted in step 1 (pick 6): at 32 a
+  block a dead umbrella gives a sixth to a tenth of today's food, a camel a third to a half. The user's call
+  before step 9; fewer and smaller dead trees also mean fewer by-day feeding spots for the Matabele to raid.
