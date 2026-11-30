@@ -57,6 +57,8 @@
   "jaw": "jaw",
   "tongue_base": "tongue_base",
   "tongue_fork": "tongue_fork",
+  "tongue_tip_left": "tongue_tip_left",
+  "tongue_tip_right": "tongue_tip_right",
   "body_2": "body_2",
   "body_3": "body_3",
   "body_4": "body_4",
@@ -210,13 +212,22 @@
   ],
   "hidden_at_rest": [
    "tongue_base",
-   "tongue_fork"
+   "tongue_fork",
+   "tongue_tip_left",
+   "tongue_tip_right"
   ],
   "jaw": {
    "bone": "jaw",
    "flag_below": -0.5
   },
   "reach": [
+   {
+    "clip": "tongue_flick",
+    "bone": "tongue_tip_left",
+    "past_z": -64.0,
+    "past_label": "snout",
+    "label": "forked tongue"
+   },
    {
     "clip": "tongue_flick",
     "bone": "tongue_fork",

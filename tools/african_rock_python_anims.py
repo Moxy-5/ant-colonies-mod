@@ -57,6 +57,8 @@ def _empty_pose():
         "jaw": {"rotation": [0.0, 0.0, 0.0]},
         "tongue_base": {"position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0]},
         "tongue_fork": {"rotation": [0.0, 0.0, 0.0]},
+        "tongue_tip_left": {"rotation": [0.0, 0.0, 0.0]},
+        "tongue_tip_right": {"rotation": [0.0, 0.0, 0.0]},
         "brow_left": {"rotation": [0.0, 0.0, 0.0]},
         "brow_right": {"rotation": [0.0, 0.0, 0.0]},
         "pupil_left": {"scale": [1.0, 1.0, 1.0]},
@@ -82,20 +84,47 @@ def _lerp_pose(pa, pb, f):
     return out
 
 
-def _apply_tongue_flick(p, t, start, dur=0.68, reach=6.8, beats=3):
+def _apply_tongue_flick(p, t, start, dur=0.58, reach=6.8, beats=2.5, pitch_bias=0.0):
+    """Real Python sebae chemosensory tongue flick:
+      - Razor-fast dart out (~0.08 s) with fork tips pinched narrow through the rostral notch
+      - Wide downward-first ground-taste dip + crisp upward sky-snatch arcs with phase-lagged
+        S-wave whip (tongue_base -> tongue_fork -> tongue_tip_left/right)
+      - Live stereo fork splay (+26..33 deg V-spread at peak extension, zipping shut on retract!)
+      - Lightning-fast snap retract (~0.08 s) cleanly back inside the glottis sheath."""
     if t < start or t > start + dur:
         return
     u = (t - start) / dur
-    if u < 0.22:
-        ext = ease(u / 0.22)
-    elif u < 0.78:
-        ext = 1.0
+    if u < 0.14:
+        ext = ease(u / 0.14)
+    elif u < 0.85:
+        v_hold = (u - 0.14) / 0.71
+        ext = 1.0 - 0.06 * (0.5 - 0.5 * math.cos(v_hold * 2.0 * math.pi))
     else:
-        ext = 1.0 - ease((u - 0.78) / 0.22)
-    flutter = math.sin(u * math.pi * 2.0 * beats) * (0.35 + 0.65 * ext)
+        ext = 1.0 - ease((u - 0.85) / 0.15)
+
+    # Smooth envelope so whip & fork splay are strictly 0 while passing through the narrow rostral notch!
+    env = smooth(u / 0.17) * smooth((1.0 - u) / 0.16)
+    v = max(0.0, min(1.0, (u - 0.10) / 0.80))
+    ang = v * 2.0 * math.pi * beats
+
+    # Phase-lagged flexible whip wave (+rx dips downward to taste ground scent, -rx whips up above snout!)
+    w_base = math.sin(ang)
+    w_fork = math.sin(ang - 0.65)
+    w_tip  = math.sin(ang - 1.25)
+
+    # Slight downward dip on lifted head (or pitch_bias upward when head rests near grass -> 0.0 px ground clip!)
+    dip_bias = (3.5 + pitch_bias) * math.sin(v * math.pi)
+    yaw_weave = math.sin(v * 2.0 * math.pi) * 8.5 * env
+
+    # Live stereo V-fork splay: tips spread wide (+25..32 deg on top of bind +/-9 deg) then zip shut!
+    splay = (25.0 + 7.0 * math.sin(ang + 0.35)) * env
+    tip_curl = (w_tip * 18.0) * env
+
     p["tongue_base"]["position"] = [0.0, 0.0, -reach * ext]
-    p["tongue_base"]["rotation"] = [flutter * 10.0 * ext, 0.0, 0.0]
-    p["tongue_fork"]["rotation"] = [flutter * 24.0 * ext, math.sin(u * math.pi * 3.0) * 6.0 * ext, 0.0]
+    p["tongue_base"]["rotation"] = [(w_base * 12.0 + dip_bias * 0.45) * env, yaw_weave * 0.25, 0.0]
+    p["tongue_fork"]["rotation"] = [(w_fork * 30.0 + dip_bias * 0.55) * env, yaw_weave * 0.75, 0.0]
+    p["tongue_tip_left"]["rotation"] = [tip_curl, splay, 0.0]
+    p["tongue_tip_right"]["rotation"] = [tip_curl, -splay, 0.0]
 
 
 def _set_eyes(p, dilate=1.0, brow_pitch=0.0, brow_roll=0.0):
@@ -373,7 +402,8 @@ def _make_slither_clip(length, alpha_deg, wavelength, steps=32, head_lift=1.0,
 
         _set_eyes(p, dilate=pupil_dilate, brow_pitch=brow_pitch)
         if flick_at is not None:
-            _apply_tongue_flick(p, t, flick_at, dur=0.55, reach=6.2, beats=2)
+            _apply_tongue_flick(p, t, flick_at, dur=0.58, reach=6.2, beats=2.0,
+                                pitch_bias=-14.0 if head_lift < 0.8 else -6.0)
         return p
 
     c = build_clip(length, pose_at, steps, loop=True)
@@ -477,7 +507,7 @@ def _coil_rest_pose(fk, ph=0.0, t=0.0, with_flick=True, lift=1.0):
     )
     _set_eyes(p, dilate=0.90 + 0.14 * (0.5 + 0.5 * scan))
     if with_flick:
-        _apply_tongue_flick(p, t, start=2.35, dur=0.72, reach=6.4, beats=3)
+        _apply_tongue_flick(p, t, start=2.35, dur=0.64, reach=6.4, beats=2.5)
     fk.ground(p, target_y=0.02)
     return p
 
@@ -654,6 +684,161 @@ _TURRET_BASE_BACK, _TURRET_BASE_FWD = _turret_ring_geometry(rise_f=1.0)
 _TURRET_FLAT_BACK, _TURRET_FLAT_FWD = _turret_ring_geometry(rise_f=0.0)
 
 
+def _extract_horiz_plan(back_pts):
+    """Extracts exact (p0_xz, lead_yaw, local_dyaws, ys) from any 3D back-chain so horizontal yaw
+    interpolation reconstructs exact 3D chords with rear segments 100% locked flat on y = 2.852!"""
+    seg_yaws = [
+        math.degrees(math.atan2(back_pts[i + 1][0] - back_pts[i][0],
+                                back_pts[i + 1][2] - back_pts[i][2]))
+        for i in range(len(BACK_CHORDS))
+    ]
+    lead = seg_yaws[0]
+    dyaws = [_wrap180(seg_yaws[i + 1] - seg_yaws[i]) for i in range(len(seg_yaws) - 1)]
+    ys = [q[1] for q in back_pts]
+    return (back_pts[0][0], back_pts[0][2]), lead, dyaws, ys
+
+
+def _idle_3d_points():
+    """Exact 3D spine & forward-neck points of _idle_base_pose() for seamless bit-for-bit turret blending."""
+    s = serpenoid_slither(0.0, BACK_CHORDS, alpha_deg=32.0, wavelength=72.0)
+    dx, _, dz = s["root_offset"]
+    lead = s["lead_yaw"]
+    p0 = [BODY1_REST_PIV[0] + dx, BODY1_REST_PIV[1], BODY1_REST_PIV[2] + dz]
+    back = [list(p0)]
+    cum = lead
+    for i, L in enumerate(BACK_CHORDS):
+        if i > 0:
+            cum += s["local_yaws"][i - 1]
+        r = math.radians(cum)
+        prev = back[-1]
+        back.append([prev[0] + math.sin(r) * L, BODY1_REST_PIV[1], prev[2] + math.cos(r) * L])
+    # Forward neck points of idle0 (neck_2=-4 deg, neck_1=-2 deg, extending toward -Z)
+    fwd = [list(p0)]
+    cur_y = p0[1]
+    cur_yaw = lead
+    # Exact idle0 forward pitches: neck_2 = -4 deg (lifts +y), neck_1 = -6 deg total, head base = 0 deg
+    n_yaws = [lead * 0.56, lead * 0.20, 0.0]
+    n_ups = [4.0, 6.0, 0.0]
+    for L, ny, nu in zip(FWD_CHORDS, n_yaws, n_ups):
+        prev = fwd[-1]
+        ry = math.radians(ny)
+        ru = math.radians(nu)
+        ch = math.cos(ru) * L
+        fwd.append([prev[0] - math.sin(ry) * ch, prev[1] + math.sin(ru) * L, prev[2] - math.cos(ry) * ch])
+    return back, fwd
+
+
+_IDLE_BACK_PTS, _IDLE_FWD_PTS = _idle_3d_points()
+_IDLE_PLAN = _extract_horiz_plan(_IDLE_BACK_PTS)
+_TURRET_PLAN = _extract_horiz_plan(_TURRET_BASE_BACK)
+_IDLE_FWD_REL = [vsub(q, _IDLE_FWD_PTS[0]) for q in _IDLE_FWD_PTS]
+_TURRET_FWD_REL = [vsub(q, _TURRET_BASE_FWD[0]) for q in _TURRET_BASE_FWD]
+
+
+def _turret_transition_pose(fk, coil_f, rise_f):
+    """Unified decoupled defensive turret solver parameterized by:
+      - coil_f in [0, 1]: 0 = relaxed idle S-curve, 1 = tight coiled fortress ring
+      - rise_f in [0, 1]: 0 = head/shoulders low on ground, 1 = head & S-neck reared high watching -Z!
+    Mathematically guarantees body_8..tail_8 remain 100% FLAT on y = 2.852 (ZERO floating!) for ALL
+    combinations of (coil_f, rise_f), while keeping the raised head locked onto the threat (-Z)!"""
+    (ix0, iz0), ilead, idyaws, iys = _IDLE_PLAN
+    (tx0, tz0), tlead, tdyaws, tys = _TURRET_PLAN
+
+    # Smoothly interpolate vertical rise ONLY on forebody (body_1..body_7); body_8..tail_8 ALWAYS flat at 2.852!
+    ys = [iys[i] + (tys[i] - iys[i]) * rise_f for i in range(len(tys))]
+
+    # Smoothly interpolate horizontal root position and segment-by-segment horizontal curvature!
+    p0x = ix0 + (tx0 - ix0) * coil_f
+    p0z = iz0 + (tz0 - iz0) * coil_f
+    lead = ilead + _wrap180(tlead - ilead) * coil_f
+
+    back_pts = [[p0x, ys[0], p0z]]
+    cum = lead
+    for i, L in enumerate(BACK_CHORDS):
+        if i > 0:
+            dy = idyaws[i - 1] + (tdyaws[i - 1] - idyaws[i - 1]) * coil_f
+            cum += dy
+        dv = ys[i + 1] - ys[i]
+        hl = math.sqrt(max(1e-4, L * L - dv * dv))
+        r = math.radians(cum)
+        prev = back_pts[-1]
+        back_pts.append([prev[0] + math.sin(r) * hl, ys[i + 1], prev[2] + math.cos(r) * hl])
+
+    # Forward neck extends smoothly from back_pts[0], lifting by rise_f & aligning horizontally by coil_f!
+    fwd_raw = [list(back_pts[0])]
+    for j in range(1, len(FWD_CHORDS) + 1):
+        ir = _IDLE_FWD_REL[j]
+        tr = _TURRET_FWD_REL[j]
+        rx = ir[0] + (tr[0] - ir[0]) * coil_f
+        ry = ir[1] + (tr[1] - ir[1]) * rise_f
+        rz = ir[2] + (tr[2] - ir[2]) * coil_f
+        fwd_raw.append([back_pts[0][0] + rx, back_pts[0][1] + ry, back_pts[0][2] + rz])
+    fwd_pts = [fwd_raw[0]]
+    for j, L in enumerate(FWD_CHORDS):
+        d = vsub(fwd_raw[j + 1], fwd_pts[-1])
+        dl = vlen(d) or 1e-6
+        fwd_pts.append([fwd_pts[-1][k] + d[k] * (L / dl) for k in range(3)])
+
+    p = _empty_pose()
+    # Head stays locked forward watching the approaching threat (-Z) throughout the ENTIRE transition!
+    _apply_upright_3d_pose(
+        p, back_pts, fwd_pts,
+        head_dir=[0.0, -0.04 * rise_f, -1.0],
+        head_pitch_add=-2.0 * rise_f * (1.0 - coil_f),
+    )
+    _set_eyes(p, dilate=1.0 + 0.60 * rise_f, brow_pitch=6.5 * rise_f, brow_roll=4.5 * rise_f)
+    fk.ground(p, target_y=0.02)
+    return p
+
+
+def _make_turret_in_clip(fk, idle0, turret0, length=2.0, steps=44):
+    """Defensive Head-First Coiling:
+      - Head & shoulders rear UP FIRST (0..0.38) locking eyes on the approaching threat (-Z)!
+      - While the raised head stays high & watchful, the body & tail slide smoothly underneath
+        into the 100% ground-glued defensive fortress ring (0.18..1.0)!"""
+    def pose_at(t):
+        u = t / length
+        if u <= 0.0:
+            return idle0
+        if u >= 1.0:
+            return turret0
+        # Head rears up FIRST (fast responsive defensive lift!), finishes gently into full turret height
+        rise_f = ease(min(1.0, u / 0.42)) * 0.90 + ease(u) * 0.10
+        # Body begins coiling slightly after head lifts so the head clearly leads defensively!
+        coil_f = ease(max(0.0, (u - 0.14) / 0.86))
+        p = _turret_transition_pose(fk, coil_f, rise_f)
+        # Subtle protective threat hiss crack mid-coil as it settles into fortress stance
+        hiss_peek = pulse(t, 0.45, 0.25, 0.35, 0.35)
+        p["jaw"]["rotation"] = [14.0 * hiss_peek, 0.0, 0.0]
+        return p
+
+    return build_clip(length, pose_at, steps, loop=False)
+
+
+def _make_turret_out_clip(fk, idle0, turret0, length=2.0, steps=44):
+    """Watchful Defensive Retreat:
+      - Raised defensive head STAYS UP watching the threat while the tail & rear body smoothly
+        uncurl flat along the ground behind it (0..0.72) — NEVER drops into a flat coil first!
+      - Once the body has unspooled back into the relaxed S-curve, the head smoothly lowers
+        down into idle (0.62..1.0)."""
+    def pose_at(t):
+        u = t / length
+        if u <= 0.0:
+            return turret0
+        if u >= 1.0:
+            return idle0
+        # Rear body & tail unspool smoothly along the ground FIRST while head stays raised & watchful!
+        coil_f = 1.0 - ease(min(1.0, u / 0.76))
+        # Head stays high (1.0 -> 0.85) watching threat during uncoil, then lowers smoothly once safe!
+        if u < 0.60:
+            rise_f = 1.0 - 0.15 * ease(u / 0.60)
+        else:
+            rise_f = 0.85 * (1.0 - ease((u - 0.60) / 0.40))
+        return _turret_transition_pose(fk, coil_f, rise_f)
+
+    return build_clip(length, pose_at, steps, loop=False)
+
+
 def _alert_turret_pose(fk, ph=0.0, t=0.0, with_hiss=True, rise_f=1.0):
     """Coiled fortress turret threat (100% grounded ring, rock-still tail, hypnotic turret weave + hiss)."""
     if rise_f < 0.999:
@@ -754,7 +939,7 @@ def _make_two_phase_out(fk, flat_end_pose, flat_mid_pose, lift_pose_fn,
 # ---------------------------------------------------------------------------
 # Rest, Sense, Strike, Yawn & Death Clips
 # ---------------------------------------------------------------------------
-def _make_idle_clip(length=4.0, steps=40):
+def _make_idle_clip(length=4.0, steps=64):
     def pose_at(t):
         ph = (t / length) % 1.0
         p = _idle_base_pose()
@@ -763,25 +948,25 @@ def _make_idle_clip(length=4.0, steps=40):
         p["head"]["rotation"][0] += math.sin(ph * 4.0 * math.pi) * 1.2
         p["neck_1"]["rotation"][1] += scan * 2.5
         _set_eyes(p, dilate=1.0 + 0.12 * math.sin(ph * 2.0 * math.pi))
-        _apply_tongue_flick(p, t, start=1.55, dur=0.70, reach=6.6, beats=3)
+        _apply_tongue_flick(p, t, start=1.55, dur=0.62, reach=6.4, beats=2.5, pitch_bias=-16.0)
         return p
 
     return build_clip(length, pose_at, steps, loop=True)
 
 
-def _make_tongue_flick_clip(length=1.1, steps=24):
+def _make_tongue_flick_clip(length=0.95, steps=38):
     def pose_at(t):
         u = t / length
         p = _idle_base_pose()
-        lift = pulse(t, 0.05, 0.22, 0.55, 0.25)
+        lift = pulse(t, 0.04, 0.18, 0.50, 0.22)
         tilt = math.sin(u * math.pi * 2.0) * lift
-        p["neck_2"]["rotation"][0] -= 6.5 * lift
-        p["neck_1"]["rotation"][0] -= 5.0 * lift
-        p["head"]["rotation"][0] += 9.5 * lift
-        p["head"]["rotation"][1] += tilt * 6.5
+        p["neck_2"]["rotation"][0] -= 6.0 * lift
+        p["neck_1"]["rotation"][0] -= 4.5 * lift
+        p["head"]["rotation"][0] += 8.5 * lift
+        p["head"]["rotation"][1] += tilt * 6.0
         p["head"]["rotation"][2] += tilt * 4.0
-        _set_eyes(p, dilate=1.15 * lift + (1.0 - lift))
-        _apply_tongue_flick(p, t, start=0.16, dur=0.74, reach=7.2, beats=3)
+        _set_eyes(p, dilate=1.18 * lift + (1.0 - lift))
+        _apply_tongue_flick(p, t, start=0.14, dur=0.62, reach=7.0, beats=2.5)
         return p
 
     return build_clip(length, pose_at, steps, loop=False)
@@ -870,9 +1055,11 @@ def _make_death_clip(fk, length=1.8, steps=30):
         p["head"]["rotation"][1] += 14.0 * slump
         p["head"]["rotation"][2] = 24.0 * slump
         p["jaw"]["rotation"] = [28.0 * spasm + 16.0 * slump, 0.0, 0.0]
-        p["tongue_base"]["position"] = [0.0, 0.0, -4.0 * slump]
-        p["tongue_base"]["rotation"] = [10.0 * slump, 6.0 * slump, 0.0]
-        p["tongue_fork"]["rotation"] = [14.0 * slump, 8.0 * slump, 0.0]
+        p["tongue_base"]["position"] = [0.0, 0.0, -4.4 * slump]
+        p["tongue_base"]["rotation"] = [12.0 * slump, 6.0 * slump, 0.0]
+        p["tongue_fork"]["rotation"] = [18.0 * slump, 10.0 * slump, 0.0]
+        p["tongue_tip_left"]["rotation"] = [16.0 * slump, 16.0 * slump, 0.0]
+        p["tongue_tip_right"]["rotation"] = [20.0 * slump, -12.0 * slump, 0.0]
         _set_eyes(p, dilate=1.9 * slump + (1.0 - slump))
         fk.ground(p, target_y=0.02)
         return p
@@ -909,7 +1096,7 @@ def build_all_clips(bones):
         fk, idle0, coil_flat, lambda f: _coil_rest_pose(fk, 0.0, 0.0, False, lift=f),
         length=2.0, split=0.72, steps=40,
     )
-    clips["coil_rest"] = build_clip(4.8, lambda t: _coil_rest_pose(fk, (t / 4.8) % 1.0, t, True, 1.0), 40, loop=True)
+    clips["coil_rest"] = build_clip(4.8, lambda t: _coil_rest_pose(fk, (t / 4.8) % 1.0, t, True, 1.0), 64, loop=True)
     clips["coil_out"] = _make_two_phase_out(
         fk, idle0, coil_flat, lambda f: _coil_rest_pose(fk, 0.0, 0.0, False, lift=f),
         length=2.0, split=0.28, steps=40,
@@ -918,11 +1105,11 @@ def build_all_clips(bones):
 
     # Locomotion (3 serpenoid ground-track gaits + hydrodynamic surface swim)
     clips["slither"], speeds["slither"] = _make_slither_clip(
-        length=2.0, alpha_deg=38.0, wavelength=72.0, steps=32,
+        length=2.0, alpha_deg=38.0, wavelength=72.0, steps=44,
         head_lift=1.0, brow_pitch=0.0, pupil_dilate=1.0, flick_at=0.72,
     )
     clips["slither_prowl"], speeds["slither_prowl"] = _make_slither_clip(
-        length=2.8, alpha_deg=26.0, wavelength=72.0, steps=32,
+        length=2.8, alpha_deg=26.0, wavelength=72.0, steps=48,
         head_lift=0.55, brow_pitch=4.5, pupil_dilate=1.35, flick_at=1.20,
     )
     clips["slither_fast"], speeds["slither_fast"] = _make_slither_clip(
@@ -942,16 +1129,10 @@ def build_all_clips(bones):
         length=1.4, split=0.45, steps=32,
     )
 
-    # Threat 2 (Coiled Fortress): 2-Phase Ground-Glued Turret In/Out (ZERO floating!)
-    clips["alert_turret_in"] = _make_two_phase_in(
-        fk, idle0, turret_flat, lambda f: _alert_turret_pose(fk, 0.0, 0.0, False, rise_f=f),
-        length=2.2, split=0.60, steps=44,
-    )
+    # Threat 2 (Coiled Fortress): Head-First Defensive Turret In & Watchful Uncoil-First Turret Out!
+    clips["alert_turret_in"] = _make_turret_in_clip(fk, idle0, turret0, length=2.0, steps=44)
     clips["alert_turret"] = build_clip(3.0, lambda t: _alert_turret_pose(fk, (t / 3.0) % 1.0, t, True, 1.0), 38, loop=True)
-    clips["alert_turret_out"] = _make_two_phase_out(
-        fk, idle0, turret_flat, lambda f: _alert_turret_pose(fk, 0.0, 0.0, False, rise_f=f),
-        length=2.2, split=0.40, steps=44,
-    )
+    clips["alert_turret_out"] = _make_turret_out_clip(fk, idle0, turret0, length=2.0, steps=44)
 
     # Predation & jaw stretch (2-phase ground-glued constrict_in / constrict_out -> ZERO floating!)
     clips["strike_lunge"] = _make_strike_lunge_clip(fk)
@@ -1023,12 +1204,12 @@ def build_body_plan(bones, speeds):
             "walk_clips": ["slither", "slither_prowl", "slither_fast"],
             "body_bones": body_bones,
             "hide_in": ["head", "jaw"],
-            "hidden_at_rest": ["tongue_base", "tongue_fork"],
+            "hidden_at_rest": ["tongue_base", "tongue_fork", "tongue_tip_left", "tongue_tip_right"],
             "jaw": {"bone": "jaw", "flag_below": -0.5},
             "reach": [
                 {
                     "clip": "tongue_flick",
-                    "bone": "tongue_fork",
+                    "bone": "tongue_tip_left",
                     "past_z": -64.0,
                     "past_label": "snout",
                     "label": "forked tongue",

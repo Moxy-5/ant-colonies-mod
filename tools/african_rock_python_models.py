@@ -439,18 +439,28 @@ def build_head_bones(z_shift=-55.32, y_shift=-0.16):
                                        is_upper=False, angle_deg=30.0))
     out.append({"name": "jaw", "parent": "head", "pivot": jaw_piv, "cubes": jaw_cubes})
 
-    # 7. 2-Bone Forked Tongue (100% tucked inside closed mouth at rest; slides forward cleanly through rostral notch!)
-    tb_cubes = [cube([-0.24, hy(1.66), hz(-5.60)], [0.24, hy(1.88), hz(-2.30)], "tongue")]
-    out.append({"name": "tongue_base", "parent": "jaw", "pivot": [0.0, hy(1.76), hz(-2.35)], "cubes": tb_cubes})
+    # 7. Upgraded 4-Bone Sleek Forked Tongue (100% tucked inside closed mouth at rest; slides smoothly through rostral
+    #    notch with fluid phase-lagged S-whip & actively splaying dark plum-to-obsidian forked tips!)
+    tb_cubes = [cube([-0.14, hy(1.72), hz(-5.36)], [0.14, hy(1.84), hz(-2.36)], "tongue")]
+    out.append({"name": "tongue_base", "parent": "jaw", "pivot": [0.0, hy(1.77), hz(-2.35)], "cubes": tb_cubes})
 
-    tf_cubes = [
-        cube([-0.18, hy(1.68), hz(-6.75)], [0.18, hy(1.86), hz(-5.50)], "tongue"),
-        rot_cube([0.02, hy(1.69), hz(-7.88)], [0.24, hy(1.85), hz(-6.68)], "tongue",
-                 rotation=[0.0, 22.0, 0.0], pivot=[0.10, hy(1.77), hz(-6.70)]),
-        rot_cube([-0.24, hy(1.69), hz(-7.88)], [-0.02, hy(1.85), hz(-6.68)], "tongue",
-                 rotation=[0.0, -22.0, 0.0], pivot=[-0.10, hy(1.77), hz(-6.70)]),
-    ]
-    out.append({"name": "tongue_fork", "parent": "tongue_base", "pivot": [0.0, hy(1.76), hz(-5.55)], "cubes": tf_cubes})
+    tf_cubes = [cube([-0.10, hy(1.73), hz(-6.76)], [0.10, hy(1.83), hz(-5.30)], "tongue")]
+    out.append({"name": "tongue_fork", "parent": "tongue_base", "pivot": [0.0, hy(1.78), hz(-5.32)], "cubes": tf_cubes})
+
+    for s, side in ((1, "left"), (-1, "right")):
+        x0_a, x1_a = sorted((0.00, s * 0.09))
+        x0_b, x1_b = sorted((s * 0.015, s * 0.075))
+        tip_cubes = [
+            cube([x0_a, hy(1.74), hz(-7.52)], [x1_a, hy(1.82), hz(-6.70)], "tongue_tip"),
+            cube([x0_b, hy(1.75), hz(-8.12)], [x1_b, hy(1.81), hz(-7.48)], "tongue_tip"),
+        ]
+        out.append({
+            "name": f"tongue_tip_{side}",
+            "parent": "tongue_fork",
+            "pivot": [s * 0.035, hy(1.78), hz(-6.72)],
+            "rotation": [0.0, s * 9.0, 0.0],
+            "cubes": tip_cubes,
+        })
     return out
 
 
@@ -544,7 +554,8 @@ PLAIN_COLORS = {
     "gum_upper":        (224, 154, 148),  # B2 glowing pale-coral gum arches
     "gum_palatal":      (224, 154, 148),  # B2 palatal gum ridges
     "gum_lower":        (224, 154, 148),  # B2 lower coral gum arches
-    "tongue":           (194, 88, 92),    # forked dusty-rose tongue
+    "tongue":           (68, 24, 34),     # authentic dark velvet plum-wine python tongue shaft
+    "tongue_tip":       (20, 12, 17),     # glossy obsidian-black forked tips
     "tooth":            (252, 248, 238),  # bright recurved ivory python teeth
 }
 
@@ -787,7 +798,21 @@ def make_python_painter(look="adult"):
         if part == "mouth_deep":
             return PLAIN_COLORS["mouth_deep"]
         if part == "tongue":
-            return shade(PLAIN_COLORS["tongue"], 0.92 + 0.10 * smooth((-pz - 61.0) / 5.0))
+            # Authentic Python sebae tongue: warm dark mulberry-crimson inside mouth -> dark velvet plum toward fork!
+            hz_t = pz + 55.32
+            f_fwd = smooth((-hz_t - 3.0) / 3.8)
+            col = mix((122, 38, 48), (42, 18, 28), f_fwd)
+            if face == "up":
+                col = shade(col, 1.12)
+            return col
+        if part == "tongue_tip":
+            # Sleek glossy obsidian-plum fading to jet-black forked tips!
+            hz_t = pz + 55.32
+            f_tip = smooth((-hz_t - 6.7) / 1.4)
+            col = mix((34, 16, 24), (14, 10, 14), f_tip)
+            if face == "up":
+                col = shade(col, 1.16)
+            return col
 
         # Crisp Minecraft pixel-scale grain (quantized cleanly so edges look handcrafted voxel-art!)
         tile = _scale_noise(px, py, pz, 0.58)
