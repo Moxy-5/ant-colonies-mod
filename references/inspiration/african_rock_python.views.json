@@ -1,0 +1,15 @@
+{
+  "length_blocks": 8.0,
+  "views": {
+    "top":   {"box": [24, 408, 344, 437], "head": "left"},
+    "side":  {"box": [24, 438, 344, 466], "head": "left"},
+    "front": {"box": [368, 412, 434, 480]}
+  },
+  "angles": [
+    {"name": "Head Detail", "box": [6, 278, 240, 396], "yaw": 35, "pitch": 8},
+    {"name": "Open Mouth",  "box": [242, 278, 434, 396], "yaw": 40, "pitch": 4},
+    {"name": "Front Head",  "box": [364, 410, 440, 486], "yaw": 90, "pitch": 0},
+    {"name": "3/4 Head",    "box": [442, 410, 518, 486], "yaw": 48, "pitch": 12}
+  ],
+  "background_tolerance": 32
+}
