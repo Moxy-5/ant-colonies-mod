@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "state=single": {
+      "model": "antcolonies:block/eagle_egg_1"
+    },
+    "state=pair": {
+      "model": "antcolonies:block/eagle_egg_2"
+    },
+    "state=pipping": {
+      "model": "antcolonies:block/eagle_egg_pipping"
+    },
+    "state=hatched": {
+      "model": "antcolonies:block/eagle_egg_hatched"
+    }
+  }
+}
