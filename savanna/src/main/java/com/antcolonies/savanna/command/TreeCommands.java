@@ -62,7 +62,31 @@ public class TreeCommands {
                                 .executes(context -> doum(context.getSource(), StringArgumentType.getString(context, "age"), -1))
                                 .then(Commands.argument("seed", IntegerArgumentType.integer(1, 1_000_000))
                                         .executes(context -> doum(context.getSource(), StringArgumentType.getString(context, "age"),
+                                                IntegerArgumentType.getInteger(context, "seed"))))))
+                        // The eagle's nest, for looking (2026-11-30): a grown umbrella thorn where you stand with an
+                        // empty eagle nest of this stage (0 to 3) in its fork, where the world would put it; a seed picks
+                        // the tree (3, the game tests' tree, if none).
+                        .then(Commands.literal("eyrie").then(Commands.argument("stage", IntegerArgumentType.integer(0, 3))
+                                .executes(context -> eyrie(context.getSource(), IntegerArgumentType.getInteger(context, "stage"), 3))
+                                .then(Commands.argument("seed", IntegerArgumentType.integer(1, 1_000_000))
+                                        .executes(context -> eyrie(context.getSource(), IntegerArgumentType.getInteger(context, "stage"),
                                                 IntegerArgumentType.getInteger(context, "seed"))))))));
+    }
+
+    /** A grown umbrella thorn of this seed where the player stands, with an empty eagle nest of this stage in its fork. */
+    private static int eyrie(CommandSourceStack source, int stage, int seed) {
+        ServerLevel level = source.getLevel();
+        BlockPos foot = BlockPos.containing(source.getPosition());
+        var tree = com.antcolonies.savanna.worldgen.TreePlacer.placed("umbrella_thorn", seed, 1.0, TreeStage.LIVING);
+        com.antcolonies.savanna.worldgen.TreePlacer.place(level, tree, foot, tree.box(foot), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        BlockPos nest = com.antcolonies.savanna.worldgen.EagleNests.putEmpty(level, tree, foot, stage);
+        if (nest == null) {
+            source.sendFailure(Component.literal("An umbrella thorn, seed " + seed + ", with no place for a nest: try another seed."));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("An umbrella thorn, seed " + seed + ", its nest (stage " + stage + ") at "
+                + nest.getX() + " " + nest.getY() + " " + nest.getZ() + "."), false);
+        return 1;
     }
 
     /** Floodplain trees step 4: a fig of this age (the viewer's names) and seed (-1 at random) set down where the player stands. */

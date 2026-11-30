@@ -1,5 +1,8 @@
 # The martial eagle's nest and egg (planning, started 2026-11-29)
 
+**2026-11-30, the models: made from Neon's viewer by `tools/eagle_eyrie_model.py`** (BUGS 534: Neon's first export
+did not match its viewer); film `tools/film/eagle_eyrie_looks.film`.
+
 **2026-11-30: the look is made, by Neon** (`docs/handoff/martial_eagle_nest_and_chicks.md`, approved by the user,
 merged on `claude/neon-merge`), so steps 1 and 2 below are done another way: the nest is one block, `eagle_eyrie`
 (stages 0 to 3), whose model reaches a block past its cell on every side (up to 3 blocks across, 1.3 high; plain block
