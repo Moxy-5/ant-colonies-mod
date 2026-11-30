@@ -882,7 +882,8 @@ BOX_KIND = [('worker_ant', 'colony insect'), ('termite_', 'colony insect'), ('ma
             ('crocodile', 'large animal'), ('monitor', 'large animal'), ('hippo', 'large animal'),
             ('otter', 'medium animal'), ('bull_shark', 'large animal'),
             ('lion', 'large animal'), ('lioness', 'large animal'), ('lion_cub', 'medium animal'),
-            ('buffalo', 'large animal'), ('martial_eagle', 'large animal')]
+            ('buffalo', 'large animal'), ('martial_eagle', 'large animal'),
+            ('african_rock_python', 'large animal')]
 
 
 def box_kind(model):

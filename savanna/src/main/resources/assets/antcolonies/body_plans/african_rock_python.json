@@ -1,0 +1,315 @@
+{
+ "model": "african_rock_python",
+ "about": "African Rock Python (Python sebae) body plan (legless family; first snake). Base 1.0x = 8.0 blocks (128.0 px at 16 px = 1 block), Hero Heavy (~14.5:1) 28-segment constrictor scaling in-game from 4.0b (0.50x juvenile) through 6-9b (adults) up to 12.0b (1.50x ancient giant). Includes both approved threat postures: alert_hiss (open-ground S-coil feint) and alert_turret (coiled fortress).",
+ "family": "legless",
+ "root": "root",
+ "forebody": "body_1",
+ "head": {
+  "bone": "head",
+  "jaws": [
+   "jaw"
+  ]
+ },
+ "chain": [
+  "head",
+  "neck_1",
+  "neck_2",
+  "body_1",
+  "body_2",
+  "body_3",
+  "body_4",
+  "body_5",
+  "body_6",
+  "body_7",
+  "body_8",
+  "body_9",
+  "body_10",
+  "body_11",
+  "body_12",
+  "body_13",
+  "body_14",
+  "body_15",
+  "body_16",
+  "body_17",
+  "body_18",
+  "tail_1",
+  "tail_2",
+  "tail_3",
+  "tail_4",
+  "tail_5",
+  "tail_6",
+  "tail_7",
+  "tail_8"
+ ],
+ "legs": {},
+ "bones": {
+  "root": "root",
+  "body_1": "body_1",
+  "neck_2": "neck_2",
+  "neck_1": "neck_1",
+  "head": "head",
+  "brow_left": "brow_left",
+  "eye_left": "eye_left",
+  "pupil_left": "pupil_left",
+  "brow_right": "brow_right",
+  "eye_right": "eye_right",
+  "pupil_right": "pupil_right",
+  "jaw": "jaw",
+  "tongue_base": "tongue_base",
+  "tongue_fork": "tongue_fork",
+  "body_2": "body_2",
+  "body_3": "body_3",
+  "body_4": "body_4",
+  "body_5": "body_5",
+  "body_6": "body_6",
+  "body_7": "body_7",
+  "body_8": "body_8",
+  "body_9": "body_9",
+  "body_10": "body_10",
+  "body_11": "body_11",
+  "body_12": "body_12",
+  "body_13": "body_13",
+  "body_14": "body_14",
+  "body_15": "body_15",
+  "body_16": "body_16",
+  "body_17": "body_17",
+  "body_18": "body_18",
+  "tail_1": "tail_1",
+  "tail_2": "tail_2",
+  "tail_3": "tail_3",
+  "tail_4": "tail_4",
+  "tail_5": "tail_5",
+  "tail_6": "tail_6",
+  "tail_7": "tail_7",
+  "tail_8": "tail_8"
+ },
+ "postures": {
+  "about": "Posture state machine (ClipMap): 2-phase ground-glued transitions across coiled, open hiss-feint, turret coil, and constriction.",
+  "standing": {
+   "hold": "idle"
+  },
+  "coiled": {
+   "hold": "coil_rest",
+   "down": "coil_in",
+   "up": [
+    "coil_out"
+   ]
+  },
+  "alert_hiss": {
+   "hold": "alert_hiss",
+   "down": "alert_hiss_in",
+   "up": [
+    "alert_hiss_out"
+   ]
+  },
+  "alert_turret": {
+   "hold": "alert_turret",
+   "down": "alert_turret_in",
+   "up": [
+    "alert_turret_out"
+   ]
+  },
+  "constricting": {
+   "hold": "constrict",
+   "down": "constrict_in",
+   "up": [
+    "constrict_out"
+   ]
+  }
+ },
+ "gaits": {
+  "about": "Zero-skid Hirose serpenoid ground-track gaits (model px/s at 1.0x = 8b; 16 px = 1 block).",
+  "order": [
+   "slither_prowl",
+   "slither",
+   "slither_fast"
+  ],
+  "slither_prowl": {
+   "speed": 1.525,
+   "change": {
+    "slither": 0.09,
+    "slither_fast": 0.09
+   }
+  },
+  "slither": {
+   "speed": 2.009,
+   "change": {
+    "slither_prowl": 1.96,
+    "slither_fast": 0.0
+   }
+  },
+  "slither_fast": {
+   "speed": 2.996,
+   "change": {
+    "slither_prowl": 1.19,
+    "slither": 1.23
+   }
+  }
+ },
+ "checks": {
+  "about": "Offline checks for tools/clip_check.py (blend 12 ticks = 0.60 s natural for an 8-block giant python).",
+  "px": 0.0625,
+  "blend": 12,
+  "water": [
+   "swim"
+  ],
+  "surface": 4.5,
+  "surface_marks": [
+   {
+    "label": "snout",
+    "bone": "head",
+    "at": [
+     0.0,
+     3.0,
+     -64.0
+    ]
+   },
+   {
+    "label": "midbody",
+    "bone": "body_8",
+    "at": [
+     0.0,
+     7.5,
+     -14.0
+    ]
+   },
+   {
+    "label": "tail",
+    "bone": "tail_8",
+    "at": [
+     0.0,
+     0.9,
+     64.0
+    ]
+   }
+  ],
+  "wave": [
+   "swim"
+  ],
+  "walks": {
+   "slither": 32.149,
+   "slither_prowl": 24.407,
+   "slither_fast": 47.928
+  },
+  "walk_clips": [
+   "slither",
+   "slither_prowl",
+   "slither_fast"
+  ],
+  "body_bones": [
+   "body_1",
+   "body_2",
+   "body_3",
+   "body_4",
+   "body_5",
+   "body_6",
+   "body_7",
+   "body_8",
+   "body_9",
+   "body_10",
+   "body_11",
+   "body_12",
+   "body_13",
+   "body_14",
+   "body_15",
+   "body_16",
+   "body_17",
+   "body_18"
+  ],
+  "hide_in": [
+   "head",
+   "jaw"
+  ],
+  "hidden_at_rest": [
+   "tongue_base",
+   "tongue_fork"
+  ],
+  "jaw": {
+   "bone": "jaw",
+   "flag_below": -0.5
+  },
+  "reach": [
+   {
+    "clip": "tongue_flick",
+    "bone": "tongue_fork",
+    "past_z": -64.0,
+    "past_label": "snout",
+    "label": "forked tongue"
+   }
+  ],
+  "switches": [
+   [
+    "idle",
+    "slither"
+   ],
+   [
+    "slither",
+    "idle"
+   ],
+   [
+    "idle",
+    "slither_prowl"
+   ],
+   [
+    "slither_prowl",
+    "idle"
+   ],
+   [
+    "slither_prowl",
+    "slither"
+   ],
+   [
+    "slither",
+    "slither_prowl"
+   ],
+   [
+    "slither",
+    "slither_fast"
+   ],
+   [
+    "slither_fast",
+    "slither"
+   ],
+   [
+    "idle",
+    "tongue_flick"
+   ],
+   [
+    "tongue_flick",
+    "idle"
+   ],
+   [
+    "idle",
+    "strike_lunge"
+   ],
+   [
+    "strike_lunge",
+    "idle"
+   ],
+   [
+    "strike_lunge",
+    "constrict_in"
+   ],
+   [
+    "idle",
+    "gape_yawn"
+   ],
+   [
+    "gape_yawn",
+    "idle"
+   ],
+   [
+    "slither",
+    "swim"
+   ],
+   [
+    "swim",
+    "slither"
+   ],
+   [
+    "idle",
+    "death"
+   ]
+  ]
+ }
+}

@@ -830,6 +830,89 @@ def curve(fn, s0, s1, n=64):
     return [fn(s0 + (s1 - s0) * k / n) for k in range(n + 1)]
 
 
+# --- serpenoid ground-track slither (legless family, 2026-11-29; first the African rock python) ----------------------
+_SERP_CACHE = {}
+
+
+def _serpenoid_table(alpha_deg, wavelength, samples=360):
+    """Exact periodic Hirose serpenoid lookup over one full wavelength (heading theta(u) = alpha * sin(2*pi*u/lambda),
+    advancing forward along -Z as arc-length u increases). Cached by (alpha_deg, wavelength, samples)."""
+    key = (round(float(alpha_deg), 4), round(float(wavelength), 4), int(samples))
+    if key in _SERP_CACHE:
+        return _SERP_CACHE[key]
+    alpha = math.radians(alpha_deg)
+    du = wavelength / samples
+    xs, zs = [0.0] * (samples + 1), [0.0] * (samples + 1)
+    for i in range(samples):
+        u_mid = (i + 0.5) * du
+        th = alpha * math.sin(2.0 * math.pi * u_mid / wavelength)
+        xs[i + 1] = xs[i] + math.sin(th) * du
+        zs[i + 1] = zs[i] - math.cos(th) * du
+    # Mean X over one full period is subtracted so the track centres symmetrically on x = 0
+    x_mean = sum(xs[:-1]) / samples
+    xs = [x - x_mean for x in xs]
+    net_forward = -zs[-1]
+    res = (xs, zs, net_forward, wavelength, samples)
+    _SERP_CACHE[key] = res
+    return res
+
+
+def _serp_point(table, u):
+    """Evaluates (x, z) on the infinite periodic serpenoid curve at any arc-length u."""
+    xs, zs, net_fwd, lam, n = table
+    k = math.floor(u / lam)
+    f = (u - k * lam) / lam * n
+    i = min(n - 1, max(0, int(f)))
+    t = f - i
+    return xs[i] + (xs[i + 1] - xs[i]) * t, zs[i] + (zs[i + 1] - zs[i]) * t - k * net_fwd
+
+
+def serpenoid_slither(phase, chord_lengths, alpha_deg=40.0, wavelength=72.0):
+    """Exact chord-matched Hirose serpenoid ground-track pose for a legless spine at gait phase in [0, 1).
+
+    The body advances along a fixed periodic sinusoidal ground track without sideways skating: every trailing joint
+    lies on the exact curve the lead joint just passed through, at its exact straight-line chord distance.
+
+    Returns a dict:
+      root_offset  [dx, 0.0, dz] lead-joint displacement in the moving treadmill frame (strictly periodic in phase)
+      lead_yaw     world Y rotation (deg, GeckoLib convention: +Y turns +Z toward +X) of the first trailing segment
+      local_yaws   parent-relative Y rotations [deg, ...] for segments 1..len(chord_lengths)-1
+      world_yaws   world Y rotations [deg, ...] for all len(chord_lengths) trailing segments
+      net_forward  exact forward progress (same units as wavelength) per full gait cycle (phase 0 -> 1)
+      points       [(x, z), ...] joint positions in the treadmill frame, lead first
+    """
+    table = _serpenoid_table(alpha_deg, wavelength)
+    net_fwd = table[2]
+    u = phase * wavelength
+    p0 = _serp_point(table, u)
+    # Remove constant forward treadmill travel so the pose loops seamlessly around the entity box
+    shift_z = net_fwd * phase
+    pts = [(p0[0], p0[1] + shift_z)]
+    for L in chord_lengths:
+        lo, hi = u - L * 1.45, u - L * 0.995
+        ax, az = pts[-1]
+        for _ in range(18):
+            mid = 0.5 * (lo + hi)
+            mx, mz = _serp_point(table, mid)
+            if math.hypot(mx - ax, (mz + shift_z) - az) > L:
+                lo = mid
+            else:
+                hi = mid
+        u = 0.5 * (lo + hi)
+        px, pz = _serp_point(table, u)
+        pts.append((px, pz + shift_z))
+    world_yaws = [math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) for a, b in zip(pts, pts[1:])]
+    local_yaws = [_wrap_deg(world_yaws[i] - world_yaws[i - 1]) for i in range(1, len(world_yaws))]
+    return {
+        'root_offset': [pts[0][0], 0.0, pts[0][1]],
+        'lead_yaw': world_yaws[0] if world_yaws else 0.0,
+        'local_yaws': local_yaws,
+        'world_yaws': world_yaws,
+        'net_forward': net_fwd,
+        'points': pts,
+    }
+
+
 # --- per-clip fingerprints (K1) -------------------------------------------------------------------------------------------
 def fingerprint(*parts, files=()):
     """A short fingerprint of what a clip is made from: any values (written as JSON) and the source files that make it
@@ -934,5 +1017,15 @@ if __name__ == '__main__':
     w_orig = stage_to_world((0.0, 0.0), 0.0, [3.0, 0.0, -5.0])
     assert all(near(a, b, 1e-6) for a, b in zip(w_check, w_orig))
     assert near(surface_target([0.0, 5.0, 0.0], [0.0, 2.0, 0.0], 0.8)[1], 5.8, 1e-6)
+    # Serpenoid ground-track slither: exact chord lengths & exact periodic loop seam (phase 0 == phase 1)
+    chords = [4.2] * 20
+    s0 = serpenoid_slither(0.0, chords, alpha_deg=42.0, wavelength=72.0)
+    s1 = serpenoid_slither(1.0, chords, alpha_deg=42.0, wavelength=72.0)
+    assert all(near(math.hypot(b[0] - a[0], b[1] - a[1]), 4.2, 1e-4)
+               for a, b in zip(s0['points'], s0['points'][1:]))
+    assert near(s0['root_offset'][0], s1['root_offset'][0], 1e-4)
+    assert near(s0['root_offset'][2], s1['root_offset'][2], 1e-4)
+    assert near(s0['lead_yaw'], s1['lead_yaw'], 1e-3)
+    assert s0['net_forward'] > 50.0
     print('motion_kit: limbs, digitigrade_leg, quadruped_gait, secondary_lag, wing_cycle, soar_bank, '
-          'head_stabilize, bird_look, biped_bird_gait, duet stage, path chain and stride all check out')
+          'head_stabilize, bird_look, biped_bird_gait, duet stage, serpenoid_slither, path chain and stride all check out')

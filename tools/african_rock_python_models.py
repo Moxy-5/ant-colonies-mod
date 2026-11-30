@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from model_parts import (
     cube, rot_cube, snake_eye, paint_snake_eye, paint_faces, png,
-    face_clashes, mix, shade, smooth,
+    face_clashes, mix, shade, smooth, geo, animations, write_assets,
 )
 
 # ---------------------------------------------------------------------------
@@ -333,18 +333,18 @@ def build_head_bones(z_shift=-55.32, y_shift=-0.16):
             ))
     out.append({"name": "jaw", "parent": "head", "pivot": jaw_piv, "cubes": jaw_cubes})
 
-    # 7. 2-Bone Forked Tongue (hidden at rest, flicks cleanly out through rostral notch!)
-    tb_cubes = [cube([-0.26, hy(1.66), hz(-8.25)], [0.26, hy(1.90), hz(-4.75)], "tongue")]
-    out.append({"name": "tongue_base", "parent": "jaw", "pivot": [0.0, hy(1.74), hz(-4.80)], "cubes": tb_cubes})
+    # 7. 2-Bone Forked Tongue (100% tucked inside closed mouth at rest; slides forward cleanly through rostral notch!)
+    tb_cubes = [cube([-0.24, hy(1.66), hz(-5.60)], [0.24, hy(1.88), hz(-2.30)], "tongue")]
+    out.append({"name": "tongue_base", "parent": "jaw", "pivot": [0.0, hy(1.76), hz(-2.35)], "cubes": tb_cubes})
 
     tf_cubes = [
-        cube([-0.20, hy(1.68), hz(-9.55)], [0.20, hy(1.88), hz(-8.15)], "tongue"),
-        rot_cube([0.02, hy(1.69), hz(-11.05)], [0.28, hy(1.86), hz(-9.45)], "tongue",
-                 rotation=[0.0, 22.0, 0.0], pivot=[0.10, hy(1.77), hz(-9.48)]),
-        rot_cube([-0.28, hy(1.69), hz(-11.05)], [-0.02, hy(1.86), hz(-9.45)], "tongue",
-                 rotation=[0.0, -22.0, 0.0], pivot=[-0.10, hy(1.77), hz(-9.48)]),
+        cube([-0.18, hy(1.68), hz(-6.75)], [0.18, hy(1.86), hz(-5.50)], "tongue"),
+        rot_cube([0.02, hy(1.69), hz(-7.88)], [0.24, hy(1.85), hz(-6.68)], "tongue",
+                 rotation=[0.0, 22.0, 0.0], pivot=[0.10, hy(1.77), hz(-6.70)]),
+        rot_cube([-0.24, hy(1.69), hz(-7.88)], [-0.02, hy(1.85), hz(-6.68)], "tongue",
+                 rotation=[0.0, -22.0, 0.0], pivot=[-0.10, hy(1.77), hz(-6.70)]),
     ]
-    out.append({"name": "tongue_fork", "parent": "tongue_base", "pivot": [0.0, hy(1.76), hz(-8.20)], "cubes": tf_cubes})
+    out.append({"name": "tongue_fork", "parent": "tongue_base", "pivot": [0.0, hy(1.76), hz(-5.55)], "cubes": tf_cubes})
     return out
 
 
@@ -828,7 +828,103 @@ def export_viewer_bundle(out_path):
     return payload
 
 
+def export_game_assets():
+    """Exports Stage 5 game assets into savanna/src/main/resources/assets/antcolonies/ via write_assets():
+      - geo/entity/african_rock_python.geo.json (auto-converted via game_faces!)
+      - textures/entity/african_rock_python.png (Look A: Savanna Adult)
+      - textures/entity/african_rock_python_giant.png (Look B: Ancient River Giant)
+      - animations/entity/african_rock_python.animation.json (12 Stage 5 clips)
+      - body_plans/african_rock_python.json (legless family body plan)
+    """
+    from PIL import Image
+    import african_rock_python_anims as py_anims
+
+    raw = build_bones()
+    clashes = face_clashes(raw)
+    assert not clashes, f"Face clashes must be 0 before export: {clashes[:5]}"
+
+    painted_adult, rows_adult, w, h = paint_faces(
+        raw, texels=2.0, colour=make_python_painter("adult"), world_coords=True
+    )
+    _, rows_giant, _, _ = paint_faces(
+        raw, texels=2.0, colour=make_python_painter("giant"), world_coords=True
+    )
+
+    def _opt_png(rows):
+        im = Image.open(io.BytesIO(png(rows))).convert("RGB")
+        buf = io.BytesIO()
+        im.save(buf, "PNG", optimize=True, compress_level=9)
+        return buf.getvalue()
+
+    clips, speeds = py_anims.build_all_clips(raw)
+    plan = py_anims.build_body_plan(raw, speeds)
+
+    geo_data = geo(
+        "african_rock_python", painted_adult, w, h,
+        bounds=(9.0, 2.5, [0.0, 0.8, 0.0]),
+    )
+    anim_data = animations(clips)
+
+    write_assets({
+        "geo/entity/african_rock_python.geo.json": geo_data,
+        "textures/entity/african_rock_python.png": _opt_png(rows_adult),
+        "textures/entity/african_rock_python_giant.png": _opt_png(rows_giant),
+        "animations/entity/african_rock_python.animation.json": anim_data,
+        "body_plans/african_rock_python.json": plan,
+    }, mod="savanna", faces=True)
+
+    print(f"Exported african_rock_python: {len(painted_adult)} bones, "
+          f"{sum(len(b['cubes']) for b in raw)}/400 boxes, tex={w}x{h}, "
+          f"{len(clips)} clips, speeds={ {k: round(v, 2) for k, v in speeds.items()} }")
+    return clips, speeds
+
+
+def export_stage5_viewer_bundle(out_path):
+    """Exports Stage 5 JSON bundle with BOTH painted looks ('adult' + 'giant') + 'plain'
+    AND all 12 real exported Stage 5 clips (plus gait speeds) for the interactive 3D sidebar viewer!"""
+    import african_rock_python_anims as py_anims
+    payload = export_viewer_bundle(out_path)
+    raw = build_bones()
+    clips, speeds = py_anims.build_all_clips(raw)
+
+    # Compact clip encoding: { name: { len, loop, stride, bones: { bname: { r: [[t,x,y,z],...], p: ..., s: ... } } } }
+    packed_clips = {}
+    for cname, cdata in clips.items():
+        bones_out = {}
+        for bname, chans in cdata.get("bones", {}).items():
+            bo = {}
+            for ch_full, ch_short in (("rotation", "r"), ("position", "p"), ("scale", "s")):
+                if ch_full in chans:
+                    keys = sorted(((float(k), v) for k, v in chans[ch_full].items()), key=lambda kv: kv[0])
+                    # Trim unchanged constant channels only if equal to default ([0,0,0] or [1,1,1])
+                    dflt = [1.0, 1.0, 1.0] if ch_short == "s" else [0.0, 0.0, 0.0]
+                    if any(any(abs(a - b) > 1e-4 for a, b in zip(v, dflt)) for _, v in keys):
+                        bo[ch_short] = [[round(t, 3), round(v[0], 2), round(v[1], 2), round(v[2], 2)] for t, v in keys]
+            if bo:
+                bones_out[bname] = bo
+        loop_val = cdata.get("loop", False)
+        packed_clips[cname] = {
+            "len": round(float(cdata["animation_length"]), 3),
+            "loop": "hold" if loop_val == "hold_on_last_frame" else bool(loop_val),
+            "speed": round(speeds[cname], 3) if cname in speeds else 0.0,
+            "bones": bones_out,
+        }
+
+    payload["stage"] = "Stage 5 · Animations & Game Assets (12 Clips · Legless Family)"
+    payload["clips"] = packed_clips
+    Path(out_path).write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    print(f"Stage 5 viewer bundle: {len(packed_clips)} clips packed -> {Path(out_path).stat().st_size} bytes")
+    return payload
+
+
 if __name__ == "__main__":
-    scratch = Path(r"C:/Users/jfena/.gemini/antigravity/brain/81388cbd-f1fc-4c51-87d4-b89e1f18556e/scratch")
-    scratch.mkdir(parents=True, exist_ok=True)
-    export_viewer_bundle(scratch / "python_stage4_bundle.json")
+    if "--export" in sys.argv:
+        export_game_assets()
+    elif "--stage5-bundle" in sys.argv:
+        scratch = Path(r"C:/Users/jfena/.gemini/antigravity/brain/81388cbd-f1fc-4c51-87d4-b89e1f18556e/scratch")
+        scratch.mkdir(parents=True, exist_ok=True)
+        export_stage5_viewer_bundle(scratch / "python_stage5_bundle.json")
+    else:
+        scratch = Path(r"C:/Users/jfena/.gemini/antigravity/brain/81388cbd-f1fc-4c51-87d4-b89e1f18556e/scratch")
+        scratch.mkdir(parents=True, exist_ok=True)
+        export_viewer_bundle(scratch / "python_stage4_bundle.json")
