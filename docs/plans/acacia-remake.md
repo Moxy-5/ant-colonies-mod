@@ -13,14 +13,16 @@ young tree is the lower part of the grown one), then ancient, then dead (snag, s
 that wood (a new "sculpted wood" block), grow it day by day the way trees grow today, and keep everything that lives on
 trees working: termites eating dead wood, heart rot, branch shedding, the fall, fire, the eagle's nest, lion dens.
 
-**First:** a reference made by running Neon's own page code (every wood cube and leaf cell of 18 trees at every stage),
-then the Java port of the tree's shape, checked against it cube for cube (the nest's lesson, BUGS 534: never a second
-hand-made copy). Then the block that draws the wood, then the leaves, then growing, dying and the rest of the game.
+**First:** a reference made by running Neon's own page code (every wood cube and leaf cell of 18 trees at every stage
+and every game day), then the Java port of the tree's shape, checked against it cube for cube (the nest's lesson, BUGS
+534: never a second hand-made copy). Then the block that draws the wood, the leaves, growing, the insects' footing,
+dying, termites and heart rot, new land. Ten steps.
 
-**Neon's part:** fix a few things in the viewer before its dead stages, ancient stage and nest spot are ported
-(floating pieces, the nest spot that exists only on paper, wood that moves when a tree gets old), and paint the looks
+**Neon's part:** fix a few things in the viewer before growing, the dead stages and the nest spot are ported
+(wood lost and moved from day to day, floating pieces, the nest spot that exists only on paper), and paint the looks
 the game needs that the viewer does not have (termite-eaten and mud-cased dead wood, burnt bark, heart-rot marks). The
-list is under "Neon's part"; none of it blocks steps 1 to 4.
+list is under "Neon's part". The biggest: as Neon's page grows a tree day by day it loses and moves wood (the game's
+rule since 2026-10-18 is that wood never moves); that must be fixed in the page before step 6 (growing).
 
 ## Sources (kept in the project 2026-11-30)
 
@@ -52,13 +54,22 @@ list is under "Neon's part"; none of it blocks steps 1 to 4.
   turn) hanging under 24% (umbrella) or 19% (camel) of the outer crown's bottom cells, thorns (140 to 256 a tree), pods
   (camel, mature and older, 22 to 31).
 - **Stages** (`STAGE_CFG`, 1043): ages 0.04, 0.24, 0.50, 0.78, 1.00, 1.25, the same scale as the game's tree ages
-  (`TreeLife`: young from 0.06, grown 1.0, ancient about 1.25). **Growth is continuous:** the grown skeleton drawn only
-  up to a path distance `maxReach * age^1.35` and its radii thinned by `lerp(0.24, 1, g^0.72)`; nothing moves or
-  shrinks (the game's rule since 2026-10-18, "wood never moves"), except at **ancient**, where points more than 2 blocks
-  out move out x1.08 and up to 0.9 (a jump). The seedling is fixed hand-made geometry. Snag, shed and fallen are drawn
-  from the grown tree (fallen by its own code, 1093-1121: a jagged hollow stump, the log lying along `fallAz`).
-- **Sizes** (grown): umbrella 18.2 to 22.0 tall, crown radius 18.8 to 22.6; camel 18.4 to 22.8 tall (leaf tops to
-  about 25), crown radius 14.2 to 19.4. Wood 12,000 to 14,800 faces a grown tree (15,700 to 22,700 ancient); 5,600 to
+  (`TreeLife`: young from 0.06, grown 1.0, ancient about 1.25). **Growth is continuous in idea:** the grown skeleton
+  drawn only up to a path distance `maxReach * age^1.35` and its radii thinned by `lerp(0.24, 1, g^0.72)`. **But stepped
+  one game day at a time (the review, 27 days from 0.06 to 1.0) wood is lost on 16 to 25 of the days, 374 to 1,128 cubes
+  a tree (up to about 100 in a day)**, against the game's rule since 2026-10-18 ("wood never moves": wood only lengthens
+  and thickens, self-pruned twigs fall): the roots stretch outward (`rootF`, 1162-1164), the sapling's tip twigs ride up
+  the trunk and vanish (1168-1177), and likely thin branches switching from lines to spheres (789) and the camel trunk
+  moving from the 1/2 grid to the core at radius 0.65 (1150-1151). **Ancient** switches on all at once by stage name
+  (1067, 1180, 1209; points more than 2 blocks out move out x1.08 and up 0.9), where the game takes 100 days from
+  grown to ancient. The dead stages use `old` 0.2 and 0.3 (1050-1052), which pushes wood out and up (`slicePoly`
+  1023-1027: a snag has 1,128 to 1,471 cubes the grown tree has not), and are drawn from the grown tree, so an ancient
+  tree that dies would shrink. The seedling is fixed hand-made geometry. Fallen has its own code (1093-1121: a jagged
+  hollow stump, the log lying along `fallAz`, always hollow).
+- **Sizes** (grown): umbrella 18.2 to 22.0 tall, crown radius 18.8 to 22.6, trunk 3.2 to 3.9 across at the flared foot
+  but 2.3 to 2.9 above it (379-389, 1144-1147); camel 18.4 to 22.8 tall (leaf tops to about 25), crown radius 14.2 to
+  19.4. 157 to 555 leaf cells a tree (6 to 11% of the crown) share a block cell with wood. The page's code takes 31 to 54
+  ms a grown or ancient tree in warm Node (meshes included); the game's shapes take 4.9 ms on average, 18 at most. Wood 12,000 to 14,800 faces a grown tree (15,700 to 22,700 ancient); 5,600 to
   7,100 wood cubes (umbrella); 2,500 to 4,900 leaf cells.
 - **Maths:** Java's `StrictMath` matches the page's `sin`, `cos`, `exp`, `atan2`, `tan`, `sqrt` bit for bit; `hypot`
   needs V8's own sum (ported, 400,000 of 400,000 matched); `pow` differs by one last digit in 9% of calls but changed 0
@@ -95,130 +106,156 @@ list is under "Neon's part"; none of it blocks steps 1 to 4.
   foot, `lookForLog` by RotatedPillarBlock), the eagle (`EagleNests.site` follows full wood, RotatedPillarBlock; perches
   by tags), lion dens (`LionPrides`, the trunk radius), worldgen (`big_savanna_trees` one per 4 x 4 chunks,
   `NewLandMounds`' dead tree by every mound).
+- **The insects' legs** (framework `LevelCellMap`: a cell is open only with no collision, line 52; a foothold only with a
+  full face, line 70): a part-filled cell is a wall with no foothold. On the new umbrella only 1 to 2 of 7 to 9 trunk
+  cells a layer are full, and 1 to 2 of a fallen log's 200 to 232 cells, so without a new socket termites could no
+  longer climb a standing dead tree (`DESIGN.md`) or walk along a log. Mud plates (`MudCrustBlock`), bracket fungus
+  (`BracketFungusBlock`) and the eagle's spot (`EagleMind.spot`) sit at a cell's edge or middle, which may be air.
+- **Placing reads block states only:** `Placed` is an array of block states; `TreePlacer.grow` skips a cell whose state
+  is unchanged (1047), `blend`/`byLimb` compare states (639-643), the fill-down copies a state down up to 8 blocks
+  (921-928, 1069-1077); a cell whose cubes change would never get its new recipe.
+- **Hollows:** `TreeShapes.hollowOut` needs at least 9 trunk cells and a radius of 1.9 (87-99): the new umbrella trunk
+  is too thin above its foot, so it would never be hollowed by termites or heart rot.
+- **Termite food today:** by block id (`macrotermes.json`, a dead trunk block 32 pieces, the user's call); the dead-wood
+  call counts blocks (20 noticed, 100 "big"). Fallen logs, measured: umbrella 200 to 232 cells, 73 to 90 blocks of wood;
+  camel 248 to 299 cells, 130 to 186 blocks of wood.
 - **Tests:** `trees` (`TreeTests`, `TreeGrowthTests`), `termitefood`, `mound`, `colony`, `raids`, `soldiers`, `land`
   (`EagleNestTests`); unit tests `TreeShapeTest` (no floating, same seed same tree, only adds wood, dead wood never
   jumps, sizes), `TreeFallTest`, `TreeHollowTest`, `TreeLifeTest`, `EagleNestSiteTest`.
 
-## My picks (to settle in the steps; the user can say no)
+## My picks (revised after the review, 2026-11-30; the user can say no)
 
 1. **The page's code is the shape, ported exactly** (as the nest, BUGS 534). Anything that must differ is changed in
    the viewer by Neon first, then ported; the only changes made in the port are the game's own fitting: the leaves set
-   on the block grid (half a block, the page's own mismatch), and wood or leaves the game's rules refuse (floating)
-   only until Neon's fix lands.
-2. **One "sculpted wood" block per tree kind and life (living, ancient, dead, burnt)**, drawn like the doum palm's pieces
-   (`client/DoumModel`: the drawing goes into the chunk's picture once, no cost per frame), each cell keeping its recipe
-   in a small block entity: which cubes of each grid it holds, their tiles, and a one-cube border of its neighbours so
-   faces between cells are culled. A cell entirely wood (all its cubes) is a plain block with no block entity, drawn at
-   the same small-cube scale so the bark never changes size. Its collision shape is its cubes (you, animals and insects
-   stand on the real branch). Step 3 measures this (block entities per chunk, save size, chunk drawing time, frames per
-   second over a grove) against working each cell out from the tree book instead, and keeps the better.
-3. **Gameplay reads "wood" by tag and by how full a cell is,** not by block class: the systems that ask for a
-   RotatedPillarBlock (the eagle's fork, `lookForLog`) and the termites' calls by block class get a neutral question
-   ("is this tree wood, how full") so a sculpted cell counts.
-4. **Termite food and heart rot** use the cells that are mostly wood (the camel's real core; the umbrella's full or
-   nearly full trunk cells): dead sculpted wood is eaten as dead logs are today (`eaten` 0 to 3, mud crust, galleries),
-   a thin dead twig cell as a dead branch (8 pieces). The umbrella has no core in the page, but its trunk is about 3 to
-   4 blocks across, so its inside is whole cells anyway.
-5. **Wisps and fringes as plain blocks** (wisps: crossed planes in four model files turned 0, 22.5, 45, 67.5 degrees,
-   picked at random by the blockstate, times the four quarter turns: 16 turns, no code); camel leaves as slab-leaves
-   (bottom, top or both halves); thorns and pods drawn by the wood cell's model with the cell's recipe; a cell holding
-   thorny twigs pricks as `thorny_twig` does.
-6. **The fall** draws the falling tree as one entity from the shed tree's recipe (the same mesh code) instead of 2,500
-   BlockDisplays, which cannot draw a block whose look is in its block entity.
-7. **Drops:** a sculpted cell at least a third wood drops a log of its kind, less drops sticks; planks as today.
-8. **Old worlds:** the old blocks stay registered (planks, recipes, termite food), so a world with old trees still
-   loads; old trees keep their old shape until they die. New land gets the new trees (test worlds are throwaway).
+   on the block grid (half a block, the page's own mismatch), and hollows (carved in cubes by the game's own rules:
+   termites and heart rot, so a fallen log is hollow only when they made it so, as today).
+2. **The game's tree seed to the page's seed number:** `seedNum = 1 + floorMod(seed, 100_000)` (keeps `seedNum * 9973`
+   and the `| 0` noise seeds exact in both), settled in step 2.
+3. **One "sculpted wood" block per kind and life (living, dead, burnt);** ancient's grey bark is a tile in the recipe,
+   not a block. Each part-filled cell keeps its recipe in a block entity (its cubes per grid, their tiles, its thorns
+   and pods, and its leaf box when leaves share the cell: one model draws wood solid and leaves cut out). A cell all
+   wood is a plain block, drawn at the same small-cube scale. Faces between cells are hidden by reading the real
+   neighbours when the chunk section is drawn (no stored border, which would go stale); to confirm that NeoForge's
+   `getModelData(level, pos, ...)` reaches the neighbours' block entities. Collision from the cubes, kept per cell
+   (`dynamicShape`); light and occlusion fixed (`noOcclusion`, sky light passes) so the light thread never reads a
+   block entity. This is all new code: the doum keeps a few numbers and fixed shapes, not cubes. Built this way only;
+   another way only if step 4's numbers are over budget.
+4. **`Placed` carries a recipe per cell,** and `grow`, `blend`, `place` and the fill-down use it, so a cell whose cubes
+   change is updated without a new block.
+5. **Insects walk the new wood through a neutral framework socket:** a block reports its footholds face by face (as the
+   framework's climbing shape does), so the legs plan over part-filled cells; termite mud and bracket fungus are drawn
+   on the cell (in its recipe) instead of as blocks at its edge; the eagle stands on the cubes' top.
+6. **Termite food by wood volume:** a dead cell gives 32 pieces times its wood (in blocks), through a neutral food
+   socket; the dead-wood call counts wood volume, not blocks (numbers settled in step 1 from the measured logs).
+7. **Leaf tone worked out when the chunk is drawn** from the neighbouring cells (as the page does, 1246-1248), not
+   stored; scorched kept as today. Wisps as plain blocks (crossed planes in four model files turned 0, 22.5, 45, 67.5
+   degrees, picked at random by the blockstate with the four quarter turns: 16 turns, no code); camel leaves as
+   slab-leaves; a cell holding thorny twigs pricks as `thorny_twig` does.
+8. **The fall** drawn as one entity from the shed tree's recipe instead of 2,500 BlockDisplays (they cannot draw a
+   block whose look is in its block entity).
+9. **Drops:** a cell at least a third wood drops a log of its kind, less drops sticks; planks as today.
+10. **New worlds only:** the old shape makers (`UmbrellaShape`, `AcaciaShape`) go once the new trees work (`Forest`
+    works shapes out every day, so keeping old trees would keep them forever; test worlds are throwaway). Old blocks
+    stay registered so recipes and saves load.
+11. **One judge of the nest spot:** the port's nest spot (from Neon's goblet code), checked by `NestLane`.
 
 **For the user to know (no question unless you object):** Neon's trees, as approved in its viewer, are smaller than the
 size picked on 2026-10-18 ("Huge": trunks 4 to 5 across, crowns 40 to 50, tops 25 to 30): umbrella trunks about 3 to 4
-across and tops 18 to 22, camel trunks about 4 to 4.5 across and tops 19 to 25. The plan follows Neon's approved sizes.
+across at the foot (2.3 to 2.9 above), tops 18 to 22; camel trunks about 4 to 4.5 across, tops 19 to 25. The plan
+follows Neon's approved sizes.
 
 ## Neon's part (also in `docs/HANDOFF.md`)
 
-To fix in the viewer (then Claude ports the change; the reference shows exactly what moved):
-1. **Nothing floating:** the shed stage's 1 to 5 wood pieces at y 11 to 20, the fallen tree's lump at y about 5, camel
-   C's leaf cloud with no wood under it, twigs joined to their branch only along an edge.
-2. **The nest spot as code, not only numbers:** the goblet (no central shoot, keeping its random draws so the rest of
-   the tree does not change; cradle shoulders; wood and leaves cleared round it) made by the page itself, camel C's
-   anchor on a real fork, room for the game's nest (it reaches 1.7 blocks from its middle on the old nest, more than the
-   1.48 clearing) and an open side under the crown the eagle can fly in by (the game's `NestLane` rule: level, the
-   eagle's width, 5 blocks of open sky past its mouth).
-3. **An old tree grows without moving its wood:** ancient thickens and lengthens its tips but does not push existing
-   wood out and up (the x1.08 spread and the 0.9 rise jump the whole crown, which the game cannot grow into).
-4. **The heart-rot knot** the handoff names, if wanted (the game has its own heart rot: brackets, wound, hollow).
+To fix in the viewer (then Claude ports the change; the reference shows exactly what moved). **Fix 3 blocks step 6
+(growing); the rest blocks only the step that uses it:**
+1. **Nothing floating:** the shed stage's 1 to 5 wood pieces at y 11 to 20, the fallen tree's lump at y about 5 (17 of
+   18 trees), camel C's leaf cloud with no wood under it (260 to 340 cells, over young trees too), twigs joined to
+   their branch only along an edge.
+2. **The goblet as code, not only numbers:** no central shoot (keeping its random draws so `fallAz` and the rest do not
+   change), cradle shoulders, wood and leaves cleared round it, camel C's anchor on a real fork, room for the game's nest
+   (up to 1.7 blocks from its middle on the old nest, more than the 1.48 clearing). Claude checks the eagle's way in
+   (`NestLane`) over many seeds in Java and reports any form that has none.
+3. **Wood is never lost or moved from one day to the next** (the game grows a tree one day at a time): the roots must not
+   stretch out, the sapling's tip twigs must not ride up and vanish (self-pruned twigs may drop, they become fallen
+   branches), thin branches must not switch drawing, the camel trunk must not jump from the 1/2 grid to the core; `old`
+   must run smoothly from 0 (grown) to 1 (ancient) over the game's 100 days, thickening and lengthening only (no x1.08
+   spread or 0.9 rise); the dead stages must be drawn from the age the tree died at without pushing wood out or up
+   (today `old` 0.2 and 0.3). Claude's step 1 check measures it day by day for every tree.
+4. **The heart-rot knot,** if wanted (the game has its own heart rot).
 
-Looks the game needs that the viewer does not have (16 x 16 textures in the same style; the game already has the old
-trees' versions to compare):
-5. **Dead wood eaten by termites,** `eaten` 1 to 3 (cut away, galleries showing), and **termite mud** cased over the new
-   dead bark (the remade fallen branches' `mud_crust` / `mud_dry` may serve).
-6. **Burnt:** charred bark for both kinds and the dead wood, scorched leaves for both (the game chars wood and scorches
-   leaves after fire and lightning).
-7. **Heart rot on the new bark:** the spores mark and the wound (`RotMarks`), checked that the bracket fungus sits well
-   on the sculpted trunk.
-8. **Inventory looks** for any new block that drops as itself (sculpted wood, slab-leaves, wisps).
+Looks to paint (16 x 16 textures in the same style; the game has the old trees' versions to compare):
+5. **Dead wood eaten by termites,** `eaten` 1 to 3, and **termite mud** on the new dead bark (the remade fallen
+   branches' `mud_crust` / `mud_dry` may serve). Where mud and fungus sit and the hollows' shapes are Claude's.
+6. **Burnt:** charred bark for both kinds and their dead wood, scorched leaves for both.
+7. **Heart rot on the new bark:** the spores mark and the wound (`RotMarks`).
+8. **Inventory looks** for new blocks that drop as themselves (sculpted wood, slab-leaves, wisps).
 9. **Keep committing the viewer** to `references/workshop/acacias/` when it changes (its own folder is not in git).
 
-## Steps
+## Steps (revised after the review: ten smaller steps)
 
 Each step builds with `./gradlew build`, runs the game tests it touches, and is filmed against Neon's viewer where it
-changes a look. A full run after steps 3 and 6 and at the end (every three steps).
+changes a look. A full run after steps 3, 6 and 9 and at the end.
 
-### Step 1: the reference
+### Step 1: the reference and its checks
 `tools/acacia_reference/dump.js` runs the page's code for umbrella and camel, forms A to C, seeds 1 to 3, at the nine
-stages and at in-between ages (0.10, 0.35, 0.65, 0.90, 1.10), and writes every wood cube (grid, place, tile), leaf
-cell (kind, tone, rim, fringe), wisp, thorn and pod, and the skeleton's numbers, to
-`savanna/src/test/resources/acacia_reference/*.json.gz`. Its own check: the counts above (faces, cubes, leaf cells).
-**Done when** the dump is in and its counts match the page's own numbers.
+stages and at every game day from 0.06 to 1.25, and writes every wood cube (grid, place, tile), leaf cell (tone, rim,
+fringe), wisp, thorn and pod, and the skeleton's numbers, to `savanna/src/test/resources/acacia_reference/*.json.gz`.
+Its checks, written up for Neon: cubes lost from one day to the next (fix 3), floating wood and leaves (fix 1), the
+nest anchor (fix 2), each dead cell's wood volume (the food numbers, pick 6).
+**Done when** the dump is in, its counts match the page's own, and the list of faults is in Neon's hands.
 
 ### Step 2: the shape in Java (no blocks yet)
-A new package `tree/acacia/`: `AcaciaSkeleton` (the page's `generateSkeleton`), `AcaciaStamp` (`stampTree`,
-`makeVoxelGrid`, the leaves, the extras), `JsMath` (V8's `hypot`; `StrictMath` for the rest), giving an `AcaciaTree`
-(the grids, leaf cells, wisps, thorns, pods, the anchor). Unit test `AcaciaPortTest`: every reference tree matches cube
-for cube, cell for cell; the shape worked out in under 20 ms (the game's background budget), measured.
-**Done when** all 18 trees at all stages and in-between ages match exactly.
+A new package `tree/acacia/`: `AcaciaSkeleton` (`generateSkeleton`), `AcaciaStamp` (`stampTree`, `makeVoxelGrid`, the
+leaves, the extras), `JsMath` (V8's `hypot`; `StrictMath` for the rest), giving an `AcaciaTree` (grids, leaf cells,
+wisps, thorns, pods, the nest spot). `AcaciaPortTest`: every reference tree matches cube for cube, cell for cell. A
+sweep of a few hundred seeds a form: floating wood, leaf clouds, nest sites with a way in (`NestLane`). Speed measured
+without the page's meshes against the game's 18 ms; the cache and background work kept.
+**Done when** all reference trees match exactly and the sweep's faults are listed.
 
-### Step 3: the sculpted wood block (the measuring step first)
-A grown umbrella A and camel B put in a test world with each way of keeping a cell's cubes (block entity recipes; the
-tree book), measured on 30 trees: block entities a chunk, save size, chunk drawing time, frames per second. Then the
-kept way: the blocks (`umbrella_thorn_sculpted_wood`, `camel_thorn_sculpted_wood`, their ancient, dead and burnt
-lives), the model (`client/AcaciaWoodModel`, sharing the doum's way of putting quads in the chunk's picture), faces
-culled between cells, collision shapes from the cubes (cached by the cell's cube pattern), light, drops, tags
-(`tree_wood`, `#minecraft:logs` where whole, `mineable/axe`). Film: the bare wood of each form beside the viewer.
-**Done when** the film matches the viewer and the numbers are within the budget (at most a few hundred block entities a
-chunk; a grove of 30 grown trees at the user's usual frame rate, to be measured on this PC).
+### Step 3: the sculpted wood block and its drawing
+The blocks (living, dead, burnt per kind), the block entity recipe, `client/AcaciaWoodModel` (wood solid, the shared
+leaf box cut out, faces hidden against the real neighbours, ancient grey as a tile), drops, tags (`tree_wood`,
+`#minecraft:logs` where whole, `mineable/axe`). A grown tree put by a test command. Film: bare wood of each form
+beside the viewer.
+**Done when** the film matches the viewer.
 
-### Step 4: leaves, wisps, thorns, pods
-Leaves with a `tone` state (top, mid, shade; scorched kept), the umbrella's fringe half-plates, the camel's slab-leaves,
-wisps, thorns and pods drawn by the wood cells, the thorny twig's prick. Leaves set on the block grid. Film: each grown
-form beside the viewer, near and from 30 blocks; the crown's shade and light under it.
-**Done when** the films match and the `trees` tests pass on a grown tree put by hand.
+### Step 4: collision, light, the measuring
+Collision from the cubes (kept per cell), light fixed, then measured on 30 grown trees: block entities a chunk, save
+size, chunk drawing time, frames per second on this PC.
+**Done when** the numbers are within budget (or the other way is chosen and redone).
 
-### Step 5: growing in the game
-`TreeShapes` builds the new acacias from `AcaciaTree` (each cell to a `TreePart`, so `TreePlacer`, the cache, the
-background work and the daily `grow` stay as they are; a cell whose cubes change keeps its block and updates its
-recipe). The seedling block draws the page's seedling. `TreeShapeTest` holds (same seed same tree, only adds wood, no
-floating, the new sizes). The eagle: `EagleNests.site` on Neon's nest spot (or today's fork rule if the spot has not
-come), `NestLane` checked on every form, `EagleNestSiteTest` per form; lion dens by the new trunk radius. Films: a tree
-grown from sapling to ancient in a day-by-day film (no wood jumping), the eagle landing on its nest in each form.
-**Done when** `trees` and `land` pass and a tree grows smoothly in the film.
+### Step 5: leaves, wisps, thorns, pods
+Leaf tone at draw time, the umbrella's fringe, the camel's slab-leaves, wisps, thorns and pods, the thorny prick.
+Film: each grown form beside the viewer, near and from 30 blocks.
+**Done when** the films match.
 
-### Step 6: death, termites, heart rot, fire
-Snag, shed (limbs one at a time, as today) and fallen from the page's dead stages (after Neon's fixes), the falling
-tree as one entity, the stump and hollow log with galleries and frass; dead sculpted wood as termite food (in
-`macrotermes.json`, `termite_wood`, the gallery calls asking "tree wood, how full" instead of block class), mud cased on
-it, eaten looks; heart rot (brackets on the sculpted trunk, the wound, the hollow, crumbling into pulp); fire and
-lightning (charred and scorched lives); branch shedding under the new crown. Matabele: `RaidGround` and `woodOver`
-by tag (unchanged) checked on the new trees.
-**Done when** `trees`, `termitefood`, `mound`, `raids`, `soldiers` pass, and a film shows a tree die, shed, fall and be
-eaten.
+### Step 6: growing in the game (needs Neon's fix 3)
+`Placed` with a recipe per cell; `TreeShapes` builds the new acacias; `grow`, `blend`, `place`, the fill-down use the
+recipes; the seedling; `TreeShapeTest` holds (same seed same tree, only adds wood, no floating, new sizes). The
+eagle's nest on the port's spot, `EagleNestSiteTest` per form; lion dens by the new trunk.
+**Done when** `trees` and `land` pass and a day-by-day film shows no wood jumping.
 
-### Step 7: new land, balance, the full check
-New land puts the new trees (`GiantTreeStructure`, the young trees, `NewLandMounds`' dead tree by each mound); balance
-measured and written up: tree spacing against the trees' smaller size, shade, the termites' dead-wood food per area
-(a fallen giant's log is shorter than today's: count its pieces against the colonies' needs), raid feeding spots, eagle
-trees with a nest per form, lion dens. A soak (`tools/soak.sh`, 2 days) and a full run; the old shape makers
-(`UmbrellaShape`, `AcaciaShape`) removed once nothing uses them. Notes: `docs/DESIGN.md` (the acacias' section),
-`docs/LIVING-THINGS.md`, `docs/HISTORY.md`.
+### Step 7: the insects on the new wood
+The framework's foothold socket (species-neutral), the legs planning over part-filled cells, mud and fungus drawn on
+the cell, the eagle's spot on the cubes' top.
+**Done when** a termite climbs a standing dead acacia and walks a fallen log in a test, and the `legs` tests pass.
+
+### Step 8: death and the fall
+Snag, shed (one limb at a time) and fallen from the page's dead stages (after Neon's fixes 1 and 3), drawn from the age
+the tree died at; the falling tree as one entity; the stump and log (hollow only by termites or rot).
+**Done when** `trees` passes and a film shows a tree die, shed and fall.
+
+### Step 9: termites and heart rot
+Termite food by wood volume through the neutral socket, the dead-wood call counting volume, galleries, eaten looks,
+the termite hollow and the heart-rot hollow carved in cubes, brackets and the wound on the cell, crumbling into pulp.
+Fire and lightning (burnt lives, scorched leaves). Matabele `RaidGround` and `woodOver` checked on the new trees.
+**Done when** `termitefood`, `mound`, `raids`, `soldiers` pass and a film shows a fallen log eaten.
+
+### Step 10: new land, balance, the full check
+New land puts the new trees (`GiantTreeStructure`, the young trees, `NewLandMounds`); balance written up (spacing
+against the smaller trees, shade, termite food per area against today's, raid feeding spots, eagle trees per form, lion
+dens); a 2-day soak and a full run; the old shape makers removed. Notes: `docs/DESIGN.md`, `docs/LIVING-THINGS.md`,
+`docs/HISTORY.md`.
 **Done when** the full run passes (bar listed flakes), the soak holds, and the user has walked the new savanna.
 
 ## Risks and unknowns
@@ -230,7 +267,11 @@ trees with a nest per form, lion dens. A soak (`tools/soak.sh`, 2 days) and a fu
   between keeping their recipes and working them out from the tree book.
 - **Exactness:** the page's maths ported to Java matched in every case measured, but one radius sits exactly on a limit;
   the reference catches any drift.
-- **The growing rule:** the page's growth keeps wood still except at ancient (Neon's fix 3); a cell changing its cubes
-  every day means a block entity update a day per cell that changes (small).
+- **Speed:** the page's code takes 31 to 54 ms a tree in Node with its meshes; the game's budget is about 18 ms at most
+  and worldgen calls `placed()` directly. Step 2 measures the port without meshes.
+- **Neighbours at drawing:** that a model can read its neighbours' block entities while a chunk section is drawn is to be
+  confirmed in step 3.
+- **The growing rule:** the page loses and moves wood day to day (Neon's fix 3, the biggest); a cell changing its cubes
+  means a block entity update a day per cell that changes (small).
 - **Termite balance:** the new fallen log is a hollow tube about 7.5 to 15 blocks long (`max(7.5, 1.15 * forkY)`) and
   as thick as the fork; how its food compares with today's fallen giant is not yet counted (step 7).
