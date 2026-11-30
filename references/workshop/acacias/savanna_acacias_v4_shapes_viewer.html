@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Savanna Acacia Workshop — v4 Shape Variations &amp; Grove Preview</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  .pill, .stage-btn { transition: all 110ms ease; }
+  .pill.active, .stage-btn.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+  .pill:not(.active):hover, .stage-btn:not(.active):hover { background: var(--accent); }
+  .form-card { transition: all 120ms ease; }
+  .form-card.active {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-screen select-none">
+
+  <!-- Top Header -->
+  <header class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex items-center gap-2.5">
+      <div class="font-semibold text-sm tracking-tight">Savanna Acacia Workshop <span class="text-[var(--muted-foreground)] font-normal">v4 &middot; Shape Variety</span></div>
+      <div class="h-4 w-px bg-[var(--border)]"></div>
+      <div class="flex items-center gap-1" id="species-group">
+        <button data-species="umbrella" class="pill active px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Umbrella Thorn</button>
+        <button data-species="camel" class="pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Camel Thorn</button>
+      </div>
+      <div class="h-4 w-px bg-[var(--border)]"></div>
+      <div class="flex items-center gap-1" id="seed-group">
+        <span class="text-[var(--muted-foreground)] mr-0.5">Seed</span>
+        <button data-seed="1" class="pill active px-2 py-1 rounded border border-[var(--border)] font-mono">1</button>
+        <button data-seed="2" class="pill px-2 py-1 rounded border border-[var(--border)] font-mono">2</button>
+        <button data-seed="3" class="pill px-2 py-1 rounded border border-[var(--border)] font-mono">3</button>
+        <button data-seed="4" class="pill px-2 py-1 rounded border border-[var(--border)] font-mono">4</button>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1" id="canopy-group">
+        <span class="text-[var(--muted-foreground)] mr-0.5">Canopy:</span>
+        <button data-canopy="full" class="pill active px-2 py-1 rounded border border-[var(--border)]">Full</button>
+        <button data-canopy="half" class="pill px-2 py-1 rounded border border-[var(--border)]">Half Cutaway</button>
+        <button data-canopy="none" class="pill px-2 py-1 rounded border border-[var(--border)]">Skeleton</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Shape Form Selector Bar (3 Forms + Side-by-Side Grove!) -->
+  <div class="shrink-0 bg-[var(--sidebar)] border-b border-[var(--border)] px-3 py-2 grid grid-cols-2 lg:grid-cols-4 gap-2 text-xs" id="form-group">
+    <button data-form="A" class="form-card text-left p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+      <div class="font-semibold"><span class="font-mono text-[var(--primary)] mr-1">[1]</span><span id="fA-name">Form A</span></div>
+      <div id="fA-desc" class="text-[var(--muted-foreground)] mt-0.5 leading-snug">—</div>
+    </button>
+    <button data-form="B" class="form-card active text-left p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+      <div class="font-semibold"><span class="font-mono text-[var(--primary)] mr-1">[2]</span><span id="fB-name">Form B</span></div>
+      <div id="fB-desc" class="text-[var(--muted-foreground)] mt-0.5 leading-snug">—</div>
+    </button>
+    <button data-form="C" class="form-card text-left p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+      <div class="font-semibold"><span class="font-mono text-[var(--primary)] mr-1">[3]</span><span id="fC-name">Form C</span></div>
+      <div id="fC-desc" class="text-[var(--muted-foreground)] mt-0.5 leading-snug">—</div>
+    </button>
+    <button data-form="grove" class="form-card text-left p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+      <div class="font-semibold"><span class="font-mono text-[var(--primary)] mr-1">[4]</span>All 3 Side-by-Side (Grove)</div>
+      <div class="text-[var(--muted-foreground)] mt-0.5 leading-snug">View Forms A, B &amp; C together on the savanna horizon to judge silhouette variety at a glance!</div>
+    </button>
+  </div>
+
+  <!-- Life Stage Bar -->
+  <div class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex flex-wrap items-center gap-1" id="stage-group">
+      <span class="text-[var(--muted-foreground)] font-medium mr-0.5">Stage:</span>
+      <button data-stage="seedling" class="stage-btn px-2 py-0.5 rounded border border-[var(--border)]">Seedling</button>
+      <button data-stage="sapling"  class="stage-btn px-2 py-0.5 rounded border border-[var(--border)]">Sapling</button>
+      <button data-stage="young"    class="stage-btn px-2 py-0.5 rounded border border-[var(--border)]">Young</button>
+      <button data-stage="mature"   class="stage-btn px-2 py-0.5 rounded border border-[var(--border)]">Mature</button>
+      <button data-stage="grown"    class="stage-btn active px-2 py-0.5 rounded border border-[var(--border)] font-medium">Grown</button>
+      <button data-stage="ancient"  class="stage-btn px-2 py-0.5 rounded border border-[var(--border)]">Ancient</button>
+      <span class="mx-0.5 text-[var(--border)]">|</span>
+      <button data-stage="snag"     class="stage-btn px-2 py-0.5 rounded border border-[var(--border)]">Snag</button>
+      <button data-stage="shed"     class="stage-btn px-2 py-0.5 rounded border border-[var(--border)]">Shedding</button>
+      <button data-stage="fallen"   class="stage-btn px-2 py-0.5 rounded border border-[var(--border)]">Fallen</button>
+    </div>
+    <div class="flex items-center gap-2 font-mono tabular-nums text-[var(--muted-foreground)]">
+      <span id="m-dims">—</span>
+      <span class="text-[var(--border)]">|</span>
+      <span id="m-wood" class="text-[var(--foreground)] font-medium">—</span>
+    </div>
+  </div>
+
+  <!-- WebGL Viewport -->
+  <div class="flex-1 min-h-0 relative overflow-hidden">
+    <canvas id="glcanvas"></canvas>
+
+    <!-- Active Callout -->
+    <div class="absolute left-3 top-3 max-w-sm bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg px-3 py-2 text-xs shadow-sm pointer-events-none">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-semibold" id="info-title">—</span>
+        <span class="font-mono text-[var(--muted-foreground)]" id="info-tag">—</span>
+      </div>
+      <div class="text-[var(--muted-foreground)] mt-0.5 leading-snug" id="info-desc">—</div>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="absolute right-3 top-3 flex flex-col gap-1.5 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg p-2.5 text-xs shadow-sm w-48">
+      <div class="font-medium text-[var(--muted-foreground)]">Scene &amp; Controls</div>
+      <label class="flex items-center justify-between gap-2 cursor-pointer">
+        <span>Feathered Rim Wisps</span>
+        <input id="tog-fringe" type="checkbox" checked class="accent-[var(--primary)]" />
+      </label>
+      <label class="flex items-center justify-between gap-2 cursor-pointer">
+        <span>Thorns &amp; Seed Pods</span>
+        <input id="tog-details" type="checkbox" checked class="accent-[var(--primary)]" />
+      </label>
+      <label class="flex items-center justify-between gap-2 cursor-pointer">
+        <span>Player (2b) &amp; Ant (0.5b)</span>
+        <input id="tog-refs" type="checkbox" checked class="accent-[var(--primary)]" />
+      </label>
+      <label class="flex items-center justify-between gap-2 cursor-pointer">
+        <span>1-Block Ground Grid</span>
+        <input id="tog-grid" type="checkbox" class="accent-[var(--primary)]" />
+      </label>
+      <div class="h-px bg-[var(--border)] my-0.5"></div>
+      <div class="flex items-center justify-between gap-1" id="light-group">
+        <button data-light="noon"   class="pill active flex-1 py-0.5 rounded border border-[var(--border)]">Noon</button>
+        <button data-light="golden" class="pill flex-1 py-0.5 rounded border border-[var(--border)]">Golden</button>
+        <button data-light="shade"  class="pill flex-1 py-0.5 rounded border border-[var(--border)]">Soft</button>
+      </div>
+      <div class="h-px bg-[var(--border)] my-0.5"></div>
+      <div class="text-[var(--muted-foreground)] leading-tight">
+        Keys <span class="font-mono text-[var(--foreground)]">1 2 3 4</span> switch forms/grove<br/>
+        Keys <span class="font-mono text-[var(--foreground)]">&larr; &rarr;</span> step life stages
+      </div>
+    </div>
+
+    <!-- Bottom Camera Presets -->
+    <div class="absolute left-3 bottom-3 flex flex-wrap items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg p-1.5 text-xs shadow-sm" id="cam-group">
+      <button data-cam="hero"  class="pill active px-2 py-1 rounded border border-[var(--border)]">3/4 Hero</button>
+      <button data-cam="side"  class="pill px-2 py-1 rounded border border-[var(--border)]">Side Silhouette</button>
+      <button data-cam="under" class="pill px-2 py-1 rounded border border-[var(--border)]">Under Canopy (Player)</button>
+      <button data-cam="fork"  class="pill px-2 py-1 rounded border border-[var(--border)]">Trunk &amp; Fork</button>
+      <button data-cam="leaf"  class="pill px-2 py-1 rounded border border-[var(--border)]">Canopy Close-Up</button>
+      <button data-cam="ant"   class="pill px-2 py-1 rounded border border-[var(--border)]">Ant Eye</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== PRNG & NOISE ====================
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hash3(x, y, z, s) {
+    let h = Math.imul(x|0, 374761393) ^ Math.imul(y|0, 668265263) ^ Math.imul(z|0, 2147483647) ^ Math.imul(s|0, 1274126177);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function sm(t) { return t * t * (3 - 2 * t); }
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function vnoise3(x, y, z, s) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    const fx = sm(x - xi), fy = sm(y - yi), fz = sm(z - zi);
+    let v = 0;
+    for (let i = 0; i < 8; i++) {
+      const dx = i & 1, dy = (i >> 1) & 1, dz = (i >> 2) & 1;
+      v += hash3(xi + dx, yi + dy, zi + dz, s) * (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz);
+    }
+    return v;
+  }
+
+  const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+  const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const mul = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+  const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const len = (a) => Math.hypot(a[0], a[1], a[2]);
+  const norm = (a) => { const l = len(a); return l > 1e-7 ? [a[0]/l, a[1]/l, a[2]/l] : [0,1,0]; };
+  const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+  // ==================== CRISP 16x16 PIXEL-ART ATLAS ====================
+  const TILE_COLS = 8, TILE_ROWS = 4, TILE_SZ = 16;
+  const T = {
+    UMB_BARK0: 0, UMB_BARK1: 1, UMB_BARK2: 2, UMB_TWIG: 3,
+    CAM_BARK0: 4, CAM_BARK1: 5, CAM_BARK2: 6, CAM_TWIG: 7,
+    UMB_LEAF0: 8, UMB_LEAF1: 9, UMB_LEAF2: 10, UMB_FRINGE: 11,
+    CAM_LEAF0: 12, CAM_LEAF1: 13, CAM_LEAF2: 14, CAM_FRINGE: 15,
+    THORN: 16, POD: 17, GRASS: 18, DIRT: 19,
+    STEVE_BODY: 20, STEVE_HEAD: 21, ANT: 22, GRID: 23,
+    UMB_WISP: 24, CAM_WISP: 25,
+    DEAD_SILVER: 26, DEAD_PEEL: 27, ROTTEN: 28, FRASS: 29
+  };
+
+  function buildAtlasCanvas() {
+    const canvas = document.createElement('canvas');
+    canvas.width = TILE_COLS * TILE_SZ; canvas.height = TILE_ROWS * TILE_SZ;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(canvas.width, canvas.height);
+    const data = img.data;
+
+    function setPx(tile, x, y, r, g, b, a = 255) {
+      if (x < 0 || x >= 16 || y < 0 || y >= 16) return;
+      const idx = ((Math.floor(tile / TILE_COLS)*16 + y)*canvas.width + (tile % TILE_COLS)*16 + x) * 4;
+      data[idx] = clamp(Math.round(r),0,255); data[idx+1] = clamp(Math.round(g),0,255);
+      data[idx+2] = clamp(Math.round(b),0,255); data[idx+3] = clamp(Math.round(a),0,255);
+    }
+    const shade = (c, f) => [c[0]*f, c[1]*f, c[2]*f];
+    const mixc  = (a, b, t) => [lerp(a[0],b[0],t), lerp(a[1],b[1],t), lerp(a[2],b[2],t)];
+
+    function paintBark(tile, base, dark, warm, pale, seed, fissures, rough) {
+      const r = mulberry32(seed);
+      const g = Array.from({ length: 16 }, () => Array(16));
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const n = vnoise3(x/3.5, y/5.0, 0.5, seed);
+        let c = shade(base, 0.86 + 0.28*n);
+        if (n > 0.72) c = mixc(c, pale, (n-0.72)*1.4);
+        g[y][x] = c;
+      }
+      for (let f = 0; f < fissures; f++) {
+        let fx = r()*16;
+        for (let y = 0; y < 16; y++) {
+          fx = (fx + (r() < 0.35 ? (r() < 0.5 ? -0.6 : 0.6) : 0) + 16) % 16;
+          const xi = Math.floor(fx);
+          g[y][xi] = mixc(g[y][xi], dark, 0.76);
+          if (r() < 0.55) g[y][(xi+1)%16] = mixc(g[y][(xi+1)%16], warm, 0.52);
+          if (rough && r() < 0.35) g[y][(xi+15)%16] = mixc(g[y][(xi+15)%16], pale, 0.42);
+        }
+      }
+      if (rough) for (let i = 0; i < 6; i++) {
+        const y0 = Math.floor(r()*16), x0 = Math.floor(r()*16), w = 2 + Math.floor(r()*4);
+        for (let k = 0; k < w; k++) g[y0][(x0+k)%16] = mixc(g[y0][(x0+k)%16], dark, 0.52);
+      }
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const c = shade(g[y][x], 1 + (r()-0.5)*0.09);
+        setPx(tile, x, y, c[0], c[1], c[2], 255);
+      }
+    }
+
+    paintBark(T.UMB_BARK0, [94,78,66],  [38,30,26], [122,74,52], [126,114,102], 101, 5, false);
+    paintBark(T.UMB_BARK1, [104,80,62], [44,32,24], [136,82,54], [130,112,96],  102, 4, false);
+    paintBark(T.UMB_BARK2, [114,104,94],[52,46,42], [108,78,62], [150,140,128], 103, 5, false);
+    paintBark(T.UMB_TWIG,  [88,66,52],  [42,30,24], [116,74,52], [112,92,76],   104, 3, false);
+
+    paintBark(T.CAM_BARK0, [78,72,68],  [26,23,22], [90,64,52],  [118,114,108], 201, 6, true);
+    paintBark(T.CAM_BARK1, [96,92,86],  [34,32,30], [92,74,62],  [148,144,136], 202, 5, true);
+    paintBark(T.CAM_BARK2, [68,60,56],  [22,19,18], [98,62,46],  [104,98,92],   203, 7, true);
+    paintBark(T.CAM_TWIG,  [72,64,58],  [30,26,24], [88,66,52],  [108,102,94],  204, 4, true);
+
+    paintBark(T.DEAD_SILVER,[152,148,140],[96,92,86],[134,128,118],[184,180,172],251,5,true);
+    paintBark(T.DEAD_PEEL,  [114,106,98], [54,48,44],[156,150,140],[166,160,150],252,6,true);
+    paintBark(T.ROTTEN,     [86,56,40],   [42,26,18],[112,74,50],  [102,72,54],  253,4,true);
+    paintBark(T.FRASS,      [128,92,58],  [86,58,36],[152,116,74], [164,132,88], 254,2,false);
+
+    function paintLeaves(tile, hi, mid, lo, seed, density, feathery) {
+      const r = mulberry32(seed);
+      const g = Array.from({ length: 16 }, () => Array(16).fill(null));
+      for (let s = 0; s < (feathery ? 24 : 30); s++) {
+        const cx = Math.floor(r()*16), cy = Math.floor(r()*16), horiz = r() < 0.72;
+        const span = feathery ? (3 + Math.floor(r()*4)) : (2 + Math.floor(r()*3));
+        const tone = r() < 0.28 ? hi : r() < 0.74 ? mid : lo;
+        for (let k = -span; k <= span; k++) {
+          const x = (cx + (horiz ? k : 0) + 16) % 16, y = (cy + (horiz ? 0 : k) + 16) % 16;
+          if (r() < density) g[y][x] = shade(tone, 0.93 + r()*0.14);
+          if (k % 2 === 0 && r() < density * 0.85) {
+            const ox = horiz ? x : (x + (r()<0.5?1:15)) % 16, oy = horiz ? (y + (r()<0.5?1:15)) % 16 : y;
+            g[oy][ox] = shade(r()<0.35 ? hi : tone, 0.92 + r()*0.15);
+          }
+        }
+      }
+      for (let i = 0; i < (feathery ? 5 : 4); i++) g[Math.floor(r()*16)][Math.floor(r()*16)] = shade(lo, 0.76);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const c = g[y][x];
+        if (c) setPx(tile, x, y, c[0], c[1], c[2], 255); else setPx(tile, x, y, 0,0,0,0);
+      }
+    }
+
+    paintLeaves(T.UMB_LEAF0, [138,146,72], [116,126,58], [92,102,48], 301, 0.82, true);
+    paintLeaves(T.UMB_LEAF1, [118,128,60], [98,110,50],  [76,86,40],  302, 0.84, true);
+    paintLeaves(T.UMB_LEAF2, [96,106,50],  [78,88,42],   [60,70,34],  303, 0.80, true);
+    paintLeaves(T.UMB_FRINGE,[126,134,64], [102,114,52], [76,86,40],  304, 0.62, true);
+
+    paintLeaves(T.CAM_LEAF0, [120,134,88], [100,116,74], [80,96,62],  401, 0.88, false);
+    paintLeaves(T.CAM_LEAF1, [104,118,78], [86,102,66],  [66,82,52],  402, 0.90, false);
+    paintLeaves(T.CAM_LEAF2, [86,100,66],  [68,84,54],   [52,66,44],  403, 0.86, false);
+    paintLeaves(T.CAM_FRINGE,[110,124,82], [88,104,68],  [64,78,52],  404, 0.68, false);
+
+    function paintWisp(tile, hi, lo, twig, seed) {
+      const r = mulberry32(seed);
+      for (const [x0, lenY] of [[3,9],[8,13],[13,8]]) {
+        let fx = x0;
+        for (let y = 0; y < lenY; y++) {
+          const xi = clamp(Math.round(fx), 1, 14);
+          setPx(tile, xi, y, twig[0], twig[1], twig[2], 255);
+          if (y > 0) for (const s of [-1, 1]) {
+            const c = r()<0.45 ? hi : lo;
+            setPx(tile, xi+s, y, c[0], c[1], c[2], 255);
+            if (r()<0.65) setPx(tile, xi+s*2, y, c[0]*0.94, c[1]*0.94, c[2]*0.94, 255);
+          }
+          fx += (r()-0.5)*0.55;
+        }
+      }
+    }
+    paintWisp(T.UMB_WISP, [108,118,54], [76,86,40], [68,54,40], 501);
+    paintWisp(T.CAM_WISP, [92,108,70],  [64,78,52], [58,52,46], 502);
+
+    function fillSolid(tile, base, hi, lo, seed) {
+      const r = mulberry32(seed);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const n = vnoise3(x/4, y/4, 0.2, seed);
+        const c = n > 0.6 ? mixc(base, hi, (n-0.6)*1.5) : mixc(base, lo, (0.6-n)*0.7);
+        const sp = 0.95 + r()*0.1;
+        setPx(tile, x, y, c[0]*sp, c[1]*sp, c[2]*sp, 255);
+      }
+    }
+    fillSolid(T.THORN, [224,218,200],[248,244,232],[176,166,146], 601);
+    fillSolid(T.POD,   [134,130,118],[166,160,146],[94,90,80],    602);
+    fillSolid(T.GRASS, [182,158,92], [208,184,112],[146,126,72],  603);
+    fillSolid(T.DIRT,  [150,118,82], [174,140,98], [118,90,62],   604);
+    fillSolid(T.STEVE_BODY,[52,138,158],[68,160,180],[38,108,128],605);
+    fillSolid(T.STEVE_HEAD,[198,154,124],[218,174,142],[168,126,98],606);
+    fillSolid(T.ANT,   [34,28,26],   [56,44,40],   [18,14,14],    607);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const c = (x===0||y===0) ? [136,118,68] : [182,158,92];
+      setPx(tile, x, y, c[0], c[1], c[2], 255);
+    }
+
+    ctx.putImageData(img, 0, 0);
+    return canvas;
+  }
+
+  // ==================== 3 REALISTIC SHAPE FORMS PER SPECIES ====================
+  // Umbrella Thorn:
+  //   A = Classic Sweeping Table (gentle wind-lean, scoliosis hump tamed!)
+  //   B = Upright Vase V-Fork (straight upright trunk splitting low into 3-4 sweeping V-stems -> ultra-wide flat roof!)
+  //   C = Two-Deck Tiered Pagoda (straight sturdy trunk w/ lower side shelf + broad higher umbrella deck!)
+  // Camel Thorn:
+  //   A = Gnarled Spreading Elder (low muscular fork, wide multi-cushion crown)
+  //   B = Upright Cathedral Dome (straight towering trunk, higher fork, lush tall rounded Kalahari dome)
+  //   C = Twin-Trunk Monarch (massive root base splitting near ground into 2 diverging ancient trunks!)
+
+  function generateSkeleton(species, form, seedNum) {
+    const isUmb = species === 'umbrella';
+    const formSalt = form === 'A' ? 101 : form === 'B' ? 409 : 827;
+    const r = mulberry32((isUmb ? 7193 : 19421) + seedNum * 9973 + formSalt * 31);
+
+    let height, crownR, forkY, trunkRBase, trunkRWaist, trunkRFork, leanD, swayAmt;
+    if (isUmb) {
+      if (form === 'A') {
+        // Classic Sweeping Table — gentle natural wind-lean, NO harsh scoliosis hump!
+        height = 18.2 + r() * 1.8;
+        crownR = 19.6 + r() * 1.8;
+        forkY  = height * (0.45 + r() * 0.05);
+        trunkRBase = 1.56 + r() * 0.16; trunkRWaist = 1.02 + r() * 0.12; trunkRFork = 1.15 + r() * 0.12;
+        leanD = 1.2 + r() * 0.85; swayAmt = 0.28 + r() * 0.18;
+      } else if (form === 'B') {
+        // Upright Vase V-Fork — straight proud base splitting LOW into graceful rising V-stems!
+        height = 18.6 + r() * 2.0;
+        crownR = 20.6 + r() * 2.0;
+        forkY  = height * (0.24 + r() * 0.06); // ~4.6-5.8b low V-fork!
+        trunkRBase = 1.72 + r() * 0.18; trunkRWaist = 1.24 + r() * 0.14; trunkRFork = 1.38 + r() * 0.14;
+        leanD = 0.25 + r() * 0.35; swayAmt = 0.10;
+      } else {
+        // Form C: Two-Deck Tiered Serengeti Acacia — upright trunk, distinct lower side-shelf + high main deck!
+        height = 20.2 + r() * 1.8;
+        crownR = 18.8 + r() * 1.8;
+        forkY  = height * (0.54 + r() * 0.05); // taller upper fork, plus lower side-shelf boughs at ~38%!
+        trunkRBase = 1.62 + r() * 0.16; trunkRWaist = 1.08 + r() * 0.12; trunkRFork = 1.12 + r() * 0.12;
+        leanD = 0.55 + r() * 0.50; swayAmt = 0.18;
+      }
+    } else {
+      if (form === 'A') {
+        // Gnarled Spreading Elder (cleaner natural lean)
+        height = 18.4 + r() * 2.0;
+        crownR = 15.6 + r() * 1.6;
+        forkY  = height * (0.31 + r() * 0.06);
+        trunkRBase = 2.08 + r() * 0.20; trunkRWaist = 1.42 + r() * 0.15; trunkRFork = 1.56 + r() * 0.15;
+        leanD = 0.85 + r() * 0.75; swayAmt = 0.26;
+      } else if (form === 'B') {
+        // Upright Cathedral Dome (tall, straight, stately Kalahari weaver tree!)
+        height = 20.8 + r() * 2.0;
+        crownR = 14.2 + r() * 1.5;
+        forkY  = height * (0.43 + r() * 0.06);
+        trunkRBase = 2.15 + r() * 0.20; trunkRWaist = 1.50 + r() * 0.15; trunkRFork = 1.58 + r() * 0.15;
+        leanD = 0.20 + r() * 0.30; swayAmt = 0.10;
+      } else {
+        // Form C: Twin-Trunk Ancient Monarch (splits near ground into 2 diverging ancient trunks!)
+        height = 18.6 + r() * 1.8;
+        crownR = 17.6 + r() * 1.8;
+        forkY  = 2.6 + r() * 0.8; // splits right above the buttress roots!
+        trunkRBase = 2.45 + r() * 0.22; trunkRWaist = 1.88 + r() * 0.16; trunkRFork = 1.92 + r() * 0.16;
+        leanD = 0.25; swayAmt = 0.08;
+      }
+    }
+
+    const twistRate = (isUmb ? (form === 'A' ? 0.55 : 0.38) : 0.26) * (r() < 0.5 ? 1 : -1);
+    const leanAz = r() * Math.PI * 2;
+    const forkPt = [Math.cos(leanAz) * leanD, forkY, Math.sin(leanAz) * leanD];
+
+    const trunkPts = [];
+    const trunkSteps = Math.max(4, Math.round(forkY * 1.0));
+    const perpAz = leanAz + (r() < 0.5 ? 1 : -1) * (Math.PI * 0.45);
+    let trunkLen = 0;
+    for (let i = 0; i <= trunkSteps; i++) {
+      const t = i / trunkSteps;
+      const y = lerp(-0.4, forkY, t);
+      // Smooth gentle arc (NOT an exaggerated S-hump!)
+      const curve = Math.sin(t * Math.PI) * swayAmt;
+      const x = forkPt[0] * Math.pow(t, 1.15) + Math.cos(perpAz) * curve;
+      const z = forkPt[2] * Math.pow(t, 1.15) + Math.sin(perpAz) * curve;
+      const flare = Math.exp(-Math.max(0, y) / 1.8) * (trunkRBase - trunkRWaist);
+      const neck = Math.pow(clamp((t - 0.65) / 0.35, 0, 1), 1.6) * (trunkRFork - trunkRWaist);
+      const p = [x, y, z];
+      if (i > 0) trunkLen += len(sub(p, trunkPts[i - 1].p));
+      trunkPts.push({ p, r: trunkRWaist + flare + neck, t, dist: trunkLen });
+    }
+
+    // Roots
+    const roots = [];
+    const rootCount = isUmb ? (4 + Math.floor(r() * 2)) : (5 + Math.floor(r() * 3));
+    const rootPhase = r() * Math.PI * 2;
+    for (let i = 0; i < rootCount; i++) {
+      const az = rootPhase + (i / rootCount) * Math.PI * 2 + (r() - 0.5) * 0.45;
+      const reach = (isUmb ? 3.2 : 4.3) + r() * 1.5;
+      const startY = Math.min(forkY * 0.7, (isUmb ? 1.8 : 2.5) + r() * 0.7);
+      const pts = [];
+      for (let s = 0; s <= 4; s++) {
+        const f = s / 4;
+        const d = lerp(trunkRBase * 0.45, reach, f);
+        pts.push({ p: [Math.cos(az)*d, lerp(startY, -0.35, Math.pow(f, 0.72)), Math.sin(az)*d], r: lerp(trunkRBase*0.44, 0.24, f) });
+      }
+      roots.push({ pts, az });
+    }
+
+    function canopyTop(dist) {
+      const q = clamp(dist / crownR, 0, 1.15);
+      if (isUmb) {
+        if (form === 'B') return height - 1.5 * q * q; // extra-crisp wide flat table!
+        return height - 2.2 * q * q;
+      }
+      if (form === 'B') return height + 1.4 - 5.4 * q * q; // tall stately cathedral dome!
+      return height + 0.6 - 4.0 * q * q;
+    }
+    function canopyUnder(dist) {
+      const q = clamp(dist / crownR, 0, 1.15);
+      if (isUmb) return canopyTop(dist) - lerp(2.45, 0.95, Math.pow(q, 1.45));
+      if (form === 'B') return canopyTop(dist) - lerp(4.6, 1.6, Math.pow(q, 1.25));
+      return canopyTop(dist) - lerp(3.7, 1.4, Math.pow(q, 1.2));
+    }
+
+    const branches = [], pads = [], thorns = [], pods = [];
+    function sampleCubic(p0, p1, p2, p3, t) {
+      const u = 1 - t;
+      return [
+        u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],
+        u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1],
+        u*u*u*p0[2]+3*u*u*t*p1[2]+3*u*t*t*p2[2]+t*t*t*p3[2]
+      ];
+    }
+    function annotateDist(pts, startDist) {
+      let acc = startDist;
+      for (let i = 0; i < pts.length; i++) {
+        if (i > 0) acc += len(sub(pts[i].p, pts[i-1].p));
+        pts[i].dist = acc;
+      }
+      return acc;
+    }
+    function addThornsAlong(pts, count, scale, primaryId) {
+      for (let k = 0; k < count; k++) {
+        const idx = 1 + Math.floor(r() * Math.max(1, pts.length - 1));
+        const a = pts[Math.max(0, idx - 1)], b = pts[Math.min(pts.length - 1, idx)];
+        const f = 0.25 + r() * 0.55, pos = mix3(a.p, b.p, f), dir = norm(sub(b.p, a.p));
+        const side = norm(cross(dir, [0,1,0])), up = norm(cross(side, dir));
+        const ang = r()*Math.PI*2, out = norm(add(mul(side, Math.cos(ang)), mul(up, Math.sin(ang))));
+        const baseP = add(pos, mul(out, lerp(a.r, b.r, f) * 0.95));
+        const dist = lerp(a.dist, b.dist, f);
+        thorns.push({ p: baseP, d: norm(add(mul(out,0.82), add(mul(dir,0.35), mul(up,0.22)))), len: scale*(0.44+r()*0.24), r: 0.044*scale, dist, primaryId });
+        thorns.push({ p: baseP, d: norm(add(mul(out,0.82), add(mul(dir,-0.20), mul(side,0.38)))), len: scale*(0.38+r()*0.22), r: 0.040*scale, dist, primaryId });
+      }
+    }
+
+    let maxReach = trunkLen;
+    const phase = r() * Math.PI * 2;
+
+    // Helper to grow secondary + tertiary + twigs + pads from any primary bough polyline!
+    function growSubCrown(pts1, primaryId, az, tierOffset, targetCrownR, roofShiftY = 0, secCountOverride = null) {
+      const steps1 = pts1.length - 1;
+      const nSec = secCountOverride ?? (isUmb ? 3 : (2 + (r() < 0.6 ? 1 : 0)));
+      for (let j = 0; j < nSec; j++) {
+        const splitIdx = j === 0 ? Math.max(2, Math.floor(steps1 * 0.52)) : (steps1 - (j === 1 ? 1 : 0));
+        const origin = pts1[splitIdx];
+        const sideSign = j === 0 ? (primaryId % 2 === 0 ? 1 : -1) : (j === 1 ? -1 : 1);
+        const spread = j === 0 ? (0.56 + r()*0.32) : (0.22 + r()*0.34);
+        const az2 = az + sideSign * spread;
+        const reach2 = targetCrownR * (isUmb ? (0.76 + r()*0.15) : (0.72 + r()*0.17));
+        const ex2 = Math.cos(az2)*reach2, ez2 = Math.sin(az2)*reach2;
+        const ey2 = canopyUnder(Math.hypot(ex2, ez2)) + roofShiftY + tierOffset*0.8 + (isUmb ? 0.15 : 0.25) + (r()-0.5)*0.5;
+        const q0 = origin.p, q3 = [ex2, ey2, ez2];
+        const q1 = mix3(q0, q3, 0.34); q1[1] += isUmb ? (0.20 - r()*0.45) : (0.4 + r()*0.5);
+        const q2 = mix3(q0, q3, 0.70); q2[1] -= isUmb ? (0.30 + r()*0.40) : (0.1 + r()*0.35);
+        const perp2 = [-Math.sin(az2), 0, Math.cos(az2)], bend2 = (r()-0.5)*(isUmb ? 1.3 : 1.5);
+        q2[0] += perp2[0]*bend2; q2[2] += perp2[2]*bend2;
+
+        const rStart2 = Math.min(origin.r * 0.86, isUmb ? 0.50 : 0.58), rEnd2 = isUmb ? 0.22 : 0.28;
+        const steps2 = 5, pts2 = [];
+        for (let s = 0; s <= steps2; s++) {
+          const t = s / steps2, pt = sampleCubic(q0, q1, q2, q3, t);
+          if (s > 0 && s < steps2) { pt[0]+=(r()-0.5)*0.26; pt[1]+=(r()-0.5)*0.20; pt[2]+=(r()-0.5)*0.26; }
+          pts2.push({ p: pt, r: lerp(rStart2, rEnd2, Math.pow(t, 0.85)) });
+        }
+        const endD2 = annotateDist(pts2, origin.dist);
+        maxReach = Math.max(maxReach, endD2);
+        branches.push({ level: 2, primaryId, pts: pts2, startDist: origin.dist, endDist: endD2, brkFrac: 0.25 + r()*0.45 });
+        addThornsAlong(pts2, isUmb ? 2 : 3, isUmb ? 0.85 : 1.05, primaryId);
+
+        const mid2 = pts2[3];
+        pads.push({
+          p: [mid2.p[0], canopyUnder(Math.hypot(mid2.p[0], mid2.p[2])) + roofShiftY + tierOffset*0.6, mid2.p[2]],
+          r: isUmb ? (4.4 + r()*1.3) : (4.3 + r()*1.2),
+          h: isUmb ? 2.1 : (form === 'B' ? 3.8 : 3.1),
+          tierOffset: tierOffset + roofShiftY, dist: mid2.dist, primaryId
+        });
+
+        const nTer = isUmb ? 3 : 2;
+        for (let k = 0; k < nTer; k++) {
+          const o3 = pts2[k === 0 ? 3 : steps2];
+          const az3 = az2 + (k - (nTer-1)/2)*(0.54 + r()*0.26) + (r()-0.5)*0.24;
+          const outLen = (isUmb ? 3.1 : 2.7) + r()*(isUmb ? 2.6 : 2.2);
+          let tx = o3.p[0] + Math.cos(az3)*outLen, tz = o3.p[2] + Math.sin(az3)*outLen;
+          const td = Math.hypot(tx, tz), maxD = targetCrownR * 0.96;
+          if (td > maxD) { tx *= maxD/td; tz *= maxD/td; }
+          const fd = Math.hypot(tx, tz);
+          const ty = canopyUnder(fd) + roofShiftY + tierOffset*0.5 + (isUmb ? 0.45 : 0.7) + (r()-0.5)*0.4;
+          const mid3 = mix3(o3.p, [tx, ty, tz], 0.52);
+          mid3[0]+=(r()-0.5)*0.7; mid3[1]-=0.25+r()*0.32; mid3[2]+=(r()-0.5)*0.7;
+          const pts3 = [{ p: o3.p, r: o3.r*0.82 }, { p: mid3, r: lerp(o3.r*0.82, 0.12, 0.55) }, { p: [tx, ty, tz], r: isUmb ? 0.10 : 0.13 }];
+          const endD3 = annotateDist(pts3, o3.dist);
+          maxReach = Math.max(maxReach, endD3);
+          branches.push({ level: 3, primaryId, pts: pts3, startDist: o3.dist, endDist: endD3, brkFrac: 0.2 });
+          addThornsAlong(pts3, 2, isUmb ? 0.78 : 0.95, primaryId);
+          pads.push({
+            p: [tx, canopyUnder(fd) + roofShiftY + tierOffset*0.45, tz],
+            r: isUmb ? (3.7 + r()*1.4) : (3.5 + r()*1.3),
+            h: isUmb ? lerp(2.0, 1.15, clamp(fd/targetCrownR,0,1)) : lerp(form==='B'?3.9:3.3, 1.9, clamp(fd/targetCrownR,0,1)),
+            tierOffset: tierOffset + roofShiftY, dist: endD3, primaryId
+          });
+
+          if (!isUmb && r() < 0.72) {
+            pods.push({ p: [mid3[0], mid3[1]-0.35, mid3[2]], yaw: r()*Math.PI*2, dist: pts3[1].dist, primaryId });
+            if (r() < 0.5) pods.push({ p: [tx*0.94, ty-0.55, tz*0.94], yaw: r()*Math.PI*2, dist: endD3, primaryId });
+          }
+
+          for (let w = 0; w < 2; w++) {
+            const twAz = az3 + (w===0 ? -0.55 : 0.55) + (r()-0.5)*0.3, twLen = 1.6 + r()*1.3;
+            const twEnd = [mid3[0]+Math.cos(twAz)*twLen, mid3[1]+(isUmb?0.25:0.45)+(r()-0.5)*0.4, mid3[2]+Math.sin(twAz)*twLen];
+            const pts4 = [{ p: mid3, r: 0.11 }, { p: twEnd, r: 0.06 }];
+            const endD4 = annotateDist(pts4, pts3[1].dist);
+            maxReach = Math.max(maxReach, endD4);
+            branches.push({ level: 4, primaryId, pts: pts4, startDist: pts3[1].dist, endDist: endD4, brkFrac: 0 });
+          }
+        }
+      }
+    }
+
+    // ---- BUILD PRIMARY BOUGHS PER SPECIES & FORM ----
+    if (!isUmb && form === 'C') {
+      // CAMEL THORN FORM C: Twin-Trunk Ancient Monarch (2 diverging heavy gnarled trunks from y~2.6!)
+      const twinPhase = phase;
+      for (let tIdx = 0; tIdx < 2; tIdx++) {
+        const tAz = twinPhase + tIdx * Math.PI + (r() - 0.5) * 0.45;
+        const subForkR = 4.0 + r() * 1.4;
+        const subForkY = 8.2 + r() * 1.6 + (tIdx === 1 ? -1.1 : 0.4);
+        const subFork = [Math.cos(tAz)*subForkR, subForkY, Math.sin(tAz)*subForkR];
+        const p0 = add(forkPt, [Math.cos(tAz)*0.7, -0.3, Math.sin(tAz)*0.7]);
+        const p1 = mix3(p0, subFork, 0.38); p1[1] += 1.0;
+        const p2 = mix3(p0, subFork, 0.72); p2[0] += (r()-0.5)*0.8; p2[2] += (r()-0.5)*0.8;
+        const twinPts = [];
+        for (let s = 0; s <= 6; s++) {
+          const t = s / 6;
+          twinPts.push({ p: sampleCubic(p0, p1, p2, subFork, t), r: lerp(trunkRFork * 0.68, 1.05, t) });
+        }
+        const twinEndD = annotateDist(twinPts, trunkLen);
+        maxReach = Math.max(maxReach, twinEndD);
+        branches.push({ level: 1, primaryId: tIdx * 3, pts: twinPts, startDist: trunkLen, endDist: twinEndD, brkFrac: 0.65 });
+
+        // Each twin trunk fans out 3 sturdy boughs covering its hemisphere!
+        for (let b = 0; b < 3; b++) {
+          const bId = tIdx * 3 + b;
+          const bAz = tAz + (b - 1) * 0.85 + (r() - 0.5) * 0.25;
+          const reach1 = crownR * (0.55 + r() * 0.14);
+          const ex = Math.cos(bAz)*reach1, ez = Math.sin(bAz)*reach1;
+          const ey = canopyUnder(Math.hypot(ex, ez)) + (tIdx === 1 ? -0.9 : 0.5) - 0.6;
+          const bp1 = mix3(subFork, [ex, ey, ez], 0.35); bp1[1] += 1.4;
+          const bp2 = mix3(subFork, [ex, ey, ez], 0.72); bp2[1] -= 0.3;
+          const pts1 = [];
+          for (let s = 0; s <= 6; s++) {
+            const t = s / 6, pt = sampleCubic(subFork, bp1, bp2, [ex, ey, ez], t);
+            if (s > 0 && s < 6) { pt[0]+=(r()-0.5)*0.35; pt[2]+=(r()-0.5)*0.35; }
+            pts1.push({ p: pt, r: lerp(0.86, 0.48, Math.pow(t, 0.85)) });
+          }
+          const eD = annotateDist(pts1, twinEndD);
+          maxReach = Math.max(maxReach, eD);
+          branches.push({ level: 1, primaryId: bId, pts: pts1, startDist: twinEndD, endDist: eD, brkFrac: 0.45 });
+          growSubCrown(pts1, bId, bAz, tIdx === 1 ? -0.8 : 0.4, crownR, 0, 2);
+        }
+      }
+      // Bridging pad near center between twins
+      pads.push({ p: [0, canopyUnder(2.0), 0], r: 5.0, h: 3.4, tierOffset: 0.2, dist: trunkLen + 8, primaryId: -1 });
+    } else {
+      // Standard & Specialized Primary Bough Fan:
+      // - Umbrella B (Vase V-Fork): 4 long rising sculptural V-stems from low forkY (~5b) sweeping out into a huge flat roof!
+      // - Umbrella C (Two-Deck Tiered): 2 lower lateral shelf boughs leaving trunk around 38% height + 3-4 upper crown boughs!
+      // - Camel B (Cathedral Dome): 5 steeply ascending boughs building a lush tall Kalahari dome!
+      const isVase   = isUmb && form === 'B';
+      const isTiered = isUmb && form === 'C';
+      const isDome   = !isUmb && form === 'B';
+
+      // Umbrella Form C: Add 2 unmistakable lower side-deck boughs branching partway up the upright trunk!
+      if (isTiered) {
+        const lowerIdx = Math.max(2, Math.floor(trunkPts.length * 0.66));
+        const lowerOrigin = trunkPts[lowerIdx];
+        const shelfAzBase = phase + 0.5;
+        for (let sIdx = 0; sIdx < 2; sIdx++) {
+          const saz = shelfAzBase + sIdx * (Math.PI * 0.88) + (r() - 0.5) * 0.35;
+          const sReach = crownR * (0.58 + r() * 0.12);
+          const sex = lowerOrigin.p[0] + Math.cos(saz)*sReach;
+          const sez = lowerOrigin.p[2] + Math.sin(saz)*sReach;
+          const sey = lowerOrigin.p[1] + 3.4 + r() * 0.9; // ~11.5-13b — clearly BELOW main 19b roof!
+          const sp0 = lowerOrigin.p;
+          const sp1 = mix3(sp0, [sex, sey, sez], 0.38); sp1[1] += 0.9;
+          const sp2 = mix3(sp0, [sex, sey, sez], 0.72); sp2[1] -= 0.55;
+          const sPts = [];
+          for (let s = 0; s <= 6; s++) {
+            const t = s / 6, pt = sampleCubic(sp0, sp1, sp2, [sex, sey, sez], t);
+            sPts.push({ p: pt, r: lerp(lowerOrigin.r * 0.58, 0.34, t) });
+          }
+          const eD = annotateDist(sPts, lowerOrigin.dist);
+          maxReach = Math.max(maxReach, eD);
+          const pId = 10 + sIdx;
+          branches.push({ level: 1, primaryId: pId, pts: sPts, startDist: lowerOrigin.dist, endDist: eD, brkFrac: 0.45 });
+          // Lower deck sub-branches & flat side-shelf pads (~5.2b below upper deck!)
+          growSubCrown(sPts, pId, saz, 0, crownR * 0.86, -5.0, 2);
+        }
+      }
+
+      const nPrimary = isVase ? 4 : isTiered ? 4 : isDome ? 5 : (4 + (r() < 0.4 ? 1 : 0));
+      for (let i = 0; i < nPrimary; i++) {
+        const az = phase + (i / nPrimary) * Math.PI * 2 + (r() - 0.5) * (isVase ? 0.30 : 0.42);
+        const tierOffset = isUmb
+          ? (isVase ? ((r() - 0.5) * 0.35) : ((i % 3 === 0 ? 0.5 : i % 3 === 1 ? -0.35 : 0.1) + (r() - 0.5) * 0.35))
+          : (isDome ? ((i % 2 === 0 ? 1.2 : -0.4) + (r() - 0.5) * 0.7) : ((i % 3 === 0 ? 1.0 : i % 3 === 1 ? -1.3 : -0.2) + (r() - 0.5) * 0.8));
+
+        const p0 = add(forkPt, [Math.cos(az)*trunkRFork*0.34, -0.3, Math.sin(az)*trunkRFork*0.34]);
+        const reach1 = crownR * (isVase ? (0.56 + r()*0.10) : isDome ? (0.45 + r()*0.12) : (0.50 + r()*0.12));
+        const endX = forkPt[0]*0.3 + Math.cos(az)*reach1, endZ = forkPt[2]*0.3 + Math.sin(az)*reach1;
+        const endY = canopyUnder(Math.hypot(endX, endZ)) + tierOffset + (isUmb ? -0.45 : -0.8);
+        const p3 = [endX, endY, endZ];
+
+        const riseAng = isVase ? (0.72 + r()*0.14) : isDome ? (0.68 + r()*0.18) : isUmb ? (0.28 + r()*0.20) : (0.45 + r()*0.25);
+        const span1 = Math.hypot(endX - p0[0], endZ - p0[2]);
+        const p1 = [p0[0] + Math.cos(az)*span1*0.36, Math.min(endY - 1.2, p0[1] + Math.tan(riseAng)*span1*0.36), p0[2] + Math.sin(az)*span1*0.36];
+        const kinkAz = az + (r() - 0.5) * (isUmb ? 0.20 : 0.38);
+        const sag = isVase ? 0.15 : isDome ? -0.35 : isUmb ? (0.40 + r()*0.50) : (0.15 + r()*0.55);
+        const p2 = [
+          lerp(p0[0], p3[0], 0.70) + Math.cos(kinkAz + Math.PI/2)*(r()-0.5)*(isUmb ? 0.9 : 1.3),
+          lerp(p0[1], p3[1], 0.70) - sag,
+          lerp(p0[2], p3[2], 0.70) + Math.sin(kinkAz + Math.PI/2)*(r()-0.5)*(isUmb ? 0.9 : 1.3)
+        ];
+
+        const rStart1 = trunkRFork * (isVase ? (0.66 + r()*0.08) : isUmb ? (0.62 + r()*0.10) : (0.64 + r()*0.10));
+        const rEnd1 = isUmb ? (0.46 + r()*0.08) : (0.54 + r()*0.09);
+        const steps1 = isVase ? 9 : 7, pts1 = [];
+        for (let s = 0; s <= steps1; s++) {
+          const t = s / steps1, pt = sampleCubic(p0, p1, p2, p3, t);
+          if (s > 0 && s < steps1) { const g = isUmb ? 0.20 : 0.36; pt[0]+=(r()-0.5)*g; pt[1]+=(r()-0.5)*g*0.6; pt[2]+=(r()-0.5)*g; }
+          pts1.push({ p: pt, r: lerp(rStart1, rEnd1, Math.pow(t, 0.85)) });
+        }
+        const endD1 = annotateDist(pts1, trunkLen);
+        maxReach = Math.max(maxReach, endD1);
+        branches.push({ level: 1, primaryId: i, pts: pts1, startDist: trunkLen, endDist: endD1, brkFrac: 0.35 + r()*0.40 });
+        growSubCrown(pts1, i, az, tierOffset, crownR, 0);
+      }
+
+      // Central crown support shoot & dome cap
+      const cEnd = [forkPt[0]*0.5, canopyUnder(1.2) + (isDome ? 1.2 : 0.35), forkPt[2]*0.5];
+      const cMid = mix3(forkPt, cEnd, 0.5); cMid[0]+=(r()-0.5)*0.7; cMid[2]+=(r()-0.5)*0.7;
+      const cPts = [{ p: forkPt, r: trunkRFork*0.48 }, { p: cMid, r: trunkRFork*0.34 }, { p: cEnd, r: 0.26 }];
+      const cEndD = annotateDist(cPts, trunkLen);
+      branches.push({ level: 1, primaryId: -1, pts: cPts, startDist: trunkLen, endDist: cEndD, brkFrac: 0.5 });
+      for (let c = 0; c < 3; c++) {
+        const ca = phase + c*(Math.PI*2/3) + 0.4, cr = crownR*0.26;
+        const cp = [cEnd[0]+Math.cos(ca)*cr, canopyUnder(cr)+(isDome?0.8:0.35), cEnd[2]+Math.sin(ca)*cr];
+        const sp = [{ p: cEnd, r: 0.24 }, { p: cp, r: 0.12 }];
+        const sd = annotateDist(sp, cEndD);
+        branches.push({ level: 2, primaryId: -1, pts: sp, startDist: cEndD, endDist: sd, brkFrac: 0.3 });
+        pads.push({ p: [cp[0], canopyUnder(cr)+(isDome?0.6:0), cp[2]], r: isUmb ? 5.5 : 4.9, h: isUmb ? 2.4 : (isDome?4.2:3.5), tierOffset: 0.25, dist: sd, primaryId: -1 });
+      }
+      pads.push({ p: [cEnd[0], canopyUnder(1.0)+(isDome?0.8:0), cEnd[2]], r: isUmb ? 5.7 : 5.2, h: isUmb ? 2.6 : (isDome?4.6:3.8), tierOffset: 0.35, dist: cEndD, primaryId: -1 });
+    }
+
+    return {
+      species, form, isUmb, seedNum, height, crownR, forkY, forkPt, trunkLen, maxReach,
+      trunkPts, trunkRBase, trunkRFork, twistRate, roots, fallAz: leanAz + (r()-0.5)*0.6,
+      branches, pads, thorns, pods, canopyTop, canopyUnder
+    };
+  }
+
+  // ==================== MESH BUILDER & MICRO-VOXEL GRID ====================
+  class MeshBuf {
+    constructor() { this.pos = []; this.nrm = []; this.uv = []; this.col = []; this.quadCount = 0; }
+    tileUV(tile, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
+      const tx = tile % TILE_COLS, ty = Math.floor(tile / TILE_COLS), eps = 0.0015;
+      return [(tx+u0+eps)/TILE_COLS, (ty+v0+eps)/TILE_ROWS, (tx+u1-eps)/TILE_COLS, (ty+v1-eps)/TILE_ROWS];
+    }
+    quad(a, b, c, d, n, tile, shadeVal = 1.0, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
+      const [tu0, tv0, tu1, tv1] = this.tileUV(tile, u0, v0, u1, v1);
+      const dirShade = n[1] > 0.5 ? 1.0 : n[1] < -0.5 ? 0.62 : (Math.abs(n[0]) > Math.abs(n[2]) ? 0.85 : 0.78);
+      const s = clamp(shadeVal * dirShade, 0.32, 1.12);
+      const verts = [a, b, c, a, c, d];
+      const uvs   = [[tu0, tv1], [tu1, tv1], [tu1, tv0], [tu0, tv1], [tu1, tv0], [tu0, tv0]];
+      for (let i = 0; i < 6; i++) {
+        this.pos.push(verts[i][0], verts[i][1], verts[i][2]);
+        this.nrm.push(n[0], n[1], n[2]);
+        this.uv.push(uvs[i][0], uvs[i][1]);
+        this.col.push(s, s, s);
+      }
+      this.quadCount++;
+    }
+    box(x0, y0, z0, x1, y1, z1, tile, ao = 1.0, mask = 63) {
+      const w = clamp(x1-x0, 0.14, 1), h = clamp(y1-y0, 0.14, 1), d = clamp(z1-z0, 0.14, 1);
+      if (mask & 1)  this.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[ 1,0,0], tile, ao, 0,0,d,h);
+      if (mask & 2)  this.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0], tile, ao, 0,0,d,h);
+      if (mask & 4)  this.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0, 1,0], tile, ao, 0,0,w,d);
+      if (mask & 8)  this.quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0], tile, ao, 0,0,w,d);
+      if (mask & 16) this.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0, 1], tile, ao, 0,0,w,h);
+      if (mask & 32) this.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1], tile, ao, 0,0,w,h);
+    }
+    taperedBeam(p0, r0, p1, r1, tile, ao0, ao1, capEnd = true) {
+      const seg = sub(p1, p0), L = len(seg); if (L < 1e-4) return;
+      const axis = mul(seg, 1/L), ref = Math.abs(axis[1]) > 0.92 ? [1,0,0] : [0,1,0];
+      const u = norm(cross(ref, axis)), v = norm(cross(axis, u));
+      const ring = (c, rad) => [0,1,2,3].map(i => { const a = Math.PI*0.25+i*Math.PI*0.5; return add(c, add(mul(u, Math.cos(a)*rad*1.25), mul(v, Math.sin(a)*rad*1.25))); });
+      const c0 = ring(p0, r0), c1 = ring(p1, r1), ao = (ao0+ao1)*0.5;
+      for (let i = 0; i < 4; i++) { const j = (i+1)%4; this.quad(c0[i], c0[j], c1[j], c1[i], norm(cross(sub(c0[j],c0[i]), sub(c1[i],c0[i]))), tile, ao, 0,0,0.4,0.8); }
+      if (capEnd) this.quad(c1[0], c1[1], c1[2], c1[3], axis, tile, ao1, 0,0,0.3,0.3);
+    }
+    crossPlane(cx, cy, cz, w, h, tile, ao = 1.0, yaw = 0) {
+      const hw = w * 0.5;
+      for (const ang of [yaw + Math.PI*0.25, yaw + Math.PI*0.75]) {
+        const dx = Math.cos(ang)*hw, dz = Math.sin(ang)*hw;
+        const p0=[cx-dx,cy,cz-dz], p1=[cx+dx,cy,cz+dz], p2=[cx+dx,cy+h,cz+dz], p3=[cx-dx,cy+h,cz-dz];
+        this.quad(p0,p1,p2,p3, norm([-dz,0.2,dx]), tile, ao);
+        this.quad(p1,p0,p3,p2, norm([dz,0.2,-dx]), tile, ao);
+      }
+    }
+  }
+
+  function makeVoxelGrid(S, tileFn, aoFn, offX = 0, offZ = 0) {
+    const vox = new Map();
+    const k3 = (x, y, z) => (x + 512) * 1048576 + (y + 64) * 1024 + (z + 512);
+    return {
+      S, vox,
+      put(x, y, z, flag) {
+        if (y < 0) return;
+        const kk = k3(x, y, z);
+        if (!vox.has(kk)) vox.set(kk, { x, y, z, tile: tileFn(x/S, y/S, z/S, flag) });
+      },
+      carve(x, y, z) { vox.delete(k3(x, y, z)); },
+      sphere(p, rad, flag, minSr = 0.55) {
+        const cx = p[0]*S, cy = p[1]*S, cz = p[2]*S, sr = Math.max(minSr, rad*S);
+        for (let x = Math.floor(cx-sr); x <= Math.ceil(cx+sr); x++)
+          for (let y = Math.max(0, Math.floor(cy-sr)); y <= Math.ceil(cy+sr); y++)
+            for (let z = Math.floor(cz-sr); z <= Math.ceil(cz+sr); z++)
+              if (Math.hypot(x-cx, y-cy, z-cz) <= sr) this.put(x, y, z, flag);
+      },
+      line(a, b, flag) {
+        let px = Math.round(a[0]*S), py = Math.max(0, Math.round(a[1]*S)), pz = Math.round(a[2]*S);
+        const qx = Math.round(b[0]*S), qy = Math.max(0, Math.round(b[1]*S)), qz = Math.round(b[2]*S);
+        this.put(px, py, pz, flag);
+        let guard = 240;
+        while ((px !== qx || py !== qy || pz !== qz) && guard-- > 0) {
+          const dx = Math.abs(qx-px), dy = Math.abs(qy-py), dz = Math.abs(qz-pz);
+          if (dx >= dy && dx >= dz) px += Math.sign(qx-px);
+          else if (dy >= dx && dy >= dz) py += Math.sign(qy-py);
+          else pz += Math.sign(qz-pz);
+          this.put(px, py, pz, flag);
+        }
+      },
+      poly(pts, flag, minSr = 0.55) {
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const a = pts[i], b = pts[i+1];
+          if (Math.max(a.r, b.r)*S < 0.72) { this.line(a.p, b.p, flag); continue; }
+          const n = Math.max(2, Math.ceil(len(sub(b.p, a.p))*S*1.45));
+          for (let s = 0; s <= n; s++) this.sphere(mix3(a.p, b.p, s/n), lerp(a.r, b.r, s/n), flag, minSr);
+        }
+      },
+      emit(mesh) {
+        const inv = 1/S;
+        const dirs = [[1,0,0,1],[-1,0,0,2],[0,1,0,4],[0,-1,0,8],[0,0,1,16],[0,0,-1,32]];
+        for (const c of vox.values()) {
+          let mask = 0;
+          for (const [dx, dy, dz, bit] of dirs) if (!vox.has(k3(c.x+dx, c.y+dy, c.z+dz))) mask |= bit;
+          if (c.y === 0) mask &= ~8;
+          if (mask) {
+            const wx = c.x*inv + offX, wy = c.y*inv, wz = c.z*inv + offZ;
+            mesh.box(wx, wy, wz, wx+inv, wy+inv, wz+inv, c.tile, aoFn([c.x*inv, wy, c.z*inv]), mask);
+          }
+        }
+      }
+    };
+  }
+
+  function slicePoly(pts, limitDist, thickScale, oldAmt) {
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const cur = pts[i];
+      const agedP = (p) => {
+        if (oldAmt <= 0) return p;
+        const h = Math.hypot(p[0], p[2]), scaleOut = h > 2.0 ? (1 + 0.08 * oldAmt) : 1;
+        return [p[0]*scaleOut, p[1] + 0.9*oldAmt*clamp(p[1]/14, 0, 1), p[2]*scaleOut];
+      };
+      if (cur.dist <= limitDist) out.push({ p: agedP(cur.p), r: Math.max(0.06, cur.r*thickScale + 0.16*oldAmt) });
+      else if (i > 0 && pts[i-1].dist < limitDist) {
+        const prev = pts[i-1], f = clamp((limitDist - prev.dist)/Math.max(1e-5, cur.dist - prev.dist), 0, 1);
+        out.push({ p: agedP(mix3(prev.p, cur.p, f)), r: Math.max(0.06, lerp(prev.r, cur.r, f)*thickScale + 0.16*oldAmt) });
+        break;
+      } else break;
+    }
+    return out;
+  }
+
+  // Stamp one tree at (offX, offZ) into existing wood/leaves/extras MeshBufs!
+  function stampTree(skel, stage, opts, wood, leaves, extras, offX = 0, offZ = 0) {
+    const isUmb = skel.isUmb;
+    const barkTiles = isUmb ? [T.UMB_BARK0, T.UMB_BARK1, T.UMB_BARK2, T.UMB_TWIG] : [T.CAM_BARK0, T.CAM_BARK1, T.CAM_BARK2, T.CAM_TWIG];
+    const leafTiles = isUmb ? [T.UMB_LEAF0, T.UMB_LEAF1, T.UMB_LEAF2, T.UMB_FRINGE, T.UMB_WISP] : [T.CAM_LEAF0, T.CAM_LEAF1, T.CAM_LEAF2, T.CAM_FRINGE, T.CAM_WISP];
+
+    const STAGE_CFG = {
+      seedling: { age: 0.04, living: true,  dead: false, old: 0.0 },
+      sapling:  { age: 0.24, living: true,  dead: false, old: 0.0 },
+      young:    { age: 0.50, living: true,  dead: false, old: 0.0 },
+      mature:   { age: 0.78, living: true,  dead: false, old: 0.0 },
+      grown:    { age: 1.00, living: true,  dead: false, old: 0.0 },
+      ancient:  { age: 1.25, living: true,  dead: false, old: 1.0 },
+      snag:     { age: 1.00, living: false, dead: true,  old: 0.2 },
+      shed:     { age: 1.00, living: false, dead: true,  old: 0.2 },
+      fallen:   { age: 1.00, living: false, dead: true,  old: 0.3 }
+    };
+    const cfg = STAGE_CFG[stage];
+    const g = clamp(cfg.age, 0, 1), old = cfg.old, k = Math.pow(g, 1.35);
+    const reachLimit = cfg.age >= 1 ? skel.maxReach + 5 : skel.maxReach * k;
+    const thickScale = lerp(0.24, 1.0, Math.pow(g, 0.72));
+
+    function tileFor(x, y, z, flag) {
+      if (flag === 'rotten') return T.ROTTEN;
+      if (flag === 'frass')  return T.FRASS;
+      if (flag === 'dead')   return vnoise3(x/2.0, y/2.4, z/2.0, skel.seedNum*31 + 7) < 0.36 ? T.DEAD_PEEL : T.DEAD_SILVER;
+      if (flag === 'thin')   return barkTiles[3];
+      const n = vnoise3(x/2.2, y/2.6, z/2.2, skel.seedNum*17 + 3);
+      return n > 0.64 ? barkTiles[2] : n < 0.34 ? barkTiles[1] : barkTiles[0];
+    }
+
+    function woodAO(p) {
+      if (!cfg.living || opts.canopy === 'none') return lerp(0.88, 1.0, clamp(p[1]/5.0, 0, 1));
+      const d = Math.hypot(p[0], p[2]), under = skel.canopyUnder(d) * Math.max(0.45, k);
+      const distBelow = under - p[1];
+      if (d < skel.crownR*Math.max(0.3, k) && distBelow > -2.5 && distBelow < 7.0) {
+        return lerp(0.98, 0.70, clamp(1 - Math.abs(distBelow - 0.5)/6.2, 0, 1) * 0.85);
+      }
+      return lerp(0.88, 1.0, clamp(p[1]/5.0, 0, 1));
+    }
+
+    if (stage === 'seedling') {
+      const g5 = makeVoxelGrid(5, tileFor, woodAO, offX, offZ);
+      g5.line([0,0,0],[0.08,0.85,0.05],'thin'); g5.line([0.04,0.45,0.02],[0.35,0.72,0.25],'thin'); g5.line([0.04,0.55,0.02],[-0.32,0.82,-0.18],'thin');
+      g5.emit(wood);
+      leaves.crossPlane(offX+0.18, 0.55, offZ+0.14, 0.62, 0.52, leafTiles[0], 1.0, 0.4);
+      leaves.crossPlane(offX-0.18, 0.62, offZ-0.10, 0.58, 0.48, leafTiles[1], 0.96, 1.3);
+      leaves.crossPlane(offX+0.04, 0.72, offZ+0.02, 0.55, 0.45, leafTiles[0], 1.02, 2.2);
+      return;
+    }
+
+    if (stage === 'fallen') {
+      const S = isUmb ? 3 : 2;
+      const gW = makeVoxelGrid(S, tileFor, woodAO, offX, offZ);
+      const r0 = skel.trunkRBase * 0.95, stumpH = 3.2;
+      for (const tp of skel.trunkPts) { if (tp.p[1] > stumpH + 0.8) break; gW.sphere(tp.p, tp.r*1.04, 'dead'); }
+      for (const rt of skel.roots) gW.poly(rt.pts, 'dead');
+      for (let y = 0; y <= Math.ceil((stumpH+1)*S); y++) {
+        const wy = y / S;
+        for (let x = -Math.ceil(r0*S); x <= Math.ceil(r0*S); x++) for (let z = -Math.ceil(r0*S); z <= Math.ceil(r0*S); z++) {
+          const d = Math.hypot(x/S, z/S);
+          if (wy > stumpH - 0.3 + 0.7*Math.cos(Math.atan2(z,x)*2 + skel.seedNum)) gW.carve(x,y,z);
+          else if (d < r0*0.48) { if (wy < 0.45) gW.put(x,y,z,'frass'); else gW.carve(x,y,z); }
+          else if (d < r0*0.64) { const cell = gW.vox.get((x+512)*1048576+(y+64)*1024+(z+512)); if (cell) cell.tile = T.ROTTEN; }
+        }
+      }
+      const fa = skel.fallAz, fx = Math.cos(fa), fz = Math.sin(fa), logStart = 3.2, logLen = Math.max(7.5, skel.forkY * 1.15), logRad = skel.trunkRFork * 1.02;
+      for (let s = 0; s <= Math.ceil(logLen*S*1.3); s++) {
+        const dA = logStart + (s/(logLen*S*1.3))*logLen;
+        gW.sphere([fx*dA, logRad*0.85, fz*dA], logRad, 'dead');
+      }
+      for (let s = 0; s <= Math.ceil((logLen+1)*S*1.4); s++) {
+        const dA = logStart - 0.4 + (s/((logLen+1)*S*1.4))*(logLen+0.8), hr = logRad*0.46;
+        for (let dx=-Math.ceil(hr*S); dx<=Math.ceil(hr*S); dx++) for (let dy=-Math.ceil(hr*S); dy<=Math.ceil(hr*S); dy++) for (let dz=-Math.ceil(hr*S); dz<=Math.ceil(hr*S); dz++)
+          if (Math.hypot(dx,dy,dz)<=hr*S) gW.carve(Math.round(fx*dA*S)+dx, Math.round(logRad*0.88*S)+dy, Math.round(fz*dA*S)+dz);
+      }
+      const tipX = fx*(logStart+logLen), tipZ = fz*(logStart+logLen);
+      for (let b = 0; b < 3; b++) {
+        const ba = fa + (b-1)*0.72, bl = 3.5 + (b%2)*1.6;
+        gW.poly([{ p:[tipX, logRad*0.9, tipZ], r:0.62 }, { p:[tipX+Math.cos(ba)*bl, b===1?2.4:0.7, tipZ+Math.sin(ba)*bl], r:0.34 }], 'dead');
+      }
+      gW.emit(wood);
+      return;
+    }
+
+    const grids = isUmb
+      ? { core: makeVoxelGrid(3, tileFor, woodAO, offX, offZ), l1: null, l2: null, l3: null }
+      : {
+          core: makeVoxelGrid(1, tileFor, woodAO, offX, offZ),
+          l1:   makeVoxelGrid(2, tileFor, woodAO, offX, offZ),
+          l2:   makeVoxelGrid(3, tileFor, woodAO, offX, offZ),
+          l3:   makeVoxelGrid(5, tileFor, woodAO, offX, offZ)
+        };
+    if (isUmb) { grids.l1 = grids.core; grids.l2 = grids.core; grids.l3 = grids.core; }
+
+    const trunkSlice = slicePoly(skel.trunkPts, Math.min(reachLimit, skel.trunkLen + 0.5), thickScale, old);
+    const trunkFlag = cfg.dead ? 'dead' : 'live', flutes = isUmb ? 4 : 5;
+
+    if (trunkSlice.length >= 2) {
+      for (let i = 0; i + 1 < trunkSlice.length; i++) {
+        const a = trunkSlice[i], b = trunkSlice[i + 1], steps = isUmb ? 8 : 5;
+        for (let s = 0; s <= steps; s++) {
+          const f = s / steps, p = mix3(a.p, b.p, f), rad = lerp(a.r, b.r, f);
+          if (isUmb) {
+            grids.core.sphere(p, rad*0.92, trunkFlag);
+            if (g >= 0.35) for (let fl = 0; fl < flutes; fl++) {
+              const ang = (fl/flutes)*Math.PI*2 + p[1]*skel.twistRate*0.9;
+              grids.core.sphere([p[0]+Math.cos(ang)*rad*0.55, p[1], p[2]+Math.sin(ang)*rad*0.55], rad*0.48, trunkFlag);
+            }
+          } else {
+            if (rad >= 0.65) grids.core.sphere([p[0]-0.5, p[1], p[2]-0.5], Math.max(0.65, rad*0.86), trunkFlag, 0.5);
+            else grids.l1.sphere(p, Math.max(0.28, rad), trunkFlag, 0.5);
+            if (g >= 0.35) for (let fl = 0; fl < flutes; fl++) {
+              const ang = (fl/flutes)*Math.PI*2 + p[1]*skel.twistRate*0.88;
+              grids.l1.sphere([p[0]+Math.cos(ang)*rad*0.72, p[1], p[2]+Math.sin(ang)*rad*0.72], rad*0.42, trunkFlag, 0.5);
+            }
+          }
+        }
+      }
+    }
+
+    if (g >= 0.35) {
+      const rootF = clamp((g - 0.30)/0.65, 0.25, 1.15);
+      for (const rt of skel.roots) {
+        grids.l1.poly(rt.pts.map(pt => ({ p: [pt.p[0]*rootF, pt.p[1], pt.p[2]*rootF], r: pt.r*thickScale + 0.12*old })), trunkFlag, 0.52);
+      }
+    }
+
+    const activePads = [];
+    if (cfg.living && reachLimit <= skel.trunkLen + 1.5 && trunkSlice.length >= 2) {
+      const tip = trunkSlice[trunkSlice.length-1].p, baseP = trunkSlice[Math.max(0, trunkSlice.length-3)].p, rc = isUmb ? 2.8 : 2.5;
+      for (let b = 0; b < 4; b++) {
+        const ba = b*Math.PI*0.5 + skel.seedNum;
+        const endP = [tip[0]+Math.cos(ba)*rc*0.85, tip[1]+0.65, tip[2]+Math.sin(ba)*rc*0.85];
+        grids.l2.poly([{ p: baseP, r: 0.16 }, { p: endP, r: 0.08 }], 'thin', 0.48);
+        activePads.push({ p: [endP[0], endP[1]-0.3, endP[2]], r: 2.1, h: isUmb ? 1.2 : 1.8, tierOffset: 0 });
+      }
+      activePads.push({ p: [tip[0], tip[1]-0.1, tip[2]], r: rc, h: isUmb ? 1.5 : 2.3, tierOffset: 0 });
+    }
+
+    const shedDropSpots = [];
+    for (const br of skel.branches) {
+      const ancientDead = stage === 'ancient' && br.primaryId === 0;
+      const isDeadBr = cfg.dead || ancientDead;
+      if (stage === 'snag' && br.level === 4) continue;
+      if (stage === 'shed' && br.level >= 3) continue;
+      if (ancientDead && br.level === 4) continue;
+
+      let lim = reachLimit;
+      if (stage === 'shed') {
+        if (br.level === 1) lim = lerp(br.startDist, br.endDist, br.brkFrac + 0.25);
+        else if (br.level === 2) { if (br.primaryId % 2 === 0) continue; lim = lerp(br.startDist, br.endDist, br.brkFrac); }
+      } else if (stage === 'snag' && br.level === 3) lim = lerp(br.startDist, br.endDist, 0.62);
+      else if (ancientDead && br.level === 3) lim = lerp(br.startDist, br.endDist, 0.55);
+
+      const sliced = slicePoly(br.pts, lim, thickScale, old);
+      if (sliced.length < 2) continue;
+
+      const targetGrid = br.level === 1 ? grids.l1 : br.level === 2 ? grids.l2 : grids.l3;
+      targetGrid.poly(sliced, isDeadBr ? 'dead' : (br.level >= 3 ? 'thin' : 'live'), br.level >= 3 ? 0.48 : 0.52);
+
+      if (cfg.living && !isDeadBr && reachLimit < br.endDist + 1.5 && br.level <= 2) {
+        const tip = sliced[sliced.length-1].p;
+        activePads.push({ p: [tip[0], tip[1]-0.2, tip[2]], r: lerp(2.2, 4.2, k), h: isUmb ? 1.7 : 2.5, tierOffset: 0 });
+      }
+      if (stage === 'shed' && br.level === 1) shedDropSpots.push(sliced[sliced.length-1].p);
+    }
+
+    if (stage === 'shed') {
+      const rSc = mulberry32(skel.seedNum * 521 + 3);
+      for (const sp of shedDropSpots) for (let q = 0; q < 2; q++) {
+        const ox = sp[0]*(0.75+rSc()*0.4)+(rSc()-0.5)*3, oz = sp[2]*(0.75+rSc()*0.4)+(rSc()-0.5)*3, la = rSc()*Math.PI*2, ll = 2.6+rSc()*3.0;
+        grids.l2.poly([{ p:[ox,0.24,oz], r:0.28 }, { p:[ox+Math.cos(la)*ll, 0.18, oz+Math.sin(la)*ll], r:0.14 }], 'dead');
+      }
+    }
+
+    for (const gObj of new Set([grids.core, grids.l1, grids.l2, grids.l3])) gObj.emit(wood);
+
+    if (cfg.living && opts.canopy !== 'none') {
+      for (const pad of skel.pads) {
+        if (stage === 'ancient' && pad.primaryId === 0) continue;
+        if (pad.dist <= reachLimit + 1.2) {
+          const sc = old > 0 ? (1 + 0.08*old) : 1;
+          activePads.push({ p: [pad.p[0]*sc, pad.p[1]+0.9*old, pad.p[2]*sc], r: pad.r*lerp(0.65,1.0,k)*(1+0.06*old), h: pad.h*lerp(0.75,1.0,k), tierOffset: pad.tierOffset });
+        }
+      }
+
+      const stepY = isUmb ? 1.0 : 0.5;
+      const leafMap = new Map();
+      const key = (x, y, z) => `${x},${y},${z}`;
+      const ns = skel.seedNum*37 + (isUmb ? 11 : 73);
+      const effCrownR = skel.crownR * (1 + 0.09*old);
+
+      for (const pad of activePads) {
+        const y0 = Math.round(pad.p[1]/stepY)*stepY, span = Math.ceil(pad.r*1.25);
+        for (let x = Math.floor(pad.p[0]-span); x <= Math.ceil(pad.p[0]+span); x++) {
+          if (opts.canopy === 'half' && x > 1) continue;
+          for (let z = Math.floor(pad.p[2]-span); z <= Math.ceil(pad.p[2]+span); z++) {
+            const hd = Math.hypot(x, z);
+            if (hd > effCrownR*(0.96 + 0.08*hash3(x,1,z,ns+9))) continue;
+            const dx = x - pad.p[0], dz = z - pad.p[2], d = Math.hypot(dx, dz), th = Math.atan2(dz, dx);
+            const edge = pad.r*(0.76 + 0.44*vnoise3(Math.cos(th)*1.4 + pad.p[0]*0.27, 0.5, Math.sin(th)*1.4 + pad.p[2]*0.27, ns+3));
+            if (d > edge) continue;
+            const q = d/edge, lump = 0.62 + 0.72*vnoise3(x/2.6+11.3, y0*0.25, z/2.6-7.1, ns+5), rim = d > edge - 1.45;
+            if (rim && hash3(x, Math.round(y0*2), z, ns+6) < (isUmb ? 0.24 : 0.16)) continue;
+
+            const topH = Math.max(0, Math.round((pad.h*Math.sqrt(Math.max(0, 1-q*q))*lump)/stepY));
+            const maxY = Math.round(((g >= 0.75 ? skel.canopyTop(hd)+0.9*old : y0+pad.h+1) + pad.tierOffset*0.55 + (hash3(x,2,z,ns+8)<0.28?stepY:0))/stepY);
+            const fromDy = rim && hash3(x, Math.round(y0*2), z, ns+7) < 0.45 ? 1 : 0;
+
+            for (let dy = fromDy; dy <= topH; dy++) {
+              const yi = Math.round(y0/stepY) + dy;
+              if (yi > maxY || yi*stepY < 1.5) continue;
+              if (isUmb && dy === 0 && !rim && hash3(x, yi, z, ns+14) < 0.10) continue;
+              const kk = key(x, yi, z);
+              if (!leafMap.has(kk)) leafMap.set(kk, { x, yi, z, rim: rim && dy === topH });
+            }
+          }
+        }
+      }
+
+      const dirs = [[1,0,0,1],[-1,0,0,2],[0,1,0,4],[0,-1,0,8],[0,0,1,16],[0,0,-1,32]];
+      for (const lf of leafMap.values()) {
+        const hasUp = leafMap.has(key(lf.x, lf.yi+1, lf.z)), hasDn = leafMap.has(key(lf.x, lf.yi-1, lf.z));
+        const bn = vnoise3(lf.x/3.2, lf.yi*0.5, lf.z/3.2, ns+41);
+        const toneTile = !hasUp ? (bn > 0.42 ? leafTiles[0] : leafTiles[1]) : !hasDn ? (bn < 0.62 ? leafTiles[2] : leafTiles[1]) : leafTiles[1];
+        const ao = !hasUp ? lerp(0.95, 1.01, bn) : !hasDn ? lerp(0.80, 0.87, bn) : 0.90;
+        const wy = lf.yi * stepY, wx = lf.x + offX, wz = lf.z + offZ;
+
+        if (opts.fringe && lf.rim && !hasUp && !hasDn && isUmb) {
+          leaves.box(wx-0.5, wy+0.15, wz-0.5, wx+0.5, wy+0.65, wz+0.5, leafTiles[3], 0.96, 63);
+        } else {
+          let mask = 0;
+          for (const [dx, dy, dz, bit] of dirs) if (!leafMap.has(key(lf.x+dx, lf.yi+dy, lf.z+dz))) mask |= bit;
+          if (!hasUp) mask |= 4; if (!hasDn) mask |= 8;
+          if (mask) leaves.box(wx-0.5, wy, wz-0.5, wx+0.5, wy+stepY, wz+0.5, toneTile, ao, mask);
+        }
+
+        if (opts.fringe && !hasDn) {
+          const hd = Math.hypot(lf.x, lf.z);
+          if (hash3(lf.x, lf.yi, lf.z, ns+33) < (hd > effCrownR*0.55*Math.max(0.4, k) ? (isUmb?0.24:0.19) : 0.05)) {
+            leaves.crossPlane(wx, wy - 0.85, wz, 0.92, 0.90, leafTiles[4], 0.84, hash3(lf.x, 7, lf.z, ns)*Math.PI);
+          }
+        }
+      }
+    }
+
+    if (cfg.living && opts.details) {
+      const sc = old > 0 ? (1 + 0.08*old) : 1;
+      for (const th of skel.thorns) {
+        if (th.dist > reachLimit || (stage === 'ancient' && th.primaryId === 0)) continue;
+        if (opts.canopy === 'half' && th.p[0] > 2) continue;
+        const bp = [th.p[0]*sc + offX, th.p[1]+0.9*old, th.p[2]*sc + offZ];
+        extras.taperedBeam(bp, th.r, add(bp, mul(th.d, th.len)), th.r*0.18, T.THORN, 1.0, 1.04, true);
+      }
+      if (!isUmb && g >= 0.72) for (const pd of skel.pods) {
+        if (pd.dist > reachLimit || (stage === 'ancient' && pd.primaryId === 0)) continue;
+        if (opts.canopy === 'half' && pd.p[0] > 2) continue;
+        const c = Math.cos(pd.yaw), s = Math.sin(pd.yaw);
+        const p0 = [pd.p[0]*sc + offX, pd.p[1]+0.9*old, pd.p[2]*sc + offZ];
+        const p1 = [p0[0]+c*0.16, p0[1]-0.26, p0[2]+s*0.16], p2 = [p0[0]+c*0.42, p0[1]-0.36, p0[2]+s*0.42], p3 = [p0[0]+c*0.56, p0[1]-0.20, p0[2]+s*0.56];
+        extras.taperedBeam(p0, 0.08, p1, 0.15, T.POD, 0.84, 0.87, false);
+        extras.taperedBeam(p1, 0.15, p2, 0.14, T.POD, 0.87, 0.90, false);
+        extras.taperedBeam(p2, 0.14, p3, 0.07, T.POD, 0.90, 0.92, true);
+      }
+    }
+  }
+
+  function buildScene(state) {
+    const wood = new MeshBuf(), leaves = new MeshBuf(), extras = new MeshBuf(), ground = new MeshBuf();
+    const isGrove = state.form === 'grove';
+    const placements = [];
+
+    if (isGrove) {
+      const gap = state.species === 'umbrella' ? 46 : 38;
+      const skA = generateSkeleton(state.species, 'A', state.seed);
+      const skB = generateSkeleton(state.species, 'B', state.seed + 1);
+      const skC = generateSkeleton(state.species, 'C', state.seed + 2);
+      stampTree(skA, state.stage, state, wood, leaves, extras, -gap, 2);
+      stampTree(skB, state.stage, state, wood, leaves, extras, 0, -4);
+      stampTree(skC, state.stage, state, wood, leaves, extras, gap, 3);
+      placements.push({ sk: skA, x: -gap, z: 2 }, { sk: skB, x: 0, z: -4 }, { sk: skC, x: gap, z: 3 });
+    } else {
+      const sk = generateSkeleton(state.species, state.form, state.seed);
+      stampTree(sk, state.stage, state, wood, leaves, extras, 0, 0);
+      placements.push({ sk, x: 0, z: 0 });
+    }
+
+    // Ground plane with shaded pools under each tree!
+    const tileG = state.grid ? T.GRID : T.GRASS;
+    const gX = isGrove ? 78 : Math.ceil(placements[0].sk.crownR + 10);
+    const gZ = isGrove ? 42 : gX;
+    const step = isGrove ? 4 : 2;
+    for (let x = -gX; x <= gX; x += step) {
+      for (let z = -gZ; z <= gZ; z += step) {
+        if (!isGrove && Math.hypot(x+1, z+1) > gX) continue;
+        let ao = 0.98, isDirt = false;
+        for (const pl of placements) {
+          const d = Math.hypot((x + step*0.5) - pl.x, (z + step*0.5) - pl.z);
+          if (d < pl.sk.trunkRBase + 1.8) isDirt = true;
+          if (state.canopy !== 'none' && !['snag','shed','fallen','seedling'].includes(state.stage) && d < pl.sk.crownR * 0.95) {
+            ao = Math.min(ao, lerp(0.95, 0.62, clamp(1 - Math.pow(d / pl.sk.crownR, 2.2), 0, 1)));
+          }
+        }
+        ground.quad([x,0,z+step],[x+step,0,z+step],[x+step,0,z],[x,0,z],[0,1,0], isDirt ? T.DIRT : tileG, ao, 0,0,1,1);
+      }
+    }
+
+    if (state.refs) {
+      const sx = isGrove ? 0 : -5.5, sz = isGrove ? 16.0 : 4.2;
+      extras.box(sx-0.24, 0.0,  sz-0.13, sx+0.24, 0.72, sz+0.13, T.STEVE_BODY, 0.82, 63);
+      extras.box(sx-0.28, 0.72, sz-0.15, sx+0.28, 1.40, sz+0.15, T.STEVE_BODY, 1.00, 63);
+      extras.box(sx-0.44, 0.72, sz-0.12, sx-0.28, 1.38, sz+0.12, T.STEVE_BODY, 0.95, 63);
+      extras.box(sx+0.28, 0.72, sz-0.12, sx+0.44, 1.38, sz+0.12, T.STEVE_BODY, 0.95, 63);
+      extras.box(sx-0.24, 1.40, sz-0.24, sx+0.24, 1.88, sz+0.24, T.STEVE_HEAD, 1.02, 63);
+      const ax = sx + 1.0, az = sz + 0.6;
+      extras.box(ax-0.10, 0.08, az-0.22, ax+0.10, 0.22, az-0.04, T.ANT, 0.95, 63);
+      extras.box(ax-0.07, 0.10, az-0.04, ax+0.07, 0.20, az+0.12, T.ANT, 1.00, 63);
+      extras.box(ax-0.09, 0.09, az+0.12, ax+0.09, 0.23, az+0.27, T.ANT, 1.05, 63);
+    }
+
+    let maxY = 0, maxR = 0;
+    if (!isGrove) {
+      for (const buf of [wood, leaves]) for (let i = 0; i < buf.pos.length; i += 3) {
+        if (buf.pos[i+1] > maxY) maxY = buf.pos[i+1];
+        const rr = Math.hypot(buf.pos[i], buf.pos[i+2]); if (rr > maxR) maxR = rr;
+      }
+    }
+    return { wood, leaves, extras, ground, woodQuads: wood.quadCount, height: maxY, width: maxR * 2, isGrove };
+  }
+
+  // ==================== WEBGL RENDERER ====================
+  const canvas = document.getElementById('glcanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  if (!gl) { document.body.innerHTML = '<div class="p-6 text-sm">WebGL unavailable.</div>'; return; }
+
+  const VS = `
+    attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUv; attribute vec3 aCol;
+    uniform mat4 uMVP;
+    varying vec3 vNrm; varying vec2 vUv; varying vec3 vCol; varying vec3 vWorld;
+    void main() { vNrm = aNrm; vUv = aUv; vCol = aCol; vWorld = aPos; gl_Position = uMVP * vec4(aPos, 1.0); }
+  `;
+  const FS = `
+    precision mediump float;
+    uniform sampler2D uTex;
+    uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol; uniform vec3 uGroundCol; uniform vec3 uFogCol;
+    uniform float uAlphaCut; uniform float uFogStart;
+    varying vec3 vNrm; varying vec2 vUv; varying vec3 vCol; varying vec3 vWorld;
+    void main() {
+      vec4 tex = texture2D(uTex, vUv);
+      if (uAlphaCut > 0.5 && tex.a < 0.45) discard;
+      vec3 n = normalize(vNrm);
+      float sun = max(dot(n, normalize(uSunDir)), 0.0);
+      vec3 ambient = mix(uGroundCol, uSkyCol, n.y * 0.5 + 0.5);
+      vec3 lit = tex.rgb * vCol * (ambient + uSunCol * sun);
+      float fog = clamp((length(vWorld.xz) - uFogStart) / 110.0, 0.0, 0.55);
+      gl_FragColor = vec4(mix(lit, uFogCol, fog), 1.0);
+    }
+  `;
+
+  function comp(type, src) {
+    const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    return sh;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, comp(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog); gl.useProgram(prog);
+
+  const loc = {
+    aPos: gl.getAttribLocation(prog,'aPos'), aNrm: gl.getAttribLocation(prog,'aNrm'),
+    aUv: gl.getAttribLocation(prog,'aUv'),   aCol: gl.getAttribLocation(prog,'aCol'),
+    uMVP: gl.getUniformLocation(prog,'uMVP'), uSunDir: gl.getUniformLocation(prog,'uSunDir'),
+    uSunCol: gl.getUniformLocation(prog,'uSunCol'), uSkyCol: gl.getUniformLocation(prog,'uSkyCol'),
+    uGroundCol: gl.getUniformLocation(prog,'uGroundCol'), uFogCol: gl.getUniformLocation(prog,'uFogCol'),
+    uAlphaCut: gl.getUniformLocation(prog,'uAlphaCut'), uFogStart: gl.getUniformLocation(prog,'uFogStart')
+  };
+
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buildAtlasCanvas());
+
+  function upBuf(mb) {
+    const mk = (arr) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; };
+    return { pos: mk(mb.pos), nrm: mk(mb.nrm), uv: mk(mb.uv), col: mk(mb.col), count: mb.pos.length / 3 };
+  }
+  function freeBuf(b) { if (!b) return; gl.deleteBuffer(b.pos); gl.deleteBuffer(b.nrm); gl.deleteBuffer(b.uv); gl.deleteBuffer(b.col); }
+  function drawBuf(b, alpha) {
+    if (!b || !b.count) return;
+    gl.uniform1f(loc.uAlphaCut, alpha ? 1.0 : 0.0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.nrm); gl.enableVertexAttribArray(loc.aNrm); gl.vertexAttribPointer(loc.aNrm, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.uv);  gl.enableVertexAttribArray(loc.aUv);  gl.vertexAttribPointer(loc.aUv,  2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.col); gl.enableVertexAttribArray(loc.aCol); gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, b.count);
+  }
+
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    return o;
+  }
+  function mat4Persp(fovy, asp, near, far) {
+    const f = 1/Math.tan(fovy/2), nf = 1/(near-far), o = new Float32Array(16);
+    o[0] = f/asp; o[5] = f; o[10] = (far+near)*nf; o[11] = -1; o[14] = 2*far*near*nf;
+    return o;
+  }
+  function mat4LookAt(eye, tgt, up) {
+    const z = norm(sub(eye, tgt)), x = norm(cross(up, z)), y = cross(z, x), o = new Float32Array(16);
+    o[0]=x[0]; o[4]=x[1]; o[8]=x[2];  o[12]=-dot(x,eye);
+    o[1]=y[0]; o[5]=y[1]; o[9]=y[2];  o[13]=-dot(y,eye);
+    o[2]=z[0]; o[6]=z[1]; o[10]=z[2]; o[14]=-dot(z,eye);
+    o[15]=1;
+    return o;
+  }
+
+  // ==================== FORM LABELS, STATE & CAMERA ====================
+  const FORM_LABELS = {
+    umbrella: {
+      A: ['Sweeping Table (Gentle Lean)', 'Classic wind-sculpted single rope-twisted trunk (scoliosis hump tamed!) under a wide gently arched roof.'],
+      B: ['Upright Vase V-Fork (No Lean)', 'Straight proud base splitting low (~5b up) into 4 tall rising V-stems holding a broad flat table crown.'],
+      C: ['Two-Deck Tiered Acacia', 'Upright sturdy trunk with a distinct lower side-shelf (~12b) and open sky beneath the tall main umbrella deck!']
+    },
+    camel: {
+      A: ['Gnarled Spreading Elder', 'Classic thick furrowed trunk forking low into crooked muscular boughs with wide sculpted sage cushions.'],
+      B: ['Upright Cathedral Dome', 'Tall straight Kalahari trunk with a higher fork & lush stately domed crown (iconic weaver-nest monarch).'],
+      C: ['Twin-Trunk Ancient Monarch', 'Massive root base splitting right above the ground into two diverging ancient trunks & broad interlocking crown!']
+    }
+  };
+
+  const STAGES = ['seedling', 'sapling', 'young', 'mature', 'grown', 'ancient', 'snag', 'shed', 'fallen'];
+  const LIGHTS = {
+    noon:   { sky: [0.56,0.77,0.94], sunDir: [0.55,0.88,0.42], sunCol: [0.70,0.68,0.62], ambSky: [0.48,0.55,0.62], ambGnd: [0.38,0.32,0.24] },
+    golden: { sky: [0.89,0.71,0.52], sunDir: [0.85,0.34,0.38], sunCol: [0.86,0.62,0.36], ambSky: [0.46,0.42,0.50], ambGnd: [0.40,0.28,0.18] },
+    shade:  { sky: [0.72,0.79,0.85], sunDir: [0.35,0.92,0.25], sunCol: [0.44,0.46,0.48], ambSky: [0.60,0.64,0.68], ambGnd: [0.44,0.40,0.34] }
+  };
+
+  const state = { species: 'umbrella', form: 'B', seed: 1, stage: 'grown', canopy: 'full', fringe: true, details: true, refs: true, grid: false, light: 'noon' };
+  const cam = { yaw: 0.45, pitch: 0.14, dist: 46, target: [0, 9.2, 0] };
+
+  function fitCamera(preset) {
+    if (state.form === 'grove') {
+      if (preset === 'side') return { yaw: 0.0, pitch: 0.06, dist: 108, target: [0, 9.5, 0] };
+      return { yaw: 0.14, pitch: 0.15, dist: 112, target: [0, 9.5, 0] };
+    }
+    const s = state.stage;
+    if (preset === 'hero') {
+      if (s === 'seedling') return { yaw: 0.62, pitch: 0.25, dist: 6.5, target: [0, 0.8, 0] };
+      if (s === 'sapling')  return { yaw: 0.62, pitch: 0.18, dist: 14,  target: [0, 3.2, 0] };
+      if (s === 'young')    return { yaw: 0.62, pitch: 0.16, dist: 26,  target: [0, 6.2, 0] };
+      if (s === 'fallen')   return { yaw: 0.95, pitch: 0.34, dist: 28,  target: [2.5, 1.8, 1.5] };
+      return { yaw: 0.55, pitch: 0.14, dist: state.species === 'umbrella' ? 46 : 41, target: [0, 9.5, 0] };
+    }
+    if (preset === 'side')  return { yaw: 0.0,  pitch: 0.04, dist: state.species === 'umbrella' ? 48 : 42, target: [0, 9.5, 0] };
+    if (preset === 'under') return { yaw: 0.95, pitch: -0.44, dist: 19.0, target: [0.5, 10.2, 0.5] };
+    if (preset === 'fork')  return { yaw: 0.72, pitch: 0.04, dist: 16.5, target: [0.4, 7.5, 0.4] };
+    if (preset === 'leaf')  return { yaw: 0.55, pitch: 0.18, dist: 12.0, target: [8.5, state.species === 'umbrella' ? 16.5 : 15.2, 3.5] };
+    if (preset === 'ant')   return { yaw: 0.35, pitch: -0.58, dist: 17.5, target: [0, 10.0, 0] };
+  }
+
+  let gpu = { wood: null, leaves: null, extras: null, ground: null };
+  function refreshFormCards() {
+    const fl = FORM_LABELS[state.species];
+    for (const k of ['A', 'B', 'C']) {
+      document.getElementById(`f${k}-name`).textContent = `${k} · ${fl[k][0]}`;
+      document.getElementById(`f${k}-desc`).textContent = fl[k][1];
+    }
+  }
+
+  function rebuild(autoFrame = false) {
+    refreshFormCards();
+    const built = buildScene(state);
+    freeBuf(gpu.wood); freeBuf(gpu.leaves); freeBuf(gpu.extras); freeBuf(gpu.ground);
+    gpu.wood = upBuf(built.wood); gpu.leaves = upBuf(built.leaves);
+    gpu.extras = upBuf(built.extras); gpu.ground = upBuf(built.ground);
+
+    if (state.form === 'grove') {
+      document.getElementById('info-title').textContent = `${state.species === 'umbrella' ? 'Umbrella Thorn' : 'Camel Thorn'} — 3-Form Savanna Grove`;
+      document.getElementById('info-tag').textContent = 'Left: A · Center: B · Right: C';
+      document.getElementById('info-desc').textContent = 'Three distinct real savanna growth forms standing together — zero cookie-cutter clones across the horizon!';
+      document.getElementById('m-dims').textContent = '3 trees (Forms A + B + C)';
+    } else {
+      const fl = FORM_LABELS[state.species][state.form];
+      document.getElementById('info-title').textContent = `Form ${state.form} · ${fl[0]}`;
+      document.getElementById('info-tag').textContent = state.species === 'umbrella' ? 'V1 1/3b · 1b leaves' : 'V3 Adaptive · ½b leaves';
+      document.getElementById('info-desc').textContent = fl[1];
+      document.getElementById('m-dims').textContent = `${built.height.toFixed(1)}b tall × ${built.width.toFixed(0)}b wide`;
+    }
+    document.getElementById('m-wood').textContent = `${built.woodQuads.toLocaleString()} wood faces`;
+
+    if (autoFrame) {
+      const p = fitCamera('hero');
+      cam.yaw = p.yaw; cam.pitch = p.pitch; cam.dist = p.dist; cam.target = p.target.slice();
+    }
+    render();
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(canvas.clientWidth * dpr)), h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  function render() {
+    resize();
+    const L = LIGHTS[state.light];
+    gl.clearColor(L.sky[0], L.sky[1], L.sky[2], 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    const eye = [cam.target[0]+cam.dist*cp*sy, Math.max(0.35, cam.target[1]+cam.dist*sp), cam.target[2]+cam.dist*cp*cy];
+    const mvp = mat4Mul(mat4Persp(45*Math.PI/180, canvas.width/canvas.height, 0.25, 360), mat4LookAt(eye, cam.target, [0,1,0]));
+
+    gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+    gl.uniform3fv(loc.uSunDir, L.sunDir); gl.uniform3fv(loc.uSunCol, L.sunCol);
+    gl.uniform3fv(loc.uSkyCol, L.ambSky); gl.uniform3fv(loc.uGroundCol, L.ambGnd);
+    gl.uniform3fv(loc.uFogCol, L.sky);
+    gl.uniform1f(loc.uFogStart, state.form === 'grove' ? 120.0 : 52.0);
+
+    drawBuf(gpu.ground, false); drawBuf(gpu.wood, false); drawBuf(gpu.extras, false); drawBuf(gpu.leaves, true);
+  }
+
+  // ==================== INTERACTION ====================
+  let dragMode = null, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); dragMode = (e.button===2||e.shiftKey)?'pan':'orbit'; lx=e.clientX; ly=e.clientY; });
+  canvas.addEventListener('pointerup', () => { dragMode = null; });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragMode) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    if (dragMode === 'orbit') { cam.yaw -= dx*0.0075; cam.pitch = clamp(cam.pitch + dy*0.0065, -0.82, 1.48); }
+    else { const s = cam.dist*0.0018, r = [Math.cos(cam.yaw),0,-Math.sin(cam.yaw)]; cam.target[0]-=r[0]*dx*s; cam.target[2]-=r[2]*dx*s; cam.target[1]=clamp(cam.target[1]+dy*s, 0.4, 24); }
+    render();
+  });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = clamp(cam.dist * Math.exp(e.deltaY*0.0011), 3, 210); render(); }, { passive: false });
+
+  function bindGroup(id, attr, cb) {
+    const el = document.getElementById(id);
+    el.addEventListener('click', e => {
+      const btn = e.target.closest('button'); if (!btn || !btn.hasAttribute(attr)) return;
+      el.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cb(btn.getAttribute(attr));
+    });
+  }
+
+  function selectForm(f) {
+    const wasGrove = state.form === 'grove';
+    state.form = f;
+    document.querySelectorAll('#form-group button').forEach(b => b.classList.toggle('active', b.getAttribute('data-form') === f));
+    rebuild(wasGrove !== (f === 'grove'));
+  }
+
+  function selectStage(st) {
+    state.stage = st;
+    document.querySelectorAll('#stage-group button').forEach(b => b.classList.toggle('active', b.getAttribute('data-stage') === st));
+    rebuild(state.form !== 'grove' && (st === 'seedling' || st === 'sapling' || st === 'fallen' || cam.dist < 16));
+  }
+
+  bindGroup('species-group', 'data-species', v => { state.species = v; rebuild(false); });
+  bindGroup('seed-group',    'data-seed',    v => { state.seed = parseInt(v, 10); rebuild(false); });
+  bindGroup('canopy-group',  'data-canopy',  v => { state.canopy = v; rebuild(false); });
+  bindGroup('light-group',   'data-light',   v => { state.light = v; render(); });
+  bindGroup('cam-group',     'data-cam',     v => { const p = fitCamera(v); cam.yaw=p.yaw; cam.pitch=p.pitch; cam.dist=p.dist; cam.target=p.target.slice(); render(); });
+
+  document.getElementById('form-group').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-form]'); if (btn) selectForm(btn.getAttribute('data-form'));
+  });
+  document.getElementById('stage-group').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-stage]'); if (btn) selectStage(btn.getAttribute('data-stage'));
+  });
+  window.addEventListener('keydown', e => {
+    if (e.key === '1') selectForm('A');
+    else if (e.key === '2') selectForm('B');
+    else if (e.key === '3') selectForm('C');
+    else if (e.key === '4') selectForm('grove');
+    else if (e.key === 'ArrowRight') selectStage(STAGES[(STAGES.indexOf(state.stage)+1)%STAGES.length]);
+    else if (e.key === 'ArrowLeft')  selectStage(STAGES[(STAGES.indexOf(state.stage)-1+STAGES.length)%STAGES.length]);
+  });
+
+  document.getElementById('tog-fringe').addEventListener('change',  e => { state.fringe  = e.target.checked; rebuild(false); });
+  document.getElementById('tog-details').addEventListener('change', e => { state.details = e.target.checked; rebuild(false); });
+  document.getElementById('tog-refs').addEventListener('change',    e => { state.refs    = e.target.checked; rebuild(false); });
+  document.getElementById('tog-grid').addEventListener('change',    e => { state.grid    = e.target.checked; rebuild(false); });
+  window.addEventListener('resize', render);
+  window.addEventListener('themechange', render);
+
+  rebuild(true);
+})();
+</script>
+</body>
+</html>

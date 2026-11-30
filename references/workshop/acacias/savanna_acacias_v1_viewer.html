@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Savanna Acacia Tree Workshop — v1 Sculpted Limb Comparison</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  .pill { transition: all 120ms ease; }
+  .pill.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+  .pill:not(.active):hover {
+    background: var(--accent);
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-screen select-none">
+
+  <!-- Top Toolbar -->
+  <header class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex items-center gap-2.5">
+      <div class="font-semibold text-sm tracking-tight">Savanna Acacia Workshop <span class="text-[var(--muted-foreground)] font-normal">v1</span></div>
+      <div class="h-4 w-px bg-[var(--border)]"></div>
+      <!-- Species -->
+      <div class="flex items-center gap-1" id="species-group">
+        <button data-species="umbrella" class="pill active px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Umbrella Thorn</button>
+        <button data-species="camel" class="pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Camel Thorn</button>
+      </div>
+      <div class="h-4 w-px bg-[var(--border)]"></div>
+      <!-- Seeds -->
+      <div class="flex items-center gap-1" id="seed-group">
+        <span class="text-[var(--muted-foreground)] mr-0.5">Seed</span>
+        <button data-seed="1" class="pill active px-2 py-1 rounded border border-[var(--border)] font-mono">1</button>
+        <button data-seed="2" class="pill px-2 py-1 rounded border border-[var(--border)] font-mono">2</button>
+        <button data-seed="3" class="pill px-2 py-1 rounded border border-[var(--border)] font-mono">3</button>
+        <button data-seed="4" class="pill px-2 py-1 rounded border border-[var(--border)] font-mono">4</button>
+      </div>
+    </div>
+
+    <!-- Live Metrics -->
+    <div class="flex items-center gap-3 font-mono tabular-nums text-[var(--muted-foreground)]" id="metrics-bar">
+      <span id="m-size">—</span>
+      <span class="text-[var(--border)]">|</span>
+      <span id="m-ratio">—</span>
+      <span class="text-[var(--border)]">|</span>
+      <span id="m-quads" class="text-[var(--foreground)] font-medium">—</span>
+    </div>
+  </header>
+
+  <!-- Limb Look Selector Bar -->
+  <div class="shrink-0 bg-[var(--sidebar)] border-b border-[var(--border)] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex flex-wrap items-center gap-1.5" id="look-group">
+      <span class="text-[var(--muted-foreground)] font-medium mr-0.5">Limb System:</span>
+      <button data-look="hybrid" class="pill active px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">C · Hybrid Trunk + Angled Limbs (Rec)</button>
+      <button data-look="angled" class="pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">A · Full Angled Sculpted</button>
+      <button data-look="micro" class="pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">B · Micro-Voxel Gnarled</button>
+      <button data-look="blocky" class="pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Old Blocky Pipe (Before)</button>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5">
+      <div class="flex items-center gap-1" id="canopy-group">
+        <span class="text-[var(--muted-foreground)] mr-0.5">Canopy:</span>
+        <button data-canopy="full" class="pill active px-2 py-1 rounded border border-[var(--border)]">Full</button>
+        <button data-canopy="half" class="pill px-2 py-1 rounded border border-[var(--border)]">Half Cutaway</button>
+        <button data-canopy="none" class="pill px-2 py-1 rounded border border-[var(--border)]">Skeleton Only</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Viewport + Side Controls -->
+  <div class="flex-1 min-h-0 flex relative overflow-hidden">
+    <!-- WebGL Canvas -->
+    <div class="flex-1 min-w-0 relative">
+      <canvas id="glcanvas"></canvas>
+
+      <!-- Floating Camera Presets (Bottom Left) -->
+      <div class="absolute left-3 bottom-3 flex flex-wrap items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg p-1.5 text-xs shadow-sm" id="cam-group">
+        <button data-cam="hero" class="pill active px-2 py-1 rounded border border-[var(--border)]">3/4 Hero</button>
+        <button data-cam="under" class="pill px-2 py-1 rounded border border-[var(--border)]">Under Canopy (Player)</button>
+        <button data-cam="ant" class="pill px-2 py-1 rounded border border-[var(--border)]">Ant Eye (Ground)</button>
+        <button data-cam="side" class="pill px-2 py-1 rounded border border-[var(--border)]">Side Silhouette</button>
+        <button data-cam="fork" class="pill px-2 py-1 rounded border border-[var(--border)]">Limb Fork Close-Up</button>
+        <button data-cam="top" class="pill px-2 py-1 rounded border border-[var(--border)]">Top Crown</button>
+      </div>
+
+      <!-- Floating Look Description Card (Top Left) -->
+      <div class="absolute left-3 top-3 max-w-sm bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg px-3 py-2 text-xs shadow-sm pointer-events-none">
+        <div class="font-semibold text-[var(--foreground)]" id="look-title">Look C · Hybrid Trunk + Angled Limbs</div>
+        <div class="text-[var(--muted-foreground)] mt-0.5 leading-snug" id="look-desc"></div>
+      </div>
+
+      <!-- Floating Toggles & Light (Top Right) -->
+      <div class="absolute right-3 top-3 flex flex-col gap-1.5 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg p-2 text-xs shadow-sm w-48">
+        <div class="font-medium text-[var(--muted-foreground)]">Scene &amp; Extras</div>
+        <label class="flex items-center justify-between gap-2 cursor-pointer">
+          <span>Player (2b) &amp; Ant (0.5b)</span>
+          <input id="tog-refs" type="checkbox" checked class="accent-[var(--primary)]" />
+        </label>
+        <label class="flex items-center justify-between gap-2 cursor-pointer">
+          <span>Thorns &amp; Seed Pods</span>
+          <input id="tog-details" type="checkbox" checked class="accent-[var(--primary)]" />
+        </label>
+        <label class="flex items-center justify-between gap-2 cursor-pointer">
+          <span>Feathered Rim Sprigs</span>
+          <input id="tog-fringe" type="checkbox" checked class="accent-[var(--primary)]" />
+        </label>
+        <label class="flex items-center justify-between gap-2 cursor-pointer">
+          <span>1-Block Ground Grid</span>
+          <input id="tog-grid" type="checkbox" class="accent-[var(--primary)]" />
+        </label>
+        <div class="h-px bg-[var(--border)] my-0.5"></div>
+        <div class="flex items-center justify-between gap-1" id="light-group">
+          <button data-light="noon" class="pill active flex-1 py-0.5 rounded border border-[var(--border)]">Noon</button>
+          <button data-light="golden" class="pill flex-1 py-0.5 rounded border border-[var(--border)]">Golden</button>
+          <button data-light="shade" class="pill flex-1 py-0.5 rounded border border-[var(--border)]">Soft</button>
+        </div>
+        <div class="h-px bg-[var(--border)] my-0.5"></div>
+        <div class="text-[var(--muted-foreground)] leading-tight">
+          Drag: Orbit &middot; Right-drag: Pan &middot; Wheel: Zoom
+        </div>
+      </div>
+
+      <!-- Performance Budget Pill (Bottom Right) -->
+      <div class="absolute right-3 bottom-3 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg px-3 py-1.5 text-xs shadow-sm font-mono tabular-nums">
+        <div class="flex items-center gap-2">
+          <span class="text-[var(--muted-foreground)]">Wood Mesh:</span>
+          <span id="b-wood" class="font-semibold text-[var(--foreground)]">—</span>
+          <span class="text-[var(--border)]">|</span>
+          <span class="text-[var(--muted-foreground)]">vs Doum (66k):</span>
+          <span id="b-doum" class="font-semibold text-[var(--success)]">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== DETERMINISTIC PRNG & NOISE ====================
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function hash3(x, y, z, s) {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 2147483647) ^ Math.imul(s | 0, 1274126177);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function sm(t) { return t * t * (3 - 2 * t); }
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function vnoise3(x, y, z, s) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    const fx = sm(x - xi), fy = sm(y - yi), fz = sm(z - zi);
+    let v = 0;
+    for (let i = 0; i < 8; i++) {
+      const dx = i & 1, dy = (i >> 1) & 1, dz = (i >> 2) & 1;
+      v += hash3(xi + dx, yi + dy, zi + dz, s) *
+           (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz);
+    }
+    return v;
+  }
+
+  // ==================== VECTOR HELPERS ====================
+  const v3 = (x, y, z) => [x, y, z];
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0]
+  ];
+  const len = (a) => Math.hypot(a[0], a[1], a[2]);
+  const norm = (a) => { const l = len(a); return l > 1e-7 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 1, 0]; };
+  const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+  // ==================== CRISP 16x16 PIXEL-ART TEXTURE ATLAS ====================
+  // 8x4 grid of 16x16 tiles = 128x64 canvas, NEAREST filtered
+  const TILE_COLS = 8, TILE_ROWS = 4, TILE_SZ = 16;
+  const T = {
+    UMB_BARK0: 0, UMB_BARK1: 1, UMB_BARK2: 2, UMB_TWIG: 3,
+    CAM_BARK0: 4, CAM_BARK1: 5, CAM_BARK2: 6, CAM_TWIG: 7,
+    UMB_LEAF0: 8, UMB_LEAF1: 9, UMB_LEAF2: 10, UMB_FRINGE: 11,
+    CAM_LEAF0: 12, CAM_LEAF1: 13, CAM_LEAF2: 14, CAM_FRINGE: 15,
+    THORN: 16, POD: 17, GRASS: 18, DIRT: 19,
+    STEVE_BODY: 20, STEVE_HEAD: 21, ANT: 22, GRID: 23,
+    UMB_WISP: 24, CAM_WISP: 25
+  };
+
+  function buildAtlasCanvas() {
+    const canvas = document.createElement('canvas');
+    canvas.width = TILE_COLS * TILE_SZ;
+    canvas.height = TILE_ROWS * TILE_SZ;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(canvas.width, canvas.height);
+    const data = img.data;
+
+    function setPx(tile, x, y, r, g, b, a = 255) {
+      if (x < 0 || x >= 16 || y < 0 || y >= 16) return;
+      const tx = (tile % TILE_COLS) * TILE_SZ + x;
+      const ty = Math.floor(tile / TILE_COLS) * TILE_SZ + y;
+      const idx = (ty * canvas.width + tx) * 4;
+      data[idx] = clamp(Math.round(r), 0, 255);
+      data[idx + 1] = clamp(Math.round(g), 0, 255);
+      data[idx + 2] = clamp(Math.round(b), 0, 255);
+      data[idx + 3] = clamp(Math.round(a), 0, 255);
+    }
+
+    function shade(c, f) { return [c[0] * f, c[1] * f, c[2] * f]; }
+    function mixc(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+
+    function paintBark(tile, base, dark, warm, pale, seed, fissureCount, rough) {
+      const r = mulberry32(seed);
+      const grid = Array.from({ length: 16 }, () => Array(16));
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const n = vnoise3(x / 3.5, y / 5.0, 0.5, seed);
+          let c = shade(base, 0.84 + 0.30 * n);
+          if (n > 0.72) c = mixc(c, pale, (n - 0.72) * 1.4);
+          grid[y][x] = c;
+        }
+      }
+      for (let f = 0; f < fissureCount; f++) {
+        let fx = r() * 16;
+        for (let y = 0; y < 16; y++) {
+          fx = (fx + (r() < 0.35 ? (r() < 0.5 ? -0.6 : 0.6) : 0) + 16) % 16;
+          const xi = Math.floor(fx);
+          grid[y][xi] = mixc(grid[y][xi], dark, 0.78);
+          if (r() < 0.55) {
+            const adj = (xi + 1) % 16;
+            grid[y][adj] = mixc(grid[y][adj], warm, 0.55);
+          }
+          if (rough && r() < 0.35) {
+            const adjL = (xi + 15) % 16;
+            grid[y][adjL] = mixc(grid[y][adjL], pale, 0.42);
+          }
+        }
+      }
+      // horizontal bark cracks for rugged Camel Thorn
+      if (rough) {
+        for (let i = 0; i < 6; i++) {
+          const y0 = Math.floor(r() * 16), x0 = Math.floor(r() * 16), w = 2 + Math.floor(r() * 4);
+          for (let k = 0; k < w; k++) {
+            grid[y0][(x0 + k) % 16] = mixc(grid[y0][(x0 + k) % 16], dark, 0.55);
+          }
+        }
+      }
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const sp = 1 + (r() - 0.5) * 0.10;
+          const c = shade(grid[y][x], sp);
+          setPx(tile, x, y, c[0], c[1], c[2], 255);
+        }
+      }
+    }
+
+    // Umbrella Thorn bark (dark warm grey-brown w/ cinnamon inner fissures, lighter young twigs)
+    paintBark(T.UMB_BARK0, [94, 78, 66], [38, 30, 26], [122, 74, 52], [126, 114, 102], 101, 5, false);
+    paintBark(T.UMB_BARK1, [104, 80, 62], [44, 32, 24], [136, 82, 54], [130, 112, 96], 102, 4, false);
+    paintBark(T.UMB_BARK2, [114, 104, 94], [52, 46, 42], [108, 78, 62], [150, 140, 128], 103, 5, false);
+    paintBark(T.UMB_TWIG,  [88, 66, 52], [42, 30, 24], [116, 74, 52], [112, 92, 76], 104, 3, false);
+
+    // Camel Thorn bark (deep charcoal furrowed bark + sun-bleached silver-grey ridges)
+    paintBark(T.CAM_BARK0, [78, 72, 68], [26, 23, 22], [90, 64, 52], [118, 114, 108], 201, 6, true);
+    paintBark(T.CAM_BARK1, [96, 92, 86], [34, 32, 30], [92, 74, 62], [148, 144, 136], 202, 5, true);
+    paintBark(T.CAM_BARK2, [68, 60, 56], [22, 19, 18], [98, 62, 46], [104, 98, 92], 203, 7, true);
+    paintBark(T.CAM_TWIG,  [72, 64, 58], [30, 26, 24], [88, 66, 52], [108, 102, 94], 204, 4, true);
+
+    // Feathery bipinnate acacia leaves (alpha cutout!)
+    function paintLeaves(tile, hi, mid, lo, seed, density, feathery) {
+      const r = mulberry32(seed);
+      const grid = Array.from({ length: 16 }, () => Array(16).fill(null));
+      // Draw tiny paired leaflet sprays so they read as delicate acacia foliage
+      const sprays = feathery ? 24 : 30;
+      for (let s = 0; s < sprays; s++) {
+        const cx = Math.floor(r() * 16), cy = Math.floor(r() * 16);
+        const horiz = r() < 0.72;
+        const span = feathery ? (3 + Math.floor(r() * 4)) : (2 + Math.floor(r() * 3));
+        const tone = r() < 0.32 ? hi : r() < 0.72 ? mid : lo;
+        for (let k = -span; k <= span; k++) {
+          const x = (cx + (horiz ? k : 0) + 16) % 16;
+          const y = (cy + (horiz ? 0 : k) + 16) % 16;
+          if (r() < density) grid[y][x] = shade(tone, 0.9 + r() * 0.22);
+          if (k % 2 === 0 && r() < density * 0.85) {
+            const ox = horiz ? x : (x + (r() < 0.5 ? 1 : 15)) % 16;
+            const oy = horiz ? (y + (r() < 0.5 ? 1 : 15)) % 16 : y;
+            grid[oy][ox] = shade(r() < 0.4 ? hi : tone, 0.88 + r() * 0.22);
+          }
+        }
+      }
+      // Subtle dark twig flecks inside
+      for (let i = 0; i < (feathery ? 6 : 4); i++) {
+        const x = Math.floor(r() * 16), y = Math.floor(r() * 16);
+        grid[y][x] = shade(lo, 0.62);
+      }
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const c = grid[y][x];
+          if (c) setPx(tile, x, y, c[0], c[1], c[2], 255);
+          else setPx(tile, x, y, 0, 0, 0, 0);
+        }
+      }
+    }
+
+    // Umbrella Thorn: warm golden-olive sunlit top -> warm olive -> dark shadowed olive-brown
+    paintLeaves(T.UMB_LEAF0, [180, 194, 72], [142, 160, 56], [96, 114, 42], 301, 0.82, true);
+    paintLeaves(T.UMB_LEAF1, [142, 158, 56], [108, 128, 46], [70, 88, 34], 302, 0.84, true);
+    paintLeaves(T.UMB_LEAF2, [96, 110, 44],  [68, 82, 34],   [44, 54, 24], 303, 0.78, true);
+    paintLeaves(T.UMB_FRINGE,[158, 174, 62], [116, 134, 48], [68, 84, 34], 304, 0.60, true);
+
+    // Camel Thorn: cooler dusty sage / blue-green cushions
+    paintLeaves(T.CAM_LEAF0, [148, 168, 102], [114, 140, 82], [78, 102, 62], 401, 0.88, false);
+    paintLeaves(T.CAM_LEAF1, [112, 136, 82],  [84, 110, 68],  [56, 78, 48],  402, 0.90, false);
+    paintLeaves(T.CAM_LEAF2, [74, 96, 60],    [52, 72, 46],   [34, 48, 32],  403, 0.85, false);
+    paintLeaves(T.CAM_FRINGE,[126, 148, 90],  [88, 112, 70],  [54, 74, 46],  404, 0.66, false);
+
+    // Hanging wispy sprigs (top attached, delicate drooping tips)
+    function paintWisp(tile, hi, lo, twig, seed) {
+      const r = mulberry32(seed);
+      for (const [x0, lenY] of [[3, 9], [8, 13], [13, 8]]) {
+        let fx = x0;
+        for (let y = 0; y < lenY; y++) {
+          const xi = clamp(Math.round(fx), 1, 14);
+          setPx(tile, xi, y, twig[0], twig[1], twig[2], 255);
+          if (y > 0) {
+            for (const s of [-1, 1]) {
+              const c = r() < 0.45 ? hi : lo;
+              setPx(tile, xi + s, y, c[0], c[1], c[2], 255);
+              if (r() < 0.65) setPx(tile, xi + s * 2, y, c[0] * 0.92, c[1] * 0.92, c[2] * 0.92, 255);
+            }
+          }
+          fx += (r() - 0.5) * 0.55;
+        }
+      }
+    }
+    paintWisp(T.UMB_WISP, [132, 148, 52], [74, 90, 34], [64, 52, 38], 501);
+    paintWisp(T.CAM_WISP, [104, 128, 78], [58, 78, 50], [54, 48, 42], 502);
+
+    // Ivory thorn, velvety grey Camel Thorn pod, dry savanna grass, reference tiles
+    function fillSolid(tile, base, hi, lo, seed) {
+      const r = mulberry32(seed);
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const n = vnoise3(x / 4, y / 4, 0.2, seed);
+          const c = n > 0.6 ? mixc(base, hi, (n - 0.6) * 1.5) : mixc(base, lo, (0.6 - n) * 0.7);
+          const sp = 0.95 + r() * 0.1;
+          setPx(tile, x, y, c[0] * sp, c[1] * sp, c[2] * sp, 255);
+        }
+      }
+    }
+    fillSolid(T.THORN, [224, 218, 200], [248, 244, 232], [176, 166, 146], 601);
+    fillSolid(T.POD,   [134, 130, 118], [166, 160, 146], [94, 90, 80], 602);
+    fillSolid(T.GRASS, [182, 158, 92],  [208, 184, 112], [146, 126, 72], 603);
+    fillSolid(T.DIRT,  [150, 118, 82],  [174, 140, 98],  [118, 90, 62], 604);
+    fillSolid(T.STEVE_BODY, [52, 138, 158], [68, 160, 180], [38, 108, 128], 605);
+    fillSolid(T.STEVE_HEAD, [198, 154, 124], [218, 174, 142], [168, 126, 98], 606);
+    fillSolid(T.ANT,   [34, 28, 26], [56, 44, 40], [18, 14, 14], 607);
+
+    // Subtle 1-block grid tile
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const edge = x === 0 || y === 0;
+        const c = edge ? [136, 118, 68] : [182, 158, 92];
+        setPx(T.GRID, x, y, c[0], c[1], c[2], 255);
+      }
+    }
+
+    ctx.putImageData(img, 0, 0);
+    return canvas;
+  }
+
+  // ==================== BOTANICAL SKELETON GENERATOR ====================
+  // Generates an organic, deterministic 4-level skeleton for Umbrella Thorn or Camel Thorn.
+  // Grounded heroic scale:
+  //   Umbrella Thorn: ~18-20b tall, ~39-43b wide (~2.15-2.3x ratio)
+  //   Camel Thorn:    ~18.5-21b tall, ~31-35b wide (~1.65-1.75x ratio)
+  function generateSkeleton(species, seedNum) {
+    const isUmb = species === 'umbrella';
+    const r = mulberry32((isUmb ? 7193 : 19421) + seedNum * 9973);
+
+    const height = isUmb ? (18.2 + r() * 2.0) : (18.5 + r() * 2.2);
+    const crownR = isUmb ? (19.5 + r() * 2.0) : (15.4 + r() * 1.8);
+    const forkY = height * (isUmb ? (0.45 + r() * 0.06) : (0.31 + r() * 0.06));
+    const trunkRBase = isUmb ? (1.58 + r() * 0.18) : (2.10 + r() * 0.22);
+    const trunkRWaist = isUmb ? (1.02 + r() * 0.14) : (1.42 + r() * 0.16);
+    const trunkRFork = isUmb ? (1.16 + r() * 0.14) : (1.56 + r() * 0.16);
+    const twistRate = (isUmb ? 0.55 : 0.28) * (r() < 0.5 ? 1 : -1);
+
+    const leanAz = r() * Math.PI * 2;
+    const leanD = isUmb ? (1.6 + r() * 1.4) : (1.1 + r() * 1.3);
+    const forkPt = [Math.cos(leanAz) * leanD, forkY, Math.sin(leanAz) * leanD];
+
+    // S-curved trunk polyline from y=-0.4 to forkY
+    const trunkPts = [];
+    const trunkSteps = 9;
+    const perpAz = leanAz + (r() < 0.5 ? 1 : -1) * (Math.PI * 0.45);
+    const sway = (isUmb ? 0.85 : 0.65) * (0.6 + r() * 0.6);
+    for (let i = 0; i <= trunkSteps; i++) {
+      const t = i / trunkSteps;
+      const y = lerp(-0.4, forkY, t);
+      const curve = Math.sin(t * Math.PI) * sway;
+      const ease = t * t * (3 - 2 * t);
+      const x = forkPt[0] * ease + Math.cos(perpAz) * curve;
+      const z = forkPt[2] * ease + Math.sin(perpAz) * curve;
+      // Flared base -> muscular waist -> widened fork collar
+      const flare = Math.exp(-Math.max(0, y) / 1.8) * (trunkRBase - trunkRWaist);
+      const neck = Math.pow(clamp((t - 0.65) / 0.35, 0, 1), 1.6) * (trunkRFork - trunkRWaist);
+      const rad = trunkRWaist + flare + neck;
+      trunkPts.push({ p: [x, y, z], r: rad, t });
+    }
+
+    // Flared buttress roots gripping the dry grass
+    const roots = [];
+    const rootCount = isUmb ? (4 + Math.floor(r() * 2)) : (5 + Math.floor(r() * 3));
+    const rootPhase = r() * Math.PI * 2;
+    for (let i = 0; i < rootCount; i++) {
+      const az = rootPhase + (i / rootCount) * Math.PI * 2 + (r() - 0.5) * 0.45;
+      const reach = (isUmb ? 3.2 : 4.2) + r() * 1.6;
+      const startY = (isUmb ? 1.8 : 2.5) + r() * 0.8;
+      const pts = [];
+      for (let s = 0; s <= 4; s++) {
+        const f = s / 4;
+        const d = lerp(trunkRBase * 0.45, reach, f);
+        const y = lerp(startY, -0.35, Math.pow(f, 0.72));
+        const rad = lerp(trunkRBase * 0.44, 0.24, f);
+        pts.push({ p: [Math.cos(az) * d, y, Math.sin(az) * d], r: rad });
+      }
+      roots.push({ pts, az });
+    }
+
+    // Canopy height profile (Umbrella: razor-flat gentle arch; Camel: taller domed cushions)
+    function canopyTop(dist) {
+      const q = clamp(dist / crownR, 0, 1.15);
+      if (isUmb) return height - 2.3 * q * q;
+      return height + 0.6 - 4.2 * q * q;
+    }
+    function canopyUnder(dist) {
+      const q = clamp(dist / crownR, 0, 1.15);
+      if (isUmb) return canopyTop(dist) - lerp(2.55, 0.95, Math.pow(q, 1.45));
+      return canopyTop(dist) - lerp(3.8, 1.4, Math.pow(q, 1.2));
+    }
+
+    // All wood paths: { level: 1|2|3|4, pts: [{p, r}], tile }
+    // Plus foliage pad anchors: { p, r, h, tierY, level }
+    // Plus thorn & pod anchors
+    const branches = [];
+    const pads = [];
+    const thorns = [];
+    const pods = [];
+
+    function sampleCubic(p0, p1, p2, p3, t) {
+      const u = 1 - t;
+      return [
+        u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0],
+        u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1],
+        u*u*u*p0[2] + 3*u*u*t*p1[2] + 3*u*t*t*p2[2] + t*t*t*p3[2]
+      ];
+    }
+
+    function addThornsAlong(pts, count, scale) {
+      for (let k = 0; k < count; k++) {
+        const idx = 1 + Math.floor(r() * Math.max(1, pts.length - 1));
+        const a = pts[Math.max(0, idx - 1)], b = pts[Math.min(pts.length - 1, idx)];
+        const f = 0.25 + r() * 0.55;
+        const pos = mix3(a.p, b.p, f);
+        const dir = norm(sub(b.p, a.p));
+        const side = norm(cross(dir, [0, 1, 0]));
+        const up = norm(cross(side, dir));
+        const ang = r() * Math.PI * 2;
+        const out = norm(add(mul(side, Math.cos(ang)), mul(up, Math.sin(ang))));
+        const rad = lerp(a.r, b.r, f);
+        // Paired V-spines (real Vachellia signature!)
+        const baseP = add(pos, mul(out, rad * 0.85));
+        const d1 = norm(add(mul(out, 0.82), add(mul(dir, 0.35), mul(up, 0.22))));
+        const d2 = norm(add(mul(out, 0.82), add(mul(dir, -0.20), mul(side, 0.38))));
+        thorns.push({ p: baseP, d: d1, len: scale * (0.42 + r() * 0.24), r: 0.042 * scale });
+        thorns.push({ p: baseP, d: d2, len: scale * (0.36 + r() * 0.22), r: 0.038 * scale });
+      }
+    }
+
+    // Level 1: Primary Boughs
+    const nPrimary = isUmb ? (4 + (r() < 0.35 ? 1 : 0)) : (4 + (r() < 0.5 ? 1 : 0));
+    const phase = r() * Math.PI * 2;
+
+    for (let i = 0; i < nPrimary; i++) {
+      const az = phase + (i / nPrimary) * Math.PI * 2 + (r() - 0.5) * 0.42;
+      const tierOffset = isUmb
+        ? ((i % 3 === 0 ? 0.5 : i % 3 === 1 ? -0.35 : 0.1) + (r() - 0.5) * 0.4)
+        : ((i % 3 === 0 ? 1.1 : i % 3 === 1 ? -1.4 : -0.2) + (r() - 0.5) * 0.9);
+
+      const startOff = [Math.cos(az) * trunkRFork * 0.36, -0.35, Math.sin(az) * trunkRFork * 0.36];
+      const p0 = add(forkPt, startOff);
+      const reach1 = crownR * (isUmb ? (0.50 + r() * 0.12) : (0.48 + r() * 0.14));
+      const endX = forkPt[0] * 0.35 + Math.cos(az) * reach1;
+      const endZ = forkPt[2] * 0.35 + Math.sin(az) * reach1;
+      const endD = Math.hypot(endX, endZ);
+      const endY = canopyUnder(endD) + tierOffset + (isUmb ? -0.45 : -0.9);
+      const p3 = [endX, endY, endZ];
+
+      const riseAng = isUmb ? (0.28 + r() * 0.22) : (0.45 + r() * 0.28);
+      const span1 = Math.hypot(endX - p0[0], endZ - p0[2]);
+      const p1 = [
+        p0[0] + Math.cos(az) * span1 * 0.38,
+        p0[1] + Math.tan(riseAng) * span1 * 0.38,
+        p0[2] + Math.sin(az) * span1 * 0.38
+      ];
+      // Natural mid-bough sag/elbow
+      const kinkAz = az + (r() - 0.5) * (isUmb ? 0.22 : 0.42);
+      const sag = isUmb ? (0.45 + r() * 0.55) : (0.15 + r() * 0.65);
+      const p2 = [
+        lerp(p0[0], p3[0], 0.72) + Math.cos(kinkAz + Math.PI / 2) * (r() - 0.5) * (isUmb ? 1.0 : 1.5),
+        lerp(p0[1], p3[1], 0.72) - sag,
+        lerp(p0[2], p3[2], 0.72) + Math.sin(kinkAz + Math.PI / 2) * (r() - 0.5) * (isUmb ? 1.0 : 1.5)
+      ];
+
+      const rStart1 = trunkRFork * (isUmb ? (0.62 + r() * 0.10) : (0.66 + r() * 0.12));
+      const rEnd1 = isUmb ? (0.46 + r() * 0.08) : (0.56 + r() * 0.10);
+      const steps1 = 7;
+      const pts1 = [];
+      for (let s = 0; s <= steps1; s++) {
+        const t = s / steps1;
+        const pt = sampleCubic(p0, p1, p2, p3, t);
+        // Subtle organic gnarl
+        if (s > 0 && s < steps1) {
+          const gnarl = isUmb ? 0.22 : 0.42;
+          pt[0] += (r() - 0.5) * gnarl;
+          pt[1] += (r() - 0.5) * gnarl * 0.7;
+          pt[2] += (r() - 0.5) * gnarl;
+        }
+        pts1.push({ p: pt, r: lerp(rStart1, rEnd1, Math.pow(t, 0.85)) });
+      }
+      branches.push({ level: 1, pts: pts1 });
+
+      // Level 2: Secondary Fork Limbs (2-3 per primary bough — sweeping far out under canopy!)
+      const nSec = isUmb ? 3 : (2 + (r() < 0.6 ? 1 : 0));
+      for (let j = 0; j < nSec; j++) {
+        // One splits partway along the primary bough, two fan from near its end
+        const splitIdx = j === 0 ? (3 + Math.floor(r() * 2)) : (steps1 - (j === 1 ? 1 : 0));
+        const origin = pts1[splitIdx];
+        const sideSign = j === 0 ? (i % 2 === 0 ? 1 : -1) : (j === 1 ? -1 : 1);
+        const spread = j === 0 ? (0.58 + r() * 0.34) : (0.22 + r() * 0.36);
+        const az2 = az + sideSign * spread;
+        const reach2 = crownR * (isUmb ? (0.76 + r() * 0.15) : (0.72 + r() * 0.18));
+        const ex2 = Math.cos(az2) * reach2;
+        const ez2 = Math.sin(az2) * reach2;
+        const ed2 = Math.hypot(ex2, ez2);
+        const ey2 = canopyUnder(ed2) + tierOffset * 0.8 + (isUmb ? 0.15 : 0.25) + (r() - 0.5) * 0.55;
+        const q0 = origin.p;
+        const q3 = [ex2, ey2, ez2];
+
+        const q1 = mix3(q0, q3, 0.34);
+        q1[1] += isUmb ? (0.25 - r() * 0.55) : (0.4 + r() * 0.5);
+        const q2 = mix3(q0, q3, 0.70);
+        q2[1] -= isUmb ? (0.35 + r() * 0.45) : (0.1 + r() * 0.4);
+        const perp2 = [-Math.sin(az2), 0, Math.cos(az2)];
+        const bend2 = (r() - 0.5) * (isUmb ? 1.4 : 1.7);
+        q2[0] += perp2[0] * bend2;
+        q2[2] += perp2[2] * bend2;
+
+        const rStart2 = Math.min(origin.r * 0.86, isUmb ? 0.50 : 0.58);
+        const rEnd2 = isUmb ? 0.22 : 0.28;
+        const steps2 = 5;
+        const pts2 = [];
+        for (let s = 0; s <= steps2; s++) {
+          const t = s / steps2;
+          const pt = sampleCubic(q0, q1, q2, q3, t);
+          if (s > 0 && s < steps2) {
+            pt[0] += (r() - 0.5) * 0.28;
+            pt[1] += (r() - 0.5) * 0.22;
+            pt[2] += (r() - 0.5) * 0.28;
+          }
+          pts2.push({ p: pt, r: lerp(rStart2, rEnd2, Math.pow(t, 0.85)) });
+        }
+        branches.push({ level: 2, pts: pts2 });
+        addThornsAlong(pts2, isUmb ? 2 : 3, isUmb ? 0.85 : 1.05);
+
+        // Mid-limb canopy pad for inner crown fill
+        const mid2 = pts2[3].p;
+        pads.push({
+          p: [mid2[0], canopyUnder(Math.hypot(mid2[0], mid2[2])) + tierOffset * 0.6, mid2[2]],
+          r: isUmb ? (4.6 + r() * 1.4) : (4.4 + r() * 1.3),
+          h: isUmb ? 2.2 : 3.2,
+          tierOffset
+        });
+
+        // Level 3: Crooked Tertiary Under-Canopy Branches (2-3 per secondary limb)
+        const nTer = isUmb ? 3 : 2;
+        for (let k = 0; k < nTer; k++) {
+          const o3 = pts2[k === 0 ? 3 : steps2];
+          const az3 = az2 + (k - (nTer - 1) / 2) * (0.55 + r() * 0.28) + (r() - 0.5) * 0.25;
+          const distHere = Math.hypot(o3.p[0], o3.p[2]);
+          const outLen = (isUmb ? 3.2 : 2.8) + r() * (isUmb ? 2.8 : 2.3);
+          let tx = o3.p[0] + Math.cos(az3) * outLen;
+          let tz = o3.p[2] + Math.sin(az3) * outLen;
+          const td = Math.hypot(tx, tz);
+          const maxD = crownR * 0.96;
+          if (td > maxD) { tx *= maxD / td; tz *= maxD / td; }
+          const fd = Math.hypot(tx, tz);
+          const ty = canopyUnder(fd) + tierOffset * 0.5 + (isUmb ? 0.45 : 0.7) + (r() - 0.5) * 0.4;
+
+          const mid3 = mix3(o3.p, [tx, ty, tz], 0.52);
+          mid3[0] += (r() - 0.5) * 0.75;
+          mid3[1] -= 0.28 + r() * 0.35;
+          mid3[2] += (r() - 0.5) * 0.75;
+
+          const pts3 = [
+            { p: o3.p, r: o3.r * 0.82 },
+            { p: mid3, r: lerp(o3.r * 0.82, 0.12, 0.55) },
+            { p: [tx, ty, tz], r: isUmb ? 0.10 : 0.13 }
+          ];
+          branches.push({ level: 3, pts: pts3 });
+          addThornsAlong(pts3, isUmb ? 2 : 2, isUmb ? 0.78 : 0.95);
+
+          // Leaf pad anchored at tertiary tip
+          pads.push({
+            p: [tx, canopyUnder(fd) + tierOffset * 0.45, tz],
+            r: isUmb ? (3.8 + r() * 1.5) : (3.6 + r() * 1.4),
+            h: isUmb ? lerp(2.1, 1.15, clamp(fd / crownR, 0, 1)) : lerp(3.4, 1.9, clamp(fd / crownR, 0, 1)),
+            tierOffset
+          });
+
+          // Camel Thorn hanging velvety grey half-moon ear pods!
+          if (!isUmb && r() < 0.72) {
+            pods.push({ p: [mid3[0], mid3[1] - 0.35, mid3[2]], yaw: r() * Math.PI * 2 });
+            if (r() < 0.5) pods.push({ p: [tx * 0.94, ty - 0.55, tz * 0.94], yaw: r() * Math.PI * 2 });
+          }
+
+          // Level 4: Fine forked spreading twigs peeking under the rim
+          for (let w = 0; w < 2; w++) {
+            const twAz = az3 + (w === 0 ? -0.55 : 0.55) + (r() - 0.5) * 0.3;
+            const twLen = 1.6 + r() * 1.4;
+            const twEnd = [
+              mid3[0] + Math.cos(twAz) * twLen,
+              mid3[1] + (isUmb ? 0.25 : 0.45) + (r() - 0.5) * 0.45,
+              mid3[2] + Math.sin(twAz) * twLen
+            ];
+            branches.push({
+              level: 4,
+              pts: [{ p: mid3, r: 0.11 }, { p: twEnd, r: 0.06 }]
+            });
+          }
+        }
+      }
+    }
+
+    // Central crown support shoot + pad so center of umbrella isn't a donut hole
+    const centerDir = [Math.cos(leanAz + Math.PI) * 1.2, 0, Math.sin(leanAz + Math.PI) * 1.2];
+    const cEnd = [forkPt[0] + centerDir[0], canopyUnder(1.5) + 0.3, forkPt[2] + centerDir[2]];
+    const cMid = mix3(forkPt, cEnd, 0.5);
+    cMid[0] += (r() - 0.5) * 0.9; cMid[2] += (r() - 0.5) * 0.9;
+    branches.push({
+      level: 1,
+      pts: [
+        { p: forkPt, r: trunkRFork * 0.52 },
+        { p: cMid, r: trunkRFork * 0.38 },
+        { p: cEnd, r: 0.28 }
+      ]
+    });
+    for (let c = 0; c < 3; c++) {
+      const ca = phase + c * (Math.PI * 2 / 3) + 0.4;
+      const cr = crownR * 0.26;
+      const cp = [cEnd[0] + Math.cos(ca) * cr, canopyUnder(cr) + 0.35, cEnd[2] + Math.sin(ca) * cr];
+      branches.push({ level: 2, pts: [{ p: cEnd, r: 0.26 }, { p: cp, r: 0.12 }] });
+      pads.push({ p: [cp[0], canopyUnder(cr), cp[2]], r: isUmb ? 5.6 : 5.0, h: isUmb ? 2.5 : 3.6, tierOffset: 0.25 });
+    }
+    pads.push({ p: [cEnd[0], canopyUnder(1.0), cEnd[2]], r: isUmb ? 5.8 : 5.2, h: isUmb ? 2.7 : 3.9, tierOffset: 0.35 });
+
+    return {
+      species, isUmb, seedNum, height, crownR, forkY, forkPt,
+      trunkPts, trunkRBase, trunkRFork, twistRate, roots,
+      branches, pads, thorns, pods, canopyTop, canopyUnder
+    };
+  }
+
+  // ==================== MESH BUILDER (POS, NORM, UV, COLOR) ====================
+  class MeshBuf {
+    constructor() {
+      this.pos = [];
+      this.nrm = [];
+      this.uv  = [];
+      this.col = [];
+      this.quadCount = 0;
+    }
+
+    tileUV(tile, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
+      const tx = tile % TILE_COLS;
+      const ty = Math.floor(tile / TILE_COLS);
+      const eps = 0.0015;
+      return [
+        (tx + u0 + eps) / TILE_COLS,
+        (ty + v0 + eps) / TILE_ROWS,
+        (tx + u1 - eps) / TILE_COLS,
+        (ty + v1 - eps) / TILE_ROWS
+      ];
+    }
+
+    // Add one quad (a,b,c,d CCW viewed from outside)
+    quad(a, b, c, d, n, tile, shadeVal = 1.0, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
+      const [tu0, tv0, tu1, tv1] = this.tileUV(tile, u0, v0, u1, v1);
+      // Directional Minecraft-like face shade multiplier + baked AO passed in shadeVal
+      const dirShade = n[1] > 0.5 ? 1.0 : n[1] < -0.5 ? 0.56 : (Math.abs(n[0]) > Math.abs(n[2]) ? 0.82 : 0.74);
+      const s = clamp(shadeVal * dirShade, 0.25, 1.15);
+      const verts = [a, b, c, a, c, d];
+      const uvs   = [[tu0, tv1], [tu1, tv1], [tu1, tv0], [tu0, tv1], [tu1, tv0], [tu0, tv0]];
+      for (let i = 0; i < 6; i++) {
+        this.pos.push(verts[i][0], verts[i][1], verts[i][2]);
+        this.nrm.push(n[0], n[1], n[2]);
+        this.uv.push(uvs[i][0], uvs[i][1]);
+        this.col.push(s, s, s);
+      }
+      this.quadCount++;
+    }
+
+    // Axis-aligned box with optional face mask (bit 0:+x, 1:-x, 2:+y, 3:-y, 4:+z, 5:-z)
+    box(x0, y0, z0, x1, y1, z1, tile, ao = 1.0, mask = 63) {
+      const w = clamp(x1 - x0, 0.12, 1), h = clamp(y1 - y0, 0.12, 1), d = clamp(z1 - z0, 0.12, 1);
+      if (mask & 1)  this.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[ 1,0,0], tile, ao, 0,0,d,h);
+      if (mask & 2)  this.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0], tile, ao, 0,0,d,h);
+      if (mask & 4)  this.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0, 1,0], tile, ao, 0,0,w,d);
+      if (mask & 8)  this.quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0], tile, ao, 0,0,w,d);
+      if (mask & 16) this.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0, 1], tile, ao, 0,0,w,h);
+      if (mask & 32) this.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1], tile, ao, 0,0,w,h);
+    }
+
+    // Smoothly oriented tapered 4-sided sculpted wood beam from p0 (radius r0) to p1 (radius r1)
+    taperedBeam(p0, r0, p1, r1, tile, ao0, ao1, twist0 = 0, twist1 = 0, capEnd = false) {
+      const seg = sub(p1, p0);
+      const L = len(seg);
+      if (L < 1e-4) return;
+      const axis = mul(seg, 1 / L);
+      // Slight overlap at start/end so bent joints tuck smoothly inside each other
+      const ext = Math.min(L * 0.25, Math.max(r0, r1) * 0.35);
+      const a0 = sub(p0, mul(axis, ext));
+      const a1 = add(p1, mul(axis, capEnd ? 0 : ext * 0.7));
+
+      const ref = Math.abs(axis[1]) > 0.92 ? [1, 0, 0] : [0, 1, 0];
+      const u = norm(cross(ref, axis));
+      const v = norm(cross(axis, u));
+
+      function ring(center, rad, twist) {
+        const out = [];
+        for (let i = 0; i < 4; i++) {
+          const ang = twist + Math.PI * 0.25 + i * Math.PI * 0.5;
+          const ca = Math.cos(ang) * rad * 1.25; // square half-diag matches visual radius
+          const sa = Math.sin(ang) * rad * 1.25;
+          out.push(add(center, add(mul(u, ca), mul(v, sa))));
+        }
+        return out;
+      }
+      const c0 = ring(a0, r0, twist0);
+      const c1 = ring(a1, r1, twist1);
+      const ao = (ao0 + ao1) * 0.5;
+      const vLen = clamp(L / 1.8, 0.25, 1.0);
+      const uWid = clamp((r0 + r1) * 0.55, 0.22, 1.0);
+
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        const e1 = sub(c0[j], c0[i]);
+        const e2 = sub(c1[i], c0[i]);
+        const n = norm(cross(e1, e2));
+        this.quad(c0[i], c0[j], c1[j], c1[i], n, tile, ao, 0, 0, uWid, vLen);
+      }
+      if (capEnd) {
+        this.quad(c1[0], c1[1], c1[2], c1[3], axis, tile, ao1, 0, 0, uWid, uWid);
+      }
+    }
+
+    // Double-sided crossed planes for wispy twigs/sprigs
+    crossPlane(cx, cy, cz, w, h, tile, ao = 1.0, yaw = 0) {
+      const hw = w * 0.5;
+      for (const ang of [yaw + Math.PI * 0.25, yaw + Math.PI * 0.75]) {
+        const dx = Math.cos(ang) * hw, dz = Math.sin(ang) * hw;
+        const p0 = [cx - dx, cy, cz - dz];
+        const p1 = [cx + dx, cy, cz + dz];
+        const p2 = [cx + dx, cy + h, cz + dz];
+        const p3 = [cx - dx, cy + h, cz - dz];
+        const n = norm([-dz, 0.2, dx]);
+        const n2 = norm([dz, 0.2, -dx]);
+        this.quad(p0, p1, p2, p3, n, tile, ao);
+        this.quad(p1, p0, p3, p2, n2, tile, ao);
+      }
+    }
+  }
+
+  // ==================== TREE BUILDER FOR ALL 4 LIMB SYSTEMS ====================
+  function buildTreeMeshes(skel, look, opts) {
+    const wood = new MeshBuf();
+    const leaves = new MeshBuf();
+    const extras = new MeshBuf();
+
+    const isUmb = skel.isUmb;
+    const barkTiles = isUmb
+      ? [T.UMB_BARK0, T.UMB_BARK1, T.UMB_BARK2, T.UMB_TWIG]
+      : [T.CAM_BARK0, T.CAM_BARK1, T.CAM_BARK2, T.CAM_TWIG];
+    const leafTiles = isUmb
+      ? [T.UMB_LEAF0, T.UMB_LEAF1, T.UMB_LEAF2, T.UMB_FRINGE, T.UMB_WISP]
+      : [T.CAM_LEAF0, T.CAM_LEAF1, T.CAM_LEAF2, T.CAM_FRINGE, T.CAM_WISP];
+
+    function barkAt(x, y, z, isThin) {
+      if (isThin) return barkTiles[3];
+      const n = vnoise3(x / 2.2, y / 2.6, z / 2.2, skel.seedNum * 17 + 3);
+      if (n > 0.64) return barkTiles[2];
+      if (n < 0.34) return barkTiles[1];
+      return barkTiles[0];
+    }
+
+    // Canopy-shade ambient occlusion (limbs under the umbrella sit in lush natural shade!)
+    function woodAO(p) {
+      const d = Math.hypot(p[0], p[2]);
+      const under = skel.canopyUnder(d);
+      const distBelow = under - p[1];
+      if (d < skel.crownR * 0.95 && distBelow > -2.5 && distBelow < 7.5) {
+        const f = clamp(1 - Math.abs(distBelow - 0.5) / 6.5, 0, 1);
+        return lerp(0.98, 0.66, f * (1 - clamp(d / skel.crownR, 0, 1) * 0.35));
+      }
+      return lerp(0.86, 1.0, clamp(p[1] / 6.0, 0, 1));
+    }
+
+    // ---- 1. BUILD WOOD SKELETON BY SELECTED LOOK ----
+
+    // Helper: emit full sculpted angled beams for any polyline
+    function emitAngledPoly(pts, isThin, baseTwist = 0, twistStep = 0) {
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const mid = mix3(a.p, b.p, 0.5);
+        const tile = barkAt(mid[0], mid[1], mid[2], isThin || a.r < 0.24);
+        wood.taperedBeam(
+          a.p, a.r, b.p, b.r, tile,
+          woodAO(a.p), woodAO(b.p),
+          baseTwist + i * twistStep,
+          baseTwist + (i + 1) * twistStep,
+          i === pts.length - 2
+        );
+      }
+    }
+
+    // Helper: rasterize trunk + roots onto a 1.0-block Minecraft voxel map (with fluted twist + root slabs!)
+    function emitVoxelTrunk(withTwistedRibs) {
+      const cells = new Map(); // key -> {x,y,z, tile, slabH}
+      const key = (x, y, z) => `${x},${y},${z}`;
+      const put = (x, y, z, slabH = 1.0) => {
+        if (y < 0) return;
+        const k = key(x, y, z);
+        const cur = cells.get(k);
+        if (!cur || slabH > cur.slabH) {
+          cells.set(k, { x, y, z, tile: barkAt(x, y, z, false), slabH });
+        }
+      };
+
+      // Trunk fluted spiral blocks
+      const span = Math.ceil(skel.trunkRBase + 3.5);
+      const maxY = Math.ceil(skel.forkY + 0.8);
+      for (let y = 0; y <= maxY; y++) {
+        // Interpolate trunk spine at y
+        const t = clamp((y + 0.4) / (skel.forkY + 0.4), 0, 1);
+        const fi = t * (skel.trunkPts.length - 1);
+        const i0 = Math.floor(fi), i1 = Math.min(skel.trunkPts.length - 1, i0 + 1);
+        const sp = mix3(skel.trunkPts[i0].p, skel.trunkPts[i1].p, fi - i0);
+        const rBase = lerp(skel.trunkPts[i0].r, skel.trunkPts[i1].r, fi - i0);
+        const flutes = isUmb ? 5 : 6;
+
+        for (let x = Math.floor(sp[0] - span); x <= Math.ceil(sp[0] + span); x++) {
+          for (let z = Math.floor(sp[2] - span); z <= Math.ceil(sp[2] + span); z++) {
+            const dx = x - sp[0], dz = z - sp[2];
+            const ang = Math.atan2(dz, dx);
+            const lobe = Math.cos(flutes * ang + y * skel.twistRate * 0.85);
+            const butt = Math.max(0, lobe - 0.25) / 0.75;
+            const rr = rBase * (1 + 0.11 * lobe) + butt * Math.max(0, 2.8 - y) * 0.55;
+            if (Math.hypot(dx, dz) <= rr) {
+              put(x, y, z, 1.0);
+            }
+          }
+        }
+      }
+
+      // Root stepping slabs (like FigShape.rootSteps!)
+      for (const rt of skel.roots) {
+        for (let i = 0; i + 1 < rt.pts.length; i++) {
+          const a = rt.pts[i], b = rt.pts[i + 1];
+          for (let s = 0; s <= 6; s++) {
+            const p = mix3(a.p, b.p, s / 6);
+            const rad = lerp(a.r, b.r, s / 6);
+            const x = Math.round(p[0]), y = Math.max(0, Math.round(p[1])), z = Math.round(p[2]);
+            if (rad >= 0.48) put(x, y, z, 1.0);
+            else if (y === 0) put(x, 0, z, 0.5);
+          }
+        }
+      }
+
+      // Emit face-culled cubes/slabs
+      const dirs = [[1,0,0,1],[-1,0,0,2],[0,1,0,4],[0,-1,0,8],[0,0,1,16],[0,0,-1,32]];
+      for (const c of cells.values()) {
+        let mask = 0;
+        for (const [dx, dy, dz, bit] of dirs) {
+          const nb = cells.get(key(c.x + dx, c.y + dy, c.z + dz));
+          if (!nb || (dy === 0 && nb.slabH < c.slabH) || (dy === 1 && c.slabH < 1)) mask |= bit;
+        }
+        if (c.y === 0) mask &= ~8;
+        if (mask) {
+          wood.box(c.x - 0.5, c.y, c.z - 0.5, c.x + 0.5, c.y + c.slabH, c.z + 0.5, c.tile, woodAO([c.x, c.y, c.z]), mask);
+        }
+      }
+
+      // Optional sculpted twisted bark ribs hugging the voxel trunk (Look C signature!)
+      if (withTwistedRibs) {
+        const ribCount = isUmb ? 4 : 5;
+        for (let k = 0; k < ribCount; k++) {
+          const ribPts = [];
+          const a0 = (k / ribCount) * Math.PI * 2;
+          for (let i = 0; i < skel.trunkPts.length; i++) {
+            const tp = skel.trunkPts[i];
+            const ang = a0 + tp.p[1] * skel.twistRate * 0.72;
+            const offR = tp.r * 0.94;
+            ribPts.push({
+              p: [tp.p[0] + Math.cos(ang) * offR, Math.max(0.1, tp.p[1]), tp.p[2] + Math.sin(ang) * offR],
+              r: lerp(isUmb ? 0.36 : 0.44, 0.24, tp.t)
+            });
+          }
+          emitAngledPoly(ribPts, false, k * 0.7, 0.15);
+        }
+      }
+    }
+
+    if (look === 'angled') {
+      // LOOK A: Full Angled Sculpted Wood (trunk + rope ribs + roots + all 4 branch levels)
+      emitAngledPoly(skel.trunkPts, false, 0, skel.twistRate * 0.35);
+      // Twisted sculptural trunk strands for rope-like V. tortilis / gnarled V. erioloba look
+      const strands = isUmb ? 4 : 5;
+      for (let k = 0; k < strands; k++) {
+        const a0 = (k / strands) * Math.PI * 2;
+        const pts = skel.trunkPts.map(tp => {
+          const ang = a0 + tp.p[1] * skel.twistRate * 0.85;
+          const off = tp.r * 0.62;
+          return {
+            p: [tp.p[0] + Math.cos(ang) * off, Math.max(-0.2, tp.p[1]), tp.p[2] + Math.sin(ang) * off],
+            r: tp.r * 0.52
+          };
+        });
+        emitAngledPoly(pts, false, k, 0.2);
+      }
+      for (const rt of skel.roots) emitAngledPoly(rt.pts, false);
+      for (const br of skel.branches) emitAngledPoly(br.pts, br.level >= 3);
+    } else if (look === 'hybrid') {
+      // LOOK C (Recommended): Real 1-block Voxel Fluted Trunk + Sculpted Ribs + Angled Sculpted Boughs & Twigs
+      emitVoxelTrunk(true);
+      for (const br of skel.branches) emitAngledPoly(br.pts, br.level >= 3);
+    } else if (look === 'micro') {
+      // LOOK B: High-res axis-aligned Micro-Voxel Gnarled Wood (0.5b trunk/boughs, 0.33b mid, 0.22b twigs)
+      // Rasterize onto a crisp 0.333-block (3 voxels per block) greedy-culled grid!
+      const S = 3; // 3 micro-voxels per Minecraft block -> crisp AI-sheet resolution!
+      const vox = new Map();
+      const k3 = (x, y, z) => (x + 512) * 1048576 + (y + 64) * 1024 + (z + 512);
+      const putSphere = (p, rad, isThin) => {
+        const cx = p[0] * S, cy = p[1] * S, cz = p[2] * S;
+        const sr = Math.max(0.55, rad * S);
+        const x0 = Math.floor(cx - sr), x1 = Math.ceil(cx + sr);
+        const y0 = Math.max(0, Math.floor(cy - sr)), y1 = Math.ceil(cy + sr);
+        const z0 = Math.floor(cz - sr), z1 = Math.ceil(cz + sr);
+        for (let x = x0; x <= x1; x++) {
+          for (let y = y0; y <= y1; y++) {
+            for (let z = z0; z <= z1; z++) {
+              const d = Math.hypot(x - cx, y - cy, z - cz);
+              if (d <= sr) {
+                const kk = k3(x, y, z);
+                if (!vox.has(kk)) vox.set(kk, { x, y, z, tile: barkAt(x / S, y / S, z / S, isThin) });
+              }
+            }
+          }
+        }
+      };
+      const rasterPoly = (pts, isThin) => {
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const a = pts[i], b = pts[i + 1];
+          const L = len(sub(b.p, a.p));
+          const n = Math.max(2, Math.ceil(L * S * 1.4));
+          for (let s = 0; s <= n; s++) {
+            const f = s / n;
+            putSphere(mix3(a.p, b.p, f), lerp(a.r, b.r, f), isThin);
+          }
+        }
+      };
+
+      // Fluted twisted micro-voxel trunk
+      for (let i = 0; i + 1 < skel.trunkPts.length; i++) {
+        const a = skel.trunkPts[i], b = skel.trunkPts[i + 1];
+        const steps = 8;
+        for (let s = 0; s <= steps; s++) {
+          const f = s / steps;
+          const p = mix3(a.p, b.p, f);
+          const rad = lerp(a.r, b.r, f);
+          putSphere(p, rad * 0.92, false);
+          // Twisted flutes
+          const flutes = isUmb ? 4 : 5;
+          for (let fl = 0; fl < flutes; fl++) {
+            const ang = (fl / flutes) * Math.PI * 2 + p[1] * skel.twistRate * 0.9;
+            putSphere([p[0] + Math.cos(ang) * rad * 0.55, p[1], p[2] + Math.sin(ang) * rad * 0.55], rad * 0.48, false);
+          }
+        }
+      }
+      for (const rt of skel.roots) rasterPoly(rt.pts, false);
+      for (const br of skel.branches) rasterPoly(br.pts, br.level >= 3);
+
+      const inv = 1 / S;
+      const dirs = [[1,0,0,1],[-1,0,0,2],[0,1,0,4],[0,-1,0,8],[0,0,1,16],[0,0,-1,32]];
+      for (const c of vox.values()) {
+        let mask = 0;
+        for (const [dx, dy, dz, bit] of dirs) {
+          if (!vox.has(k3(c.x + dx, c.y + dy, c.z + dz))) mask |= bit;
+        }
+        if (c.y === 0) mask &= ~8;
+        if (mask) {
+          const wx = c.x * inv, wy = c.y * inv, wz = c.z * inv;
+          wood.box(wx, wy, wz, wx + inv, wy + inv, wz + inv, c.tile, woodAO([wx, wy, wz]), mask);
+        }
+      }
+    } else if (look === 'blocky') {
+      // OLD M7.5 BLOCKY PIPE REFERENCE (full 1b staircase cubes + 6-direction 90-degree TaperingBranchBlock pipes!)
+      emitVoxelTrunk(false);
+      const thick = new Map();
+      const pipes = new Map(); // key -> {x,y,z, r, tile}
+      const key = (x, y, z) => `${x},${y},${z}`;
+
+      function stepLine(a, b, r0, r1, isThin) {
+        let px = Math.round(a[0]), py = Math.round(a[1]), pz = Math.round(a[2]);
+        const L = len(sub(b, a));
+        const n = Math.max(1, Math.ceil(L * 3));
+        const putP = (x, y, z, rad) => {
+          const k = key(x, y, z);
+          if (rad >= 0.82) {
+            for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+              if (Math.hypot(dx, dy, dz) <= rad) {
+                const tk = key(x + dx, y + dy, z + dz);
+                thick.set(tk, { x: x + dx, y: y + dy, z: z + dz, tile: barkAt(x + dx, y + dy, z + dz, false) });
+              }
+            }
+          } else if (!thick.has(k)) {
+            const cur = pipes.get(k);
+            if (!cur || rad > cur.r) pipes.set(k, { x, y, z, r: clamp(rad, 0.14, 0.38), tile: barkAt(x, y, z, isThin) });
+          }
+        };
+        putP(px, py, pz, r0);
+        for (let i = 1; i <= n; i++) {
+          const f = i / n;
+          const qx = Math.round(lerp(a[0], b[0], f));
+          const qy = Math.round(lerp(a[1], b[1], f));
+          const qz = Math.round(lerp(a[2], b[2], f));
+          const rad = lerp(r0, r1, f);
+          while (px !== qx || py !== qy || pz !== qz) {
+            const dx = Math.abs(qx - px), dy = Math.abs(qy - py), dz = Math.abs(qz - pz);
+            if (dx >= dy && dx >= dz) px += Math.sign(qx - px);
+            else if (dy >= dx && dy >= dz) py += Math.sign(qy - py);
+            else pz += Math.sign(qz - pz);
+            putP(px, py, pz, rad);
+          }
+        }
+      }
+
+      for (const br of skel.branches) {
+        if (br.level === 4) continue; // Old system didn't even have fine 4th-level twigs
+        for (let i = 0; i + 1 < br.pts.length; i++) {
+          stepLine(br.pts[i].p, br.pts[i + 1].p, br.pts[i].r, br.pts[i + 1].r, br.level >= 3);
+        }
+      }
+
+      const dirs = [[1,0,0,1],[-1,0,0,2],[0,1,0,4],[0,-1,0,8],[0,0,1,16],[0,0,-1,32]];
+      for (const c of thick.values()) {
+        let mask = 0;
+        for (const [dx, dy, dz, bit] of dirs) if (!thick.has(key(c.x + dx, c.y + dy, c.z + dz))) mask |= bit;
+        if (mask) wood.box(c.x - 0.5, c.y, c.z - 0.5, c.x + 0.5, c.y + 1, c.z + 0.5, c.tile, woodAO([c.x, c.y, c.z]), mask);
+      }
+      // 6-way PipeBlock connections (classic 90-degree Minecraft elbows!)
+      for (const p of pipes.values()) {
+        if (thick.has(key(p.x, p.y, p.z))) continue;
+        const hw = p.r;
+        const cy = p.y + 0.5;
+        const ao = woodAO([p.x, p.y, p.z]);
+        wood.box(p.x - hw, cy - hw, p.z - hw, p.x + hw, cy + hw, p.z + hw, p.tile, ao, 63);
+        for (const [dx, dy, dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
+          const nk = key(p.x + dx, p.y + dy, p.z + dz);
+          if (pipes.has(nk) || thick.has(nk)) {
+            const x0 = dx < 0 ? p.x - 0.5 : dx > 0 ? p.x + hw : p.x - hw;
+            const x1 = dx < 0 ? p.x - hw  : dx > 0 ? p.x + 0.5 : p.x + hw;
+            const y0 = dy < 0 ? p.y       : dy > 0 ? cy + hw : cy - hw;
+            const y1 = dy < 0 ? cy - hw   : dy > 0 ? p.y + 1 : cy + hw;
+            const z0 = dz < 0 ? p.z - 0.5 : dz > 0 ? p.z + hw : p.z - hw;
+            const z1 = dz < 0 ? p.z - hw  : dz > 0 ? p.z + 0.5 : p.z + hw;
+            wood.box(x0, y0, z0, x1, y1, z1, p.tile, ao, 63);
+          }
+        }
+      }
+    }
+
+    // ---- 2. BUILD REAL 3-TONE MINECRAFT LEAF CANOPY + FEATHERED RIM ----
+    let leafBlockCount = 0;
+    if (opts.canopy !== 'none') {
+      const leafMap = new Map(); // key -> {x,y,z, halfTop, halfBot}
+      const key = (x, y, z) => `${x},${y},${z}`;
+      const ns = skel.seedNum * 37 + (isUmb ? 11 : 73);
+
+      for (const pad of skel.pads) {
+        const y0 = Math.round(pad.p[1]);
+        const span = Math.ceil(pad.r * 1.25);
+        for (let x = Math.floor(pad.p[0] - span); x <= Math.ceil(pad.p[0] + span); x++) {
+          if (opts.canopy === 'half' && x > 1) continue; // Half cutaway reveals internal limbs!
+          for (let z = Math.floor(pad.p[2] - span); z <= Math.ceil(pad.p[2] + span); z++) {
+            const hd = Math.hypot(x, z);
+            if (hd > skel.crownR * (0.96 + 0.08 * hash3(x, 1, z, ns + 9))) continue;
+            const dx = x - pad.p[0], dz = z - pad.p[2];
+            const d = Math.hypot(dx, dz);
+            const th = Math.atan2(dz, dx);
+            const edge = pad.r * (0.76 + 0.44 * vnoise3(Math.cos(th) * 1.4 + pad.p[0] * 0.27, 0.5, Math.sin(th) * 1.4 + pad.p[2] * 0.27, ns + 3));
+            if (d > edge) continue;
+
+            const q = d / edge;
+            const lump = 0.62 + 0.72 * vnoise3(x / 2.6 + 11.3, y0 * 0.25, z / 2.6 - 7.1, ns + 5);
+            const rim = d > edge - 1.45;
+            if (rim && hash3(x, y0, z, ns + 6) < (isUmb ? 0.24 : 0.16)) continue;
+
+            const topH = Math.max(0, Math.round(pad.h * Math.sqrt(Math.max(0, 1 - q * q)) * lump));
+            const maxY = Math.round(skel.canopyTop(hd) + pad.tierOffset * 0.55 + (hash3(x, 2, z, ns + 8) < 0.28 ? 1 : 0));
+            const fromDy = rim && hash3(x, y0, z, ns + 7) < 0.45 ? 1 : 0;
+
+            for (let dy = fromDy; dy <= topH; dy++) {
+              const yy = y0 + dy;
+              if (yy > maxY || yy < 3) continue;
+              // Airy internal gaps on Umbrella Thorn so sunlight speckles through
+              if (isUmb && dy === 0 && !rim && hash3(x, yy, z, ns + 14) < 0.12) continue;
+              const k = key(x, yy, z);
+              if (!leafMap.has(k)) {
+                leafMap.set(k, { x, y: yy, z, rim: rim && dy === topH, topMost: false, botMost: false });
+              }
+            }
+          }
+        }
+      }
+
+      leafBlockCount = leafMap.size;
+      const dirs = [[1,0,0,1],[-1,0,0,2],[0,1,0,4],[0,-1,0,8],[0,0,1,16],[0,0,-1,32]];
+
+      for (const lf of leafMap.values()) {
+        const hasUp = leafMap.has(key(lf.x, lf.y + 1, lf.z));
+        const hasDn = leafMap.has(key(lf.x, lf.y - 1, lf.z));
+        const toneTile = !hasUp ? leafTiles[0] : !hasDn ? leafTiles[2] : leafTiles[1];
+        const ao = !hasUp ? 1.04 : !hasDn ? 0.72 : 0.88;
+
+        // Feathered half-height canopy plate on thin outer rim!
+        if (opts.fringe && lf.rim && !hasUp && !hasDn && look !== 'blocky') {
+          leaves.box(lf.x - 0.5, lf.y + 0.15, lf.z - 0.5, lf.x + 0.5, lf.y + 0.65, lf.z + 0.5, leafTiles[3], 0.98, 63);
+        } else {
+          // Only cull strictly opaque neighbors? Since leaves have alpha cutouts, draw exposed faces + slight interior skip
+          let mask = 0;
+          for (const [dx, dy, dz, bit] of dirs) {
+            if (!leafMap.has(key(lf.x + dx, lf.y + dy, lf.z + dz))) mask |= bit;
+          }
+          // Keep top/bottom visible through airy foliage layers
+          if (!hasUp) mask |= 4;
+          if (!hasDn) mask |= 8;
+          if (mask) {
+            leaves.box(lf.x - 0.5, lf.y, lf.z - 0.5, lf.x + 0.5, lf.y + 1.0, lf.z + 0.5, toneTile, ao, mask);
+          }
+        }
+
+        // Drooping wispy sprays under outer rim & dappled underside
+        if (opts.fringe && !hasDn && look !== 'blocky') {
+          const hd = Math.hypot(lf.x, lf.z);
+          const isOuter = hd > skel.crownR * 0.62;
+          const chance = isOuter ? (isUmb ? 0.24 : 0.18) : 0.05;
+          if (hash3(lf.x, lf.y, lf.z, ns + 33) < chance) {
+            leaves.crossPlane(lf.x, lf.y - 0.85, lf.z, 0.92, 0.90, leafTiles[4], 0.78, hash3(lf.x, 7, lf.z, ns) * Math.PI);
+          }
+        }
+      }
+    }
+
+    // ---- 3. SCULPTED DETAILS: PAIRED WHITE THORNS & VELVETY CAMEL THORN PODS ----
+    if (opts.details && look !== 'blocky') {
+      for (const th of skel.thorns) {
+        if (opts.canopy === 'half' && th.p[0] > 2) continue;
+        const tip = add(th.p, mul(th.d, th.len));
+        extras.taperedBeam(th.p, th.r, tip, th.r * 0.18, T.THORN, 1.0, 1.05, 0, 0, true);
+      }
+      if (!isUmb) {
+        for (const pd of skel.pods) {
+          if (opts.canopy === 'half' && pd.p[0] > 2) continue;
+          // Sculpted thick velvety grey half-moon ear pod (3 angled chunks!)
+          const c = Math.cos(pd.yaw), s = Math.sin(pd.yaw);
+          const p0 = pd.p;
+          const p1 = [p0[0] + c * 0.16, p0[1] - 0.26, p0[2] + s * 0.16];
+          const p2 = [p0[0] + c * 0.42, p0[1] - 0.36, p0[2] + s * 0.42];
+          const p3 = [p0[0] + c * 0.56, p0[1] - 0.20, p0[2] + s * 0.56];
+          extras.taperedBeam(p0, 0.08, p1, 0.15, T.POD, 0.82, 0.85, 0, 0, false);
+          extras.taperedBeam(p1, 0.15, p2, 0.14, T.POD, 0.85, 0.88, 0, 0, false);
+          extras.taperedBeam(p2, 0.14, p3, 0.07, T.POD, 0.88, 0.90, 0, 0, true);
+        }
+      }
+    }
+
+    // ---- 4. GROUND DISK + SCALE REFERENCES (2-BLOCK PLAYER + 0.5-BLOCK MATABELE ANT) ----
+    const ground = new MeshBuf();
+    const gRad = Math.ceil(skel.crownR + 10);
+    const tileG = opts.grid ? T.GRID : T.GRASS;
+    // Build concentric-shaded ground with cool dappled shadow right beneath the umbrella!
+    for (let x = -gRad; x <= gRad; x += 2) {
+      for (let z = -gRad; z <= gRad; z += 2) {
+        const d = Math.hypot(x + 1, z + 1);
+        if (d > gRad) continue;
+        let ao = 0.98;
+        if (opts.canopy !== 'none' && d < skel.crownR * 0.96) {
+          if (!(opts.canopy === 'half' && x > 1)) {
+            const shadeF = clamp(1 - Math.pow(d / skel.crownR, 2.2), 0, 1);
+            ao = lerp(0.95, 0.56, shadeF);
+          }
+        }
+        const tUse = d < skel.trunkRBase + 2.2 ? T.DIRT : tileG;
+        ground.quad([x, 0, z + 2], [x + 2, 0, z + 2], [x + 2, 0, z], [x, 0, z], [0, 1, 0], tUse, ao, 0, 0, 1, 1);
+      }
+    }
+
+    if (opts.refs) {
+      // 1.85-block Player (Steve) standing 5.5 blocks out from trunk
+      const sx = -5.5, sz = 4.2;
+      extras.box(sx - 0.24, 0.0,  sz - 0.13, sx + 0.24, 0.72, sz + 0.13, T.STEVE_BODY, 0.80, 63); // legs
+      extras.box(sx - 0.28, 0.72, sz - 0.15, sx + 0.28, 1.40, sz + 0.15, T.STEVE_BODY, 1.00, 63); // torso
+      extras.box(sx - 0.44, 0.72, sz - 0.12, sx - 0.28, 1.38, sz + 0.12, T.STEVE_BODY, 0.95, 63); // arm L
+      extras.box(sx + 0.28, 0.72, sz - 0.12, sx + 0.44, 1.38, sz + 0.12, T.STEVE_BODY, 0.95, 63); // arm R
+      extras.box(sx - 0.24, 1.40, sz - 0.24, sx + 0.24, 1.88, sz + 0.24, T.STEVE_HEAD, 1.02, 63); // head
+
+      // 0.5-block Matabele Major Ant right beside player's boot
+      const ax = sx + 1.1, az = sz + 0.7;
+      extras.box(ax - 0.10, 0.08, az - 0.22, ax + 0.10, 0.22, az - 0.04, T.ANT, 0.95, 63); // gaster
+      extras.box(ax - 0.07, 0.10, az - 0.04, ax + 0.07, 0.20, az + 0.12, T.ANT, 1.00, 63); // thorax
+      extras.box(ax - 0.09, 0.09, az + 0.12, ax + 0.09, 0.23, az + 0.27, T.ANT, 1.05, 63); // head
+    }
+
+    return {
+      wood, leaves, extras, ground,
+      stats: {
+        height: skel.height,
+        width: skel.crownR * 2,
+        ratio: (skel.crownR * 2) / skel.height,
+        woodQuads: wood.quadCount,
+        leafQuads: leaves.quadCount,
+        extraQuads: extras.quadCount,
+        leafBlocks: leafBlockCount
+      }
+    };
+  }
+
+  // ==================== WEBGL 1 RENDERER ====================
+  const canvas = document.getElementById('glcanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: false });
+  if (!gl) {
+    document.body.innerHTML = '<div class="p-6 text-sm">WebGL is unavailable in this pane.</div>';
+    return;
+  }
+
+  const VS = `
+    attribute vec3 aPos;
+    attribute vec3 aNrm;
+    attribute vec2 aUv;
+    attribute vec3 aCol;
+    uniform mat4 uMVP;
+    varying vec3 vNrm;
+    varying vec2 vUv;
+    varying vec3 vCol;
+    varying vec3 vWorld;
+    void main() {
+      vNrm = aNrm;
+      vUv = aUv;
+      vCol = aCol;
+      vWorld = aPos;
+      gl_Position = uMVP * vec4(aPos, 1.0);
+    }
+  `;
+
+  const FS = `
+    precision mediump float;
+    uniform sampler2D uTex;
+    uniform vec3 uSunDir;
+    uniform vec3 uSunCol;
+    uniform vec3 uSkyCol;
+    uniform vec3 uGroundCol;
+    uniform vec3 uFogCol;
+    uniform float uAlphaCut;
+    varying vec3 vNrm;
+    varying vec2 vUv;
+    varying vec3 vCol;
+    varying vec3 vWorld;
+    void main() {
+      vec4 tex = texture2D(uTex, vUv);
+      if (uAlphaCut > 0.5 && tex.a < 0.45) discard;
+      vec3 n = normalize(vNrm);
+      float sun = max(dot(n, normalize(uSunDir)), 0.0);
+      float hemi = n.y * 0.5 + 0.5;
+      vec3 ambient = mix(uGroundCol, uSkyCol, hemi);
+      vec3 lit = tex.rgb * vCol * (ambient + uSunCol * sun);
+      float dist = length(vWorld.xz);
+      float fog = clamp((dist - 48.0) / 85.0, 0.0, 0.65);
+      gl_FragColor = vec4(mix(lit, uFogCol, fog), 1.0);
+    }
+  `;
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    return sh;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const loc = {
+    aPos: gl.getAttribLocation(prog, 'aPos'),
+    aNrm: gl.getAttribLocation(prog, 'aNrm'),
+    aUv:  gl.getAttribLocation(prog, 'aUv'),
+    aCol: gl.getAttribLocation(prog, 'aCol'),
+    uMVP: gl.getUniformLocation(prog, 'uMVP'),
+    uTex: gl.getUniformLocation(prog, 'uTex'),
+    uSunDir: gl.getUniformLocation(prog, 'uSunDir'),
+    uSunCol: gl.getUniformLocation(prog, 'uSunCol'),
+    uSkyCol: gl.getUniformLocation(prog, 'uSkyCol'),
+    uGroundCol: gl.getUniformLocation(prog, 'uGroundCol'),
+    uFogCol: gl.getUniformLocation(prog, 'uFogCol'),
+    uAlphaCut: gl.getUniformLocation(prog, 'uAlphaCut')
+  };
+
+  // Upload crisp NEAREST pixel-art atlas
+  const atlasCanvas = buildAtlasCanvas();
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+
+  function uploadBuf(mb) {
+    const count = mb.pos.length / 3;
+    const mk = (arr) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+      return b;
+    };
+    return { pos: mk(mb.pos), nrm: mk(mb.nrm), uv: mk(mb.uv), col: mk(mb.col), count };
+  }
+
+  function freeBuf(b) {
+    if (!b) return;
+    gl.deleteBuffer(b.pos); gl.deleteBuffer(b.nrm); gl.deleteBuffer(b.uv); gl.deleteBuffer(b.col);
+  }
+
+  function drawBuf(b, alphaCut) {
+    if (!b || b.count === 0) return;
+    gl.uniform1f(loc.uAlphaCut, alphaCut ? 1.0 : 0.0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.nrm); gl.enableVertexAttribArray(loc.aNrm); gl.vertexAttribPointer(loc.aNrm, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.uv);  gl.enableVertexAttribArray(loc.aUv);  gl.vertexAttribPointer(loc.aUv,  2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.col); gl.enableVertexAttribArray(loc.aCol); gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, b.count);
+  }
+
+  // ==================== MATRIX MATH ====================
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        o[c * 4 + r] =
+          a[0 * 4 + r] * b[c * 4 + 0] +
+          a[1 * 4 + r] * b[c * 4 + 1] +
+          a[2 * 4 + r] * b[c * 4 + 2] +
+          a[3 * 4 + r] * b[c * 4 + 3];
+      }
+    }
+    return o;
+  }
+
+  function mat4Persp(fovy, aspect, near, far) {
+    const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    const o = new Float32Array(16);
+    o[0] = f / aspect; o[5] = f; o[10] = (far + near) * nf; o[11] = -1; o[14] = 2 * far * near * nf;
+    return o;
+  }
+
+  function mat4LookAt(eye, tgt, up) {
+    const z = norm(sub(eye, tgt));
+    const x = norm(cross(up, z));
+    const y = cross(z, x);
+    const o = new Float32Array(16);
+    o[0] = x[0]; o[4] = x[1]; o[8]  = x[2]; o[12] = -dot(x, eye);
+    o[1] = y[0]; o[5] = y[1]; o[9]  = y[2]; o[13] = -dot(y, eye);
+    o[2] = z[0]; o[6] = z[1]; o[10] = z[2]; o[14] = -dot(z, eye);
+    o[3] = 0;    o[7] = 0;    o[11] = 0;    o[15] = 1;
+    return o;
+  }
+
+  // ==================== STATE, LOOK DESCRIPTIONS & CAMERA ====================
+  const state = {
+    species: 'umbrella',
+    look: 'hybrid',
+    seed: 1,
+    canopy: 'full',
+    refs: true,
+    details: true,
+    fringe: true,
+    grid: false,
+    light: 'noon'
+  };
+
+  const LOOK_INFO = {
+    hybrid: [
+      'Look C · Hybrid Trunk + Angled Limbs (Recommended)',
+      'Real 1-block fluted Minecraft trunk + root slabs (keeps termite hollows, heart rot & chopping) accented with sculpted twisted bark ribs — transitioning cleanly at the fork into smooth diagonal sculpted boughs, crooked forks & fine under-canopy twigs. Zero 90° pipe arms, ultra-light chunk mesh!'
+    ],
+    angled: [
+      'Look A · Full Angled Sculpted Wood',
+      'Every part of the wood skeleton — twisted rope trunk, buttress roots, sweeping boughs, forks & twigs — is built from smoothly rotated, continuously tapering sculpted bark beams (exact art family as your animals). Zero staircase jags anywhere, lowest face count.'
+    ],
+    micro: [
+      'Look B · Micro-Voxel Gnarled Wood (3× Resolution)',
+      'High-resolution 1/3-block axis-aligned Minecraft mini-voxels wrapping the curved limbs (matches the ultra-detailed mini-block feel of the AI sheets). Strictly 90° crisp cubes up close — heavier quad budget than Look A/C, still far lighter than a Doum Palm.'
+    ],
+    blocky: [
+      'Old Blocky Pipe (Before Comparison)',
+      'The exact same tree skeleton forced onto 1-block staircase cubes and 6-direction 90° TaperingBranchBlock pipes — notice the rigid right-angle elbow bends and skinny arm feel we are leaving behind.'
+    ]
+  };
+
+  const LIGHTS = {
+    noon:   { sky: [0.56, 0.77, 0.94], sunDir: [0.55, 0.88, 0.42], sunCol: [0.78, 0.75, 0.66], ambSky: [0.46, 0.54, 0.62], ambGnd: [0.36, 0.30, 0.22] },
+    golden: { sky: [0.89, 0.71, 0.52], sunDir: [0.85, 0.34, 0.38], sunCol: [0.95, 0.68, 0.38], ambSky: [0.44, 0.40, 0.48], ambGnd: [0.38, 0.26, 0.16] },
+    shade:  { sky: [0.72, 0.79, 0.85], sunDir: [0.35, 0.92, 0.25], sunCol: [0.48, 0.50, 0.52], ambSky: [0.58, 0.62, 0.66], ambGnd: [0.42, 0.38, 0.32] }
+  };
+
+  const cam = { yaw: 0.62, pitch: 0.16, dist: 46, target: [0, 9.0, 0] };
+  const CAM_PRESETS = {
+    hero:  () => ({ yaw: 0.62, pitch: 0.14, dist: state.species === 'umbrella' ? 46 : 41, target: [0, 9.2, 0] }),
+    under: () => ({ yaw: 0.95, pitch: -0.46, dist: 19.5, target: [0.5, 10.5, 0.5] }),
+    ant:   () => ({ yaw: 0.35, pitch: -0.58, dist: 17.5, target: [0.0, 10.0, 0.0] }),
+    side:  () => ({ yaw: 0.0,  pitch: 0.04,  dist: state.species === 'umbrella' ? 48 : 42, target: [0, 9.5, 0] }),
+    fork:  () => ({ yaw: 0.85, pitch: -0.08, dist: 15.0, target: [1.5, state.species === 'umbrella' ? 11.5 : 10.2, 0] }),
+    top:   () => ({ yaw: 0.4,  pitch: 1.38,  dist: state.species === 'umbrella' ? 50 : 44, target: [0, 11.0, 0] })
+  };
+
+  let gpu = { wood: null, leaves: null, extras: null, ground: null };
+  let skelCache = null;
+
+  function rebuild() {
+    skelCache = generateSkeleton(state.species, state.seed);
+    const built = buildTreeMeshes(skelCache, state.look, state);
+    freeBuf(gpu.wood); freeBuf(gpu.leaves); freeBuf(gpu.extras); freeBuf(gpu.ground);
+    gpu.wood   = uploadBuf(built.wood);
+    gpu.leaves = uploadBuf(built.leaves);
+    gpu.extras = uploadBuf(built.extras);
+    gpu.ground = uploadBuf(built.ground);
+
+    const st = built.stats;
+    document.getElementById('m-size').textContent  = `${st.height.toFixed(1)}b tall × ${st.width.toFixed(0)}b wide`;
+    document.getElementById('m-ratio').textContent = `${st.ratio.toFixed(2)}× W:H`;
+    document.getElementById('m-quads').textContent = `${st.leafBlocks.toLocaleString()} leaf blocks`;
+    document.getElementById('b-wood').textContent  = `${(st.woodQuads + st.extraQuads).toLocaleString()} faces`;
+    const pct = ((st.woodQuads + st.extraQuads) / 66000 * 100);
+    const doumEl = document.getElementById('b-doum');
+    doumEl.textContent = `${pct < 1 ? pct.toFixed(1) : Math.round(pct)}% of 1 Doum`;
+    doumEl.style.color = pct < 12 ? 'var(--success)' : pct < 35 ? 'var(--warning)' : 'var(--error)';
+
+    const [title, desc] = LOOK_INFO[state.look];
+    document.getElementById('look-title').textContent = title;
+    document.getElementById('look-desc').textContent  = desc;
+    render();
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+    const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+    }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  function render() {
+    resize();
+    const L = LIGHTS[state.light];
+    gl.clearColor(L.sky[0], L.sky[1], L.sky[2], 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const cy = Math.cos(cam.yaw),   sy = Math.sin(cam.yaw);
+    const eye = [
+      cam.target[0] + cam.dist * cp * sy,
+      Math.max(0.35, cam.target[1] + cam.dist * sp),
+      cam.target[2] + cam.dist * cp * cy
+    ];
+    const proj = mat4Persp(45 * Math.PI / 180, canvas.width / canvas.height, 0.25, 260);
+    const view = mat4LookAt(eye, cam.target, [0, 1, 0]);
+    const mvp = mat4Mul(proj, view);
+
+    gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+    gl.uniform3fv(loc.uSunDir, L.sunDir);
+    gl.uniform3fv(loc.uSunCol, L.sunCol);
+    gl.uniform3fv(loc.uSkyCol, L.ambSky);
+    gl.uniform3fv(loc.uGroundCol, L.ambGnd);
+    gl.uniform3fv(loc.uFogCol, L.sky);
+
+    drawBuf(gpu.ground, false);
+    drawBuf(gpu.wood,   false);
+    drawBuf(gpu.extras, false);
+    drawBuf(gpu.leaves, true);
+  }
+
+  // ==================== ORBIT / PAN / ZOOM CONTROLS ====================
+  let dragMode = null, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+    lx = e.clientX; ly = e.clientY;
+  });
+  canvas.addEventListener('pointerup', () => { dragMode = null; });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragMode) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    lx = e.clientX; ly = e.clientY;
+    if (dragMode === 'orbit') {
+      cam.yaw -= dx * 0.0075;
+      cam.pitch = clamp(cam.pitch + dy * 0.0065, -0.82, 1.48);
+    } else {
+      const panScale = cam.dist * 0.0018;
+      const right = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
+      cam.target[0] -= right[0] * dx * panScale;
+      cam.target[2] -= right[2] * dx * panScale;
+      cam.target[1] = clamp(cam.target[1] + dy * panScale, 0.5, 24);
+    }
+    render();
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.0011), 5, 110);
+    render();
+  }, { passive: false });
+
+  // ==================== UI WIRING ====================
+  function bindGroup(id, attr, cb) {
+    const el = document.getElementById(id);
+    el.addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn || !btn.hasAttribute(attr)) return;
+      el.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cb(btn.getAttribute(attr));
+    });
+  }
+
+  bindGroup('species-group', 'data-species', v => { state.species = v; rebuild(); });
+  bindGroup('seed-group',    'data-seed',    v => { state.seed = parseInt(v, 10); rebuild(); });
+  bindGroup('look-group',    'data-look',    v => { state.look = v; rebuild(); });
+  bindGroup('canopy-group',  'data-canopy',  v => { state.canopy = v; rebuild(); });
+  bindGroup('light-group',   'data-light',   v => { state.light = v; render(); });
+  bindGroup('cam-group',     'data-cam',     v => {
+    const p = CAM_PRESETS[v]();
+    cam.yaw = p.yaw; cam.pitch = p.pitch; cam.dist = p.dist; cam.target = p.target.slice();
+    render();
+  });
+
+  document.getElementById('tog-refs').addEventListener('change',    e => { state.refs    = e.target.checked; rebuild(); });
+  document.getElementById('tog-details').addEventListener('change', e => { state.details = e.target.checked; rebuild(); });
+  document.getElementById('tog-fringe').addEventListener('change',  e => { state.fringe  = e.target.checked; rebuild(); });
+  document.getElementById('tog-grid').addEventListener('change',    e => { state.grid    = e.target.checked; rebuild(); });
+
+  window.addEventListener('resize', render);
+  window.addEventListener('themechange', render);
+
+  rebuild();
+})();
+</script>
+</body>
+</html>
