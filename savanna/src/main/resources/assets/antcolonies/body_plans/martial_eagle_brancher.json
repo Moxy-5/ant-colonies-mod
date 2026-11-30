@@ -45,6 +45,27 @@
       "crest"
     ]
   },
+  "bones": {
+    "root": "root",
+    "leg_thigh_left": "leg_thigh_left",
+    "leg_shin_left": "leg_shin_left",
+    "leg_foot_left": "leg_foot_left",
+    "leg_thigh_right": "leg_thigh_right",
+    "leg_shin_right": "leg_shin_right",
+    "leg_foot_right": "leg_foot_right",
+    "body": "body",
+    "tail": "tail",
+    "wing_upper_left": "wing_upper_left",
+    "wing_hand_left": "wing_hand_left",
+    "wing_upper_right": "wing_upper_right",
+    "wing_hand_right": "wing_hand_right",
+    "neck": "neck",
+    "head": "head",
+    "lid_left": "lid_left",
+    "lid_right": "lid_right",
+    "crest": "crest",
+    "jaw": "jaw"
+  },
   "checks": {
     "px": 0.03125,
     "blend": 6,

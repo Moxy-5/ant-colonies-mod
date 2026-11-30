@@ -177,7 +177,7 @@ class Plan:
     def __init__(self, data):
         self.data = data
         self.model = data['model']
-        self.to_bone = dict(data['bones'])               # role -> bone
+        self.to_bone = dict(data.get('bones', {}))       # role -> bone (none: a problem, game_read_problems)
         self.to_role = {b: r for r, b in self.to_bone.items()}
         self.legs = {k: list(v) for k, v in data.get('legs', {}).items()}
         self.wings = {k: list(v) for k, v in data.get('wings', {}).items()}
@@ -505,6 +505,53 @@ def posture_switches(data, loops=None):
     return out
 
 
+def game_read_problems(plan):
+    """What in a plan the game cannot read as it loads (2026-11-30: Neon's python wrote its gaits as a "speed" each and
+    the chicks' plans had no bones table; both passed this check and made the whole mod fail to load). Mirrors what
+    framework BodyPlans.read and Gaits.read take from every plan listed in an index.json: sentences, empty when fine."""
+    def number(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+    out = []
+    data = plan.data
+    if not isinstance(data.get('bones'), dict):
+        out.append('no "bones" table (role -> the model\'s bone): the game reads it for every listed plan '
+                   'and would not load')
+    gaits = data.get('gaits')
+    if gaits is None:
+        return out
+    say = ' (the game\'s gait reader, framework Gaits.read, would fail and the mod would not load)'
+    if not isinstance(gaits, dict) or not isinstance(gaits.get('order'), list):
+        return out + ['gaits has no "order" list of its gaits, slowest first' + say]
+    walks = (data.get('checks') or {}).get('walks')
+    if not isinstance(walks, dict):
+        return out + ['gaits need checks.walks, each gait clip\'s own speed (model px a second at size 1)' + say]
+    names = list(gaits['order']) + [k for k in gaits if k not in ('order', 'about') and k not in gaits['order']]
+    for name in names:
+        g = gaits.get(name)
+        if not isinstance(g, dict):
+            out.append(f'gaits.{name} is not a table of its numbers' + say)
+            continue
+        if name not in walks:
+            out.append(f'gait "{name}" has no clip speed in checks.walks' + say)
+        young = g.get('young')
+        for key in ('min', 'max'):
+            if not number(g.get(key)):                  # the grown gait's own, read even when it has a young clip
+                out.append(f'gaits.{name} has no number "{key}" (its clip\'s play-speed limit)' + say)
+        if 'from' in g and not number(g['from']):
+            out.append(f'gaits.{name}.from is not a number' + say)
+        for part, table in (('', g), ('.young', young if isinstance(young, dict) else {})):
+            change = table.get('change')
+            if change is not None and not (isinstance(change, dict) and all(number(v) for v in change.values())):
+                out.append(f'gaits.{name}{part}.change is not a table of seconds by gait' + say)
+        if young is not None:
+            if not isinstance(young, dict) or 'clip' not in young or not number(young.get('below')):
+                out.append(f'gaits.{name}.young needs its "clip" and the size it is played "below"' + say)
+            elif young['clip'] not in walks:
+                out.append(f'young clip "{young["clip"]}" of gait "{name}" has no clip speed in checks.walks' + say)
+    return out
+
+
 def problems(plan, bones):
     """What is wrong between a plan and its model's bones (a list of sentences; empty when all is well)."""
     out = []
@@ -681,7 +728,8 @@ def check_all():
             print(f'{model}: listed in the index.json of {mod} but has no plan file there')
             bad += 1
             continue
-        found = problems(plan, geo_bones(model))
+        found = game_read_problems(plan)
+        found += problems(plan, geo_bones(model))
         found += checks_problems(plan, geo_bones(model))
         found += [] if found else stale(plan)
         print(f'{model}: ' + ('OK' if not found else f'{len(found)} problem(s)'))

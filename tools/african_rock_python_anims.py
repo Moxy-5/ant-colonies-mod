@@ -1181,13 +1181,9 @@ def build_body_plan(bones, speeds):
             "alert_turret": {"hold": "alert_turret", "down": "alert_turret_in", "up": ["alert_turret_out"]},
             "constricting": {"hold": "constrict", "down": "constrict_in", "up": ["constrict_out"]},
         },
-        "gaits": {
-            "about": "Zero-skid Hirose serpenoid ground-track gaits (model px/s at 1.0x = 8b; 16 px = 1 block).",
-            "order": ["slither_prowl", "slither", "slither_fast"],
-            "slither_prowl": {"speed": round(speeds["slither_prowl"] / 16.0, 3)},
-            "slither": {"speed": round(speeds["slither"] / 16.0, 3)},
-            "slither_fast": {"speed": round(speeds["slither_fast"] / 16.0, 3)},
-        },
+        # No "gaits" here (Claude, 2026-11-30): the gait table is the game's (framework Gaits: order, from, min, max,
+        # change), kept from the plan on disk by body_plan.keep_sections; each gait clip's own speed is checks.walks.
+        # A "speed"-only table written here made the whole mod fail to load.
         "checks": {
             "about": "Offline checks for tools/clip_check.py (blend 12 ticks = 0.60 s natural for an 8-block giant python).",
             "px": 0.0625,

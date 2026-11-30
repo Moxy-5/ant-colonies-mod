@@ -479,6 +479,19 @@ def plan_check_names_that_are_not_there_are_problems():
     found = ' | '.join(body_plan.checks_problems(plan, bones))
     for word in ('walk_turn_lefft_0', 'clip "walk" with no arc note', 'turns.trott is not a gait'):
         need(word in found, f'"{word}" is no problem: {found}')
+    # 2026-11-30: what the game reads as it loads (a "speed"-only gait table and a plan with no bones table each made
+    # the whole mod fail to load, and both passed this check)
+    plan = body_plan.load('buffalo')
+    need(not body_plan.game_read_problems(plan), 'the buffalo\'s real plan has load problems: '
+         + ' | '.join(body_plan.game_read_problems(plan)))
+    gaits = plan.data['gaits'] = copy.deepcopy(plan.data['gaits'])
+    gaits['walk'] = {'speed': 0.6}                                # Neon's python's form: no min, no max
+    gaits['trot']['young'] = {'clip': 'calf_trott', 'below': 0.72}  # a young clip with no speed
+    del plan.data['bones']
+    found = ' | '.join(body_plan.game_read_problems(plan))
+    for word in ('gaits.walk has no number "min"', 'gaits.walk has no number "max"', 'calf_trott', 'no "bones" table'):
+        need(word in found, f'"{word}" is no load problem: {found}')
+    body_plan._CACHE.pop('buffalo', None)                         # the next reader gets the real plan again
 
 
 # --- the move files (assets/<mod>/block_moves/, the game's copy of each move clip's path) ----------------------------------

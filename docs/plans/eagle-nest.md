@@ -1,5 +1,17 @@
 # The martial eagle's nest and egg (planning, started 2026-11-29)
 
+**2026-11-30: the look is made, by Neon** (`docs/handoff/martial_eagle_nest_and_chicks.md`, approved by the user,
+merged on `claude/neon-merge`), so steps 1 and 2 below are done another way: the nest is one block, `eagle_eyrie`
+(stages 0 to 3), whose model reaches a block past its cell on every side (up to 3 blocks across, 1.3 high; plain block
+models, not the doum's baked recipe), so only its middle cell is solid and its light is that cell's. Also made: the egg
+`eagle_egg` (`single`, `pair`, `pipping`, `hatched`; real martial eagles lay one, so `single`), four ground sticks
+`eagle_stick`, and the chicks (`martial_eagle_hatchling` with `hatch`, `martial_eagle_brancher`; `idle`, `beg`,
+`sleep`, `flap`). None of the blocks is registered yet. Neon placed the nest on the remade acacias' main fork (their
+`eyrie_goblet`); the remade trees come later, so step 3 lays it in today's trees' forks. The ground sticks wait for step
+5 (dead sticks on the ground are termite food in real life: small food if laid, so the raids' feeding spots hold).
+Still to ask of Neon at step 4: the adult sitting on the egg, feeding the chick, carrying and placing a stick; the
+pale juvenile.
+
 The user, 2026-11-29: plan the eagle's nest and eggs; the nest must "look really good and detailed like a real eagle
 nest of brown twigs and sticks" (the fallen branches are "really ugly", so the nest must not be built from their look).
 Animals are fun first: every number here is my pick, inspired by the real martial eagle, no source checking. Follows
