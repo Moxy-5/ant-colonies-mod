@@ -9,6 +9,7 @@ Keep this short (~40 lines). Remove finished items once merged or picked up. Det
 - **Where each works (2026-11-25):** Neon only in its own folder `C:\Ant Mod\neon-studio` on branch `neon/studio`, committing every approved stage (rules in `GEMINI.md`); Claude sessions in their own worktrees, and `C:\Ant Mod` holds the branch the user plays. Claude takes an animal by merging `neon/studio`.
 
 ## In progress right now
+- **Claude:** helmeted guineafowl, model and game both (the user, 2026-11-30: Claude makes this one; branch `claude/guineafowl-model`; outline stage). Neon: nothing needed.
 - **Claude:** African lion (`antcolonies:lion`, `lioness`, `lion_cub`) into the game on `claude/buffalo` (2026-11-25, step 1 built: `docs/plans/lion.md`). Neon: the lion's game files are taken; requests below.
 - **Claude:** Cape buffalo (`antcolonies:buffalo`) into the game on `claude/buffalo` (2026-11-25): Neon's v12 (model, paint, 23 clips) merged from `neon/studio`, the user: "it's perfect". Plan `docs/plans/buffalo.md`. Neon: the buffalo's game files are taken; the requests below are for a re-export on `neon/studio`.
 - **Claude:** six-banded distichodus, model and game both (the user picked Claude to design it, 2026-11-22; `docs/plans/distichodus.md`): shape and paint approved, clips made (`tools/distichodus_models.py`, game files written); the entity built 2026-11-23 (the river food web's step 5). Neon: not this one.

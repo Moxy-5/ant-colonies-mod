@@ -1,0 +1,172 @@
+{
+ "animal": "helmeted_guineafowl",
+ "length_blocks": 0.94,
+ "picture_px_per_block": 548.94,
+ "scale_from": "length",
+ "views": {
+  "side": {
+   "width_blocks": 0.94,
+   "height_blocks": 0.876
+  }
+ },
+ "side_profile": [
+  {
+   "at": 0.021,
+   "top": 0.308,
+   "under": 0.215
+  },
+  {
+   "at": 0.062,
+   "top": 0.419,
+   "under": 0.213
+  },
+  {
+   "at": 0.104,
+   "top": 0.508,
+   "under": 0.219
+  },
+  {
+   "at": 0.146,
+   "top": 0.559,
+   "under": 0.24
+  },
+  {
+   "at": 0.188,
+   "top": 0.588,
+   "under": 0.25
+  },
+  {
+   "at": 0.229,
+   "top": 0.607,
+   "under": 0.257
+  },
+  {
+   "at": 0.271,
+   "top": 0.618,
+   "under": 0.271
+  },
+  {
+   "at": 0.312,
+   "top": 0.628,
+   "under": 0.271
+  },
+  {
+   "at": 0.354,
+   "top": 0.634,
+   "under": 0.268
+  },
+  {
+   "at": 0.396,
+   "top": 0.639,
+   "under": 0.215
+  },
+  {
+   "at": 0.438,
+   "top": 0.645,
+   "under": 0.233
+  },
+  {
+   "at": 0.479,
+   "top": 0.649,
+   "under": 0.248
+  },
+  {
+   "at": 0.521,
+   "top": 0.65,
+   "under": 0.113
+  },
+  {
+   "at": 0.562,
+   "top": 0.654,
+   "under": 0.239
+  },
+  {
+   "at": 0.604,
+   "top": 0.656,
+   "under": 0.259
+  },
+  {
+   "at": 0.646,
+   "top": 0.654,
+   "under": 0.284
+  },
+  {
+   "at": 0.688,
+   "top": 0.65,
+   "under": 0.313
+  },
+  {
+   "at": 0.729,
+   "top": 0.645,
+   "under": 0.332
+  },
+  {
+   "at": 0.771,
+   "top": 0.632,
+   "under": 0.363
+  },
+  {
+   "at": 0.812,
+   "top": 0.7,
+   "under": 0.406
+  },
+  {
+   "at": 0.854,
+   "top": 0.792,
+   "under": 0.516
+  },
+  {
+   "at": 0.896,
+   "top": 0.876,
+   "under": 0.7
+  },
+  {
+   "at": 0.938,
+   "top": 0.862,
+   "under": 0.723
+  },
+  {
+   "at": 0.979,
+   "top": 0.778,
+   "under": 0.729
+  }
+ ],
+ "height_blocks": 0.876,
+ "belly_clearance_blocks": 0.259,
+ "length_to_height": 1.07,
+ "marks": {
+  "snout": 0.998,
+  "head_back": 0.841,
+  "shoulders": 0.833,
+  "hips": 0.455,
+  "tail_base": 0.171
+ },
+ "head_share": 0.157,
+ "tail_share": 0.171,
+ "colours": [
+  {
+   "hex": "#575a5e",
+   "share": 0.196
+  },
+  {
+   "hex": "#151618",
+   "share": 0.192
+  },
+  {
+   "hex": "#313336",
+   "share": 0.175
+  },
+  {
+   "hex": "#787c81",
+   "share": 0.168
+  },
+  {
+   "hex": "#404044",
+   "share": 0.167
+  },
+  {
+   "hex": "#adb2b8",
+   "share": 0.101
+  }
+ ]
+}

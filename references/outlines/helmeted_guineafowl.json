@@ -1,0 +1,370 @@
+{
+ "animal": "helmeted_guineafowl",
+ "length_px": 15.04,
+ "note": "Helmeted guineafowl outline, first draft (Claude, 2026-11-30) from the user's photo: 0.94 blocks beak to tail, 0.88 tall to the casque tip, the back 0.65 up, the belly 0.26 up. Model pixels, 16 a block; the game model uses 32 cubes a block (half pixels). Side from the photo; widths are Claude's picks (the real bird: body about 0.35 blocks wide at the folded wings). The photo's legs are mid-stride: the outline stands them under the hips.",
+ "parts": [
+  {
+   "name": "tail tip",
+   "side": [
+    0.0,
+    0.8,
+    3.35,
+    5.0
+   ],
+   "half_width": 0.8
+  },
+  {
+   "name": "tail",
+   "side": [
+    0.8,
+    1.8,
+    3.4,
+    7.2
+   ],
+   "half_width": 1.2
+  },
+  {
+   "name": "tail base",
+   "side": [
+    1.8,
+    2.8,
+    3.6,
+    8.6
+   ],
+   "half_width": 1.6
+  },
+  {
+   "name": "rump",
+   "side": [
+    2.8,
+    4.4,
+    3.8,
+    9.6
+   ],
+   "half_width": 2.0
+  },
+  {
+   "name": "back",
+   "side": [
+    4.4,
+    6.6,
+    3.9,
+    10.1
+   ],
+   "half_width": 2.4
+  },
+  {
+   "name": "body",
+   "side": [
+    6.6,
+    9.2,
+    4.0,
+    10.4
+   ],
+   "half_width": 2.5
+  },
+  {
+   "name": "chest",
+   "side": [
+    9.2,
+    10.4,
+    4.5,
+    10.4
+   ],
+   "half_width": 2.4
+  },
+  {
+   "name": "breast",
+   "side": [
+    10.4,
+    11.6,
+    5.1,
+    10.2
+   ],
+   "half_width": 2.1
+  },
+  {
+   "name": "breast front",
+   "side": [
+    11.6,
+    12.4,
+    6.0,
+    10.0
+   ],
+   "half_width": 1.7
+  },
+  {
+   "name": "lower neck",
+   "side": [
+    12.4,
+    13.0,
+    7.0,
+    10.3
+   ],
+   "half_width": 1.2
+  },
+  {
+   "name": "throat",
+   "side": [
+    13.0,
+    13.5,
+    8.4,
+    11.0
+   ],
+   "half_width": 0.8
+  },
+  {
+   "name": "neck",
+   "side": [
+    12.5,
+    13.5,
+    10.3,
+    11.4
+   ],
+   "half_width": 0.6
+  },
+  {
+   "name": "head",
+   "side": [
+    12.55,
+    14.2,
+    11.1,
+    12.85
+   ],
+   "half_width": 0.8
+  },
+  {
+   "name": "beak",
+   "side": [
+    14.2,
+    15.04,
+    11.75,
+    12.35
+   ],
+   "half_width": 0.35
+  },
+  {
+   "name": "casque base",
+   "side": [
+    13.3,
+    14.1,
+    12.85,
+    13.4
+   ],
+   "half_width": 0.35
+  },
+  {
+   "name": "casque tip",
+   "side": [
+    13.15,
+    13.7,
+    13.4,
+    14.0
+   ],
+   "half_width": 0.25
+  },
+  {
+   "name": "wattle",
+   "side": [
+    13.95,
+    14.45,
+    11.35,
+    12.0
+   ],
+   "top": [
+    13.95,
+    14.45,
+    0.45,
+    0.9
+   ],
+   "front": [
+    0.45,
+    0.9,
+    11.35,
+    12.0
+   ],
+   "mirror": true
+  },
+  {
+   "name": "folded wing",
+   "side": [
+    3.0,
+    11.0,
+    6.0,
+    10.0
+   ],
+   "top": [
+    3.0,
+    11.0,
+    1.6,
+    2.9
+   ],
+   "front": [
+    1.6,
+    2.9,
+    6.0,
+    10.0
+   ],
+   "mirror": true
+  },
+  {
+   "name": "thigh",
+   "side": [
+    7.0,
+    8.2,
+    2.4,
+    4.6
+   ],
+   "top": [
+    7.0,
+    8.2,
+    0.5,
+    1.4
+   ],
+   "front": [
+    0.5,
+    1.4,
+    2.4,
+    4.6
+   ],
+   "mirror": true
+  },
+  {
+   "name": "shank",
+   "side": [
+    7.3,
+    7.9,
+    0.3,
+    2.5
+   ],
+   "top": [
+    7.3,
+    7.9,
+    0.65,
+    1.25
+   ],
+   "front": [
+    0.65,
+    1.25,
+    0.3,
+    2.5
+   ],
+   "mirror": true
+  },
+  {
+   "name": "front toes",
+   "side": [
+    7.3,
+    8.9,
+    0.0,
+    0.3
+   ],
+   "top": [
+    7.3,
+    8.9,
+    0.3,
+    1.6
+   ],
+   "front": [
+    0.3,
+    1.6,
+    0.0,
+    0.3
+   ],
+   "mirror": true
+  },
+  {
+   "name": "hind toe",
+   "side": [
+    6.8,
+    7.4,
+    0.0,
+    0.25
+   ],
+   "top": [
+    6.8,
+    7.4,
+    0.8,
+    1.1
+   ],
+   "front": [
+    0.8,
+    1.1,
+    0.0,
+    0.25
+   ],
+   "mirror": true
+  }
+ ],
+ "marks": [
+  {
+   "name": "eye",
+   "side": [
+    14.05,
+    14.35,
+    12.3,
+    12.6
+   ],
+   "top": [
+    14.05,
+    14.35,
+    0.7,
+    0.85
+   ],
+   "front": [
+    0.7,
+    0.85,
+    12.3,
+    12.6
+   ],
+   "colour": "#1a1410"
+  },
+  {
+   "name": "eye (right)",
+   "top": [
+    14.05,
+    14.35,
+    -0.85,
+    -0.7
+   ],
+   "front": [
+    -0.85,
+    -0.7,
+    12.3,
+    12.6
+   ],
+   "colour": "#1a1410"
+  },
+  {
+   "name": "nape bristles",
+   "side": [
+    12.35,
+    12.7,
+    11.0,
+    11.9
+   ],
+   "colour": "#2a2a2a"
+  }
+ ],
+ "close_ups": [
+  {
+   "name": "The head",
+   "zoom": 4,
+   "grid": 0.5,
+   "views": {
+    "side": [
+     12.0,
+     15.3,
+     10.2,
+     14.3
+    ],
+    "front": [
+     -1.4,
+     1.4,
+     10.2,
+     14.3
+    ]
+   }
+  }
+ ]
+}
