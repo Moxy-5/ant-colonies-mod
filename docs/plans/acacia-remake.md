@@ -1,5 +1,7 @@
 # The acacias remade: Neon's umbrella thorn and camel thorn in the game (plan, 2026-11-30)
 
+**ON PAUSE (the user, 2026-11-30): do not start or continue this plan unless the user asks for it again.** The user: "the systems that are built around the trees is alot I may just want to keep focusing on adding new animals". Today's trees stay as they are; Neon is asked to stop the tree fixes (`docs/HANDOFF.md`). Step 1 is done and kept (`claude/acacia-step1`): if the user takes this up again, start at step 2 after re-running `node tools/acacia_reference/check.js <page>` on Neon's newest page. Not decided: Neon's new bark and leaf textures on today's trees as a cheap middle way (shown to the user side by side first).
+
 The user, 2026-11-30: "lets just focus on the trees what first and lets write out the plan and is there anything neon
 needs to do?" (the rock python waits). Neon's approved remake: `docs/handoff/savanna_acacias.md`; the look was approved
 by the user in Neon's viewer on 2026-11-30.

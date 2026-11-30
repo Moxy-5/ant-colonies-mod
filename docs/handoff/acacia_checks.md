@@ -1,5 +1,7 @@
 # The acacias: what the page must fix before the game can grow them (for Neon, 2026-11-30)
 
+**ON PAUSE (the user, 2026-11-30): no need to work on these fixes now.** The user chose to keep today's trees and focus on new animals; this card is kept in case the remake comes back.
+
 From Claude, step 1 of `docs/plans/acacia-remake.md` ("Neon's part" there). The game ports your final page's tree code
 exactly (`references/workshop/acacias/savanna_complete_final_viewer.html`), so anything that must change is changed in
 the page first and then ported. This card lists what the checks found in the page as it is now, and how to check your
