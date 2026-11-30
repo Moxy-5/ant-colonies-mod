@@ -1,0 +1,11 @@
+{
+ "note": "Stage 2 v3: 28-segment silky-smooth spine (201/400 boxes, 0 clashes) for true ground-track slither",
+ "date": "2026-11-29",
+ "boxes": 201,
+ "numbers": {
+  "GIRTH_SCALE": 1.0,
+  "HEAD_SCALE": 1.0,
+  "NECK_PINCH": 1.0,
+  "TAIL_TAPER": 1.0
+ }
+}

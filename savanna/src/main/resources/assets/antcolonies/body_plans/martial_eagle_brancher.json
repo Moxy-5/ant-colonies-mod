@@ -1,0 +1,101 @@
+{
+  "_note": "Martial Eagle Chick (Stage 2 Patchy Brancher) — exported by tools/martial_eagle_chick_export.js",
+  "model": "martial_eagle_brancher",
+  "family": "flier",
+  "root": "root",
+  "forebody": "body",
+  "chain": [
+    "head",
+    "neck",
+    "body",
+    "tail"
+  ],
+  "legs": {
+    "l1": [
+      "leg_thigh_left",
+      "leg_shin_left",
+      "leg_foot_left"
+    ],
+    "r1": [
+      "leg_thigh_right",
+      "leg_shin_right",
+      "leg_foot_right"
+    ]
+  },
+  "wings": {
+    "l": [
+      "wing_upper_left",
+      "wing_hand_left"
+    ],
+    "r": [
+      "wing_upper_right",
+      "wing_hand_right"
+    ]
+  },
+  "head": {
+    "bone": "head",
+    "jaws": [
+      "jaw"
+    ],
+    "lids": [
+      "lid_left",
+      "lid_right"
+    ],
+    "crest": [
+      "crest"
+    ]
+  },
+  "checks": {
+    "px": 0.03125,
+    "blend": 6,
+    "air": [
+      "flap"
+    ],
+    "feet_free": [
+      "sleep",
+      "flap"
+    ],
+    "body_bones": [
+      "body",
+      "neck"
+    ],
+    "jaw": {
+      "bone": "jaw",
+      "flag_below": -0.5
+    },
+    "switches": [
+      [
+        "idle",
+        "beg"
+      ],
+      [
+        "beg",
+        "idle"
+      ],
+      [
+        "idle",
+        "sleep"
+      ],
+      [
+        "sleep",
+        "idle"
+      ],
+      [
+        "idle",
+        "flap"
+      ],
+      [
+        "flap",
+        "idle"
+      ],
+      [
+        "beg",
+        "flap"
+      ],
+      [
+        "flap",
+        "beg"
+      ]
+    ]
+  }
+}

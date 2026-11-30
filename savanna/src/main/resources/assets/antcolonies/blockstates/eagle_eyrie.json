@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "antcolonies:block/eagle_eyrie_stage_0"
+    },
+    "stage=1": {
+      "model": "antcolonies:block/eagle_eyrie_stage_1"
+    },
+    "stage=2": {
+      "model": "antcolonies:block/eagle_eyrie_stage_2"
+    },
+    "stage=3": {
+      "model": "antcolonies:block/eagle_eyrie_stage_3"
+    }
+  }
+}

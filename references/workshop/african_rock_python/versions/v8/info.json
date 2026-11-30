@@ -1,0 +1,11 @@
+{
+ "note": "Stage 5: tucked bind-pose tongue & final 21-clip rig",
+ "date": "2026-11-29",
+ "boxes": 257,
+ "numbers": {
+  "GIRTH_SCALE": 1.0,
+  "HEAD_SCALE": 1.0,
+  "NECK_PINCH": 1.0,
+  "TAIL_TAPER": 1.0
+ }
+}

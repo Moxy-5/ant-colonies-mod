@@ -1,0 +1,11 @@
+{
+ "note": "Stage 4 polish: bolder high-contrast dark-chocolate saddles + luminous golden halo channels + distinct smoky Ancient River Giant variant (257/400 boxes, 0 clashes)",
+ "date": "2026-11-29",
+ "boxes": 257,
+ "numbers": {
+  "GIRTH_SCALE": 1.0,
+  "HEAD_SCALE": 1.0,
+  "NECK_PINCH": 1.0,
+  "TAIL_TAPER": 1.0
+ }
+}

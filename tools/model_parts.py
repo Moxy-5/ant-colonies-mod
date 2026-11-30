@@ -186,8 +186,9 @@ def paint_faces(bones, texels, colour, to_byte=_byte, world_coords=False):
         for c in b.get('cubes', []):
             c['uv'] = {}
             c['_bone'] = b['name']
+            ct = c.get('_texels', texels)
             for face, (w, h) in faces(c).items():
-                patches.append((max(1, round(w * texels)), max(1, round(h * texels)), c, face))
+                patches.append((max(1, round(w * ct)), max(1, round(h * ct)), c, face))
     patches.sort(key=lambda p: (-p[1], -p[0]))
     for width in (64, 128, 256, 512, 1024):
         x = y = shelf = 0
@@ -1625,6 +1626,79 @@ def bird_talon_foot(s, side, parent, ankle, foot_y=0.0, toe_lens=(3.2, 4.2, 3.0,
     return out
 
 
+def snake_eye(s, side, parent, pos, radius_y=0.78, radius_z=0.88, yaw_deg=8.0,
+              brow_pitch=3.0, brow_roll=-6.0, brow_overhang=0.58,
+              iris_texels=7.0, brow_part='brow_gold', socket_part='eye_socket',
+              iris_part='eye_iris', pupil_part='pupil'):
+    """Reusable lidless reptilian snake eye rig (approved 'Crisp Voxel Classic', 2026-11-29; 5 boxes/side).
+    Returns standard bones: [brow_{side}, eye_{side}, pupil_{side}] with ZERO blinking eyelids,
+    dedicated high-res iris UV density (_texels), and a 2-piece stepped vertical cat-slit pupil
+    parented directly to eye_{side} for live dilation (scale Z) and subtle gaze tracking.
+    s = +1 left (+X), -1 right (-X)."""
+    ex, ey, ez = pos
+    bx0, bx1 = sorted((ex - s * 0.50, ex + s * brow_overhang))
+    brow_cubes = [
+        cube([bx0, ey + radius_y * 0.90, ez - radius_z * 1.32],
+             [bx1, ey + radius_y * 1.44, ez + radius_z * 1.24], brow_part),
+    ]
+
+    sx0, sx1 = sorted((ex - s * 0.36, ex + s * 0.14))
+    ix0, ix1 = sorted((ex + s * 0.06, ex + s * 0.38))
+    iris_cube = cube([ix0, ey - radius_y * 0.90, ez - radius_z * 0.90],
+                     [ix1, ey + radius_y * 0.90, ez + radius_z * 0.90], iris_part)
+    iris_cube.update({'_eye_center': (ex, ey, ez), '_eye_r': (radius_y, radius_z),
+                      '_eye_side': s, '_texels': iris_texels})
+    eye_cubes = [
+        cube([sx0, ey - radius_y * 1.06, ez - radius_z * 1.08],
+             [sx1, ey + radius_y * 1.02, ez + radius_z * 1.08], socket_part),
+        iris_cube,
+    ]
+
+    px0, px1 = sorted((ex + s * 0.36, ex + s * 0.44))
+    pxt0, pxt1 = sorted((ex + s * 0.34, ex + s * 0.42))
+    pup_cubes = [
+        cube([px0, ey - radius_y * 0.58, ez - 0.14],
+             [px1, ey + radius_y * 0.58, ez + 0.14], pupil_part),
+        cube([pxt0, ey - radius_y * 0.82, ez - 0.08],
+             [pxt1, ey + radius_y * 0.82, ez + 0.08], pupil_part),
+    ]
+
+    return [
+        {'name': f'brow_{side}', 'parent': parent,
+         'pivot': [round(ex, 4), round(ey + radius_y * 1.12, 4), round(ez, 4)],
+         'rotation': [round(brow_pitch, 3), round(s * max(0.0, yaw_deg - 2.0), 3), round(s * brow_roll, 3)],
+         'cubes': brow_cubes},
+        {'name': f'eye_{side}', 'parent': parent,
+         'pivot': [round(ex, 4), round(ey, 4), round(ez, 4)],
+         'rotation': [0.0, round(s * yaw_deg, 3), 0.0],
+         'cubes': eye_cubes},
+        {'name': f'pupil_{side}', 'parent': f'eye_{side}',
+         'pivot': [round(ex + s * 0.40, 4), round(ey, 4), round(ez, 4)],
+         'rotation': [0.0, 0.0, 0.0],
+         'cubes': pup_cubes},
+    ]
+
+
+def paint_snake_eye(box, px, py, pz, core=(254, 226, 114), gold=(244, 194, 58),
+                    amber=(198, 134, 24), limbal=(52, 32, 10), glint=(255, 252, 236)):
+    """Crisp pixel-art reptile iris painter for snake_eye() cubes (rounded limbal corners,
+    upper brow shadow, luminous lower golden crescent, and crisp wet-spectacle catchlight)."""
+    ex, ey, ez = box['_eye_center']
+    ry, rz = box['_eye_r']
+    ny = (py - ey) / max(0.01, ry)
+    nz = (pz - ez) / max(0.01, rz)
+    r = math.hypot(ny * 1.04, nz * 0.96)
+    if r > 0.88:
+        return limbal
+    if 0.16 <= ny <= 0.56 and -0.58 <= nz <= -0.18:
+        return glint
+    if ny > 0.52:
+        return mix(amber, limbal, 0.42)
+    if r < 0.52:
+        return core if ny < 0.25 else gold
+    return gold if ny < 0.30 else amber
+
+
 # --- self-check: python tools/model_parts.py ---------------------------------------------------------------------------
 if __name__ == '__main__':
     # 1. Rotated cube world_point & face_point consistency
@@ -1659,6 +1733,9 @@ if __name__ == '__main__':
         assert len(bu) >= 10 and len(bj) >= 3 and len(bt) == 1 and jp[2] > tp[2]
     ebones = bird_eye(1, 'left', 'head', (2.6, 20.0, -10.0))
     assert len(ebones) == 5 and ebones[1]['name'] == 'eye_left'
+    sbones = snake_eye(1, 'left', 'head', (2.86, 3.08, -3.45))
+    assert len(sbones) == 3 and sum(len(b['cubes']) for b in sbones) == 5 and face_clashes(sbones) == []
+    assert paint_snake_eye(sbones[1]['cubes'][1], 3.2, 3.08, -3.45) == (254, 226, 114)
     tbones = bird_talon_foot(1, 'left', 'leg_lower_left', (3.0, 1.5, 0.0))
     assert len(tbones) == 9 and tbones[0]['name'] == 'leg_foot_left'
     # 6. One pose written one way (BUGS 427): every other writing is the same turn (on a bone turned at rest too), a
