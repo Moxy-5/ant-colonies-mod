@@ -98,12 +98,15 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             // holds made against the buffalo (the Motion Studio phase 3, step 3): its throat, going down with it, holding it down
             THROAT_HOLD = 33, HOLD_SINK = 34, HOLD_DOWN = 35,
             // lying at a carcass, its jaw on a feeding spot (the Motion Studio phase 3, step 5)
-            FEED = 36;
+            FEED = 36,
+            // Neon's lion batch 1 (2026-11-29): staggered by a buffalo's horns; rearing on a standing buffalo's haunch, gripping it
+            HIT_RECOIL = 37, CLING = 38;
     /** Each doing's clip, by its number (a cub's roar is its {@code cub_call}). */
     private static final String[] DOING_CLIPS = {"idle", "sit_down", "sit", "sit_up", "rest_down", "rest", "rest_up", "rest_stretch_up",
             "groom", "drink", "roar", "pride_greet", "mama_nuzzle", "cub_groom", "play_pounce", "play_wrestle", "mood_alert", "mood_angry",
             "mood_flehmen", "mood_curious", "bluff_charge", "swipe", "swipe_quick", "swipe_heavy", "swipe_combo", "bite", "pounce", "gallop_swat",
-            "stalk", "ambush_freeze", "stalk_leap_bite", "jump_smack", "takedown_pin", "throat_hold", "hold_sink", "hold_down", "feed"};
+            "stalk", "ambush_freeze", "stalk_leap_bite", "jump_smack", "takedown_pin", "throat_hold", "hold_sink", "hold_down", "feed",
+            "hit_recoil", "cling"};
     /** The moods, by number: the face clips {@code face_<mood>}. */
     public static final String[] MOODS = {"content", "alert", "curious", "angry", "fearful", "sleepy", "flehmen"};
     public static final byte CONTENT = 0, ALERT = 1, CURIOUS = 2, ANGRY = 3, FEARFUL = 4, SLEEPY = 5, FLEHMEN = 6;
@@ -130,6 +133,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     /** The server's turn playing: its number (each new one counts on) times 2, plus 1 for a left turn; 0: none (screens draw its clip). */
     private static final EntityDataAccessor<Integer> DATA_TURN = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(LionEntity.class);
+    /** Whether it pants lying ({@link #panting}): hot from a run or from the midday sun. */
+    private static final EntityDataAccessor<Boolean> DATA_PANTING = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** The clips' blend (ticks; Neon's card: all 120 switches checked at 4). */
     public static final int BLEND = 4;
@@ -355,6 +360,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         builder.define(DATA_HOLD, (byte) -1);
         builder.define(DATA_STRIKE_WORD, (byte) -1);
         builder.define(DATA_TURN, 0);
+        builder.define(DATA_PANTING, false);
     }
 
     // --- what it does ----------------------------------------------------------------------------------------------------
@@ -395,9 +401,50 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         return com.antcolonies.entity.body.Clips.of(LionEntity.class, com.antcolonies.savanna.SavannaMod.MODID, form.clips);
     }
 
-    /** A doing's clip for its form (a cub's roar is its {@code cub_call}). */
+    /** A doing's clip for its form (a cub's roar is its {@code cub_call}; lying still while hot, it pants: {@link #panting}). */
     String clipOf(byte doing) {
+        if (doing == REST && panting()) {
+            return "pant";
+        }
         return doing == ROAR && isCub() ? "cub_call" : DOING_CLIPS[doing];
+    }
+
+    /**
+     * Its heat (ticks of panting owed): each tick at a gallop adds {@link #HEAT_PER_GALLOP}, up to {@link #HEAT_MOST}, and
+     * it cools one a tick whatever it does (a 6-second rush, the hunt's longest, is a minute of panting; a cub's dash at
+     * play a few seconds). All my picks (fun first, inspired by real lions, which pant hard after a chase).
+     */
+    private int heat;
+    /** Whether it lay in the midday heat when last looked ({@link #inMiddayHeat}, once a second). */
+    private boolean midday;
+    static final int HEAT_PER_GALLOP = 10, HEAT_MOST = 2400;
+    /**
+     * The midday heat (my picks): from 12:00 to 14:00 (day ticks), dry, with open sky over its head; in a tree's shade it
+     * rests (lions live only in the savanna, so no biome is asked).
+     */
+    static final long HOT_FROM = 6000, HOT_UNTIL = 8000;
+
+    /**
+     * Whether it pants when it lies still ({@code pant} in place of {@code rest}; synced): hot from a run, or lying out in
+     * the midday sun. Worked out on the server ({@link #tick}); a test may set it ({@link #heatForTests}).
+     */
+    public boolean panting() {
+        return entityData.get(DATA_PANTING);
+    }
+
+    /** Tests: it has just galloped this many ticks. */
+    public void heatForTests(int gallopTicks) {
+        heat = Math.min(heat + gallopTicks * HEAT_PER_GALLOP, HEAT_MOST);
+    }
+
+    /** Whether it lies in the midday heat now: the hot hours, dry, open sky over its head. */
+    boolean inMiddayHeat() {
+        long time = com.antcolonies.colony.Colony.dayTimeAt(level(), blockPosition()) % 24000L;
+        if (time < HOT_FROM || time >= HOT_UNTIL || level().isRaining()) {
+            return false;
+        }
+        BlockPos head = BlockPos.containing(getX(), getY() + getBbHeight(), getZ());
+        return level().canSeeSky(head);
     }
 
     /** Whether a doing is a one-shot (its clip file plays it once; a clip its form lacks ends at once, never a loop). */
@@ -495,7 +542,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             case NUZZLE, PLAY_POUNCE, PLAY_WRESTLE, MOOD_CURIOUS -> form == Form.CUB;
             case CUB_GROOM -> form == Form.LIONESS;
             case SWIPE_HEAVY, SWIPE_COMBO -> form == Form.MALE;
-            case MOOD_FLEHMEN, BLUFF, GALLOP_SWAT, LEAP_BITE, JUMP_SMACK, PIN -> form != Form.CUB;
+            case MOOD_FLEHMEN, BLUFF, GALLOP_SWAT, LEAP_BITE, JUMP_SMACK, PIN, CLING -> form != Form.CUB;
             case FREEZE, THROAT_HOLD, HOLD_SINK, HOLD_DOWN -> form == Form.LIONESS;
             default -> true;
         };
@@ -671,6 +718,9 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
                     LionGoals.REVENGE_TICKS);
             if (source.getEntity() instanceof BuffaloEntity b) {
                 hunt.hitBy(this, b);
+                if (!down() && !duet.on()) {
+                    setDoing(HIT_RECOIL);                   // horned: it staggers sideways and back (on its feet; a hold let go)
+                }
             }
         }
         return hurt;
@@ -1012,6 +1062,11 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             takeDen();
         }
         hunt.sinceMeal = Math.min(hunt.sinceMeal + 1, LionHunt.HUNGRY * 4);
+        heat = galloping() ? Math.min(heat + HEAT_PER_GALLOP, HEAT_MOST) : Math.max(heat - 1, 0);
+        if (tickCount % 20 == 0) {
+            midday = inMiddayHeat();                    // (the sun and the clock looked at once a second)
+        }
+        entityData.set(DATA_PANTING, heat > 0 || midday);
         if (tickCount % FREE_EVERY == 1 && !level().noBlockCollision(this, getBoundingBox().deflate(0.05))) {
             free();
         }
@@ -1232,6 +1287,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
                     Math.abs(turn.angle()), turn.ticks()));
         }
         out.put("full", hunt.full);
+        out.put("panting", panting());
         out.put("age", tickCount);
         Duets.Duet playing = duet.duet();
         out.put("duet", playing == null ? "none" : playing.name());
@@ -1324,7 +1380,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             return film.getString().startsWith("film:face:");
         }
         byte d = doing();
-        return (d == CALM || d == SIT || d == REST) && !duet.on();   // (a duet's clip carries its whole face)
+        // (a duet's clip carries its whole face, and the pant its open mouth)
+        return (d == CALM || d == SIT || d == REST && !panting()) && !duet.on();
     }
 
     /** Whether it walks (drawing only): it moved within the last few ticks, or is turning in place. */

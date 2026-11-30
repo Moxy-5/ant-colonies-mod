@@ -415,9 +415,9 @@
   },
   "pairs": [
    {
-    "about": "a grown buffalo standing (or walking: its idle), held at the haunch or a flank: bitten again and again",
+    "about": "a grown buffalo standing (or walking: its idle), held at the haunch or a flank: she rears on it, forelegs round it, and clings biting (cling, Neon's batch 1; was bite till 2026-11-29)",
     "holder": "lioness",
-    "hold": "bite",
+    "hold": "cling",
     "holder_size": 0.97,
     "size": 0.9,
     "spots": ["rump", "flank_left", "flank_right"],

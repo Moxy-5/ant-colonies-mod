@@ -633,6 +633,46 @@
    [
     "duet_tail_b",
     "idle"
+   ],
+   [
+    "walk",
+    "hit_recoil"
+   ],
+   [
+    "trot",
+    "hit_recoil"
+   ],
+   [
+    "gallop",
+    "hit_recoil"
+   ],
+   [
+    "hit_recoil",
+    "walk"
+   ],
+   [
+    "hit_recoil",
+    "gallop"
+   ],
+   [
+    "pant",
+    "rest_stretch_up"
+   ],
+   [
+    "pant",
+    "groom"
+   ],
+   [
+    "groom",
+    "pant"
+   ],
+   [
+    "pant",
+    "feed"
+   ],
+   [
+    "feed",
+    "pant"
    ]
   ],
   "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/LionEntity.java",
@@ -746,7 +786,7 @@
    ],
    "beats": [
     {
-     "t": 0.90,
+     "t": 0.9,
      "name": "sneak_boop",
      "kind": "contact",
      "bone_a": "leg_fl_paw",
@@ -759,7 +799,7 @@
      "kind": "event"
     },
     {
-     "t": 2.10,
+     "t": 2.1,
      "name": "counter_swat",
      "kind": "contact",
      "bone_a": "chest",

@@ -224,28 +224,34 @@ public class LionHuntTests {
         LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 32.5, 29.0, helper.absolutePos(new BlockPos(4, GROUND, 4)), 0);
         helper.runAtTickTime(2, () -> LionHunt.gripForTests(she, cow));
         int[] held = {0};
-        boolean[] fled = {false}, bullCame = {false};
+        boolean[] fled = {false}, bullCame = {false}, clung = {false};
         helper.onEachTick(() -> {
             if (helper.getTick() < 3) {
                 return;
             }
             if (she.holding()) {
                 held[0]++;
+                // on a standing cow she rears on its haunch and clings (Neon's cling, 2026-11-29), never the old bite
+                helper.assertFalse(she.doing() == LionEntity.BITE, "biting a standing cow, not clinging: " + she.about());
+                clung[0] |= she.doing() == LionEntity.CLING;
                 helper.assertFalse(cow.temper() == BuffaloGoals.Temper.CHARGE && cow.temperOn() == she,
                         "the held cow turned on her holder: " + cow.about());
                 fled[0] |= cow.temper() == BuffaloGoals.Temper.FLEE;
                 helper.assertTrue(she.distanceTo(cow) < 5.0, "holding from " + String.format("%.1f", she.distanceTo(cow)) + ": " + she.about());
             }
             bullCame[0] |= bull.temper() == BuffaloGoals.Temper.CHARGE && bull.temperOn() == she;
-            if (held[0] >= 20 && fled[0] && bullCame[0]) {
+            if (held[0] >= 20 && fled[0] && bullCame[0] && clung[0]) {
                 helper.succeed();
             }
         });
-        helper.runAtTickTime(290, () -> helper.fail("held " + held[0] + " ticks, the cow pulled away " + fled[0] + ", the bull came "
-                + bullCame[0] + "; she " + she.about() + "; cow " + cow.about() + "; bull " + bull.about()));
+        helper.runAtTickTime(290, () -> helper.fail("held " + held[0] + " ticks, clung " + clung[0] + ", the cow pulled away " + fled[0]
+                + ", the bull came " + bullCame[0] + "; she " + she.about() + "; cow " + cow.about() + "; bull " + bull.about()));
     }
 
-    /** A lioness hurt by a buffalo is never angry at it: she backs off. */
+    /**
+     * A lioness hurt by a buffalo is never angry at it: she staggers on the spot ({@code hit_recoil}, 2026-11-29), then backs
+     * off.
+     */
     @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
     public static void aLionessHurtByABuffaloBacksOffNeverAtIt(GameTestHelper helper) {
         TestClock.still(helper, 12.0);
@@ -256,9 +262,20 @@ public class LionHuntTests {
         BlockPos den = helper.absolutePos(new BlockPos(44, GROUND, 24));   // her den beyond the bull: her day takes her toward it
         LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 20.5, 24.5, den, 0);
         double startD = she.distanceTo(bull);
-        helper.runAtTickTime(5, () -> she.hurt(helper.getLevel().damageSources().mobAttack(bull), 2.0F));
-        helper.onEachTick(() -> helper.assertFalse(she.temper() == LionGoals.Temper.ATTACK,
-                "she turned on the buffalo: " + she.about()));
+        Vec3[] hitAt = {null};
+        helper.runAtTickTime(5, () -> {
+            she.hurt(helper.getLevel().damageSources().mobAttack(bull), 2.0F);
+            hitAt[0] = she.position();
+            helper.assertTrue(she.doing() == LionEntity.HIT_RECOIL, "no stagger when horned: " + she.about());
+        });
+        helper.onEachTick(() -> {
+            helper.assertFalse(she.temper() == LionGoals.Temper.ATTACK, "she turned on the buffalo: " + she.about());
+            if (hitAt[0] != null && she.doing() == LionEntity.HIT_RECOIL) {
+                // only the horn's knock moves her (Minecraft's push from the hit, about half a block), no run of her own
+                double moved = Math.hypot(she.getX() - hitAt[0].x, she.getZ() - hitAt[0].z);
+                helper.assertTrue(moved < 1.2, String.format("she ran %.2f while staggering (its clip in place): ", moved) + she.about());
+            }
+        });
         helper.runAtTickTime(60, () -> {
             helper.assertTrue(she.distanceTo(bull) > startD + 2.5, "she did not back off: " + String.format("%.1f", she.distanceTo(bull))
                     + " from it (was " + String.format("%.1f", startD) + "); " + she.about());
@@ -543,7 +560,8 @@ public class LionHuntTests {
         TestClock.still(helper, 12.0);
         field(helper, 0, 0, 48, 48);
         BuffaloEntity cow = toughCow(helper, 24.5, 18.5, 0.0F);
-        LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 24.5, 13.5, helper.absolutePos(new BlockPos(4, GROUND, 4)), 0);
+        // (half a block nearer since the cling, 2026-11-29: its place at the haunch is 0.42 nearer the cow than the bite's)
+        LionEntity she = lion(helper, SavannaEntities.LIONESS.get(), 24.5, 14.0, helper.absolutePos(new BlockPos(4, GROUND, 4)), 0);
         var smack = she.spots().strike("jump_smack");
         Vec3[] from = {null}, last = {null}, cowFrom = {null};
         int[] start = {-1};

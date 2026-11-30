@@ -71,6 +71,32 @@ public final class LionScenes {
             }
             return null;
         });
+        // Neon's lion batch 1 in the game (2026-11-29, tools/film/lion_clips.film): a lioness grips a standing cow at its
+        // haunch (cling) as after a strike, the cow pulls away and her bull comes and horns her (hit_recoil); a second
+        // lioness lies out in the midday sun (pant). The scene of LionHuntTests.aHeldCowPullsAwayNeverAtHerHolderAndHerBullComes.
+        com.antcolonies.debug.FilmStages.signUp("lion_clips", (level, corner) -> {
+            field(level, corner, 0, 0, 48, 48);
+            BlockPos home = corner.offset(24, GROUND, 24);
+            BuffaloEntity bull = buffalo(level, corner, 16.5, 34.5, 0, Sex.MALE, false, home);
+            BuffaloEntity cow = buffalo(level, corner, 24.5, 24.5, 0, Sex.FEMALE, false, home);
+            cow.led = true;
+            bull.led = true;
+            cow.setCustomName(Component.literal("film-cow"));
+            bull.setCustomName(Component.literal("film-bull"));
+            BlockPos den = corner.offset(4, GROUND, 4);
+            LionEntity holder = lion(level, corner, SavannaEntities.LIONESS.get(), 24.5, 21.0, den, 0);
+            holder.setCustomName(Component.literal("film-holder"));
+            LionEntity sunning = lion(level, corner, SavannaEntities.LIONESS.get(), 8.5, 40.5, den, 0);
+            sunning.setCustomName(Component.literal("film-sunning"));
+            sunning.led = true;
+            int[] tick = {0};
+            return () -> {
+                if (++tick[0] == 2) {
+                    LionHunt.gripForTests(holder, cow);
+                    LionHunt.poseForTests(sunning, LionEntity.REST);
+                }
+            };
+        });
     }
 
     /**

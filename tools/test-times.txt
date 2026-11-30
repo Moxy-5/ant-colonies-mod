@@ -148,6 +148,7 @@ alionessshotfightsthemalejoinstherestringandthecubhides 0.08
 aliongallopsataboutsevenandahalfblocksasecond 0.79
 alionindeepwaterswimsout 0.37
 aliononacalfbringsitsmotheratonceandherfightendsinaretreat 0.03
+alionpantslyinginthemiddaysunorafterarunandrestsoncecool 0.05
 alionsdeathclipplaysoutbeforeitsbodygoes 0.27
 alionwalksataboutoneandafifthblocksasecond 0.14
 aloneotterswimmingfastporpoises 0.30

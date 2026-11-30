@@ -253,6 +253,43 @@ public class LionTests {
                 + " at " + at(helper, pride.get(0)) + "; a cub: " + pride.get(4).about()));
     }
 
+    /**
+     * Panting (Neon's {@code pant}, 2026-11-29): lying out in the midday sun a lioness pants; one lying in the shade rests;
+     * one in the shade that has just galloped pants until she has cooled, then rests. Their doing is the rest all along
+     * (only its clip changes), and a panting one shows no face layer over its open mouth.
+     */
+    @GameTest(template = "arena", timeoutTicks = 300, skyAccess = true)
+    public static void aLionPantsLyingInTheMiddaySunOrAfterARunAndRestsOnceCool(GameTestHelper helper) {
+        TestClock.still(helper, 13.0);
+        field(helper, 0, 0, 32, 32);
+        BlockPos den = helper.absolutePos(new BlockPos(16, GROUND, 16));
+        LionEntity sun = lion(helper, SavannaEntities.LIONESS.get(), 8.5, 8.5, 0.0F, den, 0.0F, null, 0);
+        LionEntity shade = lion(helper, SavannaEntities.LIONESS.get(), 22.5, 8.5, 0.0F, den, 0.0F, null, 0);
+        LionEntity ran = lion(helper, SavannaEntities.LIONESS.get(), 22.5, 22.5, 0.0F, den, 0.0F, null, 0);
+        for (int x = 18; x <= 27; x++) {                       // a roof of shade over the two on the right
+            for (int z = 4; z <= 27; z++) {
+                helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, FEET + 4, z)), Blocks.OAK_PLANKS.defaultBlockState(), 2);
+            }
+        }
+        List.of(sun, shade, ran).forEach(l -> l.led = true);
+        helper.runAtTickTime(2, () -> {
+            List.of(sun, shade, ran).forEach(l -> com.antcolonies.savanna.animal.LionHunt.poseForTests(l, LionEntity.REST));
+            ran.heatForTests(8);                               // 8 ticks at a gallop: 80 ticks of panting
+        });
+        helper.runAtTickTime(40, () -> {
+            helper.assertTrue(sun.panting() && sun.doing() == LionEntity.REST && !sun.faceShows(),
+                    "lying in the midday sun, not panting (or its face over the pant): " + sun.about());
+            helper.assertFalse(shade.panting(), "panting in the shade, not run: " + shade.about());
+            helper.assertTrue(ran.panting(), "not panting just after a run: " + ran.about());
+        });
+        helper.runAtTickTime(140, () -> {
+            helper.assertFalse(ran.panting(), "still panting long after a short run: " + ran.about());
+            helper.assertTrue(ran.doing() == LionEntity.REST && sun.panting(), "the one cooled got up, or the one in the sun stopped: "
+                    + ran.about() + "; " + sun.about());
+            helper.succeed();
+        });
+    }
+
     // --- the cubs' play-wrestling duets (Neon's play-duets plan, step 4, 2026-11-28) ----------------------------------
 
     /**

@@ -185,7 +185,7 @@ public final class LionHunt {
             return holding && stage == Stage.FIGHT;
         }
 
-        /** Hurt by a buffalo: it lets go and backs off (never angry at it). */
+        /** Hurt by a buffalo: it lets go and backs off (never angry at it), after its stagger ({@code hit_recoil}, LionEntity.hurt). */
         void hitBy(LionEntity l, BuffaloEntity b) {
             buffaloHit = l.tickCount;
             buffaloHitId = b.getUUID();
@@ -903,6 +903,10 @@ public final class LionHunt {
             double len = Math.sqrt(away.x * away.x + away.z * away.z);
             standUp();
             l.getNavigation().stop();
+            if (l.doing() == LionEntity.HIT_RECOIL && !l.playedOut()) {
+                l.getMoveControl().setWantedPosition(l.getX(), l.getY(), l.getZ(), 0.0);   // the stagger first, on the spot
+                return;
+            }
             if (len >= BACK_OFF || len < 1.0E-3) {
                 l.face(from.getX(), from.getZ(), 10.0F);
                 return;

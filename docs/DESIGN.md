@@ -476,6 +476,12 @@ teen first, a grown buffalo only from a herd of 5 grown or more. Buffalo run fro
 a held one pulls away (slowed), a hurt calf's mother and the bull charge; lions never take revenge on buffalo, they back
 off. A dead buffalo leaves a carcass (38 meat bites times its size); the pride feeds by its order (the male first, a cub
 last), full lions lie by the kill until 16:00 the next day. Fun first (animals are not strict realism).
+**Neon's batch 1 clips, each for its reason (2026-11-29, my picks):** a lioness gripping a grown buffalo that stands or
+walks, at its haunch or a flank, rears on it and clings (`cling`, in place of the old repeated bite; the buffalo's plan's
+pair); any lion horned by a buffalo on its feet staggers on the spot (`hit_recoil`) before it backs off; a lion lying
+still pants (`pant` in place of `rest`) while it is hot: each tick at a gallop owes 10 ticks of panting (at most 2
+minutes: a 6-second rush is a minute), or lying in the midday heat (12:00 to 14:00, dry, open sky over its head; in a
+tree's shade, where a den usually is, it rests).
 
 ### Mud pits and wallows (the user, 2026-11-17, from videos of pangolins and many other animals playing in mud; ideas for savanna life, M9, nothing planned in detail or built)
 - **Where they come from (the user's call):** mud pits spawn naturally in new land near water (river banks, the floodplain, pans and oxbows), and some are made after rain (a dip fills and turns to mud, then dries away). Animals do not dig or deepen them (the user removed that idea).

@@ -792,7 +792,7 @@ def the_guard_video_holds_every_game_tick_3_frames():
 
 @test
 def a_pair_recording_puts_both_where_the_pair_check_does_and_a_holder_moved_is_caught():
-    """The pair video (clip_check.py --pair --video) draws what the pair check judged: a lioness biting a buffalo and
+    """The pair video (clip_check.py --pair --video) draws what the pair check judged: a lioness clinging to a buffalo and
     the buffalo read back where clip_check.Pair places them (the spot tables), every corner where it is in the world;
     the holder's place moved a sixteenth of a block in the file at one moment is caught there."""
     import gzip
@@ -800,7 +800,7 @@ def a_pair_recording_puts_both_where_the_pair_check_does_and_a_holder_moved_is_c
     import tempfile
     import clip_video
     prey = cc.Animal('buffalo')
-    spec = next(p for p in prey.plan_data['spots']['pairs'] if p['holder'] == 'lioness' and p['hold'] == 'bite')
+    spec = next(p for p in prey.plan_data['spots']['pairs'] if p['holder'] == 'lioness' and p['hold'] == 'cling')
     pair = cc.Pair(cc.Animal('lioness'), 'buffalo', spec)
     spot = next(s for s in pair.table['names'] if s in pair.spots)
     actors = [clip_video.holder_actor(cc, pair, 'idle', 'loop', spot, 'holder'),

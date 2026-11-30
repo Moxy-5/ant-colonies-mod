@@ -1,0 +1,37 @@
+# Neon's lion batch 1 played by the game (2026-11-29; the step 3 of taking Neon's new animations into the game): cling,
+# hit_recoil and pant, each for its own reason. The scene (LionScenes, "lion_clips"; the scene of
+# LionHuntTests.aHeldCowPullsAwayNeverAtHerHolderAndHerBullComes): at 13:00 a lioness grips a standing cow at its haunch
+# as after a strike (cling: she rears on it, forelegs round it), the cow pulls away dragging her and the cow's bull comes
+# and horns her (hit_recoil: she staggers on the spot, then backs off); a second lioness lies out in the midday sun with
+# open sky over her (pant).
+#   ./gradlew runFilm -PfilmScene=tools/film/lion_clips.film     pictures in run-film/screenshots/lion_clips/
+#   python tools/replay_strips.py run-film/screenshots/lion_clips --pick film-holder --list
+cmd time set 7000
+cmd weather clear
+cmd effect give @s minecraft:night_vision infinite 0 true
+lens 50
+cmd tick freeze
+stage lion_clips -24 -62 -24
+seed 7
+record on 1 all
+aim film-holder
+cam south 0 2.5 -9
+cam east 9 2.5 0
+cam above 4 8 -4
+# the cling: from the grip, the cow still standing, then pulling away
+cmd tick unfreeze
+until doing=cling,name=film-holder 200 freeze
+burst cling 48 1
+# the bull's horns: frozen on the game's side on the tick she staggers
+cmd tick unfreeze
+until doing=hit_recoil,name=film-holder 600 freeze
+burst recoil 30 1
+cam off
+# the pant: the one lying out in the sun, one whole loop (48 ticks) a picture every 2 ticks
+aim film-sunning
+cam south 0 2 -7
+cam east 7 2 0
+cam back -7 2 0
+burst pant 24 2
+record off
+quit
