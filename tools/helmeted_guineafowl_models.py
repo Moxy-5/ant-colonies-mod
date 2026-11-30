@@ -32,7 +32,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from model_parts import face_clashes, hash3, paint_faces, png, rot_cube   # noqa: E402
 
-LENGTH = 15.04
+BASE_LENGTH = 15.04
+LENGTH = BASE_LENGTH                         # the look being built's (its SIZE times the base)
+# Each look's size against the outlines (0.94 blocks long at 1): the photo's bird made bigger and rounder at the user's
+# word (2026-11-30, "make it bigger more rotund"; my pick 1.2: 1.13 blocks long, about 1.05 tall to the horn tip).
+SIZE = {"photo": 1.2, "ai": 1.0}
+UNSCALED = {"pitch", "roll", "splay", "spread", "count", "fan", "round", "tail_step", "patch", "hang"}
 TEXELS = 2                                   # texture pixels a model pixel: one a bird pixel
 WORKSHOP_LOOK = "photo"
 
@@ -159,14 +164,15 @@ def pixel_body(cubes, s_from, s_to, points, part, step=0.5, round_=3.0, px=0.5):
 # trunk: (s, bottom, top, half width) control points; the slices are cut at `cuts`
 SHAPES = {
     "photo": {
-        "trunk": [(2.6, 6.5, 9.8, 1.45), (3.4, 5.4, 10.15, 2.0), (4.4, 4.75, 10.35, 2.3), (5.4, 4.35, 10.45, 2.45),
-                  (6.6, 4.1, 10.5, 2.5), (8.0, 4.0, 10.45, 2.5), (9.4, 3.95, 10.25, 2.4), (10.6, 3.9, 9.85, 2.2),
-                  (11.6, 3.8, 9.25, 1.9), (12.3, 3.7, 8.7, 1.6)],
+        # rounder (the user, 2026-11-30): wider, the belly lower and the back higher, the breast and rump fuller
+        "trunk": [(2.6, 6.2, 9.9, 1.8), (3.4, 5.0, 10.3, 2.5), (4.4, 4.3, 10.6, 2.9), (5.4, 3.9, 10.75, 3.05),
+                  (6.6, 3.7, 10.8, 3.1), (8.0, 3.6, 10.75, 3.1), (9.4, 3.6, 10.55, 3.0), (10.6, 3.6, 10.15, 2.8),
+                  (11.6, 3.6, 9.5, 2.4), (12.3, 3.55, 8.9, 2.0)],
         "cuts": [2.6, 3.1, 3.6, 4.3, 5.2, 6.4, 7.8, 9.2, 10.3, 11.1, 11.7, 12.3],
-        "tail": [(12.3, 3.6, 8.5, 1.55), (13.3, 3.45, 7.0, 1.25), (14.3, 3.35, 5.6, 0.95), (15.04, 3.35, 4.6, 0.6)],
-        "tail_cuts": [12.3, 13.0, 13.7, 14.4, 15.04], "round": 2.6, "tail_step": 0.5,
-        "wing": dict(s0=4.0, s1=10.0, y0=6.0, y1=9.5, x0=2.25, x1=2.75, roll=-8.0,
-                     tip=dict(s0=9.5, s1=12.5, y0=5.5, y1=8.5, x0=1.9, x1=2.4, pitch=-8.0)),
+        "tail": [(12.3, 3.5, 8.7, 1.9), (13.3, 3.4, 7.2, 1.55), (14.3, 3.3, 5.8, 1.15), (15.04, 3.3, 4.8, 0.75)],
+        "tail_cuts": [12.3, 13.0, 13.7, 14.4, 15.04], "round": 2.3, "tail_step": 0.5,
+        "wing": dict(s0=4.0, s1=10.2, y0=5.8, y1=9.8, x0=2.8, x1=3.3, roll=-8.0,
+                     tip=dict(s0=9.5, s1=12.6, y0=5.3, y1=8.6, x0=2.4, x1=2.9, pitch=-8.0)),
         "neck_lower": [dict(s0=2.0, s1=3.0, y0=7.2, y1=10.4, hw=1.2), dict(s0=1.6, s1=2.0, y0=8.6, y1=10.6, hw=0.85)],
         "neck_upper": dict(s0=1.55, s1=2.45, y0=10.3, y1=11.5, hw=0.6),
         "head": dict(s0=0.85, s1=2.5, y0=11.1, y1=12.85, hw=0.8, cut=0.25),
@@ -176,7 +182,7 @@ SHAPES = {
         "casque": [dict(s0=0.95, s1=1.75, y0=12.85, y1=13.45, hw=0.35, pitch=-16.0),
                    dict(s0=1.15, s1=1.65, y0=13.45, y1=14.1, hw=0.25)],
         "wattle": dict(s0=0.6, s1=1.1, y0=11.3, y1=11.95, x0=0.55, x1=0.75, roll=-28.0, hang="corner"),
-        "eye": dict(s0=0.7, s1=1.2, y0=12.25, y1=12.75, inset=0.15, patch=0.0),
+        "eye": dict(s0=0.8, s1=2.05, y0=11.55, y1=12.8, inset=0.15, patch=1.0),     # the AI sheet's (the user)
         "bristles": dict(s=2.42, y=11.4, count=3, length=0.75, thick=0.12, pitch=-60.0, spread=24.0, fan=0.0),
         "hip": (0.95, 5.0, 7.45),
         "thigh": dict(s0=6.95, s1=8.0, y0=2.35, y1=4.6, hw=0.45),
@@ -211,8 +217,24 @@ SHAPES = {
 }
 
 
+def scaled(v, k, key=None):
+    """The shape numbers times k (angles, counts and flags left as they are)."""
+    if key in UNSCALED:
+        return v
+    if isinstance(v, dict):
+        return {kk: scaled(vv, k, kk) for kk, vv in v.items()}
+    if isinstance(v, (list, tuple)):
+        return type(v)(scaled(x, k, key) for x in v)
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return v * k
+    return v
+
+
 def model(look=None):
-    S = SHAPES[look or WORKSHOP_LOOK]
+    global LENGTH
+    look = look or WORKSHOP_LOOK
+    LENGTH = BASE_LENGTH * SIZE[look]
+    S = scaled(SHAPES[look], SIZE[look])
 
     # --- the trunk and the tail ---------------------------------------------------------------------------------------
     body, tail = [], []
@@ -396,7 +418,7 @@ PHOTO = {
     "horn_base": (170, 100, 52), "horn_tip": (226, 208, 164),
     "beak": (212, 194, 156), "beak_tip": (160, 140, 108),
     "red": (196, 46, 44), "red_dark": (148, 30, 32),
-    "eye": (26, 18, 14),
+    "eye": (26, 18, 14), "white": (226, 236, 246),
     "bristle": (30, 30, 34),
     "leg": (64, 66, 74), "leg_dark": (50, 52, 58),
 }
@@ -420,12 +442,13 @@ def plumage(P, c, face, x, y, z, look):
     underneath, a white dot in every cell; the wing's lower edge in rows of white streaks (the photo's flight
     feathers); the AI sheet's wings in layered rows."""
     part = c["_part"]
+    yu = y / SIZE[look]
     if face == "up":
         base = P["back"]
     elif face == "down":
         base = P["belly"]
     else:
-        base = blend(P["side"], P["back"], (y - 7.0) / 3.0) if y > 7.0 else blend(P["side"], P["belly"], (6.0 - y) / 2.0)
+        base = blend(P["side"], P["back"], (yu - 7.0) / 3.0) if yu > 7.0 else blend(P["side"], P["belly"], (6.0 - yu) / 2.0)
     base = grain(base, x, y, z, 0.07)
     u, v = texel_axes(face, x, y, z)
     if look == "photo" and part in ("wing", "primaries") and face in ("east", "west"):
@@ -457,7 +480,9 @@ def colour_for(look):
     def colour(c, face, x, y, z):
         _BOX[0] = c
         part = c["_part"]
-        s = z + LENGTH / 2
+        k = SIZE[look]
+        s = (z + LENGTH / 2) / k                                      # where along and how high on the bird at size 1
+        yu = y / k
         if part in ("plume", "wing", "primaries", "tail", "thigh"):
             return plumage(P, c, face, x, y, z, look)
         if part == "neck":
@@ -471,7 +496,7 @@ def colour_for(look):
                     return grain(P["crown"], x, y, z, 0.08)
                 if face == "south" or (face in ("east", "west") and s > 2.2):
                     return grain(P["blue_dark"], x, y, z, 0.08)        # the dark nape
-                if part == "face" and (face == "north" or (face in ("east", "west") and s < 0.95)) and y < 12.35:
+                if part == "face" and (face == "north" or (face in ("east", "west") and s < 0.95)) and yu < 12.35:
                     return grain(P["red"], x, y, z, 0.05)             # the red skin at the beak's base, down to the gape
                 u, v = texel_axes(face, x, y, z)
                 h = hash3(u, v + 3, 1)
@@ -481,7 +506,7 @@ def colour_for(look):
                 return grain(P["blue_dark"], x, y, z, 0.05)
             return P["blue_pale"] if (u + v) % 2 == 0 and hash3(u, v, 3) > 0.35 else P["blue"]
         if part == "casque":
-            t = (y - 12.8) / 1.3 if look == "photo" else (y - 13.2) / 1.85
+            t = (yu - 12.8) / 1.3 if look == "photo" else (yu - 13.2) / 1.85
             return grain(blend(P["horn_base"], P["horn_tip"], t), x, y, z, 0.06)
         if part == "beak":
             return grain(P["beak"], x, y, z, 0.04)
