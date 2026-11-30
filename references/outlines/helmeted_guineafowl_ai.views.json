@@ -1,0 +1,32 @@
+{
+  "length_blocks": 0.94,
+  "views": {
+    "side": {
+      "box": [
+        20,
+        20,
+        210,
+        210
+      ],
+      "head": "right"
+    },
+    "top": {
+      "box": [
+        20,
+        210,
+        210,
+        320
+      ],
+      "head": "right"
+    },
+    "front": {
+      "box": [
+        210,
+        20,
+        320,
+        210
+      ]
+    }
+  },
+  "made_by": "python tools/workshop.py outline helmeted_guineafowl_ai (from references/outlines/helmeted_guineafowl_ai.json)"
+}
