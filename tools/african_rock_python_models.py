@@ -273,21 +273,103 @@ def build_head_bones(z_shift=-55.32, y_shift=-0.16):
             px0, px1 = sorted((hx(s * (lw_p - 0.10)), hx(s * lw_p)))
             head_cubes.append(cube([px0, hy(1.75), hz(pz_pit - 0.13)], [px1, hy(1.94), hz(pz_pit + 0.13)], "nostril"))
 
-    # 4. Upper mouth interior (vaulted pink palate, upper gape-corner cheek walls & bold recurved ivory fangs!)
-    head_cubes.append(cube([hx(-1.95), hy(1.73), hz(-7.95)], [hx(1.95), hy(2.12), hz(-1.20)], "mouth_pink"))
-    head_cubes.append(cube([hx(-1.10), hy(1.92), hz(-7.50)], [hx(1.10), hy(2.26), hz(-2.00)], "mouth_deep"))
-    head_cubes.append(cube([hx(-2.20), hy(1.76), hz(-2.80)], [hx(2.20), hy(2.86), hz(0.65)], "mouth_deep"))
-    # Upper fleshy pink mouth-corner walls (tucked cleanly inside closed jaw, meet lower gape cheek at 60 deg!)
-    for s in (1, -1):
-        ux0, ux1 = sorted((hx(s * 1.92), hx(s * 2.38)))
-        head_cubes.append(cube([ux0, hy(1.32), hz(-2.25)], [ux1, hy(2.40), hz(-0.20)], "mouth_pink"))
-    for tz, tw, tl in ((-7.40, 1.46, 0.72), (-6.25, 1.82, 0.58), (-5.00, 1.98, 0.48), (-3.80, 2.06, 0.40)):
+    # 4. Approved Mouth B2 · Deep Crimson Vault (fang-free 6-row Python sebae anatomy:
+    #    deep wine-crimson vaulted palate & throat, glowing pale-coral gum arches painted at 5.5x,
+    #    organic 2-step gape cheek folds, glottis breathing tube, and uniform recurved ivory rim teeth!)
+    def _upper_outer_x(z):
+        t = max(0.0, min(1.0, (z + 7.85) / 5.25))
+        return 1.06 + 1.04 * (1.0 - (1.0 - t) ** 1.55)
+
+    def _lower_outer_x(z):
+        t = max(0.0, min(1.0, (z + 7.65) / 5.10))
+        return 0.96 + 0.94 * (1.0 - (1.0 - t) ** 1.55)
+
+    def _palatal_x(z):
+        t = max(0.0, min(1.0, (z + 6.85) / 4.30))
+        return 0.66 + 0.30 * t
+
+    def _curved_rail(curve_fn, z_knots, y0, y1, thick, part, texels=5.5, arch_tag="outer"):
+        rails = []
         for s in (1, -1):
-            tx0, tx1 = sorted((hx(s * (tw - 0.24)), hx(s * tw)))
-            head_cubes.append(rot_cube(
-                [tx0, hy(2.04 - tl), hz(tz - 0.13)], [tx1, hy(2.08), hz(tz + 0.13)], "tooth",
-                rotation=[-14.0, 0.0, 0.0], pivot=[hx(s * (tw - 0.12)), hy(2.06), hz(tz)],
-            ))
+            for i in range(len(z_knots) - 1):
+                za, zb = z_knots[i], z_knots[i + 1]
+                xa, xb = s * curve_fn(za), s * curve_fn(zb)
+                xm, zm = (xa + xb) * 0.5, (za + zb) * 0.5
+                dx_w, dz_w = hx(xb - xa), zb - za
+                length = math.hypot(dx_w, dz_w) + 0.14
+                yaw_deg = math.degrees(math.atan2(dx_w, dz_w))
+                hw = hx(thick * 0.5)
+                yn = 0.018 * (i % 2)
+                rc = rot_cube(
+                    [hx(xm) - hw, hy(y0 + yn), hz(zm) - length * 0.5],
+                    [hx(xm) + hw, hy(y1 + yn), hz(zm) + length * 0.5],
+                    part, rotation=[0.0, round(yaw_deg, 2), 0.0],
+                    pivot=[hx(xm), hy((y0 + y1) * 0.5 + yn), hz(zm)],
+                )
+                rc["_texels"] = texels
+                rc["_arch"] = arch_tag
+                rc["_y0"] = y0 + yn
+                rc["_y1"] = y1 + yn
+                rails.append(rc)
+        return rails
+
+    def _b2_tooth(x_loc, y_gum, z_loc, length, width, is_upper=True, angle_deg=31.0):
+        hw = width * 0.5
+        if is_upper:
+            y0, y1 = y_gum - length, y_gum + 0.09
+            rot = [-angle_deg, 0.0, 0.0]
+        else:
+            y0, y1 = y_gum - 0.09, y_gum + length
+            rot = [angle_deg, 0.0, 0.0]
+        tc = rot_cube(
+            [hx(x_loc - hw), hy(y0), hz(z_loc - hw)],
+            [hx(x_loc + hw), hy(y1), hz(z_loc + hw)],
+            "tooth", rotation=rot, pivot=[hx(x_loc), hy(y_gum), hz(z_loc)],
+        )
+        tc["_is_upper"] = is_upper
+        tc["_y_gum"] = hy(y_gum)
+        tc["_tlen"] = length
+        return tc
+
+    # Full vaulted wine-crimson upper palate covering skull underside cleanly (ZERO beige bleed!)
+    for xw, y0, y1, z0, z1, pt, tx in (
+        (1.72, 1.64, 1.94, -8.02, -6.60, "mouth_palate", 4.0),
+        (2.14, 1.62, 1.99, -6.71, -4.55, "mouth_palate", 4.0),
+        (2.34, 1.61, 2.02, -4.70, -1.35, "mouth_palate", 4.0),
+        (0.62, 1.58, 1.74, -7.20, -1.75, "mouth_palate_deep", 4.5),
+    ):
+        pc = cube([hx(-xw), hy(y0), hz(z0)], [hx(xw), hy(y1), hz(z1)], pt)
+        pc["_texels"] = tx
+        head_cubes.append(pc)
+    # Deep crimson-burgundy throat cavity + darkest esophagus core
+    head_cubes.append(cube([hx(-2.22), hy(1.56), hz(-2.15)], [hx(2.22), hy(2.94), hz(0.72)], "mouth_throat"))
+    head_cubes.append(cube([hx(-1.56), hy(1.69), hz(-1.55)], [hx(1.56), hy(2.74), hz(0.42)], "mouth_gullet"))
+    # Organic tapered upper jaw-corner gape folds
+    for s in (1, -1):
+        ux0, ux1 = sorted((hx(s * 1.94), hx(s * 2.34)))
+        ug = rot_cube(
+            [ux0, hy(1.42), hz(-2.32)], [ux1, hy(2.38), hz(-0.42)], "mouth_gape",
+            rotation=[0.0, s * -6.0, s * 8.0], pivot=[hx(s * 2.14), hy(1.90), hz(-1.35)],
+        )
+        ug["_texels"] = 4.0
+        head_cubes.append(ug)
+    # Glowing pale-coral upper gum arches (outer U-arch + flush sculpted twin palatal ridges!)
+    fp = cube([hx(-1.10), hy(1.38), hz(-7.90)], [hx(1.10), hy(1.72), hz(-7.48)], "gum_upper")
+    fp["_texels"] = 5.5
+    fp["_arch"] = "premax"
+    fp["_y0"] = 1.38
+    fp["_y1"] = 1.72
+    head_cubes.append(fp)
+    head_cubes.extend(_curved_rail(_upper_outer_x, (-7.75, -5.85, -4.10, -2.55), 1.36, 1.70, 0.44, "gum_upper", 5.5))
+    head_cubes.extend(_curved_rail(_palatal_x, (-6.65, -4.60, -2.60), 1.49, 1.71, 0.30, "gum_palatal", 5.5, "palatal"))
+    # Crisp bright-ivory fang-free outer upper rim teeth (2 front premaxillary + 6/side maxillary!)
+    for s in (1, -1):
+        head_cubes.append(_b2_tooth(s * 0.54, 1.43, -7.68, length=0.31, width=0.18, is_upper=True, angle_deg=31.0))
+    for i, tz in enumerate((-7.15, -6.35, -5.55, -4.75, -3.95, -3.15)):
+        tlen = 0.33 - 0.012 * i
+        for s in (1, -1):
+            head_cubes.append(_b2_tooth(s * _upper_outer_x(tz), 1.42, tz, length=tlen, width=0.18,
+                                        is_upper=True, angle_deg=33.0))
 
     out = [{"name": "head", "parent": "neck_1", "pivot": [0.0, hy(2.50), hz(1.80)], "cubes": head_cubes}]
 
@@ -301,7 +383,7 @@ def build_head_bones(z_shift=-55.32, y_shift=-0.16):
             iris_texels=7.0,
         ))
 
-    # 6. Wide-gape articulated lower jaw + Stage 3 fleshy jaw-corner gape membranes + glottis ridge + teeth!
+    # 6. Wide-gape articulated lower jaw + Approved Mouth B2 lower vault, glottis tube, organic gape & rim teeth!
     jaw_piv = [0.0, hy(1.56), hz(1.15)]
     jaw_cubes = [
         cube([hx(-3.38), hy(0.42), hz(-2.20)], [hx(3.38), hy(1.65), hz(1.70)], "jaw_cream"),
@@ -312,25 +394,49 @@ def build_head_bones(z_shift=-55.32, y_shift=-0.16):
         cube([hx(-2.55), hy(0.24), hz(-4.60)], [hx(2.55), hy(0.54), hz(1.25)], "belly"),
         cube([hx(-1.75), hy(0.36), hz(-7.50)], [hx(1.75), hy(0.62), hz(-4.50)], "belly"),
         cube([hx(-1.26), hy(0.48), hz(-8.46)], [hx(1.26), hy(1.22), hz(-7.95)], "jaw_cream"),
-        # Fleshy dusty-pink inner mouth floor + raised central glottis / tongue sheath!
-        cube([hx(-1.78), hy(1.42), hz(-7.85)], [hx(1.78), hy(1.69), hz(-1.00)], "mouth_pink"),
-        cube([hx(-0.62), hy(1.60), hz(-5.80)], [hx(0.62), hy(1.94), hz(-1.45)], "mouth_deep"),
     ]
-    # Stage 3: Lower fleshy pink jaw-corner gape cheek walls (angled BACK toward the hinge so when jaw
-    # opens 60 deg they bridge seamlessly into the upper mouth-corner walls like the Open Mouth panel!)
+    # Continuous wine-crimson lower jaw floor bridging seamlessly into rear throat (ZERO beige gap!)
+    for xw, y0, y1, z0, z1, pt in (
+        (1.42, 1.45, 1.68, -7.96, -5.18, "mouth_floor"),
+        (1.98, 1.46, 1.70, -5.30, -2.01, "mouth_floor"),
+        (2.26, 1.44, 1.72, -2.17,  0.88, "mouth_floor_rear"),
+    ):
+        fc = cube([hx(-xw), hy(y0), hz(z0)], [hx(xw), hy(y1), hz(z1)], pt)
+        fc["_texels"] = 4.0
+        jaw_cubes.append(fc)
+    # Signature Python Glottis Breathing Tube with crisp dark vertical slit on front tip!
+    gb = cube([hx(-0.45), hy(1.65), hz(-5.25)], [hx(0.45), hy(1.95), hz(-1.20)], "glottis")
+    gb["_texels"] = 5.5
+    jaw_cubes.append(gb)
+    gt = rot_cube(
+        [hx(-0.34), hy(1.74), hz(-5.74)], [hx(0.34), hy(2.12), hz(-4.52)], "glottis_tip",
+        rotation=[6.0, 0.0, 0.0], pivot=[0.0, hy(1.92), hz(-5.08)],
+    )
+    gt["_texels"] = 7.0
+    jaw_cubes.append(gt)
+    # 2-step organic stretched fleshy jaw-corner gape cheek webs
     for s in (1, -1):
-        mx0, mx1 = sorted((hx(s * 1.82), hx(s * 2.28)))
-        jaw_cubes.append(rot_cube(
-            [mx0, hy(1.48), hz(-1.95)], [mx1, hy(3.25), hz(0.45)], "mouth_pink",
-            rotation=[-32.0, 0.0, 0.0], pivot=[hx(s * 2.05), hy(1.56), hz(0.25)],
-        ))
-    for tz, tw, tl in ((-7.25, 1.38, 0.52), (-5.85, 1.78, 0.46), (-4.45, 1.96, 0.40)):
+        mx0, mx1 = sorted((hx(s * 1.84), hx(s * 2.22)))
+        gm1 = rot_cube(
+            [mx0, hy(1.50), hz(-2.05)], [mx1, hy(3.16), hz(0.18)], "mouth_gape",
+            rotation=[-33.0, s * -5.0, s * -5.0], pivot=[hx(s * 2.03), hy(1.56), hz(0.20)],
+        )
+        gm1["_texels"] = 4.0
+        jaw_cubes.append(gm1)
+        nx0, nx1 = sorted((hx(s * 1.66), hx(s * 2.02)))
+        gm2 = rot_cube(
+            [nx0, hy(1.54), hz(-1.45)], [nx1, hy(2.84), hz(0.42)], "mouth_gape_inner",
+            rotation=[-28.0, s * -3.0, 0.0], pivot=[hx(s * 1.84), hy(1.58), hz(0.30)],
+        )
+        gm2["_texels"] = 4.0
+        jaw_cubes.append(gm2)
+    # Glowing pale-coral lower gum arches + 5 crisp recurved ivory rim teeth per side!
+    jaw_cubes.extend(_curved_rail(_lower_outer_x, (-7.62, -5.75, -4.05, -2.50), 1.64, 1.97, 0.40, "gum_lower", 5.5))
+    for i, tz in enumerate((-7.05, -6.12, -5.18, -4.24, -3.30)):
+        tlen = 0.28 - 0.010 * i
         for s in (1, -1):
-            tx0, tx1 = sorted((hx(s * (tw - 0.20)), hx(s * tw)))
-            jaw_cubes.append(rot_cube(
-                [tx0, hy(1.60), hz(tz - 0.11)], [tx1, hy(1.64 + tl), hz(tz + 0.11)], "tooth",
-                rotation=[14.0, 0.0, 0.0], pivot=[hx(s * (tw - 0.10)), hy(1.62), hz(tz)],
-            ))
+            jaw_cubes.append(_b2_tooth(s * _lower_outer_x(tz), 1.91, tz, length=tlen, width=0.175,
+                                       is_upper=False, angle_deg=30.0))
     out.append({"name": "jaw", "parent": "head", "pivot": jaw_piv, "cubes": jaw_cubes})
 
     # 7. 2-Bone Forked Tongue (100% tucked inside closed mouth at rest; slides forward cleanly through rostral notch!)
@@ -422,11 +528,24 @@ PLAIN_COLORS = {
     "brow_gold":   (194, 148, 76),   # golden overhanging supraocular brow
     "eye_socket":  (24, 17, 12),     # deep orbital shadow cup
     "pupil":       (12, 10, 10),     # jet-black vertical slit pupil
-    "nostril":     (22, 16, 12),     # recessed dark nostril / labial pit
-    "mouth_pink":  (176, 98, 96),    # dusty-pink python palate & gums
-    "mouth_deep":  (124, 58, 62),    # deep throat interior
-    "tongue":      (194, 88, 92),    # forked dusty-rose tongue
-    "tooth":       (238, 232, 218),  # recurved ivory fangs
+    "nostril":          (22, 16, 12),     # recessed dark nostril / labial pit
+    "mouth_pink":       (176, 98, 96),    # dusty-pink python palate & gums
+    "mouth_deep":       (124, 58, 62),    # deep throat interior
+    "mouth_palate":     (162, 74, 82),    # B2 wine-crimson vaulted palate
+    "mouth_palate_deep":(108, 36, 46),    # B2 deep median palatal vault
+    "mouth_throat":     (96, 30, 40),     # B2 deep burgundy throat
+    "mouth_gullet":     (24, 7, 12),      # B2 deepest esophagus core
+    "mouth_gape":       (168, 78, 86),    # B2 stretched jaw-corner cheek web
+    "mouth_gape_inner": (132, 54, 62),    # B2 inner cheek fold
+    "mouth_floor":      (162, 74, 82),    # B2 lower jaw floor
+    "mouth_floor_rear": (76, 24, 32),     # B2 pharyngeal floor ramp
+    "glottis":          (214, 134, 130),  # B2 raised glottis breathing tube
+    "glottis_tip":      (214, 134, 130),  # B2 glottis tip nozzle
+    "gum_upper":        (224, 154, 148),  # B2 glowing pale-coral gum arches
+    "gum_palatal":      (224, 154, 148),  # B2 palatal gum ridges
+    "gum_lower":        (224, 154, 148),  # B2 lower coral gum arches
+    "tongue":           (194, 88, 92),    # forked dusty-rose tongue
+    "tooth":            (252, 248, 238),  # bright recurved ivory python teeth
 }
 
 
@@ -541,8 +660,128 @@ def make_python_painter(look="adult"):
             return PLAIN_COLORS["pupil"]
         if part == "nostril":
             return PLAIN_COLORS["nostril"]
-        if part == "tooth":
-            return shade(PLAIN_COLORS["tooth"], 0.96 + 0.04 * smooth((py - 1.0) / 0.9))
+
+        # 1b. Approved Mouth B2 · Deep Crimson Vault (100% solid opaque RGB high-res interior shader!)
+        if part in (
+            "mouth_palate", "mouth_palate_deep", "mouth_throat", "mouth_gullet",
+            "mouth_gape", "mouth_gape_inner", "mouth_floor", "mouth_floor_rear",
+            "glottis", "glottis_tip", "gum_upper", "gum_palatal", "gum_lower", "tooth",
+        ):
+            hz_m = pz + 55.32
+            hy_m = py + 0.16
+            hx_m = px / HEAD_SCALE
+            ax_m = abs(hx_m)
+            # Slightly deeper weathered wine-crimson tone for the Ancient River Giant!
+            dk = 0.90 if look == "giant" else 1.0
+            mp = {
+                "palate":       shade((162, 74, 82), dk),
+                "palate_hi":    shade((186, 98, 104), dk),
+                "palate_deep":  shade((108, 36, 46), dk),
+                "gum":          shade((224, 154, 148), 0.94 if look == "giant" else 1.0),
+                "gum_hi":       shade((238, 178, 170), 0.94 if look == "giant" else 1.0),
+                "gum_pocket":   shade((168, 86, 92), dk),
+                "gum_valley":   shade((118, 44, 52), dk),
+                "throat_mid":   shade((96, 30, 40), dk),
+                "throat_deep":  (48, 14, 22),
+                "gullet":       (24, 7, 12),
+                "gape":         shade((168, 78, 86), dk),
+                "gape_fold":    shade((116, 44, 52), dk),
+                "glottis":      shade((214, 134, 130), 0.95 if look == "giant" else 1.0),
+                "glottis_slit": (24, 8, 12),
+                "tooth_tip":    (246, 238, 220) if look == "giant" else (252, 248, 238),
+                "tooth_mid":    (230, 218, 196) if look == "giant" else (238, 228, 212),
+                "tooth_root":   (214, 166, 158) if look == "giant" else (222, 176, 168),
+            }
+            mg = (_hash3(math.floor(px * 2.6), math.floor(py * 2.6), math.floor(pz * 2.6)) - 0.5) * 0.06
+
+            if part == "mouth_palate":
+                depth = smooth((hz_m + 7.9) / 6.6)
+                fold = 0.5 + 0.5 * math.sin(ax_m * 5.2)
+                col = mix(mp["palate"], mp["palate_hi"], fold * 0.22 * (1.0 - depth * 0.45))
+                return shade(mix(col, mp["palate_deep"], depth * 0.44), 1.0 + mg)
+            if part == "mouth_palate_deep":
+                depth = smooth((hz_m + 7.2) / 5.5)
+                center = 1.0 - smooth(ax_m / 0.58)
+                return shade(mix(mp["palate"], mp["palate_deep"], 0.48 + center * 0.36 + depth * 0.22), 1.0 + mg)
+            if part == "mouth_throat":
+                return shade(mix(mp["throat_mid"], mp["throat_deep"], smooth((hz_m + 2.2) / 2.8)), 1.0 + mg * 0.6)
+            if part == "mouth_gullet":
+                return mix(mp["throat_deep"], mp["gullet"], smooth((hz_m + 1.6) / 2.0) * 0.88)
+            if part in ("mouth_gape", "mouth_gape_inner"):
+                rib = 0.5 + 0.5 * math.sin(hz_m * 5.5)
+                depth = smooth((hz_m + 2.2) / 2.6)
+                bg = mp["gape"] if part == "mouth_gape" else mix(mp["gape"], mp["gape_fold"], 0.35)
+                return shade(mix(bg, mp["gape_fold"], rib * 0.26 + depth * 0.38), 1.0 + mg)
+            if part == "mouth_floor":
+                depth = smooth((hz_m + 7.8) / 6.8)
+                mid_s = 1.0 - smooth(ax_m / 0.95)
+                return shade(mix(mp["palate"], mp["palate_deep"], mid_s * 0.28 + depth * 0.34), 1.0 + mg)
+            if part == "mouth_floor_rear":
+                return shade(mix(mp["palate_deep"], mp["throat_deep"], smooth((hz_m + 2.2) / 2.9) * 0.86), 1.0 + mg * 0.7)
+            if part == "glottis":
+                crest = 1.0 - smooth(ax_m / 0.45)
+                col = mix(mp["palate_deep"], mp["glottis"], 0.35 + crest * 0.65)
+                if face == "up" and ax_m < 0.14:
+                    col = mix(col, mp["palate_hi"], 0.35)
+                return shade(col, 1.0 + mg * 0.5)
+            if part == "glottis_tip":
+                if face in ("north", "up"):
+                    slit_w = 0.085 if face == "north" else 0.075
+                    in_z = (hz_m < -5.14) if face == "up" else True
+                    in_y = (1.78 < hy_m < 2.06) if face == "north" else True
+                    if ax_m < slit_w and in_z and in_y:
+                        return mp["glottis_slit"]
+                    if ax_m < slit_w + 0.11 and in_z and in_y:
+                        return mp["palate_hi"]
+                return shade(mp["glottis"], 1.0 + mg * 0.5)
+            if part == "tooth":
+                y_gum = box.get("_y_gum", py)
+                tlen = max(0.05, box.get("_tlen", 0.30))
+                dist = (y_gum - py) if box.get("_is_upper", True) else (py - y_gum)
+                u = max(0.0, min(1.0, dist / tlen))
+                return shade(mix(mp["tooth_root"], mp["tooth_tip"], smooth(u * 1.55)), 0.96 + 0.06 * u)
+
+            # Glowing pale-coral gum arches painted with dense embedded backward-hooked ivory micro-teeth!
+            is_upper = (part != "gum_lower")
+            arch = box.get("_arch", "outer")
+            coord = hx_m if arch == "premax" else hz_m
+            y0, y1 = box.get("_y0", 1.38), box.get("_y1", 1.72)
+            y_gum, y_tip = (y1, y0) if is_upper else (y0, y1)
+            span = y_tip - y_gum
+            t_tip = max(0.0, min(1.0, (hy_m - y_gum) / span)) if abs(span) > 1e-5 else 0.5
+            c_sh = coord - t_tip * (abs(span) * 0.62)
+            phase = (c_sh / 0.48) % 1.0
+            d_cen = abs(phase - 0.5) * 2.0
+            if arch == "premax":
+                lat_d = abs(hz_m - (-7.68)) / 0.22
+            elif arch == "palatal":
+                t_p = max(0.0, min(1.0, (hz_m + 6.85) / 4.30))
+                lat_d = abs(ax_m - (0.66 + 0.30 * t_p)) / 0.16
+            elif is_upper:
+                t_u = max(0.0, min(1.0, (hz_m + 7.85) / 5.25))
+                lat_d = abs(ax_m - (1.06 + 1.04 * (1.0 - (1.0 - t_u) ** 1.55))) / 0.22
+            else:
+                t_l = max(0.0, min(1.0, (hz_m + 7.65) / 5.10))
+                lat_d = abs(ax_m - (0.96 + 0.94 * (1.0 - (1.0 - t_l) ** 1.55))) / 0.21
+            if face in ("down", "up"):
+                cb = 0.42 if part == "gum_palatal" else 0.46
+                if lat_d < cb and d_cen < 0.48:
+                    return mix(mp["tooth_tip"], mp["tooth_mid"], d_cen * 0.55)
+                if lat_d < cb + 0.22:
+                    return mix(mp["gum"], mp["gum_pocket"], 0.34 if d_cen > 0.48 else 0.14)
+                return mix(mp["gum"], mp["gum_hi"], 0.18)
+            scallop = 0.54 + 0.06 * math.cos(phase * math.pi * 2.0)
+            if t_tip < scallop:
+                f_sc = 0.5 + 0.5 * math.cos(phase * math.pi * 2.0)
+                col = mix(mp["gum"], mp["gum_hi"], (1.0 - t_tip / max(0.01, scallop)) * 0.28 + f_sc * 0.10)
+                if t_tip > scallop - 0.12:
+                    col = mix(col, mp["gum_pocket"], 0.34)
+                return col
+            u = (t_tip - scallop) / max(0.01, 1.0 - scallop)
+            if d_cen < max(0.20, 0.62 * (1.0 - u * 0.48)):
+                return mix(mp["tooth_root"], mp["tooth_tip"], smooth(u * 1.5))
+            return mix(mp["gum_pocket"], mp["gum_valley"], smooth(u * 0.72))
+
         if part == "mouth_pink":
             return shade(PLAIN_COLORS["mouth_pink"], 1.0 + _scale_noise(px, py, pz, 0.7) * 0.5)
         if part == "mouth_deep":

@@ -125,25 +125,13 @@
    "slither_fast"
   ],
   "slither_prowl": {
-   "speed": 1.525,
-   "change": {
-    "slither": 0.09,
-    "slither_fast": 0.09
-   }
+   "speed": 1.525
   },
   "slither": {
-   "speed": 2.009,
-   "change": {
-    "slither_prowl": 1.96,
-    "slither_fast": 0.0
-   }
+   "speed": 2.009
   },
   "slither_fast": {
-   "speed": 2.996,
-   "change": {
-    "slither_prowl": 1.19,
-    "slither": 1.23
-   }
+   "speed": 2.996
   }
  },
  "checks": {
