@@ -26,7 +26,8 @@ How it is built:
   - the head is a boxy rounded block, the black eyes set one cube into it in a thin pale ring; the coral beak (Neon's
     eagle-style curve filled with cubes), the lower beak and the horn, an upside-down tooth of cubes half the size (the AI picture's fan of quills behind the head and its red wattles
     taken off at the user's word, 2026-11-30);
-  - the legs: the feathered thigh in the belly's skirt, a bare banded shank, three long toes forward and one back.
+  - the legs: the feathered thigh in the belly's skirt, a bare banded shank, three long toes forward and one back, the
+    whole foot turned out a little (TOE_OUT) so the two feet never touch.
 """
 import math
 import sys
@@ -139,10 +140,14 @@ WING_TIP_K = 38               # the hand (wing tip bone) from here back
 # The head: a boxy rounded block (cubes i -4..3, j 38..46, k 4..13), its lower front cut away for the mouth.
 HEAD = dict(i=(-4, 3), j=(38, 46), k=(4, 13), power=6)
 EYE = dict(j=(42, 44), k=(5, 7))                       # 3 by 3 cubes, set one cube in, in the face's front upper third
-# The glint (catchlight, the user, 2026-11-30: "give it life ... adding a white pupil"): one white cube on the eye's
-# black, in its top row and middle column, where the AI picture has its pale glint; the middle column also stays in
-# sight from three quarters, where the eye's front wall (it is set one cube in) hides the front column.
-GLINT = (44, 6)                                         # (j, k) of the white cube, the same on both sides
+# The pupil (the user, 2026-11-30: "adding a white pupil", then "make it so the eyes can move around and are in the
+# middle of their eye"): one white cube on the black eye, its own bone in each eye, resting in the eye's middle; it slides
+# one cube up, down, forward or back to look round (9 places). First a painted glint in the top row (v15); moved to the
+# middle and made a bone at the user's word. It is a thin plate just in front of the eye's black, inside the eye's
+# hollow, so the shut lids cover it wherever it looks.
+PUPIL = (43, 6)                                         # (j, k) of its resting cube: the eye's middle
+PUPIL_REACH = 1                                         # cubes it may slide each way (the eye is 3 across)
+PUPIL_THICK = 0.06                                      # px it stands in front of the black
 # The eyelids (the user, 2026-11-30: "eye lids for blinking"): an upper and a lower lid to each eye, their own bones under
 # the head, of the pale blue skin round the eye. Open, each lies hidden inside the head just above or below the eye (the
 # eye is set one cube in, so a lid as thick as that fits in the head's own cubes there); the blink slides them over the
@@ -175,6 +180,14 @@ CASQUE = dict(front=-7.05, back=-4.70, tip=(-3.70, 3.0), bow_front=0.30, bow_bac
 LEG_I = (2, 4)                # the left shank's cubes across (the right: -5..-3): 1 model pixel square
 LEG_K = (27, 29)
 SHANK_J = (2, 9)
+# The feet turned out (the user, 2026-11-30: "the feet clip into one another so that will need to be fixed before
+# walking"): with the toes splayed 30 degrees either side of straight ahead from legs 2.33 px apart, each foot's inner toe
+# reached 0.38 px past the middle line and crossed the other foot's. The AI picture's front view keeps the legs where they
+# are and turns each foot out, its inner toes stopping short of the middle; a real guineafowl stands so too, a little
+# toed out, its back toe pointing back and a little in. So the whole foot (the three front toes and the back toe) is
+# turned out this much about the leg: the inner toe then 15 degrees in, the middle one 15 out, the outer one 45 out; the
+# feet 0.47 px apart at the closest (the picture's front view: about 0.43), whatever one foot's place ahead of the other.
+TOE_OUT = 15.0
 
 
 def in_polygon(x, y, pts):
@@ -380,7 +393,7 @@ def model(look=None):
                 MAT.pop((outer, j, k), None)
                 pit.add((outer, j, k))
                 MAT[(inner, j, k)] = "eye"
-    lids = eyelids(head)                                      # before the beak: the lids hide in the head's own cubes
+    lids = eyelids(head) + pupils()                           # before the beak: the lids hide in the head's own cubes
     beak, low, jaw_pivot, tongue_pivot = cube_beak(zk(H["k"][0]), head)    # the beak on the face's front, of cubes
     for v, m in beak.items():
         head.add(v)
@@ -406,13 +419,14 @@ def model(look=None):
     toe_z = zk(LEG_K[0])                                     # the toes start at the pad's front
     toes = []
     for yaw, long_, lift in ((0.0, 9, 0.0), (30.0, 8, 0.01), (-30.0, 8, 0.02)):   # three forward: long, splayed
-        turn = (0.0, yaw, 0.0) if yaw else None
+        turn = (0.0, yaw - TOE_OUT, 0.0)                     # (+ turns a toe toward the middle line; the foot turned out)
         about = (lx, 0.0, toe_z)
         toes.append(box(lx - V, lx + V, lift, 2 * V - lift, toe_z - (long_ - 2) * V, toe_z, "toe", turn, about))
         toes.append(box(lx - 0.75 * V, lx + 0.75 * V, lift, 1.5 * V - lift, toe_z - long_ * V, toe_z - (long_ - 2) * V,
                         "toe_tip", turn, about))
     back = zk(LEG_K[1] + 1)
-    toes.append(box(lx - 0.75 * V, lx + 0.75 * V, 0.03, 1.2 * V, back, back + 3 * V, "toe_tip"))
+    toes.append(box(lx - 0.75 * V, lx + 0.75 * V, 0.03, 1.2 * V, back, back + 3 * V, "hallux", (0.0, -TOE_OUT, 0.0),
+                    (lx, 0.0, back)))                        # the back toe, turned with the foot: back and a little in
 
     # --- the bones -----------------------------------------------------------------------------------------------------
     def cubes(cells):
@@ -482,6 +496,40 @@ def eyelids(head):
     return out
 
 
+def pupils():
+    """The two pupil bones: a white plate one cube square on the eye's black at its middle (PUPIL), its pivot there."""
+    g = LID_GAP
+    j, k = PUPIL
+    plate = box(3 * V + 0.002, 3 * V + PUPIL_THICK, j * V + g, (j + 1) * V - g, zk(k) + g, zk(k + 1) - g, "pupil")
+    pivot = [r3(3 * V), r3((j + 0.5) * V), r3(zk(k + 0.5))]
+    return [{"name": f"pupil_{side}", "parent": "head", "pivot": [sign * pivot[0], pivot[1], pivot[2]],
+             "cubes": [plate if sign > 0 else mirrored(plate)]} for side, sign in (("left", 1), ("right", -1))]
+
+
+def pupils_pose(up, ahead):
+    """Both pupils looking `up` cubes up (- down) and `ahead` cubes toward the beak (- toward the tail), each within
+    PUPIL_REACH. (The game's position z runs toward the tail, as the model's: ahead is -z.)"""
+    up = max(-PUPIL_REACH, min(PUPIL_REACH, up))
+    ahead = max(-PUPIL_REACH, min(PUPIL_REACH, ahead))
+    return {f"pupil_{side}": {"position": [0.0, up * V, -ahead * V]} for side in ("left", "right")}
+
+
+# the scan (my pick): the bird watching round it, its pupils darting (a real eye moves in quick darts, a tick each, and
+# holds) ahead, back to the middle, behind it, up ahead, down, and home; looped. In the game it will play while the bird
+# is alert (watching for danger: a guineafowl's flock is ever on the lookout), and later the pupils can follow what it
+# watches (the player, a hunter).
+SCAN = [(0.0, 0, 0), (0.3, 0, 0), (0.35, 0, 1), (1.0, 0, 1), (1.05, 0, 0), (1.4, 0, 0), (1.45, 0, -1), (2.1, 0, -1),
+        (2.15, 1, 1), (2.7, 1, 1), (2.75, -1, 0), (3.2, -1, 0), (3.25, 0, 0), (3.6, 0, 0)]
+
+
+def scan_at(t):
+    for (t0, u0, a0), (t1, u1, a1) in zip(SCAN, SCAN[1:]):
+        if t <= t1:
+            f = max(0.0, (t - t0) / (t1 - t0))
+            return u0 + (u1 - u0) * f, a0 + (a1 - a0) * f
+    return SCAN[-1][1], SCAN[-1][2]
+
+
 # the blink: shut by this much (0 open, 1 shut) at these clip seconds: quick to shut (two ticks), held a tick, a little
 # slower to open (three ticks), as a real blink
 BLINK = [(0.0, 0.0), (0.05, 0.6), (0.10, 1.0), (0.15, 1.0), (0.20, 0.65), (0.25, 0.25), (0.30, 0.0)]
@@ -501,8 +549,9 @@ def lids_pose(f):
 
 
 def clips():
-    """The game clips (the workshop's animations stage): the blink so far."""
-    return {"blink": clip(BLINK[-1][0], lambda t: lids_pose(shut_at(t)), round(BLINK[-1][0] / 0.05), loop=False)}
+    """The game clips (the workshop's animations stage): the blink and the pupils' scan so far."""
+    return {"blink": clip(BLINK[-1][0], lambda t: lids_pose(shut_at(t)), round(BLINK[-1][0] / 0.05), loop=False),
+            "scan": clip(SCAN[-1][0], lambda t: pupils_pose(*scan_at(t)), round(SCAN[-1][0] / 0.05), loop=True)}
 
 
 def WORKSHOP_CLIPS():
@@ -660,7 +709,7 @@ WING_CELLS = set()            # the folded wings' cubes
 FACE = [(50, 94, 170), (72, 126, 208), (98, 150, 226), (128, 174, 238), (176, 204, 246)]   # dark .. pale
 NAPE = [(46, 42, 54), (58, 52, 66)]
 EYE_BLACK = (18, 16, 22)
-EYE_WHITE = (236, 240, 246)                                        # the glint
+EYE_WHITE = (236, 240, 246)                                        # the pupil
 LID_RIM = FACE[0]                                                  # the lids' edges
 BEAK_C = [(122, 34, 30), (168, 52, 42), (206, 76, 60), (232, 104, 82), (248, 136, 110), (255, 170, 144)]   # deep .. pale
 CERE_C = [(176, 58, 48), (194, 68, 56), (212, 82, 66)]
@@ -713,7 +762,7 @@ def paint(c, face, x, y, z):
             base -= 1
         return pick(FACE, max(0, base), (0.15, 0.6, 0.25), hash3(i + 31, j + 17, k + 5 + len(face)))
     if m == "eye":
-        return EYE_WHITE if (j, k) == GLINT and out in PIT else EYE_BLACK
+        return EYE_BLACK
     if m == "nape":
         return NAPE[0] if h < 0.5 else NAPE[1]
     if m in ("beak", "cere", "nostril", "jaw"):              # the coral beak, of cubes
@@ -795,20 +844,49 @@ def paint_free(part, face, x, y, z, c):
         if part == "lid_lower" and row == round(c["size"][1] / V) - 1:
             return LID_RIM                                        # the lower lid's rim, the line where the lids meet
         return FACE[4] if hash3(int(z * 3 + 50), row, 7 if part == "lid_upper" else 3) < 0.7 else FACE[3]
+    if part == "pupil":
+        return EYE_WHITE
     if part == "toe":
         return LEG[3] if face == "up" else (LEG[2] if h < 0.6 else LEG[1])
     if part == "toe_tip":
         front = z - c["origin"][2] < c["size"][2] * 0.5
         return CLAW if front else (LEG[3] if face == "up" else LEG[2])
+    if part == "hallux":                                     # the back toe: its claw at its back end, the last cube
+        tip = z - c["origin"][2] > c["size"][2] - V
+        return CLAW if tip else (LEG[3] if face == "up" else LEG[2])
     return (255, 0, 255)
 
 
 WORKSHOP_SHAPE = []
 WORKSHOP_PARTS = {"head": ["neck_upper", "head", "jaw", "tongue"] + [f"lid_{w}_{s}" for w in ("upper", "lower")
-                                                                         for s in ("left", "right")],
+                                                                         for s in ("left", "right")]
+                          + ["pupil_left", "pupil_right"],
                   "neck": ["neck_lower"], "body": ["body"], "tail": ["tail"],
                   "wings": ["wing_left", "wing_left_tip", "wing_right", "wing_right_tip"],
                   "legs": [f"{p}_{s}" for p in ("thigh", "shank", "foot") for s in ("left", "right")]}
+
+
+def feet_gap(bones):
+    """How far apart the two feet are at the closest across (px), in the rest pose: the left foot's innermost corner
+    against the right's. The walking clips keep it (each foot steps in its own lane, so this holds at any place one
+    foot is ahead of the other)."""
+    def xs(name):
+        out = []
+        for b in bones:
+            if b["name"] != name:
+                continue
+            for c in b["cubes"]:
+                o, sz = c["origin"], c["size"]
+                for a in (0, 1):
+                    for bb in (0, 1):
+                        for d in (0, 1):
+                            q = [o[0] + a * sz[0], o[1] + bb * sz[1], o[2] + d * sz[2]]
+                            if "rotation" in c:
+                                m, piv = euler(c["rotation"]), c["pivot"]
+                                q = [piv[i] + sum(m[i][jj] * (q[jj] - piv[jj]) for jj in range(3)) for i in range(3)]
+                            out.append(q[0])
+        return out
+    return min(xs("foot_left")) - max(xs("foot_right"))
 
 
 def workshop_look():
@@ -833,7 +911,8 @@ if __name__ == "__main__":
     n = sum(len(b["cubes"]) for b in bones)
     _, _, w, h = paint_faces(bones, TEXELS, paint)
     clashes = face_clashes(bones)
-    print(f"{len(bones)} bones, {n} boxes, texture {w}x{h}, face clashes: {len(clashes)}")
+    print(f"{len(bones)} bones, {n} boxes, texture {w}x{h}, face clashes: {len(clashes)}, "
+          f"feet {feet_gap(bones):.2f} px apart at the closest")
     for b in bones:
         print(f"   {b['name']:16s} {len(b['cubes']):4d}")
     for cl in clashes[:10]:
