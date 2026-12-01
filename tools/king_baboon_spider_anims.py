@@ -22,10 +22,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import king_baboon_spider_models as kb
 from model_parts import (
-    clip as build_clip, animations, smooth,
+    clip as build_clip, animations, smooth, block_moves, write_block_moves,
     euler, rot, turn_x, turn_y, turn_z, mat_mul, mat_vec, transpose, vadd, vsub,
 )
-from motion_kit import ease, pulse, ramp
+from motion_kit import ease, pulse, ramp, spline
 
 # ---------------------------------------------------------------------------
 # Exact Bind Rig Extraction (reads straight from king_baboon_spider_models.py!)
@@ -222,6 +222,74 @@ def _solve_leg_ik(pose, key, target_foot_w, a3_bias=0.0):
     pose[nf]["rotation"] = r1_del
     pose[nt]["rotation"] = r2_del
     pose[nm]["rotation"] = r3_del
+
+
+def _solve_leg_ik_climb(pose, key, target_surf_rel, normal_w=(0.0, 1.0, 0.0), a3_bias=0.0):
+    """Body-local 3-bone radial-plane IK for climbing at ANY pitch (-90 deg vertical down to +90 deg vertical up!).
+    Solves each leg in the spider's own dorsal-up frame so knees ALWAYS arch cleanly outward away from
+    the floor, vertical block face, or top ledge — zero gimbal singularity and zero wall clipping!"""
+    leg = RIG["legs"][key]
+    s = leg["s"]
+    nf, nt, nm = leg["names"]
+    rf0, rt0, rm0 = leg["rest"]
+    L1, L2, L3 = leg["L"]
+    pad_ry = leg["pad_ry"]
+
+    bw, M_b = _body_world(pose)
+    # Desired tarsus pitch in body-local radial plane (steep grounded/gripping toe angle)
+    a3 = max(-84.0, min(-26.0, leg["a0"][2] + a3_bias))
+    # Exact pad center offset outward along surface normal so outer tarsus pad kisses surface cleanly
+    off_n = pad_ry * math.cos(math.radians(abs(a3))) + 0.10
+    tip_rel = [
+        target_surf_rel[0] + normal_w[0] * off_n,
+        target_surf_rel[1] + normal_w[1] * off_n,
+        target_surf_rel[2] + normal_w[2] * off_n,
+    ]
+    # Transform target into body-local coordinates (relative to body_piv)
+    rel_b = mat_vec(transpose(M_b), vsub(tip_rel, bw))
+    H_b = leg["hip_rel"]
+
+    dx = rel_b[0] - H_b[0]
+    dy_loc = rel_b[1] - H_b[1]
+    dz = rel_b[2] - H_b[2]
+    R = max(2.2, math.hypot(dx, dz))
+    psi_b = math.degrees(math.atan2(-dz, s * dx))
+
+    # Wrist / ankle center in body-local radial plane (r, y_loc)
+    r2 = R - L3 * math.cos(math.radians(a3))
+    y2 = dy_loc - L3 * math.sin(math.radians(a3))
+
+    dr = r2
+    dy = y2
+    d = math.hypot(dr, dy)
+    max_reach = (L1 + L2) * 0.992
+    min_reach = abs(L1 - L2) + 0.35
+    if d > max_reach:
+        sc = max_reach / d
+        dr *= sc
+        dy *= sc
+        d = max_reach
+    elif d < min_reach:
+        sc = min_reach / max(d, 0.01)
+        dr *= sc
+        dy *= sc
+        d = min_reach
+
+    # Law of cosines: knee ALWAYS arches dorsally (+Y_body, away from floor/wall/top!)
+    cos_alpha = max(-1.0, min(1.0, (L1 * L1 + d * d - L2 * L2) / (2.0 * L1 * d)))
+    alpha = math.degrees(math.acos(cos_alpha))
+    base_ang = math.degrees(math.atan2(dy, dr))
+    a1 = base_ang + alpha
+
+    r1 = L1 * math.cos(math.radians(a1))
+    y1 = L1 * math.sin(math.radians(a1))
+    a2 = math.degrees(math.atan2(y2 - y1, r2 - r1))
+
+    M1_loc = mat_mul(turn_y(s * psi_b), turn_z(s * a1))
+    r1_tot = rot(M1_loc)
+    pose[nf]["rotation"] = [_wrap_near(r1_tot[i], rf0[i]) - rf0[i] for i in range(3)]
+    pose[nt]["rotation"] = [0.0, 0.0, _wrap_near(-s * (a2 - a1), rt0[2]) - rt0[2]]
+    pose[nm]["rotation"] = [0.0, 0.0, _wrap_near(-s * (a3 - a2), rm0[2]) - rm0[2]]
 
 
 def _set_leg_fk_radial(pose, key, psi_delta, a1_delta, a2_delta, a3_delta, body_comp=False):
@@ -643,7 +711,453 @@ def _pose_death(t, L=0.95):
 
 
 # ---------------------------------------------------------------------------
-# Build & Export Complete Animation Suite + Body Plan
+# 12 & 13. BLOCK MOVES — 1-Block Vertical Side-Crawl (step_up_1000 & step_down_1000)
+#   At 0.70 blocks (MODEL_SCALE = 0.35, 1 block = 45.7143 px), a full Minecraft block
+#   is taller than the spider's 31.22 px body — so just like a real tarantula, he rears
+#   his forebody onto the vertical block face, crawls straight up/down the side of the
+#   block with all 8 legs gripping the wall in alternating tetrapod steps, and flexes his
+#   pedicel waist smoothly around the 90-degree lip!
+# ---------------------------------------------------------------------------
+STEP_UP_AHEAD   = 20.0   # model px ahead of entity center where vertical block face sits
+STEP_DOWN_AHEAD = 19.0   # model px ahead of entity center where drop-off lip sits
+
+
+def _unwrap_clip_rotations(made):
+    """Unwraps any +-360 deg Euler branch jumps along each bone's rotation channel."""
+    for bdata in made["bones"].values():
+        rot_ch = bdata.get("rotation")
+        if not rot_ch:
+            continue
+        keys_sorted = sorted(rot_ch.keys(), key=float)
+        prev = list(rot_ch[keys_sorted[0]])
+        for k in keys_sorted[1:]:
+            cur = list(rot_ch[k])
+            for ax in range(3):
+                while cur[ax] - prev[ax] > 180.0:
+                    cur[ax] -= 360.0
+                while cur[ax] - prev[ax] < -180.0:
+                    cur[ax] += 360.0
+            rot_ch[k] = [round(v, 3) for v in cur]
+            prev = cur
+
+
+def _nudge_corner(s_val, lo_bad, hi_bad):
+    """Pushes a foothold out of an inside/outside 90-deg corner zone so feet grip flat surfaces cleanly."""
+    if lo_bad < s_val < hi_bad:
+        mid = 0.5 * (lo_bad + hi_bad)
+        return lo_bad if s_val < mid else hi_bad
+    return s_val
+
+
+def _plan_spider_steps(s_start, s_end, s_body_fn, f0_z, t_phase, L, n_steps, corners):
+    """Builds a sequence of discrete (t_lift, t_land, s_from, s_to) swing intervals for one leg,
+    holding every stance foothold dead-still in world space (0.00 px slide!) and keeping footholds
+    cleanly away from tight 90-degree corners."""
+    # Distribute n_steps across [0.03*L, 0.97*L] staggered by alternating tetrapod phase!
+    t_margin = 0.03 * L
+    t_span = L - 2.0 * t_margin
+    step_dt = t_span / (n_steps + 0.5)
+    swing_dur = step_dt * 0.56
+    # Phase in [0, 1): Group A (0.00..0.09) leads, Group B (0.50..0.59) alternates half a step behind
+    ph_off = (t_phase % 1.0) * step_dt
+
+    t_lifts = []
+    for i in range(n_steps):
+        tl = t_margin + ph_off + i * step_dt
+        td = min(L - 0.015 * L, tl + swing_dur)
+        tl = min(tl, td - 0.05)
+        t_lifts.append((tl, td))
+
+    # Build footholds s_holds[0..n_steps]: s_holds[0] = s_start, s_holds[n_steps] = s_end
+    s_holds = [s_start]
+    for i in range(n_steps - 1):
+        # Midpoint of the stance AFTER step i lands (before step i+1 lifts)
+        t_mid = 0.5 * (t_lifts[i][1] + t_lifts[i + 1][0])
+        s_target = s_body_fn(t_mid) - f0_z
+        for lo_b, hi_b in corners:
+            s_target = _nudge_corner(s_target, lo_b, hi_b)
+        # Keep strictly non-decreasing along the climb
+        s_target = max(s_holds[-1] + 2.0, min(s_end - 2.0, s_target))
+        s_holds.append(s_target)
+    s_holds.append(s_end)
+
+    return t_lifts, s_holds
+
+
+def _eval_spider_step(t, t_lifts, s_holds):
+    """Returns (s_val, lift_u, s_prev, s_next) at time t; lift_u = 0 during stance, in (0,1) during swing."""
+    n = len(t_lifts)
+    for i, (tl, td) in enumerate(t_lifts):
+        if t < tl:
+            return s_holds[i], 0.0, s_holds[i], s_holds[i]
+        if t <= td:
+            u = (t - tl) / max(1e-6, td - tl)
+            s_val = s_holds[i] + (s_holds[i + 1] - s_holds[i]) * ease(u)
+            return s_val, u, s_holds[i], s_holds[i + 1]
+    return s_holds[n], 0.0, s_holds[n], s_holds[n]
+
+
+def _make_step_up():
+    """Real tarantula 1-block vertical crawl UP a 45.71 px block wall (0.70-block spider!).
+    Phases: approach & rear onto vertical face -> crawl straight up side of block (84 deg) ->
+    crest smoothly over the 90-deg lip -> settle cleanly on top block. 2.25 s (45 ticks)."""
+    L = 2.25
+    steps = 45
+    B = 16.0 / kb.MODEL_SCALE   # 45.7143 px at MODEL_SCALE = 0.35
+    face = -STEP_UP_AHEAD       # -20.0 px
+    dz_end = -38.0              # ends with Pair IV at z = -23.15 (3.15 px solidly on top!)
+
+    # Body-root path (dy, dz) in world model px (body_piv is at [0, 4.65 + dy, -2.2 + dz])
+    # Wall is at z = -20.0, y in [0, 45.7143]. Lift early during rear-up so abdomen clears floor,
+    # hug ~6.4 px off the vertical wall, and arc generously around the 90-deg top lip!
+    dy_keys = (
+        (0.00,  0.00),
+        (0.26,  2.20),
+        (0.52,  8.20),
+        (0.80, 17.50),
+        (1.08, 29.00),
+        (1.36, 40.20),
+        (1.62, 47.60),
+        (1.86, 48.20),
+        (2.04, B + 0.35),
+        (L,    B),
+    )
+    dz_keys = (
+        (0.00,   0.00),
+        (0.26,  -5.50),
+        (0.52,  -9.80),
+        (0.80, -11.30),   # body_piv.z = -13.5 (6.5 px clear of wall at -20.0!)
+        (1.08, -11.50),   # body_piv.z = -13.7 (6.3 px clear of wall!)
+        (1.36, -11.60),   # body_piv.z = -13.8 (6.2 px clear of wall!)
+        (1.62, -16.40),   # body_piv = (52.25, -18.6) -> 6.7 px clear over lip (45.71, -20.0)!
+        (1.86, -25.80),   # body_piv = (52.85, -28.0) -> abdomen clears lip cleanly!
+        (2.04, -34.20),
+        (L,    dz_end),
+    )
+    # Body pitch (deg; negative = nose UP toward vertical wall!)
+    pitch_keys = (
+        (0.00,   0.0),
+        (0.26, -24.0),
+        (0.54, -60.0),
+        (0.84, -84.0),
+        (1.24, -84.0),
+        (1.52, -62.0),
+        (1.78, -24.0),
+        (2.02,  -4.0),
+        (L,      0.0),
+    )
+    # Pedicel waist abdomen flex (+ lifts abdomen clear of floor at bottom corner; - curls gently over top lip!)
+    ab_keys = (
+        (0.00,   0.0),
+        (0.26,  24.0),
+        (0.52,  44.0),    # keeps rear abdomen & spinnerets cleanly above y = 0.0 during rear-up!
+        (0.80,  22.0),
+        (1.10,   2.0),
+        (1.46, -12.0),
+        (1.76, -16.0),    # gentle lip hug with zero abdomen corner clip!
+        (2.02,  -4.0),
+        (L,      0.0),
+    )
+    s_start_body = face          # -20.0
+    s_end_body = B + (-dz_end - STEP_UP_AHEAD)  # B + 18.0 = 63.7143
+    s_body_keys = (
+        (0.00, s_start_body),
+        (0.26, -13.5),
+        (0.52,  -2.5),
+        (0.80,  13.5),
+        (1.08,  26.5),
+        (1.36,  39.0),
+        (1.62,  49.5),
+        (1.86,  56.5),
+        (2.04,  61.2),
+        (L,     s_end_body),
+    )
+
+    def surf_up(s):
+        """Maps 1D surface coord s -> (y, z, (ny, nz)) on lower floor / vertical wall / top block."""
+        if s <= 0.0:
+            return 0.0, face - s, (0.0, 1.0, 0.0)
+        if s < B:
+            return s, face, (0.0, 0.0, 1.0)
+        return B, face - (s - B), (0.0, 1.0, 0.0)
+
+    def smooth_normal_up(s):
+        """Smooth outward normal along the L-path so swinging feet arc OVER the 90-deg lip!"""
+        if s <= -3.0:
+            return (0.0, 1.0, 0.0)
+        if s < 3.0:
+            u = (s + 3.0) / 6.0
+            ang = u * (math.pi * 0.5)
+            return (0.0, math.cos(ang), math.sin(ang))
+        if s <= B - 4.5:
+            return (0.0, 0.0, 1.0)
+        if s < B + 4.5:
+            u = (s - (B - 4.5)) / 9.0
+            ang = (1.0 - u) * (math.pi * 0.5)
+            return (0.0, math.cos(ang), math.sin(ang))
+        return (0.0, 1.0, 0.0)
+
+    s_body_fn = lambda tt: spline(tt, s_body_keys)
+    corners = [(-0.8, 4.4), (B - 3.6, B + 3.6)]
+    leg_plans = {}
+    for key in LEG_KEYS:
+        f0 = RIG["legs"][key]["foot0"]
+        s0 = face - f0[2]
+        s1 = B + (face - (dz_end + f0[2]))
+        leg_plans[key] = _plan_spider_steps(s0, s1, s_body_fn, f0[2], TETRA_PHASE[key], L, 6, corners)
+
+    path = []
+
+    def at(t):
+        dy = spline(t, dy_keys)
+        dz = spline(t, dz_keys)
+        pitch = spline(t, pitch_keys)
+        ab_p = spline(t, ab_keys)
+
+        p = _empty_pose()
+        env = math.sin(math.pi * max(0.0, min(1.0, t / L)))
+        w = math.sin(2.0 * math.pi * 3.0 * t)
+        p["body"]["position"] = [0.22 * w * env, 0.0, 0.0]
+        p["body"]["rotation"] = [pitch, 1.4 * w * env, 1.6 * w * env]
+        p["abdomen"]["rotation"] = [ab_p, -1.8 * w * env, -1.0 * w * env]
+        p["spinneret_left"]["rotation"]  = [3.0 * env,  2.5 * w * env, 0.0]
+        p["spinneret_right"]["rotation"] = [3.0 * env, -2.5 * w * env, 0.0]
+
+        p["chelicera_left"]["rotation"]  = [-12.0 * env, 0.0, 0.0]
+        p["chelicera_right"]["rotation"] = [-12.0 * env, 0.0, 0.0]
+
+        _set_palp_fk(p, "l", -8.0 * env, (28.0 + 7.0 * w) * env, (-20.0 - 4.0 * w) * env)
+        _set_palp_fk(p, "r", -8.0 * env, (28.0 - 7.0 * w) * env, (-20.0 + 4.0 * w) * env)
+
+        for key in LEG_KEYS:
+            f0 = RIG["legs"][key]["foot0"]
+            t_lifts, s_holds = leg_plans[key]
+            s_val, lift_u, s_prev, s_next = _eval_spider_step(t, t_lifts, s_holds)
+            fy, fz, n_surf = surf_up(s_val)
+
+            if lift_u > 0.0:
+                over_lip = (s_prev < B and s_next >= B)
+                over_in = (s_prev <= 0.0 and s_next > 0.0)
+                if over_in:
+                    y0, z0, _ = surf_up(s_prev)
+                    y1, z1, _ = surf_up(s_next)
+                    eu = ease(lift_u)
+                    fy = y0 + (y1 - y0) * eu + 2.4 * math.sin(math.pi * lift_u)
+                    fz = z0 + (z1 - z0) * eu + 2.4 * math.sin(math.pi * lift_u)
+                    n_use = (0.0, 0.707, 0.707)
+                else:
+                    n_use = smooth_normal_up(s_val)
+                    lift_h = 4.4 if over_lip else 2.5
+                    arc = lift_h * (math.sin(math.pi * lift_u) ** 1.05)
+                    fy += n_use[1] * arc
+                    fz += n_use[2] * arc
+                a3_b = 10.0 * math.sin(math.pi * lift_u)
+            else:
+                n_use = n_surf
+                if 0.0 < s_val < B:
+                    fz += 0.65
+                elif s_val >= B:
+                    fy += 0.15
+                a3_b = 0.0
+
+            wall_k = pulse(s_val, 0.0, 6.0, max(1.0, B - 12.0), 6.0)
+            fx = f0[0] * (1.0 + 0.04 * wall_k)
+            _solve_leg_ik_climb(p, key, [fx, fy - dy, fz - dz], normal_w=n_use, a3_bias=a3_b)
+
+        path.append((t, dy, dz))
+        return p
+
+    made = build_clip(L, at, steps, loop="hold")
+    _unwrap_clip_rotations(made)
+    path = path[-(steps + 1):]
+    made["timeline"] = {
+        "0": f"step {face:g} {B:.4f}",
+        "0.05": "path root " + " ".join(f"{t:.4f} {dy:.3f} {dz:.3f}" for t, dy, dz in path),
+    }
+    return made
+
+
+def _make_step_down():
+    """Real tarantula 1-block head-first vertical crawl DOWN a 45.71 px drop-off (0.70-block spider!).
+    Phases: creep to lip -> pitch nose-down over edge onto vertical face -> crawl head-first down side
+    of block (82 deg) -> step out onto lower floor and level out. 2.25 s (45 ticks)."""
+    L = 2.25
+    steps = 45
+    B = 16.0 / kb.MODEL_SCALE   # 45.7143 px
+    edge = -STEP_DOWN_AHEAD     # -19.0 px (4.15 px ahead of Pair I rest feet at -14.85!)
+    dz_end = -42.0              # ends with Pair IV at z = -27.15 & spinnerets at -26.2 (7+ px clear of wall!)
+
+    # Drop wall is at z = edge = -19.0, y in [-B, 0.0]; high floor z > edge at y = 0; low floor z < edge at y = -B
+    # Stay flat while advancing to lip (0..0.30), arc generously outside the lip & vertical wall (~6.8 px clear),
+    # then step far enough out from the vertical wall BEFORE leveling flat so spinnerets clear the wall 100%!
+    dy_keys = (
+        (0.00,   0.00),
+        (0.28,   1.80),   # slight lift while walking to the lip so pedipalps stay well above top floor
+        (0.55,   0.80),   # cresting generously above the 90-deg drop lip!
+        (0.84,  -9.50),
+        (1.12, -22.50),
+        (1.38, -34.20),
+        (1.66, -40.50),   # stays clear above lower floor while stepping out from the wall!
+        (1.94, -B + 1.20),
+        (L,    -B),
+    )
+    dz_keys = (
+        (0.00,   0.00),
+        (0.28,  -8.50),
+        (0.55, -18.80),   # body_piv.z = -21.0 (2.0 px past lip -19.0 BEFORE pitching deeply!)
+        (0.84, -23.60),   # body_piv.z = -25.8 (6.8 px clear outside vertical wall -19.0!)
+        (1.12, -23.80),   # body_piv.z = -26.0 (7.0 px clear outside wall!)
+        (1.38, -25.80),   # already easing out from vertical wall!
+        (1.66, -33.20),   # body_piv.z = -35.4 (16.4 px clear of wall BEFORE leveling flat -> zero spinneret clip!)
+        (1.94, -39.20),
+        (L,    dz_end),
+    )
+    # Body pitch (deg; POSITIVE = nose DOWN along vertical drop face!)
+    pitch_keys = (
+        (0.00,   0.0),
+        (0.28,   6.0),    # nearly flat until nose clears the lip!
+        (0.56,  46.0),
+        (0.86,  82.0),
+        (1.22,  82.0),
+        (1.48,  58.0),
+        (1.76,  24.0),    # finishes leveling once abdomen is well clear of the wall!
+        (2.02,   4.0),
+        (L,      0.0),
+    )
+    # Pedicel waist flex (- curls abdomen over top lip & flush along vertical wall; + bends into bottom corner!)
+    ab_keys = (
+        (0.00,   0.0),
+        (0.28,  -4.0),
+        (0.56, -22.0),    # hugs top block cleanly over the drop lip
+        (0.86,  -8.0),    # sleek & flush along the vertical drop face (no sticking out!)
+        (1.22,  -4.0),
+        (1.52,  14.0),    # gently lifts rear away from lower floor as spider curves out
+        (1.80,   8.0),
+        (2.02,   2.0),
+        (L,      0.0),
+    )
+
+    s_start_body = edge                           # -19.0
+    s_end_body = B + (-dz_end - STEP_DOWN_AHEAD)  # B + 23.0 = 68.7143
+    s_body_keys = (
+        (0.00, s_start_body),
+        (0.28, -10.5),
+        (0.55,   0.2),
+        (0.84,  13.5),
+        (1.12,  26.5),
+        (1.38,  39.0),
+        (1.66,  52.5),
+        (1.94,  62.0),
+        (L,     s_end_body),
+    )
+
+    def surf_down(s):
+        """Maps 1D surface coord s -> (y, z, (nx, ny, nz)) on top floor -> vertical drop face -> lower floor."""
+        if s <= 0.0:
+            return 0.0, edge - s, (0.0, 1.0, 0.0)
+        if s < B:
+            return -s, edge, (0.0, 0.0, -1.0)
+        return -B, edge - (s - B), (0.0, 1.0, 0.0)
+
+    def smooth_normal_down(s):
+        """Smooth outward normal along drop-off (rotates over top lip through (+Y,-Z) onto wall -Z, then to +Y)."""
+        if s <= -5.0:
+            return (0.0, 1.0, 0.0)
+        if s < 5.0:
+            u = (s + 5.0) / 10.0
+            ang = u * (math.pi * 0.5)
+            return (0.0, math.cos(ang), -math.sin(ang))
+        if s <= B - 3.5:
+            return (0.0, 0.0, -1.0)
+        if s < B + 3.5:
+            u = (s - (B - 3.5)) / 7.0
+            ang = (1.0 - u) * (math.pi * 0.5)
+            return (0.0, math.cos(ang), -math.sin(ang))
+        return (0.0, 1.0, 0.0)
+
+    s_body_fn = lambda tt: spline(tt, s_body_keys)
+    corners = [(-4.2, 4.2), (B - 4.4, B + 0.8)]
+    leg_plans = {}
+    for key in LEG_KEYS:
+        f0 = RIG["legs"][key]["foot0"]
+        s0 = edge - f0[2]
+        s1 = B + (edge - (dz_end + f0[2]))
+        leg_plans[key] = _plan_spider_steps(s0, s1, s_body_fn, f0[2], TETRA_PHASE[key], L, 7, corners)
+
+    path = []
+
+    def at(t):
+        dy = spline(t, dy_keys)
+        dz = spline(t, dz_keys)
+        pitch = spline(t, pitch_keys)
+        ab_p = spline(t, ab_keys)
+
+        p = _empty_pose()
+        env = math.sin(math.pi * max(0.0, min(1.0, t / L)))
+        w = math.sin(2.0 * math.pi * 3.0 * t)
+        p["body"]["position"] = [0.20 * w * env, 0.0, 0.0]
+        p["body"]["rotation"] = [pitch, 1.2 * w * env, 1.4 * w * env]
+        p["abdomen"]["rotation"] = [ab_p, -1.6 * w * env, -1.0 * w * env]
+        p["spinneret_left"]["rotation"]  = [2.5 * env,  2.0 * w * env, 0.0]
+        p["spinneret_right"]["rotation"] = [2.5 * env, -2.0 * w * env, 0.0]
+
+        p["chelicera_left"]["rotation"]  = [-16.0 * env, 0.0, 0.0]
+        p["chelicera_right"]["rotation"] = [-16.0 * env, 0.0, 0.0]
+
+        # Lift & flare pedipalps cleanly up/outward so they probe over the lip & floor without grazing!
+        _set_palp_fk(p, "l", -14.0 * env, (44.0 + 6.0 * w) * env, (-26.0 - 4.0 * w) * env)
+        _set_palp_fk(p, "r", -14.0 * env, (44.0 - 6.0 * w) * env, (-26.0 + 4.0 * w) * env)
+
+        for key in LEG_KEYS:
+            f0 = RIG["legs"][key]["foot0"]
+            t_lifts, s_holds = leg_plans[key]
+            s_val, lift_u, s_prev, s_next = _eval_spider_step(t, t_lifts, s_holds)
+            fy, fz, n_surf = surf_down(s_val)
+
+            if lift_u > 0.0:
+                over_lip = (s_prev < 0.0 and s_next >= 0.0)
+                over_in = (s_prev < B and s_next >= B)
+                if over_in:
+                    y0, z0, _ = surf_down(s_prev)
+                    y1, z1, _ = surf_down(s_next)
+                    eu = ease(lift_u)
+                    fy = y0 + (y1 - y0) * eu + 2.6 * math.sin(math.pi * lift_u)
+                    fz = z0 + (z1 - z0) * eu - 2.6 * math.sin(math.pi * lift_u)
+                    n_use = (0.0, 0.707, -0.707)
+                else:
+                    n_use = smooth_normal_down(s_val)
+                    lift_h = 4.6 if over_lip else 2.6
+                    arc = lift_h * (math.sin(math.pi * lift_u) ** 1.05)
+                    fy += n_use[1] * arc
+                    fz += n_use[2] * arc
+                a3_b = 10.0 * math.sin(math.pi * lift_u)
+            else:
+                n_use = n_surf
+                if 0.0 < s_val < B:
+                    fz -= 0.75
+                elif s_val >= B:
+                    fy += 0.15
+                a3_b = 0.0
+
+            wall_k = pulse(s_val, 0.0, 6.0, max(1.0, B - 12.0), 6.0)
+            fx = f0[0] * (1.0 + 0.04 * wall_k)
+            _solve_leg_ik_climb(p, key, [fx, fy - dy, fz - dz], normal_w=n_use, a3_bias=a3_b)
+
+        path.append((t, dy, dz))
+        return p
+
+    made = build_clip(L, at, steps, loop="hold")
+    _unwrap_clip_rotations(made)
+    path = path[-(steps + 1):]
+    made["timeline"] = {
+        "0": f"step {edge:g} {-B:.4f}",
+        "0.05": "path root " + " ".join(f"{t:.4f} {dy:.3f} {dz:.3f}" for t, dy, dz in path),
+    }
+    return made
+
+
+# ---------------------------------------------------------------------------
+# Build & Export Complete Animation Suite + BlockMoves + Body Plan
 # ---------------------------------------------------------------------------
 def build_clips():
     clips = {
@@ -658,19 +1172,53 @@ def build_clips():
         "bite_lunge":    build_clip(0.72, lambda t: _pose_bite_lunge(t, 0.72),    24, loop=False),
         "dig_bulldoze":  build_clip(1.20, lambda t: _pose_dig_bulldoze(t, 1.20),  24, loop=True),
         "death":         build_clip(0.95, lambda t: _pose_death(t, 0.95),         24, loop="hold"),
+        "step_up_1000":  _make_step_up(),
+        "step_down_1000": _make_step_down(),
     }
     return clips
+
+
+def build_block_moves(clips):
+    """Exports shared BlockMoves table (assets/antcolonies/block_moves/king_baboon_spider.json)."""
+    return block_moves(
+        clips,
+        sizes=[1.0],
+        block_px=lambda s: 16.0 / (kb.MODEL_SCALE * s),
+        moves=[
+            {
+                "name": "up",
+                "clip": lambda s: "step_up_1000",
+                "ahead_px": STEP_UP_AHEAD,
+                "starts_afloat": False,
+                "ends_afloat": False,
+                "goes_down": False,
+                "end_level": 1,
+            },
+            {
+                "name": "down",
+                "clip": lambda s: "step_down_1000",
+                "ahead_px": STEP_DOWN_AHEAD,
+                "starts_afloat": False,
+                "ends_afloat": False,
+                "goes_down": True,
+                "end_level": -1,
+            },
+        ],
+        lead=4,
+        rest=2,
+    )
 
 
 def build_body_plan():
     bones = kb.build_bones()
     bone_map = {b["name"]: b["name"] for b in bones}
+    px = kb.MODEL_SCALE / 16.0
     return {
         "model": "king_baboon_spider",
         "about": (
-            "King Baboon Tarantula (Pelinobius muticus) body plan — first spider & eight_legged animal "
-            "(1.00 block legspan at MODEL_SCALE=0.50 -> px=0.03125 blocks/px). Read by tools/clip_check.py, "
-            "tools/body_plan.py, and the game."
+            f"King Baboon Tarantula (Pelinobius muticus) body plan — first spider & eight_legged animal "
+            f"(0.70-block legspan at MODEL_SCALE={kb.MODEL_SCALE:.2f} -> px={px:.6f} blocks/px). "
+            f"Read by tools/clip_check.py, tools/body_plan.py, and the game."
         ),
         "family": "eight_legged",
         "root": "root",
@@ -690,8 +1238,8 @@ def build_body_plan():
         },
         "bones": bone_map,
         "checks": {
-            "about": "Offline checks for tools/clip_check.py (MODEL_SCALE=0.50 -> px=0.03125 blocks/px).",
-            "px": kb.MODEL_SCALE / 16.0,
+            "about": f"Offline checks for tools/clip_check.py (MODEL_SCALE={kb.MODEL_SCALE:.2f} -> px={px:.6f} blocks/px).",
+            "px": px,
             "blend": 4,
             "feet_parts": ["tarsus"],
             "feet_free": [
@@ -731,6 +1279,18 @@ def build_body_plan():
                 ["dig_bulldoze", "idle"],
                 ["idle", "death"],
                 ["walk", "death"],
+                ["idle", "step_up_1000"],
+                ["walk", "step_up_1000"],
+                ["walk_fast", "step_up_1000"],
+                ["step_up_1000", "idle"],
+                ["step_up_1000", "walk"],
+                ["step_up_1000", "walk_fast"],
+                ["idle", "step_down_1000"],
+                ["walk", "step_down_1000"],
+                ["walk_fast", "step_down_1000"],
+                ["step_down_1000", "idle"],
+                ["step_down_1000", "walk"],
+                ["step_down_1000", "walk_fast"],
             ],
         },
     }
@@ -743,10 +1303,11 @@ def main():
     bones = kb.build_bones()
     bones_painted, rows, tw, th = paint_faces(bones, kb.TEXELS, kb.paint_spider)
     tex_bytes = png(rows)
-    geo_data = geo("king_baboon_spider", bones_painted, tw, th, (1.6, 0.8, [0.0, 0.25, 0.0]))
+    geo_data = geo("king_baboon_spider", bones_painted, tw, th, (1.2, 0.7, [0.0, 0.20, 0.0]))
     clips = build_clips()
     anim_data = animations(clips)
     plan_data = build_body_plan()
+    moves_data = build_block_moves(clips)
 
     write_assets({
         "geo/entity/king_baboon_spider.geo.json": geo_data,
@@ -754,7 +1315,8 @@ def main():
         "animations/entity/king_baboon_spider.animation.json": anim_data,
         "body_plans/king_baboon_spider.json": plan_data,
     }, mod="savanna", faces=True)
-    print(f"Exported king_baboon_spider: {len(bones_painted)} bones, {tw}x{th} tex, {len(clips)} clips.")
+    write_block_moves("king_baboon_spider", moves_data, "tools/king_baboon_spider_anims.py", mod="savanna")
+    print(f"Exported king_baboon_spider: {len(bones_painted)} bones, {tw}x{th} tex, {len(clips)} clips, 2 block moves (0.70b scale).")
 
 
 if __name__ == "__main__":

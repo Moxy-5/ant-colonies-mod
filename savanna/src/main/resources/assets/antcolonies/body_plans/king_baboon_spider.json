@@ -1,6 +1,6 @@
 {
  "model": "king_baboon_spider",
- "about": "King Baboon Tarantula (Pelinobius muticus) body plan \u2014 first spider & eight_legged animal (1.00 block legspan at MODEL_SCALE=0.50 -> px=0.03125 blocks/px). Read by tools/clip_check.py, tools/body_plan.py, and the game.",
+ "about": "King Baboon Tarantula (Pelinobius muticus) body plan \u2014 first spider & eight_legged animal (0.70-block legspan at MODEL_SCALE=0.35 -> px=0.021875 blocks/px). Read by tools/clip_check.py, tools/body_plan.py, and the game.",
  "family": "eight_legged",
  "root": "root",
  "forebody": "body",
@@ -109,8 +109,8 @@
   "leg_r4_tarsus": "leg_r4_tarsus"
  },
  "checks": {
-  "about": "Offline checks for tools/clip_check.py (MODEL_SCALE=0.50 -> px=0.03125 blocks/px).",
-  "px": 0.03125,
+  "about": "Offline checks for tools/clip_check.py (MODEL_SCALE=0.35 -> px=0.021875 blocks/px).",
+  "px": 0.021875,
   "blend": 4,
   "feet_parts": [
    "tarsus"
@@ -232,6 +232,54 @@
    [
     "walk",
     "death"
+   ],
+   [
+    "idle",
+    "step_up_1000"
+   ],
+   [
+    "walk",
+    "step_up_1000"
+   ],
+   [
+    "walk_fast",
+    "step_up_1000"
+   ],
+   [
+    "step_up_1000",
+    "idle"
+   ],
+   [
+    "step_up_1000",
+    "walk"
+   ],
+   [
+    "step_up_1000",
+    "walk_fast"
+   ],
+   [
+    "idle",
+    "step_down_1000"
+   ],
+   [
+    "walk",
+    "step_down_1000"
+   ],
+   [
+    "walk_fast",
+    "step_down_1000"
+   ],
+   [
+    "step_down_1000",
+    "idle"
+   ],
+   [
+    "step_down_1000",
+    "walk"
+   ],
+   [
+    "step_down_1000",
+    "walk_fast"
    ]
   ]
  }

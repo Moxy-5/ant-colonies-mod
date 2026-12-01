@@ -1,10 +1,10 @@
 """King Baboon Tarantula (Pelinobius muticus) — Model & Workshop Builder (tools/king_baboon_spider_models.py).
 
 First Spider & First Eight-Legged Animal (antcolonies:king_baboon_spider, savanna, 'eight_legged' family).
-Working model grid at MODEL_SCALE = 0.50 in-game (32 model px = 1.0 real block, px = 0.03125 blocks/px):
-  - Overall legspan width: ~1.00 block (32.0 px, Pair III left-to-right tip — wide open tarantula stance!)
-  - Overall length:        ~0.94 blocks (30.1 px, Pair I tip to Pair IV tip)
-  - Overall height:        ~0.41 blocks (13.1 px, smooth ovoid abdomen dome & arched knees)
+Working model grid at MODEL_SCALE = 0.35 in-game (45.7143 model px = 1.0 real block, px = 0.021875 blocks/px):
+  - Overall legspan width: ~0.70 blocks (31.89 px, Pair III left-to-right tip — wide open tarantula stance!)
+  - Overall length:        ~0.68 blocks (31.22 px, Pair I tip to Pair IV tip)
+  - Overall height:        ~0.26 blocks (11.82 px, smooth ovoid abdomen dome & arched knees)
 
 Stage 3 (High-Detail Solid Sculpture — v5, Setae disabled while sculpting):
   - Wide, open-spaced 1.0-block tarantula stance matching the reference Top View: sleek rounded oval carapace
@@ -35,7 +35,7 @@ from model_parts import (  # noqa: E402
 # ---------------------------------------------------------------------------
 # Scale & Workshop Shape Sliders
 # ---------------------------------------------------------------------------
-MODEL_SCALE   = 0.50   # 32 model px = 1.0 real block (px = 0.03125)
+MODEL_SCALE   = 0.35   # 45.7143 model px = 1.0 real block (px = 0.021875 -> 0.70-block legspan)
 ABDOMEN_PLUMP = 1.00   # abdomen width/height plumpness (1.00 = lush smooth ovoid dome)
 ABDOMEN_TILT  = 4.0    # gentle rear abdomen pitch from pedicel waist (deg)
 HIND_BULK     = 1.22   # King Baboon signature chunky Pair IV hind legs (+22%)
