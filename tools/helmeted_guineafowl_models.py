@@ -151,29 +151,14 @@ BEAK_Y = 41 * V               # its cutting edge, the mouth line: the bottom of 
 # curves from the crown up to the tip (the front edge and the back edge, each bowed out or in), the tip rounded; across,
 # it is a lens as thick as `thick` at the crown, narrowing with the side view toward the tip (`taper`), thickest at `keel`
 # (-1 the front edge, 0 the middle). Measures in model pixels: the head runs from z -7.67 (front) to -4.33 (back), its
-# crown at y 15.67, 3 px tall, the eye's middle at z -6.83. Five shapes to choose from (my picks, from the photo):
-#   1  the photo's: the base from just in front of the eye to the back of the crown, a long front edge bowed out, a
-#      short back edge, the tip leaning back over the nape, blunt and rounded; as tall as the head;
-#   2  a great white's tooth: a broad flat triangle with straight edges, nearly upright, a sharp point;
-#   3  a tiger shark's tooth: oblique, the front edge bowed far out, the back edge cut in deep, the point hooked back;
-#   4  a fang: a curved cone, round across, narrower at the base, curving back to a sharp point;
-#   5  a tall blade: the photo's shape a third taller and swept further back, thin, a thick ridge up its front edge.
-# (python tools/workshop.py snapshot helmeted_guineafowl --set CASQUE_STYLE=2 --note "...")
-CASQUE_STYLE = 1
+# crown at y 15.67, 3 px tall, the eye's middle at z -6.83. The photo's shape: the base from just in front of the eye to
+# the back of the crown, a long front edge bowed out, a short back edge, the tip leaning back over the nape, blunt and
+# rounded, as tall as the head. The user picked it (v9) from five tried (the others, kept as v10 to v13 and in git: a
+# great white's tooth, a tiger shark's, a fang, a tall blade), "a little thicker": 1.33 px across at the crown (v14).
 F = 1.0 / 6.0                 # the horn's cubes: half the head's
 CROWN = 47 * V                # the head's top, where the horn rises
-CASQUES = {
-    1: dict(front=-7.05, back=-4.70, tip=(-3.70, 3.0), bow_front=0.30, bow_back=-0.12, round=0.32,
-            thick=0.50, taper=0.6, edge=2.0, keel=-0.15),
-    2: dict(front=-7.35, back=-4.45, tip=(-5.45, 3.0), bow_front=0.06, bow_back=0.04, round=0.06,
-            thick=0.52, taper=0.7, edge=1.6, keel=0.0),
-    3: dict(front=-7.10, back=-4.60, tip=(-3.20, 2.7), bow_front=0.55, bow_back=-0.45, round=0.10,
-            thick=0.55, taper=0.9, edge=1.8, keel=-0.2),
-    4: dict(front=-6.55, back=-4.85, tip=(-3.75, 3.1), bow_front=0.42, bow_back=-0.38, round=0.07,
-            thick=0.78, taper=1.0, edge=2.0, keel=0.0),
-    5: dict(front=-7.20, back=-4.50, tip=(-3.50, 4.0), bow_front=0.40, bow_back=-0.22, round=0.18,
-            thick=0.56, taper=0.65, edge=2.2, keel=-0.35),
-}
+CASQUE = dict(front=-7.05, back=-4.70, tip=(-3.70, 3.0), bow_front=0.30, bow_back=-0.12, round=0.32,
+              thick=0.62, taper=0.55, edge=2.0, keel=-0.15)
 LEG_I = (2, 4)                # the left shank's cubes across (the right: -5..-3): 1 model pixel square
 LEG_K = (27, 29)
 SHANK_J = (2, 9)
@@ -436,7 +421,7 @@ def model(look=None):
         {"name": "neck_lower", "parent": "body", "pivot": at(0, 27, 12), "cubes": cubes(parts["neck_lower"])},
         {"name": "neck_upper", "parent": "neck_lower", "pivot": at(0, 34, 11.5), "cubes": cubes(parts["neck_upper"])},
         {"name": "head", "parent": "neck_upper", "pivot": at(0, 38, 11),
-         "cubes": cubes(head) + fine_boxes(casque(head, int(CASQUE_STYLE)), "casque")},
+         "cubes": cubes(head) + fine_boxes(casque(head), "casque")},
         {"name": "jaw", "parent": "head", "pivot": [r3(v) for v in jaw_pivot], "cubes": cubes(set(low))},
         {"name": "tongue", "parent": "jaw", "pivot": [r3(v) for v in tongue_pivot], "cubes": []},   # for clips later
     ]
@@ -505,7 +490,7 @@ def cube_beak(zf, head):
     return up, low, jp, tp
 
 
-# --- the horn (CASQUE_STYLE above) ------------------------------------------------------------------------------------
+# --- the horn (CASQUE above) ------------------------------------------------------------------------------------------
 CASQUE_CELLS = {}             # the horn's cubes (a, b, c), a sixth of a pixel each -> (height 0..1 up it, -1..1 front to back)
 
 
@@ -528,11 +513,11 @@ def _edge_dist(p, pts):
     return best
 
 
-def casque(head, style):
-    """The horn's cubes for shape `style`, set on the head's crown and down into it: the side view's outline (rounded at
+def casque(head):
+    """The horn's cubes, set on the head's crown and down into it: the side view's outline (rounded at
     the tip: every point a disc of radius `round` inside the outline reaches), each row's run as the chord, the lens
     across. Fills CASQUE_CELLS and returns the cells."""
-    cfg = CASQUES[style]
+    cfg = CASQUE
     y0 = CROWN
     tip = (cfg["tip"][0], y0 + cfg["tip"][1])
     sink = 1.0                                                # down into the head, so no gap where the crown rounds
@@ -740,7 +725,7 @@ def paint_free(part, face, x, y, z, c):
     return (255, 0, 255)
 
 
-WORKSHOP_SHAPE = [("CASQUE_STYLE", "Horn: 1 the photo's, 2 great white, 3 tiger shark, 4 fang, 5 tall blade", 1, 5, 1)]
+WORKSHOP_SHAPE = []
 WORKSHOP_PARTS = {"head": ["neck_upper", "head", "jaw", "tongue"],
                   "neck": ["neck_lower"], "body": ["body"], "tail": ["tail"],
                   "wings": ["wing_left", "wing_left_tip", "wing_right", "wing_right_tip"],
