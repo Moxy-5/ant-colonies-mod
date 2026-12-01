@@ -111,8 +111,8 @@ def merge(cells):
 # The trunk's runs in the side view, row by row (j: the row's height in cubes; (k0, k1): its first and last cube along
 # the body). The neck's own runs are the ones ending at k 16 or before, above the shoulders.
 SIDE = {
-    37: [(8, 13), (28, 33)],
-    36: [(7, 13), (24, 36)],
+    37: [(8, 13)],
+    36: [(7, 13), (25, 35)],
     35: [(8, 13), (20, 34)],
     34: [(8, 14), (17, 40)],
     33: [(8, 41)], 32: [(8, 42)], 31: [(8, 45)], 30: [(8, 46)], 29: [(8, 46)], 28: [(8, 47)], 27: [(8, 48)],
@@ -165,6 +165,36 @@ def row_slice(j, k0, k1, w, power=2.5, front=0.45):
             if abs(i + 0.5) < hw:
                 out.add((i, j, k))
     return out
+
+
+def smoothed(cells, sigma=1.25, level=0.5):
+    """The cells softened in 3D: blurred over sigma cubes (a Gaussian, one axis at a time) and cut at level, so jogs and
+    single-cube bumps go while the outline and the volume stay."""
+    r = 3
+    lo = [min(c[a] for c in cells) - r - 1 for a in range(3)]
+    n = [max(c[a] for c in cells) + r + 2 - lo[a] for a in range(3)]
+    kern = [math.exp(-d * d / (2 * sigma * sigma)) for d in range(-r, r + 1)]
+    total = sum(kern)
+    kern = [w / total for w in kern]
+    grid = [0.0] * (n[0] * n[1] * n[2])
+    def at(i, j, k):
+        return (i * n[1] + j) * n[2] + k
+    for c in cells:
+        grid[at(c[0] - lo[0], c[1] - lo[1], c[2] - lo[2])] = 1.0
+    stride = (n[1] * n[2], n[2], 1)
+    for axis in range(3):
+        out = [0.0] * len(grid)
+        st, size = stride[axis], n[axis]
+        for idx, val in enumerate(grid):
+            if val == 0.0:
+                continue
+            pos = (idx // st) % size
+            for d, w in zip(range(-r, r + 1), kern):
+                if 0 <= pos + d < size:
+                    out[idx + d * st] += val * w
+        grid = out
+    return {(i + lo[0], j + lo[1], k + lo[2]) for i in range(n[0]) for j in range(n[1]) for k in range(n[2])
+            if grid[at(i, j, k)] >= level}
 
 
 def body_top(k):
@@ -231,9 +261,21 @@ def model(look=None):
                 return "thigh_right"
         return "body"
 
+    # the neck stays as carved; the body (with its tail, thighs and wings) is the carve softened in 3D, so the slices'
+    # jogs and bumps are gone but its outline stays the picture's
+    neck = {"neck_upper", "neck_lower"}
+    soft = smoothed(trunk)
+    for v in trunk - soft:
+        if part_of(v) not in neck:
+            MAT.pop(v, None)
+    for v in soft - trunk:
+        if part_of(v) not in neck:
+            MAT[v] = plain(v[1], v[2]) or "plume"
     parts = {}
-    for v in trunk:
-        parts.setdefault(part_of(v), set()).add(v)
+    for v in trunk | soft:
+        p = part_of(v)
+        if (p in neck and v in trunk) or (p not in neck and v in soft):
+            parts.setdefault(p, set()).add(v)
 
     # --- the folded wings: the body's two outer layers in the wing's panel, and one more cube outside ----------------
     rows = {}
@@ -259,25 +301,9 @@ def model(look=None):
     UNDER_WING.update(v for v in parts["body"] if any((v[0] + a, v[1] + b, v[2]) in wings
                                                       for a in (-1, 0, 1) for b in (1, 2)))
 
-    # --- the feathers' tiers: two rows in three lose their outer cube, so every tier's lower edge stands out ----------
+    # --- the feathers' tiers are painted, not cut (the user, 2026-11-30: "smooth out the body"): the row under each
+    # tier's edge in shadow, the edge lighter, a spot on the edge every four cubes, each tier's set off from the last --
     feathered = [p for p in parts if p == "body" or p == "tail" or p.startswith(("wing_", "thigh_"))]
-    solid = set().union(*parts.values())
-    near = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
-    gone = set()
-    for p in feathered:
-        for v in parts[p]:
-            if MAT[v] != "plume" or tier(v[1], v[2])[1] == 2:
-                continue
-            around = [(v[0] + a, v[1] + b, v[2] + c) in solid for a, b, c in near]
-            sideways = not (around[0] and around[1]) or not around[4]   # bare to a side or behind: the top stays smooth
-            if sideways and sum(around) >= 4:
-                gone.add(v)
-    for p in feathered:
-        parts[p] -= gone
-    for v in gone:
-        MAT.pop(v, None)
-
-    # --- the spots: one along every tier's edge, three cubes apart, each tier's set off from the last ---------------
     solid = set().union(*parts.values())
     spots = []
     for p in feathered:
@@ -509,7 +535,7 @@ def paint(c, face, x, y, z):
     t, row = tier(j, k)
     base = 2
     if row == 0:
-        base = 0 if h < 0.6 else 1                             # in the shadow of the tier above
+        base = 0 if h < 0.35 else 1                            # in the shadow of the tier above
     elif row == 2:
         base = 3 if h < 0.6 else 2                             # the tier's lip catching the light
     if v in UNDER_WING:
@@ -520,7 +546,7 @@ def paint(c, face, x, y, z):
         base -= 1
     if face == "down":
         base -= 1
-    return pick(PLUME, max(0, base), (0.2, 0.6, 0.2), hash3(i + 3, j + 11, k + 29))
+    return pick(PLUME, max(0, base), (0.12, 0.76, 0.12), hash3(i + 3, j + 11, k + 29))
 
 
 def paint_free(part, face, x, y, z, c):
