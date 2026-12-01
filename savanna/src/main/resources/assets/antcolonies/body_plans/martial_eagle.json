@@ -303,7 +303,14 @@
    ["nest_place_grass", "idle"],
    ["nest_place_grass", "nest_place_grass"],
    ["nest_place_grass", "takeoff"],
-   ["nest_place_grass", "nest_sit_down"]
+   ["nest_place_grass", "nest_sit_down"],
+   ["nest_stand_up", "takeoff"],
+   ["perch_alert", "nest_sit_down"],
+   ["perch_call", "nest_sit_down"],
+   ["perch_preen", "nest_sit_down"],
+   ["perch_rouse", "nest_sit_down"],
+   ["nest_sit_down", "nest_stand_up"],
+   ["nest_egg_turn", "nest_stand_up"]
   ]
  },
  "verify": {

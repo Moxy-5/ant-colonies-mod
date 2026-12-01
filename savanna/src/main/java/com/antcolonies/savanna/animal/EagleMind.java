@@ -233,7 +233,7 @@ final class EagleMind {
             takeOff(null);                                  // her nest needs her (to lay, or her egg or chick)
             return;
         }
-        e.flight.placeAt(standOn(p), e.getYRot());
+        e.flight.placeAt(atNest ? nestStand(p) : standOn(p), e.getYRot());
         if (atNest && inPhase() > LAY_AFTER && wantsToLay() && e.level() instanceof net.minecraft.server.level.ServerLevel server
                 && com.antcolonies.savanna.block.EagleEggBlock.lay(server, p, e.getType())) {
             e.life().bred();                                // her one egg laid; the pair's wait till the next starts
@@ -247,9 +247,23 @@ final class EagleMind {
         if (d == MartialEagleEntity.PERCH_CALL && e.clipTick() == 7) {
             e.call();
         }
+        if (d == MartialEagleEntity.STAND_UP) {
+            if (!e.doingDone()) {
+                return;                                     // getting up off her egg plays out
+            }
+            if (standFor != null) {
+                Vec3 way = standFor;                        // up to go: after prey (its hunt set) or away from a player
+                standFor = null;
+                takeOff(way);
+                return;
+            }
+            e.setDoing(MartialEagleEntity.PERCH);
+            d = MartialEagleEntity.PERCH;
+        }
+        boolean sitting = MartialEagleEntity.sittingDoing(d);
         Player near = nearestTooNear(e.position());
         if (near != null) {
-            takeOff(e.position().subtract(near.position()));
+            leavePerch(e.position().subtract(near.position()), sitting);
             return;
         }
         boolean roost = roosting();
@@ -263,9 +277,18 @@ final class EagleMind {
             if (h != null) {
                 quarry = h;
                 huntAfter = true;
-                takeOff(h.position().subtract(e.position()));   // (after prey, no rouse first)
+                leavePerch(h.position().subtract(e.position()), sitting);   // (after prey, no rouse first)
                 return;
             }
+        }
+        boolean brood = atNest && broods();
+        if (sitting && !brood) {
+            stand(null);                                    // her egg has pipped (she watches it hatch) or is gone
+            return;
+        }
+        if (brood) {
+            sitOnEgg(d);
+            return;
         }
         if (!roost && e.tickCount >= spellUntil && atNest && keepsNest()) {
             spellUntil = e.tickCount + SPELL_TICKS;          // she stays by her egg or chick (off only to hunt, or flushed)
@@ -306,6 +329,94 @@ final class EagleMind {
             return MartialEagleEntity.PERCH_PREEN;
         }
         return -1;
+    }
+
+    // --- sitting on her egg (2026-11-30 evening, docs/plans/eagle-nest.md; Neon's clips) ------------------------------
+
+    /** She turns her egg every this many ticks and up to as many more (my pick: 1 to 3 minutes; real birds about hourly). */
+    static final int TURN_EVERY = 1200;
+    /** When she next turns her egg. */
+    private int turnAt;
+    /** What she stood up off her egg to do: the way she takes off (a hunt or a flight from a player), or null: to stand. */
+    @Nullable
+    private Vec3 standFor;
+
+    /** Whether she broods now: a female on her nest with her egg in it, not yet pipping (she gets up to watch it hatch). */
+    private boolean broods() {
+        if (e.life().isMale() || e.nest == null) {
+            return false;
+        }
+        BlockState over = e.level().getBlockState(e.nest.above());
+        return over.getBlock() instanceof com.antcolonies.savanna.block.EagleEggBlock
+                && over.getValue(com.antcolonies.savanna.block.EagleEggBlock.LOOK) != com.antcolonies.savanna.block.EagleEggBlock.Look.PIPPING
+                && over.getValue(com.antcolonies.savanna.block.EagleEggBlock.LOOK) != com.antcolonies.savanna.block.EagleEggBlock.Look.HATCHED;
+    }
+
+    /**
+     * On her egg: she sits down on it once a call, a preen or a rouse she was in has played out (and her perched clip has
+     * blended in after a landing), broods, turns it when a turn is due, and broods again. Night and day alike: she roosts
+     * on it.
+     */
+    private void sitOnEgg(byte d) {
+        if (MartialEagleEntity.sittingDoing(d)) {
+            if (d == MartialEagleEntity.INCUBATE) {
+                if (e.tickCount >= turnAt) {
+                    e.setDoing(MartialEagleEntity.EGG_TURN);
+                }
+            } else if (e.doingDone()) {
+                startBrooding();                            // sat down, or turned it: brooding again
+            }
+            return;
+        }
+        if (MartialEagleEntity.oneShot(d) && !e.doingDone() || e.doingFor() < MartialEagleEntity.BLEND) {
+            return;
+        }
+        e.setDoing(MartialEagleEntity.SIT_DOWN);
+    }
+
+    private void startBrooding() {
+        e.setDoing(MartialEagleEntity.INCUBATE);
+        turnAt = e.tickCount + MartialEagleEntity.BLEND + TURN_EVERY + e.getRandom().nextInt(TURN_EVERY * 2);
+    }
+
+    /** Her next egg turn now (tests). */
+    void turnEggNow() {
+        turnAt = e.tickCount;
+    }
+
+    /** Off its perch toward {@code way}: at once, or, sitting on her egg, once she has stood up off it. */
+    private void leavePerch(Vec3 way, boolean sitting) {
+        if (sitting) {
+            stand(way);
+        } else {
+            takeOff(way);
+        }
+    }
+
+    /** Up off her egg ({@code then}: the way she takes off after, or null to stand by it). */
+    private void stand(@Nullable Vec3 then) {
+        standFor = then;
+        e.setDoing(MartialEagleEntity.STAND_UP);
+    }
+
+    /**
+     * Where she stands on her nest: beside its middle on her way in (the egg's and the chick's place left free), on the
+     * egg at its middle while she sits; sitting down she shuffles over onto it through her clip, standing up back off it.
+     */
+    private Vec3 nestStand(BlockPos nest) {
+        Vec3 beside = standOn(nest), on = spot(e.level(), nest);
+        byte d = e.doing();
+        double f;
+        if (d == MartialEagleEntity.SIT_DOWN || d == MartialEagleEntity.STAND_UP) {
+            f = Mth.clamp(e.doingFor() / (double) MartialEagleEntity.doingTicks(d), 0.0, 1.0);
+            f = f * f * (3.0 - 2.0 * f);
+            if (d == MartialEagleEntity.STAND_UP) {
+                f = 1.0 - f;
+            }
+        } else {
+            f = MartialEagleEntity.sittingDoing(d) ? 1.0 : 0.0;
+        }
+        return beside.add(on.subtract(beside).scale(f));
     }
 
     /**

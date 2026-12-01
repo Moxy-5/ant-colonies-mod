@@ -45,6 +45,32 @@ public class EagleNestTests {
     static final String TREE = "umbrella_thorn";
     static final long TREE_SEED = 3L;
 
+    /**
+     * The film's scene of her sitting on her egg (2026-11-30 evening, {@code tools/film/eagle_sitting_frames.film}): the
+     * field, a bare snag at 32, 32 with a lined nest on its top and her egg in it, and her standing beside its middle
+     * ("film-eagle", her own mind on), her mate held still on the ground.
+     */
+    public static void signUpFilms() {
+        com.antcolonies.debug.FilmStages.signUp("eagle_sit", (level, corner) -> {
+            MartialEagleTests.field(level, corner, 0, 0, 64, 64);
+            BlockPos nest = MartialEagleTests.snag(level, corner, 32, 32).above();
+            level.setBlock(nest, SavannaBlocks.EAGLE_EYRIE.get().defaultBlockState().setValue(EagleNestBlock.BUILD, EagleNestBlock.LINED),
+                    Block.UPDATE_ALL);
+            EagleEggBlock.lay(level, nest, SavannaEntities.MARTIAL_EAGLE.get());
+            BlockPos foot = corner.offset(32, FEET, 32);
+            MartialEagleEntity she = MartialEagleTests.eagle(level, corner, 32.5, nest.getY() - corner.getY() + 0.75, 32.5, foot, 0.0F);
+            she.life().setUp(false, Sex.FEMALE, level.getRandom());
+            she.life().setOwnSize(1.0F);
+            she.nestForTests(nest);
+            she.setCustomName(net.minecraft.network.chat.Component.literal("film-eagle"));
+            MartialEagleEntity he = MartialEagleTests.eagle(level, corner, 8.5, FEET, 8.5, foot, 0.0F);
+            he.led = true;
+            he.setNoGravity(false);
+            she.pairWith(he);
+            return null;
+        });
+    }
+
     /** A grown eagle of this sex in the air at x, y, z (relative), its tree's foot its home, its nest this one. */
     private static MartialEagleEntity eagle(GameTestHelper helper, double x, double y, double z, BlockPos foot, BlockPos nest, Sex sex) {
         MartialEagleEntity e = MartialEagleTests.eagle(helper.getLevel(), helper.absolutePos(BlockPos.ZERO), x, y, z, foot, 0.0F);
@@ -97,8 +123,8 @@ public class EagleNestTests {
     /**
      * Laying (9:00): a pair whose wait is over, both in the air 20 blocks off a real umbrella thorn; she keeps to her empty
      * lined nest in its fork, comes in under the crown along its open side (never in a block, the crown's leaves
-     * included), lands on it, lays one egg there (low in the lined cup) and stays on it; both have bred (their wait
-     * starts).
+     * included), lands on it, lays one egg there (low in the lined cup) and sits on it (2026-11-30 evening); both have
+     * bred (their wait starts).
      */
     @GameTest(template = "arena", timeoutTicks = 2000, skyAccess = true)
     public static void sheComesHomeUnderTheCrownAndLaysInHerNest(GameTestHelper helper) {
@@ -135,6 +161,7 @@ public class EagleNestTests {
                     && c.motherKind() == SavannaEntities.MARTIAL_EAGLE.get() && c.count() == 1, "her egg's clutch is not one martial eagle egg");
             helper.assertTrue(she.keepsNestForTests() && "PERCHED".equals(she.phaseForTests())
                     && she.position().distanceTo(Vec3.atBottomCenterOf(nest)) < 1.0, "she left her egg: " + she.about());
+            helper.assertTrue(she.sitting(), "she is not sitting on her egg: " + she.about());
             helper.assertTrue(she.life().restLeft() > 0 && he.life().restLeft() > 0, "the pair has not bred (its wait not started)");
             SavannaMod.LOGGER.info("[eagle] laying: landed on her nest at t{}, laid at t{}", landedAt[0], laidAt[0]);
         });
@@ -259,6 +286,88 @@ public class EagleNestTests {
             helper.assertTrue(begTo[0] - begFrom[0] >= 150 && begTo[0] - begFrom[0] <= 175, "it begged " + (begTo[0] - begFrom[0]) + " ticks, not 8 s");
             helper.assertTrue(helper.getTick() >= nightAt[0] + 20 && chick.doing() == MartialEagleChickEntity.SLEEP,
                     "at night the chick is " + chick.about());
+        });
+    }
+
+    /**
+     * Sitting on her egg (9:00, 2026-11-30 evening; Neon's clips): a female on her lined nest on a bare snag with her egg
+     * in it sits down on it (over its middle), broods, turns it when a turn is due and broods again; she gets up when it
+     * pips (to watch it hatch, beside its middle, still on her nest), sits again on a whole egg, and a player too near
+     * gets her up off it before she flies.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
+    public static void sheSitsOnHerEggTurnsItAndStandsUpToGo(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        ServerLevel level = helper.getLevel();
+        MartialEagleTests.field(level, helper.absolutePos(BlockPos.ZERO), 0, 0, 64, 64);
+        BlockPos nest = snagWithNest(helper, 32, 32);
+        helper.assertTrue(EagleEggBlock.lay(level, nest, SavannaEntities.MARTIAL_EAGLE.get()), "no egg laid in the test nest");
+        int nestY = nest.getY() - helper.absolutePos(BlockPos.ZERO).getY();
+        BlockPos foot = helper.absolutePos(new BlockPos(32, FEET, 32));
+        MartialEagleEntity she = eagle(helper, 32.5, nestY + 0.75, 32.5, foot, nest, Sex.FEMALE);
+        MartialEagleEntity he = eagle(helper, 8.5, FEET, 8.5, foot, nest, Sex.MALE);
+        he.led = true;
+        he.setNoGravity(false);
+        she.pairWith(he);
+        Vec3 middle = new Vec3(nest.getX() + 0.5, nest.getY() + 0.75, nest.getZ() + 0.5);
+        int[] sat = {-1}, turned = {-1}, pipped = {-1}, stood = {-1}, resat = {-1}, flushed = {-1}, flew = {-1};
+        boolean[] turning = {false}, upFirst = {false};
+        String[] bad = {""};
+        ServerPlayer[] player = {null};
+        helper.onEachTick(() -> {
+            int t = (int) helper.getTick();
+            byte d = she.doing();
+            boolean onEgg = she.position().distanceTo(middle) < 0.05;
+            if (bad[0].isEmpty() && d == MartialEagleEntity.INCUBATE && !onEgg) {
+                bad[0] = "brooding off her egg's middle at t" + t + ": " + she.about();
+            }
+            if (sat[0] < 0 && d == MartialEagleEntity.INCUBATE) {
+                sat[0] = t;
+            }
+            if (sat[0] > 0 && turned[0] < 0) {
+                if (t == sat[0] + 20) {
+                    she.turnEggNowForTests();
+                }
+                turning[0] |= d == MartialEagleEntity.EGG_TURN;
+                if (turning[0] && d == MartialEagleEntity.INCUBATE) {
+                    turned[0] = t;
+                }
+            }
+            if (turned[0] > 0 && pipped[0] < 0 && t == turned[0] + 20) {
+                pipped[0] = t;
+                level.setBlock(nest.above(), level.getBlockState(nest.above()).setValue(EagleEggBlock.LOOK, EagleEggBlock.Look.PIPPING), Block.UPDATE_ALL);
+            }
+            if (pipped[0] > 0 && stood[0] < 0 && d == MartialEagleEntity.PERCH && !she.airborne()) {
+                stood[0] = t;
+                helper.assertTrue(she.position().distanceTo(middle) > 0.3 && she.position().distanceTo(middle) < 0.6,
+                        "she stood up off her pipping egg but not beside its middle: " + she.about());
+                level.setBlock(nest.above(), level.getBlockState(nest.above()).setValue(EagleEggBlock.LOOK, EagleEggBlock.Look.SINGLE), Block.UPDATE_ALL);
+            }
+            if (stood[0] > 0 && resat[0] < 0 && d == MartialEagleEntity.INCUBATE) {
+                resat[0] = t;
+            }
+            if (resat[0] > 0 && flushed[0] < 0 && t == resat[0] + 20) {
+                flushed[0] = t;
+                player[0] = helper.makeMockServerPlayerInLevel();
+                player[0].moveTo(she.getX() + 4.0, she.getY(), she.getZ(), 90.0F, 0.0F);
+            }
+            if (flushed[0] > 0 && flew[0] < 0) {
+                upFirst[0] |= d == MartialEagleEntity.STAND_UP;
+                if (she.airborne()) {
+                    flew[0] = t;
+                }
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(bad[0].isEmpty(), "she was " + bad[0]);
+            helper.assertTrue(sat[0] > 0, "she never sat on her egg: " + she.about());
+            helper.assertTrue(turned[0] > 0, "she never turned her egg (or never brooded after): " + she.about());
+            helper.assertTrue(stood[0] > 0, "she did not get up off her pipping egg: " + she.about());
+            helper.assertTrue(resat[0] > 0, "she did not sit again on her whole egg: " + she.about());
+            helper.assertTrue(flew[0] > 0, "a player 4 blocks off did not flush her: " + she.about());
+            helper.assertTrue(upFirst[0], "she flew off her egg without standing up first");
+            SavannaMod.LOGGER.info("[eagle] sitting: sat at t{}, turned by t{}, up off the pipping egg at t{}, sat again at t{}, flew at t{}",
+                    sat[0], turned[0], stood[0], resat[0], flew[0]);
         });
     }
 

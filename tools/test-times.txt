@@ -489,6 +489,7 @@ scrubharesspawnbythemselvesonopengrass 0.00
 seedlingscomeupafterrainscattered 0.00
 seedslyingbyafullstoreareleftthereandfetchedoncethereisroom 0.30
 shecomeshomeunderthecrownandlaysinhernest 0.06
+shesitsonhereggturnsitandstandsuptogo 0.04
 siltingoxbowis24acrossandthreedeep 0.00
 snailsmeetlayatthewaterlineandhatch 0.01
 soldiersfindnowayintotermitetunnels 0.10

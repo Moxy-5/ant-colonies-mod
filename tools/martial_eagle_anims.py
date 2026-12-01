@@ -2275,6 +2275,15 @@ def build_body_plan(bones):
                 ['nest_place_grass', 'nest_place_grass'],
                 ['nest_place_grass', 'takeoff'],
                 ['nest_place_grass', 'nest_sit_down'],
+                # sitting on her egg as the game plays it (Claude, 2026-11-30 evening, EagleMind.sitOnEgg): up off it to
+                # take off, down onto it after a perched one-shot, up off it mid-sit when it pips
+                ['nest_stand_up', 'takeoff'],
+                ['perch_alert', 'nest_sit_down'],
+                ['perch_call', 'nest_sit_down'],
+                ['perch_preen', 'nest_sit_down'],
+                ['perch_rouse', 'nest_sit_down'],
+                ['nest_sit_down', 'nest_stand_up'],
+                ['nest_egg_turn', 'nest_stand_up'],
             ],
         },
         'verify': {

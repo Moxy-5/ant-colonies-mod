@@ -61,16 +61,18 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     /**
      * What it is doing (synced): each doing plays its clip ({@link #DOING_CLIPS}). Neon's flight set (2026-11-29): it climbs
      * nose up ({@link #CLIMB}), glides fast and tucked between thermals and home ({@link #GLIDE_FAST}), and soaring level it
-     * now and then looks down for prey, flaps twice, rides out a gust or calls (the four glide one-shots).
+     * now and then looks down for prey, flaps twice, rides out a gust or calls (the four glide one-shots). Sitting on her
+     * egg (2026-11-30 evening, Neon's clips): she sits down on it ({@link #SIT_DOWN}), broods ({@link #INCUBATE}), turns
+     * it now and then ({@link #EGG_TURN}) and stands up off it ({@link #STAND_UP}).
      */
     public static final byte PERCH = 0, PERCH_ALERT = 1, PERCH_CALL = 2, PERCH_PREEN = 3, PERCH_ROUSE = 4, TAKEOFF = 5,
             FLAP = 6, SOAR = 7, BANK_LEFT = 8, BANK_RIGHT = 9, STOOP = 10, STRIKE = 11, LAND = 12, STAND = 13, MANTLE = 14,
             FEED = 15, LIFT_OFF = 16, CLIMB = 17, GLIDE_FAST = 18, GLIDE_SCAN = 19, GLIDE_FLAP = 20, GLIDE_GUST = 21,
-            GLIDE_CALL = 22;
+            GLIDE_CALL = 22, SIT_DOWN = 23, INCUBATE = 24, EGG_TURN = 25, STAND_UP = 26;
     static final String[] DOING_CLIPS = {"perch_idle", "perch_alert", "perch_call", "perch_preen", "perch_rouse", "takeoff",
             "fly_flap", "soar_glide", "bank_left", "bank_right", "stoop_dive", "stoop_strike", "land_flare", "idle", "mantle",
             "mantle_feed", "mantle_takeoff", "fly_climb", "glide_fast", "glide_scan", "glide_flap_burst", "glide_gust",
-            "glide_call"};
+            "glide_call", "nest_sit_down", "nest_incubate", "nest_egg_turn", "nest_stand_up"};
 
     /** The model is drawn at half its size (the card: 1.25 blocks tall perched at 0.5). */
     public static final float MODEL_SCALE = 0.5F;
@@ -237,7 +239,22 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     }
 
     static boolean perchedDoing(byte d) {
-        return d <= PERCH_ROUSE;
+        return d <= PERCH_ROUSE || d >= SIT_DOWN && d <= STAND_UP;
+    }
+
+    /** Whether it is sitting on its egg (sitting down, brooding or turning it; standing up is not sitting). */
+    public static boolean sittingDoing(byte d) {
+        return d >= SIT_DOWN && d <= EGG_TURN;
+    }
+
+    /** Whether she is sitting on her egg now (tests). */
+    public boolean sitting() {
+        return sittingDoing(doing());
+    }
+
+    /** Her next turn of her egg comes now (tests). */
+    public void turnEggNowForTests() {
+        mind.turnEggNow();
     }
 
     /** Whether it is on or over a kill (mantling, feeding, or leaving it). */
