@@ -4,7 +4,7 @@ The user threw the first models out ("start from scratch... the wide white eyes 
 
 # What the three looks over the AI picture found (what the first models got wrong)
 1. **The whole bird.** The head is big: the face alone is about a quarter of the body's length, a chunky Minecraft head, not a real bird's tiny one. The neck is short and thick, dark mauve without spots; its front runs straight down into a tall breast. The body is a round egg, highest over the shoulders, the tail drooping down to about a third of the height. The feathers lie in tiers like roof tiles, each tier's lower edge standing out one pixel. The folded wing is its own plate on the side. The legs are thick, straight, taupe and faintly banded; three long front toes and a short back toe.
-2. **The head.** The eye is a big black square, about a third of the face's height, in the front upper third of the face, in a thin ring of paler blue. It is not a white patch. The face is three blues (pale round the eye and above, mid blue on the cheeks, darker blue low and at the back), with a dark nape at the back. The horn (casque) is a tall golden blade, 4 pixels wide, as tall as two thirds of the face. Its base runs along the crown from above the eye to the back of the head; it leans back, its tip at the back top, golden at the top and red-brown at the base. The beak is a big hooked coral-red beak. Two red wattles hang from the corners of the mouth. A fan of thin dark quills spreads back and out from the back of the head.
+2. **The head.** The eye is a big black square, about a third of the face's height, in the front upper third of the face, in a thin ring of paler blue. It is not a white patch. The face is three blues (pale round the eye and above, mid blue on the cheeks, darker blue low and at the back), with a dark nape at the back. The horn (casque) is a tall golden blade, 4 pixels wide, as tall as two thirds of the face. Its base runs along the crown from above the eye to the back of the head; it leans back, its tip at the back top, golden at the top and red-brown at the base. The beak is a big hooked coral-red beak. Two red wattles hang from the corners of the mouth. A fan of thin dark quills spreads back and out from the back of the head (left off the model at the user's word, 2026-11-30).
 3. **Colour and surface.** The body is purple-charcoal, not grey. The spots are small cream squares, one pixel each, about three pixels apart, one row to each feather tier. Faint pixel noise covers every surface, with no stripes.
 
 # Size and grid (my picks)
@@ -14,7 +14,7 @@ The user threw the first models out ("start from scratch... the wide white eyes 
 - The box count does not matter (the user, 2026-11-30).
 
 # Bones
-Root, body, tail, lower neck, upper neck, head (with the horn and the quills), lower beak, two wattles, two folded wings (each shoulder and hand), two legs (feathered thigh, bare shank, foot).
+Root, body, tail, lower neck, upper neck, head (with the horn), lower beak, two wattles, two folded wings (each shoulder and hand), two legs (feathered thigh, bare shank, foot).
 
 # Clips later
 Idle, walk with the head bobbing, run, peck, scratch, drink, the alarm call, mobbing a snake, flying up into a tree, roosting, dust bathing, death; later the eagle's swoop and the python's strike.

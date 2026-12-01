@@ -24,7 +24,8 @@ How it is built:
   - the feathers lie in tiers like roof tiles: two of every three rows lose their outer cube, so each tier's lower edge
     stands out one cube, and a row of cream spots runs along every tier's edge, three cubes apart;
   - the head is a boxy rounded block, the black eyes set one cube into it in a thin pale ring; the hooked red beak, the
-    lower beak, the tall golden horn leaning back, the red wattles and the fan of dark quills behind;
+    lower beak, the tall golden horn leaning back and the red wattles (the AI picture's fan of quills behind the head
+    taken off at the user's word, 2026-11-30);
   - the legs: the feathered thigh in the belly's skirt, a bare banded shank, three long toes forward and one back.
 """
 import math
@@ -367,14 +368,6 @@ def model(look=None):
     PIT.clear()
     PIT.update(pit)
 
-    # the quills: thin dark spikes fanned back and out from behind the eyes, the upper ones up, the lower ones down
-    quills = []
-    q = 0.25                                                 # a quill a quarter of a model pixel thick
-    for y, pitch, long_ in ((15.3, 32.0, 2.3), (14.75, 16.0, 2.7), (14.2, 0.0, 2.9), (13.65, -16.0, 2.7),
-                            (13.1, -30.0, 2.3)):
-        quills.append(box(1.0, 1.0 + q, y, y + q, zk(13.5), zk(13.5) + long_, "quill", (pitch, 32.0, 0.0),
-                          (1.0 + q / 2, y + q / 2, zk(13.5))))
-
     # --- the legs ----------------------------------------------------------------------------------------------------
     shank = set()
     for i in range(LEG_I[0], LEG_I[1] + 1):
@@ -421,7 +414,7 @@ def model(look=None):
         {"name": "neck_lower", "parent": "body", "pivot": at(0, 27, 12), "cubes": cubes(parts["neck_lower"])},
         {"name": "neck_upper", "parent": "neck_lower", "pivot": at(0, 34, 11.5), "cubes": cubes(parts["neck_upper"])},
         {"name": "head", "parent": "neck_upper", "pivot": at(0, 38, 11),
-         "cubes": cubes(head) + quills + [mirrored(q) for q in quills]},
+         "cubes": cubes(head)},
         {"name": "jaw", "parent": "head", "pivot": at(0, 41, 7), "cubes": cubes(jaw)},
     ]
     for side, s in (("left", 1), ("right", -1)):
@@ -457,7 +450,6 @@ WATTLE_C = [(150, 34, 38), (186, 44, 46), (214, 60, 58)]
 CASQUE_C = {47: [(140, 64, 44), (160, 92, 54)], 48: [(160, 92, 54), (178, 120, 66)], 49: [(186, 134, 78), (172, 116, 64)],
             50: [(204, 154, 94), (184, 130, 74)], 51: [(220, 172, 108), (198, 146, 86)], 52: [(232, 188, 124), (212, 162, 98)],
             53: [(242, 206, 144), (228, 184, 120)]}
-QUILL = [(36, 32, 42), (60, 55, 68)]
 PLUME = [(42, 36, 50), (56, 48, 66), (70, 61, 82), (84, 75, 98), (100, 91, 116)]               # deep .. high
 SPOT = [(250, 244, 236), (232, 222, 212)]
 BIB = [(58, 44, 64), (74, 58, 82), (90, 72, 98), (104, 86, 112), (118, 100, 126)]
@@ -551,9 +543,6 @@ def paint(c, face, x, y, z):
 
 def paint_free(part, face, x, y, z, c):
     h = hash3(int(x * 3 + 50), int(y * 3 + 50), int(z * 3 + 50))
-    if part == "quill":
-        far = z - c["origin"][2] > c["size"][2] * 0.6
-        return QUILL[1] if far else QUILL[0]
     if part == "wattle":
         top = y - c["origin"][1] > c["size"][1] * 0.6
         return WATTLE_C[2] if (top and h < 0.7) else (WATTLE_C[1] if h < 0.7 else WATTLE_C[0])
