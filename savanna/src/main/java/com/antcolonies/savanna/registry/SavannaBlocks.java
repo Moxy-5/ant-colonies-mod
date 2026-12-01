@@ -284,6 +284,14 @@ public class SavannaBlocks {
             com.antcolonies.savanna.block.EagleEggBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).noCollission().instabreak().noOcclusion()
                     .sound(SoundType.METAL).randomTicks().pushReaction(PushReaction.DESTROY).noLootTable());
+    /**
+     * A small dead stick on the ground under an acacia (2026-11-30 night, block/EagleStickBlock; Neon's four looks):
+     * termite food and the martial eagles' nest sticks. Breaks at once, drops a stick.
+     */
+    public static final DeferredBlock<com.antcolonies.savanna.block.EagleStickBlock> EAGLE_STICK = BLOCKS.registerBlock("eagle_stick",
+            com.antcolonies.savanna.block.EagleStickBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).noCollission().instabreak().noOcclusion()
+                    .sound(SoundType.WOOD).ignitedByLava().pushReaction(PushReaction.DESTROY));
     public static final DeferredBlock<com.antcolonies.savanna.block.CrocodileNestBlock> CROCODILE_NEST = BLOCKS.registerBlock("crocodile_nest",
             com.antcolonies.savanna.block.CrocodileNestBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.SAND).noCollission().instabreak().noOcclusion()

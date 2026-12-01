@@ -84,6 +84,7 @@
       { "block": "antcolonies:dry_grass", "pieces": 4, "state": { "growth": "dry" } },
       { "block": "antcolonies:tall_dry_grass", "pieces": 8, "state": { "growth": "dry" } },
       { "block": "minecraft:dead_bush", "pieces": 6 },
+      { "block": "antcolonies:eagle_stick", "pieces": 4 },
       { "block": "#minecraft:leaves", "pieces": 2, "only_decaying": true },
       { "block": "antcolonies:fallen_branch", "pieces": 8, "rich": true },
       { "block": "antcolonies:dead_wood", "pieces": 32, "foragers": 2, "rich": true },

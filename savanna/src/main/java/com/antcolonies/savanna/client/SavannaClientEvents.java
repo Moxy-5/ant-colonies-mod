@@ -48,6 +48,16 @@ public class SavannaClientEvents {
         event.register(DoumModel.LOADER, DoumModel.Loader.INSTANCE);
     }
 
+    /** The props a martial eagle carries in its beak to its nest (2026-11-30 night): Neon's stick and tuft block models. */
+    @SubscribeEvent
+    public static void onRegisterModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        for (var prop : MartialEagleRenderer.LOAD_MODELS) {
+            if (prop != null) {
+                event.register(prop);
+            }
+        }
+    }
+
     @SubscribeEvent
     public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(TermiteNymphRenderer.LAYER, TermiteNymphRenderer::createLayer);

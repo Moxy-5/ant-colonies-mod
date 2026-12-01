@@ -2284,6 +2284,14 @@ def build_body_plan(bones):
                 ['perch_rouse', 'nest_sit_down'],
                 ['nest_sit_down', 'nest_stand_up'],
                 ['nest_egg_turn', 'nest_stand_up'],
+                # building as the game plays it (Claude, 2026-11-30 night, EagleMind.gather / placeLoad): down by its
+                # load straight into the gather, and perched on the nest into and out of the place clips
+                ['land_flare', 'stick_gather'],
+                ['land_flare', 'grass_gather'],
+                ['perch_idle', 'nest_place_stick'],
+                ['perch_idle', 'nest_place_grass'],
+                ['nest_place_stick', 'perch_idle'],
+                ['nest_place_grass', 'perch_idle'],
             ],
         },
         'verify': {

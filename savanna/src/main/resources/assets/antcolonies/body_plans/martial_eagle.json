@@ -310,7 +310,13 @@
    ["perch_preen", "nest_sit_down"],
    ["perch_rouse", "nest_sit_down"],
    ["nest_sit_down", "nest_stand_up"],
-   ["nest_egg_turn", "nest_stand_up"]
+   ["nest_egg_turn", "nest_stand_up"],
+   ["land_flare", "stick_gather"],
+   ["land_flare", "grass_gather"],
+   ["perch_idle", "nest_place_stick"],
+   ["perch_idle", "nest_place_grass"],
+   ["nest_place_stick", "perch_idle"],
+   ["nest_place_grass", "perch_idle"]
   ]
  },
  "verify": {

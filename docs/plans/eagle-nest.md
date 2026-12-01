@@ -217,9 +217,17 @@ Done another way (2026-11-30): the look by Neon, the nest in today's trees with 
 3. **Sitting on the egg.** Built 2026-11-30 night (lands beside it, shuffles over it as she sits, turns it every 1 to 3
    minutes, always stands up before she goes, stands over a pipping egg).
 4. **The ground sticks:** the block, laid with the land, shed by `BranchShedding`, food for the termites (`termitefood`
-   tests).
+   tests). Built 2026-11-30 night (`claude/eagle-sticks`: `block/EagleStickBlock`, `tree/GroundSticks`, the drop in
+   `Forest`'s daily shedding, the laying in `GiantTreePiece`; 3 to 6 laid out to 1.25 times the crown's reach, a drop
+   a day at a chance of 0.5 to 1 by the tree's age up to 6 round it, falling through the crown to the ground; as much
+   termite food as a dry tuft, not rich).
 5. **Building:** the trips for sticks and dead grass, the carried looks, half-built nests in new land, relining, the
-   next step each breeding, a broken nest built again.
+   next step each breeding, a broken nest built again. Built 2026-11-30 night (`claude/eagle-sticks`, in
+   `EagleMind`'s building part). Changed from the plan: she looks for loads out to her own range (64 blocks, not 48);
+   the two birds claim different steps; she waits off the nest (30 s at most, then drops the load) while her mate
+   is on it; she lays only once she has relined and he has brought his top-up; she stands beside a stick's middle,
+   square onto it, and carries it across her beak as it lay (filmed: walked up its length she stood on its end); the
+   load is drawn at half its ground size (at full size the stick block hid her head).
 6. **Food for the chick:** the male carrying hares home, her feeding the chick.
 7. **Checks:** `land` and `termitefood` tests, every new clip filmed frame by frame in the game (the animation rule), a
    soak for the hares. A full run after steps 3 and 6.

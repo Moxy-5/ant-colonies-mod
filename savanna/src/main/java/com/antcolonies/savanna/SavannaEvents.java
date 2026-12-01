@@ -314,6 +314,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.CATFISH_EGGS);
             event.accept(SavannaItems.FROG_EGGS);
             event.accept(SavannaItems.EAGLE_EYRIE);
+            event.accept(SavannaItems.EAGLE_STICK);
             event.accept(SavannaItems.EAGLE_EGG);
             SavannaItems.RIVER_SAND.forEach(event::accept);
             event.accept(SavannaItems.RIVER_PEBBLES);

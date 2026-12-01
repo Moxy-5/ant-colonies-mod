@@ -9,6 +9,7 @@ abigtermitecolonyshowsnomorethanthecap 0.46
 ablockoveragapisbuiltoutfromsetsoilbesideit 0.00
 abrancherflapsandfledgesintoaneaglethatleaves 0.05
 abreakinspreadsthedrummingandsendsthesoldierstothebreach 0.94
+abrokennestisbuiltagaininitsfork 0.05
 abuffalohelddowndieswhereitliesanditsholdersletgo 0.28
 abuffaloindeepwaterfloatsandswimsout 0.36
 abuffalosdeathclipplaysoutbeforeitsbodygoes 0.79
@@ -488,7 +489,9 @@ scoutssetouttheirownwayssearchonwindingpathsandreachfartherafteremptytrips 0.67
 scrubharesspawnbythemselvesonopengrass 0.00
 seedlingscomeupafterrainscattered 0.00
 seedslyingbyafullstoreareleftthereandfetchedoncethereisroom 0.30
+sheaddsherdowntotheliningafterpreening 0.05
 shecomeshomeunderthecrownandlaysinhernest 0.06
+shelinesthenestandhetopsitupbeforeheregg 0.08
 shesitsonhereggturnsitandstandsuptogo 0.04
 siltingoxbowis24acrossandthreedeep 0.00
 snailsmeetlayatthewaterlineandhatch 0.01
@@ -496,6 +499,7 @@ soldiersfindnowayintotermitetunnels 0.10
 soldiersstandguardandanursefeedsahungrysoldier 0.87
 soldierswalkbeatsatafeedingplacebyday 0.06
 soldierswithinearshotcometoaraidsbreaktaketheirownplacesandbite 0.05
+stickslieroundagrownacaciaandaretermitefood 0.01
 stresssavannashapes 2.14
 tadpolesgrazethealgae 0.26
 tadpolesspawnintheshallowsbythemselves 0.00
@@ -537,6 +541,7 @@ thenestgrowsdeeperonlyasthecolonygrows 6.85
 thenesthasfewerlevelswhenthesoilisthin 3.80
 thenestplanisthesameafterareload 0.02
 thenightendsfortermitesbeforedawn 0.00
+thepairbuildstheirneststickbystick 0.06
 therulescatchahangingraidandsaveareport 0.14
 theschoolswimsonafterahunt 2.78
 thespawnerleaveshalfofabreedingkindscounttobreeding 0.00

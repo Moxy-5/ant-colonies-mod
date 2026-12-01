@@ -42,6 +42,13 @@ public class EagleNestBlock extends Block {
         16.0                                                                    // 32
     };
     private static final VoxelShape[] SHAPES = new VoxelShape[FLOOR.length];
+    /**
+     * Each step's load (Neon's build list, {@code nest/eagle_eyrie_build_plan.json}, 2026-11-30 night: the unit test
+     * {@code EagleNestStepsTest} keeps the two the same): {@code f} a forked stick, {@code t} a thorny one, {@code g} a
+     * green sprig, {@code s} a scatter of twigs, {@code d} dead grass, {@code w} the down (no trip: she adds it after
+     * preening on the nest).
+     */
+    public static final String LOADS = "fftftfssftftftfftftftftfddwgftfd";
 
     static {
         for (int i = 0; i < FLOOR.length; i++) {
@@ -71,7 +78,22 @@ public class EagleNestBlock extends Block {
 
     /** The cup's floor, where a bird stands (blocks over the block's foot). */
     public static double floor(BlockState state) {
-        return FLOOR[state.getValue(BUILD) - 1] / 16.0;
+        return floor(state.getValue(BUILD));
+    }
+
+    /** The floor of a nest built this far (blocks over the block's foot). */
+    public static double floor(int build) {
+        return FLOOR[build - 1] / 16.0;
+    }
+
+    /** The load of step {@code step} (1 to 32; see {@link #LOADS}). */
+    public static char load(int step) {
+        return LOADS.charAt(step - 1);
+    }
+
+    /** Whether step {@code step} is dead grass (else a stick, or the down). */
+    public static boolean grassStep(int step) {
+        return load(step) == 'd';
     }
 
     /** Whether an egg may be laid in it: a lined nest (or an old one). */

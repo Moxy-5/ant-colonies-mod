@@ -69,6 +69,34 @@ public class EagleNestTests {
             she.pairWith(he);
             return null;
         });
+        // building (2026-11-30 night, tools/film/eagle_building_frames.film): a bare snag at 32, 32 with a half-built nest on
+        // its top (step 10, its next load a stick; or step 24, its next dry grass), the load lying 10 blocks east in the
+        // open, and her over the nest with her own mind on ("film-eagle"), her mate held still on the ground
+        for (boolean grass : new boolean[] {false, true}) {
+            com.antcolonies.debug.FilmStages.signUp(grass ? "eagle_build_grass" : "eagle_build_stick", (level, corner) -> {
+                MartialEagleTests.field(level, corner, 0, 0, 64, 64);
+                BlockPos nest = MartialEagleTests.snag(level, corner, 32, 32).above();
+                level.setBlock(nest, SavannaBlocks.EAGLE_EYRIE.get().defaultBlockState().setValue(EagleNestBlock.BUILD, grass ? 24 : 10),
+                        Block.UPDATE_ALL);
+                BlockPos load = corner.offset(42, FEET, 32);
+                level.setBlock(load, grass ? SavannaBlocks.DRY_GRASS.get().defaultBlockState()
+                        : com.antcolonies.savanna.block.EagleStickBlock.lying(SavannaBlocks.EAGLE_STICK.get(),
+                                com.antcolonies.savanna.block.EagleStickBlock.Look.FORK, net.minecraft.core.Direction.NORTH), Block.UPDATE_ALL);
+                BlockPos foot = corner.offset(32, FEET, 32);
+                MartialEagleEntity she = MartialEagleTests.eagle(level, corner, 32.5, nest.getY() - corner.getY() + 6.0, 26.5, foot, 0.0F);
+                she.life().setUp(false, Sex.FEMALE, level.getRandom());
+                she.life().setOwnSize(1.0F);
+                she.nestForTests(nest);
+                she.range = 20.0;
+                she.soarHeight = 12.0;
+                she.setCustomName(net.minecraft.network.chat.Component.literal("film-eagle"));
+                MartialEagleEntity he = MartialEagleTests.eagle(level, corner, 8.5, FEET, 8.5, foot, 0.0F);
+                he.led = true;
+                he.setNoGravity(false);
+                she.pairWith(he);
+                return null;
+            });
+        }
     }
 
     /** A grown eagle of this sex in the air at x, y, z (relative), its tree's foot its home, its nest this one. */
@@ -84,13 +112,7 @@ public class EagleNestTests {
 
     /** A real grown umbrella thorn at x, z (relative) on the field, and its nest (lined, empty) put in its fork. */
     private static BlockPos[] treeWithNest(GameTestHelper helper, int x, int z) {
-        ServerLevel level = helper.getLevel();
-        BlockPos foot = helper.absolutePos(new BlockPos(x, FEET, z));
-        TreePlacer.Placed tree = TreePlacer.placed(TREE, TREE_SEED, 1.0, TreeStage.LIVING);
-        TreePlacer.place(level, tree, foot, tree.box(foot), Block.UPDATE_CLIENTS);
-        BlockPos nest = EagleNests.putEmpty(level, tree, foot, EagleNestBlock.LINED);
-        helper.assertTrue(nest != null, "the test tree has no place for a nest");
-        return new BlockPos[] {foot, nest};
+        return treeWithNest(helper, x, z, EagleNestBlock.LINED);
     }
 
     /** A bare snag 8 blocks tall at x, z (relative) with a lined nest on its top (open all round). */
@@ -121,6 +143,57 @@ public class EagleNestTests {
     }
 
     /**
+     * The ground sticks (2026-11-30 night, step 4): round a grown umbrella thorn new land lays 3 to 6 small dead sticks,
+     * out to past its crown's edge, and the tree drops more day by day, through its crown to the ground (never on its
+     * leaves); some lie under open sky (where an eagle can take one); a stick needs ground under it, breaks into a stick,
+     * and is termite food as much as a dry grass tuft (not rich: no feeding galleries or raids for it).
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void sticksLieRoundAGrownAcaciaAndAreTermiteFood(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MartialEagleTests.field(level, helper.absolutePos(BlockPos.ZERO), 0, 0, 64, 64);
+        BlockPos foot = helper.absolutePos(new BlockPos(32, FEET, 32));
+        TreePlacer.Placed tree = TreePlacer.placed(TREE, TREE_SEED, 1.0, TreeStage.LIVING);
+        TreePlacer.place(level, tree, foot, tree.box(foot), Block.UPDATE_CLIENTS);
+        double trunk = TreePlacer.kind(TREE).trunk().radius();
+        com.antcolonies.savanna.tree.GroundSticks.lay(level, TREE, 1.0, tree, foot,
+                net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(foot.offset(-40, -4, -40), foot.offset(40, 4, 40)),
+                (x, z) -> foot.getY(), trunk);
+        int laid = com.antcolonies.savanna.tree.GroundSticks.lyingRound(level, foot, tree);
+        helper.assertTrue(laid >= 3 && laid <= 6, laid + " sticks laid round the tree, not 3 to 6");
+        java.util.Random dice = new java.util.Random(7);
+        for (int i = 0; i < 10; i++) {
+            helper.assertTrue(com.antcolonies.savanna.tree.GroundSticks.drop(level, foot, tree, dice, trunk), "the tree dropped no stick on try " + i);
+        }
+        List<BlockPos> sticks = new java.util.ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(foot.offset(-40, -1, -40), foot.offset(40, 30, 40))) {
+            if (level.getBlockState(p).getBlock() instanceof com.antcolonies.savanna.block.EagleStickBlock) {
+                sticks.add(p.immutable());
+            }
+        }
+        helper.assertTrue(sticks.size() == laid + 10, sticks.size() + " sticks lie round it, not " + (laid + 10));
+        int open = 0;
+        for (BlockPos p : sticks) {
+            helper.assertTrue(p.getY() == foot.getY(), "a stick lies at " + p.toShortString() + ", not on the ground (" + foot.getY() + ")");
+            open += level.canSeeSky(p) ? 1 : 0;
+        }
+        helper.assertTrue(open > 0, "no stick lies under open sky (an eagle could take none)");
+        BlockPos first = sticks.get(0);
+        level.setBlock(first.below(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(level.getBlockState(first).isAir(), "a stick with no ground under it stayed: " + level.getBlockState(first));
+        BlockPos second = sticks.get(1);
+        level.destroyBlock(second, true);
+        helper.assertTrue(!level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(second).inflate(1.5),
+                it -> it.getItem().is(net.minecraft.world.item.Items.STICK)).isEmpty(), "a broken stick dropped no stick");
+        var food = com.antcolonies.species.SpeciesProfiles.get(com.antcolonies.savanna.SavannaSpecies.MACROTERMES).food();
+        var plant = food.plantFor(level.getBlockState(sticks.get(2)));
+        var tuft = food.plantFor(SavannaBlocks.DRY_GRASS.get().defaultBlockState());
+        helper.assertTrue(plant != null && plant.pieces() == tuft.pieces() && !plant.rich(),
+                "a stick is not small termite food like a dry grass tuft: " + plant);
+        helper.succeed();
+    }
+
+    /**
      * Laying (9:00): a pair whose wait is over, both in the air 20 blocks off a real umbrella thorn; she keeps to her empty
      * lined nest in its fork, comes in under the crown along its open side (never in a block, the crown's leaves
      * included), lands on it, lays one egg there (low in the lined cup) and sits on it (2026-11-30 evening); both have
@@ -136,6 +209,8 @@ public class EagleNestTests {
         MartialEagleEntity she = eagle(helper, 32.5, nestY + 14.0, 12.5, foot, nest, Sex.FEMALE);
         MartialEagleEntity he = eagle(helper, 12.5, nestY + 14.0, 32.5, foot, nest, Sex.MALE);
         she.pairWith(he);
+        she.relinedForTests(true);                          // (her fresh lining brought: the relining is its own test)
+        he.toppedUpForTests(true);
         String[] bad = {""};
         int[] landedAt = {-1}, laidAt = {-1};
         helper.onEachTick(() -> {
@@ -396,6 +471,7 @@ public class EagleNestTests {
             parent.nestForTests(nest);
         }
         mother.pairWith(father);
+        mother.relinedForTests(true);                       // (ready to lay but for her young at home)
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         Vec3 far = helper.absoluteVec(new Vec3(32.5 + 40.0, FEET, 32.5));
         p.moveTo(far.x, far.y, far.z, 90.0F, 0.0F);
@@ -461,4 +537,202 @@ public class EagleNestTests {
                     leftAt[0], out[0], goneAt[0]);
         });
     }
+    /** A real grown umbrella thorn at x, z (relative) on the field, its nest built this far put in its fork. */
+    private static BlockPos[] treeWithNest(GameTestHelper helper, int x, int z, int build) {
+        ServerLevel level = helper.getLevel();
+        BlockPos foot = helper.absolutePos(new BlockPos(x, FEET, z));
+        TreePlacer.Placed tree = TreePlacer.placed(TREE, TREE_SEED, 1.0, TreeStage.LIVING);
+        TreePlacer.place(level, tree, foot, tree.box(foot), Block.UPDATE_CLIENTS);
+        BlockPos nest = EagleNests.putEmpty(level, tree, foot, build);
+        helper.assertTrue(nest != null, "the test tree has no place for a nest");
+        return new BlockPos[] {foot, nest};
+    }
+
+    /** Ground sticks out on the open field (relative x, z pairs), under the sky. */
+    private static List<BlockPos> sticksAt(GameTestHelper helper, int... xz) {
+        List<BlockPos> out = new java.util.ArrayList<>();
+        for (int i = 0; i + 1 < xz.length; i += 2) {
+            BlockPos at = helper.absolutePos(new BlockPos(xz[i], FEET, xz[i + 1]));
+            helper.getLevel().setBlock(at, com.antcolonies.savanna.block.EagleStickBlock.lying(SavannaBlocks.EAGLE_STICK.get(),
+                    com.antcolonies.savanna.block.EagleStickBlock.Look.values()[i / 2 % 4], net.minecraft.core.Direction.NORTH), Block.UPDATE_ALL);
+            out.add(at);
+        }
+        return out;
+    }
+
+    /** Dry grass tufts out on the open field (relative x, z pairs). */
+    private static List<BlockPos> tuftsAt(GameTestHelper helper, int... xz) {
+        List<BlockPos> out = new java.util.ArrayList<>();
+        for (int i = 0; i + 1 < xz.length; i += 2) {
+            BlockPos at = helper.absolutePos(new BlockPos(xz[i], FEET, xz[i + 1]));
+            helper.getLevel().setBlock(at, SavannaBlocks.DRY_GRASS.get().defaultBlockState(), Block.UPDATE_ALL);
+            out.add(at);
+        }
+        return out;
+    }
+
+    private static int build(ServerLevel level, BlockPos nest) {
+        BlockState s = level.getBlockState(nest);
+        return s.getBlock() instanceof EagleNestBlock ? s.getValue(EagleNestBlock.BUILD) : 0;
+    }
+
+    /** The building pair's range: its own field only (never another test's sticks or grass). */
+    static final double BUILD_RANGE = 34.0;
+
+    /**
+     * Building (9:00, 2026-11-30 night, step 5): a pair whose nest in a real umbrella thorn's fork is half built (step 10)
+     * fetch the next sticks from the open field, each a different step: drop down by one, pick it up (gone from the
+     * ground), fly home with it in the beak (never in a block, the crown's leaves included), and work it into the nest,
+     * which grows a step for each.
+     */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
+    public static void thePairBuildsTheirNestStickByStick(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        ServerLevel level = helper.getLevel();
+        MartialEagleTests.field(level, helper.absolutePos(BlockPos.ZERO), 0, 0, 64, 64);
+        BlockPos[] tree = treeWithNest(helper, 32, 32, 10);
+        BlockPos foot = tree[0], nest = tree[1];
+        List<BlockPos> sticks = sticksAt(helper, 10, 10, 54, 10, 10, 54, 54, 54, 32, 6, 6, 32);
+        int nestY = nest.getY() - helper.absolutePos(BlockPos.ZERO).getY();
+        MartialEagleEntity she = eagle(helper, 32.5, nestY + 14.0, 12.5, foot, nest, Sex.FEMALE);
+        MartialEagleEntity he = eagle(helper, 12.5, nestY + 14.0, 32.5, foot, nest, Sex.MALE);
+        she.pairWith(he);
+        for (MartialEagleEntity e : List.of(she, he)) {
+            e.range = BUILD_RANGE;
+        }
+        String[] bad = {""};
+        boolean[] gathered = {false}, carried = {false}, placed = {false}, both = {false};
+        java.util.Set<Integer> claims = new java.util.HashSet<>();
+        helper.onEachTick(() -> {
+            for (MartialEagleEntity e : List.of(she, he)) {
+                if (bad[0].isEmpty() && e.airborne() && inBlock(e)) {
+                    bad[0] = "in a block at t" + helper.getTick() + " (" + blocksIn(e) + "): " + e.about() + ", nest " + nest.toShortString();
+                }
+                gathered[0] |= e.doing() == MartialEagleEntity.STICK_GATHER;
+                carried[0] |= e.airborne() && e.load() != MartialEagleEntity.LOAD_NONE && !e.carriesGrass()
+                        && e.doing() == MartialEagleEntity.CARRY_STICK;
+                placed[0] |= e.doing() == MartialEagleEntity.PLACE_STICK;
+                if (e.claimForTests() > 0) {
+                    claims.add(e.claimForTests());
+                }
+            }
+            both[0] |= she.claimForTests() > 0 && he.claimForTests() > 0 && she.claimForTests() != he.claimForTests();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(bad[0].isEmpty(), "a bird flew " + bad[0]);
+            helper.assertTrue(build(level, nest) >= 12, "the nest is at step " + build(level, nest) + ", not 12: " + she.about() + " / " + he.about());
+            long left = sticks.stream().filter(p -> level.getBlockState(p).getBlock() instanceof com.antcolonies.savanna.block.EagleStickBlock).count();
+            helper.assertTrue(left <= sticks.size() - 2, (sticks.size() - left) + " sticks taken off the field, not 2 or more");
+            helper.assertTrue(gathered[0] && carried[0] && placed[0], "no pick-up, carry home and placing seen (" + gathered[0] + ", "
+                    + carried[0] + ", " + placed[0] + ")");
+            helper.assertTrue(both[0], "the pair never fetched two steps at once (claims " + claims + ")");
+            SavannaMod.LOGGER.info("[eagle] building: nest at step {} at t{}, claims {}", build(level, nest), helper.getTick(), claims);
+        });
+    }
+
+    /**
+     * The down (9:00): her nest at step 26 (its grass in), she comes home to it, preens, and her down goes into the lining
+     * (step 27) with no trip; he fetches nothing for it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void sheAddsHerDownToTheLiningAfterPreening(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        ServerLevel level = helper.getLevel();
+        MartialEagleTests.field(level, helper.absolutePos(BlockPos.ZERO), 0, 0, 64, 64);
+        BlockPos[] tree = treeWithNest(helper, 32, 32, 26);
+        BlockPos foot = tree[0], nest = tree[1];
+        int nestY = nest.getY() - helper.absolutePos(BlockPos.ZERO).getY();
+        MartialEagleEntity she = eagle(helper, 32.5, nestY + 14.0, 12.5, foot, nest, Sex.FEMALE);
+        MartialEagleEntity he = eagle(helper, 12.5, nestY + 14.0, 32.5, foot, nest, Sex.MALE);
+        she.pairWith(he);
+        for (MartialEagleEntity e : List.of(she, he)) {
+            e.range = BUILD_RANGE;
+        }
+        boolean[] preenedOnNest = {false}, heFetched = {false};
+        helper.onEachTick(() -> {
+            preenedOnNest[0] |= she.doing() == MartialEagleEntity.PERCH_PREEN && she.position().distanceTo(Vec3.atBottomCenterOf(nest)) < 1.0;
+            heFetched[0] |= he.claimForTests() != 0;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(build(level, nest) == 27, "the nest is at step " + build(level, nest) + ", not 27: " + she.about());
+            helper.assertTrue(preenedOnNest[0], "the down went in without her preening on the nest");
+            helper.assertTrue(!heFetched[0], "he went for a load for the down");
+        });
+    }
+
+    /**
+     * Before her egg (9:00): a lined nest, empty, her wait over; she fetches one fresh tuft of dry grass (plucked: the
+     * tuft cut back to green, nothing new drawn in the nest), he brings the nest's next step (a stick: step 29), and only
+     * then she lays.
+     */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
+    public static void sheLinesTheNestAndHeTopsItUpBeforeHerEgg(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        ServerLevel level = helper.getLevel();
+        MartialEagleTests.field(level, helper.absolutePos(BlockPos.ZERO), 0, 0, 64, 64);
+        BlockPos[] tree = treeWithNest(helper, 32, 32, EagleNestBlock.LINED);
+        BlockPos foot = tree[0], nest = tree[1];
+        List<BlockPos> tufts = tuftsAt(helper, 12, 12, 52, 52);
+        sticksAt(helper, 52, 12, 12, 52);
+        int nestY = nest.getY() - helper.absolutePos(BlockPos.ZERO).getY();
+        MartialEagleEntity she = eagle(helper, 32.5, nestY + 14.0, 12.5, foot, nest, Sex.FEMALE);
+        MartialEagleEntity he = eagle(helper, 12.5, nestY + 14.0, 32.5, foot, nest, Sex.MALE);
+        she.pairWith(he);
+        for (MartialEagleEntity e : List.of(she, he)) {
+            e.range = BUILD_RANGE;
+        }
+        int[] toppedAt = {-1}, laidAt = {-1}, plucked = {-1};
+        boolean[] grassHome = {false};
+        helper.onEachTick(() -> {
+            int t = (int) helper.getTick();
+            if (plucked[0] < 0 && tufts.stream().anyMatch(p -> level.getBlockState(p).is(SavannaBlocks.DRY_GRASS.get())
+                    && level.getBlockState(p).getValue(com.antcolonies.savanna.block.DryGrassBlock.GROWTH) == com.antcolonies.savanna.block.DryGrassBlock.Growth.GREEN)) {
+                plucked[0] = t;
+            }
+            grassHome[0] |= she.doing() == MartialEagleEntity.PLACE_GRASS;
+            if (toppedAt[0] < 0 && build(level, nest) == EagleNestBlock.LINED + 1) {
+                toppedAt[0] = t;
+            }
+            if (laidAt[0] < 0 && EagleEggBlock.egg(level, nest)) {
+                laidAt[0] = t;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(plucked[0] > 0, "she plucked no tuft (none cut back to green): " + she.about());
+            helper.assertTrue(grassHome[0], "she never worked a tuft into the nest: " + she.about());
+            helper.assertTrue(toppedAt[0] > 0, "he never brought step 29: " + he.about());
+            helper.assertTrue(laidAt[0] > 0 && laidAt[0] > toppedAt[0], "no egg laid after the lining and his top-up (topped up t"
+                    + toppedAt[0] + ", laid t" + laidAt[0] + "): " + she.about());
+            SavannaMod.LOGGER.info("[eagle] before her egg: plucked t{}, topped up t{}, laid t{}", plucked[0], toppedAt[0], laidAt[0]);
+        });
+    }
+
+    /**
+     * A broken nest (9:00): a player breaks the half-built nest out of its fork (sticks drop); the pair keeps its place
+     * and builds it again from step 1 with sticks from the field.
+     */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
+    public static void aBrokenNestIsBuiltAgainInItsFork(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        ServerLevel level = helper.getLevel();
+        MartialEagleTests.field(level, helper.absolutePos(BlockPos.ZERO), 0, 0, 64, 64);
+        BlockPos[] tree = treeWithNest(helper, 32, 32, 6);
+        BlockPos foot = tree[0], nest = tree[1];
+        sticksAt(helper, 10, 10, 54, 10, 10, 54, 54, 54);
+        level.destroyBlock(nest, true);
+        helper.assertTrue(!level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(nest).inflate(2.0),
+                it -> it.getItem().is(net.minecraft.world.item.Items.STICK)).isEmpty(), "the broken nest dropped no sticks");
+        int nestY = nest.getY() - helper.absolutePos(BlockPos.ZERO).getY();
+        MartialEagleEntity she = eagle(helper, 32.5, nestY + 14.0, 12.5, foot, nest, Sex.FEMALE);
+        MartialEagleEntity he = eagle(helper, 12.5, nestY + 14.0, 32.5, foot, nest, Sex.MALE);
+        she.pairWith(he);
+        for (MartialEagleEntity e : List.of(she, he)) {
+            e.range = BUILD_RANGE;
+        }
+        helper.succeedWhen(() -> {
+            helper.assertTrue(build(level, nest) >= 1, "no nest built again in its place: " + level.getBlockState(nest) + ", " + she.about());
+            helper.assertTrue(nest.equals(she.nestForTests()) && nest.equals(he.nestForTests()), "the pair gave up its nest's place");
+        });
+    }
+
 }
