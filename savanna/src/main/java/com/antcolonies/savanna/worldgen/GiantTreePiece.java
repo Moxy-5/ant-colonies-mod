@@ -157,7 +157,8 @@ public class GiantTreePiece extends StructurePiece {
     }
 
     private void putDown(WorldGenLevel level, ChunkGenerator generator, BoundingBox box) {
-        TreePlacer.Placed litter = newLandLitter(pick, foot, ground(level, generator));
+        TreePlacer.Ground land = ground(level, generator);
+        TreePlacer.Placed litter = newLandLitter(pick, foot, land);
         if (fallenYoung(pick)) {
             TreePlacer.place(level, litter, foot, box, Block.UPDATE_CLIENTS);
             return; // only dead wood: nothing for the tree book
@@ -168,6 +169,11 @@ public class GiantTreePiece extends StructurePiece {
         }
         TreePlacer.place(level, tree, foot, box, Block.UPDATE_CLIENTS);
         TreePlacer.place(level, litter, foot, box, Block.UPDATE_CLIENTS);
+        if (pick.stage() == com.antcolonies.savanna.tree.TreeStage.LIVING && tree.lying() == null) {
+            // a grown acacia's small dead sticks round it (2026-11-30 night)
+            com.antcolonies.savanna.tree.GroundSticks.lay(level, pick.kind(), pick.age(), tree, foot, box, land,
+                    TreePlacer.kind(pick.kind()).trunk().radius());
+        }
         // One giant tree in four has a martial eagle (laid with the land, kept for good; 2026-11-29); a living one a nest
         // in its fork and a pair (2026-11-30).
         BlockPos nest = EagleNests.lay(level, pick, tree, foot, box);

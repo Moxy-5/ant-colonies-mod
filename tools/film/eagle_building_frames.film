@@ -1,0 +1,163 @@
+# The martial eagle building her nest (2026-11-30 night, Neon's clips; CLAUDE.md's hard rule: every clip filmed in the
+# real game, frozen and stepped, from three sides). First each building clip on a still eagle named film:<clip>, holding
+# its load where the clip holds one (Load: 1 the forked stick, 5 the dry grass tuft): picking up a stick and plucking a
+# tuft beside it on the ground (as the game stands her: beside a stick's middle, short of a tuft's), flying with each, and working each
+# into a half-built nest on a post. Then, with her own mind on (EagleNestTests' scenes eagle_build_stick and
+# eagle_build_grass: a snag at 32 32, its nest at -53, the load 10 blocks east), a whole trip a picture every 2 ticks:
+# down to it, the pick-up, flying home with it, the placing; recorded (record on 1 all) for the replay tools.
+#   ./gradlew runFilm -PfilmScene=tools/film/eagle_building_frames.film   pictures in run-film/screenshots/<scene>/
+scene eagle_building_frames
+cmd time set noon
+cmd weather clear
+cmd effect give @s minecraft:night_vision infinite 0 true
+cmd kill @e[type=!player]
+cmd fill 36 -61 -14 62 -40 14 minecraft:air
+cmd fill 36 -62 -14 62 -62 14 minecraft:grass_block
+lens 50
+wait 40
+cam side 0 0.4 -3.6
+cam three 2.6 1.8 -2.6
+cam front 3.6 0.4 0
+# the pick-up: beside the stick's middle, square onto its long side (lying north-south), her beak's reach (0.48) west
+# of it, facing east, as the game stands her
+cmd setblock 48 -61 0 antcolonies:eagle_stick[variant=fork,facing=east]
+cmd summon antcolonies:martial_eagle 48.02 -61 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,Rotation:[-90f,0f],CustomName:'"film:stick_gather"'}
+aim film:stick_gather
+cmd tp @s 50.0 -59.5 -2.5 facing 47.5 -60.5 0.5
+wait 20
+cmd tick freeze
+burst stick_gather 14 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 47.5 -250 0.5
+wait 20
+cmd kill @e[type=antcolonies:martial_eagle]
+cmd setblock 48 -61 0 minecraft:air
+wait 30
+# the pluck: a dry tuft's middle her beak's reach (0.48) east of her
+cmd setblock 48 -61 0 antcolonies:dry_grass
+cmd summon antcolonies:martial_eagle 48.02 -61 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,Rotation:[-90f,0f],CustomName:'"film:grass_gather"'}
+aim film:grass_gather
+cmd tp @s 50.0 -59.5 -2.5 facing 47.5 -60.5 0.5
+wait 20
+cmd tick freeze
+burst grass_gather 14 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 47.5 -250 0.5
+wait 20
+cmd kill @e[type=antcolonies:martial_eagle]
+cmd setblock 48 -61 0 minecraft:air
+wait 30
+# flying home with each, in the air
+cmd summon antcolonies:martial_eagle 47.5 -52 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],Load:1b,CustomName:'"film:fly_carry_stick"'}
+aim film:fly_carry_stick
+cmd tp @s 50.0 -51.0 -2.5 facing 47.5 -52.0 0.5
+wait 20
+cmd tick freeze
+burst fly_carry_stick 12 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 47.5 -250 0.5
+wait 20
+cmd kill @e[type=antcolonies:martial_eagle]
+wait 30
+cmd summon antcolonies:martial_eagle 47.5 -52 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],Load:5b,CustomName:'"film:fly_carry_grass"'}
+aim film:fly_carry_grass
+cmd tp @s 50.0 -51.0 -2.5 facing 47.5 -52.0 0.5
+wait 20
+cmd tick freeze
+burst fly_carry_grass 12 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 47.5 -250 0.5
+wait 20
+cmd kill @e[type=antcolonies:martial_eagle]
+wait 30
+# working each into a half-built nest on a post
+cmd fill 47 -61 0 47 -58 0 minecraft:oak_log
+cmd setblock 47 -57 0 antcolonies:eagle_eyrie[build=12]
+cmd summon antcolonies:martial_eagle 47.5 -56.6 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],Load:1b,CustomName:'"film:nest_place_stick"'}
+aim film:nest_place_stick
+cmd tp @s 50.0 -55.0 -2.5 facing 47.5 -56.0 0.5
+wait 20
+cmd tick freeze
+burst nest_place_stick 14 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 47.5 -250 0.5
+wait 20
+cmd kill @e[type=antcolonies:martial_eagle]
+wait 30
+cmd setblock 47 -57 0 antcolonies:eagle_eyrie[build=25]
+cmd summon antcolonies:martial_eagle 47.5 -56.4 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],Load:5b,CustomName:'"film:nest_place_grass"'}
+aim film:nest_place_grass
+cmd tp @s 50.0 -55.0 -2.5 facing 47.5 -56.0 0.5
+wait 20
+cmd tick freeze
+burst nest_place_grass 12 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 47.5 -250 0.5
+wait 20
+cmd kill @e[type=antcolonies:martial_eagle]
+wait 30
+cam off
+aim off
+# --- with her own mind on: a stick trip
+scene eagle_building_stick_live
+cmd time set 3000
+cmd weather clear
+cmd kill @e[type=!player]
+# (cleared in slices: one fill takes 32,768 blocks at most, and a bigger one does nothing)
+cmd fill 0 -61 0 64 -55 64 minecraft:air
+cmd fill 0 -54 0 64 -48 64 minecraft:air
+cmd fill 0 -47 0 64 -41 64 minecraft:air
+lens 50
+cmd tp @s 40.0 -54.0 24.0 facing 38.0 -58.0 32.5
+wait 20
+record on 1 all
+cmd tick freeze
+stage eagle_build_stick 0 -63 0
+cmd tick unfreeze
+until doing=stick_gather,name=film-eagle 600 freeze
+aim film-eagle
+cam side 0 0.4 -3.6
+cam three 2.6 1.8 -2.6
+cam front 3.6 0.4 0
+burst stick_live_gather 30 2
+cmd tick unfreeze
+until doing=fly_carry_stick,name=film-eagle 200 freeze
+burst stick_live_carry 16 2
+cmd tick unfreeze
+until doing=nest_place_stick,name=film-eagle 600 freeze
+burst stick_live_place 30 2
+cam off
+aim off
+cmd tick unfreeze
+record off
+# --- with her own mind on: a dry grass trip
+scene eagle_building_grass_live
+cmd time set 3000
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 0 -61 0 64 -55 64 minecraft:air
+cmd fill 0 -54 0 64 -48 64 minecraft:air
+cmd fill 0 -47 0 64 -41 64 minecraft:air
+lens 50
+cmd tp @s 40.0 -54.0 24.0 facing 38.0 -58.0 32.5
+wait 20
+record on 1 all
+cmd tick freeze
+stage eagle_build_grass 0 -63 0
+cmd tick unfreeze
+until doing=grass_gather,name=film-eagle 600 freeze
+aim film-eagle
+cam side 0 0.4 -3.6
+cam three 2.6 1.8 -2.6
+cam front 3.6 0.4 0
+burst grass_live_gather 26 2
+cmd tick unfreeze
+until doing=fly_carry_grass,name=film-eagle 200 freeze
+burst grass_live_carry 16 2
+cmd tick unfreeze
+until doing=nest_place_grass,name=film-eagle 600 freeze
+burst grass_live_place 24 2
+cam off
+aim off
+cmd tick unfreeze
+record off

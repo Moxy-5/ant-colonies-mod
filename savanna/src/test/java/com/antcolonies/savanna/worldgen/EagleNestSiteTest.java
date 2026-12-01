@@ -57,4 +57,27 @@ class EagleNestSiteTest {
         }
         System.out.println("eagle nest places: " + report);
     }
+
+    /**
+     * New land's nests (2026-11-30 night, step 5): about one in four is still being built (step 4 to 24, nothing in it
+     * yet: its pair will be seen fetching sticks), the rest lined (or old); a lined one holds an egg, a chick or nothing.
+     */
+    @Test
+    void aboutOneNestInFourIsStillBeingBuilt() {
+        int building = 0, n = 4000;
+        for (int i = 0; i < n; i++) {
+            BlockPos foot = new BlockPos(i * 37 - 70000, 64, (i * 7919) % 50000);
+            int b = EagleNests.build(foot);
+            if (b < com.antcolonies.savanna.block.EagleNestBlock.LINED) {
+                building++;
+                assertTrue(b >= EagleNests.BUILDING_FROM && b <= EagleNests.BUILDING_TO, "a half-built nest at step " + b);
+                assertTrue(EagleNests.holds(foot) == EagleNests.Holds.NOTHING, "a half-built nest holds an egg or chick");
+            } else {
+                assertTrue(b == com.antcolonies.savanna.block.EagleNestBlock.LINED || b == com.antcolonies.savanna.block.EagleNestBlock.OLD,
+                        "a built nest at step " + b);
+            }
+        }
+        double share = building / (double) n;
+        assertTrue(share > 0.21 && share < 0.29, "half-built nests " + share + " of new land's, not about a quarter");
+    }
 }

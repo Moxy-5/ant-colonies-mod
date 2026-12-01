@@ -63,16 +63,26 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
      * nose up ({@link #CLIMB}), glides fast and tucked between thermals and home ({@link #GLIDE_FAST}), and soaring level it
      * now and then looks down for prey, flaps twice, rides out a gust or calls (the four glide one-shots). Sitting on her
      * egg (2026-11-30 evening, Neon's clips): she sits down on it ({@link #SIT_DOWN}), broods ({@link #INCUBATE}), turns
-     * it now and then ({@link #EGG_TURN}) and stands up off it ({@link #STAND_UP}).
+     * it now and then ({@link #EGG_TURN}) and stands up off it ({@link #STAND_UP}). Building (2026-11-30 night, Neon's
+     * clips): it picks up a stick ({@link #STICK_GATHER}) or plucks a dry grass tuft ({@link #GRASS_GATHER}), flies home
+     * with it in its beak ({@link #CARRY_STICK}, {@link #CARRY_GRASS}) and works it into its nest ({@link #PLACE_STICK},
+     * {@link #PLACE_GRASS}).
      */
     public static final byte PERCH = 0, PERCH_ALERT = 1, PERCH_CALL = 2, PERCH_PREEN = 3, PERCH_ROUSE = 4, TAKEOFF = 5,
             FLAP = 6, SOAR = 7, BANK_LEFT = 8, BANK_RIGHT = 9, STOOP = 10, STRIKE = 11, LAND = 12, STAND = 13, MANTLE = 14,
             FEED = 15, LIFT_OFF = 16, CLIMB = 17, GLIDE_FAST = 18, GLIDE_SCAN = 19, GLIDE_FLAP = 20, GLIDE_GUST = 21,
-            GLIDE_CALL = 22, SIT_DOWN = 23, INCUBATE = 24, EGG_TURN = 25, STAND_UP = 26;
+            GLIDE_CALL = 22, SIT_DOWN = 23, INCUBATE = 24, EGG_TURN = 25, STAND_UP = 26, STICK_GATHER = 27, CARRY_STICK = 28,
+            PLACE_STICK = 29, GRASS_GATHER = 30, CARRY_GRASS = 31, PLACE_GRASS = 32;
     static final String[] DOING_CLIPS = {"perch_idle", "perch_alert", "perch_call", "perch_preen", "perch_rouse", "takeoff",
             "fly_flap", "soar_glide", "bank_left", "bank_right", "stoop_dive", "stoop_strike", "land_flare", "idle", "mantle",
             "mantle_feed", "mantle_takeoff", "fly_climb", "glide_fast", "glide_scan", "glide_flap_burst", "glide_gust",
-            "glide_call", "nest_sit_down", "nest_incubate", "nest_egg_turn", "nest_stand_up"};
+            "glide_call", "nest_sit_down", "nest_incubate", "nest_egg_turn", "nest_stand_up", "stick_gather", "fly_carry_stick",
+            "nest_place_stick", "grass_gather", "fly_carry_grass", "nest_place_grass"};
+    /**
+     * What it carries in its beak (synced; drawn by {@code client/MartialEagleRenderer}): nothing, a stick of one of the
+     * ground sticks' four looks ({@code block/EagleStickBlock}), or a dry grass tuft.
+     */
+    public static final byte LOAD_NONE = 0, LOAD_FORK = 1, LOAD_THORN = 2, LOAD_GREEN = 3, LOAD_SCATTER = 4, LOAD_GRASS = 5;
 
     /** The model is drawn at half its size (the card: 1.25 blocks tall perched at 0.5). */
     public static final float MODEL_SCALE = 0.5F;
@@ -85,6 +95,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     private static final EntityDataAccessor<Integer> DATA_DOING_ID = SynchedEntityData.defineId(MartialEagleEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(MartialEagleEntity.class);
     private static final EntityDataAccessor<CompoundTag> DATA_DUET = SynchedEntityData.defineId(MartialEagleEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<Byte> DATA_LOAD = SynchedEntityData.defineId(MartialEagleEntity.class, EntityDataSerializers.BYTE);
 
     /** Its duets (the swoop on the scrub hare), read from its own table; the hare plays its part from the same one. */
     public static final Duets DUETS = Duets.of(MartialEagleEntity.class, SavannaMod.MODID, "martial_eagle");
@@ -120,6 +131,12 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     @Nullable
     java.util.UUID mate;
     boolean leaving;
+    /**
+     * Before each egg (2026-11-30 night): whether she has brought her fresh load of dead grass to line the nest with, and
+     * whether he has brought the nest's next step (till 32: a nest grows deeper over the years). Both start again when
+     * she lays.
+     */
+    boolean relined, toppedUp;
     /** A fledgling's range is this far off its nest (blocks), the way it happens to go. */
     static final double LEAVE_FAR = 400.0;
     /**
@@ -173,6 +190,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         AnimalLife.define(builder, DATA_LIFE);
         builder.define(DATA_DOING, PERCH);
         builder.define(DATA_DOING_ID, 0);
+        builder.define(DATA_LOAD, LOAD_NONE);
         Duets.Player.define(builder, DATA_DUET);
     }
 
@@ -239,7 +257,26 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     }
 
     static boolean perchedDoing(byte d) {
-        return d <= PERCH_ROUSE || d >= SIT_DOWN && d <= STAND_UP;
+        return d <= PERCH_ROUSE || d >= SIT_DOWN && d <= STAND_UP || placingDoing(d);
+    }
+
+    /** Whether it is working a stick or a tuft into its nest. */
+    static boolean placingDoing(byte d) {
+        return d == PLACE_STICK || d == PLACE_GRASS;
+    }
+
+    /** What it carries in its beak ({@link #LOAD_NONE} and the rest; both sides). */
+    public byte load() {
+        return entityData.get(DATA_LOAD);
+    }
+
+    void setLoad(byte load) {
+        entityData.set(DATA_LOAD, load);
+    }
+
+    /** Whether it carries a dry grass tuft (else a stick, if anything). */
+    public boolean carriesGrass() {
+        return load() == LOAD_GRASS;
     }
 
     /** Whether it is sitting on its egg (sitting down, brooding or turning it; standing up is not sitting). */
@@ -441,6 +478,11 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         if (leaving) {
             tag.putBoolean("Leaving", true);
         }
+        if (load() != LOAD_NONE) {
+            tag.putByte("Load", load());
+        }
+        tag.putBoolean("Relined", relined);
+        tag.putBoolean("ToppedUp", toppedUp);
     }
 
     @Override
@@ -456,6 +498,9 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         nest = NbtUtils.readBlockPos(tag, "Nest").orElse(null);
         mate = tag.hasUUID("Mate") ? tag.getUUID("Mate") : null;
         leaving = tag.getBoolean("Leaving");
+        setLoad(tag.getByte("Load"));
+        relined = tag.getBoolean("Relined");
+        toppedUp = tag.getBoolean("ToppedUp");
         life.apply();
     }
 
@@ -468,6 +513,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         out.put("perch", perch == null ? "" : perch.toShortString());
         Duets.Duet playing = duet.duet();
         out.put("duet", playing == null ? "none" : playing.name());
+        out.put("load", load());
         if (playing != null) {
             out.put("duet_tick", duet.clipTick());
         }
@@ -504,6 +550,21 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     @Nullable
     public BlockPos nestForTests() {
         return nest;
+    }
+
+    /** Her fresh lining brought (tests and films: so she lays without fetching one first). */
+    public void relinedForTests(boolean relined) {
+        this.relined = relined;
+    }
+
+    /** His top-up before this egg brought (tests). */
+    public void toppedUpForTests(boolean toppedUp) {
+        this.toppedUp = toppedUp;
+    }
+
+    /** The step of its nest it fetches a load for now (0 none, -1 her lining; tests). */
+    public int claimForTests() {
+        return mind.claim();
     }
 
     /** Whether it keeps to its nest now (a female with an egg or a chick there, or about to lay; tests). */

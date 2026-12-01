@@ -770,6 +770,7 @@ public class Forest extends SavedData {
         }
         long fromDay = t.lastDay;
         int lying = -1;     // the branches under its crown: counted once, at the first day that drops one (review R7-1)
+        int sticks = -1;    // the small sticks round an acacia (2026-11-30 night, GroundSticks): counted the same way
         while (t.lastDay < today) {
             t.lastDay++;
             if (t.dead()) {
@@ -806,6 +807,15 @@ public class Forest extends SavedData {
                     lying++;
                     shed++;
                     HeartRot.wound(t, t.lastDay, HeartRot.SHED_CHANCE, shedDice);
+                }
+            }
+            // and an acacia drops a small dead stick now and then (termite food, the eagles' nest sticks)
+            if (now != null && now.size() > 0 && GroundSticks.drops(t.kind) && shedDice.nextDouble() < GroundSticks.chance(t.age)) {
+                if (sticks < 0) {
+                    sticks = GroundSticks.lyingRound(level, t.foot, now);
+                }
+                if (sticks < GroundSticks.MOST_ROUND && GroundSticks.drop(level, t.foot, now, shedDice, t.treeKind().trunk().radius())) {
+                    sticks++;
                 }
             }
         }

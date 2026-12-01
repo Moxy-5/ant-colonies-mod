@@ -24,11 +24,17 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * New land's martial eagle nests (2026-11-30, {@code docs/plans/eagle-nest.md}): an eagle tree ({@link EagleHomes}) that
  * stands living gets a nest in its main fork, worked out from the tree's own blocks ({@link #site}) so every chunk the
  * tree crosses finds the same place; the chunk holding it puts it in, and each chunk clears the leaves in its part of
- * the bowl. Two in three are lined nests, one in three an old one built up over the years (my picks).
+ * the bowl. One in four is half built (its pair building it); of the rest two in three are lined nests, one in three an
+ * old one built up over the years (my picks).
  */
 public final class EagleNests {
     /** One nest in this many is an old one (built to {@link EagleNestBlock#OLD}). */
     static final int OLD_ONE_IN = 3;
+    /**
+     * One nest in this many is half built, between these steps (2026-11-30 night, my picks), so a player can find a pair
+     * building (otherwise building is seen only where a nest was broken).
+     */
+    static final int BUILDING_ONE_IN = 4, BUILDING_FROM = 4, BUILDING_TO = 24;
     /** The trunk is followed this far round its middle (blocks), and needs this many full wood blocks in a layer. */
     static final double TRUNK_REACH = 4.5;
     static final int TRUNK_LEAST = 2;
@@ -168,6 +174,9 @@ public final class EagleNests {
     enum Holds { EGG, CHICK, NOTHING }
 
     static Holds holds(BlockPos foot) {
+        if (build(foot) < EagleNestBlock.LINED) {
+            return Holds.NOTHING;                           // (a half-built nest: no egg yet)
+        }
         return Holds.values()[RandomSource.create(foot.asLong() ^ NEST_DICE ^ 0x5DEECE66DL).nextInt(3)];
     }
 
@@ -198,9 +207,14 @@ public final class EagleNests {
         }
     }
 
-    /** How far this giant tree's nest is built: an old one or a lined one. */
+    /** How far this giant tree's nest is built: half built, an old one or a lined one. */
     static int build(BlockPos foot) {
-        return RandomSource.create(foot.asLong() ^ NEST_DICE).nextInt(OLD_ONE_IN) == 0 ? EagleNestBlock.OLD : EagleNestBlock.LINED;
+        RandomSource dice = RandomSource.create(foot.asLong() ^ NEST_DICE);
+        boolean old = dice.nextInt(OLD_ONE_IN) == 0;
+        if (dice.nextInt(BUILDING_ONE_IN) == 0) {
+            return BUILDING_FROM + dice.nextInt(BUILDING_TO - BUILDING_FROM + 1);
+        }
+        return old ? EagleNestBlock.OLD : EagleNestBlock.LINED;
     }
 
     /**
