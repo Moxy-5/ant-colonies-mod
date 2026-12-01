@@ -121,6 +121,13 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     /** A fledgling's range is this far off its nest (blocks), the way it happens to go. */
     static final double LEAVE_FAR = 400.0;
     /**
+     * The pale young eagle (stage 3, 2026-11-30 evening; Neon's juvenile coat): a fledged chick is a teen of its life
+     * file, and stays round its nest tree this long (3 days, my pick; real ones stay weeks) before it leaves for good;
+     * meanwhile its range and soaring height are these (short practice flights round its tree; my picks).
+     */
+    public static final int HOME_TICKS = 3 * 24000;
+    static final double YOUNG_RANGE = 24.0, YOUNG_SOAR = 14.0;
+    /**
      * Led by a game test or the film camera ("Led:1b"): its mind is off, so only what it is sent to do moves it.
      */
     public boolean led;
@@ -285,6 +292,9 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
             return;
         }
         fallDistance = 0.0F;
+        if (youngAtHome() && life.age() >= HOME_TICKS) {
+            leaveHome();                                    // its days at home are over
+        }
         mind.tick(played);
     }
 
@@ -489,6 +499,16 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         return leaving;
     }
 
+    /** Whether it is a pale young eagle (a teen of its life: a fledged chick; both sides, for its coat). */
+    public boolean young() {
+        return life.stage() == com.antcolonies.animal.LifeStage.TEEN;
+    }
+
+    /** Whether it is a young eagle still at home: round its nest tree, roosting on its nest. */
+    boolean youngAtHome() {
+        return young() && !leaving && nest != null;
+    }
+
     /** The pair: each the other's mate, for good. */
     public void pairWith(MartialEagleEntity other) {
         mate = other.getUUID();
@@ -506,9 +526,10 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     }
 
     /**
-     * A grown chick fledges (2026-11-30): it becomes a martial eagle of its sex where it stands, which takes off and flies
-     * off far ({@link #LEAVE_FAR}) the way it happens to go, for a range of its own; not kept (gone once no one is near),
-     * so eagles never pile up round a nest. (The pale juvenile's coat waits for Neon: it wears the grown coat.)
+     * A grown chick fledges (2026-11-30; the pale young eagle 2026-11-30 evening): it becomes a young martial eagle of its
+     * sex where it stands (a teen of its life: Neon's juvenile coat, 0.84 of its grown size), which stays round its nest
+     * tree {@link #HOME_TICKS}: its nest its perch and roost, short practice flights round the tree, no hunting (its
+     * parents feed it unseen) and no breeding; then it leaves ({@link #leaveHome}). A chick with no nest left leaves at once.
      */
     static void fledge(net.minecraft.server.level.ServerLevel level, MartialEagleChickEntity chick) {
         MartialEagleEntity e = com.antcolonies.savanna.registry.SavannaEntities.MARTIAL_EAGLE.get().create(level);
@@ -518,12 +539,30 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         e.moveTo(chick.getX(), chick.getY(), chick.getZ(), chick.getYRot(), 0.0F);
         e.finalizeSpawn(level, level.getCurrentDifficultyAt(chick.blockPosition()), MobSpawnType.BREEDING, null);
         e.life.setUp(false, chick.life().sex(), level.getRandom());
-        double a = level.getRandom().nextDouble() * Math.PI * 2.0;
-        e.home = BlockPos.containing(chick.getX() + Math.cos(a) * LEAVE_FAR, chick.getY(), chick.getZ() + Math.sin(a) * LEAVE_FAR);
-        e.leaving = true;
-        e.nest = chick.nest;                            // (only to leave it along its open side)
+        e.life.setAge(0);                               // a teen: the pale young eagle
+        e.nest = chick.nest;
+        e.home = chick.nest != null ? chick.nest : chick.blockPosition();
+        e.range = YOUNG_RANGE;
+        e.soarHeight = YOUNG_SOAR;
+        if (chick.nest == null || !(level.getBlockState(chick.nest).getBlock() instanceof com.antcolonies.savanna.block.EagleNestBlock)) {
+            e.leaveHome();
+        }
         level.addFreshEntity(e);
         chick.discard();
+    }
+
+    /**
+     * A young eagle leaves home for good: off far ({@link #LEAVE_FAR}) the way it happens to go, for a range of its own;
+     * not kept (gone once no one is near, {@link #tick}), so eagles never pile up round a nest. Its nest is kept only to
+     * leave it along its open side.
+     */
+    void leaveHome() {
+        double a = getRandom().nextDouble() * Math.PI * 2.0;
+        home = BlockPos.containing(getX() + Math.cos(a) * LEAVE_FAR, getY(), getZ() + Math.sin(a) * LEAVE_FAR);
+        perch = null;
+        range = EagleMind.RANGE;
+        soarHeight = EagleMind.SOAR_HEIGHT;
+        leaving = true;
     }
 
     // --- sounds (vanilla ones, my picks: a whistled call, the rustle of big wings, a scream when hurt) ------------------

@@ -187,7 +187,10 @@ final class EagleMind {
             return;
         }
         BlockPos on = sitOn();
-        if (on != null && e.position().distanceTo(standOn(on)) < 0.3 && perchStands(e.level(), on)) {
+        // (on its nest: anywhere on it, a fledgling where its chick stood, set beside its middle)
+        double onIt = on != null && on.equals(e.nest) ? 1.5 : 0.3;
+        if (on != null && e.position().distanceTo(standOn(on)) < onIt && perchStands(e.level(), on)) {
+            e.flight.placeAt(standOn(on), e.getYRot());
             perch();
         } else if (e.onGround() && !e.isNoGravity()) {
             ground();
@@ -599,9 +602,9 @@ final class EagleMind {
 
     // --- the hunt ----------------------------------------------------------------------------------------------------------
 
-    /** Whether it hunts now: awake, not fed today, rested from its last try. */
+    /** Whether it hunts now: grown (a young eagle is fed by its parents, unseen), awake, not fed today, rested from its last try. */
     private boolean canHunt() {
-        return !roosting() && e.fedDay < e.day() && e.tickCount >= huntRest;
+        return !e.young() && !roosting() && e.fedDay < e.day() && e.tickCount >= huntRest;
     }
 
     /**
@@ -1008,10 +1011,10 @@ final class EagleMind {
     @Nullable
     private Vec3 staging;
 
-    /** What it lands on and stands on now: its nest while she keeps it, else its perch. */
+    /** What it lands on and stands on now: its nest while she keeps it or while it is a young eagle at home, else its perch. */
     @Nullable
     private BlockPos sitOn() {
-        return keepsNest() ? e.nest : e.perch;
+        return keepsNest() || e.youngAtHome() ? e.nest : e.perch;
     }
 
     /** Whether she keeps to her nest now: a female whose nest has her egg or chick in it, or who is about to lay (once a second). */
@@ -1030,7 +1033,7 @@ final class EagleMind {
 
     /**
      * Whether she would lay now: ready by her life file (its wait over, its season), her mate alive and near, her nest
-     * lined with nothing in it but old shells.
+     * lined with nothing in it but old shells, and her last young gone from home.
      */
     private boolean wantsToLay() {
         Level level = e.level();
@@ -1041,7 +1044,14 @@ final class EagleMind {
         BlockState over = level.getBlockState(e.nest.above());
         boolean empty = over.isAir() || over.getBlock() instanceof com.antcolonies.savanna.block.EagleEggBlock
                 && over.getValue(com.antcolonies.savanna.block.EagleEggBlock.LOOK) == com.antcolonies.savanna.block.EagleEggBlock.Look.HATCHED;
-        return empty && !chickIn() && e.mateNow() != null;
+        return empty && !chickIn() && e.mateNow() != null && !youngHome();
+    }
+
+    /** A young eagle of this nest still at home (round its tree within its range). */
+    private boolean youngHome() {
+        BlockPos n = e.nest;
+        return !e.level().getEntitiesOfClass(MartialEagleEntity.class, new AABB(n).inflate(RANGE),
+                o -> o != e && o.isAlive() && o.youngAtHome() && n.equals(o.nest)).isEmpty();
     }
 
     /** A chick in its nest. */

@@ -264,10 +264,12 @@ public class EagleNestTests {
 
     /**
      * Fledging (9:00): a brancher a little short of grown (its brancher look) in its nest in a real umbrella thorn's fork
-     * exercises its wings now and then; grown, it becomes a martial eagle of its sex that takes off from the nest at once,
-     * out under the crown along the nest's open side (never in a block), and flies off for good, gone once nobody is near.
+     * exercises its wings now and then; grown, it becomes a pale young eagle of its sex (a teen of its life, stage 3,
+     * 2026-11-30 evening) that stays at home on its nest, its mother not laying while it is there (she would otherwise:
+     * ready, her mate alive); its days at home over, it takes off from the nest out under the crown along the nest's open
+     * side (never in a block), flies off for good, gone once nobody is near, and its mother may lay again.
      */
-    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
+    @GameTest(template = "arena", timeoutTicks = 1700, skyAccess = true)
     public static void aBrancherFlapsAndFledgesIntoAnEagleThatLeaves(GameTestHelper helper) {
         TestClock.still(helper, 9.0);
         ServerLevel level = helper.getLevel();
@@ -275,13 +277,23 @@ public class EagleNestTests {
         BlockPos nest = treeWithNest(helper, 32, 32)[1];
         int grown = AnimalLives.get(SavannaEntities.MARTIAL_EAGLE_CHICK.get()).grownAge();
         MartialEagleChickEntity chick = MartialEagleChickEntity.setDown(level, nest, grown - 700, level.getRandom());
+        // its parents, held still on the ground at the field's edge (led: their minds off): she is ready to lay
+        MartialEagleEntity mother = MartialEagleTests.eagle(level, helper.absolutePos(BlockPos.ZERO), 4.5, FEET, 4.5, nest, 0.0F);
+        mother.life().setUp(false, Sex.FEMALE, level.getRandom());
+        MartialEagleEntity father = MartialEagleTests.eagle(level, helper.absolutePos(BlockPos.ZERO), 6.5, FEET, 4.5, nest, 0.0F);
+        for (MartialEagleEntity parent : List.of(mother, father)) {
+            parent.led = true;
+            parent.setNoGravity(false);
+            parent.nestForTests(nest);
+        }
+        mother.pairWith(father);
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         Vec3 far = helper.absoluteVec(new Vec3(32.5 + 40.0, FEET, 32.5));
         p.moveTo(far.x, far.y, far.z, 90.0F, 0.0F);
         Sex sex = chick.life().sex();
-        boolean[] flapped = {false};
+        boolean[] flapped = {false}, settled = {false}, heldBack = {false}, laysAgain = {false};
         MartialEagleEntity[] young = {null};
-        int[] fledgedAt = {-1}, goneAt = {-1};
+        int[] fledgedAt = {-1}, leftAt = {-1}, goneAt = {-1};
         double[] out = {0};
         String[] bad = {""};
         helper.onEachTick(() -> {
@@ -290,17 +302,33 @@ public class EagleNestTests {
             flapped[0] |= chick.isAlive() && chick.doing() == MartialEagleChickEntity.FLAP;
             if (young[0] == null && chick.isRemoved()) {
                 fledgedAt[0] = (int) t;
-                List<MartialEagleEntity> found = level.getEntitiesOfClass(MartialEagleEntity.class, new AABB(nest).inflate(4.0), MartialEagleEntity::leaving);
-                helper.assertTrue(found.size() == 1, found.size() + " eagles fledged from one chick");
+                List<MartialEagleEntity> found = level.getEntitiesOfClass(MartialEagleEntity.class, new AABB(nest).inflate(4.0), MartialEagleEntity::young);
+                helper.assertTrue(found.size() == 1, found.size() + " young eagles fledged from one chick");
                 young[0] = found.get(0);
             }
             MartialEagleEntity y = young[0];
-            if (y != null && bad[0].isEmpty() && !y.isRemoved() && y.airborne() && inBlock(y)) {
+            if (y == null) {
+                return;
+            }
+            if (bad[0].isEmpty() && !y.isRemoved() && y.airborne() && inBlock(y)) {
                 bad[0] = "in a block at t" + t + " (" + blocksIn(y) + "): " + y.about() + ", nest " + nest.toShortString();
             }
-            if (y != null && goneAt[0] < 0) {
+            if (t == fledgedAt[0] + 60) {
+                // at home: perched on its nest, not leaving; its mother, ready, does not lay while it is there
+                settled[0] = !y.leaving() && "PERCHED".equals(y.phaseForTests())
+                        && Math.hypot(y.getX() - nest.getX() - 0.5, y.getZ() - nest.getZ() - 0.5) < 0.6;
+                heldBack[0] = !mother.keepsNestForTests();
+                y.life().setAge(MartialEagleEntity.HOME_TICKS - 20);   // its days at home almost over
+            }
+            if (leftAt[0] < 0 && y.leaving()) {
+                leftAt[0] = (int) t;
+            }
+            if (leftAt[0] > 0 && goneAt[0] < 0) {
                 out[0] = Math.max(out[0], Math.hypot(y.getX() - nest.getX() - 0.5, y.getZ() - nest.getZ() - 0.5));
-                if (t == fledgedAt[0] + 200) {
+                if (t == leftAt[0] + 40) {
+                    laysAgain[0] = mother.keepsNestForTests();
+                }
+                if (t == leftAt[0] + 200) {
                     level.getServer().getPlayerList().remove(p);   // nobody near now: it goes
                 }
                 if (y.isRemoved()) {
@@ -313,10 +341,15 @@ public class EagleNestTests {
             helper.assertTrue(fledgedAt[0] > 0, "it never fledged: " + chick.about());
             helper.assertTrue(bad[0].isEmpty(), "the young eagle flew " + bad[0]);
             MartialEagleEntity y = young[0];
-            helper.assertTrue(y.life().sex() == sex && y.life().stage().grown(), "it fledged into a " + y.life().sex() + " " + y.life().stage());
+            helper.assertTrue(y.life().sex() == sex && y.young(), "it fledged into a " + y.life().sex() + " " + y.life().stage());
+            helper.assertTrue(settled[0], "the young eagle was not perched on its nest 3 s after fledging");
+            helper.assertTrue(heldBack[0], "its mother would lay with her young still at home");
+            helper.assertTrue(leftAt[0] > 0, "the young eagle never left home: " + y.about());
+            helper.assertTrue(laysAgain[0], "its mother would not lay with her young gone");
             helper.assertTrue(out[0] > 8.0, "the young eagle went only " + out[0] + " blocks from its nest in 10 s");
-            helper.assertTrue(goneAt[0] > fledgedAt[0] + 200, "the young eagle is still here with nobody near: " + y.about());
-            SavannaMod.LOGGER.info("[eagle] fledging: fledged at t{}, {} blocks off in 10 s, gone at t{}", fledgedAt[0], out[0], goneAt[0]);
+            helper.assertTrue(goneAt[0] > leftAt[0] + 200, "the young eagle is still here with nobody near: " + y.about());
+            SavannaMod.LOGGER.info("[eagle] fledging: fledged at t{}, left at t{}, {} blocks off in 10 s, gone at t{}", fledgedAt[0],
+                    leftAt[0], out[0], goneAt[0]);
         });
     }
 }
