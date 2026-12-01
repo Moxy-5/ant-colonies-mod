@@ -228,6 +228,12 @@ Done another way (2026-11-30): the look by Neon, the nest in today's trees with 
    is on it; she lays only once she has relined and he has brought his top-up; she stands beside a stick's middle,
    square onto it, and carries it across her beak as it lay (filmed: walked up its length she stood on its end); the
    load is drawn at half its ground size (at full size the stick block hid her head).
-6. **Food for the chick:** the male carrying hares home, her feeding the chick.
+6. **Food for the chick:** the male carrying hares home, her feeding the chick. Built 2026-12-01
+   (`claude/eagle-chick-food-b61303`, `EagleMind`'s food part). Changed from the plan: he brings 2 hares a day (then
+   hunts for himself) and is not fed by them; she eats from each as she feeds (fed for the day); she calls and gets off
+   the nest while he brings one in (two eagles and a chick do not fit in the cup) and comes back to feed; an eagle never
+   lands on its mate; the hare is drawn by its own renderer at his feet, its body's middle under them.
 7. **Checks:** `land` and `termitefood` tests, every new clip filmed frame by frame in the game (the animation rule), a
-   soak for the hares. A full run after steps 3 and 6.
+   soak for the hares. A full run after steps 3 and 6. Done 2026-12-01: the film `tools/film/eagle_chick_food_frames.film`;
+   the hare soak as a game test (`EagleNestTests.stressEagleHares`, run only when named): 1 hare in 8 days, far under the
+   guess of 2 more a day, so the hares are safe, but the eagles hardly ever hunt (BUGS 538, its own step).
