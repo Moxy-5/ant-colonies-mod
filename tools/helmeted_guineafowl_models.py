@@ -5,7 +5,7 @@ and many other things... I don't care about the model limit"). This one is built
 small cubes, a third of a model pixel each (48 a block), one texture pixel to a cube face. The side, front and back views
 of the sheet (references/inspiration/helmeted_guineafowl.png) were read onto that grid by colour, and the tables below are
 those readings, smoothed by hand: the trunk's runs in the side view row by row, its widths from the front view, and the
-head, beak, horn and wattles cube by cube. What the three looks over the picture found is in the brief
+head, beak and horn cube by cube. What the three looks over the picture found is in the brief
 (references/inspiration/helmeted_guineafowl.brief.md).
 
     python tools/helmeted_guineafowl_models.py                 bones, boxes, texture size, face clashes
@@ -24,7 +24,7 @@ How it is built:
   - the feathers lie in tiers like roof tiles: two of every three rows lose their outer cube, so each tier's lower edge
     stands out one cube, and a row of cream spots runs along every tier's edge, three cubes apart;
   - the head is a boxy rounded block, the black eyes set one cube into it in a thin pale ring; the hooked red beak, the
-    lower beak, the tall golden horn leaning back and the red wattles (the AI picture's fan of quills behind the head
+    lower beak and the tall golden horn leaning back (the AI picture's fan of quills behind the head and its red wattles
     taken off at the user's word, 2026-11-30);
   - the legs: the feathered thigh in the belly's skirt, a bare banded shank, three long toes forward and one back.
 """
@@ -418,15 +418,12 @@ def model(look=None):
         {"name": "jaw", "parent": "head", "pivot": at(0, 41, 7), "cubes": cubes(jaw)},
     ]
     for side, s in (("left", 1), ("right", -1)):
-        wattle = box(2 * V, 4 * V, 35 * V, 41 * V, zk(5.5), zk(7.5), "wattle", (0.0, 0.0, -12.0), (3 * V, 41 * V, zk(6.5)))
         leg = shank if s > 0 else flip(shank)
         foot = pad if s > 0 else flip(pad)
         bones += [
             {"name": f"wing_{side}", "parent": "body", "pivot": at(s * 3.0, 32, 20), "cubes": cubes(parts[f"wing_{side}"])},
             {"name": f"wing_{side}_tip", "parent": f"wing_{side}", "pivot": at(s * 3.7, 24, WING_TIP_K),
              "cubes": cubes(parts[f"wing_{side}_tip"])},
-            {"name": f"wattle_{side}", "parent": "head", "pivot": at(s * 1.0, 41, 6.5),
-             "cubes": [wattle if s > 0 else mirrored(wattle)]},
             {"name": f"thigh_{side}", "parent": "body", "pivot": at(s * lx, 14, 28.5), "cubes": cubes(parts[f"thigh_{side}"])},
             {"name": f"shank_{side}", "parent": f"thigh_{side}", "pivot": at(s * lx, 10, 28.5), "cubes": cubes(leg)},
             {"name": f"foot_{side}", "parent": f"shank_{side}", "pivot": at(s * lx, 2, 28.5),
@@ -446,7 +443,6 @@ NAPE = [(46, 42, 54), (58, 52, 66)]
 EYE_BLACK = (18, 16, 22)
 BEAK_C = [(140, 44, 36), (196, 72, 58), (226, 98, 80), (242, 124, 102), (250, 156, 132)]
 JAW_C = [(140, 46, 40), (168, 58, 50)]
-WATTLE_C = [(150, 34, 38), (186, 44, 46), (214, 60, 58)]
 CASQUE_C = {47: [(140, 64, 44), (160, 92, 54)], 48: [(160, 92, 54), (178, 120, 66)], 49: [(186, 134, 78), (172, 116, 64)],
             50: [(204, 154, 94), (184, 130, 74)], 51: [(220, 172, 108), (198, 146, 86)], 52: [(232, 188, 124), (212, 162, 98)],
             53: [(242, 206, 144), (228, 184, 120)]}
@@ -543,9 +539,6 @@ def paint(c, face, x, y, z):
 
 def paint_free(part, face, x, y, z, c):
     h = hash3(int(x * 3 + 50), int(y * 3 + 50), int(z * 3 + 50))
-    if part == "wattle":
-        top = y - c["origin"][1] > c["size"][1] * 0.6
-        return WATTLE_C[2] if (top and h < 0.7) else (WATTLE_C[1] if h < 0.7 else WATTLE_C[0])
     if part == "toe":
         return LEG[3] if face == "up" else (LEG[2] if h < 0.6 else LEG[1])
     if part == "toe_tip":
@@ -555,7 +548,7 @@ def paint_free(part, face, x, y, z, c):
 
 
 WORKSHOP_SHAPE = []
-WORKSHOP_PARTS = {"head": ["neck_upper", "head", "jaw", "wattle_left", "wattle_right"],
+WORKSHOP_PARTS = {"head": ["neck_upper", "head", "jaw"],
                   "neck": ["neck_lower"], "body": ["body"], "tail": ["tail"],
                   "wings": ["wing_left", "wing_left_tip", "wing_right", "wing_right_tip"],
                   "legs": [f"{p}_{s}" for p in ("thigh", "shank", "foot") for s in ("left", "right")]}
