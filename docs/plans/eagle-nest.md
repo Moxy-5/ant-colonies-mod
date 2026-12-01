@@ -1,5 +1,9 @@
 # The martial eagle's nest and egg (planning, started 2026-11-29)
 
+**2026-11-30 evening: the rest of its life planned from Neon's new clips** (the user: "Neon is finished", "no code yet
+lets just plan"). The plan is "Its life, from Neon's clips" and "Steps" below; the older sections are kept for their
+reasons, and "Its life (my picks ...)" is replaced by the new one.
+
 **2026-11-30, the models: made from Neon's viewer by `tools/eagle_eyrie_model.py`** (BUGS 534: Neon's first export
 did not match its viewer); film `tools/film/eagle_eyrie_looks.film`.
 
@@ -81,7 +85,87 @@ Animals are fun first: every number here is my pick, inspired by the real martia
 - **Waits for Neon** (requests on the board): sitting on the egg (`brood`), carrying a kill home and feeding the chick,
   carrying and placing a stick, the pale juvenile coat. Until then no food is carried: the chick grows on its days.
 
-## Its life (my picks, to settle once the look is approved)
+## Neon's nest life work, checked (2026-11-30 evening; `neon/studio` at `6e9aca03`, not merged yet)
+
+**What came** (`docs/handoff/martial_eagle.md`, `docs/handoff/martial_eagle_nest_and_chicks.md` on `neon/studio`):
+- **14 new eagle clips** (42 in all): sitting on the egg (`nest_sit_down`, `nest_incubate` looping, `nest_egg_turn`,
+  `nest_stand_up`); food (`fly_carry_flap`, `glide_carry`, `land_carry` dropping it at tick 15, `nest_feed_chick`
+  tearing at 11 and passing at 36); sticks (`stick_gather` grabbing at 20, `fly_carry_stick`, `nest_place_stick`
+  placing at 38); dead grass (`grass_gather` plucking at 26, `fly_carry_grass`, `nest_place_grass` placing at 24).
+- **The pale young eagle, stage 3:** `textures/entity/martial_eagle_juvenile.png` on the adult's model (so every clip
+  works), drawn 0.42 (the adults 0.50 and 0.55).
+- **The nest built stick by stick:** 32 models `eagle_eyrie_build_1..32`, each the one before plus one load; the
+  blockstate now `build=1..32` (the old `stage` models kept as builds 6, 15, 28 and 32); the carried grass model
+  `eagle_grass_tuft`; a build list `nest/eagle_eyrie_build_plan.json` (each step's load, its spot, a landing spot and
+  side).
+
+**What the check found:**
+1. **The small ground sticks are not in the game:** `eagle_stick` (fork, thorn, green sprig, scatter; four facings) has
+   its models and blockstate since the morning's merge, but no block is registered and none lie in the world.
+2. **Neon's branch is older than this afternoon's work:** it was made before the nest fix (BUGS 534) and the load fixes
+   (BUGS 531), so merging clashes in 7 files: the four `eagle_eyrie_stage_*` models, `body_plans/martial_eagle.json`,
+   `tools/martial_eagle_anims.py`, `tools/martial_eagle_chick_export.js`. Neon's checks passed on its own branch, which
+   lacks the game reading in `body_plan.py check` (BUGS 531), so the check must be run again after the merge.
+3. **The nest's look changes:** Neon's 32-step nest is a new nest, not the round woven basket in the game now (ported
+   from Neon's viewer, BUGS 534): crooked sticks with forks and thorns, 76 pieces lined (build 28) and 101 old (32),
+   against today's 403 and 533. It is written by `tools/eagle_nest_and_branches_export.js`, the exporter BUGS 534 put
+   aside (Neon never saw that note). The models are sound for Minecraft (every turn on one axis at a 22.5 degree step,
+   every piece within -16 to 32 px). No viewer page came with it and it has not been seen in the game, so the film in
+   step 1 is how the user checks that the game shows what they approved.
+4. **Landing sides:** the build list lands her on a different side for each step (`approach_yaw` all eight ways,
+   `perch_pos` up to 0.6 blocks past the middle cell), but in the game a nest under a crown has one way in (`NestLane`).
+5. **Cup heights differ:** Neon's floors (from `perch_pos`: build 28 at 13.8 px, build 32 at 17.8 px) against today's
+   12 and 16 px; the egg's `low` models (`tools/eagle_egg_low.py`) are drawn for today's cups.
+6. Step 27 (down feathers) is listed as a stick trip, step 28 (green sprigs) as a green stick.
+
+## Its life, from Neon's clips (planned 2026-11-30 evening; my picks unless marked; animals fun first)
+
+- **The nest, built stick by stick:** `eagle_eyrie` takes `build` 1 to 32 in place of `stage`; its floor (where she,
+  the egg and the chick stand) measured from each build's cup, and the egg drawn down into each. Ready to lay in at
+  build 28 (lined). New land as now (two in three lined, one in three old), and one eagle tree in four has a nest half
+  built (build 4 to 24), so a player can find a pair building (otherwise building is seen only after a nest is
+  broken). `/antcolonies trees eyrie <build>`.
+- **She always lands on her own side** (her way in, as today) and turns to face the step's spot before the place
+  clip; the build list's `perch_pos` and `approach_yaw` are not used (finding 4).
+- **The loads:** while the nest is under 28 both birds build, each fetching the next step's load: sticks for steps 1 to
+  24 and 28 to 31 (step 28 a green sprig), dead grass for 25, 26 and 32. Step 27, the down feathers, takes no trip: she
+  adds it after preening on the nest (`perch_preen`). Before each egg she brings one fresh load of dead grass (relining:
+  nothing new is drawn), and the male brings the nest's next step if it is under 32, so a nest grows deeper over the
+  years (four breedings from lined to old).
+- **The ground sticks:** `eagle_stick` registered: a loose thing on the ground (no collision, breaks at once, needs
+  ground under it, drops a stick), its four looks and four facings. They lie under and round grown umbrella and camel
+  thorns: laid with the land (3 to 6 a tree) and shed by `BranchShedding` (one shedding system: each day a grown acacia
+  may drop a stick, up to 6 round it). **Termites eat them** as small food (real Macrotermes forage dead twigs), each as
+  much as a dry grass tuft, so the raids' feeding spots stay as they are (checked by the `termitefood` tests).
+- **Dead grass:** she plucks a dry tuft (`dry_grass` or `tall_dry_grass` at `growth=dry`). The tuft is cut back to green
+  and dries again by itself (about 3 days), so nothing is lost for good; the termites lose a few tufts a breeding.
+- **A trip:** she picks a stick or tuft with open sky over it (she drops straight down to it, as on a hare) within 48
+  blocks of home; a planned flight there (round her tree she flies planned flights only, BUGS 533), `land_flare`, the
+  gather clip (the stick or tuft goes at the grab or pluck tick), `takeoff`, home with it in her beak (`fly_carry_stick`
+  or `fly_carry_grass`), in by her way in, the place clip, the build going up at the place tick. By day only. About 30
+  to 60 s a trip, so with both building a nest goes up from nothing in about 15 minutes (the old plan's "about a day").
+  No load in reach: she perches and looks again later.
+- **What she carries is drawn:** a small layer on the eagle's renderer draws a block model at a bone: the stick (the
+  step's own look: fork, thorn or green sprig) or the grass tuft in the beak.
+- **A broken nest:** a player breaking it gets sticks; the pair builds again in the same cell from build 1 if it is
+  free, with wood under it and the way in still clear; if not, they stay as a pair with no nest.
+- **Sitting on the egg:** she sits on it (`nest_sit_down`, `nest_incubate` looping, `nest_egg_turn` every 1 to 3
+  minutes, `nest_stand_up` when she leaves) and roosts on it at night. She leaves it only to hunt when hungry and to
+  fetch the relining. She does not sit over the chick (the hatchling would poke through her); she stands beside it as
+  today.
+- **Food for the chick:** while a chick is in the nest, the male carries every hare he takes home in his talons
+  (`fly_carry_flap`, `glide_carry`, the hare drawn limp in his feet), and `land_carry` drops it on the nest at tick 15.
+  She feeds the chick from it (`nest_feed_chick` three times, the chick begging); what is left is gone after. The
+  chick grows on its days whether fed or not: hares come out only from 17:00 and the eagles roost from 18:30, so he
+  hunts in two short windows a day (17:00 to 18:30, 6:30 to 7:00), and a failed hunt must not starve a chick. Balance:
+  about 2 more hares a day per nest with a chick, for 6 days in 20, against the hares' spawn group (cap 8): checked in
+  a soak.
+- **The pale young eagle, stage 3:** a fledged chick becomes a young eagle, the adult's model in the juvenile coat, drawn
+  0.42. It stays round its nest tree 3 days (real ones stay weeks): it roosts on the nest, perches on the crown by day,
+  and makes short practice flights and soars. It does not hunt or breed (its parents feed it unseen). Then it flies
+  off for good (today's fledging flight, gone once nobody is near). She lays again only once it has gone.
+
+## Its life (the first ideas, 2026-11-29; replaced by "Its life, from Neon's clips")
 
 - **A pair at each eagle tree** (today one eagle): male and female (she about 10 percent bigger, as now). Balance: two
   eagles and a chick eat more hares; check against the hare's spawn group (cap 8) before building.
@@ -118,13 +202,21 @@ keep about 24 food a branch, so the raids' feeding spots stay the same. Its own 
 
 ## Steps
 
-1. The user's inspiration picture and the measured brief.
-2. The stick weaver and its viewer page: outline, sticks, paint, each with the user's OK.
-3. The nest in the game: the sculpted block with tilted sticks, cut into cells, laid in the fork with the land; filmed
-   from three sides.
-4. The pair at each tree (and the requests to Neon in `docs/HANDOFF.md`: snapping and carrying a stick, placing it,
-   sitting on the egg, carrying a kill, feeding the chick; the chick at two or three ages, begging, flapping).
-5. Gathering sticks and building or fixing up the nest.
-6. The egg and the sitting, the male's food deliveries.
-7. The chick to its first flight, the pale juvenile.
-8. Game tests (`land`) and frame films of every new clip.
+Done another way (2026-11-30): the look by Neon, the nest in today's trees with a pair, the egg and the chick
+(`claude/eagle-nest`). The new steps (2026-11-30 evening), on one new branch on top of the newest work:
+
+1. **Neon's work in, and the look checked:** merge `neon/studio`, keeping Neon's clips and 32 nest models with our
+   load fixes (BUGS 531; the body plan and the two tools merged by hand); `python tools/body_plan.py check`,
+   `clip_check.py martial_eagle` on the 14 new clips; the nest block to `build` 1 to 32, its floors measured, the egg
+   placed in each cup. Film Neon's 32 steps in the game from three sides beside today's basket, and a lined and an old
+   nest in a real tree with an egg. **The user confirms the look** before anything is built on it. If the basket is
+   kept instead, its sticks are split into 32 loads in the viewer's order (a port job, no new look).
+2. **The pale young eagle** (stage 3): needs nothing else, so it goes early.
+3. **Sitting on the egg.**
+4. **The ground sticks:** the block, laid with the land, shed by `BranchShedding`, food for the termites (`termitefood`
+   tests).
+5. **Building:** the trips for sticks and dead grass, the carried looks, half-built nests in new land, relining, the
+   next step each breeding, a broken nest built again.
+6. **Food for the chick:** the male carrying hares home, her feeding the chick.
+7. **Checks:** `land` and `termitefood` tests, every new clip filmed frame by frame in the game (the animation rule), a
+   soak for the hares. A full run after steps 3 and 6.
