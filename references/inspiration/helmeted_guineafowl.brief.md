@@ -17,7 +17,10 @@ The user threw the first models out ("start from scratch... the wide white eyes 
 Root, body, tail, lower neck, upper neck, head (with the horn and the upper beak), lower beak, tongue, two folded wings (each shoulder and hand), two legs (feathered thigh, bare shank, foot).
 
 # The beak (2026-11-30)
-Remade at the user's word, "similar" to Neon's eagle beak. Neon's maker read as a shrimp's tail on a beak this short, so four were tried (v5 to v8) and the user picked v8: the picture's short deep beak hooked over the lower beak, in a few big turned pieces (a fleshy base a little wider than the beak with nostril slits, a level blade, a ridge sloping down over it, a thick blunt hook), coral, with a lower beak that opens and a hidden tongue.
+Remade at the user's word, "similar" to Neon's eagle beak. Neon's maker read as a shrimp's tail on a beak this short, so four were tried (v5 to v8); the user first picked v8 (a few big pieces), then changed to v6: Neon's curved beak filled with the head's own cubes, coral, with a fleshy base and nostril slits and a lower beak that opens.
+
+# The horn (2026-11-30)
+Rethought from the user's photo of a real bird's head ("like a boney fang or like an upside down shark tooth"): in the photo the casque is a flat-sided tooth rising from the crown, its base from just in front of the eye to the back of the crown, the front edge long and bowed out, the back edge short, the tip leaning back over the nape, blunt and rounded, about as tall as the head; deep red where it meets the skin, orange-brown, tan, pale bone at the tip, with faint streaks running up it. Built of cubes half the head's, filled from a smooth tooth shape. Of five shapes tried (v9 the photo's, v10 great white, v11 tiger shark, v12 fang, v13 tall blade) the user picked the photo's, made a little thicker (v14): 1.33 px across at the crown, as tall as the head.
 
 # Clips later
 Idle, walk with the head bobbing, run, peck, scratch, drink, the alarm call, mobbing a snake, flying up into a tree, roosting, dust bathing, death; later the eagle's swoop and the python's strike.
