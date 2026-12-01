@@ -1,0 +1,14 @@
+{
+ "note": "Stage 3 v5 solid sculpture (fur off): 1.0b wide open leg spacing, 12-ring smooth ovoid abdomen, curved arching chelicerae & scythe fangs",
+ "date": "2026-12-01",
+ "boxes": 190,
+ "numbers": {
+  "ABDOMEN_PLUMP": 1.0,
+  "ABDOMEN_TILT": 4.0,
+  "HIND_BULK": 1.22,
+  "LEG_SPLAY": 1.0,
+  "KNEE_ARCH": 1.0,
+  "BODY_LIFT": 0.0,
+  "SHOW_SETAE": 0.0
+ }
+}
