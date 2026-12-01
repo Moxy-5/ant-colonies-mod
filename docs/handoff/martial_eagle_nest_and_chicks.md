@@ -11,14 +11,17 @@
 - **100% Termite-Safe:** Preserves exact `FallenBranchBlock.java` dimensions (`BASE=5px`, `MIDDLE=4px`, `TIP=3px`, shrinking to `max(2, base - eaten)`), exact `blockstates/fallen_branch.json` states (`axis=x|z`, `part=base|middle|tip`, `eaten=0..3`), and center seams locked at `z = 8` on `x = 0` & `x = 16`.
 - **Visual Upgrade:** Crooked 3-segment weathered logs, splintered butt ends, gnarled ascending forks & paired white thorns (`eaten <= 1`), and progressive Macrotermes ochre mud-casing shells (`eaten = 1..3`).
 
-## 2. Four New Ground Eagle Nest-Building Sticks (`antcolonies:eagle_stick`)
+## 2. Four Ground Eagle Sticks (`antcolonies:eagle_stick`) & Carried Dead-Grass Tuft (`eagle_grass_tuft`)
 - **Models & Blockstate:** `blockstates/eagle_stick.json` (`variant=fork|thorn|green|scatter` × `facing=north|east|south|west`) -> `models/block/eagle_stick_{fork,thorn,green,scatter}.json`.
-- **Gameplay wiring for Claude:** Shed beneath Umbrella Thorn & Camel Thorn canopies; Martial Eagles pick these up from the ground when building or relining their Eyrie (`green` fresh leafy sprig used for lining Stages 2–3!).
+- **Golden Dead-Grass Tuft (`models/block/eagle_grass_tuft.json`, NEW 2026-11-30):** Splayed bundle of golden savanna dry-grass blades pinched in the center where the eagle's beak clamps it during `grass_gather` → `fly_carry_grass` → `nest_place_grass`!
+- **Gameplay wiring for Claude:** Shed beneath Umbrella Thorn & Camel Thorn canopies; Martial Eagles pick sticks up for wood/green-sprig steps (`1–24`, `27–31`), and **pluck dead savanna grass** for the cup-lining steps (`25`, `26`, `32`)!
 
-## 3. Cozy Martial Eagle Eyrie (`antcolonies:eagle_eyrie`, 4 Stages)
-- **Models & Blockstate:** `blockstates/eagle_eyrie.json` (`stage=0..3`) -> `models/block/eagle_eyrie_stage_{0,1,2,3}.json`.
+## 3. Stick-by-Stick Progressive Cozy Martial Eagle Eyrie (`antcolonies:eagle_eyrie`, `build = 1..32`!)
+- **UPGRADED 2026-11-30 (User ask: "actually build the nest stick by stick" + dead grass for lining!):**
+  - **32 strictly additive block models:** `models/block/eagle_eyrie_build_1.json` through `eagle_eyrie_build_32.json` (`blockstates/eagle_eyrie.json` uses `build=1..32`; `eagle_eyrie_stage_{0..3}.json` kept synced as aliases of milestones `6`, `15`, `28`, `32`). Every single delivery increments `build` by `+1` and permanently locks that exact stick or grass cushion into place!
+  - **Companion AI Build Plan (`assets/antcolonies/nest/eagle_eyrie_build_plan.json`):** Lists for every step `1..32`: `phase`, `material` (`fork`/`thorn`/`scatter`/`dead_grass`/`down`/`green`), `gather_clip` + `gather_tick`, `carry_clip`, `place_clip` + `place_tick` (`38` for sticks, `24` for dead grass), `carried_prop`, `stick_center`, `perch_pos`, and `approach_yaw`!
+  - **Progression:** `1–6` Foundation Fork (`stage=0`) → `7–15` Stick Platform (`stage=1`) → `16–24` Upper Braided Basket Rim → `25–26` **Dead-Grass Straw Cushion & Bolster** (gathered from dry savanna grass!) → `27` Downy Feathers → `28` Fresh Green Acacia Rim Sprigs (`stage=2`, ready for eggs!) → `29–32` Multi-Year Ancient Fortress top-up (`stage=3`, weathered silver lower courses + refreshed grass/sprigs).
 - **Textures:** `eyrie_bark_dark.png`, `eyrie_bark_warm.png`, `eyrie_straw_warm.png`, `eyrie_straw_deep.png`, `eyrie_down_feather.png`, `eyrie_leaf_fresh.png`.
-- **Stages:** `0` Starter Fork (25%) → `1` Stick Platform (60%) → `2` Cozy Lined Eyrie (100%: plump rounded braided basket, deep golden dry-grass cradle, downy white eagle feathers, fresh green acacia sprigs) → `3` Ancient Multi-Year Fortress (125%: silver-grey weathered lower courses + lush top cradle).
 - **Placement:** Sits dead-level on each tree's locked-in **Main-Trunk Goblet Cradle** `eyrie_goblet.anchor` (see `docs/handoff/savanna_acacias.md`).
 
 ## 4. Locked-In Style A Martial Eagle Eggs (`antcolonies:eagle_egg`, 4 States)

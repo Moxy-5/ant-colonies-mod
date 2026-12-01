@@ -1,16 +1,100 @@
 {
   "variants": {
-    "stage=0": {
-      "model": "antcolonies:block/eagle_eyrie_stage_0"
+    "build=1": {
+      "model": "antcolonies:block/eagle_eyrie_build_1"
     },
-    "stage=1": {
-      "model": "antcolonies:block/eagle_eyrie_stage_1"
+    "build=2": {
+      "model": "antcolonies:block/eagle_eyrie_build_2"
     },
-    "stage=2": {
-      "model": "antcolonies:block/eagle_eyrie_stage_2"
+    "build=3": {
+      "model": "antcolonies:block/eagle_eyrie_build_3"
     },
-    "stage=3": {
-      "model": "antcolonies:block/eagle_eyrie_stage_3"
+    "build=4": {
+      "model": "antcolonies:block/eagle_eyrie_build_4"
+    },
+    "build=5": {
+      "model": "antcolonies:block/eagle_eyrie_build_5"
+    },
+    "build=6": {
+      "model": "antcolonies:block/eagle_eyrie_build_6"
+    },
+    "build=7": {
+      "model": "antcolonies:block/eagle_eyrie_build_7"
+    },
+    "build=8": {
+      "model": "antcolonies:block/eagle_eyrie_build_8"
+    },
+    "build=9": {
+      "model": "antcolonies:block/eagle_eyrie_build_9"
+    },
+    "build=10": {
+      "model": "antcolonies:block/eagle_eyrie_build_10"
+    },
+    "build=11": {
+      "model": "antcolonies:block/eagle_eyrie_build_11"
+    },
+    "build=12": {
+      "model": "antcolonies:block/eagle_eyrie_build_12"
+    },
+    "build=13": {
+      "model": "antcolonies:block/eagle_eyrie_build_13"
+    },
+    "build=14": {
+      "model": "antcolonies:block/eagle_eyrie_build_14"
+    },
+    "build=15": {
+      "model": "antcolonies:block/eagle_eyrie_build_15"
+    },
+    "build=16": {
+      "model": "antcolonies:block/eagle_eyrie_build_16"
+    },
+    "build=17": {
+      "model": "antcolonies:block/eagle_eyrie_build_17"
+    },
+    "build=18": {
+      "model": "antcolonies:block/eagle_eyrie_build_18"
+    },
+    "build=19": {
+      "model": "antcolonies:block/eagle_eyrie_build_19"
+    },
+    "build=20": {
+      "model": "antcolonies:block/eagle_eyrie_build_20"
+    },
+    "build=21": {
+      "model": "antcolonies:block/eagle_eyrie_build_21"
+    },
+    "build=22": {
+      "model": "antcolonies:block/eagle_eyrie_build_22"
+    },
+    "build=23": {
+      "model": "antcolonies:block/eagle_eyrie_build_23"
+    },
+    "build=24": {
+      "model": "antcolonies:block/eagle_eyrie_build_24"
+    },
+    "build=25": {
+      "model": "antcolonies:block/eagle_eyrie_build_25"
+    },
+    "build=26": {
+      "model": "antcolonies:block/eagle_eyrie_build_26"
+    },
+    "build=27": {
+      "model": "antcolonies:block/eagle_eyrie_build_27"
+    },
+    "build=28": {
+      "model": "antcolonies:block/eagle_eyrie_build_28"
+    },
+    "build=29": {
+      "model": "antcolonies:block/eagle_eyrie_build_29"
+    },
+    "build=30": {
+      "model": "antcolonies:block/eagle_eyrie_build_30"
+    },
+    "build=31": {
+      "model": "antcolonies:block/eagle_eyrie_build_31"
+    },
+    "build=32": {
+      "model": "antcolonies:block/eagle_eyrie_build_32"
     }
   }
 }

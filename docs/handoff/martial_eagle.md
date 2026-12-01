@@ -1,14 +1,17 @@
 # Handoff Card: Martial Eagle (*Polemaetus bellicosus*)
 
-- **Status:** Ready for Java (Alive Flight Suite approved 2026-11-29!) | Approved workshop version: `v9` | Branch: `neon/studio`
+- **Status:** Ready for Java (Parent Nesting, Dead-Grass Lining, Stick-by-Stick Eyrie & Stage 3 Pale Juvenile approved 2026-11-30!) | Approved workshop version: `v9` | Branch: `neon/studio`
 - **Mod & ID:** `savanna` (`antcolonies:martial_eagle`) | **Family:** `flier` (first true savanna Flier!)
 
 ## Asset Paths
 - **Geo:** `savanna/src/main/resources/assets/antcolonies/geo/entity/martial_eagle.geo.json` (`349/400` boxes, `62` bones, `game_faces=True`)
-- **Texture:** `savanna/src/main/resources/assets/antcolonies/textures/entity/martial_eagle.png` (`512x512`, `TEXELS = 2.0`)
-- **Animations:** `savanna/src/main/resources/assets/antcolonies/animations/entity/martial_eagle.animation.json` (`28` clips: `14` flight + `10` perch/ground/death + `4` hare-hunt duet/mantle)
-- **Body plan:** `savanna/src/main/resources/assets/antcolonies/body_plans/martial_eagle.json` (registered in `body_plans/index.json`; includes Motion Studio Phase 2 `gaits` table + `change` moments + `duets`)
-- **Duet table:** `savanna/src/main/resources/assets/antcolonies/duets/martial_eagle.json` (re-synced via `duets.py write martial_eagle`, fp `52f1b7860d8c9809`)
+- **Textures (Shared-Geo):**
+  - Adult: `savanna/src/main/resources/assets/antcolonies/textures/entity/martial_eagle.png` (`512x512`, `TEXELS = 2.0`, `scale = 0.50` male / `0.55` female)
+  - **Stage 3 Pale Young / Fledged Juvenile (NEW 2026-11-30):** `savanna/src/main/resources/assets/antcolonies/textures/entity/martial_eagle_juvenile.png` (`512x512`, `scale = 0.42`, inherits all `42` clips — snowy-white head/neck/unspotted breast & trousers, frosted silvery-grey scalloped mantle/wings, bright pale snowy-white soaring underwings, warm amber-hazel irises, broad white tail tip!)
+- **Animations:** `savanna/src/main/resources/assets/antcolonies/animations/entity/martial_eagle.animation.json` (`42` clips: `14` flight + `10` perch/ground/death + `4` hare-hunt duet/mantle + **`14` parent nesting, egg brooding, talon food-carry, chick-feeding, stick-building & dead-grass lining clips**)
+- **Body plan:** `savanna/src/main/resources/assets/antcolonies/body_plans/martial_eagle.json` (registered in `body_plans/index.json` alongside `martial_eagle_hatchling` & `martial_eagle_brancher`; `31/31` plans OK)
+- **Duet table:** `savanna/src/main/resources/assets/antcolonies/duets/martial_eagle.json` (re-synced via `duets.py write martial_eagle`, fp `787db9f1a90a8d05`)
+- **Stick-by-Stick Eyrie Build Plan:** `savanna/src/main/resources/assets/antcolonies/nest/eagle_eyrie_build_plan.json` (32 progressive steps with exact per-step `stick_center`, `perch_pos`, `approach_yaw`, `material`, `gather_clip`, `carry_clip`, `place_clip`, `place_tick`, `carried_prop`)
 - **Makers:** `tools/martial_eagle_models.py`, `tools/martial_eagle_anims.py`, `tools/eagle_hare_duet.py` (plus reusable bird systems `bird_beak`, `bird_eye`, `bird_talon_foot`, `feather_fan`, `feather_grain` in `tools/model_parts.py` and `wing_cycle`, `soar_bank`, `head_stabilize`, `bird_look`, `biped_bird_gait` in `tools/motion_kit.py`)
 
 ## Scale & Movement Numbers
@@ -52,6 +55,20 @@
 | `mantle` | `4.0` | `true` | `land` | Mantling with spread wings over a fresh scrub-hare kill |
 | `mantle_feed` | `2.4` | `false` | `land` | Tearing & feeding under mantled wings |
 | `mantle_takeoff` | `1.2` | `false` | `air` | Lifting off directly from a mantled kill into `fly_climb`/`fly_flap` |
+| `nest_sit_down` | `1.4` | `false` | `land` | **NEW (2026-11-30):** Lowers into straw cup, shuffles brood patch side-to-side over egg, fluffs wing capes -> flush to `nest_incubate(0)` |
+| `nest_incubate` | `4.8` | `true` | `land` | **NEW (2026-11-30):** Cozy egg-brooding loop (`hip_y -9.2 px`, `body +40°`), fluffed capes, breathing, watchful horizon scans & soft blinks |
+| `nest_egg_turn` | `2.8` | `false` | `land` | **NEW (2026-11-30):** Starts & ends flush at `nest_incubate(0)`; rises slightly, hooks/rolls Style A egg twice with beak (`ticks 20 & 29`), shimmies back down |
+| `nest_stand_up` | `1.3` | `false` | `land` | **NEW (2026-11-30):** Starts flush at `nest_incubate(0)`, lifts cleanly back to `idle(0)` with subtle feather settle |
+| `fly_carry_flap` | `1.1` | `true` | `air` | **NEW (2026-11-30):** Heavy laboring wingbeats (`wing_wave` verified) with legs hung cleanly DOWN beneath belly (`~12 px` below body, zero tail clip) clutching prey in talons |
+| `glide_carry` | `2.8` | `true` | `air` | **NEW (2026-11-30):** Homeward glide carrying prey in lowered clenched talons with gentle load pendulum sway & wide lifting tail |
+| `land_carry` | `1.3` | `false` | `air` | **NEW (2026-11-30):** Heavy eyrie approach flare swinging talons forward -> releases prey onto eyrie floor at **`drop_tick = 15` (`0.75 s`)** with `BUGS 513` wing fold -> `idle(0)` |
+| `nest_feed_chick` | `3.0` | `false` | `land` | **NEW (2026-11-30):** Tears bite from prey at feet (`tear_tick = 11` / `0.55 s`), leans to begging chick height (`~14.4 px`), tilts beak sideways (`+28°` roll) & passes morsel at **`transfer_tick = 36` (`1.80 s`)** -> `idle(0)` |
+| `stick_gather` | `2.2` | `false` | `land` | **NEW (2026-11-30):** Curious head-tilt, bows low to ground `eagle_stick`, clamps beak at **`grab_tick = 20` (`1.00 s`)**, brisk weight-test lift -> `idle(0)` |
+| `fly_carry_stick` | `1.05` | `true` | `air` | **NEW (2026-11-30):** Steady homeward flight (`wing_wave` verified) carrying crooked acacia stick horizontally across clamped beak (`jaw 8°`, streamlined tucked legs) |
+| `nest_place_stick` | `2.8` | `false` | `land` | **NEW (2026-11-30):** Bows low over eyrie rim, weaves/wedges stick twice, releases at **`place_tick = 38` (`1.90 s`)** -> **`eagle_eyrie[build] + 1`** -> tap-checks & rises to `idle(0)` |
+| `grass_gather` | `2.4` | `false` | `land` | **NEW (2026-11-30):** Bows into dry savanna grass, clamps (`bite_tick = 14`), gives 2 snappy root-yanks (**`pluck_tick = 26` / `1.30 s`**), shakes dirt & rises with golden `eagle_grass_tuft` in beak |
+| `fly_carry_grass` | `1.05` | `true` | `air` | **NEW (2026-11-30):** Brisk buoyant flight (`wing_wave` verified) carrying golden dead-grass tuft streamlined in clamped beak (`jaw 6°`, tucked legs) |
+| `nest_place_grass` | `2.8` | `false` | `land` | **NEW (2026-11-30):** Bows into eyrie center bowl, drops golden grass at **`place_tick = 24` (`1.20 s`)** -> **`eagle_eyrie[build] + 1`** -> 2 cozy beak-patting dabs & wiggle -> `idle(0)` |
 | `death` | `1.4` | `hold` | `land` | Natural ground collapse (`0.00 px` ground clip), eyelids shut, relaxed wings |
 
 ## Special Bones (for Java / Renderer)

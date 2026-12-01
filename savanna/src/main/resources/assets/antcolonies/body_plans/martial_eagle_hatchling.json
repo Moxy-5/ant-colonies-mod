@@ -22,14 +22,6 @@
       "leg_foot_right"
     ]
   },
-  "wings": {
-    "l": [
-      "wing_left"
-    ],
-    "r": [
-      "wing_right"
-    ]
-  },
   "head": {
     "bone": "head",
     "jaws": [
@@ -42,6 +34,27 @@
     "crest": [
       "crest"
     ]
+  },
+  "bones": {
+    "root": "root",
+    "leg_thigh_left": "leg_thigh_left",
+    "leg_shin_left": "leg_shin_left",
+    "leg_foot_left": "leg_foot_left",
+    "leg_thigh_right": "leg_thigh_right",
+    "leg_shin_right": "leg_shin_right",
+    "leg_foot_right": "leg_foot_right",
+    "body": "body",
+    "tail": "tail",
+    "wing_left": "wing_left",
+    "wing_right": "wing_right",
+    "neck": "neck",
+    "head": "head",
+    "lid_left": "lid_left",
+    "lid_right": "lid_right",
+    "crest": "crest",
+    "jaw": "jaw",
+    "egg_bottom": "egg_bottom",
+    "egg_top": "egg_top"
   },
   "checks": {
     "px": 0.03125,

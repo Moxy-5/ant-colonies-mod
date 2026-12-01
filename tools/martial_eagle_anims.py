@@ -1319,6 +1319,704 @@ def _land_wings(p, u, flare, absorb=0.0):
 
 
 # ======================================================================================================================
+# 4. PARENT NESTING, EGG INCUBATION, PREY-CARRY, CHICK FEEDING & STICK-BUILDING SUITE (2026-11-30)
+# ======================================================================================================================
+INCUBATE_HIP_Y = -9.2        # Deep cozy brooding squat inside straw cup (belly cradles egg ~2.5 px off straw, feet at y=0!)
+INCUBATE_BODY_PITCH = 40.0   # +40 deg delta from 48 deg perch -> 88 deg horizontal warm pancake over Style A egg!
+INCUBATE_FOOT_DZ = 2.0       # Feet tucked gently back beside the egg clutch
+
+
+def _incubate_base_pose(pose, hip_y=INCUBATE_HIP_Y, body_pitch=INCUBATE_BODY_PITCH,
+                        body_yaw=0.0, body_roll=0.0, head_yaw=0.0, head_pitch=0.0, head_roll=0.0,
+                        wing_fluff=1.0, tail_lift=-18.0, foot_dz=INCUBATE_FOOT_DZ,
+                        crest_delta=-4.0, brow_deg=1.5, blink=0.0, jaw_deg=0.0):
+    """Shared cozy egg-brooding posture so nest_sit_down / nest_incubate / nest_egg_turn / nest_stand_up
+    join with 0.0 deg seams and 0.00 px ground clipping!"""
+    _wings_visibility(pose, fold_s=1.0, spread_s=0.0)
+    d_hip, d_knee, d_foot = _solve_bird_leg(0.0, foot_dz, hip_y_shift=hip_y)
+    _set(pose, 'root', pos=[0.0, hip_y, 0.0])
+    _set(pose, 'body', rot=[body_pitch, body_yaw, body_roll])
+
+    # Counter-pitch neck & head smoothly so parent keeps a level watchful gaze over the eyrie rim!
+    cp = -body_pitch
+    _set(pose, 'neck_1', rot=[cp * 0.24 + head_pitch * 0.28, head_yaw * 0.28, head_roll * 0.16 - body_roll * 0.30])
+    _set(pose, 'neck_2', rot=[cp * 0.34 + head_pitch * 0.34, head_yaw * 0.34, head_roll * 0.30 - body_roll * 0.35])
+    _set(pose, 'head',   rot=[cp * 0.42 + head_pitch * 0.38, head_yaw * 0.38, head_roll * 0.54 - body_roll * 0.35])
+    _set(pose, 'jaw', rot=[jaw_deg, 0.0, 0.0])
+    _set_crest(pose, raise_delta=crest_delta)
+    _set_eyes(pose, brow_deg=brow_deg, pupil_z=head_yaw / 30.0, blink=blink)
+    # Lift tail fan gently UP over the rear stick rim (-X pitches tail up in body-local space!)
+    _set_tail(pose, pitch=tail_lift, yaw=-head_yaw * 0.08, spread=0.14 * wing_fluff)
+
+    for s, side in ((1, 'left'), (-1, 'right')):
+        _set(pose, f'leg_upper_{side}', rot=[d_hip, 0.0, s * (4.5 * wing_fluff)])
+        _set(pose, f'leg_lower_{side}', rot=[d_knee, 0.0, 0.0])
+        _set(pose, f'leg_foot_{side}',  rot=[d_foot, 0.0, -s * (3.0 * wing_fluff)])
+        # Relaxed toes tucked softly in straw beside the egg
+        for idx in (1, 2, 3):
+            _set(pose, f'leg_toe{idx}_{side}', rot=[4.0 * wing_fluff, 0.0, 0.0])
+        _set(pose, f'leg_hallux_{side}', rot=[-4.0 * wing_fluff, 0.0, 0.0])
+        # Fluffed folded wing capes draping warmly around the egg while tips clear the nest floor!
+        _set(pose, f'wing_fold_{side}', rot=[10.0 * wing_fluff, s * (6.0 * wing_fluff), -s * (12.0 * wing_fluff)])
+        _set(pose, f'wing_fold_tip_{side}', rot=[8.0 * wing_fluff, 0.0, 0.0])
+
+
+def make_nest_sit_down():
+    """1.4 s cozy settle onto the egg: lowers into straw cup, shuffles brood patch side-to-side, fluffs wings -> nest_incubate(0)."""
+    L = 1.4
+
+    def pose(t):
+        p = {}
+        u = _clamp(t / L, 0.0, 1.0)
+        f_down = _smoothstep(0.0, 0.62, u)
+        shimmy_env = bell(u, 0.42, 0.68, 0.94)
+        shimmy = math.sin((u - 0.42) * 2.0 * 2.0 * math.pi / 0.52) * shimmy_env
+        fluff = _smoothstep(0.32, 0.92, u) + 0.25 * shimmy_env
+
+        _incubate_base_pose(
+            p,
+            hip_y=INCUBATE_HIP_Y * f_down - 0.45 * abs(shimmy),
+            body_pitch=INCUBATE_BODY_PITCH * f_down + 2.0 * shimmy_env,
+            body_yaw=shimmy * 4.5,
+            body_roll=shimmy * 8.5,
+            head_yaw=0.0,
+            head_pitch=14.0 * bell(u, 0.06, 0.28, 0.55),  # glances down at the egg before sitting!
+            head_roll=0.0,
+            wing_fluff=_clamp(fluff, 0.0, 1.25),
+            tail_lift=-18.0 * f_down,
+            foot_dz=INCUBATE_FOOT_DZ * f_down,
+            crest_delta=_lerp(0.0, -4.0, f_down) + 4.0 * shimmy_env,
+            brow_deg=_lerp(2.0, 1.5, f_down),
+            blink=_blink_pulse(t, (0.95,)),
+        )
+        return p
+
+    return clip(L, pose, steps=28, loop=False)
+
+
+def make_nest_incubate():
+    """4.8 s watchful egg-brooding loop: deep cozy squat, fluffed warm wing capes, breathing, avian horizon watch & soft blinks."""
+    L = 4.8
+    waypoints = [
+        (0.0,   0.0,   0.0,  0.0, 0.12, 1.5),
+        (0.95, 22.0,  -3.0, -5.0, 0.22, 2.5),
+        (2.15,  6.0,   4.0,  3.0, 0.10, 0.5),
+        (3.15, -24.0, -2.0,  6.0, 0.24, 3.0),
+        (4.15,  0.0,   0.0,  0.0, 0.12, 1.5),
+        (4.80,  0.0,   0.0,  0.0, 0.12, 1.5),
+    ]
+
+    def pose(t):
+        p = {}
+        br = math.sin(2.0 * math.pi * t / 2.4)
+        cozy = math.sin((t - 2.0) * 14.0) * bell(t / L, 0.40, 0.48, 0.56)
+        yaw, pit, roll, cr, brow = bird_look(t, waypoints, snap_s=0.20)
+        _incubate_base_pose(
+            p,
+            hip_y=INCUBATE_HIP_Y + br * 0.22,
+            body_pitch=INCUBATE_BODY_PITCH + br * 1.1,
+            body_yaw=yaw * 0.06,
+            body_roll=cozy * 3.5,
+            head_yaw=yaw,
+            head_pitch=pit,
+            head_roll=roll,
+            wing_fluff=1.0 + br * 0.05 + abs(cozy) * 0.12,
+            tail_lift=-18.0 - br * 1.2,
+            foot_dz=INCUBATE_FOOT_DZ,
+            crest_delta=-4.0 + (cr - 0.12) * 18.0,
+            brow_deg=brow,
+            blink=_blink_pulse(t, (1.45, 2.35, 4.35), dur=0.26),
+        )
+        return p
+
+    return clip(L, pose, steps=48, loop=True)
+
+
+def make_nest_egg_turn():
+    """2.8 s tender egg-turning care (starts & ends flush at nest_incubate(0)!): rises slightly, hooks/rolls egg beneath
+    breast twice with beak tip (ticks 20 & 29), then wiggles warmly back down over the clutch."""
+    L = 2.8
+
+    def pose(t):
+        p = {}
+        u = _clamp(t / L, 0.0, 1.0)
+        rise = bell(u, 0.05, 0.34, 0.78)
+        tuck = bell(u, 0.18, 0.48, 0.72)
+        nudge1 = bell(u, 0.26, 0.37, 0.47)
+        nudge2 = bell(u, 0.47, 0.57, 0.68)
+        nudge = nudge1 + nudge2
+        shimmy_env = bell(u, 0.70, 0.83, 0.97)
+        shimmy = math.sin((u - 0.70) * 2.0 * 2.0 * math.pi / 0.27) * shimmy_env
+
+        _incubate_base_pose(
+            p,
+            hip_y=INCUBATE_HIP_Y + 3.2 * rise - 0.4 * abs(shimmy),
+            body_pitch=INCUBATE_BODY_PITCH + 6.0 * tuck - 5.0 * rise,
+            body_yaw=shimmy * 4.0,
+            body_roll=shimmy * 7.0,
+            head_yaw=(nudge1 * 8.0 - nudge2 * 9.0),
+            head_pitch=72.0 * tuck + 16.0 * nudge,  # dips beak right down to ~6 px to hook & roll Style A egg!
+            head_roll=(nudge1 * -10.0 + nudge2 * 10.0),
+            wing_fluff=1.0 - 0.25 * rise + 0.18 * shimmy_env,
+            tail_lift=-18.0 + 4.0 * rise,
+            foot_dz=INCUBATE_FOOT_DZ * (1.0 - 0.35 * rise),
+            crest_delta=-4.0 + 5.0 * tuck,
+            brow_deg=1.5 - 2.0 * tuck,
+            blink=_blink_pulse(t, (0.55, 2.35), dur=0.22),
+            jaw_deg=5.0 * nudge,
+        )
+        return p
+
+    return clip(L, pose, steps=42, loop=False)
+
+
+def make_nest_stand_up():
+    """1.3 s graceful stand-up from nest_incubate(0) -> idle(0): slight wing balance lift, legs straighten smoothly, blink."""
+    L = 1.3
+
+    def pose(t):
+        p = {}
+        u = _clamp(t / L, 0.0, 1.0)
+        f_up = _smoothstep(0.0, 0.78, u)
+        k = 1.0 - f_up
+        bal = bell(u, 0.10, 0.42, 0.80)
+        shake = math.sin(t * 24.0) * bell(u, 0.68, 0.82, 0.96)
+
+        _incubate_base_pose(
+            p,
+            hip_y=INCUBATE_HIP_Y * k,
+            body_pitch=INCUBATE_BODY_PITCH * k - 3.0 * bal,
+            body_yaw=shake * 2.5,
+            body_roll=shake * 3.5,
+            head_yaw=0.0,
+            head_pitch=-4.0 * bal,
+            head_roll=0.0,
+            wing_fluff=k + 0.22 * bal,
+            tail_lift=-18.0 * k + 10.0 * bal,
+            foot_dz=INCUBATE_FOOT_DZ * k,
+            crest_delta=_lerp(-4.0, 0.0, f_up) + 8.0 * bal,
+            brow_deg=_lerp(1.5, 2.0, f_up),
+            blink=_blink_pulse(t, (1.02,)),
+        )
+        return p
+
+    return clip(L, pose, steps=26, loop=False)
+
+
+def _set_carry_talons(pose, swing_x=0.0, spread_z=2.5):
+    """Lowers & braces both legs cleanly below the belly with tightly clenched talons carrying a scrub hare / food!
+    Ankles hang ~11-13 px below belly and well forward of tail so carried prey never clips tail or wings."""
+    for s, side in ((1, 'left'), (-1, 'right')):
+        _set(pose, f'leg_upper_{side}', rot=[24.0 + swing_x, 0.0, s * spread_z])
+        _set(pose, f'leg_lower_{side}', rot=[10.0 - swing_x * 0.35, 0.0, 0.0])
+        _set(pose, f'leg_foot_{side}',  rot=[14.0, 0.0, 0.0])
+        for idx in (1, 2, 3):
+            _set(pose, f'leg_toe{idx}_{side}', rot=[56.0, 0.0, 0.0])
+            _set(pose, f'leg_talon{idx}_{side}', rot=[22.0, 0.0, 0.0])
+        _set(pose, f'leg_hallux_{side}', rot=[-50.0, 0.0, 0.0])
+        _set(pose, f'leg_hallux_talon_{side}', rot=[-18.0, 0.0, 0.0])
+
+
+def make_fly_carry_flap():
+    """1.10 s heavy laboring flight carrying food in lowered clenched talons (wing_wave verified!):
+    deeper power downstrokes, slight nose-up load pitch, legs hanging cleanly beneath belly with subtle weight sway!"""
+    L = 1.10
+
+    def pose(t):
+        p = {}
+        ph = (t / L) % 1.0
+        wc = wing_cycle(ph, flap_amp=40.0, up_fold=32.0, wrist_lead=0.14, feather_twist=20.0,
+                        asymmetry=0.46, body_heave=2.8, tip_flex=17.0)
+        _set_flight_base(
+            p, body_pitch_extra=-5.5 + wc['body_pitch'] * 0.72, body_y=wc['body_y'] * 1.05,
+            head_pitch=3.5, leg_tuck=0.30, toe_clench=1.15,
+            tail_pitch=-wc['body_pitch'] * 0.50 + 3.0,
+            tail_spread=0.46 + wc['power'] * 0.24,
+        )
+        # Override legs with loaded downward-hanging gripping talons + subtle physical pendulum sway!
+        _set_carry_talons(p, swing_x=wc['body_y'] * 1.4, spread_z=2.0)
+        _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
+        _set_crest(p, raise_delta=-6.0)
+        _set_eyes(p, brow_deg=8.0, pupil_z=0.25)
+
+        for s, side in ((1, 'left'), (-1, 'right')):
+            _apply_spread_wing(
+                p, s, side,
+                sh_roll=wc['shoulder_roll'] - 2.0,
+                sh_yaw=wc['shoulder_yaw'] + 3.0,
+                sh_pitch=wc['shoulder_pitch'] + 3.0,
+                el_roll=wc['elbow_roll'],
+                el_yaw=-wc['elbow_fold'] * 0.85,
+                ha_roll=wc['wrist_flex'],
+                ha_yaw=wc['elbow_fold'] * 0.28,
+                ha_pitch=wc['wrist_twist'],
+                tip_roll=wc['wrist_flex'] * 0.58 + wc['power'] * 9.0,
+                tip_yaw=wc['primary_splay'] * 6.5,
+                alula_pitch=wc['power'] * 12.0 + 3.0,
+                alula_roll=wc['power'] * 6.0,
+            )
+        return p
+
+    return clip(L, pose, steps=34, loop=True)
+
+
+def make_glide_carry():
+    """2.8 s homeward glide carrying prey beneath belly in lowered clenched talons: broad lifting wing camber,
+    wide rudder tail, gentle pendulum sway on held food, watchful scan toward eyrie!"""
+    L = 2.8
+
+    def pose(t):
+        p = {}
+        u = (t / L) % 1.0
+        th = 2.0 * math.pi * u
+        g1 = math.sin(th) * 0.65 + math.sin(th * 2.0) * 0.35
+        g2 = math.sin(th) * 0.65 - math.sin(th * 2.0) * 0.35
+        sway = math.sin(th) * 3.5
+        head_y = math.sin(th) * 10.0
+        _set_flight_base(
+            p, body_pitch_extra=-2.5 + math.sin(th) * 1.4,
+            body_roll=(g1 - g2) * 2.6,
+            body_y=1.0 + math.sin(th) * 0.85,
+            head_yaw=head_y, head_pitch=4.5,
+            leg_tuck=0.30, toe_clench=1.15,
+            tail_pitch=1.5 + math.sin(th) * 1.8,
+            tail_yaw=g1 * 5.0,
+            tail_roll=-g1 * 6.0,
+            tail_spread=0.58 + 0.10 * math.sin(th),
+        )
+        _set_carry_talons(p, swing_x=sway, spread_z=2.0)
+        _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
+        _set_crest(p, raise_delta=-5.0)
+        _set_eyes(p, brow_deg=7.0, pupil_z=head_y / 24.0, blink=_blink_pulse(t, (1.65,)))
+        for s, side in ((1, 'left'), (-1, 'right')):
+            g = g1 if s > 0 else g2
+            _apply_spread_wing(
+                p, s, side,
+                sh_roll=SOAR_BASE_WING['sh_roll'] + g * 3.5,
+                sh_yaw=SOAR_BASE_WING['sh_yaw'] + 2.0,
+                sh_pitch=SOAR_BASE_WING['sh_pitch'] + 2.0 + g * 1.2,
+                el_roll=SOAR_BASE_WING['el_roll'] + g * 2.0,
+                el_yaw=SOAR_BASE_WING['el_yaw'],
+                ha_roll=SOAR_BASE_WING['ha_roll'] + g * 2.8,
+                ha_yaw=0.0,
+                ha_pitch=SOAR_BASE_WING['ha_pitch'] + 1.0,
+                tip_roll=SOAR_BASE_WING['tip_roll'] + g * 4.2,
+                tip_yaw=SOAR_BASE_WING['tip_yaw'] + 1.5,
+                alula_pitch=SOAR_BASE_WING['alula_pitch'] + 2.0,
+                alula_roll=SOAR_BASE_WING['alula_roll'] + 1.0,
+            )
+        return p
+
+    return clip(L, pose, steps=36, loop=True)
+
+
+def make_land_carry():
+    """1.3 s heavy eyrie landing with food in talons: braking flare swinging prey forward onto nest -> drop_tick=15 (0.75s)
+    releases prey onto eyrie floor while wings fold cleanly (TUCK -> cape swap, BUGS 513) -> settles to idle(0)!"""
+    L = 1.3
+
+    def pose(t):
+        p = {}
+        u = _clamp(t / L, 0.0, 1.0)
+        if u < 0.58:
+            f = ease(u / 0.58)
+            flare = math.sin(math.pi * min(1.0, u / 0.54))
+            body_ex = _lerp(-4.0, -PERCH_BODY_PITCH + 6.0, f)
+            _set_flight_base(
+                p, body_pitch_extra=body_ex, body_y=_lerp(2.4, 0.0, f),
+                head_pitch=8.0 * flare, leg_tuck=0.30, toe_clench=1.15,
+                tail_pitch=24.0 * flare, tail_spread=0.88 * flare + 0.15,
+            )
+            # Swing loaded legs smoothly forward from downward carry (+24 deg) to landing touchdown (-18 deg), keeping prey clenched!
+            swing = _lerp(24.0, -18.0, f)
+            clench = _lerp(1.15, 0.85, _smoothstep(0.42, 0.58, u))
+            for s, side in ((1, 'left'), (-1, 'right')):
+                _set(p, f'leg_upper_{side}', rot=[swing, 0.0, s * 2.0])
+                _set(p, f'leg_lower_{side}', rot=[_lerp(10.0, 2.0, f), 0.0, 0.0])
+                _set(p, f'leg_foot_{side}',  rot=[_lerp(14.0, 6.0, f), 0.0, 0.0])
+                for idx in (1, 2, 3):
+                    _set(p, f'leg_toe{idx}_{side}', rot=[48.0 * clench, 0.0, 0.0])
+                    _set(p, f'leg_talon{idx}_{side}', rot=[18.0 * clench, 0.0, 0.0])
+                _set(p, f'leg_hallux_{side}', rot=[-44.0 * clench, 0.0, 0.0])
+                _set(p, f'leg_hallux_talon_{side}', rot=[-16.0 * clench, 0.0, 0.0])
+            _land_wings(p, u, flare)
+            _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
+            _set_crest(p, raise_delta=12.0 * flare)
+            _set_eyes(p, brow_deg=8.0 * flare)
+            return p
+
+        # Phase 2 (u >= 0.58): Cushioned touchdown releasing prey onto eyrie floor (drop_tick = 15 @ 0.75s) -> idle(0)!
+        f2 = (u - 0.58) / 0.42
+        absorb = math.sin(math.pi * min(1.0, f2 * 1.35)) * (1.0 - f2)
+        rel = 1.0 - _smoothstep(0.58, 0.74, u)
+        hip_y = -2.6 * absorb
+        d_hip, d_knee, d_foot = _solve_bird_leg(0.0, 0.0, hip_y_shift=hip_y)
+        _set(p, 'root', pos=[0.0, hip_y, 0.0])
+        _set(p, 'body', rot=[8.0 * absorb, 0.0, 0.0])
+        _set(p, 'neck_1', rot=[-2.5 * absorb, 0.0, 0.0])
+        _set(p, 'neck_2', rot=[-2.5 * absorb, 0.0, 0.0])
+        _set(p, 'head',   rot=[4.0 * absorb, 0.0, 0.0])  # glances down at delivered food!
+        _set(p, 'jaw', rot=[0.0, 0.0, 0.0])
+        _set_crest(p, raise_delta=10.0 * absorb)
+        _set_eyes(p, brow_deg=2.0, blink=_blink_pulse(t, (1.08,)))
+        _set_tail(p, pitch=-8.0 * absorb, spread=0.35 * (1.0 - ease(f2)))
+        for s, side in ((1, 'left'), (-1, 'right')):
+            _set(p, f'leg_upper_{side}', rot=[d_hip, 0.0, 0.0])
+            _set(p, f'leg_lower_{side}', rot=[d_knee, 0.0, 0.0])
+            _set(p, f'leg_foot_{side}',  rot=[d_foot, 0.0, 0.0])
+            for idx in (1, 2, 3):
+                _set(p, f'leg_toe{idx}_{side}', rot=[14.0 * rel, 0.0, 0.0])
+                _set(p, f'leg_talon{idx}_{side}', rot=[6.0 * rel, 0.0, 0.0])
+            _set(p, f'leg_hallux_{side}', rot=[-12.0 * rel, 0.0, 0.0])
+            _set(p, f'leg_hallux_talon_{side}', rot=[-5.0 * rel, 0.0, 0.0])
+        _land_wings(p, u, 0.0, absorb)
+        return p
+
+    return clip(L, pose, steps=38, loop=False)
+
+
+def make_nest_feed_chick():
+    """3.0 s parent feeding chick in the eyrie (starts & ends flush at idle(0)!):
+    - 0.00..0.95s: bends down over prey pinned at feet, clamps (tear_tick=11 @ 0.55s) & rips a bite upward.
+    - 0.95..2.35s: tenderly leans forward to the begging chick (~11-14 px up), TILTS HEAD SIDEWAYS (+26 deg roll!)
+      so the chick plucks the morsel safely from the side of the hooked beak, opens jaw (transfer_tick=36 @ 1.80s),
+      watches chick gulp softly!
+    - 2.35..3.00s: rises smoothly back to idle(0)."""
+    L = 3.0
+
+    def pose(t):
+        p = {}
+        _wings_visibility(p, 1.0, 0.0)
+        u = _clamp(t / L, 0.0, 1.0)
+
+        # Phase envelopes (all smooth C1 transitions, exact 0 at u=0 and u=1!)
+        tear_dip = bell(u, 0.02, 0.18, 0.34)
+        tear_pull = bell(u, 0.20, 0.29, 0.38)
+        offer = bell(u, 0.34, 0.60, 0.88)
+        # Head tilts gently sideways while offering morsel to chick's upturned pink mouth!
+        head_tilt = bell(u, 0.38, 0.58, 0.80)
+        # Gentle forward-downward offering dip right at transfer_tick=36 (u=0.60, t=1.80s)
+        give = bell(u, 0.50, 0.60, 0.72)
+
+        body_lean = 40.0 * tear_dip - 1.5 * tear_pull + 30.0 * offer + 6.0 * give
+        neck_pitch = 46.0 * tear_dip - 8.0 * tear_pull + 32.0 * offer + 8.0 * give
+        head_yaw = 4.0 * tear_pull + 8.0 * offer
+        head_roll = -5.0 * tear_pull + 28.0 * head_tilt
+
+        # Jaw: opens to grab meat (u~0.14), holds morsel clamped (5 deg, u=0.20..0.55), opens gently to pass to chick (u~0.60)!
+        jaw_grab = 16.0 * bell(u, 0.06, 0.14, 0.21)
+        jaw_hold = 5.0 * _smoothstep(0.18, 0.24, u) * (1.0 - _smoothstep(0.62, 0.72, u))
+        jaw_give = 16.0 * give
+        jaw_deg = jaw_grab + jaw_hold + jaw_give
+
+        hip_drop = -3.8 * tear_dip - 2.6 * offer - 0.5 * give
+        d_hip, d_knee, d_foot = _solve_bird_leg(0.0, 0.0, hip_y_shift=hip_drop)
+        _set(p, 'root', pos=[0.0, hip_drop, 0.0])
+        _set(p, 'body', rot=[body_lean, head_yaw * 0.25, head_roll * 0.08])
+        _set(p, 'neck_1', rot=[neck_pitch * 0.28, head_yaw * 0.25, head_roll * 0.14])
+        _set(p, 'neck_2', rot=[neck_pitch * 0.34, head_yaw * 0.30, head_roll * 0.28])
+        _set(p, 'head',   rot=[neck_pitch * 0.38, head_yaw * 0.45, head_roll * 0.58])
+        _set(p, 'jaw',    rot=[jaw_deg, 0.0, 0.0])
+        _set(p, 'tongue', rot=[-4.0 * give, 0.0, 0.0])
+        _set_crest(p, raise_delta=6.0 * tear_pull - 4.0 * offer)
+        _set_eyes(p, brow_deg=6.0 * tear_dip - 4.0 * offer, pupil_z=0.35 * offer,
+                  blink=_blink_pulse(t, (2.20, 2.72)))
+        _set_tail(p, pitch=-max(0.0, body_lean) * 0.42, yaw=-head_yaw * 0.2, spread=0.14 * tear_pull + 0.06 * offer)
+
+        for s, side in ((1, 'left'), (-1, 'right')):
+            _set(p, f'leg_upper_{side}', rot=[d_hip, 0.0, 0.0])
+            _set(p, f'leg_lower_{side}', rot=[d_knee, 0.0, 0.0])
+            _set(p, f'leg_foot_{side}',  rot=[d_foot, 0.0, 0.0])
+            _set(p, f'wing_fold_{side}', rot=[-3.0 * tear_pull, 0.0, -s * (4.0 * tear_pull + 2.5 * offer)])
+        return p
+
+    return clip(L, pose, steps=60, loop=False)
+
+
+def make_stick_gather():
+    """2.2 s gathering an acacia stick from the savanna floor (starts & ends flush at idle(0)!):
+    curious head-tilt -> crouches & reaches beak right down to ground stick (~5 px!) -> clamps (grab_tick=20 @ 1.00s) ->
+    brisk weight-test lift & dust-shake -> rises upright holding stick cleanly in beak!"""
+    L = 2.2
+
+    def pose(t):
+        p = {}
+        _wings_visibility(p, 1.0, 0.0)
+        u = _clamp(t / L, 0.0, 1.0)
+
+        inspect = bell(u, 0.02, 0.14, 0.26)
+        reach = bell(u, 0.16, 0.45, 0.72)
+        lift = bell(u, 0.56, 0.72, 0.92)
+        tug = math.sin((u - 0.54) * 2.0 * 2.0 * math.pi / 0.28) * bell(u, 0.54, 0.66, 0.80)
+
+        body_lean = 5.0 * inspect + 44.0 * reach - 1.0 * lift
+        neck_pitch = 12.0 * inspect + 52.0 * reach - 8.0 * lift
+        head_yaw = 14.0 * inspect + 10.0 * tug
+        head_roll = -12.0 * inspect + 8.0 * tug
+
+        jaw_open = 22.0 * bell(u, 0.24, 0.39, 0.48)
+        jaw_grip = 7.0 * _smoothstep(0.44, 0.49, u) * (1.0 - _smoothstep(0.88, 0.99, u))
+
+        hip_drop = -5.2 * reach - 0.5 * inspect
+        d_hip, d_knee, d_foot = _solve_bird_leg(0.0, 0.0, hip_y_shift=hip_drop)
+        _set(p, 'root', pos=[0.0, hip_drop, 0.0])
+        _set(p, 'body', rot=[body_lean, head_yaw * 0.15, tug * 3.0])
+        _set(p, 'neck_1', rot=[neck_pitch * 0.28, head_yaw * 0.28, head_roll * 0.16])
+        _set(p, 'neck_2', rot=[neck_pitch * 0.34, head_yaw * 0.32, head_roll * 0.28])
+        _set(p, 'head',   rot=[neck_pitch * 0.38, head_yaw * 0.40, head_roll * 0.56])
+        _set(p, 'jaw',    rot=[jaw_open + jaw_grip, 0.0, 0.0])
+        _set_crest(p, raise_delta=10.0 * inspect + 8.0 * lift)
+        _set_eyes(p, brow_deg=5.0 * inspect + 6.0 * reach, pupil_z=0.35 * inspect,
+                  blink=_blink_pulse(t, (1.88,)))
+        _set_tail(p, pitch=-max(0.0, body_lean) * 0.45 - 2.0 * lift, yaw=-tug * 6.0, spread=0.18 * lift)
+
+        for s, side in ((1, 'left'), (-1, 'right')):
+            _set(p, f'leg_upper_{side}', rot=[d_hip, 0.0, 0.0])
+            _set(p, f'leg_lower_{side}', rot=[d_knee, 0.0, 0.0])
+            _set(p, f'leg_foot_{side}',  rot=[d_foot, 0.0, 0.0])
+            _set(p, f'wing_fold_{side}', rot=[-4.0 * lift, 0.0, -s * (5.0 * reach + 7.0 * lift)])
+        return p
+
+    return clip(L, pose, steps=44, loop=False)
+
+
+def make_fly_carry_stick():
+    """1.05 s steady homeward flight carrying a nesting acacia stick clamped across the beak (wing_wave verified!):
+    streamlined tucked legs (instantly distinct silhouette from talon prey-carry!), braced steady head & clamped jaw."""
+    L = 1.05
+
+    def pose(t):
+        p = {}
+        ph = (t / L) % 1.0
+        wc = wing_cycle(ph, flap_amp=37.0, up_fold=30.0, wrist_lead=0.14, feather_twist=18.5,
+                        asymmetry=0.44, body_heave=2.4, tip_flex=16.0)
+        _set_flight_base(
+            p, body_pitch_extra=-2.0 + wc['body_pitch'] * 0.62, body_y=wc['body_y'],
+            head_pitch=-2.0, leg_tuck=1.0, toe_clench=1.0,
+            tail_pitch=-wc['body_pitch'] * 0.55 - 1.5,
+            tail_spread=0.38 + wc['power'] * 0.20,
+        )
+        # Jaw clamped firmly around the acacia branch held horizontally across the beak!
+        _set(p, 'jaw', rot=[8.0, 0.0, 0.0])
+        _set_crest(p, raise_delta=-8.0)
+        _set_eyes(p, brow_deg=7.0, pupil_z=0.35)
+
+        for s, side in ((1, 'left'), (-1, 'right')):
+            _apply_spread_wing(
+                p, s, side,
+                sh_roll=wc['shoulder_roll'],
+                sh_yaw=wc['shoulder_yaw'],
+                sh_pitch=wc['shoulder_pitch'],
+                el_roll=wc['elbow_roll'],
+                el_yaw=-wc['elbow_fold'] * 0.85,
+                ha_roll=wc['wrist_flex'],
+                ha_yaw=wc['elbow_fold'] * 0.30,
+                ha_pitch=wc['wrist_twist'],
+                tip_roll=wc['wrist_flex'] * 0.55 + wc['power'] * 8.0,
+                tip_yaw=wc['primary_splay'] * 6.0,
+                alula_pitch=wc['power'] * 9.0,
+                alula_roll=wc['power'] * 5.0,
+            )
+        return p
+
+    return clip(L, pose, steps=34, loop=True)
+
+
+def make_nest_place_stick():
+    """2.8 s stick-by-stick nest weaving at the eyrie rim (starts & ends flush at idle(0)!):
+    - 0.00..0.60s: bows deeply down over nest wall holding stick in beak (~8 px off rim).
+    - 0.60..1.85s: stays LOW performing 2 rhythmic push-twist-wedge tucking motions jamming the stick tightly!
+    - 1.85..2.30s: opens jaw at place_tick=38 (1.90s) WHILE STILL BOWED LOW ON THE RIM -> STICK LOCKS INTO EYRIE (build+1!),
+      followed by a quick firm tap-nudge checking it's seated tight (t=2.12s).
+    - 2.30..2.80s: rises proudly back to idle(0) with satisfied crest lift & blink!"""
+    L = 2.8
+
+    def pose(t):
+        p = {}
+        _wings_visibility(p, 1.0, 0.0)
+        u = _clamp(t / L, 0.0, 1.0)
+
+        # Plateau bow envelope: bows down by u=0.22, STAYS LOW through shoves + release (u=0.68) + tap (u=0.77), rises 0.78..0.98!
+        lean_env = _smoothstep(0.02, 0.22, u) * (1.0 - _smoothstep(0.78, 0.97, u))
+        shove1 = bell(u, 0.22, 0.33, 0.44)
+        shove2 = bell(u, 0.44, 0.54, 0.64)
+        shove = shove1 + shove2
+        tap = bell(u, 0.71, 0.76, 0.82)
+        proud = bell(u, 0.82, 0.91, 0.99)
+
+        body_lean = 36.0 * lean_env + 4.5 * shove + 3.0 * tap - 1.5 * proud
+        neck_pitch = 42.0 * lean_env + 8.0 * shove + 8.0 * tap - 5.0 * proud
+        head_yaw = -16.0 * shove1 + 14.0 * shove2
+        head_roll = -14.0 * shove1 + 14.0 * shove2
+
+        # Clamped around stick (8 deg) until place_tick=38 (u=0.679, t=1.90s), then opens cleanly (18 deg) to release!
+        jaw_hold = 8.0 * _smoothstep(0.0, 0.08, u) * (1.0 - _smoothstep(0.65, 0.70, u))
+        jaw_release = 18.0 * bell(u, 0.62, 0.68, 0.75)
+
+        hip_drop = -3.8 * lean_env - 0.6 * shove
+        d_hip, d_knee, d_foot = _solve_bird_leg(0.0, 0.0, hip_y_shift=hip_drop)
+        _set(p, 'root', pos=[0.0, hip_drop, 0.0])
+        _set(p, 'body', rot=[body_lean, head_yaw * 0.18, head_roll * 0.12])
+        _set(p, 'neck_1', rot=[neck_pitch * 0.28, head_yaw * 0.26, head_roll * 0.16])
+        _set(p, 'neck_2', rot=[neck_pitch * 0.34, head_yaw * 0.32, head_roll * 0.28])
+        _set(p, 'head',   rot=[neck_pitch * 0.38, head_yaw * 0.42, head_roll * 0.56])
+        _set(p, 'jaw',    rot=[jaw_hold + jaw_release, 0.0, 0.0])
+        _set_crest(p, raise_delta=6.0 * shove + 10.0 * proud)
+        _set_eyes(p, brow_deg=6.0 * lean_env - 2.0 * proud, pupil_z=head_yaw / 30.0,
+                  blink=_blink_pulse(t, (2.45,)))
+        _set_tail(p, pitch=-max(0.0, body_lean) * 0.44 - 2.0 * proud, yaw=-head_yaw * 0.22, spread=0.16 * shove + 0.08 * proud)
+
+        for s, side in ((1, 'left'), (-1, 'right')):
+            _set(p, f'leg_upper_{side}', rot=[d_hip, 0.0, 0.0])
+            _set(p, f'leg_lower_{side}', rot=[d_knee, 0.0, 0.0])
+            _set(p, f'leg_foot_{side}',  rot=[d_foot, 0.0, 0.0])
+            _set(p, f'wing_fold_{side}', rot=[-4.0 * shove, s * (2.5 * shove), -s * (4.0 * lean_env + 7.5 * shove)])
+        return p
+
+    return clip(L, pose, steps=56, loop=False)
+
+
+def make_grass_gather():
+    """2.4 s plucking golden dead savanna grass for eyrie lining (starts & ends flush at idle(0)!):
+    bows deep into dry grass clump -> clamps (bite_tick=14 @ 0.70s) -> TWO snappy upward-sideways yanks pulling
+    blades free from the roots (pluck_tick=26 @ 1.30s) -> brisk dust-shake & rises upright holding golden tuft in beak!"""
+    L = 2.4
+
+    def pose(t):
+        p = {}
+        _wings_visibility(p, 1.0, 0.0)
+        u = _clamp(t / L, 0.0, 1.0)
+
+        bow = _smoothstep(0.03, 0.24, u) * (1.0 - _smoothstep(0.60, 0.86, u))
+        yank1 = bell(u, 0.30, 0.38, 0.48)
+        yank2 = bell(u, 0.46, 0.54, 0.65)
+        yank = yank1 + yank2
+        shake = math.sin((u - 0.66) * 2.0 * 2.0 * math.pi / 0.22) * bell(u, 0.66, 0.77, 0.88)
+
+        body_lean = 44.0 * bow - 7.0 * yank
+        neck_pitch = 52.0 * bow - 15.0 * yank1 - 22.0 * yank2
+        head_yaw = 16.0 * yank1 - 16.0 * yank2 + 10.0 * shake
+        head_roll = -14.0 * yank1 + 14.0 * yank2 + 7.0 * shake
+
+        jaw_open = 20.0 * bell(u, 0.14, 0.25, 0.32)
+        jaw_hold = 6.0 * _smoothstep(0.28, 0.33, u) * (1.0 - _smoothstep(0.90, 0.99, u))
+
+        hip_drop = -5.2 * bow + 1.0 * yank
+        d_hip, d_knee, d_foot = _solve_bird_leg(0.0, 0.0, hip_y_shift=hip_drop)
+        _set(p, 'root', pos=[0.0, hip_drop, 0.0])
+        _set(p, 'body', rot=[body_lean, head_yaw * 0.16, head_roll * 0.12])
+        _set(p, 'neck_1', rot=[neck_pitch * 0.28, head_yaw * 0.26, head_roll * 0.16])
+        _set(p, 'neck_2', rot=[neck_pitch * 0.34, head_yaw * 0.32, head_roll * 0.28])
+        _set(p, 'head',   rot=[neck_pitch * 0.38, head_yaw * 0.42, head_roll * 0.56])
+        _set(p, 'jaw',    rot=[jaw_open + jaw_hold, 0.0, 0.0])
+        _set_crest(p, raise_delta=12.0 * yank + 5.0 * abs(shake))
+        _set_eyes(p, brow_deg=7.0 * bow + 5.0 * yank, pupil_z=head_yaw / 28.0,
+                  blink=_blink_pulse(t, (2.05,)))
+        _set_tail(p, pitch=-max(0.0, body_lean) * 0.45 - 2.0 * yank, yaw=-head_yaw * 0.22, spread=0.22 * yank)
+
+        for s, side in ((1, 'left'), (-1, 'right')):
+            _set(p, f'leg_upper_{side}', rot=[d_hip, 0.0, 0.0])
+            _set(p, f'leg_lower_{side}', rot=[d_knee, 0.0, 0.0])
+            _set(p, f'leg_foot_{side}',  rot=[d_foot, 0.0, 0.0])
+            _set(p, f'wing_fold_{side}', rot=[-4.0 * yank, s * (3.0 * yank), -s * (4.5 * bow + 8.5 * yank)])
+        return p
+
+    return clip(L, pose, steps=48, loop=False)
+
+
+def make_fly_carry_grass():
+    """1.05 s brisk buoyant flight carrying a light golden tuft of dead savanna grass clamped in the beak (wing_wave verified!):
+    streamlined tucked legs, gentle downward streamlined head carriage as grass streams back in the breeze."""
+    L = 1.05
+
+    def pose(t):
+        p = {}
+        ph = (t / L) % 1.0
+        wc = wing_cycle(ph, flap_amp=35.0, up_fold=30.0, wrist_lead=0.14, feather_twist=18.0,
+                        asymmetry=0.44, body_heave=2.3, tip_flex=16.0)
+        _set_flight_base(
+            p, body_pitch_extra=-1.5 + wc['body_pitch'] * 0.60, body_y=wc['body_y'],
+            head_pitch=-3.5, leg_tuck=1.0, toe_clench=1.0,
+            tail_pitch=-wc['body_pitch'] * 0.55 - 1.5,
+            tail_spread=0.36 + wc['power'] * 0.18,
+        )
+        _set(p, 'jaw', rot=[6.0, 0.0, 0.0])
+        _set_crest(p, raise_delta=-9.0)
+        _set_eyes(p, brow_deg=6.0, pupil_z=0.30)
+
+        for s, side in ((1, 'left'), (-1, 'right')):
+            _apply_spread_wing(
+                p, s, side,
+                sh_roll=wc['shoulder_roll'],
+                sh_yaw=wc['shoulder_yaw'],
+                sh_pitch=wc['shoulder_pitch'],
+                el_roll=wc['elbow_roll'],
+                el_yaw=-wc['elbow_fold'] * 0.85,
+                ha_roll=wc['wrist_flex'],
+                ha_yaw=wc['elbow_fold'] * 0.30,
+                ha_pitch=wc['wrist_twist'],
+                tip_roll=wc['wrist_flex'] * 0.55 + wc['power'] * 8.0,
+                tip_yaw=wc['primary_splay'] * 6.0,
+                alula_pitch=wc['power'] * 8.0,
+                alula_roll=wc['power'] * 5.0,
+            )
+        return p
+
+    return clip(L, pose, steps=34, loop=True)
+
+
+def make_nest_place_grass():
+    """2.8 s cozy cup-lining with dead savanna grass (starts & ends flush at idle(0)!):
+    - 0.00..0.95s: bows gently into the eyrie center bowl holding the golden grass tuft in beak.
+    - 0.95..1.35s: opens beak cleanly at place_tick=24 (1.20s) -> GOLDEN STRAW CUSHION/BOLSTER LOCKS INTO NEST!
+    - 1.35..2.25s: two gentle left/right beak-tucking dabs patting the dry grass snug + tiny cozy body wiggle!
+    - 2.25..2.80s: rises smoothly back to idle(0) with soft blink."""
+    L = 2.8
+
+    def pose(t):
+        p = {}
+        _wings_visibility(p, 1.0, 0.0)
+        u = _clamp(t / L, 0.0, 1.0)
+
+        lean_env = _smoothstep(0.03, 0.24, u) * (1.0 - _smoothstep(0.78, 0.97, u))
+        drop = bell(u, 0.34, 0.43, 0.52)
+        pat1 = bell(u, 0.50, 0.58, 0.66)
+        pat2 = bell(u, 0.64, 0.72, 0.80)
+        pat = pat1 + pat2
+        wiggle = math.sin((u - 0.54) * 2.0 * 2.0 * math.pi / 0.28) * bell(u, 0.54, 0.68, 0.82)
+
+        body_lean = 37.0 * lean_env + 3.0 * drop + 3.5 * pat
+        neck_pitch = 44.0 * lean_env + 6.0 * drop + 10.0 * pat
+        head_yaw = -15.0 * pat1 + 15.0 * pat2
+        head_roll = -10.0 * pat1 + 10.0 * pat2
+
+        jaw_hold = 6.0 * _smoothstep(0.0, 0.08, u) * (1.0 - _smoothstep(0.40, 0.45, u))
+        jaw_drop = 16.0 * drop
+
+        hip_drop = -4.0 * lean_env - 0.4 * pat
+        d_hip, d_knee, d_foot = _solve_bird_leg(0.0, 0.0, hip_y_shift=hip_drop)
+        _set(p, 'root', pos=[0.0, hip_drop, 0.0])
+        _set(p, 'body', rot=[body_lean, head_yaw * 0.16, wiggle * 5.0])
+        _set(p, 'neck_1', rot=[neck_pitch * 0.28, head_yaw * 0.26, head_roll * 0.16 - wiggle * 2.0])
+        _set(p, 'neck_2', rot=[neck_pitch * 0.34, head_yaw * 0.32, head_roll * 0.28 - wiggle * 2.0])
+        _set(p, 'head',   rot=[neck_pitch * 0.38, head_yaw * 0.42, head_roll * 0.56])
+        _set(p, 'jaw',    rot=[jaw_hold + jaw_drop, 0.0, 0.0])
+        _set_crest(p, raise_delta=-3.0 * lean_env + 5.0 * pat)
+        _set_eyes(p, brow_deg=2.0 - 3.0 * lean_env, pupil_z=head_yaw / 30.0,
+                  blink=_blink_pulse(t, (1.40, 2.48)))
+        _set_tail(p, pitch=-max(0.0, body_lean) * 0.44, yaw=-head_yaw * 0.18, spread=0.10 * lean_env + 0.08 * pat)
+
+        for s, side in ((1, 'left'), (-1, 'right')):
+            _set(p, f'leg_upper_{side}', rot=[d_hip, 0.0, 0.0])
+            _set(p, f'leg_lower_{side}', rot=[d_knee, 0.0, 0.0])
+            _set(p, f'leg_foot_{side}',  rot=[d_foot, 0.0, 0.0])
+            _set(p, f'wing_fold_{side}', rot=[2.0 * lean_env, s * (2.0 * lean_env), -s * (5.5 * lean_env + abs(wiggle) * 3.0)])
+        return p
+
+    return clip(L, pose, steps=56, loop=False)
+
+
+# ======================================================================================================================
 # BODY PLAN (Flier Family + Motion Studio Phase 2 Gaits)
 # ======================================================================================================================
 def build_body_plan(bones):
@@ -1371,18 +2069,23 @@ def build_body_plan(bones):
                 'stoop_dive', 'stoop_strike', 'land_flare',
                 'duet_snatch',  # (in the air, then stood on the hare: judged with it, clip_check --duet)
                 'mantle_takeoff',
+                'fly_carry_flap', 'glide_carry', 'land_carry', 'fly_carry_stick', 'fly_carry_grass',
             ],
             'perch': ['perch_*'],
             'perch_bar': {'y': 0.0, 'r': 1.8, 'z': -1.6},
-            'wing_wave': ['fly_flap', 'fly_climb'],
+            'wing_wave': ['fly_flap', 'fly_climb', 'fly_carry_flap', 'fly_carry_stick', 'fly_carry_grass'],
             'wing_tuck_ok': [
-                'perch_*', 'idle', 'walk', 'hop', 'eat_tear', 'death', 'takeoff', 'land_flare',
+                'perch_*', 'idle', 'walk', 'hop', 'eat_tear', 'death', 'takeoff', 'land_flare', 'land_carry',
+                'nest_sit_down', 'nest_incubate', 'nest_egg_turn', 'nest_stand_up',
+                'nest_feed_chick', 'stick_gather', 'nest_place_stick',
+                'grass_gather', 'nest_place_grass',
             ],
             'tuck_ok': [
                 'fly_flap', 'fly_climb', 'soar_glide', 'glide_fast',
                 'bank_left', 'bank_right',
                 'glide_flap_burst', 'glide_gust', 'glide_scan', 'glide_call',
                 'stoop_dive', 'stoop_strike', 'takeoff', 'land_flare', 'death', 'duet_snatch', 'mantle_takeoff',
+                'fly_carry_flap', 'glide_carry', 'land_carry', 'fly_carry_stick', 'fly_carry_grass',
             ],
             'feet_free': ['hop', 'death', 'duet_snatch', 'mantle', 'mantle_feed', 'mantle_takeoff'],  # (on the hare)
             'feet_up_ok': {'duet_snatch': '*', 'mantle': '*', 'mantle_feed': '*', 'mantle_takeoff': '*'},
@@ -1495,6 +2198,50 @@ def build_body_plan(bones):
                 ['glide_call', 'bank_right'],
                 ['glide_call', 'stoop_dive'],
                 ['glide_call', 'land_flare'],
+                # parent nesting, egg brooding, prey-carry, chick feeding & stick-building switches (2026-11-30)
+                ['idle', 'nest_sit_down'],
+                ['perch_idle', 'nest_sit_down'],
+                ['nest_sit_down', 'nest_incubate'],
+                ['nest_incubate', 'nest_egg_turn'],
+                ['nest_egg_turn', 'nest_incubate'],
+                ['nest_incubate', 'nest_stand_up'],
+                ['nest_stand_up', 'idle'],
+                ['nest_stand_up', 'perch_idle'],
+                ['nest_incubate', 'death'],
+                ['mantle_takeoff', 'fly_carry_flap'],
+                ['takeoff', 'fly_carry_flap'],
+                ['fly_carry_flap', 'glide_carry'],
+                ['glide_carry', 'fly_carry_flap'],
+                ['fly_carry_flap', 'land_carry'],
+                ['glide_carry', 'land_carry'],
+                ['land_carry', 'idle'],
+                ['idle', 'nest_feed_chick'],
+                ['nest_feed_chick', 'idle'],
+                ['nest_feed_chick', 'nest_feed_chick'],
+                ['idle', 'stick_gather'],
+                ['stick_gather', 'idle'],
+                ['stick_gather', 'takeoff'],
+                ['takeoff', 'fly_carry_stick'],
+                ['fly_carry_stick', 'soar_glide'],
+                ['soar_glide', 'fly_carry_stick'],
+                ['fly_carry_stick', 'land_flare'],
+                ['idle', 'nest_place_stick'],
+                ['nest_place_stick', 'idle'],
+                ['nest_place_stick', 'nest_place_stick'],
+                ['nest_place_stick', 'takeoff'],
+                # dead-grass lining gather, carry & cozy cup-patting switches (2026-11-30)
+                ['idle', 'grass_gather'],
+                ['grass_gather', 'idle'],
+                ['grass_gather', 'takeoff'],
+                ['takeoff', 'fly_carry_grass'],
+                ['fly_carry_grass', 'soar_glide'],
+                ['soar_glide', 'fly_carry_grass'],
+                ['fly_carry_grass', 'land_flare'],
+                ['idle', 'nest_place_grass'],
+                ['nest_place_grass', 'idle'],
+                ['nest_place_grass', 'nest_place_grass'],
+                ['nest_place_grass', 'takeoff'],
+                ['nest_place_grass', 'nest_sit_down'],
             ],
         },
         'verify': {
@@ -1512,7 +2259,7 @@ def _catch_duets():
 
 
 def build_all_clips():
-    """Builds all 28 intelligent Martial Eagle clips (incl. alive flight suite & hare-hunt duet/mantle)."""
+    """Builds all 38 intelligent Martial Eagle clips (flight, perch/ground, hare-hunt duet & parent nesting suite)."""
     return {
         'perch_idle':       make_perch_idle(),
         'perch_alert':      make_perch_alert(),
@@ -1538,6 +2285,21 @@ def build_all_clips():
         'stoop_strike':     make_stoop_strike(),
         'land_flare':       make_land_flare(),
         'death':            make_death(),
+        # Parent nesting, egg brooding, carrying food/sticks & chick feeding suite (2026-11-30)
+        'nest_sit_down':    make_nest_sit_down(),
+        'nest_incubate':    make_nest_incubate(),
+        'nest_egg_turn':    make_nest_egg_turn(),
+        'nest_stand_up':    make_nest_stand_up(),
+        'fly_carry_flap':   make_fly_carry_flap(),
+        'glide_carry':      make_glide_carry(),
+        'land_carry':       make_land_carry(),
+        'nest_feed_chick':  make_nest_feed_chick(),
+        'stick_gather':     make_stick_gather(),
+        'fly_carry_stick':  make_fly_carry_stick(),
+        'nest_place_stick': make_nest_place_stick(),
+        'grass_gather':     make_grass_gather(),
+        'fly_carry_grass':  make_fly_carry_grass(),
+        'nest_place_grass': make_nest_place_grass(),
         **_catch_clips(),
     }
 
@@ -1561,8 +2323,10 @@ def register_plan_index(name='martial_eagle', mod='savanna'):
 
 
 def export_all():
-    """Exports painted game geo (faces=True), 512x512 texture PNG, 18-clip animation JSON, and body plan."""
+    """Exports painted game geo (faces=True), Adult + Stage 3 Pale Juvenile 512x512 PNGs, 39-clip animation JSON, and body plan."""
     bones, png_bytes, tw, th = me.make_look('painted', mode='game', head_style='C', beak_style='1')
+    _, juv_png_bytes, jw, jh = me.make_look('juvenile', mode='game', head_style='C', beak_style='1')
+    assert (jw, jh) == (tw, th), f'Juvenile texture size {(jw, jh)} != Adult {(tw, th)}'
     clips = build_all_clips()
 
     # Visible bounds: generous soaring wingspan (3.4 blocks wide, 2.0 tall) so frustum culling never pops wings!
@@ -1572,14 +2336,17 @@ def export_all():
     write_assets({
         'geo/entity/martial_eagle.geo.json': geo_data,
         'textures/entity/martial_eagle.png': png_bytes,
+        'textures/entity/martial_eagle_juvenile.png': juv_png_bytes,
         'animations/entity/martial_eagle.animation.json': anim_data,
     }, mod='savanna', faces=True)
 
     plan = build_body_plan(bones)
     body_plan.write_plan('martial_eagle', plan)
     register_plan_index('martial_eagle', mod='savanna')
+    register_plan_index('martial_eagle_hatchling', mod='savanna')
+    register_plan_index('martial_eagle_brancher', mod='savanna')
     print(f'Exported martial_eagle: {len(bones)} bones, {sum(len(b.get("cubes", [])) for b in bones)}/400 boxes, '
-          f'{tw}x{th} texture, {len(clips)} clips')
+          f'{tw}x{th} textures (adult + stage 3 juvenile), {len(clips)} clips')
 
 
 if __name__ == '__main__':

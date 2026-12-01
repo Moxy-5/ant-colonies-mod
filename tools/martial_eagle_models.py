@@ -1104,6 +1104,325 @@ def _painted_colour(c, face, x, y, z):
     return shade(PLAIN_PALETTE.get(part, (150, 140, 130)), fk)
 
 
+def _juvenile_colour(c, face, x, y, z):
+    """Stage 3 Fledged Juvenile / Pale Young Martial Eagle plumage (TEXELS = 2.0, shared-geo martial_eagle_juvenile.png):
+    Authentic juvenile Polemaetus bellicosus look bridging Stage 2 Patchy Brancher -> Adult:
+    - Snowy-white / warm-ivory head, face, neck, breast, belly & plush trousers (ZERO dark hood or breast spots!).
+    - Delicate pale silver-ash flecks on occipital crest tips & crown so sculpted volume reads crisply.
+    - Frosted silvery-grey & smoky ash-taupe mantle & upperwing coverts with BOLD snowy-white scalloped feather rims!
+    - Bright pale silvery-white soaring underwing coverts (iconic juvenile field mark vs adult dark underwings!)
+      with softly barred silver-white flight feathers & sleek charcoal slotted wingtips.
+    - Pale ash-grey barred tail with a broad bright white terminal tip.
+    - Warm golden-hazel / amber-chestnut irises (bridging Brancher amber -> Adult blazing yellow) & pale blue-grey cere."""
+    part = c.get('_part', 'mantle')
+    bone = c.get('_bone', 'body')
+    ox, oy, oz = c['origin']
+    sx, sy, sz = c['size']
+    lx = (x - ox) / max(1e-4, sx)
+    ly = (y - oy) / max(1e-4, sy)
+    lz = (z - oz) / max(1e-4, sz)
+
+    qx = math.floor(x * 2.0) * 0.5
+    qy = math.floor(y * 2.0) * 0.5
+    qz = math.floor(z * 2.0) * 0.5
+    h_fine = hash3(int(math.floor(x * 2.0)), int(math.floor(y * 2.0)), int(math.floor(z * 2.0)))
+    fk = {'up': 1.07, 'down': 0.87, 'north': 1.03, 'south': 0.94, 'east': 0.98, 'west': 0.96}.get(face, 1.0)
+
+    # --- 1. Warm Amber-Hazel Juvenile Iris + Pale Silver-Cream Eyelids ---
+    if part == 'eye':
+        is_outer = (face == 'east' and 'left' in bone) or (face == 'west' and 'right' in bone)
+        if is_outer:
+            u_fwd = 1.0 - lz
+            du = u_fwd - 0.50
+            dv = ly - 0.50
+            r = math.hypot(du, dv)
+            ang = math.atan2(dv, du)
+            rad_streak = 0.5 + 0.5 * math.sin(ang * 10.0 + h_fine * 2.2)
+            if abs(u_fwd - 0.68) < 0.14 and abs(ly - 0.72) < 0.14:
+                return (255, 253, 242)
+            if r < 0.27:
+                col = mix((226, 168, 52), (196, 132, 34), rad_streak * 0.45)
+            elif r < 0.41:
+                t = (r - 0.27) / 0.14
+                col = mix((186, 120, 32), (124, 72, 24), t)
+                col = mix(col, (216, 156, 48), rad_streak * 0.20)
+            elif r < 0.48:
+                col = mix((96, 56, 24), (48, 34, 26), (r - 0.41) / 0.07)
+            else:
+                col = (38, 28, 24)
+            return col
+        return shade((176, 122, 36), fk)
+
+    if part == 'pupil':
+        if (face == 'east' and 'left' in bone) or (face == 'west' and 'right' in bone):
+            u_fwd = 1.0 - lz
+            if u_fwd > 0.62 and ly > 0.62:
+                return (218, 224, 232)
+        return (16, 15, 19)
+
+    if part == 'eyelid':
+        g = feather_grain(qx, qy, qz, scale=2.4, flow=(0.0, 0.1, 1.0))
+        return shade(mix((198, 194, 188), (226, 222, 214), 0.5 + 0.35 * g), fk)
+
+    # --- 2. Pale Blue-Grey Juvenile Cere, Glossy Slate-Horn Beak & Rosy Inner Mouth ---
+    if part == 'cere':
+        g_c = feather_grain(qx, qy, qz, scale=2.8, flow=(0.0, 0.0, 1.0))
+        base = mix((136, 146, 156), (174, 182, 190), 0.48 + 0.30 * g_c + 0.16 * h_fine)
+        if lz > 0.60:
+            t_col = (lz - 0.60) / 0.40
+            base = mix(base, (226, 222, 214), t_col * (0.72 + 0.18 * h_fine))
+        elif lz < 0.16:
+            base = mix(base, (92, 98, 108), (0.16 - lz) / 0.16 * 0.42)
+        if face == 'up':
+            base = mix(base, (200, 206, 214), 0.30)
+        elif face == 'down':
+            base = shade(base, 0.82)
+        return shade(base, fk)
+
+    if part == 'nostril':
+        return (20, 19, 24)
+
+    if part in ('beak', 'beak_tip'):
+        bf = c.get('_beak_f', 0.25 if part == 'beak' else 0.78)
+        stri = 0.5 + 0.5 * math.sin((y * 4.5 + z * 2.2) + h_fine * 1.4)
+        horn_base = mix((96, 104, 116), (26, 28, 36), min(1.0, bf * 1.10))
+        horn_lt = mix((128, 136, 148), (52, 56, 66), min(1.0, bf * 1.04))
+        base = mix(horn_base, horn_lt, stri * 0.34 + h_fine * 0.16)
+        if bf < 0.22 and lz > 0.55:
+            base = mix(base, (148, 156, 164), ((lz - 0.55) / 0.45) * 0.48)
+        if face == 'up':
+            ridge = max(0.0, 1.0 - abs(lx - 0.5) * 2.2)
+            glint = mix((176, 184, 196), (104, 110, 124), bf)
+            base = mix(base, glint, (0.46 if bf < 0.75 else 0.34) * ridge)
+        elif face in ('east', 'west'):
+            if ly > 0.62:
+                base = mix(base, (128, 134, 146), 0.24 * (1.0 - bf * 0.6))
+            elif ly < 0.22:
+                base = shade(base, 0.78)
+        elif face == 'down':
+            base = shade(base, 0.74)
+        return shade(base, fk)
+
+    if part == 'mouth_inner':
+        return shade(mix((138, 62, 68), (174, 86, 92), 1.0 - lz), fk)
+
+    if part == 'tongue':
+        ridge = max(0.0, 1.0 - abs(lx - 0.5) * 2.2)
+        col = mix((186, 98, 104), (228, 142, 148), 0.45 * ridge + 0.25 * (1.0 - lz))
+        return shade(col, fk)
+
+    # --- 3. Snow-White Juvenile Head, Crest, Neck & Clean White Upper Chest (NO dark hood!) ---
+    if part in ('hood', 'crest'):
+        g = feather_grain(qx, qy, qz, scale=2.2, flow=(0.0, -0.25, 1.0))
+        ivory = mix((232, 228, 220), (249, 247, 241), 0.50 + 0.36 * g)
+        if part == 'crest':
+            # Iconic pale young eagle tufted crest: snowy-white base -> soft dove-grey tips & faint shaft!
+            tip = max(0.0, (lz - 0.52) / 0.48)
+            col = mix(ivory, (152, 148, 144), tip * 0.68)
+            if abs(lx - 0.5) < 0.14:
+                col = mix(col, (124, 120, 118), 0.35 + tip * 0.25)
+            return shade(col, fk)
+        if bone == 'head' or bone.startswith('brow'):
+            col = ivory
+            if bone.startswith('brow'):
+                # Snowy-white sculpted predator brows with subtle dove-grey underside shadow!
+                if face == 'down':
+                    col = mix(col, (194, 190, 184), 0.36)
+                elif face == 'up':
+                    col = mix(col, (254, 252, 248), 0.25)
+                return shade(col, fk)
+            # Soft pale silver-ash flecks along top crown & nape (authentic juvenile crown mottling!)
+            if y > 26.2 and z > -2.5:
+                ci = int(math.floor(x * 0.65))
+                ri = int(math.floor(z * 0.65))
+                if hash3(ci, ri, 19) > 0.56:
+                    col = mix(col, (176, 172, 166), 0.58)
+            # Subtle pale dove-grey ear shadow behind eye so sculpted raptor face reads crisply
+            elif face in ('east', 'west') and z > -1.0 and y > 23.0:
+                col = mix(col, (206, 202, 196), 0.28)
+            return shade(col, fk)
+        if bone in ('neck_1', 'neck_2'):
+            col = ivory
+            # Subtle pale ash-silver nape hackle tips on back of neck (+Z), pure snowy throat in front (-Z)!
+            if z > 0.2:
+                tile_z = (z * 0.52 + (0.5 if int(math.floor(x * 0.55)) % 2 else 0.0)) % 1.0
+                if tile_z > 0.72:
+                    col = mix(col, (182, 178, 172), 0.45)
+            else:
+                tile_z = (z * 0.50 + (0.5 if int(math.floor(x * 0.50)) % 2 else 0.0)) % 1.0
+                if tile_z > 0.84:
+                    col = mix(col, (216, 211, 202), 0.28)
+            return shade(col, fk)
+        if bone == 'body':
+            # Pure snowy-white juvenile breast bib (seamlessly blends into snow-white chest_white!)
+            # Note: scapular wing-root fairing on wing_upper also uses part='hood' — keep dorsal wing root frosted grey!
+            col = ivory
+            tile_z = (z * 0.46 + (0.5 if int(math.floor(x * 0.45)) % 2 else 0.0)) % 1.0
+            if tile_z > 0.84:
+                col = mix(col, (214, 209, 200), 0.25)
+            return shade(col, fk)
+        # Scapular wing-root fairing (wing_upper_* uses part='hood'): match frosted juvenile mantle!
+        col = mix((106, 102, 98), (138, 134, 128), 0.48 + 0.34 * g)
+        if lz > 0.78:
+            col = mix(col, (226, 222, 214), 0.62)
+        return shade(col, fk)
+
+    # --- 4. Frosted Silvery-Grey Mantle & Back with BOLD Crisp Snowy-White Scalloped Rims! ---
+    if part == 'mantle':
+        g = feather_grain(qx, qy, qz, scale=2.0, flow=(0.0, -0.1, 1.0))
+        col = mix((96, 93, 90), (134, 130, 124), 0.48 + 0.36 * g)
+        col_i = int(math.floor(x * 0.42))
+        row_u = (z * 0.36 + (0.5 if col_i % 2 else 0.0)) % 1.0
+        cell_x = abs((x * 0.42) - math.floor(x * 0.42) - 0.5) * 2.0
+        scallop = row_u + cell_x * 0.28
+        if 0.78 <= scallop <= 1.05:
+            col = mix(col, (232, 228, 220), 0.82)  # bold frosted white juvenile scallop crescent!
+        elif cell_x < 0.14:
+            col = shade(col, 0.82)
+        return shade(col, fk)
+
+    # --- 5. Pure Unspotted Snowy-White Chest, Belly & Plush Feathered Trousers! ---
+    if part in ('chest_white', 'thigh_white'):
+        g = feather_grain(qx, qy, qz, scale=2.1, flow=(0.0, -0.85, 0.52))
+        ivory = mix((234, 230, 222), (250, 248, 242), 0.50 + 0.36 * g)
+        if part == 'thigh_white' and bone.startswith('leg_lower') and ly < 0.24:
+            ivory = mix(ivory, (206, 200, 190), (0.24 - ly) / 0.24 * 0.42)
+        return shade(ivory, fk)
+
+    # --- 6. Frosted Scalloped Upperwings vs. Bright Pale White Soaring Underwings! ---
+    is_spread = bone.startswith(('wing_upper', 'wing_fore', 'wing_hand', 'wing_tips', 'alula'))
+    is_fold = bone.startswith('wing_fold')
+
+    if part in ('wing_covert', 'wing_covert_hi'):
+        g = feather_grain(qx, qy, qz, scale=2.1, flow=(0.0, 0.0, 1.0))
+        if is_spread and face == 'down':
+            # Iconic juvenile PALE SNOWY-WHITE underwing lining (huge contrast vs adult dark coverts!)
+            col = mix((226, 222, 214), (244, 240, 234), 0.50 + 0.34 * g)
+            ci = int(math.floor(x * 0.50))
+            ri = int(math.floor(z * 0.50))
+            if hash3(ci, ri, 79) > 0.78:
+                fx = (x * 0.50) - ci - 0.5
+                fz = (z * 0.50) - ri - 0.5
+                if math.hypot(fx, fz) < 0.22:
+                    col = (182, 178, 172)  # delicate pale-ash underwing fleck
+            return shade(col, 0.96)
+        # Dorsal & folded upperwings: frosted silver-ash coverts with bold bright-white scalloped rims!
+        base_dk = (92, 89, 88) if part == 'wing_covert' else (112, 108, 104)
+        base_lt = (130, 126, 122) if part == 'wing_covert' else (152, 148, 142)
+        col = mix(base_dk, base_lt, 0.48 + 0.36 * g)
+        if is_fold:
+            col_i = int(math.floor((y * 0.45 + x * 0.25)))
+            row_u = (z * 0.34 + (0.5 if col_i % 2 else 0.0)) % 1.0
+            if row_u > 0.74 or lz > 0.84:
+                col = mix(col, (234, 230, 224) if part == 'wing_covert_hi' else (216, 212, 206), 0.80)
+            elif row_u < 0.14:
+                col = shade(col, 0.82)
+        else:
+            col_i = int(math.floor(x * 0.42))
+            row_u = (lz * 2.0 + (0.5 if col_i % 2 else 0.0)) % 1.0
+            if lz > 0.76 or row_u > 0.78:
+                col = mix(col, (236, 232, 226) if part == 'wing_covert_hi' else (214, 210, 204), 0.78)
+            elif abs(((x * 0.42) - col_i) - 0.5) < 0.12:
+                col = shade(col, 0.84)
+        return shade(col, fk)
+
+    if part in ('wing_flight', 'wing_primary', 'wing_tip'):
+        g = feather_grain(qx, qy, qz, scale=2.2, flow=(0.0, 0.0, 1.0))
+        if is_spread and face == 'down':
+            if part == 'wing_tip':
+                if lz < 0.42:
+                    bar = 0.5 + 0.5 * math.sin(lz * 22.0)
+                    col = mix((102, 98, 98), (228, 224, 218), bar * 0.85)
+                else:
+                    t = min(1.0, (lz - 0.42) / 0.24)
+                    col = mix((96, 92, 92), (42, 40, 44), t)
+                    if abs(lx - 0.5) < 0.14:
+                        col = mix(col, (132, 128, 126), 0.35 * (1.0 - t))
+                return shade(col, 0.96)
+            bar_phase = math.sin(lz * 5.0 * 2.0 * math.pi)
+            is_bar = bar_phase > 0.32
+            pale = mix((222, 218, 212), (240, 236, 230), 0.5 + 0.3 * g)
+            dark = mix((104, 100, 98), (124, 120, 118), 0.5 + 0.3 * g)
+            col = dark if is_bar else pale
+            if 0.86 <= lz <= 0.94:
+                col = (78, 74, 74)
+            elif lz > 0.94:
+                col = (238, 234, 228)  # crisp bright snowy trailing edge!
+            if abs(lx - 0.5) < 0.10:
+                col = mix(col, (246, 244, 238), 0.55)
+            return shade(col, 0.96)
+
+        # Dorsal flight feathers & folded wingtip spears: slate-grey with bright frosted white rims!
+        if part == 'wing_tip':
+            col = mix((38, 36, 40), (68, 66, 68), (1.0 - lz) * 0.65 + 0.25 * g)
+            if lz > 0.92:
+                col = mix(col, (214, 210, 204), 0.55)
+            elif abs(lx - 0.5) < 0.12:
+                col = mix(col, (108, 104, 102), 0.35)
+            return shade(col, fk)
+        bar = 0.5 + 0.5 * math.sin(lz * 4.5 * 2.0 * math.pi)
+        dk = (58, 56, 58) if part == 'wing_primary' else (78, 76, 76)
+        lt = (96, 94, 94) if part == 'wing_primary' else (126, 124, 120)
+        col = mix(dk, lt, (0.38 + 0.34 * bar) + 0.22 * g)
+        if 0.84 <= lz <= 0.92:
+            col = (52, 48, 50)
+        elif lz > 0.92:
+            col = mix(col, (232, 228, 222), 0.82)  # bold pale juvenile trailing edge!
+        if abs(lx - 0.5) < 0.10:
+            col = shade(col, 0.80)
+        return shade(col, fk)
+
+    # --- 7. Pale Ash-Grey Barred Juvenile Tail Fan with Broad White Tip ---
+    if part == 'tail':
+        g = feather_grain(qx, qy, qz, scale=2.2, flow=(0.0, 0.0, 1.0))
+        bar_wave = math.sin(lz * 5.0 * 2.0 * math.pi)
+        if face == 'down':
+            col = (96, 92, 92) if bar_wave > 0.22 else mix((216, 212, 206), (234, 230, 224), 0.5 + 0.25 * g)
+            if 0.78 <= lz <= 0.90:
+                col = (68, 64, 66)
+            elif lz > 0.90:
+                col = (242, 238, 232)  # broad bright white juvenile tail tip!
+            if abs(lx - 0.5) < 0.09:
+                col = mix(col, (244, 240, 234), 0.50)
+            return shade(col, 0.96)
+        col = mix((76, 72, 72), (94, 90, 90), 0.5 + 0.3 * g) if bar_wave > 0.15 else mix((142, 138, 134), (164, 160, 156), 0.5 + 0.25 * g)
+        if 0.78 <= lz <= 0.90:
+            col = (54, 50, 52)
+        elif lz > 0.90:
+            col = (236, 232, 224)  # broad snowy-white juvenile terminal tail band!
+        if abs(lx - 0.5) < 0.09:
+            col = shade(col, 0.80)
+        return shade(col, fk)
+
+    # --- 8. Pale Creamy-Yellow Juvenile Tarsi & Sleek Dark Talons ---
+    if part == 'tarsus':
+        base = mix((208, 198, 152), (230, 220, 174), h_fine * 0.45)
+        if bone.startswith('leg_tarsus'):
+            band = (y * 1.05) % 1.0
+            if band < 0.22:
+                base = mix(base, (148, 136, 96), 0.58)
+            elif band > 0.76:
+                base = mix(base, (244, 236, 196), 0.32)
+        else:
+            band = (z * 1.15) % 1.0
+            if face == 'down':
+                base = mix((160, 148, 110), (182, 170, 128), h_fine * 0.6)
+            elif band < 0.24:
+                base = mix(base, (142, 130, 92), 0.58)
+            elif band > 0.78:
+                base = mix(base, (242, 234, 194), 0.30)
+        return shade(base, fk)
+
+    if part == 'talon':
+        base = mix((26, 26, 32), (42, 42, 48), h_fine * 0.35)
+        if face == 'up':
+            ridge = max(0.0, 1.0 - abs(lx - 0.5) * 2.2)
+            base = mix(base, (92, 96, 108), 0.50 * ridge)
+        return shade(base, fk)
+
+    return shade(PLAIN_PALETTE.get(part, (150, 140, 130)), fk)
+
+
 def make_look(look_name=None, **build_kwargs):
     """Builds painted bones + PNG bytes + texture dims for workshop / viewer / game."""
     lk = look_name or WORKSHOP_LOOK
@@ -1111,6 +1430,10 @@ def make_look(look_name=None, **build_kwargs):
 
     if lk == 'painted':
         painted, rows, w, h = paint_faces(bones, TEXELS, _painted_colour, world_coords=False)
+        return painted, png(rows), w, h
+
+    if lk == 'juvenile':
+        painted, rows, w, h = paint_faces(bones, TEXELS, _juvenile_colour, world_coords=False)
         return painted, png(rows), w, h
 
     pal = CLAY_PALETTE if lk == 'clay' else PLAIN_PALETTE
