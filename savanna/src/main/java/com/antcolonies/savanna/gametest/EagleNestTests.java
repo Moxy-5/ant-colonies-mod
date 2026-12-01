@@ -71,7 +71,7 @@ public class EagleNestTests {
     private static BlockPos snagWithNest(GameTestHelper helper, int x, int z) {
         BlockPos top = MartialEagleTests.snag(helper.getLevel(), helper.absolutePos(BlockPos.ZERO), x, z);
         BlockPos nest = top.above();
-        helper.getLevel().setBlock(nest, SavannaBlocks.EAGLE_EYRIE.get().defaultBlockState().setValue(EagleNestBlock.STAGE, EagleNestBlock.LINED),
+        helper.getLevel().setBlock(nest, SavannaBlocks.EAGLE_EYRIE.get().defaultBlockState().setValue(EagleNestBlock.BUILD, EagleNestBlock.LINED),
                 Block.UPDATE_ALL);
         return nest;
     }

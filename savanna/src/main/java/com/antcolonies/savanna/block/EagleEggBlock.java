@@ -156,7 +156,7 @@ public class EagleEggBlock extends EggClutchBlock {
         BlockState under = level.getBlockState(pos.below());
         if (level.getBlockState(pos).isAir() && under.getBlock() instanceof EagleNestBlock) {
             level.setBlock(pos, SavannaBlocks.EAGLE_EGG.get().defaultBlockState().setValue(LOOK, Look.HATCHED)
-                    .setValue(LOW, under.getValue(EagleNestBlock.STAGE) < 3), Block.UPDATE_ALL);
+                    .setValue(LOW, EagleNestBlock.lowCup(under)), Block.UPDATE_ALL);
         }
     }
 
@@ -179,7 +179,7 @@ public class EagleEggBlock extends EggClutchBlock {
             return false;
         }
         level.setBlock(at, SavannaBlocks.EAGLE_EGG.get().defaultBlockState().setValue(LOOK, Look.SINGLE)
-                .setValue(LOW, n.getValue(EagleNestBlock.STAGE) < 3), Block.UPDATE_ALL);
+                .setValue(LOW, EagleNestBlock.lowCup(n)), Block.UPDATE_ALL);
         if (level.getBlockEntity(at) instanceof EggClutchBlockEntity clutch) {
             clutch.lay(kind, 1, level.getGameTime());
             return true;

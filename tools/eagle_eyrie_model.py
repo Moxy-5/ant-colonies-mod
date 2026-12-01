@@ -1,4 +1,9 @@
-"""The martial eagle's nest (the eyrie) as the game draws it, made from Neon's approved viewer (2026-11-30).
+"""The martial eagle's nest as the round woven basket, made from Neon's first approved viewer (2026-11-30).
+
+PUT ASIDE (2026-11-30 evening): the game's nest is now Neon's 32-step nest built stick by stick, written by Neon's
+tools/eagle_nest_and_branches_export.js (eagle_eyrie_build_1..32.json, its stage files the milestones 6, 15, 28, 32).
+This script now writes the basket to references/eagle_nest/basket_models/, never over the game's files, in case the
+basket is wanted back (its pieces would then be split into 32 loads).
 
 Neon's viewer (eagle_nest_and_branches_v2_viewer.html, "Cozy Eagle Eyrie", stages 0 to 3) builds the nest in code: a round
 woven basket of short sticks laid round rings (each one a chord, at any angle), a golden dry-grass cup, down feathers and
@@ -22,7 +27,7 @@ are within 0.2 px of those but for stage 1 (2 px lower) and stage 3 (3.9 px high
 Stages 0 and 1 get a few floor sticks across their middle (my pick): in the viewer the fork's round wood fills their
 open middle, in the game the fork is a flat block top.
 
-    python tools/eagle_eyrie_model.py          writes savanna/.../models/block/eagle_eyrie_stage_{0..3}.json
+    python tools/eagle_eyrie_model.py          writes references/eagle_nest/basket_models/eagle_eyrie_stage_{0..3}.json
     python tools/eagle_eyrie_model.py --check  only says how many elements and how far the nest reaches
 """
 import json
@@ -31,7 +36,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "savanna/src/main/resources/assets/antcolonies/models/block"
+OUT = ROOT / "references/eagle_nest/basket_models"
 FLOOR_PX = [3.0, 10.0, 12.0, 16.0]          # EagleNestBlock.FLOOR, unchanged
 LO, HI = -16.0, 32.0                        # a block element's corners must lie in these (px)
 
@@ -365,6 +370,7 @@ def write(stage, m):
     els = ",\n    ".join(json.dumps(tidy(e), separators=(",", ":")) for e in m.elements)
     text = (head + ',\n  "_comment": "Made by tools/eagle_eyrie_model.py from Neon\'s nest viewer; do not edit by hand.",\n'
             + '  "elements": [\n    ' + els + "\n  ]\n}\n")
+    OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"eagle_eyrie_stage_{stage}.json").write_text(text, encoding="utf-8")
 
 

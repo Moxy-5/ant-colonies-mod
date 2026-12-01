@@ -27,7 +27,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * the bowl. Two in three are lined nests, one in three an old one built up over the years (my picks).
  */
 public final class EagleNests {
-    /** One nest in this many is an old one (stage 3). */
+    /** One nest in this many is an old one (built to {@link EagleNestBlock#OLD}). */
     static final int OLD_ONE_IN = 3;
     /** The trunk is followed this far round its middle (blocks), and needs this many full wood blocks in a layer. */
     static final double TRUNK_REACH = 4.5;
@@ -183,7 +183,7 @@ public final class EagleNests {
                 BlockState n = level.getBlockState(nest);
                 BlockPos at = nest.above();
                 level.setBlock(at, SavannaBlocks.EAGLE_EGG.get().defaultBlockState()
-                        .setValue(com.antcolonies.savanna.block.EagleEggBlock.LOW, n.getValue(EagleNestBlock.STAGE) < 3), Block.UPDATE_CLIENTS);
+                        .setValue(com.antcolonies.savanna.block.EagleEggBlock.LOW, EagleNestBlock.lowCup(n)), Block.UPDATE_CLIENTS);
                 if (level.getBlockEntity(at) instanceof com.antcolonies.animal.EggClutchBlockEntity clutch) {
                     long hatch = com.antcolonies.animal.AnimalLives.get(kind).hatchTicks();
                     clutch.lay(kind, 1, level.getLevel().getGameTime() - (long) (dice.nextDouble() * 0.75 * hatch));
@@ -198,9 +198,9 @@ public final class EagleNests {
         }
     }
 
-    /** Whether this giant tree's nest is an old one. */
-    static int stage(BlockPos foot) {
-        return RandomSource.create(foot.asLong() ^ NEST_DICE).nextInt(OLD_ONE_IN) == 0 ? 3 : EagleNestBlock.LINED;
+    /** How far this giant tree's nest is built: an old one or a lined one. */
+    static int build(BlockPos foot) {
+        return RandomSource.create(foot.asLong() ^ NEST_DICE).nextInt(OLD_ONE_IN) == 0 ? EagleNestBlock.OLD : EagleNestBlock.LINED;
     }
 
     /**
@@ -218,7 +218,7 @@ public final class EagleNests {
             return null;
         }
         BlockPos nest = foot.offset(site);
-        if (put(level, nest, box, stage(foot))) {
+        if (put(level, nest, box, build(foot))) {
             fill(level, nest, foot);
         }
         return nest;
@@ -226,9 +226,9 @@ public final class EagleNests {
 
     /**
      * The nest's own part (the chunk being made, {@code box}): the leaves of its bowl cleared (the 3 x 3 cells round it
-     * and the two layers over them), the nest of this stage put in if its cell is in the box. Whether it put the nest.
+     * and the two layers over them), the nest built this far put in if its cell is in the box. Whether it put the nest.
      */
-    private static boolean put(LevelAccessor level, BlockPos nest, BoundingBox box, int stage) {
+    private static boolean put(LevelAccessor level, BlockPos nest, BoundingBox box, int build) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int dy = 0; dy <= 2; dy++) {
             for (int dx = -1; dx <= 1; dx++) {
@@ -247,7 +247,7 @@ public final class EagleNests {
         if (!(there.isAir() || there.is(TreeBlocks.TREE_LEAVES) || there.canBeReplaced())) {
             return false;
         }
-        level.setBlock(nest, SavannaBlocks.EAGLE_EYRIE.get().defaultBlockState().setValue(EagleNestBlock.STAGE, stage), Block.UPDATE_CLIENTS);
+        level.setBlock(nest, SavannaBlocks.EAGLE_EYRIE.get().defaultBlockState().setValue(EagleNestBlock.BUILD, build), Block.UPDATE_CLIENTS);
         return true;
     }
 
@@ -270,16 +270,16 @@ public final class EagleNests {
     }
 
     /**
-     * A placed tree's nest put in whole, empty, of this stage (game tests and films; the tree already put in at
+     * A placed tree's nest put in whole, empty, built this far (game tests and films; the tree already put in at
      * {@code foot}). Its place, or null if the tree has none.
      */
     @Nullable
-    public static BlockPos putEmpty(LevelAccessor level, TreePlacer.Placed tree, BlockPos foot, int stage) {
+    public static BlockPos putEmpty(LevelAccessor level, TreePlacer.Placed tree, BlockPos foot, int build) {
         BlockPos site = site(tree);
         if (site == null) {
             return null;
         }
         BlockPos nest = foot.offset(site);
-        return put(level, nest, BoundingBox.fromCorners(nest.offset(-1, 0, -1), nest.offset(1, 2, 1)), stage) ? nest : null;
+        return put(level, nest, BoundingBox.fromCorners(nest.offset(-1, 0, -1), nest.offset(1, 2, 1)), build) ? nest : null;
     }
 }

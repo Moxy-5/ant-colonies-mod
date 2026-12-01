@@ -20,10 +20,10 @@ cmd fill 40 -61 0 40 -58 0 minecraft:oak_log
 cmd fill 44 -61 0 44 -58 0 minecraft:oak_log
 cmd fill 48 -61 0 48 -58 0 minecraft:oak_log
 cmd fill 52 -61 0 52 -58 0 minecraft:oak_log
-cmd setblock 40 -57 0 antcolonies:eagle_eyrie[stage=0]
-cmd setblock 44 -57 0 antcolonies:eagle_eyrie[stage=1]
-cmd setblock 48 -57 0 antcolonies:eagle_eyrie[stage=2]
-cmd setblock 52 -57 0 antcolonies:eagle_eyrie[stage=3]
+cmd setblock 40 -57 0 antcolonies:eagle_eyrie[build=6]
+cmd setblock 44 -57 0 antcolonies:eagle_eyrie[build=15]
+cmd setblock 48 -57 0 antcolonies:eagle_eyrie[build=28]
+cmd setblock 52 -57 0 antcolonies:eagle_eyrie[build=32]
 cmd setblock 48 -56 0 antcolonies:eagle_egg[state=single,low=true]
 cmd setblock 52 -56 0 antcolonies:eagle_egg[state=pair,low=false]
 cmd summon minecraft:item_display 46.5 -56.5 0.5 {CustomName:'"film-nests"'}

@@ -1,9 +1,10 @@
-# The martial eagle's nest (the eyrie) as the game draws it (2026-11-30; tools/eagle_eyrie_model.py, made from Neon's
-# nest viewer): the four stages side by side on wood posts 4 logs up (west to east 0 to 3, their blocks at -57), leaves
-# round the old one's post as a tree's crown would be; then the lined nest (stage 2) close with an egg low in its cup,
-# and the old one (stage 3) close with an egg on its high cup; last a lined nest in a real umbrella thorn's fork (the
-# game tests' tree, seed 3, put by /antcolonies trees eyrie 2; its nest 1 block west, 16 up and 2 north of its foot).
-# Compare with Neon's viewer's "3/4 Hero" view.
+# The martial eagle's nest (the eyrie) as the game draws it (2026-11-30 evening: Neon's 32-step nest, built stick by
+# stick; the cameras as for the basket before it, so the pictures compare): its four milestones side by side on wood
+# posts 4 logs up (west to east builds 6, 15, 28 and 32, their blocks at -57), leaves round the old one's post as a
+# tree's crown would be; then the lined nest (28) close with an egg low in its cup, and the old one (32) close with an
+# egg on its high cup; then a lined nest in a real umbrella thorn's fork (the game tests' tree, seed 3, put by
+# /antcolonies trees eyrie 28; its nest 1 block west, 16 up and 2 north of its foot); last all 32 steps in two rows
+# on the ground, four to a picture ("build_01_04" ... "build_29_32").
 #   ./gradlew runFilm -PfilmScene=tools/film/eagle_eyrie_looks.film   pictures in run-film/screenshots/eagle_eyrie_looks/
 scene eagle_eyrie_looks
 cmd time set noon
@@ -18,10 +19,10 @@ cmd fill 48 -61 0 48 -58 0 minecraft:oak_log
 cmd fill 54 -61 0 54 -58 0 minecraft:oak_log
 cmd fill 52 -58 -2 56 -58 2 minecraft:oak_leaves[persistent=true]
 cmd setblock 54 -58 0 minecraft:oak_log
-cmd setblock 36 -57 0 antcolonies:eagle_eyrie[stage=0]
-cmd setblock 42 -57 0 antcolonies:eagle_eyrie[stage=1]
-cmd setblock 48 -57 0 antcolonies:eagle_eyrie[stage=2]
-cmd setblock 54 -57 0 antcolonies:eagle_eyrie[stage=3]
+cmd setblock 36 -57 0 antcolonies:eagle_eyrie[build=6]
+cmd setblock 42 -57 0 antcolonies:eagle_eyrie[build=15]
+cmd setblock 48 -57 0 antcolonies:eagle_eyrie[build=28]
+cmd setblock 54 -57 0 antcolonies:eagle_eyrie[build=32]
 cmd summon minecraft:item_display 45.5 -56.5 0.5 {CustomName:'"film-nests"'}
 lens 50
 wait 40
@@ -63,13 +64,150 @@ cam off
 cmd kill @e[type=item_display]
 # a lined nest in a real tree's fork
 cmd fill 34 -61 26 62 -33 54 minecraft:air
-cmd execute positioned 48 -61 40 run antcolonies trees eyrie 2
+cmd execute positioned 48 -61 40 run antcolonies trees eyrie 28
+# the camera is the player: brought near first, so the land and its marker are loaded and drawn
+cmd tp @s 47.5 -38.5 28.5
+wait 40
 cmd summon minecraft:item_display 47.5 -44.5 38.5 {CustomName:'"film-tree"'}
 wait 40
 aim film-tree
 cam near 3.2 1.6 -3.2
 cam top 0.3 5.0 0.3
-wait 20
+wait 80
 shot tree
 cam off
+# all 32 steps in two rows on the ground near the scene (far land is not loaded for the film's camera): builds 1 to 16
+# at z -24, 17 to 32 at z -40, x = 18 + 4 (n - 1) along each, four to a picture from the north
+cmd fill 14 -61 -30 82 -50 -18 minecraft:air
+cmd fill 14 -61 -46 82 -50 -34 minecraft:air
+cmd fill 14 -62 -30 82 -62 -18 minecraft:grass_block
+cmd fill 14 -62 -46 82 -62 -34 minecraft:grass_block
+cmd setblock 18 -61 -24 antcolonies:eagle_eyrie[build=1]
+cmd setblock 22 -61 -24 antcolonies:eagle_eyrie[build=2]
+cmd setblock 26 -61 -24 antcolonies:eagle_eyrie[build=3]
+cmd setblock 30 -61 -24 antcolonies:eagle_eyrie[build=4]
+cmd setblock 34 -61 -24 antcolonies:eagle_eyrie[build=5]
+cmd setblock 38 -61 -24 antcolonies:eagle_eyrie[build=6]
+cmd setblock 42 -61 -24 antcolonies:eagle_eyrie[build=7]
+cmd setblock 46 -61 -24 antcolonies:eagle_eyrie[build=8]
+cmd setblock 50 -61 -24 antcolonies:eagle_eyrie[build=9]
+cmd setblock 54 -61 -24 antcolonies:eagle_eyrie[build=10]
+cmd setblock 58 -61 -24 antcolonies:eagle_eyrie[build=11]
+cmd setblock 62 -61 -24 antcolonies:eagle_eyrie[build=12]
+cmd setblock 66 -61 -24 antcolonies:eagle_eyrie[build=13]
+cmd setblock 70 -61 -24 antcolonies:eagle_eyrie[build=14]
+cmd setblock 74 -61 -24 antcolonies:eagle_eyrie[build=15]
+cmd setblock 78 -61 -24 antcolonies:eagle_eyrie[build=16]
+cmd setblock 18 -61 -40 antcolonies:eagle_eyrie[build=17]
+cmd setblock 22 -61 -40 antcolonies:eagle_eyrie[build=18]
+cmd setblock 26 -61 -40 antcolonies:eagle_eyrie[build=19]
+cmd setblock 30 -61 -40 antcolonies:eagle_eyrie[build=20]
+cmd setblock 34 -61 -40 antcolonies:eagle_eyrie[build=21]
+cmd setblock 38 -61 -40 antcolonies:eagle_eyrie[build=22]
+cmd setblock 42 -61 -40 antcolonies:eagle_eyrie[build=23]
+cmd setblock 46 -61 -40 antcolonies:eagle_eyrie[build=24]
+cmd setblock 50 -61 -40 antcolonies:eagle_eyrie[build=25]
+cmd setblock 54 -61 -40 antcolonies:eagle_eyrie[build=26]
+cmd setblock 58 -61 -40 antcolonies:eagle_eyrie[build=27]
+cmd setblock 62 -61 -40 antcolonies:eagle_eyrie[build=28]
+cmd setblock 66 -61 -40 antcolonies:eagle_eyrie[build=29]
+cmd setblock 70 -61 -40 antcolonies:eagle_eyrie[build=30]
+cmd setblock 74 -61 -40 antcolonies:eagle_eyrie[build=31]
+cmd setblock 78 -61 -40 antcolonies:eagle_eyrie[build=32]
+# the camera is the player: brought near first, so the land and its marker are loaded and drawn
+cmd tp @s 24.5 -54.5 -33.5
+wait 40
+cmd summon minecraft:item_display 24.5 -60.5 -23.5 {CustomName:'"film-build-01"'}
+wait 40
+aim film-build-01
+cam three 0 6.0 -12.0
+cam top 0 13.0 0.5
+wait 30
+shot build_01_04
+cam off
+cmd kill @e[type=item_display]
+# the camera is the player: brought near first, so the land and its marker are loaded and drawn
+cmd tp @s 40.5 -54.5 -33.5
+wait 40
+cmd summon minecraft:item_display 40.5 -60.5 -23.5 {CustomName:'"film-build-05"'}
+wait 40
+aim film-build-05
+cam three 0 6.0 -12.0
+cam top 0 13.0 0.5
+wait 30
+shot build_05_08
+cam off
+cmd kill @e[type=item_display]
+# the camera is the player: brought near first, so the land and its marker are loaded and drawn
+cmd tp @s 56.5 -54.5 -33.5
+wait 40
+cmd summon minecraft:item_display 56.5 -60.5 -23.5 {CustomName:'"film-build-09"'}
+wait 40
+aim film-build-09
+cam three 0 6.0 -12.0
+cam top 0 13.0 0.5
+wait 30
+shot build_09_12
+cam off
+cmd kill @e[type=item_display]
+# the camera is the player: brought near first, so the land and its marker are loaded and drawn
+cmd tp @s 72.5 -54.5 -33.5
+wait 40
+cmd summon minecraft:item_display 72.5 -60.5 -23.5 {CustomName:'"film-build-13"'}
+wait 40
+aim film-build-13
+cam three 0 6.0 -12.0
+cam top 0 13.0 0.5
+wait 30
+shot build_13_16
+cam off
+cmd kill @e[type=item_display]
+# the camera is the player: brought near first, so the land and its marker are loaded and drawn
+cmd tp @s 24.5 -54.5 -49.5
+wait 40
+cmd summon minecraft:item_display 24.5 -60.5 -39.5 {CustomName:'"film-build-17"'}
+wait 40
+aim film-build-17
+cam three 0 6.0 -12.0
+cam top 0 13.0 0.5
+wait 30
+shot build_17_20
+cam off
+cmd kill @e[type=item_display]
+# the camera is the player: brought near first, so the land and its marker are loaded and drawn
+cmd tp @s 40.5 -54.5 -49.5
+wait 40
+cmd summon minecraft:item_display 40.5 -60.5 -39.5 {CustomName:'"film-build-21"'}
+wait 40
+aim film-build-21
+cam three 0 6.0 -12.0
+cam top 0 13.0 0.5
+wait 30
+shot build_21_24
+cam off
+cmd kill @e[type=item_display]
+# the camera is the player: brought near first, so the land and its marker are loaded and drawn
+cmd tp @s 56.5 -54.5 -49.5
+wait 40
+cmd summon minecraft:item_display 56.5 -60.5 -39.5 {CustomName:'"film-build-25"'}
+wait 40
+aim film-build-25
+cam three 0 6.0 -12.0
+cam top 0 13.0 0.5
+wait 30
+shot build_25_28
+cam off
+cmd kill @e[type=item_display]
+# the camera is the player: brought near first, so the land and its marker are loaded and drawn
+cmd tp @s 72.5 -54.5 -49.5
+wait 40
+cmd summon minecraft:item_display 72.5 -60.5 -39.5 {CustomName:'"film-build-29"'}
+wait 40
+aim film-build-29
+cam three 0 6.0 -12.0
+cam top 0 13.0 0.5
+wait 30
+shot build_29_32
+cam off
+cmd kill @e[type=item_display]
 aim off
