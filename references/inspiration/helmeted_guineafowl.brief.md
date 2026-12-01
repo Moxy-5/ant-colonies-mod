@@ -17,7 +17,7 @@ The user threw the first models out ("start from scratch... the wide white eyes 
 Root, body, tail, lower neck, upper neck, head (with the horn and the upper beak), lower beak, tongue, two folded wings (each shoulder and hand), two legs (feathered thigh, bare shank, foot).
 
 # The beak (2026-11-30)
-Remade at the user's word, "similar" to Neon's eagle beak: four variants to choose from (`BEAK_STYLE` in the maker: A a few big pieces, B Neon's maker with a blunt tip and smooth joins, C the curve in the head's cubes, D Neon's beak in yellow), each the picture's short deep beak hooked over the lower beak, with a fleshy base and nostril slits, a lower beak that opens and a hidden tongue.
+Remade at the user's word, "similar" to Neon's eagle beak. Neon's maker read as a shrimp's tail on a beak this short, so four were tried (v5 to v8) and the user picked v8: the picture's short deep beak hooked over the lower beak, in a few big turned pieces (a fleshy base a little wider than the beak with nostril slits, a level blade, a ridge sloping down over it, a thick blunt hook), coral, with a lower beak that opens and a hidden tongue.
 
 # Clips later
 Idle, walk with the head bobbing, run, peck, scratch, drink, the alarm call, mobbing a snake, flying up into a tree, roosting, dust bathing, death; later the eagle's swoop and the python's strike.
