@@ -66,23 +66,29 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
      * it now and then ({@link #EGG_TURN}) and stands up off it ({@link #STAND_UP}). Building (2026-11-30 night, Neon's
      * clips): it picks up a stick ({@link #STICK_GATHER}) or plucks a dry grass tuft ({@link #GRASS_GATHER}), flies home
      * with it in its beak ({@link #CARRY_STICK}, {@link #CARRY_GRASS}) and works it into its nest ({@link #PLACE_STICK},
-     * {@link #PLACE_GRASS}).
+     * {@link #PLACE_GRASS}). Food for the chick (2026-12-01, Neon's clips): the male carries a hare home in his talons,
+     * flapping while he climbs with it ({@link #CARRY_FLAP}) and gliding ({@link #GLIDE_CARRY}), drops it on the nest as
+     * he lands ({@link #LAND_CARRY}), and she feeds the chick from it ({@link #FEED_CHICK}).
      */
     public static final byte PERCH = 0, PERCH_ALERT = 1, PERCH_CALL = 2, PERCH_PREEN = 3, PERCH_ROUSE = 4, TAKEOFF = 5,
             FLAP = 6, SOAR = 7, BANK_LEFT = 8, BANK_RIGHT = 9, STOOP = 10, STRIKE = 11, LAND = 12, STAND = 13, MANTLE = 14,
             FEED = 15, LIFT_OFF = 16, CLIMB = 17, GLIDE_FAST = 18, GLIDE_SCAN = 19, GLIDE_FLAP = 20, GLIDE_GUST = 21,
             GLIDE_CALL = 22, SIT_DOWN = 23, INCUBATE = 24, EGG_TURN = 25, STAND_UP = 26, STICK_GATHER = 27, CARRY_STICK = 28,
-            PLACE_STICK = 29, GRASS_GATHER = 30, CARRY_GRASS = 31, PLACE_GRASS = 32;
+            PLACE_STICK = 29, GRASS_GATHER = 30, CARRY_GRASS = 31, PLACE_GRASS = 32, CARRY_FLAP = 33, GLIDE_CARRY = 34,
+            LAND_CARRY = 35, FEED_CHICK = 36;
     static final String[] DOING_CLIPS = {"perch_idle", "perch_alert", "perch_call", "perch_preen", "perch_rouse", "takeoff",
             "fly_flap", "soar_glide", "bank_left", "bank_right", "stoop_dive", "stoop_strike", "land_flare", "idle", "mantle",
             "mantle_feed", "mantle_takeoff", "fly_climb", "glide_fast", "glide_scan", "glide_flap_burst", "glide_gust",
             "glide_call", "nest_sit_down", "nest_incubate", "nest_egg_turn", "nest_stand_up", "stick_gather", "fly_carry_stick",
-            "nest_place_stick", "grass_gather", "fly_carry_grass", "nest_place_grass"};
+            "nest_place_stick", "grass_gather", "fly_carry_grass", "nest_place_grass", "fly_carry_flap", "glide_carry",
+            "land_carry", "nest_feed_chick"};
     /**
      * What it carries in its beak (synced; drawn by {@code client/MartialEagleRenderer}): nothing, a stick of one of the
-     * ground sticks' four looks ({@code block/EagleStickBlock}), or a dry grass tuft.
+     * ground sticks' four looks ({@code block/EagleStickBlock}), or a dry grass tuft; or, in its talons, a hare for its
+     * chick ({@link #LOAD_HARE}, the hare itself {@link #carriedHare}).
      */
-    public static final byte LOAD_NONE = 0, LOAD_FORK = 1, LOAD_THORN = 2, LOAD_GREEN = 3, LOAD_SCATTER = 4, LOAD_GRASS = 5;
+    public static final byte LOAD_NONE = 0, LOAD_FORK = 1, LOAD_THORN = 2, LOAD_GREEN = 3, LOAD_SCATTER = 4, LOAD_GRASS = 5,
+            LOAD_HARE = 6;
 
     /** The model is drawn at half its size (the card: 1.25 blocks tall perched at 0.5). */
     public static final float MODEL_SCALE = 0.5F;
@@ -96,6 +102,8 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(MartialEagleEntity.class);
     private static final EntityDataAccessor<CompoundTag> DATA_DUET = SynchedEntityData.defineId(MartialEagleEntity.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<Byte> DATA_LOAD = SynchedEntityData.defineId(MartialEagleEntity.class, EntityDataSerializers.BYTE);
+    /** The hare it carries in its talons (its entity id, -1 none; drawn at its feet by its renderer). */
+    private static final EntityDataAccessor<Integer> DATA_PREY = SynchedEntityData.defineId(MartialEagleEntity.class, EntityDataSerializers.INT);
 
     /** Its duets (the swoop on the scrub hare), read from its own table; the hare plays its part from the same one. */
     public static final Duets DUETS = Duets.of(MartialEagleEntity.class, SavannaMod.MODID, "martial_eagle");
@@ -137,6 +145,14 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
      * she lays.
      */
     boolean relined, toppedUp;
+    /**
+     * Food for the chick (2026-12-01): the hare he carries (kept by its id across a save), and how many hares he has brought
+     * his chick on which day (he brings it {@link EagleMind#CHICK_MEALS} a day, then hunts for himself).
+     */
+    @Nullable
+    java.util.UUID preyId;
+    long broughtDay = Long.MIN_VALUE;
+    int brought;
     /** A fledgling's range is this far off its nest (blocks), the way it happens to go. */
     static final double LEAVE_FAR = 400.0;
     /**
@@ -191,6 +207,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         builder.define(DATA_DOING, PERCH);
         builder.define(DATA_DOING_ID, 0);
         builder.define(DATA_LOAD, LOAD_NONE);
+        builder.define(DATA_PREY, -1);
         Duets.Player.define(builder, DATA_DUET);
     }
 
@@ -257,7 +274,7 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     }
 
     static boolean perchedDoing(byte d) {
-        return d <= PERCH_ROUSE || d >= SIT_DOWN && d <= STAND_UP || placingDoing(d);
+        return d <= PERCH_ROUSE || d >= SIT_DOWN && d <= STAND_UP || placingDoing(d) || d == FEED_CHICK;
     }
 
     /** Whether it is working a stick or a tuft into its nest. */
@@ -272,6 +289,25 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
 
     void setLoad(byte load) {
         entityData.set(DATA_LOAD, load);
+    }
+
+    /** The hare it carries in its talons (both sides; null with none, or not yet known here). */
+    @Nullable
+    public ScrubHareEntity carriedHare() {
+        int id = entityData.get(DATA_PREY);
+        return id >= 0 && level().getEntity(id) instanceof ScrubHareEntity h ? h : null;
+    }
+
+    /** Takes a hare up in its talons, or lets it go (null). */
+    void carry(@Nullable ScrubHareEntity hare) {
+        entityData.set(DATA_PREY, hare == null ? -1 : hare.getId());
+        preyId = hare == null ? null : hare.getUUID();
+        setLoad(hare == null ? LOAD_NONE : LOAD_HARE);
+    }
+
+    /** Whether it carries a hare in its talons. */
+    public boolean carriesHare() {
+        return load() == LOAD_HARE;
     }
 
     /** Whether it carries a dry grass tuft (else a stick, if anything). */
@@ -346,10 +382,32 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
             return;
         }
         fallDistance = 0.0F;
+        holdPrey();
         if (youngAtHome() && life.age() >= HOME_TICKS) {
             leaveHome();                                    // its days at home are over
         }
         mind.tick(played);
+    }
+
+    /**
+     * The hare in its talons kept with it: found again by its id after a load (its entity id is new), let go if it is gone;
+     * the hare itself is kept under the eagle (so it is sent to players as the eagle is) and drawn at the eagle's feet.
+     */
+    private void holdPrey() {
+        if (load() != LOAD_HARE) {
+            return;
+        }
+        ScrubHareEntity h = carriedHare();
+        if (h == null && preyId != null && level() instanceof net.minecraft.server.level.ServerLevel server
+                && server.getEntity(preyId) instanceof ScrubHareEntity found && !found.isRemoved()) {
+            entityData.set(DATA_PREY, found.getId());
+            h = found;
+        }
+        if (h == null || h.isRemoved()) {
+            carry(null);                                    // (gone: lost in a save, or taken away)
+            return;
+        }
+        h.followCarrier(this);
     }
 
     /** In the air its flight places it each tick (no physics); on the ground (a kill, an egg's) the game's own. */
@@ -397,6 +455,11 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        ScrubHareEntity h = carriedHare();
+        if (h != null) {
+            h.letFall();                                    // what it carried falls with it
+        }
+        carry(null);
         setNoGravity(false);
         duet.cut();
     }
@@ -483,6 +546,11 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         }
         tag.putBoolean("Relined", relined);
         tag.putBoolean("ToppedUp", toppedUp);
+        if (preyId != null) {
+            tag.putUUID("Prey", preyId);
+        }
+        tag.putLong("BroughtDay", broughtDay);
+        tag.putInt("Brought", brought);
     }
 
     @Override
@@ -501,6 +569,9 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         setLoad(tag.getByte("Load"));
         relined = tag.getBoolean("Relined");
         toppedUp = tag.getBoolean("ToppedUp");
+        preyId = tag.hasUUID("Prey") ? tag.getUUID("Prey") : null;
+        broughtDay = tag.contains("BroughtDay") ? tag.getLong("BroughtDay") : Long.MIN_VALUE;
+        brought = tag.getInt("Brought");
         life.apply();
     }
 
@@ -555,6 +626,21 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     /** Her fresh lining brought (tests and films: so she lays without fetching one first). */
     public void relinedForTests(boolean relined) {
         this.relined = relined;
+    }
+
+    /** A hare killed in its feet, as its swoop leaves one (tests). */
+    public void killForTests(ScrubHareEntity hare) {
+        mind.killForTests(hare);
+    }
+
+    /** Fed for today (tests: so it does not hunt). */
+    public void fedForTests() {
+        fedDay = day();
+    }
+
+    /** How many hares it has brought its chick today (tests). */
+    public int broughtForTests() {
+        return broughtDay == day() ? brought : 0;
     }
 
     /** His top-up before this egg brought (tests). */

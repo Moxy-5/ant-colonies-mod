@@ -1,0 +1,53 @@
+# Food for the chick (2026-12-01, docs/plans/eagle-nest.md step 6; Neon's clips; CLAUDE.md's hard rule: every clip filmed
+# in the real game, frozen and stepped, from three sides). EagleNestTests' scene eagle_food: a real umbrella thorn at 20 32
+# with a chick in its lined nest; him ("film-eagle") on a hare he has just killed out on the field at 50 32, her
+# ("film-mother") flying home; both with their own minds on. Stepped: his lift-off with the hare (it goes up into his
+# talons at the spring), his heavy beats climbing with it (fly_carry_flap), his glide (glide_carry), his landing on the nest
+# letting it go at the clip's tick 15 (land_carry), then her feeding the chick from it (nest_feed_chick, the chick begging).
+# Recorded (record on 1 all) for the replay tools.
+#   ./gradlew runFilm -PfilmScene=tools/film/eagle_chick_food_frames.film   pictures in run-film/screenshots/<scene>/
+scene eagle_chick_food_live
+cmd time set 11500
+cmd weather clear
+cmd effect give @s minecraft:night_vision infinite 0 true
+cmd kill @e[type=!player]
+# (cleared in slices: one fill takes 32,768 blocks at most, and a bigger one does nothing)
+cmd fill 0 -61 0 64 -55 64 minecraft:air
+cmd fill 0 -54 0 64 -48 64 minecraft:air
+cmd fill 0 -47 0 64 -41 64 minecraft:air
+cmd fill 0 -40 0 64 -34 64 minecraft:air
+lens 50
+cmd tp @s 44.0 -56.0 26.0 facing 50.0 -60.0 32.5
+wait 20
+record on 1 all
+cmd tick freeze
+stage eagle_food 0 -63 0
+cmd tick unfreeze
+aim film-eagle
+cam side 0 0.4 -3.6
+cam three 2.6 1.8 -2.6
+cam front 3.6 0.4 0
+until doing=mantle_takeoff,name=film-eagle 200 freeze
+burst food_lift 20 2
+cmd tick unfreeze
+until doing=fly_carry_flap,name=film-eagle 200 freeze
+burst food_carry_flap 22 1
+cmd tick unfreeze
+until doing=glide_carry,name=film-eagle 1200 freeze
+burst food_glide_carry 14 4
+cmd tick unfreeze
+until doing=land_carry,name=film-eagle 1600 freeze
+burst food_land_carry 18 2
+cam off
+aim off
+cmd tick unfreeze
+aim film-mother
+cam side 0 0.4 -3.6
+cam three 2.6 1.8 -2.6
+cam front 3.6 0.4 0
+until doing=nest_feed_chick,name=film-mother 1600 freeze
+burst food_feed 34 2
+cam off
+aim off
+cmd tick unfreeze
+record off

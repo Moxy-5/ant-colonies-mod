@@ -53,7 +53,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * life file's (the kit's young and teen; the hatchling drawn {@link #HATCHLING_DRAWN} as big so the two looks meet).
  *
  * <p>Each clip for its reason (the rule for every animal): {@code hatch} once, coming out; {@code sleep} while the eagles
- * roost and in the midday heat; {@code beg} when a parent lands at the nest; a brancher's {@code flap} in bouts by day
+ * roost and in the midday heat; {@code beg} when a parent lands at the nest and all the while one feeds it (2026-12-01:
+ * bites torn off a hare its father brought, passed beak to beak by its mother); a brancher's {@code flap} in bouts by day
  * (its wings' exercise before its first flight); else {@code idle}. It never walks: it stays in its cup.
  */
 public class MartialEagleChickEntity extends PathfinderMob implements GeoEntity, HasLife {
@@ -184,6 +185,9 @@ public class MartialEagleChickEntity extends PathfinderMob implements GeoEntity,
                 begUntil = tickCount + BEG_TICKS;           // a parent has landed: it begs
             }
             parentsNear = parents;
+            if (beingFed()) {
+                begUntil = Math.max(begUntil, tickCount + 20);   // fed: it begs for every bite
+            }
         }
         long t = com.antcolonies.colony.Colony.dayTimeAt(level(), blockPosition()) % 24000L;
         boolean night = t >= EagleMind.ROOST_FROM || t < EagleMind.ROOST_TO;
@@ -224,6 +228,26 @@ public class MartialEagleChickEntity extends PathfinderMob implements GeoEntity,
             nextFlap = flapUntil + FLAP_REST + random.nextInt(FLAP_REST);
         }
         return tickCount < flapUntil;
+    }
+
+    /** A parent beside it feeding it now. */
+    private boolean beingFed() {
+        AABB box = getBoundingBox().inflate(PARENT_NEAR, 1.5, PARENT_NEAR);
+        return !level().getEntitiesOfClass(MartialEagleEntity.class, box, eagle -> eagle.isAlive()
+                && eagle.doing() == MartialEagleEntity.FEED_CHICK && (nest == null || nest.equals(eagle.nest))).isEmpty();
+    }
+
+    /** Bites it has been fed (tests). */
+    private int bites;
+
+    public int bitesForTests() {
+        return bites;
+    }
+
+    /** A bite passed to it from its parent's beak: swallowed. */
+    void morsel() {
+        bites++;
+        playSound(SoundEvents.GENERIC_EAT, 0.35F, 1.6F);
     }
 
     /** Grown eagles of its nest standing beside it (its parents, landed). */

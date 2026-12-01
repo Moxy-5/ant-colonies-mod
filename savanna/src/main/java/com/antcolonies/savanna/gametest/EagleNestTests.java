@@ -11,6 +11,7 @@ import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.MartialEagleChickEntity;
 import com.antcolonies.savanna.animal.MartialEagleEntity;
+import com.antcolonies.savanna.animal.ScrubHareEntity;
 import com.antcolonies.savanna.block.EagleEggBlock;
 import com.antcolonies.savanna.block.EagleNestBlock;
 import com.antcolonies.savanna.registry.SavannaBlocks;
@@ -51,6 +52,7 @@ public class EagleNestTests {
      * ("film-eagle", her own mind on), her mate held still on the ground.
      */
     public static void signUpFilms() {
+        signUpFoodFilm();
         com.antcolonies.debug.FilmStages.signUp("eagle_sit", (level, corner) -> {
             MartialEagleTests.field(level, corner, 0, 0, 64, 64);
             BlockPos nest = MartialEagleTests.snag(level, corner, 32, 32).above();
@@ -97,6 +99,45 @@ public class EagleNestTests {
                 return null;
             });
         }
+    }
+
+    /**
+     * Food for the chick (2026-12-01, {@code tools/film/eagle_chick_food_frames.film}): the scene of the test
+     * {@link #heBringsAHareHomeAndSheFeedsTheChick}: a real umbrella thorn at 20, 32 with a chick in its lined nest, her
+     * (fed, "film-mother") flying in from the south, him ("film-eagle") on a hare he has just killed out on the field
+     * at 50, 32, both with their own minds on.
+     */
+    static void signUpFoodFilm() {
+        com.antcolonies.debug.FilmStages.signUp("eagle_food", (level, corner) -> {
+            MartialEagleTests.field(level, corner, 0, 0, 64, 64);
+            BlockPos foot = corner.offset(20, FEET, 32);
+            TreePlacer.Placed tree = TreePlacer.placed(TREE, TREE_SEED, 1.0, TreeStage.LIVING);
+            TreePlacer.place(level, tree, foot, tree.box(foot), Block.UPDATE_CLIENTS);
+            BlockPos nest = EagleNests.putEmpty(level, tree, foot, EagleNestBlock.LINED);
+            if (nest == null) {
+                return null;
+            }
+            MartialEagleChickEntity.setDown(level, nest, 0, level.getRandom());
+            ScrubHareEntity hare = MartialEagleTests.grazingHare(level, corner, 50, 32, -90.0F);
+            int nestY = nest.getY() - corner.getY();
+            MartialEagleEntity she = MartialEagleTests.eagle(level, corner, 24.5, nestY + 14.0, 12.5, foot, 0.0F);
+            she.life().setUp(false, Sex.FEMALE, level.getRandom());
+            she.life().setOwnSize(1.0F);
+            she.life().apply();
+            MartialEagleEntity he = MartialEagleTests.eagle(level, corner, 50.5, FEET, 32.5, foot, -90.0F);   // (over it, as his swoop leaves him)
+            he.setNoGravity(false);
+            for (MartialEagleEntity e : List.of(she, he)) {
+                e.nestForTests(nest);
+                e.soarHeight = 24.0;
+                e.range = BUILD_RANGE;
+            }
+            she.pairWith(he);
+            she.fedForTests();
+            she.setCustomName(net.minecraft.network.chat.Component.literal("film-mother"));
+            he.setCustomName(net.minecraft.network.chat.Component.literal("film-eagle"));
+            he.killForTests(hare);
+            return null;
+        });
     }
 
     /** A grown eagle of this sex in the air at x, y, z (relative), its tree's foot its home, its nest this one. */
@@ -735,4 +776,185 @@ public class EagleNestTests {
         });
     }
 
+    /**
+     * Food for the chick (17:30, hares out; 2026-12-01, step 6): a pair with a chick in their nest in a real umbrella
+     * thorn's fork; he takes a grazing hare out on the field and, his chick's, carries it home in his talons (heavy beats
+     * climbing, gliding), never in a block; she, on the nest, calls and gets off it out of his way; he drops it on the nest
+     * as he lands (land_carry) and goes; she comes back, feeds the chick three bites from it (the chick begging), and what
+     * is left is gone. He is not fed by it (it was the chick's); she is.
+     */
+    @GameTest(template = "arena", timeoutTicks = 4000, skyAccess = true)
+    public static void heBringsAHareHomeAndSheFeedsTheChick(GameTestHelper helper) {
+        TestClock.still(helper, 17.5);
+        ServerLevel level = helper.getLevel();
+        MartialEagleTests.field(level, helper.absolutePos(BlockPos.ZERO), 0, 0, 64, 64);
+        BlockPos[] tree = treeWithNest(helper, 20, 32);
+        BlockPos foot = tree[0], nest = tree[1];
+        MartialEagleChickEntity chick = MartialEagleChickEntity.setDown(level, nest, 0, level.getRandom());
+        ScrubHareEntity hare = MartialEagleTests.grazingHare(level, helper.absolutePos(BlockPos.ZERO), 50, 32, -90.0F);
+        int nestY = nest.getY() - helper.absolutePos(BlockPos.ZERO).getY();
+        MartialEagleEntity she = eagle(helper, 24.5, nestY + 14.0, 12.5, foot, nest, Sex.FEMALE);
+        // (he stands by the hare and kills it as his swoop would: the swoop itself is the hunt's own test's, MartialEagleTests;
+        // landing on a perch in the crown, leaves near the end are let through, as its flights allow)
+        MartialEagleEntity he = eagle(helper, 49.5, MartialEagleTests.FEET, 32.5, foot, nest, Sex.MALE);
+        he.setNoGravity(false);
+        she.pairWith(he);
+        she.fedForTests();                                  // (she hunts nothing herself: the hare is his)
+        for (MartialEagleEntity e : List.of(she, he)) {
+            e.range = BUILD_RANGE;
+        }
+        String[] bad = {""};
+        int[] carriedAt = {-1}, flapped = {0}, glided = {0}, offNest = {-1}, droppedAt = {-1}, fedAt = {-1}, begFed = {0}, goneAt = {-1};
+        helper.onEachTick(() -> {
+            int t = (int) helper.getTick();
+            if (t == 5) {
+                he.killForTests(hare);
+            }
+            for (MartialEagleEntity e : List.of(she, he)) {
+                boolean nearPerch = e.perchForTests() != null && e.position().distanceTo(Vec3.atCenterOf(e.perchForTests())) < 3.5;
+                if (bad[0].isEmpty() && e.airborne() && inBlock(e) && !nearPerch) {
+                    bad[0] = "in a block at t" + t + " (" + blocksIn(e) + "): " + e.about() + ", nest " + nest.toShortString();
+                }
+            }
+            if (he.carriesHare() && he.airborne()) {
+                if (carriedAt[0] < 0) {
+                    carriedAt[0] = t;
+                }
+                flapped[0] += he.doing() == MartialEagleEntity.CARRY_FLAP ? 1 : 0;
+                glided[0] += he.doing() == MartialEagleEntity.GLIDE_CARRY ? 1 : 0;
+                if (offNest[0] < 0 && she.airborne()) {
+                    offNest[0] = t;
+                }
+            }
+            if (droppedAt[0] < 0 && hare.nestFood()) {
+                droppedAt[0] = t;
+                helper.assertTrue(he.doing() == MartialEagleEntity.LAND_CARRY, "the hare was dropped while he was " + he.about());
+                helper.assertTrue(hare.position().distanceTo(Vec3.atCenterOf(nest)) < 1.2, "the hare lies " + hare.position()
+                        + ", not on the nest at " + nest.toShortString());
+            }
+            if (fedAt[0] < 0 && she.doing() == MartialEagleEntity.FEED_CHICK) {
+                fedAt[0] = t;
+            }
+            if (she.doing() == MartialEagleEntity.FEED_CHICK && chick.doing() == MartialEagleChickEntity.BEG) {
+                begFed[0]++;
+            }
+            if (goneAt[0] < 0 && droppedAt[0] > 0 && hare.isRemoved()) {
+                goneAt[0] = t;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(bad[0].isEmpty(), "a bird flew " + bad[0]);
+            helper.assertTrue(carriedAt[0] > 0, "he never carried a hare home: " + he.about() + " / hare " + hare.about());
+            helper.assertTrue(flapped[0] > 0 && glided[0] > 0, "carrying he flapped " + flapped[0] + " and glided " + glided[0] + " ticks");
+            helper.assertTrue(droppedAt[0] > 0, "the hare never lay on the nest: " + he.about() + " / " + she.about());
+            helper.assertTrue(fedAt[0] > droppedAt[0], "she never fed the chick: " + she.about());
+            helper.assertTrue(chick.bitesForTests() == 3, "the chick was fed " + chick.bitesForTests() + " bites, not 3");
+            helper.assertTrue(begFed[0] > 60, "the chick begged only " + begFed[0] + " ticks while fed");
+            helper.assertTrue(goneAt[0] > 0, "the leftovers are still on the nest: " + hare.about());
+            helper.assertTrue(he.broughtForTests() == 1, "he counts " + he.broughtForTests() + " hares brought today");
+            SavannaMod.LOGGER.info("[eagle] chick fed: carried t{} (flapped {}, glided {}), she off the nest t{}, dropped t{}, fed from t{}, gone t{}",
+                    carriedAt[0], flapped[0], glided[0], offNest[0], droppedAt[0], fedAt[0], goneAt[0]);
+        });
+    }
+
+    /** The hare soak's days: the first half with no chick in the nest, the second half with one (2026-12-01, step 7). */
+    static final int SOAK_DAYS = 8;
+
+    /**
+     * The hare soak (step 7; a measure, not a check: it runs only when named, {@code ANTCOLONIES_TESTS==stressEagleHares}):
+     * a pair at their nest in a real umbrella thorn on open land, game soaring heights, their range the field (34 blocks);
+     * hares out from 17:00 to 7:00 as in the game, stood in for by up to 8 grazing hares (the hares' spawn group's cap)
+     * topped up at 17:00 and gone at 7:00 (a game test has no player round whom Minecraft would spawn them). A moving clock
+     * over {@link #SOAK_DAYS} days; a chick is put in the nest at the half. Each day's hares taken (eaten on the kill or
+     * carried home), the hunts begun (lining up), the stoops and the swoops, are logged ("[eagle-balance]").
+     */
+    @GameTest(template = "arena", timeoutTicks = SOAK_DAYS * 24000 + 2000, skyAccess = true)
+    public static void stressEagleHares(GameTestHelper helper) {
+        TestClock.moving(helper, 6.0);
+        ServerLevel level = helper.getLevel();
+        BlockPos corner = helper.absolutePos(BlockPos.ZERO);
+        MartialEagleTests.field(level, corner, 0, 0, 64, 64);
+        BlockPos[] tree = treeWithNest(helper, 32, 32);
+        BlockPos foot = tree[0], nest = tree[1];
+        int nestY = nest.getY() - corner.getY();
+        MartialEagleEntity she = eagle(helper, 32.5, nestY + 14.0, 12.5, foot, nest, Sex.FEMALE);
+        MartialEagleEntity he = eagle(helper, 12.5, nestY + 14.0, 32.5, foot, nest, Sex.MALE);
+        she.pairWith(he);
+        for (MartialEagleEntity e : List.of(she, he)) {
+            e.range = BUILD_RANGE;
+            e.removeTag("diary");
+        }
+        List<ScrubHareEntity> hares = new java.util.ArrayList<>();
+        java.util.Set<Integer> takenSeen = new java.util.HashSet<>();
+        int[] taken = new int[SOAK_DAYS], carried = new int[SOAK_DAYS], linings = new int[SOAK_DAYS], stoops = new int[SOAK_DAYS],
+                swoops = new int[SOAK_DAYS], bites = new int[SOAK_DAYS];
+        String[] phaseWas = {"", ""};
+        int[] bitesWas = {0}, broughtWas = {0};
+        MartialEagleChickEntity[] chick = {null};
+        long start = helper.getTick();
+        helper.onEachTick(() -> {
+            long t = helper.getTick() - start;
+            int day = (int) Math.min(SOAK_DAYS - 1, t / 24000L);
+            long hourTicks = t % 24000L;                    // (0 = 6:00)
+            if (hourTicks == 11000L) {
+                hares.removeIf(h -> h.isRemoved() || h.taken());
+                var rnd = level.getRandom();
+                for (int tries = 0; hares.size() < 8 && tries < 100; tries++) {
+                    int x = 2 + rnd.nextInt(61), z = 2 + rnd.nextInt(61);
+                    if (Math.hypot(x - 32, z - 32) < 12) {
+                        continue;                           // (not under the crown)
+                    }
+                    hares.add(MartialEagleTests.grazingHare(level, corner, x, z, rnd.nextFloat() * 360.0F - 180.0F));
+                }
+            } else if (hourTicks == 1000L) {
+                for (ScrubHareEntity h : hares) {
+                    if (!h.taken() && !h.isRemoved()) {
+                        h.discard();                        // into their forms for the day
+                    }
+                }
+                hares.removeIf(h -> !h.taken());
+            }
+            if (day == SOAK_DAYS / 2 && chick[0] == null) {
+                chick[0] = MartialEagleChickEntity.setDown(level, nest, 0, level.getRandom());
+            }
+            for (ScrubHareEntity h : hares) {
+                if (h.taken() && takenSeen.add(h.getId())) {
+                    taken[day]++;
+                }
+            }
+            MartialEagleEntity[] pair = {she, he};
+            for (int i = 0; i < 2; i++) {
+                String p = pair[i].phaseForTests();
+                if (!p.equals(phaseWas[i])) {
+                    linings[day] += p.equals("LINING_UP") ? 1 : 0;
+                    stoops[day] += p.equals("STOOPING") ? 1 : 0;
+                    swoops[day] += p.equals("DUET") ? 1 : 0;
+                    phaseWas[i] = p;
+                }
+            }
+            int b = chick[0] != null ? chick[0].bitesForTests() : 0;
+            bites[day] += b - bitesWas[0];
+            bitesWas[0] = b;
+            int brought = he.broughtForTests();
+            if (brought > broughtWas[0]) {
+                carried[day] += brought - broughtWas[0];
+            }
+            broughtWas[0] = brought;
+        });
+        helper.runAfterDelay(SOAK_DAYS * 24000L, () -> {
+            int[] sum = new int[2], sumCarried = new int[2];
+            for (int d = 0; d < SOAK_DAYS; d++) {
+                int half = d < SOAK_DAYS / 2 ? 0 : 1;
+                sum[half] += taken[d];
+                sumCarried[half] += carried[d];
+                SavannaMod.LOGGER.info("[eagle-balance] day {} ({}): hares taken {}, carried home {}, the chick's bites {}; hunts begun {}, stoops {}, swoops {}",
+                        d, half == 0 ? "no chick" : "a chick", taken[d], carried[d], bites[d], linings[d], stoops[d], swoops[d]);
+            }
+            int n = SOAK_DAYS / 2;
+            SavannaMod.LOGGER.info("[eagle-balance] hares a day: {} with no chick, {} with a chick ({} of them carried home); chick {}",
+                    String.format("%.2f", sum[0] / (double) n), String.format("%.2f", sum[1] / (double) n),
+                    String.format("%.2f", sumCarried[1] / (double) n), chick[0] == null ? "none" : chick[0].about());
+            helper.succeed();
+        });
+    }
 }

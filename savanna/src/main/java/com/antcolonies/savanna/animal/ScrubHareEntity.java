@@ -49,6 +49,7 @@ import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -99,6 +100,30 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
     private static final EntityDataAccessor<Boolean> DATA_TAKEN = SynchedEntityData.defineId(ScrubHareEntity.class, EntityDataSerializers.BOOLEAN);
     /** A taken hare's body lies this long at most while its eagle feeds, and this long once it has gone (ticks). */
     static final int BODY_KEPT = 2400, BODY_LEFT = 600;
+    /**
+     * Food for an eagle's chick (2026-12-01): carried in a male eagle's talons (synced: drawn at his feet by his renderer,
+     * not by its own), then lying on his nest till it is eaten, or this long at most (ticks, my pick: 5 minutes).
+     */
+    private static final EntityDataAccessor<Boolean> DATA_CARRIED = SynchedEntityData.defineId(ScrubHareEntity.class, EntityDataSerializers.BOOLEAN);
+    static final int NEST_KEPT = 6000;
+    /** Carried: the last tick its eagle held it, and the tick it was taken up. */
+    private int heldTick, pickedTick;
+    /**
+     * Taken up, it is drawn going from where it lay up into its eagle's talons over this many ticks (filmed 2026-12-01: at
+     * once it jumped 0.6 blocks in a tick); the server keeps it where it lay meanwhile, so both sides start from there.
+     */
+    public static final int LIFT_EASE = 10;
+    /**
+     * Dead, it lies on its right side (its clip {@code dead}), so its body lies to its right of where it stands: its middle
+     * this far (blocks at size 1; its ears out to 0.86; measured in the film's recording, 2026-12-01). Laid on a nest, and
+     * hung in talons, its body's middle is put where it should be, not its feet.
+     */
+    public static final double LYING_SIDE = 0.32;
+    /** Both sides: the tick it was seen taken up (-1 while not carried). */
+    private int carriedSince = -1;
+    /** On a nest as food, and since when (its death's count). */
+    private boolean nestFood;
+    private int nestSince;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final AnimalLife life;
@@ -178,6 +203,7 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
         builder.define(DATA_DOING_ID, 0);
         Duets.Player.define(builder, DATA_DUET);
         builder.define(DATA_TAKEN, false);
+        builder.define(DATA_CARRIED, false);
     }
 
     @Override
@@ -193,6 +219,74 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
     /** Whether its own mind runs: not led, not in a duet. */
     boolean free() {
         return !led && !duet.on();
+    }
+
+    /** Killed by this eagle as its swoop would (tests). */
+    public void takenForTests(MartialEagleEntity eagle) {
+        taken(eagle.getId());
+    }
+
+    /** Whether it is carried in an eagle's talons (both sides). */
+    public boolean carried() {
+        return entityData.get(DATA_CARRIED);
+    }
+
+    /** Taken up in an eagle's talons (its body from now drawn at his feet, kept over where it lay, under him). */
+    void pickUp() {
+        heldTick = tickCount;
+        pickedTick = tickCount;
+        setNoGravity(true);
+        entityData.set(DATA_CARRIED, true);
+    }
+
+    /**
+     * Its eagle holds it this tick: kept just under him, where it is drawn (so the game sends it to players with him, and
+     * a drop moves it only a little: kept at the height it was taken from, it slid up from the ground onto the nest over
+     * a few frames, filmed 2026-12-01); where it lay till its lift into the talons is drawn.
+     */
+    void followCarrier(MartialEagleEntity eagle) {
+        heldTick = tickCount;
+        setDeltaMovement(Vec3.ZERO);
+        if (tickCount - pickedTick > LIFT_EASE + 2) {
+            setPos(eagle.getX(), eagle.getY() - 0.2, eagle.getZ());
+        }
+    }
+
+    /** How far into its lift into the talons it is drawn (0 where it lay, 1 in the talons; both sides). */
+    public float liftDrawn(float partialTick) {
+        if (carriedSince < 0) {
+            return 0.0F;
+        }
+        float f = Mth.clamp((tickCount - carriedSince + partialTick) / LIFT_EASE, 0.0F, 1.0F);
+        return f * f * (3.0F - 2.0F * f);
+    }
+
+    /** Let go in the air (its eagle killed or gone): it falls. */
+    void letFall() {
+        entityData.set(DATA_CARRIED, false);
+        setNoGravity(false);
+    }
+
+    /** Dropped on its eagle's nest, its body's middle lying at {@code at}, along {@code yaw}: food for the chick till eaten. */
+    void dropOnNest(Vec3 at, float yaw) {
+        entityData.set(DATA_CARRIED, false);
+        setNoGravity(true);
+        setDeltaMovement(Vec3.ZERO);
+        // (its body lies to its right: its feet set that far to its left)
+        float r = yaw * Mth.DEG_TO_RAD;
+        double fx = -Mth.sin(r), fz = Mth.cos(r), side = LYING_SIDE * getScale();
+        moveTo(at.x + fz * side, at.y, at.z - fx * side, yaw, 0.0F);
+        yBodyRot = yaw;
+        yBodyRotO = yaw;
+        yHeadRot = yaw;
+        yHeadRotO = yaw;
+        nestFood = true;
+        nestSince = deathTime;
+    }
+
+    /** Whether it lies on a nest as food for a chick (not yet eaten). */
+    public boolean nestFood() {
+        return nestFood && !eaten && !isRemoved();
     }
 
     /** Its eagle has eaten it: its body goes. */
@@ -359,6 +453,9 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
     @Override
     public void tick() {
         super.tick();
+        if (carried() != carriedSince >= 0) {
+            carriedSince = carried() ? tickCount : -1;
+        }
         Duets.Step played = duet.tick();                // (on its duet's spot this tick, both sides: before the placement)
         placement.afterTick();
         double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
@@ -437,6 +534,18 @@ public class ScrubHareEntity extends PathfinderMob implements GeoEntity, HasLife
         deathTime++;
         if (taken()) {
             if (level().isClientSide() || isRemoved()) {
+                return;
+            }
+            if (carried()) {
+                if (tickCount - heldTick > 40) {
+                    letFall();                              // its eagle gone (unloaded, or the hare lost): it falls
+                }
+                return;
+            }
+            if (nestFood) {
+                if (eaten || deathTime - nestSince >= NEST_KEPT) {
+                    remove(Entity.RemovalReason.KILLED);    // eaten up, or left too long: gone
+                }
                 return;
             }
             Entity eagle = level().getEntity(takenBy);
