@@ -1238,7 +1238,8 @@ def bird_beak(upper_cubes, jaw_cubes, tongue_cubes, cx=0.0, y_base=0.0, z_base=0
               arch=None, hook_drop=None, hook_pow=None, keel_ratio=None, cere_frac=None,
               festoon=None, segments=None, tip_w_frac=None, jaw_drop=None, hook_curl=0.18,
               cere_part='cere', beak_part='beak', tip_part='beak_tip',
-              inner_part='mouth_inner', tongue_part='tongue', nostril_part='nostril'):
+              inner_part='mouth_inner', tongue_part='tongue', nostril_part='nostril',
+              tip_thick=None, smooth_joins=False):
     """Reusable arc-length spline, keeled-cross-section bird beak builder pointing toward -Z.
 
     Works across bird families via `style` presets ('raptor_hook', 'straight_spear',
@@ -1249,6 +1250,10 @@ def bird_beak(upper_cubes, jaw_cubes, tongue_cubes, cx=0.0, y_base=0.0, z_base=0
       - Keeled inverted-V cross-section (deep powerful curved tomium cutting edges + narrow dorsal culmen ridge).
       - Sleek angled recessed oval nares (nostrils) on upper cere flanks.
       - Matching tapered nested lower mandible + 100%-hidden-at-rest palate & tongue (passes hidden_at_rest).
+    Two switches for short stout beaks (2026-11-30, the helmeted guineafowl; both off by default, so every beak made
+    before is unchanged): tip_thick, the tip's least depth in model pixels (a blunt hook instead of a needle point);
+    smooth_joins, no segment reaching forward past the next one's start (the blade's and the keel's), so a short beak's
+    joins show no ledges that read as rings.
     Returns (jaw_pivot, tongue_pivot)."""
     p = BIRD_BEAK_PRESETS.get(style, BIRD_BEAK_PRESETS['raptor_hook'])
     c_slope  = (height * p[0]) if arch is None else arch
@@ -1307,6 +1312,8 @@ def bird_beak(upper_cubes, jaw_cubes, tongue_cubes, cx=0.0, y_base=0.0, z_base=0
         y_bot = y_base + height * 0.04 - fest_bump - (h_drop + height * 0.04) * (uc ** (h_pow + 0.55))
         # Taper vertical thickness crisply down to a razor eagle point at uc=1 (no blunt club tip!)
         min_thick = max(0.14, height * (0.045 + 0.52 * ((1.0 - uc) ** 1.10)))
+        if tip_thick is not None:
+            min_thick = max(min_thick, tip_thick)
         if y_top - y_bot < min_thick:
             y_bot = y_top - min_thick
         # Smooth lateral taper from cere width to sharp pointed blade tip
@@ -1355,7 +1362,7 @@ def bird_beak(upper_cubes, jaw_cubes, tongue_cubes, cx=0.0, y_base=0.0, z_base=0
         thick = max(0.16, ytm - ybm)
         # Overlap backward cleanly into previous segment, NEVER overhang past the final tip!
         back_olap = max(0.12, seg_len * 0.24)
-        front_olap = 0.0 if i == n_seg - 1 else max(0.10, seg_len * 0.18)
+        front_olap = 0.0 if (i == n_seg - 1 or smooth_joins) else max(0.10, seg_len * 0.18)
         part_i = tip_part if f1 >= 0.58 else beak_part
         # Shift center slightly backward when front_olap < back_olap so front face stops EXACTLY at z1/yc1!
         shift = (back_olap - front_olap) * 0.5
@@ -1376,7 +1383,7 @@ def bird_beak(upper_cubes, jaw_cubes, tongue_cubes, cx=0.0, y_base=0.0, z_base=0
             tpiv = [cx, (yt0 + yt1) * 0.5, (z0 + z1) * 0.5]
             tseg = math.hypot(dz, dy_t)
             tback = max(0.10, tseg * 0.22)
-            tfront = max(0.08, tseg * 0.16)
+            tfront = 0.0 if smooth_joins else max(0.08, tseg * 0.16)
             tshift = (tback - tfront) * 0.5
             thalf = tseg * 0.5 + (tback + tfront) * 0.5
             upper_cubes.append(rot_cube(
