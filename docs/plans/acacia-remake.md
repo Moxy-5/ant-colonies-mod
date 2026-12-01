@@ -1,6 +1,66 @@
-# The acacias remade: Neon's umbrella thorn and camel thorn in the game (plan, 2026-11-30)
+# The acacias remade: Neon's umbrella thorn and camel thorn in the game (plan, 2026-11-30; V2 2026-12-01)
 
-**ON PAUSE (the user, 2026-11-30): do not start or continue this plan unless the user asks for it again.** The user: "the systems that are built around the trees is alot I may just want to keep focusing on adding new animals". Today's trees stay as they are; Neon is asked to stop the tree fixes (`docs/HANDOFF.md`). Step 1 is done and kept (`claude/acacia-step1`): if the user takes this up again, start at step 2 after re-running `node tools/acacia_reference/check.js <page>` on Neon's newest page. Not decided: Neon's new bark and leaf textures on today's trees as a cheap middle way (shown to the user side by side first).
+**Back on, built on Neon's V2 (the user, 2026-12-01: "Yes", after Claude's review of V2).** Paused on 2026-11-30 (the
+user: "the systems that are built around the trees is alot"); Neon then remade the trees (V2: whole-block trunks, 4 px
+limbs, `references/workshop/acacias/acacia_9_stages_viewer.html`), which removes most of what made them heavy for the game.
+**Read "V2 (2026-12-01)" just below first: where it differs from the rest of this plan (written for the first remake),
+it wins.**
+
+## V2 (2026-12-01): what changes
+
+Neon's V2 (handoff `docs/handoff/savanna_acacias.md` on `neon/studio`): umbrella and camel thorn, forms A and B each (C
+dropped), the nine stages; the trunk, roots, stump and fallen log of whole blocks, only the limbs of 4 px cubes, leaves
+hiding the sides they share. Reviewed and measured 2026-12-01 with a new check that runs the page's own code
+(`node tools/acacia_reference/v2/check.js [page]`; the old `check.js` reads only the first remake's page):
+- **Light:** 4,544 to 6,039 faces a grown tree in the page (5,024 to 6,295 ancient). Today's acacias, counted the same way
+  from `build/tree_shapes.json`, are 20,000 to 36,000 grown and 32,000 to 43,000 ancient (their leaves draw every side).
+  The page's count needs the game's leaves to hide the sides they share with another leaf (+7,000 to 10,000 faces
+  otherwise), and limb blocks hiding faces against their neighbours' cubes (25 to 35% more limb faces if each sees only
+  its own).
+- **The insects' footing (old step 5) mostly goes:** the trunk, stump and log are whole blocks, so termites climb and walk
+  them with today's legs, and mud plates, the eating stages, the dead-wood call, heart-rot marks, felling and the eagle's
+  nest finder (`EagleNests.site`, it found a nest cell on all 12 trees) work on them unchanged. Left for the legs: the
+  eagle perching on a limb's real top (`EagleMind.findPerch`).
+- **Stored cubes only for limb blocks:** 243 to 349 a tree (the first remake 730 to 1,070), one 64-bit number of cubes
+  and a bark tile each (two tiles in 0 to 28 blocks a tree). 96 grown trees hold 13,439 different limb blocks and the
+  count keeps climbing, so a kit of ready-made pieces (Neon's option 1) cannot keep the look: the limb block is drawn
+  from its stored cubes (Neon's option 2; pick 3 below, for limb blocks only). The new block must not count as whole
+  wood for `EagleNests.fullWood` (it reads `tree_wood` and `#logs`), or the nest finder would climb the limbs.
+- **The fall:** the crown is shed before the fall and the trunk is plain blocks, so the falling tree's block displays
+  can show it (pick 8's single entity is not needed); only the short limb stubs are 4 px.
+- **What the page still needs (Neon's card `docs/handoff/acacia_checks.md`):** (1) the shape as one function of age,
+  `treeShape`, apart from the drawing; (2) growing only adding wood, every day; (3) the dead tree drawn from the age it
+  died at; (4) nothing floating face to face; (5) the nest anchor where the game puts the nest; (6) models and paint;
+  (7) the export's face table. Each cause in 2 and 3 was found by switching it off in a copy of the page. The page takes
+  210 to 510 ms a tree; the port must come under the game's 18 ms without changing a cube (the check proves it).
+- **The user's calls, before step 9 as before:** termite food, as a dead V2 tree holds a tenth (umbrella) to a sixth
+  (camel) of today's dead wood (snag 118 to 130 and 162 to 175 blocks against 1,090 to 1,470 and 895 to 1,010; fallen
+  84 to 98 and 106 to 119 against 610 to 930 and 420 to 510); and hollows, as the umbrella trunk is 4 to 6 blocks a
+  layer above its foot where `TreeShapes.hollowOut` wants 9 and a radius of 1.9.
+
+**The steps for V2** (they replace "Steps" below; the old step numbers in brackets):
+1. *(old 1, done)* The first remake's reference and checks (`claude/acacia-step1`); **for V2 done 2026-12-01**
+   (`claude/acacia-v2`): `tools/acacia_reference/v2/` (`harness.js`, `check.js`), the page kept in
+   `references/workshop/acacias/`, Neon's card.
+2. **Neon's page fixes** (the card). Claude starts nothing that depends on the shape till `treeShape` is in, and
+   re-runs the check when Neon says it passes.
+3. *(old 2)* The shape in Java: `tree/acacia/` ported from `treeShape` line for line, a dump of the page (every
+   reference tree, every game day, as `dump.js` did) and a test matching it cube for cube; the speed under 18 ms.
+4. *(old 3, 4 and 6)* The blocks: the limb block (living, dead, burnt per kind; its stored cubes; drawn merged with faces
+   hidden against its neighbours if affordable; collision from its cubes; a limb running through a leaf cell drawn with
+   the leaf round it), the root steps, the rim plate, the wisps, leaves hiding shared sides, the bark rib as a log side;
+   the new acacias as their own tree kinds, put only by a test command. Measured against today's trees: faces, frames
+   over a grove of 30, block entities, save size.
+5. *(old 7)* Growing in the game: `Placed` carrying the limb blocks' cubes; grow, blend, place and fill-down using them;
+   the eagle's nest by `EagleNests.site` (per form, `EagleNestSiteTest`) and its perches on the limbs; lion dens.
+6. *(old 8)* Death and the fall from the page's dead stages (drawn from the age it died at); the stubs in the fall.
+7. *(old 9, smaller)* Termites, heart rot and fire on the whole-block trunk (mostly today's code; food and hollows by
+   the user's calls); the Matabele's `RaidGround` and `woodOver` on the new trees.
+8. *(old 10)* New land, balance (spacing, shade, food per area, raid feeding spots, eagle trees, lion dens), a soak, a
+   full run, the old shape makers removed, the user told to make a new world.
+
+**Below: the plan as written for the first remake (2026-11-30).** Its goals ("The goal"), what the game has today, and
+picks 1, 2, 4, 6, 7, 9 to 11 still hold; picks 3, 5 and 8 shrink as above.
 
 The user, 2026-11-30: "lets just focus on the trees what first and lets write out the plan and is there anything neon
 needs to do?" (the rock python waits). Neon's approved remake: `docs/handoff/savanna_acacias.md`; the look was approved

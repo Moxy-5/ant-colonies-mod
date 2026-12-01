@@ -445,6 +445,6 @@ tree); a cost bound on the eagle's tick or the stick scan.
 
 ## Found outside the eagle
 
-- **BUGS 539:** new land's young savanna trees can never be placed (the exclusion zone against the big trees always
+- **BUGS 540 (first numbered 539, taken twice):** new land's young savanna trees can never be placed (the exclusion zone against the big trees always
   covers every place they could go, since the big trees' spacing became 4 on 2026-10-25). Matters to the eagle only if
   fixed without R13-13's "standing big trees only": `GiantTreePiece` would give a quarter of all young trees an eagle.
