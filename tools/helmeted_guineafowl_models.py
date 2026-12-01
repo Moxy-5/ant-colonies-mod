@@ -23,8 +23,8 @@ How it is built:
   - the folded wings are the trunk's two outer layers in the picture's wing panel, one cube proud of the body;
   - the feathers lie in tiers like roof tiles: two of every three rows lose their outer cube, so each tier's lower edge
     stands out one cube, and a row of cream spots runs along every tier's edge, three cubes apart;
-  - the head is a boxy rounded block, the black eyes set one cube into it in a thin pale ring; the coral beak (a few
-    big pieces with Neon's ideas from the eagle's beak), the lower beak and the tall golden horn leaning back (the AI picture's fan of quills behind the head and its red wattles
+  - the head is a boxy rounded block, the black eyes set one cube into it in a thin pale ring; the coral beak (Neon's
+    eagle-style curve filled with cubes), the lower beak and the horn, an upside-down tooth of cubes half the size (the AI picture's fan of quills behind the head and its red wattles
     taken off at the user's word, 2026-11-30);
   - the legs: the feathered thigh in the belly's skirt, a bare banded shank, three long toes forward and one back.
 """
@@ -34,7 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from model_parts import face_clashes, hash3, paint_faces, png, rot_cube   # noqa: E402
+from model_parts import bird_beak, euler, face_clashes, hash3, paint_faces, png, rot_cube   # noqa: E402
 
 V = 1.0 / 3.0                 # one cube: a third of a model pixel
 TEXELS = 3                    # texture pixels a model pixel: one a cube
@@ -138,12 +138,42 @@ WING_TIP_K = 38               # the hand (wing tip bone) from here back
 # The head: a boxy rounded block (cubes i -4..3, j 38..46, k 4..13), its lower front cut away for the mouth.
 HEAD = dict(i=(-4, 3), j=(38, 46), k=(4, 13), power=6)
 EYE = dict(j=(42, 44), k=(5, 7))                       # 3 by 3 cubes, set one cube in, in the face's front upper third
-# The beak (pieces_beak below): the AI picture's short deep beak hooked over the lower beak, in a few big turned boxes
-# with Neon's ideas from the eagle's beak (a fleshy base with nostril slits, a ridge on top, the lower beak nested inside,
-# its own bone to open, and a hidden tongue). The user picked it (v8) from four tried on 2026-11-30 (Neon's eagle-beak
-# maker read as a shrimp's tail on a beak this short; the others are kept in the workshop as v5 to v7 and in git).
+# The beak (cube_beak below): Neon's curved eagle-style beak with a fowl's numbers (short, deep, a small hook), filled
+# with the head's own cubes, a third of a pixel each, so it is built like the rest of the head: a fleshy base with
+# nostril slits, the coral beak curving down to the hook, the lower beak its own bone (to open). Of four beaks tried on
+# 2026-11-30 the user first picked v8 (a few big boxes), then changed to this one, v6 ("do the version 6 beak").
+NEON_BEAK = dict(length=1.8, width=1.4, height=1.4, arch=0.3, hook_drop=0.3, hook_pow=2.0, keel_ratio=0.72,
+                 cere_frac=0.22, festoon=0.0, segments=5, tip_w_frac=0.45, jaw_drop=0.06, hook_curl=0.06)
 BEAK_Y = 41 * V               # its cutting edge, the mouth line: the bottom of row j 41
-CASQUE = {47: (5, 11), 48: (5, 11), 49: (6, 11), 50: (6, 12), 51: (7, 12), 52: (8, 13), 53: (10, 13)}   # 4 across
+# The horn (casque): the guineafowl's bony helmet, an upside-down tooth (the user, 2026-11-30, with a photo of a real
+# bird's head: "I want it to look like a boney fang or like an upside down shark tooth like the image"). Built of cubes
+# half the head's (a sixth of a pixel, one texture pixel a cube face), filled from a smooth shape: its side view is two
+# curves from the crown up to the tip (the front edge and the back edge, each bowed out or in), the tip rounded; across,
+# it is a lens as thick as `thick` at the crown, narrowing with the side view toward the tip (`taper`), thickest at `keel`
+# (-1 the front edge, 0 the middle). Measures in model pixels: the head runs from z -7.67 (front) to -4.33 (back), its
+# crown at y 15.67, 3 px tall, the eye's middle at z -6.83. Five shapes to choose from (my picks, from the photo):
+#   1  the photo's: the base from just in front of the eye to the back of the crown, a long front edge bowed out, a
+#      short back edge, the tip leaning back over the nape, blunt and rounded; as tall as the head;
+#   2  a great white's tooth: a broad flat triangle with straight edges, nearly upright, a sharp point;
+#   3  a tiger shark's tooth: oblique, the front edge bowed far out, the back edge cut in deep, the point hooked back;
+#   4  a fang: a curved cone, round across, narrower at the base, curving back to a sharp point;
+#   5  a tall blade: the photo's shape a third taller and swept further back, thin, a thick ridge up its front edge.
+# (python tools/workshop.py snapshot helmeted_guineafowl --set CASQUE_STYLE=2 --note "...")
+CASQUE_STYLE = 1
+F = 1.0 / 6.0                 # the horn's cubes: half the head's
+CROWN = 47 * V                # the head's top, where the horn rises
+CASQUES = {
+    1: dict(front=-7.05, back=-4.70, tip=(-3.70, 3.0), bow_front=0.30, bow_back=-0.12, round=0.32,
+            thick=0.50, taper=0.6, edge=2.0, keel=-0.15),
+    2: dict(front=-7.35, back=-4.45, tip=(-5.45, 3.0), bow_front=0.06, bow_back=0.04, round=0.06,
+            thick=0.52, taper=0.7, edge=1.6, keel=0.0),
+    3: dict(front=-7.10, back=-4.60, tip=(-3.20, 2.7), bow_front=0.55, bow_back=-0.45, round=0.10,
+            thick=0.55, taper=0.9, edge=1.8, keel=-0.2),
+    4: dict(front=-6.55, back=-4.85, tip=(-3.75, 3.1), bow_front=0.42, bow_back=-0.38, round=0.07,
+            thick=0.78, taper=1.0, edge=2.0, keel=0.0),
+    5: dict(front=-7.20, back=-4.50, tip=(-3.50, 4.0), bow_front=0.40, bow_back=-0.22, round=0.18,
+            thick=0.56, taper=0.65, edge=2.2, keel=-0.35),
+}
 LEG_I = (2, 4)                # the left shank's cubes across (the right: -5..-3): 1 model pixel square
 LEG_K = (27, 29)
 SHANK_J = (2, 9)
@@ -352,12 +382,11 @@ def model(look=None):
                 MAT.pop((outer, j, k), None)
                 pit.add((outer, j, k))
                 MAT[(inner, j, k)] = "eye"
-    for j, (k0, k1) in CASQUE.items():                        # the horn
-        for k in range(k0, k1 + 1):
-            for i in (-2, -1, 0, 1):
-                head.add((i, j, k))
-                MAT[(i, j, k)] = "casque"
-    beak, jaw, tongue, jaw_pivot, tongue_pivot = pieces_beak(zk(H["k"][0]))    # the beak on the face's front
+    beak, low, jaw_pivot, tongue_pivot = cube_beak(zk(H["k"][0]), head)    # the beak on the face's front, of cubes
+    for v, m in beak.items():
+        head.add(v)
+        MAT[v] = m
+    MAT.update(low)
     PIT.clear()
     PIT.update(pit)
 
@@ -407,9 +436,9 @@ def model(look=None):
         {"name": "neck_lower", "parent": "body", "pivot": at(0, 27, 12), "cubes": cubes(parts["neck_lower"])},
         {"name": "neck_upper", "parent": "neck_lower", "pivot": at(0, 34, 11.5), "cubes": cubes(parts["neck_upper"])},
         {"name": "head", "parent": "neck_upper", "pivot": at(0, 38, 11),
-         "cubes": cubes(head) + beak},
-        {"name": "jaw", "parent": "head", "pivot": [r3(v) for v in jaw_pivot], "cubes": jaw},
-        {"name": "tongue", "parent": "jaw", "pivot": [r3(v) for v in tongue_pivot], "cubes": tongue},
+         "cubes": cubes(head) + fine_boxes(casque(head, int(CASQUE_STYLE)), "casque")},
+        {"name": "jaw", "parent": "head", "pivot": [r3(v) for v in jaw_pivot], "cubes": cubes(set(low))},
+        {"name": "tongue", "parent": "jaw", "pivot": [r3(v) for v in tongue_pivot], "cubes": []},   # for clips later
     ]
     for side, s in (("left", 1), ("right", -1)):
         leg = shank if s > 0 else flip(shank)
@@ -427,39 +456,145 @@ def model(look=None):
 
 
 # --- the beak ------------------------------------------------------------------------------------------------------------
-def bar(a, b, half_w, thick, part):
-    """A box lying from a to b in the side view ((y, z) each), thick across, half_w either side of the middle."""
-    (ya, za), (yb, zb) = a, b
-    length = math.hypot(ya - yb, za - zb)
-    pitch = math.degrees(math.atan2(ya - yb, za - zb))       # forward (to -z) and down: the front tipped down
-    cy, cz = (ya + yb) / 2, (za + zb) / 2
-    return rot_cube([-half_w, cy - thick / 2, cz - length / 2], [half_w, cy + thick / 2, cz + length / 2], part,
-                    rotation=[round(pitch, 2), 0.0, 0.0], pivot=[0.0, round(cy, 3), round(cz, 3)])
+def neon_beak(cfg, zf):
+    """Neon's beak maker (the parts library's bird_beak, its seed-eater style with a fowl's numbers): the curve the cube
+    beak is filled from."""
+    beak, jaw, tongue = [], [], []
+    jp, tp = bird_beak(beak, jaw, tongue, cx=0.0, y_base=BEAK_Y, z_base=zf, style="conical_seed", **cfg)
+    return beak, jaw, jp, tp
 
 
-def pieces_beak(zf):
-    """The beak, a few big pieces. The base (cere) a little wider than the beak, a level blade along the mouth line, a
-    narrower ridge over it sloping down from the brow, and a thick hook hanging from the ridge's front over the lower
-    beak's tip, blunt; nostril slits on the base's sides; the lower beak, its tongue and the palate inside."""
-    yb = BEAK_Y
-    beak = [
-        rot_cube([-0.69, yb - 0.03, zf - 0.36], [0.69, yb + 1.40, zf + 0.5], "cere"),
-        rot_cube([-0.6, yb, zf - 1.25], [0.6, yb + 0.83, zf + 0.2], "beak"),
-        rot_cube([-0.46, yb + 0.66, zf - 1.25], [0.46, yb + 1.41, zf + 0.1], "beak",
-                 rotation=[24.0, 0.0, 0.0], pivot=[0.0, r3(yb + 1.41), r3(zf + 0.1)]),
-        bar((yb + 0.85, zf - 0.95), (yb - 0.37, zf - 1.55), 0.42, 0.5, "beak_tip"),
-        bar((yb + 0.7, zf - 0.85), (yb + 0.45, zf - 1.25), 0.44, 0.5, "beak_tip"),   # rounds the ridge into the hook
-        rot_cube([-0.35, yb + 0.08, zf - 0.8], [0.35, yb + 0.3, zf + 0.05], "mouth_inner"),
-    ]
-    for sd in (-1, 1):
-        x0, x1 = sorted((sd * 0.6, sd * 0.71))
-        beak.append(rot_cube([x0, yb + 0.8, zf - 0.3], [x1, yb + 0.98, zf - 0.08], "nostril", rotation=[14.0, 0.0, 0.0],
-                             pivot=[r3(sd * 0.65), r3(yb + 0.89), r3(zf - 0.19)]))
-    jaw = [rot_cube([-0.5, yb - 0.34, zf - 0.85], [0.5, yb + 0.05, zf + 0.12], "beak"),
-           rot_cube([-0.4, yb - 0.3, zf - 1.2], [0.4, yb + 0.02, zf - 0.75], "beak_tip"),
-           rot_cube([-0.32, yb - 0.1, zf - 0.8], [0.32, yb + 0.03, zf - 0.05], "mouth_inner")]
-    tongue = [rot_cube([-0.2, yb - 0.08, zf - 0.7], [0.2, yb + 0.0, zf - 0.15], "tongue")]
-    return beak, jaw, tongue, [0.0, r3(yb + 0.02), r3(zf + 0.05)], [0.0, r3(yb - 0.02), r3(zf - 0.2)]
+def inside(c, p):
+    """Whether point p lies in box c (turned about its pivot if it is turned)."""
+    if "rotation" in c:
+        m, piv = euler(c["rotation"]), c["pivot"]
+        d = [p[a] - piv[a] for a in range(3)]
+        p = [piv[a] + sum(m[b][a] * d[b] for b in range(3)) for a in range(3)]     # turned back: the transpose
+    return all(c["origin"][a] <= p[a] <= c["origin"][a] + c["size"][a] for a in range(3))
+
+
+def cube_beak(zf, head):
+    """The beak: Neon's curved beak filled with the head's cubes: a cube is kept where a third of it lies inside the
+    beak (its middle and eight points round it, three of the nine), so the thin keel and the base's corners still fill
+    out; the outermost cube on each side at a nostril's place is the nostril. Returns (the upper beak's cubes, the lower
+    beak's cubes, the jaw's pivot, the tongue's pivot)."""
+    beak, jaw, jp, tp = neon_beak(NEON_BEAK, zf)
+    up, low = {}, {}
+    for i in range(-4, 4):
+        for j in range(36, 48):
+            for k in range(-4, 8):
+                if (i, j, k) in head:
+                    continue
+                mid = ((i + 0.5) * V, (j + 0.5) * V, zk(k) + V / 2)
+                pts = [mid] + [(mid[0] + a * V * 0.3, mid[1] + b * V * 0.3, mid[2] + c * V * 0.3)
+                               for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]
+                horn = sum(any(c["_part"] in ("beak", "beak_tip") and inside(c, q) for c in beak) for q in pts)
+                base = sum(any(c["_part"] == "cere" and inside(c, q) for c in beak) for q in pts)
+                lower = sum(any(c["_part"] in ("beak", "beak_tip") and inside(c, q) for c in jaw) for q in pts)
+                if horn + base >= 3:
+                    up[(i, j, k)] = "beak" if horn >= base else "cere"
+                elif lower >= 3:
+                    low[(i, j, k)] = "jaw"
+    for c in beak:
+        if c["_part"] == "nostril":
+            j = math.floor((c["origin"][1] + c["size"][1] / 2) / V)
+            k = math.floor((c["origin"][2] + c["size"][2] / 2 + HALF) / V)
+            row = [v for v in up if v[1] == j and v[2] == k]
+            if row:
+                up[max(row) if c["origin"][0] > 0 else min(row)] = "nostril"
+    return up, low, jp, tp
+
+
+# --- the horn (CASQUE_STYLE above) ------------------------------------------------------------------------------------
+CASQUE_CELLS = {}             # the horn's cubes (a, b, c), a sixth of a pixel each -> (height 0..1 up it, -1..1 front to back)
+
+
+def bowed(p0, p2, bow, n=48):
+    """The curve from p0 to p2 ((z, y) each) bowed `bow` px out at its middle (to the left going p0 to p2: out of the
+    horn, as the outline runs crown-front, tip, crown-back); a negative bow cuts in."""
+    dz, dy = p2[0] - p0[0], p2[1] - p0[1]
+    ln = math.hypot(dz, dy)
+    ctrl = ((p0[0] + p2[0]) / 2 - 2 * bow * dy / ln, (p0[1] + p2[1]) / 2 + 2 * bow * dz / ln)
+    return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * ctrl[0] + t * t * p2[0],
+             (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * ctrl[1] + t * t * p2[1]) for t in (i / n for i in range(n + 1))]
+
+
+def _edge_dist(p, pts):
+    best = 1e9
+    for (z1, y1), (z2, y2) in zip(pts, pts[1:] + pts[:1]):
+        dz, dy = z2 - z1, y2 - y1
+        t = max(0.0, min(1.0, ((p[0] - z1) * dz + (p[1] - y1) * dy) / max(1e-12, dz * dz + dy * dy)))
+        best = min(best, math.hypot(p[0] - z1 - t * dz, p[1] - y1 - t * dy))
+    return best
+
+
+def casque(head, style):
+    """The horn's cubes for shape `style`, set on the head's crown and down into it: the side view's outline (rounded at
+    the tip: every point a disc of radius `round` inside the outline reaches), each row's run as the chord, the lens
+    across. Fills CASQUE_CELLS and returns the cells."""
+    cfg = CASQUES[style]
+    y0 = CROWN
+    tip = (cfg["tip"][0], y0 + cfg["tip"][1])
+    sink = 1.0                                                # down into the head, so no gap where the crown rounds
+    outline = (bowed((cfg["front"], y0), tip, cfg["bow_front"]) + bowed(tip, (cfg["back"], y0), cfg["bow_back"])[1:]
+               + [(cfg["back"], y0 - sink), (cfg["front"], y0 - sink)])
+    zs = [q[0] for q in outline]
+    ys = [q[1] for q in outline]
+    r = cfg["round"]
+    step = F / 2                                              # the discs' middles, on a grid twice as fine
+    middles = []
+    for a in range(int(min(zs) / step) - 1, int(max(zs) / step) + 2):
+        for b in range(int(min(ys) / step) - 1, int(max(ys) / step) + 2):
+            q = (a * step, b * step)
+            if in_polygon(q[0], q[1], outline) and _edge_dist(q, outline) >= r:
+                middles.append(q)
+    side = set()                                              # (b, c): the side view's cells
+    for c in range(int((min(zs) + HALF) / F) - 1, int((max(zs) + HALF) / F) + 2):
+        for b in range(int(min(ys) / F) - 1, int(max(ys) / F) + 2):
+            q = ((c + 0.5) * F - HALF, (b + 0.5) * F)
+            if not in_polygon(q[0], q[1], outline):
+                continue
+            if r <= 0 or any((q[0] - m[0]) ** 2 + (q[1] - m[1]) ** 2 <= (r + F * 0.35) ** 2 for m in middles):
+                side.add((b, c))
+    top = max(b for b, _ in side)
+    y_top = (top + 1) * F
+    row0 = round(y0 / F)
+    runs = {}
+    for b, c in side:
+        lo, hi = runs.get(b, (c, c))
+        runs[b] = (min(lo, c), max(hi, c))
+    half0 = (runs[row0][1] + 1 - runs[row0][0]) / 2
+    under = {(i, k) for (i, j, k) in head}                    # the head's columns (i, k)
+    CASQUE_CELLS.clear()
+    for b, c in side:
+        lo, hi = runs[b]
+        half = (hi + 1 - lo) / 2
+        u = ((c + 0.5) - (lo + hi + 1) / 2) / half
+        t = max(-0.2, min(1.0, ((b + 0.5) * F - y0) / (y_top - y0)))
+        k0 = cfg["keel"]
+        q = (u - k0) / (1 + k0) if u < k0 else (u - k0) / (1 - k0)
+        lens = max(0.0, 1 - abs(q) ** cfg["edge"]) ** (1 / cfg["edge"])
+        hw = max(0.09, cfg["thick"] * min(1.0, half / half0) ** cfg["taper"] * lens)
+        for a in range(-12, 12):
+            if abs((a + 0.5) * F) >= hw:
+                continue
+            if (a // 2, b // 2, c // 2) in head:
+                continue                                      # inside the head
+            if (b + 0.5) * F < y0 and (a // 2, c // 2) not in under:
+                continue                                      # below the crown with no head under it
+            CASQUE_CELLS[(a, b, c)] = (t, u)
+    return set(CASQUE_CELLS)
+
+
+def fine_boxes(cells, part):
+    """The horn's cubes merged into boxes, each painted a texture pixel a cube face."""
+    out = []
+    for lo, hi in merge(cells):
+        c = rot_cube([r3(lo[0] * F), r3(lo[1] * F), r3(lo[2] * F - HALF)],
+                     [r3((hi[0] + 1) * F), r3((hi[1] + 1) * F), r3((hi[2] + 1) * F - HALF)], part)
+        c["_texels"] = 6
+        out.append(c)
+    return out
 
 
 PIT = set()                   # the cubes taken out for the eyes
@@ -474,11 +609,6 @@ EYE_BLACK = (18, 16, 22)
 BEAK_C = [(122, 34, 30), (168, 52, 42), (206, 76, 60), (232, 104, 82), (248, 136, 110), (255, 170, 144)]   # deep .. pale
 CERE_C = [(176, 58, 48), (194, 68, 56), (212, 82, 66)]
 NOSTRIL = (64, 18, 20)
-MOUTH = [(112, 46, 52), (138, 62, 68)]
-TONGUE = (196, 112, 116)
-CASQUE_C = {47: [(140, 64, 44), (160, 92, 54)], 48: [(160, 92, 54), (178, 120, 66)], 49: [(186, 134, 78), (172, 116, 64)],
-            50: [(204, 154, 94), (184, 130, 74)], 51: [(220, 172, 108), (198, 146, 86)], 52: [(232, 188, 124), (212, 162, 98)],
-            53: [(242, 206, 144), (228, 184, 120)]}
 PLUME = [(42, 36, 50), (56, 48, 66), (70, 61, 82), (84, 75, 98), (100, 91, 116)]               # deep .. high
 SPOT = [(250, 244, 236), (232, 222, 212)]
 BIB = [(58, 44, 64), (74, 58, 82), (90, 72, 98), (104, 86, 112), (118, 100, 126)]
@@ -530,9 +660,13 @@ def paint(c, face, x, y, z):
         return EYE_BLACK
     if m == "nape":
         return NAPE[0] if h < 0.5 else NAPE[1]
-    if m == "casque":
-        a, b = CASQUE_C[j]
-        return a if h < 0.62 else b
+    if m in ("beak", "cere", "nostril", "jaw"):              # the coral beak, of cubes
+        if m == "nostril" and face in ("east", "west"):
+            return NOSTRIL
+        if m in ("cere", "nostril"):
+            return pick(CERE_C, 2 if face == "up" else (0 if face == "down" else 1), (0.2, 0.6, 0.2), h)
+        base = 2 + (k <= 1) + (face == "up") - (face == "down") - (m == "jaw")
+        return pick(BEAK_C, max(0, min(len(BEAK_C) - 1, base)), (0.15, 0.7, 0.15), h)
     if m == "shank":
         if j % 3 == 0:
             return LEG[0]
@@ -561,30 +695,43 @@ def paint(c, face, x, y, z):
     return pick(PLUME, max(0, base), (0.12, 0.76, 0.12), hash3(i + 3, j + 11, k + 29))
 
 
+# the horn's colours up its height, from the photo: deep red where it meets the skin, orange-brown, tan, pale bone at
+# the tip (height, colour)
+CASQUE_RAMP = [(-0.2, (148, 50, 40)), (0.04, (170, 72, 48)), (0.2, (188, 104, 60)), (0.45, (204, 136, 80)),
+               (0.7, (222, 170, 116)), (0.88, (238, 204, 160)), (1.0, (246, 226, 194))]
+
+
+def casque_colour(v, face):
+    """A horn cube's face: the ramp up its height, fine darker streaks running up it to the tip (as the photo's horny
+    sheath), the front edge's ridge a touch paler and the back edge darker, the light on the top and the front."""
+    t, u = CASQUE_CELLS.get(v, (0.5, 0.0))
+    for (t0, c0), (t1, c1) in zip(CASQUE_RAMP, CASQUE_RAMP[1:]):
+        if t <= t1:
+            f = max(0.0, (t - t0) / (t1 - t0))
+            col = [c0[n] + (c1[n] - c0[n]) * f for n in range(3)]
+            break
+    else:
+        col = list(CASQUE_RAMP[-1][1])
+    a, b, c = v
+    stripe = int((u + 1) * 6 + (a if face in ("north", "south", "up") else 0) * 0.5)
+    m = 1.0
+    if hash3(stripe + 71, 13, 29) < 0.35 and t < 0.92:
+        m *= 0.9                                              # a streak up the sheath
+    m *= 0.96 + 0.08 * hash3(a + 40, b + 7, c + 19)            # the grain
+    if u < -0.75:
+        m *= 1.05                                             # the front ridge catching the light
+    elif u > 0.8:
+        m *= 0.93
+    m *= {"up": 1.06, "north": 1.03, "south": 0.92, "down": 0.82}.get(face, 1.0)
+    return tuple(max(0, min(255, int(round(x * m)))) for x in col)
+
+
 def paint_free(part, face, x, y, z, c):
     h = hash3(int(x * 3 + 50), int(y * 3 + 50), int(z * 3 + 50))
-    if part in ("beak", "beak_tip"):
-        # coral horn, one even colour over the pieces (the light shades the faces): the hook a shade paler, the tops
-        # lighter, the cutting edge and the underside darker, the lower beak a shade darker still
-        ly = (y - c["origin"][1]) / max(1e-4, c["size"][1])
-        base = 2 + (part == "beak_tip")
-        if face == "up":
-            base += 1
-        elif face == "down":
-            base -= 1
-        elif face != "north" and ly < 0.25:
-            base -= 1
-        if c.get("_bone") == "jaw":
-            base -= 1
-        return pick(BEAK_C, max(0, min(len(BEAK_C) - 1, base)), (0.15, 0.7, 0.15), h)
-    if part == "cere":                                       # the fleshy base of the beak, a deeper waxy red
-        return pick(CERE_C, 2 if face == "up" else (0 if face == "down" else 1), (0.2, 0.6, 0.2), h)
-    if part == "nostril":
-        return NOSTRIL
-    if part == "mouth_inner":
-        return MOUTH[0] if h < 0.5 else MOUTH[1]
-    if part == "tongue":
-        return TONGUE
+    if part == "casque":
+        n = NORMAL[face]
+        return casque_colour((math.floor((x - n[0] * F / 2) / F + 1e-6), math.floor((y - n[1] * F / 2) / F + 1e-6),
+                              math.floor((z + HALF - n[2] * F / 2) / F + 1e-6)), face)
     if part == "toe":
         return LEG[3] if face == "up" else (LEG[2] if h < 0.6 else LEG[1])
     if part == "toe_tip":
@@ -593,7 +740,7 @@ def paint_free(part, face, x, y, z, c):
     return (255, 0, 255)
 
 
-WORKSHOP_SHAPE = []
+WORKSHOP_SHAPE = [("CASQUE_STYLE", "Horn: 1 the photo's, 2 great white, 3 tiger shark, 4 fang, 5 tall blade", 1, 5, 1)]
 WORKSHOP_PARTS = {"head": ["neck_upper", "head", "jaw", "tongue"],
                   "neck": ["neck_lower"], "body": ["body"], "tail": ["tail"],
                   "wings": ["wing_left", "wing_left_tip", "wing_right", "wing_right_tip"],
