@@ -1,36 +1,14 @@
 {
- "length_blocks": 0.94,
+ "length_blocks": 1.125,
  "background_tolerance": 30,
- "_note": "Helmeted guineafowl (Numida meleagris), the user's photo (2026-11-30, helmeted_guineafowl_photo.jpg: a real bird walking left to right on grass). helmeted_guineafowl.png is that photo with the bird cut out onto white by Claude (half size; the cut lost the few hair-like nape feathers, kept in the brief). Only a side view: the top and front widths are Claude's picks from the real bird. The scale is the length, beak tip to tail tip, 0.94 blocks (my pick: a real bird is about 55 cm, times the lions', otter's and hare's 1.7). The photo's legs are mid-stride; the outline stands them under the hips.",
+ "_note": "The user's AI sheet for the helmeted guineafowl (helmeted_guineafowl_ai_sheet.png), the one picture the model is made from since the remake (2026-11-30, the user: start from scratch, follow the AI picture). helmeted_guineafowl.png is the sheet with its four turnaround views cut off the dark background onto white by Claude. Scaled to 1.125 blocks beak to tail (18 model pixels), the size the user last asked for (bigger). The real bird's photo stays beside it (helmeted_guineafowl_photo.jpg) for reference only.",
  "views": {
-  "side": {
-   "box": [
-    20,
-    20,
-    576,
-    541
-   ],
-   "head": "right"
-  }
- },
- "marks": {
-  "snout": 555,
-  "head_back": 474,
-  "shoulders": 470,
-  "hips": 275,
-  "tail_base": 128
+  "side": {"box": [895, 115, 1150, 366], "head": "left"},
+  "front": {"box": [740, 115, 866, 366]},
+  "back": {"box": [1175, 115, 1302, 366]}
  },
  "angles": [
-  {
-   "name": "Your photo",
-   "box": [
-    20,
-    20,
-    576,
-    541
-   ],
-   "yaw": 180,
-   "pitch": 4
-  }
- ]
+  {"name": "Three quarters (your sheet)", "box": [1320, 115, 1516, 366], "yaw": 40, "pitch": 4}
+ ],
+ "marks": {"snout": 902, "head_back": 962, "shoulders": 985, "hips": 1030, "tail_base": 1098}
 }

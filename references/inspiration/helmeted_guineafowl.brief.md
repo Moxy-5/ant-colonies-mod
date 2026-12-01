@@ -1,33 +1,20 @@
-# Helmeted guineafowl (Numida meleagris), the python's first prey (2026-11-30)
+# Helmeted guineafowl (Numida meleagris), the python's first prey: remade from the AI picture (2026-11-30)
 
-A savanna ground bird, fun first and inspired by the real one. Made by Claude (the user, 2026-11-30: "I'm actually gonna have you make this one") from your photo of a real bird walking (`helmeted_guineafowl_photo.jpg`). The bird is cut out onto white by Claude for measuring (`helmeted_guineafowl.png`). It is the only view, so the widths are my picks from the real bird.
+The user threw the first models out ("start from scratch... the wide white eyes are wrong, the shape of the comb is wrong and many other things... I don't care about the model limit"). The new one is made from the user's AI sheet only (`helmeted_guineafowl_ai_sheet.png`, its four views cut out in `helmeted_guineafowl.png`). The real bird's photo (`helmeted_guineafowl_photo.jpg`) stays as a reference. Animals are fun first, so the AI picture's look wins wherever it differs from the real bird.
 
-# Size (my pick: your call)
-- **0.94 blocks beak to tail, 0.88 tall to the casque tip, the back 0.65 up, the belly 0.26 off the ground.**
-- That is a real bird (about 55 cm) times 1.7, the same as the lions, the otter and the hare, so it sits right beside them: about as tall as the sitting hare's ear tips, about two thirds of a perched martial eagle, up to the player's belt. (In chat I first said 0.6 blocks; that was real size, before the 1.7.)
-- Its box in the game about 0.45 wide and 0.7 tall (my pick, the hare's is 0.4 by 0.55).
+# What the three looks over the AI picture found (what the first models got wrong)
+1. **The whole bird.** The head is big: the face alone is about a quarter of the body's length, a chunky Minecraft head, not a real bird's tiny one. The neck is short and thick, dark mauve without spots; its front runs straight down into a tall breast. The body is a round egg, highest over the shoulders, the tail drooping down to about a third of the height. The feathers lie in tiers like roof tiles, each tier's lower edge standing out one pixel. The folded wing is its own plate on the side. The legs are thick, straight, taupe and faintly banded; three long front toes and a short back toe.
+2. **The head.** The eye is a big black square, about a third of the face's height, in the front upper third of the face, in a thin ring of paler blue. It is not a white patch. The face is three blues (pale round the eye and above, mid blue on the cheeks, darker blue low and at the back), with a dark nape at the back. The horn (casque) is a tall golden blade, 4 pixels wide, as tall as two thirds of the face. Its base runs along the crown from above the eye to the back of the head; it leans back, its tip at the back top, golden at the top and red-brown at the base. The beak is a big hooked coral-red beak. Two red wattles hang from the corners of the mouth. A fan of thin dark quills spreads back and out from the back of the head.
+3. **Colour and surface.** The body is purple-charcoal, not grey. The spots are small cream squares, one pixel each, about three pixels apart, one row to each feather tier. Faint pixel noise covers every surface, with no stripes.
 
-# How it is built
-- **Small cubes: 32 a block** (half a Minecraft pixel), as the hare and the martial eagle, which will catch it. The body is about 22 cubes long, the head about 5.
-- **The shape from your photo:** the hunched round body, highest over the middle, its feathers hanging low round the legs; the short tail drooping down; a thin neck going nearly straight up from the front of the body, bare and blue at the top; a small head with the horn casque leaning back.
-- **Widths (my picks):** the body about 0.35 blocks across at the folded wings, a little wider than deep from the front; the neck thin; the head about 0.1 blocks across.
-- **The head true to the photo's size.** It is small on a guineafowl (that is half its look). If it reads too small from a few blocks away in the 3D stage I will make it a little bigger, and say so.
-- **Standing pose:** your photo is mid-stride; the model stands with both feet under the hips (the walk comes in the animations).
+# Size and grid (my picks)
+- **1.125 blocks beak to tail (18 model pixels), about 1.1 blocks tall to the horn's tip.** That is the size last asked for (bigger than the first 0.94).
+- **Cubes of a third of a model pixel (48 a block), one texture pixel each.** The AI picture's own pixel is about that size, which lets the spot spacing and the eye be drawn the way the picture draws them. The bird is 54 cubes long, the body 26 across, the head 8 across.
+- **Built cube by cube from the picture.** The side, front and back views were read onto that grid, and the body is carved from them, so its outline is the picture's. Then the cubes are merged into as few boxes as possible.
+- The box count does not matter (the user, 2026-11-30).
 
-# What makes it a guineafowl (from your photo; detail and paint stages)
-- The casque: a horn on the crown, pale horn at the tip, browner at the base, leaning back.
-- The bare blue face and upper neck; the red skin at the beak's base and the red wattles at the corners of the mouth (sideways flaps, not under the chin); a small pale hooked beak; a dark eye.
-- **A small tuft of hair-like dark feathers on the back of the neck: your photo shows it,** so a hint of your first sheet's strands is real, just short, few and lying back (a few thin pieces in the detail stage).
-- The lower neck finely barred grey; the body slate black covered in small white spots; the wing's flight feathers with white streaks (your photo shows them as rows of lines).
-- Dark grey legs, the feathered part spotted down to the ankle joint.
+# Bones
+Root, body, tail, lower neck, upper neck, head (with the horn and the quills), lower beak, two wattles, two folded wings (each shoulder and hand), two legs (feathered thigh, bare shank, foot).
 
-# Box budget and bones
-- Small animal: 150 boxes. The plain shape aims at 50 to 80.
-- Bones: root, body, tail, lower neck, upper neck, head (with the casque), lower beak (for calling), the two wattles, two folded wings (each shoulder and hand, so it can flap and fly up), two legs (thigh, shank, foot and toes).
-- Family: two-legged walking birds (new: the eagle perches and flies, this one walks and runs). Its own new pieces: the head-bobbing walk and the run.
-
-# What the bones must allow later (the clips, the last stage; nothing of it is built now)
-- Idle, walk with the head bobbing, run, peck, scratch, drink, the alarm call, mobbing a snake (standing tall, calling), flying up into a tree, perched roosting, dust bathing, death; and later the eagle's swoop on it.
-
-# Stages (each with your OK)
-- The outline (now: the shape in flat boxes over your photo), then the plain 3D shape, shape detail, paint, animations.
+# Clips later
+Idle, walk with the head bobbing, run, peck, scratch, drink, the alarm call, mobbing a snake, flying up into a tree, roosting, dust bathing, death; later the eagle's swoop and the python's strike.

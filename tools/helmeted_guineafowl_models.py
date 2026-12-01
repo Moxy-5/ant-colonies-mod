@@ -1,28 +1,31 @@
-"""The helmeted guineafowl's model maker (the model workshop: the 3D shape with its detail and a first paint, 2026-11-30).
-Made by Claude (the user: "I'm actually gonna have you make this one"). Two looks from one maker, so the user can set
-them side by side on the versions page and mix their parts:
-  - "photo": built from the user's photo of a real bird (references/inspiration/helmeted_guineafowl.png and the outline
-    references/outlines/helmeted_guineafowl.json): the small head, the small pale beak, the wattles at the corners of
-    the mouth, a small tuft on the nape, the slim legs. The widths are my picks (the photo is a side view only).
-  - "ai": built from the user's AI sheet (helmeted_guineafowl_ai.png, outline helmeted_guineafowl_ai.json): the big
-    head and red hooked beak, the wattle under the chin, a fan of spikes behind the head, the wider body, thick legs
-    and long toes; its widths measured from the sheet's front view.
-Both at the same length, 0.94 blocks beak to tail, drawn at their real game size (no scale in the renderer).
+"""The helmeted guineafowl's model maker, remade from scratch from the user's AI picture (2026-11-30).
 
-    python tools/helmeted_guineafowl_models.py                    boxes and bones of both looks, face clashes
-    python tools/workshop.py snapshot helmeted_guineafowl --note "..."                   keep the photo look
-    python tools/workshop.py snapshot helmeted_guineafowl --set WORKSHOP_LOOK=ai --note "..."   keep the AI look
-    python tools/workshop.py versions helmeted_guineafowl         the versions page (A beside B, parts mixed, Compare)
+The user threw the first models out ("start from scratch... the wide white eyes are wrong, the shape of the comb is wrong
+and many other things... I don't care about the model limit"). This one is built the way the AI picture is drawn: out of
+small cubes, a third of a model pixel each (48 a block), one texture pixel to a cube face. The side, front and back views
+of the sheet (references/inspiration/helmeted_guineafowl.png) were read onto that grid by colour, and the tables below are
+those readings, smoothed by hand: the trunk's runs in the side view row by row, its widths from the front view, and the
+head, beak, horn and wattles cube by cube. What the three looks over the picture found is in the brief
+(references/inspiration/helmeted_guineafowl.brief.md).
 
-Units are Minecraft model pixels (16 a block), the head to -Z, up +Y, left +X, as every maker. Shapes are written
-along the body as s, the distance back from the beak tip (0) to the tail's tip (15.04): z = s - 7.52. The bird's own
-cube is half a model pixel (32 a block), one texture pixel each. A turn is (pitch, yaw, roll) in degrees about a pivot;
-mirrored boxes flip yaw and roll.
+    python tools/helmeted_guineafowl_models.py                 bones, boxes, texture size, face clashes
+    python tools/workshop.py snapshot helmeted_guineafowl --note "..."     keep it as the next version
+    python tools/workshop.py angles helmeted_guineafowl --now  the maker beside the picture from its own angles
 
-How it is built: the trunk is slices along the body, each a rounded section (a middle column and two columns a side
-stepping down, never overlapping, so no two faces lie in one plane); the folded wings are slabs on its sides; the
-drooping tail more slices on its own bone; the neck two pieces; the head a rounded box with the horn, beak, wattles,
-eyes and the nape's feathers on it; the legs a feathered thigh, a bare shank and four toes.
+Grid: a cube (i, j, k) spans x from i/3 to (i+1)/3 (the bird's left +X), y from j/3 up, and along the body k from the beak
+tip (k = 0) to the tail tip (k = 53): z = k/3 - 9, the head to -Z as every maker. The bird is 54 cubes (18 model pixels,
+1.125 blocks) long and about 53 tall to the horn's tip. Every part is a set of cubes with a material; each bone's cubes are
+merged into the fewest boxes, and the paint looks up the cube under each texture pixel, so a box can hold many colours.
+
+How it is built:
+  - the trunk (neck, body, tail) is carved row by row: each row's run in the side view becomes a rounded slice (a
+    superellipse, fuller toward the breast) as wide as the front view at that height, so its outline is the picture's;
+  - the folded wings are the trunk's two outer layers in the picture's wing panel, one cube proud of the body;
+  - the feathers lie in tiers like roof tiles: two of every three rows lose their outer cube, so each tier's lower edge
+    stands out one cube, and a row of cream spots runs along every tier's edge, three cubes apart;
+  - the head is a boxy rounded block, the black eyes set one cube into it in a thin pale ring; the hooked red beak, the
+    lower beak, the tall golden horn leaning back, the red wattles and the fan of dark quills behind;
+  - the legs: the feathered thigh in the belly's skirt, a bare banded shank, three long toes forward and one back.
 """
 import math
 import sys
@@ -32,504 +35,508 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from model_parts import face_clashes, hash3, paint_faces, png, rot_cube   # noqa: E402
 
-BASE_LENGTH = 15.04
-LENGTH = BASE_LENGTH                         # the look being built's (its SIZE times the base)
-# Each look's size against the outlines (0.94 blocks long at 1): the photo's bird made bigger and rounder at the user's
-# word (2026-11-30, "make it bigger more rotund"; my pick 1.2: 1.13 blocks long, about 1.05 tall to the horn tip).
-SIZE = {"photo": 1.2, "ai": 1.0}
-UNSCALED = {"pitch", "roll", "splay", "spread", "count", "fan", "round", "tail_step", "patch", "hang"}
-TEXELS = 2                                   # texture pixels a model pixel: one a bird pixel
-WORKSHOP_LOOK = "photo"
+V = 1.0 / 3.0                 # one cube: a third of a model pixel
+TEXELS = 3                    # texture pixels a model pixel: one a cube
+HALF = 9.0                    # half the length (54 cubes = 18 px): z = k * V - HALF
+WORKSHOP_LOOK = "ai"
 
 
-def z_of(s):
-    return s - LENGTH / 2
+def r3(v):
+    return round(v, 3)
 
 
-def snap(v, q=0.25):
-    return round(v / q) * q
+def zk(k):
+    """z at the front of cube row k."""
+    return k * V - HALF
 
 
-def box(x0, x1, y0, y1, s0, s1, part, turn=None, about=None):
-    """A box across x0..x1, up y0..y1, along s0..s1 (back from the beak tip); turn (pitch, yaw, roll) about the point
-    `about` (x, y, s), its own middle when left out."""
-    lo, hi = [x0, y0, z_of(s0)], [x1, y1, z_of(s1)]
-    pivot = [about[0], about[1], z_of(about[2])] if about else None
-    return rot_cube(lo, hi, part, rotation=list(turn) if turn else None, pivot=pivot)
+def vox_box(lo, hi, part="vox"):
+    """Cubes lo..hi (i, j, k, both ends kept) as one box."""
+    a = [r3(lo[0] * V), r3(lo[1] * V), r3(zk(lo[2]))]
+    b = [r3((hi[0] + 1) * V), r3((hi[1] + 1) * V), r3(zk(hi[2] + 1))]
+    return rot_cube(a, b, part)
+
+
+def box(x0, x1, y0, y1, z0, z1, part, turn=None, about=None):
+    """A free box in model pixels (not on the cube grid), turned (pitch, yaw, roll) about `about`."""
+    return rot_cube([r3(x0), r3(y0), r3(z0)], [r3(x1), r3(y1), r3(z1)], part, rotation=list(turn) if turn else None,
+                    pivot=list(about) if about else None)
 
 
 def mirrored(c):
+    """The same box on the bird's other side."""
     m = {k: (list(v) if isinstance(v, list) else v) for k, v in c.items()}
-    m["origin"][0] = round(-(c["origin"][0] + c["size"][0]), 3)
+    m["origin"][0] = r3(-(c["origin"][0] + c["size"][0]))
     if "rotation" in c:
-        rx, ry, rz = c["rotation"]
-        m["rotation"] = [rx, -ry, -rz]
-        m["pivot"][0] = -c["pivot"][0]
-    m["_side"] = "right"
+        m["rotation"] = [c["rotation"][0], -c["rotation"][1], -c["rotation"][2]]
+        m["pivot"] = [-c["pivot"][0], c["pivot"][1], c["pivot"][2]]
     return m
 
 
-def both(cubes, *made):
-    """Adds left boxes and their mirrors: {side: [boxes]}."""
-    for c in made:
-        c["_side"] = "left"
-        cubes.setdefault("left", []).append(c)
-        cubes.setdefault("right", []).append(mirrored(c))
+# --- merging cubes into boxes --------------------------------------------------------------------------------------
+def _span(lo, hi):
+    for i in range(lo[0], hi[0] + 1):
+        for j in range(lo[1], hi[1] + 1):
+            for k in range(lo[2], hi[2] + 1):
+                yield (i, j, k)
 
 
-def section(cubes, s0, s1, bottom, top, hw, part, columns=(0.5, 0.82), round_=3.0, nudge=0.0):
-    """One rounded slice of a body: a middle column the full height and columns a side stepping down, their heights
-    from a superellipse (round_ 2 an ellipse, higher squarer); never overlapping. nudge moves every side and top off
-    the quarter-pixel grid by that much, for a piece sunk into another (the neck into the breast), so no two faces lie
-    in one plane."""
-    yc, b = (bottom + top) / 2, (top - bottom) / 2
-    edges = [0.0] + [snap(hw * f) + nudge for f in columns] + [snap(hw) + nudge]
-    edges = sorted(set(edges))
-    for i in range(len(edges) - 1):
-        a, e = edges[i], edges[i + 1]
-        if e - a < 0.2:
-            continue
-        mid = (a + e) / 2 / hw
-        h = b * (1 - min(mid, 0.999) ** round_) ** (1 / round_)
-        y0, y1 = snap(yc - h) - nudge, snap(yc + h) + nudge
-        if i == 0:
-            cubes.append(box(-e, e, y0, y1, s0, s1, part))
-        else:
-            cubes.append(box(a, e, y0, y1, s0, s1, part))
-            cubes.append(box(-e, -a, y0, y1, s0, s1, part))
+def merge(cells):
+    """The fewest boxes (lo, hi, both ends kept) covering a set of cubes: each grown greedily, every axis order tried."""
+    best = None
+    for order in ((0, 2, 1), (2, 0, 1), (0, 1, 2), (1, 0, 2), (2, 1, 0), (1, 2, 0)):
+        left = set(cells)
+        boxes = []
+        for c in sorted(cells, key=lambda c: (c[order[2]], c[order[1]], c[order[0]])):
+            if c not in left:
+                continue
+            lo, hi = list(c), list(c)
+            for ax in order:
+                while True:
+                    hi[ax] += 1
+                    a = list(lo)
+                    a[ax] = hi[ax]
+                    if not all(p in left for p in _span(a, hi)):
+                        hi[ax] -= 1
+                        break
+            for p in _span(lo, hi):
+                left.discard(p)
+            boxes.append((tuple(lo), tuple(hi)))
+        if best is None or len(boxes) < len(best):
+            best = boxes
+    return best
 
 
-def profile(points, s):
-    """(bottom, top, hw) at s, straight between the control points."""
-    if s <= points[0][0]:
-        return points[0][1:]
-    for p, q in zip(points, points[1:]):
-        if s <= q[0]:
-            t = (s - p[0]) / (q[0] - p[0])
-            return tuple(a + (b - a) * t for a, b in zip(p[1:], q[1:]))
-    return points[-1][1:]
-
-
-def sliced(cubes, cuts, points, part, **kw):
-    for s0, s1 in zip(cuts, cuts[1:]):
-        bottom, top, hw = profile(points, (s0 + s1) / 2)
-        section(cubes, s0, s1, bottom, top, hw, part, **kw)
-
-
-def pixel_body(cubes, s_from, s_to, points, part, step=0.5, round_=3.0, px=0.5):
-    """A round body in whole bird pixels, as pixel art draws one: cut into slices `step` long, each slice's section
-    a superellipse (round_ 2 an ellipse, higher squarer) filled in strips one bird pixel wide, every edge on the bird
-    pixel grid; strips of one height joined across, and the same box in slice after slice joined along, so the body
-    steps only where the shape does (the first build's quarter-pixel steps in every slice read as stacked plates)."""
-    runs, out = {}, []
-    n = int(round((s_to - s_from) / step))
-    for i in range(n + 1):
-        keys = set()
-        if i < n:
-            sa = s_from + i * step
-            bottom, top, hw = profile(points, sa + step / 2)
-            yc, b, hw = (bottom + top) / 2, (top - bottom) / 2, max(px, snap(hw, px))
-            strips = []
-            k = 0
-            while (k + 1) * px <= hw + 1e-6:
-                m = min(((k + 0.5) * px) / hw, 0.999)
-                h = b * (1 - m ** round_) ** (1 / round_)
-                strips.append((k * px, (k + 1) * px, snap(yc - h, px), snap(yc + h, px)))
-                k += 1
-            cols = []
-            for a, e, y0, y1 in strips:                           # join neighbouring strips of one height
-                if cols and cols[-1][2:] == (y0, y1):
-                    cols[-1] = (cols[-1][0], e, y0, y1)
-                else:
-                    cols.append((a, e, y0, y1))
-            for a, e, y0, y1 in cols:
-                if y1 - y0 >= px:
-                    keys.add((a, e, y0, y1))
-        for key in list(runs):                                      # a box that does not go on: finish it
-            if key not in keys:
-                out.append((key, runs.pop(key), s_from + i * step))
-        for key in keys:
-            runs.setdefault(key, s_from + i * step)
-    for (a, e, y0, y1), sa, sb in out:
-        sb = min(sb, s_to)
-        if a == 0.0:
-            cubes.append(box(-e, e, y0, y1, sa, sb, part))
-        else:
-            cubes.append(box(a, e, y0, y1, sa, sb, part))
-            cubes.append(box(-e, -a, y0, y1, sa, sb, part))
-    return s_from + n * step
-
-
-# --- the two looks' shapes (model pixels; s back from the beak tip) ------------------------------------------------------
-# trunk: (s, bottom, top, half width) control points; the slices are cut at `cuts`
-SHAPES = {
-    "photo": {
-        # rounder (the user, 2026-11-30): wider, the belly lower and the back higher, the breast and rump fuller
-        "trunk": [(2.6, 6.2, 9.9, 1.8), (3.4, 5.0, 10.3, 2.5), (4.4, 4.3, 10.6, 2.9), (5.4, 3.9, 10.75, 3.05),
-                  (6.6, 3.7, 10.8, 3.1), (8.0, 3.6, 10.75, 3.1), (9.4, 3.6, 10.55, 3.0), (10.6, 3.6, 10.15, 2.8),
-                  (11.6, 3.6, 9.5, 2.4), (12.3, 3.55, 8.9, 2.0)],
-        "cuts": [2.6, 3.1, 3.6, 4.3, 5.2, 6.4, 7.8, 9.2, 10.3, 11.1, 11.7, 12.3],
-        "tail": [(12.3, 3.5, 8.7, 1.9), (13.3, 3.4, 7.2, 1.55), (14.3, 3.3, 5.8, 1.15), (15.04, 3.3, 4.8, 0.75)],
-        "tail_cuts": [12.3, 13.0, 13.7, 14.4, 15.04], "round": 2.3, "tail_step": 0.5,
-        "wing": dict(s0=4.0, s1=10.2, y0=5.8, y1=9.8, x0=2.8, x1=3.3, roll=-8.0,
-                     tip=dict(s0=9.5, s1=12.6, y0=5.3, y1=8.6, x0=2.4, x1=2.9, pitch=-8.0)),
-        "neck_lower": [dict(s0=2.0, s1=3.0, y0=7.2, y1=10.4, hw=1.2), dict(s0=1.6, s1=2.0, y0=8.6, y1=10.6, hw=0.85)],
-        "neck_upper": dict(s0=1.55, s1=2.45, y0=10.3, y1=11.5, hw=0.6),
-        "head": dict(s0=0.85, s1=2.5, y0=11.1, y1=12.85, hw=0.8, cut=0.25),
-        "beak": dict(s0=0.15, s1=0.9, y0=11.95, y1=12.35, hw=0.35, tip_s=0.3, tip_y0=11.8, tip_y1=12.2, tip_hw=0.22,
-                     jaw_s0=0.25, jaw_y0=11.75, jaw_y1=11.95, jaw_hw=0.28),
-        "cere": dict(s0=0.65, s1=1.0, y0=12.25, y1=12.55, hw=0.3),
-        "casque": [dict(s0=0.95, s1=1.75, y0=12.85, y1=13.45, hw=0.35, pitch=-16.0),
-                   dict(s0=1.15, s1=1.65, y0=13.45, y1=14.1, hw=0.25)],
-        "wattle": dict(s0=0.6, s1=1.1, y0=11.3, y1=11.95, x0=0.55, x1=0.75, roll=-28.0, hang="corner"),
-        "eye": dict(s0=0.8, s1=2.05, y0=11.55, y1=12.8, inset=0.15, patch=1.0),     # the AI sheet's (the user)
-        "bristles": dict(s=2.42, y=11.4, count=3, length=0.75, thick=0.12, pitch=-60.0, spread=24.0, fan=0.0),
-        "hip": (0.95, 5.0, 7.45),
-        "thigh": dict(s0=6.95, s1=8.0, y0=2.35, y1=4.6, hw=0.45),
-        "shank": dict(y0=0.3, y1=2.45, half=0.25),
-        "toes": dict(mid=1.3, side=1.05, back=0.55, wide=0.3, tall=0.25, splay=28.0),
-    },
-    "ai": {
-        "trunk": [(2.6, 6.0, 8.2, 1.6), (3.4, 4.8, 8.6, 2.3), (4.4, 4.1, 9.3, 2.8), (5.6, 3.8, 10.2, 3.0),
-                  (7.2, 3.6, 10.55, 3.0), (8.8, 3.5, 10.45, 3.0), (10.2, 3.45, 10.1, 2.9), (11.2, 3.4, 9.6, 2.7),
-                  (12.0, 3.2, 9.0, 2.4)],
-        "cuts": [2.6, 3.1, 3.6, 4.3, 5.2, 6.4, 7.8, 9.2, 10.3, 11.1, 12.0],
-        "tail": [(12.0, 3.0, 8.8, 2.4), (13.0, 2.6, 7.7, 1.7), (14.0, 2.2, 6.6, 1.15), (15.04, 2.0, 5.4, 0.7)],
-        "tail_cuts": [12.0, 12.8, 13.6, 14.35, 15.04], "round": 2.4, "tail_step": 0.75,
-        "wing": dict(s0=4.5, s1=10.5, y0=5.5, y1=9.5, x0=2.75, x1=3.5, roll=-8.0,
-                     tip=dict(s0=10.0, s1=13.0, y0=5.0, y1=8.5, x0=2.4, x1=3.1, pitch=-10.0)),
-        "neck_lower": [dict(s0=2.45, s1=4.05, y0=7.4, y1=10.8, hw=1.05)],
-        "neck_upper": dict(s0=2.55, s1=3.95, y0=10.6, y1=11.5, hw=0.9),
-        "head": dict(s0=1.15, s1=3.85, y0=11.2, y1=13.3, hw=1.1, cut=0.5),
-        "beak": dict(s0=0.25, s1=1.2, y0=11.9, y1=12.65, hw=0.57, tip_s=0.45, tip_y0=11.5, tip_y1=12.3, tip_hw=0.45,
-                     jaw_s0=0.45, jaw_y0=11.6, jaw_y1=11.9, jaw_hw=0.45),
-        "cere": None,
-        "casque": [dict(s0=2.0, s1=3.7, y0=13.3, y1=14.3, hw=0.55, pitch=-14.0),
-                   dict(s0=2.5, s1=3.4, y0=14.3, y1=14.85, hw=0.42), dict(s0=2.75, s1=3.3, y0=14.85, y1=15.3, hw=0.3)],
-        "wattle": dict(s0=1.6, s1=2.4, y0=10.45, y1=11.6, x0=0.15, x1=0.7, roll=0.0, hang="chin"),
-        "eye": dict(s0=1.6, s1=3.1, y0=11.85, y1=13.35, inset=0.15, patch=1.0),
-        "bristles": dict(s=3.6, y=12.45, count=5, length=1.8, thick=0.12, pitch=0.0, spread=0.0, fan=1.0),
-        "hip": (0.85, 4.8, 8.45),
-        "thigh": dict(s0=7.3, s1=9.25, y0=2.5, y1=4.5, hw=0.55),
-        "shank": dict(y0=0.45, y1=2.6, half=0.45),
-        "toes": dict(mid=3.4, side=2.6, back=0.9, wide=0.5, tall=0.5, splay=22.0),
-    },
+# --- what the picture says, on the cube grid -----------------------------------------------------------------------
+# The trunk's runs in the side view, row by row (j: the row's height in cubes; (k0, k1): its first and last cube along
+# the body). The neck's own runs are the ones ending at k 16 or before, above the shoulders.
+SIDE = {
+    37: [(8, 13), (28, 33)],
+    36: [(7, 13), (24, 36)],
+    35: [(8, 13), (20, 34)],
+    34: [(8, 14), (17, 40)],
+    33: [(8, 41)], 32: [(8, 42)], 31: [(8, 45)], 30: [(8, 46)], 29: [(8, 46)], 28: [(8, 47)], 27: [(8, 48)],
+    26: [(8, 48)], 25: [(8, 48)], 24: [(8, 49)], 23: [(8, 50)], 22: [(9, 50)], 21: [(9, 51)], 20: [(10, 51)],
+    19: [(11, 51)], 18: [(12, 51)], 17: [(13, 51)], 16: [(13, 51)], 15: [(15, 51)], 14: [(16, 51)],
+    13: [(18, 51)], 12: [(20, 52)], 11: [(23, 52)],
+    10: [(24, 33), (42, 53)], 9: [(45, 53)], 8: [(47, 53)], 7: [(49, 53)], 6: [(51, 53)],
 }
+# Half the trunk's width at each row (cubes), from the front view (the back view below the belly, for the tail), less
+# about half a cube where the wings stand one cube proud of it.
+WIDE = {37: 3.0, 36: 4.4, 35: 6.8, 34: 8.3, 33: 8.6, 32: 9.4, 31: 10.0, 30: 10.5, 29: 10.8, 28: 11.0, 27: 11.1, 26: 11.1, 25: 11.1, 24: 11.1, 23: 11.1, 22: 11.1, 21: 11.1, 20: 11.1, 19: 11.0, 18: 10.8, 17: 10.6, 16: 10.3, 15: 9.9, 14: 9.4, 13: 9.6, 12: 8.8, 11: 7.0, 10: 6.0, 9: 5.2, 8: 4.6, 7: 4.0, 6: 3.4}
+NECK_WIDE = {37: 3.0, 36: 3.0, 35: 3.1, 34: 3.2, 33: 3.4, 32: 3.6, 31: 3.8, 30: 4.0, 29: 4.3, 28: 4.6, 27: 5.0,
+             26: 5.4}             # the neck's column, 6 cubes across under the head, widening into the breast
+NECK_K = (8, 14)                  # the neck's column along the body (its front is the breast's front line)
+BREAST = {33: 18, 32: 17, 31: 16, 30: 15, 29: 13, 28: 11, 27: 10, 26: 9}   # the body's own slice starts behind the neck
+
+# The folded wing's panel in the side view (k, j), the picture's: a straight front edge down from the shoulder, the
+# lower edge sloping back, the hand's end over the tail's base.
+WING = [(19, 33), (19, 18), (28, 15), (40, 14), (47, 15), (49, 20), (47, 26), (40, 31), (30, 34)]
+WING_TIP_K = 38               # the hand (wing tip bone) from here back
+
+# The head: a boxy rounded block (cubes i -4..3, j 38..46, k 4..13), its lower front cut away for the mouth.
+HEAD = dict(i=(-4, 3), j=(38, 46), k=(4, 13), power=6)
+EYE = dict(j=(42, 44), k=(5, 7))                       # 3 by 3 cubes, set one cube in, in the face's front upper third
+BEAK = {45: (2, 5), 44: (1, 5), 43: (0, 5), 42: (0, 5), 41: (0, 1), 40: (0, 0)}   # the upper beak, its hook down at the front
+JAW = {41: (2, 5), 40: (1, 7), 39: (5, 7)}                               # the lower beak, under the hook
+CASQUE = {47: (5, 11), 48: (5, 11), 49: (6, 11), 50: (6, 12), 51: (7, 12), 52: (8, 13), 53: (10, 13)}   # 4 across
+LEG_I = (2, 4)                # the left shank's cubes across (the right: -5..-3): 1 model pixel square
+LEG_K = (27, 29)
+SHANK_J = (2, 9)
 
 
-def scaled(v, k, key=None):
-    """The shape numbers times k (angles, counts and flags left as they are)."""
-    if key in UNSCALED:
-        return v
-    if isinstance(v, dict):
-        return {kk: scaled(vv, k, kk) for kk, vv in v.items()}
-    if isinstance(v, (list, tuple)):
-        return type(v)(scaled(x, k, key) for x in v)
-    if isinstance(v, (int, float)) and not isinstance(v, bool):
-        return v * k
-    return v
+def in_polygon(x, y, pts):
+    inside = False
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
+
+
+def row_slice(j, k0, k1, w, power=2.5, front=0.45):
+    """One row's run as a rounded slice: its middle `front` of the way back, as wide as w (a half width) there."""
+    c = k0 + front * (k1 + 1 - k0)
+    lf, lb = c - k0, k1 + 1 - c
+    out = set()
+    for k in range(k0, k1 + 1):
+        u = (k + 0.5 - c) / (lf if k + 0.5 < c else lb)
+        hw = max(0.6, w * max(0.0, 1 - abs(u) ** power) ** (1 / power))
+        for i in range(-16, 16):
+            if abs(i + 0.5) < hw:
+                out.add((i, j, k))
+    return out
+
+
+def body_top(k):
+    """The trunk's highest row at column k, the neck left out."""
+    return max((j for j, runs in SIDE.items() for k0, k1 in runs if k0 <= k <= k1 and not (k1 <= 16 and j >= 34)),
+               default=33)
+
+
+_TOP = {k: body_top(k) for k in range(5, 56)}
+TOP = {k: sum(_TOP[min(55, max(5, k + d))] for d in (-2, -1, 0, 1, 2)) / 5 for k in range(7, 54)}   # the back's line, smoothed
+
+
+def tier(j, k):
+    """(the tier, the row in it 0..2): the feathers' tiers follow the back's line, stepping down the rump; row 2 is
+    each tier's lower edge, standing out."""
+    f = (TOP.get(k, 33.0) - j) + 0.35 * max(0, k - 26)
+    return int(f // 3), int(math.floor(f)) % 3
+
+
+def plain(j, k):
+    """The unspotted feathers of the front: "neck", the dark neck column down to the shoulders; "bib", the lighter mauve
+    breast under it (the picture: spots begin at the wing's front edge and low on the breast); None, spotted."""
+    if j >= 29 and k <= NECK_K[1] + 1:
+        return "neck"
+    if j >= 34 and k <= 16:
+        return "neck"
+    if k <= 17 and 19 + 0.5 * (k - 8) <= j <= 31:
+        return "bib"
+    return None
+
+
+MAT = {}                      # every cube's material, all bones: (i, j, k) -> name
 
 
 def model(look=None):
-    global LENGTH
-    look = look or WORKSHOP_LOOK
-    LENGTH = BASE_LENGTH * SIZE[look]
-    S = scaled(SHAPES[look], SIZE[look])
+    MAT.clear()
 
-    # --- the trunk and the tail ---------------------------------------------------------------------------------------
-    body, tail = [], []
-    trunk_end = pixel_body(body, S["trunk"][0][0], S["trunk"][-1][0], S["trunk"], "plume", round_=S["round"])
-    pixel_body(tail, trunk_end, LENGTH, S["tail"], "tail", round_=2.4, step=S["tail_step"])
+    # --- the trunk -------------------------------------------------------------------------------------------------
+    trunk = set()
+    for j, runs in SIDE.items():
+        for k0, k1 in runs:
+            if k1 <= 16 and j >= 34:                          # the neck alone, above the shoulders
+                trunk |= row_slice(j, k0, k1, NECK_WIDE[j], power=2.2)
+                continue
+            if j in BREAST and k0 <= NECK_K[0]:               # the neck in front, the shoulders behind it
+                trunk |= row_slice(j, k0, NECK_K[1], NECK_WIDE[j], power=2.2, front=0.5)
+                k0 = BREAST[j]
+            trunk |= row_slice(j, k0, k1, WIDE[j], power=2.5)
+    for v in trunk:
+        MAT[v] = plain(v[1], v[2]) or "plume"
 
-    # --- the folded wings: a slab over each side from the shoulder back, the flight feathers lower toward the tail -------
-    W = S["wing"]
-    wing, tip = {}, {}
-    both(wing, box(W["x0"], W["x1"], W["y0"], W["y1"], W["s0"], W["s1"], "wing", (0, 0, W["roll"]),
-                   (W["x0"], W["y1"], W["s0"])))
-    T = W["tip"]
-    both(tip, box(T["x0"], T["x1"], T["y0"], T["y1"], T["s0"], T["s1"], "primaries", (T["pitch"], 0, W["roll"]),
-                  (T["x0"], T["y1"], T["s0"])))
-    shoulder = (W["x0"], W["y1"] - 0.5, W["s0"] + 0.4)
-    elbow = (T["x0"], T["y1"] - 0.5, T["s0"] + 0.3)
+    def part_of(v):
+        i, j, k = v
+        if k <= 16 and j >= 34:
+            return "neck_upper"
+        if k <= 16 and j >= 26 + 0.6 * (k - 8):
+            return "neck_lower"
+        if k >= 44:
+            return "tail"
+        if j <= 12 and LEG_K[0] - 3 <= k <= LEG_K[1] + 4:
+            if 1 <= i <= 6:
+                return "thigh_left"
+            if -7 <= i <= -2:
+                return "thigh_right"
+        return "body"
 
-    # --- the neck: the feathered lower neck flowing into the breast, the bare upper neck --------------------------------
-    neck_lower = []
-    for n in S["neck_lower"]:
-        section(neck_lower, n["s0"], n["s1"], n["y0"], n["y1"], n["hw"], "neck", columns=(0.6,), round_=2.4, nudge=0.07)
-    nu = S["neck_upper"]
-    neck_upper = []
-    section(neck_upper, nu["s0"], nu["s1"], nu["y0"], nu["y1"], nu["hw"], "skin", columns=(0.6,), round_=2.4,
-            nudge=-0.04)
+    parts = {}
+    for v in trunk:
+        parts.setdefault(part_of(v), set()).add(v)
 
-    # --- the head: a rounded box, the bare face; the horn, the beak, the red skin, the wattles, the eyes, the nape ------
-    H = S["head"]
-    head, c = [], H["cut"]
-    head.append(box(-(H["hw"] - c), H["hw"] - c, H["y0"], H["y1"], H["s0"], H["s1"], "face"))
-    for a, e in ((H["hw"] - c, H["hw"]), (-H["hw"], -(H["hw"] - c))):
-        head.append(box(a, e, H["y0"] + c * 0.5, H["y1"] - c, H["s0"] + c * 0.5, H["s1"] - c * 0.5, "face"))
-    B = S["beak"]
-    head.append(box(-B["hw"], B["hw"], B["y0"], B["y1"], B["tip_s"], B["s1"], "beak"))
-    head.append(box(-B["tip_hw"], B["tip_hw"], B["tip_y0"], B["tip_y1"], 0.0, B["tip_s"], "beak_tip"))
-    if S["cere"]:
-        C = S["cere"]
-        head.append(box(-C["hw"], C["hw"], C["y0"], C["y1"], C["s0"], C["s1"], "cere"))
-    k0 = S["casque"][0]                               # the horn's pieces lean back together, about its base
-    lean_about = (0.0, k0["y0"], (k0["s0"] + k0["s1"]) / 2)
-    for k in S["casque"]:
-        head.append(box(-k["hw"], k["hw"], k["y0"], k["y1"], k["s0"], k["s1"], "casque", (k0["pitch"], 0, 0),
-                        lean_about))
-    eyes = {}
-    E = S["eye"]
-    hw = H["hw"]
-    both(eyes, box(hw - E["inset"], hw + 0.05, E["y0"], E["y1"], E["s0"], E["s1"], "eye"))
-    for side in ("left", "right"):
-        for e in eyes[side]:
-            e["_mid"] = ((E["y0"] + E["y1"]) / 2, z_of((E["s0"] + E["s1"]) / 2))
-            e["_patch"] = E["patch"]
-    head += eyes["left"] + eyes["right"]
+    # --- the folded wings: the body's two outer layers in the wing's panel, and one more cube outside ----------------
+    rows = {}
+    for (i, j, k) in parts["body"]:
+        lo, hi = rows.get((j, k), (i, i))
+        rows[(j, k)] = (min(lo, i), max(hi, i))
+    for side, sign in (("left", 1), ("right", -1)):
+        wing, tip = set(), set()
+        for (j, k), (lo, hi) in rows.items():
+            edge = hi if sign > 0 else lo
+            if abs(edge + 0.5) < 4 or not in_polygon(k + 0.5, j + 0.5, WING):
+                continue
+            for n in (-2, -1, 0, 1):                         # two layers of the body, two more standing out
+                v = (edge - sign * n, j, k)
+                (tip if k >= WING_TIP_K else wing).add(v)
+                MAT[v] = "plume"
+        parts["body"] -= wing | tip
+        parts[f"wing_{side}"], parts[f"wing_{side}_tip"] = wing, tip
+    wings = set().union(*(parts[p] for p in parts if p.startswith("wing_")))
+    WING_CELLS.clear()
+    WING_CELLS.update(wings)
+    UNDER_WING.clear()
+    UNDER_WING.update(v for v in parts["body"] if any((v[0] + a, v[1] + b, v[2]) in wings
+                                                      for a in (-1, 0, 1) for b in (1, 2)))
 
-    jaw = [box(-B["jaw_hw"], B["jaw_hw"], B["jaw_y0"], B["jaw_y1"], B["jaw_s0"], B["s1"], "beak")]
+    # --- the feathers' tiers: two rows in three lose their outer cube, so every tier's lower edge stands out ----------
+    feathered = [p for p in parts if p == "body" or p == "tail" or p.startswith(("wing_", "thigh_"))]
+    solid = set().union(*parts.values())
+    near = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+    gone = set()
+    for p in feathered:
+        for v in parts[p]:
+            if MAT[v] != "plume" or tier(v[1], v[2])[1] == 2:
+                continue
+            around = [(v[0] + a, v[1] + b, v[2] + c) in solid for a, b, c in near]
+            sideways = not (around[0] and around[1]) or not around[4]   # bare to a side or behind: the top stays smooth
+            if sideways and sum(around) >= 4:
+                gone.add(v)
+    for p in feathered:
+        parts[p] -= gone
+    for v in gone:
+        MAT.pop(v, None)
 
-    Wt = S["wattle"]
-    wattles = {}
-    both(wattles, box(Wt["x0"], Wt["x1"], Wt["y0"], Wt["y1"], Wt["s0"], Wt["s1"], "wattle", (0, 0, Wt["roll"]),
-                      (Wt["x0"], Wt["y1"], (Wt["s0"] + Wt["s1"]) / 2)))
-    wattle_at = (Wt["x0"], Wt["y1"], (Wt["s0"] + Wt["s1"]) / 2)
+    # --- the spots: one along every tier's edge, three cubes apart, each tier's set off from the last ---------------
+    solid = set().union(*parts.values())
+    spots = []
+    for p in feathered:
+        for v in parts[p]:
+            if MAT[v] != "plume":
+                continue
+            i, j, k = v
+            t, row = tier(j, k)
+            if row != 2:
+                continue
+            side = (i + 1, j, k) not in solid or (i - 1, j, k) not in solid
+            if not side and all(n in solid for n in ((i, j + 1, k), (i, j - 1, k), (i, j, k - 1), (i, j, k + 1))):
+                continue
+            if not side and tier(j, k + 1)[1] != 0:
+                continue                                     # on the back: only the tier's lip, where the next begins
+            along = k if side else i
+            if (along + 2 * t) % 4 == 0:
+                spots.append(v)
+    kept = set()                                             # never two spots touching, not even corner to corner
+    for v in sorted(spots, key=lambda v: (v[2], v[1], v[0])):
+        if not any((v[0] + a, v[1] + b, v[2] + c) in kept for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1)):
+            kept.add(v)
+            MAT[v] = "spot"
 
-    # the feathers on the nape: the photo's few short hairs lying back; the AI sheet's fan of spikes
-    Br = S["bristles"]
-    if Br["fan"]:                                    # spikes back and out from behind the eyes, fanned up and down
-        bristles = {}
-        made = []
-        for i in range(Br["count"]):
-            f = i / max(1, Br["count"] - 1) - 0.5                      # -0.5 (lowest) .. 0.5 (highest)
-            y = Br["y"] - 0.9 + i * 1.8 / max(1, Br["count"] - 1)
-            long_ = Br["length"] * (0.8 + 0.2 * math.cos(f * math.pi))
-            made.append(box(0.3, 0.3 + Br["thick"], y, y + Br["thick"], Br["s"], Br["s"] + long_, "bristle",
-                            (f * 70.0, 35.0 + abs(f) * 25.0, 0), (0.3, y, Br["s"])))
-        both(bristles, *made)
-        head += bristles["left"] + bristles["right"]
-    else:                                            # a few hairs up from the nape's middle, lying back
-        for i in range(Br["count"]):
-            f = i / max(1, Br["count"] - 1) - 0.5
-            x = f * 0.45 - Br["thick"] / 2
-            head.append(box(x, x + Br["thick"], Br["y"], Br["y"] + Br["length"] * (1 - 0.3 * abs(f)),
-                            Br["s"] - Br["thick"] / 2, Br["s"] + Br["thick"] / 2, "bristle",
-                            (Br["pitch"] + abs(f) * 12.0, 0, -f * Br["spread"]), (x, Br["y"], Br["s"])))
+    # --- the head ----------------------------------------------------------------------------------------------------
+    H = HEAD
+    head, pit = set(), set()
+    ci, cj, ck = 0.0, (H["j"][0] + H["j"][1] + 1) / 2, (H["k"][0] + H["k"][1] + 1) / 2
+    ri, rj, rk = 4.0, (H["j"][1] + 1 - H["j"][0]) / 2, (H["k"][1] + 1 - H["k"][0]) / 2
+    for i in range(H["i"][0], H["i"][1] + 1):
+        for j in range(H["j"][0], H["j"][1] + 1):
+            for k in range(H["k"][0], H["k"][1] + 1):
+                d = sum(abs(q) ** H["power"] for q in ((i + 0.5 - ci) / ri, (j + 0.5 - cj) / rj, (k + 0.5 - ck) / rk))
+                if d > 1 or (k <= 7 and j <= 40) or (k <= 5 and j <= 41):
+                    continue
+                head.add((i, j, k))
+                MAT[(i, j, k)] = "nape" if k == H["k"][1] and abs(i + 0.5) <= 1.5 and j <= 45 else "face"
+    for j in range(EYE["j"][0], EYE["j"][1] + 1):            # the eyes: one cube in, black, in a pale ring
+        for k in range(EYE["k"][0], EYE["k"][1] + 1):
+            for outer, inner in ((3, 2), (-4, -3)):
+                head.discard((outer, j, k))
+                MAT.pop((outer, j, k), None)
+                pit.add((outer, j, k))
+                MAT[(inner, j, k)] = "eye"
+    for j, (k0, k1) in BEAK.items():                          # the hooked upper beak, into the face's front
+        for k in range(k0, k1 + 1):
+            for i in ((-2, -1, 0, 1) if k >= 1 else (-1, 0)):
+                head.add((i, j, k))
+                MAT[(i, j, k)] = "beak"
+    for j, (k0, k1) in CASQUE.items():                        # the horn
+        for k in range(k0, k1 + 1):
+            for i in (-2, -1, 0, 1):
+                head.add((i, j, k))
+                MAT[(i, j, k)] = "casque"
+    jaw = set()
+    for j, (k0, k1) in JAW.items():
+        for k in range(k0, k1 + 1):
+            for i in ((-2, -1, 0, 1) if k >= 3 and j >= 40 else (-1, 0)):
+                jaw.add((i, j, k))
+                MAT[(i, j, k)] = "jaw"
+    PIT.clear()
+    PIT.update(pit)
 
-    # --- the legs: the feathered thigh down to the ankle, the bare shank, three toes forward and one back ---------------
-    hx, hy, hs = S["hip"]
-    Th, Sh, To = S["thigh"], S["shank"], S["toes"]
-    ankle = (hx, Sh["y1"], hs)
-    foot_at = (hx, Sh["y0"], hs)
-    thigh, shank, foot = {}, {}, {}
-    both(thigh, box(hx - Th["hw"], hx + Th["hw"], Th["y0"], Th["y1"], Th["s0"], Th["s1"], "thigh"))
-    both(shank, box(hx - Sh["half"], hx + Sh["half"], Sh["y0"], Sh["y1"] + 0.1, hs - Sh["half"], hs + Sh["half"],
-                    "shank"))
-    w, t = To["wide"] / 2, To["tall"]
-    # (each a hair off the others' heights where they cross at the foot, so no two faces lie in one plane)
-    toes = [box(hx - w, hx + w, 0.0, t, hs - To["mid"], hs, "toe"),
-            box(hx - w, hx + w, 0.02, t - 0.03, hs - To["side"], hs, "toe", (0, To["splay"], 0), (hx, 0.0, hs)),
-            box(hx - w, hx + w, 0.03, t - 0.05, hs - To["side"], hs, "toe", (0, -To["splay"], 0), (hx, 0.0, hs)),
-            box(hx - w * 0.8, hx + w * 0.8, 0.01, t * 0.8, hs, hs + To["back"], "toe"),
-            box(hx - Sh["half"] - 0.05, hx + Sh["half"] + 0.05, 0.04, Sh["y0"] + 0.07, hs - Sh["half"] - 0.05,
-                hs + Sh["half"] + 0.05, "shank")]                           # the foot's pad under the shank
-    both(foot, *toes)
+    # the quills: thin dark spikes fanned back and out from behind the eyes, the upper ones up, the lower ones down
+    quills = []
+    q = 0.25                                                 # a quill a quarter of a model pixel thick
+    for y, pitch, long_ in ((15.3, 32.0, 2.3), (14.75, 16.0, 2.7), (14.2, 0.0, 2.9), (13.65, -16.0, 2.7),
+                            (13.1, -30.0, 2.3)):
+        quills.append(box(1.0, 1.0 + q, y, y + q, zk(13.5), zk(13.5) + long_, "quill", (pitch, 32.0, 0.0),
+                          (1.0 + q / 2, y + q / 2, zk(13.5))))
 
-    def at(p, s=1):
-        return [s * p[0], p[1], z_of(p[2])]
+    # --- the legs ----------------------------------------------------------------------------------------------------
+    shank = set()
+    for i in range(LEG_I[0], LEG_I[1] + 1):
+        for j in range(SHANK_J[0], SHANK_J[1] + 1):
+            for k in range(LEG_K[0], LEG_K[1] + 1):
+                shank.add((i, j, k))
+                MAT[(i, j, k)] = "shank"
+    pad = set()
+    for i in range(LEG_I[0], LEG_I[1] + 1):
+        for j in (0, 1):
+            for k in range(LEG_K[0], LEG_K[1] + 1):
+                pad.add((i, j, k))
+                MAT[(i, j, k)] = "shank"
+    lx = (LEG_I[0] + LEG_I[1] + 1) / 2 * V                    # the leg's middle across: 1.17 px
+    toe_z = zk(LEG_K[0])                                     # the toes start at the pad's front
+    toes = []
+    for yaw, long_, lift in ((0.0, 9, 0.0), (30.0, 8, 0.01), (-30.0, 8, 0.02)):   # three forward: long, splayed
+        turn = (0.0, yaw, 0.0) if yaw else None
+        about = (lx, 0.0, toe_z)
+        toes.append(box(lx - V, lx + V, lift, 2 * V - lift, toe_z - (long_ - 2) * V, toe_z, "toe", turn, about))
+        toes.append(box(lx - 0.75 * V, lx + 0.75 * V, lift, 1.5 * V - lift, toe_z - long_ * V, toe_z - (long_ - 2) * V,
+                        "toe_tip", turn, about))
+    back = zk(LEG_K[1] + 1)
+    toes.append(box(lx - 0.75 * V, lx + 0.75 * V, 0.03, 1.2 * V, back, back + 3 * V, "toe_tip"))
 
-    def side_bones(side, s):
-        return [
-            {"name": f"wing_{side}", "parent": "body", "pivot": at(shoulder, s), "cubes": wing[side]},
-            {"name": f"wing_{side}_tip", "parent": f"wing_{side}", "pivot": at(elbow, s), "cubes": tip[side]},
-            {"name": f"wattle_{side}", "parent": "head", "pivot": at(wattle_at, s), "cubes": wattles[side]},
-            {"name": f"thigh_{side}", "parent": "body", "pivot": at((hx, hy, hs), s), "cubes": thigh[side]},
-            {"name": f"shank_{side}", "parent": f"thigh_{side}", "pivot": at(ankle, s), "cubes": shank[side]},
-            {"name": f"foot_{side}", "parent": f"shank_{side}", "pivot": at(foot_at, s), "cubes": foot[side]},
-        ]
-    nl, n0 = S["neck_lower"][0], S["neck_upper"]
-    return [
+    # --- the bones -----------------------------------------------------------------------------------------------------
+    def cubes(cells):
+        return [vox_box(lo, hi) for lo, hi in merge(cells)]
+
+    def flip(cells):
+        return {(-1 - i, j, k) for i, j, k in cells}
+
+    for v in list(MAT):
+        if v in shank or v in pad:
+            MAT[(-1 - v[0], v[1], v[2])] = MAT[v]
+
+    def at(x, j, k):
+        return [r3(x), r3(j * V), r3(zk(k))]
+
+    bones = [
         {"name": "root", "pivot": [0, 0, 0], "cubes": []},
-        {"name": "body", "parent": "root", "pivot": at((0.0, hy + 1.0, hs)), "cubes": body},
-        {"name": "tail", "parent": "body", "pivot": at((0.0, (S["tail"][0][1] + S["tail"][0][2]) / 2,
-                                                         S["tail"][0][0])), "cubes": tail},
-        {"name": "neck_lower", "parent": "body", "pivot": at((0.0, nl["y0"] + 1.0, (nl["s0"] + nl["s1"]) / 2)),
-         "cubes": neck_lower},
-        {"name": "neck_upper", "parent": "neck_lower", "pivot": at((0.0, n0["y0"], (n0["s0"] + n0["s1"]) / 2)),
-         "cubes": neck_upper},
-        {"name": "head", "parent": "neck_upper", "pivot": at((0.0, H["y0"], (H["s0"] + H["s1"]) / 2)), "cubes": head},
-        {"name": "jaw", "parent": "head", "pivot": at((0.0, B["jaw_y1"], B["s1"])), "cubes": jaw},
-        *side_bones("left", 1), *side_bones("right", -1),
+        {"name": "body", "parent": "root", "pivot": at(0, 22, 30), "cubes": cubes(parts["body"])},
+        {"name": "tail", "parent": "body", "pivot": at(0, 24, 44), "cubes": cubes(parts["tail"])},
+        {"name": "neck_lower", "parent": "body", "pivot": at(0, 27, 12), "cubes": cubes(parts["neck_lower"])},
+        {"name": "neck_upper", "parent": "neck_lower", "pivot": at(0, 34, 11.5), "cubes": cubes(parts["neck_upper"])},
+        {"name": "head", "parent": "neck_upper", "pivot": at(0, 38, 11),
+         "cubes": cubes(head) + quills + [mirrored(q) for q in quills]},
+        {"name": "jaw", "parent": "head", "pivot": at(0, 41, 7), "cubes": cubes(jaw)},
     ]
+    for side, s in (("left", 1), ("right", -1)):
+        wattle = box(2 * V, 4 * V, 35 * V, 41 * V, zk(5.5), zk(7.5), "wattle", (0.0, 0.0, -12.0), (3 * V, 41 * V, zk(6.5)))
+        leg = shank if s > 0 else flip(shank)
+        foot = pad if s > 0 else flip(pad)
+        bones += [
+            {"name": f"wing_{side}", "parent": "body", "pivot": at(s * 3.0, 32, 20), "cubes": cubes(parts[f"wing_{side}"])},
+            {"name": f"wing_{side}_tip", "parent": f"wing_{side}", "pivot": at(s * 3.7, 24, WING_TIP_K),
+             "cubes": cubes(parts[f"wing_{side}_tip"])},
+            {"name": f"wattle_{side}", "parent": "head", "pivot": at(s * 1.0, 41, 6.5),
+             "cubes": [wattle if s > 0 else mirrored(wattle)]},
+            {"name": f"thigh_{side}", "parent": "body", "pivot": at(s * lx, 14, 28.5), "cubes": cubes(parts[f"thigh_{side}"])},
+            {"name": f"shank_{side}", "parent": f"thigh_{side}", "pivot": at(s * lx, 10, 28.5), "cubes": cubes(leg)},
+            {"name": f"foot_{side}", "parent": f"shank_{side}", "pivot": at(s * lx, 2, 28.5),
+             "cubes": cubes(foot) + (toes if s > 0 else [mirrored(t) for t in toes])},
+        ]
+    return bones
 
 
-# --- paint (a first paint, both looks) -------------------------------------------------------------------------------
-def blend(a, b, t):
-    t = max(0.0, min(1.0, t))
-    return tuple(p + (q - p) * t for p, q in zip(a, b))
+PIT = set()                   # the cubes taken out for the eyes
+UNDER_WING = set()            # body cubes just under a wing's lower edge
+WING_CELLS = set()            # the folded wings' cubes
 
 
-def grain(col, x, y, z, k=0.06, seed=0):
-    h = hash3(math.floor(x * 2 + 0.01) + seed, math.floor(y * 2 + 0.01) + 7 * seed, math.floor(z * 2 + 0.01) + 3)
-    f = 1 + k * (2 * h - 1)
-    return tuple(min(255, v * f) for v in col)
+# --- paint -----------------------------------------------------------------------------------------------------------
+FACE = [(50, 94, 170), (72, 126, 208), (98, 150, 226), (128, 174, 238), (176, 204, 246)]   # dark .. pale
+NAPE = [(46, 42, 54), (58, 52, 66)]
+EYE_BLACK = (18, 16, 22)
+BEAK_C = [(140, 44, 36), (196, 72, 58), (226, 98, 80), (242, 124, 102), (250, 156, 132)]
+JAW_C = [(140, 46, 40), (168, 58, 50)]
+WATTLE_C = [(150, 34, 38), (186, 44, 46), (214, 60, 58)]
+CASQUE_C = {47: [(140, 64, 44), (160, 92, 54)], 48: [(160, 92, 54), (178, 120, 66)], 49: [(186, 134, 78), (172, 116, 64)],
+            50: [(204, 154, 94), (184, 130, 74)], 51: [(220, 172, 108), (198, 146, 86)], 52: [(232, 188, 124), (212, 162, 98)],
+            53: [(242, 206, 144), (228, 184, 120)]}
+QUILL = [(36, 32, 42), (60, 55, 68)]
+PLUME = [(42, 36, 50), (56, 48, 66), (70, 61, 82), (84, 75, 98), (100, 91, 116)]               # deep .. high
+SPOT = [(250, 244, 236), (232, 222, 212)]
+BIB = [(58, 44, 64), (74, 58, 82), (90, 72, 98), (104, 86, 112), (118, 100, 126)]
+NECK = [(40, 31, 46), (52, 41, 60), (64, 51, 74), (78, 63, 88)]
+LEG = [(108, 84, 76), (128, 102, 92), (148, 120, 108), (166, 138, 124)]
+CLAW = (58, 44, 40)
+
+NORMAL = {"east": (1, 0, 0), "west": (-1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0), "south": (0, 0, 1),
+          "north": (0, 0, -1)}
 
 
-_BOX = [None]
+def pick(levels, i, weights, h):
+    """A colour from `levels` around index i, by the hash h: weights for (one darker, i, one lighter)."""
+    lo, mid, _ = weights
+    step = -1 if h < lo else (0 if h < lo + mid else 1)
+    return levels[max(0, min(len(levels) - 1, i + step))]
 
 
-def texel_axes(face, x, y, z):
-    """The texture pixel's two counts across the face it is on (the box's own, unturned coordinates), offset by where
-    the box starts on the bird pixel grid, so a pattern runs on from box to box: exact, one count a texture pixel
-    (counting from the model's coordinates instead put two pixels in one count on a turned or odd-sized box)."""
-    c = _BOX[0]
-    (ox, oy, oz), (sx, sy, sz) = c["origin"], c["size"]
-
-    def idx(p, o, size):
-        n = max(1, round(size * TEXELS))
-        k = int((p - o) / size * n) if size > 0 else 0
-        return min(n - 1, max(0, k)) + round(o * TEXELS)
-    if face in ("east", "west"):
-        return idx(z, oz, sz), idx(y, oy, sy)
-    if face in ("up", "down"):
-        return idx(x, ox, sx), idx(z, oz, sz)
-    return idx(x, ox, sx), idx(y, oy, sy)
-
-
-def spot(face, x, y, z, cell=3, seed=0):
-    """A polka dot: one pixel in each cell of cell x cell pixels, at a fixed scattered place in the cell's first two
-    rows and columns, so two dots never touch."""
-    u, v = texel_axes(face, x, y, z)
-    cu, cv = u // cell, v // cell
-    h = hash3(cu + 31 * seed, cv + 17, 5 + seed)
-    ou, ov = int(h * 4) % 2, int(h * 8) % 2
-    if cell > 3:
-        ou, ov = int(h * 16) % (cell - 1), int(h * 64) % (cell - 1)
-    return (u - cu * cell, v - cv * cell) == (ou, ov)
-
-
-PHOTO = {
-    "back": (70, 74, 86), "side": (56, 59, 70), "belly": (42, 44, 53),
-    "dot": (214, 220, 232), "dot_dim": (150, 156, 170), "streak": (172, 178, 192),
-    "bar_pale": (104, 106, 116), "bar_dark": (56, 58, 66),
-    "blue": (58, 122, 206), "blue_dark": (38, 66, 118), "blue_pale": (112, 164, 222), "eye_skin": (30, 40, 62),
-    "crown": (118, 66, 48),
-    "horn_base": (170, 100, 52), "horn_tip": (226, 208, 164),
-    "beak": (212, 194, 156), "beak_tip": (160, 140, 108),
-    "red": (196, 46, 44), "red_dark": (148, 30, 32),
-    "eye": (26, 18, 14), "white": (226, 236, 246),
-    "bristle": (30, 30, 34),
-    "leg": (64, 66, 74), "leg_dark": (50, 52, 58),
-}
-AI = {
-    "back": (88, 72, 92), "side": (72, 58, 76), "belly": (54, 43, 57),
-    "dot": (236, 232, 226), "dot_dim": (196, 190, 186), "edge": (40, 32, 44),
-    "neck": (100, 84, 104), "neck_dark": (78, 64, 82),
-    "blue": (84, 138, 214), "blue_pale": (130, 178, 232), "blue_dark": (60, 104, 180),
-    "white": (226, 236, 246),
-    "horn_base": (178, 110, 48), "horn_tip": (236, 196, 104),
-    "beak": (222, 72, 52), "beak_tip": (172, 46, 36),
-    "red": (204, 42, 40), "red_dark": (160, 28, 30),
-    "eye": (16, 16, 22),
-    "bristle": (40, 40, 46),
-    "leg": (124, 102, 90), "leg_dark": (98, 80, 70),
-}
-
-
-def plumage(P, c, face, x, y, z, look):
-    """The spotted body, wings, tail and thigh: slate (purple-black on the AI sheet), lighter on the back, darker
-    underneath, a white dot in every cell; the wing's lower edge in rows of white streaks (the photo's flight
-    feathers); the AI sheet's wings in layered rows."""
+def paint(c, face, x, y, z):
     part = c["_part"]
-    yu = y / SIZE[look]
-    if face == "up":
-        base = P["back"]
-    elif face == "down":
-        base = P["belly"]
-    else:
-        base = blend(P["side"], P["back"], (yu - 7.0) / 3.0) if yu > 7.0 else blend(P["side"], P["belly"], (6.0 - yu) / 2.0)
-    base = grain(base, x, y, z, 0.07)
-    u, v = texel_axes(face, x, y, z)
-    if look == "photo" and part in ("wing", "primaries") and face in ("east", "west"):
-        lo = c["origin"][1]
-        if y < lo + (1.0 if part == "wing" else 1.6):                 # the flight feathers: rows of short streaks
-            if v % 2 == 0 and (u + v // 2) % 4 < 2:
-                return grain(P["streak"], x, y, z, 0.05)
-            return base
-    if look == "ai" and part in ("wing", "primaries", "tail") and face in ("east", "west"):
-        if v % 4 == 0:                                                # the sheet's layered feather rows
-            return grain(P["edge"], x, y, z, 0.05)
-    dotted = speckle(face, x, y, z) if look == "photo" else spot(face, x, y, z, cell=3, seed=1 if part == "tail" else 0)
-    if dotted:
-        return grain(P["dot_dim"] if face == "down" else P["dot"], x, y, z, 0.04)
-    return base
+    if part != "vox":
+        return paint_free(part, face, x, y, z, c)
+    n = NORMAL[face]
+    v = (math.floor((x - n[0] * V / 2) / V + 1e-6), math.floor((y - n[1] * V / 2) / V + 1e-6),
+         math.floor((z + HALF - n[2] * V / 2) / V + 1e-6))
+    m = MAT.get(v, "plume")
+    i, j, k = v
+    h = hash3(i * 3 + 101, j * 5 + 7, k * 7 + 13)
+    out = (v[0] + n[0], v[1] + n[1], v[2] + n[2])
+    if m == "face":
+        if out in PIT:
+            return EYE_BLACK
+        if face in ("east", "west") and any((i + n[0], j + a, k + b) in PIT for a in (-1, 0, 1) for b in (-1, 0, 1)):
+            return FACE[4] if h < 0.8 else FACE[3]                      # the thin pale ring round the eye
+        if face == "north" or j >= 44:
+            base = 3
+        elif j >= 41:
+            base = 3 if h < 0.5 else 2
+        elif j >= 39:
+            base = 2
+        else:
+            base = 1
+        if k >= 12 and face != "north":
+            base -= 1
+        if face == "down":
+            base -= 1
+        return pick(FACE, max(0, base), (0.15, 0.6, 0.25), hash3(i + 31, j + 17, k + 5 + len(face)))
+    if m == "eye":
+        return EYE_BLACK
+    if m == "nape":
+        return NAPE[0] if h < 0.5 else NAPE[1]
+    if m == "beak":
+        base = 4 if face == "up" else (1 if face == "down" else 3)
+        if k <= 1 and face == "north":
+            base = 4
+        if k >= 4:
+            base -= 1
+        return pick(BEAK_C, base, (0.15, 0.7, 0.15), h)
+    if m == "jaw":
+        return JAW_C[0] if face == "down" or h < 0.4 else JAW_C[1]
+    if m == "casque":
+        a, b = CASQUE_C[j]
+        return a if h < 0.62 else b
+    if m == "shank":
+        if j % 3 == 0:
+            return LEG[0]
+        return LEG[3] if face == "north" and h < 0.5 else (LEG[2] if h < 0.6 else LEG[1])
+    if m == "bib":
+        return pick(BIB, 3 if face == "north" else 2, (0.25, 0.5, 0.25), h)
+    if m == "neck":
+        return pick(NECK, 1 if j >= 35 else 2, (0.3, 0.45, 0.25), h)
+    if m == "spot":
+        return SPOT[0] if h < 0.65 else SPOT[1]
+    # the spotted plumage: noise, the row under each tier's edge in its shadow, darker toward the belly
+    t, row = tier(j, k)
+    base = 2
+    if row == 0:
+        base = 0 if h < 0.6 else 1                             # in the shadow of the tier above
+    elif row == 2:
+        base = 3 if h < 0.6 else 2                             # the tier's lip catching the light
+    if v in UNDER_WING:
+        base = 0                                               # the shadow under the folded wing's edge
+    elif v in WING_CELLS and ((i, j, k - 1) not in WING_CELLS or (i, j + 1, k) not in WING_CELLS):
+        base = min(4, base + 1)                                # the wing's front and top edges catch the light
+    if j <= 15:
+        base -= 1
+    if face == "down":
+        base -= 1
+    return pick(PLUME, max(0, base), (0.2, 0.6, 0.2), hash3(i + 3, j + 11, k + 29))
 
 
-def speckle(face, x, y, z, seed=0):
-    """The photo's dense small dots: every other pixel in every other row, the rows staggered, a few left out."""
-    u, v = texel_axes(face, x, y, z)
-    if v % 2 or (u + (v // 2) % 2) % 2:
-        return False
-    return hash3(u + 7 * seed, v, 11) > 0.12
-
-
-def colour_for(look):
-    P = PHOTO if look == "photo" else AI
-
-    def colour(c, face, x, y, z):
-        _BOX[0] = c
-        part = c["_part"]
-        k = SIZE[look]
-        s = (z + LENGTH / 2) / k                                      # where along and how high on the bird at size 1
-        yu = y / k
-        if part in ("plume", "wing", "primaries", "tail", "thigh"):
-            return plumage(P, c, face, x, y, z, look)
-        if part == "neck":
-            if look == "photo":                                       # finely barred grey, no dots
-                u, v = texel_axes(face, x, y, z)
-                return grain(P["bar_pale"] if v % 2 == 0 else P["bar_dark"], x, y, z, 0.08)
-            return grain(P["neck_dark"] if face in ("south", "up") else P["neck"], x, y, z, 0.07)
-        if part in ("skin", "face"):
-            if look == "photo":
-                if face == "up" and part == "face":
-                    return grain(P["crown"], x, y, z, 0.08)
-                if face == "south" or (face in ("east", "west") and s > 2.2):
-                    return grain(P["blue_dark"], x, y, z, 0.08)        # the dark nape
-                if part == "face" and (face == "north" or (face in ("east", "west") and s < 0.95)) and yu < 12.35:
-                    return grain(P["red"], x, y, z, 0.05)             # the red skin at the beak's base, down to the gape
-                u, v = texel_axes(face, x, y, z)
-                h = hash3(u, v + 3, 1)
-                return grain(P["blue_pale"] if h > 0.82 else P["blue"], x, y, z, 0.06)
-            u, v = texel_axes(face, x, y, z)                           # the AI sheet's chequered blues
-            if face == "up" and part == "face":
-                return grain(P["blue_dark"], x, y, z, 0.05)
-            return P["blue_pale"] if (u + v) % 2 == 0 and hash3(u, v, 3) > 0.35 else P["blue"]
-        if part == "casque":
-            t = (yu - 12.8) / 1.3 if look == "photo" else (yu - 13.2) / 1.85
-            return grain(blend(P["horn_base"], P["horn_tip"], t), x, y, z, 0.06)
-        if part == "beak":
-            return grain(P["beak"], x, y, z, 0.04)
-        if part == "beak_tip":
-            return grain(P["beak_tip"] if s < 0.12 or face == "down" else P["beak"], x, y, z, 0.04)
-        if part == "cere":
-            return grain(P["red"], x, y, z, 0.05)
-        if part == "wattle":
-            return grain(P["red_dark"] if y < c["origin"][1] + 0.3 else P["red"], x, y, z, 0.05)
-        if part == "eye":
-            if not c["_patch"]:
-                return P["eye"]
-            my, mz = c["_mid"]                                         # the AI sheet's pale ring round a black eye
-            if abs(y - my) < 0.26 and abs(z - mz) < 0.26:
-                return P["eye"]
-            return P["white"]
-        if part == "bristle":
-            return P["bristle"]
-        if part in ("shank", "toe"):
-            u, v = texel_axes(face, x, y, z)                           # scaled: darker every other row
-            return grain(P["leg_dark"] if v % 2 else P["leg"], x, y, z, 0.05)
-        return (255, 0, 255)
-    return colour
+def paint_free(part, face, x, y, z, c):
+    h = hash3(int(x * 3 + 50), int(y * 3 + 50), int(z * 3 + 50))
+    if part == "quill":
+        far = z - c["origin"][2] > c["size"][2] * 0.6
+        return QUILL[1] if far else QUILL[0]
+    if part == "wattle":
+        top = y - c["origin"][1] > c["size"][1] * 0.6
+        return WATTLE_C[2] if (top and h < 0.7) else (WATTLE_C[1] if h < 0.7 else WATTLE_C[0])
+    if part == "toe":
+        return LEG[3] if face == "up" else (LEG[2] if h < 0.6 else LEG[1])
+    if part == "toe_tip":
+        front = z - c["origin"][2] < c["size"][2] * 0.5
+        return CLAW if front else (LEG[3] if face == "up" else LEG[2])
+    return (255, 0, 255)
 
 
 WORKSHOP_SHAPE = []
@@ -540,15 +547,17 @@ WORKSHOP_PARTS = {"head": ["neck_upper", "head", "jaw", "wattle_left", "wattle_r
 
 
 def workshop_look():
-    bones, rows, w, h = paint_faces(model(WORKSHOP_LOOK), TEXELS, colour_for(WORKSHOP_LOOK))
+    bones, rows, w, h = paint_faces(model(), TEXELS, paint)
     return bones, png(rows), w, h
 
 
 if __name__ == "__main__":
-    for look in SHAPES:
-        bones = model(look)
-        n = sum(len(b["cubes"]) for b in bones)
-        clashes = face_clashes(bones)
-        print(f"{look}: {len(bones)} bones, {n} boxes (budget 150), face clashes: {len(clashes)}")
-        for cl in clashes[:8]:
-            print("   ", cl)
+    bones = model()
+    n = sum(len(b["cubes"]) for b in bones)
+    _, _, w, h = paint_faces(bones, TEXELS, paint)
+    clashes = face_clashes(bones)
+    print(f"{len(bones)} bones, {n} boxes, texture {w}x{h}, face clashes: {len(clashes)}")
+    for b in bones:
+        print(f"   {b['name']:16s} {len(b['cubes']):4d}")
+    for cl in clashes[:10]:
+        print("   clash", cl)
