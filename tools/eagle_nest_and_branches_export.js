@@ -412,6 +412,26 @@ writeJson(path.join(MODEL_DIR, 'eagle_stick_scatter.json'), {
     makeEl([9.4, 1.2, 6.6], [10.0, 3.4, 7.2], 'thorn', 'thorn', { origin: [9.7, 1.4, 6.9], axis: 'z', angle: 22.5 })
   ]
 });
+// Carried / plucked golden dead savanna grass tuft bundle (for lining steps 25-26 & 32!)
+const grassTuftTex = {
+  particle: 'antcolonies:block/eyrie_straw_warm',
+  warm: 'antcolonies:block/eyrie_straw_warm',
+  deep: 'antcolonies:block/eyrie_straw_deep'
+};
+writeJson(path.join(MODEL_DIR, 'eagle_grass_tuft.json'), {
+  parent: 'minecraft:block/block', ambientocclusion: false, textures: grassTuftTex,
+  elements: [
+    // Pinched golden bundle core (clamped right inside eagle's beak!)
+    makeEl([5.5, 0.2, 6.6], [10.5, 2.4, 9.4], 'deep', 'deep'),
+    // Splayed golden dead savanna grass blades fanning outward to both sides!
+    makeEl([1.0, 0.4, 7.0], [15.0, 1.6, 8.6], 'warm', 'warm', { origin: [8.0, 1.0, 7.8], axis: 'y', angle: 22.5 }),
+    makeEl([1.2, 0.6, 7.2], [14.8, 1.8, 8.8], 'warm', 'warm', { origin: [8.0, 1.2, 8.0], axis: 'y', angle: -22.5 }),
+    makeEl([2.2, 1.0, 6.4], [13.8, 2.1, 8.0], 'deep', 'deep', { origin: [8.0, 1.5, 7.2], axis: 'z', angle: 22.5 }),
+    makeEl([2.2, 1.0, 8.0], [13.8, 2.1, 9.6], 'warm', 'warm', { origin: [8.0, 1.5, 8.8], axis: 'z', angle: -22.5 }),
+    makeEl([3.0, 1.6, 6.8], [13.0, 2.6, 8.4], 'warm', 'warm', { origin: [8.0, 2.1, 7.6], axis: 'y', angle: 45 }),
+    makeEl([3.0, 1.6, 7.6], [13.0, 2.6, 9.2], 'deep', 'deep', { origin: [8.0, 2.1, 8.4], axis: 'y', angle: -45 })
+  ]
+});
 writeJson(path.join(BS_DIR, 'eagle_stick.json'), {
   variants: Object.fromEntries(
     ['fork', 'thorn', 'green', 'scatter'].flatMap(v =>
@@ -423,78 +443,230 @@ writeJson(path.join(BS_DIR, 'eagle_stick.json'), {
 });
 console.log('Exported 4 new ground eagle stick models + blockstate.');
 
-// ==================== 4. COZY MARTIAL EAGLE EYRIE (4 STAGES) ====================
-function buildEyrieStageModel(stage) {
+// ==================== 4. STICK-BY-STICK PROGRESSIVE COZY MARTIAL EAGLE EYRIE (32 STEPS + 4 STAGE ALIASES!) ====================
+// Every step k (1..32) strictly adds ONE real crooked/forked stick or lining bundle onto step k-1!
+// Milestones: build=6 (Stage 0 Starter Fork) -> build=15 (Stage 1 Stick Platform) ->
+//             build=28 (Stage 2 Cozy Lined Eyrie) -> build=32 (Stage 3 Ancient Multi-Year Fortress).
+function makeCrookedStick(cx, y, cz, len, th, angleDeg, tex, altTex, withFork, withThorn) {
+  // Builds a crisp Minecraft-legal crooked/forked acacia stick centered around (cx, y, cz) rotated by angleDeg in {-45,-22.5,0,22.5,45}
+  const ang = Math.round(angleDeg / 22.5) * 22.5;
+  const legalAng = clamp(ang, -45, 45);
+  const rad = (legalAng * Math.PI) / 180;
+  const half = len * 0.5;
   const els = [];
-  const r = mulberry32(4219 + stage * 31);
-  // Dimensions in Minecraft block pixels (16 px = 1 block; centered at x=8, z=8, fits inside [-16..32]!)
-  const layers = stage === 0 ? 3 : stage === 1 ? 7 : stage === 2 ? 10 : 13;
-  const maxY   = stage === 0 ? 5.5 : stage === 1 ? 12.0 : stage === 2 ? 17.0 : 22.0;
-  const outerR = stage === 0 ? 15.5 : stage === 1 ? 19.0 : stage === 2 ? 21.0 : 23.0;
-  const cupY   = stage === 2 ? 11.0 : stage === 3 ? 15.5 : maxY - 2.0;
-  const allowedAngles = [-45, -22.5, 0, 22.5, 45];
-
-  // Solid base stick floor pad
-  if (stage >= 1) {
-    const floorR = stage === 1 ? 11.5 : 13.0;
-    els.push(makeEl([8 - floorR, 0, 8 - floorR], [8 + floorR, cupY, 8 + floorR], 'bark_dark', 'end'));
-  }
-  // Braided rounded stick basket rings (8 rotated stick beams per tier using legal +-22.5/45/0 angles!)
-  for (let l = 0; l < layers; l++) {
-    const f = layers > 1 ? l / (layers - 1) : 1;
-    const y0 = lerp(0, maxY - 2.2, f);
-    const lip = f > 0.8 ? (1 - (f - 0.8) * 0.35) : 1;
-    const rad = lerp(outerR * 0.56, outerR, Math.pow(f, 0.55)) * lip;
-    const th = lerp(2.2, 1.4, f);
-    const stickLen = clamp(rad * 1.18, 12, 26);
-    for (let k = 0; k < 4; k++) {
-      const side = k; // N, S, E, W chords + diagonal rotated chords!
-      const tex = (stage === 3 && f < 0.45) ? 'silver' : (r() < 0.48 ? 'bark_dark' : 'bark_warm');
-      const ang = allowedAngles[(l + k) % allowedAngles.length];
-      if (side === 0) els.push(makeEl([8 - stickLen*0.5, y0, 8 - rad], [8 + stickLen*0.5, y0 + th, 8 - rad + th], tex, 'end', { origin: [8, y0, 8 - rad + th*0.5], axis: 'y', angle: ang * 0.5 === -11.25 ? 0 : (ang === -45 || ang === 45 ? ang * 0.5 : ang) }));
-      else if (side === 1) els.push(makeEl([8 - stickLen*0.5, y0, 8 + rad - th], [8 + stickLen*0.5, y0 + th, 8 + rad], tex, 'end'));
-      else if (side === 2) els.push(makeEl([8 - rad, y0, 8 - stickLen*0.5], [8 - rad + th, y0 + th, 8 + stickLen*0.5], tex, 'end'));
-      else els.push(makeEl([8 + rad - th, y0, 8 - stickLen*0.5], [8 + rad, y0 + th, 8 + stickLen*0.5], tex, 'end'));
+  // Main structural stick beam (oriented along X before Y rotation, or Z if angleDeg was 90!)
+  const isZ = Math.abs(angleDeg) > 67.5;
+  if (isZ) {
+    const subAng = clamp(Math.round((angleDeg - (angleDeg > 0 ? 90 : -90)) / 22.5) * 22.5, -45, 45);
+    els.push(makeEl([cx - th * 0.5, y, cz - half], [cx + th * 0.5, y + th, cz + half], tex, 'end',
+      subAng !== 0 ? { origin: [cx, y + th * 0.5, cz], axis: 'y', angle: subAng } : null));
+    if (withFork) {
+      els.push(makeEl([cx - th * 0.35, y + 0.15, cz + half * 0.15], [cx + th * 0.35, y + th * 0.85, cz + half * 0.92], altTex, 'end',
+        { origin: [cx, y + th * 0.5, cz + half * 0.25], axis: 'y', angle: 22.5 }));
     }
-    // Corner diagonal sticks (strictly +-45 deg) to make the basket warmly circular!
-    const diagLen = clamp(rad * 0.85, 8, 18);
-    const dOff = rad * 0.72;
-    const dTex = (stage === 3 && f < 0.45) ? 'silver' : (l % 2 === 0 ? 'bark_warm' : 'bark_dark');
-    for (const [sx, sz, ang] of [[1,1,-45], [-1,1,45], [1,-1,45], [-1,-1,-45]]) {
-      const cx = 8 + sx * dOff, cz = 8 + sz * dOff;
-      els.push(makeEl([cx - diagLen*0.5, y0 + 0.3, cz - th*0.5], [cx + diagLen*0.5, y0 + 0.3 + th, cz + th*0.5], dTex, 'end', { origin: [cx, y0 + 0.3, cz], axis: 'y', angle: ang }));
+    if (withThorn) {
+      els.push(makeEl([cx - 0.3, y + th * 0.7, cz - half * 0.35], [cx + 0.3, y + th + 2.2, cz - half * 0.35 + 0.6], 'thorn', 'thorn',
+        { origin: [cx, y + th, cz - half * 0.35], axis: 'x', angle: -22.5 }));
+    }
+  } else {
+    els.push(makeEl([cx - half, y, cz - th * 0.5], [cx + half, y + th, cz + th * 0.5], tex, 'end',
+      legalAng !== 0 ? { origin: [cx, y + th * 0.5, cz], axis: 'y', angle: legalAng } : null));
+    if (withFork) {
+      const fAng = legalAng >= 22.5 ? 45 : legalAng <= -22.5 ? -45 : 22.5;
+      els.push(makeEl([cx + half * 0.15, y + 0.15, cz - th * 0.35], [cx + half * 0.92, y + th * 0.85, cz + th * 0.35], altTex, 'end',
+        { origin: [cx + half * 0.25, y + th * 0.5, cz], axis: 'y', angle: fAng }));
+    }
+    if (withThorn) {
+      els.push(makeEl([cx - half * 0.35, y + th * 0.7, cz - 0.3], [cx - half * 0.35 + 0.6, y + th + 2.2, cz + 0.3], 'thorn', 'thorn',
+        { origin: [cx - half * 0.35, y + th, cz], axis: 'z', angle: 22.5 }));
     }
   }
+  return els;
+}
 
-  // Cozy golden dry-grass cup lining + downy feathers + fresh green acacia sprigs (Stages 2 & 3!)
-  if (stage >= 2) {
-    // Inner straw floor & stepped cozy rim
-    els.push(makeEl([-2.5, cupY - 0.5, -2.5], [18.5, cupY + 1.2, 18.5], 'straw_warm', 'straw_deep'));
-    els.push(makeEl([-4.5, cupY + 0.8, -4.5], [20.5, cupY + 2.8, -1.5], 'straw_deep'));
-    els.push(makeEl([-4.5, cupY + 0.8, 17.5], [20.5, cupY + 2.8, 20.5], 'straw_deep'));
-    els.push(makeEl([-4.5, cupY + 0.8, -1.5], [-1.5, cupY + 2.8, 17.5], 'straw_warm'));
-    els.push(makeEl([17.5, cupY + 0.8, -1.5], [20.5, cupY + 2.8, 17.5], 'straw_warm'));
-    // Soft downy white eagle feathers in the cup
-    for (const [fx, fz, ang] of [[3.5, 4.5, 22.5], [11.5, 5.2, -22.5], [5.0, 12.2, 45], [12.0, 11.4, -45]]) {
-      els.push(makeEl([fx - 1.6, cupY + 1.2, fz - 1.0], [fx + 1.6, cupY + 1.6, fz + 1.0], 'down', 'down', { origin: [fx, cupY + 1.4, fz], axis: 'y', angle: ang }));
-    }
-    // Fresh green acacia lining sprigs tucked around the cozy rim!
-    for (const [lx, lz, ang] of [
+function buildEyrieSteps() {
+  const steps = [];
+  const addStep = (phase, material, label, centerPx, els, weatherable = false) => {
+    const stepNum = steps.length + 1;
+    // Compute ideal parent perch spot on the opposite/adjacent rim facing this stick!
+    const dx = centerPx[0] - 8.0, dz = centerPx[2] - 8.0;
+    const dist = Math.hypot(dx, dz);
+    const ux = dist > 1.5 ? dx / dist : 0.0;
+    const uz = dist > 1.5 ? dz / dist : -1.0;
+    // Stand slightly inward/back from the stick so the eagle's beak (~11 px forward at 0.5 scale = 5.5 block px) lands dead on it!
+    const perchX = clamp(centerPx[0] - ux * 6.5, -4, 20);
+    const perchZ = clamp(centerPx[2] - uz * 6.5, -4, 20);
+    const perchY = Math.max(0, centerPx[1] - 1.0);
+    const yawDeg = Math.round(((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360);
+    steps.push({
+      step: stepNum, phase, material, label, weatherable,
+      stick_center: centerPx.map(v => r2(v / 16.0)),
+      perch_pos: [r2(perchX / 16.0), r2(perchY / 16.0), r2(perchZ / 16.0)],
+      approach_yaw: yawDeg,
+      elements: els
+    });
+  };
+
+  // --- PHASE 1: STARTER FORK FOUNDATION (Steps 1..6 -> Stage 0 at step 6!) ---
+  addStep('foundation', 'fork',  'Main N-S Anchor Beam',
+    [8.0, 1.1, 8.0], makeCrookedStick(8.0, 0.0, 8.0, 26.0, 2.4, 90, 'bark_dark', 'bark_warm', true, false), true);
+  addStep('foundation', 'fork',  'Main E-W Cross Beam',
+    [8.0, 1.6, 8.0], makeCrookedStick(8.0, 1.0, 8.0, 26.0, 2.3, 0, 'bark_warm', 'bark_dark', true, true), true);
+  addStep('foundation', 'thorn', 'NE Diagonal Cradle Brace',
+    [14.5, 2.2, 1.5], makeCrookedStick(14.5, 1.6, 1.5, 17.5, 2.2, 45, 'bark_dark', 'bark_warm', false, true), true);
+  addStep('foundation', 'fork',  'SW Diagonal Cradle Brace',
+    [1.5, 2.2, 14.5], makeCrookedStick(1.5, 1.6, 14.5, 17.5, 2.2, 45, 'bark_warm', 'bark_dark', true, false), true);
+  addStep('foundation', 'thorn', 'NW Diagonal Cradle Brace',
+    [1.5, 2.6, 1.5], makeCrookedStick(1.5, 2.2, 1.5, 17.5, 2.2, -45, 'bark_dark', 'bark_warm', false, true), true);
+  addStep('foundation', 'fork',  'SE Diagonal Cradle Brace (Starter Fork Complete)',
+    [14.5, 2.6, 14.5], makeCrookedStick(14.5, 2.2, 14.5, 17.5, 2.2, -45, 'bark_warm', 'bark_dark', true, false), true);
+
+  // --- PHASE 2: BASE FLOOR & LOWER BASKET WALLS (Steps 7..15 -> Stage 1 at step 15!) ---
+  addStep('platform', 'scatter', 'West Floor Weave Twigs',
+    [3.5, 3.6, 8.0], [
+      ...makeCrookedStick(3.5, 2.8, 8.0, 19.0, 2.0, 90, 'bark_dark', 'bark_warm', false, false),
+      ...makeCrookedStick(5.5, 3.4, 6.0, 14.0, 1.7, 22.5, 'bark_warm', 'bark_dark', false, false)
+    ], true);
+  addStep('platform', 'scatter', 'East Floor Weave Twigs',
+    [12.5, 3.6, 8.0], [
+      ...makeCrookedStick(12.5, 2.8, 8.0, 19.0, 2.0, 90, 'bark_warm', 'bark_dark', false, false),
+      ...makeCrookedStick(10.5, 3.4, 10.0, 14.0, 1.7, -22.5, 'bark_dark', 'bark_warm', false, false)
+    ], true);
+  addStep('platform', 'fork',  'North Lower Basket Wall',
+    [8.0, 4.8, -7.5], makeCrookedStick(8.0, 3.8, -7.5, 22.0, 2.1, 0, 'bark_dark', 'bark_warm', true, false), true);
+  addStep('platform', 'thorn', 'South Lower Basket Wall',
+    [8.0, 4.8, 23.5], makeCrookedStick(8.0, 3.8, 23.5, 22.0, 2.1, 0, 'bark_warm', 'bark_dark', false, true), true);
+  addStep('platform', 'fork',  'West Lower Basket Wall',
+    [-7.5, 5.2, 8.0], makeCrookedStick(-7.5, 4.2, 8.0, 22.0, 2.1, 90, 'bark_dark', 'bark_warm', true, false), true);
+  addStep('platform', 'thorn', 'East Lower Basket Wall',
+    [23.5, 5.2, 8.0], makeCrookedStick(23.5, 4.2, 8.0, 22.0, 2.1, 90, 'bark_warm', 'bark_dark', false, true), true);
+  addStep('platform', 'fork',  'NE & SW Lower Corner Ties',
+    [18.5, 6.2, -2.5], [
+      ...makeCrookedStick(18.5, 5.4, -2.5, 16.5, 1.9, 45, 'bark_warm', 'bark_dark', true, false),
+      ...makeCrookedStick(-2.5, 5.4, 18.5, 16.5, 1.9, 45, 'bark_dark', 'bark_warm', false, false)
+    ], true);
+  addStep('platform', 'thorn', 'NW & SE Lower Corner Ties',
+    [-2.5, 6.2, -2.5], [
+      ...makeCrookedStick(-2.5, 5.4, -2.5, 16.5, 1.9, -45, 'bark_dark', 'bark_warm', false, true),
+      ...makeCrookedStick(18.5, 5.4, 18.5, 16.5, 1.9, -45, 'bark_warm', 'bark_dark', false, false)
+    ], true);
+  addStep('platform', 'fork',  'Woven Floor Bed & Mid-Ring (Stick Platform Complete)',
+    [8.0, 7.2, 8.0], [
+      makeEl([-4.0, 2.6, -4.0], [20.0, 8.2, 20.0], 'bark_dark', 'end'),
+      ...makeCrookedStick(8.0, 7.2, -9.5, 24.0, 1.9, 22.5, 'bark_warm', 'bark_dark', false, false),
+      ...makeCrookedStick(8.0, 7.2, 25.5, 24.0, 1.9, -22.5, 'bark_dark', 'bark_warm', false, false)
+    ], false);
+
+  // --- PHASE 3: UPPER BRAIDED BASKET WALLS & COZY RIM (Steps 16..24!) ---
+  addStep('rim', 'fork',  'North Mid-Upper Rim Beam',
+    [8.0, 9.2, -11.0], makeCrookedStick(8.0, 8.2, -11.0, 24.5, 1.9, 0, 'bark_dark', 'bark_warm', true, false));
+  addStep('rim', 'thorn', 'South Mid-Upper Rim Beam',
+    [8.0, 9.2, 27.0], makeCrookedStick(8.0, 8.2, 27.0, 24.5, 1.9, 0, 'bark_warm', 'bark_dark', false, true));
+  addStep('rim', 'fork',  'West Mid-Upper Rim Beam',
+    [-11.0, 9.6, 8.0], makeCrookedStick(-11.0, 8.6, 8.0, 24.5, 1.9, 90, 'bark_warm', 'bark_dark', true, false));
+  addStep('rim', 'thorn', 'East Mid-Upper Rim Beam',
+    [27.0, 9.6, 8.0], makeCrookedStick(27.0, 8.6, 8.0, 24.5, 1.9, 90, 'bark_dark', 'bark_warm', false, true));
+  addStep('rim', 'fork',  'NE Upper Braided Corner',
+    [21.2, 10.8, -5.2], makeCrookedStick(21.2, 10.0, -5.2, 17.5, 1.8, 45, 'bark_warm', 'bark_dark', true, false));
+  addStep('rim', 'thorn', 'SW Upper Braided Corner',
+    [-5.2, 10.8, 21.2], makeCrookedStick(-5.2, 10.0, 21.2, 17.5, 1.8, 45, 'bark_dark', 'bark_warm', false, true));
+  addStep('rim', 'fork',  'NW Upper Braided Corner',
+    [-5.2, 11.4, -5.2], makeCrookedStick(-5.2, 10.6, -5.2, 17.5, 1.8, -45, 'bark_warm', 'bark_dark', true, false));
+  addStep('rim', 'thorn', 'SE Upper Braided Corner',
+    [21.2, 11.4, 21.2], makeCrookedStick(21.2, 10.6, 21.2, 17.5, 1.8, -45, 'bark_dark', 'bark_warm', false, true));
+  addStep('rim', 'fork',  'Top Braided Collar Rim (Basket Walls Complete)',
+    [8.0, 13.5, -11.5], [
+      ...makeCrookedStick(8.0, 12.2, -11.5, 23.0, 1.6, 0, 'bark_warm', 'bark_dark', false, false),
+      ...makeCrookedStick(8.0, 12.2, 27.5, 23.0, 1.6, 0, 'bark_dark', 'bark_warm', false, false),
+      ...makeCrookedStick(-11.5, 12.6, 8.0, 23.0, 1.6, 90, 'bark_dark', 'bark_warm', false, false),
+      ...makeCrookedStick(27.5, 12.6, 8.0, 23.0, 1.6, 90, 'bark_warm', 'bark_dark', false, false),
+      ...makeCrookedStick(21.5, 13.6, -5.5, 16.0, 1.5, 45, 'bark_dark', 'bark_warm', false, false),
+      ...makeCrookedStick(-5.5, 13.6, 21.5, 16.0, 1.5, 45, 'bark_warm', 'bark_dark', false, false),
+      ...makeCrookedStick(-5.5, 13.8, -5.5, 16.0, 1.5, -45, 'bark_warm', 'bark_dark', false, false),
+      ...makeCrookedStick(21.5, 13.8, 21.5, 16.0, 1.5, -45, 'bark_dark', 'bark_warm', false, false)
+    ]);
+
+  // --- PHASE 4: COZY CUP LINING (Steps 25..28 -> Stage 2 Cozy Lined Eyrie at step 28!) ---
+  const cupY = 10.6;
+  addStep('lining', 'straw', 'Golden Savanna Straw Floor Cushion',
+    [8.0, cupY + 0.6, 8.0], [
+      makeEl([-4.5, 8.0, -4.5], [20.5, cupY + 0.4, 20.5], 'bark_dark', 'end'),
+      makeEl([-2.5, cupY - 0.2, -2.5], [18.5, cupY + 1.4, 18.5], 'straw_warm', 'straw_deep')
+    ]);
+  addStep('lining', 'straw', 'Cozy Stepped Inner Straw Bolster Rim',
+    [8.0, cupY + 2.0, -2.5], [
+      makeEl([-4.8, cupY + 0.8, -4.8], [20.8, cupY + 3.0, -1.4], 'straw_deep'),
+      makeEl([-4.8, cupY + 0.8, 17.4], [20.8, cupY + 3.0, 20.8], 'straw_deep'),
+      makeEl([-4.8, cupY + 0.8, -1.4], [-1.4, cupY + 3.0, 17.4], 'straw_warm'),
+      makeEl([17.4, cupY + 0.8, -1.4], [20.8, cupY + 3.0, 17.4], 'straw_warm')
+    ]);
+  addStep('lining', 'down', 'Snowy-White Downy Eagle Breast Feathers',
+    [8.0, cupY + 1.6, 8.0], [
+      [3.5, 4.5, 22.5], [11.5, 5.2, -22.5], [5.0, 12.2, 45], [12.0, 11.4, -45]
+    ].map(([fx, fz, ang]) => makeEl([fx - 1.6, cupY + 1.3, fz - 1.0], [fx + 1.6, cupY + 1.8, fz + 1.0], 'down', 'down',
+      { origin: [fx, cupY + 1.5, fz], axis: 'y', angle: ang })));
+  addStep('lining', 'green', 'Fresh Green Leafy Acacia Rim Sprigs (Cozy Eyrie Complete!)',
+    [-5.5, 14.8, 4.0], [
       [-6.5, 4.0, 22.5], [21.5, 6.0, -22.5], [4.5, -6.5, 45], [11.5, 21.5, -45],
       [-5.5, 13.5, -22.5], [20.5, 14.5, 22.5], [14.5, -5.5, -22.5], [2.5, 20.5, 22.5]
-    ]) {
-      els.push(makeEl([lx - 2.6, maxY - 1.4, lz - 2.6], [lx + 2.6, maxY - 0.8, lz + 2.6], 'leaf', 'leaf', { origin: [lx, maxY - 1.1, lz], axis: 'y', angle: ang }));
+    ].map(([lx, lz, ang]) => makeEl([lx - 2.6, 14.2, lz - 2.6], [lx + 2.6, 14.9, lz + 2.6], 'leaf', 'leaf',
+      { origin: [lx, 14.5, lz], axis: 'y', angle: ang })));
+
+  // --- PHASE 5: ANCIENT MULTI-YEAR FORTRESS TOP-UP (Steps 29..32 -> Stage 3 at step 32!) ---
+  addStep('fortress', 'fork',  'Multi-Year N & S Fortress Crown Sticks',
+    [8.0, 16.0, -12.5], [
+      ...makeCrookedStick(8.0, 15.0, -12.5, 25.0, 1.8, 0, 'bark_warm', 'bark_dark', true, false),
+      ...makeCrookedStick(8.0, 15.0, 28.5, 25.0, 1.8, 0, 'bark_dark', 'bark_warm', false, true)
+    ]);
+  addStep('fortress', 'thorn', 'Multi-Year E & W Fortress Crown Sticks',
+    [-12.5, 16.4, 8.0], [
+      ...makeCrookedStick(-12.5, 15.4, 8.0, 25.0, 1.8, 90, 'bark_dark', 'bark_warm', true, false),
+      ...makeCrookedStick(28.5, 15.4, 8.0, 25.0, 1.8, 90, 'bark_warm', 'bark_dark', false, true)
+    ]);
+  addStep('fortress', 'fork',  'Multi-Year Diagonal Fortress Crown',
+    [22.5, 17.8, -6.5], [
+      ...makeCrookedStick(22.5, 16.8, -6.5, 17.5, 1.6, 45, 'bark_warm', 'bark_dark', false, false),
+      ...makeCrookedStick(-6.5, 16.8, 22.5, 17.5, 1.6, 45, 'bark_dark', 'bark_warm', false, false),
+      ...makeCrookedStick(-6.5, 17.2, -6.5, 17.5, 1.6, -45, 'bark_dark', 'bark_warm', false, false),
+      ...makeCrookedStick(22.5, 17.2, 22.5, 17.5, 1.6, -45, 'bark_warm', 'bark_dark', false, false)
+    ]);
+  addStep('fortress', 'green', 'Multi-Year Elevated Cradle & Fresh Sprigs (Ancient Fortress Complete!)',
+    [8.0, 18.8, 8.0], [
+      makeEl([-3.5, 12.6, -3.5], [19.5, 15.6, 19.5], 'straw_warm', 'straw_deep'),
+      makeEl([-5.5, 15.2, -5.5], [21.5, 17.2, -2.0], 'straw_deep'),
+      makeEl([-5.5, 15.2, 18.0], [21.5, 17.2, 21.5], 'straw_deep'),
+      makeEl([-5.5, 15.2, -2.0], [-2.0, 17.2, 18.0], 'straw_warm'),
+      makeEl([18.0, 15.2, -2.0], [21.5, 17.2, 18.0], 'straw_warm'),
+      ...[[3.5, 4.5, 22.5], [11.5, 5.2, -22.5], [5.0, 12.2, 45], [12.0, 11.4, -45]].map(([fx, fz, ang]) =>
+        makeEl([fx - 1.6, 15.6, fz - 1.0], [fx + 1.6, 16.1, fz + 1.0], 'down', 'down', { origin: [fx, 15.8, fz], axis: 'y', angle: ang })),
+      ...[[-7.5, 4.0, 22.5], [22.5, 6.0, -22.5], [4.5, -7.5, 45], [11.5, 22.5, -45]].map(([lx, lz, ang]) =>
+        makeEl([lx - 2.8, 18.4, lz - 2.8], [lx + 2.8, 19.1, lz + 2.8], 'leaf', 'leaf', { origin: [lx, 18.7, lz], axis: 'y', angle: ang }))
+    ]);
+
+  return steps;
+}
+
+const EYRIE_STEPS = buildEyrieSteps();
+
+function buildEyrieAtStep(buildNum) {
+  const els = [];
+  const weathered = buildNum >= 29;
+  for (let i = 0; i < buildNum; i++) {
+    const st = EYRIE_STEPS[i];
+    for (const raw of st.elements) {
+      const el = JSON.parse(JSON.stringify(raw));
+      // Multi-year Ancient Fortress (build >= 29): weather lower foundation courses gently to silver-grey!
+      if (weathered && st.weatherable) {
+        for (const f of Object.values(el.faces)) {
+          if (f.texture === '#bark_dark' || f.texture === '#bark_warm') f.texture = '#silver';
+        }
+      }
+      if (el.rotation && ![-45, -22.5, 0, 22.5, 45].includes(el.rotation.angle)) {
+        el.rotation.angle = clamp(Math.round(el.rotation.angle / 22.5) * 22.5, -45, 45);
+      }
+      els.push(el);
     }
   }
-
-  // Sanitize all angles strictly into legal set {-45, -22.5, 0, 22.5, 45}
-  for (const el of els) {
-    if (el.rotation && ![-45, -22.5, 0, 22.5, 45].includes(el.rotation.angle)) {
-      el.rotation.angle = Math.round(el.rotation.angle / 22.5) * 22.5;
-      el.rotation.angle = clamp(el.rotation.angle, -45, 45);
-    }
-  }
-
   return {
     parent: 'minecraft:block/block',
     ambientocclusion: false,
@@ -505,6 +677,7 @@ function buildEyrieStageModel(stage) {
       bark_warm: 'antcolonies:block/eyrie_bark_warm',
       silver: 'antcolonies:block/fallen_branch_bark_0',
       end: 'antcolonies:block/fallen_branch_end',
+      thorn: 'antcolonies:block/acacia_thorn',
       straw_warm: 'antcolonies:block/eyrie_straw_warm',
       straw_deep: 'antcolonies:block/eyrie_straw_deep',
       down: 'antcolonies:block/eyrie_down_feather',
@@ -514,18 +687,68 @@ function buildEyrieStageModel(stage) {
   };
 }
 
-for (let s = 0; s < 4; s++) {
-  writeJson(path.join(MODEL_DIR, `eagle_eyrie_stage_${s}.json`), buildEyrieStageModel(s));
-}
-writeJson(path.join(BS_DIR, 'eagle_eyrie.json'), {
-  variants: {
-    'stage=0': { model: 'antcolonies:block/eagle_eyrie_stage_0' },
-    'stage=1': { model: 'antcolonies:block/eagle_eyrie_stage_1' },
-    'stage=2': { model: 'antcolonies:block/eagle_eyrie_stage_2' },
-    'stage=3': { model: 'antcolonies:block/eagle_eyrie_stage_3' }
+// Export all 32 stick-by-stick progressive Eyrie models!
+let eyrieValidationErrors = 0;
+const LEGAL_ANGLES = new Set([-45, -22.5, 0, 22.5, 45]);
+for (let b = 1; b <= EYRIE_STEPS.length; b++) {
+  const m = buildEyrieAtStep(b);
+  for (const el of m.elements) {
+    for (let a = 0; a < 3; a++) {
+      if (el.from[a] < -16 || el.from[a] > 32 || el.to[a] < -16 || el.to[a] > 32) eyrieValidationErrors++;
+    }
+    if (el.rotation && !LEGAL_ANGLES.has(el.rotation.angle)) eyrieValidationErrors++;
   }
+  writeJson(path.join(MODEL_DIR, `eagle_eyrie_build_${b}.json`), m);
+}
+// Keep eagle_eyrie_stage_0..3.json synced to the 4 milestone builds (6, 15, 28, 32) for backwards compatibility!
+const STAGE_MILESTONES = [6, 15, 28, 32];
+for (let s = 0; s < 4; s++) {
+  writeJson(path.join(MODEL_DIR, `eagle_eyrie_stage_${s}.json`), buildEyrieAtStep(STAGE_MILESTONES[s]));
+}
+// Blockstate supports true stick-by-stick `build=1..32`!
+writeJson(path.join(BS_DIR, 'eagle_eyrie.json'), {
+  variants: Object.fromEntries(
+    Array.from({ length: EYRIE_STEPS.length }, (_, i) => [
+      `build=${i + 1}`,
+      { model: `antcolonies:block/eagle_eyrie_build_${i + 1}` }
+    ])
+  )
 });
-console.log('Exported 4 Cozy Martial Eagle Eyrie models + blockstate.');
+// Export companion per-stick build plan JSON for Claude's eagle nesting AI!
+writeJson(path.join(ASSETS, 'nest', 'eagle_eyrie_build_plan.json'), {
+  _note: 'Martial Eagle Stick-by-Stick & Dead-Grass Eyrie Build Plan (32 steps) — exported by tools/eagle_nest_and_branches_export.js',
+  block_id: 'antcolonies:eagle_eyrie',
+  property: 'build',
+  min_build: 1,
+  max_build: EYRIE_STEPS.length,
+  milestones: { starter_fork: 6, stick_platform: 15, cozy_lined_ready: 28, ancient_fortress: 32 },
+  materials: {
+    stick: { gather_clip: 'stick_gather', gather_tick: 20, carry_clip: 'fly_carry_stick', place_clip: 'nest_place_stick', place_tick: 38, source: 'antcolonies:eagle_stick' },
+    dead_grass: { gather_clip: 'grass_gather', gather_tick: 26, carry_clip: 'fly_carry_grass', place_clip: 'nest_place_grass', place_tick: 24, prop: 'antcolonies:block/eagle_grass_tuft', source: 'savanna_dry_grass' }
+  },
+  steps: EYRIE_STEPS.map((st, idx) => {
+    const isGrass = st.material === 'straw' || st.step === 32;
+    const prop = isGrass ? 'eagle_grass_tuft' : (st.material === 'green' ? 'eagle_stick_green' : st.material === 'thorn' ? 'eagle_stick_thorn' : 'eagle_stick_fork');
+    return {
+      step: st.step,
+      phase: st.phase,
+      material: isGrass ? 'dead_grass' : st.material,
+      label: st.label,
+      gather_clip: isGrass ? 'grass_gather' : 'stick_gather',
+      gather_tick: isGrass ? 26 : 20,
+      carry_clip: isGrass ? 'fly_carry_grass' : 'fly_carry_stick',
+      place_clip: isGrass ? 'nest_place_grass' : 'nest_place_stick',
+      place_tick: isGrass ? 24 : 38,
+      carried_prop: prop,
+      stick_center: st.stick_center,
+      perch_pos: st.perch_pos,
+      approach_yaw: st.approach_yaw,
+      added_elements: st.elements.length,
+      total_elements: EYRIE_STEPS.slice(0, idx + 1).reduce((a, x) => a + x.elements.length, 0)
+    };
+  })
+});
+console.log(`Exported ${EYRIE_STEPS.length} stick-by-stick Eyrie models + 4 stage aliases + build plan (${eyrieValidationErrors} validation errors).`);
 
 // ==================== 5. LOCKED-IN STYLE A MARTIAL EAGLE EGGS (4 STATES) ====================
 const eggTex = {

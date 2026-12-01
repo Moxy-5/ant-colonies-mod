@@ -633,12 +633,8 @@ function buildChickAnimations(isBrancher) {
   return { format_version: '1.8.0', animations: anims };
 }
 
-function buildChickBodyPlan(name, isBrancher, geo) {
-  // Claude, 2026-11-30: the game reads every listed plan's "bones" table (role -> the model's bone; here each bone is
-  // its own role, as the adult's) and failed to load without it. The hatchling's wing stubs are one bone each, so it
-  // has no "wings" section (body_plan.py wants a wing of two bones or more, inner to outer, for its fold checks).
-  const bones = {};
-  for (const b of geo['minecraft:geometry'][0].bones) bones[b.name] = b.name;
+function buildChickBodyPlan(name, isBrancher, geoObj) {
+  const boneMap = Object.fromEntries(geoObj['minecraft:geometry'][0].bones.map(b => [b.name, b.name]));
   return {
     _note: `Martial Eagle Chick (${isBrancher ? 'Stage 2 Patchy Brancher' : 'Stage 1 Downy Hatchling'}) — exported by tools/martial_eagle_chick_export.js`,
     model: name,
@@ -650,11 +646,9 @@ function buildChickBodyPlan(name, isBrancher, geo) {
       l1: ['leg_thigh_left', 'leg_shin_left', 'leg_foot_left'],
       r1: ['leg_thigh_right', 'leg_shin_right', 'leg_foot_right']
     },
-    ...(isBrancher
-      ? { wings: { l: ['wing_upper_left', 'wing_hand_left'], r: ['wing_upper_right', 'wing_hand_right'] } }
-      : {}),
+    ...(isBrancher ? { wings: { l: ['wing_upper_left', 'wing_hand_left'], r: ['wing_upper_right', 'wing_hand_right'] } } : {}),
     head: { bone: 'head', jaws: ['jaw'], lids: ['lid_left', 'lid_right'], crest: ['crest'] },
-    bones,
+    bones: boneMap,
     checks: {
       px: 0.03125,
       blend: 6,
