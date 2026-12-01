@@ -9,21 +9,25 @@ for the number there).
 
 | Part | Left |
 |---|---|
-| In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 16 |
-| In the game: C, small or rare | 62 |
+| In the game: A, it breaks play | 5 |
+| In the game: B, it looks or plays wrong | 28 |
+| In the game: C, small or rare | 70 |
 | Waiting for your call | 26 |
-| Behind the scenes (code review) | 212 |
+| Behind the scenes (code review) | 218 |
 | Tool faults | 9 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *77* |
 
-## A: it breaks play (1)
+## A: it breaks play (5)
 
 Something a player meets goes wrong in a way that matters: a crash, a freeze, a system that does not do its job.
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
+- **R13-1** In new land a nest pair never lays an egg: a nest laid with an egg or a chick plays that one
+- **R13-2** An eagle flies round its tree for ever with a stick or tuft in its beak: lands on the
+- **R13-3** A pair stops breeding for good and leaves its egg or chick; a young eagle at home never
+- **R13-4** After `/time set day` (or any `/time set`) eagles that had eaten stop hunting: in a world
 
-## B: it looks or plays wrong (16)
+## B: it looks or plays wrong (28)
 
 A player will likely see it, and the game goes on.
 
@@ -39,12 +43,24 @@ A player will likely see it, and the game goes on.
 - **510** A scrub hare's feet slide a little on the ground while it hops or runs, and its hind feet dip into the ground for a moment as it sets off.
 - **538** the eagles catch a hare about once in two to four days, so the chick-feeding is rarely seen.
 - **539** an eagle waiting to come into its nest can fly through its tree's trunk.
+- **539** no young trees grow in new land: the rule keeping them away from the big trees covers every spot.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
+- **R13-5** A nest (with its egg) hangs in the air where a fallen or burnt tree's fork was, and the
+- **R13-6** Whenever she is not keeping the nest (no egg, chick or laying due) and every night, the
+- **R13-7** While a nest is built, now and then the second bird lands right inside the first on the
+- **R13-8** An eagle landing on the crown jumps several blocks down into its nest at touchdown (or
+- **R13-9** Hit the eagle (or the hare) during the 5 s catch: the eagle rises slowly off the hare on
+- **R13-10** Standing by an eagle's tree (or flying near it in creative), the eagle lands, takes off,
+- **R13-11** One stoop in three misses (the hare bolts, the strike hits the ground) for no reason the
+- **R13-12** An eagle breaking off a low stoop sinks a few blocks more and can pass into the ground,
+- **R13-13** An eagle whose tree has fallen (R13-5), and from day one an eagle laid at a fallen tree or
+- **R13-14** Watching a nest in spectator, the young eagle pops out of sight while still standing on
+- **R13-15** Away from termite mounds a rebuilt nest, or new land's half-built one, can stall for good
 
-## C: small or rare (62)
+## C: small or rare (70)
 
 Hard to notice, or it needs an unusual case.
 
@@ -110,6 +126,14 @@ Hard to notice, or it needs an unusual case.
 - **R7-33** A palm's crown might blink out at the edge of the screen (never seen).
 - **R9-18** When a hippo pool dries up, each hippo picks its own new spot instead of the pod going together. *(half fixed)*
 - **R9-23** A bull shark that spawned in a hole too small to swim in lies still. *(half fixed)*
+- **R13-16** Rarely, an eagle that has already eaten today stoops on a far hare, or one near a player.
+- **R13-17** Rarely at 18:30, an eagle lands on its perch, plays `stick_gather`, and a stick up to 64
+- **R13-18** In a pair most calls are for its mate coming back into sight; a real rival does not make
+- **R13-19** Watching a catch up close in spectator, the eagle never goes for that hare, or a stoop on
+- **R13-20** Save and reload while an eagle feeds: the dead hare under it plays its death clip again and
+- **R13-21** After the male tops up an old nest, the egg shells in it are drawn sunk under the cup's
+- **R13-28** Breaking a one-stick nest gives up to 8 sticks.
+- **R13-29** With a simulation distance under about 10 chunks, far eagles are drawn but frozen mid-air,
 
 ## Waiting for your call (26)
 
@@ -170,7 +194,7 @@ number and what you want.
 - **R11-22** (the new raid code) Numbers
   - *Your call:* Real ants in one raid. `most_real` is 75, while the project's aim is about 50 to 60 real mobs for a whole colony. Lower it to about 50 (the rest of a big raid goes along as numbers, as now), or keep 75 for the look of a long column? My pick: keep 75 unless you see lag in a big raid; it is your eye that decides.
 
-## Behind the scenes (212)
+## Behind the scenes (218)
 
 Code review findings no player sees: code that will cost us when building on it (speed not yet measured,
 rules in two places, gaps in the checks) and tidy-ups. *Open* means looked at and left for the reason
@@ -293,7 +317,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
 - **R12-85** The turn report's self-test never runs the recording reader
   - *Half fixed:* R12-81's new self-test runs a made-up `body.jsonl.gz` through the reader, the scene's line and `judge` with two pictures in one tick, a jump back, a picture at 1.0 and a heading across 180. Left: play 2.5 (the stride's play), ...
 
-### Tidy-ups (164)
+### Tidy-ups (170)
 
 **Round 1, the colony brain** (`docs/reviews/full/round-01-colony-brain.md`)
 
@@ -497,6 +521,15 @@ given; *half fixed* says what is left; no word means nobody has started it.
 - **R12-87** The hunt film's hold does not start where its comment says
 - **R12-88** The turn report's edge cases
 
+**Round 13, the martial eagle** (`docs/reviews/full/round-13-eagle.md`)
+
+- **R13-22** A trip's claim is not saved, so after a reload her lining tuft can be built in as step 32
+- **R13-23** The two birds can claim the same step for up to a second
+- **R13-24** A few block reads can load land on the game's own thread
+- **R13-25** Where the eagle's cost sits
+- **R13-26** Eagles are denser than their notes say
+- **R13-27** When one of a pair dies, the other never takes a new mate
+
 ## Tool faults (9)
 
 Faults in the test and film tools, not in the game.
@@ -513,7 +546,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-534 findings: 278 left (above), 256 done (below). The plan: `docs/plans/code-review.md`.
+563 findings: 307 left (above), 256 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -529,6 +562,7 @@ Faults in the test and film tools, not in the game.
 | 10 | the river's small life | 19 | 8 | 11 |
 | 11 | the new raid code | 22 | 6 | 16 |
 | 12 | the animation engine | 88 | 32 | 56 |
+| 13 | the martial eagle | 29 | 29 | 0 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 
