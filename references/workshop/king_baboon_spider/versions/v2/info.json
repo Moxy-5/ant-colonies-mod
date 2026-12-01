@@ -1,0 +1,13 @@
+{
+ "note": "Stage 2 refined: arched ovoid abdomen curving down at rear, crouching tarantula legs, wider flanking pedipalps",
+ "date": "2026-11-30",
+ "boxes": 104,
+ "numbers": {
+  "ABDOMEN_PLUMP": 1.02,
+  "ABDOMEN_TILT": 4.0,
+  "HIND_BULK": 1.24,
+  "LEG_SPLAY": 1.0,
+  "KNEE_ARCH": 1.0,
+  "BODY_LIFT": 0.0
+ }
+}

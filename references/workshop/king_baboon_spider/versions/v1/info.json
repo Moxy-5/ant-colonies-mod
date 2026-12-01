@@ -1,0 +1,13 @@
+{
+ "note": "Stage 2 plain 3D shape (0.80b wide, plump ovoid abdomen, chunky Pair IV hind legs)",
+ "date": "2026-11-30",
+ "boxes": 102,
+ "numbers": {
+  "ABDOMEN_PLUMP": 1.0,
+  "ABDOMEN_TILT": 13.0,
+  "HIND_BULK": 1.24,
+  "LEG_SPLAY": 1.0,
+  "KNEE_ARCH": 1.0,
+  "BODY_LIFT": 0.0
+ }
+}
