@@ -1965,15 +1965,7 @@ final class EagleMind {
         // over the tree's top to a point out past its staging point, then back over it toward the line-up point (so it comes
         // along its way in, a flight in then nearly straight), and round again
         Vec3 at = staging(lane, lineUp), way = lane.way();
-        if (e.getY() < at.y - 2.0 && !clearRun(e.position(), at)) {
-            // under the tree's top with the tree in the way (home low with a hare, off its kill): out away from the tree,
-            // climbing, till it is up over it
-            Vec3 flat = new Vec3(e.getX() - e.nest.getX() - 0.5, 0.0, e.getZ() - e.nest.getZ() - 0.5);
-            Vec3 off = flat.lengthSqr() > 1.0E-4 ? flat.normalize() : way;
-            e.flight.steer(new Vec3(e.getX() + off.x * 8.0, at.y, e.getZ() + off.z * 8.0), HOME_CRUISE, 4.0);
-            bank(MartialEagleEntity.GLIDE_FAST);
-            return;
-        }
+        // (BUGS 539: waiting low under the tree's top, this circle can steer through the trunk; two fixes failed, left open)
         Vec3 out = at.add(way.scale(STAGING_RUN));
         double toOut = Math.hypot(e.getX() - out.x, e.getZ() - out.z), toAt = Math.hypot(e.getX() - at.x, e.getZ() - at.z);
         if (inbound ? toAt < 2.0 : toOut < 3.0) {

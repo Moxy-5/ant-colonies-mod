@@ -811,7 +811,8 @@ public class EagleNestTests {
                 he.killForTests(hare);
             }
             for (MartialEagleEntity e : List.of(she, he)) {
-                boolean nearPerch = e.perchForTests() != null && e.position().distanceTo(Vec3.atCenterOf(e.perchForTests())) < 3.5;
+                // (a flight down to a perch lets leaves through in its last 3 blocks, then its 1.1-block settle: 4.5 off it)
+                boolean nearPerch = e.perchForTests() != null && e.position().distanceTo(Vec3.atCenterOf(e.perchForTests())) < 4.5;
                 if (bad[0].isEmpty() && e.airborne() && inBlock(e) && !nearPerch) {
                     bad[0] = "in a block at t" + t + " (" + blocksIn(e) + "): " + e.about() + ", nest " + nest.toShortString();
                 }
