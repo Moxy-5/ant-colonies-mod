@@ -42,10 +42,10 @@ HIND_BULK     = 1.22   # King Baboon signature chunky Pair IV hind legs (+22%)
 LEG_SPLAY     = 1.00   # overall legspan width scale (1.00 = 32.0 px = 1.00 block)
 KNEE_ARCH     = 1.00   # leg knee arch height scale (1.00 = bold arched tarantula stance)
 BODY_LIFT     = 0.00   # vertical body clearance offset (px)
-SHOW_SETAE    = 0      # 0 = clean solid sculpture (user ask while finalizing Stage 3); 1 = setae hair combs
-WORKSHOP_LOOK = "plain"
+SHOW_SETAE    = 1      # 1 = approved Crossed-V Spikes setae hair combs (+69 boxes); 0 = clean solid sculpture
+WORKSHOP_LOOK = "rich" # "rich" = Stage 4 mottled King Baboon pixel art; "plain" = Stage 3 clay
 
-TEXELS = 2.0
+TEXELS = 2.5
 
 WORKSHOP_SHAPE = [
     ("ABDOMEN_PLUMP", "Abdomen plumpness",           0.84, 1.18, 0.02),
@@ -239,9 +239,6 @@ def _radial_limb_3(prefix, s, parent, hip, foot_xz, knee_frac, knee_y, ankle_fra
         # Distal pale-tan knee/patella joint collar (seals knee cleanly on bend!)
         _box_along_x(s, fx0 + L1 * 0.78, fx0 + L1 + rf * 0.58, hy - rf * 0.86, hy + rf * 0.94, hz - rf * 0.84, hz + rf * 0.84, "leg_band"),
     ]
-    if SHOW_SETAE:
-        fem_cubes.append(_hair_comb_x(s, fx0 + 1.20, fx0 + L1 * 0.95, hy + rf * 0.96, hy + rf * 1.90, hz,
-                                      part="hair_leg", seed=leg_idx * 17 + (3 if s > 0 else 9)))
 
     # --- Tibia (strong arching shaft + muscular Pair IV drumstick swell + pale ankle band) ---
     rt = r_tibia
@@ -257,10 +254,6 @@ def _radial_limb_3(prefix, s, parent, hip, foot_xz, knee_frac, knee_y, ankle_fra
     else:
         tib_cubes.append(_box_along_x(s, tx0 + L2 * 0.12, tx0 + L2 * 0.72, hy + rt * 0.84, hy + rt * 1.10,
                                       hz - rt * 0.55, hz + rt * 0.55, "leg_femur_top"))
-    if SHOW_SETAE:
-        h_top = rt * (1.16 if drumstick else 0.96)
-        tib_cubes.append(_hair_comb_x(s, tx0 + 0.25, tx0 + L2 * 0.96, hy + h_top, hy + h_top + 0.90, hz,
-                                      part="hair_leg", seed=leg_idx * 31 + (5 if s > 0 else 11)))
 
     # --- Tarsus / Metatarsus (upper rust metatarsus -> dark velvety tarsus -> grounded scopula pad) ---
     rm = r_tarsus
@@ -270,9 +263,6 @@ def _radial_limb_3(prefix, s, parent, hip, foot_xz, knee_frac, knee_y, ankle_fra
         _box_along_x(s, mx0 + L3 * 0.49, mx0 + L3 * 0.86, hy - r_tip * 0.92, hy + r_tip * 0.92, hz - r_tip * 0.90, hz + r_tip * 0.90, "leg_tarsus"),
         _box_along_x(s, mx0 + L3 * 0.78, mx0 + L3, hy - pad_ry, hy + pad_ry * 0.86, hz - r_tip * 1.00, hz + r_tip * 1.00, "leg_tarsus_pad"),
     ]
-    if SHOW_SETAE:
-        tar_cubes.append(_hair_comb_x(s, mx0 + 0.15, mx0 + L3 * 0.82, hy + rm * 0.82, hy + rm * 0.82 + 0.76, hz,
-                                      part="hair_leg", seed=leg_idx * 43 + (1 if s > 0 else 8)))
 
     return [
         {"name": f"{prefix}_femur",  "parent": parent,             "pivot": p_femur,  "rotation": r1_deg, "cubes": fem_cubes},
@@ -324,6 +314,82 @@ def _radial_pedipalp_2(prefix, s, parent, hip, tip_xz, knee_frac, knee_y, tip_y,
 # ---------------------------------------------------------------------------
 # Full Spider Builder (Stage 3 v7: Low-Slung Coxa-Under-Carapace Connection + 1.0b Open Stance)
 # ---------------------------------------------------------------------------
+def _add_crossed_v_setae(bones):
+    """Adds the user-approved Crossed-V Spikes (+69 boxes): paired +-40 deg angled hair combs on all
+    walking legs & pedipalps + 7 curved radial abdomen combs + chelicera whisker fringes (360-deg silhouette!)."""
+    seed = 10
+    for b in bones:
+        bn = b["name"]
+        if bn.startswith("leg_") or bn.startswith("pedipalp_"):
+            s = 1 if ("_l" in bn) else -1
+            extra = []
+            for c in b["cubes"]:
+                pt = c.get("_part", "")
+                if pt not in ("leg_femur", "leg_tibia", "leg_drumstick", "leg_meta", "palp_upper", "palp_lower"):
+                    continue
+                o, sz = c["origin"], c["size"]
+                x0, x1 = o[0], o[0] + sz[0]
+                y1 = o[1] + sz[1]
+                z0, z1 = o[2], o[2] + sz[2]
+                zc = (z0 + z1) * 0.5
+                h = 0.88 if pt in ("leg_femur", "leg_drumstick") else (0.76 if pt == "leg_tibia" else 0.62)
+                ins = 0.14
+                for side_z, tilt in ((-1, -40.0), (1, 40.0)):
+                    seed += 7
+                    zz = zc + side_z * (sz[2] * 0.34)
+                    lo = [x0 + 0.12, y1 - ins, zz - 0.02]
+                    hi = [x1 - 0.12, y1 + h,   zz + 0.02]
+                    piv = [(x0 + x1) * 0.5, y1 - ins, zz]
+                    hc = rot_cube(lo, hi, "hair_leg", rotation=[tilt, 0.0, 0.0], pivot=piv)
+                    hc["_texels"] = 6.0
+                    hc["_doubleSide"] = True
+                    hc["_hair_axis"] = "y"
+                    hc["_hair_dir"] = 1
+                    hc["_hair_faces"] = ("north", "south")
+                    hc["_hair_seed"] = seed
+                    hc["_hair_s"] = s
+                    extra.append(hc)
+            b["cubes"].extend(extra)
+        elif bn == "abdomen":
+            ab_arcs = (
+                ( 0.00, 10.15, 4.0, 11.6, 0.92,   0.0),
+                ( 2.35,  9.60, 3.8, 11.8, 0.90, -28.0),
+                (-2.35,  9.60, 3.8, 11.8, 0.90,  28.0),
+                ( 4.10,  8.00, 4.2, 11.4, 0.88, -56.0),
+                (-4.10,  8.00, 4.2, 11.4, 0.88,  56.0),
+                ( 4.60,  6.20, 4.8, 10.8, 0.84, -84.0),
+                (-4.60,  6.20, 4.8, 10.8, 0.84,  84.0),
+            )
+            for xc, yr, z0, z1, h, tz in ab_arcs:
+                seed += 11
+                lo = [xc - 0.02, yr - 0.15, z0]
+                hi = [xc + 0.02, yr + h,    z1]
+                piv = [xc, yr - 0.15, (z0 + z1) * 0.5]
+                hc = rot_cube(lo, hi, "hair_abdomen", rotation=[0.0, 0.0, tz], pivot=piv) if abs(tz) > 1e-4 else cube(lo, hi, "hair_abdomen")
+                hc["_texels"] = 6.0
+                hc["_doubleSide"] = True
+                hc["_hair_axis"] = "y"
+                hc["_hair_dir"] = 1
+                hc["_hair_faces"] = ("east", "west")
+                hc["_hair_seed"] = seed
+                hc["_hair_s"] = 1
+                b["cubes"].append(hc)
+        elif bn.startswith("chelicera_"):
+            s = 1 if "left" in bn else -1
+            cx = s * 0.96
+            seed += 5
+            hc = rot_cube([cx - 0.02, 3.05, -8.85], [cx + 0.02, 4.95, -8.15], "hair_jaw",
+                          rotation=[28.0, 0.0, 0.0], pivot=[cx, 4.2, -8.2])
+            hc["_texels"] = 6.0
+            hc["_doubleSide"] = True
+            hc["_hair_axis"] = "z"
+            hc["_hair_dir"] = -1
+            hc["_hair_faces"] = ("east", "west")
+            hc["_hair_seed"] = seed
+            hc["_hair_s"] = s
+            b["cubes"].append(hc)
+
+
 def build_bones():
     by = 4.65 + BODY_LIFT
     bones = [
@@ -343,15 +409,11 @@ def build_bones():
     _oval_slab_y(body_cubes, by - 0.18, by + 1.18, -2.25, 3.62, 4.05, "carapace", jitter=3)
     # Upper rounded carapace crown bevel
     _oval_slab_y(body_cubes, by + 1.02, by + 1.92, -2.35, 2.92, 3.45, "carapace_top", jitter=4)
-    # Sculpted anterior cephalic dome leading smoothly into eye brow
-    body_cubes.append(cube([-1.90, by + 1.76, -5.35], [1.90, by + 2.32, -2.30], "carapace_top"))
-    # Sculpted posterior thoracic lobe behind the fovea pit
-    body_cubes.append(cube([-1.72, by + 1.72, -1.05], [1.72, by + 2.20,  0.55], "carapace_top"))
-    # Recessed dark thoracic fovea dimple in the center of the carapace crown
-    body_cubes.append(cube([-0.92, by + 1.80, -2.35], [0.92, by + 2.00, -1.02], "fovea"))
-    # Lateral sculpted muscle lobes flanking the fovea
-    body_cubes.append(cube([ 0.96, by + 1.74, -2.48], [ 2.22, by + 2.18, -0.80], "carapace_top"))
-    body_cubes.append(cube([-2.22, by + 1.74, -2.48], [-0.96, by + 2.18, -0.80], "carapace_top"))
+    # Smooth unbroken domed carapace cap (eliminates the Stage 3 hollow fovea "bald spot";
+    # delicate thoracic fovea & radiating starburst grooves are painted cleanly onto the crown!)
+    _oval_slab_y(body_cubes, by + 1.68, by + 2.26, -2.55, 2.26, 2.92, "carapace_crown", jitter=5)
+    # Gentle sculpted anterior cephalic dome ridge flowing smoothly into the eye brow
+    body_cubes.append(cube([-1.46, by + 2.06, -5.22], [1.46, by + 2.38, -2.62], "carapace_crown"))
     # Front tapered cephalic forehead (brow roof overhanging chelicerae & pedipalp coxae)
     body_cubes.append(cube([-2.32, by - 0.15, -6.52], [2.32, by + 1.52, -5.10], "carapace"))
     # Narrow sculpted pedicel waist bridge connecting prosoma to abdomen
@@ -459,9 +521,9 @@ def build_bones():
     for ri, (z0, z1, dy, rx, ry, det, part) in enumerate(ab_rings):
         _smooth_ring_z(ab_cubes, z0, z1, ab_y + dy + ri * 0.004, rx * p, ry * p, part, detail=det, jitter=ri)
 
-    ab_cubes.append(cube([-2.30 * p, ab_y - 3.40 * p,  3.15 + z_sh], [2.30 * p, ab_y - 2.95 * p,  5.65 + z_sh], "sternum"))
-    ab_cubes.append(cube([-2.62 * p, ab_y - 3.62 * p,  5.75 + z_sh], [2.62 * p, ab_y - 3.12 * p,  8.55 + z_sh], "sternum_rim"))
-    ab_cubes.append(cube([-2.05 * p, ab_y - 3.30 * p,  8.65 + z_sh], [2.05 * p, ab_y - 2.85 * p, 10.85 + z_sh], "sternum"))
+    ab_cubes.append(cube([-2.30 * p, ab_y - 3.40 * p,  3.15 + z_sh], [2.30 * p, ab_y - 2.95 * p,  5.65 + z_sh], "abdomen_sternum"))
+    ab_cubes.append(cube([-2.62 * p, ab_y - 3.62 * p,  5.75 + z_sh], [2.62 * p, ab_y - 3.12 * p,  8.55 + z_sh], "abdomen_sternum_rim"))
+    ab_cubes.append(cube([-2.05 * p, ab_y - 3.30 * p,  8.65 + z_sh], [2.05 * p, ab_y - 2.85 * p, 10.85 + z_sh], "abdomen_sternum"))
 
     bones.append({
         "name": "abdomen", "parent": "body",
@@ -509,44 +571,76 @@ def build_bones():
                 foot_y=0.0, leg_idx=idx, drumstick=drum,
             ))
 
+    if SHOW_SETAE:
+        _add_crossed_v_setae(bones)
+
     return bones
 
 
 # ---------------------------------------------------------------------------
-# Stage 3 Plain Clay Painter (Clean Region Contrast for Sculpture Review)
+# Palettes & Painters (Stage 3 Plain Clay + Stage 4 Rich Pixel-Art Coat)
 # ---------------------------------------------------------------------------
 PLAIN_COLORS = {
-    "carapace":      (166,  92,  55),  # warm golden cinnamon (#a65c37)
-    "carapace_top":  (184, 110,  68),  # sunlit terracotta crown
-    "carapace_side": (122,  62,  36),  # deeper carapace flank
-    "fovea":         ( 56,  28,  18),  # recessed thoracic fovea pit
-    "sternum":       ( 62,  36,  26),  # dark umber underside
-    "sternum_rim":   ( 82,  46,  32),  # layered ventral plate edge
-    "eye_ridge":     ( 58,  30,  20),  # dark brow tubercle
-    "eye_main":      ( 20,  14,  13),  # glossy obsidian eye
-    "eye_side":      ( 24,  16,  15),  # glossy obsidian eye
-    "chelicera":     ( 78,  38,  24),  # deep dark reddish-brown arching jaws
-    "chelicera_hi":  ( 98,  48,  30),  # rounded dorsal jaw ridge highlight
-    "chelicera_tip": ( 56,  26,  16),  # dark lower fang cuff
-    "fang_base":     ( 44,  22,  16),  # dark fang socket
-    "fang":          ( 20,  13,  11),  # obsidian curved scythe fangs
-    "abdomen":       (148,  68,  34),  # rich burnt rust-orange
-    "abdomen_top":   (164,  80,  42),  # sunlit rust-orange crown
-    "abdomen_base":  (108,  48,  26),  # darker waist & rear dome
-    "spinneret":     (118,  60,  36),  # warm brown spinnerets
-    "spinneret_tip": ( 84,  42,  24),  # darker tips
-    "palp_upper":    (152,  82,  46),  # cinnamon pedipalp upper
-    "palp_lower":    (132,  66,  34),  # rust pedipalp lower
-    "leg_coxa":      (118,  56,  30),  # darker coxa root (adds visual breathing space at carapace!)
-    "leg_femur":     (160,  82,  42),  # warm burnt cinnamon femur
-    "leg_femur_top": (176,  96,  52),  # sunlit dorsal muscle bevel
-    "leg_tibia":     (146,  72,  36),  # rich rust tibia
-    "leg_drumstick": (154,  74,  36),  # chunky Pair IV hind tibia drumstick
-    "leg_meta":      (124,  58,  28),  # deeper terracotta metatarsus
-    "leg_band":      (208, 146,  92),  # iconic pale sand/tan joint band
-    "leg_tarsus":    ( 56,  30,  20),  # dark umber tarsus shaft
-    "leg_tarsus_pad":( 42,  22,  15),  # dark velvety scopula foot pad
+    "carapace":            (166,  92,  55),  # warm golden cinnamon (#a65c37)
+    "carapace_top":        (184, 110,  68),  # sunlit terracotta crown
+    "carapace_crown":      (188, 114,  72),  # smooth unbroken carapace dome
+    "carapace_side":       (122,  62,  36),  # deeper carapace flank / pedicel
+    "sternum":             ( 62,  36,  26),  # dark umber underside
+    "sternum_rim":         ( 82,  46,  32),  # layered ventral plate edge
+    "abdomen_sternum":     ( 64,  34,  24),  # dark umber ventral abdomen plate
+    "abdomen_sternum_rim": ( 76,  42,  28),  # ventral abdomen sternite rib
+    "eye_ridge":           ( 58,  30,  20),  # dark brow tubercle
+    "eye_main":            ( 20,  14,  13),  # glossy obsidian eye
+    "eye_side":            ( 24,  16,  15),  # glossy obsidian eye
+    "chelicera":           ( 78,  38,  24),  # deep dark reddish-brown arching jaws
+    "chelicera_hi":        ( 98,  48,  30),  # rounded dorsal jaw ridge highlight
+    "chelicera_tip":       ( 56,  26,  16),  # dark lower fang cuff
+    "fang_base":           ( 44,  22,  16),  # dark fang socket
+    "fang":                ( 20,  13,  11),  # obsidian curved scythe fangs
+    "abdomen":             (148,  68,  34),  # rich burnt rust-orange
+    "abdomen_top":         (164,  80,  42),  # sunlit rust-orange crown
+    "abdomen_base":        (108,  48,  26),  # darker waist & rear dome
+    "spinneret":           (118,  60,  36),  # warm brown spinnerets
+    "spinneret_tip":       ( 84,  42,  24),  # darker tips
+    "palp_upper":          (152,  82,  46),  # cinnamon pedipalp upper
+    "palp_lower":          (132,  66,  34),  # rust pedipalp lower
+    "leg_coxa":            (118,  56,  30),  # darker coxa root
+    "leg_femur":           (160,  82,  42),  # warm burnt cinnamon femur
+    "leg_femur_top":       (176,  96,  52),  # sunlit dorsal muscle bevel
+    "leg_tibia":           (146,  72,  36),  # rich rust tibia
+    "leg_drumstick":       (154,  74,  36),  # chunky Pair IV hind tibia drumstick
+    "leg_meta":            (124,  58,  28),  # deeper terracotta metatarsus
+    "leg_band":            (208, 146,  92),  # iconic pale sand/tan joint band
+    "leg_tarsus":          ( 56,  30,  20),  # dark umber tarsus shaft
+    "leg_tarsus_pad":      ( 42,  22,  15),  # dark velvety scopula foot pad
 }
+
+# Reference Palette Swatches (King Baboon Tarantula — Pelinobius muticus)
+C_SAND_HI  = (228, 170, 114)  # bright pale sand/tan highlight & joint flecks
+C_TAN_BAND = (202, 134,  80)  # iconic pale-tan knee/ankle band
+C_CINNAMON = (176,  98,  52)  # sunlit golden-cinnamon carapace & leg ridges
+C_RUST_HI  = (168,  76,  34)  # bright burnt rust-orange dapple
+C_RUST     = (146,  62,  28)  # rich King Baboon rust-orange coat
+C_TERRACOT = (112,  44,  22)  # deep warm terracotta mid-dark mottling
+C_UMBER    = ( 74,  34,  21)  # dark umber chevron striping, striae & jaws
+C_ESPRESSO = ( 44,  21,  15)  # deep crevice shadow, tarsal boots & sternum
+C_OBSIDIAN = ( 19,  12,  11)  # glossy black eyes & curved scythe fangs
+
+
+def _clamp_rgb(col):
+    return (
+        max(0, min(255, int(round(col[0])))),
+        max(0, min(255, int(round(col[1])))),
+        max(0, min(255, int(round(col[2])))),
+    )
+
+
+def _pix_noise(x, y, z, scale=2.5, seed=0):
+    """Crisp blocky pixel-art hash on a discrete texel grid."""
+    ix = math.floor(x * scale) + seed * 31
+    iy = math.floor(y * scale) + seed * 17
+    iz = math.floor(z * scale) + seed * 13
+    return hash3(ix, iy, iz)
 
 
 def _paint_hair_comb(box, face, x, y, z):
@@ -555,52 +649,357 @@ def _paint_hair_comb(box, face, x, y, z):
         return (0, 0, 0, 0)
     o, sz = box["origin"], box["size"]
     ct = box.get("_texels", 6.0)
-    len_px = sz[0] if face in ("north", "south") else sz[2]
-    u_len = ((x - o[0]) if face in ("north", "south") else (z - o[2])) / max(len_px, 1e-4)
-    v_raw = (y - o[1]) / max(sz[1], 1e-4)
-    v_out = v_raw if box.get("_hair_dir", 1) > 0 else (1.0 - v_raw)
-    w_tex = max(1, round(len_px * ct))
-    h_tex = max(1, round(sz[1] * ct))
-    ix = max(0, min(w_tex - 1, int(u_len * w_tex)))
+    axis = box.get("_hair_axis", "y")
+    hdir = box.get("_hair_dir", 1)
+    s_dir = box.get("_hair_s", 1)
+    if axis == "y":
+        len_px = sz[0] if face in ("north", "south") else sz[2]
+        out_px = sz[1]
+        u_raw = ((x - o[0]) if face in ("north", "south") else (z - o[2])) / max(len_px, 1e-4)
+        v_raw = (y - o[1]) / max(out_px, 1e-4)
+    else:  # axis == "z" (chelicera whiskers)
+        len_px = sz[1]
+        out_px = sz[2]
+        u_raw = (y - o[1]) / max(len_px, 1e-4)
+        v_raw = (z - o[2]) / max(out_px, 1e-4)
+    v_out = v_raw if hdir > 0 else (1.0 - v_raw)
+    w_tex = max(2, round(len_px * ct))
+    h_tex = max(2, round(out_px * ct))
+    ix = max(0, min(w_tex - 1, int(u_raw * w_tex)))
     iy = max(0, min(h_tex - 1, int(v_out * h_tex)))
     seed = box.get("_hair_seed", 1)
-    s_dir = box.get("_hair_s", 1)
-    step = (1 if s_dir > 0 else -1) if iy >= max(2, h_tex // 2) else 0
+    lean_sign = s_dir if face in ("north", "south") else 1
+    step = (1 if lean_sign > 0 else -1) if iy >= max(2, h_tex // 2) else 0
     root_ix = ix - step
     if root_ix < 0 or root_ix >= w_tex:
         return (0, 0, 0, 0)
     grp, sub = root_ix // 3, root_ix % 3
     h1 = hash3(grp * 11 + seed, seed * 7, 19)
     h2 = hash3(grp * 17 + seed, seed * 5, 37)
-    if h1 < 0.12 or sub != (0 if h2 < 0.55 else 1):
+    if h1 < 0.10 or sub != (0 if h2 < 0.50 else 1):
         return (0, 0, 0, 0)
-    max_iy = max(1, int(round((0.55 + 0.45 * ((h1 - 0.12) / 0.88)) * (h_tex - 1))))
+    max_iy = max(1, int(round((0.50 + 0.50 * ((h1 - 0.10) / 0.90)) * (h_tex - 1))))
     if iy > max_iy:
         return (0, 0, 0, 0)
     t = iy / max(max_iy, 1)
-    col = mix((145, 64, 30), (232, 174, 114), t ** 0.85)
-    k = 0.92 + 0.16 * h2
+    col = mix(C_RUST, C_SAND_HI, t ** 0.85)
+    k = 0.92 + 0.15 * h2
     return (max(0, min(255, int(col[0] * k))), max(0, min(255, int(col[1] * k))), max(0, min(255, int(col[2] * k))), 255)
 
 
-def paint_spider(box, face, x, y, z):
-    part = box.get("_part", "carapace")
-    if part.startswith("hair_"):
-        return _paint_hair_comb(box, face, x, y, z)
-    base = PLAIN_COLORS.get(part, (150, 80, 45))
-    if part in ("eye_main", "eye_side") and face == "north":
+def _paint_eye(box, face, x, y, z, part):
+    base = (16, 11, 11) if part == "eye_main" else (21, 14, 14)
+    if face == "north":
         o, sz = box["origin"], box["size"]
         u = (x - o[0]) / max(sz[0], 1e-4)
         v = (o[1] + sz[1] - y) / max(sz[1], 1e-4)
-        if 0.16 <= u <= 0.46 and 0.14 <= v <= 0.46:
-            return (244, 248, 255)
-        if 0.56 <= u <= 0.72 and 0.62 <= v <= 0.78:
-            return (110, 122, 138)
+        # Crisp upper-left glossy white specular catchlight
+        if 0.14 <= u <= 0.46 and 0.12 <= v <= 0.44:
+            return (248, 251, 255)
+        # Subtle secondary cool slate bounce glint on lower-right
+        if 0.56 <= u <= 0.78 and 0.62 <= v <= 0.82:
+            return (96, 108, 126)
+        # Glossy obsidian rim gradient
+        if (u - 0.5) ** 2 + (v - 0.5) ** 2 > 0.20:
+            return (36, 26, 26)
         return base
+    if face == "up":
+        return (44, 34, 34)
+    return (28, 20, 20)
+
+
+def paint_spider_plain(box, face, x, y, z):
+    part = box.get("_part", "carapace")
+    if part.startswith("hair_"):
+        return _paint_hair_comb(box, face, x, y, z)
+    if part in ("eye_main", "eye_side"):
+        return _paint_eye(box, face, x, y, z, part)
+    base = PLAIN_COLORS.get(part, (150, 80, 45))
     n = (hash3(int(x * 3.0), int(y * 3.0), int(z * 3.0)) - 0.5) * 0.07
     face_k = {"up": 1.07, "down": 0.78, "north": 1.02, "south": 0.94, "east": 0.97, "west": 0.97}.get(face, 1.0)
     k = max(0.65, min(1.18, face_k + n))
     return tuple(max(0, min(255, round(c * k))) for c in base)
+
+
+def paint_spider_rich(box, face, x, y, z):
+    """Stage 4 rich hand-crafted Minecraft pixel-art paint matching Pelinobius muticus reference sheet."""
+    part = box.get("_part", "carapace")
+    if part.startswith("hair_"):
+        return _paint_hair_comb(box, face, x, y, z)
+    if part in ("eye_main", "eye_side"):
+        return _paint_eye(box, face, x, y, z, part)
+
+    o, sz = box["origin"], box["size"]
+    cx = o[0] + sz[0] * 0.5
+    # Proximal-to-distal 0..1 coordinate along X for symmetric left (+X) & right (-X) limbs
+    u_along = ((x - o[0]) / max(sz[0], 1e-4)) if cx >= 0 else ((o[0] + sz[0] - x) / max(sz[0], 1e-4))
+    v_y = (y - o[1]) / max(sz[1], 1e-4)
+    w_z = (z - o[2]) / max(sz[2], 1e-4)
+
+    # Calmer, cohesive hand-painted Minecraft pixel grain (rich clustered patches, zero noisy TV static!)
+    nf = _pix_noise(x, y, z, scale=TEXELS, seed=1)
+    nc = _pix_noise(x, y, z, scale=TEXELS * 0.48, seed=2)
+    mottle = 0.42 * nf + 0.58 * nc
+
+    # Directional shading bias (gentle — WebGL/Minecraft also shade normals)
+    f_bias = {"up": 1.06, "down": 0.82, "north": 1.01, "south": 0.95, "east": 0.97, "west": 0.97}.get(face, 1.0)
+
+    # ------------------------------------------------------------------
+    # 1. ABDOMEN: Bold Dark-Umber Herringbone Chevrons + Cohesive Terracotta Mosaic
+    # ------------------------------------------------------------------
+    if part in ("abdomen", "abdomen_top", "abdomen_base"):
+        gx = math.floor(x * TEXELS) / TEXELS
+        gy = math.floor(y * TEXELS) / TEXELS
+        gz = math.floor(z * TEXELS) / TEXELS
+        ax = abs(gx)
+
+        # Normalized vertical dome height (abdomen spans roughly y=2.7..11.0)
+        h_norm = max(0.0, min(1.0, (gy - 2.9) / 7.8))
+
+        # Bold dark-umber dorsal centerline stripe widening organically at each chevron node
+        center_w = 0.88 + 0.40 * math.sin((gz - 2.2) * 2.55)
+        is_spine = (ax < center_w) and (h_norm > 0.30) and (2.6 <= gz <= 13.0)
+
+        # 5-6 sweeping dark-umber herringbone chevron stripes curving backward across dome & flanks
+        chev_phase = (gz - 2.10 - 0.38 * ax) * 2.55
+        chev_wave = math.sin(chev_phase)
+        band_thresh = 0.32 + (nc - 0.5) * 0.24
+        is_chevron = (chev_wave > band_thresh) and (h_norm > 0.18) and (2.5 <= gz <= 13.4)
+
+        # Cohesive rich terracotta / burnt-rust mosaic base (matches Abdomen Texture Close-Up!)
+        if mottle < 0.28:
+            col = C_TERRACOT
+        elif mottle < 0.68:
+            col = C_RUST
+        elif mottle < 0.90:
+            col = C_RUST_HI
+        else:
+            col = C_CINNAMON
+
+        # Apply bold dark-umber herringbone chevrons & dorsal spine stripe
+        if is_spine or is_chevron:
+            dark_t = 0.82 if (is_spine and is_chevron) else 0.70
+            col = mix(col, C_ESPRESSO if nc < 0.42 else C_UMBER, dark_t)
+            if nf > 0.92:
+                col = mix(col, C_TERRACOT, 0.35)
+        else:
+            # Subtle sunlit warm-cinnamon flecks along the upper crown between stripes
+            if h_norm > 0.68 and mottle > 0.72:
+                col = mix(col, C_CINNAMON, 0.48)
+
+        # Smooth ventral shading toward warm dark chocolate-umber belly
+        if h_norm < 0.34:
+            belly_t = (0.34 - h_norm) / 0.34
+            col = mix(col, C_UMBER if nc > 0.35 else C_ESPRESSO, belly_t * 0.78)
+        if part == "abdomen_base":
+            col = mix(col, C_UMBER, 0.26)
+
+        return _clamp_rgb(shade(col, f_bias * (0.95 + 0.10 * nf)))
+
+    # Ventral abdomen segmented sternite plates (warm readable dark-brown plates matching Bottom View!)
+    if part in ("abdomen_sternum", "abdomen_sternum_rim"):
+        gz = math.floor(z * TEXELS) / TEXELS
+        ax = abs(math.floor(x * TEXELS) / TEXELS)
+        seg_crease = abs(((gz - 2.6) * 0.68) % 1.0 - 0.5) > 0.40
+        center_seam = ax < 0.35
+        if seg_crease:
+            col = C_ESPRESSO
+        elif part == "abdomen_sternum_rim" or not center_seam:
+            col = mix(C_UMBER, C_TERRACOT, 0.24 if mottle > 0.45 else 0.08)
+        else:
+            col = C_UMBER
+        return _clamp_rgb(shade(col, 0.94 + 0.12 * nf))
+
+    # ------------------------------------------------------------------
+    # 2. CARAPACE: Warm Golden-Rust Shield + Crisp Radiating Starburst Striae & Subtle Fovea
+    # ------------------------------------------------------------------
+    if part in ("carapace", "carapace_top", "carapace_crown", "carapace_side"):
+        gx = math.floor(x * TEXELS) / TEXELS
+        gz = math.floor(z * TEXELS) / TEXELS
+        ax = abs(gx)
+
+        # Cohesive warm golden-cinnamon & burnt-rust armored carapace (smooth, not speckled!)
+        if part == "carapace_crown":
+            col = C_CINNAMON if mottle > 0.38 else C_RUST_HI
+            if mottle > 0.84:
+                col = mix(col, C_TAN_BAND, 0.45)
+        elif part == "carapace_top":
+            col = C_CINNAMON if mottle > 0.58 else (C_RUST_HI if mottle > 0.22 else C_RUST)
+        elif part == "carapace_side":
+            col = C_TERRACOT if mottle > 0.42 else C_UMBER
+        else:
+            col = C_RUST_HI if mottle > 0.56 else (C_RUST if mottle > 0.24 else C_TERRACOT)
+
+        # Crisp painted thoracic fovea dimple + bold radiating starburst striae on top of carapace!
+        if part in ("carapace", "carapace_top", "carapace_crown") and face == "up":
+            fx_c, fz_c = 0.0, -2.05
+            dx_f = gx - fx_c
+            dz_f = gz - fz_c
+            # Tight organic dark-umber fovea dimple (natural tarantula pit, NO hollow hole!)
+            fovea_d = math.hypot(dx_f / 0.62, dz_f / 0.42)
+            if fovea_d < 1.0:
+                col = mix(col, C_ESPRESSO if fovea_d < 0.60 else C_UMBER, 0.84 * (1.0 - fovea_d * 0.32))
+
+            # 8 bold radiating dark-umber starburst grooves fanning cleanly toward the 4 leg pairs + brow V!
+            r_f = math.hypot(dx_f, dz_f)
+            if 0.58 < r_f < 3.60:
+                ang = math.degrees(math.atan2(dz_f, max(0.01, abs(dx_f))))
+                ray_angles = (-66.0, -40.0, -12.0, 20.0, 52.0)
+                min_diff = min(abs(ang - ra) for ra in ray_angles)
+                ray_width = max(5.2, 10.5 - r_f * 1.2)
+                if min_diff < ray_width:
+                    ray_t = (1.0 - min_diff / ray_width) * (0.76 if r_f < 2.8 else 0.52)
+                    col = mix(col, C_UMBER if r_f > 1.4 else C_ESPRESSO, ray_t)
+
+            # Subtle dark-terracotta sculpted rim shadow on outer shield perimeter + warm forehead crown
+            edge_r = math.hypot(gx / 3.50, (gz + 2.25) / 3.95)
+            if edge_r > 0.86:
+                col = mix(col, C_TERRACOT, 0.42)
+            if gz < -5.30 and ax < 2.0:
+                col = mix(col, C_CINNAMON, 0.35)
+
+        # Shadowed underside of the overhanging carapace lip (enhances coxa depth!)
+        if face == "down" and part == "carapace":
+            col = mix(col, C_ESPRESSO, 0.65)
+
+        return _clamp_rgb(shade(col, f_bias * (0.95 + 0.10 * nf)))
+
+    # Ventral sternum & recessed coxal channel (readable warm dark-umber with radiating coxal grooves)
+    if part in ("sternum", "sternum_rim"):
+        gz = math.floor(z * TEXELS) / TEXELS
+        ax = abs(math.floor(x * TEXELS) / TEXELS)
+        rib = abs(((gz + 5.2) * 0.58) % 1.0 - 0.5) > 0.40
+        if rib:
+            col = C_ESPRESSO
+        else:
+            col = mix(C_UMBER, C_TERRACOT, 0.20 if mottle > 0.50 else 0.04)
+        if ax < 0.42 and face == "down":
+            col = mix(col, C_ESPRESSO, 0.32)
+        return _clamp_rgb(shade(col, 0.94 + 0.12 * nf))
+
+    # ------------------------------------------------------------------
+    # 3. EYE BROW, CHELICERAE & OBSIDIAN FANGS
+    # ------------------------------------------------------------------
+    if part == "eye_ridge":
+        col = C_ESPRESSO if mottle < 0.55 else C_UMBER
+        if face == "up" and mottle > 0.74:
+            col = mix(col, C_TERRACOT, 0.30)
+        return _clamp_rgb(shade(col, f_bias * (0.94 + 0.12 * nf)))
+
+    if part in ("chelicera", "chelicera_hi", "chelicera_tip"):
+        # Vertical dark chitinous fluting/ribs matching the Chelicerae Close-Up!
+        gx = math.floor(x * TEXELS * 1.2)
+        flute = (gx % 2 == 0)
+        if part == "chelicera_hi":
+            col = mix(C_UMBER, C_TERRACOT, 0.55 if flute else 0.20)
+        elif part == "chelicera_tip":
+            col = C_ESPRESSO if mottle < 0.62 else C_UMBER
+        else:
+            col = C_UMBER if (flute or mottle > 0.48) else C_ESPRESSO
+            if face in ("north", "up") and mottle > 0.80:
+                col = mix(col, C_TERRACOT, 0.30)
+        if abs(x) < 0.38:
+            col = mix(col, C_ESPRESSO, 0.48)
+        return _clamp_rgb(shade(col, f_bias * (0.94 + 0.12 * nf)))
+
+    if part in ("fang_base", "fang"):
+        col = C_ESPRESSO if part == "fang_base" else C_OBSIDIAN
+        if part == "fang" and face in ("north", "east", "west") and 0.25 < v_y < 0.78 and nf > 0.58:
+            col = (56, 44, 44)
+        return _clamp_rgb(shade(col, 0.95 + 0.10 * nf))
+
+    # ------------------------------------------------------------------
+    # 4. SPINNERETS
+    # ------------------------------------------------------------------
+    if part in ("spinneret", "spinneret_tip"):
+        col = C_UMBER if part == "spinneret_tip" else (C_RUST if mottle > 0.45 else C_TERRACOT)
+        return _clamp_rgb(shade(col, f_bias * (0.94 + 0.10 * nf)))
+
+    # ------------------------------------------------------------------
+    # 5. WALKING LEGS & PEDIPALPS (Cohesive Burnt-Rust + Crisp Pale Joint Bands + AO Coxae!)
+    # ------------------------------------------------------------------
+    if part == "leg_coxa":
+        # Ambient occlusion: deeper shadowed dark-umber tucked under carapace, warming outward to terracotta!
+        ao_t = max(0.0, min(1.0, u_along))
+        base = mix(C_ESPRESSO, C_TERRACOT, ao_t * 0.88)
+        col = mix(base, C_UMBER, 0.30 if mottle < 0.45 else 0.08)
+        if face == "up" and ao_t > 0.55 and mottle > 0.60:
+            col = mix(col, C_RUST, 0.32)
+        return _clamp_rgb(shade(col, f_bias * (0.94 + 0.10 * nf)))
+
+    if part == "leg_band":
+        # Iconic King Baboon pale golden-sand knee & ankle ring bands!
+        if u_along > 0.82:
+            col = C_UMBER if nf < 0.78 else C_TERRACOT
+        elif u_along < 0.14:
+            col = mix(C_CINNAMON, C_TAN_BAND, 0.60)
+        else:
+            col = C_SAND_HI if (mottle > 0.66 or (face == "up" and mottle > 0.42)) else C_TAN_BAND
+            if mottle < 0.18:
+                col = mix(col, C_CINNAMON, 0.35)
+        return _clamp_rgb(shade(col, f_bias * (0.95 + 0.10 * nf)))
+
+    if part in ("leg_femur", "leg_femur_top", "leg_tibia", "leg_drumstick", "palp_upper", "palp_lower"):
+        # Calmer cohesive burnt-rust & terracotta coat so pale knee/ankle bands & dark creases POP!
+        if part == "leg_femur_top":
+            col = C_CINNAMON if mottle > 0.36 else C_RUST_HI
+            if mottle > 0.82:
+                col = mix(col, C_TAN_BAND, 0.42)
+        elif part == "leg_drumstick":
+            col = C_RUST_HI if mottle > 0.72 else (C_RUST if mottle > 0.34 else C_TERRACOT)
+            if face in ("north", "south") and (0.26 < v_y < 0.74) and nc < 0.46:
+                col = mix(col, C_UMBER, 0.48)
+        elif part in ("leg_femur", "palp_upper"):
+            col = C_RUST_HI if mottle > 0.46 else (C_RUST if mottle > 0.20 else C_TERRACOT)
+            if mottle > 0.84:
+                col = mix(col, C_CINNAMON, 0.55)
+        else:
+            col = C_RUST_HI if mottle > 0.62 else (C_RUST if mottle > 0.28 else C_TERRACOT)
+
+        # Cohesive sunlit longitudinal dorsal highlight stripe along top of leg segments
+        if face == "up" and 0.30 <= w_z <= 0.70:
+            col = mix(col, C_CINNAMON, 0.45)
+
+        # Subtle dark-umber organic flank mottling
+        if face in ("north", "south") and nc < 0.20:
+            col = mix(col, C_UMBER, 0.42)
+
+        # Crisp dark-umber proximal & distal joint crease rings
+        if u_along < 0.13:
+            col = mix(col, C_UMBER, 0.52)
+        elif u_along > 0.88:
+            col = mix(col, C_UMBER, 0.36)
+
+        if face == "down":
+            col = mix(col, C_ESPRESSO, 0.38)
+
+        return _clamp_rgb(shade(col, f_bias * (0.95 + 0.10 * nf)))
+
+    if part == "leg_meta":
+        col = C_RUST if mottle > 0.58 else (C_TERRACOT if mottle > 0.22 else C_UMBER)
+        if u_along > 0.65:
+            col = mix(col, C_UMBER, (u_along - 0.65) / 0.35 * 0.68)
+        if face == "up" and u_along < 0.52 and mottle > 0.65:
+            col = mix(col, C_CINNAMON, 0.32)
+        if face == "down":
+            col = mix(col, C_ESPRESSO, 0.40)
+        return _clamp_rgb(shade(col, f_bias * (0.95 + 0.10 * nf)))
+
+    if part in ("leg_tarsus", "leg_tarsus_pad"):
+        col = C_ESPRESSO if part == "leg_tarsus_pad" else (C_UMBER if (u_along < 0.36 and mottle > 0.50) else C_ESPRESSO)
+        if part == "leg_tarsus_pad" and (u_along > 0.62 or face == "down"):
+            col = mix(col, C_OBSIDIAN, 0.55)
+        return _clamp_rgb(shade(col, f_bias * (0.94 + 0.10 * nf)))
+
+    # Fallback
+    base = PLAIN_COLORS.get(part, C_RUST)
+    return _clamp_rgb(shade(base, f_bias * (0.95 + 0.10 * nf)))
+
+
+def paint_spider(box, face, x, y, z):
+    if WORKSHOP_LOOK == "plain":
+        return paint_spider_plain(box, face, x, y, z)
+    return paint_spider_rich(box, face, x, y, z)
 
 
 def world_bounds(bones, include_hair=False):
@@ -665,7 +1064,7 @@ def main():
     total_boxes = sum(len(b.get("cubes", [])) for b in bones)
     ab_boxes = len(next(b["cubes"] for b in bones if b["name"] == "abdomen"))
     w_px, h_px, l_px = mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]
-    print("King Baboon Tarantula — Stage 3 v5 Solid Sculpture (Fur Off):")
+    print(f"King Baboon Tarantula — Stage 4 v8 ({WORKSHOP_LOOK}, setae={'on' if SHOW_SETAE else 'off'}):")
     print(f"  Bones: {len(bones)}, Boxes: {total_boxes} (Abdomen alone: {ab_boxes} boxes), Face clashes: {len(clashes)}")
     if clashes:
         for cl in clashes[:12]:
