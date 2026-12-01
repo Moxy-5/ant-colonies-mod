@@ -1,0 +1,56 @@
+{
+ "about": "The helmeted guineafowl's body plan (tools/body_plan.py explains every part): a draft, the bird is not in the game yet (its game files in drafts/savanna, written by python tools/helmeted_guineafowl_models.py game). Read by tools/clip_check.py and tools/body_plan.py.",
+ "model": "helmeted_guineafowl",
+ "family": "flier",
+ "root": "root",
+ "forebody": "body",
+ "chain": ["head", "neck_upper", "neck_lower", "body", "tail"],
+ "legs": {
+  "l1": ["thigh_left", "shank_left", "foot_left"],
+  "r1": ["thigh_right", "shank_right", "foot_right"]
+ },
+ "wings": {
+  "l": ["wing_left", "wing_left_tip"],
+  "r": ["wing_right", "wing_right_tip"]
+ },
+ "head": {
+  "bone": "head",
+  "jaws": ["jaw"],
+  "lids": ["lid_upper_left", "lid_lower_left", "lid_upper_right", "lid_lower_right"]
+ },
+ "head_player": ["head", "jaw", "tongue", "lid_upper_left", "lid_lower_left", "lid_upper_right", "lid_lower_right"],
+ "bones": {
+  "root": "root",
+  "body": "body",
+  "tail": "tail",
+  "neck_lower": "neck_lower",
+  "neck_upper": "neck_upper",
+  "head": "head",
+  "jaw": "jaw",
+  "tongue": "tongue",
+  "lid_upper_left": "lid_upper_left",
+  "lid_upper_right": "lid_upper_right",
+  "lid_lower_left": "lid_lower_left",
+  "lid_lower_right": "lid_lower_right",
+  "wing_left": "wing_left",
+  "wing_left_tip": "wing_left_tip",
+  "thigh_left": "thigh_left",
+  "shank_left": "shank_left",
+  "foot_left": "foot_left",
+  "wing_right": "wing_right",
+  "wing_right_tip": "wing_right_tip",
+  "thigh_right": "thigh_right",
+  "shank_right": "shank_right",
+  "foot_right": "foot_right"
+ },
+ "checks": {
+  "about": "Offline checks for tools/clip_check.py. px: the bird drawn at its made size, 18 model px (1.125 blocks) beak to tail (my pick, the brief's). The blend is my pick until the bird has its Java. The lids lie open inside the head (hidden_at_rest).",
+  "px": 0.0625,
+  "blend": 4,
+  "feet_parts": ["foot"],
+  "body_bones": ["body"],
+  "hide_in": ["head"],
+  "hidden_at_rest": ["lid_upper_left", "lid_lower_left", "lid_upper_right", "lid_lower_right"],
+  "wing_tuck_ok": ["blink"]
+ }
+}

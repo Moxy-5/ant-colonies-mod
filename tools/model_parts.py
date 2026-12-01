@@ -286,14 +286,16 @@ def animations(clips):
     return {'format_version': '1.8.0', 'animations': clips}
 
 
-def write_assets(files, mod='savanna', faces=True):
-    """Writes {path inside the mod's assets: bytes or data for a JSON file} into the mod, saying each file.
+def write_assets(files, mod='savanna', faces=True, draft=False):
+    """Writes {path inside the mod's assets: bytes or data for a JSON file} into the mod, saying each file; draft=True
+    writes them into the mod's drafts folder instead (tools/mod_paths.py: a model not in the game yet, which every tool
+    reads as it would in the mod while the game never sees it).
 
     Every game model (a geo/ file) goes through game_faces here, so no animal can forget it (BUGS 245; the Animal Maker
     Engine step C, 2026-11-20): the game then draws each box's paint as the viewer does. faces=False keeps an animal's
     old faces until its in-game film matches its approved viewer version (tools/game_compare.py); say why beside it."""
     import mod_paths
-    root = mod_paths.assets(mod)
+    root = mod_paths.draft_assets(mod) if draft else mod_paths.assets(mod)
     for rel, data in files.items():
         if isinstance(data, dict) and 'minecraft:geometry' in data:
             if faces:

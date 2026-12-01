@@ -34,7 +34,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from model_parts import bird_beak, euler, face_clashes, hash3, paint_faces, png, rot_cube   # noqa: E402
+from model_parts import (animations, bird_beak, clip, euler, face_clashes, geo, hash3, paint_faces,  # noqa: E402
+                         png, rot_cube, write_assets)
 
 V = 1.0 / 3.0                 # one cube: a third of a model pixel
 TEXELS = 3                    # texture pixels a model pixel: one a cube
@@ -142,6 +143,14 @@ EYE = dict(j=(42, 44), k=(5, 7))                       # 3 by 3 cubes, set one c
 # black, in its top row and middle column, where the AI picture has its pale glint; the middle column also stays in
 # sight from three quarters, where the eye's front wall (it is set one cube in) hides the front column.
 GLINT = (44, 6)                                         # (j, k) of the white cube, the same on both sides
+# The eyelids (the user, 2026-11-30: "eye lids for blinking"): an upper and a lower lid to each eye, their own bones under
+# the head, of the pale blue skin round the eye. Open, each lies hidden inside the head just above or below the eye (the
+# eye is set one cube in, so a lid as thick as that fits in the head's own cubes there); the blink slides them over the
+# eye until they meet. The lower lid is the bigger one (two of the eye's three rows, the upper one row), as in real birds,
+# which close the eye mostly with the lower lid; the head's rounded top also leaves room for only one row above the eye
+# at its front.
+LID_ROWS = dict(upper=1, lower=2)       # the eye's rows (cubes) each lid covers when shut: together the eye's three
+LID_GAP = 0.005                         # px each lid stands in from the head's faces, so no two faces share a plane
 # The beak (cube_beak below): Neon's curved eagle-style beak with a fowl's numbers (short, deep, a small hook), filled
 # with the head's own cubes, a third of a pixel each, so it is built like the rest of the head: a fleshy base with
 # nostril slits, the coral beak curving down to the hook, the lower beak its own bone (to open). Of four beaks tried on
@@ -371,6 +380,7 @@ def model(look=None):
                 MAT.pop((outer, j, k), None)
                 pit.add((outer, j, k))
                 MAT[(inner, j, k)] = "eye"
+    lids = eyelids(head)                                      # before the beak: the lids hide in the head's own cubes
     beak, low, jaw_pivot, tongue_pivot = cube_beak(zk(H["k"][0]), head)    # the beak on the face's front, of cubes
     for v, m in beak.items():
         head.add(v)
@@ -428,7 +438,7 @@ def model(look=None):
          "cubes": cubes(head) + fine_boxes(casque(head), "casque")},
         {"name": "jaw", "parent": "head", "pivot": [r3(v) for v in jaw_pivot], "cubes": cubes(set(low))},
         {"name": "tongue", "parent": "jaw", "pivot": [r3(v) for v in tongue_pivot], "cubes": []},   # for clips later
-    ]
+    ] + lids
     for side, s in (("left", 1), ("right", -1)):
         leg = shank if s > 0 else flip(shank)
         foot = pad if s > 0 else flip(pad)
@@ -442,6 +452,61 @@ def model(look=None):
              "cubes": cubes(foot) + (toes if s > 0 else [mirrored(t) for t in toes])},
         ]
     return bones
+
+
+# --- the eyelids (LID_ROWS above) ---------------------------------------------------------------------------------------
+def lid_move(which):
+    """How far a lid slides (px, up +) from open to shut: its rows and its gap, so the two lids meet exactly on the line
+    between the eye's rows."""
+    return (-1 if which == "upper" else 1) * (LID_ROWS[which] * V + LID_GAP)
+
+
+def eyelids(head):
+    """The four lid bones: each lid a box as wide and deep as the eye's hollow, lying open inside the head's cubes just
+    above (the upper) or below (the lower) the eye, a gap in from every face of them."""
+    g = LID_GAP
+    k0, k1 = EYE["k"]
+    rows = {"upper": (EYE["j"][1] + 1, EYE["j"][1] + LID_ROWS["upper"]),
+            "lower": (EYE["j"][0] - LID_ROWS["lower"], EYE["j"][0] - 1)}
+    out = []
+    for which, (j0, j1) in rows.items():
+        for j in range(j0, j1 + 1):
+            for k in range(k0, k1 + 1):
+                if (3, j, k) not in head:
+                    raise ValueError(f"the {which} lid would show while open: no head cube at (3, {j}, {k}) to hide it in")
+        lid = box(3 * V + g, 4 * V - g, j0 * V + g, (j1 + 1) * V - g, zk(k0) + g, zk(k1 + 1) - g, f"lid_{which}")
+        pivot = [r3(4 * V), r3((EYE["j"][0] + EYE["j"][1] + 1) / 2 * V), r3(zk((k0 + k1 + 1) / 2))]
+        for side, sign in (("left", 1), ("right", -1)):
+            out.append({"name": f"lid_{which}_{side}", "parent": "head", "pivot": [sign * pivot[0], pivot[1], pivot[2]],
+                        "cubes": [lid if sign > 0 else mirrored(lid)]})
+    return out
+
+
+# the blink: shut by this much (0 open, 1 shut) at these clip seconds: quick to shut (two ticks), held a tick, a little
+# slower to open (three ticks), as a real blink
+BLINK = [(0.0, 0.0), (0.05, 0.6), (0.10, 1.0), (0.15, 1.0), (0.20, 0.65), (0.25, 0.25), (0.30, 0.0)]
+
+
+def shut_at(t, keys=BLINK):
+    for (t0, a), (t1, b) in zip(keys, keys[1:]):
+        if t <= t1:
+            return a + (b - a) * max(0.0, (t - t0) / (t1 - t0))
+    return keys[-1][1]
+
+
+def lids_pose(f):
+    """Both eyes' lids shut by f (0 open, 1 shut)."""
+    return {f"lid_{which}_{side}": {"position": [0.0, lid_move(which) * f, 0.0]}
+            for which in ("upper", "lower") for side in ("left", "right")}
+
+
+def clips():
+    """The game clips (the workshop's animations stage): the blink so far."""
+    return {"blink": clip(BLINK[-1][0], lambda t: lids_pose(shut_at(t)), round(BLINK[-1][0] / 0.05), loop=False)}
+
+
+def WORKSHOP_CLIPS():
+    return clips()
 
 
 # --- the beak ------------------------------------------------------------------------------------------------------------
@@ -596,6 +661,7 @@ FACE = [(50, 94, 170), (72, 126, 208), (98, 150, 226), (128, 174, 238), (176, 20
 NAPE = [(46, 42, 54), (58, 52, 66)]
 EYE_BLACK = (18, 16, 22)
 EYE_WHITE = (236, 240, 246)                                        # the glint
+LID_RIM = FACE[0]                                                  # the lids' edges
 BEAK_C = [(122, 34, 30), (168, 52, 42), (206, 76, 60), (232, 104, 82), (248, 136, 110), (255, 170, 144)]   # deep .. pale
 CERE_C = [(176, 58, 48), (194, 68, 56), (212, 82, 66)]
 NOSTRIL = (64, 18, 20)
@@ -722,6 +788,13 @@ def paint_free(part, face, x, y, z, c):
         n = NORMAL[face]
         return casque_colour((math.floor((x - n[0] * F / 2) / F + 1e-6), math.floor((y - n[1] * F / 2) / F + 1e-6),
                               math.floor((z + HALF - n[2] * F / 2) / F + 1e-6)), face)
+    if part in ("lid_upper", "lid_lower"):
+        if face in ("up", "down", "north", "south"):
+            return LID_RIM                                        # the lid's edges, seen in the eye as it slides
+        row = math.floor((y - c["origin"][1]) / V)               # 0 the lid's bottom row
+        if part == "lid_lower" and row == round(c["size"][1] / V) - 1:
+            return LID_RIM                                        # the lower lid's rim, the line where the lids meet
+        return FACE[4] if hash3(int(z * 3 + 50), row, 7 if part == "lid_upper" else 3) < 0.7 else FACE[3]
     if part == "toe":
         return LEG[3] if face == "up" else (LEG[2] if h < 0.6 else LEG[1])
     if part == "toe_tip":
@@ -731,7 +804,8 @@ def paint_free(part, face, x, y, z, c):
 
 
 WORKSHOP_SHAPE = []
-WORKSHOP_PARTS = {"head": ["neck_upper", "head", "jaw", "tongue"],
+WORKSHOP_PARTS = {"head": ["neck_upper", "head", "jaw", "tongue"] + [f"lid_{w}_{s}" for w in ("upper", "lower")
+                                                                         for s in ("left", "right")],
                   "neck": ["neck_lower"], "body": ["body"], "tail": ["tail"],
                   "wings": ["wing_left", "wing_left_tip", "wing_right", "wing_right_tip"],
                   "legs": [f"{p}_{s}" for p in ("thigh", "shank", "foot") for s in ("left", "right")]}
@@ -742,7 +816,19 @@ def workshop_look():
     return bones, png(rows), w, h
 
 
+def export_draft():
+    """The bird's game files (model, texture, clips) into drafts/savanna (tools/mod_paths.py): the clip tools read them as
+    the game would, while the game never sees them (the guineafowl is not in the game yet)."""
+    bones, png_bytes, w, h = workshop_look()
+    write_assets({"geo/entity/helmeted_guineafowl.geo.json": geo("helmeted_guineafowl", bones, w, h, (1.4, 1.4, [0, 0.6, 0])),
+                  "textures/entity/helmeted_guineafowl.png": png_bytes,
+                  "animations/entity/helmeted_guineafowl.animation.json": animations(clips())}, mod="savanna", draft=True)
+
+
 if __name__ == "__main__":
+    if "game" in sys.argv[1:]:
+        export_draft()
+        sys.exit()
     bones = model()
     n = sum(len(b["cubes"]) for b in bones)
     _, _, w, h = paint_faces(bones, TEXELS, paint)
