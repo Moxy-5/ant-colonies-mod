@@ -390,6 +390,107 @@ def _add_crossed_v_setae(bones):
             b["cubes"].append(hc)
 
 
+def _build_macro_fang_a(s, fpiv):
+    """Variant A (Approved) — Macro Razor Scythe Fang: 10-segment tangent-continuous curved hypodermic
+    obsidian scythe (100% tucked backward +Z into the chelicera ventral furrow at rest!) + crimson
+    articular membrane socket."""
+    cx, fy0, fz0 = fpiv
+    n_segs, total_len = 10, 2.55
+    r_base, r_tip = 0.27, 0.055
+    th0_deg, th1_deg, inward_deg = 5.0, 52.0, 11.0
+    cubes = []
+
+    # Soft crimson-amber articular membrane hinge collar right at the chelicera socket
+    rc = r_base * 1.18
+    mc = rot_cube(
+        [cx - rc * 0.95, fy0 - rc * 0.78, fz0 - rc * 0.55],
+        [cx + rc * 0.95, fy0 + rc * 0.92, fz0 + rc * 0.72],
+        "fang_membrane", rotation=[th0_deg, 0.0, 0.0], pivot=[cx, fy0, fz0],
+    )
+    mc["_texels"] = 6.0
+    cubes.append(mc)
+
+    ds = total_len / n_segs
+    pts = [[cx, fy0, fz0]]
+    thetas, yaws = [], []
+    for i in range(n_segs):
+        u_mid = (i + 0.5) / n_segs
+        th = th0_deg + (th1_deg - th0_deg) * (u_mid ** 1.22)
+        yw = inward_deg * (u_mid ** 1.35)
+        thetas.append(th)
+        yaws.append(yw)
+        tr, yr = math.radians(th), math.radians(yw)
+        prev = pts[-1]
+        pts.append([
+            prev[0] - s * ds * math.cos(tr) * math.sin(yr),
+            prev[1] + ds * math.sin(tr),
+            prev[2] + ds * math.cos(tr) * math.cos(yr),
+        ])
+
+    for i in range(n_segs):
+        u_mid = (i + 0.5) / n_segs
+        p0, p1 = pts[i], pts[i + 1]
+        pm = [(p0[k] + p1[k]) * 0.5 for k in range(3)]
+        th, yw = thetas[i], yaws[i]
+        taper = (1.0 - u_mid) ** 0.78
+        if i == 0:
+            r_y, r_x = r_base * 1.06, r_base * 0.96
+        else:
+            r_y = r_tip + (r_base - r_tip) * taper
+            r_x = r_tip * 0.92 + (r_base * 0.78 - r_tip * 0.92) * ((1.0 - u_mid) ** 0.88)
+        hl = ds * 0.63
+        part = "fang_condyle" if i == 0 else ("fang_needle" if i >= n_segs - 2 else "fang_blade")
+        seg = rot_cube(
+            [pm[0] - r_x, pm[1] - r_y, pm[2] - hl],
+            [pm[0] + r_x, pm[1] + r_y, pm[2] + hl],
+            part, rotation=[round(th, 2), round(-s * yw, 2), 0.0],
+            pivot=[round(pm[0], 3), round(pm[1], 3), round(pm[2], 3)],
+        )
+        seg["_texels"] = 6.0
+        seg["_fang_u"] = u_mid
+        cubes.append(seg)
+    return cubes
+
+
+def _build_chelicera_furrow_a(s, fpiv):
+    """Recessed ventral fang furrow trough, glossy dark-amber cheliceral denticles (teeth), and
+    fiery red-orange oral scopula bristle cushions on the underside of each chelicera."""
+    cx, fy0, fz0 = fpiv
+    cubes = []
+    tr_c = rot_cube(
+        [cx - 0.44, fy0 + 0.24, fz0 + 0.05],
+        [cx + 0.44, fy0 + 0.62, fz0 + 2.05],
+        "furrow_trough", rotation=[24.0, 0.0, 0.0], pivot=[cx, fy0 + 0.42, fz0 + 1.05],
+    )
+    tr_c["_texels"] = 4.0
+    cubes.append(tr_c)
+
+    x_off = -s * 0.32
+    for ti in range(5):
+        u = (ti + 0.6) / 5.4
+        tz = fz0 + 0.35 + u * 1.65
+        ty = fy0 + 0.26 + u * 0.72
+        tw = 0.095
+        th = 0.14 if (ti % 2 == 0) else 0.11
+        tc = rot_cube(
+            [cx + x_off - tw, ty - th, tz - tw],
+            [cx + x_off + tw, ty + th * 0.5, tz + tw],
+            "furrow_tooth", rotation=[22.0, 0.0, 0.0], pivot=[cx + x_off, ty, tz],
+        )
+        tc["_texels"] = 6.0
+        cubes.append(tc)
+
+    for dz, dy, sz_y in ((0.45, 0.45, 0.32), (1.25, 0.78, 0.36)):
+        bc = rot_cube(
+            [cx - s * 0.56 - 0.12, fy0 + dy - sz_y * 0.5, fz0 + dz - 0.38],
+            [cx - s * 0.56 + 0.12, fy0 + dy + sz_y * 0.5, fz0 + dz + 0.38],
+            "oral_scopula", rotation=[24.0, 0.0, 0.0], pivot=[cx - s * 0.56, fy0 + dy, fz0 + dz],
+        )
+        bc["_texels"] = 5.0
+        cubes.append(bc)
+    return cubes
+
+
 def build_bones():
     by = 4.65 + BODY_LIFT
     bones = [
@@ -416,6 +517,9 @@ def build_bones():
     body_cubes.append(cube([-1.46, by + 2.06, -5.22], [1.46, by + 2.38, -2.62], "carapace_crown"))
     # Front tapered cephalic forehead (brow roof overhanging chelicerae & pedipalp coxae)
     body_cubes.append(cube([-2.32, by - 0.15, -6.52], [2.32, by + 1.52, -5.10], "carapace"))
+    # Hidden dark rust-crimson oral bristle fringe / labium tucked behind the chelicerae
+    # (invisible at rest; suddenly revealed between the unfolded fangs when the spider rears in threat!)
+    body_cubes.append(cube([-1.12, by - 1.12, -6.48], [1.12, by - 0.34, -5.42], "oral_fringe"))
     # Narrow sculpted pedicel waist bridge connecting prosoma to abdomen
     body_cubes.append(cube([-1.70, by - 0.42,  1.25], [1.70, by + 1.10,  2.42], "carapace_side"))
 
@@ -475,23 +579,19 @@ def build_bones():
                 [cx - hw, py - hr, pz - hl], [cx + hw, py + hr, pz + hl],
                 part, rotation=[round(th, 1), s * -4.0, 0.0], pivot=[cx, py, pz],
             ))
+        f_th0 = math.radians(92.0)
+        fy0 = arc_cy + arc_r * math.cos(f_th0) - 0.10   # ~3.23 (right at lower chelicera tip)
+        fz0 = arc_cz - arc_r * math.sin(f_th0) + 0.12   # ~-7.88 (tucked flush under lower lip)
+        fpiv = [round(cx, 3), round(fy0, 3), round(fz0, 3)]
+        # Add realistic ventral fang furrow trough, cheliceral teeth & fiery oral scopula to chelicera
+        chel_cubes.extend(_build_chelicera_furrow_a(s, fpiv))
         bones.append({
             "name": f"chelicera_{side}", "parent": "body",
             "pivot": cpiv, "rotation": [0.0, 0.0, 0.0], "cubes": chel_cubes,
         })
 
-        f_th0 = math.radians(96.0)
-        fy0 = arc_cy + arc_r * math.cos(f_th0)
-        fz0 = arc_cz - arc_r * math.sin(f_th0)
-        fpiv = [round(cx, 3), round(fy0 + 0.15, 3), round(fz0, 3)]
-        fang_cubes = [
-            rot_cube([cx - 0.34, fy0 - 0.42, fz0 - 0.34], [cx + 0.34, fy0 + 0.25, fz0 + 0.34],
-                     "fang_base", rotation=[10.0, 0.0, s * -6.0], pivot=[cx, fy0, fz0]),
-            rot_cube([cx - 0.24 - s * 0.04, fy0 - 0.96, fz0 - 0.22], [cx + 0.24 - s * 0.04, fy0 - 0.30, fz0 + 0.26],
-                     "fang", rotation=[-18.0, 0.0, s * -12.0], pivot=[cx, fy0 - 0.55, fz0 + 0.02]),
-            rot_cube([cx - 0.15 - s * 0.12, fy0 - 1.38, fz0 - 0.02], [cx + 0.15 - s * 0.12, fy0 - 0.84, fz0 + 0.30],
-                     "fang", rotation=[-36.0, 0.0, s * -20.0], pivot=[cx - s * 0.10, fy0 - 1.05, fz0 + 0.14]),
-        ]
+        # Approved Variant A: 10-segment Macro Razor Scythe Fang (100% tucked into furrow at rest!)
+        fang_cubes = _build_macro_fang_a(s, fpiv)
         bones.append({
             "name": f"fang_{side}", "parent": f"chelicera_{side}",
             "pivot": fpiv, "rotation": [0.0, 0.0, 0.0], "cubes": fang_cubes,
@@ -595,8 +695,14 @@ PLAIN_COLORS = {
     "chelicera":           ( 78,  38,  24),  # deep dark reddish-brown arching jaws
     "chelicera_hi":        ( 98,  48,  30),  # rounded dorsal jaw ridge highlight
     "chelicera_tip":       ( 56,  26,  16),  # dark lower fang cuff
-    "fang_base":           ( 44,  22,  16),  # dark fang socket
-    "fang":                ( 20,  13,  11),  # obsidian curved scythe fangs
+    "oral_fringe":         (132,  42,  24),  # deep rust-crimson hidden mouth fringe
+    "oral_scopula":        (172,  54,  24),  # fiery red-orange inner oral bristle cushion
+    "furrow_trough":       ( 38,  18,  14),  # dark shadowed ventral fang furrow
+    "furrow_tooth":        (108,  46,  26),  # glossy amber cheliceral denticle
+    "fang_membrane":       (118,  38,  28),  # crimson articular hinge collar
+    "fang_condyle":        ( 46,  16,  15),  # dark oxblood fang base
+    "fang_blade":          ( 16,  10,  11),  # mirror-obsidian curved scythe blade
+    "fang_needle":         ( 12,   9,  10),  # razor obsidian fang needle tip
     "abdomen":             (148,  68,  34),  # rich burnt rust-orange
     "abdomen_top":         (164,  80,  42),  # sunlit rust-orange crown
     "abdomen_base":        (108,  48,  26),  # darker waist & rear dome
@@ -902,11 +1008,51 @@ def paint_spider_rich(box, face, x, y, z):
             col = mix(col, C_ESPRESSO, 0.48)
         return _clamp_rgb(shade(col, f_bias * (0.94 + 0.12 * nf)))
 
-    if part in ("fang_base", "fang"):
-        col = C_ESPRESSO if part == "fang_base" else C_OBSIDIAN
-        if part == "fang" and face in ("north", "east", "west") and 0.25 < v_y < 0.78 and nf > 0.58:
-            col = (56, 44, 44)
-        return _clamp_rgb(shade(col, 0.95 + 0.10 * nf))
+    if part == "oral_fringe":
+        col = (146, 46, 26) if mottle > 0.45 else (106, 28, 18)
+        if face == "down" and mottle > 0.65:
+            col = (176, 62, 32)
+        return _clamp_rgb(shade(col, f_bias * (0.92 + 0.16 * nf)))
+
+    if part in ("fang_membrane", "furrow_trough", "furrow_tooth", "oral_scopula",
+                "fang_condyle", "fang_blade", "fang_needle"):
+        u_x = (x - o[0]) / max(sz[0], 1e-4)
+        n8 = hash3(math.floor(x * 8), math.floor(y * 8), math.floor(z * 8))
+        if part == "fang_membrane":
+            col = mix((96, 28, 22), (146, 52, 34), 0.35 + 0.55 * n8)
+            if face in ("north", "down"):
+                col = mix(col, (172, 72, 46), 0.32)
+            return _clamp_rgb(col)
+        if part == "furrow_trough":
+            return (34, 16, 13) if n8 < 0.6 else (48, 22, 17)
+        if part == "furrow_tooth":
+            col = (108, 46, 26) if v_y < 0.5 else (66, 26, 16)
+            if face in ("north", "down") and n8 > 0.55:
+                col = (158, 86, 52)
+            return col
+        if part == "oral_scopula":
+            col = (176, 56, 24) if n8 > 0.45 else (134, 36, 18)
+            if n8 > 0.82:
+                col = (212, 88, 38)
+            return col
+        # Main 10-segment macro scythe chitin (oxblood base -> mirror-obsidian blade + wet specular spine!)
+        u_f = box.get("_fang_u", 0.5)
+        if part == "fang_condyle" or u_f < 0.22:
+            base = mix((64, 20, 17), (22, 11, 12), min(1.0, u_f / 0.22))
+        else:
+            base = mix((20, 11, 12), (10, 8, 10), min(1.0, (u_f - 0.22) / 0.78))
+        if face == "down" and (0.36 <= u_x <= 0.64):
+            core = 0.44 <= u_x <= 0.56
+            if part == "fang_needle":
+                spec = (128, 126, 138) if core else (34, 30, 36)
+                t_s = 0.62 if core else 0.30
+            else:
+                spec = (176, 174, 188) if core else (62, 56, 66)
+                t_s = 0.84 if u_f > 0.14 else 0.42
+            base = mix(base, spec, t_s)
+        elif face in ("east", "west") and v_y < 0.24 and part != "fang_needle":
+            base = mix(base, (58, 52, 62), 0.45)
+        return _clamp_rgb(shade(base, 0.96 + 0.08 * n8))
 
     # ------------------------------------------------------------------
     # 4. SPINNERETS
@@ -1064,7 +1210,7 @@ def main():
     total_boxes = sum(len(b.get("cubes", [])) for b in bones)
     ab_boxes = len(next(b["cubes"] for b in bones if b["name"] == "abdomen"))
     w_px, h_px, l_px = mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]
-    print(f"King Baboon Tarantula — Stage 4 v8 ({WORKSHOP_LOOK}, setae={'on' if SHOW_SETAE else 'off'}):")
+    print(f"King Baboon Tarantula — Stage 5 v11 ({WORKSHOP_LOOK}, setae={'on' if SHOW_SETAE else 'off'}):")
     print(f"  Bones: {len(bones)}, Boxes: {total_boxes} (Abdomen alone: {ab_boxes} boxes), Face clashes: {len(clashes)}")
     if clashes:
         for cl in clashes[:12]:

@@ -1,0 +1,14 @@
+{
+ "note": "Stage 5 v10: 100% tucked orthognath switchblade fangs (2.45 px curved obsidian blades) + hidden rust-crimson oral fringe",
+ "date": "2026-12-01",
+ "boxes": 269,
+ "numbers": {
+  "ABDOMEN_PLUMP": 1.0,
+  "ABDOMEN_TILT": 4.0,
+  "HIND_BULK": 1.22,
+  "LEG_SPLAY": 1.0,
+  "KNEE_ARCH": 1.0,
+  "BODY_LIFT": 0.0,
+  "SHOW_SETAE": 1.0
+ }
+}

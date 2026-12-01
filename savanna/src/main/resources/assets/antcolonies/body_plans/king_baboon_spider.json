@@ -1,0 +1,238 @@
+{
+ "model": "king_baboon_spider",
+ "about": "King Baboon Tarantula (Pelinobius muticus) body plan \u2014 first spider & eight_legged animal (1.00 block legspan at MODEL_SCALE=0.50 -> px=0.03125 blocks/px). Read by tools/clip_check.py, tools/body_plan.py, and the game.",
+ "family": "eight_legged",
+ "root": "root",
+ "forebody": "body",
+ "head": {
+  "bone": "body",
+  "jaws": [
+   "chelicera_left",
+   "chelicera_right",
+   "fang_left",
+   "fang_right"
+  ],
+  "antennae": {
+   "left": [
+    "pedipalp_l1",
+    "pedipalp_l2"
+   ],
+   "right": [
+    "pedipalp_r1",
+    "pedipalp_r2"
+   ]
+  }
+ },
+ "chain": [
+  "body",
+  "abdomen"
+ ],
+ "legs": {
+  "l1": [
+   "leg_l1_femur",
+   "leg_l1_tibia",
+   "leg_l1_tarsus"
+  ],
+  "r1": [
+   "leg_r1_femur",
+   "leg_r1_tibia",
+   "leg_r1_tarsus"
+  ],
+  "l2": [
+   "leg_l2_femur",
+   "leg_l2_tibia",
+   "leg_l2_tarsus"
+  ],
+  "r2": [
+   "leg_r2_femur",
+   "leg_r2_tibia",
+   "leg_r2_tarsus"
+  ],
+  "l3": [
+   "leg_l3_femur",
+   "leg_l3_tibia",
+   "leg_l3_tarsus"
+  ],
+  "r3": [
+   "leg_r3_femur",
+   "leg_r3_tibia",
+   "leg_r3_tarsus"
+  ],
+  "l4": [
+   "leg_l4_femur",
+   "leg_l4_tibia",
+   "leg_l4_tarsus"
+  ],
+  "r4": [
+   "leg_r4_femur",
+   "leg_r4_tibia",
+   "leg_r4_tarsus"
+  ]
+ },
+ "bones": {
+  "root": "root",
+  "body": "body",
+  "chelicera_left": "chelicera_left",
+  "fang_left": "fang_left",
+  "chelicera_right": "chelicera_right",
+  "fang_right": "fang_right",
+  "abdomen": "abdomen",
+  "spinneret_left": "spinneret_left",
+  "spinneret_right": "spinneret_right",
+  "pedipalp_l1": "pedipalp_l1",
+  "pedipalp_l2": "pedipalp_l2",
+  "pedipalp_r1": "pedipalp_r1",
+  "pedipalp_r2": "pedipalp_r2",
+  "leg_l1_femur": "leg_l1_femur",
+  "leg_l1_tibia": "leg_l1_tibia",
+  "leg_l1_tarsus": "leg_l1_tarsus",
+  "leg_r1_femur": "leg_r1_femur",
+  "leg_r1_tibia": "leg_r1_tibia",
+  "leg_r1_tarsus": "leg_r1_tarsus",
+  "leg_l2_femur": "leg_l2_femur",
+  "leg_l2_tibia": "leg_l2_tibia",
+  "leg_l2_tarsus": "leg_l2_tarsus",
+  "leg_r2_femur": "leg_r2_femur",
+  "leg_r2_tibia": "leg_r2_tibia",
+  "leg_r2_tarsus": "leg_r2_tarsus",
+  "leg_l3_femur": "leg_l3_femur",
+  "leg_l3_tibia": "leg_l3_tibia",
+  "leg_l3_tarsus": "leg_l3_tarsus",
+  "leg_r3_femur": "leg_r3_femur",
+  "leg_r3_tibia": "leg_r3_tibia",
+  "leg_r3_tarsus": "leg_r3_tarsus",
+  "leg_l4_femur": "leg_l4_femur",
+  "leg_l4_tibia": "leg_l4_tibia",
+  "leg_l4_tarsus": "leg_l4_tarsus",
+  "leg_r4_femur": "leg_r4_femur",
+  "leg_r4_tibia": "leg_r4_tibia",
+  "leg_r4_tarsus": "leg_r4_tarsus"
+ },
+ "checks": {
+  "about": "Offline checks for tools/clip_check.py (MODEL_SCALE=0.50 -> px=0.03125 blocks/px).",
+  "px": 0.03125,
+  "blend": 4,
+  "feet_parts": [
+   "tarsus"
+  ],
+  "feet_free": [
+   "threat_in",
+   "threat_hold",
+   "threat_bite",
+   "threat_out",
+   "bite_lunge",
+   "dig_bulldoze",
+   "death"
+  ],
+  "feet_up_ok": {
+   "threat_*": [
+    "l1",
+    "r1"
+   ],
+   "bite_lunge": [
+    "l1",
+    "r1"
+   ],
+   "dig_bulldoze": [
+    "l1",
+    "r1"
+   ],
+   "death": "*"
+  },
+  "tuck_ok": [
+   "burrow_crouch",
+   "dig_bulldoze",
+   "death"
+  ],
+  "body_bones": [
+   "body",
+   "abdomen"
+  ],
+  "walks": {
+   "walk": 14.0,
+   "walk_fast": 26.0
+  },
+  "switches": [
+   [
+    "idle",
+    "walk"
+   ],
+   [
+    "walk",
+    "idle"
+   ],
+   [
+    "walk",
+    "walk_fast"
+   ],
+   [
+    "walk_fast",
+    "walk"
+   ],
+   [
+    "idle",
+    "walk_fast"
+   ],
+   [
+    "walk_fast",
+    "idle"
+   ],
+   [
+    "idle",
+    "burrow_crouch"
+   ],
+   [
+    "burrow_crouch",
+    "idle"
+   ],
+   [
+    "idle",
+    "threat_in"
+   ],
+   [
+    "threat_in",
+    "threat_hold"
+   ],
+   [
+    "threat_hold",
+    "threat_bite"
+   ],
+   [
+    "threat_bite",
+    "threat_hold"
+   ],
+   [
+    "threat_hold",
+    "threat_out"
+   ],
+   [
+    "threat_out",
+    "idle"
+   ],
+   [
+    "idle",
+    "bite_lunge"
+   ],
+   [
+    "bite_lunge",
+    "idle"
+   ],
+   [
+    "idle",
+    "dig_bulldoze"
+   ],
+   [
+    "dig_bulldoze",
+    "idle"
+   ],
+   [
+    "idle",
+    "death"
+   ],
+   [
+    "walk",
+    "death"
+   ]
+  ]
+ }
+}
