@@ -205,14 +205,17 @@ keep about 24 food a branch, so the raids' feeding spots stay the same. Its own 
 Done another way (2026-11-30): the look by Neon, the nest in today's trees with a pair, the egg and the chick
 (`claude/eagle-nest`). The new steps (2026-11-30 evening), on one new branch on top of the newest work:
 
-1. **Neon's work in, and the look checked:** merge `neon/studio`, keeping Neon's clips and 32 nest models with our
+1. **Neon's work in, and the look checked** (built 2026-11-30 night, `claude/eagle-nest-life`; the look waits for the
+   user): merge `neon/studio`, keeping Neon's clips and 32 nest models with our
    load fixes (BUGS 531; the body plan and the two tools merged by hand); `python tools/body_plan.py check`,
    `clip_check.py martial_eagle` on the 14 new clips; the nest block to `build` 1 to 32, its floors measured, the egg
    placed in each cup. Film Neon's 32 steps in the game from three sides beside today's basket, and a lined and an old
    nest in a real tree with an egg. **The user confirms the look** before anything is built on it. If the basket is
    kept instead, its sticks are split into 32 loads in the viewer's order (a port job, no new look).
-2. **The pale young eagle** (stage 3): needs nothing else, so it goes early.
-3. **Sitting on the egg.**
+2. **The pale young eagle** (stage 3): needs nothing else, so it goes early. Built 2026-11-30 night (teen 20 days at
+   0.84 size, 3 days round its nest tree, then away; my picks).
+3. **Sitting on the egg.** Built 2026-11-30 night (lands beside it, shuffles over it as she sits, turns it every 1 to 3
+   minutes, always stands up before she goes, stands over a pipping egg).
 4. **The ground sticks:** the block, laid with the land, shed by `BranchShedding`, food for the termites (`termitefood`
    tests).
 5. **Building:** the trips for sticks and dead grass, the carried looks, half-built nests in new land, relining, the
