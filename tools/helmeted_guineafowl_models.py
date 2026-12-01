@@ -138,6 +138,10 @@ WING_TIP_K = 38               # the hand (wing tip bone) from here back
 # The head: a boxy rounded block (cubes i -4..3, j 38..46, k 4..13), its lower front cut away for the mouth.
 HEAD = dict(i=(-4, 3), j=(38, 46), k=(4, 13), power=6)
 EYE = dict(j=(42, 44), k=(5, 7))                       # 3 by 3 cubes, set one cube in, in the face's front upper third
+# The glint (catchlight, the user, 2026-11-30: "give it life ... adding a white pupil"): one white cube on the eye's
+# black, in its top row and middle column, where the AI picture has its pale glint; the middle column also stays in
+# sight from three quarters, where the eye's front wall (it is set one cube in) hides the front column.
+GLINT = (44, 6)                                         # (j, k) of the white cube, the same on both sides
 # The beak (cube_beak below): Neon's curved eagle-style beak with a fowl's numbers (short, deep, a small hook), filled
 # with the head's own cubes, a third of a pixel each, so it is built like the rest of the head: a fleshy base with
 # nostril slits, the coral beak curving down to the hook, the lower beak its own bone (to open). Of four beaks tried on
@@ -591,6 +595,7 @@ WING_CELLS = set()            # the folded wings' cubes
 FACE = [(50, 94, 170), (72, 126, 208), (98, 150, 226), (128, 174, 238), (176, 204, 246)]   # dark .. pale
 NAPE = [(46, 42, 54), (58, 52, 66)]
 EYE_BLACK = (18, 16, 22)
+EYE_WHITE = (236, 240, 246)                                        # the glint
 BEAK_C = [(122, 34, 30), (168, 52, 42), (206, 76, 60), (232, 104, 82), (248, 136, 110), (255, 170, 144)]   # deep .. pale
 CERE_C = [(176, 58, 48), (194, 68, 56), (212, 82, 66)]
 NOSTRIL = (64, 18, 20)
@@ -642,7 +647,7 @@ def paint(c, face, x, y, z):
             base -= 1
         return pick(FACE, max(0, base), (0.15, 0.6, 0.25), hash3(i + 31, j + 17, k + 5 + len(face)))
     if m == "eye":
-        return EYE_BLACK
+        return EYE_WHITE if (j, k) == GLINT and out in PIT else EYE_BLACK
     if m == "nape":
         return NAPE[0] if h < 0.5 else NAPE[1]
     if m in ("beak", "cere", "nostril", "jaw"):              # the coral beak, of cubes

@@ -229,9 +229,11 @@ const CAMS = {
   front: () => [[-D() * 1.1, Hh() * 0.6, 0.001], [0, Hh() * 0.5, 0]],
   'from behind': () => [[D() * 0.75, D() * 0.42, D() * 0.8], [0, Hh() * 0.4, 0]],
   // any angle by the page's address (tools/workshop.py angles): #cam=free&yaw=35&pitch=8 ; yaw 0 is the side with the
-  // head left, 90 the front, 180 the other side, 270 the back; pitch degrees over level; far: how far back, in D
+  // head left, 90 the front, 180 the other side, 270 the back; pitch degrees over level; far: how far back, in D;
+  // ahead: the camera aimed that share of the length ahead of the middle, toward the head (a close-up: ahead=0.4&far=0.3)
   free: () => { const y = Viewer.deg(settings.yaw || 0), p = Viewer.deg(settings.pitch || 0), f = D() * (settings.far || 1.6),
-                      t = [0, Hh() * (settings.up === undefined ? 0.5 : settings.up), 0];
+                      t = [-model(settings.a, 'own').userData.length * (settings.ahead || 0),
+                           Hh() * (settings.up === undefined ? 0.5 : settings.up), 0];
                 return [[t[0] - Math.sin(y) * Math.cos(p) * f, t[1] + Math.sin(p) * f, Math.cos(y) * Math.cos(p) * f], t]; },
   'head, close': () => { const a = model(settings.a, 'own'), l = a.userData.length, x = a.position.x;
                          return [[x - l * 0.75, Hh() * 1.4, l * 0.35], [x - l * 0.4, Hh() * 0.7, 0]]; },
