@@ -67,7 +67,8 @@ MANE_HEIGHT   = 1.00     # dorsal bristly mane height multiplier
 TAIL_FLAG     = 0.00     # preview-only antenna tail lift (0.0 = lively arch, 1.0 = straight 90-deg up!)
 WORKSHOP_LOOK = "boar"   # "boar" | "sow" | "piglet"
 
-TEXELS = 2.0             # Stage 1 crisp plain-color blocking (bumped to 4.0 in Stage 3/4!)
+TEXELS = 4.0             # Stage 3/4 crisp 4-texel/px Minecraft pixel-art textures (100% opaque RGB!)
+PAINT_VARIANT = "dry"    # "dry" (natural weathered savanna hide) | "mud" (fresh savanna wallow mud coat!)
 
 WORKSHOP_SHAPE = [
     ("LEG_SHARE",   "Leg height / clearance",    0.85, 1.15, 0.02),
@@ -1409,6 +1410,373 @@ def make_plain_painter(vname="boar"):
     return paint
 
 
+# ---------------------------------------------------------------------------
+# Stage 3/4: Minecraft-First Procedural Pixel-Art Painter (TEXELS = 4.0)
+#   - 100% solid opaque RGB (BoneMeshTexturesTest-safe!)
+#   - Crisp chunky Minecraft voxel-pixel hide mottling + anatomical skin folds
+#   - Root-to-tip dark-espresso -> chestnut -> sunlit-straw bristle mane shading
+#   - Soulful amber-rimmed eyes with crisp sky specular catchlight
+#   - Two UV-identical variants per form: "dry" (natural savanna) & "mud" (wallow coat!)
+# ---------------------------------------------------------------------------
+def _clamp_rgb(col):
+    return (
+        max(0, min(255, int(round(col[0])))),
+        max(0, min(255, int(round(col[1])))),
+        max(0, min(255, int(round(col[2])))),
+    )
+
+
+def _h3(ix, iy, iz, seed=0):
+    """Deterministic integer voxel hash in [0.0 .. 1.0] for crisp Minecraft pixel tiles."""
+    n = (ix * 374761393 + iy * 668265263 + iz * 2147483647 + seed * 1597334677) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    n = n ^ (n >> 16)
+    return (n & 0xFFFFFF) / 16777215.0
+
+
+def _voxel_noise(wx, wy, wz, cell=0.75, seed=0):
+    """Quantized crisp Minecraft voxel-pixel noise in [-1.0 .. +1.0] (never muddy/blurry!)."""
+    ix = int(math.floor(wx / cell))
+    iy = int(math.floor(wy / cell))
+    iz = int(math.floor(wz / cell))
+    return _h3(ix, iy, iz, seed) * 2.0 - 1.0
+
+
+def make_stage3_painter(vname="boar", variant="dry"):
+    """Rich Minecraft-first Stage 3/4 procedural pixel-art painter for Boar, Sow & Piglet.
+
+    variant:
+      - "dry": Natural weathered dusty savanna hide, warm terracotta-ochre dust accents,
+               root-to-tip sunlit straw bristle mane, stained ivory tusks, lively eyes.
+      - "mud": Fresh savanna mud-wallow coat (thick wet dark-brown & sun-crusted red-clay
+               mud splashed across belly, legs, lower snout, cheeks & flanks!).
+    """
+    v = VARIANTS.get(vname, VARIANTS["boar"])
+    is_piglet = (vname == "piglet")
+    is_sow    = (vname == "sow")
+    is_mud    = (variant == "mud")
+
+    leg_s   = LEG_SHARE * v["leg_h"]
+    tlen_s  = TORSO_LEN * v["torso_l"]
+    bd_s    = v["body_d"]
+    head_s  = HEAD_SCALE * v["head_s"]
+
+    belly_y    = 6.20 * leg_s
+    shoulder_y = belly_y + 7.10 * bd_s
+    back_y     = belly_y + 6.72 * bd_s
+
+    # Base hide & material palettes tailored per variant (sunlit warm savanna showcase tones!)
+    if is_piglet:
+        hide_mid   = (176, 128, 100)   # warm rosy-russet fuzzy baby hide!
+        hide_dark  = (142,  98,  74)   # warm cinnamon dorsal ridge
+        hide_light = (204, 158, 132)   # soft rosy-tan baby belly
+        dust_warm  = (196, 142, 102)   # sunny savanna warmth
+        slate_cool = (146, 110,  92)
+        snout_base = (132,  94,  86)   # soft rosy-slate baby rooting disc (nostrils pop!)
+        snout_edge = (150, 108,  98)
+        snout_in   = ( 86,  60,  56)
+        mane_root  = ( 74,  44,  28)
+        mane_chest = (134,  82,  48)
+        mane_straw = (192, 136,  80)
+        ear_in_c   = (216, 160, 142)
+        iris_col   = (104,  62,  32)
+    elif is_sow:
+        hide_mid   = (138, 104,  82)   # warm weathered dusty savanna cinnamon-brown
+        hide_dark  = (104,  76,  60)
+        hide_light = (164, 132, 106)
+        dust_warm  = (172, 122,  84)   # golden-terracotta savanna dust
+        slate_cool = (106,  88,  78)
+        snout_base = ( 86,  70,  64)   # lifted slate snout so dark nostrils read crisply!
+        snout_edge = (102,  84,  76)
+        snout_in   = ( 56,  46,  42)
+        mane_root  = ( 48,  28,  18)
+        mane_chest = (116,  68,  38)
+        mane_straw = (186, 122,  66)
+        ear_in_c   = (182, 140, 122)
+        iris_col   = ( 98,  58,  28)
+    else:  # boar
+        hide_mid   = (132,  98,  76)   # rich warm weathered savanna umber-chestnut hide!
+        hide_dark  = ( 96,  70,  54)   # sun-baked dorsal ridge
+        hide_light = (160, 126, 100)   # warm dusty savanna underbelly
+        dust_warm  = (168, 116,  78)   # sun-warmed ochre-terracotta savanna dust!
+        slate_cool = ( 98,  82,  74)   # authentic P. africanus weathered grey-slate
+        snout_base = ( 82,  66,  60)   # lifted leathery charcoal-slate so pitch-dark nostrils POP!
+        snout_edge = ( 98,  80,  72)
+        snout_in   = ( 52,  42,  38)
+        mane_root  = ( 42,  24,  15)   # deep espresso roots
+        mane_chest = (114,  66,  36)   # rich mahogany-chestnut mid shaft
+        mane_straw = (186, 118,  60)   # warm sunlit burnt-amber/sienna bristle tips!
+        ear_in_c   = (176, 134, 116)
+        iris_col   = ( 94,  54,  24)
+
+    mud_wet   = ( 72,  46,  32)   # dark glistening wallow mud
+    mud_clay  = (132,  76,  46)   # warm red-earth dried savanna clay crust
+    mud_crust = (152,  96,  62)   # sun-baked ochre mud edge
+
+    face_k = {"up": 1.08, "down": 0.78, "north": 0.97, "south": 0.93, "east": 0.99, "west": 0.94}
+
+    def _apply_mud(col, wx, wy, wz, part):
+        if not is_mud:
+            return col
+        # Keep eyes, inner mouth, nostril pits & upper tusks crisp & readable even when muddy!
+        if part in ("eye_pupil", "eye_white", "nostril_pit", "mouth_roof", "mouth_gum", "tooth_molar", "tongue", "tusk_tip"):
+            return col
+        # Irregular blocky savanna wallow waterline (highest on belly, legs, lower flanks & snout!)
+        n_big  = _voxel_noise(wx, wy, wz, cell=1.15, seed=77)
+        n_med  = _voxel_noise(wx, wy, wz, cell=0.55, seed=89)
+        n_fine = _voxel_noise(wx, wy, wz, cell=0.32, seed=97)
+        # Mud rides high up legs, belly, flanks & snout; sparse dried splatters higher up
+        mud_top = (belly_y + 3.4 * bd_s) + 1.9 * bd_s * n_big + 0.8 * bd_s * n_med
+        # Extra mud caked on rooting snout & cheek warts!
+        if wz < -8.0 * tlen_s and wy < (belly_y + 5.2 * bd_s):
+            mud_top += 2.2 * head_s
+        if part.startswith("mane"):
+            # Only sparse low root splatters on the mane — keeps straw tips readable!
+            if wy > shoulder_y + 1.0 * bd_s or n_big < 0.32:
+                return col
+        if wy < mud_top:
+            depth = min(1.0, max(0.0, (mud_top - wy) / (2.4 * bd_s)))
+            # Wet darker mud near hooves/belly, dried reddish savanna clay crust near upper edge!
+            clay_mix = max(0.0, min(1.0, 0.55 - 0.35 * depth + 0.35 * n_med))
+            mc = mix(mud_wet, mud_clay, clay_mix)
+            if depth < 0.25 and n_fine > 0.15:
+                mc = mix(mc, mud_crust, 0.55)
+            # Chunky voxel grain on mud crust
+            mc = shade(mc, 0.92 + 0.14 * n_fine)
+            return mix(col, mc, 0.88 if depth > 0.2 else 0.72)
+        elif wy < mud_top + 2.2 * bd_s and n_big > 0.35 and n_med > 0.18:
+            # Isolated dried red-clay mud flecks splashed onto upper flanks!
+            return mix(col, mud_clay, 0.70)
+        return col
+
+    def paint(c, face, wx, wy, wz):
+        part = c.get("_part", "body_hide")
+        # Crisp multi-scale voxel pixel-art grain (chunky 0.85px Minecraft tiles + 0.40px fine pores)
+        n1 = _voxel_noise(wx, wy, wz, cell=0.88, seed=11)
+        n2 = _voxel_noise(wx, wy, wz, cell=0.44, seed=29)
+        n3 = _voxel_noise(wx, wy, wz, cell=1.75, seed=53)
+        fk = face_k.get(face, 1.0)
+
+        # -----------------------------------------------------------------
+        # 1. CARVED 3D ORBITAL EYES (Amber Iris Rim + Bright Sky Catchlight!)
+        # -----------------------------------------------------------------
+        if part == "eye_pupil":
+            # Compute normalized local height & horizontal position within this pupil cube
+            o, s = c["origin"], c["size"]
+            cy_loc = (wy - o[1]) / max(1e-4, s[1])
+            # Approximate horizontal u across pupil (inner -> outer)
+            cx_mid = o[0] + s[0] * 0.5
+            side = 1.0 if cx_mid >= 0 else -1.0
+            u_out = ((wx - o[0]) / max(1e-4, s[0])) if side > 0 else (1.0 - (wx - o[0]) / max(1e-4, s[0]))
+            # Crisp single bright sky specular catchlight in upper-front inner corner!
+            catch_hi = (0.64 <= cy_loc <= 0.90) and (0.14 <= u_out <= (0.44 if is_piglet else 0.38))
+            if catch_hi and face in ("north", "east", "west"):
+                return (246, 248, 252)
+            # Subtle warm chestnut-amber iris ring around outer/lower edge of deep obsidian pupil
+            if cy_loc < 0.24 or u_out > 0.76 or u_out < 0.12:
+                return _clamp_rgb(shade(iris_col, 0.90 + 0.14 * n2))
+            # Deep glossy obsidian pupil
+            return (16, 12, 11)
+
+        if part == "eye_white":
+            o, s = c["origin"], c["size"]
+            cy_loc = (wy - o[1]) / max(1e-4, s[1])
+            # Subtle warm upper-eyelid shadow under brow canopy
+            scl = (242, 236, 224) if cy_loc < 0.74 else (206, 196, 182)
+            return _clamp_rgb(shade(scl, 0.96 + 0.05 * n2))
+
+        # -----------------------------------------------------------------
+        # 2. 4-TIER AI BRISTLE MANE & SPLAYED TAIL PLUME (Root -> Tip Gradient!)
+        # -----------------------------------------------------------------
+        if part in ("mane_dark", "mane_mid", "mane_warm", "mane_tip"):
+            is_tail_tuft = (wz > 6.5 * tlen_s)
+            if is_tail_tuft:
+                # Tail plume: dark espresso stem -> warm chestnut -> glowing golden-straw outer wisps!
+                base_bias = {"mane_dark": 0.10, "mane_mid": 0.42, "mane_warm": 0.68, "mane_tip": 0.92}[part]
+                streak = _voxel_noise(wx * 2.2, wy * 0.6, wz * 0.6, cell=0.38, seed=141)
+                t_tip = max(0.0, min(1.0, base_bias + 0.20 * streak + 0.10 * n2))
+            else:
+                # Dorsal mane: compute exact vertical rise above the sloping neck/back spine!
+                z_norm = max(0.0, min(1.0, (wz + 8.5 * tlen_s) / max(1.0, 11.5 * tlen_s)))
+                spine_y = (shoulder_y - 0.10 * bd_s) - 0.85 * bd_s * z_norm
+                h_above = max(0.0, wy - spine_y)
+                h_norm  = max(0.0, min(1.0, h_above / max(0.8, 3.6 * bd_s * max(0.35, v["mane_s"]))))
+                tier_bias = {"mane_dark": -0.22, "mane_mid": 0.02, "mane_warm": 0.22, "mane_tip": 0.42}[part]
+                # Longitudinal bristle-hair streak along strand length
+                streak = _voxel_noise(wx * 2.4, wy * 0.5, wz * 1.4, cell=0.40, seed=131)
+                t_tip = max(0.0, min(1.0, h_norm * 0.95 + tier_bias + 0.16 * streak))
+
+            if t_tip < 0.48:
+                col = mix(mane_root, mane_chest, t_tip / 0.48)
+            else:
+                col = mix(mane_chest, mane_straw, (t_tip - 0.48) / 0.52)
+            # Crisp sunlit highlight on top/outer bristle faces
+            col = shade(col, (0.94 + 0.12 * n2) * (1.06 if face == "up" else fk))
+            return _clamp_rgb(_apply_mud(col, wx, wy, wz, part))
+
+        # -----------------------------------------------------------------
+        # 3. SWEEPING CURVED IVORY TUSKS (Stained Root -> Fluted Ivory -> Tip)
+        # -----------------------------------------------------------------
+        if part in ("tusk_root", "tusk_base", "tusk_ivory", "tusk_tip"):
+            flute = _voxel_noise(wx * 0.9, wy * 0.4, wz * 1.8, cell=0.35, seed=211)
+            ring  = math.sin(wy * 4.5 + abs(wx) * 3.0) * 0.5 + 0.5
+            if part == "tusk_root":
+                col = mix((126, 98, 68), (168, 138, 102), 0.45 + 0.35 * ring + 0.20 * flute)
+            elif part == "tusk_base":
+                col = mix((186, 158, 118), (222, 204, 168), 0.50 + 0.30 * ring + 0.20 * flute)
+            elif part == "tusk_ivory":
+                col = mix((226, 214, 184), (246, 238, 214), 0.55 + 0.25 * flute + 0.15 * ring)
+            else:
+                col = mix((242, 236, 218), (254, 250, 238), 0.60 + 0.30 * flute)
+            col = shade(col, fk)
+            return _clamp_rgb(_apply_mud(col, wx, wy, wz, part))
+
+        # -----------------------------------------------------------------
+        # 4. BROAD FLAT SNOUT DISC & SCULPTED 3D NOSTRILS
+        # -----------------------------------------------------------------
+        if part == "nostril_pit":
+            return _clamp_rgb(shade((16, 12, 12), 0.85 + 0.15 * n2))
+        if part in ("snout_disc", "snout_rim", "snout_dark"):
+            base = snout_edge if part == "snout_rim" else (snout_in if part == "snout_dark" else snout_base)
+            # Subtle damp pebble texture + dusty savanna earth flecks along lower rooting edge!
+            col = shade(base, 0.92 + 0.14 * n2 + 0.06 * n1)
+            if wy < (belly_y + 2.4 * bd_s) and n1 > 0.10:
+                col = mix(col, dust_warm, 0.28)
+            if face == "up" and part == "snout_rim":
+                col = shade(col, 1.12)
+            col = shade(col, fk)
+            return _clamp_rgb(_apply_mud(col, wx, wy, wz, part))
+
+        # -----------------------------------------------------------------
+        # 5. SCULPTED FACETED WARTS & PALE CHEEK SIDEBURNS
+        # -----------------------------------------------------------------
+        if part in ("wart_hide", "wart_tip"):
+            # Tough weathered leathery pad with lighter sun-calloused outer ridges!
+            w_base = mix(hide_mid, dust_warm, 0.32) if part == "wart_hide" else mix(hide_light, dust_warm, 0.36)
+            crack = 0.88 if n2 < -0.58 else (1.08 if n1 > 0.35 else 1.0)
+            col = shade(w_base, crack * (0.94 + 0.10 * n1) * fk)
+            return _clamp_rgb(_apply_mud(col, wx, wy, wz, part))
+
+        if part in ("cheek_whisker", "cheek_whisker_tip"):
+            streak = _voxel_noise(wx * 0.7, wy * 2.2, wz * 1.8, cell=0.34, seed=241)
+            base = (212, 196, 170) if part == "cheek_whisker" else (234, 222, 198)
+            col = shade(base, (0.92 + 0.14 * streak) * fk)
+            return _clamp_rgb(_apply_mud(col, wx, wy, wz, part))
+
+        # -----------------------------------------------------------------
+        # 6. EARS, INNER EAR FUR & SEALED 3D MOUTH INTERIOR
+        # -----------------------------------------------------------------
+        if part == "ear_outer":
+            col = mix(hide_dark, hide_mid, 0.45 + 0.25 * n1)
+            return _clamp_rgb(_apply_mud(shade(col, (0.94 + 0.10 * n2) * fk), wx, wy, wz, part))
+        if part == "ear_tip":
+            col = shade(mix(mane_root, hide_dark, 0.35), (0.92 + 0.12 * n2) * fk)
+            return _clamp_rgb(col)
+        if part == "ear_inner":
+            col = mix(ear_in_c, hide_light, 0.18 + 0.16 * n1)
+            return _clamp_rgb(shade(col, (0.95 + 0.08 * n2) * fk))
+        if part == "ear_fur":
+            col = (216, 198, 174) if not is_piglet else (230, 206, 186)
+            return _clamp_rgb(shade(col, (0.94 + 0.10 * n2) * fk))
+
+        if part == "mouth_roof":
+            ridge = 0.90 + 0.16 * (math.sin(wz * 5.2) * 0.5 + 0.5)
+            return _clamp_rgb(shade((132, 64, 68), ridge * fk))
+        if part == "mouth_gum":
+            return _clamp_rgb(shade((154, 80, 84), (0.94 + 0.10 * n2) * fk))
+        if part == "tooth_molar":
+            return _clamp_rgb(shade((238, 230, 210), (0.95 + 0.08 * n2) * fk))
+        if part == "tongue":
+            furrow = 0.88 if abs(wx) < 0.18 * head_s else 1.04
+            return _clamp_rgb(shade((192, 102, 108), furrow * (0.94 + 0.08 * n2) * fk))
+
+        # -----------------------------------------------------------------
+        # 7. CARPAL KNEELING PADS & CLOVEN TWO-TOED HOOVES + DEWCLAWS
+        # -----------------------------------------------------------------
+        if part == "knee_pad":
+            # Thick rough calloused dark slate-charcoal kneeling pad with dusty ochre scrapes!
+            kp = (44, 36, 34) if not is_piglet else (94, 68, 60)
+            col = shade(kp, 0.88 + 0.20 * n2)
+            if n1 > 0.38:
+                col = mix(col, dust_warm, 0.30)
+            return _clamp_rgb(_apply_mud(shade(col, fk), wx, wy, wz, part))
+
+        if part == "hoof_band":
+            hb = (62, 48, 42) if not is_piglet else (92, 70, 62)
+            col = shade(hb, (0.92 + 0.12 * n2) * fk)
+            return _clamp_rgb(_apply_mud(col, wx, wy, wz, part))
+
+        if part == "hoof":
+            hb = (28, 23, 22) if not is_piglet else (46, 38, 36)
+            # Subtle vertical keratin highlight + dusty savanna earth rim near sole (wy < 0.38)
+            keratin = _voxel_noise(wx * 2.5, wy * 0.4, wz * 2.5, cell=0.35, seed=307)
+            col = shade(hb, 0.90 + 0.22 * (keratin * 0.5 + 0.5))
+            if wy < 0.38 and n2 > 0.0:
+                col = mix(col, dust_warm, 0.32)
+            return _clamp_rgb(_apply_mud(shade(col, fk), wx, wy, wz, part))
+
+        # -----------------------------------------------------------------
+        # 8. WEATHERED SAVANNA HIDE (Body, Back, Belly, Head, Jaw, Legs, Tail)
+        #    - Chunky Minecraft voxel-pixel mottling (inspired by showcase art!)
+        #    - Natural biological countershading + dusty ochre savanna warmth
+        #    - Subtle anatomical skin-fold creases on neck, shoulder & haunch!
+        # -----------------------------------------------------------------
+        if part == "back_hide":
+            base = mix(hide_dark, hide_mid, 0.35)
+        elif part == "belly_hide":
+            base = mix(hide_mid, hide_light, 0.65)
+        elif part == "head_hide":
+            base = mix(hide_mid, hide_dark, 0.14)
+        elif part == "jaw_hide":
+            base = mix(hide_dark, hide_mid, 0.45)
+        elif part == "leg_hide":
+            base = mix(hide_dark, hide_mid, 0.55)
+        elif part == "leg_lower":
+            # Dust-warmed lower cannons darkening subtly toward fetlocks!
+            leg_t = max(0.0, min(1.0, (wy - 1.4) / max(1.0, 3.6 * leg_s)))
+            base = mix(shade(hide_dark, 0.80), hide_mid, leg_t * 0.65)
+            base = mix(base, dust_warm, 0.18 * (1.0 - leg_t))
+        elif part == "tail_hide":
+            base = mix(hide_dark, hide_mid, 0.42)
+        else:
+            base = hide_mid
+
+        # Natural vertical dorsal-to-ventral biological gradient
+        y_frac = max(0.0, min(1.0, (wy - belly_y) / max(1.0, back_y - belly_y)))
+        if part in ("body_hide", "back_hide", "belly_hide"):
+            if y_frac > 0.65:
+                base = mix(base, hide_dark, (y_frac - 0.65) * 0.72)
+            elif y_frac < 0.28:
+                base = mix(base, hide_light, (0.28 - y_frac) * 0.85)
+
+        # Warm dusty savanna earth mottling + cool slate undertones (authentic African warthog!)
+        if n3 > 0.18:
+            base = mix(base, dust_warm, (n3 - 0.18) * 0.38)
+        elif n3 < -0.22:
+            base = mix(base, slate_cool, (-0.22 - n3) * 0.32)
+
+        # Subtle anatomical skin-fold creases behind neck, shoulder & haunch (authentic tough hide!)
+        fold_k = 1.0
+        if part in ("body_hide", "back_hide", "head_hide"):
+            # Neck/shoulder collar crease & haunch crease
+            if abs(wz - (-5.1 * tlen_s)) < 0.35 or abs(wz - (-2.3 * tlen_s)) < 0.32 or abs(wz - (3.6 * tlen_s)) < 0.34:
+                if abs(wx) > 1.8 * v["body_w"] and (belly_y + 1.4 * bd_s) < wy < (back_y - 0.8 * bd_s):
+                    fold_k = 0.88
+            # Subtle snout bridge highlight & transverse snout wrinkles!
+            if part == "head_hide" and wz < -9.5 * tlen_s:
+                if abs(wx) < 0.85 * head_s and face == "up":
+                    base = mix(base, hide_light, 0.22)
+                if math.sin(wz * 4.2) > 0.78 and abs(wx) < 1.5 * head_s:
+                    fold_k = 0.90
+
+        # Signature crisp Minecraft voxel pixel-block variation (distinct 1-px tiles + fine grain!)
+        voxel_k = 1.0 + 0.11 * n1 + 0.045 * n2
+        col = shade(base, voxel_k * fold_k * fk)
+        return _clamp_rgb(_apply_mud(col, wx, wy, wz, part))
+
+    return paint
+
+
 def world_bounds(bones):
     mn = [1e9, 1e9, 1e9]
     mx = [-1e9, -1e9, -1e9]
@@ -1443,11 +1811,48 @@ def world_bounds(bones):
 
 def workshop_look():
     bones = build_bones(WORKSHOP_LOOK)
-    bones, rows, tw, th = paint_faces(bones, TEXELS, make_plain_painter(WORKSHOP_LOOK), world_coords=True)
+    bones, rows, tw, th = paint_faces(
+        bones, TEXELS, make_stage3_painter(WORKSHOP_LOOK, PAINT_VARIANT), world_coords=True
+    )
     return bones, png(rows), tw, th
 
 
+def export_geo_and_textures():
+    """Export game-ready .geo.json (Boar, Sow, Piglet with game_faces=True) and UV-identical
+    Dry Savanna + Savanna Mud Coat .png textures (6 PNGs total, 100% solid opaque RGB!)."""
+    files = {}
+    summary = []
+    for vname, stem, bounds in (
+        ("boar",   "warthog",        (2.4, 1.6, [0.0, 0.7, 0.0])),
+        ("sow",    "warthog_sow",    (2.2, 1.5, [0.0, 0.65, 0.0])),
+        ("piglet", "warthog_piglet", (1.4, 1.0, [0.0, 0.4, 0.0])),
+    ):
+        raw = build_bones(vname)
+        clashes = face_clashes(raw)
+        assert len(clashes) == 0, f"Face clashes on {vname}: {clashes[:5]}"
+        # Look A: Natural Dry Savanna Hide (default)
+        painted_dry, rows_dry, tw, th = paint_faces(
+            raw, TEXELS, make_stage3_painter(vname, "dry"), world_coords=True
+        )
+        # Look B: Fresh Savanna Mud-Wallow Coat (identical UV atlas!)
+        _, rows_mud, tw_m, th_m = paint_faces(
+            raw, TEXELS, make_stage3_painter(vname, "mud"), world_coords=True
+        )
+        assert (tw, th) == (tw_m, th_m), f"UV atlas mismatch between dry & mud on {vname}"
+        files[f"geo/entity/{stem}.geo.json"] = geo(f"geometry.{stem}", painted_dry, tw, th, bounds)
+        files[f"textures/entity/{stem}.png"] = png(rows_dry)
+        files[f"textures/entity/{stem}_mud.png"] = png(rows_mud)
+        summary.append(f"{stem}: {sum(len(b['cubes']) for b in raw)} boxes ({tw}x{th})")
+    write_assets(files, mod="savanna", faces=True)
+    print("Exported Warthog geo & Dry/Mud textures:", " | ".join(summary))
+
+
 def main():
+    args = sys.argv[1:]
+    if "export" in args or "geo" in args:
+        export_geo_and_textures()
+        return
+
     for vname in ("boar", "sow", "piglet"):
         bones = build_bones(vname)
         clashes = face_clashes(bones)
@@ -1455,10 +1860,10 @@ def main():
         n_boxes = sum(len(b.get("cubes", [])) for b in bones)
         w_px, h_px, l_px = mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]
         px = MODEL_SCALE / 16.0
-        _, _, tw, th = paint_faces(bones, TEXELS, make_plain_painter(vname), world_coords=True)
+        _, _, tw, th = paint_faces(bones, TEXELS, make_stage3_painter(vname, "dry"), world_coords=True)
         hooves = {k: v for k, v in bmin.items() if k.endswith("_hoof")}
         budget = 350 if vname == "boar" else 250
-        print(f"=== Warthog [{vname.upper()}] — Stage 2 v6 Shape Detail + Layered Bristle Mane ===")
+        print(f"=== Warthog [{vname.upper()}] — Stage 3/4 Minecraft-First Paint (TEXELS={TEXELS}) ===")
         print(f"  Bones: {len(bones)}  |  Boxes: {n_boxes} / {budget}  |  Face clashes: {len(clashes)}  |  Atlas: {tw}x{th}")
         print(f"  Width  (X): {w_px:5.2f} px ({w_px * px:.3f} b)  [{mn[0]:.2f} .. {mx[0]:.2f}]")
         print(f"  Height (Y): {h_px:5.2f} px ({h_px * px:.3f} b)  [{mn[1]:.2f} .. {mx[1]:.2f}]")
