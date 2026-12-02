@@ -12,7 +12,7 @@
 // A fingerprint: for each part (trunk, limbs, leaves, roots, hanging, dropped) its count and a 32-bit FNV-1a hash of
 // its entries sorted (whole numbers only: x y z and tile for the trunk; ix iy iz tier tile for the limbs; x y z rim
 // tile for the leaves; x z step for the roots; x y z kind (thorns 0, wisp 1, pods 2) for the hanging; ix iy iz for the
-// dropped), and the nest anchor doubled (whole numbers), or null.
+// dropped), and the nest anchor doubled (whole numbers), or null. Also the page's own face counts at its stages (faces).
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -101,10 +101,26 @@ function treeCases(name) {
   return list;
 }
 
+// The page's own face counts at its stages (buildStageMesh: trunk with root steps, limbs, canopy with the hanging crosses at
+// two faces each; the ground and the decorations left out), and its hanging count, for AcaciaFacesTest.
+function pageFaces(name) {
+  const [sp, form, s] = name.split('_');
+  const seed = Number(s.slice(1));
+  const out = {};
+  api.STAGES.forEach((st, i) => {
+    if (st.id === 'seedling') return;
+    const m = api.buildStageMesh(sp, form, i, false, false, false, seed);
+    const shape = api.treeShape(sp, form, seed, st.age, st.id === 'snag' || st.id === 'shed' || st.id === 'fallen'
+      ? { dead: st.id, deadAt: st.age, shedT: 1 } : {});
+    out[st.id] = { age: st.age, trunk: m.counts.trunk, limbs: m.counts.limbs, canopy: m.counts.canopy, hanging: shape.hanging.length };
+  });
+  return out;
+}
+
 // One tree a child process (--one <tree>, its cases as JSON on stdout), all 12 side by side.
 const oneAt = args.indexOf('--one');
 if (oneAt >= 0) {
-  process.stdout.write(JSON.stringify(treeCases(args[oneAt + 1])));
+  process.stdout.write(JSON.stringify({ cases: treeCases(args[oneAt + 1]), faces: pageFaces(args[oneAt + 1]) }));
   process.exit(0);
 }
 const names = [];
@@ -121,8 +137,9 @@ Promise.all(names.map(name => new Promise((res, rej) => {
     res([name, JSON.parse(buf)]);
   });
 }))).then(results => {
-  const trees = Object.fromEntries(results);
-  const doc = { page: path.relative(root, page).split(path.sep).join('/'), pageSha256: pageSha, made: new Date().toISOString(), trees };
+  const trees = Object.fromEntries(results.map(([n, r]) => [n, r.cases]));
+  const faces = Object.fromEntries(results.map(([n, r]) => [n, r.faces]));
+  const doc = { faces, page: path.relative(root, page).split(path.sep).join('/'), pageSha256: pageSha, made: new Date().toISOString(), trees };
   fs.writeFileSync(out, zlib.gzipSync(JSON.stringify(doc)));
   console.log(`\n${names.length} trees, ${trees[names[0]].length} cases each, ${((Date.now() - t0) / 1000).toFixed(0)} s -> ${path.relative(root, out)}`);
 }).catch(e => { console.error(e); process.exit(1); });

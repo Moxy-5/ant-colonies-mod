@@ -1,0 +1,80 @@
+package com.antcolonies.savanna.registry;
+
+import java.util.List;
+
+import com.antcolonies.savanna.block.AcaciaHangingBlock;
+import com.antcolonies.savanna.block.AcaciaLeavesBlock;
+import com.antcolonies.savanna.block.AcaciaLimbBlock;
+import com.antcolonies.savanna.block.AcaciaRootBlock;
+import com.antcolonies.savanna.block.AcaciaTrunkBlock;
+
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.neoforge.registries.DeferredBlock;
+
+/**
+ * The blocks of Neon's new acacias (V2, the remake's step 4, docs/plans/acacia-remake.md): for each kind its trunk (bark
+ * by property), limbs (cubes kept in a block entity), leaves in three tones, root steps and hanging wisps; the umbrella
+ * thorn's leaf rim; the hanging thorns and the camel thorn's hanging pods. No items and nothing in the world puts them
+ * yet: only {@code /antcolonies trees acacia} does, till the new trees grow by themselves (step 5).
+ */
+public final class AcaciaBlocks {
+    /** One kind's blocks. */
+    public record Kind(String name, boolean umbrella, DeferredBlock<AcaciaTrunkBlock> trunk, DeferredBlock<AcaciaLimbBlock> limb,
+                       DeferredBlock<AcaciaLeavesBlock> leaves, DeferredBlock<AcaciaRootBlock> root,
+                       DeferredBlock<AcaciaHangingBlock> wisp) {
+    }
+
+    // Real wood as today's acacias: umbrella thorn very hard, camel thorn the hardest (TreeBlocks).
+    public static final Kind UMBRELLA_THORN = kind("umbrella_thorn", true, MapColor.COLOR_GRAY, 2.0F, MapColor.PLANT);
+    public static final Kind CAMEL_THORN = kind("camel_thorn", false, MapColor.TERRACOTTA_GRAY, 2.5F, MapColor.TERRACOTTA_GREEN);
+    public static final List<Kind> KINDS = List.of(UMBRELLA_THORN, CAMEL_THORN);
+
+    /** The umbrella thorn's crown edge: a feathered plate on the cell's upper half (Neon's {@code umbrella_thorn_leaves_rim}). */
+    public static final DeferredBlock<AcaciaLeavesBlock> UMBRELLA_THORN_RIM = SavannaBlocks.BLOCKS.registerBlock(
+            "umbrella_thorn_leaves_rim", p -> new AcaciaLeavesBlock(true, p), leaves(MapColor.PLANT));
+    /** Paired white thorns hanging under a crown's outer leaves. */
+    public static final DeferredBlock<AcaciaHangingBlock> HANGING_THORNS = SavannaBlocks.BLOCKS.registerBlock(
+            "acacia_hanging_thorns", AcaciaHangingBlock::new, hanging(MapColor.TERRACOTTA_WHITE));
+    /** Curled grey-velvet pods hanging under a camel thorn's crown. */
+    public static final DeferredBlock<AcaciaHangingBlock> CAMEL_THORN_HANGING_PODS = SavannaBlocks.BLOCKS.registerBlock(
+            "camel_thorn_hanging_pods", AcaciaHangingBlock::new, hanging(MapColor.TERRACOTTA_LIGHT_GRAY));
+
+    private static Kind kind(String name, boolean umbrella, MapColor bark, float hardness, MapColor leafColour) {
+        var trunk = SavannaBlocks.BLOCKS.registerBlock(name + "_trunk", AcaciaTrunkBlock::new,
+                BlockBehaviour.Properties.of().mapColor(bark).strength(hardness).sound(SoundType.WOOD).ignitedByLava());
+        var limb = SavannaBlocks.BLOCKS.registerBlock(name + "_limb", AcaciaLimbBlock::new,
+                BlockBehaviour.Properties.of().mapColor(bark).strength(hardness * 0.6F).sound(SoundType.WOOD).noOcclusion()
+                        .dynamicShape().ignitedByLava().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)
+                        .isRedstoneConductor((s, l, p) -> false).pushReaction(PushReaction.BLOCK));
+        var leaves = SavannaBlocks.BLOCKS.registerBlock(name + "_canopy", p -> new AcaciaLeavesBlock(false, p), leaves(leafColour));
+        var root = SavannaBlocks.BLOCKS.registerBlock(name + "_root", AcaciaRootBlock::new,
+                BlockBehaviour.Properties.of().mapColor(bark).strength(hardness).sound(SoundType.WOOD).ignitedByLava());
+        var wisp = SavannaBlocks.BLOCKS.registerBlock(name + "_wisp", AcaciaHangingBlock::new, hanging(leafColour));
+        return new Kind(name, umbrella, trunk, limb, leaves, root, wisp);
+    }
+
+    private static BlockBehaviour.Properties leaves(MapColor colour) {
+        return BlockBehaviour.Properties.of().mapColor(colour).strength(0.2F).sound(SoundType.GRASS).noOcclusion()
+                .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false)
+                .isViewBlocking((state, level, pos) -> false).isRedstoneConductor((state, level, pos) -> false)
+                .ignitedByLava().pushReaction(PushReaction.DESTROY);
+    }
+
+    private static BlockBehaviour.Properties hanging(MapColor colour) {
+        return BlockBehaviour.Properties.of().mapColor(colour).instabreak().noCollission().noOcclusion().sound(SoundType.GRASS)
+                .ignitedByLava().pushReaction(PushReaction.DESTROY);
+    }
+
+    public static Kind kind(boolean umbrella) {
+        return umbrella ? UMBRELLA_THORN : CAMEL_THORN;
+    }
+
+    static void init() {
+    }
+
+    private AcaciaBlocks() {
+    }
+}

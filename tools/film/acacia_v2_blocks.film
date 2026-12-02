@@ -1,0 +1,86 @@
+# Neon's V2 acacias as the game's own blocks draw them (the acacias remake, step 4, 2026-12-01; docs/plans/acacia-remake.md):
+# each tree put by the test command (/antcolonies trees acacia <kind> <form> <stage> <seed>, which clears the last one) on
+# the flat world's middle and filmed from the side, three quarters, the front, under the crown looking up, above, and
+# close at its fork (the umbrella's nest fork 9 up and 2 north of its foot): an umbrella A grown, a camel B grown, an
+# umbrella B ancient, a camel A snag and an umbrella A fallen.
+#   ./gradlew runFilm -PfilmScene=tools/film/acacia_v2_blocks.film   pictures in run-film/screenshots/acacia_v2_blocks/
+scene acacia_v2_blocks
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd effect give @s minecraft:night_vision infinite 0 true
+lens 50
+# an umbrella thorn, form A, grown
+cmd execute positioned 0 -60 0 run antcolonies trees acacia umbrella A grown 1
+cmd summon minecraft:item_display 0.5 -51.0 0.5 {CustomName:'"film-umbrella"'}
+wait 60
+aim film-umbrella
+cam side 0 2.0 -34.0
+cam three 24.0 9.0 -24.0
+cam front 34.0 2.0 0
+cam under 7.0 -7.5 -7.0
+cam top 0 32.0 1.0
+wait 40
+shot umbrella_A_grown
+cam off
+cmd kill @e[type=item_display]
+cmd summon minecraft:item_display 0.5 -51.0 -1.5 {CustomName:'"film-fork"'}
+wait 10
+aim film-fork
+cam near 4.0 1.5 -4.0
+cam below 2.5 -3.0 -2.5
+wait 30
+shot umbrella_A_fork
+cam off
+cmd kill @e[type=item_display]
+# a camel thorn, form B, grown
+cmd execute positioned 0 -60 0 run antcolonies trees acacia camel B grown 2
+cmd summon minecraft:item_display 0.5 -52.0 0.5 {CustomName:'"film-camel"'}
+wait 60
+aim film-camel
+cam side 0 2.0 -30.0
+cam three 21.0 8.0 -21.0
+cam front 30.0 2.0 0
+cam under 6.0 -6.5 -6.0
+cam top 0 30.0 1.0
+wait 40
+shot camel_B_grown
+cam off
+cmd kill @e[type=item_display]
+# an umbrella thorn, form B, ancient
+cmd execute positioned 0 -60 0 run antcolonies trees acacia umbrella B ancient 3
+cmd summon minecraft:item_display 0.5 -50.0 0.5 {CustomName:'"film-ancient"'}
+wait 60
+aim film-ancient
+cam side 0 2.0 -34.0
+cam three 24.0 9.0 -24.0
+cam under 7.0 -8.0 -7.0
+wait 40
+shot umbrella_B_ancient
+cam off
+cmd kill @e[type=item_display]
+# a camel thorn, form A, dead standing (a snag)
+cmd execute positioned 0 -60 0 run antcolonies trees acacia camel A snag 1
+cmd summon minecraft:item_display 0.5 -53.0 0.5 {CustomName:'"film-snag"'}
+wait 60
+aim film-snag
+cam side 0 2.0 -24.0
+cam three 17.0 7.0 -17.0
+cam near 5.0 1.0 -5.0
+wait 40
+shot camel_A_snag
+cam off
+cmd kill @e[type=item_display]
+# an umbrella thorn, form A, fallen
+cmd execute positioned 0 -60 0 run antcolonies trees acacia umbrella A fallen 2
+cmd summon minecraft:item_display 0.5 -58.0 0.5 {CustomName:'"film-fallen"'}
+wait 60
+aim film-fallen
+cam side 0 5.0 -24.0
+cam three 17.0 10.0 -17.0
+cam top 0 26.0 1.0
+wait 40
+shot umbrella_A_fallen
+cam off
+cmd kill @e[type=item_display]
+aim off

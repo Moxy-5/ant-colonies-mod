@@ -1,0 +1,17 @@
+{
+  "loader": "antcolonies:acacia_limb",
+  "textures": {
+    "particle": "antcolonies:block/umbrella_thorn_bark_live_0",
+    "tile_0": "antcolonies:block/umbrella_thorn_bark_live_0",
+    "tile_1": "antcolonies:block/umbrella_thorn_bark_live_2",
+    "tile_2": "antcolonies:block/umbrella_thorn_twig_bark",
+    "tile_3": "antcolonies:block/umbrella_thorn_bark_rib",
+    "tile_4": "antcolonies:block/umbrella_thorn_bark_ancient_grey",
+    "tile_10": "antcolonies:block/acacia_dead_silver",
+    "tile_11": "antcolonies:block/acacia_dead_peel",
+    "leaf_top": "antcolonies:block/umbrella_thorn_leaves_top",
+    "leaf_mid": "antcolonies:block/umbrella_thorn_leaves_mid",
+    "leaf_shade": "antcolonies:block/umbrella_thorn_leaves_shade",
+    "leaf_rim": "antcolonies:block/umbrella_thorn_leaves_fringe"
+  }
+}

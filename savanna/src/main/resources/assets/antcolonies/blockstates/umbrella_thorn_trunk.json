@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "bark=live_0": {
+      "model": "antcolonies:block/umbrella_thorn_trunk_live_0"
+    },
+    "bark=live_2": {
+      "model": "antcolonies:block/umbrella_thorn_trunk_live_2"
+    },
+    "bark=rib": {
+      "model": "antcolonies:block/umbrella_thorn_trunk_rib"
+    },
+    "bark=ancient": {
+      "model": "antcolonies:block/umbrella_thorn_trunk_ancient"
+    },
+    "bark=dead_silver": {
+      "model": "antcolonies:block/umbrella_thorn_trunk_dead_silver"
+    },
+    "bark=dead_peel": {
+      "model": "antcolonies:block/umbrella_thorn_trunk_dead_peel"
+    }
+  }
+}

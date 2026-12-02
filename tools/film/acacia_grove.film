@@ -1,0 +1,53 @@
+# The acacias remake, step 4's measuring ("The goal", docs/plans/acacia-remake.md, 2026-12-01): a grove of 30 grown
+# acacias 64 blocks apart (one tree per 4 x 4 chunks), Neon's new ones round x 1200 and today's round x -1200, the same
+# kinds and seeds (/antcolonies trees acacia grove new|old), each weighed (/antcolonies trees acacia weigh: save and
+# network size, block entities; lines "Acacia grove:" in run-film/logs/latest.log); then the same camera in each grove
+# (45 blocks up in its middle, above the crowns, looking 30 degrees down each way in turn, so every tree is drawn,
+# 12 chunks' draw distance) for the frame times
+# (run-film/screenshots/frames.txt: the scenes acacia_grove_new_view and acacia_grove_old_view).
+#   ./gradlew runFilm -PfilmScene=tools/film/acacia_grove.film   pictures in run-film/screenshots/acacia_grove_*/
+scene acacia_grove_new_plant
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+view 12
+lens 70
+camera 1200 -15 0 0 30
+wait 100
+cmd execute positioned 1200 -60 0 run antcolonies trees acacia grove new 30
+wait 800
+cmd antcolonies trees acacia weigh
+wait 20
+scene acacia_grove_new_view
+camera 1200 -15 0 0 30
+wait 300
+shot south
+camera 1200 -15 0 90 30
+wait 300
+shot west
+camera 1200 -15 0 180 30
+wait 300
+shot north
+camera 1200 -15 0 270 30
+wait 300
+shot east
+scene acacia_grove_old_plant
+camera -1200 -15 0 0 30
+wait 100
+cmd execute positioned -1200 -60 0 run antcolonies trees acacia grove old 30
+wait 800
+cmd antcolonies trees acacia weigh
+wait 20
+scene acacia_grove_old_view
+camera -1200 -15 0 0 30
+wait 300
+shot south
+camera -1200 -15 0 90 30
+wait 300
+shot west
+camera -1200 -15 0 180 30
+wait 300
+shot north
+camera -1200 -15 0 270 30
+wait 300
+shot east

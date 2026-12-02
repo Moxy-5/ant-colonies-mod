@@ -63,6 +63,33 @@ public class TreeCommands {
                                 .then(Commands.argument("seed", IntegerArgumentType.integer(1, 1_000_000))
                                         .executes(context -> doum(context.getSource(), StringArgumentType.getString(context, "age"),
                                                 IntegerArgumentType.getInteger(context, "seed"))))))
+                        // Neon's new acacias (V2), for looking (the remake's step 4, 2026-12-01): one where you stand, of a kind
+                        // (umbrella, camel), form (A, B) and stage (sapling, young, mature, grown, ancient; snag, shed, fallen,
+                        // as dead at the page's 1.15; or an age, 0.06 to 1.25), seed 1 if none; the new acacias within 30
+                        // blocks taken away first. "clear" takes them away. For measuring (step 4, "The goal"): "grove new" or
+                        // "grove old" plants 30 grown acacias (or so many), Neon's or today's, 64 apart round you; "weigh"
+                        // measures the chunks the last grove touched (save and network size, block entities).
+                        .then(Commands.literal("acacia")
+                                .then(Commands.literal("clear").executes(context -> acaciaClear(context.getSource())))
+                                .then(Commands.literal("grove").then(Commands.argument("which", StringArgumentType.word())
+                                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(new String[] {"new", "old"}, builder))
+                                        .executes(context -> grove(context.getSource(), StringArgumentType.getString(context, "which"), 30))
+                                        .then(Commands.argument("count", IntegerArgumentType.integer(1, 100))
+                                                .executes(context -> grove(context.getSource(), StringArgumentType.getString(context, "which"),
+                                                        IntegerArgumentType.getInteger(context, "count"))))))
+                                .then(Commands.literal("weigh").executes(context -> weigh(context.getSource())))
+                                .then(Commands.argument("kind", StringArgumentType.word())
+                                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(new String[] {"umbrella", "camel"}, builder))
+                                        .then(Commands.argument("form", StringArgumentType.word())
+                                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(new String[] {"A", "B"}, builder))
+                                                .then(Commands.argument("stage", StringArgumentType.word())
+                                                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(ACACIA_STAGES, builder))
+                                                        .executes(context -> acacia(context.getSource(), StringArgumentType.getString(context, "kind"),
+                                                                StringArgumentType.getString(context, "form"), StringArgumentType.getString(context, "stage"), 1))
+                                                        .then(Commands.argument("seed", IntegerArgumentType.integer(1, 1_000_000))
+                                                                .executes(context -> acacia(context.getSource(), StringArgumentType.getString(context, "kind"),
+                                                                        StringArgumentType.getString(context, "form"), StringArgumentType.getString(context, "stage"),
+                                                                        IntegerArgumentType.getInteger(context, "seed"))))))))
                         // The eagle's nest, for looking (2026-11-30): a grown umbrella thorn where you stand with an
                         // empty eagle nest built this far (1 to 32: 28 lined, 32 old) in its fork, where the world would
                         // put it; a seed picks the tree (3, the game tests' tree, if none).
@@ -71,6 +98,99 @@ public class TreeCommands {
                                 .then(Commands.argument("seed", IntegerArgumentType.integer(1, 1_000_000))
                                         .executes(context -> eyrie(context.getSource(), IntegerArgumentType.getInteger(context, "build"),
                                                 IntegerArgumentType.getInteger(context, "seed"))))))));
+    }
+
+    private static final String[] ACACIA_STAGES = {"sapling", "young", "mature", "grown", "ancient", "snag", "shed", "fallen"};
+
+    /** The acacias remake, step 4: one of Neon's new acacias where the player stands (the page's stage ages). */
+    private static int acacia(CommandSourceStack source, String kindName, String form, String stage, int seed) {
+        boolean umbrella;
+        if (kindName.equals("umbrella")) {
+            umbrella = true;
+        } else if (kindName.equals("camel")) {
+            umbrella = false;
+        } else {
+            source.sendFailure(Component.literal("No acacia " + kindName + ": umbrella or camel."));
+            return 0;
+        }
+        if (!form.equals("A") && !form.equals("B")) {
+            source.sendFailure(Component.literal("No form " + form + ": A or B."));
+            return 0;
+        }
+        com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead how = com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE;
+        double age;
+        switch (stage) {
+            case "sapling" -> age = 0.16;
+            case "young" -> age = 0.44;
+            case "mature" -> age = 0.74;
+            case "grown" -> age = 1.0;
+            case "ancient" -> age = 1.25;
+            case "snag", "shed", "fallen" -> {
+                age = 1.15;
+                how = com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.valueOf(stage.toUpperCase(java.util.Locale.ROOT));
+            }
+            default -> {
+                try {
+                    age = Double.parseDouble(stage);
+                } catch (NumberFormatException e) {
+                    source.sendFailure(Component.literal("No stage " + stage + ": " + String.join(", ", ACACIA_STAGES) + ", or an age 0.06 to 1.25."));
+                    return 0;
+                }
+                if (age < 0.06 || age > 1.25) {
+                    source.sendFailure(Component.literal("An age from 0.06 (a sapling's start) to 1.25 (ancient)."));
+                    return 0;
+                }
+            }
+        }
+        long t0 = System.nanoTime();
+        var tree = how == com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE
+                ? com.antcolonies.savanna.tree.acacia.AcaciaTree.living(umbrella, form.charAt(0), seed, age)
+                : com.antcolonies.savanna.tree.acacia.AcaciaTree.dead(umbrella, form.charAt(0), seed, how, age, 1.0);
+        double shapeMs = (System.nanoTime() - t0) / 1e6;
+        ServerLevel level = source.getLevel();
+        BlockPos foot = BlockPos.containing(source.getPosition());
+        int cleared = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.clear(level, foot, 30, 3, 34, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        var put = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.place(level, foot, umbrella, tree, how, age,
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+        String name = (umbrella ? "Umbrella thorn " : "Camel thorn ") + form + ", seed " + seed + ", " + stage
+                + (how == com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE ? " (age " + age + ")" : "");
+        source.sendSuccess(() -> Component.literal(name + ": " + put.trunk() + " trunk blocks, " + put.limbBlocks() + " limb blocks ("
+                + put.cubes() + " cubes), " + put.leaves() + " leaf cells (" + put.rims() + " rims, " + put.leafLimbs() + " on limbs), "
+                + put.roots() + " root steps, " + put.hanging() + " hanging; shaped in " + String.format("%.1f", shapeMs) + " ms"
+                + (cleared > 0 ? "; " + cleared + " blocks of new acacias cleared first" : "") + "."), false);
+        return 1;
+    }
+
+    /** Step 4's measuring: a grove of grown acacias, Neon's new ones or today's (see {@code AcaciaGrove}). */
+    private static int grove(CommandSourceStack source, String which, int count) {
+        if (!which.equals("new") && !which.equals("old")) {
+            source.sendFailure(Component.literal("new (Neon's acacias) or old (today's)."));
+            return 0;
+        }
+        String said = com.antcolonies.savanna.tree.acacia.AcaciaGrove.plant(source.getLevel(), BlockPos.containing(source.getPosition()),
+                which.equals("new"), count);
+        com.mojang.logging.LogUtils.getLogger().info("Acacia grove: {}", said);
+        source.sendSuccess(() -> Component.literal(said), false);
+        return 1;
+    }
+
+    private static int weigh(CommandSourceStack source) {
+        try {
+            String said = com.antcolonies.savanna.tree.acacia.AcaciaGrove.weigh(source.getLevel());
+            com.mojang.logging.LogUtils.getLogger().info("Acacia grove: {}", said);
+            source.sendSuccess(() -> Component.literal(said), false);
+            return 1;
+        } catch (java.io.IOException e) {
+            source.sendFailure(Component.literal("Could not weigh the grove: " + e));
+            return 0;
+        }
+    }
+
+    private static int acaciaClear(CommandSourceStack source) {
+        int n = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.clear(source.getLevel(), BlockPos.containing(source.getPosition()), 30, 3, 34,
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        source.sendSuccess(() -> Component.literal(n + " blocks of new acacias taken away."), false);
+        return 1;
     }
 
     /** A grown umbrella thorn of this seed where the player stands, with an empty eagle nest built this far in its fork. */

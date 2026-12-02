@@ -46,6 +46,7 @@ public class SavannaClientEvents {
     @SubscribeEvent
     public static void onRegisterGeometry(net.neoforged.neoforge.client.event.ModelEvent.RegisterGeometryLoaders event) {
         event.register(DoumModel.LOADER, DoumModel.Loader.INSTANCE);
+        event.register(AcaciaLimbModel.LOADER, AcaciaLimbModel.Loader.INSTANCE);
     }
 
     /** The props a martial eagle carries in its beak to its nest (2026-11-30 night): Neon's stick and tuft block models. */

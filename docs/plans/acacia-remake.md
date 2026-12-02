@@ -55,13 +55,40 @@ hiding the sides they share. Reviewed and measured 2026-12-01 with a new check t
 3. **Done 2026-12-01 (`claude/acacia-port`):** `AcaciaTree`, `AcaciaSkeleton`, `JsMath`; 1,956 page shapes matched cube
    for cube by `AcaciaPortTest`; 4.8 ms a grown tree (8.1 at most). *(old 2)* The shape in Java: `tree/acacia/` ported from `treeShape` line for line, a dump of the page (every
    reference tree, every game day, as `dump.js` did) and a test matching it cube for cube; the speed under 18 ms.
-4. *(old 3, 4 and 6)* The blocks: the limb block (living, dead, burnt per kind; its stored cubes; drawn merged with faces
+4. **Done 2026-12-01 (`claude/acacia-blocks`):** the blocks (`registry/AcaciaBlocks`, per kind `<kind>_trunk` with its
+   bark as a property, dead looks included, `_limb`, `_canopy`, `_root`, `_wisp`; the umbrella's rim, the thorns, the
+   pods), the limb block drawn from its stored cubes (`tree/acacia/LimbCubes`, `block/AcaciaLimbBlockEntity`,
+   `client/AcaciaLimbModel`: the page's merge, faces hidden against its neighbours' cubes, collision from its cubes, a
+   leaf sharing its cell drawn with it, a buried limb drawn as the leaf only), leaves hiding shared sides and drawn
+   from both sides as the page draws them (its cut-out pass has no face culling; without it the crowns looked thin),
+   `tree/acacia/AcaciaPlacer`, and the test commands `/antcolonies trees acacia <umbrella|camel> <A|B> <stage> [seed]`,
+   `... acacia clear`, `... acacia grove <new|old> [count]` and `... acacia weigh` (`tree/acacia/AcaciaGrove`).
+   Checked: `LimbCubesTest`; `AcaciaFacesTest` (the 24 reference trees grown and ancient draw 7,000 to 9,500 faces,
+   leaves both ways, a little under the page's own count of the same); `AcaciaNestSiteTest` (the nest finder finds a
+   nest with a way in on all 12 trees grown and ancient); films `tools/film/acacia_v2_blocks.film` and
+   `acacia_v2_vs_page.film` (the game beside the viewer from the viewer's own cameras: the same tree). **Measured**
+   (`tools/film/acacia_grove.film`, 30 grown trees 64 apart, the same kinds, seeds and camera both ways, 12 chunks' draw
+   distance): a frame drawn in 0.80 ms in the middle against today's 0.84 (0.86 against 0.90 and 0.88 against 0.94 in two
+   runs before; the slow 1 frame in 20 swaps sides between runs, so it is this PC's noise); saved 10.7 KB a tree against
+   today's 22.2, sent 6.5 KB a tree zipped against 12.8 (Neon's crowns touch 198 chunks, today's 480); 277 block
+   entities a tree (today's none; at most 151 in a chunk), none drawn each frame; a tree shaped in 10 ms and placed in
+   11 ms on the game's thread. Every number meets "The goal". Not measured here: stutter as chunks with trees come into
+   view, and new land's speed (step 8, flying through it); the drawing card's time on its own (the frame meter times the
+   game's side). Left for later steps: burnt looks (with fire, step 7: new tiles in the same blocks), items and drops.
+   *(As planned:)* The blocks: the limb block (living, dead, burnt per kind; its stored cubes; drawn merged with faces
    hidden against its neighbours if affordable; collision from its cubes; a limb running through a leaf cell drawn with
    the leaf round it), the root steps, the rim plate, the wisps, leaves hiding shared sides, the bark rib as a log side;
    the new acacias as their own tree kinds, put only by a test command. Measured against today's trees: faces, frames
    over a grove of 30, block entities, save size.
 5. *(old 7)* Growing in the game: `Placed` carrying the limb blocks' cubes; grow, blend, place and fill-down using them;
    the eagle's nest by `EagleNests.site` (per form, `EagleNestSiteTest`) and its perches on the limbs; lion dens.
+   **Found in step 4 (2026-12-01, `AcaciaNestSiteTest`):** on the placed blocks the finder finds a nest with a way in on
+   all 12 trees grown and ancient, but on 4 of the 6 camel thorns at mature (0.74) none: the way-in rule (`NestLane`)
+   takes a limb block as a whole block in the way, and the young camel's crown sits low round its fork. New land lays a
+   nest in any living giant tree whatever its age (`EagleNests.lay`), so such a tree simply gets none, as today's trees
+   do when no fork fits; to look at when growing comes in (fewer eagle trees among young camel thorns, or the way-in
+   rule reading a limb block's cubes). The page's own nest spot is on one of the finder's cells (Neon's
+   fix 5); the finder picks the one with the nearest way out, often a block aside.
 6. *(old 8)* Death and the fall from the page's dead stages (drawn from the age it died at); the stubs in the fall.
 7. *(old 9, smaller)* Termites, heart rot and fire on the whole-block trunk (mostly today's code; food and hollows by
    the user's calls); the Matabele's `RaidGround` and `woodOver` on the new trees.

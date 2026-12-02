@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "tone=top": {
+      "model": "antcolonies:block/camel_thorn_canopy_top"
+    },
+    "tone=mid": {
+      "model": "antcolonies:block/camel_thorn_canopy_mid"
+    },
+    "tone=shade": {
+      "model": "antcolonies:block/camel_thorn_canopy_shade"
+    }
+  }
+}

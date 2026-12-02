@@ -1,6 +1,12 @@
 {
   "variants": {
-    "": {
+    "tone=top": {
+      "model": "antcolonies:block/umbrella_thorn_leaves_rim"
+    },
+    "tone=mid": {
+      "model": "antcolonies:block/umbrella_thorn_leaves_rim"
+    },
+    "tone=shade": {
       "model": "antcolonies:block/umbrella_thorn_leaves_rim"
     }
   }

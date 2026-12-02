@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "leaf=none": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "leaf=top": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "leaf=mid": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "leaf=shade": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "leaf=rim": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "loader": "antcolonies:acacia_limb",
+  "textures": {
+    "particle": "antcolonies:block/camel_thorn_bark_live_0",
+    "tile_5": "antcolonies:block/camel_thorn_bark_live_0",
+    "tile_6": "antcolonies:block/camel_thorn_bark_live_2",
+    "tile_7": "antcolonies:block/camel_thorn_twig_bark",
+    "tile_8": "antcolonies:block/camel_thorn_bark_rib",
+    "tile_9": "antcolonies:block/camel_thorn_bark_ancient_grey",
+    "tile_10": "antcolonies:block/acacia_dead_silver",
+    "tile_11": "antcolonies:block/acacia_dead_peel",
+    "leaf_top": "antcolonies:block/camel_thorn_leaves_top",
+    "leaf_mid": "antcolonies:block/camel_thorn_leaves_mid",
+    "leaf_shade": "antcolonies:block/camel_thorn_leaves_shade",
+    "leaf_rim": "antcolonies:block/camel_thorn_leaves_fringe"
+  }
+}

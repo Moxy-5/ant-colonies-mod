@@ -161,13 +161,14 @@ public final class EagleNests {
      * as its tags (a tree's shape is worked out before the world's tags are there, and in unit tests).
      */
     static boolean fullWood(@Nullable BlockState s) {
-        return s != null && (s.getBlock() instanceof RotatedPillarBlock || s.is(TreeBlocks.TREE_WOOD) || s.is(BlockTags.LOGS))
+        return s != null && (s.getBlock() instanceof RotatedPillarBlock || s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaTrunkBlock
+                || s.is(TreeBlocks.TREE_WOOD) || s.is(BlockTags.LOGS))
                 && !(s.getBlock() instanceof PipeBlock);
     }
 
-    /** Any of a tree's wood (a branch pipe too). */
+    /** Any of a tree's wood (a branch pipe and a new acacia's limb block too). */
     static boolean wood(@Nullable BlockState s) {
-        return s != null && (fullWood(s) || s.getBlock() instanceof PipeBlock);
+        return s != null && (fullWood(s) || s.getBlock() instanceof PipeBlock || s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock);
     }
 
     /** What new land's nest holds (my picks, a third each, so nests found are at every point of their year). */

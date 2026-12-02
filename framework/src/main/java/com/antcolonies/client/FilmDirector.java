@@ -72,6 +72,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * camera 1.4 -59.7 0.5 90 15      the camera's x y z, turn and tilt (the player, a spectator, is put there: y is its
  *                                 feet, the eye 1.62 above)
  * lens 30                         the scene's lens (narrow for small insects); "fov" changes it for a moment only
+ * view 12                         the draw distance in chunks (the film's world starts at the game's setting)
  * wait 20                         client ticks
  * shot walk_side                  one screenshot, saved as walk_side.png
  * burst walk_side 10 1            10 screenshots, the game stepped 1 tick between them (after "cmd tick freeze")
@@ -532,6 +533,12 @@ public final class FilmDirector {
             case "fov" -> lens = Double.parseDouble(w[1]);
             case "hitboxes" -> mc.getEntityRenderDispatcher().setRenderHitBoxes(w[1].equals("on"));   // F3+B, e.g. for body hit boxes
             case "lens" -> lens = sceneFov = Integer.parseInt(w[1]);
+            case "view" -> {
+                // the draw distance in chunks, e.g. for a grove's frame times; told to the game's server too, which sends a
+                // player chunks only as far as its client asked for (the client's own settings, sent when they change)
+                mc.options.renderDistance().set(Integer.parseInt(w[1]));
+                mc.options.broadcastOptions();
+            }
             case "shot" -> {
                 if (cams.isEmpty()) {
                     followWalker(mc);
