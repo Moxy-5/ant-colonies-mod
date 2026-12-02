@@ -173,6 +173,115 @@ hiding the sides they share. Reviewed and measured 2026-12-01 with a new check t
      wood and nest checks keep their own limb rules).
 8. *(old 10)* New land, balance (spacing, shade, food per area, raid feeding spots, eagle trees, lion dens), a soak, a
    full run, the old shape makers removed, the user told to make a new world.
+   **Built 2026-12-01 (`claude/acacia-newland-e77ca3`); see "Step 8, as built" just below.**
+
+### Step 8, as built (2026-12-01)
+
+**New land makes only the new acacias.** `GiantTreeStructure.KINDS` and the tree book's sprouting kinds (`Forest.KINDS`)
+are `umbrella_thorn_v2`, `camel_thorn_v2`, `baobab` (weights 6, 3, 1 and 6, 3, 0.25 as before); the trees on and by
+termite mounds (`NewLandMounds`), the umbrella and camel thorn seedling blocks a player plants (`Forest.seedlingKind`),
+the sticks (`GroundSticks.drops`) and the eyrie command too. The dead wood new land lays under a living tree
+(`TreePlacer.litter(v, kind)`) is laid in the tree's own dead trunk block (`AcaciaPlacer.deadTrunk`; my pick, it looks
+like their own fallen logs), its fallen giant limb about half the trunk's thickness (`Litter.limb`, was 2 to 3 blocks
+across whatever the tree). A shed or fallen new acacia lies among the boughs it broke off: a fallen branch of 2 blocks
+under each bough's middle, the boughs grouped as play groups them when they break off (`GiantTreePiece.brokenBoughs`,
+`Litter.boughsDown`, `Forest.boughs`; my pick, found by the full run's slope test: new land had laid none; the stubs a
+fall breaks are left out). Lion dens and eagles now ask for big trees (age 0.45 on): the young trees are back (below).
+
+**The old makers are gone** (pick 10, new worlds only): `UmbrellaShape`, `AcaciaShape`, `DeadWood`, the hollow carving in
+`TreeShapes` (now the baobab's alone), `TreeKind.isUmbrella` and the fields only they read (the V2 kind files shrank to
+their trunk radius), the limb looks and growing pieces of `TreeDraw` that only they drew, `grove old` and the old
+kinds' files. Kept: the old blocks (registered, so saves and recipes load), the tree book's hollow marks
+(`TreeKind.hollowsOut` is now false for every kind: the socket for the new acacias' hollows when the user turns them on).
+**Old-kind trees:** an old world's tree book leaves out every record of `umbrella_thorn` or `camel_thorn` with one log
+line (`Forest.retired`); a chunk's record of one is skipped, and an old world's tree structure not yet put down puts
+nothing (`GiantTreePiece.putDown`). Their blocks stay where they stand, frozen. Tests moved to the new trees; the ones
+only today's trees could pass went: `TreeHollowTest`, `TreeFallTest` (the old heavier-side fall; the new trees fall by
+the page's own `fallAz`), the old sizes and dead-wood checks in `TreeShapeTest`, `termitesHollowAGrownTreeAndAgeIt`, the
+hollow and snap halves of the heart rot test (all kept in git at `78be698c`).
+
+**BUGS 540, found on the way and fixed:** new land had had no young trees since 2026-10-25 (their exclusion zone of 2
+chunks round every big tree's place covered every place they could go). It is 1 chunk now: about 1.75 young tries a
+4 by 4 chunk square, 2 chunks or more from a big tree's place. With young trees back, eagles and their nests are laid
+only at big trees still standing (review R13-13's first half) and lion dens only by big trees.
+
+**Balance** (`AcaciaBalanceTest`, writes `build/minecraft-junit/build/acacia_balance.txt`; 40 trees of each kind and
+stage at new land's own ages; today's measured by the same test at `78be698c`, where both kinds were in the game):
+
+| a living big tree (ages 0.6 to 1.25) | today's umbrella | today's camel | new umbrella | new camel |
+| --- | --- | --- | --- | --- |
+| blocks | 3,377 | 3,252 | 1,501 | 1,920 |
+| shade (columns under its crown) | 941 (254 to 1,761) | 805 (384 to 1,451) | 496 (262 to 819) | 468 (285 to 605) |
+| crown reach, height | 22.4, 25.1 | 18.5, 22.2 | 17.2, 17.3 | 14.2, 18.1 |
+| a nest found in its fork | 38 of 40 | 35 of 40 | 40 of 40 | 30 of 40 |
+| lion den spot in its shade, on its roots | 36%, 6% | 75%, 4% | 91%, 0% | 98%, 0% |
+| dead wood laid round it (termite pieces) | 245 | 156 | 187 | 293 |
+
+| a dead big tree: termite food (the dead-wood call's blocks) | snag | weathered | shed | fallen |
+| --- | --- | --- | --- | --- |
+| today's umbrella | 24,500 (745) | 26,200 (796) | 19,100 (570) | 20,100 (603) |
+| today's camel | 19,100 (585) | 15,100 (456) | 12,500 (370) | 12,100 (363) |
+| new umbrella | 1,580 (49; 33 to 69) | 1,600 (50) | 1,560 (49) | 1,450 (45; 28 to 72) |
+| new camel | 2,560 (80; 57 to 123) | 2,530 (79) | 2,520 (79) | 2,670 (83; 47 to 127) |
+
+A shed or fallen new acacia of new land also has its broken boughs laid round it: about 80 pieces (umbrella) and 84 to 86
+(camel), about 5 fallen branches.
+
+- **Spacing:** kept, one big tree a 4 by 4 chunk square (64 blocks on average, at least about 17 apart). The new crowns
+  reach 14 to 17 blocks against 18 to 22, so they touch even less often than today's; nothing crowds. Young trees stand
+  16 or more blocks from a big tree's foot, so one may stand under a big crown's outer edge (real young acacias do).
+- **Shade:** about half of today's a tree (shade cover of living big trees about 8% of the savanna against about 14%;
+  real savannas run from under 10% on open plains to 40% in woodland). Whether the savanna needs more trees for the
+  look (spacing 3, about 1.8 times the big trees) is the user's call once they have walked it; my pick, wait for that.
+- **Termite food per area:** at 32 pieces a dead trunk block (the user's call till they have seen the trees; dead limbs
+  are not food) a dead new umbrella thorn feeds about a fourteenth of today's, a camel thorn about a sixth. With 28% of
+  big trees dead and the dead wood laid round the living, new land's dead wood feeds about 690 pieces a big tree's square
+  against 5,700 today (an eighth); the young trees fallen in the grass add about 50. A mound's own dead tree holds about
+  1,900 pieces against about 19,000. Grass, fallen branches and sticks are unchanged, so mounds lean more on grass and
+  fallen branches; the soak below shows what that does to the colonies.
+- **The dead-wood call and raid feeding spots:** every new dead tree is still heard (20 blocks or more: the smallest
+  umbrella snag has 28), but none is "big" (100) but a few camel thorns, so it is heard 16 to 18 blocks out instead of 20,
+  and a feeding spot under one is eaten out about 8 to 14 times sooner. Dead trees are as many as before, so there are
+  as many feeding spots for the Matabele to raid, each lasting less.
+- **Eagle trees:** a nest fits in every umbrella and three camel thorns in four (the young camel's crown sits low round
+  its fork, `AcaciaNestSiteTest`); with two umbrellas in three that is about 92% of eagle trees with a nest, the same as
+  today's (also about 92%). A camel thorn with none has a lone eagle, as before.
+- **Lion dens:** a den by a tree is in its shade 91 to 98% of the time (36 to 75% before: today's high flat umbrella
+  crown left many dens in the sun), never on its roots.
+
+**The goal's numbers again, over real new land** (`tools/flight.sh 8675309 150`: 150 s east at creative flying speed,
+view 12, the same seed and route; first the new trees with the young trees still off, so like with like, then with them):
+
+| | today's trees | new trees | new trees and young trees |
+| --- | --- | --- | --- |
+| trees put in the tree book | 51 big | 56 big | 56 big, 74 young |
+| a tree planned (world builder threads) | 6.9 ms (longest 201) | 6.8 ms (longest 293) | 6.8 ms (longest 492) |
+| a tree put down, chunk by chunk | 4.15 ms (longest 846) | 0.67 ms (longest 25) | 0.56 ms (longest 11) |
+| land heights worked out | 18,644 | 15,082 | 16,108 |
+| server tick, average and worst | 3.9 ms, 127 | 3.9 ms, 111 | 4.0 ms, 149 |
+| land in view made (stalls) | 89% (0) | 89% (0) | 86% (0) |
+| region files on disk | 41.85 MB | 41.82 MB | 41.38 MB |
+
+New land is no slower (the tree pieces put down six times quicker; planning the same); a chunk with trees is no bigger
+on disk. The longest single plans (293 and 492 ms, one each) are a new tree's first shape worked out cold (the port's
+232 ms first call, step 5) on a builder thread, never the game's own; no tick stalled. **The grove again** (steps 1 to 7
+finished, `tools/film/acacia_grove.film`, 30 grown trees, 12 chunks' view; the old grove filmed before the old makers
+went): frames drawn in 0.84 ms in the middle against today's 0.87 (the slow 1 in 20: 1.23 against 1.73 ms; the slowest
+13 against 34 ms); saved 10.9 KB a tree against 22.2; sent 6.5 KB a tree zipped against 12.8; 277 block entities a
+tree. Every number meets "The goal".
+
+**The full run and the soak.** The full run (4 servers, 529 tests): 511 passed; of the 18 failed, 6 passed alone 3 of 3
+(flakes on their entries) and 12 failed alone. Six were tree tests still checking today's trees, moved to the new
+trees' truths (the logs measured against their own shape, a dead tree's limb blocks its wood, dried and scorched new
+leaves brown; the slope tests found new land's missing boughs, above); one was the scout test's scene, whose feeding
+logs were oak (no termite food) and are now dead wood; their rerun found BUGS 546 (lightning on a new acacia lit no
+fire where its root steps stood; the fire now goes out to the first open ground, up to 4 blocks); then all of them and
+`trees,worldgen` passed (one seedling test once beside others, BUGS 547). The other five failing alone are not this
+step (BUGS 539's eagle test, now into the arena's barrier; the otters' duets, BUGS 523 and 537; 481; 492). The 2-day
+soak (6 servers, `docs/soaks/2026-12-02-acacia-newland-6x2.txt`): no hang or crash, every raid ended, the termite
+colonies hold or grow as on today's trees (by day 2: 221, 151, 192, 207 against 221, 149, 185, 190 on the same seeds),
+the Matabele hold; 4 rules broken, none from the trees (BUGS 548, a soldier with no route home from open ground, seen
+before too; 361's stuck raiders). Two days is short for the leaner dead wood: a longer soak would show it.
 
 **Below: the plan as written for the first remake (2026-11-30).** Its goals ("The goal"), what the game has today, and
 picks 1, 2, 4, 6, 7, 9 to 11 still hold; picks 3, 5 and 8 shrink as above.

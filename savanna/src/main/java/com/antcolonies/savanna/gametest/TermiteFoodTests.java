@@ -858,7 +858,7 @@ public class TermiteFoodTests {
                 // runway (at most 12; until 2026-11-13 a mud collar at its foot kept the runway off, and the foot was
                 // reckoned from the trunk), near enough to be sensed, so a gallery piece past the length allowed: a big
                 // find gets the diggers.
-                com.antcolonies.savanna.worldgen.TreePlacer.Placed tree = com.antcolonies.savanna.worldgen.TreePlacer.placed("umbrella_thorn", 3, 0.8,
+                com.antcolonies.savanna.worldgen.TreePlacer.Placed tree = com.antcolonies.savanna.worldgen.TreePlacer.placed("umbrella_thorn_v2", 3, 0.8,
                         com.antcolonies.savanna.tree.TreeStage.MUD);
                 double spread = 0;
                 for (int i = 0; i < tree.size(); i++) {

@@ -473,7 +473,7 @@ public class MatabeleNewLandTests {
                     anywhere++;
                     Holder<net.minecraft.world.level.biome.Biome> biome = land.generator().getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x),
                             QuartPos.fromBlock(lowest), QuartPos.fromBlock(z), land.random().sampler());
-                    if (com.antcolonies.savanna.tree.TreeLands.mayStand("umbrella_thorn", biome) && ++found >= DEAD_TREE_SPOTS_WANTED) {
+                    if (com.antcolonies.savanna.tree.TreeLands.mayStand("umbrella_thorn_v2", biome) && ++found >= DEAD_TREE_SPOTS_WANTED) {
                         return new int[] {found, anywhere}; // (enough: each ground height costs about 2 ms on this land)
                     }
                 }

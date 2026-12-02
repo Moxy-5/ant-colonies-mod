@@ -94,7 +94,8 @@ public final class LionPrides {
                     for (StructurePiece piece : start.getPieces()) {
                         BlockPos foot = null;
                         double half = 1.0;
-                        if (piece instanceof GiantTreePiece g && g.pick().stage() == TreeStage.LIVING && !GiantTreePiece.fallenYoung(g.pick())) {
+                        if (piece instanceof GiantTreePiece g && g.pick().stage() == TreeStage.LIVING && g.pick().age() >= com.antcolonies.savanna.tree.TreeLife.YOUNG_END
+                                && !com.antcolonies.savanna.tree.Forest.retired(g.pick().kind())) {
                             foot = g.foot();
                             half = TreePlacer.kind(g.pick().kind()).trunk().radius();
                         } else if (piece instanceof FloodplainTreePiece f) {

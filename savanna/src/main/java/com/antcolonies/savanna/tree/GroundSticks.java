@@ -38,9 +38,9 @@ public final class GroundSticks {
     private GroundSticks() {
     }
 
-    /** Whether this kind of tree drops sticks: the acacias (umbrella and camel thorns, today's and the new ones). */
+    /** Whether this kind of tree drops sticks: the acacias (umbrella and camel thorns). */
     public static boolean drops(String kind) {
-        return kind.equals("umbrella_thorn") || kind.equals("camel_thorn") || kind.equals("umbrella_thorn_v2") || kind.equals("camel_thorn_v2");
+        return kind.equals("umbrella_thorn_v2") || kind.equals("camel_thorn_v2");
     }
 
     /** The chance a day of a living acacia this old dropping a stick (none before it is grown). */

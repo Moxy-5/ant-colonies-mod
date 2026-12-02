@@ -68,7 +68,7 @@ public final class TreePlacer {
     private TreePlacer() {
     }
 
-    /** A tree's kind by name (umbrella_thorn, camel_thorn, baobab), read once ({@link #HOLLOWED} and {@link #ROTTED} on the name aside). */
+    /** A tree's kind by name (umbrella_thorn_v2, camel_thorn_v2, baobab), read once ({@link #HOLLOWED} and {@link #ROTTED} on the name aside). */
     public static TreeKind kind(String name) {
         String base = name.endsWith(ROTTED) ? name.substring(0, name.length() - ROTTED.length()) : name;
         base = base.endsWith(HOLLOWED) ? base.substring(0, base.length() - HOLLOWED.length()) : base;
@@ -78,14 +78,16 @@ public final class TreePlacer {
     }
 
     /**
-     * Step 5f: put after a kind's name, the tree's shape is hollowed by termites ({@code TreeShapes.hollowOut}); kept
-     * apart from the plain shape everywhere a shape is kept.
+     * Step 5f: put after a kind's name, the tree's shape is hollowed by termites; kept apart from the plain shape
+     * everywhere a shape is kept. No kind's shape is drawn hollow today (today's acacias' hollows went with their shape
+     * makers at the acacias remake's step 8; the new acacias' are off, the user's call, {@code TreeKind#hollowsOut}): the
+     * book still keeps the mark, the socket for hollows in the new acacias.
      */
     public static final String HOLLOWED = "+termites";
 
     /**
      * Dead wood for the raids, part 4: put after a kind's name (after {@link #HOLLOWED} if both), the tree's trunk is
-     * hollowed by heart rot ({@code TreeShapes.hollowOut}, {@code tree/HeartRot}).
+     * rotted by heart rot ({@code tree/HeartRot}; no hollow drawn today, as {@link #HOLLOWED}).
      */
     public static final String ROTTED = "+rot";
 
@@ -314,7 +316,7 @@ public final class TreePlacer {
         }
         TreeKind kind = kind(kindName);
         Placed p = kind.isAcaciaV2() ? AcaciaPlacer.placed(kind, seed, age, stage, s)
-                : s < 0 ? work(kind, TreeShapes.build(kind, seed, age, stage, false, kindName.contains(HOLLOWED), kindName.endsWith(ROTTED)), stage)
+                : s < 0 ? work(kind, TreeShapes.build(kind, seed, age, stage), stage)
                 : between(kindName, seed, age, stage, s);
         synchronized (CACHE) {
             CACHE.put(key, p);
@@ -363,10 +365,12 @@ public final class TreePlacer {
 
     /**
      * Dead wood lying loose on the ground, not part of any tree (M7.5 step 6c, {@code tree.Litter}): every block a loose
-     * piece, to be laid on the land with {@link #rest}.
+     * piece, to be laid on the land with {@link #rest}. Its thick wood is the dead wood of the tree it lies under
+     * ({@code kindName}): under Neon's new acacias their own dead trunk block (the remake's step 8, my pick: it looks like
+     * their own fallen logs), else today's bleached logs.
      */
-    public static Placed litter(TreeVoxels v) {
-        return work(kind("umbrella_thorn"), v, TreeStage.FALLEN);
+    public static Placed litter(TreeVoxels v, String kindName) {
+        return work(kind(kindName), v, TreeStage.FALLEN);
     }
 
     private static Placed work(TreeKind kind, TreeVoxels v, TreeStage stage) {
@@ -871,6 +875,19 @@ public final class TreePlacer {
 
     /** The real block for a part of a tree of this kind (null: nothing). */
     static BlockState state(TreeKind kind, TreePart part, boolean overBark) {
+        if (kind.isAcaciaV2()) {
+            // (only dead wood lying round a new acacia comes here, litter(): its shapes are AcaciaPlacer's own)
+            switch (part) {
+                case DEAD_INNER, DEAD_BARK -> {
+                    return AcaciaPlacer.deadTrunk(kind, false);
+                }
+                case PEELING -> {
+                    return AcaciaPlacer.deadTrunk(kind, true);
+                }
+                default -> {
+                }
+            }
+        }
         return switch (part) {
             case SEEDLING -> block(kind.blocks().seedling());
             case THORNS -> TreeBlocks.THORNY_TWIG.get().defaultBlockState();

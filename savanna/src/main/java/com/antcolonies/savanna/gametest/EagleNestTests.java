@@ -42,9 +42,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
 public class EagleNestTests {
-    /** The test tree: a grown umbrella thorn whose nest is in its fork under the crown (the shape's own seed, my pick). */
-    static final String TREE = "umbrella_thorn";
-    static final long TREE_SEED = 3L;
+    /**
+     * The test tree: a grown umbrella thorn whose nest is in its fork under the crown (the shape's own seed, my pick); Neon's
+     * new one since the acacias remake's step 8, its reference tree A 1 (the nest finder finds a nest on every reference tree).
+     */
+    static final String TREE = "umbrella_thorn_v2";
+    static final long TREE_SEED = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.gameSeed(TreePlacer.kind(TREE), 'A', 1);
 
     /**
      * The film's scene of her sitting on her egg (2026-11-30 evening, {@code tools/film/eagle_sitting_frames.film}): the

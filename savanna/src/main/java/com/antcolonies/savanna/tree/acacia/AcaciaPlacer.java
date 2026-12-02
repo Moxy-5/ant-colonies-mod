@@ -367,6 +367,11 @@ public final class AcaciaPlacer {
         return trunk(kind, tile, false, dead(tile)).setValue(AcaciaTrunkBlock.CHARRED, AcaciaTrunkBlock.isCharred(limb));
     }
 
+    /** A new acacia kind's dead trunk block, silver or peeling (the dead wood lying round it in new land, {@code tree/Litter}). */
+    public static BlockState deadTrunk(TreeKind kind, boolean peel) {
+        return trunk(AcaciaBlocks.kind(umbrella(kind)), peel ? AcaciaTiles.DEAD_PEEL : AcaciaTiles.DEAD_SILVER, false, true);
+    }
+
     /** Whether a shape's tile is dead wood (silver or peeling). */
     public static boolean dead(int tile) {
         return tile == AcaciaTiles.DEAD_SILVER || tile == AcaciaTiles.DEAD_PEEL;

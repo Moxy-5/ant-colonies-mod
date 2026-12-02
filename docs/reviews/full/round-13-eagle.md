@@ -237,6 +237,8 @@ is looked for only within 12 blocks of it (`:1449-1451`); with none it lands at 
 `findPerch(home, 12)` finds nothing, look once with the egg eagle's rule (`TREE_LOOK` 32, round where it is) and move
 `home` there. How far a homeless pair should move is a pick to make when fixing.
 
+**Status (2026-12-01, `claude/acacia-newland-e77ca3`): half fixed: world making lays eagles (and nests) only at big trees still standing (`GiantTreePiece.standingBig`: past the young look, not lying, not a baobab's heap), with BUGS 540's fix that gives new land its young trees again. Left: an eagle whose tree falls later still keeps its home there (the second half, moving home).**
+
 ### R13-14 (B, proven, checked): a young eagle leaving home vanishes in front of a spectator
 
 **In play (2026-12-01):** B. Watching a nest in spectator, the young eagle pops out of sight while still standing on

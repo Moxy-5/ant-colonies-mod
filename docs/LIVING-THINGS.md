@@ -140,7 +140,9 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
 - Jungle: armadillo, giant anteater, tamandua; frogs, birds, lizards eating flying queens: IDEA.
 
 **7. Trees**
-- Giant savanna trees, umbrella thorn (N4), camel thorn, baobab, every age, dead stages, falls, heart rot: BUILT (M7.5).
+- Giant savanna trees, baobab, every age, dead stages, falls, heart rot: BUILT (M7.5). The umbrella thorn and camel thorn are Neon's remade
+  acacias since 2026-12-01 (`docs/plans/acacia-remake.md`, forms A and B each, every age, dead stages, falls, fire, heart rot with no hollow,
+  termite food): BUILT and in new land (step 8); today's umbrella thorn (N4) and camel thorn: DROPPED (new worlds only, in git at `78be698c`).
 - Floodplain trees, sycamore fig (with fruit) and doum palm (with nuts), every age, dead stages: BUILT in new land; growing and dying in play PLANNED (floodplain trees step 8).
 - Fever tree: DROPPED (the user, 2026-11-13).
 - Whistling thorn with its ants: IDEA.

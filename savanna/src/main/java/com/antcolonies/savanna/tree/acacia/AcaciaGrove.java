@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 
-import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.worldgen.TreePlacer;
 
 import io.netty.buffer.Unpooled;
@@ -24,8 +23,8 @@ import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 /**
  * A grove of grown acacias for measuring (the acacias remake, step 4, "The goal": the new trees as light as today's on
  * screen, saved and sent): 30 trees by default, 64 blocks apart (one tree per 4 x 4 chunks, the plan's count of about 30
- * trees in view), 6 a row, two umbrella thorns in three, forms A and B in turn, seeds 1 up; either Neon's new acacias or
- * today's ({@link TreePlacer}, same kinds and seeds), so the same layout weighs both. {@link #weigh} measures the chunks
+ * trees in view), 6 a row, two umbrella thorns in three, forms A and B in turn, seeds 1 up (until the remake's step 8 it
+ * could plant today's acacias in the same layout, to weigh both: the numbers are in the plan). {@link #weigh} measures the chunks
  * the last grove touched: their save size (zlib, as a region file holds a chunk), the chunk packet the game sends a
  * player (raw and zlib, as a server compresses it), and the block entities in them. A test tool only.
  */
@@ -35,13 +34,12 @@ public final class AcaciaGrove {
     /** The chunks the last grove touched (its trees' boxes), for {@link #weigh}. */
     private static final LongOpenHashSet lastChunks = new LongOpenHashSet();
     private static int lastTrees;
-    private static boolean lastNew;
 
     private AcaciaGrove() {
     }
 
     /** Plants the grove round {@code middle} (on its height); says what it put and how long it took. */
-    public static String plant(ServerLevel level, BlockPos middle, boolean fresh, int count) {
+    public static String plant(ServerLevel level, BlockPos middle, int count) {
         lastChunks.clear();
         int rows = (count + ROW - 1) / ROW;
         int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -55,8 +53,7 @@ public final class AcaciaGrove {
             char form = i % 2 == 0 ? 'A' : 'B';
             int seed = i + 1;
             long t0 = System.nanoTime();
-            TreePlacer.Placed t = fresh ? AcaciaPlacer.shape(umbrella, AcaciaTree.living(umbrella, form, seed, 1.0), AcaciaTree.Dead.NONE, 1.0)
-                    : TreePlacer.placed(umbrella ? "umbrella_thorn" : "camel_thorn", seed, 1.0, TreeStage.LIVING);
+            TreePlacer.Placed t = AcaciaPlacer.shape(umbrella, AcaciaTree.living(umbrella, form, seed, 1.0), AcaciaTree.Dead.NONE, 1.0);
             long t1 = System.nanoTime();
             blocks += TreePlacer.place(level, t, foot, t.box(foot), flags);
             shapeNs += t1 - t0;
@@ -69,9 +66,8 @@ public final class AcaciaGrove {
             }
         }
         lastTrees = count;
-        lastNew = fresh;
-        return String.format(java.util.Locale.ROOT, "%d %s acacias, %d apart: %d blocks over %d chunks; shapes %.0f ms, placing %.0f ms.",
-                count, fresh ? "new" : "today's", SPACING, blocks, lastChunks.size(), shapeNs / 1e6, placeNs / 1e6);
+        return String.format(java.util.Locale.ROOT, "%d new acacias, %d apart: %d blocks over %d chunks; shapes %.0f ms, placing %.0f ms.",
+                count, SPACING, blocks, lastChunks.size(), shapeNs / 1e6, placeNs / 1e6);
     }
 
     /** Measures the chunks the last grove touched (see the class). */
@@ -111,9 +107,9 @@ public final class AcaciaGrove {
         }
         int chunks = lastChunks.size();
         return String.format(java.util.Locale.ROOT,
-                "Grove of %d %s acacias, %d chunks: saved %.0f KB (%.1f KB a chunk, %.1f KB a tree); sent %.0f KB raw, %.0f KB zipped"
+                "Grove of %d new acacias, %d chunks: saved %.0f KB (%.1f KB a chunk, %.1f KB a tree); sent %.0f KB raw, %.0f KB zipped"
                         + " (%.1f KB a tree zipped); %d block entities (%.0f a tree, at most %d in a chunk).",
-                lastTrees, lastNew ? "new" : "today's", chunks, save / 1024.0, save / 1024.0 / chunks, save / 1024.0 / lastTrees,
+                lastTrees, chunks, save / 1024.0, save / 1024.0 / chunks, save / 1024.0 / lastTrees,
                 sent / 1024.0, sentZip / 1024.0, sentZip / 1024.0 / lastTrees, entities, (double) entities / lastTrees, most);
     }
 }

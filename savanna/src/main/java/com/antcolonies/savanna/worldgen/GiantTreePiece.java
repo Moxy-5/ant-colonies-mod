@@ -100,6 +100,16 @@ public class GiantTreePiece extends StructurePiece {
         return FITTED.computeIfAbsent(key(pick, foot), k -> TreePlacer.rest(tree, foot, ground(level, generator)));
     }
 
+    /**
+     * A big tree still standing: past the young look, not lying and not a baobab's heap (living, a snag, mud-climbed or
+     * shed). Eagles live only at these (review R13-13).
+     */
+    static boolean standingBig(GiantTreeStructure.Pick pick, TreePlacer.Placed tree) {
+        TreeStage s = pick.stage();
+        return pick.age() >= com.antcolonies.savanna.tree.TreeLife.YOUNG_END && tree.lying() == null
+                && (s == TreeStage.LIVING || s == TreeStage.SNAG || s == TreeStage.MUD || s == TreeStage.SHED);
+    }
+
     /** Step 6c: a young tree of new land that is instead a dead young tree lying in the grass (no tree in the book). */
     public static boolean fallenYoung(GiantTreeStructure.Pick pick) {
         return pick.stage() == com.antcolonies.savanna.tree.TreeStage.FALLEN && pick.age() < com.antcolonies.savanna.tree.TreeLife.YOUNG_END;
@@ -108,7 +118,8 @@ public class GiantTreePiece extends StructurePiece {
     /**
      * Step 6c: the dead wood lying round a tree of new land (see {@link com.antcolonies.savanna.tree.Litter}), laid on the land
      * given by {@code ground}: under a living tree its fallen branches and maybe a giant limb; a fallen young tree is all
-     * litter; a dead tree has its own fallen pieces already (nothing more).
+     * litter; a dead tree has its own fallen pieces already (nothing more), but for a new acacia shed or fallen: the boughs
+     * it broke off lie under where they hung ({@link #brokenBoughs}).
      */
     public static TreePlacer.Placed litter(GiantTreeStructure.Pick pick, BlockPos foot, TreePlacer.Ground ground) {
         com.antcolonies.savanna.tree.TreeVoxels v;
@@ -119,10 +130,41 @@ public class GiantTreePiece extends StructurePiece {
             TreePlacer.Placed tree = TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), pick.stage());
             double reach = Math.max(Math.max(-tree.minX(), tree.maxX()), Math.max(-tree.minZ(), tree.maxZ()));
             v = com.antcolonies.savanna.tree.Litter.underTree(pick.seed(), pick.age(), reach, kind.trunk().radius(), kind.isBaobab());
+        } else if (TreePlacer.kind(pick.kind()).isAcaciaV2()
+                && (pick.stage() == com.antcolonies.savanna.tree.TreeStage.SHED || pick.stage() == com.antcolonies.savanna.tree.TreeStage.FALLEN)) {
+            v = com.antcolonies.savanna.tree.Litter.boughsDown(brokenBoughs(pick), pick.seed());
         } else {
             v = new com.antcolonies.savanna.tree.TreeVoxels();
         }
-        return TreePlacer.rest(TreePlacer.litter(v), foot, ground);
+        return TreePlacer.rest(TreePlacer.litter(v, pick.kind()), foot, ground);
+    }
+
+    /**
+     * Where the boughs a dead new acacia of new land has broken off hung ({x, z} from its foot): its snag's limb blocks
+     * not in the shape it stands in now (a fallen one: not in its fully shed shape, the boughs that broke while it stood;
+     * the stubs broken in its fall are left out, my pick), grouped into boughs as play groups them ({@code Forest.boughs}).
+     */
+    static java.util.List<int[]> brokenBoughs(GiantTreeStructure.Pick pick) {
+        TreePlacer.Placed snag = TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), com.antcolonies.savanna.tree.TreeStage.SNAG);
+        TreePlacer.Placed now = TreePlacer.placed(pick.kind(), pick.seed(), pick.age(), com.antcolonies.savanna.tree.TreeStage.SHED);
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet kept = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (int i = 0; i < now.size(); i++) {
+            if (now.states()[i].getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock) {
+                kept.add(BlockPos.asLong(now.xs()[i], now.ys()[i], now.zs()[i]));
+            }
+        }
+        java.util.List<BlockPos> gone = new java.util.ArrayList<>();
+        for (int i = 0; i < snag.size(); i++) {
+            if (snag.states()[i].getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock && snag.ys()[i] > 2
+                    && !kept.contains(BlockPos.asLong(snag.xs()[i], snag.ys()[i], snag.zs()[i]))) {
+                gone.add(new BlockPos(snag.xs()[i], snag.ys()[i], snag.zs()[i]));
+            }
+        }
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        for (BlockPos p : com.antcolonies.savanna.tree.Forest.boughs(gone)) {
+            out.add(new int[] {p.getX(), p.getZ()});
+        }
+        return out;
     }
 
     /**
@@ -157,6 +199,9 @@ public class GiantTreePiece extends StructurePiece {
     }
 
     private void putDown(WorldGenLevel level, ChunkGenerator generator, BoundingBox box) {
+        if (com.antcolonies.savanna.tree.Forest.retired(pick.kind())) {
+            return; // an old world's tree of today's acacias, its kind taken out (the acacias remake, step 8): nothing put down
+        }
         TreePlacer.Ground land = ground(level, generator);
         TreePlacer.Placed litter = newLandLitter(pick, foot, land);
         if (fallenYoung(pick)) {
@@ -175,9 +220,12 @@ public class GiantTreePiece extends StructurePiece {
                     TreePlacer.kind(pick.kind()).trunk().radius());
         }
         // One giant tree in four has a martial eagle (laid with the land, kept for good; 2026-11-29); a living one a nest
-        // in its fork and a pair (2026-11-30).
-        BlockPos nest = EagleNests.lay(level, pick, tree, foot, box);
-        EagleHomes.lay(level, foot, box, nest);
+        // in its fork and a pair (2026-11-30). Only a big tree still standing (review R13-13; with BUGS 540 fixed new land
+        // has young trees again, and a young tree or a log is no eagle's home).
+        if (standingBig(pick, tree)) {
+            BlockPos nest = EagleNests.lay(level, pick, tree, foot, box);
+            EagleHomes.lay(level, foot, box, nest);
+        }
         // The tree goes into the tree book (M7.5 step 4), so it grows from here (once, whichever of its chunks is first).
         com.antcolonies.savanna.tree.Forest.queue(level.getLevel(), pick.kind(), foot, pick.seed(), pick.age(), pick.stage());
     }

@@ -769,6 +769,20 @@ public class TreeTests {
                 helper.fail("no structure " + name);
             }
         }
+        // BUGS 540: the young trees' own placement, its exclusion zone round the big trees' tries included, lets some
+        // through (it let none: 2 chunks round every big tree try covered every young try). Asked as world making asks,
+        // over 32 x 32 chunks: about 1.75 tries a 4 x 4 chunk square (112), every even chunk at most (256).
+        var youngSet = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getHolderOrThrow(net.minecraft.resources.ResourceKey.create(
+                Registries.STRUCTURE_SET, ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "young_savanna_trees")));
+        var structureState = level.getChunkSource().getGeneratorState();
+        int youngTries = 0;
+        for (int cx = 0; cx < 32; cx++) {
+            for (int cz = 0; cz < 32; cz++) {
+                youngTries += youngSet.value().placement().isStructureChunk(structureState, cx, cz) ? 1 : 0;
+            }
+        }
+        helper.assertTrue(youngTries >= 56 && youngTries <= 256, "young savanna trees may be tried in " + youngTries
+                + " of 1024 chunks (about 112 meant; 0: BUGS 540, their exclusion zone covers every try)");
         // A pit 3 deep under the east side of the foot.
         for (int x = TREE_MIDDLE + 1; x <= TREE_MIDDLE + 3; x++) {
             for (int z = TREE_MIDDLE - 1; z <= TREE_MIDDLE + 1; z++) {
@@ -778,7 +792,7 @@ public class TreeTests {
             }
         }
         BlockPos foot = helper.absolutePos(new BlockPos(TREE_MIDDLE, SURFACE, TREE_MIDDLE));
-        TreePlacer.Placed tree = TreePlacer.placed("camel_thorn", 5, 1, TreeStage.LIVING);
+        TreePlacer.Placed tree = TreePlacer.placed("camel_thorn_v2", 5, 1, TreeStage.LIVING);
         BoundingBox box = tree.box(foot);
         long placing = 0, longestChunk = 0;
         int chunks = 0;
@@ -811,7 +825,7 @@ public class TreeTests {
                 }
             }
         }
-        if (above < 3000) {
+        if (above < 800) {
             helper.fail("a grown camel thorn of only " + above + " blocks");
         }
         if (missing > 0) {
@@ -876,7 +890,7 @@ public class TreeTests {
      */
     private static void newLandLitter(GameTestHelper helper, BlockPos foot) {
         var level = helper.getLevel();
-        var pick = new com.antcolonies.savanna.worldgen.GiantTreeStructure.Pick("camel_thorn", 5, 1, TreeStage.LIVING);
+        var pick = new com.antcolonies.savanna.worldgen.GiantTreeStructure.Pick("camel_thorn_v2", 5, 1, TreeStage.LIVING);
         TreePlacer.Placed litter = com.antcolonies.savanna.worldgen.GiantTreePiece.litter(pick, foot, TreePlacer.ground(level, foot));
         int branch = 0;
         for (int i = 0; i < litter.size(); i++) {
@@ -901,19 +915,19 @@ public class TreeTests {
         }
         int limbs = 0;
         for (long seed = 0; seed < 40; seed++) {
-            if (hasDeadWood(TreePlacer.litter(com.antcolonies.savanna.tree.Litter.underTree(seed, 1.25, 20, 2, false)))) {
+            if (hasDeadWood(TreePlacer.litter(com.antcolonies.savanna.tree.Litter.underTree(seed, 1.25, 20, 2, false), "umbrella_thorn_v2"))) {
                 limbs++;
             }
-            if (hasDeadWood(TreePlacer.litter(com.antcolonies.savanna.tree.Litter.underTree(seed, 1.25, 20, 2, true)))) {
+            if (hasDeadWood(TreePlacer.litter(com.antcolonies.savanna.tree.Litter.underTree(seed, 1.25, 20, 2, true), "baobab"))) {
                 helper.fail("a baobab of new land has a fallen giant limb (seed " + seed + ")");
             }
         }
         if (limbs < 20 || limbs == 40) {
             helper.fail(limbs + " of 40 ancient trees have a fallen giant limb under them (most, not all)");
         }
-        var young = new com.antcolonies.savanna.worldgen.GiantTreeStructure.Pick("umbrella_thorn", 3, 0.3, TreeStage.FALLEN);
+        var young = new com.antcolonies.savanna.worldgen.GiantTreeStructure.Pick("umbrella_thorn_v2", 3, 0.3, TreeStage.FALLEN);
         if (!com.antcolonies.savanna.worldgen.GiantTreePiece.fallenYoung(young)
-                || com.antcolonies.savanna.worldgen.GiantTreePiece.fallenYoung(new com.antcolonies.savanna.worldgen.GiantTreeStructure.Pick("umbrella_thorn", 3, 1, TreeStage.FALLEN))) {
+                || com.antcolonies.savanna.worldgen.GiantTreePiece.fallenYoung(new com.antcolonies.savanna.worldgen.GiantTreeStructure.Pick("umbrella_thorn_v2", 3, 1, TreeStage.FALLEN))) {
             helper.fail("a fallen young tree of new land is not told from a fallen giant");
         }
         if (!hasDeadWood(com.antcolonies.savanna.worldgen.GiantTreePiece.litter(young, foot, (x, z) -> foot.getY()))) {
@@ -940,7 +954,7 @@ public class TreeTests {
     public static void termiteMudOnADeadTreeStays(GameTestHelper helper) {
         var level = helper.getLevel();
         BlockPos foot = helper.absolutePos(new BlockPos(TREE_MIDDLE, SURFACE, TREE_MIDDLE));
-        TreePlacer.Placed tree = TreePlacer.placed("umbrella_thorn", 3, 1, TreeStage.MUD);
+        TreePlacer.Placed tree = TreePlacer.placed("umbrella_thorn_v2", 3, 1, TreeStage.MUD);
         TreePlacer.place(level, tree, foot, tree.box(foot), Block.UPDATE_CLIENTS);
         int made = 0;
         for (BlockPos pos : BlockPos.betweenClosed(foot.offset(-30, -2, -30), foot.offset(30, 40, 30))) {

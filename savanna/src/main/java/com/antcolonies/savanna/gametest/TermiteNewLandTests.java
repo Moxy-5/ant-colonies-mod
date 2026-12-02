@@ -79,7 +79,7 @@ public class TermiteNewLandTests {
         Forest.Tree tree = Forest.get(level).at(foot);
         helper.assertTrue(tree != null && !tree.living(), "the dead tree at " + foot.toShortString() + " is not a dead tree in the tree book");
         long wood = BlockPos.betweenClosedStream(foot.offset(-20, -2, -20), foot.offset(20, 20, 20))
-                .filter(pos -> level.getBlockState(pos).getBlock() instanceof com.antcolonies.savanna.block.DeadTreeWoodBlock).count();
+                .filter(pos -> deadTreeWood(level.getBlockState(pos))).count();
         helper.assertTrue(wood >= 10, "only " + wood + " blocks of dead wood by the mound");
     }
 
@@ -90,8 +90,14 @@ public class TermiteNewLandTests {
     private static boolean galleryNear(GameTestHelper helper, Colony colony, BlockPos wood) {
         com.antcolonies.colony.FoodWays ways = colony.nest().foodWays();
         java.util.function.Predicate<BlockPos> ofIt = food -> near(food, wood, 16) // (any block of the same dead tree: the far log and the tree stand well apart)
-                && helper.getLevel().getBlockState(food).getBlock() instanceof com.antcolonies.savanna.block.DeadTreeWoodBlock;
+                && deadTreeWood(helper.getLevel().getBlockState(food));
         return ways.getRunways().stream().anyMatch(r -> ofIt.test(r.food())) || ways.getNewTunnels().stream().anyMatch(t -> ofIt.test(t.food()));
+    }
+
+    /** A dead tree's wood: the new acacias' dead trunk (new land's acacias since the remake's step 8), or today's bleached logs. */
+    private static boolean deadTreeWood(net.minecraft.world.level.block.state.BlockState state) {
+        return state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaDeadTrunkBlock
+                || state.getBlock() instanceof com.antcolonies.savanna.block.DeadTreeWoodBlock;
     }
 
     private static boolean near(BlockPos a, BlockPos b, double within) {

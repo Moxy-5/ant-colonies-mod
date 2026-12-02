@@ -7,8 +7,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceAccessMode;
-import org.junit.jupiter.api.parallel.ResourceLock;
 
 import com.antcolonies.savanna.tree.TreeStage;
 
@@ -20,12 +18,11 @@ import net.minecraft.world.level.block.state.BlockState;
  * giant trees' shapes, most grown umbrella and camel thorns have a place in their fork, and every place found is sound:
  * not in wood, wood under it, no wood in the two cells over it, low in the tree.
  */
-@ResourceLock(value = "TreeDraw", mode = ResourceAccessMode.READ) // works out trees, which read TreeDraw's trial switches
 class EagleNestSiteTest {
     @Test
     void grownThornTreesHaveASoundPlaceInTheirFork() {
         StringBuilder report = new StringBuilder();
-        for (String kind : new String[] {"umbrella_thorn", "camel_thorn", "baobab"}) {
+        for (String kind : new String[] {"umbrella_thorn_v2", "camel_thorn_v2", "baobab"}) {
             int trees = 0, nests = 0;
             for (long seed = 1; seed <= 10; seed++) {
                 for (double age : new double[] {0.6, 0.8, 1.0, 1.3}) {

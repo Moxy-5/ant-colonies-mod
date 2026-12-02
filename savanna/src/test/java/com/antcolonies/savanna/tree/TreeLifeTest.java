@@ -4,8 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
 
-import org.junit.jupiter.api.parallel.ResourceAccessMode;
-import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -13,7 +11,6 @@ import org.junit.jupiter.api.Test;
  * few days, grown in 20 to 40, ancient after 100+) and the deaths (about 9 in 10 seedlings never reach young, about
  * half the young never reach grown), over many trees with their own seeds and dice.
  */
-@ResourceLock(value = "TreeDraw", mode = ResourceAccessMode.READ) // grows trees, which read TreeDraw's trial switches: never beside a class that flips them (test speed step 1)
 class TreeLifeTest {
     @Test
     void speedsAreTheDecidedOnes() {
@@ -75,7 +72,7 @@ class TreeLifeTest {
     @Test
     void lifespansByKind() {
         int[][] ranges = {{75, 125}, {150, 250}, {500, 1000}};
-        String[] kinds = {"umbrella_thorn", "camel_thorn", "baobab"};
+        String[] kinds = {"umbrella_thorn_v2", "camel_thorn_v2", "baobab"};
         for (int i = 0; i < kinds.length; i++) {
             TreeKind kind = TreeKind.load(kinds[i]);
             double lo = Double.MAX_VALUE, hi = 0;
@@ -92,7 +89,7 @@ class TreeLifeTest {
         }
         // New land's old trees never start past their lifespan (an ancient umbrella thorn grew 130 days, it lives 75-125),
         // and a young one has lived just the days its growth took.
-        TreeKind umbrella = TreeKind.load("umbrella_thorn");
+        TreeKind umbrella = TreeKind.load("umbrella_thorn_v2");
         for (long seed = 1; seed <= 2000; seed++) {
             double life = TreeLife.lifespan(umbrella, seed), start = TreeLife.livedAtStart(umbrella, seed, TreeShapes.ANCIENT);
             long s = seed;
@@ -108,7 +105,7 @@ class TreeLifeTest {
      */
     @Test
     void deadStagesTakeTheDecidedDays() {
-        TreeKind umbrella = TreeKind.load("umbrella_thorn"), baobab = TreeKind.load("baobab");
+        TreeKind umbrella = TreeKind.load("umbrella_thorn_v2"), baobab = TreeKind.load("baobab");
         for (long seed = 1; seed <= 500; seed++) {
             java.util.List<TreeLife.DeadStage> a = TreeLife.deadStages(umbrella, seed);
             double snag = a.get(2).from() - a.get(1).from(), mud = a.get(3).from() - a.get(2).from(), shed = a.get(4).from() - a.get(3).from();
@@ -123,7 +120,7 @@ class TreeLifeTest {
             assertTrue(b.get(1).from() == 1 && slump >= 1 && slump <= 2 && heap >= 3 && heap <= 6 && dry >= 10 && dry <= 20 && b.get(4).stage() == null,
                     () -> "seed " + s + ": " + b);
             assertTrue(TreeLife.deadStage(baobab, seed, 60) == null, () -> "seed " + s + ": a baobab heap still there after 60 days");
-            for (TreeKind kind : new TreeKind[] {umbrella, TreeKind.load("camel_thorn")}) {
+            for (TreeKind kind : new TreeKind[] {umbrella, TreeKind.load("camel_thorn_v2")}) {
                 for (TreeStage stage : new TreeStage[] {TreeStage.SNAG, TreeStage.MUD, TreeStage.SHED, TreeStage.FALLEN}) {
                     for (double roll : new double[] {0, 0.5, 0.999}) {
                         long d = TreeLife.daysDeadIn(kind, seed, stage, roll);
@@ -146,7 +143,7 @@ class TreeLifeTest {
      */
     @Test
     void deadStepsGoForwardWithinTheirStage() {
-        for (String name : new String[] {"umbrella_thorn", "baobab"}) {
+        for (String name : new String[] {"umbrella_thorn_v2", "baobab"}) {
             TreeKind kind = TreeKind.load(name);
             for (long seed = 1; seed <= 100; seed++) {
                 java.util.List<TreeLife.DeadStage> stages = TreeLife.deadStages(kind, seed);

@@ -78,9 +78,29 @@ import net.minecraft.world.phys.Vec3;
  */
 public class Forest extends SavedData {
     private static final String DATA_NAME = SavannaMod.MODID + "_forest";
-    /** Kinds of seedlings coming up by themselves (my picks): new land's umbrella 6, camel 3, and baobabs very rare. */
-    static final String[] KINDS = {"umbrella_thorn", "camel_thorn", "baobab"};
+    /**
+     * Kinds of seedlings coming up by themselves (my picks): new land's umbrella 6, camel 3, and baobabs very rare; the
+     * acacias Neon's new ones (the remake's step 8, 2026-12-01).
+     */
+    static final String[] KINDS = {"umbrella_thorn_v2", "camel_thorn_v2", "baobab"};
     static final double[] SPROUT_WEIGHTS = {6, 3, 0.25};
+
+    /**
+     * Today's acacias before Neon's remake, taken out at its step 8 (2026-12-01, new worlds only, {@code
+     * docs/plans/acacia-remake.md} pick 10): an old world's record of one, in its tree book or in a chunk's record of
+     * its trees, is left out (its blocks stay where they stand, frozen: no shape maker draws them any more).
+     */
+    public static boolean retired(String kind) {
+        return kind.equals("umbrella_thorn") || kind.equals("camel_thorn");
+    }
+
+    /**
+     * The book's kind for a seedling block's kind ({@code TreeBlocks.Kind}): the umbrella and camel thorn seedlings grow
+     * into Neon's new acacias (the remake's step 8, 2026-12-01; the new kinds share today's seedling blocks).
+     */
+    public static String seedlingKind(String blockKind) {
+        return blockKind.equals("umbrella_thorn") || blockKind.equals("camel_thorn") ? blockKind + "_v2" : blockKind;
+    }
     /** Seedlings come up in squares of land this wide (blocks). */
     static final int REGION = 64;
     /** How far round each player land gets its seedlings after rain. */
@@ -384,7 +404,7 @@ public class Forest extends SavedData {
         for (net.minecraft.world.level.levelgen.structure.StructureStart start : chunk.getAllStarts().values()) {
             for (net.minecraft.world.level.levelgen.structure.StructurePiece piece : start.getPieces()) {
                 if (piece instanceof com.antcolonies.savanna.worldgen.GiantTreePiece tree && !com.antcolonies.savanna.worldgen.GiantTreePiece.fallenYoung(tree.pick())
-                        && forest.at(tree.foot()) == null) {
+                        && !retired(tree.pick().kind()) && forest.at(tree.foot()) == null) {
                     found(level, tree.pick().kind(), tree.foot(), tree.pick().seed(), tree.pick().age(), tree.pick().stage());
                 }
             }
@@ -1160,13 +1180,17 @@ public class Forest extends SavedData {
         }
         setDirty();
         if (strike.lit() && foot != null) {
-            // The fire at the foot of the scar, on the ground beside it.
+            // The fire at the foot of the scar, on the ground beside it: out from the trunk to the first open ground (a
+            // new acacia's root steps stand round its foot, BUGS 546; my pick, up to 4 blocks out).
             Direction out = Direction.getNearest(sx, 0, sz);
-            for (int up = 0; up <= 1; up++) {
-                BlockPos fire = foot.relative(out).above(up);
-                if (level.getBlockState(fire).isAir() && level.getBlockState(fire.below()).isFaceSturdy(level, fire.below(), Direction.UP)) {
-                    level.setBlock(fire, net.minecraft.world.level.block.Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
-                    break;
+            lit:
+            for (int step = 1; step <= 4; step++) {
+                for (int up = 0; up <= 2; up++) {
+                    BlockPos fire = foot.relative(out, step).above(up);
+                    if (level.getBlockState(fire).isAir() && level.getBlockState(fire.below()).isFaceSturdy(level, fire.below(), Direction.UP)) {
+                        level.setBlock(fire, net.minecraft.world.level.block.Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
+                        break lit;
+                    }
                 }
             }
         }
@@ -1270,6 +1294,18 @@ public class Forest extends SavedData {
      * dead trees lie among fallen limbs; termite food).
      */
     private static void boughsDown(ServerLevel level, List<BlockPos> limbs, Random dice) {
+        for (BlockPos from : boughs(limbs)) {
+            dropBranch(level, from, dice);
+        }
+    }
+
+    /**
+     * The boughs among limb blocks broken off (joined to each other, corners too): for each, the limb block nearest its
+     * middle, where its fallen branch drops ({@link #boughsDown} in play; new land lays the same under a dead new acacia,
+     * {@code GiantTreePiece.litter}).
+     */
+    public static List<BlockPos> boughs(List<BlockPos> limbs) {
+        List<BlockPos> out = new ArrayList<>();
         it.unimi.dsi.fastutil.longs.LongOpenHashSet left = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
         limbs.forEach(p -> left.add(p.asLong()));
         for (BlockPos start : limbs) {
@@ -1300,8 +1336,9 @@ public class Forest extends SavedData {
                     from = p;
                 }
             }
-            dropBranch(level, from, dice);
+            out.add(from);
         }
+        return out;
     }
 
     /** A trunk or log block of a giant tree (a pillar of today's trees, a new acacia's trunk block). */
@@ -1643,13 +1680,22 @@ public class Forest extends SavedData {
 
     private static Forest load(CompoundTag tag, HolderLookup.Provider registries) {
         Forest forest = new Forest();
+        int retired = 0;
         for (Tag t : tag.getList("trees", Tag.TAG_COMPOUND)) {
+            if (retired(((CompoundTag) t).getString("kind"))) {
+                retired++;
+                continue;
+            }
             try {
                 forest.add(Tree.load((CompoundTag) t));
             } catch (RuntimeException e) {
                 // One record that cannot be read (a kind renamed or taken out) is left out, not the whole book (review R7-18).
                 com.mojang.logging.LogUtils.getLogger().error("Tree book: a tree's record could not be read and is left out: {}", t, e);
             }
+        }
+        if (retired > 0) {
+            com.mojang.logging.LogUtils.getLogger().info("Tree book: {} of today's old acacias left out (the acacias remake: new worlds"
+                    + " only; their blocks stay as they stand)", retired);
         }
         for (long day : tag.getLongArray("rain")) {
             forest.rainDays.add(day);

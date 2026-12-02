@@ -2,16 +2,8 @@
   "form": "camel_v2",
   "salt": 3,
   "trunk": {
-    "height": 0,
-    "height_spread": 0,
     "radius": 2.3,
     "radius_spread": 0.4
-  },
-  "crown": {
-    "limbs": [
-      0
-    ],
-    "leaf_density": 0
   },
   "shapes": [
     {

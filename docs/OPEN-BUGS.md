@@ -10,12 +10,12 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 5 |
-| In the game: B, it looks or plays wrong | 28 |
-| In the game: C, small or rare | 70 |
+| In the game: B, it looks or plays wrong | 27 |
+| In the game: C, small or rare | 71 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 218 |
 | Tool faults | 9 |
-| *Test flakes, in `docs/TEST-FLAKES.md`* | *79* |
+| *Test flakes, in `docs/TEST-FLAKES.md`* | *81* |
 
 ## A: it breaks play (5)
 
@@ -27,7 +27,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 - **R13-3** A pair stops breeding for good and leaves its egg or chick; a young eagle at home never
 - **R13-4** After `/time set day` (or any `/time set`) eagles that had eaten stop hunting: in a world
 
-## B: it looks or plays wrong (28)
+## B: it looks or plays wrong (27)
 
 A player will likely see it, and the game goes on.
 
@@ -43,7 +43,6 @@ A player will likely see it, and the game goes on.
 - **510** A scrub hare's feet slide a little on the ground while it hops or runs, and its hind feet dip into the ground for a moment as it sets off.
 - **538** the eagles catch a hare about once in two to four days, so the chick-feeding is rarely seen.
 - **539** an eagle waiting to come into its nest can fly through its tree's trunk.
-- **540** no young trees grow in new land: the rule keeping them away from the big trees covers every spot.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
@@ -56,11 +55,11 @@ A player will likely see it, and the game goes on.
 - **R13-10** Standing by an eagle's tree (or flying near it in creative), the eagle lands, takes off,
 - **R13-11** One stoop in three misses (the hare bolts, the strike hits the ground) for no reason the
 - **R13-12** An eagle breaking off a low stoop sinks a few blocks more and can pass into the ground,
-- **R13-13** An eagle whose tree has fallen (R13-5), and from day one an eagle laid at a fallen tree or
+- **R13-13** An eagle whose tree has fallen (R13-5), and from day one an eagle laid at a fallen tree or *(half fixed)*
 - **R13-14** Watching a nest in spectator, the young eagle pops out of sight while still standing on
 - **R13-15** Away from termite mounds a rebuilt nest, or new land's half-built one, can stall for good
 
-## C: small or rare (70)
+## C: small or rare (71)
 
 Hard to notice, or it needs an unusual case.
 
@@ -92,6 +91,7 @@ Hard to notice, or it needs an unusual case.
 - **522** An eagle landing on the open ground (no tree) skids a little as its feet touch down.
 - **523** Two otters meeting in shallow water often start their play with the old rearing instead of the new sparring move; the sparring comes in a later round.
 - **529** A lioness turning sharply round a post or trunk can brush it and her paws slide for a moment.
+- **548** Now and then a termite soldier stands still outside by day for a few minutes, unable to find its way home from open ground.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.

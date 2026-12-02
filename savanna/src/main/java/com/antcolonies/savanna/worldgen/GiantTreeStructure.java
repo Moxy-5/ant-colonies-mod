@@ -34,8 +34,11 @@ public class GiantTreeStructure extends Structure {
             settingsCodec(i),
             Codec.STRING.fieldOf("size").forGetter(GiantTreeStructure::size)).apply(i, GiantTreeStructure::new));
 
-    /** Kinds by how common they are (my picks): umbrella thorn the common one, camel thorn, a rare baobab. */
-    static final String[] KINDS = {"umbrella_thorn", "camel_thorn", "baobab"};
+    /**
+     * Kinds by how common they are (my picks): umbrella thorn the common one, camel thorn, a rare baobab. The acacias are
+     * Neon's new ones since the remake's step 8 (2026-12-01, {@code docs/plans/acacia-remake.md}): new land makes no other.
+     */
+    static final String[] KINDS = {"umbrella_thorn_v2", "camel_thorn_v2", "baobab"};
     static final int[] KIND_WEIGHTS = {6, 3, 1};
     /** Of the big trees: how many are dead (my pick). */
     static final double DEAD_SHARE = 0.28;

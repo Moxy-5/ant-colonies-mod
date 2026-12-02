@@ -68,17 +68,16 @@ public class TreeCommands {
                         // fallen, as dead at the page's 1.15; or an age, 0 to 1.25), seed 1 if none; the new acacias within 30
                         // blocks taken away first. A living one goes into the tree book and grows day by day as today's trees
                         // do (step 5; of the page tree's game seeds, one that lives to be grown); a dead one is only its
-                        // blocks (its death comes in step 6). "clear" takes them away. For measuring (step 4, "The goal"): "grove new" or
-                        // "grove old" plants 30 grown acacias (or so many), Neon's or today's, 64 apart round you; "weigh"
-                        // measures the chunks the last grove touched (save and network size, block entities).
+                        // blocks (its death comes in step 6). "clear" takes them away. For measuring (step 4, "The goal"): "grove new"
+                        // plants 30 grown acacias (or so many) 64 apart round you ("grove old", today's, went with today's
+                        // acacias at the remake's step 8); "weigh" measures the chunks the last grove touched (save and network
+                        // size, block entities).
                         .then(Commands.literal("acacia")
                                 .then(Commands.literal("clear").executes(context -> acaciaClear(context.getSource())))
-                                .then(Commands.literal("grove").then(Commands.argument("which", StringArgumentType.word())
-                                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(new String[] {"new", "old"}, builder))
-                                        .executes(context -> grove(context.getSource(), StringArgumentType.getString(context, "which"), 30))
+                                .then(Commands.literal("grove").then(Commands.literal("new")
+                                        .executes(context -> grove(context.getSource(), 30))
                                         .then(Commands.argument("count", IntegerArgumentType.integer(1, 100))
-                                                .executes(context -> grove(context.getSource(), StringArgumentType.getString(context, "which"),
-                                                        IntegerArgumentType.getInteger(context, "count"))))))
+                                                .executes(context -> grove(context.getSource(), IntegerArgumentType.getInteger(context, "count"))))))
                                 .then(Commands.literal("weigh").executes(context -> weigh(context.getSource())))
                                 .then(Commands.argument("kind", StringArgumentType.word())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(new String[] {"umbrella", "camel"}, builder))
@@ -202,14 +201,9 @@ public class TreeCommands {
         return com.antcolonies.savanna.tree.acacia.AcaciaPlacer.clear(level, foot, 30, 3, 34, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
     }
 
-    /** Step 4's measuring: a grove of grown acacias, Neon's new ones or today's (see {@code AcaciaGrove}). */
-    private static int grove(CommandSourceStack source, String which, int count) {
-        if (!which.equals("new") && !which.equals("old")) {
-            source.sendFailure(Component.literal("new (Neon's acacias) or old (today's)."));
-            return 0;
-        }
-        String said = com.antcolonies.savanna.tree.acacia.AcaciaGrove.plant(source.getLevel(), BlockPos.containing(source.getPosition()),
-                which.equals("new"), count);
+    /** Step 4's measuring: a grove of grown acacias (see {@code AcaciaGrove}). */
+    private static int grove(CommandSourceStack source, int count) {
+        String said = com.antcolonies.savanna.tree.acacia.AcaciaGrove.plant(source.getLevel(), BlockPos.containing(source.getPosition()), count);
         com.mojang.logging.LogUtils.getLogger().info("Acacia grove: {}", said);
         source.sendSuccess(() -> Component.literal(said), false);
         return 1;
@@ -237,7 +231,7 @@ public class TreeCommands {
     private static int eyrie(CommandSourceStack source, int build, int seed) {
         ServerLevel level = source.getLevel();
         BlockPos foot = BlockPos.containing(source.getPosition());
-        var tree = com.antcolonies.savanna.worldgen.TreePlacer.placed("umbrella_thorn", seed, 1.0, TreeStage.LIVING);
+        var tree = com.antcolonies.savanna.worldgen.TreePlacer.placed("umbrella_thorn_v2", seed, 1.0, TreeStage.LIVING);
         com.antcolonies.savanna.worldgen.TreePlacer.place(level, tree, foot, tree.box(foot), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         BlockPos nest = com.antcolonies.savanna.worldgen.EagleNests.putEmpty(level, tree, foot, build);
         if (nest == null) {

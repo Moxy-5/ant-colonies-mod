@@ -2,16 +2,8 @@
   "form": "umbrella_v2",
   "salt": 1,
   "trunk": {
-    "height": 0,
-    "height_spread": 0,
     "radius": 1.7,
     "radius_spread": 0.2
-  },
-  "crown": {
-    "limbs": [
-      0
-    ],
-    "leaf_density": 0
   },
   "shapes": [
     {
