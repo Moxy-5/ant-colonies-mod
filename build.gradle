@@ -213,6 +213,10 @@ neoForge {
             if (project.hasProperty('flightOld')) {
                 systemProperty 'antcolonies.landWiringOld', 'true'
             }
+            if (project.hasProperty('flightFrom')) {
+                // (-PflightFrom=x,z: fly east from there in place of the spawn, to look over a place a player reported.)
+                systemProperty 'antcolonies.flight.from', project.findProperty('flightFrom').toString()
+            }
         }
 
         // The in-game camera (client/FilmDirector, development only): a fresh flat creative world, a shot list played

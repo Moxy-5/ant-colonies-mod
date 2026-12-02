@@ -171,7 +171,7 @@ it a biome too small to harbor an ecosystem would never begin to form one"; BUIL
   70). `worldgen,mound,trees,river,colony` on 6 servers: all passed but two, the seedlings-after-rain test (the gate judged a test arena's hand-made savanna; fixed: savanna put there by hand is not judged; then 3 of 3) and the old half-built stage 14 flake (BUGS 151, 3 of 3 alone); the mound survey unchanged (1 mound in 2.8 looks dead, 1 in 3.6 Matabele).
 
 **Step 2d, Minecraft's own trees in a quiet savanna (the user's idea, 2026-11-16: "then it would just look like
-Minecraft's normal savanna"; BUILT, same branch).** Where the gate keeps the ecosystem out, Minecraft's acacias (and
+Minecraft's normal savanna"; BUILT, same branch; replaced by step 2e, 2026-12-02).** Where the gate keeps the ecosystem out, Minecraft's acacias (and
 the odd oak) come back, in Minecraft's own numbers, so a small patch is an ordinary Minecraft savanna, not bare grass
 (`worldgen/QuietSavannaTreesFeature`, `biome_modifier/quiet_savanna_trees.json`; Minecraft's own tree picker is run by
 our feature, as its own placement list refuses a biome the feature was taken off). They are plain Minecraft trees: no
@@ -179,6 +179,8 @@ growing, dying or heart rot. Also fixed on the way: the algae and remains read t
 where a cave biome under a savanna would have slipped past the gate; now at the water. **Not checked on real land by a
 test** (a test arena's hand-made savanna is never judged quiet): the user's look in a new world is the check.
 `worldgen,trees,river` on 6 servers: all passed but the old catfish scraps flake (BUGS 220, 3 of 3 alone).
+
+**Step 2e, a quiet savanna grows the same trees as a big one (the user, 2026-12-02, "New acacias there too"; BUILT, branch `claude/quiet-acacias`; replaces step 2d).** Walking a new world after the acacias remake, the user came on a patch of Minecraft's acacias (-339, -14: a coastal savanna about 370 blocks across, 60 of the 122 looks the gate asks for); beside Neon's acacias they stood out as a seam. Now the gate keeps only the animals and colonies out: `GiantTreeStructure.plan` (giant and young trees), `FloodplainTreeStructure.foot` and `Forest.sproutSite` no longer ask it, and their trees go into the tree book as anywhere; `QuietSavannaTreesFeature` and its three files are gone. A quiet savanna's big trees get no eagle or nest (`GiantTreePiece.putDown`, `BigSavanna.livesInLand`: the biome from the land's noise, BUGS 549). Lion prides (at pans), mounds, river life and the spawns keep their gates. On the user's seed 16 percent of the savanna is quiet (the test maps: 6.8 percent of the big savannas' ground). Checked on new land of the user's seed (`FLIGHT_FROM=-760,-14 tools/flight.sh -2940877795447269767 80`, the saved world read chunk by chunk against the gate's map): quiet savanna 394 chunks, the new trees in 197 (50 percent; living savanna 46), Minecraft's acacias in none; the two eagles and the chick in living savanna only; the one pride (laid at a pan on the living side, its den in the open) stands 32 blocks over the edge, as before. Tests: `trees,worldgen,land` on 6 servers, 135 of 138 passed; the three failures are listed bugs, not this change: `thePairBuildsTheirNestStickByStick` (BUGS 539, alone 3 of 3 as before the change), `heBringsAHareHomeAndSheFeedsTheChick` (539) and `aHolderWithNoRoomAtHerSpotLetsGo` (527) passed alone 3 of 3.
 
 **Step 2b, the small-savanna cleaner (NOT BUILT: replaced by step 2c, the gate)**
 

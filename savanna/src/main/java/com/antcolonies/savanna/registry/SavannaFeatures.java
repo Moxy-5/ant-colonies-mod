@@ -53,10 +53,6 @@ public class SavannaFeatures {
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DryWallowFeature> DRY_WALLOWS =
             FEATURES.register("dry_wallows", () -> new com.antcolonies.savanna.worldgen.DryWallowFeature(NoneFeatureConfiguration.CODEC));
 
-    /** Minecraft's own savanna trees where a savanna is too small to live in (the gate; .../biome_modifier/quiet_savanna_trees.json). */
-    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.QuietSavannaTreesFeature> QUIET_SAVANNA_TREES =
-            FEATURES.register("quiet_savanna_trees", () -> new com.antcolonies.savanna.worldgen.QuietSavannaTreesFeature(NoneFeatureConfiguration.CODEC));
-
     /** Oxbow lakes on the floodplain, 16 to 32 across (data/antcolonies/neoforge/biome_modifier/floodplain_pools.json; 2026-11-22). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.OxbowFeature> OXBOW =
             FEATURES.register("oxbow", () -> new com.antcolonies.savanna.worldgen.OxbowFeature(NoneFeatureConfiguration.CODEC));

@@ -73,6 +73,11 @@ public final class Flight {
         server = event.getServer();
         ServerLevel level = server.overworld();
         start = level.getSharedSpawnPos();
+        String from = System.getProperty("antcolonies.flight.from"); // "x,z": fly from there (FLIGHT_FROM in tools/flight.sh)
+        if (from != null && from.contains(",")) {
+            String[] xz = from.split(",");
+            start = new BlockPos(Integer.parseInt(xz[0].trim()), start.getY(), Integer.parseInt(xz[1].trim()));
+        }
         startNanos = System.nanoTime();
         ColonyFrameworkMod.LOGGER.info("[flight] from {} east at {} blocks a second, view {}, for {} s", start.toShortString(), SPEED, VIEW, SECONDS);
     }

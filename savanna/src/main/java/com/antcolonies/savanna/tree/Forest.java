@@ -1624,9 +1624,8 @@ public class Forest extends SavedData {
             at.move(Direction.DOWN);
         }
         BlockPos foot = at.immutable();
-        if (underCrown || !level.getBiome(foot).is(BiomeTags.IS_SAVANNA)
-                || !com.antcolonies.savanna.worldgen.BigSavanna.lives(level, level.getBiome(foot), x, z)) {
-            return null; // under a crown (seedlings there are shaded and outcompeted), not savanna, or a savanna too small to live in
+        if (underCrown || !level.getBiome(foot).is(BiomeTags.IS_SAVANNA)) {
+            return null; // under a crown (seedlings there are shaded and outcompeted) or not savanna (a small savanna's trees seed too: 2026-12-02)
         }
         BlockState ground = level.getBlockState(foot.below());
         if (!ground.is(BlockTags.DIRT) || !TreePlacer.isOpen(level.getBlockState(foot)) || !level.getFluidState(foot).isEmpty()) {
