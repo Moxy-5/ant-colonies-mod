@@ -31,7 +31,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 from model_parts import (  # noqa: E402
-    cube, rot_cube, mix, shade, paint_faces, png, loft_head, _orient_prism,
+    cube, rot_cube, mix, shade, paint_faces, png, geo, animations, write_assets,
+    block_moves, write_block_moves, loft_head, _orient_prism,
     face_clashes, euler, mat_mul, mat_vec, vadd, vsub, vlen, unit, cross, from_axes, rot,
 )
 
@@ -1184,6 +1185,488 @@ def paint_impala_stage1(c, face, px, py, pz):
 
 
 # ---------------------------------------------------------------------------
+# Stage 3 Painter: Crisp Savanna Pixel-Art Coat, Annulated Horns & Baked AO
+#   Distinct, cohesive savanna looks for Male (Ram), Female (Ewe) & Baby Fawn!
+# ---------------------------------------------------------------------------
+def _pix_hash(ix, iy, iz, seed=17):
+    """Deterministic integer pixel hash in [-1.0 .. +1.0] for crisp Minecraft fur grain."""
+    n = (ix * 374761393 + iy * 668265263 + iz * 2147483647 + seed * 1274126177) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    n = n ^ (n >> 16)
+    return (n / 2147483647.5) - 1.0
+
+
+def _coat_grain(px, py, pz, sx=4.0, sy=4.0, sz=4.0, amp=0.045, seed=17):
+    """Directional pixel-art fur grain multiplier (stretched along hair flow axis)."""
+    ix = int(math.floor(px * sx + 0.5))
+    iy = int(math.floor(py * sy + 0.5))
+    iz = int(math.floor(pz * sz + 0.5))
+    return 1.0 + _pix_hash(ix, iy, iz, seed) * amp
+
+
+# Approved Stage 3 Savanna Palettes:
+#   - Look A ("natural", default): Sunlit Natural Tan-Cinnamon three-tone impala coat
+#   - Look B ("golden", random herd variant): Uniform Warm Sunlit Golden-Tan coat (shared geo!)
+STAGE3_PALETTES = {
+    "male": {
+        "dorsal":      (184, 112,  56),  # natural sunlit golden-cinnamon buck saddle (Look A)
+        "dorsal_deep": (166,  96,  46),  # subtle warm dorsal spine line
+        "flank":       (214, 148,  84),  # luminous savanna golden-ochre lateral band
+        "chest":       (198, 128,  68),  # warm golden-chestnut chest prow
+        "neck":        (196, 126,  66),  # sleek golden-cinnamon swan neck
+        "head":        (198, 128,  68),  # sunlit warm antelope face
+        "forehead":    (188, 118,  62),  # sculpted golden-russet forehead tiers
+        "crown":       (182, 112,  58),  # warm cinnamon crown & horn pedicels
+        "bridge":      (178, 108,  54),  # sleek warm rufous dorsal nasal bridge
+        "leg":         (198, 130,  72),  # athletic golden-tan dancer legs
+        "leg_inner":   (228, 190, 148),  # pale warm buff-cream inner leg coat
+        "belly":       (244, 234, 218),  # bright ivory-cream belly & brisket
+        "white":       (248, 242, 232),  # snowy-white brow, chevron, muzzle & rump
+        "ear_tan":     (194, 124,  70),  # warm golden-tawny ear back & upper rim
+        "ear_deep":    (196, 154, 128),  # cozy dusty-rose/taupe recessed ear hollow
+        "ear_bright":  (248, 234, 214),  # bright creamy inner ear fur tufts
+    },
+    "female": {
+        "dorsal":      (192, 122,  66),  # warm sunlit honey-cinnamon ewe saddle (Look A)
+        "dorsal_deep": (176, 108,  56),  # gentle warm spine line
+        "flank":       (218, 154,  92),  # soft luminous savanna-honey flank
+        "chest":       (206, 138,  78),  # warm honey chest prow
+        "neck":        (206, 136,  78),  # dainty warm tawny neck
+        "head":        (206, 138,  80),  # soft sunlit doe face
+        "forehead":    (196, 128,  72),  # warm sculpted forehead dome
+        "crown":       (190, 120,  66),  # gentle honey-cinnamon hornless crown
+        "bridge":      (186, 116,  62),  # sleek warm nasal bridge
+        "leg":         (206, 140,  82),  # graceful sandy-tan dancer legs
+        "leg_inner":   (234, 198, 160),  # soft pale cream-buff inner legs
+        "belly":       (246, 238, 224),  # bright soft cream underbelly
+        "white":       (249, 244, 236),  # luminous snowy face & rump markings
+        "ear_tan":     (202, 134,  78),  # warm honey-tan ear back
+        "ear_deep":    (202, 160, 136),  # soft dusty-rose ear hollow
+        "ear_bright":  (250, 236, 218),  # bright creamy inner ear fur
+    },
+    "fawn": {
+        "dorsal":      (202, 134,  78),  # plush warm honey-apricot baby back (Look A)
+        "dorsal_deep": (186, 118,  66),  # soft baby spine shading
+        "flank":       (224, 164, 108),  # soft velvety apricot-fawn flanks
+        "chest":       (218, 154,  98),  # plush baby chest
+        "neck":        (216, 152,  96),  # soft warm fawn neck
+        "head":        (216, 152,  96),  # sweet warm baby face
+        "forehead":    (206, 140,  84),  # soft sculpted baby forehead
+        "crown":       (198, 132,  78),  # fluffy baby crown
+        "bridge":      (192, 124,  70),  # warm fawn nasal bridge
+        "leg":         (214, 152,  96),  # cute gangly sandy-apricot baby legs
+        "leg_inner":   (238, 208, 174),  # soft creamy inner baby legs
+        "belly":       (248, 240, 226),  # fluffy cream baby belly
+        "white":       (250, 246, 238),  # bright baby brow & muzzle
+        "ear_tan":     (210, 144,  88),  # soft fawn outer radar ears
+        "ear_deep":    (216, 166, 146),  # rosy-warm cozy baby inner ear hollow
+        "ear_bright":  (252, 238, 222),  # fluffy cream inner ear tufts
+    },
+}
+
+# Look B ("golden") overrides — random herd coat variant sharing exact same geo!
+GOLDEN_COAT_OVERRIDES = {
+    "male": {
+        "dorsal":      (198, 128,  70),
+        "dorsal_deep": (184, 114,  60),
+        "flank":       (216, 152,  90),
+        "crown":       (192, 122,  66),
+        "bridge":      (188, 118,  62),
+    },
+    "female": {
+        "dorsal":      (206, 138,  80),
+        "dorsal_deep": (192, 124,  70),
+        "flank":       (222, 160,  98),
+        "crown":       (202, 134,  78),
+        "bridge":      (196, 128,  72),
+    },
+    "fawn": {
+        "dorsal":      (214, 148,  92),
+        "dorsal_deep": (200, 134,  80),
+        "flank":       (228, 170, 114),
+        "crown":       (208, 144,  88),
+        "bridge":      (202, 136,  82),
+    },
+}
+
+
+def make_stage3_painter(vname="male", coat="natural"):
+    """Return a crisp pixel-art Stage 3 painter tailored to Male/Female/Fawn and coat ('natural' Look A | 'golden' Look B)."""
+    vkey = vname if vname in STAGE3_PALETTES else "male"
+    pal = dict(STAGE3_PALETTES[vkey])
+    if coat == "golden" and vkey in GOLDEN_COAT_OVERRIDES:
+        pal.update(GOLDEN_COAT_OVERRIDES[vkey])
+    v = VARIANTS[vkey]
+    bw_s = BODY_WIDTH * v["body_w"]
+    leg_s = LEG_SHARE * v["leg_h"]
+    bd_s = v["body_d"]
+    belly_y = 12.60 * leg_s
+    back_y = belly_y + 7.45 * bd_s
+    hoof_h = 1.70 * (0.75 + 0.25 * leg_s)
+    sock_top = hoof_h + 2.55 * leg_s
+    is_fawn = (vkey == "fawn")
+
+    def paint_impala_stage3(c, face, px, py, pz):
+        part = c.get("_part", "flank_tan")
+        bone = c.get("_bone", "")
+        fm = c.get("_face")
+        em = c.get("_ear")
+        ax = abs(px)
+
+        # Default directional grain (longitudinal along torso, vertical along neck/legs)
+        grain = 1.0
+        base = pal["flank"]
+
+        # -----------------------------------------------------------------
+        # 1. HOLLOW-CUPPED ALMOND EARS (Baked Concave AO + Inner Hair Tufts!)
+        # -----------------------------------------------------------------
+        if em is not None:
+            eb = em["base"]
+            ua, va, wa = em["u_ax"], em["v_ax"], em["w_ax"]
+            el = max(1e-4, em["len"])
+            dxp, dyp, dzp = px - eb[0], py - eb[1], pz - eb[2]
+            t_u = (dxp * ua[0] + dyp * ua[1] + dzp * ua[2]) / el
+            t_v = (dxp * va[0] + dyp * va[1] + dzp * va[2]) / max(1e-4, 1.15 * (el / 3.95))
+            t_w = (dxp * wa[0] + dyp * wa[1] + dzp * wa[2])
+            tip_diag = t_u + 0.24 * t_v
+            eg = _coat_grain(px, py, pz, 5.0, 5.0, 5.0, 0.045, seed=31)
+
+            if part == "ear_tip_black":
+                base = shade((22, 18, 17), _coat_grain(px, py, pz, 6.0, 6.0, 6.0, 0.08, seed=41))
+            elif part in ("ear_inner_deep", "ear_inner", "ear_inner_bright"):
+                # Deeply shaded concave hollow: warm dusty-rose/taupe deep pocket -> fluffy pale cream tufts!
+                t_grad = max(0.0, min(1.0, (t_u - 0.14) / 0.62))
+                base = mix(pal["ear_deep"], pal["ear_bright"], t_grad)
+                # Real baked cavity AO under overhanging golden upper rim & near inner skull stalk!
+                ao = 1.0
+                if t_v > 0.36:
+                    ao *= max(0.80, 1.0 - (t_v - 0.36) * 0.34)
+                if t_u < 0.32:
+                    ao *= 0.88 + 0.12 * max(0.0, t_u / 0.32)
+                # Delicate pale creamy ear-hair tuft flecks near outer mid-bowl
+                tuft = _pix_hash(int(round(t_u * 14)), int(round(t_v * 10)), int(em["s"] + 2), 53)
+                if t_u > 0.28 and tuft > 0.45:
+                    base = mix(base, (254, 246, 234), 0.28)
+                base = shade(base, ao * _coat_grain(px, py, pz, 6.0, 6.0, 6.0, 0.03, seed=37))
+            elif part == "ear_rim_cream":
+                if face == "north" and t_w < -0.10:
+                    t_rim = max(0.0, min(1.0, (t_u - 0.14) / 0.68))
+                    base = mix(mix(pal["ear_deep"], pal["ear_bright"], 0.45), pal["ear_bright"], t_rim)
+                    base = shade(base, _coat_grain(px, py, pz, 5.0, 5.0, 5.0, 0.035, seed=43))
+                elif face == "up" and t_w < -0.04:
+                    base = mix(pal["ear_tan"], pal["ear_bright"], 0.55)
+                else:
+                    base = shade(pal["ear_tan"], eg)
+                if tip_diag > 0.94 and t_u > 0.80:
+                    base = (22, 18, 17)
+            elif part in ("ear_tan", "ear_tip_leaf"):
+                base = shade(pal["ear_tan"], eg)
+                # Subtle richer rufous shading on the rear center of ear back
+                if face == "south" and 0.20 < t_u < 0.72:
+                    base = mix(base, pal["dorsal"], 0.20)
+                if (tip_diag > 0.90 and t_u > 0.76 and t_v > -0.18) or t_u > 0.93:
+                    base = (22, 18, 17)
+                elif face == "down" and t_w < 0.0:
+                    base = shade(base, 0.84)
+
+            fac = {"up": 1.06, "down": 0.86, "north": 1.03, "south": 0.94, "east": 0.98, "west": 0.98}.get(face, 1.0)
+            return shade(base, fac)
+
+        # -----------------------------------------------------------------
+        # 2. SCULPTED HEAD, BROWS, EYES, CONNECTED STRIPES & V-NOSE
+        # -----------------------------------------------------------------
+        if fm is not None:
+            hs = fm["head_s"]
+            ms = fm["muz_s"]
+            eye_y = fm["eye_y"]
+            eye_z = fm["eye_z"]
+            sn_y = fm["snout_y"]
+            sn_z = fm["snout_z"]
+            sn_yb = fm["snout_y_bot"]
+            dz = (eye_z - pz) / hs
+            dy = (py - eye_y) / hs
+
+            fur_russet = pal["bridge"]
+            fur_tan    = pal["head"]
+            fur_white  = pal["white"]
+            fur_cream  = pal["belly"]
+            liner_blk  = (18, 15, 13)
+            fg = _coat_grain(px, py, pz, 5.5, 5.5, 4.5, 0.038, seed=61)
+
+            if part == "head_cranium":
+                base = shade(fur_tan, fg)
+                if face == "up" and dy > 0.75:
+                    base = shade(pal["forehead"], fg)
+                # Soft warm shadow right under jaw/throat transition
+                if dy < -1.85 and face == "down":
+                    base = shade(base, 0.90)
+                if dy < -2.10 and ax < 1.05 * hs and dz > -0.60:
+                    base = shade(fur_cream, _coat_grain(px, py, pz, 5.0, 5.0, 5.0, 0.025, seed=67))
+
+            elif part in ("forehead_step", "forehead_crown"):
+                col_key = "forehead" if part == "forehead_step" else "crown"
+                base = pal[col_key]
+                # Subtle warm sunlit highlight on upper sculpted forehead steps & richer center blaze!
+                if ax < 0.58 * hs:
+                    base = mix(base, pal["dorsal"], 0.22)
+                if face == "up":
+                    base = mix(base, (214, 146, 86), 0.22)
+                elif face == "north":
+                    # Crisp gentle step-rise shading so each sculpted forehead voxel pops cleanly!
+                    base = shade(base, 1.03)
+                base = shade(base, fg)
+
+            elif part == "brow_hood":
+                base = fur_white
+                if face == "up":
+                    base = mix(fur_white, (255, 252, 246), 0.35)
+                elif face == "down":
+                    # Warm brow-ledge shadow right above the glossy eye socket!
+                    base = shade(fur_white, 0.84)
+                else:
+                    base = shade(fur_white, _coat_grain(px, py, pz, 6.0, 6.0, 6.0, 0.02, seed=71))
+
+            elif part in ("head_cheek", "snout_bridge"):
+                if part == "snout_bridge":
+                    base = fur_russet if face == "up" else mix(fur_russet, fur_tan, 0.34)
+                    # Signature subtle deeper rufous center blaze running down the nasal ridge!
+                    if face == "up" and ax < 0.44 * hs:
+                        base = mix(base, pal["dorsal_deep"], 0.28)
+                    base = shade(base, fg)
+                else:
+                    base = shade(fur_tan, fg)
+                    # Subtle softer warm-buff lower cheek highlight near jawline
+                    if dy < -1.15:
+                        base = mix(base, fur_cream, 0.14)
+
+                # Unbroken diagonal snowy-white chevron + velvety-black tear-stripe CONNECTED FLUSH!
+                slope_dz = dz / max(0.72, ms)
+                if part == "head_cheek" and face in ("east", "west") and pz >= sn_z + 1.02 * hs and slope_dz >= -0.22:
+                    diag_y = 0.44 - 0.74 * max(0.0, slope_dz)
+                    seam_y = diag_y - 0.24
+                    if -0.22 <= slope_dz <= 1.92:
+                        band_hi = diag_y + max(0.24, 0.56 - 0.14 * max(0.0, slope_dz))
+                        if seam_y <= dy <= band_hi:
+                            base = shade(fur_white, _coat_grain(px, py, pz, 6.0, 6.0, 6.0, 0.018, seed=73))
+                    if -0.10 <= slope_dz <= 1.50:
+                        tear_w = 0.46 if slope_dz < 1.08 else max(0.24, 0.46 - 0.52 * (slope_dz - 1.08))
+                        if seam_y - tear_w <= dy < seam_y + 0.01:
+                            base = shade(liner_blk, _coat_grain(px, py, pz, 6.0, 6.0, 6.0, 0.06, seed=79))
+
+            elif part == "snout_tip":
+                base = shade(fur_white, _coat_grain(px, py, pz, 6.0, 6.0, 6.0, 0.02, seed=83))
+                nx = ax / hs
+                ny = (py - sn_y) / hs
+                nz = (pz - sn_z) / hs
+                if ny < -0.34:
+                    base = shade(fur_cream, 0.96)
+                # Subtle warm pink-buff whisker-pad tint on lower muzzle corners
+                if face in ("east", "west") and ny < -0.10 and nz < 0.55:
+                    base = mix(base, (228, 206, 186), 0.26)
+                # Smooth velvety-black V-outline backing behind 4-tier 3D V-nose
+                if nz <= 0.18 and -0.44 <= ny <= 0.54:
+                    vt = max(0.0, min(1.0, (ny + 0.44) / 0.94))
+                    if nx <= 0.08 + 0.68 * (vt ** 0.78):
+                        base = (18, 15, 14)
+                # Crisp dark philtrum cleft below V-nose point
+                if nz <= 0.20 and ny <= -0.42 and py >= sn_yb - 0.04 * hs and nx <= 0.07:
+                    base = (22, 18, 17)
+
+            elif part == "nose_black":
+                nx = ax / hs
+                ny = (py - sn_y) / hs
+                nz = (pz - sn_z) / hs
+                if 0.22 <= nx <= 0.58 and 0.04 <= ny <= 0.34 and nz <= 0.16:
+                    # Deep velvety teardrop nostril slits!
+                    base = (7, 6, 6)
+                elif face == "up" or ny > 0.36:
+                    # Subtle cool velvety nose-bridge top sheen
+                    base = (38, 34, 33)
+                else:
+                    base = (18, 16, 15)
+
+            elif part == "eye_dark":
+                ey = (py - eye_y) / max(1e-4, 0.44 * hs)
+                base = (11, 9, 9)
+                # Subtle warm dark-amber lower iris gleam for living depth!
+                if face == "north" and -0.78 <= ey <= -0.32 and 1.46 * hs <= ax <= 2.02 * hs:
+                    base = (38, 24, 14)
+                # Razor-crisp bright pale specular catchlight on upper-inner corner!
+                if face == "north" and 0.12 <= ey <= 0.60 and 1.44 * hs <= ax <= 1.84 * hs:
+                    return (250, 252, 255)
+
+            elif part == "eye_lid":
+                base = liner_blk if dy < 0.50 else fur_white
+
+            elif part == "eye_liner":
+                base = liner_blk
+
+            elif part == "muzzle_cream":
+                base = shade(fur_cream, _coat_grain(px, py, pz, 5.5, 5.5, 5.5, 0.025, seed=89))
+                if face == "up":
+                    base = shade(base, 0.88)  # subtle mouth-line shadow right under white upper lip!
+
+            fac = {"up": 1.06, "down": 0.86, "north": 1.02, "south": 0.94, "east": 0.98, "west": 0.98}.get(face, 1.0)
+            return shade(base, fac)
+
+        # -----------------------------------------------------------------
+        # 3. MALE ANNULATED LYRE HORNS (Crisp Ribbed Growth Rings -> Obsidian Tips!)
+        # -----------------------------------------------------------------
+        if part in ("horn_ridge", "horn_groove", "horn_tip"):
+            if part == "horn_tip":
+                # Sleek polished obsidian-charcoal horn tips with slight sunlit sheen
+                hg = _coat_grain(px, py, pz, 5.0, 5.0, 5.0, 0.05, seed=101)
+                base = shade((44, 39, 37) if face in ("north", "up") else (34, 30, 29), hg)
+            else:
+                # Real horizontal ribbed annuli growth rings wrapping perpendicular around the curved lyre shaft!
+                ring_wave = math.sin(py * 6.4 + pz * 2.1 + ax * 1.5)
+                ring_t = 0.5 + 0.5 * ring_wave
+                ridge_col = (128, 110, 96) if part == "horn_ridge" else (108, 92, 80)
+                groove_col = (74, 62, 55) if part == "horn_ridge" else (62, 52, 46)
+                base = mix(groove_col, ridge_col, ring_t ** 0.85)
+                # Subtle sunlit front-ridge highlight + fine keratin longitudinal striation
+                if face == "north" and ring_t > 0.62:
+                    base = mix(base, (152, 134, 118), 0.22)
+                base = shade(base, _coat_grain(px, py, pz, 5.0, 3.0, 5.0, 0.045, seed=103))
+            fac = {"up": 1.08, "down": 0.82, "north": 1.05, "south": 0.90, "east": 0.96, "west": 0.96}.get(face, 1.0)
+            return shade(base, fac)
+
+        # -----------------------------------------------------------------
+        # 4. TORSO, SWAN NECK, M-RUMP, TAIL, DANCER LEGS & CLOVEN HOOVES
+        # -----------------------------------------------------------------
+        if part == "dorsal_chestnut":
+            # Longitudinal coat grain along back, vertical along neck nape!
+            if "neck" in bone:
+                grain = _coat_grain(px, py, pz, 4.5, 2.6, 4.5, 0.048, seed=11)
+            else:
+                grain = _coat_grain(px, py, pz, 4.5, 4.5, 2.4, 0.052, seed=11)
+            base = pal["dorsal"]
+            # Signature subtle deeper spine-ridge dorsal stripe along top midline!
+            if ax < 1.35 * bw_s and py > back_y - 1.25 * bd_s:
+                t_sp = 1.0 - min(1.0, ax / max(0.2, 1.35 * bw_s))
+                base = mix(base, pal["dorsal_deep"], 0.42 * t_sp)
+            # Subtle warm sunlit saddle sheen on upper chamfered shoulder bevels
+            if face == "up" and ax >= 1.10 * bw_s:
+                base = mix(base, pal["flank"], 0.22)
+            # Soft plush baby fawn subtle warm highlight dapples on upper back
+            if is_fawn and "neck" not in bone and py > belly_y + 4.4 * bd_s:
+                dap = _pix_hash(int(round(px * 1.4)), int(round(py * 1.4)), int(round(pz * 1.1)), 149)
+                if dap > 0.62:
+                    base = mix(base, pal["flank"], 0.28)
+            base = shade(base, grain)
+
+        elif part == "flank_tan":
+            grain = _coat_grain(px, py, pz, 4.5, 4.5, 2.4, 0.048, seed=19)
+            # Crisp warm sunlit savanna-ochre lateral flank with subtle vertical blend!
+            t_v = max(0.0, min(1.0, (py - (belly_y + 2.1 * bd_s)) / max(0.5, 2.2 * bd_s)))
+            base = mix(mix(pal["flank"], pal["belly"], 0.12), pal["flank"], t_v)
+            # Slight crisp dorsal-border warmth right at the top of the flank band
+            if t_v > 0.82:
+                base = mix(base, pal["dorsal"], 0.16)
+            base = shade(base, grain)
+
+        elif part == "chest_tan":
+            grain = _coat_grain(px, py, pz, 4.5, 3.0, 4.5, 0.045, seed=23)
+            base = shade(pal["chest"], grain)
+
+        elif part == "neck_tan":
+            grain = _coat_grain(px, py, pz, 4.5, 2.4, 4.5, 0.048, seed=29)
+            base = pal["neck"]
+            # Gentle warm gradient: slightly richer near chest base -> brighter golden-tan near throat!
+            t_n = max(0.0, min(1.0, (py - (belly_y + 4.0 * bd_s)) / max(1.0, 8.2 * v["neck_l"])))
+            base = mix(mix(pal["neck"], pal["dorsal"], 0.15), pal["head"], t_n * 0.65)
+            base = shade(base, grain)
+
+        elif part in ("belly_cream", "throat_cream"):
+            grain = _coat_grain(px, py, pz, 4.5, 3.2 if part == "throat_cream" else 4.5, 2.8, 0.028, seed=37)
+            base = shade(pal["belly"], grain)
+            # Soft warm belly underside AO so underbelly reads naturally sculpted in Minecraft light!
+            if face == "down":
+                base = shade(base, 0.88)
+            elif part == "belly_cream" and py < belly_y + 0.9 * bd_s:
+                base = mix(base, (226, 212, 192), 0.25)
+
+        elif part == "rump_white":
+            grain = _coat_grain(px, py, pz, 4.5, 3.5, 4.5, 0.022, seed=47)
+            base = shade(pal["white"], grain)
+            # Cozy baked shadow right beneath the curved croup overhang!
+            if py > back_y - 2.35 * bd_s:
+                base = shade(base, 0.90)
+
+        elif part == "tail_white":
+            # Soft vertical fluffy tail hair streaks!
+            grain = _coat_grain(px, py, pz, 5.5, 2.2, 5.5, 0.032, seed=53)
+            base = shade(pal["white"], grain)
+
+        elif part == "rump_stripe_black":
+            grain = _coat_grain(px, py, pz, 5.0, 3.0, 5.0, 0.08, seed=59)
+            base = shade((24, 20, 19), grain)
+
+        elif part == "leg_tan":
+            grain = _coat_grain(px, py, pz, 4.8, 2.4, 4.8, 0.048, seed=67)
+            # Anatomical leg gradient: richer chestnut-golden upper haunch/shoulder -> sleek sandy cannon!
+            t_h = max(0.0, min(1.0, (py - sock_top) / max(1.0, (belly_y + 3.6 * bd_s) - sock_top)))
+            base = mix(mix(pal["leg"], (216, 158, 100), 0.22), mix(pal["leg"], pal["dorsal"], 0.22), t_h ** 1.25)
+            # Realistic lighter creamy-buff inner thigh & inner foreleg shading!
+            is_inner = (px > 0 and face == "west") or (px < 0 and face == "east")
+            if is_inner and py > sock_top + 1.5 * leg_s:
+                base = mix(base, pal["leg_inner"], 0.42)
+            # Subtle muscular depth on upper rear thigh/shoulder edge & soft sock blend
+            if py < sock_top + 0.55 * leg_s:
+                base = mix(base, pal["belly"], 0.16)
+            elif py > belly_y + 1.6 * bd_s and face == "south":
+                base = shade(base, 0.94)
+            base = shade(base, grain)
+
+        elif part == "sock_white":
+            grain = _coat_grain(px, py, pz, 5.5, 3.5, 5.5, 0.025, seed=71)
+            base = shade(pal["white"], grain)
+            # Soft warm fur-feathering pixel row right at the top border of the ankle sock!
+            if py > sock_top - 0.18 * leg_s:
+                if _pix_hash(int(round(px * 6)), int(round(py * 6)), int(round(pz * 6)), 77) > -0.15:
+                    base = mix(base, pal["leg"], 0.34)
+            # Subtle warm cream shadow right above the charcoal hoof coronet
+            elif py < hoof_h + 0.35 * leg_s:
+                base = shade(base, 0.93)
+
+        elif part == "hoof_black":
+            if py > hoof_h + 0.15:
+                # Velvety textured "melampus" black-heeled rear fetlock brush!
+                grain = _coat_grain(px, py, pz, 5.5, 3.0, 5.5, 0.09, seed=83)
+                base = shade((28, 24, 22), grain)
+            else:
+                # Sculpted charcoal cloven hooves: dark coronet, glossy wall, central front cloven cleft!
+                base = (38, 34, 33)
+                if py < 0.35:
+                    base = (22, 20, 19)  # grounded dark hoof sole edge
+                elif py > hoof_h - 0.28:
+                    base = (52, 46, 44)  # subtle lighter coronet band under white sock
+                elif face == "north":
+                    # Crisp vertical cloven cleft splitting the front of each antelope hoof!
+                    cx_leg = 0.5 * (c["origin"][0] + c["origin"][0] + c["size"][0])
+                    if abs(px - cx_leg) < 0.14 * max(0.6, bw_s):
+                        base = (14, 12, 12)
+                    else:
+                        base = (48, 43, 42)  # subtle front hoof gloss!
+                base = shade(base, _coat_grain(px, py, pz, 6.0, 4.0, 6.0, 0.04, seed=89))
+
+        elif part == "tongue_pink":
+            base = (206, 114, 120)
+
+        else:
+            base = STAGE1_COLORS.get(part, pal["flank"])
+
+        fac = {"up": 1.06, "down": 0.85, "north": 1.02, "south": 0.94, "east": 0.98, "west": 0.98}.get(face, 1.0)
+        return shade(base, fac)
+
+    return paint_impala_stage3
+
+
+# Default painter for Stage 3+
+paint_impala = make_stage3_painter("male")
+
+
+# ---------------------------------------------------------------------------
 # Diagnostics & Workshop Hook
 # ---------------------------------------------------------------------------
 def world_bounds(bones):
@@ -1235,11 +1718,38 @@ def world_bounds(bones):
 
 def workshop_look():
     bones = build_bones(WORKSHOP_LOOK)
-    bones, rows, tw, th = paint_faces(bones, TEXELS, paint_impala_stage1, world_coords=True)
+    bones, rows, tw, th = paint_faces(bones, TEXELS, make_stage3_painter(WORKSHOP_LOOK), world_coords=True)
     return bones, png(rows), tw, th
 
 
+def export_geo_and_textures():
+    """Write game-ready .geo.json (3 forms) + Look A (natural) & Look B (golden) .png textures (6 PNGs) with game_faces=True."""
+    files = {}
+    summary = []
+    for vname, stem, bounds in (
+        ("male",   "impala",        (30, 44, 21)),
+        ("female", "impala_female", (28, 34, 16)),
+        ("fawn",   "impala_fawn",   (20, 24, 11)),
+    ):
+        raw = build_bones(vname)
+        assert len(face_clashes(raw)) == 0, f"Face clashes on {vname}!"
+        # Look A (Natural Tan-Cinnamon — default)
+        painted_a, rows_a, tw, th = paint_faces(raw, TEXELS, make_stage3_painter(vname, "natural"), world_coords=True)
+        # Look B (Sunlit Golden-Tan — random herd variant, IDENTICAL UV atlas layout!)
+        _, rows_b, tw_b, th_b = paint_faces(raw, TEXELS, make_stage3_painter(vname, "golden"), world_coords=True)
+        assert (tw, th) == (tw_b, th_b), f"UV atlas mismatch between Look A and Look B on {vname}"
+        files[f"geo/entity/{stem}.geo.json"] = geo(f"geometry.{stem}", painted_a, tw, th, bounds)
+        files[f"textures/entity/{stem}.png"] = png(rows_a)
+        files[f"textures/entity/{stem}_golden.png"] = png(rows_b)
+        summary.append(f"{stem}: {sum(len(b['cubes']) for b in raw)} boxes ({tw}x{th})")
+    write_assets(files, mod="savanna", faces=True)
+    print("Exported Impala geo & Look A/B textures:", " | ".join(summary))
+
+
 def main():
+    if "geo" in sys.argv[1:]:
+        export_geo_and_textures()
+        return
     for vname in ("male", "female", "fawn"):
         bones = build_bones(vname)
         clashes = face_clashes(bones)
@@ -1247,9 +1757,9 @@ def main():
         n_boxes = sum(len(b.get("cubes", [])) for b in bones)
         w_px, h_px, l_px = mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]
         px = MODEL_SCALE / 16.0
-        _, _, tw, th = paint_faces(bones, TEXELS, paint_impala_stage1, world_coords=True)
+        _, _, tw, th = paint_faces(bones, TEXELS, make_stage3_painter(vname, "natural"), world_coords=True)
         hooves = {k: v for k, v in bmin.items() if k.endswith("_hoof")}
-        print(f"=== Impala [{vname.upper()}] — Stage 1 Plain 3D Shape ===")
+        print(f"=== Impala [{vname.upper()}] — Stage 3 Painted (Look A & B) ===")
         print(f"  Bones: {len(bones)}  |  Boxes: {n_boxes} / 250  |  Face clashes: {len(clashes)}  |  Atlas: {tw}x{th}")
         print(f"  Width  (X): {w_px:5.2f} px ({w_px * px:.3f} b)  [{mn[0]:.2f} .. {mx[0]:.2f}]")
         print(f"  Height (Y): {h_px:5.2f} px ({h_px * px:.3f} b)  [{mn[1]:.2f} .. {mx[1]:.2f}]")

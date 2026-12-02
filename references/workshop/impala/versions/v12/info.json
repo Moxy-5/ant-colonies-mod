@@ -1,0 +1,14 @@
+{
+ "note": "Stage 3 v12: Painted savanna coats (Male, Female, Fawn), annulated horns & ear AO",
+ "date": "2026-12-02",
+ "boxes": 205,
+ "numbers": {
+  "LEG_SHARE": 1.0,
+  "TORSO_LEN": 1.0,
+  "BODY_WIDTH": 1.0,
+  "NECK_PITCH": 75.0,
+  "EAR_SPREAD": 52.0,
+  "HORN_SPAN": 1.0,
+  "HORN_HEIGHT": 1.0
+ }
+}
