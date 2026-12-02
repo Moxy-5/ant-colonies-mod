@@ -14,9 +14,9 @@
     }
   },
   "angles": [
-    {"name": "Hero 3/4",   "box": [130, 2, 675, 355],   "yaw": 38,  "pitch": 8},
-    {"name": "Right Side", "box": [458, 370, 654, 488], "yaw": 0,   "pitch": 0},
-    {"name": "Left Side",  "box": [140, 370, 346, 488], "yaw": 180, "pitch": 0},
+    {"name": "Hero 3/4",   "box": [130, 2, 675, 355],   "yaw": 142, "pitch": 8},
+    {"name": "Right Side", "box": [458, 370, 654, 488], "yaw": 180, "pitch": 0},
+    {"name": "Left Side",  "box": [140, 370, 346, 488], "yaw": 0,   "pitch": 0},
     {"name": "Front",      "box": [34, 368, 116, 488],  "yaw": 90,  "pitch": 0},
     {"name": "Back",       "box": [356, 368, 444, 488], "yaw": 270, "pitch": 0}
   ],
