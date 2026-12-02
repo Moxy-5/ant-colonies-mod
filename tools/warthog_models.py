@@ -27,12 +27,18 @@ GeckoLib rotation convention reminder (-Z forward, +Y up, +X left):
   * Therefore POSITIVE +rx pitches the -Z front DOWNWARD and tilts +Y top FORWARD;
   * NEGATIVE -rx pitches the -Z front UPWARD and sweeps +Y top BACKWARD (+Z)!
 
-Stage 1 (v3): Balanced Plain 3D Shape — continuous downward shovel snout (+32 deg), heroic backward-swept
-layered mane (-26..-42 deg), sturdy athletic kneeling legs, balanced barrel width & lively arched tail.
+Stage 2 (v6): Shape Detail + AI-Style 4-Tier Layered Bristle Mane (~290 boxes Boar / ~225 Sow / ~155 Piglet).
+  - Carved 3D orbital eye sockets (approved in v5) preserved cleanly.
+  - 4-tier staggered spiky bristle mane flowing seamlessly from forehead crown to mid-back,
+    plus a splayed feathery tail tassel broom.
+  - Sculpted 3D nostrils + outer alae rims, sealed 3D suid mouth interior (100% hidden when closed),
+    8-segment sweeping upper tusks + 3-segment lower whetting tusks, 3-tier faceted cheek warts,
+    fanned pale cheek sideburns, cupped ear rims + inner ear tufts, and cloven two-toed hooves
+    with paired rear dewclaws.
 
 Run:
     python tools/warthog_models.py
-    python tools/workshop.py snapshot warthog --note "Stage 1 v3: Balanced Plain 3D Shape"
+    python tools/workshop.py snapshot warthog --note "Stage 2 v6: Layered Bristle Mane & Shape Detail"
     python tools/workshop.py versions warthog
     python tools/workshop.py angles warthog
 """
@@ -209,16 +215,39 @@ def _limb_segment(p0, p1, r0x, r0z, r1x, r1z, part, slices=2, pad=0.10, up_hint=
     return out
 
 
+def _jit(seed):
+    """Deterministic organic jitter in [-0.5, +0.5] for natural mane/tail bristle variation."""
+    v = math.sin(seed * 12.9898 + 78.233) * 43758.5453
+    return (v - math.floor(v)) - 0.5
+
+
+def _bristle(rx0, ry0, rz0, length, thick_x, thick_z, rot_deg, part, embed=0.45):
+    """Build a slender organic hair/bristle strand rooted inside the hide at (rx0, ry0, rz0).
+
+    GeckoLib convention reminder:
+      - NEGATIVE rx sweeps the strand (+Y) BACKWARD (+Z).
+      - POSITIVE rz splays the strand (+Y) OUTWARD to the LEFT (+X, s = +1).
+      - NEGATIVE rz splays the strand (+Y) OUTWARD to the RIGHT (-X, s = -1).
+    """
+    hw = thick_x * 0.5
+    hd = thick_z * 0.5
+    return _c(
+        rx0 - hw, rx0 + hw,
+        ry0 - embed, ry0 + length,
+        rz0 - hd, rz0 + hd,
+        part, rot_deg=rot_deg, piv=[rx0, ry0, rz0],
+    )
+
+
 # ---------------------------------------------------------------------------
 # Sweeping Curved Ivory Warthog Tusks (Upper Crescent + Lower Whetting Tusks)
 # ---------------------------------------------------------------------------
 def _build_tusks(anchor_x, anchor_y, anchor_z, tusk_s, head_s):
-    """Build bold sculptural Minecraft-first upper & lower warthog tusks.
+    """Build bold sculptural Minecraft-first upper & lower warthog tusks (Stage 2 refined).
 
-    - Upper tusks emerge cleanly from the lower snout's fleshy tusk flange right behind
-      the dark snout disc, flare boldly outward & slightly forward, then curl crisply UP
-      and gently back toward the cheek warts (heroic crescent framing the snout!).
-    - Shorter razor-sharp lower tusks sit cleanly tucked right underneath/behind the curve.
+    - 8-segment smoothly curving upper crescent tusks with stained basal root collar
+      emerging seamlessly from the lower snout's fleshy tusk flange.
+    - 3-segment razor-sharp lower whetting tusks tucked cleanly underneath the upper curve.
     """
     if tusk_s <= 0.05:
         return []
@@ -228,21 +257,22 @@ def _build_tusks(anchor_x, anchor_y, anchor_z, tusk_s, head_s):
     # Local offsets from tusk sheath center (anchor_x, anchor_y, anchor_z):
     # +X = outward, +Y = up, -Z = forward toward snout tip
     upper_ctrl = [
-        (-0.55,  0.10,  0.35),  # rooted deep inside snout tusk-flange sheath (zero gap!)
-        ( 0.58, -0.10, -0.22),  # emerges boldly outward & slightly forward
-        ( 1.72,  0.25, -0.68),  # crisp wide muscular crescent curve
-        ( 2.45,  1.28, -0.72),  # sweeps boldly upward
-        ( 2.48,  2.42, -0.35),  # curling upward & gently back toward cheek wart
-        ( 2.12,  3.25,  0.12),  # tapered clean ivory tip!
+        (-0.56,  0.10,  0.34),  # rooted deep inside snout tusk-flange sheath (zero gap!)
+        ( 0.56, -0.10, -0.22),  # emerges boldly outward & slightly forward
+        ( 1.72,  0.24, -0.68),  # crisp wide muscular crescent curve
+        ( 2.46,  1.26, -0.72),  # sweeps boldly upward
+        ( 2.48,  2.42, -0.36),  # curling upward & gently back toward cheek wart
+        ( 2.12,  3.32,  0.14),  # sharp honed ivory tip!
     ]
-    n_upper = 6
+    n_upper = 8
 
     lower_ctrl = [
-        (-0.34, -0.58,  0.52),  # rooted inside lower jaw side
-        ( 0.62, -0.42,  0.18),  # emerges cleanly underneath upper tusk
-        ( 1.24,  0.18, -0.08),  # razor whetting chisel tip
+        (-0.36, -0.58,  0.52),  # rooted inside lower jaw side
+        ( 0.42, -0.50,  0.26),  # emerges cleanly underneath upper tusk
+        ( 1.00, -0.12,  0.04),  # upward whetting bevel curve
+        ( 1.32,  0.34, -0.12),  # razor whetting chisel tip
     ]
-    n_lower = 2
+    n_lower = 3
 
     for s in (1, -1):
         pts = [
@@ -256,13 +286,21 @@ def _build_tusks(anchor_x, anchor_y, anchor_z, tusk_s, head_s):
         sampled = [_catmull_point(pts, i / n_upper) for i in range(n_upper + 1)]
         for i in range(n_upper):
             tm = (i + 0.5) / n_upper
-            r = (0.76 + (0.28 - 0.76) * (tm ** 0.85)) * (0.78 + 0.22 * ts) * head_s
-            eps = 0.02 * (i % 2)
-            part = "tusk_base" if i == 0 else ("tusk_tip" if i >= n_upper - 2 else "tusk_ivory")
+            # Subtle basal collar bulge at i==0 tapering cleanly to a sharp chisel point!
+            r = (0.78 + (0.22 - 0.78) * (tm ** 0.88)) * (0.78 + 0.22 * ts) * head_s
+            eps = 0.018 * (i % 2)
+            if i == 0:
+                part = "tusk_root"
+            elif i == 1:
+                part = "tusk_base"
+            elif i >= n_upper - 2:
+                part = "tusk_tip"
+            else:
+                part = "tusk_ivory"
             cubes.append(_seg_box(
                 sampled[i], sampled[i + 1],
-                max(0.24, r - eps), max(0.24, r * 1.06 - eps),
-                part, up_hint=(0.0, 0.0, 1.0), pad_start=0.14, pad_end=0.12,
+                max(0.20, r - eps), max(0.20, r * 1.08 - eps),
+                part, up_hint=(0.0, 0.0, 1.0), pad_start=0.12, pad_end=0.10,
             ))
 
         lpts = [
@@ -276,12 +314,13 @@ def _build_tusks(anchor_x, anchor_y, anchor_z, tusk_s, head_s):
         lsamp = [_catmull_point(lpts, i / n_lower) for i in range(n_lower + 1)]
         for i in range(n_lower):
             tm = (i + 0.5) / n_lower
-            r = (0.40 + (0.18 - 0.40) * tm) * (0.78 + 0.22 * ts) * head_s
-            part = "tusk_base" if i == 0 else "tusk_tip"
+            r = (0.42 + (0.16 - 0.42) * tm) * (0.78 + 0.22 * ts) * head_s
+            eps = 0.014 * (i % 2)
+            part = "tusk_root" if i == 0 else ("tusk_tip" if i == n_lower - 1 else "tusk_ivory")
             cubes.append(_seg_box(
                 lsamp[i], lsamp[i + 1],
-                max(0.18, r), max(0.18, r * 1.04),
-                part, up_hint=(0.0, 0.0, 1.0), pad_start=0.10, pad_end=0.08,
+                max(0.16, r - eps), max(0.16, r * 1.06 - eps),
+                part, up_hint=(0.0, 0.0, 1.0), pad_start=0.09, pad_end=0.07,
             ))
     return cubes
 
@@ -409,13 +448,21 @@ def build_bones(look=None):
         _c(-hip_hw * 0.56, hip_hw * 0.56, flank_y + 0.62 * bd_s, rump_y - 1.65 * bd_s,
            rump_back_z - 1.18 * tlen_s, rump_back_z + 0.14 * tlen_s, "body_hide",
            rot_deg=[-10.0, 0.0, 0.0], piv=[0.0, flank_y + 2.1 * bd_s, rump_back_z - 0.52 * tlen_s]),
+        # Subtle sculpted lateral haunch muscle bevels blending hips cleanly into hind thighs
+        _c( hip_hw * 0.72,  hip_hw * 1.02, flank_y + 1.10 * bd_s, rump_y - 1.45 * bd_s,
+            hip_z - 1.20 * tlen_s, hip_z + 1.35 * tlen_s, "body_hide",
+            rot_deg=[-4.0, 5.0, 4.0], piv=[hip_hw * 0.86, torso_mid_y, hip_z]),
+        _c(-hip_hw * 1.02, -hip_hw * 0.72, flank_y + 1.10 * bd_s, rump_y - 1.45 * bd_s,
+            hip_z - 1.20 * tlen_s, hip_z + 1.35 * tlen_s, "body_hide",
+            rot_deg=[-4.0, -5.0, -4.0], piv=[-hip_hw * 0.86, torso_mid_y, hip_z]),
     ]
 
     # =========================================================================
-    # 2. SHORT POWERFUL NECK & HEROIC BACKWARD-SWEPT LAYERED BRISTLE MANE
-    #    - NEGATIVE rx (-26..-42 deg) sweeps top (+Y) cleanly BACKWARD (+Z)!
-    #    - Peaking majestically between ears & shoulders, flowing down to mid-back,
-    #      leaving the rear croup cleanly bare just like real warthogs!
+    # 2. SHORT POWERFUL NECK & AI-STYLE 4-TIER LAYERED BRISTLE MANE (Stage 2)
+    #    - NEGATIVE rx sweeps strands (+Y) BACKWARD (+Z).
+    #    - POSITIVE +s*rz splays strands (+Y) OUTWARD on side s (+1=L, -1=R)!
+    #    - 4 staggered cascading tiers of slender voxel-bristles peaking over the
+    #      nape & shoulders and tapering cleanly into mid-back (bare croup behind!).
     # =========================================================================
     neck_piv_y = torso_mid_y + 1.05 * bd_s
     neck_piv_z = chest_front_z + 0.55 * tlen_s
@@ -438,70 +485,189 @@ def build_bones(look=None):
            rot_deg=[-16.0, 0.0, 0.0], piv=[0.0, chest_belly_y + 1.35 * bd_s, neck_piv_z - 0.15 * tlen_s]),
     ]
 
-    # Heroic Backward-Swept Layered Bristle Mane (-rx sweeps tufts BACKWARD!)
+    # Layered 4-Tier Bristle Mane Builder (Boar: ~102 + 5 crown; Sow: ~58 + 3; Piglet: ~23 + 3)
     mane_neck_piv = [0.0, shoulder_y - 0.25 * bd_s, neck_piv_z - 0.30 * tlen_s]
     mane_back_piv = [0.0, shoulder_y - 0.35 * bd_s, shoulder_z + 1.50 * tlen_s]
     mane_neck_cubes = []
     mane_back_cubes = []
 
     if mane_s > 0.15:
-        mh = 3.55 * mane_s
-        mw = 1.40 * bw_s * (0.68 + 0.32 * min(1.0, mane_s))
-        # Cohesive dark espresso-umber mane body + tapered sunlit-ochre swept bristle tips on top
-        # (ZERO zebra stripes! Smooth feathered silhouette flowing cleanly from crown to mid-back!)
-        neck_tufts = [
-            # (z_off, y_off, z_thick, height, half_w, sweep_back_rx)
-            (-1.85,  0.22, 1.55, mh * 0.74, mw * 0.78, -22.0),
-            (-0.85,  0.28, 1.70, mh * 0.96, mw * 0.94, -27.0),
-            ( 0.25,  0.24, 1.75, mh * 1.04, mw * 1.00, -32.0),
-            ( 1.35,  0.10, 1.65, mh * 0.92, mw * 0.90, -36.0),
-        ]
-        for zoff, yoff, zt, ht, hw, rx in neck_tufts:
-            zc = mane_neck_piv[2] + zoff * (0.55 * tlen_s + 0.45 * head_s)
-            yb = mane_neck_piv[1] + yoff * bd_s
-            # Main deep dark-umber mane body
-            mane_neck_cubes.append(_c(
-                -hw, hw, yb - 0.55 * bd_s, yb + ht * 0.78,
-                zc - zt * 0.5 * tlen_s, zc + zt * 0.5 * tlen_s,
-                "mane_dark", rot_deg=[rx, 0.0, 0.0], piv=[0.0, yb, zc],
+        mh = 4.35 * mane_s
+        mw = 1.52 * bw_s * (0.68 + 0.32 * min(1.0, mane_s))
+        is_boar = (vname == "boar")
+        is_sow  = (vname == "sow")
+
+        # --- NECK MANE ZONE (z: head_piv_z - 0.35 -> shoulder_z + 0.65) ---
+        nz0 = head_piv_z - 0.35 * head_s
+        nz1 = shoulder_z + 0.65 * tlen_s
+        ny0 = shoulder_y + 0.04 * bd_s
+
+        def _neck_profile(u):
+            """Sweeping height envelope peaking majestically over nape & withers."""
+            return 0.78 + 0.28 * math.sin(u * math.pi * 0.88 + 0.20)
+
+        # Tier 1: Tall Swept Center Spine Crest (sleek spikes with sunlit tips & sky gaps!)
+        n_nc = 12 if is_boar else (8 if is_sow else 5)
+        for i in range(n_nc):
+            u = i / max(1, n_nc - 1)
+            j1, j2, j3 = _jit(101 + i * 7), _jit(203 + i * 11), _jit(307 + i * 13)
+            zc = nz0 + (nz1 - nz0) * u + j1 * 0.13 * tlen_s
+            yc = ny0 + 0.04 * bd_s - 0.12 * u * bd_s
+            ln = mh * _neck_profile(u) * (0.98 + 0.18 * j2)
+            th = (0.43 if is_boar else (0.40 if is_sow else 0.40)) * (0.86 + 0.14 * bw_s)
+            rx = -(28.0 + 22.0 * u) + j3 * 5.5
+            rz = (5.0 if (i % 2 == 0) else -5.0) + j1 * 5.0
+            ry = j2 * 8.0
+            part = "mane_tip" if (i % 3 == 1 and not is_sow) else ("mane_warm" if i % 2 == 0 else "mane_mid")
+            if vname == "piglet":
+                part = "mane_tip" if i % 2 == 1 else "mane_mid"
+            mane_neck_cubes.append(_bristle(
+                j1 * 0.16 * mw, yc, zc, ln, th, th * 1.12, [rx, ry, rz], part, embed=0.55 * bd_s,
             ))
-            # Tapered sunlit-amber upper bristle crest tips (gives natural hair highlights!)
-            mane_neck_cubes.append(_c(
-                -hw * 0.66, hw * 0.66, yb + ht * 0.52, yb + ht * 1.12,
-                zc - zt * 0.34 * tlen_s, zc + zt * 0.34 * tlen_s,
-                "mane_tip", rot_deg=[rx - 4.0, 0.0, 0.0], piv=[0.0, yb, zc],
-            ))
-        # Flanking side-ruff swept bristle layers (lush volume from Front, Back & 3/4!)
-        if mane_s >= 0.55:
-            for s in (1, -1):
-                mane_neck_cubes.append(_c(
-                    s * mw * 0.48, s * mw * 1.48,
-                    mane_neck_piv[1] - 0.60 * bd_s, mane_neck_piv[1] + mh * 0.72,
-                    mane_neck_piv[2] - 1.50 * tlen_s, mane_neck_piv[2] + 2.15 * tlen_s,
-                    "mane_dark", rot_deg=[-32.0, s * -10.0, s * -26.0],
-                    piv=[s * mw * 0.72, mane_neck_piv[1], mane_neck_piv[2] + 0.30 * tlen_s],
+
+        # Tier 2: Inner Upper Flank Rows (staggered outward-sweeping spikes!)
+        n_ni = 11 if is_boar else (7 if is_sow else 4)
+        for s in (1, -1):
+            for i in range(n_ni):
+                u = (i + 0.35) / max(1, n_ni)
+                j1, j2, j3 = _jit(401 + i * 9 + s * 17), _jit(503 + i * 13 + s * 19), _jit(607 + i * 5 + s * 23)
+                zc = nz0 + (nz1 - nz0) * u + j1 * 0.13 * tlen_s
+                xc = s * (0.50 + 0.26 * math.sin(u * math.pi) + 0.08 * j2) * mw
+                yc = ny0 - 0.18 * bd_s - 0.14 * u * bd_s
+                ln = mh * _neck_profile(u) * (0.86 + 0.18 * j2)
+                th = (0.42 if is_boar else (0.39 if is_sow else 0.37)) * (0.86 + 0.14 * bw_s)
+                rx = -(34.0 + 20.0 * u) + j3 * 6.0
+                rz = s * (21.0 + 10.0 * u + j1 * 6.0)      # POSITIVE +s*rz splays cleanly OUTWARD!
+                ry = s * -(8.0 + 6.0 * u + j2 * 6.0)
+                part = "mane_warm" if (i % 3 == 0) else ("mane_mid" if i % 2 == 1 else "mane_dark")
+                mane_neck_cubes.append(_bristle(
+                    xc, yc, zc, ln, th, th * 1.08, [rx, ry, rz], part, embed=0.55 * bd_s,
                 ))
 
-        # Swept mane_back crest tapering smoothly down to mid-back (bare croup behind!)
-        back_tufts = [
-            (0.05, -0.02, 1.65, mh * 0.84, mw * 0.84, -38.0),
-            (1.25, -0.20, 1.55, mh * 0.68, mw * 0.72, -41.0),
-            (2.45, -0.38, 1.45, mh * 0.50, mw * 0.58, -44.0),
-            (3.55, -0.54, 1.30, mh * 0.34, mw * 0.42, -46.0),
-        ]
-        for zoff, yoff, zt, ht, hw, rx in back_tufts:
-            zc = mane_back_piv[2] + zoff * tlen_s
-            yb = mane_back_piv[1] + yoff * bd_s
-            mane_back_cubes.append(_c(
-                -hw, hw, yb - 0.45 * bd_s, yb + ht * 0.80,
-                zc - zt * 0.5 * tlen_s, zc + zt * 0.5 * tlen_s,
-                "mane_dark", rot_deg=[rx, 0.0, 0.0], piv=[0.0, yb, zc],
+        # Tier 3: Lush Shoulder-Drape Side Rows (Boar & Sow — cascading wild neck & shoulder collar!)
+        if not (vname == "piglet"):
+            n_no = 11 if is_boar else 6
+            for s in (1, -1):
+                for i in range(n_no):
+                    u = (i + 0.25) / max(1, n_no)
+                    j1, j2, j3 = _jit(701 + i * 11 + s * 29), _jit(809 + i * 7 + s * 31), _jit(907 + i * 13 + s * 37)
+                    zc = nz0 + 0.20 * tlen_s + (nz1 - nz0 - 0.15 * tlen_s) * u + j1 * 0.14 * tlen_s
+                    xc = s * (1.02 + 0.42 * math.sin(u * math.pi * 0.9) + 0.08 * j2) * mw
+                    yc = ny0 - 0.52 * bd_s - 0.20 * u * bd_s
+                    ln = mh * _neck_profile(u) * (0.70 + 0.16 * j2)
+                    th = (0.41 if is_boar else 0.38) * (0.86 + 0.14 * bw_s)
+                    rx = -(40.0 + 20.0 * u) + j3 * 6.5
+                    rz = s * (42.0 + 14.0 * u + j1 * 7.0)
+                    ry = s * -(14.0 + 8.0 * u + j2 * 6.0)
+                    part = "mane_mid" if (i % 3 == 1) else "mane_dark"
+                    mane_neck_cubes.append(_bristle(
+                        xc, yc, zc, ln, th, th * 1.08, [rx, ry, rz], part, embed=0.55 * bd_s,
+                    ))
+
+        # Tier 4: Sunlit Flyaway Over-Crest Needles (Boar hero wild silhouette!)
+        if is_boar:
+            for s in (1, -1):
+                for i in range(7):
+                    u = (i + 0.35) / 7.0
+                    j1, j2, j3 = _jit(1009 + i * 17 + s * 41), _jit(1103 + i * 19 + s * 43), _jit(1201 + i * 23 + s * 47)
+                    zc = nz0 + (nz1 - nz0) * u + j1 * 0.18 * tlen_s
+                    xc = s * (0.28 + 0.18 * u) * mw
+                    yc = ny0 + 0.10 * bd_s - 0.10 * u * bd_s
+                    ln = mh * _neck_profile(u) * (1.10 + 0.16 * j2)
+                    th = 0.34 * (0.86 + 0.14 * bw_s)
+                    rx = -(34.0 + 22.0 * u) + j3 * 7.0
+                    rz = s * (12.0 + 14.0 * u + j1 * 6.0)
+                    ry = s * -(6.0 + j2 * 6.0)
+                    part = "mane_tip" if (i % 2 == 0) else "mane_warm"
+                    mane_neck_cubes.append(_bristle(
+                        xc, yc, zc, ln, th, th * 1.04, [rx, ry, rz], part, embed=0.45 * bd_s,
+                    ))
+
+        # --- BACK MANE ZONE (z: shoulder_z + 0.70 -> mid-back +3.10, bare croup behind!) ---
+        bz0 = shoulder_z + 0.70 * tlen_s
+        bz1 = 3.05 * tlen_s
+        by0 = shoulder_y - 0.10 * bd_s
+
+        def _back_profile(u):
+            """Graceful windswept taper from proud withers peak down into smooth bare croup."""
+            return max(0.22, (1.0 - 0.74 * (u ** 1.08)) * 0.96)
+
+        # Tier 1: Tapering Center Spine Ridge
+        n_bc = 12 if is_boar else (8 if is_sow else 4)
+        for i in range(n_bc):
+            u = i / max(1, n_bc - 1)
+            j1, j2, j3 = _jit(1301 + i * 7), _jit(1409 + i * 11), _jit(1511 + i * 13)
+            zc = bz0 + (bz1 - bz0) * u + j1 * 0.14 * tlen_s
+            yc = by0 - 0.68 * u * bd_s
+            ln = mh * _back_profile(u) * (0.96 + 0.18 * j2)
+            th = (0.42 if is_boar else (0.39 if is_sow else 0.38)) * (1.0 - 0.24 * u) * (0.86 + 0.14 * bw_s)
+            rx = -(46.0 + 24.0 * u) + j3 * 5.0
+            rz = (4.5 if (i % 2 == 0) else -4.5) + j1 * 5.0
+            ry = j2 * 7.0
+            part = "mane_tip" if (i % 3 == 0 and u < 0.78) else ("mane_warm" if i % 2 == 1 else "mane_mid")
+            if vname == "piglet":
+                part = "mane_tip" if i % 2 == 0 else "mane_mid"
+            mane_back_cubes.append(_bristle(
+                j1 * 0.14 * mw, yc, zc, ln, th, th * 1.12, [rx, ry, rz], part, embed=0.50 * bd_s,
             ))
-            mane_back_cubes.append(_c(
-                -hw * 0.62, hw * 0.62, yb + ht * 0.48, yb + ht * 1.10,
-                zc - zt * 0.32 * tlen_s, zc + zt * 0.32 * tlen_s,
-                "mane_tip", rot_deg=[rx - 4.0, 0.0, 0.0], piv=[0.0, yb, zc],
-            ))
+
+        # Tier 2: Tapering Upper Flank Rows
+        n_bi = 11 if is_boar else (6 if is_sow else 3)
+        for s in (1, -1):
+            for i in range(n_bi):
+                u = (i + 0.30) / max(1, n_bi)
+                j1, j2, j3 = _jit(1601 + i * 9 + s * 17), _jit(1709 + i * 13 + s * 19), _jit(1801 + i * 5 + s * 23)
+                zc = bz0 + (bz1 - bz0) * (u * 0.94) + j1 * 0.14 * tlen_s
+                xc = s * (0.60 - 0.30 * u + 0.06 * j2) * mw
+                yc = by0 - 0.24 * bd_s - 0.68 * u * bd_s
+                ln = mh * _back_profile(u) * (0.82 + 0.16 * j2)
+                th = (0.40 if is_boar else (0.37 if is_sow else 0.35)) * (1.0 - 0.24 * u) * (0.86 + 0.14 * bw_s)
+                rx = -(50.0 + 22.0 * u) + j3 * 5.0
+                rz = s * (22.0 + 9.0 * (1.0 - u) + j1 * 6.0)
+                ry = s * -(9.0 + j2 * 6.0)
+                part = "mane_warm" if (i % 3 == 1 and u < 0.68) else ("mane_mid" if i % 2 == 0 else "mane_dark")
+                mane_back_cubes.append(_bristle(
+                    xc, yc, zc, ln, th, th * 1.08, [rx, ry, rz], part, embed=0.50 * bd_s,
+                ))
+
+        # Tier 3: Lower Withers-to-Flank Shaggy Drape (front 65% of back!)
+        if not (vname == "piglet"):
+            n_bo = 7 if is_boar else 2
+            for s in (1, -1):
+                for i in range(n_bo):
+                    u = (i + 0.25) / max(1, n_bo)
+                    j1, j2, j3 = _jit(1901 + i * 11 + s * 29), _jit(2003 + i * 7 + s * 31), _jit(2111 + i * 13 + s * 37)
+                    zc = bz0 + (bz1 - bz0) * (u * 0.64) + j1 * 0.14 * tlen_s
+                    xc = s * (1.16 - 0.38 * u + 0.06 * j2) * mw
+                    yc = by0 - 0.58 * bd_s - 0.48 * u * bd_s
+                    ln = mh * _back_profile(u * 0.65) * (0.64 + 0.16 * j2)
+                    th = (0.39 if is_boar else 0.36) * (0.86 + 0.14 * bw_s)
+                    rx = -(52.0 + 18.0 * u) + j3 * 6.0
+                    rz = s * (44.0 + 10.0 * (1.0 - u) + j1 * 6.0)
+                    ry = s * -(13.0 + j2 * 6.0)
+                    part = "mane_mid" if (i % 2 == 0) else "mane_dark"
+                    mane_back_cubes.append(_bristle(
+                        xc, yc, zc, ln, th, th * 1.08, [rx, ry, rz], part, embed=0.50 * bd_s,
+                    ))
+
+        # Tier 4: Sunlit Withers Flyaway Needles (Boar only!)
+        if is_boar:
+            for s in (1, -1):
+                for i in range(5):
+                    u = (i + 0.25) / 5.2
+                    j1, j2, j3 = _jit(2203 + i * 17 + s * 41), _jit(2309 + i * 19 + s * 43), _jit(2411 + i * 23 + s * 47)
+                    zc = bz0 + (bz1 - bz0) * (u * 0.78) + j1 * 0.16 * tlen_s
+                    xc = s * (0.28 + 0.16 * (1.0 - u)) * mw
+                    yc = by0 + 0.02 * bd_s - 0.50 * u * bd_s
+                    ln = mh * _back_profile(u * 0.75) * (1.06 + 0.16 * j2)
+                    th = 0.33 * (0.86 + 0.14 * bw_s)
+                    rx = -(50.0 + 18.0 * u) + j3 * 6.0
+                    rz = s * (14.0 + 9.0 * (1.0 - u) + j1 * 5.0)
+                    ry = s * -(7.0 + j2 * 5.0)
+                    part = "mane_tip"
+                    mane_back_cubes.append(_bristle(
+                        xc, yc, zc, ln, th, th * 1.04, [rx, ry, rz], part, embed=0.42 * bd_s,
+                    ))
 
     # =========================================================================
     # 3. SCULPTED SHOVEL HEAD WITH CARVED 3D ORBITAL EYE SOCKETS (v5)
@@ -554,10 +720,6 @@ def build_bones(look=None):
         _c(-head_hw * 0.98, head_hw * 0.98, eye_y1 - 0.02 * head_s, head_top + 0.04 * head_s,
            eye_z_front - 0.38 * head_s, head_piv_z + 1.25 * head_s, "back_hide",
            rot_deg=[8.0, 0.0, 0.0], piv=[0.0, head_top - 0.25 * head_s, head_piv_z - 0.75 * head_s]),
-        # 5. Swept crown nape crest bridging between ears straight into mane_neck (-22 deg sweeps BACK!)
-        _c(-head_hw * 0.54, head_hw * 0.54, head_top - 0.15 * head_s, head_top + (0.72 + 0.72 * mane_s) * head_s,
-           head_piv_z - 0.95 * head_s, head_piv_z + 1.45 * head_s, "mane_dark",
-           rot_deg=[-22.0, 0.0, 0.0], piv=[0.0, head_top, head_piv_z + 0.25 * head_s]),
 
         # 6. Continuous Smooth Sloped Shovel Snout Bridge (+32 deg downward plane, strictly clear of eye sockets!)
         _c(-snout_hw * 1.00, snout_hw * 1.00, mid_y - 1.18 * head_s, mid_y + 1.14 * head_s,
@@ -572,15 +734,74 @@ def build_bones(look=None):
            snout_tip_z + 0.05 * snout_s, snout_tip_z + 3.15 * snout_s, "head_hide",
            rot_deg=[24.0, 0.0, 0.0], piv=[0.0, snout_tip_y + 0.14 * head_s, snout_tip_z + 1.55 * snout_s]),
 
-        # 7. Broad Flat Dark Rectangular Snout Disc (faces boldly forward & slightly down!)
+        # 7. Broad Flat Dark Rectangular Snout Disc with Sculpted 3D Nostrils & Alae Rims!
         _c(-disc_hw * 1.00, disc_hw * 1.00, snout_tip_y - 1.25 * head_s, snout_tip_y + 1.18 * head_s,
            snout_tip_z - 0.58 * snout_s, snout_tip_z + 0.55 * snout_s, "snout_disc",
            rot_deg=[18.0, 0.0, 0.0], piv=[0.0, snout_tip_y - 0.02 * head_s, snout_tip_z]),
-        # Slightly inset dark nostril plate on front of snout disc
+        # Slightly inset dark snout front plate
         _c(-disc_hw * 0.82, disc_hw * 0.82, snout_tip_y - 0.96 * head_s, snout_tip_y + 0.90 * head_s,
-           snout_tip_z - 0.76 * snout_s, snout_tip_z - 0.36 * snout_s, "snout_dark",
+           snout_tip_z - 0.72 * snout_s, snout_tip_z - 0.36 * snout_s, "snout_dark",
            rot_deg=[18.0, 0.0, 0.0], piv=[0.0, snout_tip_y - 0.02 * head_s, snout_tip_z]),
+        # Subtle upper rooting-disc rim bevel (bold Minecraft pig-disc contour!)
+        _c(-disc_hw * 0.88, disc_hw * 0.88, snout_tip_y + 0.92 * head_s, snout_tip_y + 1.28 * head_s,
+           snout_tip_z - 0.66 * snout_s, snout_tip_z + 0.22 * snout_s, "snout_rim",
+           rot_deg=[18.0, 0.0, 0.0], piv=[0.0, snout_tip_y - 0.02 * head_s, snout_tip_z]),
+        # Central philtrum ridge separating the two recessed dark nostrils
+        _c(-disc_hw * 0.14, disc_hw * 0.14, snout_tip_y - 0.86 * head_s, snout_tip_y + 0.78 * head_s,
+           snout_tip_z - 0.82 * snout_s, snout_tip_z - 0.42 * snout_s, "snout_disc",
+           rot_deg=[18.0, 0.0, 0.0], piv=[0.0, snout_tip_y - 0.02 * head_s, snout_tip_z]),
+
+        # 8. Sealed 3D Upper Mouth Interior (Vaulted Palate + Cheek Molars — 100% hidden when jaw=0!)
+        _c(-snout_hw * 0.46, snout_hw * 0.46, mid_y - 0.96 * head_s, mid_y - 0.56 * head_s,
+           mid_z - snout_len * 0.32, mid_z + snout_len * 0.18, "mouth_roof",
+           rot_deg=[snout_slope, 0.0, 0.0], piv=[0.0, mid_y + 0.05 * head_s, mid_z]),
     ]
+
+    # Sculpted 3D Deep Nostrils + Outer Alae Rims on Snout Disc & Sealed Upper Gum/Molar Strips
+    disc_piv = [0.0, snout_tip_y - 0.02 * head_s, snout_tip_z]
+    for s in (1, -1):
+        # Deep dark recessed nostril pit
+        head_cubes.append(_c(
+            s * disc_hw * 0.20, s * disc_hw * 0.62,
+            snout_tip_y - 0.46 * head_s, snout_tip_y + 0.46 * head_s,
+            snout_tip_z - 0.86 * snout_s, snout_tip_z - 0.54 * snout_s,
+            "nostril_pit", rot_deg=[18.0, 0.0, 0.0], piv=disc_piv,
+        ))
+        # Subtle outer nostril wing (ala) bevel framing each nostril cleanly
+        head_cubes.append(_c(
+            s * disc_hw * 0.62, s * disc_hw * 0.86,
+            snout_tip_y - 0.62 * head_s, snout_tip_y + 0.62 * head_s,
+            snout_tip_z - 0.80 * snout_s, snout_tip_z - 0.46 * snout_s,
+            "snout_rim", rot_deg=[18.0, 0.0, 0.0], piv=disc_piv,
+        ))
+        # Sealed upper cheek molar row tucked strictly inside closed snout cavity
+        head_cubes.append(_c(
+            s * snout_hw * 0.32, s * snout_hw * 0.54,
+            mid_y - 1.04 * head_s, mid_y - 0.72 * head_s,
+            mid_z - snout_len * 0.24, mid_z + snout_len * 0.14,
+            "tooth_molar", rot_deg=[snout_slope, 0.0, 0.0], piv=[0.0, mid_y + 0.05 * head_s, mid_z],
+        ))
+
+    # Forehead Crown Bristle Fringe between ears (seamlessly links head into mane_neck!)
+    if mane_s > 0.15:
+        cr_mh = (2.15 if vname == "boar" else (1.55 if vname == "sow" else 0.88)) * head_s
+        cr_specs = (
+            [(0.0, -0.35, 1.04, -18.0, 0.0, "mane_warm"),
+             (0.54, -0.05, 0.94, -22.0,  11.0, "mane_mid"),
+             (-0.54, -0.05, 0.94, -22.0, -11.0, "mane_mid"),
+             (1.02,  0.30, 0.82, -26.0,  22.0, "mane_dark"),
+             (-1.02,  0.30, 0.82, -26.0, -22.0, "mane_dark")]
+            if vname == "boar" else
+            [(0.0, -0.25, 1.00, -19.0, 0.0, "mane_warm"),
+             (0.62,  0.10, 0.86, -24.0,  14.0, "mane_mid"),
+             (-0.62,  0.10, 0.86, -24.0, -14.0, "mane_mid")]
+        )
+        for idx, (cx, cz_off, lmul, rx, rz, pt) in enumerate(cr_specs):
+            th = (0.48 if vname == "boar" else 0.42) * head_s
+            head_cubes.append(_bristle(
+                cx * head_s, head_top - 0.04 * head_s, head_piv_z + cz_off * head_s,
+                cr_mh * lmul, th, th * 1.10, [rx, _jit(3100 + idx) * 6.0, rz], pt, embed=0.40 * head_s,
+            ))
 
     # Cheekbones, Lower Orbital Rims, Fleshy Tusk Sheaths & Sculpted Geometric Warts
     tusk_anchor_x = snout_hw * 0.94
@@ -612,7 +833,15 @@ def build_bones(look=None):
                 "wart_hide", rot_deg=[18.0, s * -14.0, s * 10.0],
                 piv=[s * snout_hw * 0.90, tusk_anchor_y, tusk_anchor_z],
             ))
-        # Sculpted Geometric Suborbital Cheek Warts (bold, charismatic faceted pads below the eyes!)
+            # Sculpted outer lip collar rim hugging the upper tusk root cleanly!
+            head_cubes.append(_c(
+                s * (snout_hw * 1.06), s * (snout_hw * 1.28 + 0.34 * tusk_s),
+                tusk_anchor_y - 0.56 * head_s, tusk_anchor_y + 0.58 * head_s,
+                tusk_anchor_z - 0.64 * snout_s, tusk_anchor_z + 0.76 * snout_s,
+                "snout_disc", rot_deg=[18.0, s * -14.0, s * 10.0],
+                piv=[s * snout_hw * 0.90, tusk_anchor_y, tusk_anchor_z],
+            ))
+        # Sculpted 3-Tier Geometric Suborbital Cheek Warts (bold, charismatic faceted pads below eyes!)
         if wart_s > 0.15:
             ww = 1.08 * wart_s * head_s
             wh = 0.86 * wart_s * head_s
@@ -627,15 +856,24 @@ def build_bones(look=None):
                 "wart_hide", rot_deg=[16.0, s * -14.0, s * 14.0],
                 piv=[s * wx0, wy0, wz0],
             ))
-            # Outer faceted bevel cap of suborbital wart
+            # Mid faceted chamfered bevel
             head_cubes.append(_c(
-                s * (wx0 + ww * 0.42), s * (wx0 + ww * 1.22),
-                wy0 - wh * 0.64, wy0 + wh * 0.58,
-                wz0 - wz * 0.64, wz0 + wz * 0.56,
+                s * (wx0 + ww * 0.38), s * (wx0 + ww * 1.16),
+                wy0 - wh * 0.72, wy0 + wh * 0.62,
+                wz0 - wz * 0.72, wz0 + wz * 0.60,
                 "wart_tip", rot_deg=[16.0, s * -14.0, s * 14.0],
                 piv=[s * wx0, wy0, wz0],
             ))
-        # Secondary smaller lower snout-side wart (Boar only!)
+            # Crisp outer sculptural crown cap (Boar hero cheek-guard prominence!)
+            if vname == "boar":
+                head_cubes.append(_c(
+                    s * (wx0 + ww * 0.84), s * (wx0 + ww * 1.38),
+                    wy0 - wh * 0.44, wy0 + wh * 0.36,
+                    wz0 - wz * 0.44, wz0 + wz * 0.36,
+                    "wart_tip", rot_deg=[16.0, s * -14.0, s * 14.0],
+                    piv=[s * wx0, wy0, wz0],
+                ))
+        # Secondary smaller 2-tier lower snout-side wart (Boar only!)
         if v["snout_warts"] and wart_s > 0.5:
             sw_x = snout_hw * 0.96
             sw_y = mid_y - 0.35 * head_s
@@ -644,6 +882,13 @@ def build_bones(look=None):
                 s * (sw_x - 0.15 * head_s), s * (sw_x + 0.64 * wart_s * head_s),
                 sw_y - 0.50 * head_s, sw_y + 0.46 * head_s,
                 sw_z - 0.56 * snout_s, sw_z + 0.56 * snout_s,
+                "wart_hide", rot_deg=[22.0, s * -14.0, s * 8.0],
+                piv=[s * sw_x, sw_y, sw_z],
+            ))
+            head_cubes.append(_c(
+                s * (sw_x + 0.28 * wart_s * head_s), s * (sw_x + 0.86 * wart_s * head_s),
+                sw_y - 0.30 * head_s, sw_y + 0.28 * head_s,
+                sw_z - 0.34 * snout_s, sw_z + 0.34 * snout_s,
                 "wart_tip", rot_deg=[22.0, s * -14.0, s * 8.0],
                 piv=[s * sw_x, sw_y, sw_z],
             ))
@@ -710,7 +955,7 @@ def build_bones(look=None):
     brow_r_c, pupil_r_c, lid_r_c = _make_eye_parts(-1)
     eye_x, eye_y, eye_z = ep_x, eye_yc, ep_z
 
-    # --- Perky Pointed Upright Ears (High on Outer Crown — Tilted Slightly Forward!) ---
+    # --- Perky Pointed Upright Cupped Ears (Outward Flare + Sculpted Rims & Inner Ear Fur!) ---
     ear_piv_y = head_top - 0.22 * head_s
     ear_piv_z = head_piv_z - 0.22 * head_s
     ear_piv_x = head_hw * 0.78
@@ -720,36 +965,50 @@ def build_bones(look=None):
         eh = 2.85 * ear_s
         ew = 1.06 * ear_s
         ed = 0.44 * ear_s
-        # Outer ear cup base (positive +rx tilts tip slightly FORWARD toward viewer!)
+        # Positive +s*rz flares ear tips subtly OUTWARD & perky (positive +rx tilts slightly forward!)
+        erot = [11.0, s * -18.0, s * 11.0]
+        epiv = [s * ear_piv_x, ear_piv_y, ear_piv_z]
+        # Outer ear cup shell
         ec.append(_c(
             s * (ear_piv_x - 0.22 * ear_s), s * (ear_piv_x + ew * 1.14),
             ear_piv_y - 0.18 * ear_s, ear_piv_y + eh * 0.76,
             ear_piv_z - ed, ear_piv_z + ed * 1.10,
-            "ear_outer", rot_deg=[12.0, s * -18.0, s * -18.0],
-            piv=[s * ear_piv_x, ear_piv_y, ear_piv_z],
+            "ear_outer", rot_deg=erot, piv=epiv,
         ))
-        # Tapered pointed ear tip
+        # Tapered pointed dark-rimmed ear tip
         ec.append(_c(
             s * (ear_piv_x + ew * 0.08), s * (ear_piv_x + ew * 0.90),
-            ear_piv_y + eh * 0.60, ear_piv_y + eh * 1.08,
+            ear_piv_y + eh * 0.60, ear_piv_y + eh * 1.10,
             ear_piv_z - ed * 0.70, ear_piv_z + ed * 0.80,
-            "ear_tip", rot_deg=[14.0, s * -18.0, s * -16.0],
-            piv=[s * ear_piv_x, ear_piv_y, ear_piv_z],
+            "ear_tip", rot_deg=[13.0, s * -18.0, s * 10.0], piv=epiv,
         ))
         # Warm inner ear scoop facing forward
         ec.append(_c(
             s * (ear_piv_x + ew * 0.06), s * (ear_piv_x + ew * 0.88),
             ear_piv_y + 0.10 * ear_s, ear_piv_y + eh * 0.70,
             ear_piv_z - ed * 1.14, ear_piv_z - ed * 0.28,
-            "ear_inner", rot_deg=[12.0, s * -18.0, s * -18.0],
-            piv=[s * ear_piv_x, ear_piv_y, ear_piv_z],
+            "ear_inner", rot_deg=erot, piv=epiv,
+        ))
+        # Sculpted outer ear helix rim (tucked flush into ear cup wall for crisp 3D depth!)
+        ec.append(_c(
+            s * (ear_piv_x + ew * 0.80), s * (ear_piv_x + ew * 1.18),
+            ear_piv_y + 0.02 * ear_s, ear_piv_y + eh * 0.72,
+            ear_piv_z - ed * 1.12, ear_piv_z - ed * 0.16,
+            "ear_outer", rot_deg=erot, piv=epiv,
+        ))
+        # Soft pale-ochre inner ear fur tuft peeking gently from the lower ear cup
+        ec.append(_c(
+            s * (ear_piv_x + ew * 0.12), s * (ear_piv_x + ew * 0.64),
+            ear_piv_y + 0.06 * ear_s, ear_piv_y + eh * 0.28,
+            ear_piv_z - ed * 1.24, ear_piv_z - ed * 0.56,
+            "ear_fur", rot_deg=erot, piv=epiv,
         ))
         return ec
 
     ear_l_c = _make_ear(1)
     ear_r_c = _make_ear(-1)
 
-    # --- Articulated Lower Jaw + Pale Cheek "Sideburns" + Hidden Tongue ---
+    # --- Articulated Lower Jaw + Sealed Lower Mouth + Fanned Pale Cheek Sideburns + 2-Part Tongue ---
     jaw_piv_y = head_piv_y - 1.30 * head_s
     jaw_piv_z = head_piv_z - 1.35 * head_s
     jaw_hw    = snout_hw * 0.80
@@ -761,22 +1020,42 @@ def build_bones(look=None):
         _c(-jaw_hw, jaw_hw, jaw_mid_y - 0.62 * head_s, jaw_mid_y + 0.56 * head_s,
            jaw_mid_z - jaw_len * 0.48, jaw_mid_z + jaw_len * 0.50, "jaw_hide",
            rot_deg=[snout_slope, 0.0, 0.0], piv=[0.0, jaw_mid_y, jaw_mid_z]),
+        # Sealed lower mouth gum floor (tucked strictly inside closed jaw cavity!)
+        _c(-jaw_hw * 0.54, jaw_hw * 0.54, jaw_mid_y + 0.04 * head_s, jaw_mid_y + 0.36 * head_s,
+           jaw_mid_z - jaw_len * 0.30, jaw_mid_z + jaw_len * 0.28, "mouth_gum",
+           rot_deg=[snout_slope, 0.0, 0.0], piv=[0.0, jaw_mid_y, jaw_mid_z]),
+        # Sealed lower front incisor tooth bar (tucked strictly inside front chin!)
+        _c(-jaw_hw * 0.42, jaw_hw * 0.42, jaw_mid_y + 0.14 * head_s, jaw_mid_y + 0.40 * head_s,
+           jaw_mid_z - jaw_len * 0.36, jaw_mid_z - jaw_len * 0.18, "tooth_molar",
+           rot_deg=[snout_slope, 0.0, 0.0], piv=[0.0, jaw_mid_y, jaw_mid_z]),
     ]
-    # Charming pale cream cheek "sideburn" bristles framing the adult lower jaw!
+    # Charming Fanned Pale Cream Cheek "Sideburns" peeking below the warts along the adult jawline!
     if vname != "piglet":
         for s in (1, -1):
-            jaw_cubes.append(_c(
-                s * (jaw_hw * 0.78), s * (jaw_hw * 1.28),
-                jaw_piv_y - 1.10 * head_s, jaw_piv_y + 0.12 * head_s,
-                jaw_piv_z - 2.15 * snout_s, jaw_piv_z + 0.45 * head_s,
-                "cheek_whisker", rot_deg=[22.0, s * -14.0, s * 14.0],
-                piv=[s * jaw_hw, jaw_piv_y - 0.48 * head_s, jaw_piv_z - 0.85 * snout_s],
-            ))
-    # Hidden 3D tongue tucked 100% inside closed jaw
+            sb_specs = [
+                # (z_off, y_off, w_len, thick, rx, ry, rz, part)
+                (-0.25, -0.52, 1.32, 0.34, 20.0, -16.0,  26.0, "cheek_whisker"),
+                (-0.92, -0.82, 1.44, 0.32, 24.0, -18.0,  32.0, "cheek_whisker_tip"),
+                (-1.58, -1.08, 1.18, 0.30, 28.0, -20.0,  36.0, "cheek_whisker"),
+            ]
+            for zoff, yoff, wlen, thk, rx, ry, rz, pt in sb_specs:
+                jaw_cubes.append(_c(
+                    s * (jaw_hw * 0.76), s * (jaw_hw * 0.76 + wlen * head_s),
+                    jaw_piv_y + (yoff - thk) * head_s, jaw_piv_y + (yoff + thk) * head_s,
+                    jaw_piv_z + (zoff - 0.42) * snout_s, jaw_piv_z + (zoff + 0.42) * snout_s,
+                    pt, rot_deg=[rx, s * ry, s * rz],
+                    piv=[s * jaw_hw * 0.85, jaw_piv_y + yoff * head_s, jaw_piv_z + zoff * snout_s],
+                ))
+    # Hidden 2-Segment 3D Articulated Tongue tucked 100% inside closed jaw (strictly 0 clashes!)
     tongue_piv = [0.0, jaw_mid_y + 0.22 * head_s, jaw_mid_z + 0.35 * snout_s]
     tongue_cubes = [
-        _c(-jaw_hw * 0.42, jaw_hw * 0.42, jaw_mid_y + 0.04 * head_s, jaw_mid_y + 0.38 * head_s,
-           jaw_mid_z - jaw_len * 0.28, jaw_mid_z + jaw_len * 0.28, "tongue",
+        # Broad tongue body
+        _c(-jaw_hw * 0.40, jaw_hw * 0.40, jaw_mid_y + 0.14 * head_s, jaw_mid_y + 0.45 * head_s,
+           jaw_mid_z - jaw_len * 0.15, jaw_mid_z + jaw_len * 0.23, "tongue",
+           rot_deg=[snout_slope, 0.0, 0.0], piv=[0.0, jaw_mid_y, jaw_mid_z]),
+        # Tapered rounded tongue tip
+        _c(-jaw_hw * 0.26, jaw_hw * 0.26, jaw_mid_y + 0.18 * head_s, jaw_mid_y + 0.42 * head_s,
+           jaw_mid_z - jaw_len * 0.32, jaw_mid_z - jaw_len * 0.06, "tongue",
            rot_deg=[snout_slope, 0.0, 0.0], piv=[0.0, jaw_mid_y, jaw_mid_z]),
     ]
 
@@ -792,6 +1071,27 @@ def build_bones(look=None):
     fl_x = chest_hw * 0.62
     hl_x = hip_hw * 0.63
     leg_thick = (0.48 * bw_s + 0.52 * leg_s) * 1.18
+
+    def _build_cloven_hoof(p_ft, hw_h, hd_h):
+        """Build a sculpted even-toed ungulate cloven hoof with visible center cleft & paired dewclaws!
+        Strictly grounded at minY = 0.000 px on both main toes; dewclaws sit clear of flat ground."""
+        gap = max(0.06, hw_h * 0.10)
+        return [
+            # Coronary band / pastern collar seamlessly bridging cannon bone into split toes
+            _c(p_ft[0] - hw_h * 0.90, p_ft[0] + hw_h * 0.90, hoof_h * 0.72, hoof_h + 0.14,
+               p_ft[2] - hd_h * 0.88, p_ft[2] + hd_h * 0.86, "hoof_band"),
+            # Left cloven main hoof toe (grounded strictly at Y = 0.000!)
+            _c(p_ft[0] + gap, p_ft[0] + hw_h * 1.04, 0.0, hoof_h * 0.86,
+               p_ft[2] - hd_h * 1.14, p_ft[2] + hd_h * 0.78, "hoof"),
+            # Right cloven main hoof toe (grounded strictly at Y = 0.000!)
+            _c(p_ft[0] - hw_h * 1.04, p_ft[0] - gap, 0.0, hoof_h * 0.86,
+               p_ft[2] - hd_h * 1.14, p_ft[2] + hd_h * 0.78, "hoof"),
+            # Paired rear dewclaws (left & right behind fetlock, perched cleanly above ground!)
+            _c(p_ft[0] + hw_h * 0.16, p_ft[0] + hw_h * 0.74, hoof_h * 0.44, hoof_h + 0.34,
+               p_ft[2] + hd_h * 0.54, p_ft[2] + hd_h * 1.16, "hoof"),
+            _c(p_ft[0] - hw_h * 0.74, p_ft[0] - hw_h * 0.16, hoof_h * 0.44, hoof_h + 0.34,
+               p_ft[2] + hd_h * 0.54, p_ft[2] + hd_h * 1.16, "hoof"),
+        ]
 
     def _build_front_leg(s):
         x = s * fl_x
@@ -827,12 +1127,7 @@ def build_bones(look=None):
         )
         hw_h = 0.78 * leg_thick
         hd_h = 0.88 * leg_thick
-        h_cubes = [
-            _c(p_ft[0] - hw_h, p_ft[0] + hw_h, 0.0, hoof_h + 0.08,
-               p_ft[2] - hd_h * 1.10, p_ft[2] + hd_h * 0.82, "hoof"),
-            _c(p_ft[0] - hw_h * 0.62, p_ft[0] + hw_h * 0.62, hoof_h * 0.48, hoof_h + 0.38,
-               p_ft[2] + hd_h * 0.56, p_ft[2] + hd_h * 1.14, "hoof"),
-        ]
+        h_cubes = _build_cloven_hoof(p_ft, hw_h, hd_h)
         return (p_sh, u_cubes), (p_el, f_cubes), (p_kn, c_cubes), (p_ft, h_cubes)
 
     def _build_hind_leg(s):
@@ -862,12 +1157,7 @@ def build_bones(look=None):
         )
         hw_h = 0.76 * leg_thick
         hd_h = 0.86 * leg_thick
-        h_cubes = [
-            _c(p_ft[0] - hw_h, p_ft[0] + hw_h, 0.0, hoof_h + 0.08,
-               p_ft[2] - hd_h * 1.08, p_ft[2] + hd_h * 0.82, "hoof"),
-            _c(p_ft[0] - hw_h * 0.62, p_ft[0] + hw_h * 0.62, hoof_h * 0.48, hoof_h + 0.38,
-               p_ft[2] + hd_h * 0.54, p_ft[2] + hd_h * 1.10, "hoof"),
-        ]
+        h_cubes = _build_cloven_hoof(p_ft, hw_h, hd_h)
         return (p_hp, t_cubes), (p_st, g_cubes), (p_hk, c_cubes), (p_ft, h_cubes)
 
     fl_u, fl_f, fl_c, fl_h = _build_front_leg(1)
@@ -876,15 +1166,15 @@ def build_bones(look=None):
     hr_t, hr_g, hr_c, hr_h = _build_hind_leg(-1)
 
     # =========================================================================
-    # 5. LIVELY ARCHED WHIP TAIL WITH FULL TUFTED "ANTENNA" FLAG
-    #    - Spirited high arch matching hero render & turnaround!
+    # 5. LIVELY ARCHED WHIP TAIL WITH FEATHERED SPLAYED TASSEL BROOM (Stage 2)
+    #    - Spirited high arch matching hero render & AI tail-tuft closeup!
     #    - TAIL_FLAG=1.0 snaps straight 90-deg vertical UP like a running antenna!
     # =========================================================================
     tail_piv_1 = [0.0, rump_y - 0.60 * bd_s, rump_back_z - 0.45 * tlen_s]
     t_len1 = 2.00 * tail_s
     t_len2 = 2.05 * tail_s
-    t_len3 = 2.25 * tail_s
-    t_r    = max(0.30, 0.42 * tail_s)
+    t_len3 = 2.35 * tail_s
+    t_r    = max(0.28, 0.40 * tail_s)
 
     flag = max(0.0, min(1.0, TAIL_FLAG))
     ang1 = math.radians(46.0 * (1.0 - flag) + 84.0 * flag)
@@ -897,22 +1187,40 @@ def build_bones(look=None):
 
     tail_1_cubes = [_seg_box(tail_piv_1, tail_piv_2, t_r, t_r, "tail_hide", up_hint=(1.0, 0.0, 0.0), pad_start=0.16, pad_end=0.10)]
     tail_2_cubes = [_seg_box(tail_piv_2, tail_piv_3, t_r * 0.84, t_r * 0.84, "tail_hide", up_hint=(1.0, 0.0, 0.0), pad_start=0.10, pad_end=0.10)]
-    tuft_mid = [(tail_piv_3[k] + tail_tip[k]) * 0.5 for k in range(3)]
+
+    # Feathered Splayed Tail Tassel Plume (slender stem + curved staggered feather-bristles!)
+    tuft_base = [tail_piv_3[k] + (tail_tip[k] - tail_piv_3[k]) * 0.28 for k in range(3)]
+    t_dir = unit(vsub(tail_tip, tail_piv_3))
+    t_side = (1.0, 0.0, 0.0)
+    t_perp = unit(cross(t_side, t_dir))
     tail_3_cubes = [
-        _seg_box(tail_piv_3, tuft_mid, t_r * 0.88, t_r * 0.88, "mane_dark", up_hint=(1.0, 0.0, 0.0), pad_start=0.10, pad_end=0.14),
-        _seg_box(tuft_mid, tail_tip, t_r * 1.78, t_r * 1.62, "mane_dark", up_hint=(1.0, 0.0, 0.0), pad_start=0.12, pad_end=0.20),
-        # Feathered outer bristle flares giving that unmistakable savanna warthog tail pom-pom!
-        _seg_box(
-            tuft_mid,
-            [tail_tip[0] + t_r * 1.25, tail_tip[1] - 0.15 * tail_s, tail_tip[2] + 0.18 * tail_s],
-            t_r * 0.92, t_r * 0.86, "mane_tip", up_hint=(1.0, 0.0, 0.0), pad_start=0.04, pad_end=0.10,
-        ),
-        _seg_box(
-            tuft_mid,
-            [tail_tip[0] - t_r * 1.25, tail_tip[1] - 0.15 * tail_s, tail_tip[2] + 0.18 * tail_s],
-            t_r * 0.92, t_r * 0.86, "mane_tip", up_hint=(1.0, 0.0, 0.0), pad_start=0.04, pad_end=0.10,
-        ),
+        _seg_box(tail_piv_3, tuft_base, t_r * 0.72, t_r * 0.72, "mane_dark", up_hint=(1.0, 0.0, 0.0), pad_start=0.10, pad_end=0.12),
+        _seg_box(tuft_base, tail_tip, t_r * 0.50, t_r * 0.50, "mane_dark", up_hint=(1.0, 0.0, 0.0), pad_start=0.06, pad_end=0.14),
     ]
+    n_tstrands = 10 if vname == "boar" else (7 if vname == "sow" else 5)
+    for k in range(n_tstrands):
+        # Stagger roots along the tassel spine so the tuft fans like a real feathery horse/warthog plume!
+        root_t = 0.08 + 0.44 * (k / max(1, n_tstrands - 1))
+        phi = (2.0 * math.pi * k / n_tstrands) * 1.618 + 0.25
+        j1, j2 = _jit(4100 + k * 13), _jit(4200 + k * 17)
+        splay = (0.78 + 0.34 * j1) * tail_s
+        reach = (1.45 + 0.65 * (1.0 - root_t * 0.4) + 0.30 * j2) * tail_s
+        ox = math.cos(phi) * splay
+        op = math.sin(phi) * splay
+        r_pt = [tuft_base[m] + (tail_tip[m] - tuft_base[m]) * root_t for m in range(3)]
+        p_start = [
+            r_pt[0] + t_side[0] * ox * 0.14 + t_perp[0] * op * 0.14,
+            r_pt[1] + t_side[1] * ox * 0.14 + t_perp[1] * op * 0.14,
+            r_pt[2] + t_side[2] * ox * 0.14 + t_perp[2] * op * 0.14,
+        ]
+        p_end = [
+            r_pt[0] + t_dir[0] * reach + t_side[0] * ox + t_perp[0] * op,
+            r_pt[1] + t_dir[1] * reach + t_side[1] * ox + t_perp[1] * op - (0.36 + 0.18 * j2) * tail_s * (1.0 - flag),
+            r_pt[2] + t_dir[2] * reach + t_side[2] * ox + t_perp[2] * op,
+        ]
+        sr = max(0.14, t_r * (0.38 + 0.08 * j1))
+        part = ("mane_tip" if k % 3 == 0 else ("mane_warm" if k % 2 == 0 else "mane_mid"))
+        tail_3_cubes.append(_seg_box(p_start, p_end, sr, sr * 1.06, part, up_hint=(1.0, 0.0, 0.0), pad_start=0.04, pad_end=0.06))
 
     # =========================================================================
     # Assemble 38-Bone Hierarchy (Strict Parent-Before-Child Order!)
@@ -970,88 +1278,121 @@ def build_bones(look=None):
 # ---------------------------------------------------------------------------
 PLAIN_PALETTES = {
     "boar": {
-        "body_hide":     (118,  88,  70),   # warm weathered dusty savanna slate-brown hide
-        "back_hide":     ( 98,  72,  58),   # deeper dorsal back tone
-        "belly_hide":    (136, 106,  86),   # lighter warm dusty underbelly
-        "head_hide":     (114,  84,  68),   # cohesive head tone
-        "jaw_hide":      ( 98,  74,  60),   # subtle shadow under snout
-        "wart_hide":     (132, 100,  80),   # readable sculpted cheek pads
-        "wart_tip":      (148, 116,  94),   # crisp outer wart bevel highlight
-        "cheek_whisker": (216, 202, 178),   # charming pale cream sideburns!
-        "snout_disc":    ( 64,  52,  48),   # dark charcoal-slate snout disc
-        "snout_dark":    ( 38,  30,  28),   # recessed nostril face
-        "mane_dark":     ( 56,  36,  24),   # deep espresso-umber mane base
-        "mane_tip":      (152,  98,  52),   # sunlit warm ochre-amber mane tips
-        "tusk_base":     (190, 164, 126),   # amber-stained tusk root
-        "tusk_ivory":    (240, 230, 204),   # bright bone-ivory tusk sweep
-        "tusk_tip":      (250, 244, 228),   # crisp ivory tusk tips
-        "ear_outer":     (102,  76,  60),
-        "ear_tip":       ( 62,  46,  38),
-        "ear_inner":     (162, 126, 110),
-        "eye_white":     (238, 230, 218),
-        "eye_pupil":     ( 18,  14,  12),
-        "tongue":        (182,  98, 102),
-        "leg_hide":      ( 98,  74,  60),
-        "leg_lower":     ( 74,  56,  46),
-        "knee_pad":      ( 44,  36,  34),   # dark calloused kneeling pads
-        "hoof":          ( 32,  26,  24),   # dark cloven hooves
-        "tail_hide":     ( 98,  74,  60),
+        "body_hide":         (118,  88,  70),   # warm weathered dusty savanna slate-brown hide
+        "back_hide":         ( 98,  72,  58),   # deeper dorsal back tone
+        "belly_hide":        (136, 106,  86),   # lighter warm dusty underbelly
+        "head_hide":         (114,  84,  68),   # cohesive head tone
+        "jaw_hide":          ( 98,  74,  60),   # subtle shadow under snout
+        "wart_hide":         (132, 100,  80),   # readable sculpted cheek pads
+        "wart_tip":          (148, 116,  94),   # crisp outer wart bevel highlight
+        "cheek_whisker":     (210, 194, 168),   # charming pale cream sideburns!
+        "cheek_whisker_tip": (232, 220, 196),   # sunlit outer whisker tips
+        "snout_disc":        ( 64,  52,  48),   # dark charcoal-slate snout disc
+        "snout_rim":         ( 76,  62,  56),   # sculpted rooting-disc & nostril alae rim
+        "snout_dark":        ( 42,  34,  32),   # recessed snout front face
+        "nostril_pit":       ( 16,  12,  12),   # deep dark sculpted nostrils!
+        "mane_dark":         ( 48,  30,  20),   # deep espresso-umber mane base strands
+        "mane_mid":          ( 94,  56,  34),   # warm roasted chestnut mid bristles
+        "mane_warm":         (132,  80,  44),   # sunlit sienna-ochre upper bristles
+        "mane_tip":          (166, 110,  58),   # sun-bleached savanna straw flyaway tips!
+        "tusk_root":         (142, 114,  84),   # amber-brown stained basal tusk collar
+        "tusk_base":         (196, 170, 132),   # amber-stained lower shaft
+        "tusk_ivory":        (240, 230, 204),   # bright bone-ivory tusk sweep
+        "tusk_tip":          (250, 244, 228),   # crisp honed ivory tusk tips
+        "ear_outer":         (102,  76,  60),
+        "ear_tip":           ( 58,  42,  34),
+        "ear_inner":         (162, 126, 110),
+        "ear_fur":           (204, 184, 158),   # soft pale inner ear fur tuft
+        "eye_white":         (238, 230, 218),
+        "eye_pupil":         ( 18,  14,  12),
+        "mouth_roof":        (124,  62,  66),   # sealed vaulted palate roof
+        "mouth_gum":         (144,  76,  80),   # sealed lower gum floor
+        "tooth_molar":       (236, 228, 208),   # sealed cheek molars & lower incisors
+        "tongue":            (182,  98, 102),
+        "leg_hide":          ( 98,  74,  60),
+        "leg_lower":         ( 74,  56,  46),
+        "knee_pad":          ( 44,  36,  34),   # dark calloused kneeling pads
+        "hoof_band":         ( 56,  44,  38),   # coronary band / pastern collar
+        "hoof":              ( 30,  24,  22),   # dark cloven hooves & paired dewclaws
+        "tail_hide":         ( 98,  74,  60),
     },
     "sow": {
-        "body_hide":     (124,  94,  76),
-        "back_hide":     (104,  78,  64),
-        "belly_hide":    (142, 112,  92),
-        "head_hide":     (120,  90,  74),
-        "jaw_hide":      (104,  80,  66),
-        "wart_hide":     (134, 104,  86),
-        "wart_tip":      (148, 118,  98),
-        "cheek_whisker": (220, 206, 182),
-        "snout_disc":    ( 66,  54,  50),
-        "snout_dark":    ( 40,  32,  30),
-        "mane_dark":     ( 62,  40,  28),
-        "mane_tip":      (156, 104,  58),
-        "tusk_base":     (194, 170, 134),
-        "tusk_ivory":    (242, 232, 206),
-        "tusk_tip":      (250, 244, 228),
-        "ear_outer":     (108,  82,  66),
-        "ear_tip":       ( 64,  50,  42),
-        "ear_inner":     (166, 130, 114),
-        "eye_white":     (238, 230, 218),
-        "eye_pupil":     ( 18,  14,  12),
-        "tongue":        (184, 100, 104),
-        "leg_hide":      (104,  80,  66),
-        "leg_lower":     ( 80,  62,  52),
-        "knee_pad":      ( 48,  40,  38),
-        "hoof":          ( 34,  28,  26),
-        "tail_hide":     (104,  80,  66),
+        "body_hide":         (124,  94,  76),
+        "back_hide":         (104,  78,  64),
+        "belly_hide":        (142, 112,  92),
+        "head_hide":         (120,  90,  74),
+        "jaw_hide":          (104,  80,  66),
+        "wart_hide":         (134, 104,  86),
+        "wart_tip":          (148, 118,  98),
+        "cheek_whisker":     (216, 200, 174),
+        "cheek_whisker_tip": (236, 224, 200),
+        "snout_disc":        ( 66,  54,  50),
+        "snout_rim":         ( 78,  64,  58),
+        "snout_dark":        ( 44,  36,  34),
+        "nostril_pit":       ( 18,  14,  14),
+        "mane_dark":         ( 54,  34,  24),
+        "mane_mid":          ( 98,  60,  38),
+        "mane_warm":         (136,  86,  48),
+        "mane_tip":          (168, 114,  64),
+        "tusk_root":         (148, 120,  90),
+        "tusk_base":         (198, 174, 138),
+        "tusk_ivory":        (242, 232, 206),
+        "tusk_tip":          (250, 244, 228),
+        "ear_outer":         (108,  82,  66),
+        "ear_tip":           ( 60,  46,  38),
+        "ear_inner":         (166, 130, 114),
+        "ear_fur":           (210, 190, 164),
+        "eye_white":         (238, 230, 218),
+        "eye_pupil":         ( 18,  14,  12),
+        "mouth_roof":        (128,  66,  70),
+        "mouth_gum":         (148,  80,  84),
+        "tooth_molar":       (238, 230, 212),
+        "tongue":            (184, 100, 104),
+        "leg_hide":          (104,  80,  66),
+        "leg_lower":         ( 80,  62,  52),
+        "knee_pad":          ( 48,  40,  38),
+        "hoof_band":         ( 62,  50,  44),
+        "hoof":              ( 32,  26,  24),
+        "tail_hide":         (104,  80,  66),
     },
     "piglet": {
-        "body_hide":     (160, 116,  92),   # warm dusty russet-tan baby skin!
-        "back_hide":     (140,  98,  76),
-        "belly_hide":    (180, 140, 118),   # soft warm pinkish-tan belly
-        "head_hide":     (156, 112,  88),
-        "jaw_hide":      (144, 104,  84),
-        "wart_hide":     (160, 116,  92),
-        "wart_tip":      (160, 116,  92),
-        "cheek_whisker": (210, 192, 170),
-        "snout_disc":    (112,  80,  74),   # softer dusty-rose/slate baby snout!
-        "snout_dark":    ( 68,  48,  46),
-        "mane_dark":     (100,  66,  44),   # soft warm baby fuzz crest
-        "mane_tip":      (168, 122,  78),
-        "tusk_base":     (234, 224, 200),
-        "tusk_ivory":    (234, 224, 200),
-        "tusk_tip":      (234, 224, 200),
-        "ear_outer":     (148, 106,  84),
-        "ear_tip":       (108,  74,  58),
-        "ear_inner":     (200, 150, 134),   # cute warm rosy baby inner ears!
-        "eye_white":     (240, 234, 224),
-        "eye_pupil":     ( 16,  12,  12),
-        "tongue":        (196, 112, 116),
-        "leg_hide":      (142, 102,  82),
-        "leg_lower":     (120,  84,  68),
-        "knee_pad":      ( 92,  66,  58),
-        "hoof":          ( 48,  40,  38),
-        "tail_hide":     (140,  98,  76),
+        "body_hide":         (160, 116,  92),   # warm dusty russet-tan baby skin!
+        "back_hide":         (140,  98,  76),
+        "belly_hide":        (180, 140, 118),   # soft warm pinkish-tan belly
+        "head_hide":         (156, 112,  88),
+        "jaw_hide":          (144, 104,  84),
+        "wart_hide":         (160, 116,  92),
+        "wart_tip":          (160, 116,  92),
+        "cheek_whisker":     (210, 192, 170),
+        "cheek_whisker_tip": (226, 210, 188),
+        "snout_disc":        (114,  82,  76),   # softer dusty-rose/slate baby snout!
+        "snout_rim":         (128,  94,  86),
+        "snout_dark":        ( 74,  52,  50),
+        "nostril_pit":       ( 30,  20,  20),
+        "mane_dark":         ( 92,  58,  38),   # soft warm baby fuzz crest
+        "mane_mid":          (124,  80,  52),
+        "mane_warm":         (152, 104,  66),
+        "mane_tip":          (176, 128,  84),
+        "tusk_root":         (234, 224, 200),
+        "tusk_base":         (234, 224, 200),
+        "tusk_ivory":        (234, 224, 200),
+        "tusk_tip":          (234, 224, 200),
+        "ear_outer":         (148, 106,  84),
+        "ear_tip":           (104,  70,  54),
+        "ear_inner":         (200, 150, 134),   # cute warm rosy baby inner ears!
+        "ear_fur":           (224, 198, 178),
+        "eye_white":         (240, 234, 224),
+        "eye_pupil":         ( 16,  12,  12),
+        "mouth_roof":        (150,  82,  86),
+        "mouth_gum":         (170,  96, 100),
+        "tooth_molar":       (242, 236, 224),
+        "tongue":            (196, 112, 116),
+        "leg_hide":          (142, 102,  82),
+        "leg_lower":         (120,  84,  68),
+        "knee_pad":          ( 92,  66,  58),
+        "hoof_band":         ( 86,  66,  58),
+        "hoof":              ( 46,  38,  36),
+        "tail_hide":         (140,  98,  76),
     },
 }
 
@@ -1116,8 +1457,9 @@ def main():
         px = MODEL_SCALE / 16.0
         _, _, tw, th = paint_faces(bones, TEXELS, make_plain_painter(vname), world_coords=True)
         hooves = {k: v for k, v in bmin.items() if k.endswith("_hoof")}
-        print(f"=== Warthog [{vname.upper()}] — Stage 1 v3 Plain 3D Shape ===")
-        print(f"  Bones: {len(bones)}  |  Boxes: {n_boxes} / 250  |  Face clashes: {len(clashes)}  |  Atlas: {tw}x{th}")
+        budget = 350 if vname == "boar" else 250
+        print(f"=== Warthog [{vname.upper()}] — Stage 2 v6 Shape Detail + Layered Bristle Mane ===")
+        print(f"  Bones: {len(bones)}  |  Boxes: {n_boxes} / {budget}  |  Face clashes: {len(clashes)}  |  Atlas: {tw}x{th}")
         print(f"  Width  (X): {w_px:5.2f} px ({w_px * px:.3f} b)  [{mn[0]:.2f} .. {mx[0]:.2f}]")
         print(f"  Height (Y): {h_px:5.2f} px ({h_px * px:.3f} b)  [{mn[1]:.2f} .. {mx[1]:.2f}]")
         print(f"  Length (Z): {l_px:5.2f} px ({l_px * px:.3f} b)  [{mn[2]:.2f} .. {mx[2]:.2f}]")

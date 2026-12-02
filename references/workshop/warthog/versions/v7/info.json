@@ -1,0 +1,14 @@
+{
+ "note": "Stage 2 v7: 4-tier AI bristle mane, splayed tail plume, sculpted nostrils, 0-clash sealed mouth, cloven hooves (306 boxes Boar)",
+ "date": "2026-12-02",
+ "boxes": 306,
+ "numbers": {
+  "LEG_SHARE": 1.0,
+  "TORSO_LEN": 1.0,
+  "BODY_WIDTH": 1.0,
+  "HEAD_SCALE": 1.0,
+  "TUSK_SPAN": 1.0,
+  "MANE_HEIGHT": 1.0,
+  "TAIL_FLAG": 0.0
+ }
+}
