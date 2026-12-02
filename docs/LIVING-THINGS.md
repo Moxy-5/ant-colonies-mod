@@ -119,7 +119,7 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
   - Giraffe (browses the acacia crowns): user's list 2026-11-16.
   - Black rhinoceros (browser of bushes): user's list 2026-11-16.
   - Plains zebra (grazer, crocodile prey at crossings): user's list 2026-11-16.
-  - Warthog (the king of mud wallowing: kneels and slides on its face; rubs on termite mounds after): IDEA (mud pits, 2026-11-17).
+  - Warthog (the king of mud wallowing: kneels and slides on its face; rubs on termite mounds after): IDEA (mud pits, 2026-11-17). The user's pick 2026-12-02 as prey in place of the dropped guineafowl: families of a sow and her piglets (4 to 6, the males alone), sleeping in old burrows backed in tusks out, kneeling to graze, running tail up, drinking and wallowing at the pan each day; piglets for the python and the martial eagle, adults for the lions. PLANNED (after Neon's impala).
   - Cape buffalo: BUILT 2026-11-25 (step 1, `docs/plans/buffalo.md`: herds laid with pans, graze, drink, lie down, the temper; Neon's model v12, the user: "perfect"). Calves BUILT 2026-11-25 with lion step 2 (`docs/plans/lion-hunt.md`: born to a cow with her bull, one at a time up to 7 buffalo near, at her side, grown in 6 days; the grown look made small until Neon's calf model). Step 2 (block moves, wallowing, river herds) PLANNED.
   - Olive baboon (bold social troops moving between sycamore figs and pans, flipping logs/stones for scorpions and bugs, raiding fallen fruit, standing up to leopards; also primate prey for leopards, martial eagles, pythons and lions): user's list 2026-11-26.
   - Antelope, wildebeest; floodplain grazers lechwe, puku, waterbuck, sitatunga, bushbuck; monkeys; dung spreading acacia seed.
