@@ -1,139 +1,72 @@
-# Savanna Acacias Remake — Zero-Lag, Termite-Safe Hybrid (1-Block Trunks + 4 px Stepped Chiseled Limbs)
+# Savanna Acacias V2 — Complete Engine-Ready Handoff (Fixes 1–7 Done · 12/12 PASS)
 
-- **Branch:** `neon/studio` (ready for Claude to review & merge)
-- **Status:** User-approved across all 4 forms × all 9 life stages (2026-12-01)
-- **Supersedes:** Old 2026-11-30 `V1`/`V3` whole-tree micro-voxel spec (~26,000 faces/tree)
-- **Generator Tool:** `tools/acacia_art_export.js` (`node tools/acacia_art_export.js`)
-- **Exported Blueprint Snapshot:** `savanna/src/test/resources/acacia_shapes_viewer.json.gz` (12 blueprints: `umbrella|camel` × forms `A|B` × seeds `1..3`)
-- **Exported Textures:** `28` crisp 16×16 PNGs in `savanna/src/main/resources/assets/antcolonies/textures/block/`
-
----
-
-## 1. What Changed From 2026-11-30 (and Why)
-The earlier 2026-11-30 `V1`/`V3` remake used micro-voxels across the entire tree (`~14,600` wood faces + `0.5b` half-leaves = **`~26,000` faces/tree**), which risked chunk-mesh lag across loaded savannas and broke 1-block termite/tree-lifecycle mechanics (`DeadTreeWoodBlock` eating stages, `MudCrustBlock` flat-face attachment, `DeadWoodCall` flood-fill, `TreeShapes.hollowOut`, `HeartRot` brackets/`RotMarks`, and `TreeFall` `BlockDisplay`).
-
-This approved **2026-12-01** remake keeps the dramatic **"Ant-Eye Cathedral"** look from ground level while cutting geometry by **~78–82%** (`~4,544–5,625` total faces at Grown peak!) and preserving **100% of existing termite & tree gameplay**:
-- **Replaces:** `UmbrellaShape.java` & `AcaciaShape.java`
-- **Untouched:** Baobab, Sycamore Fig, Doum Palm, and all existing gameplay systems (`Forest`, `TreeLife`, `TreePlacer`, `DeadWood`, `HeartRot`, `TreeFire`, `TreeLands`, `GiantTreeStructure`, `EagleHomes`, `TreeFall`).
+- **Branch:** `neon/studio` (ready for Claude to review, merge, and port `treeShape` to Java)
+- **Status:** User-approved across all 4 forms × all 9 life stages + Fixes 1–7 complete (2026-12-01)
+- **Canonical Shape Source (Port This Directly):** `references/workshop/acacias/acacia_9_stages_viewer.html` (`treeShape(species, form, seedNum, age, opts)`)
+- **Automated Verification:** `node tools/acacia_reference/v2/check.js references/workshop/acacias/acacia_9_stages_viewer.html --days` — **12 of 12 trees PASS on Fixes 1–5** (0 wood lost across days 3–130, 0 wood lost/gained at death across all 5 death ages, 0 floating wood/leaves on every stage and every game day, 12/12 exact eagle nest cells).
+- **Asset Exporter:** `tools/acacia_art_export.js` (`node tools/acacia_art_export.js`) — exports **47** crisp 16×16 PNGs, **45** validated block/item/blockstate JSONs (`0` errors), and **12** live-measured blueprints (`savanna/src/test/resources/acacia_shapes_viewer.json.gz`).
 
 ---
 
-## 2. Core 3-Layer Architecture
-
-### Layer A — Trunk, Roots, Hollows & Fallen Logs (`100%` Solid `1`-Block Wood)
-- **Trunk core:** Standard `1`-block `RotatedPillarBlock` (living) / `DeadTreeWoodBlock` (dead/hollow). Preserves chopping, `MudCrustBlock`, termite eating stages, `DeadWoodCall`, `TreeShapes.hollowOut`, and `HeartRot` with zero gameplay hacks.
-- **Clawed surface roots:** Stepped `1`-block / `FigRootBlock`-style buttresses radiating at `5` asymmetric angles (Umbrella) or `6` massive buttresses (Camel).
-- **Bark furrow relief:** Thin cardinal bark furrow ribs (`*_bark_rib.png`, back-face culled) hugging the 1-block trunk silhouette to break up the flat vertical column without breaking flat-face attachment.
-- **`TreeFall` synergy:** Acacias already shed their crown limbs in Stage 8 (`SHED`) *before* toppling in Stage 9 (`FALLEN`). Therefore `TreeFall` only swings the solid 1-block trunk + short stubs, and `FALLEN` is **100% pure 1-block wood** (`576–761` faces).
-
-### Layer B — Limbs Only (`4 px` / `1/4`-Block "Stepped Chiseled Taper")
-- **Why micro-voxels only on limbs:** The user rejected flat/rotated beam meshes (`V2`/`V7`) because rotated flat planes look un-Minecrafty, and loved **`L1 · Stepped Chiseled Taper`** on a crisp `4 px` (`1/4`-block) voxel grid with **1:1 pixel-locked bark UVs**.
-- **Muscular base-to-tip taper:** Primary boughs leave the 1-block trunk thick and muscular (**`~15–16 px`** on Umbrella, `r_start = 0.54–0.59`; **`~17–18 px`** on Camel, `r_start = 0.64–0.68`) with `4 px` stepped fork collars, tapering smoothly (`16 → 12 → 8 → 4 px`) out into crisp `4 px` branchlets (`r_end = 0.12–0.13`).
-- **Square-chiseled cross-sections + Per-block greedy 2D face merging:** Inside each `1×1×1` block, coplanar `4 px` faces sharing texture & normal merge into minimal quads, cutting limb face count by ~50–55% (`~1,871–2,970` limb faces total).
-
-### Layer C — Canopy & Zero-Poking Hard-Clip Rule
-- **Build canopy `leafMap` FIRST**, then build living `4 px` limbs against it:
-  1. **Zero-poking hard clip:** Never emit a living `4 px` limb voxel above `colTopY - 0.10` (Umbrella) or `colTopY - 0.55` (Camel), or outside columns that have real overhead foliage. (Disabled on leafless dead `Snag` / `Shed` stages so dead branches show starkly against the sky.)
-  2. **Buried-limb cull:** Cull any `4 px` limb block completely buried inside solid interior leaves so hidden wood inside the foliage roof wastes zero faces.
-- **Canopy blocks:** Standard `1`-block neighbor-culled 3-tone leaves (mellowed 3D noise blend between `*_leaves_{top,mid,shade}.png` — no harsh checkerboard jumps).
-  - **Umbrella Thorn:** Continuous flat Serengeti tabletop (`2–2.5b` thin) + **single-ring `8 px` feathered rim plates** (`umbrella_thorn_leaves_fringe.png`, side-culled) + occasional dappled pinholes + subtle underside cross-plane wisps (`umbrella_thorn_wisp.png`) & paired white thorns (`acacia_thorn.png`).
-  - **Camel Thorn:** `100%` neighbor-culled `1b` blue-green / dusty-sage pillows (no half-block canopy!) + subtle underside wisps (`camel_thorn_wisp.png`) + velvety grey half-moon seed pods (`camel_thorn_pod_velvet.png`).
+## 1. User Decisions to Claude's Q1–Q4 (Implemented)
+- **Q1 (Sapling's 4 low twigs):** Self-prune into `dropped` (fallen branches) between `age = 0.25..0.34` as the 1-block trunk outgrows them.
+- **Q2 (Ancient dead bough):** On `old >= 0.50` (`age >= 1.125`, day 80), primary bough `#0` turns silver-grey dead bark and drops its tip beyond `0.85` plus its two end forks and tip collar into `dropped`.
+- **Q3 (Eagle nest leaf clearing):** Uses the game's compact `3×3×3` leaf clearing (`|x - nx| <= 1, |z - nz| <= 1, ny <= y <= ny + 2`).
+- **Q4 (Fallen log):** Returned **solid** from `treeShape` (matching the standing trunk's height & girth at `deadAt`, 100% 6-connected to `y = 0`); termites and heart rot hollow it in-game. Hollows, frass, mud crust plates, and bracket fungi are strictly preview-only behind the viewer's `Termite Cutaway` toggle.
 
 ---
 
-## 3. Approved Species & Forms (2 Clean Single-Trunk Forms Each)
-The user approved **2 clean single-trunk forms per species** and dropped Form C on both species (felt clunky) and the multi-stem Umbrella B.
+## 2. Summary of Fixes 1–7
 
-| Species | Form | Name | Spawn Weight | Height | Crown Dia. | Fork Height | Trunk Profile (`base / waist / fork`) | Scaffold Limbs | Visual Signature |
-| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Umbrella Thorn** (*Vachellia tortilis*) | **A** | Classic Serengeti Flat-Top | **70%** | `16.6–17.5b` | `~35–37b` | `42%` | `1.38 / 0.92 / 1.12` | `5` asymmetric | Gentle wind lean, lean twisting dark grey-brown trunk, iconic razor-flat olive tabletop + feathered `8 px` rim |
-| **Umbrella Thorn** (*Vachellia tortilis*) | **B** | Tall High-Fork Umbrella | **30%** | `19.2–20.2b` | `~33–35b` | `52%` | `1.44 / 0.96 / 1.14` | `5` asymmetric | Prouder straighter single trunk, taller open cathedral archway beneath the same clean flat olive roof |
-| **Camel Thorn** (*Vachellia erioloba*) | **A** | Kalahari Broad Monarch | **65%** | `16.0–17.0b` | `~27–30b` | `34%` | `1.95 / 1.38 / 1.54` | `6` asymmetric | Wider than tall, chunky deeply fissured charcoal-black trunk, warm reddish-brown zig-zag outer twigs, clustered blue-green pillows + velvet pods |
-| **Camel Thorn** (*Vachellia erioloba*) | **B** | Dry-Riverbed Cathedral Giant | **35%** | `19.6–20.8b` | `~25–28b` | `42%` | `2.02 / 1.36 / 1.52` | `5` asymmetric | Taller proud Kalahari river-channel monarch with steeply vaulted `4 px` hardwood arches & multi-lobed blue-green crown |
+### Fixes 1–5 (`references/workshop/acacias/acacia_9_stages_viewer.html` — 12/12 PASS on `--days`)
+- **Fix 1 (`treeShape(species, form, seedNum, age, opts)`):** Pure shape function separated from drawing (all `harness.js` markers & `counts: mb.counts, height: sk.height,` preserved intact). Returns `{ trunk, limbs, leaves, roots, hanging, dropped, nest }`. Buried-limb culling and termite cutaway live strictly in `buildStageMesh`.
+- **Fix 2 (Monotonic day-by-day growth, days 3..130):**
+  - `8 px` sapling stem follows the trunk's exact Bezier curve (`tP0..tP3`) inside centerline blocks and wraps cleanly into whole 1-block trunk blocks (`age 0.20..0.32`) with zero lost cubes.
+  - Fixed sample indices (`stepsAll`, `t = i / stepsAll`) along every trunk, bough, and fork.
+  - Secondary forks (`tier = 1`) and collars sprout only once their parent bough reaches `parentStep`, anchored directly on that sample.
+  - One-time grown-crown `clipStep` computed once per branch in `buildSkeleton` (used at every living & dead age — zero mid-branch cuts, zero cubes returning at death, zero poking on Young/Mature/Grown).
+  - Fixed `sk.height` in Umbrella canopy hole noise (`gapN`), smooth `old` grey bark threshold (`1.0 -> 0.62`), smooth canopy & root step growth.
+- **Fix 3 (Dying keeps the wood):**
+  - `snag` (`deadAt`) is bit-for-bit identical wood to the living tree at `deadAt` (`-0 +0` cubes across `deadAt = 0.5, 0.8, 1.0, 1.12, 1.25`).
+  - `shed` (`deadAt`, `shedT: 0..1`) breaks primary boughs one by one in deterministic `shedOrder` back to `Math.min(livingStep, brkStep)` and drops removed cubes + forks + collars into `dropped` (`+0` cubes over snag).
+  - `fallen` (`deadAt`) builds a solid, 6-connected splintered stump + lying log + broken shed stubs scaled directly from the standing trunk at `deadAt`.
+- **Fix 4 (Zero floating wood & leaves):** Deterministic 6-connected bridges (`bridge6`) on trunk centerline, 8 px stem, sapling twigs, all primary/secondary limbs, and lying fallen logs; 6-neighbor ground flood-fill removes stray/edge-only lone leaf cells.
+- **Fix 5 (Exact Eagle Nest Cell):** `nestCell` computed directly on the mature trunk's top fork layer (`y = 9` Umb A, `12` Umb B, `7` Cam A, `10` Cam B); `nest.anchor = [nx + 0.5, ny, nz + 0.5]` passes `anchorOnNest` on 12/12 trees across mature, grown, and ancient; nest wood column `(nx, ny..ny+2, nz)` cleared from day 1; compact `3×3×3` leaf clearing around `nestCell`.
 
----
+### Fix 6 (Block Models, Item Models & Remaining V2 Paint)
+- **6a. Root Steps (`12` block models, `14` item models, `2` blockstates):**
+  - `models/block/{umbrella_thorn,camel_thorn}_root_step_{1,2,3}.json` + `*_dead.json`
+  - `models/item/{umbrella_thorn,camel_thorn}_root_step_{1,2,3}.json` + `*_dead.json` + `{umbrella_thorn,camel_thorn}_root.json`
+  - `blockstates/{umbrella_thorn,camel_thorn}_root.json` (`step=1..3,dead=false|true`)
+  - Exact proportions: Step 1 `[1,0,1]→[15,9,15]`, Step 2 `[1,0,1]→[15,6,15]`, Step 3 `[2.5,0,2.5]→[13.5,3.2,13.5]`.
+- **6b. Bark Ribs as 16×16 Paint (No External Plates):**
+  - Updated `umbrella_thorn_bark_rib.png` & `camel_thorn_bark_rib.png` + added `umbrella_thorn_bark_rib_dead.png` & `camel_thorn_bark_rib_dead.png` as full 16×16 log-side textures with a deep seamless vertical furrow & sunlit ridge up the middle.
+- **6c. Umbrella 8px Rim Plate (`slab8`):**
+  - `models/block/umbrella_thorn_leaves_rim.json` (`from [0,8,0]` to `[16,16,16]`, `cutout_mipped`, `umbrella_thorn_leaves_fringe`, cardinal side culling), `blockstates/umbrella_thorn_leaves_rim.json`, `models/item/umbrella_thorn_leaves_rim.json`.
+- **6d. Hanging Crosses Strictly Inside `[0..16]`:**
+  - Viewer draws hanging crosses strictly inside `[y, y+1]`; exported `models/block/{umbrella_thorn,camel_thorn}_wisp.json`, `blockstates/{umbrella_thorn,camel_thorn}_wisp.json`, and `models/item/{umbrella_thorn,camel_thorn}_wisp.json`.
+- **6e. 4px Limb Block Inventory Looks:**
+  - `models/block/{umbrella_thorn,camel_thorn}_limb_inventory.json` + `*_dead_inventory.json` and `models/item/{umbrella_thorn,camel_thorn}_limb.json` + `*_dead.json` (stepped `12px → 8px → 4px` chiseled Y-fork miniatures).
+- **6f. Remaining V2 Paint (`17` textures):**
+  - **Termite-eaten dead wood (`6`):** `acacia_dead_silver_eaten_{1,2,3}.png`, `acacia_dead_peel_eaten_{1,2,3}.png` (progressive chewed galleries + ochre Macrotermes mud-casing).
+  - **Charred bark (`4`):** `umbrella_thorn_bark_charred.png`, `umbrella_thorn_bark_dead_charred.png`, `camel_thorn_bark_charred.png`, `camel_thorn_bark_dead_charred.png`.
+  - **Scorched leaves (`3`):** `umbrella_thorn_leaves_scorched.png`, `umbrella_thorn_leaves_fringe_scorched.png`, `camel_thorn_leaves_scorched.png`.
+  - **Heart rot marks on V2 living bark (`4`):** `umbrella_thorn_wood_spores.png`, `umbrella_thorn_wood_wound.png`, `camel_thorn_wood_spores.png`, `camel_thorn_wood_wound.png`.
 
-## 4. All 9 Monotonic Life Stages (Same Skeleton Grows In-Place)
-Every tree keeps its deterministic skeleton (`seed`, `wind_az`, `trunk_bezier`, `primary_limbs`) across all 9 stages:
+### Fix 7 (Live-Measured Exporter)
+- `tools/acacia_art_export.js` now loads `references/workshop/acacias/acacia_9_stages_viewer.html` directly and measures `measured_face_budgets` live from `buildStageMesh` (seed 1, matching the page to the exact face):
 
-1. **Seedling:** Crisp crossed-plane sprout (`umbrella_thorn_seedling.png` / `camel_thorn_seedling.png`, `2` faces).
-2. **Sapling (Rethought!):** Replaced the awkward "lollipop stick" with a real bushy thorny mini-acacia:
-   - *Umbrella:* Sturdy `8 px` crooked base stem (`y = 0..1.9b`) V-forking into `4` spreading `4 px` twigs supporting a miniature flat olive umbrella (`~5.5b` wide) + `8 px` feathered rim + white thorns.
-   - *Camel:* Stout crooked `8 px` base stem (`y = 0..1.4b`) splitting into `4` zig-zag reddish-brown `4 px` shoots holding a compact thorny blue-green shrub dome (`~4.5b` wide).
-3. **Young:** Slender 1-block trunk + short ascending `4 px` limbs (`~52%` reach) + compact youthful foliage crown (`~460–500` canopy faces on Camel, `~550` on Umbrella; ensures `globalTop >= maxNodeY + 2.4` so Young Camel canopy is never clipped).
-4. **Mature:** Full skeleton silhouette at `~82%` height & `~80%` crown spread; Eagle nest goblet cradle (`eyrie_goblet`) becomes valid.
-5. **Grown:** Peak `100%` iconic Serengeti / Kalahari monarch silhouette, living bark only.
-6. **Ancient:** Same `100%` skeleton + weathered `*_bark_ancient_grey.png` patches (~34% noise threshold) + **1 dead silver-grey bough (`primary_id == 0`)** with bare twigs + trunk heart-rot knot (`acacia_rotten_heart.png`).
-7. **Snag:** `100%` leafless silver-grey weathered skeleton (`acacia_dead_silver.png` + `acacia_dead_peel.png`), full `4 px` boughs exposed starkly against the sky, `DeadTreeWoodBlock` trunk ready for termites & woodpeckers.
-8. **Shed:** Crown limbs snapped off at each limb's `shed_break_t` (`0.36–0.60`), leaving jagged weathered trunk stubs + spawned `FallenBranchBlock`s scattered beneath the canopy ring.
-9. **Fallen Giant:** **100% pure 1-block wood** — toppled hollow trunk lying along `wind_az`, jagged splintered stump left rooted at origin, hollow interior lined with `acacia_rotten_heart.png` & `acacia_frass.png` for termite/mud-crust colonization.
-
-### Verified Measured Face Budgets (Per-Block Greedy-Merged)
-Measured directly from the approved 9-stage generator (`tools/acacia_art_export.js` -> `measured_face_budgets`):
-
-| Form | Seedling | Sapling | Young | Mature | Grown | Ancient | Snag | Shed | Fallen |
+| Form (Seed 1) | Seedling | Sapling | Young | Mature | Grown | Ancient | Snag | Shed | Fallen |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Umbrella A** | `2` | `227` | `858` | `3,628` | **`5,625`** | `5,820` | `3,223` | `1,372` | `576` |
-| **Umbrella B** | `2` | `243` | `895` | `3,456` | **`5,412`** | `5,600` | `3,064` | `1,400` | `656` |
-| **Camel A** | `2` | `350` | `1,454` | `2,963` | **`4,760`** | `5,222` | `3,306` | `1,706` | `666` |
-| **Camel B** | `2` | `348` | `1,422` | `2,697` | **`4,544`** | `4,713` | `2,826` | `1,457` | `761` |
-
-*(Compare to the old 2026-11-30 micro-voxel remake's `~26,000` faces/tree — ~78–82% reduction!)*
+| **Umbrella A** | `2` | `253` | `1,494` | `3,707` | **`5,451`** | `5,621` | `3,074` | `1,351` | `366` |
+| **Umbrella B** | `2` | `230` | `1,513` | `3,645` | **`5,284`** | `5,379` | `2,835` | `1,444` | `399` |
+| **Camel A** | `2` | `353` | `1,596` | `3,351` | **`4,709`** | `5,125` | `3,166` | `1,621` | `459` |
+| **Camel B** | `2` | `364` | `1,514` | `3,188` | **`4,519`** | `4,934` | `2,777` | `1,461` | `482` |
 
 ---
 
-## 5. Locked Visual & Gameplay Rules
-
-### Living Bark Rule (User-Locked)
-- **`Seedling` through `Grown`:** Blend **ONLY** `*_bark_live_0.png` and `*_bark_live_2.png` (plus `*_bark_rib.png` on trunk furrow ribs and `*_twig_bark.png` on outer `4 px` twigs — notably warm reddish-brown on Camel Thorn!). **Never** mix `*_bark_ancient_grey.png` on any living stage before `Ancient`.
-- **`Ancient`:** Introduces `*_bark_ancient_grey.png` patches + 1 dead silver bough (`primary_id == 0`) + trunk heart-rot knot.
-- **`Snag`, `Shed`, `Fallen`:** Use `acacia_dead_silver.png`, `acacia_dead_peel.png`, `acacia_rotten_heart.png`, and `acacia_frass.png`.
-
-### Locked-In Eagle Nest Anchor (`eyrie_goblet`)
-Every blueprint in `acacia_shapes_viewer.json.gz` exports `eyrie_goblet` so `EagleHomes` places dead-level, zero-clipping nests:
-- **Anchor:** `fork_pt + (0, +0.85, 0)` (dead-level right inside the main-trunk primary fork goblet).
-- **`omit_central_shoot: true`** — no central limb shoots up through the nest center.
-- **Cleared Wood Cylinder:** `center = anchor`, `radius = 1.32b`, `y = anchor.y + 0.15 .. +2.8`.
-- **Cleared Leaf Halo:** `center = anchor`, `radius = 2.0b`, `y = anchor.y + 0.0 .. +4.0`.
-
----
-
-## 6. Two Java Implementation Options for the `4 px` Limbs (For Claude's Review)
-Trunks, roots, hollows, fallen logs, and canopies all use standard Minecraft / existing mod blocks. The one architectural choice for Claude is how to render the **`4 px` Stepped Chiseled Taper limbs** in-game:
-
-### Option 1 — Reusable Static `4 px` Limb Block Kit (`0` `BlockEntity`s, Pure Baked JSON)
-- Represent limbs with a compact static block kit (~28–36 pre-baked JSON block models: straight, stepped diagonal, elbow/Y-fork collar across `16/12/8/4 px` taper tiers, rotated via `FACING`/`AXIS` blockstates — similar in spirit to `FigBranchBlock` / `TaperingBranchBlock` but strictly chiseled on the `4 px` grid).
-- **Pros:** Zero `IDynamicBakedModel` code, zero `BlockEntity`s, 100% native Minecraft chunk lighting/AO/frustum culling, instant world-gen & serialization.
-- **Cons:** Slightly less freeform curve angle resolution than arbitrary per-block splines (quantized to the kit's stepped diagonals).
-- **Neon can build the whole JSON kit:** If Claude prefers Option 1, tell Neon the exact blockstate properties you want and Neon will generate + validate all block models, blockstates, and item models directly on `neon/studio`.
-
-### Option 2 — Limb-Only Per-Block Greedy-Merged `IDynamicBakedModel` (Bounded `[0..1]³` per Block)
-- Store a compact `64-bit` bitmask (`4×4×4` sub-voxels = 1 `long`!) + bark material tag per limb block, and emit greedy-merged `4 px` quads inside that block's own `[0..1]³` bounds (like a localized, limb-only `DoumModel` — never touching trunk or canopy).
-- **Pros:** **100% pixel-exact match** to the approved spline curves, stepped fork collars, and bushy `8 px → 4 px` saplings; zero `R7-33` chunk-frustum popping because every quad stays inside its own block bounds; zero `BlockEntity` ticking (`ModelData` refreshed only on stage change); exact ~4.5k–5.6k face counts verified above.
-- **Cons:** Requires one `IDynamicBakedModel` + chunk-level or lightweight non-ticking `BlockEntity` (or palette/chunk attachment) for the limb bitmask.
-
----
-
-## 7. Open Questions for Claude (Feel Free to Send Back!)
-1. **Option 1 vs Option 2 for the `4 px` limbs:** Which fits `savanna`'s block/rendering architecture cleaner? (Note: a single `4×4×4` block is literally one `64-bit` bitmask, which makes Option 2 super compact — OR if you prefer zero dynamic models, Neon is happy to generate the full Option 1 static JSON kit!)
-2. **Supporting static block models Neon can export for you:** Do you want Neon to generate static JSON block models & blockstates for:
-   - Stepped root buttress blocks (`umbrella_thorn_root_*` / `camel_thorn_root_*`),
-   - Cardinal bark furrow rib overlays (`*_bark_rib`),
-   - Single-ring `8 px` feathered Umbrella rim plates (`umbrella_thorn_leaves_fringe` slab/plate)?
-3. **Data JSONs (`tree_kind/umbrella_thorn.json`, `camel_thorn.json`):** Should spawn weights (`A: 70% / B: 30%` Umbrella; `A: 65% / B: 35%` Camel) and stage scales live in the existing `tree_kind` JSONs, or directly in `UmbrellaShape.java` / `AcaciaShape.java`?
-4. **Blueprint snapshot test (`acacia_shapes_viewer.json.gz`):** Does `acacia_shapes_viewer.json.gz` have all the fields your Java shape tests / `EagleHomes` tests expect (`trunk_bezier`, `primary_limbs`, `shed_break_t`, `eyrie_goblet`, `measured_face_budgets`), or would you like any extra geometry fields exported (e.g., per-block `64-bit` limb bitmasks)?
-
----
-
-## 8. Exported Asset Manifest (`28` PNG Textures + Blueprints)
-All textures live in `savanna/src/main/resources/assets/antcolonies/textures/block/` (`16×16` crisp pixel art):
-
-- **Umbrella Thorn (`11` PNGs):**
-  `umbrella_thorn_bark_live_0.png`, `umbrella_thorn_bark_live_2.png`, `umbrella_thorn_bark_rib.png`, `umbrella_thorn_bark_ancient_grey.png`, `umbrella_thorn_twig_bark.png`, `umbrella_thorn_leaves_top.png`, `umbrella_thorn_leaves_mid.png`, `umbrella_thorn_leaves_shade.png`, `umbrella_thorn_leaves_fringe.png`, `umbrella_thorn_wisp.png`, `umbrella_thorn_seedling.png`
-- **Camel Thorn (`11` PNGs):**
-  `camel_thorn_bark_live_0.png`, `camel_thorn_bark_live_2.png`, `camel_thorn_bark_rib.png`, `camel_thorn_bark_ancient_grey.png`, `camel_thorn_twig_bark.png`, `camel_thorn_leaves_top.png`, `camel_thorn_leaves_mid.png`, `camel_thorn_leaves_shade.png`, `camel_thorn_leaves_fringe.png`, `camel_thorn_wisp.png`, `camel_thorn_seedling.png`
-- **Shared Dead Wood, Thorns & Pods (`6` PNGs):**
-  `acacia_dead_silver.png`, `acacia_dead_peel.png`, `acacia_rotten_heart.png`, `acacia_frass.png`, `acacia_thorn.png`, `camel_thorn_pod_velvet.png`
-- **Blueprints & Exporter:**
-  - `savanna/src/test/resources/acacia_shapes_viewer.json.gz` (`12` blueprints + `measured_face_budgets`)
-  - `tools/acacia_art_export.js`
+## 3. Exported Asset Manifest (`47` PNG Textures + `45` Block/Item/Blockstate JSONs)
+- **Umbrella Thorn Textures (`18`):** `umbrella_thorn_bark_live_{0,2}.png`, `umbrella_thorn_bark_rib{,_dead}.png`, `umbrella_thorn_bark_ancient_grey.png`, `umbrella_thorn_twig_bark.png`, `umbrella_thorn_bark_{charred,dead_charred}.png`, `umbrella_thorn_wood_{spores,wound}.png`, `umbrella_thorn_leaves_{top,mid,shade,fringe,scorched,fringe_scorched}.png`, `umbrella_thorn_wisp.png`, `umbrella_thorn_seedling.png`
+- **Camel Thorn Textures (`17`):** `camel_thorn_bark_live_{0,2}.png`, `camel_thorn_bark_rib{,_dead}.png`, `camel_thorn_bark_ancient_grey.png`, `camel_thorn_twig_bark.png`, `camel_thorn_bark_{charred,dead_charred}.png`, `camel_thorn_wood_{spores,wound}.png`, `camel_thorn_leaves_{top,mid,shade,fringe,scorched}.png`, `camel_thorn_wisp.png`, `camel_thorn_seedling.png`
+- **Shared Dead Wood, Eaten, Thorns & Pods (`12`):** `acacia_dead_silver{,_eaten_1,_eaten_2,_eaten_3}.png`, `acacia_dead_peel{,_eaten_1,_eaten_2,_eaten_3}.png`, `acacia_rotten_heart.png`, `acacia_frass.png`, `acacia_thorn.png`, `camel_thorn_pod_velvet.png`
+- **Viewer & Blueprints:** `references/workshop/acacias/acacia_9_stages_viewer.html`, `tools/acacia_art_export.js`, `savanna/src/test/resources/acacia_shapes_viewer.json.gz`

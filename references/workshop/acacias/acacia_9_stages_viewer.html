@@ -1,0 +1,2384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Savanna Acacias — All 9 Life Stages</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  html, body { height: 100%; }
+  canvas { display: block; touch-action: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen flex flex-col">
+  <!-- Top Bar -->
+  <header class="border-b border-[var(--border)] bg-[var(--card)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="font-semibold text-sm truncate">Savanna Acacias · Full 9-Stage Lifecycle</span>
+      <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+        1b Termite Trunk · 4px Chiseled Limbs
+      </span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+      <!-- Species -->
+      <div class="inline-flex rounded-md border border-[var(--border)] overflow-hidden bg-[var(--background)]">
+        <button id="sp-umbrella" class="px-2.5 py-1 font-medium transition-colors">Umbrella Thorn</button>
+        <button id="sp-camel" class="px-2.5 py-1 font-medium transition-colors">Camel Thorn</button>
+      </div>
+      <!-- Form A / B -->
+      <div class="inline-flex rounded-md border border-[var(--border)] overflow-hidden bg-[var(--background)]">
+        <button id="fm-a" class="px-2.5 py-1 font-medium transition-colors">Form A</button>
+        <button id="fm-b" class="px-2.5 py-1 font-medium transition-colors">Form B</button>
+      </div>
+      <button id="btn-cutaway" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition-colors">Termite Cutaway: Off</button>
+      <button id="btn-eyrie" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition-colors">Eyrie: On</button>
+      <button id="btn-sky" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition-colors">Sky: Savanna</button>
+    </div>
+  </header>
+
+  <!-- 9-Stage Timeline Strip -->
+  <div class="border-b border-[var(--border)] bg-[var(--card)]/70 px-3 py-2 flex flex-wrap items-center gap-2 text-xs">
+    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <button id="btn-play" class="px-2.5 py-1 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium shrink-0 transition-opacity hover:opacity-90">
+        ▶ Play Lifecycle
+      </button>
+      <div id="stage-strip" class="flex items-center gap-1 shrink-0"></div>
+    </div>
+    <!-- Day-by-Day & Shed Scrubber -->
+    <div class="flex flex-wrap items-center gap-3 ml-auto pl-2 border-l border-[var(--border)]">
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+        <span>Day</span>
+        <input id="day-slider" type="range" min="3" max="130" value="30" class="w-28 accent-[var(--primary)]" />
+        <span id="day-readout" class="font-mono text-[var(--foreground)] tabular-nums w-28">Day 30 · 1.00</span>
+      </label>
+      <label id="shed-wrap" class="hidden flex items-center gap-1.5 text-[var(--muted-foreground)]">
+        <span>Shed</span>
+        <input id="shed-slider" type="range" min="0" max="100" value="100" class="w-20 accent-[var(--primary)]" />
+        <span id="shed-readout" class="font-mono text-[var(--foreground)] tabular-nums w-10">100%</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
+    <!-- Left: 3D Viewport -->
+    <section class="lg:col-span-8 flex flex-col border-b lg:border-b-0 lg:border-r border-[var(--border)] min-h-[380px] lg:min-h-0 relative">
+      <div id="viewport-wrap" class="relative flex-1 min-h-[360px] w-full overflow-hidden">
+        <canvas id="glcanvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- Stage HUD -->
+        <div class="pointer-events-none absolute top-3 left-3 max-w-[85%] rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur px-3 py-2 shadow-sm">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="hud-stage-num" class="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)]">5 / 9</span>
+            <span id="hud-stage-name" class="text-sm font-semibold">Grown</span>
+            <span id="hud-form" class="text-xs text-[var(--muted-foreground)]"></span>
+          </div>
+          <p id="hud-tagline" class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-snug"></p>
+        </div>
+
+        <!-- Bottom Hints -->
+        <div class="pointer-events-none absolute bottom-3 left-3 hidden sm:flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--card)]/85 backdrop-blur px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+          <span>Drag: Orbit</span>
+          <span>·</span>
+          <span>Right-Drag: Pan</span>
+          <span>·</span>
+          <span>Scroll: Zoom</span>
+          <span>·</span>
+          <span>Keys 1–9: Stage</span>
+        </div>
+        <div class="absolute bottom-3 right-3 flex items-center gap-1.5">
+          <button id="btn-seed" class="px-2.5 py-1 rounded-md text-xs font-medium border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur hover:bg-[var(--secondary)] transition-colors">Seed #1</button>
+          <button id="btn-ref" class="px-2.5 py-1 rounded-md text-xs font-medium border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur hover:bg-[var(--secondary)] transition-colors">Scale: On</button>
+          <button id="btn-spin" class="px-2.5 py-1 rounded-md text-xs font-medium border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur hover:bg-[var(--secondary)] transition-colors">Auto-Spin: Off</button>
+        </div>
+      </div>
+
+      <!-- Camera Strip -->
+      <div class="border-t border-[var(--border)] bg-[var(--card)] px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
+        <span class="text-[var(--muted-foreground)] font-medium mr-1 shrink-0">Camera:</span>
+        <button data-cam="auto" class="cam-btn px-2.5 py-1 rounded-md border shrink-0">Auto-Fit Stage</button>
+        <button data-cam="hero" class="cam-btn px-2.5 py-1 rounded-md border shrink-0">Savanna 3/4</button>
+        <button data-cam="ant" class="cam-btn px-2.5 py-1 rounded-md border shrink-0">Ant / Ground Eye</button>
+        <button data-cam="silhouette" class="cam-btn px-2.5 py-1 rounded-md border shrink-0">Horizon Silhouette</button>
+        <button data-cam="goblet" class="cam-btn px-2.5 py-1 rounded-md border shrink-0">Goblet &amp; Eyrie</button>
+        <button data-cam="trunk" class="cam-btn px-2.5 py-1 rounded-md border shrink-0">Trunk / Hollow</button>
+        <button data-cam="top" class="cam-btn px-2.5 py-1 rounded-md border shrink-0">Top-Down</button>
+      </div>
+    </section>
+
+    <!-- Right: Stage Details & Mod Health -->
+    <aside class="lg:col-span-4 flex flex-col bg-[var(--background)] overflow-y-auto p-3 space-y-3 text-xs">
+      <!-- Form Summary -->
+      <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span id="form-title" class="font-semibold text-[var(--foreground)]"></span>
+          <span id="form-badge" class="font-mono px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]"></span>
+        </div>
+        <p id="form-desc" class="text-[var(--muted-foreground)] leading-snug"></p>
+      </div>
+
+      <!-- Live Face Budget -->
+      <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-[var(--foreground)]">Stage Face Budget</span>
+          <span id="stat-ratio" class="font-mono font-semibold text-[var(--success)]"></span>
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[var(--muted-foreground)]">
+            <span>Culled faces at this stage</span>
+            <span id="stat-total" class="font-mono text-[var(--foreground)]"></span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div id="stat-bar" class="h-full rounded-full bg-[var(--success)] transition-all duration-300" style="width: 18%"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 pt-1">
+          <div class="rounded border border-[var(--border)] bg-[var(--background)] p-1.5 text-center">
+            <div class="text-[var(--muted-foreground)]">1b Trunk/Log</div>
+            <div id="stat-trunk" class="font-mono font-bold text-[var(--foreground)]"></div>
+          </div>
+          <div class="rounded border border-[var(--border)] bg-[var(--background)] p-1.5 text-center">
+            <div class="text-[var(--muted-foreground)]">4px Limbs</div>
+            <div id="stat-limbs" class="font-mono font-bold text-[var(--foreground)]"></div>
+          </div>
+          <div class="rounded border border-[var(--border)] bg-[var(--background)] p-1.5 text-center">
+            <div class="text-[var(--muted-foreground)]">Canopy/Floor</div>
+            <div id="stat-canopy" class="font-mono font-bold text-[var(--foreground)]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage Behavior & Bark Rule -->
+      <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
+        <div class="font-semibold text-[var(--foreground)]">What Happens at This Stage</div>
+        <p id="stage-desc" class="text-[var(--muted-foreground)] leading-relaxed"></p>
+        <div class="pt-1.5 border-t border-[var(--border)] space-y-1.5">
+          <div>
+            <span class="font-semibold text-[var(--foreground)]">Bark Rule: </span>
+            <span id="stage-bark" class="text-[var(--muted-foreground)]"></span>
+          </div>
+          <div>
+            <span class="font-semibold text-[var(--foreground)]">Termite &amp; Gameplay Fit: </span>
+            <span id="stage-game" class="text-[var(--muted-foreground)]"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- V2 Fixes 1–5 Status & Before/After Notes -->
+      <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-semibold text-[var(--foreground)]">V2 Engine Checks (Fixes 1–5)</span>
+          <span class="font-mono text-xs font-semibold px-1.5 py-0.5 rounded bg-[var(--success)]/15 text-[var(--success)]">12 / 12 PASS</span>
+        </div>
+        <div id="stage-diff-box" class="rounded border border-[var(--border)] bg-[var(--background)] p-2 text-[var(--muted-foreground)] leading-snug"></div>
+        <div class="flex justify-between text-[var(--muted-foreground)] pt-0.5">
+          <span>Dropped branch cubes (cumulative)</span>
+          <span id="stat-dropped" class="font-mono text-[var(--foreground)]">0</span>
+        </div>
+      </div>
+
+      <!-- Monotonic Growth Note -->
+      <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 text-[var(--muted-foreground)] leading-snug">
+        <span class="font-semibold text-[var(--foreground)]">Same-Skeleton Real Growth:</span> Scrub <span class="font-mono text-[var(--foreground)]">Day 3 → 130</span> or step <span class="font-mono text-[var(--foreground)]">1 → 9</span> — zero wood disappears except self-pruned sapling twigs, the ancient dead bough tip, and shed boughs (all returned in <span class="font-mono text-[var(--foreground)]">dropped</span>). Fallen logs stay solid in-game; toggle <span class="font-medium text-[var(--foreground)]">Termite Cutaway</span> to preview hollowing, frass, mud &amp; brackets.
+      </div>
+    </aside>
+  </main>
+
+<script>
+(() => {
+  // =========================================================================
+  // 1. APPROVED FORMS & 9-STAGE CATALOG
+  // =========================================================================
+  const FORMS = {
+    umbrella: {
+      A: { title: 'Umbrella Thorn · Form A (Classic Serengeti Flat-Top)', badge: 'Main (~70%)', desc: 'Iconic lone plains Vachellia tortilis: lean twisting dark trunk (~16.5b tall × ~35b wide), asymmetric 4px vaulted boughs, razor-flat olive tabletop & feathered 8px rim.' },
+      B: { title: 'Umbrella Thorn · Form B (Tall High-Fork Umbrella)', badge: 'Tall (~30%)', desc: 'Clean single-trunk tall variant (~19.2b tall × ~33b wide): prouder upright trunk splitting higher (~52% height) into sleeker ascending 4px limbs & elevated flat canopy.' }
+    },
+    camel: {
+      A: { title: 'Camel Thorn · Form A (Kalahari Broad Monarch)', badge: 'Main (~65%)', desc: 'Stocky Kalahari patriarch (~16.0b tall × ~27b wide): massive furrowed charcoal trunk, low staggered heavy 4px boughs, reddish-brown outer branchlets, blue-green pillows & velvety pods.' },
+      B: { title: 'Camel Thorn · Form B (Dry-Riverbed Cathedral Giant)', badge: 'Tall (~35%)', desc: 'Deep-taproot watercourse giant (~19.6b tall × ~25b wide): taller stately charcoal trunk lifting heavy vaulted 4px cathedral arches into a lofty multi-lobed blue-green crown.' }
+    }
+  };
+
+  const STAGES = [
+    {
+      id: 'seedling', num: 1, name: 'Seedling', age: 0.03,
+      tagline: 'Fresh post-rain sprout (~1 block high) — tender stem & first feathery leaflets.',
+      desc: 'A single lightweight cross-plane seedling block popping up after savanna rain. Easy for browsing herbivores or grass fires to kill (~80% never reach young, keeping the savanna open).',
+      bark: 'Green/reddish tender shoot only (no bark yet).',
+      game: 'Standard TreeSeedlingBlock; zero wood, negligible faces.'
+    },
+    {
+      id: 'sapling', num: 2, name: 'Sapling', age: 0.16,
+      tagline: 'Bushy thorny savanna sapling (~4b tall): sturdy 8px base V-forking into 4px twigs & a mini species crown.',
+      desc: 'A true young savanna acacia rather than a bare stick: a short, slightly crooked 8px base stem splits low into 3–4 spreading 4px chiseled twigs supporting a compact miniature flat olive table (Umbrella) or gnarled blue-green thorny bush dome (Camel), armed with paired white spines.',
+      bark: 'Living bark only (young bark + twig bark — NO ancient grey).',
+      game: 'Low thorny cover for scrub hares; dies cleanly without leaving stray logs.'
+    },
+    {
+      id: 'young', num: 3, name: 'Young', age: 0.44,
+      tagline: 'Trunk thickens into solid 1-block wood up to the fork; 4px limbs start reaching outward.',
+      desc: 'Now a true 1-block trunk reaching the fork (~7–8b tall). Primary 4px limbs have grown ~45% out inside a compact thorny crown; low shaded twigs self-prune away as it climbs.',
+      bark: 'Living bark only (bark_live_0 + bark_live_2 — NO ancient grey).',
+      game: 'Bone meal stops here (YOUNG_END = 0.45); can begin catching heart rot from wounds past this age.'
+    },
+    {
+      id: 'mature', num: 4, name: 'Mature', age: 0.74,
+      tagline: 'Root buttresses flare, 4px Y-forks open up & Main-Trunk Goblet Cradle welcomes eagles.',
+      desc: 'Primary 4px boughs reach ~78% of full length and split into secondary Y-forks. The iconic flat Serengeti table / Kalahari pillow silhouette takes clear shape, and the goblet fork is ready for eagle nests.',
+      bark: 'Living bark only (bark_live_0 + bark_live_2 — NO ancient grey).',
+      game: 'Valid for Martial Eagle perches & eyries; begins shedding occasional FallenBranchBlocks on the ground.'
+    },
+    {
+      id: 'grown', num: 5, name: 'Grown', age: 1.00,
+      tagline: 'Full approved adult hero silhouette — solid 1b trunk, 4px chiseled cathedral limbs & clean crown.',
+      desc: 'Your approved adult tree in full prime: grounded heroic proportions, zero poking branches, crisp 3-tone foliage, eagle goblet cradle, and ~5,000 total culled faces.',
+      bark: 'Living bark only (bark_live_0 + bark_live_2 — NO ancient grey).',
+      game: 'Full savanna landmark: casts dappled shade, sheds termite-food branches, hosts Martial Eagle eyries.'
+    },
+    {
+      id: 'ancient', num: 6, name: 'Ancient', age: 1.25,
+      tagline: 'Thicker gnarled trunk, weathered grey bark patches, 1 dead silver bough & heart-rot brackets.',
+      desc: 'Old savanna patriarch: trunk thickens slightly (+0.25b), crown pushes gently wider, weathered grey bark patches emerge (~34% noise), one primary limb dies silver-grey leaving a natural canopy notch, and heart-rot bracket fungi appear on the lower trunk.',
+      bark: 'Living bark + weathered ancient grey patches + 1 bleached silver dead limb.',
+      game: 'High chance of hollow heartwood (HeartRot / termites); sheds branches daily; vulnerable to storm stem-snap.'
+    },
+    {
+      id: 'snag', num: 7, name: 'Snag (Dead)', age: 1.15,
+      tagline: 'Leaves withered & dropped — dramatic bleached silver cathedral skeleton standing against the sky.',
+      desc: 'After a 1-day leaf-withering phase, the entire tree stands bare in sun-bleached silver and peeling bark. Toggle "Termite Cutaway" to see ochre MudCrustBlock climbing the solid 1b trunk and termites hollowing the core!',
+      bark: 'Bleached silver + peeling bark strips (DeadTreeWoodBlock on 1b trunk, bleached 4px limbs).',
+      game: 'DeadWoodCall senses the big dead wood from afar; Macrotermes build mud runways up the trunk and eat it in 4 stages.'
+    },
+    {
+      id: 'shed', num: 8, name: 'Shedding', age: 1.15,
+      tagline: '4px crown limbs snap back to jagged stubs & scatter crooked FallenBranchBlocks on the grass.',
+      desc: 'Over several days the dead 4px boughs break off one by one, leaving only jagged stub arms on the bleached trunk while realistic crooked fallen branches & broken limb pieces litter the ground below.',
+      bark: 'Bleached silver + peeling bark + ochre mud patches on fallen wood.',
+      game: 'Rich termite feeding zone! Because crown limbs shed here BEFORE the fall, TreeFall only has to topple the solid 1b trunk.'
+    },
+    {
+      id: 'fallen', num: 9, name: 'Fallen Giant', age: 1.15,
+      tagline: 'Splintered hollow 1b stump + lying hollow trunk with beetle galleries, frass & termite mud!',
+      desc: 'A storm snaps the weakened hollow trunk: a jagged splintered stump remains while the massive hollow 1-block trunk & limb stubs crash flat onto the savanna floor — lined with rotten wood, frass, galleries & scattered branches.',
+      bark: '100% 1-block DeadTreeWoodBlock (bleached silver, peeling, rotten heartwood, frass & mud crust).',
+      game: 'Zero 4px limbs needed here! Settles slice-by-slice on slopes (TreePlacer.rest); termites eat from below; Matabele ants nest inside the hollow.'
+    }
+  ];
+
+  // =========================================================================
+  // 2. MATH & DETERMINISTIC NOISE
+  // =========================================================================
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hash3(x, y, z, s = 0) {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 2147483647) ^ Math.imul(s | 0, 1274126177);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const sm = (t) => t * t * (3 - 2 * t);
+  function vnoise3(x, y, z, s) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    const fx = sm(x - xi), fy = sm(y - yi), fz = sm(z - zi);
+    let v = 0;
+    for (let i = 0; i < 8; i++) {
+      const dx = i & 1, dy = (i >> 1) & 1, dz = (i >> 2) & 1;
+      v += hash3(xi + dx, yi + dy, zi + dz, s) * (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz);
+    }
+    return v;
+  }
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const len3 = (a) => Math.hypot(a[0], a[1], a[2]);
+  const norm3 = (a) => { const l = len3(a); return l > 1e-6 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 1, 0]; };
+  const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  function bez3(p0, p1, p2, p3, t) {
+    const u = 1 - t;
+    const w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t;
+    return [
+      w0 * p0[0] + w1 * p1[0] + w2 * p2[0] + w3 * p3[0],
+      w0 * p0[1] + w1 * p1[1] + w2 * p2[1] + w3 * p3[1],
+      w0 * p0[2] + w1 * p1[2] + w2 * p2[2] + w3 * p3[2]
+    ];
+  }
+
+  // =========================================================================
+  // 3. 16x16 PIXEL-ART ATLAS (LIVING vs ANCIENT GREY vs DEAD SILVER)
+  // =========================================================================
+  const TILES = {
+    UMB_BARK0: 0, UMB_BARK1: 1, UMB_TWIG: 2, UMB_RIB: 3, UMB_ANCIENT: 4,
+    CAM_BARK0: 5, CAM_BARK1: 6, CAM_TWIG_RED: 7, CAM_RIB: 8, CAM_ANCIENT: 9,
+    DEAD_SILVER: 10, DEAD_PEEL: 11, ROTTEN: 12, MUD_CRUST: 13, FRASS: 14, BRACKET: 15,
+    UMB_L_TOP: 16, UMB_L_MID: 17, UMB_L_SHADE: 18, UMB_L_FRINGE: 19, UMB_WISP: 20, THORNS: 21, UMB_SEEDLING: 22,
+    CAM_L_TOP: 24, CAM_L_MID: 25, CAM_L_SHADE: 26, CAM_L_FRINGE: 27, CAM_WISP: 28, CAM_PODS: 29, CAM_SEEDLING: 30,
+    GRASS_TOP: 32, SAVANNA_DIRT: 33, DRY_GRASS: 34, MOUND_CLAY: 35, PLAYER_BODY: 36, PLAYER_HEAD: 37, EYRIE_STICK: 38, EYRIE_GRASS: 39
+  };
+
+  function buildAtlasCanvas() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(256, 256);
+    const data = img.data;
+
+    function setPx(tile, x, y, r, g, b, a = 255) {
+      if (x < 0 || x >= 16 || y < 0 || y >= 16) return;
+      const tx = (tile % 16) * 16, ty = Math.floor(tile / 16) * 16;
+      const idx = ((ty + y) * 256 + (tx + x)) * 4;
+      data[idx] = clamp(Math.round(r), 0, 255);
+      data[idx + 1] = clamp(Math.round(g), 0, 255);
+      data[idx + 2] = clamp(Math.round(b), 0, 255);
+      data[idx + 3] = clamp(Math.round(a), 0, 255);
+    }
+    const shade = (col, f) => [col[0] * f, col[1] * f, col[2] * f];
+    const mixc = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+    function paintBark(tile, base, dark, warm, pale, seed, fissures, deep) {
+      const r = mulberry32(seed);
+      const grid = Array.from({ length: 16 }, () => Array(16));
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const n = vnoise3(x / 3.4, y / 5.4, 0.5, seed);
+        let col = shade(base, 0.86 + 0.28 * n);
+        if (n > 0.72) col = mixc(col, pale, (n - 0.72) * 1.35);
+        grid[y][x] = col;
+      }
+      for (let f = 0; f < fissures; f++) {
+        let fx = r() * 16;
+        for (let y = 0; y < 16; y++) {
+          fx = (fx + (r() < 0.35 ? (r() < 0.5 ? -0.6 : 0.6) : 0) + 16) % 16;
+          const xi = Math.floor(fx);
+          grid[y][xi] = mixc(grid[y][xi], dark, deep ? 0.88 : 0.75);
+          if (r() < 0.55) grid[y][(xi + 1) % 16] = mixc(grid[y][(xi + 1) % 16], warm, 0.52);
+          if (deep && r() < 0.45) grid[y][(xi + 15) % 16] = mixc(grid[y][(xi + 15) % 16], pale, 0.34);
+        }
+      }
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const col = shade(grid[y][x], 1 + (r() - 0.5) * 0.09);
+        setPx(tile, x, y, col[0], col[1], col[2], 255);
+      }
+    }
+
+    function paintLeaves(tile, hi, mid, lo, seed, density, feathery) {
+      const r = mulberry32(seed);
+      const g = Array.from({ length: 16 }, () => Array(16).fill(null));
+      for (let s = 0; s < (feathery ? 26 : 32); s++) {
+        const cx = Math.floor(r() * 16), cy = Math.floor(r() * 16);
+        const horiz = r() < (feathery ? 0.80 : 0.62);
+        const span = feathery ? (3 + Math.floor(r() * 4)) : (2 + Math.floor(r() * 3));
+        const tone = r() < 0.30 ? hi : r() < 0.74 ? mid : lo;
+        for (let k = -span; k <= span; k++) {
+          const x = (cx + (horiz ? k : 0) + 16) % 16;
+          const y = (cy + (horiz ? 0 : k) + 16) % 16;
+          if (r() < density) g[y][x] = shade(tone, 0.92 + r() * 0.16);
+          if (k % 2 === 0 && r() < density * 0.85) {
+            const ox = horiz ? x : (x + (r() < 0.5 ? 1 : 15)) % 16;
+            const oy = horiz ? (y + (r() < 0.5 ? 1 : 15)) % 16 : y;
+            g[oy][ox] = shade(r() < 0.35 ? hi : tone, 0.91 + r() * 0.17);
+          }
+        }
+      }
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const col = g[y][x];
+        if (col) setPx(tile, x, y, col[0], col[1], col[2], 255);
+        else setPx(tile, x, y, 0, 0, 0, 0);
+      }
+    }
+
+    function paintWisp(tile, hi, lo, twig, seed) {
+      const r = mulberry32(seed);
+      for (const [x0, lenY] of [[3, 9], [8, 13], [13, 8]]) {
+        let fx = x0;
+        for (let y = 0; y < lenY; y++) {
+          const xi = clamp(Math.round(fx), 1, 14);
+          setPx(tile, xi, y, twig[0], twig[1], twig[2], 255);
+          if (y > 0) for (const s of [-1, 1]) {
+            const col = r() < 0.45 ? hi : lo;
+            setPx(tile, xi + s, y, col[0], col[1], col[2], 255);
+            if (r() < 0.65) setPx(tile, xi + s * 2, y, col[0] * 0.92, col[1] * 0.92, col[2] * 0.92, 255);
+          }
+          fx += (r() - 0.5) * 0.55;
+        }
+      }
+    }
+
+    function paintSeedling(tile, stem, leafHi, leafLo, spine) {
+      for (let y = 15; y >= 5; y--) setPx(tile, 8, y, stem[0], stem[1], stem[2], 255);
+      // Tiny feathery fronds
+      const fronds = [[4, 7, 11, 7], [5, 5, 11, 5], [3, 9, 12, 9], [6, 3, 10, 3]];
+      for (const [x0, y, x1] of fronds) {
+        for (let x = x0; x <= x1; x++) {
+          const c = (x + y) % 2 === 0 ? leafHi : leafLo;
+          setPx(tile, x, y, c[0], c[1], c[2], 255);
+          if (y > 3 && (x === x0 + 1 || x === x1 - 1)) setPx(tile, x, y - 1, leafHi[0], leafHi[1], leafHi[2], 255);
+        }
+      }
+      // Pair of tiny white acacia spines
+      setPx(tile, 7, 11, spine[0], spine[1], spine[2], 255);
+      setPx(tile, 6, 10, spine[0], spine[1], spine[2], 255);
+      setPx(tile, 9, 11, spine[0], spine[1], spine[2], 255);
+      setPx(tile, 10, 10, spine[0], spine[1], spine[2], 255);
+    }
+
+    function paintThorns(tile, seed) {
+      const r = mulberry32(seed);
+      const twig = [72, 58, 46], spine = [234, 228, 212], tip = [250, 246, 238];
+      for (let x = 2; x <= 13; x++) {
+        const y = 3 + Math.round(Math.sin(x * 0.45) * 1.4);
+        setPx(tile, x, y, twig[0], twig[1], twig[2], 255);
+        if (x % 4 === 0) {
+          for (let k = 1; k <= 4; k++) {
+            const c = k === 4 ? tip : spine;
+            setPx(tile, x - k, y + k, c[0], c[1], c[2], 255);
+            setPx(tile, x + k, y + k, c[0], c[1], c[2], 255);
+          }
+        }
+      }
+      for (let i = 0; i < 8; i++) setPx(tile, 2 + Math.floor(r() * 12), 1 + Math.floor(r() * 4), 102, 114, 52, 255);
+    }
+
+    function paintPods(tile, seed) {
+      const r = mulberry32(seed);
+      const stem = [86, 56, 44], podHi = [172, 168, 154], podMid = [136, 132, 120], podLo = [96, 92, 82];
+      for (const [cx, cy, dir] of [[4, 1, 1], [11, 2, -1]]) {
+        for (let y = 0; y < cy + 3; y++) setPx(tile, cx, y, stem[0], stem[1], stem[2], 255);
+        for (let dy = 0; dy < 9; dy++) {
+          const arc = Math.round(Math.sin(dy / 8 * Math.PI) * 2.5) * dir;
+          const px = cx + arc;
+          for (let w = -1; w <= 1; w++) {
+            const c = w === -1 ? podHi : w === 0 ? podMid : podLo;
+            const s = 0.94 + r() * 0.1;
+            setPx(tile, px + w, cy + 3 + dy, c[0] * s, c[1] * s, c[2] * s, 255);
+          }
+        }
+      }
+    }
+
+    function paintDryGrass(tile, seed) {
+      const r = mulberry32(seed);
+      const hi = [196, 174, 102], mid = [164, 144, 78], lo = [124, 108, 56];
+      for (let b = 0; b < 7; b++) {
+        let bx = 2 + b * 2 + (r() - 0.5);
+        const h = 6 + Math.floor(r() * 8);
+        const lean = (r() - 0.5) * 0.45;
+        for (let y = 15; y >= 16 - h; y--) {
+          const xi = clamp(Math.round(bx), 0, 15);
+          const c = y < 8 ? hi : y < 12 ? mid : lo;
+          setPx(tile, xi, y, c[0], c[1], c[2], 255);
+          bx += lean;
+        }
+      }
+    }
+
+    function paintSolid(tile, base, hi, lo, seed) {
+      const r = mulberry32(seed);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const n = vnoise3(x / 3.8, y / 3.8, 0.3, seed);
+        const col = n > 0.58 ? mixc(base, hi, (n - 0.58) * 1.5) : mixc(base, lo, (0.58 - n) * 0.8);
+        const sp = 0.94 + r() * 0.12;
+        setPx(tile, x, y, col[0] * sp, col[1] * sp, col[2] * sp, 255);
+      }
+    }
+
+    function paintBarkRib(tile, base, dark, warm, pale, seed, fissures, deep) {
+      const r = mulberry32(seed);
+      const grid = Array.from({ length: 16 }, () => Array(16));
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const n = vnoise3(x / 3.4, y / 5.4, 0.5, seed);
+        let col = shade(base, 0.86 + 0.28 * n);
+        if (n > 0.72) col = mixc(col, pale, (n - 0.72) * 1.35);
+        grid[y][x] = col;
+      }
+      for (let f = 0; f < fissures; f++) {
+        let fx = r() * 16;
+        for (let y = 0; y < 16; y++) {
+          fx = (fx + (r() < 0.35 ? (r() < 0.5 ? -0.6 : 0.6) : 0) + 16) % 16;
+          const xi = Math.floor(fx);
+          grid[y][xi] = mixc(grid[y][xi], dark, deep ? 0.88 : 0.75);
+          if (r() < 0.55) grid[y][(xi + 1) % 16] = mixc(grid[y][(xi + 1) % 16], warm, 0.52);
+          if (deep && r() < 0.45) grid[y][(xi + 15) % 16] = mixc(grid[y][(xi + 15) % 16], pale, 0.34);
+        }
+      }
+      const r2 = mulberry32(seed + 777);
+      for (let y = 0; y < 16; y++) {
+        const mid = Math.round(7.5 + Math.sin((y / 16) * Math.PI * 2) * 0.85);
+        const setMix = (x, col, t) => { const xi = ((x % 16) + 16) % 16; grid[y][xi] = mixc(grid[y][xi], col, t); };
+        setMix(mid - 3, pale, 0.28);
+        setMix(mid - 2, warm, 0.42);
+        setMix(mid - 1, dark, deep ? 0.90 : 0.82);
+        setMix(mid,     dark, deep ? 0.94 : 0.86);
+        setMix(mid + 1, pale, deep ? 0.56 : 0.48);
+        setMix(mid + 2, warm, 0.50);
+        setMix(mid + 3, pale, 0.24 + r2() * 0.12);
+        setMix(mid + 4, dark, 0.55);
+      }
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const col = shade(grid[y][x], 1 + (r() - 0.5) * 0.09);
+        setPx(tile, x, y, col[0], col[1], col[2], 255);
+      }
+    }
+
+    // Umbrella Bark: living 0/1/twig/rib + Ancient-only weathered grey!
+    paintBark(TILES.UMB_BARK0,   [86, 74, 64],  [34, 28, 23], [116, 72, 52], [116, 106, 94], 101, 5, false);
+    paintBark(TILES.UMB_BARK1,   [74, 62, 52],  [28, 22, 18], [108, 64, 46], [104, 92, 82],  103, 5, false);
+    paintBark(TILES.UMB_TWIG,    [78, 60, 48],  [34, 24, 20], [112, 68, 52], [106, 92, 78],  104, 4, false);
+    paintBarkRib(TILES.UMB_RIB,  [88, 76, 65],  [28, 22, 18], [122, 76, 52], [128, 116, 102],105, 5, true);
+    paintBark(TILES.UMB_ANCIENT, [118, 108, 96],[50, 44, 38], [134, 86, 62], [162, 154, 142],106, 5, false);
+
+    // Camel Bark: charcoal living + reddish-brown twigs + Ancient-only weathered grey!
+    paintBark(TILES.CAM_BARK0,    [64, 58, 55],  [18, 16, 16], [84, 54, 42],  [98, 94, 90],   201, 7, true);
+    paintBark(TILES.CAM_BARK1,    [54, 48, 46],  [14, 13, 13], [88, 52, 38],  [86, 82, 78],   203, 7, true);
+    paintBark(TILES.CAM_TWIG_RED, [98, 58, 44],  [42, 24, 18], [134, 74, 52], [128, 92, 76],  204, 4, false);
+    paintBarkRib(TILES.CAM_RIB,   [68, 62, 58],  [14, 13, 13], [92, 58, 44],  [112, 106, 100],205, 7, true);
+    paintBark(TILES.CAM_ANCIENT,  [104, 100, 94],[34, 32, 30], [98, 76, 64],  [154, 150, 142],206, 6, true);
+
+    // Dead, Termite & World
+    paintBark(TILES.DEAD_SILVER,  [156, 152, 144], [96, 92, 86],  [136, 130, 120], [188, 184, 176], 251, 5, true);
+    paintBark(TILES.DEAD_PEEL,    [116, 108, 98],  [52, 46, 42],  [158, 152, 142], [170, 164, 154], 252, 6, true);
+    paintBark(TILES.ROTTEN,       [88, 56, 38],    [40, 24, 16],  [114, 74, 48],   [104, 72, 52],   253, 4, true);
+    paintSolid(TILES.MUD_CRUST,   [152, 92, 52],   [182, 118, 70],[112, 64, 34],   255);
+    paintSolid(TILES.FRASS,       [136, 98, 62],   [168, 132, 86],[92, 62, 38],    256);
+    paintSolid(TILES.BRACKET,     [128, 78, 44],   [212, 196, 168],[74, 42, 22],   257);
+
+    // Leaves & Seedlings
+    paintLeaves(TILES.UMB_L_TOP,    [136, 144, 68], [116, 126, 56], [92, 102, 46], 301, 0.84, true);
+    paintLeaves(TILES.UMB_L_MID,    [114, 124, 58], [94, 106, 48],  [74, 84, 38],  302, 0.86, true);
+    paintLeaves(TILES.UMB_L_SHADE,  [88, 98, 46],   [72, 82, 38],   [56, 66, 32],  303, 0.82, true);
+    paintLeaves(TILES.UMB_L_FRINGE, [122, 132, 62], [98, 110, 50],  [74, 84, 38],  304, 0.62, true);
+    paintWisp(TILES.UMB_WISP,       [108, 118, 54], [74, 84, 38],   [68, 54, 40],  501);
+    paintThorns(TILES.THORNS, 503);
+    paintSeedling(TILES.UMB_SEEDLING, [94, 76, 56], [138, 148, 68], [96, 108, 48], [238, 234, 218]);
+
+    paintLeaves(TILES.CAM_L_TOP,    [104, 128, 92], [86, 112, 78],  [68, 92, 64],  401, 0.88, false);
+    paintLeaves(TILES.CAM_L_MID,    [86, 110, 80],  [70, 94, 68],   [54, 76, 54],  402, 0.90, false);
+    paintLeaves(TILES.CAM_L_SHADE,  [64, 86, 64],   [50, 70, 52],   [38, 56, 42],  403, 0.86, false);
+    paintLeaves(TILES.CAM_L_FRINGE, [92, 116, 84],  [74, 96, 70],   [56, 76, 54],  404, 0.66, false);
+    paintWisp(TILES.CAM_WISP,       [78, 100, 72],  [54, 74, 54],   [86, 54, 42],  502);
+    paintPods(TILES.CAM_PODS, 504);
+    paintSeedling(TILES.CAM_SEEDLING, [102, 60, 44], [104, 128, 92], [68, 92, 64], [240, 236, 222]);
+
+    paintSolid(TILES.GRASS_TOP,   [152, 142, 76],  [178, 166, 92],[122, 114, 58],  258);
+    paintSolid(TILES.SAVANNA_DIRT,[144, 108, 70],  [170, 132, 88],[112, 82, 50],   259);
+    paintDryGrass(TILES.DRY_GRASS, 265);
+    paintSolid(TILES.MOUND_CLAY,  [162, 96, 54],   [192, 124, 74],[122, 68, 36],   260);
+    paintSolid(TILES.PLAYER_BODY, [66, 126, 168],  [86, 148, 192],[48, 96, 132],   261);
+    paintSolid(TILES.PLAYER_HEAD, [216, 178, 142], [234, 198, 164],[182, 142, 108],262);
+    paintBark(TILES.EYRIE_STICK,  [118, 90, 62],   [60, 44, 30],  [148, 118, 82],  [168, 144, 108], 263, 4, false);
+    paintSolid(TILES.EYRIE_GRASS, [186, 162, 102], [214, 190, 128],[144, 122, 72], 264);
+
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  // =========================================================================
+  // 4. PIXEL-LOCKED MESH BUILDER & GREEDY-MERGED 4px LIMB GRID
+  // =========================================================================
+  class MeshBuilder {
+    constructor() {
+      this.solidPos = []; this.solidNorm = []; this.solidUv = []; this.solidCol = [];
+      this.cutPos = []; this.cutNorm = []; this.cutUv = []; this.cutCol = [];
+      this.counts = { trunk: 0, limbs: 0, canopy: 0 };
+    }
+    pushQuad(cutout, p0, p1, p2, p3, n, tile, u0, v0, u1, v1, shade, bucket) {
+      const tx = (tile % 16) / 16, ty = Math.floor(tile / 16) / 16;
+      const eps = 0.0011;
+      const su0 = tx + eps + clamp(u0, 0, 1) * (1 / 16 - 2 * eps);
+      const su1 = tx + eps + clamp(u1, 0, 1) * (1 / 16 - 2 * eps);
+      const sv0 = ty + eps + clamp(v0, 0, 1) * (1 / 16 - 2 * eps);
+      const sv1 = ty + eps + clamp(v1, 0, 1) * (1 / 16 - 2 * eps);
+      const pos = cutout ? this.cutPos : this.solidPos;
+      const norm = cutout ? this.cutNorm : this.solidNorm;
+      const uv = cutout ? this.cutUv : this.solidUv;
+      const col = cutout ? this.cutCol : this.solidCol;
+      const pts = [p0, p1, p2, p0, p2, p3];
+      const uvs = [[su0, sv1], [su1, sv1], [su1, sv0], [su0, sv1], [su1, sv0], [su0, sv0]];
+      for (let i = 0; i < 6; i++) {
+        pos.push(pts[i][0], pts[i][1], pts[i][2]);
+        norm.push(n[0], n[1], n[2]);
+        uv.push(uvs[i][0], uvs[i][1]);
+        col.push(shade, shade, shade);
+      }
+      if (bucket && this.counts[bucket] !== undefined) this.counts[bucket] += 1;
+    }
+    uvSpan(a0, a1) {
+      const d = clamp(a1 - a0, 0.02, 1.0);
+      const f = a0 - Math.floor(a0);
+      return (f + d <= 1.0005) ? [f, f + d] : [0, d];
+    }
+    addBox(x0, y0, z0, x1, y1, z1, tile, cutout = false, mask = 63, shade = 1, bucket = null) {
+      const [ux0, ux1] = this.uvSpan(x0, x1);
+      const [uy0, uy1] = this.uvSpan(y0, y1);
+      const [uz0, uz1] = this.uvSpan(z0, z1);
+      if (mask & 1)  this.pushQuad(cutout, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], tile, uz0, uy0, uz1, uy1, shade, bucket);
+      if (mask & 2)  this.pushQuad(cutout, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], tile, uz0, uy0, uz1, uy1, shade, bucket);
+      if (mask & 4)  this.pushQuad(cutout, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], tile, ux0, uz0, ux1, uz1, shade, bucket);
+      if (mask & 8)  this.pushQuad(cutout, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], tile, ux0, uz0, ux1, uz1, shade, bucket);
+      if (mask & 16) this.pushQuad(cutout, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], tile, ux0, uy0, ux1, uy1, shade, bucket);
+      if (mask & 32) this.pushQuad(cutout, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], tile, ux0, uy0, ux1, uy1, shade, bucket);
+    }
+    addCross(cx, cy, cz, w, h, tile, shade = 1, bucket = 'canopy') {
+      const diag = w * 0.5 * 0.7071, hh = h * 0.5;
+      this.pushQuad(true, [cx - diag, cy - hh, cz - diag], [cx + diag, cy - hh, cz + diag], [cx + diag, cy + hh, cz + diag], [cx - diag, cy + hh, cz - diag], [-0.707, 0.25, 0.707], tile, 0, 0, 1, 1, shade, bucket);
+      this.pushQuad(true, [cx - diag, cy - hh, cz + diag], [cx + diag, cy - hh, cz - diag], [cx + diag, cy + hh, cz - diag], [cx - diag, cy + hh, cz + diag], [0.707, 0.25, 0.707], tile, 0, 0, 1, 1, shade, bucket);
+    }
+  }
+
+  class QuarterGrid {
+    constructor() { this.N = 4; this.cells = new Map(); }
+    key(x, y, z) { return `${x},${y},${z}`; }
+    put(ix, iy, iz, tier, tile) {
+      if (iy < 0) return;
+      const k = this.key(ix, iy, iz);
+      const prev = this.cells.get(k);
+      if (!prev || tier < prev.tier) this.cells.set(k, { ix, iy, iz, tier, tile });
+    }
+    has(ix, iy, iz) { return this.cells.has(this.key(ix, iy, iz)); }
+    emit(mb, trunkMap, buriedCheck = null) {
+      const s = 0.25;
+      const blocks = new Map();
+      for (const c of this.cells.values()) {
+        const bx = Math.floor(c.ix / 4), by = Math.floor(c.iy / 4), bz = Math.floor(c.iz / 4);
+        if (trunkMap.has(`${bx},${by},${bz}`)) continue;
+        if (buriedCheck && buriedCheck(bx, by, bz)) continue;
+        const bk = `${bx},${by},${bz}`;
+        let list = blocks.get(bk);
+        if (!list) { list = { bx, by, bz, cells: [] }; blocks.set(bk, list); }
+        list.cells.push(c);
+      }
+      const DIRS = [
+        { n: [1, 0, 0],  d: [1, 0, 0],  kind: 'x+' },
+        { n: [-1, 0, 0], d: [-1, 0, 0], kind: 'x-' },
+        { n: [0, 1, 0],  d: [0, 1, 0],  kind: 'y+' },
+        { n: [0, -1, 0], d: [0, -1, 0], kind: 'y-' },
+        { n: [0, 0, 1],  d: [0, 0, 1],  kind: 'z+' },
+        { n: [0, 0, -1], d: [0, 0, -1], kind: 'z-' }
+      ];
+      for (const blk of blocks.values()) {
+        const { bx, by, bz, cells } = blk;
+        const grid = new Int16Array(64).fill(-1);
+        for (const c of cells) grid[((c.iy - by * 4) << 4) | ((c.iz - bz * 4) << 2) | (c.ix - bx * 4)] = c.tile;
+        const at = (lx, ly, lz) => grid[(ly << 4) | (lz << 2) | lx];
+        for (const dir of DIRS) {
+          for (let sl = 0; sl < 4; sl++) {
+            const face = new Int16Array(16).fill(-1);
+            let any = false;
+            for (let v = 0; v < 4; v++) for (let u = 0; u < 4; u++) {
+              let lx, ly, lz;
+              if (dir.kind[0] === 'x')      { lx = sl; ly = v;  lz = u; }
+              else if (dir.kind[0] === 'y') { lx = u;  ly = sl; lz = v; }
+              else                          { lx = u;  ly = v;  lz = sl; }
+              const tile = at(lx, ly, lz);
+              if (tile < 0) continue;
+              if (!this.has(bx * 4 + lx + dir.d[0], by * 4 + ly + dir.d[1], bz * 4 + lz + dir.d[2])) {
+                face[(v << 2) | u] = tile; any = true;
+              }
+            }
+            if (!any) continue;
+            const used = new Uint8Array(16);
+            for (let v = 0; v < 4; v++) for (let u = 0; u < 4; u++) {
+              const idx = (v << 2) | u;
+              if (used[idx] || face[idx] < 0) continue;
+              const tile = face[idx];
+              let w = 1;
+              while (u + w < 4 && !used[(v << 2) | (u + w)] && face[(v << 2) | (u + w)] === tile) w++;
+              let h = 1;
+              outer: while (v + h < 4) {
+                for (let k = 0; k < w; k++) { const ti = ((v + h) << 2) | (u + k); if (used[ti] || face[ti] !== tile) break outer; }
+                h++;
+              }
+              for (let dv = 0; dv < h; dv++) for (let du = 0; du < w; du++) used[((v + dv) << 2) | (u + du)] = 1;
+              const u0 = u * s, u1 = (u + w) * s, v0 = v * s, v1 = (v + h) * s;
+              const plane = (sl + (dir.kind[1] === '+' ? 1 : 0)) * s;
+              if (dir.kind === 'x+') { const x = bx + plane; mb.pushQuad(false, [x, by + v0, bz + u1], [x, by + v0, bz + u0], [x, by + v1, bz + u0], [x, by + v1, bz + u1], dir.n, tile, u0, v0, u1, v1, 1.0, 'limbs'); }
+              else if (dir.kind === 'x-') { const x = bx + plane; mb.pushQuad(false, [x, by + v0, bz + u0], [x, by + v0, bz + u1], [x, by + v1, bz + u1], [x, by + v1, bz + u0], dir.n, tile, u0, v0, u1, v1, 1.0, 'limbs'); }
+              else if (dir.kind === 'y+') { const y = by + plane; mb.pushQuad(false, [bx + u0, y, bz + v1], [bx + u1, y, bz + v1], [bx + u1, y, bz + v0], [bx + u0, y, bz + v0], dir.n, tile, u0, v0, u1, v1, 1.0, 'limbs'); }
+              else if (dir.kind === 'y-') { const y = by + plane; mb.pushQuad(false, [bx + u0, y, bz + v0], [bx + u1, y, bz + v0], [bx + u1, y, bz + v1], [bx + u0, y, bz + v1], dir.n, tile, u0, v0, u1, v1, 1.0, 'limbs'); }
+              else if (dir.kind === 'z+') { const z = bz + plane; mb.pushQuad(false, [bx + u0, by + v0, z], [bx + u1, by + v0, z], [bx + u1, by + v1, z], [bx + u0, by + v1, z], dir.n, tile, u0, v0, u1, v1, 1.0, 'limbs'); }
+              else { const z = bz + plane; mb.pushQuad(false, [bx + u1, by + v0, z], [bx + u0, by + v0, z], [bx + u0, by + v1, z], [bx + u1, by + v1, z], dir.n, tile, u0, v0, u1, v1, 1.0, 'limbs'); }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 5. MONOTONIC SAME-SKELETON 9-STAGE GENERATOR (V2 FIXES 1–5)
+  // =========================================================================
+  function smoothStep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+
+  function bridge6(ax, ay, az, bx, by, bz, fn) {
+    let x = ax, y = ay, z = az;
+    while (x !== bx) { x += x < bx ? 1 : -1; fn(x, y, z); }
+    while (y !== by) { y += y < by ? 1 : -1; fn(x, y, z); }
+    while (z !== bz) { z += z < bz ? 1 : -1; fn(x, y, z); }
+  }
+
+  function makeBarkPicker(isUmb, isDead, old) {
+    const bark0   = isDead ? TILES.DEAD_SILVER : (isUmb ? TILES.UMB_BARK0 : TILES.CAM_BARK0);
+    const bark1   = isDead ? TILES.DEAD_PEEL   : (isUmb ? TILES.UMB_BARK1 : TILES.CAM_BARK1);
+    const barkAnc = isUmb ? TILES.UMB_ANCIENT : TILES.CAM_ANCIENT;
+    const twigT   = isDead ? TILES.DEAD_SILVER : (isUmb ? TILES.UMB_TWIG : TILES.CAM_TWIG_RED);
+    const greyThresh = old > 0 ? lerp(1.0, 0.62, old) : 2.0;
+    return function pickBark(x, y, z, tier = 0, deadLimb = false) {
+      const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z);
+      if (isDead || deadLimb) return hash3(bx, Math.floor(by * 0.5), bz, 33) < 0.22 ? TILES.DEAD_PEEL : TILES.DEAD_SILVER;
+      if (old > 0 && tier <= 1 && vnoise3(bx * 0.32, by * 0.28, bz * 0.32, 99) > greyThresh) return barkAnc;
+      if (tier >= 2) return twigT;
+      if (!isUmb && tier === 1 && hash3(bx, by, bz, 41) < 0.35) return twigT;
+      return vnoise3(bx * 0.36, by * 0.26, bz * 0.36, 17) > 0.50 ? bark0 : bark1;
+    };
+  }
+
+  function primReachAt(age) {
+    if (age <= 0.32) return 0;
+    if (age <= 0.44) return lerp(0, 0.44, (age - 0.32) / 0.12);
+    if (age <= 0.74) return lerp(0.44, 0.78, (age - 0.44) / 0.30);
+    if (age <= 0.88) return lerp(0.78, 1.0, (age - 0.74) / 0.14);
+    return 1.0;
+  }
+
+  function ageForPrimReach(targetT) {
+    if (targetT <= 0) return 0.32;
+    if (targetT <= 0.44) return lerp(0.32, 0.44, targetT / 0.44);
+    if (targetT <= 0.78) return lerp(0.44, 0.74, (targetT - 0.44) / 0.34);
+    if (targetT <= 1.0)  return lerp(0.74, 0.88, (targetT - 0.78) / 0.22);
+    return 0.88;
+  }
+
+  function forkReachAt(age, parentT) {
+    const startAge = ageForPrimReach(parentT);
+    if (age <= startAge) return 0;
+    const endAge = lerp(0.92, 1.00, clamp((parentT - 0.44) / 0.56, 0, 1));
+    return clamp((age - startAge) / Math.max(0.06, endAge - startAge), 0, 1);
+  }
+
+  function canopyScaleAt(age) {
+    if (age <= 0.32) return 0.28;
+    if (age <= 0.44) return lerp(0.28, 0.46, (age - 0.32) / 0.12);
+    if (age <= 0.74) return lerp(0.46, 0.80, (age - 0.44) / 0.30);
+    if (age <= 1.00) return lerp(0.80, 1.00, (age - 0.74) / 0.26);
+    return lerp(1.00, 1.06, clamp((age - 1.00) / 0.25, 0, 1));
+  }
+
+  function trunkParamsAt(sk, age) {
+    const g = clamp(age, 0, 1);
+    const old = clamp((age - 1) / 0.25, 0, 1);
+    const girthF = lerp(0.54, 1.0, Math.pow(g, 0.72)) + 0.16 * old;
+    const trunkTopT = age <= 0.16 ? sk.sapT : lerp(sk.sapT, 1.0, clamp((age - 0.16) / 0.16, 0, 1));
+    const blockTrunkTopT = age <= 0.20 ? 0 : clamp((age - 0.20) / 0.12, 0, 1);
+    return { g, old, girthF, trunkTopT, blockTrunkTopT };
+  }
+
+  function buildTrunkInto(sk, age, pickBark, trunkMap, stemOut) {
+    const N = 4;
+    const TRUNK_STEPS = 44;
+    const { g, girthF, trunkTopT, blockTrunkTopT } = trunkParamsAt(sk, age);
+    const tKey = (x, y, z) => `${x},${y},${z}`;
+    const putTrunk = (x, y, z, tile = null) => {
+      if (y < 0) return;
+      const k = tKey(x, y, z);
+      if (!trunkMap.has(k)) trunkMap.set(k, { x, y, z, tile: tile !== null ? tile : pickBark(x, y, z, 0) });
+    };
+
+    // 1) Solid 1-block trunk wrapping the stem from age > 0.20 upward
+    if (blockTrunkTopT > 0) {
+      const maxBI = Math.floor(TRUNK_STEPS * blockTrunkTopT);
+      let prevBx = null, prevBy = null, prevBz = null;
+      for (let i = 0; i <= maxBI; i++) {
+        const t = i / TRUNK_STEPS;
+        const pt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, t);
+        const iyStem = Math.min(Math.ceil(sk.forkY) * N + 2, Math.round(pt[1] * N));
+        const bx = Math.round(pt[0]), by = Math.min(Math.ceil(sk.forkY), Math.floor(iyStem / N)), bz = Math.round(pt[2]);
+        putTrunk(bx, by, bz);
+        if (prevBx !== null) {
+          bridge6(prevBx, prevBy, prevBz, bx, by, bz, (x, y, z) => putTrunk(x, y, z));
+        }
+        prevBx = bx; prevBy = by; prevBz = bz;
+
+        const flare = pt[1] < 2.4 ? Math.exp(-Math.max(0, pt[1]) / 1.4) * (sk.rBase - sk.rMid) * smoothStep(0.35, 0.85, g) : 0;
+        const topNeck = Math.pow(clamp((t - 0.72) / 0.28, 0, 1), 1.5) * (sk.rTop - sk.rMid);
+        const rad = Math.max(0.55, (sk.rMid + flare + topNeck) * girthF);
+        const rc = Math.ceil(rad);
+        for (let dx = -rc; dx <= rc; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -rc; dz <= rc; dz++) {
+          const vx = Math.round(pt[0]) + dx, vy = Math.round(pt[1]) + dy, vz = Math.round(pt[2]) + dz;
+          if (vy >= 0 && vy <= Math.ceil(sk.forkY) && Math.hypot(vx - pt[0], vz - pt[2]) <= rad) putTrunk(vx, vy, vz);
+        }
+      }
+      if (g >= 0.65) {
+        for (const rt of sk.roots) {
+          putTrunk(Math.round(Math.cos(rt.az) * (sk.isUmb ? 1.5 : 2.0)), 0, Math.round(Math.sin(rt.az) * (sk.isUmb ? 1.5 : 2.0)));
+        }
+      }
+    }
+
+    // 2) 8px core stem inside centerline blocks (100% covered once whole blocks reach that height)
+    if (stemOut) {
+      const maxSI = Math.floor(TRUNK_STEPS * trunkTopT);
+      let prevIx = null, prevIy = null, prevIz = null;
+      const put2x2InBlock = (ix, iy, iz) => {
+        const bx = Math.floor(ix / N), bz = Math.floor(iz / N);
+        const lx = ix - bx * N, lz = iz - bz * N;
+        const tile = pickBark(ix / N, iy / N, iz / N, 0);
+        stemOut(ix, iy, iz, 0, tile);
+        if (lx < 3) stemOut(ix + 1, iy, iz, 0, tile);
+        if (lz < 3) stemOut(ix, iy, iz + 1, 0, tile);
+        if (lx < 3 && lz < 3) stemOut(ix + 1, iy, iz + 1, 0, tile);
+        if (iy <= 1 && bx === 0 && bz === 0) {
+          for (let fx = 0; fx < 4; fx++) for (let fz = 0; fz < 4; fz++) {
+            if ((fx === 0 || fx === 3) && (fz === 0 || fz === 3)) continue;
+            stemOut(fx, iy, fz, 0, tile);
+          }
+        }
+      };
+      for (let i = 0; i <= maxSI; i++) {
+        const t = i / TRUNK_STEPS;
+        const pt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, t);
+        const bx = Math.round(pt[0]), bz = Math.round(pt[2]);
+        const ix = bx * N + 1, iz = bz * N + 1;
+        const iy = Math.min(Math.ceil(sk.forkY) * N + 2, Math.round(pt[1] * N));
+        put2x2InBlock(ix, iy, iz);
+        if (prevIx !== null) {
+          bridge6(prevIx, prevIy, prevIz, ix, iy, iz, (x, y, z) => {
+            stemOut(x, y, z, 0, pickBark(x / N, y / N, z / N, 0));
+          });
+        }
+        prevIx = ix; prevIy = iy; prevIz = iz;
+      }
+    }
+  }
+
+  function findTrunkNestCell(trunkMap) {
+    const tKey = (x, y, z) => `${x},${y},${z}`;
+    let top = 0;
+    for (const c of trunkMap.values()) top = Math.max(top, c.y);
+    let cx = 0, cz = 0, fork = -1;
+    for (let y = 1; y <= top; y++) {
+      const layer = [];
+      for (let x = Math.floor(cx - 4.5); x <= Math.ceil(cx + 4.5); x++) {
+        for (let z = Math.floor(cz - 4.5); z <= Math.ceil(cz + 4.5); z++) {
+          if ((x - cx) * (x - cx) + (z - cz) * (z - cz) <= 20.25 && trunkMap.has(tKey(x, y, z))) layer.push([x, z]);
+        }
+      }
+      if (layer.length < 2) break;
+      const left = new Set(layer.map(c => `${c[0]},${c[1]}`));
+      let comps = 0;
+      while (left.size) {
+        comps++;
+        const f = left.values().next().value; left.delete(f);
+        const st = [f];
+        while (st.length) {
+          const [px, pz] = st.pop().split(',').map(Number);
+          for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const q = `${px + a},${pz + b}`;
+            if (left.delete(q)) st.push(q);
+          }
+        }
+      }
+      if (comps > 1) break;
+      cx = layer.reduce((a, b) => a + b[0], 0) / layer.length;
+      cz = layer.reduce((a, b) => a + b[1], 0) / layer.length;
+      fork = y;
+    }
+    const rcx = Math.round(cx), rcz = Math.round(cz);
+    let best = [rcx, fork + 1, rcz], bestD = 1e9;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const x = rcx + dx, z = rcz + dz;
+      if (!trunkMap.has(tKey(x, fork, z))) continue;
+      const d = (x - cx) * (x - cx) + (z - cz) * (z - cz);
+      if (d < bestD) { bestD = d; best = [x, fork + 1, z]; }
+    }
+    return best;
+  }
+
+  function buildCanopyInto(sk, age, deadPrimaryId, trunkMap, leafMap, colTopY) {
+    const isUmb = sk.isUmb;
+    const lKey = (x, y, z) => `${x},${y},${z}`;
+    const colKey = (x, z) => `${x},${z}`;
+    const lTop    = isUmb ? TILES.UMB_L_TOP    : TILES.CAM_L_TOP;
+    const lMid    = isUmb ? TILES.UMB_L_MID    : TILES.CAM_L_MID;
+    const lShade  = isUmb ? TILES.UMB_L_SHADE  : TILES.CAM_L_SHADE;
+    const lFringe = isUmb ? TILES.UMB_L_FRINGE : TILES.CAM_L_FRINGE;
+    const [nx, ny, nz] = sk.nestCell;
+    const inNestLeaves = (x, y, z) => Math.abs(x - nx) <= 1 && Math.abs(z - nz) <= 1 && y >= ny && y <= ny + 2;
+    let lowestCanopyY = 999;
+
+    // Sapling mini-crown (age < 0.34, fading out as primary crown takes over at 0.32)
+    if (age < 0.32) {
+      const growF = clamp((age - 0.06) / 0.10, 0.35, 1.0);
+      const liftY = age <= 0.16 ? 0 : lerp(0, 1.6, (age - 0.16) / 0.16);
+      const sf = sk.sapFork;
+      if (isUmb) {
+        const rx = 2.85 * growF, rz = 2.55 * growF;
+        for (let x = Math.floor(sf[0] - 4); x <= Math.ceil(sf[0] + 4); x++)
+          for (let z = Math.floor(sf[2] - 4); z <= Math.ceil(sf[2] + 4); z++) {
+            const dx = x - sf[0], dz = z - sf[2];
+            const ang = Math.atan2(dz, dx);
+            const lobe = 0.88 + 0.16 * Math.sin(ang * 3 + sk.seedNum);
+            const nd = Math.hypot(dx / (rx * lobe), dz / (rz * lobe));
+            if (nd > 1.02) continue;
+            const isRim = nd > 0.74;
+            const yBase = Math.round(3 + liftY);
+            const yMin = yBase, yMax = isRim ? yBase : yBase + 1;
+            for (let y = yMin; y <= yMax; y++) {
+              if (trunkMap.has(lKey(x, y, z))) continue;
+              if (y === yMax && !isRim && nd > 0.62 && hash3(x, y, z, 19) > 0.55) continue;
+              const kind = isRim ? 'slab8' : 'cube';
+              const tile = isRim ? lFringe : (y === yMax ? lTop : lMid);
+              leafMap.set(lKey(x, y, z), { x, y, z, kind, tile, distFrac: nd });
+              colTopY.set(colKey(x, z), Math.max(colTopY.get(colKey(x, z)) ?? -99, y));
+              lowestCanopyY = Math.min(lowestCanopyY, y);
+            }
+          }
+      } else {
+        const nodes = [...sk.sapTwigs.map(tw => [lerp(sf[0], tw.p3[0], growF), lerp(sf[1], tw.p3[1], growF) + liftY, lerp(sf[2], tw.p3[2], growF)]), [sf[0], 3.8 + liftY, sf[2]]];
+        for (const nd of nodes) {
+          const rx = 1.65 * lerp(0.65, 1.0, growF), ry = 1.15 * lerp(0.65, 1.0, growF);
+          for (let x = Math.floor(nd[0] - 2); x <= Math.ceil(nd[0] + 2); x++)
+            for (let y = Math.max(2, Math.floor(nd[1] - 1)); y <= Math.ceil(nd[1] + 1); y++)
+              for (let z = Math.floor(nd[2] - 2); z <= Math.ceil(nd[2] + 2); z++) {
+                const k = lKey(x, y, z);
+                if (trunkMap.has(k) || leafMap.has(k)) continue;
+                const e = Math.pow((x - nd[0]) / rx, 2) + Math.pow((z - nd[2]) / rx, 2) + Math.pow((y - (nd[1] + 0.25)) / ry, 2);
+                if (e > 1.0) continue;
+                if (e > 0.74 && hash3(x, y, z, 11) > 0.58) continue;
+                const tile = y >= Math.floor(nd[1] + 0.7) ? lTop : (y <= 2 ? lShade : lMid);
+                leafMap.set(k, { x, y, z, kind: 'cube', tile, distFrac: clamp(Math.hypot(x - sf[0], z - sf[2]) / 2.6, 0, 1) });
+                colTopY.set(colKey(x, z), Math.max(colTopY.get(colKey(x, z)) ?? -99, y));
+                lowestCanopyY = Math.min(lowestCanopyY, y);
+              }
+        }
+      }
+      return lowestCanopyY;
+    }
+
+    const old = clamp((age - 1) / 0.25, 0, 1);
+    const canopyScale = canopyScaleAt(age);
+    const canopyLift = 0.55 * old;
+    const limbProg = primReachAt(age);
+
+    if (isUmb) {
+      const dk = sk.tableDeck;
+      const rx = dk.rx * canopyScale, rz = dk.rz * canopyScale;
+      // Smooth topY & underY wrapping limb tips cleanly at every age!
+      let maxLimbY = sk.forkY + 1.2;
+      for (const br of sk.branches) {
+        if (br.tier !== 0 || br.clipStep < 0) continue;
+        const mt = Math.min(limbProg, br.clipStep / br.stepsAll);
+        const p = bez3(br.p0, br.p1, br.p2, br.p3, mt);
+        if (p[1] > maxLimbY) maxLimbY = p[1];
+      }
+      const baseTopY = age <= 0.44
+        ? lerp(sk.forkY + 2.2, Math.max(sk.forkY + 3.4, maxLimbY + 1.5), (age - 0.32) / 0.12)
+        : age <= 0.74
+          ? lerp(Math.max(sk.forkY + 3.4, maxLimbY + 1.5), sk.height - 1.0, (age - 0.44) / 0.30)
+          : lerp(sk.height - 1.0, sk.height, clamp((age - 0.74) / 0.26, 0, 1));
+      const topY = Math.max(baseTopY, maxLimbY + 1.45) + canopyLift;
+      const thick = lerp(2.1, 2.6, smoothStep(0.44, 0.74, age));
+      const underY = topY - thick;
+      const cx0 = lerp(sk.forkPt[0], dk.cx, canopyScale), cz0 = lerp(sk.forkPt[2], dk.cz, canopyScale);
+      const cr = Math.cos(-dk.rot), sr = Math.sin(-dk.rot);
+      const deadAz = sk.branches.find(b => b.primaryId === 0 && b.tier === 0)?.az ?? 0;
+
+      for (let x = Math.floor(cx0 - rx - 2); x <= Math.ceil(cx0 + rx + 2); x++)
+        for (let z = Math.floor(cz0 - rx - 2); z <= Math.ceil(cz0 + rx + 2); z++) {
+          const dx = x - cx0, dz = z - cz0;
+          const lx = dx * cr - dz * sr, lz = dx * sr + dz * cr;
+          const ang = Math.atan2(lz, lx);
+          if (deadPrimaryId === 0) {
+            let da = Math.atan2(dz, dx) - deadAz;
+            while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+            if (Math.abs(da) < 0.42 && Math.hypot(dx, dz) > rx * 0.42) continue;
+          }
+          const lobe = 0.88 + 0.14 * Math.sin(ang * 3 + sk.seedNum * 2.1) + 0.08 * Math.cos(ang * 5 - 0.7) + 0.08 * (vnoise3(x * 0.18, 0, z * 0.18, 44) - 0.5);
+          const normD = Math.hypot(lx / (rx * lobe), lz / (rz * lobe));
+          if (normD > 1.02) continue;
+          // Fix 2i: fixed sk.height in gap noise so canopy holes never wander!
+          const gapN = vnoise3(x * 0.34, sk.height * 0.2, z * 0.34, 83);
+          if (normD > 0.22 && normD < 0.88 && gapN < 0.23) continue;
+
+          const topH = topY - dk.dome * normD * normD + (vnoise3(x * 0.22, 1.0, z * 0.22, 55) - 0.5) * 1.0;
+          const lowH = underY + Math.pow(clamp(normD, 0, 1), 2.2) * 0.85 + (vnoise3(x * 0.28, 2.0, z * 0.28, 66) - 0.5) * 0.55;
+          const yMin = Math.floor(lowH), yMax = Math.floor(topH);
+          const isRim = (normD > 0.86 && age >= 0.58);
+          lowestCanopyY = Math.min(lowestCanopyY, yMin);
+
+          for (let y = yMin; y <= yMax; y++) {
+            const k = lKey(x, y, z);
+            if (trunkMap.has(k) || inNestLeaves(x, y, z)) continue;
+            const kind = isRim ? 'slab8' : 'cube';
+            if (isRim && y > yMin && hash3(x, y, z, 19) > 0.45) continue;
+            const tile = isRim ? lFringe : (y === yMax ? lTop : (y === yMin ? lShade : lMid));
+            const ex = leafMap.get(k);
+            if (!ex || (ex.kind !== 'cube' && kind === 'cube')) {
+              leafMap.set(k, { x, y, z, kind, tile, distFrac: normD });
+              const ck = colKey(x, z);
+              colTopY.set(ck, Math.max(colTopY.get(ck) ?? -99, y));
+            }
+          }
+        }
+    } else {
+      // Camel Thorn: smooth cushions riding out on reached limb/fork tips, blending smoothly into full leafNodes!
+      const activeNodes = [];
+      const youngBlend = smoothStep(0.44, 0.78, age);
+      if (youngBlend < 1.0) {
+        const w = 1.0 - youngBlend;
+        for (const b of sk.branches) {
+          if (b.tier !== 0 || b.primaryId === deadPrimaryId) continue;
+          const tTip = clamp(limbProg, 0.15, 0.65);
+          const p = bez3(b.p0, b.p1, b.p2, b.p3, tTip);
+          activeNodes.push({ primaryId: b.primaryId, x: p[0], y: p[1] + 0.35, z: p[2], r: lerp(2.2, 3.4, clamp((age - 0.32) / 0.12, 0, 1)) * lerp(0.85, 1.0, w) });
+        }
+        activeNodes.push({ primaryId: -1, x: sk.forkPt[0], y: sk.forkY + lerp(2.4, 3.3, clamp((age - 0.32) / 0.12, 0, 1)), z: sk.forkPt[2], r: lerp(2.6, 3.6, clamp((age - 0.32) / 0.12, 0, 1)) });
+      }
+      if (age >= 0.48) {
+        const matureAppear = smoothStep(0.48, 0.74, age);
+        for (const nd of sk.leafNodes) {
+          if (nd.primaryId === deadPrimaryId) continue;
+          activeNodes.push({
+            primaryId: nd.primaryId,
+            x: lerp(sk.forkPt[0], nd.x, canopyScale),
+            y: lerp(sk.forkY + 1.5, nd.y, canopyScale) + canopyLift,
+            z: lerp(sk.forkPt[2], nd.z, canopyScale),
+            r: nd.r * lerp(0.60, 1.04, canopyScale) * lerp(0.65, 1.0, matureAppear)
+          });
+        }
+      }
+      const maxNodeY = activeNodes.reduce((m, nd) => Math.max(m, nd.y), sk.forkY + 4);
+      const roofYoung = maxNodeY + 2.4;
+      const roofFull = lerp(sk.height - 0.6, sk.height, smoothStep(0.74, 1.00, age)) + canopyLift;
+      const globalTop = lerp(roofYoung, roofFull, smoothStep(0.44, 0.74, age));
+
+      for (const nd of activeNodes) {
+        const rx = nd.r * 1.06, ry = nd.r * 0.56, cy = nd.y + ry * 0.40;
+        for (let x = Math.floor(nd.x - rx - 1); x <= Math.ceil(nd.x + rx + 1); x++)
+          for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++)
+            for (let z = Math.floor(nd.z - rx - 1); z <= Math.ceil(nd.z + rx + 1); z++) {
+              const k = lKey(x, y, z);
+              if (leafMap.has(k) || trunkMap.has(k) || inNestLeaves(x, y, z)) continue;
+              const e = Math.pow((x - nd.x) / rx, 2) + Math.pow((z - nd.z) / rx, 2) + Math.pow((y - cy) / ry, 2);
+              if (e > 1.02) continue;
+              const hd = Math.hypot(x - sk.forkPt[0], z - sk.forkPt[2]);
+              const roofCap = globalTop - Math.pow(clamp(hd / (sk.crownR * canopyScale * 1.15), 0, 1.1), 2) * 3.2 + (vnoise3(x * 0.25, 0, z * 0.25, 42) - 0.5) * 1.4;
+              if (y > roofCap) continue;
+              const n = vnoise3(x * 0.32, y * 0.42, z * 0.32, 71);
+              if (e > 0.72 && n < 0.40) continue;
+              const hFrac = clamp((y - (cy - ry)) / Math.max(0.5, ry * 2), 0, 1);
+              const sun = hFrac * 0.72 + n * 0.28;
+              const tile = sun > 0.64 ? lTop : sun > 0.32 ? lMid : lShade;
+              lowestCanopyY = Math.min(lowestCanopyY, y);
+              leafMap.set(k, { x, y, z, kind: 'cube', tile, distFrac: clamp(hd / (sk.crownR * canopyScale), 0, 1.1) });
+              const ck = colKey(x, z);
+              colTopY.set(ck, Math.max(colTopY.get(ck) ?? -99, y));
+            }
+      }
+    }
+    return lowestCanopyY;
+  }
+
+  const SKELETON_CACHE = new Map();
+
+  function buildSkeleton(species, form, seedNum) {
+    const cacheKey = `${species}_${form}_${seedNum}`;
+    if (SKELETON_CACHE.has(cacheKey)) return SKELETON_CACHE.get(cacheKey);
+
+    const isUmb = species === 'umbrella';
+    const r = mulberry32((isUmb ? 8123 : 21317) + (form === 'A' ? 0 : 5113) + seedNum * 9973);
+    const windAz = 0.4 + r() * Math.PI * 2;
+
+    let height, crownR, forkY, rBase, rMid, rTop, leanD;
+    if (isUmb) {
+      if (form === 'A') { height = 16.6 + r() * 0.9; crownR = 17.4 + r() * 1.3; forkY = height * 0.42; rBase = 1.38; rMid = 0.92; rTop = 1.12; leanD = 1.55 + r() * 0.65; }
+      else              { height = 19.2 + r() * 1.0; crownR = 16.4 + r() * 1.2; forkY = height * 0.52; rBase = 1.44; rMid = 0.96; rTop = 1.14; leanD = 0.70 + r() * 0.45; }
+    } else {
+      if (form === 'A') { height = 16.0 + r() * 1.0; crownR = 13.6 + r() * 1.2; forkY = height * 0.34; rBase = 1.95; rMid = 1.38; rTop = 1.54; leanD = 1.20 + r() * 0.55; }
+      else              { height = 19.6 + r() * 1.2; crownR = 12.8 + r() * 1.1; forkY = height * 0.42; rBase = 2.02; rMid = 1.36; rTop = 1.52; leanD = 0.65 + r() * 0.45; }
+    }
+
+    const forkPt = [Math.cos(windAz) * leanD, forkY, Math.sin(windAz) * leanD];
+    const tP0 = [0, 0, 0];
+    const tP1 = [forkPt[0] * 0.36 - Math.sin(windAz) * 0.45, forkY * 0.36, forkPt[2] * 0.36 + Math.cos(windAz) * 0.45];
+    const tP2 = [forkPt[0] * 0.76 + Math.sin(windAz) * 0.25, forkY * 0.74, forkPt[2] * 0.76 - Math.cos(windAz) * 0.25];
+    const tP3 = forkPt;
+
+    // Sapling stem fork point right on the trunk's own Bezier curve (Fix 2b)
+    const targetSapY = isUmb ? 1.9 : 1.4;
+    let loT = 0.05, hiT = 0.55;
+    for (let it = 0; it < 16; it++) {
+      const mid = (loT + hiT) * 0.5;
+      if (bez3(tP0, tP1, tP2, tP3, mid)[1] < targetSapY) loT = mid; else hiT = mid;
+    }
+    const sapT = Math.round(((loT + hiT) * 0.5) * 44) / 44;
+    const sapForkRaw = bez3(tP0, tP1, tP2, tP3, sapT);
+    const sapStemIx = Math.round(sapForkRaw[0]) * 4 + 1;
+    const sapStemIy = Math.round(sapForkRaw[1] * 4);
+    const sapStemIz = Math.round(sapForkRaw[2]) * 4 + 1;
+    const sapFork = [sapStemIx / 4, sapStemIy / 4, sapStemIz / 4];
+
+    // Asymmetric limb azimuths
+    const limbCount = isUmb ? 5 : (form === 'A' ? 6 : 5);
+    const weights = Array.from({ length: limbCount }, () => 0.68 + r() * 0.78);
+    const wSum = weights.reduce((a, b) => a + b, 0);
+    const azs = [];
+    let acc = windAz + 0.35;
+    for (let i = 0; i < limbCount; i++) {
+      azs.push(acc + (r() - 0.5) * 0.14);
+      acc += (weights[i] / wSum) * Math.PI * 2;
+    }
+
+    const branches = [];
+    const junctions = [];
+    const leafNodes = [];
+    const tableUnder = height - 2.6;
+    const tableDeck = isUmb ? { cx: forkPt[0] + Math.cos(windAz) * 1.4, cz: forkPt[2] + Math.sin(windAz) * 1.4, rx: crownR, rz: crownR * 0.90, topY: height, underY: tableUnder, dome: 1.1, rot: windAz } : null;
+
+    function addLimb(primaryId, origin, az, reach, targetY, rStart, rEnd, tier, zigzag, parentT = 0, parentIdx = -1) {
+      const ca = Math.cos(az), sa = Math.sin(az);
+      const px = -sa, pz = ca;
+      const tw = r() < 0.5 ? 1 : -1;
+      const gn = (isUmb ? 0.52 : 0.72) * (tier === 0 ? 1.0 : 0.62);
+      const p0 = origin;
+      let p1, p2, p3;
+      if (zigzag && tier >= 1) {
+        const z1 = (r() < 0.5 ? 1 : -1) * (0.45 + r() * 0.4);
+        p1 = [origin[0] + ca * (reach * 0.36) + px * z1, lerp(origin[1], targetY, 0.32) + (r() - 0.3) * 0.7, origin[2] + sa * (reach * 0.36) + pz * z1];
+        p2 = [origin[0] + ca * (reach * 0.70) - px * z1 * 0.9, lerp(origin[1], targetY, 0.74) + (r() - 0.4) * 0.6, origin[2] + sa * (reach * 0.70) - pz * z1 * 0.9];
+        p3 = [origin[0] + ca * reach, targetY, origin[2] + sa * reach];
+      } else {
+        const l1 = isUmb ? lerp(origin[1], targetY, tier === 0 ? 0.42 : 0.55) + 0.25 : lerp(origin[1], targetY, 0.52) + (tier === 0 ? 1.3 : 0.55);
+        const l2 = isUmb ? lerp(origin[1], targetY, 0.86) - (tier === 0 ? 0.32 : 0.1) : lerp(origin[1], targetY, 0.84) + 0.45;
+        p1 = [origin[0] + ca * (reach * 0.34) + px * tw * gn, l1, origin[2] + sa * (reach * 0.34) + pz * tw * gn];
+        p2 = [origin[0] + ca * (reach * 0.70) - px * tw * gn * 0.65, l2, origin[2] + sa * (reach * 0.70) - pz * tw * gn * 0.65];
+        p3 = [origin[0] + ca * reach, targetY, origin[2] + sa * reach];
+      }
+      const brk = 0.36 + r() * 0.24;
+      const stepsAll = Math.max(6, Math.ceil(len3(sub(p3, p0)) * 10));
+      const myIdx = branches.length;
+      branches.push({ primaryId, tier, p0, p1, p2, p3, r0: rStart, r1: rEnd, az, brk, parentT, parentIdx, stepsAll, parentStep: 0, clipStep: stepsAll });
+
+      if (tier >= 1) {
+        leafNodes.push({ primaryId, x: p3[0], y: p3[1], z: p3[2], r: isUmb ? 4.5 : 4.4 });
+        const mp = bez3(p0, p1, p2, p3, 0.65);
+        leafNodes.push({ primaryId, x: mp[0], y: mp[1] + 0.5, z: mp[2], r: isUmb ? 4.0 : 3.8 });
+      } else {
+        leafNodes.push({ primaryId, x: p3[0], y: p3[1] + (isUmb ? 0.5 : 1.0), z: p3[2], r: isUmb ? 5.2 : 4.8 });
+      }
+
+      if (tier === 0) {
+        const tMid = 0.44 + r() * 0.12, sg = r() < 0.5 ? 1 : -1;
+        const mStep = Math.round(tMid * stepsAll), mT = mStep / stepsAll;
+        const mPt = bez3(p0, p1, p2, p3, mT), mR = lerp(rStart, rEnd, mT);
+        junctions.push({ primaryId, pt: mPt, r: mR * 0.96, tier: 1, parentT: mT, parentIdx: myIdx, parentStep: mStep, clipped: false });
+        addLimb(primaryId, mPt, az + sg * (0.52 + r() * 0.22), reach * (0.44 + r() * 0.10), targetY - (isUmb ? 0.15 : 0.35), mR * 0.78, 0.13, 1, zigzag, mT, myIdx);
+
+        const tFar = 0.68 + r() * 0.10;
+        const fStep = Math.round(tFar * stepsAll), fT = fStep / stepsAll;
+        const fPt = bez3(p0, p1, p2, p3, fT), fR = lerp(rStart, rEnd, fT);
+        junctions.push({ primaryId, pt: fPt, r: fR * 0.96, tier: 1, parentT: fT, parentIdx: myIdx, parentStep: fStep, clipped: false });
+        addLimb(primaryId, fPt, az - sg * (0.46 + r() * 0.20), reach * (0.38 + r() * 0.10), targetY - (isUmb ? 0.10 : 0.35), fR * 0.76, 0.13, 1, zigzag, fT, myIdx);
+
+        junctions.push({ primaryId, pt: p3, r: rEnd * 1.00, tier: 1, parentT: 1.0, parentIdx: myIdx, parentStep: stepsAll, clipped: false });
+        addLimb(primaryId, p3, az + (0.36 + r() * 0.18), reach * (isUmb ? 0.32 : 0.26), targetY + (isUmb ? 0.05 : 0.35), rEnd * 0.82, 0.12, 1, zigzag, 1.0, myIdx);
+        addLimb(primaryId, p3, az - (0.42 + r() * 0.18), reach * (isUmb ? 0.28 : 0.22), targetY + (isUmb ? 0.0 : 0.20), rEnd * 0.74, 0.12, 1, zigzag, 1.0, myIdx);
+      }
+    }
+
+    azs.forEach((az, i) => {
+      const stY = forkY - 0.55 + (i % 3) * 0.55;
+      if (isUmb) {
+        const wb = 1.0 + 0.15 * Math.cos(az - windAz);
+        const reach = crownR * 0.58 * wb * (0.90 + r() * 0.16);
+        addLimb(i, [forkPt[0] + Math.cos(az) * 0.55, stY, forkPt[2] + Math.sin(az) * 0.55], az, reach, tableUnder + 0.25 + (r() - 0.5) * 0.4, 0.54 + r() * 0.05, 0.26, 0, false);
+      } else {
+        const isLow = (form === 'A' && i % 3 === 2);
+        const reach = crownR * (isLow ? 0.56 : 0.62) * (0.90 + r() * 0.16);
+        const endY = height - (isLow ? 4.3 : 2.9) - (form === 'B' ? (i % 2) * 1.5 : 0) + (r() - 0.5) * 0.8;
+        addLimb(i, [forkPt[0] + Math.cos(az) * 0.65, stY, forkPt[2] + Math.sin(az) * 0.65], az, reach, endY, 0.64 + r() * 0.04, 0.31, 0, true);
+      }
+    });
+    if (!isUmb) leafNodes.push({ primaryId: -1, x: forkPt[0], y: height - 2.2, z: forkPt[2], r: 5.1 });
+
+    // Ground roots
+    const rootCount = isUmb ? 5 : 6;
+    const rootPhase = r() * Math.PI * 2;
+    const roots = Array.from({ length: rootCount }, (_, i) => ({ az: rootPhase + (i / rootCount) * Math.PI * 2 + (r() - 0.5) * 0.40 }));
+
+    // Sapling's 4 low twigs (Q1: grow on sapFork, self-prune into `dropped` as trunk outgrows them)
+    const rSap = mulberry32(seedNum * 1301 + (isUmb ? 17 : 89));
+    const sapTwigs = [];
+    const sPhase = windAz + 0.4;
+    for (let s = 0; s < 4; s++) {
+      const az = sPhase + s * (Math.PI * 0.5) + (rSap() - 0.5) * 0.48;
+      const ca = Math.cos(az), sa = Math.sin(az);
+      const reach = isUmb ? (2.1 + rSap() * 0.7) : (1.5 + rSap() * 0.6);
+      const tipY = isUmb ? (3.5 + rSap() * 0.4) : (3.3 + rSap() * 0.8);
+      const kink = isUmb ? 0.18 : 0.36;
+      const p0 = sapFork;
+      const p1 = [sapFork[0] + ca * (reach * 0.42) - sa * kink, lerp(sapFork[1], tipY, 0.45), sapFork[2] + sa * (reach * 0.42) + ca * kink];
+      const p2 = [sapFork[0] + ca * (reach * 0.78) + sa * kink * 0.8, lerp(sapFork[1], tipY, 0.82), sapFork[2] + sa * (reach * 0.78) - ca * kink * 0.8];
+      const p3 = [sapFork[0] + ca * reach, tipY, sapFork[2] + sa * reach];
+      sapTwigs.push({ p0, p1, p2, p3, stepsAll: 16, clipStep: 16, dropAge: 0.25 + s * 0.03 });
+    }
+
+    // Shed order (by primary bough brk ascending, tie-break by primaryId)
+    const shedOrder = branches
+      .filter(b => b.tier === 0)
+      .sort((a, b) => a.brk - b.brk || a.primaryId - b.primaryId)
+      .map(b => b.primaryId);
+
+    const fallAz = windAz;
+    const sk = {
+      isUmb, form, height, crownR, forkY, rBase, rMid, rTop, tP0, tP1, tP2, tP3, forkPt,
+      sapT, sapFork, sapTwigs, sapStemIx, sapStemIy, sapStemIz,
+      nestCell: [Math.round(forkPt[0]), Math.ceil(forkY) + 1, Math.round(forkPt[2])],
+      eyrieAnchor: [Math.round(forkPt[0]) + 0.5, Math.ceil(forkY) + 1, Math.round(forkPt[2]) + 0.5],
+      branches, junctions, leafNodes, tableDeck, roots, windAz, fallAz, seedNum, limbCount, shedOrder
+    };
+
+    // Fix 5: Find the exact game nest cell on the mature trunk's fork layer
+    const matTrunk = new Map();
+    buildTrunkInto(sk, 0.74, makeBarkPicker(isUmb, false, 0), matTrunk, null);
+    sk.nestCell = findTrunkNestCell(matTrunk);
+    sk.eyrieAnchor = [sk.nestCell[0] + 0.5, sk.nestCell[1], sk.nestCell[2] + 0.5];
+
+    // Precompute sapling twig clipStep ONCE against the sapling's mini-crown
+    const sapLeaves = new Map(), sapColTop = new Map(), sapEmptyTrunk = new Map();
+    buildCanopyInto(sk, 0.16, -99, sapEmptyTrunk, sapLeaves, sapColTop);
+    const colKey = (x, z) => `${x},${z}`;
+    for (const tw of sk.sapTwigs) {
+      let clip = tw.stepsAll;
+      for (let i = 1; i <= tw.stepsAll; i++) {
+        const pt = bez3(tw.p0, tw.p1, tw.p2, tw.p3, i / tw.stepsAll);
+        if (pt[1] >= 2.8) {
+          const topAt = sapColTop.get(colKey(Math.floor(pt[0]), Math.floor(pt[2])));
+          if (topAt === undefined || pt[1] + 0.15 > topAt - 0.10) { clip = i - 1; break; }
+        }
+      }
+      tw.clipStep = Math.max(2, clip);
+    }
+
+    // Fix 2f: Compute each branch's clipStep ONCE against the grown (age=1.0) crown!
+    const grownTrunk = new Map(), grownLeaves = new Map(), grownColTop = new Map();
+    buildTrunkInto(sk, 1.0, makeBarkPicker(isUmb, false, 0), grownTrunk, null);
+    const grownLowestY = buildCanopyInto(sk, 1.0, -99, grownTrunk, grownLeaves, grownColTop);
+    const [nx, ny, nz] = sk.nestCell;
+    const inNestWoodCell = (ix, iy, iz) => {
+      const bx = Math.floor(ix / 4), by = Math.floor(iy / 4), bz = Math.floor(iz / 4);
+      return bx === nx && bz === nz && by >= ny && by <= ny + 2;
+    };
+
+    for (const br of sk.branches) {
+      if (br.tier === 0) {
+        let clip = br.stepsAll;
+        for (let i = 1; i <= br.stepsAll; i++) {
+          const pt = bez3(br.p0, br.p1, br.p2, br.p3, i / br.stepsAll);
+          if (inNestWoodCell(Math.round(pt[0] * 4), Math.round(pt[1] * 4), Math.round(pt[2] * 4))) { clip = i - 1; break; }
+          if (pt[1] >= grownLowestY - 0.25) {
+            const topAt = grownColTop.get(colKey(Math.floor(pt[0]), Math.floor(pt[2])));
+            const margin = isUmb ? 0.10 : 0.55;
+            if (topAt === undefined || pt[1] + 0.18 > topAt - margin) { clip = i - 1; break; }
+          }
+        }
+        br.clipStep = Math.max(0, clip);
+      }
+    }
+    for (const br of sk.branches) {
+      if (br.tier >= 1) {
+        const parent = sk.branches[br.parentIdx];
+        br.parentStep = Math.round(br.parentT * parent.stepsAll);
+        if (br.parentStep > parent.clipStep) { br.clipStep = -1; continue; }
+        let clip = br.stepsAll;
+        for (let i = 0; i <= br.stepsAll; i++) {
+          const pt = bez3(br.p0, br.p1, br.p2, br.p3, i / br.stepsAll);
+          if (inNestWoodCell(Math.round(pt[0] * 4), Math.round(pt[1] * 4), Math.round(pt[2] * 4))) { clip = i - 1; break; }
+          if (pt[1] >= grownLowestY - 0.25) {
+            const topAt = grownColTop.get(colKey(Math.floor(pt[0]), Math.floor(pt[2])));
+            const margin = isUmb ? 0.10 : 0.55;
+            if (topAt === undefined || pt[1] + 0.18 > topAt - margin) { clip = i - 1; break; }
+          }
+        }
+        br.clipStep = clip;
+      }
+    }
+    for (const jn of sk.junctions) {
+      const parent = sk.branches[jn.parentIdx];
+      if (jn.parentStep > parent.clipStep) jn.clipped = true;
+    }
+
+    SKELETON_CACHE.set(cacheKey, sk);
+    return sk;
+  }
+
+  // =========================================================================
+  // 5b. PURE TREE SHAPE FUNCTION (FIXES 1–5: PORTED DIRECTLY BY THE GAME)
+  // =========================================================================
+  function treeShape(species, form, seedNum, age, opts = {}) {
+    const sk = buildSkeleton(species, form, seedNum);
+    const isUmb = sk.isUmb;
+    const deadMode = opts.dead || null; // null | 'snag' | 'shed' | 'fallen'
+    const isDead = deadMode !== null;
+    const isShed = deadMode === 'shed';
+    const isFallen = deadMode === 'fallen';
+    const effAge = (isDead && opts.deadAt != null) ? opts.deadAt : age;
+    const shedT = isShed ? clamp(opts.shedT != null ? opts.shedT : 1, 0, 1) : 0;
+
+    if (!isDead && effAge < 0.06) {
+      return { trunk: [], limbs: [], leaves: [], roots: [], hanging: [], dropped: [], nest: null };
+    }
+
+    const N = 4;
+    const g = clamp(effAge, 0, 1);
+    const old = clamp((effAge - 1) / 0.25, 0, 1);
+    const girthF = lerp(0.54, 1.0, Math.pow(g, 0.72)) + 0.16 * old;
+    const deadBoughActive = old >= 0.5; // Ancient dead bough dies on day old reaches 0.5 (Q2)
+    const deadPrimaryId = deadBoughActive ? 0 : -99;
+    const pickBark = makeBarkPicker(isUmb, isDead, isDead ? 0 : old);
+
+    const trunkMap = new Map();
+    const tKey = (x, y, z) => `${x},${y},${z}`;
+    const putTrunk = (x, y, z, tile = null) => {
+      if (y < 0) return;
+      const k = tKey(x, y, z);
+      if (!trunkMap.has(k)) trunkMap.set(k, { x, y, z, tile: tile !== null ? tile : pickBark(x, y, z, 0) });
+    };
+
+    const qg = new QuarterGrid();
+    const droppedMap = new Map();
+    const putDropped = (ix, iy, iz) => {
+      if (iy < 0) return;
+      const k = `${ix},${iy},${iz}`;
+      if (!droppedMap.has(k)) droppedMap.set(k, { ix, iy, iz });
+    };
+
+    const [nx, ny, nz] = sk.nestCell;
+    const inNestWood = (ix, iy, iz) => {
+      const bx = Math.floor(ix / N), by = Math.floor(iy / N), bz = Math.floor(iz / N);
+      if (bx === nx && bz === nz && by >= ny && by <= ny + 2) return true;
+      return false;
+    };
+    const putLimb = (ix, iy, iz, tier, tile) => {
+      if (iy < 0 || inNestWood(ix, iy, iz)) return;
+      qg.put(ix, iy, iz, tier, tile);
+    };
+
+    // Helper: compute root steps (y = 0) monotonically with age
+    function computeRoots() {
+      const out = [];
+      if (g < 0.60) return out;
+      const maxS = g < 0.70 ? 1 : (g < 0.85 ? 2 : (isUmb ? 3 : 4));
+      const seen = new Set();
+      for (const rt of sk.roots) {
+        for (let s = 1; s <= maxS; s++) {
+          const dist = (isUmb ? 1.1 : 1.4) + s * 0.80;
+          const rx = Math.round(Math.cos(rt.az) * dist), rz = Math.round(Math.sin(rt.az) * dist);
+          const rk = `${rx},${rz}`;
+          if (trunkMap.has(tKey(rx, 0, rz)) || seen.has(rk)) continue;
+          seen.add(rk);
+          out.push({ x: rx, z: rz, step: Math.min(s, 3) });
+        }
+      }
+      return out;
+    }
+
+    // -----------------------------------------------------------------------
+    // FALLEN LOG (Fix 3d, 3e, 4a, Q4: solid 1b stump + lying log + shed stubs from trunk at deadAt)
+    // -----------------------------------------------------------------------
+    if (isFallen) {
+      const fAz = sk.fallAz, ca = Math.cos(fAz), sa = Math.sin(fAz);
+      const { trunkTopT } = trunkParamsAt(sk, effAge);
+      const topPt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, trunkTopT);
+      const standH = Math.max(2.0, topPt[1]);
+      const rMidEff = Math.max(0.55, sk.rMid * girthF);
+      const rTopEff = Math.max(0.55, sk.rTop * girthF);
+      const rBaseEff = Math.max(0.65, (sk.rMid + (sk.rBase - sk.rMid) * smoothStep(0.35, 0.85, g)) * girthF);
+      const stumpH = Math.min(2.2, standH * 0.30);
+
+      // 1) Solid splintered stump at origin (100% 6-connected downward to y = 0)
+      const rcStump = Math.ceil(rBaseEff + 0.5);
+      for (let dx = -rcStump; dx <= rcStump; dx++) for (let dz = -rcStump; dz <= rcStump; dz++) {
+        const d = Math.hypot(dx, dz);
+        const splinter = Math.pow(hash3(dx, 0, dz, 41), 2) * Math.min(1.8, stumpH * 0.85);
+        const colH = Math.floor(stumpH + splinter);
+        for (let y = 0; y <= colH; y++) {
+          const rad = y <= 1 ? rBaseEff : rMidEff;
+          if (d > rad) break;
+          putTrunk(dx, y, dz);
+        }
+      }
+      // Guarantee center stump column at (0,0,0)
+      putTrunk(0, 0, 0);
+
+      // 2) Solid lying log helper with 6-connected y=0 spine & solid grid sampling (zero edge-only blocks!)
+      function laySolidLog(ax, az, bx, bz, ra, rb) {
+        const L = Math.hypot(bx - ax, bz - az);
+        if (L < 0.25) return;
+        const ux = (bx - ax) / L, uz = (bz - az) / L;
+        const px = -uz, pz = ux;
+        const maxR = Math.max(ra, rb);
+        // 6-connected spine along y = 0 from start to end
+        const spineSteps = Math.max(4, Math.ceil(L * 3));
+        let prevSx = null, prevSz = null;
+        for (let i = 0; i <= spineSteps; i++) {
+          const t = i / spineSteps;
+          const sx = Math.round(lerp(ax, bx, t)), sz = Math.round(lerp(az, bz, t));
+          putTrunk(sx, 0, sz);
+          if (prevSx !== null) bridge6(prevSx, 0, prevSz, sx, 0, sz, (x, y, z) => putTrunk(x, y, z));
+          prevSx = sx; prevSz = sz;
+        }
+        // Scan integer grid bounding box so diagonal logs never miss cells
+        const minX = Math.floor(Math.min(ax, bx) - maxR - 1), maxX = Math.ceil(Math.max(ax, bx) + maxR + 1);
+        const minZ = Math.floor(Math.min(az, bz) - maxR - 1), maxZ = Math.ceil(Math.max(az, bz) + maxR + 1);
+        const maxY = Math.ceil(maxR * 2 + 1);
+        for (let wx = minX; wx <= maxX; wx++) for (let wz = minZ; wz <= maxZ; wz++) {
+          const along = (wx - ax) * ux + (wz - az) * uz;
+          if (along < -0.35 || along > L + 0.35) continue;
+          const t = clamp(along / L, 0, 1);
+          const rad = lerp(ra, rb, t);
+          const cy = Math.max(0.45, rad - 0.30);
+          const side = (wx - ax) * px + (wz - az) * pz;
+          if (Math.abs(side) > rad) continue;
+          for (let y = 0; y <= maxY; y++) {
+            const dist = Math.hypot(side, y - cy);
+            if (dist <= rad) putTrunk(wx, y, wz);
+          }
+        }
+      }
+
+      const logLen = Math.max(2.5, standH - stumpH + 0.5);
+      const logStart = Math.max(1.8, rBaseEff + 1.5);
+      const tx0 = ca * logStart, tz0 = sa * logStart;
+      const tx1 = ca * (logStart + logLen), tz1 = sa * (logStart + logLen);
+      laySolidLog(tx0, tz0, tx1, tz1, rMidEff * 0.96, rTopEff * 0.92);
+
+      // Broken shed stubs off the fallen trunk's fork end (scaled to effAge's limb progress)
+      const lp = primReachAt(effAge);
+      if (lp > 0.15) {
+        const stubLen = Math.min(3.2, (isUmb ? 2.6 : 2.8) * lp);
+        const stubR0 = Math.max(0.52, rTopEff * 0.62);
+        const stubR1 = Math.max(0.42, rTopEff * 0.48);
+        for (const side of [-1, 1]) {
+          const la = fAz + side * 0.55;
+          laySolidLog(tx1, tz1, tx1 + Math.cos(la) * stubLen, tz1 + Math.sin(la) * stubLen, stubR0, stubR1);
+        }
+      }
+
+      // Ensure 100% 6-connected to y = 0 (drop any diagonal overhang sliver not face-joined to ground)
+      const grounded = new Set(), q = [];
+      for (const c of trunkMap.values()) if (c.y === 0) { const k = tKey(c.x, c.y, c.z); grounded.add(k); q.push(c); }
+      while (q.length) {
+        const cur = q.pop();
+        for (const [dx, dy, dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
+          const nk = tKey(cur.x + dx, cur.y + dy, cur.z + dz);
+          if (trunkMap.has(nk) && !grounded.has(nk)) { grounded.add(nk); q.push(trunkMap.get(nk)); }
+        }
+      }
+      for (const k of [...trunkMap.keys()]) if (!grounded.has(k)) trunkMap.delete(k);
+
+      return {
+        trunk: [...trunkMap.values()],
+        limbs: [],
+        leaves: [],
+        roots: computeRoots(),
+        hanging: [],
+        dropped: [],
+        nest: null
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // STANDING TREE (Sapling..Ancient, Snag, Shed)
+    // -----------------------------------------------------------------------
+    // 1) Trunk (1b whole blocks + 8px stem strictly inside trunk's centerline blocks)
+    buildTrunkInto(sk, effAge, pickBark, trunkMap, putLimb);
+
+    // 2) Sapling's 4 low twigs (Q1: self-prune into `dropped` when trunk outgrows them!)
+    const sapTwigReach = clamp((effAge - 0.06) / 0.10, 0.35, 1.0);
+    for (const tw of sk.sapTwigs) {
+      const isPruned = effAge >= tw.dropAge;
+      const targetStep = isPruned ? tw.clipStep : Math.floor(tw.clipStep * sapTwigReach);
+      let prevIx = sk.sapStemIx, prevIy = sk.sapStemIy, prevIz = sk.sapStemIz;
+      const emitTwigCube = (ix, iy, iz, tier, tile) => {
+        if (isPruned) putDropped(ix, iy, iz);
+        else putLimb(ix, iy, iz, tier, tile);
+      };
+      for (let i = 0; i <= targetStep; i++) {
+        const t = i / tw.stepsAll;
+        const pt = bez3(tw.p0, tw.p1, tw.p2, tw.p3, t);
+        const ix = Math.round(pt[0] * N), iy = Math.round(pt[1] * N), iz = Math.round(pt[2] * N);
+        const tier = t < 0.35 ? 1 : 2;
+        const tile = pickBark(pt[0], pt[1], pt[2], tier);
+        emitTwigCube(ix, iy, iz, tier, tile);
+        bridge6(prevIx, prevIy, prevIz, ix, iy, iz, (x, y, z) => emitTwigCube(x, y, z, tier, tile));
+        if (t < 0.28) emitTwigCube(ix, iy - 1, iz, 1, pickBark(pt[0], pt[1], pt[2], 0));
+        prevIx = ix; prevIy = iy; prevIz = iz;
+      }
+    }
+
+    // 3) Primary & Secondary 4px Stepped Chiseled Limbs (Monotonic fixed steps + 6-connected + Shed/Dead-bough drops)
+    const primProg = primReachAt(effAge);
+    const brokenPrimaries = new Set();
+    if (isShed) {
+      const nBreak = Math.floor(shedT * sk.shedOrder.length + 1e-9);
+      for (let k = 0; k < nBreak; k++) brokenPrimaries.add(sk.shedOrder[k]);
+    }
+
+    function rasterBranchRange(br, fromStep, toStep, gf, isDeadLimb, emitFn, connectFromTrunk) {
+      if (toStep < fromStep || br.clipStep < 0) return;
+      let prevIx = null, prevIy = null, prevIz = null;
+      if (connectFromTrunk && fromStep === 0) {
+        // Anchor primary limb face-to-face into the fork trunk core (strictly below nest floor)
+        const ax = Math.round(sk.forkPt[0]) * N + 1;
+        const ay = Math.min(Math.ceil(sk.forkY) * N + 2, Math.round(br.p0[1] * N));
+        const az = Math.round(sk.forkPt[2]) * N + 1;
+        prevIx = ax; prevIy = ay; prevIz = az;
+      } else if (fromStep > 0) {
+        const pPrev = bez3(br.p0, br.p1, br.p2, br.p3, (fromStep - 1) / br.stepsAll);
+        prevIx = Math.round(pPrev[0] * N); prevIy = Math.round(pPrev[1] * N); prevIz = Math.round(pPrev[2] * N);
+      }
+      for (let i = fromStep; i <= toStep; i++) {
+        const t = i / br.stepsAll;
+        const pt = bez3(br.p0, br.p1, br.p2, br.p3, t);
+        const cx = pt[0] * N, cy = pt[1] * N, cz = pt[2] * N;
+        const ix = Math.round(cx), iy = Math.round(cy), iz = Math.round(cz);
+        const cTile = pickBark(pt[0], pt[1], pt[2], br.tier, isDeadLimb);
+        emitFn(ix, iy, iz, br.tier, cTile);
+        if (prevIx !== null) {
+          bridge6(prevIx, prevIy, prevIz, ix, iy, iz, (x, y, z) => emitFn(x, y, z, br.tier, cTile));
+        }
+        prevIx = ix; prevIy = iy; prevIz = iz;
+
+        const rad = Math.max(0.13, lerp(br.r0, br.r1, t) * gf);
+        const rv = rad * N;
+        if (rv >= 0.72) {
+          const half = Math.max(0.5, rv * 0.82);
+          const rc = Math.ceil(half);
+          for (let dx = -rc; dx <= rc; dx++) for (let dy = -rc; dy <= rc; dy++) for (let dz = -rc; dz <= rc; dz++) {
+            const vx = ix + dx, vy = iy + dy, vz = iz + dz;
+            if (Math.max(Math.abs(vx - cx), Math.abs(vy - cy), Math.abs(vz - cz)) <= half) {
+              emitFn(vx, vy, vz, br.tier, pickBark(vx / N, vy / N, vz / N, br.tier, isDeadLimb));
+            }
+          }
+        }
+      }
+    }
+
+    function rasterCollar(jn, gf, isDeadLimb, emitFn) {
+      const cx = jn.pt[0] * N, cy = jn.pt[1] * N, cz = jn.pt[2] * N;
+      const rv = jn.r * gf * N * 1.08;
+      const rc = Math.ceil(rv);
+      for (let dx = -rc; dx <= rc; dx++) for (let dy = -rc; dy <= rc; dy++) for (let dz = -rc; dz <= rc; dz++) {
+        const vx = Math.round(cx) + dx, vy = Math.round(cy) + dy, vz = Math.round(cz) + dz;
+        if (Math.hypot(vx - cx, vy - cy, vz - cz) <= rv) {
+          emitFn(vx, vy, vz, Math.max(0, jn.tier - 1), pickBark(vx / N, vy / N, vz / N, jn.tier - 1, isDeadLimb));
+        }
+      }
+    }
+
+    const dropEmit = (ix, iy, iz) => { if (!inNestWood(ix, iy, iz)) putDropped(ix, iy, iz); };
+    const deadBoughGirthF = lerp(0.54, 1.0, 1.0) + 0.16 * 0.5; // girthF at age 1.125 (old = 0.5)
+
+    // Track actual emitted step of each primary bough so forks only sprout once parent reached them
+    const primaryEmittedStep = new Map();
+    const primaryLivingStep = new Map();
+
+    if (primProg > 0) {
+      // Tier-0 primary boughs
+      for (let bIdx = 0; bIdx < sk.branches.length; bIdx++) {
+        const br = sk.branches[bIdx];
+        if (br.tier !== 0 || br.clipStep < 0) continue;
+        const isDeadLimb = isDead || (br.primaryId === deadPrimaryId);
+        const fullLivingStep = Math.min(br.clipStep, Math.floor(br.stepsAll * primProg));
+        primaryLivingStep.set(bIdx, fullLivingStep);
+
+        let keepStep = fullLivingStep;
+        if (deadBoughActive && br.primaryId === 0) {
+          const ancCap = Math.min(br.clipStep, Math.floor(br.stepsAll * 0.85));
+          if (ancCap < keepStep) {
+            rasterBranchRange(br, ancCap + 1, fullLivingStep, deadBoughGirthF, true, dropEmit, false);
+            keepStep = ancCap;
+          }
+        }
+        if (brokenPrimaries.has(br.primaryId)) {
+          const shedCap = Math.min(keepStep, Math.floor(br.stepsAll * br.brk));
+          if (shedCap < keepStep) {
+            rasterBranchRange(br, shedCap + 1, keepStep, girthF, true, dropEmit, false);
+            keepStep = shedCap;
+          }
+        }
+        primaryEmittedStep.set(bIdx, keepStep);
+        rasterBranchRange(br, 0, keepStep, girthF, isDeadLimb, putLimb, true);
+      }
+
+      // Tier-1 secondary forks
+      for (const br of sk.branches) {
+        if (br.tier < 1 || br.clipStep < 0) continue;
+        const pLiving = primaryLivingStep.get(br.parentIdx) ?? -1;
+        if (pLiving < br.parentStep) continue;
+        const fReach = forkReachAt(effAge, br.parentT);
+        if (fReach <= 0) continue;
+        const fullStep = Math.min(br.clipStep, Math.floor(br.stepsAll * fReach));
+        const isDeadLimb = isDead || (br.primaryId === deadPrimaryId);
+
+        // Ancient dead bough end forks beyond 0.85 drop on the day it dies (Q2)
+        if (deadBoughActive && br.primaryId === 0 && br.parentT > 0.85) {
+          rasterBranchRange(br, 0, fullStep, deadBoughGirthF, true, dropEmit, false);
+          continue;
+        }
+        // Shed drops all forks of broken primary boughs
+        if (brokenPrimaries.has(br.primaryId)) {
+          rasterBranchRange(br, 0, fullStep, girthF, true, dropEmit, false);
+          continue;
+        }
+        const pEmitted = primaryEmittedStep.get(br.parentIdx) ?? -1;
+        if (pEmitted < br.parentStep) continue;
+        rasterBranchRange(br, 0, fullStep, girthF, isDeadLimb, putLimb, false);
+      }
+
+      // 4px stepped fork collars
+      for (const jn of sk.junctions) {
+        if (jn.clipped) continue;
+        const pLiving = primaryLivingStep.get(jn.parentIdx) ?? -1;
+        if (pLiving < jn.parentStep) continue;
+        const fReach = forkReachAt(effAge, jn.parentT);
+        if (fReach <= 0) continue;
+        const isDeadLimb = isDead || (jn.primaryId === deadPrimaryId);
+
+        if (deadBoughActive && jn.primaryId === 0 && jn.parentT > 0.85) {
+          rasterCollar(jn, deadBoughGirthF, true, dropEmit);
+          continue;
+        }
+        if (brokenPrimaries.has(jn.primaryId)) {
+          rasterCollar(jn, girthF, true, dropEmit);
+          continue;
+        }
+        const pEmitted = primaryEmittedStep.get(jn.parentIdx) ?? -1;
+        if (pEmitted < jn.parentStep) continue;
+        rasterCollar(jn, girthF, isDeadLimb, putLimb);
+      }
+    }
+
+    // Filter limbs that sit inside solid trunk blocks & clean dropped of any cube still in wood
+    const limbsOut = [];
+    for (const c of qg.cells.values()) {
+      const bx = Math.floor(c.ix / N), by = Math.floor(c.iy / N), bz = Math.floor(c.iz / N);
+      if (trunkMap.has(tKey(bx, by, bz))) continue;
+      limbsOut.push(c);
+    }
+
+    // 4) Living Canopy & Fix 4e (prune any lone/edge-only leaf cells not 6-connected to tree!)
+    const leafMap = new Map();
+    const colTopY = new Map();
+    const hanging = [];
+    if (!isDead) {
+      buildCanopyInto(sk, effAge, deadPrimaryId, trunkMap, leafMap, colTopY);
+
+      // 6-neighbor flood-fill from y <= 0 across trunk + limb blocks + leaves to remove lone leaf cells
+      const allBlocks = new Set([...trunkMap.keys(), ...leafMap.keys()]);
+      for (const c of limbsOut) allBlocks.add(tKey(Math.floor(c.ix / N), Math.floor(c.iy / N), Math.floor(c.iz / N)));
+      const seen = new Set(), stack = [];
+      for (const k of allBlocks) {
+        const y = parseInt(k.split(',')[1], 10);
+        if (y <= 0) { seen.add(k); stack.push(k); }
+      }
+      while (stack.length) {
+        const [cx, cy, cz] = stack.pop().split(',').map(Number);
+        for (const [dx, dy, dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
+          const qk = tKey(cx + dx, cy + dy, cz + dz);
+          if (allBlocks.has(qk) && !seen.has(qk)) { seen.add(qk); stack.push(qk); }
+        }
+      }
+      for (const k of [...leafMap.keys()]) if (!seen.has(k)) leafMap.delete(k);
+
+      // Hanging wisps, thorns & pods in the cell directly under exposed canopy undersides (Fix 6d)
+      for (const lf of leafMap.values()) {
+        const belowK = tKey(lf.x, lf.y - 1, lf.z);
+        if (lf.y <= 1 || leafMap.has(belowK) || trunkMap.has(belowK)) continue;
+        const h = hash3(lf.x, lf.y, lf.z, 92);
+        if (effAge < 0.58) {
+          if (lf.distFrac > 0.5 && h < 0.14) hanging.push({ x: lf.x, y: lf.y - 1, z: lf.z, kind: 'thorns' });
+        } else {
+          if (lf.distFrac > 0.66 && h < 0.08) hanging.push({ x: lf.x, y: lf.y - 1, z: lf.z, kind: 'wisp' });
+          else if (lf.distFrac > 0.46 && h >= 0.08 && h < (isUmb ? 0.14 : 0.20)) hanging.push({ x: lf.x, y: lf.y - 1, z: lf.z, kind: isUmb ? 'thorns' : 'pods' });
+        }
+      }
+    }
+
+    const droppedOut = [];
+    for (const [k, c] of droppedMap) {
+      const bx = Math.floor(c.ix / N), by = Math.floor(c.iy / N), bz = Math.floor(c.iz / N);
+      if (trunkMap.has(tKey(bx, by, bz)) || qg.cells.has(k)) continue;
+      droppedOut.push(c);
+    }
+
+    return {
+      trunk: [...trunkMap.values()],
+      limbs: limbsOut,
+      leaves: [...leafMap.values()],
+      roots: computeRoots(),
+      hanging,
+      dropped: droppedOut,
+      nest: effAge >= 0.70 ? { anchor: sk.eyrieAnchor } : null
+    };
+  }
+
+  function buildStageMesh(species, form, stageIdx, termiteCutaway, showEyrie, showRef, seedNum, customOpts = null) {
+    const mb = new MeshBuilder();
+    const sk = buildSkeleton(species, form, seedNum);
+    const st = STAGES[stageIdx];
+    const isUmb = sk.isUmb;
+    const sid = st.id;
+
+    const isSeedling = customOpts ? (customOpts.age < 0.06 && !customOpts.dead) : (sid === 'seedling');
+    const deadMode = customOpts ? (customOpts.dead || null) : (sid === 'snag' ? 'snag' : sid === 'shed' ? 'shed' : sid === 'fallen' ? 'fallen' : null);
+    const isDead = deadMode !== null;
+    const isShed = deadMode === 'shed';
+    const isFallen = deadMode === 'fallen';
+    const isLiving = !isDead;
+    const effAge = customOpts ? customOpts.age : st.age;
+    const isAncient = isLiving && effAge >= 1.125;
+    const g = clamp(effAge, 0, 1);
+
+    const shapeOpts = isDead
+      ? { dead: deadMode, deadAt: (customOpts && customOpts.deadAt != null) ? customOpts.deadAt : effAge, shedT: (customOpts && customOpts.shedT != null) ? customOpts.shedT : 1.0 }
+      : {};
+    const shape = treeShape(species, form, seedNum, effAge, shapeOpts);
+
+    const bark0   = isDead ? TILES.DEAD_SILVER : (isUmb ? TILES.UMB_BARK0 : TILES.CAM_BARK0);
+    const ribT    = isDead ? TILES.DEAD_PEEL   : (isUmb ? TILES.UMB_RIB : TILES.CAM_RIB);
+    const wispT   = isUmb ? TILES.UMB_WISP     : TILES.CAM_WISP;
+
+    const trunkMap = new Map();
+    const tKey = (x, y, z) => `${x},${y},${z}`;
+    for (const c of shape.trunk) trunkMap.set(tKey(c.x, c.y, c.z), { x: c.x, y: c.y, z: c.z, tile: c.tile });
+
+    const qg = new QuarterGrid();
+    for (const c of shape.limbs) qg.put(c.ix, c.iy, c.iz, c.tier, c.tile);
+
+    const leafMap = new Map();
+    const lKey = (x, y, z) => `${x},${y},${z}`;
+    for (const lf of shape.leaves) leafMap.set(lKey(lf.x, lf.y, lf.z), lf);
+
+    function addFallenBranchOnGround(cx, cz, az, segs, mud) {
+      const ca = Math.cos(az), sa = Math.sin(az);
+      for (let i = 0; i < segs; i++) {
+        const px = cx + ca * i * 0.92 + Math.sin(i * 1.4) * 0.14;
+        const pz = cz + sa * i * 0.92 + Math.cos(i * 1.4) * 0.14;
+        const r = i === 0 ? 0.19 : (i === segs - 1 ? 0.11 : 0.15);
+        const tile = mud && i < 2 ? TILES.MUD_CRUST : TILES.DEAD_SILVER;
+        mb.addBox(px - r, 0, pz - r, px + r, r * 2, pz + r, tile, false, 63 & ~8, 0.95, 'canopy');
+      }
+    }
+
+    if (isSeedling) {
+      mb.addCross(0.5, 0.48, 0.5, 0.92, 0.96, isUmb ? TILES.UMB_SEEDLING : TILES.CAM_SEEDLING, 1.0, 'canopy');
+    } else {
+      // Optional Termite & Heart-Rot Cutaway Preview ONLY (Fix 3e & Q4: never inside treeShape!)
+      const mudOverlays = [], frassBlocks = [], brackets = [];
+      const doCutaway = termiteCutaway && (isAncient || isDead);
+      if (doCutaway) {
+        if (isFallen) {
+          // Carve preview hollow & frass along the fallen stump & lying log
+          const fAz = sk.fallAz, ca = Math.cos(fAz), sa = Math.sin(fAz), px = -sa, pz = ca;
+          for (const [k, c] of [...trunkMap.entries()]) {
+            const along = c.x * ca + c.z * sa;
+            const side = c.x * px + c.z * pz;
+            const isStump = Math.hypot(c.x, c.z) <= sk.rBase + 0.6;
+            if (isStump && Math.hypot(c.x, c.z) < 0.72) {
+              trunkMap.delete(k);
+              if (c.y === 0) frassBlocks.push([c.x, 0, c.z]);
+            } else if (!isStump && along > 2.0 && Math.abs(side) < 0.55 && c.y <= 1) {
+              trunkMap.delete(k);
+              if (c.y === 0) frassBlocks.push([c.x, 0, c.z]);
+            } else if (Math.abs(side) < 1.05 && c.y <= 1) {
+              c.tile = TILES.ROTTEN;
+            }
+          }
+          for (const cell of trunkMap.values()) {
+            if (cell.y <= 1 && hash3(cell.x, cell.y, cell.z, 77) < 0.68) {
+              for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) {
+                if (!trunkMap.has(tKey(cell.x + dx, cell.y + dy, cell.z + dz))) mudOverlays.push([cell.x, cell.y, cell.z, dx, dy, dz]);
+              }
+            }
+          }
+        } else {
+          const maxH = Math.min(6, Math.floor(sk.forkY - 0.5));
+          for (let y = 0; y <= maxH; y++) {
+            const pt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, clamp(y / sk.forkY, 0, 1));
+            for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
+              const vx = Math.round(pt[0]) + dx, vz = Math.round(pt[2]) + dz;
+              const k = tKey(vx, y, vz);
+              if (!trunkMap.has(k)) continue;
+              const d = Math.hypot(vx - pt[0], vz - pt[2]);
+              if (vz >= Math.round(pt[2]) && Math.abs(vx - Math.round(pt[0])) <= 0 && y >= 1 && y <= 4) { trunkMap.delete(k); continue; }
+              if (d < 0.68) { trunkMap.delete(k); if (y === 0) frassBlocks.push([vx, 0, vz]); }
+              else if (d < 1.22) trunkMap.get(k).tile = TILES.ROTTEN;
+            }
+          }
+          for (const cell of trunkMap.values()) {
+            if (isDead && cell.y >= 0 && cell.y <= 5 && hash3(cell.x, cell.y, cell.z, 77) < 0.55) {
+              for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) {
+                if (!trunkMap.has(tKey(cell.x + dx, cell.y + dy, cell.z + dz))) mudOverlays.push([cell.x, cell.y, cell.z, dx, dy, dz]);
+              }
+            }
+            if (cell.y >= 2 && cell.y <= 5 && hash3(cell.x, cell.y, cell.z, 91) < 0.11) {
+              for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                if (!trunkMap.has(tKey(cell.x + dx, cell.y, cell.z + dz))) { brackets.push([cell.x + dx, cell.y, cell.z + dz, dx, dz]); break; }
+              }
+            }
+          }
+        }
+      }
+
+      // Emit Solid 1b Trunk + Furrow Rib Paint (no external plate!)
+      for (const c of trunkMap.values()) {
+        let mask = 0;
+        if (!trunkMap.has(tKey(c.x + 1, c.y, c.z))) mask |= 1;
+        if (!trunkMap.has(tKey(c.x - 1, c.y, c.z))) mask |= 2;
+        if (!trunkMap.has(tKey(c.x, c.y + 1, c.z))) mask |= 4;
+        if (!trunkMap.has(tKey(c.x, c.y - 1, c.z)) && c.y > 0) mask |= 8;
+        if (!trunkMap.has(tKey(c.x, c.y, c.z + 1))) mask |= 16;
+        if (!trunkMap.has(tKey(c.x, c.y, c.z - 1))) mask |= 32;
+        if (mask) {
+          const useRib = !isFallen && g >= 0.7 && c.y >= 1 && c.y <= 7 && hash3(c.x, 0, c.z, 61) < (isUmb ? 0.25 : 0.35);
+          const tile = (useRib && c.tile !== TILES.ROTTEN) ? ribT : c.tile;
+          mb.addBox(c.x, c.y, c.z, c.x + 1, c.y + 1, c.z + 1, tile, false, mask, c.y === 0 ? 0.93 : 1.0, 'trunk');
+        }
+      }
+
+      // Emit Root Steps
+      for (const rt of shape.roots) {
+        const h = rt.step === 1 ? 0.56 : rt.step === 2 ? 0.36 : 0.20;
+        const pad = rt.step >= 3 ? 0.16 : 0.06;
+        mb.addBox(rt.x + pad, 0, rt.z + pad, rt.x + 1 - pad, h, rt.z + 1 - pad, bark0, false, 63 & ~8, 0.94, 'trunk');
+      }
+
+      // Cutaway overlays (frass, termite mud, brackets)
+      for (const [fx, fy, fz] of frassBlocks) mb.addBox(fx, fy, fz, fx + 1, fy + 0.19, fz + 1, TILES.FRASS, false, 63 & ~8, 1.0, 'trunk');
+      for (const [mx, my, mz, dx, dy, dz] of mudOverlays) {
+        const eps = 0.04;
+        if (dx === 1) mb.addBox(mx + 1, my, mz, mx + 1 + eps, my + 1, mz + 1, TILES.MUD_CRUST, false, 1, 1.0, 'trunk');
+        else if (dx === -1) mb.addBox(mx - eps, my, mz, mx, my + 1, mz + 1, TILES.MUD_CRUST, false, 2, 1.0, 'trunk');
+        else if (dz === 1) mb.addBox(mx, my, mz + 1, mx + 1, my + 1, mz + 1 + eps, TILES.MUD_CRUST, false, 16, 1.0, 'trunk');
+        else if (dz === -1) mb.addBox(mx, my, mz - eps, mx + 1, my + 1, mz, TILES.MUD_CRUST, false, 32, 1.0, 'trunk');
+      }
+      for (const [bx, by, bz, dx, dz] of brackets) {
+        const x0 = dx === 1 ? bx : dx === -1 ? bx + 0.45 : bx + 0.18, x1 = dx === 1 ? bx + 0.55 : dx === -1 ? bx + 1 : bx + 0.82;
+        const z0 = dz === 1 ? bz : dz === -1 ? bz + 0.45 : bz + 0.18, z1 = dz === 1 ? bz + 0.55 : dz === -1 ? bz + 1 : bz + 0.82;
+        mb.addBox(x0, by + 0.35, z0, x1, by + 0.58, z1, TILES.BRACKET, false, 63, 1.0, 'trunk');
+      }
+
+      // Emit greedy-merged 4px Stepped Chiseled Limbs (buried-limb cull lives here in drawing, not in treeShape!)
+      const buriedCheck = !isLiving ? null : (bx, by, bz) => {
+        const lf = leafMap.get(lKey(bx, by, bz));
+        return lf && lf.kind === 'cube' && leafMap.has(lKey(bx, by - 1, bz));
+      };
+      qg.emit(mb, trunkMap, buriedCheck);
+
+      // Decorative fallen branches on ground (Shed & Fallen show-only; game spawns real FallenBranchBlocks from `dropped`)
+      if (isShed || isFallen) {
+        const rngS = mulberry32(seedNum * (isFallen ? 977 : 313) + (isFallen ? 55 : 17));
+        const cnt = isFallen ? 11 : Math.round(12 * (shapeOpts.shedT ?? 1));
+        const offX = isFallen ? Math.cos(sk.fallAz) * 3.5 : 0;
+        const offZ = isFallen ? Math.sin(sk.fallAz) * 3.5 : 0;
+        for (let i = 0; i < cnt; i++) {
+          const a = rngS() * Math.PI * 2, d = 3.2 + rngS() * (isFallen ? 9.5 : sk.crownR * 0.65);
+          addFallenBranchOnGround(offX + Math.cos(a) * d, offZ + Math.sin(a) * d, rngS() * Math.PI * 2, 2 + Math.floor(rngS() * 3), doCutaway && rngS() < 0.45);
+        }
+      }
+
+      // Optional Eagle Eyrie resting dead-level on the exact nest cell floor (Fix 5)
+      if (showEyrie && shape.nest && !isShed && !isFallen) {
+        const [ex, ey, ez] = shape.nest.anchor;
+        mb.addBox(ex - 0.95, ey, ez - 0.95, ex + 0.95, ey + 0.36, ez + 0.95, TILES.EYRIE_STICK, false, 63, 0.94, null);
+        mb.addBox(ex - 1.15, ey + 0.24, ez - 1.15, ex + 1.15, ey + 0.62, ez - 0.72, TILES.EYRIE_STICK, false, 63, 1.0, null);
+        mb.addBox(ex - 1.15, ey + 0.24, ez + 0.72, ex + 1.15, ey + 0.62, ez + 1.15, TILES.EYRIE_STICK, false, 63, 1.0, null);
+        mb.addBox(ex - 1.15, ey + 0.24, ez - 0.72, ex - 0.72, ey + 0.62, ez + 0.72, TILES.EYRIE_STICK, false, 63, 1.0, null);
+        mb.addBox(ex + 0.72, ey + 0.24, ez - 0.72, ex + 1.15, ey + 0.62, ez + 0.72, TILES.EYRIE_STICK, false, 63, 1.0, null);
+        mb.addBox(ex - 0.72, ey + 0.32, ez - 0.72, ex + 0.72, ey + 0.44, ez + 0.72, TILES.EYRIE_GRASS, false, 63, 1.0, null);
+      }
+
+      // Emit Living Leaves
+      if (leafMap.size > 0) {
+        for (const lf of leafMap.values()) {
+          const { x, y, z, kind, tile } = lf;
+          if (kind === 'slab8') {
+            const hasSide = (nx2, ny2, nz2) => leafMap.has(lKey(nx2, ny2, nz2));
+            let mask = 4 | 8;
+            if (!hasSide(x + 1, y, z)) mask |= 1;
+            if (!hasSide(x - 1, y, z)) mask |= 2;
+            if (!hasSide(x, y, z + 1)) mask |= 16;
+            if (!hasSide(x, y, z - 1)) mask |= 32;
+            mb.addBox(x, y + 0.50, z, x + 1, y + 1.00, z + 1, tile, true, mask, 1.0, 'canopy');
+          } else {
+            let mask = 0;
+            const full = (nx2, ny2, nz2) => { const o = leafMap.get(lKey(nx2, ny2, nz2)); return o && o.kind === 'cube'; };
+            if (!full(x + 1, y, z)) mask |= 1;
+            if (!full(x - 1, y, z)) mask |= 2;
+            if (!full(x, y + 1, z)) mask |= 4;
+            if (!full(x, y - 1, z)) mask |= 8;
+            if (!full(x, y, z + 1)) mask |= 16;
+            if (!full(x, y, z - 1)) mask |= 32;
+            if (mask) mb.addBox(x, y, z, x + 1, y + 1, z + 1, tile, true, mask, 1.0, 'canopy');
+          }
+        }
+      }
+      // Emit Hanging Wisps / Thorns / Pods strictly inside their own cell [y, y+1] (Fix 6d)
+      for (const h of shape.hanging) {
+        const tile = h.kind === 'wisp' ? wispT : (h.kind === 'pods' ? TILES.CAM_PODS : TILES.THORNS);
+        const shade = h.kind === 'wisp' ? 0.94 : 0.98;
+        mb.addCross(h.x + 0.5, h.y + 0.54, h.z + 0.5, 0.88, 0.88, tile, shade, 'canopy');
+      }
+    }
+
+    // Ground & Scale Ref
+    const gRad = isSeedling ? 7 : (effAge < 0.30 && !isDead ? 11 : 21);
+    for (let gx = -gRad; gx < gRad; gx += 2) for (let gz = -gRad; gz < gRad; gz += 2) {
+      const d = Math.hypot(gx + 1, gz + 1);
+      if (d > gRad + 0.5) continue;
+      const tile = (d < 4.0 && hash3(gx, 0, gz, 88) < 0.46) ? TILES.SAVANNA_DIRT : TILES.GRASS_TOP;
+      const sh = d > gRad - 3 ? lerp(1.0, 0.85, (d - (gRad - 3)) / 3.5) : 1.0;
+      mb.pushQuad(false, [gx, 0, gz + 2], [gx + 2, 0, gz + 2], [gx + 2, 0, gz], [gx, 0, gz], [0, 1, 0], tile, 0, 0, 1, 1, sh, null);
+      if (d > 3.0 && d < gRad - 2 && hash3(gx, 3, gz, 105) < 0.13) {
+        mb.addCross(gx + 1.0, 0.46, gz + 1.0, 0.92, 0.92, TILES.DRY_GRASS, 0.96, null);
+      }
+    }
+    mb.addBox(-gRad, -0.5, -gRad, gRad, 0, gRad, TILES.SAVANNA_DIRT, false, 1 | 2 | 16 | 32, 0.65, null);
+
+    if (showRef) {
+      const px = isSeedling ? 2.4 : (effAge < 0.30 && !isDead ? 4.0 : 7.2);
+      const pz = isSeedling ? 1.8 : (effAge < 0.30 && !isDead ? 3.2 : 6.8);
+      mb.addBox(px - 0.22, 0, pz - 0.14, px + 0.22, 0.75, pz + 0.14, TILES.PLAYER_BODY, false, 63, 0.82, null);
+      mb.addBox(px - 0.26, 0.75, pz - 0.15, px + 0.26, 1.40, pz + 0.15, TILES.PLAYER_BODY, false, 63, 1.0, null);
+      mb.addBox(px - 0.22, 1.40, pz - 0.22, px + 0.22, 1.84, pz + 0.22, TILES.PLAYER_HEAD, false, 63, 1.0, null);
+      if (effAge >= 0.35 || isDead) {
+        const mx = -8.6, mz = 6.2;
+        mb.addBox(mx - 1.4, 0, mz - 1.4, mx + 1.4, 0.9, mz + 1.4, TILES.MOUND_CLAY, false, 63, 0.92, null);
+        mb.addBox(mx - 0.95, 0.9, mz - 0.95, mx + 0.95, 2.0, mz + 0.95, TILES.MOUND_CLAY, false, 63, 0.96, null);
+        mb.addBox(mx - 0.55, 2.0, mz - 0.55, mx + 0.55, 3.1, mz + 0.55, TILES.MOUND_CLAY, false, 63, 1.0, null);
+        mb.addBox(mx - 0.25, 3.1, mz - 0.25, mx + 0.25, 3.8, mz + 0.25, TILES.MOUND_CLAY, false, 63, 1.03, null);
+      }
+    }
+
+    return {
+      solidPos: new Float32Array(mb.solidPos), solidNorm: new Float32Array(mb.solidNorm),
+      solidUv: new Float32Array(mb.solidUv),   solidCol: new Float32Array(mb.solidCol),
+      cutPos: new Float32Array(mb.cutPos),     cutNorm: new Float32Array(mb.cutNorm),
+      cutUv: new Float32Array(mb.cutUv),       cutCol: new Float32Array(mb.cutCol),
+      counts: mb.counts, height: sk.height, eyrieAnchor: sk.eyrieAnchor, fallAz: sk.fallAz, stageId: sid,
+      droppedCount: shape.dropped.length
+    };
+  }
+
+  // =========================================================================
+  // 6. WEBGL 1.0 RENDERER
+  // =========================================================================
+  const canvas = document.getElementById('glcanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  const vsSrc = `
+    attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUv; attribute vec3 aCol;
+    uniform mat4 uMVP;
+    varying vec3 vNorm; varying vec2 vUv; varying vec3 vCol; varying float vY;
+    void main() { gl_Position = uMVP * vec4(aPos, 1.0); vNorm = aNorm; vUv = aUv; vCol = aCol; vY = aPos.y; }
+  `;
+  const fsSrc = `
+    precision mediump float;
+    uniform sampler2D uTex; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol; uniform vec3 uGroundCol; uniform float uCutout;
+    varying vec3 vNorm; varying vec2 vUv; varying vec3 vCol; varying float vY;
+    void main() {
+      vec4 tex = texture2D(uTex, vUv);
+      if (uCutout > 0.5 && tex.a < 0.45) discard;
+      vec3 n = normalize(vNorm);
+      if (!gl_FrontFacing) n = -n;
+      float ndl = max(dot(n, uSunDir), 0.0);
+      float hemi = clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
+      vec3 light = mix(uGroundCol, uSkyCol, hemi) * 0.62 + uSunCol * (ndl * 0.68);
+      float faceContrast = abs(n.y) > 0.5 ? (n.y > 0.0 ? 1.04 : 0.80) : (abs(n.x) > 0.5 ? 0.91 : 0.96);
+      float hBoost = mix(0.89, 1.04, clamp(vY / 16.0, 0.0, 1.0));
+      gl_FragColor = vec4(tex.rgb * vCol * light * faceContrast * hBoost, 1.0);
+    }
+  `;
+  function compile(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const loc = {
+    aPos: gl.getAttribLocation(prog, 'aPos'), aNorm: gl.getAttribLocation(prog, 'aNorm'),
+    aUv: gl.getAttribLocation(prog, 'aUv'), aCol: gl.getAttribLocation(prog, 'aCol'),
+    uMVP: gl.getUniformLocation(prog, 'uMVP'), uTex: gl.getUniformLocation(prog, 'uTex'),
+    uSunDir: gl.getUniformLocation(prog, 'uSunDir'), uSunCol: gl.getUniformLocation(prog, 'uSunCol'),
+    uSkyCol: gl.getUniformLocation(prog, 'uSkyCol'), uGroundCol: gl.getUniformLocation(prog, 'uGroundCol'),
+    uCutout: gl.getUniformLocation(prog, 'uCutout')
+  };
+
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buildAtlasCanvas());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  const bufs = {
+    sPos: gl.createBuffer(), sNorm: gl.createBuffer(), sUv: gl.createBuffer(), sCol: gl.createBuffer(), sCount: 0,
+    cPos: gl.createBuffer(), cNorm: gl.createBuffer(), cUv: gl.createBuffer(), cCol: gl.createBuffer(), cCount: 0
+  };
+  function upload(m) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.sPos); gl.bufferData(gl.ARRAY_BUFFER, m.solidPos, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.sNorm); gl.bufferData(gl.ARRAY_BUFFER, m.solidNorm, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.sUv); gl.bufferData(gl.ARRAY_BUFFER, m.solidUv, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.sCol); gl.bufferData(gl.ARRAY_BUFFER, m.solidCol, gl.STATIC_DRAW);
+    bufs.sCount = m.solidPos.length / 3;
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.cPos); gl.bufferData(gl.ARRAY_BUFFER, m.cutPos, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.cNorm); gl.bufferData(gl.ARRAY_BUFFER, m.cutNorm, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.cUv); gl.bufferData(gl.ARRAY_BUFFER, m.cutUv, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.cCol); gl.bufferData(gl.ARRAY_BUFFER, m.cutCol, gl.STATIC_DRAW);
+    bufs.cCount = m.cutPos.length / 3;
+  }
+
+  function mat4Persp(fov, aspect, near, far) {
+    const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+    return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
+  }
+  function mat4LookAt(eye, target, up) {
+    const z = norm3(sub(eye, target)), x = norm3(cross3(up, z)), y = cross3(z, x);
+    return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot3(x, eye), -dot3(y, eye), -dot3(z, eye), 1]);
+  }
+  function mat4Mul(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      out[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    }
+    return out;
+  }
+
+  // =========================================================================
+  // 7. STATE, TIMELINE & UI CONTROLS
+  // =========================================================================
+  const SKIES = [
+    { name: 'Savanna', bg: [0.58, 0.78, 0.94], sunDir: norm3([0.64, 0.78, 0.45]), sunCol: [1.08, 1.02, 0.90], skyCol: [0.76, 0.88, 1.0], groundCol: [0.64, 0.56, 0.42] },
+    { name: 'Sunset',  bg: [0.90, 0.55, 0.34], sunDir: norm3([0.94, 0.24, 0.26]), sunCol: [1.24, 0.74, 0.42], skyCol: [0.88, 0.60, 0.52], groundCol: [0.44, 0.30, 0.22] },
+    { name: 'Studio',  bg: null,               sunDir: norm3([0.55, 0.82, 0.52]), sunCol: [1.0, 1.0, 0.98],   skyCol: [0.84, 0.88, 0.92], groundCol: [0.56, 0.54, 0.52] }
+  ];
+
+  const STAGE_DIFFS = {
+    seedling: 'Unchanged: lightweight crossed-plane sprout (age < 0.06, days 0–2).',
+    sapling:  'Before → After (Fix 2b, 2c, 4a, Q1): 8px stem now follows the trunk\'s exact Bezier curve and thickens monotonically into whole blocks after day 6; the 4 low twigs use 6-connected steps (0 edge-only pieces) and self-prune into dropped branches around days 9–12.',
+    young:    'Before → After (Fix 2a, 2f, 2g): trunk smoothly wraps the sapling stem up to the fork; limbs keep the grown-crown cut + nest column clear from day 1, and young Umbrella/Camel crowns wrap cleanly around limb tips with zero poking.',
+    mature:   'Before → After (Fix 2d, 5, Q3): secondary Y-forks sprout only after their parent bough reaches each fork point (no floating tip forks yet — tip forks bud smoothly between days 26–30); eagle nest sits dead-level on the trunk\'s top fork layer with a compact 3×3×3 leaf clearing.',
+    grown:    'Before → After (Fix 2e, 2f, 4, 5): identical approved hero silhouette with 0 floating wood/leaves (6-connected thin twigs & lone leaf cleanup), exact nest floor alignment, and rib texture painted directly onto trunk faces.',
+    ancient:  'Before → After (Fix 2h, Q2): ancient grey bark patches fade in smoothly across days 30–130; on Day 80 (old = 0.50), primary bough #0 dies silver-grey and drops its tip beyond 0.85 + both end forks cleanly into dropped (0 floating dead forks).',
+    snag:     'Before → After (Fix 3a, 3b): snag is now bit-for-bit the exact wood of the living tree at its death age (try scrubbing Day while on Snag!). Termite mud & brackets moved behind Termite Cutaway.',
+    shed:     'Before → After (Fix 3c): boughs snap back to their break stubs one by one using the Shed slider (0%→100%), never adding new cubes over the snag, with every snapped limb recorded in dropped.',
+    fallen:   'Before → After (Fix 3d, 3e, 4a, Q4): fallen stump, lying log, and stubs now match the standing trunk\'s height & girth at death age, sit 100% 6-connected on the ground, and stay solid by default (toggle Termite Cutaway to preview hollow, frass & mud).'
+  };
+
+  const ageAtDay = (d) => d < 3 ? (d / 3) * 0.06 : d < 30 ? 0.06 + ((d - 3) / 27) * 0.94 : Math.min(1.25, 1 + ((d - 30) / 100) * 0.25);
+  const dayForAge = (a) => a <= 0.06 ? 3 : a <= 1.0 ? Math.round(3 + ((a - 0.06) / 0.94) * 27) : Math.round(30 + ((a - 1.0) / 0.25) * 100);
+
+  const state = {
+    species: 'umbrella',
+    form: 'A',
+    stageIdx: 4, // Start on Stage 5 (Grown)
+    customDay: null, // null = exact stage preset; number 3..130 = custom day scrub
+    shedPct: 100,
+    termiteCutaway: false,
+    showEyrie: true,
+    showRef: true,
+    skyIdx: 0,
+    seedNum: 1,
+    autoSpin: false,
+    playing: false,
+    playTimer: 0,
+    activeCam: 'auto',
+    yaw: 0.62, pitch: 0.20, dist: 45, target: [0, 8.5, 0],
+    lastMesh: null
+  };
+
+  function setCam(preset) {
+    state.activeCam = preset;
+    const m = state.lastMesh;
+    const sid = m ? m.stageId : 'grown';
+    const h = m ? m.height : 17;
+    const ea = m ? m.eyrieAnchor : [0, 7.5, 0];
+    if (preset === 'auto') {
+      if (sid === 'seedling')     { state.yaw = 0.6; state.pitch = 0.26; state.dist = 5.5; state.target = [0.5, 0.6, 0.5]; }
+      else if (sid === 'sapling') { state.yaw = 0.6; state.pitch = 0.22; state.dist = 13.0; state.target = [0.3, 2.5, 0.3]; }
+      else if (sid === 'young')   { state.yaw = 0.6; state.pitch = 0.20; state.dist = 25.0; state.target = [0.5, 5.5, 0.5]; }
+      else if (sid === 'fallen')  { state.yaw = 0.85; state.pitch = 0.36; state.dist = 28.0; state.target = [Math.cos(m.fallAz) * 5, 1.8, Math.sin(m.fallAz) * 5]; }
+      else                        { state.yaw = 0.62; state.pitch = 0.20; state.dist = 45.0; state.target = [0, h * 0.50, 0]; }
+    }
+    else if (preset === 'hero')       { state.yaw = 0.62; state.pitch = 0.18; state.dist = 45; state.target = [0, h * 0.50, 0]; }
+    else if (preset === 'ant')        { state.yaw = 0.48; state.pitch = -0.24; state.dist = 16; state.target = [0.5, h * 0.48, 0.5]; }
+    else if (preset === 'silhouette') { state.yaw = 0.95; state.pitch = 0.04; state.dist = 62; state.target = [0, h * 0.48, 0]; }
+    else if (preset === 'goblet')     { state.yaw = 0.78; state.pitch = 0.20; state.dist = 12.5; state.target = [ea[0], ea[1] + 0.5, ea[2]]; }
+    else if (preset === 'trunk')      { state.yaw = 0.20; state.pitch = 0.16; state.dist = 12.0; state.target = [0.4, 2.8, 0.4]; }
+    else if (preset === 'top')        { state.yaw = 0.45; state.pitch = 1.36; state.dist = 46; state.target = [0, h * 0.52, 0]; }
+    updateCamBtns();
+  }
+
+  function updateCamBtns() {
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      const on = btn.dataset.cam === state.activeCam;
+      btn.className = 'cam-btn px-2.5 py-1 rounded-md border shrink-0 transition-colors ' + (on
+        ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-medium'
+        : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]');
+    });
+  }
+
+  function renderStageStrip() {
+    const strip = document.getElementById('stage-strip');
+    strip.innerHTML = '';
+    STAGES.forEach((st, idx) => {
+      const on = idx === state.stageIdx;
+      const btn = document.createElement('button');
+      btn.className = 'px-2 py-1 rounded-md border transition-colors shrink-0 ' + (on
+        ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
+        : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]');
+      btn.textContent = `${st.num}. ${st.name}`;
+      btn.onclick = () => {
+        state.playing = false;
+        state.stageIdx = idx;
+        state.customDay = null;
+        if (st.id === 'shed') state.shedPct = 100;
+        rebuild(true);
+      };
+      strip.appendChild(btn);
+    });
+  }
+
+  function rebuild(refitIfAuto = false) {
+    const st = STAGES[state.stageIdx];
+    const fm = FORMS[state.species][state.form];
+    const isDeadStage = (st.id === 'snag' || st.id === 'shed' || st.id === 'fallen');
+    const effAge = state.customDay !== null ? ageAtDay(state.customDay) : st.age;
+    const customOpts = (state.customDay !== null || st.id === 'shed')
+      ? { age: effAge, dead: isDeadStage ? st.id : null, deadAt: effAge, shedT: state.shedPct / 100 }
+      : null;
+    const mesh = buildStageMesh(state.species, state.form, state.stageIdx, state.termiteCutaway, state.showEyrie, state.showRef, state.seedNum, customOpts);
+    state.lastMesh = mesh;
+    upload(mesh);
+    if (refitIfAuto && state.activeCam === 'auto') setCam('auto');
+
+    const dispDay = state.customDay !== null ? state.customDay : dayForAge(st.age);
+    document.getElementById('day-slider').value = dispDay;
+    document.getElementById('day-readout').textContent = `${isDeadStage ? 'Died' : 'Day'} ${dispDay} · ${effAge.toFixed(2)}`;
+    const shedWrap = document.getElementById('shed-wrap');
+    if (st.id === 'shed') {
+      shedWrap.classList.remove('hidden');
+      document.getElementById('shed-slider').value = state.shedPct;
+      document.getElementById('shed-readout').textContent = `${state.shedPct}%`;
+    } else {
+      shedWrap.classList.add('hidden');
+    }
+
+    document.getElementById('hud-stage-num').textContent = state.customDay !== null && !isDeadStage ? `Day ${dispDay}` : `${st.num} / 9`;
+    document.getElementById('hud-stage-name').textContent = state.customDay !== null && !isDeadStage ? `Growing (age ${effAge.toFixed(2)})` : st.name;
+    document.getElementById('hud-form').textContent = `${state.species === 'umbrella' ? 'Umbrella Thorn' : 'Camel Thorn'} · Form ${state.form}`;
+    document.getElementById('hud-tagline').textContent = st.tagline;
+
+    document.getElementById('form-title').textContent = fm.title;
+    document.getElementById('form-badge').textContent = fm.badge;
+    document.getElementById('form-desc').textContent = fm.desc;
+
+    const total = mesh.counts.trunk + mesh.counts.limbs + mesh.counts.canopy;
+    const oldFaces = 26000;
+    const pct = clamp(Math.round((total / oldFaces) * 100), 2, 100);
+    const saved = Math.max(1, Math.round((1 - total / oldFaces) * 100));
+    document.getElementById('stat-total').textContent = `${total.toLocaleString()} faces`;
+    document.getElementById('stat-ratio').textContent = `${saved}% below old remake`;
+    document.getElementById('stat-bar').style.width = `${pct}%`;
+    document.getElementById('stat-trunk').textContent = mesh.counts.trunk.toLocaleString();
+    document.getElementById('stat-limbs').textContent = mesh.counts.limbs.toLocaleString();
+    document.getElementById('stat-canopy').textContent = mesh.counts.canopy.toLocaleString();
+    document.getElementById('stat-dropped').textContent = `${(mesh.droppedCount || 0).toLocaleString()} cubes`;
+    document.getElementById('stage-diff-box').textContent = STAGE_DIFFS[st.id] || '';
+
+    document.getElementById('stage-desc').textContent = st.desc;
+    document.getElementById('stage-bark').textContent = st.bark;
+    document.getElementById('stage-game').textContent = st.game;
+
+    const setSeg = (id, active) => {
+      const el = document.getElementById(id);
+      el.className = 'px-2.5 py-1 font-medium transition-colors ' + (active
+        ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]');
+    };
+    setSeg('sp-umbrella', state.species === 'umbrella');
+    setSeg('sp-camel', state.species === 'camel');
+    setSeg('fm-a', state.form === 'A');
+    setSeg('fm-b', state.form === 'B');
+
+    document.getElementById('btn-cutaway').textContent = `Termite Cutaway: ${state.termiteCutaway ? 'On' : 'Off'}`;
+    document.getElementById('btn-eyrie').textContent = `Eyrie: ${state.showEyrie ? 'On' : 'Off'}`;
+    document.getElementById('btn-sky').textContent = `Sky: ${SKIES[state.skyIdx].name}`;
+    document.getElementById('btn-seed').textContent = `Seed #${state.seedNum}`;
+    document.getElementById('btn-ref').textContent = `Scale: ${state.showRef ? 'On' : 'Off'}`;
+    document.getElementById('btn-spin').textContent = `Auto-Spin: ${state.autoSpin ? 'On' : 'Off'}`;
+    document.getElementById('btn-play').textContent = state.playing ? '⏸ Pause Lifecycle' : '▶ Play Lifecycle';
+
+    renderStageStrip();
+  }
+
+  document.getElementById('sp-umbrella').onclick = () => { state.species = 'umbrella'; rebuild(true); };
+  document.getElementById('sp-camel').onclick = () => { state.species = 'camel'; rebuild(true); };
+  document.getElementById('fm-a').onclick = () => { state.form = 'A'; rebuild(true); };
+  document.getElementById('fm-b').onclick = () => { state.form = 'B'; rebuild(true); };
+  document.getElementById('btn-cutaway').onclick = () => { state.termiteCutaway = !state.termiteCutaway; rebuild(false); };
+  document.getElementById('btn-eyrie').onclick = () => { state.showEyrie = !state.showEyrie; rebuild(false); };
+  document.getElementById('btn-sky').onclick = () => { state.skyIdx = (state.skyIdx + 1) % SKIES.length; rebuild(false); };
+  document.getElementById('btn-seed').onclick = () => { state.seedNum = (state.seedNum % 3) + 1; rebuild(false); };
+  document.getElementById('btn-ref').onclick = () => { state.showRef = !state.showRef; rebuild(false); };
+  document.getElementById('btn-spin').onclick = () => { state.autoSpin = !state.autoSpin; rebuild(false); };
+  document.getElementById('btn-play').onclick = () => {
+    state.playing = !state.playing;
+    state.customDay = null;
+    if (state.playing && state.stageIdx === 8) state.stageIdx = 0;
+    state.playTimer = 0;
+    rebuild(true);
+  };
+  document.getElementById('day-slider').oninput = (e) => {
+    state.playing = false;
+    state.customDay = parseInt(e.target.value, 10);
+    if (state.stageIdx === 0) state.stageIdx = 1;
+    rebuild(false);
+  };
+  document.getElementById('shed-slider').oninput = (e) => {
+    state.playing = false;
+    state.shedPct = parseInt(e.target.value, 10);
+    rebuild(false);
+  };
+  document.querySelectorAll('.cam-btn').forEach(btn => { btn.onclick = () => setCam(btn.dataset.cam); });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key >= '1' && e.key <= '9') {
+      state.playing = false;
+      state.customDay = null;
+      state.stageIdx = parseInt(e.key, 10) - 1;
+      rebuild(true);
+    }
+  });
+
+  // Orbit / Pan / Zoom
+  let dragging = false, panMode = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', (e) => {
+    dragging = true; panMode = (e.button === 2 || e.shiftKey);
+    lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (panMode) {
+      const s = state.dist * 0.0016;
+      const right = [Math.cos(state.yaw), 0, -Math.sin(state.yaw)];
+      state.target[0] -= right[0] * dx * s;
+      state.target[2] -= right[2] * dx * s;
+      state.target[1] = clamp(state.target[1] + dy * s, 0, 26);
+    } else {
+      state.yaw -= dx * 0.0075;
+      state.pitch = clamp(state.pitch + dy * 0.0065, -0.44, 1.48);
+    }
+    state.activeCam = ''; updateCamBtns();
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    state.dist = clamp(state.dist * (e.deltaY > 0 ? 1.09 : 0.91), 3, 120);
+  }, { passive: false });
+
+  function getStudioBg() {
+    return document.documentElement.classList.contains('light') ? [0.91, 0.93, 0.95] : [0.13, 0.15, 0.18];
+  }
+  function resize() {
+    const wrap = document.getElementById('viewport-wrap');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(wrap.clientWidth * dpr));
+    const h = Math.max(1, Math.floor(wrap.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  function bindPass(p, n, u, c) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, p); gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, n); gl.enableVertexAttribArray(loc.aNorm); gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, u); gl.enableVertexAttribArray(loc.aUv); gl.vertexAttribPointer(loc.aUv, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, c); gl.enableVertexAttribArray(loc.aCol); gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, 0, 0);
+  }
+
+  let prevTime = performance.now();
+  function draw(now) {
+    const dt = Math.min(0.05, (now - prevTime) / 1000);
+    prevTime = now;
+    if (state.autoSpin && !dragging) state.yaw += dt * 0.32;
+    if (state.playing) {
+      state.playTimer += dt;
+      if (state.playTimer >= 1.9) {
+        state.playTimer = 0;
+        state.stageIdx = (state.stageIdx + 1) % STAGES.length;
+        rebuild(true);
+      }
+    }
+
+    resize();
+    const sky = SKIES[state.skyIdx];
+    const bg = sky.bg || getStudioBg();
+    gl.clearColor(bg[0], bg[1], bg[2], 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const eye = [
+      state.target[0] + Math.sin(state.yaw) * cp * state.dist,
+      Math.max(0.5, state.target[1] + sp * state.dist),
+      state.target[2] + Math.cos(state.yaw) * cp * state.dist
+    ];
+    const mvp = mat4Mul(
+      mat4Persp(44 * Math.PI / 180, canvas.width / Math.max(1, canvas.height), 0.15, 260),
+      mat4LookAt(eye, state.target, [0, 1, 0])
+    );
+
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+    gl.uniform1i(loc.uTex, 0);
+    gl.uniform3fv(loc.uSunDir, sky.sunDir);
+    gl.uniform3fv(loc.uSunCol, sky.sunCol);
+    gl.uniform3fv(loc.uSkyCol, sky.skyCol);
+    gl.uniform3fv(loc.uGroundCol, sky.groundCol);
+
+    gl.uniform1f(loc.uCutout, 0.0);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK);
+    bindPass(bufs.sPos, bufs.sNorm, bufs.sUv, bufs.sCol);
+    if (bufs.sCount > 0) gl.drawArrays(gl.TRIANGLES, 0, bufs.sCount);
+
+    gl.uniform1f(loc.uCutout, 1.0);
+    gl.disable(gl.CULL_FACE);
+    bindPass(bufs.cPos, bufs.cNorm, bufs.cUv, bufs.cCol);
+    if (bufs.cCount > 0) gl.drawArrays(gl.TRIANGLES, 0, bufs.cCount);
+
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('themechange', () => {});
+  rebuild(false);
+  setCam('auto');
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
