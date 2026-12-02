@@ -1,0 +1,13 @@
+{
+ "note": "Stage 5 v11: Master Rethink \u2014 fierce wide baboon head, almond eyes, bulkier body, furry limbs & 21-clip animation suite",
+ "date": "2026-12-01",
+ "boxes": 365,
+ "numbers": {
+  "MANE_BULK": 1.0,
+  "MUZZLE_LEN": 1.0,
+  "MUZZLE_PITCH": 44.0,
+  "BACK_SLOPE": 1.0,
+  "LEG_LEN": 1.0,
+  "TAIL_ARCH": 1.0
+ }
+}

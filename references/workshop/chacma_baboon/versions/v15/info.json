@@ -1,0 +1,13 @@
+{
+ "note": "Stage 5 v15: Golden Savanna Coat + Tarantula-Style 10-Seg/8-Seg Tangent-Continuous Curved Baboon Saber Fangs",
+ "date": "2026-12-01",
+ "boxes": 264,
+ "numbers": {
+  "MANE_BULK": 1.0,
+  "MUZZLE_LEN": 1.0,
+  "MUZZLE_PITCH": 44.0,
+  "BACK_SLOPE": 1.0,
+  "LEG_LEN": 1.0,
+  "TAIL_ARCH": 1.0
+ }
+}

@@ -1,0 +1,364 @@
+{
+ "model": "chacma_baboon",
+ "about": "Chacma Baboon (Papio ursinus) adult male body plan \u2014 first monkey & first primate (1.25b tall x 1.87b long at MODEL_SCALE=0.50 -> px=0.03125 blocks/px). Read by tools/clip_check.py, tools/body_plan.py, and the game.",
+ "family": "upright_four_legs",
+ "root": "root",
+ "forebody": "chest",
+ "head": {
+  "bone": "head",
+  "jaws": [
+   "jaw"
+  ]
+ },
+ "chain": [
+  "head",
+  "neck",
+  "chest",
+  "waist",
+  "hips",
+  "tail_1",
+  "tail_2",
+  "tail_3",
+  "tail_4",
+  "tail_5"
+ ],
+ "legs": {
+  "l1": [
+   "arm_l_upper",
+   "arm_l_fore",
+   "arm_l_hand"
+  ],
+  "r1": [
+   "arm_r_upper",
+   "arm_r_fore",
+   "arm_r_hand"
+  ],
+  "l2": [
+   "leg_l_thigh",
+   "leg_l_shin",
+   "leg_l_foot"
+  ],
+  "r2": [
+   "leg_r_thigh",
+   "leg_r_shin",
+   "leg_r_foot"
+  ]
+ },
+ "bones": {
+  "root": "root",
+  "hips": "hips",
+  "waist": "waist",
+  "chest": "chest",
+  "neck": "neck",
+  "head": "head",
+  "mouth_anchor": "mouth_anchor",
+  "brow_l": "brow_l",
+  "lid_l": "lid_l",
+  "pupil_l": "pupil_l",
+  "ear_l": "ear_l",
+  "brow_r": "brow_r",
+  "lid_r": "lid_r",
+  "pupil_r": "pupil_r",
+  "ear_r": "ear_r",
+  "jaw": "jaw",
+  "tongue": "tongue",
+  "tail_1": "tail_1",
+  "tail_2": "tail_2",
+  "tail_3": "tail_3",
+  "tail_4": "tail_4",
+  "tail_5": "tail_5",
+  "clavicle_l": "clavicle_l",
+  "arm_l_upper": "arm_l_upper",
+  "arm_l_fore": "arm_l_fore",
+  "arm_l_wrist_roll": "arm_l_wrist_roll",
+  "arm_l_hand": "arm_l_hand",
+  "arm_l_thumb": "arm_l_thumb",
+  "arm_l_fingers": "arm_l_fingers",
+  "food_socket_l": "food_socket_l",
+  "clavicle_r": "clavicle_r",
+  "arm_r_upper": "arm_r_upper",
+  "arm_r_fore": "arm_r_fore",
+  "arm_r_wrist_roll": "arm_r_wrist_roll",
+  "arm_r_hand": "arm_r_hand",
+  "arm_r_thumb": "arm_r_thumb",
+  "arm_r_fingers": "arm_r_fingers",
+  "food_socket_r": "food_socket_r",
+  "leg_l_thigh": "leg_l_thigh",
+  "leg_l_shin": "leg_l_shin",
+  "leg_l_foot": "leg_l_foot",
+  "leg_r_thigh": "leg_r_thigh",
+  "leg_r_shin": "leg_r_shin",
+  "leg_r_foot": "leg_r_foot"
+ },
+ "checks": {
+  "px": 0.03125,
+  "blend": 4,
+  "feet_parts": [
+   "hand",
+   "fingers",
+   "thumb",
+   "foot"
+  ],
+  "feet_free": [
+   "walk",
+   "run",
+   "sit_down",
+   "sit",
+   "sit_up",
+   "eat_hand",
+   "sit_groom",
+   "sleep",
+   "forage",
+   "mood_curious",
+   "mood_angry",
+   "bite_swipe",
+   "hit_recoil",
+   "death",
+   "step_up_1000",
+   "step_down_1000"
+  ],
+  "tuck_ok": [
+   "run",
+   "sit_down",
+   "sit",
+   "sit_up",
+   "eat_hand",
+   "sit_groom",
+   "sleep",
+   "forage",
+   "threat_display",
+   "drink",
+   "bite_swipe",
+   "hit_recoil",
+   "death",
+   "step_up_1000",
+   "step_down_1000"
+  ],
+  "feet_up_ok": {
+   "sit_down": [
+    "l1",
+    "r1"
+   ],
+   "sit": [
+    "l1",
+    "r1"
+   ],
+   "sit_up": [
+    "l1",
+    "r1"
+   ],
+   "forage": [
+    "r1"
+   ],
+   "eat_hand": [
+    "l1",
+    "r1"
+   ],
+   "sit_groom": [
+    "l1",
+    "r1"
+   ],
+   "sleep": [
+    "l1",
+    "r1"
+   ],
+   "mood_curious": [
+    "r1"
+   ],
+   "mood_angry": [
+    "l1"
+   ],
+   "bite_swipe": [
+    "r1"
+   ],
+   "hit_recoil": [
+    "l1",
+    "r1"
+   ],
+   "death": "*"
+  },
+  "body_bones": [
+   "chest",
+   "waist",
+   "hips"
+  ],
+  "jaw": {
+   "bone": "jaw",
+   "flag_below": -2.0
+  },
+  "walks": {
+   "walk": 25.882,
+   "run": 87.662
+  },
+  "switches": [
+   [
+    "idle",
+    "walk"
+   ],
+   [
+    "walk",
+    "idle"
+   ],
+   [
+    "walk",
+    "run"
+   ],
+   [
+    "run",
+    "walk"
+   ],
+   [
+    "idle",
+    "sit_down"
+   ],
+   [
+    "sit_down",
+    "sit"
+   ],
+   [
+    "sit",
+    "sit_up"
+   ],
+   [
+    "sit_up",
+    "idle"
+   ],
+   [
+    "sit",
+    "eat_hand"
+   ],
+   [
+    "eat_hand",
+    "sit"
+   ],
+   [
+    "sit",
+    "sit_groom"
+   ],
+   [
+    "sit_groom",
+    "sit"
+   ],
+   [
+    "sit",
+    "sleep"
+   ],
+   [
+    "sleep",
+    "sit"
+   ],
+   [
+    "idle",
+    "forage"
+   ],
+   [
+    "forage",
+    "idle"
+   ],
+   [
+    "idle",
+    "threat_display"
+   ],
+   [
+    "threat_display",
+    "idle"
+   ],
+   [
+    "idle",
+    "alert_bark"
+   ],
+   [
+    "alert_bark",
+    "idle"
+   ],
+   [
+    "idle",
+    "lip_smack"
+   ],
+   [
+    "lip_smack",
+    "idle"
+   ],
+   [
+    "idle",
+    "mood_curious"
+   ],
+   [
+    "mood_curious",
+    "idle"
+   ],
+   [
+    "idle",
+    "mood_angry"
+   ],
+   [
+    "mood_angry",
+    "idle"
+   ],
+   [
+    "idle",
+    "bite_swipe"
+   ],
+   [
+    "bite_swipe",
+    "idle"
+   ],
+   [
+    "run",
+    "bite_swipe"
+   ],
+   [
+    "idle",
+    "hit_recoil"
+   ],
+   [
+    "hit_recoil",
+    "idle"
+   ],
+   [
+    "idle",
+    "drink"
+   ],
+   [
+    "drink",
+    "idle"
+   ],
+   [
+    "idle",
+    "death"
+   ],
+   [
+    "walk",
+    "step_up_1000"
+   ],
+   [
+    "step_up_1000",
+    "walk"
+   ],
+   [
+    "idle",
+    "step_up_1000"
+   ],
+   [
+    "step_up_1000",
+    "idle"
+   ],
+   [
+    "walk",
+    "step_down_1000"
+   ],
+   [
+    "step_down_1000",
+    "walk"
+   ],
+   [
+    "idle",
+    "step_down_1000"
+   ],
+   [
+    "step_down_1000",
+    "idle"
+   ]
+  ]
+ }
+}
