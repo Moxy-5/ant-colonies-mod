@@ -37,14 +37,23 @@ hiding the sides they share. Reviewed and measured 2026-12-01 with a new check t
   (camel) of today's dead wood (snag 118 to 130 and 162 to 175 blocks against 1,090 to 1,470 and 895 to 1,010; fallen
   84 to 98 and 106 to 119 against 610 to 930 and 420 to 510); and hollows, as the umbrella trunk is 4 to 6 blocks a
   layer above its foot where `TreeShapes.hollowOut` wants 9 and a radius of 1.9.
+- **The user's answers (2026-12-01, "I just want them in game first and lets just turn off the hollowing for now"):**
+  termite food waits till the user has seen the new trees in the game (till then a dead block feeds as today's does,
+  per block); **hollows are off for the new acacias for now** (no termite or heart-rot hollow carved in them; the
+  rest of heart rot and termite feeding as today). Neon's page fixes are in (2026-12-01, `neon/studio` `1cc18c19`, taken
+  onto `claude/acacia-port`): the check passes 12 of 12 trees on fixes 1 to 5, every game day. Neon also repainted
+  today's four heart-rot marks (`*_wood_spores`, `*_wood_wound`) to sit on V2's bark; kept (my pick: today's trees
+  are being replaced; till then their rot patches are a little darker).
 
 **The steps for V2** (they replace "Steps" below; the old step numbers in brackets):
-1. *(old 1, done)* The first remake's reference and checks (`claude/acacia-step1`); **for V2 done 2026-12-01**
+1. *(old 1, done)* The first remake's reference and checks (`claude/acacia-step1`; its tools and its 5.1 MB reference
+   removed 2026-12-01, kept in git on that branch; `tools/acacia_reference/MathCheck.java` stays); **for V2 done 2026-12-01**
    (`claude/acacia-v2`): `tools/acacia_reference/v2/` (`harness.js`, `check.js`), the page kept in
    `references/workshop/acacias/`, Neon's card.
 2. **Neon's page fixes** (the card). Claude starts nothing that depends on the shape till `treeShape` is in, and
    re-runs the check when Neon says it passes.
-3. *(old 2)* The shape in Java: `tree/acacia/` ported from `treeShape` line for line, a dump of the page (every
+3. **Done 2026-12-01 (`claude/acacia-port`):** `AcaciaTree`, `AcaciaSkeleton`, `JsMath`; 1,956 page shapes matched cube
+   for cube by `AcaciaPortTest`; 4.8 ms a grown tree (8.1 at most). *(old 2)* The shape in Java: `tree/acacia/` ported from `treeShape` line for line, a dump of the page (every
    reference tree, every game day, as `dump.js` did) and a test matching it cube for cube; the speed under 18 ms.
 4. *(old 3, 4 and 6)* The blocks: the limb block (living, dead, burnt per kind; its stored cubes; drawn merged with faces
    hidden against its neighbours if affordable; collision from its cubes; a limb running through a leaf cell drawn with
