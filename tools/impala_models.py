@@ -260,16 +260,16 @@ def build_bones(look=None):
     ear_s   = v["ear_s"]
 
     # --- Key vertical heights (16 px = 1.0 block; Y=0.0 is ground) ---
-    hoof_h    = 1.75 * (0.75 + 0.25 * leg_s)   # ~1.75 px sleek charcoal hooves
-    sock_top  = hoof_h + 2.45 * leg_s          # ~4.20 px crisp tall white ankle socks!
-    knee_y    = sock_top + 4.3 * leg_s         # ~8.50 px subtle foreleg knee
-    hock_y    = sock_top + 5.0 * leg_s         # ~9.20 px athletic hind hock corner
-    belly_y   = 12.2 * leg_s                   # ~12.2 px (0.76b) high graceful leg clearance
-    flank_y   = belly_y + 0.85 * bd_s          # ~13.05 px subtle athletic flank tuck
-    back_y    = belly_y + 7.9 * bd_s           # ~20.1 px fuller athletic torso depth
-    withers_y = back_y + 0.35 * bd_s           # ~20.45 px (~1.28b) modest withers
-    croup_y   = back_y + 0.15 * bd_s           # ~20.25 px subtly domed croup
-    torso_mid_y = (belly_y + back_y) * 0.5     # ~16.15 px spine pivot height
+    hoof_h    = 1.70 * (0.75 + 0.25 * leg_s)   # ~1.70 px sleek dainty cloven hooves
+    sock_top  = hoof_h + 2.55 * leg_s          # ~4.25 px crisp tall white ankle socks!
+    knee_y    = sock_top + 4.45 * leg_s        # ~8.70 px crisp foreleg carpal knee
+    hock_y    = sock_top + 5.20 * leg_s        # ~9.45 px athletic backward hind hock
+    belly_y   = 12.60 * leg_s                  # ~12.6 px (0.79b) high graceful sprinter leg clearance
+    flank_y   = belly_y + 1.15 * bd_s          # ~13.75 px athletic tucked rear flank
+    back_y    = belly_y + 7.45 * bd_s          # ~20.05 px trim athletic antelope torso depth
+    withers_y = back_y + 0.52 * bd_s           # ~20.57 px (~1.29b) proud sculpted withers rise
+    croup_y   = back_y + 0.28 * bd_s           # ~20.33 px gracefully rounded croup
+    torso_mid_y = (belly_y + back_y) * 0.5     # ~16.32 px spine pivot height
 
     # --- Key longitudinal Z positions (-Z snout, +Z rump; total Male length ~26.4 px = 1.65b) ---
     chest_front_z = -7.6 * tlen_s
@@ -278,126 +278,170 @@ def build_bones(look=None):
     hip_z         = 6.4 * tlen_s
     rump_back_z   = 11.4 * tlen_s
 
-    # --- Half-widths (Male body width = 8.7 px = 0.54b — crisp voxel fullness!) ---
-    chest_hw = 4.30 * bw_s
-    waist_hw = 4.35 * bw_s
-    hip_hw   = 4.20 * bw_s
+    # --- Half-widths (Stage 2 slender athletic sprinter build: ~7.8 px = 0.49b wide!) ---
+    chest_hw = 3.92 * bw_s
+    waist_hw = 3.82 * bw_s
+    hip_hw   = 3.88 * bw_s
 
     # =========================================================================
-    # 1. TORSO: root -> waist -> chest & hips -> tail_base -> tail_tip
+    # 1. SCULPTED CHAMFERED TORSO: root -> waist -> chest & hips -> tail
+    #    Stage 2 Detail Pass: chamfered dorsal spine, proud withers, tucked athletic
+    #    flank, rounded brisket prow, curved 2-step croup & contoured M-rump shield!
     # =========================================================================
-    # Waist (clean three-tone horizontal bands: chestnut dorsal saddle -> tan mid-flank -> visible cream belly!)
+    # Waist (5 sculpted chamfered tiers — ZERO harsh 90-deg shoebox corners!)
     waist_cubes = [
-        # Upper dorsal rufous-chestnut saddle (covers top ~48% of side!)
-        _c(-waist_hw * 0.96, waist_hw * 0.96, belly_y + 4.15 * bd_s, back_y - 0.56 * bd_s, -1.52 * tlen_s, 4.42 * tlen_s, "dorsal_chestnut"),
-        # Slightly narrower rounded spine crown on top
-        _c(-waist_hw * 0.82, waist_hw * 0.82, back_y - 0.96 * bd_s, back_y, -1.46 * tlen_s, 4.36 * tlen_s, "dorsal_chestnut"),
-        # Golden-tan mid-flank band
-        _c(-waist_hw, waist_hw, belly_y + 2.25 * bd_s, belly_y + 4.30 * bd_s, -1.56 * tlen_s, 4.46 * tlen_s, "flank_tan"),
-        # Clearly visible bright cream-white lower belly band (clean horizontal stripe along lower side!)
-        _c(-waist_hw * 0.92, waist_hw * 0.92, belly_y + 0.15 * bd_s, belly_y + 2.40 * bd_s, -1.48 * tlen_s, 4.20 * tlen_s,
-           "belly_cream", rot_deg=[-3.5, 0.0, 0.0], piv=[0.0, belly_y + 1.25 * bd_s, 1.4 * tlen_s]),
+        # Rounded central dorsal spine ridge
+        _c(-waist_hw * 0.62, waist_hw * 0.62, back_y - 0.66 * bd_s, back_y + 0.04 * bd_s, -1.50 * tlen_s, 4.44 * tlen_s, "dorsal_chestnut"),
+        # Chamfered upper-back shoulder bevel
+        _c(-waist_hw * 0.85, waist_hw * 0.85, back_y - 1.24 * bd_s, back_y - 0.36 * bd_s, -1.54 * tlen_s, 4.48 * tlen_s, "dorsal_chestnut"),
+        # Upper dorsal rufous-chestnut saddle
+        _c(-waist_hw * 0.96, waist_hw * 0.96, belly_y + 3.95 * bd_s, back_y - 0.92 * bd_s, -1.58 * tlen_s, 4.52 * tlen_s, "dorsal_chestnut"),
+        # Golden-tan athletic mid-flank band (widest barrel curve)
+        _c(-waist_hw, waist_hw, belly_y + 2.15 * bd_s, belly_y + 4.08 * bd_s, -1.60 * tlen_s, 4.54 * tlen_s, "flank_tan"),
+        # Gracefully rising tucked cream-white lower belly & flank curve!
+        _c(-waist_hw * 0.88, waist_hw * 0.88, belly_y + 0.35 * bd_s, belly_y + 2.38 * bd_s, -1.56 * tlen_s, 4.38 * tlen_s,
+           "belly_cream", rot_deg=[-5.8, 0.0, 0.0], piv=[0.0, belly_y + 1.35 * bd_s, 1.4 * tlen_s]),
+        # Slim beveled cream belly keel underneath (rounds off underside cleanly!)
+        _c(-waist_hw * 0.66, waist_hw * 0.66, belly_y + 0.05 * bd_s, belly_y + 0.88 * bd_s, -1.48 * tlen_s, 4.05 * tlen_s,
+           "belly_cream", rot_deg=[-6.5, 0.0, 0.0], piv=[0.0, belly_y + 0.45 * bd_s, 1.3 * tlen_s]),
     ]
 
-    # Chest (flows cleanly straight from steep neck into brisket — ZERO jutting shoulder step!)
+    # Chest (8 sculpted pieces: smooth withers rise + chamfered shoulders + seamless brisket prow!)
     chest_cubes = [
-        # Upper dorsal chestnut shoulder saddle
-        _c(-chest_hw * 0.94, chest_hw * 0.94, belly_y + 4.20 * bd_s, back_y - 0.44 * bd_s, chest_front_z + 0.62 * tlen_s, -1.08 * tlen_s, "dorsal_chestnut"),
-        # Rounded withers spine crown
-        _c(-chest_hw * 0.80, chest_hw * 0.80, back_y - 0.90 * bd_s, withers_y, chest_front_z + 1.10 * tlen_s, -1.06 * tlen_s,
-           "dorsal_chestnut", rot_deg=[3.5, 0.0, 0.0], piv=[0.0, withers_y - 0.5 * bd_s, shoulder_z]),
-        # Golden-tan lower shoulder & rib side
-        _c(-chest_hw * 0.985, chest_hw * 0.985, belly_y + 2.15 * bd_s, belly_y + 4.35 * bd_s, chest_front_z + 0.52 * tlen_s, -1.12 * tlen_s, "flank_tan"),
-        # Sleek angled front chest brisket prow (flows smoothly down from neck throat!)
-        _c(-chest_hw * 0.84, chest_hw * 0.84, belly_y + 0.35 * bd_s, back_y - 1.3 * bd_s, chest_front_z - 0.1 * tlen_s, chest_front_z + 2.6 * tlen_s,
-           "chest_tan", rot_deg=[-12.0, 0.0, 0.0], piv=[0.0, belly_y + 3.4 * bd_s, chest_front_z + 1.2 * tlen_s]),
-        # Cream-white lower chest keel & visible lower side stripe
-        _c(-chest_hw * 0.88, chest_hw * 0.88, belly_y, belly_y + 2.30 * bd_s, chest_front_z + 0.54 * tlen_s, -1.18 * tlen_s, "belly_cream"),
-        # Crisp vertical cream-white chest-front throat bridge (broad & bright right down the front chest!)
-        _c(-chest_hw * 0.62, chest_hw * 0.62, belly_y + 0.4 * bd_s, back_y - 0.8 * bd_s, chest_front_z - 0.38 * tlen_s, chest_front_z + 1.3 * tlen_s,
-           "throat_cream", rot_deg=[-13.0, 0.0, 0.0], piv=[0.0, belly_y + 3.4 * bd_s, chest_front_z + 0.4 * tlen_s]),
+        # Proud sculpted withers ridge rising smoothly toward swan-neck base & flowing FLUSH into waist!
+        _c(-chest_hw * 0.60, chest_hw * 0.60, back_y - 0.56 * bd_s, withers_y - 0.08 * bd_s, chest_front_z + 1.15 * tlen_s, -1.18 * tlen_s,
+           "dorsal_chestnut", rot_deg=[-5.0, 0.0, 0.0], piv=[0.0, back_y - 0.10 * bd_s, -1.18 * tlen_s]),
+        # Chamfered upper shoulder bevel
+        _c(-chest_hw * 0.84, chest_hw * 0.84, back_y - 1.20 * bd_s, back_y - 0.34 * bd_s, chest_front_z + 0.82 * tlen_s, -1.08 * tlen_s, "dorsal_chestnut"),
+        # Upper dorsal chestnut rib-shoulder saddle
+        _c(-chest_hw * 0.95, chest_hw * 0.95, belly_y + 3.98 * bd_s, back_y - 0.88 * bd_s, chest_front_z + 0.66 * tlen_s, -1.12 * tlen_s, "dorsal_chestnut"),
+        # Golden-tan athletic mid-ribcage flank
+        _c(-chest_hw, chest_hw, belly_y + 2.05 * bd_s, belly_y + 4.12 * bd_s, chest_front_z + 0.56 * tlen_s, -1.14 * tlen_s, "flank_tan"),
+        # Cream-white lower chest side & tucked sternum
+        _c(-chest_hw * 0.86, chest_hw * 0.86, belly_y + 0.12 * bd_s, belly_y + 2.22 * bd_s, chest_front_z + 0.62 * tlen_s, -1.18 * tlen_s, "belly_cream"),
+        # Beveled cream sternum keel curving cleanly under brisket between forelegs
+        _c(-chest_hw * 0.64, chest_hw * 0.64, belly_y - 0.22 * bd_s, belly_y + 0.68 * bd_s, chest_front_z + 0.92 * tlen_s, -1.16 * tlen_s,
+           "belly_cream", rot_deg=[4.0, 0.0, 0.0], piv=[0.0, belly_y + 0.2 * bd_s, shoulder_z]),
+        # Sculpted rounded front shoulder/brisket prow (flows organically down from swan neck!)
+        _c(-chest_hw * 0.78, chest_hw * 0.78, belly_y + 0.42 * bd_s, back_y - 1.05 * bd_s, chest_front_z - 0.04 * tlen_s, chest_front_z + 2.45 * tlen_s,
+           "chest_tan", rot_deg=[-14.5, 0.0, 0.0], piv=[0.0, belly_y + 3.3 * bd_s, chest_front_z + 1.1 * tlen_s]),
+        # Sleek sculpted cream brisket throat ribbon (seamless width match to swan-neck cream stripe!)
+        _c(-chest_hw * 0.44, chest_hw * 0.44, belly_y + 0.30 * bd_s, back_y - 0.72 * bd_s, chest_front_z - 0.34 * tlen_s, chest_front_z + 1.25 * tlen_s,
+           "throat_cream", rot_deg=[-15.0, 0.0, 0.0], piv=[0.0, belly_y + 3.3 * bd_s, chest_front_z + 0.45 * tlen_s]),
     ]
 
-    # Hips / Pelvis (smooth rounded haunches + beveled croup + iconic white M-pattern rump shield!)
+    # Hips / Pelvis (10 sculpted pieces: chamfered croup, 2-step curved rear slope & contoured M-rump shield!)
     hips_cubes = [
-        # Upper dorsal chestnut croup
-        _c(-hip_hw * 0.94, hip_hw * 0.94, belly_y + 4.22 * bd_s, croup_y - 0.52 * bd_s, 3.82 * tlen_s, rump_back_z - 1.20 * tlen_s, "dorsal_chestnut"),
-        # Rounded top croup crown
-        _c(-hip_hw * 0.80, hip_hw * 0.80, croup_y - 1.02 * bd_s, croup_y, 3.86 * tlen_s, rump_back_z - 1.40 * tlen_s, "dorsal_chestnut"),
-        # Golden-tan mid hip/flank
-        _c(-hip_hw * 0.985, hip_hw * 0.985, flank_y + 0.85 * bd_s, belly_y + 4.38 * bd_s, 3.78 * tlen_s, rump_back_z - 1.32 * tlen_s, "flank_tan"),
-        # Beveled rear croup slope (smoothly rounds off the top-rear corner!)
-        _c(-hip_hw * 0.82, hip_hw * 0.82, flank_y + 2.6 * bd_s, croup_y - 0.25 * bd_s, rump_back_z - 2.2 * tlen_s, rump_back_z - 0.1 * tlen_s,
-           "dorsal_chestnut", rot_deg=[-22.0, 0.0, 0.0], piv=[0.0, croup_y - 1.2 * bd_s, rump_back_z - 1.1 * tlen_s]),
-        # Bright snow-white rear rump shield!
-        _c(-hip_hw * 0.84, hip_hw * 0.84, flank_y - 1.05 * bd_s, croup_y - 1.70 * bd_s, rump_back_z - 2.30 * tlen_s, rump_back_z - 0.25 * tlen_s,
-           "rump_white"),
-        # Left & Right bold vertical jet-black M-pattern rump stripes!
-        _c(hip_hw * 0.44, hip_hw * 0.78, flank_y - 0.85 * bd_s, croup_y - 1.90 * bd_s, rump_back_z - 1.05 * tlen_s, rump_back_z - 0.12 * tlen_s,
-           "rump_stripe_black"),
-        _c(-hip_hw * 0.78, -hip_hw * 0.44, flank_y - 0.85 * bd_s, croup_y - 1.90 * bd_s, rump_back_z - 1.05 * tlen_s, rump_back_z - 0.12 * tlen_s,
-           "rump_stripe_black"),
-        # Cream groin underside
-        _c(-hip_hw * 0.80, hip_hw * 0.80, flank_y - 0.25 * bd_s, flank_y + 1.35 * bd_s, 3.84 * tlen_s, rump_back_z - 2.22 * tlen_s, "belly_cream"),
+        # Rounded central croup spine crown (flows smoothly from waist back_y!)
+        _c(-hip_hw * 0.62, hip_hw * 0.62, croup_y - 0.72 * bd_s, croup_y - 0.14 * bd_s, 3.84 * tlen_s, rump_back_z - 1.55 * tlen_s, "dorsal_chestnut"),
+        # Chamfered upper croup bevel
+        _c(-hip_hw * 0.85, hip_hw * 0.85, croup_y - 1.32 * bd_s, croup_y - 0.46 * bd_s, 3.80 * tlen_s, rump_back_z - 1.28 * tlen_s, "dorsal_chestnut"),
+        # Upper dorsal chestnut pelvis/hip saddle
+        _c(-hip_hw * 0.95, hip_hw * 0.95, belly_y + 4.02 * bd_s, croup_y - 0.98 * bd_s, 3.78 * tlen_s, rump_back_z - 1.18 * tlen_s, "dorsal_chestnut"),
+        # Golden-tan athletic mid-hip/haunch flank
+        _c(-hip_hw, hip_hw, flank_y + 0.72 * bd_s, belly_y + 4.18 * bd_s, 3.76 * tlen_s, rump_back_z - 1.30 * tlen_s, "flank_tan"),
+        # 2-Step Smoothly Curved Rear Croup Slope (upper croup arch + steeper rear bevel into white rump!)
+        _c(-hip_hw * 0.80, hip_hw * 0.80, flank_y + 2.85 * bd_s, croup_y - 0.34 * bd_s, rump_back_z - 2.35 * tlen_s, rump_back_z - 0.22 * tlen_s,
+           "dorsal_chestnut", rot_deg=[-18.0, 0.0, 0.0], piv=[0.0, croup_y - 1.1 * bd_s, rump_back_z - 1.2 * tlen_s]),
+        _c(-hip_hw * 0.74, hip_hw * 0.74, flank_y + 1.95 * bd_s, croup_y - 1.15 * bd_s, rump_back_z - 1.70 * tlen_s, rump_back_z + 0.04 * tlen_s,
+           "dorsal_chestnut", rot_deg=[-36.0, 0.0, 0.0], piv=[0.0, croup_y - 1.8 * bd_s, rump_back_z - 0.8 * tlen_s]),
+        # Contoured snow-white rear rump shield (tucked cleanly flush with rear haunch — ZERO hanging flap!)
+        _c(-hip_hw * 0.78, hip_hw * 0.78, flank_y - 0.56 * bd_s, croup_y - 1.66 * bd_s, rump_back_z - 2.25 * tlen_s, rump_back_z - 0.16 * tlen_s,
+           "rump_white", rot_deg=[-7.0, 0.0, 0.0], piv=[0.0, flank_y + 1.4 * bd_s, rump_back_z - 1.1 * tlen_s]),
+        # Flush curved Left & Right bold vertical jet-black M-pattern rump stripes (match exact -7 deg contour!)
+        _c(hip_hw * 0.42, hip_hw * 0.75, flank_y - 0.44 * bd_s, croup_y - 1.80 * bd_s, rump_back_z - 1.10 * tlen_s, rump_back_z - 0.08 * tlen_s,
+           "rump_stripe_black", rot_deg=[-7.0, 0.0, 0.0], piv=[0.0, flank_y + 1.4 * bd_s, rump_back_z - 1.1 * tlen_s]),
+        _c(-hip_hw * 0.75, -hip_hw * 0.42, flank_y - 0.44 * bd_s, croup_y - 1.80 * bd_s, rump_back_z - 1.10 * tlen_s, rump_back_z - 0.08 * tlen_s,
+           "rump_stripe_black", rot_deg=[-7.0, 0.0, 0.0], piv=[0.0, flank_y + 1.4 * bd_s, rump_back_z - 1.1 * tlen_s]),
+        # Tucked cream groin underside flowing smoothly into rear flank
+        _c(-hip_hw * 0.76, hip_hw * 0.76, flank_y - 0.25 * bd_s, flank_y + 1.22 * bd_s, 3.80 * tlen_s, rump_back_z - 2.15 * tlen_s, "belly_cream"),
     ]
 
-    # Short flat-lying impala tail (carries the center vertical black stripe of the "M"!)
-    tail_piv = [0.0, croup_y - 1.85 * bd_s, rump_back_z - 0.22 * tlen_s]
-    tail_len1 = 2.85 * bd_s
-    tail_len2 = 2.35 * bd_s
+    # Sculpted Fluffy Tapered Impala Tail (carries the crisp center black stripe of the "M" + snowy white tip!)
+    tail_piv = [0.0, croup_y - 1.78 * bd_s, rump_back_z - 0.14 * tlen_s]
+    tail_len1 = 2.75 * bd_s
+    tail_len2 = 2.30 * bd_s
     tail_base_cubes = [
-        _c(-0.92 * bw_s, 0.92 * bw_s, tail_piv[1] - tail_len1, tail_piv[1] + 0.2, tail_piv[2] - 0.3, tail_piv[2] + 0.65,
+        # Upper fluffy tail root
+        _c(-0.80 * bw_s, 0.80 * bw_s, tail_piv[1] - tail_len1 * 0.56, tail_piv[1] + 0.26, tail_piv[2] - 0.26, tail_piv[2] + 0.56,
+           "tail_white", rot_deg=[8.0, 0.0, 0.0], piv=tail_piv),
+        # Mid-tail white plume
+        _c(-0.88 * bw_s, 0.88 * bw_s, tail_piv[1] - tail_len1 - 0.04, tail_piv[1] - tail_len1 * 0.40, tail_piv[2] - 0.24, tail_piv[2] + 0.62,
            "tail_white", rot_deg=[6.0, 0.0, 0.0], piv=tail_piv),
-        _c(-0.46 * bw_s, 0.46 * bw_s, tail_piv[1] - tail_len1 + 0.05, tail_piv[1] + 0.15, tail_piv[2] + 0.22, tail_piv[2] + 0.76,
-           "rump_stripe_black", rot_deg=[6.0, 0.0, 0.0], piv=tail_piv),
+        # Crisp center jet-black dorsal M-stripe
+        _c(-0.42 * bw_s, 0.42 * bw_s, tail_piv[1] - tail_len1, tail_piv[1] + 0.20, tail_piv[2] + 0.16, tail_piv[2] + 0.68,
+           "rump_stripe_black", rot_deg=[6.5, 0.0, 0.0], piv=tail_piv),
     ]
-    tail_tip_piv = [0.0, tail_piv[1] - tail_len1, tail_piv[2] + 0.35]
+    tail_tip_piv = [0.0, tail_piv[1] - tail_len1, tail_piv[2] + 0.32]
     tail_tip_cubes = [
-        _c(-0.74 * bw_s, 0.74 * bw_s, tail_tip_piv[1] - tail_len2, tail_tip_piv[1] + 0.2, tail_tip_piv[2] - 0.3, tail_tip_piv[2] + 0.48,
-           "tail_white", rot_deg=[2.0, 0.0, 0.0], piv=tail_tip_piv),
-        _c(-0.34 * bw_s, 0.34 * bw_s, tail_tip_piv[1] - tail_len2 * 0.72, tail_tip_piv[1] + 0.15, tail_tip_piv[2] + 0.12, tail_tip_piv[2] + 0.58,
-           "rump_stripe_black", rot_deg=[2.0, 0.0, 0.0], piv=tail_tip_piv),
+        # Tapering lower white feather plume
+        _c(-0.72 * bw_s, 0.72 * bw_s, tail_tip_piv[1] - tail_len2 * 0.68, tail_tip_piv[1] + 0.18, tail_tip_piv[2] - 0.26, tail_tip_piv[2] + 0.44,
+           "tail_white", rot_deg=[2.5, 0.0, 0.0], piv=tail_tip_piv),
+        # Tapering jet-black dorsal stripe stopping cleanly above snowy tip
+        _c(-0.30 * bw_s, 0.30 * bw_s, tail_tip_piv[1] - tail_len2 * 0.58, tail_tip_piv[1] + 0.14, tail_tip_piv[2] + 0.06, tail_tip_piv[2] + 0.50,
+           "rump_stripe_black", rot_deg=[2.5, 0.0, 0.0], piv=tail_tip_piv),
+        # Delicate pointed pure-white tail tip tuft!
+        _c(-0.46 * bw_s, 0.46 * bw_s, tail_tip_piv[1] - tail_len2, tail_tip_piv[1] - tail_len2 * 0.56, tail_tip_piv[2] - 0.16, tail_tip_piv[2] + 0.34,
+           "tail_white", rot_deg=[1.0, 0.0, 0.0], piv=tail_tip_piv),
     ]
 
     # =========================================================================
-    # 2. SWAN NECK: neck_base -> neck_mid (proud steep ~75 deg upright grace!)
+    # 2. SILKY TAPERING SWAN NECK: neck_base -> neck_mid (3 smooth slices/bone — ZERO collar step!)
     # =========================================================================
     neck_rad = math.radians(NECK_PITCH)
     neck_total_l = 8.4 * neck_ls
-    neck_p0 = [0.0, belly_y + 4.4 * bd_s, chest_front_z + 1.55 * tlen_s]
+    neck_p0 = [0.0, belly_y + 4.35 * bd_s, chest_front_z + 1.55 * tlen_s]
     neck_dir = [0.0, math.sin(neck_rad), -math.cos(neck_rad)]
     neck_p1 = [neck_p0[k] + neck_dir[k] * (neck_total_l * 0.52) for k in range(3)]
     neck_p2 = [neck_p0[k] + neck_dir[k] * neck_total_l for k in range(3)]
 
-    n_hw0 = 2.48 * neck_ws; n_hd0 = 2.65 * neck_ws
-    n_hw1 = 1.98 * neck_ws; n_hd1 = 2.12 * neck_ws
-    n_hw2 = 1.56 * neck_ws; n_hd2 = 1.66 * neck_ws
+    n_hw0 = 2.38 * neck_ws; n_hd0 = 2.56 * neck_ws
+    n_hw1 = 1.88 * neck_ws; n_hd1 = 2.02 * neck_ws
+    n_hw2 = 1.50 * neck_ws; n_hd2 = 1.62 * neck_ws
 
     fwd_n = [0.0, -math.cos(neck_rad), -math.sin(neck_rad)]
     bck_n = [0.0,  math.cos(neck_rad),  math.sin(neck_rad)]
 
-    def _neck_segment_cubes(pa, pb, hwa, hda, hwb, hdb):
-        hwm = 0.5 * (hwa + hwb)
-        hdm = 0.5 * (hda + hdb)
-        return [
-            # Main warm golden-tan neck core
-            _seg_box(pa, pb, hwm, hdm, "neck_tan", up_hint=(0.0, 0.0, 1.0), pad_start=0.95, pad_end=0.65),
-            # Bold clean cream-white front throat stripe!
-            _seg_box(
-                [pa[k] + fwd_n[k] * (hda * 0.62) for k in range(3)],
-                [pb[k] + fwd_n[k] * (hdb * 0.62) for k in range(3)],
-                hwm * 0.64, hdm * 0.45, "throat_cream", up_hint=(0.0, 0.0, 1.0), pad_start=0.80, pad_end=0.50
-            ),
-            # Rich rufous-chestnut dorsal nape ridge
-            _seg_box(
-                [pa[k] + bck_n[k] * (hda * 0.52) for k in range(3)],
-                [pb[k] + bck_n[k] * (hdb * 0.52) for k in range(3)],
-                hwm * 0.76, hdm * 0.52, "dorsal_chestnut", up_hint=(0.0, 0.0, 1.0), pad_start=0.80, pad_end=0.50
-            ),
-        ]
+    def _neck_segment_cubes(pa, pb, hwa, hda, hwb, hdb, is_base=False):
+        out = []
+        # 3 smoothly tapering golden-tan neck core slices (eliminates the abrupt mid-neck collar!)
+        for i, (t0, t1) in enumerate(((0.00, 0.38), (0.34, 0.70), (0.66, 1.00))):
+            tm = 0.5 * (t0 + t1)
+            a = [pa[k] + (pb[k] - pa[k]) * t0 for k in range(3)]
+            b = [pa[k] + (pb[k] - pa[k]) * t1 for k in range(3)]
+            eps = 0.015 * (i % 2)
+            hwm = hwa + (hwb - hwa) * tm - eps
+            hdm = hda + (hdb - hda) * tm - eps
+            ps = (0.95 if is_base else 0.42) if i == 0 else 0.10
+            pe = (0.45 if is_base else 0.55) if i == 2 else 0.10
+            out.append(_seg_box(a, b, hwm, hdm, "neck_tan", up_hint=(0.0, 0.0, 1.0), pad_start=ps, pad_end=pe))
+        # 2 smoothly tapering cream-white front throat stripe slices + rufous dorsal nape slices
+        for i, (t0, t1) in enumerate(((0.00, 0.54), (0.48, 1.00))):
+            tm = 0.5 * (t0 + t1)
+            a = [pa[k] + (pb[k] - pa[k]) * t0 for k in range(3)]
+            b = [pa[k] + (pb[k] - pa[k]) * t1 for k in range(3)]
+            hwm = hwa + (hwb - hwa) * tm
+            hdm = hda + (hdb - hda) * tm
+            hda_i = hda + (hdb - hda) * t0
+            hdb_i = hda + (hdb - hda) * t1
+            ps = (1.08 if is_base else 0.35) if i == 0 else 0.08
+            pe = (0.35 if is_base else 0.48) if i == 1 else 0.08
+            out.append(_seg_box(
+                [a[k] + fwd_n[k] * (hda_i * 0.62) for k in range(3)],
+                [b[k] + fwd_n[k] * (hdb_i * 0.62) for k in range(3)],
+                hwm * 0.62 - 0.01 * i, hdm * 0.44 - 0.01 * i, "throat_cream",
+                up_hint=(0.0, 0.0, 1.0), pad_start=ps, pad_end=pe
+            ))
+            out.append(_seg_box(
+                [a[k] + bck_n[k] * (hda_i * 0.54) for k in range(3)],
+                [b[k] + bck_n[k] * (hdb_i * 0.54) for k in range(3)],
+                hwm * 0.72 - 0.01 * i, hdm * 0.50 - 0.01 * i, "dorsal_chestnut",
+                up_hint=(0.0, 0.0, 1.0), pad_start=ps, pad_end=pe
+            ))
+        return out
 
-    neck_base_cubes = _neck_segment_cubes(neck_p0, neck_p1, n_hw0, n_hd0, n_hw1, n_hd1)
-    neck_mid_cubes  = _neck_segment_cubes(neck_p1, neck_p2, n_hw1, n_hd1, n_hw2, n_hd2)
+    neck_base_cubes = _neck_segment_cubes(neck_p0, neck_p1, n_hw0, n_hd0, n_hw1, n_hd1, is_base=True)
+    neck_mid_cubes  = _neck_segment_cubes(neck_p1, neck_p2, n_hw1, n_hd1, n_hw2, n_hd2, is_base=False)
 
     # =========================================================================
     # 3. HYBRID SCULPTED ANTELOPE HEAD (v8 Pass 2: Gently Stepped Forehead Dome,
@@ -825,10 +869,11 @@ def build_bones(look=None):
     horns_cubes = _build_lyre_horns(horns_piv[1], horns_piv[2], head_s) if v["has_horns"] else []
 
     # =========================================================================
-    # 4. FOUR GRACEFUL DANCER LEGS (Sturdier voxel-crisp cannons + smooth thighs!)
+    # 4. FOUR SCULPTED ANTELOPE DANCER LEGS (Stage 2: sleek haunches, sculpted
+    #    knees & hock points, pencil-slim cannons, tapered socks & cloven hooves!)
     # =========================================================================
-    fx = 2.68 * bw_s
-    hx = 2.72 * bw_s
+    fx = 2.40 * bw_s
+    hx = 2.44 * bw_s
 
     bones = [
         {"name": "root", "pivot": [0.0, 0.0, 0.0], "cubes": []},
@@ -852,61 +897,77 @@ def build_bones(look=None):
         {"name": "pupil_r", "parent": "head", "pivot": [-eye_hw, eye_y, eye_z], "cubes": pup_r_cubes},
     ]
 
-    # --- Forelegs (Left +1, Right -1): straight graceful column directly under shoulder ---
-    for tag, s in (("fl", 1), ("fr", -1)):
-        p_sh   = [s * (fx + 0.35 * bw_s), belly_y + 3.4 * bd_s, shoulder_z - 0.15 * tlen_s]
-        p_elb  = [s * (fx + 0.10 * bw_s), belly_y + 0.2 * bd_s, shoulder_z + 0.15 * tlen_s]
-        p_knee = [s * fx,                 knee_y,               shoulder_z - 0.05 * tlen_s]
-        p_fet  = [s * (fx - 0.05 * bw_s), sock_top,             shoulder_z - 0.10 * tlen_s]
-        p_hof  = [s * (fx - 0.05 * bw_s), hoof_h,               shoulder_z - 0.12 * tlen_s]
-
-        upper_c = _limb_segment(p_sh, p_elb, 1.50 * bw_s, 2.08 * bw_s, 1.28 * bw_s, 1.56 * bw_s, "leg_tan", slices=2, pad=0.28)
-        fore_c  = _limb_segment(p_elb, p_knee, 1.20 * bw_s, 1.38 * bw_s, 1.00 * bw_s, 1.08 * bw_s, "leg_tan", slices=2, pad=0.22)
-        can_c   = _limb_segment(p_knee, p_fet, 0.96 * bw_s, 1.04 * bw_s, 0.90 * bw_s, 0.96 * bw_s, "leg_tan", slices=2, pad=0.18)
-
-        hx_c, hz_c = p_hof[0], p_hof[2]
-        hw_s = max(0.74, 0.94 * bw_s)
-        hd_s = max(0.78, 1.00 * bw_s)
-        hoof_c = [
-            # Tall crisp cream-white ankle sock!
-            _c(hx_c - hw_s, hx_c + hw_s, hoof_h - 0.10, sock_top + 0.16, hz_c - hd_s, hz_c + hd_s, "sock_white"),
-            # Subtle dark rear fetlock tuft/dewclaw accent
-            _c(hx_c - hw_s * 0.58, hx_c + hw_s * 0.58, hoof_h + 0.35, hoof_h + 1.25, hz_c + hd_s * 0.55, hz_c + hd_s * 1.14, "hoof_black"),
-            # Sleek charcoal cloven hoof (strict minY = 0.000!)
-            _c(hx_c - hw_s * 1.04, hx_c + hw_s * 1.04, 0.0, hoof_h, hz_c - hd_s * 1.15, hz_c + hd_s * 0.96, "hoof_black"),
+    def _build_hoof_cubes(hx_c, hz_c, hw_s, hd_s, is_hind=False):
+        """Sculpted antelope lower ankle: tapering white sock, black rear fetlock tuft & angled cloven hoof (minY=0.0)."""
+        tuft_top = hoof_h + (1.52 if is_hind else 1.24) * leg_s
+        return [
+            # Upper tapering crisp cream-white ankle sock
+            _c(hx_c - hw_s * 0.96, hx_c + hw_s * 0.96, hoof_h + 1.05 * leg_s, sock_top + 0.18, hz_c - hd_s * 0.98, hz_c + hd_s * 0.98, "sock_white"),
+            # Slender lower white pastern cuff narrowing gracefully into the cloven hoof!
+            _c(hx_c - hw_s * 0.88, hx_c + hw_s * 0.88, hoof_h - 0.10, hoof_h + 1.15 * leg_s, hz_c - hd_s * 0.92, hz_c + hd_s * 0.90, "sock_white"),
+            # Signature impala black rear fetlock tuft ("melampus" black-heeled gland brush!)
+            _c(hx_c - hw_s * 0.56, hx_c + hw_s * 0.56, hoof_h + 0.30, tuft_top, hz_c + hd_s * 0.48, hz_c + hd_s * 1.16,
+               "hoof_black", rot_deg=[12.0, 0.0, 0.0], piv=[hx_c, hoof_h + 0.85, hz_c + hd_s * 0.85]),
+            # Sleek charcoal cloven hoof heel core (strict minY = 0.000!)
+            _c(hx_c - hw_s * 0.94, hx_c + hw_s * 0.94, 0.0, hoof_h, hz_c - hd_s * 0.96, hz_c + hd_s * 0.86, "hoof_black"),
+            # Dainty forward-angled cloven hoof toe bevel (strict minY = 0.000!)
+            _c(hx_c - hw_s * 0.86, hx_c + hw_s * 0.86, 0.0, hoof_h * 0.82, hz_c - hd_s * 1.24, hz_c - hd_s * 0.52,
+               "hoof_black", rot_deg=[16.0, 0.0, 0.0], piv=[hx_c, 0.0, hz_c - hd_s * 1.24]),
         ]
+
+    # --- Forelegs (Left +1, Right -1): sculpted tapering shoulder -> elbow -> carpal knee -> pencil cannon ---
+    for tag, s in (("fl", 1), ("fr", -1)):
+        p_sh   = [s * (fx + 0.18 * bw_s), belly_y + 3.25 * bd_s, shoulder_z - 0.10 * tlen_s]
+        p_elb  = [s * (fx + 0.06 * bw_s), belly_y + 0.10 * bd_s, shoulder_z + 0.20 * tlen_s]
+        p_knee = [s * fx,                 knee_y,                shoulder_z - 0.04 * tlen_s]
+        p_fet  = [s * (fx - 0.04 * bw_s), sock_top,              shoulder_z - 0.12 * tlen_s]
+        p_hof  = [s * (fx - 0.04 * bw_s), hoof_h,                shoulder_z - 0.14 * tlen_s]
+
+        upper_c = _limb_segment(p_sh, p_elb, 1.28 * bw_s, 1.90 * bw_s, 1.02 * bw_s, 1.30 * bw_s, "leg_tan", slices=3, pad=0.26)
+        fore_c  = _limb_segment(p_elb, p_knee, 0.96 * bw_s, 1.16 * bw_s, 0.78 * bw_s, 0.86 * bw_s, "leg_tan", slices=2, pad=0.20)
+        # Subtle sculpted front carpal knee cap
+        fore_c.append(_c(
+            p_knee[0] - 0.76 * bw_s, p_knee[0] + 0.76 * bw_s,
+            p_knee[1] - 0.44 * leg_s, p_knee[1] + 0.48 * leg_s,
+            p_knee[2] - 0.94 * bw_s, p_knee[2] + 0.72 * bw_s,
+            "leg_tan"
+        ))
+        can_c   = _limb_segment(p_knee, p_fet, 0.75 * bw_s, 0.82 * bw_s, 0.68 * bw_s, 0.74 * bw_s, "leg_tan", slices=2, pad=0.16)
+
+        hw_s = max(0.42, 0.76 * bw_s)
+        hd_s = max(0.45, 0.82 * bw_s)
+        hoof_c = _build_hoof_cubes(p_hof[0], p_hof[2], hw_s, hd_s, is_hind=False)
 
         bones.append({"name": f"leg_{tag}_upper",  "parent": "chest",             "pivot": p_sh,   "cubes": upper_c})
         bones.append({"name": f"leg_{tag}_fore",   "parent": f"leg_{tag}_upper",  "pivot": p_elb,  "cubes": fore_c})
         bones.append({"name": f"leg_{tag}_cannon", "parent": f"leg_{tag}_fore",   "pivot": p_knee, "cubes": can_c})
         bones.append({"name": f"leg_{tag}_hoof",   "parent": f"leg_{tag}_cannon", "pivot": p_fet,  "cubes": hoof_c})
 
-    # --- Hindlegs (Left +1, Right -1): smooth haunch flowing cleanly into athletic hock & vertical cannon! ---
+    # --- Hindlegs (Left +1, Right -1): sculpted sweeping haunch -> smooth stifle -> crisp hock point -> pencil cannon! ---
     for tag, s in (("hl", 1), ("hr", -1)):
-        p_hip  = [s * (hx + 0.35 * bw_s), belly_y + 4.0 * bd_s, hip_z + 1.4 * tlen_s]
-        p_stif = [s * (hx + 0.22 * bw_s), belly_y + 0.3 * bd_s, hip_z + 0.7 * tlen_s]    # smooth vertical-ish thigh!
-        p_hock = [s * (hx + 0.04 * bw_s), hock_y,               rump_back_z - 0.65 * tlen_s] # crisp athletic hock right under rump!
-        p_fet  = [s * (hx - 0.05 * bw_s), sock_top,             rump_back_z - 1.15 * tlen_s] # sleek nearly vertical cannon
-        p_hof  = [s * (hx - 0.05 * bw_s), hoof_h,               rump_back_z - 1.25 * tlen_s]
+        p_hip  = [s * (hx + 0.24 * bw_s), belly_y + 3.85 * bd_s, hip_z + 1.20 * tlen_s]
+        p_stif = [s * (hx + 0.14 * bw_s), belly_y + 0.55 * bd_s, hip_z + 0.42 * tlen_s]     # smooth athletic haunch sweep!
+        p_hock = [s * (hx + 0.02 * bw_s), hock_y + 0.25 * leg_s, rump_back_z - 0.45 * tlen_s] # crisp angular hock under rump!
+        p_fet  = [s * (hx - 0.04 * bw_s), sock_top,              rump_back_z - 1.30 * tlen_s] # sleek slightly forward-tucked cannon
+        p_hof  = [s * (hx - 0.04 * bw_s), hoof_h,                rump_back_z - 1.42 * tlen_s]
 
-        # Smooth muscular thigh blending directly down from rounded rump (zero notch!)
-        thigh_c = _limb_segment(p_hip, p_stif, 1.60 * bw_s, 2.52 * bw_s, 1.38 * bw_s, 1.96 * bw_s, "leg_tan", slices=2, pad=0.38)
-        # Angled lower gaskin sweeping cleanly back to the hock corner
-        gask_c  = _limb_segment(p_stif, p_hock, 1.28 * bw_s, 1.68 * bw_s, 1.02 * bw_s, 1.22 * bw_s, "leg_tan", slices=2, pad=0.28)
-        # Sleek lower cannon bone
-        can_c   = _limb_segment(p_hock, p_fet, 0.98 * bw_s, 1.08 * bw_s, 0.90 * bw_s, 0.96 * bw_s, "leg_tan", slices=2, pad=0.22)
+        # Sculpted 3-slice muscular haunch/thigh flowing smoothly down into the stifle (ZERO boxy bulge!)
+        thigh_c = _limb_segment(p_hip, p_stif, 1.38 * bw_s, 2.26 * bw_s, 1.08 * bw_s, 1.42 * bw_s, "leg_tan", slices=3, pad=0.34)
+        # Sculpted 3-slice tapered gaskin sweeping cleanly back to the angular hock joint
+        gask_c  = _limb_segment(p_stif, p_hock, 1.02 * bw_s, 1.34 * bw_s, 0.75 * bw_s, 0.90 * bw_s, "leg_tan", slices=3, pad=0.24)
+        # Crisp sculpted calcaneal hock point jutting cleanly back at the hock corner!
+        gask_c.append(_c(
+            p_hock[0] - 0.72 * bw_s, p_hock[0] + 0.72 * bw_s,
+            p_hock[1] - 0.48 * leg_s, p_hock[1] + 0.52 * leg_s,
+            p_hock[2] - 0.64 * bw_s, p_hock[2] + 0.98 * bw_s,
+            "leg_tan", rot_deg=[12.0, 0.0, 0.0], piv=p_hock
+        ))
+        # Pencil-slim lower cannon bone
+        can_c   = _limb_segment(p_hock, p_fet, 0.74 * bw_s, 0.82 * bw_s, 0.68 * bw_s, 0.74 * bw_s, "leg_tan", slices=2, pad=0.18)
 
-        hx_c, hz_c = p_hof[0], p_hof[2]
-        hw_s = max(0.74, 0.94 * bw_s)
-        hd_s = max(0.78, 1.00 * bw_s)
-        hoof_c = [
-            # Tall crisp white ankle sock!
-            _c(hx_c - hw_s, hx_c + hw_s, hoof_h - 0.10, sock_top + 0.16, hz_c - hd_s, hz_c + hd_s, "sock_white"),
-            # Distinctive impala black rear fetlock tuft (melampus "black-heeled" gland!)
-            _c(hx_c - hw_s * 0.68, hx_c + hw_s * 0.68, hoof_h + 0.32, hoof_h + 1.40, hz_c + hd_s * 0.52, hz_c + hd_s * 1.22, "hoof_black"),
-            # Sleek charcoal cloven hoof (strict minY = 0.000!)
-            _c(hx_c - hw_s * 1.04, hx_c + hw_s * 1.04, 0.0, hoof_h, hz_c - hd_s * 1.15, hz_c + hd_s * 0.96, "hoof_black"),
-        ]
+        hw_s = max(0.42, 0.76 * bw_s)
+        hd_s = max(0.45, 0.82 * bw_s)
+        hoof_c = _build_hoof_cubes(p_hof[0], p_hof[2], hw_s, hd_s, is_hind=True)
 
         bones.append({"name": f"leg_{tag}_thigh",  "parent": "hips",              "pivot": p_hip,  "cubes": thigh_c})
         bones.append({"name": f"leg_{tag}_gaskin", "parent": f"leg_{tag}_thigh",  "pivot": p_stif, "cubes": gask_c})
