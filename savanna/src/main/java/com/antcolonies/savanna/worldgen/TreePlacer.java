@@ -313,7 +313,7 @@ public final class TreePlacer {
             }
         }
         TreeKind kind = kind(kindName);
-        Placed p = kind.isAcaciaV2() ? AcaciaPlacer.placed(kind, seed, age, stage)
+        Placed p = kind.isAcaciaV2() ? AcaciaPlacer.placed(kind, seed, age, stage, s)
                 : s < 0 ? work(kind, TreeShapes.build(kind, seed, age, stage, false, kindName.contains(HOLLOWED), kindName.endsWith(ROTTED)), stage)
                 : between(kindName, seed, age, stage, s);
         synchronized (CACHE) {
@@ -326,9 +326,12 @@ public final class TreePlacer {
         return kindName + "|" + seed + "|" + age + "|" + stage.id + (step >= 0 ? "|" + step : "");
     }
 
-    /** The step of a slow change worked out, or -1 where it is the stage's own shape (a new acacia's always, till step 6). */
+    /**
+     * The step of a slow change worked out, or -1 where it is the stage's own shape (a new acacia's weathered snag too:
+     * it has no slow change of its own, its shape the snag's).
+     */
     private static int stepOf(String kindName, TreeStage stage, int step) {
-        return !gradual(stage) || step == TreeLife.fullStep(stage) || kind(kindName).isAcaciaV2() ? -1 : step;
+        return !gradual(stage) || step == TreeLife.fullStep(stage) || stage == TreeStage.MUD && kind(kindName).isAcaciaV2() ? -1 : step;
     }
 
     private static final java.util.Set<String> WORKING = java.util.concurrent.ConcurrentHashMap.newKeySet();

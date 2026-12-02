@@ -8,6 +8,9 @@
     },
     "tone=shade": {
       "model": "antcolonies:block/umbrella_thorn_leaves_rim"
+    },
+    "tone=dry": {
+      "model": "antcolonies:block/umbrella_thorn_leaves_rim_dry"
     }
   }
 }

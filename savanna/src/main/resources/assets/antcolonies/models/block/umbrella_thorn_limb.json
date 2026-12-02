@@ -12,6 +12,8 @@
     "leaf_top": "antcolonies:block/umbrella_thorn_leaves_top",
     "leaf_mid": "antcolonies:block/umbrella_thorn_leaves_mid",
     "leaf_shade": "antcolonies:block/umbrella_thorn_leaves_shade",
-    "leaf_rim": "antcolonies:block/umbrella_thorn_leaves_fringe"
+    "leaf_rim": "antcolonies:block/umbrella_thorn_leaves_fringe",
+    "leaf_dry": "antcolonies:block/umbrella_thorn_leaves_scorched",
+    "leaf_dry_rim": "antcolonies:block/umbrella_thorn_leaves_fringe_scorched"
   }
 }

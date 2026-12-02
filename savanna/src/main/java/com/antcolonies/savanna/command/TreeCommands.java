@@ -150,29 +150,31 @@ public class TreeCommands {
         int cleared = clearAcacias(level, foot);
         long t0 = System.nanoTime();
         com.antcolonies.savanna.worldgen.TreePlacer.Placed shape;
-        String book = "";
-        if (how == com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE) {
-            // Into the tree book: its shape worked out now (so the book puts it at once), then brought up to date.
-            String bookKind = umbrella ? "umbrella_thorn_v2" : "camel_thorn_v2";
-            Forest forest = Forest.get(level);
-            if (forest.at(foot) != null) {
-                source.sendFailure(Component.literal("A tree of the tree book stands here already."));
-                return 0;
-            }
-            // (a seed of this page tree that lives to be grown: one planted to watch it grow does grow)
-            long today = Forest.today(level);
-            long gameSeed = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.gameSeed(com.antcolonies.savanna.worldgen.TreePlacer.kind(bookKind),
-                    form.charAt(0), seed, age, today);
-            shape = com.antcolonies.savanna.worldgen.TreePlacer.placed(bookKind, gameSeed, TreeLife.shapeAge(age), TreeStage.LIVING);
-            Forest.Tree t = forest.add(new Forest.Tree(bookKind, foot, gameSeed, age, TreeStage.LIVING, -1, today));
-            forest.update(level, t, today);
-            book = "; in the tree book (seed " + gameSeed + "), growing a day at a time";
-        } else {
-            var tree = com.antcolonies.savanna.tree.acacia.AcaciaTree.dead(umbrella, form.charAt(0), seed, how, age, 1.0);
-            shape = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.shape(umbrella, tree, how, age);
-            com.antcolonies.savanna.worldgen.TreePlacer.place(level, shape, foot, shape.box(foot),
-                    net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+        // Into the tree book: its shape worked out now (so the book puts it at once), then brought up to date (a dead
+        // one, the acacias remake's step 6, died some days ago inside its stage, as a dead tree of new land).
+        String bookKind = umbrella ? "umbrella_thorn_v2" : "camel_thorn_v2";
+        Forest forest = Forest.get(level);
+        if (forest.at(foot) != null) {
+            source.sendFailure(Component.literal("A tree of the tree book stands here already."));
+            return 0;
         }
+        TreeStage bookStage = switch (how) {
+            case NONE -> TreeStage.LIVING;
+            case SNAG -> TreeStage.SNAG;
+            case SHED -> TreeStage.SHED;
+            case FALLEN -> TreeStage.FALLEN;
+        };
+        // (a living one: a seed of this page tree that lives to be grown, so one planted to watch it grow does grow)
+        long today = Forest.today(level);
+        var bookTreeKind = com.antcolonies.savanna.worldgen.TreePlacer.kind(bookKind);
+        long gameSeed = how == com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE
+                ? com.antcolonies.savanna.tree.acacia.AcaciaPlacer.gameSeed(bookTreeKind, form.charAt(0), seed, age, today)
+                : com.antcolonies.savanna.tree.acacia.AcaciaPlacer.gameSeed(bookTreeKind, form.charAt(0), seed);
+        shape = com.antcolonies.savanna.worldgen.TreePlacer.placed(bookKind, gameSeed, TreeLife.shapeAge(age), bookStage);
+        Forest.Tree t = forest.add(new Forest.Tree(bookKind, foot, gameSeed, age, bookStage, -1, today));
+        forest.update(level, t, today);
+        String book = "; in the tree book (seed " + gameSeed + ")" + (how == com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE
+                ? ", growing a day at a time" : ", dead and going on through its dead stages");
         double ms = (System.nanoTime() - t0) / 1e6;
         var put = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.count(shape);
         String name = (umbrella ? "Umbrella thorn " : "Camel thorn ") + form + ", seed " + seed + ", " + stage

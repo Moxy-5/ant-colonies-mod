@@ -96,28 +96,105 @@ public final class AcaciaPlacer {
         return true;
     }
 
+    /** As {@link #placed(TreeKind, long, double, TreeStage, int)}, the stage's own finished shape. */
+    public static TreePlacer.Placed placed(TreeKind kind, long seed, double age, TreeStage stage) {
+        return placed(kind, seed, age, stage, -1);
+    }
+
     /**
      * The tree of this new acacia kind, game seed, age and stage as blocks (the tree book's shapes: {@code
-     * TreePlacer.placed}). Till the remake's step 6 a new acacia does not die (the book's {@code kill}); a dead stage asked
-     * for anyway (a cut trunk working out its fall) is the page's dead tree, dead at this age.
+     * TreePlacer.placed}), so many steps ({@link TreeLife#STEPS} in all; -1 the stage's own finished shape) into its
+     * stage's slow change (the remake's step 6, the page's dead stages drawn from the age it died at, {@code age}):
+     * <ul>
+     * <li>{@code LIVING} on the day it dies: its leaves dry brown, each at its own moment, and drop four tenths of the
+     * day later ({@link #withering}); the wisps, thorns and pods go as their leaf dries (the page's snag has none);</li>
+     * <li>{@code SNAG} and {@code MUD} (no mud since 2026-11-13: only real termites put it on): the page's snag, the wood
+     * the living tree had, bare and silver;</li>
+     * <li>{@code SHED}: the page breaks the primary boughs off one by one in its own order ({@code shedT} = the step's
+     * part of the stage), each with its forks; what breaks off falls (the tree book drops fallen branches under it);</li>
+     * <li>{@code FALLEN}: the page's stump, the log lying the way it fell and the broken stubs at its end, laid on the
+     * land slice by slice as today's logs are ({@link TreePlacer#rest}).</li>
+     * </ul>
      */
-    public static TreePlacer.Placed placed(TreeKind kind, long seed, double age, TreeStage stage) {
+    public static TreePlacer.Placed placed(TreeKind kind, long seed, double age, TreeStage stage, int step) {
         boolean umbrella = umbrella(kind);
         if (age < TreeLife.YOUNG) {
             BlockState seedling = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(kind.blocks().seedling())).defaultBlockState();
             return new TreePlacer.Placed(new int[] {0}, new int[] {0}, new int[] {0}, new BlockState[] {seedling}, new boolean[1],
                     0, 0, 0, 0, 0, 0, null, null);
         }
-        AcaciaTree.Dead how = switch (stage) {
-            case LIVING -> AcaciaTree.Dead.NONE;
-            case SHED -> AcaciaTree.Dead.SHED;
-            case FALLEN -> AcaciaTree.Dead.FALLEN;
-            default -> AcaciaTree.Dead.SNAG;
-        };
         double a = Math.min(age, 1.25);
-        AcaciaTree tree = how == AcaciaTree.Dead.NONE ? AcaciaTree.living(umbrella, form(kind, seed), pageSeed(seed), a)
-                : AcaciaTree.dead(umbrella, form(kind, seed), pageSeed(seed), how, a, 1.0);
-        return shape(umbrella, tree, how, a);
+        char form = form(kind, seed);
+        int page = pageSeed(seed);
+        return switch (stage) {
+            case LIVING -> {
+                TreePlacer.Placed living = shape(umbrella, AcaciaTree.living(umbrella, form, page, a), AcaciaTree.Dead.NONE, a);
+                yield step > 0 ? withering(living, step / (double) TreeLife.STEPS) : living;
+            }
+            case SHED -> shape(umbrella, AcaciaTree.dead(umbrella, form, page, AcaciaTree.Dead.SHED, a,
+                    step < 0 ? 1.0 : step / (double) TreeLife.STEPS), AcaciaTree.Dead.SHED, a);
+            case FALLEN -> shape(umbrella, AcaciaTree.dead(umbrella, form, page, AcaciaTree.Dead.FALLEN, a, 1.0), AcaciaTree.Dead.FALLEN, a);
+            default -> shape(umbrella, AcaciaTree.dead(umbrella, form, page, AcaciaTree.Dead.SNAG, a, 1.0), AcaciaTree.Dead.SNAG, a);
+        };
+    }
+
+    /**
+     * The day a new acacia dies, {@code f} of the way through it (0 green, 1 all gone): each leaf dries brown at its own
+     * moment and drops four tenths of the day later, as today's trees wither (real: a dead acacia's fine leaflets dry and
+     * fall within days; squeezed into the death day); a leaf on a limb block dries and goes from it, the wood staying;
+     * a wisp, thorns or pods hanging go when their moment comes. The wood is untouched.
+     */
+    static TreePlacer.Placed withering(TreePlacer.Placed living, double f) {
+        int n = living.size();
+        List<Integer> keep = new ArrayList<>(n);
+        BlockState[] states = new BlockState[n];
+        for (int i = 0; i < n; i++) {
+            BlockState s = living.states()[i];
+            double h = hash01(BlockPos.asLong(living.xs()[i], living.ys()[i], living.zs()[i]));
+            boolean dry = f >= 0.6 * h, gone = f >= 0.6 * h + 0.4;
+            if (s.getBlock() instanceof AcaciaLeavesBlock) {
+                if (gone) {
+                    continue;
+                }
+                if (dry) {
+                    s = s.setValue(AcaciaLeavesBlock.TONE, AcaciaLeavesBlock.Tone.DRY);
+                }
+            } else if (s.getBlock() instanceof AcaciaHangingBlock) {
+                if (dry) {
+                    continue;
+                }
+            } else if (s.getBlock() instanceof AcaciaLimbBlock && s.getValue(AcaciaLimbBlock.LEAF) != AcaciaLimbBlock.Leaf.NONE) {
+                AcaciaLimbBlock.Leaf leaf = s.getValue(AcaciaLimbBlock.LEAF);
+                s = s.setValue(AcaciaLimbBlock.LEAF, gone ? AcaciaLimbBlock.Leaf.NONE : dry ? leaf.dried() : leaf);
+            }
+            states[i] = s;
+            keep.add(i);
+        }
+        int m = keep.size();
+        int[] xs = new int[m], ys = new int[m], zs = new int[m];
+        BlockState[] out = new BlockState[m];
+        boolean[] holds = new boolean[m];
+        LimbCubes[] cubes = new LimbCubes[m];
+        for (int j = 0; j < m; j++) {
+            int i = keep.get(j);
+            xs[j] = living.xs()[i];
+            ys[j] = living.ys()[i];
+            zs[j] = living.zs()[i];
+            out[j] = states[i];
+            holds[j] = living.holds()[i];
+            cubes[j] = living.cubesAt(i);
+        }
+        return new TreePlacer.Placed(xs, ys, zs, out, holds, living.minX(), living.minY(), living.minZ(), living.maxX(), living.maxY(),
+                living.maxZ(), null, cubes);
+    }
+
+    /** A number from 0 to 1 (never 1) for a place: the same every time. */
+    private static double hash01(long k) {
+        long h = k * 0x9E3779B97F4A7C15L;
+        h ^= h >>> 31;
+        h *= 0xBF58476D1CE4E5B9L;
+        h ^= h >>> 29;
+        return (h >>> 11) * 0x1.0p-53;
     }
 
     /**
@@ -176,7 +253,32 @@ public final class AcaciaPlacer {
             put.add(h.x(), h.y(), h.z(), b.defaultBlockState(), null, false);
         }
 
-        return put.placed();
+        return fallen ? lie(put.placed(), tree.fallAz, tree.stumpReach) : put.placed();
+    }
+
+    /**
+     * A fallen tree's blocks told how they lie ({@link TreePlacer.Lying}): the stump (within its reach of the foot) and
+     * the root steps stand fixed, its ground blocks holding it up over a dip as a standing trunk's do; the log and the
+     * stubs at its end lie in slices of a block along the way it fell, each laid on its own ground by {@link
+     * TreePlacer#rest} (the page lays them on flat ground). The game's own fitting, no change to the page's wood.
+     */
+    static TreePlacer.Placed lie(TreePlacer.Placed p, double fallAz, double stumpReach) {
+        int n = p.size();
+        int[] slice = new int[n];
+        boolean[] core = new boolean[n], holds = new boolean[n];
+        double ca = Math.cos(fallAz), sa = Math.sin(fallAz);
+        for (int i = 0; i < n; i++) {
+            int x = p.xs()[i], z = p.zs()[i];
+            if (Math.hypot(x, z) <= stumpReach || p.states()[i].getBlock() instanceof AcaciaRootBlock) {
+                slice[i] = TreePlacer.FIXED;
+                holds[i] = p.ys()[i] == 0 && p.states()[i].getBlock() instanceof AcaciaTrunkBlock;
+            } else {
+                slice[i] = Math.max(0, (int) Math.floor(x * ca + z * sa));
+                core[i] = Math.abs(-x * sa + z * ca) <= 1;
+            }
+        }
+        return new TreePlacer.Placed(p.xs(), p.ys(), p.zs(), p.states(), holds, p.minX(), p.minY(), p.minZ(), p.maxX(), p.maxY(), p.maxZ(),
+                new TreePlacer.Lying(slice, core), p.cubes());
     }
 
     /**
@@ -253,6 +355,16 @@ public final class AcaciaPlacer {
             }
         }
         return new Counts(trunk, limbBlocks, cubes, leaves, rims, leafLimbs, roots, hanging);
+    }
+
+    /**
+     * The trunk block of a limb block's kind, in the bark of one of its cube's tiles (the falling tree draws its stubs'
+     * boxes with it: {@code TreeFall}).
+     */
+    public static BlockState barkBlock(BlockState limb, int tile) {
+        AcaciaBlocks.Kind kind = AcaciaBlocks.KINDS.stream().filter(k -> limb.is(k.limb().get())).findFirst().orElse(AcaciaBlocks.UMBRELLA_THORN);
+        boolean dead = tile == AcaciaTiles.DEAD_SILVER || tile == AcaciaTiles.DEAD_PEEL;
+        return kind.trunk().get().defaultBlockState().setValue(AcaciaTrunkBlock.BARK, bark(tile, false, dead));
     }
 
     /** The trunk block's bark for a shape's tile (and the page's rib rule). */

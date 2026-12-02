@@ -27,7 +27,9 @@ public class AcaciaLeavesBlock extends Block {
             Codec.BOOL.fieldOf("rim").forGetter(b -> b.rim), propertiesCodec()).apply(i, AcaciaLeavesBlock::new));
 
     public enum Tone implements StringRepresentable {
-        TOP("top"), MID("mid"), SHADE("shade");
+        /** {@code DRY}: dried brown, the day the tree dies (the remake's step 6; Neon's scorched leaves, as today's trees
+         * wither and scorch to one dead leaf). */
+        TOP("top"), MID("mid"), SHADE("shade"), DRY("dry");
 
         private final String name;
 
@@ -76,7 +78,7 @@ public class AcaciaLeavesBlock extends Block {
         }
         if (s.getBlock() instanceof AcaciaLimbBlock) {
             AcaciaLimbBlock.Leaf leaf = s.getValue(AcaciaLimbBlock.LEAF);
-            return leaf == AcaciaLimbBlock.Leaf.NONE ? NONE : leaf == AcaciaLimbBlock.Leaf.RIM ? RIM_LEAF : CUBE;
+            return leaf == AcaciaLimbBlock.Leaf.NONE ? NONE : leaf.rim() ? RIM_LEAF : CUBE;
         }
         return NONE;
     }

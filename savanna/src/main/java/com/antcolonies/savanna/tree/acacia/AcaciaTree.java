@@ -67,9 +67,20 @@ public final class AcaciaTree {
     public final List<Drop> dropped;
     /** The eagle's nest anchor (x, y, z), or null below the age 0.70. */
     public final double[] nestAnchor;
+    /**
+     * A fallen tree's lie: the way its log lies ({@code fallAz}, radians, x = cos, z = sin) and how far from the foot its
+     * stump reaches (the page's {@code rcStump}); NaN on a standing tree. The game lays the log on uneven ground by it
+     * (the remake's step 6; the page lies on flat ground).
+     */
+    public final double fallAz, stumpReach;
 
     private AcaciaTree(List<Wood> trunk, List<Cube> limbs, List<Leaf> leaves, List<Root> roots, List<Hanging> hanging,
             List<Drop> dropped, double[] nestAnchor) {
+        this(trunk, limbs, leaves, roots, hanging, dropped, nestAnchor, Double.NaN, Double.NaN);
+    }
+
+    private AcaciaTree(List<Wood> trunk, List<Cube> limbs, List<Leaf> leaves, List<Root> roots, List<Hanging> hanging,
+            List<Drop> dropped, double[] nestAnchor, double fallAz, double stumpReach) {
         this.trunk = trunk;
         this.limbs = limbs;
         this.leaves = leaves;
@@ -77,6 +88,8 @@ public final class AcaciaTree {
         this.hanging = hanging;
         this.dropped = dropped;
         this.nestAnchor = nestAnchor;
+        this.fallAz = fallAz;
+        this.stumpReach = stumpReach;
     }
 
     /** A living tree at {@code age} (0.06 a seedling's end, 1.0 grown, 1.25 ancient). */
@@ -769,7 +782,7 @@ public final class AcaciaTree {
             trunkMap.keySet().removeIf(k -> !grounded.contains(k));
 
             return new AcaciaTree(List.copyOf(trunkMap.values()), List.of(), List.of(), computeRoots(sk, g, trunkMap),
-                    List.of(), List.of(), null);
+                    List.of(), List.of(), null, fAz, rcStump);
         }
 
         // The standing tree (sapling to ancient, snag, shedding).

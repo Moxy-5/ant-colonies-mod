@@ -26,14 +26,27 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class AcaciaLimbBlock extends Block implements EntityBlock {
     public static final MapCodec<AcaciaLimbBlock> CODEC = simpleCodec(AcaciaLimbBlock::new);
 
-    /** The leaf sharing the cell, if any: a whole leaf in one of its tones, or the umbrella thorn's rim. */
+    /**
+     * The leaf sharing the cell, if any: a whole leaf in one of its tones, or the umbrella thorn's rim; dried brown
+     * ({@code DRY}, {@code DRY_RIM}) the day the tree dies (the remake's step 6).
+     */
     public enum Leaf implements StringRepresentable {
-        NONE("none"), TOP("top"), MID("mid"), SHADE("shade"), RIM("rim");
+        NONE("none"), TOP("top"), MID("mid"), SHADE("shade"), RIM("rim"), DRY("dry"), DRY_RIM("dry_rim");
 
         private final String name;
 
         Leaf(String name) {
             this.name = name;
+        }
+
+        /** Whether it is the rim, a plate on the cell's upper half (green or dry). */
+        public boolean rim() {
+            return this == RIM || this == DRY_RIM;
+        }
+
+        /** The same leaf dried brown. */
+        public Leaf dried() {
+            return this == NONE ? NONE : rim() ? DRY_RIM : DRY;
         }
 
         @Override
@@ -69,12 +82,12 @@ public class AcaciaLimbBlock extends Block implements EntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         Leaf leaf = state.getValue(LEAF);
-        if (leaf != Leaf.NONE && leaf != Leaf.RIM) {
+        if (leaf != Leaf.NONE && !leaf.rim()) {
             return Shapes.block();
         }
         VoxelShape wood = level.getBlockEntity(pos) instanceof AcaciaLimbBlockEntity be && !be.cubes().isEmpty() ? be.shape()
                 : FALLBACK;
-        return leaf == Leaf.RIM ? Shapes.or(wood, RIM) : wood;
+        return leaf.rim() ? Shapes.or(wood, RIM) : wood;
     }
 
     @Override
@@ -89,6 +102,6 @@ public class AcaciaLimbBlock extends Block implements EntityBlock {
 
     @Override
     protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
-        return state.getValue(LEAF) == Leaf.NONE || state.getValue(LEAF) == Leaf.RIM;
+        return state.getValue(LEAF) == Leaf.NONE || state.getValue(LEAF).rim();
     }
 }

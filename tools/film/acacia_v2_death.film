@@ -1,0 +1,109 @@
+# A new acacia dying, shedding and falling in the tree book (the acacias remake, step 6, 2026-12-01; docs/plans/acacia-remake.md):
+# a grown umbrella thorn, form A, page seed 1, planted by the test command on the flat world's middle at 6:00 and killed at
+# once (the testing command's kill, as old age kills it). Its death day in 8 shots (every 2,700 ticks: its leaves dry
+# brown, each at its own moment, and drop), then a shot a day (the bare silver snag from day 1, the boughs breaking off
+# one by one in the shedding stage, fallen branches under them), then the testing command's fell on day 13 (its last
+# boughs off at once if any are left, then the fall drawn in sight: the creak, the trunk and its stubs swinging over as
+# displays, the stubs as small boxes) in shots 20 ticks apart, and the log lying where it fell.
+#   ./gradlew runFilm -PfilmScene=tools/film/acacia_v2_death.film   pictures in run-film/screenshots/acacia_v2_death/
+scene acacia_v2_death
+cmd time set 0
+cmd gamerule doDaylightCycle false
+cmd weather clear
+cmd gamerule doWeatherCycle false
+cmd kill @e[type=!player]
+cmd effect give @s minecraft:night_vision infinite 0 true
+cmd execute positioned 0 -60 0 run antcolonies trees acacia clear
+lens 50
+cmd execute positioned 0 -60 0 run antcolonies trees acacia umbrella A grown 1
+cmd summon minecraft:item_display 0.5 -52.0 0.5 {CustomName:'"film-acacia"'}
+wait 80
+aim film-acacia
+cam near 14.0 -2.0 -14.0
+cam far 30.0 8.0 -30.0
+cam side 0 6.0 -40.0
+wait 40
+shot living
+cmd execute positioned 0 -60 0 run antcolonies trees kill
+wait 60
+shot dying_0
+cmd time add 2700
+wait 60
+shot dying_1
+cmd time add 2700
+wait 60
+shot dying_2
+cmd time add 2700
+wait 60
+shot dying_3
+cmd time add 2700
+wait 60
+shot dying_4
+cmd time add 2700
+wait 60
+shot dying_5
+cmd time add 2700
+wait 60
+shot dying_6
+cmd time add 2700
+wait 60
+shot dying_7
+cmd time add 2700
+wait 60
+shot dying_8
+cmd time set 24000
+wait 60
+shot day_01
+cmd time add 24000
+wait 60
+shot day_02
+cmd time add 24000
+wait 60
+shot day_03
+cmd time add 24000
+wait 60
+shot day_04
+cmd time add 24000
+wait 60
+shot day_05
+cmd time add 24000
+wait 60
+shot day_06
+cmd time add 24000
+wait 60
+shot day_07
+cmd time add 24000
+wait 60
+shot day_08
+cmd time add 24000
+wait 60
+shot day_09
+cmd time add 24000
+wait 60
+shot day_10
+cmd time add 24000
+wait 60
+shot day_11
+cmd time add 24000
+wait 60
+shot day_12
+cmd time add 24000
+wait 60
+shot day_13
+cmd execute positioned 0 -60 0 run antcolonies trees fell
+wait 20
+shot fall_creak
+wait 30
+shot fall_10
+wait 15
+shot fall_25
+wait 15
+shot fall_40
+wait 10
+shot fall_50
+wait 10
+shot fall_60
+wait 30
+shot fallen
+wait 40
+shot fallen_settled

@@ -65,7 +65,7 @@ public class AcaciaLimbBlockEntity extends BlockEntity {
     };
 
     /** The shape of a cube mask: each row of cubes along x one box, joined (kept for the last few thousand masks). */
-    static VoxelShape shapeOf(long mask) {
+    public static VoxelShape shapeOf(long mask) {
         synchronized (SHAPES) {
             VoxelShape s = SHAPES.get(mask);
             if (s != null) {

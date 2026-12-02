@@ -7,6 +7,8 @@ import java.util.Random;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.block.AcaciaLimbBlock;
+import com.antcolonies.savanna.block.AcaciaTrunkBlock;
 import com.antcolonies.savanna.block.TreeBranchBlock;
 import com.antcolonies.colony.Colony;
 import com.antcolonies.colony.ColonyManager;
@@ -647,7 +649,7 @@ public class Forest extends SavedData {
         for (int i = 0; i < laid.size(); i++) {
             pos.set(t.foot.getX() + laid.xs()[i], t.foot.getY() + laid.ys()[i], t.foot.getZ() + laid.zs()[i]);
             // (its trunk and limbs count; the twigs and loose pieces lying round it do not keep a record)
-            if (laid.states()[i].getBlock() instanceof RotatedPillarBlock && level.getBlockState(pos).is(laid.states()[i].getBlock())) {
+            if (isLog(laid.states()[i]) && level.getBlockState(pos).is(laid.states()[i].getBlock())) {
                 return; // something of it still lies there
             }
         }
@@ -902,7 +904,7 @@ public class Forest extends SavedData {
      */
     public boolean fellNow(ServerLevel level, Tree t) {
         TreeKind kind = t.treeKind();
-        if (kind.isBaobab() || kind.isAcaciaV2() || t.fell || t.toppling || falling(t) || t.placedAge < 0 || !LandReady.at(level, t.foot)) {
+        if (kind.isBaobab() || t.fell || t.toppling || falling(t) || t.placedAge < 0 || !LandReady.at(level, t.foot)) {
             return false;
         }
         boolean rot = HeartRot.hollow(t);
@@ -980,14 +982,10 @@ public class Forest extends SavedData {
     }
 
     /**
-     * A grown tree dies (step 5): its dead stages start (the day it dies its leaves wither on the living shape). Not yet
-     * a new acacia (the acacias remake: its death and fall are its step 6; till then old age, fire, lightning and a
-     * cut trunk leave it standing).
+     * A grown tree dies (step 5): its dead stages start (the day it dies its leaves wither on the living shape). A new
+     * acacia too since the acacias remake's step 6 (its dead stages the page's, drawn from the age it died at).
      */
     public void kill(Tree t, long day, String cause) {
-        if (t.treeKind().isAcaciaV2()) {
-            return;
-        }
         t.died = day;
         t.cause = cause;
         killed++;
@@ -1220,14 +1218,18 @@ public class Forest extends SavedData {
             TreeFall.clearWhereItLies(level, t.foot, now, next); // step 5c: what is soft where the log lands is smashed
         }
         List<BlockPos> shed = new ArrayList<>();
-        List<BlockPos> leaves = new ArrayList<>(), wood = new ArrayList<>();
+        List<BlockPos> leaves = new ArrayList<>(), wood = new ArrayList<>(), limbs = new ArrayList<>();
         List<BlockState> leafStates = new ArrayList<>();
         TreePlacer.grow(level, now, next, t.foot, Block.UPDATE_ALL, shed, t.dead() ? (pos, was) -> {
             if (was.is(TreeBlocks.TREE_LEAVES)) {
                 leaves.add(pos);
                 leafStates.add(was);
-            } else if ((was.getBlock() instanceof RotatedPillarBlock || was.getBlock() instanceof TreeBranchBlock) && pos.getY() > t.foot.getY() + 2) {
+            } else if ((isLog(was) || was.getBlock() instanceof TreeBranchBlock || was.getBlock() instanceof AcaciaLimbBlock)
+                    && pos.getY() > t.foot.getY() + 2) {
                 wood.add(pos);
+                if (was.getBlock() instanceof AcaciaLimbBlock) {
+                    limbs.add(pos);
+                }
             }
         } : null);
         if (t.placedStage != t.stage || t.placedStep != t.step) {
@@ -1235,8 +1237,14 @@ public class Forest extends SavedData {
         }
         fallingLeaves(level, leaves, leafStates, TreeLife.dice(t.seed, t.lastDay * 16 + t.step));
         fallingLimbs(level, wood);
+        if (t.stage != TreeStage.FALLEN) {
+            boughsDown(level, limbs, TreeLife.dice(t.seed, t.lastDay * 23 + t.step)); // (the stubs break in the crash, as in a fall in sight)
+        }
         if (t.stage == TreeStage.FALLEN && t.placedStage != TreeStage.FALLEN && !t.toppling) {
             TreeFall.crushUnder(level, t.foot, next, java.util.Set.of()); // it fell out of sight: what lay where it lies is crushed all the same
+            if (t.treeKind().isAcaciaV2()) {
+                new TreeFall(level, this, t, now, next).dropStubs(); // and its broken stubs lie where they would have hit
+            }
         }
         if (t.stage == TreeStage.FALLEN && t.placedStage != TreeStage.FALLEN && HeartRot.snapped(t)) {
             pulpHeaps += HeartRot.spillPulp(level, t.foot, next, TreeLife.dice(t.seed, -61)); // the rotten core spills out
@@ -1254,6 +1262,51 @@ public class Forest extends SavedData {
             BlockPos from = shed.get(TreeLife.dice(t.seed, t.lastDay + 7).nextInt(shed.size()));
             dropBranch(level, from, TreeLife.dice(t.seed, t.lastDay + 13));
         }
+    }
+
+    /**
+     * The boughs a new acacia broke off (the acacias remake's step 6: limb blocks gone from a dead tree, joined to each
+     * other, corners too) each leave a fallen branch on the ground under their middle (my pick: one a bough, as today's
+     * dead trees lie among fallen limbs; termite food).
+     */
+    private static void boughsDown(ServerLevel level, List<BlockPos> limbs, Random dice) {
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet left = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        limbs.forEach(p -> left.add(p.asLong()));
+        for (BlockPos start : limbs) {
+            if (!left.remove(start.asLong())) {
+                continue;
+            }
+            List<BlockPos> bough = new ArrayList<>();
+            List<BlockPos> todo = new ArrayList<>(List.of(start));
+            while (!todo.isEmpty()) {
+                BlockPos p = todo.remove(todo.size() - 1);
+                bough.add(p);
+                for (BlockPos n : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 1, 1))) {
+                    if (left.remove(n.asLong())) {
+                        todo.add(n.immutable());
+                    }
+                }
+            }
+            double mx = 0, my = 0, mz = 0;
+            for (BlockPos p : bough) {
+                mx += p.getX();
+                my += p.getY();
+                mz += p.getZ();
+            }
+            BlockPos middle = BlockPos.containing(mx / bough.size(), my / bough.size(), mz / bough.size());
+            BlockPos from = bough.get(0);
+            for (BlockPos p : bough) {
+                if (p.distSqr(middle) < from.distSqr(middle)) {
+                    from = p;
+                }
+            }
+            dropBranch(level, from, dice);
+        }
+    }
+
+    /** A trunk or log block of a giant tree (a pillar of today's trees, a new acacia's trunk block). */
+    static boolean isLog(BlockState state) {
+        return state.getBlock() instanceof RotatedPillarBlock || state.getBlock() instanceof AcaciaTrunkBlock;
     }
 
     /** How hard a breaking limb hits what is under it (step 5b, my pick: 3 hearts; an insect dies). */

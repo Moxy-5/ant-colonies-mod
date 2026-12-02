@@ -116,7 +116,28 @@ hiding the sides they share. Reviewed and measured 2026-12-01 with a new check t
    do when no fork fits; to look at when growing comes in (fewer eagle trees among young camel thorns, or the way-in
    rule reading a limb block's cubes). The page's own nest spot is on one of the finder's cells (Neon's
    fix 5); the finder picks the one with the nearest way out, often a block aside.
-6. *(old 8)* Death and the fall from the page's dead stages (drawn from the age it died at); the stubs in the fall.
+6. **Built 2026-12-01 (`claude/acacia-death`):** *(old 8)* Death and the fall from the page's dead stages (drawn from
+   the age it died at); the stubs in the fall. A new acacia dies as today's trees do (`Forest.kill` and `fellNow` no longer
+   skip it: old age, fire, lightning, a cut trunk, the kill and fell commands), with today's dead days
+   (`TreeLife.deadStages`). `AcaciaPlacer.placed(kind, seed, age, stage, step)`: the death day (`LIVING`, steps 1 to 8)
+   withers the living shape (`withering`: each leaf dries to the new `dry` tone, `AcaciaLeavesBlock.Tone.DRY` and
+   `AcaciaLimbBlock.Leaf.DRY` / `DRY_RIM`, drawn with Neon's `*_leaves_scorched` and `umbrella_thorn_leaves_fringe_scorched`,
+   then drops four tenths of the day later; wisps, thorns and pods go as theirs dries; the wood untouched); `SNAG` and
+   `MUD` the page's snag; `SHED` the page's shedding with `shedT` = step / 8 (`TreePlacer.stepOf` keys the steps of a new
+   acacia's death day and shedding, its `MUD` one shape); `FALLEN` the page's stump, log and stubs, told how they lie
+   (`AcaciaPlacer.lie`: the stump within the page's `rcStump` and the root steps fixed, its ground blocks holding; the log
+   and stubs in slices of a block along `fallAz`, so `TreePlacer.rest` lays them on uneven land; `AcaciaTree.fallAz` and
+   `stumpReach`, set by the port's own fallen code). `Forest.place`: a dead new acacia's broken boughs (its limb blocks
+   gone, joined corner to corner) each drop a fallen branch under their middle (`boughsDown`), and hit what is under them
+   as today's limbs do; the stubs it breaks in the crash lie as fallen branches where they hit (`TreeFall.dropStubs`); the daily log look knows the trunk block (`Forest.isLog`). `TreeFall` draws a limb block as the
+   boxes of its cubes (`AcaciaLimbBlockEntity.shapeOf`, as its collision), each a display of its bark's trunk block
+   (`AcaciaPlacer.barkBlock`) scaled to the box; a whole block counts as hidden only behind whole blocks. The test
+   command's dead stages (`snag`, `shed`, `fallen`) go into the tree book too and go on through their stages.
+   **Measured** (`AcaciaDeathTest`, the 12 trees dead at 0.45, 0.74, 1.0 and 1.25): the snag has exactly the living tree's
+   wood (0 cubes lost or gained); the 8 shedding steps only take wood away, all of it the page's dropped boughs, nothing
+   floating; the shed snag keeps 81 to 186 limb blocks of stubs (1,051 to 4,036 cubes), the fallen log 20 to 132 blocks;
+   half through the death day about a sixth of the leaves are green and the rest dry or gone, none left at its end.
+   Left for step 7: burnt looks (a tree killed by fire stands silver), termites and heart rot on the dead wood.
 7. *(old 9, smaller)* Termites, heart rot and fire on the whole-block trunk (mostly today's code; food and hollows by
    the user's calls); the Matabele's `RaidGround` and `woodOver` on the new trees.
 8. *(old 10)* New land, balance (spacing, shade, food per area, raid feeding spots, eagle trees, lion dens), a soak, a

@@ -196,7 +196,7 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
         List<BakedQuad> leaf = new ArrayList<>();
         AcaciaLimbBlock.Leaf l = key.leaf;
         if (l != AcaciaLimbBlock.Leaf.NONE) {
-            boolean rim = l == AcaciaLimbBlock.Leaf.RIM;
+            boolean rim = l.rim();
             int kind = rim ? AcaciaLeavesBlock.RIM_LEAF : AcaciaLeavesBlock.CUBE;
             double[] lo = { 0, rim ? 0.5 : 0, 0 }, hi = { 1, 1, 1 };
             TextureAtlasSprite sprite = leafSprites.getOrDefault(l, particle);
