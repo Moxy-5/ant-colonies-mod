@@ -2,12 +2,15 @@ package com.antcolonies.savanna.registry;
 
 import java.util.List;
 
+import com.antcolonies.savanna.block.AcaciaDeadTrunkBlock;
 import com.antcolonies.savanna.block.AcaciaHangingBlock;
 import com.antcolonies.savanna.block.AcaciaLeavesBlock;
 import com.antcolonies.savanna.block.AcaciaLimbBlock;
 import com.antcolonies.savanna.block.AcaciaRootBlock;
 import com.antcolonies.savanna.block.AcaciaTrunkBlock;
 
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -24,7 +27,8 @@ import net.neoforged.neoforge.registries.DeferredBlock;
  */
 public final class AcaciaBlocks {
     /** One kind's blocks. */
-    public record Kind(String name, boolean umbrella, DeferredBlock<AcaciaTrunkBlock> trunk, DeferredBlock<AcaciaLimbBlock> limb,
+    public record Kind(String name, boolean umbrella, DeferredBlock<AcaciaTrunkBlock> trunk, DeferredBlock<AcaciaDeadTrunkBlock> deadTrunk,
+                       DeferredBlock<AcaciaLimbBlock> limb,
                        DeferredBlock<AcaciaLeavesBlock> leaves, DeferredBlock<AcaciaRootBlock> root,
                        DeferredBlock<AcaciaHangingBlock> wisp) {
     }
@@ -47,6 +51,9 @@ public final class AcaciaBlocks {
     private static Kind kind(String name, boolean umbrella, MapColor bark, float hardness, MapColor leafColour) {
         var trunk = SavannaBlocks.BLOCKS.registerBlock(name + "_trunk", AcaciaTrunkBlock::new,
                 BlockBehaviour.Properties.of().mapColor(bark).strength(hardness).sound(SoundType.WOOD).ignitedByLava());
+        // Dead wood as today's bleached logs: silver, softer (TreeBlocks.deadWood).
+        var deadTrunk = SavannaBlocks.BLOCKS.registerBlock(name + "_dead_trunk", AcaciaDeadTrunkBlock::new,
+                BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(1.5F).sound(SoundType.WOOD).ignitedByLava());
         var limb = SavannaBlocks.BLOCKS.registerBlock(name + "_limb", AcaciaLimbBlock::new,
                 BlockBehaviour.Properties.of().mapColor(bark).strength(hardness * 0.6F).sound(SoundType.WOOD).noOcclusion()
                         .dynamicShape().forceSolidOn().ignitedByLava().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)
@@ -55,7 +62,7 @@ public final class AcaciaBlocks {
         var root = SavannaBlocks.BLOCKS.registerBlock(name + "_root", AcaciaRootBlock::new,
                 BlockBehaviour.Properties.of().mapColor(bark).strength(hardness).sound(SoundType.WOOD).ignitedByLava());
         var wisp = SavannaBlocks.BLOCKS.registerBlock(name + "_wisp", AcaciaHangingBlock::new, hanging(leafColour));
-        return new Kind(name, umbrella, trunk, limb, leaves, root, wisp);
+        return new Kind(name, umbrella, trunk, deadTrunk, limb, leaves, root, wisp);
     }
 
     private static BlockBehaviour.Properties leaves(MapColor colour) {
@@ -68,6 +75,26 @@ public final class AcaciaBlocks {
     private static BlockBehaviour.Properties hanging(MapColor colour) {
         return BlockBehaviour.Properties.of().mapColor(colour).instabreak().noCollission().noOcclusion().sound(SoundType.GRASS)
                 .ignitedByLava().pushReaction(PushReaction.DESTROY);
+    }
+
+    /**
+     * How the new acacias feed a fire (the remake's step 7, as today's trees: {@code TreeBlocks.setFlammable}): their wood
+     * and green leaves catch it and pass it on but never burn away (they char and scorch instead, {@code tree/TreeFire}),
+     * dead wood a little more readily; the wisps, thorns and pods hanging under the crown burn away.
+     */
+    public static void setFlammable() {
+        FireBlock fire = (FireBlock) Blocks.FIRE;
+        for (Kind k : KINDS) {
+            fire.setFlammable(k.trunk().get(), 5, 0);
+            fire.setFlammable(k.limb().get(), 5, 0);
+            fire.setFlammable(k.root().get(), 5, 0);
+            fire.setFlammable(k.deadTrunk().get(), 10, 0);
+            fire.setFlammable(k.leaves().get(), 30, 0);
+            fire.setFlammable(k.wisp().get(), 30, 60);
+        }
+        fire.setFlammable(UMBRELLA_THORN_RIM.get(), 30, 0);
+        fire.setFlammable(HANGING_THORNS.get(), 60, 100);
+        fire.setFlammable(CAMEL_THORN_HANGING_PODS.get(), 30, 60);
     }
 
     public static Kind kind(boolean umbrella) {

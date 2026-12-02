@@ -93,6 +93,8 @@
       { "block": "antcolonies:bleached_wood_wound", "pieces": 32, "foragers": 2, "rich": true },
       { "block": "antcolonies:bleached_wood", "pieces": 32, "foragers": 2, "rich": true },
       { "block": "antcolonies:peeling_bleached_log", "pieces": 32, "foragers": 2, "rich": true },
+      { "block": "antcolonies:umbrella_thorn_dead_trunk", "pieces": 32, "foragers": 2, "rich": true, "state": { "charred": "false" } },
+      { "block": "antcolonies:camel_thorn_dead_trunk", "pieces": 32, "foragers": 2, "rich": true, "state": { "charred": "false" } },
       { "block": "antcolonies:bleached_branch", "pieces": 8, "rich": true },
       { "block": "antcolonies:rotten_wood", "pieces": 16, "foragers": 2, "rich": true },
       { "block": "antcolonies:pulp_heap", "pieces": 12, "foragers": 2, "rich": true },

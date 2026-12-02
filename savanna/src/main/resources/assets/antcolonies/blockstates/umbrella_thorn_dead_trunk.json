@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "bark=silver,charred=false,eaten=0": {
+      "model": "antcolonies:block/acacia_dead_trunk_silver"
+    },
+    "bark=silver,charred=false,eaten=1": {
+      "model": "antcolonies:block/acacia_dead_trunk_silver_eaten_1"
+    },
+    "bark=silver,charred=false,eaten=2": {
+      "model": "antcolonies:block/acacia_dead_trunk_silver_eaten_2"
+    },
+    "bark=silver,charred=false,eaten=3": {
+      "model": "antcolonies:block/acacia_dead_trunk_silver_eaten_3"
+    },
+    "bark=silver,charred=true,eaten=0": {
+      "model": "antcolonies:block/umbrella_thorn_dead_trunk_charred"
+    },
+    "bark=silver,charred=true,eaten=1": {
+      "model": "antcolonies:block/umbrella_thorn_dead_trunk_charred"
+    },
+    "bark=silver,charred=true,eaten=2": {
+      "model": "antcolonies:block/umbrella_thorn_dead_trunk_charred"
+    },
+    "bark=silver,charred=true,eaten=3": {
+      "model": "antcolonies:block/umbrella_thorn_dead_trunk_charred"
+    },
+    "bark=peel,charred=false,eaten=0": {
+      "model": "antcolonies:block/acacia_dead_trunk_peel"
+    },
+    "bark=peel,charred=false,eaten=1": {
+      "model": "antcolonies:block/acacia_dead_trunk_peel_eaten_1"
+    },
+    "bark=peel,charred=false,eaten=2": {
+      "model": "antcolonies:block/acacia_dead_trunk_peel_eaten_2"
+    },
+    "bark=peel,charred=false,eaten=3": {
+      "model": "antcolonies:block/acacia_dead_trunk_peel_eaten_3"
+    },
+    "bark=peel,charred=true,eaten=0": {
+      "model": "antcolonies:block/umbrella_thorn_dead_trunk_charred"
+    },
+    "bark=peel,charred=true,eaten=1": {
+      "model": "antcolonies:block/umbrella_thorn_dead_trunk_charred"
+    },
+    "bark=peel,charred=true,eaten=2": {
+      "model": "antcolonies:block/umbrella_thorn_dead_trunk_charred"
+    },
+    "bark=peel,charred=true,eaten=3": {
+      "model": "antcolonies:block/umbrella_thorn_dead_trunk_charred"
+    }
+  }
+}

@@ -1010,16 +1010,63 @@ public final class TreePlacer {
         return null;
     }
 
-    /** Whether a block is burnt wood. */
+    /** Whether a block is burnt wood (today's charred blocks, a new acacia's wood charred). */
     public static boolean isCharred(BlockState state) {
+        if (com.antcolonies.savanna.block.AcaciaTrunkBlock.isCharred(state)) {
+            return true;
+        }
         Block b = com.antcolonies.savanna.tree.RotMarks.base(state.getBlock());
         return b == TreeBlocks.CHARRED_LOG.get() || b == TreeBlocks.CHARRED_WOOD.get() || b == TreeBlocks.CHARRED_BRANCH.get();
     }
 
-    /** A wood block charred (its axis or branch arms kept); itself if it does not char. */
+    /**
+     * A wood block charred (its axis or branch arms kept; a new acacia's wood keeps its block, burnt black: the remake's
+     * step 7); itself if it does not char. Dead wood termites have started is under their mud and does not char.
+     */
     public static BlockState charred(BlockState state) {
+        if (state.hasProperty(com.antcolonies.savanna.block.AcaciaTrunkBlock.CHARRED)) {
+            return com.antcolonies.savanna.block.DeadTreeWoodBlock.isEaten(state) ? state
+                    : state.setValue(com.antcolonies.savanna.block.AcaciaTrunkBlock.CHARRED, true);
+        }
         Block c = charredOf(state.getBlock());
         return c == null ? state : c.withPropertiesOf(state);
+    }
+
+    /**
+     * What a giant tree's block becomes beside a fire (step 5d, {@code tree/TreeFire}): its wood charred, its green leaves
+     * scorched (they do not burn away and green again); itself if it is charred already; null if fire does not mark it
+     * (not a giant tree's, scorched or a dying tree's dry leaves already, which burn like Minecraft's). A new acacia's
+     * limb block chars and its green leaf scorches.
+     */
+    public static BlockState burnt(BlockState there) {
+        if (there.hasProperty(com.antcolonies.savanna.block.AcaciaTrunkBlock.CHARRED)) {
+            BlockState s = charred(there);
+            if (s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock && green(s.getValue(com.antcolonies.savanna.block.AcaciaLimbBlock.LEAF))) {
+                s = s.setValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED, true);
+            }
+            return s;
+        }
+        if (there.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLeavesBlock) {
+            boolean marked = there.getValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED)
+                    || there.getValue(com.antcolonies.savanna.block.AcaciaLeavesBlock.TONE) == com.antcolonies.savanna.block.AcaciaLeavesBlock.Tone.DRY;
+            return marked ? null : there.setValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED, true);
+        }
+        Block to = charredOf(there.getBlock());
+        if (to == null) {
+            to = scorchedOf(there.getBlock());
+        }
+        if (to == null) {
+            return isCharred(there) ? there : null;
+        }
+        BlockState changed = to.withPropertiesOf(there);
+        if (changed.hasProperty(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED)) {
+            changed = changed.setValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED, true);   // it will not burn away, and greens again (review R7-10)
+        }
+        return changed;
+    }
+
+    private static boolean green(com.antcolonies.savanna.block.AcaciaLimbBlock.Leaf leaf) {
+        return leaf != com.antcolonies.savanna.block.AcaciaLimbBlock.Leaf.NONE && leaf.dried() != leaf;
     }
 
     /** The withered leaves green leaves turn to when scorched (null: not a giant tree's green leaves). */
@@ -1058,7 +1105,7 @@ public final class TreePlacer {
             for (int i = 0; i < states.length; i++) {
                 Block b = states[i].getBlock();
                 if (b == TreeBlocks.BLEACHED_LOG.get() || b == TreeBlocks.PEELING_BLEACHED_LOG.get() || b == TreeBlocks.BLEACHED_WOOD.get()
-                        || b == TreeBlocks.BLEACHED_BRANCH.get()) {
+                        || b == TreeBlocks.BLEACHED_BRANCH.get() || states[i].hasProperty(com.antcolonies.savanna.block.AcaciaTrunkBlock.CHARRED)) {
                     states[i] = charred(states[i]);
                 }
             }
@@ -1117,7 +1164,7 @@ public final class TreePlacer {
             if (!own && state.is(TreeBlocks.TREE_LEAVES) && EagleNests.inBowl(level, pos)) {
                 continue;                                   // an eagle's nest keeps its bowl clear (its way in: animal/NestLane)
             }
-            if (own && isCharred(there) && charredOf(was.getBlock()) != null) {
+            if (own && isCharred(there)) {
                 state = charred(state); // a fire's scar stays as the wood changes (step 5d)
             }
             if (own) {

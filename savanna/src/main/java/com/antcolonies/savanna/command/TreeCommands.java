@@ -321,7 +321,7 @@ public class TreeCommands {
             forest.setDirty();
             forest.update(level, t, today);
             String what = t.kind.replace('_', ' ') + " at " + t.foot.getX() + " " + t.foot.getY() + " " + t.foot.getZ();
-            String stage = HeartRot.stage(t, today).name().toLowerCase(java.util.Locale.ROOT);
+            String stage = HeartRot.stageName(t, today);
             source.sendSuccess(() -> Component.literal("Heart rot in the " + what + ", " + days + " days in: " + stage
                     + " (brackets from day " + (int) HeartRot.BRACKETS_FROM + ", hollow from day " + (int) HeartRot.HOLLOW_FROM + ")."), false);
             return 1;
@@ -374,7 +374,7 @@ public class TreeCommands {
                 continue;
             }
             out.append(String.format("\n  heart rot in %s at %d %d %d: %s, day %d", t.kind.replace('_', ' '), t.foot.getX(), t.foot.getY(), t.foot.getZ(),
-                    HeartRot.stage(t, today).name().toLowerCase(java.util.Locale.ROOT), today - t.rotFrom));
+                    HeartRot.stageName(t, today), today - t.rotFrom));
             rotting++;
         }
         source.sendSuccess(() -> Component.literal(out.toString()), false);

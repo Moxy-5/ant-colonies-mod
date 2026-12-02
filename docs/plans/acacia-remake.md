@@ -139,7 +139,38 @@ hiding the sides they share. Reviewed and measured 2026-12-01 with a new check t
    half through the death day about a sixth of the leaves are green and the rest dry or gone, none left at its end.
    Left for step 7: burnt looks (a tree killed by fire stands silver), termites and heart rot on the dead wood.
 7. *(old 9, smaller)* Termites, heart rot and fire on the whole-block trunk (mostly today's code; food and hollows by
-   the user's calls); the Matabele's `RaidGround` and `woodOver` on the new trees.
+   the user's calls); the Matabele's `RaidGround` and `woodOver` on the new trees. **Done 2026-12-01
+   (`claude/acacia-termites`), in four parts:**
+   - **A, a dead trunk block of its own** (my pick, the reason: every system tells dead wood from living by its block, as
+     today's trees have the bleached logs: the termites' food list, `termite_wood` for their mud plates and works, the
+     dead-wood call; one trunk block for both with a bark setting would let mud climb living trunks):
+     `<kind>_dead_trunk` (`block/AcaciaDeadTrunkBlock`, a kind of `AcaciaTrunkBlock`, so whatever asks for a new acacia's
+     trunk finds both): bark `silver` or `peel` (the page's peeling tile and the rib columns of a snag), `charred`, and
+     the four `eaten` stages (`DeadWoodBlock.EATEN`, Neon's `acacia_dead_*_eaten_1..3`); the living trunk lost its dead
+     barks (`AcaciaPlacer.trunk`). Food as today's dead trunk blocks (32 pieces a block, the user's call: the amount waits
+     till they have seen the trees; `macrotermes.json`, not when charred, as today's charred logs), in `termite_wood`,
+     `tree_wood` and `matabele_nest_logs`, found by the dead-wood call; the dead limbs are not food yet (a few small
+     blocks high on a snag; none in a log).
+   - **B, fire:** one `charred` setting shared by the new trunk, dead trunk, limbs and root steps
+     (`AcaciaTrunkBlock.CHARRED`): a fire beside it chars it in place (`TreePlacer.burnt`, now the one judge `TreeFire`
+     asks for every tree; Neon's `*_bark_charred`, `*_bark_dead_charred`; a limb block draws all its cubes in them), the
+     scar staying as the tree grows and dies; a tree killed by fire stands and lies black (`TreePlacer.charred(Placed)`).
+     Dead wood the termites started is under their mud and does not char (my pick). Leaves (and a limb block's leaf) take
+     today's `scorched` setting (`TreeLeavesBlock.SCORCHED`, drawn in the dry paint, their tone kept): they no longer burn
+     and green again over the days (`TreeLeavesBlock.regreen`); a dying tree's dry leaves burn like Minecraft's. The new
+     blocks feed a fire as today's trees' (`AcaciaBlocks.setFlammable`: wood and green leaves catch but never burn away;
+     wisps, thorns and pods burn).
+   - **C, heart rot without the hollow** (the user's call, hollows off): `HeartRot.canRot` takes the new acacias; the
+     rot gets in through wounds as today, brackets come out on the bark and dust it with spores, the wound shows low on
+     the trunk (the trunk's `rot` setting, Neon's repainted `*_wood_spores` and `*_wood_wound`; `RotMarks` reads it), the
+     tree ages faster, a core rotted 16 days weakens it as a hollow one (fire, lightning, storms, more shedding) and a
+     tree that dies of it ends as pulp; its shape stays whole and it never snaps (`HeartRot.snapped` only where hollows
+     are drawn). The command calls that stage "rotten core (no hollow drawn)". The marks go as the tree dies (the dead
+     trunk takes none).
+   - **D, the raids:** the dead trunk joins `tree_wood`. Found on the way: the new acacias' leaves were not in
+     `minecraft:leaves` and their limb blocks not in `tree_wood`, so the shared ground finder (`GroundTop`) took a new
+     crown's top for the ground and a scout would have climbed it (BUGS 185's fault again); both added (the eagles'
+     wood and nest checks keep their own limb rules).
 8. *(old 10)* New land, balance (spacing, shade, food per area, raid feeding spots, eagle trees, lion dens), a soak, a
    full run, the old shape makers removed, the user told to make a new world.
 

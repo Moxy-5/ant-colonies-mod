@@ -54,7 +54,7 @@ public class AcaciaLeavesBlock extends Block {
     public AcaciaLeavesBlock(boolean rim, Properties properties) {
         super(properties);
         this.rim = rim;
-        registerDefaultState(defaultBlockState().setValue(TONE, Tone.MID));
+        registerDefaultState(defaultBlockState().setValue(TONE, Tone.MID).setValue(TreeLeavesBlock.SCORCHED, false));
     }
 
     @Override
@@ -64,7 +64,7 @@ public class AcaciaLeavesBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(TONE);
+        builder.add(TONE, TreeLeavesBlock.SCORCHED);
     }
 
     public boolean rim() {
@@ -99,6 +99,36 @@ public class AcaciaLeavesBlock extends Block {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return rim ? RIM : Shapes.block();
+    }
+
+    /**
+     * Fire (the remake's step 7, as today's leaves): a green leaf feeds a fire beside it but never burns away; scorched
+     * ({@link TreeLeavesBlock#SCORCHED}, drawn in the dry paint) it feeds it no more and greens again over the days; a
+     * dying tree's dry leaf burns like Minecraft's.
+     */
+    @Override
+    public int getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return state.getValue(TreeLeavesBlock.SCORCHED) ? 0
+                : state.getValue(TONE) == Tone.DRY ? 100 : super.getFlammability(state, level, pos, direction);
+    }
+
+    @Override
+    public int getFireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return state.getValue(TreeLeavesBlock.SCORCHED) ? 30
+                : state.getValue(TONE) == Tone.DRY ? 60 : super.getFireSpreadSpeed(state, level, pos, direction);
+    }
+
+    @Override
+    protected boolean isRandomlyTicking(BlockState state) {
+        return state.getValue(TreeLeavesBlock.SCORCHED);
+    }
+
+    /** A scorched leaf greens again, unless a fire still burns beside it ({@link TreeLeavesBlock#regreen}). */
+    @Override
+    protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (random.nextInt(TreeLeavesBlock.REGREEN_ONE_IN) == 0) {
+            TreeLeavesBlock.regreen(state, level, pos);
+        }
     }
 
     @Override

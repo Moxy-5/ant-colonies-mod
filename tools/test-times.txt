@@ -373,6 +373,7 @@ everytermitestungintheopeniscarriedhomeandnobodyfightspastthespot 0.06
 figblocksplacejoinandhang 0.00
 figtreesstandastheviewerdrewthem 0.00
 figtwigsarethinhandhungfruitstartsbareandthornsareknowntohurt 0.00
+firecharsanewacaciaandscorchesitsleaves 0.00
 firecharsbarkkillsyoungtreesandsomegrownones 0.30
 fishcrowdroundahipposdunginitspool 0.35
 fishpartroundacruisingshark 0.00
@@ -390,6 +391,7 @@ gianttreesstandinnewland 0.01
 haresgrazeandhopaboutatnight 0.04
 hatchlingsrestinthereedsbytheircreche 0.16
 haynearaholegetsarunwayofmudandiseatenunderitbyday 1.56
+heartrotmarksanewacaciawithnohollow 0.00
 heartrotshowsbracketsthenhollowsthetrunk 0.01
 hiddentripsgounseenandshowupwheretheyarewhenthegalleryisbrokeninto 2.20
 hippograssturnswithitsclumpanddiesbacktothebank 0.00
@@ -457,6 +459,7 @@ queenisfedandheregggoestothenursery 4.51
 queenlivesinthefoundingchamberuntilherownroomisdug 5.45
 queenwalksfromtheroomuptothesurfaceandbackdown 1.72
 raidersaresentonlywheretheirlegscanstand 1.04
+raidgroundunderandoveranewacacia 0.01
 reedsrootinshallowwaterandatthewaterline 0.00
 replay_bug112_termites_in_comb 0.65
 replay_bug113_raider_under_crown 1.11

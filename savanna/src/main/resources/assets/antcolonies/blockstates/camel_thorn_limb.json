@@ -1,24 +1,87 @@
 {
   "variants": {
-    "leaf=none": {
+    "charred=false,leaf=none,scorched=false": {
       "model": "antcolonies:block/camel_thorn_limb"
     },
-    "leaf=top": {
+    "charred=false,leaf=none,scorched=true": {
       "model": "antcolonies:block/camel_thorn_limb"
     },
-    "leaf=mid": {
+    "charred=true,leaf=none,scorched=false": {
       "model": "antcolonies:block/camel_thorn_limb"
     },
-    "leaf=shade": {
+    "charred=true,leaf=none,scorched=true": {
       "model": "antcolonies:block/camel_thorn_limb"
     },
-    "leaf=rim": {
+    "charred=false,leaf=top,scorched=false": {
       "model": "antcolonies:block/camel_thorn_limb"
     },
-    "leaf=dry": {
+    "charred=false,leaf=top,scorched=true": {
       "model": "antcolonies:block/camel_thorn_limb"
     },
-    "leaf=dry_rim": {
+    "charred=true,leaf=top,scorched=false": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=true,leaf=top,scorched=true": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=false,leaf=mid,scorched=false": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=false,leaf=mid,scorched=true": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=true,leaf=mid,scorched=false": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=true,leaf=mid,scorched=true": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=false,leaf=shade,scorched=false": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=false,leaf=shade,scorched=true": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=true,leaf=shade,scorched=false": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=true,leaf=shade,scorched=true": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=false,leaf=rim,scorched=false": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=false,leaf=rim,scorched=true": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=true,leaf=rim,scorched=false": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=true,leaf=rim,scorched=true": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=false,leaf=dry,scorched=false": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=false,leaf=dry,scorched=true": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=true,leaf=dry,scorched=false": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=true,leaf=dry,scorched=true": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=false,leaf=dry_rim,scorched=false": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=false,leaf=dry_rim,scorched=true": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=true,leaf=dry_rim,scorched=false": {
+      "model": "antcolonies:block/camel_thorn_limb"
+    },
+    "charred=true,leaf=dry_rim,scorched=true": {
       "model": "antcolonies:block/camel_thorn_limb"
     }
   }

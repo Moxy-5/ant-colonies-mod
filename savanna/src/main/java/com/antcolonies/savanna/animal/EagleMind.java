@@ -2169,9 +2169,10 @@ final class EagleMind {
      * limb block in its leaves counts as leaves): vanilla's and the savanna trees' own.
      */
     static boolean wood(BlockState s) {
-        return s.is(BlockTags.LOGS) || s.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_WOOD)
-                || s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock
-                        && s.getValue(com.antcolonies.savanna.block.AcaciaLimbBlock.LEAF) == com.antcolonies.savanna.block.AcaciaLimbBlock.Leaf.NONE;
+        if (s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock) {
+            return s.getValue(com.antcolonies.savanna.block.AcaciaLimbBlock.LEAF) == com.antcolonies.savanna.block.AcaciaLimbBlock.Leaf.NONE;
+        }
+        return s.is(BlockTags.LOGS) || s.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_WOOD);
     }
 
     static boolean leaves(BlockState s) {

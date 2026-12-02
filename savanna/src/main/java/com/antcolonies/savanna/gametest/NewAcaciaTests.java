@@ -356,6 +356,223 @@ public class NewAcaciaTests {
         });
     }
 
+    /**
+     * The remake's step 7, fire on a grown umbrella thorn of the new acacias (as on today's trees): a fire on the grass by
+     * its trunk chars the trunk block beside it black (its own block still, a scar), a fire under a green leaf scorches it
+     * (it no longer burns, keeps its tone and greens again once the fire is out, not before), a fire by a limb block
+     * chars its wood and scorches its leaf; a dying tree's dry leaf burns. Killed by fire, its snag stands black: every
+     * dead trunk and limb block of it charred.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void fireCharsANewAcaciaAndScorchesItsLeaves(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        grassland(helper);
+        Forest.shapesAtOnce = true;
+        Forest forest = Forest.get(level);
+        long base = Forest.today(level);
+        String kind = "umbrella_thorn_v2";
+        long seed = -1;
+        for (int p = 1; p < 300 && seed < 0; p++) {
+            long s = AcaciaPlacer.gameSeed(TreePlacer.kind(kind), 'A', p);
+            seed = TreeLife.fireKills(s, base, 1.0) ? -1 : s;
+        }
+        helper.assertTrue(seed >= 0, "no tree the fire spares today");
+        BlockPos foot = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
+        Forest.Tree t = forest.add(new Forest.Tree(kind, foot, seed, 1.0, TreeStage.LIVING, -1, base));
+        forest.update(level, t, base);
+        helper.assertTrue(t.placedAge == 1.0, "the grown tree was not placed");
+        TreePlacer.Placed living = TreePlacer.placed(kind, seed, 1.0, TreeStage.LIVING);
+        int burntBefore = countAround(level, foot, 30, b -> TreePlacer.isCharred(b)
+                || b.hasProperty(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED) && b.getValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED));
+        helper.assertTrue(burntBefore == 0, "a fresh tree has " + burntBefore + " charred or scorched blocks");
+
+        // A fire on the grass by the trunk: a scar.
+        BlockPos bark = null;
+        for (int i = 0; i < living.size() && bark == null; i++) {
+            if (living.ys()[i] != 0 || !(living.states()[i].getBlock() instanceof AcaciaTrunkBlock)) {
+                continue;
+            }
+            BlockPos at = foot.offset(living.xs()[i], 0, living.zs()[i]);
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                if (level.getBlockState(at.relative(d)).isAir()) {
+                    level.setBlock(at.relative(d), Blocks.FIRE.defaultBlockState(), 3);
+                    bark = at;
+                    break;
+                }
+            }
+        }
+        helper.assertTrue(bark != null, "no open grass by the trunk");
+        BlockState scar = level.getBlockState(bark);
+        helper.assertTrue(scar.getBlock() instanceof AcaciaTrunkBlock && !(scar.getBlock() instanceof com.antcolonies.savanna.block.AcaciaDeadTrunkBlock)
+                && TreePlacer.isCharred(scar), "the trunk by the fire is not a charred living trunk: " + scar);
+        helper.assertTrue(t.living(), "the dice should have spared this tree today");
+
+        // A fire under a green leaf (on a block: a fire in thin air goes out at once).
+        BlockPos leaf = null, limb = null;
+        for (int i = 0; i < living.size(); i++) {
+            BlockPos pos = foot.offset(living.xs()[i], living.ys()[i], living.zs()[i]);
+            BlockState s = level.getBlockState(pos);
+            boolean open = level.getBlockState(pos.below()).isAir() && level.getBlockState(pos.below(2)).isAir();
+            if (leaf == null && open && s.getBlock() instanceof AcaciaLeavesBlock && !((AcaciaLeavesBlock) s.getBlock()).rim()) {
+                leaf = pos.immutable();
+            } else if (limb == null && open && s.getBlock() instanceof AcaciaLimbBlock && s.getValue(AcaciaLimbBlock.LEAF) != AcaciaLimbBlock.Leaf.NONE
+                    && !s.getValue(AcaciaLimbBlock.LEAF).rim()) {
+                limb = pos.immutable();
+            }
+        }
+        helper.assertTrue(leaf != null && limb != null, "no green leaf and leafy limb over open air: " + leaf + ", " + limb);
+        AcaciaLeavesBlock.Tone tone = level.getBlockState(leaf).getValue(AcaciaLeavesBlock.TONE);
+        for (BlockPos over : List.of(leaf, limb)) {
+            level.setBlock(over.below(2), Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(over.below(), Blocks.FIRE.defaultBlockState(), 3);
+        }
+        BlockState scorched = level.getBlockState(leaf);
+        helper.assertTrue(scorched.getValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED) && scorched.getValue(AcaciaLeavesBlock.TONE) == tone,
+                "the leaf by the fire is not scorched in its own tone: " + scorched);
+        helper.assertTrue(scorched.getFlammability(level, leaf, net.minecraft.core.Direction.DOWN) == 0, "a scorched leaf of a living tree can burn away");
+        helper.assertTrue(scorched.setValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED, false).setValue(AcaciaLeavesBlock.TONE, AcaciaLeavesBlock.Tone.DRY)
+                .getFlammability(level, leaf, net.minecraft.core.Direction.DOWN) > 0, "a dying tree's dry leaf does not burn");
+        helper.assertTrue(!com.antcolonies.savanna.block.TreeLeavesBlock.regreen(scorched, level, leaf), "a leaf greened again with the fire still under it");
+        BlockState burntLimb = level.getBlockState(limb);
+        helper.assertTrue(TreePlacer.isCharred(burntLimb) && burntLimb.getValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED),
+                "the limb by the fire is not charred with its leaf scorched: " + burntLimb);
+        level.setBlock(leaf.below(), Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(limb.below(), Blocks.AIR.defaultBlockState(), 3);
+        helper.assertTrue(com.antcolonies.savanna.block.TreeLeavesBlock.regreen(level.getBlockState(leaf), level, leaf)
+                && !level.getBlockState(leaf).getValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED)
+                && level.getBlockState(leaf).getValue(AcaciaLeavesBlock.TONE) == tone, "the scorched leaf did not green again: " + level.getBlockState(leaf));
+        helper.assertTrue(com.antcolonies.savanna.block.TreeLeavesBlock.regreen(level.getBlockState(limb), level, limb)
+                && TreePlacer.isCharred(level.getBlockState(limb)), "the limb's leaf did not green again, its wood still charred: " + level.getBlockState(limb));
+
+        // Killed by fire, it stands black.
+        forest.kill(t, base, "fire");
+        double snagFrom = TreeLife.stageFrom(TreePlacer.kind(kind), seed, TreeStage.SNAG);
+        forest.update(level, t, base + (long) Math.ceil(snagFrom) + 1);
+        helper.assertTrue(t.placedStage == TreeStage.SNAG, "the burnt tree is not a snag: " + t.placedStage.id);
+        int black = countAround(level, foot, 30, b -> b.getBlock() instanceof AcaciaTrunkBlock || b.getBlock() instanceof AcaciaLimbBlock ? TreePlacer.isCharred(b) : false);
+        int pale = countAround(level, foot, 30, b -> (b.getBlock() instanceof AcaciaTrunkBlock || b.getBlock() instanceof AcaciaLimbBlock) && !TreePlacer.isCharred(b));
+        helper.assertTrue(black > 50 && pale == 0, "the burnt snag has " + black + " charred and " + pale + " unburnt wood blocks");
+        helper.assertTrue(countAround(level, foot, 30, b -> b.getBlock() instanceof AcaciaTrunkBlock && !(b.getBlock() instanceof com.antcolonies.savanna.block.AcaciaDeadTrunkBlock)) == 0,
+                "a living trunk block is left in the dead tree");
+        SavannaMod.LOGGER.info("[trees] a new acacia killed by fire stands black: {} charred wood blocks", black);
+        forest.forgetInside(helper.getBounds());
+        helper.succeed();
+    }
+
+    /**
+     * The remake's step 7, heart rot on a grown camel thorn of the new acacias, with no hollow drawn (the user's call): a
+     * wound lets the rot in; 20 days on it shows the wound low on its trunk and grown brackets on its bark, dusting the
+     * bark under them with spores; its shape stays whole (every trunk block and limb cube still there); its life ends with
+     * the rot (it dies of it, so its log will crumble to pulp) but it never snaps at a hollow, and the marks go with the
+     * living bark as it dies.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void heartRotMarksANewAcaciaWithNoHollow(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        grassland(helper);
+        Forest.shapesAtOnce = true;
+        Forest forest = Forest.get(level);
+        long base = Forest.today(level);
+        String kind = "camel_thorn_v2";
+        long seed = AcaciaPlacer.gameSeed(TreePlacer.kind(kind), 'A', 3);
+        BlockPos foot = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
+        Forest.Tree t = forest.add(new Forest.Tree(kind, foot, seed, 1.0, TreeStage.LIVING, -1, base));
+        forest.update(level, t, base);
+        helper.assertTrue(t.placedAge == 1.0, "the grown tree was not placed");
+        TreePlacer.Placed living = TreePlacer.placed(kind, seed, 1.0, TreeStage.LIVING);
+        int wood = woodIn(level, t, living);
+        helper.assertTrue(com.antcolonies.savanna.tree.HeartRot.wound(t, base - 20, 1.0, new java.util.Random(1)), "the rot cannot get into a new acacia");
+        forest.setDirty();
+        forest.update(level, t, base);
+        int brackets = countAround(level, foot, 6, b -> b.getBlock() instanceof com.antcolonies.savanna.block.BracketFungusBlock);
+        int wounds = countAround(level, foot, 6, b -> b.hasProperty(AcaciaTrunkBlock.ROT) && b.getValue(AcaciaTrunkBlock.ROT) == AcaciaTrunkBlock.Rot.WOUND);
+        int spores = countAround(level, foot, 6, b -> b.hasProperty(AcaciaTrunkBlock.ROT) && b.getValue(AcaciaTrunkBlock.ROT) == AcaciaTrunkBlock.Rot.SPORES);
+        helper.assertTrue(brackets >= 4 && wounds == 1 && spores >= 1, "20 days into the rot: " + brackets + " brackets, " + wounds + " wounds, "
+                + spores + " spore-dusted trunk blocks (4 or more, 1, 1 or more wanted)");
+        helper.assertTrue(woodIn(level, t, living) == wood, "its shape changed with the rot (" + woodIn(level, t, living) + " wood cubes, were " + wood + ")");
+
+        helper.assertTrue(forest.killNow(level, t) && "rot".equals(t.cause) && com.antcolonies.savanna.tree.HeartRot.diedOfRot(t),
+                "its life did not end with the rot: " + t.cause);
+        helper.assertTrue(!com.antcolonies.savanna.tree.HeartRot.snapped(t), "a new acacia would snap at a hollow it does not have");
+        double snagFrom = TreeLife.stageFrom(TreePlacer.kind(kind), seed, TreeStage.SNAG);
+        forest.update(level, t, base + (long) Math.ceil(snagFrom) + 1);
+        int marked = countAround(level, foot, 6, b -> b.hasProperty(AcaciaTrunkBlock.ROT) && b.getValue(AcaciaTrunkBlock.ROT) != AcaciaTrunkBlock.Rot.NONE);
+        helper.assertTrue(t.placedStage == TreeStage.SNAG && marked == 0, "the snag (" + t.placedStage.id + ") still has " + marked + " marked living bark blocks");
+        SavannaMod.LOGGER.info("[trees] heart rot in a new acacia: {} brackets, {} wound, {} spore-dusted", brackets, wounds, spores);
+        forest.forgetInside(helper.getBounds());
+        helper.succeed();
+    }
+
+    /**
+     * The remake's step 7, the Matabele's ground on the new acacias (BUGS 185's rule, {@code RaidGround.groundCell}):
+     * under a grown umbrella thorn's crown, limbs and wisps a scout's ground is the grass below (or a root step, or the
+     * trunk's low flare: wood up to 3 thick on the ground is ground), never the crown's top, and its standing trunk is no
+     * place to stand; once it lies, its log is ground to walk over (most of
+     * its columns a cell on the wood; any too thick for a walker would be no place).
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void raidGroundUnderAndOverANewAcacia(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        grassland(helper);
+        Forest.shapesAtOnce = true;
+        Forest forest = Forest.get(level);
+        long base = Forest.today(level);
+        String kind = "umbrella_thorn_v2";
+        long seed = AcaciaPlacer.gameSeed(TreePlacer.kind(kind), 'B', 4);
+        BlockPos foot = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
+        Forest.Tree t = forest.add(new Forest.Tree(kind, foot, seed, 1.0, TreeStage.LIVING, -1, base));
+        forest.update(level, t, base);
+        TreePlacer.Placed living = TreePlacer.placed(kind, seed, 1.0, TreeStage.LIVING);
+        java.util.Set<Long> columns = new java.util.HashSet<>();
+        for (int i = 0; i < living.size(); i++) {
+            columns.add(BlockPos.asLong(foot.getX() + living.xs()[i], 0, foot.getZ() + living.zs()[i]));
+        }
+        int grass = 0, trunk = 0, up = 0;
+        String high = "";
+        for (long c : columns) {
+            BlockPos cell = com.antcolonies.savanna.colony.RaidGround.groundCell(level, BlockPos.getX(c), BlockPos.getZ(c));
+            if (cell == null) {
+                trunk++;
+            } else if (cell.getY() <= foot.getY() + 4) {
+                grass++;   // the grass, a root step or the trunk's low flare (wood up to 3 thick on the ground is ground: BUGS 185)
+            } else {
+                up++;
+                high = cell.getY() - foot.getY() + " up at " + (cell.getX() - foot.getX()) + ", " + (cell.getZ() - foot.getZ());
+            }
+        }
+        helper.assertTrue(up == 0 && grass > 50, "under the new acacia's crown " + grass + " columns give the grass, " + trunk + " none (its trunk), "
+                + up + " a cell up in the crown (" + high + ")");
+
+        forest.killNow(level, t);
+        double lies = t.died + TreeLife.stageFrom(TreePlacer.kind(kind), seed, TreeStage.FALLEN) + TreeLife.RAIN_WAIT + 0.5;
+        forest.update(level, t, (long) Math.floor(lies), lies);
+        helper.assertTrue(t.placedStage == TreeStage.FALLEN, "it does not lie: " + t.placedStage.id);
+        TreePlacer.Placed fallen = TreePlacer.placed(kind, seed, t.placedAge, TreeStage.FALLEN); // (told how it lies: its slices)
+        java.util.Set<Long> log = new java.util.HashSet<>();
+        for (int i = 0; i < fallen.size(); i++) {
+            if (fallen.lying().slice()[i] >= 0 && fallen.states()[i].getBlock() instanceof AcaciaTrunkBlock) {
+                log.add(BlockPos.asLong(foot.getX() + fallen.xs()[i], 0, foot.getZ() + fallen.zs()[i]));
+            }
+        }
+        int onLog = 0, noPlace = 0, ground = 0;
+        for (long c : log) {
+            BlockPos cell = com.antcolonies.savanna.colony.RaidGround.groundCell(level, BlockPos.getX(c), BlockPos.getZ(c));
+            if (cell == null) {
+                noPlace++;
+            } else if (level.getBlockState(cell.below()).getBlock() instanceof AcaciaTrunkBlock) {
+                onLog++;
+            } else {
+                ground++;
+            }
+        }
+        helper.assertTrue(log.size() > 10 && onLog * 2 >= log.size(), "of its log's " + log.size() + " columns " + onLog + " are ground on the wood, " + noPlace
+                + " too thick, " + ground + " the grass beside it");
+        SavannaMod.LOGGER.info("[trees] raid ground: under the crown {} grass, {} trunk; its log's {} columns {} on the wood, {} too thick, {} grass",
+                grass, trunk, log.size(), onLog, noPlace, ground);
+        forest.forgetInside(helper.getBounds());
+        helper.succeed();
+    }
+
     /** Where the world differs from a tree's shape in this stage (above the ground; the arena's ceiling aside): up to 3 told. */
     private static List<String> differences(ServerLevel level, Forest.Tree t, TreeStage stage, TreePlacer.Placed shape) {
         List<String> out = new ArrayList<>();

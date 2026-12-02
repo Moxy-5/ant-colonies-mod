@@ -12,6 +12,9 @@ import org.jetbrains.annotations.Nullable;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.AcaciaLeavesBlock;
 import com.antcolonies.savanna.block.AcaciaLimbBlock;
+import com.antcolonies.savanna.block.AcaciaTrunkBlock;
+import com.antcolonies.savanna.block.TreeLeavesBlock;
+import com.antcolonies.savanna.tree.acacia.AcaciaPlacer;
 import com.antcolonies.savanna.block.AcaciaLimbBlockEntity;
 import com.antcolonies.savanna.tree.acacia.LimbCubes;
 import com.google.gson.JsonDeserializationContext;
@@ -82,7 +85,8 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
         }
     }
 
-    private record Key(LimbCubes cubes, AcaciaLimbBlock.Leaf leaf, Around around) {
+    /** {@code charred}: the wood burnt black; {@code scorched}: the leaf scorched brown (drawn as dried; the remake's step 7). */
+    private record Key(LimbCubes cubes, AcaciaLimbBlock.Leaf leaf, boolean charred, boolean scorched, Around around) {
     }
 
     private record Built(List<BakedQuad> wood, List<BakedQuad> leaf, List<BakedQuad> all) {
@@ -90,7 +94,7 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
 
     private final Map<Integer, TextureAtlasSprite> tiles;
     private final Map<AcaciaLimbBlock.Leaf, TextureAtlasSprite> leafSprites;
-    private final TextureAtlasSprite particle;
+    private final TextureAtlasSprite particle, charred, deadCharred;
     private final Map<Key, Built> made = new LinkedHashMap<>(256, 0.75F, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Key, Built> eldest) {
@@ -99,10 +103,12 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
     };
 
     private AcaciaLimbModel(Map<Integer, TextureAtlasSprite> tiles, Map<AcaciaLimbBlock.Leaf, TextureAtlasSprite> leafSprites,
-            TextureAtlasSprite particle) {
+            TextureAtlasSprite particle, TextureAtlasSprite charred, TextureAtlasSprite deadCharred) {
         this.tiles = tiles;
         this.leafSprites = leafSprites;
         this.particle = particle;
+        this.charred = charred;
+        this.deadCharred = deadCharred;
     }
 
     @Override
@@ -149,7 +155,7 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
         LimbCubes cubes = data.get(AcaciaLimbBlockEntity.CUBES);
         Around around = data.get(AROUND);
         Key key = new Key(cubes != null ? cubes : LimbCubes.EMPTY, state.getValue(AcaciaLimbBlock.LEAF),
-                around != null ? around : Around.NONE);
+                state.getValue(AcaciaTrunkBlock.CHARRED), state.getValue(TreeLeavesBlock.SCORCHED), around != null ? around : Around.NONE);
         Built built;
         synchronized (made) {
             built = made.get(key);
@@ -189,7 +195,8 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
                 hi[ua] = (f.u() + f.w()) / 4.0;
                 lo[va] = f.v() / 4.0;
                 hi[va] = (f.v() + f.h()) / 4.0;
-                TextureAtlasSprite sprite = tiles.getOrDefault(f.tile(), particle);
+                TextureAtlasSprite sprite = !key.charred ? tiles.getOrDefault(f.tile(), particle)
+                        : AcaciaPlacer.dead(f.tile()) ? deadCharred : charred;
                 wood.add(quad(f.dir(), lo, hi, sprite, false));
             }
         }
@@ -199,7 +206,7 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
             boolean rim = l.rim();
             int kind = rim ? AcaciaLeavesBlock.RIM_LEAF : AcaciaLeavesBlock.CUBE;
             double[] lo = { 0, rim ? 0.5 : 0, 0 }, hi = { 1, 1, 1 };
-            TextureAtlasSprite sprite = leafSprites.getOrDefault(l, particle);
+            TextureAtlasSprite sprite = leafSprites.getOrDefault(key.scorched ? l.dried() : l, particle);
             for (int dir = 0; dir < 6; dir++) {
                 boolean openSide = rim && DIRS[dir].getAxis().isVertical();
                 if (!openSide && (a.covered(dir) == 0xFFFF || AcaciaLeavesBlock.hidesSide(kind, a.leaf(dir), DIRS[dir]))) {
@@ -294,7 +301,10 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
         return ItemTransforms.NO_TRANSFORMS;
     }
 
-    /** The model file's side: the bark of each page tile ({@code tile_<n>}) and the leaves ({@code leaf_<tone>}, {@code leaf_rim}). */
+    /**
+     * The model file's side: the bark of each page tile ({@code tile_<n>}), the leaves ({@code leaf_<tone>}, {@code
+     * leaf_rim}) and the burnt barks ({@code charred} for living wood, {@code dead_charred} for dead).
+     */
     public static final class Geometry implements IUnbakedGeometry<Geometry> {
         @Override
         public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites,
@@ -311,7 +321,10 @@ public final class AcaciaLimbModel implements IDynamicBakedModel {
                     leaves.put(l, sprites.apply(context.getMaterial("leaf_" + l.getSerializedName())));
                 }
             }
-            return new AcaciaLimbModel(tiles, leaves, sprites.apply(context.getMaterial("particle")));
+            TextureAtlasSprite particle = sprites.apply(context.getMaterial("particle"));
+            return new AcaciaLimbModel(tiles, leaves, particle,
+                    context.hasMaterial("charred") ? sprites.apply(context.getMaterial("charred")) : particle,
+                    context.hasMaterial("dead_charred") ? sprites.apply(context.getMaterial("dead_charred")) : particle);
         }
     }
 

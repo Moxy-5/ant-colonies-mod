@@ -32,18 +32,11 @@ public final class TreeFire {
         for (Direction d : Direction.values()) {
             BlockPos p = pos.relative(d);
             BlockState there = level.getBlockState(p);
-            Block to = TreePlacer.charredOf(there.getBlock());
-            if (to == null) {
-                to = TreePlacer.scorchedOf(there.getBlock());
-            }
-            if (to == null && !TreePlacer.isCharred(there)) {
+            BlockState changed = TreePlacer.burnt(there);
+            if (changed == null) {
                 continue;
             }
-            if (to != null) {
-                BlockState changed = to.withPropertiesOf(there);
-                if (changed.hasProperty(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED)) {
-                    changed = changed.setValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED, true);   // it will not burn away, and greens again (review R7-10)
-                }
+            if (!changed.equals(there)) {
                 level.setBlock(p, changed, Block.UPDATE_CLIENTS);
             }
             hit.add(p.immutable());

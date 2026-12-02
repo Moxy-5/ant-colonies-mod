@@ -473,7 +473,47 @@ public class TermiteFoodTests {
             }
         }
         helper.assertTrue(stage == com.antcolonies.savanna.block.DeadWoodBlock.MAX_EATEN, "the dead trunk's block only got to stage " + stage);
+        newAcaciasDeadWood(helper, colony, logPieces);
         helper.succeed();
+    }
+
+    /**
+     * The acacias remake, step 7: a new acacia's dead trunk (silver or peeling) is food as a bleached log is, seen at the
+     * foot of a snag taller than the food scan's stack and eaten in the same stages, the last piece leaving it gone, wood
+     * the termites started on no longer the tree's own; charred, or a living trunk, it is not food.
+     */
+    private static void newAcaciasDeadWood(GameTestHelper helper, Colony colony, int logPieces) {
+        ServerLevel level = helper.getLevel();
+        for (com.antcolonies.savanna.registry.AcaciaBlocks.Kind k : com.antcolonies.savanna.registry.AcaciaBlocks.KINDS) {
+            BlockState silver = k.deadTrunk().get().defaultBlockState();
+            BlockState peel = silver.setValue(com.antcolonies.savanna.block.AcaciaDeadTrunkBlock.DEAD_BARK, com.antcolonies.savanna.block.AcaciaDeadTrunkBlock.Dead.PEEL);
+            helper.assertTrue(colony.food().piecesOf(silver) == logPieces && colony.food().piecesOf(peel) == logPieces,
+                    k.name() + "'s dead trunk is worth " + colony.food().piecesOf(silver) + " and " + colony.food().piecesOf(peel) + ", a bleached log " + logPieces);
+            int charred = colony.food().piecesOf(silver.setValue(com.antcolonies.savanna.block.AcaciaTrunkBlock.CHARRED, true));
+            int living = colony.food().piecesOf(k.trunk().get().defaultBlockState());
+            helper.assertTrue(charred == 0 && living == 0, k.name() + ": charred dead trunk worth " + charred + ", living trunk " + living);
+        }
+        BlockPos snag = helper.absolutePos(new BlockPos(MIDDLE + 6, SURFACE, MIDDLE - 2));
+        BlockState dead = com.antcolonies.savanna.registry.AcaciaBlocks.CAMEL_THORN.deadTrunk().get().defaultBlockState();
+        for (int y = 0; y < 9; y++) {
+            level.setBlock(snag.above(y), dead, 3);
+        }
+        colony.food().rescanPlantsSoon();
+        helper.assertTrue(colony.food().plants(level).contains(snag), "a new acacia's dead trunk 9 tall is not seen at its foot");
+        BlockPos top = snag.above(8);
+        java.util.UUID ant = java.util.UUID.randomUUID();
+        int stage = 0;
+        for (int cut = 1; cut <= logPieces; cut++) {
+            colony.food().clippedGrass(level, top, ant);
+            BlockState now = level.getBlockState(top);
+            if (cut < logPieces) {
+                stage = Math.max(stage, now.getValue(com.antcolonies.savanna.block.DeadWoodBlock.EATEN));
+                helper.assertTrue(!com.antcolonies.savanna.worldgen.TreePlacer.same(now, dead) || stage == 0, "eaten new acacia wood is still the tree's own");
+            } else {
+                helper.assertTrue(!now.is(dead.getBlock()), "the new acacia's dead trunk block is still there after its last piece: " + now);
+            }
+        }
+        helper.assertTrue(stage == com.antcolonies.savanna.block.DeadWoodBlock.MAX_EATEN, "the new acacia's dead trunk block only got to stage " + stage);
     }
 
     /**

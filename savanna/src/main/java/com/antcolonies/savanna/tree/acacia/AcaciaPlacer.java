@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.tree.acacia;
 
+import com.antcolonies.savanna.block.AcaciaDeadTrunkBlock;
 import com.antcolonies.savanna.block.AcaciaHangingBlock;
 import com.antcolonies.savanna.block.AcaciaLeavesBlock;
 import com.antcolonies.savanna.block.AcaciaLimbBlock;
@@ -30,7 +31,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * today's trees (the remake's step 5; step 4 put them straight into the world). The trunk's bark is the shape's, with the
  * page's drawing rule for the furrowed rib: on a living or standing dead tree from the age 0.7, trunk columns picked by
  * {@code hash3(x, 0, z, 61)} (a quarter of the umbrella thorn's, a third of the camel thorn's) between y 1 and 7 show the
- * rib (a dead tree's the peeling bark). A limb cube's block keeps its cubes ({@link TreePlacer.Placed#cubes}); a leaf
+ * rib (a dead tree's the peeling bark). A dead tree's trunk is its kind's dead trunk block ({@link AcaciaDeadTrunkBlock},
+ * the remake's step 7: termite food, as today's bleached logs). A limb cube's block keeps its cubes ({@link TreePlacer.Placed#cubes}); a leaf
  * sharing a limb block's cell is kept on the limb block. Below the young look ({@link TreeLife#YOUNG}) a tree is its
  * kind's seedling, today's seedling block (the page's own seedling is the same cross).
  */
@@ -209,8 +211,7 @@ public final class AcaciaPlacer {
 
         for (AcaciaTree.Wood w : tree.trunk) {
             boolean rib = rib(umbrella, fallen, age, w.x(), w.y(), w.z());
-            put.add(w.x(), w.y(), w.z(),
-                    kind.trunk().get().defaultBlockState().setValue(AcaciaTrunkBlock.BARK, bark(w.tile(), rib, dead)), null, w.y() == 0 && !fallen);
+            put.add(w.x(), w.y(), w.z(), trunk(kind, w.tile(), rib, dead), null, w.y() == 0 && !fallen);
         }
         for (AcaciaTree.Root r : tree.roots) {
             put.add(r.x(), 0, r.z(),
@@ -363,23 +364,30 @@ public final class AcaciaPlacer {
      */
     public static BlockState barkBlock(BlockState limb, int tile) {
         AcaciaBlocks.Kind kind = AcaciaBlocks.KINDS.stream().filter(k -> limb.is(k.limb().get())).findFirst().orElse(AcaciaBlocks.UMBRELLA_THORN);
-        boolean dead = tile == AcaciaTiles.DEAD_SILVER || tile == AcaciaTiles.DEAD_PEEL;
-        return kind.trunk().get().defaultBlockState().setValue(AcaciaTrunkBlock.BARK, bark(tile, false, dead));
+        return trunk(kind, tile, false, dead(tile)).setValue(AcaciaTrunkBlock.CHARRED, AcaciaTrunkBlock.isCharred(limb));
     }
 
-    /** The trunk block's bark for a shape's tile (and the page's rib rule). */
-    static AcaciaTrunkBlock.Bark bark(int tile, boolean rib, boolean dead) {
-        if (rib) {
-            return dead ? AcaciaTrunkBlock.Bark.DEAD_PEEL : AcaciaTrunkBlock.Bark.RIB;
+    /** Whether a shape's tile is dead wood (silver or peeling). */
+    public static boolean dead(int tile) {
+        return tile == AcaciaTiles.DEAD_SILVER || tile == AcaciaTiles.DEAD_PEEL;
+    }
+
+    /**
+     * The trunk block for a shape's tile (and the page's rib rule): a living tree's trunk in its bark, a dead tree's dead
+     * trunk, silver or (its rib columns and the page's peeling tile) peeling.
+     */
+    static BlockState trunk(AcaciaBlocks.Kind kind, int tile, boolean rib, boolean dead) {
+        if (dead) {
+            return kind.deadTrunk().get().defaultBlockState().setValue(AcaciaDeadTrunkBlock.DEAD_BARK,
+                    rib || tile == AcaciaTiles.DEAD_PEEL ? AcaciaDeadTrunkBlock.Dead.PEEL : AcaciaDeadTrunkBlock.Dead.SILVER);
         }
-        return switch (tile) {
+        AcaciaTrunkBlock.Bark bark = rib ? AcaciaTrunkBlock.Bark.RIB : switch (tile) {
             case AcaciaTiles.UMB_BARK1, AcaciaTiles.CAM_BARK1 -> AcaciaTrunkBlock.Bark.LIVE_2;
             case AcaciaTiles.UMB_ANCIENT, AcaciaTiles.CAM_ANCIENT -> AcaciaTrunkBlock.Bark.ANCIENT;
             case AcaciaTiles.UMB_RIB, AcaciaTiles.CAM_RIB -> AcaciaTrunkBlock.Bark.RIB;
-            case AcaciaTiles.DEAD_SILVER -> AcaciaTrunkBlock.Bark.DEAD_SILVER;
-            case AcaciaTiles.DEAD_PEEL -> AcaciaTrunkBlock.Bark.DEAD_PEEL;
             default -> AcaciaTrunkBlock.Bark.LIVE_0;
         };
+        return kind.trunk().get().defaultBlockState().setValue(AcaciaTrunkBlock.BARK, bark);
     }
 
     /** The page's {@code useRib}: a trunk column showing the furrowed rib. */

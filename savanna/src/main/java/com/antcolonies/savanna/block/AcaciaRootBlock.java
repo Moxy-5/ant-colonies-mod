@@ -25,7 +25,7 @@ public class AcaciaRootBlock extends Block {
 
     public AcaciaRootBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(STEP, 1).setValue(DEAD, false));
+        registerDefaultState(defaultBlockState().setValue(STEP, 1).setValue(DEAD, false).setValue(AcaciaTrunkBlock.CHARRED, false));
     }
 
     @Override
@@ -35,7 +35,7 @@ public class AcaciaRootBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(STEP, DEAD);
+        builder.add(STEP, DEAD, AcaciaTrunkBlock.CHARRED);
     }
 
     @Override

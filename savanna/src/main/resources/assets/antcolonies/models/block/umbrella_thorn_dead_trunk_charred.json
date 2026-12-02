@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "antcolonies:block/acacia_dead_peel"
+    "all": "antcolonies:block/umbrella_thorn_bark_dead_charred"
   }
 }

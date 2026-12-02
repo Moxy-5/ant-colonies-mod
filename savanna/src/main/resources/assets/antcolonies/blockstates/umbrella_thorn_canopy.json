@@ -1,15 +1,27 @@
 {
   "variants": {
-    "tone=top": {
+    "scorched=false,tone=top": {
       "model": "antcolonies:block/umbrella_thorn_canopy_top"
     },
-    "tone=mid": {
+    "scorched=true,tone=top": {
+      "model": "antcolonies:block/umbrella_thorn_canopy_dry"
+    },
+    "scorched=false,tone=mid": {
       "model": "antcolonies:block/umbrella_thorn_canopy_mid"
     },
-    "tone=shade": {
+    "scorched=true,tone=mid": {
+      "model": "antcolonies:block/umbrella_thorn_canopy_dry"
+    },
+    "scorched=false,tone=shade": {
       "model": "antcolonies:block/umbrella_thorn_canopy_shade"
     },
-    "tone=dry": {
+    "scorched=true,tone=shade": {
+      "model": "antcolonies:block/umbrella_thorn_canopy_dry"
+    },
+    "scorched=false,tone=dry": {
+      "model": "antcolonies:block/umbrella_thorn_canopy_dry"
+    },
+    "scorched=true,tone=dry": {
       "model": "antcolonies:block/umbrella_thorn_canopy_dry"
     }
   }

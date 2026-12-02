@@ -60,15 +60,24 @@ public class TreeLeavesBlock extends Block {
         }
     }
 
-    /** Turns a scorched leaf back into its kind's green leaf (not beside a fire). True if it did. Public for the tests. */
+    /**
+     * Turns a scorched leaf back into its kind's green leaf (not beside a fire): today's trees' withered leaf block back
+     * to the green one; a new acacia's leaf (its own block, or on a limb block) keeps its tone and loses the scorch. True
+     * if it did. Public for the tests.
+     */
     public static boolean regreen(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos) {
-        if (!(state.getBlock() instanceof TreeLeavesBlock) || !state.getValue(SCORCHED)) {
+        boolean acacia = state.getBlock() instanceof AcaciaLeavesBlock || state.getBlock() instanceof AcaciaLimbBlock;
+        if (!(state.getBlock() instanceof TreeLeavesBlock || acacia) || !state.getValue(SCORCHED)) {
             return false;
         }
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
             if (level.getBlockState(pos.relative(d)).getBlock() instanceof net.minecraft.world.level.block.BaseFireBlock) {
                 return false;
             }
+        }
+        if (acacia) {
+            level.setBlock(pos, state.setValue(SCORCHED, false), Block.UPDATE_CLIENTS);
+            return true;
         }
         for (com.antcolonies.savanna.registry.TreeBlocks.Kind k : com.antcolonies.savanna.registry.TreeBlocks.KINDS) {
             if (state.is(k.deadLeaves().get())) {

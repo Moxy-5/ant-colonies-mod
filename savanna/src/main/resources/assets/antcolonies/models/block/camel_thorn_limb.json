@@ -14,6 +14,8 @@
     "leaf_shade": "antcolonies:block/camel_thorn_leaves_shade",
     "leaf_rim": "antcolonies:block/camel_thorn_leaves_fringe",
     "leaf_dry": "antcolonies:block/camel_thorn_leaves_scorched",
-    "leaf_dry_rim": "antcolonies:block/umbrella_thorn_leaves_fringe_scorched"
+    "leaf_dry_rim": "antcolonies:block/umbrella_thorn_leaves_fringe_scorched",
+    "charred": "antcolonies:block/camel_thorn_bark_charred",
+    "dead_charred": "antcolonies:block/camel_thorn_bark_dead_charred"
   }
 }

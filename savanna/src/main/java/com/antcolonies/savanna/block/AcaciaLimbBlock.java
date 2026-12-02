@@ -60,7 +60,8 @@ public class AcaciaLimbBlock extends Block implements EntityBlock {
 
     public AcaciaLimbBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(LEAF, Leaf.NONE));
+        registerDefaultState(defaultBlockState().setValue(LEAF, Leaf.NONE).setValue(AcaciaTrunkBlock.CHARRED, false)
+                .setValue(TreeLeavesBlock.SCORCHED, false));
     }
 
     @Override
@@ -70,7 +71,7 @@ public class AcaciaLimbBlock extends Block implements EntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(LEAF);
+        builder.add(LEAF, AcaciaTrunkBlock.CHARRED, TreeLeavesBlock.SCORCHED);
     }
 
     @Override
@@ -88,6 +89,19 @@ public class AcaciaLimbBlock extends Block implements EntityBlock {
         VoxelShape wood = level.getBlockEntity(pos) instanceof AcaciaLimbBlockEntity be && !be.cubes().isEmpty() ? be.shape()
                 : FALLBACK;
         return leaf.rim() ? Shapes.or(wood, RIM) : wood;
+    }
+
+    /** A scorched leaf on the limb greens again as a leaf block's does ({@link TreeLeavesBlock#regreen}). */
+    @Override
+    protected boolean isRandomlyTicking(BlockState state) {
+        return state.getValue(TreeLeavesBlock.SCORCHED);
+    }
+
+    @Override
+    protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (random.nextInt(TreeLeavesBlock.REGREEN_ONE_IN) == 0) {
+            TreeLeavesBlock.regreen(state, level, pos);
+        }
     }
 
     @Override
