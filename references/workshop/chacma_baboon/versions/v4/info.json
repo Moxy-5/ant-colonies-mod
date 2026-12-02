@@ -1,0 +1,13 @@
+{
+ "note": "Stage 3 v4: Primate Reshape (44-deg muzzle, hooded mane, primate legs, close-set amber eyes, 0 clashes)",
+ "date": "2026-12-01",
+ "boxes": 239,
+ "numbers": {
+  "MANE_BULK": 1.0,
+  "MUZZLE_LEN": 1.0,
+  "MUZZLE_PITCH": 44.0,
+  "BACK_SLOPE": 1.0,
+  "LEG_LEN": 1.0,
+  "TAIL_ARCH": 1.0
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "note": "Stage 3 final: Eyes halfway forward in sockets + two-stage snout",
+ "date": "2026-12-01",
+ "boxes": 242,
+ "numbers": {
+  "MANE_BULK": 1.0,
+  "MUZZLE_LEN": 1.0,
+  "MUZZLE_PITCH": 44.0,
+  "BACK_SLOPE": 1.0,
+  "LEG_LEN": 1.0,
+  "TAIL_ARCH": 1.0
+ }
+}

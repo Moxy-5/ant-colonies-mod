@@ -1,0 +1,13 @@
+{
+ "note": "Stage 3 v3: Sculpted Detail (unique hooded amber eyes, shaggy mantle, fangs, 5-digit hands, 0 clashes)",
+ "date": "2026-12-01",
+ "boxes": 241,
+ "numbers": {
+  "MANE_BULK": 1.0,
+  "MUZZLE_LEN": 1.0,
+  "MUZZLE_PITCH": 26.0,
+  "BACK_SLOPE": 1.0,
+  "LEG_LEN": 1.0,
+  "TAIL_ARCH": 1.0
+ }
+}
