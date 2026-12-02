@@ -72,6 +72,19 @@ the user replaces it as the thing the shape is judged against.
 - Later, when they come: jackal, bushbaby, hornbills, land snail (berries); chameleon and flower mantis (sit in it);
   elephant, giraffe and rhino (browse it).
 
+## Raisin detail (the user, 2026-12-02: "make the raisins a lot more detailed to show they're raisins")
+- What makes a raisin read as one next to a ripe berry: a crumpled outline (lumps, a sagging bottom, each one squashed
+  a little differently), dark creases with lit ridges beside them, a puckered dark dimple round the stalk, a short dry
+  stalk stub, a fleck of dusty sugar bloom, and no shine. The ripe berry is the opposite: round, smooth, a shine spot.
+- Raisins and ripe berries grow to about 1.5 pixels (the first sketch had 1-pixel cubes), still in twos and threes.
+- Two ways, in the viewer's Raisins tab:
+  - **A, lumpy blocks (my pick):** half-pixel lumps and hair-thin dark crease boxes in plain colours, true to the
+    pixel style; about 8 boxes a raisin, so the raisin stage carries fewer, bigger clusters (about 6 a block).
+  - **B, wrinkle paint:** two boxes a raisin with a fine wrinkle texture (16 texels across a 1.5-pixel raisin, about
+    10 times finer than the block grid): cheapest and most detailed close up, but sharper than every other block.
+- Honest scale: a raisin is under a tenth of a block; the creases show within a few blocks, further off the dark
+  crumpled clusters are what reads.
+
 ## Stages with you (the workshop's way)
 1. **This brief** (size and stages): your OK.
 2. Plain 3D shape of the grown bush (plain colours), judged against your picture if you make one.
