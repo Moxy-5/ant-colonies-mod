@@ -140,13 +140,12 @@ WING_TIP_K = 38               # the hand (wing tip bone) from here back
 # The head: a boxy rounded block (cubes i -4..3, j 38..46, k 4..13), its lower front cut away for the mouth.
 HEAD = dict(i=(-4, 3), j=(38, 46), k=(4, 13), power=6)
 EYE = dict(j=(42, 44), k=(5, 7))                       # 3 by 3 cubes, set one cube in, in the face's front upper third
-# The pupil (the user, 2026-11-30: "adding a white pupil", then "make it so the eyes can move around and are in the
-# middle of their eye"): one white cube on the black eye, its own bone in each eye, resting in the eye's middle; it slides
-# one cube up, down, forward or back to look round (9 places). First a painted glint in the top row (v15); moved to the
-# middle and made a bone at the user's word. It is a thin plate just in front of the eye's black, inside the eye's
-# hollow, so the shut lids cover it wherever it looks.
-PUPIL = (43, 6)                                         # (j, k) of its resting cube: the eye's middle
-PUPIL_REACH = 1                                         # cubes it may slide each way (the eye is 3 across)
+# The pupil (the user, 2026-11-30: "adding a white pupil", then "make it so the eyes ... are in the middle of their
+# eye"): one white cube on the black eye, in its middle. First a painted glint in the top row (v15), then moved to the
+# middle as its own bone that slid round to look about (v17); the sliding taken out at the user's word (2026-12-02, "lets
+# remove the eye pupil moving around freely it looks weird"): it is now a fixed plate on the head bone itself. A thin
+# plate just in front of the eye's black, inside the eye's hollow, so the shut lids cover it.
+PUPIL = (43, 6)                                         # (j, k) of its cube: the eye's middle
 PUPIL_THICK = 0.06                                      # px it stands in front of the black
 # The eyelids (the user, 2026-11-30: "eye lids for blinking"): an upper and a lower lid to each eye, their own bones under
 # the head, of the pale blue skin round the eye. Open, each lies hidden inside the head just above or below the eye (the
@@ -393,7 +392,7 @@ def model(look=None):
                 MAT.pop((outer, j, k), None)
                 pit.add((outer, j, k))
                 MAT[(inner, j, k)] = "eye"
-    lids = eyelids(head) + pupils()                           # before the beak: the lids hide in the head's own cubes
+    lids = eyelids(head)                                      # before the beak: the lids hide in the head's own cubes
     beak, low, jaw_pivot, tongue_pivot = cube_beak(zk(H["k"][0]), head)    # the beak on the face's front, of cubes
     for v, m in beak.items():
         head.add(v)
@@ -449,7 +448,7 @@ def model(look=None):
         {"name": "neck_lower", "parent": "body", "pivot": at(0, 27, 12), "cubes": cubes(parts["neck_lower"])},
         {"name": "neck_upper", "parent": "neck_lower", "pivot": at(0, 34, 11.5), "cubes": cubes(parts["neck_upper"])},
         {"name": "head", "parent": "neck_upper", "pivot": at(0, 38, 11),
-         "cubes": cubes(head) + fine_boxes(casque(head), "casque")},
+         "cubes": cubes(head) + fine_boxes(casque(head), "casque") + pupils()},
         {"name": "jaw", "parent": "head", "pivot": [r3(v) for v in jaw_pivot], "cubes": cubes(set(low))},
         {"name": "tongue", "parent": "jaw", "pivot": [r3(v) for v in tongue_pivot], "cubes": []},   # for clips later
     ] + lids
@@ -497,37 +496,11 @@ def eyelids(head):
 
 
 def pupils():
-    """The two pupil bones: a white plate one cube square on the eye's black at its middle (PUPIL), its pivot there."""
+    """The two pupils, fixed on the head: a white plate one cube square on each eye's black at its middle (PUPIL)."""
     g = LID_GAP
     j, k = PUPIL
     plate = box(3 * V + 0.002, 3 * V + PUPIL_THICK, j * V + g, (j + 1) * V - g, zk(k) + g, zk(k + 1) - g, "pupil")
-    pivot = [r3(3 * V), r3((j + 0.5) * V), r3(zk(k + 0.5))]
-    return [{"name": f"pupil_{side}", "parent": "head", "pivot": [sign * pivot[0], pivot[1], pivot[2]],
-             "cubes": [plate if sign > 0 else mirrored(plate)]} for side, sign in (("left", 1), ("right", -1))]
-
-
-def pupils_pose(up, ahead):
-    """Both pupils looking `up` cubes up (- down) and `ahead` cubes toward the beak (- toward the tail), each within
-    PUPIL_REACH. (The game's position z runs toward the tail, as the model's: ahead is -z.)"""
-    up = max(-PUPIL_REACH, min(PUPIL_REACH, up))
-    ahead = max(-PUPIL_REACH, min(PUPIL_REACH, ahead))
-    return {f"pupil_{side}": {"position": [0.0, up * V, -ahead * V]} for side in ("left", "right")}
-
-
-# the scan (my pick): the bird watching round it, its pupils darting (a real eye moves in quick darts, a tick each, and
-# holds) ahead, back to the middle, behind it, up ahead, down, and home; looped. In the game it will play while the bird
-# is alert (watching for danger: a guineafowl's flock is ever on the lookout), and later the pupils can follow what it
-# watches (the player, a hunter).
-SCAN = [(0.0, 0, 0), (0.3, 0, 0), (0.35, 0, 1), (1.0, 0, 1), (1.05, 0, 0), (1.4, 0, 0), (1.45, 0, -1), (2.1, 0, -1),
-        (2.15, 1, 1), (2.7, 1, 1), (2.75, -1, 0), (3.2, -1, 0), (3.25, 0, 0), (3.6, 0, 0)]
-
-
-def scan_at(t):
-    for (t0, u0, a0), (t1, u1, a1) in zip(SCAN, SCAN[1:]):
-        if t <= t1:
-            f = max(0.0, (t - t0) / (t1 - t0))
-            return u0 + (u1 - u0) * f, a0 + (a1 - a0) * f
-    return SCAN[-1][1], SCAN[-1][2]
+    return [plate, mirrored(plate)]
 
 
 # the blink: shut by this much (0 open, 1 shut) at these clip seconds: quick to shut (two ticks), held a tick, a little
@@ -549,9 +522,8 @@ def lids_pose(f):
 
 
 def clips():
-    """The game clips (the workshop's animations stage): the blink and the pupils' scan so far."""
-    return {"blink": clip(BLINK[-1][0], lambda t: lids_pose(shut_at(t)), round(BLINK[-1][0] / 0.05), loop=False),
-            "scan": clip(SCAN[-1][0], lambda t: pupils_pose(*scan_at(t)), round(SCAN[-1][0] / 0.05), loop=True)}
+    """The game clips (the workshop's animations stage): the blink so far."""
+    return {"blink": clip(BLINK[-1][0], lambda t: lids_pose(shut_at(t)), round(BLINK[-1][0] / 0.05), loop=False)}
 
 
 def WORKSHOP_CLIPS():
@@ -859,8 +831,7 @@ def paint_free(part, face, x, y, z, c):
 
 WORKSHOP_SHAPE = []
 WORKSHOP_PARTS = {"head": ["neck_upper", "head", "jaw", "tongue"] + [f"lid_{w}_{s}" for w in ("upper", "lower")
-                                                                         for s in ("left", "right")]
-                          + ["pupil_left", "pupil_right"],
+                                                                         for s in ("left", "right")],
                   "neck": ["neck_lower"], "body": ["body"], "tail": ["tail"],
                   "wings": ["wing_left", "wing_left_tip", "wing_right", "wing_right_tip"],
                   "legs": [f"{p}_{s}" for p in ("thigh", "shank", "foot") for s in ("left", "right")]}

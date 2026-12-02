@@ -43,10 +43,6 @@
    "lid_lower_left",
    "lid_upper_right",
    "lid_lower_right"
-  ],
-  "pupils": [
-   "pupil_left",
-   "pupil_right"
   ]
  },
  "head_player": [
@@ -56,9 +52,7 @@
   "lid_upper_left",
   "lid_lower_left",
   "lid_upper_right",
-  "lid_lower_right",
-  "pupil_left",
-  "pupil_right"
+  "lid_lower_right"
  ],
  "bones": {
   "root": "root",
@@ -73,8 +67,6 @@
   "lid_upper_right": "lid_upper_right",
   "lid_lower_left": "lid_lower_left",
   "lid_lower_right": "lid_lower_right",
-  "pupil_left": "pupil_left",
-  "pupil_right": "pupil_right",
   "wing_left": "wing_left",
   "wing_left_tip": "wing_left_tip",
   "thigh_left": "thigh_left",
@@ -87,7 +79,7 @@
   "foot_right": "foot_right"
  },
  "checks": {
-  "about": "Offline checks for tools/clip_check.py. px: the bird drawn at its made size, 18 model px (1.125 blocks) beak to tail (my pick, the brief's). The blend is my pick until the bird has its Java. The lids lie open inside the head (hidden_at_rest); the pupils slide on the eyes' black.",
+  "about": "Offline checks for tools/clip_check.py. px: the bird drawn at its made size, 18 model px (1.125 blocks) beak to tail (my pick, the brief's). The blend is my pick until the bird has its Java. The lids lie open inside the head (hidden_at_rest); the pupils are fixed white plates on the head's eyes.",
   "px": 0.0625,
   "blend": 4,
   "feet_parts": [
@@ -106,8 +98,7 @@
    "lid_lower_right"
   ],
   "wing_tuck_ok": [
-   "blink",
-   "scan"
+   "blink"
   ]
  }
 }
