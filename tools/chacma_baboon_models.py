@@ -36,8 +36,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 from model_parts import (  # noqa: E402
-    cube, rot_cube, mix, shade, hash3, paint_faces, png, geo, write_assets,
-    face_clashes, euler, mat_mul, mat_vec, vadd, vsub, vlen,
+    cube, rot_cube, mix, shade, hash3, smooth, paint_faces, png, geo, write_assets,
+    face_clashes, euler, mat_mul, mat_vec, vadd, vsub, vlen, world_point,
 )
 
 # ---------------------------------------------------------------------------
@@ -50,9 +50,9 @@ MUZZLE_PITCH   = 44.0   # authentic steep downward primate snout slope (deg!)
 BACK_SLOPE     = 1.00   # shoulder dome dominance over level lower back
 LEG_LEN        = 1.00   # primate limb length / stance height
 TAIL_ARCH      = 1.00   # iconic broken-stick tail arch height/reach
-WORKSHOP_LOOK  = "plain"  # "plain" = Stage 3 sculpted clay; "rich" = Stage 4 pixel art
+WORKSHOP_LOOK  = "rich" # "plain" = Stage 3 sculpted clay; "rich" = Stage 4 pixel art
 
-TEXELS = 2.0
+TEXELS = 2.5
 
 WORKSHOP_SHAPE = [
     ("MANE_BULK",    "Shaggy hood & mantle bulk",   0.82, 1.20, 0.02),
@@ -107,6 +107,35 @@ def _tuft_sym(cubes, cx, cy, cz, wx, hy, dz, part, pitch_x=14.0, yaw_y=-10.0, ro
         cubes.append(rot_cube(lo, hi, part, rotation=[pitch_x, s * yaw_y, s * roll_z], pivot=[px, cy + hy * 0.35, cz]))
 
 
+_VOX_SEQ = [0]
+
+
+def _vstrip_sym(cubes, x0, x1, y0, y1, z0, z1, part, tilt_x=0.0, yaw_y=0.0):
+    """Axis-aligned (or cleanly uniform-angled) thin symmetric voxel fur strip with micro-stagger for 0 clashes."""
+    _VOX_SEQ[0] += 1
+    e = (_VOX_SEQ[0] * 0.0023) + 0.004
+    for s in (1, -1):
+        ax0 = x0 + e
+        ax1 = x1 + e * 1.3
+        lo_x = min(s * ax0, s * ax1)
+        hi_x = max(s * ax0, s * ax1)
+        lo = [lo_x, y0 + e * 0.9, z0 - e * 0.7]
+        hi = [hi_x, y1 - e * 0.6, z1 + e * 1.1]
+        if abs(tilt_x) < 1e-4 and abs(yaw_y) < 1e-4:
+            cubes.append(cube(lo, hi, part))
+        else:
+            piv = [s * 0.5 * (ax0 + ax1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)]
+            cubes.append(rot_cube(lo, hi, part, rotation=[tilt_x, s * yaw_y, 0.0], pivot=piv))
+
+
+def _hstep(cubes, hw, y0, y1, z0, z1, part):
+    """Axis-aligned horizontal voxel fur terrace spanning [-hw, +hw] with micro-stagger for 0 clashes."""
+    _VOX_SEQ[0] += 1
+    e = (_VOX_SEQ[0] * 0.0023) + 0.004
+    cubes.append(cube([-hw - e * 0.8, y0 + e * 0.7, z0 - e * 0.6],
+                      [ hw + e * 0.8, y1 - e * 0.5, z1 + e * 0.9], part))
+
+
 def _seg_limb(cubes, p0, p1, r0x, r0z, r1x, r1z, part, steps=2, pad_start=0.8, pad_end=0.7):
     """Build a continuous tapering limb segment cleanly along p0 -> p1 (mostly -Y)."""
     dx, dy, dz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
@@ -154,6 +183,7 @@ def _chamfer_z(cubes, z0, z1, cy, rx, ry, part, jitter=0.0):
 # Skeleton & Stage 3 v4 Primate Reshape Builder
 # ---------------------------------------------------------------------------
 def build_bones():
+    _VOX_SEQ[0] = 0
     mb = MANE_BULK
     ml = MUZZLE_LEN
     mp = MUZZLE_PITCH
@@ -161,10 +191,9 @@ def build_bones():
     ll = LEG_LEN
     ta = TAIL_ARCH
 
-    # Compact primate heights matching ref_anatomy_grid.png:
-    # - Rounded head/shoulder hood peaks at ~39.4 px
-    # - Level sleek mid-back sits cleanly at ~30.0-31.2 px
-    # - High athletic belly clearance at ~17.5-18.8 px
+    # Measured Reference Side View heights (40.0 px crown peak):
+    # - Crown & upper nape peak: 40.0 px -> crisp 6-step horizontal terrace slope -> 31.5 px flat back
+    # - Lean athletic high belly: 16.0 - 17.2 px off ground
     hip_y   = 23.4 * ll
     waist_y = 24.2 * ll
     chest_y = 25.8 * ll + (bs - 1.0) * 2.2
@@ -175,195 +204,228 @@ def build_bones():
     bones.append({"name": "root", "pivot": [0.0, 0.0, 0.0], "cubes": []})
 
     # -----------------------------------------------------------------------
-    # 1. HIPS / PELVIS + STEPPED ROUNDED TWIN ISCHIAL CALLOSITIES
+    # 1. HIPS / PELVIS + FLUSH INTEGRATED TWIN ISCHIAL CALLOSITIES (Actual Rump Anatomy!)
     # -----------------------------------------------------------------------
     hips_piv = [0.0, hip_y, 10.6]
     hips_cubes = []
-    _chamfer_z(hips_cubes, 6.4, 12.8, hip_y + 1.0, 5.6, 5.1, "coat_rear", jitter=1.0)
-    _chamfer_z(hips_cubes, 12.6, 16.8, hip_y + 0.55, 5.1, 4.7, "coat_rear", jitter=2.0)
-    # Rounded upper rump dome (nearly level transition into waist!)
-    hips_cubes.append(rot_cube(
-        [-4.5, hip_y + 3.6, 8.2], [4.5, hip_y + 6.8, 16.6],
-        "coat_upper", rotation=[-4.0, 0.0, 0.0], pivot=[0.0, hip_y + 5.2, 12.4]
-    ))
-    # Rear haunch fur framing the callosities
-    _box_sym(hips_cubes, 3.8, 6.1, hip_y - 3.8, hip_y + 4.4, 12.0, 16.6, "coat_rear",
-             rot_deg=[8.0, 6.0, 0.0], piv=[5.0, hip_y + 0.3, 14.3])
-    _tuft_sym(hips_cubes, 5.3, hip_y + 3.4, 12.4, 2.0, 4.4, 3.6, "coat_upper", pitch_x=14.0, yaw_y=8.0, roll_z=-12.0)
-    _tuft_sym(hips_cubes, 5.4, hip_y - 1.6, 13.8, 1.9, 4.2, 3.2, "coat_rear",  pitch_x=18.0, yaw_y=10.0, roll_z=-8.0)
+    _chamfer_z(hips_cubes, 6.4, 12.8, hip_y + 1.0, 5.5, 5.1, "coat_rear", jitter=1.0)
+    # Rear pelvis core stops cleanly at z=15.6 so the callosities ARE the rear contour of the rump (not glued on!)
+    _chamfer_z(hips_cubes, 12.6, 15.6, hip_y + 0.55, 5.0, 4.7, "coat_rear", jitter=2.0)
+    # Crisp level upper rump terrace overhanging cleanly over the top of the callosities into tail base!
+    _hstep(hips_cubes, 4.6, hip_y + 5.2, hip_y + 7.9, 7.8, 16.5, "coat_upper")
+    _hstep(hips_cubes, 3.6, hip_y + 6.5, hip_y + 8.1, 8.6, 15.0, "mantle_hi")
+    # Stepped upper-rear fur shelf framing the top edge of the pink callosity pads
+    _hstep(hips_cubes, 4.9, hip_y + 4.1, hip_y + 5.7, 12.6, 16.7, "coat_rear")
 
-    # Multi-stepped organic twin dusty-rose ischial callosity cushions (Detail #3!)
-    _box_sym(hips_cubes, 0.25, 5.05, hip_y - 2.4, hip_y + 4.7, 15.2, 18.3, "callosity",
-             rot_deg=[10.0, 8.0, 0.0], piv=[2.65, hip_y + 1.15, 16.7])
-    _box_sym(hips_cubes, 0.55, 4.50, hip_y - 1.8, hip_y + 4.1, 17.4, 19.15, "callosity_hi",
-             rot_deg=[10.0, 8.0, 0.0], piv=[2.60, hip_y + 1.15, 18.2])
-    _box_sym(hips_cubes, 1.05, 3.95, hip_y - 0.9, hip_y + 3.3, 18.4, 19.8, "callosity_hi",
-             rot_deg=[10.0, 8.0, 0.0], piv=[2.55, hip_y + 1.15, 19.0])
-    _box_sym(hips_cubes, 0.85, 4.00, hip_y - 3.1, hip_y - 1.3, 15.8, 18.4, "callosity",
-             rot_deg=[16.0, 6.0, 0.0], piv=[2.45, hip_y - 2.1, 17.0])
-    hips_cubes.append(cube([-0.40, hip_y - 2.3, 15.6], [0.40, hip_y + 4.1, 17.55], "dark_skin"))
+    # Vertical orthogonal haunch & thigh-junction fur strips wrapping seamlessly AROUND the pink rump skin!
+    for (x0, x1, y0, y1, z0, z1, pt) in (
+        (4.2, 5.9, hip_y - 3.6, hip_y + 6.2,  7.4, 10.4, "coat_upper"),
+        (4.4, 6.3, hip_y - 4.4, hip_y + 5.8, 10.0, 12.8, "coat_rear"),
+        (4.3, 6.1, hip_y - 4.8, hip_y + 5.4, 12.4, 14.3, "coat_rear"),
+        # Lower rear haunch fur directly beneath the callosities blending flush into upper thigh!
+        (2.4, 5.7, hip_y - 5.2, hip_y - 1.8, 13.4, 16.4, "coat_rear"),
+        (0.6, 3.2, hip_y - 4.6, hip_y - 2.4, 13.8, 16.0, "coat_dark"),
+        # Upper-outer haunch fur overhanging the upper-side corner of the pink skin
+        (4.8, 6.5, hip_y + 1.2, hip_y + 6.8,  8.8, 12.2, "mantle_mid"),
+        (4.6, 6.4, hip_y + 2.4, hip_y + 6.2, 11.8, 14.6, "coat_upper"),
+        (4.0, 5.8, hip_y + 3.6, hip_y + 5.8, 14.0, 16.2, "coat_rear"),
+    ):
+        _vstrip_sym(hips_cubes, x0, x1, y0, y1, z0, z1, pt)
+
+    # FLUSH INTEGRATED TWIN DUSTY-ROSE ISCHIAL CALLOSITIES (Part of the actual rump, flush with thighs!)
+    # 1. Outer-corner pink wrap (visible cleanly from Side & Hero 3/4, completely flush inside haunch line!)
+    _vstrip_sym(hips_cubes, 3.6, 5.55, hip_y - 1.7, hip_y + 4.1, 13.8, 16.6, "callosity")
+    # 2. Main twin buttocks forming the actual rear face of the pelvis (z = 14.4..17.1)
+    _vstrip_sym(hips_cubes, 0.34, 4.95, hip_y - 2.2, hip_y + 4.3, 14.4, 17.1, "callosity")
+    # 3. Gentle rounded central cushion pad (+0.45 px proud only — organic fullness, zero "backpack" look!)
+    _vstrip_sym(hips_cubes, 0.72, 4.30, hip_y - 1.4, hip_y + 3.6, 15.6, 17.55, "callosity_hi")
+    # 4. Smooth lower ischial sitting-curve tucking naturally into the back of the thighs
+    _vstrip_sym(hips_cubes, 0.65, 4.05, hip_y - 3.0, hip_y - 1.2, 14.2, 16.65, "callosity")
+    # Subtle shadowed inner gluteal cleft (warm deep rose-charcoal, recessed flush between the twin pads)
+    hips_cubes.append(cube([-0.36, hip_y - 2.3, 14.8], [0.36, hip_y + 4.0, 16.72], "callosity_cleft"))
 
     bones.append({"name": "hips", "parent": "root", "pivot": hips_piv, "cubes": hips_cubes})
 
     # -----------------------------------------------------------------------
-    # 2. WAIST (Compact, sleek, NEARLY LEVEL mid-back behind the shaggy mantle!)
+    # 2. WAIST (Sleek, athletic, FLAT 31.5 px level back + high belly + vertical flank strips!)
     # -----------------------------------------------------------------------
     waist_piv = [0.0, waist_y, 7.0]
     waist_cubes = []
-    # Level athletic primate loin (-3.5 deg gentle slope instead of dog/hyena steep slant!)
-    waist_cubes.append(rot_cube(
-        [-5.3, waist_y - 5.2, -1.6], [5.3, waist_y + 5.6, 8.2],
-        "coat_mid", rotation=[-3.5 * bs, 0.0, 0.0], pivot=[0.0, waist_y + 0.2, 3.3]
-    ))
-    waist_cubes.append(rot_cube(
-        [-4.4, waist_y + 4.2, -2.0], [4.4, waist_y + 6.9, 7.8],
-        "coat_upper", rotation=[-4.0 * bs, 0.0, 0.0], pivot=[0.0, waist_y + 5.5, 2.9]
-    ))
-    # Cascading rear edge of the shaggy shoulder cape overlapping the front of the waist
-    waist_cubes.append(rot_cube(
-        [-6.4 * mb, waist_y - 2.6, -2.6], [6.4 * mb, waist_y + 6.6, 3.2],
-        "mantle_mid", rotation=[-12.0 * bs, 0.0, 0.0], pivot=[0.0, waist_y + 2.0, 0.3]
-    ))
-    _box_sym(waist_cubes, 4.4, 6.0, waist_y - 4.0, waist_y + 3.8, -1.0, 7.4, "coat_mid",
-             rot_deg=[-3.0 * bs, -4.0, 0.0], piv=[5.2, waist_y, 3.2])
+    # Core lean level primate torso (top ~30.6 px, belly cleanly high at ~17.6 px!)
+    waist_cubes.append(cube([-5.1, waist_y - 6.6, -1.6], [5.1, waist_y + 6.4, 8.2], "coat_mid"))
+    # Deep shadowed warm-umber underbelly tuck
+    waist_cubes.append(cube([-4.3, waist_y - 7.4, -1.2], [4.3, waist_y - 5.2, 7.6], "coat_dark"))
+    # Crisp flat horizontal level back terraces (exact measured 31.5 px flat dorsal line!)
+    _hstep(waist_cubes, 4.7, waist_y + 5.4, waist_y + 7.2, -1.4, 8.0, "coat_upper")
+    _hstep(waist_cubes, 3.9, waist_y + 6.4, waist_y + 7.4, -0.6, 7.8, "mantle_hi")
+    # Rear step of shoulder nape fading smoothly onto the front of the flat back
+    _hstep(waist_cubes, 5.2 * mb, waist_y + 5.8, waist_y + 8.3, -2.6, 1.4, "mantle_hi")
+    _hstep(waist_cubes, 4.4 * mb, waist_y + 7.0, waist_y + 8.6, -2.8, 0.2, "mantle_tip")
 
-    # Shingled dorsal & flank fur tufts along the sleek level back
-    for idx, (tz, ty, tw) in enumerate(((0.4, 5.8, 3.6), (3.8, 5.4, 3.3), (7.0, 5.0, 3.0))):
-        waist_cubes.append(rot_cube(
-            [-tw, waist_y + ty - 1.1, tz - 1.7], [tw, waist_y + ty + 1.25, tz + 1.8],
-            "mantle_hi" if idx == 0 else "coat_upper",
-            rotation=[-12.0 * bs, 0.0, 0.0], pivot=[0.0, waist_y + ty, tz]
-        ))
-    _tuft_sym(waist_cubes, 5.9, waist_y + 1.8, 0.8, 1.9, 5.0, 3.6, "mantle_hi",  pitch_x=18.0, yaw_y=-10.0, roll_z=-14.0)
-    _tuft_sym(waist_cubes, 5.6, waist_y + 1.0, 4.4, 1.8, 4.4, 3.4, "coat_upper", pitch_x=16.0, yaw_y=-8.0,  roll_z=-12.0)
-    _tuft_sym(waist_cubes, 5.2, waist_y - 2.0, 2.0, 1.6, 3.6, 3.2, "coat_mid",   pitch_x=22.0, yaw_y=-6.0,  roll_z=-10.0)
+    # Orthogonal vertical staggered flank fur strips along waist (matching neck/shoulder voxel density!)
+    for (x0, x1, y0, y1, z0, z1, pt) in (
+        # Upper-mid flank row
+        (4.5, 6.4, waist_y - 2.4, waist_y + 6.6, -2.0, 0.6, "mantle_mid"),
+        (4.4, 6.1, waist_y - 3.6, waist_y + 6.3,  0.2, 2.8, "coat_upper"),
+        (4.4, 6.0, waist_y - 3.0, waist_y + 6.1,  2.4, 5.0, "coat_upper"),
+        (4.4, 5.9, waist_y - 3.8, waist_y + 5.9,  4.6, 7.4, "coat_mid"),
+        # Lower flank / belly-fringe row (clean staggered vertical hem at ~17-19 px!)
+        (4.3, 5.8, waist_y - 6.8, waist_y + 1.4, -1.6, 1.0, "coat_mid"),
+        (4.2, 5.6, waist_y - 6.4, waist_y + 1.0,  0.8, 3.4, "coat_dark"),
+        (4.2, 5.6, waist_y - 6.9, waist_y + 0.8,  3.0, 5.6, "coat_mid"),
+        (4.2, 5.5, waist_y - 6.2, waist_y + 0.6,  5.2, 7.8, "coat_rear"),
+        # Outer upper-flank sunlit highlight locks
+        (5.2, 6.6, waist_y + 1.0, waist_y + 6.8, -1.8, 0.2, "mantle_hi"),
+        (5.0, 6.3, waist_y + 0.6, waist_y + 6.0,  1.4, 3.8, "mantle_mid"),
+    ):
+        _vstrip_sym(waist_cubes, x0, x1, y0, y1, z0, z1, pt)
 
     bones.append({"name": "waist", "parent": "hips", "pivot": waist_piv, "cubes": waist_cubes})
 
     # -----------------------------------------------------------------------
-    # 3. CHEST & ROUNDED PRIMATE SHOULDER DOME (Continuous high shaggy mantle!)
+    # 3. CHEST & DENSE ORTHOGONAL SHAGGY SHOULDER CAPE
+    #    Measured horizontal nape stair-steps: 38.3 -> 36.5 -> 34.2 -> 32.6 -> 31.5 px!
+    #    Dense strictly-vertical thin staggered fur strips draping down neck/shoulders/flank!
     # -----------------------------------------------------------------------
     chest_piv = [0.0, chest_y, -1.2]
     chest_cubes = []
-    # Core deep muscular primate ribcage
-    chest_cubes.append(rot_cube(
-        [-7.0 * mb, chest_y - 6.6, -13.8], [7.0 * mb, chest_y + 7.6, 0.4],
-        "mantle_base", rotation=[-10.0 * bs, 0.0, 0.0], pivot=[0.0, chest_y + 0.5, -6.7]
-    ))
-    # High rounded primate shoulder dome (arcs smoothly into neck & head hood!)
-    chest_cubes.append(rot_cube(
-        [-6.5 * mb, chest_y + 5.2, -14.8], [6.5 * mb, chest_y + 12.2, -2.6],
-        "mantle_hi", rotation=[-18.0 * bs, 0.0, 0.0], pivot=[0.0, chest_y + 8.7, -8.7]
-    ))
-    # Mid-mantle jacket wrapping upper ribcage
-    chest_cubes.append(rot_cube(
-        [-8.4 * mb, chest_y - 2.0, -13.8], [8.4 * mb, chest_y + 8.0, -3.8],
-        "mantle_mid", rotation=[-11.0 * bs, 0.0, 0.0], pivot=[0.0, chest_y + 3.0, -8.8]
-    ))
-    # Broad rounded shoulder cape drapes (tapered inward at top, cascading over upper arms!)
-    _box_sym(chest_cubes, 6.2 * mb, 10.4 * mb, chest_y - 5.2, chest_y + 6.2, -14.2, -5.4, "mantle_hi",
-             rot_deg=[-10.0, -8.0, -14.0], piv=[8.3 * mb, chest_y + 0.5, -9.8])
-    _box_sym(chest_cubes, 5.2 * mb, 8.8 * mb, chest_y - 5.2, chest_y + 5.0, -6.8, -0.2, "mantle_mid",
-             rot_deg=[-12.0, -10.0, -10.0], piv=[7.0 * mb, chest_y - 0.1, -3.5])
-    # Sculpted shaggy chest ruff tucked cleanly between upper arms
-    chest_cubes.append(rot_cube(
-        [-5.0 * mb, chest_y - 7.0, -14.8], [5.0 * mb, chest_y + 2.8, -9.0],
-        "mantle_hi", rotation=[14.0, 0.0, 0.0], pivot=[0.0, chest_y - 2.1, -11.9]
-    ))
-    # Lower sternum taper
-    chest_cubes.append(rot_cube(
-        [-5.2, chest_y - 7.4, -11.6], [5.2, chest_y - 3.6, -1.4],
-        "coat_dark", rotation=[-8.0, 0.0, 0.0], pivot=[0.0, chest_y - 5.5, -6.5]
-    ))
+    # Core solid ribcage & lean shadowed sternum (belly high at ~16.6 px, clean throat undercut!)
+    chest_cubes.append(cube([-6.2 * mb, chest_y - 7.0, -13.2], [6.2 * mb, chest_y + 6.2, -0.4], "mantle_base"))
+    chest_cubes.append(cube([-4.8 * mb, chest_y - 9.05, -11.6], [4.8 * mb, chest_y - 6.22, -0.8], "coat_dark"))
 
-    # --- 3-Tier Cascading Shingled Shaggy Mantle Tufts ---
-    for idx, (tz, ty, tw, col_p) in enumerate((
-        (-12.2, 12.2, 4.4, "mantle_tip"),
-        ( -8.8, 10.9, 4.8, "mantle_hi"),
-        ( -5.4,  9.2, 4.5, "mantle_hi"),
-        ( -2.2,  7.5, 4.0, "mantle_mid"),
-    )):
-        chest_cubes.append(rot_cube(
-            [-tw * mb, chest_y + ty - 1.4, tz - 1.8], [tw * mb, chest_y + ty + 1.2, tz + 1.9],
-            col_p, rotation=[-24.0 * bs, 0.0, 0.0], pivot=[0.0, chest_y + ty, tz]
-        ))
-    # Tier 1: High rounded shoulder crest tufts
-    _tuft_sym(chest_cubes, 7.2 * mb, chest_y + 7.4, -11.8, 2.4, 4.8, 3.8, "mantle_tip", pitch_x=16.0, yaw_y=-14.0, roll_z=-20.0)
-    _tuft_sym(chest_cubes, 7.4 * mb, chest_y + 6.0,  -8.0, 2.3, 5.0, 4.0, "mantle_hi",  pitch_x=18.0, yaw_y=-12.0, roll_z=-18.0)
-    _tuft_sym(chest_cubes, 6.6 * mb, chest_y + 4.8,  -4.0, 2.2, 4.6, 3.8, "mantle_mid", pitch_x=20.0, yaw_y=-10.0, roll_z=-16.0)
-    # Tier 2: Mid-flank shaggy cape overhang
-    _tuft_sym(chest_cubes, 9.2 * mb, chest_y + 1.8, -11.4, 2.3, 5.6, 4.0, "mantle_hi",  pitch_x=14.0, yaw_y=-12.0, roll_z=-15.0)
-    _tuft_sym(chest_cubes, 8.8 * mb, chest_y + 0.8,  -7.2, 2.2, 5.4, 4.0, "mantle_tip", pitch_x=16.0, yaw_y=-14.0, roll_z=-14.0)
-    _tuft_sym(chest_cubes, 7.6 * mb, chest_y - 0.2,  -3.0, 2.1, 5.0, 3.8, "mantle_mid", pitch_x=18.0, yaw_y=-12.0, roll_z=-13.0)
-    # Tier 3: Lower cape fringe & chest beard
-    _tuft_sym(chest_cubes, 8.0 * mb, chest_y - 3.6,  -8.8, 2.0, 4.6, 3.6, "mantle_mid", pitch_x=20.0, yaw_y=-10.0, roll_z=-10.0)
-    _tuft_sym(chest_cubes, 6.8 * mb, chest_y - 3.8,  -4.6, 1.9, 4.4, 3.4, "coat_upper", pitch_x=22.0, yaw_y=-8.0,  roll_z=-10.0)
-    _tuft_sym(chest_cubes, 3.2 * mb, chest_y - 4.8, -13.6, 2.5, 4.6, 2.6, "mantle_tip", pitch_x=22.0, yaw_y=-8.0,  roll_z=-6.0)
-    chest_cubes.append(rot_cube(
-        [-2.1 * mb, chest_y - 7.8, -15.0], [2.1 * mb, chest_y - 3.0, -12.4],
-        "mantle_hi", rotation=[20.0, 0.0, 0.0], pivot=[0.0, chest_y - 3.8, -13.6]
-    ))
+    # --- 6 CRISP HORIZONTAL NAPE-TO-BACK STAIR-STEP TERRACES (0 deg! Measured Reference Profile!) ---
+    # S1..S6 step cleanly from 38.4 px behind neck peak down to 31.5 px flat back!
+    bs_off = (bs - 1.0) * 2.4
+    for (hw, y0, y1, z0, z1, pt) in (
+        (4.9 * mb, chest_y + 10.6 + bs_off, chest_y + 12.6 + bs_off, -13.8, -8.2, "mantle_tip"),  # ~38.4 px
+        (5.5 * mb, chest_y +  9.2 + bs_off, chest_y + 11.0 + bs_off, -13.6, -6.2, "mantle_tip"),  # ~36.8 px
+        (5.9 * mb, chest_y +  7.8 + bs_off, chest_y +  9.6 + bs_off, -13.2, -4.0, "mantle_hi"),   # ~35.4 px
+        (6.2 * mb, chest_y +  6.4 + bs_off, chest_y +  8.2 + bs_off, -12.6, -1.8, "mantle_hi"),   # ~34.0 px
+        (6.0 * mb, chest_y +  5.2 + bs_off, chest_y +  6.8 + bs_off, -11.8,  0.2, "mantle_mid"),  # ~32.6 px
+    ):
+        _hstep(chest_cubes, hw, y0, y1, z0, z1, pt)
+
+    # Fine horizontal side-feather nape locks stepping outward along the upper shoulder slope!
+    for (x0, x1, y0, y1, z0, z1, pt) in (
+        (4.4 * mb, 6.2 * mb, chest_y + 9.4 + bs_off, chest_y + 11.3 + bs_off, -13.2, -7.6, "mantle_tip"),
+        (4.8 * mb, 6.9 * mb, chest_y + 7.9 + bs_off, chest_y +  9.8 + bs_off, -13.0, -5.6, "mantle_hi"),
+        (5.2 * mb, 7.5 * mb, chest_y + 6.4 + bs_off, chest_y +  8.3 + bs_off, -12.8, -3.4, "mantle_tip"),
+        (5.2 * mb, 7.3 * mb, chest_y + 5.0 + bs_off, chest_y +  6.8 + bs_off, -12.0, -1.2, "mantle_hi"),
+        (4.8 * mb, 6.8 * mb, chest_y + 3.8 + bs_off, chest_y +  5.6 + bs_off, -10.4,  0.4, "mantle_mid"),
+    ):
+        _vstrip_sym(chest_cubes, x0, x1, y0, y1, z0, z1, pt)
+
+    # --- DENSE VERTICAL SHAGGY SHOULDER CAPE CURTAIN (Strictly 0-deg vertical staggered mini-voxels!) ---
+    # Tier 1: High shoulder-crest vertical locks cascading smoothly from the nape terraces down over shoulders
+    for (x0, x1, y0, y1, z0, z1, pt) in (
+        (5.8 * mb, 8.0 * mb, chest_y + 1.2, chest_y + 8.6 + bs_off, -13.4, -11.4, "mantle_tip"),
+        (6.0 * mb, 8.6 * mb, chest_y - 0.6, chest_y + 7.8 + bs_off, -11.6,  -9.4, "mantle_hi"),
+        (6.0 * mb, 8.4 * mb, chest_y - 1.4, chest_y + 6.8 + bs_off,  -9.6,  -7.4, "mantle_tip"),
+        (5.8 * mb, 8.0 * mb, chest_y - 2.0, chest_y + 5.8 + bs_off,  -7.6,  -5.4, "mantle_hi"),
+        (5.5 * mb, 7.5 * mb, chest_y - 2.4, chest_y + 5.0 + bs_off,  -5.6,  -3.4, "mantle_mid"),
+        (5.2 * mb, 6.9 * mb, chest_y - 2.0, chest_y + 4.4 + bs_off,  -3.6,  -1.4, "mantle_mid"),
+    ):
+        _vstrip_sym(chest_cubes, x0, x1, y0, y1, z0, z1, pt)
+
+    # Tier 2: Outer mid-mantle vertical fur strips (broad masculine shoulders matching Front W/H=0.63!)
+    for (x0, x1, y0, y1, z0, z1, pt) in (
+        (7.4 * mb, 10.6 * mb, chest_y - 3.6, chest_y + 5.4, -12.8, -10.6, "mantle_hi"),
+        (7.8 * mb, 11.0 * mb, chest_y - 4.8, chest_y + 4.8, -10.8,  -8.6, "mantle_tip"),
+        (7.2 * mb, 10.2 * mb, chest_y - 5.4, chest_y + 4.0,  -8.8,  -6.6, "mantle_hi"),
+        (6.4 * mb,  9.0 * mb, chest_y - 6.0, chest_y + 3.4,  -6.8,  -4.6, "mantle_mid"),
+        (5.8 * mb,  8.0 * mb, chest_y - 5.6, chest_y + 2.8,  -4.8,  -2.6, "mantle_mid"),
+        (5.2 * mb,  7.0 * mb, chest_y - 5.2, chest_y + 2.2,  -2.8,  -0.6, "coat_upper"),
+    ):
+        _vstrip_sym(chest_cubes, x0, x1, y0, y1, z0, z1, pt)
+
+    # Tier 2B: Proud outer-shoulder sunlit fur locks giving full plush male baboon silhouette!
+    for (x0, x1, y0, y1, z0, z1, pt) in (
+        (9.2 * mb, 11.8 * mb, chest_y - 2.6, chest_y + 4.0, -11.8, -9.6, "mantle_tip"),
+        (8.8 * mb, 11.4 * mb, chest_y - 4.2, chest_y + 2.8,  -9.8, -7.6, "mantle_hi"),
+        (8.0 * mb, 10.4 * mb, chest_y - 4.8, chest_y + 1.8,  -7.8, -5.6, "mantle_tip"),
+        (7.0 * mb,  9.2 * mb, chest_y - 5.2, chest_y + 1.4,  -5.8, -3.6, "mantle_hi"),
+    ):
+        _vstrip_sym(chest_cubes, x0, x1, y0, y1, z0, z1, pt)
+
+    # Tier 3: Lower flank curtain & clean shadowed hem stepping down to belly line (~17-19 px)
+    for (x0, x1, y0, y1, z0, z1, pt) in (
+        (5.2 * mb, 7.0 * mb, chest_y - 7.8, chest_y - 1.2, -11.4, -9.2, "mantle_mid"),
+        (5.0 * mb, 6.8 * mb, chest_y - 8.4, chest_y - 1.8,  -9.4, -7.0, "coat_mid"),
+        (4.8 * mb, 6.5 * mb, chest_y - 8.0, chest_y - 2.0,  -7.2, -4.8, "coat_dark"),
+        (4.6 * mb, 6.2 * mb, chest_y - 8.2, chest_y - 2.2,  -5.0, -2.6, "coat_mid"),
+        (4.4 * mb, 5.9 * mb, chest_y - 7.6, chest_y - 2.4,  -2.8, -0.6, "coat_dark"),
+    ):
+        _vstrip_sym(chest_cubes, x0, x1, y0, y1, z0, z1, pt)
+
+    # Front chest vertical fur ruff tucked cleanly between the two front arms (strictly vertical 0-deg!)
+    _vstrip_sym(chest_cubes, 2.2 * mb, 4.4 * mb, chest_y - 6.8, chest_y + 1.8, -14.2, -11.8, "mantle_hi")
+    _vstrip_sym(chest_cubes, 0.2 * mb, 2.4 * mb, chest_y - 7.6, chest_y + 0.8, -14.6, -12.2, "mantle_tip")
+    _vstrip_sym(chest_cubes, 3.8 * mb, 5.8 * mb, chest_y - 5.8, chest_y + 2.4, -13.8, -11.4, "mantle_mid")
 
     bones.append({"name": "chest", "parent": "waist", "pivot": chest_piv, "cubes": chest_cubes})
 
     # -----------------------------------------------------------------------
-    # 4. NECK (Short, thick, tightly nestled — welds head dome straight into shoulders!)
+    # 4. NECK (Measured 40.0 px horizontal nape crown + crisp vertical neck curtain!)
     # -----------------------------------------------------------------------
     neck_piv = [0.0, neck_y, -12.4]
     neck_cubes = []
-    neck_cubes.append(rot_cube(
-        [-7.0 * mb, neck_y - 5.2, -18.4], [7.0 * mb, neck_y + 7.6, -10.8],
-        "mantle_hi", rotation=[-10.0, 0.0, 0.0], pivot=[0.0, neck_y + 1.2, -14.6]
-    ))
-    # Continuous rounded collar/ruff flowing smoothly from cheeks into shoulders (NO dog-ear gap!)
-    _box_sym(neck_cubes, 5.2 * mb, 9.2 * mb, neck_y - 6.4, neck_y + 5.2, -18.2, -11.4, "mantle_mid",
-             rot_deg=[-6.0, -14.0, -12.0], piv=[7.2 * mb, neck_y - 0.6, -14.8])
-    # High continuous rounded nape dome peaking smoothly at ~39.3 px
-    neck_cubes.append(rot_cube(
-        [-5.4 * mb, neck_y + 5.6, -18.4], [5.4 * mb, neck_y + 9.2, -11.0],
-        "mantle_hi", rotation=[-8.0, 0.0, 0.0], pivot=[0.0, neck_y + 7.4, -14.7]
-    ))
-    neck_cubes.append(rot_cube(
-        [-4.2 * mb, neck_y + 7.6, -17.4], [4.2 * mb, neck_y + 9.6, -11.8],
-        "mantle_tip", rotation=[-12.0, 0.0, 0.0], pivot=[0.0, neck_y + 8.6, -14.6]
-    ))
-    _tuft_sym(neck_cubes, 7.6 * mb, neck_y + 2.6, -15.0, 2.3, 5.4, 3.8, "mantle_tip", pitch_x=14.0, yaw_y=-16.0, roll_z=-16.0)
-    _tuft_sym(neck_cubes, 7.2 * mb, neck_y - 2.8, -14.8, 2.2, 5.0, 3.8, "mantle_hi",  pitch_x=16.0, yaw_y=-14.0, roll_z=-12.0)
+    # Core solid axis-aligned neck column (welds cranium seamlessly into shoulder dome!)
+    neck_cubes.append(cube([-5.84 * mb, neck_y - 4.44, -17.64], [5.84 * mb, neck_y + 6.44, -11.04], "mantle_mid"))
+
+    # Crisp horizontal nape crown terraces peaking at 40.0 px (matches Reference Side View 1:1!)
+    _hstep(neck_cubes, 4.0 * mb, neck_y + 8.4, neck_y + 10.2, -16.8, -11.4, "mantle_tip")  # 40.0 px crown peak!
+    _hstep(neck_cubes, 4.9 * mb, neck_y + 6.8, neck_y +  8.8, -17.4, -10.4, "mantle_tip")  # 38.6 px terrace
+    _hstep(neck_cubes, 5.6 * mb, neck_y + 5.2, neck_y +  7.2, -17.6,  -9.6, "mantle_hi")   # 37.0 px terrace
+    # Horizontal nape side-feather locks blending smoothly into chest terraces
+    _vstrip_sym(neck_cubes, 4.2 * mb, 6.2 * mb, neck_y + 5.6, neck_y + 7.6, -16.8, -11.0, "mantle_tip")
+    _vstrip_sym(neck_cubes, 4.8 * mb, 6.8 * mb, neck_y + 4.0, neck_y + 6.0, -17.0, -10.2, "mantle_hi")
+
+    # Dense strictly-vertical thin staggered neck-ruff strips (NO flying diagonal slabs!)
+    for (x0, x1, y0, y1, z0, z1, pt) in (
+        # Inner depth tier
+        (5.0 * mb, 6.8 * mb, neck_y - 4.4, neck_y + 5.0, -17.4, -15.4, "mantle_hi"),
+        (5.2 * mb, 7.2 * mb, neck_y - 5.2, neck_y + 5.4, -15.6, -13.6, "mantle_tip"),
+        (5.4 * mb, 7.6 * mb, neck_y - 5.8, neck_y + 5.6, -13.8, -11.6, "mantle_hi"),
+        (5.6 * mb, 7.8 * mb, neck_y - 6.0, neck_y + 4.8, -11.8,  -9.8, "mantle_mid"),
+        # Outer proud shaggy lock tier (staggered heights for crisp organic cascade!)
+        (6.2 * mb, 7.8 * mb, neck_y - 3.0, neck_y + 4.2, -16.6, -14.6, "mantle_tip"),
+        (6.6 * mb, 8.3 * mb, neck_y - 4.4, neck_y + 3.8, -14.8, -12.8, "mantle_hi"),
+        (6.8 * mb, 8.6 * mb, neck_y - 5.0, neck_y + 3.4, -13.0, -11.0, "mantle_tip"),
+        # Lower throat-side framing locks (clean shadow step under cheek ruff)
+        (4.6 * mb, 6.4 * mb, neck_y - 6.6, neck_y - 1.2, -15.4, -13.2, "mantle_mid"),
+        (5.0 * mb, 6.8 * mb, neck_y - 7.2, neck_y - 1.6, -13.4, -11.2, "mantle_mid"),
+    ):
+        _vstrip_sym(neck_cubes, x0, x1, y0, y1, z0, z1, pt)
 
     bones.append({"name": "neck", "parent": "chest", "pivot": neck_piv, "cubes": neck_cubes})
 
     # -----------------------------------------------------------------------
-    # 5. PRIMATE HEAD: ROUNDED HOOD, CLOSE-SET BINOCULAR EYES, STEEP 44-DEG MUZZLE!
+    # 5. PRIMATE HEAD: CRISP HORIZONTAL CROWN, SLEEK 3-TIER CHEEK CASCADE,
+    #    APPROVED RECESSED AMBER EYES & TWO-STAGE DOWN-THEN-OUT SNOUT!
     # -----------------------------------------------------------------------
     head_piv = [0.0, head_y, -16.6]
     head_cubes = []
 
-    # Rounded primate cranium dome (nestled tightly into neck hood!)
-    head_cubes.append(cube([-6.3 * mb, head_y - 4.4, -22.8], [6.3 * mb, head_y + 5.6, -14.6], "mantle_hi"))
-    head_cubes.append(rot_cube(
-        [-5.1 * mb, head_y + 4.8, -22.4], [5.1 * mb, head_y + 7.6, -15.0],
-        "mantle_hi", rotation=[-4.0, 0.0, 0.0], pivot=[0.0, head_y + 6.2, -18.7]
-    ))
-    # Rounded shaggy crown top (peaks smoothly at ~39.5 px matching Side grid!)
-    head_cubes.append(rot_cube(
-        [-3.8 * mb, head_y + 6.6, -21.8], [3.8 * mb, head_y + 8.1, -15.6],
-        "mantle_tip", rotation=[-8.0, 0.0, 0.0], pivot=[0.0, head_y + 7.3, -18.7]
-    ))
-    # Rounded upper temple mane tufts blending seamlessly back into nape (NO floppy ear flaps!)
-    _tuft_sym(head_cubes, 5.6 * mb, head_y + 4.2, -19.2, 2.2, 3.4, 4.6, "mantle_tip", pitch_x=10.0, yaw_y=-10.0, roll_z=-20.0)
+    # Core rounded primate cranium (axis-aligned, cleanly tucked under the horizontal crown steps!)
+    head_cubes.append(cube([-5.8 * mb, head_y - 3.6, -22.6], [5.8 * mb, head_y + 5.0, -14.8], "mantle_hi"))
+    # Crisp horizontal crown terraces stepping smoothly from brow visor (~36 px) up to 40.0 px nape peak!
+    _hstep(head_cubes, 5.2 * mb, head_y + 4.6, head_y + 6.4, -23.0, -15.0, "mantle_hi")
+    _hstep(head_cubes, 4.3 * mb, head_y + 6.0, head_y + 7.5, -22.0, -14.6, "mantle_tip")
+    _hstep(head_cubes, 3.2 * mb, head_y + 7.2, head_y + 8.2, -20.4, -14.4, "mantle_tip")
+    # Stepped side temple ledges rounding the crown cleanly from Front & 3/4
+    _vstrip_sym(head_cubes, 4.4 * mb, 6.0 * mb, head_y + 3.6, head_y + 5.8, -22.4, -19.2, "mantle_tip")
+    _vstrip_sym(head_cubes, 4.6 * mb, 6.3 * mb, head_y + 3.8, head_y + 6.2, -19.4, -15.6, "mantle_hi")
 
-    # TIGHT, SWEPT-BACK PRIMATE CHEEK RUFF (wraps smoothly around cheekbones & back into hood!)
-    # Upper-mid rounded cheek hood hugging tightly behind the dark face mask
-    _box_sym(head_cubes, 4.3 * mb, 7.6 * mb, head_y - 4.8, head_y + 4.2, -22.2, -15.2, "mantle_hi",
-             rot_deg=[-2.0, -22.0, -14.0], piv=[5.9 * mb, head_y - 0.3, -18.7])
-    # Swept-back lower jowl ruff curving INWARD under the jaw & BACK into neck (kills dog-ear read!)
-    _box_sym(head_cubes, 3.4 * mb, 6.8 * mb, head_y - 7.8, head_y - 2.6, -21.8, -15.6, "mantle_mid",
-             rot_deg=[8.0, -26.0, 14.0], piv=[5.1 * mb, head_y - 5.2, -18.7])
-    # Iconic small pale cheekbone highlight tuft right beside the dark orbital skin (Hero Face!)
-    _box_sym(head_cubes, 4.3 * mb, 6.2 * mb, head_y - 1.6, head_y + 1.6, -23.4, -20.8, "mantle_tip",
-             rot_deg=[0.0, -20.0, -8.0], piv=[5.2 * mb, head_y, -22.1])
-    # Subtle rear-swept cheek shingle blending head into neck cape
-    _tuft_sym(head_cubes, 6.6 * mb, head_y - 1.4, -18.6, 2.0, 4.4, 3.8, "mantle_tip", pitch_x=16.0, yaw_y=-22.0, roll_z=-12.0)
+    # SLEEK 3-TIER CHEEK-WHISKER CASCADE (Hugs tight behind dark slate face, clean throat undercut!)
+    # Tier A: Brightest sunlit cheekbone lock directly beside the outer eye wall (matches Reference Side!)
+    _vstrip_sym(head_cubes, 4.1 * mb, 5.5 * mb, head_y - 2.0, head_y + 2.6, -23.4, -21.2, "mantle_tip", tilt_x=15.0, yaw_y=-12.0)
+    # Tier B: Tight parallel cheek-ruff cascade stepping cleanly down-and-back behind the jaw
+    _vstrip_sym(head_cubes, 3.8 * mb, 5.4 * mb, head_y - 4.8, head_y - 0.6, -23.0, -21.0, "mantle_hi",  tilt_x=16.0, yaw_y=-14.0)
+    _vstrip_sym(head_cubes, 4.4 * mb, 6.1 * mb, head_y - 4.4, head_y + 1.8, -21.4, -19.2, "mantle_tip", tilt_x=15.0, yaw_y=-12.0)
+    _vstrip_sym(head_cubes, 4.8 * mb, 6.6 * mb, head_y - 3.8, head_y + 3.2, -19.4, -17.2, "mantle_hi",  tilt_x=12.0, yaw_y=-10.0)
+    # Tier C: Rear cheek-to-neck blend strips (strictly vertical 0-deg, merging straight into neck curtain!)
+    _vstrip_sym(head_cubes, 5.0 * mb, 6.8 * mb, head_y - 4.8, head_y + 3.6, -17.6, -15.2, "mantle_hi")
+    _vstrip_sym(head_cubes, 3.6 * mb, 5.4 * mb, head_y - 6.0, head_y - 2.4, -20.8, -17.6, "mantle_mid", tilt_x=14.0, yaw_y=-14.0)
 
     # --- TRUE 3D RECESSED PRIMATE EYE SOCKETS (~0.68 px deep behind orbital walls & ~1.52 px under brow!) ---
     # Compact brooding primate eye height (~1.65 px tall) right beneath the overhanging brow visor!
@@ -379,10 +441,13 @@ def build_bones():
     _box_sym(head_cubes, 0.74, 3.38, head_y - 0.85, head_y + 0.47, -25.48, -23.5, "dark_skin")
 
     # RECESSED glowing burnt-amber primate eyeballs tucked ~0.68 px INSIDE the dark orbital cubbies (z = -24.73)!
+    _eye_start = len(head_cubes)
     _box_sym(head_cubes, 0.78, 3.34, head_y + 0.48, head_y + 2.12, -24.60, -23.17, "eye_iris_dark")
     _box_sym(head_cubes, 0.96, 3.16, head_y + 0.54, head_y + 2.00, -24.73, -23.60, "eye_amber")
     # Warm golden lower-amber glow crescent inside the eye socket
     _box_sym(head_cubes, 1.12, 3.00, head_y + 0.56, head_y + 1.12, -24.80, -23.80, "eye_amber_hi")
+    for _ec in head_cubes[_eye_start:]:
+        _ec["_texels"] = 4.0
 
     # --- TWO-STAGE "DOWN THEN OUT" CHACMA BABOON SNOUT (Matches user's close-up 1:1!) ---
     # Stage A ("COMING DOWN"): Starts IMMEDIATELY beneath the dark lower eye rim (compact primate face!),
@@ -508,17 +573,17 @@ def build_bones():
         ]
         bones.append({"name": f"pupil_{side}", "parent": "head", "pivot": ppiv, "cubes": pcubes})
 
-        # Small rounded dark primate ear peeking subtly at the upper temple (Front view!)
-        epiv = [s * 6.1 * mb, head_y + 2.8, -17.6]
+        # Small rounded dark primate ear tucked naturally into the upper temple hood
+        epiv = [s * 5.85 * mb, head_y + 2.6, -17.6]
         ecubes = [
             rot_cube(
-                [min(s * 5.6 * mb, s * 7.2 * mb), head_y + 1.4, -18.5],
-                [max(s * 5.6 * mb, s * 7.2 * mb), head_y + 4.2, -16.7],
+                [min(s * 5.4 * mb, s * 6.75 * mb), head_y + 1.5, -18.4],
+                [max(s * 5.4 * mb, s * 6.75 * mb), head_y + 3.8, -16.8],
                 "dark_skin", rotation=[0.0, s * 16.0, 0.0], pivot=epiv
             ),
             rot_cube(
-                [min(s * 6.0 * mb, s * 7.0 * mb), head_y + 1.9, -18.7],
-                [max(s * 6.0 * mb, s * 7.0 * mb), head_y + 3.7, -17.7],
+                [min(s * 5.8 * mb, s * 6.6 * mb), head_y + 1.9, -18.55],
+                [max(s * 5.8 * mb, s * 6.6 * mb), head_y + 3.4, -17.75],
                 "eye_trough", rotation=[0.0, s * 16.0, 0.0], pivot=epiv
             ),
         ]
@@ -541,10 +606,10 @@ def build_bones():
                      "muzzle", [nose_pitch + 10.0, 0.0, 0.0], jaw_piv),
         _box_sym_one(-1, 1.85, 2.48, jaw_piv[1] - 0.9, jaw_piv[1] + 1.05, jaw_piv[2] - 4.2, jaw_piv[2] + 0.9,
                      "muzzle", [nose_pitch + 10.0, 0.0, 0.0], jaw_piv),
-        # Compact chin fur tucked beneath jaw
+        # Compact chin fur tucked cleanly beneath jaw
         rot_cube(
-            [-2.65, jaw_piv[1] - 2.75, jaw_piv[2] - 4.5],
-            [ 2.65, jaw_piv[1] - 1.05, jaw_piv[2] + 0.8],
+            [-2.36, jaw_piv[1] - 2.75, jaw_piv[2] - 4.4],
+            [ 2.36, jaw_piv[1] - 1.15, jaw_piv[2] + 0.8],
             "coat_dark", rotation=[nose_pitch + 8.0, 0.0, 0.0], pivot=jaw_piv
         ),
         # Lower crimson mouth floor (tucked cleanly inside closed jaw)
@@ -604,7 +669,14 @@ def build_bones():
                 [ rm, p0[1] + rm, p0[2] + L + 0.85],
                 "tail_fur" if i < 4 else "coat_dark",
                 rotation=[pitch, 0.0, 0.0], pivot=p0
-            )
+            ),
+            # Stepped chunky voxel fur ridge along top/outer edge of each tail segment
+            rot_cube(
+                [-(rm * 0.72), p0[1] + rm * 0.35, p0[2] + L * 0.12],
+                [ (rm * 0.72), p0[1] + rm + 0.55, p0[2] + L * 0.82],
+                "coat_upper" if i < 3 else "coat_mid",
+                rotation=[pitch, 0.0, 0.0], pivot=p0
+            ),
         ]
         if i == 0:
             tcubes.append(rot_cube(
@@ -633,36 +705,46 @@ def build_bones():
         wr_p = [s * 6.6,   2.6,                         -13.2]
 
         ua_cubes = []
-        _seg_limb(ua_cubes, sh_p, el_p, 3.25 * mb, 3.60 * mb, 2.70, 2.95, "mantle_mid", steps=2, pad_start=1.6, pad_end=1.0)
-        ua_cubes.append(rot_cube(
-            [min(s * 6.6, s * 10.6 * mb), el_p[1] + 0.6, sh_p[2] - 3.6],
-            [max(s * 6.6, s * 10.6 * mb), sh_p[1] + 2.0, sh_p[2] + 3.2],
-            "mantle_hi", rotation=[6.0, 0.0, s * -8.0], pivot=[s * 8.6, 0.5 * (sh_p[1] + el_p[1]) + 1.0, sh_p[2]]
-        ))
-        ua_cubes.append(rot_cube(
-            [min(s * 8.2, s * 11.2 * mb), el_p[1] + 4.4, sh_p[2] - 3.0],
-            [max(s * 8.2, s * 11.2 * mb), sh_p[1] + 0.6, sh_p[2] + 1.8],
-            "mantle_tip", rotation=[10.0, s * -10.0, s * -14.0], pivot=[s * 9.7 * mb, sh_p[1] - 1.2, sh_p[2] - 0.6]
-        ))
-        ua_cubes.append(rot_cube(
-            [min(s * 7.4, s * 10.2 * mb), el_p[1] - 0.6, el_p[2] - 2.5],
-            [max(s * 7.4, s * 10.2 * mb), el_p[1] + 5.4, el_p[2] + 2.5],
-            "mantle_mid", rotation=[8.0, s * -8.0, s * -10.0], pivot=[s * 8.8 * mb, el_p[1] + 3.0, el_p[2]]
-        ))
+        _seg_limb(ua_cubes, sh_p, el_p, 2.95 * mb, 3.25 * mb, 2.45, 2.65, "mantle_mid", steps=2, pad_start=1.4, pad_end=0.8)
+        # Signature strictly-vertical pale sunlit-khaki upper-arm shaggy sleeve (matches Reference Side 1:1!)
+        # 6 thin staggered vertical voxel strips ending crisply at mid-arm (y ~ 13.5..16.2 px) above dark forearm!
+        arm_strips = (
+            # (x_off_in, x_off_out, y_bot, y_top, z_off0, z_off1, part)
+            (-2.6,  0.4, el_p[1] + 0.4, sh_p[1] + 2.8, -3.8, -1.6, "mantle_tip"),  # bright front-outer lock!
+            ( 0.2,  3.2, el_p[1] - 0.8, sh_p[1] + 3.2, -3.4, -1.2, "mantle_tip"),  # outer-front sunlit sleeve
+            ( 1.0,  3.7, el_p[1] + 1.2, sh_p[1] + 3.6, -1.5,  0.8, "mantle_hi"),   # outer-mid sleeve
+            ( 0.8,  3.3, el_p[1] - 0.4, sh_p[1] + 2.4,  0.5,  2.7, "mantle_hi"),   # outer-rear sleeve
+            (-1.6,  1.4, el_p[1] + 1.6, sh_p[1] + 1.8,  1.2,  3.4, "mantle_mid"),  # rear upper-arm fringe
+            (-2.4,  0.2, el_p[1] + 2.2, sh_p[1] + 1.4, -2.8, -0.4, "mantle_hi"),   # inner-front sleeve
+        )
+        for idx_a, (xi, xo, yb, yt, z0, z1, pt) in enumerate(arm_strips):
+            e = (idx_a + 1) * 0.011
+            ax0 = sh_p[0] + s * (xi + e)
+            ax1 = sh_p[0] + s * (xo + e)
+            ua_cubes.append(cube(
+                [min(ax0, ax1), yb + e, sh_p[2] + z0 - e],
+                [max(ax0, ax1), yt - e, sh_p[2] + z1 + e],
+                pt
+            ))
         bones.append({"name": f"arm_{side}_upper", "parent": "chest", "pivot": sh_p, "cubes": ua_cubes})
 
         fa_cubes = []
-        _seg_limb(fa_cubes, el_p, wr_p, 2.65, 2.80, 2.15, 2.28, "limb_lower", steps=2, pad_start=1.0, pad_end=0.8)
-        fa_cubes.append(rot_cube(
-            [el_p[0] - 2.20, wr_p[1] + 3.2, el_p[2] + 0.4],
-            [el_p[0] + 2.20, el_p[1] + 1.2, el_p[2] + 2.9],
-            "coat_mid", rotation=[-8.0, 0.0, 0.0], pivot=[el_p[0], 0.5 * (el_p[1] + wr_p[1]) + 1.6, el_p[2] + 1.6]
-        ))
-        fa_cubes.append(rot_cube(
-            [min(el_p[0] + s * 1.0, el_p[0] + s * 2.9), wr_p[1] + 5.2, el_p[2] - 2.2],
-            [max(el_p[0] + s * 1.0, el_p[0] + s * 2.9), el_p[1] + 0.6, el_p[2] + 2.1],
-            "coat_upper", rotation=[-8.0, 0.0, s * -8.0], pivot=[el_p[0] + s * 2.0, el_p[1] - 2.2, el_p[2]]
-        ))
+        _seg_limb(fa_cubes, el_p, wr_p, 2.55, 2.72, 2.12, 2.26, "limb_lower", steps=2, pad_start=1.0, pad_end=0.8)
+        # Subtle vertical shaggy elbow transition strips tapering cleanly into the sleek dark forearm
+        for idx_f, (xi, xo, yb, yt, z0, z1, pt) in enumerate((
+            ( 0.4,  2.8, el_p[1] - 3.6, el_p[1] + 1.4, -2.1,  0.4, "mantle_hi"),
+            ( 0.2,  2.5, el_p[1] - 5.4, el_p[1] + 0.6,  0.2,  2.4, "coat_mid"),
+            (-2.0,  0.4, el_p[1] - 2.6, el_p[1] + 1.2, -2.5, -0.4, "mantle_mid"),
+            (-1.8,  1.6, el_p[1] - 6.2, el_p[1] + 0.8,  0.8,  2.9, "limb_lower"),
+        )):
+            e = (idx_f + 1) * 0.013
+            ax0 = el_p[0] + s * (xi + e)
+            ax1 = el_p[0] + s * (xo + e)
+            fa_cubes.append(cube(
+                [min(ax0, ax1), yb + e, el_p[2] + z0 - e],
+                [max(ax0, ax1), yt - e, el_p[2] + z1 + e],
+                pt
+            ))
         bones.append({"name": f"arm_{side}_fore", "parent": f"arm_{side}_upper", "pivot": el_p, "cubes": fa_cubes})
 
         # Grasping Dark Hand Palm + Opposable Thumb (grounded strictly at y = 0.000!)
@@ -705,27 +787,39 @@ def build_bones():
         an_p = [s * 6.0,   2.6,       15.0]  # ~19.8 deg muscular primate calf (vs old 37 deg dog hock!)
 
         th_cubes = []
-        _seg_limb(th_cubes, hp_p, kn_p, 3.35, 4.55, 2.90, 3.65, "coat_rear", steps=2, pad_start=1.6, pad_end=1.1)
-        th_cubes.append(rot_cube(
-            [min(s * 5.0, s * 8.9), kn_p[1] + 1.0, hp_p[2] - 4.3],
-            [max(s * 5.0, s * 8.9), hp_p[1] + 3.0, hp_p[2] + 3.8],
-            "coat_rear", rotation=[-6.0, 0.0, s * 4.0], pivot=[s * 7.0, 0.5 * (hp_p[1] + kn_p[1]) + 1.5, hp_p[2] - 0.2]
-        ))
-        th_cubes.append(rot_cube(
-            [min(s * 6.2, s * 9.2), kn_p[1] + 2.6, hp_p[2] - 3.6],
-            [max(s * 6.2, s * 9.2), hp_p[1] + 1.4, hp_p[2] + 1.6],
-            "coat_upper", rotation=[-10.0, s * -6.0, s * -8.0], pivot=[s * 7.7, hp_p[1] - 2.4, hp_p[2] - 1.0]
-        ))
+        _seg_limb(th_cubes, hp_p, kn_p, 3.25, 4.35, 2.80, 3.55, "coat_rear", steps=2, pad_start=1.4, pad_end=1.0)
+        # Clean vertical orthogonal thigh fur strips matching upper-arm & torso voxel density!
+        for idx_t, (xi, xo, yb, yt, z0, z1, pt) in enumerate((
+            ( 0.6,  3.2, kn_p[1] + 0.6, hp_p[1] + 3.2, -3.8, -1.2, "coat_upper"),
+            ( 0.9,  3.5, kn_p[1] - 0.6, hp_p[1] + 2.8, -1.4,  1.2, "coat_rear"),
+            ( 0.5,  3.0, kn_p[1] + 1.0, hp_p[1] + 2.2,  1.0,  3.6, "coat_rear"),
+            (-1.8,  1.2, kn_p[1] + 0.2, hp_p[1] + 1.8, -4.4, -2.0, "coat_mid"),
+        )):
+            e = (idx_t + 1) * 0.012
+            ax0 = hp_p[0] + s * (xi + e)
+            ax1 = hp_p[0] + s * (xo + e)
+            th_cubes.append(cube(
+                [min(ax0, ax1), yb + e, hp_p[2] + z0 - e],
+                [max(ax0, ax1), yt - e, hp_p[2] + z1 + e],
+                pt
+            ))
         bones.append({"name": f"leg_{side}_thigh", "parent": "hips", "pivot": hp_p, "cubes": th_cubes})
 
         # Strong muscular primate shin dropping solidly down onto grounded foot
         shn_cubes = []
-        _seg_limb(shn_cubes, kn_p, an_p, 2.80, 3.25, 2.25, 2.55, "limb_lower", steps=2, pad_start=1.1, pad_end=0.8)
-        shn_cubes.append(rot_cube(
-            [min(kn_p[0] + s * 0.8, kn_p[0] + s * 2.8), an_p[1] + 5.0, kn_p[2] - 1.0],
-            [max(kn_p[0] + s * 0.8, kn_p[0] + s * 2.8), kn_p[1] + 0.8, kn_p[2] + 3.2],
-            "coat_rear", rotation=[18.0, 0.0, s * -6.0], pivot=[kn_p[0] + s * 1.8, kn_p[1] - 2.2, kn_p[2] + 1.0]
-        ))
+        _seg_limb(shn_cubes, kn_p, an_p, 2.75, 3.18, 2.22, 2.52, "limb_lower", steps=2, pad_start=1.0, pad_end=0.8)
+        for idx_s, (xi, xo, yb, yt, z0, z1, pt) in enumerate((
+            ( 0.5,  2.6, an_p[1] + 4.8, kn_p[1] + 1.0, -1.2,  1.4, "coat_rear"),
+            ( 0.2,  2.3, an_p[1] + 3.6, kn_p[1] + 0.2,  1.2,  3.4, "limb_lower"),
+        )):
+            e = (idx_s + 1) * 0.014
+            ax0 = kn_p[0] + s * (xi + e)
+            ax1 = kn_p[0] + s * (xo + e)
+            shn_cubes.append(cube(
+                [min(ax0, ax1), yb + e, kn_p[2] + z0 - e],
+                [max(ax0, ax1), yt - e, kn_p[2] + z1 + e],
+                pt
+            ))
         bones.append({"name": f"leg_{side}_shin", "parent": f"leg_{side}_thigh", "pivot": kn_p, "cubes": shn_cubes})
 
         # Broad Plantigrade 5-Toe Grasping Hind Foot (grounded strictly at y = 0.000!)
@@ -753,40 +847,83 @@ def build_bones():
 # Stage 3 Sculpted Studio Clay Palette (Accurate Reference Tones)
 # ---------------------------------------------------------------------------
 PLAIN_COLORS = {
-    "mantle_tip":    (206, 174, 136),  # #ceae88 pale sunlit sand/cream shaggy tips
-    "brow_visor":    (198, 166, 130),  # wide sunlit pale-buff supraorbital brow bar
-    "mantle_hi":     (172, 146, 112),  # #a78f6d grizzled khaki-buff mantle
-    "mantle_mid":    (144, 116,  86),  # earthy olive-brown coat
-    "mantle_base":   (128, 100,  72),  # deeper shoulder under-mass
-    "coat_upper":    (150, 122,  92),  # back fur
-    "coat_mid":      (132, 102,  74),  # #846344 torso/waist fur
-    "coat_rear":     (116,  90,  68),  # lean hindquarters
-    "coat_dark":     ( 94,  74,  60),  # #694f40 undercoat / chin / tail tip
-    "tail_fur":      (124,  98,  74),  # broken-stick tail
-    "limb_lower":    (101,  84,  77),  # #65544d dusty slate-brown forearms & shins
-    "muzzle":        ( 86,  72,  66),  # dark hairless primate muzzle
-    "muzzle_bridge": (106,  92,  84),  # crisp sloped maxillary nasal bridge
-    "muzzle_tip":    ( 74,  62,  58),  # squared forward-facing nostril tip pad
-    "nostril_void":  ( 28,  23,  22),  # deep recessed dark nostril cavities
-    "dark_skin":     ( 66,  55,  53),  # #423735 dark primate face skin, hands, feet
-    "nail_slate":    ( 96,  84,  78),  # subtle dark-slate primate fingernails
-    "eye_trough":    ( 36,  30,  28),  # deep shadowed orbital recess under brow visor
-    "eyelid_skin":   ( 88,  74,  64),  # hooded upper eyelid rim
+    "mantle_tip":    (204, 178, 138),  # warm sunlit pale sand-khaki tips & cheek cascade
+    "brow_visor":    (206, 180, 140),  # wide sunlit pale-sand supraorbital brow bar
+    "mantle_hi":     (178, 150, 112),  # warm golden-khaki shoulder mantle & nape
+    "mantle_mid":      (166, 138, 102),  # warm golden-ochre mid-mantle
+    "mantle_base":     (146, 118,  84),  # warm recessed shoulder under-mass
+    "coat_upper":      (172, 144, 106),  # sunlit golden-khaki level back fur
+    "coat_mid":        (158, 130,  94),  # warm golden-taupe waist & flank fur
+    "coat_rear":       (148, 120,  86),  # warm sunlit hindquarters & upper thighs
+    "coat_dark":       (102,  78,  52),  # warm chestnut-umber belly / tail tip
+    "tail_fur":        (152, 124,  88),  # broken-stick tail
+    "limb_lower":    ( 88,  86,  90),  # sleek cool charcoal-slate forearms & shins
+    "muzzle":        ( 76,  78,  86),  # cool dark blue-slate hairless primate muzzle
+    "muzzle_bridge": (102, 104, 112),  # crisp cool weathered slate nasal bridge
+    "muzzle_tip":    ( 66,  68,  74),  # squared forward-facing nostril tip pad
+    "nostril_void":  ( 24,  24,  28),  # deep recessed dark nostril cavities
+    "dark_skin":     ( 58,  60,  66),  # cool charcoal-slate face skin, hands, feet
+    "nail_slate":    ( 98, 100, 108),  # subtle cool-slate primate fingernails
+    "eye_trough":    ( 32,  31,  34),  # deep shadowed orbital recess under brow visor
+    "eyelid_skin":   ( 88,  82,  78),  # hooded upper eyelid rim
     "eye_iris_dark": (148,  84,  24),  # rich deep chestnut-amber outer iris ring
     "eye_amber":     (198, 122,  36),  # warm glowing burnt-amber primate iris
     "eye_amber_hi":  (228, 154,  54),  # lower-iris warm golden glow
     "pupil_black":   ( 20,  14,  11),  # deep espresso-black primate pupil
     "eye_glint":     (252, 240, 222),  # crisp bright specular eye catchlight!
-    "callosity":     (160, 104, 110),  # #9b6469 muted rose-mauve callosity base
-    "callosity_hi":  (186, 124, 128),  # #b77b7d dusty rose pink cushion highlight
+    "callosity":       (186, 120, 124),  # warm dusty rose-mauve callosity base
+    "callosity_hi":    (214, 148, 146),  # bright warm dusty-coral pink cushion highlight
+    "callosity_cleft": (118,  70,  76),  # soft recessed gluteal cleft shadow
     "mouth_dark":    ( 94,  30,  38),  # deep wine-crimson oral vault
     "mouth_pink":    (176,  88,  98),  # fleshy rose-pink tongue & gums
     "tooth_ivory":   (240, 234, 222),  # gleaming ivory dagger canines & incisors
 }
 
+# ---------------------------------------------------------------------------
+# Stage 4 Rich Pixel-Art Paint Pass (Calm Creamy Voxel Strips + Reference Colors)
+# ---------------------------------------------------------------------------
+C_CHARCOAL   = ( 46,  47,  52)   # cool deep charcoal-slate crevices, palms, orbital AO
+C_DARK_SKIN  = ( 62,  64,  70)   # sleek cool charcoal-slate face, jaw, hands, feet
+C_SLATE_BRN  = ( 96,  98, 106)   # cool weathered dusty-slate snout bridge & lower limbs
+C_SLATE_HI   = (120, 122, 130)   # crisp weathered slate highlight on nasal ridge & nails
+C_DEEP_UMBER = ( 94,  70,  46)   # warm chestnut-umber belly, crevices & tail tip
+C_WARM_UMBER = (142, 114,  80)   # warm golden-taupe lower flanks & hindquarters
+C_OLIVE_MID  = (166, 138, 100)   # rich warm golden-ochre back & mid-mantle
+C_KHAKI_BUFF = (186, 158, 118)   # sunlit golden-khaki shoulder cape & upper back
+C_SUNLIT_SND = (206, 180, 140)   # warm sunlit pale sand-khaki nape steps & upper-arm front
+C_CREAM_TIP  = (224, 200, 162)   # brightest sunlit crown & brow crest tips
+C_CALLO_DARK = (154,  92,  98)   # muted rose-mauve callosity cleft shadow
+C_CALLO_MID  = (186, 120, 124)   # warm rose-mauve callosity body
+C_CALLO_PINK = (214, 148, 146)   # warm dusty-coral pink sunlit cushion
+C_CALLO_HI   = (232, 172, 166)   # soft warm pink highlight on upper callosity pads
+C_EYE_RIM    = ( 92,  44,  12)   # dark chestnut-mahogany limbal rim
+C_EYE_AMBER  = (196, 118,  30)   # glowing burnt-amber primate iris
+C_EYE_GOLD   = (238, 166,  54)   # warm golden lower-iris glow
+C_PUPIL      = ( 18,  12,  10)   # deep glossy espresso-black pupil
+C_GLINT      = (254, 246, 232)   # crisp bright specular eye catchlight
+C_EYELID     = (104,  94,  86)   # dusty-taupe hooded upper eyelid (flashes pale in threat!)
+C_MOUTH_DARK = ( 84,  24,  34)   # deep wine-crimson oral vault
+C_MOUTH_PINK = (178,  84,  96)   # fleshy rose-pink tongue & gums
+C_TOOTH_BASE = (224, 214, 194)   # warm ivory gumline
+C_TOOTH_TIP  = (250, 246, 236)   # gleaming dagger-canine ivory tip
+
 FACE_SHADE = {
-    "up": 1.08, "down": 0.78, "north": 0.98, "south": 0.90, "east": 0.94, "west": 0.94,
+    "up": 1.07, "down": 0.78, "north": 1.00, "south": 0.92, "east": 0.95, "west": 0.95,
 }
+
+
+def _clamp_rgb(c):
+    return (max(0, min(255, int(round(c[0])))),
+            max(0, min(255, int(round(c[1])))),
+            max(0, min(255, int(round(c[2])))))
+
+
+def _pix_noise(x, y, z, scale=2.0, seed=0):
+    return hash3(
+        int(math.floor(x * scale)) + seed * 31,
+        int(math.floor(y * scale)) + seed * 57,
+        int(math.floor(z * scale)) + seed * 83,
+    )
 
 
 def paint_baboon_plain(box, face, x, y, z):
@@ -799,8 +936,294 @@ def paint_baboon_plain(box, face, x, y, z):
     return tuple(max(0, min(255, int(c * f * n))) for c in base)
 
 
+def paint_baboon_rich(box, face, x, y, z):
+    """Stage 4 rich hand-crafted Minecraft voxel pixel-art paint matching Papio ursinus showcase."""
+    part = box.get("_part", "coat_mid")
+    bone = box.get("_bone", "")
+    o, sz = box["origin"], box["size"]
+    sx, sy, szz = max(sz[0], 1e-4), max(sz[1], 1e-4), max(sz[2], 1e-4)
+
+    # Exact cube-local normalized coordinates (0..1) for crisp per-block bevels & directional grain
+    ux = max(0.0, min(1.0, (x - o[0]) / sx))
+    uy = max(0.0, min(1.0, (y - o[1]) / sy))
+    uz = max(0.0, min(1.0, (z - o[2]) / szz))
+    # Exact world/model coordinates (transformed through cube rotation) for global anatomy & AO!
+    wx, wy, wz = world_point(box, x, y, z)
+
+    # Cohesive multi-scale pixel grain (clustered Minecraft pixels, zero noisy static!)
+    nf = _pix_noise(x, y, z, scale=TEXELS, seed=1)
+    nc = _pix_noise(x, y, z, scale=TEXELS * 0.45, seed=2)
+    mottle = 0.40 * nf + 0.60 * nc
+    f_bias = FACE_SHADE.get(face, 0.95)
+
+    # Subtle per-voxel face edge bevel (signature chunky Minecraft showcase look!)
+    if face in ("north", "south"):
+        fu, fv = ux, uy
+    elif face in ("east", "west"):
+        fu, fv = uz, uy
+    else:
+        fu, fv = ux, uz
+    edge_d = min(fu, 1.0 - fu, fv, 1.0 - fv)
+    bevel = 0.93 if edge_d < 0.09 else (1.03 if fv > 0.84 and face != "down" else 1.0)
+
+    # ------------------------------------------------------------------
+    # 1. DEEP-SET BROODING AMBER EYES, PUPILS, GLINTS & HOODED EYELIDS
+    # ------------------------------------------------------------------
+    if part == "eye_glint":
+        return C_GLINT if (uy > 0.28 or face == "north") else mix(C_GLINT, C_EYE_GOLD, 0.25)
+
+    if part == "pupil_black":
+        if face == "north":
+            d = math.hypot((ux - 0.5) * 2.0, (uy - 0.5) * 2.0)
+            if d > 0.85:
+                return _clamp_rgb(mix(C_PUPIL, C_EYE_RIM, 0.40))
+        return C_PUPIL
+
+    if part in ("eye_iris_dark", "eye_amber", "eye_amber_hi"):
+        if face == "north":
+            # Rich radial burnt-amber iris with dark overhanging brow shadow at top & golden glow below
+            r_d = math.hypot((ux - 0.5) * 2.0, (uy - 0.48) * 2.0)
+            if part == "eye_iris_dark":
+                col = mix(C_EYE_RIM, C_EYE_AMBER, 0.35 * (1.0 - uy * 0.6))
+                if uy > 0.78:
+                    col = mix(col, C_CHARCOAL, 0.55)
+                return _clamp_rgb(col)
+            if part == "eye_amber_hi":
+                col = mix(C_EYE_AMBER, C_EYE_GOLD, 0.68 + 0.22 * (1.0 - abs(ux - 0.5) * 2.0))
+                return _clamp_rgb(col)
+            # Main eye_amber iris
+            col = mix(C_EYE_GOLD, C_EYE_AMBER, smooth(uy * 0.85 + r_d * 0.35))
+            if uy > 0.72:
+                col = mix(col, C_EYE_RIM, 0.65)  # cast shadow under eyelid & brow visor!
+            elif r_d > 0.82:
+                col = mix(col, C_EYE_RIM, 0.55)  # dark chestnut limbal ring
+            col = shade(col, 0.94 + 0.12 * nf)
+            return _clamp_rgb(col)
+        return C_EYE_RIM
+
+    if part == "eye_trough":
+        # Deep velvety dark orbital cavity wall
+        return _clamp_rgb(shade(C_CHARCOAL, 0.68 + 0.14 * nc))
+
+    if part == "eyelid_skin":
+        # Hooded primate upper eyelid — subtly lighter dusty-taupe on outer rim for threat flash!
+        col = mix(C_DARK_SKIN, C_EYELID, 0.55 if uy < 0.55 else 0.25)
+        return _clamp_rgb(shade(col, f_bias * (0.94 + 0.10 * nf)))
+
+    if part == "nostril_void":
+        return _clamp_rgb(shade((24, 19, 18), 0.85 + 0.20 * nf))
+
+    # ------------------------------------------------------------------
+    # 2. INTERIOR THREAT MOUTH: CRIMSON VAULT, FLESHY TONGUE & IVORY CANINES
+    # ------------------------------------------------------------------
+    if part == "tooth_ivory":
+        # Gleaming dagger canines: warm cream near gumline -> crisp bright ivory at tip
+        tip_t = (1.0 - uy) if bone == "head" else uy
+        col = mix(C_TOOTH_BASE, C_TOOTH_TIP, smooth(tip_t))
+        return _clamp_rgb(shade(col, 0.96 + 0.06 * nf))
+
+    if part == "mouth_dark":
+        # Ribbed crimson oral palate darkening deeper toward throat
+        palate_rib = 0.08 if (int(math.floor(z * 1.8)) % 2 == 0 and face in ("down", "up")) else 0.0
+        col = mix(C_MOUTH_DARK, C_MOUTH_PINK, palate_rib + 0.10 * nc)
+        return _clamp_rgb(shade(col, f_bias * (0.88 + 0.14 * nf)))
+
+    if part == "mouth_pink":
+        # Fleshy pink tongue with subtle dark centerline groove
+        groove = abs(wx) < 0.22 and bone == "tongue"
+        col = mix(C_MOUTH_PINK, C_MOUTH_DARK, 0.38 if groove else 0.0)
+        return _clamp_rgb(shade(col, f_bias * (0.93 + 0.12 * mottle)))
+
+    # ------------------------------------------------------------------
+    # 3. ORGANIC FLUSH DUSTY-ROSE ISCHIAL CALLOSITIES (Detail #3!)
+    # ------------------------------------------------------------------
+    if part == "callosity_cleft":
+        return _clamp_rgb(shade(mix(C_CALLO_DARK, C_CHARCOAL, 0.42), 0.88 + 0.08 * nf))
+
+    if part in ("callosity", "callosity_hi"):
+        # Calm, smooth dusty-rose rump skin (zero picture-frame box borders!)
+        cleft_d = smooth(abs(wx) / 2.2)
+        upper_t = smooth((wy - 20.6) / 6.6)
+        hi_bias = 0.22 if part == "callosity_hi" else 0.0
+        base_t = max(0.0, min(1.0, 0.42 * upper_t + 0.28 * cleft_d + 0.14 * nc + hi_bias))
+        if base_t < 0.35:
+            col = mix(C_CALLO_DARK, C_CALLO_MID, base_t / 0.35)
+        elif base_t < 0.78:
+            col = mix(C_CALLO_MID, C_CALLO_PINK, (base_t - 0.35) / 0.43)
+        else:
+            col = mix(C_CALLO_PINK, C_CALLO_HI, (base_t - 0.78) / 0.22)
+        # Soft dark-mauve shadow ONLY right along the deep inner cleft (not around outer boxes!)
+        if abs(wx) < 0.85:
+            col = mix(col, C_CALLO_DARK, (1.0 - abs(wx) / 0.85) * 0.42)
+        return _clamp_rgb(shade(col, f_bias * (0.96 + 0.07 * nc)))
+
+    # ------------------------------------------------------------------
+    # 4. LEATHERY NAKED PRIMATE FACE, TWO-STAGE SNOUT & GRASPING HANDS/FEET
+    # ------------------------------------------------------------------
+    if part == "nail_slate":
+        # Crisp glossy slate-brown primate fingernails (lighter near nail tip)
+        tip_t = 1.0 - uz
+        col = mix(C_SLATE_BRN, C_SLATE_HI, 0.45 + 0.45 * tip_t)
+        return _clamp_rgb(shade(col, f_bias * (0.96 + 0.08 * nf)))
+
+    if part in ("muzzle_bridge", "muzzle", "muzzle_tip", "dark_skin"):
+        # Distinguish grasping hands/feet vs naked face/snout vs rump cleft
+        is_hand_foot = any(k in bone for k in ("hand", "fingers", "foot"))
+        if is_hand_foot:
+            # Dark leathery primate fingers/toes with subtle slate-brown knuckle creases on top!
+            if face == "up":
+                knuckle = (0.35 < uz < 0.62) and ("fingers" in bone or "foot" in bone)
+                col = mix(C_DARK_SKIN, C_SLATE_BRN, 0.42 if knuckle else (0.18 + 0.22 * mottle))
+            elif face == "down":
+                col = mix(C_CHARCOAL, C_DARK_SKIN, 0.35 * nc)  # matte dark palm/sole
+            else:
+                col = mix(C_CHARCOAL, C_DARK_SKIN, 0.45 + 0.35 * mottle)
+            return _clamp_rgb(shade(col, f_bias * bevel * (0.94 + 0.10 * nf)))
+
+        if part == "muzzle_bridge":
+            # Signature dusty slate-brown sloped nasal ramp & flat nose top shelf (matches Close-Up 1:1!)
+            # Subtle horizontal weathered leather micro-creases running across the bridge
+            crease = 1.0 if (int(math.floor(z * 1.45)) % 3 == 0 and face == "up" and nc < 0.55) else 0.0
+            center_hi = max(0.0, 1.0 - abs(wx) / 2.6)
+            col = mix(C_DARK_SKIN, C_SLATE_BRN, 0.58 + 0.28 * center_hi)
+            if face == "up":
+                col = mix(col, C_SLATE_HI, 0.28 * mottle + 0.18 * center_hi)
+                if crease > 0.5:
+                    col = mix(col, C_DARK_SKIN, 0.26)
+            elif face in ("east", "west"):
+                col = mix(col, C_DARK_SKIN, 0.32)
+            # Crisp subtle pixel block texture along the flat nose shelf
+            return _clamp_rgb(shade(col, f_bias * bevel * (0.93 + 0.13 * mottle)))
+
+        if part == "muzzle_tip":
+            # Bold squared forward-jutting nostril pad: rich charcoal-slate with subtle lighter upper-lip rim
+            col = mix(C_CHARCOAL, C_SLATE_BRN, 0.36 + 0.26 * mottle)
+            if face == "north":
+                # Subtle warm slate rim around nostril edges & upper lip
+                if uy < 0.22:
+                    col = mix(col, C_SLATE_BRN, 0.30)
+            elif face == "up":
+                col = mix(col, C_SLATE_BRN, 0.45)
+            return _clamp_rgb(shade(col, f_bias * bevel * (0.93 + 0.12 * nf)))
+
+        if part == "muzzle":
+            # Maxillary muzzle sides & jaw folds: dark matte slate-charcoal leather
+            col = mix(C_CHARCOAL, C_SLATE_BRN, 0.28 + 0.28 * mottle)
+            return _clamp_rgb(shade(col, f_bias * bevel * (0.92 + 0.12 * nf)))
+
+        # dark_skin on face/cheeks/orbital walls/ears/jaw/cleft
+        col = mix(C_CHARCOAL, C_DARK_SKIN, 0.45 + 0.40 * mottle)
+        # Extra deep orbital ambient occlusion right around the recessed eye sockets
+        if bone == "head" and wy > 31.6 and wz < -23.0:
+            col = mix(col, C_CHARCOAL, 0.42 if wz > -25.15 else 0.16)
+        elif bone == "jaw" and face == "north":
+            col = mix(col, C_SLATE_BRN, 0.18 * mottle)  # subtle dry chin skin highlight
+        return _clamp_rgb(shade(col, f_bias * bevel * (0.93 + 0.12 * nf)))
+
+    # ------------------------------------------------------------------
+    # 5. LOWER LIMBS (SLEEK COOL CHARCOAL-SLATE FOREARMS & SHINS GRADIENT)
+    # ------------------------------------------------------------------
+    if part == "limb_lower":
+        # Smooth calm transition: warm taupe near elbow/knee -> cool dark charcoal-slate down to wrists/ankles!
+        grad_h = smooth((wy - 3.6) / 10.6)
+        soft_grain = 0.50 * nc + 0.50 * nf
+        low_col = mix(C_DARK_SKIN, C_SLATE_BRN, 0.34 + 0.22 * soft_grain)
+        hi_col  = mix(C_SLATE_BRN, C_WARM_UMBER, 0.55)
+        col = mix(low_col, hi_col, grad_h * 0.62)
+        if wy < 4.6:
+            col = mix(col, C_CHARCOAL, smooth((4.6 - wy) / 2.4) * 0.42)
+        return _clamp_rgb(shade(col, f_bias * (0.96 + 0.07 * nf)))
+
+    # ------------------------------------------------------------------
+    # 6. WIDE SUNLIT SUPRAORBITAL BROW VISOR (Signature Close-Up Detail!)
+    # ------------------------------------------------------------------
+    if part == "brow_visor":
+        # Calm sunlit pale-sand brow bar with gentle vertical hair ticks & central glabella fleck
+        v_streak = _pix_noise(x * 1.15, y * 0.40, z * 1.0, scale=TEXELS, seed=7)
+        t = 0.50 * v_streak + 0.50 * nc
+        col = mix(C_KHAKI_BUFF, C_SUNLIT_SND, 0.52 + 0.36 * t)
+        if face == "up" or uy > 0.74:
+            col = mix(col, C_CREAM_TIP, 0.32 + 0.16 * nf)
+        elif face == "down":
+            col = mix(C_WARM_UMBER, C_OLIVE_MID, 0.45)  # deep underside overhang shadow!
+        elif face == "north":
+            if uy < 0.20 and v_streak < 0.36:
+                col = mix(col, C_WARM_UMBER, 0.35)
+            if abs(wx) < 0.40 and 0.38 < uy < 0.66:
+                col = mix(col, C_DARK_SKIN, 0.40)
+        return _clamp_rgb(shade(col, f_bias * bevel * (0.96 + 0.06 * nf)))
+
+    # ------------------------------------------------------------------
+    # 7. CALM, COHESIVE VOXEL-FUR COAT (3D Strips Carry the Shaggy Look!)
+    # ------------------------------------------------------------------
+    # Per-box subtle strip identity so adjacent orthogonal fur locks differ naturally (ZERO splotchy bark noise!)
+    box_tint = hash3(int(round(o[0] * 3.1)), int(round(o[1] * 2.7)), int(round(o[2] * 3.3)))
+    # Very gentle, calm directional pixel grain (+/- 5% only!)
+    if face in ("up", "down"):
+        soft_s = _pix_noise(x * 0.75, y * 0.60, z * 0.30, scale=TEXELS, seed=11)
+    else:
+        soft_s = _pix_noise(x * 0.75, y * 0.22, z * 0.75, scale=TEXELS, seed=11)
+    calm = 0.55 * soft_s + 0.45 * nc  # smooth clustered variation
+
+    # Gentle natural lock gradient: slightly darker tucked at top root -> brighter sunlit body & tips!
+    if face == "up":
+        lock_k = 1.04
+    elif face == "down":
+        lock_k = 0.84
+    else:
+        # Smooth vertical shading along each hanging voxel strip (matches Reference Side View!)
+        lock_k = 0.93 + 0.11 * (1.0 - abs(uy - 0.42))
+
+    # Global sunlight height gradient (crown/nape/upper-arm brightest -> high belly deepest warm umber!)
+    sun_h = smooth((wy - 16.0) / 23.0)
+
+    # Cohesive warm sunlit golden-khaki coat (gentle natural gradient from shoulder to back — NO harsh dark jump!)
+    if part == "mantle_tip":
+        col = mix(C_KHAKI_BUFF, C_SUNLIT_SND, 0.56 + 0.28 * box_tint)
+        if face == "up" or (sun_h > 0.65 and calm > 0.60):
+            col = mix(col, C_CREAM_TIP, 0.24)
+    elif part == "mantle_hi":
+        col = mix(C_OLIVE_MID, C_KHAKI_BUFF, 0.56 + 0.28 * box_tint)
+        if face == "up" or sun_h > 0.72:
+            col = mix(col, C_SUNLIT_SND, 0.22)
+    elif part in ("mantle_mid", "coat_upper"):
+        col = mix(C_OLIVE_MID, C_KHAKI_BUFF, 0.28 + 0.32 * box_tint)
+        if face == "up" or sun_h > 0.55:
+            col = mix(col, C_SUNLIT_SND, 0.22)
+    elif part in ("mantle_base", "coat_mid", "tail_fur"):
+        col = mix(C_WARM_UMBER, C_OLIVE_MID, 0.45 + 0.34 * box_tint)
+        if sun_h > 0.52:
+            col = mix(col, C_KHAKI_BUFF, 0.20)
+        if part == "tail_fur" and bone in ("tail_4", "tail_5"):
+            col = mix(col, C_DEEP_UMBER, 0.28)
+    elif part == "coat_rear":
+        col = mix(C_WARM_UMBER, C_OLIVE_MID, 0.40 + 0.34 * box_tint)
+        if sun_h > 0.48:
+            col = mix(col, C_KHAKI_BUFF, 0.22)
+        if wz > 14.8 and abs(wx) < 5.5:
+            col = mix(col, C_DEEP_UMBER, 0.14)
+    else:
+        # coat_dark: warm chestnut-umber belly shadow, undercoat & tail tip
+        col = mix(C_DEEP_UMBER, C_WARM_UMBER, 0.34 + 0.24 * box_tint)
+
+    # Gentle warm belly ambient occlusion ONLY underneath (y < 19.2) so flanks & back stay bright and pop!
+    if wy < 19.2 and bone in ("waist", "chest", "hips"):
+        belly_ao = smooth((19.2 - wy) / 4.2)
+        col = mix(col, C_DEEP_UMBER, belly_ao * 0.42)
+    if face not in ("up", "down") and uy > 0.88:
+        col = mix(col, C_DEEP_UMBER, 0.12)  # subtle clean shadow under upper strip overlap
+    elif face not in ("up", "down") and uy < 0.12:
+        col = mix(col, C_SUNLIT_SND, 0.10)  # subtle warm sunlit tip catch
+
+    # Crisp calm Minecraft shading (+/- 4.5% subtle grain — ZERO splotchy speckle!)
+    k = f_bias * (0.96 if edge_d < 0.08 else 1.01) * lock_k * (0.955 + 0.09 * calm)
+    return _clamp_rgb(shade(col, k))
+
+
 def paint_baboon(box, face, x, y, z):
-    return paint_baboon_plain(box, face, x, y, z)
+    if WORKSHOP_LOOK == "plain":
+        return paint_baboon_plain(box, face, x, y, z)
+    return paint_baboon_rich(box, face, x, y, z)
 
 
 # ---------------------------------------------------------------------------
@@ -902,7 +1325,7 @@ def main():
     mn, mx, bmin = world_bounds(bones)
     total_boxes = sum(len(b.get("cubes", [])) for b in bones)
     w_px, h_px, l_px = mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]
-    print(f"Chacma Baboon — Stage 3 v4 Primate Reshape ({WORKSHOP_LOOK}):")
+    print(f"Chacma Baboon — Stage 4 Rich Pixel-Art Paint ({WORKSHOP_LOOK}, TEXELS={TEXELS}):")
     print(f"  Bones: {len(bones)}, Boxes: {total_boxes} / 400, Face clashes: {len(clashes)}, Mouth pokes: {len(pokes)}")
     if clashes:
         for cl in clashes[:12]:
@@ -910,6 +1333,8 @@ def main():
     if pokes:
         for pk in pokes[:8]:
             print("  MOUTH POKE:", pk)
+    _, _, tw, th = paint_faces(bones, TEXELS, paint_baboon)
+    print(f"  Texture atlas: {tw}x{th}")
     print(f"  Bounds (model px): X=[{mn[0]:.2f}, {mx[0]:.2f}] W={w_px:.2f}px ({w_px * MODEL_SCALE / 16:.3f}b)")
     print(f"                     Y=[{mn[1]:.2f}, {mx[1]:.2f}] H={h_px:.2f}px ({h_px * MODEL_SCALE / 16:.3f}b)")
     print(f"                     Z=[{mn[2]:.2f}, {mx[2]:.2f}] L={l_px:.2f}px ({l_px * MODEL_SCALE / 16:.3f}b)")
