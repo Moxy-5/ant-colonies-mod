@@ -1,0 +1,14 @@
+{
+ "note": "Stage 1 v2: Silk-tapered antelope snout, 3D V-nose & flush eye-to-fur blend",
+ "date": "2026-12-02",
+ "boxes": 112,
+ "numbers": {
+  "LEG_SHARE": 1.0,
+  "TORSO_LEN": 1.0,
+  "BODY_WIDTH": 1.0,
+  "NECK_PITCH": 75.0,
+  "EAR_SPREAD": 52.0,
+  "HORN_SPAN": 1.0,
+  "HORN_HEIGHT": 1.0
+ }
+}

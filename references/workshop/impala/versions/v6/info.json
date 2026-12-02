@@ -1,0 +1,14 @@
+{
+ "note": "Stage 1 v6: Classic wide-cranium + narrower snout + normal 0-deg forward-corner eyes",
+ "date": "2026-12-02",
+ "boxes": 125,
+ "numbers": {
+  "LEG_SHARE": 1.0,
+  "TORSO_LEN": 1.0,
+  "BODY_WIDTH": 1.0,
+  "NECK_PITCH": 75.0,
+  "EAR_SPREAD": 52.0,
+  "HORN_SPAN": 1.0,
+  "HORN_HEIGHT": 1.0
+ }
+}

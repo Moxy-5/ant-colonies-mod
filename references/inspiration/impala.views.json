@@ -1,0 +1,32 @@
+{
+  "height_blocks": 2.40,
+  "_note": "African Impala (Aepyceros melampus) — Male Ram reference views (upright_four_legs family, 2026-12-02). Total height 2.40 blocks to male lyre horn tips -> 1.25b withers height, 1.65b nose-to-rump length, 0.50b body width, 1.85b alert ear-tip height (MODEL_SCALE=0.50 -> 32 model px = 1 block, px=0.03125). Female (~93% slimmer, hornless) & Fawn (~60% gangly calf) share the exact same bone rig.",
+  "views": {
+    "side": {
+      "box": [768, 22, 862, 149],
+      "head": "left"
+    },
+    "front": {
+      "box": [708, 22, 770, 149]
+    },
+    "back": {
+      "box": [866, 22, 924, 149]
+    }
+  },
+  "angles": [
+    {"name": "Hero 3/4",   "box": [95, 5, 510, 560],   "yaw": 220, "pitch": 8},
+    {"name": "Male 3/4",   "box": [932, 22, 1016, 149], "yaw": 42,  "pitch": 6},
+    {"name": "Male Side",  "box": [768, 22, 862, 149],  "yaw": 0,   "pitch": 0},
+    {"name": "Male Front", "box": [708, 22, 770, 149],  "yaw": 90,  "pitch": 0},
+    {"name": "Male Back",  "box": [866, 22, 924, 149],  "yaw": 270, "pitch": 0}
+  ],
+  "head_box": [330, 100, 505, 255],
+  "marks": {
+    "snout": 775,
+    "head_back": 798,
+    "shoulders": 804,
+    "hips": 843,
+    "tail_base": 851
+  },
+  "background_tolerance": 30
+}
