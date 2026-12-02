@@ -84,10 +84,11 @@ public final class HeartRot {
 
     /**
      * Whether a tree can get heart rot: an acacia past its young look, with a trunk thick enough to have heartwood (the
-     * little ones die of other things; baobabs hollow on their own). Until 2026-10-26 only fully grown ones (age 1).
+     * little ones die of other things; baobabs hollow on their own; the new acacias' hollows are off for now, the user's
+     * call 2026-12-01). Until 2026-10-26 only fully grown ones (age 1).
      */
     public static boolean canRot(Forest.Tree t) {
-        return t.age >= TreeLife.YOUNG_END && !t.treeKind().isBaobab();
+        return t.age >= TreeLife.YOUNG_END && t.treeKind().hollowsOut();
     }
 
     /** How far from the end of the young look (0) to ancient (1) a tree is. */

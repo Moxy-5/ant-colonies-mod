@@ -17,8 +17,10 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 /**
  * The blocks of Neon's new acacias (V2, the remake's step 4, docs/plans/acacia-remake.md): for each kind its trunk (bark
  * by property), limbs (cubes kept in a block entity), leaves in three tones, root steps and hanging wisps; the umbrella
- * thorn's leaf rim; the hanging thorns and the camel thorn's hanging pods. No items and nothing in the world puts them
- * yet: only {@code /antcolonies trees acacia} does, till the new trees grow by themselves (step 5).
+ * thorn's leaf rim; the hanging thorns and the camel thorn's hanging pods. No items; the tree book grows them (step 5),
+ * but only trees {@code /antcolonies trees acacia} plants till new land has them (step 8). A limb block is solid (the
+ * world's height maps stop on it, so an eagle finds it as a perch top, and water does not wash it away), whatever its
+ * cubes.
  */
 public final class AcaciaBlocks {
     /** One kind's blocks. */
@@ -47,7 +49,7 @@ public final class AcaciaBlocks {
                 BlockBehaviour.Properties.of().mapColor(bark).strength(hardness).sound(SoundType.WOOD).ignitedByLava());
         var limb = SavannaBlocks.BLOCKS.registerBlock(name + "_limb", AcaciaLimbBlock::new,
                 BlockBehaviour.Properties.of().mapColor(bark).strength(hardness * 0.6F).sound(SoundType.WOOD).noOcclusion()
-                        .dynamicShape().ignitedByLava().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)
+                        .dynamicShape().forceSolidOn().ignitedByLava().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)
                         .isRedstoneConductor((s, l, p) -> false).pushReaction(PushReaction.BLOCK));
         var leaves = SavannaBlocks.BLOCKS.registerBlock(name + "_canopy", p -> new AcaciaLeavesBlock(false, p), leaves(leafColour));
         var root = SavannaBlocks.BLOCKS.registerBlock(name + "_root", AcaciaRootBlock::new,

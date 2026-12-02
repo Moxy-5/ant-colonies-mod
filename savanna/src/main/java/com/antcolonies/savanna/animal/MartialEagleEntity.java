@@ -597,6 +597,27 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
                 + ", day " + dayTime();
     }
 
+    /**
+     * For game tests: the perch an eagle finds on the tree round {@code around} (its mind's rule), where it stands on a
+     * perch, whether a perch still stands, and a nest's way in as it reads the world.
+     */
+    @Nullable
+    public static BlockPos findPerchForTests(Level level, BlockPos around, int reach) {
+        return EagleMind.findPerch(level, around, reach);
+    }
+
+    public static Vec3 perchSpotForTests(Level level, BlockPos perch) {
+        return EagleMind.spot(level, perch);
+    }
+
+    public static boolean perchStandsForTests(Level level, BlockPos perch) {
+        return EagleMind.perchStands(level, perch);
+    }
+
+    public static boolean wayInForTests(Level level, BlockPos nest) {
+        return EagleMind.lane(level, nest) != null;
+    }
+
     /** For game tests and films: its mind's phase now. */
     public String phaseForTests() {
         return mind.phase().name();

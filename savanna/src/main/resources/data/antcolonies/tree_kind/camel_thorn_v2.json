@@ -1,0 +1,35 @@
+{
+  "form": "camel_v2",
+  "salt": 3,
+  "trunk": {
+    "height": 0,
+    "height_spread": 0,
+    "radius": 2.3,
+    "radius_spread": 0.4
+  },
+  "crown": {
+    "limbs": [
+      0
+    ],
+    "leaf_density": 0
+  },
+  "shapes": [
+    {
+      "name": "A"
+    },
+    {
+      "name": "B"
+    }
+  ],
+  "blocks": {
+    "log": "antcolonies:camel_thorn_trunk",
+    "wood": "antcolonies:camel_thorn_trunk",
+    "branch": "antcolonies:camel_thorn_limb",
+    "leaves": "antcolonies:camel_thorn_canopy",
+    "seedling": "antcolonies:camel_thorn_seedling"
+  },
+  "lifespan": [
+    150,
+    250
+  ]
+}

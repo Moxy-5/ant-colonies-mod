@@ -776,16 +776,18 @@ public class Forest extends SavedData {
             if (t.dead()) {
                 continue; // its stage comes from the days since it died, below
             }
-            if (!t.termites && t.age >= TreeLife.YOUNG_END && !t.treeKind().isBaobab() && termitesUnder(level, t.foot)) {
+            if (!t.termites && t.age >= TreeLife.YOUNG_END && t.treeKind().hollowsOut() && termitesUnder(level, t.foot)) {
                 // (never a baobab, the user's call 2026-11-26, review R7-14: its wet fibre is not their wood, and
-                // the hollow was made for an acacia's trunk)
+                // the hollow was made for an acacia's trunk; nor a new acacia for now, its hollows off)
                 t.termites = true; // termites have come in from below: its heartwood is eaten from now on
             }
             HeartRot.daily(t, t.lastDay);
             t.lived += 1 + (t.termites ? 1 : 0) + HeartRot.extraAgeing(t);
             if (t.age >= TreeLife.YOUNG_END && t.lived >= TreeLife.lifespan(t.treeKind(), t.seed)) {
                 kill(t, t.lastDay, HeartRot.hollow(t) ? "rot" : "age"); // a hollow tree's life ran out with the rot
-                continue;
+                if (t.dead()) {
+                    continue;
+                }
             }
             Random dice = TreeLife.dice(t.seed, t.lastDay);
             double next = TreeLife.grow(t.age, TreeLife.speed(t.seed));
@@ -891,7 +893,7 @@ public class Forest extends SavedData {
             return false;
         }
         kill(t, today(level), HeartRot.hollow(t) ? "rot" : "age");
-        return true;
+        return t.dead();
     }
 
     /**
@@ -900,7 +902,7 @@ public class Forest extends SavedData {
      */
     public boolean fellNow(ServerLevel level, Tree t) {
         TreeKind kind = t.treeKind();
-        if (kind.isBaobab() || t.fell || t.toppling || falling(t) || t.placedAge < 0 || !LandReady.at(level, t.foot)) {
+        if (kind.isBaobab() || kind.isAcaciaV2() || t.fell || t.toppling || falling(t) || t.placedAge < 0 || !LandReady.at(level, t.foot)) {
             return false;
         }
         boolean rot = HeartRot.hollow(t);
@@ -977,8 +979,15 @@ public class Forest extends SavedData {
         place(level, t, now, next);
     }
 
-    /** A grown tree dies (step 5): its dead stages start (the day it dies its leaves wither on the living shape). */
+    /**
+     * A grown tree dies (step 5): its dead stages start (the day it dies its leaves wither on the living shape). Not yet
+     * a new acacia (the acacias remake: its death and fall are its step 6; till then old age, fire, lightning and a
+     * cut trunk leave it standing).
+     */
     public void kill(Tree t, long day, String cause) {
+        if (t.treeKind().isAcaciaV2()) {
+            return;
+        }
         t.died = day;
         t.cause = cause;
         killed++;

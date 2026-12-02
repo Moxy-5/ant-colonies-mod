@@ -38,9 +38,9 @@ public final class GroundSticks {
     private GroundSticks() {
     }
 
-    /** Whether this kind of tree drops sticks: the acacias (umbrella and camel thorns). */
+    /** Whether this kind of tree drops sticks: the acacias (umbrella and camel thorns, today's and the new ones). */
     public static boolean drops(String kind) {
-        return kind.equals("umbrella_thorn") || kind.equals("camel_thorn");
+        return kind.equals("umbrella_thorn") || kind.equals("camel_thorn") || kind.equals("umbrella_thorn_v2") || kind.equals("camel_thorn_v2");
     }
 
     /** The chance a day of a living acacia this old dropping a stick (none before it is grown). */
@@ -117,11 +117,13 @@ public final class GroundSticks {
         return EagleStickBlock.fits(level, p) && !tree(level.getBlockState(p.below()));
     }
 
-    /** A tree's leaves, thin branch or wood. */
+    /** A tree's leaves, thin branch or wood (a new acacia's limb blocks and hanging thorns too). */
     private static boolean tree(net.minecraft.world.level.block.state.BlockState s) {
         return s.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_LEAVES) || s.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_WOOD)
                 || s.is(net.minecraft.tags.BlockTags.LEAVES) || s.is(net.minecraft.tags.BlockTags.LOGS)
-                || s.getBlock() instanceof com.antcolonies.savanna.block.TreeBranchBlock;
+                || s.getBlock() instanceof com.antcolonies.savanna.block.TreeBranchBlock
+                || s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock
+                || s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaHangingBlock;
     }
 
     /** How many sticks lie round this tree (out to its reach). Public for the tests. */

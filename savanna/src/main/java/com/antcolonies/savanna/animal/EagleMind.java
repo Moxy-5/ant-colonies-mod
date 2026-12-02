@@ -2124,7 +2124,11 @@ final class EagleMind {
         return e.home;
     }
 
-    /** Where it stands on a perch block: the middle of its top (a thin branch's own top). */
+    /**
+     * Where it stands on a perch block: the middle of its top (a thin branch's own top), or, where the block is not whole
+     * (a new acacia's limb block, its cubes off the middle), the middle of its highest box's top, the box nearest the
+     * block's middle of those as high.
+     */
     static Vec3 spot(Level level, BlockPos perch) {
         double top = 1.0;
         if (level.hasChunkAt(perch) && level.getBlockState(perch).getBlock() instanceof com.antcolonies.savanna.block.EagleNestBlock) {
@@ -2132,22 +2136,48 @@ final class EagleMind {
             return new Vec3(perch.getX() + 0.5, perch.getY() + com.antcolonies.savanna.block.EagleNestBlock.floor(level.getBlockState(perch)),
                     perch.getZ() + 0.5);
         }
+        double x = 0.5, z = 0.5;
         if (level.hasChunkAt(perch)) {
             var shape = level.getBlockState(perch).getCollisionShape(level, perch);
             if (!shape.isEmpty()) {
                 top = shape.max(net.minecraft.core.Direction.Axis.Y);
+                double best = Double.MAX_VALUE;
+                for (var box : shape.toAabbs()) {
+                    if (box.maxY < top - 1e-6) {
+                        continue;
+                    }
+                    if (box.minX <= 0.5 && box.maxX >= 0.5 && box.minZ <= 0.5 && box.maxZ >= 0.5) {
+                        x = 0.5;                            // a top over the middle: its middle, as ever
+                        z = 0.5;
+                        break;
+                    }
+                    double cx = (box.minX + box.maxX) / 2, cz = (box.minZ + box.maxZ) / 2;
+                    double d = (cx - 0.5) * (cx - 0.5) + (cz - 0.5) * (cz - 0.5);
+                    if (d < best) {
+                        best = d;
+                        x = cx;
+                        z = cz;
+                    }
+                }
             }
         }
-        return new Vec3(perch.getX() + 0.5, perch.getY() + top, perch.getZ() + 0.5);
+        return new Vec3(perch.getX() + x, perch.getY() + top, perch.getZ() + z);
     }
 
-    /** A tree's wood (a log, its bark-all-round wood, a branch) or leaves: vanilla's and the savanna trees' own. */
+    /**
+     * A tree's wood (a log, its bark-all-round wood, a branch; a new acacia's bare limb block) or leaves (a new acacia's
+     * limb block in its leaves counts as leaves): vanilla's and the savanna trees' own.
+     */
     static boolean wood(BlockState s) {
-        return s.is(BlockTags.LOGS) || s.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_WOOD);
+        return s.is(BlockTags.LOGS) || s.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_WOOD)
+                || s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock
+                        && s.getValue(com.antcolonies.savanna.block.AcaciaLimbBlock.LEAF) == com.antcolonies.savanna.block.AcaciaLimbBlock.Leaf.NONE;
     }
 
     static boolean leaves(BlockState s) {
-        return s.is(BlockTags.LEAVES) || s.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_LEAVES);
+        return s.is(BlockTags.LEAVES) || s.is(com.antcolonies.savanna.registry.TreeBlocks.TREE_LEAVES)
+                || s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock
+                        && s.getValue(com.antcolonies.savanna.block.AcaciaLimbBlock.LEAF) != com.antcolonies.savanna.block.AcaciaLimbBlock.Leaf.NONE;
     }
 
     /** Where it lands with no perch: the ground at its home. */

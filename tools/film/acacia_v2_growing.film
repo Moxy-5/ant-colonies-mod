@@ -1,0 +1,346 @@
+# A new acacia growing day by day in the tree book (the acacias remake, step 5, 2026-12-01; docs/plans/acacia-remake.md):
+# an umbrella thorn, form A, page seed 1, planted as a seedling by the test command (a seed of it that lives to be grown)
+# on the flat world's middle, then the clock moved on a day at a time (/time add 24000, the book grows it a day's step
+# a second or two later) for 130 days, filmed from near and far: every 2 days while it is little (days 0 to 34), then
+# every 8 to grown, then every 16 to ancient. Look for wood jumping: a limb's wood should only lengthen and thicken day
+# to day (pruned sapling twigs drop off).
+#   ./gradlew runFilm -PfilmScene=tools/film/acacia_v2_growing.film   pictures in run-film/screenshots/acacia_v2_growing/
+scene acacia_v2_growing
+cmd time set noon
+cmd gamerule doDaylightCycle false
+cmd weather clear
+cmd kill @e[type=!player]
+cmd effect give @s minecraft:night_vision infinite 0 true
+cmd execute positioned 0 -60 0 run antcolonies trees acacia clear
+lens 50
+cmd execute positioned 0 -60 0 run antcolonies trees acacia umbrella A seedling 1
+cmd summon minecraft:item_display 0.5 -55.0 0.5 {CustomName:'"film-acacia"'}
+wait 60
+aim film-acacia
+cam near 9.0 -1.0 -9.0
+cam far 26.0 6.0 -26.0
+cam side 0 4.0 -38.0
+wait 40
+shot day_000
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_002
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_004
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_006
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_008
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_010
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_012
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_014
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_016
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_018
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_020
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_022
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_024
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_026
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_028
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_030
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_032
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_034
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_042
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_050
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_058
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_066
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_074
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_082
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_090
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_098
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_106
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_114
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_122
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+cmd time add 24000
+wait 50
+wait 20
+shot day_130
+cam off
+cmd kill @e[type=item_display]
+cmd gamerule doDaylightCycle true
+aim off

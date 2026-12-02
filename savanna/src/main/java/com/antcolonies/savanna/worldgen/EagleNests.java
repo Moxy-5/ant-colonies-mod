@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -47,13 +48,17 @@ public final class EagleNests {
      * Where its nest goes, from the foot (null: none): up the trunk from its foot, following its full wood round its
      * middle, to the last layer before it splits or ends (its fork); there, the lowest open cell (air or leaves) within a
      * block of its middle with wood under it, no wood in the two cells over it, and a way in from the side
-     * ({@link NestLane}, the rule its eagle flies by); of those the one with the nearest mouth.
+     * ({@link NestLane}, the rule its eagle flies by); of those the one with the nearest mouth. What has no collision (a
+     * new acacia's hanging thorns and wisps) is not in its way, as in the world (its eagle's {@code NestLane.Land}).
      */
     @Nullable
     public static BlockPos site(TreePlacer.Placed tree) {
         Long2ObjectOpenHashMap<BlockState> at = new Long2ObjectOpenHashMap<>(tree.size());
         int top = Integer.MIN_VALUE;
         for (int i = 0; i < tree.size(); i++) {
+            if (tree.states()[i].getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) {
+                continue;                                   // flown through
+            }
             at.put(BlockPos.asLong(tree.xs()[i], tree.ys()[i], tree.zs()[i]), tree.states()[i]);
             top = Math.max(top, tree.ys()[i]);
         }

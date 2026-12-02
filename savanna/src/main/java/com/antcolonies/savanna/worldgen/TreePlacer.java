@@ -17,6 +17,9 @@ import com.antcolonies.savanna.tree.TreePart;
 import com.antcolonies.savanna.tree.TreeShapes;
 import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.tree.TreeVoxels;
+import com.antcolonies.savanna.tree.acacia.AcaciaPlacer;
+import com.antcolonies.savanna.tree.acacia.LimbCubes;
+import com.antcolonies.savanna.block.AcaciaLimbBlockEntity;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
@@ -88,10 +91,22 @@ public final class TreePlacer {
 
     /**
      * A tree worked out into blocks, around its foot at (0, 0, 0): each block's place and state, which ones hold the
-     * tree up (the trunk goes down from them to meet the ground), and the mud plates beside the wood.
+     * tree up (the trunk goes down from them to meet the ground), and the mud plates beside the wood. {@code cubes}: a new
+     * acacia's limb blocks' quarter-block cubes (the remake V2, step 5; null for every other tree, and null at a block
+     * that is no limb block), which go into the limb block's block entity as the block is put.
      */
     public record Placed(int[] xs, int[] ys, int[] zs, BlockState[] states, boolean[] holds, int minX, int minY, int minZ,
-                         int maxX, int maxY, int maxZ, Lying lying) {
+                         int maxX, int maxY, int maxZ, Lying lying, LimbCubes[] cubes) {
+        public Placed(int[] xs, int[] ys, int[] zs, BlockState[] states, boolean[] holds, int minX, int minY, int minZ,
+                      int maxX, int maxY, int maxZ, Lying lying) {
+            this(xs, ys, zs, states, holds, minX, minY, minZ, maxX, maxY, maxZ, lying, null);
+        }
+
+        /** The cubes of the limb block at {@code i}, or null. */
+        public LimbCubes cubesAt(int i) {
+            return cubes == null ? null : cubes[i];
+        }
+
         public int size() {
             return states.length;
         }
@@ -218,7 +233,7 @@ public final class TreePlacer {
             maxY = Math.max(maxY, ys[i]);
             maxZ = Math.max(maxZ, tree.zs()[i]);
         }
-        return new Placed(tree.xs(), ys, tree.zs(), tree.states(), holds, minX, minY, minZ, maxX, maxY, maxZ, null);
+        return new Placed(tree.xs(), ys, tree.zs(), tree.states(), holds, minX, minY, minZ, maxX, maxY, maxZ, null, tree.cubes());
     }
 
     /** A key for one column of one slice of a lying log. */
@@ -266,7 +281,9 @@ public final class TreePlacer {
     private static boolean isTreeOwn(BlockState state) {
         return state.is(TreeBlocks.TREE_WOOD) || state.is(TreeBlocks.TREE_LEAVES) || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)
                 || state.getBlock() instanceof FallenBranchBlock || state.getBlock() instanceof MudCrustBlock
-                || state.getBlock() instanceof TreeBranchBlock;
+                || state.getBlock() instanceof TreeBranchBlock || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock
+                || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaRootBlock
+                || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaHangingBlock;
     }
 
     /** The server has stopped: no worked-out shape is kept for the next world opened (review R7-7). */
@@ -287,7 +304,7 @@ public final class TreePlacer {
      * heap shrinking), worked out into blocks (kept for a while).
      */
     public static Placed placed(String kindName, long seed, double age, TreeStage stage, int step) {
-        int s = stepOf(stage, step);
+        int s = stepOf(kindName, stage, step);
         String key = key(kindName, seed, age, stage, s);
         synchronized (CACHE) {
             Placed p = CACHE.get(key);
@@ -295,7 +312,10 @@ public final class TreePlacer {
                 return p;
             }
         }
-        Placed p = s < 0 ? work(kind(kindName), TreeShapes.build(kind(kindName), seed, age, stage, false, kindName.contains(HOLLOWED), kindName.endsWith(ROTTED)), stage) : between(kindName, seed, age, stage, s);
+        TreeKind kind = kind(kindName);
+        Placed p = kind.isAcaciaV2() ? AcaciaPlacer.placed(kind, seed, age, stage)
+                : s < 0 ? work(kind, TreeShapes.build(kind, seed, age, stage, false, kindName.contains(HOLLOWED), kindName.endsWith(ROTTED)), stage)
+                : between(kindName, seed, age, stage, s);
         synchronized (CACHE) {
             CACHE.put(key, p);
         }
@@ -306,9 +326,9 @@ public final class TreePlacer {
         return kindName + "|" + seed + "|" + age + "|" + stage.id + (step >= 0 ? "|" + step : "");
     }
 
-    /** The step of a slow change worked out, or -1 where it is the stage's own shape. */
-    private static int stepOf(TreeStage stage, int step) {
-        return !gradual(stage) || step == TreeLife.fullStep(stage) ? -1 : step;
+    /** The step of a slow change worked out, or -1 where it is the stage's own shape (a new acacia's always, till step 6). */
+    private static int stepOf(String kindName, TreeStage stage, int step) {
+        return !gradual(stage) || step == TreeLife.fullStep(stage) || kind(kindName).isAcaciaV2() ? -1 : step;
     }
 
     private static final java.util.Set<String> WORKING = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -318,7 +338,7 @@ public final class TreePlacer {
      * takes tens of milliseconds, too long for one server tick) and this returns null: ask again later.
      */
     public static Placed placedSoon(String kindName, long seed, double age, TreeStage stage, int step) {
-        int s = stepOf(stage, step);
+        int s = stepOf(kindName, stage, step);
         String key = key(kindName, seed, age, stage, s);
         synchronized (CACHE) {
             Placed p = CACHE.get(key);
@@ -908,6 +928,7 @@ public final class TreePlacer {
                 continue;
             }
             level.setBlock(pos, state, flags);
+            putCubes(level, pos, tree.cubesAt(i));
             placed++;
             if (tree.holds()[i]) {
                 // The ground dips under the foot: the trunk goes down to meet it.
@@ -928,13 +949,26 @@ public final class TreePlacer {
      * Grows a tree in the world from one age to the next (M7.5 step 4): only the blocks that differ between the two
      * shapes change. A new block goes only into air, grass, flowers or snow (soil for the roots), or where the old shape
      * put this tree's own block that is still there; never into a player's block, a colony's block or another tree (a
-     * crown simply grows round what is in its way; my pick, to confirm). A block of the old shape the new one no longer
-     * has (a twig the young tree sheds, leaves moving out as the crown widens) goes, if it is still the tree's own. The
+     * crown simply grows round what is in its way; my pick, to confirm), but over a fallen branch or stick lying there.
+     * A block of the old shape the new one no longer has (a twig the young tree sheds, leaves moving out as the crown
+     * widens) goes, if it is still the tree's own. The
      * places of shed wood are added to {@code shed}. {@code from} null: nothing of the tree is in the world yet.
      * Returns how many blocks changed.
      */
     public static int grow(LevelAccessor level, Placed from, Placed to, BlockPos foot, int flags, java.util.List<BlockPos> shed) {
         return grow(level, from, to, foot, flags, shed, null);
+    }
+
+    /**
+     * A new acacia's limb block just put (or still standing) at {@code pos} gets its cubes (none: nothing to do). Whether
+     * they changed. In new land too: the chunk being made holds the block entity.
+     */
+    private static boolean putCubes(LevelAccessor level, BlockPos pos, LimbCubes cubes) {
+        if (cubes == null || !(level.getBlockEntity(pos) instanceof AcaciaLimbBlockEntity be) || cubes.equals(be.cubes())) {
+            return false;
+        }
+        be.setCubes(cubes);
+        return true;
     }
 
     // ---------------------------------------------------------------- step 5d: charred and scorched
@@ -1025,7 +1059,8 @@ public final class TreePlacer {
                     states[i] = charred(states[i]);
                 }
             }
-            return new Placed(q.xs(), q.ys(), q.zs(), states, q.holds(), q.minX(), q.minY(), q.minZ(), q.maxX(), q.maxY(), q.maxZ(), q.lying());
+            return new Placed(q.xs(), q.ys(), q.zs(), states, q.holds(), q.minX(), q.minY(), q.minZ(), q.maxX(), q.maxY(), q.maxZ(), q.lying(),
+                    q.cubes());
         });
     }
 
@@ -1033,9 +1068,14 @@ public final class TreePlacer {
     public static int grow(LevelAccessor level, Placed from, Placed to, BlockPos foot, int flags, java.util.List<BlockPos> shed,
                            java.util.function.BiConsumer<BlockPos, BlockState> gone) {
         Long2ObjectOpenHashMap<BlockState> old = new Long2ObjectOpenHashMap<>();
+        Long2ObjectOpenHashMap<LimbCubes> oldCubes = new Long2ObjectOpenHashMap<>();
         if (from != null) {
             for (int i = 0; i < from.size(); i++) {
-                old.put(BlockPos.asLong(from.xs()[i], from.ys()[i], from.zs()[i]), from.states()[i]);
+                long k = BlockPos.asLong(from.xs()[i], from.ys()[i], from.zs()[i]);
+                old.put(k, from.states()[i]);
+                if (from.cubesAt(i) != null) {
+                    oldCubes.put(k, from.cubesAt(i));
+                }
             }
         }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -1045,14 +1085,27 @@ public final class TreePlacer {
             long k = BlockPos.asLong(to.xs()[i], to.ys()[i], to.zs()[i]);
             kept.add(k);
             BlockState state = to.states()[i], was = old.get(k);
-            if (state.equals(was)) {
+            LimbCubes cubes = to.cubesAt(i);
+            boolean sameCubes = java.util.Objects.equals(cubes, oldCubes.get(k));
+            if (state.equals(was) && sameCubes) {
                 continue;
             }
             pos.set(foot.getX() + to.xs()[i], foot.getY() + to.ys()[i], foot.getZ() + to.zs()[i]);
             BlockState there = level.getBlockState(pos);
             boolean own = was != null && same(there, was);
+            // A fallen branch or stick lying where the tree grows: the growing wood takes its place (a twig the tree shed
+            // at its own foot never leaves a hole in its trunk; the acacias remake, step 5).
+            boolean litter = to.ys()[i] >= 0 && (there.getBlock() instanceof FallenBranchBlock
+                    || there.getBlock() instanceof com.antcolonies.savanna.block.EagleStickBlock);
+            if (state.equals(was)) {
+                // A new acacia's limb block whose cubes grew (its block the same): only its cubes change.
+                if (own && putCubes(level, pos, cubes)) {
+                    changed++;
+                }
+                continue;
+            }
             boolean ground = to.ys()[i] < 0;
-            if (!own && (ground ? !isSoil(there) && !isOpen(there) : !isOpen(there))) {
+            if (!own && !litter && (ground ? !isSoil(there) && !isOpen(there) : !isOpen(there))) {
                 continue;
             }
             if (state.getBlock() instanceof FallenBranchBlock && !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
@@ -1068,6 +1121,7 @@ public final class TreePlacer {
                 state = com.antcolonies.savanna.tree.RotMarks.keep(there, state); // and a heart rot mark
             }
             level.setBlock(pos, state, flags);
+            putCubes(level, pos, cubes);
             changed++;
             if (to.holds()[i] && (was == null || !own)) {
                 // The trunk widens over a dip in the ground: it goes down to meet it.
@@ -1092,8 +1146,8 @@ public final class TreePlacer {
             }
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
             changed++;
-            if (e.getValue().getBlock() instanceof TreeBranchBlock) {
-                shed.add(pos.immutable());
+            if (e.getValue().getBlock() instanceof TreeBranchBlock || e.getValue().getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock) {
+                shed.add(pos.immutable());                   // a pruned twig: a fallen branch under it (Forest.place)
             }
             if (gone != null) {
                 gone.accept(pos.immutable(), e.getValue());

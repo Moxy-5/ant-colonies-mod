@@ -64,9 +64,11 @@ public class TreeCommands {
                                         .executes(context -> doum(context.getSource(), StringArgumentType.getString(context, "age"),
                                                 IntegerArgumentType.getInteger(context, "seed"))))))
                         // Neon's new acacias (V2), for looking (the remake's step 4, 2026-12-01): one where you stand, of a kind
-                        // (umbrella, camel), form (A, B) and stage (sapling, young, mature, grown, ancient; snag, shed, fallen,
-                        // as dead at the page's 1.15; or an age, 0.06 to 1.25), seed 1 if none; the new acacias within 30
-                        // blocks taken away first. "clear" takes them away. For measuring (step 4, "The goal"): "grove new" or
+                        // (umbrella, camel), form (A, B) and stage (seedling, sapling, young, mature, grown, ancient; snag, shed,
+                        // fallen, as dead at the page's 1.15; or an age, 0 to 1.25), seed 1 if none; the new acacias within 30
+                        // blocks taken away first. A living one goes into the tree book and grows day by day as today's trees
+                        // do (step 5; of the page tree's game seeds, one that lives to be grown); a dead one is only its
+                        // blocks (its death comes in step 6). "clear" takes them away. For measuring (step 4, "The goal"): "grove new" or
                         // "grove old" plants 30 grown acacias (or so many), Neon's or today's, 64 apart round you; "weigh"
                         // measures the chunks the last grove touched (save and network size, block entities).
                         .then(Commands.literal("acacia")
@@ -100,7 +102,7 @@ public class TreeCommands {
                                                 IntegerArgumentType.getInteger(context, "seed"))))))));
     }
 
-    private static final String[] ACACIA_STAGES = {"sapling", "young", "mature", "grown", "ancient", "snag", "shed", "fallen"};
+    private static final String[] ACACIA_STAGES = {"seedling", "sapling", "young", "mature", "grown", "ancient", "snag", "shed", "fallen"};
 
     /** The acacias remake, step 4: one of Neon's new acacias where the player stands (the page's stage ages). */
     private static int acacia(CommandSourceStack source, String kindName, String form, String stage, int seed) {
@@ -120,6 +122,7 @@ public class TreeCommands {
         com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead how = com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE;
         double age;
         switch (stage) {
+            case "seedling" -> age = 0;
             case "sapling" -> age = 0.16;
             case "young" -> age = 0.44;
             case "mature" -> age = 0.74;
@@ -133,32 +136,68 @@ public class TreeCommands {
                 try {
                     age = Double.parseDouble(stage);
                 } catch (NumberFormatException e) {
-                    source.sendFailure(Component.literal("No stage " + stage + ": " + String.join(", ", ACACIA_STAGES) + ", or an age 0.06 to 1.25."));
+                    source.sendFailure(Component.literal("No stage " + stage + ": " + String.join(", ", ACACIA_STAGES) + ", or an age 0 to 1.25."));
                     return 0;
                 }
-                if (age < 0.06 || age > 1.25) {
-                    source.sendFailure(Component.literal("An age from 0.06 (a sapling's start) to 1.25 (ancient)."));
+                if (age < 0 || age > 1.25) {
+                    source.sendFailure(Component.literal("An age from 0 (a seedling; a sapling from 0.06) to 1.25 (ancient)."));
                     return 0;
                 }
             }
         }
-        long t0 = System.nanoTime();
-        var tree = how == com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE
-                ? com.antcolonies.savanna.tree.acacia.AcaciaTree.living(umbrella, form.charAt(0), seed, age)
-                : com.antcolonies.savanna.tree.acacia.AcaciaTree.dead(umbrella, form.charAt(0), seed, how, age, 1.0);
-        double shapeMs = (System.nanoTime() - t0) / 1e6;
         ServerLevel level = source.getLevel();
         BlockPos foot = BlockPos.containing(source.getPosition());
-        int cleared = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.clear(level, foot, 30, 3, 34, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-        var put = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.place(level, foot, umbrella, tree, how, age,
-                net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+        int cleared = clearAcacias(level, foot);
+        long t0 = System.nanoTime();
+        com.antcolonies.savanna.worldgen.TreePlacer.Placed shape;
+        String book = "";
+        if (how == com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE) {
+            // Into the tree book: its shape worked out now (so the book puts it at once), then brought up to date.
+            String bookKind = umbrella ? "umbrella_thorn_v2" : "camel_thorn_v2";
+            Forest forest = Forest.get(level);
+            if (forest.at(foot) != null) {
+                source.sendFailure(Component.literal("A tree of the tree book stands here already."));
+                return 0;
+            }
+            // (a seed of this page tree that lives to be grown: one planted to watch it grow does grow)
+            long today = Forest.today(level);
+            long gameSeed = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.gameSeed(com.antcolonies.savanna.worldgen.TreePlacer.kind(bookKind),
+                    form.charAt(0), seed, age, today);
+            shape = com.antcolonies.savanna.worldgen.TreePlacer.placed(bookKind, gameSeed, TreeLife.shapeAge(age), TreeStage.LIVING);
+            Forest.Tree t = forest.add(new Forest.Tree(bookKind, foot, gameSeed, age, TreeStage.LIVING, -1, today));
+            forest.update(level, t, today);
+            book = "; in the tree book (seed " + gameSeed + "), growing a day at a time";
+        } else {
+            var tree = com.antcolonies.savanna.tree.acacia.AcaciaTree.dead(umbrella, form.charAt(0), seed, how, age, 1.0);
+            shape = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.shape(umbrella, tree, how, age);
+            com.antcolonies.savanna.worldgen.TreePlacer.place(level, shape, foot, shape.box(foot),
+                    net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+        }
+        double ms = (System.nanoTime() - t0) / 1e6;
+        var put = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.count(shape);
         String name = (umbrella ? "Umbrella thorn " : "Camel thorn ") + form + ", seed " + seed + ", " + stage
                 + (how == com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE ? " (age " + age + ")" : "");
-        source.sendSuccess(() -> Component.literal(name + ": " + put.trunk() + " trunk blocks, " + put.limbBlocks() + " limb blocks ("
-                + put.cubes() + " cubes), " + put.leaves() + " leaf cells (" + put.rims() + " rims, " + put.leafLimbs() + " on limbs), "
-                + put.roots() + " root steps, " + put.hanging() + " hanging; shaped in " + String.format("%.1f", shapeMs) + " ms"
+        String said = put.trunk() + put.limbBlocks() + put.leaves() + put.roots() + put.hanging() == 0 ? "a seedling" : put.trunk() + " trunk blocks, "
+                + put.limbBlocks() + " limb blocks (" + put.cubes() + " cubes), " + put.leaves() + " leaf cells (" + put.rims() + " rims, "
+                + put.leafLimbs() + " on limbs), " + put.roots() + " root steps, " + put.hanging() + " hanging";
+        String done = book;
+        source.sendSuccess(() -> Component.literal(name + ": " + said + "; shaped and put in " + String.format("%.1f", ms) + " ms" + done
                 + (cleared > 0 ? "; " + cleared + " blocks of new acacias cleared first" : "") + "."), false);
         return 1;
+    }
+
+    /**
+     * Takes away the new acacias within 30 blocks: those of the tree book out of it, then every new acacia block. Returns
+     * how many blocks went.
+     */
+    private static int clearAcacias(ServerLevel level, BlockPos foot) {
+        Forest forest = Forest.get(level);
+        for (Forest.Tree t : forest.near(foot, 30)) {
+            if (com.antcolonies.savanna.worldgen.TreePlacer.kind(t.kind).isAcaciaV2()) {
+                forest.remove(t);
+            }
+        }
+        return com.antcolonies.savanna.tree.acacia.AcaciaPlacer.clear(level, foot, 30, 3, 34, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
     }
 
     /** Step 4's measuring: a grove of grown acacias, Neon's new ones or today's (see {@code AcaciaGrove}). */
@@ -187,8 +226,7 @@ public class TreeCommands {
     }
 
     private static int acaciaClear(CommandSourceStack source) {
-        int n = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.clear(source.getLevel(), BlockPos.containing(source.getPosition()), 30, 3, 34,
-                net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        int n = clearAcacias(source.getLevel(), BlockPos.containing(source.getPosition()));
         source.sendSuccess(() -> Component.literal(n + " blocks of new acacias taken away."), false);
         return 1;
     }

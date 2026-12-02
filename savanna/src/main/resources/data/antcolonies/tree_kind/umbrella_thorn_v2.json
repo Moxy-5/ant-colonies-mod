@@ -1,0 +1,35 @@
+{
+  "form": "umbrella_v2",
+  "salt": 1,
+  "trunk": {
+    "height": 0,
+    "height_spread": 0,
+    "radius": 1.7,
+    "radius_spread": 0.2
+  },
+  "crown": {
+    "limbs": [
+      0
+    ],
+    "leaf_density": 0
+  },
+  "shapes": [
+    {
+      "name": "A"
+    },
+    {
+      "name": "B"
+    }
+  ],
+  "blocks": {
+    "log": "antcolonies:umbrella_thorn_trunk",
+    "wood": "antcolonies:umbrella_thorn_trunk",
+    "branch": "antcolonies:umbrella_thorn_limb",
+    "leaves": "antcolonies:umbrella_thorn_canopy",
+    "seedling": "antcolonies:umbrella_thorn_seedling"
+  },
+  "lifespan": [
+    75,
+    125
+  ]
+}

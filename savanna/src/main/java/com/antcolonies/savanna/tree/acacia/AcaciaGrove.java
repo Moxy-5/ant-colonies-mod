@@ -55,30 +55,13 @@ public final class AcaciaGrove {
             char form = i % 2 == 0 ? 'A' : 'B';
             int seed = i + 1;
             long t0 = System.nanoTime();
-            int minX, maxX, minZ, maxZ;
-            if (fresh) {
-                AcaciaTree t = AcaciaTree.living(umbrella, form, seed, 1.0);
-                long t1 = System.nanoTime();
-                AcaciaPlacer.Placed put = AcaciaPlacer.place(level, foot, umbrella, t, AcaciaTree.Dead.NONE, 1.0, flags);
-                shapeNs += t1 - t0;
-                placeNs += System.nanoTime() - t1;
-                blocks += put.trunk() + put.limbBlocks() + put.leaves() - put.leafLimbs() + put.roots() + put.hanging();
-                int[] box = box(t);
-                minX = box[0];
-                maxX = box[1];
-                minZ = box[2];
-                maxZ = box[3];
-            } else {
-                TreePlacer.Placed t = TreePlacer.placed(umbrella ? "umbrella_thorn" : "camel_thorn", seed, 1.0, TreeStage.LIVING);
-                long t1 = System.nanoTime();
-                blocks += TreePlacer.place(level, t, foot, t.box(foot), flags);
-                shapeNs += t1 - t0;
-                placeNs += System.nanoTime() - t1;
-                minX = t.minX();
-                maxX = t.maxX();
-                minZ = t.minZ();
-                maxZ = t.maxZ();
-            }
+            TreePlacer.Placed t = fresh ? AcaciaPlacer.shape(umbrella, AcaciaTree.living(umbrella, form, seed, 1.0), AcaciaTree.Dead.NONE, 1.0)
+                    : TreePlacer.placed(umbrella ? "umbrella_thorn" : "camel_thorn", seed, 1.0, TreeStage.LIVING);
+            long t1 = System.nanoTime();
+            blocks += TreePlacer.place(level, t, foot, t.box(foot), flags);
+            shapeNs += t1 - t0;
+            placeNs += System.nanoTime() - t1;
+            int minX = t.minX(), maxX = t.maxX(), minZ = t.minZ(), maxZ = t.maxZ();
             for (int cx = (foot.getX() + minX) >> 4; cx <= (foot.getX() + maxX) >> 4; cx++) {
                 for (int cz = (foot.getZ() + minZ) >> 4; cz <= (foot.getZ() + maxZ) >> 4; cz++) {
                     lastChunks.add(ChunkPos.asLong(cx, cz));
@@ -89,23 +72,6 @@ public final class AcaciaGrove {
         lastNew = fresh;
         return String.format(java.util.Locale.ROOT, "%d %s acacias, %d apart: %d blocks over %d chunks; shapes %.0f ms, placing %.0f ms.",
                 count, fresh ? "new" : "today's", SPACING, blocks, lastChunks.size(), shapeNs / 1e6, placeNs / 1e6);
-    }
-
-    /** The x and z reach of a new acacia's blocks from its foot: min x, max x, min z, max z. */
-    private static int[] box(AcaciaTree t) {
-        int[] b = { 0, 0, 0, 0 };
-        java.util.function.BiConsumer<Integer, Integer> at = (x, z) -> {
-            b[0] = Math.min(b[0], x);
-            b[1] = Math.max(b[1], x);
-            b[2] = Math.min(b[2], z);
-            b[3] = Math.max(b[3], z);
-        };
-        t.trunk.forEach(w -> at.accept(w.x(), w.z()));
-        t.limbs.forEach(c -> at.accept(Math.floorDiv(c.ix(), 4), Math.floorDiv(c.iz(), 4)));
-        t.leaves.forEach(l -> at.accept(l.x(), l.z()));
-        t.roots.forEach(r -> at.accept(r.x(), r.z()));
-        t.hanging.forEach(h -> at.accept(h.x(), h.z()));
-        return b;
     }
 
     /** Measures the chunks the last grove touched (see the class). */

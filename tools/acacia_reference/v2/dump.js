@@ -12,7 +12,8 @@
 // A fingerprint: for each part (trunk, limbs, leaves, roots, hanging, dropped) its count and a 32-bit FNV-1a hash of
 // its entries sorted (whole numbers only: x y z and tile for the trunk; ix iy iz tier tile for the limbs; x y z rim
 // tile for the leaves; x z step for the roots; x y z kind (thorns 0, wisp 1, pods 2) for the hanging; ix iy iz for the
-// dropped), and the nest anchor doubled (whole numbers), or null. Also the page's own face counts at its stages (faces).
+// dropped), and the nest anchor doubled (whole numbers), or null. Also the page's own face counts at its stages (faces),
+// and the big seeds (BIG_SEEDS) at a few ages.
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -86,11 +87,16 @@ if (show) {
   process.exit(0);
 }
 
+// The tree book's seeds run to 100,000 (the plan's pick 2): a few big seeds at a few ages, so the port is checked where the
+// seed's sums are largest (step 5, 2026-12-01).
+const BIG_SEEDS = [777, 54321, 100000];
+const bigCases = () => [0.06, 0.3, 0.74, 1.0, 1.25].map(age => ({ age, dead: 'none' })).concat([{ age: 1.0, dead: 'snag', deadAt: 1.0 }]);
+
 function treeCases(name) {
   const [sp, form, s] = name.split('_');
   const seed = Number(s.slice(1));
   const list = [];
-  for (const c of cases()) {
+  for (const c of (seed > 3 ? bigCases() : cases())) {
     const shape = shapeOf(sp, form, seed, c);
     const r = rows(shape);
     const n = {}, h = {};
@@ -120,11 +126,12 @@ function pageFaces(name) {
 // One tree a child process (--one <tree>, its cases as JSON on stdout), all 12 side by side.
 const oneAt = args.indexOf('--one');
 if (oneAt >= 0) {
-  process.stdout.write(JSON.stringify({ cases: treeCases(args[oneAt + 1]), faces: pageFaces(args[oneAt + 1]) }));
+  const one = args[oneAt + 1];
+  process.stdout.write(JSON.stringify({ cases: treeCases(one), faces: Number(one.split('_')[2].slice(1)) > 3 ? null : pageFaces(one) }));
   process.exit(0);
 }
 const names = [];
-for (const sp of ['umbrella', 'camel']) for (const form of ['A', 'B']) for (const seed of [1, 2, 3]) names.push(`${sp}_${form}_s${seed}`);
+for (const sp of ['umbrella', 'camel']) for (const form of ['A', 'B']) for (const seed of [1, 2, 3, ...BIG_SEEDS]) names.push(`${sp}_${form}_s${seed}`);
 const { spawn } = require('child_process');
 const t0 = Date.now();
 Promise.all(names.map(name => new Promise((res, rej) => {
@@ -138,7 +145,7 @@ Promise.all(names.map(name => new Promise((res, rej) => {
   });
 }))).then(results => {
   const trees = Object.fromEntries(results.map(([n, r]) => [n, r.cases]));
-  const faces = Object.fromEntries(results.map(([n, r]) => [n, r.faces]));
+  const faces = Object.fromEntries(results.filter(([, r]) => r.faces).map(([n, r]) => [n, r.faces]));
   const doc = { faces, page: path.relative(root, page).split(path.sep).join('/'), pageSha256: pageSha, made: new Date().toISOString(), trees };
   fs.writeFileSync(out, zlib.gzipSync(JSON.stringify(doc)));
   console.log(`\n${names.length} trees, ${trees[names[0]].length} cases each, ${((Date.now() - t0) / 1000).toFixed(0)} s -> ${path.relative(root, out)}`);

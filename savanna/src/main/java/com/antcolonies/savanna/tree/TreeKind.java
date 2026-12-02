@@ -96,6 +96,23 @@ public record TreeKind(String form, int salt, Trunk trunk, Crown crown, List<Sha
         return form.equals("umbrella");
     }
 
+    /**
+     * Neon's new acacias (the remake V2, {@code docs/plans/acacia-remake.md}, step 5 on): drawn by {@code tree/acacia}
+     * from their own blocks, form {@code umbrella_v2} or {@code camel_v2}, the shape's form A or B by the seed's
+     * {@link #shapeFor}. Until the remake's step 8 they grow only where the test command plants them (its pick 10).
+     */
+    public boolean isAcaciaV2() {
+        return form.endsWith("_v2");
+    }
+
+    /**
+     * Whether termites and heart rot hollow its trunk: today's acacias. A baobab hollows on its own; the new acacias'
+     * hollows are off for now (the user's call, 2026-12-01, "lets just turn off the hollowing for now").
+     */
+    public boolean hollowsOut() {
+        return !isBaobab() && !isAcaciaV2();
+    }
+
     /** Which of the two shapes a tree with this seed has (mixed by seed, about half each). */
     public Shape shapeFor(long seed) {
         return shapes.get(shapes.size() > 1 && new TreeRandom(seed * 31 + 17 + salt).next() >= 0.5 ? 1 : 0);

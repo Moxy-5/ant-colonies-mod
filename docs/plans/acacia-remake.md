@@ -80,7 +80,34 @@ hiding the sides they share. Reviewed and measured 2026-12-01 with a new check t
    the leaf round it), the root steps, the rim plate, the wisps, leaves hiding shared sides, the bark rib as a log side;
    the new acacias as their own tree kinds, put only by a test command. Measured against today's trees: faces, frames
    over a grove of 30, block entities, save size.
-5. *(old 7)* Growing in the game: `Placed` carrying the limb blocks' cubes; grow, blend, place and fill-down using them;
+5. **Built 2026-12-01 (`claude/acacia-grow`):** the new acacias are tree kinds of their own, `umbrella_thorn_v2` and
+   `camel_thorn_v2` (`tree_kind/*_v2.json`: form `umbrella_v2` / `camel_v2`, shapes A and B mixed by seed as today's
+   kinds mix theirs, today's seedling block, lifespans as today's, the trunk's radius measured from the new trunks:
+   umbrella 1.5 to 1.9, camel 1.9 to 2.7; `TreeKind.isAcaciaV2`, `hollowsOut`). `TreePlacer.placed` makes their shapes
+   from the port (`AcaciaPlacer.placed`: below 0.06 the seedling, else the page's tree of the game seed's form and
+   page seed); `Placed` carries the limb blocks' cubes (`cubes`), which `place` and `grow` put into the block entities
+   (a limb block whose block stays the same and whose cubes grew changes only its cubes); a cell two parts share keeps
+   the first (trunk, roots, limbs, leaves, hanging; none share a trunk cell on the 12 trees); a limb block that goes is
+   shed as today's twigs are (a fallen branch), and growing wood takes the place of a fallen branch or stick lying where
+   it grows (found by the game test: a sapling's pruned twig fell beside its stem and left a hole in the thickening
+   trunk; today's trees too). A day's growth placed in 36 ms at worst (today's young tree 29); its shape is worked out
+   off the game's thread (232 ms the first, cold; 4.8 warm). The test command's living stages (and `seedling`, an age 0 to 1.25)
+   go into the tree book (a seed of that page tree that lives to be grown: 4 seedlings in 5 die in the book);
+   dead stages stay plain blocks. **Held for step 6:** `Forest.kill` and `fellNow` leave a new acacia standing (old age,
+   fire, lightning, a storm, the kill and fell commands; a grown one cut through at the foot stands as it is, its fall
+   waits); little ones still die as today's (seedlings and young, fire). **Hollows off** (the user's call): no termite
+   or heart-rot hollow, so no rot, brackets or storm-snapping either (`HeartRot.canRot`). They drop sticks and fallen
+   branches as today's acacias. **The eagle:** the canopy and rim are `tree_leaves` (the nest's bowl kept clear as the
+   tree grows); a limb block is solid (`forceSolidOn`: the height maps stop on it, so it can be a perch top, and water
+   no longer washes it away); a bare limb block is wood to the perch finder, a leafy one leaves; it stands on the
+   middle of the highest box of a part-filled block (`EagleMind.spot`); the nest finder flies through what has no
+   collision (the hanging thorns and wisps), as the eagle's way in does in the world. Lion dens come with new land
+   (step 8). **Checked:** `AcaciaGrowthTest` (the 12 trees at every shape age the book uses, 0.06 to 1.25 by 0.01: no
+   wood lost from one age to the next but what the page drops, 23 to 116 cubes a life; nothing floating at the stage
+   ages; the book's kinds are the page's trees); `AcaciaNestSiteTest` on the placed shape (all 12 grown and ancient
+   trees; mature: all 6 umbrellas, 2 of 6 camel thorns); game tests `NewAcaciaTests` (`trees`); the film
+   `tools/film/acacia_v2_growing.film` (a seedling to ancient, 130 days).
+   *(As planned:)* Growing in the game: `Placed` carrying the limb blocks' cubes; grow, blend, place and fill-down using them;
    the eagle's nest by `EagleNests.site` (per form, `EagleNestSiteTest`) and its perches on the limbs; lion dens.
    **Found in step 4 (2026-12-01, `AcaciaNestSiteTest`):** on the placed blocks the finder finds a nest with a way in on
    all 12 trees grown and ancient, but on 4 of the 6 camel thorns at mature (0.74) none: the way-in rule (`NestLane`)
