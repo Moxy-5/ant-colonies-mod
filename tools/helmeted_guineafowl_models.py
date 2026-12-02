@@ -143,10 +143,13 @@ EYE = dict(j=(42, 44), k=(5, 7))                       # 3 by 3 cubes, set one c
 # The pupil (the user, 2026-11-30: "adding a white pupil", then "make it so the eyes ... are in the middle of their
 # eye"): one white cube on the black eye, in its middle. First a painted glint in the top row (v15), then moved to the
 # middle as its own bone that slid round to look about (v17); the sliding taken out at the user's word (2026-12-02, "lets
-# remove the eye pupil moving around freely it looks weird"): it is now a fixed plate on the head bone itself. A thin
-# plate just in front of the eye's black, inside the eye's hollow, so the shut lids cover it.
+# remove the eye pupil moving around freely it looks weird"): it is now fixed on the head bone itself. It fills its cube
+# of the eye's hollow from the black to just inside the opening, white only on its outer face and black on its sides, so
+# its white sits in the eye's middle seen from any side (a thin plate on the black at the hollow's bottom, as it was,
+# showed top left of the eye from above and in front, or hid behind the rim: the user, 2026-12-02). Its face stands in
+# from the opening a little more than the shut lids' faces, so the lids cover it.
 PUPIL = (43, 6)                                         # (j, k) of its cube: the eye's middle
-PUPIL_THICK = 0.06                                      # px it stands in front of the black
+PUPIL_SET_IN = 0.02                                     # px its white face stands in from the head's face
 # The eyelids (the user, 2026-11-30: "eye lids for blinking"): an upper and a lower lid to each eye, their own bones under
 # the head, of the pale blue skin round the eye. Open, each lies hidden inside the head just above or below the eye (the
 # eye is set one cube in, so a lid as thick as that fits in the head's own cubes there); the blink slides them over the
@@ -496,10 +499,12 @@ def eyelids(head):
 
 
 def pupils():
-    """The two pupils, fixed on the head: a white plate one cube square on each eye's black at its middle (PUPIL)."""
+    """The two pupils, fixed on the head: a block one cube square in each eye's hollow at its middle (PUPIL), from the
+    black to PUPIL_SET_IN inside the opening."""
+    assert PUPIL_SET_IN > LID_GAP, "the shut lids' faces must stand in front of the pupil's"
     g = LID_GAP
     j, k = PUPIL
-    plate = box(3 * V + 0.002, 3 * V + PUPIL_THICK, j * V + g, (j + 1) * V - g, zk(k) + g, zk(k + 1) - g, "pupil")
+    plate = box(3 * V + 0.002, 4 * V - PUPIL_SET_IN, j * V + g, (j + 1) * V - g, zk(k) + g, zk(k + 1) - g, "pupil")
     return [plate, mirrored(plate)]
 
 
@@ -816,8 +821,9 @@ def paint_free(part, face, x, y, z, c):
         if part == "lid_lower" and row == round(c["size"][1] / V) - 1:
             return LID_RIM                                        # the lower lid's rim, the line where the lids meet
         return FACE[4] if hash3(int(z * 3 + 50), row, 7 if part == "lid_upper" else 3) < 0.7 else FACE[3]
-    if part == "pupil":
-        return EYE_WHITE
+    if part == "pupil":                                      # white facing out, its sides the eye's black
+        out = face == ("east" if c["origin"][0] > 0 else "west")
+        return EYE_WHITE if out else EYE_BLACK
     if part == "toe":
         return LEG[3] if face == "up" else (LEG[2] if h < 0.6 else LEG[1])
     if part == "toe_tip":
