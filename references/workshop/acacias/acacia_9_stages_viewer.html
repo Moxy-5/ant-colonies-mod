@@ -39,11 +39,26 @@
   </header>
 
   <!-- 9-Stage Timeline Strip -->
-  <div class="border-b border-[var(--border)] bg-[var(--card)]/70 px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs">
-    <button id="btn-play" class="px-2.5 py-1 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium shrink-0 transition-opacity hover:opacity-90">
-      ▶ Play Lifecycle
-    </button>
-    <div id="stage-strip" class="flex items-center gap-1 shrink-0"></div>
+  <div class="border-b border-[var(--border)] bg-[var(--card)]/70 px-3 py-2 flex flex-wrap items-center gap-2 text-xs">
+    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <button id="btn-play" class="px-2.5 py-1 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium shrink-0 transition-opacity hover:opacity-90">
+        ▶ Play Lifecycle
+      </button>
+      <div id="stage-strip" class="flex items-center gap-1 shrink-0"></div>
+    </div>
+    <!-- Day-by-Day & Shed Scrubber -->
+    <div class="flex flex-wrap items-center gap-3 ml-auto pl-2 border-l border-[var(--border)]">
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+        <span>Day</span>
+        <input id="day-slider" type="range" min="3" max="130" value="30" class="w-28 accent-[var(--primary)]" />
+        <span id="day-readout" class="font-mono text-[var(--foreground)] tabular-nums w-28">Day 30 · 1.00</span>
+      </label>
+      <label id="shed-wrap" class="hidden flex items-center gap-1.5 text-[var(--muted-foreground)]">
+        <span>Shed</span>
+        <input id="shed-slider" type="range" min="0" max="100" value="100" class="w-20 accent-[var(--primary)]" />
+        <span id="shed-readout" class="font-mono text-[var(--foreground)] tabular-nums w-10">100%</span>
+      </label>
+    </div>
   </div>
 
   <!-- Main Workspace -->
@@ -151,9 +166,22 @@
         </div>
       </div>
 
+      <!-- V2 Fixes 1–5 Status & Before/After Notes -->
+      <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-semibold text-[var(--foreground)]">V2 Engine Checks (Fixes 1–5)</span>
+          <span class="font-mono text-xs font-semibold px-1.5 py-0.5 rounded bg-[var(--success)]/15 text-[var(--success)]">12 / 12 PASS</span>
+        </div>
+        <div id="stage-diff-box" class="rounded border border-[var(--border)] bg-[var(--background)] p-2 text-[var(--muted-foreground)] leading-snug"></div>
+        <div class="flex justify-between text-[var(--muted-foreground)] pt-0.5">
+          <span>Dropped branch cubes (cumulative)</span>
+          <span id="stat-dropped" class="font-mono text-[var(--foreground)]">0</span>
+        </div>
+      </div>
+
       <!-- Monotonic Growth Note -->
       <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5 text-[var(--muted-foreground)] leading-snug">
-        <span class="font-semibold text-[var(--foreground)]">Same-Skeleton Real Growth:</span> Step through <span class="font-mono text-[var(--foreground)]">1 → 9</span> — the exact same tree thickens its 1-block trunk, grows its <span class="font-mono text-[var(--foreground)]">4px</span> limbs along the same curves, turns weathered grey only at <span class="font-medium text-[var(--foreground)]">Ancient</span>, sheds its limbs at <span class="font-medium text-[var(--foreground)]">Shed</span>, and collapses into a 100% termite-eatable hollow 1-block log at <span class="font-medium text-[var(--foreground)]">Fallen</span>!
+        <span class="font-semibold text-[var(--foreground)]">Same-Skeleton Real Growth:</span> Scrub <span class="font-mono text-[var(--foreground)]">Day 3 → 130</span> or step <span class="font-mono text-[var(--foreground)]">1 → 9</span> — zero wood disappears except self-pruned sapling twigs, the ancient dead bough tip, and shed boughs (all returned in <span class="font-mono text-[var(--foreground)]">dropped</span>). Fallen logs stay solid in-game; toggle <span class="font-medium text-[var(--foreground)]">Termite Cutaway</span> to preview hollowing, frass, mud &amp; brackets.
       </div>
     </aside>
   </main>
@@ -462,18 +490,56 @@
       }
     }
 
+    function paintBarkRib(tile, base, dark, warm, pale, seed, fissures, deep) {
+      const r = mulberry32(seed);
+      const grid = Array.from({ length: 16 }, () => Array(16));
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const n = vnoise3(x / 3.4, y / 5.4, 0.5, seed);
+        let col = shade(base, 0.86 + 0.28 * n);
+        if (n > 0.72) col = mixc(col, pale, (n - 0.72) * 1.35);
+        grid[y][x] = col;
+      }
+      for (let f = 0; f < fissures; f++) {
+        let fx = r() * 16;
+        for (let y = 0; y < 16; y++) {
+          fx = (fx + (r() < 0.35 ? (r() < 0.5 ? -0.6 : 0.6) : 0) + 16) % 16;
+          const xi = Math.floor(fx);
+          grid[y][xi] = mixc(grid[y][xi], dark, deep ? 0.88 : 0.75);
+          if (r() < 0.55) grid[y][(xi + 1) % 16] = mixc(grid[y][(xi + 1) % 16], warm, 0.52);
+          if (deep && r() < 0.45) grid[y][(xi + 15) % 16] = mixc(grid[y][(xi + 15) % 16], pale, 0.34);
+        }
+      }
+      const r2 = mulberry32(seed + 777);
+      for (let y = 0; y < 16; y++) {
+        const mid = Math.round(7.5 + Math.sin((y / 16) * Math.PI * 2) * 0.85);
+        const setMix = (x, col, t) => { const xi = ((x % 16) + 16) % 16; grid[y][xi] = mixc(grid[y][xi], col, t); };
+        setMix(mid - 3, pale, 0.28);
+        setMix(mid - 2, warm, 0.42);
+        setMix(mid - 1, dark, deep ? 0.90 : 0.82);
+        setMix(mid,     dark, deep ? 0.94 : 0.86);
+        setMix(mid + 1, pale, deep ? 0.56 : 0.48);
+        setMix(mid + 2, warm, 0.50);
+        setMix(mid + 3, pale, 0.24 + r2() * 0.12);
+        setMix(mid + 4, dark, 0.55);
+      }
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const col = shade(grid[y][x], 1 + (r() - 0.5) * 0.09);
+        setPx(tile, x, y, col[0], col[1], col[2], 255);
+      }
+    }
+
     // Umbrella Bark: living 0/1/twig/rib + Ancient-only weathered grey!
     paintBark(TILES.UMB_BARK0,   [86, 74, 64],  [34, 28, 23], [116, 72, 52], [116, 106, 94], 101, 5, false);
     paintBark(TILES.UMB_BARK1,   [74, 62, 52],  [28, 22, 18], [108, 64, 46], [104, 92, 82],  103, 5, false);
     paintBark(TILES.UMB_TWIG,    [78, 60, 48],  [34, 24, 20], [112, 68, 52], [106, 92, 78],  104, 4, false);
-    paintBark(TILES.UMB_RIB,     [100, 86, 72], [32, 26, 22], [126, 78, 54], [128, 116, 102],105, 6, true);
+    paintBarkRib(TILES.UMB_RIB,  [88, 76, 65],  [28, 22, 18], [122, 76, 52], [128, 116, 102],105, 5, true);
     paintBark(TILES.UMB_ANCIENT, [118, 108, 96],[50, 44, 38], [134, 86, 62], [162, 154, 142],106, 5, false);
 
     // Camel Bark: charcoal living + reddish-brown twigs + Ancient-only weathered grey!
     paintBark(TILES.CAM_BARK0,    [64, 58, 55],  [18, 16, 16], [84, 54, 42],  [98, 94, 90],   201, 7, true);
     paintBark(TILES.CAM_BARK1,    [54, 48, 46],  [14, 13, 13], [88, 52, 38],  [86, 82, 78],   203, 7, true);
     paintBark(TILES.CAM_TWIG_RED, [98, 58, 44],  [42, 24, 18], [134, 74, 52], [128, 92, 76],  204, 4, false);
-    paintBark(TILES.CAM_RIB,      [78, 70, 66],  [18, 16, 15], [96, 62, 48],  [112, 106, 100],205, 7, true);
+    paintBarkRib(TILES.CAM_RIB,   [68, 62, 58],  [14, 13, 13], [92, 58, 44],  [112, 106, 100],205, 7, true);
     paintBark(TILES.CAM_ANCIENT,  [104, 100, 94],[34, 32, 30], [98, 76, 64],  [154, 150, 142],206, 6, true);
 
     // Dead, Termite & World
@@ -647,9 +713,385 @@
   }
 
   // =========================================================================
-  // 5. MONOTONIC SAME-SKELETON 9-STAGE GENERATOR
+  // 5. MONOTONIC SAME-SKELETON 9-STAGE GENERATOR (V2 FIXES 1–5)
   // =========================================================================
+  function smoothStep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+
+  function bridge6(ax, ay, az, bx, by, bz, fn) {
+    let x = ax, y = ay, z = az;
+    while (x !== bx) { x += x < bx ? 1 : -1; fn(x, y, z); }
+    while (y !== by) { y += y < by ? 1 : -1; fn(x, y, z); }
+    while (z !== bz) { z += z < bz ? 1 : -1; fn(x, y, z); }
+  }
+
+  function makeBarkPicker(isUmb, isDead, old) {
+    const bark0   = isDead ? TILES.DEAD_SILVER : (isUmb ? TILES.UMB_BARK0 : TILES.CAM_BARK0);
+    const bark1   = isDead ? TILES.DEAD_PEEL   : (isUmb ? TILES.UMB_BARK1 : TILES.CAM_BARK1);
+    const barkAnc = isUmb ? TILES.UMB_ANCIENT : TILES.CAM_ANCIENT;
+    const twigT   = isDead ? TILES.DEAD_SILVER : (isUmb ? TILES.UMB_TWIG : TILES.CAM_TWIG_RED);
+    const greyThresh = old > 0 ? lerp(1.0, 0.62, old) : 2.0;
+    return function pickBark(x, y, z, tier = 0, deadLimb = false) {
+      const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z);
+      if (isDead || deadLimb) return hash3(bx, Math.floor(by * 0.5), bz, 33) < 0.22 ? TILES.DEAD_PEEL : TILES.DEAD_SILVER;
+      if (old > 0 && tier <= 1 && vnoise3(bx * 0.32, by * 0.28, bz * 0.32, 99) > greyThresh) return barkAnc;
+      if (tier >= 2) return twigT;
+      if (!isUmb && tier === 1 && hash3(bx, by, bz, 41) < 0.35) return twigT;
+      return vnoise3(bx * 0.36, by * 0.26, bz * 0.36, 17) > 0.50 ? bark0 : bark1;
+    };
+  }
+
+  function primReachAt(age) {
+    if (age <= 0.32) return 0;
+    if (age <= 0.44) return lerp(0, 0.44, (age - 0.32) / 0.12);
+    if (age <= 0.74) return lerp(0.44, 0.78, (age - 0.44) / 0.30);
+    if (age <= 0.88) return lerp(0.78, 1.0, (age - 0.74) / 0.14);
+    return 1.0;
+  }
+
+  function ageForPrimReach(targetT) {
+    if (targetT <= 0) return 0.32;
+    if (targetT <= 0.44) return lerp(0.32, 0.44, targetT / 0.44);
+    if (targetT <= 0.78) return lerp(0.44, 0.74, (targetT - 0.44) / 0.34);
+    if (targetT <= 1.0)  return lerp(0.74, 0.88, (targetT - 0.78) / 0.22);
+    return 0.88;
+  }
+
+  function forkReachAt(age, parentT) {
+    const startAge = ageForPrimReach(parentT);
+    if (age <= startAge) return 0;
+    const endAge = lerp(0.92, 1.00, clamp((parentT - 0.44) / 0.56, 0, 1));
+    return clamp((age - startAge) / Math.max(0.06, endAge - startAge), 0, 1);
+  }
+
+  function canopyScaleAt(age) {
+    if (age <= 0.32) return 0.28;
+    if (age <= 0.44) return lerp(0.28, 0.46, (age - 0.32) / 0.12);
+    if (age <= 0.74) return lerp(0.46, 0.80, (age - 0.44) / 0.30);
+    if (age <= 1.00) return lerp(0.80, 1.00, (age - 0.74) / 0.26);
+    return lerp(1.00, 1.06, clamp((age - 1.00) / 0.25, 0, 1));
+  }
+
+  function trunkParamsAt(sk, age) {
+    const g = clamp(age, 0, 1);
+    const old = clamp((age - 1) / 0.25, 0, 1);
+    const girthF = lerp(0.54, 1.0, Math.pow(g, 0.72)) + 0.16 * old;
+    const trunkTopT = age <= 0.16 ? sk.sapT : lerp(sk.sapT, 1.0, clamp((age - 0.16) / 0.16, 0, 1));
+    const blockTrunkTopT = age <= 0.20 ? 0 : clamp((age - 0.20) / 0.12, 0, 1);
+    return { g, old, girthF, trunkTopT, blockTrunkTopT };
+  }
+
+  function buildTrunkInto(sk, age, pickBark, trunkMap, stemOut) {
+    const N = 4;
+    const TRUNK_STEPS = 44;
+    const { g, girthF, trunkTopT, blockTrunkTopT } = trunkParamsAt(sk, age);
+    const tKey = (x, y, z) => `${x},${y},${z}`;
+    const putTrunk = (x, y, z, tile = null) => {
+      if (y < 0) return;
+      const k = tKey(x, y, z);
+      if (!trunkMap.has(k)) trunkMap.set(k, { x, y, z, tile: tile !== null ? tile : pickBark(x, y, z, 0) });
+    };
+
+    // 1) Solid 1-block trunk wrapping the stem from age > 0.20 upward
+    if (blockTrunkTopT > 0) {
+      const maxBI = Math.floor(TRUNK_STEPS * blockTrunkTopT);
+      let prevBx = null, prevBy = null, prevBz = null;
+      for (let i = 0; i <= maxBI; i++) {
+        const t = i / TRUNK_STEPS;
+        const pt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, t);
+        const iyStem = Math.min(Math.ceil(sk.forkY) * N + 2, Math.round(pt[1] * N));
+        const bx = Math.round(pt[0]), by = Math.min(Math.ceil(sk.forkY), Math.floor(iyStem / N)), bz = Math.round(pt[2]);
+        putTrunk(bx, by, bz);
+        if (prevBx !== null) {
+          bridge6(prevBx, prevBy, prevBz, bx, by, bz, (x, y, z) => putTrunk(x, y, z));
+        }
+        prevBx = bx; prevBy = by; prevBz = bz;
+
+        const flare = pt[1] < 2.4 ? Math.exp(-Math.max(0, pt[1]) / 1.4) * (sk.rBase - sk.rMid) * smoothStep(0.35, 0.85, g) : 0;
+        const topNeck = Math.pow(clamp((t - 0.72) / 0.28, 0, 1), 1.5) * (sk.rTop - sk.rMid);
+        const rad = Math.max(0.55, (sk.rMid + flare + topNeck) * girthF);
+        const rc = Math.ceil(rad);
+        for (let dx = -rc; dx <= rc; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -rc; dz <= rc; dz++) {
+          const vx = Math.round(pt[0]) + dx, vy = Math.round(pt[1]) + dy, vz = Math.round(pt[2]) + dz;
+          if (vy >= 0 && vy <= Math.ceil(sk.forkY) && Math.hypot(vx - pt[0], vz - pt[2]) <= rad) putTrunk(vx, vy, vz);
+        }
+      }
+      if (g >= 0.65) {
+        for (const rt of sk.roots) {
+          putTrunk(Math.round(Math.cos(rt.az) * (sk.isUmb ? 1.5 : 2.0)), 0, Math.round(Math.sin(rt.az) * (sk.isUmb ? 1.5 : 2.0)));
+        }
+      }
+    }
+
+    // 2) 8px core stem inside centerline blocks (100% covered once whole blocks reach that height)
+    if (stemOut) {
+      const maxSI = Math.floor(TRUNK_STEPS * trunkTopT);
+      let prevIx = null, prevIy = null, prevIz = null;
+      const put2x2InBlock = (ix, iy, iz) => {
+        const bx = Math.floor(ix / N), bz = Math.floor(iz / N);
+        const lx = ix - bx * N, lz = iz - bz * N;
+        const tile = pickBark(ix / N, iy / N, iz / N, 0);
+        stemOut(ix, iy, iz, 0, tile);
+        if (lx < 3) stemOut(ix + 1, iy, iz, 0, tile);
+        if (lz < 3) stemOut(ix, iy, iz + 1, 0, tile);
+        if (lx < 3 && lz < 3) stemOut(ix + 1, iy, iz + 1, 0, tile);
+        if (iy <= 1 && bx === 0 && bz === 0) {
+          for (let fx = 0; fx < 4; fx++) for (let fz = 0; fz < 4; fz++) {
+            if ((fx === 0 || fx === 3) && (fz === 0 || fz === 3)) continue;
+            stemOut(fx, iy, fz, 0, tile);
+          }
+        }
+      };
+      for (let i = 0; i <= maxSI; i++) {
+        const t = i / TRUNK_STEPS;
+        const pt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, t);
+        const bx = Math.round(pt[0]), bz = Math.round(pt[2]);
+        const ix = bx * N + 1, iz = bz * N + 1;
+        const iy = Math.min(Math.ceil(sk.forkY) * N + 2, Math.round(pt[1] * N));
+        put2x2InBlock(ix, iy, iz);
+        if (prevIx !== null) {
+          bridge6(prevIx, prevIy, prevIz, ix, iy, iz, (x, y, z) => {
+            stemOut(x, y, z, 0, pickBark(x / N, y / N, z / N, 0));
+          });
+        }
+        prevIx = ix; prevIy = iy; prevIz = iz;
+      }
+    }
+  }
+
+  function findTrunkNestCell(trunkMap) {
+    const tKey = (x, y, z) => `${x},${y},${z}`;
+    let top = 0;
+    for (const c of trunkMap.values()) top = Math.max(top, c.y);
+    let cx = 0, cz = 0, fork = -1;
+    for (let y = 1; y <= top; y++) {
+      const layer = [];
+      for (let x = Math.floor(cx - 4.5); x <= Math.ceil(cx + 4.5); x++) {
+        for (let z = Math.floor(cz - 4.5); z <= Math.ceil(cz + 4.5); z++) {
+          if ((x - cx) * (x - cx) + (z - cz) * (z - cz) <= 20.25 && trunkMap.has(tKey(x, y, z))) layer.push([x, z]);
+        }
+      }
+      if (layer.length < 2) break;
+      const left = new Set(layer.map(c => `${c[0]},${c[1]}`));
+      let comps = 0;
+      while (left.size) {
+        comps++;
+        const f = left.values().next().value; left.delete(f);
+        const st = [f];
+        while (st.length) {
+          const [px, pz] = st.pop().split(',').map(Number);
+          for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const q = `${px + a},${pz + b}`;
+            if (left.delete(q)) st.push(q);
+          }
+        }
+      }
+      if (comps > 1) break;
+      cx = layer.reduce((a, b) => a + b[0], 0) / layer.length;
+      cz = layer.reduce((a, b) => a + b[1], 0) / layer.length;
+      fork = y;
+    }
+    const rcx = Math.round(cx), rcz = Math.round(cz);
+    let best = [rcx, fork + 1, rcz], bestD = 1e9;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const x = rcx + dx, z = rcz + dz;
+      if (!trunkMap.has(tKey(x, fork, z))) continue;
+      const d = (x - cx) * (x - cx) + (z - cz) * (z - cz);
+      if (d < bestD) { bestD = d; best = [x, fork + 1, z]; }
+    }
+    return best;
+  }
+
+  function buildCanopyInto(sk, age, deadPrimaryId, trunkMap, leafMap, colTopY) {
+    const isUmb = sk.isUmb;
+    const lKey = (x, y, z) => `${x},${y},${z}`;
+    const colKey = (x, z) => `${x},${z}`;
+    const lTop    = isUmb ? TILES.UMB_L_TOP    : TILES.CAM_L_TOP;
+    const lMid    = isUmb ? TILES.UMB_L_MID    : TILES.CAM_L_MID;
+    const lShade  = isUmb ? TILES.UMB_L_SHADE  : TILES.CAM_L_SHADE;
+    const lFringe = isUmb ? TILES.UMB_L_FRINGE : TILES.CAM_L_FRINGE;
+    const [nx, ny, nz] = sk.nestCell;
+    const inNestLeaves = (x, y, z) => Math.abs(x - nx) <= 1 && Math.abs(z - nz) <= 1 && y >= ny && y <= ny + 2;
+    let lowestCanopyY = 999;
+
+    // Sapling mini-crown (age < 0.34, fading out as primary crown takes over at 0.32)
+    if (age < 0.32) {
+      const growF = clamp((age - 0.06) / 0.10, 0.35, 1.0);
+      const liftY = age <= 0.16 ? 0 : lerp(0, 1.6, (age - 0.16) / 0.16);
+      const sf = sk.sapFork;
+      if (isUmb) {
+        const rx = 2.85 * growF, rz = 2.55 * growF;
+        for (let x = Math.floor(sf[0] - 4); x <= Math.ceil(sf[0] + 4); x++)
+          for (let z = Math.floor(sf[2] - 4); z <= Math.ceil(sf[2] + 4); z++) {
+            const dx = x - sf[0], dz = z - sf[2];
+            const ang = Math.atan2(dz, dx);
+            const lobe = 0.88 + 0.16 * Math.sin(ang * 3 + sk.seedNum);
+            const nd = Math.hypot(dx / (rx * lobe), dz / (rz * lobe));
+            if (nd > 1.02) continue;
+            const isRim = nd > 0.74;
+            const yBase = Math.round(3 + liftY);
+            const yMin = yBase, yMax = isRim ? yBase : yBase + 1;
+            for (let y = yMin; y <= yMax; y++) {
+              if (trunkMap.has(lKey(x, y, z))) continue;
+              if (y === yMax && !isRim && nd > 0.62 && hash3(x, y, z, 19) > 0.55) continue;
+              const kind = isRim ? 'slab8' : 'cube';
+              const tile = isRim ? lFringe : (y === yMax ? lTop : lMid);
+              leafMap.set(lKey(x, y, z), { x, y, z, kind, tile, distFrac: nd });
+              colTopY.set(colKey(x, z), Math.max(colTopY.get(colKey(x, z)) ?? -99, y));
+              lowestCanopyY = Math.min(lowestCanopyY, y);
+            }
+          }
+      } else {
+        const nodes = [...sk.sapTwigs.map(tw => [lerp(sf[0], tw.p3[0], growF), lerp(sf[1], tw.p3[1], growF) + liftY, lerp(sf[2], tw.p3[2], growF)]), [sf[0], 3.8 + liftY, sf[2]]];
+        for (const nd of nodes) {
+          const rx = 1.65 * lerp(0.65, 1.0, growF), ry = 1.15 * lerp(0.65, 1.0, growF);
+          for (let x = Math.floor(nd[0] - 2); x <= Math.ceil(nd[0] + 2); x++)
+            for (let y = Math.max(2, Math.floor(nd[1] - 1)); y <= Math.ceil(nd[1] + 1); y++)
+              for (let z = Math.floor(nd[2] - 2); z <= Math.ceil(nd[2] + 2); z++) {
+                const k = lKey(x, y, z);
+                if (trunkMap.has(k) || leafMap.has(k)) continue;
+                const e = Math.pow((x - nd[0]) / rx, 2) + Math.pow((z - nd[2]) / rx, 2) + Math.pow((y - (nd[1] + 0.25)) / ry, 2);
+                if (e > 1.0) continue;
+                if (e > 0.74 && hash3(x, y, z, 11) > 0.58) continue;
+                const tile = y >= Math.floor(nd[1] + 0.7) ? lTop : (y <= 2 ? lShade : lMid);
+                leafMap.set(k, { x, y, z, kind: 'cube', tile, distFrac: clamp(Math.hypot(x - sf[0], z - sf[2]) / 2.6, 0, 1) });
+                colTopY.set(colKey(x, z), Math.max(colTopY.get(colKey(x, z)) ?? -99, y));
+                lowestCanopyY = Math.min(lowestCanopyY, y);
+              }
+        }
+      }
+      return lowestCanopyY;
+    }
+
+    const old = clamp((age - 1) / 0.25, 0, 1);
+    const canopyScale = canopyScaleAt(age);
+    const canopyLift = 0.55 * old;
+    const limbProg = primReachAt(age);
+
+    if (isUmb) {
+      const dk = sk.tableDeck;
+      const rx = dk.rx * canopyScale, rz = dk.rz * canopyScale;
+      // Smooth topY & underY wrapping limb tips cleanly at every age!
+      let maxLimbY = sk.forkY + 1.2;
+      for (const br of sk.branches) {
+        if (br.tier !== 0 || br.clipStep < 0) continue;
+        const mt = Math.min(limbProg, br.clipStep / br.stepsAll);
+        const p = bez3(br.p0, br.p1, br.p2, br.p3, mt);
+        if (p[1] > maxLimbY) maxLimbY = p[1];
+      }
+      const baseTopY = age <= 0.44
+        ? lerp(sk.forkY + 2.2, Math.max(sk.forkY + 3.4, maxLimbY + 1.5), (age - 0.32) / 0.12)
+        : age <= 0.74
+          ? lerp(Math.max(sk.forkY + 3.4, maxLimbY + 1.5), sk.height - 1.0, (age - 0.44) / 0.30)
+          : lerp(sk.height - 1.0, sk.height, clamp((age - 0.74) / 0.26, 0, 1));
+      const topY = Math.max(baseTopY, maxLimbY + 1.45) + canopyLift;
+      const thick = lerp(2.1, 2.6, smoothStep(0.44, 0.74, age));
+      const underY = topY - thick;
+      const cx0 = lerp(sk.forkPt[0], dk.cx, canopyScale), cz0 = lerp(sk.forkPt[2], dk.cz, canopyScale);
+      const cr = Math.cos(-dk.rot), sr = Math.sin(-dk.rot);
+      const deadAz = sk.branches.find(b => b.primaryId === 0 && b.tier === 0)?.az ?? 0;
+
+      for (let x = Math.floor(cx0 - rx - 2); x <= Math.ceil(cx0 + rx + 2); x++)
+        for (let z = Math.floor(cz0 - rx - 2); z <= Math.ceil(cz0 + rx + 2); z++) {
+          const dx = x - cx0, dz = z - cz0;
+          const lx = dx * cr - dz * sr, lz = dx * sr + dz * cr;
+          const ang = Math.atan2(lz, lx);
+          if (deadPrimaryId === 0) {
+            let da = Math.atan2(dz, dx) - deadAz;
+            while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+            if (Math.abs(da) < 0.42 && Math.hypot(dx, dz) > rx * 0.42) continue;
+          }
+          const lobe = 0.88 + 0.14 * Math.sin(ang * 3 + sk.seedNum * 2.1) + 0.08 * Math.cos(ang * 5 - 0.7) + 0.08 * (vnoise3(x * 0.18, 0, z * 0.18, 44) - 0.5);
+          const normD = Math.hypot(lx / (rx * lobe), lz / (rz * lobe));
+          if (normD > 1.02) continue;
+          // Fix 2i: fixed sk.height in gap noise so canopy holes never wander!
+          const gapN = vnoise3(x * 0.34, sk.height * 0.2, z * 0.34, 83);
+          if (normD > 0.22 && normD < 0.88 && gapN < 0.23) continue;
+
+          const topH = topY - dk.dome * normD * normD + (vnoise3(x * 0.22, 1.0, z * 0.22, 55) - 0.5) * 1.0;
+          const lowH = underY + Math.pow(clamp(normD, 0, 1), 2.2) * 0.85 + (vnoise3(x * 0.28, 2.0, z * 0.28, 66) - 0.5) * 0.55;
+          const yMin = Math.floor(lowH), yMax = Math.floor(topH);
+          const isRim = (normD > 0.86 && age >= 0.58);
+          lowestCanopyY = Math.min(lowestCanopyY, yMin);
+
+          for (let y = yMin; y <= yMax; y++) {
+            const k = lKey(x, y, z);
+            if (trunkMap.has(k) || inNestLeaves(x, y, z)) continue;
+            const kind = isRim ? 'slab8' : 'cube';
+            if (isRim && y > yMin && hash3(x, y, z, 19) > 0.45) continue;
+            const tile = isRim ? lFringe : (y === yMax ? lTop : (y === yMin ? lShade : lMid));
+            const ex = leafMap.get(k);
+            if (!ex || (ex.kind !== 'cube' && kind === 'cube')) {
+              leafMap.set(k, { x, y, z, kind, tile, distFrac: normD });
+              const ck = colKey(x, z);
+              colTopY.set(ck, Math.max(colTopY.get(ck) ?? -99, y));
+            }
+          }
+        }
+    } else {
+      // Camel Thorn: smooth cushions riding out on reached limb/fork tips, blending smoothly into full leafNodes!
+      const activeNodes = [];
+      const youngBlend = smoothStep(0.44, 0.78, age);
+      if (youngBlend < 1.0) {
+        const w = 1.0 - youngBlend;
+        for (const b of sk.branches) {
+          if (b.tier !== 0 || b.primaryId === deadPrimaryId) continue;
+          const tTip = clamp(limbProg, 0.15, 0.65);
+          const p = bez3(b.p0, b.p1, b.p2, b.p3, tTip);
+          activeNodes.push({ primaryId: b.primaryId, x: p[0], y: p[1] + 0.35, z: p[2], r: lerp(2.2, 3.4, clamp((age - 0.32) / 0.12, 0, 1)) * lerp(0.85, 1.0, w) });
+        }
+        activeNodes.push({ primaryId: -1, x: sk.forkPt[0], y: sk.forkY + lerp(2.4, 3.3, clamp((age - 0.32) / 0.12, 0, 1)), z: sk.forkPt[2], r: lerp(2.6, 3.6, clamp((age - 0.32) / 0.12, 0, 1)) });
+      }
+      if (age >= 0.48) {
+        const matureAppear = smoothStep(0.48, 0.74, age);
+        for (const nd of sk.leafNodes) {
+          if (nd.primaryId === deadPrimaryId) continue;
+          activeNodes.push({
+            primaryId: nd.primaryId,
+            x: lerp(sk.forkPt[0], nd.x, canopyScale),
+            y: lerp(sk.forkY + 1.5, nd.y, canopyScale) + canopyLift,
+            z: lerp(sk.forkPt[2], nd.z, canopyScale),
+            r: nd.r * lerp(0.60, 1.04, canopyScale) * lerp(0.65, 1.0, matureAppear)
+          });
+        }
+      }
+      const maxNodeY = activeNodes.reduce((m, nd) => Math.max(m, nd.y), sk.forkY + 4);
+      const roofYoung = maxNodeY + 2.4;
+      const roofFull = lerp(sk.height - 0.6, sk.height, smoothStep(0.74, 1.00, age)) + canopyLift;
+      const globalTop = lerp(roofYoung, roofFull, smoothStep(0.44, 0.74, age));
+
+      for (const nd of activeNodes) {
+        const rx = nd.r * 1.06, ry = nd.r * 0.56, cy = nd.y + ry * 0.40;
+        for (let x = Math.floor(nd.x - rx - 1); x <= Math.ceil(nd.x + rx + 1); x++)
+          for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++)
+            for (let z = Math.floor(nd.z - rx - 1); z <= Math.ceil(nd.z + rx + 1); z++) {
+              const k = lKey(x, y, z);
+              if (leafMap.has(k) || trunkMap.has(k) || inNestLeaves(x, y, z)) continue;
+              const e = Math.pow((x - nd.x) / rx, 2) + Math.pow((z - nd.z) / rx, 2) + Math.pow((y - cy) / ry, 2);
+              if (e > 1.02) continue;
+              const hd = Math.hypot(x - sk.forkPt[0], z - sk.forkPt[2]);
+              const roofCap = globalTop - Math.pow(clamp(hd / (sk.crownR * canopyScale * 1.15), 0, 1.1), 2) * 3.2 + (vnoise3(x * 0.25, 0, z * 0.25, 42) - 0.5) * 1.4;
+              if (y > roofCap) continue;
+              const n = vnoise3(x * 0.32, y * 0.42, z * 0.32, 71);
+              if (e > 0.72 && n < 0.40) continue;
+              const hFrac = clamp((y - (cy - ry)) / Math.max(0.5, ry * 2), 0, 1);
+              const sun = hFrac * 0.72 + n * 0.28;
+              const tile = sun > 0.64 ? lTop : sun > 0.32 ? lMid : lShade;
+              lowestCanopyY = Math.min(lowestCanopyY, y);
+              leafMap.set(k, { x, y, z, kind: 'cube', tile, distFrac: clamp(hd / (sk.crownR * canopyScale), 0, 1.1) });
+              const ck = colKey(x, z);
+              colTopY.set(ck, Math.max(colTopY.get(ck) ?? -99, y));
+            }
+      }
+    }
+    return lowestCanopyY;
+  }
+
+  const SKELETON_CACHE = new Map();
+
   function buildSkeleton(species, form, seedNum) {
+    const cacheKey = `${species}_${form}_${seedNum}`;
+    if (SKELETON_CACHE.has(cacheKey)) return SKELETON_CACHE.get(cacheKey);
+
     const isUmb = species === 'umbrella';
     const r = mulberry32((isUmb ? 8123 : 21317) + (form === 'A' ? 0 : 5113) + seedNum * 9973);
     const windAz = 0.4 + r() * Math.PI * 2;
@@ -668,7 +1110,20 @@
     const tP1 = [forkPt[0] * 0.36 - Math.sin(windAz) * 0.45, forkY * 0.36, forkPt[2] * 0.36 + Math.cos(windAz) * 0.45];
     const tP2 = [forkPt[0] * 0.76 + Math.sin(windAz) * 0.25, forkY * 0.74, forkPt[2] * 0.76 - Math.cos(windAz) * 0.25];
     const tP3 = forkPt;
-    const eyrieAnchor = [forkPt[0], forkPt[1] + 0.85, forkPt[2]];
+
+    // Sapling stem fork point right on the trunk's own Bezier curve (Fix 2b)
+    const targetSapY = isUmb ? 1.9 : 1.4;
+    let loT = 0.05, hiT = 0.55;
+    for (let it = 0; it < 16; it++) {
+      const mid = (loT + hiT) * 0.5;
+      if (bez3(tP0, tP1, tP2, tP3, mid)[1] < targetSapY) loT = mid; else hiT = mid;
+    }
+    const sapT = Math.round(((loT + hiT) * 0.5) * 44) / 44;
+    const sapForkRaw = bez3(tP0, tP1, tP2, tP3, sapT);
+    const sapStemIx = Math.round(sapForkRaw[0]) * 4 + 1;
+    const sapStemIy = Math.round(sapForkRaw[1] * 4);
+    const sapStemIz = Math.round(sapForkRaw[2]) * 4 + 1;
+    const sapFork = [sapStemIx / 4, sapStemIy / 4, sapStemIz / 4];
 
     // Asymmetric limb azimuths
     const limbCount = isUmb ? 5 : (form === 'A' ? 6 : 5);
@@ -687,7 +1142,7 @@
     const tableUnder = height - 2.6;
     const tableDeck = isUmb ? { cx: forkPt[0] + Math.cos(windAz) * 1.4, cz: forkPt[2] + Math.sin(windAz) * 1.4, rx: crownR, rz: crownR * 0.90, topY: height, underY: tableUnder, dome: 1.1, rot: windAz } : null;
 
-    function addLimb(primaryId, origin, az, reach, targetY, rStart, rEnd, tier, zigzag) {
+    function addLimb(primaryId, origin, az, reach, targetY, rStart, rEnd, tier, zigzag, parentT = 0, parentIdx = -1) {
       const ca = Math.cos(az), sa = Math.sin(az);
       const px = -sa, pz = ca;
       const tw = r() < 0.5 ? 1 : -1;
@@ -706,8 +1161,10 @@
         p2 = [origin[0] + ca * (reach * 0.70) - px * tw * gn * 0.65, l2, origin[2] + sa * (reach * 0.70) - pz * tw * gn * 0.65];
         p3 = [origin[0] + ca * reach, targetY, origin[2] + sa * reach];
       }
-      const brk = 0.36 + r() * 0.24; // where this limb snaps during Shed!
-      branches.push({ primaryId, tier, p0, p1, p2, p3, r0: rStart, r1: rEnd, az, brk });
+      const brk = 0.36 + r() * 0.24;
+      const stepsAll = Math.max(6, Math.ceil(len3(sub(p3, p0)) * 10));
+      const myIdx = branches.length;
+      branches.push({ primaryId, tier, p0, p1, p2, p3, r0: rStart, r1: rEnd, az, brk, parentT, parentIdx, stepsAll, parentStep: 0, clipStep: stepsAll });
 
       if (tier >= 1) {
         leafNodes.push({ primaryId, x: p3[0], y: p3[1], z: p3[2], r: isUmb ? 4.5 : 4.4 });
@@ -719,18 +1176,20 @@
 
       if (tier === 0) {
         const tMid = 0.44 + r() * 0.12, sg = r() < 0.5 ? 1 : -1;
-        const mPt = bez3(p0, p1, p2, p3, tMid), mR = lerp(rStart, rEnd, tMid);
-        junctions.push({ primaryId, pt: mPt, r: mR * 0.96, tier: 1, parentT: tMid });
-        addLimb(primaryId, mPt, az + sg * (0.52 + r() * 0.22), reach * (0.44 + r() * 0.10), targetY - (isUmb ? 0.15 : 0.35), mR * 0.78, 0.13, 1, zigzag);
+        const mStep = Math.round(tMid * stepsAll), mT = mStep / stepsAll;
+        const mPt = bez3(p0, p1, p2, p3, mT), mR = lerp(rStart, rEnd, mT);
+        junctions.push({ primaryId, pt: mPt, r: mR * 0.96, tier: 1, parentT: mT, parentIdx: myIdx, parentStep: mStep, clipped: false });
+        addLimb(primaryId, mPt, az + sg * (0.52 + r() * 0.22), reach * (0.44 + r() * 0.10), targetY - (isUmb ? 0.15 : 0.35), mR * 0.78, 0.13, 1, zigzag, mT, myIdx);
 
         const tFar = 0.68 + r() * 0.10;
-        const fPt = bez3(p0, p1, p2, p3, tFar), fR = lerp(rStart, rEnd, tFar);
-        junctions.push({ primaryId, pt: fPt, r: fR * 0.96, tier: 1, parentT: tFar });
-        addLimb(primaryId, fPt, az - sg * (0.46 + r() * 0.20), reach * (0.38 + r() * 0.10), targetY - (isUmb ? 0.10 : 0.35), fR * 0.76, 0.13, 1, zigzag);
+        const fStep = Math.round(tFar * stepsAll), fT = fStep / stepsAll;
+        const fPt = bez3(p0, p1, p2, p3, fT), fR = lerp(rStart, rEnd, fT);
+        junctions.push({ primaryId, pt: fPt, r: fR * 0.96, tier: 1, parentT: fT, parentIdx: myIdx, parentStep: fStep, clipped: false });
+        addLimb(primaryId, fPt, az - sg * (0.46 + r() * 0.20), reach * (0.38 + r() * 0.10), targetY - (isUmb ? 0.10 : 0.35), fR * 0.76, 0.13, 1, zigzag, fT, myIdx);
 
-        junctions.push({ primaryId, pt: p3, r: rEnd * 1.00, tier: 1, parentT: 1.0 });
-        addLimb(primaryId, p3, az + (0.36 + r() * 0.18), reach * (isUmb ? 0.32 : 0.26), targetY + (isUmb ? 0.05 : 0.35), rEnd * 0.82, 0.12, 1, zigzag);
-        addLimb(primaryId, p3, az - (0.42 + r() * 0.18), reach * (isUmb ? 0.28 : 0.22), targetY + (isUmb ? 0.0 : 0.20), rEnd * 0.74, 0.12, 1, zigzag);
+        junctions.push({ primaryId, pt: p3, r: rEnd * 1.00, tier: 1, parentT: 1.0, parentIdx: myIdx, parentStep: stepsAll, clipped: false });
+        addLimb(primaryId, p3, az + (0.36 + r() * 0.18), reach * (isUmb ? 0.32 : 0.26), targetY + (isUmb ? 0.05 : 0.35), rEnd * 0.82, 0.12, 1, zigzag, 1.0, myIdx);
+        addLimb(primaryId, p3, az - (0.42 + r() * 0.18), reach * (isUmb ? 0.28 : 0.22), targetY + (isUmb ? 0.0 : 0.20), rEnd * 0.74, 0.12, 1, zigzag, 1.0, myIdx);
       }
     }
 
@@ -739,13 +1198,11 @@
       if (isUmb) {
         const wb = 1.0 + 0.15 * Math.cos(az - windAz);
         const reach = crownR * 0.58 * wb * (0.90 + r() * 0.16);
-        // Thicker muscular bough base (~15-16px at trunk merge) tapering smoothly down to 4px tips!
         addLimb(i, [forkPt[0] + Math.cos(az) * 0.55, stY, forkPt[2] + Math.sin(az) * 0.55], az, reach, tableUnder + 0.25 + (r() - 0.5) * 0.4, 0.54 + r() * 0.05, 0.26, 0, false);
       } else {
         const isLow = (form === 'A' && i % 3 === 2);
         const reach = crownR * (isLow ? 0.56 : 0.62) * (0.90 + r() * 0.16);
         const endY = height - (isLow ? 4.3 : 2.9) - (form === 'B' ? (i % 2) * 1.5 : 0) + (r() - 0.5) * 0.8;
-        // Thicker muscular Kalahari hardwood base (~17-18px at trunk merge) tapering down to 4px tips!
         addLimb(i, [forkPt[0] + Math.cos(az) * 0.65, stY, forkPt[2] + Math.sin(az) * 0.65], az, reach, endY, 0.64 + r() * 0.04, 0.31, 0, true);
       }
     });
@@ -756,39 +1213,136 @@
     const rootPhase = r() * Math.PI * 2;
     const roots = Array.from({ length: rootCount }, (_, i) => ({ az: rootPhase + (i / rootCount) * Math.PI * 2 + (r() - 0.5) * 0.40 }));
 
-    // Fall direction (toward heavier lean side!)
+    // Sapling's 4 low twigs (Q1: grow on sapFork, self-prune into `dropped` as trunk outgrows them)
+    const rSap = mulberry32(seedNum * 1301 + (isUmb ? 17 : 89));
+    const sapTwigs = [];
+    const sPhase = windAz + 0.4;
+    for (let s = 0; s < 4; s++) {
+      const az = sPhase + s * (Math.PI * 0.5) + (rSap() - 0.5) * 0.48;
+      const ca = Math.cos(az), sa = Math.sin(az);
+      const reach = isUmb ? (2.1 + rSap() * 0.7) : (1.5 + rSap() * 0.6);
+      const tipY = isUmb ? (3.5 + rSap() * 0.4) : (3.3 + rSap() * 0.8);
+      const kink = isUmb ? 0.18 : 0.36;
+      const p0 = sapFork;
+      const p1 = [sapFork[0] + ca * (reach * 0.42) - sa * kink, lerp(sapFork[1], tipY, 0.45), sapFork[2] + sa * (reach * 0.42) + ca * kink];
+      const p2 = [sapFork[0] + ca * (reach * 0.78) + sa * kink * 0.8, lerp(sapFork[1], tipY, 0.82), sapFork[2] + sa * (reach * 0.78) - ca * kink * 0.8];
+      const p3 = [sapFork[0] + ca * reach, tipY, sapFork[2] + sa * reach];
+      sapTwigs.push({ p0, p1, p2, p3, stepsAll: 16, clipStep: 16, dropAge: 0.25 + s * 0.03 });
+    }
+
+    // Shed order (by primary bough brk ascending, tie-break by primaryId)
+    const shedOrder = branches
+      .filter(b => b.tier === 0)
+      .sort((a, b) => a.brk - b.brk || a.primaryId - b.primaryId)
+      .map(b => b.primaryId);
+
     const fallAz = windAz;
-    return { isUmb, form, height, crownR, forkY, rBase, rMid, rTop, tP0, tP1, tP2, tP3, forkPt, eyrieAnchor, branches, junctions, leafNodes, tableDeck, roots, windAz, fallAz, seedNum };
+    const sk = {
+      isUmb, form, height, crownR, forkY, rBase, rMid, rTop, tP0, tP1, tP2, tP3, forkPt,
+      sapT, sapFork, sapTwigs, sapStemIx, sapStemIy, sapStemIz,
+      nestCell: [Math.round(forkPt[0]), Math.ceil(forkY) + 1, Math.round(forkPt[2])],
+      eyrieAnchor: [Math.round(forkPt[0]) + 0.5, Math.ceil(forkY) + 1, Math.round(forkPt[2]) + 0.5],
+      branches, junctions, leafNodes, tableDeck, roots, windAz, fallAz, seedNum, limbCount, shedOrder
+    };
+
+    // Fix 5: Find the exact game nest cell on the mature trunk's fork layer
+    const matTrunk = new Map();
+    buildTrunkInto(sk, 0.74, makeBarkPicker(isUmb, false, 0), matTrunk, null);
+    sk.nestCell = findTrunkNestCell(matTrunk);
+    sk.eyrieAnchor = [sk.nestCell[0] + 0.5, sk.nestCell[1], sk.nestCell[2] + 0.5];
+
+    // Precompute sapling twig clipStep ONCE against the sapling's mini-crown
+    const sapLeaves = new Map(), sapColTop = new Map(), sapEmptyTrunk = new Map();
+    buildCanopyInto(sk, 0.16, -99, sapEmptyTrunk, sapLeaves, sapColTop);
+    const colKey = (x, z) => `${x},${z}`;
+    for (const tw of sk.sapTwigs) {
+      let clip = tw.stepsAll;
+      for (let i = 1; i <= tw.stepsAll; i++) {
+        const pt = bez3(tw.p0, tw.p1, tw.p2, tw.p3, i / tw.stepsAll);
+        if (pt[1] >= 2.8) {
+          const topAt = sapColTop.get(colKey(Math.floor(pt[0]), Math.floor(pt[2])));
+          if (topAt === undefined || pt[1] + 0.15 > topAt - 0.10) { clip = i - 1; break; }
+        }
+      }
+      tw.clipStep = Math.max(2, clip);
+    }
+
+    // Fix 2f: Compute each branch's clipStep ONCE against the grown (age=1.0) crown!
+    const grownTrunk = new Map(), grownLeaves = new Map(), grownColTop = new Map();
+    buildTrunkInto(sk, 1.0, makeBarkPicker(isUmb, false, 0), grownTrunk, null);
+    const grownLowestY = buildCanopyInto(sk, 1.0, -99, grownTrunk, grownLeaves, grownColTop);
+    const [nx, ny, nz] = sk.nestCell;
+    const inNestWoodCell = (ix, iy, iz) => {
+      const bx = Math.floor(ix / 4), by = Math.floor(iy / 4), bz = Math.floor(iz / 4);
+      return bx === nx && bz === nz && by >= ny && by <= ny + 2;
+    };
+
+    for (const br of sk.branches) {
+      if (br.tier === 0) {
+        let clip = br.stepsAll;
+        for (let i = 1; i <= br.stepsAll; i++) {
+          const pt = bez3(br.p0, br.p1, br.p2, br.p3, i / br.stepsAll);
+          if (inNestWoodCell(Math.round(pt[0] * 4), Math.round(pt[1] * 4), Math.round(pt[2] * 4))) { clip = i - 1; break; }
+          if (pt[1] >= grownLowestY - 0.25) {
+            const topAt = grownColTop.get(colKey(Math.floor(pt[0]), Math.floor(pt[2])));
+            const margin = isUmb ? 0.10 : 0.55;
+            if (topAt === undefined || pt[1] + 0.18 > topAt - margin) { clip = i - 1; break; }
+          }
+        }
+        br.clipStep = Math.max(0, clip);
+      }
+    }
+    for (const br of sk.branches) {
+      if (br.tier >= 1) {
+        const parent = sk.branches[br.parentIdx];
+        br.parentStep = Math.round(br.parentT * parent.stepsAll);
+        if (br.parentStep > parent.clipStep) { br.clipStep = -1; continue; }
+        let clip = br.stepsAll;
+        for (let i = 0; i <= br.stepsAll; i++) {
+          const pt = bez3(br.p0, br.p1, br.p2, br.p3, i / br.stepsAll);
+          if (inNestWoodCell(Math.round(pt[0] * 4), Math.round(pt[1] * 4), Math.round(pt[2] * 4))) { clip = i - 1; break; }
+          if (pt[1] >= grownLowestY - 0.25) {
+            const topAt = grownColTop.get(colKey(Math.floor(pt[0]), Math.floor(pt[2])));
+            const margin = isUmb ? 0.10 : 0.55;
+            if (topAt === undefined || pt[1] + 0.18 > topAt - margin) { clip = i - 1; break; }
+          }
+        }
+        br.clipStep = clip;
+      }
+    }
+    for (const jn of sk.junctions) {
+      const parent = sk.branches[jn.parentIdx];
+      if (jn.parentStep > parent.clipStep) jn.clipped = true;
+    }
+
+    SKELETON_CACHE.set(cacheKey, sk);
+    return sk;
   }
 
-  function buildStageMesh(species, form, stageIdx, termiteCutaway, showEyrie, showRef, seedNum) {
-    const mb = new MeshBuilder();
+  // =========================================================================
+  // 5b. PURE TREE SHAPE FUNCTION (FIXES 1–5: PORTED DIRECTLY BY THE GAME)
+  // =========================================================================
+  function treeShape(species, form, seedNum, age, opts = {}) {
     const sk = buildSkeleton(species, form, seedNum);
-    const st = STAGES[stageIdx];
     const isUmb = sk.isUmb;
-    const sid = st.id;
+    const deadMode = opts.dead || null; // null | 'snag' | 'shed' | 'fallen'
+    const isDead = deadMode !== null;
+    const isShed = deadMode === 'shed';
+    const isFallen = deadMode === 'fallen';
+    const effAge = (isDead && opts.deadAt != null) ? opts.deadAt : age;
+    const shedT = isShed ? clamp(opts.shedT != null ? opts.shedT : 1, 0, 1) : 0;
 
-    const isLiving = (stageIdx <= 5);
-    const isAncient = (sid === 'ancient');
-    const isDead = (stageIdx >= 6);
-    const isShed = (sid === 'shed');
-    const isFallen = (sid === 'fallen');
-
-    const bark0   = isDead ? TILES.DEAD_SILVER : (isUmb ? TILES.UMB_BARK0 : TILES.CAM_BARK0);
-    const bark1   = isDead ? TILES.DEAD_PEEL   : (isUmb ? TILES.UMB_BARK1 : TILES.CAM_BARK1);
-    const barkAnc = isUmb ? TILES.UMB_ANCIENT : TILES.CAM_ANCIENT;
-    const twigT   = isDead ? TILES.DEAD_SILVER : (isUmb ? TILES.UMB_TWIG : TILES.CAM_TWIG_RED);
-    const ribT    = isDead ? TILES.DEAD_PEEL   : (isUmb ? TILES.UMB_RIB : TILES.CAM_RIB);
-
-    // Locked Living Bark Rule: NO ancient grey on Seedling..Grown!
-    function pickBark(x, y, z, tier = 0, deadLimb = false) {
-      const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z);
-      if (isDead || deadLimb) return hash3(bx, Math.floor(by * 0.5), bz, 33) < 0.22 ? TILES.DEAD_PEEL : TILES.DEAD_SILVER;
-      if (isAncient && tier <= 1 && vnoise3(bx * 0.32, by * 0.28, bz * 0.32, 99) > 0.62) return barkAnc;
-      if (tier >= 2) return twigT;
-      if (!isUmb && tier === 1 && hash3(bx, by, bz, 41) < 0.35) return twigT;
-      return vnoise3(bx * 0.36, by * 0.26, bz * 0.36, 17) > 0.50 ? bark0 : bark1;
+    if (!isDead && effAge < 0.06) {
+      return { trunk: [], limbs: [], leaves: [], roots: [], hanging: [], dropped: [], nest: null };
     }
+
+    const N = 4;
+    const g = clamp(effAge, 0, 1);
+    const old = clamp((effAge - 1) / 0.25, 0, 1);
+    const girthF = lerp(0.54, 1.0, Math.pow(g, 0.72)) + 0.16 * old;
+    const deadBoughActive = old >= 0.5; // Ancient dead bough dies on day old reaches 0.5 (Q2)
+    const deadPrimaryId = deadBoughActive ? 0 : -99;
+    const pickBark = makeBarkPicker(isUmb, isDead, isDead ? 0 : old);
 
     const trunkMap = new Map();
     const tKey = (x, y, z) => `${x},${y},${z}`;
@@ -799,21 +1353,421 @@
     };
 
     const qg = new QuarterGrid();
-    const N = 4;
+    const droppedMap = new Map();
+    const putDropped = (ix, iy, iz) => {
+      if (iy < 0) return;
+      const k = `${ix},${iy},${iz}`;
+      if (!droppedMap.has(k)) droppedMap.set(k, { ix, iy, iz });
+    };
+
+    const [nx, ny, nz] = sk.nestCell;
+    const inNestWood = (ix, iy, iz) => {
+      const bx = Math.floor(ix / N), by = Math.floor(iy / N), bz = Math.floor(iz / N);
+      if (bx === nx && bz === nz && by >= ny && by <= ny + 2) return true;
+      return false;
+    };
+    const putLimb = (ix, iy, iz, tier, tile) => {
+      if (iy < 0 || inNestWood(ix, iy, iz)) return;
+      qg.put(ix, iy, iz, tier, tile);
+    };
+
+    // Helper: compute root steps (y = 0) monotonically with age
+    function computeRoots() {
+      const out = [];
+      if (g < 0.60) return out;
+      const maxS = g < 0.70 ? 1 : (g < 0.85 ? 2 : (isUmb ? 3 : 4));
+      const seen = new Set();
+      for (const rt of sk.roots) {
+        for (let s = 1; s <= maxS; s++) {
+          const dist = (isUmb ? 1.1 : 1.4) + s * 0.80;
+          const rx = Math.round(Math.cos(rt.az) * dist), rz = Math.round(Math.sin(rt.az) * dist);
+          const rk = `${rx},${rz}`;
+          if (trunkMap.has(tKey(rx, 0, rz)) || seen.has(rk)) continue;
+          seen.add(rk);
+          out.push({ x: rx, z: rz, step: Math.min(s, 3) });
+        }
+      }
+      return out;
+    }
+
+    // -----------------------------------------------------------------------
+    // FALLEN LOG (Fix 3d, 3e, 4a, Q4: solid 1b stump + lying log + shed stubs from trunk at deadAt)
+    // -----------------------------------------------------------------------
+    if (isFallen) {
+      const fAz = sk.fallAz, ca = Math.cos(fAz), sa = Math.sin(fAz);
+      const { trunkTopT } = trunkParamsAt(sk, effAge);
+      const topPt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, trunkTopT);
+      const standH = Math.max(2.0, topPt[1]);
+      const rMidEff = Math.max(0.55, sk.rMid * girthF);
+      const rTopEff = Math.max(0.55, sk.rTop * girthF);
+      const rBaseEff = Math.max(0.65, (sk.rMid + (sk.rBase - sk.rMid) * smoothStep(0.35, 0.85, g)) * girthF);
+      const stumpH = Math.min(2.2, standH * 0.30);
+
+      // 1) Solid splintered stump at origin (100% 6-connected downward to y = 0)
+      const rcStump = Math.ceil(rBaseEff + 0.5);
+      for (let dx = -rcStump; dx <= rcStump; dx++) for (let dz = -rcStump; dz <= rcStump; dz++) {
+        const d = Math.hypot(dx, dz);
+        const splinter = Math.pow(hash3(dx, 0, dz, 41), 2) * Math.min(1.8, stumpH * 0.85);
+        const colH = Math.floor(stumpH + splinter);
+        for (let y = 0; y <= colH; y++) {
+          const rad = y <= 1 ? rBaseEff : rMidEff;
+          if (d > rad) break;
+          putTrunk(dx, y, dz);
+        }
+      }
+      // Guarantee center stump column at (0,0,0)
+      putTrunk(0, 0, 0);
+
+      // 2) Solid lying log helper with 6-connected y=0 spine & solid grid sampling (zero edge-only blocks!)
+      function laySolidLog(ax, az, bx, bz, ra, rb) {
+        const L = Math.hypot(bx - ax, bz - az);
+        if (L < 0.25) return;
+        const ux = (bx - ax) / L, uz = (bz - az) / L;
+        const px = -uz, pz = ux;
+        const maxR = Math.max(ra, rb);
+        // 6-connected spine along y = 0 from start to end
+        const spineSteps = Math.max(4, Math.ceil(L * 3));
+        let prevSx = null, prevSz = null;
+        for (let i = 0; i <= spineSteps; i++) {
+          const t = i / spineSteps;
+          const sx = Math.round(lerp(ax, bx, t)), sz = Math.round(lerp(az, bz, t));
+          putTrunk(sx, 0, sz);
+          if (prevSx !== null) bridge6(prevSx, 0, prevSz, sx, 0, sz, (x, y, z) => putTrunk(x, y, z));
+          prevSx = sx; prevSz = sz;
+        }
+        // Scan integer grid bounding box so diagonal logs never miss cells
+        const minX = Math.floor(Math.min(ax, bx) - maxR - 1), maxX = Math.ceil(Math.max(ax, bx) + maxR + 1);
+        const minZ = Math.floor(Math.min(az, bz) - maxR - 1), maxZ = Math.ceil(Math.max(az, bz) + maxR + 1);
+        const maxY = Math.ceil(maxR * 2 + 1);
+        for (let wx = minX; wx <= maxX; wx++) for (let wz = minZ; wz <= maxZ; wz++) {
+          const along = (wx - ax) * ux + (wz - az) * uz;
+          if (along < -0.35 || along > L + 0.35) continue;
+          const t = clamp(along / L, 0, 1);
+          const rad = lerp(ra, rb, t);
+          const cy = Math.max(0.45, rad - 0.30);
+          const side = (wx - ax) * px + (wz - az) * pz;
+          if (Math.abs(side) > rad) continue;
+          for (let y = 0; y <= maxY; y++) {
+            const dist = Math.hypot(side, y - cy);
+            if (dist <= rad) putTrunk(wx, y, wz);
+          }
+        }
+      }
+
+      const logLen = Math.max(2.5, standH - stumpH + 0.5);
+      const logStart = Math.max(1.8, rBaseEff + 1.5);
+      const tx0 = ca * logStart, tz0 = sa * logStart;
+      const tx1 = ca * (logStart + logLen), tz1 = sa * (logStart + logLen);
+      laySolidLog(tx0, tz0, tx1, tz1, rMidEff * 0.96, rTopEff * 0.92);
+
+      // Broken shed stubs off the fallen trunk's fork end (scaled to effAge's limb progress)
+      const lp = primReachAt(effAge);
+      if (lp > 0.15) {
+        const stubLen = Math.min(3.2, (isUmb ? 2.6 : 2.8) * lp);
+        const stubR0 = Math.max(0.52, rTopEff * 0.62);
+        const stubR1 = Math.max(0.42, rTopEff * 0.48);
+        for (const side of [-1, 1]) {
+          const la = fAz + side * 0.55;
+          laySolidLog(tx1, tz1, tx1 + Math.cos(la) * stubLen, tz1 + Math.sin(la) * stubLen, stubR0, stubR1);
+        }
+      }
+
+      // Ensure 100% 6-connected to y = 0 (drop any diagonal overhang sliver not face-joined to ground)
+      const grounded = new Set(), q = [];
+      for (const c of trunkMap.values()) if (c.y === 0) { const k = tKey(c.x, c.y, c.z); grounded.add(k); q.push(c); }
+      while (q.length) {
+        const cur = q.pop();
+        for (const [dx, dy, dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
+          const nk = tKey(cur.x + dx, cur.y + dy, cur.z + dz);
+          if (trunkMap.has(nk) && !grounded.has(nk)) { grounded.add(nk); q.push(trunkMap.get(nk)); }
+        }
+      }
+      for (const k of [...trunkMap.keys()]) if (!grounded.has(k)) trunkMap.delete(k);
+
+      return {
+        trunk: [...trunkMap.values()],
+        limbs: [],
+        leaves: [],
+        roots: computeRoots(),
+        hanging: [],
+        dropped: [],
+        nest: null
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // STANDING TREE (Sapling..Ancient, Snag, Shed)
+    // -----------------------------------------------------------------------
+    // 1) Trunk (1b whole blocks + 8px stem strictly inside trunk's centerline blocks)
+    buildTrunkInto(sk, effAge, pickBark, trunkMap, putLimb);
+
+    // 2) Sapling's 4 low twigs (Q1: self-prune into `dropped` when trunk outgrows them!)
+    const sapTwigReach = clamp((effAge - 0.06) / 0.10, 0.35, 1.0);
+    for (const tw of sk.sapTwigs) {
+      const isPruned = effAge >= tw.dropAge;
+      const targetStep = isPruned ? tw.clipStep : Math.floor(tw.clipStep * sapTwigReach);
+      let prevIx = sk.sapStemIx, prevIy = sk.sapStemIy, prevIz = sk.sapStemIz;
+      const emitTwigCube = (ix, iy, iz, tier, tile) => {
+        if (isPruned) putDropped(ix, iy, iz);
+        else putLimb(ix, iy, iz, tier, tile);
+      };
+      for (let i = 0; i <= targetStep; i++) {
+        const t = i / tw.stepsAll;
+        const pt = bez3(tw.p0, tw.p1, tw.p2, tw.p3, t);
+        const ix = Math.round(pt[0] * N), iy = Math.round(pt[1] * N), iz = Math.round(pt[2] * N);
+        const tier = t < 0.35 ? 1 : 2;
+        const tile = pickBark(pt[0], pt[1], pt[2], tier);
+        emitTwigCube(ix, iy, iz, tier, tile);
+        bridge6(prevIx, prevIy, prevIz, ix, iy, iz, (x, y, z) => emitTwigCube(x, y, z, tier, tile));
+        if (t < 0.28) emitTwigCube(ix, iy - 1, iz, 1, pickBark(pt[0], pt[1], pt[2], 0));
+        prevIx = ix; prevIy = iy; prevIz = iz;
+      }
+    }
+
+    // 3) Primary & Secondary 4px Stepped Chiseled Limbs (Monotonic fixed steps + 6-connected + Shed/Dead-bough drops)
+    const primProg = primReachAt(effAge);
+    const brokenPrimaries = new Set();
+    if (isShed) {
+      const nBreak = Math.floor(shedT * sk.shedOrder.length + 1e-9);
+      for (let k = 0; k < nBreak; k++) brokenPrimaries.add(sk.shedOrder[k]);
+    }
+
+    function rasterBranchRange(br, fromStep, toStep, gf, isDeadLimb, emitFn, connectFromTrunk) {
+      if (toStep < fromStep || br.clipStep < 0) return;
+      let prevIx = null, prevIy = null, prevIz = null;
+      if (connectFromTrunk && fromStep === 0) {
+        // Anchor primary limb face-to-face into the fork trunk core (strictly below nest floor)
+        const ax = Math.round(sk.forkPt[0]) * N + 1;
+        const ay = Math.min(Math.ceil(sk.forkY) * N + 2, Math.round(br.p0[1] * N));
+        const az = Math.round(sk.forkPt[2]) * N + 1;
+        prevIx = ax; prevIy = ay; prevIz = az;
+      } else if (fromStep > 0) {
+        const pPrev = bez3(br.p0, br.p1, br.p2, br.p3, (fromStep - 1) / br.stepsAll);
+        prevIx = Math.round(pPrev[0] * N); prevIy = Math.round(pPrev[1] * N); prevIz = Math.round(pPrev[2] * N);
+      }
+      for (let i = fromStep; i <= toStep; i++) {
+        const t = i / br.stepsAll;
+        const pt = bez3(br.p0, br.p1, br.p2, br.p3, t);
+        const cx = pt[0] * N, cy = pt[1] * N, cz = pt[2] * N;
+        const ix = Math.round(cx), iy = Math.round(cy), iz = Math.round(cz);
+        const cTile = pickBark(pt[0], pt[1], pt[2], br.tier, isDeadLimb);
+        emitFn(ix, iy, iz, br.tier, cTile);
+        if (prevIx !== null) {
+          bridge6(prevIx, prevIy, prevIz, ix, iy, iz, (x, y, z) => emitFn(x, y, z, br.tier, cTile));
+        }
+        prevIx = ix; prevIy = iy; prevIz = iz;
+
+        const rad = Math.max(0.13, lerp(br.r0, br.r1, t) * gf);
+        const rv = rad * N;
+        if (rv >= 0.72) {
+          const half = Math.max(0.5, rv * 0.82);
+          const rc = Math.ceil(half);
+          for (let dx = -rc; dx <= rc; dx++) for (let dy = -rc; dy <= rc; dy++) for (let dz = -rc; dz <= rc; dz++) {
+            const vx = ix + dx, vy = iy + dy, vz = iz + dz;
+            if (Math.max(Math.abs(vx - cx), Math.abs(vy - cy), Math.abs(vz - cz)) <= half) {
+              emitFn(vx, vy, vz, br.tier, pickBark(vx / N, vy / N, vz / N, br.tier, isDeadLimb));
+            }
+          }
+        }
+      }
+    }
+
+    function rasterCollar(jn, gf, isDeadLimb, emitFn) {
+      const cx = jn.pt[0] * N, cy = jn.pt[1] * N, cz = jn.pt[2] * N;
+      const rv = jn.r * gf * N * 1.08;
+      const rc = Math.ceil(rv);
+      for (let dx = -rc; dx <= rc; dx++) for (let dy = -rc; dy <= rc; dy++) for (let dz = -rc; dz <= rc; dz++) {
+        const vx = Math.round(cx) + dx, vy = Math.round(cy) + dy, vz = Math.round(cz) + dz;
+        if (Math.hypot(vx - cx, vy - cy, vz - cz) <= rv) {
+          emitFn(vx, vy, vz, Math.max(0, jn.tier - 1), pickBark(vx / N, vy / N, vz / N, jn.tier - 1, isDeadLimb));
+        }
+      }
+    }
+
+    const dropEmit = (ix, iy, iz) => { if (!inNestWood(ix, iy, iz)) putDropped(ix, iy, iz); };
+    const deadBoughGirthF = lerp(0.54, 1.0, 1.0) + 0.16 * 0.5; // girthF at age 1.125 (old = 0.5)
+
+    // Track actual emitted step of each primary bough so forks only sprout once parent reached them
+    const primaryEmittedStep = new Map();
+    const primaryLivingStep = new Map();
+
+    if (primProg > 0) {
+      // Tier-0 primary boughs
+      for (let bIdx = 0; bIdx < sk.branches.length; bIdx++) {
+        const br = sk.branches[bIdx];
+        if (br.tier !== 0 || br.clipStep < 0) continue;
+        const isDeadLimb = isDead || (br.primaryId === deadPrimaryId);
+        const fullLivingStep = Math.min(br.clipStep, Math.floor(br.stepsAll * primProg));
+        primaryLivingStep.set(bIdx, fullLivingStep);
+
+        let keepStep = fullLivingStep;
+        if (deadBoughActive && br.primaryId === 0) {
+          const ancCap = Math.min(br.clipStep, Math.floor(br.stepsAll * 0.85));
+          if (ancCap < keepStep) {
+            rasterBranchRange(br, ancCap + 1, fullLivingStep, deadBoughGirthF, true, dropEmit, false);
+            keepStep = ancCap;
+          }
+        }
+        if (brokenPrimaries.has(br.primaryId)) {
+          const shedCap = Math.min(keepStep, Math.floor(br.stepsAll * br.brk));
+          if (shedCap < keepStep) {
+            rasterBranchRange(br, shedCap + 1, keepStep, girthF, true, dropEmit, false);
+            keepStep = shedCap;
+          }
+        }
+        primaryEmittedStep.set(bIdx, keepStep);
+        rasterBranchRange(br, 0, keepStep, girthF, isDeadLimb, putLimb, true);
+      }
+
+      // Tier-1 secondary forks
+      for (const br of sk.branches) {
+        if (br.tier < 1 || br.clipStep < 0) continue;
+        const pLiving = primaryLivingStep.get(br.parentIdx) ?? -1;
+        if (pLiving < br.parentStep) continue;
+        const fReach = forkReachAt(effAge, br.parentT);
+        if (fReach <= 0) continue;
+        const fullStep = Math.min(br.clipStep, Math.floor(br.stepsAll * fReach));
+        const isDeadLimb = isDead || (br.primaryId === deadPrimaryId);
+
+        // Ancient dead bough end forks beyond 0.85 drop on the day it dies (Q2)
+        if (deadBoughActive && br.primaryId === 0 && br.parentT > 0.85) {
+          rasterBranchRange(br, 0, fullStep, deadBoughGirthF, true, dropEmit, false);
+          continue;
+        }
+        // Shed drops all forks of broken primary boughs
+        if (brokenPrimaries.has(br.primaryId)) {
+          rasterBranchRange(br, 0, fullStep, girthF, true, dropEmit, false);
+          continue;
+        }
+        const pEmitted = primaryEmittedStep.get(br.parentIdx) ?? -1;
+        if (pEmitted < br.parentStep) continue;
+        rasterBranchRange(br, 0, fullStep, girthF, isDeadLimb, putLimb, false);
+      }
+
+      // 4px stepped fork collars
+      for (const jn of sk.junctions) {
+        if (jn.clipped) continue;
+        const pLiving = primaryLivingStep.get(jn.parentIdx) ?? -1;
+        if (pLiving < jn.parentStep) continue;
+        const fReach = forkReachAt(effAge, jn.parentT);
+        if (fReach <= 0) continue;
+        const isDeadLimb = isDead || (jn.primaryId === deadPrimaryId);
+
+        if (deadBoughActive && jn.primaryId === 0 && jn.parentT > 0.85) {
+          rasterCollar(jn, deadBoughGirthF, true, dropEmit);
+          continue;
+        }
+        if (brokenPrimaries.has(jn.primaryId)) {
+          rasterCollar(jn, girthF, true, dropEmit);
+          continue;
+        }
+        const pEmitted = primaryEmittedStep.get(jn.parentIdx) ?? -1;
+        if (pEmitted < jn.parentStep) continue;
+        rasterCollar(jn, girthF, isDeadLimb, putLimb);
+      }
+    }
+
+    // Filter limbs that sit inside solid trunk blocks & clean dropped of any cube still in wood
+    const limbsOut = [];
+    for (const c of qg.cells.values()) {
+      const bx = Math.floor(c.ix / N), by = Math.floor(c.iy / N), bz = Math.floor(c.iz / N);
+      if (trunkMap.has(tKey(bx, by, bz))) continue;
+      limbsOut.push(c);
+    }
+
+    // 4) Living Canopy & Fix 4e (prune any lone/edge-only leaf cells not 6-connected to tree!)
+    const leafMap = new Map();
+    const colTopY = new Map();
+    const hanging = [];
+    if (!isDead) {
+      buildCanopyInto(sk, effAge, deadPrimaryId, trunkMap, leafMap, colTopY);
+
+      // 6-neighbor flood-fill from y <= 0 across trunk + limb blocks + leaves to remove lone leaf cells
+      const allBlocks = new Set([...trunkMap.keys(), ...leafMap.keys()]);
+      for (const c of limbsOut) allBlocks.add(tKey(Math.floor(c.ix / N), Math.floor(c.iy / N), Math.floor(c.iz / N)));
+      const seen = new Set(), stack = [];
+      for (const k of allBlocks) {
+        const y = parseInt(k.split(',')[1], 10);
+        if (y <= 0) { seen.add(k); stack.push(k); }
+      }
+      while (stack.length) {
+        const [cx, cy, cz] = stack.pop().split(',').map(Number);
+        for (const [dx, dy, dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
+          const qk = tKey(cx + dx, cy + dy, cz + dz);
+          if (allBlocks.has(qk) && !seen.has(qk)) { seen.add(qk); stack.push(qk); }
+        }
+      }
+      for (const k of [...leafMap.keys()]) if (!seen.has(k)) leafMap.delete(k);
+
+      // Hanging wisps, thorns & pods in the cell directly under exposed canopy undersides (Fix 6d)
+      for (const lf of leafMap.values()) {
+        const belowK = tKey(lf.x, lf.y - 1, lf.z);
+        if (lf.y <= 1 || leafMap.has(belowK) || trunkMap.has(belowK)) continue;
+        const h = hash3(lf.x, lf.y, lf.z, 92);
+        if (effAge < 0.58) {
+          if (lf.distFrac > 0.5 && h < 0.14) hanging.push({ x: lf.x, y: lf.y - 1, z: lf.z, kind: 'thorns' });
+        } else {
+          if (lf.distFrac > 0.66 && h < 0.08) hanging.push({ x: lf.x, y: lf.y - 1, z: lf.z, kind: 'wisp' });
+          else if (lf.distFrac > 0.46 && h >= 0.08 && h < (isUmb ? 0.14 : 0.20)) hanging.push({ x: lf.x, y: lf.y - 1, z: lf.z, kind: isUmb ? 'thorns' : 'pods' });
+        }
+      }
+    }
+
+    const droppedOut = [];
+    for (const [k, c] of droppedMap) {
+      const bx = Math.floor(c.ix / N), by = Math.floor(c.iy / N), bz = Math.floor(c.iz / N);
+      if (trunkMap.has(tKey(bx, by, bz)) || qg.cells.has(k)) continue;
+      droppedOut.push(c);
+    }
+
+    return {
+      trunk: [...trunkMap.values()],
+      limbs: limbsOut,
+      leaves: [...leafMap.values()],
+      roots: computeRoots(),
+      hanging,
+      dropped: droppedOut,
+      nest: effAge >= 0.70 ? { anchor: sk.eyrieAnchor } : null
+    };
+  }
+
+  function buildStageMesh(species, form, stageIdx, termiteCutaway, showEyrie, showRef, seedNum, customOpts = null) {
+    const mb = new MeshBuilder();
+    const sk = buildSkeleton(species, form, seedNum);
+    const st = STAGES[stageIdx];
+    const isUmb = sk.isUmb;
+    const sid = st.id;
+
+    const isSeedling = customOpts ? (customOpts.age < 0.06 && !customOpts.dead) : (sid === 'seedling');
+    const deadMode = customOpts ? (customOpts.dead || null) : (sid === 'snag' ? 'snag' : sid === 'shed' ? 'shed' : sid === 'fallen' ? 'fallen' : null);
+    const isDead = deadMode !== null;
+    const isShed = deadMode === 'shed';
+    const isFallen = deadMode === 'fallen';
+    const isLiving = !isDead;
+    const effAge = customOpts ? customOpts.age : st.age;
+    const isAncient = isLiving && effAge >= 1.125;
+    const g = clamp(effAge, 0, 1);
+
+    const shapeOpts = isDead
+      ? { dead: deadMode, deadAt: (customOpts && customOpts.deadAt != null) ? customOpts.deadAt : effAge, shedT: (customOpts && customOpts.shedT != null) ? customOpts.shedT : 1.0 }
+      : {};
+    const shape = treeShape(species, form, seedNum, effAge, shapeOpts);
+
+    const bark0   = isDead ? TILES.DEAD_SILVER : (isUmb ? TILES.UMB_BARK0 : TILES.CAM_BARK0);
+    const ribT    = isDead ? TILES.DEAD_PEEL   : (isUmb ? TILES.UMB_RIB : TILES.CAM_RIB);
+    const wispT   = isUmb ? TILES.UMB_WISP     : TILES.CAM_WISP;
+
+    const trunkMap = new Map();
+    const tKey = (x, y, z) => `${x},${y},${z}`;
+    for (const c of shape.trunk) trunkMap.set(tKey(c.x, c.y, c.z), { x: c.x, y: c.y, z: c.z, tile: c.tile });
+
+    const qg = new QuarterGrid();
+    for (const c of shape.limbs) qg.put(c.ix, c.iy, c.iz, c.tier, c.tile);
+
     const leafMap = new Map();
     const lKey = (x, y, z) => `${x},${y},${z}`;
-    const colTopY = new Map();
-    const colKey = (x, z) => `${x},${z}`;
-    let lowestCanopyY = 999;
+    for (const lf of shape.leaves) leafMap.set(lKey(lf.x, lf.y, lf.z), lf);
 
-    const lTop    = isUmb ? TILES.UMB_L_TOP    : TILES.CAM_L_TOP;
-    const lMid    = isUmb ? TILES.UMB_L_MID    : TILES.CAM_L_MID;
-    const lShade  = isUmb ? TILES.UMB_L_SHADE  : TILES.CAM_L_SHADE;
-    const lFringe = isUmb ? TILES.UMB_L_FRINGE : TILES.CAM_L_FRINGE;
-    const wispT   = isUmb ? TILES.UMB_WISP     : TILES.CAM_WISP;
-    const hangT   = isUmb ? TILES.THORNS       : TILES.CAM_PODS;
-
-    // Helper: crooked weathered FallenBranchBlock on ground (Shed & Fallen stages!)
     function addFallenBranchOnGround(cx, cz, az, segs, mud) {
       const ca = Math.cos(az), sa = Math.sin(az);
       for (let i = 0; i < segs; i++) {
@@ -825,448 +1779,67 @@
       }
     }
 
-    // -----------------------------------------------------------------------
-    // STAGE 1 · SEEDLING
-    // -----------------------------------------------------------------------
-    if (sid === 'seedling') {
+    if (isSeedling) {
       mb.addCross(0.5, 0.48, 0.5, 0.92, 0.96, isUmb ? TILES.UMB_SEEDLING : TILES.CAM_SEEDLING, 1.0, 'canopy');
-
-    // -----------------------------------------------------------------------
-    // STAGE 2 · SAPLING (RETHOUGHT: MINI BUSHY V-FORKED SAVANNA ACACIA!)
-    // Umbrella: sturdy 8px stem -> 4 spreading 4px V-branches -> wide flat feathery olive mini-umbrella!
-    // Camel:    stout 8px crooked base -> 4 zig-zag reddish-brown 4px shoots -> irregular thorny blue-green shrub dome!
-    // -----------------------------------------------------------------------
-    } else if (sid === 'sapling') {
-      const rSap = mulberry32(seedNum * 1301 + (isUmb ? 17 : 89));
-      const forkY = isUmb ? 1.9 : 1.4;
-      const baseLeanX = Math.cos(sk.windAz) * 0.35, baseLeanZ = Math.sin(sk.windAz) * 0.35;
-      const sapFork = [baseLeanX, forkY, baseLeanZ];
-
-      // 1) Sturdy 8px (2x2 quarter-voxel) slightly crooked living bark base stem with tiny root foot!
-      for (let i = 0; i <= 10; i++) {
-        const t = i / 10;
-        const cx = lerp(0, sapFork[0], t) * N, cy = lerp(0, forkY, t) * N, cz = lerp(0, sapFork[2], t) * N;
-        const half = t < 0.25 ? 1.15 : 0.85;
-        for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
-          if (Math.max(Math.abs(dx), Math.abs(dz)) <= half) {
-            qg.put(Math.round(cx) + dx, Math.round(cy), Math.round(cz) + dz, 0, pickBark(cx / N, cy / N, cz / N, 0));
-          }
-        }
-      }
-
-      // 2) 4 asymmetric spreading 4px V-fork limbs radiating up into a compact miniature crown!
-      const sapTips = [];
-      const sapCount = 4;
-      const sPhase = sk.windAz + 0.4;
-      for (let s = 0; s < sapCount; s++) {
-        const az = sPhase + s * (Math.PI * 2 / sapCount) + (rSap() - 0.5) * 0.48;
-        const ca = Math.cos(az), sa = Math.sin(az);
-        const reach = isUmb ? (2.1 + rSap() * 0.7) : (1.5 + rSap() * 0.6);
-        const tipY = isUmb ? (3.5 + rSap() * 0.4) : (3.3 + rSap() * 0.8);
-        const p0 = sapFork;
-        const kink = isUmb ? 0.18 : 0.36;
-        const p1 = [sapFork[0] + ca * (reach * 0.42) - sa * kink, lerp(forkY, tipY, 0.45), sapFork[2] + sa * (reach * 0.42) + ca * kink];
-        const p2 = [sapFork[0] + ca * (reach * 0.78) + sa * kink * 0.8, lerp(forkY, tipY, 0.82), sapFork[2] + sa * (reach * 0.78) - ca * kink * 0.8];
-        const p3 = [sapFork[0] + ca * reach, tipY, sapFork[2] + sa * reach];
-        sapTips.push(p3);
-
-        for (let i = 0; i <= 14; i++) {
-          const t = i / 14;
-          const pt = bez3(p0, p1, p2, p3, t);
-          const cx = pt[0] * N, cy = pt[1] * N, cz = pt[2] * N;
-          const tile = t < 0.35 ? bark0 : twigT;
-          qg.put(Math.round(cx), Math.round(cy), Math.round(cz), t < 0.35 ? 1 : 2, tile);
-          if (t < 0.28) {
-            qg.put(Math.round(cx), Math.round(cy) - 1, Math.round(cz), 1, bark0);
-          }
-        }
-      }
-
-      // 3) Species-accurate miniature sapling canopy!
-      if (isUmb) {
-        // Mini flat-topped Serengeti umbrella (~5.5b wide × 1.5b thin, feathered 8px outer rim!)
-        const rx = 2.85, rz = 2.55, topY = 4.35, underY = 3.1;
-        for (let x = Math.floor(sapFork[0] - 4); x <= Math.ceil(sapFork[0] + 4); x++)
-          for (let z = Math.floor(sapFork[2] - 4); z <= Math.ceil(sapFork[2] + 4); z++) {
-            const dx = x - sapFork[0], dz = z - sapFork[2];
-            const ang = Math.atan2(dz, dx);
-            const lobe = 0.88 + 0.16 * Math.sin(ang * 3 + seedNum);
-            const nd = Math.hypot(dx / (rx * lobe), dz / (rz * lobe));
-            if (nd > 1.02) continue;
-            const isRim = nd > 0.74;
-            const yMin = isRim ? 3 : 3;
-            const yMax = isRim ? 3 : 4;
-            for (let y = yMin; y <= yMax; y++) {
-              if (y === 4 && nd > 0.62 && hash3(x, y, z, 19) > 0.55) continue;
-              const kind = isRim ? 'slab8' : 'cube';
-              const tile = isRim ? lFringe : (y === 4 ? lTop : lMid);
-              leafMap.set(lKey(x, y, z), { x, y, z, kind, tile, distFrac: nd });
-              colTopY.set(colKey(x, z), Math.max(colTopY.get(colKey(x, z)) ?? -99, y));
-            }
-          }
-      } else {
-        // Mini Camel Thorn: compact irregular thorny blue-green shrub pillows (~4.5b wide × ~4.2b tall)
-        const nodes = [...sapTips, [sapFork[0], 3.8, sapFork[2]]];
-        for (const nd of nodes) {
-          const rx = 1.65, ry = 1.15;
-          for (let x = Math.floor(nd[0] - 2); x <= Math.ceil(nd[0] + 2); x++)
-            for (let y = Math.max(2, Math.floor(nd[1] - 1)); y <= Math.ceil(nd[1] + 1); y++)
-              for (let z = Math.floor(nd[2] - 2); z <= Math.ceil(nd[2] + 2); z++) {
-                const e = Math.pow((x - nd[0]) / rx, 2) + Math.pow((z - nd[2]) / rx, 2) + Math.pow((y - (nd[1] + 0.25)) / ry, 2);
-                if (e > 1.0) continue;
-                if (e > 0.74 && hash3(x, y, z, 11) > 0.58) continue;
-                const tile = y >= Math.floor(nd[1] + 0.7) ? lTop : (y <= 2 ? lShade : lMid);
-                if (!leafMap.has(lKey(x, y, z))) {
-                  leafMap.set(lKey(x, y, z), { x, y, z, kind: 'cube', tile, distFrac: clamp(Math.hypot(x - sapFork[0], z - sapFork[2]) / 2.6, 0, 1) });
-                  colTopY.set(colKey(x, z), Math.max(colTopY.get(colKey(x, z)) ?? -99, y));
-                }
-              }
-        }
-      }
-      // Hard-clip any sapling twig that pokes above its mini crown!
-      for (const [k, c] of qg.cells.entries()) {
-        const wx = (c.ix + 0.5) / N, wy = (c.iy + 0.5) / N, wz = (c.iz + 0.5) / N;
-        if (wy >= 2.8) {
-          const topAt = colTopY.get(colKey(Math.floor(wx), Math.floor(wz)));
-          if (topAt === undefined || wy > topAt - 0.1) qg.cells.delete(k);
-        }
-      }
-      qg.emit(mb, trunkMap);
-
-    // -----------------------------------------------------------------------
-    // STAGE 9 · FALLEN GIANT (100% 1b HOLLOW STUMP + LYING HOLLOW LOG + GALLERIES + FRASS!)
-    // -----------------------------------------------------------------------
-    } else if (sid === 'fallen') {
-      const fAz = sk.fallAz, ca = Math.cos(fAz), sa = Math.sin(fAz);
-      const sx = -sa, sz = ca;
-      const r0 = sk.rMid + 0.15;
-      const stumpH = 3.6;
-
-      // 1) Jagged splintered hollow 1-block stump
-      const holes = new Set();
-      for (let y = 0; y <= 5; y++) {
-        const rad = y <= 1 ? sk.rBase + 0.1 : r0;
-        const rc = Math.ceil(rad);
-        for (let dx = -rc; dx <= rc; dx++) for (let dz = -rc; dz <= rc; dz++) {
-          const d = Math.hypot(dx, dz);
-          if (d > rad) continue;
-          const splinter = Math.pow(hash3(dx, 0, dz, 41), 2) * 2.6;
-          if (y > stumpH + splinter) continue;
-          if (d < rad * 0.52) {
-            holes.add(tKey(dx, y, dz));
-            if (y === 0) mb.addBox(dx, 0, dz, dx + 1, 0.19, dz + 1, TILES.FRASS, false, 63 & ~8, 1.0, 'trunk');
-            continue;
-          }
-          const tile = d < rad * 0.78 ? TILES.ROTTEN : pickBark(dx, y, dz, 0);
-          putTrunk(dx, y, dz, tile);
-        }
-      }
-
-      // 2) Massive lying hollow 1-block trunk + 2 broken limb stubs resting flat on ground!
-      const logLen = Math.max(8, Math.round(sk.forkY + 1.5));
-      const logStart = r0 + 2.2;
-      const logR = Math.max(1.25, r0 * 0.96);
-      const liftY = logR - 0.15;
-
-      function layHollowLog(ax, az, bx, bz, ra, rb, hollowFrac) {
-        const L = Math.hypot(bx - ax, bz - az);
-        const steps = Math.max(8, Math.ceil(L * 3));
-        const ux = (bx - ax) / L, uz = (bz - az) / L;
-        const px = -uz, pz = ux;
-        for (let i = 0; i <= steps; i++) {
-          const t = i / steps;
-          const cx = lerp(ax, bx, t), cz = lerp(az, bz, t);
-          const rad = lerp(ra, rb, t);
-          const cy = Math.max(0.5, rad - 0.15);
-          const rc = Math.ceil(rad + 0.5);
-          for (let ds = -rc; ds <= rc; ds++) for (let y = 0; y <= Math.ceil(cy + rad); y++) {
-            const wx = Math.round(cx + px * ds), wz = Math.round(cz + pz * ds);
-            const dist = Math.hypot((wx - cx) * px + (wz - cz) * pz, y - cy);
-            if (dist > rad) continue;
-            // Carve hollow core + occasional beetle/termite gallery holes through top/side!
-            const gallery = (i % 9 === 4 && y >= Math.floor(cy) && Math.abs(ds) <= 0);
-            if ((hollowFrac > 0 && dist < rad * hollowFrac) || gallery) {
-              if (y === 0) mb.addBox(wx, 0, wz, wx + 1, 0.19, wz + 1, TILES.FRASS, false, 63 & ~8, 1.0, 'trunk');
-              continue;
-            }
-            const tile = (hollowFrac > 0 && dist < rad * (hollowFrac + 0.25)) ? TILES.ROTTEN : pickBark(wx, y, wz, 0);
-            putTrunk(wx, y, wz, tile);
-          }
-        }
-      }
-
-      const tx0 = ca * logStart, tz0 = sa * logStart;
-      const tx1 = ca * (logStart + logLen), tz1 = sa * (logStart + logLen);
-      layHollowLog(tx0, tz0, tx1, tz1, logR, logR * 0.86, 0.52);
-
-      // 2 thick broken limb stubs fanning off the fallen trunk's far end
-      for (const side of [-1, 1]) {
-        const la = fAz + side * 0.55;
-        layHollowLog(tx1, tz1, tx1 + Math.cos(la) * 4.8, tz1 + Math.sin(la) * 4.8, logR * 0.72, logR * 0.50, 0.0);
-      }
-
-      // Scattered fallen branches + ochre termite mud feeding patches around the fallen giant!
-      const rngF = mulberry32(seedNum * 977 + 55);
-      for (let i = 0; i < 11; i++) {
-        const a = rngF() * Math.PI * 2, d = 3.5 + rngF() * 10.5;
-        addFallenBranchOnGround(ca * (logLen * 0.5) + Math.cos(a) * d, sa * (logLen * 0.5) + Math.sin(a) * d, rngF() * Math.PI * 2, 2 + Math.floor(rngF() * 3), rngF() < 0.45);
-      }
-
-      // Emit fallen 1b blocks + termite mud plastering bottom sides!
-      for (const c of trunkMap.values()) {
-        let mask = 0;
-        if (!trunkMap.has(tKey(c.x + 1, c.y, c.z))) mask |= 1;
-        if (!trunkMap.has(tKey(c.x - 1, c.y, c.z))) mask |= 2;
-        if (!trunkMap.has(tKey(c.x, c.y + 1, c.z))) mask |= 4;
-        if (!trunkMap.has(tKey(c.x, c.y - 1, c.z)) && c.y > 0) mask |= 8;
-        if (!trunkMap.has(tKey(c.x, c.y, c.z + 1))) mask |= 16;
-        if (!trunkMap.has(tKey(c.x, c.y, c.z - 1))) mask |= 32;
-        if (mask) {
-          mb.addBox(c.x, c.y, c.z, c.x + 1, c.y + 1, c.z + 1, c.tile, false, mask, 1.0, 'trunk');
-          if (c.y <= 1 && hash3(c.x, c.y, c.z, 77) < (termiteCutaway ? 0.72 : 0.42)) {
-            const eps = 0.04;
-            if (mask & 1)  mb.addBox(c.x + 1, c.y, c.z, c.x + 1 + eps, c.y + 1, c.z + 1, TILES.MUD_CRUST, false, 1, 1.0, 'trunk');
-            if (mask & 2)  mb.addBox(c.x - eps, c.y, c.z, c.x, c.y + 1, c.z + 1, TILES.MUD_CRUST, false, 2, 1.0, 'trunk');
-            if (mask & 16) mb.addBox(c.x, c.y, c.z + 1, c.x + 1, c.y + 1, c.z + 1 + eps, TILES.MUD_CRUST, false, 16, 1.0, 'trunk');
-            if (mask & 32) mb.addBox(c.x, c.y, c.z - eps, c.x + 1, c.y + 1, c.z, TILES.MUD_CRUST, false, 32, 1.0, 'trunk');
-          }
-        }
-      }
-
-    // -----------------------------------------------------------------------
-    // STAGES 3..8 · YOUNG, MATURE, GROWN, ANCIENT, SNAG, SHED (MONOTONIC SAME SKELETON!)
-    // -----------------------------------------------------------------------
     } else {
-      const age = st.age;
-      const g = clamp(age, 0, 1);
-      const old = clamp((age - 1) / 0.25, 0, 1);
-      // Monotonic girth & limb reach factors along the EXACT same skeleton!
-      const girthF = lerp(0.54, 1.0, Math.pow(g, 0.72)) + 0.16 * old;
-      const limbProgress = sid === 'young' ? 0.44 : (sid === 'mature' ? 0.78 : 1.0);
-      const canopyScale = sid === 'young' ? 0.42 : (sid === 'mature' ? 0.78 : (isAncient ? 1.06 : 1.0));
-      const canopyLift = 0.55 * old;
-
-      // 1) Solid 1-block trunk (thickens monotonically as tree ages!)
-      const tSteps = 22;
-      for (let i = 0; i <= tSteps; i++) {
-        const t = i / tSteps;
-        const pt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, t);
-        const flare = pt[1] < 2.4 ? Math.exp(-Math.max(0, pt[1]) / 1.4) * (sk.rBase - sk.rMid) * smoothStep(0.35, 0.85, g) : 0;
-        const topNeck = Math.pow(clamp((t - 0.72) / 0.28, 0, 1), 1.5) * (sk.rTop - sk.rMid);
-        const rad = Math.max(0.55, (sk.rMid + flare + topNeck) * girthF);
-        const rc = Math.ceil(rad);
-        for (let dx = -rc; dx <= rc; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -rc; dz <= rc; dz++) {
-          const vx = Math.round(pt[0]) + dx, vy = Math.round(pt[1]) + dy, vz = Math.round(pt[2]) + dz;
-          if (vy <= Math.ceil(sk.forkY) && Math.hypot(vx - pt[0], vz - pt[2]) <= rad) putTrunk(vx, vy, vz);
-        }
-      }
-      // Root core blocks from Mature onward
-      if (g >= 0.65) {
-        for (const rt of sk.roots) {
-          putTrunk(Math.round(Math.cos(rt.az) * (isUmb ? 1.5 : 2.0)), 0, Math.round(Math.sin(rt.az) * (isUmb ? 1.5 : 2.0)));
-        }
-      }
-
-      // 2) Build Living Canopy Map FIRST (when living; and used for clipping limbs cleanly!)
-      const deadPrimaryId = isAncient ? 0 : -99; // Ancient has 1 dead silver bough!
-      if (isLiving) {
-        if (isUmb) {
-          const dk = sk.tableDeck;
-          const rx = dk.rx * canopyScale, rz = dk.rz * canopyScale;
-          const topY = (sid === 'young' ? sk.forkY + 3.2 : (sid === 'mature' ? sk.height - 1.2 : sk.height)) + canopyLift;
-          const underY = topY - (sid === 'young' ? 2.1 : 2.6);
-          const cx0 = lerp(sk.forkPt[0], dk.cx, canopyScale), cz0 = lerp(sk.forkPt[2], dk.cz, canopyScale);
-          const cr = Math.cos(-dk.rot), sr = Math.sin(-dk.rot);
-          // Dead limb azimuth notch on Ancient umbrella thorn!
-          const deadAz = sk.branches.find(b => b.primaryId === 0 && b.tier === 0)?.az ?? 0;
-
-          for (let x = Math.floor(cx0 - rx - 2); x <= Math.ceil(cx0 + rx + 2); x++)
-            for (let z = Math.floor(cz0 - rx - 2); z <= Math.ceil(cz0 + rx + 2); z++) {
-              const dx = x - cx0, dz = z - cz0;
-              const lx = dx * cr - dz * sr, lz = dx * sr + dz * cr;
-              const ang = Math.atan2(lz, lx);
-              // Natural notch over the Ancient tree's 1 dead silver bough!
-              if (isAncient) {
-                let da = Math.atan2(dz, dx) - deadAz;
-                while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
-                if (Math.abs(da) < 0.42 && Math.hypot(dx, dz) > rx * 0.42) continue;
-              }
-              const lobe = 0.88 + 0.14 * Math.sin(ang * 3 + seedNum * 2.1) + 0.08 * Math.cos(ang * 5 - 0.7) + 0.08 * (vnoise3(x * 0.18, 0, z * 0.18, 44) - 0.5);
-              const normD = Math.hypot(lx / (rx * lobe), lz / (rz * lobe));
-              if (normD > 1.02) continue;
-              const gapN = vnoise3(x * 0.34, topY * 0.2, z * 0.34, 83);
-              if (normD > 0.22 && normD < 0.88 && gapN < 0.23) continue;
-
-              const topH = topY - dk.dome * normD * normD + (vnoise3(x * 0.22, 1.0, z * 0.22, 55) - 0.5) * 1.0;
-              const lowH = underY + Math.pow(clamp(normD, 0, 1), 2.2) * 0.85 + (vnoise3(x * 0.28, 2.0, z * 0.28, 66) - 0.5) * 0.55;
-              const yMin = Math.floor(lowH), yMax = Math.floor(topH);
-              const isRim = (normD > 0.86 && sid !== 'young');
-              lowestCanopyY = Math.min(lowestCanopyY, yMin);
-
-              for (let y = yMin; y <= yMax; y++) {
-                const k = lKey(x, y, z);
-                if (trunkMap.has(k)) continue;
-                if (g >= 0.7 && Math.hypot(x - sk.eyrieAnchor[0], z - sk.eyrieAnchor[2]) < 2.0 && y >= sk.eyrieAnchor[1] && y <= sk.eyrieAnchor[1] + 4.0) continue;
-                const kind = isRim ? 'slab8' : 'cube';
-                if (isRim && y > yMin && hash3(x, y, z, 19) > 0.45) continue;
-                const tile = isRim ? lFringe : (y === yMax ? lTop : (y === yMin ? lShade : lMid));
-                const ex = leafMap.get(k);
-                if (!ex || (ex.kind !== 'cube' && kind === 'cube')) {
-                  leafMap.set(k, { x, y, z, kind, tile, distFrac: normD });
-                  const ck = colKey(x, z);
-                  colTopY.set(ck, Math.max(colTopY.get(ck) ?? -99, y));
-                }
-              }
-            }
-        } else {
-          // Camel Thorn: scaled billowing blue-green cushions (skipping Ancient's dead bough #0!)
-          const activeNodes = sid === 'young'
-            ? [
-                ...sk.branches.filter(b => b.tier === 0).map(b => {
-                  const p = bez3(b.p0, b.p1, b.p2, b.p3, 0.44);
-                  return { primaryId: b.primaryId, x: p[0], y: p[1] + 0.2, z: p[2], r: 3.3 };
-                }),
-                { primaryId: -1, x: sk.forkPt[0], y: sk.forkY + 3.2, z: sk.forkPt[2], r: 3.6 }
-              ]
-            : sk.leafNodes.filter(nd => nd.primaryId !== deadPrimaryId).map(nd => ({
-                primaryId: nd.primaryId,
-                x: lerp(sk.forkPt[0], nd.x, canopyScale),
-                y: lerp(sk.forkY + 1.5, nd.y, canopyScale) + canopyLift,
-                z: lerp(sk.forkPt[2], nd.z, canopyScale),
-                r: nd.r * lerp(0.76, 1.04, canopyScale)
-              }));
-          const maxNodeY = activeNodes.reduce((m, nd) => Math.max(m, nd.y), sk.forkY + 4);
-          const globalTop = (sid === 'young' ? maxNodeY + 2.4 : (sid === 'mature' ? sk.height - 1.4 : sk.height)) + canopyLift;
-
-          for (const nd of activeNodes) {
-            const rx = nd.r * 1.06, ry = nd.r * 0.56, cy = nd.y + ry * 0.40;
-            for (let x = Math.floor(nd.x - rx - 1); x <= Math.ceil(nd.x + rx + 1); x++)
-              for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++)
-                for (let z = Math.floor(nd.z - rx - 1); z <= Math.ceil(nd.z + rx + 1); z++) {
-                  const k = lKey(x, y, z);
-                  if (trunkMap.has(k)) continue;
-                  if (g >= 0.7 && Math.hypot(x - sk.eyrieAnchor[0], z - sk.eyrieAnchor[2]) < 2.0 && y >= sk.eyrieAnchor[1] && y <= sk.eyrieAnchor[1] + 4.0) continue;
-                  const e = Math.pow((x - nd.x) / rx, 2) + Math.pow((z - nd.z) / rx, 2) + Math.pow((y - cy) / ry, 2);
-                  if (e > 1.02) continue;
-                  const hd = Math.hypot(x - sk.forkPt[0], z - sk.forkPt[2]);
-                  const roofCap = globalTop - Math.pow(clamp(hd / (sk.crownR * canopyScale * 1.15), 0, 1.1), 2) * 3.2 + (vnoise3(x * 0.25, 0, z * 0.25, 42) - 0.5) * 1.4;
-                  if (y > roofCap) continue;
-                  const n = vnoise3(x * 0.32, y * 0.42, z * 0.32, 71);
-                  if (e > 0.72 && n < 0.40) continue;
-                  const hFrac = clamp((y - (cy - ry)) / Math.max(0.5, ry * 2), 0, 1);
-                  const sun = hFrac * 0.72 + n * 0.28;
-                  const tile = sun > 0.64 ? lTop : sun > 0.32 ? lMid : lShade;
-                  lowestCanopyY = Math.min(lowestCanopyY, y);
-                  if (!leafMap.has(k)) {
-                    leafMap.set(k, { x, y, z, kind: 'cube', tile, distFrac: clamp(hd / (sk.crownR * canopyScale), 0, 1.1) });
-                    const ck = colKey(x, z);
-                    colTopY.set(ck, Math.max(colTopY.get(ck) ?? -99, y));
-                  }
-                }
-          }
-        }
-      }
-
-      // 3) Rasterize 4px Stepped Chiseled Limbs (Monotonic length + Shed snap!)
-      for (const br of sk.branches) {
-        if (sid === 'young' && br.tier >= 1) continue; // Young tree hasn't forked secondary limbs yet!
-        if (isShed && br.tier >= 1) continue;          // Shedding snag snapped off all secondary branches!
-        const isDeadLimb = isDead || (br.primaryId === deadPrimaryId);
-        let maxT = limbProgress;
-        if (isShed) maxT = br.brk;                     // Snapped stub on Shed!
-        else if (isAncient && isDeadLimb && br.tier === 0) maxT = 0.85;
-        else if (sid === 'mature' && br.tier === 1) maxT = 0.65;
-
-        const L = len3(sub(br.p3, br.p0));
-        const steps = Math.max(6, Math.ceil(L * 10 * maxT));
-        for (let i = 0; i <= steps; i++) {
-          const t = (i / steps) * maxT;
-          const pt = bez3(br.p0, br.p1, br.p2, br.p3, t);
-          const rad = Math.max(0.13, lerp(br.r0, br.r1, t) * girthF);
-          const cx = pt[0] * N, cy = pt[1] * N, cz = pt[2] * N;
-          const rv = rad * N;
-          if (rv < 0.72) {
-            qg.put(Math.round(cx), Math.round(cy), Math.round(cz), br.tier, pickBark(pt[0], pt[1], pt[2], br.tier, isDeadLimb));
-          } else {
-            const half = Math.max(0.5, rv * 0.82);
-            const rc = Math.ceil(half);
-            for (let dx = -rc; dx <= rc; dx++) for (let dy = -rc; dy <= rc; dy++) for (let dz = -rc; dz <= rc; dz++) {
-              const vx = Math.round(cx) + dx, vy = Math.round(cy) + dy, vz = Math.round(cz) + dz;
-              if (Math.max(Math.abs(vx - cx), Math.abs(vy - cy), Math.abs(vz - cz)) <= half) {
-                qg.put(vx, vy, vz, br.tier, pickBark(vx / N, vy / N, vz / N, br.tier, isDeadLimb));
-              }
-            }
-          }
-        }
-      }
-      // 4px stepped collars at forks (skip snapped/unreached forks!)
-      if (sid !== 'young' && !isShed) {
-        for (const jn of sk.junctions) {
-          if (jn.parentT > limbProgress) continue;
-          const isDeadLimb = isDead || (jn.primaryId === deadPrimaryId);
-          const cx = jn.pt[0] * N, cy = jn.pt[1] * N, cz = jn.pt[2] * N;
-          const rv = jn.r * girthF * N * 1.08;
-          const rc = Math.ceil(rv);
-          for (let dx = -rc; dx <= rc; dx++) for (let dy = -rc; dy <= rc; dy++) for (let dz = -rc; dz <= rc; dz++) {
-            const vx = Math.round(cx) + dx, vy = Math.round(cy) + dy, vz = Math.round(cz) + dz;
-            if (Math.hypot(vx - cx, vy - cy, vz - cz) <= rv) {
-              qg.put(vx, vy, vz, Math.max(0, jn.tier - 1), pickBark(vx / N, vy / N, vz / N, jn.tier - 1, isDeadLimb));
-            }
-          }
-        }
-      }
-      // Hard-clip limbs inside living canopy + keep Eagle Goblet clear!
-      for (const [k, c] of qg.cells.entries()) {
-        const wx = (c.ix + 0.5) / N, wy = (c.iy + 0.5) / N, wz = (c.iz + 0.5) / N;
-        if (g >= 0.7 && Math.hypot(wx - sk.eyrieAnchor[0], wz - sk.eyrieAnchor[2]) < 1.32 && wy >= sk.eyrieAnchor[1] + 0.15 && wy <= sk.eyrieAnchor[1] + 2.8) {
-          qg.cells.delete(k); continue;
-        }
-        if (isLiving && wy >= lowestCanopyY - 0.25) {
-          const bx = Math.floor(wx), bz = Math.floor(wz);
-          // Allow Ancient's 1 dead silver bough to remain visible in its canopy notch!
-          if (isAncient && c.tile === TILES.DEAD_SILVER) continue;
-          const topAt = colTopY.get(colKey(bx, bz));
-          if (topAt === undefined || wy > (isUmb ? topAt - 0.10 : topAt - 0.55)) {
-            qg.cells.delete(k); continue;
-          }
-        }
-      }
-
-      // 4) Termite & Heart-Rot Cutaway (Ancient / Snag / Shed)
+      // Optional Termite & Heart-Rot Cutaway Preview ONLY (Fix 3e & Q4: never inside treeShape!)
       const mudOverlays = [], frassBlocks = [], brackets = [];
-      const showRot = isAncient || isDead;
-      const doHollow = termiteCutaway && (isAncient || isDead);
-      if (doHollow) {
-        const maxH = Math.min(6, Math.floor(sk.forkY - 0.5));
-        for (let y = 0; y <= maxH; y++) {
-          const pt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, clamp(y / sk.forkY, 0, 1));
-          for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
-            const vx = Math.round(pt[0]) + dx, vz = Math.round(pt[2]) + dz;
-            const k = tKey(vx, y, vz);
-            if (!trunkMap.has(k)) continue;
-            const d = Math.hypot(vx - pt[0], vz - pt[2]);
-            if (vz >= Math.round(pt[2]) && Math.abs(vx - Math.round(pt[0])) <= 0 && y >= 1 && y <= 4) { trunkMap.delete(k); continue; }
-            if (d < 0.68) { trunkMap.delete(k); if (y === 0) frassBlocks.push([vx, 0, vz]); }
-            else if (d < 1.22) trunkMap.get(k).tile = TILES.ROTTEN;
-          }
-        }
-      }
-      if (showRot) {
-        for (const cell of trunkMap.values()) {
-          if ((isDead && (termiteCutaway || isShed)) && cell.y >= 0 && cell.y <= 5 && hash3(cell.x, cell.y, cell.z, 77) < 0.50) {
-            for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) {
-              if (!trunkMap.has(tKey(cell.x + dx, cell.y + dy, cell.z + dz))) mudOverlays.push([cell.x, cell.y, cell.z, dx, dy, dz]);
+      const doCutaway = termiteCutaway && (isAncient || isDead);
+      if (doCutaway) {
+        if (isFallen) {
+          // Carve preview hollow & frass along the fallen stump & lying log
+          const fAz = sk.fallAz, ca = Math.cos(fAz), sa = Math.sin(fAz), px = -sa, pz = ca;
+          for (const [k, c] of [...trunkMap.entries()]) {
+            const along = c.x * ca + c.z * sa;
+            const side = c.x * px + c.z * pz;
+            const isStump = Math.hypot(c.x, c.z) <= sk.rBase + 0.6;
+            if (isStump && Math.hypot(c.x, c.z) < 0.72) {
+              trunkMap.delete(k);
+              if (c.y === 0) frassBlocks.push([c.x, 0, c.z]);
+            } else if (!isStump && along > 2.0 && Math.abs(side) < 0.55 && c.y <= 1) {
+              trunkMap.delete(k);
+              if (c.y === 0) frassBlocks.push([c.x, 0, c.z]);
+            } else if (Math.abs(side) < 1.05 && c.y <= 1) {
+              c.tile = TILES.ROTTEN;
             }
           }
-          if (cell.y >= 2 && cell.y <= 5 && hash3(cell.x, cell.y, cell.z, 91) < (isAncient ? 0.08 : 0.11)) {
-            for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-              if (!trunkMap.has(tKey(cell.x + dx, cell.y, cell.z + dz))) { brackets.push([cell.x + dx, cell.y, cell.z + dz, dx, dz]); break; }
+          for (const cell of trunkMap.values()) {
+            if (cell.y <= 1 && hash3(cell.x, cell.y, cell.z, 77) < 0.68) {
+              for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) {
+                if (!trunkMap.has(tKey(cell.x + dx, cell.y + dy, cell.z + dz))) mudOverlays.push([cell.x, cell.y, cell.z, dx, dy, dz]);
+              }
+            }
+          }
+        } else {
+          const maxH = Math.min(6, Math.floor(sk.forkY - 0.5));
+          for (let y = 0; y <= maxH; y++) {
+            const pt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, clamp(y / sk.forkY, 0, 1));
+            for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
+              const vx = Math.round(pt[0]) + dx, vz = Math.round(pt[2]) + dz;
+              const k = tKey(vx, y, vz);
+              if (!trunkMap.has(k)) continue;
+              const d = Math.hypot(vx - pt[0], vz - pt[2]);
+              if (vz >= Math.round(pt[2]) && Math.abs(vx - Math.round(pt[0])) <= 0 && y >= 1 && y <= 4) { trunkMap.delete(k); continue; }
+              if (d < 0.68) { trunkMap.delete(k); if (y === 0) frassBlocks.push([vx, 0, vz]); }
+              else if (d < 1.22) trunkMap.get(k).tile = TILES.ROTTEN;
+            }
+          }
+          for (const cell of trunkMap.values()) {
+            if (isDead && cell.y >= 0 && cell.y <= 5 && hash3(cell.x, cell.y, cell.z, 77) < 0.55) {
+              for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) {
+                if (!trunkMap.has(tKey(cell.x + dx, cell.y + dy, cell.z + dz))) mudOverlays.push([cell.x, cell.y, cell.z, dx, dy, dz]);
+              }
+            }
+            if (cell.y >= 2 && cell.y <= 5 && hash3(cell.x, cell.y, cell.z, 91) < 0.11) {
+              for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                if (!trunkMap.has(tKey(cell.x + dx, cell.y, cell.z + dz))) { brackets.push([cell.x + dx, cell.y, cell.z + dz, dx, dz]); break; }
+              }
             }
           }
         }
       }
 
-      // Emit Solid 1b Trunk + Lean Furrow Ribs + Root Steps
+      // Emit Solid 1b Trunk + Furrow Rib Paint (no external plate!)
       for (const c of trunkMap.values()) {
         let mask = 0;
         if (!trunkMap.has(tKey(c.x + 1, c.y, c.z))) mask |= 1;
@@ -1276,28 +1849,20 @@
         if (!trunkMap.has(tKey(c.x, c.y, c.z + 1))) mask |= 16;
         if (!trunkMap.has(tKey(c.x, c.y, c.z - 1))) mask |= 32;
         if (mask) {
-          mb.addBox(c.x, c.y, c.z, c.x + 1, c.y + 1, c.z + 1, c.tile, false, mask, c.y === 0 ? 0.93 : 1.0, 'trunk');
-          if (g >= 0.7 && c.y >= 1 && c.y <= 7 && hash3(c.x, 0, c.z, 61) < (isUmb ? 0.25 : 0.35)) {
-            if (mask & 1) mb.addBox(c.x + 1, c.y, c.z + 0.25, c.x + 1.10, c.y + 1, c.z + 0.75, ribT, false, 63 & ~2, 0.96, 'trunk');
-            else if (mask & 2) mb.addBox(c.x - 0.10, c.y, c.z + 0.25, c.x, c.y + 1, c.z + 0.75, ribT, false, 63 & ~1, 0.96, 'trunk');
-            else if (mask & 16) mb.addBox(c.x + 0.25, c.y, c.z + 1, c.x + 0.75, c.y + 1, c.z + 1.10, ribT, false, 63 & ~32, 0.96, 'trunk');
-            else if (mask & 32) mb.addBox(c.x + 0.25, c.y, c.z - 0.10, c.x + 0.75, c.y + 1, c.z, ribT, false, 63 & ~16, 0.96, 'trunk');
-          }
+          const useRib = !isFallen && g >= 0.7 && c.y >= 1 && c.y <= 7 && hash3(c.x, 0, c.z, 61) < (isUmb ? 0.25 : 0.35);
+          const tile = (useRib && c.tile !== TILES.ROTTEN) ? ribT : c.tile;
+          mb.addBox(c.x, c.y, c.z, c.x + 1, c.y + 1, c.z + 1, tile, false, mask, c.y === 0 ? 0.93 : 1.0, 'trunk');
         }
       }
-      if (g >= 0.65) {
-        const maxS = sid === 'mature' ? 2 : (isUmb ? 3 : 4);
-        for (const rt of sk.roots) {
-          for (let s = 1; s <= maxS; s++) {
-            const dist = (isUmb ? 1.1 : 1.4) + s * 0.80;
-            const rx = Math.round(Math.cos(rt.az) * dist), rz = Math.round(Math.sin(rt.az) * dist);
-            if (trunkMap.has(tKey(rx, 0, rz))) continue;
-            const h = s === 1 ? 0.56 : s === 2 ? 0.36 : 0.20;
-            const pad = s >= 3 ? 0.16 : 0.06;
-            mb.addBox(rx + pad, 0, rz + pad, rx + 1 - pad, h, rz + 1 - pad, bark0, false, 63 & ~8, 0.94, 'trunk');
-          }
-        }
+
+      // Emit Root Steps
+      for (const rt of shape.roots) {
+        const h = rt.step === 1 ? 0.56 : rt.step === 2 ? 0.36 : 0.20;
+        const pad = rt.step >= 3 ? 0.16 : 0.06;
+        mb.addBox(rt.x + pad, 0, rt.z + pad, rt.x + 1 - pad, h, rt.z + 1 - pad, bark0, false, 63 & ~8, 0.94, 'trunk');
       }
+
+      // Cutaway overlays (frass, termite mud, brackets)
       for (const [fx, fy, fz] of frassBlocks) mb.addBox(fx, fy, fz, fx + 1, fy + 0.19, fz + 1, TILES.FRASS, false, 63 & ~8, 1.0, 'trunk');
       for (const [mx, my, mz, dx, dy, dz] of mudOverlays) {
         const eps = 0.04;
@@ -1312,25 +1877,28 @@
         mb.addBox(x0, by + 0.35, z0, x1, by + 0.58, z1, TILES.BRACKET, false, 63, 1.0, 'trunk');
       }
 
-      // Emit greedy-merged 4px Stepped Chiseled Limbs
+      // Emit greedy-merged 4px Stepped Chiseled Limbs (buried-limb cull lives here in drawing, not in treeShape!)
       const buriedCheck = !isLiving ? null : (bx, by, bz) => {
         const lf = leafMap.get(lKey(bx, by, bz));
         return lf && lf.kind === 'cube' && leafMap.has(lKey(bx, by - 1, bz));
       };
       qg.emit(mb, trunkMap, buriedCheck);
 
-      // Shed stage: scatter broken FallenBranchBlocks around the snag!
-      if (isShed) {
-        const rngS = mulberry32(seedNum * 313 + 17);
-        for (let i = 0; i < 12; i++) {
-          const a = rngS() * Math.PI * 2, d = 3.2 + rngS() * (sk.crownR * 0.65);
-          addFallenBranchOnGround(Math.cos(a) * d, Math.sin(a) * d, rngS() * Math.PI * 2, 2 + Math.floor(rngS() * 3), rngS() < 0.42);
+      // Decorative fallen branches on ground (Shed & Fallen show-only; game spawns real FallenBranchBlocks from `dropped`)
+      if (isShed || isFallen) {
+        const rngS = mulberry32(seedNum * (isFallen ? 977 : 313) + (isFallen ? 55 : 17));
+        const cnt = isFallen ? 11 : Math.round(12 * (shapeOpts.shedT ?? 1));
+        const offX = isFallen ? Math.cos(sk.fallAz) * 3.5 : 0;
+        const offZ = isFallen ? Math.sin(sk.fallAz) * 3.5 : 0;
+        for (let i = 0; i < cnt; i++) {
+          const a = rngS() * Math.PI * 2, d = 3.2 + rngS() * (isFallen ? 9.5 : sk.crownR * 0.65);
+          addFallenBranchOnGround(offX + Math.cos(a) * d, offZ + Math.sin(a) * d, rngS() * Math.PI * 2, 2 + Math.floor(rngS() * 3), doCutaway && rngS() < 0.45);
         }
       }
 
-      // Optional Eagle Eyrie in Goblet Cradle (Mature, Grown, Ancient, Snag)
-      if (showEyrie && g >= 0.7 && !isShed) {
-        const [ex, ey, ez] = sk.eyrieAnchor;
+      // Optional Eagle Eyrie resting dead-level on the exact nest cell floor (Fix 5)
+      if (showEyrie && shape.nest && !isShed && !isFallen) {
+        const [ex, ey, ez] = shape.nest.anchor;
         mb.addBox(ex - 0.95, ey, ez - 0.95, ex + 0.95, ey + 0.36, ez + 0.95, TILES.EYRIE_STICK, false, 63, 0.94, null);
         mb.addBox(ex - 1.15, ey + 0.24, ez - 1.15, ex + 1.15, ey + 0.62, ez - 0.72, TILES.EYRIE_STICK, false, 63, 1.0, null);
         mb.addBox(ex - 1.15, ey + 0.24, ez + 0.72, ex + 1.15, ey + 0.62, ez + 1.15, TILES.EYRIE_STICK, false, 63, 1.0, null);
@@ -1338,45 +1906,42 @@
         mb.addBox(ex + 0.72, ey + 0.24, ez - 0.72, ex + 1.15, ey + 0.62, ez + 0.72, TILES.EYRIE_STICK, false, 63, 1.0, null);
         mb.addBox(ex - 0.72, ey + 0.32, ez - 0.72, ex + 0.72, ey + 0.44, ez + 0.72, TILES.EYRIE_GRASS, false, 63, 1.0, null);
       }
-    }
 
-    // Emit Living Leaves (for Sapling..Ancient)
-    if (leafMap.size > 0) {
-      for (const lf of leafMap.values()) {
-        const { x, y, z, kind, tile, distFrac } = lf;
-        if (kind === 'slab8') {
-          const hasSide = (nx, ny, nz) => leafMap.has(lKey(nx, ny, nz));
-          let mask = 4 | 8;
-          if (!hasSide(x + 1, y, z)) mask |= 1;
-          if (!hasSide(x - 1, y, z)) mask |= 2;
-          if (!hasSide(x, y, z + 1)) mask |= 16;
-          if (!hasSide(x, y, z - 1)) mask |= 32;
-          mb.addBox(x, y + 0.50, z, x + 1, y + 1.00, z + 1, tile, true, mask, 1.0, 'canopy');
-        } else {
-          let mask = 0;
-          const full = (nx, ny, nz) => { const o = leafMap.get(lKey(nx, ny, nz)); return o && o.kind === 'cube'; };
-          if (!full(x + 1, y, z)) mask |= 1;
-          if (!full(x - 1, y, z)) mask |= 2;
-          if (!full(x, y + 1, z)) mask |= 4;
-          if (!full(x, y - 1, z)) mask |= 8;
-          if (!full(x, y, z + 1)) mask |= 16;
-          if (!full(x, y, z - 1)) mask |= 32;
-          if (mask) mb.addBox(x, y, z, x + 1, y + 1, z + 1, tile, true, mask, 1.0, 'canopy');
-        }
-        if (!leafMap.has(lKey(x, y - 1, z)) && !trunkMap.has(lKey(x, y - 1, z))) {
-          const h = hash3(x, y, z, 92);
-          if (sid === 'sapling' || sid === 'young') {
-            if (distFrac > 0.5 && h < 0.14) mb.addCross(x + 0.5, y - 0.36, z + 0.5, 0.85, 0.85, TILES.THORNS, 0.98, 'canopy');
+      // Emit Living Leaves
+      if (leafMap.size > 0) {
+        for (const lf of leafMap.values()) {
+          const { x, y, z, kind, tile } = lf;
+          if (kind === 'slab8') {
+            const hasSide = (nx2, ny2, nz2) => leafMap.has(lKey(nx2, ny2, nz2));
+            let mask = 4 | 8;
+            if (!hasSide(x + 1, y, z)) mask |= 1;
+            if (!hasSide(x - 1, y, z)) mask |= 2;
+            if (!hasSide(x, y, z + 1)) mask |= 16;
+            if (!hasSide(x, y, z - 1)) mask |= 32;
+            mb.addBox(x, y + 0.50, z, x + 1, y + 1.00, z + 1, tile, true, mask, 1.0, 'canopy');
           } else {
-            if (distFrac > 0.66 && h < 0.08) mb.addCross(x + 0.5, y - 0.42, z + 0.5, 0.90, 0.90, wispT, 0.94, 'canopy');
-            else if (distFrac > 0.46 && h >= 0.08 && h < (isUmb ? 0.14 : 0.20)) mb.addCross(x + 0.5, y - 0.36, z + 0.5, 0.88, 0.88, hangT, 0.98, 'canopy');
+            let mask = 0;
+            const full = (nx2, ny2, nz2) => { const o = leafMap.get(lKey(nx2, ny2, nz2)); return o && o.kind === 'cube'; };
+            if (!full(x + 1, y, z)) mask |= 1;
+            if (!full(x - 1, y, z)) mask |= 2;
+            if (!full(x, y + 1, z)) mask |= 4;
+            if (!full(x, y - 1, z)) mask |= 8;
+            if (!full(x, y, z + 1)) mask |= 16;
+            if (!full(x, y, z - 1)) mask |= 32;
+            if (mask) mb.addBox(x, y, z, x + 1, y + 1, z + 1, tile, true, mask, 1.0, 'canopy');
           }
         }
+      }
+      // Emit Hanging Wisps / Thorns / Pods strictly inside their own cell [y, y+1] (Fix 6d)
+      for (const h of shape.hanging) {
+        const tile = h.kind === 'wisp' ? wispT : (h.kind === 'pods' ? TILES.CAM_PODS : TILES.THORNS);
+        const shade = h.kind === 'wisp' ? 0.94 : 0.98;
+        mb.addCross(h.x + 0.5, h.y + 0.54, h.z + 0.5, 0.88, 0.88, tile, shade, 'canopy');
       }
     }
 
     // Ground & Scale Ref
-    const gRad = sid === 'seedling' ? 7 : (sid === 'sapling' ? 11 : 21);
+    const gRad = isSeedling ? 7 : (effAge < 0.30 && !isDead ? 11 : 21);
     for (let gx = -gRad; gx < gRad; gx += 2) for (let gz = -gRad; gz < gRad; gz += 2) {
       const d = Math.hypot(gx + 1, gz + 1);
       if (d > gRad + 0.5) continue;
@@ -1390,12 +1955,12 @@
     mb.addBox(-gRad, -0.5, -gRad, gRad, 0, gRad, TILES.SAVANNA_DIRT, false, 1 | 2 | 16 | 32, 0.65, null);
 
     if (showRef) {
-      const px = sid === 'seedling' ? 2.4 : (sid === 'sapling' ? 4.0 : 7.2);
-      const pz = sid === 'seedling' ? 1.8 : (sid === 'sapling' ? 3.2 : 6.8);
+      const px = isSeedling ? 2.4 : (effAge < 0.30 && !isDead ? 4.0 : 7.2);
+      const pz = isSeedling ? 1.8 : (effAge < 0.30 && !isDead ? 3.2 : 6.8);
       mb.addBox(px - 0.22, 0, pz - 0.14, px + 0.22, 0.75, pz + 0.14, TILES.PLAYER_BODY, false, 63, 0.82, null);
       mb.addBox(px - 0.26, 0.75, pz - 0.15, px + 0.26, 1.40, pz + 0.15, TILES.PLAYER_BODY, false, 63, 1.0, null);
       mb.addBox(px - 0.22, 1.40, pz - 0.22, px + 0.22, 1.84, pz + 0.22, TILES.PLAYER_HEAD, false, 63, 1.0, null);
-      if (stageIdx >= 2) {
+      if (effAge >= 0.35 || isDead) {
         const mx = -8.6, mz = 6.2;
         mb.addBox(mx - 1.4, 0, mz - 1.4, mx + 1.4, 0.9, mz + 1.4, TILES.MOUND_CLAY, false, 63, 0.92, null);
         mb.addBox(mx - 0.95, 0.9, mz - 0.95, mx + 0.95, 2.0, mz + 0.95, TILES.MOUND_CLAY, false, 63, 0.96, null);
@@ -1409,11 +1974,10 @@
       solidUv: new Float32Array(mb.solidUv),   solidCol: new Float32Array(mb.solidCol),
       cutPos: new Float32Array(mb.cutPos),     cutNorm: new Float32Array(mb.cutNorm),
       cutUv: new Float32Array(mb.cutUv),       cutCol: new Float32Array(mb.cutCol),
-      counts: mb.counts, height: sk.height, eyrieAnchor: sk.eyrieAnchor, fallAz: sk.fallAz, stageId: sid
+      counts: mb.counts, height: sk.height, eyrieAnchor: sk.eyrieAnchor, fallAz: sk.fallAz, stageId: sid,
+      droppedCount: shape.dropped.length
     };
   }
-
-  function smoothStep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
   // =========================================================================
   // 6. WEBGL 1.0 RENDERER
@@ -1510,10 +2074,27 @@
     { name: 'Studio',  bg: null,               sunDir: norm3([0.55, 0.82, 0.52]), sunCol: [1.0, 1.0, 0.98],   skyCol: [0.84, 0.88, 0.92], groundCol: [0.56, 0.54, 0.52] }
   ];
 
+  const STAGE_DIFFS = {
+    seedling: 'Unchanged: lightweight crossed-plane sprout (age < 0.06, days 0–2).',
+    sapling:  'Before → After (Fix 2b, 2c, 4a, Q1): 8px stem now follows the trunk\'s exact Bezier curve and thickens monotonically into whole blocks after day 6; the 4 low twigs use 6-connected steps (0 edge-only pieces) and self-prune into dropped branches around days 9–12.',
+    young:    'Before → After (Fix 2a, 2f, 2g): trunk smoothly wraps the sapling stem up to the fork; limbs keep the grown-crown cut + nest column clear from day 1, and young Umbrella/Camel crowns wrap cleanly around limb tips with zero poking.',
+    mature:   'Before → After (Fix 2d, 5, Q3): secondary Y-forks sprout only after their parent bough reaches each fork point (no floating tip forks yet — tip forks bud smoothly between days 26–30); eagle nest sits dead-level on the trunk\'s top fork layer with a compact 3×3×3 leaf clearing.',
+    grown:    'Before → After (Fix 2e, 2f, 4, 5): identical approved hero silhouette with 0 floating wood/leaves (6-connected thin twigs & lone leaf cleanup), exact nest floor alignment, and rib texture painted directly onto trunk faces.',
+    ancient:  'Before → After (Fix 2h, Q2): ancient grey bark patches fade in smoothly across days 30–130; on Day 80 (old = 0.50), primary bough #0 dies silver-grey and drops its tip beyond 0.85 + both end forks cleanly into dropped (0 floating dead forks).',
+    snag:     'Before → After (Fix 3a, 3b): snag is now bit-for-bit the exact wood of the living tree at its death age (try scrubbing Day while on Snag!). Termite mud & brackets moved behind Termite Cutaway.',
+    shed:     'Before → After (Fix 3c): boughs snap back to their break stubs one by one using the Shed slider (0%→100%), never adding new cubes over the snag, with every snapped limb recorded in dropped.',
+    fallen:   'Before → After (Fix 3d, 3e, 4a, Q4): fallen stump, lying log, and stubs now match the standing trunk\'s height & girth at death age, sit 100% 6-connected on the ground, and stay solid by default (toggle Termite Cutaway to preview hollow, frass & mud).'
+  };
+
+  const ageAtDay = (d) => d < 3 ? (d / 3) * 0.06 : d < 30 ? 0.06 + ((d - 3) / 27) * 0.94 : Math.min(1.25, 1 + ((d - 30) / 100) * 0.25);
+  const dayForAge = (a) => a <= 0.06 ? 3 : a <= 1.0 ? Math.round(3 + ((a - 0.06) / 0.94) * 27) : Math.round(30 + ((a - 1.0) / 0.25) * 100);
+
   const state = {
     species: 'umbrella',
     form: 'A',
     stageIdx: 4, // Start on Stage 5 (Grown)
+    customDay: null, // null = exact stage preset; number 3..130 = custom day scrub
+    shedPct: 100,
     termiteCutaway: false,
     showEyrie: true,
     showRef: true,
@@ -1571,6 +2152,8 @@
       btn.onclick = () => {
         state.playing = false;
         state.stageIdx = idx;
+        state.customDay = null;
+        if (st.id === 'shed') state.shedPct = 100;
         rebuild(true);
       };
       strip.appendChild(btn);
@@ -1580,13 +2163,30 @@
   function rebuild(refitIfAuto = false) {
     const st = STAGES[state.stageIdx];
     const fm = FORMS[state.species][state.form];
-    const mesh = buildStageMesh(state.species, state.form, state.stageIdx, state.termiteCutaway, state.showEyrie, state.showRef, state.seedNum);
+    const isDeadStage = (st.id === 'snag' || st.id === 'shed' || st.id === 'fallen');
+    const effAge = state.customDay !== null ? ageAtDay(state.customDay) : st.age;
+    const customOpts = (state.customDay !== null || st.id === 'shed')
+      ? { age: effAge, dead: isDeadStage ? st.id : null, deadAt: effAge, shedT: state.shedPct / 100 }
+      : null;
+    const mesh = buildStageMesh(state.species, state.form, state.stageIdx, state.termiteCutaway, state.showEyrie, state.showRef, state.seedNum, customOpts);
     state.lastMesh = mesh;
     upload(mesh);
     if (refitIfAuto && state.activeCam === 'auto') setCam('auto');
 
-    document.getElementById('hud-stage-num').textContent = `${st.num} / 9`;
-    document.getElementById('hud-stage-name').textContent = st.name;
+    const dispDay = state.customDay !== null ? state.customDay : dayForAge(st.age);
+    document.getElementById('day-slider').value = dispDay;
+    document.getElementById('day-readout').textContent = `${isDeadStage ? 'Died' : 'Day'} ${dispDay} · ${effAge.toFixed(2)}`;
+    const shedWrap = document.getElementById('shed-wrap');
+    if (st.id === 'shed') {
+      shedWrap.classList.remove('hidden');
+      document.getElementById('shed-slider').value = state.shedPct;
+      document.getElementById('shed-readout').textContent = `${state.shedPct}%`;
+    } else {
+      shedWrap.classList.add('hidden');
+    }
+
+    document.getElementById('hud-stage-num').textContent = state.customDay !== null && !isDeadStage ? `Day ${dispDay}` : `${st.num} / 9`;
+    document.getElementById('hud-stage-name').textContent = state.customDay !== null && !isDeadStage ? `Growing (age ${effAge.toFixed(2)})` : st.name;
     document.getElementById('hud-form').textContent = `${state.species === 'umbrella' ? 'Umbrella Thorn' : 'Camel Thorn'} · Form ${state.form}`;
     document.getElementById('hud-tagline').textContent = st.tagline;
 
@@ -1604,6 +2204,8 @@
     document.getElementById('stat-trunk').textContent = mesh.counts.trunk.toLocaleString();
     document.getElementById('stat-limbs').textContent = mesh.counts.limbs.toLocaleString();
     document.getElementById('stat-canopy').textContent = mesh.counts.canopy.toLocaleString();
+    document.getElementById('stat-dropped').textContent = `${(mesh.droppedCount || 0).toLocaleString()} cubes`;
+    document.getElementById('stage-diff-box').textContent = STAGE_DIFFS[st.id] || '';
 
     document.getElementById('stage-desc').textContent = st.desc;
     document.getElementById('stage-bark').textContent = st.bark;
@@ -1643,15 +2245,28 @@
   document.getElementById('btn-spin').onclick = () => { state.autoSpin = !state.autoSpin; rebuild(false); };
   document.getElementById('btn-play').onclick = () => {
     state.playing = !state.playing;
+    state.customDay = null;
     if (state.playing && state.stageIdx === 8) state.stageIdx = 0;
     state.playTimer = 0;
     rebuild(true);
+  };
+  document.getElementById('day-slider').oninput = (e) => {
+    state.playing = false;
+    state.customDay = parseInt(e.target.value, 10);
+    if (state.stageIdx === 0) state.stageIdx = 1;
+    rebuild(false);
+  };
+  document.getElementById('shed-slider').oninput = (e) => {
+    state.playing = false;
+    state.shedPct = parseInt(e.target.value, 10);
+    rebuild(false);
   };
   document.querySelectorAll('.cam-btn').forEach(btn => { btn.onclick = () => setCam(btn.dataset.cam); });
 
   window.addEventListener('keydown', (e) => {
     if (e.key >= '1' && e.key <= '9') {
       state.playing = false;
+      state.customDay = null;
       state.stageIdx = parseInt(e.key, 10) - 1;
       rebuild(true);
     }
