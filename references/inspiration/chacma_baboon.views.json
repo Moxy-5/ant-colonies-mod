@@ -1,0 +1,30 @@
+{
+  "height_blocks": 1.22,
+  "_note": "Chacma Baboon (Papio ursinus), first monkey / primate (upright_four_legs family, 2026-12-01). Height 1.22 blocks at the shaggy shoulder/head crest (matching the Size chart's 0.69 x Steve ratio -> ~1.00-1.05b shoulder height, ~1.54b snout-to-rump, ~1.88b total length with tail arch, ~0.78b front shoulder width). Side view faces left.",
+  "views": {
+    "side": {
+      "box": [750, 224, 926, 338],
+      "head": "left"
+    },
+    "front": {
+      "box": [922, 86, 1010, 206]
+    },
+    "back": {
+      "box": [936, 224, 1014, 338]
+    }
+  },
+  "angles": [
+    {"name": "Hero 3/4",   "box": [98, 0, 566, 442],   "yaw": 135, "pitch": 8},
+    {"name": "3/4 View",   "box": [755, 86, 895, 206], "yaw": 138, "pitch": 6},
+    {"name": "Side",       "box": [750, 224, 926, 338],"yaw": 0,   "pitch": 0},
+    {"name": "Front",      "box": [922, 86, 1010, 206],"yaw": 90,  "pitch": 0},
+    {"name": "Back",       "box": [936, 224, 1014, 338],"yaw": 270,"pitch": 0}
+  ],
+  "marks": {
+    "snout": 759,
+    "head_back": 808,
+    "hips": 872,
+    "tail_base": 886
+  },
+  "background_tolerance": 22
+}
