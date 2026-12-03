@@ -54,6 +54,8 @@ p{margin:0 0 12px}
 .tg{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
 .tg input{width:20px;height:20px;accent-color:#7a3a20}
 .tg.strong{font-weight:600}
+.tg.agebox input[type=range]{width:170px;height:44px;flex:none;margin:0}
+#agel{font-weight:600;min-width:8.5em}
 .clk{font:700 18px 'Pixelify Sans',sans-serif;white-space:nowrap;min-width:4.2em}
 button:focus-visible,input:focus-visible{outline:3px solid #c98a2c;outline-offset:2px}
 .hint{color:var(--soft);font-size:14px;margin:8px 0 0}
@@ -130,7 +132,7 @@ button.row[aria-pressed=true]{background:var(--earth);color:var(--onearth);borde
   <div class="bar">
    <label class="tg strong"><input type="checkbox" id="nofix"> Without the fixes</label>
    <label class="tg"><input type="checkbox" id="sha"> Show the shadow air</label>
-   <div class="seg" role="group" aria-label="Age of the dug earth"><span class="lbl">Dug earth:</span><button data-age="fresh" aria-pressed="true">Fresh</button><button data-age="days" aria-pressed="false">Days old</button><button data-age="weeks" aria-pressed="false">Weeks old</button></div>
+   <label class="tg agebox">Dug earth: <input type="range" id="age" min="0" max="6" step="1" value="0" aria-label="Age of the dug earth"><b id="agel">Fresh</b></label>
   </div>
   <p class="hint">Drag to turn, scroll or pinch to zoom. The warthogs and the explorer are blocky stand-ins (Neon makes the real models). The captions in the corner stand for the sounds, as Minecraft's own subtitles do.</p>
  </div>
@@ -293,7 +295,7 @@ const roPlate=new ResizeObserver(drawPlate);roPlate.observe(figwrap);
 
 /* ---------- the fixes, one by one ---------- */
 const FIXES=[
- {h:'The dirt pile',mc:'A ring of plain dirt blocks on the grass looks like another player built it.',fix:'Its own block of loose, freshly turned earth with clods and pebbles, sloping off in thin layers. It ages: dark and fresh, then dry and cracked, then lower and grassed over (try the Dug earth buttons).',go:{s:'burrow',v:'three'}},
+ {h:'The dirt pile',mc:'A ring of plain dirt blocks on the grass looks like another player built it.',fix:'Its own block of loose, freshly turned earth with clods and pebbles, sloping off in thin layers. It ages: lighter and drier, settling a layer at a time until it has gone back into the ground and the grass is back (try the Dug earth slider).',go:{s:'burrow',v:'three'}},
  {h:'Floating grass',mc:'Minecraft draws a tuft at the bottom of its block space, so one growing on a half-block slope or a thin layer floats in the air.',fix:'No grass grows on the slopes or the dug earth, and digging clears it. Switch on Without the fixes to see the floating tufts.',go:{s:'burrow',v:'hole'}},
  {h:'The trench floor',mc:'Plain dirt, the same as everything else.',fix:'Trodden, packed earth, paler and smoother than the loose bank: the family walks it twice a day.',go:{s:'burrow',v:'hole'}},
  {h:'The hole',mc:'A square 2 by 2 opening looks like a mineshaft. And 2 blocks down, the grass would be its only roof.',fix:'An arch with rounded top corners under a ragged lip of turf, roots dangling from it, the floor sloping on down through the mouth so there is earth above. The grown-ups duck their heads going under.',go:{s:'dusk',v:'hole',t:17.2}},
@@ -319,7 +321,10 @@ const hemi=new THREE.HemisphereLight(0xffffff,0x6b5a3a,.6);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,1);// lights only the animals, the blocks have their own shading
 sun.target.position.set(1,-1,2);scene.add(sun,sun.target);
 
-let FIX=true,AGE='fresh',SHA=false,cutOn=false;
+let FIX=true,AGE=0,SHA=false,cutOn=false;
+// the dug earth's ages, in Minecraft days (my picks): a look (0 fresh to 3 old and pale) and how many of its 8 layers it has lost,
+// the same everywhere, so the thin rim goes back into the ground first and the bank shrinks in toward the trench
+const AGES=[{l:'Fresh',t:0,loss:0},{l:'3 days',t:1,loss:0},{l:'1 week',t:2,loss:1},{l:'2 weeks',t:2,loss:2},{l:'1 month',t:3,loss:4},{l:'2 months',t:3,loss:6},{l:'3 months: gone',t:3,loss:8}];
 
 // pixel textures, 16 to a block like Minecraft's
 function pix(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');const set=(x,y,col)=>{if(x<0||y<0||x>=w||y>=h)return;g.fillStyle=col;g.fillRect(x,y,1,1)};draw(set);const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t}
@@ -328,16 +333,18 @@ const fill=(set,pal,w=16,h=16)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)set(x,y
 const clods=(set,n,col,hi)=>{for(let i=0;i<n;i++){const x=Math.floor(R()*15),y=Math.floor(R()*15);set(x,y,col);set(x+1,y,col);set(x,y+1,col);set(x+1,y+1,col);set(x,y,hi)}};
 const crk=(set,n,col)=>{for(let i=0;i<n;i++){let x=Math.floor(R()*16),y=Math.floor(R()*16);const dx=R()<.5?-1:1;for(let k=0;k<7;k++){set(x,y,col);if(R()<.6)x+=dx;else y+=1}}};
 const sprinkle=(set,p,pal)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(R()<p)set(x,y,pk(pal))};
-const DRY=['#b48a62','#c09670','#a87f59','#bd9a75'];
+// soft clumps of shade that tile across blocks (noise repeating every 16 pixels), with a little grain on top
+const vn16=(x,y,o)=>{const xi=Math.floor(x),yi=Math.floor(y),sm=v=>v*v*(3-2*v),u=sm(x-xi),v=sm(y-yi),r=(i,j)=>hh(((i%4+4)%4)*12.7+((j%4+4)%4)*71.3+o*3.1+.2),a=r(xi,yi),b=r(xi+1,yi),c=r(xi,yi+1),d=r(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+const earth=(set,pal,o)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const v=.62*vn16(x/4,y/4,o)+.38*R();set(x,y,pal[clamp(Math.floor(v*pal.length),0,pal.length-1)])}};
 const T={dirt:pix(16,16,s=>fill(s,DIRT)),grassTop:pix(16,16,s=>fill(s,GRASS)),
  grassSide:pix(16,16,s=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++)s(x,y,y<2||(y<4&&R()<(y<3?.65:.3))?pk(GRASS):pk(DIRT))}),
  stone:pix(16,16,s=>fill(s,['#7f7f7f','#757575','#8b8b8b','#6a6a6a'])),
  deep:pix(16,16,s=>{fill(s,['#7a4630','#6e3f2a','#844e36','#653a26']);sprinkle(s,.05,['#9b6648'])}),
  trod:pix(16,16,s=>{fill(s,['#9c7756','#a27c5a','#96714f','#a5805d']);for(let i=0;i<4;i++){const x=Math.floor(R()*13),y=Math.floor(R()*15);s(x,y,'#76563b');s(x+2,y,'#76563b')}}),
  spFresh:pix(16,16,s=>{fill(s,['#6a4029','#5e3823','#734630','#53321f']);clods(s,7,'#80543a','#9c6c4b');sprinkle(s,.03,['#8f887c','#77716a'])}),
- spDry:pix(16,16,s=>{fill(s,DRY);clods(s,5,'#c9a47c','#dbbb94');crk(s,3,'#7f5d3e')}),
- spGreen:pix(16,16,s=>{fill(s,DRY);clods(s,4,'#c9a47c','#dbbb94');crk(s,2,'#7f5d3e');sprinkle(s,.24,GRASS)}),
- spOld:pix(16,16,s=>{fill(s,['#b08a66','#a98463','#b8946f']);crk(s,2,'#86664a');sprinkle(s,.34,GRASS)}),
+ sp1:pix(16,16,s=>{earth(s,['#6c4630','#77503a','#825a41','#8c6448'],1);clods(s,5,'#946c4c','#a87f5c');sprinkle(s,.03,['#8f887c'])}),
+ sp2:pix(16,16,s=>{earth(s,['#93704f','#9d7957','#a8835f','#b28d68'],2);clods(s,3,'#b9966f','#c9a882');sprinkle(s,.025,['#9a9288','#857e75'])}),
+ sp3:pix(16,16,s=>{earth(s,['#a78d67','#b0966e','#b99f76','#c1a77d'],3);clods(s,2,'#c8b089','#d4bf98');sprinkle(s,.02,['#9f998c'])}),
  rim:pix(32,12,s=>{for(let x=0;x<32;x++){for(let y=0;y<8;y++)s(x,y,y<2||(y<3&&R()<.5)?pk(GRASS):pk(DIRT));const L=Math.floor(hh(x*3.7+1)*4.4);for(let y=8;y<8+L;y++)s(x,y,R()<.35?'#b49c76':pk(DIRT))}}),
  rimFlat:pix(32,8,s=>{for(let x=0;x<32;x++)for(let y=0;y<8;y++)s(x,y,y<2||(y<3&&R()<.5)?pk(GRASS):pk(DIRT))}),
  roots:pix(16,16,s=>{for(const [x0,len] of [[3,14],[7,10],[11,16],[13,8]]){let x=x0;for(let y=0;y<len;y++){s(x,y,pk(['#b49c76','#9c8562','#c8b38b']));if(R()<.25)x+=R()<.5?-1:1}}}),
@@ -346,7 +353,7 @@ const crackTex=[1,2,3,4].map(st=>pix(16,16,s=>{let q=st*977+13;const r=()=>(q=q*
 // blocks drawn as Minecraft draws them: unlit, each corner's light level times a fixed shade for the face's side, times the time of day
 const L=(map,o)=>new THREE.MeshBasicMaterial(Object.assign({map,vertexColors:true},o||{}));
 const SHADE=n=>n[1]>0?1:n[1]<0?.5:n[2]?.8:.6,TINT=new THREE.Color(1,1,1);
-const MAT={};for(const k of ['grassTop','grassSide','dirt','stone','deep','trod','spFresh','spDry','spGreen','spOld'])MAT[k]=L(T[k]);
+const MAT={};for(const k of ['grassTop','grassSide','dirt','stone','deep','trod','spFresh','sp1','sp2','sp3'])MAT[k]=L(T[k]);
 MAT.rim=L(T.rim,{alphaTest:.5});MAT.rimFlat=L(T.rimFlat);MAT.roots=L(T.roots,{alphaTest:.5,side:THREE.DoubleSide});MAT.tuft=L(T.tuft,{alphaTest:.5,side:THREE.DoubleSide});
 
 // the land: cells x -7..9, z -12..15, layers y -7..-1 (a block's top at y+1), the bank's layers at y 0
@@ -400,7 +407,7 @@ function fv(d,x0,y0,z0,x1,y1,z1){
  if(d[2]===1)return[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];return[[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]]}
 const rect=(u0,v0,u1,v1)=>[u0,v0,u1,v0,u1,v1,u0,v1];
 const WALK=(x,z)=>(x>=0&&x<=1&&z>=0&&z<=8)||(x>=-1&&x<=2&&z>=9&&z<=11);
-function heapMat(h){if(!FIX)return'dirt';const age=ST.full?AGE:'fresh';return age==='fresh'?'spFresh':age==='days'?(h<=2?'spGreen':'spDry'):'spOld'}
+function heapMat(h){if(!FIX)return'dirt';let a=ST.full?AGES[AGE].t:0;if(a>=1&&h<=2)a=Math.min(3,a+1);return['spFresh','sp1','sp2','sp3'][a]}// thin edges dry first
 function build(cut){
  const BF={},quad=(m,vs,n,uv,cs)=>{const b=BF[m]||(BF[m]={p:[],n:[],u:[],c:[],i:[]}),k=b.p.length/3;
   vs.forEach((v,j)=>{b.p.push(v[0],v[1],v[2]);const l=cs?cs[j]:vl(v[0],v[1],v[2],n[0],n[1],n[2])*SHADE(n);b.c.push(l,l,l)});
@@ -446,7 +453,7 @@ function build(cut){
  // grass tufts: on the grass only (without the fixes, also floating over the slopes and the bank)
  for(const [x,z,s,r,q] of TUFTS){const cx=Math.floor(x),cz=Math.floor(z);if(gone(cx)||(cx>=-1&&cx<=2&&cz>=-3&&cz<=-1))continue;// the way in is trodden bare
   const hk=cx+','+cz,hv=ST.heap[hk]||0,tr=cx>=0&&cx<=1&&cz>=0&&cz<=4;let base=null;
-  if(FIX){if(tr||hv||(CAPS[hk]&&!(ST.full&&AGE==='weeks')))continue;if(C.get(K(cx,-1,cz))==='grass')base=0}
+  if(FIX){if(tr||hv)continue;if(C.get(K(cx,-1,cz))==='grass')base=0}// the grass comes back where the earth has gone
   else if(tr){if(!ST.dug.has(hk))base=0;else if(cz<=3&&q<.6)base=cz<=1?0:-1}
   else if(hv){if(q<.5)base=1}
   else if(C.get(K(cx,-1,cz))==='grass')base=0;
@@ -597,7 +604,7 @@ SC.tunnel={tod:'day',name:'Digging the tunnel',clock:t=>t<TUN.TJ?'Day 4':'Day 6'
  snd:[...TUN.digW.map(w=>[w[0]+.1,'Warthog digs, inside the burrow',w[1]-w[0]]),...TUN.backW.map(w=>[w[0],'Warthog scrabbles out backwards',w[1]-w[0]]),...TUN.plumes.map(p=>[p.land,'Earth lands',1.1]),[TUN.TJ+1,'Warthog shakes',1.6]],
  a:{sow:TUN.tr,p1:[[0,6.8,-5.4,-60,{hp:-.7}],[6,7,-5.2,-50,{hp:-.4}],[12,6.8,-5.4,-60,{hp:-.7}]],p2:[[0,7.4,-2.6,230,{hp:-.5}]]}};
 
-const FS={};function fullState(){const k=AGE+'|'+FIX;if(!FS[k]){let heap=CAPS;if(FIX&&AGE==='weeks'){heap={};for(const q in CAPS){const h=Math.round(CAPS[q]*.6);if(h>2)heap[q]=h}}FS[k]={dug:ALLDUG,tun:ALLTUN,heap,full:true,sig:'full'}}return FS[k]}
+const FS={};function fullState(){const k=AGE+'|'+FIX;if(!FS[k]){let heap=CAPS;if(FIX&&AGE>0){heap={};for(const q in CAPS){const h=CAPS[q]-AGES[AGE].loss;if(h>0)heap[q]=h}}FS[k]={dug:ALLDUG,tun:ALLTUN,heap,full:true,sig:'full'}}return FS[k]}
 const kickAt=(ks,t)=>{for(const k of ks){const d=Math.abs(t-k);if(d<.22)return 1-d/.22}return 0};
 
 const TOD={day:{sky:0x9fd0ee,tint:0xffffff,sun:[0xfff3da,.72],pos:[-9,16,-7],hemi:[0xe6efff,0x7d6a3e,.5]},
@@ -644,7 +651,7 @@ function go(name){cur=name;const S=SC[name];t=reduce&&!S.loop?S.dur*.55:0;playin
  labOn=!!S.labels;$('#showlabs').checked=labOn;$('#scn').textContent=S.name;
  cutOn=!!S.cut;$('#cut').checked=cutOn;light(S.tod);landSig='';userCam=false;curView='';
  $$('button.row').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===name));if(S.view)view(S.view)}
-function setAge(a){AGE=a;$$('[data-age]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.age===a));landSig=''}
+function setAge(a){AGE=a;$('#age').value=a;$('#agel').textContent=AGES[a].l;landSig=''}
 $$('button.row').forEach(b=>b.addEventListener('click',()=>go(b.dataset.s)));
 playBtn.addEventListener('click',()=>{const S=SC[cur];if(!playing&&t>=S.dur-.01)t=0;playing=!playing;syncPlay()});
 scrub.addEventListener('input',()=>{t=+scrub.value;playing=false;syncPlay()});
@@ -652,7 +659,7 @@ $('#showlabs').addEventListener('change',e=>{labOn=e.target.checked});
 $('#cut').addEventListener('change',e=>{cutOn=e.target.checked;landSig='';light(SC[cur].tod);if(cutOn){userCam=true;view('side')}});
 $('#nofix').addEventListener('change',e=>{FIX=!e.target.checked;landSig=''});
 $('#sha').addEventListener('change',e=>{SHA=e.target.checked;landSig=''});
-$$('[data-age]').forEach(b=>b.addEventListener('click',()=>setAge(b.dataset.age)));
+$('#age').addEventListener('input',e=>setAge(+e.target.value));
 $$('[data-fix]').forEach(b=>b.addEventListener('click',()=>{const g=FIXES[+b.dataset.fix].go;FIX=true;$('#nofix').checked=false;go(g.s);
  SHA=!!g.sha;$('#sha').checked=SHA;if(g.cut!==undefined){cutOn=g.cut;$('#cut').checked=cutOn;light(SC[cur].tod)}if(g.v){userCam=true;view(g.v)}if(g.t!==undefined)t=g.t;landSig='';
  stage.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})}));
