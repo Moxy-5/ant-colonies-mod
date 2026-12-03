@@ -83,6 +83,12 @@ no test runs `EagleHomes.lay`, so none caught it.
 add step. A test that runs `EagleHomes.lay` through a real world-making region (or saves and loads a laid pair) and
 checks each names the other.
 
+**Status (2026-12-03, `claude/eagle-review-fix-a`): fixed** as proposed: `EagleHomes.lay` makes both eagles, pairs
+them and sets `bred()`, then hands both to the land (`eagle()` only makes one now). Test
+`newLandPairsAreSavedKnowingTheirMate` (`EagleNestTests`): each laid eagle saved as it is handed over (as
+`ProtoChunk.addEntity` does, through `EagleHomes.layForTests`) and loaded again names the other, and has bred exactly
+when its nest holds an egg or a chick. Only new land laid from now on: pairs already saved in a world stay mateless.
+
 ### R13-2 (A, proven, checked): an eagle that loses its nest while carrying a stick keeps it for good and never hunts again
 
 **In play (2026-12-01):** A. An eagle flies round its tree for ever with a stick or tuft in its beak: lands on the
@@ -113,6 +119,13 @@ on her nest (its block broken, or the nest given up by R13-3 while she waits), s
 again for good. **Fix proposed now, one rule for both:** landing anywhere but where its errand meant (`landing()`'s
 ground branch), the errand ends: its load falls (a hare let fall), its trip ends, `makingRoom` and `delivered` cleared.
 
+**Status (2026-12-03, `claude/eagle-review-fix-a`): fixed** as proposed: `landing()`'s ground branch calls
+`EagleMind.endErrand` (a carried hare let fall, the load gone, the trip ended, `makingRoom` and `delivered` cleared),
+and `dropHare` lets the hare fall (`letFall`) when he is not landing on his nest, so it no longer hangs 2 s. Test
+`aLoadFallsWhenItsNestIsLost` (`EagleNestTests`): the pair builds; the nest's place is filled with stone as one of them
+flies home with a stick; its stick falls, both give the place up and carry nothing again. Not tested: her
+`makingRoom` way into it (the same branch ends it).
+
 ### R13-3 (A, likely, checked): the nest is given up for good when its way in is judged while part of that land is not loaded
 
 **In play (2026-12-01):** A. A pair stops breeding for good and leaves its egg or chick; a young eagle at home never
@@ -141,6 +154,14 @@ lanes are still checked against the tree's own blocks, now passing through what 
 wisps), as the eagle reads the world. Not measured: whether a new acacia growing a day at a time closes a nest's way
 in (only leaves are kept out of the nest's bowl), which would give the nest up the same way.
 
+**Status (2026-12-03, `claude/eagle-review-fix-a`): fixed** as proposed: the way in is judged only when all the land
+it reads is loaded (`EagleMind.laneLand`, every chunk within `NestLane.REACH`, 33 blocks, of the nest). `nestLane()`
+gives none and keeps nothing while part of it is not loaded; the three places that give a nest up (`goingHome`,
+`refreshBuild`, `perched`) do so only when it is all loaded. Coming home with its way in not to be judged, it goes to its
+perch this time (`perchThisTrip`, cleared at its next `goHome`) and looks again on its next trip home. Not tested in a
+game test (the test server keeps every test's land loaded). Left: the related new-land fault (lanes checked against the
+tree's own blocks only) and a new acacia growing over a way in.
+
 ### R13-4 (A, proven, checked): after `/time set`, every eagle that has eaten stops hunting for as many days as the world had run
 
 **In play (2026-12-01):** A. After `/time set day` (or any `/time set`) eagles that had eaten stop hunting: in a world
@@ -153,6 +174,10 @@ the saved `FedDay` keeps the old day. The same kind of fault as R5-52; the trees
 `if (t.lastDay > today)`). Found by all three readers.
 
 **Fix proposed.** `e.fedDay != e.day()` (one comparison, no new rule). A test with `TestClock` set back.
+
+**Status (2026-12-03, `claude/eagle-review-fix-a`): fixed** as proposed (`EagleMind.canHunt`). Checked in
+`anEagleStoopsOnAGrazingHareAndTakesIt` (`MartialEagleTests`): the eagle was last fed on day 30, the clock reads day 0,
+and it hunts. (`broughtDay` already asked `!=`.)
 
 ---
 

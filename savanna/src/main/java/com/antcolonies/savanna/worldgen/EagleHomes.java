@@ -3,6 +3,8 @@ package com.antcolonies.savanna.worldgen;
 import com.antcolonies.savanna.animal.MartialEagleEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
 
+import java.util.function.Consumer;
+
 import javax.annotation.Nullable;
 
 import com.antcolonies.animal.Sex;
@@ -37,14 +39,29 @@ public final class EagleHomes {
     /**
      * Lays its eagles, if it has any, when the chunk being made ({@code box}) holds the tree's foot: a pair, a male and a
      * female, when the tree has a nest ({@link EagleNests}, 2026-11-30), else one; a pair whose nest holds an egg or a
-     * chick has bred (its wait till the next starts).
+     * chick has bred (its wait till the next starts). Both are made, paired and set before either is added: in world
+     * making the land saves an eagle the moment it is added (review R13-1, 2026-12-03: added first, the pair never knew
+     * its mate and never laid).
      */
     static void lay(WorldGenLevel level, BlockPos foot, BoundingBox box, @Nullable BlockPos nest) {
+        lay(level, foot, box, nest, level::addFreshEntity);
+    }
+
+    /** {@link #lay} with the eagles handed to {@code add} as the land would take them (tests: saved as they are added). */
+    public static void layForTests(WorldGenLevel level, BlockPos foot, BoundingBox box, @Nullable BlockPos nest,
+            Consumer<MartialEagleEntity> add) {
+        lay(level, foot, box, nest, add);
+    }
+
+    private static void lay(WorldGenLevel level, BlockPos foot, BoundingBox box, @Nullable BlockPos nest, Consumer<MartialEagleEntity> add) {
         if (!box.isInside(foot.getX(), box.minY(), foot.getZ()) || !hasEagle(foot)) {
             return;
         }
         if (nest == null) {
-            eagle(level, foot, null, null, 0.0);
+            MartialEagleEntity one = eagle(level, foot, null, null, 0.0);
+            if (one != null) {
+                add.accept(one);
+            }
             return;
         }
         MartialEagleEntity male = eagle(level, foot, nest, Sex.MALE, 0.0), female = eagle(level, foot, nest, Sex.FEMALE, Math.PI);
@@ -52,12 +69,25 @@ public final class EagleHomes {
             return;
         }
         male.pairWith(female);
-        if (EagleNests.holds(foot) != EagleNests.Holds.NOTHING) {
+        if (bred(foot)) {
             male.life().bred();
             female.life().bred();
         }
+        add.accept(male);
+        add.accept(female);
     }
 
+    /** Whether new land's pair at this tree has bred: its nest holds an egg or a chick. */
+    private static boolean bred(BlockPos foot) {
+        return EagleNests.holds(foot) != EagleNests.Holds.NOTHING;
+    }
+
+    /** {@link #bred} (tests). */
+    public static boolean bredForTests(BlockPos foot) {
+        return bred(foot);
+    }
+
+    /** An eagle made and set at the tree (not yet added to the land). */
     @Nullable
     private static MartialEagleEntity eagle(WorldGenLevel level, BlockPos foot, @Nullable BlockPos nest, @Nullable Sex sex, double side) {
         MartialEagleEntity eagle = SavannaEntities.MARTIAL_EAGLE.get().create(level.getLevel());
@@ -74,7 +104,6 @@ public final class EagleHomes {
         eagle.homeForTests(foot, null);
         eagle.nestForTests(nest);
         eagle.setNoGravity(true);
-        level.addFreshEntity(eagle);
         return eagle;
     }
 }

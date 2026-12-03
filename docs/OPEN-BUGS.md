@@ -9,7 +9,7 @@ for the number there).
 
 | Part | Left |
 |---|---|
-| In the game: A, it breaks play | 5 |
+| In the game: A, it breaks play | 1 |
 | In the game: B, it looks or plays wrong | 26 |
 | In the game: C, small or rare | 74 |
 | Waiting for your call | 26 |
@@ -17,15 +17,11 @@ for the number there).
 | Tool faults | 9 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *81* |
 
-## A: it breaks play (5)
+## A: it breaks play (1)
 
 Something a player meets goes wrong in a way that matters: a crash, a freeze, a system that does not do its job.
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
-- **R13-1** In new land a nest pair never lays an egg: a nest laid with an egg or a chick plays that one
-- **R13-2** An eagle flies round its tree for ever with a stick or tuft in its beak, or (since step 6)
-- **R13-3** A pair stops breeding for good and leaves its egg or chick; a young eagle at home never
-- **R13-4** After `/time set day` (or any `/time set`) eagles that had eaten stop hunting: in a world
 
 ## B: it looks or plays wrong (26)
 
@@ -550,7 +546,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-566 findings: 309 left (above), 257 done (below). The plan: `docs/plans/code-review.md`.
+566 findings: 305 left (above), 261 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -566,7 +562,7 @@ Faults in the test and film tools, not in the game.
 | 10 | the river's small life | 19 | 8 | 11 |
 | 11 | the new raid code | 22 | 6 | 16 |
 | 12 | the animation engine | 88 | 32 | 56 |
-| 13 | the martial eagle | 32 | 31 | 1 |
+| 13 | the martial eagle | 32 | 27 | 5 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 
@@ -864,4 +860,8 @@ Faults in the test and film tools, not in the game.
 
 *Round 13, the martial eagle*
 
+- **R13-1** (A) No pair laid with new land knows its mate, so none ever lays an egg
+- **R13-2** (A) An eagle that loses its nest while carrying a stick keeps it for good and never hunts again
+- **R13-3** (A) The nest is given up for good when its way in is judged while part of that land is not loaded
+- **R13-4** (A) After `/time set`, every eagle that has eaten stops hunting for as many days as the world had run
 - **R13-7** (B) Both birds of a pair land on the same spot on the nest (BUGS 539)

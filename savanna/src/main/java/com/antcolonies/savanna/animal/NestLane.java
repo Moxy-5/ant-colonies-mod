@@ -34,6 +34,8 @@ public final class NestLane {
     static final double HALF = 0.36;
     /** Sampled every this much along each way, from {@link #FIRST} out to {@link #MOST} at most (blocks). */
     static final double STEP = 0.25, FIRST = 0.5, MOST = 32.0;
+    /** The farthest the rule reads from the nest's own cell, across (blocks): its box's edge at {@link #MOST}. */
+    public static final int REACH = (int) Math.ceil(0.5 + MOST + HALF);
     /** Within this of the nest's middle the nest's own row is checked too (blocks). */
     static final double LOW_UNTIL = 1.6;
     /** The sky open over the way this far running makes the mouth; the way goes on clear and open this far past it (blocks). */

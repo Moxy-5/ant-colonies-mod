@@ -243,7 +243,7 @@ final class EagleMind {
         BlockPos p = perchedOn;
         if (p == null || !stands(p)) {
             if (p != null && p.equals(e.nest)) {
-                if (!rebuildable()) {
+                if (!rebuildable() && laneLand(e.level(), e.nest)) {
                     e.nest = null;                          // its nest is gone and cannot be built again there
                 }
             } else {
@@ -535,7 +535,9 @@ final class EagleMind {
         int mateClaim = mate != null ? mate.mind.claim : 0;
         if (!(s.getBlock() instanceof EagleNestBlock)) {
             if (!rebuildable()) {
-                e.nest = null;                              // its place is taken or grown over: the pair lives on with no nest
+                if (laneLand(level, e.nest)) {
+                    e.nest = null;                          // its place is taken or grown over: the pair lives on with no nest
+                }
             } else if (!roosting() && mateClaim != 1) {
                 wanted = 1;
             }
@@ -1178,9 +1180,12 @@ final class EagleMind {
 
     // --- the hunt ----------------------------------------------------------------------------------------------------------
 
-    /** Whether it hunts now: grown (a young eagle is fed by its parents, unseen), awake, not fed today, rested from its last try. */
+    /**
+     * Whether it hunts now: grown (a young eagle is fed by its parents, unseen), awake, not fed today, rested from its last
+     * try. (Fed on another day than today, not an earlier one: {@code /time set} winds the days back, review R13-4.)
+     */
     private boolean canHunt() {
-        return !e.young() && !roosting() && e.fedDay < e.day() && e.tickCount >= huntRest && claim == 0
+        return !e.young() && !roosting() && e.fedDay != e.day() && e.tickCount >= huntRest && claim == 0
                 && e.load() == MartialEagleEntity.LOAD_NONE;
     }
 
@@ -1483,6 +1488,7 @@ final class EagleMind {
         planAt = e.tickCount;
         nestLeg = 0;
         laneOf = null;                                      // its nest's way in looked at anew each time it comes home
+        perchThisTrip = false;
     }
 
     private void goingHome() {
@@ -1517,15 +1523,18 @@ final class EagleMind {
         BlockPos on = sitOn();
         if (on != null && on.equals(e.nest)) {
             NestLane.Lane lane = nestLane();
-            if (lane == null) {
-                com.antcolonies.savanna.SavannaMod.LOGGER.info("[eagle] {} has no way into its nest at {}: it leaves it", e.getId(), e.nest.toShortString());
-                e.nest = null;                              // grown over or built round: the nest is given up
-                nestCheckAt = 0;
-                on = sitOn();
-            } else {
+            if (lane != null) {
                 homeToNest(lane);
                 return;
             }
+            if (laneLand(e.level(), e.nest)) {
+                com.antcolonies.savanna.SavannaMod.LOGGER.info("[eagle] {} has no way into its nest at {}: it leaves it", e.getId(), e.nest.toShortString());
+                e.nest = null;                              // grown over or built round: the nest is given up
+                nestCheckAt = 0;
+            } else {
+                perchThisTrip = true;                       // its way in not to be judged now: to its perch this time
+            }
+            on = sitOn();
         }
         flyTo(on != null ? spot(e.level(), on) : groundSpot());
     }
@@ -1584,9 +1593,28 @@ final class EagleMind {
             if (on != null && stands(on)) {
                 perch();
             } else {
+                endErrand();
                 ground();
             }
         }
+    }
+
+    /**
+     * Down on the ground, not where its errand meant (its nest gone, given up or covered): the errand ends there, its
+     * load let fall and its marks of the nest's errands dropped (review R13-2, 2026-12-03: kept, they sent it home to a
+     * nest it could not land on, onto the ground and up again for good, never to perch, hunt or build).
+     */
+    private void endErrand() {
+        ScrubHareEntity h = e.carriedHare();
+        if (h != null) {
+            h.letFall();
+        }
+        if (e.load() != MartialEagleEntity.LOAD_NONE) {
+            e.carry(null);
+        }
+        endTrip();
+        makingRoom = false;
+        delivered = false;
     }
 
     // --- on the ground (an egg's eagle, or no perch) --------------------------------------------------------------------
@@ -1635,6 +1663,12 @@ final class EagleMind {
     private NestLane.Lane lane;
     @Nullable
     private BlockPos laneOf;
+    /**
+     * On this trip home its nest's way in could not be judged (part of the land it is read from not loaded): it goes to its
+     * perch this time and looks again on its next trip home (review R13-3, 2026-12-03: judged with that land counted as
+     * solid, the nest was given up for good).
+     */
+    private boolean perchThisTrip;
     /** Its flight home to its nest: 0 none, 1 to its line-up point, 2 gliding in. */
     private int nestLeg;
     /** Off its nest: 0 not, 1 out along its way in to the line-up point, 2 climbing out over its tree. */
@@ -1652,6 +1686,9 @@ final class EagleMind {
     /** What it lands on and stands on now: its nest while she keeps it or while it is a young eagle at home, else its perch. */
     @Nullable
     private BlockPos sitOn() {
+        if (perchThisTrip) {
+            return e.perch;
+        }
         return keepsNest() || e.youngAtHome() || e.load() != MartialEagleEntity.LOAD_NONE || downDue() || delivered || makingRoom
                 ? e.nest : e.perch;
     }
@@ -1706,7 +1743,11 @@ final class EagleMind {
     private void dropHare() {
         ScrubHareEntity h = e.carriedHare();
         e.carry(null);
-        if (h == null || e.nest == null) {
+        if (h == null) {
+            return;
+        }
+        if (e.nest == null || landAt == null || landAt.distanceToSqr(Vec3.atBottomCenterOf(e.nest)) >= 4.0) {
+            h.letFall();                                    // (not landing on its nest: it falls)
             return;
         }
         NestLane.Lane l = nestLane();
@@ -1887,6 +1928,9 @@ final class EagleMind {
             return null;
         }
         if (!e.nest.equals(laneOf)) {
+            if (!laneLand(e.level(), e.nest)) {
+                return null;                                // (not judged with part of its land not loaded: none for now)
+            }
             laneOf = e.nest;
             lane = lane(e.level(), e.nest);
             nestTop = treeTop(e.level(), e.nest);
@@ -1907,6 +1951,12 @@ final class EagleMind {
             }
         }
         return top;
+    }
+
+    /** Whether all the land a nest's way in is read from ({@link NestLane#REACH} round it) is loaded: only then is it judged. */
+    static boolean laneLand(Level level, BlockPos nest) {
+        int r = NestLane.REACH;
+        return level.hasChunksAt(nest.offset(-r, 0, -r), nest.offset(r, 0, r));
     }
 
     /** A nest's way in, read from the world by the rule the nest was placed by ({@link NestLane}). */

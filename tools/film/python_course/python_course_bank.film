@@ -1,11 +1,13 @@
 # The rock python on the offline test ground "Into a river and out" (bank), written by tools/snake_rail_film.js:
-# do not change by hand. Offline at this size: 0% of 228 ticks with a part in a block, deepest 0.01, sharpest body bend 24 degrees.
+# do not change by hand. Offline at this size: 0% of 228 ticks with a part in a block, deepest 0.01, sharpest body bend 18 degrees.
 scene python_course_bank
 cmd time set noon
 cmd weather clear
 cmd kill @e[type=!player]
 cmd fill -40 -61 -18 -10 -46 18 minecraft:air
 cmd fill -9 -61 -18 22 -46 18 minecraft:air
+cmd fill -40 -45 -18 -10 -30 18 minecraft:air
+cmd fill -9 -45 -18 22 -30 18 minecraft:air
 cmd fill -18 -61 -9 -12 -60 -1 minecraft:stone
 cmd fill -20 -61 -9 -19 -59 -1 minecraft:stone
 cmd fill -11 -61 -9 -10 -59 -1 minecraft:stone

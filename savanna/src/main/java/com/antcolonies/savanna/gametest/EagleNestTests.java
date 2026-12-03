@@ -287,6 +287,46 @@ public class EagleNestTests {
     }
 
     /**
+     * New land's pairs (review R13-1, 2026-12-03): world making saves an eagle the moment it is added
+     * ({@code ProtoChunk.addEntity}), so the pair is made, paired and set before either is added. Each eagle laid is saved
+     * as it is handed over, as the land does, and loaded again: each names the other as its mate, and a pair whose nest
+     * holds an egg or a chick has bred (its wait started). Added first (as before the fix), neither knew its mate and
+     * the pair never laid.
+     */
+    @GameTest(template = "arena", timeoutTicks = 20)
+    public static void newLandPairsAreSavedKnowingTheirMate(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos corner = helper.absolutePos(BlockPos.ZERO);
+        int pairs = 0, bred = 0;
+        for (int i = 0; i < 96 && pairs < 8; i++) {
+            BlockPos foot = corner.offset(i % 12 * 5, FEET, i / 12 * 5);
+            if (!com.antcolonies.savanna.worldgen.EagleHomes.hasEagle(foot)) {
+                continue;
+            }
+            List<net.minecraft.nbt.CompoundTag> saved = new java.util.ArrayList<>();
+            com.antcolonies.savanna.worldgen.EagleHomes.layForTests(level, foot,
+                    net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(foot, foot), foot.above(12), e -> {
+                        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                        e.save(tag);                        // (as the land being made does when an entity is added)
+                        saved.add(tag);
+                    });
+            helper.assertTrue(saved.size() == 2, saved.size() + " eagles laid at a nest tree, not a pair");
+            MartialEagleEntity a = (MartialEagleEntity) net.minecraft.world.entity.EntityType.create(saved.get(0), level).orElseThrow();
+            MartialEagleEntity b = (MartialEagleEntity) net.minecraft.world.entity.EntityType.create(saved.get(1), level).orElseThrow();
+            helper.assertTrue(b.getUUID().equals(a.mateForTests()) && a.getUUID().equals(b.mateForTests()),
+                    "a new-land pair was saved not knowing its mate: " + a.mateForTests() + " / " + b.mateForTests());
+            boolean shouldHave = com.antcolonies.savanna.worldgen.EagleHomes.bredForTests(foot);
+            helper.assertTrue(a.life().restLeft() > 0 == shouldHave && b.life().restLeft() > 0 == shouldHave,
+                    "a new-land pair " + (shouldHave ? "with an egg or chick was saved not having bred" : "with an empty nest was saved having bred"));
+            pairs++;
+            bred += shouldHave ? 1 : 0;
+        }
+        helper.assertTrue(pairs >= 4, "only " + pairs + " nest trees with eagles found to lay");
+        SavannaMod.LOGGER.info("[eagle] new-land pairs: {} laid and saved, {} of them having bred", pairs, bred);
+        helper.succeed();
+    }
+
+    /**
      * Hatching (9:00): an egg in a lined nest shows its crack late in its time (pipping) and hatches only once its time is
      * up and someone is near; its chick comes out where it lay, plays its hatching (6.8 s) and then leaves the shells in
      * the cup, standing on the nest's floor, a hatchling, moved out of its shells' way to the cup's north or south side.
@@ -776,6 +816,55 @@ public class EagleNestTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(build(level, nest) >= 1, "no nest built again in its place: " + level.getBlockState(nest) + ", " + she.about());
             helper.assertTrue(nest.equals(she.nestForTests()) && nest.equals(he.nestForTests()), "the pair gave up its nest's place");
+        });
+    }
+
+    /**
+     * A nest lost under a load (review R13-2, 2026-12-03; 9:00): the pair builds (as {@link #thePairBuildsTheirNestStickByStick});
+     * as soon as one of them flies home with a stick, the nest's place is filled with stone (never to be built in again).
+     * It cannot land on its nest: down on the ground its stick falls, the pair gives the place up, and neither carries a
+     * load again. (Before the fix the stick was kept for good: home to a nest it could not land on, onto the ground and up
+     * again, never to perch, hunt or build.)
+     */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
+    public static void aLoadFallsWhenItsNestIsLost(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        ServerLevel level = helper.getLevel();
+        MartialEagleTests.field(level, helper.absolutePos(BlockPos.ZERO), 0, 0, 64, 64);
+        BlockPos[] tree = treeWithNest(helper, 32, 32, 10);
+        BlockPos foot = tree[0], nest = tree[1];
+        sticksAt(helper, 10, 10, 54, 10, 10, 54, 54, 54);
+        int nestY = nest.getY() - helper.absolutePos(BlockPos.ZERO).getY();
+        MartialEagleEntity she = eagle(helper, 32.5, nestY + 14.0, 12.5, foot, nest, Sex.FEMALE);
+        MartialEagleEntity he = eagle(helper, 12.5, nestY + 14.0, 32.5, foot, nest, Sex.MALE);
+        she.pairWith(he);
+        for (MartialEagleEntity e : List.of(she, he)) {
+            e.range = BUILD_RANGE;
+        }
+        long[] filledAt = {-1}, fellAt = {-1};
+        MartialEagleEntity[] carrier = {null};
+        helper.onEachTick(() -> {
+            if (carrier[0] == null) {
+                for (MartialEagleEntity e : List.of(she, he)) {
+                    if (e.airborne() && e.load() != MartialEagleEntity.LOAD_NONE) {
+                        carrier[0] = e;
+                        filledAt[0] = helper.getTick();
+                        level.setBlock(nest, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+                        break;
+                    }
+                }
+            } else if (fellAt[0] < 0 && carrier[0].load() == MartialEagleEntity.LOAD_NONE) {
+                fellAt[0] = helper.getTick();
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(carrier[0] != null, "neither bird flew home with a stick: " + she.about() + " / " + he.about());
+            helper.assertTrue(fellAt[0] >= 0, "its stick was kept with its nest lost: " + carrier[0].about());
+            helper.assertTrue(she.nestForTests() == null && he.nestForTests() == null, "the pair kept its lost nest's place");
+            helper.assertTrue(helper.getTick() >= fellAt[0] + 200, "not 10 s since the stick fell");
+            helper.assertTrue(she.load() == MartialEagleEntity.LOAD_NONE && he.load() == MartialEagleEntity.LOAD_NONE,
+                    "a bird carries a load again: " + she.about() + " / " + he.about());
+            SavannaMod.LOGGER.info("[eagle] lost nest: filled at t{}, the stick fell at t{}", filledAt[0], fellAt[0]);
         });
     }
 

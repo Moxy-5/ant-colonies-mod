@@ -156,6 +156,7 @@ aliononacalfbringsitsmotheratonceandherfightendsinaretreat 0.18
 alionpantslyinginthemiddaysunorafterarunandrestsoncecool 0.38
 alionsdeathclipplaysoutbeforeitsbodygoes 0.76
 alionwalksataboutoneandafifthblocksasecond 1.67
+aloadfallswhenitsnestislost 0.21
 aloneotterswimmingfastporpoises 0.15
 alonequeenfoundshercolonyandraisesherfirstworkers 5.74
 alyingpridestaresataplayerandstaysdown 0.45
@@ -439,6 +440,7 @@ neighbouringtermiteswallofftheirgalleries 0.10
 nestsitsoneblockhigherwhenthestoneistooclose 2.07
 newlandhippograssgrowsoutfromthebankandneveronsand 0.00
 newlandlayscrocodilenestsonthesandbank 0.00
+newlandpairsaresavedknowingtheirmate 0.00
 newlandreedbedsstandintheshallowsandneveronsand 0.00
 nocrabcourtshipwhiletheriverisfull 0.00
 nodrytreestandsonthefloodplain 1.66

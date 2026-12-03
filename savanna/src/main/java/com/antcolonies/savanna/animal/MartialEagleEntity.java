@@ -659,6 +659,11 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
         fedDay = day();
     }
 
+    /** Fed on this game day (tests: a day after today, as if the world's clock was set back since). */
+    public void fedOnDayForTests(long day) {
+        fedDay = day;
+    }
+
     /** How many hares it has brought its chick today (tests). */
     public int broughtForTests() {
         return broughtDay == day() ? brought : 0;
@@ -692,6 +697,12 @@ public class MartialEagleEntity extends PathfinderMob implements GeoEntity, HasL
     /** Whether it is a young eagle still at home: round its nest tree, roosting on its nest. */
     boolean youngAtHome() {
         return young() && !leaving && nest != null;
+    }
+
+    /** Its mate's id, alive or not, loaded or not (tests). */
+    @Nullable
+    public java.util.UUID mateForTests() {
+        return mate;
     }
 
     /** The pair: each the other's mate, for good. */

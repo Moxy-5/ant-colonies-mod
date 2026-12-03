@@ -281,7 +281,8 @@ public class MartialEagleTests {
      * ends exactly at the duet's fly-in point, going the duet's own first step (within 15 percent); over the lead it flies
      * on to its first spot and down onto the stage; the duet plays to its end with both on their spots every tick (the
      * otters' check); the hare is dead in its feet (taken, no loot), the eagle mantles and feeds, then leaves the kill
-     * eaten (the body gone). It is fed for the day.
+     * eaten (the body gone). It is fed for the day. It was last fed on day 30 of a world whose clock has since been set
+     * back to day 0 ({@code /time set}): it hunts all the same (review R13-4, 2026-12-03: it went hungry for 30 days).
      */
     @GameTest(template = "arena", timeoutTicks = 2600, skyAccess = true)
     public static void anEagleStoopsOnAGrazingHareAndTakesIt(GameTestHelper helper) {
@@ -291,6 +292,7 @@ public class MartialEagleTests {
         ScrubHareEntity h = grazingHare(helper, 36, 32, -90.0F);            // facing east (+x)
         MartialEagleEntity e = eagle(helper, 18.5, 11.0, 32.5, home, -90.0F);
         e.addTag("hunt.hit");
+        e.fedOnDayForTests(30);                                             // (fed on day 30, the clock since set back to day 0)
         DuetWatch<MartialEagleEntity, ScrubHareEntity> watch = new DuetWatch<>(e, h);
         double[] entry = {-1, -1};
         String[] bad = {""};
