@@ -100,8 +100,9 @@ public final class SnakeWay {
             out[3 * made + 1] = y;
             out[3 * made + 2] = z;
             made++;
-            if (Math.hypot(lastX - x, lastZ - z) < 0.25) {
-                break;                                   // there: past its route the rail goes straight on
+            if (k >= count - 1 && Math.hypot(lastX - x, lastZ - z) < 0.25) {
+                break;                                   // there (on its last stretch only: a route may cross over its
+                                                         // own end): past its route the rail goes straight on
             }
         }
         return made;
