@@ -91,6 +91,20 @@ public record StandTilt(double frontFeetPx, double hindFeetPx, double feetOutPx,
         }
     }
 
+    /** Moves a bone by this much (model px, as {@code MoveRider.drawnShift} gives it), leaving GeckoLib's change marks as they were. */
+    public static void nudge(GeoBone bone, org.joml.Vector3d by) {
+        if (bone == null || by.lengthSquared() < 1.0E-10) {
+            return;
+        }
+        boolean marked = bone.hasRotationChanged() || bone.hasPositionChanged() || bone.hasScaleChanged();
+        bone.setPosX((float) (bone.getPosX() + by.x));
+        bone.setPosY((float) (bone.getPosY() + by.y));
+        bone.setPosZ((float) (bone.getPosZ() + by.z));
+        if (!marked) {
+            bone.resetStateChanges();
+        }
+    }
+
     /**
      * The ground under a pair of feet this far {@code along} its body from its middle (blocks, + forward), each foot
      * {@code out} to its side: the higher of the two, as {@link GroundBend#support} reads a column (in the water, never

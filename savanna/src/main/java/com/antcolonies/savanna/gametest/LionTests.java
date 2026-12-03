@@ -205,6 +205,35 @@ public class LionTests {
         });
     }
 
+    // --- up and down a block (2026-12-03, Neon's step clips on the shared MoveRider's long body) ---------------------------
+
+    /** One of this form, of full size, walks up a one-block step and back down on its moves both ways, never cut, never in a block. */
+    private static void stepsUpAndDown(GameTestHelper helper, EntityType<LionEntity> type, String who) {
+        TestClock.still(helper, 7.0);
+        StepScene.lane(helper, 0, 0);
+        Vec3 s = StepScene.start();
+        LionEntity l = lion(helper, type, s.x, s.z, -90.0F, helper.absolutePos(new BlockPos(4, GROUND, 5)), 0.0F, null, 0);
+        l.life().setOwnSize(1.0F);                       // (the clips' own size: a smaller one steps the old way)
+        l.led = true;
+        StepScene.upAndDown(helper, l, l.rider(), LionEntity.WALK, true, who);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aLionWalksUpAndDownABlockOnItsMoves(GameTestHelper helper) {
+        stepsUpAndDown(helper, SavannaEntities.LION.get(), "the lion");
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aLionessWalksUpAndDownABlockOnHerMoves(GameTestHelper helper) {
+        stepsUpAndDown(helper, SavannaEntities.LIONESS.get(), "the lioness");
+    }
+
+    /** A cub hops up a step and down (its hop, Neon's). */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aCubHopsUpAndDownABlockOnItsMoves(GameTestHelper helper) {
+        stepsUpAndDown(helper, SavannaEntities.LION_CUB.get(), "the cub");
+    }
+
     // --- its day -----------------------------------------------------------------------------------------------------------
 
     /**

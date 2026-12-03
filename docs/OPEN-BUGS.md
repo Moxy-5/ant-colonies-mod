@@ -11,10 +11,10 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 1 |
 | In the game: B, it looks or plays wrong | 26 |
-| In the game: C, small or rare | 76 |
+| In the game: C, small or rare | 77 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 218 |
-| Tool faults | 9 |
+| Tool faults | 10 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *81* |
 
 ## A: it breaks play (1)
@@ -54,7 +54,7 @@ A player will likely see it, and the game goes on.
 - **R13-14** Watching a nest in spectator, the young eagle pops out of sight while still standing on
 - **R13-15** Away from termite mounds a rebuilt nest, or new land's half-built one, can stall for good
 
-## C: small or rare (76)
+## C: small or rare (77)
 
 Hard to notice, or it needs an unusual case.
 
@@ -89,6 +89,7 @@ Hard to notice, or it needs an unusual case.
 - **548** Now and then a termite soldier stands still outside by day for a few minutes, unable to find its way home from open ground.
 - **552** A warthog getting up from lying sinks its hind legs into the ground for half a second.
 - **553** A running warthog's head dips into a block for a moment as it jumps up a step.
+- **556** After stepping down a block a buffalo's or lioness's tail tip goes into the block behind it for a moment.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.
@@ -532,7 +533,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
   - *Open:* . The notes still say every 96 blocks (`worldgen/EagleHomes.java`'s class note). Since step 8 and the quiet savannas there are a little fewer eagles than counted here: only at big trees still standing (the 72 percent living and ...
 - **R13-27** When one of a pair dies, the other never takes a new mate
 
-## Tool faults (9)
+## Tool faults (10)
 
 Faults in the test and film tools, not in the game.
 
@@ -545,6 +546,7 @@ Faults in the test and film tools, not in the game.
 - **487** The video maker's own check wrongly fails a good video of the busy lion hunt.
 - **499** A typo in a film's shot list crashes the game instead of saying which line is wrong.
 - **507** The animation strips sometimes draw red sliding lines under feet that are standing still; only the pictures are wrong.
+- **557** The film checker reports false jumps when a buffalo or lion steps up or down a block; the game draws it smoothly.
 
 ## The code review so far
 

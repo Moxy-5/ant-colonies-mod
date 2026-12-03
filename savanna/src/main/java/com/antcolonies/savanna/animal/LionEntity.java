@@ -9,8 +9,10 @@ import com.antcolonies.animal.AnimalLife;
 import com.antcolonies.animal.Attention;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.HitChain;
+import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.ClipMap;
+import com.antcolonies.entity.body.MoveRider;
 import com.antcolonies.entity.body.GaitShift;
 import com.antcolonies.entity.body.Gaits;
 import com.antcolonies.entity.body.Turns;
@@ -68,7 +70,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * the den. One from a spawn egg or a summon joins the nearest pride within {@link #DEN_FROM_MATE}, else its den is where it
  * stands.</li>
  * <li>Its body: two hit beads ({@link HitChain}) for its head and rump (a cub's head only), drawn whenever any of it is in
- * view; Minecraft's own 1-block step, its trunk tilted on the ground ({@code client/LionModel}); it turns at most
+ * view; up and down a block by Neon's step clips where it has room at a walk or a trot ({@link MoveRider}, 2026-12-03),
+ * else Minecraft's own 1-block step, its trunk tilted on the ground ({@code client/LionModel}); it turns at most
  * {@link #MAX_TURN} degrees a tick; it floats and swims out of deep water.</li>
  * <li>What it does has a clip of its own ({@link #doing}, synced), and its face a second layer over its gaits and poses
  * ({@link #mood}, synced). Its day and its temper are the goals' ({@link LionGoals}).</li>
@@ -135,6 +138,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(LionEntity.class);
     /** Whether it pants lying ({@link #panting}): hot from a run or from the midday sun. */
     private static final EntityDataAccessor<Boolean> DATA_PANTING = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Its block move now ({@link MoveRider}; empty: none). */
+    private static final EntityDataAccessor<CompoundTag> DATA_MOVE = SynchedEntityData.defineId(LionEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
     /** The clips' blend (ticks; Neon's card: all 120 switches checked at 4). */
     public static final int BLEND = 4;
@@ -355,6 +360,27 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         builder.define(DATA_STRIKE_WORD, (byte) -1);
         builder.define(DATA_TURN, 0);
         builder.define(DATA_PANTING, false);
+        MoveRider.define(builder, DATA_MOVE);
+    }
+
+    /** Its block moves' rider (both sides). */
+    public MoveRider rider() {
+        return rider;
+    }
+
+    /** On a block move its move places it; else it walks as any animal. */
+    @Override
+    public void travel(Vec3 travelVector) {
+        if (rider.travel(mayStartMove())) {
+            return;
+        }
+        super.travel(travelVector);
+    }
+
+    /** Whether a block move may start: calm, on its own feet, not in a duet or set on a place, walking or trotting (at a gallop: the old step). */
+    private boolean mayStartMove() {
+        return doing() == CALM && !isPassenger() && !isVehicle() && !duet.on() && !placement.placed() && !isDeadOrDying()
+                && !"gallop".equals(gaits.pick(Gaits.perSize(stride, getScale())).clip());
     }
 
     // --- what it does ----------------------------------------------------------------------------------------------------
@@ -725,6 +751,21 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
     /** Set on a place by its hunt (lying at its feeding spot), or carried by its prey (a hold): the framework's rule for both. */
     final Placement placement = new Placement(this);
     private final Duets.Player duet = new Duets.Player(this, CUB_DUETS, DATA_DUET, placement);
+    /**
+     * Its block moves (Neon's, {@code block_moves/<form>.json}: the adults step up and down a block paw by paw in 1.5 s,
+     * the cub hops), played by the shared {@link MoveRider} as a long body (2026-12-03): calm and at a walk or a trot
+     * (at a gallop the old step), not holding prey, in a duet or set on a place by its hunt; its body's reach from its
+     * head bead's front to its rump bead's back and its box's height; under 0.9 the old step (the clips are made at 1.0).
+     */
+    private final MoveRider rider = new MoveRider(this, new MoveRider.Setup(
+            BlockMoves.of(LionEntity.class, com.antcolonies.savanna.SavannaMod.MODID, form.clips), DATA_MOVE)
+            .edge(MoveRider.Edge.UP, "step_up").edge(MoveRider.Edge.DOWN, "step_down")
+            .feetOut(measures.feetOutPx()).drawAhead(measures.drawAheadPx())
+            .body(measures.headFront(), switch (form) {
+                case MALE -> 1.25;
+                case LIONESS -> 1.1;
+                case CUB -> 0.7;
+            }, getType().getHeight()).smallest(0.9));
     /** The play-wrestling duet it is in with a sibling (a cub), or null; run by the cub that asked. */
     @Nullable
     LionGoals.CubDuet cubDuet;
@@ -912,7 +953,7 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         }
         Gaits.Gait walk = gaits.of("walk");
         boolean walkingOn = moving && doing() == CALM && !isPassenger() && onGround() && !isInWater()
-                && tickCount - movedTick <= WALK_HOLD && gaits.pick(Gaits.perSize(stride, getScale())) == walk;
+                && tickCount - movedTick <= WALK_HOLD && gaits.pick(Gaits.perSize(stride, getScale())) == walk && rider.play() == null;
         return turnHand.heading(walkingOn ? walk : null, clips(), getScale(), stride, before);
     }
 
@@ -1016,6 +1057,9 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             midday = inMiddayHeat();                    // (the sun and the clock looked at once a second)
         }
         entityData.set(DATA_PANTING, heat > 0 || midday);
+        if (rider.play() != null && (hurtTime > 0 || doing() != CALM || isPassenger() || isVehicle() || duet.on() || placement.placed())) {
+            rider.cut();                                // hurt, a doing of its own, holding or held, a duet, placed: it stops where it is
+        }
         if (tickCount % FREE_EVERY == 1 && !level().noBlockCollision(this, getBoundingBox().deflate(0.05))) {
             free();
         }
@@ -1235,6 +1279,10 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         if (turn != null) {
             out.put("turn", turn);
         }
+        String move = rider.clip();
+        if (move != null) {
+            out.put("move", move);                      // (a block move's clip)
+        }
         out.put("full", hunt.full);
         out.put("panting", panting());
         out.put("age", tickCount);
@@ -1302,7 +1350,10 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((lion, clip, tick) -> lion.duet.clock(clip, tick)));
+        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((lion, clip, tick) -> {
+            double at = lion.duet.clock(clip, tick);    // a duet's clip at the duet's moment, a block move's at the move's
+            return at >= 0.0 ? at : lion.rider.clock(clip, tick);
+        }));
         // the face's own layer: face_<mood> over the plain loops only (idle, the gaits, sitting, lying); during a one-shot
         // or a whole-body mood clip it stops, as the otter's head layer does, because every lion clip keys the face's
         // bones and the later controller's keys win (a face over the roar would hold its jaw shut)
@@ -1386,6 +1437,16 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
         String duetClip = duet.clip();
         if (duetClip != null) {                         // a duet wins over everything else it does
             return state.setAndContinue(DUET_CLIPS.computeIfAbsent(duetClip, c -> RawAnimation.begin().thenPlayAndHold(c)));
+        }
+        com.antcolonies.entity.body.BlockMoves.Play move = rider.play();
+        if (move != null) {
+            if (move.turning(level().getGameTime())) {
+                // turning square to the step on the spot first: its walk at half its pace, its paws stepping round
+                player.setAnimationSpeed(0.5);
+                return state.setAndContinue(gaits.of("walk").at(getScale()).loop());
+            }
+            // (its step clip, played once and held, at the move's own time: MoveRider)
+            return state.setAndContinue(DUET_CLIPS.computeIfAbsent(rider.clip(), c -> RawAnimation.begin().thenPlayAndHold(c)));
         }
         byte d = doing();
         int id = entityData.get(DATA_DOING_ID);

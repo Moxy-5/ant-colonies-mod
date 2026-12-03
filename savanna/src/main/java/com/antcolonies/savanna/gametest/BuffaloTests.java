@@ -208,6 +208,46 @@ public class BuffaloTests {
         });
     }
 
+    // --- up and down a block (2026-12-03, Neon's step clips on the shared MoveRider's long body) ---------------------------
+
+    /** A grown buffalo of this sex at the step lane's start, its home there, led (only where it is sent moves it). */
+    private static BuffaloEntity onStepLane(GameTestHelper helper, boolean bull) {
+        Vec3 s = StepScene.start();
+        BuffaloEntity b = buffalo(helper, s.x, s.z, -90.0F, bull, helper.absolutePos(new BlockPos(4, GROUND, 5)), 5);
+        b.led = true;
+        return b;
+    }
+
+    /** A bull walking up a one-block step and back down plays his step moves both ways, never cut, never in a block. */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aBullWalksUpAndDownABlockOnHisMoves(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        StepScene.lane(helper, 0, 0);
+        BuffaloEntity bull = onStepLane(helper, true);
+        StepScene.upAndDown(helper, bull, bull.rider(), BuffaloEntity.TRAVEL, true, "the bull");
+    }
+
+    /** A cow trotting up a one-block step and back down plays her moves (the cow's size of the clips), never cut. */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aCowTrotsUpAndDownABlockOnHerMoves(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        StepScene.lane(helper, 0, 0);
+        BuffaloEntity cow = onStepLane(helper, false);
+        StepScene.upAndDown(helper, cow, cow.rider(), BuffaloEntity.TROT, true, "the cow");
+    }
+
+    /**
+     * Under a low branch over the step's top (two blocks of air: its box fits, its hump does not) a bull starts no move
+     * (a body this tall would be cut halfway, the reason the moves waited) and goes up and down on Minecraft's own step.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aBullUnderALowBranchStepsTheOldWay(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        StepScene.lane(helper, StepScene.TOP_FEET + 2, 6);
+        BuffaloEntity bull = onStepLane(helper, true);
+        StepScene.upAndDown(helper, bull, bull.rider(), BuffaloEntity.TRAVEL, false, "the bull");
+    }
+
     // --- its day -----------------------------------------------------------------------------------------------------------
 
     /**

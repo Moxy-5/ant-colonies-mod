@@ -28,6 +28,8 @@ abullfrogtonguesalandedfly 0.69
 abullfrogtonguesfliesonlyfromacloudinreach 0.41
 abullseesoffacrocodilewithabluffnotafight 0.15
 abullsharkpatrolsthedeepwaterandkeepsofftheshelf 0.01
+abullunderalowbranchstepstheoldway 0.18
+abullwalksupanddownablockonhismoves 0.12
 acalmmatabeleneststandsstillmostofthetime 0.08
 acalmtermiteneststandsstillmostofthetime 0.21
 acatchsavedinanottersjawsisletgoafteraload 0.20
@@ -47,6 +49,7 @@ acourtedanimalwhosesuitordiesorvanishesisfreeagain 0.00
 acowamongsevenbuffalonevercarries 0.00
 acowletsacrocodilebe 0.31
 acowshotfrom20blockschargesthebulljoinsandthecowsbunch 0.21
+acowtrotsupanddownablockonhermoves 0.14
 acowwithherbullcarriesandhercalfkeepsatherside 0.01
 acrabcracksasnailandleavesitsshell 0.22
 acrabpicksatdyinghippograss 0.20
@@ -59,6 +62,7 @@ acrocodilenevertakesagrownbuffalo 0.16
 acrocodilesnapsupfishandcallsotherstotheschool 1.04
 acrocodileswimstoasandbanktobask 0.62
 acrocodiletakesadistichodus 0.33
+acubhopsupanddownablockonitsmoves 0.16
 acubstalksitssiblingstailandswatsit 0.47
 acuriousotterskittersinburstsacalmonestrolls 2.00
 adaytimeraidonafullcolonyismeasured 0.37
@@ -150,12 +154,14 @@ alimperfollowsthetrailhomeandraiderscalledtodefendrejointheraid 0.17
 alionesshurtbyabuffalobacksoffneveratit 0.16
 alionessliesdownintothefeedandaleaningcownevershovesher 0.44
 alionessshotfightsthemalejoinstherestringandthecubhides 0.06
+alionesswalksupanddownablockonhermoves 0.12
 aliongallopsataboutsevenandahalfblocksasecond 0.83
 alionindeepwaterswimsout 0.88
 aliononacalfbringsitsmotheratonceandherfightendsinaretreat 0.18
 alionpantslyinginthemiddaysunorafterarunandrestsoncecool 0.38
 alionsdeathclipplaysoutbeforeitsbodygoes 0.76
 alionwalksataboutoneandafifthblocksasecond 1.67
+alionwalksupanddownablockonitsmoves 0.14
 aloadfallswhenitsnestislost 0.21
 aloneotterswimmingfastporpoises 0.15
 alonequeenfoundshercolonyandraisesherfirstworkers 5.74

@@ -30,6 +30,9 @@ import software.bernie.geckolib.animation.AnimationController;
  * the water's top (walking, or running and in a hurry), off a bank one or two blocks over it, out onto a bank level
  * with the water's top or a block over it. An edge the animal has no move for is left to Minecraft's own step, fall
  * and hop.
+ * <p>
+ * A long body ({@link Setup#body}: the Cape buffalo and the lions, 2026-12-03) plays only up and down a block: the face
+ * read from the ground ahead of its middle, room asked of its whole body for the whole move.
  */
 public final class MoveRider {
     /** The kinds of edge a move is made for. */
@@ -42,7 +45,9 @@ public final class MoveRider {
         final BlockMoves moves;
         final EntityDataAccessor<CompoundTag> data;
         final int[] edges = new int[Edge.values().length];
-        double modelScale = 1.0, feetOutPx = 4.0, afloat = 0.5, run = 0.08, smallest = 0.0;
+        double modelScale = 1.0, feetOutPx = 4.0, afloat = 0.5, run = 0.08, smallest = 0.0, drawAheadPx = 0.0;
+        /** A long body's reach ahead of and behind its box's middle and its height (blocks at size 1); 0: not one ({@link #body}). */
+        double front, rear, height;
 
         public Setup(BlockMoves moves, EntityDataAccessor<CompoundTag> data) {
             this.moves = moves;
@@ -88,6 +93,36 @@ public final class MoveRider {
         public Setup smallest(double size) {
             smallest = size;
             return this;
+        }
+
+        /**
+         * How far ahead of its box's middle its model's origin is drawn (model px at size 1; negative: behind). A move's
+         * path and its {@code ahead_px} are measured from the model's origin, so its box starts that much farther from
+         * the face (2026-12-03: the buffalo is drawn 10 px toward its head; started where the otter's box starts, its
+         * front hooves would have come down 10 px into the step's face).
+         */
+        public Setup drawAhead(double px) {
+            drawAheadPx = px;
+            return this;
+        }
+
+        /**
+         * A long body on land (2026-12-03, the buffalo and the lions; the plan's "MoveRider made fit for big bodies"):
+         * how far its drawn body reaches ahead of and behind its box's middle, and how tall it stands (blocks at size 1).
+         * For it the step's face or the edge is read from the ground ahead of its middle, not from its route's squares
+         * (a body over a block wide has its route's squares at its box's corner, not under its middle: Minecraft's own
+         * route maker), and a move starts only where its whole body has room the whole way and its box is never cut
+         * ({@link BlockMoves#fits}). Up and down only.
+         */
+        public Setup body(double front, double rear, double height) {
+            this.front = front;
+            this.rear = rear;
+            this.height = height;
+            return this;
+        }
+
+        boolean longBody() {
+            return height > 0.0;
         }
     }
 
@@ -245,8 +280,8 @@ public final class MoveRider {
     }
 
     private boolean stepOn(BlockMoves.Play p) {
-        BlockMoves.Move m = s.moves.move(p.move());
-        BlockMoves.Step step = s.moves.step(mob, p, s.modelScale * mob.getScale() / 16.0, !hillAhead());
+        double pxToBlocks = s.modelScale * mob.getScale() / 16.0;
+        BlockMoves.Step step = s.moves.step(mob, p, pxToBlocks, s.drawAheadPx * pxToBlocks, !hillAhead());
         if (step == BlockMoves.Step.ON) {
             return true;
         }
@@ -304,6 +339,9 @@ public final class MoveRider {
             // afloat at a bank its route ended short of (Minecraft's routes stop at the water's edge): out straight ahead
             return afloat && headedForLand() && outAhead();
         }
+        if (s.longBody()) {
+            return !afloat && startLong(path);
+        }
         int floor = Mth.floor(mob.getY() + 1.0E-3);
         int last = Math.min(path.getNodeCount() - 2, path.getNextNodeIndex() + 3);
         for (int i = Math.max(0, path.getNextNodeIndex() - 1); i <= last; i++) {
@@ -348,6 +386,155 @@ public final class MoveRider {
             return false;
         }
         return afloat && (outPastRoute(path) || headedForLand() && outAhead());
+    }
+
+    // --- a long body (Setup#body) ---------------------------------------------------------------------------------------
+
+    /** How far ahead of its middle a long body looks for the step's face or the edge (blocks: past the farthest move start). */
+    private static final int FACE_LOOK = 5;
+    /**
+     * Come this much closer to the face than the move's start (blocks), a long body is still set back to it (its drawing
+     * sliding over); closer, the old step (the hippo's: a big body slid back far looks pulled).
+     */
+    private static final double LONG_LATE = 0.5;
+
+    /**
+     * A long body: its route goes a block up or down within its next few squares; the face or edge read from the ground
+     * ahead of its middle along the way it goes (a slanted route's corner taken as the square step the way it faces
+     * most, as the otter's); the move started once its middle has come to the move's start, with room.
+     */
+    private boolean startLong(Path path) {
+        int floor = Mth.floor(mob.getY() + 1.0E-3);
+        int last = Math.min(path.getNodeCount() - 2, path.getNextNodeIndex() + 4);
+        for (int i = Math.max(0, path.getNextNodeIndex() - 1); i <= last; i++) {
+            Node a = path.getNode(i), b = path.getNode(i + 1);
+            if (b.y == a.y) {
+                continue;
+            }
+            if (Math.abs(b.y - a.y) != 1 || a.y != floor) {
+                return false;
+            }
+            int dx = Integer.signum(b.x - a.x), dz = Integer.signum(b.z - a.z);
+            if (dx != 0 && dz != 0) {
+                float yaw = mob.yBodyRot * Mth.DEG_TO_RAD;
+                if (Math.abs(Mth.sin(yaw)) >= Math.abs(Mth.cos(yaw))) {
+                    dz = 0;
+                } else {
+                    dx = 0;
+                }
+            }
+            if (dx == 0 && dz == 0) {
+                return false;
+            }
+            Edge edge = b.y > a.y ? Edge.UP : Edge.DOWN;
+            int move = s.edges[edge.ordinal()];
+            if (move < 0) {
+                return false;
+            }
+            boolean alongX = dx != 0;
+            int sign = dx + dz;
+            double face = faceAhead(alongX, sign, floor, edge == Edge.UP);
+            if (Double.isNaN(face)) {
+                return false;
+            }
+            BlockMoves.Play p = atFace(face, alongX, sign, edge, move, floor);
+            if (p != null) {
+                mob.getEntityData().set(s.data, p.save());
+                return true;
+            }
+            return false;
+        }
+        return false;
+    }
+
+    /**
+     * The step's face (going up) or the edge (going down) ahead of its middle along its way, read from the ground under
+     * its middle line within {@link #FACE_LOOK} blocks: the first column a block higher (its block at its feet whole), or
+     * the first whose ground is gone. NaN if none (the hippo's way).
+     */
+    private double faceAhead(boolean alongX, int sign, int floor, boolean up) {
+        double along = alongX ? mob.getX() : mob.getZ(), across = alongX ? mob.getZ() : mob.getX();
+        int from = Mth.floor(along + sign * 1.0E-3);      // (the column ahead of a middle on a block's side, not the one behind)
+        for (int k = 0; k <= FACE_LOOK; k++) {
+            int col = from + sign * k;
+            BlockPos at = alongX ? new BlockPos(col, floor, Mth.floor(across)) : new BlockPos(Mth.floor(across), floor, col);
+            if (up ? full(at) : !full(at.below())) {
+                return sign > 0 ? col : col + 1;
+            }
+        }
+        return Double.NaN;
+    }
+
+    /**
+     * A long body's move toward the face (or edge) at {@code face}: started once its middle has come to the move's start
+     * (its model's origin {@code ahead_px} short of the face), facing near enough that way, with room for its whole body
+     * ({@link #roomLong}) and its box never cut on the way ({@link BlockMoves#fits}); else null.
+     */
+    @Nullable
+    private BlockMoves.Play atFace(double face, boolean alongX, int sign, Edge edge, int move, int floor) {
+        BlockMoves.Move m = s.moves.move(move);
+        double pxToBlocks = s.modelScale * mob.getScale() / 16.0, back = (m.aheadPx + s.drawAheadPx) * pxToBlocks;
+        double dist = (face - (alongX ? mob.getX() : mob.getZ())) * sign;
+        if (dist > back + 0.1 || dist < back - LONG_LATE) {
+            return null;
+        }
+        float yaw = (float) Math.toDegrees(Math.atan2(alongX ? 0 : sign, alongX ? sign : 0)) - 90.0F;
+        int turn = BlockMoves.turnFor(mob.yBodyRot, yaw);
+        if (turn < 0) {
+            return null;
+        }
+        double across = alongX ? mob.getZ() : mob.getX();
+        double reach = m.reach(s.moves.nearest(mob.getScale())) * pxToBlocks;
+        if (!roomLong(edge == Edge.UP, alongX, face, sign, across, floor, back, reach)) {
+            return null;
+        }
+        double along = face - back * sign;
+        BlockMoves.Play p = s.moves.start(mob, move, alongX ? along : across, mob.getY(), alongX ? across : along, yaw, turn);
+        return s.moves.fits(mob, p, pxToBlocks, s.drawAheadPx * pxToBlocks) ? p : null;
+    }
+
+    /**
+     * Room for a long body's whole move (its top at {@code y}; distances along its way from the face, + past it): from
+     * behind its rump at the start to past its head at the end, open air over the ground as tall as it stands (one block
+     * more where its front rears up before a step, and over the low ground just past an edge, where its body comes down
+     * from the top); a whole block under its feet and its middle where it ends (the step's top, or the ground a block
+     * down), and going down, under where it stands at the edge. The ground it walked onto the start on is its own.
+     */
+    private boolean roomLong(boolean up, boolean alongX, double face, int sign, double across, int y, double back, double reach) {
+        double size = mob.getScale(), half = mob.getBbWidth() / 2.0;
+        double front = s.front * size, rear = s.rear * size;
+        int high = Math.max(1, Mth.ceil(s.height * size - 1.0E-3));
+        double feet = Math.min(s.feetOutPx * s.modelScale * size / 16.0, half - 0.05);
+        double start = -back, end = -back + reach;
+        for (double side : new double[] {across - (half - 0.05), across, across + (half - 0.05)}) {
+            for (double u = start - rear; u <= end + front; u += 0.5) {
+                boolean past = u > 0.0;
+                int ground = up ? (past ? y + 1 : y) : (past ? y - 1 : y);
+                int tall = high + (up ? (!past && u > -front ? 1 : 0) : (past && u < front ? 1 : 0));
+                // (a cell on the face's own line is read on its own side)
+                BlockPos at = cell(alongX, face + (past ? Math.max(u, 1.0E-3) : Math.min(u, -1.0E-3)) * sign, side, ground);
+                for (int k = 0; k < tall; k++) {
+                    if (!dryOpen(at.above(k))) {
+                        return false;
+                    }
+                }
+            }
+        }
+        for (double side : new double[] {across - feet, across, across + feet}) {
+            for (double u = 0.01; u <= end + half; u += 0.5) {
+                if (!full(cell(alongX, face + u * sign, side, up ? y : y - 2))) {
+                    return false;
+                }
+            }
+            if (!up) {
+                for (double u = -0.01; u >= start - half; u -= 0.5) {
+                    if (!full(cell(alongX, face + u * sign, side, y - 1))) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     /** Whether where it was last sent is dry land near by (within 10 blocks). */
@@ -489,7 +676,7 @@ public final class MoveRider {
     @Nullable
     private BlockMoves.Play at(Node a, Node b, int dx, int dz, Edge edge, int move) {
         BlockMoves.Move m = s.moves.move(move);
-        double scale = s.modelScale * mob.getScale(), back = m.aheadPx * scale / 16.0;
+        double scale = s.modelScale * mob.getScale(), back = (m.aheadPx + s.drawAheadPx) * scale / 16.0;
         int sign = dx + dz;
         double face = dx != 0 ? (dx > 0 ? a.x + 1 : a.x) : (dz > 0 ? a.z + 1 : a.z);
         double dist = (face - (dx != 0 ? mob.getX() : mob.getZ())) * sign;
