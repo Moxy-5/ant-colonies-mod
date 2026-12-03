@@ -27,6 +27,36 @@ link needs the running game (the finding says which). Line numbers are those of 
 29 findings: 4 A, 11 B, 14 C. Known bugs seen again and not counted: BUGS 513 (a death in the air), BUGS 522 (the skid
 landing on open ground; R13-13 makes it common).
 
+## Re-check against today's code (2026-12-02)
+
+**Why:** the user, 2026-12-02: "could you check its findings against the code and also that code review was before I
+added the new trees ... I dont know if there was new code added after the review for the eagles but check for that as
+well". Claude read the eagle's code again on `claude/rock-python` (`0ecff585`), every finding against it.
+
+**What came after the reading** (the readers read `787c0f29`; no other branch, Neon's included, holds newer eagle code):
+1. **Step 6, the chick's food** (`b33ef709`, written while the review was being read): he carries a hare home in his
+   talons (`LOAD_HARE`, `MartialEagleEntity.carry`, `holdPrey`), she gets off the nest for him and feeds the chick
+   (`EagleMind.makeRoom`, `feedChick`), and a bird coming home waits while its mate is on the nest or in its way in
+   (`laneBusy`, `waitsForDelivery`). `cd5b7c30` then took out two failed tries at BUGS 539 (a comment left).
+2. **The new acacias** (steps 3 to 8, `43acd8e5` to `85403845`): the eagle taught the new blocks (`EagleMind.wood`,
+   `leaves`: a bare limb block is wood, a limb in leaves is leaves; `spot`: it stands on the middle of a limb block's
+   highest cube; limb blocks are solid in the height maps, so its perches are found on them, `NewAcaciaTests`; the nest
+   finder flies through what has no collision); sticks drop only from the new acacias (`GroundSticks.drops`); eagles and
+   nests only at big trees still standing (R13-13's first half).
+3. **Quiet savannas** (`ad4afcc9`): their trees get no eagles (`BigSavanna.livesInLand`).
+
+**What it found.** R13-7 is fixed (by step 6); R13-13 stays half fixed; the other 27 are still in the code as the
+readers wrote them, all four grade A included (only the line numbers moved; the status lines give today's). Two are
+wider now: R13-2 (her waiting off the nest for his hare falls into the same loop) and R13-20 (the chick's hare is lost on
+a reload too). Step 6 brings three new small ones, R13-30 to R13-32 (now 32 findings: 4 A, 11 B, 17 C). The new trees
+bring no new eagle fault; what they change is noted under R13-3, R13-5, R13-15, R13-25 and R13-26. A finding with no
+line dated 2026-12-02 was checked and is unchanged.
+
+**Not tested either** (on top of "Gaps in the tests" below): a hare carried home or lying on the nest across a save; a
+nest tree grown on day by day (the new acacias grow a day at a time; only leaves are kept out of the nest's bowl,
+`TreePlacer`'s `EagleNests.inBowl` check, and nothing keeps its way in clear farther out); the male waiting far off his
+nest with a hare (R13-30).
+
 ---
 
 ## Grade A
@@ -70,6 +100,19 @@ found closed (`goingHome` `:1456-1459`, and R13-3); a block put over the nest (i
 **Fix proposed.** One rule: with no nest, a carried load falls (`setLoad(LOAD_NONE)` and `endTrip()`), in `landing()`'s
 ground branch and in `climbing()`'s load branch. It covers every way a nest is lost.
 
+**In play (2026-12-02):** A. An eagle flies round its tree for ever with a stick or tuft in its beak, or (since step 6)
+the female who got off her nest for his hare: lands on the ground, stands, takes off, lands again; never perches, hunts
+or builds.
+
+**Status (2026-12-02, re-check): open, and wider since step 6.** Unchanged for a stick or tuft (`EagleMind.java:1583-1588`,
+`:982-984`, `:1183-1184`). A hare in his talons does not trap him (his landing lets it go, `:1575-1577`), but with no
+nest it hangs 2 s where he let go and then puffs away (`dropHare` returns with it still held, `:1708-1711`), and R13-8
+then snaps him from the ground up to his crown perch. New way into the same loop: she takes off to make room for his
+hare (`makingRoom`, `:1756`), `makingRoom` sends her home (`:982`) and only perching clears it (`:230`); if she cannot land
+on her nest (its block broken, or the nest given up by R13-3 while she waits), she lands on the ground and takes off
+again for good. **Fix proposed now, one rule for both:** landing anywhere but where its errand meant (`landing()`'s
+ground branch), the errand ends: its load falls (a hare let fall), its trip ends, `makingRoom` and `delivered` cleared.
+
 ### R13-3 (A, likely, checked): the nest is given up for good when its way in is judged while part of that land is not loaded
 
 **In play (2026-12-01):** A. A pair stops breeding for good and leaves its egg or chick; a young eagle at home never
@@ -90,6 +133,13 @@ give-up on the first trip home.
 
 **Fix proposed.** Judge the lane only when all the land it reads is loaded (for example `level.hasChunksAt` over the
 nest plus or minus 38); otherwise go to the crown perch this time and look again next time.
+
+**Status (2026-12-02, re-check): open.** Unchanged (`EagleMind.java:1920`, `:1925`, `:1519-1523`; `rebuildable` `:592`).
+Step 6 reads the lane once more, where the male kills (`huntsForChick`, `:1701`): land not loaded there only makes him
+eat the hare himself, no harm; a lane lost on his way home with a hare is R13-2's hare case. The new trees: new land's
+lanes are still checked against the tree's own blocks, now passing through what has no collision (hanging thorns and
+wisps), as the eagle reads the world. Not measured: whether a new acacia growing a day at a time closes a nest's way
+in (only leaves are kept out of the nest's bowl), which would give the nest up the same way.
 
 ### R13-4 (A, proven, checked): after `/time set`, every eagle that has eaten stops hunting for as many days as the world had run
 
@@ -125,6 +175,15 @@ counts days while the land is away, so over a long game many nest trees fall.
 carry the tag) and `updateShape(DOWN)` turning it to air, as the egg does. The tree's own `place` uses `UPDATE_ALL`, so
 the nest goes, the egg follows, and the mind's "nest gone, not rebuildable" path lets the pair go.
 
+**Status (2026-12-02, re-check): open.** `EagleNestBlock` still has no `canSurvive` or `updateShape`. With the new
+acacias a dead tree first stands as a bare snag and sheds its boughs, then falls (`TreeFall`, `AcaciaPlacer.lie`); the
+nest sits at the fork, on whatever wood the nest finder found under it (`EagleNests.site`: the trunk's top or a limb
+block beside it), so it floats from the fall or a cut (earlier, if a broken bough took the block under it: not
+checked). Fire now chars a tree where it stands, and the nest stays (it does not burn). The fix still fits the new
+trees: their dead trunk and limbs carry `tree_wood` (charring is a setting on the same blocks); `canSurvive` should read
+the wood under it as the nest finder does (`EagleNests.wood`, a limb in leaves too), not `EagleMind.wood`, which calls a
+leafy limb leaves.
+
 ### R13-6 (B, proven, checked): both eagles of a pair perch on the very same block, drawn inside each other
 
 **In play (2026-12-01):** B. Whenever she is not keeping the nest (no egg, chick or laying due) and every night, the
@@ -149,6 +208,12 @@ no load (her down at step 26) never wait. Both stand on `standOn(nest)` (`:1858-
 
 **Fix proposed.** In `glideIn` (or before the last leg's landing), if the mate is perched on or landing at the nest,
 do not come in: back to the circling wait.
+
+**Status (2026-12-02, re-check): fixed by step 6 (`b33ef709`, written while the review was read):** every bird coming
+home to the nest waits while its mate is on it or in its way in (`EagleMind.laneBusy`, `:1729-1737`: perched there,
+flying out along the lane, gliding in, or landing there), load or none, and asks again at the glide in (`glideIn`,
+`:2078`); one with no hare lets a hare carrier in first (`waitsForDelivery`). Left: the waiting circle is where BUGS 539
+shows (it can steer through the trunk), so that is seen more often now.
 
 ### R13-8 (B, proven, checked): the eagle snaps between its crown perch and its nest at the end of a landing
 
@@ -271,6 +336,14 @@ counts all sticks, not the reachable ones.
 **Fix proposed.** Lay and drop sticks only where the sky is open (another spot when covered), or make the cap count
 only open-sky sticks.
 
+**Status (2026-12-02, re-check): open, to measure.** The eagle's look is unchanged (`EagleMind.java:666-667`: a stick
+must be its column's top by `WORLD_SURFACE`, so a hanging wisp or thorn over it hides it too), and so is where sticks lie
+(`GroundSticks.lay`, `drop`: out to 1.25 of the crown's reach). Two things changed with the new acacias: their crowns
+cover less of the ground within their reach (an umbrella thorn about half, 496 columns of about 930; a camel thorn
+about three quarters, 468 of about 630; `docs/plans/acacia-remake.md`, step 8's balance), so more sticks may lie under
+open sky than the review's quarter; and only the new acacias drop sticks (`GroundSticks.drops`), so in a world made
+before step 8 (its old acacias frozen) no tree drops any more. The soak still decides.
+
 ---
 
 ## Grade C
@@ -328,6 +401,15 @@ the plain death path (`tickDeath` `:452-455`).
 
 **Fix proposed.** Save `Taken` on the hare.
 
+**In play (2026-12-02):** C. Save and reload while an eagle feeds, carries a hare home or has one lying on its nest: the
+hare puffs away (the dead hare under a feeding eagle plays its death again first); the chick's meal is lost.
+
+**Status (2026-12-02, re-check): open, and wider since step 6:** the hare he carries home and the hare lying on the nest
+are not saved as such either (`DATA_CARRIED`, `nestFood`, `ScrubHareEntity.java:107`, `:125`); after a reload each is a
+plain dead hare long past its death clip and puffs away at once (`tickDeath`, `:561-564`), and he finds no hare by its
+id and flies on empty (`MartialEagleEntity.holdPrey`, `:396-408`). **Fix proposed now:** save `Taken`, `Carried` and
+`NestFood` (with its time) on the hare.
+
 ### R13-21 (C, proven): shells sink into an old nest after his top-up to step 32
 
 **In play (2026-12-01):** C. After the male tops up an old nest, the egg shells in it are drawn sunk under the cup's
@@ -379,6 +461,12 @@ making.
 
 **Fix proposed.** Spread the scan (for example 256 columns a tick); keep `site` by tree key.
 
+**Status (2026-12-02, re-check): open, to measure.** The stick scan is unchanged (`LOOK_COLUMNS` 2,048 a tick). New and
+small: while she stands on her nest with a chick she runs two entity searches every tick (`feedChick`: `nestFood`,
+`chickNow`, `EagleMind.java:1795-1796`). World making: `EagleNests.site` is still worked out again in every chunk the
+tree crosses, but a new acacia has about half the blocks of an old one (1,500 to 1,900 against about 3,300), so it costs
+about half.
+
 ### R13-26 (C, proven): eagles are denser than their notes say
 
 **What is wrong.** Big trees are one per 4 by 4 chunks (`big_savanna_trees.json` spacing 4, since the dead-wood change
@@ -391,6 +479,12 @@ stick reach covering 2 to 4 acacias. **What to watch:** hares (spawn cap 8) agai
 the dawn and dusk windows. A balance soak would tell.
 
 **Fix proposed.** Put the notes right; watch the hares in the balance soak before changing a number.
+
+**Status (2026-12-02, re-check): open.** The notes still say every 96 blocks (`worldgen/EagleHomes.java`'s class note).
+Since step 8 and the quiet savannas there are a little fewer eagles than counted here: only at big trees still standing
+(the 72 percent living and the standing dead), none in a savanna too small to live in. The new crowns reach 14 to 17
+blocks (18 to 22 before), so the stick reach still covers 2 to 4 acacias. BUGS 538 (eagles hardly ever hunt) means the
+hares are in no danger for now.
 
 ### R13-27 (C, proven): when one of a pair dies, the other never takes a new mate
 
@@ -419,6 +513,59 @@ eagles are laid 40 blocks over the foot (`EagleHomes.ABOVE`); outside the tickin
 behaviour made easy to see by the long drawing range and the height.
 
 **Fix proposed.** A drawing-range pick, with round 4's draw distances (R4-18).
+
+### R13-30 (C, likely): she gets off the nest for his hare only when he comes within 32 blocks, and his wait can keep him farther
+
+Found 2026-12-02 in step 6's code (the re-check above).
+
+**In play (2026-12-02):** C. Now and then the male circles out past his nest tree for a minute with a hare, then lets
+it fall from the air while the female sits on in the nest; the chick goes without.
+
+**What is wrong.** He waits while she stands on the nest (`laneBusy`, `EagleMind.java:1735`), circling between his
+staging point and a point 12 blocks past it (`homeToNest`, `:1967-1974`); she gets off only once he is within
+`ROOM_SIGHT` 32 blocks of the nest (`makeRoom`, `:1763`). The staging point lies past the line-up point (the lane's
+mouth and 5 blocks out) by 6, 10, 14, 20 or 28 blocks, the first with a clear run down, 3 over the tree's top. Rough
+numbers for a grown umbrella thorn (a mouth about 8 to 13 blocks out, the tree's top about 10 over the nest): a staging
+point 6 or 10 out comes within 32 every lap; one 14 or more out never does, and after `2 * WAIT_MOST` (60 s) he lets the
+hare fall (`:1944-1956`). Coming in from the tree's far side he may pass near enough on the way; from the lane's side
+he may not.
+
+**Likely, because** the mouths and staging distances are guesses from the trees' sizes; the step 6 test starts him 30
+blocks off (`EagleNestTests.heBringsAHareHomeAndSheFeedsTheChick`).
+
+**Fix proposed.** One rule fewer: no distance. She gets off for him once he is coming home with a hare and waiting on
+her (his wait begun), or anywhere in his range (an eagle's eyes would see him much farther than 32 blocks).
+
+### R13-31 (C, proven path): two of step 6's marks outlive a flush or a hit
+
+Found 2026-12-02 in step 6's code (the re-check above).
+
+**In play (2026-12-02):** C. Flushed off the nest just after dropping a hare, he later flies back to the nest once for
+nothing; flushed during her call for his hare, she later takes off from the nest after an ordinary call (at dawn, at a
+rival), circles and lands again.
+
+**What is wrong.** `delivered` is cleared only when his stay on the nest ends (`perched()`, `EagleMind.java:296-302`); a
+flush (`:291-294`) or a hit (`hurt`, `:1464`) takes him off with it still set, and `sitOn()` (`:1655`) sends him back to
+the nest. `roomCall` is cleared only when her call ends (`makeRoom`, `:1751-1758`); flushed mid-call it stays set, and her
+next `PERCH_CALL` on the nest is taken for it.
+
+**Fix proposed.** Clear both in `takeOff()`, the one way off a perch.
+
+### R13-32 (C, proven): the chick's hare is taken away by Minecraft's far-off rule
+
+Found 2026-12-02 in step 6's code (the re-check above).
+
+**In play (2026-12-02):** C. Watched from more than about 128 blocks off, the male flies home with empty talons, or the
+hare on the nest is gone before she feeds it.
+
+**What is wrong.** A dead hare is checked for removal like a live one: `removeWhenFarAway` is true past `KEEP_NEAR` 96
+blocks from every player (`ScrubHareEntity.java:569-571`), and vanilla `Mob.checkDespawn` (run for dead mobs too)
+removes it at once past its spawn group's 128 blocks. A hare carried home or lying on the nest is no exception, and
+the male then lets go of nothing (`MartialEagleEntity.holdPrey`, `:407`). Eagles tick out to the simulation distance,
+often farther than 128. The kill an eagle eats on the spot goes the same way, but that eagle is already fed.
+
+**Fix proposed.** A taken hare (under its eagle, carried, or on the nest) is never removed for being far:
+`removeWhenFarAway` false while `taken()`; its own timers already remove it.
 
 ---
 

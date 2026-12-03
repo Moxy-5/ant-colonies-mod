@@ -10,8 +10,8 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 5 |
-| In the game: B, it looks or plays wrong | 27 |
-| In the game: C, small or rare | 72 |
+| In the game: B, it looks or plays wrong | 26 |
+| In the game: C, small or rare | 75 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 218 |
 | Tool faults | 9 |
@@ -23,11 +23,11 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 - **R13-1** In new land a nest pair never lays an egg: a nest laid with an egg or a chick plays that one
-- **R13-2** An eagle flies round its tree for ever with a stick or tuft in its beak: lands on the
+- **R13-2** An eagle flies round its tree for ever with a stick or tuft in its beak, or (since step 6)
 - **R13-3** A pair stops breeding for good and leaves its egg or chick; a young eagle at home never
 - **R13-4** After `/time set day` (or any `/time set`) eagles that had eaten stop hunting: in a world
 
-## B: it looks or plays wrong (27)
+## B: it looks or plays wrong (26)
 
 A player will likely see it, and the game goes on.
 
@@ -49,7 +49,6 @@ A player will likely see it, and the game goes on.
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
 - **R13-5** A nest (with its egg) hangs in the air where a fallen or burnt tree's fork was, and the
 - **R13-6** Whenever she is not keeping the nest (no egg, chick or laying due) and every night, the
-- **R13-7** While a nest is built, now and then the second bird lands right inside the first on the
 - **R13-8** An eagle landing on the crown jumps several blocks down into its nest at touchdown (or
 - **R13-9** Hit the eagle (or the hare) during the 5 s catch: the eagle rises slowly off the hare on
 - **R13-10** Standing by an eagle's tree (or flying near it in creative), the eagle lands, takes off,
@@ -59,7 +58,7 @@ A player will likely see it, and the game goes on.
 - **R13-14** Watching a nest in spectator, the young eagle pops out of sight while still standing on
 - **R13-15** Away from termite mounds a rebuilt nest, or new land's half-built one, can stall for good
 
-## C: small or rare (72)
+## C: small or rare (75)
 
 Hard to notice, or it needs an unusual case.
 
@@ -131,10 +130,13 @@ Hard to notice, or it needs an unusual case.
 - **R13-17** Rarely at 18:30, an eagle lands on its perch, plays `stick_gather`, and a stick up to 64
 - **R13-18** In a pair most calls are for its mate coming back into sight; a real rival does not make
 - **R13-19** Watching a catch up close in spectator, the eagle never goes for that hare, or a stoop on
-- **R13-20** Save and reload while an eagle feeds: the dead hare under it plays its death clip again and
+- **R13-20** Save and reload while an eagle feeds, carries a hare home or has one lying on its nest: the
 - **R13-21** After the male tops up an old nest, the egg shells in it are drawn sunk under the cup's
 - **R13-28** Breaking a one-stick nest gives up to 8 sticks.
 - **R13-29** With a simulation distance under about 10 chunks, far eagles are drawn but frozen mid-air,
+- **R13-30** Now and then the male circles out past his nest tree for a minute with a hare, then lets
+- **R13-31** Flushed off the nest just after dropping a hare, he later flies back to the nest once for
+- **R13-32** Watched from more than about 128 blocks off, the male flies home with empty talons, or the
 
 ## Waiting for your call (26)
 
@@ -528,7 +530,9 @@ given; *half fixed* says what is left; no word means nobody has started it.
 - **R13-23** The two birds can claim the same step for up to a second
 - **R13-24** A few block reads can load land on the game's own thread
 - **R13-25** Where the eagle's cost sits
+  - *Open:* to measure. The stick scan is unchanged (`LOOK_COLUMNS` 2,048 a tick). New and small: while she stands on her nest with a chick she runs two entity searches every tick (`feedChick`: `nestFood`, `chickNow`, ...
 - **R13-26** Eagles are denser than their notes say
+  - *Open:* . The notes still say every 96 blocks (`worldgen/EagleHomes.java`'s class note). Since step 8 and the quiet savannas there are a little fewer eagles than counted here: only at big trees still standing (the 72 percent living and ...
 - **R13-27** When one of a pair dies, the other never takes a new mate
 
 ## Tool faults (9)
@@ -547,7 +551,7 @@ Faults in the test and film tools, not in the game.
 
 ## The code review so far
 
-563 findings: 307 left (above), 256 done (below). The plan: `docs/plans/code-review.md`.
+566 findings: 309 left (above), 257 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -563,7 +567,7 @@ Faults in the test and film tools, not in the game.
 | 10 | the river's small life | 19 | 8 | 11 |
 | 11 | the new raid code | 22 | 6 | 16 |
 | 12 | the animation engine | 88 | 32 | 56 |
-| 13 | the martial eagle | 29 | 29 | 0 |
+| 13 | the martial eagle | 32 | 31 | 1 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 
@@ -858,3 +862,7 @@ Faults in the test and film tools, not in the game.
 - **R12-74** (A) Every Motion Studio video holds its moments unevenly, a stutter the game does not have
 - **R12-81** (A) The turn report's speeds and turn rates are taken per picture, not per tick of time, so its start and stop numbers are wrong (BUGS 486)
 - **R12-82** (B) A strike's start or stop is counted as a gait's
+
+*Round 13, the martial eagle*
+
+- **R13-7** (B) Both birds of a pair land on the same spot on the nest (BUGS 539)
