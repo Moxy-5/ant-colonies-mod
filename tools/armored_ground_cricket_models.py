@@ -77,7 +77,7 @@ def _spine_cone(cubes, bx, by, bz, base_r, height, rot_deg, part="spine"):
 
 
 def build_bones():
-    bones = []
+    bones = [{"name": "root", "pivot": [0.0, 0.0, 0.0]}]
     y_belly = 4.6
 
     # =========================================================================
@@ -106,7 +106,7 @@ def build_bones():
         _spine_cone(body_cubes, s * 3.10, y_belly + 7.10, +2.05, 0.62, 2.45, [34.0, 0.0, s * 30.0])
         _spine_cone(body_cubes, s * 1.25, y_belly + 7.35, +2.35, 0.58, 2.25, [38.0, 0.0, s * 10.0])
 
-    bones.append({"name": "body", "pivot": [0.0, y_belly + 2.8, -1.5], "cubes": body_cubes})
+    bones.append({"name": "body", "parent": "root", "pivot": [0.0, y_belly + 2.8, -1.5], "cubes": body_cubes})
 
     # =========================================================================
     # 2. VERTICAL HYPOGNATHOUS HEAD, EYES, MAXILLARY PALPS, MANDIBLES & ANTENNAE

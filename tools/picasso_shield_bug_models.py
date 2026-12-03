@@ -69,7 +69,7 @@ PICASSO_VARIANTS = [
 
 
 def build_bones():
-    bones = []
+    bones = [{"name": "root", "pivot": [0.0, 0.0, 0.0]}]
     y_belly = 2.8
 
     body_cubes = []
@@ -91,7 +91,7 @@ def build_bones():
     dome_ring_z(body_cubes, +7.6, +9.2, y_belly + 2.04, 5.25, 4.65, "scutellum", detail=3, jitter=1.1)
     dome_ring_z(body_cubes, +9.0, +10.4, y_belly + 2.04, 3.15, 2.85, "scutellum", detail=3, jitter=1.2)
 
-    bones.append({"name": "body", "pivot": [0.0, y_belly + 3.2, +0.5], "cubes": body_cubes})
+    bones.append({"name": "body", "parent": "root", "pivot": [0.0, y_belly + 3.2, +0.5], "cubes": body_cubes})
 
     head_piv = [0.0, y_belly + 3.4, -8.3]
     head_cubes = [

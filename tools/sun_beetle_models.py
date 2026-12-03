@@ -63,7 +63,7 @@ PLAIN_PALETTE = {
 
 
 def build_bones():
-    bones = []
+    bones = [{"name": "root", "pivot": [0.0, 0.0, 0.0]}]
     y_belly = 3.0
 
     # =========================================================================
@@ -88,7 +88,7 @@ def build_bones():
     dome_ring_z(body_cubes, +9.8, +12.1, y_belly + 1.45, 4.35, 3.35, "pygidium", detail=3, jitter=0.6)
     dome_ring_z(body_cubes, +11.8, +13.1, y_belly + 1.55, 2.75, 2.35, "pygidium", detail=3, jitter=0.7)
 
-    bones.append({"name": "body", "pivot": [0.0, y_belly + 3.2, +0.8], "cubes": body_cubes})
+    bones.append({"name": "body", "parent": "root", "pivot": [0.0, y_belly + 3.2, +0.8], "cubes": body_cubes})
 
     # =========================================================================
     # 2. PAIRED SPLIT ELYTRA WING COVERS (Distinct center seam + Cetoniid side notch!)
