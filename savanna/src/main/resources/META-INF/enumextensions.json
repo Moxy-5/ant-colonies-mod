@@ -173,6 +173,18 @@
         false,
         128
       ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "ANTCOLONIES_ROCK_PYTHON",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "antcolonies:rock_python",
+        2,
+        true,
+        false,
+        128
+      ]
     }
   ]
 }

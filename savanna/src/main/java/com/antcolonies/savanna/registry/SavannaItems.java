@@ -146,6 +146,10 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> SCRUB_HARE_SPAWN_EGG =
             ITEMS.register("scrub_hare_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.SCRUB_HARE, 0x8A7A66, 0xEDE6D8, new Item.Properties()));
+    // Warm olive-khaki with espresso saddles (Neon's savanna adult look), my pick.
+    public static final DeferredItem<DeferredSpawnEggItem> ROCK_PYTHON_SPAWN_EGG =
+            ITEMS.register("african_rock_python_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.ROCK_PYTHON, 0x8C8250, 0x3B2A1A, new Item.Properties()));
     // Dark chocolate with a white, black-spotted belly (the martial eagle's back and breast), my pick.
     public static final DeferredItem<DeferredSpawnEggItem> MARTIAL_EAGLE_SPAWN_EGG =
             ITEMS.register("martial_eagle_spawn_egg",

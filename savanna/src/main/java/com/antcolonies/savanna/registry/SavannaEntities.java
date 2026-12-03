@@ -284,6 +284,18 @@ public class SavannaEntities {
                     .clientTrackingRange(6)
                     .build("scrub_hare"));
 
+    // The African rock python (M9 savanna land animals, 2026-12-02, docs/plans/rock-python-game.md): Neon's model, 8 blocks
+    // long at size 1 (4 young, up to 12 for an old giant). Its box is its head, 0.6 wide and 0.45 tall (my picks), the model
+    // drawn behind it and its body following its head's track; hit boxes along the body (HitChain). From the spawner, kept
+    // near a player: its own group (SavannaMobCategories). Tracked a little farther than small animals (its body is long).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.RockPythonEntity>> ROCK_PYTHON =
+            ENTITY_TYPES.register("african_rock_python", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.RockPythonEntity::new, SavannaMobCategories.rockPython())
+                    .sized(0.6F, 0.45F)
+                    .eyeHeight(0.3F)
+                    .clientTrackingRange(8)
+                    .build("african_rock_python"));
+
     // The martial eagle (M9 savanna land animals, 2026-11-29, docs/plans/martial-eagle-game.md): drawn at half its model
     // (1.25 blocks tall perched, 3.3 blocks across the wings soaring); one box always, 0.7 wide and 1.1 tall (my picks, the
     // card's perched box: flying, its wings overhang it). Laid with the land at giant trees (worldgen/EagleHomes), never

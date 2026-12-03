@@ -81,6 +81,25 @@ public final class HitChain {
         return box.inflate(past * scale, up * scale, past * scale);
     }
 
+    /**
+     * Sets bead {@code i}'s bottom middle at a place of the animal's own choosing (a body that bends, as a snake's lying
+     * along its way: 2026-12-02); call for every bead after the animal moved, on both sides, in place of {@link #place()}.
+     */
+    public void placeAt(int i, double x, double y, double z) {
+        placed = true;
+        BodyPart part = parts[i];
+        part.sizeToOwner();
+        part.xo = part.xOld = part.getX();
+        part.yo = part.yOld = part.getY();
+        part.zo = part.zOld = part.getZ();
+        part.setPos(x, y, z);
+    }
+
+    /** Bead {@code i}'s line in the chain (its size and where it lies along a straight body). */
+    public Link link(int i) {
+        return links[i];
+    }
+
     /** Sets each bead on the body as it faces now (call after the animal moved, on both sides). */
     public void place() {
         placed = true;

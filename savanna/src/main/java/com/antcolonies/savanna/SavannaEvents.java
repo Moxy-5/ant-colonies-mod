@@ -59,6 +59,7 @@ public class SavannaEvents {
         event.put(SavannaEntities.LION_CUB.get(), com.antcolonies.savanna.animal.LionEntity.cubAttributes().build());
         event.put(SavannaEntities.OTTER.get(), com.antcolonies.savanna.animal.OtterEntity.createAttributes().build());
         event.put(SavannaEntities.SCRUB_HARE.get(), com.antcolonies.savanna.animal.ScrubHareEntity.createAttributes().build());
+        event.put(SavannaEntities.ROCK_PYTHON.get(), com.antcolonies.savanna.animal.RockPythonEntity.createAttributes().build());
         event.put(SavannaEntities.MARTIAL_EAGLE.get(), com.antcolonies.savanna.animal.MartialEagleEntity.createAttributes().build());
         event.put(SavannaEntities.MARTIAL_EAGLE_CHICK.get(), com.antcolonies.savanna.animal.MartialEagleChickEntity.createAttributes().build());
         event.put(SavannaEntities.CRAB.get(), com.antcolonies.savanna.animal.CrabEntity.createAttributes().build());
@@ -111,6 +112,9 @@ public class SavannaEvents {
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(SavannaEntities.SCRUB_HARE.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.ScrubHareEntity::canSpawn),
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(SavannaEntities.ROCK_PYTHON.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.RockPythonEntity::canSpawn),
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         event.register(SavannaEntities.FLY_CLOUD.get(), net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.FlyCloudEntity::canSpawn),
@@ -358,6 +362,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.LION_CUB_SPAWN_EGG);
             event.accept(SavannaItems.OTTER_SPAWN_EGG);
             event.accept(SavannaItems.SCRUB_HARE_SPAWN_EGG);
+            event.accept(SavannaItems.ROCK_PYTHON_SPAWN_EGG);
             event.accept(SavannaItems.MARTIAL_EAGLE_SPAWN_EGG);
             event.accept(SavannaItems.MARTIAL_EAGLE_CHICK_SPAWN_EGG);
             event.accept(SavannaItems.CRAB_SPAWN_EGG);

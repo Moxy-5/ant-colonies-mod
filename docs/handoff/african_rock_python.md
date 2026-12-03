@@ -75,7 +75,7 @@ Already authored under `postures` for `ClipMap`:
 - [x] `model_parts.game_faces()` applied on export (`write_assets(..., faces=True)`)
 - [x] 100% solid opaque RGB textures verified for both `african_rock_python.png` and `african_rock_python_giant.png` (`BoneMeshTexturesTest`-safe)
 - [x] Offline `clip_check.py african_rock_python "*" --switches` passed (**`0 / 21` clips flagged, `0 / 84` switches flagged**, `0.00 px` ground clip, all 4 tongue bones hidden at rest `-0.1/-0.1/-0.0/-0.0 px`, `swim` wave passing `1.1 -> 8.5 px`)
-- [ ] In-game `game_compare.py` & 3-angle frame check (once `AfricanRockPythonEntity` exists in `savanna`)
+- [x] In-game 3-angle frame check (2026-12-02, Claude: `RockPythonEntity` in `savanna`; still clips `tools/film/rock_python_frames.film`, its moves `tools/film/rock_python_moves.film`)
 
 ## Notes for Java
 - **First `legless` family animal:** `body_plans/african_rock_python.json` has `"family": "legless"` and `"legs": {}` — `Gaits.java` / `SteadyController` can drive `slither_prowl` / `slither` / `slither_fast` directly from `gaits`. Because the body is `8.0` blocks long (up to `12.0` blocks for giants), keep yaw turning gentle when slithering (or use a small path-following/trail yaw bend on `body_1..tail_8` if terrain turns are sharp) and let the python cross shallow water smoothly via `swim` (pythons are strong floodplain/river-edge swimmers!).

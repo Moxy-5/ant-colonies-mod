@@ -1,5 +1,6 @@
 # Each game test's minutes in its last full run (tools/test_times.py writes it; TestFilter.keepShard reads it).
 abarbsipsalandedflyoffthewater 0.15
+abaskingpythonrearsupataplayerthenretreatswatching 0.17
 abigcolonydigsatunneltofarhayandplugsitsholewhenthehayisgone 8.84
 abigcolonyinadeadmoundraidsfromthescoutsownfindtothepilewithnostagehanging 0.19
 abigcrocodilegapesbackatashortershark 0.00
@@ -245,6 +246,9 @@ aplayerrunningfromnineandahalfgetsaway 0.21
 aplayerrunningfromsixiscaughtonce 0.17
 aprideislaidwithitspanandkeptforgood 0.21
 apushedreedcolumnstayspushedwhiletouchedthensettles 0.93
+apythonhissesthenstrikesaplayertooclosethenflees 0.04
+apythonslitherstoanambushspotateveningcreepsinandrests 0.04
+apythonswimsafloatandclimbsoutontothebank 0.09
 aqueenthatisnotfedforfivedaysstarvesandhercolonydwindles 2.27
 aqueenwithoutakingsealstheentranceherself 3.67
 aqueuedmoundisgrownasidethenputinquickly 0.59
@@ -488,6 +492,7 @@ rivermudsitescomeabout120blocksapartalongtherivers 0.84
 rivermudsitescomeabout60blocksapartalongtherivers 0.92
 riverwidthismeasured 14.85
 riverzonesshareeachkindsgroupbystretch 0.00
+rockpythonsspawnbythemselvesonopengroundalone 0.00
 royalpairdigstheirchamberandsealstheentrance 0.30
 sandbankslieontheinsideofbends 0.00
 savannagroundisgentle 7.68

@@ -1,0 +1,1132 @@
+package com.antcolonies.savanna.animal;
+
+import java.util.ArrayDeque;
+import java.util.Iterator;
+
+import javax.annotation.Nullable;
+
+import com.antcolonies.animal.AnimalLife;
+import com.antcolonies.animal.Attention;
+import com.antcolonies.animal.HasLife;
+import com.antcolonies.animal.HitChain;
+import com.antcolonies.entity.body.BodyPlans;
+import com.antcolonies.entity.body.ClipMap;
+import com.antcolonies.entity.body.Clips;
+import com.antcolonies.entity.body.GaitShift;
+import com.antcolonies.entity.body.Gaits;
+import com.antcolonies.entity.body.SteadyController;
+import com.antcolonies.entity.body.Turns;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * The African rock python (M9 savanna land animals, 2026-12-02, {@code docs/plans/rock-python-game.md}; the user: "they
+ * wont have any prey yet just putting them in the game with there animations"). Its model, two looks and clips are
+ * Neon's ({@code docs/handoff/african_rock_python.md}). Animals are fun first: inspired by the real rock python
+ * (<i>Python sebae</i>), every number my pick.
+ * <p>
+ * Its day ({@link RockPythonMind}): it basks coiled in the morning sun, lies up coiled in shade through the midday heat, and
+ * from late afternoon through the night slithers to ambush spots, often by the water, where it lies coiled a while (no prey
+ * yet: the ambush only waits). Something coming near it warns: the open hiss out on the ground, the coiled fortress when
+ * coiled; too near, it strikes; pressed, it flees, to water if there is any near.
+ * <p>
+ * Its body, the starting idea: <b>the head leads and the body follows its track.</b> Its box is its head (routes,
+ * collisions, water); the model is drawn behind it, the head's middle on the box ({@link #HEAD_PX}), the body behind the
+ * forebody lying on the way the forebody went ({@code client/RockPythonModel}, the framework's {@code TailDrag} in track
+ * mode). Coiled (the coils and the turret: Neon's coil gathers the body round the model's middle, behind the head) it is
+ * drawn where it coiled ({@link #coilSpot}), its box moved onto the coil while coiled. Its hit boxes lie along the head's
+ * track ({@link HitChain}), round the coil when coiled.
+ */
+public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
+    /** What it is doing (synced): calm is lying still or moving in its gait or swimming; the rest each play their clip. */
+    public static final byte CALM = 0, FLICK = 1, COIL_IN = 2, COILED = 3, COIL_OUT = 4, HISS_IN = 5, HISS = 6, HISS_OUT = 7,
+            TURRET_IN = 8, TURRET = 9, TURRET_OUT = 10, STRIKE = 11, YAWN = 12;
+    /** Each doing's clip (calm: lying still, {@code idle}). */
+    static final String[] DOING_CLIPS = {"idle", "tongue_flick", "coil_in", "coil_rest", "coil_out", "alert_hiss_in",
+            "alert_hiss", "alert_hiss_out", "alert_turret_in", "alert_turret", "alert_turret_out", "strike_lunge", "gape_yawn"};
+
+    /** The model is made 8 blocks long (128 px, 16 a block) at size 1; drawn at this share of it. */
+    public static final float MODEL_SCALE = 1.0F;
+    /**
+     * The clips' blend (ticks): GeckoLib eases from one clip into the next this long, then plays the new one from its start
+     * (0.6 s, Neon's card for an 8-block snake). Read by {@code tools/clip_check.py} (its plan's {@code checks.controller}).
+     */
+    public static final int BLEND = 12;
+    /**
+     * Where its box is on the model: the head's middle, this far toward the snout from the model's own middle (model px;
+     * the snout's tip is at 64, the head's pivot at 53.5). The model is drawn this far behind the box.
+     */
+    public static final double HEAD_PX = 56.0;
+    /** Drawn this far off (blocks: an 8-block animal), and never removed within this many blocks of a player. */
+    static final double DRAW_DISTANCE = 80.0, KEEP_NEAR = 96.0;
+    /** Its paces at size 1 (blocks a second): the slither, the creep, the flight, swimming (Neon's clip-matched speeds). */
+    static final double SLITHER_SPEED = 2.0, PROWL_SPEED = 1.5, FAST_SPEED = 3.0, SWIM_SPEED = 2.4;
+    /** The swim clip's own pace (blocks a second at size 1; my pick inside the card's 2.2 to 2.6). */
+    static final double SWIM_MADE_FOR = 2.4;
+    /** How far it turns at most a tick (degrees): a long body turns in a curve, never on the spot (my pick). */
+    static final float TURN = 6.0F;
+    /**
+     * It steers for the point of its route this far on (blocks at size 1; the shared pure pursuit, {@link Turns#steer}), so
+     * it takes a corner as one smooth bend no tighter than a circle half this wide (my pick: a block): its body, on its
+     * head's track, never knots up at a corner.
+     */
+    static final double STEER_REACH = 2.0;
+    /** It moved within this many ticks: it is drawn in its gait. */
+    static final int WALK_HOLD = 3;
+    /**
+     * In water it floats with its waterline this high over its belly (model px at size 1: Neon's card, the crown, eyes and
+     * nostrils at the surface), the middle line of its body this far under the surface (model px).
+     */
+    public static final double SURFACE_PX = 4.5, BODY_UNDER_PX = 1.5;
+    /** Its strike's bite lands on the clip's own tick 10 (Neon's card), its snout then about this far ahead of its box (blocks at size 1). */
+    static final int BITE_TICK = 10;
+    static final double BITE_REACH = 1.6;
+    /** How hard it bites when grown (by its size), and its health (8 and this much more by its size). */
+    static final double BITE = 4.0, HEALTH_BY_SIZE = 20.0;
+    /** One grown world spawn in this many is an old river giant (my pick), its size between these. */
+    static final int GIANT_ONE_IN = 15;
+    static final float GIANT_FROM = 1.25F, GIANT_TO = 1.5F;
+    /** A grown one at this size or more wears the giant's look (Neon's card: 10 blocks long). */
+    public static final float GIANT_LOOK = 1.25F;
+    /** Never spawns this near another python (blocks; my pick: they live alone). */
+    static final double SPAWN_APART = 48.0;
+    /** Its box stays put this long after uncoiling, so every screen has it back at its head before it moves (ticks). */
+    static final int SETTLE = 5;
+
+    private static final EntityDataAccessor<Byte> DATA_DOING = SynchedEntityData.defineId(RockPythonEntity.class, EntityDataSerializers.BYTE);
+    /** Counted up at every doing started, so the same one-shot started again plays from its start. */
+    private static final EntityDataAccessor<Integer> DATA_DOING_ID = SynchedEntityData.defineId(RockPythonEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(RockPythonEntity.class);
+    /** Creeping the last stretch to an ambush spot (synced: drawn in its creep). */
+    private static final EntityDataAccessor<Boolean> DATA_PROWL = SynchedEntityData.defineId(RockPythonEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Where it coiled (synced): the model's middle in the world and its heading; empty while not coiled. */
+    private static final EntityDataAccessor<CompoundTag> DATA_COIL = SynchedEntityData.defineId(RockPythonEntity.class, EntityDataSerializers.COMPOUND_TAG);
+
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final AnimalLife life;
+    /** Its gaits (the slither, the fast slither, and the creep by name) from its body plan. */
+    final Gaits gaits = BodyPlans.gaitsOf("african_rock_python");
+    /** Its clip map (the coil, the hiss, the turret: each one's way in and out) from its body plan. */
+    final ClipMap clipMap = BodyPlans.clipMapOf("african_rock_python");
+    /** The gait drawn (client): a change waits for the stride's matching moment. */
+    private final GaitShift gaitShift = new GaitShift();
+
+    /**
+     * Its hit boxes along the body behind the head (the box itself is the head): measured on the model, 6.8 blocks of body
+     * at size 1 from the forebody to the tail's tip, thinning toward the tail ({@code ahead} below 0: how far back along
+     * its track). Coiled, they lie round the coil ({@link #placeBeads}).
+     */
+    private final HitChain chain = new HitChain(this,
+            new HitChain.Link("fore", -0.9, 0.0, 0.55F, 0.45F),
+            new HitChain.Link("body1", -1.75, 0.0, 0.6F, 0.5F),
+            new HitChain.Link("body2", -2.6, 0.0, 0.6F, 0.5F),
+            new HitChain.Link("body3", -3.45, 0.0, 0.6F, 0.5F),
+            new HitChain.Link("body4", -4.3, 0.0, 0.6F, 0.45F),
+            new HitChain.Link("hind", -5.15, 0.0, 0.5F, 0.4F),
+            new HitChain.Link("tail", -6.0, 0.0, 0.4F, 0.3F),
+            new HitChain.Link("tip", -6.75, 0.0, 0.3F, 0.2F));
+    /** Its head's way over the ground, newest first, a point every {@link #TRACK_STEP} blocks (both sides; for the beads). */
+    private final ArrayDeque<Vec3> track = new ArrayDeque<>();
+    static final double TRACK_STEP = 0.25;
+
+    /** The game tick its doing started. */
+    int doingSince;
+    /** The last tick it moved, and how far a tick, eased (for the clips). */
+    private int movedTick = -100;
+    private double stride;
+    /** Drawing only: the doing whose clip was last started. */
+    private int shownDoingId = -1;
+    /** The pace it is sent at (blocks a second at size 1; its move control turns it into a speed for land or water). */
+    double pace = SLITHER_SPEED;
+    /** The tick its last coil ended (its box back at its head). */
+    int uncoiledAt = -100;
+
+    /** The middle of its range (where it first came; it keeps within reach of it). */
+    @Nullable
+    BlockPos home;
+    /** What it watches now (a danger within its notice), and what last hurt it and when. */
+    @Nullable
+    Entity foe;
+    @Nullable
+    Entity hurtBy;
+    int hurtAt = -1000;
+    /** Fleeing until this tick, from this; and until when it stays jumpy after (its ticks). */
+    int fleeUntil;
+    @Nullable
+    Vec3 fleeFrom;
+    /** How many times it struck at its foe this time, and since when it has been warning (its tick; -1: not warning). */
+    int strikes;
+    int warningSince = -1;
+    /** The tick it last tasted the air at a foe, and that foe's id. */
+    int tastedAt = -1000, tastedFoe = -1;
+    /** Whether it is at its resting spot (stopped there, or resting): a foe then finds it guarding it, coiled up. */
+    boolean atRest;
+    /** Led by a game test or the film camera ("Led:1b"): its own goals are off, only where it is sent moves it. */
+    public boolean led;
+
+    /** Client: where it is drawn coiled (held until its box is back at its head after it uncoils), and for how many ticks held since. */
+    @Nullable
+    private Coil drawnCoil;
+    private int heldFor;
+    /** Client: its pupils' width for the light, eased (1: as its clips have them). */
+    public float pupilLight = 1.0F;
+    /** Client: the drawn body ({@code client/RockPythonModel}); its own per animal. */
+    public Object bodyDrag;
+
+    /**
+     * Where its eyes go (drawn only, {@code client/RockPythonModel}): a danger within its notice reach, else anything
+     * stirring within 6 blocks. My picks.
+     */
+    public final Attention attention = new Attention(14.0, RockPythonEntity::catchesEye);
+
+    /** Where it coiled: the model's middle in the world and its heading (degrees). */
+    public record Coil(double x, double y, double z, float yaw) {
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putDouble("x", x);
+            t.putDouble("y", y);
+            t.putDouble("z", z);
+            t.putFloat("yaw", yaw);
+            return t;
+        }
+
+        @Nullable
+        static Coil of(CompoundTag t) {
+            return t.contains("x") ? new Coil(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"), t.getFloat("yaw")) : null;
+        }
+
+        /** Where the head's middle (the box) is when the model's middle is here, at this size. */
+        public Vec3 head(double scale) {
+            double ahead = HEAD_PX * MODEL_SCALE * scale / 16.0;
+            float r = yaw * Mth.DEG_TO_RAD;
+            return new Vec3(x - Mth.sin(r) * ahead, y, z + Mth.cos(r) * ahead);
+        }
+    }
+
+    public RockPythonEntity(EntityType<? extends RockPythonEntity> type, Level level) {
+        super(type, level);
+        setId(ENTITY_COUNTER.getAndAdd(chain.size() + 1) + 1);   // its hit boxes take the ids right after its own
+        life = new AnimalLife(this, DATA_LIFE);
+        moveControl = new PythonMoveControl(this);
+        setPathfindingMalus(PathType.WATER, 0.0F);
+        setPathfindingMalus(PathType.WATER_BORDER, 0.0F);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 28.0).add(Attributes.MOVEMENT_SPEED, 0.3)
+                .add(Attributes.ATTACK_DAMAGE, BITE).add(Attributes.STEP_HEIGHT, 1.0).add(Attributes.KNOCKBACK_RESISTANCE, 0.5)
+                .add(Attributes.FOLLOW_RANGE, 40.0);
+    }
+
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return new AmphibiousPathNavigation(this, level);
+    }
+
+    @Override
+    protected void registerGoals() {
+        RockPythonMind.register(this, goalSelector);
+    }
+
+    @Override
+    public AnimalLife life() {
+        return life;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        AnimalLife.define(builder, DATA_LIFE);
+        builder.define(DATA_DOING, CALM);
+        builder.define(DATA_DOING_ID, 0);
+        builder.define(DATA_PROWL, false);
+        builder.define(DATA_COIL, new CompoundTag());
+    }
+
+    /** Whether its own mind runs: not led. */
+    boolean free() {
+        return !led;
+    }
+
+    // --- what it does -------------------------------------------------------------------------------------------------
+
+    public byte doing() {
+        return entityData.get(DATA_DOING);
+    }
+
+    /** Ticks since its doing started. */
+    int doingFor() {
+        return tickCount - doingSince;
+    }
+
+    /** How far into its doing's clip it is (clip ticks; below 0 while the clip is still being eased into). */
+    public int clipTick() {
+        return doingFor() - BLEND;
+    }
+
+    /** A doing whose clip plays once (its clip file says so). */
+    static boolean oneShot(byte doing) {
+        return doing > CALM && doing < DOING_CLIPS.length && !clips().loops(DOING_CLIPS[doing]);
+    }
+
+    /** How long a one-shot doing lasts (ticks: its clip and its blend in); 0 for the loops. */
+    static int doingTicks(byte doing) {
+        return oneShot(doing) ? clips().ticks(DOING_CLIPS[doing]) + BLEND : 0;
+    }
+
+    /** Whether a one-shot is still playing (nothing may cut in but a flight). */
+    boolean busy() {
+        byte d = doing();
+        return oneShot(d) && doingFor() < doingTicks(d);
+    }
+
+    /** The coils and the turret: drawn round the model's middle where it coiled. */
+    public static boolean coiledDoing(byte d) {
+        return d == COIL_IN || d == COILED || d == COIL_OUT || d == TURRET_IN || d == TURRET || d == TURRET_OUT;
+    }
+
+    /** Whether it warns now (the hiss or the turret, their ways in included). */
+    public boolean warning() {
+        byte d = doing();
+        return d == HISS_IN || d == HISS || d == TURRET_IN || d == TURRET;
+    }
+
+    /**
+     * Starts a doing and its clip (the server). The doing it is on already goes on as it is, unless it is a one-shot that
+     * has played out, which plays again from its start. Into a coil from lying out, it notes where it coiled and its box
+     * goes onto the coil; out of one, its box goes back to its head ({@link #coilSpot}).
+     */
+    public void setDoing(byte doing) {
+        byte now = doing();
+        if (doing == now && !(oneShot(now) && doingFor() >= doingTicks(now))) {
+            return;
+        }
+        if (coiledDoing(doing) && !coiledDoing(now)) {
+            coilHere();
+        } else if (!coiledDoing(doing) && coiledDoing(now)) {
+            uncoil();
+        }
+        doingSince = tickCount;
+        entityData.set(DATA_DOING, doing);
+        entityData.set(DATA_DOING_ID, entityData.get(DATA_DOING_ID) + 1);
+        if (doing != CALM) {
+            getNavigation().stop();
+            setProwl(false);
+        }
+    }
+
+    /** The doing a clip is (CALM for the idle). */
+    static byte doingOf(String clip) {
+        for (byte d = 0; d < DOING_CLIPS.length; d++) {
+            if (DOING_CLIPS[d].equals(clip)) {
+                return d;
+            }
+        }
+        return CALM;
+    }
+
+    /**
+     * Toward a doing, a step at a time as its clip map walks the way (out of a coil before a hiss, into it before a rest):
+     * a one-shot playing is left to end. The coil and the turret go straight into each other (both lie coiled round the
+     * same middle). True once it is there (or on its way in).
+     */
+    boolean want(byte target) {
+        byte d = doing();
+        if (d == target || clipMap != null && clipMap.after(DOING_CLIPS[d]).equals(DOING_CLIPS[target]) && busy()) {
+            return true;
+        }
+        if (busy()) {
+            return false;
+        }
+        if (target == TURRET && d == COILED || target == COILED && d == TURRET) {
+            setDoing(target);
+            return true;
+        }
+        String next = clipMap == null ? DOING_CLIPS[target] : clipMap.toward(DOING_CLIPS[d], true, DOING_CLIPS[target]);
+        setDoing(doingOf(next));
+        return doing() == target;
+    }
+
+    /** Whether it creeps (synced: drawn in its creep while it moves). */
+    public boolean prowling() {
+        return entityData.get(DATA_PROWL);
+    }
+
+    void setProwl(boolean on) {
+        if (prowling() != on) {
+            entityData.set(DATA_PROWL, on);
+        }
+    }
+
+    /** Sends it toward a place at a pace (blocks a second at size 1). False if no way there is found. */
+    boolean goTo(double x, double y, double z, double blocksPerSecond) {
+        pace = blocksPerSecond;
+        if (doing() != CALM) {
+            want(CALM);
+            return false;
+        }
+        return getNavigation().moveTo(x, y, z, 1.0);
+    }
+
+    /** Whether it may move now: lying out (calm), its box back at its head after a coil. */
+    boolean mayMove() {
+        return doing() == CALM && tickCount - uncoiledAt >= SETTLE && !isDeadOrDying();
+    }
+
+    /**
+     * The speed setting its move control gives Minecraft for its pace now (a share of its speed attribute): on land
+     * Minecraft moves it (attribute x setting)^2 / 0.454 blocks a tick (the hare's and the otter's {@code speedFor},
+     * measured there); swimming its own way ({@link #travel}), 10 (attribute x setting)^2.
+     */
+    double speedSetting() {
+        double bps = pace * getScale();
+        double s = isInWater() && !onGround() ? Math.sqrt(bps / 200.0) : Math.sqrt(bps / 20.0 * 0.454);
+        return s / getAttributeValue(Attributes.MOVEMENT_SPEED);
+    }
+
+    // --- coiled -------------------------------------------------------------------------------------------------------
+
+    /** Where it coiled (synced), or null while it lies out. */
+    @Nullable
+    public Coil coilSpot() {
+        return Coil.of(entityData.get(DATA_COIL));
+    }
+
+    /** The model's middle in the world now, lying out (its box is its head's middle; the model's middle lies behind it). */
+    Coil middleNow() {
+        double back = HEAD_PX * MODEL_SCALE * getScale() / 16.0;
+        float yaw = getYRot();
+        float r = yaw * Mth.DEG_TO_RAD;
+        return new Coil(getX() + Mth.sin(r) * back, getY(), getZ() - Mth.cos(r) * back, yaw);
+    }
+
+    /** Into a coil: notes where (the model's middle) and moves its box onto it, if it fits there. */
+    private void coilHere() {
+        getNavigation().stop();
+        Coil c = middleNow();
+        entityData.set(DATA_COIL, c.save());
+        AABB box = getBoundingBox().move(c.x() - getX(), 0.0, c.z() - getZ());
+        if (level().noCollision(this, box)) {
+            setPos(c.x(), getY(), c.z());
+        }
+    }
+
+    /** Out of a coil: its box back at its head's place, where it was when it coiled. */
+    private void uncoil() {
+        Coil c = coilSpot();
+        if (c != null) {
+            Vec3 head = c.head(getScale());
+            setPos(head.x, getY(), head.z);
+            setYRot(c.yaw());
+            entityData.set(DATA_COIL, new CompoundTag());
+        }
+        uncoiledAt = tickCount;
+        track.clear();                                   // (it lies straight behind its head as its clip ends it)
+    }
+
+    /**
+     * Where it is drawn coiled (client): the coil while coiled, and after it uncoils, until its box is back at its head
+     * on this screen (Minecraft eases a box to a new place over a few ticks), so the drawing never jumps.
+     */
+    @Nullable
+    public Coil drawnCoil() {
+        return drawnCoil;
+    }
+
+    private void tickDrawnCoil() {
+        Coil c = coilSpot();
+        if (c != null) {
+            drawnCoil = c;
+            heldFor = 0;
+        } else if (drawnCoil != null) {
+            Vec3 head = drawnCoil.head(getScale());
+            double dx = getX() - head.x, dz = getZ() - head.z;
+            if (dx * dx + dz * dz < 0.01 || ++heldFor > 20) {
+                drawnCoil = null;
+            }
+        }
+    }
+
+    // --- what it fears ------------------------------------------------------------------------------------------------
+
+    /** Whether it minds this at all: players not in spectator, lions not frozen flat, crocodiles. */
+    static boolean danger(Entity e) {
+        if (!e.isAlive() || e.isInvisible()) {
+            return false;
+        }
+        if (e instanceof Player p) {
+            return !p.isSpectator();
+        }
+        if (e instanceof LionEntity lion) {
+            return !lion.frozen();
+        }
+        return e instanceof CrocodileEntity;
+    }
+
+    /** Where it feels from: its head lying out, the coil's middle coiled. */
+    Vec3 senseAt() {
+        Coil c = coilSpot();
+        return c != null ? new Vec3(c.x(), getY(), c.z()) : position();
+    }
+
+    /** How far off this is from where it feels (blocks, along the ground, to its box's nearest side). */
+    double distanceFrom(Entity e) {
+        Vec3 at = senseAt();
+        AABB b = e.getBoundingBox();
+        double dx = Math.max(0.0, Math.max(b.minX - at.x, at.x - b.maxX)), dz = Math.max(0.0, Math.max(b.minZ - at.z, at.z - b.maxZ));
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    /** Within this many blocks it notices a danger: 10 (a crouching player 5). */
+    static double noticeReach(Entity e) {
+        return e instanceof Player p && p.isCrouching() ? 5.0 : 10.0;
+    }
+
+    /** Within this many it warns: 5 (a crouching player 3), and a little more for a big one. */
+    double warnReach(Entity e) {
+        double r = e instanceof Player p && p.isCrouching() ? 3.0 : 5.0;
+        return r + Math.max(0.0, getScale() - 1.0) * 2.0;
+    }
+
+    /** Whether it can strike this now: lying out, the foe within its lunge ahead of its head and roughly in front. */
+    boolean inStrikeReach(Entity e) {
+        if (coilSpot() != null) {
+            return false;
+        }
+        double d = distanceFrom(e);
+        if (d > BITE_REACH * getScale() + 0.3 || Math.abs(e.getY() - getY()) > 1.5) {
+            return false;
+        }
+        double ang = Mth.wrapDegrees(Mth.atan2(e.getZ() - getZ(), e.getX() - getX()) * Mth.RAD_TO_DEG - 90.0F - getYRot());
+        return Math.abs(ang) < 50.0;
+    }
+
+    private static double catchesEye(Entity seen, double distance, boolean moving) {
+        if (danger(seen)) {
+            return distance < noticeReach(seen) ? 0.5 : 0;
+        }
+        return moving && !(seen instanceof RockPythonEntity) && distance < 6.0 ? 1.0 : 0;
+    }
+
+    /** The bite, on the strike's own tick: whatever of its foe is in front of its snout's way out is bitten. */
+    private void bite() {
+        Entity target = foe;
+        if (target == null || !target.isAlive()) {
+            return;
+        }
+        float r = getYRot() * Mth.DEG_TO_RAD;
+        double fx = -Mth.sin(r), fz = Mth.cos(r), reach = BITE_REACH * getScale();
+        AABB box = target.getBoundingBox().inflate(0.25 * getScale());
+        for (int i = 1; i <= 4; i++) {
+            double d = reach * i / 4.0;
+            if (box.contains(getX() + fx * d, getY() + 0.3 * getScale(), getZ() + fz * d)) {
+                target.hurt(damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE));
+                if (target instanceof LivingEntity living) {
+                    living.knockback(0.4, -fx, -fz);
+                }
+                return;
+            }
+        }
+    }
+
+    /** Flees from this for a while (to water if near: its mind picks where). */
+    void flee(@Nullable Vec3 from) {
+        fleeFrom = from != null ? from : position();
+        fleeUntil = tickCount + 200;
+        warningSince = -1;
+        strikes = 0;
+        if (doing() != STRIKE || !busy()) {
+            setDoing(CALM);
+        }
+    }
+
+    boolean fleeing() {
+        return tickCount < fleeUntil;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && !level().isClientSide && isAlive() && free()) {
+            Entity by = source.getEntity();
+            hurtBy = by;
+            hurtAt = tickCount;
+            if (by == null || distanceFrom(by) > 6.0 || coilSpot() != null || getHealth() < getMaxHealth() * 0.35F) {
+                flee(by != null ? by.position() : source.getSourcePosition());    // from afar, coiled, or badly hurt: away
+            } else {
+                foe = by;                                    // near: its mind strikes back
+            }
+        }
+        return hit;
+    }
+
+    // --- its body -----------------------------------------------------------------------------------------------------
+
+    @Override
+    public void tick() {
+        super.tick();
+        Coil c = coilSpot();
+        if (c != null) {
+            setYRot(c.yaw());
+        }
+        yBodyRot = getYRot();                                // its head leads: the body is drawn from its heading
+        yHeadRot = getYRot();
+        double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
+        if (moved > 0.004 && c == null) {
+            stride = tickCount - movedTick > WALK_HOLD ? moved : stride + (moved - stride) * 0.5;
+            movedTick = tickCount;
+        }
+        noteTrack();
+        placeBeads(c);
+        if (level().isClientSide) {
+            tickDrawnCoil();
+            attention.tick(this);
+            return;
+        }
+        if (home == null) {
+            home = blockPosition();
+        }
+        RockPythonMind.look(this);
+        byte d = doing();
+        if (oneShot(d) && doingFor() >= doingTicks(d)) {
+            setDoing(clipMap == null ? CALM : doingOf(clipMap.after(DOING_CLIPS[d])));   // a way in, out or a one-shot played out
+        }
+        if (d == STRIKE && clipTick() == BITE_TICK) {
+            bite();
+        }
+        if (d == HISS && Math.floorMod(clipTick(), clips().ticks("alert_hiss")) == 26
+                || d == TURRET && Math.floorMod(clipTick(), clips().ticks("alert_turret")) == 22) {
+            playSound(SoundEvents.CAT_HISS, 0.7F, 0.55F + random.nextFloat() * 0.1F);   // the clips' hiss peaks (Neon's card)
+        }
+        // in water it floats with its crown at the surface
+        if (isInWater()) {
+            double depth = getFluidHeight(FluidTags.WATER) - SURFACE_PX * MODEL_SCALE * getScale() / 16.0;
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(v.x, Mth.clamp(depth * 0.1, -0.02, 0.04) + v.y * 0.5, v.z);
+        }
+    }
+
+    /** Notes its head's way over the ground (both sides), forgetting what lies past its body's length. */
+    private void noteTrack() {
+        if (coilSpot() != null) {
+            return;
+        }
+        Vec3 now = position();
+        if (track.isEmpty() || track.peekFirst().distanceToSqr(now) >= TRACK_STEP * TRACK_STEP) {
+            track.addFirst(now);
+        }
+        double keep = (HEAD_PX + 64.0) * MODEL_SCALE * getScale() / 16.0 + 1.0, along = 0;
+        Vec3 last = now;
+        Iterator<Vec3> it = track.iterator();
+        while (it.hasNext()) {
+            Vec3 p = it.next();
+            if (along > keep) {
+                it.remove();
+                continue;
+            }
+            along += p.distanceTo(last);
+            last = p;
+        }
+    }
+
+    /**
+     * Its hit boxes (both sides): lying out, each its own length back along its head's way (straight back along its
+     * heading past what the way remembers); coiled, round the coil's middle, the forebody's at the middle.
+     */
+    private void placeBeads(@Nullable Coil c) {
+        double scale = getScale();
+        if (c != null) {
+            float r = c.yaw() * Mth.DEG_TO_RAD;
+            for (int i = 0; i < chain.size(); i++) {
+                if (i == 0) {
+                    chain.placeAt(i, c.x(), c.y(), c.z());
+                    continue;
+                }
+                double a = r + i * (Math.PI * 2 / (chain.size() - 1)), ring = 0.75 * scale;
+                chain.placeAt(i, c.x() + Math.cos(a) * ring, c.y(), c.z() + Math.sin(a) * ring);
+            }
+            return;
+        }
+        float r = getYRot() * Mth.DEG_TO_RAD;
+        double bx = Mth.sin(r), bz = -Mth.cos(r);
+        for (int i = 0; i < chain.size(); i++) {
+            double want = -chain.link(i).ahead() * scale, along = 0;
+            Vec3 last = position(), at = null;
+            for (Vec3 p : track) {
+                double seg = p.distanceTo(last);
+                if (seg > 1.0E-6 && along + seg >= want) {
+                    at = last.add(p.subtract(last).scale((want - along) / seg));
+                    break;
+                }
+                along += seg;
+                last = p;
+            }
+            if (at == null) {
+                double more = want - along;
+                at = new Vec3(last.x + bx * more, last.y, last.z + bz * more);
+            }
+            chain.placeAt(i, at.x, at.y, at.z);
+        }
+    }
+
+    /** In water it swims where it points, weightless at the surface (its tick holds it there), as the otter. */
+    @Override
+    public void travel(Vec3 travelVector) {
+        if (isControlledByLocalInstance() && isInWater()) {
+            moveRelative(getSpeed(), new Vec3(travelVector.x, 0.0, travelVector.z));
+            double before = getY();
+            move(MoverType.SELF, getDeltaMovement());
+            Vec3 v = getDeltaMovement().scale(0.9);
+            // against a bank: after half a second, a lift out onto it (its step up alone does not start from afloat)
+            pressedFor = horizontalCollision ? pressedFor + 1 : 0;
+            if (pressedFor > 10 && isFree(v.x, v.y + 0.6 - getY() + before, v.z)) {
+                v = new Vec3(v.x, 0.3, v.z);
+            }
+            setDeltaMovement(v);
+        } else {
+            super.travel(travelVector);
+        }
+    }
+
+    private int pressedFor;
+
+    /** Afloat its nostrils are out, and a python holds its breath long: it never drowns. */
+    @Override
+    public boolean canDrownInFluidType(net.neoforged.neoforge.fluids.FluidType type) {
+        return false;
+    }
+
+    @Override
+    public boolean isPushedByFluid() {
+        return false;
+    }
+
+    /** Whether it moves (drawing only): it moved within the last {@link #WALK_HOLD} ticks. */
+    public boolean walking() {
+        return tickCount - movedTick <= WALK_HOLD;
+    }
+
+    /** How fast it moved lately (blocks a tick, eased). */
+    public double stride() {
+        return stride;
+    }
+
+    /** Whether it is swimming now (in water, off the bottom). */
+    public boolean swimming() {
+        return isInWater() && !onGround();
+    }
+
+    /** The death clip is played to its end, and it lies two seconds more before the body goes. */
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (deathTime >= clips().ticks("death") + BLEND + 40 && !level().isClientSide() && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(Entity.RemovalReason.KILLED);
+        }
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return distanceToClosestPlayer > KEEP_NEAR * KEEP_NEAR && !hasCustomName() && !led;
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distanceSqr) {
+        double reach = DRAW_DISTANCE * getViewScale();
+        return distanceSqr < reach * reach;
+    }
+
+    /** A heavy snake lying on the ground: nothing pushes it about, and it pushes nothing. */
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void doPush(Entity other) {
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData data) {
+        SpawnGroupData out = super.finalizeSpawn(level, difficulty, spawnType, data);
+        var follow = getAttribute(Attributes.FOLLOW_RANGE);
+        if (follow != null) {
+            follow.removeModifiers();                        // Minecraft's random bonus off: its reaches are rules
+        }
+        boolean young = life.spawnsYoung(level.getRandom());
+        life.setUp(young, level.getRandom());
+        if (!young && level.getRandom().nextInt(GIANT_ONE_IN) == 0) {
+            life.setOwnSize(GIANT_FROM + (GIANT_TO - GIANT_FROM) * level.getRandom().nextFloat());   // an old river giant
+        }
+        life.apply();
+        sizeStats();
+        setHealth(getMaxHealth());
+        home = blockPosition();
+        return out;
+    }
+
+    @Override
+    public void grew() {
+        sizeStats();
+    }
+
+    /** Its health and bite by its size (a 4-block young one is not as strong as a 12-block giant). */
+    private void sizeStats() {
+        double scale = getScale();
+        var health = getAttribute(Attributes.MAX_HEALTH);
+        if (health != null) {
+            health.setBaseValue(Math.round(8.0 + HEALTH_BY_SIZE * scale));
+        }
+        var bite = getAttribute(Attributes.ATTACK_DAMAGE);
+        if (bite != null) {
+            bite.setBaseValue(BITE * scale);
+        }
+    }
+
+    // --- spawning by itself (the spawning check list, CLAUDE.md) ------------------------------------------------------
+
+    /**
+     * Where it may spawn by itself: on grass, dirt or sand (never mud), out of water, at the ground's top in its column
+     * with nothing over it but leaves, never within {@link #SPAWN_APART} blocks of another python (they live alone).
+     */
+    public static boolean canSpawn(EntityType<RockPythonEntity> type, LevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
+        BlockState ground = level.getBlockState(pos.below());
+        if (!(ground.is(BlockTags.DIRT) || ground.is(BlockTags.SAND)) || ground.is(net.minecraft.world.level.block.Blocks.MUD)
+                || !level.getFluidState(pos).isEmpty() || level.getFluidState(pos.below()).is(FluidTags.WATER)) {
+            return false;
+        }
+        if (pos.getY() != com.antcolonies.colony.GroundTop.y(level, pos.getX(), pos.getZ())) {
+            return false;
+        }
+        return level.getEntitiesOfClass(RockPythonEntity.class, new AABB(pos).inflate(SPAWN_APART)).isEmpty();
+    }
+
+    /** The world's own rules (light, grass blocks only) do not apply: its spawn rule has said where it may be. */
+    @Override
+    public boolean checkSpawnRules(LevelAccessor level, MobSpawnType reason) {
+        return true;
+    }
+
+    // --- its hit boxes ------------------------------------------------------------------------------------------------
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        if (chain != null) {                              // null while Entity's own constructor runs
+            chain.setIds(id);
+        }
+    }
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public net.neoforged.neoforge.entity.PartEntity<?>[] getParts() {
+        return chain.parts();
+    }
+
+    /** Drawn whenever any of its body is in view: its box with its hit beads, and a block more for the clips' sway. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return chain.cullingBox(1.2, 0.6);
+    }
+
+    // --- saving -------------------------------------------------------------------------------------------------------
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        life.save(tag);
+        if (home != null) {
+            tag.put("Home", NbtUtils.writeBlockPos(home));
+        }
+        if (led) {
+            tag.putBoolean("Led", true);
+        }
+        Coil c = coilSpot();
+        if (c != null) {                                     // saved coiled, it comes back lying out: its box at its head
+            Vec3 head = c.head(getScale());
+            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            list.add(net.minecraft.nbt.DoubleTag.valueOf(head.x));
+            list.add(net.minecraft.nbt.DoubleTag.valueOf(getY()));
+            list.add(net.minecraft.nbt.DoubleTag.valueOf(head.z));
+            tag.put("Pos", list);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        life.load(tag);
+        home = NbtUtils.readBlockPos(tag, "Home").orElse(null);
+        led = tag.getBoolean("Led");
+        life.apply();
+        sizeStats();
+    }
+
+    /** For the in-game camera's recordings: its doing, its foe, whether it flees, where it coiled. */
+    @Override
+    public void filmFacts(java.util.Map<String, Object> out) {
+        out.put("doing", DOING_CLIPS[Mth.clamp(doing(), 0, DOING_CLIPS.length - 1)]);
+        out.put("doing_for", doingFor());
+        out.put("foe", foe == null ? "" : foe.getType().toShortString() + " " + foe.getId());
+        out.put("fleeing", fleeing());
+        out.put("prowl", prowling());
+        Coil c = coilSpot();
+        out.put("coil", c == null ? "" : String.format("%.2f %.2f %.2f", c.x(), c.y(), c.z()));
+    }
+
+    /** What it is about, for tests' messages. */
+    public String about() {
+        var p = getNavigation().getPath();
+        return "doing " + DOING_CLIPS[Mth.clamp(doing(), 0, DOING_CLIPS.length - 1)] + " for " + doingFor()
+                + ", foe " + (foe == null ? "-" : foe.getName().getString() + " at " + String.format("%.1f", distanceFrom(foe)))
+                + ", fleeing " + fleeing() + ", strikes " + strikes + ", coil " + coilSpot() + ", at " + blockPosition()
+                + ", route " + (p == null ? "none" : p.getNextNodeIndex() + "/" + p.getNodeCount() + " to " + p.getTarget())
+                + ", day " + com.antcolonies.colony.Colony.dayTimeAt(level(), blockPosition()) % 24000L;
+    }
+
+    /** For game tests: its doing's ticks, its foe, its hit boxes. */
+    public int doingForTests() {
+        return doingFor();
+    }
+
+    @Nullable
+    public Entity foeForTests() {
+        return foe;
+    }
+
+    public net.neoforged.neoforge.entity.PartEntity<?>[] beadsForTests() {
+        return chain.parts();
+    }
+
+    /** For game tests: whether it flees, its strikes at its foe, whether it is at its resting spot. */
+    public boolean fleeingForTests() {
+        return fleeing();
+    }
+
+    public int strikesForTests() {
+        return strikes;
+    }
+
+    public boolean restingForTests() {
+        return atRest;
+    }
+
+    // --- sounds (snakes are quiet: a hiss when hurt and in its warnings) ----------------------------------------------
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return null;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.CAT_HISS;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return null;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return 0.5F + (random.nextFloat() - 0.5F) * 0.1F;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+    }
+
+    // --- clips --------------------------------------------------------------------------------------------------------
+
+    /** Its clips as its clip file says them (each one's length and whether it loops). */
+    static Clips clips() {
+        return Clips.of(RockPythonEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "african_rock_python");
+    }
+
+    /** Clips named by the film camera ({@code film:<clip>}, played looped). */
+    private static final java.util.Map<String, RawAnimation> FILM_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation SWIM = RawAnimation.begin().thenLoop("swim");
+    private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate));
+    }
+
+    /** How fast its looping rests play: 0.92 to 1.08 of their speed, fixed for each snake, so no two breathe in step. */
+    public double loopRate() {
+        long bits = getUUID().getLeastSignificantBits() ^ getUUID().getMostSignificantBits();
+        return 0.92 + 0.16 * (Math.floorMod(bits, 1000L) / 999.0);
+    }
+
+    private PlayState animate(AnimationState<RockPythonEntity> state) {
+        AnimationController<RockPythonEntity> player = state.getController();
+        player.setAnimationSpeed(1.0);
+        Component film = getCustomName();
+        if (film != null && film.getString().startsWith("film:")) {
+            return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film.getString().substring(5), c -> RawAnimation.begin().thenLoop(c)));
+        }
+        if (isDeadOrDying()) {
+            return state.setAndContinue(DEATH);
+        }
+        byte d = doing();
+        int id = entityData.get(DATA_DOING_ID);
+        if (id != shownDoingId) {
+            shownDoingId = id;
+            if (d != CALM) {
+                player.forceAnimationReset();                // a new doing: its clip from the start
+            }
+        }
+        if (d > CALM && d < DOING_CLIPS.length) {
+            if (d == COILED) {
+                player.setAnimationSpeed(loopRate());        // (the hiss and the turret at their own pace: their hisses are heard on their peaks)
+            }
+            return state.setAndContinue(clips().anim(DOING_CLIPS[d]));
+        }
+        if (swimming()) {
+            // its swim wave at the pace it swims; lying afloat, a slow wave keeps it there
+            double s = walking() ? stride * 20.0 / getScale() : 0.0;
+            player.setAnimationSpeed(walking() ? Mth.clamp(s / SWIM_MADE_FOR, 0.4, 1.5) : 0.35);
+            return state.setAndContinue(SWIM);
+        }
+        if (walking()) {
+            // its gait by how fast it goes (the creep by name), each clip's pace following its wave so it never skids
+            double s = Gaits.perSize(stride, getScale());
+            Gaits.Gait wanted = prowling() ? gaits.of("slither_prowl") : gaits.pick(s).at(getScale());
+            Gaits.Gait gait = gaitShift.shown(wanted, s, player);
+            player.setAnimationSpeed(gait.rate(s));
+            return state.setAndContinue(gait.loop());
+        }
+        player.setAnimationSpeed(loopRate());
+        return state.setAndContinue(IDLE);
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
+    }
+
+    /**
+     * Its legs, the move control: along its route as a curve ({@link #STEER_REACH}, the shared pure pursuit); on its
+     * route's last stretch straight for its point, turning at most {@link #TURN} a tick and slowing on a sharp turn so it
+     * curves in rather than circling it; never a jump (it flows up a block's step). Its speed from its pace
+     * ({@link #speedSetting}).
+     */
+    static final class PythonMoveControl extends MoveControl {
+        private final RockPythonEntity python;
+
+        PythonMoveControl(RockPythonEntity python) {
+            super(python);
+            this.python = python;
+        }
+
+        /**
+         * Points of its route its head has slid past (behind it, within its steering reach) are passed: a snake never
+         * turns back for one. (Minecraft counts a point passed only within 0.45 of a block of a box this narrow, which a
+         * head turning no tighter than a block's circle swings wide of, and it circled back for it: the film, 2026-12-02.)
+         * Never its route's last point.
+         */
+        private void passBehind() {
+            net.minecraft.world.level.pathfinder.Path path = mob.getNavigation().getPath();
+            if (path == null || path.isDone()) {
+                return;
+            }
+            double reach = STEER_REACH * python.getScale();
+            float r = mob.getYRot() * Mth.DEG_TO_RAD;
+            double fx = -Mth.sin(r), fz = Mth.cos(r);
+            while (path.getNextNodeIndex() < path.getNodeCount() - 1) {
+                Vec3 n = path.getEntityPosAtNode(mob, path.getNextNodeIndex());
+                double nx = n.x - mob.getX(), nz = n.z - mob.getZ();
+                if (nx * fx + nz * fz >= 0.0 || nx * nx + nz * nz > reach * reach) {
+                    break;
+                }
+                path.advance();
+            }
+        }
+
+        @Override
+        public void tick() {
+            if (operation != Operation.MOVE_TO || !python.mayMove()) {
+                if (operation != Operation.MOVE_TO) {
+                    mob.setZza(0.0F);
+                    mob.setSpeed(0.0F);
+                }
+                if (!python.mayMove()) {
+                    mob.setSpeed(0.0F);
+                }
+                return;
+            }
+            operation = Operation.WAIT;
+            if (!python.free()) {                            // led (the film camera): the pace it was sent at, 1 its slither
+                python.pace = (python.isInWater() ? SWIM_SPEED : SLITHER_SPEED) * speedModifier;
+            }
+            double dx = wantedX - mob.getX(), dz = wantedZ - mob.getZ(), dy = wantedY - mob.getY();
+            if (dx * dx + dy * dy + dz * dz < 2.5E-7) {
+                mob.setZza(0.0F);
+                return;
+            }
+            double slow = 1.0;
+            passBehind();
+            Float steered = Turns.steer(mob, mob.getYRot(), STEER_REACH * python.getScale(), python.pace * python.getScale() / 20.0);
+            if (steered != null) {
+                mob.setYRot(steered);                        // along its route as a curve
+            } else {
+                // its route's last stretch: straight for its point, slowing on a sharp turn so it curves in rather than circling it
+                float target = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
+                float off = Math.abs(Mth.wrapDegrees(target - mob.getYRot()));
+                mob.setYRot(rotlerp(mob.getYRot(), target, TURN));
+                slow = Mth.clamp(Math.cos(Math.toRadians(Math.min(off, 90.0F))), 0.3, 1.0);
+            }
+            mob.setSpeed((float) (python.speedSetting() * slow * python.getAttributeValue(Attributes.MOVEMENT_SPEED)));
+        }
+    }
+}

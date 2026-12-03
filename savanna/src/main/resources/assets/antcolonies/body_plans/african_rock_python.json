@@ -146,9 +146,8 @@
   }
  },
  "checks": {
-  "about": "Offline checks for tools/clip_check.py (blend 12 ticks = 0.60 s natural for an 8-block giant python).",
+  "about": "Offline checks for tools/clip_check.py. The blend is the game's (RockPythonEntity.BLEND, 12 ticks = 0.60 s). Switches beyond the clip map's own: the coil and the turret straight into each other, the strike straight from the hiss, a flight straight out of a coil or a hiss, the tongue as it stops (2026-12-02, docs/plans/rock-python-game.md).",
   "px": 0.0625,
-  "blend": 12,
   "water": [
    "swim"
   ],
@@ -317,7 +316,52 @@
    [
     "idle",
     "death"
+   ],
+   [
+    "coil_rest",
+    "alert_turret"
+   ],
+   [
+    "alert_turret",
+    "coil_rest"
+   ],
+   [
+    "alert_hiss",
+    "strike_lunge"
+   ],
+   [
+    "strike_lunge",
+    "alert_hiss_in"
+   ],
+   [
+    "coil_out",
+    "slither_fast"
+   ],
+   [
+    "alert_hiss",
+    "slither_fast"
+   ],
+   [
+    "slither",
+    "tongue_flick"
+   ],
+   [
+    "slither_prowl",
+    "tongue_flick"
+   ],
+   [
+    "gape_yawn",
+    "slither"
+   ],
+   [
+    "swim",
+    "idle"
+   ],
+   [
+    "idle",
+    "swim"
    ]
-  ]
+  ],
+  "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/RockPythonEntity.java"
  }
 }
