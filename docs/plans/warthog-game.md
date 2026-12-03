@@ -251,6 +251,20 @@ mouth and reverses in. Every number below is my pick.
   after the kick) with the soil's place sound and a puff. No thrown block entities (Minecraft's falling blocks break
   into items on half blocks and can land on a player or in the trench). A layer due on a spot with a mob or player in
   it goes to the next spot. Far from players (no particles drawn) the bites still happen and the heap still grows.
+- **The dust cloud** (the user, 2026-12-03: "an actual effect of a dirt cloud like real life in the savanna"; tried in
+  the preview first): Minecraft's own puffs are white and small, so a mod particle, `dust_cloud`, in the framework's
+  animal kit (species-neutral: dust bathing, stampedes and a lion's rush can use it later). Its options carry the colour
+  (the soil's dust: paler than the block, the savanna's ochre and red-brown, each puff a slightly different shade),
+  the size and the kick (a way and a speed). Each puff is drawn from a set of lumpy cloud sprites, 32 px so a cloud 2
+  blocks wide keeps the blocks' 16 pixels a block, lighter on its sunny side; it is kicked out fast and slows at once,
+  swells from about half a block to 2 or 3, rises a little, drifts with the breeze, turns slowly and thins away over
+  3 to 4 s; translucent and lit by the world's light like other particles (dark at night). Where: a little scratch
+  dust at her snout all the while she roots, a ring when a piece gives way, a billow going each plume's way, a low ring
+  where it lands, a big cloud out of the hole when it opens. The breeze (my pick): one drift for every cloud, turning
+  slowly over the day, kept in one framework place so weather or seasons can set it later. Client only: the server
+  sends one packet a burst; at most about 150 puffs alive at once while she digs (the preview counted 151 at the busiest,
+  75 on average), well under Minecraft's
+  particle cap, and the player's particle setting (all, decreased, minimal) thins them as for every particle.
 - **Clips:** Neon's, made to the fixed shape (asked in `docs/HANDOFF.md` when part B starts): `back_in` (backing down the
   ramp and in), `peek` (head and shoulders out, a look round), `burst_out` (out of the hole into a run), `spin_back_in`
   (a run into a quick turn and reverse in), `dig`. Until they come: the walk played backwards (a small switch in the clip
