@@ -14,6 +14,8 @@ import com.antcolonies.entity.body.ClipMap;
 import com.antcolonies.entity.body.Clips;
 import com.antcolonies.entity.body.GaitShift;
 import com.antcolonies.entity.body.Gaits;
+import com.antcolonies.entity.body.RailedSnake;
+import com.antcolonies.entity.body.SnakeRail;
 import com.antcolonies.entity.body.SteadyController;
 import com.antcolonies.entity.body.Turns;
 
@@ -72,10 +74,12 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * yet: the ambush only waits). Something coming near it warns: the open hiss out on the ground, the coiled fortress when
  * coiled; too near, it strikes; pressed, it flees, to water if there is any near.
  * <p>
- * Its body, the starting idea: <b>the head leads and the body follows its track.</b> Its box is its head (routes,
- * collisions, water); the model is drawn behind it, the head's middle on the box ({@link #HEAD_PX}), the body behind the
- * forebody lying on the way the forebody went ({@code client/RockPythonModel}, the framework's {@code TailDrag} in track
- * mode). Coiled (the coils and the turret: Neon's coil gathers the body round the model's middle, behind the head) it is
+ * Its body, the starting idea (rethought 2026-12-02, {@code docs/plans/python-rail.md}): <b>the head leads and the body
+ * is one rail laid in the world behind it.</b> Its box is its head (routes, collisions, water), the box's front the tip
+ * of its snout ({@link #HEAD_PX}); on each screen one line is laid through the world along the way the box went (the
+ * framework's {@code SnakeRail}: smoothed sideways with the slither's wave laid square to it, its height a heavy stiff
+ * rope over the blocks) and every part of the body is put on it by how far back from the nose it is
+ * ({@link #rail}, {@code client/RockPythonModel}). Coiled (the coils and the turret: Neon's coil gathers the body round the model's middle, behind the head) it is
  * drawn where it coiled ({@link #coilSpot}), its box moved onto the coil while coiled. Its hit boxes lie along the head's
  * track ({@link HitChain}), round the coil when coiled.
  */
@@ -95,10 +99,12 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
      */
     public static final int BLEND = 12;
     /**
-     * Where its box is on the model: the head's middle, this far toward the snout from the model's own middle (model px;
-     * the snout's tip is at 64, the head's pivot at 53.5). The model is drawn this far behind the box.
+     * Where its box is on the model: this far toward the snout from the model's own middle (model px; the snout's tip is
+     * at 64, and the box is 0.6 wide, 9.6 px: its front is the snout's tip, so the snout stops where the box stops. It
+     * was 56, the head's middle, and the snout went 0.2 to 0.3 of a block into any wall the box touched). A coiled model
+     * is drawn this far behind where the box was.
      */
-    public static final double HEAD_PX = 56.0;
+    public static final double HEAD_PX = 59.2;
     /** Drawn this far off (blocks: an 8-block animal), and never removed within this many blocks of a player. */
     static final double DRAW_DISTANCE = 80.0, KEEP_NEAR = 96.0;
     /** Its paces at size 1 (blocks a second): the slither, the creep, the flight, swimming (Neon's clip-matched speeds). */
@@ -113,6 +119,31 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
      * head's track, never knots up at a corner.
      */
     static final double STEER_REACH = 2.0;
+    /**
+     * Held up by a block it steers for a nearer point: its reach times this at each bump, never under the least, and back
+     * up by this much a tick going freely (aiming two blocks on round a corner it pushed into the corner for good: the
+     * offline stress test's head box, {@code tools/snake_rail.js}). At the least it goes straight for its route's next
+     * point, as any Minecraft mob walks.
+     */
+    static final double NEAR_AT_BUMP = 0.7, NEAR_LEAST = 0.2, NEAR_BACK = 0.02;
+    /**
+     * It steps up a whole block only where its route itself climbs within this many blocks (at size 1 and under; times its
+     * size over that); anywhere else only this high (slabs, snow). Minecraft steps a box up the moment it touches a block
+     * one higher, so steering round a corner it hopped onto blocks its route only passed and dropped off them again:
+     * up and down a block for nothing, which threw the front of its body.
+     */
+    static final double CLIMBS_WITHIN = 1.5;
+    static final float LOW_STEP = 0.6F;
+    /** How many of its route's next points every screen is told (for the body's look ahead). */
+    static final int WAY_SENT = 8;
+    /**
+     * Its slithers' waves as the rail lays them in the world (blocks at size 1: half width and length, measured on Neon's
+     * clips; swimming it lies in its slither's).
+     */
+    static final SnakeRail.Gait SLITHER_WAVE = new SnakeRail.Gait(0.50, 4.25), PROWL_WAVE = new SnakeRail.Gait(0.34, 4.5),
+            FAST_WAVE = new SnakeRail.Gait(0.61, 3.9);
+    /** The rail takes the body from a clip, or gives it back, over this many ticks; the neck's own sway comes and goes over this many. */
+    static final int RAIL_HAND_OVER = 6, SWAY_EASE = 8;
     /** It moved within this many ticks: it is drawn in its gait. */
     static final int WALK_HOLD = 3;
     /**
@@ -143,6 +174,8 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
     private static final EntityDataAccessor<Boolean> DATA_PROWL = SynchedEntityData.defineId(RockPythonEntity.class, EntityDataSerializers.BOOLEAN);
     /** Where it coiled (synced): the model's middle in the world and its heading; empty while not coiled. */
     private static final EntityDataAccessor<CompoundTag> DATA_COIL = SynchedEntityData.defineId(RockPythonEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** Its route's next points (synced, "n": each a block's place), for the body's look ahead; empty with no route. */
+    private static final EntityDataAccessor<CompoundTag> DATA_WAY = SynchedEntityData.defineId(RockPythonEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final AnimalLife life;
@@ -156,17 +189,17 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
     /**
      * Its hit boxes along the body behind the head (the box itself is the head): measured on the model, 6.8 blocks of body
      * at size 1 from the forebody to the tail's tip, thinning toward the tail ({@code ahead} below 0: how far back along
-     * its track). Coiled, they lie round the coil ({@link #placeBeads}).
+     * its track from its box, whose front is its snout). Coiled, they lie round the coil ({@link #placeBeads}).
      */
     private final HitChain chain = new HitChain(this,
-            new HitChain.Link("fore", -0.9, 0.0, 0.55F, 0.45F),
-            new HitChain.Link("body1", -1.75, 0.0, 0.6F, 0.5F),
-            new HitChain.Link("body2", -2.6, 0.0, 0.6F, 0.5F),
-            new HitChain.Link("body3", -3.45, 0.0, 0.6F, 0.5F),
-            new HitChain.Link("body4", -4.3, 0.0, 0.6F, 0.45F),
-            new HitChain.Link("hind", -5.15, 0.0, 0.5F, 0.4F),
-            new HitChain.Link("tail", -6.0, 0.0, 0.4F, 0.3F),
-            new HitChain.Link("tip", -6.75, 0.0, 0.3F, 0.2F));
+            new HitChain.Link("fore", -1.1, 0.0, 0.55F, 0.45F),
+            new HitChain.Link("body1", -1.95, 0.0, 0.6F, 0.5F),
+            new HitChain.Link("body2", -2.8, 0.0, 0.6F, 0.5F),
+            new HitChain.Link("body3", -3.65, 0.0, 0.6F, 0.5F),
+            new HitChain.Link("body4", -4.5, 0.0, 0.6F, 0.45F),
+            new HitChain.Link("hind", -5.35, 0.0, 0.5F, 0.4F),
+            new HitChain.Link("tail", -6.2, 0.0, 0.4F, 0.3F),
+            new HitChain.Link("tip", -6.95, 0.0, 0.3F, 0.2F));
     /** Its head's way over the ground, newest first, a point every {@link #TRACK_STEP} blocks (both sides; for the beads). */
     private final ArrayDeque<Vec3> track = new ArrayDeque<>();
     static final double TRACK_STEP = 0.25;
@@ -212,8 +245,18 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
     private int heldFor;
     /** Client: its pupils' width for the light, eased (1: as its clips have them). */
     public float pupilLight = 1.0F;
-    /** Client: the drawn body ({@code client/RockPythonModel}); its own per animal. */
-    public Object bodyDrag;
+    /**
+     * Client: the drawn body's rail (made by {@code client/RockPythonModel} at its first draw, from the model's own
+     * bones; ticked here), whether it was off at the last tick, how much it has the body (0 its clip, 1 the rail; -1 not
+     * yet set) and how much of its clip's sway the neck keeps (1 lying still, 0 crawling), each now and a tick ago.
+     */
+    @Nullable
+    public RailedSnake rail;
+    private boolean railOff;
+    private float railWeight = -1.0F, railWeightO, railSway = 1.0F, railSwayO = 1.0F;
+    private final double[] wayNodes = new double[2 * WAY_SENT];
+    /** Server: the route's points last sent. */
+    private long[] sentWay = new long[0];
 
     /**
      * Where its eyes go (drawn only, {@code client/RockPythonModel}): a danger within its notice reach, else anything
@@ -283,6 +326,7 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         builder.define(DATA_DOING_ID, 0);
         builder.define(DATA_PROWL, false);
         builder.define(DATA_COIL, new CompoundTag());
+        builder.define(DATA_WAY, new CompoundTag());
     }
 
     /** Whether its own mind runs: not led. */
@@ -622,9 +666,11 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         placeBeads(c);
         if (level().isClientSide) {
             tickDrawnCoil();
+            tickRail();
             attention.tick(this);
             return;
         }
+        sendWay();
         if (home == null) {
             home = blockPosition();
         }
@@ -646,6 +692,140 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
             Vec3 v = getDeltaMovement();
             setDeltaMovement(v.x, Mth.clamp(depth * 0.1, -0.02, 0.04) + v.y * 0.5, v.z);
         }
+    }
+
+    // --- its body's rail (client) -------------------------------------------------------------------------------------
+
+    /**
+     * Whether the rail has the body now (client): lying out in the clips that leave the body where it lies (calm and
+     * its gaits, swimming, the tongue, the yawn, the hiss, death). The coils, the turret and the strike gather the body
+     * themselves; a clip played by name for the film camera is drawn as made.
+     */
+    public boolean railed() {
+        Component film = getCustomName();
+        if (film != null && film.getString().startsWith("film:") || drawnCoil != null || coilSpot() != null) {
+            return false;
+        }
+        if (isDeadOrDying()) {
+            return true;
+        }
+        byte d = doing();
+        return d == CALM || d == FLICK || d == YAWN || d == HISS_IN || d == HISS || d == HISS_OUT;
+    }
+
+    /** The model's first draw: its rail, from the body the model measured on its own bones. */
+    public void startRail(SnakeRail.Body body) {
+        rail = new RailedSnake(body, SURFACE_PX / 16.0);
+        railOff = false;
+        tickRail();
+    }
+
+    /** How much the rail has the body at this moment between two ticks (0 its clip, 1 the rail). */
+    public float railWeight(float partial) {
+        float w = Mth.clamp(Mth.lerp(partial, railWeightO, railWeight), 0.0F, 1.0F);
+        return w * w * (3.0F - 2.0F * w);
+    }
+
+    /** How much of its clip's side to side sway its neck and head keep at this moment (1 lying still, 0 crawling). */
+    public float railSway(float partial) {
+        return Mth.clamp(Mth.lerp(partial, railSwayO, railSway), 0.0F, 1.0F);
+    }
+
+    /** The wave the rail lays now: its creep's, its flight's (by how fast it goes), else its slither's (swimming too). */
+    private SnakeRail.Gait wave() {
+        if (prowling()) {
+            return PROWL_WAVE;
+        }
+        return !swimming() && walking() && "slither_fast".equals(gaits.pick(Gaits.perSize(stride, getScale())).clip()) ? FAST_WAVE : SLITHER_WAVE;
+    }
+
+    private void tickRail() {
+        if (rail == null) {
+            return;
+        }
+        boolean on = railed();
+        railWeightO = railWeight;
+        railSwayO = railSway;
+        if (on) {
+            if (railOff) {
+                rail.restart();                              // a clip gathered it and laid it out straight behind its head
+            }
+            railOff = false;
+            long[] way = entityData.get(DATA_WAY).getLongArray("n");
+            int count = Math.min(way.length, WAY_SENT);
+            double half = (int) (getBbWidth() + 1.0F) * 0.5;      // (where Minecraft stands a box this wide on a route's point)
+            for (int i = 0; i < count; i++) {
+                wayNodes[2 * i] = BlockPos.getX(way[i]) + half;
+                wayNodes[2 * i + 1] = BlockPos.getZ(way[i]) + half;
+            }
+            double scale = MODEL_SCALE * getScale();
+            rail.tick(level(), getX(), getY(), getZ(), getYRot(), scale, wave(), SLITHER_WAVE, wayNodes, count,
+                    STEER_REACH * getScale(), SLITHER_SPEED * getScale() / 20.0, TURN);
+        } else {
+            railOff = true;
+        }
+        float want = on && rail.ready() ? 1.0F : 0.0F;
+        if (railWeight < 0.0F) {
+            railWeight = railWeightO = want;                 // first seen: as it is, no easing in
+        } else {
+            railWeight = Mth.approach(railWeight, want, 1.0F / RAIL_HAND_OVER);
+        }
+        railSway = Mth.approach(railSway, walking() || swimming() ? 0.0F : 1.0F, 1.0F / SWAY_EASE);
+    }
+
+    /** Server: tells every screen its route's next points, when they change. */
+    private void sendWay() {
+        net.minecraft.world.level.pathfinder.Path path = getNavigation().getPath();
+        int from = 0, count = 0;
+        if (path != null && !path.isDone() && coilSpot() == null) {
+            from = path.getNextNodeIndex();
+            count = Math.min(WAY_SENT, path.getNodeCount() - from);
+        }
+        long[] way = new long[count];
+        for (int i = 0; i < count; i++) {
+            net.minecraft.world.level.pathfinder.Node node = path.getNode(from + i);
+            way[i] = BlockPos.asLong(node.x, node.y, node.z);
+        }
+        if (!java.util.Arrays.equals(way, sentWay)) {
+            sentWay = way;
+            CompoundTag t = new CompoundTag();
+            if (count > 0) {
+                t.putLongArray("n", way);
+            }
+            entityData.set(DATA_WAY, t);
+        }
+    }
+
+    /**
+     * It steps up a whole block only where its route climbs just ahead ({@link #CLIMBS_WITHIN}); with no route, or in
+     * water, as ever.
+     */
+    @Override
+    public float maxUpStep() {
+        float step = super.maxUpStep();
+        if (step <= LOW_STEP || level().isClientSide || isInWater()) {
+            return step;
+        }
+        net.minecraft.world.level.pathfinder.Path path = getNavigation().getPath();
+        if (path == null || path.isDone()) {
+            return step;
+        }
+        double left = CLIMBS_WITHIN * Math.max(1.0, getScale()), px = getX(), pz = getZ();
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int i = path.getNextNodeIndex(); i < path.getNodeCount(); i++) {
+            net.minecraft.world.level.pathfinder.Node node = path.getNode(i);
+            Vec3 n = path.getEntityPosAtNode(this, i);
+            left -= Math.hypot(n.x - px, n.z - pz);
+            if (left < 0.0 && i > path.getNextNodeIndex()) {
+                break;
+            }
+            if (net.minecraft.world.level.pathfinder.WalkNodeEvaluator.getFloorLevel(level(), at.set(node.x, node.y, node.z)) > getY() + 1.0E-3) {
+                return step;
+            }
+            px = n.x;
+            pz = n.z;
+        }
+        return LOW_STEP;
     }
 
     /** Notes its head's way over the ground (both sides), forgetting what lies past its body's length. */
@@ -919,6 +1099,7 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         out.put("prowl", prowling());
         Coil c = coilSpot();
         out.put("coil", c == null ? "" : String.format("%.2f %.2f %.2f", c.x(), c.y(), c.z()));
+        out.put("rail_us", RailedSnake.cost());             // (the film's own screen is in this game: what the body's rail costs a tick)
     }
 
     /** What it is about, for tests' messages. */
@@ -1063,6 +1244,11 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
      */
     static final class PythonMoveControl extends MoveControl {
         private final RockPythonEntity python;
+        /** How far on it steers, as a share of its reach: less after bumping into blocks ({@link #NEAR_AT_BUMP}). */
+        private double near = 1.0;
+        /** Where it was and how far it meant to go at its last steering, and that tick. */
+        private double lastX, lastZ, meant;
+        private int steeredAt = -100;
 
         PythonMoveControl(RockPythonEntity python) {
             super(python);
@@ -1075,12 +1261,11 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
          * head turning no tighter than a block's circle swings wide of, and it circled back for it: the film, 2026-12-02.)
          * Never its route's last point.
          */
-        private void passBehind() {
+        private void passBehind(double reach) {
             net.minecraft.world.level.pathfinder.Path path = mob.getNavigation().getPath();
             if (path == null || path.isDone()) {
                 return;
             }
-            double reach = STEER_REACH * python.getScale();
             float r = mob.getYRot() * Mth.DEG_TO_RAD;
             double fx = -Mth.sin(r), fz = Mth.cos(r);
             while (path.getNextNodeIndex() < path.getNodeCount() - 1) {
@@ -1114,9 +1299,18 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
                 mob.setZza(0.0F);
                 return;
             }
-            double slow = 1.0;
-            passBehind();
-            Float steered = Turns.steer(mob, mob.getYRot(), STEER_REACH * python.getScale(), python.pace * python.getScale() / 20.0);
+            double slow = 1.0, walked = python.pace * python.getScale() / 20.0;
+            // held up by a block it looks nearer; going freely, far again
+            if (mob.tickCount - steeredAt == 1) {
+                boolean heldUp = mob.horizontalCollision && Math.hypot(mob.getX() - lastX, mob.getZ() - lastZ) < meant * 0.6;
+                near = heldUp ? Math.max(NEAR_LEAST, near * NEAR_AT_BUMP) : Math.min(1.0, near + NEAR_BACK);
+            } else {
+                near = 1.0;
+            }
+            double reach = STEER_REACH * python.getScale() * near;
+            passBehind(reach);
+            // (still held up looking as near as it can: straight for its route's next point)
+            Float steered = near <= NEAR_LEAST + 0.01 ? null : Turns.steer(mob, mob.getYRot(), reach, walked);
             if (steered != null) {
                 mob.setYRot(steered);                        // along its route as a curve
             } else {
@@ -1127,6 +1321,10 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
                 slow = Mth.clamp(Math.cos(Math.toRadians(Math.min(off, 90.0F))), 0.3, 1.0);
             }
             mob.setSpeed((float) (python.speedSetting() * slow * python.getAttributeValue(Attributes.MOVEMENT_SPEED)));
+            lastX = mob.getX();
+            lastZ = mob.getZ();
+            meant = walked * slow;
+            steeredAt = mob.tickCount;
         }
     }
 }

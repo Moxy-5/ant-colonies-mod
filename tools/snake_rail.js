@@ -409,7 +409,7 @@
     neck: 0.5,         // how far behind the head's box the body's line has its full room to the sides (blocks at size 1)
     catchUp: 0.2,      // the fastest its line itself may move when what it knew of the way turns out wrong (blocks a tick at size 1)
     flat: 0.6,         // how flat it presses itself under a roof too low for it (a share of its own thickness)
-    floatUnder: 0.09,  // the belly this far under a water's surface (blocks at size 1)
+    floatUnder: 0.28,  // the belly this far under a water's surface (blocks at size 1: the game's waterline, RockPythonEntity.SURFACE_PX 4.5 px, where its head box floats too)
     scale: 1.0,
   };
   SR.DEFAULTS = DEFAULTS;
@@ -449,11 +449,21 @@
       this.H[i] = NaN; this.dx[i] = 0; this.dz[i] = 0; this.g[i] = NaN;
     }
 
-    /** Lays the first track straight back from the head (as the game does for a fresh one). */
-    start(hx, hy, hz, dirX, dirZ, length) {
+    /**
+     * Lays the first track straight back from the head (as the game does for a fresh one); with a gait, in that gait's
+     * wave (a body that has not crawled yet lies in a snake's curves, not as a stick).
+     */
+    start(hx, hy, hz, dirX, dirZ, length, gait) {
       this.n = 0;
-      const count = Math.ceil(length / DS);
-      for (let i = count; i >= 0; i--) this.push(hx - dirX * DS * i, hz - dirZ * DS * i, hy, 0, 0, 0);
+      const count = Math.ceil(length / DS), o = this.o;
+      let am = 0, step = 0, sh = 0;
+      if (gait) {
+        am = gait.amp * o.waveAmount * o.scale; step = 2 * Math.PI * DS / (gait.wave * o.scale);
+        const table = shapeOf(gait);
+        sh = this.shapes.indexOf(table);
+        if (sh < 0) { sh = this.shapes.length; this.shapes.push(table); }
+      }
+      for (let i = count; i >= 0; i--) this.push(hx - dirX * DS * i, hz - dirZ * DS * i, hy, (count - i) * step, am, sh);
       this.laid = this.n;
       this.firm = 0;
       this.headS = this.n - 1;

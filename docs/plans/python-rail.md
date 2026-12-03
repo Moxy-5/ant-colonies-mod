@@ -1,4 +1,4 @@
-# The rock python's body: the rail (a rethink, tried offline 2026-12-02; not in the game yet)
+# The rock python's body: the rail (a rethink, tried offline 2026-12-02; built into the game the same day)
 
 The user, 2026-12-02, a snake nerd: the python's body "breaks often in Minecraft": "clipping into blocks curving weirdly and
 breaking its especially bad going over 1 block gaps that go up and down ... or just in general when going up and down in
@@ -48,7 +48,7 @@ Three more things the test found it needs:
 The clips still play on top where they own the body (the coils, the turret, the strike, death); the rail replaces the
 body's place only where `TailDrag` has it today (idle, the slithers, swim, tongue flick, yawn, hiss).
 
-## The offline tools (all in `tools/`, nothing in the game changed)
+## The offline tools (all in `tools/`; the rule is tried here first, then copied into the game)
 
 - `snake_rail.js`: the rule itself, with a small stand-in Minecraft world (blocks, slabs, water), a stand-in head box that
   walks a route as the game's does (pure pursuit, slides along walls, steps up a block), and the measures.
@@ -140,21 +140,75 @@ clips inside blocks do not change with stiffness: they come from where the body 
 - **A blind look-ahead straight on from the head:** jumps of 9 to 19 paces at every turn. Replaced by the route's own
   next points and heights.
 
-## Into the game (not started; four steps, each with its own checks)
+## Into the game (built 2026-12-02 on `claude/python-rail`, the user: "Yes, build it in")
 
-1. **The rail in Java, in the framework** (a neutral body part beside `TailDrag`, for any long animal): the track, the
-   two smoothings, the rope sum, the drawn line. A unit test replays cases written out by `snake_rail.js` and must match
-   it joint for joint, so the offline page stays the truth.
-2. **The python on the rail:** `client/RockPythonModel` places the body bones from it (and flattens them by scale under
-   a low roof) in the clips where `TailDrag` has the body today; the head box's front moved to the snout
-   (`RockPythonEntity.HEAD_PX`); the hit boxes (`HitChain`) laid along the same track; the hand-over to and from the
-   coils and the strike as today.
-3. **The head box's moves:** the test's stand-in needed three things the game's python does not have yet: stepping up
-   only where its route climbs (an unplanned hop up a block beside its way threw the front of the body a block),
-   looking closer ahead when it bumps (the plain pure pursuit jammed in tight twisting places), and the route's next
-   points and heights sent to the client for the look-ahead.
-4. **Proof in the game:** an obstacle course film (`tools/film/`) of the test's hardest named grounds, frame by frame
-   from three sides, its `checks.txt` parts-in-blocks and jumps beside the offline numbers; the `land` tests.
+The four steps as built. The offline page stays the truth for the rule; the game's body is the same sums.
 
-Cost to check in step 1: the rope sum is a few hundred numbers near the head each tick and each python on screen has
-its own; with a cap of 2 pythons round a player that is small, but it is measured before step 2, not guessed.
+1. **The rail in Java, in the framework** (`entity/body/SnakeRail`, species-neutral, for any long animal): the offline
+   rule copied line for line. `SnakeRailTest` replays six grounds written out by the offline rule itself
+   (`node tools/snake_rail_golden.js` writes `framework/src/test/resources/snake_rail/cases.json`: up and down, a gap
+   on the diagonal at half size in the flight's wave, the winding stepped tunnel and the low cave at one and a half
+   size, the river bank, the spiral stair; 930 ticks) and every joint must lie within a hundred-thousandth of a block
+   of the offline one. **Change the rule in `tools/snake_rail.js` first, look at it on the page, then copy the change
+   into `SnakeRail` and write the cases again.**
+2. **The python on the rail:**
+   - `entity/body/BlockColumns` reads Minecraft's blocks for the rail: each column's solid spans from the blocks' own
+     collision shapes (slabs, stairs, snow at their real heights), its water's surface; read once a tick.
+   - `entity/body/RailedSnake`, one for each python on each screen: ticked by the python's own tick on the screen's
+     side (`RockPythonEntity.tickRail`), it keeps the last two ticks' joints, and the model draws between them. It
+     lays the line anew when the python is first seen (in its slither's wave, not as a stick), when it grows, when its
+     head jumps (a teleport), and straight behind the head after a clip gathered the body (a coil, the turret, a strike).
+   - `client/RailedBody` lays the model's 29 bones on the rail's 30 joints: the forebody bone is put on its joint, the
+     neck and head are aimed forward from it and the body and tail back from it, each bone at its own joint in the
+     world (no error adds up along the body), its back kept up. Under a low roof each bone is scaled flatter.
+   - **The clips on the rail:** the rail has the body where `TailDrag` had it (calm and the gaits, swim, tongue, yawn,
+     hiss, death), handed over in 6 ticks. A bone keeps its clip's nod and roll; its clip's side to side turn is left
+     out (the rail lays the wave itself, fixed in the world, so the body slides through its own curves), but the neck
+     and head keep theirs while the snake is not crawling (the hiss's S neck, the idle's looking about; eased over 8
+     ticks). The clips' own speed no longer moves the body, so the body cannot skid.
+   - The head box's front is the snout's tip: `RockPythonEntity.HEAD_PX` 56 to 59.2; the hit boxes 0.2 farther back.
+   - The hit boxes stay on the server's own track of the head (`placeBeads`), as before.
+3. **The head box's moves** (`RockPythonEntity`):
+   - It steps up a whole block only where its route itself climbs within 1.5 blocks (`maxUpStep`, `CLIMBS_WITHIN`);
+     anywhere else 0.6 (slabs, snow). Minecraft still plans routes up whole blocks.
+   - Held up by a block it steers for a nearer point (`PythonMoveControl.near`: times 0.7 at each bump, never under
+     0.2, back by 0.02 a tick); at the least it goes straight for its route's next point.
+   - The route's next 8 points are sent to every screen (`DATA_WAY`), and `entity/body/SnakeWay` steers along them
+     with the move control's own sums for the rail's look ahead.
+4. **Proof in the game:** `node tools/snake_rail_film.js` writes the obstacle course's film scenes from the offline
+   test's own grounds (`tools/film/python_course/`, eleven grounds: the user's cases first); `python
+   tools/snake_rail_game.py run-film/screenshots/python_course_<ground>` measures the filmed body in the world (the
+   film's own "jump" notes are measured against the head's box, which hops a block at a step, so they do not fit a
+   body laid in the world). Numbers below.
+
+Left in place on purpose: `TailDrag`'s track mode and its tests (nothing uses it now; taken out once the user has
+seen the rail in play).
+
+### What the game shows so far (2026-12-02 night)
+
+- **Two grounds filmed in the real game** (the first two of the course, before the user asked to hold the films for
+  after their game): the 1-block gap and the ups and downs with no rhythm, a grown python, three cameras, a picture
+  every 5 ticks. **Nothing drawn inside a block in either** (the film's own check, every box of the model against the
+  blocks). The neck rises before the head's box steps up, the body bridges the gap and drapes over each step. Measured
+  in the world from the recording: the biggest jump 1.4 and 1.8 paces for one tick (offline 1.6 on plain inclines); the
+  sharpest body bend 37 and 43 degrees, both where the body came up over the film ground's own 3-block end (the
+  python was set down 1.5 blocks in, its body hanging off the end: the scenes now have a 10-block run-up).
+- **Still to film: the whole course** (the eleven grounds, with the run-up and the rail's cost a tick): on hold, the
+  user's ask ("save the films for after"). Until then the caves, the tunnel, the spiral stair, the slabs and the river
+  are proven offline and by the unit test only, not seen in the game.
+- **`land` tests (4 servers):** every python test passes (it creeps to its ambush spot and rests, hisses and strikes
+  and flees, swims and climbs out onto the bank); the two that fail are the eagle's, BUGS 539, as on every run.
+- **A film steps the game, and the head's box then moves in fits on the screen** (two blocks' worth in three ticks,
+  then none): the python's gait in a film flickers between its slither and its fast slither. In play the box moves
+  evenly. It is the film's own doing, older than the rail, and the rail's wave eases between the two.
+
+### Honest limits (carried over from the offline test, plus the game's own)
+
+- An old giant in a 1-high cave, and square 1-wide tunnel corners: a part can still cut a block (offline 0.21 and 0.14
+  deep at worst).
+- A block put down or dug out under a python that is lying there: the firm part of the line is not read again until
+  it crawls on.
+- After a coil, the turret or a strike the body is laid out straight behind the head, as before the rail: in a tight
+  bend that straight line can pass through a block until it crawls on.
+- The offline floating depth was 0.09 block; the game's waterline is 0.28 (`SURFACE_PX`). The offline default is 0.28
+  now and the water grounds were run again: still nothing in a block.

@@ -11,7 +11,7 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 5 |
 | In the game: B, it looks or plays wrong | 26 |
-| In the game: C, small or rare | 75 |
+| In the game: C, small or rare | 74 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 218 |
 | Tool faults | 9 |
@@ -58,7 +58,7 @@ A player will likely see it, and the game goes on.
 - **R13-14** Watching a nest in spectator, the young eagle pops out of sight while still standing on
 - **R13-15** Away from termite mounds a rebuilt nest, or new land's half-built one, can stall for good
 
-## C: small or rare (75)
+## C: small or rare (74)
 
 Hard to notice, or it needs an unusual case.
 
@@ -91,7 +91,6 @@ Hard to notice, or it needs an unusual case.
 - **523** Two otters meeting in shallow water often start their play with the old rearing instead of the new sparring move; the sparring comes in a later round.
 - **529** A lioness turning sharply round a post or trunk can brush it and her paws slide for a moment.
 - **548** Now and then a termite soldier stands still outside by day for a few minutes, unable to find its way home from open ground.
-- **551** The python's body gives a quick forward lurch as its head climbs a block.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.

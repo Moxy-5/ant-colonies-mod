@@ -6,9 +6,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 
 import com.antcolonies.client.BoneFrames;
-import com.antcolonies.client.DraggedTail;
-import com.antcolonies.entity.body.DrawClock;
-import com.antcolonies.entity.body.TailDrag;
+import com.antcolonies.client.RailedBody;
+import com.antcolonies.entity.body.SnakeRail;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.RockPythonEntity;
 
@@ -23,14 +22,15 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
  * The rock python's model (2026-12-02, {@code docs/plans/rock-python-game.md}): Neon's clips as made, drawn on its body's
  * own rules.
  * <ul>
- * <li><b>Behind its box:</b> its box is its head, so the model is drawn with the head's middle on it
- * ({@link RockPythonEntity#HEAD_PX}); coiled, round where it coiled ({@link RockPythonEntity#drawnCoil}), its own heading
- * then.</li>
- * <li><b>Its body follows its track</b> ({@link TailDrag} in track mode): every bone behind the forebody lies on the way
- * the forebody went and on the ground under it (draped over a step, afloat in water along the surface), the clip's own
- * wave riding on top, so going straight on flat ground the body is exactly the clip. The drag has the body in the clips
- * that keep the forebody where it lies (calm, the slithers, swim, the tongue, the yawn, the hiss, death); the coils, the
- * turret and the strike gather the body themselves, and it lies straight behind its head after them.</li>
+ * <li><b>Behind its box:</b> its box is its head, the box's front its snout's tip ({@link RockPythonEntity#HEAD_PX});
+ * coiled, the model is drawn round where it coiled ({@link RockPythonEntity#drawnCoil}), its own heading then.</li>
+ * <li><b>Its body lies on its rail</b> ({@link RailedBody}, {@link SnakeRail}; rethought 2026-12-02,
+ * {@code docs/plans/python-rail.md}): one line laid through the world behind the head (smoothed, the slither's wave
+ * laid square to it and fixed in the world so the body slides through its own curves, its height a heavy stiff rope
+ * over the blocks) and every bone from the snout to the tail's tip put on it. The rail has the body in the clips that
+ * leave it where it lies (calm, the slithers, swim, the tongue, the yawn, the hiss, death), the clips' nods and rolls
+ * riding on top, the neck's own sway too while it is not crawling; the coils, the turret and the strike gather the body
+ * themselves, and it lies straight behind its head after them.</li>
  * <li><b>It looks:</b> lying still, coiled or warning, its neck and head turned toward what it watches
  * ({@link RockPythonEntity#attention}; 35 in a hundred of the turn in the neck, Neon's card).</li>
  * <li><b>Its pupils follow the light:</b> a slit in bright sun, round at night, on top of what each clip does with them
@@ -40,17 +40,17 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 public class RockPythonModel extends DefaultedEntityGeoModel<RockPythonEntity> {
     private static final ResourceLocation LOOK = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/african_rock_python.png");
     private static final ResourceLocation GIANT = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/african_rock_python_giant.png");
-    /** Its body behind the forebody, base to tip (each bone hangs from the one before). */
-    private static final DraggedTail BODY = new DraggedTail("body_2", "body_3", "body_4", "body_5", "body_6", "body_7",
-            "body_8", "body_9", "body_10", "body_11", "body_12", "body_13", "body_14", "body_15", "body_16", "body_17", "body_18",
-            "tail_1", "tail_2", "tail_3", "tail_4", "tail_5", "tail_6", "tail_7", "tail_8");
+    /** Its body from the snout back; the forebody ({@code body_1}, the fourth) is the bone the others hang from. */
+    private static final RailedBody BODY = new RailedBody(3, "head", "neck_1", "neck_2", "body_1", "body_2", "body_3", "body_4",
+            "body_5", "body_6", "body_7", "body_8", "body_9", "body_10", "body_11", "body_12", "body_13", "body_14", "body_15",
+            "body_16", "body_17", "body_18", "tail_1", "tail_2", "tail_3", "tail_4", "tail_5", "tail_6", "tail_7", "tail_8");
     /**
-     * The least each joint of the body lies over the ground (model px): its own height on flat ground at rest (each piece's
-     * far end, the next bone's pivot in the model; the tip's last), so it lies on what is under it, never in it.
+     * Measured on the model's boxes, which the bones do not tell (model px; {@code tools/snake_rail.js} measures the same
+     * for the offline page): where the snout's tip and the tail's tip are along the model, the tail tip's middle over the
+     * ground, and the body's greatest width and height.
      */
-    private static final double[] LOWEST = {3.06, 3.274, 3.338, 3.384, 3.45, 3.494, 3.476, 3.408, 3.337, 3.308, 3.176, 2.965,
-            2.833, 2.709, 2.416, 2.245, 2.108, 1.823, 1.609, 1.509, 1.213, 0.958, 0.823, 0.487, 0.3};
-    /** The body's rules only within this many blocks of the camera (farther it is drawn as its clips have it). */
+    private static final double NOSE_Z = -64.0, TIP_Z = 64.0, TIP_Y = 0.3, WIDE = 9.034, THICK = 7.595;
+    /** It looks at things only within this many blocks of the camera. */
     private static final double NEAR = 64.0;
     /** How far its head turns to look at most (degrees), and the neck's share of the turn. */
     private static final double HEAD_TURN = 50.0, NECK_SHARE = 0.35;
@@ -95,44 +95,41 @@ public class RockPythonModel extends DefaultedEntityGeoModel<RockPythonEntity> {
         if (coil != null) {
             root.setRotY(root.getRotY() - (float) Math.toRadians(Mth.wrapDegrees(heading - yaw)));
         }
-        boolean near = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z) < NEAR * NEAR;
-        if (near) {
-            body(python, bones, root, fore, x, y, z, yaw, scale, pt);
+        body(python, bones, root, m, coil != null ? -(float) Math.toRadians(Mth.wrapDegrees(heading - yaw)) : 0.0F, x, y, z, yaw, scale, pt);
+        if (Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z) < NEAR * NEAR) {
             look(python, bones, pt, mx, mz, heading, scale, coil != null);
         }
         pupils(python, bones, pt);
     }
 
-    /** Whether the drag has the body in this doing (the clips that keep the forebody where it lies). */
-    private static boolean dragged(RockPythonEntity python) {
-        if (python.isDeadOrDying()) {
-            return true;
-        }
-        byte d = python.doing();
-        return d == RockPythonEntity.CALM || d == RockPythonEntity.FLICK || d == RockPythonEntity.YAWN || d == RockPythonEntity.HISS_IN
-                || d == RockPythonEntity.HISS || d == RockPythonEntity.HISS_OUT;
-    }
-
-    /** The body behind the forebody on its track ({@link TailDrag}), hung from the forebody at rest (its clip's sway rides on top). */
-    private static void body(RockPythonEntity python, Function<String, GeoBone> bones, GeoBone root, GeoBone fore, double x,
+    /**
+     * The body on its rail ({@link RockPythonEntity#rail}, made here at the first draw from the model's own bones and
+     * ticked by the python): laid on the rail's joints at this moment between two ticks, by how much the rail has the
+     * body now.
+     *
+     * @param moved how far the model's middle is drawn from its box (model blocks), and {@code turned} how far it is
+     *              turned from its box's heading (radians, about its up): where the forebody hangs, its clip's moves apart
+     */
+    private void body(RockPythonEntity python, Function<String, GeoBone> bones, GeoBone root, Vector3d moved, float turned, double x,
             double y, double z, float yaw, double scale, float pt) {
-        if (!(python.bodyDrag instanceof TailDrag)) {
-            TailDrag made = BODY.newDrag(bones, LOWEST);
+        if (python.rail == null) {
+            SnakeRail.Body made = BODY.body(bones, NOSE_Z, TIP_Z, TIP_Y, WIDE, THICK, -NOSE_Z - RockPythonEntity.HEAD_PX);
             if (made == null) {
                 return;
             }
-            python.bodyDrag = made.followingTrack();
+            python.startRail(made);
         }
-        TailDrag drag = (TailDrag) python.bodyDrag;
-        boolean on = dragged(python) && !(python.getCustomName() != null && python.getCustomName().getString().startsWith("film:"));
-        if (!on && !python.isDeadOrDying()) {
-            drag.layStraight();                              // gathered by its clip: it ends lying straight behind its head
+        float w = python.rail.ready() ? python.railWeight(pt) : 0.0F;
+        if (joints.length < python.rail.joints() * 4) {
+            joints = new double[python.rail.joints() * 4];
         }
-        drag.holdTrack(!python.walking());                   // only going somewhere lays track (lying still, its clips sway it in place)
-        Matrix4f parent = BoneFrames.placement(x, y, z, yaw, scale).mul(BoneFrames.local(root, false)).mul(BoneFrames.local(fore, true));
-        BODY.pose(bones, parent, drag, TailDrag.Ground.floating(python.level(), y, RockPythonEntity.BODY_UNDER_PX * scale / 16.0),
-                scale / 16.0, on, DrawClock.nanos(python, pt));
+        org.joml.Vector3f p = BoneFrames.pivot(root);
+        Matrix4f frame = BoneFrames.placement(0.0, 0.0, 0.0, yaw, scale).translate((float) moved.x, (float) moved.y, (float) moved.z)
+                .translate(p).rotateY(turned).translate(-p.x, -p.y, -p.z);
+        BODY.pose(bones, frame, python.rail.joints(pt, x, y, z, joints), w, python.railSway(pt));
     }
+
+    private double[] joints = new double[0];
 
     /** Its neck and head turned toward what it watches, lying still, coiled or warning. */
     private static void look(RockPythonEntity python, Function<String, GeoBone> bones, float pt, double mx, double mz, float heading,

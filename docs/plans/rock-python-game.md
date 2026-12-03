@@ -35,6 +35,7 @@ box or one stiff model in Minecraft (it would swing round like a stick at every 
 
 - **Its box is its head** (0.6 wide, 0.45 tall when grown, by its size; a step up of a block): routes, collisions and water
   are the head's. The model is drawn behind it, the head's middle on the box (`RockPythonEntity.HEAD_PX`).
+- **Since 2026-12-02 night the body lies on a rail instead** (`docs/plans/python-rail.md`, built into the game: `SnakeRail`, `RailedSnake`, `client/RailedBody`); what follows is how it was drawn before, kept for the record.
 - **The body follows the head's track** (the framework's `TailDrag`, new track mode): each joint of the body behind the
   forebody lies on the way the forebody went, a body's length back along it, and on the ground under it (over a step it
   drapes from the edge; in water it floats along the surface). The clips ride on top: going straight on flat ground the
