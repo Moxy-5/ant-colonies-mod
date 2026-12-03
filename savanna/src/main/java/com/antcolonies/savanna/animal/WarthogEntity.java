@@ -63,7 +63,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * 17:30; watching what it fears with its tail up, running from it tail up, its tusks for a player who hurts it or a piglet
  * of its family. A family is the warthogs sharing a home ({@link HomeGroup}); its young keep to their mother.
  * <p>
- * Not yet (the plan's later steps): its burrow, families laid with the land, breeding, block moves; nothing hunts it yet.
+ * New land lays its families and lone boars ({@code worldgen/WarthogFamilyFeature}, 2026-12-03). Not yet (the plan's later
+ * steps): its burrow, breeding, block moves; nothing hunts it yet.
  */
 public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced). Calm is standing, or moving in its gait. */

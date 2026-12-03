@@ -1,0 +1,203 @@
+# The warthog's mud coat in the game (2026-12-03, the user: "gets muddy like the other animals, very important it looks
+# good because they love playing in mud"): a boar, a sow and a piglet standing still (NoAI, film:<clip>) wearing the shared
+# mud coat (the colonyframework:mud_coat byte: coverage << 5 | dryness << 2 | tone; tones 0 olive, 1 red, 2 golden,
+# 3 pale), each from the side, three quarters and the front; a clean boar first to compare, then the coat growing, drying
+# and flaking, and a muddy boar rolling (wallow_roll) and grazing on its knees. Each is killed once filmed, with the
+# camera let go first (aimed at a warthog sent into the void, the camera followed it down and died); sent into the void
+# and killed there, so no death puffs drift into the next pictures (and the next aim never finds it still dying).
+#   ./gradlew runFilm -PfilmScene=tools/film/warthog_mud.film      pictures in run-film/screenshots/warthog_mud/
+scene warthog_mud
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 50
+wait 40
+cam side 0 0.2 -5.4
+cam three 3.9 2.0 -3.9
+cam front 5.8 0.2 0
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 20
+cmd tick freeze
+burst boar_clean 1 1
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:idle"',"neoforge:attachments":{"colonyframework:mud_coat":32b}}
+aim film:idle
+wait 20
+cmd tick freeze
+burst boar_c1_wet_olive 1 1
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:idle"',"neoforge:attachments":{"colonyframework:mud_coat":97b}}
+aim film:idle
+wait 20
+cmd tick freeze
+burst boar_c3_wet_red 1 1
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:idle"',"neoforge:attachments":{"colonyframework:mud_coat":-95b}}
+aim film:idle
+wait 20
+cmd tick freeze
+burst boar_c5_wet_red 1 1
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:idle"',"neoforge:attachments":{"colonyframework:mud_coat":-32b}}
+aim film:idle
+wait 20
+cmd tick freeze
+burst boar_c7_wet_olive 1 1
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:idle"',"neoforge:attachments":{"colonyframework:mud_coat":-18b}}
+aim film:idle
+wait 20
+cmd tick freeze
+burst boar_c7_dry3_golden 1 1
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:idle"',"neoforge:attachments":{"colonyframework:mud_coat":-7b}}
+aim film:idle
+wait 20
+cmd tick freeze
+burst boar_c7_dry6_red 1 1
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:idle"',"neoforge:attachments":{"colonyframework:mud_coat":-97b}}
+aim film:idle
+wait 20
+cmd tick freeze
+burst boar_c4_dry7_pale 1 1
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:400000,OwnSize:0.9f},Rotation:[-90f,0f],CustomName:'"film:idle"',"neoforge:attachments":{"colonyframework:mud_coat":-31b}}
+aim film:idle
+wait 20
+cmd tick freeze
+burst sow_c7_wet_red 1 1
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:400000,OwnSize:0.9f},Rotation:[-90f,0f],CustomName:'"film:idle"',"neoforge:attachments":{"colonyframework:mud_coat":-38b}}
+aim film:idle
+wait 20
+cmd tick freeze
+burst sow_c6_dry6_golden 1 1
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]
+cam off
+cam side 0 0.2 -3.0 sized
+cam three 2.2 1.2 -2.2 sized
+cam front 3.2 0.2 0 sized
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,young:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',"neoforge:attachments":{"colonyframework:mud_coat":-32b}}
+aim film:idle
+wait 20
+cmd tick freeze
+burst piglet_c7_wet_olive 1 1
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]
+cam off
+cam side 0 0.2 -5.4
+cam three 3.9 2.0 -3.9
+cam front 5.8 0.2 0
+cam off
+cam side 0 0.2 -3.0 sized
+cam three 2.2 1.2 -2.2 sized
+cam front 3.2 0.2 0 sized
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,young:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',"neoforge:attachments":{"colonyframework:mud_coat":121b}}
+aim film:idle
+wait 20
+cmd tick freeze
+burst piglet_c3_dry6_red 1 1
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]
+cam off
+cam side 0 0.2 -5.4
+cam three 3.9 2.0 -3.9
+cam front 5.8 0.2 0
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:wallow_roll"',"neoforge:attachments":{"colonyframework:mud_coat":-32b}}
+aim film:wallow_roll
+wait 20
+cmd tick freeze
+burst boar_roll_c7_wet_olive 4 10
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:kneel_graze"',"neoforge:attachments":{"colonyframework:mud_coat":-5b}}
+aim film:kneel_graze
+wait 20
+cmd tick freeze
+burst boar_graze_c7_dry6_pale 1 1
+aim off
+camera 46.5 -60 -9 0 10
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+cmd kill @e[type=antcolonies:warthog]
+wait 40
+cmd kill @e[type=item]

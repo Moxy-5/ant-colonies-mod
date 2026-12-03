@@ -130,3 +130,37 @@ the buffalo 3.83). Then: "lets just keep the newborn piglet at its original size
   drawn size). At 1.7 the lying hind hooves sit 0.48 blocks in the grass (BUGS 552, a line added).
 - **A summon's young one:** `{young:1b}` (the kit's own switch). `Life:{Age:0}` alone loads grown (the kit reads an age
   of 0 with no `Grown` mark as an old save made before its kind had young); `Life:{Age:0,Grown:0b,...}` is a newborn.
+
+## Out in the world and muddy (2026-12-03, `claude/warthog-wild`)
+
+The user: "lets continue on adding the warthog to the game 2 things make it so it spawns naturally and gets muddy like the
+other animals very important it looks good because they love playing in mud and make it so the egg isnt a missing texture
+block".
+
+- **The egg:** its item model file was missing (the purple and black box). Added, with a unit test that every item the
+  savanna mod signs up by name has its model (`ItemModelsTest`).
+- **Laid with new land** (the plan's way, step 2 without the burrow; `worldgen/WarthogFamilyFeature`, my picks): a site
+  is a chunk of savanna land (open savanna or the floodplain, not the river) in a big savanna, about one to every 110
+  blocks (`APART`, the land plan's "common"), **with mud in reach**: a river mud site, a pan or a dry wallow within 3
+  chunks (about 48 blocks, a family's day out; the plan's first numbers left more than half the families with no wet mud
+  ever, and the user's warthogs love the mud), and no pan within 2 chunks (a pan's ring is its buffalo's and lions'). On a
+  site: one in 3 a lone grown boar, the others a sow with 2 to 4 piglets of one litter (one age) 1.6 to 3.5 blocks round
+  her, all facing about one way, on grass, soil, sand or mud with room for a boar's body (no water, no log, no leaves),
+  their home her spot (the burrow comes in step 2). Kept for good (MISC); only new land gets them.
+  Measured on the map seeds (`warthogSitesComeAbout110BlocksApartNearMud`): 177 sites on 10,187 chunks of savanna land,
+  one family or boar to a square 121 blocks on a side; at the default 12 chunks of simulation about 10 sites (about 30
+  warthogs) tick round a player. The test's six laid squares gave 2 lone boars and 4 families.
+- **The mud coat drawn in steps** (the shared `MudCoatLayer`, for a model that has step masks; every other animal keeps
+  its two see-through masks): the films showed the old coat painting the warthog one flat see-through colour, a recoloured
+  warthog rather than a muddy one, grey plastic when dry (and dry is most of the time: about 5 of a coat's 7 minutes).
+  Now each of the coat's 7 steps has its own crisp mask (`<model>_mud_1.png` to `_mud_7.png`, made by
+  `python tools/mud_masks.py --steps --game warthog warthog_sow warthog_piglet`), drawn whole in the mud's colour: the mud
+  comes on patch by patch where a wallowing warthog gets it first (hooves and legs, the belly, the snout and chin it
+  pushes into the mud, the flanks it rolls on, last the back and the mane in clumps with skin showing between) and flakes
+  off the same way back. Its grey holds the relief: cracked plates of crust with darker cracks, glints, runs down the
+  sides; the eyes blink clean (a ring a ninth of the model's height; the old masks' ring, an eye's own size, left a
+  piglet's big-eyed head clean), the tusks stay clean. Wading in soupy mud gives it steps 2 to 3 (legs and belly), a
+  wallow all 7. Filmed in the game (`tools/film/warthog_mud.film`: the boar clean and at steps 1, 3, 5 and 7, wet and
+  drying in each soil's colour, the sow, the piglet, rolling and grazing muddy). Neon's whole-coat swaps stay unused.
+- **The mask maker** (`tools/mud_masks.py`): its surface walk is now one function (`_surface`) shared by the old masks
+  and the step masks; the old masks come out byte for byte as before (checked on the boar, the piglet and the hippo).

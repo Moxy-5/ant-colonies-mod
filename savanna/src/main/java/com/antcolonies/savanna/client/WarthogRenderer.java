@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
  * Draws the warthog (2026-12-03): its look's model and coat ({@link WarthogModel}), each model drawn at the warthog's size
  * times {@link WarthogEntity#MODEL_SCALE} over its own share of a boar ({@link WarthogEntity.Look#share}: a piglet's small
  * model is made at a piglet's size, so a newborn, 0.36 of a boar, is drawn at its model's own size), with mud on its hide
- * when it has wallowed (the shared mud coat).
+ * when it has wallowed (the shared mud coat, drawn from its step masks: patches growing from its hooves up, 2026-12-03).
  * Its death clip rolls it onto its side, so Minecraft's tip-over is off.
  */
 public class WarthogRenderer extends BoneMeshRenderer<WarthogEntity> {

@@ -411,4 +411,59 @@ public class WarthogTests {
             gone(helper, p[1]);
         });
     }
+
+    /**
+     * New land's warthogs ({@code worldgen/WarthogFamilyFeature}, 2026-12-03): laid on six chunk-sized squares of open
+     * grass, each with a pool and a log in it, by six seeds: each square gets a lone grown boar or a grown sow with 2 to 4
+     * piglets of one age within 3.5 blocks of her, every one standing on the grass (never in the pool or on the log), its
+     * home the sow's (or boar's) spot, the piglets' mother the sow; the seeds lay both kinds.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void newLandLaysAWarthogFamilyOrALoneBoar(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        field(helper, 0, 0, 63, 63);
+        ServerLevel level = helper.getLevel();
+        int boars = 0, families = 0;
+        for (int k = 0; k < 6; k++) {
+            int rx = 2 + (k % 3) * 20, rz = 4 + (k / 3) * 28;
+            level.setBlock(helper.absolutePos(new BlockPos(rx + 4, GROUND, rz + 4)), Blocks.WATER.defaultBlockState(), 2);
+            level.setBlock(helper.absolutePos(new BlockPos(rx + 11, FEET, rz + 9)), Blocks.OAK_LOG.defaultBlockState(), 2);
+            BlockPos corner = helper.absolutePos(new BlockPos(rx, GROUND, rz));
+            int laid = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.lay(level, net.minecraft.util.RandomSource.create(11 + k),
+                    corner.getX(), corner.getZ());
+            List<WarthogEntity> here = level.getEntitiesOfClass(WarthogEntity.class,
+                    new net.minecraft.world.phys.AABB(corner.getX(), corner.getY(), corner.getZ(), corner.getX() + 16, corner.getY() + 6, corner.getZ() + 16));
+            helper.assertTrue(here.size() == laid && laid > 0, "square " + k + ": " + laid + " laid, " + here.size() + " found");
+            WarthogEntity head = here.stream().filter(WarthogEntity::grownUp).findFirst().orElse(null);
+            helper.assertTrue(head != null && here.stream().filter(WarthogEntity::grownUp).count() == 1, "square " + k + ": one grown warthog wanted");
+            for (WarthogEntity w : here) {
+                BlockPos feet = w.blockPosition();
+                helper.assertTrue(feet.getY() == helper.absolutePos(new BlockPos(0, FEET, 0)).getY()
+                        && level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK) && level.getBlockState(feet).isAir(),
+                        "square " + k + ": a warthog not standing on the grass at " + feet);
+                helper.assertTrue(head.blockPosition().equals(w.home()), "square " + k + ": every home should be the family's spot");
+            }
+            if (here.size() == 1) {
+                helper.assertTrue(head.life().isMale(), "square " + k + ": a warthog alone should be a boar");
+                boars++;
+                continue;
+            }
+            helper.assertTrue(!head.life().isMale() && here.size() >= 3 && here.size() <= 5,
+                    "square " + k + ": a family should be a sow and 2 to 4 piglets, " + here.size());
+            int age = -1;
+            for (WarthogEntity w : here) {
+                if (w == head) {
+                    continue;
+                }
+                helper.assertTrue(w.life().isYoung() && (age < 0 || w.life().age() == age), "square " + k + ": her piglets should be one litter");
+                age = w.life().age();
+                helper.assertTrue(w.distanceTo(head) <= 3.6, "square " + k + ": a piglet " + w.distanceTo(head) + " from her");
+                helper.assertTrue(w.mother() == head, "square " + k + ": a piglet's mother should be the sow");
+            }
+            families++;
+        }
+        SavannaMod.LOGGER.info("[warthog] laid with new land: {} lone boars, {} families", boars, families);
+        helper.assertTrue(boars > 0 && families > 0, "the seeds should lay both kinds, " + boars + " boars, " + families + " families");
+        helper.succeed();
+    }
 }

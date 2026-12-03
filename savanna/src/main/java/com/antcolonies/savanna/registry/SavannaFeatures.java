@@ -53,6 +53,10 @@ public class SavannaFeatures {
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.DryWallowFeature> DRY_WALLOWS =
             FEATURES.register("dry_wallows", () -> new com.antcolonies.savanna.worldgen.DryWallowFeature(NoneFeatureConfiguration.CODEC));
 
+    /** New land's warthogs, a family or a lone boar on each warthog site (2026-12-03; .../biome_modifier/warthog_families.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.WarthogFamilyFeature> WARTHOG_FAMILIES =
+            FEATURES.register("warthog_families", () -> new com.antcolonies.savanna.worldgen.WarthogFamilyFeature(NoneFeatureConfiguration.CODEC));
+
     /** Oxbow lakes on the floodplain, 16 to 32 across (data/antcolonies/neoforge/biome_modifier/floodplain_pools.json; 2026-11-22). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.OxbowFeature> OXBOW =
             FEATURES.register("oxbow", () -> new com.antcolonies.savanna.worldgen.OxbowFeature(NoneFeatureConfiguration.CODEC));

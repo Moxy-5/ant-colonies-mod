@@ -42,7 +42,7 @@ public class WarthogModel extends DefaultedEntityGeoModel<WarthogEntity> {
         return GEOS.get(warthog.look());
     }
 
-    /** Its coat (its mud masks are found by this name: {@code <model>_mud_low} and {@code _full}). */
+    /** Its coat (its mud masks are found by this name: {@code <model>_mud_1} to {@code _mud_7}, one a mud step). */
     @Override
     public ResourceLocation getTextureResource(WarthogEntity warthog) {
         return COATS.get(warthog.look());

@@ -1280,6 +1280,57 @@ public class SavannaWorldTests {
         helper.succeed();
     }
 
+    /**
+     * Warthog sites ({@link com.antcolonies.savanna.worldgen.WarthogFamilyFeature#site}, 2026-12-03) on savanna land in big
+     * savannas, by the noise on {@link #GROUND_SEEDS}: one site for every so much savanna land, read as the side of the
+     * square each site has to itself (about 110 to 150 wanted: sites keep 110 apart, and land with no mud near holds none),
+     * every site with mud near (a river mud site, a pan or a dry wallow within 3 chunks) and no pan within 2. Also logs the
+     * share of the land with mud near.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, batch = "savanna_maps")
+    public static void warthogSitesComeAbout110BlocksApartNearMud(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        long land = 0, sites = 0;
+        int half = 768, near = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.MUD_CHUNKS,
+                pans = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.PAN_CHUNKS;
+        long started = System.nanoTime();
+        for (long seed : GROUND_SEEDS) {
+            Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            for (int cx = -half / 16; cx < half / 16; cx++) {
+                for (int cz = -half / 16; cz < half / 16; cz++) {
+                    int x = cx * 16 + 8, z = cz * 16 + 8;
+                    if (!com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(source.getNoiseBiome(QuartPos.fromBlock(x),
+                            QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromBlock(z), sampler))
+                            || !com.antcolonies.savanna.worldgen.BigSavanna.livesAt(source, sampler, x, z)) {
+                        continue;
+                    }
+                    land++;
+                    if (!com.antcolonies.savanna.worldgen.WarthogFamilyFeature.site(source, sampler, seed, cx, cz)) {
+                        continue;
+                    }
+                    sites++;
+                    boolean mud = false;
+                    for (int dx = -near; dx <= near; dx++) {
+                        for (int dz = -near; dz <= near; dz++) {
+                            boolean pan = com.antcolonies.savanna.worldgen.PanSites.site(source, sampler, seed, cx + dx, cz + dz);
+                            helper.assertTrue(!pan || Math.max(Math.abs(dx), Math.abs(dz)) > pans, "a warthog site beside a pan at chunk " + cx + " " + cz);
+                            mud |= pan || com.antcolonies.savanna.worldgen.MudSites.river(source, sampler, seed, cx + dx, cz + dz)
+                                    || com.antcolonies.savanna.worldgen.MudSites.dry(source, sampler, seed, cx + dx, cz + dz);
+                        }
+                    }
+                    helper.assertTrue(mud, "a warthog site with no mud near at chunk " + cx + " " + cz);
+                }
+            }
+        }
+        double side = sites == 0 ? Double.MAX_VALUE : Math.sqrt(land * 256.0 / sites);
+        SavannaMod.LOGGER.info("[warthog sites] {} chunks of savanna land, {} warthog sites: one site to a square {} blocks on a side ({} s)",
+                land, sites, String.format("%.0f", side), String.format("%.1f", (System.nanoTime() - started) / 1e9));
+        helper.assertTrue(land > 500, "the seeds should hold savanna land to measure, " + land + " chunks");
+        helper.assertTrue(side >= 100 && side <= 190, String.format("a warthog site to a square %.0f blocks on a side (110 to 150 wanted)", side));
+        helper.succeed();
+    }
+
     /** A kind of river site's test of a chunk, and the stretches of river its sites are counted along. */
     private interface SiteTest {
         boolean site(MultiNoiseBiomeSource source, Climate.Sampler sampler, long seed, int cx, int cz);

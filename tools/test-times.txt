@@ -449,6 +449,7 @@ mudslowsothersbutnottheriveranimals 0.16
 neighbouringtermiteswallofftheirgalleries 0.10
 nestsitsoneblockhigherwhenthestoneistooclose 2.07
 newlandhippograssgrowsoutfromthebankandneveronsand 0.00
+newlandlaysawarthogfamilyoraloneboar 0.00
 newlandlayscrocodilenestsonthesandbank 0.00
 newlandpairsaresavedknowingtheirmate 0.00
 newlandreedbedsstandintheshallowsandneveronsand 0.00
@@ -589,6 +590,7 @@ twolionessesbringacowdownandgodownwithitonitsclock 0.24
 twoottersplaytherearsparduettoitsend 0.12
 twoottersplaytherollandtangleondryground 0.06
 twootterssparintheshallows 0.23
+warthogsitescomeabout110blocksapartnearmud 0.77
 warthogslookandmeasurebyageandsex 0.01
 warthogswallowinwetmudatmidday 0.02
 whatanantcarriesiskeptafterareload 0.32
