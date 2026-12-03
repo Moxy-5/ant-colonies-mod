@@ -135,8 +135,9 @@ public class WarthogTests {
 
     /**
      * Its looks by age and sex (a piglet's model while young, the sow's as a teen and a grown female, the boar's for a grown
-     * male) and its sizes: a boar's box 0.85 to 0.95 wide, a sow's 0.77 to 0.85, a piglet's about 0.4; health by size (a
-     * boar's at least a sow's, a sow's more than a piglet's).
+     * male) and its sizes (drawn 1.7 times the models, 2026-12-03): a boar's box 1.22 to 1.38 wide, a sow's 1.1 to 1.24,
+     * a newborn piglet's about 0.5, and a newborn drawn at its own model's size (0.93 to 1.07 of it; the user: "keep the
+     * newborn piglet at its original size"); health by size (a boar's at least a sow's, a sow's more than a piglet's).
      */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
     public static void warthogsLookAndMeasureByAgeAndSex(GameTestHelper helper) {
@@ -145,13 +146,17 @@ public class WarthogTests {
         WarthogEntity boar = warthog(helper, 4, 4, Sex.MALE, false, null);
         WarthogEntity sow = warthog(helper, 10, 4, Sex.FEMALE, false, null);
         WarthogEntity piglet = warthog(helper, 16, 4, Sex.MALE, true, null);
+        piglet.life().setAge(0);                             // newborn (a young one is set up at a random young age)
+        piglet.life().apply();
         helper.runAtTickTime(5, () -> {
             helper.assertTrue(boar.look() == WarthogEntity.Look.BOAR, "a grown male looks " + boar.look());
             helper.assertTrue(sow.look() == WarthogEntity.Look.SOW, "a grown female looks " + sow.look());
             helper.assertTrue(piglet.look() == WarthogEntity.Look.PIGLET, "a young one looks " + piglet.look());
-            helper.assertTrue(boar.getBbWidth() >= 0.85 && boar.getBbWidth() <= 0.95, "a boar's box is " + boar.getBbWidth() + " wide");
-            helper.assertTrue(sow.getBbWidth() >= 0.77 && sow.getBbWidth() <= 0.85, "a sow's box is " + sow.getBbWidth() + " wide");
-            helper.assertTrue(piglet.getBbWidth() >= 0.35 && piglet.getBbWidth() <= 0.5, "a piglet's box is " + piglet.getBbWidth() + " wide");
+            helper.assertTrue(boar.getBbWidth() >= 1.22 && boar.getBbWidth() <= 1.38, "a boar's box is " + boar.getBbWidth() + " wide");
+            helper.assertTrue(sow.getBbWidth() >= 1.1 && sow.getBbWidth() <= 1.24, "a sow's box is " + sow.getBbWidth() + " wide");
+            helper.assertTrue(piglet.getBbWidth() >= 0.42 && piglet.getBbWidth() <= 0.56, "a newborn piglet's box is " + piglet.getBbWidth() + " wide");
+            double drawn = piglet.getScale() * WarthogEntity.MODEL_SCALE / WarthogEntity.Look.PIGLET.share;
+            helper.assertTrue(drawn >= 0.93 && drawn <= 1.07, "a newborn piglet is drawn at " + drawn + " of its model, not its own size");
             // (whole points: a small boar and a big sow can both have 15)
             helper.assertTrue(boar.getMaxHealth() >= sow.getMaxHealth() && sow.getMaxHealth() > piglet.getMaxHealth(),
                     "health by size: boar " + boar.getMaxHealth() + ", sow " + sow.getMaxHealth() + ", piglet " + piglet.getMaxHealth());
@@ -161,7 +166,7 @@ public class WarthogTests {
 
     /**
      * Out at 8:00 with nothing about, a boar in a field of tall grass: it grazes on its knees ({@code kneel_graze}) and crops
-     * the grass, sniffs at a new patch, and walks on between patches at about a walk's pace (0.7 to 1.7 blocks a second at
+     * the grass, sniffs at a new patch, and walks on between patches at about a walk's pace (1.2 to 2.6 blocks a second at
      * its fastest over a second, never a run), staying near home.
      */
     @GameTest(template = "arena", timeoutTicks = 2500, skyAccess = true)
@@ -186,7 +191,7 @@ public class WarthogTests {
             helper.assertTrue(knelt[0], "it never grazed on its knees: " + w.about());
             helper.assertTrue(cropped >= 2, "it cropped only " + cropped + " tall grass in 2 minutes");
             helper.assertTrue(sniffed[0], "it never sniffed at a new patch: " + w.about());
-            helper.assertTrue(fastest[0] >= 0.7 && fastest[0] <= 1.7, "its fastest over a second was " + fastest[0] + " blocks, not a walk's 0.7 to 1.7");
+            helper.assertTrue(fastest[0] >= 1.2 && fastest[0] <= 2.6, "its fastest over a second was " + fastest[0] + " blocks, not a walk's 1.2 to 2.6");
             helper.assertTrue(farthest[0] <= 44.0, "it wandered " + farthest[0] + " blocks from home");
             SavannaMod.LOGGER.info("[warthog] grazing: cropped {}, fastest {} b/s, farthest {} blocks", cropped, fastest[0], farthest[0]);
             helper.succeed();
@@ -232,7 +237,7 @@ public class WarthogTests {
     /**
      * A sow and 3 piglets out at 8:00, a player walking up: she notices them first (by 12 blocks) and stands to watch
      * ({@code mood_alert}), then the whole family runs when the player is about 7 blocks from the nearest of them (that
-     * one's alarm sets them all off; the sow's run 4.5 to 7 blocks a second at its fastest; a sprinting player runs 5.6),
+     * one's alarm sets them all off; the sow's run 4.5 to 7.5 blocks a second at its fastest; a sprinting player runs 5.6),
      * the piglets with her; they stop 18 or more blocks off and look back.
      */
     @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true)
@@ -283,7 +288,7 @@ public class WarthogTests {
             helper.assertTrue(waryAt[0] > 7.5 && waryAt[0] <= 12.3, "she noticed the player " + waryAt[0] + " blocks off, not 7.5 to 12");
             helper.assertTrue(alert[0], "she did not stand to watch (mood_alert) before running");
             helper.assertTrue(fleeAt[0] >= 5.5 && fleeAt[0] <= 7.3, "they ran when the player was " + fleeAt[0] + " blocks from the nearest, not about 7");
-            helper.assertTrue(fastest[0] >= 4.5 && fastest[0] <= 7.0, "her run peaked at " + fastest[0] + " blocks a second, not 4.5 to 7");
+            helper.assertTrue(fastest[0] >= 4.5 && fastest[0] <= 7.5, "her run peaked at " + fastest[0] + " blocks a second, not 4.5 to 7.5");
             for (int i = 1; i < fam.size(); i++) {
                 helper.assertTrue(allRan[i], "piglet " + i + " never ran: " + fam.get(i).about());
             }

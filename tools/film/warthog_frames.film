@@ -2,8 +2,9 @@
 # and stepped, from three sides; docs/plans/warthog-game.md step 1): each clip the game plays on a still warthog named
 # film:<clip> (it plays only that clip, looped) on flat grass, from the side, three quarters from the front and above,
 # and from the front; the boar's every clip, then the sow's and the piglet's own looks in a few. Then a led boar sent along
-# a strip at its walk (1.15 blocks a second), its trot (1.9) and its run (5.5) up a 1-block step (Minecraft's own step,
-# Neon's block moves wait for step 3), stepped a tick a picture from three sides, its body recorded.
+# a strip at its walk, its trot and its run up a 1-block step (Minecraft's own step,
+# Neon's block moves wait for step 3), stepped a tick a picture from three sides, its body recorded. Since 2026-12-03 a
+# boar is drawn 1.7 times its model (its paces 1.8, 3.1 and 6 blocks a second) and the cameras stand 1.7 times as far.
 # The still warthog faces east (+x). Pictures are <look>_<clip>_<camera>_<nn>. Each is sent down into the void once filmed.
 #   ./gradlew runFilm -PfilmScene=tools/film/warthog_frames.film   pictures in run-film/screenshots/warthog_frames/
 #   python tools/film_sheet.py run-film/screenshots/warthog_frames boar_walk_side_ boar_walk_side.png   (contact sheets)
@@ -15,9 +16,9 @@ cmd fill 36 -61 -12 60 -50 12 minecraft:air
 cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
 lens 50
 wait 40
-cam side 0 0.1 -3.2
-cam three 2.3 1.2 -2.3
-cam front 3.4 0.1 0
+cam side 0 0.2 -5.4
+cam three 3.9 2.0 -3.9
+cam front 5.8 0.2 0
 cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:idle"'}
 aim film:idle
 wait 10
@@ -275,18 +276,43 @@ cmd fill -5 -61 -6 20 -61 6 minecraft:grass_block
 lens 50
 walker antcolonies:warthog -16.5 -61 0.5 -90 Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f}
 aim film-walker
-cam side 0 0.3 -3.4
-cam three 2.4 1.2 -2.6
-cam front 3.6 0.3 0
+cam side 0 0.5 -5.8
+cam three 4.1 2.0 -4.4
+cam front 6.1 0.5 0
 record on 1 all
-go -8 -61 0 0.646
+go -8 -61 0 0.809
 burst boar_walk_on 30 1
-go 2 -60 0 0.83
+go 2 -60 0 1.061
 burst boar_trot_on 30 1
-go 14 -60 0 1.413
+go 14 -60 0 1.476
 burst boar_run_on 30 1
 step 20
 burst boar_stop 20 1
 record off
 cam off
 aim off
+# --- the sizes beside the others (2026-12-03, the user: "it is really small like there smaller than the otter"): a lioness,
+# an otter, a boar, a sow, a teen and a newborn piglet in a row facing east, still, from the side
+scene warthog_sizes
+cmd time set noon
+cmd weather clear
+camera 85 -60 -18 0 5
+wait 30
+cmd kill @e[type=!player]
+cmd fill 66 -61 -16 104 -50 8 minecraft:air
+cmd fill 66 -62 -16 104 -62 8 minecraft:grass_block
+lens 50
+cmd summon antcolonies:lioness 74 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',Life:{Sex:"female",Age:2000000,OwnSize:1.0f}}
+cmd summon antcolonies:otter 79.5 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',Life:{Sex:"male",Age:400000,OwnSize:1.0f}}
+cmd summon antcolonies:warthog 84.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',Life:{Sex:"male",Age:400000,OwnSize:1.0f}}
+cmd summon antcolonies:warthog 89 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',Life:{Sex:"female",Age:400000,OwnSize:0.9f}}
+cmd summon antcolonies:warthog 93 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',Life:{Sex:"female",Age:100000,OwnSize:0.9f}}
+cmd summon antcolonies:warthog 96 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',Life:{Sex:"male",Age:0,Grown:0b,OwnSize:1.0f}}
+wait 40
+camera 85 -60 -18 0 5
+wait 10
+shot lineup_side
+camera 85 -52 -14 0 30
+wait 10
+shot lineup_above
+cmd kill @e[type=!player]

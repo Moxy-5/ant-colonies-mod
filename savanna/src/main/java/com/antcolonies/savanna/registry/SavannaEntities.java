@@ -296,14 +296,15 @@ public class SavannaEntities {
                     .clientTrackingRange(8)
                     .build("african_rock_python"));
 
-    // The common warthog (M9 savanna land animals, 2026-12-03, docs/plans/warthog-game.md): Neon's three models (boar 1.48
-    // blocks long, sow 1.34, piglet 0.91 at size 1), one type for all, its look by age and sex. Box 0.9 wide and 0.85 tall
-    // at a boar's size 1 (a piglet's its size of that), my picks. Laid with the land, never from the spawner (MISC, kept).
+    // The common warthog (M9 savanna land animals, 2026-12-03, docs/plans/warthog-game.md): Neon's three models drawn 1.7
+    // times their size (WarthogEntity.MODEL_SCALE: a boar 2.5 blocks long without its tail, a sow 2.3; a newborn piglet at
+    // its model's 0.9), one type for all, its look by age and sex. Box 1.3 wide and 1.4 tall at a boar's size 1 (a piglet's
+    // its size of that), my picks. Laid with the land, never from the spawner (MISC, kept).
     public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.WarthogEntity>> WARTHOG =
             ENTITY_TYPES.register("warthog", () -> EntityType.Builder
                     .of(com.antcolonies.savanna.animal.WarthogEntity::new, MobCategory.MISC)
-                    .sized(0.9F, 0.85F)
-                    .eyeHeight(0.65F)
+                    .sized(1.3F, 1.4F)
+                    .eyeHeight(1.0F)
                     .clientTrackingRange(10)
                     .build("warthog"));
 

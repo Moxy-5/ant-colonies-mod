@@ -50,10 +50,10 @@ Neon's work (`neon/studio`, card `docs/handoff/warthog.md`): three models on one
 - **One class, one entity type** `antcolonies:warthog` (`animal/WarthogEntity`, its day in `animal/WarthogGoals`), its
   look by its age and sex: young the piglet model, teen the sow model, grown the boar's or the sow's.
 - **Sizes on one base, the boar** (the life file's sizes are shares of a boar): males 0.95 to 1.05, females 0.86 to 0.94
-  (the sow model is 0.905 of the boar's length), piglets 0.45 growing to 0.68, teens 0.68 to grown. Each model is drawn at
+  (the sow model is 0.905 of the boar's length), piglets 0.38 growing to 0.68, teens 0.68 to grown. Each model is drawn at
   the size divided by its own share of the boar (sow 0.905, piglet 0.615), so the box, the shadow and the drawing agree.
-- **Box** 0.9 wide and 0.85 tall at size 1 (fits a one-block gap; the boar's model is 1.48 long, 0.68 wide). A piglet's
-  box is its size of that (0.4 to 0.6).
+- **Box** 1.3 wide and 1.4 tall at size 1, the models drawn 1.7 times their own size ("The size" below; at their own size
+  it was 0.9 by 0.85). A piglet's box is its size of that (0.5 to 0.9).
 - **Its gaits** from its body plan (`walk`, `trot`, `run_flee`), each played at the speed its stride needs. The clips are
   shared, but the models' legs are not: measured on the geos, the sow's legs are 0.906 of the boar's and the piglet's
   0.523 (Neon's piglet plan copies the boar's walking speeds), so a model's stride is the boar's times that share and its
@@ -107,3 +107,26 @@ Neon's work (`neon/studio`, card `docs/handoff/warthog.md`): three models on one
 - Offline check passed; BUGS 552: `rest_up` starts with the hind hooves 5.5 px in the ground (Neon's clip, asked; in the
   game it reads as legs folded under, graded C). Filmed in the game (`tools/film/warthog_frames.film`); BUGS 553: running
   up a step, its head goes into the step for 2 ticks (the block moves of step 3 fix it).
+
+## The size (2026-12-03, `claude/warthog-size`)
+
+The user: "its good but it is really small like there smaller than the otter was that intended?" Not intended: Neon's
+models are life size (the boar 1.75 blocks long with its tail, the sow 1.59, the piglet 0.87), while the mod draws its
+other land animals 1.7 to 1.9 times life (measured on their geos: the otter 2.73 blocks, the lioness 4.09, the lion 4.64,
+the buffalo 3.83). Then: "lets just keep the newborn piglet at its original size and then size up for the rest."
+
+- **All drawn 1.7 times** (`WarthogEntity.MODEL_SCALE`, my pick): the boar about 2.5 blocks long without its tail,
+  bigger than the otter, smaller than the lioness. With it the box (1.3 by 1.4), the shadow, the snout's reach for a bite
+  and the jaws' for water, the tusks' reach (`goreReach()`, 2.6 at size 1), the piglets' place beside her (2.4 blocks
+  out, back to her past 3.5) and the paces (graze 1.2, walk 1.8, trot 3.1, run 6.0 blocks a second: the clips' own
+  paces times 1.7, so the legs keep up).
+- **The newborn at its model's own size:** the life file's `young_size` 0.38 (was 0.45), so a newborn piglet is drawn at
+  0.95 to 1.05 of the piglet model, as Neon's python duet `python_eat_piglet` is baked (`size_b` 1.0); it grows from
+  there, to 1.9 times the piglet model by its 4th day, then the sow model as a teen (0.68) and its grown size (1.0).
+  The duet fits a newborn only; an older piglet needs the duet drawn bigger (the hunt's step).
+- **Measured:** the line-up film (`tools/film/warthog_frames.film`, scene `warthog_sizes`: newborn, teen, sow, boar,
+  otter, lioness side by side); the 7 warthog tests at the new size (walking between patches 1.69 blocks a second at its
+  fastest, the sow's run peaking at 5.35, piglets 2.33 blocks from her on average, the sizes test checks the newborn's
+  drawn size). At 1.7 the lying hind hooves sit 0.48 blocks in the grass (BUGS 552, a line added).
+- **A summon's young one:** `{young:1b}` (the kit's own switch). `Life:{Age:0}` alone loads grown (the kit reads an age
+  of 0 with no `Grown` mark as an old save made before its kind had young); `Life:{Age:0,Grown:0b,...}` is a newborn.

@@ -9,8 +9,9 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 
 /**
  * Draws the warthog (2026-12-03): its look's model and coat ({@link WarthogModel}), each model drawn at the warthog's size
- * over its own share of a boar ({@link WarthogEntity.Look#share}: a piglet's small model is made at a piglet's size, so a
- * piglet of a boar's 0.5 is drawn at 0.8 of its model), with mud on its hide when it has wallowed (the shared mud coat).
+ * times {@link WarthogEntity#MODEL_SCALE} over its own share of a boar ({@link WarthogEntity.Look#share}: a piglet's small
+ * model is made at a piglet's size, so a newborn, 0.36 of a boar, is drawn at its model's own size), with mud on its hide
+ * when it has wallowed (the shared mud coat).
  * Its death clip rolls it onto its side, so Minecraft's tip-over is off.
  */
 public class WarthogRenderer extends BoneMeshRenderer<WarthogEntity> {
@@ -18,7 +19,7 @@ public class WarthogRenderer extends BoneMeshRenderer<WarthogEntity> {
         super(context, new WarthogModel());
         addRenderLayer(new com.antcolonies.client.MudCoatLayer<>(this));
         withScale(WarthogEntity.MODEL_SCALE);
-        shadowRadius = 0.45F;
+        shadowRadius = 0.45F * WarthogEntity.MODEL_SCALE;
     }
 
     @Override

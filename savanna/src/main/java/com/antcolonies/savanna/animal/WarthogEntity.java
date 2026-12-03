@@ -102,8 +102,14 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         }
     }
 
-    /** The models are made at their real sizes (16 px a block); drawn at this share of them. */
-    public static final float MODEL_SCALE = 1.0F;
+    /**
+     * The models are made at real sizes (16 px a block, Neon's boar 1.48 blocks long); a warthog of size 1 (a boar) is drawn
+     * at this many times its model, as the mod's other land animals are drawn well over life size (the lions, the otter
+     * and the python 1.7 to 1.9 times; the user, 2026-12-03: "it is really small like there smaller than the otter"). A
+     * newborn piglet stays at its own model's size (the user: "keep the newborn piglet at its original size and then size
+     * up for the rest"): its life file's {@code young_size} is set so (Neon's python duet is made at that size).
+     */
+    public static final float MODEL_SCALE = 1.7F;
     /**
      * The clips' blend (ticks): GeckoLib eases from one clip into the next this long, then plays the new one from its start.
      * Read by {@code tools/clip_check.py} (its plan's {@code checks.blend}).
@@ -114,16 +120,18 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     /** It moved within this many ticks: it is drawn in its gait. */
     static final int WALK_HOLD = 3;
     /**
-     * Its paces on level land (blocks a second, at size 1): stepping on between grazes, walking somewhere (the walk clip's
-     * own 1.125), trotting to catch up (the trot clip's 1.875), running (a sprinting player runs 5.6).
+     * Its paces on level land (blocks a second, at size 1), each near its clip's own pace at the drawn size (the clip's
+     * pace times {@link #MODEL_SCALE}): stepping on between grazes, walking somewhere (the walk clip's 1.91), trotting to
+     * catch up (the trot's 3.19), running (the run's 5.31, and over the run clip's start at 5.95; a sprinting player runs
+     * 5.6).
      */
-    static final double GRAZE_PACE = 0.8, WALK_PACE = 1.15, TROT_PACE = 1.9, RUN_PACE = 5.5;
-    /** It turns at most this much a tick (degrees): a 1.5-block body never swings round in one tick. */
+    static final double GRAZE_PACE = 1.2, WALK_PACE = 1.8, TROT_PACE = 3.1, RUN_PACE = 6.0;
+    /** It turns at most this much a tick (degrees): a 2.5-block body never swings round in one tick. */
     static final float MAX_TURN = 30.0F;
     /** Its tusks: the hook's damage, the clip's tick it lands on (Neon's card: tick 8) and how near it must be (blocks). */
     static final float GORE_DAMAGE = 4.0F;
     static final int GORE_HIT_TICK = 8;
-    static final double GORE_REACH = 2.0;
+    static final double GORE_REACH = 2.6;
     /** A family keeps within this many blocks of each other (its mates found this far off). */
     static final double FAMILY_REACH = 48.0;
     /** One from a spawn egg or a summon joins the family of the nearest warthog with a home within this many blocks. */
@@ -566,13 +574,18 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         return hit;
     }
 
+    /** How near its foe must be for its tusks to reach (blocks, centre to centre less the foe's half width): by its size. */
+    double goreReach() {
+        return GORE_REACH * Mth.clamp(getScale(), 0.5, 1.1);
+    }
+
     /**
-     * Its tusks' hook lands at its clip's hit tick on its foe if within {@link #GORE_REACH}: {@link #GORE_DAMAGE}, a
+     * Its tusks' hook lands at its clip's hit tick on its foe if within {@link #goreReach}: {@link #GORE_DAMAGE}, a
      * knock up and back (a warthog's hook throws upward).
      */
     void goreLands() {
         LivingEntity f = foe;
-        if (f == null || !f.isAlive() || distanceTo(f) > GORE_REACH + f.getBbWidth() * 0.5) {
+        if (f == null || !f.isAlive() || distanceTo(f) > goreReach() + f.getBbWidth() * 0.5) {
             return;
         }
         float damage = (float) (GORE_DAMAGE * Mth.clamp(getScale(), 0.5, 1.1));
@@ -808,7 +821,7 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
      */
     double strideSize() {
         Look l = look();
-        return getScale() / l.share * l.legs;
+        return getScale() * MODEL_SCALE / l.share * l.legs;
     }
 
     private PlayState animate(AnimationState<WarthogEntity> state) {

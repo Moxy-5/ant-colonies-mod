@@ -266,7 +266,7 @@ final class WarthogGoals {
                     }
                 }
                 case DASH -> {
-                    if (w.distanceTo(foe) <= WarthogEntity.GORE_REACH * 0.8 + foe.getBbWidth() * 0.5) {
+                    if (w.distanceTo(foe) <= w.goreReach() * 0.8 + foe.getBbWidth() * 0.5) {
                         w.getNavigation().stop();
                         face(w, foe.position());
                         w.setDoing(WarthogEntity.TUSK_GORE);
@@ -336,7 +336,7 @@ final class WarthogGoals {
         @Override
         public void tick() {
             WarthogEntity mother = w.grownUp() ? null : w.mother();
-            if (mother != null && mother.distanceTo(w) > 2.5 * Math.max(0.7, mother.getScale())) {
+            if (mother != null && mother.distanceTo(w) > 3.5 * Math.max(0.7, mother.getScale())) {
                 if (w.onFeet() && w.getNavigation().isDone()) {
                     w.getNavigation().moveTo(mother, w.speedFor(WarthogEntity.TROT_PACE));
                 }
@@ -531,7 +531,7 @@ final class WarthogGoals {
                     rank++;
                 }
             }
-            Vec3 off = HomeGroup.offset(rank + 1, 1.6 * Mth.clamp(m.getScale(), 0.7, 1.1));
+            Vec3 off = HomeGroup.offset(rank + 1, 2.4 * Mth.clamp(m.getScale(), 0.7, 1.1));
             return m.position().add(off);
         }
     }
@@ -859,7 +859,7 @@ final class WarthogGoals {
     /** The grass or fern at its snout, or null (bare ground). */
     static BlockPos snoutPlant(WarthogEntity w) {
         float yaw = w.getYRot() * Mth.DEG_TO_RAD;
-        double ahead = 0.75 * w.getScale();
+        double ahead = 0.75 * WarthogEntity.MODEL_SCALE * w.getScale();
         return Grazing.plantAt(w.level(), w.getX() - Mth.sin(yaw) * ahead, w.getY(), w.getZ() + Mth.cos(yaw) * ahead);
     }
 
@@ -901,7 +901,7 @@ final class WarthogGoals {
     /** Whether water lies under its snout (a young one drinking beside its mother). */
     static boolean waterAtJaws(WarthogEntity w) {
         float yaw = w.getYRot() * Mth.DEG_TO_RAD;
-        double ahead = 0.7 * w.getScale();
+        double ahead = 0.7 * WarthogEntity.MODEL_SCALE * w.getScale();
         BlockPos at = BlockPos.containing(w.getX() - Mth.sin(yaw) * ahead, w.getY() - 0.5, w.getZ() + Mth.cos(yaw) * ahead);
         return w.level().getFluidState(at).is(FluidTags.WATER) || w.level().getFluidState(at.above()).is(FluidTags.WATER);
     }
