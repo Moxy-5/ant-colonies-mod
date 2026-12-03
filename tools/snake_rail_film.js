@@ -72,8 +72,11 @@ function film(ground, body) {
   L.push('cmd time set noon');
   L.push('cmd weather clear');
   L.push('cmd kill @e[type=!player]');
-  L.push('cmd fill -40 -61 -18 -10 -46 18 minecraft:air');
-  L.push('cmd fill -9 -61 -18 22 -46 18 minecraft:air');
+  // (cleared as high as the highest ground stands, the spiral stair; a fill takes 32768 blocks at most)
+  for (const [y0, y1] of [[-61, -46], [-45, -30]]) {
+    L.push('cmd fill -40 ' + y0 + ' -18 -10 ' + y1 + ' 18 minecraft:air');
+    L.push('cmd fill -9 ' + y0 + ' -18 22 ' + y1 + ' 18 minecraft:air');
+  }
   // (the blocks gathered, then joined into as few boxes as they make: along z, then along x)
   const puts = [];
   const put = (ix, iz, y0, y1, block) => {
@@ -131,14 +134,22 @@ function film(ground, body) {
     put(ix, iz, bed, Math.floor(surface), 'minecraft:water');
   });
   flush();
-  // the route's points, each at the height the offline head box had nearest it
+  // the route's points, each at the height the offline head box had as it passed it: looked for onward from the point
+  // before (on a spiral stair the box nearest on the map is on another lap, and the python was sent off the top)
+  let passed = 0;
   const at = p => {
-    let best = 1e9, y = scene.startY || 0;
-    run.boxes.forEach(b => {
-      const d = Math.hypot(b[0] - p.x, b[2] - p.z);
-      if (d < best) { best = d; y = b[1]; }
-    });
-    return y;
+    let hit = -1, best = 1e9, nearest = passed;
+    for (let i = passed; i < run.boxes.length; i++) {
+      const d = Math.hypot(run.boxes[i][0] - p.x, run.boxes[i][2] - p.z);
+      if (d < best) { best = d; nearest = i; }
+      if (d < 0.75) { hit = i; break; }
+    }
+    if (hit < 0) hit = nearest;
+    // (on to where it is nearest on this pass)
+    while (hit + 1 < run.boxes.length
+        && Math.hypot(run.boxes[hit + 1][0] - p.x, run.boxes[hit + 1][2] - p.z) < Math.hypot(run.boxes[hit][0] - p.x, run.boxes[hit][2] - p.z)) hit++;
+    passed = hit;
+    return run.boxes[hit][1];
   };
   const r = scene.route;
   const yaw = Math.atan2(-(r[1].x - r[0].x), r[1].z - r[0].z) * 180 / Math.PI;
@@ -152,15 +163,27 @@ function film(ground, body) {
   L.push('cam top 0.01 13 0');
   L.push('record on 1 all');
   L.push('burst lying_before 4 ' + EVERY);
-  // its route's points in turn (a stretch over 30 blocks in two: a route is not found that far)
+  // its route's points in turn (a stretch over 30 blocks in two: a route is not found that far); a route of many short
+  // stretches (a found way, one point a block) is sent as a point every LEG blocks: sent block by block the python
+  // stopped at each, which is no crawl
+  const LEG = 10;
   const stops = [];
+  let since = 0;
   for (let i = 1; i < r.length; i++) {
     const d = Math.hypot(r[i].x - r[i - 1].x, r[i].z - r[i - 1].z);
-    if (d > 30) stops.push({x: (r[i].x + r[i - 1].x) / 2, z: (r[i].z + r[i - 1].z) / 2, d: d / 2});
-    stops.push({x: r[i].x, z: r[i].z, d: d > 30 ? d / 2 : d});
+    const y = at(r[i]);
+    since += d;
+    if (d > 30) {
+      stops.push({x: (r[i].x + r[i - 1].x) / 2, z: (r[i].z + r[i - 1].z) / 2, y, d: d / 2});
+      stops.push({x: r[i].x, z: r[i].z, y, d: d / 2});
+      since = 0;
+    } else if (since >= LEG || i === r.length - 1) {
+      stops.push({x: r[i].x, z: r[i].z, y, d: since});
+      since = 0;
+    }
   }
   stops.forEach((p, i) => {
-    L.push('go ' + num(Math.floor(p.x) + OX) + ' ' + num(Math.ceil(at(p) - 1e-6) + OY) + ' ' + num(Math.floor(p.z) + OZ) + ' ' + ground.pace);
+    L.push('go ' + num(Math.floor(p.x) + OX) + ' ' + num(Math.ceil(p.y - 1e-6) + OY) + ' ' + num(Math.floor(p.z) + OZ) + ' ' + ground.pace);
     const ticks = p.d / (0.1 * ground.pace) * 1.2 + 30;
     L.push('burst leg' + (i + 1) + ' ' + Math.ceil(ticks / EVERY) + ' ' + EVERY);
   });

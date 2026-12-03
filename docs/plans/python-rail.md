@@ -86,17 +86,20 @@ wobble behind the firm point; the head box jamming.
 | Ground | Runs | Frames with a part in a block | Deepest (blocks) | Sharpest body bend | Joints past 30° | Body on the ground | Biggest jump (× its pace) |
 |---|---|---|---|---|---|---|---|
 | Inclines, straight on | 78 | 0.0% | 0.02 | 35° | 0.016% | 65% | 1.6 |
-| Inclines, at a slant | 156 | 0.0% | 0.01 | 45° | 0.3% | 69% | 2.2 |
+| Inclines, at a slant | 156 | 0.0% | 0.01 | 45° | 0.3% | 68% | 2.2 |
 | Caves | 21 | 0.9% | 0.09 | 66° | 1.2% | 69% | 4.6 |
-| Inclines with turns | 27 | 0.1% | 0.07 | 61° | 0.2% | 75% | 4.3 |
-| Water | 6 | 0.0% | 0.01 | 36° | 0.03% | 89% | 0.7 |
-| Random hills | 60 | 0.0% | 0.01 | 52° | 0.09% | 73% | 3.0 |
+| Inclines with turns | 27 | 0.2% | 0.09 | 61° | 0.3% | 69% | 4.3 |
+| Water | 6 | 0.0% | 0.01 | 36° | 0.03% | 86% | 0.7 |
+| Random hills | 60 | 0.0% | 0.01 | 52° | 0.05% | 73% | 3.0 |
 | Random rough ground | 60 | 0.3% | 0.09 | 76° | 1.0% | 74% | 5.6 |
 | Random terraces and cliffs | 60 | 0.04% | 0.07 | 68° | 0.3% | 75% | 5.6 |
-| Random caves | 60 | 1.1% | 0.21 | 67° | 0.4% | 81% | 6.2 |
+| Random caves | 60 | 1.1% | 0.21 | 67° | 0.4% | 81% | 6.3 |
 | Random winding tunnels | 59 | 4.0% | 0.14 | 72° | 3.1% | 51% | 4.9 |
-| Random river banks | 60 | 0.0% | 0.02 | 60° | 0.1% | 90% | 3.6 |
-| **Everything** | **647** | **0.7%** | **0.21** | **76°** | **0.7%** | **71%** | **6.2** |
+| Random river banks | 60 | 0.0% | 0.02 | 60° | 0.09% | 88% | 3.6 |
+| **Everything** | **647** | **0.7%** | **0.21** | **76°** | **0.7%** | **71%** | **6.3** |
+
+(Run again 2026-12-03 with the wave's new ease and the spiral stair crawled to its top, both below: the same within a
+few tenths; the "inclines with turns" row now holds the stair's second lap.)
 
 No head box jammed, the rope's sums never failed, one random ground had no way across and was skipped. For scale: today's
 body in the game's own moves film had 209 parts in blocks before the day's fixes, on flat ground with one step.
@@ -184,23 +187,54 @@ The four steps as built. The offline page stays the truth for the rule; the game
 Left in place on purpose: `TailDrag`'s track mode and its tests (nothing uses it now; taken out once the user has
 seen the rail in play).
 
-### What the game shows so far (2026-12-02 night)
+### What the game shows: the whole course filmed (2026-12-03, the user: "Yes, run the film")
 
-- **Two grounds filmed in the real game** (the first two of the course, before the user asked to hold the films for
-  after their game): the 1-block gap and the ups and downs with no rhythm, a grown python, three cameras, a picture
-  every 5 ticks. **Nothing drawn inside a block in either** (the film's own check, every box of the model against the
-  blocks). The neck rises before the head's box steps up, the body bridges the gap and drapes over each step. Measured
-  in the world from the recording: the biggest jump 1.4 and 1.8 paces for one tick (offline 1.6 on plain inclines); the
-  sharpest body bend 37 and 43 degrees, both where the body came up over the film ground's own 3-block end (the
-  python was set down 1.5 blocks in, its body hanging off the end: the scenes now have a 10-block run-up).
-- **Still to film: the whole course** (the eleven grounds, with the run-up and the rail's cost a tick): on hold, the
-  user's ask ("save the films for after"). Until then the caves, the tunnel, the spiral stair, the slabs and the river
-  are proven offline and by the unit test only, not seen in the game.
-- **`land` tests (4 servers):** every python test passes (it creeps to its ambush spot and rests, hisses and strikes
-  and flees, swims and climbs out onto the bank); the two that fail are the eagle's, BUGS 539, as on every run.
+All eleven grounds in the real game, a grown python, three cameras, a picture every 5 ticks, its body recorded
+(`./gradlew runFilm -PfilmScene=tools/film/python_course`, about 9 minutes; `python tools/snake_rail_game.py
+run-film/screenshots/python_course_*`). **Nothing drawn inside a block on any ground** (the film's own check: every
+box of the model against the blocks, every picture).
+
+| Ground | Parts in blocks | Sharpest body bend | Neck | Joints past 30° | Biggest jump (× its pace) |
+|---|---|---|---|---|---|
+| A 1-block gap | 0 | 24° | 19° | 0% | 0.6 |
+| A row of gaps, at a slant | 0 | 37° | 27° | 0.5% | 0.8 |
+| Ups and downs, straight | 0 | 31° | 34° | 0.05% | 1.1 |
+| Ups and downs, on the diagonal, fleeing | 0 | 33° | 27° | 0.2% | 1.2 |
+| Saw teeth | 0 | 27° | 31° | 0% | 1.6 |
+| The long course | 0 | 30° | 30° | 0% | 1.5 |
+| Slab stairs, at a slant | 0 | 35° | 23° | 0.25% | 0.9 |
+| The spiral stair, both laps | 0 | 46° | 40° | 0.9% | 2.0 |
+| The low cave | 0 | 29° | 35° | 0% | 1.0 |
+| The winding stepped tunnel | 0 | 47° | 46° | 1.0% | 2.7 |
+| The river bank | 0 | 36° | 31° | 0.3% | 1.0 |
+
+- **The rail's cost:** about 0.26 to 0.38 of a thousandth of a second a tick for one python (one tick of 13.5 at the
+  very first use, Java warming up). A tick is 50, and a savanna holds two pythons at most: nothing.
+- **What the first whole-course film showed, and what was done (all the same day):**
+  - **A kink in the tail at every change of gait** (35 to 47 degrees in the film, 32 offline from the slither to the
+    flight): the wave's width was eased evenly along the track, so a change that began at a crest left a corner there.
+    **The wave now grows or shrinks only as it crosses its middle line, not at all at a crest** (`waveEase` times
+    1 less the wave's own height squared; offline first, then `SnakeRail.next`, the cases written again). Offline the
+    same change bends 20 degrees; the film's body bends fell from 30 to 47 degrees to 24 to 37 on the plain grounds.
+  - **The spiral stair (6 parts in blocks, a 144 degree bend) was the film scene's own fault, not the rail's:** the
+    scene took each point's height from the offline box nearest on the map, which on a stair is one lap under, and
+    sent the python off the top. The cause under it: the offline stand-in for the head's box was "there" when it
+    first passed over the stair's last point, one lap under, so the stair had only ever been tried for its first
+    lap. The stand-in now arrives only on its route's last stretch (`SnakeWay` the same), the scene writer takes
+    heights in the route's own order, and a found way is sent as a point every 10 blocks, not block by block (the
+    python stopped at each). The stair's second lap is now in the stress test (the table above) and in the film.
+  - **The winding tunnel (72 "parts", every one the head, jaw or tongue, up to a quarter block deep; the body never):**
+    lying still in a tunnel one block wide it turned its head 41 degrees to look at something, into the wall. That
+    is the model's look (`RockPythonModel.look`, up to 50 degrees, older than the rail). **The look is now limited by
+    the room beside the head, which the rail already measures** (`SnakeRail.roomAtHead`: the level room beside the
+    track there, less how far the line lies to that side; the head turns at most as far as its snout's swing, 0.8
+    block, fits). In the open nothing changes.
+- **`land` tests (4 servers, 2026-12-02):** every python test passes; the two that fail are the eagle's, BUGS 539. Not
+  run again on 2026-12-03: that day's changes are all on the drawing side, which the game tests' servers do not run;
+  `SnakeRailTest` (in `./gradlew build`) holds the Java rule to the offline one.
 - **A film steps the game, and the head's box then moves in fits on the screen** (two blocks' worth in three ticks,
   then none): the python's gait in a film flickers between its slither and its fast slither. In play the box moves
-  evenly. It is the film's own doing, older than the rail, and the rail's wave eases between the two.
+  evenly. It is the film's own doing, older than the rail; the bends above include it.
 
 ### Honest limits (carried over from the offline test, plus the game's own)
 
@@ -210,5 +244,7 @@ seen the rail in play).
   it crawls on.
 - After a coil, the turret or a strike the body is laid out straight behind the head, as before the rail: in a tight
   bend that straight line can pass through a block until it crawls on.
+- The spiral stair and the winding tunnel are the two grounds where the body bends past 45 degrees for a moment (a
+  1-wide square corner on a stair is tighter than a big snake turns): no part in a block, but a sharp look for a tick.
 - The offline floating depth was 0.09 block; the game's waterline is 0.28 (`SURFACE_PX`). The offline default is 0.28
   now and the water grounds were run again: still nothing in a block.

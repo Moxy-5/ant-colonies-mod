@@ -1,11 +1,13 @@
 # The rock python on the offline test ground "Half-block stairs (slabs)" (slab_stairs:slanted), written by tools/snake_rail_film.js:
-# do not change by hand. Offline at this size: 0% of 199 ticks with a part in a block, deepest 0, sharpest body bend 25 degrees.
+# do not change by hand. Offline at this size: 0% of 199 ticks with a part in a block, deepest 0, sharpest body bend 28 degrees.
 scene python_course_slab_stairs_slanted
 cmd time set noon
 cmd weather clear
 cmd kill @e[type=!player]
 cmd fill -40 -61 -18 -10 -46 18 minecraft:air
 cmd fill -9 -61 -18 22 -46 18 minecraft:air
+cmd fill -40 -45 -18 -10 -30 18 minecraft:air
+cmd fill -9 -45 -18 22 -30 18 minecraft:air
 cmd fill -37 -61 -9 -21 -59 8 minecraft:stone
 cmd fill -20 -61 -9 -19 -58 8 minecraft:stone
 cmd fill -18 -61 -9 -17 -57 8 minecraft:stone
