@@ -2264,7 +2264,7 @@ public class SavannaWorldTests {
     /**
      * No vanilla mobs in the savanna (the user, 2026-11-21): the savanna's biomes and its own river and floodplain list no
      * Minecraft mob in any spawn group but the chicken (it hunts termites) and the armadillo; plains keep their cows; no
-     * savanna village grows there and no patrol comes.
+     * savanna village grows there, no patrol comes and no pillager outpost grows (plains keep theirs).
      */
     @GameTest(template = "arena", timeoutTicks = 20)
     public static void savannaHasNoVanillaMobs(GameTestHelper helper) {
@@ -2288,6 +2288,13 @@ public class SavannaWorldTests {
             if (!biome.is(BiomeTags.WITHOUT_PATROL_SPAWNS)) {
                 wrong.append(" ").append(id).append(" still gets patrols");
             }
+            // BUGS 554: an outpost's pillagers were the only monster left to spawn, so they took the whole monster cap
+            if (biome.is(BiomeTags.HAS_PILLAGER_OUTPOST)) {
+                wrong.append(" ").append(id).append(" still grows pillager outposts");
+            }
+        }
+        if (!biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS).is(BiomeTags.HAS_PILLAGER_OUTPOST)) {
+            wrong.append(" plains lost their pillager outposts (only the savanna should change)");
         }
         var savanna = biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.SAVANNA).value().getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.CREATURE).unwrap();
         if (savanna.stream().noneMatch(s -> s.type == net.minecraft.world.entity.EntityType.CHICKEN)) {
