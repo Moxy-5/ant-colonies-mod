@@ -513,29 +513,37 @@ def _coil_rest_pose(fk, ph=0.0, t=0.0, with_flick=True, lift=1.0):
 
 
 def _constrict_pose(fk, ph=0.0, climb_f=1.0):
-    """Bank-free 100% upright 2-tier hunting helix. climb_f=0 gives flat ground ring; climb_f=1 raises upper tier."""
-    squeeze = 0.5 - 0.5 * math.cos(ph * 4.0 * math.pi) if climb_f > 0.99 else 0.0
-    r_base = 14.8 - 0.9 * squeeze
+    """Tight, muscular 2-tier body-hugging saddle constriction coil with anchored counterbalance tail
+    and inward-clamping bite grip. climb_f=0 spirals cleanly flat on y=0; climb_f=1 stacks the upper
+    muscular saddle loop snugly over the lower loop with rhythmic exhale-cinch squeezes."""
+    # Asymmetric muscular exhale-cinch squeeze pulse (fast cinch, slow tense hold, slight breath release)
+    sq_raw = 0.5 - 0.5 * math.cos(ph * 4.0 * math.pi)
+    squeeze = (sq_raw ** 0.72) if climb_f > 0.99 else 0.0
+    r_base = 11.4 - 0.85 * squeeze
 
     def curve_fn(s):
         th = s / r_base
         if s >= 0.0:
-            desc = smooth((s - 28.0) / 30.0)
-            y = 2.852 + 7.40 * (1.0 - desc) * climb_f
-            r = r_base + 1.4 * desc
+            desc = smooth((s - 30.0) / 28.0)
+            y = 2.852 + 7.25 * (1.0 - desc) * climb_f
+            # Flat intermediate spirals gently outward to avoid self-overlap; stacked coil cinches tight!
+            flat_spread = 5.4 * smooth((s - 42.0) / 32.0) * (1.0 - climb_f)
+            tail_brace = 3.8 * smooth((s - 72.0) / 34.0) * climb_f
+            r = r_base + 1.0 * desc + flat_spread + tail_brace
             return [r * math.sin(th), y, -r * math.cos(th)]
         u = -s
         t_in = smooth(u / 10.5)
-        th_f = s / r_base
-        r_f = r_base * (1.0 - 0.34 * t_in * climb_f)
-        y_f = 2.852 + (7.40 + 2.85 * t_in) * climb_f
+        # Keep forward neck azimuth anchored at r=11.4 so head yaw never crosses the +-180 deg branch cut on squeeze!
+        th_f = s / 11.4
+        r_f = r_base * (1.0 - 0.36 * t_in * climb_f)
+        y_f = 2.852 + (7.25 + 1.75 * t_in) * climb_f
         return [r_f * math.sin(th_f), y_f, -r_f * math.cos(th_f)]
 
     back_pts = _sample_chord_3d(curve_fn, 0.0, BACK_CHORDS, direction=+1.0)
     fwd_pts = _sample_chord_3d(curve_fn, 0.0, FWD_CHORDS, direction=-1.0)
     h_pt = fwd_pts[-1]
     fd_flat = unit(vsub(fwd_pts[3], fwd_pts[2]))
-    aim_u = unit([-h_pt[0], -1.2, -h_pt[2]])
+    aim_u = unit([-h_pt[0], -1.6, -h_pt[2]])
     head_dir = [
         fd_flat[0] * (1.0 - climb_f) + aim_u[0] * climb_f,
         0.0 * (1.0 - climb_f) + aim_u[1] * climb_f,
@@ -546,11 +554,11 @@ def _constrict_pose(fk, ph=0.0, climb_f=1.0):
     _apply_upright_3d_pose(
         p, back_pts, fwd_pts,
         head_dir=head_dir,
-        head_pitch_add=3.0 * squeeze,
-        head_roll_add=2.5 * math.sin(ph * 2.0 * math.pi) * climb_f,
+        head_pitch_add=3.5 * squeeze,
+        head_roll_add=3.0 * math.sin(ph * 2.0 * math.pi) * climb_f,
     )
-    p["jaw"]["rotation"] = [(22.0 + 4.0 * squeeze) * climb_f, 0.0, 0.0]
-    _set_eyes(p, dilate=1.0 + 0.85 * climb_f, brow_pitch=7.0 * climb_f, brow_roll=5.0 * climb_f)
+    p["jaw"]["rotation"] = [(26.0 + 5.0 * squeeze) * climb_f, 0.0, 0.0]
+    _set_eyes(p, dilate=1.0 + 0.90 * climb_f, brow_pitch=7.5 * climb_f, brow_roll=5.5 * climb_f)
     fk.ground(p, target_y=0.02)
     return p
 

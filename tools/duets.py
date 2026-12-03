@@ -34,6 +34,12 @@ A plan's "duets" section:
                     height in its root (the stage track has none), so the seam check plays its entry clip that high;
                     the game must ease it down onto the stage as the clip's root takes the height over (default 0)
       soft_bones    role names of paws/muzzle allowed gentle skin-graze contact (default [])
+      constrict_window  optional [t0, t1] seconds of tight body-hugging constriction wrap
+      constrict_bones   optional list of Partner A bones allowed tight wrap contact during constrict_window
+      engulf_window     optional [t0, t1] seconds when Partner B is actively engulfed inside Partner A
+      engulf_bones      optional list of Partner A bones (jaws/throat/anterior body) engulfing Partner B
+      consume_b         optional bool: Partner B is swallowed whole & consumed at consume_t (no exit seam for B!)
+      consume_t         optional seconds when Partner B vanishes inside Partner A (baked as consume_tick)
       beats         optional list of timed moments:
                       {"t": 1.45, "name": "pin_land", "kind": "contact", "bone_a": "leg_fl_paw", "bone_b": "chest",
                        "max_gap": 2.5}
@@ -188,6 +194,7 @@ def build_table(animal_name):
             'start_gap': start_gap,
             'end_gap': end_gap,
             **_lifts(spec, a, b, clip_a, clip_b),
+            **_consume(spec, ticks, len_a),
             'a': rows_a,
             'b': rows_b,
             'beats': beats,
@@ -198,6 +205,14 @@ def build_table(animal_name):
         'fingerprint': fingerprint(animal_name, data),
         'duets': out,
     }
+
+
+def _consume(spec, ticks, len_a):
+    """Predation/swallowing metadata when Partner B is consumed whole inside Partner A (none: nothing)."""
+    if not spec.get('consume_b'):
+        return {}
+    ct = float(spec.get('consume_t', (spec.get('engulf_window') or [0.0, len_a])[1]))
+    return {'consume_b': True, 'consume_tick': max(0, min(ticks, round(ct * 20)))}
 
 
 def _lifts(spec, a, b, clip_a, clip_b):

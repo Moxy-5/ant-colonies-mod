@@ -310,5 +310,109 @@
     "death"
    ]
   ]
+ },
+ "duets": {
+  "about": "Synchronized 2-actor hunting, constriction & swallowing choreography authored in one shared 16 px = 1 block stage frame (tools/python_piglet_duet.py).",
+  "python_eat_piglet": {
+   "about": "18-second 6-Act African Rock Python predation duet: ambush & zero-slide piglet approach -> lightning bite-anchor strike & throw -> tight body-hugging 2-tier saddle constriction with 3 exhale-cinch squeezes -> organic loose-coil release & tongue-flick snout search -> stationary-prey pterygoid jaw-walk swallowing (full-size hind legs, cloven hooves & tufted tail sticking out of stretched 68-deg jaws until consumed at tick 306) -> concertina S-wave push, 65-deg jaw-realigning gape yawn & lasting 1.62x midbody stomach bulge.",
+   "partner": "warthog_piglet",
+   "clip_a": "hunt_piglet_swallow",
+   "clip_b": "caught_by_python",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 160.0,
+   "water_ok": false,
+   "entry_clip_a": "idle",
+   "entry_clip_b": "idle",
+   "exit_clip_a": "idle",
+   "consume_b": true,
+   "consume_t": 15.0,
+   "constrict_window": [
+    2.6,
+    9.05
+   ],
+   "constrict_depth": 2.6,
+   "constrict_bones": [
+    "head",
+    "jaw",
+    "neck_1",
+    "neck_2",
+    "body_1",
+    "body_2",
+    "body_3",
+    "body_4",
+    "body_5",
+    "body_6",
+    "body_7",
+    "body_8",
+    "body_9",
+    "body_10",
+    "body_11",
+    "body_12"
+   ],
+   "engulf_window": [
+    9.9,
+    15.35
+   ],
+   "engulf_bones": [
+    "head",
+    "jaw",
+    "neck_1",
+    "neck_2",
+    "body_1",
+    "body_2",
+    "body_3",
+    "body_4",
+    "body_5",
+    "body_6"
+   ],
+   "soft_bones": [
+    "head",
+    "jaw",
+    "neck_1",
+    "neck_2",
+    "body_1",
+    "body_2",
+    "body_3",
+    "body_4"
+   ],
+   "beats": [
+    {
+     "t": 2.75,
+     "name": "strike_latch",
+     "kind": "event"
+    },
+    {
+     "t": 4.35,
+     "name": "constrict_tight",
+     "kind": "event"
+    },
+    {
+     "t": 7.75,
+     "name": "piglet_limp",
+     "kind": "event"
+    },
+    {
+     "t": 9.65,
+     "name": "snout_find",
+     "kind": "event"
+    },
+    {
+     "t": 10.45,
+     "name": "swallow_start",
+     "kind": "event"
+    },
+    {
+     "t": 15.3,
+     "name": "swallow_complete",
+     "kind": "event"
+    },
+    {
+     "t": 16.7,
+     "name": "jaw_yawn",
+     "kind": "event"
+    }
+   ]
+  }
  }
 }
