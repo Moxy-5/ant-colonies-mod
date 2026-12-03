@@ -927,61 +927,103 @@ def build_sun_beetle_clips(rig):
         rig.pin_all_legs(p)
         return p
 
-    # --- Signature Cetoniid Flower-Chafer Buzz Flight (wings slip out laterally under closed elytra!) ---
-    def _buzz_wing_pose(p, deploy, beat_deg):
-        # Elytra lift only ~9 deg to clear the Cetoniid side notch while staying sleekly closed over the back!
-        p["elytron_left"]["rotation"]  = [8.5 * deploy, -3.5 * deploy, -6.0 * deploy]
-        p["elytron_right"]["rotation"] = [8.5 * deploy,  3.5 * deploy,  6.0 * deploy]
-        # Membranous wings sweep smoothly out 82 deg laterally and buzz up/down!
-        p["wing_left"]["rotation"]  = [4.0 * deploy, -82.0 * deploy, -beat_deg * deploy]
-        p["wing_right"]["rotation"] = [4.0 * deploy,  82.0 * deploy,  beat_deg * deploy]
+    # --- Realistic Scarab Flight: Open Golden-Mahogany Elytra into V + Unfold 3-Segment Z-Fold Veined Wings! ---
+    # Note: GeckoLib/model_parts.euler negates X and Z (rx = -deg[0], ry = +deg[1], rz = -deg[2])!
+    def _scarab_flight_wings(p, ely_open, wing_sweep, wing_unfold, flap_deg, sweep_f8, feather_deg, tip_flex):
+        """Gimbal-lock-free 4-joint Z-fold wing rig in exact GeckoLib Euler signs."""
+        # 1. Hard golden-mahogany elytra lift HIGH UP (+deg[0] -> -rx lifts +Z up!) & forward-out into a proud V-crown!
+        vib = 1.8 * math.sin(flap_deg * 0.06) * ely_open
+        p["elytron_left"]["rotation"]  = [56.0 * ely_open - vib,  64.0 * ely_open,  10.0 * ely_open]
+        p["elytron_right"]["rotation"] = [56.0 * ely_open - vib, -64.0 * ely_open, -10.0 * ely_open]
+
+        # 2. Pure decoupled axes (ZERO gimbal lock!) for the 3-segment accordion Z-fold scarab wings (~53 px span!):
+        #    - wing_*_hinge: pure Y-axis sweep from tucked (+Z) -> wide sweeping 78 deg wingspan + figure-8 sweep!
+        #    - wing_*1:      pure X-axis vertical flap (+flap_deg -> -rx lifts +Z UP!) + Z-axis spanwise feathering twist!
+        #    - wing_*2:      pure X-axis 1st Z-fold crease (0 deg tucked -> -178 deg unfolded) + mid-span aeroelastic flex!
+        #    - wing_*3:      pure X-axis 2nd Z-fold crease (0 deg tucked -> +178 deg unfolded) + trailing wingtip whip flex!
+        for side, s in (("l", 1), ("r", -1)):
+            p[f"wing_{side}_hinge"]["rotation"] = [0.0, s * (78.0 * wing_sweep + sweep_f8 * wing_sweep), 0.0]
+            p[f"wing_{side}1"]["rotation"]      = [flap_deg * wing_sweep, 0.0, -s * feather_deg * wing_sweep]
+            p[f"wing_{side}2"]["rotation"]      = [-178.0 * wing_unfold - 0.55 * tip_flex * wing_unfold, 0.0, 0.0]
+            p[f"wing_{side}3"]["rotation"]      = [178.0 * wing_unfold + 0.75 * tip_flex * wing_unfold, 0.0, 0.0]
 
     def _buzz_takeoff(t, L):
-        u = ease(t / L)
-        wing_u = ease(min(1.0, max(0.0, (t / L - 0.12) / 0.55)))
-        air_u = ease(min(1.0, max(0.0, (t / L - 0.42) / 0.58)))
-        beat = 28.0 * math.sin(2.0 * math.pi * 4.5 * t) * wing_u
+        u = t / L
+        # Phase 1 (0.04-0.38): brace & pop hard golden-mahogany elytra wide open into proud high V-crown!
+        ely_u    = ease(min(1.0, max(0.0, (u - 0.04) / 0.34)))
+        # Phase 2 (0.18-0.58): sweep inner wings out laterally & unfurl 3-panel Z-fold tips!
+        sweep_u  = ease(min(1.0, max(0.0, (u - 0.18) / 0.38)))
+        unfold_u = ease(min(1.0, max(0.0, (u - 0.28) / 0.34)))
+        # Phase 3 (0.55-1.00 = last 0.36 s): 1 full power wingbeat cycle -> exact 0.0 deg seam into buzz_fly(0)!
+        air_u    = ease(min(1.0, max(0.0, (u - 0.55) / 0.45)))
+        beat_env = ease(min(1.0, max(0.0, (u - 0.55) / 0.22)))
+        bph = 2.0 * math.pi * (t - (L - 0.36)) / 0.36
+        # Biological figure-8: downstroke (cos < 0) sweeps forward (+sw_f8) & pronates leading edge down (-feath)!
+        flap   = (38.0 * math.sin(bph) + 4.0) * beat_env
+        sw_f8  = -12.0 * math.cos(bph) * beat_env
+        feath  = 22.0 * math.cos(bph) * beat_env
+        t_flex = -16.0 * math.sin(bph - 0.65) * beat_env
+
         p = rig.empty_pose()
-        p["body"]["position"] = [0.0, 4.5 * air_u, 0.0]
-        p["body"]["rotation"] = [-14.0 * air_u - 4.0 * wing_u * (1.0 - air_u), 0.0, 0.0]
-        p["head"]["rotation"] = [6.0 * air_u, 0.0, 0.0]
-        p["antenna_l1"]["rotation"] = [14.0 * u,  12.0 * u, 0.0]
-        p["antenna_r1"]["rotation"] = [14.0 * u, -12.0 * u, 0.0]
-        _buzz_wing_pose(p, wing_u, beat)
-        if air_u < 0.02:
-            rig.pin_all_legs(p)
-        else:
-            # Smoothly flare into classic airborne flying-scarab leg dangle!
-            for key in LEG_KEYS:
-                idx = int(key[1])
-                psi_d = -18.0 if idx == 1 else (12.0 if idx == 3 else 0.0)
-                a1_d = -14.0 if idx == 1 else -22.0
-                a2_d = -10.0 if idx == 1 else -18.0
-                rig.set_leg_fk(p, key, psi_d * air_u, a1_d * air_u, a2_d * air_u, -8.0 * air_u, body_comp=False)
+        brace = pulse(u, 0.04, 0.16, 0.22, 0.18)
+        # In GeckoLib (-rx): negative deg[0] lifts -Z (head/chest) PROUDLY UP into authentic nose-up scarab flight!
+        p["body"]["position"] = [0.0, -0.45 * brace + 5.8 * air_u + 0.55 * math.sin(bph - 0.4) * beat_env, 0.0]
+        p["body"]["rotation"] = [-5.0 * brace - 18.0 * air_u - 2.2 * math.sin(bph) * beat_env, 0.0, -1.8 * math.sin(bph) * beat_env]
+        p["head"]["rotation"] = [10.0 * air_u - 1.8 * math.cos(bph) * beat_env, 0.0, 0.0]
+        p["antenna_l1"]["rotation"] = [18.0 * ely_u + 4.0 * math.sin(bph) * beat_env,  14.0 * ely_u, 0.0]
+        p["antenna_r1"]["rotation"] = [18.0 * ely_u + 4.0 * math.cos(bph) * beat_env, -14.0 * ely_u, 0.0]
+        _scarab_flight_wings(p, ely_u, sweep_u, unfold_u, flap, sw_f8, feath, t_flex)
+
+        # Smooth blend from grounded IK stance -> classic airborne flying scarab leg posture (zero liftoff pop!)
+        p_gnd = rig.empty_pose()
+        p_gnd["body"]["position"] = [0.0, -0.45 * brace, 0.0]
+        p_gnd["body"]["rotation"] = [-5.0 * brace, 0.0, 0.0]
+        rig.pin_all_legs(p_gnd)
+
+        p_air = rig.empty_pose()
+        for key in LEG_KEYS:
+            idx = int(key[1])
+            wob = 3.5 * math.sin(bph + idx) * beat_env
+            psi_d = -22.0 if idx == 1 else (16.0 if idx == 3 else 0.0)
+            a1_d = (12.0 if idx == 1 else -24.0) + wob
+            a2_d = (-18.0 if idx == 1 else -16.0) - wob * 0.6
+            rig.set_leg_fk(p_air, key, psi_d, a1_d, a2_d, -10.0, body_comp=False)
+
+        for key in LEG_KEYS:
+            for seg in ("femur", "tibia", "tarsus"):
+                bn = f"leg_{key}_{seg}"
+                rg = p_gnd[bn]["rotation"]
+                ra = p_air[bn]["rotation"]
+                p[bn]["rotation"] = [rg[k] * (1.0 - air_u) + ra[k] * air_u for k in range(3)]
         return p
 
     def _buzz_fly(t, L):
         ph = 2.0 * math.pi * t / L
-        # Crisp high-frequency Cetoniid wingbeat (2 beats per 0.36s loop = ~5.5 Hz visual buzz!)
-        beat = 34.0 * math.sin(ph * 2.0)
+        # Realistic insect figure-8 wingbeat: forward-sweeping pronated downstroke + feathered recovery + flexing wingtip!
+        flap   = 38.0 * math.sin(ph) + 4.0
+        sw_f8  = -12.0 * math.cos(ph)
+        feath  = 22.0 * math.cos(ph)
+        t_flex = -16.0 * math.sin(ph - 0.65)
+
         p = rig.empty_pose()
-        p["body"]["position"] = [0.0, 4.5 + 0.45 * math.sin(ph), 0.0]
-        p["body"]["rotation"] = [-14.0 + 1.8 * math.sin(ph), 0.0, 2.2 * math.sin(ph)]
-        p["head"]["rotation"] = [6.0 + 1.5 * math.cos(ph), 0.0, 0.0]
-        p["antenna_l1"]["rotation"] = [14.0 + 4.0 * math.sin(ph),  12.0, 0.0]
-        p["antenna_r1"]["rotation"] = [14.0 + 4.0 * math.cos(ph), -12.0, 0.0]
-        _buzz_wing_pose(p, 1.0, beat)
+        p["body"]["position"] = [0.0, 5.8 + 0.55 * math.sin(ph - 0.4), 0.0]
+        p["body"]["rotation"] = [-18.0 - 2.2 * math.sin(ph), 0.0, -1.8 * math.sin(ph)]
+        p["head"]["rotation"] = [10.0 - 1.8 * math.cos(ph), 0.0, 0.0]
+        p["antenna_l1"]["rotation"] = [18.0 + 4.0 * math.sin(ph),  14.0, 0.0]
+        p["antenna_r1"]["rotation"] = [18.0 + 4.0 * math.cos(ph), -14.0, 0.0]
+        _scarab_flight_wings(p, 1.0, 1.0, 1.0, flap, sw_f8, feath, t_flex)
+
         for key in LEG_KEYS:
             idx = int(key[1])
-            wob = 4.0 * math.sin(ph + idx)
-            psi_d = -18.0 if idx == 1 else (12.0 if idx == 3 else 0.0)
-            a1_d = (-14.0 if idx == 1 else -22.0) + wob
-            a2_d = (-10.0 if idx == 1 else -18.0) - wob * 0.6
-            rig.set_leg_fk(p, key, psi_d, a1_d, a2_d, -8.0, body_comp=False)
+            wob = 3.5 * math.sin(ph + idx)
+            psi_d = -22.0 if idx == 1 else (16.0 if idx == 3 else 0.0)
+            a1_d = (12.0 if idx == 1 else -24.0) + wob
+            a2_d = (-18.0 if idx == 1 else -16.0) - wob * 0.6
+            rig.set_leg_fk(p, key, psi_d, a1_d, a2_d, -10.0, body_comp=False)
         return p
 
     def _buzz_land(t, L):
-        # Exact mirror of buzz_takeoff returning cleanly to idle ground stance!
+        # Smooth exact reverse: touchdown -> decelerate wings -> fold tips in half -> tuck & snap elytra shut!
         return _buzz_takeoff(L - t, L)
 
     def _death(t, L):
@@ -1012,14 +1054,21 @@ def build_sun_beetle_clips(rig):
         wall_clear=7.2, lip_clear=6.4, extra_pose_fn=_climb_extra,
     )
 
+    buzz_takeoff = build_clip(0.80, lambda t: _buzz_takeoff(t, 0.80), 24, loop="hold")
+    buzz_fly     = build_clip(0.36, lambda t: _buzz_fly(t, 0.36),     18, loop=True)
+    buzz_land    = build_clip(0.80, lambda t: _buzz_land(t, 0.80),    24, loop="hold")
+    _unwrap_clip_rotations(buzz_takeoff)
+    _unwrap_clip_rotations(buzz_fly)
+    _unwrap_clip_rotations(buzz_land)
+
     return {
         "idle":           build_clip(2.40, lambda t: _idle(t, 2.40), 24, loop=True),
         "walk":           build_clip(0.68, lambda t: _gait(t, 0.68, WALK_SPEED,      0.58, 1.85,  0.00, 0.16, 0.16), 26, loop=True),
         "walk_fast":      build_clip(0.46, lambda t: _gait(t, 0.46, WALK_FAST_SPEED, 0.54, 2.05, -0.15, 0.20, 0.20), 22, loop=True),
         "fruit_nibble":   build_clip(1.80, lambda t: _fruit_nibble(t, 1.80), 24, loop=True),
-        "buzz_takeoff":   build_clip(0.55, lambda t: _buzz_takeoff(t, 0.55), 16, loop="hold"),
-        "buzz_fly":       build_clip(0.36, lambda t: _buzz_fly(t, 0.36), 18, loop=True),
-        "buzz_land":      build_clip(0.55, lambda t: _buzz_land(t, 0.55), 16, loop="hold"),
+        "buzz_takeoff":   buzz_takeoff,
+        "buzz_fly":       buzz_fly,
+        "buzz_land":      buzz_land,
         "death":          build_clip(0.80, lambda t: _death(t, 0.80), 18, loop="hold"),
         "step_up_1000":   step_up,
         "step_down_1000": step_down,
@@ -1102,127 +1151,135 @@ def _register_plans_in_index(names):
         idx_path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
 
 
-def export_all():
+def export_all(only=None):
     # --- 1. Armored Ground Cricket ---
-    cricket_mod.WORKSHOP_LOOK = "rich"
-    c_raw = cricket_mod.build_bones()
-    c_rig = SixLegRig(c_raw)
-    c_uv, c_rows, c_tw, c_th = paint_faces(c_raw, cricket_mod.TEXELS, cricket_mod.paint_cricket_rich, world_coords=True)
-    c_clips, c_ws, c_wfs, c_up, c_dn = build_cricket_clips(c_rig)
-    c_plan = _make_body_plan(
-        "armored_ground_cricket",
-        "Armored Ground Cricket (Acanthoplus discoidalis) — Prey Batch 1 (0.30b body at MODEL_SCALE=0.160).",
-        c_raw, cricket_mod.MODEL_SCALE,
-        chain=["head", "body", "abdomen"],
-        jaws=["mandible_left", "mandible_right"],
-        walks={"walk": c_ws, "walk_fast": c_wfs},
-        switches=[
-            ["idle", "walk"], ["walk", "idle"], ["walk", "walk_fast"], ["walk_fast", "walk"],
-            ["idle", "walk_fast"], ["walk_fast", "idle"],
-            ["idle", "graze_chomp"], ["graze_chomp", "idle"],
-            ["idle", "threat_hunker"], ["threat_hunker", "idle"],
-            ["idle", "death"], ["walk", "death"],
-            ["idle", "step_up_1000"], ["walk", "step_up_1000"], ["step_up_1000", "idle"], ["step_up_1000", "walk"],
-            ["idle", "step_down_1000"], ["walk", "step_down_1000"], ["step_down_1000", "idle"], ["step_down_1000", "walk"],
-        ],
-        feet_free=["death"],
-        feet_up_ok={"death": "*"},
-        tuck_ok=["threat_hunker", "graze_chomp", "death"],
-        body_bones=["body", "abdomen"],
-    )
-    write_assets({
-        "geo/entity/armored_ground_cricket.geo.json": geo("armored_ground_cricket", c_uv, c_tw, c_th, (0.5, 0.35, [0.0, 0.12, 0.0])),
-        "textures/entity/armored_ground_cricket.png": png(c_rows),
-        "animations/entity/armored_ground_cricket.animation.json": animations(c_clips),
-        "body_plans/armored_ground_cricket.json": c_plan,
-    }, mod="savanna", faces=True)
-    write_block_moves("armored_ground_cricket", _make_block_moves_table(c_clips, cricket_mod.MODEL_SCALE, c_up, c_dn), "tools/prey_batch1_anims.py", mod="savanna")
-    print(f"Exported armored_ground_cricket: {len(c_uv)} bones, {c_tw}x{c_th}, {len(c_clips)} clips, 2 block moves.")
+    if only in (None, "armored_ground_cricket", "cricket"):
+        cricket_mod.WORKSHOP_LOOK = "rich"
+        c_raw = cricket_mod.build_bones()
+        c_rig = SixLegRig(c_raw)
+        c_uv, c_rows, c_tw, c_th = paint_faces(c_raw, cricket_mod.TEXELS, cricket_mod.paint_cricket_rich, world_coords=True)
+        c_clips, c_ws, c_wfs, c_up, c_dn = build_cricket_clips(c_rig)
+        c_plan = _make_body_plan(
+            "armored_ground_cricket",
+            "Armored Ground Cricket (Acanthoplus discoidalis) — Prey Batch 1 (0.30b body at MODEL_SCALE=0.160).",
+            c_raw, cricket_mod.MODEL_SCALE,
+            chain=["head", "body", "abdomen"],
+            jaws=["mandible_left", "mandible_right"],
+            walks={"walk": c_ws, "walk_fast": c_wfs},
+            switches=[
+                ["idle", "walk"], ["walk", "idle"], ["walk", "walk_fast"], ["walk_fast", "walk"],
+                ["idle", "walk_fast"], ["walk_fast", "idle"],
+                ["idle", "graze_chomp"], ["graze_chomp", "idle"],
+                ["idle", "threat_hunker"], ["threat_hunker", "idle"],
+                ["idle", "death"], ["walk", "death"],
+                ["idle", "step_up_1000"], ["walk", "step_up_1000"], ["step_up_1000", "idle"], ["step_up_1000", "walk"],
+                ["idle", "step_down_1000"], ["walk", "step_down_1000"], ["step_down_1000", "idle"], ["step_down_1000", "walk"],
+            ],
+            feet_free=["death"],
+            feet_up_ok={"death": "*"},
+            tuck_ok=["threat_hunker", "graze_chomp", "death"],
+            body_bones=["body", "abdomen"],
+        )
+        write_assets({
+            "geo/entity/armored_ground_cricket.geo.json": geo("armored_ground_cricket", c_uv, c_tw, c_th, (0.5, 0.35, [0.0, 0.12, 0.0])),
+            "textures/entity/armored_ground_cricket.png": png(c_rows),
+            "animations/entity/armored_ground_cricket.animation.json": animations(c_clips),
+            "body_plans/armored_ground_cricket.json": c_plan,
+        }, mod="savanna", faces=True)
+        write_block_moves("armored_ground_cricket", _make_block_moves_table(c_clips, cricket_mod.MODEL_SCALE, c_up, c_dn), "tools/prey_batch1_anims.py", mod="savanna")
+        print(f"Exported armored_ground_cricket: {len(c_uv)} bones, {c_tw}x{c_th}, {len(c_clips)} clips, 2 block moves.")
 
     # --- 2. Picasso Shield Bug (+ ALL 8 Shared-Geo Texture Coats!) ---
-    picasso_mod.WORKSHOP_LOOK = "rich"
-    p_raw = picasso_mod.build_bones()
-    p_rig = SixLegRig(p_raw)
-    p_uv, p_rows, p_tw, p_th = paint_faces(p_raw, picasso_mod.TEXELS, picasso_mod.VARIANT_PAINTERS["classic"], world_coords=True)
-    p_clips, p_ws, p_wfs, p_up, p_dn = build_picasso_clips(p_rig)
-    p_plan = _make_body_plan(
-        "picasso_shield_bug",
-        "Picasso Shield Bug (Sphaerocoris annulus) — Prey Batch 1 (0.17b body at MODEL_SCALE=0.125, 8 shared-geo coats).",
-        p_raw, picasso_mod.MODEL_SCALE,
-        chain=["head", "body"],
-        jaws=[],
-        walks={"walk": p_ws, "walk_fast": p_wfs},
-        switches=[
-            ["idle", "walk"], ["walk", "idle"], ["walk", "walk_fast"], ["walk_fast", "walk"],
-            ["idle", "walk_fast"], ["walk_fast", "idle"],
-            ["idle", "sap_sip"], ["sap_sip", "idle"],
-            ["idle", "stink_hunker"], ["stink_hunker", "idle"],
-            ["idle", "death"], ["walk", "death"],
-            ["idle", "step_up_1000"], ["walk", "step_up_1000"], ["step_up_1000", "idle"], ["step_up_1000", "walk"],
-            ["idle", "step_down_1000"], ["walk", "step_down_1000"], ["step_down_1000", "idle"], ["step_down_1000", "walk"],
-        ],
-        feet_free=["death"],
-        feet_up_ok={"death": "*"},
-        tuck_ok=["sap_sip", "stink_hunker", "death"],
-        body_bones=["body"],
-    )
-    p_assets = {
-        "geo/entity/picasso_shield_bug.geo.json": geo("picasso_shield_bug", p_uv, p_tw, p_th, (0.35, 0.25, [0.0, 0.08, 0.0])),
-        "textures/entity/picasso_shield_bug.png": png(p_rows),
-        "animations/entity/picasso_shield_bug.animation.json": animations(p_clips),
-        "body_plans/picasso_shield_bug.json": p_plan,
-    }
-    # Export all 7 additional shared-geo polymorphic Picasso texture coats!
-    for vkey, _, _ in picasso_mod.PICASSO_VARIANTS:
-        if vkey == "classic":
-            continue
-        _, vr, _, _ = paint_faces(p_raw, picasso_mod.TEXELS, picasso_mod.VARIANT_PAINTERS[vkey], world_coords=True)
-        p_assets[f"textures/entity/picasso_shield_bug_{vkey}.png"] = png(vr)
+    if only in (None, "picasso_shield_bug", "picasso"):
+        picasso_mod.WORKSHOP_LOOK = "rich"
+        p_raw = picasso_mod.build_bones()
+        p_rig = SixLegRig(p_raw)
+        p_uv, p_rows, p_tw, p_th = paint_faces(p_raw, picasso_mod.TEXELS, picasso_mod.VARIANT_PAINTERS["classic"], world_coords=True)
+        p_clips, p_ws, p_wfs, p_up, p_dn = build_picasso_clips(p_rig)
+        p_plan = _make_body_plan(
+            "picasso_shield_bug",
+            "Picasso Shield Bug (Sphaerocoris annulus) — Prey Batch 1 (0.17b body at MODEL_SCALE=0.125, 8 shared-geo coats).",
+            p_raw, picasso_mod.MODEL_SCALE,
+            chain=["head", "body"],
+            jaws=[],
+            walks={"walk": p_ws, "walk_fast": p_wfs},
+            switches=[
+                ["idle", "walk"], ["walk", "idle"], ["walk", "walk_fast"], ["walk_fast", "walk"],
+                ["idle", "walk_fast"], ["walk_fast", "idle"],
+                ["idle", "sap_sip"], ["sap_sip", "idle"],
+                ["idle", "stink_hunker"], ["stink_hunker", "idle"],
+                ["idle", "death"], ["walk", "death"],
+                ["idle", "step_up_1000"], ["walk", "step_up_1000"], ["step_up_1000", "idle"], ["step_up_1000", "walk"],
+                ["idle", "step_down_1000"], ["walk", "step_down_1000"], ["step_down_1000", "idle"], ["step_down_1000", "walk"],
+            ],
+            feet_free=["death"],
+            feet_up_ok={"death": "*"},
+            tuck_ok=["sap_sip", "stink_hunker", "death"],
+            body_bones=["body"],
+        )
+        p_assets = {
+            "geo/entity/picasso_shield_bug.geo.json": geo("picasso_shield_bug", p_uv, p_tw, p_th, (0.35, 0.25, [0.0, 0.08, 0.0])),
+            "textures/entity/picasso_shield_bug.png": png(p_rows),
+            "animations/entity/picasso_shield_bug.animation.json": animations(p_clips),
+            "body_plans/picasso_shield_bug.json": p_plan,
+        }
+        # Export all 7 additional shared-geo polymorphic Picasso texture coats!
+        for vkey, _, _ in picasso_mod.PICASSO_VARIANTS:
+            if vkey == "classic":
+                continue
+            _, vr, _, _ = paint_faces(p_raw, picasso_mod.TEXELS, picasso_mod.VARIANT_PAINTERS[vkey], world_coords=True)
+            p_assets[f"textures/entity/picasso_shield_bug_{vkey}.png"] = png(vr)
 
-    write_assets(p_assets, mod="savanna", faces=True)
-    write_block_moves("picasso_shield_bug", _make_block_moves_table(p_clips, picasso_mod.MODEL_SCALE, p_up, p_dn), "tools/prey_batch1_anims.py", mod="savanna")
-    print(f"Exported picasso_shield_bug: {len(p_uv)} bones, 8 coats ({p_tw}x{p_th}), {len(p_clips)} clips, 2 block moves.")
+        write_assets(p_assets, mod="savanna", faces=True)
+        write_block_moves("picasso_shield_bug", _make_block_moves_table(p_clips, picasso_mod.MODEL_SCALE, p_up, p_dn), "tools/prey_batch1_anims.py", mod="savanna")
+        print(f"Exported picasso_shield_bug: {len(p_uv)} bones, 8 coats ({p_tw}x{p_th}), {len(p_clips)} clips, 2 block moves.")
 
-    # --- 3. African Sun Beetle (+ Cetoniid Buzz Flight!) ---
-    sun_mod.WORKSHOP_LOOK = "rich"
-    s_raw = sun_mod.build_bones()
-    s_rig = SixLegRig(s_raw)
-    s_uv, s_rows, s_tw, s_th = paint_faces(s_raw, sun_mod.TEXELS, sun_mod.paint_sun_beetle_rich, world_coords=True)
-    s_clips, s_ws, s_wfs, s_up, s_dn = build_sun_beetle_clips(s_rig)
-    s_plan = _make_body_plan(
-        "sun_beetle",
-        "African Sun Beetle (Pachnoda marginata peregrina) — Prey Batch 1 (0.23b body at MODEL_SCALE=0.145, Cetoniid buzz flight).",
-        s_raw, sun_mod.MODEL_SCALE,
-        chain=["head", "body"],
-        jaws=[],
-        walks={"walk": s_ws, "walk_fast": s_wfs},
-        switches=[
-            ["idle", "walk"], ["walk", "idle"], ["walk", "walk_fast"], ["walk_fast", "walk"],
-            ["idle", "walk_fast"], ["walk_fast", "idle"],
-            ["idle", "fruit_nibble"], ["fruit_nibble", "idle"],
-            ["idle", "buzz_takeoff"], ["buzz_takeoff", "buzz_fly"], ["buzz_fly", "buzz_land"], ["buzz_land", "idle"],
-            ["idle", "death"], ["walk", "death"],
-            ["idle", "step_up_1000"], ["walk", "step_up_1000"], ["step_up_1000", "idle"], ["step_up_1000", "walk"],
-            ["idle", "step_down_1000"], ["walk", "step_down_1000"], ["step_down_1000", "idle"], ["step_down_1000", "walk"],
-        ],
-        feet_free=["buzz_takeoff", "buzz_fly", "buzz_land", "death"],
-        feet_up_ok={"buzz_*": "*", "death": "*"},
-        tuck_ok=["fruit_nibble", "buzz_takeoff", "buzz_fly", "buzz_land", "death"],
-        air_clips=["buzz_fly"],
-        body_bones=["body"],
-    )
-    write_assets({
-        "geo/entity/sun_beetle.geo.json": geo("sun_beetle", s_uv, s_tw, s_th, (0.4, 0.25, [0.0, 0.10, 0.0])),
-        "textures/entity/sun_beetle.png": png(s_rows),
-        "animations/entity/sun_beetle.animation.json": animations(s_clips),
-        "body_plans/sun_beetle.json": s_plan,
-    }, mod="savanna", faces=True)
-    write_block_moves("sun_beetle", _make_block_moves_table(s_clips, sun_mod.MODEL_SCALE, s_up, s_dn), "tools/prey_batch1_anims.py", mod="savanna")
-    print(f"Exported sun_beetle: {len(s_uv)} bones, {s_tw}x{s_th}, {len(s_clips)} clips, 2 block moves.")
+    # --- 3. African Sun Beetle (+ Open-Elytra 2-Segment Folding Wings Flight!) ---
+    if only in (None, "sun_beetle", "sun"):
+        sun_mod.WORKSHOP_LOOK = "rich"
+        s_raw = sun_mod.build_bones()
+        s_rig = SixLegRig(s_raw)
+        s_uv, s_rows, s_tw, s_th = paint_faces(s_raw, sun_mod.TEXELS, sun_mod.paint_sun_beetle_rich, world_coords=True)
+        s_clips, s_ws, s_wfs, s_up, s_dn = build_sun_beetle_clips(s_rig)
+        s_plan = _make_body_plan(
+            "sun_beetle",
+            "African Sun Beetle (Pachnoda marginata peregrina) — Prey Batch 1 (0.23b body at MODEL_SCALE=0.145, open-elytra 2-segment folding veined wings).",
+            s_raw, sun_mod.MODEL_SCALE,
+            chain=["head", "body"],
+            jaws=[],
+            walks={"walk": s_ws, "walk_fast": s_wfs},
+            switches=[
+                ["idle", "walk"], ["walk", "idle"], ["walk", "walk_fast"], ["walk_fast", "walk"],
+                ["idle", "walk_fast"], ["walk_fast", "idle"],
+                ["idle", "fruit_nibble"], ["fruit_nibble", "idle"],
+                ["idle", "buzz_takeoff"], ["buzz_takeoff", "buzz_fly"], ["buzz_fly", "buzz_land"], ["buzz_land", "idle"],
+                ["idle", "death"], ["walk", "death"],
+                ["idle", "step_up_1000"], ["walk", "step_up_1000"], ["step_up_1000", "idle"], ["step_up_1000", "walk"],
+                ["idle", "step_down_1000"], ["walk", "step_down_1000"], ["step_down_1000", "idle"], ["step_down_1000", "walk"],
+            ],
+            feet_free=["buzz_takeoff", "buzz_fly", "buzz_land", "death"],
+            feet_up_ok={"buzz_*": "*", "death": "*"},
+            tuck_ok=["fruit_nibble", "buzz_takeoff", "buzz_fly", "buzz_land", "death"],
+            air_clips=["buzz_fly"],
+            body_bones=["body"],
+        )
+        write_assets({
+            "geo/entity/sun_beetle.geo.json": geo("sun_beetle", s_uv, s_tw, s_th, (0.4, 0.25, [0.0, 0.10, 0.0])),
+            "textures/entity/sun_beetle.png": png(s_rows),
+            "animations/entity/sun_beetle.animation.json": animations(s_clips),
+            "body_plans/sun_beetle.json": s_plan,
+        }, mod="savanna", faces=True)
+        write_block_moves("sun_beetle", _make_block_moves_table(s_clips, sun_mod.MODEL_SCALE, s_up, s_dn), "tools/prey_batch1_anims.py", mod="savanna")
+        print(f"Exported sun_beetle: {len(s_uv)} bones, {s_tw}x{s_th}, {len(s_clips)} clips, 2 block moves.")
 
     _register_plans_in_index(["armored_ground_cricket", "picasso_shield_bug", "sun_beetle"])
     print("Registered all 3 plans in body_plans/index.json!")
 
 
 if __name__ == "__main__":
-    export_all()
+    only_arg = None
+    if "--only" in sys.argv:
+        i = sys.argv.index("--only")
+        if i + 1 < len(sys.argv):
+            only_arg = sys.argv[i + 1]
+    export_all(only=only_arg)

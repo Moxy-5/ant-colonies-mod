@@ -20,7 +20,17 @@ import king_baboon_spider_models as tarantula_mod  # noqa: E402
 FACE_NAMES = ("north", "south", "east", "west", "up", "down")
 
 
-def _png_b64(rows, tw, th, colors=96):
+def _png_b64(rows, tw, th, colors=96, keep_alpha=False):
+    if keep_alpha:
+        im = Image.new("RGBA", (tw, th))
+        px = im.load()
+        for y in range(th):
+            row = rows[y]
+            for x in range(tw):
+                px[x, y] = row[x]
+        buf = io.BytesIO()
+        im.save(buf, format="PNG", optimize=True)
+        return base64.b64encode(buf.getvalue()).decode("ascii")
     im = Image.new("RGB", (tw, th))
     px = im.load()
     for y in range(th):
@@ -117,7 +127,7 @@ def main():
             "name": title,
             "scale": mod.MODEL_SCALE,
             "tw": tw, "th": th,
-            "tex": _png_b64(rows, tw, th, colors=112),
+            "tex": _png_b64(rows, tw, th, colors=112, keep_alpha=(key == "sun_beetle")),
             "bones": _pack_rig_bones(rb, ub, skip_hair=True),
             "clips": _pack_clips(assets / "animations" / "entity" / f"{key}.animation.json", walks),
         }

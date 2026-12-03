@@ -54,11 +54,12 @@
 ---
 
 ## 3. African Sun Beetle (*Pachnoda marginata peregrina* — `antcolonies:sun_beetle`)
-- **Scale & Hitbox:** `MODEL_SCALE = 0.145f` (`1 model px = 0.0090625 blocks`, `110.345 px = 1 block` -> **`0.23b` body length**, `0.15b` shell / `0.23b` legs, `0.10b` tall). Suggested hitbox: **`0.28 × 0.18`**.
-- **Diet / Niche:** Fruit, nectar & tree-sap eater (fallen sycamore figs, acacia sap & blossoms). Crawls on ground/trunks and makes short clumsy low buzz-flights between trees & fallen fruit (feeds Tarantulas, Mantises & Bullfrogs!).
-- **Assets (`game_faces=True`, `0` clashes, `110/150` boxes, `29` bones):**
-  - `geo/entity/sun_beetle.geo.json`
-  - `textures/entity/sun_beetle.png` (`512×256` solid RGB)
+- **Scale & Hitbox:** `MODEL_SCALE = 0.145f` (`1 model px = 0.0090625 blocks`, `110.345 px = 1 block` -> **`0.23b` body length**, `0.15b` shell / `0.23b` legs, `0.10b` tall; unfolded flight wingspan **`53 px` = `0.48b`**). Suggested hitbox: **`0.28 × 0.18`**.
+- **Diet / Niche:** Fruit, nectar & tree-sap eater (fallen sycamore figs, acacia sap & blossoms). Crawls on ground/trunks and flies between trees & fallen fruit with dramatic open-elytra scarab flight (feeds Tarantulas, Mantises & Bullfrogs!).
+- **Renderer Note (IMPORTANT):** Render with **`RenderType.entityCutoutNoCull(texture)`** (same as `king_baboon_spider`!) so the curved veined **alpha-cutout 3-segment Z-fold hind wings** render crisply from both above and below.
+- **Assets (`game_faces=True`, `0` clashes, `117/150` boxes, `35` bones):**
+  - `geo/entity/sun_beetle.geo.json` (includes sculpted banded `dorsal_abdomen` beneath elytra, shoulder-hinged paired `elytron_left`/`elytron_right` with dark mahogany inner lining, and 3-segment Z-fold hind wings `wing_{l,r}_hinge -> wing_{l,r}1 -> wing_{l,r}2 -> wing_{l,r}3` 100% hidden inside closed elytra at rest)
+  - `textures/entity/sun_beetle.png` (`512×256` **RGBA** — opaque body/elytra + curved alpha-cutout veined amber wings)
   - `animations/entity/sun_beetle.animation.json` (`10` clips, `0/10` flagged, `0/22` switches flagged)
   - `body_plans/sun_beetle.json` & `block_moves/sun_beetle.json` (`up` / `down`, `sizes=[1.0]`)
 - **Clips & Clip-Matched Speeds:**
@@ -66,7 +67,7 @@
   - `walk` (`0.68 s`, loop, **`0.199 b/s`** / `22.0 px/s`): sturdy flower-chafer trundle
   - `walk_fast` (`0.46 s`, loop, **`0.362 b/s`** / `40.0 px/s`): hurried sunlit scuttle
   - `fruit_nibble` (`1.80 s`, loop): shovel-lip clypeus dipping & scooping into fallen figs
-  - **`buzz_takeoff` (`0.55 s`, hold) -> `buzz_fly` (`0.36 s`, loop) -> `buzz_land` (`0.55 s`, hold):** Authentic **Cetoniid flower-chafer buzz flight** — golden-mahogany elytra lift only `~9°` while membranous `wing_left`/`wing_right` snap out laterally through the side notches and buzz rapidly!
+  - **`buzz_takeoff` (`0.80 s`, hold) -> `buzz_fly` (`0.36 s`, loop) -> `buzz_land` (`0.80 s`, hold):** Full **open-elytra 3-segment Z-fold scarab flight** (`0.0°` exact seam across `buzz_takeoff -> buzz_fly -> buzz_land`!) — golden-mahogany elytra pop high into a proud V-crown exposing the glossy banded dorsal abdomen, the 3-panel Z-fold veined amber wings sweep out & unfold to a wide `53 px` wingspan, and `buzz_fly` beats in a realistic pronated/feathered figure-8 with cascaded aeroelastic wingtip flex!
   - `death` (`0.80 s`, hold): clean scarab leg-tuck
   - `step_up_1000` (`3.70 s`, hold, `ahead_px=17.5`) & `step_down_1000` (`3.70 s`, hold, `ahead_px=16.5`): vertical 1-block wall crawl
 
@@ -77,4 +78,4 @@
 - [x] `clip_check.py armored_ground_cricket "*" --switches --fresh`: **`0/8` clips, `0/20` switches flagged**
 - [x] `clip_check.py picasso_shield_bug "*" --switches --fresh`: **`0/8` clips, `0/20` switches flagged**
 - [x] `clip_check.py sun_beetle "*" --switches --fresh`: **`0/10` clips, `0/22` switches flagged**
-- [x] `game_faces=True` applied on all 3 geo files; `0` face clashes on all 3 models; all under `150` small-animal box budget (`146`, `102`, `110`)
+- [x] `game_faces=True` applied on all 3 geo files; `0` face clashes on all 3 models; all under `150` small-animal box budget (`146`, `102`, `117`)
