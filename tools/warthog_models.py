@@ -52,6 +52,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from model_parts import (  # noqa: E402
     cube, rot_cube, mix, shade, paint_faces, png, geo, animations, write_assets,
     face_clashes, euler, mat_mul, mat_vec, vadd, vsub, vlen, unit, cross, from_axes, rot,
+    block_moves, write_block_moves,
 )
 
 # ---------------------------------------------------------------------------
@@ -1847,8 +1848,189 @@ def export_geo_and_textures():
     print("Exported Warthog geo & Dry/Mud textures:", " | ".join(summary))
 
 
+def build_body_plan(raw_bones, meta):
+    """Build the Animal Maker Engine body plan (assets/antcolonies/body_plans/warthog.json)."""
+    bone_map = {b["name"]: b["name"] for b in raw_bones}
+    switches = [
+        ["idle", "walk"], ["walk", "idle"],
+        ["walk", "trot"], ["trot", "walk"],
+        ["trot", "run_flee"], ["run_flee", "trot"],
+        ["idle", "run_flee"], ["run_flee", "idle"],
+        ["idle", "mood_alert"], ["mood_alert", "idle"],
+        ["mood_alert", "trot"], ["mood_alert", "run_flee"],
+        ["idle", "sniff_grunt"], ["sniff_grunt", "idle"],
+        ["idle", "ear_flick"], ["ear_flick", "idle"],
+        ["idle", "graze_stand"], ["graze_stand", "idle"],
+        ["idle", "kneel_down"], ["kneel_down", "kneel_graze"],
+        ["kneel_graze", "kneel_up"], ["kneel_up", "idle"],
+        ["idle", "wallow_down"], ["wallow_down", "wallow_roll"],
+        ["wallow_roll", "wallow_up"], ["wallow_up", "idle"],
+        ["idle", "drink"], ["drink", "idle"],
+        ["drink", "mood_alert"],
+        ["idle", "rest_down"], ["rest_down", "rest"],
+        ["rest", "rest_up"], ["rest_up", "idle"],
+        ["idle", "tusk_gore"], ["tusk_gore", "idle"],
+        ["idle", "threat_charge"], ["threat_charge", "idle"],
+        ["threat_charge", "tusk_gore"],
+        ["idle", "death"], ["rest", "death_down"], ["rest_down", "death_down"],
+        ["walk", "step_up_1000"], ["step_up_1000", "walk"],
+        ["idle", "step_up_1000"], ["step_up_1000", "idle"],
+        ["walk", "step_down_1000"], ["step_down_1000", "walk"],
+        ["idle", "step_down_1000"], ["step_down_1000", "idle"],
+        ["trot", "step_up_fast_1000"], ["step_up_fast_1000", "trot"],
+        ["run_flee", "step_up_fast_1000"], ["step_up_fast_1000", "run_flee"],
+        ["trot", "step_down_fast_1000"], ["step_down_fast_1000", "trot"],
+        ["run_flee", "step_down_fast_1000"], ["step_down_fast_1000", "run_flee"],
+    ]
+    return {
+        "model": "warthog",
+        "about": "African Savanna Warthog (Phacochoerus africanus) body plan (Upright Four Legs family): 1.82 L x 1.09 H x 0.61 W blocks at scale 1.0 (16 px = 1 block). Shared 38-bone rig across Adult Boar, Adult Sow, and Warthog Piglet (African Rock Python prey) with Dry Savanna & Mud Wallow Coat textures.",
+        "family": "upright_four_legs",
+        "root": "root",
+        "forebody": "chest",
+        "head": {
+            "bone": "head",
+            "jaws": ["jaw"],
+        },
+        "chain": ["head", "neck", "chest", "waist", "hips", "tail_1", "tail_2", "tail_3"],
+        "legs": {
+            "l1": ["leg_fl_upper", "leg_fl_fore", "leg_fl_cannon", "leg_fl_hoof"],
+            "r1": ["leg_fr_upper", "leg_fr_fore", "leg_fr_cannon", "leg_fr_hoof"],
+            "l2": ["leg_hl_thigh", "leg_hl_gaskin", "leg_hl_cannon", "leg_hl_hoof"],
+            "r2": ["leg_hr_thigh", "leg_hr_gaskin", "leg_hr_cannon", "leg_hr_hoof"],
+        },
+        "gaits": {
+            "about": "Three signature Warthog gaits: sturdy amble walk, diagonal antenna-tail trot, and explosive antenna-tail flee sprint.",
+            "order": ["walk", "trot", "run_flee"],
+            "walk":     {"min": 0.4, "max": 1.8},
+            "trot":     {"from": 28.0, "min": 0.6, "max": 1.8},
+            "run_flee": {"from": 56.0, "min": 0.5, "max": 2.0},
+        },
+        "postures": {
+            "standing": {
+                "hold": "idle",
+            },
+            "kneeling": {
+                "hold": "kneel_graze",
+                "down": "kneel_down",
+                "up": ["kneel_up"],
+            },
+            "wallowing": {
+                "hold": "wallow_roll",
+                "down": "wallow_down",
+                "up": ["wallow_up"],
+            },
+            "lying": {
+                "hold": "rest",
+                "down": "rest_down",
+                "up": ["rest_up"],
+            },
+        },
+        "bones": bone_map,
+        "checks": {
+            "about": "Offline checks for tools/clip_check.py (canonical adult scale 1.0: 1 px = 0.0625 blocks).",
+            "px": 0.0625,
+            "blend": 5,
+            "feet_parts": ["hoof"],
+            "feet_free": [
+                "walk", "trot", "run_flee",
+                "kneel_down", "kneel_graze", "kneel_up",
+                "wallow_down", "wallow_roll", "wallow_up",
+                "drink", "rest_down", "rest", "rest_up",
+                "tusk_gore", "threat_charge", "death", "death_down",
+                "step_up_1000", "step_down_1000", "step_up_fast_1000", "step_down_fast_1000",
+            ],
+            "tuck_ok": [
+                "kneel_down", "kneel_graze", "kneel_up",
+                "wallow_down", "wallow_roll", "wallow_up",
+                "rest_down", "rest", "rest_up", "death", "death_down",
+                "step_up_1000", "step_down_1000", "step_up_fast_1000", "step_down_fast_1000",
+            ],
+            "feet_up_ok": {
+                "kneel_down": ["l1", "r1"],
+                "kneel_graze": ["l1", "r1"],
+                "kneel_up": ["l1", "r1"],
+                "wallow_down": "*",
+                "wallow_roll": "*",
+                "wallow_up": "*",
+                "rest_down": "*",
+                "rest": "*",
+                "rest_up": "*",
+                "death": "*",
+                "death_down": "*",
+                "threat_charge": ["l1"],
+            },
+            "body_bones": ["hips", "waist", "chest"],
+            "walks": meta["walks"],
+            "switches": switches,
+        },
+        "verify": {
+            "models": ["warthog_sow", "warthog_piglet"],
+        },
+    }
+
+
+def export_game():
+    """Export full game-ready Warthog package: 3 geos, 6 Dry/Mud PNGs, 26 clips + carcass, body_plan & block_moves."""
+    import json
+    import mod_paths
+    import warthog_anims
+
+    files = {}
+    summary = []
+    boar_raw = None
+    for vname, stem, bounds in (
+        ("boar",   "warthog",        (2.4, 1.6, [0.0, 0.7, 0.0])),
+        ("sow",    "warthog_sow",    (2.2, 1.5, [0.0, 0.65, 0.0])),
+        ("piglet", "warthog_piglet", (1.4, 1.0, [0.0, 0.4, 0.0])),
+    ):
+        raw = build_bones(vname)
+        if vname == "boar":
+            boar_raw = raw
+        clashes = face_clashes(raw)
+        assert len(clashes) == 0, f"Face clashes on {vname}: {clashes[:5]}"
+        painted_dry, rows_dry, tw, th = paint_faces(
+            raw, TEXELS, make_stage3_painter(vname, "dry"), world_coords=True
+        )
+        _, rows_mud, tw_m, th_m = paint_faces(
+            raw, TEXELS, make_stage3_painter(vname, "mud"), world_coords=True
+        )
+        assert (tw, th) == (tw_m, th_m)
+        files[f"geo/entity/{stem}.geo.json"] = geo(f"geometry.{stem}", painted_dry, tw, th, bounds)
+        files[f"textures/entity/{stem}.png"] = png(rows_dry)
+        files[f"textures/entity/{stem}_mud.png"] = png(rows_mud)
+        summary.append(f"{stem}: {sum(len(b['cubes']) for b in raw)} boxes ({tw}x{th})")
+
+    all_clips, meta = warthog_anims.build_clips(boar_raw)
+    files["animations/entity/warthog.animation.json"] = animations(all_clips)
+    files["animations/entity/warthog_carcass.animation.json"] = animations(warthog_anims.carcass_clip(all_clips))
+    write_assets(files, mod="savanna", faces=True)
+
+    plan = build_body_plan(boar_raw, meta)
+    plan_path = mod_paths.assets("savanna") / "body_plans" / "warthog.json"
+    plan_path.write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8")
+    print("wrote", plan_path.relative_to(mod_paths.PROJECT))
+
+    move_specs = [
+        {"name": "up", "clip": lambda s: "step_up_1000", "ahead_px": meta["step_up_ahead"],
+         "starts_afloat": False, "ends_afloat": False, "goes_down": False, "end_level": 1, "wades": False},
+        {"name": "down", "clip": lambda s: "step_down_1000", "ahead_px": meta["step_down_ahead"],
+         "starts_afloat": False, "ends_afloat": False, "goes_down": True, "end_level": -1, "wades": False},
+        {"name": "up_fast", "clip": lambda s: "step_up_fast_1000", "ahead_px": meta["step_up_fast_ahead"],
+         "starts_afloat": False, "ends_afloat": False, "goes_down": False, "end_level": 1, "wades": False},
+        {"name": "down_fast", "clip": lambda s: "step_down_fast_1000", "ahead_px": meta["step_down_fast_ahead"],
+         "starts_afloat": False, "ends_afloat": False, "goes_down": True, "end_level": -1, "wades": False},
+    ]
+    write_block_moves("warthog", block_moves(all_clips, [1.0], lambda s: 16.0 / s, move_specs, lead=5, rest=2),
+                      "tools/warthog_models.py game")
+    print(f"Exported Warthog full game package: {' | '.join(summary)} | {len(all_clips)} clips + carcass + body_plan + block_moves.")
+
+
 def main():
     args = sys.argv[1:]
+    if "game" in args:
+        export_game()
+        return
     if "export" in args or "geo" in args:
         export_geo_and_textures()
         return

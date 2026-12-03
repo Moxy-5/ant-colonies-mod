@@ -1,0 +1,456 @@
+{
+ "model": "warthog",
+ "about": "African Savanna Warthog (Phacochoerus africanus) body plan (Upright Four Legs family): 1.82 L x 1.09 H x 0.61 W blocks at scale 1.0 (16 px = 1 block). Shared 38-bone rig across Adult Boar, Adult Sow, and Warthog Piglet (African Rock Python prey) with Dry Savanna & Mud Wallow Coat textures.",
+ "family": "upright_four_legs",
+ "root": "root",
+ "forebody": "chest",
+ "head": {
+  "bone": "head",
+  "jaws": [
+   "jaw"
+  ]
+ },
+ "chain": [
+  "head",
+  "neck",
+  "chest",
+  "waist",
+  "hips",
+  "tail_1",
+  "tail_2",
+  "tail_3"
+ ],
+ "legs": {
+  "l1": [
+   "leg_fl_upper",
+   "leg_fl_fore",
+   "leg_fl_cannon",
+   "leg_fl_hoof"
+  ],
+  "r1": [
+   "leg_fr_upper",
+   "leg_fr_fore",
+   "leg_fr_cannon",
+   "leg_fr_hoof"
+  ],
+  "l2": [
+   "leg_hl_thigh",
+   "leg_hl_gaskin",
+   "leg_hl_cannon",
+   "leg_hl_hoof"
+  ],
+  "r2": [
+   "leg_hr_thigh",
+   "leg_hr_gaskin",
+   "leg_hr_cannon",
+   "leg_hr_hoof"
+  ]
+ },
+ "gaits": {
+  "about": "Three signature Warthog gaits: sturdy amble walk, diagonal antenna-tail trot, and explosive antenna-tail flee sprint.",
+  "order": [
+   "walk",
+   "trot",
+   "run_flee"
+  ],
+  "walk": {
+   "min": 0.4,
+   "max": 1.8
+  },
+  "trot": {
+   "from": 28.0,
+   "min": 0.6,
+   "max": 1.8
+  },
+  "run_flee": {
+   "from": 56.0,
+   "min": 0.5,
+   "max": 2.0
+  }
+ },
+ "postures": {
+  "standing": {
+   "hold": "idle"
+  },
+  "kneeling": {
+   "hold": "kneel_graze",
+   "down": "kneel_down",
+   "up": [
+    "kneel_up"
+   ]
+  },
+  "wallowing": {
+   "hold": "wallow_roll",
+   "down": "wallow_down",
+   "up": [
+    "wallow_up"
+   ]
+  },
+  "lying": {
+   "hold": "rest",
+   "down": "rest_down",
+   "up": [
+    "rest_up"
+   ]
+  }
+ },
+ "bones": {
+  "root": "root",
+  "waist": "waist",
+  "chest": "chest",
+  "mane_back": "mane_back",
+  "neck": "neck",
+  "mane_neck": "mane_neck",
+  "head": "head",
+  "tusks": "tusks",
+  "jaw": "jaw",
+  "tongue": "tongue",
+  "ear_l": "ear_l",
+  "ear_r": "ear_r",
+  "brow_l": "brow_l",
+  "brow_r": "brow_r",
+  "lid_l": "lid_l",
+  "lid_r": "lid_r",
+  "pupil_l": "pupil_l",
+  "pupil_r": "pupil_r",
+  "leg_fl_upper": "leg_fl_upper",
+  "leg_fl_fore": "leg_fl_fore",
+  "leg_fl_cannon": "leg_fl_cannon",
+  "leg_fl_hoof": "leg_fl_hoof",
+  "leg_fr_upper": "leg_fr_upper",
+  "leg_fr_fore": "leg_fr_fore",
+  "leg_fr_cannon": "leg_fr_cannon",
+  "leg_fr_hoof": "leg_fr_hoof",
+  "hips": "hips",
+  "tail_1": "tail_1",
+  "tail_2": "tail_2",
+  "tail_3": "tail_3",
+  "leg_hl_thigh": "leg_hl_thigh",
+  "leg_hl_gaskin": "leg_hl_gaskin",
+  "leg_hl_cannon": "leg_hl_cannon",
+  "leg_hl_hoof": "leg_hl_hoof",
+  "leg_hr_thigh": "leg_hr_thigh",
+  "leg_hr_gaskin": "leg_hr_gaskin",
+  "leg_hr_cannon": "leg_hr_cannon",
+  "leg_hr_hoof": "leg_hr_hoof"
+ },
+ "checks": {
+  "about": "Offline checks for tools/clip_check.py (canonical adult scale 1.0: 1 px = 0.0625 blocks).",
+  "px": 0.0625,
+  "blend": 5,
+  "feet_parts": [
+   "hoof"
+  ],
+  "feet_free": [
+   "walk",
+   "trot",
+   "run_flee",
+   "kneel_down",
+   "kneel_graze",
+   "kneel_up",
+   "wallow_down",
+   "wallow_roll",
+   "wallow_up",
+   "drink",
+   "rest_down",
+   "rest",
+   "rest_up",
+   "tusk_gore",
+   "threat_charge",
+   "death",
+   "death_down",
+   "step_up_1000",
+   "step_down_1000",
+   "step_up_fast_1000",
+   "step_down_fast_1000"
+  ],
+  "tuck_ok": [
+   "kneel_down",
+   "kneel_graze",
+   "kneel_up",
+   "wallow_down",
+   "wallow_roll",
+   "wallow_up",
+   "rest_down",
+   "rest",
+   "rest_up",
+   "death",
+   "death_down",
+   "step_up_1000",
+   "step_down_1000",
+   "step_up_fast_1000",
+   "step_down_fast_1000"
+  ],
+  "feet_up_ok": {
+   "kneel_down": [
+    "l1",
+    "r1"
+   ],
+   "kneel_graze": [
+    "l1",
+    "r1"
+   ],
+   "kneel_up": [
+    "l1",
+    "r1"
+   ],
+   "wallow_down": "*",
+   "wallow_roll": "*",
+   "wallow_up": "*",
+   "rest_down": "*",
+   "rest": "*",
+   "rest_up": "*",
+   "death": "*",
+   "death_down": "*",
+   "threat_charge": [
+    "l1"
+   ]
+  },
+  "body_bones": [
+   "hips",
+   "waist",
+   "chest"
+  ],
+  "walks": {
+   "walk": 18.0,
+   "trot": 30.0,
+   "run_flee": 50.0
+  },
+  "switches": [
+   [
+    "idle",
+    "walk"
+   ],
+   [
+    "walk",
+    "idle"
+   ],
+   [
+    "walk",
+    "trot"
+   ],
+   [
+    "trot",
+    "walk"
+   ],
+   [
+    "trot",
+    "run_flee"
+   ],
+   [
+    "run_flee",
+    "trot"
+   ],
+   [
+    "idle",
+    "run_flee"
+   ],
+   [
+    "run_flee",
+    "idle"
+   ],
+   [
+    "idle",
+    "mood_alert"
+   ],
+   [
+    "mood_alert",
+    "idle"
+   ],
+   [
+    "mood_alert",
+    "trot"
+   ],
+   [
+    "mood_alert",
+    "run_flee"
+   ],
+   [
+    "idle",
+    "sniff_grunt"
+   ],
+   [
+    "sniff_grunt",
+    "idle"
+   ],
+   [
+    "idle",
+    "ear_flick"
+   ],
+   [
+    "ear_flick",
+    "idle"
+   ],
+   [
+    "idle",
+    "graze_stand"
+   ],
+   [
+    "graze_stand",
+    "idle"
+   ],
+   [
+    "idle",
+    "kneel_down"
+   ],
+   [
+    "kneel_down",
+    "kneel_graze"
+   ],
+   [
+    "kneel_graze",
+    "kneel_up"
+   ],
+   [
+    "kneel_up",
+    "idle"
+   ],
+   [
+    "idle",
+    "wallow_down"
+   ],
+   [
+    "wallow_down",
+    "wallow_roll"
+   ],
+   [
+    "wallow_roll",
+    "wallow_up"
+   ],
+   [
+    "wallow_up",
+    "idle"
+   ],
+   [
+    "idle",
+    "drink"
+   ],
+   [
+    "drink",
+    "idle"
+   ],
+   [
+    "drink",
+    "mood_alert"
+   ],
+   [
+    "idle",
+    "rest_down"
+   ],
+   [
+    "rest_down",
+    "rest"
+   ],
+   [
+    "rest",
+    "rest_up"
+   ],
+   [
+    "rest_up",
+    "idle"
+   ],
+   [
+    "idle",
+    "tusk_gore"
+   ],
+   [
+    "tusk_gore",
+    "idle"
+   ],
+   [
+    "idle",
+    "threat_charge"
+   ],
+   [
+    "threat_charge",
+    "idle"
+   ],
+   [
+    "threat_charge",
+    "tusk_gore"
+   ],
+   [
+    "idle",
+    "death"
+   ],
+   [
+    "rest",
+    "death_down"
+   ],
+   [
+    "rest_down",
+    "death_down"
+   ],
+   [
+    "walk",
+    "step_up_1000"
+   ],
+   [
+    "step_up_1000",
+    "walk"
+   ],
+   [
+    "idle",
+    "step_up_1000"
+   ],
+   [
+    "step_up_1000",
+    "idle"
+   ],
+   [
+    "walk",
+    "step_down_1000"
+   ],
+   [
+    "step_down_1000",
+    "walk"
+   ],
+   [
+    "idle",
+    "step_down_1000"
+   ],
+   [
+    "step_down_1000",
+    "idle"
+   ],
+   [
+    "trot",
+    "step_up_fast_1000"
+   ],
+   [
+    "step_up_fast_1000",
+    "trot"
+   ],
+   [
+    "run_flee",
+    "step_up_fast_1000"
+   ],
+   [
+    "step_up_fast_1000",
+    "run_flee"
+   ],
+   [
+    "trot",
+    "step_down_fast_1000"
+   ],
+   [
+    "step_down_fast_1000",
+    "trot"
+   ],
+   [
+    "run_flee",
+    "step_down_fast_1000"
+   ],
+   [
+    "step_down_fast_1000",
+    "run_flee"
+   ]
+  ]
+ },
+ "verify": {
+  "models": [
+   "warthog_sow",
+   "warthog_piglet"
+  ]
+ }
+}
