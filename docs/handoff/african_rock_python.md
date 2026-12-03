@@ -1,6 +1,6 @@
 # Handoff Card: African Rock Python (*Python sebae*)
 
-- **Status:** Ready for Java | Approved workshop version: `v10` | Branch: `neon/studio`
+- **Status:** Ready for Java | Approved workshop version: `v10` + Reworked Tight Saddle Constriction + `18s` `python_eat_piglet` Predation Duet | Branch: `neon/studio`
 - **Mod & ID:** `savanna` (`antcolonies:african_rock_python`) | **Family:** `legless` *(first snake & first legless-family animal)*
 
 ## Asset Paths
@@ -8,9 +8,10 @@
 - **Textures (100% solid opaque RGB, `BoneMeshTexturesTest`-compliant):**
   - **Look A (Savanna Adult / Juvenile):** `savanna/src/main/resources/assets/antcolonies/textures/entity/african_rock_python.png` (warm olive-khaki ground, espresso-chocolate dorsal saddles with luminous golden-ochre halos, iconic *Python sebae* spearhead crown + dark postocular eye mask + subocular cheek teardrop, golden-amber cat-slit eyes, Deep Crimson Vault mouth, dark plum-to-obsidian forked tongue)
   - **Look B (Ancient River Giant, `>= 10.0` blocks / `>= 1.25×`):** `savanna/src/main/resources/assets/antcolonies/textures/entity/african_rock_python_giant.png` (weathered river-moss olive-slate saddles, antique-bronze halos, pale battle-scar speckles, fiery-copper predator eyes)
-- **Animations:** `savanna/src/main/resources/assets/antcolonies/animations/entity/african_rock_python.animation.json` (`21` clips)
-- **Body plan:** `savanna/src/main/resources/assets/antcolonies/body_plans/african_rock_python.json` (registered in `body_plans/index.json`)
-- **Makers & Labs:** `tools/african_rock_python_models.py`, `tools/african_rock_python_anims.py`, `tools/motion_kit.py` (`serpenoid_slither()`), `tools/model_parts.py` (`snake_eye()`, `paint_snake_eye()`), `tools/python_eye_lab.py`, `tools/python_mouth_lab.py`
+- **Animations:** `savanna/src/main/resources/assets/antcolonies/animations/entity/african_rock_python.animation.json` (`22` clips: `21` solo + `hunt_piglet_swallow` duet)
+- **Body plan:** `savanna/src/main/resources/assets/antcolonies/body_plans/african_rock_python.json` (registered in `body_plans/index.json`; includes `duets.python_eat_piglet`)
+- **Duet table:** `savanna/src/main/resources/assets/antcolonies/duets/african_rock_python.json` (`python_eat_piglet`, `360` ticks / `18.00 s`, `consume_b: true`, `consume_tick: 300`, fp `746167c612a7f2b7`)
+- **Makers & Labs:** `tools/african_rock_python_models.py`, `tools/african_rock_python_anims.py`, `tools/python_piglet_duet.py`, `tools/motion_kit.py` (`serpenoid_slither()`), `tools/model_parts.py` (`snake_eye()`, `paint_snake_eye()`), `tools/python_eye_lab.py`, `tools/python_mouth_lab.py`
 - **Workshop History:** `references/workshop/african_rock_python/versions.html` (`v1`–`v10`, approved `v10`)
 
 ## Scale & Movement Numbers
@@ -46,10 +47,11 @@
 | `alert_turret` | `3.00` | `true` | **Threat 2 hold:** hypnotic raised center-coil turret weave + wide-gape hiss (hiss peak **tick `22–30` [`1.10–1.50 s`]**; ambient flick at `2.15 s`); rear ring rock-still |
 | `alert_turret_out` | `2.00` | `false` | **Watchful retreat:** raised defensive head stays up watching threat while tail unspools flat behind it, then lowers smoothly into `idle` |
 | `strike_lunge` | `1.25` | `false` | Ambush coil-back -> explosive forward lunge (`14.5 px` reach) + `62°` Deep Crimson Vault gape -> jaw snap! **Hit / bite event on tick `10` (`0.50 s`)** |
-| `constrict_in` | `2.20` | `false` | 2-phase ground-glued wrap into 2-tier hunting coil around prey cavity (`-2.08 px` mouth-body clearance) |
-| `constrict` | `2.60` | `true` | Looping 2-tier constriction squeeze around center prey cavity (head elevated above upper rim aiming cleanly inward with zero self-clipping) |
+| `constrict_in` | `2.20` | `false` | 2-phase ground-glued wrap into tight muscular 2-tier saddle coil (`r = 11.4 px`) |
+| `constrict` | `2.60` | `true` | Upgraded tight body-hugging 2-tier saddle constriction (`r = 11.4 -> 10.55 px`) with asymmetric exhale-cinch squeezes, inward-clamping bite grip (`26°–31°`), and braced flat anchor tail (`-1.10 px` head-body clearance) |
 | `constrict_out` | `2.20` | `false` | 2-phase ground-glued release back into `idle` |
 | `gape_yawn` | `3.20` | `false` | Post-meal / basking jaw-realignment stretch (`68°` full gape showing all 6 Deep Crimson Vault tooth rows & glottis breathing tube; peak stretch **tick `28` [`1.40 s`]**) |
+| `hunt_piglet_swallow` | `18.00` | `hold` | **Partner A of `python_eat_piglet` 6-Act predation duet** (`duets/african_rock_python.json`, partner `warthog_piglet`): ambush (`0–2.5 s`) -> bite-anchor & throw (`strike_latch` tick `55`) -> tight body-hugging saddle coil w/ 3 exhale squeezes (`constrict_tight` tick `87`, `piglet_limp` tick `155`) -> organic loose-coil release & tongue-flick snout search (`snout_find` tick `193`) -> stationary-prey 9-stroke pterygoid jaw-walk swallow w/ gravity-curved remains on lower jaw (`swallow_start` tick `209`, **`consume_tick = 300` / `15.00 s`**, `0/95` roof poke-through ticks) -> concertina S-wave push, `65°` jaw-realigning yawn (`jaw_yawn` tick `334`) & lasting `1.66×` midbody stomach bulge! |
 | `death` | `1.80` | `hold` | Brief spasm then limp side-head slump, half-open jaw, dilated pupils, and limply splayed dark forked tongue |
 
 ## Postures State Machine (`body_plans/african_rock_python.json`)
@@ -81,4 +83,5 @@ Already authored under `postures` for `ClipMap`:
 - **First `legless` family animal:** `body_plans/african_rock_python.json` has `"family": "legless"` and `"legs": {}` — `Gaits.java` / `SteadyController` can drive `slither_prowl` / `slither` / `slither_fast` directly from `gaits`. Because the body is `8.0` blocks long (up to `12.0` blocks for giants), keep yaw turning gentle when slithering (or use a small path-following/trail yaw bend on `body_1..tail_8` if terrain turns are sharp) and let the python cross shallow water smoothly via `swim` (pythons are strong floodplain/river-edge swimmers!).
 - **Two threat stances:** Trigger `alert_hiss` when startled while moving on open ground, and `alert_turret` when cornered, guarding a resting spot/nest, or approached while already coiled!
 - **Constriction gameplay idea:** Play `strike_lunge` (grab prey on tick `10`), transition into `constrict_in` -> `constrict` holding small/medium savanna prey (scrub hare, young monitor, baboon, calf/impala-sized prey) inside the open central coil cavity (the head is raised cleanly above the upper coil aiming inward with `-2.08 px` clearance), then play `gape_yawn` occasionally after feeding!
+- **Predation Duet (`python_eat_piglet`) & New `consume_b` Duet Field:** `duets/african_rock_python.json` introduces optional `"consume_b": true, "consume_tick": 300` on `python_eat_piglet` (supported cleanly by `tools/duets.py` & `tools/clip_check.py`). In `Duets.java`, when `consume_b` is `true`, **discard/remove Partner B at `consume_tick` (`300`, `15.00 s`) with no carcass drop**, while Partner A finishes the final `60` ticks (`15.00–18.00 s`) performing concertina push waves and its `65°` jaw-realigning yawn with a `1.66×` midbody stomach bulge!
 - **No mud layer yet:** Add mud mask generation if pythons are wired into `MudCoatLayer` later.
