@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday: a preview for one builder of a planned feature, clear and a little playful
-   IDEA a field-survey plate of one burrow: a live block diorama, then plan and section to scale, then the parts
-   PICTURE a 3D Minecraft diorama of the burrow, the family going in and out at each time of day
-   COLOUR dry savanna grass gold, laterite earth red-brown, the hole's black
+   IDEA a field-survey plate of one burrow: a live block diorama with every fix, the fixes one by one, plan and section to scale, the parts
+   PICTURE a 3D Minecraft diorama of the burrow cut into the savanna, the family going in and out, the tunnel fading to black
+   COLOUR dry savanna grass gold, laterite earth red-brown, the tunnel's black
    TYPE Pixelify Sans for titles and times + Rubik for text
-   LAYOUT laptop: gold title band, diorama beside the day's timetable; plan+section beside notes; the four parts. Phone: stacked */
+   LAYOUT laptop: gold title band, diorama beside the day's timetable; the fixes as cards; plan+section beside notes; the four parts. Phone: stacked */
 :root{color-scheme:light dark;--bg:light-dark(#fffbf3,#15100b);--ink:light-dark(#22170f,#f3e9da);--soft:light-dark(#6b5848,#b9a690);--gold:light-dark(#d9bf58,#3a3214);--goldink:light-dark(#22170f,#efdc92);--panel:light-dark(#f5ecd9,#231912);--line:light-dark(#e3d5ba,#3b2d22);--earth:#7a3a20;--onearth:#fbefe2}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -23,7 +23,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-
 .wrap{max-width:1240px;margin:0 auto}
 header.band{background:var(--gold);color:var(--goldink);padding-block:clamp(20px,3vw,34px)}
 h1{font:700 clamp(36px,5vw,52px)/1.05 'Pixelify Sans',system-ui,sans-serif;margin:0 0 8px;text-wrap:balance}
-header p{margin:0;max-width:64ch;font-size:17px}
+header p{margin:0;max-width:70ch;font-size:17px}
 h2{font:700 clamp(26px,3.2vw,34px)/1.1 'Pixelify Sans',system-ui,sans-serif;margin:0 0 12px;text-wrap:balance}
 p{margin:0 0 12px}
 .view{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:clamp(16px,2.4vw,32px);align-items:start}
@@ -34,6 +34,9 @@ p{margin:0 0 12px}
 .chip{position:absolute;left:12px;top:12px;background:rgba(12,8,6,.78);color:#fff;border-radius:5px;padding:6px 10px;display:flex;gap:10px;align-items:baseline;pointer-events:none}
 .chip b{font:700 22px/1 'Pixelify Sans',sans-serif;white-space:nowrap}
 .chip span{font-size:14px}
+.subs{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:2px;align-items:flex-end;pointer-events:none}
+.subs div{background:rgba(0,0,0,.66);color:#fff;font:600 15px/1.3 'Pixelify Sans',sans-serif;padding:3px 10px;transition:opacity .2s}
+.note{position:absolute;left:12px;bottom:12px;max-width:min(58%,340px);background:rgba(12,8,6,.8);color:#f3e9da;font-size:13px;line-height:1.4;border-radius:5px;padding:6px 10px;pointer-events:none}
 .labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .lab{position:absolute;left:0;top:0;width:0;height:0}
 .lab i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(12,8,6,.7)}
@@ -43,24 +46,34 @@ p{margin:0 0 12px}
 .bar input[type=range]{flex:1 1 180px;accent-color:#7a3a20;height:44px;margin:0}
 .btn,.seg button{font:500 15px Rubik,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
 .btn:hover,.seg button:hover{border-color:var(--soft)}
-.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg .lbl{font-size:15px;color:var(--soft);margin-right:2px}
 .seg button[aria-pressed=true],.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #play{width:48px;padding:0;display:grid;place-items:center}
 #play svg{width:16px;height:16px;fill:currentColor}
 .tg{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
 .tg input{width:20px;height:20px;accent-color:#7a3a20}
+.tg.strong{font-weight:600}
 .clk{font:700 18px 'Pixelify Sans',sans-serif;white-space:nowrap;min-width:4.2em}
 button:focus-visible,input:focus-visible{outline:3px solid #c98a2c;outline-offset:2px}
 .hint{color:var(--soft);font-size:14px;margin:8px 0 0}
 .day{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .day h2{margin-bottom:4px}
-.row{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:12px;width:100%;padding:12px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;font:inherit}
+.row{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:12px;width:100%;padding:11px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;font:inherit}
 button.row{cursor:pointer}
 button.row:hover{border-color:var(--soft)}
 button.row[aria-pressed=true]{background:var(--earth);color:var(--onearth);border-color:var(--earth)}
 .row .t{font:700 21px/1.15 'Pixelify Sans',sans-serif;white-space:nowrap}
 .row strong{display:block;font-weight:600;font-size:16px}
 .row span{font-size:15px;line-height:1.45}
+.fixes{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:8px}
+.fx{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.fx h3{font:700 21px/1.15 'Pixelify Sans',sans-serif;margin:0}
+.fx p{margin:0;font-size:15px;line-height:1.45}
+.fx .mc{color:var(--soft)}
+.fx b{font-weight:600}
+.fx .btn{align-self:flex-start;margin-top:auto}
+.intro{max-width:72ch}
 .plate{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:clamp(16px,3vw,40px);align-items:start}
 .fig{width:100%}
 #plate{display:block;width:100%}
@@ -79,16 +92,16 @@ button.row[aria-pressed=true]{background:var(--earth);color:var(--onearth);borde
 .four p{font-size:15px;margin:0}
 .fit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 32px;margin-top:clamp(24px,3vw,40px);padding-top:20px;border-top:1px solid rgba(251,239,226,.3)}
 .fit p{font-size:15px;margin:0}
-.fit h3,.later h3{font:700 22px 'Pixelify Sans',sans-serif;margin:0 0 4px;grid-column:1/-1}
+.fit h3{font:700 22px 'Pixelify Sans',sans-serif;margin:0 0 4px;grid-column:1/-1}
 .later{margin-top:24px;font-size:15px;color:#f1dcc8}
 @media(max-width:900px){.view,.plate{grid-template-columns:minmax(0,1fr)}.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.stage{height:min(62vh,440px)}.four,.fit{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:4.6em minmax(0,1fr)}.row .t{font-size:18px}}
+@media(max-width:600px){.stage{height:min(62vh,440px)}.four,.fit{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:4.6em minmax(0,1fr)}.row .t{font-size:18px}.note{max-width:62%}}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
 <h1>The warthog burrow</h1>
-<p>Planned for the warthog's step 2 and not built yet: a preview in blocks of how it will look. Drag the diorama to turn it, and pick a time of day to watch the family use it.</p>
+<p>Planned for the warthog's step 2 and not built yet: a preview in blocks of how it will look, now with a real tunnel and sleeping chamber and every fix from our walk-through. Pick a time of day to watch the family use it, and switch on <b>Without the fixes</b> to see what plain Minecraft would do instead.</p>
 </div></header>
 
 <main>
@@ -98,6 +111,8 @@ button.row[aria-pressed=true]{background:var(--earth);color:var(--onearth);borde
    <canvas id="c" aria-label="3D view of the planned warthog burrow"></canvas>
    <div class="labs" id="labs"></div>
    <div class="chip"><b id="clk">Day</b><span id="scn">The burrow</span></div>
+   <div class="subs" id="subs" aria-live="off"></div>
+   <div class="note" id="note" hidden></div>
    <div class="load" id="load">Loading the diorama…</div>
   </div>
   <div class="bar">
@@ -112,31 +127,45 @@ button.row[aria-pressed=true]{background:var(--earth);color:var(--onearth);borde
    <label class="tg"><input type="checkbox" id="cut"> Cut open</label>
    <label class="tg"><input type="checkbox" id="showlabs" checked> Labels</label>
   </div>
-  <p class="hint">Drag to turn, scroll or pinch to zoom. The warthogs are blocky stand-ins for Neon's sow and piglets; the heap's exact blocks are my reading of the plan's "horseshoe round the trench's top".</p>
+  <div class="bar">
+   <label class="tg strong"><input type="checkbox" id="nofix"> Without the fixes</label>
+   <label class="tg"><input type="checkbox" id="sha"> Show the shadow air</label>
+   <div class="seg" role="group" aria-label="Age of the dug earth"><span class="lbl">Dug earth:</span><button data-age="fresh" aria-pressed="true">Fresh</button><button data-age="days" aria-pressed="false">Days old</button><button data-age="weeks" aria-pressed="false">Weeks old</button></div>
+  </div>
+  <p class="hint">Drag to turn, scroll or pinch to zoom. The warthogs and the explorer are blocky stand-ins (Neon makes the real models). The captions in the corner stand for the sounds, as Minecraft's own subtitles do.</p>
  </div>
  <ol class="day" id="day">
   <li><h2>A day at the burrow</h2></li>
-  <li><button class="row" data-s="morning" aria-pressed="false"><b class="t">7:00</b><span><strong>Out after sunrise</strong>The sow's head pokes out of the dark. She looks round and sniffs, trots up the ramp, stops 4 blocks out and looks again; the piglets come out after her one by one.</span></button></li>
-  <li><button class="row" data-s="burrow" aria-pressed="true"><b class="t">Day</b><span><strong>The burrow</strong>An old aardvark hole: a 2-wide trench sloping 2 blocks down over 4, one level block, then a dark 2 by 2 hole under the turf. The dug earth heaped along its top is what you spot first. The family grazes within 40 blocks.</span></button></li>
-  <li><button class="row" data-s="dusk" aria-pressed="false"><b class="t">17:30</b><span><strong>Home at dusk</strong>The sow waits beside the top while the piglets go down head first, about a second apart. Then she turns to face out and backs down and in, tusks last. All in by 18:30.</span></button></li>
-  <li><button class="row" data-s="night" aria-pressed="false"><b class="t">Night</b><span><strong>Kept like bees in a hive</strong>Inside, nothing of them ticks and nothing gets stuck; their time still passes. Something within 8 blocks and the sow's head and shoulders come out to watch. Step into the trench in survival and she bursts out at you.</span></button></li>
-  <li><button class="row" data-s="flight" aria-pressed="false"><b class="t">Any time</b><span><strong>The flight</strong>In danger the family runs for home, tails up. The piglets dive straight in; the sow spins round at the top and reverses in at a trot. After 30 quiet seconds she peeks out.</span></button></li>
-  <li><button class="row" data-s="dig" aria-pressed="false"><b class="t">Lost</b><span><strong>Digging a new one</strong>Break into the den and they burst out at a run. With no burrow left, the sow digs a new one over a few afternoons, bite by bite from the grass end; each bite's earth is kicked out in plumes that land and build the heap. Here three afternoons pass in about 40 seconds.</span></button></li>
+  <li><button class="row" data-s="morning" aria-pressed="false"><b class="t">7:00</b><span><strong>Out after sunrise</strong>The sow gets up from the chamber's doorway and walks up the tunnel; her head comes out of the dark into the light first. She sniffs, trots out and looks round; the piglets get up, turn round and follow.</span></button></li>
+  <li><button class="row" data-s="burrow" aria-pressed="true"><b class="t">Day</b><span><strong>The burrow</strong>An old aardvark hole: a trodden trench sloping down to an arched mouth under a lip of turf, then a tunnel sloping on into the dark to a chamber 2 blocks under the grass. The bank of dug earth is what you spot first.</span></button></li>
+  <li><button class="row" data-s="dusk" aria-pressed="false"><b class="t">17:30</b><span><strong>Home at dusk</strong>The piglets go down head first and on into the dark. The sow backs in, ducking under the lip, down to the chamber. Inside each has its place: piglets huddled at the back, the sow across the doorway facing out.</span></button></li>
+  <li><button class="row" data-s="night" aria-pressed="false"><b class="t">Night</b><span><strong>Asleep underground</strong>They sleep in their chamber as ordinary animals, piled together for warmth (cut open here). You hear snoring under your feet; come within 8 blocks and the sow walks up to the mouth and snorts a warning.</span></button></li>
+  <li><button class="row" data-s="flight" aria-pressed="false"><b class="t">Any time</b><span><strong>The flight</strong>In danger the family runs for home, tails up. The piglets dive straight in; the sow spins round at the top and reverses in at a trot, down to the doorway, facing out.</span></button></li>
+  <li><button class="row" data-s="breakin" aria-pressed="false"><b class="t">Dawn</b><span><strong>You break in</strong>Dig down into the chamber and daylight pours in on the sleeping family for a moment. Then they wake and run out of the mouth, not your hole. A broken roof can't be mended, so they'll dig a new burrow.</span></button></li>
+  <li><button class="row" data-s="trench" aria-pressed="false"><b class="t">Lost</b><span><strong>Digging the trench</strong>With no burrow left, the sow cuts a new trench bite by bite over three afternoons; each bite's earth is kicked out in plumes that land and build the bank. Here they pass in about 40 seconds.</span></button></li>
+  <li><button class="row" data-s="tunnel" aria-pressed="false"><b class="t">Then</b><span><strong>Digging the tunnel</strong>Inside she's out of sight: you hear her and dust drifts out, but nothing lands. Then she backs out with crumbs pouring off her and her snout caked in earth, and kicks a block's worth onto the bank. Three trips, then two afternoons later.</span></button></li>
  </ol>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>Every fix, and where to see it</h2>
+ <p class="intro">Each card says what plain Minecraft would do and what we do instead. <b>Show me</b> jumps the diorama to the right moment; switch on <b>Without the fixes</b> beside it to compare. Every look and number here is my pick.</p>
+ <div class="fixes" id="fixes"></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap plate">
  <div>
   <h2>To scale, block by block</h2>
-  <p>One fixed shape for every burrow, turned to one of four facings, so Neon's clips can be made to fit it exactly. About 6 by 7 blocks with its heap.</p>
-  <p>The trench floor is pairs of half-block soil ramps (a new <code>half</code> setting on the framework's ramps: low 0 to 8 pixels, high 8 to 16), two pairs down, then one level block. The den is four blocks at the end, each drawn as its quarter of the face, their tops the ground's own turf. The heap is one block of dug soil with 8 layers, so digging can raise it a little at a time.</p>
-  <p>Going in, an animal walks straight on through the face for its own length and slides into the dark; then the den block keeps it as saved data, up to 6, checking once a second whether to let them out.</p>
+  <p>One fixed shape for every burrow, turned to one of four facings, so Neon's clips can be made to fit it exactly. About 10 by 18 blocks with its bank of earth.</p>
+  <p>The trench floor is half-block soil ramps, two blocks down over four, then one level block. The floor slopes on at the same angle through the mouth, under a half-block lip of turf, and two more blocks down the tunnel to a chamber 4 wide, 3 long and 2 tall, with 2 blocks of earth over it.</p>
+  <p>All of it, about 53 blocks of earth, ends up on the bank: 12 from the trench, 17 from the tunnel, 24 from the chamber.</p>
   <ul class="key">
    <li><b style="background:#bfb755"></b>Savanna grass</li>
-   <li><b style="background:#6c4b33"></b>Spoil heap, a block high</li>
-   <li><b style="background:#a98060"></b>Spoil heap, half a block high (in the section, the lighter shape behind the trench)</li>
-   <li><b style="background:linear-gradient(90deg,#c19a70,#7a5538)"></b>Half-block ramps, lighter where higher, then the level block</li>
-   <li><b style="background:#0c0806"></b>The den face (black line) and the den block under the turf (dashed)</li>
+   <li><b style="background:linear-gradient(90deg,#b89470,#8a6142,#6c4b33)"></b>The bank of dug earth: thin at its edges, a block high beside the trench</li>
+   <li><b style="background:linear-gradient(90deg,#c19a70,#7a5538)"></b>Trodden half-block ramps, lighter where higher</li>
+   <li><b style="background:linear-gradient(90deg,rgba(12,8,6,.25),#0c0806)"></b>Tunnel and chamber: dashed in the plan (under the turf), fading to black in the section</li>
+   <li><b style="background:#7a4630"></b>Soil lining, where the burrow would meet stone</li>
+   <li><b style="background:#8b8b8b"></b>Stone</li>
   </ul>
  </div>
  <div class="fig" id="figwrap"><svg id="plate" role="img" aria-label="Plan from above and section through the middle of the burrow, to scale"></svg></div>
@@ -145,255 +174,445 @@ button.row[aria-pressed=true]{background:var(--earth);color:var(--onearth);borde
 <section class="band parts"><div class="wrap">
  <h2>Built in four parts</h2>
  <div class="four">
-  <div><span class="l">A</span><strong>The burrow itself</strong><p>The half ramps, the den block and its face, burrows laid with new land at each family's site, and a command that digs one where you stand.</p></div>
-  <div><span class="l">B</span><strong>In and out</strong><p>Dusk in and morning out, the time inside passing, a chunk saved while one is on its way in. Neon makes the clips to fit the shape.</p></div>
-  <div><span class="l">C</span><strong>The flight and the night</strong><p>Diving in, the spin, waiting and peeking, the night watch at the mouth and the sow's charge in the trench.</p></div>
-  <div><span class="l">D</span><strong>A lost burrow</strong><p>Breaking in, sleeping out, and digging a new one over a few afternoons.</p></div>
+  <div><span class="l">A</span><strong>The burrow itself</strong><p>The trodden ramps, the turf lip with its arch and roots, the tunnel and chamber, the shadow air, the dug-earth block that ages, the soil lining; burrows laid with new land where the soil is deep and the roof firm; a command that digs one where you stand.</p></div>
+  <div><span class="l">B</span><strong>In and out</strong><p>Dusk in and morning out on fixed lines, each to its own place in the chamber; asleep there as ordinary animals, no pushing; each body part lit where it is. Neon makes the clips to fit the shape.</p></div>
+  <div><span class="l">C</span><strong>The flight and the night</strong><p>Diving in, the spin, waiting and peeking, the night watch at the mouth with its warning snort, the snoring, the sow's charge in the trench.</p></div>
+  <div><span class="l">D</span><strong>A lost burrow</strong><p>Breaking in, sleeping out, and digging a new trench and tunnel over a few afternoons: the plumes, the trips out with the earth, the bank growing.</p></div>
  </div>
  <div class="fit">
   <h3>How it fits the rest</h3>
   <p>One burrow for each family or lone boar, about one to a square 121 blocks across: about 10 round you at a time.</p>
   <p>A family grazes at most 40 blocks from home and runs for it at about 6 blocks a second; a sprinting player does 5.6.</p>
-  <p>Out from 7:00 to 17:30. At night every warthog near you is inside and costs the server nothing.</p>
-  <p>Burrows keep 16 blocks from where termite mounds will stand, and off the floodplain's lowest ground.</p>
+  <p>Out from 7:00 to 17:30. At night they sleep in their chambers as ordinary animals, no dearer than sleeping in the open is today, and only near you.</p>
+  <p>Burrows keep 16 blocks from where termite mounds will stand, off the floodplain's lowest ground, and only where the soil is deep enough and the roof won't fall in.</p>
  </div>
- <p class="later">Later, if you want them: burrows in dead termite mounds, several burrows a family, a grass-lined nursery, and the python going down a hole at night for a piglet.</p>
+ <p class="later">Later, if you want them: burrows in dead termite mounds, several burrows a family, a grass-lined nursery in the chamber, the python going down a tunnel at night for a piglet, and lions digging a family out.</p>
 </div></section>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let seed=20261203;const R=()=>(seed=seed*16807%2147483647)/2147483647;
 const pk=a=>a[Math.floor(R()*a.length)];
+const hh=a=>{const x=Math.sin(a*12.9898)*43758.5453;return x-Math.floor(x)};
+const K=(x,y,z)=>x+','+y+','+z;
 
-/* ---------- the burrow's shape (shared by the 3D view and the drawing) ---------- */
-const SP={};// spoil heights by "x,z": the trench is x 0..1, z 0..4; the den face at z=5
-[[-1,-2,.5],[-2,-1,.5],[-1,-1,1],[-2,0,.5],[-1,0,1],[-2,1,.5],[-1,1,1],[-2,2,.5],[-1,2,.5],[-1,3,.5]].forEach(([x,z,h])=>{SP[x+','+z]=h;SP[(1-x)+','+z]=h});
-const rampTop=z=>z<=0?0:z>=4?-2:-Math.floor(z*8)/16;// 1-pixel steps, 8 to a block
-const TRENCH=[];for(let z=0;z<=4;z++)for(const x of [0,1])TRENCH.push([x,z]);// the bites in order: grass end first, left then right
-const FULL={dug:new Set(TRENCH.map(c=>c[0]+','+c[1])),heap:Object.fromEntries(Object.keys(SP).map(k=>[k,SP[k]*8])),den:true,sig:'full'};
-let ST=FULL;// what is dug and heaped now (only the digging scene changes it)
-function floorAt(x,z){const cx=Math.floor(x),cz=Math.floor(z);
- if(cx>=0&&cx<=1&&z>=0){if(cz>=5)return ST.den?-2:0;return ST.dug.has(cx+','+cz)?(z<4?-z/2:-2):0}
- return (ST.heap[cx+','+cz]||0)/8}
+/* ---------- the burrow's shape (shared by the 3D view and the drawing) ----------
+   x across (the trench is x 0..1), z along it (the grass end at z 0, into the ground toward +z), y up (the grass's top at 0) */
+const rampTop=z=>z<=0?0:z>=4?-2:-Math.floor(z*8)/16;// the trench: half-block ramps, 1-pixel steps, 8 to a block
+const tunTop=z=>z<=5?-2:z>=9?-4:-2-Math.floor((z-5)*8)/16;// the tunnel's floor: the same slope, two more blocks down
+function profile(x,z){const cx=Math.floor(x);
+ if(cx>=0&&cx<=1&&z>=0&&z<5)return rampTop(z);
+ if(cx>=0&&cx<=1&&z>=5&&z<9)return tunTop(z);
+ if(cx>=-1&&cx<=2&&z>=9&&z<12)return -4;
+ return 0}
+const TRENCH=[];for(let z=0;z<=4;z++)for(const x of [0,1])TRENCH.push([x,z]);// the trench's bites in order: grass end first, left then right
+// the tunnel's and chamber's pieces in digging order: from the mouth in, each a layer at a time top down, left then right
+const PIECES=[];
+[[5,[[-1,'lip',.5],[-2,'air',1],[-3,'rH',.25]]],[6,[[-2,'air',1],[-3,'rL',.75]]],[7,[[-2,'air',1],[-3,'air',1],[-4,'rH',.25]]],[8,[[-2,'air',1],[-3,'air',1],[-4,'rL',.75]]]]
+ .forEach(([z,lv])=>lv.forEach(([y,kind,vol])=>{for(const x of [0,1])PIECES.push({x,y,z,kind,vol,key:K(x,y,z)})}));
+for(let z=9;z<=11;z++)for(const y of [-3,-4])for(let x=-1;x<=2;x++)PIECES.push({x,y,z,kind:'air',vol:1,key:K(x,y,z)});
+const BURSET=new Set(PIECES.map(p=>p.key));
+const KICKS=PIECES.map(p=>Math.round(p.vol*4));// a kick is a quarter block, 2 of the dug-earth block's 8 layers
+const PER_SIDE=48+KICKS.reduce((a,b)=>a+b,0);// layers each side of the bank holds: the trench's 48 plumes and the tunnel's kicks, half a side
+// the bank's final heights in layers (fresh), the left side drawn and mirrored to the right
+const CAPS=(()=>{const L={},put=(x,z,v)=>{L[x+','+z]=v};
+ for(let z=-1;z<=5;z++){put(-2,z,8);put(-1,z,8);put(-3,z,4)}
+ put(-2,-2,6);put(-1,-2,6);put(-3,-2,2);put(-2,-3,2);put(-1,-3,2);
+ put(0,6,6);put(-1,6,6);put(-2,6,6);put(-3,6,4);put(0,7,4);put(-1,7,4);put(-2,7,4);put(-3,7,2);put(0,8,2);put(-1,8,2);
+ let left=PER_SIDE-Object.values(L).reduce((a,b)=>a+b,0);
+ for(const [x,z] of [[-4,0],[-4,2],[-4,4],[-4,-1],[-4,3],[-4,1],[-4,5],[-3,-3],[-2,-4],[-4,6],[-1,-4],[-3,8],[-2,8]]){if(left<=0)break;put(x,z,2);left-=2}
+ const C={};for(const k in L){const [x,z]=k.split(',').map(Number);C[k]=L[k];C[(1-x)+','+z]=L[k]}return C})();
+const HK=Object.keys(CAPS),sideOf=k=>+k.split(',')[0]<=0?0:1;
+// where every plume lands, worked out once: each goes where the bank is furthest below its final height, nearest first
+const SIM=(()=>{const cur={};HK.forEach(k=>cur[k]=0);
+ const pick=(side,fx,fz)=>{let best=null;for(const k of HK){if(sideOf(k)!==side||cur[k]+2>CAPS[k])continue;const [hx,hz]=k.split(',').map(Number),sc=cur[k]/CAPS[k]*10+Math.hypot(hx+.5-fx,hz+.5-fz);if(!best||sc<best.sc)best={k,sc,hx,hz}}return best};
+ const mk=(side,fx,fz)=>{const b=pick(side,fx,fz)||pick(1-side,fx,fz);cur[b.k]+=2;return{k:b.k,to:[b.hx+.5,b.hz+.5],top:cur[b.k]/8}};
+ const per=[2,6,10,14,16],acc=[0,0],done=[0,0];
+ const tb=TRENCH.map(([x,z])=>{acc[x]+=per[z];const want=Math.round(acc[x]/48*24),n=want-done[x];done[x]=want;const o=[];for(let j=0;j<n;j++)o.push(mk(x,x+.5,z+.5));return o});
+ let alt=0;const tp=PIECES.map((p,i)=>{const o=[];for(let j=0;j<KICKS[i];j++)o.push(mk((alt++)%2,1,-1.16));return o});
+ return{tb,tp}})();
 
 /* ---------- the drawing: plan and section ---------- */
 const plate=$('#plate'),figwrap=$('#figwrap');
 function drawPlate(){
  const W=figwrap.clientWidth;if(!W)return;
- const Za=-4,Zb=7,b=Math.min((W-4)/(Zb-Za),52),ox=(W-(Zb-Za)*b)/2,X=z=>ox+(z-Za)*b,small=b<36;
- const pTop=24,PY=x=>pTop+(x+3)*b,pBot=PY(5),sTop=pBot+46,SY=y=>sTop+(1.5-y)*b,sBot=SY(-3.2),H=sBot+44;
- const c={grass:'#bfb755',coarse:'#6c4b33',loose:'#a98060',hi:'#c19a70',lo:'#7a5538',den:'#0c0806',cut:'#8a5636',far:'#c9a57e'};
+ const Za=-5,Zb=13,b=Math.min((W-4)/(Zb-Za),40),ox=(W-(Zb-Za)*b)/2,X=z=>ox+(z-Za)*b,small=b<30;
+ const XR0=-5,XR1=6,pTop=24,PY=x=>pTop+(x-XR0)*b,pBot=PY(XR1+1);
+ const sTop=pBot+50,SY=y=>sTop+(1.4-y)*b,yBot=-6.6,sBot=SY(yBot),H=sBot+48;
+ const c={grass:'#bfb755',hi:'#c19a70',lo:'#7a5538',h8:'#6c4b33',h5:'#8a6142',h2:'#b89470',cut:'#8a5636',far:'#c9a57e',stone:'#8b8b8b',deep:'#7a4630'};
  const pts=a=>a.map(([z,y])=>X(z).toFixed(1)+','+SY(y).toFixed(1)).join(' ');
- let s=`<defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="${c.hi}"/><stop offset="1" stop-color="${c.lo}"/></linearGradient><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#22170f"/></marker></defs>`;
+ const stair=(z0,f)=>{const o=[];for(let i=0;i<32;i++){const za=z0+i/8,y=f(za+.01);o.push([za,y],[za+.125,y])}return o};
+ const inside=[...stair(5,tunTop),[9,-4],[12,-4],[12,-2],[9,-2],[9,-1],[6,-1],[6,-.5],[5,-.5]];
+ const earth=[[Za,0],[0,0],...stair(0,rampTop),[4,-2],[5,-2],...inside,[5,0],[Zb,0],[Zb,yBot],[Za,yBot]];
+ let s=`<defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="${c.hi}"/><stop offset="1" stop-color="${c.lo}"/></linearGradient>
+  <linearGradient id="shd" gradientUnits="userSpaceOnUse" x1="${X(5)}" x2="${X(9.2)}" y1="0" y2="0"><stop offset="0" stop-color="#0c0806" stop-opacity=".2"/><stop offset="1" stop-color="#0c0806" stop-opacity=".97"/></linearGradient>
+  <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#22170f"/></marker>
+  <clipPath id="ec"><polygon points="${pts(earth)}"/></clipPath></defs>`;
+ // plan
  s+=`<text x="${ox}" y="${pTop-8}" class="cap">Plan, from above</text>`;
- for(let x=-3;x<=4;x++)for(let z=Za;z<Zb;z++){if(x>=0&&x<=1&&z>=0&&z<5)continue;const h=SP[x+','+z]||0;s+=`<rect x="${X(z)}" y="${PY(x)}" width="${b+.6}" height="${b+.6}" fill="${h===1?c.coarse:h?c.loose:c.grass}"/>`}
+ for(let x=XR0;x<=XR1;x++)for(let z=Za;z<Zb;z++){if(x>=0&&x<=1&&z>=0&&z<5)continue;const v=CAPS[x+','+z]||0;s+=`<rect x="${X(z)}" y="${PY(x)}" width="${b+.6}" height="${b+.6}" fill="${v>=7?c.h8:v>=4?c.h5:v>0?c.h2:c.grass}"/>`}
  s+=`<rect x="${X(0)}" y="${PY(0)}" width="${4*b}" height="${2*b}" fill="url(#rg)"/><rect x="${X(4)}" y="${PY(0)}" width="${b}" height="${2*b}" fill="${c.lo}"/>`;
- for(let z=Za;z<=Zb;z++)s+=`<line class="g" x1="${X(z)}" y1="${PY(-3)}" x2="${X(z)}" y2="${pBot}"/>`;
- for(let x=-3;x<=5;x++)s+=`<line class="g" x1="${X(Za)}" y1="${PY(x)}" x2="${X(Zb)}" y2="${PY(x)}"/>`;
- s+=`<rect x="${X(5)+2}" y="${PY(0)+2}" width="${b-4}" height="${2*b-4}" fill="none" stroke="#120c08" stroke-width="2" stroke-dasharray="5 4"/><line x1="${X(5)}" y1="${PY(0)}" x2="${X(5)}" y2="${PY(2)}" stroke="${c.den}" stroke-width="${Math.max(4,b*.14)}"/>`;
- if(!small)s+=`<text x="${X(5.5)}" y="${PY(1)+5}" class="dk" text-anchor="middle">den</text>`;
- s+=`<path d="M${X(-3.8)} ${PY(1)}H${X(-.3)}" stroke="#22170f" stroke-width="2.5" fill="none" marker-end="url(#ar)"/><text x="${X(-3.8)}" y="${PY(1)-8}" class="dk">way in</text>`;
+ for(let z=Za;z<=Zb;z++)s+=`<line class="g" x1="${X(z)}" y1="${PY(XR0)}" x2="${X(z)}" y2="${pBot}"/>`;
+ for(let x=XR0;x<=XR1+1;x++)s+=`<line class="g" x1="${X(Za)}" y1="${PY(x)}" x2="${X(Zb)}" y2="${PY(x)}"/>`;
+ s+=`<path d="M${X(5)} ${PY(0)}H${X(9)}V${PY(-1)}H${X(12)}V${PY(3)}H${X(9)}V${PY(2)}H${X(5)}Z" fill="rgba(12,8,6,.18)" stroke="#120c08" stroke-width="2" stroke-dasharray="5 4"/>`;
+ s+=`<line x1="${X(5)}" y1="${PY(0)}" x2="${X(5)}" y2="${PY(2)}" stroke="#0c0806" stroke-width="${Math.max(4,b*.14)}"/>`;
+ s+=`<path d="M${X(-4.8)} ${PY(1)}H${X(-.3)}" stroke="#22170f" stroke-width="2.5" fill="none" marker-end="url(#ar)"/><text x="${X(-4.8)}" y="${PY(1)-8}" class="dk">way in</text>`;
+ if(!small)s+=`<text x="${X(10.5)}" y="${PY(1)+5}" class="dk" text-anchor="middle">chamber</text><text x="${X(7)}" y="${PY(1)+5}" class="dk" text-anchor="middle">tunnel</text>`;
  // section
- s+=`<text x="${ox}" y="${sTop-8}" class="cap">Section, down the middle of the trench</text>`;
- s+=`<path d="M${X(-2)} ${SY(0)}V${SY(.5)}H${X(-1)}V${SY(1)}H${X(2)}V${SY(.5)}H${X(4)}V${SY(0)}Z" fill="${c.loose}" opacity=".8"/>`;
- const steps=[[Za,0],[0,0]];for(let i=0;i<32;i++){const z0=i/8,y=rampTop(z0+.01);steps.push([z0,y],[z0+.125,y])}
- steps.push([4,-2],[5,-2],[5,0],[Zb,0],[Zb,-3.2],[Za,-3.2]);
- s+=`<polygon points="${pts([[0,0],[4,-2],[5,-2],[5,0]])}" fill="${c.far}"/><polygon points="${pts(steps)}" fill="${c.cut}"/>`;
- s+=`<rect x="${X(5)}" y="${SY(0)}" width="${b}" height="${2*b}" fill="${c.den}"/>`;
+ s+=`<text x="${ox}" y="${sTop-8}" class="cap">Section, down the middle of the trench and tunnel</text>`;
+ const bank=x=>{const a=[[Za,0]];for(let z=Za;z<Zb;z++){const h=(CAPS[x+','+z]||0)/8;a.push([z,h],[z+1,h])}a.push([Zb,0]);return a};
+ s+=`<rect x="${X(Za)}" y="${SY(1.4)}" width="${(Zb-Za)*b}" height="${sBot-SY(1.4)}" fill="#cfe3ee"/>`;
+ s+=`<polygon points="${pts(bank(-1))}" fill="${c.far}" opacity=".85"/><polygon points="${pts(bank(0))}" fill="${c.h5}"/>`;
+ s+=`<polygon points="${pts(earth)}" fill="${c.cut}"/>`;
+ const near=(x,y,z)=>{for(let a=-1;a<=1;a++)for(let e=-1;e<=1;e++)for(let f=-1;f<=1;f++)if(BURSET.has(K(x+a,y+e,z+f)))return true;return false};
+ let g='';for(let z=Za;z<Zb;z++)for(let y=-4;y>=-7;y--)g+=`<rect x="${X(z)}" y="${SY(y+1)}" width="${b+.6}" height="${b+.6}" fill="${near(0,y,z)?c.deep:c.stone}"/>`;
+ s+=`<g clip-path="url(#ec)">${g}</g>`;
  s+=`<path d="M${X(Za)} ${SY(0)+b*.07}H${X(0)}M${X(5)} ${SY(0)+b*.07}H${X(Zb)}" stroke="${c.grass}" stroke-width="${b*.14}"/>`;
- for(let z=Za;z<=Zb;z++)s+=`<line class="g" x1="${X(z)}" y1="${SY(1.5)}" x2="${X(z)}" y2="${sBot}"/>`;
- for(let y=1;y>=-3;y--)s+=`<line class="g" x1="${X(Za)}" y1="${SY(y)}" x2="${X(Zb)}" y2="${SY(y)}"/>`;
- // a boar backing in, to scale (2.5 long, 1.4 tall)
+ s+=`<polygon points="${pts([[5,-2],...inside])}" fill="url(#shd)"/>`;
+ for(let z=Za;z<=Zb;z++)s+=`<line class="g" x1="${X(z)}" y1="${SY(1.4)}" x2="${X(z)}" y2="${sBot}"/>`;
+ for(let y=1;y>=-6;y--)s+=`<line class="g" x1="${X(Za)}" y1="${SY(y)}" x2="${X(Zb)}" y2="${SY(y)}"/>`;
+ // a boar backing in, to scale (2.5 long, 1.4 tall), and the sow lying in the chamber's doorway
  const k=1.07*b,B='#4e3021',r=(x0,x1,y0,y1,f)=>`<rect x="${(-x1*k).toFixed(1)}" y="${(-y1*k).toFixed(1)}" width="${((x1-x0)*k).toFixed(1)}" height="${((y1-y0)*k).toFixed(1)}" fill="${f||B}"/>`;
- let g=r(-.66,-.5,0,.6)+r(.37,.53,0,.6)+r(-.83,.13,.5,1.1)+r(-.06,.7,.5,1.22)+r(.66,1.22,.58,1.1)+r(1.2,1.52,.53,.83)+r(1.26,1.35,.62,.86,'#efe4c4');
- for(let i=0;i<8;i++){const x=.6-i*.12,top=(x>-.04?1.22:1.1)+.12+(i*37%5)*.02;g+=r(x-.04,x+.04,top-.2,top,'#3d2518')}
- g+=`<path d="M${.83*k} ${-1.02*k}L${1.02*k} ${-.6*k}" stroke="${B}" stroke-width="${.06*k}"/>`;
- s+=`<g transform="translate(${X(3)} ${SY(-1.5)}) rotate(${(Math.atan(.5)*180/Math.PI).toFixed(2)})">${g}</g>`;
- s+=`<text x="${X(small?1.2:.2)}" y="${SY(1.2)}">${small?'boar 2.5 × 1.4':'a boar backing in: 2.5 long, 1.4 tall'}</text>`;
- s+=`<text x="${X(5.5)}" y="${SY(-.75)}" class="on" text-anchor="middle">${small?'':'den'}</text><text x="${X(5.5)}" y="${SY(-1.35)}" class="on" text-anchor="middle">${small?'2':'2 tall'}</text>`;
- s+=`<text x="${X(1.6)}" y="${SY(-2.2)}" class="on" text-anchor="middle">27°</text>`;
+ let bo=r(-.66,-.5,0,.6)+r(.37,.53,0,.6)+r(-.83,.13,.5,1.1)+r(-.06,.7,.5,1.22)+r(.66,1.22,.58,1.1)+r(1.2,1.52,.53,.83)+r(1.26,1.35,.62,.86,'#efe4c4');
+ for(let i=0;i<8;i++){const x=.6-i*.12,top=(x>-.04?1.22:1.1)+.12+(i*37%5)*.02;bo+=r(x-.04,x+.04,top-.2,top,'#3d2518')}
+ s+=`<g transform="translate(${X(3)} ${SY(-1.5)}) rotate(${(Math.atan(.5)*180/Math.PI).toFixed(2)})">${bo}</g>`;
+ s+=`<path d="M${X(9.05)} ${SY(-3.45)}H${X(9.55)}V${SY(-3.3)}H${X(10.95)}V${SY(-4)}H${X(8.95)}V${SY(-3.8)}Z" fill="#3a2418"/>`;
+ s+=`<text x="${X(small?1.2:.2)}" y="${SY(1.4)+16}" class="dk">${small?'boar 2.5 × 1.4':'a boar backing in: 2.5 long, 1.4 tall'}</text>`;
+ s+=`<text x="${X(1.6)}" y="${SY(-2.25)}" class="on" text-anchor="middle">27°</text>`;
  s+=`<text x="${X(-.3)}" y="${SY(-1)+5}" class="on" text-anchor="end">${small?'2':'2 down'}</text><line x1="${X(-.15)}" y1="${SY(0)}" x2="${X(-.15)}" y2="${SY(-2)}" stroke="#fff" stroke-width="1.5"/>`;
+ if(!small)s+=`<text x="${X(5.5)}" y="${SY(.6)}" class="dk" text-anchor="middle">lip</text><text x="${X(7.2)}" y="${SY(-2.1)}" class="on" text-anchor="middle">shadow air</text><text x="${X(10.5)}" y="${SY(-2.7)}" class="on" text-anchor="middle">chamber</text><text x="${X(10.5)}" y="${SY(-4.5)+5}" class="on" text-anchor="middle">soil lining</text><text x="${X(-2.5)}" y="${SY(-5.45)}" class="dk" text-anchor="middle">stone</text>`;
  const dim=(z0,z1,t)=>{const y=sBot+16;return `<path d="M${X(z0)} ${y-5}v10M${X(z1)} ${y-5}v10M${X(z0)} ${y}H${X(z1)}" stroke="currentColor" stroke-width="1.2" fill="none"/><text x="${(X(z0)+X(z1))/2}" y="${y+20}" text-anchor="middle">${t}</text>`};
- s+=`<g style="color:var(--ink)">${dim(0,4,small?'4 ramp':'4 blocks of half-block ramps')}${dim(4,5,small?'1':'1 level')}</g>`;
+ s+=`<g style="color:var(--ink)">${dim(0,4,small?'trench':'4 of trench')}${dim(4,5,'1')}${dim(5,9,small?'tunnel':'4 of tunnel')}${dim(9,12,small?'room':'3 of chamber')}</g>`;
  plate.setAttribute('height',H);plate.setAttribute('viewBox',`0 0 ${W} ${H}`);plate.innerHTML=s;
 }
 const roPlate=new ResizeObserver(drawPlate);roPlate.observe(figwrap);
 
+/* ---------- the fixes, one by one ---------- */
+const FIXES=[
+ {h:'The dirt pile',mc:'A ring of plain dirt blocks on the grass looks like another player built it.',fix:'Its own block of loose, freshly turned earth with clods and pebbles, sloping off in thin layers. It ages: dark and fresh, then dry and cracked, then lower and grassed over (try the Dug earth buttons).',go:{s:'burrow',v:'three'}},
+ {h:'Floating grass',mc:'Minecraft draws a tuft at the bottom of its block space, so one growing on a half-block slope or a thin layer floats in the air.',fix:'No grass grows on the slopes or the dug earth, and digging clears it. Switch on Without the fixes to see the floating tufts.',go:{s:'burrow',v:'hole'}},
+ {h:'The trench floor',mc:'Plain dirt, the same as everything else.',fix:'Trodden, packed earth, paler and smoother than the loose bank: the family walks it twice a day.',go:{s:'burrow',v:'hole'}},
+ {h:'The hole',mc:'A square 2 by 2 opening looks like a mineshaft. And 2 blocks down, the grass would be its only roof.',fix:'An arch with rounded top corners under a ragged lip of turf, roots dangling from it, the floor sloping on down through the mouth so there is earth above. The grown-ups duck their heads going under.',go:{s:'dusk',v:'hole',t:17.2}},
+ {h:'The dark',mc:'Daylight spills round corners and fades one level a block, so the tunnel looks like a lit cave and you see them walk down a bright passage.',fix:'Shadow air: an invisible block filling the tunnel that soaks up 2 more light levels a block, so it is black 4 blocks in. Monsters can\'t spawn in it and other animals\' route planning treats it as a wall. You can still crawl in.',go:{s:'burrow',v:'hole',sha:true}},
+ {h:'Lit part by part',mc:'A whole animal is lit by the light at one point on it, so a sow half out of the hole snaps from bright to dark.',fix:'Our own animal drawer lights each body part by the light where that part is, so she comes out of the dark head first. A light lookup per part, near you only; I\'d measure the cost.',go:{s:'morning',v:'hole'}},
+ {h:'The huddle',mc:'Animals shove each other, so five in a small chamber jostle and slide about all night.',fix:'Inside nobody pushes and each has its own place: the piglets pressed together at the back, the sow across the doorway facing out with her tusks to the tunnel.',go:{s:'night'}},
+ {h:'Underground catches',mc:'Savanna dirt is 3 to 5 blocks deep, so the chamber would have stone walls; sand or gravel above would fall in; termite tunnels could cut through.',fix:'The burrow is lined with soil where it meets stone (cut it open to see), goes only where the roof is firm, and termites can\'t dig its walls.',go:{s:'burrow',v:'side',cut:true}},
+ {h:'At night',mc:'A dark warthog peeking out of a dark hole is close to invisible; you\'d never notice the night watch.',fix:'Sound does the work: snoring under your feet, a sharp warning snort when she comes up to watch you, a squeal when she charges.',go:{s:'night'}},
+ {h:'Earth out of nowhere',mc:'If the bank grew while she dug out of sight, the earth would seem to come up through the ground.',fix:'While she is inside you only hear her and see dust drift out. Then she backs out with crumbs pouring off her, her snout and front legs caked in earth, and kicks a block\'s worth onto the bank.',go:{s:'tunnel'}},
+ {h:'Breaking in',mc:'Nothing special: the family would just wander out of your hole.',fix:'Dig into the chamber and light floods in on the sleeping family for a moment; they wake and run out of their own mouth. A broken roof can\'t be mended, so they dig a new burrow.',go:{s:'breakin'}}];
+$('#fixes').innerHTML=FIXES.map((f,i)=>`<div class="fx"><h3>${f.h}</h3><p class="mc"><b>Minecraft alone:</b> ${f.mc}</p><p><b>The fix:</b> ${f.fix}</p><button class="btn" data-fix="${i}">Show me</button></div>`).join('');
+
 /* ---------- the 3D diorama ---------- */
-if(!window.THREE){$('#load').textContent='The 3D view could not load here. The plan and section below show the same burrow.'}
-else{try{start()}catch(e){$('#load').textContent='The 3D view could not start on this device. The plan and section below show the same burrow.'}}
+if(!window.THREE){$('#load').textContent='The 3D view could not load here. The plan and section below show the same burrow.';$$('[data-fix]').forEach(b=>b.hidden=true)}
+else{try{start()}catch(e){console.error(e);$('#load').textContent='The 3D view could not start on this device. The plan and section below show the same burrow.'}}
 
 function start(){
 const stage=$('#stage'),cv=$('#c'),labsEl=$('#labs');
 const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});
-ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+ren.setPixelRatio(Math.min(devicePixelRatio||1,2));// no sun shadows: Minecraft has none, only the light levels and a soft blob under each animal
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,200);
 const hemi=new THREE.HemisphereLight(0xffffff,0x6b5a3a,.6);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffffff,1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-Object.assign(sun.shadow.camera,{left:-17,right:17,top:17,bottom:-17,near:1,far:90});sun.shadow.bias=-.0006;
-sun.target.position.set(1,-1,0);scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight(0xffffff,1);// lights only the animals, the blocks have their own shading
+sun.target.position.set(1,-1,2);scene.add(sun,sun.target);
+
+let FIX=true,AGE='fresh',SHA=false,cutOn=false;
 
 // pixel textures, 16 to a block like Minecraft's
-function tx(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=f(x,y);if(v){g.fillStyle=v;g.fillRect(x,y,1,1)}}const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t}
+function pix(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');const set=(x,y,col)=>{if(x<0||y<0||x>=w||y>=h)return;g.fillStyle=col;g.fillRect(x,y,1,1)};draw(set);const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t}
 const DIRT=['#866043','#866043','#7a573c','#946a4b','#5f4231','#a07655'],GRASS=['#bfb755','#b2aa4c','#c8c062','#a69e46','#d0c86c'];
-const inHole=(x,y)=>{if(x<4||x>27||y<4)return false;if(y<11&&((x<11&&Math.hypot(x-10.5,y-10.5)>7.5)||(x>20&&Math.hypot(x-21.5,y-10.5)>7.5)))return false;return true};
-const nearHole=(x,y)=>{for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(inHole(x+i,y+j))return true;return false};
-const T={dirt:tx(16,16,()=>pk(DIRT)),grassTop:tx(16,16,()=>pk(GRASS)),
- grassSide:tx(16,16,(x,y)=>y<2||(y<4&&R()<(y<3?.65:.3))?pk(GRASS):pk(DIRT)),
- coarse:tx(16,16,()=>R()<.2?pk(['#6f6d68','#8b8984','#55524c']):pk(['#77553b','#694a33','#8a6446','#5a3e2b'])),
- loose:tx(16,16,()=>pk(['#9e7453','#ab8261','#8d6646','#b98f6b'])),stone:tx(16,16,()=>pk(['#7f7f7f','#757575','#8b8b8b','#6a6a6a'])),
- black:tx(16,16,()=>R()<.07?'#1b130e':'#0a0705'),
- face:tx(32,32,(x,y)=>inHole(x,y)?null:(y<2||(y<4&&R()<.5))?pk(GRASS):nearHole(x,y)?pk(['#4a3324','#3e2b1f','#563b29']):pk(DIRT))};
-T.tuft=(()=>{const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');for(let n=0;n<8;n++){const x=1+Math.floor(R()*14),h=5+Math.floor(R()*10),lean=R()<.5?-1:1;g.fillStyle=pk(['#c9b45c','#b59f4a','#d8c784','#a48f45','#bfb755']);for(let i=0;i<h;i++)g.fillRect(clamp(x+(i>h*.6?lean:0),0,15),15-i,1,1)}const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t})();
-const L=(map,col)=>new THREE.MeshLambertMaterial({map,color:col||0xffffff});
-const MAT={grassTop:L(T.grassTop),grassSide:L(T.grassSide),dirt:L(T.dirt),coarse:L(T.coarse),loose:L(T.loose),stone:L(T.stone),black:L(T.black),wall:L(T.dirt,0x4a4a4a),
- face:new THREE.MeshLambertMaterial({map:T.face,alphaTest:.5}),tuft:new THREE.MeshLambertMaterial({map:T.tuft,alphaTest:.5,side:THREE.DoubleSide})};
+const fill=(set,pal,w=16,h=16)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)set(x,y,pk(pal))};
+const clods=(set,n,col,hi)=>{for(let i=0;i<n;i++){const x=Math.floor(R()*15),y=Math.floor(R()*15);set(x,y,col);set(x+1,y,col);set(x,y+1,col);set(x+1,y+1,col);set(x,y,hi)}};
+const crk=(set,n,col)=>{for(let i=0;i<n;i++){let x=Math.floor(R()*16),y=Math.floor(R()*16);const dx=R()<.5?-1:1;for(let k=0;k<7;k++){set(x,y,col);if(R()<.6)x+=dx;else y+=1}}};
+const sprinkle=(set,p,pal)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(R()<p)set(x,y,pk(pal))};
+const DRY=['#b48a62','#c09670','#a87f59','#bd9a75'];
+const T={dirt:pix(16,16,s=>fill(s,DIRT)),grassTop:pix(16,16,s=>fill(s,GRASS)),
+ grassSide:pix(16,16,s=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++)s(x,y,y<2||(y<4&&R()<(y<3?.65:.3))?pk(GRASS):pk(DIRT))}),
+ stone:pix(16,16,s=>fill(s,['#7f7f7f','#757575','#8b8b8b','#6a6a6a'])),
+ deep:pix(16,16,s=>{fill(s,['#7a4630','#6e3f2a','#844e36','#653a26']);sprinkle(s,.05,['#9b6648'])}),
+ trod:pix(16,16,s=>{fill(s,['#9c7756','#a27c5a','#96714f','#a5805d']);for(let i=0;i<4;i++){const x=Math.floor(R()*13),y=Math.floor(R()*15);s(x,y,'#76563b');s(x+2,y,'#76563b')}}),
+ spFresh:pix(16,16,s=>{fill(s,['#6a4029','#5e3823','#734630','#53321f']);clods(s,7,'#80543a','#9c6c4b');sprinkle(s,.03,['#8f887c','#77716a'])}),
+ spDry:pix(16,16,s=>{fill(s,DRY);clods(s,5,'#c9a47c','#dbbb94');crk(s,3,'#7f5d3e')}),
+ spGreen:pix(16,16,s=>{fill(s,DRY);clods(s,4,'#c9a47c','#dbbb94');crk(s,2,'#7f5d3e');sprinkle(s,.24,GRASS)}),
+ spOld:pix(16,16,s=>{fill(s,['#b08a66','#a98463','#b8946f']);crk(s,2,'#86664a');sprinkle(s,.34,GRASS)}),
+ rim:pix(32,12,s=>{for(let x=0;x<32;x++){for(let y=0;y<8;y++)s(x,y,y<2||(y<3&&R()<.5)?pk(GRASS):pk(DIRT));const L=Math.floor(hh(x*3.7+1)*4.4);for(let y=8;y<8+L;y++)s(x,y,R()<.35?'#b49c76':pk(DIRT))}}),
+ rimFlat:pix(32,8,s=>{for(let x=0;x<32;x++)for(let y=0;y<8;y++)s(x,y,y<2||(y<3&&R()<.5)?pk(GRASS):pk(DIRT))}),
+ roots:pix(16,16,s=>{for(const [x0,len] of [[3,14],[7,10],[11,16],[13,8]]){let x=x0;for(let y=0;y<len;y++){s(x,y,pk(['#b49c76','#9c8562','#c8b38b']));if(R()<.25)x+=R()<.5?-1:1}}}),
+ tuft:pix(16,16,s=>{for(let n=0;n<8;n++){const x=1+Math.floor(R()*14),h=5+Math.floor(R()*10),lean=R()<.5?-1:1,col=pk(['#c9b45c','#b59f4a','#d8c784','#a48f45','#bfb755']);for(let i=0;i<h;i++)s(clamp(x+(i>h*.6?lean:0),0,15),15-i,col)}})};
+const crackTex=[1,2,3,4].map(st=>pix(16,16,s=>{let q=st*977+13;const r=()=>(q=q*16807%2147483647)/2147483647;for(let l=0;l<st*2+1;l++){let x=7+Math.floor(r()*3)-1,y=7+Math.floor(r()*3)-1;const dx=r()<.5?-1:1,dy=r()<.5?-1:1;for(let k=0;k<3+st*2;k++){s(x,y,'rgba(16,10,6,.9)');if(r()<.5)x+=dx;else y+=dy}}}));
+// blocks drawn as Minecraft draws them: unlit, each corner's light level times a fixed shade for the face's side, times the time of day
+const L=(map,o)=>new THREE.MeshBasicMaterial(Object.assign({map,vertexColors:true},o||{}));
+const SHADE=n=>n[1]>0?1:n[1]<0?.5:n[2]?.8:.6,TINT=new THREE.Color(1,1,1);
+const MAT={};for(const k of ['grassTop','grassSide','dirt','stone','deep','trod','spFresh','spDry','spGreen','spOld'])MAT[k]=L(T[k]);
+MAT.rim=L(T.rim,{alphaTest:.5});MAT.rimFlat=L(T.rimFlat);MAT.roots=L(T.roots,{alphaTest:.5,side:THREE.DoubleSide});MAT.tuft=L(T.tuft,{alphaTest:.5,side:THREE.DoubleSide});
 
-// the land: cells x -7..9, z -12..10, layers y -5..-1 (a block's top at y+1)
-const XA=-7,XB=9,ZA=-12,ZB=10,YA=-5,K=(x,y,z)=>x+','+y+','+z;
+// the land: cells x -7..9, z -12..15, layers y -7..-1 (a block's top at y+1), the bank's layers at y 0
+const XA=-7,XB=9,ZA=-12,ZB=15,YA=-7,YT=3;
+const SOLID=t=>t==='grass'||t==='dirt'||t==='stone'||t==='deep',RAMP=t=>t==='rH'||t==='rL';
+const ALLDUG=new Set(TRENCH.map(c=>c[0]+','+c[1])),ALLTUN=new Set(PIECES.map((p,i)=>i));
+const SHAFT=[[0,-1,10],[1,-1,10],[0,-1,11],[1,-1,11],[0,-2,10],[1,-2,10],[0,-2,11],[1,-2,11]];
+let C=new Map(),ST=null;
 function cellsFor(st){const C=new Map();
- for(let x=XA;x<=XB;x++)for(let z=ZA;z<=ZB;z++)for(let y=YA;y<=-1;y++)C.set(K(x,y,z),y===-1?(st.heap[x+','+z]?'dirt':'grass'):y>=-3?'dirt':'stone');
+ for(let x=XA;x<=XB;x++)for(let z=ZA;z<=ZB;z++)for(let y=YA;y<=-1;y++)C.set(K(x,y,z),y===-1?'grass':y>=-3?'dirt':'stone');
+ if(FIX)for(const p of PIECES)for(let a=-1;a<=1;a++)for(let e=-1;e<=1;e++)for(let f=-1;f<=1;f++){const k=K(p.x+a,p.y+e,p.z+f);if(C.get(k)==='stone')C.set(k,'deep')}// the soil lining
  for(const [x,z] of TRENCH){if(!st.dug.has(x+','+z))continue;
   if(z===0)C.set(K(x,-1,0),'rH');else if(z===1)C.set(K(x,-1,1),'rL');else{C.delete(K(x,-1,z));if(z===2)C.set(K(x,-2,2),'rH');else if(z===3)C.set(K(x,-2,3),'rL');else C.delete(K(x,-2,4))}}
- if(st.den)for(const x of [0,1]){C.set(K(x,-1,5),'den');C.set(K(x,-2,5),'den')}
+ PIECES.forEach((p,i)=>{if(!st.tun.has(i))return;if(p.kind==='air')C.delete(p.key);else C.set(p.key,p.kind)});
+ if(st.shaft)for(let i=0;i<st.shaft;i++)C.delete(K(...SHAFT[i]));
+ for(const k in st.heap)if(st.heap[k]>0){const [x,z]=k.split(',').map(Number);C.set(K(x,0,z),'heap')}
  return C}
-const SOLID=t=>t==='grass'||t==='dirt'||t==='stone'||t==='den',RAMP=t=>t==='rH'||t==='rL';
-const TUFTS=[];for(let i=0;i<170;i++){const x=XA+R()*(XB-XA+1),z=ZA+R()*(ZB-ZA+1),cx=Math.floor(x),cz=Math.floor(z);if(cx>=-3&&cx<=4&&cz>=-3&&cz<=6)continue;TUFTS.push([x,z,.45+R()*.4,R()*3])}
-const DIRS=[[1,0,0],[-1,0,0],[0,1,0],[0,0,1],[0,0,-1]];
+
+// light, as Minecraft works it out: sky light 15 straight down, then one level less a block, and shadow air takes 2 more
+const SH=2,NX=XB-XA+1,NY=YT-YA+1,NZ=ZB-ZA+1,N=NX*NY*NZ;
+const SOL=new Uint8Array(N),OPA=new Uint8Array(N),LIP=new Uint8Array(N),LG=new Uint8Array(N);
+const idx=(x,y,z)=>((x-XA)*NY+(y-YA))*NZ+(z-ZA),inG=(x,y,z)=>x>=XA&&x<=XB&&y>=YA&&y<=YT&&z>=ZA&&z<=ZB;
+const IX=new Int16Array(N),IY=new Int16Array(N),IZ=new Int16Array(N);
+for(let x=XA;x<=XB;x++)for(let y=YA;y<=YT;y++)for(let z=ZA;z<=ZB;z++){const i=idx(x,y,z);IX[i]=x;IY[i]=y;IZ[i]=z}
+function relight(){
+ for(let i=0;i<N;i++){const k=K(IX[i],IY[i],IZ[i]),t=C.get(k);SOL[i]=SOLID(t)?1:0;LIP[i]=t==='lip'?1:0;OPA[i]=t===undefined&&FIX&&!(ST.shaft>4)&&BURSET.has(k)?SH:0;LG[i]=0}
+ const B=[];for(let l=0;l<16;l++)B.push([]);
+ for(let x=XA;x<=XB;x++)for(let z=ZA;z<=ZB;z++){let lv=15;for(let y=YT;y>=YA;y--){const i=idx(x,y,z);if(SOL[i]||LIP[i])break;lv-=OPA[i];if(lv<=0)break;LG[i]=lv;B[lv].push(i)}}
+ const NB=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+ for(let lv=15;lv>0;lv--)for(const i of B[lv]){if(LG[i]!==lv)continue;for(const d of NB){const x=IX[i]+d[0],y=IY[i]+d[1],z=IZ[i]+d[2];if(!inG(x,y,z))continue;const j=idx(x,y,z);if(SOL[j])continue;const nl=lv-1-OPA[j];if(nl>LG[j]){LG[j]=nl;if(nl>0)B[nl].push(j)}}}}
+const bright=l=>{const f=l/15;let v=.035+.965*f/(4-3*f);if(cutOn)v=Math.max(v,.55);return v};// Minecraft's light curve
+function lightPt(x,y,z){const cx=Math.floor(x),cy=Math.floor(y),cz=Math.floor(z);if(!inG(cx,cy,cz))return bright(15);const i=idx(cx,cy,cz);
+ if(!SOL[i])return bright(LG[i]);let m=0;for(const [a,b,c] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])if(inG(cx+a,cy+b,cz+c)){const j=idx(cx+a,cy+b,cz+c);if(!SOL[j])m=Math.max(m,LG[j])}return bright(m)}
+function vl(px,py,pz,nx,ny,nz){// smooth light at a corner: the open cells round it, darkened by the solid ones (Minecraft's smooth lighting)
+ const q=[px+nx*.3,py+ny*.3,pz+nz*.3],ax=nx?[1,2]:ny?[0,2]:[0,1];let s=0,c=0,ao=0;
+ for(const a of [-.45,.45])for(const b of [-.45,.45]){const r=q.slice();r[ax[0]]+=a;r[ax[1]]+=b;const cx=Math.floor(r[0]),cy=Math.floor(r[1]),cz=Math.floor(r[2]);
+  if(!inG(cx,cy,cz)){s+=15;c++;continue}const i=idx(cx,cy,cz);if(SOL[i]){ao++;continue}s+=LG[i];c++}
+ return bright(c?s/c:0)*(1-.09*Math.min(ao,3))}
+function floorAt(x,z){const cx=Math.floor(x),cz=Math.floor(z);if(cx<XA||cx>XB||cz<ZA||cz>ZB)return 0;
+ for(let y=Math.floor(profile(x,z)+1.5);y>=YA;y--){const t=C.get(K(cx,y,cz));if(t===undefined||t==='lip')continue;
+  if(t==='heap')return (ST.heap[cx+','+cz]||0)/8;
+  if(RAMP(t))return y+(t==='rH'?1:.5)-Math.floor((z-cz)*8)/16;
+  return y+1}
+ return YA}
+
+const TUFTS=[];for(let i=0;i<300;i++){const x=XA+R()*(XB-XA+1),z=ZA+R()*(ZB-ZA+1);TUFTS.push([x,z,.45+R()*.4,R()*3,R()])}
+const DIRS=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
 function fv(d,x0,y0,z0,x1,y1,z1){
  if(d[0]===1)return[[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]];if(d[0]===-1)return[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]];
  if(d[1]===1)return[[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]];if(d[1]===-1)return[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]];
  if(d[2]===1)return[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];return[[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]]}
 const rect=(u0,v0,u1,v1)=>[u0,v0,u1,v0,u1,v1,u0,v1];
+const WALK=(x,z)=>(x>=0&&x<=1&&z>=0&&z<=8)||(x>=-1&&x<=2&&z>=9&&z<=11);
+function heapMat(h){if(!FIX)return'dirt';const age=ST.full?AGE:'fresh';return age==='fresh'?'spFresh':age==='days'?(h<=2?'spGreen':'spDry'):'spOld'}
 function build(cut){
- const BF={},quad=(m,vs,n,uv)=>{const b=BF[m]||(BF[m]={p:[],n:[],u:[],i:[]}),k=b.p.length/3;vs.forEach(v=>b.p.push(v[0],v[1],v[2]));for(let j=0;j<4;j++)b.n.push(n[0],n[1],n[2]);b.u.push(...uv);b.i.push(k,k+1,k+2,k,k+2,k+3)};
- const C=cellsFor(ST),gone=x=>cut&&x<0,at=(x,y,z)=>gone(x)?undefined:C.get(K(x,y,z));
- for(const [key,t] of C){const [x,y,z]=key.split(',').map(Number);if(gone(x))continue;
+ const BF={},quad=(m,vs,n,uv,cs)=>{const b=BF[m]||(BF[m]={p:[],n:[],u:[],c:[],i:[]}),k=b.p.length/3;
+  vs.forEach((v,j)=>{b.p.push(v[0],v[1],v[2]);const l=cs?cs[j]:vl(v[0],v[1],v[2],n[0],n[1],n[2])*SHADE(n);b.c.push(l,l,l)});
+  for(let j=0;j<4;j++)b.n.push(n[0],n[1],n[2]);b.u.push(...uv);b.i.push(k,k+1,k+2,k,k+2,k+3)};
+ const gone=x=>cut&&x<0,at=(x,y,z)=>gone(x)?undefined:C.get(K(x,y,z)),CUT4=[.85,.85,.85,.85];
+ const mk=(m,x,y,z)=>BURSET.has(K(x,y,z))?m+'|in':m,flo=FIX?'trod':'dirt';
+ const CW=[6,4,3,2,1,1];
+ const corner=(x,y,z,dir,top,cap)=>{for(let r=0;r<CW.length;r++){const w=CW[r]/16,yb=top-(r+1)/16,yt=top-r/16;let xa=x,xb=x+1,za=z,zb=z+1;
+  if(dir[0]===-1)xb=x+w;else if(dir[0]===1)xa=x+1-w;else if(dir[1]===-1)zb=z+w;else za=z+1-w;
+  const m=mk('dirt',x,y,z),nd=[-dir[0],0,-dir[1]];
+  quad(m,fv([0,-1,0],xa,yb,za,xb,yt,zb),[0,-1,0],rect(0,0,1,1/16));quad(m,fv(nd,xa,yb,za,xb,yt,zb),nd,rect(0,0,1,1/16));
+  if(cap)quad(m,fv([0,0,-1],xa,yb,za,xb,yt,zb),[0,0,-1],rect(0,0,w,1/16))}};
+ for(const [key,t] of C){if(t==='heap')continue;const [x,y,z]=key.split(',').map(Number);if(gone(x))continue;
   if(RAMP(t)){// a half ramp: 8 small steps of a pixel, as the soil ramps are drawn
    for(let w=0;w<8;w++){const top=y+(t==='rH'?1:.5)-w/16,z0=z+w/8,z1=z0+.125;
-    quad('dirt',fv([0,1,0],x,y,z0,x+1,top,z1),[0,1,0],rect(0,1-(w+1)/8,1,1-w/8));
-    quad('dirt',fv([0,0,1],x,top-1/16,z0,x+1,top,z1),[0,0,1],rect(0,.9,1,.96));
-    if(gone(x-1))quad('dirt',fv([-1,0,0],x,y,z0,x+1,top,z1),[-1,0,0],rect(w/8,0,(w+1)/8,top-y))}
+    quad(mk(flo,x,y,z),fv([0,1,0],x,y,z0,x+1,top,z1),[0,1,0],rect(0,1-(w+1)/8,1,1-w/8));
+    quad(mk(flo,x,y,z),fv([0,0,1],x,top-1/16,z0,x+1,top,z1),[0,0,1],rect(0,.9,1,.96));
+    if(gone(x-1))quad(flo,fv([-1,0,0],x,y,z0,x+1,top,z1),[-1,0,0],rect(w/8,0,(w+1)/8,top-y),CUT4)}
    continue}
-  for(const d of DIRS){const nt=at(x+d[0],y+d[1],z+d[2]);
-   if(SOLID(nt)||(RAMP(nt)&&(d[1]===1||(d[2]===1&&nt==='rH')))||(t==='den'&&d[2]===-1))continue;// a wall below a ramp's low end shows
-   const m=t==='grass'?(d[1]===1?'grassTop':'grassSide'):t==='den'?(d[1]===1?'grassTop':'black'):t;
-   quad(m,fv(d,x,y,z,x+1,y+1,z+1),d,rect(0,0,1,1))}}
- for(const key in ST.heap){const [x,z]=key.split(',').map(Number),h=ST.heap[key]/8;if(gone(x)||!h)continue;// the heap: one block of dug soil, 8 layers
-  for(const d of DIRS){if(d[1]===0&&!gone(x+d[0])&&(ST.heap[(x+d[0])+','+(z+d[2])]||0)/8>=h)continue;quad('coarse',fv(d,x,0,z,x+1,h,z+1),d,d[1]===1?rect(0,0,1,1):rect(0,1-h,1,1))}}
- // the den's face: an earthen rim with the black set back a little, so it reads as a tunnel going on into the dark
- const zf=5,zb=5.45,yt=-.25,xl=.25,xr=1.75;if(ST.den){
- quad('face',[[2,-2,zf],[0,-2,zf],[0,0,zf],[2,0,zf]],[0,0,-1],rect(0,0,1,1));
- quad('black',[[xr,-2,zb],[xl,-2,zb],[xl,yt,zb],[xr,yt,zb]],[0,0,-1],rect(0,0,1,1));
- quad('wall',[[xl,-2,zb],[xl,-2,zf],[xl,yt,zf],[xl,yt,zb]],[1,0,0],rect(0,0,.45,1));
- quad('wall',[[xr,-2,zf],[xr,-2,zb],[xr,yt,zb],[xr,yt,zf]],[-1,0,0],rect(0,0,.45,1));
- quad('wall',[[xl,yt,zf],[xr,yt,zf],[xr,yt,zb],[xl,yt,zb]],[0,-1,0],rect(0,0,1,.45));
- quad('wall',[[xl,-2,zb],[xr,-2,zb],[xr,-2,zf],[xl,-2,zf]],[0,1,0],rect(0,0,1,.45))}
- for(const [x,z,s,r] of TUFTS){if(gone(Math.floor(x)))continue;for(const a of [r,r+Math.PI/2]){const dx=Math.cos(a)*s/2,dz=Math.sin(a)*s/2;quad('tuft',[[x-dx,0,z-dz],[x+dx,0,z+dz],[x+dx,s,z+dz],[x-dx,s,z-dz]],[0,1,0],rect(0,0,1,1))}}
+  if(t==='lip'){// the turf lip over the mouth: solid in its top half, a ragged rim in front
+   const y0=y+.5,y1=y+1;
+   if(!SOLID(at(x,y+1,z)))quad('grassTop',fv([0,1,0],x,y0,z,x+1,y1,z+1),[0,1,0],rect(0,0,1,1));
+   quad(mk('dirt',x,y,z),fv([0,-1,0],x,y0,z,x+1,y1,z+1),[0,-1,0],rect(0,0,1,.5));
+   const rb=FIX?y1-.75:y0,u0=x===0?.5:0;
+   quad(FIX?'rim':'rimFlat',[[x+1,rb,z],[x,rb,z],[x,y1,z],[x+1,y1,z]],[0,0,-1],rect(u0,0,u0+.5,1));
+   if(gone(x-1))quad('dirt',fv([-1,0,0],x,y0,z,x+1,y1,z+1),[-1,0,0],rect(0,.5,1,1),CUT4);
+   if(FIX){if(x===0&&SOLID(C.get(K(-1,y,z))))corner(x,y,z,[-1,0],y0,true);if(x===1&&SOLID(C.get(K(2,y,z))))corner(x,y,z,[1,0],y0,true)}
+   continue}
+  for(const d of DIRS){const nx=x+d[0],ny=y+d[1],nz=z+d[2],nt=at(nx,ny,nz);
+   if(SOLID(nt)||(RAMP(nt)&&(d[1]===1||(d[2]===1&&nt==='rH'))))continue;
+   if(d[1]===-1&&y===YA)continue;
+   let m=t==='grass'?(d[1]===1?'grassTop':d[1]===-1?'dirt':'grassSide'):t;
+   if(d[1]===1&&t!=='grass'&&y<-1&&WALK(x,z))m=flo;
+   quad(mk(m,nx,ny,nz),fv(d,x,y,z,x+1,y+1,z+1),d,rect(0,0,1,1),nt===undefined&&gone(nx)?CUT4:null)}}
+ // the bank: dug earth in layers of 2 pixels
+ for(const key in ST.heap){const [x,z]=key.split(',').map(Number),lay=ST.heap[key],h=lay/8;if(gone(x)||!h)continue;const m=heapMat(lay);
+  for(const d of DIRS){if(d[1]===-1)continue;if(d[1]===0&&!gone(x+d[0])&&(ST.heap[(x+d[0])+','+(z+d[2])]||0)/8>=h)continue;quad(m,fv(d,x,0,z,x+1,h,z+1),d,d[1]===1?rect(0,0,1,1):rect(0,1-h,1,1))}}
+ if(FIX){// rounded top corners along the tunnel and chamber, and roots hanging from the lip
+  PIECES.forEach((p,i)=>{if(p.kind!=='air'||!ST.tun.has(i)||gone(p.x)||!SOLID(C.get(K(p.x,p.y+1,p.z))))return;
+   for(const [dx,dz] of [[-1,0],[1,0],[0,-1],[0,1]])if(SOLID(C.get(K(p.x+dx,p.y,p.z+dz))))corner(p.x,p.y,p.z,[dx,dz],p.y+1,false)});
+  if(C.get(K(0,-1,5))==='lip')for(const [x,z,l] of [[.32,5.12,.44],[.6,5.32,.3],[1.28,5.18,.52],[1.7,5.38,.34],[1.02,5.62,.26]]){if(gone(Math.floor(x)))continue;const cs=[0,0,0,0].map(()=>vl(x,-.6,z,0,0,-1));
+   for(const a of [.6,2.17]){const dx=Math.cos(a)*.22,dz=Math.sin(a)*.22;quad('roots',[[x-dx,-.5-l,z-dz],[x+dx,-.5-l,z+dz],[x+dx,-.5,z+dz],[x-dx,-.5,z-dz]],[0,0,-1],rect(0,1-l*1.6,1,1),cs)}}}
+ // grass tufts: on the grass only (without the fixes, also floating over the slopes and the bank)
+ for(const [x,z,s,r,q] of TUFTS){const cx=Math.floor(x),cz=Math.floor(z);if(gone(cx)||(cx>=-1&&cx<=2&&cz>=-3&&cz<=-1))continue;// the way in is trodden bare
+  const hk=cx+','+cz,hv=ST.heap[hk]||0,tr=cx>=0&&cx<=1&&cz>=0&&cz<=4;let base=null;
+  if(FIX){if(tr||hv||(CAPS[hk]&&!(ST.full&&AGE==='weeks')))continue;if(C.get(K(cx,-1,cz))==='grass')base=0}
+  else if(tr){if(!ST.dug.has(hk))base=0;else if(cz<=3&&q<.6)base=cz<=1?0:-1}
+  else if(hv){if(q<.5)base=1}
+  else if(C.get(K(cx,-1,cz))==='grass')base=0;
+  if(base===null)continue;const cs=[0,0,0,0].map(()=>vl(x,base,z,0,1,0));
+  for(const a of [r,r+Math.PI/2]){const dx=Math.cos(a)*s/2,dz=Math.sin(a)*s/2;quad('tuft',[[x-dx,base,z-dz],[x+dx,base,z+dz],[x+dx,base+s,z+dz],[x-dx,base+s,z-dz]],[0,1,0],rect(0,0,1,1),cs)}}
  const grp=new THREE.Group();
- for(const m in BF){const b=BF[m],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setIndex(b.i);
-  const me=new THREE.Mesh(g,MAT[m]);me.receiveShadow=true;me.castShadow=m!=='face'&&m!=='tuft';grp.add(me)}
+ for(const m in BF){const b=BF[m],g=new THREE.BufferGeometry(),base=m.split('|')[0];g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));g.setIndex(b.i);
+  grp.add(new THREE.Mesh(g,MAT[base]))}
+ if(SHA&&FIX){// the shadow air, shown
+  const bm=new THREE.MeshBasicMaterial({color:0x8fbfff,transparent:true,opacity:.17,depthWrite:false}),lm=new THREE.LineBasicMaterial({color:0xcfe6ff,transparent:true,opacity:.6}),bg=new THREE.BoxGeometry(.96,.96,.96),eg=new THREE.EdgesGeometry(bg);
+  PIECES.forEach((p,i)=>{if(p.kind!=='air'||!ST.tun.has(i)||gone(p.x))return;const a=new THREE.Mesh(bg,bm),e=new THREE.LineSegments(eg,lm);a.position.set(p.x+.5,p.y+.5,p.z+.5);e.position.copy(a.position);a.renderOrder=e.renderOrder=5;grp.add(a,e)})}
  return grp}
-let land=build(false);scene.add(land);
+let land=new THREE.Group();scene.add(land);
 
-// blocky stand-in warthogs (Neon's models replace them in the game)
-const CM={},cm=c=>CM[c]||(CM[c]=new THREE.MeshLambertMaterial({color:c}));
-function bx(par,s,p,c,r){const m=new THREE.Mesh(new THREE.BoxGeometry(s[0],s[1],s[2]),cm(c));m.position.set(p[0],p[1],p[2]);if(r)m.rotation.set(r[0],r[1],r[2]);m.castShadow=true;par.add(m);return m}
+// blocky stand-in warthogs (Neon's models replace them in the game), every part its own material so it can be lit where it is
+function bx(par,s,p,c,r,coat){const m=new THREE.Mesh(new THREE.BoxGeometry(s[0],s[1],s[2]),new THREE.MeshLambertMaterial({color:c}));m.userData.base=new THREE.Color(c);if(coat)m.userData.coat=true;m.position.set(p[0],p[1],p[2]);if(r)m.rotation.set(r[0],r[1],r[2]);par.add(m);return m}
 function makeHog(kind){
  const sc={boar:1.07,sow:.97,piglet:.4}[kind],pig=kind==='piglet',SK=pig?'#8a5a3d':'#7b4d33',DK='#5c3925',MN='#3d2518',TK='#efe4c4';
  const root=new THREE.Group(),body=new THREE.Group();root.rotation.order='YZX';root.add(body);body.scale.setScalar(sc);
  bx(body,[.96,.6,.62],[-.35,.8,0],SK);bx(body,[.76,.72,.68],[.32,.86,0],SK);
- const legs=[];[[.45,.2,0],[.45,-.2,Math.PI],[-.58,.2,Math.PI],[-.58,-.2,0]].forEach(([x,z,o])=>{const p=new THREE.Group();p.position.set(x,.58,z);p.userData={o,front:x>0};body.add(p);bx(p,[.16,.48,.16],[0,-.24,0],SK);bx(p,[.17,.1,.17],[0,-.53,0],'#2a1c15');if(kind==='sow')bx(p,[.18,.17,.18],[0,-.4,0],'#94603c');legs.push(p)});
+ const legs=[];[[.45,.2,0],[.45,-.2,Math.PI],[-.58,.2,Math.PI],[-.58,-.2,0]].forEach(([x,z,o])=>{const p=new THREE.Group();p.position.set(x,.58,z);p.userData={o,front:x>0};body.add(p);bx(p,[.16,.48,.16],[0,-.24,0],SK,0,x>0);bx(p,[.17,.1,.17],[0,-.53,0],'#2a1c15',0,x>0);if(kind==='sow')bx(p,[.18,.17,.18],[0,-.4,0],'#94603c',0,x>0);legs.push(p)});
  const head=new THREE.Group();head.rotation.order='YZX';head.position.set(.66,.94,0);body.add(head);
  const hg=new THREE.Group();hg.scale.setScalar(pig?1.2:1);head.add(hg);
- bx(hg,[.56,.52,.6],[.28,-.1,0],SK);bx(hg,[.32,.3,.44],[.7,-.26,0],DK);bx(hg,[.02,.26,.38],[.87,-.26,0],'#2e1f18');
- for(const s of [1,-1]){bx(hg,[.12,.2,.12],[.1,.22,.22*s],DK,[.3*s,0,0]);bx(hg,[.09,.07,.02],[.44,.02,.305*s],'#120a06');bx(hg,[.16,.12,.06],[.44,-.2,.32*s],DK);
+ bx(hg,[.56,.52,.6],[.28,-.1,0],SK);bx(hg,[.32,.3,.44],[.7,-.26,0],DK,0,true);bx(hg,[.02,.26,.38],[.87,-.26,0],'#2e1f18',0,true);
+ for(const s of [1,-1]){bx(hg,[.12,.2,.12],[.1,.22,.22*s],DK,[.3*s,0,0]);bx(hg,[.09,.07,.02],[.44,.02,.305*s],'#120a06');bx(hg,[.16,.12,.06],[.44,-.2,.32*s],DK,0,true);
   if(!pig){bx(hg,[.12,.08,.08],[.7,-.36,.25*s],TK);bx(hg,[.07,kind==='boar'?.22:.13,.07],[.74,kind==='boar'?-.24:-.28,.29*s],TK,[.35*s,0,0])}}
  for(let i=0;i<8;i++){const x=.6-i*.12,base=x>-.04?1.22:1.1,h=(pig?.06:.14)+(i*37%5)*.025;bx(body,[.08,h,.16],[x,base+h/2-.03,0],MN,[0,0,.4])}
  const tail=new THREE.Group();tail.position.set(-.83,1.02,0);body.add(tail);bx(tail,[.06,.46,.06],[0,.23,0],DK);bx(tail,[.11,.16,.11],[0,.5,0],MN);
- root.userData={body,legs,head,tail,sc,phase:0,amp:0,last:null};return root}
-const hogs={sow:makeHog('sow'),p1:makeHog('piglet'),p2:makeHog('piglet'),p3:makeHog('piglet')};
-for(const k in hogs)scene.add(hogs[k]);
+ root.userData={body,legs,head,tail,sc,phase:0,amp:0,last:null,ph0:R()*6};return root}
+function makePlayer(){// an explorer in a bush hat, a stand-in for you
+ const root=new THREE.Group();root.rotation.order='YZX';
+ const leg=s=>{const g=new THREE.Group();g.position.set(0,.75,.12*s);root.add(g);bx(g,[.24,.75,.24],[0,-.375,0],'#4a3b2c');bx(g,[.26,.14,.26],[0,-.7,0],'#2b2018');return g};
+ const arm=s=>{const g=new THREE.Group();g.position.set(0,1.42,.37*s);root.add(g);bx(g,[.22,.68,.22],[0,-.32,0],'#8f8a5a');bx(g,[.2,.14,.2],[0,-.68,0],'#c9a07a');return g};
+ const legs=[leg(1),leg(-1)];bx(root,[.3,.75,.5],[0,1.125,0],'#8f8a5a');const arms=[arm(1),arm(-1)];
+ const head=new THREE.Group();head.rotation.order='YZX';head.position.set(0,1.5,0);root.add(head);
+ bx(head,[.46,.46,.46],[0,.23,0],'#c9a07a');bx(head,[.05,.07,.08],[.235,.27,.1],'#1d140e');bx(head,[.05,.07,.08],[.235,.27,-.1],'#1d140e');bx(head,[.7,.05,.7],[0,.47,0],'#a08f5f');bx(head,[.46,.16,.46],[0,.56,0],'#a08f5f');
+ const tool=new THREE.Group();arms[1].add(tool);bx(tool,[.06,.6,.06],[.05,-.62,0],'#6b4a2e');bx(tool,[.24,.04,.2],[.12,-.95,0],'#9a9a9a');
+ root.userData={legs,arms,head,tool,phase:0,amp:0,last:null};return root}
+const ACT={sow:makeHog('sow'),p1:makeHog('piglet'),p2:makeHog('piglet'),p3:makeHog('piglet'),pl:makePlayer()};
+for(const k in ACT)scene.add(ACT[k]);
+// Minecraft's soft round shadow under each animal, fainter where it is darker
+const blobTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.55,'rgba(0,0,0,.75)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();
+const BLOB={};for(const k in ACT){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));g.rotation.order='YZX';m.rotation.x=-Math.PI/2;m.position.y=.02;g.add(m);scene.add(g);BLOB[k]=g}
 
 function sample(tr,t){let A=tr[0],B=tr[0],f=0,v=0;
  if(t>=tr[tr.length-1][0])A=B=tr[tr.length-1];
  else if(t>tr[0][0])for(let i=0;i<tr.length-1;i++)if(t<=tr[i+1][0]){A=tr[i];B=tr[i+1];f=(t-A[0])/(B[0]-A[0]);v=Math.hypot(B[1]-A[1],B[2]-A[2])/(B[0]-A[0]);break}
  const oa=A[4]||{},ob=B[4]||{},l=(a,b)=>a+(b-a)*f,o=k=>l(oa[k]||0,ob[k]||0),dy=((B[3]-A[3]+540)%360)-180;
- return{x:l(A[1],B[1]),z:l(A[2],B[2]),yaw:A[3]+dy*f,v,hp:o('hp'),hy:o('hy'),tail:o('tail'),kneel:o('kneel'),dig:o('dig')}}
+ return{x:l(A[1],B[1]),z:l(A[2],B[2]),yaw:A[3]+dy*f,v,hp:o('hp'),hy:o('hy'),tail:o('tail'),kneel:o('kneel'),dig:o('dig'),lie:o('lie'),coat:o('coat'),shake:o('shake'),arm:o('arm')}}
 function pose(h,st,dt,tt){
- const u=h.userData,s=u.sc,yw=st.yaw*Math.PI/180,dx=Math.sin(yw),dz=Math.cos(yw);
+ const u=h.userData,s=u.sc,yw=st.yaw*Math.PI/180,dx=Math.sin(yw),dz=Math.cos(yw),lie=st.lie,kick=st.kick||0;
  const yF=floorAt(st.x+dx*.45*s,st.z+dz*.45*s),yR=floorAt(st.x-dx*.58*s,st.z-dz*.58*s);
  h.position.set(st.x,yR+(yF-yR)*.563,st.z);h.rotation.set(0,Math.atan2(-dz,dx),Math.atan2(yF-yR,1.03*s));
  const moved=u.last?clamp((st.x-u.last.x)*dx+(st.z-u.last.z)*dz,-.5,.5):0;
- u.phase+=moved/(s*(.9+.12*st.v))*Math.PI*2;u.amp+=((st.v>.05?Math.min(.7,.3+st.v*.09):0)-u.amp)*Math.min(1,dt*8);
- for(const p of u.legs)p.rotation.z=Math.sin(u.phase+p.userData.o)*u.amp-(p.userData.front?1.15*st.kneel+st.dig*(.35+.55*Math.sin(tt*15+p.userData.o)):0);
- u.body.position.y=-.17*st.kneel*s;u.body.rotation.z=-.2*st.kneel-.08*st.dig;
- u.head.rotation.set(0,st.hy,st.hp-.5*st.kneel+st.dig*.12*Math.sin(tt*9));u.tail.rotation.z=2.7-2.45*st.tail;
- h.visible=Math.min(st.z+dz*1.53*s,st.z-dz*.83*s)<5.45;// past the face, the den keeps it
+ u.phase+=moved/(s*(.9+.12*st.v))*Math.PI*2;u.amp+=((st.v>.05&&lie<.5?Math.min(.7,.3+st.v*.09):0)-u.amp)*Math.min(1,dt*8);
+ for(const p of u.legs){const w=Math.sin(u.phase+p.userData.o)*u.amp*(1-lie);
+  p.rotation.z=p.userData.front?w-1.15*st.kneel-st.dig*(.35+.55*Math.sin(tt*15+p.userData.o))-1.45*lie:w+1.45*lie-1.25*kick}
+ const hx=st.x+dx*.9*s,hz=st.z+dz*.9*s,duck=hx>0&&hx<2&&hz>4.75&&hz<6.3?-.32*Math.min(1,(hz-4.75)/.3,(6.3-hz)/.3):0;// ducking under the lip
+ u.body.position.y=(-.17*st.kneel-.47*lie)*s;u.body.rotation.z=-.2*st.kneel-.08*st.dig-.1*kick;u.body.rotation.x=st.shake*.32*Math.sin(tt*31);
+ u.body.scale.set(s,s*(lie>.5?1+.025*Math.sin(tt*2.3+u.ph0):1),s);// breathing in its sleep
+ u.head.rotation.set(0,st.hy,st.hp-.5*st.kneel+st.dig*.12*Math.sin(tt*9)-.22*lie+duck*(1-lie));u.tail.rotation.z=2.7-2.45*st.tail;
  u.last={x:st.x,z:st.z}}
+function posePl(h,st,dt,tt){
+ const u=h.userData,yw=st.yaw*Math.PI/180,dx=Math.sin(yw),dz=Math.cos(yw);
+ h.position.set(st.x,floorAt(st.x,st.z),st.z);h.rotation.set(0,Math.atan2(-dz,dx),0);
+ const moved=u.last?Math.hypot(st.x-u.last.x,st.z-u.last.z):0;u.phase+=moved*2.6;u.amp+=((st.v>.05?.7:0)-u.amp)*Math.min(1,dt*8);
+ u.legs[0].rotation.z=Math.sin(u.phase)*u.amp;u.legs[1].rotation.z=-Math.sin(u.phase)*u.amp;u.arms[0].rotation.z=-Math.sin(u.phase)*u.amp*.8;
+ u.arms[1].rotation.z=st.arm>.5?1.25+.75*(.5+.5*Math.sin(tt*11)):Math.sin(u.phase)*u.amp*.8;u.tool.visible=st.arm>.5;
+ u.head.rotation.set(0,st.hy,st.hp);u.last={x:st.x,z:st.z}}
+const EARTH=new THREE.Color('#8b6243'),tmpC=new THREE.Color(),v3b=new THREE.Vector3();
+function lightAct(h,coat){h.updateMatrixWorld(true);let whole=null;
+ if(!FIX){h.userData.head.getWorldPosition(v3b);whole=lightPt(v3b.x,v3b.y+.1,v3b.z)}// plain Minecraft: one light for the whole animal
+ h.traverse(o=>{if(!o.isMesh)return;let b=whole;if(b===null){o.getWorldPosition(v3b);b=lightPt(v3b.x,v3b.y,v3b.z)}
+  tmpC.copy(o.userData.base);if(o.userData.coat&&coat>0)tmpC.lerp(EARTH,.8*coat);o.material.color.copy(tmpC).multiplyScalar(b)})}
 
-// the scenes: [time s, x, z, heading (0 = into the hole, 180 = facing out), {head pitch, head turn, tail up, kneel}]
+/* ---------- the scenes: [time s, x, z, heading (0 = into the burrow, 180 = facing out), {pose}] ---------- */
+const DEN={sow:[1,10.15,180],p1:[.35,11.4,100],p2:[.45,10.4,170],p3:[1.6,11.45,260]};// each one's place in the chamber
+const asleep=(k,t1)=>[[0,...DEN[k],{lie:1}],[t1,...DEN[k],{lie:1}]];
 const SC={
  burrow:{tod:'day',clock:'Day',name:'The burrow',dur:8,loop:true,view:'three',labels:true,a:{
-  sow:[[0,6.2,-4.8,-40,{kneel:1}],[4,6.0,-4.6,-36,{kneel:1}],[8,6.2,-4.8,-40,{kneel:1}]],
-  p1:[[0,4.6,-6.4,-70,{hp:-.7}],[3,4.8,-6.2,-60,{hp:-.4}],[6,4.6,-6.4,-70,{hp:-.7}],[8,4.6,-6.4,-70,{hp:-.7}]],
-  p2:[[0,7.4,-2.8,200,{hp:-.6}],[8,7.4,-2.8,200,{hp:-.6}]],
-  p3:[[0,4.9,-3.3,160,{hy:.4}],[4,4.9,-3.3,160,{hy:-.4}],[8,4.9,-3.3,160,{hy:.4}]]}},
- dusk:{tod:'dusk',clock:[1050,1110],name:'Home at dusk',dur:21,view:'three',a:{
-  sow:[[0,1.6,-10.5,0],[3.4,-.7,-3.8,10],[7,-.7,-3.8,10,{hy:.5}],[11,-.7,-3.8,10,{hy:-.3}],[12.4,1,-1.9,0],[13.4,1,-1.6,180],[20.6,1,7,180]],
-  p1:[[0,.8,-11.6,0],[3.2,.9,-2.4,5],[4,.9,-2.4,5],[8.6,1,5.9,0]],
-  p2:[[0,2.2,-12,0],[3.3,1.8,-3.3,-10],[5,1.8,-3.3,-10],[5.7,1,-1.5,0],[10.1,1,5.9,0]],
-  p3:[[0,.4,-11.9,0],[3.5,1,-4.4,0],[6,1,-4.4,0],[6.9,1,-2,0],[11.5,1,5.9,0]]}},
- night:{tod:'night',clock:'Night',name:'Something comes near',dur:12,loop:true,view:'hole',a:{
-  sow:[[0,1,7,180],[1.5,1,5.4,180],[3.5,1,5.4,180,{hy:.6}],[6,1,5.4,180,{hy:-.6,hp:.15}],[8,1,5.4,180],[9.8,1,5.4,180],[11.2,1,7,180],[12,1,7,180]]}},
- morning:{tod:'morning',clock:[420,423],name:'Out after sunrise',dur:14,view:'three',a:{
-  sow:[[0,1,7,180],[1.2,1,5.9,180,{hp:.1}],[2.2,1,5.9,180,{hy:.5}],[3.2,1,5.9,180,{hy:-.5,hp:.25}],[4,1,5.9,180,{tail:1}],[6.2,1,-1.8,180,{tail:1}],[7,1,-4.8,180,{tail:1}],[8,1,-4.8,180,{hy:.7,tail:.6}],[9.5,1,-4.8,180,{hy:-.7,tail:.2}],[11,1,-4.8,180]],
-  p1:[[0,1,6.4,180],[5.2,1,6.4,180,{tail:1}],[7.2,1,-1,180,{tail:1}],[8,0,-3.6,200,{tail:1}],[10,0,-3.6,200,{hp:-.6}]],
-  p2:[[0,1,6.4,180],[6.4,1,6.4,180,{tail:1}],[8.4,1,-1,180,{tail:1}],[9.2,2.2,-3.2,160,{tail:1}],[11,2.2,-3.2,160]],
-  p3:[[0,1,6.4,180],[7.6,1,6.4,180,{tail:1}],[9.6,1,-1,180,{tail:1}],[10.4,1,-2.6,190,{tail:1}],[12,1,-2.6,190,{hp:-.5}]]}},
- flight:{tod:'day',clock:'Run!',name:'The flight',dur:7.5,view:'three',a:{
-  p1:[[0,-1.5,-11.5,10,{tail:1}],[1.9,1,-1,0,{tail:1}],[3.1,1,6,0,{tail:1}]],
-  p2:[[0,-2.6,-11.9,10,{tail:1}],[2.2,.8,-1,0,{tail:1}],[3.4,1,6,0,{tail:1}]],
-  p3:[[0,-.6,-11.8,10,{tail:1}],[2.5,1.2,-1,0,{tail:1}],[3.7,1,6,0,{tail:1}]],
-  sow:[[0,-3.6,-11.6,10,{tail:1}],[3.4,1,-2.6,0,{tail:1}],[3.9,1,-1.7,180,{tail:1}],[6.9,1,7,180,{tail:.6}]]}}};
-// digging a new one: the bites, the plumes and where each lands, worked out once
-const hh=a=>{const x=Math.sin(a*12.9898)*43758.5453;return x-Math.floor(x)};
-const DIG=(()=>{const per=[2,6,10,14,16],side=s=>Object.keys(SP).filter(k=>(+k.split(',')[0]>=2)===(s===1)),cur={},bites=[],plumes=[],acc=[0,0],done=[0,0];let t=2.2;
- for(const k in SP)cur[k]=0;
- TRENCH.forEach(([x,z],i)=>{const cap=side(x).reduce((a,k)=>a+SP[k]*4,0);acc[x]+=per[z];const want=Math.round(acc[x]/48*cap),n=want-done[x];done[x]=want;
-  const b={x,z,t0:t,give:t+.5,t1:t+1.2+.24*n};bites.push(b);
-  for(let j=0;j<n;j++){let best=null;for(const k of side(x)){if(cur[k]+2>SP[k]*8)continue;const [hx,hz]=k.split(',').map(Number),sc=cur[k]*10+Math.hypot(hx-x,hz-z);if(!best||sc<best.sc)best={k,sc,hx,hz}}
-   cur[best.k]+=2;const kt=b.give+.25+j*(b.t1-b.give-.55)/n;plumes.push({t:kt,land:kt+.75,k:best.k,from:[x+.5,z+.25],to:[best.hx+.5,best.hz+.5],top:cur[best.k]/8,id:i*40+j})}
-  t=b.t1+.6});
- return{bites,plumes,open:bites[9].t1-.2}})();
-function digState(t){const dug=new Set(),heap={};let a=0,b=0;
- for(const q of DIG.bites)if(t>=q.give){dug.add(q.x+','+q.z);a++}
- for(const p of DIG.plumes)if(t>=p.land){heap[p.k]=(heap[p.k]||0)+2;b++}
- const den=t>=DIG.open;return{dug,heap,den,sig:a+':'+b+':'+den}}
-function digTrack(){const B=DIG.bites,pos=b=>[b.x+.5,b.z-1.28],tr=[[0,3.6,-7.5,-25],[B[0].t0-.1,...pos(B[0]),0]];
- B.forEach((b,i)=>{const [x,z]=pos(b);tr.push([b.t0+.15,x,z,0,{hp:-.9,dig:1}],[b.t1-.15,x,z,0,{hp:-.9,dig:1}],[b.t1,x,z,0,{hp:-.4}]);
-  const nb=B[i+1];if(nb){const [nx,nz]=pos(nb);tr.push([b.t1+.3,(x+nx)/2,(z+nz)/2-.1,nx>x?25:-25],[nb.t0-.05,nx,nz,0])}});
- const L=B[9].t1;tr.push([L+.5,1.5,2.72,0,{hp:.15}],[L+1.4,1,4,0,{hp:-.2}],[L+2.4,1,4,0,{hp:-.2,hy:.2}],[L+4.6,1,-1.4,0],[L+7,1,-1.4,0,{hy:.5}]);
- return tr}
-SC.dig={tod:'day',clock:t=>{let i=DIG.bites.findIndex(b=>t<b.t1+.6);if(i<0)i=9;return 'Day '+(i<3?1:i<7?2:3)},name:'Digging a new one',dur:DIG.bites[9].t1+7.5,view:'dig',state:digState,a:{
- sow:digTrack(),p1:[[0,5,-4.4,-60,{hp:-.7}],[6,5.2,-4.2,-50,{hp:-.4}],[12,5,-4.4,-60,{hp:-.7}]],p2:[[0,5.8,-2.2,230,{hp:-.5}]]}};
-const TOD={day:{sky:0x9fd0ee,sun:[0xfff3da,.72],pos:[-9,16,-7],hemi:[0xe6efff,0x7d6a3e,.5]},
- dusk:{sky:0xe39463,sun:[0xffad6b,.8],pos:[-15,5,-7],hemi:[0xd9a08a,0x5a4030,.42]},
- night:{sky:0x0b1328,sun:[0x9db6ff,.55],pos:[-5,12,-12],hemi:[0x4a5a96,0x1a1410,.42]},
- morning:{sky:0xf2cd9a,sun:[0xffe1b4,.72],pos:[-16,5,-3],hemi:[0xeadccb,0x6a5638,.42]}};
-const LABS=[{p:[2.5,1.15,.4],s:'Spoil heap, a block high at most'},{p:[1,-.5,1.4],s:'Half-block ramps, 2 down over 4'},{p:[1,-1.85,4.5],s:'1 level block'},{p:[1,.3,5.4],s:'The den, 2 by 2, under the turf'},{p:[1,.2,-2.6],s:'The way in'}];
-labsEl.innerHTML=LABS.map(l=>`<div class="lab"><i></i><em></em><span></span></div>`).join('');
+  sow:[[0,7.3,1.6,-150,{kneel:1}],[4,7.1,1.4,-146,{kneel:1}],[8,7.3,1.6,-150,{kneel:1}]],
+  p1:[[0,6.5,-.7,-120,{hp:-.7}],[3,6.6,-.5,-110,{hp:-.4}],[6,6.5,-.7,-120,{hp:-.7}],[8,6.5,-.7,-120,{hp:-.7}]],
+  p2:[[0,8.4,3.2,170,{hp:-.6}],[8,8.4,3.2,170,{hp:-.6}]],
+  p3:[[0,6.6,3.6,-100,{hy:.4}],[4,6.6,3.6,-100,{hy:-.4}],[8,6.6,3.6,-100,{hy:.4}]]}},
+ morning:{tod:'morning',clock:[420,424],name:'Out after sunrise',dur:16.5,views:[[0,'hole'],[8.2,'three']],snd:[[3.2,'Warthog sniffs',2.4],[5.7,'Warthog grunts',2],[9.6,'Piglets squeak',2.2]],a:{
+  sow:[...asleep('sow',1),[1.8,1,10.15,180],[4.4,1,6,180,{hp:.1}],[5.4,1,6,180,{hy:.5}],[6.4,1,6,180,{hy:-.5,hp:.25}],[7.2,1,6,180,{tail:1}],[9.4,1,-1.8,180,{tail:1}],[10.2,1,-4.8,180,{tail:1}],[11.2,1,-4.8,180,{hy:.7,tail:.6}],[12.7,1,-4.8,180,{hy:-.7,tail:.2}],[14.2,1,-4.8,180]],
+  p1:[...asleep('p1',2.6),[3.2,.35,11.4,100],[4,.8,10.4,170],[5.5,1,8.2,180],[8.4,1,8.2,180,{tail:1}],[10.4,1,-1,180,{tail:1}],[11.2,0,-3.6,200,{tail:1}],[13,0,-3.6,200,{hp:-.6}]],
+  p2:[...asleep('p2',3),[3.6,.45,10.4,170],[4.4,1,9.4,180],[9.6,1,9.4,180,{tail:1}],[11.8,1,-1,180,{tail:1}],[12.6,2.2,-3.2,160,{tail:1}],[14.4,2.2,-3.2,160]],
+  p3:[...asleep('p3',3.4),[4,1.6,11.45,260],[4.8,1.4,10.8,200],[5.6,1,10.5,180],[10.8,1,10.5,180,{tail:1}],[13.2,1,-1,180,{tail:1}],[14,1,-2.6,190,{tail:1}],[15.6,1,-2.6,190,{hp:-.5}]]}},
+ dusk:{tod:'dusk',clock:[1050,1110],name:'Home at dusk',dur:26,views:[[0,'three'],[18.6,'hole']],snd:[[1,'Warthog grunts',2.4],[8.4,'Piglets squeak',2.2],[24.4,'Warthogs settle, grunting softly',3]],a:{
+  sow:[[0,1.6,-10.5,0],[3.4,-.7,-3.8,10],[7,-.7,-3.8,10,{hy:.5}],[11,-.7,-3.8,10,{hy:-.3}],[12.4,1,-1.9,0],[13.4,1,-1.6,180],[20.6,1,7,180],[23.8,1,10.15,180],[25,1,10.15,180,{lie:1}]],
+  p1:[[0,.8,-11.6,0],[3.2,.9,-2.4,5],[4,.9,-2.4,5],[8.6,1,5.9,0],[10.6,1,9.4,0],[11.6,.35,11,60],[12.2,.35,11.4,100],[13,.35,11.4,100,{lie:1}]],
+  p2:[[0,2.2,-12,0],[3.3,1.8,-3.3,-10],[5,1.8,-3.3,-10],[5.7,1,-1.5,0],[10.1,1,5.9,0],[12.1,1,9.4,0],[12.8,.5,10.1,120],[13.4,.45,10.4,170],[14.2,.45,10.4,170,{lie:1}]],
+  p3:[[0,.4,-11.9,0],[3.5,1,-4.4,0],[6,1,-4.4,0],[6.9,1,-2,0],[11.5,1,5.9,0],[13.5,1,9.4,0],[14.3,1.6,10.9,30],[14.9,1.6,11.45,260],[15.6,1.6,11.45,260,{lie:1}]]}},
+ night:{tod:'night',clock:'Night',name:'Asleep underground',dur:18,view:'side',cut:true,snd:[[.4,'Warthogs snore, under the ground',4.6],[8.7,'Warthog snorts a warning',2.8],[14.6,'Warthogs snore, under the ground',3.4]],a:{
+  sow:[...asleep('sow',5.5),[6.3,1,10.15,180],[8.8,1,6,180,{hp:.15}],[9.6,1,6,180,{hy:.5}],[10.6,1,6,180,{hy:-.5}],[11.6,1,6,180,{hp:.1}],[13.8,1,6,180],[16.6,1,10.15,180],[17.4,1,10.15,180,{lie:1}]],
+  p1:asleep('p1',18),p2:asleep('p2',18),p3:asleep('p3',18),
+  pl:[[0,1,-11.5,0],[2,1,-11.5,0],[6.4,1,-3.4,0],[11.6,1,-3.4,0,{hp:-.25}],[12.1,1,-3.4,180],[15.5,1,-11.5,180],[18,1,-11.5,180]]}},
+ flight:{tod:'day',clock:'Run!',name:'The flight',dur:10,view:'three',snd:[[.1,'Warthog grunts in alarm',2.4],[2.6,'Piglets squeal',2.2],[8.8,'Warthog snorts',1.8]],a:{
+  p1:[[0,-1.5,-11.5,10,{tail:1}],[1.9,1,-1,0,{tail:1}],[3.1,1,6,0,{tail:1}],[4.1,1,9.5,0,{tail:1}],[4.8,.45,10.9,120,{tail:.4}],[10,.45,10.9,120,{hy:.3}]],
+  p2:[[0,-2.6,-11.9,10,{tail:1}],[2.2,.8,-1,0,{tail:1}],[3.4,1,6,0,{tail:1}],[4.4,1,9.5,0,{tail:1}],[5.1,1.55,11.3,240,{tail:.4}],[10,1.55,11.3,240]],
+  p3:[[0,-.6,-11.8,10,{tail:1}],[2.5,1.2,-1,0,{tail:1}],[3.7,1,6,0,{tail:1}],[4.7,1,9.3,0,{tail:1}],[5.4,1.7,10.1,200,{tail:.4}],[10,1.7,10.1,200]],
+  sow:[[0,-3.6,-11.6,10,{tail:1}],[3.4,1,-2.6,0,{tail:1}],[3.9,1,-1.7,180,{tail:1}],[6.9,1,7,180,{tail:.6}],[8.4,1,10.15,180,{hp:.1}],[10,1,10.15,180,{hy:.3,hp:.1}]]}}};
+// you break in at dawn: the shaft dug a block at a time, then the family runs out of its own mouth
+const BT=SHAFT.map((c,i)=>2.6+i*.6);
+SC.breakin={tod:'morning',clock:'Dawn',name:'You break in',dur:16.6,views:[[0,'shaft'],[9.8,'three']],
+ state:t=>{let n=0;for(const b of BT)if(t>=b)n++;const f=fullState();return{dug:f.dug,tun:f.tun,heap:f.heap,full:true,shaft:n,sig:'shaft'+n}},
+ cracks:SHAFT.map((c,i)=>({t0:BT[i]-.55,t1:BT[i],top:[c[0],c[1]+1,c[2]]})),bursts:SHAFT.map((c,i)=>({t:BT[i],x:c[0]+.5,y:c[1]+1.1,z:c[2]+.5})),
+ snd:[...BT.map(b=>[b,'Dirt breaks',1.2]),[9.4,'Warthog squeals',2.6],[9.8,'Piglets squeal',2.4],[10.6,'Hooves run',2.4]],a:{
+  sow:[...asleep('sow',9.4),[9.9,1,10.15,180,{tail:1}],[11.6,1,6,180,{tail:1}],[12.6,1,0,180,{tail:1}],[13.7,1.5,-5,190,{tail:1}],[15.2,2,-11,190,{tail:1}],[16.6,2,-11,190]],
+  p2:[...asleep('p2',9.6),[10,.45,10.4,170,{tail:1}],[10.9,1,9.6,180,{tail:1}],[12.6,1,4.6,180,{tail:1}],[13.6,1,-1,180,{tail:1}],[15,.5,-8,185,{tail:1}],[15.8,0,-11,185,{tail:1}],[16.6,0,-11,185]],
+  p1:[...asleep('p1',9.7),[10.1,.35,11.4,100],[10.8,.8,10.7,150,{tail:1}],[11.4,1,9.9,180,{tail:1}],[13.1,1,4.6,180,{tail:1}],[14.1,1,-1,180,{tail:1}],[15.6,1.2,-9,180,{tail:1}],[16.3,1.2,-11,180,{tail:1}],[16.6,1.2,-11,180]],
+  p3:[...asleep('p3',9.8),[10.2,1.6,11.45,260],[10.9,1.3,10.7,200,{tail:1}],[11.8,1,10.2,180,{tail:1}],[13.6,1,4.6,180,{tail:1}],[14.6,1,-1,180,{tail:1}],[16,2,-9,175,{tail:1}],[16.6,2,-10.5,175]],
+  pl:[[0,4.2,13.4,240],[1.9,1.4,12.75,180],[2,1.4,12.75,180,{arm:1,hp:-.6}],[BT[7],1.4,12.75,180,{arm:1,hp:-.6}],[BT[7]+.2,1.4,12.75,180,{hp:-.75}],[16.6,1.4,12.75,180,{hp:-.5}]]}};
+
+// digging the trench: the bites and the plumes, as worked out above
+const TRN=(()=>{const bites=[],plumes=[];let t=2.2;
+ TRENCH.forEach(([x,z],i)=>{const n=SIM.tb[i].length,b={x,z,t0:t,give:t+.5,t1:t+1.2+.24*n};bites.push(b);
+  SIM.tb[i].forEach((p,j)=>{const kt=b.give+.25+j*(b.t1-b.give-.55)/n;plumes.push({t:kt,land:kt+.75,k:p.k,from:[x+.5,z+.25],to:p.to,top:p.top,id:i*40+j})});
+  t=b.t1+.6});return{bites,plumes}})();
+const NOTHING=new Set();
+SC.trench={tod:'day',name:'Digging the trench',clock:t=>{let i=TRN.bites.findIndex(b=>t<b.t1+.6);if(i<0)i=9;return 'Day '+(i<3?1:i<7?2:3)},dur:TRN.bites[9].t1+7.4,view:'dig',
+ state:t=>{const dug=new Set(),heap={};let a=0,b=0;for(const q of TRN.bites)if(t>=q.give){dug.add(q.x+','+q.z);a++}for(const p of TRN.plumes)if(t>=p.land){heap[p.k]=(heap[p.k]||0)+2;b++}return{dug,tun:NOTHING,heap,sig:'t'+a+':'+b}},
+ plumes:TRN.plumes,kicks:TRN.plumes.map(p=>p.t),cracks:TRN.bites.map(b=>({t0:b.t0,t1:b.give,top:[b.x,0,b.z]})),
+ snd:[...TRN.bites.map(b=>[b.t0+.2,'Warthog digs',b.t1-b.t0]),...TRN.plumes.map(p=>[p.land,'Earth lands',1.1])],
+ a:{sow:(()=>{const B=TRN.bites,pos=b=>[b.x+.5,b.z-1.28],tr=[[0,3.6,-7.5,-25],[B[0].t0-.1,...pos(B[0]),0]];
+  B.forEach((b,i)=>{const [x,z]=pos(b),c=Math.min(1,i/3)*.8;tr.push([b.t0+.15,x,z,0,{hp:-.9,dig:1,coat:c}],[b.t1-.15,x,z,0,{hp:-.9,dig:1,coat:c}],[b.t1,x,z,0,{hp:-.4,coat:c}]);
+   const nb=B[i+1];if(nb){const [nx,nz]=pos(nb);tr.push([b.t1+.3,(x+nx)/2,(z+nz)/2-.1,nx>x?25:-25,{coat:c}],[nb.t0-.05,nx,nz,0,{coat:c}])}});
+  const L=B[9].t1;tr.push([L+.5,1.5,2.72,0,{coat:.8}],[L+1.4,1,3.7,0,{hp:-.3,coat:.8}],[L+2.6,1,3.7,0,{hp:-.8,dig:1,coat:.8}],[L+3.2,1,3.7,0,{coat:.8}],[L+5.4,1,-1.4,0,{coat:.8}],[L+7.4,1,-1.4,0,{hy:.5,coat:.8}]);return tr})(),
+  p1:[[0,6.6,-5.4,-60,{hp:-.7}],[6,6.8,-5.2,-50,{hp:-.4}],[12,6.6,-5.4,-60,{hp:-.7}]],p2:[[0,7.2,-2.6,230,{hp:-.5}]]}};
+
+// digging the tunnel: three trips in and out, then two afternoons later
+const TOPZ=-.6,TUN=(()=>{const tr=[[0,1,TOPZ,0,{coat:1}],[1.2,1,TOPZ,0,{coat:1}]],trips=[],plumes=[],kicks=[],digW=[],backW=[],cracks=[];let t=1.2;
+ for(const pi of [10,11,12]){const p=PIECES[pi],sx=p.x+.5,sz=p.z-1.28,d=Math.hypot(sx-1,sz-TOPZ),tB=t+d/1.7,give=tB+2.6,tC=tB+3.1+d/1.25;
+  tr.push([tB,sx,sz,0,{coat:1}],[tB+.2,sx,sz,0,{coat:1,hp:-.9,dig:1}],[tB+2.9,sx,sz,0,{coat:1,hp:-.9,dig:1}],[tB+3.1,sx,sz,0,{coat:1,hp:-.3}],[tC,1,TOPZ,0,{coat:1}]);
+  digW.push([tB+.2,tB+2.9]);backW.push([tB+3.1,tC]);cracks.push({t0:tB+.2,t1:give,nz:[p.x,p.y,p.z]});
+  SIM.tp[pi].forEach((q,j)=>{const kt=tC+.4+j*.6;kicks.push(kt);plumes.push({t:kt,land:kt+.75,k:q.k,from:[1,-1.16],to:q.to,top:q.top,id:900+pi*10+j})});
+  const n=SIM.tp[pi].length;tr.push([tC+.4+n*.6,1,TOPZ,0,{coat:1}]);trips.push({pi,give});t=tC+.4+n*.6+.25}
+ const TJ=t+.6;
+ tr.push([TJ,1,TOPZ,0,{coat:1}],[TJ+.7,1,TOPZ,0,{coat:1}],[TJ+1,1,TOPZ,0,{coat:.7,shake:1}],[TJ+1.9,1,TOPZ,0,{coat:0,shake:1}],[TJ+2.1,1,TOPZ,0],[TJ+2.7,1,TOPZ,0,{hy:.3}],[TJ+6.7,1,7.2,0],[TJ+8,1,7.2,0]);
+ // what was dug before the scene starts: the trench, the mouth and two blocks in (pieces 0 to 9), and all their earth
+ const pre=new Set();for(let i=0;i<10;i++)pre.add(i);const base={};for(const l of SIM.tb)for(const q of l)base[q.k]=(base[q.k]||0)+2;for(let i=0;i<10;i++)for(const q of SIM.tp[i])base[q.k]=(base[q.k]||0)+2;
+ return{tr,trips,plumes,kicks,digW,backW,cracks,TJ,pre,base}})();
+SC.tunnel={tod:'day',name:'Digging the tunnel',clock:t=>t<TUN.TJ?'Day 4':'Day 6',dur:TUN.TJ+8,views:[[0,'dig2'],[TUN.TJ+3.2,'hole']],
+ state:t=>{if(t>=TUN.TJ)return{dug:ALLDUG,tun:ALLTUN,heap:CAPS,sig:'tunfull'};const tun=new Set(TUN.pre);let a=0,b=0;for(const q of TUN.trips)if(t>=q.give){tun.add(q.pi);a++}
+  const heap=Object.assign({},TUN.base);for(const p of TUN.plumes)if(t>=p.land){heap[p.k]=(heap[p.k]||0)+2;b++}return{dug:ALLDUG,tun,heap,sig:'u'+a+':'+b}},
+ plumes:TUN.plumes,kicks:TUN.kicks,trail:TUN.backW,cracks:TUN.cracks,
+ snd:[...TUN.digW.map(w=>[w[0]+.1,'Warthog digs, inside the burrow',w[1]-w[0]]),...TUN.backW.map(w=>[w[0],'Warthog scrabbles out backwards',w[1]-w[0]]),...TUN.plumes.map(p=>[p.land,'Earth lands',1.1]),[TUN.TJ+1,'Warthog shakes',1.6]],
+ a:{sow:TUN.tr,p1:[[0,6.8,-5.4,-60,{hp:-.7}],[6,7,-5.2,-50,{hp:-.4}],[12,6.8,-5.4,-60,{hp:-.7}]],p2:[[0,7.4,-2.6,230,{hp:-.5}]]}};
+
+const FS={};function fullState(){const k=AGE+'|'+FIX;if(!FS[k]){let heap=CAPS;if(FIX&&AGE==='weeks'){heap={};for(const q in CAPS){const h=Math.round(CAPS[q]*.6);if(h>2)heap[q]=h}}FS[k]={dug:ALLDUG,tun:ALLTUN,heap,full:true,sig:'full'}}return FS[k]}
+const kickAt=(ks,t)=>{for(const k of ks){const d=Math.abs(t-k);if(d<.22)return 1-d/.22}return 0};
+
+const TOD={day:{sky:0x9fd0ee,tint:0xffffff,sun:[0xfff3da,.72],pos:[-9,16,-7],hemi:[0xe6efff,0x7d6a3e,.5]},
+ dusk:{sky:0xe39463,tint:0xdcae90,sun:[0xffad6b,.8],pos:[-15,5,-7],hemi:[0xd9a08a,0x5a4030,.42]},
+ night:{sky:0x0b1328,tint:0x56638f,sun:[0x9db6ff,.55],pos:[-5,12,-12],hemi:[0x4a5a96,0x1a1410,.42]},
+ morning:{sky:0xf2cd9a,tint:0xf7e8d3,sun:[0xffe1b4,.72],pos:[-16,6,-3],hemi:[0xeadccb,0x6a5638,.45]}};
+const LABS=[{p:[-2,1.05,2],s:'Loose dug earth, a block high'},{p:[1,-.6,1.4],s:'Trodden half-block ramps'},{p:[1,-.75,5],s:'Arched mouth under a lip of turf'},{p:[1,.95,10],s:'Tunnel and chamber, 2 blocks down'},{p:[1,.2,-3],s:'The way in'}];
+labsEl.innerHTML=LABS.map(()=>`<div class="lab"><i></i><em></em><span></span></div>`).join('');
 const labEls=[...labsEl.children];labEls.forEach((el,i)=>el.querySelector('span').textContent=LABS[i].s);
 
 // camera: orbit by hand, or glide to a named view
-const V={three:{t:[1,-.9,.6],az:198,el:42,r:15},dig:{t:[1,-1,1.3],az:194,el:50,r:12.5},side:{t:[1,-1,1.8],az:270,el:7,r:15},top:{t:[1,0,1.2],az:180,el:86,r:20},hole:{t:[1,-1.2,4.2],az:186,el:24,r:7}};
-const camS={t:[...V.three.t],az:198,el:42,r:15};let glide=null;
+const V={three:{t:[1,-1,3],az:200,el:40,r:17.5},dig:{t:[1,-1,1.4],az:194,el:50,r:13},dig2:{t:[1,-1.3,2.3],az:184,el:42,r:11.5},side:{t:[1,-2.4,4.3],az:270,el:6,r:16.5},top:{t:[1,0,3],az:180,el:86,r:24},hole:{t:[1,-1.6,5.1],az:186,el:23,r:7.6},shaft:{t:[1,-2.6,11.2],az:180,el:84,r:9.5}};
+const camS={t:[...V.three.t],az:200,el:40,r:17.5};let glide=null,userCam=false,curView='';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function view(name){const v=V[name];document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===name));
+function view(name){const v=V[name];curView=name;$$('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===name));
  if(reduce){Object.assign(camS,{t:[...v.t],az:v.az,el:v.el,r:v.r});glide=null}else glide={from:{t:[...camS.t],az:camS.az,el:camS.el,r:camS.r},to:v,t0:performance.now()}}
 function camStep(now){
  if(glide){const f=clamp((now-glide.t0)/650,0,1),e=f<.5?2*f*f:1-((-2*f+2)**2)/2,a=glide.from,b=glide.to,daz=((b.az-a.az+540)%360)-180;
@@ -401,39 +620,50 @@ function camStep(now){
  const az=camS.az*Math.PI/180,el=camS.el*Math.PI/180,r=camS.r*Math.max(1,1.15/cam.aspect);
  cam.position.set(camS.t[0]+r*Math.cos(el)*Math.sin(az),camS.t[1]+r*Math.sin(el),camS.t[2]+r*Math.cos(el)*Math.cos(az));cam.lookAt(camS.t[0],camS.t[1],camS.t[2])}
 const ptr=new Map();let pinch=0,r0=0;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});glide=null;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed','false'))});
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});glide=null;userCam=true;$$('[data-v]').forEach(b=>b.setAttribute('aria-pressed','false'))});
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
  if(ptr.size===1){camS.az-=(e.clientX-p.x)*.35;camS.el=clamp(camS.el+(e.clientY-p.y)*.25,2,88)}
  p.x=e.clientX;p.y=e.clientY;
  if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)camS.r=clamp(r0*pinch/d,4,40);else{pinch=d;r0=camS.r}}});
 const lift=e=>{ptr.delete(e.pointerId);pinch=0};cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
-cv.addEventListener('wheel',e=>{e.preventDefault();glide=null;camS.r=clamp(camS.r*Math.pow(1.0015,e.deltaY),4,40)},{passive:false});
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>view(b.dataset.v)));
+cv.addEventListener('wheel',e=>{e.preventDefault();glide=null;userCam=true;camS.r=clamp(camS.r*Math.pow(1.0015,e.deltaY),4,40)},{passive:false});
+$$('[data-v]').forEach(b=>b.addEventListener('click',()=>{userCam=true;view(b.dataset.v)}));
 
 // scene control
-let cur='burrow',t=0,playing=!reduce,labOn=true;
-const scrub=$('#scrub'),playBtn=$('#play'),pi=$('#pi');
+let cur='burrow',t=0,playing=!reduce,labOn=true,landSig='';
+const scrub=$('#scrub'),playBtn=$('#play'),pi=$('#pi'),noteEl=$('#note'),subsEl=$('#subs');
 const hm=m=>Math.floor(m/60)+':'+String(Math.floor(m%60)).padStart(2,'0');
 const clockAt=(S,t)=>typeof S.clock==='function'?S.clock(t):typeof S.clock==='string'?S.clock:hm(S.clock[0]+(S.clock[1]-S.clock[0])*t/S.dur);
 function syncPlay(){pi.innerHTML=playing?'<rect x="3" y="2" width="3.5" height="12"/><rect x="9.5" y="2" width="3.5" height="12"/>':'<path d="M4 2L14 8L4 14Z"/>';playBtn.setAttribute('aria-label',playing?'Pause':'Play')}
-function light(name){const L2=TOD[name];scene.background=new THREE.Color(L2.sky);scene.fog=new THREE.Fog(L2.sky,32,75);sun.color.setHex(L2.sun[0]);sun.intensity=L2.sun[1];sun.position.set(1+L2.pos[0],L2.pos[1],L2.pos[2]);hemi.color.setHex(L2.hemi[0]);hemi.groundColor.setHex(L2.hemi[1]);hemi.intensity=L2.hemi[2]}
+function light(name){const L2=TOD[name];scene.background=new THREE.Color(L2.sky);scene.fog=new THREE.Fog(L2.sky,34,80);sun.color.setHex(L2.sun[0]);sun.intensity=L2.sun[1];sun.position.set(1+L2.pos[0],L2.pos[1],2+L2.pos[2]);hemi.color.setHex(L2.hemi[0]);hemi.groundColor.setHex(L2.hemi[1]);hemi.intensity=L2.hemi[2];
+ TINT.setHex(L2.tint);
+ if(cutOn){hemi.color.lerp(new THREE.Color(0xffffff),.5);hemi.intensity=Math.max(hemi.intensity,1);sun.intensity=Math.max(sun.intensity,.6);TINT.lerp(new THREE.Color(0xffffff),.45)}// cut open: lit up so you can see in
+ for(const k in MAT)MAT[k].color.copy(TINT)}
 function go(name){cur=name;const S=SC[name];t=reduce&&!S.loop?S.dur*.55:0;playing=!reduce;syncPlay();light(S.tod);scrub.max=S.dur;
- for(const k in hogs){const u=hogs[k].userData;u.last=null;u.amp=0}
+ for(const k in ACT){const u=ACT[k].userData;u.last=null;u.amp=0}
  labOn=!!S.labels;$('#showlabs').checked=labOn;$('#scn').textContent=S.name;
- document.querySelectorAll('button.row').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===name));view(S.view)}
-document.querySelectorAll('button.row').forEach(b=>b.addEventListener('click',()=>go(b.dataset.s)));
+ cutOn=!!S.cut;$('#cut').checked=cutOn;light(S.tod);landSig='';userCam=false;curView='';
+ $$('button.row').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===name));if(S.view)view(S.view)}
+function setAge(a){AGE=a;$$('[data-age]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.age===a));landSig=''}
+$$('button.row').forEach(b=>b.addEventListener('click',()=>go(b.dataset.s)));
 playBtn.addEventListener('click',()=>{const S=SC[cur];if(!playing&&t>=S.dur-.01)t=0;playing=!playing;syncPlay()});
 scrub.addEventListener('input',()=>{t=+scrub.value;playing=false;syncPlay()});
 $('#showlabs').addEventListener('change',e=>{labOn=e.target.checked});
-let cutOn=false,landSig='full';
-function rebuild(){scene.remove(land);land.traverse(o=>o.geometry&&o.geometry.dispose());land=build(cutOn);scene.add(land)}
-$('#cut').addEventListener('change',e=>{cutOn=e.target.checked;rebuild();if(cutOn)view('side')});
+$('#cut').addEventListener('change',e=>{cutOn=e.target.checked;landSig='';light(SC[cur].tod);if(cutOn){userCam=true;view('side')}});
+$('#nofix').addEventListener('change',e=>{FIX=!e.target.checked;landSig=''});
+$('#sha').addEventListener('change',e=>{SHA=e.target.checked;landSig=''});
+$$('[data-age]').forEach(b=>b.addEventListener('click',()=>setAge(b.dataset.age)));
+$$('[data-fix]').forEach(b=>b.addEventListener('click',()=>{const g=FIXES[+b.dataset.fix].go;FIX=true;$('#nofix').checked=false;go(g.s);
+ SHA=!!g.sha;$('#sha').checked=SHA;if(g.cut!==undefined){cutOn=g.cut;$('#cut').checked=cutOn;light(SC[cur].tod)}if(g.v){userCam=true;view(g.v)}if(g.t!==undefined)t=g.t;landSig='';
+ stage.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})}));
+function rebuild(){scene.remove(land);land.traverse(o=>o.geometry&&o.geometry.dispose());C=cellsFor(ST);relight();land=build(cutOn);scene.add(land)}
 
-// the plumes: crumbs of soil flying in an arc to where they land
-const crumbs=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.14,.14),new THREE.MeshLambertMaterial({color:0x5e3f29}),600);crumbs.count=0;crumbs.frustumCulled=false;scene.add(crumbs);
+// the plumes: crumbs of soil flying in an arc to where they land; crumbs pouring off her as she backs out; bits of a broken block
+const crumbs=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,.13,.13),new THREE.MeshLambertMaterial({color:0xffffff}),700);crumbs.frustumCulled=false;scene.add(crumbs);
+const CRUMB=new THREE.Color(0x6a4630),GRASSC=new THREE.Color(0xa69e46);for(let i=0;i<700;i++)crumbs.setColorAt(i,CRUMB);crumbs.count=0;
 const MX=new THREE.Matrix4();
 // the dust: billows of fine savanna dust, each puff its own shade, kicked out fast, slowing, swelling, drifting on the breeze, thinning away
-const WIND=[.38,.22];// the breeze, blocks a second: one for every cloud
+const WIND=[.38,.22];
 function cloudTex(seed){const N=32,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N);
  const rn=(i,j,o)=>hh(i*157.1+j*311.7+o*71.3+seed*13.7+.5),sm=v=>v*v*(3-2*v);
  const vn=(x,y,o)=>{const xi=Math.floor(x),yi=Math.floor(y),fx=sm(x-xi),fy=sm(y-yi),a=rn(xi,yi,o),b=rn(xi+1,yi,o),c2=rn(xi,yi+1,o),d=rn(xi+1,yi+1,o);return a+(b-a)*fx+(c2-a)*fy+(a-b-c2+d)*fx*fy};
@@ -443,28 +673,46 @@ function cloudTex(seed){const N=32,c=document.createElement('canvas');c.width=c.
  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t}
 const dustTex=[0,1,2,3,4,5].map(cloudTex);
 const DCOL=['#b8905f','#a97c50','#c6a06e','#9d7049','#bb966b','#a46d45','#c2a67f'].map(c=>new THREE.Color(c));
-const DUST=[];
-{const add=(t0,x,y,z,vx,vy,vz,s,big)=>{const i=DUST.length;DUST.push({t0,x,y,z,vx,vy,vz,s0:s*(.7+.5*hh(i*1.7+.3)),g:(big?2.8:1.8)*(.7+.6*hh(i*2.3+.1)),life:(big?4.2:3.2)*(.75+.5*hh(i*3.1+.7)),pk:.5+.3*hh(i*4.7+.2),ci:Math.floor(hh(i*5.9+.4)*DCOL.length),rot:hh(i*6.1)*6.28,rs:(hh(i*7.3)-.5)*.7,tx:Math.floor(hh(i*8.9+.6)*dustTex.length)})};
- const fl=z=>z<=0?0:z<4?-z/2:-2,J=i=>hh(i*.913+.17)-.5;
- for(const b of DIG.bites){const cx=b.x+.5,cz=b.z+.5,fy=fl(cz);
-  for(let t=b.t0+.1;t<b.t1-.1;t+=.16){const i=DUST.length;add(t,cx+J(i)*.5,Math.max(fy,fl(b.z+.1))+.3,b.z+.1,J(i+1)*.7,.5+hh(i+2)*.5,-.5-hh(i+3)*.6,.45)}// scratch dust at her snout and front feet
-  for(let k=0;k<9;k++){const i=DUST.length,a=k/9*6.28;add(b.give+hh(i)*.15,cx+Math.cos(a)*.4,fy+.25,cz+Math.sin(a)*.4,Math.cos(a)*1.7,.8+hh(i+1)*.9,Math.sin(a)*1.7,.7,true)}}// the piece gives way
- for(const p of DIG.plumes){const dx=p.to[0]-p.from[0],dz=p.to[1]-p.from[1],L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,fy=fl(p.from[1]);
-  for(let k=0;k<7;k++){const i=DUST.length,sp=1.8+hh(i)*1.8;add(p.t+k*.035,p.from[0]+J(i+1)*.3,fy+.45,p.from[1]+J(i+2)*.3,ux*sp+J(i+3)*.9,1.3+hh(i+4)*1.6,uz*sp+J(i+5)*.9,.6,k<2)}// a billow the plume's way
-  for(let k=0;k<5;k++){const i=DUST.length,a=k/5*6.28+hh(i)*1.2;add(p.land+hh(i+1)*.1,p.to[0]+Math.cos(a)*.3,p.top+.15,p.to[1]+Math.sin(a)*.3,Math.cos(a)*1.4,.3+hh(i+2)*.4,Math.sin(a)*1.4,.55)}}// a low ring where it lands
- for(let k=0;k<18;k++){const i=DUST.length;add(DIG.open+hh(i)*.35,.3+hh(i+1)*1.4,-1.7+hh(i+2)*1.3,4.85,J(i+3)*1.3,.5+hh(i+4)*.9,-1.4-hh(i+5)*1.8,.8,true)}}// the hole opens
+const mkAdd=list=>(t0,x,y,z,vx,vy,vz,s,big)=>{const i=list.length+(list===SC.tunnel.dust?5000:0);list.push({t0,x,y,z,vx,vy,vz,s0:s*(.7+.5*hh(i*1.7+.3)),g:(big?2.8:1.8)*(.7+.6*hh(i*2.3+.1)),life:(big?4.2:3.2)*(.75+.5*hh(i*3.1+.7)),pk:.5+.3*hh(i*4.7+.2),ci:Math.floor(hh(i*5.9+.4)*DCOL.length),rot:hh(i*6.1)*6.28,rs:(hh(i*7.3)-.5)*.7,tx:Math.floor(hh(i*8.9+.6)*dustTex.length)})};
+const J=i=>hh(i*.913+.17)-.5;
+const plumeDust=(add,list,ps)=>{for(const p of ps){const dx=p.to[0]-p.from[0],dz=p.to[1]-p.from[1],Lh=Math.hypot(dx,dz)||1,ux=dx/Lh,uz=dz/Lh,fy=profile(p.from[0],p.from[1]);
+  for(let k=0;k<7;k++){const i=list.length,sp=1.8+hh(i)*1.8;add(p.t+k*.035,p.from[0]+J(i+1)*.3,fy+.45,p.from[1]+J(i+2)*.3,ux*sp+J(i+3)*.9,1.3+hh(i+4)*1.6,uz*sp+J(i+5)*.9,.6,k<2)}// a billow the plume's way
+  for(let k=0;k<5;k++){const i=list.length,a=k/5*6.28+hh(i)*1.2;add(p.land+hh(i+1)*.1,p.to[0]+Math.cos(a)*.3,p.top+.15,p.to[1]+Math.sin(a)*.3,Math.cos(a)*1.4,.3+hh(i+2)*.4,Math.sin(a)*1.4,.55)}}};// a low ring where it lands
+SC.trench.dust=[];{const D=SC.trench.dust,add=mkAdd(D);
+ for(const b of TRN.bites){const cx=b.x+.5,cz=b.z+.5,fy=profile(cx,cz);
+  for(let t=b.t0+.1;t<b.t1-.1;t+=.16){const i=D.length;add(t,cx+J(i)*.5,Math.max(fy,profile(cx,b.z+.1))+.3,b.z+.1,J(i+1)*.7,.5+hh(i+2)*.5,-.5-hh(i+3)*.6,.45)}// scratch dust at her snout and front feet
+  for(let k=0;k<9;k++){const i=D.length,a=k/9*6.28;add(b.give+hh(i)*.15,cx+Math.cos(a)*.4,fy+.25,cz+Math.sin(a)*.4,Math.cos(a)*1.7,.8+hh(i+1)*.9,Math.sin(a)*1.7,.7,true)}}// the piece gives way
+ plumeDust(add,D,TRN.plumes)}
+SC.tunnel.dust=[];{const D=SC.tunnel.dust,add=mkAdd(D);
+ for(const w of TUN.digW)for(let t=w[0]+.3;t<w[1]+.6;t+=.38){const i=D.length;add(t,.4+hh(i)*1.2,-1.6+hh(i+1)*.6,4.95,J(i+2)*.4,.25+hh(i+3)*.3,-.45-hh(i+4)*.5,.5)}// dust drifting out of the hole while she digs inside
+ for(const w of TUN.backW)for(let t=w[0]+.1;t<w[1];t+=.32){const s=sample(TUN.tr,t),yw=s.yaw*Math.PI/180,rx=s.x-Math.sin(yw)*.55,rz=s.z-Math.cos(yw)*.55,i=D.length;add(t,rx+J(i)*.3,profile(rx,rz)+.2,rz,J(i+1)*.5,.3+hh(i+2)*.3,J(i+3)*.5,.42)}// a trail of dust as she backs out
+ plumeDust(add,D,TUN.plumes);
+ for(let k=0;k<12;k++){const i=D.length,a=k/12*6.28;add(TUN.TJ+1+hh(i)*.6,1+Math.cos(a)*.5,.55,TOPZ+Math.sin(a)*.6,Math.cos(a)*1.5,.6+hh(i+1)*.6,Math.sin(a)*1.5,.6,k%3===0)}}// shaking the earth off
+SC.breakin.dust=[];{const D=SC.breakin.dust,add=mkAdd(D);for(const b of SC.breakin.bursts)for(let k=0;k<4;k++){const i=D.length,a=k/4*6.28+.4;add(b.t,b.x+Math.cos(a)*.3,b.y,b.z+Math.sin(a)*.3,Math.cos(a)*.9,.5,Math.sin(a)*.9,.45)}}
 const dustPool=[];for(let i=0;i<320;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:dustTex[0],transparent:true,depthWrite:false}));sp.visible=false;scene.add(sp);dustPool.push(sp)}
-function fx(t){let n=0,q=0;
- if(cur==='dig'){
-  for(const p of DIG.plumes){const a=t-p.t;if(a<0||a>.95)continue;
-   const sy=floorAt(p.from[0],p.from[1])+.35,ey=p.top,dx=p.to[0]-p.from[0],dz=p.to[1]-p.from[1];
-   for(let i=0;i<24;i++){const f=clamp((a-hh(p.id+i)*.18)/.75,0,1);if(f<=0||f>=1||n>=600)continue;
-    const jx=(hh(p.id*3+i)-.5)*.7,jz=(hh(p.id*7+i)-.5)*.7;MX.makeTranslation(p.from[0]+dx*f+jx*f,sy+(ey-sy)*f+4*(1.1+.3*hh(i))*f*(1-f),p.from[1]+dz*f+jz*f);crumbs.setMatrixAt(n++,MX)}}
-  for(const d of DUST){const a=t-d.t0;if(a<0||a>=d.life||q>=dustPool.length)continue;
-   const e=(1-Math.exp(-2.4*a))/2.4,sp=dustPool[q++],m=sp.material;sp.visible=true;
-   sp.position.set(d.x+d.vx*e+WIND[0]*a,d.y+d.vy*e+.12*a,d.z+d.vz*e+WIND[1]*a);sp.scale.setScalar(d.s0+d.g*(1-Math.exp(-a/1.1)));
-   m.map=dustTex[d.tx];m.color.copy(DCOL[d.ci]);m.rotation=d.rot+d.rs*a;m.opacity=d.pk*Math.min(1,a/.12)*Math.pow(1-a/d.life,1.6)}}
- crumbs.count=n;crumbs.instanceMatrix.needsUpdate=true;for(let i=q;i<dustPool.length;i++)dustPool[i].visible=false}
+function fx(t,S){let n=0,q=0;
+ const put=(x,y,z,col)=>{if(n>=700)return;MX.makeTranslation(x,y,z);crumbs.setMatrixAt(n,MX);tmpC.copy(col).multiplyScalar(lightPt(x,y,z));crumbs.setColorAt(n,tmpC);n++};
+ if(S.plumes)for(const p of S.plumes){const a=t-p.t;if(a<0||a>.95)continue;
+  const sy=floorAt(p.from[0],p.from[1])+.35,ey=p.top,dx=p.to[0]-p.from[0],dz=p.to[1]-p.from[1];
+  for(let i=0;i<24;i++){const f=clamp((a-hh(p.id+i)*.18)/.75,0,1);if(f<=0||f>=1)continue;
+   const jx=(hh(p.id*3+i)-.5)*.7,jz=(hh(p.id*7+i)-.5)*.7;put(p.from[0]+dx*f+jx*f,sy+(ey-sy)*f+4*(1.1+.3*hh(i))*f*(1-f),p.from[1]+dz*f+jz*f,CRUMB)}}
+ if(S.trail)for(const w of S.trail){if(t<w[0])continue;const e=Math.min(t,w[1]);for(let te=w[0];te<=e;te+=.07){const a=t-te;if(a>.7)continue;
+  const s=sample(S.a.sow,te),yw=s.yaw*Math.PI/180,dx=Math.sin(yw),dz=Math.cos(yw);
+  for(const [off,yo] of [[-.52,.5],[-.05,.32]]){const j=hh(te*97+off*13)-.5,px=s.x+dx*off-dz*j*.45,pz=s.z+dz*off+dx*j*.45,f=floorAt(px,pz);put(px,Math.max(f+.07,f+yo-4.9*a*a),pz,CRUMB)}}}
+ if(S.bursts)for(const b of S.bursts){const a=t-b.t;if(a<0||a>.8)continue;for(let i=0;i<12;i++){const vx=(hh(b.t*31+i)-.5)*2.2,vz=(hh(b.t*17+i*3)-.5)*2.2,vy=1.5+hh(i*7+b.t)*2;put(b.x+vx*a,b.y+vy*a-4.9*a*a,b.z+vz*a,i%3?CRUMB:GRASSC)}}
+ if(S.dust)for(const d of S.dust){const a=t-d.t0;if(a<0||a>=d.life||q>=dustPool.length)continue;
+  const e=(1-Math.exp(-2.4*a))/2.4,sp=dustPool[q++],m=sp.material;sp.visible=true;
+  sp.position.set(d.x+d.vx*e+WIND[0]*a,d.y+d.vy*e+.12*a,d.z+d.vz*e+WIND[1]*a);sp.scale.setScalar(d.s0+d.g*(1-Math.exp(-a/1.1)));
+  m.map=dustTex[d.tx];m.color.copy(DCOL[d.ci]).multiplyScalar(lightPt(sp.position.x,sp.position.y,sp.position.z)).multiply(TINT);m.rotation=d.rot+d.rs*a;m.opacity=d.pk*Math.min(1,a/.12)*Math.pow(1-a/d.life,1.6)}
+ crumbs.count=n;crumbs.instanceMatrix.needsUpdate=true;if(crumbs.instanceColor)crumbs.instanceColor.needsUpdate=true;for(let i=q;i<dustPool.length;i++)dustPool[i].visible=false}
+// Minecraft's breaking cracks
+const crackM=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:crackTex[0],transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));crackM.visible=false;scene.add(crackM);
+function cracks(t,S){crackM.visible=false;if(!S.cracks)return;for(const c of S.cracks){if(t<c.t0||t>=c.t1)continue;crackM.visible=true;crackM.material.map=crackTex[clamp(Math.floor((t-c.t0)/(c.t1-c.t0)*4),0,3)];
+ if(c.top){crackM.rotation.set(-Math.PI/2,0,0);crackM.position.set(c.top[0]+.5,c.top[1]+.004,c.top[2]+.5)}else{crackM.rotation.set(0,Math.PI,0);crackM.position.set(c.nz[0]+.5,c.nz[1]+.5,c.nz[2]-.004)}return}}
+let subKey='';
+function subs(t,S){let on=[];if(FIX&&S.snd){const m=new Map();for(const [s,txt,d] of S.snd)if(t>=s&&t<s+d){const left=s+d-t;if(!m.has(txt)||m.get(txt).left<left)m.set(txt,{s,left})}on=[...m].sort((a,b)=>a[1].s-b[1].s).slice(-4)}
+ const key=on.map(o=>o[0]+(o[1].left<.5?'~':'')).join('|');if(key===subKey)return;subKey=key;
+ subsEl.innerHTML=on.map(([txt,o])=>`<div style="opacity:${o.left<.5?.45:1}">${txt}</div>`).join('')}
 
 const v3=new THREE.Vector3();
 function placeLabels(W,H){labsEl.style.display=labOn?'':'none';if(!labOn)return;const boxes=[];
@@ -472,14 +720,24 @@ function placeLabels(W,H){labsEl.style.display=labOn?'':'none';if(!labOn)return;
   const x=(v3.x+1)/2*W,y=(1-v3.y)/2*H,w=el.querySelector('span').offsetWidth||160;let lift=10;
   for(let n=0;n<6;n++){const bx0=x-w/2,by1=y-lift-4,by0=by1-24;if(!boxes.some(b=>bx0<b[2]&&bx0+w>b[0]&&by0<b[3]&&by1>b[1]))break;lift+=28}
   boxes.push([x-w/2,y-lift-28,x+w/2,y-lift-4]);el.style.transform=`translate(${x}px,${y}px)`;el.style.setProperty('--lift',lift+'px')})}
+let noteKey='';
+function note(){const k=(cutOn?'c':'')+(FIX?'':'n')+(SHA&&FIX?'s':'');if(k===noteKey)return;noteKey=k;
+ const m=!FIX?'Without the fixes: plain Minecraft. No shadow air, no sounds, one light for each whole animal.':cutOn?'Cut open: the inside is lit up so you can see it. In the game it is dark in there.':SHA?'The blue boxes are the shadow air: you can walk through it, but light, monsters and other animals\' routes cannot.':'';
+ noteEl.hidden=!m;noteEl.textContent=m}
 
 let W0=0,H0=0,last=performance.now();
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  const W=stage.clientWidth,H=stage.clientHeight;if(W!==W0||H!==H0){W0=W;H0=H;ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
  const S=SC[cur];if(playing){t+=dt;if(t>S.dur){if(S.loop)t%=S.dur;else{t=S.dur;playing=false;syncPlay()}}}
- const st=S.state?S.state(t):FULL;ST=st;if(st.sig!==landSig){landSig=st.sig;rebuild()}
- for(const k in hogs){const tr=S.a[k];if(!tr){hogs[k].visible=false;continue}pose(hogs[k],sample(tr,t),dt,t)}
- fx(t);
+ const st=S.state?S.state(t):fullState();ST=st;const sig=st.sig+'|'+AGE+'|'+FIX+'|'+SHA+'|'+cutOn;if(sig!==landSig){landSig=sig;rebuild()}
+ if(S.views&&!userCam){let v=S.views[0][1];for(const [tv,nm] of S.views)if(t>=tv)v=nm;if(v!==curView)view(v)}
+ let ki=0;for(const k in ACT){const h=ACT[k],tr=S.a[k];ki++;if(!tr){h.visible=false;continue}h.visible=true;const s=sample(tr,t);
+  if(k==='sow'&&S.kicks)s.kick=kickAt(S.kicks,t);
+  if(!FIX&&k!=='sow'&&s.lie>.5&&s.z>8.9){s.x+=.13*Math.sin(t*2.1+ki*2);s.z+=.1*Math.cos(t*1.6+ki*3);s.yaw+=10*Math.sin(t*1.3+ki)}// plain Minecraft: shoving in the chamber
+  (k==='pl'?posePl:pose)(h,s,dt,t);lightAct(h,s.coat);
+  const b=BLOB[k],sc=h.userData.sc||.5;b.position.copy(h.position);b.rotation.set(0,h.rotation.y,h.rotation.z);b.scale.set(k==='pl'?.8:1.9*sc,1,k==='pl'?.8:.9*sc);b.children[0].material.opacity=.4*lightPt(h.position.x,h.position.y+.3,h.position.z)}
+ for(const k in BLOB)BLOB[k].visible=ACT[k].visible;
+ fx(t,S);cracks(t,S);subs(t,S);note();
  scrub.value=t;const ck=clockAt(S,t);$('#clk').textContent=ck;$('#clk2').textContent=ck;
  camStep(now);ren.render(scene,cam);placeLabels(W,H);requestAnimationFrame(frame)}
 $('#load').remove();go('burrow');requestAnimationFrame(frame);

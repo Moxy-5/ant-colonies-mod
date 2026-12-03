@@ -171,6 +171,18 @@ the grown ones back in last so their tusks face out; they spend the night inside
 head first, then out at a run; chased, the family races to the hole, the piglets dive in and the sow spins round at the
 mouth and reverses in. Every number below is my pick.
 
+**Waiting for the user's verdict (2026-12-03): a real tunnel and chamber in place of the painted den face.** The
+preview (`references/warthog_burrow_preview.html`, the artifact "The warthog burrow", version 4) now shows the
+burrow dug for real: the trench's floor sloping on at the same angle through an arched mouth under a half-block lip
+of turf, 4 blocks of tunnel to a chamber 4 wide, 3 long and 2 tall with 2 blocks of earth over it (53 blocks dug, all
+on the bank), and every fix from the walk-through of how it would look in Minecraft: the dug-earth block that ages
+(fresh, dry and cracked, low and grassed over), no grass tufts on slopes or the bank, trodden ramps, the arch with
+roots, shadow air (an invisible block filling the burrow that takes 2 more light levels a block, keeps monsters from
+spawning and other animals' routes out; gone once the roof is broken), each body part lit where it is, fixed places in
+the chamber with no pushing, a soil lining where it meets stone and only a firm roof, the night's sounds, earth only
+coming out of the hole (she backs out with crumbs falling off her and kicks it onto the bank), and breaking in. The
+sections below still describe the painted face; they are rewritten once the user has judged the preview.
+
 ### What a player sees
 
 - **The burrow, "an old aardvark hole":** a trench 2 blocks wide whose floor slopes down 2 blocks over 4 (half-block
