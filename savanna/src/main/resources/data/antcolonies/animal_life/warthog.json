@@ -1,0 +1,18 @@
+{
+  "_note": "The common warthog's life (the animal life kit, 2026-12-03, docs/plans/warthog-game.md; my picks, fun first). Sizes are shares of a boar's (Neon's 1.48-block boar model): boars the big ones, sows smaller (the sow model is 0.905 of the boar's length). Piglets (the piglet model) 0.45 of a boar, teen at 0.68 after 4 days (the sow's model), grown 4 days later. Breeding comes later (step 3, piglets born in the burrow).",
+  "sexes": "two",
+  "male_size": [
+    0.95,
+    1.05
+  ],
+  "female_size": [
+    0.86,
+    0.94
+  ],
+  "max_size": 1.05,
+  "young_size": 0.45,
+  "young_days": 4,
+  "teen_size": 0.68,
+  "teen_days": 4,
+  "breeds": false
+}

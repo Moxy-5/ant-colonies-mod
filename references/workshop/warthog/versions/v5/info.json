@@ -1,0 +1,14 @@
+{
+ "note": "Stage 1 v5: Carved 3D orbital sockets & recessed 34-deg eyes (clean Front, 3/4 & Side)",
+ "date": "2026-12-02",
+ "boxes": 138,
+ "numbers": {
+  "LEG_SHARE": 1.0,
+  "TORSO_LEN": 1.0,
+  "BODY_WIDTH": 1.0,
+  "HEAD_SCALE": 1.0,
+  "TUSK_SPAN": 1.0,
+  "MANE_HEIGHT": 1.0,
+  "TAIL_FLAG": 0.0
+ }
+}

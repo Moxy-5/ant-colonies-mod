@@ -1,0 +1,292 @@
+# The warthog in the game, frame by frame (2026-12-03, CLAUDE.md's hard rule: every clip filmed in the real game, frozen
+# and stepped, from three sides; docs/plans/warthog-game.md step 1): each clip the game plays on a still warthog named
+# film:<clip> (it plays only that clip, looped) on flat grass, from the side, three quarters from the front and above,
+# and from the front; the boar's every clip, then the sow's and the piglet's own looks in a few. Then a led boar sent along
+# a strip at its walk (1.15 blocks a second), its trot (1.9) and its run (5.5) up a 1-block step (Minecraft's own step,
+# Neon's block moves wait for step 3), stepped a tick a picture from three sides, its body recorded.
+# The still warthog faces east (+x). Pictures are <look>_<clip>_<camera>_<nn>. Each is sent down into the void once filmed.
+#   ./gradlew runFilm -PfilmScene=tools/film/warthog_frames.film   pictures in run-film/screenshots/warthog_frames/
+#   python tools/film_sheet.py run-film/screenshots/warthog_frames boar_walk_side_ boar_walk_side.png   (contact sheets)
+scene warthog_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 50
+wait 40
+cam side 0 0.1 -3.2
+cam three 2.3 1.2 -2.3
+cam front 3.4 0.1 0
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst boar_idle 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst boar_walk 12 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:trot"'}
+aim film:trot
+wait 10
+cmd tick freeze
+burst boar_trot 10 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:run_flee"'}
+aim film:run_flee
+wait 10
+cmd tick freeze
+burst boar_run_flee 9 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:kneel_down"'}
+aim film:kneel_down
+wait 10
+cmd tick freeze
+burst boar_kneel_down 14 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:kneel_graze"'}
+aim film:kneel_graze
+wait 10
+cmd tick freeze
+burst boar_kneel_graze 22 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:kneel_up"'}
+aim film:kneel_up
+wait 10
+cmd tick freeze
+burst boar_kneel_up 14 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:sniff_grunt"'}
+aim film:sniff_grunt
+wait 10
+cmd tick freeze
+burst boar_sniff_grunt 16 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:ear_flick"'}
+aim film:ear_flick
+wait 10
+cmd tick freeze
+burst boar_ear_flick 18 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:mood_alert"'}
+aim film:mood_alert
+wait 10
+cmd tick freeze
+burst boar_mood_alert 20 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:drink"'}
+aim film:drink
+wait 10
+cmd tick freeze
+burst boar_drink 26 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:wallow_down"'}
+aim film:wallow_down
+wait 10
+cmd tick freeze
+burst boar_wallow_down 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:wallow_roll"'}
+aim film:wallow_roll
+wait 10
+cmd tick freeze
+burst boar_wallow_roll 20 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:wallow_up"'}
+aim film:wallow_up
+wait 10
+cmd tick freeze
+burst boar_wallow_up 19 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:rest_down"'}
+aim film:rest_down
+wait 10
+cmd tick freeze
+burst boar_rest_down 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:rest"'}
+aim film:rest
+wait 10
+cmd tick freeze
+burst boar_rest 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:rest_up"'}
+aim film:rest_up
+wait 10
+cmd tick freeze
+burst boar_rest_up 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:threat_charge"'}
+aim film:threat_charge
+wait 10
+cmd tick freeze
+burst boar_threat_charge 22 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:tusk_gore"'}
+aim film:tusk_gore
+wait 10
+cmd tick freeze
+burst boar_tusk_gore 18 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst boar_death 21 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:400000,OwnSize:0.9f},Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst sow_idle 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:400000,OwnSize:0.9f},Rotation:[-90f,0f],CustomName:'"film:kneel_graze"'}
+aim film:kneel_graze
+wait 10
+cmd tick freeze
+burst sow_kneel_graze 22 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:400000,OwnSize:0.9f},Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst sow_walk 12 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:0,OwnSize:0.9f},Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst piglet_idle 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:0,OwnSize:0.9f},Rotation:[-90f,0f],CustomName:'"film:graze_stand"'}
+aim film:graze_stand
+wait 10
+cmd tick freeze
+burst piglet_graze_stand 22 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:0,OwnSize:0.9f},Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst piglet_walk 12 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:warthog 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:0,OwnSize:0.9f},Rotation:[-90f,0f],CustomName:'"film:run_flee"'}
+aim film:run_flee
+wait 10
+cmd tick freeze
+burst piglet_run_flee 9 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:warthog] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cam off
+aim off
+# --- a led boar along a strip: its walk, its trot, then its run up a 1-block step (its west face at x -5); its body recorded
+scene warthog_moves
+cmd time set noon
+cmd weather clear
+cmd fill -20 -61 -6 20 -55 6 minecraft:air
+cmd fill -20 -63 -6 20 -63 6 minecraft:dirt
+cmd fill -20 -62 -6 20 -62 6 minecraft:grass_block
+cmd fill -5 -62 -6 20 -62 6 minecraft:dirt
+cmd fill -5 -61 -6 20 -61 6 minecraft:grass_block
+lens 50
+walker antcolonies:warthog -16.5 -61 0.5 -90 Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f}
+aim film-walker
+cam side 0 0.3 -3.4
+cam three 2.4 1.2 -2.6
+cam front 3.6 0.3 0
+record on 1 all
+go -8 -61 0 0.646
+burst boar_walk_on 30 1
+go 2 -60 0 0.83
+burst boar_trot_on 30 1
+go 14 -60 0 1.413
+burst boar_run_on 30 1
+step 20
+burst boar_stop 20 1
+record off
+cam off
+aim off

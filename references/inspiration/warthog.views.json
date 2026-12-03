@@ -1,0 +1,32 @@
+{
+  "length_blocks": 1.62,
+  "_note": "African Savanna Warthog (Phacochoerus africanus) — Adult Boar reference views (upright_four_legs family, 2026-12-02). Total span ~1.62 blocks (snout/tusks to tail), ~1.45b nose-to-rump, ~0.85b shoulder height (~1.02b mane crest peak), ~0.56b barrel width (~0.72b across tusks). MODEL_SCALE=1.0 (16 model px = 1 block, px=0.0625, TEXELS=4.0) matching African Rock Python 1:1 for the python-eats-piglet duet. Sow (~90%, smaller warts/tusks) and Piglet (~0.65b long, ~0.44b shoulder, ~0.30b wide, tuskless/wartless) share the exact same bone rig.",
+  "views": {
+    "side": {
+      "box": [458, 370, 654, 488],
+      "head": "right"
+    },
+    "front": {
+      "box": [34, 368, 116, 488]
+    },
+    "back": {
+      "box": [356, 368, 444, 488]
+    }
+  },
+  "angles": [
+    {"name": "Hero 3/4",   "box": [130, 2, 675, 355],   "yaw": 142, "pitch": 8},
+    {"name": "Right Side", "box": [458, 370, 654, 488], "yaw": 180, "pitch": 0},
+    {"name": "Left Side",  "box": [140, 370, 346, 488], "yaw": 0,   "pitch": 0},
+    {"name": "Front",      "box": [34, 368, 116, 488],  "yaw": 90,  "pitch": 0},
+    {"name": "Back",       "box": [356, 368, 444, 488], "yaw": 270, "pitch": 0}
+  ],
+  "head_box": [395, 10, 650, 265],
+  "marks": {
+    "snout": 647,
+    "head_back": 582,
+    "shoulders": 566,
+    "hips": 495,
+    "tail_base": 478
+  },
+  "background_tolerance": 26
+}

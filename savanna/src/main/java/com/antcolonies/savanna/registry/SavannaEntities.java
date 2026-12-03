@@ -296,6 +296,17 @@ public class SavannaEntities {
                     .clientTrackingRange(8)
                     .build("african_rock_python"));
 
+    // The common warthog (M9 savanna land animals, 2026-12-03, docs/plans/warthog-game.md): Neon's three models (boar 1.48
+    // blocks long, sow 1.34, piglet 0.91 at size 1), one type for all, its look by age and sex. Box 0.9 wide and 0.85 tall
+    // at a boar's size 1 (a piglet's its size of that), my picks. Laid with the land, never from the spawner (MISC, kept).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.WarthogEntity>> WARTHOG =
+            ENTITY_TYPES.register("warthog", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.WarthogEntity::new, MobCategory.MISC)
+                    .sized(0.9F, 0.85F)
+                    .eyeHeight(0.65F)
+                    .clientTrackingRange(10)
+                    .build("warthog"));
+
     // The martial eagle (M9 savanna land animals, 2026-11-29, docs/plans/martial-eagle-game.md): drawn at half its model
     // (1.25 blocks tall perched, 3.3 blocks across the wings soaring); one box always, 0.7 wide and 1.1 tall (my picks, the
     // card's perched box: flying, its wings overhang it). Laid with the land at giant trees (worldgen/EagleHomes), never

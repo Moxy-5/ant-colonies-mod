@@ -150,6 +150,10 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> ROCK_PYTHON_SPAWN_EGG =
             ITEMS.register("african_rock_python_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.ROCK_PYTHON, 0x8C8250, 0x3B2A1A, new Item.Properties()));
+    // Slate grey with a tawny mane (the warthog's bare hide and its long mane), my pick.
+    public static final DeferredItem<DeferredSpawnEggItem> WARTHOG_SPAWN_EGG =
+            ITEMS.register("warthog_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.WARTHOG, 0x5E5650, 0xB08A5A, new Item.Properties()));
     // Dark chocolate with a white, black-spotted belly (the martial eagle's back and breast), my pick.
     public static final DeferredItem<DeferredSpawnEggItem> MARTIAL_EAGLE_SPAWN_EGG =
             ITEMS.register("martial_eagle_spawn_egg",
