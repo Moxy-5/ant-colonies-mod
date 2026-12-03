@@ -85,10 +85,8 @@ Neon's work (`neon/studio`, card `docs/handoff/warthog.md`): three models on one
    eyes and head toward what it watches), `client/WarthogRenderer` (the model by age and sex, the mud coat), registration,
    the spawn egg, the life file, the loot table, the mud masks; game tests (`land`): its paces, grazing on its knees, the
    piglets keeping to their mother, the flight tail up, the wallow and its coat, drinking; frame films in the game.
-2. **Burrows and families laid with the land:** the burrow block and what it keeps (`block/WarthogBurrowBlock`, its block
-   entity holding the family by night as a beehive holds bees), the going in (piglets first, the sow backing in on her walk
-   played backwards, her hooves planted) and the coming out, home at dusk, out at 7:00, the flight to the burrow; new land's
-   burrow sites with a family or a boar each; `/antcolonies` to lay one; game tests and films.
+2. **Burrows** (the families with new land are built, "Out in the world and muddy" below): designed in full in "Step 2,
+   the burrows (designed 2026-12-03)" at the end, built in its parts A to D.
 3. **Later (not planned yet):** breeding (piglets born in the burrow), Neon's block moves, rubbing on termite mounds and trees
    after a wallow, a boar visiting the sows; then, with the user: the python's ambush on a piglet (`python_eat_piglet`), the
    eagle's on a piglet, the lions' on grown ones.
@@ -164,3 +162,104 @@ block".
   drying in each soil's colour, the sow, the piglet, rolling and grazing muddy). Neon's whole-coat swaps stay unused.
 - **The mask maker** (`tools/mud_masks.py`): its surface walk is now one function (`_surface`) shared by the old masks
   and the step masks; the old masks come out byte for byte as before (checked on the boar, the piglet and the hippo).
+
+## Step 2, the burrows (designed 2026-12-03, nothing built yet)
+
+The user, 2026-12-03: "It looks great lets design the warthog burrows". Fun first, inspired by real warthogs (no source
+checking): they seldom dig their own, they move into old aardvark holes and keep them clean; piglets go in head first,
+the grown ones back in last so their tusks face out; they spend the night inside and come out after sunrise, the sow's
+head first, then out at a run; chased, the family races to the hole, the piglets dive in and the sow spins round at the
+mouth and reverses in. Every number below is my pick.
+
+### What a player sees
+
+- **The burrow, "an old aardvark hole":** a trench 2 blocks wide whose floor slopes down 2 blocks over 4 (half-block
+  ramps of the ground's own soil, about 27 degrees), then 1 block level, ending in a dark hole 2 wide and 2 tall under the
+  turf: the den's face, its edge earthen and its middle black, set back a little so it reads as a tunnel going on into
+  the dark. The dug earth lies heaped on both sides of the trench's top in a horseshoe of coarse dirt and loose soil (a
+  block high at most, sloping off), as a real aardvark's spoil does; that heap is what you spot first across the grass.
+  Footprint about 6 by 7 blocks. The trench is as big as it is because the boar is (2.5 blocks long, 1.4 tall).
+- **One burrow a family, one a lone boar** (real families use several; one keeps it simple, more later if the land feels
+  empty of holes). Its top is the family's home: they range 40 blocks round it as now.
+- **Dusk (from 17:30):** the family walks home. The sow stands beside the trench's top while her piglets go down it one
+  after another, head first, and into the dark (about a second apart); then she walks to the top, turns to face out and
+  backs down the ramp and in, tusks last. A lone boar backs in the same way. All in by about 18:30.
+- **Inside** they are kept by the den as a beehive keeps its bees: nothing of them ticks, nothing can get stuck
+  underground. The time they spend inside still passes for them when they come out (they grow, their mud dries and
+  flakes).
+- **Morning (from 7:00, an hour after sunrise):** the sow's head pokes out of the dark, she looks round and sniffs a few
+  seconds, then trots up the ramp and out, stops 4 blocks out and looks round; the piglets come out after her one by one.
+- **The flight (part C):** a family in danger runs for its burrow when it is within 40 blocks (it nearly always is: it
+  never grazes farther). At the trench the piglets dive straight in head first; the sow spins round at the top and backs
+  in at a trot. Inside they wait till nothing has come within their watch of the mouth for 30 seconds, then the sow peeks
+  out; clear, they come out and go on with their day; still there, she goes back in and they wait again; after 17:30 they
+  stay in for the night.
+- **At night (part C):** something coming within 8 blocks of the mouth (a player standing up, a lion), the sow's head and
+  shoulders come out of the dark and she watches it; it gone, she backs in again. A survival player stepping into the
+  trench, within 2 blocks of the hole, she bursts out (`threat_charge`, a tusk hook as when hit) and backs in again.
+  Creative players are ignored, as everywhere.
+- **A broken burrow (part D):** a player who breaks into the den lets the family burst out at a run (the sow turning her
+  tusks on a survival player within 4). A family whose burrow is broken or filled, or that never had one (a spawn egg's),
+  sleeps out at its home as today, and digs a new one near home over a few afternoons: rooting with its snout and front
+  feet (Neon's `dig`), the trench deepening in three stages, the earth thrown out into the heap.
+
+### The Minecraft side
+
+- **The shape is fixed** (one shape for every burrow, so Neon's clips can be made to fit it exactly, the block moves'
+  way), turned to one of the four facings. The trench floor is a pair of half-block ramps a block (a new `half` setting on
+  the framework's soil ramps: low 0 to 8 px, high 8 to 16 px; the ants' full ramps unchanged), two pairs down, one level
+  block, then the den: four blocks (2 wide, 2 tall) at the trench's end, each drawn as its quarter of the face, their tops
+  the ground's own (grass or soil, so from above the turf runs on over the hole).
+- **Through the face:** going in, an animal's line runs on straight through the face for its own length; Minecraft never
+  draws the parts of a mob inside a solid block, so its body slides into the dark rump first (or head first) and is gone
+  when the last of it passes the face; then the den takes it. Coming out the same line the other way. On the line it moves
+  as on a planned path (no pathfinding, no pushing, no suffocation), its body tilted to the ramp.
+- **The den block** (`block/WarthogBurrowBlock`, one of the four holds the block entity) keeps up to 6 animals as their
+  saved data and when they went in, as the vanilla beehive does; it checks once a second whether to let them out. The
+  keeping itself (holding animals, letting them out, the time passing for them) is a species-neutral piece of the
+  framework's animal kit, so a later hyena den, the python sheltering or a meerkat burrow uses the same piece; the
+  warthog's burrow and its rules stay in the savanna mod. A chunk saved while an animal is on its line: on loading, that
+  animal is put into the den (or out at the top if the den is gone).
+- **Laid with new land:** `WarthogFamilyFeature` digs each site's burrow first, facing the way the ground lies flattest
+  along the trench (the den into a rise where there is one), then lays the family round its top; a site where no facing
+  fits gets its family without a burrow (it digs one, part D). Sites keep 16 blocks from where a termite mound will stand
+  (`MoundPlaces`, from the seed: a mound built later would bury the hole) and off the floodplain's lowest ground.
+  `/antcolonies warthog burrow` digs one where you stand and gives it to the nearest family without one.
+- **Clips:** Neon's, made to the fixed shape (asked in `docs/HANDOFF.md` when part B starts): `back_in` (backing down the
+  ramp and in), `peek` (head and shoulders out, a look round), `burst_out` (out of the hole into a run), `spin_back_in`
+  (a run into a quick turn and reverse in), `dig`. Until they come: the walk played backwards (a small switch in the clip
+  player), `sniff_grunt` for the peek, `trot` out, the run and a quick turn for the spin; Neon's clips replace them by name.
+
+### The game balancer's check
+
+- **Burrows** as many as families: one to a square about 121 blocks on a side (measured), about 10 within the simulation
+  distance round a player. Termite mounds stand 60 to 100 apart, giant trees about 96, pans about 192: the 16-block keep-off
+  from mounds costs few sites (I will measure it in the survey test).
+- **Flight against reach:** the family grazes at most 40 from its hole and runs for it from 40, at a run of about 6 blocks
+  a second (a sprinting player 5.6): a player can chase a family to its hole but rarely catches one.
+- **Seen by day only:** out 7:00 to 17:30, a little under half the day; at night every warthog near a player is inside and
+  costs the server nothing.
+- **Old aardvark holes in dead mounds** (built with the mounds, `NewLandMounds.burrow`): about one dead mound in 60 has
+  one, so they cannot house the families; they stay as they are (a later idea below).
+
+### The parts
+
+- **A. The burrow itself:** the half ramps, the den block and its face, the keeping piece, new land's burrows at the
+  family sites (the family laid round the top, their home the burrow), the command; tests: the shape dug whole with its
+  line clear, every laid family's home its burrow, the mound keep-off in the survey; a film of the look from three sides.
+- **B. In and out:** dusk in (piglets first, the sow backing in), morning out (the peek, out, the piglets after), the time
+  inside, a chunk saved mid-line; Neon's clips asked; tests and films (the frame-by-frame rule: the backing in from three
+  sides).
+- **C. The flight and the night:** diving in, the spin, waiting and peeking, the night watch at the mouth, the sow's charge
+  at the trench.
+- **D. A lost burrow:** breaking in (the burst out), sleeping out, digging a new one over a few afternoons.
+
+### Later ideas (not in the parts; the user decides)
+
+- Burrows in dead termite mounds: families taking over the old humps' aardvark holes, or digging into a dead mound's foot
+  (real, and a tie back to the termites; needs the mound built first, so a step of its own).
+- Several burrows a family, the nearest used.
+- The nursery: with breeding, the sow lines the den with grass and her newborn piglets stay inside their first days.
+- Hunters at the hole: the rock python going down a burrow at night for a piglet (real), lions digging a family out,
+  hyenas waiting at the mouth at dawn; the den keeps a way in for them ("who is inside", "take one out").
+- Other animals sharing the holes (hyenas, mongooses, porcupines).
