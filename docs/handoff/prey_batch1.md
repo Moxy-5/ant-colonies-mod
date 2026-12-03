@@ -1,6 +1,6 @@
 # Handoff Card: Savanna Small Prey Insects — Batch 1
 
-- **Status:** Stage 4 Complete & Offline Verified (`0/26` clips, `0/62` switches flagged, `body_plan.py check` 39/39 OK) | Branch: `neon/studio`
+- **Status:** User-Approved & Offline Verified (`0/26` clips, `0/62` switches flagged, `body_plan.py check` 39/39 OK) | Branch: `neon/studio`
 - **Mod & Family:** `savanna` (`antcolonies`) | **Family:** `six_legged`
 - **Ecosystem Role:** Primary small savanna prey feeding the **`0.70b` King Baboon Tarantula** (`antcolonies:king_baboon_spider`), future **Giant Devil's Flower Mantis**, chameleons, frogs, meerkats, scorpions & bushbabies.
 - **Generators:** `tools/insect_prey_common.py`, `tools/armored_ground_cricket_models.py`, `tools/picasso_shield_bug_models.py`, `tools/sun_beetle_models.py`, `tools/prey_batch1_anims.py`
