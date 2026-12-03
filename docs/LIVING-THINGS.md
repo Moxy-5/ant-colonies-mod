@@ -157,6 +157,12 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
 - Elephant grass (very tall grass, 2 to 4 m, of the wetter savanna and floodplain; cover for animals): IDEA (user's list 2026-11-16).
 - Water lilies on lagoons and oxbows: IDEA (big floodplains).
 - Desert wildflower, refuse-pile gardens round ant nests: IDEA (custom plants list).
+- Savanna colour plants (talked over 2026-12-02; the user wants plants that add beauty without turning the gold savanna green: green belongs by water, colour in the dry season comes from flowers): IDEA.
+  - Dry open savanna: aloes (orange-red spikes in the dry season, sunbirds and bees), impala lily (fat-trunked succulent, pink flowers on bare stems), sickle bush (pink-and-yellow lantern flowers), devil's claw (hooked seed pods that catch on feet and drop off elsewhere, maybe the player's), resurrection plant (dead-brown till rain, green in hours; with seasons and rain).
+  - After the first rains: fireball lily (red flower ball on a bare stem), flame lily (red-and-yellow climbing vine on bushes and small trees).
+  - Rocky outcrops: candelabra euphorbia (tree-sized candelabra succulent).
+  - Old termite mounds: a small greener thicket growing out of dead Macrotermes mounds (real: old mounds are fertile islands).
+  - Carnivorous, wet spots: bladderworts (floating in pans and still pools, small yellow or purple flowers above, traps that catch larvae and new tadpoles), sundews (red sticky rosettes on wet pan edges, catch small insects). No flytraps or pitcher plants on African savannas.
 
 **9. Fungi on wood and ground**
 - Bracket fungi of heart rot (knob, young, grown, old, tiers): BUILT.
