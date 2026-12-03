@@ -291,10 +291,7 @@ public final class SnakeRail {
 
     private void next(double x, double z, double y, double want0, double wave, int shape) {
         int last = n - 1;
-        // the wave grows or shrinks only as it crosses its middle line, never at a crest (changed evenly it left a kink
-        // where the change began and ended, which then went down the whole body)
-        double at = shapeAt(shapes.get(sh[last]), f[PH][last]), ease = o.waveEase * DS * (1 - at * at);
-        double am = f[AM][last] + Math.max(-ease, Math.min(ease, want0 - f[AM][last]));
+        double am = f[AM][last] + Math.max(-o.waveEase * DS, Math.min(o.waveEase * DS, want0 - f[AM][last]));
         push(x, z, y, f[PH][last] + 2 * Math.PI * DS / wave, am, shape);
     }
 
@@ -649,21 +646,6 @@ public final class SnakeRail {
         wobble = wob;
         firm = Math.max(firmNow, Math.min(laid, (int) Math.floor(headS - o.soft * o.scale / DS)));
         readTo = laid;
-    }
-
-    /**
-     * How far the head may swing to its left (true) or its right at the head's box before a body's half width would meet
-     * a block, a drop or a step there (blocks): the level room beside the track there, less how far the line itself lies
-     * to that side. For what turns the head on top of the rail (looking at something).
-     */
-    public double roomAtHead(boolean left) {
-        if (n == 0) {
-            return 0;
-        }
-        int i = Math.max(0, Math.min(n - 1, (int) Math.round(headS)));
-        double nx = f[TZ][i], nz = -f[TX][i];              // (the track's left: Minecraft's east going south)
-        double lies = (f[SX][i] - f[X][i]) * nx + (f[SZ][i] - f[Z][i]) * nz;
-        return Math.max(0, left ? f[UP][i] - lies : lies - f[DN][i]);
     }
 
     /** Forgets the track farther behind the head than this (blocks along it). */

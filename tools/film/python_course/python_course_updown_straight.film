@@ -6,8 +6,6 @@ cmd weather clear
 cmd kill @e[type=!player]
 cmd fill -40 -61 -18 -10 -46 18 minecraft:air
 cmd fill -9 -61 -18 22 -46 18 minecraft:air
-cmd fill -40 -45 -18 -10 -30 18 minecraft:air
-cmd fill -9 -45 -18 22 -30 18 minecraft:air
 cmd fill -14 -61 -9 -14 -60 -1 minecraft:stone
 cmd fill -7 -61 -9 -6 -60 -1 minecraft:stone
 cmd fill -37 -61 -9 -21 -59 -1 minecraft:stone

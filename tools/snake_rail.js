@@ -402,7 +402,7 @@
     stiff: 0.7,        // the rope's stiffness up and down as a length (blocks, at size 1; grows with the snake)
     sideStiff: 1.0,    // how far along the track the body may round a corner of it sideways (blocks, at size 1)
     waveAmount: 1.0,   // how much of the clip's wave (1 = Neon's)
-    waveEase: 0.3,     // how fast the wave grows or shrinks along the track at most (blocks of half width a block gone; none at a crest)
+    waveEase: 0.3,     // how fast the wave grows or shrinks along the track (blocks of half width a block gone)
     ahead: 3.0,        // how far past the head the ground is read (blocks)
     soft: 1.5,         // how far behind the head the rope may still settle (blocks); behind that it stays put
     round: 0.6,        // the body rounds a block's edge no tighter than this (blocks, at size 1): its boxes are stiff
@@ -488,11 +488,7 @@
       }
       const next = (x, z, y) => {
         const last = this.n - 1;
-        // the wave grows or shrinks only as it crosses its middle line, never at a crest: changed evenly it left a kink
-        // of up to 17 degrees where the change began and ended, which then went down the whole body (seen in the game's
-        // course film at every change of gait, 2026-12-03)
-        const at = shapeAt(this.shapes[this.sh[last]], this.ph[last]), ease = o.waveEase * DS * (1 - at * at);
-        const am = this.am[last] + Math.max(-ease, Math.min(ease, want0 - this.am[last]));
+        const am = this.am[last] + Math.max(-o.waveEase * DS, Math.min(o.waveEase * DS, want0 - this.am[last]));
         this.push(x, z, y, this.ph[last] + 2 * Math.PI * DS / wave, am, sh);
       };
       // only going on lays track: going back over it takes it back off (the body then slides back along its line)
@@ -1118,7 +1114,7 @@
         this.straight -= step;        // (its head is stiff on its box: straight on as far as its nose)
         const row = this.heights[this.seg];
         this.y = row[Math.round(this.along * (row.length - 1))];
-        if (this.seg >= this.route.length - 2 && Math.hypot(last.x - this.x, last.z - this.z) < 0.25) this.done = true;
+        if (Math.hypot(last.x - this.x, last.z - this.z) < 0.25) this.done = true;
         return;
       }
       this.tryMove(this.x + this.dx * step, this.z);
@@ -1144,10 +1140,9 @@
       // for good (the game's python steers the same way and needs the same rule); moving freely it looks far again
       this.near = moved < step * 0.6 ? Math.max(0.2, this.near * 0.7) : Math.min(1, this.near + 0.02);
       if (moved < walked * 0.05) this.stuck++; else this.stuck = 0;
-      // there: at its route's end, or passing it as near as it will come (it circled an end it could not turn onto);
-      // only on the route's last stretch (a spiral stair's end lies over its first lap: it was "there" one lap under)
+      // there: at its route's end, or passing it as near as it will come (it circled an end it could not turn onto)
       const toEnd = Math.hypot(last.x - this.x, last.z - this.z);
-      if ((toEnd < 0.25 && this.seg >= this.route.length - 2) || (toEnd < 0.75 * Math.max(1, this.scale) && this.seg >= this.route.length - 2 && toEnd > this.toEnd)) this.done = true;
+      if (toEnd < 0.25 || (toEnd < 0.75 * Math.max(1, this.scale) && this.seg >= this.route.length - 2 && toEnd > this.toEnd)) this.done = true;
       this.toEnd = toEnd;
     }
 

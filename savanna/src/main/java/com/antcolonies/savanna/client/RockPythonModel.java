@@ -54,8 +54,6 @@ public class RockPythonModel extends DefaultedEntityGeoModel<RockPythonEntity> {
     private static final double NEAR = 64.0;
     /** How far its head turns to look at most (degrees), and the neck's share of the turn. */
     private static final double HEAD_TURN = 50.0, NECK_SHARE = 0.35;
-    /** Its snout swings about this far out from its neck when its head turns square to its body (blocks at size 1). */
-    private static final double HEAD_SWING = 0.8;
     /** Coiled, its eyes are this far ahead of the coil's middle (blocks at size 1: the coiled head, measured on the clip). */
     private static final double COILED_EYES = 1.0;
     /** Its pupils' width for the light: this in the dark, this in full sun (shares of the clip's), and how fast they follow (seconds). */
@@ -144,16 +142,8 @@ public class RockPythonModel extends DefaultedEntityGeoModel<RockPythonEntity> {
         double ex = mx - Mth.sin(heading * Mth.DEG_TO_RAD) * ahead, ez = mz + Mth.cos(heading * Mth.DEG_TO_RAD) * ahead;
         python.attention.aim(python, pt, ex, ez, heading, looks ? HEAD_TURN : 0.0);
         if (Math.abs(python.attention.headAim) > 1.0E-3) {      // eased out, never dropped
-            double aim = python.attention.headAim;
-            if (!coiled && python.rail != null && python.rail.ready()) {
-                // lying out beside a wall or an edge it turns its head only as far as there is room (in a tunnel one
-                // block wide a head turned 40 degrees was a quarter of a block in the wall: the course film, 2026-12-03)
-                double room = python.rail.roomAtHead(aim < 0.0);
-                double most = Math.toDegrees(Math.asin(Math.min(1.0, room / (HEAD_SWING * scale))));
-                aim = Mth.clamp(aim, -most, most);
-            }
-            turnY(bones.apply("neck_1"), aim * NECK_SHARE);
-            turnY(bones.apply("head"), aim * (1.0 - NECK_SHARE));
+            turnY(bones.apply("neck_1"), python.attention.headAim * NECK_SHARE);
+            turnY(bones.apply("head"), python.attention.headAim * (1.0 - NECK_SHARE));
         }
     }
 

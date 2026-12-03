@@ -123,11 +123,6 @@ public final class RailedSnake {
         return out;
     }
 
-    /** How far the head may swing to its left (true) or right before it would meet a block or an edge there (blocks). */
-    public double roomAtHead(boolean left) {
-        return rail == null || fresh ? 0.0 : rail.roomAtHead(left);
-    }
-
     /** How many times the rope's sums did not settle (for the checks). */
     public int fallbacks() {
         return rail == null ? 0 : rail.fallbacks;

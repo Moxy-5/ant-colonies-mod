@@ -6,8 +6,6 @@ cmd weather clear
 cmd kill @e[type=!player]
 cmd fill -40 -61 -18 -10 -46 18 minecraft:air
 cmd fill -9 -61 -18 22 -46 18 minecraft:air
-cmd fill -40 -45 -18 -10 -30 18 minecraft:air
-cmd fill -9 -45 -18 22 -30 18 minecraft:air
 cmd fill -37 -61 -9 -21 -49 -7 minecraft:glass
 cmd fill -20 -61 -9 -20 -49 -4 minecraft:glass
 cmd fill -19 -61 -9 -18 -49 -3 minecraft:glass
@@ -117,16 +115,96 @@ cam three 6 6 -8
 cam top 0.01 13 0
 record on 1 all
 burst lying_before 4 5
+go -26 -57 -6 1
+burst leg1 9 5
+go -25 -56 -6 1
+burst leg2 9 5
+go -24 -56 -6 1
+burst leg3 9 5
+go -23 -55 -6 1
+burst leg4 9 5
+go -22 -55 -6 1
+burst leg5 9 5
+go -21 -54 -6 1
+burst leg6 9 5
+go -21 -54 -5 1
+burst leg7 9 5
+go -21 -54 -4 1
+burst leg8 9 5
+go -21 -54 -3 1
+burst leg9 9 5
 go -21 -54 -2 1
-burst leg1 30 5
+burst leg10 9 5
+go -20 -54 -2 1
+burst leg11 9 5
+go -19 -53 -2 1
+burst leg12 9 5
+go -18 -53 -2 1
+burst leg13 9 5
+go -18 -53 -1 1
+burst leg14 9 5
+go -18 -53 0 1
+burst leg15 9 5
+go -18 -54 1 1
+burst leg16 9 5
+go -18 -54 2 1
+burst leg17 9 5
+go -19 -55 2 1
+burst leg18 9 5
+go -20 -55 2 1
+burst leg19 9 5
 go -21 -55 2 1
-burst leg2 30 5
+burst leg20 9 5
+go -22 -55 2 1
+burst leg21 9 5
+go -22 -55 3 1
+burst leg22 9 5
+go -22 -54 4 1
+burst leg23 9 5
+go -22 -54 5 1
+burst leg24 9 5
+go -22 -53 6 1
+burst leg25 9 5
+go -21 -53 6 1
+burst leg26 9 5
+go -20 -53 6 1
+burst leg27 9 5
+go -19 -54 6 1
+burst leg28 9 5
+go -18 -54 6 1
+burst leg29 9 5
 go -17 -55 6 1
-burst leg3 30 5
+burst leg30 9 5
+go -16 -55 6 1
+burst leg31 9 5
+go -15 -56 6 1
+burst leg32 9 5
+go -14 -56 6 1
+burst leg33 9 5
+go -13 -57 6 1
+burst leg34 9 5
+go -12 -57 6 1
+burst leg35 9 5
+go -12 -58 5 1
+burst leg36 9 5
+go -12 -58 4 1
+burst leg37 9 5
+go -12 -58 3 1
+burst leg38 9 5
+go -12 -58 2 1
+burst leg39 9 5
 go -12 -58 1 1
-burst leg4 30 5
+burst leg40 9 5
+go -11 -58 1 1
+burst leg41 9 5
+go -10 -58 1 1
+burst leg42 9 5
+go -9 -58 1 1
+burst leg43 9 5
+go -8 -58 1 1
+burst leg44 9 5
 go -7 -58 1 1
-burst leg5 18 5
+burst leg45 9 5
 burst lying_after 4 5
 record off
 cam off
