@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The warthog burrow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a preview for one builder of a planned feature, clear and a little playful
+   IDEA a field-survey plate of one burrow: a live block diorama, then plan and section to scale, then the parts
+   PICTURE a 3D Minecraft diorama of the burrow, the family going in and out at each time of day
+   COLOUR dry savanna grass gold, laterite earth red-brown, the hole's black
+   TYPE Pixelify Sans for titles and times + Rubik for text
+   LAYOUT laptop: gold title band, diorama beside the day's timetable; plan+section beside notes; the four parts. Phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fffbf3,#15100b);--ink:light-dark(#22170f,#f3e9da);--soft:light-dark(#6b5848,#b9a690);--gold:light-dark(#d9bf58,#3a3214);--goldink:light-dark(#22170f,#efdc92);--panel:light-dark(#f5ecd9,#231912);--line:light-dark(#e3d5ba,#3b2d22);--earth:#7a3a20;--onearth:#fbefe2}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--gold);color:var(--goldink);padding-block:clamp(20px,3vw,34px)}
+h1{font:700 clamp(36px,5vw,52px)/1.05 'Pixelify Sans',system-ui,sans-serif;margin:0 0 8px;text-wrap:balance}
+header p{margin:0;max-width:64ch;font-size:17px}
+h2{font:700 clamp(26px,3.2vw,34px)/1.1 'Pixelify Sans',system-ui,sans-serif;margin:0 0 12px;text-wrap:balance}
+p{margin:0 0 12px}
+.view{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:clamp(16px,2.4vw,32px);align-items:start}
+.stage{position:relative;height:clamp(340px,62vh,600px);background:#0f0b08;border-radius:6px;overflow:hidden;touch-action:none;user-select:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#e9dcc8;padding:24px;text-align:center}
+.chip{position:absolute;left:12px;top:12px;background:rgba(12,8,6,.78);color:#fff;border-radius:5px;padding:6px 10px;display:flex;gap:10px;align-items:baseline;pointer-events:none}
+.chip b{font:700 22px/1 'Pixelify Sans',sans-serif;white-space:nowrap}
+.chip span{font-size:14px}
+.labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;width:0;height:0}
+.lab i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(12,8,6,.7)}
+.lab em{position:absolute;left:-1px;bottom:4px;width:2px;height:var(--lift,10px);background:rgba(255,255,255,.85)}
+.lab span{position:absolute;bottom:calc(var(--lift,10px) + 4px);transform:translateX(-50%);white-space:nowrap;font:500 13px/1.2 Rubik,sans-serif;color:#fff;background:rgba(12,8,6,.82);padding:4px 8px;border-radius:4px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px}
+.bar input[type=range]{flex:1 1 180px;accent-color:#7a3a20;height:44px;margin:0}
+.btn,.seg button{font:500 15px Rubik,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+.btn:hover,.seg button:hover{border-color:var(--soft)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button[aria-pressed=true],.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#play{width:48px;padding:0;display:grid;place-items:center}
+#play svg{width:16px;height:16px;fill:currentColor}
+.tg{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+.tg input{width:20px;height:20px;accent-color:#7a3a20}
+.clk{font:700 18px 'Pixelify Sans',sans-serif;white-space:nowrap;min-width:4.2em}
+button:focus-visible,input:focus-visible{outline:3px solid #c98a2c;outline-offset:2px}
+.hint{color:var(--soft);font-size:14px;margin:8px 0 0}
+.day{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.day h2{margin-bottom:4px}
+.row{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:12px;width:100%;padding:12px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;font:inherit}
+button.row{cursor:pointer}
+button.row:hover{border-color:var(--soft)}
+button.row[aria-pressed=true]{background:var(--earth);color:var(--onearth);border-color:var(--earth)}
+.row .t{font:700 21px/1.15 'Pixelify Sans',sans-serif;white-space:nowrap}
+.row strong{display:block;font-weight:600;font-size:16px}
+.row span{font-size:15px;line-height:1.45}
+.plate{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:clamp(16px,3vw,40px);align-items:start}
+.fig{width:100%}
+#plate{display:block;width:100%}
+#plate text{font:500 13px Rubik,sans-serif;fill:var(--ink)}
+#plate .cap{fill:var(--soft)}
+#plate .on{fill:#fff}
+#plate .dk{fill:#22170f}
+#plate .g{stroke:rgba(0,0,0,.16);stroke-width:1}
+.key{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;font-size:15px}
+.key li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start}
+.key b{width:22px;height:22px;border-radius:3px;display:block;border:1px solid rgba(0,0,0,.2)}
+.parts{background:var(--earth);color:var(--onearth)}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,2.4vw,32px);margin-top:8px}
+.four .l{font:700 44px/1 'Pixelify Sans',sans-serif;color:#f0c96a;display:block;margin-bottom:6px}
+.four strong{display:block;font-size:17px;margin-bottom:4px}
+.four p{font-size:15px;margin:0}
+.fit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 32px;margin-top:clamp(24px,3vw,40px);padding-top:20px;border-top:1px solid rgba(251,239,226,.3)}
+.fit p{font-size:15px;margin:0}
+.fit h3,.later h3{font:700 22px 'Pixelify Sans',sans-serif;margin:0 0 4px;grid-column:1/-1}
+.later{margin-top:24px;font-size:15px;color:#f1dcc8}
+@media(max-width:900px){.view,.plate{grid-template-columns:minmax(0,1fr)}.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.stage{height:min(62vh,440px)}.four,.fit{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:4.6em minmax(0,1fr)}.row .t{font-size:18px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>The warthog burrow</h1>
+<p>Planned for the warthog's step 2 and not built yet: a preview in blocks of how it will look. Drag the diorama to turn it, and pick a time of day to watch the family use it.</p>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap view">
+ <div>
+  <div class="stage" id="stage">
+   <canvas id="c" aria-label="3D view of the planned warthog burrow"></canvas>
+   <div class="labs" id="labs"></div>
+   <div class="chip"><b id="clk">Day</b><span id="scn">The burrow</span></div>
+   <div class="load" id="load">Loading the diorama…</div>
+  </div>
+  <div class="bar">
+   <button class="btn" id="play" aria-label="Pause"><svg viewBox="0 0 16 16" id="pi"><rect x="3" y="2" width="3.5" height="12"/><rect x="9.5" y="2" width="3.5" height="12"/></svg></button>
+   <input type="range" id="scrub" min="0" max="8" step="0.01" value="0" aria-label="Time in the scene">
+   <span class="clk" id="clk2">Day</span>
+  </div>
+  <div class="bar">
+   <div class="seg" role="group" aria-label="View">
+    <button data-v="three" aria-pressed="true">Three quarters</button><button data-v="side" aria-pressed="false">Side</button><button data-v="top" aria-pressed="false">From above</button><button data-v="hole" aria-pressed="false">At the hole</button>
+   </div>
+   <label class="tg"><input type="checkbox" id="cut"> Cut open</label>
+   <label class="tg"><input type="checkbox" id="showlabs" checked> Labels</label>
+  </div>
+  <p class="hint">Drag to turn, scroll or pinch to zoom. The warthogs are blocky stand-ins for Neon's sow and piglets; the heap's exact blocks are my reading of the plan's "horseshoe round the trench's top".</p>
+ </div>
+ <ol class="day" id="day">
+  <li><h2>A day at the burrow</h2></li>
+  <li><button class="row" data-s="morning" aria-pressed="false"><b class="t">7:00</b><span><strong>Out after sunrise</strong>The sow's head pokes out of the dark. She looks round and sniffs, trots up the ramp, stops 4 blocks out and looks again; the piglets come out after her one by one.</span></button></li>
+  <li><button class="row" data-s="burrow" aria-pressed="true"><b class="t">Day</b><span><strong>The burrow</strong>An old aardvark hole: a 2-wide trench sloping 2 blocks down over 4, one level block, then a dark 2 by 2 hole under the turf. The dug earth heaped along its top is what you spot first. The family grazes within 40 blocks.</span></button></li>
+  <li><button class="row" data-s="dusk" aria-pressed="false"><b class="t">17:30</b><span><strong>Home at dusk</strong>The sow waits beside the top while the piglets go down head first, about a second apart. Then she turns to face out and backs down and in, tusks last. All in by 18:30.</span></button></li>
+  <li><button class="row" data-s="night" aria-pressed="false"><b class="t">Night</b><span><strong>Kept like bees in a hive</strong>Inside, nothing of them ticks and nothing gets stuck; their time still passes. Something within 8 blocks and the sow's head and shoulders come out to watch. Step into the trench in survival and she bursts out at you.</span></button></li>
+  <li><button class="row" data-s="flight" aria-pressed="false"><b class="t">Any time</b><span><strong>The flight</strong>In danger the family runs for home, tails up. The piglets dive straight in; the sow spins round at the top and reverses in at a trot. After 30 quiet seconds she peeks out.</span></button></li>
+  <li><button class="row" data-s="dig" aria-pressed="false"><b class="t">Lost</b><span><strong>Digging a new one</strong>Break into the den and they burst out at a run. With no burrow left, the sow digs a new one over a few afternoons, bite by bite from the grass end; each bite's earth is kicked out in plumes that land and build the heap. Here three afternoons pass in about 40 seconds.</span></button></li>
+ </ol>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap plate">
+ <div>
+  <h2>To scale, block by block</h2>
+  <p>One fixed shape for every burrow, turned to one of four facings, so Neon's clips can be made to fit it exactly. About 6 by 7 blocks with its heap.</p>
+  <p>The trench floor is pairs of half-block soil ramps (a new <code>half</code> setting on the framework's ramps: low 0 to 8 pixels, high 8 to 16), two pairs down, then one level block. The den is four blocks at the end, each drawn as its quarter of the face, their tops the ground's own turf. The heap is one block of dug soil with 8 layers, so digging can raise it a little at a time.</p>
+  <p>Going in, an animal walks straight on through the face for its own length and slides into the dark; then the den block keeps it as saved data, up to 6, checking once a second whether to let them out.</p>
+  <ul class="key">
+   <li><b style="background:#bfb755"></b>Savanna grass</li>
+   <li><b style="background:#6c4b33"></b>Spoil heap, a block high</li>
+   <li><b style="background:#a98060"></b>Spoil heap, half a block high (in the section, the lighter shape behind the trench)</li>
+   <li><b style="background:linear-gradient(90deg,#c19a70,#7a5538)"></b>Half-block ramps, lighter where higher, then the level block</li>
+   <li><b style="background:#0c0806"></b>The den face (black line) and the den block under the turf (dashed)</li>
+  </ul>
+ </div>
+ <div class="fig" id="figwrap"><svg id="plate" role="img" aria-label="Plan from above and section through the middle of the burrow, to scale"></svg></div>
+</div></section>
+
+<section class="band parts"><div class="wrap">
+ <h2>Built in four parts</h2>
+ <div class="four">
+  <div><span class="l">A</span><strong>The burrow itself</strong><p>The half ramps, the den block and its face, burrows laid with new land at each family's site, and a command that digs one where you stand.</p></div>
+  <div><span class="l">B</span><strong>In and out</strong><p>Dusk in and morning out, the time inside passing, a chunk saved while one is on its way in. Neon makes the clips to fit the shape.</p></div>
+  <div><span class="l">C</span><strong>The flight and the night</strong><p>Diving in, the spin, waiting and peeking, the night watch at the mouth and the sow's charge in the trench.</p></div>
+  <div><span class="l">D</span><strong>A lost burrow</strong><p>Breaking in, sleeping out, and digging a new one over a few afternoons.</p></div>
+ </div>
+ <div class="fit">
+  <h3>How it fits the rest</h3>
+  <p>One burrow for each family or lone boar, about one to a square 121 blocks across: about 10 round you at a time.</p>
+  <p>A family grazes at most 40 blocks from home and runs for it at about 6 blocks a second; a sprinting player does 5.6.</p>
+  <p>Out from 7:00 to 17:30. At night every warthog near you is inside and costs the server nothing.</p>
+  <p>Burrows keep 16 blocks from where termite mounds will stand, and off the floodplain's lowest ground.</p>
+ </div>
+ <p class="later">Later, if you want them: burrows in dead termite mounds, several burrows a family, a grass-lined nursery, and the python going down a hole at night for a piglet.</p>
+</div></section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let seed=20261203;const R=()=>(seed=seed*16807%2147483647)/2147483647;
+const pk=a=>a[Math.floor(R()*a.length)];
+
+/* ---------- the burrow's shape (shared by the 3D view and the drawing) ---------- */
+const SP={};// spoil heights by "x,z": the trench is x 0..1, z 0..4; the den face at z=5
+[[-1,-2,.5],[-2,-1,.5],[-1,-1,1],[-2,0,.5],[-1,0,1],[-2,1,.5],[-1,1,1],[-2,2,.5],[-1,2,.5],[-1,3,.5]].forEach(([x,z,h])=>{SP[x+','+z]=h;SP[(1-x)+','+z]=h});
+const rampTop=z=>z<=0?0:z>=4?-2:-Math.floor(z*8)/16;// 1-pixel steps, 8 to a block
+const TRENCH=[];for(let z=0;z<=4;z++)for(const x of [0,1])TRENCH.push([x,z]);// the bites in order: grass end first, left then right
+const FULL={dug:new Set(TRENCH.map(c=>c[0]+','+c[1])),heap:Object.fromEntries(Object.keys(SP).map(k=>[k,SP[k]*8])),den:true,sig:'full'};
+let ST=FULL;// what is dug and heaped now (only the digging scene changes it)
+function floorAt(x,z){const cx=Math.floor(x),cz=Math.floor(z);
+ if(cx>=0&&cx<=1&&z>=0){if(cz>=5)return ST.den?-2:0;return ST.dug.has(cx+','+cz)?(z<4?-z/2:-2):0}
+ return (ST.heap[cx+','+cz]||0)/8}
+
+/* ---------- the drawing: plan and section ---------- */
+const plate=$('#plate'),figwrap=$('#figwrap');
+function drawPlate(){
+ const W=figwrap.clientWidth;if(!W)return;
+ const Za=-4,Zb=7,b=Math.min((W-4)/(Zb-Za),52),ox=(W-(Zb-Za)*b)/2,X=z=>ox+(z-Za)*b,small=b<36;
+ const pTop=24,PY=x=>pTop+(x+3)*b,pBot=PY(5),sTop=pBot+46,SY=y=>sTop+(1.5-y)*b,sBot=SY(-3.2),H=sBot+44;
+ const c={grass:'#bfb755',coarse:'#6c4b33',loose:'#a98060',hi:'#c19a70',lo:'#7a5538',den:'#0c0806',cut:'#8a5636',far:'#c9a57e'};
+ const pts=a=>a.map(([z,y])=>X(z).toFixed(1)+','+SY(y).toFixed(1)).join(' ');
+ let s=`<defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="${c.hi}"/><stop offset="1" stop-color="${c.lo}"/></linearGradient><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#22170f"/></marker></defs>`;
+ s+=`<text x="${ox}" y="${pTop-8}" class="cap">Plan, from above</text>`;
+ for(let x=-3;x<=4;x++)for(let z=Za;z<Zb;z++){if(x>=0&&x<=1&&z>=0&&z<5)continue;const h=SP[x+','+z]||0;s+=`<rect x="${X(z)}" y="${PY(x)}" width="${b+.6}" height="${b+.6}" fill="${h===1?c.coarse:h?c.loose:c.grass}"/>`}
+ s+=`<rect x="${X(0)}" y="${PY(0)}" width="${4*b}" height="${2*b}" fill="url(#rg)"/><rect x="${X(4)}" y="${PY(0)}" width="${b}" height="${2*b}" fill="${c.lo}"/>`;
+ for(let z=Za;z<=Zb;z++)s+=`<line class="g" x1="${X(z)}" y1="${PY(-3)}" x2="${X(z)}" y2="${pBot}"/>`;
+ for(let x=-3;x<=5;x++)s+=`<line class="g" x1="${X(Za)}" y1="${PY(x)}" x2="${X(Zb)}" y2="${PY(x)}"/>`;
+ s+=`<rect x="${X(5)+2}" y="${PY(0)+2}" width="${b-4}" height="${2*b-4}" fill="none" stroke="#120c08" stroke-width="2" stroke-dasharray="5 4"/><line x1="${X(5)}" y1="${PY(0)}" x2="${X(5)}" y2="${PY(2)}" stroke="${c.den}" stroke-width="${Math.max(4,b*.14)}"/>`;
+ if(!small)s+=`<text x="${X(5.5)}" y="${PY(1)+5}" class="dk" text-anchor="middle">den</text>`;
+ s+=`<path d="M${X(-3.8)} ${PY(1)}H${X(-.3)}" stroke="#22170f" stroke-width="2.5" fill="none" marker-end="url(#ar)"/><text x="${X(-3.8)}" y="${PY(1)-8}" class="dk">way in</text>`;
+ // section
+ s+=`<text x="${ox}" y="${sTop-8}" class="cap">Section, down the middle of the trench</text>`;
+ s+=`<path d="M${X(-2)} ${SY(0)}V${SY(.5)}H${X(-1)}V${SY(1)}H${X(2)}V${SY(.5)}H${X(4)}V${SY(0)}Z" fill="${c.loose}" opacity=".8"/>`;
+ const steps=[[Za,0],[0,0]];for(let i=0;i<32;i++){const z0=i/8,y=rampTop(z0+.01);steps.push([z0,y],[z0+.125,y])}
+ steps.push([4,-2],[5,-2],[5,0],[Zb,0],[Zb,-3.2],[Za,-3.2]);
+ s+=`<polygon points="${pts([[0,0],[4,-2],[5,-2],[5,0]])}" fill="${c.far}"/><polygon points="${pts(steps)}" fill="${c.cut}"/>`;
+ s+=`<rect x="${X(5)}" y="${SY(0)}" width="${b}" height="${2*b}" fill="${c.den}"/>`;
+ s+=`<path d="M${X(Za)} ${SY(0)+b*.07}H${X(0)}M${X(5)} ${SY(0)+b*.07}H${X(Zb)}" stroke="${c.grass}" stroke-width="${b*.14}"/>`;
+ for(let z=Za;z<=Zb;z++)s+=`<line class="g" x1="${X(z)}" y1="${SY(1.5)}" x2="${X(z)}" y2="${sBot}"/>`;
+ for(let y=1;y>=-3;y--)s+=`<line class="g" x1="${X(Za)}" y1="${SY(y)}" x2="${X(Zb)}" y2="${SY(y)}"/>`;
+ // a boar backing in, to scale (2.5 long, 1.4 tall)
+ const k=1.07*b,B='#4e3021',r=(x0,x1,y0,y1,f)=>`<rect x="${(-x1*k).toFixed(1)}" y="${(-y1*k).toFixed(1)}" width="${((x1-x0)*k).toFixed(1)}" height="${((y1-y0)*k).toFixed(1)}" fill="${f||B}"/>`;
+ let g=r(-.66,-.5,0,.6)+r(.37,.53,0,.6)+r(-.83,.13,.5,1.1)+r(-.06,.7,.5,1.22)+r(.66,1.22,.58,1.1)+r(1.2,1.52,.53,.83)+r(1.26,1.35,.62,.86,'#efe4c4');
+ for(let i=0;i<8;i++){const x=.6-i*.12,top=(x>-.04?1.22:1.1)+.12+(i*37%5)*.02;g+=r(x-.04,x+.04,top-.2,top,'#3d2518')}
+ g+=`<path d="M${.83*k} ${-1.02*k}L${1.02*k} ${-.6*k}" stroke="${B}" stroke-width="${.06*k}"/>`;
+ s+=`<g transform="translate(${X(3)} ${SY(-1.5)}) rotate(${(Math.atan(.5)*180/Math.PI).toFixed(2)})">${g}</g>`;
+ s+=`<text x="${X(small?1.2:.2)}" y="${SY(1.2)}">${small?'boar 2.5 × 1.4':'a boar backing in: 2.5 long, 1.4 tall'}</text>`;
+ s+=`<text x="${X(5.5)}" y="${SY(-.75)}" class="on" text-anchor="middle">${small?'':'den'}</text><text x="${X(5.5)}" y="${SY(-1.35)}" class="on" text-anchor="middle">${small?'2':'2 tall'}</text>`;
+ s+=`<text x="${X(1.6)}" y="${SY(-2.2)}" class="on" text-anchor="middle">27°</text>`;
+ s+=`<text x="${X(-.3)}" y="${SY(-1)+5}" class="on" text-anchor="end">${small?'2':'2 down'}</text><line x1="${X(-.15)}" y1="${SY(0)}" x2="${X(-.15)}" y2="${SY(-2)}" stroke="#fff" stroke-width="1.5"/>`;
+ const dim=(z0,z1,t)=>{const y=sBot+16;return `<path d="M${X(z0)} ${y-5}v10M${X(z1)} ${y-5}v10M${X(z0)} ${y}H${X(z1)}" stroke="currentColor" stroke-width="1.2" fill="none"/><text x="${(X(z0)+X(z1))/2}" y="${y+20}" text-anchor="middle">${t}</text>`};
+ s+=`<g style="color:var(--ink)">${dim(0,4,small?'4 ramp':'4 blocks of half-block ramps')}${dim(4,5,small?'1':'1 level')}</g>`;
+ plate.setAttribute('height',H);plate.setAttribute('viewBox',`0 0 ${W} ${H}`);plate.innerHTML=s;
+}
+const roPlate=new ResizeObserver(drawPlate);roPlate.observe(figwrap);
+
+/* ---------- the 3D diorama ---------- */
+if(!window.THREE){$('#load').textContent='The 3D view could not load here. The plan and section below show the same burrow.'}
+else{try{start()}catch(e){$('#load').textContent='The 3D view could not start on this device. The plan and section below show the same burrow.'}}
+
+function start(){
+const stage=$('#stage'),cv=$('#c'),labsEl=$('#labs');
+const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,200);
+const hemi=new THREE.HemisphereLight(0xffffff,0x6b5a3a,.6);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-17,right:17,top:17,bottom:-17,near:1,far:90});sun.shadow.bias=-.0006;
+sun.target.position.set(1,-1,0);scene.add(sun,sun.target);
+
+// pixel textures, 16 to a block like Minecraft's
+function tx(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=f(x,y);if(v){g.fillStyle=v;g.fillRect(x,y,1,1)}}const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t}
+const DIRT=['#866043','#866043','#7a573c','#946a4b','#5f4231','#a07655'],GRASS=['#bfb755','#b2aa4c','#c8c062','#a69e46','#d0c86c'];
+const inHole=(x,y)=>{if(x<4||x>27||y<4)return false;if(y<11&&((x<11&&Math.hypot(x-10.5,y-10.5)>7.5)||(x>20&&Math.hypot(x-21.5,y-10.5)>7.5)))return false;return true};
+const nearHole=(x,y)=>{for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(inHole(x+i,y+j))return true;return false};
+const T={dirt:tx(16,16,()=>pk(DIRT)),grassTop:tx(16,16,()=>pk(GRASS)),
+ grassSide:tx(16,16,(x,y)=>y<2||(y<4&&R()<(y<3?.65:.3))?pk(GRASS):pk(DIRT)),
+ coarse:tx(16,16,()=>R()<.2?pk(['#6f6d68','#8b8984','#55524c']):pk(['#77553b','#694a33','#8a6446','#5a3e2b'])),
+ loose:tx(16,16,()=>pk(['#9e7453','#ab8261','#8d6646','#b98f6b'])),stone:tx(16,16,()=>pk(['#7f7f7f','#757575','#8b8b8b','#6a6a6a'])),
+ black:tx(16,16,()=>R()<.07?'#1b130e':'#0a0705'),
+ face:tx(32,32,(x,y)=>inHole(x,y)?null:(y<2||(y<4&&R()<.5))?pk(GRASS):nearHole(x,y)?pk(['#4a3324','#3e2b1f','#563b29']):pk(DIRT))};
+T.tuft=(()=>{const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');for(let n=0;n<8;n++){const x=1+Math.floor(R()*14),h=5+Math.floor(R()*10),lean=R()<.5?-1:1;g.fillStyle=pk(['#c9b45c','#b59f4a','#d8c784','#a48f45','#bfb755']);for(let i=0;i<h;i++)g.fillRect(clamp(x+(i>h*.6?lean:0),0,15),15-i,1,1)}const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t})();
+const L=(map,col)=>new THREE.MeshLambertMaterial({map,color:col||0xffffff});
+const MAT={grassTop:L(T.grassTop),grassSide:L(T.grassSide),dirt:L(T.dirt),coarse:L(T.coarse),loose:L(T.loose),stone:L(T.stone),black:L(T.black),wall:L(T.dirt,0x4a4a4a),
+ face:new THREE.MeshLambertMaterial({map:T.face,alphaTest:.5}),tuft:new THREE.MeshLambertMaterial({map:T.tuft,alphaTest:.5,side:THREE.DoubleSide})};
+
+// the land: cells x -7..9, z -12..10, layers y -5..-1 (a block's top at y+1)
+const XA=-7,XB=9,ZA=-12,ZB=10,YA=-5,K=(x,y,z)=>x+','+y+','+z;
+function cellsFor(st){const C=new Map();
+ for(let x=XA;x<=XB;x++)for(let z=ZA;z<=ZB;z++)for(let y=YA;y<=-1;y++)C.set(K(x,y,z),y===-1?(st.heap[x+','+z]?'dirt':'grass'):y>=-3?'dirt':'stone');
+ for(const [x,z] of TRENCH){if(!st.dug.has(x+','+z))continue;
+  if(z===0)C.set(K(x,-1,0),'rH');else if(z===1)C.set(K(x,-1,1),'rL');else{C.delete(K(x,-1,z));if(z===2)C.set(K(x,-2,2),'rH');else if(z===3)C.set(K(x,-2,3),'rL');else C.delete(K(x,-2,4))}}
+ if(st.den)for(const x of [0,1]){C.set(K(x,-1,5),'den');C.set(K(x,-2,5),'den')}
+ return C}
+const SOLID=t=>t==='grass'||t==='dirt'||t==='stone'||t==='den',RAMP=t=>t==='rH'||t==='rL';
+const TUFTS=[];for(let i=0;i<170;i++){const x=XA+R()*(XB-XA+1),z=ZA+R()*(ZB-ZA+1),cx=Math.floor(x),cz=Math.floor(z);if(cx>=-3&&cx<=4&&cz>=-3&&cz<=6)continue;TUFTS.push([x,z,.45+R()*.4,R()*3])}
+const DIRS=[[1,0,0],[-1,0,0],[0,1,0],[0,0,1],[0,0,-1]];
+function fv(d,x0,y0,z0,x1,y1,z1){
+ if(d[0]===1)return[[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]];if(d[0]===-1)return[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]];
+ if(d[1]===1)return[[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]];if(d[1]===-1)return[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]];
+ if(d[2]===1)return[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];return[[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]]}
+const rect=(u0,v0,u1,v1)=>[u0,v0,u1,v0,u1,v1,u0,v1];
+function build(cut){
+ const BF={},quad=(m,vs,n,uv)=>{const b=BF[m]||(BF[m]={p:[],n:[],u:[],i:[]}),k=b.p.length/3;vs.forEach(v=>b.p.push(v[0],v[1],v[2]));for(let j=0;j<4;j++)b.n.push(n[0],n[1],n[2]);b.u.push(...uv);b.i.push(k,k+1,k+2,k,k+2,k+3)};
+ const C=cellsFor(ST),gone=x=>cut&&x<0,at=(x,y,z)=>gone(x)?undefined:C.get(K(x,y,z));
+ for(const [key,t] of C){const [x,y,z]=key.split(',').map(Number);if(gone(x))continue;
+  if(RAMP(t)){// a half ramp: 8 small steps of a pixel, as the soil ramps are drawn
+   for(let w=0;w<8;w++){const top=y+(t==='rH'?1:.5)-w/16,z0=z+w/8,z1=z0+.125;
+    quad('dirt',fv([0,1,0],x,y,z0,x+1,top,z1),[0,1,0],rect(0,1-(w+1)/8,1,1-w/8));
+    quad('dirt',fv([0,0,1],x,top-1/16,z0,x+1,top,z1),[0,0,1],rect(0,.9,1,.96));
+    if(gone(x-1))quad('dirt',fv([-1,0,0],x,y,z0,x+1,top,z1),[-1,0,0],rect(w/8,0,(w+1)/8,top-y))}
+   continue}
+  for(const d of DIRS){const nt=at(x+d[0],y+d[1],z+d[2]);
+   if(SOLID(nt)||(RAMP(nt)&&(d[1]===1||(d[2]===1&&nt==='rH')))||(t==='den'&&d[2]===-1))continue;// a wall below a ramp's low end shows
+   const m=t==='grass'?(d[1]===1?'grassTop':'grassSide'):t==='den'?(d[1]===1?'grassTop':'black'):t;
+   quad(m,fv(d,x,y,z,x+1,y+1,z+1),d,rect(0,0,1,1))}}
+ for(const key in ST.heap){const [x,z]=key.split(',').map(Number),h=ST.heap[key]/8;if(gone(x)||!h)continue;// the heap: one block of dug soil, 8 layers
+  for(const d of DIRS){if(d[1]===0&&!gone(x+d[0])&&(ST.heap[(x+d[0])+','+(z+d[2])]||0)/8>=h)continue;quad('coarse',fv(d,x,0,z,x+1,h,z+1),d,d[1]===1?rect(0,0,1,1):rect(0,1-h,1,1))}}
+ // the den's face: an earthen rim with the black set back a little, so it reads as a tunnel going on into the dark
+ const zf=5,zb=5.45,yt=-.25,xl=.25,xr=1.75;if(ST.den){
+ quad('face',[[2,-2,zf],[0,-2,zf],[0,0,zf],[2,0,zf]],[0,0,-1],rect(0,0,1,1));
+ quad('black',[[xr,-2,zb],[xl,-2,zb],[xl,yt,zb],[xr,yt,zb]],[0,0,-1],rect(0,0,1,1));
+ quad('wall',[[xl,-2,zb],[xl,-2,zf],[xl,yt,zf],[xl,yt,zb]],[1,0,0],rect(0,0,.45,1));
+ quad('wall',[[xr,-2,zf],[xr,-2,zb],[xr,yt,zb],[xr,yt,zf]],[-1,0,0],rect(0,0,.45,1));
+ quad('wall',[[xl,yt,zf],[xr,yt,zf],[xr,yt,zb],[xl,yt,zb]],[0,-1,0],rect(0,0,1,.45));
+ quad('wall',[[xl,-2,zb],[xr,-2,zb],[xr,-2,zf],[xl,-2,zf]],[0,1,0],rect(0,0,1,.45))}
+ for(const [x,z,s,r] of TUFTS){if(gone(Math.floor(x)))continue;for(const a of [r,r+Math.PI/2]){const dx=Math.cos(a)*s/2,dz=Math.sin(a)*s/2;quad('tuft',[[x-dx,0,z-dz],[x+dx,0,z+dz],[x+dx,s,z+dz],[x-dx,s,z-dz]],[0,1,0],rect(0,0,1,1))}}
+ const grp=new THREE.Group();
+ for(const m in BF){const b=BF[m],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setIndex(b.i);
+  const me=new THREE.Mesh(g,MAT[m]);me.receiveShadow=true;me.castShadow=m!=='face'&&m!=='tuft';grp.add(me)}
+ return grp}
+let land=build(false);scene.add(land);
+
+// blocky stand-in warthogs (Neon's models replace them in the game)
+const CM={},cm=c=>CM[c]||(CM[c]=new THREE.MeshLambertMaterial({color:c}));
+function bx(par,s,p,c,r){const m=new THREE.Mesh(new THREE.BoxGeometry(s[0],s[1],s[2]),cm(c));m.position.set(p[0],p[1],p[2]);if(r)m.rotation.set(r[0],r[1],r[2]);m.castShadow=true;par.add(m);return m}
+function makeHog(kind){
+ const sc={boar:1.07,sow:.97,piglet:.4}[kind],pig=kind==='piglet',SK=pig?'#8a5a3d':'#7b4d33',DK='#5c3925',MN='#3d2518',TK='#efe4c4';
+ const root=new THREE.Group(),body=new THREE.Group();root.rotation.order='YZX';root.add(body);body.scale.setScalar(sc);
+ bx(body,[.96,.6,.62],[-.35,.8,0],SK);bx(body,[.76,.72,.68],[.32,.86,0],SK);
+ const legs=[];[[.45,.2,0],[.45,-.2,Math.PI],[-.58,.2,Math.PI],[-.58,-.2,0]].forEach(([x,z,o])=>{const p=new THREE.Group();p.position.set(x,.58,z);p.userData={o,front:x>0};body.add(p);bx(p,[.16,.48,.16],[0,-.24,0],SK);bx(p,[.17,.1,.17],[0,-.53,0],'#2a1c15');if(kind==='sow')bx(p,[.18,.17,.18],[0,-.4,0],'#94603c');legs.push(p)});
+ const head=new THREE.Group();head.rotation.order='YZX';head.position.set(.66,.94,0);body.add(head);
+ const hg=new THREE.Group();hg.scale.setScalar(pig?1.2:1);head.add(hg);
+ bx(hg,[.56,.52,.6],[.28,-.1,0],SK);bx(hg,[.32,.3,.44],[.7,-.26,0],DK);bx(hg,[.02,.26,.38],[.87,-.26,0],'#2e1f18');
+ for(const s of [1,-1]){bx(hg,[.12,.2,.12],[.1,.22,.22*s],DK,[.3*s,0,0]);bx(hg,[.09,.07,.02],[.44,.02,.305*s],'#120a06');bx(hg,[.16,.12,.06],[.44,-.2,.32*s],DK);
+  if(!pig){bx(hg,[.12,.08,.08],[.7,-.36,.25*s],TK);bx(hg,[.07,kind==='boar'?.22:.13,.07],[.74,kind==='boar'?-.24:-.28,.29*s],TK,[.35*s,0,0])}}
+ for(let i=0;i<8;i++){const x=.6-i*.12,base=x>-.04?1.22:1.1,h=(pig?.06:.14)+(i*37%5)*.025;bx(body,[.08,h,.16],[x,base+h/2-.03,0],MN,[0,0,.4])}
+ const tail=new THREE.Group();tail.position.set(-.83,1.02,0);body.add(tail);bx(tail,[.06,.46,.06],[0,.23,0],DK);bx(tail,[.11,.16,.11],[0,.5,0],MN);
+ root.userData={body,legs,head,tail,sc,phase:0,amp:0,last:null};return root}
+const hogs={sow:makeHog('sow'),p1:makeHog('piglet'),p2:makeHog('piglet'),p3:makeHog('piglet')};
+for(const k in hogs)scene.add(hogs[k]);
+
+function sample(tr,t){let A=tr[0],B=tr[0],f=0,v=0;
+ if(t>=tr[tr.length-1][0])A=B=tr[tr.length-1];
+ else if(t>tr[0][0])for(let i=0;i<tr.length-1;i++)if(t<=tr[i+1][0]){A=tr[i];B=tr[i+1];f=(t-A[0])/(B[0]-A[0]);v=Math.hypot(B[1]-A[1],B[2]-A[2])/(B[0]-A[0]);break}
+ const oa=A[4]||{},ob=B[4]||{},l=(a,b)=>a+(b-a)*f,o=k=>l(oa[k]||0,ob[k]||0),dy=((B[3]-A[3]+540)%360)-180;
+ return{x:l(A[1],B[1]),z:l(A[2],B[2]),yaw:A[3]+dy*f,v,hp:o('hp'),hy:o('hy'),tail:o('tail'),kneel:o('kneel'),dig:o('dig')}}
+function pose(h,st,dt,tt){
+ const u=h.userData,s=u.sc,yw=st.yaw*Math.PI/180,dx=Math.sin(yw),dz=Math.cos(yw);
+ const yF=floorAt(st.x+dx*.45*s,st.z+dz*.45*s),yR=floorAt(st.x-dx*.58*s,st.z-dz*.58*s);
+ h.position.set(st.x,yR+(yF-yR)*.563,st.z);h.rotation.set(0,Math.atan2(-dz,dx),Math.atan2(yF-yR,1.03*s));
+ const moved=u.last?clamp((st.x-u.last.x)*dx+(st.z-u.last.z)*dz,-.5,.5):0;
+ u.phase+=moved/(s*(.9+.12*st.v))*Math.PI*2;u.amp+=((st.v>.05?Math.min(.7,.3+st.v*.09):0)-u.amp)*Math.min(1,dt*8);
+ for(const p of u.legs)p.rotation.z=Math.sin(u.phase+p.userData.o)*u.amp-(p.userData.front?1.15*st.kneel+st.dig*(.35+.55*Math.sin(tt*15+p.userData.o)):0);
+ u.body.position.y=-.17*st.kneel*s;u.body.rotation.z=-.2*st.kneel-.08*st.dig;
+ u.head.rotation.set(0,st.hy,st.hp-.5*st.kneel+st.dig*.12*Math.sin(tt*9));u.tail.rotation.z=2.7-2.45*st.tail;
+ h.visible=Math.min(st.z+dz*1.53*s,st.z-dz*.83*s)<5.45;// past the face, the den keeps it
+ u.last={x:st.x,z:st.z}}
+
+// the scenes: [time s, x, z, heading (0 = into the hole, 180 = facing out), {head pitch, head turn, tail up, kneel}]
+const SC={
+ burrow:{tod:'day',clock:'Day',name:'The burrow',dur:8,loop:true,view:'three',labels:true,a:{
+  sow:[[0,6.2,-4.8,-40,{kneel:1}],[4,6.0,-4.6,-36,{kneel:1}],[8,6.2,-4.8,-40,{kneel:1}]],
+  p1:[[0,4.6,-6.4,-70,{hp:-.7}],[3,4.8,-6.2,-60,{hp:-.4}],[6,4.6,-6.4,-70,{hp:-.7}],[8,4.6,-6.4,-70,{hp:-.7}]],
+  p2:[[0,7.4,-2.8,200,{hp:-.6}],[8,7.4,-2.8,200,{hp:-.6}]],
+  p3:[[0,4.9,-3.3,160,{hy:.4}],[4,4.9,-3.3,160,{hy:-.4}],[8,4.9,-3.3,160,{hy:.4}]]}},
+ dusk:{tod:'dusk',clock:[1050,1110],name:'Home at dusk',dur:21,view:'three',a:{
+  sow:[[0,1.6,-10.5,0],[3.4,-.7,-3.8,10],[7,-.7,-3.8,10,{hy:.5}],[11,-.7,-3.8,10,{hy:-.3}],[12.4,1,-1.9,0],[13.4,1,-1.6,180],[20.6,1,7,180]],
+  p1:[[0,.8,-11.6,0],[3.2,.9,-2.4,5],[4,.9,-2.4,5],[8.6,1,5.9,0]],
+  p2:[[0,2.2,-12,0],[3.3,1.8,-3.3,-10],[5,1.8,-3.3,-10],[5.7,1,-1.5,0],[10.1,1,5.9,0]],
+  p3:[[0,.4,-11.9,0],[3.5,1,-4.4,0],[6,1,-4.4,0],[6.9,1,-2,0],[11.5,1,5.9,0]]}},
+ night:{tod:'night',clock:'Night',name:'Something comes near',dur:12,loop:true,view:'hole',a:{
+  sow:[[0,1,7,180],[1.5,1,5.4,180],[3.5,1,5.4,180,{hy:.6}],[6,1,5.4,180,{hy:-.6,hp:.15}],[8,1,5.4,180],[9.8,1,5.4,180],[11.2,1,7,180],[12,1,7,180]]}},
+ morning:{tod:'morning',clock:[420,423],name:'Out after sunrise',dur:14,view:'three',a:{
+  sow:[[0,1,7,180],[1.2,1,5.9,180,{hp:.1}],[2.2,1,5.9,180,{hy:.5}],[3.2,1,5.9,180,{hy:-.5,hp:.25}],[4,1,5.9,180,{tail:1}],[6.2,1,-1.8,180,{tail:1}],[7,1,-4.8,180,{tail:1}],[8,1,-4.8,180,{hy:.7,tail:.6}],[9.5,1,-4.8,180,{hy:-.7,tail:.2}],[11,1,-4.8,180]],
+  p1:[[0,1,6.4,180],[5.2,1,6.4,180,{tail:1}],[7.2,1,-1,180,{tail:1}],[8,0,-3.6,200,{tail:1}],[10,0,-3.6,200,{hp:-.6}]],
+  p2:[[0,1,6.4,180],[6.4,1,6.4,180,{tail:1}],[8.4,1,-1,180,{tail:1}],[9.2,2.2,-3.2,160,{tail:1}],[11,2.2,-3.2,160]],
+  p3:[[0,1,6.4,180],[7.6,1,6.4,180,{tail:1}],[9.6,1,-1,180,{tail:1}],[10.4,1,-2.6,190,{tail:1}],[12,1,-2.6,190,{hp:-.5}]]}},
+ flight:{tod:'day',clock:'Run!',name:'The flight',dur:7.5,view:'three',a:{
+  p1:[[0,-1.5,-11.5,10,{tail:1}],[1.9,1,-1,0,{tail:1}],[3.1,1,6,0,{tail:1}]],
+  p2:[[0,-2.6,-11.9,10,{tail:1}],[2.2,.8,-1,0,{tail:1}],[3.4,1,6,0,{tail:1}]],
+  p3:[[0,-.6,-11.8,10,{tail:1}],[2.5,1.2,-1,0,{tail:1}],[3.7,1,6,0,{tail:1}]],
+  sow:[[0,-3.6,-11.6,10,{tail:1}],[3.4,1,-2.6,0,{tail:1}],[3.9,1,-1.7,180,{tail:1}],[6.9,1,7,180,{tail:.6}]]}}};
+// digging a new one: the bites, the plumes and where each lands, worked out once
+const hh=a=>{const x=Math.sin(a*12.9898)*43758.5453;return x-Math.floor(x)};
+const DIG=(()=>{const per=[2,6,10,14,16],side=s=>Object.keys(SP).filter(k=>(+k.split(',')[0]>=2)===(s===1)),cur={},bites=[],plumes=[],acc=[0,0],done=[0,0];let t=2.2;
+ for(const k in SP)cur[k]=0;
+ TRENCH.forEach(([x,z],i)=>{const cap=side(x).reduce((a,k)=>a+SP[k]*4,0);acc[x]+=per[z];const want=Math.round(acc[x]/48*cap),n=want-done[x];done[x]=want;
+  const b={x,z,t0:t,give:t+.5,t1:t+1.2+.24*n};bites.push(b);
+  for(let j=0;j<n;j++){let best=null;for(const k of side(x)){if(cur[k]+2>SP[k]*8)continue;const [hx,hz]=k.split(',').map(Number),sc=cur[k]*10+Math.hypot(hx-x,hz-z);if(!best||sc<best.sc)best={k,sc,hx,hz}}
+   cur[best.k]+=2;const kt=b.give+.25+j*(b.t1-b.give-.55)/n;plumes.push({t:kt,land:kt+.75,k:best.k,from:[x+.5,z+.25],to:[best.hx+.5,best.hz+.5],top:cur[best.k]/8,id:i*40+j})}
+  t=b.t1+.6});
+ return{bites,plumes,open:bites[9].t1-.2}})();
+function digState(t){const dug=new Set(),heap={};let a=0,b=0;
+ for(const q of DIG.bites)if(t>=q.give){dug.add(q.x+','+q.z);a++}
+ for(const p of DIG.plumes)if(t>=p.land){heap[p.k]=(heap[p.k]||0)+2;b++}
+ const den=t>=DIG.open;return{dug,heap,den,sig:a+':'+b+':'+den}}
+function digTrack(){const B=DIG.bites,pos=b=>[b.x+.5,b.z-1.28],tr=[[0,3.6,-7.5,-25],[B[0].t0-.1,...pos(B[0]),0]];
+ B.forEach((b,i)=>{const [x,z]=pos(b);tr.push([b.t0+.15,x,z,0,{hp:-.9,dig:1}],[b.t1-.15,x,z,0,{hp:-.9,dig:1}],[b.t1,x,z,0,{hp:-.4}]);
+  const nb=B[i+1];if(nb){const [nx,nz]=pos(nb);tr.push([b.t1+.3,(x+nx)/2,(z+nz)/2-.1,nx>x?25:-25],[nb.t0-.05,nx,nz,0])}});
+ const L=B[9].t1;tr.push([L+.5,1.5,2.72,0,{hp:.15}],[L+1.4,1,4,0,{hp:-.2}],[L+2.4,1,4,0,{hp:-.2,hy:.2}],[L+4.6,1,-1.4,0],[L+7,1,-1.4,0,{hy:.5}]);
+ return tr}
+SC.dig={tod:'day',clock:t=>{let i=DIG.bites.findIndex(b=>t<b.t1+.6);if(i<0)i=9;return 'Day '+(i<3?1:i<7?2:3)},name:'Digging a new one',dur:DIG.bites[9].t1+7.5,view:'dig',state:digState,a:{
+ sow:digTrack(),p1:[[0,5,-4.4,-60,{hp:-.7}],[6,5.2,-4.2,-50,{hp:-.4}],[12,5,-4.4,-60,{hp:-.7}]],p2:[[0,5.8,-2.2,230,{hp:-.5}]]}};
+const TOD={day:{sky:0x9fd0ee,sun:[0xfff3da,.72],pos:[-9,16,-7],hemi:[0xe6efff,0x7d6a3e,.5]},
+ dusk:{sky:0xe39463,sun:[0xffad6b,.8],pos:[-15,5,-7],hemi:[0xd9a08a,0x5a4030,.42]},
+ night:{sky:0x0b1328,sun:[0x9db6ff,.55],pos:[-5,12,-12],hemi:[0x4a5a96,0x1a1410,.42]},
+ morning:{sky:0xf2cd9a,sun:[0xffe1b4,.72],pos:[-16,5,-3],hemi:[0xeadccb,0x6a5638,.42]}};
+const LABS=[{p:[2.5,1.15,.4],s:'Spoil heap, a block high at most'},{p:[1,-.5,1.4],s:'Half-block ramps, 2 down over 4'},{p:[1,-1.85,4.5],s:'1 level block'},{p:[1,.3,5.4],s:'The den, 2 by 2, under the turf'},{p:[1,.2,-2.6],s:'The way in'}];
+labsEl.innerHTML=LABS.map(l=>`<div class="lab"><i></i><em></em><span></span></div>`).join('');
+const labEls=[...labsEl.children];labEls.forEach((el,i)=>el.querySelector('span').textContent=LABS[i].s);
+
+// camera: orbit by hand, or glide to a named view
+const V={three:{t:[1,-.9,.6],az:198,el:42,r:15},dig:{t:[1,-1,1.3],az:194,el:50,r:12.5},side:{t:[1,-1,1.8],az:270,el:7,r:15},top:{t:[1,0,1.2],az:180,el:86,r:20},hole:{t:[1,-1.2,4.2],az:186,el:24,r:7}};
+const camS={t:[...V.three.t],az:198,el:42,r:15};let glide=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function view(name){const v=V[name];document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===name));
+ if(reduce){Object.assign(camS,{t:[...v.t],az:v.az,el:v.el,r:v.r});glide=null}else glide={from:{t:[...camS.t],az:camS.az,el:camS.el,r:camS.r},to:v,t0:performance.now()}}
+function camStep(now){
+ if(glide){const f=clamp((now-glide.t0)/650,0,1),e=f<.5?2*f*f:1-((-2*f+2)**2)/2,a=glide.from,b=glide.to,daz=((b.az-a.az+540)%360)-180;
+  camS.az=a.az+daz*e;camS.el=a.el+(b.el-a.el)*e;camS.r=a.r+(b.r-a.r)*e;camS.t=a.t.map((q,i)=>q+(b.t[i]-q)*e);if(f>=1)glide=null}
+ const az=camS.az*Math.PI/180,el=camS.el*Math.PI/180,r=camS.r*Math.max(1,1.15/cam.aspect);
+ cam.position.set(camS.t[0]+r*Math.cos(el)*Math.sin(az),camS.t[1]+r*Math.sin(el),camS.t[2]+r*Math.cos(el)*Math.cos(az));cam.lookAt(camS.t[0],camS.t[1],camS.t[2])}
+const ptr=new Map();let pinch=0,r0=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});glide=null;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed','false'))});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
+ if(ptr.size===1){camS.az-=(e.clientX-p.x)*.35;camS.el=clamp(camS.el+(e.clientY-p.y)*.25,2,88)}
+ p.x=e.clientX;p.y=e.clientY;
+ if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)camS.r=clamp(r0*pinch/d,4,40);else{pinch=d;r0=camS.r}}});
+const lift=e=>{ptr.delete(e.pointerId);pinch=0};cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
+cv.addEventListener('wheel',e=>{e.preventDefault();glide=null;camS.r=clamp(camS.r*Math.pow(1.0015,e.deltaY),4,40)},{passive:false});
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>view(b.dataset.v)));
+
+// scene control
+let cur='burrow',t=0,playing=!reduce,labOn=true;
+const scrub=$('#scrub'),playBtn=$('#play'),pi=$('#pi');
+const hm=m=>Math.floor(m/60)+':'+String(Math.floor(m%60)).padStart(2,'0');
+const clockAt=(S,t)=>typeof S.clock==='function'?S.clock(t):typeof S.clock==='string'?S.clock:hm(S.clock[0]+(S.clock[1]-S.clock[0])*t/S.dur);
+function syncPlay(){pi.innerHTML=playing?'<rect x="3" y="2" width="3.5" height="12"/><rect x="9.5" y="2" width="3.5" height="12"/>':'<path d="M4 2L14 8L4 14Z"/>';playBtn.setAttribute('aria-label',playing?'Pause':'Play')}
+function light(name){const L2=TOD[name];scene.background=new THREE.Color(L2.sky);scene.fog=new THREE.Fog(L2.sky,32,75);sun.color.setHex(L2.sun[0]);sun.intensity=L2.sun[1];sun.position.set(1+L2.pos[0],L2.pos[1],L2.pos[2]);hemi.color.setHex(L2.hemi[0]);hemi.groundColor.setHex(L2.hemi[1]);hemi.intensity=L2.hemi[2]}
+function go(name){cur=name;const S=SC[name];t=reduce&&!S.loop?S.dur*.55:0;playing=!reduce;syncPlay();light(S.tod);scrub.max=S.dur;
+ for(const k in hogs){const u=hogs[k].userData;u.last=null;u.amp=0}
+ labOn=!!S.labels;$('#showlabs').checked=labOn;$('#scn').textContent=S.name;
+ document.querySelectorAll('button.row').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===name));view(S.view)}
+document.querySelectorAll('button.row').forEach(b=>b.addEventListener('click',()=>go(b.dataset.s)));
+playBtn.addEventListener('click',()=>{const S=SC[cur];if(!playing&&t>=S.dur-.01)t=0;playing=!playing;syncPlay()});
+scrub.addEventListener('input',()=>{t=+scrub.value;playing=false;syncPlay()});
+$('#showlabs').addEventListener('change',e=>{labOn=e.target.checked});
+let cutOn=false,landSig='full';
+function rebuild(){scene.remove(land);land.traverse(o=>o.geometry&&o.geometry.dispose());land=build(cutOn);scene.add(land)}
+$('#cut').addEventListener('change',e=>{cutOn=e.target.checked;rebuild();if(cutOn)view('side')});
+
+// the plumes: crumbs of soil flying in an arc to where they land, and brown dust drifting off
+const crumbs=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.14,.14),new THREE.MeshLambertMaterial({color:0x5e3f29}),600);crumbs.count=0;crumbs.frustumCulled=false;scene.add(crumbs);
+const puffTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),gr=g.createRadialGradient(16,16,2,16,16,15);gr.addColorStop(0,'rgba(128,90,60,.95)');gr.addColorStop(.6,'rgba(128,90,60,.5)');gr.addColorStop(1,'rgba(128,90,60,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();
+const puffs=[];for(let i=0;i<110;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex,transparent:true,depthWrite:false}));sp.visible=false;scene.add(sp);puffs.push(sp)}
+const MX=new THREE.Matrix4();
+function fx(t){let n=0,q=0;const puff=(x,y,z,s,o)=>{if(q>=puffs.length||o<=0)return;const p=puffs[q++];p.visible=true;p.position.set(x,y,z);p.scale.setScalar(s);p.material.opacity=o};
+ if(cur==='dig'){
+  for(const b of DIG.bites){const a=t-b.give;if(a>=0&&a<1.2)for(let i=0;i<3;i++)puff(b.x+.2+.3*i,floorAt(b.x+.5,b.z+.5)+.3+a*.5,b.z+.5,.6+a,.5*(1-a/1.2))}
+  {const a=t-DIG.open;if(a>=0&&a<1.6)for(let i=0;i<5;i++)puff(.3+.35*i,-1+a*.6,4.8,.8+a*1.2,.6*(1-a/1.6))}
+  for(const p of DIG.plumes){const a=t-p.t;if(a<0||a>2)continue;
+   const sy=floorAt(p.from[0],p.from[1])+.35,ey=p.top,dx=p.to[0]-p.from[0],dz=p.to[1]-p.from[1];
+   if(a<.95)for(let i=0;i<24;i++){const f=clamp((a-hh(p.id+i)*.18)/.75,0,1);if(f<=0||f>=1||n>=600)continue;
+    const jx=(hh(p.id*3+i)-.5)*.7,jz=(hh(p.id*7+i)-.5)*.7;MX.makeTranslation(p.from[0]+dx*f+jx*f,sy+(ey-sy)*f+4*(1.1+.3*hh(i))*f*(1-f),p.from[1]+dz*f+jz*f);crumbs.setMatrixAt(n++,MX)}
+   const L=Math.hypot(dx,dz)||1;if(a<1.6)for(let i=0;i<3;i++)puff(p.from[0]+dx/L*a*(.6+.5*i)+(i-1)*.3,sy+.3+a*(.5+.2*i),p.from[1]+dz/L*a*(.6+.5*i),.8+a*1.3,.7*(1-a/1.6));
+   const b2=a-.75;if(b2>=0&&b2<1){puff(p.to[0],ey+.2+b2*.3,p.to[1],.8+b2*1.2,.65*(1-b2));puff(p.to[0]+.3,ey+.1+b2*.2,p.to[1]-.2,.6+b2,.5*(1-b2))}}}
+ crumbs.count=n;crumbs.instanceMatrix.needsUpdate=true;for(let i=q;i<puffs.length;i++)puffs[i].visible=false}
+
+const v3=new THREE.Vector3();
+function placeLabels(W,H){labsEl.style.display=labOn?'':'none';if(!labOn)return;const boxes=[];
+ LABS.forEach((l,i)=>{const el=labEls[i];v3.set(l.p[0],l.p[1],l.p[2]).project(cam);if(v3.z>1){el.style.display='none';return}el.style.display='';
+  const x=(v3.x+1)/2*W,y=(1-v3.y)/2*H,w=el.querySelector('span').offsetWidth||160;let lift=10;
+  for(let n=0;n<6;n++){const bx0=x-w/2,by1=y-lift-4,by0=by1-24;if(!boxes.some(b=>bx0<b[2]&&bx0+w>b[0]&&by0<b[3]&&by1>b[1]))break;lift+=28}
+  boxes.push([x-w/2,y-lift-28,x+w/2,y-lift-4]);el.style.transform=`translate(${x}px,${y}px)`;el.style.setProperty('--lift',lift+'px')})}
+
+let W0=0,H0=0,last=performance.now();
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+ const W=stage.clientWidth,H=stage.clientHeight;if(W!==W0||H!==H0){W0=W;H0=H;ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
+ const S=SC[cur];if(playing){t+=dt;if(t>S.dur){if(S.loop)t%=S.dur;else{t=S.dur;playing=false;syncPlay()}}}
+ const st=S.state?S.state(t):FULL;ST=st;if(st.sig!==landSig){landSig=st.sig;rebuild()}
+ for(const k in hogs){const tr=S.a[k];if(!tr){hogs[k].visible=false;continue}pose(hogs[k],sample(tr,t),dt,t)}
+ fx(t);
+ scrub.value=t;const ck=clockAt(S,t);$('#clk').textContent=ck;$('#clk2').textContent=ck;
+ camStep(now);ren.render(scene,cam);placeLabels(W,H);requestAnimationFrame(frame)}
+$('#load').remove();go('burrow');requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>

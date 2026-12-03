@@ -176,8 +176,11 @@ mouth and reverses in. Every number below is my pick.
 - **The burrow, "an old aardvark hole":** a trench 2 blocks wide whose floor slopes down 2 blocks over 4 (half-block
   ramps of the ground's own soil, about 27 degrees), then 1 block level, ending in a dark hole 2 wide and 2 tall under the
   turf: the den's face, its edge earthen and its middle black, set back a little so it reads as a tunnel going on into
-  the dark. The dug earth lies heaped on both sides of the trench's top in a horseshoe of coarse dirt and loose soil (a
-  block high at most, sloping off), as a real aardvark's spoil does; that heap is what you spot first across the grass.
+  the dark. The dug earth lies heaped on both sides of the trench's top in a horseshoe of loose dug soil (the heap's
+  own layered block, below; a block high at most, sloping off), as a real aardvark's spoil does; that heap is what you
+  spot first across the grass. (Drawn in the preview `references/warthog_burrow_preview.html` as two arms along the
+  trench, a block high beside the upper ramps and half a block further out, open where the trench meets the grass: my
+  reading of "horseshoe", 2026-12-03.)
   Footprint about 6 by 7 blocks. The trench is as big as it is because the boar is (2.5 blocks long, 1.4 tall).
 - **One burrow a family, one a lone boar** (real families use several; one keeps it simple, more later if the land feels
   empty of holes). Its top is the family's home: they range 40 blocks round it as now.
@@ -200,8 +203,16 @@ mouth and reverses in. Every number below is my pick.
   Creative players are ignored, as everywhere.
 - **A broken burrow (part D):** a player who breaks into the den lets the family burst out at a run (the sow turning her
   tusks on a survival player within 4). A family whose burrow is broken or filled, or that never had one (a spawn egg's),
-  sleeps out at its home as today, and digs a new one near home over a few afternoons: rooting with its snout and front
-  feet (Neon's `dig`), the trench deepening in three stages, the earth thrown out into the heap.
+  sleeps out at its home as today, and digs a new one near home over a few afternoons, **bite by bite** (the user,
+  2026-12-03, in place of the three stages first planned: "dirt clouds plume and go off to the side as she digs and
+  than the blocks are placed naturally by the dirt"). She cuts the trench from the grass end toward the den, one
+  block-wide piece a bite, left and right in turn, rooting head down with snout and front feet (Neon's `dig`); the piece
+  cracks as she roots (Minecraft's own breaking cracks) and gives way to its dug shape; then she kicks its earth out
+  behind her and off to the side in plumes, crumbs of the soil itself flying in an arc with a brown dust cloud drifting
+  away, and where each plume lands the heap rises a layer. The dark hole opens with the last bite, when the level block
+  is out. Scared off mid-dig, the half-dug trench stays as blocks and she goes on the next afternoon from the first piece
+  not yet dug; a piece a player fills in is dug again. No warthog carries earth: it is kicked out, never placed by
+  hand.
 
 ### The Minecraft side
 
@@ -225,6 +236,21 @@ mouth and reverses in. Every number below is my pick.
   fits gets its family without a burrow (it digs one, part D). Sites keep 16 blocks from where a termite mound will stand
   (`MoundPlaces`, from the seed: a mound built later would bury the hole) and off the floodplain's lowest ground.
   `/antcolonies warthog burrow` digs one where you stand and gives it to the nearest family without one.
+- **The heap's block** (my pick, 2026-12-03, so the plumes can build it): one `spoil` block of the ground's own soil
+  with 8 layers as snow has (2 px each), in place of coarse dirt and a half block. New land's heaps use it too (8 layers
+  where the heap is a block high, 4 where half), and digging adds 2 layers a plume, so the heap rises a little where the
+  earth lands, never a block at once. The earth balances: the trench gives about 12 blocks, the heap holds 13 (dug
+  earth is looser). Each side's bites fill that side's arm; the next layer goes to the arm's lowest spot with room, then
+  the one nearest the dig, so the heap rises evenly and ends in the fixed shape.
+- **Digging, the Minecraft side (part D):** the bites are a fixed list (the trench's ten cells from the grass end, left
+  then right); the next bite is always the first cell whose blocks are not yet its dug shape, read from the world (one
+  judge, nothing remembered). Cracks with `destroyBlockProgress` while she roots; the piece gives way after 2 to 4 s by
+  its depth (my pick). The plumes are particle bursts the server sends (`sendParticles`: Minecraft's block particles of
+  the soil, which fall with gravity, aimed to land on the heap spot, and a dust puff; a mod particle if Minecraft's puffs
+  look too white), a few packets a second and only while one digs; the layer is set when the plume lands (about 0.7 s
+  after the kick) with the soil's place sound and a puff. No thrown block entities (Minecraft's falling blocks break
+  into items on half blocks and can land on a player or in the trench). A layer due on a spot with a mob or player in
+  it goes to the next spot. Far from players (no particles drawn) the bites still happen and the heap still grows.
 - **Clips:** Neon's, made to the fixed shape (asked in `docs/HANDOFF.md` when part B starts): `back_in` (backing down the
   ramp and in), `peek` (head and shoulders out, a look round), `burst_out` (out of the hole into a run), `spin_back_in`
   (a run into a quick turn and reverse in), `dig`. Until they come: the walk played backwards (a small switch in the clip
@@ -244,7 +270,8 @@ mouth and reverses in. Every number below is my pick.
 
 ### The parts
 
-- **A. The burrow itself:** the half ramps, the den block and its face, the keeping piece, new land's burrows at the
+- **A. The burrow itself:** the half ramps, the den block and its face, the heap's layered `spoil` block, the keeping
+  piece, new land's burrows at the
   family sites (the family laid round the top, their home the burrow), the command; tests: the shape dug whole with its
   line clear, every laid family's home its burrow, the mound keep-off in the survey; a film of the look from three sides.
 - **B. In and out:** dusk in (piglets first, the sow backing in), morning out (the peek, out, the piglets after), the time
@@ -252,7 +279,9 @@ mouth and reverses in. Every number below is my pick.
   sides).
 - **C. The flight and the night:** diving in, the spin, waiting and peeking, the night watch at the mouth, the sow's charge
   at the trench.
-- **D. A lost burrow:** breaking in (the burst out), sleeping out, digging a new one over a few afternoons.
+- **D. A lost burrow:** breaking in (the burst out), sleeping out, digging a new one bite by bite over a few afternoons
+  (the cracks, the plumes, the heap rising a layer at a time); tests: a half-dug trench resumed, a filled piece dug
+  again, the heap ending in the fixed shape; a film of a bite from three sides.
 
 ### Later ideas (not in the parts; the user decides)
 
