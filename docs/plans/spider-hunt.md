@@ -76,10 +76,10 @@ take its prey down into its burrow the same way.
 
 ## What a player sees
 
-**Dusk at the burrow.** At 18:00 the spider climbs up its shaft and sits at the mouth an hour (`burrow_crouch`, its rear
-over the hole, front legs spread on the silk collar round it): the king baboon's own look. By day it is down in its
-chamber. Last night's chewed leftovers lie a block from the mouth (real tarantulas throw out the ball of what they cannot
-eat).
+**Dusk at the burrow.** At 18:00 the spider climbs up its shaft and sits in the mouth (replanned after the user's look
+at the burrow page: its body down the hole, only its front and front legs out on the silk; "The burrow life" below). By
+day it is down in its chamber. Last night's chewed leftovers lie a block from the mouth (real tarantulas throw out the
+ball of what they cannot eat).
 
 **The search.** From 19:00, hungry (no catch yet tonight), it walks out within 12 blocks of its burrow, from plant patch to
 plant patch (where insects feed and sleep), stopping a few seconds at each with its front legs raised and palps tapping,
@@ -120,6 +120,105 @@ ball draws crickets near the burrow.
 
 **It never starves:** hunger only sends it out each night. A spider that caught nothing goes out again the next dusk.
 
+## The burrow life (replanned 2026-12-03 after the user's look at the burrow page)
+
+The user, 2026-12-03, after the page: "yes it looks great but we need to make a proper animation for it in its burrow im
+pretty sure tarantulas show agression at there burrows entrance they pop out lets plan it out before starting". So the
+burrow gets its own life and its own clips: the spider sits **in** the mouth (not beside it, as the page drew it with
+Neon's `burrow_crouch`), defends it, and pops out. Animals are fun first: real behaviour where it makes the game better,
+every number my pick.
+
+**The real thing (what is taken).** Burrowing tarantulas spend the day deep in the burrow and come up at dusk to sit just
+inside the mouth, the front legs resting out on the rim and the silk, feeling for footsteps through the threads. King
+baboons are among the most defensive of all: disturbed, they rear up with the front legs and palps high and the fangs out,
+rasp loudly (their hiss, stridulation) and strike down hard; at a burrow the display comes up out of the hole. A tap on
+the silk or the mouth (people tickle them out with a grass stem) brings one charging up and out at whatever made it, and
+straight back in. Badly frightened, they drop down the hole rear first, fangs to the threat to the last, and come back up
+later slowly, the front legs first.
+
+**What a player sees.**
+1. **By day:** down in its chamber; only the silk-ringed hole shows.
+2. **Dusk (18:00):** it climbs up the shaft head first (`shaft_up`) and settles in the mouth (`mouth_sit`, a loop): its body
+   down the hole tilted steeply up, the front of its head and its eyes at the rim, legs I and II spread out over the silk,
+   legs III and IV braced on the shaft's walls, the palps resting on the rim. It can face any way in the hole.
+3. **Feeling:** anything moving within 3 blocks that is not a threat (an insect, a bird) and it turns to face it in quick
+   jerky twists in the hole (`mouth_turn_left`, `mouth_turn_right`, about 30 degrees each), then lifts a front leg and taps
+   the silk toward it (`mouth_feel`). The reason is the footsteps: still things are not felt.
+4. **The warning, it pops up:** a player (not crouching) or an animal 0.8 wide or more within 3 blocks (a crouching
+   player 1.5, as today) and it surges up out of the hole into its rearing display on the rim (`mouth_pop`, about 6 ticks),
+   its rear still over the hole, and holds it with its rasps (Neon's `threat_hold`, if its hind feet find the rim round the
+   hole; else its own `mouth_threat_hold`). It turns about the hole to keep facing the threat, its rear staying over it.
+   The threat past 5 blocks a second and it sinks back into its sit (`mouth_sink`, fangs folding, front legs coming down
+   onto the silk).
+5. **The strike, it pops out:** a survival player within its fang reach a second, anything stepping on the silk round
+   the mouth, a tap on the silk (a player hitting a silk block, the grass stem's way) or a hit, and it lunges half out of
+   the hole at it (`mouth_lunge`: out over the rim, front legs slamming down, the fangs striking, back into the sit or the
+   display; a heart and 4 s of poison as its strike today), at most once every 2 s.
+6. **The bolt:** hurt below half its health, or hurt by what it cannot reach (an arrow), and it drops down the hole rear
+   first (`mouth_bolt`, about 5 ticks). It stays down till no threat has come within 5 blocks for 30 s, then comes back up
+   slowly (`mouth_peek`: the front legs over the rim first, a pause, the head, then the sit).
+7. **Woken by day:** a player or big animal standing within 1.5 blocks of the mouth by day for 2 s (crouching, at the
+   mouth's edge) and it comes up the shaft fast (`shaft_up` played at twice its speed, its path with it) and pops up into
+   its display, defending its burrow; gone, it backs down again (`shaft_back_down`).
+8. **The night:** hungry at 19:00 it climbs out over the rim (`mouth_climb_out`) and searches (as above); with prey it goes
+   down head first carrying (`carry_down`), eats in the chamber a minute out of sight, and comes back up to sit in the
+   mouth the rest of the night, fed (it strikes and displays as ever, but hunts no more). Coming home from its search with
+   nothing, it goes down head first from the rim (`shaft_down`), turns round in the chamber out of sight and comes back up
+   to sit. At 5:30 it backs down from the sit into its chamber, rear first (`shaft_back_down`).
+9. **Prey on the silk (with part C, once the catch duet is in the game):** hungry and sitting, an insect walking onto the
+   silk round the mouth (the creeping rule means a sitting spider is never noticed, so insects do wander there) and it
+   bursts out onto it (`mouth_burst`, ending in the catch duet's first pose at its spot), plays the catch, and carries it
+   straight down. A bonus moment, not its main hunt (the bolus left by the mouth draws crickets near).
+
+**The Minecraft side.**
+- **The blocks, as the approved page:** `spider_burrow_mouth` (the grass layer's block with the 8 px opening, stepped
+  corners, the silk rim on top and the silk lining inside drawn in its model; its collision the ring round the opening,
+  so a player, 0.6 wide, stands over the 0.5 hole and nothing walking falls in), `spider_burrow_shaft` (the block under it,
+  the same ring, open on one side into the chamber), the chamber of the warthogs' shadow air (`burrow_air`), and
+  `spider_silk` on the 8 blocks round the mouth (flat on the ground, no collision, one of 8 ways round: a side or a corner;
+  grass and flowers there give way to it; breaks to nothing). The models are written by the same maker as the page
+  (`tools/spider_burrow_blocks.py`), so page and game draw the same pixels. The ring blocks let light through as the
+  shadow air does (light 12 in the mouth, 9 below, 6 in the chamber, as the page), so the spider in the hole is lit as the
+  page shows and not drawn black, as an animal inside a solid block would be.
+- **Routes go round the mouth:** a guard block over the hole (invisible, no collision, its route type a wall: a block whose
+  route type is "blocked" makes the space over it look walkable to Minecraft's route planner, so the guard must sit in the
+  air over the mouth, not be the mouth). Insects and animals walk round; a player can walk over.
+- **In its burrow it rides fixed spots** (`animal/SpiderBurrow`, as the warthogs' `WarthogDen`): the chamber, the shaft's
+  foot, the sit (any heading, turning about the hole's middle), the display spot (its rear over the hole, facing the
+  threat, 0.46 blocks out from the hole's middle toward it), the rim outside (where it climbs out to). No collision and no
+  falling while in it, no pushing; its box slimmed to what shows (in the sit about 0.4 wide and 0.12 high at the rim) so a
+  player can hit what they see and nothing else. The moves between spots are clips whose path is baked by the clip maker,
+  as the block moves' are (`step_up_1000`): `shaft_up` (chamber to sit, head first: it turns round in the chamber out of
+  sight), `shaft_back_down` (sit to chamber, rear first), `shaft_down` and `carry_down` (rim outside to chamber, head
+  first), `mouth_climb_out` (sit to rim outside), `mouth_bolt` (sit or display to the shaft's foot, rear first, fast),
+  `mouth_peek` (shaft's foot to sit), `mouth_pop` (sit to display), `mouth_sink` (display to sit). From the display the
+  strike is Neon's `threat_bite`; `mouth_lunge` is the strike from the sit.
+- **Its burrow is remembered** (saved with it: the mouth's place and its state, so a spider unloaded halfway up its shaft
+  comes back at the nearest spot). The offline check and the films' check read the ring's real shape (a foot through the
+  ring is a fault, a foot in the opening is not). A spider from a spawn egg has none and lives as today (`burrow_crouch` at its home);
+  `/antcolonies spider burrow` lays one at the player's feet with a spider in its chamber. A broken mouth or shaft ends the
+  burrow, as does a block put over the mouth: the shadow air turns to air (as the warthogs'), the spider comes out and lives as one with none (digging a new
+  one is part G).
+- **Its watch while in the burrow:** every 4 ticks in the sit (as today), every 20 ticks down by day and only round the
+  mouth (1.5 blocks): a burrow costs next to nothing by day.
+
+**The clips (all new, made by Claude with the tools, a new `tools/spider_burrow_clips.py` on Neon's leg solver, the shaft's
+walls and the ring as the ground the feet find):** `mouth_sit` (a 3 s loop, a leg now and then lifting and settling),
+`mouth_feel` (0.8 s), `mouth_turn_left` and `_right` (0.3 s), `mouth_pop` (0.3 s), `mouth_sink` (0.5 s), `mouth_lunge`
+(0.5 s, the strike at its tick 4), `mouth_bolt` (0.25 s), `mouth_peek` (3 s), `mouth_climb_out` (1.5 s), `shaft_up` and
+`shaft_down` (2.5 s each), `shaft_back_down` (2 s), `carry_down` (2.5 s), `mouth_burst` (with part C). Each is checked at
+the smallest and largest adult (0.75 and 1.1 of its size): the hole is the same for both, so a foot through a wall at
+either is fixed by bending the leg, not by a second clip. Neon's `threat_hold` and `threat_bite` are
+tried at the display spot first; a burrow version is made only where a foot falls into the hole. Every time above is a
+start, set against the reference. Each clip goes through the animation steps (reference, key poses, timing, offline
+checks with the burrow as its ground, every join, the game filmed frozen from three sides and at speed, beside the
+reference); **the user sees the key poses of the sit, the pop up, the lunge and the bolt first** (a looks call, as the
+catch's).
+
+**References to read first (muted, frames by time, in the browser pane):** the king baboon at its burrow already watched
+(`TS42N5aGjeI`) for the sit and the way in; then a burrowing tarantula sitting in its mouth at night, a defensive pop-out
+strike from a burrow, a king baboon's display and hiss, and one coming back up after a fright (searched for in A2).
+
 ## The Minecraft side
 
 - **The stalk and the strike reuse the lion cubs' sneak-up (no new duet start):** a duet whose prey starts busy and
@@ -136,10 +235,7 @@ ball draws crickets near the burrow.
 - **Under plants:** grass, ferns and dead bushes have no collision box, so the duet's arena check (flat ground, open air
   two blocks up) passes under them. A second insect right beside the prey blocks the duet (the arena's rule against a
   third animal in the ring): the spider waits or picks another.
-- **The burrow, only what the hunt needs (my picks):** a 1 by 1 shaft 2 blocks deep and a 1-block chamber off its foot
-  (the spider's box, 0.65 by 0.35, fits); a silk collar drawn round the mouth (a thin silk layer, its own block, on the 8
-  blocks round the hole). At the mouth the spider's box lies over the hole's edge, so it stands on the ground beside it.
-  For testing a command lays one; digging it (`dig_bulldoze`) and laying burrows with new land come later (part G).
+- **The burrow:** its blocks, its fixed spots and its watch are in "The burrow life" above.
 - **Carrying:** the prey stays a real entity, drawn in the spider's fangs in its `carried` pose (as the eagle draws its hare,
   `MartialEagleRenderer`), and is gone once the spider is down in its chamber.
 - **Interruptions:** the spider hurt or a player within its display reach during a catch or a carry: the duet is cut, it
@@ -148,7 +244,7 @@ ball draws crickets near the burrow.
 
 ## The new clips (made by Claude with the tools)
 
-- Spider: `sense`, `sense_turn_left`, `sense_turn_right`, `creep`, `freeze` (if `creep`'s own still frame does not do),
+- Spider (the burrow's own in "The burrow life" above): `sense`, `sense_turn_left`, `sense_turn_right`, `creep`, `freeze` (if `creep`'s own still frame does not do),
   `duet_take_cricket`, `duet_spit_bug`, `duet_take_beetle` (its parts in the three duets), `carry_hold`, `carry_walk`,
   `carry_down`, `push_out`, `wipe_fangs`.
 - Cricket: `duet_taken`. Shield bug: `duet_spat`, `right_itself`. Sun beetle: `duet_taken`.
@@ -162,13 +258,23 @@ Each animation part goes through the steps: **reference** (frames read and writt
 (frozen three-side films and one at real speed, read as strips), **beside the reference**. The user sees the key poses of
 the cricket catch (a looks call) and the finished films.
 
-- **A. The burrow mouth and the search:** the shaft, chamber and silk collar (and the command that lays one); up at 18:00,
-  out at 19:00, home at 5:30, down by day; the search, `sense` and the turns; the creeping rule in `PreyInsect`. Tests
-  (`land`): it goes out and comes home, it turns to an insect within 6 blocks, a creeping spider does not set a cricket
-  off and a walking one does.
-  *Begun 2026-12-03:* the creeping rule built (`PreyInsect.minds`, `SEEN_MOVING`; the walking-and-creeping test passes);
-  the burrow's look on its page (`tools/spider_burrow_preview.py`, the textures by `tools/spider_burrow_blocks.py`), its
-  blocks next once the user has looked.
+- **A. The burrow and its life** (replanned 2026-12-03, "The burrow life" above). *Done 2026-12-03:* the creeping rule
+  (`PreyInsect.minds`, `SEEN_MOVING`; its walking-and-creeping test passes) and the burrow's look, approved by the user on
+  its page (`tools/spider_burrow_preview.py`, the textures by `tools/spider_burrow_blocks.py`). Then:
+  - **A1. The blocks and the command:** the mouth, shaft, silk and guard blocks from the page's maker, the chamber's
+    shadow air, `/antcolonies spider burrow`; filmed beside the page (no spider yet). Tests (`land`): the burrow is laid
+    as the page; a walking animal's route goes round the mouth; an insect walking past does not fall in; a broken mouth
+    ends the burrow.
+  - **A2. The day and the evening:** the references; `SpiderBurrow`'s spots; the clips `shaft_up`, `shaft_down`,
+    `shaft_back_down`, `mouth_sit`, `mouth_turn_left` and `_right`, `mouth_feel`, `mouth_climb_out`; down by day, up at 18:00, out at 19:00
+    hungry and the search (`sense` and its turns), home at 5:30. Tests: it comes up at dusk and goes down at dawn, it
+    turns to an insect moving within 3 blocks, a spider unloaded in its shaft comes back right. Films.
+  - **A3. The defence:** key poses of the pop up, the lunge and the bolt to the user first; the clips `mouth_pop`,
+    `mouth_sink`, `mouth_lunge`, `mouth_bolt`, `mouth_peek` (and the display's burrow versions if needed); woken by day;
+    the tap on the silk. Tests: a player walking up gets the display and one staying in reach the strike, the silk
+    stepped on gets the lunge, hurt below half it bolts and peeks up after 30 s quiet, by day a player at the mouth brings
+    it up. Films.
+  - **With part C:** `carry_down`, eating in the chamber and back up fed, `mouth_burst` into the catch.
 - **B. The stalk and the cricket catch, offline:** more references; `creep`; key poses to the user; both catch clips with
   the grip solved onto the cricket; the duet table with the three size bakes; the offline checks.
 - **C. The catch in the game:** the spider's mind stalking and playing it, the carry home, the way down, eating out of
@@ -184,6 +290,12 @@ the cricket catch (a looks call) and the finished films.
 
 ## The game balancer's check
 
+- **The burrow:** the warning at 3 blocks (1.5 crouching), held to 5, as its display today; the silk lies 1 block round
+  the hole, inside its lunge (its fang reach 0.75 plus half its body from the sit), so a foot on the silk is struck and a
+  player 2 blocks off only warned. The strike is today's (a heart, 4 s of poison) at most every 2 s: a player who stays
+  on the silk keeps being bitten, about a heart a second with the poison, as one staying in reach of its display is today.
+  Nothing holds a player there and hurt below half it bolts, so a burrow is a nasty surprise that sends a player back. The sit is still, so insects never notice it and do
+  walk onto the silk now and then: a bonus catch, rare unless the bolus draws crickets near (one catch a night still).
 - **Reaches:** the search 12 blocks round the burrow, the sense 6 (about 9 legspans), the walk-in to 2.5 blocks, then the
   creep. The insects' alarm reaches (1.5 to 2.5 blocks) all lie inside the creep, which is why the creeping rule is needed.
 - **Time:** the night is 10 real minutes. Walking at 0.31 blocks a second the spider crosses its 12 blocks in about 40 s;
