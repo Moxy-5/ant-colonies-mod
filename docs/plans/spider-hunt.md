@@ -275,7 +275,16 @@ the cricket catch (a looks call) and the finished films.
   - **A2. The day and the evening:** the references; `SpiderBurrow`'s spots; the clips `shaft_up`, `shaft_down`,
     `shaft_back_down`, `mouth_sit`, `mouth_turn_left` and `_right`, `mouth_feel`, `mouth_climb_out`; down by day, up at 18:00, out at 19:00
     hungry and the search (`sense` and its turns), home at 5:30. Tests: it comes up at dusk and goes down at dawn, it
-    turns to an insect moving within 3 blocks, a spider unloaded in its shaft comes back right. Films.
+    turns to an insect moving within 3 blocks, a spider unloaded in its shaft comes back right. Films. *The clips made
+    offline and approved 2026-12-04 (going in, the fanned sit; the climb out on real rim footholds). The game part built
+    2026-12-04:* the clips in the game file in the burrow's own frame with their place notes
+    (`python tools/spider_burrow_clips.py game`), `animal/SpiderDen` (its day, its box on the body's middle, drawn from
+    the hole's middle with its root never blended, saved where it was), `KingBaboonSpiderEntity.BurrowGoal` (the search
+    from plant patch to patch, 4 s at each, for 3 game hours, then home facing the hole), the command puts a spider in
+    the chamber; tests `SpiderBurrowTests` (up at dusk and down at dawn, out to search and home, saved in its shaft);
+    film `tools/film/spider_den_frames.film`. *Left:* `mouth_turn_left`, `_right`, `mouth_feel` and its test (made
+    offline first), `sense` and its turns (the search stands still at each patch till then), the clips checked at 0.75
+    and 1.1 of its size.
   - **A3. The defence:** key poses of the pop up, the lunge and the bolt to the user first; the clips `mouth_pop`,
     `mouth_sink`, `mouth_lunge`, `mouth_bolt`, `mouth_peek` (and the display's burrow versions if needed); woken by day;
     the tap on the silk. Tests: a player walking up gets the display and one staying in reach the strike, the silk

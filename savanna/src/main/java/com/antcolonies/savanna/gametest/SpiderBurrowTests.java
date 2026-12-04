@@ -3,7 +3,9 @@ package com.antcolonies.savanna.gametest;
 import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.ArmoredGroundCricketEntity;
+import com.antcolonies.savanna.animal.KingBaboonSpiderEntity;
 import com.antcolonies.savanna.animal.SpiderBurrow;
+import com.antcolonies.savanna.animal.SpiderDen;
 import com.antcolonies.savanna.block.burrow.SpiderBurrowRing;
 import com.antcolonies.savanna.block.burrow.SpiderSilkBlock;
 import com.antcolonies.savanna.registry.BurrowBlocks;
@@ -198,5 +200,153 @@ public class SpiderBurrowTests {
         helper.assertTrue(!level.getBlockState(b.room()).is(BurrowBlocks.BURROW_AIR.get()), "a broken shaft should turn its chamber to plain air");
         helper.assertTrue(level.getBlockState(b.guardAt()).is(SpiderBurrowBlocks.SPIDER_BURROW_GUARD.get()), "the mouth over a broken shaft keeps its guard");
         helper.succeed();
+    }
+
+    // --- part A2: the spider's life in its burrow (2026-12-04) -----------------------------------------------------------
+
+    /** A burrow in a deep field (grass tufts on it or not) with its chamber east, and a grown spider lying in the chamber. */
+    static KingBaboonSpiderEntity spiderAtHome(GameTestHelper helper, SpiderBurrow.Site[] site, boolean tufts) {
+        WarthogBurrowTests.deepField(helper, 0, 0, 30, 30, 6);
+        if (tufts) {
+            WarthogBurrowTests.tufts(helper, 3, 3, 27, 27);
+        }
+        site[0] = SpiderBurrow.Site.under(helper.absolutePos(new BlockPos(15, FEET, 15)), Direction.EAST);
+        SpiderBurrow.lay(helper.getLevel(), site[0], Block.UPDATE_CLIENTS);
+        return KingBaboonSpiderEntity.inBurrow(helper.getLevel(), site[0]);
+    }
+
+    /** Whether the spider's box's middle is in its burrow: the chamber, the shaft, the mouth or the opening over it. */
+    static boolean boxInBurrow(KingBaboonSpiderEntity s, SpiderBurrow.Site site) {
+        BlockPos at = BlockPos.containing(s.getBoundingBox().getCenter());
+        return at.equals(site.room()) || at.equals(site.shaft()) || at.equals(site.mouth()) || at.equals(site.guardAt());
+    }
+
+    /**
+     * By day the spider lies in its chamber; at 18:00 it climbs its shaft and sits in the mouth (its slim box at the rim,
+     * over the hole), staying in as the clock stands before 19:00; at 5:30 it backs down into its chamber. All the way its
+     * box rides inside the burrow and nothing moves it but its clips.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
+    public static void aSpiderComesUpAtDuskAndGoesDownAtDawn(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 17.5);
+        SpiderBurrow.Site[] site = {null};
+        KingBaboonSpiderEntity s = spiderAtHome(helper, site, false);
+        int[] tick = {0}, satAt = {-1}, downAt = {-1};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            SpiderDen den = s.den();
+            helper.assertTrue(den.inside(), "it should stay in its burrow all through, " + s.about());
+            helper.assertTrue(boxInBurrow(s, site[0]), "its box should ride inside its burrow, " + s.about());
+            if (tick[0] == 40) {
+                helper.assertTrue(den.clip() == SpiderDen.REST && BlockPos.containing(s.getBoundingBox().getCenter()).equals(site[0].room()),
+                        "by day it should lie in its chamber, " + s.about());
+                helper.assertTrue(s.getBbWidth() < 0.5F, "in its burrow its box should be slim, " + s.getBbWidth());
+                clock.skipTo(18.0);
+            }
+            if (satAt[0] < 0 && den.clip() == SpiderDen.SIT) {
+                satAt[0] = tick[0];
+                double top = site[0].mouth().getY() + 1.0;
+                var box = s.getBoundingBox();
+                helper.assertTrue(box.minY < top && box.maxY > top, "sitting, its box should straddle the rim, " + box);
+                var c = box.getCenter();
+                double off = Math.hypot(c.x - site[0].mouth().getX() - 0.5, c.z - site[0].mouth().getZ() - 0.5);
+                helper.assertTrue(off < 0.3, "sitting, it should be in the mouth, " + off + " off its middle");
+            }
+            if (satAt[0] > 0 && tick[0] == satAt[0] + 100) {
+                helper.assertTrue(den.clip() == SpiderDen.SIT, "before 19:00 it should stay sitting, " + s.about());
+                clock.skipTo(5.5);
+            }
+            if (satAt[0] > 0 && downAt[0] < 0 && tick[0] > satAt[0] + 100 && den.clip() == SpiderDen.REST) {
+                downAt[0] = tick[0];
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(satAt[0] > 0, "it should come up to sit at 18:00, " + s.about());
+            helper.assertTrue(downAt[0] > 0, "at 5:30 it should back down into its chamber, " + s.about());
+            helper.assertTrue(BlockPos.containing(s.getBoundingBox().getCenter()).equals(site[0].room()), "and lie in its chamber, " + s.about());
+            SavannaMod.LOGGER.info("[spider den] sat at tick {}, down again at {}", satAt[0], downAt[0]);
+        });
+    }
+
+    /**
+     * From 19:00, hungry, it climbs out over the rim onto the silk and searches the plant patches round its burrow (it is
+     * seen more than 2 blocks from its mouth); its search over, it walks home, goes down head first, turns round in its
+     * chamber and comes back up to sit, and stays sitting the rest of the night (one search a night).
+     */
+    @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
+    public static void aHungrySpiderSearchesAtNightAndComesHome(GameTestHelper helper) {
+        TestClock.still(helper, 19.5);
+        SpiderBurrow.Site[] site = {null};
+        KingBaboonSpiderEntity s = spiderAtHome(helper, site, true);
+        int[] tick = {0}, outAt = {-1}, downAt = {-1}, backAt = {-1};
+        double[] farthest = {0};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            SpiderDen den = s.den();
+            BlockPos mouth = site[0].mouth();
+            if (outAt[0] < 0 && den.site() != null && !den.inside()) {
+                outAt[0] = tick[0];
+                helper.assertTrue(helper.getLevel().noCollision(s, s.getBoundingBox()), "out on the silk it should stand clear of the blocks, " + s.about());
+                helper.assertTrue(Math.abs(s.getY() - (mouth.getY() + 1.0)) < 0.05, "out on the silk it should stand on the ground, " + s.about());
+                helper.assertTrue(s.getBbWidth() > 0.5F, "out, it has its own box again, " + s.getBbWidth());
+            }
+            if (outAt[0] > 0 && !den.inside()) {
+                farthest[0] = Math.max(farthest[0], Math.hypot(s.getX() - mouth.getX() - 0.5, s.getZ() - mouth.getZ() - 0.5));
+                if (tick[0] == outAt[0] + 400) {
+                    den.searchFor(0);                  // its search over (3 game hours in play)
+                }
+            }
+            if (outAt[0] > 0 && downAt[0] < 0 && den.clip() == SpiderDen.DOWN) {
+                downAt[0] = tick[0];
+            }
+            if (downAt[0] > 0 && backAt[0] < 0 && den.clip() == SpiderDen.SIT) {
+                backAt[0] = tick[0];
+            }
+            if (backAt[0] > 0 && tick[0] > backAt[0]) {
+                helper.assertTrue(den.clip() == SpiderDen.SIT, "back up, it should sit the rest of the night, " + s.about());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(outAt[0] > 0, "it should climb out at night, " + s.about());
+            helper.assertTrue(farthest[0] > 2.0, "it should search away from its mouth, at most " + farthest[0]);
+            helper.assertTrue(downAt[0] > 0, "its search over it should go down head first, " + s.about());
+            helper.assertTrue(backAt[0] > 0 && tick[0] > backAt[0] + 100, "and come back up to sit, " + s.about());
+            SavannaMod.LOGGER.info("[spider den] out at tick {} (as far as {} blocks), down at {}, sitting again at {}", outAt[0],
+                    String.format("%.1f", farthest[0]), downAt[0], backAt[0]);
+        });
+    }
+
+    /**
+     * A spider saved (its chunk unloaded) halfway up its shaft comes back where it was: on the same clip, as far into it,
+     * its box where it was; and it climbs on to sit.
+     */
+    @GameTest(template = "arena", timeoutTicks = 800, skyAccess = true)
+    public static void aSpiderSavedInItsShaftComesBackWhereItWas(GameTestHelper helper) {
+        TestClock.still(helper, 18.0);
+        SpiderBurrow.Site[] site = {null};
+        KingBaboonSpiderEntity s = spiderAtHome(helper, site, false);
+        ServerLevel level = helper.getLevel();
+        KingBaboonSpiderEntity[] read = {null};
+        helper.onEachTick(() -> {
+            if (read[0] == null && s.den().clip() == SpiderDen.UP && s.den().ticksNow() > 130) {
+                double into = s.den().ticksNow();
+                var box = s.getBoundingBox().getCenter();
+                net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                s.save(tag);
+                s.discard();
+                read[0] = (KingBaboonSpiderEntity) EntityType.create(tag, level).orElseThrow();
+                level.addFreshEntity(read[0]);
+                SpiderDen den = read[0].den();
+                helper.assertTrue(den.clip() == SpiderDen.UP && Math.abs(den.ticksNow() - into) < 1.01,
+                        "read back it should be as far up its shaft, " + den.ticksNow() + " against " + into);
+                helper.assertTrue(read[0].getBoundingBox().getCenter().distanceTo(box) < 0.05, "and where it was, "
+                        + read[0].getBoundingBox().getCenter() + " against " + box);
+                helper.assertTrue(read[0].getBbWidth() < 0.5F, "with its slim box, " + read[0].getBbWidth());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(read[0] != null, "it should be saved halfway up, " + s.about());
+            helper.assertTrue(read[0].den().clip() == SpiderDen.SIT, "and climb on to sit, " + read[0].about());
+        });
     }
 }

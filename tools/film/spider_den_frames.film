@@ -1,0 +1,67 @@
+# The king baboon spider's life in its burrow, frame by frame (2026-12-04, the hunt plan's A2 in the game; CLAUDE.md's
+# hard rule: every move checked in the game, frozen and stepped, from three sides). The burrow of spider_burrow_look.film
+# (laid by the command on deep grass, its chamber east, its mouth at 46 -57 -6, the hole's middle at 46.5 -56 -5.5), with
+# the spider the command puts in its chamber. Three cameras on the hole at once: from the front (west: the spider sits
+# facing west), from the side (south) and three quarters from above (south-west). Night vision so the night shots show.
+#   at 18:00 the end of its climb up the shaft and its legs spreading into the sit (4 ticks a picture);
+#   at 19:00, hungry, its climb out over the rim onto the silk;
+#   at 5:30 its way home: out past the silk, in facing the hole, and down head first (the start of shaft_down);
+#   then the chamber cut open from the east: its turn round at the bottom, its rest, and the start of its climb up.
+#   ./gradlew runFilm -PfilmScene=tools/film/spider_den_frames.film   pictures in run-film/screenshots/spider_den_frames/
+scene spider_den_frames
+cmd gamerule doDaylightCycle false
+cmd time set 11900
+cmd weather clear
+cmd effect give @p minecraft:night_vision 99999 0 true
+cmd kill @e[type=!player]
+cmd fill 36 -56 -16 56 -46 4 minecraft:air
+cmd fill 36 -63 -16 56 -58 4 minecraft:dirt
+cmd fill 36 -57 -16 56 -57 4 minecraft:grass_block
+cmd antcolonies spider burrow 46 -56 -6 east force
+cmd summon minecraft:item_display 46.5 -56 -5.5 {CustomName:'"film-hole"'}
+lens 50
+wait 60
+aim film-hole
+cam front -1.9 0.8 0
+cam side -0.1 0.8 1.9
+cam three -1.6 1.4 1.5
+# --- 18:00: up the shaft and into the sit (the last 6 s of its 13 s climb)
+cmd time set 12000
+until den=shaft_up 200
+wait 150
+cmd tick freeze
+burst up 30 4
+cmd tick unfreeze
+wait 60
+shot sit
+# --- 19:00: out over the rim
+cmd time set 13000
+until den=mouth_climb_out 200 freeze
+burst climb_out 18 4
+cmd tick unfreeze
+wait 30
+shot out
+# --- 5:30: home and in head first
+cmd time set 23500
+until den=shaft_down 900 freeze
+burst down 28 4
+cmd tick unfreeze
+# --- the chamber cut open from the east: the turn at the bottom, the rest, the start of the climb
+cmd fill 48 -63 -9 52 -55 -3 minecraft:air
+cmd summon minecraft:item_display 47.5 -57.5 -5.5 {CustomName:'"film-room"'}
+cam off
+aim film-room
+cam inside 2.6 0.6 0
+cam insidethree 2.4 1.4 1.4
+until den=turn_round 400 freeze
+burst turn 14 4
+cmd tick unfreeze
+until den=chamber_rest 200
+wait 20
+shot rest
+cmd time set 12000
+until den=shaft_up 200 freeze
+burst up_start 20 4
+cmd tick unfreeze
+cam off
+cmd gamerule doDaylightCycle true

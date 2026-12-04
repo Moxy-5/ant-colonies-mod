@@ -1,12 +1,19 @@
 package com.antcolonies.savanna.animal;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 
 import javax.annotation.Nullable;
 
 import com.antcolonies.entity.body.BlockMoves;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -14,9 +21,12 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -26,6 +36,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animation.RawAnimation;
 
 /**
  * The king baboon spider (<i>Pelinobius muticus</i>, 2026-12-03, {@code docs/plans/tarantula-and-prey-game.md}; Neon's v12
@@ -39,14 +50,32 @@ import net.minecraft.world.phys.Vec3;
  * downward fang strike ({@code threat_bite}: a heart and 4 s of poison at its tick 5). It folds its fangs away
  * ({@code threat_out}) once the threat is past 5 blocks; badly hurt with the threat still near, it scuttles off.
  * <p>
- * Not yet (the plan's step 2): its burrow ({@code dig_bulldoze}, in by day) and its hunt ({@code bite_lunge} on the
- * cricket, the shield bug and the sun beetle).
+ * <b>Its burrow</b> (the hunt plan's part A2, 2026-12-04; {@link SpiderDen}): one laid by {@code /antcolonies spider
+ * burrow} comes with a spider in its chamber. It lies there by day, climbs its shaft at 18:00 to sit in the mouth, goes out
+ * over the rim at 19:00 hungry to search the plant patches round its burrow ({@link BurrowGoal}: a few seconds at each,
+ * till {@link SpiderDen#SEARCH_FOR} is up), comes home and down head first, turns round and comes back up to sit, and
+ * backs down at 5:30. In its burrow it does not display yet (the pop up and the strike from the mouth are part A3); out
+ * of it, it displays as ever. A spider with no burrow (a spawn egg's) lives as before: low at its home by night, in cover
+ * by day.
+ * <p>
+ * Not yet: digging a burrow ({@code dig_bulldoze}) and its hunt ({@code bite_lunge} on the cricket, the shield bug and
+ * the sun beetle).
  */
 public class KingBaboonSpiderEntity extends SmallCreature {
     /** What it is doing (its clip by number, {@link #CLIPS}). */
     public static final byte CROUCH = 1, THREAT_IN = 2, THREAT_HOLD = 3, THREAT_BITE = 4, THREAT_OUT = 5, BITE_LUNGE = 6, DIG = 7;
     static final String[] CLIPS = {"idle", "burrow_crouch", "threat_in", "threat_hold", "threat_bite", "threat_out",
             "bite_lunge", "dig_bulldoze"};
+
+    /** Its life in its burrow, synced (the players' side draws it from its burrow's frame). */
+    private static final EntityDataAccessor<CompoundTag> DATA_DEN = SynchedEntityData.defineId(KingBaboonSpiderEntity.class,
+            EntityDataSerializers.COMPOUND_TAG);
+    /** Its box in its burrow: what shows of it in the sit (my pick), riding its body's middle. */
+    static final EntityDimensions DEN_BOX = EntityDimensions.scalable(0.4F, 0.2F).withEyeHeight(0.1F);
+    /** It searches the plant patches within this many blocks of its burrow, standing this long at each (ticks; my picks). */
+    static final int SEARCH_REACH = 12, SEARCH_STAY = 80;
+    /** The patches it searches are at least this far apart, and from its mouth (blocks; my pick). */
+    static final double PATCHES_APART = 3.0;
 
     /** Neon's drawn scale (v12: a 0.70-block legspan). */
     public static final float MODEL_SCALE = 0.35F;
@@ -87,9 +116,68 @@ public class KingBaboonSpiderEntity extends SmallCreature {
     /** Where it hides by day (found once a day). */
     @Nullable
     BlockPos hide;
+    /** Its life in its burrow (null only while Minecraft builds it). */
+    final SpiderDen den;
 
     public KingBaboonSpiderEntity(EntityType<? extends KingBaboonSpiderEntity> type, Level level) {
         super(type, level);
+        den = new SpiderDen(this);
+    }
+
+    /**
+     * A grown spider put in a burrow's chamber, lying there till its evening (the burrow command's, and the tests').
+     */
+    public static KingBaboonSpiderEntity inBurrow(ServerLevel level, SpiderBurrow.Site site) {
+        KingBaboonSpiderEntity s = com.antcolonies.savanna.registry.SavannaEntities.KING_BABOON_SPIDER.get().create(level);
+        BlockPos room = site.room();
+        s.moveTo(room.getX() + 0.5, room.getY(), room.getZ() + 0.5, site.chamber().getOpposite().toYRot(), 0.0F);
+        s.finalizeSpawn(level, level.getCurrentDifficultyAt(room), MobSpawnType.COMMAND, null);
+        s.life().setUp(false, level.getRandom());
+        s.life().apply();
+        s.setHealth(s.getMaxHealth());
+        s.den.enter(site, SpiderDen.REST);
+        level.addFreshEntity(s);
+        return s;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_DEN, new CompoundTag());
+    }
+
+    /** Its life in its burrow. */
+    public SpiderDen den() {
+        return den;
+    }
+
+    /** Whether it is in its burrow (its clip places it). */
+    public boolean inDen() {
+        return den != null && den.inside();
+    }
+
+    /** Its burrow life changed (server): synced, its box and its physics with it. */
+    void denChanged() {
+        if (!level().isClientSide) {
+            entityData.set(DATA_DEN, den.synced());
+        }
+        noPhysics = den.inside();
+        refreshDimensions();
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_DEN.equals(key) && den != null && level().isClientSide) {
+            den.read(entityData.get(DATA_DEN));
+            noPhysics = den.inside();
+            refreshDimensions();
+        }
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return inDen() ? DEN_BOX : super.getDefaultDimensions(pose);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -133,7 +221,8 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new FleeGoal(this));
         goalSelector.addGoal(2, new ThreatGoal(this));
-        goalSelector.addGoal(3, new DayGoal(this));
+        goalSelector.addGoal(3, new BurrowGoal(this));
+        goalSelector.addGoal(4, new DayGoal(this));
     }
 
     /** After the rearing up, the display; after the strike, the display again. */
@@ -142,10 +231,32 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         return doing == THREAT_IN || doing == THREAT_BITE ? THREAT_HOLD : CALM;
     }
 
-    /** No block move while it displays (its display stands it where it is). */
+    /** No block move while it displays (its display stands it where it is), nor in its burrow. */
     @Override
     protected boolean mayStartMove() {
-        return super.mayStartMove() && threat == null;
+        return super.mayStartMove() && threat == null && !inDen();
+    }
+
+    /** In its burrow its clip places it: it never travels there. */
+    @Override
+    public void travel(Vec3 travelVector) {
+        if (inDen()) {
+            setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        super.travel(travelVector);
+    }
+
+    @Override
+    public boolean isPushable() {
+        return !inDen() && super.isPushable();
+    }
+
+    @Override
+    protected void pushEntities() {
+        if (!inDen()) {
+            super.pushEntities();
+        }
     }
 
     /** Whether it is out (night). */
@@ -256,7 +367,11 @@ public class KingBaboonSpiderEntity extends SmallCreature {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide || !free()) {
+        if (level().isClientSide) {
+            return;
+        }
+        den.tick();
+        if (!free()) {
             return;
         }
         if ((tickCount + getId()) % 4 == 0) {
@@ -295,7 +410,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
 
         @Override
         public boolean canUse() {
-            return s.free() && s.fleeing() && s.fleeFrom != null;
+            return s.free() && s.fleeing() && s.fleeFrom != null && !s.inDen();
         }
 
         @Override
@@ -348,7 +463,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
 
         @Override
         public boolean canUse() {
-            return s.free() && (s.threat != null || s.displaying());
+            return s.free() && (s.threat != null || s.displaying()) && !s.inDen();
         }
 
         @Override
@@ -407,7 +522,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
 
         @Override
         public boolean canUse() {
-            return s.free() && s.threat == null && !s.fleeing() && !s.displaying();
+            return s.free() && s.threat == null && !s.fleeing() && !s.displaying() && s.den.site() == null;
         }
 
         @Override
@@ -477,12 +592,233 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         }
     }
 
+    /**
+     * Out of its burrow by night: the search (the plant patches round its burrow, nearest first, standing a few seconds
+     * at each: {@code sense} is to come), then home: to the silk on the far side of the hole from its chamber, round to face
+     * the hole, and down ({@link SpiderDen#DOWN}). Home by day, once its search time is up, fed, or with nowhere left to
+     * search tonight.
+     */
+    static final class BurrowGoal extends Goal {
+        /** It is at a place it walks to when this near (blocks). */
+        static final double THERE = 0.1, AT_PATCH = 0.35;
+        /** Home, it first walks to this far out past the silk spot (model px), then in to it, so it comes facing the hole. */
+        static final double APPROACH_PX = 28.0;
+        private final KingBaboonSpiderEntity s;
+        private final List<BlockPos> visited = new ArrayList<>();
+        private long night = Long.MIN_VALUE;
+        @Nullable
+        private BlockPos patch;
+        private boolean arrived, approached;
+        private int stayUntil, retryAt;
+
+        BurrowGoal(KingBaboonSpiderEntity s) {
+            this.s = s;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        /** Its counts are in ticks: it runs every tick (Minecraft runs a goal every other tick unless it asks). */
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public boolean canUse() {
+            return s.free() && s.den.site() != null && !s.inDen() && s.threat == null && !s.fleeing() && !s.displaying();
+        }
+
+        @Override
+        public void start() {
+            s.halt();
+            patch = null;
+            approached = false;
+        }
+
+        @Override
+        public void tick() {
+            SpiderDen den = s.den;
+            long n = den.night();
+            if (n != night) {
+                night = n;
+                visited.clear();
+                patch = null;
+            }
+            if (s.doing() != CALM) {
+                s.setDoing(CALM);
+                return;
+            }
+            long now = s.level().getGameTime();
+            if (!den.upTime() || now >= den.searchUntil || den.fedNight == n) {
+                home(den);
+            } else {
+                search(den, now);
+            }
+        }
+
+        /**
+         * Home: out past the silk across the hole from the chamber, in to it facing the hole, round the last degrees, and
+         * down head first.
+         */
+        private void home(SpiderDen den) {
+            Vec3 rim = den.rim();
+            double dx = rim.x - s.getX(), dz = rim.z - s.getZ();
+            if (dx * dx + dz * dz > THERE * THERE || Math.abs(rim.y - s.getY()) > 0.5) {
+                Vec3 to = rim;
+                if (!approached) {
+                    Vec3 out = den.world(0.0, 0.0, -(SpiderDen.RIM_PX + APPROACH_PX));
+                    double ox = out.x - s.getX(), oz = out.z - s.getZ();
+                    if (ox * ox + oz * oz < AT_PATCH * AT_PATCH) {
+                        approached = true;
+                        s.halt();
+                    } else {
+                        to = out;
+                    }
+                }
+                if (!s.onTheWay() && s.tickCount >= retryAt && !s.go(to.x, to.y, to.z, s.pace("walk"))) {
+                    retryAt = s.tickCount + 40;          // no way there now: it tries again in 2 s
+                    approached = true;                   // (straight to the silk next time)
+                }
+                return;
+            }
+            s.halt();
+            Vec3 hole = den.anchor();
+            if (!s.facing(hole.x, hole.z, 2.0)) {
+                s.face(hole.x, hole.z);
+                return;
+            }
+            den.set(SpiderDen.DOWN);
+            approached = false;
+        }
+
+        /** The search: the next patch, walked to, stood at a few seconds. */
+        private void search(SpiderDen den, long now) {
+            if (patch == null) {
+                patch = nextPatch(den);
+                arrived = false;
+                if (patch == null) {
+                    den.searchUntil = now;               // nowhere left to search tonight: home
+                    return;
+                }
+            }
+            if (!arrived) {
+                double dx = patch.getX() + 0.5 - s.getX(), dz = patch.getZ() + 0.5 - s.getZ();
+                if (dx * dx + dz * dz < AT_PATCH * AT_PATCH && Math.abs(patch.getY() - s.getY()) < 1.0) {
+                    arrived = true;
+                    s.halt();
+                    stayUntil = s.tickCount + SEARCH_STAY;
+                    visited.add(patch);
+                } else if (!s.onTheWay() && !s.go(patch.getX() + 0.5, patch.getY(), patch.getZ() + 0.5, s.pace("walk"))) {
+                    visited.add(patch);                  // no way there: the next
+                    patch = null;
+                }
+                return;
+            }
+            if (s.tickCount >= stayUntil) {
+                patch = null;
+            }
+        }
+
+        /** The plant patch nearest it within its reach of its burrow, not near one searched tonight nor its mouth. */
+        @Nullable
+        private BlockPos nextPatch(SpiderDen den) {
+            BlockPos mouth = den.site().mouth().above();
+            BlockPos best = null;
+            double bestD = Double.MAX_VALUE;
+            for (BlockPos p : BlockPos.betweenClosed(mouth.offset(-SEARCH_REACH, -2, -SEARCH_REACH), mouth.offset(SEARCH_REACH, 2, SEARCH_REACH))) {
+                if (p.distSqr(mouth) > SEARCH_REACH * SEARCH_REACH || p.distSqr(mouth) < PATCHES_APART * PATCHES_APART
+                        || !s.level().isLoaded(p) || !cover(s.level().getBlockState(p))
+                        || !s.level().getBlockState(p.below()).isFaceSturdy(s.level(), p.below(), net.minecraft.core.Direction.UP)) {
+                    continue;
+                }
+                boolean near = false;
+                for (BlockPos v : visited) {
+                    near |= v.distSqr(p) < PATCHES_APART * PATCHES_APART;
+                }
+                double d = p.distSqr(s.blockPosition());
+                if (!near && d < bestD) {
+                    bestD = d;
+                    best = p.immutable();
+                }
+            }
+            return best;
+        }
+
+        @Override
+        public void stop() {
+            s.halt();
+        }
+    }
+
     // --- its body -----------------------------------------------------------------------------------------------------
+
+    /** In its burrow: drawn from the hole's middle, turned the burrow's way. */
+    @Override
+    @Nullable
+    public Vec3 pinnedRoot() {
+        return inDen() ? den.anchor() : null;
+    }
+
+    @Override
+    public float pinnedYaw() {
+        return inDen() ? den.yaw() : super.pinnedYaw();
+    }
+
+    @Override
+    @Nullable
+    public float[] drawnRoot(float partialTick) {
+        return inDen() ? den.at(den.clipName(), denTicks(partialTick)) : null;
+    }
+
+    /** Neon's clips never move its root; only its burrow's do, and those are pinned. */
+    @Override
+    public boolean rootStill() {
+        return true;
+    }
+
+    @Override
+    @Nullable
+    protected RawAnimation ownClip() {
+        return inDen() ? clips().anim(den.clipName()) : null;
+    }
+
+    /** Its burrow clip on the burrow's own time (a loop at its own pace), so a player arriving mid-clip sees it where it is. */
+    @Override
+    protected double clipClock(String clip, double tick) {
+        if (inDen() && clip.equals(den.clipName())) {
+            double t = denTicks(tick - Math.floor(tick));
+            int length = clips().ticks(clip);
+            return clips().loops(clip) && length > 0 ? t % length : t;
+        }
+        return super.clipClock(clip, tick);
+    }
+
+    /** Drawing only: how far into its burrow clip it is (ticks; a loop's at its own pace, a one-shot held at its end). */
+    double denTicks(double partial) {
+        String name = den.clipName();
+        double t = Math.max(0.0, den.ticks(level().getGameTime() + partial));
+        return clips().loops(name) ? t * loopRate() : Math.min(t, clips().ticks(name));
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        CompoundTag d = den.save();
+        if (!d.isEmpty()) {
+            tag.put("Den", d);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        den.load(tag.getCompound("Den"));
+        denChanged();
+    }
 
     @Override
     protected String aboutMore() {
         return ", threat " + (threat == null ? "-" : threat.getName().getString() + " at " + String.format("%.2f", distanceTo(threat)))
-                + ", foe " + (foe == null ? "-" : foe.getName().getString()) + ", fleeing " + fleeing() + ", hide " + hide;
+                + ", foe " + (foe == null ? "-" : foe.getName().getString()) + ", fleeing " + fleeing() + ", hide " + hide + ", " + den;
     }
 
     @Override
@@ -490,6 +826,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         super.filmFacts(out);
         out.put("threat", threat == null ? "" : threat.getType().toShortString() + " " + threat.getId());
         out.put("fleeing", fleeing());
+        out.put("den", inDen() ? den.clipName() : den.site() == null ? "" : "out");
     }
 
     @Override

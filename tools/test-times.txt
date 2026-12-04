@@ -146,6 +146,7 @@ ahungrymonitordivesforasnailonthebed 0.29
 ahungryottercatchesitspreyandeatsitonthebank 0.27
 ahungryottergulpsdownasmallfishatonce 0.20
 ahungrysharkprowlsatnightandswallowsatilapia 0.01
+ahungryspidersearchesatnightandcomeshome 0.05
 ahungryworkereatsoneseedfromthefoodstore 9.13
 ahurtcubcutstheduetcleanly 0.34
 ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.47
@@ -312,6 +313,8 @@ asnailandatadpolegrazedyinghippograss 1.07
 asnailgrazesalgaeandhidesfromacrab 0.88
 aspiderburrowislaidasitspage 0.00
 aspiderburrowislitasitspage 0.00
+aspidercomesupatduskandgoesdownatdawn 0.03
+aspidersavedinitsshaftcomesbackwhereitwas 0.02
 astalkinglionessfreezeswhileaheadisupandcreepswhileitisdown 0.01
 astandingdeadtreeissensedandgetsagallerytoitsfoot 5.69
 astarvingantcolonyawaylosesitsyounganditsqueen 0.58

@@ -28,7 +28,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <li>{@code /antcolonies spider burrow <pos> <north|east|south|west> [force]}: the same with the feet at a place (the
  * mouth under it) and the chamber that way (the films' way in).</li>
  * </ul>
- * No spider is put in it yet: its life in the burrow is part A2.
+ * A grown spider is put in its chamber, to live there (part A2, {@code animal/SpiderDen}).
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
 public class SpiderCommands {
@@ -66,8 +66,10 @@ public class SpiderCommands {
             return 0;
         }
         SpiderBurrow.lay(level, site, Block.UPDATE_CLIENTS);
+        com.antcolonies.savanna.animal.KingBaboonSpiderEntity.inBurrow(level, site);
         source.sendSuccess(() -> Component.literal("Laid a spider burrow, its mouth at " + site.mouth().toShortString()
-                + ", its chamber " + facing.getSerializedName() + " off the shaft's foot."), true);
+                + ", its chamber " + facing.getSerializedName() + " off the shaft's foot, a spider in it (up at 18:00, out at 19:00,"
+                + " down at 5:30)."), true);
         return 1;
     }
 }
