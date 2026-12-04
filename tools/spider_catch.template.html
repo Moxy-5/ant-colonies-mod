@@ -44,8 +44,8 @@ input[type=range]{flex:1 1 280px;accent-color:var(--accent);height:44px}
 </head>
 <body>
 <header>
-  <h1>The spider's catch: the key poses</h1>
-  <p>The game's spider and cricket, their own models at their game sizes, in the catch as planned so far. This step is the key poses: pick one under the stage to freeze it. Play shows how they join, but the in-between moves are rough until the next step (timing). Drag to turn, scroll or pinch to zoom.</p>
+  <h1>The spider's catch and carry</h1>
+  <p>The game's spider and cricket, their own models at their game sizes: the catch (its key poses, which you OK'd; the moves between them are still rough until the timing step), then the spider carrying the cricket off in its fangs. Pick a pose under the stage to freeze it; the camera follows the spider as it walks. Drag to turn, scroll or pinch to zoom.</p>
 </header>
 <div id="wrap"><canvas id="c" aria-label="A king baboon spider catching an armored ground cricket"></canvas><div id="labels"></div><div id="now"></div></div>
 <div class="row" id="beats"><span>Key poses</span></div>
@@ -57,7 +57,7 @@ input[type=range]{flex:1 1 280px;accent-color:var(--accent);height:44px}
 {
 const DATA = /*DATA*/null;
 const settings = Viewer.settingsFromHash({cam: 'side', t: -1, slow: 0, beat: -1});
-const LEAD = 1.2, TAIL = 1.2, LEN = DATA.len;
+const LEAD = 1.2, TAIL = 0.8, LEN = DATA.len, SEQ = DATA.seq_len, END = LEN + SEQ;
 const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.getElementById('wrap'), labels: document.getElementById('labels'), sky: '#cfdde3', fog: [10, 36], shadow: 2.5});
 const deg = v => v * Math.PI / 180;
 
@@ -88,7 +88,7 @@ function track(rows, t) {
   return rows[i].map((v, k) => v + (rows[j][k] - v) * w);
 }
 function place(m, row) {
-  m.position.set(row[0] / 16, 0, row[1] / 16);
+  m.position.set(row[0] / 16, (row[3] || 0) / 16, row[1] / 16);
   m.rotation.y = -deg(row[2]);
 }
 
@@ -122,11 +122,16 @@ function show(t) {
     place(spider, DATA.track_a[0]); place(cricket, DATA.track_b[0]);
     Viewer.pose(spider, S.idle, mod(t, S.idle.length));
     Viewer.pose(cricket, C.graze, mod(t, C.graze.length));
+  } else if (t <= LEN) {
+    place(spider, track(DATA.track_a, t)); place(cricket, track(DATA.track_b, t));
+    Viewer.pose(spider, S.duet, t);
+    Viewer.pose(cricket, C.duet, t);
   } else {
-    const u = Math.min(t, LEN);
-    place(spider, track(DATA.track_a, u)); place(cricket, track(DATA.track_b, u));
-    Viewer.pose(spider, S.duet, u);
-    Viewer.pose(cricket, C.duet, u);
+    // carrying it: the spider's carry, the cricket hung at its fang tips (as the game draws it)
+    const u = Math.min(t - LEN, SEQ);
+    place(spider, track(DATA.track_a2, u)); place(cricket, track(DATA.track_b2, u));
+    Viewer.pose(spider, S.carry, u);
+    Viewer.pose(cricket, C.carried, 0);
   }
   spider.updateMatrixWorld(true); cricket.updateMatrixWorld(true);
   blood(t);
@@ -138,7 +143,7 @@ function show(t) {
 // key poses, play, slow motion, the scrubber
 let clock = -LEAD, playing = settings.t < 0 && settings.beat < 0;
 const scrub = document.getElementById('scrub');
-scrub.min = -LEAD; scrub.max = LEN + TAIL; scrub.step = 0.05;
+scrub.min = -LEAD; scrub.max = END + TAIL; scrub.step = 0.05;
 const beatRow = document.getElementById('beats');
 DATA.beats.forEach((b, i) => {
   const el = document.createElement('button');
@@ -147,7 +152,7 @@ DATA.beats.forEach((b, i) => {
   beatRow.appendChild(el);
 });
 const play = document.getElementById('play'), slow = document.getElementById('slow');
-play.onclick = () => { playing = !playing; if (playing) { settings.beat = -1; if (clock >= LEN + TAIL - 0.01) clock = -LEAD; } marks(); };
+play.onclick = () => { playing = !playing; if (playing) { settings.beat = -1; if (clock >= END + TAIL - 0.01) clock = -LEAD; } marks(); };
 slow.onclick = () => { settings.slow = settings.slow ? 0 : 1; marks(); };
 scrub.oninput = () => { playing = false; settings.beat = -1; clock = parseFloat(scrub.value); marks(); };
 function marks() {
@@ -157,6 +162,8 @@ function marks() {
   [...beatRow.querySelectorAll('button')].forEach(b => b.classList.toggle('on', +b.dataset.i === +settings.beat));
 }
 
+// where the spider holds the cricket after the catch (blocks): the carry's cameras are set round it
+const HOLD = DATA.track_a[DATA.track_a.length - 1], H = [HOLD[0] / 16, HOLD[1] / 16];
 const CAMS = {
   side: {label: 'Side', pos: [0.2, 0.2, -1.05], at: [0.2, 0.07, -0.04], fov: 35},
   far: {label: 'Other side', pos: [0.2, 0.2, 0.95], at: [0.2, 0.07, -0.04], fov: 35},
@@ -164,6 +171,8 @@ const CAMS = {
   front: {label: "The cricket's view", pos: [-0.75, 0.12, -0.35], at: [0.18, 0.08, -0.04], fov: 35},
   crouch: {label: 'Crouched beside it', pos: [0.3, 1.27, -1.45], at: [0.2, 0.05, -0.04], fov: 70},
   stand: {label: 'Where you stand', pos: [0.4, 1.62, -2.4], at: [0.2, 0.05, -0.04], fov: 70},
+  profile: {label: 'Carrying: its side', pos: [H[0] - 0.12, 0.16, H[1] - 1.15], at: [H[0] - 0.12, 0.10, H[1]], fov: 35},
+  ahead: {label: 'Carrying: coming at you', pos: [H[0] - 0.85, 0.10, H[1] - 0.12], at: [H[0] - 0.1, 0.10, H[1]], fov: 35},
 };
 const camRow = document.getElementById('cams');
 Object.entries(CAMS).forEach(([k, c]) => {
@@ -172,10 +181,20 @@ Object.entries(CAMS).forEach(([k, c]) => {
   b.onclick = () => { settings.cam = k; camera(); };
   camRow.appendChild(b);
 });
+// the camera follows the spider as it carries the cricket off (its turns and zoom kept)
+const focus = () => clock > LEN ? [spider.position.x - HOLD[0] / 16, spider.position.z - HOLD[1] / 16] : [0, 0];
+let followed = [0, 0];
+function follow() {
+  const f = focus(), dx = f[0] - followed[0], dz = f[1] - followed[1];
+  if (dx || dz) { st.camera.position.x += dx; st.camera.position.z += dz; st.controls.target.x += dx; st.controls.target.z += dz; st.controls.update(); }
+  followed = f;
+}
 function camera() {
   const c = CAMS[settings.cam] || CAMS.side;
   st.camera.fov = c.fov; st.camera.updateProjectionMatrix();
-  st.setView(st.camera, [c.pos, c.at]);
+  const f = focus();
+  st.setView(st.camera, [[c.pos[0] + f[0], c.pos[1], c.pos[2] + f[1]], [c.at[0] + f[0], c.at[1], c.at[2] + f[1]]]);
+  followed = f;
   [...camRow.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.k === settings.cam));
 }
 
@@ -187,10 +206,11 @@ if (settings.t >= 0) clock = settings.t;
 st.onFrame.push(dt => {
   if (playing) {
     clock += dt * (settings.slow ? 0.25 : 1);
-    if (clock > LEN + TAIL) clock = -LEAD;
+    if (clock > END + TAIL) clock = -LEAD;
   }
   scrub.value = clock;
   show(clock);
+  follow();
 });
 marks(); camera(); st.start();
 window.viewerState = {ready: true};

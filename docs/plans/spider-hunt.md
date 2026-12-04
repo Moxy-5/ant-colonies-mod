@@ -57,6 +57,23 @@ cage, the venom squeezes with the yellow blood, still, the lift. The fangs were 
 pick on `tools/fang_compare.py`'s page). Made by `tools/spider_cricket_duet.py`; its key poses page
 `references/spider_catch_viewer.html` (`python tools/spider_cricket_duet.py page`).
 
+**The carry as made (2026-12-03; the user: "taking it down into its burrow is perfect ... lets make the animation of the
+spider carrying it and walking"):** `carry_hold` (2.4 s loop: the catch's last pose breathing, the palps shifting their
+hold now and then) and `carry_walk` (Neon's walk at 12 spider px a second, 0.26 blocks a second against its walk's 0.31,
+stride 0.92 s, 62 % of the time on the ground, under the carry's raised front, the palps holding). The cricket's carried
+pose is the lift's end: its legs curled in as its own `death` clip curls them (`DANGLE_CURL` 0.8; hanging straight, its
+feet reached the sand and it looked to be standing under the spider), 0.6 stage px clear of the ground. The game draws
+it at the fang tips' middle, turned square across the spider (as the eagle draws its hare). Checked
+(`python tools/spider_cricket_duet.py joins` and `carry`): the catch's last frame and the hold's first are the same (the
+cricket 0.04 stage px apart), both loops close, the walk's planted feet hold (0.06 to 0.11 stage px a tick only on
+touchdown ticks), only the near palp touching the cricket (its grip, as in the catch). **Left:** setting off from the
+hold is a plain blend, as the game's clip change will be, and its feet skate for its few ticks (0.47 stage px a tick at
+worst; its ordinary walk's start 0.28); two tries to lessen it made it worse or swung legs I through the cricket, so a
+start whose feet stay put waits for the Motion Studio's starts and stops (C6), for every animal. No video of a
+tarantula walking with prey was found, so the carry is the catch's own pose, not checked against a real one. **An idea
+for later (the user's, not built):** a player keeping a captured spider as a pet in their Minecraft home, where it would
+take its prey down into its burrow the same way.
+
 ## What a player sees
 
 **Dusk at the burrow.** At 18:00 the spider climbs up its shaft and sits at the mouth an hour (`burrow_crouch`, its rear
@@ -123,7 +140,7 @@ ball draws crickets near the burrow.
   (the spider's box, 0.65 by 0.35, fits); a silk collar drawn round the mouth (a thin silk layer, its own block, on the 8
   blocks round the hole). At the mouth the spider's box lies over the hole's edge, so it stands on the ground beside it.
   For testing a command lays one; digging it (`dig_bulldoze`) and laying burrows with new land come later (part G).
-- **Carrying:** the prey stays a real entity, drawn in the spider's fangs in its death pose (as the eagle draws its hare,
+- **Carrying:** the prey stays a real entity, drawn in the spider's fangs in its `carried` pose (as the eagle draws its hare,
   `MartialEagleRenderer`), and is gone once the spider is down in its chamber.
 - **Interruptions:** the spider hurt or a player within its display reach during a catch or a carry: the duet is cut, it
   drops the prey (alive if the struggle was not over, then it runs) and goes to its threat display as today. Its route home

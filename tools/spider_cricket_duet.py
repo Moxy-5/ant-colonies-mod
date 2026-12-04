@@ -217,6 +217,9 @@ def _struggle(t):
     return p
 
 
+DANGLE_CURL = 0.8           # the legs curled in as its own death clip curls them (the hanging pose under it)
+
+
 def _dangle(p, w):
     """Hanging from the fangs: the legs hang down loose, the antennae droop."""
     if w <= 0.0:
@@ -225,6 +228,11 @@ def _dangle(p, w):
     q.update({b: {c: list(v) for c, v in ch.items()} for b, ch in p.items()})
     for key in pa.LEG_KEYS:
         CR.set_leg_fk(q, key, 0.0, -14.0, -34.0, -20.0, body_comp=True)
+    if DANGLE_CURL:
+        dead = _from_lab(DEATH.pose(DEATH.length))
+        hang = {b: dict(q[b]) for key in pa.LEG_KEYS for b in CR.legs[key]["names"]}
+        curl = {b: dead[b] for b in hang if b in dead}
+        q.update(_mix(hang, {**hang, **curl}, DANGLE_CURL))
     for side in ("l", "r"):
         q[f"antenna_{side}1"]["rotation"] = [30.0, (1 if side == "l" else -1) * 10.0, 0.0]
         q[f"antenna_{side}2"]["rotation"] = [24.0, 0.0, 0.0]
@@ -454,6 +462,222 @@ def cricket_path(t):
     return (lift[0], lift[2], 0.0)
 
 
+# --- carrying it home -----------------------------------------------------------------------------------------------
+# (2026-12-03; the user: "taking it down into its burrow is perfect ... lets make the animation of the spider carrying it
+# and walking"). No video of a tarantula walking with prey was found (three searches); the carry is the catch's last pose
+# (the cricket hung from the fangs, held under the jaws by the palps) kept while it stands and while it walks, as
+# tarantulas carry prey in their jaws. The game draws the cricket as it draws the eagle's hare (MartialEagleRenderer):
+# the cricket itself in its "carried" pose, turned square across the spider (its heading + 90), its bite point on the
+# middle of the spider's fang tips.
+CARRY_SPEED = 12.0             # spider px a second (0.26 blocks a second; its walk 14): heavier, two legs' palps busy
+CARRY_LEN = 0.92               # one stride (its walk 0.80): slower, more feet down at once
+HOLD_LEN = 2.4                 # the standing hold's loop (s)
+
+
+def _copy(p):
+    return {b: {c: list(v) for c, v in ch.items()} for b, ch in p.items()}
+
+
+_BASE = []
+
+
+def _carry_base():
+    """The catch's last pose without its legs: the body, jaws, fangs and palps the carry keeps."""
+    if not _BASE:
+        p = _onto(_spider_upper(LIFT[1]), LIFT[1])
+        _BASE.append({b: ch for b, ch in _copy(p).items() if not b.startswith("leg_")})
+    return _copy(_BASE[0])
+
+
+HOME = {k: ([v[0] * 0.8, 0.0, v[2] * 0.85] if k[1] == "1" else [a + b for a, b in zip(v, SPREAD[k])])
+        for k, v in ((k, sa.RIG["legs"][k]["foot0"]) for k in sa.LEG_KEYS)}     # where its feet stand as it holds it
+
+
+def carry_hold_pose(t):
+    """Standing with the cricket in its jaws: breathing, the palps shifting their hold now and then."""
+    u = (t % HOLD_LEN) / HOLD_LEN
+    w1 = math.sin(2.0 * math.pi * u)
+    p = sa._empty_pose()
+    p.update(_carry_base())
+    p["body"]["position"][1] += 0.12 * w1
+    p["body"]["rotation"][0] += -0.6 * w1
+    p["abdomen"]["rotation"][0] += 1.6 * w1
+    shift = pulse(u, 0.35, 0.10, 0.10, 0.15)
+    for side, k in (("l", 1.0), ("r", -1.0)):
+        sa._set_palp_fk(p, side, 8.0 + 3.0 * shift * k, -28.0 + 6.0 * shift, -12.0 - 4.0 * shift)
+    for key in sa.LEG_KEYS:
+        sa._solve_leg_ik(p, key, HOME[key])
+    return p
+
+
+def carry_walk_pose(t):
+    """Walking with it: Neon's walk (its feet's own pattern and spots, read from its gait) under the carry's raised
+    front. Setting off from the hold is a plain blend, as the game's clip change will be: its feet skate for the
+    blend's few ticks (0.47 stage px a tick at worst, its own walk's start 0.28; two tries to lessen it made it worse
+    or swung legs I through the cricket). A start whose feet stay put is the Motion Studio's starts and stops (C6), for
+    every animal."""
+    targets = {}
+    solve = sa._solve_leg_ik
+
+    def keep(pose, key, foot, a3_bias=0.0):
+        targets[key] = (list(foot), a3_bias)
+    sa._solve_leg_ik = keep
+    try:
+        g = sa._pose_gait(t, CARRY_LEN, CARRY_SPEED, duty=0.62, lift_h=2.0, crouch=0.0, bob=0.22, sway_x=0.22)
+    finally:
+        sa._solve_leg_ik = solve
+    p = _copy(g)
+    base = _carry_base()
+    for bone in base:
+        if bone not in ("body", "abdomen"):
+            p[bone] = base[bone]
+    gb, ga = g["body"], g["abdomen"]["rotation"]
+    p["body"]["position"] = [gb["position"][0], base["body"]["position"][1] + gb["position"][1],
+                             base["body"]["position"][2]]
+    p["body"]["rotation"] = [base["body"]["rotation"][0] + gb["rotation"][0], gb["rotation"][1], gb["rotation"][2]]
+    p["abdomen"]["rotation"] = [base["abdomen"]["rotation"][0] + ga[0], ga[1], ga[2]]
+    u = (t % CARRY_LEN) / CARRY_LEN
+    w1 = math.sin(2.0 * math.pi * u)
+    for side, k in (("l", 1.0), ("r", -1.0)):
+        sa._set_palp_fk(p, side, 8.0 + 2.0 * w1 * k, -28.0, -12.0)
+    for key, (foot, bias) in targets.items():
+        solve(p, key, foot, bias)
+    return p
+
+
+def carried_pose(t=0.0):
+    """The cricket as it hangs in the spider's jaws (the catch's last frame, its own root on its feet)."""
+    c = _copy(frame(LEN)[1])
+    c.pop("root", None)
+    return c
+
+
+BITE_CARRIED = None
+
+
+def _bite_carried():
+    global BITE_CARRIED
+    if BITE_CARRIED is None:
+        BITE_CARRIED = _at("armored_ground_cricket", carried_pose(), "body", BITE_C)
+    return BITE_CARRIED
+
+
+def hang(root, spider_p):
+    """Where the carried cricket is drawn: (x, z, yaw, y) on the stage, its bite point on the fang tips' middle."""
+    tips = stage_to_world((root[0], root[1]), root[2], _tips_mid(spider_p), SPIDER)
+    yaw = root[2] + 90.0
+    at = stage_to_world((0.0, 0.0), yaw, _bite_carried(), CRICKET)
+    return (tips[0] - at[0], tips[2] - at[2], yaw, tips[1] - at[1])
+
+
+SEQ_HOLD, SEQ_BLEND, SEQ_LEN = 0.6, 0.25, 5.4     # the page's carry: hold, ease into the walk, walk to its end
+
+
+def _seq(tau):
+    """The page's carry after the catch: (spider pose, spider root (x, z, yaw)) at tau seconds after it."""
+    w = _ss(SEQ_HOLD, SEQ_HOLD + SEQ_BLEND, tau)
+    hold = carry_hold_pose(tau)
+    walk = carry_walk_pose(max(0.0, tau - SEQ_HOLD))
+    p = _mix(hold, walk, w)
+    # how far it has walked: its walk's speed, by how far into the walk it is (a tick at a time)
+    d, k = 0.0, 0
+    while (k + 1) / 20.0 <= tau:
+        d += CARRY_SPEED * SPIDER / 20.0 * _ss(SEQ_HOLD, SEQ_HOLD + SEQ_BLEND, (k + 0.5) / 20.0)
+        k += 1
+    d += CARRY_SPEED * SPIDER * (tau - k / 20.0) * w
+    r = math.radians(YAW_HOLD)
+    return p, (HOLD[0] + math.sin(r) * d, HOLD[1] - math.cos(r) * d, YAW_HOLD)
+
+
+def carry_probe():
+    """The carry's checks: the cricket's lowest point, the spider's feet on the ground, the two not cutting each other."""
+    C = _model("armored_ground_cricket")
+    for name, fn, L in (("carry_hold", carry_hold_pose, HOLD_LEN), ("carry_walk", carry_walk_pose, CARRY_LEN)):
+        low_c, cut, feet = 9.0, {}, []
+        for k in range(24):
+            t = L * k / 24
+            p = fn(t)
+            root = (HOLD[0], HOLD[1], YAW_HOLD)
+            x, z, yaw, y = hang(root, p)
+            boxes = []
+            for bn, cs, _ in C.posed(_tuples(carried_pose())):
+                pts = [stage_to_world((x, z), yaw, q, CRICKET) for q in cs]
+                pts = [[a, b + y, c] for a, b, c in pts]
+                low_c = min(low_c, min(q[1] for q in pts))
+                if bn in ("body", "head", "abdomen"):
+                    boxes.append(pts)
+            for bn, cs, _ in _model("king_baboon_spider").posed(_tuples(p)):
+                if bn.startswith("fang"):
+                    continue
+                pts = [stage_to_world((root[0], root[1]), root[2], q, SPIDER) for q in cs]
+                n = sum(1 for q in pts for b in boxes if lab.inside_box(q, b, 0.05))
+                if n:
+                    cut[bn] = cut.get(bn, 0) + n
+            lows = {}
+            for bn, cs, _ in _model("king_baboon_spider").posed(_tuples(p)):
+                if bn.endswith("tarsus"):
+                    lows[bn] = min([lows.get(bn, 9.0)] + [stage_to_world((root[0], root[1]), root[2], q, SPIDER)[1]
+                                                         for q in cs])
+            feet.append(sum(1 for v in lows.values() if v < 0.05))
+        print(f"{name}: cricket lowest {low_c:5.2f} stage px | feet down {min(feet)} to {max(feet)} | the spider in "
+              f"the cricket (not counting fangs): {cut or 'none'}")
+
+
+def _feet(p, root):
+    """Each spider foot's box corners on the stage (x, y, z), in the same order every frame, for a pose at a root."""
+    out = {}
+    for bn, cs, _ in _model("king_baboon_spider").posed(_tuples(p)):
+        if bn.endswith("tarsus"):
+            out.setdefault(bn, []).extend(stage_to_world((root[0], root[1]), root[2], q, SPIDER) for q in cs)
+    return out
+
+
+def _foot_slide(a, b):
+    """How far a planted foot slid between two frames: its corners on the ground in both, the one that moved least
+    (a foot rolls over its tip as the leg swings past it: the lowest corner changes, its tip stays)."""
+    moves = [math.dist((p[0], p[2]), (q[0], q[2])) for p, q in zip(a, b) if p[1] < 0.1 and q[1] < 0.1]
+    return min(moves) if moves else None
+
+
+def _cricket_pts(cpose, x, z, yaw, y):
+    out = []
+    for _bn, cs, _ in _model("armored_ground_cricket").posed(_tuples(cpose)):
+        out += [[a, b + y, c] for a, b, c in (stage_to_world((x, z), yaw, q, CRICKET) for q in cs)]
+    return out
+
+
+def carry_joins():
+    """The carry's joins: the catch's last frame against the hold's first (both animals), the walk's loop, and the
+    planted feet's slide while it walks (stage px a tick)."""
+    def worst(p, q):
+        return max(abs(a - b) for bone in p if bone in q for ch in ("rotation", "position")
+                   if ch in p[bone] and ch in q[bone] for a, b in zip(p[bone][ch], q[bone][ch]))
+    end = frame(LEN)[0]
+    print(f"catch end -> hold: worst bone difference {worst(end, carry_hold_pose(0.0)):.3f} deg/px")
+    cl = frame(LEN)
+    c_end = _cricket_pts({k: v for k, v in cl[1].items() if k != "root"}, cl[2][0], cl[2][2], 0.0,
+                         cl[2][1])
+    x, z, yaw, y = hang((HOLD[0], HOLD[1], YAW_HOLD), carry_hold_pose(0.0))
+    c_hold = _cricket_pts(carried_pose(), x, z, yaw, y)
+    print(f"catch end -> hold: the cricket moves {max(math.dist(a, b) for a, b in zip(c_end, c_hold)):.3f} stage px")
+    print(f"walk loop: worst bone difference {worst(carry_walk_pose(0.0), carry_walk_pose(CARRY_LEN)):.3f}; "
+          f"hold loop {worst(carry_hold_pose(0.0), carry_hold_pose(HOLD_LEN)):.3f}")
+    slide, prev = [], None
+    for k in range(round(SEQ_LEN * 20) + 1):
+        sp, root = _seq(k / 20.0)
+        now = _feet(sp, root)
+        if prev:
+            for bn, q in now.items():
+                m = _foot_slide(prev[bn], q)
+                if m is not None:
+                    slide.append((m, k / 20.0, bn))
+        prev = now
+    slide.sort(reverse=True)
+    print("planted feet slide (stage px a tick), worst 5:", [(round(a, 3), t, b) for a, t, b in slide[:5]])
+    print(f"  the walk moves {CARRY_SPEED * SPIDER / 20.0:.3f} stage px a tick; "
+          f"slides over 0.05: {sum(1 for a, _t, _b in slide if a > 0.05)} of {len(slide)}")
+
+
 # --- the clips and the page -----------------------------------------------------------------------------------------
 def spider_clip():
     out = clip(LEN, spider_pose, STEPS, loop=False)
@@ -501,6 +725,19 @@ BEATS = [
 ]
 
 
+CARRY_BEATS = [
+    {"t": LEN + 0.3, "name": "Carrying", "say": "Standing with the cricket hung crosswise in its fangs, held up under its "
+     "jaws by its palps, its legs curled in as its own death clip curls them, clear of the sand: the catch's last pose, "
+     "breathing.",
+     "ref": "Tarantulas carry prey in their jaws. No video of one walking with prey was found: the pose is the catch's "
+     "own, not checked against a real one."},
+    {"t": LEN + 2.4, "name": "Walking with it", "say": "Neon's walk, a little slower (0.26 blocks a second, its walk "
+     "0.31) with more feet down at once, under the carry's raised front; the cricket moves with its head.",
+     "ref": "The game draws the cricket at the fang tips as it draws the eagle's hare at its feet. Setting off, its feet "
+     "skate for a few ticks (as every animal's do today: starts and stops are a later step for all of them)."},
+]
+
+
 def page():
     import viewer_page
     from fang_compare import look
@@ -514,8 +751,15 @@ def page():
                     "clips": {"graze": cclips["graze_chomp"], "duet": cricket_clip()}},
         "track_a": [spider_root(k / 20.0) for k in range(round(LEN * 20) + 1)],
         "track_b": [cricket_path(k / 20.0) for k in range(round(LEN * 20) + 1)],
-        "len": LEN, "squirt": T_SQUIRT, "beats": BEATS,
+        "len": LEN, "squirt": T_SQUIRT, "beats": BEATS + CARRY_BEATS,
+        "seq_len": SEQ_LEN,
     }
+    n = round(SEQ_LEN * 20)
+    seq = [_seq(k / 20.0) for k in range(n + 1)]
+    data["spider"]["clips"]["carry"] = clip(SEQ_LEN, lambda tau: _seq(tau)[0], n, loop=False)
+    data["cricket"]["clips"]["carried"] = clip(1.0, carried_pose, 2, loop="hold")
+    data["track_a2"] = [r for _p, r in seq]
+    data["track_b2"] = [hang(r, sp) for sp, r in seq]
     viewer_page.build("spider_catch.template.html", data, ROOT / "references/spider_catch_viewer.html")
 
 
@@ -554,5 +798,9 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "probe"
     if cmd == "page":
         page()
+    elif cmd == "joins":
+        carry_joins()
+    elif cmd == "carry":
+        carry_probe()
     else:
         probe([float(a) for a in sys.argv[2:]] or [0.0, 0.3, 0.62, 0.8, 0.9, 1.0, 1.25, 2.0, 3.0, 3.6, 3.9, 4.2, 4.4])
