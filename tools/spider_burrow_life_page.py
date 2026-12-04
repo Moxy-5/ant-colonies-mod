@@ -58,7 +58,9 @@ def night(clips):
     return seq, scenes, all_clips
 
 
-def main(clips):
+def main(clips, versions=None, out="spider_burrow_life.html"):
+    """The page of one night; versions [(label, note, clips), ...] to compare (the first shown first, `clips` the shared
+    ones under them)."""
     tex = {}
     with zipfile.ZipFile(burrow_viewer.game_jar()) as jar:
         for name in sbp.VANILLA:
@@ -72,4 +74,10 @@ def main(clips):
         "open": 4, "step": 1,
         "seq": seq, "scenes": scenes,
     }
-    viewer_page.build("spider_burrow_life.template.html", data, ROOT / "references/spider_burrow_life.html")
+    if versions:
+        data["versions"] = []
+        for label, note, vclips in versions:
+            vseq = night(vclips)[0]
+            own = {k: c for k, c in vclips.items() if json.dumps(c, sort_keys=True) != json.dumps(all_clips.get(k), sort_keys=True)}
+            data["versions"].append({"label": label, "note": note, "seq": vseq, "clips": own})
+    viewer_page.build("spider_burrow_life.template.html", data, ROOT / "references" / out)

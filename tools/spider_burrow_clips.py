@@ -765,78 +765,6 @@ def timed(start, legs):
     return tuple(keys)
 
 
-def _shaft_up_move():
-    to_wall = UP_TRACK.find(lambda y, z: z <= FACE + 9.0) - UP_START        # the floor to just short of the wall
-    rest = UP_SIT - UP_START - to_wall
-    keys = timed(UP_START, (
-        (3.0, 7.0),                                    # off
-        (to_wall - 7.0, PACE),                         # along the floor into the shaft's foot
-        (14.0, 10.0),                                  # rearing onto the wall
-        (rest - 3.0 - 7.0 - 9.0, PACE),                # up the wall head first (the legs add up to the sit exactly)
-        (9.0, 7.0),                                    # its head comes up to the rim and stops
-    ))
-    mv = Move(UP, UP_TRACK, keys)
-    L = keys[-1][0]
-    mv.legs = plan_legs(mv, 0.0, L, spread=SIT_SPREAD, fixed_end=_sit_feet(mv))
-    return mv, L
-
-
-SIT_OUT = {"l1": 6.0, "r1": 6.0, "l2": 2.0, "r2": 2.0}     # legs I and II out on the silk past the lip (px; my pick)
-
-
-def _sit_feet(mv):
-    """Where legs I and II end up in the sit: over the lip, on the silk round the mouth (the rest brace in the shaft)."""
-    lip = next(cs for k, cs in enumerate(mv.prof.corner_s) if not mv.prof.inside[k])
-    return {key: (lip + d, lateral(key, 99.0, SIT_SPREAD[key])) for key, d in SIT_OUT.items()}
-
-
-SHAFT_UP, SHAFT_UP_LEN = _shaft_up_move()
-
-
-def make_shaft_up():
-    mv, L = SHAFT_UP, SHAFT_UP_LEN
-
-    def at(t):
-        return pose_on(mv, t, _sit_touch(min(1.0, max(0.0, (t - (L - 0.6)) / 0.6))))
-    return build_clip(L, at, int(round(L * KEYS)), loop="hold")
-
-
-def _sit_touch(k, t=0.0, L=3.0):
-    """The sit's own touches, k its weight: the palps laid forward on the rim, the jaws resting; in the loop (t, L) the
-    abdomen breathing, the palps shifting and a front leg lifting and settling."""
-    def extra(p, tt, palps):
-        u = (t % L) / L
-        br = math.sin(2.0 * math.pi * u)
-        p["abdomen"]["rotation"][0] += 1.6 * br * k
-        p["body"]["rotation"][0] += -0.6 * br * k
-        pl = pulse(u, 0.20, 0.10, 0.10, 0.12)
-        pr = pulse(u, 0.62, 0.10, 0.10, 0.12)
-        for side, pp in (("l", pl), ("r", pr)):
-            yaw, lift, bend = palps[side]
-            palps[side] = [yaw + (2.0 - yaw) * k, lift + (PALP_LIFT - lift) * k + 6.0 * pp * k, bend + (PALP_BEND - bend) * k]
-        lifts = {}
-        l1 = pulse(u, 0.30, 0.10, 0.12, 0.14)
-        r1 = pulse(u, 0.72, 0.10, 0.10, 0.12)
-        if l1 * k > 0:
-            lifts["l1"] = (2.4 * l1 * k, -1.0 * l1 * k, 8.0 * l1 * k)
-        if r1 * k > 0:
-            lifts["r1"] = (1.8 * r1 * k, -0.6 * r1 * k, 6.0 * r1 * k)
-        return lifts
-    return extra
-
-
-PALP_LIFT, PALP_BEND = -8.0, -26.0      # the palps laid forward on the rim in the sit (set by _fit_palps)
-
-
-def make_mouth_sit():
-    mv, L = SHAFT_UP, 3.0
-    end = SHAFT_UP_LEN
-
-    def at(t):
-        return pose_on(mv, end, _sit_touch(1.0, t, L))
-    return build_clip(L, at, 60, loop=True)
-
-
 # --- coming out of the mouth: footholds anywhere on the burrow's ground (2026-12-04, the user's pick, "Real rim
 # footholds", after two tries on the track's line left legs III and IV crossed on one spot past the lip) ---------------
 LANE_GAP = 20.0          # neighbouring legs of a side keep their headings this far apart (degrees; at rest 35 to 41)
@@ -947,8 +875,8 @@ def plan_steps(move, order, starts, finals, t0, slot, swing, length):
     """Each leg's footholds as the body comes out: the legs of a side step one at a time in the order given (the right
     side half a step after the left), each foot put where its leg stays in its own lane through the time it stands
     there (its heading kept nearest its rest heading, its reach nearest its rest reach, LANE_GAP from its neighbours'
-    headings and FEET_APART from their feet), the leg clear of the earth and reaching; each leg's last step onto its
-    rest place at the end."""
+    headings and FEET_APART from their feet), the leg clear of the earth and reaching; a leg's last step onto its place
+    in finals, when it has one."""
     cands = ground_holds(move.prof.frame)
     sched = {k: [] for k in LEGS}
     for side, keys in order.items():
@@ -1006,14 +934,14 @@ def plan_steps(move, order, starts, finals, t0, slot, swing, length):
     holds = {k: [starts[k]] for k in LEGS}
     if DEBUG:
         for k in LEGS:
-            f = stance_fault(k, starts[k], 0.0, sched[k][0][0])
+            f = stance_fault(k, starts[k], t0, sched[k][0][0])
             if f > 0:
-                print(f"  {k} start hold (0.00-{sched[k][0][0]:.2f} s) {f:.2f} px off")
+                print(f"  {k} start hold ({t0:.2f}-{sched[k][0][0]:.2f} s) {f:.2f} px off")
     swings = sorted(((td, tl, k, i) for k in LEGS for i, (tl, td) in enumerate(sched[k])))
     for td, tl, k, i in swings:
         last = i == len(sched[k]) - 1
         tb = length if last else sched[k][i + 1][0]
-        if last:
+        if last and k in finals:
             hold = finals[k]
             if DEBUG and (f := stance_fault(k, hold, td, tb)) > 0:
                 print(f"  {k} last hold ({td:.2f}-{tb:.2f} s) {f:.2f} px off")
@@ -1061,6 +989,120 @@ OUT_ORDER = {s: [f"{s}{i}" for i in (1, 2, 3, 4) * 3] for s in "lr"}     # three
 OUT_SLOT, OUT_SWING, OUT_T0 = 0.25, 0.22, 0.10                        # a step every quarter second a side
 
 
+
+class ThenLeg:
+    """A leg on its track plan (LegPlan) up to its first step on a free plan (FreeLeg), then on that: shaft_up's climb,
+    then its settle in the mouth."""
+
+    def __init__(self, first, then, prof, key):
+        self.first, self.then, self.prof, self.key = first, then, prof, key
+        self.handover = then.swings[0][0] if then.swings else float("inf")
+
+    def target(self, t):
+        if t >= self.handover:
+            return self.then.target(t)
+        s, across, u, a, b, lift = self.first.at(t)
+        return foot_target(self.prof, s, across, u, lift, self.key, a, b, self.first.tuck_at(t))
+
+    def planted(self, t):
+        return self.then.planted(t) if t >= self.handover else self.first.at(t)[2] is None
+
+
+SETTLE_ORDER = {s: [f"{s}{i}" for i in (1, 2, 3, 4)] for s in "lr"}   # front to back, one leg of a side at a time
+SETTLE_HOLD = 0.35                                                   # still in the sit after the last leg is down
+SETTLE_SLOT, SETTLE_SWING = 0.34, 0.30                               # slower than its steps going (the body is still)
+
+
+def _settle(mv, t0):
+    """The legs spread into the sit once the head is at the rim (2026-12-04, the user: "fan out the legs"): each leg
+    steps once, front to back a side at a time, to where it keeps its own lane round its hip (plan_steps with no rest
+    places): legs I further out over the rim, II onto the ground beside the mouth, III and IV braced apart on the walls.
+    Returns the free plans and the clip's new length."""
+    starts = {}
+    for k in LEGS:
+        h = mv.legs[k].holds[-1]
+        tgt, n, _ = stance_target(mv.prof, h[0], h[1])
+        starts[k] = (tgt, n)
+    L = t0 + (len(SETTLE_ORDER["l"]) - 1) * SETTLE_SLOT + 0.5 * SETTLE_SLOT + SETTLE_SWING + SETTLE_HOLD
+    return plan_steps(mv, SETTLE_ORDER, starts, {}, t0, SETTLE_SLOT, SETTLE_SWING, L), L
+
+
+def _shaft_up_move():
+    to_wall = UP_TRACK.find(lambda y, z: z <= FACE + 9.0) - UP_START        # the floor to just short of the wall
+    rest = UP_SIT - UP_START - to_wall
+    keys = timed(UP_START, (
+        (3.0, 7.0),                                    # off
+        (to_wall - 7.0, PACE),                         # along the floor into the shaft's foot
+        (14.0, 10.0),                                  # rearing onto the wall
+        (rest - 3.0 - 7.0 - 9.0, PACE),                # up the wall head first (the legs add up to the sit exactly)
+        (9.0, 7.0),                                    # its head comes up to the rim and stops
+    ))
+    mv = Move(UP, UP_TRACK, keys)
+    L = keys[-1][0]
+    mv.legs = plan_legs(mv, 0.0, L, spread=SIT_SPREAD, fixed_end=_sit_feet(mv))
+    if FAN_SIT:
+        free, L = _settle(mv, L + 0.1)
+        mv.legs = {k: ThenLeg(mv.legs[k], free[k], UP, k) for k in LEGS}
+    return mv, L
+
+
+SIT_OUT = {"l1": 6.0, "r1": 6.0, "l2": 2.0, "r2": 2.0}     # legs I and II out on the silk past the lip (px; my pick)
+FAN_SIT = True                                             # the legs spread into the sit (set False for the old sit)
+
+
+def _sit_feet(mv):
+    """Where legs I and II end up in the sit: over the lip, on the silk round the mouth (the rest brace in the shaft)."""
+    lip = next(cs for k, cs in enumerate(mv.prof.corner_s) if not mv.prof.inside[k])
+    return {key: (lip + d, lateral(key, 99.0, SIT_SPREAD[key])) for key, d in SIT_OUT.items()}
+
+
+SHAFT_UP, SHAFT_UP_LEN = _shaft_up_move()
+
+
+def make_shaft_up():
+    mv, L = SHAFT_UP, SHAFT_UP_LEN
+
+    def at(t):
+        return pose_on(mv, t, _sit_touch(min(1.0, max(0.0, (t - (L - 0.6)) / 0.6))))
+    return build_clip(L, at, int(round(L * KEYS)), loop="hold")
+
+
+def _sit_touch(k, t=0.0, L=3.0):
+    """The sit's own touches, k its weight: the palps laid forward on the rim, the jaws resting; in the loop (t, L) the
+    abdomen breathing, the palps shifting and a front leg lifting and settling."""
+    def extra(p, tt, palps):
+        u = (t % L) / L
+        br = math.sin(2.0 * math.pi * u)
+        p["abdomen"]["rotation"][0] += 1.6 * br * k
+        p["body"]["rotation"][0] += -0.6 * br * k
+        pl = pulse(u, 0.20, 0.10, 0.10, 0.12)
+        pr = pulse(u, 0.62, 0.10, 0.10, 0.12)
+        for side, pp in (("l", pl), ("r", pr)):
+            yaw, lift, bend = palps[side]
+            palps[side] = [yaw + (2.0 - yaw) * k, lift + (PALP_LIFT - lift) * k + 6.0 * pp * k, bend + (PALP_BEND - bend) * k]
+        lifts = {}
+        l1 = pulse(u, 0.30, 0.10, 0.12, 0.14)
+        r1 = pulse(u, 0.72, 0.10, 0.10, 0.12)
+        if l1 * k > 0:
+            lifts["l1"] = (2.4 * l1 * k, -1.0 * l1 * k, 8.0 * l1 * k)
+        if r1 * k > 0:
+            lifts["r1"] = (1.8 * r1 * k, -0.6 * r1 * k, 6.0 * r1 * k)
+        return lifts
+    return extra
+
+
+PALP_LIFT, PALP_BEND = -8.0, -26.0      # the palps laid forward on the rim in the sit (set by _fit_palps)
+
+
+def make_mouth_sit():
+    mv, L = SHAFT_UP, 3.0
+    end = SHAFT_UP_LEN
+
+    def at(t):
+        return pose_on(mv, end, _sit_touch(1.0, t, L))
+    return build_clip(L, at, 60, loop=True)
+
+
 def OUT_KEYS(dist):
     """The body's way out: still while legs I to III come out of the sit (0.6 s), then up and out at about the walk's
     pace, slowing to a stop as the back legs come up."""
@@ -1077,11 +1119,7 @@ def _climb_out_move():
     mv = Move(UP, UP_TRACK, keys)
     mv.q0 = SHAFT_UP.q0
     fr = mv.prof.frame
-    starts = {}
-    for k in LEGS:
-        h = SHAFT_UP.legs[k].holds[-1]
-        tgt, n, _ = stance_target(UP, h[0], h[1])
-        starts[k] = (tgt, n)
+    starts = {k: tuple(leg_target(SHAFT_UP, k, SHAFT_UP_LEN)[:2]) for k in LEGS}
     L = OUT_T0 + (len(OUT_ORDER["l"]) - 1) * OUT_SLOT + 0.5 * OUT_SLOT + OUT_SWING + 0.05
     end = body_pose(mv, L)[0]["root"]["position"]
     finals = {k: ([RIG["legs"][k]["foot0"][0], end[1] + RIG["legs"][k]["foot0"][1], end[2] + RIG["legs"][k]["foot0"][2]],
@@ -1351,7 +1389,8 @@ def check():
     check_feet("shaft_up", SHAFT_UP, SHAFT_UP_LEN)
     mv, L = _climb_out_move()
     check_feet("mouth_climb_out", mv, L)
-    check_lanes("mouth_climb_out", mv, L, after=0.8)       # (before then legs II to IV fan out of the sit's brace)
+    check_lanes("mouth_sit", SHAFT_UP, SHAFT_UP_LEN, after=SHAFT_UP_LEN)
+    check_lanes("mouth_climb_out", mv, L, after=0.0 if FAN_SIT else 0.8)   # (the old sit's legs fan out by 0.8 s)
     mv, L = _shaft_down_move()
     check_feet("shaft_down", mv, L)
     print("palps' lift in the sit", PALP_LIFT)

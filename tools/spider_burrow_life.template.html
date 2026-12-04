@@ -36,6 +36,7 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 .cards small{display:block;margin-top:6px;color:var(--muted);font-size:14px}
 .row input[type=range]{flex:1 1 280px;accent-color:var(--accent);height:44px}
 #now{padding:2px max(4vw,16px);font-weight:600;min-height:1.6em}
+.note{padding:2px max(4vw,16px) 6px;color:var(--muted);max-width:60em}
 </style>
 </head>
 <body>
@@ -47,6 +48,8 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 <div id="now" aria-live="polite"></div>
 <div class="row"><span>Play</span><button id="play">Pause</button><button id="slow">Slow motion</button><input id="scrub" type="range" min="0" step="0.01" aria-label="Time through the night"></div>
 <div class="row" id="scenes"><span>Jump to</span></div>
+<div class="row" id="vers" hidden><span>Version</span></div>
+<div id="verNote" class="note" hidden></div>
 <div class="row" id="switches"><span>Show</span><button id="cut">Cut it open</button></div>
 <div class="row" id="cams"><span>Camera</span></div>
 <section class="cards">
@@ -59,7 +62,7 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 <script>
 {
 const DATA = /*DATA*/null;
-const settings = Viewer.settingsFromHash({cam: 'stand', cut: 0, t: -1, slow: 0, view: ''});
+const settings = Viewer.settingsFromHash({cam: 'stand', cut: 0, t: -1, slow: 0, view: '', ver: 0});
 const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.getElementById('wrap'), labels: document.getElementById('labels'), sky: '#cfdde3', fog: [14, 40], shadow: 5});
 const P = 1 / 16, OPEN = DATA.open, STEP = DATA.step;
 const GRASS = new THREE.Color('#bfb755');          // the savanna's grass colour
@@ -219,16 +222,37 @@ function rebuild() {
 const spider = Viewer.buildModel(DATA.spider.look, st.scene, {doubleSide: true, centre: [0, 0]});
 spider.scale.setScalar(DATA.spider.scale);
 spider.traverse(o => { if (o.isMesh) o.castShadow = true; });
-const clips = Viewer.readClips(DATA.spider.clips);
 const mats = new Set();
 spider.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => mats.add(m)); });
 const groups = spider.userData.groups;
-const SEQ = [];
-let END = 0;
-for (const s of DATA.seq) { SEQ.push(Object.assign({t0: END}, s)); END += s.len; }
 const now = document.getElementById('now'), scrub = document.getElementById('scrub');
-scrub.max = END.toFixed(2);
+// versions to compare (each its own clips over the shared ones, and its own night's timing); one when none are given
+const VERS = DATA.versions || [{label: '', note: '', seq: DATA.seq, clips: {}}];
+let clips = null, SEQ = null, END = 0;
 const stepAt = t => SEQ.find(s => t < s.t0 + s.len) || SEQ[SEQ.length - 1];
+const verRow = document.getElementById('vers'), verNote = document.getElementById('verNote');
+function useVersion(i, t) {
+  let keep = null;
+  if (SEQ) { const s = stepAt(t); keep = [SEQ.indexOf(s), t - s.t0]; }
+  settings.ver = i;
+  clips = Viewer.readClips(Object.assign({}, DATA.spider.clips, VERS[i].clips));
+  SEQ = []; END = 0;
+  for (const s of VERS[i].seq) { SEQ.push(Object.assign({t0: END}, s)); END += s.len; }
+  scrub.max = END.toFixed(2);
+  [...verRow.querySelectorAll('button')].forEach((b, j) => b.classList.toggle('on', j === i));
+  verNote.textContent = VERS[i].note || '';
+  return keep ? SEQ[keep[0]].t0 + Math.min(keep[1], SEQ[keep[0]].len) : t;
+}
+if (VERS.length > 1) {
+  verRow.hidden = verNote.hidden = false;
+  VERS.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.textContent = v.label;
+    b.onclick = () => { clock = useVersion(i, clock); };
+    verRow.appendChild(b);
+  });
+}
+useVersion(Math.min(VERS.length - 1, +settings.ver || 0), 0);
 const at = new THREE.Vector3();
 function show(t) {
   const s = stepAt(t), u = Math.max(0, Math.min(t - s.t0, s.len));
