@@ -12,6 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.antcolonies.savanna.block.AcaciaLimbBlock;
+import com.antcolonies.savanna.block.AcaciaRootBlock;
 import com.antcolonies.savanna.block.AcaciaTrunkBlock;
 import com.antcolonies.savanna.tree.TreeKind;
 import com.antcolonies.savanna.tree.TreeLife;
@@ -29,7 +30,9 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
  * pruned twigs, the ancient tree's dead bough end: fallen branches in the game); the wood is never floating (every
  * cube joined face to face to the ground) at the page's stage ages; the same seed is the same tree; and the book's
  * kinds ({@code umbrella_thorn_v2}, {@code camel_thorn_v2}) are the page's tree of their form and seed, a seedling below
- * the young look. Writes {@code build/acacia_growth.txt} (with the trunk's measured radius, the kinds' sticks' reach).
+ * the young look. Also (the trunk rings look, 2026-12-03) a trunk block or root step, once grown, stays one at every
+ * later age: a trunk block lost or turned to a limb block would leave its neighbours' inside sides bare. Writes
+ * {@code build/acacia_growth.txt} (with the trunk's measured radius, the kinds' sticks' reach).
  */
 class AcaciaGrowthTest {
     private static final int[][] N6 = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
@@ -60,6 +63,15 @@ class AcaciaGrowthTest {
                     }
                 }
             }
+        }
+        return out;
+    }
+
+    /** A placed shape's blocks of one kind (trunk or root steps), by place. */
+    static it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<net.minecraft.world.level.block.state.BlockState> blocks(TreePlacer.Placed p) {
+        it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<net.minecraft.world.level.block.state.BlockState> out = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+        for (int i = 0; i < p.size(); i++) {
+            out.put(q(p.xs()[i], p.ys()[i], p.zs()[i]), p.states()[i]);
         }
         return out;
     }
@@ -100,12 +112,49 @@ class AcaciaGrowthTest {
                 for (int seed = 1; seed <= 3; seed++) {
                     String name = (umbrella ? "umbrella_" : "camel_") + form + "_s" + seed;
                     LongOpenHashSet before = null;
+                    it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<net.minecraft.world.level.block.state.BlockState> blocksBefore = null;
                     int lostSteps = 0, lostCubes = 0, worst = 0, droppedCubes = 0;
+                    int trunkLost = 0, rootLost = 0, strippedSides = 0;
+                    StringBuilder trunkLostAt = new StringBuilder();
                     double worstAge = 0;
                     for (int a = 6; a <= 125; a++) {
                         double age = a / 100.0;
                         AcaciaTree t = AcaciaTree.living(umbrella, form, seed, age);
-                        LongOpenHashSet now = wood(AcaciaPlacer.shape(umbrella, t, AcaciaTree.Dead.NONE, age));
+                        TreePlacer.Placed placed = AcaciaPlacer.shape(umbrella, t, AcaciaTree.Dead.NONE, age);
+                        LongOpenHashSet now = wood(placed);
+                        // The trunk's sides (the trunk rings look, 2026-12-03): a trunk block, once grown, stays one, and a
+                        // root step stays one or grows into the trunk's flaring foot (at about 0.65); a trunk block gone (or
+                        // turned to a limb block) would leave its neighbours' inside sides bare, wood where bark belongs.
+                        var blocksNow = blocks(placed);
+                        if (blocksBefore != null) {
+                            for (var e : blocksBefore.long2ObjectEntrySet()) {
+                                var was = e.getValue().getBlock();
+                                var is = blocksNow.get(e.getLongKey());
+                                boolean trunk = was instanceof AcaciaTrunkBlock, root = was instanceof AcaciaRootBlock;
+                                if (!trunk && !root || is != null && is.getBlock().getClass() == was.getClass()
+                                        || root && is != null && is.getBlock() instanceof AcaciaTrunkBlock) {
+                                    continue;   // the same, or a root step grown into the trunk's flaring foot (wood added)
+                                }
+                                long k = e.getLongKey();
+                                int x = AcaciaPlacer.unX(k), y = AcaciaPlacer.unY(k), z = AcaciaPlacer.unZ(k);
+                                if (trunk) {
+                                    trunkLost++;
+                                    for (int[] d : N6) {
+                                        var n = blocksNow.get(q(x + d[0], y + d[1], z + d[2]));
+                                        if (n != null && n.getBlock() instanceof AcaciaTrunkBlock) {
+                                            strippedSides++;
+                                        }
+                                    }
+                                } else {
+                                    rootLost++;
+                                }
+                                if (trunkLostAt.length() < 300) {
+                                    trunkLostAt.append(String.format(" %s (%d,%d,%d) at %.2f to %s;", trunk ? "trunk" : "root", x, y, z, age,
+                                            is == null ? "nothing" : is.getBlock().getClass().getSimpleName()));
+                                }
+                            }
+                        }
+                        blocksBefore = blocksNow;
                         LongOpenHashSet dropped = new LongOpenHashSet();
                         t.dropped.forEach(c -> dropped.add(q(c.ix(), c.iy(), c.iz())));
                         if (before != null) {
@@ -159,6 +208,12 @@ class AcaciaGrowthTest {
                             + " branches; floating at the stages:%s; grown trunk radius %.2f; grown cells in the trunk: %d limb, %d leaf,"
                             + " %d root%n", name, lostSteps, lostCubes, worst, worstAge, droppedCubes, floats.length() == 0 ? " none" : floats,
                             radius, limbInTrunk, leafInTrunk, rootInTrunk));
+                    sb.append(String.format("%-14s trunk sides: %d trunk blocks and %d root steps lost or turned, %d trunk sides left bare%s%n",
+                            "", trunkLost, rootLost, strippedSides, trunkLostAt));
+                    if (trunkLost + rootLost > 0) {
+                        wrong.add(name + ": " + trunkLost + " trunk blocks and " + rootLost + " root steps lost or turned as it grew ("
+                                + strippedSides + " trunk sides left bare):" + trunkLostAt);
+                    }
                     if (lostCubes > 0) {
                         wrong.add(name + ": " + lostCubes + " wood cubes lost over " + lostSteps + " steps (worst " + worst + " at " + worstAge + ")");
                     }

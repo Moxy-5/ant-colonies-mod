@@ -13,15 +13,23 @@ import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 
+import com.antcolonies.savanna.block.AcaciaLimbBlock;
+import com.antcolonies.savanna.block.AcaciaRootBlock;
+import com.antcolonies.savanna.block.AcaciaTrunkBlock;
+import com.antcolonies.savanna.worldgen.TreePlacer;
+
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 /**
- * Real new-acacia trunks for the trunk rings preview (tools/trunk_rings_viewer.py, 2026-12-03, the user's ask after a
- * Hytale picture): the whole-block trunk cells of an umbrella thorn (form A) and a camel thorn (form B), grown and ancient, each with
- * its stem's middle line (the pith a ring pattern is centred on), and a fallen dead umbrella thorn's stump, log and
- * stubs with each piece's middle line, worked out as {@link AcaciaTree}'s fallen tree lays them. Writes
+ * Real new-acacia trees for the trunk rings preview (tools/trunk_rings_viewer.py, 2026-12-03, the user's ask after a
+ * Hytale picture): umbrella and camel thorns, forms A and B (seed 1), as the tree book grows them from 0.06 to 1.25
+ * (every trunk block, root step and limb cube with its story), each with its stem's middle line (the pith a ring
+ * pattern is centred on), and a fallen dead umbrella thorn's stump, log and stubs with each piece's middle line, worked
+ * out as {@link AcaciaTree}'s fallen tree lays them. Writes
  * {@code build/acacia_trunks.json}; the preview keeps its own copy in {@code references/trunk_rings/}. Every point is
  * in world blocks from the trunk's foot block's corner (a cell's own point is its block's middle, as the shape's
  * maths uses it).
@@ -60,24 +68,100 @@ class AcaciaTrunkDumpTest {
         return roots;
     }
 
-    private static JsonObject standing(boolean umbrella, char form, int seed, double age) {
-        AcaciaTree t = AcaciaTree.living(umbrella, form, seed, age);
+    /** A story: the age steps (0 for 0.06) at which a thing changed, each with what it became (-1: gone). */
+    private static void event(Long2ObjectLinkedOpenHashMap<JsonArray> stories, long k, int step, int value) {
+        JsonArray story = stories.computeIfAbsent(k, x -> new JsonArray());
+        int last = story.isEmpty() ? -1 : story.get(story.size() - 1).getAsJsonArray().get(1).getAsInt();
+        if (last != value) {
+            JsonArray e = new JsonArray();
+            e.add(step);
+            e.add(value);
+            story.add(e);
+        }
+    }
+
+    /**
+     * A living tree as the tree book grows it (the trunk rings preview's every stage, the user, 2026-12-03): the game's
+     * blocks ({@link AcaciaPlacer#shape}) at every shape age 0.06 to 1.25 by 0.01, each trunk block, root step and limb
+     * cube with its story: trunk blocks their bark (0 live_0, 1 live_2, 2 rib, 3 ancient), root steps their step, cubes
+     * their tile; -1 when gone.
+     */
+    private static JsonObject growing(boolean umbrella, char form, int seed) {
         AcaciaSkeleton sk = AcaciaSkeleton.of(umbrella, form, seed);
+        Long2ObjectLinkedOpenHashMap<JsonArray> trunk = new Long2ObjectLinkedOpenHashMap<>(), roots = new Long2ObjectLinkedOpenHashMap<>(),
+                cubes = new Long2ObjectLinkedOpenHashMap<>();
+        for (int a = 6; a <= 125; a++) {
+            int step = a - 6;
+            double age = a / 100.0;
+            TreePlacer.Placed p = AcaciaPlacer.shape(umbrella, AcaciaTree.living(umbrella, form, seed, age), AcaciaTree.Dead.NONE, age);
+            it.unimi.dsi.fastutil.longs.LongOpenHashSet seenT = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(),
+                    seenR = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(), seenC = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+            for (int i = 0; i < p.size(); i++) {
+                int x = p.xs()[i], y = p.ys()[i], z = p.zs()[i];
+                var st = p.states()[i];
+                if (st.getBlock() instanceof AcaciaTrunkBlock) {
+                    long k = AcaciaTree.key(x, y, z);
+                    seenT.add(k);
+                    event(trunk, k, step, st.getValue(AcaciaTrunkBlock.BARK).ordinal());
+                } else if (st.getBlock() instanceof AcaciaRootBlock) {
+                    long k = AcaciaTree.key(x, y, z);
+                    seenR.add(k);
+                    event(roots, k, step, st.getValue(AcaciaRootBlock.STEP));
+                } else if (st.getBlock() instanceof AcaciaLimbBlock && p.cubesAt(i) != null) {
+                    LimbCubes lc = p.cubesAt(i);
+                    for (int lx = 0; lx < 4; lx++) {
+                        for (int ly = 0; ly < 4; ly++) {
+                            for (int lz = 0; lz < 4; lz++) {
+                                int b = LimbCubes.bit(lx, ly, lz);
+                                if ((lc.all() & (1L << b)) != 0) {
+                                    long k = AcaciaTree.key(x * 4 + lx, y * 4 + ly, z * 4 + lz);
+                                    seenC.add(k);
+                                    event(cubes, k, step, lc.tileAt(b));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            for (var m : java.util.List.of(java.util.Map.entry(trunk, seenT), java.util.Map.entry(roots, seenR), java.util.Map.entry(cubes, seenC))) {
+                for (long k : m.getKey().keySet()) {
+                    if (!m.getValue().contains(k)) {
+                        event(m.getKey(), k, step, -1);
+                    }
+                }
+            }
+        }
         JsonObject o = new JsonObject();
         o.addProperty("kind", umbrella ? "umbrella" : "camel");
         o.addProperty("form", String.valueOf(form));
         o.addProperty("seed", seed);
-        o.addProperty("age", age);
-        o.addProperty("forkTop", ceil(sk.forkY));
-        o.add("cells", cells(t));
-        o.add("roots", roots(t));
+        o.add("trunk", stories(trunk));
+        o.add("roots", stories(roots));
+        o.add("cubes", stories(cubes));
         JsonArray axis = new JsonArray();
         for (int i = 0; i <= 88; i++) {
-            double[] p = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, i / 88.0);
-            axis.add(point(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5));
+            double[] pt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, i / 88.0);
+            axis.add(point(pt[0] + 0.5, pt[1] + 0.5, pt[2] + 0.5));
         }
         o.add("axis", axis);
         return o;
+    }
+
+    /** Each thing as [x, y, z, step, value, step, value, ...]. */
+    private static JsonArray stories(Long2ObjectLinkedOpenHashMap<JsonArray> stories) {
+        JsonArray out = new JsonArray();
+        stories.forEach((k, story) -> {
+            JsonArray a = new JsonArray();
+            a.add(AcaciaPlacer.unX(k));
+            a.add(AcaciaPlacer.unY(k));
+            a.add(AcaciaPlacer.unZ(k));
+            story.forEach(e -> {
+                a.add(e.getAsJsonArray().get(0));
+                a.add(e.getAsJsonArray().get(1));
+            });
+            out.add(a);
+        });
+        return out;
     }
 
     private static JsonObject piece(String kind, double ax, double ay, double az, double bx, double by, double bz,
@@ -141,14 +225,15 @@ class AcaciaTrunkDumpTest {
     @Test
     void dumpTrunks() throws Exception {
         JsonObject out = new JsonObject();
-        JsonArray standing = new JsonArray();
-        standing.add(standing(true, 'A', 101, 1.0));
-        standing.add(standing(true, 'A', 101, 1.25));
-        standing.add(standing(false, 'B', 409, 1.0));
-        standing.add(standing(false, 'B', 409, 1.25));
-        out.add("standing", standing);
-        out.add("fallen", fallen(true, 'A', 101));
-        assertFalse(standing.get(0).getAsJsonObject().getAsJsonArray("cells").isEmpty());
+        JsonArray growing = new JsonArray();
+        for (boolean umbrella : new boolean[] { true, false }) {
+            for (char form : new char[] { 'A', 'B' }) {
+                growing.add(growing(umbrella, form, 1));
+            }
+        }
+        out.add("growing", growing);
+        out.add("fallen", fallen(true, 'A', 1));
+        assertFalse(growing.get(0).getAsJsonObject().getAsJsonArray("trunk").isEmpty());
         Path file = Path.of("build/acacia_trunks.json");
         Files.createDirectories(file.getParent());
         Files.writeString(file, new GsonBuilder().create().toJson(out), StandardCharsets.UTF_8);

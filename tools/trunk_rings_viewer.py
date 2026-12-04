@@ -1,13 +1,20 @@
-"""Tree rings across the whole trunk (the user, 2026-12-03, after a Hytale picture: "build the preview"): builds
+"""Tree rings across the whole trunk (the user, 2026-12-03, after a Hytale picture: "build the preview"; every growth
+stage and a termite mound in the way added the same day, "run checks on every living tree type from seedling to
+ancient"): builds
 references/trunk_rings_viewer.html, a 3D page to turn and zoom with today's new-acacia trunk blocks (bark on all six
 sides, as the game draws them) beside the new look, where bark is only the trunk's outer skin and every face that was
 inside the wood shows wood: the cut ends one set of growth rings centred on the trunk's own middle line (the pith),
 the walls of a chopped notch the same rings as long stripes. Planning only: nothing in the game uses it.
 
-The trunks are the game's own shapes (savanna/src/test/.../AcaciaTrunkDumpTest writes them; the page keeps a copy in
-references/trunk_rings/acacia_trunks.json): an umbrella thorn (form A) and a camel thorn (form B), grown and ancient,
-sawn off at a height to show the cut, and a fallen dead umbrella thorn (stump, log, broken boughs). Click a trunk
-block to chop it out of both copies. The bark is the game's textures; the wood colours come from today's old acacia
+The trees are the game's own (savanna/src/test/.../AcaciaTrunkDumpTest writes them; the page keeps a copy in
+references/trunk_rings/acacia_trunks.json): umbrella and camel thorns, forms A and B, as the tree book grows them day
+by day from seedling to ancient (every trunk block, root step and limb cube with the days it changed), and a fallen
+dead umbrella thorn (stump, log, broken boughs). The page grows a tree to the day shown with the game's own rules
+(TreePlacer.grow: only blocks that change are put, never into something in the way; a chopped block is put back only
+when its bark changes), remembering which sides of each trunk block grew against other wood: a side shows wood only if
+wood grew there and is gone (cut, chopped), so a tree grown round a termite mound keeps its bark there. Its growth
+check counts, over every day, sides left bare by growth itself, sides that would show bare wood if judged by the
+tree's plan alone, and chops growth fills back in. Click a trunk block to chop it out of both copies. The bark is the game's textures; the wood colours come from today's old acacia
 log ends (umbrella_thorn_log_top, camel_thorn_log_top: pale sapwood, red-brown heartwood).
 
     python tools/trunk_rings_viewer.py                  writes references/trunk_rings_viewer.html
@@ -29,9 +36,15 @@ TEX = ROOT / "savanna/src/main/resources/assets/antcolonies/textures/block"
 DUMP = ROOT / "references/trunk_rings/acacia_trunks.json"
 
 # AcaciaTiles' bark tiles to the textures the trunk blocks draw (AcaciaPlacer.trunk, the blockstates)
-TILES = {0: "umbrella_thorn_bark_live_0", 1: "umbrella_thorn_bark_live_2", 3: "umbrella_thorn_bark_rib",
+TILES = {0: "umbrella_thorn_bark_live_0", 1: "umbrella_thorn_bark_live_2", 2: "umbrella_thorn_twig_bark",
+         3: "umbrella_thorn_bark_rib",
          4: "umbrella_thorn_bark_ancient_grey", 5: "camel_thorn_bark_live_0", 6: "camel_thorn_bark_live_2",
-         8: "camel_thorn_bark_rib", 9: "camel_thorn_bark_ancient_grey", 10: "acacia_dead_silver", 11: "acacia_dead_peel"}
+         7: "camel_thorn_twig_bark", 8: "camel_thorn_bark_rib", 9: "camel_thorn_bark_ancient_grey", 10: "acacia_dead_silver",
+         11: "acacia_dead_peel"}
+# the seedlings and the termite mound a tree may grow round
+EXTRA = ["umbrella_thorn_seedling", "camel_thorn_seedling", "termite_mound_dry_side", "termite_mound_dry_top"]
+# the command's stages (TreeCommands): their ages, as steps from 0.06 (seedling: below 0.06)
+STAGES = [["seedling", -1], ["sapling", 10], ["young", 38], ["mature", 68], ["grown", 94], ["ancient", 119]]
 CHARRED = {"umbrella": "umbrella_thorn_bark_charred", "camel": "camel_thorn_bark_charred",
            "dead_umbrella": "umbrella_thorn_bark_dead_charred", "dead_camel": "camel_thorn_bark_dead_charred"}
 
@@ -72,21 +85,27 @@ def main():
     shapes = json.loads(DUMP.read_text(encoding="utf-8"))
     trees = {}
     names = {"umbrella": "Umbrella thorn", "camel": "Camel thorn"}
-    for s in shapes["standing"]:
-        key = f"{s['kind']}_{'ancient' if s['age'] > 1 else 'grown'}"
-        trees[key] = {"label": f"{names[s['kind']]}, {'ancient' if s['age'] > 1 else 'grown'}", "kind": s["kind"],
-                      "dead": False, "cells": s["cells"], "roots": s["roots"], "axis": s["axis"],
-                      "ancient": s["age"] > 1}
+    for g in shapes["growing"]:
+        k = g["kind"]
+        # a trunk block's story values are its bark (0 live_0, 1 live_2, 2 rib, 3 ancient), drawn with these textures
+        barks = [f"{k}_thorn_bark_{b}" for b in ("live_0", "live_2", "rib", "ancient_grey")]
+        trees[f"{k}_{g['form']}"] = {"label": f"{names[k]} {g['form']}", "kind": k, "dead": False, "barks": barks,
+                                     "trunk": g["trunk"], "roots": g["roots"], "cubes": g["cubes"], "axis": g["axis"]}
     f = shapes["fallen"]
     # turned a quarter so the log lies across the view: a cell (x, z) to (-z - 1, x), a point (x, z) to (-z, x)
     turn = lambda p: [-p[2], p[1], p[0]]
     pieces = [dict(p, a=turn(p["a"]), b=turn(p["b"])) for p in f["pieces"]]
     trees["fallen"] = {"label": "Fallen dead " + names[f["kind"]].lower(), "kind": f["kind"], "dead": True,
-                       "cells": [[-z - 1, y, x, t] for x, y, z, t in f["cells"]],
-                       "roots": [[-z - 1, x, step] for x, z, step in f["roots"]], "pieces": pieces, "ancient": False}
-    tex = {name: uri(TEX / f"{name}.png") for name in list(TILES.values()) + list(CHARRED.values())}
+                       "barks": ["acacia_dead_silver", "acacia_dead_peel"],
+                       "trunk": [[-z - 1, y, x, 0, 1 if t == 11 else 0] for x, y, z, t in f["cells"]],
+                       "roots": [[-z - 1, 0, x, 0, step] for x, z, step in f["roots"]], "cubes": [], "pieces": pieces}
+    names_tex = set(TILES.values()) | set(CHARRED.values()) | set(EXTRA)
+    for t in trees.values():
+        names_tex |= set(t["barks"])
+    tex = {name: uri(TEX / f"{name}.png") for name in sorted(names_tex)}
     grass = game_texture("grass_block_top")
-    data = {"trees": trees, "tiles": TILES, "charred": CHARRED, "tex": tex, "grass": grass, "pal": PALETTES}
+    data = {"trees": trees, "tiles": TILES, "charred": CHARRED, "tex": tex, "grass": grass, "pal": PALETTES,
+            "stages": STAGES}
     viewer_page.build("trunk_rings_viewer.template.html", data, ROOT / "references/trunk_rings_viewer.html")
 
 
