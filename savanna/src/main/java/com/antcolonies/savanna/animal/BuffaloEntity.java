@@ -10,6 +10,7 @@ import com.antcolonies.animal.Attention;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.HitChain;
 import com.antcolonies.animal.RoomToBreed;
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.GaitShift;
@@ -39,6 +40,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -650,6 +652,12 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 60.0).add(Attributes.MOVEMENT_SPEED, 0.2)
                 .add(Attributes.ATTACK_DAMAGE, 8.0).add(Attributes.STEP_HEIGHT, 1.0).add(Attributes.FOLLOW_RANGE, 32.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.ARMOR, 4.0);
+    }
+
+    /** Minecraft's ground route finder reading a square's floor truly: no route onto a root step on a block (BUGS 567). */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return TrueFloors.ground(this, level);
     }
 
     @Override

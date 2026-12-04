@@ -12,6 +12,7 @@ abrancherflapsandfledgesintoaneaglethatleaves 0.34
 abreakinspreadsthedrummingandsendsthesoldierstothebreach 0.62
 abrokenmouthorshaftendsthespiderburrow 0.00
 abrokennestisbuiltagaininitsfork 0.26
+abuffalogetsbyarootsteponablock 0.03
 abuffalohelddowndieswhereitliesanditsholdersletgo 0.17
 abuffaloindeepwaterfloatsandswimsout 0.28
 abuffalosdeathclipplaysoutbeforeitsbodygoes 0.76
@@ -21,6 +22,7 @@ abuffalostopsandfacesalionwalkingpast 1.02
 abuffalotravelsataboutoneblockasecond 0.20
 abullfrogclimbsoutofthewaterontothebank 1.35
 abullfrogdigsinatmiddayandcomesoutforaplayer 0.20
+abullfroggetsbyarootsteponablock 0.02
 abullfroghopswhereitissentandupastep 0.08
 abullfrogleapsintothewaterfromamonitor 0.21
 abullfrogleftwithoutgravitygetsitback 0.54
@@ -54,6 +56,7 @@ acowshotfrom20blockschargesthebulljoinsandthecowsbunch 0.21
 acowtrotsupanddownablockonhermoves 0.14
 acowwithherbullcarriesandhercalfkeepsatherside 0.01
 acrabcracksasnailandleavesitsshell 0.22
+acrabgetsbyarootsteponablock 0.05
 acrabpicksatdyinghippograss 0.20
 acrabwhosefirstbitetakesthelastofthefoodisfed 0.08
 acreepingspiderisnotnoticedbutawalkingoneis 0.09
@@ -61,6 +64,7 @@ acrewworkswhilenobodyisnearandmorecomeoutwhenaplayeris 3.16
 acricketwalksroundaspiderburrowandneverfallsin 0.03
 acrocodileafloatclimbsoveranunderwaterledge 0.22
 acrocodileclimbsouttobaskandgoesbackin 0.21
+acrocodilegetsbyarootsteponablock 0.04
 acrocodilemotherseesoffamonitorfromhernest 0.00
 acrocodilenevertakesagrownbuffalo 0.16
 acrocodilesnapsupfishandcallsotherstotheschool 1.04
@@ -153,17 +157,21 @@ ahungryworkereatsoneseedfromthefoodstore 9.13
 ahurtcubcutstheduetcleanly 0.34
 ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.47
 ahurtottercutstheduetcleanly 0.04
+akingbaboonspidergetsbyarootsteponablock 0.07
 akingbaboonspidergoesupanddownablockonitsmoves 0.06
 alarvathatisnotfedfortwodaysstarves 0.02
 aleapcannotsteerintheairandmisses 0.17
 aleapcarriesitselfontoitsspotandbites 0.22
 algaegrowsbydepthspreadsandisgrazed 0.00
 alimperfollowsthetrailhomeandraiderscalledtodefendrejointheraid 0.17
+alioncubgetsbyarootsteponablock 0.06
+alionessgetsbyarootsteponablock 0.02
 alionesshurtbyabuffalobacksoffneveratit 0.16
 alionessliesdownintothefeedandaleaningcownevershovesher 0.44
 alionessshotfightsthemalejoinstherestringandthecubhides 0.06
 alionesswalksupanddownablockonhermoves 0.12
 aliongallopsataboutsevenandahalfblocksasecond 0.83
+aliongetsbyarootsteponablock 0.02
 alionindeepwaterswimsout 0.88
 aliononacalfbringsitsmotheratonceandherfightendsinaretreat 0.18
 alionpantslyinginthemiddaysunorafterarunandrestsoncecool 0.38
@@ -188,6 +196,7 @@ amatabelewhoseonlywayoutasoldierholdsbitesitswayoutthroughthesoil 0.29
 amisspeltkeyinaspeciesfileisfoundandtheshippedfileshavenone 0.00
 amonitoratanangleturnssquareandclimbs 0.02
 amonitorcomingatthewaterataslantgoesinonitsmove 0.27
+amonitorgetsbyarootsteponablock 0.02
 amonitorhurtmidclimbissetdownandwalkson 1.13
 amonitorknockedintothewatersettlesintotheswim 0.39
 amonitorwatchestrailsandbitesaplayer 0.20
@@ -198,6 +207,7 @@ amoundhandedoverastheworldclosesisnotlost 0.00
 anantcolonyawaydigsitsroomsandheapsitshilloutofsightonreturn 0.87
 anantcolonyawaylivesonthroughasaveandloadandcatchesuponreturn 0.91
 anantgoinghomewalkseachwalktoitsend 0.07
+anarmoredgroundcricketgetsbyarootsteponablock 0.04
 anarmoredgroundcricketgoesupanddownablockonitsmoves 0.04
 aneaglecomeshomeandperchesonitstreeatnight 0.27
 aneaglenestsandperchesinanewacacia 0.00
@@ -220,6 +230,7 @@ aninsectsavedwhileitclimbsawallholdsitafterthereloadasatermiteworker 0.88
 anolddeadhumpofnewlandgoesinquickly 0.06
 anoldhumpofnewlandisgrassywithtreesandaburrow 0.04
 anotterafloatinapooldoesnotdrown 0.24
+anottergetsbyarootsteponablock 0.01
 anotteriskeptwithin96blocksofaplayer 0.00
 anotterpinsafrogguardsitsmealthenstandscontent 0.14
 anotterscramblesupastepandhopsbackdown 0.13
@@ -254,6 +265,7 @@ antwalksfromthesurfacedowntothedeepestroom 1.07
 anymphthatisnotfedstarves 0.03
 apanhasawallowatoneend 0.00
 aperchedeaglefliesofffromaplayertoonear 0.23
+apicassoshieldbuggetsbyarootsteponablock 0.04
 apicassoshieldbuggoesupanddownablockonitsmoves 0.04
 apigwalksoutofawallowsdeepmiddle 0.01
 apigwalksoutofawallowsmiddle 0.14
@@ -297,6 +309,7 @@ ascoutoutasnumbersisshownwhenawatchercomesnear 0.04
 ascoutringsalivingmounditcomesnearandfollowsatermitetunnelouttothefeeding 0.38
 ascoutstrailoveraridgeandroundapondleadstheraidthereandhome 0.34
 ascoutwithnowayonasksforarouteonlynowandthen 0.04
+ascrubharegetsbyarootsteponablock 0.03
 asecondholdertakesafreespotclearofthefirst 0.11
 asharkbreachesatpreynearthesurface 0.01
 asharkbumpsaswimmerfirstthenwarnsandbites 0.03
@@ -312,6 +325,7 @@ asmackoutofagalloplandsonawalkingcow 0.11
 asmallcrocodilegiveswaytoalongershark 0.01
 asmallpanis2deepwithitstrampledring 0.01
 asnailandatadpolegrazedyinghippograss 1.07
+asnailgetsbyarootsteponablock 0.01
 asnailgrazesalgaeandhidesfromacrab 0.88
 aspiderburrowislaidasitspage 0.00
 aspiderburrowislitasitspage 0.00
@@ -330,6 +344,7 @@ astrandedsharkflopsbackintothewater 0.02
 astrandedsharksuffocatesslowly 0.01
 asummonedbuffalonexttoaherdtakesitshome 0.20
 asummonedlionjoinsaprideanditscoatsurvivesasave 0.16
+asunbeetlegetsbyarootsteponablock 0.03
 asunbeetlegoesupanddownablockonitsmoves 0.04
 aswollenqueencannolongerwalk 0.18
 atadpolebesidefourfrogsdoesnotbecomeafifth 0.16
@@ -370,6 +385,7 @@ awarthogburrowisdugwholeasthepreview 0.01
 awarthogburrowneedsfirmlevelground 0.00
 awarthogdrinksonceaday 0.05
 awarthogfamilywatchesthenrunsfromaplayer 0.04
+awarthoggetsbyarootsteponablock 0.02
 awarthoggrazesonitskneesandwalkson 0.06
 awarthoghitturnsitstusksontheplayer 0.04
 awarthogsavedmidlinewakesinitsplace 0.02

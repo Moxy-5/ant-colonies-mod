@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import com.antcolonies.animal.AnimalLife;
 import com.antcolonies.animal.GoExactly;
 import com.antcolonies.animal.HasLife;
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.Clips;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
@@ -114,6 +116,12 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
                 .edge(MoveRider.Edge.UP, "up").edge(MoveRider.Edge.DOWN, "down")
                 .modelScale(modelScale()).feetOut(feetOutPx()).smallest(0.8));
         moveControl = new HeavyTurn(this, maxTurn());
+    }
+
+    /** Minecraft's ground route finder reading a square's floor truly: no route onto a root step on a block (BUGS 567). */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return TrueFloors.ground(this, level);
     }
 
     // --- what each kind says ------------------------------------------------------------------------------------------

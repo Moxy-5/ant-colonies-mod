@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.SteadyController;
 import javax.annotation.Nullable;
 
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -92,6 +94,12 @@ public class SnailEntity extends PathfinderMob implements GeoEntity, HasLife {
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 3.0).add(Attributes.MOVEMENT_SPEED, 0.05)
                 .add(Attributes.WATER_MOVEMENT_EFFICIENCY, 1.0).add(Attributes.STEP_HEIGHT, 1.0);
+    }
+
+    /** Minecraft's ground route finder reading a square's floor truly: no route onto a root step on a block (BUGS 567). */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return TrueFloors.ground(this, level);
     }
 
     @Override

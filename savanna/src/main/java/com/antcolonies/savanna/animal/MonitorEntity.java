@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.SteadyController;
 import java.util.EnumSet;
@@ -48,7 +49,6 @@ import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
-import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
@@ -298,7 +298,7 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
 
     @Override
     protected PathNavigation createNavigation(Level level) {
-        return new AmphibiousPathNavigation(this, level);
+        return TrueFloors.amphibious(this, level);    // (Minecraft's amphibious one reading floors truly: no route onto a root step on a block, BUGS 567)
     }
 
     @Override

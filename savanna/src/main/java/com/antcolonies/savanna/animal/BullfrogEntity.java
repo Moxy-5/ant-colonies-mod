@@ -9,6 +9,7 @@ import java.util.UUID;
 import com.antcolonies.animal.AnimalLife;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.Sex;
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.SteadyController;
 import com.antcolonies.savanna.block.FrogEggsBlock;
 import com.antcolonies.savanna.registry.SavannaSounds;
@@ -38,7 +39,6 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
@@ -170,7 +170,7 @@ public class BullfrogEntity extends Animal implements GeoEntity, HasLife {
 
     @Override
     protected PathNavigation createNavigation(Level level) {
-        return new AmphibiousPathNavigation(this, level);
+        return TrueFloors.amphibious(this, level);    // (Minecraft's amphibious one reading floors truly: no route onto a root step on a block, BUGS 567)
     }
 
     @Override
