@@ -335,6 +335,7 @@ aspideronsparsegrassstillhunts 0.04
 aspideronsparsegrassstillsearches 0.03
 aspidersavedinitsshaftcomesbackwhereitwas 0.02
 aspiderwithnoburroweatsitscatchathome 0.04
+aspiderwithnoburrowwalkstocoverbyday 0.15
 astalkinglionessfreezeswhileaheadisupandcreepswhileitisdown 0.01
 astandingdeadtreeissensedandgetsagallerytoitsfoot 5.69
 astarvingantcolonyawaylosesitsyounganditsqueen 0.58
