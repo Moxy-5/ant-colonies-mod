@@ -154,6 +154,10 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> WARTHOG_SPAWN_EGG =
             ITEMS.register("warthog_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.WARTHOG, 0x5E5650, 0xB08A5A, new Item.Properties()));
+    // Red-brown with cream (the impala's saddle and its pale belly), my pick.
+    public static final DeferredItem<DeferredSpawnEggItem> IMPALA_SPAWN_EGG =
+            ITEMS.register("impala_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.IMPALA, 0xA65A2A, 0xF1E4C8, new Item.Properties()));
     // Near-black velvet with rust-orange (the King Baboon spider's legs and body), my pick.
     public static final DeferredItem<DeferredSpawnEggItem> KING_BABOON_SPIDER_SPAWN_EGG =
             ITEMS.register("king_baboon_spider_spawn_egg",

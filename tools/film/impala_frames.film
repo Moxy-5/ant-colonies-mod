@@ -1,0 +1,420 @@
+# The impala in the game, frame by frame (2026-12-04, CLAUDE.md's hard rule: every clip filmed in the real game, frozen
+# and stepped, from three sides; docs/plans/impala-game.md step 1). First its size beside the others (the user's call on
+# the line-up page, 2026-12-04: Neon's own size), then each clip the game plays on a still impala named film:<clip> (it
+# plays only that clip, looped) on flat grass, from the side, three quarters from the front and above, and from the front:
+# the ram's every clip, then the ewe's (golden coat) and the newborn fawn's own looks in a few. Then a led ram walking up
+# a 1-block step and down off it on Neon's block moves (the shared MoveRider), from three sides, its body recorded.
+# The still impala faces east (+x). Pictures are <look>_<clip>_<camera>_<nn>. Each is sent down into the void once filmed.
+#   ./gradlew runFilm -PfilmScene=tools/film/impala_frames.film   pictures in run-film/screenshots/impala_*/
+#   python tools/film_sheet.py run-film/screenshots/impala_frames ram_walk_side_ ram_walk_side.png   (contact sheets)
+# --- the sizes beside the others: a lion, a lioness, the ram, the ewe, the fawn and a warthog boar facing east, still
+scene impala_lineup
+cmd time set noon
+cmd weather clear
+camera 85 -60 -18 0 5
+wait 30
+cmd kill @e[type=!player]
+cmd fill 64 -61 -16 106 -50 8 minecraft:air
+cmd fill 64 -62 -16 106 -62 8 minecraft:grass_block
+lens 50
+cmd summon antcolonies:lion 70 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',OwnSize:1.0f,Led:1b}
+cmd summon antcolonies:lioness 77 -61 0.5 {NoAI:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',OwnSize:1.0f,Led:1b}
+cmd summon antcolonies:impala 83 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',Life:{Sex:"male",Age:400000,OwnSize:1.0f}}
+cmd summon antcolonies:impala 87.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',Life:{Sex:"female",Age:400000,OwnSize:1.0f}}
+cmd summon antcolonies:impala 91 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',Life:{Sex:"female",Age:0,Grown:0b,OwnSize:1.0f}}
+cmd summon antcolonies:warthog 96.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"',Life:{Sex:"male",Age:400000,OwnSize:1.0f}}
+wait 40
+camera 85 -60 -18 0 5
+wait 10
+shot lineup_side
+camera 85 -52 -14 0 30
+wait 10
+shot lineup_above
+cmd kill @e[type=!player]
+# --- every clip, still, from three sides
+scene impala_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 50
+wait 40
+cam side 0 0.6 -5.0
+cam three 3.6 2.2 -3.6
+cam front 5.2 0.6 0
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst ram_idle 16 5
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst ram_walk 20 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:trot"'}
+aim film:trot
+wait 10
+cmd tick freeze
+burst ram_trot 13 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:gallop"'}
+aim film:gallop
+wait 10
+cmd tick freeze
+burst ram_gallop 12 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:pronk"'}
+aim film:pronk
+wait 10
+cmd tick freeze
+burst ram_pronk 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:mood_alert"'}
+aim film:mood_alert
+wait 10
+cmd tick freeze
+burst ram_mood_alert 16 3
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:ear_flick"'}
+aim film:ear_flick
+wait 10
+cmd tick freeze
+burst ram_ear_flick 18 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:snort_alarm"'}
+aim film:snort_alarm
+wait 10
+cmd tick freeze
+burst ram_snort_alarm 23 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:graze_down"'}
+aim film:graze_down
+wait 10
+cmd tick freeze
+burst ram_graze_down 15 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:graze_loop"'}
+aim film:graze_loop
+wait 10
+cmd tick freeze
+burst ram_graze_loop 13 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:graze_up"'}
+aim film:graze_up
+wait 10
+cmd tick freeze
+burst ram_graze_up 15 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:drink"'}
+aim film:drink
+wait 10
+cmd tick freeze
+burst ram_drink 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:rest_down"'}
+aim film:rest_down
+wait 10
+cmd tick freeze
+burst ram_rest_down 12 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:rest"'}
+aim film:rest
+wait 10
+cmd tick freeze
+burst ram_rest 12 6
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:rest_up"'}
+aim film:rest_up
+wait 10
+cmd tick freeze
+burst ram_rest_up 12 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:horn_butt"'}
+aim film:horn_butt
+wait 10
+cmd tick freeze
+burst ram_horn_butt 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:spar_lock"'}
+aim film:spar_lock
+wait 10
+cmd tick freeze
+burst ram_spar_lock 16 3
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst ram_death 12 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"male",Age:400000,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:death_down"'}
+aim film:death_down
+wait 10
+cmd tick freeze
+burst ram_death_down 9 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:400000,OwnSize:1.0f},Coat:1b,Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst ewe_idle 16 5
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:400000,OwnSize:1.0f},Coat:1b,Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst ewe_walk 20 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:400000,OwnSize:1.0f},Coat:1b,Rotation:[-90f,0f],CustomName:'"film:gallop"'}
+aim film:gallop
+wait 10
+cmd tick freeze
+burst ewe_gallop 12 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:400000,OwnSize:1.0f},Coat:1b,Rotation:[-90f,0f],CustomName:'"film:pronk"'}
+aim film:pronk
+wait 10
+cmd tick freeze
+burst ewe_pronk 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:400000,OwnSize:1.0f},Coat:1b,Rotation:[-90f,0f],CustomName:'"film:graze_loop"'}
+aim film:graze_loop
+wait 10
+cmd tick freeze
+burst ewe_graze_loop 13 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:400000,OwnSize:1.0f},Coat:1b,Rotation:[-90f,0f],CustomName:'"film:drink"'}
+aim film:drink
+wait 10
+cmd tick freeze
+burst ewe_drink 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:400000,OwnSize:1.0f},Coat:1b,Rotation:[-90f,0f],CustomName:'"film:rest"'}
+aim film:rest
+wait 10
+cmd tick freeze
+burst ewe_rest 12 6
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:0,Grown:0b,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst fawn_idle 16 5
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:0,Grown:0b,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst fawn_walk 20 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:0,Grown:0b,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:gallop"'}
+aim film:gallop
+wait 10
+cmd tick freeze
+burst fawn_gallop 12 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:0,Grown:0b,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:pronk"'}
+aim film:pronk
+wait 10
+cmd tick freeze
+burst fawn_pronk 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:0,Grown:0b,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:graze_loop"'}
+aim film:graze_loop
+wait 10
+cmd tick freeze
+burst fawn_graze_loop 13 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:impala 46.5 -61 0.5 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:0,Grown:0b,OwnSize:1.0f},Rotation:[-90f,0f],CustomName:'"film:rest"'}
+aim film:rest
+wait 10
+cmd tick freeze
+burst fawn_rest 12 6
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:impala] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cam off
+aim off
+# --- a led ram up a 1-block step (its west face at x 10) and down off it going west, at its walk (1.25 blocks a second)
+scene impala_steps
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill -4 -61 -10 26 -52 10 minecraft:air
+cmd fill -4 -62 -10 26 -62 10 minecraft:dirt
+cmd fill 10 -61 -10 26 -61 10 minecraft:grass_block
+cmd fill -4 -62 -10 9 -62 10 minecraft:grass_block
+lens 40
+wait 40
+record on 1 all
+walker antcolonies:impala 5.0 -61 0.0 -90 Life:{Sex:"male",Age:400000,OwnSize:1.0f},Led:1b
+camera 10.5 -59.6 -8.5 0 4
+cmd tick unfreeze
+go 18 -60 0 0.5615
+wait 20
+cmd tick freeze
+burst ram_up_side 36 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 30
+cmd kill @e[type=item]
+wait 10
+walker antcolonies:impala 5.0 -61 0.0 -90 Life:{Sex:"male",Age:400000,OwnSize:1.0f},Led:1b
+camera 16.0 -58.2 -5.0 52 14
+cmd tick unfreeze
+go 18 -60 0 0.5615
+wait 20
+cmd tick freeze
+burst ram_up_front 36 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 30
+cmd kill @e[type=item]
+wait 10
+walker antcolonies:impala 5.0 -61 0.0 -90 Life:{Sex:"male",Age:400000,OwnSize:1.0f},Led:1b
+camera 4.0 -59.0 -5.0 -50 12
+cmd tick unfreeze
+go 18 -60 0 0.5615
+wait 20
+cmd tick freeze
+burst ram_up_back 36 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 30
+cmd kill @e[type=item]
+wait 10
+walker antcolonies:impala 14.0 -60 0.0 90 Life:{Sex:"male",Age:400000,OwnSize:1.0f},Led:1b
+camera 10.5 -59.6 -8.5 0 4
+cmd tick unfreeze
+go 2 -61 0 0.5615
+wait 20
+cmd tick freeze
+burst ram_down_side 36 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 30
+cmd kill @e[type=item]
+wait 10
+walker antcolonies:impala 14.0 -60 0.0 90 Life:{Sex:"male",Age:400000,OwnSize:1.0f},Led:1b
+camera 4.0 -59.0 -5.0 -52 14
+cmd tick unfreeze
+go 2 -61 0 0.5615
+wait 20
+cmd tick freeze
+burst ram_down_front 36 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 30
+cmd kill @e[type=item]
+wait 10
+walker antcolonies:impala 14.0 -60 0.0 90 Life:{Sex:"male",Age:400000,OwnSize:1.0f},Led:1b
+camera 16.0 -58.2 -5.0 50 12
+cmd tick unfreeze
+go 2 -61 0 0.5615
+wait 20
+cmd tick freeze
+burst ram_down_back 36 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 30
+cmd kill @e[type=item]
+wait 10
+record off

@@ -1,0 +1,586 @@
+package com.antcolonies.savanna.gametest;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.antcolonies.animal.Sex;
+import com.antcolonies.gametest.TestClock;
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.animal.ImpalaEntity;
+import com.antcolonies.savanna.registry.SavannaEntities;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The impala (2026-12-04, {@code docs/plans/impala-game.md}, step 1): its looks and sizes by age and sex, its paces against
+ * its clips, grazing with one head always up, drinking with a watcher, the midday shade in turns, the night in the open
+ * with one standing, the herd's explosion from a player and its meeting again, a sprinting player never catching one,
+ * fawns at their mothers in their mothers' coats, and its coat kept through a save. Each test lays its own flat grass
+ * field (stone at relative y 0, grass at y 1; an impala stands at y 2) with sky access, and keeps its own still clock.
+ */
+@GameTestHolder(SavannaMod.MODID)
+@PrefixGameTestTemplate(false)
+public class ImpalaTests {
+    /** The ground's top block (relative y), and where an impala's feet stand. */
+    static final int GROUND = 1, FEET = 2;
+
+    /** A flat field from x0, z0 to x1, z1 (relative): stone under grass, open air over it. */
+    private static void field(GameTestHelper helper, int x0, int z0, int x1, int z1) {
+        ServerLevel level = helper.getLevel();
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, 0, z)), Blocks.STONE.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(x, GROUND, z)), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    /** Tall grass on every other cell from x0, z0 to x1, z1 (relative), on the field. */
+    private static void tallGrass(GameTestHelper helper, int x0, int z0, int x1, int z1) {
+        ServerLevel level = helper.getLevel();
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                if ((x + z) % 2 != 0) {
+                    continue;
+                }
+                level.setBlock(helper.absolutePos(new BlockPos(x, FEET, z)),
+                        Blocks.TALL_GRASS.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(x, FEET + 1, z)),
+                        Blocks.TALL_GRASS.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), 2);
+            }
+        }
+    }
+
+    /** An impala standing at x, z (relative) of this sex, a fawn when young (a newborn), its home at {@code home} (relative) or where it stands. */
+    static ImpalaEntity impala(GameTestHelper helper, double x, double z, Sex sex, boolean young, BlockPos home) {
+        ServerLevel level = helper.getLevel();
+        ImpalaEntity i = SavannaEntities.IMPALA.get().create(level);
+        BlockPos at = helper.absolutePos(new BlockPos(0, FEET, 0));
+        i.moveTo(at.getX() + x, at.getY(), at.getZ() + z, 90.0F, 0.0F);
+        i.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.SPAWN_EGG, null);
+        i.life().setUp(young, sex, level.getRandom());
+        if (young) {
+            i.life().setAge(0);
+        }
+        i.life().apply();
+        i.fitHealth();
+        i.setHealth(i.getMaxHealth());
+        i.refreshDimensions();
+        i.setHome(home != null ? helper.absolutePos(home) : i.blockPosition());
+        level.addFreshEntity(i);
+        return i;
+    }
+
+    /** A herd at x, z (relative): a ram and {@code ewes} ewes round the spot, one home for all. */
+    private static List<ImpalaEntity> herd(GameTestHelper helper, int x, int z, boolean ram, int ewes) {
+        List<ImpalaEntity> all = new ArrayList<>();
+        BlockPos home = new BlockPos(x, FEET, z);
+        if (ram) {
+            all.add(impala(helper, x + 0.5, z + 0.5, Sex.MALE, false, home));
+        }
+        for (int k = 0; k < ewes; k++) {
+            double a = k * 2.4;
+            all.add(impala(helper, x + 0.5 + Math.cos(a) * 2.5, z + 0.5 + Math.sin(a) * 2.5, Sex.FEMALE, false, home));
+        }
+        return all;
+    }
+
+    /** A test player standing at x, z (relative), not crouching or sprinting. */
+    private static ServerPlayer walker(GameTestHelper helper, double x, double z) {
+        @SuppressWarnings("removal")
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(0, FEET, 0));
+        p.moveTo(at.getX() + x, at.getY(), at.getZ() + z, 0.0F, 0.0F);
+        return p;
+    }
+
+    /** Takes a test player out of the world (a player left behind changes later tests). */
+    private static void gone(GameTestHelper helper, ServerPlayer p) {
+        helper.getLevel().getServer().getPlayerList().remove(p);
+    }
+
+    private static double flat(net.minecraft.world.entity.Entity a, net.minecraft.world.entity.Entity b) {
+        return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
+    }
+
+    /** Blocks a second over the last 20 ticks of a trail (kept at 21 points). */
+    private static double pace(ArrayDeque<double[]> trail, net.minecraft.world.entity.Entity e) {
+        trail.addLast(new double[] {e.getX(), e.getZ()});
+        if (trail.size() <= 21) {
+            return 0;
+        }
+        trail.removeFirst();
+        double[] a = trail.peekFirst(), b = trail.peekLast();
+        return Math.hypot(b[0] - a[0], b[1] - a[1]);
+    }
+
+    /**
+     * Its looks by age and sex (the fawn's model while young, the ewe's for a teen ewe, the ram's for a teen ram and a grown
+     * one, the ewe's for a grown ewe) and its sizes (Neon's own, the user's call 2026-12-04): a ram's box 0.85 to 0.97
+     * wide, a ewe's 0.75 to 0.83, a newborn fawn's about 0.5, and a newborn drawn at its own model's size (0.93 to 1.07
+     * of it); health by size; each picks its coat within its first two seconds.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void impalaLookAndMeasureByAgeAndSex(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 30, 20);
+        ImpalaEntity ram = impala(helper, 4.5, 4.5, Sex.MALE, false, null);
+        ImpalaEntity ewe = impala(helper, 10.5, 4.5, Sex.FEMALE, false, null);
+        ImpalaEntity fawn = impala(helper, 16.5, 4.5, Sex.FEMALE, true, null);
+        ImpalaEntity teenRam = impala(helper, 22.5, 4.5, Sex.MALE, false, null);
+        ImpalaEntity teenEwe = impala(helper, 28.5, 4.5, Sex.FEMALE, false, null);
+        for (ImpalaEntity t : List.of(teenRam, teenEwe)) {
+            t.life().setAge(t.life().numbers().grownAge() - 2000);
+            t.life().apply();
+            t.refreshDimensions();
+        }
+        helper.runAtTickTime(50, () -> {
+            helper.assertTrue(ram.look() == ImpalaEntity.Look.RAM, "a grown male looks " + ram.look());
+            helper.assertTrue(ewe.look() == ImpalaEntity.Look.EWE, "a grown female looks " + ewe.look());
+            helper.assertTrue(fawn.look() == ImpalaEntity.Look.FAWN, "a young one looks " + fawn.look());
+            helper.assertTrue(teenRam.look() == ImpalaEntity.Look.RAM && !teenRam.grownUp(), "a teen ram looks " + teenRam.look());
+            helper.assertTrue(teenEwe.look() == ImpalaEntity.Look.EWE && !teenEwe.grownUp(), "a teen ewe looks " + teenEwe.look());
+            helper.assertTrue(ram.getBbWidth() >= 0.85 && ram.getBbWidth() <= 0.97, "a ram's box is " + ram.getBbWidth() + " wide");
+            helper.assertTrue(ram.getBbHeight() >= 1.5 && ram.getBbHeight() <= 1.7, "a ram's box is " + ram.getBbHeight() + " tall");
+            helper.assertTrue(ewe.getBbWidth() >= 0.75 && ewe.getBbWidth() <= 0.83, "a ewe's box is " + ewe.getBbWidth() + " wide");
+            helper.assertTrue(fawn.getBbWidth() >= 0.45 && fawn.getBbWidth() <= 0.55, "a newborn fawn's box is " + fawn.getBbWidth() + " wide");
+            double drawn = fawn.getScale() * ImpalaEntity.MODEL_SCALE / ImpalaEntity.Look.FAWN.share;
+            helper.assertTrue(drawn >= 0.93 && drawn <= 1.07, "a newborn fawn is drawn at " + drawn + " of its model, not its own size");
+            helper.assertTrue(ram.getMaxHealth() > ewe.getMaxHealth() && ewe.getMaxHealth() > fawn.getMaxHealth(),
+                    "health by size: ram " + ram.getMaxHealth() + ", ewe " + ewe.getMaxHealth() + ", fawn " + fawn.getMaxHealth());
+            for (ImpalaEntity i : List.of(ram, ewe, fawn, teenRam, teenEwe)) {
+                helper.assertTrue(i.coatPicked(), "no coat picked yet: " + i.about());
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Its paces against its clips: three rams led along straight lanes at its walk, trot and gallop paces, each moving
+     * near its pace (walk 1.0 to 1.5 blocks a second, trot 2.1 to 2.9, gallop 6.8 to 8.4: over a sprinting player's 5.6),
+     * drawn in that gait, and its clip played within the gait's limits (its hooves never sliding).
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void impalaPacesMatchTheirClips(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 72, 40);
+        double[] paces = {ImpalaEntity.WALK_PACE, ImpalaEntity.TROT_PACE, ImpalaEntity.GALLOP_PACE};
+        String[] gaits = {"walk", "trot", "gallop"};
+        double[][] bounds = {{1.0, 1.5}, {2.1, 2.9}, {6.8, 8.4}};
+        List<ImpalaEntity> rams = new ArrayList<>();
+        List<ArrayDeque<double[]>> trails = new ArrayList<>();
+        double[] fastest = new double[3];
+        boolean[] drawnRight = new boolean[3];
+        String[] wrong = new String[3];
+        for (int k = 0; k < 3; k++) {
+            ImpalaEntity r = impala(helper, 4.5, 8.5 + 12 * k, Sex.MALE, false, null);
+            r.led = true;
+            rams.add(r);
+            trails.add(new ArrayDeque<>());
+        }
+        helper.onEachTick(() -> {
+            for (int k = 0; k < 3; k++) {
+                ImpalaEntity r = rams.get(k);
+                BlockPos end = helper.absolutePos(new BlockPos(70, FEET, 8 + 12 * k));
+                if (helper.getTick() >= 10 && r.getNavigation().isDone() && r.getX() < end.getX() - 4) {
+                    r.getNavigation().moveTo(end.getX() + 0.5, end.getY(), end.getZ() + 0.5, r.speedForTests(paces[k]));
+                }
+                double p = pace(trails.get(k), r);
+                if (p > fastest[k]) {
+                    fastest[k] = p;
+                }
+                if (helper.getTick() > 60 && r.walking() && r.getX() < end.getX() - 6) {
+                    double[] need = r.gaitNeedForTests();
+                    boolean ok = r.gaitForTests().equals(gaits[k]) && need[0] >= need[1] - 0.05 && need[0] <= need[2] + 0.05;
+                    if (ok) {
+                        drawnRight[k] = true;
+                    } else if (wrong[k] == null) {
+                        wrong[k] = r.gaitForTests() + " at " + String.format("%.2f", need[0]) + " of its clip (" + need[1] + " to " + need[2] + ")";
+                    }
+                }
+            }
+        });
+        helper.runAtTickTime(380, () -> {
+            for (int k = 0; k < 3; k++) {
+                helper.assertTrue(fastest[k] >= bounds[k][0] && fastest[k] <= bounds[k][1],
+                        "its " + gaits[k] + " pace peaked at " + fastest[k] + " blocks a second, not " + bounds[k][0] + " to " + bounds[k][1]);
+                helper.assertTrue(drawnRight[k] && wrong[k] == null, "at its " + gaits[k] + " pace it was drawn as " + wrong[k]);
+            }
+            SavannaMod.LOGGER.info("[impala] paces: walk {}, trot {}, gallop {} b/s", fastest[0], fastest[1], fastest[2]);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A herd (a ram and 4 ewes) at 8:00 in tall grass for two minutes: they graze head down ({@code graze_loop}) and one
+     * head is always up: every grown one has its head down at once for at most 2 s at a time and under a tenth of the
+     * time; each stands watching for the herd now and then; they stay together (each within 12 blocks of its leader).
+     */
+    @GameTest(template = "arena", timeoutTicks = 2600, skyAccess = true)
+    public static void aGrazingHerdKeepsOneHeadUp(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 64, 64);
+        tallGrass(helper, 8, 8, 56, 56);
+        List<ImpalaEntity> herd = herd(helper, 32, 32, true, 4);
+        int[] allDown = {0}, run = {0}, longest = {0}, seen = {0};
+        boolean[] grazed = new boolean[herd.size()];
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 100) {
+                return;
+            }
+            seen[0]++;
+            boolean every = true;
+            for (int k = 0; k < herd.size(); k++) {
+                ImpalaEntity i = herd.get(k);
+                grazed[k] |= i.doing() == ImpalaEntity.GRAZE_LOOP;
+                every &= i.headDown();
+            }
+            if (every) {
+                allDown[0]++;
+                run[0]++;
+                longest[0] = Math.max(longest[0], run[0]);
+            } else {
+                run[0] = 0;
+            }
+        });
+        helper.runAtTickTime(2500, () -> {
+            for (int k = 0; k < herd.size(); k++) {
+                helper.assertTrue(grazed[k], "impala " + k + " never grazed: " + herd.get(k).about());
+                ImpalaEntity lead = herd.get(k).leader();
+                helper.assertTrue(flat(herd.get(k), lead) <= 12.0, "impala " + k + " is " + flat(herd.get(k), lead) + " blocks from its leader");
+            }
+            helper.assertTrue(longest[0] <= 40, "every head was down at once for " + longest[0] + " ticks");
+            helper.assertTrue(allDown[0] < seen[0] / 10, "every head was down " + allDown[0] + " of " + seen[0] + " ticks");
+            SavannaMod.LOGGER.info("[impala] one head up: every head down {} of {} ticks, longest {}", allDown[0], seen[0], longest[0]);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Late morning (10:36), a pool 12 blocks off: a herd of 3 ewes goes to it and each drinks ({@code drink}); while one
+     * drinks another stands watching ({@code mood_alert}), never all three drinking at once; all have drunk by the end.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true)
+    public static void aHerdDrinksWithAWatcher(GameTestHelper helper) {
+        TestClock.still(helper, 10.6);
+        field(helper, 0, 0, 56, 56);
+        ServerLevel level = helper.getLevel();
+        for (int x = 34; x <= 38; x++) {
+            for (int z = 22; z <= 34; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, GROUND, z)), Blocks.WATER.defaultBlockState(), 2);
+            }
+        }
+        List<ImpalaEntity> herd = herd(helper, 22, 28, false, 3);
+        boolean[] drank = new boolean[herd.size()];
+        boolean[] watched = {false}, allAtOnce = {false};
+        helper.onEachTick(() -> {
+            int drinking = 0;
+            boolean alert = false;
+            for (int k = 0; k < herd.size(); k++) {
+                ImpalaEntity i = herd.get(k);
+                if (i.doing() == ImpalaEntity.DRINK) {
+                    drank[k] = true;
+                    drinking++;
+                }
+                alert |= i.doing() == ImpalaEntity.MOOD_ALERT;
+            }
+            watched[0] |= drinking > 0 && alert;
+            allAtOnce[0] |= drinking == herd.size();
+        });
+        helper.succeedWhen(() -> {
+            for (int k = 0; k < herd.size(); k++) {
+                helper.assertTrue(drank[k] && herd.get(k).drankToday(), "impala " + k + " has not drunk yet (seen at a sip " + drank[k]
+                        + ", done for today " + herd.get(k).drankToday() + "): " + herd.get(k).about());
+            }
+            helper.assertTrue(watched[0], "nobody stood watching while the others drank");
+            helper.assertFalse(allAtOnce[0], "all three drank at once with nobody watching");
+            SavannaMod.LOGGER.info("[impala] drink: all drank by tick {}", helper.getTick());
+        });
+    }
+
+    /**
+     * Midday (12:00, drunk already), a tree's crown 14 blocks off (leaves over the grass): a herd of 4 ewes goes under it,
+     * and some lie ({@code rest}) while others stand, at the same time.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void atMiddayTheHerdRestsInTheShadeInTurns(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        field(helper, 0, 0, 56, 56);
+        ServerLevel level = helper.getLevel();
+        var leaves = Blocks.ACACIA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        for (int x = 30; x <= 40; x++) {
+            for (int z = 22; z <= 34; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, FEET + 4, z)), leaves, 2);
+            }
+        }
+        List<ImpalaEntity> herd = herd(helper, 18, 28, false, 4);
+        herd.forEach(ImpalaEntity::drankTodayForTests);
+        boolean[] mixed = {false};
+        helper.onEachTick(() -> {
+            int lying = 0, standing = 0;
+            for (ImpalaEntity i : herd) {
+                if (!shaded(level, i)) {
+                    return;
+                }
+                if (i.doing() == ImpalaEntity.REST) {
+                    lying++;
+                } else if (!i.down()) {
+                    standing++;
+                }
+            }
+            mixed[0] |= lying > 0 && standing > 0;
+        });
+        helper.succeedWhen(() -> {
+            for (ImpalaEntity i : herd) {
+                helper.assertTrue(shaded(level, i), "an impala is not in the shade (at " + helper.relativePos(i.blockPosition())
+                        .toShortString() + " in the test; the crown over x 30 to 40, z 22 to 34): " + i.about());
+            }
+            helper.assertTrue(mixed[0], "they never lay and stood in turns in the shade");
+        });
+    }
+
+    private static boolean shaded(ServerLevel level, ImpalaEntity i) {
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING, i.getBlockX(), i.getBlockZ()) > i.getBlockY() + 2;
+    }
+
+    /**
+     * Night (20:00), a herd of 4 ewes under a tree: they walk out to open ground (no crown within 6 blocks over them) and
+     * lie down, all but one, who stands on watch.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void atNightTheHerdLiesInTheOpenWithOneOnWatch(GameTestHelper helper) {
+        TestClock.still(helper, 20.0);
+        field(helper, 0, 0, 56, 56);
+        ServerLevel level = helper.getLevel();
+        for (int y = FEET; y < FEET + 4; y++) {
+            level.setBlock(helper.absolutePos(new BlockPos(28, y, 28)), Blocks.ACACIA_LOG.defaultBlockState(), 2);
+        }
+        var leaves = Blocks.ACACIA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        for (int x = 25; x <= 31; x++) {
+            for (int z = 25; z <= 31; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, FEET + 4, z)), leaves, 2);
+            }
+        }
+        List<ImpalaEntity> herd = herd(helper, 28, 32, false, 4);
+        BlockPos trunk = helper.absolutePos(new BlockPos(28, FEET, 28));
+        helper.succeedWhen(() -> {
+            int lying = 0;
+            for (ImpalaEntity i : herd) {
+                double d = Math.hypot(i.getX() - trunk.getX() - 0.5, i.getZ() - trunk.getZ() - 0.5);
+                helper.assertTrue(d >= 6.0, "an impala lies only " + d + " blocks from the tree: " + i.about());
+                if (i.doing() == ImpalaEntity.REST) {
+                    lying++;
+                }
+            }
+            helper.assertTrue(lying == herd.size() - 1, lying + " of " + herd.size() + " lie, not all but one");
+        });
+    }
+
+    /**
+     * A herd (a ram and 4 ewes) at 8:00, a player walking up: the first to see the player snorts ({@code snort_alarm}) and
+     * the herd stands watching; at about 8 blocks it explodes: every one runs, at least two in high bounds ({@code pronk}),
+     * fanned out (their ways from the herd's middle at least 50 degrees apart); then they meet again on the far side
+     * (all within 14 blocks of each other, 25 or more from the player).
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aHerdExplodesFromAPlayerAndMeetsAgain(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 72, 64);
+        List<ImpalaEntity> herd = herd(helper, 24, 32, true, 4);
+        ServerPlayer[] p = {null};
+        boolean[] snorted = {false}, alert = {false};
+        boolean[] ran = new boolean[herd.size()], bounded = new boolean[herd.size()];
+        int[] fleeTick = {-1}, settled = {-1};
+        double[] spread = {0}, fleeAt = {-1};
+        double[] mid = new double[2];
+        helper.onEachTick(() -> {
+            long t = helper.getTick();
+            if (t == 40) {
+                p[0] = walker(helper, 2.0, 32.5);
+            }
+            if (p[0] == null) {
+                return;
+            }
+            for (int k = 0; k < herd.size(); k++) {
+                ImpalaEntity i = herd.get(k);
+                snorted[0] |= i.doing() == ImpalaEntity.SNORT_ALARM;
+                alert[0] |= i.doing() == ImpalaEntity.MOOD_ALERT;
+                ran[k] |= i.fleeing();
+                bounded[k] |= i.pronking();
+            }
+            if (fleeTick[0] < 0) {
+                p[0].moveTo(p[0].getX() + 0.1, p[0].getY(), p[0].getZ(), -90.0F, 0.0F);
+                if (herd.stream().anyMatch(ImpalaEntity::fleeing)) {
+                    fleeTick[0] = (int) t;
+                    double nearest = Double.MAX_VALUE;
+                    for (ImpalaEntity i : herd) {
+                        mid[0] += i.getX() / herd.size();
+                        mid[1] += i.getZ() / herd.size();
+                        nearest = Math.min(nearest, flat(i, p[0]));
+                    }
+                    fleeAt[0] = nearest;
+                }
+                return;
+            }
+            if (t == fleeTick[0] + 60) {
+                double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+                for (ImpalaEntity i : herd) {
+                    double a = Math.toDegrees(Math.atan2(i.getZ() - mid[1], i.getX() - mid[0]));
+                    lo = Math.min(lo, a);
+                    hi = Math.max(hi, a);
+                }
+                spread[0] = hi - lo;
+            }
+            if (settled[0] < 0 && t > fleeTick[0] + 100 && herd.stream().noneMatch(ImpalaEntity::fleeing)) {
+                settled[0] = (int) t;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(settled[0] >= 0, "the herd has not stopped running yet: " + herd.get(0).about());
+            helper.assertTrue(snorted[0], "nobody snorted at the player");
+            helper.assertTrue(alert[0], "the herd never stood watching before it ran");
+            helper.assertTrue(fleeAt[0] >= 6.0 && fleeAt[0] <= 9.5, "they ran when the player was " + fleeAt[0] + " blocks from the nearest, not about 8");
+            int bounds = 0;
+            for (int k = 0; k < herd.size(); k++) {
+                helper.assertTrue(ran[k], "impala " + k + " never ran: " + herd.get(k).about());
+                bounds += bounded[k] ? 1 : 0;
+            }
+            helper.assertTrue(bounds >= 2, "only " + bounds + " bounded high (pronk)");
+            helper.assertTrue(spread[0] >= 50.0, "they fanned out only " + spread[0] + " degrees");
+            double apart = 0, off = Double.MAX_VALUE;
+            for (ImpalaEntity a : herd) {
+                off = Math.min(off, flat(a, p[0]));
+                for (ImpalaEntity b : herd) {
+                    apart = Math.max(apart, flat(a, b));
+                }
+            }
+            helper.assertTrue(apart <= 14.0, "they met again only " + apart + " blocks apart");
+            helper.assertTrue(off >= 25.0, "they met again only " + off + " blocks from the player");
+            SavannaMod.LOGGER.info("[impala] explosion: ran at {}, fanned {} degrees, {} bounded, met {} apart, {} off, after {} ticks",
+                    fleeAt[0], spread[0], bounds, apart, off, settled[0] - fleeTick[0]);
+            gone(helper, p[0]);
+        });
+    }
+
+    /**
+     * A sprinting player (5.6 blocks a second) runs straight at a ewe from 12 blocks: she bounds and gallops off and the
+     * gap only grows (never under 4 blocks; 5 more at the end than when she ran); her gallop peaks at 6.8 or more blocks a
+     * second.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void aSprintingPlayerNeverCatchesAnImpala(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 72, 72);
+        ImpalaEntity ewe = impala(helper, 14.5, 14.5, Sex.FEMALE, false, null);
+        ServerPlayer[] p = {null};
+        double[] startGap = {-1}, closest = {Double.MAX_VALUE}, fastest = {0};
+        int[] fleeTick = {-1};
+        ArrayDeque<double[]> trail = new ArrayDeque<>();
+        helper.onEachTick(() -> {
+            long t = helper.getTick();
+            if (t == 20) {
+                p[0] = walker(helper, 6.0, 6.0);
+                p[0].setSprinting(true);
+            }
+            if (p[0] == null) {
+                return;
+            }
+            double dx = ewe.getX() - p[0].getX(), dz = ewe.getZ() - p[0].getZ(), d = Math.hypot(dx, dz);
+            if (fleeTick[0] < 0 && ewe.fleeing()) {
+                fleeTick[0] = (int) t;
+                startGap[0] = d;
+            }
+            if (fleeTick[0] >= 0 && d > 0.01) {
+                p[0].moveTo(p[0].getX() + dx / d * 0.28, p[0].getY(), p[0].getZ() + dz / d * 0.28, p[0].getYRot(), 0.0F);
+                p[0].setSprinting(true);
+                closest[0] = Math.min(closest[0], d);
+                fastest[0] = Math.max(fastest[0], pace(trail, ewe));
+            }
+        });
+        helper.runAtTickTime(200, () -> {
+            double gap = flat(ewe, p[0]);
+            helper.assertTrue(fleeTick[0] >= 0, "she never ran from the sprinting player: " + ewe.about());
+            helper.assertTrue(closest[0] >= 4.0, "the player got within " + closest[0] + " blocks of her");
+            helper.assertTrue(gap >= startGap[0] + 5.0, "the gap went from " + startGap[0] + " to only " + gap);
+            helper.assertTrue(fastest[0] >= 6.8, "her gallop peaked at only " + fastest[0] + " blocks a second");
+            SavannaMod.LOGGER.info("[impala] chase: gap {} to {}, closest {}, fastest {} b/s", startGap[0], gap, closest[0], fastest[0]);
+            gone(helper, p[0]);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Two ewes, each with a newborn fawn beside her, at 8:00 for a minute and a half: each fawn keeps its own mother
+     * (within 7 blocks at the end, on average within 4), wears her coat, and grazes as she grazes.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2000, skyAccess = true)
+    public static void fawnsKeepToTheirMothersInTheirCoats(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 64, 64);
+        tallGrass(helper, 12, 12, 52, 52);
+        BlockPos home = new BlockPos(32, FEET, 32);
+        ImpalaEntity m1 = impala(helper, 28.5, 32.5, Sex.FEMALE, false, home);
+        ImpalaEntity m2 = impala(helper, 37.5, 32.5, Sex.FEMALE, false, home);
+        ImpalaEntity f1 = impala(helper, 28.5, 34.0, Sex.MALE, true, home);
+        ImpalaEntity f2 = impala(helper, 37.5, 34.0, Sex.FEMALE, true, home);
+        boolean[] grazed = {false};
+        double[] sum = {0};
+        int[] n = {0};
+        helper.onEachTick(() -> {
+            for (ImpalaEntity f : List.of(f1, f2)) {
+                grazed[0] |= f.doing() == ImpalaEntity.GRAZE_LOOP;
+                if (helper.getTick() > 100) {
+                    sum[0] += flat(f, f.mother() != null ? f.mother() : f);
+                    n[0]++;
+                }
+            }
+        });
+        helper.runAtTickTime(1800, () -> {
+            helper.assertTrue(f1.mother() == m1, "the first fawn's mother is not the ewe it was born beside: " + f1.about());
+            helper.assertTrue(f2.mother() == m2, "the second fawn's mother is not the ewe it was born beside: " + f2.about());
+            for (ImpalaEntity f : List.of(f1, f2)) {
+                helper.assertTrue(flat(f, f.mother()) <= 7.0, "a fawn is " + flat(f, f.mother()) + " blocks from its mother: " + f.about());
+                helper.assertTrue(f.coat() == f.mother().coat(), "a fawn wears coat " + f.coat() + ", its mother " + f.mother().coat());
+            }
+            double mean = sum[0] / Math.max(1, n[0]);
+            helper.assertTrue(mean <= 4.0, "the fawns kept on average " + mean + " blocks from their mothers");
+            helper.assertTrue(grazed[0], "no fawn grazed beside its mother");
+            SavannaMod.LOGGER.info("[impala] fawns: on average {} blocks from their mothers", mean);
+            helper.succeed();
+        });
+    }
+
+    /** Its coat, home and sex are kept through a save: an impala of coat B saved and loaded again is coat B. */
+    @GameTest(template = "arena", timeoutTicks = 60, skyAccess = true)
+    public static void anImpalasCoatIsKeptThroughASave(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 12, 12);
+        ImpalaEntity i = impala(helper, 6.5, 6.5, Sex.MALE, false, null);
+        i.setCoat(ImpalaEntity.COAT_B);
+        helper.runAtTickTime(10, () -> {
+            CompoundTag tag = new CompoundTag();
+            i.saveWithoutId(tag);
+            ImpalaEntity again = SavannaEntities.IMPALA.get().create(helper.getLevel());
+            again.load(tag);
+            helper.assertTrue(again.coat() == ImpalaEntity.COAT_B && again.coatPicked(), "the coat came back as " + again.coat());
+            helper.assertTrue(i.home() != null && i.home().equals(again.home()), "the home came back as " + again.home());
+            helper.assertTrue(again.life().isMale() && again.look() == ImpalaEntity.Look.RAM, "it came back as " + again.look());
+            again.discard();
+            helper.succeed();
+        });
+    }
+}

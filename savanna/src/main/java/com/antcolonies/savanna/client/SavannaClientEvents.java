@@ -176,6 +176,7 @@ public class SavannaClientEvents {
         event.registerEntityRenderer(SavannaEntities.SCRUB_HARE.get(), ScrubHareRenderer::new);
         event.registerEntityRenderer(SavannaEntities.ROCK_PYTHON.get(), RockPythonRenderer::new);
         event.registerEntityRenderer(SavannaEntities.WARTHOG.get(), WarthogRenderer::new);
+        event.registerEntityRenderer(SavannaEntities.IMPALA.get(), ImpalaRenderer::new);
         event.registerEntityRenderer(SavannaEntities.KING_BABOON_SPIDER.get(), c -> new SmallCreatureRenderer<>(c,
                 new SmallCreatureModel<>("king_baboon_spider"), com.antcolonies.savanna.animal.KingBaboonSpiderEntity.MODEL_SCALE, 0.3F));
         event.registerEntityRenderer(SavannaEntities.ARMORED_GROUND_CRICKET.get(), c -> new SmallCreatureRenderer<>(c,

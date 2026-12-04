@@ -308,6 +308,18 @@ public class SavannaEntities {
                     .clientTrackingRange(10)
                     .build("warthog"));
 
+    // The impala (M9 savanna land animals, 2026-12-04, docs/plans/impala-game.md): Neon's ram, ewe and fawn drawn at
+    // their own size (ImpalaEntity.MODEL_SCALE 1.0, the user's call on the line-up page), one type for all, its look by
+    // age and sex. Box from its look (ImpalaEntity's own: a ram 0.9 by 1.6, a ewe 0.8 by 1.5, a newborn fawn 0.5 by 0.95);
+    // this is a ram's. Laid with the land later (step 2), never from the spawner (MISC, kept).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.ImpalaEntity>> IMPALA =
+            ENTITY_TYPES.register("impala", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.ImpalaEntity::new, MobCategory.MISC)
+                    .sized(0.9F, 1.6F)
+                    .eyeHeight(1.45F)
+                    .clientTrackingRange(10)
+                    .build("impala"));
+
     // The King Baboon spider and three prey insects (2026-12-03, docs/plans/tarantula-and-prey-game.md, Neon's models): each
     // at its real length on Neon's scale (the spider 0.70 blocks across its legs, the cricket 0.30 long, the shield bug 0.17,
     // the sun beetle 0.23); boxes my picks, a little smaller than their legs' reach. Spawn eggs only in this step: MISC

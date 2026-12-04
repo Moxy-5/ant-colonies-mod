@@ -1,4 +1,4 @@
-# The impala in the game (planned 2026-12-04, nothing built)
+# The impala in the game (planned 2026-12-04; step 1 built 2026-12-04)
 
 The user, 2026-12-04: "lets plan out adding the impala to the game look to neons handoff". Animals are fun first (the
 `CLAUDE.md` rule): every number here is my pick, inspired by the real impala (*Aepyceros melampus*), no source checking.
@@ -168,6 +168,39 @@ thats perfect". So the impala is drawn at Neon's own size, 1.0, for all three mo
 4. **Later, with the user (not planned yet):** the hunters, each with Neon's duet: the lionesses (a fawn or a straggler
    from an impala herd), the martial eagle on a hidden fawn (real eagles take them), the python on a fawn or a ewe; the
    carcass as the lions' remains; with the seasons, the rut and the births at the start of the rains.
+
+## Step 1, as built (2026-12-04, `claude/impala-game`)
+
+- **Files:** `animal/ImpalaEntity` (who it is, danger and the explosion, its doings, the clips), `animal/ImpalaGoals` (its
+  day: flight, watching, keeping to its mother, the night, the water, the shade, grazing), `client/ImpalaModel`,
+  `client/ImpalaRenderer`; `data/antcolonies/animal_life/impala.json`, the loot table, the spawn egg (and its item
+  model); tests `gametest/ImpalaTests` (`land`, 10 tests); film `tools/film/impala_frames.film`.
+- **Sizes:** each model drawn at its own size times the animal's (rams 0.96 to 1.05, ewes 0.95 to 1.03; the ewe's
+  share 1.0, her legs 0.943 of the ram's), the fawn's share 0.6 (a newborn drawn at its model's size); teens 0.8 of
+  grown. Box 0.9 by 1.6 (ram), 0.8 by 1.5 (ewe), 0.5 by 0.95 (fawn), times its size. Health 14 for a ram, 0.86 of that
+  for a ewe, by size for the young.
+- **Paces:** walk 1.25, trot 2.5, pronk 5.0, gallop 7.8 blocks a second (my picks; the gallop measured 6.8 to 8.4 in the
+  test); a fawn's top speed held by its legs (8 times its stride), so a fawn can be caught.
+- **Changed from the plan (my picks, each for a reason):**
+  - A creative player counts as danger, as the warthog's (the plan said creative is ignored); only a spectator is not, so
+    the user sees the show in a creative world.
+  - One head always up: the one down longest lifts its head (ties by id), not "those at the edge first" (simpler, one
+    rule); a head-down impala sees at 0.6 of its reach, so the head up matters.
+  - Drinking: a sip only while a grown mate within 12 has its head up (the grazing rule again), so with everyone near at
+    a sip one stands alert (`mood_alert`) till one looks up; the done ones stand alert by the water till all have drunk.
+    Each mate has its own bank from one shared list (banks within 8 of the leader's, nearest first, 2 blocks apart).
+  - Midday: the leader picks the crown's deepest shade (the cell with most shade within 3), so the herd fits under it.
+  - Night: the herd's middle spot is clear of cover by 6 plus the herd's own spread, on real ground (soil or sand).
+  - Startled while grazing or drinking, its head snaps up in the blend and it goes at once (lying, it gets up first).
+  - The flight's legs run straight along its own way (turned 15 degrees at a time only for water or a cliff).
+  - Only fawns bleat (`GOAT_AMBIENT`, pitched up); the snort is a horse's breath, the stamp a goat's step.
+- **One walk judge:** `ImpalaGoals.Leg` (a route at most every 20 ticks, the last 2 blocks steered by hand, given up after
+  5 routes that ended short or 5 s steered) for the bed, the shade, the bank and the meeting after a flight.
+- **Bugs found by its own tests while building (fixed in the build):** a chased ewe zigzagged at half her gallop
+  (Minecraft's random flight legs); a ewe lay in the sun beside the crown (the nearest shade is the crown's edge); two
+  ewes sent to one bank at a pool's corner; a walk given up in 5 ticks on its first tick in the world (no route is planned
+  off the ground) or in 6 ticks steering onto a bank; the night's open ground found on a stump's top; three sips counted
+  while still drifting onto the bank, none played; all three drinking at once (the watcher picked by id while a sip ran).
 
 ## Requests for Neon (into `docs/HANDOFF.md` when their step comes)
 
