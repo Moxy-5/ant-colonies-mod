@@ -263,6 +263,7 @@ aplayerrunningfromnineandahalfgetsaway 0.21
 aplayerrunningfromsixiscaughtonce 0.17
 aprideislaidwithitspanandkeptforgood 0.21
 apushedreedcolumnstayspushedwhiletouchedthensettles 0.93
+apythongoesroundarootsteptoohightoclimb 0.09
 apythonhissesthenstrikesaplayertooclosethenflees 0.04
 apythonslitherstoanambushspotateveningcreepsinandrests 0.04
 apythonswimsafloatandclimbsoutontothebank 0.09
