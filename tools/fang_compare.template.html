@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>King Baboon Fangs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday look check: one question (are bigger fangs better?), answered by eye
+   IDEA a naturalist's specimen bench: two spiders side by side on a sand tray ruled in Minecraft pixels
+   PICTURE the live 3D bench, both spiders posing together, a cricket under each bite
+   COLOUR savanna sand ground, dark earth ink, the spider's crimson mouth as the one accent
+   TYPE Archivo 800 titles + Archivo text
+   LAYOUT title across the top, the bench full width beneath, controls in rows under it; on a phone the same order */
+:root{color-scheme:light dark;--bg:light-dark(#f4ead6,#17130e);--panel:light-dark(#fffaf0,#221c15);--ink:light-dark(#21180f,#efe5d3);--muted:light-dark(#6d5d47,#b4a58c);--line:light-dark(#dccbab,#3b3226);--accent:light-dark(#a3231a,#ef6b5c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:60ch}
+#wrap{position:relative;height:min(62vh,640px);min-height:340px;margin:8px max(4vw,16px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#cfdde3}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px max(4vw,16px)}
+.row>span{font-weight:600;min-width:5.5em}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+label.size{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+input[type=range]{width:min(260px,60vw);accent-color:var(--accent);height:44px}
+.out{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr));gap:14px 28px;padding:14px max(4vw,16px) 32px;max-width:1240px}
+.notes div{border-top:2px solid var(--line);padding-top:8px}
+.notes b{display:block;font-size:22px;font-weight:800;color:var(--accent);white-space:nowrap}
+.notes p{margin:2px 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>King baboon fangs: Neon's and 1.5 times</h1>
+  <p>The game's own spider, texture and clips, at its game size. The left one has Neon's first fangs; the right one has the game's fangs now, 1.5 times as big (try other sizes with the slider). In the bite, a cricket stands where the fangs come down. Drag to turn, scroll or pinch to zoom.</p>
+</header>
+<div id="wrap"><canvas id="c" aria-label="Two king baboon spiders side by side"></canvas><div id="labels"></div></div>
+<div class="row" id="poses"><span>Pose</span></div>
+<div class="row" id="cams"><span>Camera</span></div>
+<div class="row">
+  <label class="size"><span>Right fangs, against Neon's</span><input id="size" type="range" min="1" max="3" step="0.1"><span class="out" id="sizeOut"></span></label>
+  <button id="slow">Slow motion</button>
+</div>
+<section class="notes" id="notes"></section>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const settings = Viewer.settingsFromHash({pose: 'threat', cam: 'front', size: 1.5, slow: 0, t: -1});   // t: a frozen moment (for pictures)
+const wrap = document.getElementById('wrap');
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap, labels: document.getElementById('labels'), sky: '#cfdde3', fog: [12, 40], shadow: 3});
+const deg = v => v * Math.PI / 180;
+
+// seen from the front cameras (looking toward +z), +x is on the screen's left: today stands there
+// the sand tray: sand, a Minecraft pixel grid (a sixteenth of a block) under the spiders, a block for scale
+const sand = st.prop(new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshLambertMaterial({color: '#a88a5a'})));
+sand.rotation.x = -Math.PI / 2; sand.receiveShadow = true;
+const fine = st.prop(new THREE.GridHelper(3, 48, '#957848', '#9a7e4f'));
+fine.position.y = 0.001;
+const coarse = st.prop(new THREE.GridHelper(12, 12, '#6f5631', '#6f5631'));
+coarse.position.y = 0.002;
+const block = st.prop(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({color: '#8a6a43'})));
+block.position.set(2.6, 0.5, 2.4); block.castShadow = true; block.receiveShadow = true;
+
+function make(kind, x) {
+  const m = Viewer.buildModel(DATA[kind].look, st.scene, {doubleSide: true});
+  m.scale.setScalar(DATA[kind].scale);
+  m.position.x = x;
+  m.userData.clips = Viewer.readClips(DATA[kind].clips);
+  return m;
+}
+const left = make('spider', 0.45), right = make('spider', -0.45);
+const crickets = [make('cricket', 0.45), make('cricket', -0.45)];
+crickets.forEach(c => c.rotation.y = deg(90));
+// the game's model has the 1.5 times fangs (FANG_SCALE in tools/king_baboon_spider_models.py): Neon's are 1/1.5 of them
+const BASE = 1.5;
+st.tag("Neon's fangs", left, () => 0.42);
+st.tag('Now: ×1.5', right, () => 0.42);
+
+const S = left.userData.clips;
+const fangs = m => ['fang_left', 'fang_right'].map(n => m.userData.groups[n]);
+function posed(m, clip, t, k) {
+  Viewer.pose(m, clip, t);
+  fangs(m).forEach(g => g.scale.setScalar(k));
+}
+// each cricket stands where its spider's fang tips come down at the stab (the threat bite's lowest moment)
+const STAB = 0.2;
+const box = new THREE.Box3(), tmp = new THREE.Box3();
+function placeCrickets() {
+  [[left, 1 / BASE], [right, settings.size / BASE]].forEach(([m, k], i) => {
+    posed(m, S.threat_bite, STAB, k);
+    m.updateMatrixWorld(true);
+    box.makeEmpty();
+    fangs(m).forEach(g => g.traverse(o => { if (o.isMesh) { tmp.setFromObject(o); box.union(tmp); } }));
+    const c = box.getCenter(new THREE.Vector3());
+    crickets[i].position.set(c.x, 0, Math.min(c.z, m.position.z - 0.05));
+  });
+}
+
+const POSES = {tucked: 'Fangs tucked', threat: 'Threat display', bite: 'The bite', stab: 'Frozen at the stab'};
+const CAMS = {
+  front: {label: 'Both, front', pos: [0, 0.22, -1.75], at: [0, 0.12, 0], fov: 35},
+  today: {label: "Close: Neon's", pos: [0.72, 0.17, -0.95], at: [0.45, 0.09, -0.1], fov: 35},
+  bigger: {label: 'Close: ×1.5', pos: [-0.72, 0.17, -0.95], at: [-0.45, 0.09, -0.1], fov: 35},
+  sideToday: {label: "Side: Neon's", pos: [1.5, 0.14, -0.2], at: [0.45, 0.1, -0.2], fov: 35, only: 'today'},
+  sideBigger: {label: 'Side: ×1.5', pos: [-1.5, 0.14, -0.2], at: [-0.45, 0.1, -0.2], fov: 35, only: 'bigger'},
+  crouch: {label: 'Crouched beside it', pos: [-0.5, 1.27, -1.5], at: [0, 0.1, 0], fov: 70},
+  stand: {label: 'Where you stand', pos: [0, 1.62, -2.5], at: [0, 0.1, 0], fov: 70},
+};
+function buttons(boxId, items, key, after) {
+  const el = document.getElementById(boxId);
+  Object.entries(items).forEach(([k, v]) => {
+    const b = document.createElement('button');
+    b.textContent = typeof v === 'string' ? v : v.label;
+    b.dataset.k = k;
+    b.onclick = () => { settings[key] = k; mark(); after && after(); };
+    el.appendChild(b);
+  });
+  const mark = () => [...el.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.k === settings[key]));
+  mark();
+}
+let clock = 0;
+buttons('poses', POSES, 'pose', () => { clock = 0; });
+function camera() {
+  const c = CAMS[settings.cam] || CAMS.front;
+  st.camera.fov = c.fov; st.camera.updateProjectionMatrix();
+  // a side view shows one spider alone (the other would stand right behind it)
+  left.visible = c.only !== 'bigger'; right.visible = c.only !== 'today';
+  crickets[0].userData.mine = left.visible; crickets[1].userData.mine = right.visible;
+  st.setView(st.camera, [c.pos, c.at]);
+}
+buttons('cams', CAMS, 'cam', camera);
+
+const size = document.getElementById('size'), sizeOut = document.getElementById('sizeOut');
+const TODAY_PX = 0.86;                       // Neon's fang's length in Minecraft pixels (2.47 model px at 0.35)
+function showSize() {
+  sizeOut.textContent = '×' + Number(settings.size).toFixed(1) + ' (' + (TODAY_PX * settings.size).toFixed(1) + ' Minecraft px long)';
+  placeCrickets();
+}
+size.value = settings.size;
+size.oninput = () => { settings.size = parseFloat(size.value); showSize(); };
+const slow = document.getElementById('slow');
+const toggles = () => slow.classList.toggle('on', !!settings.slow);
+slow.onclick = () => { settings.slow = settings.slow ? 0 : 1; toggles(); };
+
+// what each pose plays: the threat display rises then holds; the bite holds the display a moment, then strikes
+function frameAt(t) {
+  const L = n => S[n].length;
+  if (settings.pose === 'tucked') return ['idle', t % L('idle')];
+  if (settings.pose === 'stab') return ['threat_bite', STAB];
+  if (settings.pose === 'threat') return t < L('threat_in') ? ['threat_in', t] : ['threat_hold', (t - L('threat_in')) % L('threat_hold')];
+  const loop = 0.7 + L('threat_bite');
+  if (t < L('threat_in')) return ['threat_in', t];
+  const v = (t - L('threat_in')) % loop;
+  return v < 0.7 ? ['threat_hold', v] : ['threat_bite', v - 0.7];
+}
+st.onFrame.push(dt => {
+  clock = settings.t >= 0 ? settings.t : clock + dt * (settings.slow ? 0.25 : 1);
+  const [name, t] = frameAt(clock);
+  posed(left, S[name], t, 1 / BASE);
+  posed(right, S[name], t, settings.size / BASE);
+  // the cricket only where there is a bite: it stands in front of the head and would hide the fangs in the display
+  const prey = settings.pose === 'bite' || settings.pose === 'stab';
+  crickets.forEach(c => { c.visible = prey && c.userData.mine !== false; Viewer.pose(c, c.userData.clips.idle, clock % c.userData.clips.idle.length); });
+});
+
+document.getElementById('notes').innerHTML = [
+  ['0.86 px', "Neon's fang, in Minecraft pixels: smaller than one pixel of a block, so from a few blocks away it is gone."],
+  ['×1.5', 'About 1.3 Minecraft pixels, your pick: the game has these now. A dark hook up close and crouched; from where you stand the bite is still read by the body and legs.'],
+  ['Tucked', 'Check "Fangs tucked" too: bigger fangs fold back under the head at rest, and must not poke through it.'],
+].map(([a, b]) => '<div><b>' + a + '</b><p>' + b + '</p></div>').join('');
+
+toggles(); camera(); st.start(); showSize();
+window.viewerState = {ready: true};
+}
+</script>
+</body>
+</html>
