@@ -182,7 +182,9 @@ later slowly, the front legs first.
   page shows and not drawn black, as an animal inside a solid block would be.
 - **Routes go round the mouth:** a guard block over the hole (invisible, no collision, its route type a wall: a block whose
   route type is "blocked" makes the space over it look walkable to Minecraft's route planner, so the guard must sit in the
-  air over the mouth, not be the mouth). Insects and animals walk round; a player can walk over.
+  air over the mouth, not be the mouth; and two blocks tall, as built: a one-block guard was itself taken for ground, a
+  cricket's route hopped onto it and over the hole, and nothing walking jumps two). Insects and animals walk round; a
+  player can walk over.
 - **In its burrow it rides fixed spots** (`animal/SpiderBurrow`, as the warthogs' `WarthogDen`): the chamber, the shaft's
   foot, the sit (any heading, turning about the hole's middle), the display spot (its rear over the hole, facing the
   threat, 0.46 blocks out from the hole's middle toward it), the rim outside (where it climbs out to). No collision and no
@@ -264,7 +266,12 @@ the cricket catch (a looks call) and the finished films.
   - **A1. The blocks and the command:** the mouth, shaft, silk and guard blocks from the page's maker, the chamber's
     shadow air, `/antcolonies spider burrow`; filmed beside the page (no spider yet). Tests (`land`): the burrow is laid
     as the page; a walking animal's route goes round the mouth; an insect walking past does not fall in; a broken mouth
-    ends the burrow.
+    ends the burrow. *Done 2026-12-03:* `block/burrow/SpiderBurrow*Block`, `SpiderSilkBlock`, `SpiderBurrowRing`,
+    `registry/SpiderBurrowBlocks`, `animal/SpiderBurrow`, `command/SpiderCommands`; the models and block states written by
+    the page's maker (`python tools/spider_burrow_blocks.py`), held to the shapes by `SpiderBurrowModelsTest`; tests
+    `SpiderBurrowTests` (`land`); film `tools/film/spider_burrow_look.film`: page and game match, but the mouth's walls are
+    a little lighter in the game (Minecraft's smooth light takes the open air's 15 into the top of the walls; the page
+    guessed a flat 0.62).
   - **A2. The day and the evening:** the references; `SpiderBurrow`'s spots; the clips `shaft_up`, `shaft_down`,
     `shaft_back_down`, `mouth_sit`, `mouth_turn_left` and `_right`, `mouth_feel`, `mouth_climb_out`; down by day, up at 18:00, out at 19:00
     hungry and the search (`sense` and its turns), home at 5:30. Tests: it comes up at dusk and goes down at dawn, it

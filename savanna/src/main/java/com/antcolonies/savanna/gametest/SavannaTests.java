@@ -84,6 +84,7 @@ public final class SavannaTests {
         TestFilter.addCategory("land", WarthogTests.class);       // the warthog (2026-12-03)
         TestFilter.addCategory("land", WarthogBurrowTests.class); // the warthog's burrow (2026-12-03)
         TestFilter.addCategory("land", SmallCreatureTests.class); // the King Baboon spider and three prey insects (2026-12-03)
+        TestFilter.addCategory("land", SpiderBurrowTests.class);  // the spider's burrow (2026-12-03)
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
         TestFilter.addCategory("stress", TermiteStressTests.class, SpawnerCostTests.class);
 

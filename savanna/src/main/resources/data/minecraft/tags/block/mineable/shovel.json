@@ -22,6 +22,8 @@
     "antcolonies:trodden_ramp",
     "antcolonies:trodden_earth",
     "antcolonies:turf_lip",
-    "antcolonies:spoil"
+    "antcolonies:spoil",
+    "antcolonies:spider_burrow_mouth",
+    "antcolonies:spider_burrow_shaft"
   ]
 }
