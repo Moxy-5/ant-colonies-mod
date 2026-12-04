@@ -14,9 +14,10 @@ How it moves (my picks; animals are fun first, inspired by the real thing: burro
 first, sit just inside the mouth with the front legs out on the silk, and back down to rest):
   shaft_up         from the chamber (facing the shaft, west) along the floor to the shaft's far wall, up it head first,
                    its belly to the wall and its legs braced out on the side walls, into the sit
-  mouth_sit        the sit (a loop): the head and eyes at the rim, the body tilted steeply up in the hole, legs I and II
-                   out over the rim on the silk, III and IV braced on the wall, the palps on the rim; it breathes, a front
-                   leg lifts and settles
+  mouth_sit        the sit (a loop): the head and eyes at the rim, the body tilted steeply up in the hole, its legs
+                   fanned round the mouth (spread into it one at a time at the end of shaft_up): I out on the silk, II
+                   and III on the ground beside the hole, IV braced on the wall behind; the palps on the rim; it
+                   breathes, a front leg lifts and settles
   mouth_climb_out  from the sit up over the rim and out, to stand on the silk facing away from the hole: its feet on
                    the real ground round the mouth (the ring beside the hole, the ground ahead), each leg kept in its
                    own lane, the legs of a side stepping one at a time front to back, the back legs out last
@@ -1016,7 +1017,8 @@ SETTLE_SLOT, SETTLE_SWING = 0.34, 0.30                               # slower th
 def _settle(mv, t0):
     """The legs spread into the sit once the head is at the rim (2026-12-04, the user: "fan out the legs"): each leg
     steps once, front to back a side at a time, to where it keeps its own lane round its hip (plan_steps with no rest
-    places): legs I further out over the rim, II onto the ground beside the mouth, III and IV braced apart on the walls.
+    places): legs I further out over the rim, II onto the ground beside the mouth, III onto the ground at the hole's
+    sides, IV braced apart on the side wall behind (the user, seeing it beside the old sit: "the fanned out is perfect").
     Returns the free plans and the clip's new length."""
     starts = {}
     for k in LEGS:
@@ -1040,14 +1042,12 @@ def _shaft_up_move():
     mv = Move(UP, UP_TRACK, keys)
     L = keys[-1][0]
     mv.legs = plan_legs(mv, 0.0, L, spread=SIT_SPREAD, fixed_end=_sit_feet(mv))
-    if FAN_SIT:
-        free, L = _settle(mv, L + 0.1)
-        mv.legs = {k: ThenLeg(mv.legs[k], free[k], UP, k) for k in LEGS}
+    free, L = _settle(mv, L + 0.1)
+    mv.legs = {k: ThenLeg(mv.legs[k], free[k], UP, k) for k in LEGS}
     return mv, L
 
 
 SIT_OUT = {"l1": 6.0, "r1": 6.0, "l2": 2.0, "r2": 2.0}     # legs I and II out on the silk past the lip (px; my pick)
-FAN_SIT = True                                             # the legs spread into the sit (set False for the old sit)
 
 
 def _sit_feet(mv):
@@ -1390,7 +1390,7 @@ def check():
     mv, L = _climb_out_move()
     check_feet("mouth_climb_out", mv, L)
     check_lanes("mouth_sit", SHAFT_UP, SHAFT_UP_LEN, after=SHAFT_UP_LEN)
-    check_lanes("mouth_climb_out", mv, L, after=0.0 if FAN_SIT else 0.8)   # (the old sit's legs fan out by 0.8 s)
+    check_lanes("mouth_climb_out", mv, L)
     mv, L = _shaft_down_move()
     check_feet("shaft_down", mv, L)
     print("palps' lift in the sit", PALP_LIFT)
