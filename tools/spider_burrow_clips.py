@@ -13,7 +13,7 @@ z south.
 How it moves (my picks; animals are fun first, inspired by the real thing: burrowing tarantulas go in and come up head
 first, sit just inside the mouth with the front legs out on the silk, and back down to rest):
   shaft_up         from the chamber (facing the shaft, west) along the floor to the shaft's far wall, up it head first,
-                   its belly to the wall and its legs drawn in to the shaft's width, into the sit
+                   its belly to the wall and its legs braced out on the side walls, into the sit
   mouth_sit        the sit (a loop): the head and eyes at the rim, the body tilted steeply up in the hole, legs I and II
                    out over the rim on the silk, III and IV braced on the wall, the palps on the rim; it breathes, a front
                    leg lifts and settles
@@ -25,7 +25,9 @@ first, sit just inside the mouth with the front legs out on the silk, and back d
 The body rides the burrow's surfaces like a car on a track: the pedicel (the waist) on a line kept a body's height off
 the floor, wall and rim (rounded into the inside corner, round the lip), the head's way the line a little ahead, the
 abdomen bending at the waist to follow the line behind. Each leg steps along the same surfaces in the walk's alternating
-fours, its feet held still where they stand, drawn in to the shaft's width below the rim. Every foothold is tried with
+fours, its feet held still where they stand; below the rim each foot braces on the shaft's side wall beside the far
+wall (a tarantula in its tube), and a step goes straight from hold to hold, lifted away from the walls (never in toward
+the body), at the walk's own pace and step timing. Every foothold is tried with
 the leg posed through its whole stance against the burrow's blocks, and moved a little along the surface or in toward
 the body till the leg is clear of the earth and reaches it; every swing is lifted, then tucked in, till it clears; a palp
 is raised till it is clear (a palp feels the ground, it does not push into it). `check --why` prints the holds and
@@ -64,9 +66,19 @@ PEDICEL = [0.0, 4.9, 2.0]                   # the waist (the abdomen's pivot): t
 HEIGHT = 4.9                                # the waist's height off the ground standing (its rest)
 AHEAD, BEHIND = 9.0, 12.0                   # where along the track the head's way and the abdomen's are read
 STRIDE = 11.0                               # how far the body goes in one of a leg's steps (the walk's 11.2)
+PACE = 14.0                                 # its pace along the floor and up and down the wall: the walk's own (model
+                                            # px a second; 2026-12-04: at 18 to 24 its legs turned 3 to 4 times as fast
+                                            # as in the walk, the jerk the user saw)
+SWING_SHARE, SWING_MAX = 0.45, 0.40         # a step's swing: its share of the body's way in the step, its longest (s)
 WALL_ROOM = 7.6                             # a foot's reach across the far wall (inside the corners' steps)
 SHAFT_ROOM = 10.2                           # across the shaft and the way into the chamber
 INSIDE_CLEAR, LIP_CLEAR = 4.0, 3.6          # feet keep this far from the inside corner and the lip (along the surface)
+# In the shaft the feet brace on its side walls, as a tarantula in its tube does (2026-12-04, after the user found the
+# moves in and out jerky): on the far wall alone every foot stood almost under its hip, so each step swung the leg
+# round its hip like a wiper (up to 110 degrees in a thirtieth of a second). my picks:
+SIDE_X = HALF - 0.1                         # a foot on a side wall: its pad on the wall (across, model px)
+SIDE_IN = 5.5                               # how far off the far wall it stands (past the corners' steps, 2.9)
+SIDE_OFF = 1.0                              # how far a foot on a side wall comes off it in a step
 
 
 # --- the burrow's blocks ---------------------------------------------------------------------------------------------
@@ -360,21 +372,58 @@ class LegPlan:
         h = self.holds[-1]
         return h[0], h[1], None, h, h, 0.0
 
+    def tuck_at(self, t):
+        """How far the foot is drawn in toward the body in the swing at t (0 planted)."""
+        for tl, td, _, tuck in self.swings:
+            if tl <= t <= td:
+                return tuck
+        return 0.0
 
-def foot_target(prof, s, across, u=None, lift=0.0, key=None):
-    """Where a foot is put in the move's frame (x, y, z), its normal and its toe's bias: on the surface at s, or lifted
-    along the smoothed normal in a swing (u its share), never out wider than the tunnel's room where it passes."""
+
+def stance_target(prof, s, across):
+    """Where a planted foot stands (x, y, z), the normal of what it stands on (x, y, z) and the profile's normal there
+    (y, z): on the surface at s, or (the far wall's piece, in the shaft) braced on the side wall beside it, SIDE_IN off
+    the far wall, as a tarantula in its tube does."""
     (y, z), n = prof.surf(s)
-    a3 = 0.0
-    if u is not None and key and prof.room(s) < 99.0:
-        cap = abs(lateral(key, prof.room(s)))
-        across = math.copysign(min(abs(across), cap), across)
-    if u is not None:
-        n = prof.smooth_normal(s)
-        arc = lift * math.sin(math.pi * u)
-        y, z = y + n[0] * arc, z + n[1] * arc
-        a3 = 10.0 * math.sin(math.pi * u)
-    return [across, y, z], n, a3
+    if prof.piece(s)[0] == 1:
+        sgn = 1.0 if across >= 0.0 else -1.0
+        return [sgn * SIDE_X, y + n[0] * SIDE_IN, z + n[1] * SIDE_IN], [-sgn, 0.0, 0.0], n
+    return [across, y, z], [0.0, n[0], n[1]], n
+
+
+def foot_target(prof, s, across, u=None, lift=0.0, key=None, a=None, b=None, tuck=0.0):
+    """Where a foot is put in the move's frame (x, y, z), its normal (x, y, z) and its toe's bias: planted on its hold
+    (s, across; stance_target), or in a swing (u its share) going straight from hold a to hold b, lifted away from the
+    surfaces they stand on in the profile's plane (never in toward the body), its way out to a wider hold taken once it
+    is up and its way in to a narrower one before it comes down; tuck draws it in toward the body (the planner's last
+    resort)."""
+    if u is None or a is None:
+        tgt, n3, _ = stance_target(prof, s, across)
+        return tgt, n3, 0.0
+    A, nA, pA = stance_target(prof, a[0], a[1])
+    B, nB, pB = stance_target(prof, b[0], b[1])
+    e = ease(u)
+    if abs(B[0]) > abs(A[0]) + 0.5:                 # out to a wider hold: once it is up
+        ex = ease(max(0.0, min(1.0, (u - 0.35) / 0.65)))
+    elif abs(B[0]) < abs(A[0]) - 0.5:               # in to a narrower one: before it comes down
+        ex = ease(max(0.0, min(1.0, u / 0.65)))
+    else:
+        ex = e
+    p = [A[0] + (B[0] - A[0]) * ex, A[1] + (B[1] - A[1]) * e, A[2] + (B[2] - A[2]) * e]
+    dy, dz = pA[0] + pB[0], pA[1] + pB[1]
+    ln = math.hypot(dy, dz)
+    if ln < 1e-6:
+        dy, dz = prof.smooth_normal(s)
+        ln = 1.0
+    arc = lift * math.sin(math.pi * u)
+    p[1] += dy / ln * arc
+    p[2] += dz / ln * arc
+    sgn = 1.0 if p[0] >= 0.0 else -1.0
+    off = SIDE_OFF * (abs(nA[0]) + abs(nB[0])) / 2.0 + tuck      # off the side wall a little, and the planner's tuck
+    p[0] = sgn * max(1.0, abs(p[0]) - off * math.sin(math.pi * u))
+    n3 = [nA[i] + (nB[i] - nA[i]) * e for i in range(3)]
+    ln = math.sqrt(sum(c * c for c in n3)) or 1.0
+    return p, [c / ln for c in n3], 10.0 * math.sin(math.pi * u)
 
 
 PARTS = [c.get("_part") for b in RIG["bones"] for c in b.get("cubes", [])]
@@ -396,7 +445,7 @@ def leg_fit(move, key, t, target, normal, a3):
     """How one leg fits with the body at t and its foot sent to target (the leg alone posed): how deep it goes into the
     earth, and how far its foot's pad falls short of the target (a hold it cannot reach)."""
     p = body_pose(move, t)[0]
-    sa._solve_leg_ik_climb(p, key, target, normal_w=(0.0, normal[0], normal[1]), a3_bias=a3)
+    sa._solve_leg_ik_climb(p, key, target, normal_w=tuple(normal), a3_bias=a3)
     lp = lab_pose(p)
     xf = MODEL.transforms(lp)
     names = RIG["legs"][key]["names"]
@@ -507,8 +556,8 @@ def plan_legs(move, t0, t1, starts=None, spread=None, fixed_end=None):
         for i in range(n):
             d_lift = (i + off) * dd
             tl = t_of(sig0 + d_lift)
-            td = t_of(sig0 + d_lift + 0.38 * dd)
-            td = min(max(td, tl + 0.12), tl + 0.34, t1 - 0.02)
+            td = t_of(sig0 + d_lift + SWING_SHARE * dd)
+            td = min(max(td, tl + 0.12), tl + SWING_MAX, t1 - 0.02)
             swings.append([tl, td, 2.6])
             aims.append(sig1 if i == n - 1 else min(sig1, sig0 + d_lift + 0.88 * dd))
         holds = [starts[key] if starts else hold_at(key, sig0)]
@@ -536,14 +585,16 @@ def plan_legs(move, t0, t1, starts=None, spread=None, fixed_end=None):
             over = any(not prof.inside[k] and min(a[0], b[0]) < cs < max(a[0], b[0])
                        for k, cs in enumerate(prof.corner_s))
             best = None
-            for lift in ((4.2, 6.0, 8.0) if over else (2.6, 4.0, 5.5, 7.0)):
-                for tuck in (0.0, 2.0, 4.0):
+            # higher first, drawn in toward the body only if no height clears: a foot drawn in passes by its hip and
+            # the leg swings round it (the jerk the user saw, 2026-12-04)
+            for tuck in (0.0, 2.0, 4.0):
+                for lift in ((4.2, 6.0, 8.0, 10.0) if over else (2.6, 4.0, 5.5, 7.0)):
                     plan = LegPlan([a, b], [(sw[0], sw[1], lift, tuck)])
                     worst = 0.0
                     for u in (0.15, 0.3, 0.45, 0.6, 0.75, 0.9):
                         t = sw[0] + (sw[1] - sw[0]) * u
-                        s_, w_, uu, _, _, lf = plan.at(t)
-                        tgt, nn, a3 = foot_target(prof, s_, w_, uu, lf, key)
+                        s_, w_, uu, ha, hb, lf = plan.at(t)
+                        tgt, nn, a3 = foot_target(prof, s_, w_, uu, lf, key, ha, hb, plan.tuck_at(t))
                         worst = max(worst, leg_depth(move, key, t, tgt, nn, a3))
                     if best is None or worst < best[0] - 1e-6:
                         best = (worst, lift, tuck)
@@ -609,12 +660,12 @@ def pose_on(move, t, extra=None):
         clear_palp(p, prof, side, yaw, lift_d, bend)
     for key in LEGS:
         s, across, u, a, b, lift = move.legs[key].at(t)
-        tgt, n, a3 = foot_target(prof, s, across, u, lift, key)
+        tgt, n, a3 = foot_target(prof, s, across, u, lift, key, a, b, move.legs[key].tuck_at(t))
         if key in lifts:                      # a clip's own lift of a planted foot (a feel, a settle)
             dy_, dz_, a3_ = lifts[key]
             tgt = [tgt[0], tgt[1] + dy_, tgt[2] + dz_]
             a3 += a3_
-        sa._solve_leg_ik_climb(p, key, tgt, normal_w=(0.0, n[0], n[1]), a3_bias=a3)
+        sa._solve_leg_ik_climb(p, key, tgt, normal_w=tuple(n), a3_bias=a3)
     return p
 
 
@@ -702,10 +753,10 @@ def _shaft_up_move():
     rest = UP_SIT - UP_START - to_wall
     keys = timed(UP_START, (
         (3.0, 7.0),                                    # off
-        (to_wall - 7.0, 18.0),                         # along the floor into the shaft's foot
-        (14.0, 12.0),                                  # rearing onto the wall
-        (rest - 3.0 - 7.0 - 9.0, 24.0),                # up the wall head first (the legs add up to the sit exactly)
-        (9.0, 9.0),                                    # its head comes up to the rim and stops
+        (to_wall - 7.0, PACE),                         # along the floor into the shaft's foot
+        (14.0, 10.0),                                  # rearing onto the wall
+        (rest - 3.0 - 7.0 - 9.0, PACE),                # up the wall head first (the legs add up to the sit exactly)
+        (9.0, 7.0),                                    # its head comes up to the rim and stops
     ))
     mv = Move(UP, UP_TRACK, keys)
     L = keys[-1][0]
@@ -770,7 +821,7 @@ def make_mouth_sit():
 
 
 def _climb_out_move():
-    keys = timed(UP_SIT, ((2.5, 6.0), (UP_OUT - UP_SIT - 5.5, 18.0), (3.0, 8.0)))
+    keys = timed(UP_SIT, ((2.5, 6.0), (UP_OUT - UP_SIT - 5.5, PACE), (3.0, 7.0)))
     mv = Move(UP, UP_TRACK, keys)
     mv.q0 = SHAFT_UP.q0
     starts = {k: SHAFT_UP.legs[k].holds[-1] for k in LEGS}
@@ -793,11 +844,11 @@ def _shaft_down_move():
     to_floor = DOWN_TRACK.find(lambda y, z: y < -H + HEIGHT + 0.6) - DOWN_START
     keys = timed(DOWN_START, (
         (2.5, 7.0),                                    # off
-        (to_lip - 4.5, 14.0),                          # up to the rim
-        (11.0, 10.0),                                  # the head and legs I in, tipping over the lip
-        (to_floor - to_lip - 6.0 - 9.0, 24.0),         # down the far wall head first
-        (15.0, 12.0),                                  # onto the floor
-        (DOWN_END - DOWN_START - to_floor - 9.0 - 3.0, 18.0),   # along it into the chamber
+        (to_lip - 4.5, PACE),                          # up to the rim
+        (11.0, 9.0),                                   # the head and legs I in, tipping over the lip
+        (to_floor - to_lip - 6.0 - 9.0, PACE),         # down the far wall head first
+        (15.0, 10.0),                                  # onto the floor
+        (DOWN_END - DOWN_START - to_floor - 9.0 - 3.0, PACE),   # along it into the chamber
         (3.0, 7.0),                                    # and stops
     ))
     mv = Move(DOWN, DOWN_TRACK, keys)
@@ -910,10 +961,40 @@ FRAMES = {"shaft_up": UP.frame, "mouth_sit": UP.frame, "mouth_climb_out": UP.fra
           "shaft_down": DOWN.frame, "turn_round": Frame(CHAMBER_X, -H, "east")}
 
 
+REST_TURN = {nm: RIG["legs"][k]["rest"][j] for k in LEGS for j, nm in enumerate(RIG["legs"][k]["names"])}
+
+
+def short_way(clip):
+    """Each part's turn keys written the way nearest the key before (2026-12-04): the game and the page blend a turn's
+    three numbers straight from key to key, so a leg at 178 degrees one key and -179 the next spun a whole turn between
+    them (the back legs climbing out). Each key keeps its pose: it is only written as 360 degrees more or less, or as the
+    same turn's other three numbers (x and z half a turn on, y mirrored), whichever is nearest the key before."""
+    for bone, chans in clip["bones"].items():
+        frames = chans.get("rotation")
+        if not frames:
+            continue
+        rest = REST_TURN.get(bone, (0.0, 0.0, 0.0))
+        prev = None
+        for k in sorted(frames, key=float):
+            v = frames[k]
+            if prev is not None:
+                a = [rest[i] + v[i] for i in range(3)]
+                best = None
+                for c in (a, [a[0] + 180.0, 180.0 - a[1], a[2] + 180.0]):
+                    c = [sa._wrap_near(c[i], rest[i] + prev[i]) - rest[i] for i in range(3)]
+                    gap = sum(abs(c[i] - prev[i]) for i in range(3))
+                    if best is None or gap < best[0] - 1e-6:
+                        best = (gap, c)
+                v = [round(x, 3) for x in best[1]]
+                frames[k] = v
+            prev = v
+    return clip
+
+
 def build_all():
     _fit_palps()
     up = make_shaft_up()
-    return {
+    clips = {
         "shaft_up": up,
         "mouth_sit": make_mouth_sit(),
         "mouth_climb_out": make_mouth_climb_out(),
@@ -921,6 +1002,7 @@ def build_all():
         "turn_round": make_turn_round(),
         "shaft_back_down": make_shaft_back_down(up),
     }
+    return {name: short_way(c) for name, c in clips.items()}
 
 
 # --- the checks ------------------------------------------------------------------------------------------------------
@@ -968,9 +1050,9 @@ def check_feet(name, move, length, every=0.05):
             s, across, u, _, _, _ = move.legs[key].at(t)
             if u is not None:
                 continue
-            (y, z), n = move.prof.surf(s)
+            tgt, _, _ = foot_target(move.prof, s, across)
             tip = foot_tip(p, key)
-            d = math.sqrt((tip[0] - across) ** 2 + (tip[1] - y) ** 2 + (tip[2] - z) ** 2)
+            d = math.dist(tip, tgt)
             if d > worst[0]:
                 worst = (d, key, round(t, 2))
         t += every
