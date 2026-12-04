@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree Rings Preview</title>
+<style>
+/* VOICE everyday look check: one question (does one ring across the trunk look better?), answered by eye
+   IDEA a sawyer's yard: the same trunk twice, today's blocks and the new ones, side by side on savanna grass
+   PICTURE the live 3D yard; click a block to chop it out of both
+   COLOUR sawdust tan page, dark wood ink, the acacia heartwood's red-brown as the one accent
+   TYPE system sans, heavy titles
+   LAYOUT title across the top, the yard full width beneath, controls in rows under it, short notes last */
+:root{color-scheme:light dark;--bg:light-dark(#f3ead9,#17120d);--panel:light-dark(#fffaf1,#221b14);--ink:light-dark(#22170f,#efe4d2);--muted:light-dark(#6c5a45,#b3a38b);--line:light-dark(#dcc9a8,#3b3125);--accent:light-dark(#8a3f26,#e9845c)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:62ch}
+#wrap{position:relative;height:min(64vh,680px);min-height:340px;margin:8px max(4vw,16px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#c9dbe4}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 9px;font-size:14px;font-weight:700;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px max(4vw,16px)}
+.row>span{font-weight:600;min-width:5.5em}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px 28px;padding:14px max(4vw,16px) 32px;max-width:1240px}
+.notes div{border-top:2px solid var(--line);padding-top:8px}
+.notes b{display:block;font-size:19px;font-weight:800;color:var(--accent)}
+.notes p{margin:2px 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tree rings: one ring across the whole trunk</h1>
+  <p>The game's own acacia trunks. On the left, today: bark on every side of every block. On the right, the new look: bark only on the outside, and wood where you cut in. <b>Click a trunk block to chop it out of both.</b> Drag to turn, scroll or pinch to zoom.</p>
+</header>
+<div id="wrap"><canvas id="c" aria-label="Two copies of an acacia trunk, today's blocks and the new look"></canvas><div id="labels"></div></div>
+<div class="row" id="trees"><span>Tree</span></div>
+<div class="row" id="cuts"><span>Sawn at</span></div>
+<div class="row" id="extras"><span>Also</span></div>
+<div class="row" id="cams"><span>Camera</span></div>
+<section class="notes">
+  <div><b>One ring for the trunk</b><p>A real trunk has one middle (the pith) and its rings grow out from it. Here the rings are centred on the game's own middle line of the trunk, so they still line up when the trunk leans.</p></div>
+  <div><b>Rings follow the bark</b><p>Each year's ring is a new layer under the bark, so the outer rings follow the trunk's blocky outline and the inner ones are rounder. The rings are uneven, as rainy and dry years are.</p></div>
+  <div><b>Pale outside, red heart</b><p>Real umbrella and camel thorns have pale sapwood and a dark red-brown heartwood. The colours are the ones our old acacia log ends already use. The camel thorn's heart is darker and bigger.</p></div>
+  <div><b>Long cuts show stripes</b><p>The walls of a chopped notch run along the grain, so the same rings show as long stripes, with a thin strip of bark at the outer edge.</p></div>
+  <div><b>Dead wood weathers</b><p>A fallen tree's broken ends have gone silver-grey and cracked out from the middle as they dried. Chop into one and the wood inside is still brown, with the same cracks running in.</p></div>
+  <div><b>Fire burns the skin</b><p>With the fire scar on, the bark is burnt black, but a cut shows only a black rim with normal wood inside, as in real burnt trees.</p></div>
+</section>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const settings = Viewer.settingsFromHash({tree: 'camel_ancient', cut: 4, notch: 1, fire: 0, cam: 'both'});
+const wrap = document.getElementById('wrap');
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap, labels: document.getElementById('labels'), sky: '#c9dbe4', fog: [40, 110], shadow: 14});
+const K = (x, y, z) => x + ',' + y + ',' + z;
+const unK = k => k.split(',').map(Number);
+
+// --- the six faces: the corner O and the two edges T1 (texture right) and T2 (texture up), T1 x T2 = outward ------
+const DIRS = [
+  {name: 'east', n: [1, 0, 0], O: [1, 0, 1], T1: [0, 0, -1], T2: [0, 1, 0]},
+  {name: 'west', n: [-1, 0, 0], O: [0, 0, 0], T1: [0, 0, 1], T2: [0, 1, 0]},
+  {name: 'south', n: [0, 0, 1], O: [0, 0, 1], T1: [1, 0, 0], T2: [0, 1, 0]},
+  {name: 'north', n: [0, 0, -1], O: [1, 0, 0], T1: [-1, 0, 0], T2: [0, 1, 0]},
+  {name: 'up', n: [0, 1, 0], O: [0, 1, 1], T1: [1, 0, 0], T2: [0, 0, -1]},
+  {name: 'down', n: [0, -1, 0], O: [0, 0, 0], T1: [1, 0, 0], T2: [0, 0, 1]},
+];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]);
+const unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const shade = (c, f) => [c[0] * f, c[1] * f, c[2] * f];
+function mulberry(seed) {
+  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const hash = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// --- the bark textures, as images to draw with and as pixels to paint the cut's bark rim from --------------------
+const texMaps = {}, texPixels = {};
+function loadImages() {
+  return Promise.all(Object.entries(DATA.tex).map(([name, uri]) => new Promise(done => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0, 16, 16);
+      texPixels[name] = g.getImageData(0, 0, 16, 16).data;
+      texMaps[name] = Viewer.loadTexture(uri);
+      done();
+    };
+    img.src = uri;
+  })));
+}
+
+// --- one tree: its cells, the middle lines its rings are centred on, its outer skin -------------------------------
+let tree, orig, cellOf, pieces, skin, skinNear, ends;
+function setTree(key) {
+  tree = DATA.trees[key];
+  orig = new Set(); cellOf = new Map();
+  tree.cells.forEach(([x, y, z, tile]) => { const k = K(x, y, z); orig.add(k); cellOf.set(k, {x, y, z, tile}); });
+  const pal = DATA.pal[tree.kind];
+  const ringRng = mulberry(tree.kind === 'camel' ? 409 : 101);
+  // the pieces of wood, each a middle line: the standing trunk's curve, or a fallen tree's stump, log and stubs
+  pieces = tree.axis
+    ? [{type: 'curve', pts: tree.axis, maxR: 0}]
+    : tree.pieces.map(p => ({type: p.kind, a: p.a, b: p.b, ra: p.ra, rb: p.rb, maxR: 0}));
+  // each cell's piece: the nearest middle line, against that piece's thickness
+  cellOf.forEach(c => {
+    const P = [c.x + 0.5, c.y + 0.5, c.z + 0.5];
+    let best = 0, bestD = 1e9;
+    pieces.forEach((p, i) => {
+      const d = p.type === 'curve' ? 0 : segDist(P, p) / Math.max(p.ra, p.rb);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    c.piece = best;
+  });
+  // the ends of a fallen tree's wood: the stump's broken top, the log's broken foot, the boughs' broken tips
+  ends = new Set();
+  if (!tree.axis) cellOf.forEach((c, k) => DIRS.forEach((d, di) => {
+    if (orig.has(K(c.x + d.n[0], c.y + d.n[1], c.z + d.n[2]))) return;
+    const p = pieces[c.piece];
+    const u = unit(sub(p.b, p.a)), L = len(sub(p.b, p.a));
+    const P = [c.x + 0.5, c.y + 0.5, c.z + 0.5];
+    const t = dot(sub(P, p.a), u) / L, along = dot(d.n, u);
+    let end = false;
+    if (p.type === 'stump') end = d.name === 'up' && perp(P, p.a, u) <= p.rb + 0.35;
+    else if (p.type === 'log') end = along < -0.5 && t * L <= 1.3;
+    else if (p.type === 'stub') end = along > 0.5 && (1 - t) * L <= 1.3;
+    if (end) ends.add(k + ':' + di);
+  }));
+  // the outer skin: every face of the grown shape that faced out (not the ground, not a broken end)
+  skin = [];
+  cellOf.forEach((c, k) => DIRS.forEach((d, di) => {
+    if (orig.has(K(c.x + d.n[0], c.y + d.n[1], c.z + d.n[2]))) return;
+    if (d.name === 'down' && c.y === 0) return;
+    if (ends.has(k + ':' + di)) return;
+    const ax = d.n[0] ? 0 : d.n[1] ? 1 : 2;
+    const o = [c.x, c.y, c.z]; const lo = o.slice(), hi = add(o, [1, 1, 1]);
+    const plane = d.n[ax] > 0 ? o[ax] + 1 : o[ax];
+    lo[ax] = hi[ax] = plane;
+    skin.push({lo, hi, n: d.n, mid: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], cx: c.x, cy: c.y, cz: c.z});
+  }));
+  skinNear = new Map();
+  // the rings of each piece: uneven widths (wet and dry years), the heartwood's edge on a ring's edge
+  pieces.forEach(p => {
+    let maxR = 0;
+    cellOf.forEach(c => { if (pieces[c.piece] === p) maxR = Math.max(maxR, axisDist([c.x + 0.5, c.y + 0.5, c.z + 0.5], p) + 0.7); });
+    p.maxR = maxR;
+    const n = Math.max(3, Math.round(maxR * 16 / 3.4));
+    const w = []; let sum = 0;
+    for (let i = 0; i < n; i++) { const v = 0.5 + ringRng() * 1.2; w.push(v); sum += v; }
+    p.bounds = [0]; w.forEach(v => p.bounds.push(p.bounds[p.bounds.length - 1] + v / sum));
+    const hs = pal.heartS[tree.ancient ? 1 : 0];
+    let hk = 1, hd = 9; p.bounds.forEach((b, i) => { if (i > 0 && Math.abs(b - hs) < hd) { hd = Math.abs(b - hs); hk = i; } });
+    p.heartK = hk;
+    p.cracks = []; const nc = 4 + Math.floor(ringRng() * 2);
+    for (let i = 0; i < nc; i++) p.cracks.push((i + 0.2 + ringRng() * 0.6) / nc * Math.PI * 2);
+  });
+}
+function segDist(P, p) {
+  const ab = sub(p.b, p.a), t = Math.max(0, Math.min(1, dot(sub(P, p.a), ab) / dot(ab, ab)));
+  return len(sub(P, add(p.a, mul(ab, t))));
+}
+function perp(P, A, u) { const v = sub(P, A); return len(sub(v, mul(u, dot(v, u)))); }
+// the middle line at a point: where it passes and which way it runs
+function axisAt(P, p) {
+  if (p.type !== 'curve') return {A: p.a, u: unit(sub(p.b, p.a))};
+  const pts = p.pts;
+  let i = 0;
+  while (i < pts.length - 2 && pts[i + 1][1] < P[1]) i++;
+  const a = pts[i], b = pts[i + 1], t = Math.max(0, Math.min(1, (P[1] - a[1]) / ((b[1] - a[1]) || 1)));
+  return {A: add(a, mul(sub(b, a), t)), u: unit(sub(b, a))};
+}
+function axisDist(P, p) { const {A, u} = axisAt(P, p); return perp(P, A, u); }
+// how far a point is from the outer skin, across the wood: only the skin of its own slice of trunk (a standing
+// trunk's layer, a lying piece's cross-section), measured square to the wood's way, as the rings lie in that slice
+function barkDist(P, c) {
+  const key = K(c.x, c.y, c.z);
+  const p = pieces[c.piece];
+  const u = p.type === 'curve' ? [0, 1, 0] : unit(sub(p.b, p.a));
+  let near = skinNear.get(key);
+  if (!near) {
+    const mid = [c.x + 0.5, c.y + 0.5, c.z + 0.5];
+    near = skin.filter(f => Math.abs(dot(f.n, u)) < 0.7 && (p.type === 'curve' ? f.cy === c.y
+      : Math.abs(dot(sub(f.mid, mid), u)) <= 0.6 && len(sub(f.mid, mid)) < 6));
+    skinNear.set(key, near);
+  }
+  let best = 9;
+  for (const f of near) {
+    const Q = [Math.max(f.lo[0], Math.min(f.hi[0], P[0])), Math.max(f.lo[1], Math.min(f.hi[1], P[1])), Math.max(f.lo[2], Math.min(f.hi[2], P[2]))];
+    const w = sub(Q, P), d = len(sub(w, mul(u, dot(w, u))));
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+// --- one pixel of wood: the rings by how far it lies from the middle and from the bark ------------------------------
+function woodPixel(P, n, c, i, j, opts) {
+  const p = pieces[c.piece], pal = PAL;
+  const {A, u} = axisAt(P, p);
+  const v = sub(sub(P, A), mul(u, dot(sub(P, A), u)));
+  const dP = len(v), dB = barkDist(P, c);
+  const R = dP + dB, s = R > 0 ? dP / R : 0;
+  const dBpx = dB * 16, dPpx = dP * 16;
+  const lengthwise = Math.abs(dot(n, u)) < 0.5;
+  const barkTex = texPixels[tileTex(c.tile)];
+  let col;
+  if (opts.charred && dBpx < 3.2) col = shade(hex('#1d1a18'), 0.85 + hash(i, j, 7) * 0.3);
+  else if (opts.charred && dBpx < 4.6) col = hex('#3b2a20');
+  else if (dBpx < 1.6) { const o = (j * 16 + i) * 4; col = [barkTex[o], barkTex[o + 1], barkTex[o + 2]]; }
+  else if (!tree.dead && dBpx < 2.5) col = pal.inner;
+  else if (dPpx < 1.1) col = tree.dead ? (opts.weathered ? [70, 64, 58] : [80, 52, 40]) : pal.pith;
+  else {
+    const b = p.bounds; let k = 0;
+    while (k < b.length - 2 && b[k + 1] <= s) k++;
+    const ringPx = (b[k + 1] - b[k]) * R * 16, inRing = (s - b[k]) * R * 16;
+    const late = ringPx - inRing < 1.0;
+    const heart = k < p.heartK;
+    col = heart ? (late ? pal.heartLate : pal.heart) : (late ? pal.sapLate : pal.sap);
+    if (tree.dead) {
+      // dead wood dries paler; a face left out for years goes silver-grey
+      col = mix(col, [170, 140, 108], 0.12);
+      if (opts.weathered) { const g = (col[0] + col[1] + col[2]) / 3; col = mix(col, [g * 1.04, g * 0.98, g * 0.9], 0.62); }
+      // drying cracks from the bark in toward the middle, widest at the bark
+      if (s > 0.22) {
+        const e1 = unit(Math.abs(u[1]) > 0.9 ? cross(u, [1, 0, 0]) : cross(u, [0, 1, 0])), e2 = cross(u, e1);
+        const th = Math.atan2(dot(v, e2), dot(v, e1));
+        const w = (opts.weathered ? 0.45 : 0.3) + 1.2 * (s - 0.22) / 0.78;
+        for (const ck of p.cracks) {
+          let a = Math.abs(th - ck) % (Math.PI * 2); if (a > Math.PI) a = Math.PI * 2 - a;
+          if (a * dPpx < w) { col = opts.weathered ? [62, 55, 50] : [58, 36, 26]; break; }
+        }
+      }
+    }
+  }
+  // the grain: streaks along the wood on a long cut, a little speckle on an end
+  const wx = Math.floor(P[0] * 16 - n[0] * 0.5), wy = Math.floor(P[1] * 16 - n[1] * 0.5), wz = Math.floor(P[2] * 16 - n[2] * 0.5);
+  let f;
+  if (lengthwise) {
+    const side = unit(cross(n, u)), across = Math.floor(dot(P, side) * 16 + 0.001);
+    f = 0.955 + hash(across, c.piece, 3) * 0.09 + (hash(wx, wy, wz) - 0.5) * 0.03;
+  } else f = 0.975 + hash(wx, wy, wz) * 0.05;
+  return shade(col, f);
+}
+let PAL;
+const tileTex = tile => DATA.tiles[tile] || DATA.tiles[tree.kind === 'camel' ? 5 : 0];
+
+// --- what the yard shows now --------------------------------------------------------------------------------------
+let present, chopped = new Set(), copies = [], meshesForPick = [];
+function charredCell(c) {
+  if (!settings.fire) return false;
+  return c.y <= 1 && c.z + 0.5 >= centre[1] - 0.2;
+}
+let centre = [0.5, 0.5];
+function computePresent() {
+  present = new Set();
+  const standing = !!tree.axis;
+  cellOf.forEach((c, k) => { if ((!standing || c.y < settings.cut) && !chopped.has(k)) present.add(k); });
+}
+function notchCells() {
+  const out = [];
+  if (!tree.axis || !settings.notch) return out;
+  const cx = Math.round(centre[0] - 0.5);
+  [[1, 2], [2, 1]].forEach(([y, deep]) => {
+    if (y >= settings.cut) return;
+    const col = [...cellOf.values()].filter(c => c.y === y && c.x === cx).sort((a, b) => b.z - a.z);
+    col.slice(0, deep).forEach(c => out.push(K(c.x, c.y, c.z)));
+  });
+  return out;
+}
+
+// the face's four corners and its texture slot
+function faceQuad(c, d, pos, nrm, uv, uvRect) {
+  const O = add([c.x, c.y, c.z], d.O), A = add(O, d.T1), B = add(A, d.T2), C = add(O, d.T2);
+  const [u0, v0, u1, v1] = uvRect;
+  [[O, u0, v0], [A, u1, v0], [B, u1, v1], [O, u0, v0], [B, u1, v1], [C, u0, v1]].forEach(([p, u, v]) => {
+    pos.push(...p); nrm.push(...d.n); uv.push(u, v);
+  });
+}
+function meshFrom(pos, nrm, uv, material) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const m = new THREE.Mesh(g, material);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+const woodCache = new Map();
+function buildCopy(isNew, offsetX) {
+  const group = new THREE.Group(); group.position.x = offsetX;
+  const bark = {}, wood = [];
+  present.forEach(k => {
+    const c = cellOf.get(k);
+    DIRS.forEach((d, di) => {
+      if (present.has(K(c.x + d.n[0], c.y + d.n[1], c.z + d.n[2]))) return;
+      if (d.name === 'down' && c.y === 0) return;
+      const charred = charredCell(c);
+      const texName = charred ? DATA.charred[(tree.dead ? 'dead_' : '') + tree.kind] : tileTex(c.tile);
+      const wasOut = !orig.has(K(c.x + d.n[0], c.y + d.n[1], c.z + d.n[2]));
+      const end = ends.has(k + ':' + di);
+      if (!isNew || (wasOut && !end)) (bark[texName] = bark[texName] || []).push([c, d]);
+      else wood.push([c, d, di, {charred, weathered: tree.dead && wasOut}]);
+    });
+  });
+  Object.entries(bark).forEach(([name, faces]) => {
+    const pos = [], nrm = [], uv = [];
+    faces.forEach(([c, d]) => faceQuad(c, d, pos, nrm, uv, [0, 0, 1, 1]));
+    const m = meshFrom(pos, nrm, uv, new THREE.MeshLambertMaterial({map: texMaps[name]}));
+    group.add(m); meshesForPick.push({mesh: m, offsetX});
+  });
+  if (wood.length) {
+    const per = 64, W = per * 16, H = Math.ceil(wood.length / per) * 16;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), img = g.createImageData(W, H);
+    const pos = [], nrm = [], uv = [];
+    wood.forEach(([c, d, di, opts], idx) => {
+      const sx = (idx % per) * 16, sy = Math.floor(idx / per) * 16;
+      const key = settings.tree + '|' + K(c.x, c.y, c.z) + '|' + di + '|' + opts.charred + '|' + opts.weathered;
+      let px = woodCache.get(key);
+      if (!px) {
+        px = new Uint8ClampedArray(16 * 16 * 3);
+        const O = add([c.x, c.y, c.z], d.O);
+        for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
+          const P = add(add(O, mul(d.T1, (i + 0.5) / 16)), mul(d.T2, (16 - j - 0.5) / 16));
+          const col = woodPixel(P, d.n, c, i, j, opts);
+          const o = (j * 16 + i) * 3; px[o] = col[0]; px[o + 1] = col[1]; px[o + 2] = col[2];
+        }
+        woodCache.set(key, px);
+      }
+      for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
+        const o = (j * 16 + i) * 3, q = ((sy + j) * W + sx + i) * 4;
+        img.data[q] = px[o]; img.data[q + 1] = px[o + 1]; img.data[q + 2] = px[o + 2]; img.data[q + 3] = 255;
+      }
+      faceQuad(c, d, pos, nrm, uv, [sx / W, 1 - (sy + 16) / H, (sx + 16) / W, 1 - sy / H]);
+    });
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(cv);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+    const m = meshFrom(pos, nrm, uv, new THREE.MeshLambertMaterial({map: t}));
+    group.add(m); meshesForPick.push({mesh: m, offsetX});
+  }
+  // the root steps round the foot (Neon's boxes: 9, 6 and 3.2 px high)
+  const H = [9, 6, 3.2], IN = [1, 1, 2.5];
+  tree.roots.forEach(([x, z, step]) => {
+    const h = H[step - 1] / 16, inset = IN[step - 1] / 16, w = 1 - inset * 2;
+    const charred = settings.fire && z + 0.5 >= centre[1] - 0.2;
+    const name = charred ? DATA.charred[(tree.dead ? 'dead_' : '') + tree.kind] : tree.dead ? 'acacia_dead_silver' : tileTex(tree.kind === 'camel' ? 5 : 0);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshLambertMaterial({map: texMaps[name]}));
+    m.position.set(x + 0.5, h / 2, z + 0.5); m.castShadow = true; m.receiveShadow = true;
+    group.add(m);
+  });
+  st.scene.add(group);
+  return group;
+}
+
+let bounds = {minX: 0, maxX: 1, minZ: 0, maxZ: 1, top: 1};
+const anchors = [new THREE.Object3D(), new THREE.Object3D()];
+anchors.forEach(a => st.scene.add(a));
+st.tag('Today', anchors[0], () => bounds.top + 0.4);
+st.tag('New look', anchors[1], () => bounds.top + 0.4);
+let gap = 4, newOff = 0;
+function rebuild() {
+  copies.forEach(g => { st.scene.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); });
+  copies = []; meshesForPick = [];
+  computePresent();
+  bounds = {minX: 1e9, maxX: -1e9, minZ: 1e9, maxZ: -1e9, top: 0};
+  present.forEach(k => { const [x, y, z] = unK(k); bounds.minX = Math.min(bounds.minX, x); bounds.maxX = Math.max(bounds.maxX, x + 1);
+    bounds.minZ = Math.min(bounds.minZ, z); bounds.maxZ = Math.max(bounds.maxZ, z + 1); bounds.top = Math.max(bounds.top, y + 1); });
+  tree.roots.forEach(([x, z]) => { bounds.minX = Math.min(bounds.minX, x); bounds.maxX = Math.max(bounds.maxX, x + 1); });
+  const width = bounds.maxX - bounds.minX, mid = (bounds.maxX + bounds.minX) / 2;
+  gap = width / 2 + 2;
+  const offs = [-gap - mid, gap - mid];
+  newOff = offs[1];
+  copies.push(buildCopy(false, offs[0]), buildCopy(true, offs[1]));
+  const zMid = (bounds.minZ + bounds.maxZ) / 2;
+  anchors[0].position.set(-gap, 0, zMid); anchors[1].position.set(gap, 0, zMid);
+}
+
+// --- the ground and a player for size ---------------------------------------------------------------------------
+if (DATA.grass) { const gr = Viewer.ground(st, DATA.grass, 80, 80, 0, 0, -0.001); gr.material.color.set('#c8b862'); }
+else { const gr = st.prop(new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({color: '#a99a55'}))); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true; }
+const {player, block} = Viewer.scaleProps(st);
+block.visible = false;
+
+// --- cameras ------------------------------------------------------------------------------------------------------
+function camera(key) {
+  settings.cam = key;
+  const zMid = (bounds.minZ + bounds.maxZ) / 2, top = bounds.top, w = bounds.maxX - bounds.minX, d = bounds.maxZ - bounds.minZ;
+  const span = 2 * gap + w, near = Math.max(w, d) * 0.75 + 2.5;
+  const views = {
+    both: [[1, top + span * 0.42, bounds.maxZ + span * 0.78], [0, top * 0.35, zMid]],
+    close: tree.axis ? [[gap + near * 0.45, top + near * 0.55, bounds.maxZ + near * 0.8], [gap, top * 0.4, zMid]]
+      : [[newOff - 3.2, 4.6, bounds.maxZ + 3.2], [newOff + 1.2, 1.0, zMid]],
+    top: [[gap + 0.01, top + Math.max(5.5, Math.max(w, d) * 0.9), zMid + 1.2], [gap, top - 0.5, zMid]],
+  };
+  st.setView(st.camera, views[key] || views.both);
+  setCam(key in views ? key : 'both');
+  player.position.set(0, 0, (bounds.minZ + bounds.maxZ) / 2);
+}
+
+// --- buttons --------------------------------------------------------------------------------------------------
+const setTreeBtn = Viewer.buttons(document.getElementById('trees'),
+  Object.entries(DATA.trees).map(([k, t]) => [k, t.label]), k => { settings.tree = k; chopped.clear(); load(); });
+const setCutOn = Viewer.buttons(document.getElementById('cuts'), [['2', '2 blocks'], ['4', '4 blocks'], ['6', '6 blocks']],
+  v => { settings.cut = +v; chopped = new Set([...chopped].filter(k => !notchSet.has(k))); applyNotch(); rebuild(); setCut(); });
+const setCut = () => setCutOn(String(settings.cut));
+const extras = document.getElementById('extras');
+const notchBtn = document.createElement('button'); notchBtn.textContent = 'Axe notch';
+notchBtn.title = 'A notch chopped into the front of the trunk';
+notchBtn.onclick = () => { settings.notch = settings.notch ? 0 : 1; chopped = new Set([...chopped].filter(k => !notchSet.has(k))); applyNotch(); rebuild(); refreshExtras(); };
+const fireBtn = document.createElement('button'); fireBtn.textContent = 'Fire scar';
+fireBtn.title = 'A grass fire burnt the front of the trunk\'s foot';
+fireBtn.onclick = () => { settings.fire = settings.fire ? 0 : 1; rebuild(); refreshExtras(); };
+const resetBtn = document.createElement('button'); resetBtn.textContent = 'Put the chopped blocks back';
+resetBtn.onclick = () => { chopped.clear(); applyNotch(); rebuild(); };
+extras.append(notchBtn, fireBtn, resetBtn);
+function refreshExtras() {
+  notchBtn.classList.toggle('on', !!settings.notch); fireBtn.classList.toggle('on', !!settings.fire);
+  notchBtn.disabled = !tree.axis;
+  document.querySelectorAll('#cuts button').forEach(b => b.disabled = !tree.axis);
+}
+const setCam = Viewer.buttons(document.getElementById('cams'),
+  [['both', 'Both'], ['close', 'The new one close'], ['top', 'From above'], ['log', 'The log\'s end (fallen tree)']], camera);
+let notchSet = new Set();
+function applyNotch() { notchSet = new Set(notchCells()); notchSet.forEach(k => chopped.add(k)); }
+
+function load() {
+  setTree(settings.tree);
+  PAL = {};
+  Object.entries(DATA.pal[tree.kind]).forEach(([k, v]) => PAL[k] = typeof v === 'string' ? hex(v) : v);
+  // the trunk's middle at the ground, for the notch and the fire scar's front
+  centre = tree.axis ? [tree.axis[0][0], tree.axis[0][2]] : [0.5, 0.5];
+  applyNotch();
+  rebuild();
+  setTreeBtn(settings.tree); setCut(); refreshExtras();
+  camera(settings.cam);
+}
+
+// --- click a block to chop it out (a click, not a drag) ---------------------------------------------------------------
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let down = null;
+const cv = document.getElementById('c');
+cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+cv.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const r = cv.getBoundingClientRect();
+  mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mouse, st.camera);
+  const hits = ray.intersectObjects(meshesForPick.map(m => m.mesh));
+  if (!hits.length) return;
+  const h = hits[0], off = meshesForPick.find(m => m.mesh === h.object).offsetX;
+  const n = h.face.normal;
+  const p = [h.point.x - off - n.x * 0.01, h.point.y - n.y * 0.01, h.point.z - n.z * 0.01];
+  const k = K(Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2]));
+  if (present.has(k)) { chopped.add(k); rebuild(); }
+});
+
+loadImages().then(() => { load(); st.start(); });
+}
+</script>
+</body>
+</html>
