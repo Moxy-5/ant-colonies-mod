@@ -17,7 +17,9 @@ first, sit just inside the mouth with the front legs out on the silk, and back d
   mouth_sit        the sit (a loop): the head and eyes at the rim, the body tilted steeply up in the hole, legs I and II
                    out over the rim on the silk, III and IV braced on the wall, the palps on the rim; it breathes, a front
                    leg lifts and settles
-  mouth_climb_out  from the sit up over the rim and out, to stand on the silk facing away from the hole
+  mouth_climb_out  from the sit up over the rim and out, to stand on the silk facing away from the hole: its feet on
+                   the real ground round the mouth (the ring beside the hole, the ground ahead), each leg kept in its
+                   own lane, the legs of a side stepping one at a time front to back, the back legs out last
   shaft_down       from the silk facing the hole: in head first, down the far wall, along the floor into the chamber
   turn_round       half a turn on the spot, stepping round (in the chamber after coming down; outside too)
   shaft_back_down  the sit to the chamber rear first (shaft_up played backwards, a little quicker)
@@ -27,7 +29,9 @@ the floor, wall and rim (rounded into the inside corner, round the lip), the hea
 abdomen bending at the waist to follow the line behind. Each leg steps along the same surfaces in the walk's alternating
 fours, its feet held still where they stand; below the rim each foot braces on the shaft's side wall beside the far
 wall (a tarantula in its tube), and a step goes straight from hold to hold, lifted away from the walls (never in toward
-the body), at the walk's own pace and step timing. Every foothold is tried with
+the body), at the walk's own pace and step timing. Coming out of the mouth the feet leave that line (plan_steps):
+each step lands anywhere on the burrow's ground where its leg keeps its own heading round its hip, clear of its
+neighbours' (check_lanes measures it). Every foothold is tried with
 the leg posed through its whole stance against the burrow's blocks, and moved a little along the surface or in toward
 the body till the leg is clear of the earth and reaches it; every swing is lifted, then tucked in, till it clears; a palp
 is raised till it is clear (a palp feels the ground, it does not push into it). `check --why` prints the holds and
@@ -641,6 +645,20 @@ def body_pose(move, t):
     return p, w, going
 
 
+def leg_target(move, key, t):
+    """Where a leg's foot is put at t (the move's frame), its normal and its toe's bias, from either kind of plan."""
+    leg = move.legs[key]
+    if hasattr(leg, "target"):
+        return leg.target(t)
+    s, across, u, a, b, lift = leg.at(t)
+    return foot_target(move.prof, s, across, u, lift, key, a, b, leg.tuck_at(t))
+
+
+def leg_planted(move, key, t):
+    leg = move.legs[key]
+    return leg.planted(t) if hasattr(leg, "planted") else leg.at(t)[2] is None
+
+
 def pose_on(move, t, extra=None):
     """The spider's pose on its move at t: the body as body_pose, the legs on their holds (lifted along the smoothed
     normal in a swing), the palps and jaws (each palp raised till it is clear of the earth); extra(p, t, palps) adds a
@@ -659,8 +677,7 @@ def pose_on(move, t, extra=None):
     for side, (yaw, lift_d, bend) in palps.items():
         clear_palp(p, prof, side, yaw, lift_d, bend)
     for key in LEGS:
-        s, across, u, a, b, lift = move.legs[key].at(t)
-        tgt, n, a3 = foot_target(prof, s, across, u, lift, key, a, b, move.legs[key].tuck_at(t))
+        tgt, n, a3 = leg_target(move, key, t)
         if key in lifts:                      # a clip's own lift of a planted foot (a feel, a settle)
             dy_, dz_, a3_ = lifts[key]
             tgt = [tgt[0], tgt[1] + dy_, tgt[2] + dz_]
@@ -820,13 +837,256 @@ def make_mouth_sit():
     return build_clip(L, at, 60, loop=True)
 
 
+# --- coming out of the mouth: footholds anywhere on the burrow's ground (2026-12-04, the user's pick, "Real rim
+# footholds", after two tries on the track's line left legs III and IV crossed on one spot past the lip) ---------------
+LANE_GAP = 20.0          # neighbouring legs of a side keep their headings this far apart (degrees; at rest 35 to 41)
+FEET_APART = 5.0         # and their feet this far apart (model px)
+OFF_N = 0.45             # the pad's middle off the surface (the solver's own offset, about)
+
+
+def to_frame(fr, w):
+    """A point about the hole's middle in a frame's coordinates (to_world's way back)."""
+    if fr.facing == "west":
+        return [-w[2], w[1] - fr.y, w[0] - fr.x]
+    return [w[2], w[1] - fr.y, fr.x - w[0]]
+
+
+def turn_to_frame(fr, n):
+    return [-n[2], n[1], n[0]] if fr.facing == "west" else [n[2], n[1], -n[0]]
+
+
+class FreeLeg:
+    """One leg's footholds anywhere on the burrow's ground (a point in the move's frame and the normal of what it
+    stands on) and its swings between them (lift time, land time, lift height)."""
+
+    def __init__(self, holds, swings):
+        self.holds, self.swings = holds, swings
+
+    def target(self, t):
+        """Where the foot is at t in the move's frame, the normal it stands on (or swings with) and its toe's bias."""
+        for i, (tl, td, lift) in enumerate(self.swings):
+            if t < tl:
+                return self.holds[i][0], self.holds[i][1], 0.0
+            if t <= td:
+                return swing_point(self.holds[i], self.holds[i + 1], (t - tl) / max(1e-6, td - tl), lift)
+        return self.holds[-1][0], self.holds[-1][1], 0.0
+
+    def planted(self, t):
+        return not any(tl <= t <= td for tl, td, _ in self.swings)
+
+
+def swing_point(a, b, u, lift):
+    """A foot's way from hold a to hold b, u its share of the swing: off a's surface, over and down onto b's (a cubic
+    curve through points lifted off each, off a side wall only a little, as a foot drawn in toward the body passes by
+    its hip and the leg whips round it); up out of the shaft onto the ground it first rises past the rim."""
+    (A, nA), (B, nB) = a, b
+
+    def off(n):
+        return [c * (lift if n[1] > 0.7 else min(lift, 2.0)) for c in n]
+    P1 = [A[i] + off(nA)[i] for i in range(3)]
+    if nB[1] > 0.7 and nA[1] < 0.7:
+        P1[1] = max(P1[1], B[1] + 0.6 * lift)
+    P2 = [B[i] + off(nB)[i] for i in range(3)]
+    e = ease(u)
+    w = ((1 - e) ** 3, 3 * (1 - e) ** 2 * e, 3 * (1 - e) * e * e, e ** 3)
+    p = [w[0] * A[i] + w[1] * P1[i] + w[2] * P2[i] + w[3] * B[i] for i in range(3)]
+    n = [nA[i] + (nB[i] - nA[i]) * e for i in range(3)]
+    ln = math.sqrt(sum(c * c for c in n)) or 1.0
+    return p, [c / ln for c in n], 10.0 * math.sin(math.pi * u)
+
+
+def ground_holds(fr):
+    """Every foothold round the mouth in a frame (a point and its normal), a pixel apart: the ground's top with ground
+    under the whole pad, and the shaft's side walls below the rim."""
+    out = []
+    for xw in range(-52, 17):
+        for zw in range(-26, 27):
+            if abs(zw) < 3 or not all(solid(xw + dx, -0.3, zw + dz) for dx in (-1.5, 0, 1.5) for dz in (-1.5, 0, 1.5)):
+                continue
+            out.append((to_frame(fr, (xw, 0.0, zw)), turn_to_frame(fr, (0.0, 1.0, 0.0))))
+    for xw in range(-9, 10):
+        for y in range(-16, -1):
+            for sg in (1.0, -1.0):
+                inside, wall = sg * (HALF - 0.6), sg * (HALF + 0.6)
+                if solid(xw, y, inside) or not all(solid(xw + d, y + e, wall) for d in (-1.5, 1.5) for e in (-1.5, 1.5)):
+                    continue
+                out.append((to_frame(fr, (xw, float(y), sg * SIDE_X)), turn_to_frame(fr, (0.0, 0.0, -sg))))
+    return out
+
+
+def _rest_lanes():
+    """Each leg's heading (degrees, round its hip in the body's own frame) and reach out from its hip at rest."""
+    p = sa._empty_pose()
+    bw, m = sa._body_world(p)
+    out = {}
+    for k in LEGS:
+        out[k] = leg_geometry(bw, transpose(m), k, RIG["legs"][k]["foot0"], (0.0, 1.0, 0.0))[:2]
+    return out
+
+
+def leg_geometry(bw, mt, key, pos, n):
+    """A foot at pos (normal n) seen from its hip in the body's frame: its heading (degrees), its reach out from the
+    hip (along the body's floor) and whether the leg's three parts reach it (the solver's own sums)."""
+    leg = RIG["legs"][key]
+    tip = [pos[i] + n[i] * OFF_N for i in range(3)]
+    rel = mat_vec(mt, vsub(tip, bw))
+    h = leg["hip_rel"]
+    dx, dy, dz = rel[0] - h[0], rel[1] - h[1], rel[2] - h[2]
+    R = math.hypot(dx, dz)
+    L1, L2, L3 = leg["L"]
+    a3 = math.radians(leg["a0"][2])
+    d = math.hypot(R - L3 * math.cos(a3), dy - L3 * math.sin(a3))
+    ok = abs(L1 - L2) + 0.6 <= d <= 0.96 * (L1 + L2) and R >= 4.0
+    return math.degrees(math.atan2(-dz, leg["s"] * dx)), R, ok
+
+
+REST_LANES = _rest_lanes()
+
+
+def plan_steps(move, order, starts, finals, t0, slot, swing, length):
+    """Each leg's footholds as the body comes out: the legs of a side step one at a time in the order given (the right
+    side half a step after the left), each foot put where its leg stays in its own lane through the time it stands
+    there (its heading kept nearest its rest heading, its reach nearest its rest reach, LANE_GAP from its neighbours'
+    headings and FEET_APART from their feet), the leg clear of the earth and reaching; each leg's last step onto its
+    rest place at the end."""
+    cands = ground_holds(move.prof.frame)
+    sched = {k: [] for k in LEGS}
+    for side, keys in order.items():
+        for i, k in enumerate(keys):
+            tl = t0 + (0.5 * slot if side == "r" else 0.0) + i * slot
+            sched[k].append((tl, tl + swing))
+    known = {k: [(0.0, sched[k][0][0] if sched[k] else length, starts[k])] for k in LEGS}
+    frames = {}
+
+    def body_at(t):
+        tt = round(t, 3)
+        if tt not in frames:
+            bw, m = sa._body_world(body_pose(move, tt)[0])
+            frames[tt] = (bw, transpose(m))
+        return frames[tt]
+
+    def hold_of(k, t):
+        for a, b, h in known[k]:
+            if a <= t <= b:
+                return h
+        return None
+
+    def stance_fault(k, hold, ta, tb):
+        worst = 0.0
+        n = max(2, int(math.ceil((tb - ta) / 0.08)))
+        for i in range(n + 1):
+            d, miss = leg_fit(move, k, ta + (tb - ta) * i / n, hold[0], hold[1], 0.0)
+            worst = max(worst, d + max(0.0, miss - REACH_SLACK))
+        return worst
+
+    def score(k, hold, ta, tb):
+        side, i = k[0], int(k[1])
+        psi0, r0 = REST_LANES[k]
+        n = max(2, int(math.ceil((tb - ta) / 0.08)))
+        lane = reach = short = close = 0.0
+        for j in range(n + 1):
+            t = ta + (tb - ta) * j / n
+            bw, mt = body_at(t)
+            psi, R, ok = leg_geometry(bw, mt, k, hold[0], hold[1])
+            if not ok:
+                return None
+            lane, reach = max(lane, abs(psi - psi0)), max(reach, abs(R - r0))
+            for nb in (i - 1, i + 1):
+                if not 1 <= nb <= 4:
+                    continue
+                other = hold_of(f"{side}{nb}", t)
+                if other is None:
+                    continue
+                po = leg_geometry(bw, mt, f"{side}{nb}", other[0], other[1])[0]
+                gap = (po - psi) if nb < i else (psi - po)
+                short = max(short, LANE_GAP - gap + 3.0 * max(0.0, -gap))
+                close = max(close, FEET_APART - math.dist(hold[0], other[0]))
+        return lane + 0.6 * reach + 3.0 * max(0.0, short) + 4.0 * max(0.0, close)
+
+    holds = {k: [starts[k]] for k in LEGS}
+    if DEBUG:
+        for k in LEGS:
+            f = stance_fault(k, starts[k], 0.0, sched[k][0][0])
+            if f > 0:
+                print(f"  {k} start hold (0.00-{sched[k][0][0]:.2f} s) {f:.2f} px off")
+    swings = sorted(((td, tl, k, i) for k in LEGS for i, (tl, td) in enumerate(sched[k])))
+    for td, tl, k, i in swings:
+        last = i == len(sched[k]) - 1
+        tb = length if last else sched[k][i + 1][0]
+        if last:
+            hold = finals[k]
+            if DEBUG and (f := stance_fault(k, hold, td, tb)) > 0:
+                print(f"  {k} last hold ({td:.2f}-{tb:.2f} s) {f:.2f} px off")
+        else:
+            ranked = sorted((s, c) for c in cands
+                            if (s := score(k, c, td, tb)) is not None and (c[0][0] > 0) == (RIG["legs"][k]["s"] > 0))
+            hold, best = None, None
+            for s, c in ranked[:40]:
+                f = stance_fault(k, c, td, tb)
+                if f <= 0.0:
+                    hold = c
+                    break
+                if best is None or f < best[0]:
+                    best = (f, c)
+            if hold is None:
+                hold = best[1]
+                if DEBUG:
+                    print(f"  {k} hold {i + 1} ({td:.2f}-{tb:.2f} s) still {best[0]:.2f} px off")
+        holds[k].append(hold)
+        known[k][-1] = (known[k][-1][0], tl, known[k][-1][2])
+        known[k].append((td, tb, hold))
+    plans = {}
+    for k in LEGS:
+        sw = []
+        for i, (tl, td) in enumerate(sched[k]):
+            best = None
+            for lift in (2.5, 4.0, 5.5, 7.0, 9.0):
+                leg = FreeLeg(holds[k][i:i + 2], [(tl, td, lift)])
+                worst = 0.0
+                for u in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9):
+                    tgt, nn, a3 = leg.target(tl + (td - tl) * u)
+                    worst = max(worst, leg_depth(move, k, tl + (td - tl) * u, tgt, nn, a3))
+                if best is None or worst < best[0] - 1e-6:
+                    best = (worst, lift)
+                if worst <= 0.0:
+                    break
+            if DEBUG and best[0] > 0:
+                print(f"  {k} swing {i} ({tl:.2f}-{td:.2f} s) still {best[0]:.2f} px in (lift {best[1]})")
+            sw.append((tl, td, best[1]))
+        plans[k] = FreeLeg(holds[k], sw)
+    return plans
+
+
+OUT_ORDER = {s: [f"{s}{i}" for i in (1, 2, 3, 4) * 3] for s in "lr"}     # three waves, front to back (my pick)
+OUT_SLOT, OUT_SWING, OUT_T0 = 0.25, 0.22, 0.10                        # a step every quarter second a side
+
+
+def OUT_KEYS(dist):
+    """The body's way out: still while legs I to III come out of the sit (0.6 s), then up and out at about the walk's
+    pace, slowing to a stop as the back legs come up."""
+    return ((0.0, UP_SIT), (0.6, UP_SIT + 1.0), (2.6, UP_SIT + dist - 1.5), (3.0, UP_SIT + dist))
+
+
 def _climb_out_move():
-    keys = timed(UP_SIT, ((2.5, 6.0), (UP_OUT - UP_SIT - 5.5, PACE), (3.0, 7.0)))
+    """Out of the sit over the rim: the legs of a side step front to back one at a time (the right half a step after
+    the left), three times, the last onto the stance it walks off in: I reaches ahead, II and III come up out of the
+    shaft onto the ground beside the hole and ahead of it, IV grips higher up its side wall and comes out last; the
+    body hauls out while they step."""
+    dist = UP_OUT - UP_SIT
+    keys = OUT_KEYS(dist)
     mv = Move(UP, UP_TRACK, keys)
     mv.q0 = SHAFT_UP.q0
-    starts = {k: SHAFT_UP.legs[k].holds[-1] for k in LEGS}
-    L = keys[-1][0]
-    mv.legs = plan_legs(mv, 0.0, L, starts=starts)
+    fr = mv.prof.frame
+    starts = {}
+    for k in LEGS:
+        h = SHAFT_UP.legs[k].holds[-1]
+        tgt, n, _ = stance_target(UP, h[0], h[1])
+        starts[k] = (tgt, n)
+    L = OUT_T0 + (len(OUT_ORDER["l"]) - 1) * OUT_SLOT + 0.5 * OUT_SLOT + OUT_SWING + 0.05
+    end = body_pose(mv, L)[0]["root"]["position"]
+    finals = {k: ([RIG["legs"][k]["foot0"][0], end[1] + RIG["legs"][k]["foot0"][1], end[2] + RIG["legs"][k]["foot0"][2]],
+                  [0.0, 1.0, 0.0]) for k in LEGS}
+    mv.legs = plan_steps(mv, OUT_ORDER, starts, finals, OUT_T0, OUT_SLOT, OUT_SWING, L)
     return mv, L
 
 
@@ -1047,10 +1307,9 @@ def check_feet(name, move, length, every=0.05):
     while t <= length + 1e-6:
         p = pose_on(move, t)
         for key in LEGS:
-            s, across, u, _, _, _ = move.legs[key].at(t)
-            if u is not None:
+            if not leg_planted(move, key, t):
                 continue
-            tgt, _, _ = foot_target(move.prof, s, across)
+            tgt = leg_target(move, key, t)[0]
             tip = foot_tip(p, key)
             d = math.dist(tip, tgt)
             if d > worst[0]:
@@ -1062,6 +1321,28 @@ def check_feet(name, move, length, every=0.05):
 
 
 
+def check_lanes(name, move, length, every=0.05, after=0.0):
+    """Each pair of neighbouring legs of a side: the smallest gap between their headings (degrees, round their hips in
+    the body's frame; at rest 35 to 41, below 0 the legs cross) from `after` on, and how far apart their feet are then."""
+    worst = {}
+    t = after
+    while t <= length + 1e-6:
+        bw, m = sa._body_world(body_pose(move, t)[0])
+        mt = transpose(m)
+        feet = {k: leg_target(move, k, t) for k in LEGS}
+        psi = {k: leg_geometry(bw, mt, k, feet[k][0], feet[k][1])[0] for k in LEGS}
+        for side in "lr":
+            for i in (1, 2, 3):
+                a, b = f"{side}{i}", f"{side}{i + 1}"
+                gap = psi[a] - psi[b]
+                if a + b not in worst or gap < worst[a + b][0]:
+                    worst[a + b] = (gap, round(t, 2), math.dist(feet[a][0], feet[b][0]))
+        t += every
+    print(f"{name}: neighbouring legs' lanes from {after} s, smallest gap " + ", ".join(
+        f"{k[:2]}-{k[2:]} {g:.0f} deg at {tt} s ({d:.1f} px apart)" for k, (g, tt, d) in worst.items()))
+    return worst
+
+
 def check():
     clips = build_all()
     total = 0
@@ -1070,6 +1351,7 @@ def check():
     check_feet("shaft_up", SHAFT_UP, SHAFT_UP_LEN)
     mv, L = _climb_out_move()
     check_feet("mouth_climb_out", mv, L)
+    check_lanes("mouth_climb_out", mv, L, after=0.8)       # (before then legs II to IV fan out of the sit's brace)
     mv, L = _shaft_down_move()
     check_feet("shaft_down", mv, L)
     print("palps' lift in the sit", PALP_LIFT)
