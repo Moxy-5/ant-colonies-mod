@@ -3,10 +3,12 @@ package com.antcolonies.savanna.gametest;
 import java.util.List;
 import java.util.Map;
 
+import com.antcolonies.animal.Sex;
 import com.antcolonies.block.DeepSoil;
 import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.WarthogBurrow;
+import com.antcolonies.savanna.animal.WarthogDen;
 import com.antcolonies.savanna.animal.WarthogEntity;
 import com.antcolonies.savanna.block.burrow.BurrowAirBlock;
 import com.antcolonies.savanna.block.burrow.SpoilBlock;
@@ -238,7 +240,19 @@ public class WarthogBurrowTests {
             List<WarthogEntity> here = level.getEntitiesOfClass(WarthogEntity.class, new AABB(corner).inflate(20, 6, 20));
             helper.assertTrue(laid > 0 && here.size() == laid, "square " + k + ": " + laid + " laid, " + here.size() + " found");
             WarthogBurrow.Site site = here.get(0).burrow();
-            helper.assertTrue(site != null && WarthogBurrow.whole(level, site), "square " + k + ": the family should have a whole burrow");
+            if (site == null) {
+                // the burrow keeps 16 blocks from the seed's mound places, which lie at absolute spots: an arena may meet one
+                boolean byMound = false;
+                for (int x = -24; x <= 40 && !byMound; x += 4) {
+                    for (int z = -24; z <= 40 && !byMound; z += 4) {
+                        byMound = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.nearMound(level, corner.getX() + x, corner.getZ() + z);
+                    }
+                }
+                helper.assertTrue(byMound, "square " + k + ": the family should have a burrow (no mound place near)");
+                SavannaMod.LOGGER.info("[warthog burrow] square {} lies by a mound place: no burrow, as it should", k);
+                continue;
+            }
+            helper.assertTrue(WarthogBurrow.whole(level, site), "square " + k + ": the family's burrow should be whole");
             for (WarthogEntity w : here) {
                 helper.assertTrue(site.equals(w.burrow()) && site.top().equals(w.home()), "square " + k + ": every home should be the burrow's top");
             }
@@ -280,5 +294,132 @@ public class WarthogBurrowTests {
         double days = SpoilBlock.SETTLE_ONE_IN * (4096.0 / 3.0) / 24000.0;
         helper.assertTrue(days > 9 && days < 13, "a layer about every 11 days, " + days);
         helper.succeed();
+    }
+
+    // --- part B: in and out -------------------------------------------------------------------------------------------
+
+    /** A burrow dug facing south with its top at relative (20, FEET, 7) on a deep field, and a sow with this many piglets near it. */
+    static List<WarthogEntity> familyAtBurrow(GameTestHelper helper, WarthogBurrow.Site site, int piglets) {
+        WarthogBurrow.digWhole(helper.getLevel(), site);
+        BlockPos top = helper.relativePos(site.top());
+        List<WarthogEntity> all = new java.util.ArrayList<>();
+        all.add(WarthogTests.warthog(helper, 15, 3, Sex.FEMALE, false, top));
+        for (int i = 0; i < piglets; i++) {
+            all.add(WarthogTests.warthog(helper, 13 + i, 1 + (i % 2) * 2, i % 2 == 0 ? Sex.MALE : Sex.FEMALE, true, top));
+        }
+        int feet = helper.absolutePos(new BlockPos(0, FEET, 0)).getY();
+        for (WarthogEntity w : all) {
+            w.moveTo(w.getX(), feet, w.getZ());          // (the plain warthog tests' ground is lower)
+            w.setBurrow(site);
+        }
+        return all;
+    }
+
+    /** Where a warthog is in its burrow's frame (x, z). */
+    static double[] inFrame(WarthogBurrow.Site site, WarthogEntity w) {
+        Direction side = site.facing().getCounterClockWise();
+        double dx = w.getX() - (site.origin().getX() + 0.5), dz = w.getZ() - (site.origin().getZ() + 0.5);
+        return new double[] {dx * side.getStepX() + dz * side.getStepZ() + 0.5, dx * site.facing().getStepX() + dz * site.facing().getStepZ() + 0.5};
+    }
+
+    /**
+     * Part B: at dusk the family goes in, the piglets first and the sow last, backing in (she starts her line after
+     * every piglet has started its own, and goes down facing out); each lies at its own place in the chamber with a slim
+     * box, none pushed off it; from 7:00 the sow comes out first (head out of the dark), the piglets after her one by one,
+     * and on the grass each has its own box again.
+     */
+    @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
+    public static void theFamilyGoesInAtDuskAndOutAt7(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 18.0);
+        deepField(helper, 0, 0, 40, 40, 6);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 8)), Direction.SOUTH);
+        List<WarthogEntity> family = familyAtBurrow(helper, site, 3);
+        WarthogEntity sow = family.get(0);
+        Map<WarthogEntity, Integer> wentIn = new java.util.HashMap<>(), cameOut = new java.util.HashMap<>();
+        double[] backedWidth = {0};
+        float[] backedYaw = {Float.NaN};
+        int[] tick = {0}, inAt = {-1};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            for (WarthogEntity w : family) {
+                if (w.den() != WarthogDen.OUT && inAt[0] < 0) {
+                    wentIn.putIfAbsent(w, tick[0]);
+                }
+                if (inAt[0] >= 0 && w.den() == WarthogDen.OUT) {
+                    cameOut.putIfAbsent(w, tick[0]);
+                }
+            }
+            if (sow.den() == WarthogDen.BACKING) {
+                backedWidth[0] = Math.max(backedWidth[0], sow.getBbWidth());
+                backedYaw[0] = sow.getYRot();
+            }
+            if (inAt[0] < 0 && family.stream().allMatch(w -> w.den() == WarthogDen.INSIDE && w.doing() == WarthogEntity.REST)) {
+                inAt[0] = tick[0];
+                for (WarthogEntity w : family) {
+                    double[] f = inFrame(site, w);
+                    WarthogBurrow.Bed bed = w == sow ? WarthogBurrow.SOW_BED : null;
+                    helper.assertTrue(w.getBbWidth() < 1.0F, "inside, its box should be slim, " + w.getBbWidth());
+                    helper.assertTrue(f[0] >= 0 && f[0] <= 3 && f[1] >= 9 && f[1] <= 12, "each should lie in the chamber, " + f[0] + " " + f[1]);
+                    if (bed != null) {
+                        helper.assertTrue(Math.hypot(f[0] - bed.x(), f[1] - bed.z()) < 0.2, "the sow should lie in the doorway, " + f[0] + " " + f[1]);
+                    }
+                }
+                for (WarthogEntity p : family.subList(1, family.size())) {
+                    helper.assertTrue(wentIn.get(p) < wentIn.get(sow), "every piglet should go in before the sow");
+                }
+                helper.assertTrue(backedWidth[0] > 0 && backedWidth[0] < 1.0F, "she should back in with a slim box, " + backedWidth[0]);
+                float out = site.yaw(180.0F);
+                helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(backedYaw[0] - out)) < 5.0F, "she should back in facing out, " + backedYaw[0]);
+                SavannaMod.LOGGER.info("[warthog den] all in at tick {}: piglets in at {}, the sow at {}", tick[0],
+                        family.subList(1, family.size()).stream().map(wentIn::get).toList(), wentIn.get(sow));
+                clock.skipTo(7.0);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(inAt[0] >= 0, "not all in yet: " + family.stream().map(w -> w.den() + " " + w.about()).toList());
+            for (WarthogEntity w : family) {
+                helper.assertTrue(cameOut.containsKey(w), "not all out yet: " + family.stream().map(o -> o.den() + " " + o.about()).toList());
+            }
+            for (WarthogEntity p : family.subList(1, family.size())) {
+                helper.assertTrue(cameOut.get(p) > cameOut.get(sow), "the sow should come out before her piglets");
+            }
+            for (WarthogEntity w : family) {
+                double[] f = inFrame(site, w);
+                helper.assertTrue(f[1] < 0.0, "each should end out on the grass, " + f[1]);
+                helper.assertTrue(helper.getLevel().noCollision(w, w.getBoundingBox()), "each should stand clear of the blocks");
+            }
+            helper.assertTrue(sow.getBbWidth() > 1.0F, "out on the grass she has her own box again, " + sow.getBbWidth());
+        });
+    }
+
+    /**
+     * Part B: a warthog saved (its chunk unloaded) halfway down its line is set at its place in the chamber when it is
+     * read back, lying; one whose burrow is gone meanwhile is set out at the top.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
+    public static void aWarthogSavedMidLineWakesInItsPlace(GameTestHelper helper) {
+        TestClock.still(helper, 18.0);
+        deepField(helper, 0, 0, 40, 40, 6);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 8)), Direction.SOUTH);
+        WarthogEntity sow = familyAtBurrow(helper, site, 0).get(0);
+        ServerLevel level = helper.getLevel();
+        WarthogEntity[] read = {null};
+        helper.onEachTick(() -> {
+            if (read[0] == null && sow.den() == WarthogDen.BACKING && inFrame(site, sow)[1] > 3.0) {
+                net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                sow.save(tag);
+                sow.discard();
+                read[0] = (WarthogEntity) EntityType.create(tag, level).orElseThrow();
+                level.addFreshEntity(read[0]);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(read[0] != null, "she should be saved on her way in, " + sow.den() + " " + sow.about());
+            WarthogEntity w = read[0];
+            double[] f = inFrame(site, w);
+            helper.assertTrue(w.den() == WarthogDen.INSIDE && Math.hypot(f[0] - WarthogBurrow.SOW_BED.x(), f[1] - WarthogBurrow.SOW_BED.z()) < 0.2,
+                    "read back, she should be in her place, " + w.den() + " at " + f[0] + " " + f[1]);
+            helper.assertTrue(w.doing() == WarthogEntity.REST, "and lying, " + w.about());
+        });
     }
 }

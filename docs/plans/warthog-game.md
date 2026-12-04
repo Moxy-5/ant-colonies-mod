@@ -354,6 +354,7 @@ behind it) is gone: the burrow is dug for real.
   piglets after) on fixed lines, each to its own place in the chamber, with the slim box in the trench and burrow;
   asleep there as ordinary animals, no pushing; each body part lit where it is (its cost measured); a chunk saved
   mid-line. Neon's clips asked. Tests and films (the frame-by-frame rule: the backing in from three sides).
+  **As built (2026-12-03, `claude/warthog-burrow-f1b00b`):** `animal/WarthogDen` (the lines, from the preview's `dusk` and `morning` keyframes), `WarthogGoals.NightGoal` (the leader waits beside the top, the young go in a second apart, she backs in 3 s after the last, my pick), the slim box 0.8 by 1.0 (my pick), the walk played backwards (`SteadyController`: a negative play speed plays a loop backwards) and the body tilted to the slope (`WarthogRenderer`) as stand-ins, `BoneMeshRenderer.litPartByPart` (130 to 290 ns a bone). Only the leader (the burrow's grown one first by id) and the young go in; another grown one sleeps out at the top. A fourth piglet's place (2.4, 9.7) is my pick. Tests and film as listed in `docs/HISTORY.md`.
 - **C. The flight and the night:** diving in, the spin, waiting and peeking, the night watch at the mouth with its
   warning snort, the snoring, the sow's charge in the trench.
 - **D. A lost burrow:** breaking in (daylight in, the run out of their own mouth), sleeping out, and digging a new

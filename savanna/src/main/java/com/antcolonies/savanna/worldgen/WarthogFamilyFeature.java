@@ -210,7 +210,7 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Whether a termite mound place lies within {@link #FROM_MOUNDS} blocks (by the mounds' own pattern, made yet or not). */
-    static boolean nearMound(WorldGenLevel level, int x, int z) {
+    public static boolean nearMound(WorldGenLevel level, int x, int z) {
         var structure = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
                 .get(MoundPlaces.STRUCTURE);
         if (!(structure instanceof TermiteMoundStructure mounds)) {

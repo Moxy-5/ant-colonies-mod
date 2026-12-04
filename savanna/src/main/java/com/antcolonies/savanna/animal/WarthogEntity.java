@@ -144,6 +144,12 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     /** Counted up at every doing started, so the same one-shot started again plays from its start. */
     private static final EntityDataAccessor<Integer> DATA_DOING_ID = SynchedEntityData.defineId(WarthogEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(WarthogEntity.class);
+    /** Where it is about its burrow ({@link WarthogDen}: out, going in or out, backing, inside). */
+    private static final EntityDataAccessor<Byte> DATA_DEN = SynchedEntityData.defineId(WarthogEntity.class, EntityDataSerializers.BYTE);
+    /** Its going into and out of its burrow (step 2, part B). */
+    final WarthogDen den = new WarthogDen();
+    /** The slope its body lies on (drawing only, degrees, nose up; eased) and the tick before's. */
+    public float tilt, tiltO;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final AnimalLife life;
@@ -225,11 +231,62 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         AnimalLife.define(builder, DATA_LIFE);
         builder.define(DATA_DOING, CALM);
         builder.define(DATA_DOING_ID, 0);
+        builder.define(DATA_DEN, WarthogDen.OUT);
     }
 
-    /** Whether its own mind runs: not led. */
+    /** Whether its own mind runs: not led, and not on a line into or out of its burrow nor asleep in it ({@link WarthogDen}). */
     boolean free() {
-        return !led;
+        return !led && den() == WarthogDen.OUT;
+    }
+
+    /** Where it is about its burrow (both sides): {@link WarthogDen#OUT}, {@code GOING}, {@code BACKING}, {@code INSIDE}. */
+    public byte den() {
+        return entityData.get(DATA_DEN);
+    }
+
+    void setDen(byte where) {
+        entityData.set(DATA_DEN, where);
+    }
+
+    /**
+     * On a line or inside it is moved by its line alone (no falling, pushing or suffocation) with a slim box; out, its own
+     * box again (Minecraft moves it off anything the bigger box would be in).
+     */
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_DEN.equals(key)) {
+            boolean in = den() != WarthogDen.OUT;
+            noPhysics = in;
+            setNoGravity(in);
+            refreshDimensions();
+        }
+    }
+
+    /** The slim box on a line and inside: under a block wide and a block tall, as a crawling player's (my pick 0.8 by 1.0). */
+    static final float SLIM_WIDTH = 0.8F, SLIM_HEIGHT = 1.0F;
+
+    @Override
+    protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        net.minecraft.world.entity.EntityDimensions own = super.getDefaultDimensions(pose);
+        if (den() == WarthogDen.OUT) {
+            return own;
+        }
+        float s = Math.max(getScale(), 0.05F);
+        return net.minecraft.world.entity.EntityDimensions.scalable(Math.min(own.width(), SLIM_WIDTH / s), Math.min(own.height(), SLIM_HEIGHT / s))
+                .withEyeHeight(Math.min(own.eyeHeight(), SLIM_HEIGHT * 0.7F / s));
+    }
+
+    /** Back on the grass at a line's end: if its own box is in a block (a step up beside the trench), up onto it. */
+    void standOnGround() {
+        for (int up = 0; up < 2 && !level().noCollision(this, getBoundingBox()); up++) {
+            setPos(getX(), Math.floor(getY()) + 1.0, getZ());
+        }
+    }
+
+    /** For tests: its den. */
+    public WarthogDen denForTests() {
+        return den;
     }
 
     // --- who it is ----------------------------------------------------------------------------------------------------
@@ -627,6 +684,8 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         }
         if (level().isClientSide) {
             attention.tick(this);
+            tiltO = tilt;
+            tilt += (slope(moved) - tilt) * 0.3F;
             return;
         }
         if (home == null) {
@@ -634,7 +693,15 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
             home = near != null ? near.home : blockPosition();
             burrow = near != null ? near.burrow : null;
         }
+        if (led) {
+            return;
+        }
+        den.tick(this);
         if (!free()) {
+            // on a line or asleep inside: its clips still lead on (down into lying, up to standing)
+            if (oneShot(doing()) && playedOut()) {
+                setDoing(doingOf(clipMap.after(DOING_CLIPS[doing()])));
+            }
             return;
         }
         WarthogGoals.look(this);
@@ -653,6 +720,20 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         if (moved > 0.02 && !down() && d != CALM && d != THREAT_CHARGE && d != TUSK_GORE) {
             setDoing(CALM);
         }
+    }
+
+    /** The slope it goes along (drawing only, degrees, nose up): on a line, the rise of its last move over its run along its heading. */
+    private float slope(double moved) {
+        byte where = den();
+        if (where != WarthogDen.GOING && where != WarthogDen.BACKING) {
+            return 0.0F;
+        }
+        double yaw = Math.toRadians(yBodyRot);
+        double along = (getX() - xo) * -Math.sin(yaw) + (getZ() - zo) * Math.cos(yaw);
+        if (moved < 0.01 || Math.abs(along) < 0.01) {
+            return tilt;                                     // standing on the slope: as it was
+        }
+        return (float) Mth.clamp(Math.toDegrees(Math.atan((getY() - yo) / along)), -35.0, 35.0);
     }
 
     /** Whether it walks (drawing only): it moved within the last {@link #WALK_HOLD} ticks. */
@@ -677,10 +758,10 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         return distanceSqr < reach * reach;
     }
 
-    /** Never pushed along while down (kneeling, wallowing, lying): a family lying together stays put. */
+    /** Never pushed along while down (kneeling, wallowing, lying) or in its burrow: a family lying together stays put. */
     @Override
     public boolean isPushable() {
-        return !down() && super.isPushable();
+        return !down() && den() == WarthogDen.OUT && super.isPushable();
     }
 
     @Override
@@ -722,6 +803,7 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         if (burrow != null) {
             tag.put("Burrow", burrow.save());
         }
+        den.save(this, tag);
         tag.putLong("Wallowed", wallowedDay);
         tag.putLong("Drank", drankDay);
         if (led) {
@@ -738,6 +820,7 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         wallowedDay = tag.contains("Wallowed") ? tag.getLong("Wallowed") : -1;
         drankDay = tag.contains("Drank") ? tag.getLong("Drank") : -1;
         led = tag.getBoolean("Led");
+        den.load(this, tag);
         life.apply();
     }
 
@@ -751,6 +834,8 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         out.put("fleeing", fleeing());
         out.put("home", home == null ? "" : home.toShortString());
         out.put("burrow", burrow == null ? "" : burrow.origin().toShortString() + " " + burrow.facing().getSerializedName());
+        out.put("den", den());
+        out.put("tilt", tilt);
     }
 
     /** For game tests: ticks on its doing, what it is wary of, who it has turned on. */
@@ -871,6 +956,12 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
                 player.setAnimationSpeed(loopRate());
             }
             return state.setAndContinue(clips().anim(DOING_CLIPS[d]));
+        }
+        if (den() == WarthogDen.BACKING) {
+            // backing into its burrow: its walk played backwards at its stride's pace (Neon's back_in to come)
+            Gaits.Gait walk = gaits.of("walk");
+            player.setAnimationSpeed(-walk.rate(Gaits.perSize(Math.max(stride, 0.03), strideSize())));
+            return state.setAndContinue(walk.loop());
         }
         if (walking()) {
             // its gait by how fast it goes, each clip's pace following its stride so its hooves never slide

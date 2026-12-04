@@ -364,8 +364,10 @@ final class WarthogGoals {
     // --- the night ----------------------------------------------------------------------------------------------------
 
     /**
-     * Out of its hours (17:30 to 7:00), one on its own goes home and lies down there till morning (its burrow comes in
-     * the plan's step 2); its young lie beside it ({@link KeepToMotherGoal}).
+     * Out of its hours (17:30 to 7:00), one on its own goes home and lies down there till morning; its young lie beside it
+     * ({@link KeepToMotherGoal}). With a whole burrow (step 2, part B, {@link WarthogDen}) the leader (the sow, or a lone
+     * boar) walks to the trench's top and waits beside it while her young go in, each walking to the top and going down
+     * once the one before has had a second; then she backs in herself. Other grown ones still sleep out at the top.
      */
     static final class NightGoal extends Goal {
         private final WarthogEntity w;
@@ -378,7 +380,16 @@ final class WarthogGoals {
 
         @Override
         public boolean canUse() {
-            return w.free() && !w.outTime() && w.home != null && onItsOwn(w);
+            return w.free() && !w.outTime() && w.home != null && (onItsOwn(w) || goesIn(w));
+        }
+
+        /** A young one of a family going in: its leader waits at the top or is in. */
+        private static boolean goesIn(WarthogEntity w) {
+            if (!WarthogDen.sleepsIn(w) || !w.den.whole(w)) {
+                return false;
+            }
+            WarthogEntity lead = WarthogDen.leader(w);
+            return lead != null && (lead.den.waiting || lead.den() != WarthogDen.OUT);
         }
 
         @Override
@@ -393,6 +404,11 @@ final class WarthogGoals {
 
         @Override
         public void tick() {
+            WarthogBurrow.Site site = w.burrow();
+            if (site != null && WarthogDen.sleepsIn(w) && w.den.whole(w)) {
+                toBurrow(site);
+                return;
+            }
             if (HomeGroup.flat(w.position(), w.home) <= 2.5 || tries > 3) {
                 w.getNavigation().stop();
                 w.want(WarthogEntity.REST);
@@ -404,6 +420,40 @@ final class WarthogGoals {
             if (w.getNavigation().isDone()) {
                 tries++;
                 w.getNavigation().moveTo(w.home.getX() + 0.5, w.home.getY(), w.home.getZ() + 0.5, w.speedFor(WarthogEntity.WALK_PACE));
+            }
+        }
+
+        /** The leader to its wait beside the top; a young one to the top and in when its turn comes. */
+        private void toBurrow(WarthogBurrow.Site site) {
+            boolean lead = w.grownUp();
+            if (lead && w.den.waiting) {
+                w.getNavigation().stop();
+                if (w.standStill()) {
+                    Vec3 e = WarthogDen.entry(site);
+                    w.getLookControl().setLookAt(e.x, e.y + 0.5, e.z, 10.0F, 10.0F);
+                }
+                return;
+            }
+            Vec3 goal = lead ? WarthogDen.waitSpot(site) : WarthogDen.entry(site);
+            double off = HomeGroup.flat(goal, w.getX(), w.getZ());
+            if (off <= WarthogDen.THERE || (tries > 4 && off <= 4.0)) {
+                w.getNavigation().stop();
+                if (lead) {
+                    w.den.waiting = true;
+                    w.den.waitSince = w.tickCount;
+                } else if (WarthogDen.mayGoIn(w) && w.onFeet()) {
+                    w.den.start(w, site, WarthogDen.pigletIn(w));
+                } else {
+                    w.standStill();
+                }
+                return;
+            }
+            if (!w.onFeet()) {
+                return;
+            }
+            if (w.getNavigation().isDone()) {
+                tries++;
+                w.getNavigation().moveTo(goal.x, goal.y, goal.z, w.speedFor(WarthogEntity.WALK_PACE));
             }
         }
 

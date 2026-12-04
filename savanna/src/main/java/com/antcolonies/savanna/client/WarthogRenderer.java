@@ -28,6 +28,29 @@ public class WarthogRenderer extends BoneMeshRenderer<WarthogEntity> {
         super.draw(warthog, yaw, partialTick, poseStack, buffers, packedLight);
     }
 
+    /** In its burrow's mouth each part is lit where it is: it comes out of the dark head first (step 2, part B). */
+    @Override
+    protected boolean litPartByPart(WarthogEntity warthog) {
+        return warthog.den() != com.antcolonies.savanna.animal.WarthogDen.OUT;
+    }
+
+    /**
+     * On the burrow's slopes its body lies along the floor (its tilt, nose up, about its middle): it goes down the trench
+     * and tunnel nose down and backs down them nose up.
+     */
+    @Override
+    protected void applyRotations(WarthogEntity warthog, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick,
+            float nativeScale) {
+        super.applyRotations(warthog, poseStack, ageInTicks, rotationYaw, partialTick, nativeScale);
+        float tilt = net.minecraft.util.Mth.lerp(partialTick, warthog.tiltO, warthog.tilt);
+        if (Math.abs(tilt) > 0.01F) {
+            float middle = warthog.getBbHeight() * 0.5F;
+            poseStack.translate(0.0F, middle, 0.0F);
+            poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(tilt));
+            poseStack.translate(0.0F, -middle, 0.0F);
+        }
+    }
+
     @Override
     protected float getDeathMaxRotation(WarthogEntity warthog) {
         return 0;

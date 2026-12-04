@@ -357,6 +357,7 @@ awarthogdrinksonceaday 0.05
 awarthogfamilywatchesthenrunsfromaplayer 0.04
 awarthoggrazesonitskneesandwalkson 0.06
 awarthoghitturnsitstusksontheplayer 0.04
+awarthogsavedmidlinewakesinitsplace 0.02
 awatchedraidandaraidoutofsightbringhomethesamecatch 0.17
 awatchernearanantoutinthefieldwatchesitscolony 0.06
 aworkeratabreaksmouthisstungandonedeeperinisleft 0.05
@@ -569,6 +570,7 @@ thecommandmakesamatabelecolonyofanyrealsize 0.54
 thecrickethunkersthennipsandrunswhentouched 0.05
 thecrocodileleavestheplayersownanimalsalone 0.00
 thedeadarecarriedoutandtheparalysedcarriedin 0.12
+thefamilygoesinatduskandoutat7 0.03
 thefoundingbatchgrowsintoworkerswhoopentheentrance 0.86
 thegalleriesgrowtipbytipwiththecolony 4.08
 thehaltwaitsforaslowtailandnobodyisleftbehind 0.48

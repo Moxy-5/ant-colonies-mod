@@ -148,10 +148,49 @@ public class BoneMeshRenderer<T extends Entity & GeoAnimatable> extends GeoEntit
         return heldAt;
     }
 
+    /**
+     * Whether this animal is drawn lit part by part now (each bone by the light at its own pivot, not the whole animal by
+     * the light at its feet): a kind says so where the light changes along its body (a warthog in its burrow's mouth comes
+     * out of the dark head first, 2026-12-03). A light lookup a bone, so kinds ask only while it matters.
+     */
+    protected boolean litPartByPart(T entity) {
+        return false;
+    }
+
+    /** The bones lit part by part and the time it took (nanoseconds), logged (debug) about every 30 s while any are: measured 2026-12-03 at 130 to 290 ns a bone, about 5 microseconds a frame for a warthog in its burrow. */
+    private static long partLitBones, partLitNanos, partLitSince = System.nanoTime();
+    private static final org.joml.Vector3f PIVOT = new org.joml.Vector3f();
+
+    /** The light at a bone's pivot, in the world (the pose stack is the camera's place, not its turn). */
+    private int lightAtBone(PoseStack poseStack, GeoBone bone, int whole) {
+        long t0 = System.nanoTime();
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null) {
+            return whole;
+        }
+        poseStack.last().pose().transformPosition(bone.getPivotX() / 16.0F, bone.getPivotY() / 16.0F, bone.getPivotZ() / 16.0F, PIVOT);
+        Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level,
+                net.minecraft.core.BlockPos.containing(cam.x + PIVOT.x, cam.y + PIVOT.y, cam.z + PIVOT.z));
+        partLitBones++;
+        partLitNanos += System.nanoTime() - t0;
+        if (t0 - partLitSince > 30_000_000_000L) {
+            com.antcolonies.ColonyFrameworkMod.LOGGER.debug("[part light] {} bones lit part by part in {} s, {} ns a bone",
+                    partLitBones, (t0 - partLitSince) / 1_000_000_000L, partLitNanos / Math.max(1, partLitBones));
+            partLitBones = 0;
+            partLitNanos = 0;
+            partLitSince = t0;
+        }
+        return light;
+    }
+
     /** A bone's boxes from its ready-made faces ({@link BoneMesh}), the buried ones and those turned away from the eye left out. */
     @Override
     public void renderCubesOfBone(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight,
             int packedOverlay, int colour) {
+        if (animatable != null && !bone.isHidden() && !bone.getCubes().isEmpty() && litPartByPart(animatable)) {
+            packedLight = lightAtBone(poseStack, bone, packedLight);
+        }
         if (BoneMesh.PLAIN) {
             super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, colour);
         } else if (!bone.isHidden()) {
