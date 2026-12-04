@@ -125,7 +125,15 @@ public abstract class PreyInsect extends SmallCreature {
 
     // --- its watch ----------------------------------------------------------------------------------------------------
 
-    /** Whether this is a thing an insect minds: a player (not a spectator), the spider, or a big animal on the move. */
+    /**
+     * An animal moving slower than this is not noticed (blocks a tick: 0.2 blocks a second): standing still or creeping,
+     * it is not seen (the hunt plan's part A, docs/plans/spider-hunt.md; my pick: the spider walks at 0.31 and creeps at
+     * about 0.12). A rule of the insects', not the spider's, so any hunter that creeps later goes unnoticed the same way.
+     * Big animals were seen from 0.4 a second; now from this, as the spider (one rule). Players are seen as before.
+     */
+    static final double SEEN_MOVING = 0.2 / 20.0;
+
+    /** Whether this is a thing an insect minds: a player (not a spectator), or the spider or a big animal on the move. */
     static boolean minds(Entity e) {
         if (!e.isAlive() || e.isInvisible()) {
             return false;
@@ -133,11 +141,21 @@ public abstract class PreyInsect extends SmallCreature {
         if (e instanceof Player p) {
             return !p.isSpectator();
         }
-        if (e instanceof KingBaboonSpiderEntity) {
-            return true;
-        }
-        return e instanceof LivingEntity && !(e instanceof SmallCreature) && e.getBbWidth() >= 0.8F
-                && e.getDeltaMovement().horizontalDistanceSqr() > 0.0004;
+        boolean hunter = e instanceof KingBaboonSpiderEntity;
+        boolean big = e instanceof LivingEntity && !(e instanceof SmallCreature) && e.getBbWidth() >= 0.8F;
+        return (hunter || big) && moving(e);
+    }
+
+    /** Whether it moved faster than {@link #SEEN_MOVING} over its last tick (on its own legs or on a block move). */
+    static boolean moving(Entity e) {
+        double dx = e.getX() - e.xo, dy = e.getY() - e.yo, dz = e.getZ() - e.zo;
+        return dx * dx + dy * dy + dz * dz > SEEN_MOVING * SEEN_MOVING;
+    }
+
+    /** For tests: what it watches now (null: nothing). */
+    @Nullable
+    public Entity dangerForTests() {
+        return danger;
     }
 
     /** Its watch: the nearest thing within its reach (one already watched is held while within one and a half reaches). */

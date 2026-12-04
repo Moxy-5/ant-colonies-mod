@@ -18,6 +18,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
@@ -287,6 +288,75 @@ public class SmallCreatureTests {
             SavannaMod.LOGGER.info("[cricket] hunkered after {} ticks, ran {} ticks after the touch, {} blocks off", hunkerAt[0] - 20,
                     fledAt[0] - touchAt[0], off);
             gone(helper, p[0]);
+        });
+    }
+
+    /**
+     * The insects' creeping rule (the hunt plan's part A): out at night (22:00), a cricket feeding on its grass does not
+     * notice a spider creeping up at 0.12 blocks a second to 1.2 blocks off (inside its 2-block reach) and holding still
+     * there 2 s; once the spider walks off at 0.31 blocks a second it hunkers within a second. The spider is moved a
+     * set step a tick (its own mind off), so its speed is exact.
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aCreepingSpiderIsNotNoticedButAWalkingOneIs(GameTestHelper helper) {
+        TestClock.still(helper, 22.0);
+        field(helper, 0, 0, 24, 24);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                helper.setBlock(new BlockPos(12 + dx, FEET, 12 + dz), Blocks.SHORT_GRASS.defaultBlockState());
+            }
+        }
+        ArmoredGroundCricketEntity c = creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), 12.5, FEET, 12.5);
+        KingBaboonSpiderEntity s = creature(helper, SavannaEntities.KING_BABOON_SPIDER.get(), 12.5 - 2.4, FEET, 12.5);
+        s.led = true;
+        final double creep = 0.12 / 20.0, walk = 0.31 / 20.0;
+        int[] phase = {0}, heldFrom = {-1}, walkFrom = {-1}, hunkerAt = {-1}, noticedInCreep = {-1};
+        double[] closest = {99.0};
+        helper.onEachTick(() -> {
+            long t = helper.getTick();
+            double d = Math.hypot(s.getX() - c.getX(), s.getZ() - c.getZ());
+            boolean hunkered = c.doing() == ArmoredGroundCricketEntity.HUNKER || c.dangerForTests() == s;
+            if (phase[0] <= 1 && hunkered && noticedInCreep[0] < 0) {
+                noticedInCreep[0] = (int) t;
+            }
+            if (t < 20) {
+                return;
+            }
+            // the spider always faces the cricket; it creeps in, holds, then walks off the way it came
+            float yaw = (float) (Mth.atan2(c.getZ() - s.getZ(), c.getX() - s.getX()) * Mth.RAD_TO_DEG) - 90.0F;
+            s.setYRot(yaw);
+            s.yBodyRot = yaw;
+            s.yHeadRot = yaw;
+            double ux = (c.getX() - s.getX()) / Math.max(1e-6, d), uz = (c.getZ() - s.getZ()) / Math.max(1e-6, d);
+            if (phase[0] == 0) {
+                double step = Math.min(creep, d - 1.2);
+                s.setPos(s.getX() + ux * step, s.getY(), s.getZ() + uz * step);
+                closest[0] = Math.min(closest[0], d);
+                if (d - 1.2 <= 1e-4) {
+                    phase[0] = 1;
+                    heldFrom[0] = (int) t;
+                }
+            } else if (phase[0] == 1) {
+                if (t >= heldFrom[0] + 40) {
+                    phase[0] = 2;
+                    walkFrom[0] = (int) t;
+                }
+            } else {
+                s.setPos(s.getX() - ux * walk, s.getY(), s.getZ() - uz * walk);
+                if (hunkerAt[0] < 0 && hunkered) {
+                    hunkerAt[0] = (int) t;
+                }
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(phase[0] == 2 && walkFrom[0] >= 0, "the spider has not crept in and held yet: " + s.about());
+            helper.assertTrue(closest[0] <= 1.21, "the spider got only " + closest[0] + " blocks from the cricket");
+            helper.assertTrue(noticedInCreep[0] < 0, "the cricket noticed the creeping spider at tick " + noticedInCreep[0] + ": "
+                    + c.about());
+            helper.assertTrue(hunkerAt[0] >= 0 && hunkerAt[0] - walkFrom[0] <= 20,
+                    "the cricket did not notice the spider walking off within a second: " + c.about());
+            SavannaMod.LOGGER.info("[creep] the spider crept to {} blocks unnoticed, held 2 s; walking off it was noticed after {} ticks",
+                    String.format("%.2f", closest[0]), hunkerAt[0] - walkFrom[0]);
         });
     }
 

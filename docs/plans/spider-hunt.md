@@ -166,6 +166,9 @@ the cricket catch (a looks call) and the finished films.
   out at 19:00, home at 5:30, down by day; the search, `sense` and the turns; the creeping rule in `PreyInsect`. Tests
   (`land`): it goes out and comes home, it turns to an insect within 6 blocks, a creeping spider does not set a cricket
   off and a walking one does.
+  *Begun 2026-12-03:* the creeping rule built (`PreyInsect.minds`, `SEEN_MOVING`; the walking-and-creeping test passes);
+  the burrow's look on its page (`tools/spider_burrow_preview.py`, the textures by `tools/spider_burrow_blocks.py`), its
+  blocks next once the user has looked.
 - **B. The stalk and the cricket catch, offline:** more references; `creep`; key poses to the user; both catch clips with
   the grip solved onto the cricket; the duet table with the three size bakes; the offline checks.
 - **C. The catch in the game:** the spider's mind stalking and playing it, the carry home, the way down, eating out of

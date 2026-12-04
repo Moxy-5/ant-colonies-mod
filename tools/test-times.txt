@@ -54,6 +54,7 @@ acowwithherbullcarriesandhercalfkeepsatherside 0.01
 acrabcracksasnailandleavesitsshell 0.22
 acrabpicksatdyinghippograss 0.20
 acrabwhosefirstbitetakesthelastofthefoodisfed 0.08
+acreepingspiderisnotnoticedbutawalkingoneis 0.09
 acrewworkswhilenobodyisnearandmorecomeoutwhenaplayeris 3.16
 acrocodileafloatclimbsoveranunderwaterledge 0.22
 acrocodileclimbsouttobaskandgoesbackin 0.21
