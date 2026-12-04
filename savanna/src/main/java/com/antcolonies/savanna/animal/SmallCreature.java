@@ -522,7 +522,50 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((c, clip, tick) -> c.rider.clock(clip, tick)));
+        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((c, clip, tick) -> c.clipClock(clip, tick)));
+    }
+
+    /**
+     * Drawing only: how far into this clip it is drawn (ticks of the clip), or below 0 to let the clip play on its own:
+     * a block move's clip on the move's own time; a kind's own clips its own ({@link #ownClip}).
+     */
+    protected double clipClock(String clip, double tick) {
+        return rider.clock(clip, tick);
+    }
+
+    /** Drawing only: a clip of its kind's own that comes before everything but a film's and its death (null: none). */
+    @Nullable
+    protected RawAnimation ownClip() {
+        return null;
+    }
+
+    /**
+     * Drawing only: where its model's root is drawn (blocks; null: at its box), turned {@link #pinnedYaw}, its clip's own
+     * path drawn at the world's size whatever its own (the spider's clips in its burrow carry it themselves).
+     */
+    @Nullable
+    public Vec3 pinnedRoot() {
+        return null;
+    }
+
+    /** Drawing only: the heading its model is drawn at while {@link #pinnedRoot} pins it. */
+    public float pinnedYaw() {
+        return yBodyRot;
+    }
+
+    /**
+     * Drawing only: while pinned, its root's place and y turn now (model px and degrees in the pinned frame, from its
+     * clip's own place note), drawn as they are and never blended from the clip before, so a change of clip smears no
+     * path; null: GeckoLib's own.
+     */
+    @Nullable
+    public float[] drawnRoot(float partialTick) {
+        return null;
+    }
+
+    /** Drawing only: whether its root stays at rest whenever it is not pinned (its kind's clips never move it). */
+    public boolean rootStill() {
+        return false;
     }
 
     /** How fast its looping clips play: 0.92 to 1.08 of their speed, fixed for each one, so a crowd never breathes in step. */
@@ -545,6 +588,10 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         }
         if (isDeadOrDying()) {
             return state.setAndContinue(HELD_CLIPS.computeIfAbsent("death", c -> RawAnimation.begin().thenPlayAndHold(c)));
+        }
+        RawAnimation own = ownClip();
+        if (own != null) {
+            return state.setAndContinue(own);
         }
         BlockMoves.Play move = rider.play();
         if (move != null) {

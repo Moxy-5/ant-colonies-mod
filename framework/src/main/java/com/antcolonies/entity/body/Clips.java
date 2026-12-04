@@ -28,9 +28,11 @@ public final class Clips {
     /**
      * One clip: its length (game ticks, rounded), whether it loops (else it plays once, held on its last frame), and for
      * a turn that carries itself its heading a game tick from its "arc" note (degrees, + to the animal's left; null:
-     * none; the Motion Studio phase 3, part C step 5, {@link Turns}).
+     * none; the Motion Studio phase 3, part C step 5, {@link Turns}), and for a clip that carries its own place its
+     * root's place and y turn and its body's middle a game tick from its "place" note (model px and degrees in the clip's
+     * own frame: rx, ry, rz, yaw, bx, by, bz; null: none; the king baboon spider's burrow moves, 2026-12-04).
      */
-    public record Clip(int ticks, boolean loops, @Nullable float[] arc) {
+    public record Clip(int ticks, boolean loops, @Nullable float[] arc, @Nullable float[][] place) {
     }
 
     private static final Map<String, Clips> LOADED = new ConcurrentHashMap<>();
@@ -84,6 +86,7 @@ public final class Clips {
                     double length = -1;
                     boolean loops = false;
                     float[] arc = null;
+                    float[][] place = null;
                     json.beginObject();
                     while (json.hasNext()) {
                         String key = json.nextName();
@@ -99,6 +102,8 @@ public final class Clips {
                                     String note = json.nextString();
                                     if (note.startsWith("arc ")) {
                                         arc = arc(note, name, path);
+                                    } else if (note.startsWith("place ")) {
+                                        place = place(note, name, path);
                                     }
                                 } else {
                                     json.skipValue();
@@ -113,7 +118,7 @@ public final class Clips {
                     if (length < 0) {
                         throw new IllegalStateException("clip " + name + " in " + path + " has no animation_length");
                     }
-                    out.put(name, new Clip((int) Math.round(length * 20.0), loops, arc));
+                    out.put(name, new Clip((int) Math.round(length * 20.0), loops, arc, place));
                 }
                 json.endObject();
             }
@@ -143,6 +148,25 @@ public final class Clips {
         return yaw;
     }
 
+    /**
+     * A clip's own place a game tick from its note ("place t rx ry rz yaw bx by bz ...", a row a tick from 0, written by
+     * the clip's maker): the seven columns after the time.
+     */
+    private static float[][] place(String note, String clip, String path) {
+        String[] w = note.trim().split("\s+");
+        int rows = (w.length - 1) / 8;
+        if (rows < 1 || (w.length - 1) % 8 != 0) {
+            throw new IllegalStateException("clip " + clip + " in " + path + ": its place note is not rows of t rx ry rz yaw bx by bz");
+        }
+        float[][] out = new float[rows][7];
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < 7; j++) {
+                out[i][j] = Float.parseFloat(w[1 + i * 8 + 1 + j]);
+            }
+        }
+        return out;
+    }
+
     public boolean has(String clip) {
         return clips.containsKey(clip);
     }
@@ -158,6 +182,16 @@ public final class Clips {
     public float[] arc(String clip) {
         Clip c = clips.get(clip);
         return c == null ? null : c.arc();
+    }
+
+    /**
+     * A clip's own place a game tick (rows of its root's x, y, z and y turn, then its body's middle's x, y, z: model px
+     * and degrees in the clip's own frame; its "place" note), or null for a clip that does not carry its own place.
+     */
+    @Nullable
+    public float[][] place(String clip) {
+        Clip c = clips.get(clip);
+        return c == null ? null : c.place();
     }
 
     /** Whether the file has the clip go round and round. */

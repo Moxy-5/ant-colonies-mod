@@ -794,6 +794,9 @@ def check_clip(animal, name, flagged):
             sl = sorted(math.hypot(b[1][0] - a[1][0], b[1][2] - a[1][2]) * 80 / 20
                         for a, b in zip(track, track[1:]) if a[2][1] < 0.1 and b[2][1] < 0.1)
             foot = animal.feet[key]
+            if not sl and key in up_ok:
+                out(f'    {foot:16s} never down (up on purpose: the plan\'s feet_up_ok)')
+                continue
             if not sl:
                 out(f'    {foot:16s} never down  FLAGGED')
                 flagged.add(0.0)

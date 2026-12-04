@@ -4,6 +4,7 @@ in"). Made on Neon's leg solver (king_baboon_spider_anims.py), the burrow's own 
 
     python tools/spider_burrow_clips.py check [--why]   every clip's parts against the burrow's blocks, its feet on their holds
     python tools/spider_burrow_clips.py page     the page, references/spider_burrow_life.html
+    python tools/spider_burrow_clips.py game     the clips into the game's clip file, in the burrow's own frame
 
 The burrow is the one built in A1 (tools/spider_burrow_blocks.py, SpiderBurrowRing): the mouth's opening 8 game px across
 with its corners stepped in, the shaft 2 blocks down, the chamber a block east of the shaft's foot. Everything here is in
@@ -1303,8 +1304,121 @@ def build_all():
     return {name: short_way(c) for name, c in clips.items()}
 
 
+# --- the game's copy (2026-12-04, the hunt plan's A2 in the game) -----------------------------------------------------
+# Every burrow clip is written into the spider's own clip file in one frame, the burrow's: its root's place about the
+# hole's middle at the ground, facing west (away from the chamber, the way the spider sits). The game draws the spider
+# with its root there whatever its box does (SpiderDen), so the clips follow on from one another as on the page, with
+# no turn of the animal and no jump between them. A clip from a frame facing east (shaft_down, turn_round) has its root
+# turned half round (-180 degrees, so turn_round ends at 0 and shaft_up begins there with no spin in the blend).
+GAME_FILE = ROOT / "savanna/src/main/resources/assets/antcolonies/animations/entity/king_baboon_spider.animation.json"
+BURROW_CLIPS = ("shaft_up", "mouth_sit", "mouth_climb_out", "shaft_down", "turn_round", "shaft_back_down", "chamber_rest")
+
+
+def to_burrow(fr):
+    """(position, turn) from a clip's frame into the burrow's: a root position and its y turn written in fr, as written
+    in the burrow frame (the hole's middle at the ground, facing west)."""
+    if fr.facing == "west":
+        return (lambda p: [p[0], p[1] + fr.y, p[2] + fr.x]), 0.0
+    return (lambda p: [-p[0], p[1] + fr.y, fr.x - p[2]]), -180.0
+
+
+def key_time(t):
+    s = f"{t:.4f}".rstrip("0").rstrip(".")
+    return "0" if s in ("", "-0") else s
+
+
+def sample(frames, t):
+    """A channel's value at t (its keys straight from one to the next, as GeckoLib draws them; held past the ends)."""
+    ks = sorted(frames, key=float)
+    ts = [float(k) for k in ks]
+    if t <= ts[0]:
+        return list(frames[ks[0]])
+    for i in range(1, len(ts)):
+        if t <= ts[i]:
+            f = (t - ts[i - 1]) / max(1e-9, ts[i] - ts[i - 1])
+            a, b = frames[ks[i - 1]], frames[ks[i]]
+            return [a[j] + (b[j] - a[j]) * f for j in range(3)]
+    return list(frames[ks[-1]])
+
+
+def place_note(clip):
+    """The clip's own place a game tick, in the burrow frame (model px): "place t rx ry rz yaw bx by bz ...", the root's
+    place and its y turn (the game draws the root there itself, never blended, so a clip change smears no path), and the
+    body's middle (its pivot, where the carapace and the waist meet), where the game stands the spider's slim box so a
+    player hits what they see."""
+    bones = clip["bones"]
+    root_p, root_r = bones["root"]["position"], bones["root"]["rotation"]
+    body_p = bones["body"].get("position")
+    rows = []
+    for k in range(round(clip["animation_length"] * 20) + 1):
+        t = k / 20.0
+        rp, rr = sample(root_p, t), sample(root_r, t)
+        bp = sample(body_p, t) if body_p else [0.0, 0.0, 0.0]
+        local = [BODY_PIV[j] + bp[j] for j in range(3)]
+        p = mat_vec(euler([0.0, rr[1], 0.0]), local)
+        if abs(rr[0]) > 1e-6 or abs(rr[2]) > 1e-6:
+            raise ValueError("the root turns about x or z: the game draws only its y turn")
+        rows.append(f"{t:.2f} {rp[0]:.3f} {rp[1]:.3f} {rp[2]:.3f} {rr[1]:.3f} "
+                    f"{rp[0] + p[0]:.3f} {rp[1] + p[1]:.3f} {rp[2] + p[2]:.3f}")
+    return "place " + " ".join(rows)
+
+
+def in_burrow_frame(clip, fr):
+    """The clip with its root moved into the burrow frame, every channel's keys in time order, and its place note."""
+    move, turn = to_burrow(fr)
+    out = {"animation_length": clip["animation_length"], "loop": clip.get("loop", "hold_on_last_frame"), "bones": {}}
+    for bone, chans in clip["bones"].items():
+        for ch, frames in chans.items():
+            keys = {}
+            for k in sorted(frames, key=float):
+                v = list(frames[k])
+                if bone == "root" and ch == "position":
+                    v = move(v)
+                elif bone == "root" and ch == "rotation":
+                    v = [v[0], v[1] + turn, v[2]]
+                keys[key_time(float(k))] = [round(x, 3) for x in v]
+            out["bones"].setdefault(bone, {})[ch] = keys
+    out["timeline"] = {"0": place_note(out)}
+    return out
+
+
+def chamber_rest(idle):
+    """By day in the chamber: Neon's idle with its root at the chamber's middle facing the shaft (shaft_up's start)."""
+    clip = json.loads(json.dumps(idle))
+    clip["loop"] = True
+    root = clip["bones"].setdefault("root", {})
+    root.setdefault("position", {"0": [0.0, 0.0, 0.0]})
+    root.setdefault("rotation", {"0": [0.0, 0.0, 0.0]})
+    return in_burrow_frame(clip, Frame(CHAMBER_X, -H, "west"))
+
+
+def game_clips():
+    clips = build_all()
+    game = json.loads(GAME_FILE.read_text(encoding="utf-8"))
+    out = {name: in_burrow_frame(c, FRAMES[name]) for name, c in clips.items()}
+    out["chamber_rest"] = chamber_rest(game["animations"]["idle"])
+    return out
+
+
+def write_game():
+    """Writes the burrow clips into the spider's clip file (the other clips kept as they are)."""
+    clips = game_clips()
+    game = json.loads(GAME_FILE.read_text(encoding="utf-8"))
+    for name in BURROW_CLIPS:
+        game["animations"][name] = clips[name]
+    with open(GAME_FILE, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(game, f, indent=1)
+    for name in BURROW_CLIPS:
+        c = clips[name]
+        rows = c["timeline"]["0"].split()[1:]
+        first, last = [float(x) for x in rows[5:8]], [float(x) for x in rows[-3:]]
+        print(f"{name:16s} {c['animation_length']:7.3f} s  loop {c['loop']!s:18s} body from "
+              f"({first[0]:.1f} {first[1]:.1f} {first[2]:.1f}) to ({last[0]:.1f} {last[1]:.1f} {last[2]:.1f}) px")
+    print(f"wrote {len(BURROW_CLIPS)} clips into {GAME_FILE.relative_to(ROOT)} ({GAME_FILE.stat().st_size // 1024} KB)")
+
+
 # --- the checks ------------------------------------------------------------------------------------------------------
-LIP_EDGE = [(-HALF, 0.0, z / 2.0) for z in range(-17, 18)] + \
+LIP_EDGE =[(-HALF, 0.0, z / 2.0) for z in range(-17, 18)] + \
            [(x / 2.0, 0.0, sgn * STEPPED) for x in range(-22, -16) for sgn in (1, -1)]
 
 
@@ -1404,3 +1518,5 @@ if __name__ == "__main__":
     elif cmd == "page":
         import spider_burrow_life_page
         spider_burrow_life_page.main(build_all())
+    elif cmd == "game":
+        write_game()
