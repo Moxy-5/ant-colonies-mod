@@ -112,8 +112,9 @@ the ants or termites (their scale is strict); it hunts the three insects only.
    at its mouth by night (`burrow_crouch`); an insect walking within its reach is taken with the grounded lunge
    (`bite_lunge`) and carried down; the spider eats about one insect a night. The shield bug's stink makes it let go now and
    then. The spider's home in step 1 becomes its burrow.
-   **Planned in full 2026-12-03: `docs/plans/spider-hunt.md`** (the cricket its everyday catch, the shield bug caught and
-   spat out, the sun beetle not its prey; the spider up at 18:00; the digging left for later).
+   **Planned in full 2026-12-03: `docs/plans/spider-hunt.md`** (rewritten the same day: it goes out at night and stalks
+   all three insects, the cricket grazing, the shield bug and sun beetle asleep under their plants; the shield bug spat
+   out; the spider up at 18:00; the digging left for later).
 3. **In the world:** the insects spawning by themselves (the spawning check list: their group or groups, caps, the
    quiet-savanna gate, the world's own checks in a test), the spiders' burrows laid with new land.
 4. **Later (not planned):** the spider wasp hunting the spider (on the master list), the mantis and the other hunters of
