@@ -5,7 +5,9 @@ whole animation around them").
     python tools/fang_compare.py            writes references/fang_compare_viewer.html
 
 Two spiders side by side from the game's own model, texture and clips (fangs tucked, the threat display, the threat
-bite), drawn at their game size; the right one's fang bones scaled by a slider (2 at first). A cricket at the game's
+bite), drawn at their game size. The game's fangs are 1.6 times Neon's since the user's pick (FANG_SCALE in
+king_baboon_spider_models.py): the left one's fang bones are drawn at 1/1.6 (Neon's), the right one's by a slider (1.6
+at first, the game's). A cricket at the game's
 size stands where the bite's fangs come down. Cameras: close, from where a standing player sees it, crouched beside it.
 Nothing here changes the model: the scale is the page's only.
 """
