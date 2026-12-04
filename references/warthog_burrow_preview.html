@@ -145,7 +145,7 @@ button.row[aria-pressed=true]{background:var(--earth);color:var(--onearth);borde
   <li><button class="row" data-s="flight" aria-pressed="false"><b class="t">Any time</b><span><strong>The flight</strong>In danger the family runs for home, tails up. The piglets dive straight in; the sow spins round at the top and reverses in at a trot, down to the doorway, facing out.</span></button></li>
   <li><button class="row" data-s="breakin" aria-pressed="false"><b class="t">Dawn</b><span><strong>You break in</strong>Dig down into the chamber and daylight pours in on the sleeping family for a moment. Then they wake and run out of the mouth, not your hole. A broken roof can't be mended, so they'll dig a new burrow.</span></button></li>
   <li><button class="row" data-s="trench" aria-pressed="false"><b class="t">Lost</b><span><strong>Digging the trench</strong>With no burrow left, the sow cuts a new trench bite by bite over three afternoons; each bite's earth is kicked out in plumes that land and build the bank. Here they pass in about 25 seconds.</span></button></li>
-  <li><button class="row" data-s="tunnel" aria-pressed="false"><b class="t">Then</b><span><strong>Digging the tunnel</strong>Inside she's out of sight: you hear her and dust drifts out, but nothing lands. Then she backs out with crumbs pouring off her and her snout caked in earth, and kicks a block's worth onto the bank. Three trips, then two afternoons later.</span></button></li>
+  <li><button class="row" data-s="tunnel" aria-pressed="false"><b class="t">Then</b><span><strong>Digging the tunnel</strong>Inside she's out of sight: you hear her and dust drifts out, but nothing lands. Then she backs out with crumbs pouring off her and her snout caked in earth, and kicks a block's worth onto the bank. Three trips, then two afternoons later: the chamber she digs from inside, and its earth stays down there.</span></button></li>
  </ol>
 </div></section>
 
@@ -158,12 +158,12 @@ button.row[aria-pressed=true]{background:var(--earth);color:var(--onearth);borde
 <section class="band" style="padding-top:0"><div class="wrap plate">
  <div>
   <h2>To scale, block by block</h2>
-  <p>One fixed shape for every burrow, turned to one of four facings, so Neon's clips can be made to fit it exactly. About 7 by 15 blocks with its bank of earth.</p>
+  <p>One fixed shape for every burrow, turned to one of four facings, so Neon's clips can be made to fit it exactly. About 5 by 13 blocks with its bank of earth.</p>
   <p>Trench, mouth and tunnel are one block wide, snug round a warthog. The trench floor is half-block soil ramps, two blocks down over four, then one level block. The floor slopes on at the same angle through the mouth, under a half-block lip of turf, and two more blocks down the tunnel to a chamber 3 wide, 3 long and 2 tall, with 2 blocks of earth over it, set off to one side so the piglets lie out of the tunnel's line.</p>
-  <p>All of it, about 33 blocks of earth, ends up on the bank: 6 from the trench, 8½ from the tunnel, 18 from the chamber.</p>
+  <p>The bank holds only the earth you see dug, about 14½ blocks: 6 from the trench, 8½ from the tunnel. The chamber's earth is never brought out (it's Minecraft), so nothing piles up round the mouth.</p>
   <ul class="key">
    <li><b style="background:#bfb755"></b>Savanna grass</li>
-   <li><b style="background:linear-gradient(90deg,#b89470,#8a6142,#6c4b33)"></b>The bank of dug earth: thin at its edges, a block high beside the trench</li>
+   <li><b style="background:linear-gradient(90deg,#b89470,#8a6142,#6c4b33)"></b>The bank of dug earth: thin at its edges, a block high beside the trench's deep end</li>
    <li><b style="background:linear-gradient(90deg,#c19a70,#7a5538)"></b>Trodden half-block ramps, lighter where higher</li>
    <li><b style="background:linear-gradient(90deg,rgba(12,8,6,.25),#0c0806)"></b>Tunnel and chamber: dashed in the plan (under the turf), fading to black in the section</li>
    <li><b style="background:#7a4630"></b>Soil lining, where the burrow would meet stone</li>
@@ -218,15 +218,13 @@ const PIECES=[];
  .forEach(([z,lv])=>lv.forEach(([y,kind,vol])=>PIECES.push({x:0,y,z,kind,vol,key:K(0,y,z)})));
 for(let z=9;z<=11;z++)for(const y of [-3,-4])for(let x=0;x<=2;x++)PIECES.push({x,y,z,kind:'air',vol:1,key:K(x,y,z)});
 const BURSET=new Set(PIECES.map(p=>p.key));
-const KICKS=PIECES.map(p=>Math.round(p.vol*4));// a kick is a quarter block, 2 of the dug-earth block's 8 layers
+const KICKS=PIECES.map(p=>p.z<9?Math.round(p.vol*4):0);// a kick is a quarter block, 2 of the dug-earth block's 8 layers; the chamber's earth is never brought out (the user's call: the bank holds only what you see dug)
 const PER_SIDE=24+KICKS.reduce((a,b)=>a+b,0);// layers each side of the bank holds: half the trench's 48 and half the tunnel's kicks (2 layers each)
-// the bank's final heights in layers (fresh): the left side drawn and mirrored to the right; the middle column (x 0, behind the mouth) is shared
+// the bank's final heights in layers (fresh): the left side drawn and mirrored to the right; nothing behind the mouth
 const CAPS=(()=>{const L={},put=(x,z,v)=>{L[x+','+z]=v};
- for(let z=-1;z<=5;z++){put(-1,z,8);put(-2,z,4)}
- put(-1,-2,6);put(-2,-2,2);put(-1,-3,2);
- put(0,6,6);put(-1,6,6);put(-2,6,4);put(0,7,4);put(-1,7,4);put(-2,7,2);put(0,8,2);put(-1,8,2);
- let left=PER_SIDE-Object.keys(L).reduce((a,k)=>a+(k.startsWith('0,')?L[k]/2:L[k]),0);
- for(const [x,z] of [[-3,0],[-3,2],[-3,4],[-3,-1],[-3,3],[-3,1],[-3,5],[-2,-3],[-1,-4],[-3,6],[-2,8]]){if(left<=0)break;put(x,z,2);left-=2}
+ [[-1,4],[0,6],[1,8],[2,8],[3,8],[4,8],[5,6]].forEach(([z,v])=>put(-1,z,v));// a block high where the trench is deepest, lower at its ends
+ let left=PER_SIDE-Object.values(L).reduce((a,b)=>a+b,0);
+ for(const [x,z] of [[-2,3],[-2,2],[-2,4],[-2,1],[-2,0],[-2,5],[-1,-2]]){if(left<=0)break;put(x,z,2);left-=2}
  const C={};for(const k in L){const [x,z]=k.split(',').map(Number);C[k]=L[k];C[(-x)+','+z]=L[k]}return C})();
 console.assert(Object.values(CAPS).reduce((a,b)=>a+b,0)===2*PER_SIDE,'the bank holds all the earth');
 const HK=Object.keys(CAPS),sideOf=k=>{const x=+k.split(',')[0];return x<0?0:x>0?1:2};// 2: the shared middle

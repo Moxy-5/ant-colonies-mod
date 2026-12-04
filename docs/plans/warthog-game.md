@@ -186,9 +186,11 @@ behind it) is gone: the burrow is dug for real.
   tunnel's right (my pick), so the piglets lie out of the tunnel's line. One block wide fits the drawn bodies (the boar
   about 1.0 block wide with warts and tusks, the sow 0.8, a piglet 0.5) and looks right: backed in, her tusked face
   fills the hole as a real warthog's does, where a 2-wide hole read as a mineshaft.
-- **The bank:** all the earth, about 33 blocks (6 from the trench, 8 1/2 from the tunnel, 18 from the chamber), lies
-  in two arms along the trench, a block high beside it and thinning outward, closing behind the mouth in a horseshoe.
-  The bank is what you spot first across the grass. Footprint about 7 by 15 blocks. No grass grows on the ramps or the
+- **The bank** (the user, 2026-12-03: "lets just keep the dirt to whats digged I dont mind there being a smaller
+  pile"): only the earth you see dug, about 14 1/2 blocks (6 from the trench, 8 1/2 from the tunnel). The chamber's
+  18 blocks are never brought out (it's Minecraft), so nothing piles up round the mouth. It lies in two arms along the
+  trench, a block high beside its deep end, lower at its ends, a thin rim outside, nothing behind the mouth. The bank
+  is what you spot first across the grass. Footprint about 5 by 13 blocks. No grass grows on the ramps or the
   bank (Minecraft would float its tufts there), and the way in is trodden bare.
 - **The dug earth ages** (the user, 2026-12-03, "it's Minecraft": the fresh look all the time). It loses a layer at a
   time, the same everywhere, so the thin rim goes back into the ground first and the bank shrinks in toward the trench.
@@ -231,7 +233,9 @@ behind it) is gone: the burrow is dug for real.
     she is out of sight: you hear her and dust drifts out of the hole, but nothing lands. Then she backs out with
     crumbs pouring off her, her snout and front legs caked in earth, and kicks that piece's earth onto the bank, plume
     by plume, a quarter block a kick. At the end of an afternoon she shakes the earth off. About ten trips an
-    afternoon, so the tunnel and chamber take about three afternoons (my pick).
+    afternoon for the tunnel's 11 pieces. The chamber she digs from inside over the next two afternoons, heard and
+    with dust drifting out, and makes no trips: its earth stays down there (the user, 2026-12-03). The tunnel and
+    chamber take about three afternoons (my pick).
   - If she is scared off mid-dig, what is dug stays as blocks and she goes on the next afternoon from the first piece
     not yet dug. A piece a player fills in is dug again. No warthog carries earth: it is kicked out, never placed by
     hand.
@@ -274,8 +278,9 @@ behind it) is gone: the burrow is dug for real.
   where you stand and gives it to the nearest family without one.
 - **The bank's block** (`spoil`): one block of loose, freshly turned earth with 8 layers as snow has (2 px each), always
   with the fresh texture (clods and pebbles). New land's banks use it, and digging adds 2 layers a plume, so the bank
-  rises a little where the earth lands, never a block at once. The earth balances exactly: every layer dug lands on the
-  bank (about 33 blocks, 130 layers a side), and the bank ends in the fixed shape. The next layer goes to the spot
+  rises a little where the earth lands, never a block at once. Every layer dug from the trench and the tunnel lands on the
+  bank (about 14 1/2 blocks, 58 layers a side; the chamber's earth is not brought out), and the bank ends in the fixed
+  shape. The next layer goes to the spot
   furthest below its final height, then the one nearest the dig. **Ageing:** random ticks with a chance set so a layer
   goes about every 11 Minecraft days on every block alike (my pick), so the thin rim goes first. The grass under it
   stays and grows its tufts again when the last layer goes. Like Minecraft's own crops, it ages only near a player.
@@ -327,8 +332,8 @@ behind it) is gone: the burrow is dug for real.
   a second (a sprinting player 5.6): a player can chase a family to its hole but rarely catches one.
 - **Seen by day only:** out 7:00 to 17:30, a little under half the day. At night every warthog near a player sleeps in its
   chamber as an ordinary animal, costing what sleeping in the open costs today.
-- **Digging:** about 33 blocks of earth over about four afternoons for a lost burrow; the bank's 260 layers go back into
-  the ground in about 90 days, so an old bank and a new one rarely stand side by side.
+- **Digging:** about 33 blocks dug over about six afternoons for a lost burrow, 14 1/2 of them on the bank; the bank's
+  116 layers go back into the ground in about 90 days, so an old bank and a new one rarely stand side by side.
 - **Old aardvark holes in dead mounds** (built with the mounds, `NewLandMounds.burrow`): about one dead mound in 60 has
   one, so they cannot house the families; they stay as they are (a later idea below).
 
