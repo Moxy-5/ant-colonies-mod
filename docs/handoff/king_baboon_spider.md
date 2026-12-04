@@ -41,7 +41,7 @@
 
 ## Special Bones (for Java / Renderer)
 - **Head look / forebody:** `body` (carapace + eye turret; spiders have fused cephalothorax — keep yaw subtle or whole-body turn)
-- **Retractable switchblade fangs:** `fang_left`, `fang_right` (children of `chelicera_left`, `chelicera_right`). Sculpted as **Variant A · Macro Razor Scythes** (10-segment curved obsidian scythes + crimson articular membrane + 5-tooth ventral cheliceral furrow + fiery oral scopula cushions). `100%` invisible/tucked in `idle`/`walk`/`walk_fast`/`burrow_crouch`/`dig_bulldoze` and swing out automatically during `threat_*` and `bite_lunge`. **Changed in the game (2026-12-03, the user's pick):** the fangs are 1.6 times the v12 size, length and thickness about the hinge (`FANG_SCALE` in `tools/king_baboon_spider_models.py`), so they show in the game; Neon's clips unchanged.
+- **Retractable switchblade fangs:** `fang_left`, `fang_right` (children of `chelicera_left`, `chelicera_right`). Sculpted as **Variant A · Macro Razor Scythes** (10-segment curved obsidian scythes + crimson articular membrane + 5-tooth ventral cheliceral furrow + fiery oral scopula cushions). `100%` invisible/tucked in `idle`/`walk`/`walk_fast`/`burrow_crouch`/`dig_bulldoze` and swing out automatically during `threat_*` and `bite_lunge`. **Changed in the game (2026-12-03, the user's pick):** the fangs are 1.5 times the v12 size, length and thickness about the hinge (`FANG_SCALE` in `tools/king_baboon_spider_models.py`), so they show in the game; Neon's clips unchanged.
 - **Stridulation & sensory bones:** `pedipalp_l1`, `pedipalp_l2`, `pedipalp_r1`, `pedipalp_r2`, `leg_l1_*`, `leg_r1_*`
 - **Silk / rear:** `spinneret_left`, `spinneret_right` (children of `abdomen`)
 

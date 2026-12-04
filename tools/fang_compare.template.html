@@ -43,8 +43,8 @@ input[type=range]{width:min(260px,60vw);accent-color:var(--accent);height:44px}
 </head>
 <body>
 <header>
-  <h1>King baboon fangs: Neon's and 1.6 times</h1>
-  <p>The game's own spider, texture and clips, at its game size. The left one has Neon's first fangs; the right one has the game's fangs now, 1.6 times as big (try other sizes with the slider). In the bite, a cricket stands where the fangs come down. Drag to turn, scroll or pinch to zoom.</p>
+  <h1>King baboon fangs: Neon's and 1.5 times</h1>
+  <p>The game's own spider, texture and clips, at its game size. The left one has Neon's first fangs; the right one has the game's fangs now, 1.5 times as big (try other sizes with the slider). In the bite, a cricket stands where the fangs come down. Drag to turn, scroll or pinch to zoom.</p>
 </header>
 <div id="wrap"><canvas id="c" aria-label="Two king baboon spiders side by side"></canvas><div id="labels"></div></div>
 <div class="row" id="poses"><span>Pose</span></div>
@@ -58,7 +58,7 @@ input[type=range]{width:min(260px,60vw);accent-color:var(--accent);height:44px}
 <script>
 {
 const DATA = /*DATA*/null;
-const settings = Viewer.settingsFromHash({pose: 'threat', cam: 'front', size: 1.6, slow: 0, t: -1});   // t: a frozen moment (for pictures)
+const settings = Viewer.settingsFromHash({pose: 'threat', cam: 'front', size: 1.5, slow: 0, t: -1});   // t: a frozen moment (for pictures)
 const wrap = document.getElementById('wrap');
 const st = Viewer.stage({canvas: document.getElementById('c'), wrap, labels: document.getElementById('labels'), sky: '#cfdde3', fog: [12, 40], shadow: 3});
 const deg = v => v * Math.PI / 180;
@@ -84,10 +84,10 @@ function make(kind, x) {
 const left = make('spider', 0.45), right = make('spider', -0.45);
 const crickets = [make('cricket', 0.45), make('cricket', -0.45)];
 crickets.forEach(c => c.rotation.y = deg(90));
-// the game's model has the 1.6 times fangs (FANG_SCALE in tools/king_baboon_spider_models.py): Neon's are 1/1.6 of them
-const BASE = 1.6;
+// the game's model has the 1.5 times fangs (FANG_SCALE in tools/king_baboon_spider_models.py): Neon's are 1/1.5 of them
+const BASE = 1.5;
 st.tag("Neon's fangs", left, () => 0.42);
-st.tag('Now: ×1.6', right, () => 0.42);
+st.tag('Now: ×1.5', right, () => 0.42);
 
 const S = left.userData.clips;
 const fangs = m => ['fang_left', 'fang_right'].map(n => m.userData.groups[n]);
@@ -113,9 +113,9 @@ const POSES = {tucked: 'Fangs tucked', threat: 'Threat display', bite: 'The bite
 const CAMS = {
   front: {label: 'Both, front', pos: [0, 0.22, -1.75], at: [0, 0.12, 0], fov: 35},
   today: {label: "Close: Neon's", pos: [0.72, 0.17, -0.95], at: [0.45, 0.09, -0.1], fov: 35},
-  bigger: {label: 'Close: ×1.6', pos: [-0.72, 0.17, -0.95], at: [-0.45, 0.09, -0.1], fov: 35},
+  bigger: {label: 'Close: ×1.5', pos: [-0.72, 0.17, -0.95], at: [-0.45, 0.09, -0.1], fov: 35},
   sideToday: {label: "Side: Neon's", pos: [1.5, 0.14, -0.2], at: [0.45, 0.1, -0.2], fov: 35, only: 'today'},
-  sideBigger: {label: 'Side: ×1.6', pos: [-1.5, 0.14, -0.2], at: [-0.45, 0.1, -0.2], fov: 35, only: 'bigger'},
+  sideBigger: {label: 'Side: ×1.5', pos: [-1.5, 0.14, -0.2], at: [-0.45, 0.1, -0.2], fov: 35, only: 'bigger'},
   crouch: {label: 'Crouched beside it', pos: [-0.5, 1.27, -1.5], at: [0, 0.1, 0], fov: 70},
   stand: {label: 'Where you stand', pos: [0, 1.62, -2.5], at: [0, 0.1, 0], fov: 70},
 };
@@ -178,7 +178,7 @@ st.onFrame.push(dt => {
 
 document.getElementById('notes').innerHTML = [
   ['0.86 px', "Neon's fang, in Minecraft pixels: smaller than one pixel of a block, so from a few blocks away it is gone."],
-  ['×1.6', 'About 1.4 Minecraft pixels, your pick: the game has these now. A dark hook up close and crouched; from where you stand the bite is still read by the body and legs.'],
+  ['×1.5', 'About 1.3 Minecraft pixels, your pick: the game has these now. A dark hook up close and crouched; from where you stand the bite is still read by the body and legs.'],
   ['Tucked', 'Check "Fangs tucked" too: bigger fangs fold back under the head at rest, and must not poke through it.'],
 ].map(([a, b]) => '<div><b>' + a + '</b><p>' + b + '</p></div>').join('');
 
