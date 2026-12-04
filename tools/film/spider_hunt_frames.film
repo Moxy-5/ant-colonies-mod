@@ -4,9 +4,10 @@
 # chamber ("film-spider"), and an armored ground cricket ("film-cricket") grazing two tufts of short grass 5 blocks
 # north-west of the hole (only two, so no grass hides the two in the pictures). At 19:00 the spider climbs out hungry,
 # feels the cricket, walks in and creeps the last 2.5 blocks; it takes it in the catch (the duet), carries it home in its
-# fangs and goes down with it. Five cameras on the spider at once: from the four sides (the catch's heading is the
+# fangs, goes down with it and eats it in its chamber. Five cameras on the spider at once: from the four sides (the catch's heading is the
 # cricket's, so one always sees its front) and three quarters from above. Recorded (record on 1 all) for the replay tools.
-#   the creep (a picture every 10 ticks), the catch (every 2 ticks), the carry (every 8) and the way down (every 4)
+#   the creep (a picture every 10 ticks), the catch (every 2 ticks), the carry (every 8), the way down with it (every 8,
+#   the shaft cut open from the south) and its eating in the chamber (every 4)
 #   ./gradlew runFilm -PfilmScene=tools/film/spider_hunt_frames.film   pictures in run-film/screenshots/spider_hunt_frames/
 scene spider_hunt_frames
 cmd gamerule doDaylightCycle false
@@ -52,9 +53,19 @@ cmd tick unfreeze
 until carrying=true,name=film-spider 200 freeze
 burst carry 24 8
 cmd tick unfreeze
-# --- down the shaft with it
-until den=shaft_down,name=film-spider 1200 freeze
-burst down 24 4
+# --- down the shaft with it (carry_down), the earth beside the shaft and chamber dug away on the south (the burrow's own
+# blocks kept: its walls drawn from inside only, so the cameras see in), every 8 ticks the whole 15 s
+until den=carry_down,name=film-spider 1200 freeze
+cmd fill 43 -61 -5 50 -56 -1 minecraft:air
+cam off
+cam south 0 0.4 1.6
+cam southwest -1.3 0.9 1.3
+cam southeast 1.3 0.3 1.3
+burst down 38 8
+cmd tick unfreeze
+# --- eating it on the chamber's floor (chamber_eat, its 2.4 s loop twice)
+until den=chamber_eat,name=film-spider 200 freeze
+burst eat 24 4
 cmd tick unfreeze
 cam off
 aim off

@@ -102,11 +102,11 @@ def solid(x, y, z):
     return True
 
 
-def depth_in(p):
-    """How deep a point is in the ground (0 if in the air): the shortest way out along the six axes, to 4 px."""
+def depth_in(p, cap=4.0):
+    """How deep a point is in the ground (0 if in the air): the shortest way out along the six axes, to cap px."""
     if not solid(*p):
         return 0.0
-    best = 4.0
+    best = cap
     for ax in range(3):
         for sgn in (1.0, -1.0):
             d = 0.2
@@ -222,12 +222,13 @@ class Track:
     """The line the waist rides: the surfaces' offset by the body's height (higher by the lip), the inside corner
     rounded, the lip gone round in an arc; sigma its length. Each point remembers the surface s it stands over."""
 
-    def __init__(self, prof, s0, s1, lip_lift=2.4, ds=0.2):
+    def __init__(self, prof, s0, s1, lip_lift=2.4, ds=0.2, height=HEIGHT, rounded=3.0):
         self.prof = prof
+        self.height = height                     # the waist's height off the surfaces (higher carrying prey)
         lip_s = [cs for k, cs in enumerate(prof.corner_s) if not prof.inside[k]][0]
 
         def h(s):
-            return HEIGHT + lip_lift * max(0.0, 1.0 - abs(s - lip_s) / 14.0) ** 2
+            return height + lip_lift * max(0.0, 1.0 - abs(s - lip_s) / 14.0) ** 2
 
         raw = []
         prev_n = None
@@ -253,7 +254,7 @@ class Track:
             prev_n = n
         # the inside corner: drop the points nearer the other surface than the height, then round the corner off
         pts = [p for p in raw if prof.distance(p[:2]) >= h(p[2]) * 0.985]
-        r = int(round(3.0 / ds))                 # rounded over about 3 px either side (straight pieces stay straight)
+        r = int(round(rounded / ds))             # rounded over about 3 px either side (straight pieces stay straight)
         for _ in range(3):
             n = len(pts)
             pts = [tuple(sum(pts[min(n - 1, max(0, i + k))][j] for k in range(-r, r + 1)) / (2 * r + 1) for j in range(3))
@@ -325,7 +326,7 @@ def ideal_s(prof, track, key, sigma, tube=False):
     (qy, qz), pitch, _, _ = body_on(track, sigma)
     ahead = leg_ahead(key) + (TUBE_REACH[key[1]] if tube else 0.0)
     m = euler([pitch, 0.0, 0.0])
-    v = mat_vec(m, [0.0, -HEIGHT, -ahead])
+    v = mat_vec(m, [0.0, -track.height, -ahead])
     return prof.nearest((qy + v[1], qz + v[2]))
 
 
@@ -477,7 +478,7 @@ def leg_depth(move, key, t, target, normal, a3):
 REACH_SLACK = 1.0                        # a planted foot may fall this short of its hold (model px) without a fault
 
 
-def plan_legs(move, t0, t1, starts=None, spread=None, fixed_end=None):
+def plan_legs(move, t0, t1, starts=None, spread=None, fixed_end=None, stride=STRIDE):
     """Each leg's steps while the waist goes from move.sigma(t0) to move.sigma(t1): the walk's alternating fours,
     stepped by the way the body has come (slow going makes slow steps), each foot put where the body will be half a
     step on, kept off the corners and drawn in to the room there; every foot down again by t1. Each hold is tried with
@@ -527,11 +528,12 @@ def plan_legs(move, t0, t1, starts=None, spread=None, fixed_end=None):
         return worst
 
     def clear_until(key, hold, ta, tb):
-        """The last moment the leg on this hold is still clear (tb if it stays clear all through)."""
+        """The last moment the leg on this hold is still clear of the earth and can still reach it (tb if all through)."""
         tgt, n, _ = foot_target(prof, hold[0], hold[1])
         last = ta
         for t in stance_times(ta, tb):
-            if leg_depth(move, key, t, tgt, n, 0.0) > 0.0:
+            d, miss = leg_fit(move, key, t, tgt, n, 0.0)
+            if d > 0.0 or miss > REACH_SLACK:
                 return last
             last = t
         return tb
@@ -554,7 +556,7 @@ def plan_legs(move, t0, t1, starts=None, spread=None, fixed_end=None):
 
     plans = {}
     dist = sig1 - sig0
-    n = max(1, int(math.ceil(dist / STRIDE - 0.25))) if dist > 1.0 else 0
+    n = max(1, int(math.ceil(dist / stride - 0.25))) if dist > 1.0 else 0
     dd = dist / n if n else 0.0
     for key in LEGS:
         off = 0.08 + 0.8 * sa.TETRA_PHASE[key]
@@ -568,7 +570,8 @@ def plan_legs(move, t0, t1, starts=None, spread=None, fixed_end=None):
             aims.append(sig1 if i == n - 1 else min(sig1, sig0 + d_lift + 0.88 * dd))
         holds = [starts[key] if starts else hold_at(key, sig0)]
         if starts and swings:
-            # a foot carried over from the clip before: it steps off before its leg would go into the earth
+            # a foot carried over from the clip before: it steps off before its leg would go into the earth or could
+            # no longer reach it
             ok = clear_until(key, holds[0], t0, swings[0][0])
             if ok < swings[0][0]:
                 dt = swings[0][0] - max(t0 + 0.02, ok - 0.04)
@@ -624,6 +627,7 @@ class Move:
         self.prof, self.track, self.keys = prof, track, keys
         self.legs = {}
         self.q0 = track.at(keys[0][1])[:2]
+        self.pitch_add = self.bend_add = 0.0     # the body's own set on the track (degrees): carrying, front up
 
     def sigma(self, t):
         return spline(t, self.keys)
@@ -631,9 +635,12 @@ class Move:
 
 def body_pose(move, t):
     """The pose's root, body and abdomen at t (the legs left at rest): the root carried along with the waist, the body
-    pitched and the abdomen bent to the track, a little sway while going."""
+    pitched and the abdomen bent to the track (and by the move's own set: carrying, its front up), a little sway while
+    going."""
     sg = move.sigma(t)
     (qy, qz), pitch, bend, _ = body_on(move.track, sg)
+    pitch += move.pitch_add
+    bend += move.bend_add
     p = sa._empty_pose()
     p["root"]["position"] = [0.0, qy - move.q0[0], qz - move.q0[1]]
     m = euler([pitch, 0.0, 0.0])
@@ -1161,6 +1168,127 @@ def make_shaft_down():
     return build_clip(L, lambda t: pose_on(mv, t), int(round(L * KEYS)), loop="hold")
 
 
+# --- down with its prey, and eating it (2026-12-04, the hunt plan's C2) ------------------------------------------------
+# Home with a cricket in its jaws it goes down head first as in shaft_down, its body set as the carry holds it
+# (tools/spider_cricket_duet.py, the approved carry: the waist higher off the ground, the front pitched up, the abdomen
+# bent, the jaws and palps closed round the cricket), so the cricket under its jaws keeps clear of the walls; on the
+# chamber's floor it eats it (chamber_eat, a loop: its jaws working one then the other, its palps turning the prey).
+# Tarantulas carry prey home in their jaws and eat in their burrow. my picks.
+CARRY_PACE = 12.0               # down the tube at its carry's walking pace (spider_cricket_duet.CARRY_SPEED; walk 14)
+CARRY_PALP = (8.0, -28.0, -12.0)   # the palps holding the prey under the jaws (carry_hold_pose's, still)
+CARRY_STRIDE = 8.0              # its steps carrying (model px of the body's way a step): its body higher, its legs reach
+                                # less far fore and aft (at the walk's 11 its back feet fell 3.5 px short setting off)
+EAT_LEN = 2.4                   # the eating loop (s)
+CARRY_SIZES = (0.75, 1.0, 1.1)  # the spider's sizes the carried cricket is checked at (male 0.75 to 0.9, female 0.9 to
+CRICKET_SIZES = (0.9, 1.1)      # 1.1) and the cricket's
+PREY_THIN = ("antenna", "tibia", "tarsus")   # the carried prey's thin parts: its feelers and lower legs hang limp and
+PREY_BRUSH = 4.5                # drag on the earth going round the corner onto the floor, as a dead insect's do, this deep
+                                # at most (model px, about 1.5 world px at the biggest spider and cricket; measured 3.9);
+                                # its body, head, abdomen, thighs and jaws stay clear (HAIR_DEPTH, a hair). Two tries to
+                                # keep every part clear failed (the corner rounded wider, the waist lifted: the abdomen
+                                # into the rim instead), the dangling legs being longer than the gap under the body.
+_CARRY = []
+
+
+def carry_shape():
+    """The carry's hold, read from the duet tool: (its waist's height off the ground, the body's pitch, the abdomen's
+    bend, the jaws' and fangs' turns)."""
+    if not _CARRY:
+        import spider_cricket_duet as cd
+        base = cd._carry_base()
+        waist = MODEL.world("body", tuple(PEDICEL), lab_pose(cd.carry_hold_pose(0.0)))[1]
+        jaws = {b: list(base[b]["rotation"]) for b in ("chelicera_left", "chelicera_right", "fang_left", "fang_right")}
+        _CARRY.append((waist, base["body"]["rotation"][0], base["abdomen"]["rotation"][0], jaws))
+    return _CARRY[0]
+
+
+_CARRY_MOVE = []
+
+
+def _carry_down_move():
+    """shaft_down's way on a track at the carry's waist height, the body set as the carry holds it, at the carry's pace."""
+    if _CARRY_MOVE:
+        return _CARRY_MOVE[0]
+    waist, pitch, bend, _ = carry_shape()
+    track = Track(DOWN, -40.0, H + 90.0, height=waist)
+    start = track.find(lambda y, z: z <= PEDICEL[2])
+    end = track.find(lambda y, z: y < -H + waist + 0.01 and z <= PEDICEL[2] - (CHAMBER_X - RIM_X))
+    to_lip = track.find(lambda y, z: z <= DOWN.pts[1][1] + 3.0) - start
+    to_floor = track.find(lambda y, z: y < -H + waist + 0.6) - start
+    keys = timed(start, (
+        (2.5, 6.0),                                    # off
+        (to_lip - 4.5, CARRY_PACE),                    # up to the rim
+        (11.0, 7.5),                                   # the head and legs I in, tipping over the lip
+        (to_floor - to_lip - 6.0 - 9.0, CARRY_PACE),   # down the far wall head first
+        (15.0, 8.5),                                   # onto the floor
+        (end - start - to_floor - 9.0 - 3.0, CARRY_PACE),   # along it into the chamber
+        (3.0, 6.0),                                    # and stops
+    ))
+    mv = Move(DOWN, track, keys)
+    mv.pitch_add, mv.bend_add = pitch, bend
+    L = keys[-1][0]
+    mv.legs = plan_legs(mv, 0.0, L, starts=_carry_starts(mv), stride=CARRY_STRIDE)
+    _CARRY_MOVE.append((mv, L))
+    return mv, L
+
+
+def _carry_starts(mv):
+    """Its feet where the carry's standing pose has them (carry_hold, the clip it goes down from), as holds on the
+    ground: the game's blend into carry_down moves no foot (its first steps leave them as they can)."""
+    import spider_cricket_duet as cd
+    hold = cd.carry_hold_pose(0.0)
+    root = body_pose(mv, 0.0)[0]["root"]["position"]
+    out = {}
+    for key in LEGS:
+        f = foot_tip(hold, key)
+        z = root[2] + f[2]
+        best = None
+        for i in range(-1200, 1):
+            sg = i * 0.05
+            (y, zz), _ = DOWN.surf(sg)
+            if abs(y) > 0.01:
+                continue
+            if best is None or abs(zz - z) < best[0]:
+                best = (abs(zz - z), sg)
+        out[key] = (best[1], root[0] + f[0])
+    return out
+
+
+def _carry_jaws(chew=0.0):
+    """A pose_on touch: the jaws, fangs and palps as the carry holds them (chew: the jaws worked, -1 to 1)."""
+    _, _, _, jaws = carry_shape()
+
+    def extra(p, t, palps):
+        for b, r in jaws.items():
+            p[b]["rotation"] = list(r)
+        p["chelicera_left"]["rotation"][0] += 4.0 * chew       # one jaw then the other, working the prey
+        p["chelicera_right"]["rotation"][0] -= 4.0 * chew
+        palps["l"] = [CARRY_PALP[0] + 2.0 * chew, CARRY_PALP[1], CARRY_PALP[2]]
+        palps["r"] = [CARRY_PALP[0] - 2.0 * chew, CARRY_PALP[1], CARRY_PALP[2]]
+        return {}
+    return extra
+
+
+def make_carry_down():
+    mv, L = _carry_down_move()
+    return build_clip(L, lambda t: pose_on(mv, t, _carry_jaws()), int(round(L * KEYS)), loop="hold")
+
+
+def eat_pose(te):
+    """Eating on the chamber floor where carry_down ends: breathing, the jaws working, the palps turning the prey."""
+    mv, L = _carry_down_move()
+    u = (te % EAT_LEN) / EAT_LEN
+    w = math.sin(2.0 * math.pi * u)
+    p = pose_on(mv, L, _carry_jaws(math.sin(4.0 * math.pi * u)))
+    p["body"]["position"][1] += 0.10 * w
+    p["abdomen"]["rotation"][0] += 1.4 * w
+    return p
+
+
+def make_chamber_eat():
+    return build_clip(EAT_LEN, eat_pose, int(round(EAT_LEN * KEYS)), loop=True)
+
+
 def make_shaft_back_down(up, speed=1.25):
     """shaft_up played backwards (rear first down the wall, backing into the chamber), a quarter quicker."""
     L = SHAFT_UP_LEN / speed
@@ -1257,7 +1385,8 @@ def _fit_palps():
 
 # --- the clips -------------------------------------------------------------------------------------------------------
 FRAMES = {"shaft_up": UP.frame, "mouth_sit": UP.frame, "mouth_climb_out": UP.frame, "shaft_back_down": UP.frame,
-          "shaft_down": DOWN.frame, "turn_round": Frame(CHAMBER_X, -H, "east")}
+          "shaft_down": DOWN.frame, "turn_round": Frame(CHAMBER_X, -H, "east"), "carry_down": DOWN.frame,
+          "chamber_eat": DOWN.frame}
 
 
 REST_TURN = {nm: RIG["legs"][k]["rest"][j] for k in LEGS for j, nm in enumerate(RIG["legs"][k]["names"])}
@@ -1300,6 +1429,8 @@ def build_all():
         "shaft_down": make_shaft_down(),
         "turn_round": make_turn_round(),
         "shaft_back_down": make_shaft_back_down(up),
+        "carry_down": make_carry_down(),
+        "chamber_eat": make_chamber_eat(),
     }
     return {name: short_way(c) for name, c in clips.items()}
 
@@ -1311,7 +1442,8 @@ def build_all():
 # no turn of the animal and no jump between them. A clip from a frame facing east (shaft_down, turn_round) has its root
 # turned half round (-180 degrees, so turn_round ends at 0 and shaft_up begins there with no spin in the blend).
 GAME_FILE = ROOT / "savanna/src/main/resources/assets/antcolonies/animations/entity/king_baboon_spider.animation.json"
-BURROW_CLIPS = ("shaft_up", "mouth_sit", "mouth_climb_out", "shaft_down", "turn_round", "shaft_back_down", "chamber_rest")
+BURROW_CLIPS = ("shaft_up", "mouth_sit", "mouth_climb_out", "shaft_down", "turn_round", "shaft_back_down", "chamber_rest",
+                "carry_down", "chamber_eat")
 
 
 def to_burrow(fr):
@@ -1452,6 +1584,61 @@ def check_clip(name, clip, frame, every=0.05, quiet=False):
     return faults
 
 
+HOLDS_FILE = ROOT / "savanna/src/main/resources/assets/antcolonies/holds/king_baboon_spider.json"
+
+
+def carried_points(kind="armored_ground_cricket"):
+    """The carried prey's box points as the game hangs it (holds/<spider>.json, written by tools/spider_cricket_duet.py
+    game): each (bone, offset from the fang tips in the hold bone's rest frame per prey px at size 1), and the tips."""
+    import spider_cricket_duet as cd
+    hold = json.loads(HOLDS_FILE.read_text(encoding="utf-8"))
+    h = hold["prey"][kind]
+    tips, turn, grip = h["tips"], h["turn"], h["grip"]
+    out = []
+    for bone, corners, _ in lab.Model(kind).posed(cd._tuples(cd.carried_pose())):
+        for q in sample_points(corners):
+            v = [q[i] - grip[i] for i in range(3)]
+            out.append((bone, [sum(turn[r][c] * v[c] for c in range(3)) for r in range(3)]))
+    return hold["bone"], tips, out
+
+
+def check_carried(name, pose_at, length, frame, every=0.05, quiet=False):
+    """The carried cricket against the burrow's blocks through a clip, as the game draws it at each of the spider's and
+    the cricket's sizes (the clip's path at the world's size, the spider drawn at its own about its root, the cricket
+    at its own hung on the fang tips): the deepest a part goes in (a fault past HAIR_DEPTH, past PREY_BRUSH for its thin
+    parts, PREY_THIN). Returns the faults."""
+    import spider_cricket_duet as cd
+    bone, tips, pts = carried_points()
+    faults = []
+    t = 0.0
+    while t <= length + 1e-6:
+        p = pose_at(t)
+        lp = lab_pose(p)
+        root = p["root"]["position"]
+        at = MODEL.world(bone, tuple(tips), lp)
+        o = MODEL.world(bone, (0.0, 0.0, 0.0), lp)
+        axes = [vsub(MODEL.world(bone, e, lp), o) for e in ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))]
+        for ss in CARRY_SIZES:
+            tip = [root[j] + ss * (at[j] - root[j]) for j in range(3)]
+            for cs in CRICKET_SIZES:
+                k = cd.CRICKET * cs / SCALE
+                deep, where = 0.0, None
+                for b, v in pts:
+                    w = [tip[j] + k * sum(axes[c][j] * v[c] for c in range(3)) for j in range(3)]
+                    d = depth_in(frame.to_world(w), cap=2.0 * PREY_BRUSH)
+                    over = d - (PREY_BRUSH if any(n in b for n in PREY_THIN) else HAIR_DEPTH)
+                    if over > 0.0 and (where is None or over > deep):
+                        deep, where = over, b
+                if where is not None:
+                    faults.append((round(t, 2), ss, cs, where, round(deep, 2)))
+        t += every
+    if not quiet:
+        print(f"{name}: the carried cricket {len(faults)} moment-sizes in the ground" + (", worst " + ", ".join(
+            f"{b} {d} px past its allowance at {tt}s (spider {ss}, cricket {cs})" for tt, ss, cs, b, d in
+            sorted(faults, key=lambda f: -f[4])[:5]) if faults else ""))
+    return faults
+
+
 def check_feet(name, move, length, every=0.05):
     """Each planted foot's pad against its hold: how far it is from where it should stand (a leg that cannot reach)."""
     worst = (0.0, None, None)
@@ -1507,6 +1694,10 @@ def check():
     check_lanes("mouth_climb_out", mv, L)
     mv, L = _shaft_down_move()
     check_feet("shaft_down", mv, L)
+    mv, L = _carry_down_move()
+    check_feet("carry_down", mv, L)
+    total += len(check_carried("carry_down", lambda t: pose_on(mv, t, _carry_jaws()), L, DOWN.frame))
+    total += len(check_carried("chamber_eat", eat_pose, EAT_LEN, DOWN.frame))
     print("palps' lift in the sit", PALP_LIFT)
     return total
 

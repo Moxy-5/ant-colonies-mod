@@ -309,7 +309,7 @@ the cricket catch (a looks call) and the finished films.
     (`client/KingBaboonSpiderRenderer` from `holds/king_baboon_spider.json`, the hang worked out offline), home and down
     with the burrow's own clips, eaten in the chamber at once for now, fed the rest of the night; with no burrow it eats
     standing at its home. Tests `SpiderHuntTests` (`land`); film `tools/film/spider_hunt_frames.film`.
-  - **C2. Down and eating:** `carry_down` (made offline from the carry, the cricket clear of the shaft's walls), the den
+  - **C2. Down and eating:** *Built 2026-12-04:* `carry_down` and `chamber_eat` made offline (`tools/spider_burrow_clips.py`; the cricket's body clear of the earth, its limp feelers and lower legs dragging at most 4.5 px round the corner onto the floor), played by the den (`SpiderDen.CARRY_DOWN`, `EAT`), eaten 50 s, up to sit fed; film `spider_hunt_frames.film`. As planned: `carry_down` (made offline from the carry, the cricket clear of the shaft's walls), the den
     playing it when carrying, eating a minute in the chamber, then up to sit in the mouth fed (it displays and strikes as
     ever but hunts no more), as "The burrow life" 8 says.
   - **C3. The bolus:** `push_out` at the next dusk, the bolus a new remains kind; a test that it draws a cricket.

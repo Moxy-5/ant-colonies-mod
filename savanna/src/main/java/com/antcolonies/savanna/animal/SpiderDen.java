@@ -26,13 +26,17 @@ import net.minecraft.world.phys.Vec3;
  * Its day (all my picks; animals are fun first): down in its chamber by day; up its shaft at 18:00 to sit in the mouth;
  * from 19:00, hungry (nothing caught tonight), out over the rim to search ({@link KingBaboonSpiderEntity}'s burrow goal)
  * for {@link #SEARCH_FOR}, then home: down head first, round in the chamber, back up to sit; at 5:30 it backs down from
- * the sit. A spider unloaded in the middle of a move comes back where it was in it, and plays on.
+ * the sit. Home with prey in its jaws (the hunt plan's C2), it goes down with it held as its carry holds it
+ * ({@code carry_down}), eats it on the chamber's floor for {@link KingBaboonSpiderEntity#EAT_TICKS} ({@code chamber_eat},
+ * the prey drawn in its jaws till it is gone), turns round and comes up to sit in the mouth fed: it hunts no more that
+ * night. A spider unloaded in the middle of a move comes back where it was in it, and plays on.
  */
 public final class SpiderDen {
     /** Its clips in the burrow, by number (synced); {@link #OUT}: out on the ground, living as any spider. */
     static final String[] CLIPS = {"chamber_rest", "shaft_up", "mouth_sit", "mouth_climb_out", "shaft_down", "turn_round",
-            "shaft_back_down"};
-    public static final byte OUT = -1, REST = 0, UP = 1, SIT = 2, CLIMB_OUT = 3, DOWN = 4, TURN = 5, BACK_DOWN = 6;
+            "shaft_back_down", "carry_down", "chamber_eat"};
+    public static final byte OUT = -1, REST = 0, UP = 1, SIT = 2, CLIMB_OUT = 3, DOWN = 4, TURN = 5, BACK_DOWN = 6,
+            CARRY_DOWN = 7, EAT = 8;
 
     /** Up at 18:00, out hungry from 19:00, down at 5:30 (Minecraft's scale: 0 is 6:00, 1000 an hour). */
     static final long UP_AT = 12000L, OUT_AT = 13000L, DOWN_AT = 23500L;
@@ -190,8 +194,8 @@ public final class SpiderDen {
         boolean done = !s.clips().loops(name) && t >= length;
         switch (clip) {
             case REST -> {
-                if (upTime() && fedNight != night()) {
-                    set(UP);                             // (fed tonight, it stays down eating, the rest of the night)
+                if (upTime()) {
+                    set(UP);                             // (fed tonight, it sits in the mouth and goes out no more)
                 }
             }
             case SIT -> {
@@ -216,11 +220,19 @@ public final class SpiderDen {
                     set(TURN);
                 }
             }
+            case CARRY_DOWN -> {
+                if (done) {
+                    set(EAT);
+                }
+            }
+            case EAT -> {
+                if (t >= KingBaboonSpiderEntity.EAT_TICKS || !s.carrying()) {
+                    s.eat();                             // (its prey gone, it is fed tonight)
+                    set(TURN);
+                }
+            }
             case TURN -> {
                 if (done) {
-                    if (s.carrying()) {
-                        s.eat();                         // home with its prey: eaten in its chamber, out of sight
-                    }
                     set(REST);
                 }
             }

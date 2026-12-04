@@ -87,7 +87,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
      * the clip its side plays; the server's heading reaches the players only every few ticks). */
     private static final EntityDataAccessor<Float> DATA_TURN_FROM = SynchedEntityData.defineId(KingBaboonSpiderEntity.class,
             EntityDataSerializers.FLOAT);
-    /** One with no burrow eats its prey standing at its home this long (ticks: a game hour; my pick). */
+    /** It eats its prey this long (ticks: 50 s, a game hour; my pick): in its chamber, or with no burrow standing at its home. */
     public static final int EAT_TICKS = 1000;
 
     /** Its life in its burrow, synced (the players' side draws it from its burrow's frame). */
@@ -919,7 +919,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                 s.face(hole.x, hole.z);
                 return;
             }
-            den.set(SpiderDen.DOWN);
+            den.set(s.carrying() ? SpiderDen.CARRY_DOWN : SpiderDen.DOWN);
             approached = false;
         }
 

@@ -33,16 +33,18 @@ public class SpiderHuntTests {
      * At night a hungry spider climbs out of its burrow; a cricket grazing within 6 blocks is felt and stalked: it walks
      * in, then creeps slower than an insect notices (the cricket never takes it for a danger), takes it in the catch begun
      * on its spot
-     * (the cricket dies in its jaws and is held there), carries it home, goes down, eats it in its chamber (the cricket
-     * gone) and stays down the rest of the night, fed.
+     * (the cricket dies in its jaws and is held there), carries it home, goes down with it held ({@code carry_down}), eats
+     * it in its chamber for {@link KingBaboonSpiderEntity#EAT_TICKS} (the cricket gone), turns round and comes up to sit in
+     * the mouth, fed: it goes out no more that night.
      */
-    @GameTest(template = "arena", timeoutTicks = 5000, skyAccess = true)
+    @GameTest(template = "arena", timeoutTicks = 6000, skyAccess = true)
     public static void aGrazingCricketIsStalkedTakenAndCarriedDown(GameTestHelper helper) {
         TestClock.still(helper, 19.5);
         SpiderBurrow.Site[] site = {null};
         KingBaboonSpiderEntity s = SpiderBurrowTests.spiderAtHome(helper, site, true);
         ArmoredGroundCricketEntity c = SmallCreatureTests.creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), 11.5, FEET, 12.5);
-        int[] tick = {0}, creptAt = {-1}, caughtAt = {-1}, carriedAt = {-1}, downAt = {-1}, eatenAt = {-1};
+        int[] tick = {0}, creptAt = {-1}, caughtAt = {-1}, carriedAt = {-1}, downAt = {-1}, eatAt = {-1}, eatenAt = {-1},
+                satAt = {-1};
         double[] fastestCreep = {0.0}, sharpestCreepTurn = {0.0};
         boolean[] pivoted = {false};
         helper.onEachTick(() -> {
@@ -74,16 +76,26 @@ public class SpiderHuntTests {
                 carriedAt[0] = tick[0];
                 helper.assertTrue(!c.isAlive() && c.held() && c.heldBy() == s, "the cricket should be dead in its jaws, " + c.about());
             }
-            if (carriedAt[0] > 0 && downAt[0] < 0 && den.clip() == SpiderDen.DOWN) {
+            if (carriedAt[0] > 0 && downAt[0] < 0 && (den.clip() == SpiderDen.DOWN || den.clip() == SpiderDen.CARRY_DOWN)) {
                 downAt[0] = tick[0];
-                helper.assertTrue(s.carrying(), "it should go down with its prey, " + s.about());
+                helper.assertTrue(s.carrying() && den.clip() == SpiderDen.CARRY_DOWN,
+                        "it should go down with its prey held, playing carry_down, " + s.about());
+            }
+            if (downAt[0] > 0 && eatAt[0] < 0 && den.clip() == SpiderDen.EAT) {
+                eatAt[0] = tick[0];
+                helper.assertTrue(s.carrying() && !c.isAlive() && !c.isRemoved(), "it should eat its prey on the chamber's floor, " + s.about());
             }
             if (downAt[0] > 0 && eatenAt[0] < 0 && c.isRemoved()) {
                 eatenAt[0] = tick[0];
-                helper.assertTrue(den.inside(), "it should eat down in its burrow, out of sight, " + s.about());
+                helper.assertTrue(den.inside() && eatAt[0] > 0 && tick[0] - eatAt[0] >= KingBaboonSpiderEntity.EAT_TICKS,
+                        "it should eat it down in its burrow, out of sight, for " + KingBaboonSpiderEntity.EAT_TICKS + " ticks, "
+                                + (tick[0] - eatAt[0]) + ", " + s.about());
             }
-            if (eatenAt[0] > 0 && tick[0] > eatenAt[0] + 20) {
-                helper.assertTrue(den.inside() && den.clip() == SpiderDen.REST, "fed, it should stay down the rest of the night, " + s.about());
+            if (eatenAt[0] > 0) {
+                helper.assertTrue(den.inside() && den.clip() != SpiderDen.CLIMB_OUT, "fed, it should go out no more tonight, " + s.about());
+                if (satAt[0] < 0 && den.clip() == SpiderDen.SIT) {
+                    satAt[0] = tick[0];
+                }
             }
         });
         helper.succeedWhen(() -> {
@@ -94,10 +106,11 @@ public class SpiderHuntTests {
                     + "(SpiderHunt.CREEP_TURN; a sharper bend a pivot), not " + sharpestCreepTurn[0] + ": its feet slide");
             helper.assertTrue(caughtAt[0] > 0, "it should take the cricket, " + s.about() + "; " + c.about());
             helper.assertTrue(carriedAt[0] > 0 && downAt[0] > 0, "it should carry it home and down, " + s.about());
-            helper.assertTrue(eatenAt[0] > 0 && tick[0] > eatenAt[0] + 100, "and eat it in its chamber, " + s.about());
-            SavannaMod.LOGGER.info("[spider hunt] crept at tick {}, caught at {}, carrying at {}, down at {}, eaten at {}; creep {} blocks a second and {} degrees a tick at most",
-                    creptAt[0], caughtAt[0], carriedAt[0], downAt[0], eatenAt[0], String.format("%.3f", fastestCreep[0] * 20.0),
-                    String.format("%.2f", sharpestCreepTurn[0]));
+            helper.assertTrue(eatenAt[0] > 0, "and eat it in its chamber, " + s.about());
+            helper.assertTrue(satAt[0] > 0 && tick[0] > satAt[0] + 100, "fed, it should come up and sit in the mouth, " + s.about());
+            SavannaMod.LOGGER.info("[spider hunt] crept at tick {}, caught at {}, carrying at {}, down at {}, eating at {}, eaten at {}, sat at {}; creep {} blocks a second and {} degrees a tick at most",
+                    creptAt[0], caughtAt[0], carriedAt[0], downAt[0], eatAt[0], eatenAt[0], satAt[0],
+                    String.format("%.3f", fastestCreep[0] * 20.0), String.format("%.2f", sharpestCreepTurn[0]));
         });
     }
 

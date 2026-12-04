@@ -48,12 +48,14 @@ final class SpiderHunt {
      */
     static final float CREEP_TURN = 1.5F;
     /**
-     * It begins the catch only this near its first spot (blocks at size 1: 1.4 model px) and turned onto its first
+     * It begins the catch only this near its first spot (blocks at size 1: 0.9 model px) and turned onto its first
      * heading within this (degrees): the catch's first ticks ease it the rest of the way, and begun at the edge of the
      * duet's own allowance (0.2 blocks, 15 degrees) its feet slid 4.5 px a tick as it was pulled onto its spot (found in
-     * the hunt's film, 2026-12-04).
+     * the hunt's film, 2026-12-04). The duet's ease takes the 4 ticks of the catch's blend, smoothly, its quickest tick
+     * 1.5 times the even pace: from 0.02 that is 0.0075 blocks a tick (0.34 px, its creep's own pace), where from 0.03 it
+     * was 0.011 and the stalk test now and then took it for a pull (2026-12-04, C2's run).
      */
-    static final double ON_SPOT = 0.03;
+    static final double ON_SPOT = 0.02;
     static final float ON_HEADING = 2.0F;
 
     private SpiderHunt() {
