@@ -296,6 +296,30 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         return d == TURN_LEFT || d == TURN_RIGHT;
     }
 
+    /**
+     * Setting off with its way well round: its stepping pivots, one after another, till its way is ahead (BUGS 566); not
+     * running from a threat (it turns away as it runs).
+     */
+    @Override
+    protected boolean turnOnTheSpot(float off) {
+        if (fleeing()) {
+            return false;
+        }
+        if (!pivoting()) {
+            pivot(off < 0.0F);                          // (Minecraft's yaw down is a turn to the left)
+        }
+        return true;
+    }
+
+    /** A pivot, once begun, steps round to its end: calm waits for it (its goals ask for calm before they walk). */
+    @Override
+    public void setDoing(byte doing) {
+        if (doing == CALM && pivoting() && !playedOut()) {
+            return;
+        }
+        super.setDoing(doing);
+    }
+
     /** A pivot round, about 30 degrees, to its left or right (its clip carries its heading). */
     void pivot(boolean left) {
         entityData.set(DATA_TURN_FROM, getYRot());
