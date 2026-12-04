@@ -39,8 +39,8 @@ Neon's work (`neon/studio`, card `docs/handoff/warthog.md`): three models on one
   runs. Piglets never fight.
 - **At dusk, the burrow (step 2):** from 17:30 the family walks home; the piglets go in head first one after another, the
   sow last, turning at the mouth and backing in so her tusks face out. At 7:00 the sow's head comes out first, she looks
-  round, comes out, and the piglets follow. Inside they are kept by the burrow (as bees in a hive), so nothing of them can
-  get stuck underground.
+  round, comes out, and the piglets follow. Inside they sleep in a real chamber, each at its own place (step 2 has the
+  burrow as approved; the hive-style keeping first planned here is dropped).
 - **Its death:** the `death` clip (lying down: `death_down`), then raw porkchop and a little leather.
 - **Its life:** the animal life kit, two sexes; piglets (the piglet model) grow to the sow's model at teen and to the
   boar's or the sow's when grown, 4 days each. No breeding yet (step 3).
@@ -171,118 +171,152 @@ the grown ones back in last so their tusks face out; they spend the night inside
 head first, then out at a run; chased, the family races to the hole, the piglets dive in and the sow spins round at the
 mouth and reverses in. Every number below is my pick.
 
-**Waiting for the user's verdict (2026-12-03): a real tunnel and chamber in place of the painted den face.** The
-preview (`references/warthog_burrow_preview.html`, the artifact "The warthog burrow", version 4) now shows the
-burrow dug for real: the trench's floor sloping on at the same angle through an arched mouth under a half-block lip
-of turf, 4 blocks of tunnel to a chamber 4 wide, 3 long and 2 tall with 2 blocks of earth over it (53 blocks dug, all
-on the bank), and every fix from the walk-through of how it would look in Minecraft: the dug-earth block that ages
-(the user, 2026-12-03: it keeps the fresh look all the time, "it's Minecraft", and loses a layer at a time, the same
-everywhere, so the thin rim goes back into the ground first and the bank shrinks in to the trench; gone after about 90
-Minecraft days, my pick), no grass tufts on slopes or the bank, trodden ramps, the arch with
-roots, shadow air (an invisible block filling the burrow that takes 2 more light levels a block, keeps monsters from
-spawning and other animals' routes out; gone once the roof is broken), each body part lit where it is, fixed places in
-the chamber with no pushing, a soil lining where it meets stone and only a firm roof, the night's sounds, earth only
-coming out of the hole (she backs out with crumbs falling off her and kicks it onto the bank), and breaking in. The
-sections below still describe the painted face; they are rewritten once the user has judged the preview.
+**The look, as approved in the preview (2026-12-03):** `references/warthog_burrow_preview.html`, the artifact "The
+warthog burrow". Its fix cards say what plain Minecraft would do at each spot and what we do instead; every fix is in the
+parts below. The user: "It looks great", then two changes, both in: the dug earth keeps its fresh look while it sinks
+away, and the trench, mouth and tunnel are one block wide. The first design's painted den face (and the beehive keeping
+behind it) is gone: the burrow is dug for real.
 
 ### What a player sees
 
-- **The burrow, "an old aardvark hole":** a trench 2 blocks wide whose floor slopes down 2 blocks over 4 (half-block
-  ramps of the ground's own soil, about 27 degrees), then 1 block level, ending in a dark hole 2 wide and 2 tall under the
-  turf: the den's face, its edge earthen and its middle black, set back a little so it reads as a tunnel going on into
-  the dark. The dug earth lies heaped on both sides of the trench's top in a horseshoe of loose dug soil (the heap's
-  own layered block, below; a block high at most, sloping off), as a real aardvark's spoil does; that heap is what you
-  spot first across the grass. (Drawn in the preview `references/warthog_burrow_preview.html` as two arms along the
-  trench, a block high beside the upper ramps and half a block further out, open where the trench meets the grass: my
-  reading of "horseshoe", 2026-12-03.)
-  Footprint about 6 by 7 blocks. The trench is as big as it is because the boar is (2.5 blocks long, 1.4 tall).
+- **The burrow, "an old aardvark hole":** a trodden trench **one block wide** (the user, 2026-12-03) whose floor slopes
+  down 2 blocks over 4 (half-block ramps of packed earth, about 27 degrees), then 1 block level. The floor slopes on at
+  the same angle through an arched mouth under a ragged half-block lip of turf with roots hanging from it, then 4 blocks
+  of tunnel down to a chamber 3 wide, 3 long and 2 tall with 2 blocks of earth over it. The chamber is set off to the
+  tunnel's right (my pick), so the piglets lie out of the tunnel's line. One block wide fits the drawn bodies (the boar
+  about 1.0 block wide with warts and tusks, the sow 0.8, a piglet 0.5) and looks right: backed in, her tusked face
+  fills the hole as a real warthog's does, where a 2-wide hole read as a mineshaft.
+- **The bank:** all the earth, about 33 blocks (6 from the trench, 8 1/2 from the tunnel, 18 from the chamber), lies
+  in two arms along the trench, a block high beside it and thinning outward, closing behind the mouth in a horseshoe.
+  The bank is what you spot first across the grass. Footprint about 7 by 15 blocks. No grass grows on the ramps or the
+  bank (Minecraft would float its tufts there), and the way in is trodden bare.
+- **The dug earth ages** (the user, 2026-12-03, "it's Minecraft": the fresh look all the time). It loses a layer at a
+  time, the same everywhere, so the thin rim goes back into the ground first and the bank shrinks in toward the trench.
+  It is gone after about 90 Minecraft days (my pick), and the grass and its tufts come back where it has gone.
+- **The dark:** the tunnel is black 4 blocks in, so you see them go down into the dark, not along a lit passage. Each
+  body part is lit by the light where it is, so the sow comes out of the dark head first.
 - **One burrow a family, one a lone boar** (real families use several; one keeps it simple, more later if the land feels
   empty of holes). Its top is the family's home: they range 40 blocks round it as now.
-- **Dusk (from 17:30):** the family walks home. The sow stands beside the trench's top while her piglets go down it one
-  after another, head first, and into the dark (about a second apart); then she walks to the top, turns to face out and
-  backs down the ramp and in, tusks last. A lone boar backs in the same way. All in by about 18:30.
-- **Inside** they are kept by the den as a beehive keeps its bees: nothing of them ticks, nothing can get stuck
-  underground. The time they spend inside still passes for them when they come out (they grow, their mud dries and
-  flakes).
-- **Morning (from 7:00, an hour after sunrise):** the sow's head pokes out of the dark, she looks round and sniffs a few
-  seconds, then trots up the ramp and out, stops 4 blocks out and looks round; the piglets come out after her one by one.
+- **Dusk (from 17:30):** the family walks home. The piglets go down the trench one after another, head first, about a
+  second apart, and on into the dark. The sow walks to the top, turns to face out and backs down and in, ducking under
+  the lip, down to the chamber. A lone boar backs in the same way. All in by about 18:30.
+- **Inside**, each has its own place: the sow in the chamber's doorway facing out, her tusks to the tunnel; the piglets
+  pressed together off to the side. They sleep there as ordinary animals, no dearer than sleeping in the open is today:
+  nobody pushes and nobody moves.
+- **Morning (from 7:00, an hour after sunrise):** the sow gets up from the doorway and walks up the tunnel, her head
+  coming out of the dark into the light first. She sniffs a few seconds, trots up the ramp and out, stops 4 blocks out
+  and looks round. The piglets get up, turn round and follow her one by one.
 - **The flight (part C):** a family in danger runs for its burrow when it is within 40 blocks (it nearly always is: it
-  never grazes farther). At the trench the piglets dive straight in head first; the sow spins round at the top and backs
-  in at a trot. Inside they wait till nothing has come within their watch of the mouth for 30 seconds, then the sow peeks
-  out; clear, they come out and go on with their day; still there, she goes back in and they wait again; after 17:30 they
-  stay in for the night.
-- **At night (part C):** something coming within 8 blocks of the mouth (a player standing up, a lion), the sow's head and
-  shoulders come out of the dark and she watches it; it gone, she backs in again. A survival player stepping into the
-  trench, within 2 blocks of the hole, she bursts out (`threat_charge`, a tusk hook as when hit) and backs in again.
-  Creative players are ignored, as everywhere.
-- **A broken burrow (part D):** a player who breaks into the den lets the family burst out at a run (the sow turning her
-  tusks on a survival player within 4). A family whose burrow is broken or filled, or that never had one (a spawn egg's),
-  sleeps out at its home as today, and digs a new one near home over a few afternoons, **bite by bite** (the user,
-  2026-12-03, in place of the three stages first planned: "dirt clouds plume and go off to the side as she digs and
-  than the blocks are placed naturally by the dirt"). She cuts the trench from the grass end toward the den, one
-  block-wide piece a bite, left and right in turn, rooting head down with snout and front feet (Neon's `dig`); the piece
-  cracks as she roots (Minecraft's own breaking cracks) and gives way to its dug shape; then she kicks its earth out
-  behind her and off to the side in plumes, crumbs of the soil itself flying in an arc with a brown dust cloud drifting
-  away, and where each plume lands the heap rises a layer. The dark hole opens with the last bite, when the level block
-  is out. Scared off mid-dig, the half-dug trench stays as blocks and she goes on the next afternoon from the first piece
-  not yet dug; a piece a player fills in is dug again. No warthog carries earth: it is kicked out, never placed by
-  hand.
+  never grazes farther). At the trench the piglets dive straight in head first; the sow spins round at the top and
+  reverses in at a trot, down to the doorway, facing out. Inside they wait till nothing has come within their watch of
+  the mouth for 30 seconds, then the sow walks up and peeks out. If it is clear they come out and go on with their day;
+  if not, she goes back down and they wait again. After 17:30 they stay in for the night.
+- **At night (part C):** sound does the work, since a dark warthog in a dark hole is close to invisible. You hear
+  snoring under your feet. When something comes within 8 blocks of the mouth (a player standing up, a lion), the sow
+  walks up to the mouth, snorts a warning and watches it; when it has gone she goes back down. If a survival player
+  steps into the trench within 2 blocks of the hole, she bursts out with a squeal (`threat_charge`, a tusk hook as
+  when hit) and backs in again. Creative players are ignored, as everywhere.
+- **Breaking in (part D):** dig down into the chamber and daylight pours in on the sleeping family for a moment. They
+  wake and run out of their own mouth, not your hole; the sow turns her tusks on a survival player within 4. A broken
+  roof can't be mended, so they dig a new burrow.
+- **A lost burrow (part D):** a family whose burrow is broken or filled, or that never had one (a spawn egg's), sleeps
+  out at its home as today and digs a new one near home over a few afternoons.
+  - **The trench, bite by bite** (the user, 2026-12-03, in place of the three stages first planned: "dirt clouds plume
+    and go off to the side as she digs and than the blocks are placed naturally by the dirt"). She cuts it from the
+    grass end in, one block a bite, rooting head down with snout and front feet (Neon's `dig`). The block cracks as
+    she roots (Minecraft's own breaking cracks) and gives way to its dug shape. Then she kicks its earth out behind
+    her, to the left and right in turn, in plumes: crumbs of the soil itself flying in an arc, with a brown dust cloud
+    drifting away. Where each plume lands, the bank rises a layer.
+  - **The tunnel and chamber** (the user, 2026-12-03: earth must not float up out of the ground). While she digs inside
+    she is out of sight: you hear her and dust drifts out of the hole, but nothing lands. Then she backs out with
+    crumbs pouring off her, her snout and front legs caked in earth, and kicks that piece's earth onto the bank, plume
+    by plume, a quarter block a kick. At the end of an afternoon she shakes the earth off. About ten trips an
+    afternoon, so the tunnel and chamber take about three afternoons (my pick).
+  - If she is scared off mid-dig, what is dug stays as blocks and she goes on the next afternoon from the first piece
+    not yet dug. A piece a player fills in is dug again. No warthog carries earth: it is kicked out, never placed by
+    hand.
 
 ### The Minecraft side
 
-- **The shape is fixed** (one shape for every burrow, so Neon's clips can be made to fit it exactly, the block moves'
-  way), turned to one of the four facings. The trench floor is a pair of half-block ramps a block (a new `half` setting on
-  the framework's soil ramps: low 0 to 8 px, high 8 to 16 px; the ants' full ramps unchanged), two pairs down, one level
-  block, then the den: four blocks (2 wide, 2 tall) at the trench's end, each drawn as its quarter of the face, their tops
-  the ground's own (grass or soil, so from above the turf runs on over the hole).
-- **Through the face:** going in, an animal's line runs on straight through the face for its own length; Minecraft never
-  draws the parts of a mob inside a solid block, so its body slides into the dark rump first (or head first) and is gone
-  when the last of it passes the face; then the den takes it. Coming out the same line the other way. On the line it moves
-  as on a planned path (no pathfinding, no pushing, no suffocation), its body tilted to the ramp.
-- **The den block** (`block/WarthogBurrowBlock`, one of the four holds the block entity) keeps up to 6 animals as their
-  saved data and when they went in, as the vanilla beehive does; it checks once a second whether to let them out. The
-  keeping itself (holding animals, letting them out, the time passing for them) is a species-neutral piece of the
-  framework's animal kit, so a later hyena den, the python sheltering or a meerkat burrow uses the same piece; the
-  warthog's burrow and its rules stay in the savanna mod. A chunk saved while an animal is on its line: on loading, that
-  animal is put into the den (or out at the top if the den is gone).
-- **Laid with new land:** `WarthogFamilyFeature` digs each site's burrow first, facing the way the ground lies flattest
-  along the trench (the den into a rise where there is one), then lays the family round its top; a site where no facing
-  fits gets its family without a burrow (it digs one, part D). Sites keep 16 blocks from where a termite mound will stand
-  (`MoundPlaces`, from the seed: a mound built later would bury the hole) and off the floodplain's lowest ground.
-  `/antcolonies warthog burrow` digs one where you stand and gives it to the nearest family without one.
-- **The heap's block** (my pick, 2026-12-03, so the plumes can build it): one `spoil` block of the ground's own soil
-  with 8 layers as snow has (2 px each), in place of coarse dirt and a half block. New land's heaps use it too (8 layers
-  where the heap is a block high, 4 where half), and digging adds 2 layers a plume, so the heap rises a little where the
-  earth lands, never a block at once. The earth balances: the trench gives about 12 blocks, the heap holds 13 (dug
-  earth is looser). Each side's bites fill that side's arm; the next layer goes to the arm's lowest spot with room, then
-  the one nearest the dig, so the heap rises evenly and ends in the fixed shape.
-- **Digging, the Minecraft side (part D):** the bites are a fixed list (the trench's ten cells from the grass end, left
-  then right); the next bite is always the first cell whose blocks are not yet its dug shape, read from the world (one
-  judge, nothing remembered). Cracks with `destroyBlockProgress` while she roots; the piece gives way after 2 to 4 s by
-  its depth (my pick). The plumes are particle bursts the server sends (`sendParticles`: Minecraft's block particles of
-  the soil, which fall with gravity, aimed to land on the heap spot, and a dust puff; a mod particle if Minecraft's puffs
-  look too white), a few packets a second and only while one digs; the layer is set when the plume lands (about 0.7 s
-  after the kick) with the soil's place sound and a puff. No thrown block entities (Minecraft's falling blocks break
-  into items on half blocks and can land on a player or in the trench). A layer due on a spot with a mob or player in
-  it goes to the next spot. Far from players (no particles drawn) the bites still happen and the heap still grows.
+- **The shape is fixed**, one shape for every burrow turned to one of the four facings, so Neon's clips can be made to
+  fit it exactly (the block moves' way):
+  - The trench floor and the tunnel's slope are half-block ramps: a new `half` setting on the framework's soil ramps
+    (low 0 to 8 px, high 8 to 16 px; the ants' full ramps unchanged), in a packed-earth `trodden` look, paler and
+    smoother than the bank.
+  - The mouth is a `lip` block: the turf's top half, a ragged rim drawn in front, roots hanging under it, its top
+    corners rounded.
+  - The tunnel and chamber are shadow air (below). Its model draws thin soil trims that round the top corners where it
+    meets solid sides; its state says which (my pick: no extra block, no entity).
+- **Shadow air** (`burrow_air`): an invisible block filling the burrow with no collision, so you can still crawl in.
+  It takes 2 more light levels a block (Minecraft's light-blocking value), so the tunnel is black 4 blocks in. Monsters
+  can't spawn in it. Other animals' route planning treats it as a wall: the warthogs use their own fixed lines, not
+  pathfinding. Once the roof is broken into, it all turns to plain air.
+- **Fixed lines in and out:** each animal moves on a planned line to and from its own place in the chamber, with no
+  pathfinding, no pushing and no suffocation, its body tilted to the slope.
+  - **The slim box:** while in the trench and burrow it has a box under a block wide, the way Minecraft shrinks a
+    player's box when crawling. Its own box comes back only out on open grass, where there is room (`refreshDimensions`
+    with a room check).
+  - Inside, pushing is off and each sleeps at its own place.
+  - If a chunk is saved while an animal is on its line, on loading it is set at its place in the chamber, or out at the
+    top if the burrow is gone.
+  - There is no den block and no beehive keeping: they are ordinary animals in a real chamber. The framework's keeping
+    piece waits for an animal that needs it (a later idea below).
+- **Lit part by part:** our animal drawer (`BoneMeshRenderer`) lights each body part by the light where it is, near a
+  player only. That is a light lookup per part, so I'll measure the cost.
+- **Underground catches:** savanna dirt is 3 to 5 blocks deep, so where the burrow meets stone it is lined with soil
+  (the framework's Deep Soil). Burrows go only where the roof is firm (no sand or gravel above). The burrow's walls are
+  kept off the termites' digging, so their tunnels go round it.
+- **Laid with new land:** `WarthogFamilyFeature` digs each site's burrow whole (trench, tunnel, chamber, lining and its
+  bank of fresh earth), facing the way the ground lies flattest along the trench, where the soil is deep enough and the
+  roof firm, then lays the family round its top. A site where no facing fits gets its family without a burrow, and the
+  family digs one (part D). Sites keep 16 blocks from where a termite mound will stand (`MoundPlaces`, from the seed: a
+  mound built later would bury the hole) and off the floodplain's lowest ground. `/antcolonies warthog burrow` digs one
+  where you stand and gives it to the nearest family without one.
+- **The bank's block** (`spoil`): one block of loose, freshly turned earth with 8 layers as snow has (2 px each), always
+  with the fresh texture (clods and pebbles). New land's banks use it, and digging adds 2 layers a plume, so the bank
+  rises a little where the earth lands, never a block at once. The earth balances exactly: every layer dug lands on the
+  bank (about 33 blocks, 130 layers a side), and the bank ends in the fixed shape. The next layer goes to the spot
+  furthest below its final height, then the one nearest the dig. **Ageing:** random ticks with a chance set so a layer
+  goes about every 11 Minecraft days on every block alike (my pick), so the thin rim goes first. The grass under it
+  stays and grows its tufts again when the last layer goes. Like Minecraft's own crops, it ages only near a player.
+- **Digging, the Minecraft side (part D):**
+  - The pieces are a fixed list: the trench's 5 cells from the grass end, then the tunnel's and chamber's pieces from
+    the mouth in (each a layer top down, the chamber left to right). The next piece is always the first whose blocks are
+    not yet its dug shape, read from the world (one judge, nothing remembered).
+  - It cracks with `destroyBlockProgress` while she roots and gives way after 2 to 4 s by its depth (my pick).
+  - The trench's plumes come from the bite, left and right in turn. A tunnel piece's earth comes out with her: a
+    trail of crumbs falling off her as she backs out, then 4 kicks a block (2 layers each) from the trench's top.
+  - The plumes are particle bursts the server sends (`sendParticles`: Minecraft's block particles of the soil, which
+    fall with gravity, aimed to land on the bank spot, and the dust cloud), a few packets a second and only while one
+    digs. The layer is set when the plume lands (about 0.7 s after the kick), with the soil's place sound and a puff.
+  - No thrown block entities: Minecraft's falling blocks break into items on half blocks and can land on a player or
+    in the trench. A layer due on a spot with a mob or player in it goes to the next spot.
+  - Far from players (no particles drawn) the digging still happens and the bank still grows.
 - **The dust cloud** (the user, 2026-12-03: "an actual effect of a dirt cloud like real life in the savanna"; tried in
-  the preview first): Minecraft's own puffs are white and small, so a mod particle, `dust_cloud`, in the framework's
-  animal kit (species-neutral: dust bathing, stampedes and a lion's rush can use it later). Its options carry the colour
-  (the soil's dust: paler than the block, the savanna's ochre and red-brown, each puff a slightly different shade),
-  the size and the kick (a way and a speed). Each puff is drawn from a set of lumpy cloud sprites, 32 px so a cloud 2
-  blocks wide keeps the blocks' 16 pixels a block, lighter on its sunny side; it is kicked out fast and slows at once,
-  swells from about half a block to 2 or 3, rises a little, drifts with the breeze, turns slowly and thins away over
-  3 to 4 s; translucent and lit by the world's light like other particles (dark at night). Where: a little scratch
-  dust at her snout all the while she roots, a ring when a piece gives way, a billow going each plume's way, a low ring
-  where it lands, a big cloud out of the hole when it opens. The breeze (my pick): one drift for every cloud, turning
-  slowly over the day, kept in one framework place so weather or seasons can set it later. Client only: the server
-  sends one packet a burst; at most about 150 puffs alive at once while she digs (the preview counted 151 at the busiest,
-  75 on average), well under Minecraft's
-  particle cap, and the player's particle setting (all, decreased, minimal) thins them as for every particle.
-- **Clips:** Neon's, made to the fixed shape (asked in `docs/HANDOFF.md` when part B starts): `back_in` (backing down the
-  ramp and in), `peek` (head and shoulders out, a look round), `burst_out` (out of the hole into a run), `spin_back_in`
-  (a run into a quick turn and reverse in), `dig`. Until they come: the walk played backwards (a small switch in the clip
-  player), `sniff_grunt` for the peek, `trot` out, the run and a quick turn for the spin; Neon's clips replace them by name.
+  the preview first): Minecraft's own puffs are white and small, so this is a mod particle, `dust_cloud`, in the
+  framework's animal kit (species-neutral: dust bathing, stampedes and a lion's rush can use it later).
+  - Its options carry the colour (the soil's dust: paler than the block, the savanna's ochre and red-brown, each puff a
+    slightly different shade), the size and the kick (a direction and a speed).
+  - Each puff is drawn from a set of lumpy cloud sprites, 32 px so a cloud 2 blocks wide keeps the blocks' 16 pixels a
+    block, lighter on its sunny side. It is kicked out fast and slows at once, swells from about half a block to 2 or
+    3, rises a little, drifts with the breeze, turns slowly and thins away over 3 to 4 s. It is translucent and lit by
+    the world's light like other particles (dark at night).
+  - Where: scratch dust at her snout while she roots, a ring when a piece gives way, a billow going each plume's way, a
+    low ring where it lands, dust drifting out of the hole while she digs inside, a trail as she backs out, a cloud
+    when she shakes the earth off.
+  - The breeze (my pick): one drift for every cloud, turning slowly over the day, kept in one framework place so weather
+    or seasons can set it later.
+  - Client only: the server sends one packet a burst, with at most about 150 puffs alive at once while she digs (the
+    preview counted 151 at the busiest, 75 on average). That is well under Minecraft's particle cap, and the player's
+    particle setting (all, decreased, minimal) thins them as for every particle.
+- **Sounds**, with Minecraft's subtitles: snoring under your feet at night, the warning snort, the squeal of the charge,
+  digging inside the burrow, scrabbling out backwards, earth landing, the shake.
+- **Clips:** Neon's, made to the fixed shape (asked in `docs/HANDOFF.md` when part B starts): `back_in` (backing down
+  and in, ducking under the lip), `back_out` (scrabbling out backwards with the earth), `kick_earth`, `shake_off`,
+  `peek` (the head out of the mouth, a look round), `burst_out` (out of the hole into a run), `spin_back_in` (a run into
+  a quick turn and reverse in), `dig`, and lying asleep in the chamber. Until they come: the walk played backwards (a
+  small switch in the clip player), `sniff_grunt` for the peek, `trot` out, the run and a quick turn for the spin;
+  Neon's clips replace them by name.
 
 ### The game balancer's check
 
@@ -291,25 +325,30 @@ sections below still describe the painted face; they are rewritten once the user
   from mounds costs few sites (I will measure it in the survey test).
 - **Flight against reach:** the family grazes at most 40 from its hole and runs for it from 40, at a run of about 6 blocks
   a second (a sprinting player 5.6): a player can chase a family to its hole but rarely catches one.
-- **Seen by day only:** out 7:00 to 17:30, a little under half the day; at night every warthog near a player is inside and
-  costs the server nothing.
+- **Seen by day only:** out 7:00 to 17:30, a little under half the day. At night every warthog near a player sleeps in its
+  chamber as an ordinary animal, costing what sleeping in the open costs today.
+- **Digging:** about 33 blocks of earth over about four afternoons for a lost burrow; the bank's 260 layers go back into
+  the ground in about 90 days, so an old bank and a new one rarely stand side by side.
 - **Old aardvark holes in dead mounds** (built with the mounds, `NewLandMounds.burrow`): about one dead mound in 60 has
   one, so they cannot house the families; they stay as they are (a later idea below).
 
 ### The parts
 
-- **A. The burrow itself:** the half ramps, the den block and its face, the heap's layered `spoil` block, the keeping
-  piece, new land's burrows at the
-  family sites (the family laid round the top, their home the burrow), the command; tests: the shape dug whole with its
-  line clear, every laid family's home its burrow, the mound keep-off in the survey; a film of the look from three sides.
-- **B. In and out:** dusk in (piglets first, the sow backing in), morning out (the peek, out, the piglets after), the time
-  inside, a chunk saved mid-line; Neon's clips asked; tests and films (the frame-by-frame rule: the backing in from three
-  sides).
-- **C. The flight and the night:** diving in, the spin, waiting and peeking, the night watch at the mouth, the sow's charge
-  at the trench.
-- **D. A lost burrow:** breaking in (the burst out), sleeping out, digging a new one bite by bite over a few afternoons
-  (the cracks, the plumes, the heap rising a layer at a time); tests: a half-dug trench resumed, a filled piece dug
-  again, the heap ending in the fixed shape; a film of a bite from three sides.
+- **A. The burrow itself:** the trodden half ramps, the turf lip with its arch and roots, the tunnel and chamber, the
+  shadow air with its rounded corners, the `spoil` block that ages, the soil lining; burrows laid with new land at the
+  family sites where the soil is deep and the roof firm (the family laid round the top, their home the burrow); the
+  command. Tests: the shape dug whole with its lines clear, the tunnel black 4 blocks in, every laid family's home its
+  burrow, the mound keep-off in the survey. A film of the look from three sides.
+- **B. In and out:** dusk in (piglets first, the sow backing in) and morning out (her head out of the dark first, the
+  piglets after) on fixed lines, each to its own place in the chamber, with the slim box in the trench and burrow;
+  asleep there as ordinary animals, no pushing; each body part lit where it is (its cost measured); a chunk saved
+  mid-line. Neon's clips asked. Tests and films (the frame-by-frame rule: the backing in from three sides).
+- **C. The flight and the night:** diving in, the spin, waiting and peeking, the night watch at the mouth with its
+  warning snort, the snoring, the sow's charge in the trench.
+- **D. A lost burrow:** breaking in (daylight in, the run out of their own mouth), sleeping out, and digging a new
+  burrow over a few afternoons: the trench bite by bite with its plumes, then the trips out of the tunnel with the
+  earth, the bank rising a layer at a time. Tests: a half-dug burrow resumed, a filled piece dug again, the bank ending
+  in the fixed shape. A film of a bite and a trip out from three sides.
 
 ### Later ideas (not in the parts; the user decides)
 
@@ -320,3 +359,5 @@ sections below still describe the painted face; they are rewritten once the user
 - Hunters at the hole: the rock python going down a burrow at night for a piglet (real), lions digging a family out,
   hyenas waiting at the mouth at dawn; the den keeps a way in for them ("who is inside", "take one out").
 - Other animals sharing the holes (hyenas, mongooses, porcupines).
+- The framework's keeping piece (animals held as saved data, as a beehive holds bees), first planned for the burrow and
+  dropped for the real chamber: for a later hyena den, the python sheltering or a meerkat burrow.
