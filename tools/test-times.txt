@@ -317,9 +317,9 @@ asnailandatadpolegrazedyinghippograss 1.07
 asnailgrazesalgaeandhidesfromacrab 0.88
 aspiderburrowislaidasitspage 0.00
 aspiderburrowislitasitspage 0.00
-asprintingplayernevercatchesanimpala 0.06
 aspidercomesupatduskandgoesdownatdawn 0.03
 aspidersavedinitsshaftcomesbackwhereitwas 0.02
+asprintingplayernevercatchesanimpala 0.06
 astalkinglionessfreezeswhileaheadisupandcreepswhileitisdown 0.01
 astandingdeadtreeissensedandgetsagallerytoitsfoot 5.69
 astarvingantcolonyawaylosesitsyounganditsqueen 0.58
