@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Spider's Catch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE a looks call on key poses: one question (does each pose read right?), answered by eye
+   IDEA the fang bench grown into a little savanna stage: the cricket grazing a tuft, the spider coming for it
+   PICTURE the live 3D stage with a row of key-pose buttons under it, each beat's card below
+   COLOUR savanna sand ground, dark earth ink, the cricket's yellow blood and the spider's crimson as accents
+   TYPE Archivo 800 titles + Archivo text
+   LAYOUT title, the stage full width, the beat row, play controls, cameras, then the beat cards; a phone keeps the order */
+:root{color-scheme:light dark;--bg:light-dark(#f4ead6,#17130e);--panel:light-dark(#fffaf0,#221c15);--ink:light-dark(#21180f,#efe5d3);--muted:light-dark(#6d5d47,#b4a58c);--line:light-dark(#dccbab,#3b3226);--accent:light-dark(#a3231a,#ef6b5c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px}
+h1{margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);max-width:72ch}
+#wrap{position:relative;height:min(60vh,620px);min-height:340px;margin:8px max(4vw,16px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#cfdde3}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#now{position:absolute;left:12px;top:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-weight:600;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px max(4vw,16px)}
+.row>span{font-weight:600;min-width:5.5em}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+input[type=range]{flex:1 1 280px;accent-color:var(--accent);height:44px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px 26px;padding:14px max(4vw,16px) 32px;max-width:1300px}
+.cards div{border-top:2px solid var(--line);padding-top:8px}
+.cards div.on{border-top-color:var(--accent)}
+.cards b{display:block;font-size:20px;font-weight:800}
+.cards i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.cards p{margin:4px 0 0}
+.cards small{display:block;margin-top:6px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>The spider's catch: the key poses</h1>
+  <p>The game's spider and cricket, their own models at their game sizes, in the catch as planned so far. This step is the key poses: pick one under the stage to freeze it. Play shows how they join, but the in-between moves are rough until the next step (timing). Drag to turn, scroll or pinch to zoom.</p>
+</header>
+<div id="wrap"><canvas id="c" aria-label="A king baboon spider catching an armored ground cricket"></canvas><div id="labels"></div><div id="now"></div></div>
+<div class="row" id="beats"><span>Key poses</span></div>
+<div class="row"><span>Play</span><button id="play">Play</button><button id="slow">Slow motion</button><input id="scrub" type="range" aria-label="Time in the catch"></div>
+<div class="row" id="cams"><span>Camera</span></div>
+<section class="cards" id="cards"></section>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const settings = Viewer.settingsFromHash({cam: 'side', t: -1, slow: 0, beat: -1});
+const LEAD = 1.2, TAIL = 1.2, LEN = DATA.len;
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.getElementById('wrap'), labels: document.getElementById('labels'), sky: '#cfdde3', fog: [10, 36], shadow: 2.5});
+const deg = v => v * Math.PI / 180;
+
+// the ground: sand, a Minecraft pixel grid, a block for scale, a dry grass tuft where the cricket grazes
+const sand = st.prop(new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshLambertMaterial({color: '#a88a5a'})));
+sand.rotation.x = -Math.PI / 2; sand.receiveShadow = true;
+const fine = st.prop(new THREE.GridHelper(3, 48, '#957848', '#9a7e4f')); fine.position.y = 0.001;
+const coarse = st.prop(new THREE.GridHelper(12, 12, '#6f5631', '#6f5631')); coarse.position.y = 0.002;
+const block = st.prop(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({color: '#8a6a43'})));
+block.position.set(-1.6, 0.5, 1.6); block.castShadow = true; block.receiveShadow = true;
+const grass = new THREE.MeshLambertMaterial({color: '#b9a35a'});
+[[-0.03, -0.03, 0.10, 8], [0.0, -0.05, 0.13, -6], [0.03, -0.035, 0.09, 14], [-0.012, -0.06, 0.11, -18], [0.018, -0.07, 0.08, 4]].forEach(([x, z, h, r]) => {
+  const g = st.prop(new THREE.Mesh(new THREE.BoxGeometry(0.008, h, 0.008), grass));
+  g.position.set(x, h / 2, z - 0.03); g.rotation.z = deg(r); g.castShadow = true;
+});
+
+function make(kind) {
+  const m = Viewer.buildModel(DATA[kind].look, st.scene, {doubleSide: true, centre: [0, 0]});
+  m.scale.setScalar(DATA[kind].scale);
+  m.userData.clips = Viewer.readClips(DATA[kind].clips);
+  return m;
+}
+const spider = make('spider'), cricket = make('cricket');
+
+// a stage track row per game tick: [x, z, yaw] in sixteenths of a block, yaw + left
+function track(rows, t) {
+  const f = Math.max(0, Math.min(rows.length - 1, t * 20)), i = Math.floor(f), j = Math.min(rows.length - 1, i + 1), w = f - i;
+  return rows[i].map((v, k) => v + (rows[j][k] - v) * w);
+}
+function place(m, row) {
+  m.position.set(row[0] / 16, 0, row[1] / 16);
+  m.rotation.y = -deg(row[2]);
+}
+
+// the cricket's yellow blood: drops thrown from both its sides at the first squeeze, falling to the ground
+const drops = [], dropMat = new THREE.MeshLambertMaterial({color: '#f1c40f', emissive: '#5a4300'});
+for (let i = 0; i < 18; i++) {
+  const d = st.prop(new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, 0.016), dropMat));
+  const side = i % 2 ? 1 : -1, a = (i * 2.399) % (Math.PI * 2);
+  d.userData.v = [side * (0.35 + 0.2 * Math.abs(Math.sin(a))), 0.4 + 0.25 * Math.abs(Math.cos(a * 1.7)), 0.2 * Math.sin(a * 2.3)];
+  d.userData.delay = (i % 6) * 0.03;
+  drops.push(d);
+}
+const body = new THREE.Vector3(), q = new THREE.Quaternion();
+function blood(t) {
+  const since = t - DATA.squirt;
+  cricket.userData.groups.body.getWorldPosition(body);
+  cricket.getWorldQuaternion(q);
+  drops.forEach(d => {
+    const s = since - d.userData.delay;
+    d.visible = s > 0 && s < 0.7;
+    if (!d.visible) return;
+    const v = new THREE.Vector3(...d.userData.v).applyQuaternion(q);
+    d.position.set(body.x + v.x * s, Math.max(0.005, body.y + v.y * s - 2.2 * s * s), body.z + v.z * s);
+  });
+}
+
+const S = spider.userData.clips, C = cricket.userData.clips;
+const mod = (a, n) => ((a % n) + n) % n;
+function show(t) {
+  if (t < 0) {
+    place(spider, DATA.track_a[0]); place(cricket, DATA.track_b[0]);
+    Viewer.pose(spider, S.idle, mod(t, S.idle.length));
+    Viewer.pose(cricket, C.graze, mod(t, C.graze.length));
+  } else {
+    const u = Math.min(t, LEN);
+    place(spider, track(DATA.track_a, u)); place(cricket, track(DATA.track_b, u));
+    Viewer.pose(spider, S.duet, u);
+    Viewer.pose(cricket, C.duet, u);
+  }
+  spider.updateMatrixWorld(true); cricket.updateMatrixWorld(true);
+  blood(t);
+  const beat = [...DATA.beats].reverse().find(b => t >= b.t - 0.001);
+  document.getElementById('now').textContent = (t < 0 ? 'before' : t.toFixed(2) + ' s') + (beat && t >= 0 ? ' · ' + beat.name : '');
+  [...document.querySelectorAll('.cards div')].forEach((c, i) => c.classList.toggle('on', beat === DATA.beats[i] && t >= 0));
+}
+
+// key poses, play, slow motion, the scrubber
+let clock = -LEAD, playing = settings.t < 0 && settings.beat < 0;
+const scrub = document.getElementById('scrub');
+scrub.min = -LEAD; scrub.max = LEN + TAIL; scrub.step = 0.05;
+const beatRow = document.getElementById('beats');
+DATA.beats.forEach((b, i) => {
+  const el = document.createElement('button');
+  el.textContent = b.name; el.dataset.i = i;
+  el.onclick = () => { playing = false; clock = b.t; settings.beat = i; marks(); };
+  beatRow.appendChild(el);
+});
+const play = document.getElementById('play'), slow = document.getElementById('slow');
+play.onclick = () => { playing = !playing; if (playing) { settings.beat = -1; if (clock >= LEN + TAIL - 0.01) clock = -LEAD; } marks(); };
+slow.onclick = () => { settings.slow = settings.slow ? 0 : 1; marks(); };
+scrub.oninput = () => { playing = false; settings.beat = -1; clock = parseFloat(scrub.value); marks(); };
+function marks() {
+  play.textContent = playing ? 'Pause' : 'Play';
+  play.classList.toggle('on', playing);
+  slow.classList.toggle('on', !!settings.slow);
+  [...beatRow.querySelectorAll('button')].forEach(b => b.classList.toggle('on', +b.dataset.i === +settings.beat));
+}
+
+const CAMS = {
+  side: {label: 'Side', pos: [0.2, 0.2, -1.05], at: [0.2, 0.07, -0.04], fov: 35},
+  far: {label: 'Other side', pos: [0.2, 0.2, 0.95], at: [0.2, 0.07, -0.04], fov: 35},
+  behind: {label: 'Behind the spider', pos: [1.25, 0.32, 0.25], at: [0.1, 0.06, -0.04], fov: 35},
+  front: {label: "The cricket's view", pos: [-0.75, 0.12, -0.35], at: [0.18, 0.08, -0.04], fov: 35},
+  crouch: {label: 'Crouched beside it', pos: [0.3, 1.27, -1.45], at: [0.2, 0.05, -0.04], fov: 70},
+  stand: {label: 'Where you stand', pos: [0.4, 1.62, -2.4], at: [0.2, 0.05, -0.04], fov: 70},
+};
+const camRow = document.getElementById('cams');
+Object.entries(CAMS).forEach(([k, c]) => {
+  const b = document.createElement('button');
+  b.textContent = c.label; b.dataset.k = k;
+  b.onclick = () => { settings.cam = k; camera(); };
+  camRow.appendChild(b);
+});
+function camera() {
+  const c = CAMS[settings.cam] || CAMS.side;
+  st.camera.fov = c.fov; st.camera.updateProjectionMatrix();
+  st.setView(st.camera, [c.pos, c.at]);
+  [...camRow.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.k === settings.cam));
+}
+
+document.getElementById('cards').innerHTML = DATA.beats.map(b =>
+  '<div><b>' + b.name + '</b><i>' + b.t.toFixed(2) + ' s</i><p>' + b.say + '</p><small>' + b.ref + '</small></div>').join('');
+
+if (settings.beat >= 0) clock = DATA.beats[settings.beat].t;
+if (settings.t >= 0) clock = settings.t;
+st.onFrame.push(dt => {
+  if (playing) {
+    clock += dt * (settings.slow ? 0.25 : 1);
+    if (clock > LEN + TAIL) clock = -LEAD;
+  }
+  scrub.value = clock;
+  show(clock);
+});
+marks(); camera(); st.start();
+window.viewerState = {ready: true};
+}
+</script>
+</body>
+</html>
