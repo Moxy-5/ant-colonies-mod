@@ -1,0 +1,284 @@
+package com.antcolonies.savanna.gametest;
+
+import java.util.List;
+import java.util.Map;
+
+import com.antcolonies.block.DeepSoil;
+import com.antcolonies.gametest.TestClock;
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.animal.WarthogBurrow;
+import com.antcolonies.savanna.animal.WarthogEntity;
+import com.antcolonies.savanna.block.burrow.BurrowAirBlock;
+import com.antcolonies.savanna.block.burrow.SpoilBlock;
+import com.antcolonies.savanna.block.burrow.TurfLipBlock;
+import com.antcolonies.savanna.registry.BurrowBlocks;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The warthog burrow (step 2, {@code docs/plans/warthog-game.md}), part A: the burrow itself. Each test lays its own deep
+ * field (stone at relative y 0 and 1, dirt to y 6, grass at y 7; the feet at y 8) with sky access and a still clock.
+ */
+@GameTestHolder(SavannaMod.MODID)
+@PrefixGameTestTemplate(false)
+public class WarthogBurrowTests {
+    /** The grass's relative y, and the feet's over it. */
+    static final int GRASS = 7, FEET = 8;
+
+    /** A deep field from x0, z0 to x1, z1 (relative): stone under {@code soil} blocks of dirt under the grass. */
+    static void deepField(GameTestHelper helper, int x0, int z0, int x1, int z1, int soil) {
+        ServerLevel level = helper.getLevel();
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                for (int y = 0; y < GRASS; y++) {
+                    level.setBlock(helper.absolutePos(new BlockPos(x, y, z)),
+                            y >= GRASS - soil ? Blocks.DIRT.defaultBlockState() : Blocks.STONE.defaultBlockState(), 2);
+                }
+                level.setBlock(helper.absolutePos(new BlockPos(x, GRASS, z)), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                for (int y = FEET; y < 16; y++) {
+                    level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+    }
+
+    /** Short grass on every cell from x0, z0 to x1, z1 (relative). */
+    static void tufts(GameTestHelper helper, int x0, int z0, int x1, int z1) {
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, FEET, z)), Blocks.SHORT_GRASS.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    /**
+     * A burrow dug whole on deep ground, facing each of the four ways: every trench cell and piece its dug block (the
+     * half ramps rising to the grass end, the turf lip facing the trench, shadow air in the tunnel and chamber with its
+     * trims along the solid sides, the trodden floors), the bank's dug earth at the preview's heights and no more (58
+     * layers a side, nothing behind the mouth), no grass tuft left on the way in, the trench or the bank; the line in
+     * clear for a body a block tall from the top to the chamber, and each sleeping place clear; the shadow air no place
+     * for a monster to spawn and a wall to other animals' route planning.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aWarthogBurrowIsDugWholeAsThePreview(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        deepField(helper, 0, 0, 64, 64, 6);
+        tufts(helper, 0, 0, 64, 64);
+        ServerLevel level = helper.getLevel();
+        Direction[] ways = {Direction.SOUTH, Direction.EAST, Direction.NORTH, Direction.WEST};
+        BlockPos[] tops = {new BlockPos(14, FEET, 4), new BlockPos(4, FEET, 42), new BlockPos(48, FEET, 60), new BlockPos(60, FEET, 24)};
+        int sea = Integer.MIN_VALUE / 2;          // the arena lies under the test world's sea
+        helper.assertTrue(WarthogBurrow.PER_SIDE == 58, "the bank should hold 58 layers a side, " + WarthogBurrow.PER_SIDE);
+        helper.assertTrue(WarthogBurrow.CAPS.values().stream().mapToInt(Integer::intValue).sum() == 116, "the bank should hold all the earth");
+        for (int k = 0; k < 4; k++) {
+            WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(tops[k]), ways[k]);
+            String why = WarthogBurrow.unfit(level, site, sea);
+            helper.assertTrue(why == null, ways[k] + ": the burrow should fit on deep, level ground: " + why);
+            WarthogBurrow.digWhole(level, site);
+            helper.assertTrue(WarthogBurrow.whole(level, site), ways[k] + ": the burrow should stand whole");
+            BlockState ramp = level.getBlockState(site.at(0, -1, 0));
+            helper.assertTrue(ramp.is(BurrowBlocks.TRODDEN_RAMP.get())
+                    && ramp.getValue(com.antcolonies.savanna.block.burrow.TroddenRampBlock.FACING) == ways[k].getOpposite(),
+                    ways[k] + ": the trench's first ramp should rise to the grass end, " + ramp);
+            BlockState lip = level.getBlockState(site.at(0, -1, 5));
+            helper.assertTrue(lip.is(BurrowBlocks.TURF_LIP.get()) && lip.getValue(TurfLipBlock.FACING) == ways[k].getOpposite(),
+                    ways[k] + ": the turf lip should face the trench, " + lip);
+            helper.assertTrue(level.getBlockState(site.at(0, -3, 4)).is(BurrowBlocks.TRODDEN_EARTH.get())
+                    && level.getBlockState(site.at(1, WarthogBurrow.CHAMBER_FLOOR_Y, 10)).is(BurrowBlocks.TRODDEN_EARTH.get()),
+                    ways[k] + ": the level floors should be trodden earth");
+            BlockState mid = level.getBlockState(site.at(0, -2, 7));
+            helper.assertTrue(mid.getBlock() instanceof BurrowAirBlock && mid.getValue(BurrowAirBlock.TRIMS.get(ways[k].getCounterClockWise().getOpposite()))
+                    && !mid.getValue(BurrowAirBlock.TRIMS.get(ways[k])), ways[k] + ": the tunnel's shadow air should be trimmed along its solid sides only, " + mid);
+            int layers = 0;
+            for (Map.Entry<Long, Integer> cap : WarthogBurrow.CAPS.entrySet()) {
+                int x = (int) (cap.getKey() >> 32), z = (int) (long) cap.getKey();
+                int at = WarthogBurrow.bankAt(level, site, x, z);
+                helper.assertTrue(at == cap.getValue(), ways[k] + ": the bank at " + x + " " + z + " should hold " + cap.getValue() + " layers, " + at);
+                layers += at;
+            }
+            helper.assertTrue(layers == 116, ways[k] + ": the bank should hold 116 layers, " + layers);
+            for (int z = 6; z <= 12; z++) {
+                helper.assertTrue(SpoilBlock.layersAt(level.getBlockState(site.at(0, 0, z))) == 0, ways[k] + ": no dug earth behind the mouth");
+            }
+            for (int z = -3; z <= 4; z++) {
+                for (int y = 0; y >= -2; y--) {
+                    helper.assertTrue(!level.getBlockState(site.at(0, y, z)).is(Blocks.SHORT_GRASS), ways[k] + ": a tuft left in the trench or on the way in");
+                }
+            }
+            // the line in: a slice of a body a block tall and 0.6 wide, standing on each step of the floor all the way to the chamber
+            for (double z = -1.0 + 0.01; z <= 11.5; z += 0.125) {     // one slice a ramp step (an eighth of a block)
+                double floor = WarthogBurrow.floor(0.5, z);
+                Vec3 a = site.point(0.2, floor + 0.02, z), b = site.point(0.8, floor + 1.02, z + 0.1);
+                AABB body = new AABB(a, b);
+                helper.assertTrue(level.noBlockCollision(null, body), ways[k] + ": the line in is blocked at " + z + " (floor " + floor + ")");
+            }
+            for (WarthogBurrow.Bed bed : beds()) {
+                Vec3 at = site.point(bed.x(), -4.0 + 0.02, bed.z());
+                helper.assertTrue(level.noBlockCollision(null, new AABB(at.x - 0.25, at.y, at.z - 0.25, at.x + 0.25, at.y + 0.9, at.z + 0.25)),
+                        ways[k] + ": a sleeping place is blocked at " + bed);
+            }
+            BlockPos inside = site.at(1, -4, 10);
+            helper.assertTrue(!NaturalSpawner.isValidEmptySpawnBlock(level, inside, level.getBlockState(inside), level.getFluidState(inside), EntityType.ZOMBIE),
+                    ways[k] + ": a zombie should not spawn in the shadow air");
+            BlockState air = level.getBlockState(inside);
+            helper.assertTrue(air.getBlockPathType(level, inside, null) == PathType.BLOCKED
+                    && !air.isPathfindable(net.minecraft.world.level.pathfinder.PathComputationType.LAND),
+                    ways[k] + ": the shadow air should be a wall to route planning");
+        }
+        helper.succeed();
+    }
+
+    private static List<WarthogBurrow.Bed> beds() {
+        List<WarthogBurrow.Bed> out = new java.util.ArrayList<>(WarthogBurrow.PIGLET_BEDS);
+        out.add(WarthogBurrow.SOW_BED);
+        return out;
+    }
+
+    /**
+     * The dark (the preview's fix): at noon the trench is in full daylight, the shadow air darkens the tunnel about 3
+     * levels a block, so the chamber 4 blocks past the mouth is black (sky light 0 to 2), where plain air would leave
+     * it half lit.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void aWarthogBurrowIsBlackFourBlocksIn(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        deepField(helper, 0, 0, 40, 40, 6);
+        ServerLevel level = helper.getLevel();
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 8)), Direction.SOUTH);
+        WarthogBurrow.digWhole(level, site);
+        helper.runAfterDelay(60, () -> {
+            int trench = level.getBrightness(LightLayer.SKY, site.at(0, -1, 4)), mouth = level.getBrightness(LightLayer.SKY, site.at(0, -2, 5));
+            int deep = 0;
+            for (int x = 0; x <= 2; x++) {
+                for (int z = 9; z <= 11; z++) {
+                    deep = Math.max(deep, Math.max(level.getBrightness(LightLayer.SKY, site.at(x, -3, z)), level.getBrightness(LightLayer.SKY, site.at(x, -4, z))));
+                }
+            }
+            SavannaMod.LOGGER.info("[warthog burrow] sky light: trench {}, mouth {}, tunnel {} {} {}, chamber at most {}", trench, mouth,
+                    level.getBrightness(LightLayer.SKY, site.at(0, -2, 6)), level.getBrightness(LightLayer.SKY, site.at(0, -2, 7)),
+                    level.getBrightness(LightLayer.SKY, site.at(0, -2, 8)), deep);
+            helper.assertTrue(trench >= 14, "the trench should be in daylight, " + trench);
+            helper.assertTrue(mouth >= 9, "the mouth should still be lit, " + mouth);
+            helper.assertTrue(deep <= 2, "the chamber should be black, sky light " + deep);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Where a burrow does not fit: rock-hard ground is fine (the burrow is lined with soil where it meets stone, and no
+     * stone touches it), but a cave under the tunnel, gravel over its roof, a step in the trench's ground or the
+     * floodplain's lowest ground each stop it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aWarthogBurrowNeedsFirmLevelGround(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        deepField(helper, 0, 0, 64, 64, 2);                // only 2 blocks of dirt: the chamber is in stone
+        ServerLevel level = helper.getLevel();
+        int sea = Integer.MIN_VALUE / 2;          // the arena lies under the test world's sea
+        WarthogBurrow.Site rock = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(6, FEET, 4)), Direction.SOUTH);
+        helper.assertTrue(WarthogBurrow.unfit(level, rock, sea) == null, "a burrow should fit over stone (lined): " + WarthogBurrow.unfit(level, rock, sea));
+        WarthogBurrow.digWhole(level, rock);
+        for (BlockPos cell : WarthogBurrow.cells(rock)) {
+            for (Direction d : Direction.values()) {
+                helper.assertTrue(!level.getBlockState(cell.relative(d)).is(BlockTags.BASE_STONE_OVERWORLD),
+                        "stone touches the burrow at " + cell.relative(d));
+            }
+        }
+        helper.assertTrue(level.getBlockState(rock.at(1, -5, 10)).is(BurrowBlocks.TRODDEN_EARTH.get())
+                && level.getBlockState(rock.at(3, -4, 10)).is(DeepSoil.BLOCK.get()), "the chamber should be lined with soil where it meets stone");
+
+        WarthogBurrow.Site cave = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 4)), Direction.SOUTH);
+        level.setBlock(cave.at(0, -5, 7), Blocks.AIR.defaultBlockState(), 2);
+        helper.assertTrue(WarthogBurrow.unfit(level, cave, sea) != null, "a cave under the tunnel should stop a burrow");
+
+        WarthogBurrow.Site gravel = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(34, FEET, 4)), Direction.SOUTH);
+        level.setBlock(gravel.at(1, -2, 10), Blocks.GRAVEL.defaultBlockState(), 2);
+        helper.assertTrue(WarthogBurrow.unfit(level, gravel, sea) != null, "gravel over the chamber should stop a burrow");
+
+        WarthogBurrow.Site step = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(48, FEET, 4)), Direction.SOUTH);
+        level.setBlock(step.at(0, 0, 2), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+        helper.assertTrue(WarthogBurrow.unfit(level, step, sea) != null, "a step in the trench's ground should stop a burrow");
+
+        WarthogBurrow.Site low = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(6, FEET, 30)), Direction.SOUTH);
+        helper.assertTrue(WarthogBurrow.unfit(level, low, low.origin().getY() - 1) != null, "the floodplain's lowest ground should stop a burrow");
+        helper.succeed();
+    }
+
+    /**
+     * New land's warthogs with their burrow (part A): on deep, level grass a site digs its burrow whole and lays the family
+     * round its top: every one's burrow the dug one, its home the burrow's top, the sow (or boar) within 4 blocks of it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void newLandDigsTheFamilysBurrow(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        deepField(helper, 0, 0, 64, 64, 6);
+        ServerLevel level = helper.getLevel();
+        int dug = 0;
+        int[][] squares = {{4, 4}, {44, 44}};
+        for (int k = 0; k < squares.length; k++) {
+            BlockPos corner = helper.absolutePos(new BlockPos(squares[k][0], GRASS, squares[k][1]));
+            int laid = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.lay(level, RandomSource.create(5 + k), corner.getX(), corner.getZ(),
+                    Integer.MIN_VALUE / 2);
+            List<WarthogEntity> here = level.getEntitiesOfClass(WarthogEntity.class, new AABB(corner).inflate(20, 6, 20));
+            helper.assertTrue(laid > 0 && here.size() == laid, "square " + k + ": " + laid + " laid, " + here.size() + " found");
+            WarthogBurrow.Site site = here.get(0).burrow();
+            helper.assertTrue(site != null && WarthogBurrow.whole(level, site), "square " + k + ": the family should have a whole burrow");
+            for (WarthogEntity w : here) {
+                helper.assertTrue(site.equals(w.burrow()) && site.top().equals(w.home()), "square " + k + ": every home should be the burrow's top");
+            }
+            WarthogEntity head = here.stream().filter(WarthogEntity::grownUp).findFirst().orElseThrow();
+            double d = Math.sqrt(head.blockPosition().distSqr(site.top()));
+            helper.assertTrue(d <= 4.5, "square " + k + ": the grown one should stand by the top, " + d);
+            dug++;
+        }
+        SavannaMod.LOGGER.info("[warthog burrow] new land dug {} burrows", dug);
+        helper.succeed();
+    }
+
+    /**
+     * The dug earth (part A): it loses a layer at a time back into the ground, the last one leaving the grass (sometimes a
+     * tuft), and the grass under a full block of it lives on (it never shades it dead); the settling chance gives about a
+     * layer every 11 days.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void dugEarthSettlesBackIntoTheGround(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        deepField(helper, 0, 0, 8, 8, 6);
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(4, FEET, 4));
+        SpoilBlock spoil = BurrowBlocks.SPOIL.get();
+        level.setBlock(at, spoil.layers(8), 3);
+        RandomSource random = RandomSource.create(3);
+        BlockPos grass = at.below();
+        for (int i = 0; i < 200; i++) {
+            level.getBlockState(grass).randomTick(level, grass, random);
+        }
+        helper.assertTrue(level.getBlockState(grass).is(Blocks.GRASS_BLOCK), "the grass under the dug earth should live, " + level.getBlockState(grass));
+        for (int n = 7; n >= 1; n--) {
+            SpoilBlock.settle(level, at, level.getBlockState(at), random);
+            helper.assertTrue(SpoilBlock.layersAt(level.getBlockState(at)) == n, "the dug earth should lose one layer at a time");
+        }
+        SpoilBlock.settle(level, at, level.getBlockState(at), random);
+        BlockState left = level.getBlockState(at);
+        helper.assertTrue(left.isAir() || left.is(Blocks.SHORT_GRASS), "the last layer should leave the grass, " + left);
+        double days = SpoilBlock.SETTLE_ONE_IN * (4096.0 / 3.0) / 24000.0;
+        helper.assertTrue(days > 9 && days < 13, "a layer about every 11 days, " + days);
+        helper.succeed();
+    }
+}

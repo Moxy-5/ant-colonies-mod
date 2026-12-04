@@ -1284,13 +1284,13 @@ public class SavannaWorldTests {
      * Warthog sites ({@link com.antcolonies.savanna.worldgen.WarthogFamilyFeature#site}, 2026-12-03) on savanna land in big
      * savannas, by the noise on {@link #GROUND_SEEDS}: one site for every so much savanna land, read as the side of the
      * square each site has to itself (about 110 to 150 wanted: sites keep 110 apart, and land with no mud near holds none),
-     * every site with mud near (a river mud site, a pan or a dry wallow within 3 chunks) and no pan within 2. Also logs the
-     * share of the land with mud near.
+     * every site with mud near (a river mud site, a pan or a dry wallow within 3 chunks) and no pan within 2; and few
+     * sites (a quarter at most) with a termite mound place within the burrow's keep-off (16 blocks) of their middle.
      */
     @GameTest(template = "arena", timeoutTicks = 1200, batch = "savanna_maps")
     public static void warthogSitesComeAbout110BlocksApartNearMud(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
-        long land = 0, sites = 0;
+        long land = 0, sites = 0, kept = 0;
         int half = 768, near = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.MUD_CHUNKS,
                 pans = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.PAN_CHUNKS;
         long started = System.nanoTime();
@@ -1320,6 +1320,10 @@ public class SavannaWorldTests {
                         }
                     }
                     helper.assertTrue(mud, "a warthog site with no mud near at chunk " + cx + " " + cz);
+                    // the burrow's keep-off from mounds (step 2, part A): a site loses its burrow when every spot of
+                    // its chunk lies within the keep-off of a mound place (the chunk's middle within keep-off less 8)
+                    int keep = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.FROM_MOUNDS;
+                    kept += MoundPlaces.near(seed, x, z, keep, MoundPlaces.Numbers.DEFAULT).isEmpty() ? 0 : 1;
                 }
             }
         }
@@ -1328,6 +1332,9 @@ public class SavannaWorldTests {
                 land, sites, String.format("%.0f", side), String.format("%.1f", (System.nanoTime() - started) / 1e9));
         helper.assertTrue(land > 500, "the seeds should hold savanna land to measure, " + land + " chunks");
         helper.assertTrue(side >= 100 && side <= 190, String.format("a warthog site to a square %.0f blocks on a side (110 to 150 wanted)", side));
+        SavannaMod.LOGGER.info("[warthog sites] {} of {} sites ({}) have a mound place within {} of their middle (part of their chunk kept off)",
+                kept, sites, String.format("%.0f%%", 100.0 * kept / Math.max(1, sites)), com.antcolonies.savanna.worldgen.WarthogFamilyFeature.FROM_MOUNDS);
+        helper.assertTrue(kept <= sites / 4, "the mounds' keep-off should cost few burrows, " + kept + " of " + sites + " sites near one");
         helper.succeed();
     }
 

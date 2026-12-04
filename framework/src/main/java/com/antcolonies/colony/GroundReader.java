@@ -77,7 +77,17 @@ public final class GroundReader implements TunnelRoute.Ground {
     public boolean mayDig(BlockPos cell) {
         return LandReady.at(level, cell) && level.getBlockState(cell).is(ModTags.DIGGABLE) && !touchesFluid(cell)
                 && !(level.getBlockState(cell.above()).getBlock() instanceof FallingBlock)
-                && !mound.containsKey(cell) && !keepOut.contains(cell);
+                && !mound.containsKey(cell) && !keepOut.contains(cell) && !besideKeptOff(cell);
+    }
+
+    /** Whether a block beside the cell keeps digging off ({@link ModTags#KEEPS_DIGGING_OFF}: another animal's home). */
+    private boolean besideKeptOff(BlockPos cell) {
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            if (level.getBlockState(cell.relative(d)).is(ModTags.KEEPS_DIGGING_OFF)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

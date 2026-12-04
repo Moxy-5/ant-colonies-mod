@@ -300,6 +300,7 @@ public class SavannaBlocks {
     static {
         TreeBlocks.init(); // the giant savanna trees' blocks (M7.5), registered with the rest
         AcaciaBlocks.init(); // Neon's new acacias (V2), only put by a test command for now
+        BurrowBlocks.init(); // the warthog burrow (warthog step 2)
     }
 
 

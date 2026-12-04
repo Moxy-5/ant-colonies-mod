@@ -161,9 +161,12 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     /** Drawing only: the doing whose clip was last started. */
     private int shownDoingId = -1;
 
-    /** Its family's home (the place its family belongs to: where it first came; its burrow in step 2). */
+    /** Its family's home (the place its family belongs to: where it first came, or its burrow's top). */
     @Nullable
     BlockPos home;
+    /** Its family's burrow (step 2; null: none, it sleeps out at home). */
+    @Nullable
+    WarthogBurrow.Site burrow;
     /** What it is wary of now (noticed within its reach), and what it runs from (null: nothing). */
     @Nullable
     Entity wary;
@@ -253,6 +256,20 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
 
     public void setHome(BlockPos home) {
         this.home = home.immutable();
+    }
+
+    /** Its family's burrow (null: none). */
+    @Nullable
+    public WarthogBurrow.Site burrow() {
+        return burrow;
+    }
+
+    /** Gives it a burrow, its top its home. */
+    public void setBurrow(@Nullable WarthogBurrow.Site burrow) {
+        this.burrow = burrow;
+        if (burrow != null) {
+            setHome(burrow.top());
+        }
     }
 
     /**
@@ -615,6 +632,7 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         if (home == null) {
             WarthogEntity near = HomeGroup.nearestWithHome(this, WarthogEntity.class, HOME_FROM_MATE, WarthogEntity::home);
             home = near != null ? near.home : blockPosition();
+            burrow = near != null ? near.burrow : null;
         }
         if (!free()) {
             return;
@@ -701,6 +719,9 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         if (home != null) {
             tag.put("Home", NbtUtils.writeBlockPos(home));
         }
+        if (burrow != null) {
+            tag.put("Burrow", burrow.save());
+        }
         tag.putLong("Wallowed", wallowedDay);
         tag.putLong("Drank", drankDay);
         if (led) {
@@ -713,6 +734,7 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         super.readAdditionalSaveData(tag);
         life.load(tag);
         home = NbtUtils.readBlockPos(tag, "Home").orElse(null);
+        burrow = tag.contains("Burrow") ? WarthogBurrow.Site.load(tag.getCompound("Burrow")) : null;
         wallowedDay = tag.contains("Wallowed") ? tag.getLong("Wallowed") : -1;
         drankDay = tag.contains("Drank") ? tag.getLong("Drank") : -1;
         led = tag.getBoolean("Led");
@@ -728,6 +750,7 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         out.put("wary", wary == null ? "" : wary.getType().toShortString() + " " + wary.getId());
         out.put("fleeing", fleeing());
         out.put("home", home == null ? "" : home.toShortString());
+        out.put("burrow", burrow == null ? "" : burrow.origin().toShortString() + " " + burrow.facing().getSerializedName());
     }
 
     /** For game tests: ticks on its doing, what it is wary of, who it has turned on. */

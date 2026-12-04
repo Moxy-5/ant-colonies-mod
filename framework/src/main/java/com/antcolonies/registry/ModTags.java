@@ -18,6 +18,13 @@ public class ModTags {
     public static final TagKey<Block> DIGGABLE = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath(ColonyFrameworkMod.MODID, "diggable"));
 
+    /**
+     * Blocks whose neighbours insects never dig (data/colonyframework/tags/block/keeps_digging_off.json): another animal's
+     * home, whose walls stay whole (the savanna's warthog burrows, 2026-12-03): tunnels go round it.
+     */
+    public static final TagKey<Block> KEEPS_DIGGING_OFF = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(ColonyFrameworkMod.MODID, "keeps_digging_off"));
+
     /** Seeds ants take to the food store (data/colonyframework/tags/item/seeds.json). Will become the food tag of the species profile. */
     public static final TagKey<Item> SEEDS = TagKey.create(Registries.ITEM,
             ResourceLocation.fromNamespaceAndPath(ColonyFrameworkMod.MODID, "seeds"));

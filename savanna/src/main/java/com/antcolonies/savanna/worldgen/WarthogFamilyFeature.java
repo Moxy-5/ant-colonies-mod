@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.antcolonies.animal.Sex;
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.animal.WarthogBurrow;
 import com.antcolonies.savanna.animal.WarthogEntity;
 import com.antcolonies.savanna.block.SavannaMudBlock;
 import com.antcolonies.savanna.registry.SavannaEntities;
@@ -36,7 +37,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * warthogs live within a walk of their wallows and water, and the user's warthogs love the mud) but no pan within
  * {@link #PAN_CHUNKS} chunks (a pan's ring is its buffalo's and lions'). On a site: {@link #BOAR_ONE_IN} in so many a lone
  * boar, the others a sow with {@link #FEWEST_YOUNG} to {@link #MOST_YOUNG} piglets of one litter round her, all facing about
- * one way, their home the sow's (or boar's) spot (its burrow in the plan's step 2). Numbers my picks.
+ * one way, their home the sow's (or boar's) spot, or their burrow's top where one is dug (step 2, part A). Numbers my picks.
  */
 public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
     /** No two sites nearer than this (blocks): about one family to a square 110 on a side (the land plan's "common"). */
@@ -53,6 +54,12 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
     static final int EDGE = 2;
     /** Her piglets stand this far from her at least and at most, and this far from each other at least (blocks). */
     static final double YOUNG_NEAR = 1.6, YOUNG_FAR = 3.5, YOUNG_APART = 1.2;
+    /** A site tries this many stands for its burrow's top at most. */
+    static final int BURROW_TRIES = 24;
+    /** A burrow keeps this far from where a termite mound will stand (blocks; the plan's 16: a mound would bury it). */
+    public static final int FROM_MOUNDS = 16;
+    /** The sow (or boar) is laid on the stand nearest the burrow's top, if one lies within this many blocks. */
+    static final double NEAR_TOP = 4.0;
     /** Each faces the family's way give or take this much (degrees). */
     static final float FACING_SPREAD = 50.0F;
 
@@ -111,27 +118,35 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
 
     /**
      * Lays a site's warthogs in the chunk whose corner is {@code x0, z0} (a lone boar, or a sow and her litter), on the
-     * free stands it finds there; how many it laid (0 when the chunk has no stand). Also the game tests' way in.
+     * free stands it finds there; how many it laid (0 when the chunk has no stand). First it digs the family's burrow
+     * ({@link #dig}) where one fits; the family is then laid round its top, their home the burrow. Also the game tests' way in.
      */
     public static int lay(WorldGenLevel level, RandomSource random, int x0, int z0) {
-        List<BlockPos> stands = new ArrayList<>();
-        for (int x = x0 + EDGE; x <= x0 + 15 - EDGE; x++) {
-            for (int z = z0 + EDGE; z <= z0 + 15 - EDGE; z++) {
-                BlockPos s = stand(level, x, z);
-                if (s != null) {
-                    stands.add(s);
-                }
-            }
-        }
+        return lay(level, random, x0, z0, level.getLevel().getSeaLevel());
+    }
+
+    /** {@link #lay} with the sea level its burrow keeps over (the game tests' arena lies under the test world's sea). */
+    public static int lay(WorldGenLevel level, RandomSource random, int x0, int z0, int sea) {
+        List<BlockPos> stands = stands(level, x0, z0);
         if (stands.isEmpty()) {
             return 0;
         }
-        BlockPos home = stands.get(random.nextInt(stands.size()));
+        WarthogBurrow.Site burrow = dig(level, random, stands, sea);
+        if (burrow != null) {
+            stands = stands(level, x0, z0);                       // the bank and trench took some
+            BlockPos top = burrow.top();
+            stands.sort(java.util.Comparator.comparingDouble(st -> flat(st, top)));
+            if (stands.isEmpty() || flat(stands.get(0), top) > NEAR_TOP) {
+                stands = new ArrayList<>(List.of(top));             // the top itself is always clear
+            }
+        }
+        BlockPos home = burrow != null ? stands.get(0) : stands.get(random.nextInt(stands.size()));
+        BlockPos familyHome = burrow != null ? burrow.top() : home;
         float heading = random.nextFloat() * 360.0F;
         if (random.nextInt(BOAR_ONE_IN) == 0) {
-            return add(level, random, home, home, heading, false, Sex.MALE, -1) != null ? 1 : 0;
+            return add(level, random, home, familyHome, burrow, heading, false, Sex.MALE, -1) != null ? 1 : 0;
         }
-        WarthogEntity sow = add(level, random, home, home, heading, false, Sex.FEMALE, -1);
+        WarthogEntity sow = add(level, random, home, familyHome, burrow, heading, false, Sex.FEMALE, -1);
         if (sow == null) {
             return 0;
         }
@@ -150,7 +165,7 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
                     || taken.stream().anyMatch(t -> flat(s, t) < YOUNG_APART)) {
                 continue;
             }
-            WarthogEntity piglet = add(level, random, s, home, heading, true, null, age);
+            WarthogEntity piglet = add(level, random, s, familyHome, burrow, heading, true, null, age);
             if (piglet != null) {
                 age = piglet.life().age();                          // one litter: every piglet the first one's age
                 taken.add(s);
@@ -160,9 +175,53 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
         return laid;
     }
 
+    /** The free stands in the chunk whose corner is {@code x0, z0}. */
+    private static List<BlockPos> stands(WorldGenLevel level, int x0, int z0) {
+        List<BlockPos> stands = new ArrayList<>();
+        for (int x = x0 + EDGE; x <= x0 + 15 - EDGE; x++) {
+            for (int z = z0 + EDGE; z <= z0 + 15 - EDGE; z++) {
+                BlockPos s = stand(level, x, z);
+                if (s != null) {
+                    stands.add(s);
+                }
+            }
+        }
+        return stands;
+    }
+
+    /**
+     * Digs the site's burrow (step 2, part A): its top on one of the stands, tried in a shuffled order (at most
+     * {@link #BURROW_TRIES}), facing where the ground lies flattest along it, where the soil is deep and the roof firm
+     * ({@link WarthogBurrow#unfit}), at least {@link #FROM_MOUNDS} blocks from where a termite mound will stand (a mound
+     * built later would bury it); null when none fits (the family digs one itself, part D).
+     */
+    @org.jetbrains.annotations.Nullable
+    public static WarthogBurrow.Site dig(WorldGenLevel level, RandomSource random, List<BlockPos> stands, int sea) {
+        List<BlockPos> tries = new ArrayList<>(stands);
+        java.util.Collections.shuffle(tries, new java.util.Random(random.nextLong()));
+        for (int i = 0; i < Math.min(BURROW_TRIES, tries.size()); i++) {
+            WarthogBurrow.Site site = WarthogBurrow.best(level, tries.get(i), sea, random);
+            if (site != null && !nearMound(level, site.top().getX(), site.top().getZ())) {
+                WarthogBurrow.digWhole(level, site);
+                return site;
+            }
+        }
+        return null;
+    }
+
+    /** Whether a termite mound place lies within {@link #FROM_MOUNDS} blocks (by the mounds' own pattern, made yet or not). */
+    static boolean nearMound(WorldGenLevel level, int x, int z) {
+        var structure = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .get(MoundPlaces.STRUCTURE);
+        if (!(structure instanceof TermiteMoundStructure mounds)) {
+            return false;
+        }
+        return !MoundPlaces.near(level.getSeed(), x, z, FROM_MOUNDS, mounds.numbers().places()).isEmpty();
+    }
+
     /** One warthog on its stand, facing about the family's way, its home the family's. */
-    private static WarthogEntity add(WorldGenLevel level, RandomSource random, BlockPos at, BlockPos home, float heading,
-            boolean young, Sex sex, int age) {
+    private static WarthogEntity add(WorldGenLevel level, RandomSource random, BlockPos at, BlockPos home,
+            @org.jetbrains.annotations.Nullable WarthogBurrow.Site burrow, float heading, boolean young, Sex sex, int age) {
         WarthogEntity w = SavannaEntities.WARTHOG.get().create(level.getLevel());
         if (w == null) {
             return null;
@@ -180,6 +239,7 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
         w.fitHealth();
         w.setHealth(w.getMaxHealth());
         w.setHome(home);
+        w.setBurrow(burrow);
         level.addFreshEntity(w);
         return w;
     }

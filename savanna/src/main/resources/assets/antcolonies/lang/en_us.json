@@ -253,5 +253,10 @@
   "entity.antcolonies.bullfrog": "African Bullfrog",
   "item.antcolonies.bullfrog_spawn_egg": "African Bullfrog Spawn Egg",
   "subtitles.antcolonies.bullfrog_call": "Bullfrog calls",
-  "subtitles.antcolonies.bullfrog_bark": "Bullfrog barks"
+  "subtitles.antcolonies.bullfrog_bark": "Bullfrog barks",
+  "block.antcolonies.trodden_ramp": "Trodden Earth Ramp",
+  "block.antcolonies.trodden_earth": "Trodden Earth",
+  "block.antcolonies.turf_lip": "Turf Lip",
+  "block.antcolonies.burrow_air": "Burrow Shadow",
+  "block.antcolonies.spoil": "Dug Earth"
 }

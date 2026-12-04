@@ -350,6 +350,9 @@ awalkingandatrottingbuffalowheelontheirturnclips 0.28
 awalkingplayeriswarnedbluffedthenstruckforsteppingin 0.63
 awalkingplayeriswarnedthenchargedandasecondgetstheirownwarning 0.23
 awalkthelegsgaveupisnowaytothemindwithoutanothersearch 1.04
+awarthogburrowisblackfourblocksin 0.02
+awarthogburrowisdugwholeasthepreview 0.01
+awarthogburrowneedsfirmlevelground 0.00
 awarthogdrinksonceaday 0.05
 awarthogfamilywatchesthenrunsfromaplayer 0.04
 awarthoggrazesonitskneesandwalkson 0.06
@@ -383,6 +386,7 @@ doumtreesstandastheviewerdrewthem 0.00
 drygrassdriesoutandtermitesonlyeatitdry 0.00
 drygrasseatenbyaholeleavesbaregroundandgrowsback 1.85
 drywallowsitescomeabout150blocksapartonopensavanna 0.23
+dugearthsettlesbackintotheground 0.00
 eachscoutkeepsitsownwayanditsreachgrowsonlyaftertripsitreallysearchedthenshrinkstoitsfind 0.07
 eggsbecomelarvaeandnursesfeedthemintoworkers 4.33
 eggsgotothequeensroomwhenthereisnonursery 9.59
@@ -452,6 +456,7 @@ mudsinksbyitsdepthandliftswhatstandsinitwhenitfirms 0.01
 mudslowsothersbutnottheriveranimals 0.16
 neighbouringtermiteswallofftheirgalleries 0.10
 nestsitsoneblockhigherwhenthestoneistooclose 2.07
+newlanddigsthefamilysburrow 0.01
 newlandhippograssgrowsoutfromthebankandneveronsand 0.00
 newlandlaysawarthogfamilyoraloneboar 0.00
 newlandlayscrocodilenestsonthesandbank 0.00

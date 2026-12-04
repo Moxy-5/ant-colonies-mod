@@ -344,6 +344,12 @@ behind it) is gone: the burrow is dug for real.
   family sites where the soil is deep and the roof firm (the family laid round the top, their home the burrow); the
   command. Tests: the shape dug whole with its lines clear, the tunnel black 4 blocks in, every laid family's home its
   burrow, the mound keep-off in the survey. A film of the look from three sides.
+  **As built (2026-12-03, `claude/warthog-burrow-f1b00b`):** `animal/WarthogBurrow` (the shape from the preview's code),
+  `registry/BurrowBlocks` and `block/burrow/` (the blocks; the half setting is a savanna block of its own, `trodden_ramp`,
+  not the framework's soil ramps: one packed-earth look whatever the soil, my pick), `tools/warthog_burrow_blocks.py`
+  (their looks), `WarthogFamilyFeature.dig`, `command/WarthogCommands`; the termites' keep-off is the framework's tag
+  `keeps_digging_off`. Shadow air takes 3 light levels a block (air 1): sky light at noon 15 in the trench, 12 at the
+  mouth, 9, 6, 3 down the tunnel, 0 to 2 in the chamber. The chamber lies to the frame's +x as in the preview.
 - **B. In and out:** dusk in (piglets first, the sow backing in) and morning out (her head out of the dark first, the
   piglets after) on fixed lines, each to its own place in the chamber, with the slim box in the trench and burrow;
   asleep there as ordinary animals, no pushing; each body part lit where it is (its cost measured); a chunk saved
