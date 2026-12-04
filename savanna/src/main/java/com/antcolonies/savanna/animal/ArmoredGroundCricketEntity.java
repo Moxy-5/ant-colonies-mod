@@ -189,6 +189,15 @@ public class ArmoredGroundCricketEntity extends PreyInsect {
         super.hurtBy(source);
     }
 
+    /** Bitten in the spider's catch: its yellow blood squirted from its sides at the clips' beat (its real defence). */
+    @Override
+    protected void duetBeat(String beat) {
+        super.duetBeat(beat);
+        if (beat.equals("squirt")) {
+            touched(null);
+        }
+    }
+
     @Override
     @Nullable
     protected SoundEvent getAmbientSound() {

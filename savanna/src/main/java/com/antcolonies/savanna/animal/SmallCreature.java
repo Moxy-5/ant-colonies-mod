@@ -8,9 +8,11 @@ import com.antcolonies.animal.HasLife;
 import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.Clips;
+import com.antcolonies.entity.body.Duets;
 import com.antcolonies.entity.body.GaitShift;
 import com.antcolonies.entity.body.Gaits;
 import com.antcolonies.entity.body.MoveRider;
+import com.antcolonies.entity.body.Placement;
 import com.antcolonies.entity.body.SteadyController;
 
 import net.minecraft.core.BlockPos;
@@ -51,8 +53,13 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * clip (a one-shot played out, then what its kind says), plays its gaits from its body plan at the speed its stride needs,
  * rides it up and down a block on its moves (the shared {@link MoveRider}), keeps its life (the animal life kit), its
  * home, its saving and its death clip. Its mind is its own kind's.
+ * <p>
+ * The hunt (2026-12-04, {@code docs/plans/spider-hunt.md} part C): each plays its part of the spider's catches, all in the
+ * spider's duet table ({@link KingBaboonSpiderEntity#DUETS}), set on its place from the duet's one clock (the framework's
+ * {@link Duets}); and the prey, killed in one, is held in the hunter's jaws ({@link #heldBy}): drawn there by the hunter's
+ * renderer in its held pose ({@link #heldClip}), never on its own, till eaten.
  */
-public abstract class SmallCreature extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
+public abstract class SmallCreature extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
     /** Calm: standing (its {@code idle}) or moving in its gait. Every kind's doing 0. */
     public static final byte CALM = 0;
     /**
@@ -69,6 +76,10 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     /** Its block move now ({@link MoveRider}; empty: none). */
     private static final EntityDataAccessor<CompoundTag> DATA_MOVE = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(SmallCreature.class);
+    /** Its part in a duet now (the spider's catches; empty: none). */
+    private static final EntityDataAccessor<CompoundTag> DATA_DUET = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.COMPOUND_TAG);
+    /** The hunter holding it in its jaws (its entity id; -1: none). */
+    private static final EntityDataAccessor<Integer> DATA_HELD_BY = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.INT);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final AnimalLife life;
@@ -78,6 +89,12 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     private final GaitShift gaitShift = new GaitShift();
     /** Rides it up and down a block on its kind's moves. */
     private final MoveRider rider;
+    /** Set on its place by a duet, not walking there: nothing pushes it. */
+    final Placement placement = new Placement(this);
+    /** Its part in the spider's catches. */
+    private final Duets.Player duet = new Duets.Player(this, KingBaboonSpiderEntity.DUETS, DATA_DUET, placement);
+    /** Its duet's partner (the entity's id) while in one, kept a tick past its end (-1: none). */
+    int duetPartner = -1;
 
     /** The game tick its doing started. */
     int doingSince;
@@ -124,9 +141,36 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         return 30.0F;
     }
 
-    /** Whether its own mind runs: not led. */
+    /** Whether its own mind runs: not led, not in a duet. */
     boolean free() {
-        return !led;
+        return !led && !duet.on();
+    }
+
+    @Override
+    public Duets.Player duet() {
+        return duet;
+    }
+
+    /** The hunter holding it in its jaws (both sides; null: none, or not known here). */
+    @Nullable
+    public SmallCreature heldBy() {
+        int id = entityData.get(DATA_HELD_BY);
+        return id >= 0 && level().getEntity(id) instanceof SmallCreature c ? c : null;
+    }
+
+    /** Whether a hunter holds it (both sides). */
+    public boolean held() {
+        return entityData.get(DATA_HELD_BY) >= 0;
+    }
+
+    /** Held in a hunter's jaws (or let go: null). */
+    void setHeldBy(@Nullable SmallCreature by) {
+        entityData.set(DATA_HELD_BY, by == null ? -1 : by.getId());
+    }
+
+    /** Its pose in a hunter's jaws (its clip, held). */
+    public String heldClip() {
+        return "in_fangs";
     }
 
     @Override
@@ -141,6 +185,29 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         builder.define(DATA_DOING, CALM);
         builder.define(DATA_DOING_ID, 0);
         MoveRider.define(builder, DATA_MOVE);
+        Duets.Player.define(builder, DATA_DUET);
+        builder.define(DATA_HELD_BY, -1);
+    }
+
+    /** The players' side: a new doing's clock starts as its clip does here (its clip's own timing, a pivot's heading). */
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_DOING_ID.equals(key) && level().isClientSide) {
+            doingSince = tickCount;
+        }
+    }
+
+    /**
+     * Its body and head always on its heading, on both sides (it has no neck; the server turns all three together): on
+     * the players' side Minecraft keeps a standing mob's body where it was till its head is well round, then swings it,
+     * so a creature turning on the spot was drawn not turning and then snapping round (the spider's pivots, 2026-12-04).
+     */
+    @Override
+    protected float tickHeadTurn(float yRot, float amount) {
+        yBodyRot = getYRot();
+        yHeadRot = getYRot();
+        return amount;
     }
 
     /** Its block moves' rider (both sides). */
@@ -305,6 +372,14 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         yHeadRot = getYRot();
     }
 
+    /** Turns toward a heading (Minecraft's yaw), at most this many degrees this tick. */
+    void turnTo(float yaw, float most) {
+        float turn = Mth.clamp(Mth.wrapDegrees(yaw - getYRot()), -most, most);
+        setYRot(getYRot() + turn);
+        yBodyRot = getYRot();
+        yHeadRot = getYRot();
+    }
+
     /** Whether it faces this place within this many degrees. */
     boolean facing(double x, double z, double degrees) {
         float want = (float) (Mth.atan2(z - getZ(), x - getX()) * Mth.RAD_TO_DEG) - 90.0F;
@@ -359,6 +434,10 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
      */
     @Override
     public void travel(Vec3 travelVector) {
+        if (placement.placed()) {
+            carried = Vec3.ZERO;
+            return;                                      // (its duet sets it on its place: no walking, no falling)
+        }
         if (rider.travel(mayStartMove())) {
             carried = Vec3.ZERO;
             return;
@@ -373,17 +452,42 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         carried = getDeltaMovement();
     }
 
-    /** Whether a block move may start: calm, alive, its kind willing. */
+    /** Whether a block move may start: calm, alive, its kind willing, in no duet. */
     protected boolean mayStartMove() {
-        return doing() == CALM && !isDeadOrDying() && !isPassenger();
+        return doing() == CALM && !isDeadOrDying() && !isPassenger() && !duet.on();
+    }
+
+    /** Placed by a duet, nothing pushes it; and small creatures never push one another (a cricket shoved by a creeping spider). */
+    @Override
+    public boolean isPushable() {
+        return !placement.placed() && super.isPushable();
+    }
+
+    @Override
+    protected void doPush(Entity other) {
+        if (!placement.placed() && !(other instanceof SmallCreature)) {
+            super.doPush(other);
+        }
     }
 
     @Override
     public void tick() {
         super.tick();
+        Duets.Show show = duet.show();
+        if (show != null) {
+            duetPartner = show.partner();
+        }
+        Duets.Step step = duet.tick();                   // (on its duet's spot this tick, both sides: before the placement)
+        placement.afterTick();
         rider.noteMoved();
         if (level().isClientSide) {
             return;
+        }
+        if (step != Duets.Step.NONE) {
+            duetTick(step, duet.beat());
+        }
+        if (step == Duets.Step.DONE || step == Duets.Step.CUT) {
+            duetPartner = -1;
         }
         if (home == null) {
             home = blockPosition();
@@ -403,6 +507,13 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     /** What comes after a one-shot that has played out (calm unless its kind says). */
     protected byte after(byte doing) {
         return CALM;
+    }
+
+    /**
+     * Its duet this tick (the server): on ({@link Duets.Step#ON}, with the clips' beat at this tick or null), played out
+     * ({@link Duets.Step#DONE}) or cut short ({@link Duets.Step#CUT}); {@link #duetPartner} is its partner's id.
+     */
+    protected void duetTick(Duets.Step step, @Nullable Duets.Beat beat) {
     }
 
     /** Whether it walks (drawing only): it moved within the last {@link #WALK_HOLD} ticks. */
@@ -440,21 +551,78 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         return out;
     }
 
-    /** The death clip played to its end (lying where it died), and a second more before the body goes. */
+    /**
+     * The death clip played to its end (lying where it died), and a second more before the body goes. Held in a hunter's
+     * jaws it stays (its hunter carries it, {@link #followHolder}, and eats it); let go, it lies {@link #LET_GO_LIES} first.
+     */
     @Override
     protected void tickDeath() {
         deathTime++;
-        if (deathTime >= clips().ticks("death") + BLEND + 20 && !level().isClientSide() && !isRemoved()) {
+        if (level().isClientSide() || isRemoved()) {
+            return;
+        }
+        if (awaitHolder && !held()) {
+            if (tickCount - heldTick <= 40) {
+                return;
+            }
+            awaitHolder = false;
+            deathTime = 0;
+            droppedDead = true;
+        }
+        if (held()) {
+            awaitHolder = false;
+            SmallCreature by = heldBy();
+            if (by == null || !by.isAlive() || tickCount - heldTick > 40) {
+                setHeldBy(null);                         // its hunter gone (unloaded, dead): it falls where it was
+                deathTime = 0;
+                droppedDead = true;
+            }
+            return;
+        }
+        int lies = droppedDead ? LET_GO_LIES : clips().ticks("death") + BLEND + 20;
+        if (deathTime >= lies) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(Entity.RemovalReason.KILLED);
         }
     }
 
+    /** A body let go of by its hunter lies this long (ticks) before it goes. */
+    static final int LET_GO_LIES = 200;
+    /** The tick its hunter last carried it, and whether it was let go of dead. */
+    private int heldTick;
+    private boolean droppedDead;
+
+    /** Carried in its hunter's jaws this tick (the server): kept where its hunter is, so it is loaded and seen with it. */
+    void followHolder(SmallCreature hunter) {
+        heldTick = tickCount;
+        setDeltaMovement(Vec3.ZERO);
+        setPos(hunter.getX(), hunter.getY() + 0.05, hunter.getZ());
+    }
+
+    /** Never pushed, hit or shown on its own while held. */
+    @Override
+    public boolean isPickable() {
+        return !held() && super.isPickable();
+    }
+
+    /** Killed in a hunter's duet (the server): dead at once (its clip ended dead), no loot, held in the hunter's jaws. */
+    void killedBy(SmallCreature hunter) {
+        setHeldBy(hunter);
+        heldTick = tickCount;
+        setHealth(0.0F);
+        die(damageSources().mobAttack(hunter));
+    }
+
+    @Override
+    protected boolean shouldDropLoot() {
+        return !held() && super.shouldDropLoot();
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
-        if (hit && !level().isClientSide && isAlive() && free()) {
-            hurtBy(source);
+        if (hit && !level().isClientSide && isAlive() && !led) {
+            hurtBy(source);                              // (in a duet too: the duet is cut, hurt, on its next tick)
         }
         return hit;
     }
@@ -474,6 +642,9 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         if (led) {
             tag.putBoolean("Led", true);
         }
+        if (held()) {
+            tag.putBoolean("Held", true);
+        }
     }
 
     @Override
@@ -483,7 +654,14 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         home = NbtUtils.readBlockPos(tag, "Home").orElse(null);
         led = tag.getBoolean("Led");
         life.apply();
+        if (tag.getBoolean("Held")) {
+            awaitHolder = true;                          // (its hunter finds it again by its id: KingBaboonSpiderEntity.holdPrey)
+            heldTick = tickCount;
+        }
     }
+
+    /** Loaded held: its hunter has a few ticks to find it again before it falls. */
+    boolean awaitHolder;
 
     /** For the in-game camera's recordings: its doing, its move, its home (each kind adds its own). */
     @Override
@@ -492,6 +670,10 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         out.put("doing_for", doingFor());
         out.put("move", rider.clip() == null ? "" : rider.clip());
         out.put("home", home == null ? "" : home.toShortString());
+        Duets.Duet playing = duet.duet();
+        out.put("duet", playing == null ? "none" : playing.name());
+        out.put("in_duet", duet.on());
+        out.put("held", held());
     }
 
     /** What it is about, for tests' messages. */
@@ -522,15 +704,21 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((c, clip, tick) -> c.clipClock(clip, tick)));
+        SteadyController<SmallCreature> body = new SteadyController<>(this, "body", BLEND, this::animate);
+        body.clock((c, clip, tick) -> c.clipClock(clip, tick));
+        body.setCustomInstructionKeyframeHandler(note -> {
+        });         // (the clips' stage, arc and place notes are for the tools and the game's own reading)
+        controllers.add(body);
     }
 
     /**
      * Drawing only: how far into this clip it is drawn (ticks of the clip), or below 0 to let the clip play on its own:
-     * a block move's clip on the move's own time; a kind's own clips its own ({@link #ownClip}).
+     * its duet's clip at the duet's moment; a block move's clip on the move's own time; a kind's own clips its own
+     * ({@link #ownClip}).
      */
     protected double clipClock(String clip, double tick) {
-        return rider.clock(clip, tick);
+        double d = duet.clock(clip, tick);
+        return d >= 0.0 ? d : rider.clock(clip, tick);
     }
 
     /** Drawing only: a clip of its kind's own that comes before everything but a film's and its death (null: none). */
@@ -579,6 +767,25 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         return stride() / Math.max(0.01, getScale() * modelScale());
     }
 
+    /** Drawing only: the gait it walks in at this speed (by speed, unless its kind's mind picks one: the spider's creep). */
+    protected Gaits.Gait gaitFor(double speed) {
+        return gaits.pick(speed);
+    }
+
+    /**
+     * Drawing only: what it plays standing calm (its idle, at its own pace, unless its kind says: the spider frozen
+     * mid-creep, or holding its prey).
+     */
+    protected RawAnimation stillClip(AnimationController<SmallCreature> player) {
+        player.setAnimationSpeed(loopRate());
+        return IDLE;
+    }
+
+    /** Its clip as a loop or held, as its clip file says (one made once and kept, so asking again never restarts it). */
+    protected RawAnimation clipAnim(String clip) {
+        return clips().anim(clip);
+    }
+
     private PlayState animate(AnimationState<SmallCreature> state) {
         AnimationController<SmallCreature> player = state.getController();
         player.setAnimationSpeed(1.0);
@@ -586,8 +793,13 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         if (film != null && film.getString().startsWith("film:")) {
             return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film.getString().substring(5), c -> RawAnimation.begin().thenLoop(c)));
         }
+        String duetClip = duet.clip();
+        if (duetClip != null) {                          // a duet wins over everything else it does (dead at its end too)
+            return state.setAndContinue(HELD_CLIPS.computeIfAbsent(duetClip, n -> RawAnimation.begin().thenPlayAndHold(n)));
+        }
         if (isDeadOrDying()) {
-            return state.setAndContinue(HELD_CLIPS.computeIfAbsent("death", c -> RawAnimation.begin().thenPlayAndHold(c)));
+            String last = held() ? heldClip() : "death";
+            return state.setAndContinue(HELD_CLIPS.computeIfAbsent(last, c -> RawAnimation.begin().thenPlayAndHold(c)));
         }
         RawAnimation own = ownClip();
         if (own != null) {
@@ -620,12 +832,11 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         if (walking()) {
             // its gait by how fast it goes, each clip's pace following its stride so its feet never slide
             double s = gaitSpeed();
-            Gaits.Gait gait = gaitShift.shown(gaits.pick(s), s, player);
+            Gaits.Gait gait = gaitShift.shown(gaitFor(s), s, player);
             player.setAnimationSpeed(gait.rate(s));
             return state.setAndContinue(gait.loop());
         }
-        player.setAnimationSpeed(loopRate());
-        return state.setAndContinue(IDLE);
+        return state.setAndContinue(stillClip(player));
     }
 
     @Override

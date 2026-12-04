@@ -2494,9 +2494,12 @@ def check_duet(animal, name, spec, step=1, partner=None):
         ticks_bl = actor.blend_ticks()[0]
         role = label.lower()
         c_in, c_out = spec.get(f'entry_clip_{role}', entry_c), spec.get(f'exit_clip_{role}', exit_c)
+        # (a partner may come in from more than one clip, a list: the spider takes a cricket chewing or resting still;
+        # each is checked)
+        ins = list(c_in) if isinstance(c_in, (list, tuple)) else [c_in]
         lift = float(spec.get(f'entry_lift_{role}', 0.0))
-        seams.append(f'{label}: {c_in}' + (f' (flown {lift:g} px up)' if lift else '') + f' -> duet -> {c_out}')
-        for c0, c1, up in ((c_in, clip_n, lift), (clip_n, c_out, 0.0)):
+        seams.append(f'{label}: {" or ".join(ins)}' + (f' (flown {lift:g} px up)' if lift else '') + f' -> duet -> {c_out}')
+        for c0, c1, up in [(c, clip_n, lift) for c in ins] + [(clip_n, c_out, 0.0)]:
             if c0 not in actor.data or c1 not in actor.data:
                 seam_bad.append(f'{label}:{c0}->{c1} (no such clip)')
                 continue

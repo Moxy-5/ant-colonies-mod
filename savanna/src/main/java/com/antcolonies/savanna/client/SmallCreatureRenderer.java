@@ -32,6 +32,18 @@ public class SmallCreatureRenderer<T extends SmallCreature> extends BoneMeshRend
         return 0;
     }
 
+    /** Held in a hunter's jaws it is drawn there by the hunter's renderer, never on its own. */
+    @Override
+    public boolean shouldRender(T creature, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return !creature.held() && super.shouldRender(creature, frustum, x, y, z);
+    }
+
+    /** Killed and held, no red: it is prey, not a hurt animal. */
+    @Override
+    public int getPackedOverlay(T creature, float u, float partialTick) {
+        return creature.held() ? net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY : super.getPackedOverlay(creature, u, partialTick);
+    }
+
     /** The shadow follows its own size. */
     @Override
     protected float getShadowRadius(T creature) {

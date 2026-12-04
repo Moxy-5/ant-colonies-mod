@@ -33,6 +33,7 @@ abullunderalowbranchstepstheoldway 0.18
 abullwalksupanddownablockonhismoves 0.12
 acalmmatabeleneststandsstillmostofthetime 0.08
 acalmtermiteneststandsstillmostofthetime 0.21
+acatchcutshortletsalivecricketgo 0.01
 acatchsavedinanottersjawsisletgoafteraload 0.20
 acatfishcomesuptogulpair 0.17
 acatfishpassesoverabarbhiddeninthereeds 0.34
@@ -104,6 +105,7 @@ afulllivingmoundofnewlandgoesinquickly 0.13
 agalleryblocknotermitedigsdoesnotstoptheweb 0.04
 agallopinglionsendstheherdrunningandahurtcalfbringsitsmother 0.01
 agardenawayknowseverypiecebroughtinasfreshcombthoughasmanyoldlayersareeaten 0.73
+agrazingcricketisstalkedtakenandcarrieddown 0.06
 agrowntreecutthroughatthefootfalls 0.10
 agrowntreediesofoldageandfalls 0.01
 agrownwebsgallerystepdoesnotaskforfoodeverysecond 0.29
@@ -314,7 +316,10 @@ asnailgrazesalgaeandhidesfromacrab 0.88
 aspiderburrowislaidasitspage 0.00
 aspiderburrowislitasitspage 0.00
 aspidercomesupatduskandgoesdownatdawn 0.03
+aspideronsparsegrassstillhunts 0.04
+aspideronsparsegrassstillsearches 0.03
 aspidersavedinitsshaftcomesbackwhereitwas 0.02
+aspiderwithnoburroweatsitscatchathome 0.04
 astalkinglionessfreezeswhileaheadisupandcreepswhileitisdown 0.01
 astandingdeadtreeissensedandgetsagallerytoitsfoot 5.69
 astarvingantcolonyawaylosesitsyounganditsqueen 0.58
@@ -391,6 +396,7 @@ crocodilesgrowthroughhatchlingandteenandoldonesloadgrown 0.00
 crocodilesspawnapartandbasktogether 0.92
 deadantsnobodycancarryawaycrumbletodust 2.27
 deadmoundsofrealsavannahavelivingtermitesinreach 0.56
+debugtwotufts 0.04
 distichodusspawnalongthesloweredgesbythemselves 0.00
 doumblocksplaceandkeeptheirlook 0.00
 doumtreesstandastheviewerdrewthem 0.00

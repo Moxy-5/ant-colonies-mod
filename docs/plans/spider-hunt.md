@@ -301,7 +301,18 @@ the cricket catch (a looks call) and the finished films.
 - **C. The catch in the game:** the spider's mind stalking and playing it, the carry home, the way down, eating out of
   sight, the bolus; films (`tools/film/spider_hunt_frames.film`, a cricket grazing in front of a burrow); tests: a grazing
   cricket within 6 blocks is stalked, taken and carried down, a fed spider stays down, the cut drops a live cricket, the
-  bolus draws a cricket.
+  bolus draws a cricket. In three steps (my split):
+  - **C1. The stalk, the catch and the carry.** *Built 2026-12-04:* `animal/SpiderHunt` (feel within 6, the pivots, the
+    walk in to 2.5, the creep, frozen while its prey moves, bending at most 1.5 degrees a tick and pivoting for more, the lead-in half a block behind the catch's first spot, round
+    its prey, the catch on a cricket chewing or resting still), the catch played (the beats' sound and yellow blood, the
+    cricket dying in its fangs at the end, cut short before `dead` it runs off alive), the cricket carried in its fangs
+    (`client/KingBaboonSpiderRenderer` from `holds/king_baboon_spider.json`, the hang worked out offline), home and down
+    with the burrow's own clips, eaten in the chamber at once for now, fed the rest of the night; with no burrow it eats
+    standing at its home. Tests `SpiderHuntTests` (`land`); film `tools/film/spider_hunt_frames.film`.
+  - **C2. Down and eating:** `carry_down` (made offline from the carry, the cricket clear of the shaft's walls), the den
+    playing it when carrying, eating a minute in the chamber, then up to sit in the mouth fed (it displays and strikes as
+    ever but hunts no more), as "The burrow life" 8 says.
+  - **C3. The bolus:** `push_out` at the next dusk, the bolus a new remains kind; a test that it draws a cricket.
 - **D. The shield bug spat out:** its references, clips, duet, the one-night memory, films and tests.
 - **E. The sun beetle caught:** its clips, duet, films and tests.
 - **F. The check:** `verify_animal.py` on the four, the films beside the references, a soak of a few nights with spiders

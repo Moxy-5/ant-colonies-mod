@@ -828,7 +828,7 @@ def bake(out):
 
 def duet_spec(suffix, k):
     return {
-        "about": (f"The king baboon spider takes a grazing armored ground cricket (tools/spider_cricket_duet.py; the "
+        "about": (f"The king baboon spider takes an armored ground cricket chewing or resting still (tools/spider_cricket_duet.py; the "
                   f"spider {k:g} times the approved look's size against the cricket): the palps tap, the wind-up, the "
                   f"pounce, the bite with the front legs as a cage, the cricket's yellow blood, the venom, limp, "
                   f"the lift."),
@@ -836,7 +836,7 @@ def duet_spec(suffix, k):
         "clip_a": f"duet_take_cricket{suffix}", "clip_b": f"duet_taken{suffix}",
         "size_a": round(0.35 * k, 4), "size_b": CRICKET,
         "arena_radius": round(ARENA * max(1.0, k), 1), "water_ok": False,
-        "entry_clip_a": "creep", "entry_clip_b": "graze_chomp",
+        "entry_clip_a": "creep", "entry_clip_b": ["graze_chomp", "idle"],
         "exit_clip_a": "carry_hold", "exit_clip_b": "in_fangs",
         "soft_bones": ["fang_left", "fang_right", "chelicera_left", "chelicera_right", "pedipalp_l1", "pedipalp_l2",
                        "pedipalp_r1", "pedipalp_r2", "leg_l1_tarsus", "leg_r1_tarsus"],
@@ -847,6 +847,60 @@ def duet_spec(suffix, k):
             {"t": LIMP[1], "name": "dead", "kind": "event"},
         ],
     }
+
+
+HOLD_FILE = ROOT / "savanna/src/main/resources/assets/antcolonies/holds/king_baboon_spider.json"
+HOLD_BONE = "body"
+
+
+def hold_spec():
+    """How the carried cricket hangs from the spider's jaws, for the game (2026-12-04, the hunt plan's part C): rigid in
+    the frame of its body bone (the jaws' parent, held still through every carry clip), as the carry's hold pose has it.
+    'tips': the fang tips' middle in that bone's rest frame (spider px); 'turn': the cricket's frame in the bone's, rows
+    of a turn (its own x, y, z axes as the columns); 'grip': its bite point in its held pose (cricket px). All in the geo
+    files' frame (x to the animal's left); the game turns them into GeckoLib's (x the other way)."""
+    def sub(a, b):
+        return [x - y for x, y in zip(a, b)]
+
+    def det(a, b, c):
+        return a[0] * (b[1] * c[2] - b[2] * c[1]) - b[0] * (a[1] * c[2] - a[2] * c[1]) + c[0] * (a[1] * b[2] - a[2] * b[1])
+
+    p = carry_hold_pose(0.0)
+    spider = _model("king_baboon_spider")
+    tp = _tuples(p)
+
+    def posed(pt):
+        return list(spider.world(HOLD_BONE, pt, tp))
+    o = posed((0.0, 0.0, 0.0))
+    cols = [sub(posed(e), o) for e in ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))]
+    d = det(*cols)
+
+    def rest(m):
+        v = sub(m, o)
+        return [det(v, cols[1], cols[2]) / d, det(cols[0], v, cols[2]) / d, det(cols[0], cols[1], v) / d]
+    x, z, yaw, y = hang((0.0, 0.0, 0.0), p)
+
+    def in_bone(c):
+        w = stage_to_world((x, z), yaw, c, CRICKET)
+        return rest([w[0] / SPIDER, (w[1] + y) / SPIDER, w[2] / SPIDER])
+    r0 = in_bone((0.0, 0.0, 0.0))
+    k = CRICKET / SPIDER
+    axes = [[v / k for v in sub(in_bone(e), r0)] for e in ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))]
+    turn = [[round(axes[c][r], 6) for c in range(3)] for r in range(3)]
+    grip = list(_bite_carried())
+    tips = in_bone(tuple(grip))
+    return {"tips": [round(v, 4) for v in tips], "turn": turn, "grip": [round(v, 4) for v in grip]}
+
+
+def write_holds():
+    data = {"about": ("How the king baboon spider carries its prey in its jaws (tools/spider_cricket_duet.py game, never by "
+                      "hand): each prey rigid in the frame of the spider's '" + HOLD_BONE + "' bone as its carry clips "
+                      "hold it. Geo frame (x to the animal's left), model px at size 1."),
+            "bone": HOLD_BONE, "prey": {"armored_ground_cricket": hold_spec()}}
+    HOLD_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with open(HOLD_FILE, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=1)
+        f.write("\n")
 
 
 def game():
@@ -876,7 +930,8 @@ def game():
     with open(PLAN_FILE, "w", encoding="utf-8", newline="\n") as f:
         json.dump(plan, f, indent=1)
         f.write("\n")
-    print(f"wrote {SPIDER_FILE.name}, {CRICKET_FILE.name} and the plan's duets; now: python tools/duets.py write "
+    write_holds()
+    print(f"wrote {SPIDER_FILE.name}, {CRICKET_FILE.name}, {HOLD_FILE.name} and the plan's duets; now: python tools/duets.py write "
           f"king_baboon_spider")
 
 

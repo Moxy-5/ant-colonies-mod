@@ -223,8 +223,15 @@ public final class Duets {
 
         /** Whether two animals this size (each its drawn size) can play it: their sizes in the duet's own proportion. */
         public boolean fitsSizes(double sizeOfA, double sizeOfB) {
-            double share = (sizeOfA / sizeA) / (sizeOfB / sizeB);
-            return Math.abs(share - 1.0) <= SIZE_SPREAD;
+            return sizeMiss(sizeOfA, sizeOfB) <= SIZE_SPREAD;
+        }
+
+        /**
+         * How far two animals this size are from the proportion it was made for (0: just it): of a duet made at several
+         * proportions (the spider's catches, 2026-12-04), the one they miss least is played.
+         */
+        public double sizeMiss(double sizeOfA, double sizeOfB) {
+            return Math.abs((sizeOfA / sizeA) / (sizeOfB / sizeB) - 1.0);
         }
 
         /** The stage's size for two animals this size: how many times the sizes it was made for, the two's middle. */

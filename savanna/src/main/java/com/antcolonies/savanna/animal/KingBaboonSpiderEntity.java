@@ -7,6 +7,8 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 import com.antcolonies.entity.body.BlockMoves;
+import com.antcolonies.entity.body.Duets;
+import com.antcolonies.entity.body.Gaits;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -36,6 +38,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.RawAnimation;
 
 /**
@@ -58,14 +61,34 @@ import software.bernie.geckolib.animation.RawAnimation;
  * of it, it displays as ever. A spider with no burrow (a spawn egg's) lives as before: low at its home by night, in cover
  * by day.
  * <p>
- * Not yet: digging a burrow ({@code dig_bulldoze}) and its hunt ({@code bite_lunge} on the cricket, the shield bug and
- * the sun beetle).
+ * <b>Its hunt</b> (the hunt plan's part C, 2026-12-04; {@link SpiderHunt}): out hungry at night it stands at each plant
+ * patch feeling for prey ({@code sense}); an armored ground cricket within 6 blocks and it pivots round to it, walks in,
+ * creeps the last of the way frozen whenever the cricket moves, and takes it chewing or resting still (the duet
+ * {@code spider_take_cricket}, in its table {@link #DUETS}). It carries it home in its jaws ({@code carry_walk},
+ * {@code carry_hold}; drawn there by its renderer) and down its burrow, eats it in its chamber out of sight and stays down
+ * the rest of the night; one with no burrow eats it standing at its home. A threat while it carries: it drops it.
+ * <p>
+ * Not yet: digging a burrow ({@code dig_bulldoze}), the shield bug and the sun beetle.
  */
 public class KingBaboonSpiderEntity extends SmallCreature {
     /** What it is doing (its clip by number, {@link #CLIPS}). */
-    public static final byte CROUCH = 1, THREAT_IN = 2, THREAT_HOLD = 3, THREAT_BITE = 4, THREAT_OUT = 5, BITE_LUNGE = 6, DIG = 7;
+    public static final byte CROUCH = 1, THREAT_IN = 2, THREAT_HOLD = 3, THREAT_BITE = 4, THREAT_OUT = 5, BITE_LUNGE = 6, DIG = 7,
+            SENSE = 8, TURN_LEFT = 9, TURN_RIGHT = 10;
     static final String[] CLIPS = {"idle", "burrow_crouch", "threat_in", "threat_hold", "threat_bite", "threat_out",
-            "bite_lunge", "dig_bulldoze"};
+            "bite_lunge", "dig_bulldoze", "sense", "sense_turn_left", "sense_turn_right"};
+    /** Its catches (the hunt plan's part C): every small creature plays its part from this one table. */
+    public static final Duets DUETS = Duets.of(KingBaboonSpiderEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "king_baboon_spider");
+    /** The prey it carries in its jaws (its entity id; -1: none), and whether it creeps (synced: its gait). */
+    private static final EntityDataAccessor<Integer> DATA_PREY = SynchedEntityData.defineId(KingBaboonSpiderEntity.class,
+            EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_CREEP = SynchedEntityData.defineId(KingBaboonSpiderEntity.class,
+            EntityDataSerializers.BOOLEAN);
+    /** Its heading when its pivot began (synced: each side turns it by the pivot clip's own arc from there, in step with
+     * the clip its side plays; the server's heading reaches the players only every few ticks). */
+    private static final EntityDataAccessor<Float> DATA_TURN_FROM = SynchedEntityData.defineId(KingBaboonSpiderEntity.class,
+            EntityDataSerializers.FLOAT);
+    /** One with no burrow eats its prey standing at its home this long (ticks: a game hour; my pick). */
+    public static final int EAT_TICKS = 1000;
 
     /** Its life in its burrow, synced (the players' side draws it from its burrow's frame). */
     private static final EntityDataAccessor<CompoundTag> DATA_DEN = SynchedEntityData.defineId(KingBaboonSpiderEntity.class,
@@ -118,7 +141,16 @@ public class KingBaboonSpiderEntity extends SmallCreature {
     BlockPos hide;
     /** Its life in its burrow (null only while Minecraft builds it). */
     final SpiderDen den;
-
+    /** The prey it feels now (its hunt's), the one it gave up on and till when it leaves it alone. */
+    @Nullable
+    PreyInsect felt;
+    @Nullable
+    java.util.UUID leftPrey;
+    int leftUntil;
+    /** The prey it carries (kept across a save by its id), since when (its tick), and how long it has eaten at home. */
+    @Nullable
+    java.util.UUID preyId;
+    int carrySince, eatenFor;
     public KingBaboonSpiderEntity(EntityType<? extends KingBaboonSpiderEntity> type, Level level) {
         super(type, level);
         den = new SpiderDen(this);
@@ -144,6 +176,162 @@ public class KingBaboonSpiderEntity extends SmallCreature {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_DEN, new CompoundTag());
+        builder.define(DATA_PREY, -1);
+        builder.define(DATA_CREEP, false);
+        builder.define(DATA_TURN_FROM, 0.0F);
+    }
+
+    // --- its hunt -----------------------------------------------------------------------------------------------------
+
+    /** The prey it carries in its jaws (both sides; null: none, or not known here). */
+    @Nullable
+    public SmallCreature carried() {
+        int id = entityData.get(DATA_PREY);
+        return id >= 0 && level().getEntity(id) instanceof SmallCreature c ? c : null;
+    }
+
+    /** Whether it carries prey (both sides). */
+    public boolean carrying() {
+        return entityData.get(DATA_PREY) >= 0;
+    }
+
+    /** Takes prey into its jaws, or lets it go (null: it falls where it is). */
+    void carry(@Nullable SmallCreature prey) {
+        SmallCreature was = carried();
+        if (prey == null && was != null && was.heldBy() == this) {
+            was.setHeldBy(null);
+        }
+        entityData.set(DATA_PREY, prey == null ? -1 : prey.getId());
+        preyId = prey == null ? null : prey.getUUID();
+        carrySince = tickCount;
+        eatenFor = 0;
+    }
+
+    /** Eats what it carries: gone, and it is fed tonight. */
+    void eat() {
+        SmallCreature prey = carried();
+        carry(null);
+        if (prey != null) {
+            prey.discard();
+        }
+        den.fedNight = den.night();
+    }
+
+    /** Its prey this tick (the server): found again after a save, kept with it; gone, it carries nothing. */
+    private void holdPrey() {
+        if (!carrying() && preyId == null) {
+            return;
+        }
+        SmallCreature p = carried();
+        if (p == null && preyId != null && level() instanceof ServerLevel server && server.getEntity(preyId) instanceof SmallCreature found
+                && !found.isRemoved() && !found.isAlive()) {
+            entityData.set(DATA_PREY, found.getId());
+            found.setHeldBy(this);
+            p = found;
+        }
+        if (p == null || p.isRemoved()) {
+            carry(null);
+            return;
+        }
+        if (p.isAlive()) {
+            if (tickCount - carrySince > 2) {
+                carry(null);                             // (it never died in its jaws: not its to carry)
+            }
+            return;
+        }
+        if (p.heldBy() != this) {
+            p.setHeldBy(this);
+        }
+        p.followHolder(this);
+    }
+
+    /** Whether it may hunt now: its own mind free, out of its burrow, hungry and out at its hour, nothing near, empty-jawed. */
+    boolean mayHunt() {
+        if (!free() || inDen() || threat != null || fleeing() || displaying() || carrying()) {
+            return false;
+        }
+        if (den.site() != null) {
+            return den.upTime() && den.fedNight != den.night() && level().getGameTime() < den.searchUntil;
+        }
+        return night() && den.fedNight != den.night();
+    }
+
+    /** Why it hunts or not now, for its about line (server). */
+    String huntNote() {
+        if (level().isClientSide) {
+            return "?";
+        }
+        if (!free() || inDen() || threat != null || fleeing() || displaying() || carrying()) {
+            return "busy";
+        }
+        if (den.site() != null && !(den.upTime() && den.fedNight != den.night() && level().getGameTime() < den.searchUntil)) {
+            return den.fedNight == den.night() ? "fed" : !den.upTime() ? "not its time" : "searched enough";
+        }
+        if (den.site() == null && !mayHunt()) {
+            return den.fedNight == den.night() ? "fed" : "day";
+        }
+        StringBuilder why = new StringBuilder("hungry");
+        for (PreyInsect p : level().getEntitiesOfClass(PreyInsect.class, getBoundingBox().inflate(SpiderHunt.FEEL, 2.0, SpiderHunt.FEEL))) {
+            if (!SpiderHunt.huntable(this, p)) {
+                why.append("; ").append(p.getId()).append(SpiderHunt.duetFor(this, p) == null ? " no catch fits" : " not huntable");
+            }
+        }
+        return why.toString();
+    }
+
+    /** Whether it creeps (both sides: its gait). */
+    public boolean creeping() {
+        return entityData.get(DATA_CREEP);
+    }
+
+    void setCreeping(boolean creep) {
+        if (creeping() != creep) {
+            entityData.set(DATA_CREEP, creep);
+        }
+    }
+
+    /** Whether it is in one of its pivots. */
+    public boolean pivoting() {
+        byte d = doing();
+        return d == TURN_LEFT || d == TURN_RIGHT;
+    }
+
+    /** A pivot round, about 30 degrees, to its left or right (its clip carries its heading). */
+    void pivot(boolean left) {
+        entityData.set(DATA_TURN_FROM, getYRot());
+        setDoing(left ? TURN_LEFT : TURN_RIGHT);
+    }
+
+    /**
+     * Its heading in a pivot (both sides): turned from where it began by its clip's own arc at its tick. On the players'
+     * side the server's heading on its way (a few ticks behind) is set aside for it.
+     */
+    private void pivotTurn() {
+        if (!pivoting()) {
+            return;
+        }
+        float[] arc = clips().arc(doingClip());
+        int t = clipTick();
+        if (arc == null || t < 0 || arc.length == 0) {
+            return;
+        }
+        float yaw = entityData.get(DATA_TURN_FROM) - arc[Math.min(t, arc.length - 1)];   // (+ to its left: Minecraft's yaw down)
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
+        if (level().isClientSide) {
+            lerpYRot = yaw;
+        }
+    }
+
+    /** Its catch played out: the prey in its jaws (its prey dies in them the same tick). */
+    @Override
+    protected void duetTick(Duets.Step step, @Nullable Duets.Beat beat) {
+        if (step == Duets.Step.DONE && level().getEntity(duetPartner) instanceof SmallCreature prey) {
+            carry(prey);
+            setCreeping(false);
+            setDoing(CALM);
+        }
     }
 
     /** Its life in its burrow. */
@@ -221,8 +409,9 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new FleeGoal(this));
         goalSelector.addGoal(2, new ThreatGoal(this));
-        goalSelector.addGoal(3, new BurrowGoal(this));
-        goalSelector.addGoal(4, new DayGoal(this));
+        goalSelector.addGoal(3, new SpiderHunt.HuntGoal(this));
+        goalSelector.addGoal(4, new BurrowGoal(this));
+        goalSelector.addGoal(5, new DayGoal(this));
     }
 
     /** After the rearing up, the display; after the strike, the display again. */
@@ -368,14 +557,23 @@ public class KingBaboonSpiderEntity extends SmallCreature {
     public void tick() {
         super.tick();
         if (level().isClientSide) {
+            if (free()) {
+                pivotTurn();
+            }
             return;
         }
         den.tick();
+        holdPrey();
         if (!free()) {
             return;
         }
+        pivotTurn();
         if ((tickCount + getId()) % 4 == 0) {
             watch();
+            felt = mayHunt() ? SpiderHunt.feel(this) : null;
+        }
+        if (carrying() && (threat != null || fleeing())) {
+            carry(null);                                 // something comes at it: it drops its prey
         }
         byte d = doing();
         if (d == THREAT_BITE && clipTick() == BITE_TICK) {
@@ -532,7 +730,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                 return;
             }
             BlockPos spot;
-            if (s.night()) {
+            if (s.night() || s.carrying()) {
                 spot = home;
             } else {
                 long day = com.antcolonies.colony.Colony.dayTimeAt(s.level(), home) / 24000L;
@@ -561,6 +759,13 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                 return;
             }
             s.halt();
+            if (s.carrying()) {
+                s.setDoing(CALM);                        // home with its prey: it eats it standing, holding it
+                if (++s.eatenFor >= EAT_TICKS) {
+                    s.eat();
+                }
+                return;
+            }
             s.setDoing(s.night() ? CROUCH : CALM);       // ambush by night, still by day
         }
 
@@ -632,6 +837,9 @@ public class KingBaboonSpiderEntity extends SmallCreature {
             s.halt();
             patch = null;
             approached = false;
+            if (s.doing() == SENSE) {
+                s.setDoing(CALM);
+            }
         }
 
         @Override
@@ -643,12 +851,13 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                 visited.clear();
                 patch = null;
             }
-            if (s.doing() != CALM) {
+            long now = s.level().getGameTime();
+            boolean home = !den.upTime() || now >= den.searchUntil || den.fedNight == n || s.carrying();
+            if (s.doing() != CALM && !(s.doing() == SENSE && !home)) {
                 s.setDoing(CALM);
                 return;
             }
-            long now = s.level().getGameTime();
-            if (!den.upTime() || now >= den.searchUntil || den.fedNight == n) {
+            if (home) {
                 home(den);
             } else {
                 search(den, now);
@@ -705,16 +914,19 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                 if (dx * dx + dz * dz < AT_PATCH * AT_PATCH && Math.abs(patch.getY() - s.getY()) < 1.0) {
                     arrived = true;
                     s.halt();
+                    s.setDoing(SENSE);                   // feeling for prey: front up, palps tapping
                     stayUntil = s.tickCount + SEARCH_STAY;
                     visited.add(patch);
-                } else if (!s.onTheWay() && !s.go(patch.getX() + 0.5, patch.getY(), patch.getZ() + 0.5, s.pace("walk"))) {
-                    visited.add(patch);                  // no way there: the next
+                } else if (!s.onTheWay() && s.onGround() && !s.go(patch.getX() + 0.5, patch.getY(), patch.getZ() + 0.5, s.pace("walk"))) {
+                    visited.add(patch);                  // no way there: the next (a route is planned only from the
+                                                         // ground: just out over the rim it is not on it yet)
                     patch = null;
                 }
                 return;
             }
             if (s.tickCount >= stayUntil) {
                 patch = null;
+                s.setDoing(CALM);
             }
         }
 
@@ -781,6 +993,26 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         return inDen() ? clips().anim(den.clipName()) : null;
     }
 
+    /** Creeping, its creep; carrying, its carry walk; else by its speed. */
+    @Override
+    protected Gaits.Gait gaitFor(double speed) {
+        return creeping() ? gaits.of("creep") : carrying() ? gaits.of("carry_walk") : super.gaitFor(speed);
+    }
+
+    /** Creeping, frozen mid-step (its creep held where it is); carrying, holding its prey; else its idle. */
+    @Override
+    protected RawAnimation stillClip(AnimationController<SmallCreature> player) {
+        if (creeping()) {
+            player.setAnimationSpeed(0.0);
+            return gaits.of("creep").loop();
+        }
+        if (carrying()) {
+            player.setAnimationSpeed(loopRate());
+            return clipAnim("carry_hold");
+        }
+        return super.stillClip(player);
+    }
+
     /** Its burrow clip on the burrow's own time (a loop at its own pace), so a player arriving mid-clip sees it where it is. */
     @Override
     protected double clipClock(String clip, double tick) {
@@ -799,9 +1031,22 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         return clips().loops(name) ? t * loopRate() : Math.min(t, clips().ticks(name));
     }
 
+    /** Dead, it lets its prey fall and its catch is cut. */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!level().isClientSide) {
+            carry(null);
+            duet().cut();
+        }
+    }
+
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (preyId != null) {
+            tag.putUUID("Prey", preyId);
+        }
         CompoundTag d = den.save();
         if (!d.isEmpty()) {
             tag.put("Den", d);
@@ -811,6 +1056,8 @@ public class KingBaboonSpiderEntity extends SmallCreature {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        preyId = tag.hasUUID("Prey") ? tag.getUUID("Prey") : null;
+        carrySince = tickCount;
         den.load(tag.getCompound("Den"));
         denChanged();
     }
@@ -818,7 +1065,9 @@ public class KingBaboonSpiderEntity extends SmallCreature {
     @Override
     protected String aboutMore() {
         return ", threat " + (threat == null ? "-" : threat.getName().getString() + " at " + String.format("%.2f", distanceTo(threat)))
-                + ", foe " + (foe == null ? "-" : foe.getName().getString()) + ", fleeing " + fleeing() + ", hide " + hide + ", " + den;
+                + ", foe " + (foe == null ? "-" : foe.getName().getString()) + ", fleeing " + fleeing() + ", hide " + hide + ", " + den
+                + ", felt " + (felt == null ? "-" : felt.getId()) + " (" + huntNote() + "), creeping " + creeping() + ", carrying " + carrying()
+                + ", duet " + (duet().clip() == null ? "-" : duet().clip() + " at " + duet().clipTick());
     }
 
     @Override
@@ -827,6 +1076,9 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         out.put("threat", threat == null ? "" : threat.getType().toShortString() + " " + threat.getId());
         out.put("fleeing", fleeing());
         out.put("den", inDen() ? den.clipName() : den.site() == null ? "" : "out");
+        out.put("creeping", creeping());
+        out.put("carrying", carrying());
+        out.put("felt", felt == null ? "" : felt.getType().toShortString() + " " + felt.getId());
     }
 
     @Override

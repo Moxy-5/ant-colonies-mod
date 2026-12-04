@@ -116,9 +116,9 @@ public final class SpiderDen {
         return gameTime - start - SmallCreature.BLEND;
     }
 
-    /** The night counted from 18:00 (each runs from one 18:00 to the next). */
+    /** The night counted from 18:00 (each runs from one 18:00 to the next; at its burrow, or where it is with none). */
     long night() {
-        return Math.floorDiv(Colony.dayTimeAt(s.level(), site.mouth()) - UP_AT, 24000L);
+        return Math.floorDiv(Colony.dayTimeAt(s.level(), site != null ? site.mouth() : s.blockPosition()) - UP_AT, 24000L);
     }
 
     /** The time of day at its burrow (Minecraft's scale). */
@@ -190,8 +190,8 @@ public final class SpiderDen {
         boolean done = !s.clips().loops(name) && t >= length;
         switch (clip) {
             case REST -> {
-                if (upTime()) {
-                    set(UP);
+                if (upTime() && fedNight != night()) {
+                    set(UP);                             // (fed tonight, it stays down eating, the rest of the night)
                 }
             }
             case SIT -> {
@@ -218,6 +218,9 @@ public final class SpiderDen {
             }
             case TURN -> {
                 if (done) {
+                    if (s.carrying()) {
+                        s.eat();                         // home with its prey: eaten in its chamber, out of sight
+                    }
                     set(REST);
                 }
             }

@@ -200,6 +200,9 @@ PLAN_CHECKS = {
                  ["sense", "sense_turn_right"], ["sense_turn_right", "sense"],
                  ["sense_turn_left", "sense_turn_right"], ["sense_turn_right", "sense_turn_left"],
                  ["sense", "creep"], ["walk", "creep"], ["creep", "walk"], ["creep", "idle"], ["idle", "creep"],
+                 # (its quick pivots in the creep, when its way bends more than a creep turns: the hunt, 2026-12-04)
+                 ["creep", "sense_turn_left"], ["sense_turn_left", "creep"],
+                 ["creep", "sense_turn_right"], ["sense_turn_right", "creep"],
                  ["carry_hold", "carry_walk"], ["carry_walk", "carry_hold"]],
 }
 
@@ -227,6 +230,9 @@ def keep_made_elsewhere(animal, clips, also=()):
     return clips
 
 
+HUNT_GAITS = {"creep": {"min": 0.4, "max": 1.6}, "carry_walk": {"min": 0.4, "max": 1.6}}
+
+
 def write_game():
     """Writes the hunting clips into the spider's clip file (the others kept) and their checks into its body plan."""
     clips = build()
@@ -243,6 +249,9 @@ def write_game():
     for pair in PLAN_CHECKS["switches"]:
         if pair not in have:
             have.append(pair)
+    # the gaits the game plays by name, not by speed (Gaits.read: listed outside the order): the creep its hunt picks,
+    # the carry walk while it carries (their play speeds' limits my picks, as its walk's)
+    plan.setdefault("gaits", {}).update(HUNT_GAITS)
     with open(PLAN_FILE, "w", encoding="utf-8", newline="\n") as f:
         json.dump(plan, f, indent=1)
         f.write("\n")

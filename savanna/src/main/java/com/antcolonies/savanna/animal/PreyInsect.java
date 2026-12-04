@@ -6,6 +6,8 @@ import java.util.EnumSet;
 
 import javax.annotation.Nullable;
 
+import com.antcolonies.entity.body.Duets;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.damagesource.DamageSource;
@@ -229,6 +231,53 @@ public abstract class PreyInsect extends SmallCreature {
         Entity by = source.getEntity();
         touched(by);
         flee(by != null ? by.position() : source.getSourcePosition() != null ? source.getSourcePosition() : position());
+    }
+
+    // --- taken by the spider (the hunt plan's part C) ------------------------------------------------------------------
+
+    /** How far into its duet's clips it got (ticks), and the tick its clips end limp at (its duet's {@code dead} beat). */
+    private int duetAt = -1, limpAt = Integer.MAX_VALUE;
+
+    /**
+     * Its part in the spider's catch: its kind's answer at the clips' beats ({@link #duetBeat}); at the end dead in the
+     * spider's jaws; cut short before it went limp, alive, it runs from the spider (after it, it dies where it is).
+     */
+    @Override
+    protected void duetTick(Duets.Step step, @javax.annotation.Nullable Duets.Beat beat) {
+        if (step == Duets.Step.ON) {
+            danger = null;
+            fleeUntil = 0;
+            Duets.Duet d = duet().duet();
+            duetAt = duet().clipTick();
+            limpAt = Integer.MAX_VALUE;
+            for (Duets.Beat b : d == null ? java.util.List.<Duets.Beat>of() : d.beats()) {
+                if (b.name().equals("dead")) {
+                    limpAt = b.tick();
+                }
+            }
+            if (beat != null) {
+                duetBeat(beat.name());
+            }
+            return;
+        }
+        Entity by = level().getEntity(duetPartner);
+        boolean limp = step == Duets.Step.DONE || duetAt >= limpAt;
+        duetAt = -1;
+        if (!limp) {
+            flee(by != null ? by.position() : position());   // let go alive: it runs
+        } else if (by instanceof SmallCreature hunter && hunter.isAlive()) {
+            killedBy(hunter);
+        } else {
+            setHealth(0.0F);
+            die(damageSources().generic());              // its hunter gone: it dies where it lies
+        }
+    }
+
+    /** Its answer at a beat of the catch (the bite: its cry). */
+    protected void duetBeat(String beat) {
+        if (beat.equals("bite")) {
+            playSound(getHurtSound(damageSources().generic()), getSoundVolume(), getVoicePitch());
+        }
     }
 
     @Override
