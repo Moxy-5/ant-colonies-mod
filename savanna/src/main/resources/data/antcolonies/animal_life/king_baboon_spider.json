@@ -1,0 +1,19 @@
+{
+  "_note": "The King Baboon spider's life (the animal life kit, 2026-12-03; docs/plans/tarantula-and-prey-game.md; my picks, fun first). Sizes are shares of its usual size (0.70 blocks across its legs). Females bigger and heavier than males, as in real baboon spiders. About one world spawn in seven is a half-grown spiderling (0.55 of grown), teen at 0.75 after 4 days, grown 4 days later; breeding comes later.",
+  "sexes": "two",
+  "male_size": [
+    0.75,
+    0.9
+  ],
+  "female_size": [
+    0.9,
+    1.1
+  ],
+  "max_size": 1.1,
+  "young_size": 0.55,
+  "young_days": 4,
+  "teen_size": 0.75,
+  "teen_days": 4,
+  "young_at_spawn": 0.15,
+  "breeds": false
+}

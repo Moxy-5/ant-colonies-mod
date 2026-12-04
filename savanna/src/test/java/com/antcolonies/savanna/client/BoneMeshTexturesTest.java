@@ -29,7 +29,9 @@ import com.google.gson.JsonParser;
  * right while no box has see-through pixels on a face, or the hole would show nothing behind it. A picture belongs to
  * the model whose name is the longest start of its own ({@code lioness_elder} to {@code lioness},
  * {@code crocodile_hatchling} to {@code crocodile}). Mud coats are drawn over the solid picture and may have holes; the
- * fly is not drawn through {@code BoneMesh}.
+ * fly is not drawn through {@code BoneMesh}. A card, a box thinner than {@code BoneMesh.CARD} on some side (2026-12-03:
+ * the king baboon spider's bristle combs, the sun beetle's wings), may have see-through pixels: {@code BoneMesh} lets it
+ * hide no other face and draws both its sides.
  */
 class BoneMeshTexturesTest {
     /** Alpha below this is thrown away by the entity cutout drawing (a tenth). */
@@ -80,6 +82,16 @@ class BoneMeshTexturesTest {
         return faces;
     }
 
+    /** Whether a box is a card: thinner than {@code BoneMesh.CARD} on some side (model pixels). */
+    private static boolean card(JsonObject cube) {
+        JsonArray size = cube.getAsJsonArray("size");
+        double thinnest = Double.MAX_VALUE;
+        for (JsonElement e : size) {
+            thinnest = Math.min(thinnest, Math.abs(e.getAsDouble()));
+        }
+        return thinnest < com.antcolonies.client.BoneMesh.CARD;
+    }
+
     @Test
     void everyModelsOwnPicturesAreSolidOnEveryBoxFace() throws Exception {
         File geos = folder("geo/entity", "tilapia.geo.json");
@@ -115,6 +127,9 @@ class BoneMeshTexturesTest {
                     continue;
                 }
                 for (JsonElement c : bone.getAsJsonArray("cubes")) {
+                    if (card(c.getAsJsonObject())) {
+                        continue;       // a card may be see-through
+                    }
                     for (double[] face : faces(c.getAsJsonObject())) {
                         if (face[2] == 0 || face[3] == 0) {
                             continue;

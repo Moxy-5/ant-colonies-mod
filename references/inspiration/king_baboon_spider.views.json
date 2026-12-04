@@ -1,0 +1,16 @@
+{
+  "length_blocks": 0.76,
+  "views": {
+    "front": {"box": [10, 318, 192, 412]},
+    "side":  {"box": [198, 318, 374, 412], "head": "left"},
+    "top":   {"box": [80, 422, 228, 554], "head": "up"}
+  },
+  "angles": [
+    {"name": "Hero 3/4",  "box": [185, 6, 865, 304], "yaw": 56, "pitch": 12},
+    {"name": "Front",     "box": [10, 318, 192, 412], "yaw": 90, "pitch": 0},
+    {"name": "Side",      "box": [198, 318, 374, 412], "yaw": 0, "pitch": 0},
+    {"name": "Rear",      "box": [380, 312, 544, 412], "yaw": 270, "pitch": 0},
+    {"name": "Top",       "box": [80, 422, 228, 554], "yaw": 90, "pitch": 89}
+  ],
+  "background_tolerance": 34
+}

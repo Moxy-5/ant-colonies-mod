@@ -1,0 +1,449 @@
+# The King Baboon spider and the three prey insects in the game, frame by frame (2026-12-03, CLAUDE.md's hard rule: every
+# clip filmed in the real game, frozen and stepped, from three sides; docs/plans/tarantula-and-prey-game.md step 1): each
+# clip on a still one named film:<clip> (it plays only that clip, looped) on flat grass, from the side, three quarters
+# from the front and above, and from the front (cameras "sized": in the animal's box, so the 0.24-wide shield bug and the
+# 0.65-wide spider fill a take alike), each burst covering the whole clip; then a led one sent at its fast walk up a
+# 1-block step (its west face at x -5) and back down, stepped 2 or 3 ticks a picture from three sides, every body recorded.
+# Each still one faces east (+x) and is sent down into the void when its clip is filmed. Pictures are <clip>_<camera>_<nn>.
+#   ./gradlew runFilm -PfilmScene=tools/film/small_creatures_frames.film
+#   pictures in run-film/screenshots/<animal>_frames/ and <animal>_moves/; contact sheets:
+#   python tools/film_sheet.py run-film/screenshots/sun_beetle_frames buzz_fly_side_ buzz_fly_side.png
+scene king_baboon_spider_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 40
+wait 40
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+cmd summon antcolonies:king_baboon_spider 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst idle 14 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:king_baboon_spider] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:king_baboon_spider 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst walk 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:king_baboon_spider] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:king_baboon_spider 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:walk_fast"'}
+aim film:walk_fast
+wait 10
+cmd tick freeze
+burst walk_fast 10 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:king_baboon_spider] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:king_baboon_spider 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:burrow_crouch"'}
+aim film:burrow_crouch
+wait 10
+cmd tick freeze
+burst burrow_crouch 11 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:king_baboon_spider] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:king_baboon_spider 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:threat_in"'}
+aim film:threat_in
+wait 10
+cmd tick freeze
+burst threat_in 11 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:king_baboon_spider] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:king_baboon_spider 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:threat_hold"'}
+aim film:threat_hold
+wait 10
+cmd tick freeze
+burst threat_hold 14 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:king_baboon_spider] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:king_baboon_spider 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:threat_bite"'}
+aim film:threat_bite
+wait 10
+cmd tick freeze
+burst threat_bite 14 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:king_baboon_spider] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:king_baboon_spider 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:threat_out"'}
+aim film:threat_out
+wait 10
+cmd tick freeze
+burst threat_out 11 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:king_baboon_spider] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:king_baboon_spider 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:bite_lunge"'}
+aim film:bite_lunge
+wait 10
+cmd tick freeze
+burst bite_lunge 15 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:king_baboon_spider] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:king_baboon_spider 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:dig_bulldoze"'}
+aim film:dig_bulldoze
+wait 10
+cmd tick freeze
+burst dig_bulldoze 12 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:king_baboon_spider] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:king_baboon_spider 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst death 19 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:king_baboon_spider] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cam off
+aim off
+# --- led up a 1-block step and back down at its fast walk; its body recorded
+scene king_baboon_spider_moves
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill -20 -61 -6 20 -55 6 minecraft:air
+cmd fill -20 -63 -6 20 -63 6 minecraft:dirt
+cmd fill -20 -62 -6 20 -62 6 minecraft:grass_block
+cmd fill -5 -62 -6 20 -62 6 minecraft:dirt
+cmd fill -5 -61 -6 20 -61 6 minecraft:grass_block
+lens 40
+wait 20
+walker antcolonies:king_baboon_spider -5.9 -61 0.5 -90 Led:1b,OwnSize:1.0f
+aim film-walker
+cam side 0 0.8 -3.6 sized
+cam three 2.4 1.8 -2.6 sized
+cam front 3.6 0.8 0 sized
+record on 1 all
+go -3 -60 0 0.455
+burst king_baboon_spider_up 48 2
+step 60
+go -9 -61 0 0.455
+step 55
+burst king_baboon_spider_down 48 2
+record off
+cam off
+aim off
+scene armored_ground_cricket_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 40
+wait 40
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+cmd summon antcolonies:armored_ground_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst idle 13 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:armored_ground_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:armored_ground_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst walk 15 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:armored_ground_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:armored_ground_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:walk_fast"'}
+aim film:walk_fast
+wait 10
+cmd tick freeze
+burst walk_fast 9 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:armored_ground_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:armored_ground_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:graze_chomp"'}
+aim film:graze_chomp
+wait 10
+cmd tick freeze
+burst graze_chomp 16 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:armored_ground_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:armored_ground_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:threat_hunker"'}
+aim film:threat_hunker
+wait 10
+cmd tick freeze
+burst threat_hunker 14 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:armored_ground_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:armored_ground_cricket 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst death 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:armored_ground_cricket] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cam off
+aim off
+# --- led up a 1-block step and back down at its fast walk; its body recorded
+scene armored_ground_cricket_moves
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill -20 -61 -6 20 -55 6 minecraft:air
+cmd fill -20 -63 -6 20 -63 6 minecraft:dirt
+cmd fill -20 -62 -6 20 -62 6 minecraft:grass_block
+cmd fill -5 -62 -6 20 -62 6 minecraft:dirt
+cmd fill -5 -61 -6 20 -61 6 minecraft:grass_block
+lens 40
+wait 20
+walker antcolonies:armored_ground_cricket -5.9 -61 0.5 -90 Led:1b,OwnSize:1.0f
+aim film-walker
+cam side 0 0.8 -3.6 sized
+cam three 2.4 1.8 -2.6 sized
+cam front 3.6 0.8 0 sized
+record on 1 all
+go -3 -60 0 0.391
+burst armored_ground_cricket_up 55 3
+step 60
+go -9 -61 0 0.391
+step 90
+burst armored_ground_cricket_down 55 3
+record off
+cam off
+aim off
+scene picasso_shield_bug_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 40
+wait 40
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+cmd summon antcolonies:picasso_shield_bug 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst idle 12 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:picasso_shield_bug] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:picasso_shield_bug 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst walk 12 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:picasso_shield_bug] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:picasso_shield_bug 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:walk_fast"'}
+aim film:walk_fast
+wait 10
+cmd tick freeze
+burst walk_fast 8 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:picasso_shield_bug] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:picasso_shield_bug 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:sap_sip"'}
+aim film:sap_sip
+wait 10
+cmd tick freeze
+burst sap_sip 10 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:picasso_shield_bug] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:picasso_shield_bug 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:stink_hunker"'}
+aim film:stink_hunker
+wait 10
+cmd tick freeze
+burst stink_hunker 14 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:picasso_shield_bug] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:picasso_shield_bug 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst death 15 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:picasso_shield_bug] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cam off
+aim off
+# --- led up a 1-block step and back down at its fast walk; its body recorded
+scene picasso_shield_bug_moves
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill -20 -61 -6 20 -55 6 minecraft:air
+cmd fill -20 -63 -6 20 -63 6 minecraft:dirt
+cmd fill -20 -62 -6 20 -62 6 minecraft:grass_block
+cmd fill -5 -62 -6 20 -62 6 minecraft:dirt
+cmd fill -5 -61 -6 20 -61 6 minecraft:grass_block
+lens 40
+wait 20
+walker antcolonies:picasso_shield_bug -5.9 -61 0.5 -90 Led:1b,OwnSize:1.0f
+aim film-walker
+cam side 0 0.8 -3.6 sized
+cam three 2.4 1.8 -2.6 sized
+cam front 3.6 0.8 0 sized
+record on 1 all
+go -3 -60 0 0.362
+burst picasso_shield_bug_up 55 3
+step 60
+go -9 -61 0 0.362
+step 95
+burst picasso_shield_bug_down 55 3
+record off
+cam off
+aim off
+scene sun_beetle_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 40
+wait 40
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+cmd summon antcolonies:sun_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst idle 12 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:sun_beetle] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:sun_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst walk 14 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:sun_beetle] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:sun_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:walk_fast"'}
+aim film:walk_fast
+wait 10
+cmd tick freeze
+burst walk_fast 10 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:sun_beetle] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:sun_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:fruit_nibble"'}
+aim film:fruit_nibble
+wait 10
+cmd tick freeze
+burst fruit_nibble 18 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:sun_beetle] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:sun_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:buzz_takeoff"'}
+aim film:buzz_takeoff
+wait 10
+cmd tick freeze
+burst buzz_takeoff 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:sun_beetle] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:sun_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:buzz_fly"'}
+aim film:buzz_fly
+wait 10
+cmd tick freeze
+burst buzz_fly 8 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:sun_beetle] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:sun_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:buzz_land"'}
+aim film:buzz_land
+wait 10
+cmd tick freeze
+burst buzz_land 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:sun_beetle] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:sun_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst death 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:sun_beetle] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cam off
+aim off
+# --- led up a 1-block step and back down at its fast walk; its body recorded
+scene sun_beetle_moves
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill -20 -61 -6 20 -55 6 minecraft:air
+cmd fill -20 -63 -6 20 -63 6 minecraft:dirt
+cmd fill -20 -62 -6 20 -62 6 minecraft:grass_block
+cmd fill -5 -62 -6 20 -62 6 minecraft:dirt
+cmd fill -5 -61 -6 20 -61 6 minecraft:grass_block
+lens 40
+wait 20
+walker antcolonies:sun_beetle -5.9 -61 0.5 -90 Led:1b,OwnSize:1.0f
+aim film-walker
+cam side 0 0.8 -3.6 sized
+cam three 2.4 1.8 -2.6 sized
+cam front 3.6 0.8 0 sized
+record on 1 all
+go -3 -60 0 0.363
+burst sun_beetle_up 55 3
+step 60
+go -9 -61 0 0.363
+step 95
+burst sun_beetle_down 55 3
+record off
+cam off
+aim off

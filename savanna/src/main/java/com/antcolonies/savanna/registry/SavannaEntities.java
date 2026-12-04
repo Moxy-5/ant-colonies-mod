@@ -308,6 +308,40 @@ public class SavannaEntities {
                     .clientTrackingRange(10)
                     .build("warthog"));
 
+    // The King Baboon spider and three prey insects (2026-12-03, docs/plans/tarantula-and-prey-game.md, Neon's models): each
+    // at its real length on Neon's scale (the spider 0.70 blocks across its legs, the cricket 0.30 long, the shield bug 0.17,
+    // the sun beetle 0.23); boxes my picks, a little smaller than their legs' reach. Spawn eggs only in this step: MISC
+    // (kept). The beetle's place is sent every 2 ticks (a smooth flight).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.KingBaboonSpiderEntity>> KING_BABOON_SPIDER =
+            ENTITY_TYPES.register("king_baboon_spider", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.KingBaboonSpiderEntity::new, MobCategory.MISC)
+                    .sized(0.65F, 0.35F)
+                    .eyeHeight(0.25F)
+                    .clientTrackingRange(6)
+                    .build("king_baboon_spider"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.ArmoredGroundCricketEntity>> ARMORED_GROUND_CRICKET =
+            ENTITY_TYPES.register("armored_ground_cricket", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.ArmoredGroundCricketEntity::new, MobCategory.MISC)
+                    .sized(0.32F, 0.2F)
+                    .eyeHeight(0.14F)
+                    .clientTrackingRange(4)
+                    .build("armored_ground_cricket"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.PicassoShieldBugEntity>> PICASSO_SHIELD_BUG =
+            ENTITY_TYPES.register("picasso_shield_bug", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.PicassoShieldBugEntity::new, MobCategory.MISC)
+                    .sized(0.24F, 0.16F)
+                    .eyeHeight(0.11F)
+                    .clientTrackingRange(4)
+                    .build("picasso_shield_bug"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.SunBeetleEntity>> SUN_BEETLE =
+            ENTITY_TYPES.register("sun_beetle", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.SunBeetleEntity::new, MobCategory.MISC)
+                    .sized(0.28F, 0.18F)
+                    .eyeHeight(0.12F)
+                    .clientTrackingRange(4)
+                    .updateInterval(2)
+                    .build("sun_beetle"));
+
     // The martial eagle (M9 savanna land animals, 2026-11-29, docs/plans/martial-eagle-game.md): drawn at half its model
     // (1.25 blocks tall perched, 3.3 blocks across the wings soaring); one box always, 0.7 wide and 1.1 tall (my picks, the
     // card's perched box: flying, its wings overhang it). Laid with the land at giant trees (worldgen/EagleHomes), never

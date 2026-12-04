@@ -146,6 +146,7 @@ ahungryworkereatsoneseedfromthefoodstore 9.13
 ahurtcubcutstheduetcleanly 0.34
 ahurtmajoratthedooriscarriedinbyabignestmateneverasmallone 0.47
 ahurtottercutstheduetcleanly 0.04
+akingbaboonspidergoesupanddownablockonitsmoves 0.06
 alarvathatisnotfedfortwodaysstarves 0.02
 aleapcannotsteerintheairandmisses 0.17
 aleapcarriesitselfontoitsspotandbites 0.22
@@ -190,6 +191,7 @@ amoundhandedoverastheworldclosesisnotlost 0.00
 anantcolonyawaydigsitsroomsandheapsitshilloutofsightonreturn 0.87
 anantcolonyawaylivesonthroughasaveandloadandcatchesuponreturn 0.91
 anantgoinghomewalkseachwalktoitsend 0.07
+anarmoredgroundcricketgoesupanddownablockonitsmoves 0.04
 aneaglecomeshomeandperchesonitstreeatnight 0.27
 aneaglenestsandperchesinanewacacia 0.00
 aneaglesoarsinthermalsatitsheight 0.26
@@ -245,6 +247,7 @@ antwalksfromthesurfacedowntothedeepestroom 1.07
 anymphthatisnotfedstarves 0.03
 apanhasawallowatoneend 0.00
 aperchedeaglefliesofffromaplayertoonear 0.23
+apicassoshieldbuggoesupanddownablockonitsmoves 0.04
 apigwalksoutofawallowsdeepmiddle 0.01
 apigwalksoutofawallowsmiddle 0.14
 aplacewhereraidskeepcominghomeemptyisgivenupevenwhenascoutfindsitagain 0.08
@@ -313,6 +316,7 @@ astrandedsharkflopsbackintothewater 0.02
 astrandedsharksuffocatesslowly 0.01
 asummonedbuffalonexttoaherdtakesitshome 0.20
 asummonedlionjoinsaprideanditscoatsurvivesasave 0.16
+asunbeetlegoesupanddownablockonitsmoves 0.04
 aswollenqueencannolongerwalk 0.18
 atadpolebesidefourfrogsdoesnotbecomeafifth 0.16
 atadpolegrowslegsthenbecomesafrogletonlywithroom 0.15
@@ -522,6 +526,7 @@ shecomeshomeunderthecrownandlaysinhernest 0.23
 shelinesthenestandhetopsitupbeforeheregg 0.27
 shesitsonhereggturnsitandstandsuptogo 0.41
 siltingoxbowis24acrossandthreedeep 0.00
+smallcreatureswalkattheirclipspaces 0.04
 snailsmeetlayatthewaterlineandhatch 0.01
 soldiersfindnowayintotermitetunnels 0.15
 soldiersstandguardandanursefeedsahungrysoldier 0.52
@@ -556,6 +561,7 @@ termiteswalkupanddownrampswithoutclimbing 0.22
 termiteworkerseatnoduleswhenyoungandoldcombwhenolder 2.06
 termiteworkerstakethejoboftheirage 0.05
 thecommandmakesamatabelecolonyofanyrealsize 0.54
+thecrickethunkersthennipsandrunswhentouched 0.05
 thecrocodileleavestheplayersownanimalsalone 0.00
 thedeadarecarriedoutandtheparalysedcarriedin 0.12
 thefoundingbatchgrowsintoworkerswhoopentheentrance 0.86
@@ -573,7 +579,11 @@ thenightendsfortermitesbeforedawn 0.00
 thepairbuildstheirneststickbystick 0.06
 therulescatchahangingraidandsaveareport 0.17
 theschoolswimsonafterahunt 2.64
+theshieldbugflattensthenrunswhenkeptnear 0.04
 thespawnerleaveshalfofabreedingkindscounttobreeding 0.00
+thespiderrearsataplayerandbitesonewhostays 0.04
+thesunbeetlefliesofffromaplayer 0.03
+thesunbeetlefliestoaflowerandlandsonit 0.02
 thetermitenestplanisthesameafterareload 0.53
 thetermitesfeedingunderthemudstandintheirgallerywhenraidersbreakin 0.04
 thornytwigsprickbiganimalsbutnotinsects 0.34

@@ -176,6 +176,15 @@ public class SavannaClientEvents {
         event.registerEntityRenderer(SavannaEntities.SCRUB_HARE.get(), ScrubHareRenderer::new);
         event.registerEntityRenderer(SavannaEntities.ROCK_PYTHON.get(), RockPythonRenderer::new);
         event.registerEntityRenderer(SavannaEntities.WARTHOG.get(), WarthogRenderer::new);
+        event.registerEntityRenderer(SavannaEntities.KING_BABOON_SPIDER.get(), c -> new SmallCreatureRenderer<>(c,
+                new SmallCreatureModel<>("king_baboon_spider"), com.antcolonies.savanna.animal.KingBaboonSpiderEntity.MODEL_SCALE, 0.3F));
+        event.registerEntityRenderer(SavannaEntities.ARMORED_GROUND_CRICKET.get(), c -> new SmallCreatureRenderer<>(c,
+                new SmallCreatureModel<>("armored_ground_cricket"), com.antcolonies.savanna.animal.ArmoredGroundCricketEntity.MODEL_SCALE, 0.15F));
+        event.registerEntityRenderer(SavannaEntities.PICASSO_SHIELD_BUG.get(), c -> new SmallCreatureRenderer<>(c,
+                new SmallCreatureModel<>("picasso_shield_bug", com.antcolonies.savanna.animal.PicassoShieldBugEntity.COATS),
+                com.antcolonies.savanna.animal.PicassoShieldBugEntity.MODEL_SCALE, 0.1F));
+        event.registerEntityRenderer(SavannaEntities.SUN_BEETLE.get(), c -> new SmallCreatureRenderer<>(c,
+                new SmallCreatureModel<>("sun_beetle"), com.antcolonies.savanna.animal.SunBeetleEntity.MODEL_SCALE, 0.12F));
         event.registerEntityRenderer(SavannaEntities.MARTIAL_EAGLE.get(), MartialEagleRenderer::new);
         event.registerEntityRenderer(SavannaEntities.MARTIAL_EAGLE_CHICK.get(), MartialEagleChickRenderer::new);
         event.registerEntityRenderer(SavannaEntities.CRAB.get(), CrabRenderer::new);

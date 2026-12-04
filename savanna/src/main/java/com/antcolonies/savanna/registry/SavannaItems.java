@@ -154,6 +154,22 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> WARTHOG_SPAWN_EGG =
             ITEMS.register("warthog_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.WARTHOG, 0x5E5650, 0xB08A5A, new Item.Properties()));
+    // Near-black velvet with rust-orange (the King Baboon spider's legs and body), my pick.
+    public static final DeferredItem<DeferredSpawnEggItem> KING_BABOON_SPIDER_SPAWN_EGG =
+            ITEMS.register("king_baboon_spider_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.KING_BABOON_SPIDER, 0x8A4A22, 0x2A1E16, new Item.Properties()));
+    // Olive-tan armour with green spines (the armored ground cricket), my pick.
+    public static final DeferredItem<DeferredSpawnEggItem> ARMORED_GROUND_CRICKET_SPAWN_EGG =
+            ITEMS.register("armored_ground_cricket_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.ARMORED_GROUND_CRICKET, 0x8C8A4E, 0x4E6A2E, new Item.Properties()));
+    // Saffron with black rings (the Picasso shield bug's common coat), my pick.
+    public static final DeferredItem<DeferredSpawnEggItem> PICASSO_SHIELD_BUG_SPAWN_EGG =
+            ITEMS.register("picasso_shield_bug_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.PICASSO_SHIELD_BUG, 0xE0A92E, 0x1C1A3A, new Item.Properties()));
+    // Leaf green with golden edges (the sun beetle's elytra), my pick.
+    public static final DeferredItem<DeferredSpawnEggItem> SUN_BEETLE_SPAWN_EGG =
+            ITEMS.register("sun_beetle_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.SUN_BEETLE, 0x5A8A2A, 0xE8C040, new Item.Properties()));
     // Dark chocolate with a white, black-spotted belly (the martial eagle's back and breast), my pick.
     public static final DeferredItem<DeferredSpawnEggItem> MARTIAL_EAGLE_SPAWN_EGG =
             ITEMS.register("martial_eagle_spawn_egg",

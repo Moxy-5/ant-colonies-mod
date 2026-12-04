@@ -61,6 +61,15 @@ final class StepScene {
      * its moves both ways ({@code moves}: false, it must have played none, the old step).
      */
     static void upAndDown(GameTestHelper helper, PathfinderMob mob, MoveRider rider, double pace, boolean moves, String who) {
+        upAndDown(helper, mob, rider, pace, moves, who, UP_TO, DOWN_TO);
+    }
+
+    /**
+     * As {@link #upAndDown(GameTestHelper, PathfinderMob, MoveRider, double, boolean, String)}, sent up to {@code upTo} and
+     * back down to {@code downTo} (along x; a short lane for slow walkers, 2026-12-03: the small creatures).
+     */
+    static void upAndDown(GameTestHelper helper, PathfinderMob mob, MoveRider rider, double pace, boolean moves, String who,
+            double upTo, double downTo) {
         ServerLevel level = helper.getLevel();
         int top = helper.absolutePos(new BlockPos(0, TOP_FEET, 0)).getY(), low = helper.absolutePos(new BlockPos(0, LOW_FEET, 0)).getY();
         boolean[] wentUp = {false}, sawUp = {false}, sawDown = {false};
@@ -84,7 +93,7 @@ final class StepScene {
                 mob.getNavigation().stop();
             }
             if (play == null && mob.getNavigation().isDone()) {
-                BlockPos goal = helper.absolutePos(BlockPos.containing(wentUp[0] ? DOWN_TO : UP_TO, wentUp[0] ? LOW_FEET : TOP_FEET, MIDDLE));
+                BlockPos goal = helper.absolutePos(BlockPos.containing(wentUp[0] ? downTo : upTo, wentUp[0] ? LOW_FEET : TOP_FEET, MIDDLE));
                 mob.getNavigation().moveTo(goal.getX() + 0.5, goal.getY(), goal.getZ() + 0.5, pace);
             }
         });

@@ -61,6 +61,10 @@ public class SavannaEvents {
         event.put(SavannaEntities.SCRUB_HARE.get(), com.antcolonies.savanna.animal.ScrubHareEntity.createAttributes().build());
         event.put(SavannaEntities.ROCK_PYTHON.get(), com.antcolonies.savanna.animal.RockPythonEntity.createAttributes().build());
         event.put(SavannaEntities.WARTHOG.get(), com.antcolonies.savanna.animal.WarthogEntity.createAttributes().build());
+        event.put(SavannaEntities.KING_BABOON_SPIDER.get(), com.antcolonies.savanna.animal.KingBaboonSpiderEntity.createAttributes().build());
+        event.put(SavannaEntities.ARMORED_GROUND_CRICKET.get(), com.antcolonies.savanna.animal.ArmoredGroundCricketEntity.createAttributes().build());
+        event.put(SavannaEntities.PICASSO_SHIELD_BUG.get(), com.antcolonies.savanna.animal.PicassoShieldBugEntity.createAttributes().build());
+        event.put(SavannaEntities.SUN_BEETLE.get(), com.antcolonies.savanna.animal.SunBeetleEntity.createAttributes().build());
         event.put(SavannaEntities.MARTIAL_EAGLE.get(), com.antcolonies.savanna.animal.MartialEagleEntity.createAttributes().build());
         event.put(SavannaEntities.MARTIAL_EAGLE_CHICK.get(), com.antcolonies.savanna.animal.MartialEagleChickEntity.createAttributes().build());
         event.put(SavannaEntities.CRAB.get(), com.antcolonies.savanna.animal.CrabEntity.createAttributes().build());
@@ -365,6 +369,10 @@ public class SavannaEvents {
             event.accept(SavannaItems.SCRUB_HARE_SPAWN_EGG);
             event.accept(SavannaItems.ROCK_PYTHON_SPAWN_EGG);
             event.accept(SavannaItems.WARTHOG_SPAWN_EGG);
+            event.accept(SavannaItems.KING_BABOON_SPIDER_SPAWN_EGG);
+            event.accept(SavannaItems.ARMORED_GROUND_CRICKET_SPAWN_EGG);
+            event.accept(SavannaItems.PICASSO_SHIELD_BUG_SPAWN_EGG);
+            event.accept(SavannaItems.SUN_BEETLE_SPAWN_EGG);
             event.accept(SavannaItems.MARTIAL_EAGLE_SPAWN_EGG);
             event.accept(SavannaItems.MARTIAL_EAGLE_CHICK_SPAWN_EGG);
             event.accept(SavannaItems.CRAB_SPAWN_EGG);

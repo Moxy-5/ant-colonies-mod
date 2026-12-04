@@ -1,0 +1,588 @@
+package com.antcolonies.savanna.animal;
+
+import javax.annotation.Nullable;
+
+import com.antcolonies.animal.AnimalLife;
+import com.antcolonies.animal.GoExactly;
+import com.antcolonies.animal.HasLife;
+import com.antcolonies.entity.body.BlockMoves;
+import com.antcolonies.entity.body.BodyPlans;
+import com.antcolonies.entity.body.Clips;
+import com.antcolonies.entity.body.GaitShift;
+import com.antcolonies.entity.body.Gaits;
+import com.antcolonies.entity.body.MoveRider;
+import com.antcolonies.entity.body.SteadyController;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * What the king baboon spider and its prey insects share (2026-12-03, {@code docs/plans/tarantula-and-prey-game.md}): the
+ * plumbing the warthog wrote for itself, written once for the four small creatures, never their motion. Each kind gives
+ * its model, its drawn scale, its clips by doing ({@link #doingClips}) and its block moves; this keeps its doing and its
+ * clip (a one-shot played out, then what its kind says), plays its gaits from its body plan at the speed its stride needs,
+ * rides it up and down a block on its moves (the shared {@link MoveRider}), keeps its life (the animal life kit), its
+ * home, its saving and its death clip. Its mind is its own kind's.
+ */
+public abstract class SmallCreature extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
+    /** Calm: standing (its {@code idle}) or moving in its gait. Every kind's doing 0. */
+    public static final byte CALM = 0;
+    /**
+     * The clips' blend (ticks): GeckoLib eases from one clip into the next this long. Neon's four body plans say 4 (their
+     * {@code checks.blend}, read by {@code tools/clip_check.py}).
+     */
+    public static final int BLEND = 4;
+    /** It moved within this many ticks: drawn in its gait. */
+    static final int WALK_HOLD = 3;
+
+    private static final EntityDataAccessor<Byte> DATA_DOING = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.BYTE);
+    /** Counted up at every doing started, so the same one-shot started again plays from its start. */
+    private static final EntityDataAccessor<Integer> DATA_DOING_ID = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.INT);
+    /** Its block move now ({@link MoveRider}; empty: none). */
+    private static final EntityDataAccessor<CompoundTag> DATA_MOVE = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(SmallCreature.class);
+
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final AnimalLife life;
+    /** Its gaits ({@code walk}, {@code walk_fast}) from its body plan. */
+    final Gaits gaits;
+    /** The gait drawn (client): a change waits for the stride's matching moment. */
+    private final GaitShift gaitShift = new GaitShift();
+    /** Rides it up and down a block on its kind's moves. */
+    private final MoveRider rider;
+
+    /** The game tick its doing started. */
+    int doingSince;
+    /** Drawing only: the doing whose clip was last started. */
+    private int shownDoingId = -1;
+    /** Its home (where it first came; the spider's burrow in step 2). */
+    @Nullable
+    BlockPos home;
+    /** Led by a game test or the film camera ("Led:1b"): its own goals are off, so only where it is sent moves it. */
+    public boolean led;
+
+    protected SmallCreature(EntityType<? extends SmallCreature> type, Level level) {
+        super(type, level);
+        life = new AnimalLife(this, DATA_LIFE);
+        gaits = BodyPlans.gaitsOf(model());
+        rider = new MoveRider(this, new MoveRider.Setup(moves(), DATA_MOVE)
+                .edge(MoveRider.Edge.UP, "up").edge(MoveRider.Edge.DOWN, "down")
+                .modelScale(modelScale()).feetOut(feetOutPx()).smallest(0.8));
+        moveControl = new HeavyTurn(this, maxTurn());
+    }
+
+    // --- what each kind says ------------------------------------------------------------------------------------------
+
+    /** Its model's name: its geo, its clip file, its body plan and its block moves. */
+    public abstract String model();
+
+    /** The drawn scale of its model at size 1 (Neon's card). */
+    public abstract float modelScale();
+
+    /** Its block moves (made for its model at size 1). */
+    protected abstract BlockMoves moves();
+
+    /** How far out from its middle line its feet stand (model px), for its moves' room. */
+    protected abstract double feetOutPx();
+
+    /** Its clips by doing: index 0 is calm ({@code idle}); a doing's number is its clip's place here. */
+    protected abstract String[] doingClips();
+
+    /** Drawn this far off (blocks): Minecraft draws a box this small only a few blocks off. */
+    protected abstract double drawDistance();
+
+    /** Its turn at most a tick (degrees). */
+    protected float maxTurn() {
+        return 30.0F;
+    }
+
+    /** Whether its own mind runs: not led. */
+    boolean free() {
+        return !led;
+    }
+
+    @Override
+    public AnimalLife life() {
+        return life;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        AnimalLife.define(builder, DATA_LIFE);
+        builder.define(DATA_DOING, CALM);
+        builder.define(DATA_DOING_ID, 0);
+        MoveRider.define(builder, DATA_MOVE);
+    }
+
+    /** Its block moves' rider (both sides). */
+    public MoveRider rider() {
+        return rider;
+    }
+
+    /** Its home (null until it has one). */
+    @Nullable
+    public BlockPos home() {
+        return home;
+    }
+
+    public void setHome(BlockPos home) {
+        this.home = home.immutable();
+    }
+
+    // --- what it does -------------------------------------------------------------------------------------------------
+
+    public byte doing() {
+        return entityData.get(DATA_DOING);
+    }
+
+    /** Its doing's clip (calm: {@code idle}). */
+    public String doingClip() {
+        String[] clips = doingClips();
+        return clips[Mth.clamp(doing(), 0, clips.length - 1)];
+    }
+
+    /**
+     * Starts a doing and its clip. The doing it is on already goes on as it is, unless it is a one-shot that has played
+     * out, which plays again from its start.
+     */
+    public void setDoing(byte doing) {
+        byte now = doing();
+        if (doing == now && !(oneShot(now) && doingFor() >= doingTicks(now))) {
+            return;
+        }
+        doingSince = tickCount;
+        entityData.set(DATA_DOING, doing);
+        entityData.set(DATA_DOING_ID, entityData.get(DATA_DOING_ID) + 1);
+    }
+
+    /** Ticks since its doing started. */
+    public int doingFor() {
+        return tickCount - doingSince;
+    }
+
+    /** How far into its doing's clip it is (clip ticks; below 0 while the clip is still being eased into). */
+    public int clipTick() {
+        return doingFor() - BLEND;
+    }
+
+    /** A doing whose clip plays once (its clip file says so). */
+    boolean oneShot(byte doing) {
+        return doing > CALM && doing < doingClips().length && !clips().loops(doingClips()[doing]);
+    }
+
+    /** How long a one-shot doing lasts (ticks: its clip and its blend in); 0 for the loops. */
+    int doingTicks(byte doing) {
+        return oneShot(doing) ? clips().ticks(doingClips()[doing]) + BLEND : 0;
+    }
+
+    /** Whether its doing is a one-shot that has played out. */
+    boolean playedOut() {
+        byte d = doing();
+        return oneShot(d) && doingFor() >= doingTicks(d);
+    }
+
+    /** The doing of that clip (calm when it is none of its doings). */
+    byte doingOf(String clip) {
+        String[] clips = doingClips();
+        for (byte d = 0; d < clips.length; d++) {
+            if (clips[d].equals(clip)) {
+                return d;
+            }
+        }
+        return CALM;
+    }
+
+    /** The time of day by the one shared day clock (Minecraft's scale: 0 is 6:00, 1000 an hour). */
+    public long dayTime() {
+        return com.antcolonies.colony.Colony.dayTimeAt(level(), blockPosition()) % 24000L;
+    }
+
+    /** Whether the time of day is from {@code from} up to {@code to} (Minecraft's scale; across midnight when to is less). */
+    boolean between(long from, long to) {
+        long t = dayTime();
+        return from <= to ? t >= from && t < to : t >= from || t < to;
+    }
+
+    /**
+     * The speed setting (a share of its speed attribute, as routes take) that moves it this many blocks a second on level
+     * land at size 1, its own size times that at its size (a bigger one's longer legs): Minecraft squares it on land, so it
+     * moves (attribute x setting)^2 / 0.454 blocks a tick (the otter's {@code speedFor}, measured there).
+     */
+    public double speedFor(double blocksPerSecond) {
+        double bps = blocksPerSecond * Mth.clamp(getScale(), 0.5, 1.2);
+        return Math.sqrt(bps / 20.0 * 0.454) / getAttributeValue(Attributes.MOVEMENT_SPEED);
+    }
+
+    /** Its gait clip's own pace (blocks a second at size 1): its clip's speed in its body plan at its drawn scale. */
+    public double pace(String gait) {
+        return gaits.of(gait).madeFor() * 20.0 * modelScale();
+    }
+
+    /**
+     * Where it was sent and at what speed setting (null: nowhere). Minecraft's route ends within a block of its goal and
+     * counts a point reached 0.6 blocks off it, made for animals a block or more long: a 0.2-block insect stopped 1.5 blocks
+     * short of its food and never got there (found 2026-12-03 by the step tests). So its route goes into the goal's block
+     * itself ({@link GoExactly}), and it walks the last of the way, within that block, on its own.
+     */
+    @Nullable
+    private Vec3 sentTo;
+    private double sentSpeed;
+    /** The last of the way it walks on its own only this near (blocks: a route into a block ends at most 0.83 off its middle). */
+    static final double LAST_STRETCH = 0.9;
+
+    /** Sends it walking (its route) to a place at this pace (blocks a second at size 1). False when no route was found. */
+    boolean go(double x, double y, double z, double blocksPerSecond) {
+        sentTo = new Vec3(x, y, z);
+        sentSpeed = speedFor(blocksPerSecond);
+        boolean found = GoExactly.to(this, x, y, z, sentSpeed);
+        if (!found) {
+            sentTo = null;
+        }
+        return found;
+    }
+
+    /** Stops on its route. */
+    void halt() {
+        getNavigation().stop();
+        sentTo = null;
+    }
+
+    /** Whether it is on its way somewhere (its route, or the last of the way on its own). */
+    boolean onTheWay() {
+        return !getNavigation().isDone() || sentTo != null;
+    }
+
+    /** Its route done, the last of the way to where it was sent (run after its route, before its move control). */
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (sentTo == null || !getNavigation().isDone()) {
+            return;
+        }
+        double dx = sentTo.x - getX(), dz = sentTo.z - getZ(), d = Math.sqrt(dx * dx + dz * dz);
+        if (d < 0.05 || d > LAST_STRETCH || Math.abs(sentTo.y - getY()) > 0.6 || horizontalCollision) {
+            sentTo = null;                               // there (or its route ended elsewhere, or a wall): done
+            return;
+        }
+        getMoveControl().setWantedPosition(sentTo.x, getY(), sentTo.z, sentSpeed);
+    }
+
+    /** Turns to face a place (on the spot, at most its turn a tick). */
+    void face(double x, double z) {
+        float want = (float) (Mth.atan2(z - getZ(), x - getX()) * Mth.RAD_TO_DEG) - 90.0F;
+        float turn = Mth.clamp(Mth.wrapDegrees(want - getYRot()), -maxTurn(), maxTurn());
+        setYRot(getYRot() + turn);
+        yBodyRot = getYRot();
+        yHeadRot = getYRot();
+    }
+
+    /** Whether it faces this place within this many degrees. */
+    boolean facing(double x, double z, double degrees) {
+        float want = (float) (Mth.atan2(z - getZ(), x - getX()) * Mth.RAD_TO_DEG) - 90.0F;
+        return Math.abs(Mth.wrapDegrees(want - getYRot())) <= degrees;
+    }
+
+    /**
+     * Cover for a small creature: a plant it can sit in, hidden (tall grass, a fern, a dead bush, a dry tuft, short grass,
+     * a flower; never a berry bush, whose thorns hurt anything moving in it).
+     */
+    static boolean cover(BlockState s) {
+        if (Grazing.edible(s) || s.is(Blocks.DEAD_BUSH) || s.is(net.minecraft.tags.BlockTags.SMALL_FLOWERS)) {
+            return true;
+        }
+        return s.getBlock() instanceof DoublePlantBlock || s.getBlock() instanceof com.antcolonies.savanna.block.DryGrassBlock
+                || s.getBlock() instanceof com.antcolonies.savanna.block.TallDryGrassBlock;
+    }
+
+    /** The nearest block of cover it can stand in within this many blocks (its level or one off), or null. */
+    @Nullable
+    BlockPos coverNear(int reach) {
+        BlockPos at = blockPosition();
+        if (cover(level().getBlockState(at))) {
+            return at;
+        }
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-reach, -1, -reach), at.offset(reach, 1, reach))) {
+            if (!level().isLoaded(p) || !cover(level().getBlockState(p)) || !level().getBlockState(p.below()).isFaceSturdy(level(), p.below(), net.minecraft.core.Direction.UP)) {
+                continue;
+            }
+            double d = p.distSqr(at);
+            if (d < bestD) {
+                bestD = d;
+                best = p.immutable();
+            }
+        }
+        return best;
+    }
+
+    // --- its body -----------------------------------------------------------------------------------------------------
+
+    /** Its speed carried over from its last tick's travel (blocks a tick; see {@link #travel}). */
+    private Vec3 carried = Vec3.ZERO;
+
+    /**
+     * On a block move its move places it; else it walks as any animal, with one change: Minecraft drops each part of a
+     * speed under 0.003 blocks a tick before it travels (its stop against jitter), and a small creature's slow walk carries
+     * less than that from one tick to the next, so it never built up speed and walked at under half its pace (measured
+     * 2026-12-03: the cricket's walk 0.10 blocks a second, its clip's 0.22; the spider's walk and every fast walk carry
+     * more and were right). While it walks on the ground its own carried speed is kept.
+     */
+    @Override
+    public void travel(Vec3 travelVector) {
+        if (rider.travel(mayStartMove())) {
+            carried = Vec3.ZERO;
+            return;
+        }
+        Vec3 d = getDeltaMovement();
+        if (onGround() && zza != 0.0F) {
+            double x = d.x == 0.0 && Math.abs(carried.x) < 0.003 ? carried.x : d.x;
+            double z = d.z == 0.0 && Math.abs(carried.z) < 0.003 ? carried.z : d.z;
+            setDeltaMovement(x, d.y, z);
+        }
+        super.travel(travelVector);
+        carried = getDeltaMovement();
+    }
+
+    /** Whether a block move may start: calm, alive, its kind willing. */
+    protected boolean mayStartMove() {
+        return doing() == CALM && !isDeadOrDying() && !isPassenger();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        rider.noteMoved();
+        if (level().isClientSide) {
+            return;
+        }
+        if (home == null) {
+            home = blockPosition();
+        }
+        if (rider.play() != null && (hurtTime > 0 || doing() != CALM)) {
+            rider.cut();                                // hurt, or a doing of its own: it stops where it is
+        }
+        if (!free()) {
+            return;
+        }
+        // a one-shot played out: what its kind says comes after it (else calm)
+        if (oneShot(doing()) && playedOut()) {
+            setDoing(after(doing()));
+        }
+    }
+
+    /** What comes after a one-shot that has played out (calm unless its kind says). */
+    protected byte after(byte doing) {
+        return CALM;
+    }
+
+    /** Whether it walks (drawing only): it moved within the last {@link #WALK_HOLD} ticks. */
+    public boolean walking() {
+        return rider.movedWithin(WALK_HOLD);
+    }
+
+    /** How fast it moved lately (blocks a tick, eased). */
+    public double stride() {
+        return rider.stride();
+    }
+
+    /** Kept for good while it comes from a spawn egg (step 1; step 3 gives the insects their spawning groups). */
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return false;
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distanceSqr) {
+        double reach = drawDistance() * getViewScale();
+        return distanceSqr < reach * reach;
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData data) {
+        SpawnGroupData out = super.finalizeSpawn(level, difficulty, spawnType, data);
+        var follow = getAttribute(Attributes.FOLLOW_RANGE);
+        if (follow != null) {
+            follow.removeModifiers();                        // Minecraft's random bonus off: its reaches are rules
+        }
+        life.setUp(life.spawnsYoung(level.getRandom()), level.getRandom());
+        life.apply();
+        setHealth(getMaxHealth());
+        return out;
+    }
+
+    /** The death clip played to its end (lying where it died), and a second more before the body goes. */
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (deathTime >= clips().ticks("death") + BLEND + 20 && !level().isClientSide() && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(Entity.RemovalReason.KILLED);
+        }
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && !level().isClientSide && isAlive() && free()) {
+            hurtBy(source);
+        }
+        return hit;
+    }
+
+    /** What its kind does when it is hurt (its mind's own). */
+    protected abstract void hurtBy(DamageSource source);
+
+    // --- saving -------------------------------------------------------------------------------------------------------
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        life.save(tag);
+        if (home != null) {
+            tag.put("Home", NbtUtils.writeBlockPos(home));
+        }
+        if (led) {
+            tag.putBoolean("Led", true);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        life.load(tag);
+        home = NbtUtils.readBlockPos(tag, "Home").orElse(null);
+        led = tag.getBoolean("Led");
+        life.apply();
+    }
+
+    /** For the in-game camera's recordings: its doing, its move, its home (each kind adds its own). */
+    @Override
+    public void filmFacts(java.util.Map<String, Object> out) {
+        out.put("doing", doingClip());
+        out.put("doing_for", doingFor());
+        out.put("move", rider.clip() == null ? "" : rider.clip());
+        out.put("home", home == null ? "" : home.toShortString());
+    }
+
+    /** What it is about, for tests' messages. */
+    public String about() {
+        var p = getNavigation().getPath();
+        return model() + " doing " + doingClip() + " for " + doingFor() + ", move " + rider.clip() + ", home " + home
+                + ", at " + String.format("%.2f %.2f %.2f", getX(), getY(), getZ())
+                + ", route " + (p == null ? "none" : p.getNextNodeIndex() + "/" + p.getNodeCount() + " to " + p.getTarget())
+                + ", day " + dayTime() + aboutMore();
+    }
+
+    /** More of what it is about (each kind's own). */
+    protected String aboutMore() {
+        return "";
+    }
+
+    // --- clips --------------------------------------------------------------------------------------------------------
+
+    /** Its clips as its clip file says them (each one's length and whether it loops). */
+    public Clips clips() {
+        return Clips.of(getClass(), com.antcolonies.savanna.SavannaMod.MODID, model());
+    }
+
+    /** Clips named by the film camera ({@code film:<clip>}, played looped), and the moves' and the doings' clips. */
+    private static final java.util.Map<String, RawAnimation> FILM_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, RawAnimation> HELD_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((c, clip, tick) -> c.rider.clock(clip, tick)));
+    }
+
+    /** How fast its looping clips play: 0.92 to 1.08 of their speed, fixed for each one, so a crowd never breathes in step. */
+    public double loopRate() {
+        long bits = getUUID().getLeastSignificantBits() ^ getUUID().getMostSignificantBits();
+        return 0.92 + 0.16 * (Math.floorMod(bits, 1000L) / 999.0);
+    }
+
+    /** The speed its gait is judged at (blocks a tick at its model's size 1). */
+    double gaitSpeed() {
+        return stride() / Math.max(0.01, getScale() * modelScale());
+    }
+
+    private PlayState animate(AnimationState<SmallCreature> state) {
+        AnimationController<SmallCreature> player = state.getController();
+        player.setAnimationSpeed(1.0);
+        Component film = getCustomName();
+        if (film != null && film.getString().startsWith("film:")) {
+            return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film.getString().substring(5), c -> RawAnimation.begin().thenLoop(c)));
+        }
+        if (isDeadOrDying()) {
+            return state.setAndContinue(HELD_CLIPS.computeIfAbsent("death", c -> RawAnimation.begin().thenPlayAndHold(c)));
+        }
+        BlockMoves.Play move = rider.play();
+        if (move != null) {
+            if (move.turning(level().getGameTime())) {
+                // turning square to the step on the spot first: its walk at half its pace, its feet stepping round
+                player.setAnimationSpeed(0.5);
+                return state.setAndContinue(gaits.of("walk").loop());
+            }
+            return state.setAndContinue(HELD_CLIPS.computeIfAbsent(moves().clip(move), n -> RawAnimation.begin().thenPlayAndHold(n)));
+        }
+        byte d = doing();
+        int id = entityData.get(DATA_DOING_ID);
+        if (id != shownDoingId) {
+            shownDoingId = id;
+            if (d != CALM) {
+                player.forceAnimationReset();                // a new doing: its clip from the start
+            }
+        }
+        String[] clips = doingClips();
+        if (d > CALM && d < clips.length) {
+            if (!oneShot(d)) {
+                player.setAnimationSpeed(loopRate());
+            }
+            return state.setAndContinue(clips().anim(clips[d]));
+        }
+        if (walking()) {
+            // its gait by how fast it goes, each clip's pace following its stride so its feet never slide
+            double s = gaitSpeed();
+            Gaits.Gait gait = gaitShift.shown(gaits.pick(s), s, player);
+            player.setAnimationSpeed(gait.rate(s));
+            return state.setAndContinue(gait.loop());
+        }
+        player.setAnimationSpeed(loopRate());
+        return state.setAndContinue(IDLE);
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
+    }
+}

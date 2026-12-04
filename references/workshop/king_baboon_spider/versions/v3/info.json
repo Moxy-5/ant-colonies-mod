@@ -1,0 +1,14 @@
+{
+ "note": "Stage 3 shape detail: thoracic fovea, beveled carapace, ventral plates, 3-part spinnerets, Pair IV drumstick swell, scopula pads & 47 alpha-cutout setae hair combs",
+ "date": "2026-11-30",
+ "boxes": 188,
+ "numbers": {
+  "ABDOMEN_PLUMP": 1.02,
+  "ABDOMEN_TILT": 4.0,
+  "HIND_BULK": 1.24,
+  "LEG_SPLAY": 1.0,
+  "KNEE_ARCH": 1.0,
+  "BODY_LIFT": 0.0,
+  "SHOW_SETAE": 1.0
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "note": "Stage 4 v8: rich Pelinobius muticus pixel-art paint (herringbone abdomen, carapace starburst striae, pale joint bands) + smooth unbroken carapace crown fix",
+ "date": "2026-12-01",
+ "boxes": 199,
+ "numbers": {
+  "ABDOMEN_PLUMP": 1.0,
+  "ABDOMEN_TILT": 4.0,
+  "HIND_BULK": 1.22,
+  "LEG_SPLAY": 1.0,
+  "KNEE_ARCH": 1.0,
+  "BODY_LIFT": 0.0,
+  "SHOW_SETAE": 0.0
+ }
+}
