@@ -13,7 +13,7 @@ golden; the user's pick "both, random"); 23 clips shared by all three (walk, tro
 Taken from `neon/studio` file by file, not merged: the branch also holds the python's new constriction clips and its
 teen-warthog duet, which wait for the user (as the warthog was taken).
 
-## The size (my pick: Neon's own, drawn 1.0, not 1.7 like the warthog)
+## The size (Neon's own, drawn 1.0, not 1.7 like the warthog: the user's OK, 2026-12-04)
 
 Measured on the geos (2026-12-04; "back" is the top of the body without neck, head and tail; "body" its length the same
 way), in blocks as drawn today:
@@ -33,10 +33,13 @@ the warthog was after the user found it small, its back would be 2.2 blocks (ove
 its horns 4.2 blocks up: prey towering over the lions that hunt it. Drawn 1.0, the order is the real one: the impala's
 back under the lioness's, the lion's and the buffalo's, its head and horns over a player's. What looks off: its body is
 short beside the long-drawn lions, and its back is a little under the warthog boar's (the warthog is drawn big at the
-user's word; real impala stand taller than warthogs, here only at the head). **The first thing step 1 does is a line-up
-film** (ram, ewe, fawn beside the warthog, lioness, lion, buffalo and a player) for the user's look. If it reads too
-small, it is one number (`ImpalaEntity.MODEL_SCALE`, with the box and paces following); the ceiling is about 1.05,
-where its back meets the lioness's.
+user's word; real impala stand taller than warthogs, here only at the head). The size is one number
+(`ImpalaEntity.MODEL_SCALE`, with the box and paces following).
+
+**The user's call (2026-12-04):** on the line-up page (`python tools/size_lineup.py` writes
+`references/size_lineup.html`, the artifact "Impala Size Line-up": the lions, the three impala, the warthog and a player,
+a size slider each), the user, at the game sizes: "They honestly look perfect as they are now there skinny and tall
+thats perfect". So the impala is drawn at Neon's own size, 1.0, for all three models.
 
 ## What a player sees (my picks)
 
@@ -149,7 +152,7 @@ where its back meets the lioness's.
    line in `body_plans/index.json`, block moves, `tools/impala_models.py`, `tools/impala_anims.py`, the workshop folder,
    the brief, the card and its `docs/HANDOFF.md` line); the offline check (`python tools/verify_animal.py impala
    --offline`, `body_plan.py check`); the entity, renderer, registration, spawn egg with its item model, life file, loot
-   table, sounds. **First the line-up film for the user's look at the size.** Then its day (grazing, one head always up,
+   table, sounds; a line-up film in the game beside the lions to check it matches the approved page. Then its day (grazing, one head always up,
    water with a watcher, shade, the night in the open), danger and the explosion, coats, fawns at their mothers, block
    moves at a walk. Game tests (`land`): its paces against the clips, never every head down, drinking with a watcher,
    midday shade, the explosion scattering and meeting again, a sprinting player never catching one, fawns at their
