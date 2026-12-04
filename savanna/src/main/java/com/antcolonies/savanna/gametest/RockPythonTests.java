@@ -416,4 +416,47 @@ public class RockPythonTests {
                     surface - lowest[0], outAt[0]);
         });
     }
+
+    /**
+     * The user's report "giant python got permanently stuck here" (2026-12-04, BUGS 565): a ridge one block high lies across
+     * its way, and right in front of it the ridge's block is topped by a sycamore fig's low root step (5 px: 1.3 blocks up
+     * from the ground). Sent across, its route never steps onto the root step's square (Minecraft's own route finder read
+     * that square as one block up and sent it there, and the python, which never jumps, pressed into it for minutes), and
+     * it gets there, never pressed against a block for two seconds on end.
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aPythonGoesRoundARootStepTooHighToClimb(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestClock.still(helper, 13.0);
+        field(helper, 0, 0, 36, 23);
+        for (int z = 0; z <= 23; z++) {
+            level.setBlock(helper.absolutePos(new BlockPos(20, FEET, z)), Blocks.DIRT.defaultBlockState(), 2);
+        }
+        BlockPos root = helper.absolutePos(new BlockPos(20, FEET + 1, 11));
+        level.setBlock(root, com.antcolonies.savanna.registry.TreeBlocks.FIG_ROOT.get().defaultBlockState()
+                .setValue(com.antcolonies.savanna.block.FigRootBlock.LOW, true), 2);
+        RockPythonEntity p = python(helper, 24.5, FEET, 11.5, 90.0F);   // facing west, the root step straight ahead
+        p.led = true;                                       // (only where the test sends it)
+        BlockPos goal = helper.absolutePos(new BlockPos(12, FEET, 11));
+        int[] pressed = {0}, mostPressed = {0};
+        boolean[] overRoot = {false};
+        helper.onEachTick(() -> {
+            var path = p.getNavigation().getPath();
+            if (path == null || path.isDone()) {
+                p.getNavigation().moveTo(goal.getX() + 0.5, goal.getY(), goal.getZ() + 0.5, 1.0);   // (sent again, as its mind does)
+                path = p.getNavigation().getPath();
+            }
+            for (int i = 0; path != null && i < path.getNodeCount(); i++) {
+                overRoot[0] |= path.getNode(i).asBlockPos().equals(root);
+            }
+            pressed[0] = p.horizontalCollision ? pressed[0] + 1 : 0;
+            mostPressed[0] = Math.max(mostPressed[0], pressed[0]);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertFalse(overRoot[0], "its route went over the root step's square, 1.3 blocks up: " + p.about());
+            helper.assertTrue(flat(p.getX(), p.getZ(), goal.getX() + 0.5, goal.getZ() + 0.5) < 2.5, "it is not across yet: " + p.about());
+            helper.assertTrue(mostPressed[0] < 40, "it pressed against a block " + mostPressed[0] + " ticks on end");
+            SavannaMod.LOGGER.info("[python] round the root step: across at tick {}, pressed at most {} ticks on end", helper.getTick(), mostPressed[0]);
+        });
+    }
 }

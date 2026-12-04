@@ -237,7 +237,7 @@ public class RootTrapTests {
     }
 
     /**
-     * Not required until BUGS 569 is fixed: with the trap gone its route goes round the band's end, and its body (1.9
+     * Not required until BUGS 572 is fixed: with the trap gone its route goes round the band's end, and its body (1.9
      * wide in Minecraft's two-block route squares, 0.05 to spare a side) catches on the corner there and stalls, as at the
      * corner of any plain wall (measured 2026-12-04: pinned at the same spot round a two-high dirt wall).
      */

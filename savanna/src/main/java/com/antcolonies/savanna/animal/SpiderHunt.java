@@ -33,7 +33,7 @@ final class SpiderHunt {
      * Its way bending more than this (degrees) and it pivots round to it (its quick stepping pivot clip, about 30): prey
      * felt round it before setting off, and in the creep a turn onto its last line or toward prey that moved.
      */
-    static final float PIVOT_OVER = 20.0F;
+    static final float PIVOT_OVER = SmallCreature.PIVOT_OVER;
     /** It comes in to its first spot along its first heading from this far back (blocks at size 1). */
     static final double LEAD_IN = 0.5;
     /** On its way it keeps this much clear of its prey (blocks, past their two half widths). */

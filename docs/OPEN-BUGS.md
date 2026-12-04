@@ -15,7 +15,7 @@ for the number there).
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 218 |
 | Tool faults | 11 |
-| *Test flakes, in `docs/TEST-FLAKES.md`* | *84* |
+| *Test flakes, in `docs/TEST-FLAKES.md`* | *85* |
 
 ## A: it breaks play (1)
 
@@ -39,7 +39,7 @@ A player will likely see it, and the game goes on.
 - **510** A scrub hare's feet slide a little on the ground while it hops or runs, and its hind feet dip into the ground for a moment as it sets off.
 - **538** the eagles catch a hare about once in two to four days, so the chick-feeding is rarely seen.
 - **539** an eagle waiting to come into its nest can fly through its tree's trunk.
-- **569** A hippo walking round the corner of a block on land can get stuck on the corner.
+- **572** A hippo walking round the corner of a block on land can get stuck on the corner.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*

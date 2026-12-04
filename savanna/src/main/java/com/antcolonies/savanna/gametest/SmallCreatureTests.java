@@ -151,6 +151,71 @@ public class SmallCreatureTests {
         });
     }
 
+    // --- turning as they walk (BUGS 566) -------------------------------------------------------------------------------
+
+    /**
+     * All four, led at their walk to a place behind them round the end of a wall: each turns at most its walking turn a
+     * tick ({@link SmallCreature#walkTurn}: its feet slide about half a model px) on its way, sets off turning as it walks
+     * and gets round both corners, and gets there (never circling a point). Shown to fail on the old turn (Minecraft's
+     * move control, 30 degrees a tick).
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void smallCreaturesTurnGentlyAsTheyWalk(GameTestHelper helper) {
+        TestClock.still(helper, 10.0);
+        field(helper, 0, 0, 20, 26);
+        List<EntityType<? extends SmallCreature>> kinds = List.of(SavannaEntities.KING_BABOON_SPIDER.get(),
+                SavannaEntities.ARMORED_GROUND_CRICKET.get(), SavannaEntities.PICASSO_SHIELD_BUG.get(), SavannaEntities.SUN_BEETLE.get());
+        List<SmallCreature> all = new ArrayList<>();
+        List<BlockPos> goals = new ArrayList<>();
+        double[] most = new double[kinds.size()], allowed = new double[kinds.size()];
+        float[] last = new float[kinds.size()];
+        boolean[] there = new boolean[kinds.size()];
+        for (int i = 0; i < kinds.size(); i++) {
+            int z0 = 2 + i * 6;
+            for (int z = z0 - 1; z <= z0 + 2; z++) {
+                for (int y = FEET; y <= FEET + 1; y++) {
+                    helper.getLevel().setBlock(helper.absolutePos(new BlockPos(9, y, z)), Blocks.STONE.defaultBlockState(), 2);
+                }
+            }
+            SmallCreature c = creature(helper, kinds.get(i), 12.5, FEET, z0 + 0.5);
+            c.led = true;
+            all.add(c);
+            goals.add(helper.absolutePos(new BlockPos(5, FEET, z0)));
+            last[i] = c.getYRot();
+            double walk = c.pace("walk");
+            allowed[i] = c.walkTurn(walk / 20.0) + 0.01;
+        }
+        helper.onEachTick(() -> {
+            for (int i = 0; i < all.size(); i++) {
+                SmallCreature c = all.get(i);
+                BlockPos g = goals.get(i);
+                double left = Math.hypot(g.getX() + 0.5 - c.getX(), g.getZ() + 0.5 - c.getZ());
+                if (left < 0.9) {
+                    there[i] = true;
+                }
+                if (helper.getTick() == 5) {
+                    com.antcolonies.animal.GoExactly.to(c, g.getX() + 0.5, g.getY(), g.getZ() + 0.5, c.speedFor(c.pace("walk")));
+                }
+                float yaw = c.getYRot();
+                if (helper.getTick() > 6 && !there[i] && left > 1.5) {
+                    most[i] = Math.max(most[i], Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - last[i])));
+                }
+                last[i] = yaw;
+            }
+        });
+        helper.succeedWhen(() -> {
+            StringBuilder log = new StringBuilder();
+            for (int i = 0; i < all.size(); i++) {
+                SmallCreature c = all.get(i);
+                helper.assertTrue(there[i], "the " + c.model() + " has not got round the wall yet: " + c.about());
+                helper.assertTrue(most[i] <= allowed[i], "the " + c.model() + " turned " + String.format("%.1f", most[i])
+                        + " degrees in a tick on its way, more than its walking turn " + String.format("%.2f", allowed[i]));
+                log.append(String.format("%s at most %.2f a tick (allowed %.2f); ", c.model(), most[i], allowed[i]));
+            }
+            SavannaMod.LOGGER.info("[small creatures] walking turns: {}", log);
+        });
+    }
+
     // --- up and down a block ------------------------------------------------------------------------------------------
 
     /** One of them at its fast walk up a one-block step and back down on a short lane, on its moves, never cut. */

@@ -14,7 +14,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Minecraft's route finders reading a square's floor truly (BUGS 567, 2026-12-04; the rock python's own fix of the same
- * day, the player's report "giant python got permanently stuck here", made a shared socket for every animal). Minecraft
+ * day, BUGS 565, the player's report "giant python got permanently stuck here", made a shared socket for every animal). Minecraft
  * takes a square's floor from the block under it only, so a low piece lying in the square itself (a tree's root step, a
  * slab, a fallen branch) counts for nothing: a root step on top of a full block, 1.2 to 1.6 blocks up, is planned as a
  * one-block climb, and an animal whose legs step one block and never jump (or jump about 1.25) is sent into it and
