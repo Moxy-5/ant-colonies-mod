@@ -1,6 +1,6 @@
 # Handoff Card: African Savanna Warthog (*Phacochoerus africanus*)
 
-- **Status:** Ready for Java | Approved workshop version: `v9` + Stage 5 (`27` clips) + `python_eat_piglet` Predation Duet | Branch: `neon/studio`
+- **Status:** Ready for Java | Approved workshop version: `v9` + Stage 5 (`28` clips) + `python_eat_piglet` & **`python_eat_warthog_teen`** Predation Duets | Branch: `neon/studio`
 - **Mod & ID:** `savanna` (`antcolonies:warthog`) | **Family:** `hoofed`
 
 ## Asset Paths
@@ -12,14 +12,15 @@
   - **Dry Savanna Coat:** `textures/entity/warthog.png`, `warthog_sow.png`, `warthog_piglet.png`
   - **Mud Wallow Coat (swap on `wallow_roll`, shake off on `wallow_up`):** `textures/entity/warthog_mud.png`, `warthog_sow_mud.png`, `warthog_piglet_mud.png`
 - **Animations:**
-  - `savanna/src/main/resources/assets/antcolonies/animations/entity/warthog.animation.json` (`27` clips shared by Boar, Sow, and Piglet!)
+  - `savanna/src/main/resources/assets/antcolonies/animations/entity/warthog.animation.json` (`28` clips shared by Boar, Sow/Teen, and Piglet!)
   - `savanna/src/main/resources/assets/antcolonies/animations/entity/warthog_carcass.animation.json` (auto-baked carcass pose)
-- **Body plans (both registered in `body_plans/index.json`):**
+- **Body plans (all 3 registered in `body_plans/index.json`):**
   - `savanna/src/main/resources/assets/antcolonies/body_plans/warthog.json`
+  - `savanna/src/main/resources/assets/antcolonies/body_plans/warthog_sow.json` (`checks.animations: "warthog"` — used by Claude's mid-stage `TEEN` warthog & adult sows!)
   - `savanna/src/main/resources/assets/antcolonies/body_plans/warthog_piglet.json` (`checks.animations: "warthog"`)
 - **Block moves:** `savanna/src/main/resources/assets/antcolonies/block_moves/warthog.json` (`4` moves: `step_up_1000`, `step_down_1000`, `step_up_fast_1000`, `step_down_fast_1000`)
-- **Predation Duet (Piglet as Partner B):** `savanna/src/main/resources/assets/antcolonies/duets/african_rock_python.json` (`python_eat_piglet`, `consume_b: true`, `consume_tick: 300`)
-- **Makers & Workshop:** `tools/warthog_models.py`, `tools/warthog_anims.py`, `tools/python_piglet_duet.py`, `references/workshop/warthog/versions.html` (`v1`–`v9`), `references/inspiration/warthog.brief.md`
+- **Predation Duets (Piglet & Teen as Partner B):** `savanna/src/main/resources/assets/antcolonies/duets/african_rock_python.json` (`python_eat_piglet` `consume_tick: 300`; **`python_eat_warthog_teen` `warthog_sow` `size_b: 1.35` vs 10–12b Giant Python `size_a: 1.25`, `consume_tick: 382`**)
+- **Makers & Workshop:** `tools/warthog_models.py`, `tools/warthog_anims.py`, `tools/python_piglet_duet.py`, `tools/python_teen_duet.py`, `references/workshop/warthog/versions.html` (`v1`–`v9`), `references/inspiration/warthog.brief.md`
 
 ## Scale & Movement Numbers
 - **Model dimensions at `1.0×` (`16 px = 1 block`):**
@@ -64,6 +65,7 @@ Every clip includes real 2nd-order damped spring-inertia secondary sway physics 
 | `step_up_fast_1000` | `0.80` | `hold` | 1-block trot/flee fast ledge leap |
 | `step_down_fast_1000` | `0.80` | `hold` | 1-block trot/flee fast ledge drop |
 | `caught_by_python` | `18.00` | `hold` | **Partner B of `python_eat_piglet` duet** (`duets/african_rock_python.json`, `consume_tick = 300` / `15.00 s`) |
+| `caught_by_giant_python` | `23.00` | `hold` | **NEW — Partner B of `python_eat_warthog_teen` duet** (`duets/african_rock_python.json`, `warthog_sow` `size_b = 1.35` for Claude's `TEEN` stage vs 10–12b River Giant Python `size_a = 1.25`, `consume_tick = 382` / `19.10 s`, exact throat-plane `scaleZ` clipping w/ `0/124` dorsal poke-through) |
 
 ## Special Bones (for Java / Renderer)
 - **Head look:** `head` (optionally split `35%` onto `neck`; damp during `kneel_graze`, `wallow_roll`, `tusk_gore`, and `caught_by_python`)

@@ -424,6 +424,110 @@
      "kind": "event"
     }
    ]
+  },
+  "python_eat_warthog_teen": {
+   "about": "23-second 6-Act Heavyweight River Giant (10-12b, size_a=1.25) vs Teen Warthog (warthog_sow, size_b=1.35) predation duet: ambush & zero-slide teen approach -> direct bite-anchor strike & 50 Hz physical follow-the-leader rope-reel forebody over-the-back throw & takedown -> deep 2-tier saddle constriction with 4 exhale-cinch squeezes -> organic loose-coil release & tongue-flick snout search -> zero-poke-through 12-stroke pterygoid jaw-walk swallowing (full-size rump, folded hind legs, hooves & tail hanging over lower jaw until consumed at tick 382) -> 3-wave concertina push, 72-deg double-click jaw yawn & giant belly bulge.",
+   "partner": "warthog_sow",
+   "clip_a": "hunt_teen_swallow",
+   "clip_b": "caught_by_giant_python",
+   "size_a": 1.25,
+   "size_b": 1.35,
+   "arena_radius": 210.0,
+   "water_ok": false,
+   "entry_clip_a": "idle",
+   "entry_clip_b": "idle",
+   "exit_clip_a": "idle",
+   "consume_b": true,
+   "consume_t": 19.1,
+   "constrict_window": [
+    2.95,
+    11.75
+   ],
+   "constrict_depth": 4.2,
+   "constrict_bones": [
+    "head",
+    "jaw",
+    "neck_1",
+    "neck_2",
+    "body_1",
+    "body_2",
+    "body_3",
+    "body_4",
+    "body_5",
+    "body_6",
+    "body_7",
+    "body_8",
+    "body_9",
+    "body_10",
+    "body_11",
+    "body_12",
+    "body_13",
+    "body_14"
+   ],
+   "engulf_window": [
+    12.5,
+    19.25
+   ],
+   "engulf_bones": [
+    "head",
+    "jaw",
+    "neck_1",
+    "neck_2",
+    "body_1",
+    "body_2",
+    "body_3",
+    "body_4",
+    "body_5",
+    "body_6",
+    "body_7"
+   ],
+   "soft_bones": [
+    "head",
+    "jaw",
+    "neck_1",
+    "neck_2",
+    "body_1",
+    "body_2",
+    "body_3",
+    "body_4"
+   ],
+   "beats": [
+    {
+     "t": 3.1,
+     "name": "strike_latch",
+     "kind": "event"
+    },
+    {
+     "t": 5.95,
+     "name": "constrict_tight",
+     "kind": "event"
+    },
+    {
+     "t": 10.1,
+     "name": "teen_limp",
+     "kind": "event"
+    },
+    {
+     "t": 12.25,
+     "name": "snout_find",
+     "kind": "event"
+    },
+    {
+     "t": 13.05,
+     "name": "swallow_start",
+     "kind": "event"
+    },
+    {
+     "t": 19.1,
+     "name": "swallow_complete",
+     "kind": "event"
+    },
+    {
+     "t": 21.35,
+     "name": "jaw_yawn",
+     "kind": "event"
+    }
+   ]
   }
  }
 }

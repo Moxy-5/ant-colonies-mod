@@ -908,12 +908,13 @@ def export_duet():
 
     py_plan_p = assets / "body_plans" / "african_rock_python.json"
     py_plan = json.loads(py_plan_p.read_text(encoding="utf-8"))
-    py_plan["duets"] = {
+    duets_sec = py_plan.setdefault("duets", {
         "about": (
             "Synchronized 2-actor hunting, constriction & swallowing choreography authored in one shared "
-            "16 px = 1 block stage frame (tools/python_piglet_duet.py)."
+            "16 px = 1 block stage frame (tools/python_piglet_duet.py & tools/python_teen_duet.py)."
         ),
-        "python_eat_piglet": {
+    })
+    duets_sec["python_eat_piglet"] = {
             "about": (
                 "18-second 6-Act African Rock Python predation duet: ambush & zero-slide piglet approach -> "
                 "lightning bite-anchor strike & throw -> tight body-hugging 2-tier saddle constriction with "
@@ -956,8 +957,7 @@ def export_duet():
                 {"t": 15.30, "name": "swallow_complete", "kind": "event"},
                 {"t": 16.70, "name": "jaw_yawn", "kind": "event"},
             ],
-        },
-    }
+        }
     py_plan_p.write_text(json.dumps(py_plan, indent=1) + "\n", encoding="utf-8")
     print("updated", py_plan_p.relative_to(ROOT), "(+duets.python_eat_piglet 18.0s 6-Act)")
 

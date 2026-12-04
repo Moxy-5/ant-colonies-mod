@@ -787,54 +787,126 @@ def _sleep_pose(fk, t=0.0, living=True):
     return p
 
 
-def _constrict_pose(fk, ph=0.0, climb_f=1.0):
+# ---------------------------------------------------------------------------
+# Predatory Tight 2-Tier Saddle Constriction (Bite-Anchor Whip-Wrap In /
+# Living 6.0s Multi-Beat Muscular Squeeze / SnakeRail Forward Track-Unspool Out)
+# ---------------------------------------------------------------------------
+def _constrict_geometry(squeeze=0.0):
     """Tight, muscular 2-tier body-hugging saddle constriction coil with anchored counterbalance tail
-    and inward-clamping bite grip. climb_f=0 spirals cleanly flat on y=0; climb_f=1 stacks the upper
-    muscular saddle loop snugly over the lower loop with rhythmic exhale-cinch squeezes."""
-    # Asymmetric muscular exhale-cinch squeeze pulse (fast cinch, slow tense hold, slight breath release)
-    sq_raw = 0.5 - 0.5 * math.cos(ph * 4.0 * math.pi)
-    squeeze = (sq_raw ** 0.72) if climb_f > 0.99 else 0.0
-    r_base = 11.4 - 0.85 * squeeze
+    and inward-clamping bite grip (zero head-body overlap!)."""
+    r_base = 11.4 - 1.25 * squeeze
 
     def curve_fn(s):
         th = s / r_base
         if s >= 0.0:
             desc = smooth((s - 30.0) / 28.0)
-            y = 2.852 + 7.25 * (1.0 - desc) * climb_f
-            # Flat intermediate spirals gently outward to avoid self-overlap; stacked coil cinches tight!
-            flat_spread = 5.4 * smooth((s - 42.0) / 32.0) * (1.0 - climb_f)
-            tail_brace = 3.8 * smooth((s - 72.0) / 34.0) * climb_f
-            r = r_base + 1.0 * desc + flat_spread + tail_brace
+            y = 2.852 + (7.25 - 0.60 * squeeze) * (1.0 - desc)
+            tail_brace = 3.8 * smooth((s - 72.0) / 34.0)
+            r = r_base + 1.0 * desc + tail_brace
             return [r * math.sin(th), y, -r * math.cos(th)]
         u = -s
         t_in = smooth(u / 10.5)
         # Keep forward neck azimuth anchored at r=11.4 so head yaw never crosses the +-180 deg branch cut on squeeze!
         th_f = s / 11.4
-        r_f = r_base * (1.0 - 0.36 * t_in * climb_f)
-        y_f = 2.852 + (7.25 + 1.75 * t_in) * climb_f
+        r_f = r_base * (1.0 - 0.36 * t_in)
+        y_f = 2.852 + (7.25 - 0.60 * squeeze) + (1.75 - 0.15 * squeeze) * t_in
         return [r_f * math.sin(th_f), y_f, -r_f * math.cos(th_f)]
 
     back_pts = _sample_chord_3d(curve_fn, 0.0, BACK_CHORDS, direction=+1.0)
     fwd_pts = _sample_chord_3d(curve_fn, 0.0, FWD_CHORDS, direction=-1.0)
+    return back_pts, fwd_pts
+
+
+_CONSTR_BASE_BACK, _CONSTR_BASE_FWD = _constrict_geometry(squeeze=0.0)
+_CONSTR_BK0 = unit(vsub(_CONSTR_BASE_BACK[1], _CONSTR_BASE_BACK[0]))
+_CONSTR_B1_YAW = math.degrees(math.atan2(_CONSTR_BK0[0], _CONSTR_BK0[2]))
+
+
+def _constrict_squeeze_curve(t, length=6.0):
+    """Non-repetitive 3-beat predatory exhale-cinch squeeze envelope across 6.00 s (0 at t=0 and t=length!):
+      - Beat 1 (0.20-2.05 s): Fast muscular exhale-cinch squeeze (0.85) + tense hold
+      - Beat 2 (2.05-3.95 s): Partial prey-breath sense relax -> grip readjustment pulse (0.38)
+      - Beat 3 (3.95-6.00 s): Deepest crushing lock cinch (1.00) -> smooth return to baseline tension!"""
+    tm = t % length
+    s1 = 0.85 * pulse(tm, 0.18, 0.34, 0.72, 0.76)
+    s2 = 0.38 * pulse(tm, 2.25, 0.38, 0.45, 0.70)
+    s3 = 1.00 * pulse(tm, 3.92, 0.32, 0.82, 0.84)
+    return min(1.0, s1 + s2 + s3)
+
+
+def _constrict_pose(fk, t=0.0, living=True):
+    """Living 6.00 s Muscular 2-Tier Saddle Constriction Loop (ZERO robotic metronome!):
+      - Keeps the approved tight 2-tier saddle coil, inward-clamping crimson bite grip & flat anchor tail
+      - Layers 3 distinct asymmetric exhale-cinch squeezes, cascading muscular rib/coil tension flare
+        (_apply_rib_breath), subtle head-tug bite readjustments, and grounded tail-tip anchor pressure!"""
+    L = 6.0
+    tm = (t % L) if living else 0.0
+    squeeze = _constrict_squeeze_curve(tm, L) if living else 0.0
+
+    # Living head-tug & muscular strain micro-shudder during deepest cinch (0 at endpoints!)
+    if living:
+        head_roll = ramp(tm, [
+            (0.00, 0.0), (0.65, 6.2), (1.30, 5.0), (2.10, -1.5),
+            (2.85, -5.8), (3.55, -2.5), (4.45, 7.2), (5.10, 4.5), (6.00, 0.0),
+        ])
+        strain_env = pulse(tm, 4.25, 0.22, 0.55, 0.30)
+        head_roll += math.sin(tm * 26.0) * 1.35 * strain_env
+        head_yaw_tug = ramp(tm, [
+            (0.00, 0.0), (0.75, -3.5), (1.75, -1.0), (2.90, 4.2),
+            (3.75, 1.0), (4.55, -4.5), (5.35, -1.5), (6.00, 0.0),
+        ])
+        tail_brace_ag = (
+            pulse(tm, 0.35, 0.35, 0.55, 0.55)
+            - 0.65 * pulse(tm, 2.55, 0.35, 0.40, 0.45)
+            + 0.90 * pulse(tm, 4.10, 0.30, 0.65, 0.55)
+        )
+    else:
+        head_roll = 0.0
+        head_yaw_tug = 0.0
+        tail_brace_ag = 0.0
+
+    back_pts, fwd_pts = _constrict_geometry(squeeze=squeeze)
     h_pt = fwd_pts[-1]
-    fd_flat = unit(vsub(fwd_pts[3], fwd_pts[2]))
-    aim_u = unit([-h_pt[0], -1.6, -h_pt[2]])
-    head_dir = [
-        fd_flat[0] * (1.0 - climb_f) + aim_u[0] * climb_f,
-        0.0 * (1.0 - climb_f) + aim_u[1] * climb_f,
-        fd_flat[2] * (1.0 - climb_f) + aim_u[2] * climb_f,
-    ]
+    aim_u = unit([-h_pt[0], -1.6 - 0.35 * squeeze, -h_pt[2]])
 
     p = _empty_pose()
     _apply_upright_3d_pose(
         p, back_pts, fwd_pts,
-        head_dir=head_dir,
-        head_pitch_add=3.5 * squeeze,
-        head_roll_add=3.0 * math.sin(ph * 2.0 * math.pi) * climb_f,
+        head_dir=aim_u,
+        head_pitch_add=4.0 * squeeze,
+        head_yaw_add=head_yaw_tug,
+        head_roll_add=head_roll,
+        yaw_hint=_CONSTR_B1_YAW,
     )
-    p["jaw"]["rotation"] = [(26.0 + 5.0 * squeeze) * climb_f, 0.0, 0.0]
-    _set_eyes(p, dilate=1.0 + 0.90 * climb_f, brow_pitch=7.5 * climb_f, brow_roll=5.5 * climb_f)
-    fk.ground(p, target_y=0.02)
+
+    # Subtle flat-ground counterbalance tail-tip pressure grip (pure Y yaw -> ZERO ground float!)
+    if abs(tail_brace_ag) > 1e-4:
+        for k, tb in enumerate(("tail_4", "tail_5", "tail_6", "tail_7", "tail_8")):
+            w_t = (k + 1) / 5.0
+            p[tb]["rotation"][1] += tail_brace_ag * 3.8 * w_t
+
+    # Inward-clamping bite grip tightens on every exhale-cinch squeeze
+    p["jaw"]["rotation"] = [26.0 + 7.5 * squeeze, 0.0, 0.0]
+
+    # Cascading muscular coil tension & heavy lung effort rippling down body_1..body_13
+    if living:
+        _apply_rib_breath(
+            p,
+            lambda tt: _constrict_squeeze_curve(tt, L),
+            tm,
+            railed=False,
+            max_x=0.135,
+            max_y=0.050,
+            throat_flare=0.45 * squeeze,
+        )
+
+    _set_eyes(
+        p,
+        dilate=1.90,
+        brow_pitch=7.5 + 2.5 * squeeze,
+        brow_roll=5.5 + 1.5 * squeeze,
+    )
+    fk.ground(p, target_y=0.06)
     return p
 
 
@@ -2151,6 +2223,270 @@ def _make_coil_out_clip(fk, idle0, coil0, length=5.2, steps=156):
 
 
 # ---------------------------------------------------------------------------
+# Predatory Zero-Skid SnakeRail Constriction Entry & Exit
+# (Continuous 3D Spiral Climb-Wrap In & Gravity-Settling Forward Track-Unspool Out!)
+# ---------------------------------------------------------------------------
+def _build_constrict_tracks():
+    """Builds 2 100%-PURE ZERO-SKID 3D SnakeRail tracks for constrict_in & constrict_out:
+      - CONSTR_IN : rev(IDLE) -> brisk predatory East-South S-sweep -> rev(CONSTR) climbing smoothly
+                    onto the 2nd saddle tier over its own lower ring! (end_yaw = +84.7 deg exact!)
+      - CONSTR_OUT: rev(CONSTR) -> front-left rim descent & smooth CW return loop -> rev(IDLE)
+                    with every spine segment pouring strictly tangent along the groove! (end_yaw = +2.9 deg!)"""
+    p_i0 = [_IDLE_BACK_PTS[0][0], _IDLE_BACK_PTS[0][2]]
+    t_i0 = unit([-(_IDLE_BACK_PTS[1][0] - _IDLE_BACK_PTS[0][0]), 0.0, -(_IDLE_BACK_PTS[1][2] - _IDLE_BACK_PTS[0][2])])
+    t_i0 = [t_i0[0], t_i0[2]]
+    p_i26 = [_IDLE_BACK_PTS[-1][0], _IDLE_BACK_PTS[-1][2]]
+    t_i26 = unit([_IDLE_BACK_PTS[-2][0] - _IDLE_BACK_PTS[-1][0], 0.0, _IDLE_BACK_PTS[-2][2] - _IDLE_BACK_PTS[-1][2]])
+    t_i26 = [t_i26[0], t_i26[2]]
+    rev_idle = [[q[0], q[2]] for q in reversed(_IDLE_BACK_PTS)]
+    s0_idle = _poly_arclen_2d(rev_idle)[-1]
+    idle_fwd_ext = (
+        [[q[0], q[2]] for q in _IDLE_FWD_PTS[1:]]
+        + [[_IDLE_FWD_PTS[-1][0] + t_i0[0] * 14.0, _IDLE_FWD_PTS[-1][2] + t_i0[1] * 14.0]]
+    )
+
+    rev_constr = [[q[0], q[2]] for q in reversed(_CONSTR_BASE_BACK)]
+    rev_constr_ys = [q[1] for q in reversed(_CONSTR_BASE_BACK)]
+    rev_constr_slen = _poly_arclen_2d(rev_constr)
+    s0_constr = rev_constr_slen[-1]
+
+    p_c26 = [_CONSTR_BASE_BACK[-1][0], _CONSTR_BASE_BACK[-1][2]]
+    t_c26 = unit([_CONSTR_BASE_BACK[-2][0] - _CONSTR_BASE_BACK[-1][0], 0.0, _CONSTR_BASE_BACK[-2][2] - _CONSTR_BASE_BACK[-1][2]])
+    t_c26 = [t_c26[0], t_c26[2]]
+    p_c0 = [_CONSTR_BASE_BACK[0][0], _CONSTR_BASE_BACK[0][2]]
+    t_c0 = unit([_CONSTR_BASE_BACK[0][0] - _CONSTR_BASE_BACK[1][0], 0.0, _CONSTR_BASE_BACK[0][2] - _CONSTR_BASE_BACK[1][2]])
+    t_c0 = [t_c0[0], t_c0[2]]
+
+    # 1. CONSTR_IN: brisk predatory sweep around East -> South -> NE entry into CONSTR[26] -> full rev(CONSTR)!
+    # Tail vacates IDLE completely before head crosses South, so ZERO ground self-crossing!
+    cin_entry = (
+        rev_idle
+        + _hermite_2d(p_i0, t_i0, [13.0, -56.0], [0.95, 0.31], 1.0, 1.0, 22)
+        + _hermite_2d([13.0, -56.0], [0.95, 0.31], [30.0, -16.0], [0.05, 0.998], 0.95, 0.95, 24)
+        + _hermite_2d([30.0, -16.0], [0.05, 0.998], [16.0, 42.0], [-0.99, 0.14], 0.95, 0.95, 26)
+        + _hermite_2d([16.0, 42.0], [-0.99, 0.14], [-6.0, 32.0], [0.05, -0.998], 0.95, 0.95, 24)
+        + _hermite_2d([-6.0, 32.0], [0.05, -0.998], p_c26, t_c26, 0.95, 0.95, 22)
+    )
+    cin_coil_start = _poly_arclen_2d(cin_entry)[-1]
+    cin_body = cin_entry + rev_constr[1:]
+    cin_s1 = _poly_arclen_2d(cin_body)[-1]
+    cin_track = cin_body + [[q[0], q[2]] for q in _CONSTR_BASE_FWD[1:]]
+    cin_slen = _poly_arclen_2d(cin_track)
+    cin_yaws = _precompute_track_b1_yaws(cin_track, cin_slen, s0_idle, _IDLE_SEG_YAWS[0])
+
+    # 2. CONSTR_OUT: rev(CONSTR) -> smooth West-rim descent -> wide CW loop onto IDLE[26] -> full rev(IDLE)!
+    cout_body = (
+        rev_constr
+        + _hermite_2d(p_c0, t_c0, [-20.0, -1.0], [-0.28, 0.96], 0.95, 0.95, 22)
+        + _hermite_2d([-20.0, -1.0], [-0.28, 0.96], [2.0, 30.0], [0.80, 0.60], 0.95, 0.95, 24)
+        + _hermite_2d([2.0, 30.0], [0.80, 0.60], [34.0, 62.0], [0.05, 0.998], 0.95, 0.95, 24)
+        + _hermite_2d([34.0, 62.0], [0.05, 0.998], [20.0, 96.0], [-0.99, 0.14], 1.0, 1.0, 24)
+        + _hermite_2d([20.0, 96.0], [-0.99, 0.14], [6.0, 78.0], [-0.08, -0.997], 0.95, 0.95, 22)
+        + _hermite_2d([6.0, 78.0], [-0.08, -0.997], p_i26, t_i26, 0.9, 0.9, 18)
+        + rev_idle[1:]
+    )
+    cout_s1 = _poly_arclen_2d(cout_body)[-1]
+    cout_track = cout_body + idle_fwd_ext
+    cout_slen = _poly_arclen_2d(cout_track)
+    cout_yaws = _precompute_track_b1_yaws(cout_track, cout_slen, s0_constr, _CONSTR_B1_YAW)
+
+    return (
+        (cin_track, cin_slen, cin_yaws, s0_idle, cin_s1, cin_coil_start),
+        (cout_track, cout_slen, cout_yaws, s0_constr, cout_s1),
+        (rev_constr_slen, rev_constr_ys),
+    )
+
+
+(
+    (_CONSTR_IN_TRACK, _CONSTR_IN_SLEN, _CONSTR_IN_YAWS, _CONSTR_IN_S0, _CONSTR_IN_S1, _CONSTR_IN_COIL_S),
+    (_CONSTR_OUT_TRACK, _CONSTR_OUT_SLEN, _CONSTR_OUT_YAWS, _CONSTR_OUT_S0, _CONSTR_OUT_S1),
+    (_CONSTR_REV_SLEN, _CONSTR_REV_YS),
+) = _build_constrict_tracks()
+
+
+def _interp_1d(xs, ys, x):
+    if x <= xs[0]:
+        return ys[0]
+    if x >= xs[-1]:
+        return ys[-1]
+    lo, hi = 0, len(xs) - 1
+    while hi - lo > 1:
+        mid = (lo + hi) >> 1
+        if xs[mid] <= x:
+            lo = mid
+        else:
+            hi = mid
+    span = max(1e-6, xs[hi] - xs[lo])
+    f = (x - xs[lo]) / span
+    return ys[lo] + (ys[hi] - ys[lo]) * f
+
+
+def _make_constrict_in_clip(fk, idle0, constrict0, length=4.0, steps=120):
+    """100% Pure Zero-Skid Head-Led 3D Spiral Constriction Wrap (ZERO broom-sweep, ZERO elevator stop!):
+      - Every spine bone glides strictly tangent along _CONSTR_IN_TRACK with zero sideways floor skid!
+      - Head surges briskly around the prey, lays the heavy flat lower anchor ring on y = 2.852, then
+        climbs continuously UP the 3D West spiral ramp (2.852 -> 10.10 px) directly over its own lower
+        coil onto the upper muscular saddle tier, flashing a 56-deg Deep Crimson Vault bite-open as it
+        crests the top rim before clamping hard inward (26 deg) into the prey cavity!"""
+    max_slide = _CONSTR_IN_S1 - _CONSTR_IN_S0
+    h_end = _CONSTR_BASE_FWD[-1]
+    aim_end = unit([-h_end[0], -1.6, -h_end[2]])
+
+    def y_at_s(s_val, _idx):
+        if s_val <= _CONSTR_IN_COIL_S:
+            return 2.852
+        return _interp_1d(_CONSTR_REV_SLEN, _CONSTR_REV_YS, s_val - _CONSTR_IN_COIL_S)
+
+    def pose_at(t):
+        u = t / length
+        if u <= 0.0:
+            return idle0
+        if u >= 1.0:
+            return constrict0
+
+        # Brisk predatory acceleration into wrap, settling smoothly into the locked saddle coil
+        slide_f = ease(min(1.0, u / 0.96))
+        s_head = _CONSTR_IN_S0 + max_slide * slide_f
+
+        back_pts, _ = _sample_track_back_chords_yfn(_CONSTR_IN_TRACK, _CONSTR_IN_SLEN, s_head, y_at_s)
+        fwd_track = _sample_track_fwd_chords_yfn(
+            _CONSTR_IN_TRACK, _CONSTR_IN_SLEN, s_head, back_pts[0],
+            lambda s_v, j: y_at_s(s_v, 0) + (1.75 * (j / 3.0) if s_v > _CONSTR_IN_S1 - 8.0 else 0.0),
+        )
+
+        start_f = ease(min(1.0, u / 0.10))
+        lock_f = ease(max(0.0, min(1.0, (u - 0.80) / 0.20)))
+        fwd_pts = [back_pts[0]]
+        for j in range(1, len(FWD_CHORDS) + 1):
+            fi = [back_pts[0][k] + (_IDLE_FWD_PTS[j][k] - _IDLE_FWD_PTS[0][k]) for k in range(3)]
+            ft = fwd_track[j]
+            fc = [back_pts[0][k] + (_CONSTR_BASE_FWD[j][k] - _CONSTR_BASE_FWD[0][k]) for k in range(3)]
+            mid = [fi[k] + (ft[k] - fi[k]) * start_f for k in range(3)]
+            raw = [mid[k] + (fc[k] - mid[k]) * lock_f for k in range(3)]
+            d = vsub(raw, fwd_pts[-1])
+            dl = vlen(d) or 1e-6
+            fwd_pts.append([fwd_pts[-1][k] + d[k] * (FWD_CHORDS[j - 1] / dl) for k in range(3)])
+
+        p = _empty_pose()
+        fd_live = unit(vsub(fwd_pts[-1], fwd_pts[-2]))
+        # Shortest-arc azimuth interpolation into inward prey aim (NEVER passes through [0,0,0]!)
+        az_live = math.degrees(math.atan2(fd_live[0], fd_live[2]))
+        az_end = math.degrees(math.atan2(aim_end[0], aim_end[2]))
+        az_cur = math.radians(az_live + _wrap180(az_end - az_live) * lock_f)
+        hy = fd_live[1] * (1.0 - lock_f) + aim_end[1] * lock_f
+        h_horiz = math.sqrt(max(1e-4, 1.0 - hy * hy))
+        hd_dir = [math.sin(az_cur) * h_horiz, hy, math.cos(az_cur) * h_horiz]
+        _apply_upright_3d_pose(
+            p, back_pts, fwd_pts,
+            head_dir=hd_dir,
+            head_roll_add=4.5 * pulse(u, 0.72, 0.10, 0.08, 0.10),
+            yaw_hint=_yaw_at_s(_CONSTR_IN_YAWS, _CONSTR_IN_SLEN, s_head),
+        )
+
+        # Predatory bite-open flash as head crests the top saddle rim (u=0.72..0.90), clamping down to exact 26 deg!
+        bite_flash = pulse(u, 0.68, 0.12, 0.08, 0.12)
+        clamp_hold = ease(max(0.0, min(1.0, (u - 0.78) / 0.18)))
+        p["jaw"]["rotation"] = [max(52.0 * bite_flash, 26.0 * clamp_hold), 0.0, 0.0]
+
+        # Muscular tension swell as the upper coil locks over the lower ring
+        _apply_rib_breath(
+            p,
+            lambda tt: 0.75 * pulse(tt / length, 0.62, 0.16, 0.10, 0.12),
+            t,
+            railed=False,
+            max_x=0.10,
+            max_y=0.04,
+            throat_flare=0.60 * bite_flash,
+        )
+        fierce = ease(min(1.0, u / 0.30))
+        _set_eyes(p, dilate=1.0 + 0.90 * fierce, brow_pitch=7.5 * fierce, brow_roll=5.5 * fierce)
+        fk.ground(p, target_y=0.06)
+        return p
+
+    return _unwrap_clip_rotations(build_clip(length, pose_at, steps, loop=False))
+
+
+def _make_constrict_out_clip(fk, idle0, constrict0, length=4.4, steps=132):
+    """100% Pure Zero-Skid SnakeRail Constriction Release (ZERO elevator-drop, ZERO tail broom-sweep!):
+      - Jaws unclamp cleanly out of the prey cavity with a watchful check-for-life tongue flick
+      - Head glides forward off the upper West rim down onto the dirt while EVERY spine segment pours
+        strictly tangent along _CONSTR_OUT_TRACK as the upper tier settles smoothly under gravity once
+        the lower coil slides out from beneath it -> lands bit-for-bit on idle(0)!"""
+    max_slide = _CONSTR_OUT_S1 - _CONSTR_OUT_S0
+    h_start = _CONSTR_BASE_FWD[-1]
+    aim_start = unit([-h_start[0], -1.6, -h_start[2]])
+
+    def pose_at(t):
+        u = t / length
+        if u <= 0.0:
+            return constrict0
+        if u >= 1.0:
+            return idle0
+
+        # Brief unclamp & watchful head lift (0..0.14), then continuous SnakeRail glide onto IDLE
+        unclamp_f = ease(min(1.0, u / 0.16))
+        slide_f = ease(max(0.0, min(1.0, (u - 0.05) / 0.91)))
+        slide_px = max_slide * slide_f
+        s_head = _CONSTR_OUT_S0 + slide_px
+
+        # Gravity-aware 2-tier settle: upper loop rides solidly on top of lower loop while lower loop is
+        # still underneath, then settles smoothly onto y=2.852 as the lower loop slides out from beneath!
+        tier_live = 1.0 - smooth((slide_px - 18.0) / 36.0)
+
+        def y_at_s(s_val, _idx):
+            if s_val <= _CONSTR_OUT_S0:
+                base_h = _interp_1d(_CONSTR_REV_SLEN, _CONSTR_REV_YS, s_val) - 2.852
+                return 2.852 + base_h * tier_live
+            # Smooth nose-down ramp off the upper West rim onto the savanna floor!
+            rim_h = (_CONSTR_REV_YS[-1] - 2.852) * tier_live
+            ramp_down = 1.0 - smooth((s_val - _CONSTR_OUT_S0) / 24.0)
+            return 2.852 + rim_h * ramp_down
+
+        back_pts, _ = _sample_track_back_chords_yfn(_CONSTR_OUT_TRACK, _CONSTR_OUT_SLEN, s_head, y_at_s)
+        fwd_track = _sample_track_fwd_chords_yfn(_CONSTR_OUT_TRACK, _CONSTR_OUT_SLEN, s_head, back_pts[0], y_at_s)
+
+        end_f = ease(max(0.0, min(1.0, (u - 0.86) / 0.14)))
+        fwd_pts = [back_pts[0]]
+        for j in range(1, len(FWD_CHORDS) + 1):
+            fc = [back_pts[0][k] + (_CONSTR_BASE_FWD[j][k] - _CONSTR_BASE_FWD[0][k]) for k in range(3)]
+            ft = fwd_track[j]
+            fi = [back_pts[0][k] + (_IDLE_FWD_PTS[j][k] - _IDLE_FWD_PTS[0][k]) for k in range(3)]
+            mid = [fc[k] + (ft[k] - fc[k]) * unclamp_f for k in range(3)]
+            raw = [mid[k] + (fi[k] - mid[k]) * end_f for k in range(3)]
+            d = vsub(raw, fwd_pts[-1])
+            dl = vlen(d) or 1e-6
+            fwd_pts.append([fwd_pts[-1][k] + d[k] * (FWD_CHORDS[j - 1] / dl) for k in range(3)])
+
+        p = _empty_pose()
+        fd_live = unit(vsub(fwd_pts[-1], fwd_pts[-2]))
+        hd_dir = unit([
+            aim_start[0] * (1.0 - unclamp_f) + fd_live[0] * unclamp_f,
+            aim_start[1] * (1.0 - unclamp_f) + fd_live[1] * unclamp_f,
+            aim_start[2] * (1.0 - unclamp_f) + fd_live[2] * unclamp_f,
+        ])
+        _apply_upright_3d_pose(
+            p, back_pts, fwd_pts,
+            head_dir=hd_dir,
+            yaw_hint=_yaw_at_s(_CONSTR_OUT_YAWS, _CONSTR_OUT_SLEN, s_head),
+        )
+        p["jaw"]["rotation"] = [26.0 * (1.0 - unclamp_f), 0.0, 0.0]
+        calm = ease(min(1.0, u / 0.65))
+        _set_eyes(
+            p,
+            dilate=1.90 - 0.90 * calm,
+            brow_pitch=7.5 * (1.0 - calm),
+            brow_roll=5.5 * (1.0 - calm),
+        )
+        # Check-for-life tongue flick right after unclamping, plus cautious settle flick near idle!
+        _apply_tongue_flick(p, t, start=0.72, dur=0.60, reach=6.6, beats=2.0, pitch_bias=-6.0)
+        _apply_tongue_flick(p, t, start=3.35, dur=0.56, reach=6.2, beats=2.0, pitch_bias=-12.0)
+        fk.ground(p, target_y=0.06)
+        return p
+
+    return _unwrap_clip_rotations(build_clip(length, pose_at, steps, loop=False))
+
+
+# ---------------------------------------------------------------------------
 # Living Idle, Curious Tongue Flick, Asymmetric Jaw-Walk Yawn & Cascading-Roll Death
 # (All RailedBody-safe: exact 3D matrix-cancelled forebody pitch + scaleX breathing!)
 # ---------------------------------------------------------------------------
@@ -2473,8 +2809,7 @@ def build_all_clips(bones):
     idle0 = _idle_base_pose()
     coil0 = _coil_rest_pose(fk, ph=0.0, t=0.0, with_flick=False, lift=1.0)
     sleep0 = _sleep_pose(fk, t=0.0, living=False)
-    constrict_flat = _constrict_pose(fk, ph=0.0, climb_f=0.0)
-    constrict0 = _constrict_pose(fk, ph=0.0, climb_f=1.0)
+    constrict0 = _constrict_pose(fk, t=0.0, living=False)
     hiss_flat = _alert_hiss_pose(fk, ph=0.0, t=0.0, with_feint=False, stance=0.0)
     hiss0 = _alert_hiss_pose(fk, ph=0.0, t=0.0, with_feint=False, stance=1.0)
     turret0 = _alert_turret_pose(fk, ph=0.0, t=0.0, with_hiss=False, rise_f=1.0)
@@ -2527,17 +2862,11 @@ def build_all_clips(bones):
     clips["alert_turret"] = _unwrap_clip_rotations(build_clip(8.0, lambda t: _alert_turret_pose(fk, (t / 8.0) % 1.0, t, True, 1.0), 160, loop=True))
     clips["alert_turret_out"] = _make_turret_out_clip(fk, idle0, turret0, length=2.6, steps=78)
 
-    # Predation & jaw stretch (2-phase ground-glued constrict_in / constrict_out -> ZERO floating!)
+    # Predation & jaw stretch (Zero-skid SnakeRail 3D spiral constrict_in / 6.0s living constrict / track-unspool constrict_out!)
     clips["strike_lunge"] = _make_strike_lunge_clip(fk)
-    clips["constrict_in"] = _make_two_phase_in(
-        fk, idle0, constrict_flat, lambda f: _constrict_pose(fk, 0.0, climb_f=f),
-        length=2.2, split=0.55, steps=44,
-    )
-    clips["constrict"] = build_clip(2.6, lambda t: _constrict_pose(fk, (t / 2.6) % 1.0, 1.0), 36, loop=True)
-    clips["constrict_out"] = _make_two_phase_out(
-        fk, idle0, constrict_flat, lambda f: _constrict_pose(fk, 0.0, climb_f=f),
-        length=2.2, split=0.45, steps=44,
-    )
+    clips["constrict_in"] = _make_constrict_in_clip(fk, idle0, constrict0, length=4.0, steps=128)
+    clips["constrict"] = _unwrap_clip_rotations(build_clip(6.0, lambda t: _constrict_pose(fk, t, living=True), 120, loop=True))
+    clips["constrict_out"] = _make_constrict_out_clip(fk, idle0, constrict0, length=4.8, steps=144)
     clips["gape_yawn"] = _make_gape_yawn_clip(fk)
 
     # Terminal
