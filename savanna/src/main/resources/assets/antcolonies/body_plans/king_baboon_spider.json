@@ -153,7 +153,15 @@
     "l1",
     "r1"
    ],
-   "death": "*"
+   "death": "*",
+   "sense": [
+    "l1",
+    "r1"
+   ],
+   "sense_turn_*": [
+    "l1",
+    "r1"
+   ]
   },
   "tuck_ok": [
    "burrow_crouch",
@@ -166,7 +174,9 @@
   ],
   "walks": {
    "walk": 14.0,
-   "walk_fast": 26.0
+   "walk_fast": 26.0,
+   "creep": 5.5,
+   "carry_walk": 12.0
   },
   "switches": [
    [
@@ -296,7 +306,222 @@
    [
     "step_down_1000",
     "walk_fast"
+   ],
+   [
+    "walk",
+    "sense"
+   ],
+   [
+    "sense",
+    "walk"
+   ],
+   [
+    "idle",
+    "sense"
+   ],
+   [
+    "sense",
+    "idle"
+   ],
+   [
+    "sense",
+    "sense_turn_left"
+   ],
+   [
+    "sense_turn_left",
+    "sense"
+   ],
+   [
+    "sense",
+    "sense_turn_right"
+   ],
+   [
+    "sense_turn_right",
+    "sense"
+   ],
+   [
+    "sense_turn_left",
+    "sense_turn_right"
+   ],
+   [
+    "sense_turn_right",
+    "sense_turn_left"
+   ],
+   [
+    "sense",
+    "creep"
+   ],
+   [
+    "walk",
+    "creep"
+   ],
+   [
+    "creep",
+    "walk"
+   ],
+   [
+    "creep",
+    "idle"
+   ],
+   [
+    "idle",
+    "creep"
+   ],
+   [
+    "carry_hold",
+    "carry_walk"
+   ],
+   [
+    "carry_walk",
+    "carry_hold"
    ]
   ]
+ },
+ "duets": {
+  "about": "The king baboon spider's catches (docs/plans/spider-hunt.md, parts B and C): each played where its prey is busy, set on the prey as it stands (an ambush), the spider creeping to its first spot unnoticed.",
+  "spider_take_cricket": {
+   "about": "The king baboon spider takes a grazing armored ground cricket (tools/spider_cricket_duet.py; the spider 1 times the approved look's size against the cricket): the palps tap, the wind-up, the pounce, the bite with the front legs as a cage, the cricket's yellow blood, the venom, limp, the lift.",
+   "partner": "armored_ground_cricket",
+   "clip_a": "duet_take_cricket",
+   "clip_b": "duet_taken",
+   "size_a": 0.35,
+   "size_b": 0.16,
+   "arena_radius": 14.0,
+   "water_ok": false,
+   "entry_clip_a": "creep",
+   "entry_clip_b": "graze_chomp",
+   "exit_clip_a": "carry_hold",
+   "exit_clip_b": "in_fangs",
+   "soft_bones": [
+    "fang_left",
+    "fang_right",
+    "chelicera_left",
+    "chelicera_right",
+    "pedipalp_l1",
+    "pedipalp_l2",
+    "pedipalp_r1",
+    "pedipalp_r2",
+    "leg_l1_tarsus",
+    "leg_r1_tarsus"
+   ],
+   "beats": [
+    {
+     "t": 0.8,
+     "name": "pounce",
+     "kind": "event"
+    },
+    {
+     "t": 1.0,
+     "name": "bite",
+     "kind": "event"
+    },
+    {
+     "t": 1.25,
+     "name": "squirt",
+     "kind": "event"
+    },
+    {
+     "t": 3.6,
+     "name": "dead",
+     "kind": "event"
+    }
+   ]
+  },
+  "spider_take_cricket_small": {
+   "about": "The king baboon spider takes a grazing armored ground cricket (tools/spider_cricket_duet.py; the spider 0.79 times the approved look's size against the cricket): the palps tap, the wind-up, the pounce, the bite with the front legs as a cage, the cricket's yellow blood, the venom, limp, the lift.",
+   "partner": "armored_ground_cricket",
+   "clip_a": "duet_take_cricket_small",
+   "clip_b": "duet_taken_small",
+   "size_a": 0.2765,
+   "size_b": 0.16,
+   "arena_radius": 14.0,
+   "water_ok": false,
+   "entry_clip_a": "creep",
+   "entry_clip_b": "graze_chomp",
+   "exit_clip_a": "carry_hold",
+   "exit_clip_b": "in_fangs",
+   "soft_bones": [
+    "fang_left",
+    "fang_right",
+    "chelicera_left",
+    "chelicera_right",
+    "pedipalp_l1",
+    "pedipalp_l2",
+    "pedipalp_r1",
+    "pedipalp_r2",
+    "leg_l1_tarsus",
+    "leg_r1_tarsus"
+   ],
+   "beats": [
+    {
+     "t": 0.8,
+     "name": "pounce",
+     "kind": "event"
+    },
+    {
+     "t": 1.0,
+     "name": "bite",
+     "kind": "event"
+    },
+    {
+     "t": 1.25,
+     "name": "squirt",
+     "kind": "event"
+    },
+    {
+     "t": 3.6,
+     "name": "dead",
+     "kind": "event"
+    }
+   ]
+  },
+  "spider_take_cricket_big": {
+   "about": "The king baboon spider takes a grazing armored ground cricket (tools/spider_cricket_duet.py; the spider 1.2 times the approved look's size against the cricket): the palps tap, the wind-up, the pounce, the bite with the front legs as a cage, the cricket's yellow blood, the venom, limp, the lift.",
+   "partner": "armored_ground_cricket",
+   "clip_a": "duet_take_cricket_big",
+   "clip_b": "duet_taken_big",
+   "size_a": 0.42,
+   "size_b": 0.16,
+   "arena_radius": 16.8,
+   "water_ok": false,
+   "entry_clip_a": "creep",
+   "entry_clip_b": "graze_chomp",
+   "exit_clip_a": "carry_hold",
+   "exit_clip_b": "in_fangs",
+   "soft_bones": [
+    "fang_left",
+    "fang_right",
+    "chelicera_left",
+    "chelicera_right",
+    "pedipalp_l1",
+    "pedipalp_l2",
+    "pedipalp_r1",
+    "pedipalp_r2",
+    "leg_l1_tarsus",
+    "leg_r1_tarsus"
+   ],
+   "beats": [
+    {
+     "t": 0.8,
+     "name": "pounce",
+     "kind": "event"
+    },
+    {
+     "t": 1.0,
+     "name": "bite",
+     "kind": "event"
+    },
+    {
+     "t": 1.25,
+     "name": "squirt",
+     "kind": "event"
+    },
+    {
+     "t": 3.6,
+     "name": "dead",
+     "kind": "event"
+    }
+   ]
+  }
  }
 }

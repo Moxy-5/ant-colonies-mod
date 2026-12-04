@@ -1306,14 +1306,11 @@ def main():
     tex_bytes = png(rows)
     geo_data = geo("king_baboon_spider", bones_painted, tw, th, (1.2, 0.7, [0.0, 0.20, 0.0]))
     clips = build_clips()
-    # the burrow's clips are made by tools/spider_burrow_clips.py (its "game" command) into the same file: kept here
+    # the burrow's and the hunt's clips are made by tools/spider_burrow_clips.py, spider_hunt_clips.py and
+    # spider_cricket_duet.py (their "game" commands) into the same file: kept here
     import spider_burrow_clips as burrow
-    game_file = burrow.GAME_FILE
-    if game_file.exists():
-        old = json.loads(game_file.read_text(encoding="utf-8"))["animations"]
-        for name in burrow.BURROW_CLIPS:
-            if name in old and name not in clips:
-                clips[name] = old[name]
+    import spider_hunt_clips as hunt
+    hunt.keep_made_elsewhere("king_baboon_spider", clips, also=burrow.BURROW_CLIPS)
     anim_data = animations(clips)
     plan_data = build_body_plan()
     moves_data = build_block_moves(clips)

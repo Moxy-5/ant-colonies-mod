@@ -38,9 +38,14 @@ Every number here is my pick.
 
 python tools/spider_cricket_duet.py probe [t ...]   where the tips, the bite point and the feet are at those moments
 python tools/spider_cricket_duet.py page            the key poses page, references/spider_catch_viewer.html
+python tools/spider_cricket_duet.py game            the catch (three size bakes) and the carry into the game's clip
+                                                    files, the three duets into the spider's body plan; then
+                                                    python tools/duets.py write king_baboon_spider
 """
 import json
 import math
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -55,7 +60,10 @@ import prey_batch1_anims as pa  # noqa: E402
 from model_parts import clip  # noqa: E402
 from motion_kit import ease, pulse, stage_note, stage_to_world, world_to_stage  # noqa: E402
 
-SPIDER = 0.35                  # stage px a spider px (its drawn size)
+# the size pair it is baked for: the spider's drawn size against the cricket's, as a share of the approved look's (the
+# game plays the bake nearest a pair's sizes; tools/duets.py matches each within 12 %); set by the "game" command
+PROPORTION = float(os.environ.get("SPIDER_DUET_PROPORTION", "1.0"))
+SPIDER = 0.35 * PROPORTION     # stage px a spider px (its drawn size)
 CRICKET = 0.160                # stage px a cricket px
 LEN = 4.4                      # the duet (s)
 STEPS = 88                     # a frame a game tick
@@ -177,7 +185,7 @@ def _alert(p, w):
                       ("antenna_r1", (-22.0, 30.0, 0.0)), ("antenna_r2", (-6.0, 8.0, 0.0)),
                       ("mandible_left", (0.0, 0.0, -4.0)), ("mandible_right", (0.0, 0.0, 4.0))):
         q.setdefault(bone, {})["rotation"] = rot
-    q["body"]["position"] = [0.0, -0.55, -0.45]
+    q["body"]["position"] = [0.0, -0.15, -0.45]       # (sinking 0.55 put a hind foot 1 px into the ground)
     q["body"]["rotation"] = [4.0, 0.0, 0.0]
     return _mix(p, q, w)
 
@@ -188,7 +196,9 @@ def _struggle(t):
     shove = _ss(T_BITE - 0.02, T_BITE + 0.06, t)
     jolt = pulse(t, T_SQUIRT - 0.02, 0.04, 0.04, 0.2)
     p = CR.empty_pose()
-    p["body"]["position"] = [0.0, -0.85 - 0.9 * shove - 0.35 * sq - 0.9 * limp, -0.2]
+    # (no sink as it goes limp: pressed down 1.75 px and rolled 12 degrees by the bite, any more put its jaw in the
+    # ground; its loose legs and antennae show it limp)
+    p["body"]["position"] = [0.0, -0.85 - 0.9 * shove - 0.35 * sq, -0.2]
     p["body"]["rotation"] = [3.0 + 3.0 * jolt, 2.0 * thr * math.sin(9.0 * t), -12.0 * shove - 3.0 * thr * math.sin(13.0 * t)]
     p["head"]["rotation"] = [-4.0 + 9.0 * thr * math.sin(25.0 * t) + 8.0 * limp, 12.0 * thr * math.sin(19.0 * t), 0.0]
     p["abdomen"]["rotation"] = [-4.0 + 9.0 * thr * math.sin(17.0 * t) + 4.0 * kick, 7.0 * thr * math.sin(9.0 * t), 0.0]
@@ -794,9 +804,89 @@ def overlap(t):
     return hit or "none"
 
 
+# --- into the game (the hunt plan's part B, 2026-12-04) -------------------------------------------------------------
+# Three bakes, so every grown spider can take every cricket (spiders 0.75 to 1.1 of their size, crickets 0.9 to 1.1; a
+# duet fits a pair within 12 % of the sizes it was made for): the approved look (1.0) and a smaller and a bigger spider
+# against the cricket (my picks: 0.79 and 1.2, so the three meet: 0.70 to 1.34). Each is its own duet with its own two
+# clips; the carry clips come from the approved look's.
+BAKES = {"": 1.0, "_small": 0.79, "_big": 1.2}
+ARENA = 14.0                   # stage px: the spider's start (7 from the middle) and its legs' reach round it
+SPIDER_FILE = ROOT / "savanna/src/main/resources/assets/antcolonies/animations/entity/king_baboon_spider.animation.json"
+CRICKET_FILE = ROOT / "savanna/src/main/resources/assets/antcolonies/animations/entity/armored_ground_cricket.animation.json"
+PLAN_FILE = ROOT / "savanna/src/main/resources/assets/antcolonies/body_plans/king_baboon_spider.json"
+
+
+def bake(out):
+    """This proportion's two catch clips (and, at 1.0, the carry's) into a file, for the game command."""
+    made = {"spider": {"duet_take_cricket": spider_clip()}, "cricket": {"duet_taken": cricket_clip()}}
+    if PROPORTION == 1.0:
+        made["spider"]["carry_hold"] = clip(HOLD_LEN, carry_hold_pose, round(HOLD_LEN * 20), loop=True)
+        made["spider"]["carry_walk"] = clip(CARRY_LEN, carry_walk_pose, round(CARRY_LEN * 20), loop=True)
+        made["cricket"]["in_fangs"] = clip(1.0, carried_pose, 2, loop="hold")
+    Path(out).write_text(json.dumps(made), encoding="utf-8")
+
+
+def duet_spec(suffix, k):
+    return {
+        "about": (f"The king baboon spider takes a grazing armored ground cricket (tools/spider_cricket_duet.py; the "
+                  f"spider {k:g} times the approved look's size against the cricket): the palps tap, the wind-up, the "
+                  f"pounce, the bite with the front legs as a cage, the cricket's yellow blood, the venom, limp, "
+                  f"the lift."),
+        "partner": "armored_ground_cricket",
+        "clip_a": f"duet_take_cricket{suffix}", "clip_b": f"duet_taken{suffix}",
+        "size_a": round(0.35 * k, 4), "size_b": CRICKET,
+        "arena_radius": round(ARENA * max(1.0, k), 1), "water_ok": False,
+        "entry_clip_a": "creep", "entry_clip_b": "graze_chomp",
+        "exit_clip_a": "carry_hold", "exit_clip_b": "in_fangs",
+        "soft_bones": ["fang_left", "fang_right", "chelicera_left", "chelicera_right", "pedipalp_l1", "pedipalp_l2",
+                       "pedipalp_r1", "pedipalp_r2", "leg_l1_tarsus", "leg_r1_tarsus"],
+        "beats": [
+            {"t": T_JUMP, "name": "pounce", "kind": "event"},
+            {"t": T_BITE, "name": "bite", "kind": "event"},
+            {"t": T_SQUIRT, "name": "squirt", "kind": "event"},
+            {"t": LIMP[1], "name": "dead", "kind": "event"},
+        ],
+    }
+
+
+def game():
+    import tempfile
+    spider = json.loads(SPIDER_FILE.read_text(encoding="utf-8"))
+    cricket = json.loads(CRICKET_FILE.read_text(encoding="utf-8"))
+    plan = json.loads(PLAN_FILE.read_text(encoding="utf-8"))
+    duets = plan.setdefault("duets", {})
+    duets["about"] = ("The king baboon spider's catches (docs/plans/spider-hunt.md, parts B and C): each played where "
+                      "its prey is busy, set on the prey as it stands (an ambush), the spider creeping to its first "
+                      "spot unnoticed.")
+    for suffix, k in BAKES.items():
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "bake.json"
+            env = dict(os.environ, SPIDER_DUET_PROPORTION=str(k))
+            subprocess.run([sys.executable, str(Path(__file__)), "bake", str(out)], env=env, check=True)
+            made = json.loads(out.read_text(encoding="utf-8"))
+        for name, c in made["spider"].items():
+            spider["animations"][name + suffix if name.startswith("duet") else name] = c
+        for name, c in made["cricket"].items():
+            cricket["animations"][name + suffix if name.startswith("duet") else name] = c
+        duets[f"spider_take_cricket{suffix}"] = duet_spec(suffix, k)
+        print(f"baked spider_take_cricket{suffix}: the spider {k:g} times the approved look's size")
+    for path, data in ((SPIDER_FILE, spider), (CRICKET_FILE, cricket)):
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(data, f, indent=1)
+    with open(PLAN_FILE, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(plan, f, indent=1)
+        f.write("\n")
+    print(f"wrote {SPIDER_FILE.name}, {CRICKET_FILE.name} and the plan's duets; now: python tools/duets.py write "
+          f"king_baboon_spider")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "probe"
-    if cmd == "page":
+    if cmd == "game":
+        game()
+    elif cmd == "bake":
+        bake(sys.argv[2])
+    elif cmd == "page":
         page()
     elif cmd == "joins":
         carry_joins()

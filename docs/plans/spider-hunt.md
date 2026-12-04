@@ -293,6 +293,11 @@ the cricket catch (a looks call) and the finished films.
   - **With part C:** `carry_down`, eating in the chamber and back up fed, `mouth_burst` into the catch.
 - **B. The stalk and the cricket catch, offline:** more references; `creep`; key poses to the user; both catch clips with
   the grip solved onto the cricket; the duet table with the three size bakes; the offline checks.
+  *Done 2026-12-04:* `sense`, `sense_turn_left` and `_right` (30 degrees in 0.35 s, the heading in the clip's arc note) and
+  `creep` (5.5 px a second, 0.12 blocks a second) by `tools/spider_hunt_clips.py`; the catch baked for the game by
+  `tools/spider_cricket_duet.py game` at spider-to-cricket proportions 0.79, 1.0 and 1.2 (my pick, where the plan said 0.75,
+  0.95 and 1.18: the approved look kept as the middle one), with `carry_hold`, `carry_walk` and the cricket's `in_fangs`; the
+  duet table `duets/king_baboon_spider.json`. All 0 flagged offline. The key poses were the user's OK of 2026-12-03.
 - **C. The catch in the game:** the spider's mind stalking and playing it, the carry home, the way down, eating out of
   sight, the bolus; films (`tools/film/spider_hunt_frames.film`, a cricket grazing in front of a burrow); tests: a grazing
   cricket within 6 blocks is stalked, taken and carried down, a fed spider stays down, the cut drops a live cricket, the
