@@ -324,7 +324,7 @@ public final class Turns {
      * it left.
      */
     @Nullable
-    static double[] ahead(Mob mob, double reach, double room) {
+    public static double[] ahead(Mob mob, double reach, double room) {
         Path path = mob.getNavigation().getPath();
         if (path == null || path.isDone()) {
             return null;

@@ -548,6 +548,7 @@ shecomeshomeunderthecrownandlaysinhernest 0.23
 shelinesthenestandhetopsitupbeforeheregg 0.27
 shesitsonhereggturnsitandstandsuptogo 0.41
 siltingoxbowis24acrossandthreedeep 0.00
+smallcreaturesturngentlyastheywalk 0.05
 smallcreatureswalkattheirclipspaces 0.04
 snailsmeetlayatthewaterlineandhatch 0.01
 soldiersfindnowayintotermitetunnels 0.15

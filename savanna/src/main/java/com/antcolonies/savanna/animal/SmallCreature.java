@@ -14,6 +14,7 @@ import com.antcolonies.entity.body.Gaits;
 import com.antcolonies.entity.body.MoveRider;
 import com.antcolonies.entity.body.Placement;
 import com.antcolonies.entity.body.SteadyController;
+import com.antcolonies.entity.body.Turns;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -59,7 +60,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * {@link Duets}); and the prey, killed in one, is held in the hunter's jaws ({@link #heldBy}): drawn there by the hunter's
  * renderer in its held pose ({@link #heldClip}), never on its own, till eaten.
  */
-public abstract class SmallCreature extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
+public abstract class SmallCreature extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts,
+        HeavyTurn.Handed {
     /** Calm: standing (its {@code idle}) or moving in its gait. Every kind's doing 0. */
     public static final byte CALM = 0;
     /**
@@ -139,6 +141,108 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     /** Its turn at most a tick (degrees). */
     protected float maxTurn() {
         return 30.0F;
+    }
+
+    // --- turning as it walks (BUGS 566) ---------------------------------------------------------------------------------
+
+    /**
+     * Walking, it turns at most so far a tick that its planted feet, {@link #feetOutPx} out from its middle, slide this
+     * far (model px; my pick): its stepping legs hide that much. Turned by Minecraft's move control (30 degrees a tick) the
+     * spider's feet slid 9 to 15 px as it set off and 2.5 to 3 px a tick at its route's corners (BUGS 566); at 0.5 the
+     * spider turns about 2 degrees a tick at its walk, the insects 2.4 to 2.6.
+     */
+    static final double TURN_SLIDE_PX = 0.5;
+    /** Setting off with its way more than this round (degrees), a kind with a stepping pivot pivots round first. */
+    static final float PIVOT_OVER = 20.0F;
+    /** Sent on a new route, not yet set off: it may first turn on the spot ({@link #turnOnTheSpot}). */
+    private boolean settingOff;
+
+    /**
+     * Its turn at most a tick walking (degrees), going {@code walked} blocks a tick: {@link #TURN_SLIDE_PX} at its feet at
+     * its walk, more in step with its pace when it goes faster (its legs step round quicker: a fleeing insect turns away
+     * in a second or two, not five; fun first), never more than {@link #maxTurn}.
+     */
+    public float walkTurn(double walked) {
+        double walkPace = pace("walk") * Mth.clamp(getScale(), 0.5, 1.2) / 20.0;
+        double faster = walkPace > 0.0 ? Math.max(1.0, walked / walkPace) : 1.0;
+        return (float) Math.min(maxTurn(), Math.toDegrees(TURN_SLIDE_PX / feetOutPx()) * faster);
+    }
+
+    /** How far it goes a tick at its move control's speed setting (blocks; the other way round from {@link #speedFor}). */
+    private double walkedPerTick() {
+        double s = getAttributeValue(Attributes.MOVEMENT_SPEED) * getMoveControl().getSpeedModifier();
+        return s * s / 0.454;
+    }
+
+    /**
+     * Its heading as it walks (the move control asks each tick): steered along its route as a curve no tighter than
+     * {@link #walkTurn} (the framework's pure pursuit, {@link Turns#steer}, aimed as far on as that curve needs, so it
+     * starts round a corner before it and keeps to its route), and at its route's end or on the last of its way the
+     * gentlest curve that reaches its point (at least that turn, sharper only where its point lies closer to one side
+     * than that curve could reach, so it never circles its point). Null (the move control's own turn, at most
+     * {@link #maxTurn}) when it is not walking on: standing, in a block move, or held still.
+     */
+    @Override
+    @Nullable
+    public Float handedHeading(boolean moving, float before) {
+        if (!moving || rider.play() != null || getMoveControl().getSpeedModifier() <= 0.0) {
+            return null;
+        }
+        double walked = walkedPerTick();
+        if (walked <= 1.0E-6) {
+            return null;
+        }
+        float most = walkTurn(walked);
+        Float steered = Turns.steer(this, before, 2.0 * walked / Math.toRadians(most), walked);
+        if (steered != null) {
+            return steered;
+        }
+        double dx = getMoveControl().getWantedX() - getX(), dz = getMoveControl().getWantedZ() - getZ();
+        double chord = Math.sqrt(dx * dx + dz * dz);
+        if (chord < 1.0E-3) {
+            return before;
+        }
+        float off = Mth.wrapDegrees((float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F - before);
+        double a = Math.abs(off), sin = a >= 90.0 ? 1.0 : Math.sin(Math.toRadians(a));
+        double reaches = Math.min(maxTurn(), Math.toDegrees(2.0 * sin / chord * walked));
+        double turn = Math.min(a, Math.max(reaches, most));
+        return before + (float) Math.copySign(turn, off);
+    }
+
+    /** Its turns are about its box's middle (its model is drawn there). */
+    @Override
+    public double drawnAhead() {
+        return 0.0;
+    }
+
+    /**
+     * Set off on a new route: its way more than {@link #PIVOT_OVER} round and a kind that steps round on the spot turns
+     * first, held still meanwhile (true); otherwise it sets off at once, turning as it walks.
+     */
+    private boolean settingOff() {
+        if (!settingOff) {
+            return false;
+        }
+        double walked = walkedPerTick();
+        double[] p = getNavigation().isDone() || walked <= 1.0E-6 ? null
+                : Turns.ahead(this, 2.0 * walked / Math.toRadians(walkTurn(walked)), 0.0);
+        float off = p == null ? 0.0F
+                : Mth.wrapDegrees((float) (Mth.atan2(p[1] - getZ(), p[0] - getX()) * Mth.RAD_TO_DEG) - 90.0F - getYRot());
+        if (Math.abs(off) <= PIVOT_OVER || !turnOnTheSpot(off)) {
+            settingOff = false;
+            return false;
+        }
+        getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0.0);
+        return true;
+    }
+
+    /**
+     * Turns toward its way, {@code off} degrees round (Minecraft's yaw: - is to its left), on the spot before it sets off
+     * (asked each tick till its way is within {@link #PIVOT_OVER}); false when its kind has no stepping turn on the spot
+     * (it then turns as it walks, its legs stepping on).
+     */
+    protected boolean turnOnTheSpot(float off) {
+        return false;
     }
 
     /** Whether its own mind runs: not led, not in a duet. */
@@ -331,6 +435,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         sentTo = new Vec3(x, y, z);
         sentSpeed = speedFor(blocksPerSecond);
         boolean found = GoExactly.to(this, x, y, z, sentSpeed);
+        settingOff = found;
         if (!found) {
             sentTo = null;
         }
@@ -341,6 +446,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     void halt() {
         getNavigation().stop();
         sentTo = null;
+        settingOff = false;
     }
 
     /** Whether it is on its way somewhere (its route, or the last of the way on its own). */
@@ -352,6 +458,9 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (settingOff()) {
+            return;                                      // turning round on the spot before it sets off
+        }
         if (sentTo == null || !getNavigation().isDone()) {
             return;
         }
