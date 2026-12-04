@@ -918,14 +918,15 @@ def build_bones(look=None):
 
     # --- Forelegs (Left +1, Right -1): sculpted tapering shoulder -> elbow -> carpal knee -> pencil cannon ---
     for tag, s in (("fl", 1), ("fr", -1)):
-        p_sh   = [s * (fx + 0.18 * bw_s), belly_y + 3.25 * bd_s, shoulder_z - 0.10 * tlen_s]
-        p_elb  = [s * (fx + 0.06 * bw_s), belly_y + 0.10 * bd_s, shoulder_z + 0.20 * tlen_s]
+        p_sh   = [s * (fx + 0.14 * bw_s), belly_y + 2.65 * bd_s, shoulder_z - 0.10 * tlen_s]
+        p_elb  = [s * (fx + 0.06 * bw_s), belly_y + 0.05 * bd_s, shoulder_z + 0.18 * tlen_s]
         p_knee = [s * fx,                 knee_y,                shoulder_z - 0.04 * tlen_s]
         p_fet  = [s * (fx - 0.04 * bw_s), sock_top,              shoulder_z - 0.12 * tlen_s]
         p_hof  = [s * (fx - 0.04 * bw_s), hoof_h,                shoulder_z - 0.14 * tlen_s]
 
-        upper_c = _limb_segment(p_sh, p_elb, 1.28 * bw_s, 1.90 * bw_s, 1.02 * bw_s, 1.30 * bw_s, "leg_tan", slices=3, pad=0.26)
-        fore_c  = _limb_segment(p_elb, p_knee, 0.96 * bw_s, 1.16 * bw_s, 0.78 * bw_s, 0.86 * bw_s, "leg_tan", slices=2, pad=0.20)
+        # Cleanly seated inside chest flank socket (|X| <= 3.66 vs chest 3.92) -> ZERO flank phasing in motion!
+        upper_c = _limb_segment(p_sh, p_elb, 1.10 * bw_s, 1.54 * bw_s, 0.98 * bw_s, 1.24 * bw_s, "leg_tan", slices=3, pad=0.24)
+        fore_c  = _limb_segment(p_elb, p_knee, 0.94 * bw_s, 1.14 * bw_s, 0.78 * bw_s, 0.86 * bw_s, "leg_tan", slices=2, pad=0.20)
         # Subtle sculpted front carpal knee cap
         fore_c.append(_c(
             p_knee[0] - 0.76 * bw_s, p_knee[0] + 0.76 * bw_s,
@@ -944,18 +945,18 @@ def build_bones(look=None):
         bones.append({"name": f"leg_{tag}_cannon", "parent": f"leg_{tag}_fore",   "pivot": p_knee, "cubes": can_c})
         bones.append({"name": f"leg_{tag}_hoof",   "parent": f"leg_{tag}_cannon", "pivot": p_fet,  "cubes": hoof_c})
 
-    # --- Hindlegs (Left +1, Right -1): sculpted sweeping haunch -> smooth stifle -> crisp hock point -> pencil cannon! ---
+    # --- Hindlegs (Left +1, Right -1): cleanly seated haunch socket -> smooth stifle -> sleek ~29 deg hock -> vertical cannon! ---
     for tag, s in (("hl", 1), ("hr", -1)):
-        p_hip  = [s * (hx + 0.24 * bw_s), belly_y + 3.85 * bd_s, hip_z + 1.20 * tlen_s]
-        p_stif = [s * (hx + 0.14 * bw_s), belly_y + 0.55 * bd_s, hip_z + 0.42 * tlen_s]     # smooth athletic haunch sweep!
-        p_hock = [s * (hx + 0.02 * bw_s), hock_y + 0.25 * leg_s, rump_back_z - 0.45 * tlen_s] # crisp angular hock under rump!
-        p_fet  = [s * (hx - 0.04 * bw_s), sock_top,              rump_back_z - 1.30 * tlen_s] # sleek slightly forward-tucked cannon
-        p_hof  = [s * (hx - 0.04 * bw_s), hoof_h,                rump_back_z - 1.42 * tlen_s]
+        p_hip  = [s * (hx + 0.08 * bw_s), belly_y + 2.40 * bd_s, hip_z + 1.10 * tlen_s]       # seated cleanly INSIDE hips flank!
+        p_stif = [s * (hx + 0.06 * bw_s), belly_y - 0.05 * bd_s, hip_z + 0.82 * tlen_s]       # emerges cleanly below hips flank!
+        p_hock = [s * (hx + 0.02 * bw_s), hock_y - 0.60 * leg_s, rump_back_z - 1.80 * tlen_s] # sleek ~29 deg hock right under rump!
+        p_fet  = [s * (hx - 0.04 * bw_s), sock_top,              rump_back_z - 2.30 * tlen_s] # slender near-vertical cannon!
+        p_hof  = [s * (hx - 0.04 * bw_s), hoof_h,                rump_back_z - 2.40 * tlen_s]
 
-        # Sculpted 3-slice muscular haunch/thigh flowing smoothly down into the stifle (ZERO boxy bulge!)
-        thigh_c = _limb_segment(p_hip, p_stif, 1.38 * bw_s, 2.26 * bw_s, 1.08 * bw_s, 1.42 * bw_s, "leg_tan", slices=3, pad=0.34)
+        # Trimmed athletic thigh seated strictly inside hips' X=3.88 flank wall (|X| <= 3.58) so it NEVER phases through hips!
+        thigh_c = _limb_segment(p_hip, p_stif, 1.06 * bw_s, 1.56 * bw_s, 0.98 * bw_s, 1.32 * bw_s, "leg_tan", slices=3, pad=0.22)
         # Sculpted 3-slice tapered gaskin sweeping cleanly back to the angular hock joint
-        gask_c  = _limb_segment(p_stif, p_hock, 1.02 * bw_s, 1.34 * bw_s, 0.75 * bw_s, 0.90 * bw_s, "leg_tan", slices=3, pad=0.24)
+        gask_c  = _limb_segment(p_stif, p_hock, 0.96 * bw_s, 1.24 * bw_s, 0.75 * bw_s, 0.90 * bw_s, "leg_tan", slices=3, pad=0.24)
         # Crisp sculpted calcaneal hock point jutting cleanly back at the hock corner!
         gask_c.append(_c(
             p_hock[0] - 0.72 * bw_s, p_hock[0] + 0.72 * bw_s,
@@ -1746,7 +1747,172 @@ def export_geo_and_textures():
     print("Exported Impala geo & Look A/B textures:", " | ".join(summary))
 
 
+def build_body_plan(raw_bones, meta):
+    """Build the Animal Maker Engine body plan (assets/antcolonies/body_plans/impala.json)."""
+    bone_map = {b["name"]: b["name"] for b in raw_bones}
+    switches = [
+        ["idle", "walk"], ["walk", "idle"],
+        ["walk", "trot"], ["trot", "walk"],
+        ["trot", "gallop"], ["gallop", "trot"],
+        ["trot", "pronk"], ["pronk", "trot"],
+        ["gallop", "pronk"], ["pronk", "gallop"],
+        ["idle", "pronk"], ["pronk", "idle"],
+        ["idle", "mood_alert"], ["mood_alert", "idle"],
+        ["mood_alert", "snort_alarm"], ["snort_alarm", "mood_alert"],
+        ["idle", "snort_alarm"], ["snort_alarm", "idle"],
+        ["snort_alarm", "pronk"], ["snort_alarm", "gallop"],
+        ["idle", "ear_flick"], ["ear_flick", "idle"],
+        ["idle", "graze_down"], ["graze_down", "graze_loop"],
+        ["graze_loop", "graze_up"], ["graze_up", "idle"],
+        ["idle", "drink"], ["drink", "idle"],
+        ["drink", "mood_alert"],
+        ["idle", "rest_down"], ["rest_down", "rest"],
+        ["rest", "rest_up"], ["rest_up", "idle"],
+        ["idle", "horn_butt"], ["horn_butt", "idle"],
+        ["idle", "spar_lock"], ["spar_lock", "idle"],
+        ["spar_lock", "horn_butt"], ["horn_butt", "spar_lock"],
+        ["idle", "death"], ["rest", "death_down"], ["rest_down", "death_down"],
+        ["walk", "step_up_1000"], ["step_up_1000", "walk"],
+        ["idle", "step_up_1000"], ["step_up_1000", "idle"],
+        ["walk", "step_down_1000"], ["step_down_1000", "walk"],
+        ["idle", "step_down_1000"], ["step_down_1000", "idle"],
+        ["trot", "step_up_fast_1000"], ["step_up_fast_1000", "trot"],
+        ["gallop", "step_up_fast_1000"], ["step_up_fast_1000", "gallop"],
+        ["trot", "step_down_fast_1000"], ["step_down_fast_1000", "trot"],
+        ["gallop", "step_down_fast_1000"], ["step_down_fast_1000", "gallop"],
+    ]
+    return {
+        "model": "impala",
+        "about": "African Impala (Aepyceros melampus) body plan (Upright Four Legs family): 1.63 x 2.48 x 0.78 blocks at scale 1.0 (16 px = 1 block). Shared 34-bone rig across Male Ram, Female Ewe, and Baby Fawn with Look A (natural) & Look B (golden) random savanna coats.",
+        "family": "upright_four_legs",
+        "root": "root",
+        "forebody": "chest",
+        "head": {
+            "bone": "head",
+            "jaws": ["jaw"],
+        },
+        "chain": ["head", "neck_mid", "neck_base", "chest", "waist", "hips", "tail_base", "tail_tip"],
+        "legs": {
+            "l1": ["leg_fl_upper", "leg_fl_fore", "leg_fl_cannon", "leg_fl_hoof"],
+            "r1": ["leg_fr_upper", "leg_fr_fore", "leg_fr_cannon", "leg_fr_hoof"],
+            "l2": ["leg_hl_thigh", "leg_hl_gaskin", "leg_hl_cannon", "leg_hl_hoof"],
+            "r2": ["leg_hr_thigh", "leg_hr_gaskin", "leg_hr_cannon", "leg_hr_hoof"],
+        },
+        "gaits": {
+            "about": "Four distinct African Impala gaits: poised walk, springy dancer trot, rotary savanna gallop, and signature high-arc stotting pronk.",
+            "order": ["walk", "trot", "gallop"],
+            "walk":   {"min": 0.4, "max": 1.8},
+            "trot":   {"from": 28.0, "min": 0.6, "max": 1.8},
+            "gallop": {"from": 60.0, "min": 0.5, "max": 2.0},
+            "pronk":  {"min": 0.6, "max": 1.6},
+        },
+        "postures": {
+            "standing": {
+                "hold": "idle",
+            },
+            "grazing": {
+                "hold": "graze_loop",
+                "down": "graze_down",
+                "up": ["graze_up"],
+            },
+            "lying": {
+                "hold": "rest",
+                "down": "rest_down",
+                "up": ["rest_up"],
+            },
+        },
+        "bones": bone_map,
+        "checks": {
+            "about": "Offline checks for tools/clip_check.py (canonical adult scale 1.0: 1 px = 0.0625 blocks).",
+            "px": 0.0625,
+            "blend": 5,
+            "feet_parts": ["hoof"],
+            "feet_free": [
+                "walk", "trot", "gallop", "pronk", "snort_alarm",
+                "graze_down", "graze_up", "drink", "rest_down", "rest", "rest_up",
+                "horn_butt", "spar_lock", "death", "death_down",
+                "step_up_1000", "step_down_1000", "step_up_fast_1000", "step_down_fast_1000",
+            ],
+            "tuck_ok": [
+                "pronk", "rest_down", "rest", "rest_up", "death", "death_down",
+                "step_up_1000", "step_down_1000", "step_up_fast_1000", "step_down_fast_1000",
+            ],
+            "feet_up_ok": {
+                "death": "*",
+                "death_down": "*",
+                "pronk": "*",
+                "rest": "*",
+                "rest_down": "*",
+                "rest_up": "*",
+                "snort_alarm": ["r1"],
+            },
+            "body_bones": ["hips", "waist", "chest"],
+            "walks": meta["walks"],
+            "switches": switches,
+        },
+        "verify": {
+            "models": ["impala_female", "impala_fawn"],
+        },
+    }
+
+
+def export_game():
+    """Write all game-ready African Impala assets: 3 geos, 6 Look A/B PNGs, 23 clips, carcass, body plan & block moves."""
+    import json
+    import impala_anims
+    import mod_paths
+
+    files = {}
+    summary = []
+    male_raw = None
+    for vname, stem, bounds in (
+        ("male",   "impala",        (30, 44, 21)),
+        ("female", "impala_female", (28, 34, 16)),
+        ("fawn",   "impala_fawn",   (20, 24, 11)),
+    ):
+        raw = build_bones(vname)
+        if vname == "male":
+            male_raw = raw
+        assert len(face_clashes(raw)) == 0, f"Face clashes on {vname}!"
+        painted_a, rows_a, tw, th = paint_faces(raw, TEXELS, make_stage3_painter(vname, "natural"), world_coords=True)
+        _, rows_b, tw_b, th_b = paint_faces(raw, TEXELS, make_stage3_painter(vname, "golden"), world_coords=True)
+        assert (tw, th) == (tw_b, th_b)
+        files[f"geo/entity/{stem}.geo.json"] = geo(f"geometry.{stem}", painted_a, tw, th, bounds)
+        files[f"textures/entity/{stem}.png"] = png(rows_a)
+        files[f"textures/entity/{stem}_golden.png"] = png(rows_b)
+        summary.append(f"{stem}: {sum(len(b['cubes']) for b in raw)} boxes ({tw}x{th})")
+
+    all_clips, meta = impala_anims.build_clips(male_raw)
+    files["animations/entity/impala.animation.json"] = animations(all_clips)
+    files["animations/entity/impala_carcass.animation.json"] = animations(impala_anims.carcass_clip(all_clips))
+    write_assets(files, mod="savanna", faces=True)
+
+    # Body plan
+    plan = build_body_plan(male_raw, meta)
+    plan_path = mod_paths.assets("savanna") / "body_plans" / "impala.json"
+    plan_path.write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8")
+    print("wrote", plan_path.relative_to(mod_paths.PROJECT))
+
+    # BlockMoves
+    move_specs = [
+        {"name": "up", "clip": lambda s: "step_up_1000", "ahead_px": meta["step_up_ahead"],
+         "starts_afloat": False, "ends_afloat": False, "goes_down": False, "end_level": 1, "wades": False},
+        {"name": "down", "clip": lambda s: "step_down_1000", "ahead_px": meta["step_down_ahead"],
+         "starts_afloat": False, "ends_afloat": False, "goes_down": True, "end_level": -1, "wades": False},
+        {"name": "up_fast", "clip": lambda s: "step_up_fast_1000", "ahead_px": meta["step_up_fast_ahead"],
+         "starts_afloat": False, "ends_afloat": False, "goes_down": False, "end_level": 1, "wades": False},
+        {"name": "down_fast", "clip": lambda s: "step_down_fast_1000", "ahead_px": meta["step_down_fast_ahead"],
+         "starts_afloat": False, "ends_afloat": False, "goes_down": True, "end_level": -1, "wades": False},
+    ]
+    write_block_moves("impala", block_moves(all_clips, [1.0], lambda s: 16.0 / s, move_specs, lead=5, rest=2),
+                      "tools/impala_models.py game")
+    print(f"Exported African Impala full package: {' | '.join(summary)} | {len(all_clips)} clips + carcass + body_plan + block_moves.")
+
+
 def main():
+    if "game" in sys.argv[1:]:
+        export_game()
+        return
     if "geo" in sys.argv[1:]:
         export_geo_and_textures()
         return
