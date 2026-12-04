@@ -44,6 +44,18 @@ house crickets, so more are looked for in part B (a stink bug dropped, a spider 
 - What the game takes from this: the tell is tiny (2 ticks at most), the strike 4 ticks, the hold long and still, the prey
   half hidden between the fangs and front legs (never inside the spider's body). The waiting for touch is not taken (the
   reason for the rewrite).
+- **Second reference (watched 2026-12-03 for the catch):** "You've NEVER Seen A FEEDING Video Like This! Tarantulas in
+  SLO-MO!" (YouTube `eMnMgC9PW44`, filmed at 240 frames a second and played at an eighth, so a video second is 2.5 game
+  ticks: slow motion with a known factor does give real timing), 101.3 to 102.6 s: the front swings toward the cricket,
+  the front legs and palps arch up and over it and close down round it like a cage, the head dropping onto it, about 1.5
+  game ticks from still to closed; the body barely lifts and does not jump (the cricket was within reach).
+
+**The catch as the user saw it (2026-12-03, after the first plan):** the user's own picture, "the tarantula prepares
+readying its fangs going up than it jumps onto the insect sinking its fangs and pumping venom", is the catch now: lock on
+(palps tap), a wind-up the player can see (front up, fangs out, still), a short pounce, the bite with the front legs as a
+cage, the venom squeezes with the yellow blood, still, the lift. The fangs were made 1.5 times bigger for it (the user's
+pick on `tools/fang_compare.py`'s page). Made by `tools/spider_cricket_duet.py`; its key poses page
+`references/spider_catch_viewer.html` (`python tools/spider_cricket_duet.py page`).
 
 ## What a player sees
 
