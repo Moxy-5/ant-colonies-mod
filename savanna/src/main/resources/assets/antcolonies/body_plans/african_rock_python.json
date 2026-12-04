@@ -86,7 +86,7 @@
   "tail_8": "tail_8"
  },
  "postures": {
-  "about": "Posture state machine (ClipMap): 2-phase ground-glued transitions across coiled, open hiss-feint, turret coil, and constriction.",
+  "about": "Posture state machine (ClipMap): head-led transitions for casual coiled lounge and deep cinnamon-roll sleep, plus hiss-feint, turret fortress, and constriction.",
   "standing": {
    "hold": "idle"
   },
@@ -95,6 +95,13 @@
    "down": "coil_in",
    "up": [
     "coil_out"
+   ]
+  },
+  "sleeping": {
+   "hold": "sleep",
+   "down": "sleep_in",
+   "up": [
+    "sleep_out"
    ]
   },
   "alert_hiss": {

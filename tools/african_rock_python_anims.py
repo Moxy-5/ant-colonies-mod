@@ -243,7 +243,7 @@ def _solve_chain_from_anchor(anchor_pt, anchor_idx, target_front_pts, back_chord
     return pts
 
 
-def _apply_upright_3d_pose(p, back_pts, fwd_pts, head_dir=None, head_pitch_add=0.0, head_yaw_add=0.0, head_roll_add=0.0):
+def _apply_upright_3d_pose(p, back_pts, fwd_pts, head_dir=None, head_pitch_add=0.0, head_yaw_add=0.0, head_roll_add=0.0, yaw_hint=None):
     p0 = back_pts[0]
     p["body_1"]["position"] = [
         p0[0] - BODY1_REST_PIV[0],
@@ -252,7 +252,18 @@ def _apply_upright_3d_pose(p, back_pts, fwd_pts, head_dir=None, head_pitch_add=0
     ]
 
     w_back = [_upright_frame(vsub(back_pts[i + 1], back_pts[i])) for i in range(len(BACK_CHORDS))]
-    p["body_1"]["rotation"] = mat_to_rot(w_back[0])
+    if yaw_hint is not None:
+        # Gimbal-free exact Euler extraction for arbitrary body_1 yaw (-360..+360 deg, zero +-90 deg X/Z flip!)
+        bk0 = unit(vsub(back_pts[1], back_pts[0]))
+        b1_pitch = math.degrees(math.asin(max(-1.0, min(1.0, bk0[1]))))
+        b1_yaw = math.degrees(math.atan2(bk0[0], bk0[2]))
+        while b1_yaw - yaw_hint > 180.0:
+            b1_yaw -= 360.0
+        while b1_yaw - yaw_hint < -180.0:
+            b1_yaw += 360.0
+        p["body_1"]["rotation"] = [b1_pitch, b1_yaw, 0.0]
+    else:
+        p["body_1"]["rotation"] = mat_to_rot(w_back[0])
     for i, bn in enumerate(BACK_BONES):
         m_loc = mat_mul(transpose(w_back[i]), w_back[i + 1])
         p[bn]["rotation"] = mat_to_rot(m_loc)
@@ -423,10 +434,15 @@ def _idle_base_pose():
 
 
 # ---------------------------------------------------------------------------
-# Locomotion Clips (Zero-Skid Hirose Serpenoid + Hydrodynamic Swim)
+# Locomotion Clips (Zero-Skid Hirose Serpenoid + SnakeRail Attitude Overlays & Swim)
 # ---------------------------------------------------------------------------
 def _make_slither_clip(length, alpha_deg, wavelength, steps=32, head_lift=1.0,
-                       brow_pitch=0.0, pupil_dilate=1.0, flick_at=None):
+                       brow_pitch=0.0, brow_roll=0.0, pupil_dilate=1.0,
+                       flick_at=None, bank_deg=3.2, breath_amp=0.05):
+    """Zero-skid Hirose serpenoid ground-track slither with SnakeRail-ready attitude overlays:
+      - Keeps exact serpenoid yaw & net_forward speed offline AND layers dorsal-crest banking roll
+        (rotZ cancelled cleanly down the chain), living rib-breathing (scaleX only -> RailedBody-safe!),
+        distinct gait head carriage, focused brows/pupils, and chemosensory tongue flicks!"""
     ref = serpenoid_slither(0.0, BACK_CHORDS, alpha_deg=alpha_deg, wavelength=wavelength)
     net_fwd = ref["net_forward"]
 
@@ -438,20 +454,40 @@ def _make_slither_clip(length, alpha_deg, wavelength, steps=32, head_lift=1.0,
         lead = s["lead_yaw"]
 
         p["body_1"]["position"] = [dx, 0.0, dz]
-        p["body_1"]["rotation"] = [0.0, lead, 0.0]
-        for b, dy in zip(BACK_BONES, s["local_yaws"]):
-            p[b]["rotation"] = [0.0, dy, 0.0]
+        # Subtle muscular banking roll into curves (world roll targets -> exact child-parent delta!)
+        ang0 = ph * 2.0 * math.pi
+        b1_roll = math.sin(ang0) * bank_deg
+        p["body_1"]["rotation"] = [0.0, lead, b1_roll]
+        prev_roll = b1_roll
+        for idx, (b, dy) in enumerate(zip(BACK_BONES, s["local_yaws"]), start=2):
+            # Travelling dorsal crest roll smoothly fading to 0 by midbody (zero accumulation!)
+            fade = max(0.0, 1.0 - (idx - 1) / 14.0)
+            w_roll = math.sin(ang0 - (idx - 1) * 0.42) * bank_deg * fade
+            p[b]["rotation"] = [0.0, dy, w_roll - prev_roll]
+            prev_roll = w_roll
 
-        n2_pitch = -8.0 * head_lift
-        n1_pitch = -4.0 * head_lift
-        hd_pitch = -(n2_pitch + n1_pitch) + 1.5
-        p["neck_2"]["rotation"] = [n2_pitch, -lead * 0.44, 0.0]
-        p["neck_1"]["rotation"] = [n1_pitch, -lead * 0.36, 0.0]
-        p["head"]["rotation"] = [hd_pitch, -lead * 0.14 + math.sin(ph * 2.0 * math.pi) * 2.2, 0.0]
+        # Distinct gait attitude: prowling sniper-hover vs cruising poise vs fast chase drive
+        bob = math.sin(ang0 * 2.0) * (0.9 * head_lift)
+        n2_pitch = -8.5 * head_lift - 0.5 * bob
+        n1_pitch = -4.2 * head_lift - 0.3 * bob
+        hd_pitch = -(n2_pitch + n1_pitch) + (1.8 if head_lift >= 0.9 else 0.8)
+        p["neck_2"]["rotation"] = [n2_pitch, -lead * 0.44, -b1_roll * 0.55]
+        p["neck_1"]["rotation"] = [n1_pitch, -lead * 0.36, -b1_roll * 0.45]
+        p["head"]["rotation"] = [hd_pitch, -lead * 0.14 + math.sin(ang0) * 2.0, 0.0]
 
-        _set_eyes(p, dilate=pupil_dilate, brow_pitch=brow_pitch)
+        # Living rib-breathing (scaleX only so RailedBody low-roof scaleY never clashes!)
+        if breath_amp > 1e-4:
+            _apply_rib_breath(
+                p,
+                lambda tt: 0.5 - 0.5 * math.cos(((tt / length) % 1.0) * 2.0 * math.pi),
+                t,
+                railed=True,
+                max_x=breath_amp,
+            )
+
+        _set_eyes(p, dilate=pupil_dilate, brow_pitch=brow_pitch, brow_roll=brow_roll)
         if flick_at is not None:
-            _apply_tongue_flick(p, t, flick_at, dur=0.58, reach=6.2, beats=2.0,
+            _apply_tongue_flick(p, t, flick_at, dur=0.60, reach=6.6, beats=2.0,
                                 pitch_bias=-14.0 if head_lift < 0.8 else -6.0)
         return p
 
@@ -460,7 +496,7 @@ def _make_slither_clip(length, alpha_deg, wavelength, steps=32, head_lift=1.0,
     return c, net_fwd / length
 
 
-def _make_swim_clip(length=1.8, steps=32):
+def _make_swim_clip(length=1.8, steps=36):
     z_head = -53.52
     lam = 72.0
 
@@ -471,6 +507,7 @@ def _make_swim_clip(length=1.8, steps=32):
 
     def pose_at(t):
         ph = (t / length) % 1.0
+        ang0 = ph * 2.0 * math.pi
         p = _empty_pose()
         z_cur = -43.5
         x_cur = wave_x(z_cur, ph)
@@ -507,57 +544,246 @@ def _make_swim_clip(length=1.8, steps=32):
             pts_fwd.append((xf, zf))
 
         yaws_fwd = [math.degrees(math.atan2(a[0] - b[0], a[1] - b[1])) for a, b in zip(pts_fwd, pts_fwd[1:])]
+        # Subtle hydrodynamic banking roll (rotZ cancelled smoothly down chain, zero waterline change!)
+        b1_roll = math.sin(ang0) * 4.5
         p["body_1"]["position"] = [pts_back[0][0], 0.0, 0.0]
-        p["body_1"]["rotation"] = [0.0, lead, 0.0]
+        p["body_1"]["rotation"] = [0.0, lead, b1_roll]
+        prev_roll = b1_roll
         for i, b in enumerate(BACK_BONES):
-            p[b]["rotation"] = [0.0, _wrap180(yaws_back[i + 1] - yaws_back[i]), 0.0]
+            fade = max(0.0, 1.0 - i / 16.0)
+            w_roll = math.sin(ang0 - (i + 1) * 0.36) * 5.2 * fade
+            p[b]["rotation"] = [0.0, _wrap180(yaws_back[i + 1] - yaws_back[i]), w_roll - prev_roll]
+            prev_roll = w_roll
 
-        p["neck_2"]["rotation"] = [-6.0, _wrap180(yaws_fwd[0] - lead), 0.0]
-        p["neck_1"]["rotation"] = [-4.0, _wrap180(yaws_fwd[1] - yaws_fwd[0]), 0.0]
-        p["head"]["rotation"] = [8.5, _wrap180(yaws_fwd[2] - yaws_fwd[1]), 0.0]
-        _set_eyes(p, dilate=1.05)
+        # Buoyant waterline head ride (crown & golden eyes skimming cleanly at y = 4.5 px!)
+        bob = math.sin(ang0 * 2.0) * 1.4
+        p["neck_2"]["rotation"] = [-6.2 - 0.4 * bob, _wrap180(yaws_fwd[0] - lead), -b1_roll * 0.55]
+        p["neck_1"]["rotation"] = [-4.2 - 0.3 * bob, _wrap180(yaws_fwd[1] - yaws_fwd[0]), -b1_roll * 0.45]
+        p["head"]["rotation"] = [8.6 + 0.7 * bob, _wrap180(yaws_fwd[2] - yaws_fwd[1]), 0.0]
+        _set_eyes(p, dilate=1.08, brow_pitch=1.5)
         return p
 
     return build_clip(length, pose_at, steps, loop=True)
 
 
 # ---------------------------------------------------------------------------
-# Coil Rest & 2-Tier Constrict (With 2-Phase Ground-Glued Transitions -> ZERO FLOAT!)
+# Casual Sun-Basking / Pet Lounge (100% Pure Zero-Skid Head-Led coil_in / 9.6s coil_rest / coil_out)
 # ---------------------------------------------------------------------------
-def _coil_rest_pose(fk, ph=0.0, t=0.0, with_flick=True, lift=1.0):
-    """Flat Archimedean basking spiral. lift=0 gives pure flat ground spiral; lift=1 perches chin cleanly atop rim."""
-    r0 = 12.2
-    b_rate = 11.4 / (2.0 * math.pi)
-    th0 = 0.42
+def _coil_rest_geometry(lift=1.0):
+    """Wide, loose, sun-soaking basking oval (~42x35 px, CCW coil, tail enters at North heading West)
+    with chin perched lazily atop its own outer flank facing outward forward-left (+64.5 deg)."""
+    r0 = 14.4
+    b_rate = 10.6 / (2.0 * math.pi)
+    th0 = 5.50  # NE outer shoulder; moving forward (decreasing th, CCW) faces WNW (b1_yaw ~ +64.5 deg)!
 
     def curve_fn(s):
         if s >= 0.0:
-            th = th0 + s / 15.5
-            r = r0 + b_rate * (s / 15.5)
-            return [r * math.sin(th), 2.852, -r * math.cos(th)]
+            th = th0 + s
+            oval = 1.0 + 0.16 * math.cos(2.0 * th - 0.40)
+            r = (r0 + b_rate * s) * oval
+            if s < 0.85:
+                u_s = 1.0 - smooth(s / 0.85)
+                return [r * math.cos(th), 2.852 + 1.5 * u_s * lift, r * math.sin(th)]
+            return [r * math.cos(th), 2.852, r * math.sin(th)]
         u = -s
-        climb = smooth(u / 10.0) * 5.2 * lift
-        x0, z0 = r0 * math.sin(th0), -r0 * math.cos(th0)
-        return [x0 - u * 0.48, 2.852 + climb, z0 - u * 0.78]
+        oval0 = 1.0 + 0.16 * math.cos(2.0 * th0 - 0.40)
+        x0, z0 = r0 * oval0 * math.cos(th0), r0 * oval0 * math.sin(th0)
+        tx, tz = math.sin(th0), -math.cos(th0)
+        climb = smooth(u / 0.85) * 4.4 * lift
+        return [x0 + u * 12.0 * tx, 2.852 + 1.5 * lift + climb, z0 + u * 12.0 * tz]
 
-    back_pts = _sample_chord_3d(curve_fn, 0.0, BACK_CHORDS, direction=+1.0)
-    fwd_pts = _sample_chord_3d(curve_fn, 0.0, FWD_CHORDS, direction=-1.0)
-    cx = sum(q[0] for q in back_pts) / len(back_pts)
-    cz = sum(q[2] for q in back_pts) / len(back_pts)
-    back_pts = [[q[0] - cx, q[1], q[2] - cz] for q in back_pts]
-    fwd_pts = [[q[0] - cx, q[1], q[2] - cz] for q in fwd_pts]
+    back = _sample_chord_3d(curve_fn, 0.0, BACK_CHORDS, direction=+1.0, step_guess=0.10)
+    fwd = _sample_chord_3d(curve_fn, 0.0, FWD_CHORDS, direction=-1.0, step_guess=0.08)
+    cx = sum(q[0] for q in back) / len(back)
+    cz = sum(q[2] for q in back) / len(back)
+    back = [[q[0] - cx, q[1], q[2] - cz] for q in back]
+    fwd = [[q[0] - cx, q[1], q[2] - cz] for q in fwd]
+    return back, fwd
 
-    scan = math.sin(ph * 2.0 * math.pi) if with_flick else 0.0
+
+_COIL_BASE_BACK, _COIL_BASE_FWD = _coil_rest_geometry(lift=1.0)
+_COIL_FLAT_BACK, _COIL_FLAT_FWD = _coil_rest_geometry(lift=0.0)
+_COIL_BK0 = unit(vsub(_COIL_BASE_BACK[1], _COIL_BASE_BACK[0]))
+_COIL_B1_YAW = math.degrees(math.atan2(_COIL_BK0[0], _COIL_BK0[2]))
+if _COIL_B1_YAW < 0.0:
+    _COIL_B1_YAW += 360.0  # ~ +64.5 deg matching pure zero-skid S-entry coil_in!
+_COIL_HD_DIR0 = unit(vsub(_COIL_BASE_FWD[-1], _COIL_BASE_FWD[-2]))
+_COIL_HD_AZ0 = math.atan2(_COIL_HD_DIR0[0], _COIL_HD_DIR0[2])
+
+
+def _coil_breath_curve(t, length=9.6):
+    """3 slow, deeply relaxing basking breaths across 9.60 s (zero at t=0 and t=length)."""
+    tm = t % length
+    b1 = 0.82 * pulse(tm, 0.35, 1.15, 0.45, 1.35)
+    b2 = 0.72 * pulse(tm, 3.60, 1.05, 0.40, 1.25)
+    b3 = 0.90 * pulse(tm, 6.50, 1.10, 0.45, 1.35)
+    return min(1.0, b1 + b2 + b3)
+
+
+def _coil_rest_pose(fk, ph=0.0, t=0.0, with_flick=True, lift=1.0):
+    """Living 9.60 s Awake Pet & Sun-Basking Lounge Loop (wide loose oval, chin pillowed outward!):
+      - Beat 1 (0.00-3.40 s): Relaxed sun-basking chin-pillow rest with deep calm lung breaths
+      - Beat 2 (3.40-6.40 s): Curious awake pet peek (+2.2 px chin lift), friendly head-tilt
+                              looking left/right at owner/savanna, lazy stereo tongue flick (4.30 s)
+      - Beat 3 (6.40-9.60 s): Content basking sigh, shoulder snuggle, faint tail-tip shift."""
+    if lift < 0.999 or not with_flick:
+        back_pts, fwd_pts = _coil_rest_geometry(lift=lift)
+        p = _empty_pose()
+        _apply_upright_3d_pose(
+            p, back_pts, fwd_pts,
+            head_dir=[math.sin(_COIL_HD_AZ0), -0.05 * lift, math.cos(_COIL_HD_AZ0)],
+            yaw_hint=_COIL_B1_YAW,
+        )
+        _set_eyes(p, dilate=0.92)
+        fk.ground(p, target_y=0.06)
+        return p
+
+    L = 9.6
+    tm = t % L
+    breath = _coil_breath_curve(tm, L)
+    peek = pulse(tm, 3.35, 0.75, 1.65, 0.85)
+    look_yaw = ramp(tm, [
+        (0.00, 0.0), (1.80, -3.5), (3.10, 0.0), (4.10, 16.0),
+        (5.15, 12.0), (5.95, -11.0), (6.90, -2.5), (8.20, 2.0), (9.60, 0.0),
+    ])
+    head_tilt = ramp(tm, [
+        (0.00, 0.0), (2.00, -2.0), (3.50, 0.0), (4.25, 7.5),
+        (5.10, 5.5), (5.95, -5.0), (6.95, -1.5), (9.60, 0.0),
+    ])
+    snuggle = pulse(tm, 6.75, 0.65, 0.95, 0.95)
+    tail_curl = pulse(tm, 7.10, 0.55, 0.65, 0.75)
+
+    # Pin body_7..tail_8 rock-still flat on y=2.852; gentle basking heave + peek lift on forebody
+    pin_idx = 6
+    anchor_pt = _COIL_BASE_BACK[pin_idx]
+    side_x, side_z = -math.cos(_COIL_HD_AZ0), math.sin(_COIL_HD_AZ0)
+    fwd_x, fwd_z = math.sin(_COIL_HD_AZ0), math.cos(_COIL_HD_AZ0)
+    front_target = []
+    for i in range(pin_idx + 1):
+        u = 1.0 - (i / float(pin_idx))
+        w = u * u * (3.0 - 2.0 * u)
+        bx, by, bz = _COIL_BASE_BACK[i]
+        dy = (0.32 * breath + 1.05 * peek - 0.30 * snuggle) * w
+        lat = 0.55 * math.sin(math.radians(look_yaw)) * w
+        front_target.append([bx + side_x * lat, max(2.852, by + dy), bz + side_z * lat])
+    front_solved = _solve_chain_from_anchor(anchor_pt, pin_idx, front_target, BACK_CHORDS)
+    back_pts = front_solved + _COIL_BASE_BACK[pin_idx + 1:]
+
+    dp0 = vsub(back_pts[0], _COIL_BASE_BACK[0])
+    fwd_raw = [back_pts[0]]
+    for j in range(1, len(_COIL_BASE_FWD)):
+        fj = j / float(len(_COIL_BASE_FWD) - 1)
+        q = _COIL_BASE_FWD[j]
+        lat_f = 0.90 * math.sin(math.radians(look_yaw)) * fj
+        fwd_raw.append([
+            q[0] + dp0[0] + side_x * lat_f + fwd_x * 0.45 * peek * fj,
+            q[1] + dp0[1] + (0.38 * breath + 1.65 * peek - 0.42 * snuggle) * fj,
+            q[2] + dp0[2] + side_z * lat_f + fwd_z * 0.45 * peek * fj,
+        ])
+    fwd_pts = [fwd_raw[0]]
+    for j, ch_L in enumerate(FWD_CHORDS):
+        d = vsub(fwd_raw[j + 1], fwd_pts[-1])
+        dl = vlen(d) or 1e-6
+        fwd_pts.append([fwd_pts[-1][k] + d[k] * (ch_L / dl) for k in range(3)])
+
     p = _empty_pose()
+    az = _COIL_HD_AZ0 + math.radians(look_yaw)
     _apply_upright_3d_pose(
         p, back_pts, fwd_pts,
-        head_dir=[math.sin(math.radians(-18.0 + scan * 7.0)), -0.04 * lift, -math.cos(math.radians(-18.0 + scan * 7.0))],
-        head_pitch_add=math.sin(ph * 4.0 * math.pi) * 1.4 if with_flick else 0.0,
+        head_dir=[math.sin(az), -0.05 + 0.07 * peek - 0.03 * snuggle, math.cos(az)],
+        head_pitch_add=-2.5 * peek + 2.0 * snuggle,
+        head_roll_add=head_tilt,
+        yaw_hint=_COIL_B1_YAW,
     )
-    _set_eyes(p, dilate=0.90 + 0.14 * (0.5 + 0.5 * scan))
-    if with_flick:
-        _apply_tongue_flick(p, t, start=2.35, dur=0.64, reach=6.4, beats=2.5)
-    fk.ground(p, target_y=0.02)
+    if tail_curl > 1e-4:
+        for k, tb in enumerate(("tail_5", "tail_6", "tail_7", "tail_8")):
+            p[tb]["rotation"][1] += tail_curl * 2.8 * ((k + 1) / 4.0)
+
+    _apply_rib_breath(p, lambda tt: _coil_breath_curve(tt, L), tm, railed=False, max_x=0.095, max_y=0.04)
+    _set_eyes(p, dilate=0.92 + 0.22 * peek - 0.06 * snuggle, brow_pitch=-1.5 * peek)
+    _apply_tongue_flick(p, tm, start=4.30, dur=0.70, reach=6.6, beats=2.5, pitch_bias=-4.0)
+    fk.ground(p, target_y=0.06)
+    return p
+
+
+# ---------------------------------------------------------------------------
+# Deep Cinnamon-Roll Sleep (Head-Led Right-Turn sleep_in / 10.0s Tucked sleep / Over-Coil sleep_out)
+# ---------------------------------------------------------------------------
+def _sleep_geometry():
+    """Compact, tight ~1.35-turn round cinnamon-roll spiral (~34 px diameter, CW coil, tail enters
+    at North heading East) with the head tucked DEAD FLAT inside the warm center pocket (-136.5 deg)."""
+    r0 = 9.9
+    b_rate = 9.2 / (2.0 * math.pi)
+    th0 = -0.80  # NE inner loop; moving forward (increasing th, CW) faces SE (b1_yaw ~ -136.5 deg)!
+    tuck_in = 5.6
+
+    def curve_fn(s):
+        if s >= 0.0:
+            th = th0 - s
+            r = r0 + b_rate * s
+            return [r * math.cos(th), 2.852, r * math.sin(th)]
+        a_fwd = -s
+        th = th0 + a_fwd
+        r = max(1.5, r0 - tuck_in * a_fwd)
+        return [r * math.cos(th), 2.852, r * math.sin(th)]
+
+    back = _sample_chord_3d(curve_fn, 0.0, BACK_CHORDS, direction=+1.0, step_guess=0.12)
+    fwd = _sample_chord_3d(curve_fn, 0.0, FWD_CHORDS, direction=-1.0, step_guess=0.12)
+    cx = sum(q[0] for q in back) / len(back)
+    cz = sum(q[2] for q in back) / len(back)
+    back = [[q[0] - cx, q[1], q[2] - cz] for q in back]
+    fwd = [[q[0] - cx, q[1], q[2] - cz] for q in fwd]
+    return back, fwd
+
+
+_SLEEP_BASE_BACK, _SLEEP_BASE_FWD = _sleep_geometry()
+_SLEEP_BK0 = unit(vsub(_SLEEP_BASE_BACK[1], _SLEEP_BASE_BACK[0]))
+_SLEEP_B1_YAW = math.degrees(math.atan2(_SLEEP_BK0[0], _SLEEP_BK0[2]))
+if _SLEEP_B1_YAW > 0.0:
+    _SLEEP_B1_YAW -= 360.0  # Negative CW branch (~ -242.5 deg) matching RIGHT-turning head-led sleep_in!
+
+
+def _sleep_breath_curve(t, length=10.0):
+    """3 very slow, heavy, deeply asleep belly breaths across 10.0 s (zero at t=0 and t=length)."""
+    tm = t % length
+    b1 = 0.92 * pulse(tm, 0.45, 1.35, 0.55, 1.45)
+    b2 = 0.85 * pulse(tm, 3.85, 1.25, 0.50, 1.40)
+    b3 = 1.00 * pulse(tm, 6.85, 1.25, 0.55, 1.35)
+    return min(1.0, b1 + b2 + b3)
+
+
+def _sleep_pose(fk, t=0.0, living=True):
+    """Deeply Asleep Cinnamon-Roll Loop (10.0 s — ZERO watchfulness, ZERO tongue flicks, ZERO peeks!):
+      - Head rests completely dead-flat inside the warm center pocket
+      - Narrow calm slit pupils (scaleZ = 0.55 — the unmistakable reptile sleep cue without eyelids!)
+      - Slow, heavy, visible lung/rib inflation wave pulsing around the entire compact bun
+      - Subtle dead-weight chin sigh & one faint sleepy tail-tip relax curl."""
+    L = 10.0
+    tm = (t % L) if living else 0.0
+    breath = _sleep_breath_curve(tm, L) if living else 0.0
+    sigh = pulse(tm, 5.20, 0.90, 0.60, 1.10) if living else 0.0
+    tail_relax = pulse(tm, 7.60, 0.65, 0.55, 0.90) if living else 0.0
+
+    p = _empty_pose()
+    _apply_upright_3d_pose(
+        p, _SLEEP_BASE_BACK, _SLEEP_BASE_FWD,
+        head_pitch_add=1.2 + 0.8 * sigh - 0.5 * breath,
+        head_yaw_add=-12.0 - 1.2 * sigh,
+        head_roll_add=-1.8 * sigh,
+        yaw_hint=_SLEEP_B1_YAW,
+    )
+    # Subtle dead-weight neck settle on deep exhale
+    if living:
+        p["neck_2"]["rotation"][0] += -0.6 * breath + 0.4 * sigh
+        p["neck_1"]["rotation"][0] += 0.6 * breath - 0.4 * sigh
+        if tail_relax > 1e-4:
+            for k, tb in enumerate(("tail_5", "tail_6", "tail_7", "tail_8")):
+                p[tb]["rotation"][1] += tail_relax * 2.2 * ((k + 1) / 4.0)
+        _apply_rib_breath(p, lambda tt: _sleep_breath_curve(tt, L), tm, railed=False, max_x=0.105, max_y=0.042)
+
+    # Narrow relaxed sleep slit pupils (snakes have no eyelids, so calm narrow slits + limp flat chin = asleep!)
+    _set_eyes(p, dilate=0.55, brow_pitch=-1.0)
+    fk.ground(p, target_y=0.06)
     return p
 
 
@@ -1440,40 +1666,594 @@ def _make_two_phase_out(fk, flat_end_pose, flat_mid_pose, lift_pose_fn,
     return build_clip(length, pose_at, steps, loop=False)
 
 
-# ---------------------------------------------------------------------------
-# Rest, Sense, Strike, Yawn & Death Clips
-# ---------------------------------------------------------------------------
-def _make_idle_clip(length=4.0, steps=64):
-    def pose_at(t):
-        ph = (t / length) % 1.0
-        p = _idle_base_pose()
-        scan = math.sin(ph * 2.0 * math.pi)
-        p["head"]["rotation"][1] += scan * 4.5
-        p["head"]["rotation"][0] += math.sin(ph * 4.0 * math.pi) * 1.2
-        p["neck_1"]["rotation"][1] += scan * 2.5
-        _set_eyes(p, dilate=1.0 + 0.12 * math.sin(ph * 2.0 * math.pi))
-        _apply_tongue_flick(p, t, start=1.55, dur=0.62, reach=6.4, beats=2.5, pitch_bias=-16.0)
-        return p
+def _hermite_2d(a0, ta0, a1, ta1, s0_k=1.0, s1_k=1.0, n=28):
+    """C1-smooth 2D cubic Hermite segment from a0 (tangent ta0) to a1 (tangent ta1)."""
+    D = math.hypot(a1[0] - a0[0], a1[1] - a0[1])
+    out = []
+    for k in range(1, n + 1):
+        f = k / float(n)
+        h00 = 2.0 * f ** 3 - 3.0 * f ** 2 + 1.0
+        h10 = f ** 3 - 2.0 * f ** 2 + f
+        h01 = -2.0 * f ** 3 + 3.0 * f ** 2
+        h11 = f ** 3 - f ** 2
+        out.append([
+            h00 * a0[0] + h10 * ta0[0] * D * s0_k + h01 * a1[0] + h11 * ta1[0] * D * s1_k,
+            h00 * a0[1] + h10 * ta0[1] * D * s0_k + h01 * a1[1] + h11 * ta1[1] * D * s1_k,
+        ])
+    return out
 
-    return build_clip(length, pose_at, steps, loop=True)
+
+def _sample_track_back_chords_yfn(pts_2d, slen, s_head, y_of_s_and_i):
+    """Places 27 spine joints backward from s_head along a 2D polyline with exact 3D BACK_CHORDS,
+    evaluating per-joint height y_of_s_and_i(s_val, joint_idx) so joints can smoothly arch over a coil!"""
+    s_cur = s_head
+    p0 = _poly_at_2d(pts_2d, slen, s_cur)
+    y0 = y_of_s_and_i(s_cur, 0)
+    out = [[p0[0], y0, p0[1]]]
+    s_list = [s_cur]
+    for i, L in enumerate(BACK_CHORDS):
+        lo, hi = s_cur - L * 1.6, s_cur
+        for _ in range(18):
+            mid = 0.5 * (lo + hi)
+            pt = _poly_at_2d(pts_2d, slen, mid)
+            ym = y_of_s_and_i(mid, i + 1)
+            dist3 = math.sqrt((pt[0] - out[-1][0]) ** 2 + (ym - out[-1][1]) ** 2 + (pt[1] - out[-1][2]) ** 2)
+            if dist3 > L:
+                lo = mid
+            else:
+                hi = mid
+        s_cur = 0.5 * (lo + hi)
+        pt = _poly_at_2d(pts_2d, slen, s_cur)
+        out.append([pt[0], y_of_s_and_i(s_cur, i + 1), pt[1]])
+        s_list.append(s_cur)
+    return out, s_list
 
 
-def _make_tongue_flick_clip(length=0.95, steps=38):
+def _sample_track_fwd_chords_yfn(pts_2d, slen, s_head, p0_3d, y_of_s_and_j):
+    """Places 4 forward neck/head joints (body_1 -> neck_2 -> neck_1 -> head) AHEAD of s_head along
+    a 2D polyline so the head genuinely LEADS every corner and climbs smoothly over any outer coil!"""
+    s_cur = s_head
+    out = [list(p0_3d)]
+    for j, L in enumerate(FWD_CHORDS):
+        lo, hi = s_cur, min(slen[-1], s_cur + L * 1.6)
+        if hi <= lo + 1e-5:
+            # Extrapolate straight ahead past track end using end tangent
+            p_end = pts_2d[-1]
+            p_prv = pts_2d[-2]
+            tx, tz = p_end[0] - p_prv[0], p_end[1] - p_prv[1]
+            tl = math.hypot(tx, tz) or 1.0
+            tx, tz = tx / tl, tz / tl
+            yn = y_of_s_and_j(s_cur + L, j + 1)
+            dv = yn - out[-1][1]
+            hl = math.sqrt(max(1e-4, L * L - dv * dv))
+            out.append([out[-1][0] + tx * hl, yn, out[-1][2] + tz * hl])
+            continue
+        for _ in range(18):
+            mid = 0.5 * (lo + hi)
+            pt = _poly_at_2d(pts_2d, slen, mid)
+            ym = y_of_s_and_j(mid, j + 1)
+            dist3 = math.sqrt((pt[0] - out[-1][0]) ** 2 + (ym - out[-1][1]) ** 2 + (pt[1] - out[-1][2]) ** 2)
+            if dist3 < L:
+                lo = mid
+            else:
+                hi = mid
+        s_cur = 0.5 * (lo + hi)
+        pt = _poly_at_2d(pts_2d, slen, s_cur)
+        yn = y_of_s_and_j(s_cur, j + 1)
+        # Re-normalize exact 3D chord length in case track ended early
+        d = [pt[0] - out[-1][0], yn - out[-1][1], pt[1] - out[-1][2]]
+        dl = vlen(d) or 1e-6
+        out.append([out[-1][k] + d[k] * (L / dl) for k in range(3)])
+    return out
+
+
+def _precompute_track_b1_yaws(pts_2d, slen, s_anchor, yaw_at_anchor):
+    """Precomputes exact continuous unwrapped body_1 back-vector yaw along a 2D rail track so any
+    S-inflection or >360-deg spiral stays 100% stateless and gimbal-free."""
+    n = len(pts_2d)
+    raw = []
+    for i in range(n - 1):
+        # Back vector points OPPOSITE forward travel (pts[i] - pts[i+1])
+        bx, bz = pts_2d[i][0] - pts_2d[i + 1][0], pts_2d[i][1] - pts_2d[i + 1][1]
+        if math.hypot(bx, bz) < 1e-6:
+            raw.append(raw[-1] if raw else 0.0)
+        else:
+            raw.append(math.degrees(math.atan2(bx, bz)))
+    raw.append(raw[-1])
+    unw = _unwrap_yaws(raw)
+    # Find value at s_anchor and shift whole curve to match yaw_at_anchor
+    lo, hi = 0, len(slen) - 1
+    while hi - lo > 1:
+        mid = (lo + hi) >> 1
+        if slen[mid] <= s_anchor:
+            lo = mid
+        else:
+            hi = mid
+    span = max(1e-6, slen[hi] - slen[lo])
+    f = max(0.0, min(1.0, (s_anchor - slen[lo]) / span))
+    y_anc = unw[lo] + (unw[hi] - unw[lo]) * f
+    shift = round((yaw_at_anchor - y_anc) / 360.0) * 360.0
+    return [a + shift for a in unw]
+
+
+def _yaw_at_s(unw_yaws, slen, s_val):
+    if s_val <= slen[0]:
+        return unw_yaws[0]
+    if s_val >= slen[-1]:
+        return unw_yaws[-1]
+    lo, hi = 0, len(slen) - 1
+    while hi - lo > 1:
+        mid = (lo + hi) >> 1
+        if slen[mid] <= s_val:
+            lo = mid
+        else:
+            hi = mid
+    span = max(1e-6, slen[hi] - slen[lo])
+    f = (s_val - slen[lo]) / span
+    return unw_yaws[lo] + (unw_yaws[hi] - unw_yaws[lo]) * f
+
+
+def _build_head_led_tracks():
+    """Builds 4 100%-PURE ZERO-SKID 2D SnakeRail tracks (ZERO angle-blending, ZERO floor sliding!):
+      - SLEEP_IN : rev(IDLE) -> lazy LEFT S-sweep -> rev(SLEEP) [all 27 joints land EXACTLY on SLEEP!]
+      - SLEEP_OUT: rev(SLEEP) -> over-coil bridge & CCW exit -> rev(IDLE) [all 27 joints land EXACTLY on IDLE!]
+      - COIL_IN  : rev(IDLE) -> lazy RIGHT S-sweep -> rev(COIL) [all 27 joints land EXACTLY on COIL!]
+      - COIL_OUT : rev(COIL) -> shoulder slide-off & CW exit -> rev(IDLE) [all 27 joints land EXACTLY on IDLE!]."""
+    p_i0 = [_IDLE_BACK_PTS[0][0], _IDLE_BACK_PTS[0][2]]
+    t_i0 = unit([-(_IDLE_BACK_PTS[1][0] - _IDLE_BACK_PTS[0][0]), 0.0, -(_IDLE_BACK_PTS[1][2] - _IDLE_BACK_PTS[0][2])])
+    t_i0 = [t_i0[0], t_i0[2]]
+    p_i26 = [_IDLE_BACK_PTS[-1][0], _IDLE_BACK_PTS[-1][2]]
+    t_i26 = unit([_IDLE_BACK_PTS[-2][0] - _IDLE_BACK_PTS[-1][0], 0.0, _IDLE_BACK_PTS[-2][2] - _IDLE_BACK_PTS[-1][2]])
+    t_i26 = [t_i26[0], t_i26[2]]
+    rev_idle = [[q[0], q[2]] for q in reversed(_IDLE_BACK_PTS)]
+    s0_idle = _poly_arclen_2d(rev_idle)[-1]
+    idle_fwd_ext = (
+        [[q[0], q[2]] for q in _IDLE_FWD_PTS[1:]]
+        + [[_IDLE_FWD_PTS[-1][0] + t_i0[0] * 14.0, _IDLE_FWD_PTS[-1][2] + t_i0[1] * 14.0]]
+    )
+
+    # 1. SLEEP_IN: rev(IDLE) -> smooth LEFT S-sweep onto SLEEP[26] (-4.0,-18.6) -> full rev(SLEEP) -> SLEEP_FWD!
+    rev_sleep = [[q[0], q[2]] for q in reversed(_SLEEP_BASE_BACK)]
+    s0_sleep = _poly_arclen_2d(rev_sleep)[-1]
+    p_s26 = [_SLEEP_BASE_BACK[-1][0], _SLEEP_BASE_BACK[-1][2]]
+    t_s26 = unit([_SLEEP_BASE_BACK[-2][0] - _SLEEP_BASE_BACK[-1][0], 0.0, _SLEEP_BASE_BACK[-2][2] - _SLEEP_BASE_BACK[-1][2]])
+    t_s26 = [t_s26[0], t_s26[2]]
+    sw1, stw1 = [-22.0, -56.0], [-0.95, 0.31]
+    sw2, stw2 = [-29.0, -28.0], [0.55, 0.84]
+    sin_body = (
+        rev_idle
+        + _hermite_2d(p_i0, t_i0, sw1, stw1, 1.05, 1.05, 22)
+        + _hermite_2d(sw1, stw1, sw2, stw2, 1.0, 1.0, 22)
+        + _hermite_2d(sw2, stw2, p_s26, t_s26, 0.90, 0.90, 24)
+        + rev_sleep[1:]
+    )
+    sin_s1 = _poly_arclen_2d(sin_body)[-1]
+    sin_track = sin_body + [[q[0], q[2]] for q in _SLEEP_BASE_FWD[1:]]
+    sin_slen = _poly_arclen_2d(sin_track)
+    sin_yaws = _precompute_track_b1_yaws(sin_track, sin_slen, s0_idle, _IDLE_SEG_YAWS[0])
+
+    # 2. SLEEP_OUT: rev(SLEEP) -> drape UP & OVER outer coil -> smooth CCW loop onto IDLE[26] -> full rev(IDLE)!
+    p_s0 = [_SLEEP_BASE_BACK[0][0], _SLEEP_BASE_BACK[0][2]]
+    t_s0 = [-_SLEEP_BK0[0], -_SLEEP_BK0[2]]
+    ts0l = math.hypot(t_s0[0], t_s0[1]) or 1.0
+    t_s0 = [t_s0[0] / ts0l, t_s0[1] / ts0l]
+    so0, sot0 = [p_s0[0] + t_s0[0] * 16.0, p_s0[1] + t_s0[1] * 16.0], [0.25, 0.97]
+    so1, sot1 = [-16.0, 56.0], [-0.25, 0.97]
+    so2, sot2 = [-4.0, 84.0], [0.98, 0.20]
+    so3, sot3 = [8.5, 72.0], [-0.15, -0.99]
+    sout_body = (
+        rev_sleep
+        + _hermite_2d(p_s0, t_s0, so0, sot0, 0.9, 0.9, 16)
+        + _hermite_2d(so0, sot0, so1, sot1, 0.95, 0.95, 24)
+        + _hermite_2d(so1, sot1, so2, sot2, 1.05, 1.05, 22)
+        + _hermite_2d(so2, sot2, so3, sot3, 1.0, 1.0, 22)
+        + _hermite_2d(so3, sot3, p_i26, t_i26, 0.9, 0.9, 16)
+        + rev_idle[1:]
+    )
+    sout_s1 = _poly_arclen_2d(sout_body)[-1]
+    sout_track = sout_body + idle_fwd_ext
+    sout_slen = _poly_arclen_2d(sout_track)
+    sout_yaws = _precompute_track_b1_yaws(sout_track, sout_slen, s0_sleep, _SLEEP_B1_YAW)
+
+    # 3. COIL_IN: rev(IDLE) -> smooth RIGHT S-sweep onto COIL[26] (+2.2,-20.3) -> full rev(COIL) -> COIL_FWD!
+    rev_coil = [[q[0], q[2]] for q in reversed(_COIL_BASE_BACK)]
+    s0_coil = _poly_arclen_2d(rev_coil)[-1]
+    p_c26 = [_COIL_BASE_BACK[-1][0], _COIL_BASE_BACK[-1][2]]
+    t_c26 = unit([_COIL_BASE_BACK[-2][0] - _COIL_BASE_BACK[-1][0], 0.0, _COIL_BASE_BACK[-2][2] - _COIL_BASE_BACK[-1][2]])
+    t_c26 = [t_c26[0], t_c26[2]]
+    cw1, ctw1 = [12.0, -56.0], [0.95, 0.31]
+    cw2, ctw2 = [24.0, -30.0], [-0.45, 0.89]
+    cin_body = (
+        rev_idle
+        + _hermite_2d(p_i0, t_i0, cw1, ctw1, 1.05, 1.05, 22)
+        + _hermite_2d(cw1, ctw1, cw2, ctw2, 1.0, 1.0, 22)
+        + _hermite_2d(cw2, ctw2, p_c26, t_c26, 0.90, 0.90, 24)
+        + rev_coil[1:]
+    )
+    cin_s1 = _poly_arclen_2d(cin_body)[-1]
+    cin_track = cin_body + [[q[0], q[2]] for q in _COIL_BASE_FWD[1:]]
+    cin_slen = _poly_arclen_2d(cin_track)
+    cin_yaws = _precompute_track_b1_yaws(cin_track, cin_slen, s0_idle, _IDLE_SEG_YAWS[0])
+
+    # 4. COIL_OUT: rev(COIL) -> lazy shoulder slide-off & CW loop onto IDLE[26] -> full rev(IDLE)!
+    p_c0 = [_COIL_BASE_BACK[0][0], _COIL_BASE_BACK[0][2]]
+    t_c0 = [-_COIL_BK0[0], -_COIL_BK0[2]]
+    tc0l = math.hypot(t_c0[0], t_c0[1]) or 1.0
+    t_c0 = [t_c0[0] / tc0l, t_c0[1] / tc0l]
+    co0, cot0 = [-6.0, -2.0], [-0.25, 0.97]
+    co1, cot1 = [28.0, 50.0], [0.25, 0.97]
+    co2, cot2 = [21.0, 86.0], [-0.96, 0.28]
+    co3, cot3 = [6.5, 74.0], [-0.12, -0.99]
+    cout_body = (
+        rev_coil
+        + _hermite_2d(p_c0, t_c0, co0, cot0, 0.95, 0.95, 20)
+        + _hermite_2d(co0, cot0, co1, cot1, 0.95, 0.95, 26)
+        + _hermite_2d(co1, cot1, co2, cot2, 1.05, 1.05, 22)
+        + _hermite_2d(co2, cot2, co3, cot3, 1.0, 1.0, 22)
+        + _hermite_2d(co3, cot3, p_i26, t_i26, 0.9, 0.9, 16)
+        + rev_idle[1:]
+    )
+    cout_s1 = _poly_arclen_2d(cout_body)[-1]
+    cout_track = cout_body + idle_fwd_ext
+    cout_slen = _poly_arclen_2d(cout_track)
+    cout_yaws = _precompute_track_b1_yaws(cout_track, cout_slen, s0_coil, _COIL_B1_YAW)
+
+    return (
+        (sin_track, sin_slen, sin_yaws, s0_idle, sin_s1),
+        (sout_track, sout_slen, sout_yaws, s0_sleep, sout_s1),
+        (cin_track, cin_slen, cin_yaws, s0_idle, cin_s1),
+        (cout_track, cout_slen, cout_yaws, s0_coil, cout_s1),
+    )
+
+
+(
+    (_SLEEP_IN_TRACK, _SLEEP_IN_SLEN, _SLEEP_IN_YAWS, _SLEEP_IN_S0, _SLEEP_IN_S1),
+    (_SLEEP_OUT_TRACK, _SLEEP_OUT_SLEN, _SLEEP_OUT_YAWS, _SLEEP_OUT_S0, _SLEEP_OUT_S1),
+    (_COIL_IN_TRACK, _COIL_IN_SLEN, _COIL_IN_YAWS, _COIL_IN_S0, _COIL_IN_S1),
+    (_COIL_OUT_TRACK, _COIL_OUT_SLEN, _COIL_OUT_YAWS, _COIL_OUT_S0, _COIL_OUT_S1),
+) = _build_head_led_tracks()
+
+
+def _make_sleep_in_clip(fk, idle0, sleep0, length=4.4, steps=132):
+    """100% Pure Zero-Skid Head-Led Cinnamon-Roll Sleep Entry (ZERO angle-blending, ZERO floor slide!):
+      - Every bone from nose to tail_8 glides strictly tangent along _SLEEP_IN_TRACK!
+      - Head tastes the dirt, sweeps smoothly into the outer cinnamon-roll rim, and walks the entire
+        tight spiral inward until it tucks dead-flat inside the cozy center pocket with calm sleep slits."""
+    max_slide = _SLEEP_IN_S1 - _SLEEP_IN_S0
+
     def pose_at(t):
         u = t / length
-        p = _idle_base_pose()
-        lift = pulse(t, 0.04, 0.18, 0.50, 0.22)
-        tilt = math.sin(u * math.pi * 2.0) * lift
-        p["neck_2"]["rotation"][0] -= 6.0 * lift
-        p["neck_1"]["rotation"][0] -= 4.5 * lift
-        p["head"]["rotation"][0] += 8.5 * lift
-        p["head"]["rotation"][1] += tilt * 6.0
-        p["head"]["rotation"][2] += tilt * 4.0
-        _set_eyes(p, dilate=1.18 * lift + (1.0 - lift))
-        _apply_tongue_flick(p, t, start=0.14, dur=0.62, reach=7.0, beats=2.5)
+        if u <= 0.0:
+            return idle0
+        if u >= 1.0:
+            return sleep0
+
+        slide_f = ease(min(1.0, u / 0.94))
+        s_head = _SLEEP_IN_S0 + max_slide * slide_f
+        back_pts, _ = _sample_track_back_chords_yfn(
+            _SLEEP_IN_TRACK, _SLEEP_IN_SLEN, s_head, lambda _s, _i: 2.852
+        )
+        fwd_track = _sample_track_fwd_chords_yfn(
+            _SLEEP_IN_TRACK, _SLEEP_IN_SLEN, s_head, back_pts[0], lambda _s, _j: 2.852
+        )
+        start_f = ease(min(1.0, u / 0.12))
+        tuck_f = ease(max(0.0, min(1.0, (u - 0.80) / 0.20)))
+        fwd_pts = [back_pts[0]]
+        for j in range(1, len(FWD_CHORDS) + 1):
+            fi = [back_pts[0][k] + (_IDLE_FWD_PTS[j][k] - _IDLE_FWD_PTS[0][k]) for k in range(3)]
+            ft = fwd_track[j]
+            fs = [back_pts[0][k] + (_SLEEP_BASE_FWD[j][k] - _SLEEP_BASE_FWD[0][k]) for k in range(3)]
+            mid = [fi[k] + (ft[k] - fi[k]) * start_f for k in range(3)]
+            raw = [mid[k] + (fs[k] - mid[k]) * tuck_f for k in range(3)]
+            d = vsub(raw, fwd_pts[-1])
+            dl = vlen(d) or 1e-6
+            fwd_pts.append([fwd_pts[-1][k] + d[k] * (FWD_CHORDS[j - 1] / dl) for k in range(3)])
+
+        p = _empty_pose()
+        _apply_upright_3d_pose(
+            p, back_pts, fwd_pts,
+            head_pitch_add=1.2 * tuck_f,
+            head_yaw_add=-12.0 * tuck_f,
+            yaw_hint=_yaw_at_s(_SLEEP_IN_YAWS, _SLEEP_IN_SLEN, s_head),
+        )
+        _apply_tongue_flick(p, t, start=0.45, dur=0.62, reach=6.2, beats=2.0, pitch_bias=-12.0)
+        _apply_rib_breath(p, lambda tt: 0.65 * pulse(tt, 3.40, 0.45, 0.22, 0.32), t, railed=False, max_x=0.075, max_y=0.03)
+        _set_eyes(p, dilate=1.0 - 0.45 * ease(max(0.0, min(1.0, (u - 0.70) / 0.30))), brow_pitch=-1.0 * tuck_f)
+        fk.ground(p, target_y=0.06)
         return p
 
-    return build_clip(length, pose_at, steps, loop=False)
+    return _unwrap_clip_rotations(build_clip(length, pose_at, steps, loop=False))
+
+
+def _make_sleep_out_clip(fk, idle0, sleep0, length=5.0, steps=150):
+    """100% Pure Zero-Skid Center-Pocket Wake-Up (ZERO angle-blending, ZERO floor slide!):
+      - Pupils widen awake, chin lifts out of center pocket with a waking tongue flick,
+      - Head drapes smoothly UP & OVER its own outer coil (+5.4 px bridge arch!) while EVERY spine
+        segment flows purely along _SLEEP_OUT_TRACK straight onto IDLE[26..0] with 0 px sideways skid!"""
+    max_slide = _SLEEP_OUT_S1 - _SLEEP_OUT_S0
+    s_cross = _SLEEP_OUT_S0 + 18.0  # Exact crossing over outer loop SLEEP[16..22]
+
+    def pose_at(t):
+        u = t / length
+        if u <= 0.0:
+            return sleep0
+        if u >= 1.0:
+            return idle0
+
+        wake_f = ease(min(1.0, u / 0.14))
+        slide_f = ease(max(0.0, min(1.0, (u - 0.06) / 0.90)))
+        s_head = _SLEEP_OUT_S0 + max_slide * slide_f
+
+        # Over-coil bridge arch active while outer loop still lies underneath s_cross, collapses flat once tail clears!
+        bridge_live = smooth(slide_f / 0.08) * (1.0 - smooth((slide_f - 0.32) / 0.14))
+
+        def y_at_s(s_val, _idx):
+            ds = (s_val - s_cross) / 14.0
+            hump = math.exp(-ds * ds * 1.45) if abs(ds) < 2.2 else 0.0
+            wake_bump = 1.6 * wake_f * (1.0 - smooth(slide_f / 0.16)) * (1.0 if s_val >= s_head - 6.0 else 0.0)
+            return 2.852 + 5.4 * hump * bridge_live + wake_bump
+
+        back_pts, _ = _sample_track_back_chords_yfn(_SLEEP_OUT_TRACK, _SLEEP_OUT_SLEN, s_head, y_at_s)
+        fwd_track = _sample_track_fwd_chords_yfn(_SLEEP_OUT_TRACK, _SLEEP_OUT_SLEN, s_head, back_pts[0], y_at_s)
+
+        untuck_f = ease(min(1.0, u / 0.14))
+        end_f = ease(max(0.0, min(1.0, (u - 0.86) / 0.14)))
+        fwd_pts = [back_pts[0]]
+        for j in range(1, len(FWD_CHORDS) + 1):
+            fs = [back_pts[0][k] + (_SLEEP_BASE_FWD[j][k] - _SLEEP_BASE_FWD[0][k]) for k in range(3)]
+            ft = fwd_track[j]
+            fi = [back_pts[0][k] + (_IDLE_FWD_PTS[j][k] - _IDLE_FWD_PTS[0][k]) for k in range(3)]
+            mid = [fs[k] + (ft[k] - fs[k]) * untuck_f for k in range(3)]
+            raw = [mid[k] + (fi[k] - mid[k]) * end_f for k in range(3)]
+            d = vsub(raw, fwd_pts[-1])
+            dl = vlen(d) or 1e-6
+            fwd_pts.append([fwd_pts[-1][k] + d[k] * (FWD_CHORDS[j - 1] / dl) for k in range(3)])
+
+        p = _empty_pose()
+        _apply_upright_3d_pose(
+            p, back_pts, fwd_pts,
+            head_pitch_add=1.2 * (1.0 - untuck_f),
+            head_yaw_add=-12.0 * (1.0 - untuck_f),
+            yaw_hint=_yaw_at_s(_SLEEP_OUT_YAWS, _SLEEP_OUT_SLEN, s_head),
+        )
+        _set_eyes(p, dilate=0.55 + 0.45 * wake_f, brow_pitch=-1.0 * (1.0 - wake_f))
+        _apply_tongue_flick(p, t, start=0.25, dur=0.64, reach=6.4, beats=2.0, pitch_bias=-10.0)
+        fk.ground(p, target_y=0.06)
+        return p
+
+    return _unwrap_clip_rotations(build_clip(length, pose_at, steps, loop=False))
+
+
+def _make_coil_in_clip(fk, idle0, coil0, length=4.4, steps=132):
+    """100% Pure Zero-Skid Head-Led Casual Sun-Basking Entry (ZERO angle-blending, ZERO floor slide!):
+      - Every bone from nose to tail_8 flows strictly tangent along _COIL_IN_TRACK!
+      - Head tastes the warm spot, sweeps lazily into the wide sun-basking oval, and finishes by
+        resting its chin casually atop its own outer shoulder facing outward forward-left!"""
+    max_slide = _COIL_IN_S1 - _COIL_IN_S0
+    cys = [q[1] for q in _COIL_BASE_BACK]
+
+    def pose_at(t):
+        u = t / length
+        if u <= 0.0:
+            return idle0
+        if u >= 1.0:
+            return coil0
+
+        slide_f = ease(min(1.0, u / 0.92))
+        lift_f = ease(max(0.0, min(1.0, (u - 0.78) / 0.22)))
+        s_head = _COIL_IN_S0 + max_slide * slide_f
+
+        back_pts, _ = _sample_track_back_chords_yfn(
+            _COIL_IN_TRACK, _COIL_IN_SLEN, s_head,
+            lambda _s, idx: 2.852 + (cys[idx] - 2.852) * lift_f,
+        )
+        fwd_track = _sample_track_fwd_chords_yfn(
+            _COIL_IN_TRACK, _COIL_IN_SLEN, s_head, back_pts[0],
+            lambda _s, j: 2.852 + (_COIL_BASE_FWD[j][1] - 2.852) * lift_f,
+        )
+        start_f = ease(min(1.0, u / 0.12))
+        fwd_pts = [back_pts[0]]
+        for j in range(1, len(FWD_CHORDS) + 1):
+            fi = [back_pts[0][k] + (_IDLE_FWD_PTS[j][k] - _IDLE_FWD_PTS[0][k]) for k in range(3)]
+            ft = fwd_track[j]
+            fc = [back_pts[0][k] + (_COIL_BASE_FWD[j][k] - _COIL_BASE_FWD[0][k]) for k in range(3)]
+            mid = [fi[k] + (ft[k] - fi[k]) * start_f for k in range(3)]
+            raw = [mid[k] + (fc[k] - mid[k]) * lift_f for k in range(3)]
+            d = vsub(raw, fwd_pts[-1])
+            dl = vlen(d) or 1e-6
+            fwd_pts.append([fwd_pts[-1][k] + d[k] * (FWD_CHORDS[j - 1] / dl) for k in range(3)])
+
+        p = _empty_pose()
+        fd_live = unit(vsub(fwd_pts[-1], fwd_pts[-2]))
+        hd_dir = [
+            fd_live[0] * (1.0 - lift_f) + math.sin(_COIL_HD_AZ0) * lift_f,
+            -0.05 * lift_f,
+            fd_live[2] * (1.0 - lift_f) + math.cos(_COIL_HD_AZ0) * lift_f,
+        ]
+        _apply_upright_3d_pose(
+            p, back_pts, fwd_pts,
+            head_dir=hd_dir,
+            yaw_hint=_yaw_at_s(_COIL_IN_YAWS, _COIL_IN_SLEN, s_head),
+        )
+        _apply_rib_breath(p, lambda tt: 0.55 * pulse(tt, 3.25, 0.45, 0.25, 0.35), t, railed=False, max_x=0.065, max_y=0.025)
+        _set_eyes(p, dilate=1.0 - 0.08 * lift_f)
+        _apply_tongue_flick(p, t, start=0.45, dur=0.62, reach=6.4, beats=2.0, pitch_bias=-12.0)
+        fk.ground(p, target_y=0.06)
+        return p
+
+    return _unwrap_clip_rotations(build_clip(length, pose_at, steps, loop=False))
+
+
+def _make_coil_out_clip(fk, idle0, coil0, length=5.2, steps=156):
+    """100% Pure Zero-Skid Casual Sun-Basking Exit (ZERO angle-blending, ZERO floor slide!):
+      - Head lifts lazily off its outer shoulder with a waking tongue flick, glides smoothly over its
+        own South rim (+5.0 px bridge drape while tail clears!) and streams straight onto IDLE[26..0]!"""
+    max_slide = _COIL_OUT_S1 - _COIL_OUT_S0
+    cys = [q[1] for q in _COIL_BASE_BACK]
+    s_cross = _COIL_OUT_S0 + 36.0  # Crossing over South rim of basking oval
+
+    def pose_at(t):
+        u = t / length
+        if u <= 0.0:
+            return coil0
+        if u >= 1.0:
+            return idle0
+
+        lift_f = 1.0 - ease(min(1.0, u / 0.24))
+        slide_f = ease(max(0.0, min(1.0, (u - 0.05) / 0.91)))
+        s_head = _COIL_OUT_S0 + max_slide * slide_f
+        bridge_live = smooth(slide_f / 0.10) * (1.0 - smooth((slide_f - 0.36) / 0.14))
+
+        def y_at_s(s_val, idx):
+            ds = (s_val - s_cross) / 14.5
+            hump = math.exp(-ds * ds * 1.45) if abs(ds) < 2.2 else 0.0
+            base_y = 2.852 + (cys[idx] - 2.852) * lift_f if idx < len(cys) else 2.852
+            return max(base_y, 2.852 + 5.0 * hump * bridge_live)
+
+        back_pts, _ = _sample_track_back_chords_yfn(_COIL_OUT_TRACK, _COIL_OUT_SLEN, s_head, y_at_s)
+        fwd_track = _sample_track_fwd_chords_yfn(
+            _COIL_OUT_TRACK, _COIL_OUT_SLEN, s_head, back_pts[0],
+            lambda s_val, j: max(
+                2.852 + (_COIL_BASE_FWD[j][1] - 2.852) * lift_f,
+                2.852 + 5.0 * (math.exp(-(((s_val - s_cross) / 14.5) ** 2) * 1.45) if abs((s_val - s_cross) / 14.5) < 2.2 else 0.0) * bridge_live,
+            ),
+        )
+        end_f = ease(max(0.0, min(1.0, (u - 0.86) / 0.14)))
+        fwd_pts = [back_pts[0]]
+        for j in range(1, len(FWD_CHORDS) + 1):
+            fc = [back_pts[0][k] + (_COIL_BASE_FWD[j][k] - _COIL_BASE_FWD[0][k]) for k in range(3)]
+            ft = fwd_track[j]
+            fi = [back_pts[0][k] + (_IDLE_FWD_PTS[j][k] - _IDLE_FWD_PTS[0][k]) for k in range(3)]
+            mid = [fc[k] + (ft[k] - fc[k]) * (1.0 - lift_f) for k in range(3)]
+            raw = [mid[k] + (fi[k] - mid[k]) * end_f for k in range(3)]
+            d = vsub(raw, fwd_pts[-1])
+            dl = vlen(d) or 1e-6
+            fwd_pts.append([fwd_pts[-1][k] + d[k] * (FWD_CHORDS[j - 1] / dl) for k in range(3)])
+
+        p = _empty_pose()
+        fd_live = unit(vsub(fwd_pts[-1], fwd_pts[-2]))
+        hd_dir = [
+            math.sin(_COIL_HD_AZ0) * lift_f + fd_live[0] * (1.0 - lift_f),
+            -0.05 * lift_f,
+            math.cos(_COIL_HD_AZ0) * lift_f + fd_live[2] * (1.0 - lift_f),
+        ]
+        _apply_upright_3d_pose(
+            p, back_pts, fwd_pts,
+            head_dir=hd_dir,
+            yaw_hint=_yaw_at_s(_COIL_OUT_YAWS, _COIL_OUT_SLEN, s_head),
+        )
+        _set_eyes(p, dilate=0.92 + 0.08 * slide_f)
+        _apply_tongue_flick(p, t, start=0.22, dur=0.62, reach=6.6, beats=2.0, pitch_bias=-8.0)
+        fk.ground(p, target_y=0.06)
+        return p
+
+    return _unwrap_clip_rotations(build_clip(length, pose_at, steps, loop=False))
+
+
+# ---------------------------------------------------------------------------
+# Living Idle, Curious Tongue Flick, Asymmetric Jaw-Walk Yawn & Cascading-Roll Death
+# (All RailedBody-safe: exact 3D matrix-cancelled forebody pitch + scaleX breathing!)
+# ---------------------------------------------------------------------------
+def _apply_cancelled_forebody_pitch(p, pitch_deg):
+    """Applies forebody lift/pitch on body_1..body_3 via exact 3D rotation matrices on top of
+    _IDLE_BACK_PTS so body_4..tail_8 keep 0.000 deg residual tilt (ZERO tail dip on SnakeRail or land!)."""
+    if abs(pitch_deg) < 1e-4:
+        return
+    w_back = [_upright_frame(vsub(_IDLE_BACK_PTS[i + 1], _IDLE_BACK_PTS[i])) for i in range(len(BACK_CHORDS))]
+    w0 = mat_mul(w_back[0], _rot_x_mat(-pitch_deg))
+    w1 = mat_mul(w_back[1], _rot_x_mat(-pitch_deg * 0.35))
+    w_all = [w0, w1] + w_back[2:]
+    p["body_1"]["rotation"] = mat_to_rot(w_all[0])
+    for i in range(3):  # body_2, body_3, body_4
+        bn = BACK_BONES[i]
+        p[bn]["rotation"] = mat_to_rot(mat_mul(transpose(w_all[i]), w_all[i + 1]))
+
+
+def _idle_breath_curve(t, length=7.2):
+    tm = t % length
+    b1 = 0.85 * pulse(tm, 0.30, 1.05, 0.40, 1.25)
+    b2 = 0.72 * pulse(tm, 3.85, 0.95, 0.35, 1.15)
+    return min(1.0, b1 + b2)
+
+
+def _make_idle_clip(fk, length=7.2, steps=108):
+    """Living 7.20 s 2-Beat Resting/Watchful Idle (100% RailedBody-safe, exact _idle_base_pose at t=0!):
+      - Continuous slow heavy lung breathing (scaleX up to 1.085x) rippling down body_1..body_13
+      - Beat 1 (0.00-3.80 s): Curious ground scent-dip, slow left scan with head-tilt, crisp forked
+                              tongue flick (1.55-2.20 s), proud alert neck lift
+      - Beat 2 (3.80-7.20 s): Calm right horizon scan, subtle second curiosity taste flick (5.15-5.68 s),
+                              smooth settle back to exact _idle_base_pose()!"""
+    idle0 = _idle_base_pose()
+
+    def pose_at(t):
+        tm = t % length
+        if tm <= 1e-5 or abs(tm - length) <= 1e-5:
+            return idle0
+        p = _idle_base_pose()
+        breath = _idle_breath_curve(tm, length)
+
+        # Asymmetric curious head scan (zero sine-wave monotony!)
+        scan_yaw = ramp(tm, [
+            (0.00, 0.0), (1.10, 7.5), (1.95, 11.0), (2.95, 3.5),
+            (4.10, -10.5), (5.35, -13.0), (6.30, -4.5), (7.20, 0.0),
+        ])
+        scan_pitch = ramp(tm, [
+            (0.00, 0.0), (1.20, 3.5), (2.15, 2.0), (3.10, -5.0),
+            (4.30, -2.5), (5.40, 2.5), (6.45, -1.5), (7.20, 0.0),
+        ])
+        head_tilt = ramp(tm, [
+            (0.00, 0.0), (1.25, 4.5), (2.20, 3.5), (3.30, -1.5),
+            (4.45, -5.0), (5.55, -3.5), (6.50, 0.5), (7.20, 0.0),
+        ])
+        poise = pulse(tm, 2.35, 0.65, 0.70, 0.75)
+
+        p["neck_2"]["rotation"][0] -= 2.8 * poise + 1.0 * breath
+        p["neck_2"]["rotation"][1] += scan_yaw * 0.25
+        p["neck_1"]["rotation"][0] -= 2.2 * poise + 0.6 * breath
+        p["neck_1"]["rotation"][1] += scan_yaw * 0.35
+        p["head"]["rotation"][0] += 4.2 * poise + scan_pitch
+        p["head"]["rotation"][1] += scan_yaw * 0.40
+        p["head"]["rotation"][2] += head_tilt
+
+        _apply_rib_breath(p, lambda tt: _idle_breath_curve(tt, length), tm, railed=True, max_x=0.085)
+        _set_eyes(p, dilate=1.0 + 0.14 * poise + 0.08 * breath)
+        _apply_tongue_flick(p, tm, start=1.55, dur=0.64, reach=6.6, beats=2.5, pitch_bias=-14.0)
+        _apply_tongue_flick(p, tm, start=5.15, dur=0.52, reach=6.0, beats=2.0, pitch_bias=-15.0)
+        return p
+
+    return _unwrap_clip_rotations(build_clip(length, pose_at, steps, loop=True))
+
+
+def _make_tongue_flick_clip(fk, length=1.35, steps=48):
+    """Expressive Curious Stereo Scent-Check (1.35 s, 100% RailedBody-safe):
+      - Graceful alert neck lift + inquisitive left-to-right pet head-tilt comparing stereo fork tips
+      - Wide 7.4 px forked tongue reach (3 downward-ground + upward-air whip beats!) + slight lung inhale."""
+    idle0 = _idle_base_pose()
+
+    def pose_at(t):
+        if t <= 0.0 or t >= length:
+            return idle0
+        u = t / length
+        p = _idle_base_pose()
+        lift = pulse(t, 0.05, 0.22, 0.66, 0.32)
+        sweep = ramp(t, [(0.00, 0.0), (0.30, 1.0), (0.72, -0.85), (1.05, 0.20), (1.35, 0.0)])
+
+        _apply_cancelled_forebody_pitch(p, -3.8 * lift)
+        p["neck_2"]["rotation"][0] -= 9.5 * lift
+        p["neck_2"]["rotation"][1] += sweep * 5.0
+        p["neck_1"]["rotation"][0] -= 5.5 * lift
+        p["neck_1"]["rotation"][1] += sweep * 6.5
+        p["head"]["rotation"][0] += 15.5 * lift - 2.0 * abs(sweep)
+        p["head"]["rotation"][1] += sweep * 7.5
+        p["head"]["rotation"][2] += sweep * 7.5
+
+        _apply_rib_breath(p, lambda tt: 0.65 * pulse(tt, 0.08, 0.28, 0.48, 0.35), t, railed=True, max_x=0.075)
+        _set_eyes(p, dilate=1.0 + 0.24 * lift, brow_pitch=-1.5 * lift)
+        _apply_tongue_flick(p, t, start=0.18, dur=0.76, reach=7.4, beats=3.0, pitch_bias=-4.0)
+        fk.ground(p, target_y=0.06)
+        return p
+
+    return _unwrap_clip_rotations(build_clip(length, pose_at, steps, loop=False))
 
 
 def _make_strike_lunge_clip(fk, length=1.45, steps=58):
@@ -1489,7 +2269,6 @@ def _make_strike_lunge_clip(fk, length=1.45, steps=58):
       - Phase 4 (0.86-1.45 s): Wary elevated guard draw-back settling smoothly into idle(0)."""
     pin_idx = 14
     idle0 = _idle_base_pose()
-    # Extract exact segment yaws of _IDLE_BACK_PTS[0..pin_idx] so we reconstruct forward from anchor_pt!
     idle_seg_yaws = [
         math.degrees(math.atan2(_IDLE_BACK_PTS[i + 1][0] - _IDLE_BACK_PTS[i][0],
                                 _IDLE_BACK_PTS[i + 1][2] - _IDLE_BACK_PTS[i][2]))
@@ -1508,28 +2287,19 @@ def _make_strike_lunge_clip(fk, length=1.45, steps=58):
         guard = pulse(t, 0.78, 0.18, 0.18, 0.30)
         fierce = ramp(t, [(0.00, 0.0), (0.20, 0.85), (0.50, 1.00), (0.92, 0.75), (1.45, 0.0)])
 
-        # Spring compression factor on body_1..body_14:
-        #   1.00 = idle S-curve
-        #   2.05 = tightly coiled ambush spring (pulls head cleanly back ~11 px!)
-        #   0.12 = arrow-straight catapult strike (shoots head cleanly forward ~9 px past idle = ~20 px throw!)
-        #   0.62 = muscular bite-yank pullback
         spring_k = 1.0 + 1.05 * coil - 0.88 * lunge + 0.32 * yank
 
-        # Vertical lift on the front third (body_1..body_6); body_7..tail_8 stay 100% flat on y=2.852!
         ys = [2.852] * (pin_idx + 1)
         for i in range(pin_idx):
             u = 1.0 - (i / float(pin_idx))
             w_lift = (max(0.0, (u - 0.48) / 0.52)) ** 1.45
             ys[i] = 2.852 + (4.2 * coil + 6.0 * lunge - 0.7 * yank + 3.2 * guard) * w_lift
 
-        # Reconstruct exact 3D points FORWARD from fixed anchor_pt = _IDLE_BACK_PTS[pin_idx]!
-        # Guarantees 0.00 px movement on body_15..tail_8 AND exact chord lengths with ZERO folding!
         front_pts = [None] * (pin_idx + 1)
         front_pts[pin_idx] = list(anchor_pt)
         for i in range(pin_idx - 1, -1, -1):
             u = 1.0 - (i / float(pin_idx))
             w_s = u * u * (3.0 - 2.0 * u)
-            # Smoothly scale segment yaw around 0 deg by spring_k (weighted smoothly to 1.0 at anchor!)
             k_i = 1.0 + (spring_k - 1.0) * w_s
             seg_yaw = idle_seg_yaws[i] * k_i - 6.0 * yank * (u ** 1.4)
             seg_yaw = max(-68.0, min(68.0, seg_yaw))
@@ -1538,12 +2308,10 @@ def _make_strike_lunge_clip(fk, length=1.45, steps=58):
             hl = math.sqrt(max(1e-4, L * L - dv * dv))
             r = math.radians(seg_yaw)
             nxt = front_pts[i + 1]
-            # Vector from front_pts[i] -> front_pts[i+1] has yaw seg_yaw (+Z), so stepping backward (-i) subtracts!
             front_pts[i] = [nxt[0] - math.sin(r) * hl, ys[i], nxt[2] - math.cos(r) * hl]
 
         back_pts = front_pts + _IDLE_BACK_PTS[pin_idx + 1:]
 
-        # Forward neck & head: cocked S-neck on coil -> arrow-straight whip lunge -> sharp bite-tug!
         p0 = back_pts[0]
         fwd_raw = [list(p0)]
         for j in range(1, len(FWD_CHORDS) + 1):
@@ -1595,107 +2363,159 @@ def _make_strike_lunge_clip(fk, length=1.45, steps=58):
     return c
 
 
-def _make_gape_yawn_clip(fk, length=2.4, steps=36):
+def _make_gape_yawn_clip(fk, length=3.40, steps=84):
+    """Iconic Real-Python Asymmetric Pterygoid Jaw-Realignment Yawn (3.40 s, 100% RailedBody-safe):
+      - Graceful forebody arch (-9.5 deg matrix-cancelled!) + deep lung inflation (1.12x scaleX)
+      - Full 70-deg Deep Crimson Vault stretch exposing all 6 gum rows & glottis breathing tube
+      - Authentic asymmetric side-to-side lower-jaw walk (yaw +/-7.5 deg, roll +/-5.5 deg) realigning
+        the skull, followed by a satisfied throat-swallow nod & cleanup forked tongue flick!"""
+    idle0 = _idle_base_pose()
+
     def pose_at(t):
+        if t <= 0.0 or t >= length:
+            return idle0
         p = _idle_base_pose()
-        lift = pulse(t, 0.12, 0.45, 0.90, 0.45)
-        yawn = pulse(t, 0.35, 0.45, 0.55, 0.42)
-        realign = math.sin(max(0.0, (t - 0.55) / 0.95) * math.pi * 2.0) * yawn
+        lift = pulse(t, 0.14, 0.52, 1.55, 0.72)
+        yawn = pulse(t, 0.42, 0.56, 0.85, 0.58)
+        swallow = pulse(t, 2.28, 0.18, 0.10, 0.28)
+        # Authentic asymmetric left-right pterygoid jaw-walk during peak yawn (0.70..2.10 s)
+        walk_env = pulse(t, 0.65, 0.25, 0.90, 0.35)
+        jaw_walk = math.sin(max(0.0, (t - 0.65) / 0.65) * math.pi * 2.0) * walk_env
 
-        p["body_1"]["rotation"][0] = -10.0 * lift
-        p["body_2"]["rotation"][0] = 4.0 * lift
-        p["body_3"]["rotation"][0] = 6.0 * lift
+        _apply_cancelled_forebody_pitch(p, -9.5 * lift)
+        p["neck_2"]["rotation"][0] -= 13.0 * lift + 2.5 * yawn
+        p["neck_1"]["rotation"][0] -= 8.5 * lift - 4.0 * swallow
+        p["head"]["rotation"][0] += 18.0 * lift - 14.0 * yawn + 6.5 * swallow
+        p["head"]["rotation"][1] += -3.5 * jaw_walk
+        p["head"]["rotation"][2] += 6.0 * jaw_walk
 
-        p["neck_2"]["rotation"][0] -= 10.0 * lift
-        p["neck_1"]["rotation"][0] -= 8.0 * lift
-        p["head"]["rotation"][0] += 10.0 * lift - 12.0 * yawn
-        p["jaw"]["rotation"] = [66.0 * yawn, 4.0 * realign, 0.0]
+        # Massive 70-deg yawn with asymmetric pterygoid jaw-walk yaw & roll!
+        p["jaw"]["rotation"] = [70.0 * yawn + 4.0 * swallow, 7.5 * jaw_walk, 5.0 * jaw_walk]
 
-        _set_eyes(p, dilate=1.0 + 0.35 * yawn, brow_pitch=-2.0 * yawn)
-        _apply_tongue_flick(p, t, start=1.82, dur=0.52, reach=6.4, beats=2)
-        fk.ground(p, target_y=0.02)
+        _apply_rib_breath(
+            p,
+            lambda tt: 0.95 * pulse(tt, 0.20, 0.65, 1.05, 0.85),
+            t,
+            railed=True,
+            max_x=0.12,
+            throat_flare=0.90 * yawn + 0.35 * swallow,
+        )
+        _set_eyes(p, dilate=1.0 + 0.40 * yawn, brow_pitch=-3.0 * yawn)
+        _apply_tongue_flick(p, t, start=2.55, dur=0.62, reach=6.8, beats=2.0, pitch_bias=-8.0)
+        fk.ground(p, target_y=0.06)
         return p
 
-    return build_clip(length, pose_at, steps, loop=False)
+    return _unwrap_clip_rotations(build_clip(length, pose_at, steps, loop=False))
 
 
-def _make_death_clip(fk, length=1.8, steps=30):
+def _make_death_clip(fk, length=2.20, steps=64):
+    """Heavyweight Giant-Constrictor Collapse & Cascading Belly/Side Roll (2.20 s hold, RailedBody-safe!):
+      - Phase 1 (0.00-0.48 s): Sharp convulsive forebody arch + 42-deg crimson gasp
+      - Phase 2 (0.38-1.75 s): Cascading dead-weight side roll (rotZ) flowing from head (+68 deg cheek slump)
+                               down neck -> forebody (+46 deg flank roll!) -> tapering along midbody so
+                               pale ventral scales roll sideways visibly even on top of SnakeRail!
+      - Phase 3 (1.65-2.20 s): Slack half-open jaw, fully dilated pupils, limply lolling dark forked tongue."""
     def pose_at(t):
         p = _idle_base_pose()
-        spasm = pulse(t, 0.0, 0.16, 0.12, 0.25)
-        slump = ramp(t, [(0.0, 0.0), (0.35, 0.15), (1.35, 1.0), (1.8, 1.0)])
+        spasm = pulse(t, 0.00, 0.16, 0.14, 0.32)
+        slump = ramp(t, [(0.00, 0.0), (0.34, 0.08), (1.15, 0.82), (1.72, 1.00), (2.20, 1.00)])
 
-        p["body_1"]["rotation"][0] = -8.0 * spasm
-        p["body_2"]["rotation"][0] = 8.0 * spasm
-        p["neck_2"]["rotation"][0] = -8.0 * spasm + 4.0 * slump
-        p["neck_1"]["rotation"][0] = -6.0 * spasm + 2.0 * slump
-        p["neck_1"]["rotation"][1] += 12.0 * slump
-        p["head"]["rotation"][0] = 6.0 * spasm + 4.0 * slump
-        p["head"]["rotation"][1] += 14.0 * slump
-        p["head"]["rotation"][2] = 24.0 * slump
-        p["jaw"]["rotation"] = [28.0 * spasm + 16.0 * slump, 0.0, 0.0]
-        p["tongue_base"]["position"] = [0.0, 0.0, -4.4 * slump]
-        p["tongue_base"]["rotation"] = [12.0 * slump, 6.0 * slump, 0.0]
-        p["tongue_fork"]["rotation"] = [18.0 * slump, 10.0 * slump, 0.0]
-        p["tongue_tip_left"]["rotation"] = [16.0 * slump, 16.0 * slump, 0.0]
-        p["tongue_tip_right"]["rotation"] = [20.0 * slump, -12.0 * slump, 0.0]
-        _set_eyes(p, dilate=1.9 * slump + (1.0 - slump))
-        fk.ground(p, target_y=0.02)
+        # Phase 1 convulsive arch (exact 3D matrix-cancelled so rear tail never dips under floor!)
+        _apply_cancelled_forebody_pitch(p, -12.5 * spasm)
+
+        # Phase 2 cascading gravity side-roll down body_1..body_12 (world target -> child-parent deltas!)
+        b1_roll_f = ramp(t, [(0.00, 0.0), (0.42, 0.0), (1.28, 0.85), (1.78, 1.0), (2.20, 1.0)])
+        b1_roll = 44.0 * b1_roll_f
+        p["body_1"]["rotation"][2] += b1_roll
+        prev_roll = b1_roll
+        for idx in range(2, 19):
+            # Cascade roll smoothly down to body_14 (+44 deg -> +6 deg), leaving tail settled heavy
+            lag = 0.035 * (idx - 1)
+            f_i = ramp(t, [(0.0, 0.0), (0.42 + lag, 0.0), (1.30 + lag * 0.8, 0.85), (min(2.15, 1.78 + lag * 0.5), 1.0), (2.20, 1.0)])
+            fade = max(0.0, 1.0 - (idx - 1) / 14.0)
+            w_roll = (44.0 * (0.14 + 0.86 * fade)) * f_i
+            p[f"body_{idx}"]["rotation"][2] += (w_roll - prev_roll)
+            prev_roll = w_roll
+
+        # Head & neck throw back in gasp then slump heavily sideways onto cheek
+        p["neck_2"]["rotation"][0] += -10.0 * spasm + 5.0 * slump
+        p["neck_2"]["rotation"][1] += 8.0 * slump
+        p["neck_2"]["rotation"][2] += 10.0 * slump
+        p["neck_1"]["rotation"][0] += -7.0 * spasm + 4.0 * slump
+        p["neck_1"]["rotation"][1] += 14.0 * slump
+        p["neck_1"]["rotation"][2] += 8.0 * slump
+        p["head"]["rotation"][0] += 8.0 * spasm + 5.0 * slump
+        p["head"]["rotation"][1] += 16.0 * slump
+        p["head"]["rotation"][2] += 12.0 * slump  # Total head world roll ~74 deg onto side cheek!
+
+        p["jaw"]["rotation"] = [42.0 * spasm + 22.0 * slump, 3.0 * slump, 0.0]
+        # Dark forked tongue lolls limply sideways over the cheek (angled slightly up/side -> 0.0 px ground clip!)
+        t_out = ramp(t, [(0.00, 0.0), (0.55, 0.0), (1.35, 1.0), (2.20, 1.0)])
+        p["tongue_base"]["position"] = [0.0, 0.0, -4.6 * t_out]
+        p["tongue_base"]["rotation"] = [-4.0 * t_out, 14.0 * t_out, 0.0]
+        p["tongue_fork"]["rotation"] = [-6.0 * t_out, 18.0 * t_out, 0.0]
+        p["tongue_tip_left"]["rotation"] = [-4.0 * t_out, 22.0 * t_out, 0.0]
+        p["tongue_tip_right"]["rotation"] = [-6.0 * t_out, -10.0 * t_out, 0.0]
+
+        _set_eyes(p, dilate=1.0 + 0.95 * slump, brow_pitch=-2.0 * slump)
+        fk.ground(p, target_y=0.06)
         return p
 
-    return build_clip(length, pose_at, steps, loop="hold")
+    return _unwrap_clip_rotations(build_clip(length, pose_at, steps, loop="hold"))
 
 
 def build_all_clips(bones):
-    """Builds all 21 African Rock Python clips and returns (clips_dict, gait_speeds_px_per_sec)."""
+    """Builds all 24 African Rock Python clips and returns (clips_dict, gait_speeds_px_per_sec)."""
     fk = _FKGrounder(bones)
     clips = {}
     speeds = {}
 
     idle0 = _idle_base_pose()
-    coil_flat = _coil_rest_pose(fk, ph=0.0, t=0.0, with_flick=False, lift=0.0)
     coil0 = _coil_rest_pose(fk, ph=0.0, t=0.0, with_flick=False, lift=1.0)
+    sleep0 = _sleep_pose(fk, t=0.0, living=False)
     constrict_flat = _constrict_pose(fk, ph=0.0, climb_f=0.0)
     constrict0 = _constrict_pose(fk, ph=0.0, climb_f=1.0)
     hiss_flat = _alert_hiss_pose(fk, ph=0.0, t=0.0, with_feint=False, stance=0.0)
     hiss0 = _alert_hiss_pose(fk, ph=0.0, t=0.0, with_feint=False, stance=1.0)
-    turret_flat = _alert_turret_pose(fk, ph=0.0, t=0.0, with_hiss=False, rise_f=0.0)
     turret0 = _alert_turret_pose(fk, ph=0.0, t=0.0, with_hiss=False, rise_f=1.0)
 
-    for lbl, pose in (("coil_rest", coil0), ("constrict", constrict0),
+    for lbl, pose in (("coil_rest", coil0), ("sleep", sleep0), ("constrict", constrict0),
                       ("alert_hiss", hiss0), ("alert_turret", turret0)):
         ov, bname = fk.head_body_overlap(pose)
         max_ry = max(abs(pose[f"body_{i}"]["rotation"][1]) for i in range(2, 17))
         max_rx = max(abs(pose[f"body_{i}"]["rotation"][0]) for i in range(2, 17))
         print(f"  check [{lbl:12s}]: head_ov={ov:+.2f} px ({bname or 'none'}), max_mid_ry={max_ry:.1f} deg, max_mid_rx={max_rx:.1f} deg")
 
-    # Core rest & sensing (2-phase ground-glued coil_in / coil_out -> ZERO floating!)
-    clips["idle"] = _make_idle_clip()
-    clips["coil_in"] = _make_two_phase_in(
-        fk, idle0, coil_flat, lambda f: _coil_rest_pose(fk, 0.0, 0.0, False, lift=f),
-        length=2.0, split=0.72, steps=40,
-    )
-    clips["coil_rest"] = build_clip(4.8, lambda t: _coil_rest_pose(fk, (t / 4.8) % 1.0, t, True, 1.0), 64, loop=True)
-    clips["coil_out"] = _make_two_phase_out(
-        fk, idle0, coil_flat, lambda f: _coil_rest_pose(fk, 0.0, 0.0, False, lift=f),
-        length=2.0, split=0.28, steps=40,
-    )
-    clips["tongue_flick"] = _make_tongue_flick_clip()
+    # Core rest, sleep & sensing:
+    # - Living 7.2s idle & 1.35s stereo tongue_flick
+    # - Rebuilt Casual Sun-Bask / Pet Lounge (HEAD-LED Left-Turn coil_in / 9.6s awake coil_rest / coil_out)
+    # - Deep Cinnamon-Roll Sleep (HEAD-LED Right-Turn sleep_in / 10.0s tucked sleep / over-coil bridge sleep_out)
+    clips["idle"] = _make_idle_clip(fk, length=7.2, steps=108)
+    clips["coil_in"] = _make_coil_in_clip(fk, idle0, coil0, length=4.4, steps=132)
+    clips["coil_rest"] = _unwrap_clip_rotations(build_clip(9.6, lambda t: _coil_rest_pose(fk, (t / 9.6) % 1.0, t, True, 1.0), 160, loop=True))
+    clips["coil_out"] = _make_coil_out_clip(fk, idle0, coil0, length=5.2, steps=156)
+    clips["sleep_in"] = _make_sleep_in_clip(fk, idle0, sleep0, length=4.4, steps=132)
+    clips["sleep"] = _unwrap_clip_rotations(build_clip(10.0, lambda t: _sleep_pose(fk, t, living=True), 160, loop=True))
+    clips["sleep_out"] = _make_sleep_out_clip(fk, idle0, sleep0, length=5.0, steps=150)
+    clips["tongue_flick"] = _make_tongue_flick_clip(fk, length=1.35, steps=48)
 
-    # Locomotion (3 serpenoid ground-track gaits + hydrodynamic surface swim)
+    # Locomotion (3 serpenoid ground-track gaits w/ SnakeRail attitude overlays + hydrodynamic surface swim)
     clips["slither"], speeds["slither"] = _make_slither_clip(
         length=2.0, alpha_deg=38.0, wavelength=72.0, steps=44,
-        head_lift=1.0, brow_pitch=0.0, pupil_dilate=1.0, flick_at=0.72,
+        head_lift=1.0, brow_pitch=0.0, brow_roll=0.0, pupil_dilate=1.0,
+        flick_at=0.68, bank_deg=3.2, breath_amp=0.055,
     )
     clips["slither_prowl"], speeds["slither_prowl"] = _make_slither_clip(
         length=2.8, alpha_deg=26.0, wavelength=72.0, steps=48,
-        head_lift=0.55, brow_pitch=4.5, pupil_dilate=1.35, flick_at=1.20,
+        head_lift=0.55, brow_pitch=5.5, brow_roll=3.0, pupil_dilate=1.50,
+        flick_at=1.05, bank_deg=2.0, breath_amp=0.065,
     )
     clips["slither_fast"], speeds["slither_fast"] = _make_slither_clip(
-        length=1.25, alpha_deg=48.0, wavelength=72.0, steps=28,
-        head_lift=1.35, brow_pitch=3.0, pupil_dilate=1.25, flick_at=None,
+        length=1.25, alpha_deg=48.0, wavelength=72.0, steps=32,
+        head_lift=1.38, brow_pitch=4.5, brow_roll=2.5, pupil_dilate=1.40,
+        flick_at=None, bank_deg=5.8, breath_amp=0.075,
     )
-    clips["swim"] = _make_swim_clip()
+    clips["swim"] = _make_swim_clip(length=1.8, steps=36)
 
     # Threat 1 (Open Ground): SnakeRail-grade towering S-hook hiss & bluff-feint (5.60 s living loop!)
     clips["alert_hiss_in"] = _unwrap_clip_rotations(_make_hiss_in_clip(fk, idle0, hiss_flat, length=1.25, steps=34))
@@ -1747,9 +2567,10 @@ def build_body_plan(bones, speeds):
         "legs": {},
         "bones": bone_map,
         "postures": {
-            "about": "Posture state machine (ClipMap): 2-phase ground-glued transitions across coiled, open hiss-feint, turret coil, and constriction.",
+            "about": "Posture state machine (ClipMap): head-led transitions for casual coiled lounge and deep cinnamon-roll sleep, plus hiss-feint, turret fortress, and constriction.",
             "standing": {"hold": "idle"},
             "coiled": {"hold": "coil_rest", "down": "coil_in", "up": ["coil_out"]},
+            "sleeping": {"hold": "sleep", "down": "sleep_in", "up": ["sleep_out"]},
             "alert_hiss": {"hold": "alert_hiss", "down": "alert_hiss_in", "up": ["alert_hiss_out"]},
             "alert_turret": {"hold": "alert_turret", "down": "alert_turret_in", "up": ["alert_turret_out"]},
             "constricting": {"hold": "constrict", "down": "constrict_in", "up": ["constrict_out"]},
