@@ -45,6 +45,28 @@ public final class WarthogDen {
     /** It is at a point it walks to when this near (blocks). */
     static final double THERE = 0.9;
 
+    // --- part C: the flight and the night (all my picks unless said) ---
+    /** The spin at the top: half a turn in half a second (the preview's flight). */
+    static final float SPIN_TURN = 18.0F;
+    /** The flight's paces (blocks a second, the preview's): a piglet diving down the trench, on down the tunnel; the sow reversing in. */
+    static final double DIVE_PACE = 5.8, DIVE_ON = 3.5, REVERSE_PACE = 2.9, REVERSE_SLOW = 2.0;
+    /** A family runs for its burrow from this near (blocks; its whole grazing range). */
+    static final double RUN_HOME_FROM = 40.0;
+    /** The sow holds at the top this long at most for her piglets to dive in first (ticks). */
+    static final int SPIN_WAIT = 60;
+    /** The sow spins round here (frame: on the grass a step before the trench's top). */
+    static final double SPIN_X = 0.5, SPIN_Z = -2.6;
+    /** Hidden, they wait till nothing has come within this of the burrow's top for this long (ticks: 30 s), then she peeks. */
+    static final double WATCH_REACH = 16.0;
+    static final int CLEAR_FOR = 600;
+    /** At night she comes up to the mouth for anything standing within this of it (blocks). */
+    static final double NIGHT_WATCH = 8.0;
+    /** She bursts out at a survival player in the trench within this of the hole (blocks), and snorts again this often while watching (ticks). */
+    static final double BURST_REACH = 2.5;
+    static final int SNORT_EVERY = 60;
+    /** Watching at the mouth, she goes back down once nothing has been within reach this long (ticks). */
+    static final int GONE_FOR = 60;
+
     /** A fourth piglet's place (my pick: the chamber's near corner on the far side, facing the others). */
     static final WarthogBurrow.Bed FOURTH_BED = new WarthogBurrow.Bed(2.4, 9.7, -150.0F);
     /** Each piglet place's way in from the tunnel's foot (frame points, the preview's curves). */
@@ -54,7 +76,7 @@ public final class WarthogDen {
     static final double[] QUEUE_Z = {9.4, 8.2, 10.5, 9.4};
     static final double[][] OUT_SPOTS = {{-0.5, -3.6}, {1.7, -3.2}, {0.5, -2.6}, {1.4, -4.4}};
 
-    enum Kind { WALK, BACK, TURN, DO, UP, AFTER, LIE }
+    enum Kind { WALK, BACK, TURN, DO, UP, AFTER, LIE, HIDE, PEEK, WATCH }
 
     /** One step of a line: a point and pace, a heading, a doing and its ticks. */
     record Step(Kind kind, double x, double z, double pace, float yaw, byte doing, int ticks) {
@@ -85,6 +107,24 @@ public final class WarthogDen {
         static Step lie(float yaw) {
             return new Step(Kind.LIE, 0, 0, 0, yaw, (byte) 0, 0);
         }
+
+        /** Turns to this heading fast (the spin at the top), as {@code TURN} at its own rate. */
+        static Step spin(float yaw) {
+            return new Step(Kind.TURN, 0, 0, SPIN_TURN, yaw, (byte) 0, 0);
+        }
+
+        /** Stands at its place hidden (the line ends inside, standing, watchful). */
+        static Step hide(float yaw) {
+            return new Step(Kind.HIDE, 0, 0, 0, yaw, (byte) 0, 0);
+        }
+
+        static Step peek() {
+            return new Step(Kind.PEEK, 0, 0, 0, 0, (byte) 0, 0);
+        }
+
+        static Step watch() {
+            return new Step(Kind.WATCH, 0, 0, 0, 0, (byte) 0, 0);
+        }
     }
 
     // --- one warthog's den: its line and where it is ------------------------------------------------------------------
@@ -103,6 +143,17 @@ public final class WarthogDen {
     int startedAt = -10000;
     /** Read from a save while in the burrow: set at its place on its first tick. */
     boolean placeOnLoad;
+    /** Hidden after a flight (standing at its place till it is clear), and when a danger was last near the top. */
+    boolean hiding;
+    int dangerAt;
+    /** Holding at the top in a flight since this tick (-1: not). */
+    int spinWait = -1;
+    /** On its line out ahead of its piglets (they follow it out). */
+    boolean leading;
+    /** What it watches at the mouth by night (null: nothing), and when anything was last within reach. */
+    @Nullable
+    net.minecraft.world.entity.Entity watched;
+    int watchedAt;
     /** Whether its burrow was whole when last looked (once a second). */
     boolean whole;
     int wholeAt = -100;
@@ -194,6 +245,56 @@ public final class WarthogDen {
                 Step.walk(0.5, -1.8, OUT_TROT), Step.walk(0.5, -4.8, OUT_TROT), Step.act(WarthogEntity.MOOD_ALERT, 40));
     }
 
+    /** A piglet's dive in from the trench's top in a flight: down at a run, round to its place, standing there hidden. */
+    static List<Step> pigletDive(WarthogEntity w) {
+        int r = w.grownUp() ? 0 : rank(w);
+        WarthogBurrow.Bed bed = bed(w);
+        List<Step> l = new ArrayList<>();
+        l.add(Step.walk(0.5, -1.0, DIVE_PACE));
+        l.add(Step.walk(0.5, 6.0, DIVE_PACE));
+        l.add(Step.walk(0.5, 9.4, DIVE_ON));
+        for (double[] p : BED_WAYS[r]) {
+            l.add(Step.walk(p[0], p[1], 2.0));
+        }
+        l.add(Step.walk(bed.x(), bed.z(), 2.0));
+        l.add(Step.hide(bed.frameYaw()));
+        return l;
+    }
+
+    /** The leader's flight in: to the top, the spin round, reversing in at a trot to the doorway, standing there facing out. */
+    static List<Step> spinIn(WarthogEntity w) {
+        WarthogBurrow.Bed bed = bed(w);
+        return List.of(Step.walk(SPIN_X, SPIN_Z, 4.0), Step.spin(180.0F), Step.back(0.5, 7.0, REVERSE_PACE),
+                Step.back(bed.x(), bed.z(), REVERSE_SLOW), Step.hide(bed.frameYaw()));
+    }
+
+    /** Hidden: up to the mouth for a look out (the peek decides: out, or back down). */
+    static List<Step> peekOut() {
+        return List.of(Step.up(), Step.walk(0.5, 6.0, UP_PACE), Step.act(WarthogEntity.SNIFF_GRUNT, 50), Step.peek());
+    }
+
+    /** At night: up to the mouth, a warning snort, watching what is there. */
+    static List<Step> nightWatch() {
+        return List.of(Step.up(), Step.walk(0.5, 6.0, UP_PACE), Step.act(WarthogEntity.SNIFF_GRUNT, 30), Step.watch());
+    }
+
+    /** From the mouth back down to its place (backing: she still faces out). */
+    static List<Step> backDown(WarthogEntity w, boolean lie) {
+        WarthogBurrow.Bed bed = bed(w);
+        return List.of(Step.back(bed.x(), bed.z(), BACK_SLOW), lie ? Step.lie(bed.frameYaw()) : Step.hide(bed.frameYaw()));
+    }
+
+    /** From the mouth out (the morning's or a clear peek's): the trot out and the look round. */
+    static List<Step> outFromMouth() {
+        return List.of(Step.walk(0.5, -1.8, OUT_TROT), Step.walk(0.5, -4.8, OUT_TROT), Step.act(WarthogEntity.MOOD_ALERT, 40));
+    }
+
+    /** The charge at a player in the trench: out at a run, the squeal and the tusk hook, backing in to watch again. */
+    static List<Step> burst() {
+        return List.of(Step.walk(0.5, 3.4, 6.0), Step.act(WarthogEntity.THREAT_CHARGE, 0), Step.act(WarthogEntity.TUSK_GORE, 0),
+                Step.back(0.5, 6.0, REVERSE_SLOW), Step.watch());
+    }
+
     /** A piglet's line out: up, round to its place in the tunnel's queue, then after its mother, out to a spot near her. */
     static List<Step> followOut(WarthogEntity w) {
         int r = rank(w);
@@ -243,15 +344,35 @@ public final class WarthogDen {
             w.setDeltaMovement(Vec3.ZERO);
             if (w.outTime()) {
                 if (w.grownUp()) {
-                    start(w, site, leadOut());
+                    if (!hiding) {
+                        leading = true;
+                        start(w, site, leadOut());
+                    } else {
+                        if (dangerNear(w, site, WATCH_REACH, false) != null) {
+                            dangerAt = w.tickCount;
+                        }
+                        if (w.tickCount - dangerAt >= CLEAR_FOR) {
+                            start(w, site, peekOut());       // clear for 30 s: a look out
+                        }
+                    }
                 } else {
                     WarthogEntity lead = leader(w);
-                    if (lead == null || lead.den() != INSIDE) {
-                        start(w, site, followOut(w));        // its mother is up and going (or gone): it gets up too
+                    if (lead == null || lead.den() == OUT || lead.den.leading) {
+                        hiding = false;
+                        start(w, site, followOut(w));        // its mother is going out (or gone): it gets up too
                     }
                 }
             } else {
+                hiding = false;                              // in for the night now
                 w.want(WarthogEntity.REST);
+                if (w.grownUp() && (w.tickCount + w.getId()) % 10 == 0) {
+                    net.minecraft.world.entity.Entity e = dangerNear(w, site, NIGHT_WATCH, true);
+                    if (e != null) {
+                        watched = e;
+                        watchedAt = w.tickCount;
+                        start(w, site, nightWatch());        // something at the mouth: up to look
+                    }
+                }
             }
             return;
         }
@@ -276,6 +397,73 @@ public final class WarthogDen {
                 start(w, site, backIn(w));
             }
         }
+    }
+
+    /**
+     * The nearest danger within this of its burrow's mouth (at night only one standing up: not a crouching player; never
+     * a creative player at night, as everywhere its tusks are concerned), or null.
+     */
+    @Nullable
+    static net.minecraft.world.entity.Entity dangerNear(WarthogEntity w, WarthogBurrow.Site site, double reach, boolean night) {
+        Vec3 mouth = site.point(0.5, -1.0, 4.5);
+        net.minecraft.world.entity.Entity best = null;
+        double bestD = reach;
+        for (net.minecraft.world.entity.Entity e : w.level().getEntities(w, new net.minecraft.world.phys.AABB(mouth, mouth).inflate(reach, 6.0, reach),
+                WarthogEntity::danger)) {
+            if (night && e instanceof net.minecraft.world.entity.player.Player p && (p.isCreative() || p.isCrouching())) {
+                continue;
+            }
+            double d = e.position().distanceTo(mouth);
+            if (d < bestD) {
+                bestD = d;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    /** Whether this player stands in the trench within {@link #BURST_REACH} of the hole. */
+    static boolean inTrenchByHole(WarthogBurrow.Site site, net.minecraft.world.entity.Entity p) {
+        double[] f = frame(site, p.position());
+        return f[0] > -0.2 && f[0] < 1.2 && f[1] > 0.0 && f[1] < 5.0 && 5.0 - f[1] <= BURST_REACH && p.getY() < site.origin().getY() - 0.4;
+    }
+
+    /**
+     * A flight home (part C): the young one starts its dive at the top; the leader holds at the top till her young near
+     * her have dived in (at most {@link #SPIN_WAIT}), then spins. False until it is there.
+     */
+    static boolean runHome(WarthogEntity w, WarthogBurrow.Site site) {
+        Vec3 at = w.grownUp() ? site.point(SPIN_X, 0, SPIN_Z) : entry(site);
+        if (Math.hypot(at.x - w.getX(), at.z - w.getZ()) > 1.8) {    // (a route ends a block short at times)
+            w.den.spinWait = -1;
+            return false;
+        }
+        if (w.grownUp()) {
+            if (w.den.spinWait < 0) {
+                w.den.spinWait = w.tickCount;
+            }
+            boolean youngOut = false;
+            for (WarthogEntity o : w.family()) {
+                if (!o.grownUp() && site.equals(o.burrow()) && o.den() == OUT && o.distanceTo(w) < 16.0) {
+                    youngOut = true;
+                }
+            }
+            if (youngOut && w.tickCount - w.den.spinWait < SPIN_WAIT) {
+                w.getNavigation().stop();
+                w.standStill();
+                return true;                                 // her piglets first
+            }
+            w.den.spinWait = -1;
+        }
+        w.den.start(w, site, w.grownUp() ? spinIn(w) : pigletDive(w));
+        return true;
+    }
+
+    /** Whether it runs for its burrow in a flight: it sleeps in it, it is whole, and its top is within reach. */
+    static boolean runsHome(WarthogEntity w) {
+        WarthogBurrow.Site site = w.burrow();
+        return site != null && sleepsIn(w) && w.den.whole(w)
+                && site.top().getCenter().distanceTo(w.position()) <= RUN_HOME_FROM;
     }
 
     /** Whether a young one may start in now: its leader waits at the top (or is in), and no young one started this second. */
@@ -343,20 +531,67 @@ public final class WarthogDen {
                 fz += dz / left * go;
                 yield false;
             }
-            case TURN, LIE -> {
+            case TURN, LIE, HIDE -> {
+                float rate = s.pace() > 0 ? (float) s.pace() : SPOT_TURN;
                 float d = Mth.wrapDegrees(s.yaw() - fyaw);
-                fyaw += Mth.clamp(d, -SPOT_TURN, SPOT_TURN);
-                if (Math.abs(d) > SPOT_TURN) {
+                fyaw += Mth.clamp(d, -rate, rate);
+                if (Math.abs(d) > rate) {
                     yield false;
                 }
                 fyaw = s.yaw();
-                yield s.kind() == Kind.TURN || w.want(WarthogEntity.REST);
+                yield s.kind() != Kind.LIE || w.want(WarthogEntity.REST);
             }
             case DO -> {
                 if (stepTicks == 1) {
                     w.setDoing(s.doing());
+                    if (s.doing() == WarthogEntity.SNIFF_GRUNT && watched != null) {
+                        w.snort();                           // the warning snort at what is there
+                    } else if (s.doing() == WarthogEntity.THREAT_CHARGE) {
+                        w.squeal();
+                    }
+                }
+                if (s.doing() == WarthogEntity.TUSK_GORE && w.clipTick() == WarthogEntity.GORE_HIT_TICK) {
+                    w.goreLands();
                 }
                 yield stepTicks >= Math.max(s.ticks(), WarthogEntity.doingTicks(s.doing()));
+            }
+            case PEEK -> {
+                if (dangerNear(w, site, WATCH_REACH, false) != null) {
+                    line = new ArrayList<>(backDown(w, false));  // still there: back down to wait again
+                } else {
+                    line = new ArrayList<>(outFromMouth());      // clear: out, her piglets after her
+                    leading = true;
+                    hiding = false;
+                }
+                step = -1;
+                yield true;
+            }
+            case WATCH -> {
+                net.minecraft.world.entity.Entity e = dangerNear(w, site, NIGHT_WATCH, true);
+                if (e != null) {
+                    watched = e;
+                    watchedAt = w.tickCount;
+                    w.getLookControl().setLookAt(e, 30.0F, 30.0F);
+                    if (stepTicks % SNORT_EVERY == 0) {
+                        w.setDoing(WarthogEntity.SNIFF_GRUNT);
+                        w.snort();
+                    }
+                    if (e instanceof net.minecraft.world.entity.player.Player p && !p.isCreative() && inTrenchByHole(site, p)) {
+                        w.foe = p;
+                        w.foeUntil = w.tickCount + WarthogEntity.FOE_TICKS;
+                        line = new ArrayList<>(burst());     // into the trench by her hole: she bursts out at it
+                        step = -1;
+                        yield true;
+                    }
+                }
+                if (w.outTime() || w.tickCount - watchedAt >= GONE_FOR) {
+                    watched = null;
+                    w.foe = null;
+                    line = new ArrayList<>(backDown(w, !w.outTime()));   // gone: back down to sleep
+                    step = -1;
+                    yield true;
+                }
+                yield false;
             }
             case UP -> w.onFeet();
             case AFTER -> {
@@ -368,6 +603,9 @@ public final class WarthogDen {
                 yield out && stepTicks >= s.ticks();
             }
         };
+        if ((s.kind() == Kind.WALK || s.kind() == Kind.BACK) && w.doing() != WarthogEntity.CALM && !w.down()) {
+            w.setDoing(WarthogEntity.CALM);                  // moving: its gait, not the standing clip it had
+        }
         byte shown = s.kind() == Kind.BACK && !done ? BACKING : GOING;
         if (w.den() != shown) {
             w.setDen(shown);
@@ -378,9 +616,17 @@ public final class WarthogDen {
             stepTicks = 0;
             if (s.kind() == Kind.LIE) {
                 line = null;
+                watched = null;
+                w.setDen(INSIDE);
+            } else if (s.kind() == Kind.HIDE) {
+                line = null;
+                hiding = true;
+                dangerAt = w.tickCount;
                 w.setDen(INSIDE);
             } else if (step >= line.size()) {
                 line = null;
+                leading = false;
+                hiding = false;
                 w.setDen(OUT);
                 w.standOnGround();
             }
@@ -399,7 +645,7 @@ public final class WarthogDen {
     }
 
     /** At its place in the chamber, lying (a save read mid-line, or a test). */
-    void settle(WarthogEntity w, WarthogBurrow.Site site) {
+    public void settle(WarthogEntity w, WarthogBurrow.Site site) {
         WarthogBurrow.Bed bed = bed(w);
         fx = bed.x();
         fz = bed.z();

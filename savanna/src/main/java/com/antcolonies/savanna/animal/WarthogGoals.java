@@ -167,6 +167,20 @@ final class WarthogGoals {
                 w.fleeUntil = w.tickCount;
                 return;
             }
+            WarthogBurrow.Site site = w.burrow();
+            if (site != null && WarthogDen.runsHome(w)) {
+                // its burrow near: it runs for it (the piglets dive in head first, the sow spins round and reverses in)
+                if (WarthogDen.runHome(w, site)) {
+                    return;
+                }
+                w.fleeUntil = Math.max(w.fleeUntil, w.tickCount + 20);   // it runs till it is in
+                if (--repath <= 0 || w.getNavigation().isDone()) {
+                    repath = 10;
+                    Vec3 to = w.grownUp() ? site.point(WarthogDen.SPIN_X, 0, WarthogDen.SPIN_Z) : WarthogDen.entry(site);
+                    w.getNavigation().moveTo(to.x, to.y, to.z, w.speedFor(WarthogEntity.RUN_PACE));
+                }
+                return;
+            }
             WarthogEntity mother = w.grownUp() ? null : w.mother();
             if (mother != null && mother.fleeing() && mother.distanceTo(w) < 24.0) {
                 if (--repath <= 0) {                         // at her heels

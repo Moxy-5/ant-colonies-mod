@@ -422,4 +422,131 @@ public class WarthogBurrowTests {
             helper.assertTrue(w.doing() == WarthogEntity.REST, "and lying, " + w.about());
         });
     }
+
+    // --- part C: the flight and the night -----------------------------------------------------------------------------
+
+    /** A test player at a frame point of this burrow (its feet on the floor there), in survival or creative. */
+    @SuppressWarnings("removal")
+    static net.minecraft.server.level.ServerPlayer playerAt(GameTestHelper helper, WarthogBurrow.Site site, double fx, double fz, boolean survival) {
+        net.minecraft.server.level.ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(survival ? net.minecraft.world.level.GameType.SURVIVAL : net.minecraft.world.level.GameType.CREATIVE);
+        put(site, p, fx, fz);
+        return p;
+    }
+
+    static void put(WarthogBurrow.Site site, net.minecraft.world.entity.Entity p, double fx, double fz) {
+        Vec3 at = site.point(fx, WarthogBurrow.floor(fx, fz), fz);
+        p.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+    }
+
+    /**
+     * Part C, the flight: a family by its burrow frightened at midday runs for it; the piglets dive in before the sow,
+     * who reverses in and stands in the doorway facing out; they stay in while the danger is near the top, and once it
+     * has gone, 30 s on, she looks out and leads them out, the piglets after her.
+     */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
+    public static void aFrightenedFamilyRunsIntoItsBurrowAndWaits(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        deepField(helper, 0, 0, 40, 40, 6);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 8)), Direction.SOUTH);
+        List<WarthogEntity> family = familyAtBurrow(helper, site, 2);
+        WarthogEntity sow = family.get(0);
+        net.minecraft.server.level.ServerPlayer[] p = {playerAt(helper, site, -9.5, -3.5, false)};
+        sow.flee(p[0], null);
+        Map<WarthogEntity, Integer> wentIn = new java.util.HashMap<>();
+        int[] tick = {0}, inAt = {-1}, goneAt = {-1}, outAt = {-1};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            for (WarthogEntity w : family) {
+                if (w.den() != WarthogDen.OUT && inAt[0] < 0) {
+                    wentIn.putIfAbsent(w, tick[0]);
+                }
+            }
+            if (inAt[0] < 0 && family.stream().allMatch(w -> w.den() == WarthogDen.INSIDE)) {
+                inAt[0] = tick[0];
+                for (WarthogEntity pig : family.subList(1, family.size())) {
+                    helper.assertTrue(wentIn.get(pig) < wentIn.get(sow), "the piglets should dive in before the sow");
+                }
+                double[] f = inFrame(site, sow);
+                helper.assertTrue(Math.hypot(f[0] - WarthogBurrow.SOW_BED.x(), f[1] - WarthogBurrow.SOW_BED.z()) < 0.2
+                        && Math.abs(net.minecraft.util.Mth.wrapDegrees(sow.getYRot() - site.yaw(180.0F))) < 5.0F,
+                        "she should stand in the doorway facing out, " + f[0] + " " + f[1] + " " + sow.getYRot());
+                helper.assertTrue(sow.doing() != WarthogEntity.REST, "hiding, she stands");
+            }
+            if (inAt[0] >= 0 && goneAt[0] < 0 && tick[0] - inAt[0] >= 200) {
+                helper.assertTrue(sow.den() == WarthogDen.INSIDE, "she should wait while the danger is by the top");
+                helper.getLevel().getServer().getPlayerList().remove(p[0]);
+                goneAt[0] = tick[0];
+            }
+            if (goneAt[0] >= 0 && outAt[0] < 0 && family.stream().allMatch(w -> w.den() == WarthogDen.OUT)) {
+                outAt[0] = tick[0];
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(inAt[0] >= 0, "not all in: " + family.stream().map(w -> w.den() + " " + w.about()).toList());
+            helper.assertTrue(outAt[0] >= 0, "not all out again: " + family.stream().map(w -> w.den() + " " + w.about()).toList());
+            helper.assertTrue(outAt[0] - goneAt[0] >= 600, "they should wait 30 s clear first, " + (outAt[0] - goneAt[0]));
+            SavannaMod.LOGGER.info("[warthog den] the flight: all in at tick {}, out {} ticks after the danger went", inAt[0], outAt[0] - goneAt[0]);
+        });
+    }
+
+    /**
+     * Part C, the night: a creative player by the mouth is ignored; a survival one standing within 8 brings the sow up to
+     * the mouth to snort and watch; stepping into the trench by the hole brings her charge and tusk hook; once it has
+     * gone she backs down to her place and lies down again.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void atNightTheSowWatchesTheMouthAndCharges(GameTestHelper helper) {
+        TestClock.still(helper, 22.0);
+        deepField(helper, 0, 0, 40, 40, 6);
+        WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 8)), Direction.SOUTH);
+        List<WarthogEntity> family = familyAtBurrow(helper, site, 1);
+        WarthogEntity sow = family.get(0);
+        for (WarthogEntity w : family) {
+            w.denForTests().settle(w, site);
+        }
+        net.minecraft.server.level.ServerPlayer[] p = {playerAt(helper, site, -2.5, -1.0, false)};
+        int[] tick = {0}, phase = {0}, at = {0};
+        float[] health = {0};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            switch (phase[0]) {
+                case 0 -> {                                  // creative: ignored
+                    if (tick[0] >= 100) {
+                        helper.assertTrue(sow.den() == WarthogDen.INSIDE, "a creative player should be ignored, " + sow.den());
+                        helper.getLevel().getServer().getPlayerList().remove(p[0]);
+                        p[0] = MatabeleDefenceTests.survivalPlayer(helper);
+                        put(site, p[0], -2.5, -1.0);
+                        phase[0] = 1;
+                        at[0] = tick[0];
+                    }
+                }
+                case 1 -> {                                  // survival on the grass: up to the mouth
+                    if (inFrame(site, sow)[1] < 6.3 && sow.den() == WarthogDen.GOING) {
+                        phase[0] = 2;
+                        at[0] = tick[0];
+                    }
+                }
+                case 2 -> {                                  // into the trench by the hole
+                    if (tick[0] - at[0] == 40) {
+                        health[0] = p[0].getHealth();
+                        put(site, p[0], 0.5, 3.0);
+                    }
+                    if (tick[0] - at[0] > 40 && p[0].getHealth() < health[0]) {
+                        phase[0] = 3;
+                        at[0] = tick[0];
+                        helper.getLevel().getServer().getPlayerList().remove(p[0]);
+                    }
+                }
+                default -> {
+                }
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(phase[0] == 3, "phase " + phase[0] + ": " + sow.den() + " at " + inFrame(site, sow)[1] + ", " + sow.about());
+            helper.assertTrue(sow.den() == WarthogDen.INSIDE && sow.doing() == WarthogEntity.REST, "she should lie in her place again, " + sow.about());
+            double[] f = inFrame(site, sow);
+            helper.assertTrue(Math.hypot(f[0] - WarthogBurrow.SOW_BED.x(), f[1] - WarthogBurrow.SOW_BED.z()) < 0.2, "in the doorway, " + f[1]);
+        });
+    }
 }

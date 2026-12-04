@@ -596,7 +596,7 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
      * its family within 16 blocks that is not running already runs from the same (the real warthog's alarm grunt, the whole
      * family off at once).
      */
-    void flee(@Nullable Entity from, @Nullable Vec3 at) {
+    public void flee(@Nullable Entity from, @Nullable Vec3 at) {
         startFleeing(from, at);
         for (WarthogEntity w : family()) {
             if (!w.fleeing() && w.distanceTo(this) < 16.0 && w.free()) {
@@ -865,14 +865,28 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
 
     // --- sounds (vanilla ones: a hog's grunts and squeals) ------------------------------------------------------------
 
+    /** Its grunts; asleep in its burrow, snoring under your feet (a fox's sleep, low: my pick until sounds of its own). */
     @Override
     protected SoundEvent getAmbientSound() {
+        if (den() == WarthogDen.INSIDE && down()) {
+            return SoundEvents.FOX_SLEEP;
+        }
         return down() ? null : SoundEvents.HOGLIN_AMBIENT;
     }
 
     @Override
     public int getAmbientSoundInterval() {
-        return 400;
+        return den() == WarthogDen.INSIDE ? 120 : 400;
+    }
+
+    /** The warning snort at the burrow's mouth (a hoglin's grunt, loud and short; my pick until sounds of its own). */
+    void snort() {
+        playSound(SoundEvents.HOGLIN_AMBIENT, 1.0F, 1.3F);
+    }
+
+    /** The squeal of its charge out of the burrow. */
+    void squeal() {
+        playSound(SoundEvents.HOGLIN_ANGRY, 1.2F, 1.2F);
     }
 
     @Override
