@@ -142,6 +142,9 @@ trapdoor spider rolling and throwing out its ball, a wolf spider carrying a pell
   each clip carrying its path in the burrow's frame (no collision, no falling, its box slimmed), as today.
 - **The blocks are the memory:** the spider saves only its dig's site (mouth and chamber way); the stage is read from the
   blocks, so a spider unloaded mid-trip comes back at the rim and starts that trip again.
+- **The end is a laid burrow:** the last trip leaves exactly `SpiderBurrow.lay`'s blocks and sets the spider's den site,
+  so the burrow life and the mouth strike (BUGS 589, `SpiderDen`) work as for a burrow laid with new land (the note from
+  the strike's session, 2026-12-05).
 - **The site:** its home spot if it fits, else the nearest that does within 8 blocks of home (new land's flat-spot rule
   and `SpiderBurrow.unfit`), the chamber's way the first that fits from a random start. None near: it lives as today
   and looks again the next dusk (one search a night).
@@ -161,6 +164,23 @@ trapdoor spider rolling and throwing out its ball, a wolf spider carrying a pell
    the chamber's tunnel), the spoil's five looks and the ball, by `tools/spider_burrow_blocks.py`; the burrow page
    (`tools/spider_burrow_preview.py`) with a slider through every stage and the spoil fanning out. Shown as an artifact;
    the user's OK on the dug earth's colour and the spoil (a looks call).
+   **As built (2026-12-05, `claude/spider-strike-prey`; waits for the user's OK):** `tools/spider_burrow_blocks.py`
+   writes 16 new models: `spider_dig_top_grass_1..4`, `spider_dig_top_1..4` (the ring's own rule, `ring_model`, with a
+   floor at 12, 8, 4 px and none at depth 4), `spider_dig_side_1..4` (the tunnel 8 px wide and the block's height, cut
+   in from its west side to 4, 8, 12, 16 px; the block state turns it), `spider_spoil_1..5` (each ball a clod 2 px across
+   and 1.5 high with a lump on it and two crumbs, on 5 fixed spots in the block); the old models and textures come out
+   byte for byte the same. **Changed from the plan (my picks):** only the dug face is fresh earth (the pit's floor, the
+   tunnel's end wall); the walls are the finished blocks' own (the grass block's side at the mouth, plain dirt below), so
+   nothing changes colour when a part is finished. The fresh earth and the balls use the warthogs' dug earth
+   (`antcolonies:block/spoil`), no new texture, each ball's patch of it chosen with no grey pebble in it (a pebble crumb
+   looked like a stone). The ball held in the jaws is one ball of the spoil model (drawn in steps 2 and 3). The block
+   states come with the blocks in step 4. The page is the dig's own, `tools/spider_dig_preview.py` writing
+   `references/spider_dig_look.html` (the artifact "The Spider Digs: the Look"), the approved burrow page left as it is:
+   16 stage buttons and Play, cut open, the spider for scale, five cameras; it draws every block from its model file
+   with Minecraft's own grass and dirt (faces culled as Minecraft culls them; a face beside a model drawn only where the
+   model leaves it open). The spoil on the page fills its 3 blocks in turn (5, 4, 4 at the end), each block turned its
+   own quarter (random in the game). Underground the dug face is in the burrow's shadow, as the burrow page's light
+   guesses.
 2. **The references and the key poses.** The videos above read frame by frame; key poses of the shallow bite, the deep
    bite, the haul up with the ball and the flick, on one page to the user (the step's only ask).
 3. **The clips (offline).** The staged burrow in the maker, every clip, the checks; the page playing the whole dig at

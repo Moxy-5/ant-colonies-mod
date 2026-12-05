@@ -244,11 +244,29 @@ def _face(texture, uv, cull=None, tint=False):
 
 def shaft_model(lower):
     """The mouth's model (lower False) or the shaft's (lower True: plain earth, open east into the chamber)."""
-    elements, overlays, silk = [], [], []
-    for box, sides in boxes(lower):
+    return ring_model(slot=lower, grass=not lower, silk=not lower)
+
+
+# --- the dig (docs/plans/spider-dig.md, step 1, 2026-12-05) ----------------------------------------------------------
+# The earth being dug, a quarter block a trip. Its walls are the finished blocks' own (the grass block's side on the
+# mouth's, plain earth below), so nothing changes colour when a part is finished; only the face it is digging (the pit's
+# floor, the chamber's end wall) is fresh: the warthog bank's dug earth (tools/warthog_burrow_blocks.py, 'spoil'), the
+# mod's one look of freshly turned soil, the same as the balls of soil it flicks out.
+FRESH = 'antcolonies:block/spoil'
+DIG_STEP = 4          # pixels dug a trip
+# The opening's pixels as boxes under it (rows with the same run merged): the pit's floor, from its stepped corners.
+FLOOR_BOXES = [(5, 4, 11, 5), (4, 5, 12, 11), (5, 11, 11, 12)]
+
+
+def ring_model(slot, grass, silk, floor=None):
+    """The ring of earth round the opening, a block tall: the mouth (grass, silk), the shaft (slot: open from its middle
+    out east into the chamber), or a dig's pit (no silk; floor: the pit's floor height in pixels, the opening's pixels
+    solid below it and their top the fresh face)."""
+    elements, overlays, linings = [], [], []
+    for box, sides in boxes(slot):
         x0, z0, x1, z1 = box
         faces = {'down': _face('#soil', [x0, z0, x1, z1], 'down')}
-        if not lower:
+        if grass:
             faces['up'] = _face('#top', [x0, z0, x1, z1], 'up', tint=True)
         for face, past in sides.items():
             if past is None:
@@ -257,28 +275,132 @@ def shaft_model(lower):
             inner = past == 'open'
             uv = _side_uv(face, a, b, inner)
             cull = None if inner else face
-            if lower:
+            if not grass:
                 faces[face] = _face('#soil', uv, cull)
                 continue
             faces[face] = _face('#side', uv, cull)
             f, t = _flat(face, box, LIFT)
             overlays.append({'from': f, 'to': t, 'shade': True, 'faces': {face: _face('#overlay', uv, cull, tint=True)}})
-            if inner:
+            if inner and silk:
                 f, t = _flat(face, box, SILK_LIFT)
-                silk.append({'from': f, 'to': t, 'faces': {face: _face('#wall', uv)}})
+                linings.append({'from': f, 'to': t, 'faces': {face: _face('#wall', uv)}})
         elements.append({'from': [x0, 0, z0], 'to': [x1, 16, z1], 'faces': faces})
-        if not lower:
+        if silk:
             y = 16 + SILK_LIFT
-            silk.append({'from': [x0, y, z0], 'to': [x1, y, z1], 'faces': {'up': _face('#rim', [x0, z0, x1, z1], 'up')}})
+            linings.append({'from': [x0, y, z0], 'to': [x1, y, z1], 'faces': {'up': _face('#rim', [x0, z0, x1, z1], 'up')}})
+    if floor:
+        for x0, z0, x1, z1 in FLOOR_BOXES:
+            elements.append({'from': [x0, 0, z0], 'to': [x1, floor, z1],
+                             'faces': {'up': _face('#fresh', [x0, z0, x1, z1]), 'down': _face('#soil', [x0, z0, x1, z1], 'down')}})
     model = {'parent': 'minecraft:block/block', 'ambientocclusion': True,
              'textures': {'soil': 'minecraft:block/dirt', 'particle': 'minecraft:block/dirt'}}
-    if not lower:
-        model['render_type'] = 'minecraft:translucent'
+    if grass:
+        if silk:
+            model['render_type'] = 'minecraft:translucent'
+        else:
+            model['render_type'] = 'minecraft:cutout'
         model['textures'].update({'top': 'minecraft:block/grass_block_top', 'side': 'minecraft:block/grass_block_side',
-                                  'overlay': 'minecraft:block/grass_block_side_overlay',
-                                  'rim': 'antcolonies:block/spider_silk_rim', 'wall': 'antcolonies:block/spider_silk_wall'})
-    model['elements'] = elements + overlays + silk
+                                  'overlay': 'minecraft:block/grass_block_side_overlay'})
+        if silk:
+            model['textures'].update({'rim': 'antcolonies:block/spider_silk_rim', 'wall': 'antcolonies:block/spider_silk_wall'})
+    if floor:
+        model['textures']['fresh'] = FRESH
+    model['elements'] = elements + overlays + linings
     return model
+
+
+def dig_top_model(grass, depth):
+    """A pit dug down from the block's top, depth trips (1 to 4) of DIG_STEP pixels: the grass block (the mouth to be) or
+    plain earth (the shaft before it opens into the chamber); at 4 it is dug through."""
+    return ring_model(slot=False, grass=grass, silk=False, floor=16 - DIG_STEP * depth if depth < 4 else None)
+
+
+def dig_side_model(depth):
+    """The chamber's block dug in from its west side (the shaft's way; the block state turns it), depth trips (1 to 4)
+    of DIG_STEP pixels: a slot the opening's 8 pixels across and the block's height, its end wall the fresh face (none
+    at 4: through). Plain earth; its floor and roof are the blocks under and over it."""
+    d, lo, hi = DIG_STEP * depth, OPEN, 16 - OPEN
+    full = [0, 0, 16, 16]
+
+    def el(x0, z0, x1, z1, faces):
+        return {'from': [x0, 0, z0], 'to': [x1, 16, z1], 'faces': faces}
+
+    def outer(face, a, b):
+        return _face('#soil', _side_uv(face, a, b, False), face)
+
+    elements = []
+    for z0, z1, inner in ((0, lo, 'south'), (hi, 16, 'north')):
+        # the strip beside the slot: its part along the slot (one inner wall into it) and, past the slot's end, the rest
+        faces = {'up': _face('#soil', [0, z0, d, z1], 'up'), 'down': _face('#soil', [0, z0, d, z1], 'down'),
+                 'west': outer('west', z0, z1), inner: _face('#soil', _side_uv(inner, 0, d, True))}
+        faces['north' if inner == 'south' else 'south'] = outer('north' if inner == 'south' else 'south', 0, d)
+        if d >= 16:
+            faces['east'] = outer('east', z0, z1)
+        elements.append(el(0, z0, d, z1, faces))
+        if d < 16:
+            rest = {'up': _face('#soil', [d, z0, 16, z1], 'up'), 'down': _face('#soil', [d, z0, 16, z1], 'down'),
+                    'east': outer('east', z0, z1)}
+            rest['north' if inner == 'south' else 'south'] = outer('north' if inner == 'south' else 'south', d, 16)
+            elements.append(el(d, z0, 16, z1, rest))
+    if d < 16:
+        elements.append(el(d, lo, 16, hi, {'up': _face('#soil', [d, lo, 16, hi], 'up'),
+                                            'down': _face('#soil', [d, lo, 16, hi], 'down'),
+                                            'east': outer('east', lo, hi),
+                                            'west': _face('#fresh', [lo, 0, hi, 16])}))
+    return {'parent': 'minecraft:block/block', 'ambientocclusion': True,
+            'textures': {'soil': 'minecraft:block/dirt', 'fresh': FRESH, 'particle': 'minecraft:block/dirt'},
+            'elements': elements}
+
+
+# The balls of soil it flicks out (spider_spoil, 1 to 5 a block): where each lies in the block (its middle, pixels; the
+# first in the middle, the rest spread round), each a clod of dug earth 2 pixels across with a lump on it and two crumbs
+# knocked off beside it. The block state turns each count a random quarter, so the fan's blocks do not repeat.
+BALL_SLOTS = [(8.0, 8.5), (12.0, 4.5), (4.0, 12.0), (12.5, 12.0), (4.0, 4.0)]
+BALL_PARTS = [((-1.0, 0.0, -1.0), (1.0, 1.5, 1.0), (2, 3)), ((-0.6, 1.5, -0.7), (0.6, 2.1, 0.5), (9, 1)),
+              ((1.5, 0.0, 0.5), (2.3, 0.6, 1.3), (5, 11)), ((-2.4, 0.0, -1.4), (-1.6, 0.5, -0.6), (12, 8))]
+
+
+def _earth_patch(u, v, a, b):
+    """The first patch of the dug earth from (u, v) on, a by b texels, with no pebble in it (a crumb 1 px across drawn
+    from a pebble would look like a stone, not soil): the warthogs' texture has a few grey pebbles."""
+    img = Image.open(TEX / 'spoil.png').convert('RGB')
+    grey = lambda x, y: (lambda r, g, bl: r - bl < 30)(*img.getpixel((x, y)))
+    for k in range(16 * 16):
+        pu, pv = (u + k) % 13, (v + k // 13) % 13
+        if not any(grey(x, y) for x in range(int(pu), math.ceil(pu + a)) for y in range(int(pv), math.ceil(pv + b))):
+            return pu, pv
+    return u, v
+
+
+def spoil_model(balls):
+    elements = []
+    for i in range(balls):
+        cx, cz = BALL_SLOTS[i]
+        for (ax, ay, az), (bx, by, bz), (u, v) in BALL_PARTS:
+            f = [round(cx + ax, 2), ay, round(cz + az, 2)]
+            t = [round(cx + bx, 2), by, round(cz + bz, 2)]
+            w, h, d = t[0] - f[0], t[1] - f[1], t[2] - f[2]
+            u, v = _earth_patch((u + 3 * i) % 13, (v + 5 * i) % 13, max(w, d), max(h, d))   # each ball its own patch
+            side = lambda a: [u, v, round(u + a, 2), round(v + h, 2)]
+            elements.append({'from': f, 'to': t, 'faces': {
+                'up': _face('#fresh', [u, v, round(u + w, 2), round(v + d, 2)]),
+                'north': _face('#fresh', side(w)), 'south': _face('#fresh', side(w)),
+                'west': _face('#fresh', side(d)), 'east': _face('#fresh', side(d))}})
+    return {'parent': 'minecraft:block/block', 'ambientocclusion': False,
+            'textures': {'fresh': FRESH, 'particle': FRESH}, 'elements': elements}
+
+
+def dig_models():
+    """Every model of the dig (the blocks spider_dig and spider_spoil; their block states come with the blocks, the
+    plan's step 4)."""
+    out = {}
+    for d in range(1, 5):
+        out[f'spider_dig_top_grass_{d}'] = dig_top_model(True, d)
+        out[f'spider_dig_top_{d}'] = dig_top_model(False, d)
+        out[f'spider_dig_side_{d}'] = dig_side_model(d)
+    for n in range(1, 6):
+        out[f'spider_spoil_{n}'] = spoil_model(n)
+    return out
 
 
 def silk_model(texture):
@@ -314,7 +436,7 @@ def block_states():
 def models():
     return {'spider_burrow_mouth': shaft_model(False), 'spider_burrow_shaft': shaft_model(True),
             'spider_silk_side': silk_model('spider_silk_side'), 'spider_silk_corner': silk_model('spider_silk_corner'),
-            'spider_burrow_guard': {'textures': {'particle': 'minecraft:block/dirt'}}}
+            'spider_burrow_guard': {'textures': {'particle': 'minecraft:block/dirt'}}, **dig_models()}
 
 
 TEXTURES = {'spider_silk_side': silk_side, 'spider_silk_corner': silk_corner, 'spider_silk_rim': silk_rim,

@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Spider Digs: the Look</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE a looks call on new blocks: does the dug earth and the spoil read right in Minecraft? answered by eye
+   IDEA the approved burrow page's patch of savanna, now at any stage of the dig, every block drawn from the game's own model file
+   PICTURE the live 3D patch with the hole at the chosen stage and the balls of soil fanned out beside it
+   COLOUR savanna grass and earth from the game's textures, the dug earth's dark red-brown, the spider's crimson as the accent
+   TYPE Archivo 800 titles + Archivo text
+   LAYOUT title, the stage full width, the stage picker and its caption, switches and cameras, then the pieces */
+:root{color-scheme:light dark;--bg:light-dark(#f4ead6,#17130e);--panel:light-dark(#fffaf0,#221c15);--ink:light-dark(#21180f,#efe5d3);--muted:light-dark(#6d5d47,#b4a58c);--line:light-dark(#dccbab,#3b3226);--accent:light-dark(#a3231a,#ef6b5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px}
+h1{margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);max-width:74ch}
+#wrap{position:relative;height:min(62vh,640px);min-height:340px;margin:8px max(4vw,16px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#cfdde3}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px max(4vw,16px)}
+.row>span{font-weight:600;min-width:5.5em}
+button{font:inherit;font-size:15px;min-height:44px;min-width:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.grp{display:flex;flex-direction:column;gap:2px}
+.grp>small{font-size:13px;color:var(--muted)}
+.grp>div{display:flex;gap:4px;flex-wrap:wrap}
+.grp button{padding:8px 10px}
+#cap{margin:4px max(4vw,16px) 8px;max-width:80ch}
+#cap b{font-size:19px;font-weight:800;display:block}
+#cap span{color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px 26px;padding:14px max(4vw,16px) 32px;max-width:1300px}
+.cards div{border-top:2px solid var(--line);padding-top:8px}
+.cards b{display:block;font-size:20px;font-weight:800}
+.cards p{margin:4px 0 0}
+.cards small{display:block;margin-top:6px;color:var(--muted);font-size:14px}
+code{font-size:14px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>
+  <h1>How the dig looks</h1>
+  <p>The spider's burrow at every stage of its dig, drawn from the very block models the game will use, with Minecraft's own grass and earth. Pick a stage, or play them in order. The dark red-brown is the dug earth: the face it is digging and the balls of soil it flicks out. Drag to turn, scroll or pinch to zoom.</p>
+</header>
+<div id="wrap"><canvas id="c" aria-label="A king baboon spider's burrow being dug in savanna grass"></canvas><div id="labels"></div></div>
+<div class="row" id="chips"><button id="play" type="button">Play the stages</button></div>
+<p id="cap"></p>
+<div class="row"><span>Show</span><button id="cut" type="button">Cut it open</button><button id="spider" type="button">The spider</button></div>
+<div class="row" id="cams"><span>Camera</span></div>
+<section class="cards">
+  <div><b>The dug face</b><p>Only the face it is digging is fresh: the pit's floor while the mouth goes down, and below, the chamber's end wall. It is the mod's one look of freshly turned soil, the warthogs' dug earth.</p><small>The walls are the finished blocks' own (the grass block's side at the mouth, plain earth below), so nothing changes colour when a part is finished. When a trip digs a block through, its floor is the block below's plain top until the next trip.</small></div>
+  <div><b>The balls of soil</b><p>Each trip leaves one ball 2 blocks out on the side away from the chamber, filling 3 blocks in turn (the middle, its left, its right), at most 5 a block: 5, 4 and 4 by the end. Each is a clod 2 pixels across with a lump on it and two crumbs knocked off it.</p><small>Each block of them turned a random quarter, so the three do not repeat. Nothing to bump into. They crumble a ball about every 2 game days.</small></div>
+  <div><b>The stages</b><p>13 trips a quarter block apart: the mouth 4, 8, 12 pixels deep and through, the shaft the same, its side opened into the chamber, the chamber 4, 8, 12 pixels in and then hollowed. Then the silk lining on the mouth and the threads round it: the burrow you approved.</p><small>The guard over the hole (invisible) goes up with the first trip, so nothing walks in.</small></div>
+  <div><b>Not on this page</b><p>The spider's digging moves and the ball held in its jaws (the same clod) come in steps 2 and 3.</p><small>The light is the burrow page's guess at the game's: below ground the dug face is in the burrow's shadow, as in the game (its colour is the pit's at the mouth). The chamber's rounded top corners, which the game draws, are left out here as on that page.</small></div>
+</section>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const settings = Viewer.settingsFromHash({cam: 'stand', cut: 0, spider: 1, stage: 3});
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.getElementById('wrap'), labels: document.getElementById('labels'), sky: '#cfdde3', fog: [14, 40], shadow: 5});
+st.renderer.localClippingEnabled = true;
+const GRASS = new THREE.Color('#bfb755');          // the savanna's grass colour
+const WHITE = new THREE.Color(1, 1, 1);
+const CLIP = [new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)];   // the cut: keep z >= 0 (the burrow's middle)
+
+const STAGES = [
+  ['The spot', 'flat grass, the mouth’s block and its 8 neighbours at one height; the tuft on it plucked'],
+  ['Trip 1: the mouth, 4 px deep', 'spider_dig [cut=top_grass, depth=1]; the guard goes up; ball 1'],
+  ['Trip 2: the mouth, 8 px deep', 'spider_dig [cut=top_grass, depth=2]; ball 2'],
+  ['Trip 3: the mouth, 12 px deep', 'spider_dig [cut=top_grass, depth=3]; ball 3'],
+  ['Trip 4: the mouth dug through', 'spider_dig [cut=top_grass, depth=4]; its floor the plain earth below; ball 4'],
+  ['Trip 5: the shaft, 4 px', 'spider_dig [cut=top, depth=1]; ball 5'],
+  ['Trip 6: the shaft, 8 px', 'spider_dig [cut=top, depth=2]; ball 6'],
+  ['Trip 7: the shaft, 12 px', 'spider_dig [cut=top, depth=3]; ball 7'],
+  ['Trip 8: the shaft dug through', 'spider_dig [cut=top, depth=4]; ball 8'],
+  ['Trip 9: the shaft opened sideways', 'spider_burrow_shaft [facing=east], the finished shaft; ball 9'],
+  ['Trip 10: the chamber, 4 px in', 'spider_dig [cut=side, facing=west, depth=1]; ball 10'],
+  ['Trip 11: the chamber, 8 px in', 'spider_dig [cut=side, facing=west, depth=2]; ball 11'],
+  ['Trip 12: the chamber, 12 px in', 'spider_dig [cut=side, facing=west, depth=3]; ball 12'],
+  ['Trip 13: the chamber hollowed', 'burrow_air, the warthogs’ shadow air; ball 13, the last'],
+  ['The lining', 'spider_burrow_mouth: the silk rim and lining'],
+  ['The threads', 'spider_silk on the 8 blocks round the mouth: the finished burrow'],
+];
+const GROUPS = [['Start', [0]], ['Mouth', [1, 2, 3, 4]], ['Shaft', [5, 6, 7, 8]], ['Side', [9]], ['Chamber', [10, 11, 12, 13]], ['Silk', [14, 15]]];
+
+const texCache = {};
+function tex(id) {
+  if (texCache[id]) return texCache[id];
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  const img = new Image();
+  img.onload = () => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0); t.needsUpdate = true; };
+  img.src = DATA.tex[id];
+  return texCache[id] = t;
+}
+const matCache = {};
+function mat(id, clip) {
+  const key = id + (clip ? '|c' : '');
+  if (matCache[key]) return matCache[key];
+  const silky = id.includes('silk'), over = id.endsWith('overlay');
+  return matCache[key] = new THREE.MeshLambertMaterial({map: tex(id), vertexColors: true, transparent: silky || over,
+    alphaTest: silky ? 0.03 : over ? 0.1 : 0, depthWrite: !silky, clippingPlanes: clip ? CLIP : null});
+}
+
+// --- Minecraft's way with a block model: faces as seen from outside, turned by the block state, culled by neighbours --
+const NORMAL = {north: [0, 0, -1], south: [0, 0, 1], west: [-1, 0, 0], east: [1, 0, 0], up: [0, 1, 0], down: [0, -1, 0]};
+const SHADE = {up: 1, down: 0.5, north: 0.8, south: 0.8, west: 0.6, east: 0.6};
+const RING = ['north', 'east', 'south', 'west'];
+const turnDir = (f, n) => RING.includes(f) ? RING[(RING.indexOf(f) + n) % 4] : f;
+const turnPt = (p, n) => { let [x, y, z] = p; for (let i = 0; i < n; i++) [x, z] = [16 - z, x]; return [x, y, z]; };
+function corners(face, [x0, y0, z0], [x1, y1, z1]) {      // top left, top right, bottom right, bottom left
+  switch (face) {
+    case 'north': return [[x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0]];
+    case 'south': return [[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]];
+    case 'west': return [[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0]];
+    case 'east': return [[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1]];
+    case 'up': return [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
+    default: return [[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]];
+  }
+}
+
+function autoUV(face, [x0, y0, z0], [x1, y1, z1]) {   // Minecraft's own uv for a face with none given
+  switch (face) {
+    case 'up': return [x0, z0, x1, z1];
+    case 'down': return [x0, 16 - z1, x1, 16 - z0];
+    case 'north': return [16 - x1, 16 - y1, 16 - x0, 16 - y0];
+    case 'south': return [x0, 16 - y1, x1, 16 - y0];
+    case 'west': return [z0, 16 - y1, z1, 16 - y0];
+    default: return [16 - z1, 16 - y1, 16 - z0, 16 - y0];
+  }
+}
+
+function strips(face, from, to) {    // a face cut into 1-px squares, each as [from, to]
+  const axes = face === 'up' || face === 'down' ? [0, 2] : face === 'north' || face === 'south' ? [0, 1] : [2, 1];
+  const out = [], [a, b] = axes;
+  for (let p = from[a]; p < to[a]; p++) for (let q = from[b]; q < to[b]; q++) {
+    const f = from.slice(), t = to.slice();
+    f[a] = p; t[a] = Math.min(p + 1, to[a]); f[b] = q; t[b] = Math.min(q + 1, to[b]);
+    out.push([f, t]);
+  }
+  return out;
+}
+
+function covers(n, face, f, t) {     // does the model block n, beside a face, have a solid part flush on it at f..t?
+  const m = DATA.models[n.model], turns = n.turn || 0, axis = {west: 0, east: 0, down: 1, up: 1, north: 2, south: 2}[face];
+  const plane = {west: 16, east: 0, down: 16, up: 0, north: 16, south: 0}[face];     // the shared side, in n's own place
+  return m.elements.some(el => {
+    const a = turnPt(el.from, turns), b = turnPt(el.to, turns), lo = a.map((v, x) => Math.min(v, b[x])), hi = a.map((v, x) => Math.max(v, b[x]));
+    if (hi[axis] - lo[axis] < 0.5 || (plane === 0 ? lo[axis] > 0.01 : hi[axis] < 15.99)) return false;
+    return [0, 1, 2].every(x => x === axis || (lo[x] <= f[x] + 0.01 && hi[x] >= t[x] - 0.01));
+  });
+}
+
+// --- the burrow at a stage: what each cell holds (x east, z south, the ground's top at 0, the hole at 0, 0) ----------
+let S = 0;
+const balls = () => Math.min(S, 13);
+function spoilAt(k) {               // balls on the block 2 west of the hole at z k: filled middle, left, right in turn
+  const n = balls(), order = [0, -1, 1], idx = order.indexOf(k);
+  return idx < 0 ? 0 : Math.min(5, Math.floor(n / 3) + (n % 3 > idx ? 1 : 0));
+}
+const SPOIL_TURN = {'-1': 1, '0': 0, '1': 3};    // each block of balls a quarter turn of its own (the game's are random)
+function silkFacing(dx, dz) {       // SpiderBurrowRing.silkFacing: the mouth's way from the block
+  const from = (x, z) => x > 0 ? 'east' : x < 0 ? 'west' : z > 0 ? 'south' : 'north';
+  if (dx && dz) { const a = from(-dx, 0), b = from(0, -dz); return RING[(RING.indexOf(a) + 3) % 4] === b ? a : b; }
+  return from(-dx, -dz);
+}
+function cellAt(i, j, k) {
+  if (Math.abs(i) > 4 || Math.abs(k) > 4 || j < -4 || j > 0) return null;
+  if (settings.cut && k < 0) return null;
+  if (j === 0) {
+    if (S >= 15 && Math.abs(i) <= 1 && Math.abs(k) <= 1 && (i || k)) {
+      const f = silkFacing(i, k);
+      return {model: i && k ? 'spider_silk_corner' : 'spider_silk_side', turn: DATA.silkTurn[f] / 90};
+    }
+    if (i === -2 && Math.abs(k) <= 1 && spoilAt(k)) return {model: 'spider_spoil_' + spoilAt(k), turn: SPOIL_TURN[k]};
+    return null;
+  }
+  if (i === 0 && k === 0 && j === -1) return S === 0 ? {cube: 'grass'} : S < 14 ? {model: 'spider_dig_top_grass_' + Math.min(S, 4)} : {model: 'spider_burrow_mouth'};
+  if (i === 0 && k === 0 && j === -2) return S < 5 ? {cube: 'dirt'} : S < 9 ? {model: 'spider_dig_top_' + (S - 4)} : {model: 'spider_burrow_shaft'};
+  if (i === 1 && k === 0 && j === -2) return S < 10 ? {cube: 'dirt'} : S < 13 ? {model: 'spider_dig_side_' + (S - 9)} : {air: true};
+  return {cube: j === -1 ? 'grass' : 'dirt'};
+}
+const opaque = (i, j, k) => { const c = cellAt(i, j, k); return !!(c && c.cube); };
+function lightOf(i, j, k) {         // a share of full light, as the game's shadow air and the burrow's blocks give it
+  if (j >= 0) return 1;
+  if (i === 0 && k === 0 && j === -1) return S >= 14 ? 0.62 : [1, 0.9, 0.8, 0.7, 0.62][Math.min(S, 4)];
+  if (i === 0 && k === 0 && j === -2) return 0.38;
+  if (i === 1 && k === 0 && j === -2) return 0.22;
+  return 1;
+}
+
+let land = null;
+function build() {
+  const buckets = {};
+  const quad = (id, clip, pts, uv, normal, color) => {
+    const key = id + (clip ? '|c' : '');
+    const b = buckets[key] || (buckets[key] = {id, clip, p: [], u: [], n: [], c: []});
+    [0, 3, 2, 0, 2, 1].forEach(q => {          // TL, BL, BR / TL, BR, TR: counter-clockwise seen from outside
+      b.p.push(...pts[q]); b.u.push(uv[q][0] / 16, 1 - uv[q][1] / 16); b.n.push(...normal); b.c.push(color.r, color.g, color.b);
+    });
+  };
+  const box = ([u0, v0, u1, v1]) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+  const grassSide = (pts, uv, face, d, shade, tint) => {
+    quad('minecraft:block/grass_block_side', false, pts, uv, d, shade);
+    quad('minecraft:block/grass_block_side_overlay', false, pts.map(p => [p[0] + d[0] * 0.001, p[1], p[2] + d[2] * 0.001]), uv, d, tint);
+  };
+  const world = (i, j, k, p) => [i - 0.5 + p[0] / 16, j + p[1] / 16, k - 0.5 + p[2] / 16];
+  const shaded = (face, light, tint) => (tint ? GRASS.clone() : WHITE.clone()).multiplyScalar(SHADE[face] * light);
+  for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) for (let j = -4; j <= 0; j++) {
+    const c = cellAt(i, j, k);
+    if (!c || c.air) continue;
+    if (c.cube) {
+      const z0 = settings.cut && k === 0 && j < 0 ? 8 : 0, from = [0, 0, z0], to = [16, 16, 16];   // the cut halves its row
+      for (const face of Object.keys(NORMAL)) {
+        const d = NORMAL[face], ni = i + d[0], nj = j + d[1], nk = k + d[2];
+        if (opaque(ni, nj, nk) || (face === 'down' && j === -4)) continue;
+        const L = lightOf(ni, nj, nk);
+        // facing a model block: drawn only where the model leaves it open (as Minecraft hides a covered face), in
+        // 1-px squares; drawn whole it showed through the hairline gaps along the model's edge as a dark seam
+        const n = cellAt(ni, nj, nk), parts = n && n.model ? strips(face, from, to).filter(([f, t]) => !covers(n, face, f, t)) : [[from, to]];
+        for (const [f, t] of parts) {
+          const pts = corners(face, f, t).map(p => world(i, j, k, p)), uv = box(autoUV(face, f, t));
+          if (face === 'up') quad(c.cube === 'grass' ? 'minecraft:block/grass_block_top' : 'minecraft:block/dirt', false, pts, uv, d, shaded(face, L, c.cube === 'grass'));
+          else if (face === 'down' || c.cube === 'dirt') quad('minecraft:block/dirt', false, pts, uv, d, shaded(face, L, false));
+          else grassSide(pts, uv, face, d, shaded(face, L, false), shaded(face, L, true));
+        }
+      }
+      continue;
+    }
+    const m = DATA.models[c.model], turns = c.turn || 0, clip = !!settings.cut && k === 0 && j < 0;
+    const texOf = ref => { let t = ref; while (t && t.startsWith('#')) t = m.textures[t.slice(1)]; return t; };
+    for (const el of m.elements) {
+      for (const [face, fc] of Object.entries(el.faces)) {
+        const wf = turnDir(face, turns), d = NORMAL[wf];
+        if (fc.cullface) { const cd = NORMAL[turnDir(fc.cullface, turns)]; if (opaque(i + cd[0], j + cd[1], k + cd[2])) continue; }
+        const local = corners(face, el.from, el.to).map(p => turnPt(p, turns));
+        const p0 = local[0], edge = {up: p0[1] >= 15.9, down: p0[1] <= 0.1, east: p0[0] >= 15.9, west: p0[0] <= 0.1, south: p0[2] >= 15.9, north: p0[2] <= 0.1}[wf];
+        const L = edge ? lightOf(i + d[0], j + d[1], k + d[2]) : lightOf(i, j, k);
+        quad(texOf(fc.texture), clip, local.map(p => world(i, j, k, p)), box(fc.uv), d, shaded(wf, L, fc.tintindex === 0));
+      }
+      if (clip) {                    // the cut's face through this element: plain earth, at the burrow's middle
+        const a = turnPt(el.from, turns), b = turnPt(el.to, turns);
+        const [x0, x1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])], [y0, y1] = [el.from[1], el.to[1]], [z0, z1] = [Math.min(a[2], b[2]), Math.max(a[2], b[2])];
+        if (z0 < 8 && z1 > 8 && x1 - x0 > 0.01 && y1 - y0 > 0.01) {     // the grass block's side in the top layer
+          const e = 0.06;   // a hair wider, so no hairline gap opens where it meets the clipped walls
+          const pts = corners('north', [x0 - e, y0 - e, 8], [x1 + e, y1 + e, 8]).map(p => world(i, j, k, p));
+          const uv = box(autoUV('north', [x0, y0, 0], [x1, y1, 16])), shade = shaded('north', 1, false);
+          if (j === -1) grassSide(pts, uv, 'north', NORMAL.north, shade, shaded('north', 1, true));
+          else quad('minecraft:block/dirt', false, pts, uv, NORMAL.north, shade);
+        }
+      }
+    }
+  }
+  const group = new THREE.Group();
+  for (const b of Object.values(buckets)) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
+    const mesh = new THREE.Mesh(g, mat(b.id, b.clip));
+    const thin = b.id.includes('silk') || b.id.endsWith('overlay');
+    mesh.receiveShadow = !thin;
+    mesh.castShadow = b.id.endsWith('/spoil');
+    if (b.id.includes('silk')) mesh.renderOrder = 2;
+    group.add(mesh);
+  }
+  return group;
+}
+function rebuild() {
+  if (land) st.scene.remove(land);
+  land = build();
+  st.scene.add(land);
+}
+
+// the spider for scale: on the ground west of the hole, facing the balls of soil, as it stands to flick one
+const spider = Viewer.buildModel(DATA.spider.look, st.scene, {doubleSide: true, centre: [0, 0]});
+spider.scale.setScalar(DATA.spider.scale);
+const clips = Viewer.readClips(DATA.spider.clips);
+spider.position.set(-0.9, 0, 0.05);
+spider.rotation.y = Math.PI / 2;
+spider.traverse(o => { if (o.isMesh) o.castShadow = true; });
+
+const CAMS = {
+  stand: {label: 'Where you stand', pos: [-0.9, 1.62, 2.5], at: [-0.7, -0.15, 0.0]},
+  mouth: {label: 'Close on the mouth', pos: [0.55, 0.7, 0.6], at: [0.0, -0.3, 0.0]},
+  top: {label: 'From above', pos: [-0.8, 3.2, 0.02], at: [-0.8, 0.0, 0.0]},
+  spoil: {label: 'The balls of soil', pos: [-1.15, 0.5, 1.05], at: [-2.0, 0.02, 0.05]},
+  section: {label: 'Cut open, from the side', pos: [0.4, -0.6, -3.4], at: [0.4, -1.0, 0.0], cut: 1},
+};
+const camRow = document.getElementById('cams');
+function camera() {
+  const c = CAMS[settings.cam] || CAMS.stand;
+  const wrap = document.getElementById('wrap'), f = Math.max(1, Math.pow(1.6 * wrap.clientHeight / wrap.clientWidth, 0.75));   // narrow screens: back off to keep the scene in frame
+  st.setView(st.camera, [c.pos.map((p, x) => c.at[x] + (p - c.at[x]) * f), c.at]);
+  [...camRow.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.k === settings.cam));
+}
+Object.entries(CAMS).forEach(([k, c]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = c.label; b.dataset.k = k;
+  b.onclick = () => { settings.cam = k; if (c.cut && !settings.cut) { settings.cut = 1; rebuild(); marks(); } camera(); };
+  camRow.appendChild(b);
+});
+const cutB = document.getElementById('cut'), spB = document.getElementById('spider');
+function marks() { cutB.classList.toggle('on', !!settings.cut); spB.classList.toggle('on', !!settings.spider); spider.visible = !!settings.spider; }
+cutB.onclick = () => { settings.cut = settings.cut ? 0 : 1; rebuild(); marks(); };
+spB.onclick = () => { settings.spider = settings.spider ? 0 : 1; marks(); };
+
+const chips = document.getElementById('chips');
+for (const [name, list] of GROUPS) {
+  const g = document.createElement('div'); g.className = 'grp';
+  const label = document.createElement('small'); label.textContent = name; g.appendChild(label);
+  const row = document.createElement('div');
+  for (const s of list) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.s = s; b.textContent = s === 0 ? 'Spot' : s === 14 ? 'Lining' : s === 15 ? 'Threads' : String(s);
+    b.onclick = () => { stop(); stage(s); };
+    row.appendChild(b);
+  }
+  g.appendChild(row); chips.appendChild(g);
+}
+const cap = document.getElementById('cap'), playB = document.getElementById('play');
+function stage(s) {
+  S = Math.max(0, Math.min(15, s));
+  rebuild();
+  cap.innerHTML = '';
+  const t = document.createElement('b'); t.textContent = STAGES[S][0];
+  const d = document.createElement('span'); d.textContent = STAGES[S][1];
+  cap.append(t, d);
+  chips.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', +b.dataset.s === S));
+}
+let timer = 0;
+function stop() { clearInterval(timer); timer = 0; playB.textContent = 'Play the stages'; }
+playB.onclick = () => {
+  if (timer) { stop(); return; }
+  if (S >= 15) stage(0);
+  playB.textContent = 'Pause';
+  timer = setInterval(() => { if (S >= 15) stop(); else stage(S + 1); }, 1100);
+};
+
+let clock = 0;
+st.onFrame.push(dt => { clock += dt; Viewer.pose(spider, clips.idle, clock % 3); });
+if ((CAMS[settings.cam] || {}).cut) settings.cut = 1;
+stage(settings.stage | 0); marks(); camera(); st.start();
+window.viewerState = {ready: true};
+}
+</script>
+</body>
+</html>
