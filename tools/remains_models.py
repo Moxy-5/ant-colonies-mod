@@ -26,7 +26,7 @@ import random
 
 import catfish_models as cm
 import tilapia_models as tm
-from model_parts import cube, faces, mix, shade, png, paint_faces, geo, animations, write_assets
+from model_parts import cube, rot_cube, faces, mix, shade, png, paint_faces, geo, animations, write_assets, face_clashes
 
 STAGES = ['Fresh', 'Half-eaten', 'Picked over', 'Bones']
 
@@ -412,6 +412,101 @@ def cow_remains(stage):
     return paint(bones, colour, 1.0)
 
 
+# --- the bolus (the king baboon spider's hunt, step C3, 2026-12-04) ------------------------------------------------------
+# What a tarantula leaves of its meal: it chews its prey to a pulp, drinks it, and pushes out a ball of the hard bits
+# (armour, legs, feelers) wrapped in a little silk. Built in the cricket's model px (the game draws it at the cricket's
+# size), standing, its middle over its feet: about a third of the cricket's body long (my pick: a real bolus is about a
+# centimetre from a 5 cm cricket; any smaller and it is lost in the grass). Four looks as every remains kind: fresh and wet,
+# crumbled, broken in two, and the dry husk bits a cricket leaves.
+BOLUS_WET = (58, 42, 30)
+BOLUS_DARK = (38, 27, 19)
+BOLUS_SHINE = (98, 76, 54)
+BOLUS_DRY = (104, 92, 74)
+HUSK = (128, 110, 78)               # the cricket's own armour (its texture's tans)
+HUSK_LIGHT = (150, 132, 92)
+SPINE = (200, 188, 150)
+SILK = (226, 222, 210)
+
+
+def bolus_parts(stage):
+    """The bolus's boxes at a stage (1 fresh to 4 husk bits)."""
+    rnd = random.Random(40 + stage)
+    out = []
+
+    def crumbs(n, reach, size):
+        for _ in range(n):
+            a = rnd.uniform(0.0, 2.0 * math.pi)
+            r = rnd.uniform(reach * 0.6, reach)
+            x, z = r * math.cos(a), r * math.sin(a)
+            s = size * rnd.uniform(0.7, 1.2)
+            out.append(rot_cube((x - s / 2, 0.0, z - s / 2), (x + s / 2, s * 0.8, z + s / 2), 'crumb',
+                                rotation=[0, rnd.uniform(0, 90), 0]))
+
+    if stage == 1:          # fresh: a lumpy wet ball, a hind leg's shin and a feeler sticking out, silk over it
+        out += [cube((-5.0, 0.0, -4.0), (5.0, 6.0, 4.0), 'ball'),
+                cube((-6.0, 1.0, -3.0), (6.0, 5.0, 3.0), 'ball'),
+                cube((-4.0, 0.5, -5.0), (4.0, 5.5, 5.0), 'ball'),
+                cube((-3.5, 6.0, -2.5), (3.5, 7.0, 2.5), 'ball'),
+                rot_cube((4.5, 2.5, -0.6), (10.5, 3.7, 0.6), 'husk', rotation=[0, 28, 18], pivot=[4.5, 3.1, 0]),
+                rot_cube((9.6, 2.0, -1.5), (10.3, 3.4, -0.8), 'spine', rotation=[0, 28, 18], pivot=[4.5, 3.1, 0]),
+                rot_cube((-12.0, 4.2, 1.6), (-5.5, 4.6, 2.0), 'husk', rotation=[0, -20, -12], pivot=[-5.5, 4.4, 1.8]),
+                rot_cube((-2.0, 1.5, -5.4), (1.5, 3.8, -4.7), 'plate', rotation=[0, 0, 12]),
+                rot_cube((-6.2, 6.05, -0.15), (6.2, 6.35, 0.15), 'silk', rotation=[0, 32, 0], pivot=[0, 6.2, 0]),
+                rot_cube((-5.6, 5.55, -0.15), (5.6, 5.85, 0.15), 'silk', rotation=[0, -48, 0], pivot=[0, 5.7, 0]),
+                rot_cube((-0.15, 6.9, -2.6), (0.15, 7.2, 2.6), 'silk', rotation=[0, 70, 0], pivot=[0, 7.05, 0])]
+    elif stage == 2:        # bitten into: smaller, crumbs round it, the shin still in it
+        out += [cube((-4.0, 0.0, -3.5), (3.0, 4.5, 3.0), 'ball'),
+                cube((-5.0, 0.5, -2.5), (4.0, 3.5, 2.0), 'ball'),
+                cube((-2.5, 4.5, -2.0), (2.0, 5.3, 1.5), 'ball'),
+                rot_cube((3.5, 1.8, -0.6), (9.5, 3.0, 0.6), 'husk', rotation=[0, 28, 10], pivot=[3.5, 2.4, 0]),
+                rot_cube((8.6, 1.3, -1.5), (9.3, 2.7, -0.8), 'spine', rotation=[0, 28, 10], pivot=[3.5, 2.4, 0]),
+                rot_cube((-1.5, 1.0, -4.1), (1.8, 3.0, -3.4), 'plate', rotation=[0, 0, 12]),
+                rot_cube((-5.2, 3.9, -0.15), (4.2, 4.2, 0.15), 'silk', rotation=[0, 32, 0], pivot=[0, 4.0, 0])]
+        crumbs(5, 8.0, 1.4)
+    elif stage == 3:        # picked over: broken in two lumps, the shin lying loose
+        out += [cube((-4.0, 0.0, -2.5), (0.5, 3.0, 2.0), 'ball'),
+                cube((1.5, 0.0, -0.5), (4.5, 2.0, 2.5), 'ball'),
+                rot_cube((-1.0, 0.0, 3.5), (5.0, 1.0, 4.5), 'husk', rotation=[0, -18, 0], pivot=[2.0, 0.5, 4.0]),
+                rot_cube((4.2, 0.0, 2.2), (4.9, 1.4, 2.9), 'spine', rotation=[0, -18, 0], pivot=[2.0, 0.5, 4.0]),
+                rot_cube((-3.0, 0.0, -5.5), (0.0, 0.5, -3.5), 'plate', rotation=[0, 25, 0])]
+        crumbs(6, 7.0, 1.2)
+    else:                   # the dry husk bits: the shin, two armour plates and a feeler, nothing soft left
+        out += [rot_cube((-3.0, 0.0, -0.5), (3.0, 1.0, 0.5), 'husk', rotation=[0, 40, 0], pivot=[0, 0.5, 0]),
+                rot_cube((2.0, 0.0, -1.6), (2.7, 1.3, -0.9), 'spine', rotation=[0, 40, 0], pivot=[0, 0.5, 0]),
+                rot_cube((-5.0, 0.0, 2.0), (-2.0, 0.5, 4.0), 'plate', rotation=[0, -15, 0]),
+                rot_cube((2.5, 0.0, 1.5), (4.5, 0.5, 3.0), 'plate', rotation=[0, 30, 0]),
+                rot_cube((-6.5, 0.0, -5.0), (-1.0, 0.35, -4.65), 'husk', rotation=[0, 15, 0], pivot=[-1.0, 0.2, -4.8])]
+        crumbs(3, 6.0, 0.9)
+    return out
+
+
+def bolus_remains(stage):
+    """The bolus at a stage: (bones, rows, width, height)."""
+    bones = [{'name': 'bolus', 'pivot': [0, 0, 0], 'cubes': bolus_parts(stage)}]
+    dry = (0.0, 0.0, 0.4, 0.75)[stage - 1]          # how far the pulp has dried
+
+    def colour(c, face, x, y, z, edge, rnd):
+        part = c['_part']
+        if part == 'silk':
+            return shade(SILK, rnd.uniform(0.9, 1.03)) if stage < 3 else shade(mix(SILK, BOLUS_DRY, 0.4), 0.95)
+        if part == 'spine':
+            return shade(SPINE, rnd.uniform(0.92, 1.04))
+        if part in ('husk', 'plate'):
+            col = HUSK_LIGHT if math.sin(x * 1.7 + z * 2.3 + y) > 0.5 else HUSK
+            if stage >= 4:
+                col = mix(col, (170, 160, 140), 0.3)        # bleached
+            return shade(col, rnd.uniform(0.9, 1.05))
+        # the pulp: wet dark brown, bits of the cricket's armour chewed into it, a wet shine on top while fresh
+        k = math.sin(x * 2.3 + z * 1.1 + y * 1.9) + 0.7 * math.sin(z * 3.7 - x * 1.3 + y * 0.6)
+        col = HUSK if k > 1.15 else BOLUS_DARK if k < -0.9 else BOLUS_WET
+        if face == 'up' and stage == 1 and math.sin(x * 1.1 - z * 0.9) > 0.6:
+            col = BOLUS_SHINE
+        col = mix(col, BOLUS_DRY, dry)
+        return shade(col, rnd.uniform(0.9, 1.06))
+
+    return paint(bones, colour, 1.0)
+
+
 def whole_length_bones(kind):
     """The bones of the whole (untorn) fish, to size a torn one by."""
     return fish_remains(kind.replace('_croc', '').replace('_half', ''), 1)[0]
@@ -469,6 +564,17 @@ def write_game():
     # faces=False: its old faces until its in-game film is compared with its approved version (BUGS 245; step C,
     # 2026-11-20, proved the monitor, crocodile and fly first)
     write_assets(files, faces=False)
+    # the spider's bolus (2026-12-04): a new model, drawn with its own faces from the start
+    bolus = {}
+    for stage in (1, 2, 3, 4):
+        bones, rows, w, h = bolus_remains(stage)
+        clashes = face_clashes(bones)
+        if clashes:
+            raise SystemExit(f'the bolus at stage {stage}: faces in one plane {clashes}')
+        name = f'remains_bolus_{stage}'
+        bolus[f'textures/entity/{name}.png'] = png(rows)
+        bolus[f'geo/entity/{name}.geo.json'] = geo(name, bones, w, h, (1, 0.5, [0, 0.25, 0]))
+    write_assets(bolus)
 
 
 if __name__ == '__main__':

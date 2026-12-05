@@ -47,6 +47,11 @@ import net.minecraft.world.phys.Vec3;
  * <p>
  * The displays carry a tag; any found when land loads (a stop in the middle of a fall) are thrown away, and the tree,
  * still marked toppling, is placed fallen at once.
+ * <p>
+ * A new acacia's limb block (the acacias remake's step 6: the stubs of its boughs on the shed snag, small cubes kept in
+ * the block) is drawn as the boxes its cubes join into ({@code AcaciaLimbBlockEntity.shapeOf}, as its collision), each
+ * a display of its bark's trunk block scaled to the box: the stubs' shape exactly, their bark pattern finer (a block's
+ * whole picture on each box) for the 3 seconds of the fall.
  */
 public final class TreeFall {
     /** The creak before it goes, and the swing over (ticks; my picks: 2 seconds, 3 seconds). */
@@ -73,12 +78,21 @@ public final class TreeFall {
     private final Vector3f axis;
     /** The blocks that swing over (from the foot), and the outer ones of them (drawn, and sweeping what is in the way). */
     private final LongOpenHashSet moving = new LongOpenHashSet();
+    /** The swinging blocks that are whole blocks (a new acacia's limb block is not: what is behind it shows). */
+    private final LongOpenHashSet movingWhole = new LongOpenHashSet();
     private final List<BlockPos> outer = new ArrayList<>();
     private final List<BlockState> outerStates = new ArrayList<>();
+    /** What the displays draw: a block (at its corner, from the foot) and the box of it each display fills (in blocks). */
+    private final List<Piece> pieces = new ArrayList<>();
+
+    private record Piece(BlockPos rel, BlockState state, Vector3f min, Vector3f size) {
+    }
     /** Every block of the standing tree (from the foot): never smashed by its own fall. */
     private final LongOpenHashSet own = new LongOpenHashSet();
     private final LongOpenHashSet looked = new LongOpenHashSet();
     private final List<Display.BlockDisplay> displays = new ArrayList<>();
+    /** The piece each display draws. */
+    private final List<Piece> shown = new ArrayList<>();
     private final Set<UUID> hit = new HashSet<>();
     private final double reach;
     private final double fallAz;
@@ -114,6 +128,9 @@ public final class TreeFall {
             own.add(k);
             if (from.ys()[i] >= 2 && !lying.contains(k)) {
                 moving.add(k);
+                if (!(from.states()[i].getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock)) {
+                    movingWhole.add(k);
+                }
                 lowest = Math.min(lowest, from.ys()[i]);
             }
         }
@@ -134,9 +151,11 @@ public final class TreeFall {
                 continue;
             }
             far = Math.max(far, centre(x, y, z).length());
-            if (outer.size() < MAX_DISPLAYS && !inside(x, y, z)) {
-                outer.add(new BlockPos(x, y, z));
+            if (pieces.size() < MAX_DISPLAYS && !inside(x, y, z)) {
+                BlockPos rel = new BlockPos(x, y, z);
+                outer.add(rel);
                 outerStates.add(from.states()[i]);
+                addPieces(rel, from.states()[i], from.cubesAt(i));
             }
         }
         reach = far + 1;
@@ -155,11 +174,34 @@ public final class TreeFall {
         end = Mth.clamp(Math.PI / 2 + Math.atan((pivot.y - land) / Math.max(4, reach)), Math.PI / 4, Math.PI * 0.9);
     }
 
-    /** Whether a block is shut in on every side by other swinging blocks (never seen, not drawn). */
+    /** Whether a block is shut in on every side by other swinging whole blocks (never seen, not drawn). */
     private boolean inside(int x, int y, int z) {
-        return moving.contains(BlockPos.asLong(x + 1, y, z)) && moving.contains(BlockPos.asLong(x - 1, y, z))
-                && moving.contains(BlockPos.asLong(x, y + 1, z)) && moving.contains(BlockPos.asLong(x, y - 1, z))
-                && moving.contains(BlockPos.asLong(x, y, z + 1)) && moving.contains(BlockPos.asLong(x, y, z - 1));
+        return movingWhole.contains(BlockPos.asLong(x + 1, y, z)) && movingWhole.contains(BlockPos.asLong(x - 1, y, z))
+                && movingWhole.contains(BlockPos.asLong(x, y + 1, z)) && movingWhole.contains(BlockPos.asLong(x, y - 1, z))
+                && movingWhole.contains(BlockPos.asLong(x, y, z + 1)) && movingWhole.contains(BlockPos.asLong(x, y, z - 1));
+    }
+
+    /** The displays that draw one swinging block: the block itself, or a new acacia's limb block as its boxes of cubes. */
+    private void addPieces(BlockPos rel, BlockState state, com.antcolonies.savanna.tree.acacia.LimbCubes cubes) {
+        if (cubes == null || !(state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock)) {
+            pieces.add(new Piece(rel, state, new Vector3f(), new Vector3f(1, 1, 1)));
+            return;
+        }
+        for (AABB box : com.antcolonies.savanna.block.AcaciaLimbBlockEntity.shapeOf(cubes.all()).toAabbs()) {
+            if (pieces.size() >= MAX_DISPLAYS) {
+                return;
+            }
+            int tile = cubes.tileAt(com.antcolonies.savanna.tree.acacia.LimbCubes.bit((int) Math.round(box.minX * 4),
+                    (int) Math.round(box.minY * 4), (int) Math.round(box.minZ * 4)));
+            pieces.add(new Piece(rel, com.antcolonies.savanna.tree.acacia.AcaciaPlacer.barkBlock(state, tile),
+                    new Vector3f((float) box.minX, (float) box.minY, (float) box.minZ),
+                    new Vector3f((float) box.getXsize(), (float) box.getYsize(), (float) box.getZsize())));
+        }
+    }
+
+    /** How many displays draw the fall (for the tests). */
+    public int displays() {
+        return pieces.size();
     }
 
     /** A block's middle from the hinge, while it stands. */
@@ -216,19 +258,20 @@ public final class TreeFall {
     /** It goes: the standing wood is taken away and drawn by displays from here on. */
     private void letGo() {
         level.playSound(null, pivot.x, pivot.y + 1, pivot.z, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.BLOCKS, 4f, 0.5f);
-        for (int i = 0; i < outer.size(); i++) {
-            BlockPos rel = outer.get(i);
+        for (Piece piece : pieces) {
+            BlockPos rel = piece.rel();
             Display.BlockDisplay d = EntityType.BLOCK_DISPLAY.create(level);
             if (d == null) {
                 continue;
             }
             d.setPos(foot.getX() + rel.getX(), foot.getY() + rel.getY(), foot.getZ() + rel.getZ());
-            d.setBlockState(outerStates.get(i));
+            d.setBlockState(piece.state());
             d.setTransformationInterpolationDuration(KEY);
             d.setViewRange(3f);
             d.addTag(TAG);
             level.addFreshEntity(d);
             displays.add(d);
+            shown.add(piece);
         }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < from.size(); i++) {
@@ -247,11 +290,14 @@ public final class TreeFall {
     /** Every display glides to where its block is when the tree has swung over so far. */
     private void pose(double a) {
         Quaternionf q = new Quaternionf().rotationAxis((float) a, axis);
-        for (Display.BlockDisplay d : displays) {
-            // The display stands at its block's corner; turned round the hinge, the corner goes to pivot + q (corner - pivot).
+        for (int i = 0; i < displays.size(); i++) {
+            Display.BlockDisplay d = displays.get(i);
+            Piece piece = shown.get(i);
+            // The display stands at its block's corner; turned round the hinge, the corner goes to pivot + q (corner - pivot),
+            // and the box inside the block (from min, so big) turns with it: its corner at moved + q min, scaled to the box.
             Vector3f o = new Vector3f((float) (d.getX() - pivot.x), (float) (d.getY() - pivot.y), (float) (d.getZ() - pivot.z));
-            Vector3f moved = q.transform(new Vector3f(o)).sub(o);
-            d.setTransformation(new Transformation(moved, new Quaternionf(q), null, null));
+            Vector3f moved = q.transform(new Vector3f(o)).sub(o).add(q.transform(new Vector3f(piece.min())));
+            d.setTransformation(new Transformation(moved, new Quaternionf(q), new Vector3f(piece.size()), null));
             d.setTransformationInterpolationDelay(0);
         }
     }
@@ -313,6 +359,7 @@ public final class TreeFall {
         }
         displays.clear();
         forest.landed(level, tree, from, to);
+        dropStubs();
         crushUnder(level, foot, to, hit); // what lay where the log now lies
         level.playSound(null, pivot.x, pivot.y, pivot.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 4f, 0.45f);
         level.playSound(null, pivot.x, pivot.y, pivot.z, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.BLOCKS, 4f, 0.4f);
@@ -327,6 +374,52 @@ public final class TreeFall {
             if (!outerStates.isEmpty()) {
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, outerStates.get(i % outerStates.size())), x, foot.getY() + 1.5, z, 8, 1, 0.6, 1, 0.1);
             }
+        }
+    }
+
+    /**
+     * The stubs a new acacia broke in the crash (the acacias remake's step 6: its limb blocks on the shed snag; the page's
+     * log keeps only two short stubs at its end): each bough of them (limb blocks joined corner to corner) lies as a
+     * fallen branch where its middle hit the ground, swung over with the tree (real: a dead tree's last limbs snap as it
+     * crashes and lie round the log). Called as it lands in sight, and by the tree book for a tree that fell out of sight.
+     */
+    void dropStubs() {
+        LongOpenHashSet limbs = new LongOpenHashSet();
+        for (int i = 0; i < from.size(); i++) {
+            long k = BlockPos.asLong(from.xs()[i], from.ys()[i], from.zs()[i]);
+            if (moving.contains(k) && from.states()[i].getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock) {
+                limbs.add(k);
+            }
+        }
+        Quaternionf q = new Quaternionf().rotationAxis((float) end, axis);
+        java.util.Random dice = TreeLife.dice(tree.seed, -83);
+        LongOpenHashSet seen = new LongOpenHashSet();
+        for (long start : limbs) {
+            if (!seen.add(start)) {
+                continue;
+            }
+            Vector3f middle = new Vector3f();
+            int n = 0;
+            List<Long> todo = new ArrayList<>(List.of(start));
+            while (!todo.isEmpty()) {
+                long k = todo.remove(todo.size() - 1);
+                int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
+                middle.add(centre(x, y, z));
+                n++;
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dy = -1; dy <= 1; dy++) {
+                        for (int dz = -1; dz <= 1; dz++) {
+                            long o = BlockPos.asLong(x + dx, y + dy, z + dz);
+                            if (limbs.contains(o) && seen.add(o)) {
+                                todo.add(o);
+                            }
+                        }
+                    }
+                }
+            }
+            q.transform(middle.div(n));
+            BlockPos landed = BlockPos.containing(pivot.x + middle.x, pivot.y + middle.y + 1, pivot.z + middle.z);
+            Forest.dropBranch(level, landed, dice);
         }
     }
 

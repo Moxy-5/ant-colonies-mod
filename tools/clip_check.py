@@ -794,6 +794,9 @@ def check_clip(animal, name, flagged):
             sl = sorted(math.hypot(b[1][0] - a[1][0], b[1][2] - a[1][2]) * 80 / 20
                         for a, b in zip(track, track[1:]) if a[2][1] < 0.1 and b[2][1] < 0.1)
             foot = animal.feet[key]
+            if not sl and key in up_ok:
+                out(f'    {foot:16s} never down (up on purpose: the plan\'s feet_up_ok)')
+                continue
             if not sl:
                 out(f'    {foot:16s} never down  FLAGGED')
                 flagged.add(0.0)
@@ -1623,8 +1626,12 @@ class Pair:
 
     def __init__(self, holder, prey_name, spec):
         import spots
-        self.holder, self.prey, self.spec = holder, Animal(prey_name), spec
-        self.table = json.load(open(spots.table_path(prey_name), encoding='utf-8'))['spots']
+        # a prey under its young size is its young, drawn with their own model and measured on it (spots.young)
+        young = Animal(prey_name).plan_data.get('spots', {}).get('young')
+        young = young is not None and spec['size'] < young['below']
+        self.holder, self.spec = holder, spec
+        self.prey = Animal(prey_name, model=spots.young_model(prey_name) if young else None)
+        self.table = json.load(open(spots.table_path(prey_name, young), encoding='utf-8'))['spots']
         self.hold = json.load(open(spots.table_path(holder.name), encoding='utf-8'))['holds'][spec['hold']]
         self.hs, self.ps = spec['holder_size'], spec['size']
         self.h_play = Played(holder, spec['hold'])
@@ -2526,10 +2533,13 @@ def check_duet(animal, name, spec, step=1, partner=None):
         role = label.lower()
         c_in = spec.get(f'entry_clip_{role}', entry_c)
         c_out = None if (role == 'b' and duet.consume_b) else spec.get(f'exit_clip_{role}', exit_c)
+        # (a partner may come in from more than one clip, a list: the spider takes a cricket chewing or resting still;
+        # each is checked)
+        ins = list(c_in) if isinstance(c_in, (list, tuple)) else [c_in]
         lift = float(spec.get(f'entry_lift_{role}', 0.0))
         out_lbl = f'consumed@{round(duet.consume_t * 20)}' if (role == 'b' and duet.consume_b) else str(c_out)
-        seams.append(f'{label}: {c_in}' + (f' (flown {lift:g} px up)' if lift else '') + f' -> duet -> {out_lbl}')
-        pairs = [(c_in, clip_n, lift)]
+        seams.append(f'{label}: {" or ".join(ins)}' + (f' (flown {lift:g} px up)' if lift else '') + f' -> duet -> {out_lbl}')
+        pairs = [(c, clip_n, lift) for c in ins]
         if c_out:
             pairs.append((clip_n, c_out, 0.0))
         for c0, c1, up in pairs:

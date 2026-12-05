@@ -76,7 +76,9 @@ public final class BranchShedding {
         for (int tries = 0; tries < 8; tries++) {
             int i = dice.nextInt(now.size());
             BlockState state = now.states()[i];
-            if (!(state.getBlock() instanceof TreeLeavesBlock) && !(state.getBlock() instanceof TreeBranchBlock)) {
+            if (!(state.getBlock() instanceof TreeLeavesBlock) && !(state.getBlock() instanceof TreeBranchBlock)
+                    && !(state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLeavesBlock)
+                    && !(state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock)) {
                 continue;
             }
             BlockPos from = foot.offset(now.xs()[i], now.ys()[i], now.zs()[i]);

@@ -286,14 +286,16 @@ def animations(clips):
     return {'format_version': '1.8.0', 'animations': clips}
 
 
-def write_assets(files, mod='savanna', faces=True):
-    """Writes {path inside the mod's assets: bytes or data for a JSON file} into the mod, saying each file.
+def write_assets(files, mod='savanna', faces=True, draft=False):
+    """Writes {path inside the mod's assets: bytes or data for a JSON file} into the mod, saying each file; draft=True
+    writes them into the mod's drafts folder instead (tools/mod_paths.py: a model not in the game yet, which every tool
+    reads as it would in the mod while the game never sees it).
 
     Every game model (a geo/ file) goes through game_faces here, so no animal can forget it (BUGS 245; the Animal Maker
     Engine step C, 2026-11-20): the game then draws each box's paint as the viewer does. faces=False keeps an animal's
     old faces until its in-game film matches its approved viewer version (tools/game_compare.py); say why beside it."""
     import mod_paths
-    root = mod_paths.assets(mod)
+    root = mod_paths.draft_assets(mod) if draft else mod_paths.assets(mod)
     for rel, data in files.items():
         if isinstance(data, dict) and 'minecraft:geometry' in data:
             if faces:
@@ -331,7 +333,7 @@ def move_path(made_clip):
     return [v[i:i + 3] for i in range(0, len(v) - 2, 3)], wet
 
 
-def block_moves(made, sizes, block_px, moves, lead=None):
+def block_moves(made, sizes, block_px, moves, lead=None, rest=None):
     """The game's move file for one animal (a dict): {sizes, moves: [...]}, from its made clips.
 
     sizes:    the animal sizes a clip is made for (any number: the monitor 5, most animals 1 to 3; the game plays the nearest)
@@ -345,6 +347,8 @@ def block_moves(made, sizes, block_px, moves, lead=None):
     The rise is a share of a block (below 0 going down), the forward travel model pixels, one row a tick for each size.
     lead:     optional: the ticks the animal's clip player eases each clip change over (the game's BlockMoves.lead,
               4 if not given; the hippo's 5, its clips checked clean at 5)
+    rest:     optional: the game's BlockMoves.rest (its file's "rest_ticks", 8 if not given; the small insects and the
+              spider 2, 2026-12-03: their moves follow each other closely)
     """
     out = []
     for m in moves:
@@ -363,6 +367,8 @@ def block_moves(made, sizes, block_px, moves, lead=None):
     data = {'sizes': list(sizes), 'block_px': [round(block_px(s), 4) for s in sizes], 'moves': out}
     if lead is not None:
         data['lead_ticks'] = lead
+    if rest is not None:
+        data['rest_ticks'] = rest
     return data
 
 
@@ -415,6 +421,8 @@ def write_block_moves(animal, data, maker, mod='savanna'):
              f'  "sizes": {json.dumps(data["sizes"])},', f'  "block_px": {json.dumps(data["block_px"])},']
     if 'lead_ticks' in data:
         lines.append(f'  "lead_ticks": {data["lead_ticks"]},')
+    if 'rest_ticks' in data:
+        lines.append(f'  "rest_ticks": {data["rest_ticks"]},')
     lines.append('  "moves": [')
     for i, m in enumerate(data['moves']):
         head = ', '.join(f'{json.dumps(k)}: {json.dumps(m[k])}' for k in

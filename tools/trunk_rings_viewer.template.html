@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree Rings Preview</title>
+<style>
+/* VOICE everyday look check: one question (does one ring across the trunk look right at every stage?), answered by eye
+   IDEA a sawyer's yard: the same trunk twice, today's blocks and the new ones, side by side on savanna grass
+   PICTURE the live 3D yard; a growth slider from seedling to ancient; click a block to chop it out of both
+   COLOUR sawdust tan page, dark wood ink, the acacia heartwood's red-brown as the one accent
+   TYPE system sans, heavy titles
+   LAYOUT title across the top, the yard full width beneath, controls in rows under it, the growth check, short notes last */
+:root{color-scheme:light dark;--bg:light-dark(#f3ead9,#17120d);--panel:light-dark(#fffaf1,#221b14);--ink:light-dark(#22170f,#efe4d2);--muted:light-dark(#6c5a45,#b3a38b);--line:light-dark(#dcc9a8,#3b3125);--accent:light-dark(#8a3f26,#e9845c)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:62ch}
+#wrap{position:relative;height:min(64vh,680px);min-height:340px;margin:8px max(4vw,16px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#c9dbe4}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 9px;font-size:14px;font-weight:700;white-space:nowrap}
+.row,.grow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px max(4vw,16px)}
+.row>span,.grow>span:first-child{font-weight:600;min-width:6.5em}
+input[type=range]{width:min(460px,70vw);accent-color:var(--accent);height:44px;margin:0}
+.out{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+button:disabled,input:disabled{opacity:.45;cursor:default}
+#check{padding:8px max(4vw,16px) 4px;max-width:1240px}
+#check h2{font-size:22px;margin:10px 0 4px;font-weight:800}
+#check .scroll{overflow-x:auto}
+#check table{border-collapse:collapse;font-size:15px;min-width:640px}
+#check th,#check td{text-align:left;padding:6px 12px;border-bottom:1px solid var(--line);vertical-align:bottom}
+#check th{font-weight:700;color:var(--muted)}
+#check td.n{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+#check td.ok{color:var(--accent)}
+#check p{color:var(--muted);margin:8px 0;max-width:80ch}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px 28px;padding:14px max(4vw,16px) 32px;max-width:1240px}
+.notes div{border-top:2px solid var(--line);padding-top:8px}
+.notes b{display:block;font-size:19px;font-weight:800;color:var(--accent)}
+.notes p{margin:2px 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tree rings: one ring across the whole trunk</h1>
+  <p>The game's own acacias, grown day by day as the game grows them, seedling to ancient. On the left, today: bark on every side of every block. On the right, the new look: bark only on the outside, and wood where you cut in. <b>Click a trunk block to chop it out of both.</b> Drag to turn, scroll or pinch to zoom.</p>
+</header>
+<div id="wrap"><canvas id="c" aria-label="Two copies of an acacia, today's blocks and the new look"></canvas><div id="labels"></div></div>
+<div class="row" id="trees"><span>Tree</span></div>
+<div class="grow"><span>Growth</span><input id="age" type="range" min="-1" max="119" step="1" aria-label="Growth day"><span class="out" id="ageOut"></span></div>
+<div class="row" id="stages"><span>Stage</span></div>
+<div class="row" id="cuts"><span>Sawn at</span></div>
+<div class="row" id="mounds"><span>Termite mound</span></div>
+<div class="row" id="extras"><span>Also</span></div>
+<div class="row" id="cams"><span>Camera</span></div>
+<section id="check"></section>
+<section class="notes">
+  <div><b>One ring for the trunk</b><p>A real trunk has one middle (the pith) and its rings grow out from it. Here the rings are centred on the game's own middle line of the trunk, so they still line up when the trunk leans.</p></div>
+  <div><b>Rings follow the bark</b><p>Each year's ring is a new layer under the bark, so the outer rings follow the trunk's blocky outline and the inner ones are rounder. The rings are uneven, as rainy and dry years are. A young tree has fewer rings and no dark heart yet: heartwood forms only as a tree ages.</p></div>
+  <div><b>Pale outside, red heart</b><p>Real umbrella and camel thorns have pale sapwood and a dark red-brown heartwood. The colours are the ones our old acacia log ends already use.</p></div>
+  <div><b>Bark where it grew</b><p>Each trunk block remembers which of its sides grew against other trunk wood. A side shows wood only if wood grew there and is gone. A tree that grew round a termite mound keeps its bark against the mound, and when the mound is dug away the hollow is lined with bark.</p></div>
+  <div><b>Long cuts show stripes</b><p>The walls of a chopped notch run along the grain, so the same rings show as long stripes, with a thin strip of bark at the outer edge.</p></div>
+  <div><b>Dead wood weathers</b><p>A fallen tree's broken ends have gone silver-grey and cracked out from the middle as they dried. Chop into one and the wood inside is still brown, with the same cracks running in.</p></div>
+  <div><b>Fire burns the skin</b><p>With the fire scar on, the bark is burnt black, but a cut shows only a black rim with normal wood inside, as in real burnt trees.</p></div>
+</section>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const settings = Viewer.settingsFromHash({tree: 'camel_A', step: 119, cut: 4, notch: 1, fire: 0, mound: 0, cam: 'both'});
+settings.tree = String(settings.tree);
+const wrap = document.getElementById('wrap');
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap, labels: document.getElementById('labels'), sky: '#c9dbe4', fog: [60, 160], shadow: 24});
+const K = (x, y, z) => x + ',' + y + ',' + z;
+const unK = k => k.split(',').map(Number);
+const MAX = 119;
+const ageOf = step => (step + 6) / 100;
+
+// --- the six faces: the corner O and the two edges T1 (texture right) and T2 (texture up), T1 x T2 = outward ------
+const DIRS = [
+  {name: 'east', n: [1, 0, 0], O: [1, 0, 1], T1: [0, 0, -1], T2: [0, 1, 0]},
+  {name: 'west', n: [-1, 0, 0], O: [0, 0, 0], T1: [0, 0, 1], T2: [0, 1, 0]},
+  {name: 'south', n: [0, 0, 1], O: [0, 0, 1], T1: [1, 0, 0], T2: [0, 1, 0]},
+  {name: 'north', n: [0, 0, -1], O: [1, 0, 0], T1: [-1, 0, 0], T2: [0, 1, 0]},
+  {name: 'up', n: [0, 1, 0], O: [0, 1, 1], T1: [1, 0, 0], T2: [0, 0, -1]},
+  {name: 'down', n: [0, -1, 0], O: [0, 0, 0], T1: [1, 0, 0], T2: [0, 0, 1]},
+];
+const SIDES = DIRS.slice(0, 4);
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]);
+const unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const shade = (c, f) => [c[0] * f, c[1] * f, c[2] * f];
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const frac = x => ((x % 1) + 1) % 1;
+function mulberry(seed) {
+  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const hash = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// --- the textures, as images to draw with and as pixels to paint the cut's bark rim from ---------------------------
+const texMaps = {}, texPixels = {};
+function loadImages() {
+  return Promise.all(Object.entries(DATA.tex).map(([name, uri]) => new Promise(done => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0, 16, 16);
+      texPixels[name] = g.getImageData(0, 0, 16, 16).data;
+      texMaps[name] = Viewer.loadTexture(uri);
+      done();
+    };
+    img.src = uri;
+  })));
+}
+
+// --- a tree's stories: each trunk block, root step and limb cube with the days it changed (-1: gone) ---------------
+function parse(list) {
+  return list.map(a => { const ev = []; for (let i = 3; i < a.length; i += 2) ev.push([a[i], a[i + 1]]);
+    return {x: a[0], y: a[1], z: a[2], k: K(a[0], a[1], a[2]), ev}; });
+}
+const valueAt = (ev, s) => { let v = -1; for (const [t, x] of ev) { if (t <= s) v = x; else break; } return v; };
+function byDay(stories) {
+  const days = Array.from({length: MAX + 1}, () => []);
+  stories.forEach(t => t.ev.forEach(([s, v]) => days[s].push([t, v])));
+  return days;
+}
+
+// --- the termite mound a tree grows round: a heap against the front of the trunk's foot, where the trunk grows only
+// from the age 0.36 on, so the mound was there first and that wood never grows (TreePlacer.grow puts no block into
+// something in the way). A few of its blocks lie beside the trunk, as a real mound's would. -------------------------
+function moundFor(stories) {
+  const out = new Set();
+  const born = new Map(stories.map(t => [t.k, t.ev[0][0]]));
+  const late = stories.filter(t => t.y === 0 && t.ev[0][0] >= 30).sort((a, b) => b.z - a.z || b.ev[0][0] - a.ev[0][0]);
+  if (!late.length) return out;
+  const c = late[0];
+  [[0, 0, 0], [0, 0, 1], [1, 0, 1], [-1, 0, 1], [0, 1, 0], [0, 1, 1], [0, 0, 2], [1, 0, 0], [-1, 0, 0]].forEach(([dx, dy, dz]) => {
+    const k = K(c.x + dx, c.y + dy, c.z + dz);
+    if (born.has(k) && born.get(k) < 30) return;               // the trunk stood there before the mound
+    out.add(k);
+  });
+  return out;
+}
+
+let tree, trunkStories, rootStories, cubeStories, trunkDays, pieces, moundCells = new Set();
+function setTree(key) {
+  tree = DATA.trees[key];
+  trunkStories = parse(tree.trunk); rootStories = parse(tree.roots); cubeStories = parse(tree.cubes);
+  trunkDays = byDay(trunkStories);
+  pieces = tree.axis ? [{type: 'curve', pts: tree.axis}]
+    : tree.pieces.map(p => ({type: p.kind, a: p.a, b: p.b, ra: p.ra, rb: p.rb}));
+  moundCells = tree.axis ? moundFor(trunkStories) : new Set();
+}
+
+// --- the tree grown to a day, as the game grows it (TreePlacer.grow): a block is put only on a day it changes, never
+// into the mound; a chopped block stays chopped till its bark changes, then growth puts it back --------------------
+let chops = new Map();                                        // a trunk block the player chopped, and the day
+function growTo(step, mound) {
+  const placed = new Map(), ever = new Set(), refills = [];
+  for (let s = 0; s <= step; s++) {
+    for (const [t, v] of trunkDays[s]) {
+      if (v < 0) { placed.delete(t.k); continue; }
+      if (mound.has(t.k)) continue;
+      if (!placed.has(t.k) && ever.has(t.k)) refills.push({k: t.k, s});
+      placed.set(t.k, {x: t.x, y: t.y, z: t.z, k: t.k, bark: v}); ever.add(t.k);
+    }
+    chops.forEach((s0, k) => { if (s0 === s) placed.delete(k); });
+  }
+  return {placed, ever, refills};
+}
+
+// --- the growth check: every day of a tree's life, every side of every trunk block that shows ------------------------
+//   bare by growth: wood grew on the other side and growth took it away (with the remembered rule it would show wood)
+//   bare by the plan: the tree's plan has wood on the other side that never grew (a mound was there): what judging by
+//     the plan alone would show, where remembering what grew keeps the bark
+//   holes: a gap inside the trunk, trunk on all four sides of it
+//   bark changes: the days a trunk block's bark changes, when growth puts the block again (and fills a chop back in)
+function growthCheck(key, withMound) {
+  const t = DATA.trees[key], stories = parse(t.trunk), days = byDay(stories);
+  const mound = withMound ? moundFor(stories) : new Set();
+  const placed = new Set(), ever = new Set(), plan = new Set(), cells = new Map();
+  const bare = new Set(), planBare = new Set(), holes = new Set();
+  let first = -1, changes = 0;
+  for (let s = 0; s <= MAX; s++) {
+    for (const [c, v] of days[s]) {
+      if (v < 0) { plan.delete(c.k); placed.delete(c.k); continue; }
+      if (plan.has(c.k)) changes++;
+      plan.add(c.k); cells.set(c.k, c);
+      if (mound.has(c.k)) continue;
+      placed.add(c.k); ever.add(c.k);
+    }
+    if (!placed.size) continue;
+    if (first < 0) first = s;
+    placed.forEach(k => { const c = cells.get(k); DIRS.forEach((d, di) => {
+      if (d.name === 'down' && c.y === 0) return;
+      const nx = c.x + d.n[0], ny = c.y + d.n[1], nz = c.z + d.n[2], n = K(nx, ny, nz);
+      if (placed.has(n)) return;
+      if (ever.has(n)) bare.add(k + ':' + di);
+      else if (plan.has(n)) planBare.add(k + ':' + di);
+      if (d.name !== 'up' && d.name !== 'down' && !mound.has(n)
+          && SIDES.every(e => placed.has(K(nx + e.n[0], ny, nz + e.n[2])))) holes.add(n);
+    }); });
+  }
+  return {first, bare: bare.size, planBare: planBare.size, holes: holes.size, changes, mound: mound.size};
+}
+
+// --- the ring field: one middle line per piece of wood, the outer skin as grown --------------------------------------
+let skin, skinNear, ends, cellsNow;
+function ringSetup(grown, age) {
+  cellsNow = new Map(trunkStories.map(t => [t.k, t]));
+  // each block's piece of wood: the standing trunk's one curve, or a fallen tree's nearest stump, log or bough
+  grown.ever.forEach(k => {
+    const c = cellsNow.get(k), P = [c.x + 0.5, c.y + 0.5, c.z + 0.5];
+    let best = 0, bestD = 1e9;
+    pieces.forEach((p, i) => { const d = p.type === 'curve' ? 0 : segDist(P, p) / Math.max(p.ra, p.rb); if (d < bestD) { bestD = d; best = i; } });
+    c.piece = best;
+  });
+  // a fallen tree's broken ends: the stump's top, the log's foot, the boughs' tips
+  ends = new Set();
+  if (!tree.axis) grown.ever.forEach(k => { const c = cellsNow.get(k); DIRS.forEach((d, di) => {
+    if (grown.ever.has(K(c.x + d.n[0], c.y + d.n[1], c.z + d.n[2]))) return;
+    const p = pieces[c.piece], u = unit(sub(p.b, p.a)), L = len(sub(p.b, p.a)), P = [c.x + 0.5, c.y + 0.5, c.z + 0.5];
+    const t = dot(sub(P, p.a), u) / L, along = dot(d.n, u);
+    let end = false;
+    if (p.type === 'stump') end = d.name === 'up' && perp(P, p.a, u) <= p.rb + 0.35;
+    else if (p.type === 'log') end = along < -0.5 && t * L <= 1.3;
+    else if (p.type === 'stub') end = along > 0.5 && (1 - t) * L <= 1.3;
+    if (end) ends.add(k + ':' + di);
+  }); });
+  // the skin: every side of the wood as grown that faced out (not the ground, not a broken end); a mound's side too
+  skin = [];
+  grown.ever.forEach(k => { const c = cellsNow.get(k); DIRS.forEach((d, di) => {
+    if (grown.ever.has(K(c.x + d.n[0], c.y + d.n[1], c.z + d.n[2]))) return;
+    if (d.name === 'down' && c.y === 0) return;
+    if (ends.has(k + ':' + di)) return;
+    const ax = d.n[0] ? 0 : d.n[1] ? 1 : 2, o = [c.x, c.y, c.z], lo = o.slice(), hi = add(o, [1, 1, 1]);
+    lo[ax] = hi[ax] = d.n[ax] > 0 ? o[ax] + 1 : o[ax];
+    skin.push({lo, hi, n: d.n, mid: mul(add(lo, hi), 0.5), cy: c.y});
+  }); });
+  skinNear = new Map();
+  // the rings of each piece: as many as its thickness holds (about 3.4 px a year), uneven (wet and dry years), the
+  // same years from the middle out at every age; the heartwood starts as the tree matures and grows to the ring
+  // nearest its share of the radius (more in an ancient tree)
+  const pal = DATA.pal[tree.kind];
+  const heartS = age < 1 ? pal.heartS[0] * smooth(0.3, 1.0, age) : pal.heartS[0] + (pal.heartS[1] - pal.heartS[0]) * smooth(1.0, 1.25, age);
+  pieces.forEach(p => {
+    const rng = mulberry(tree.kind === 'camel' ? 409 : 101);
+    let maxR = 0;
+    grown.ever.forEach(k => { const c = cellsNow.get(k); if (pieces[c.piece] === p) maxR = Math.max(maxR, axisDist([c.x + 0.5, c.y + 0.5, c.z + 0.5], p) + 0.7); });
+    const n = Math.max(3, Math.round(maxR * 16 / 3.4));
+    const w = []; let sum = 0;
+    for (let i = 0; i < n; i++) { const v = 0.5 + rng() * 1.2; w.push(v); sum += v; }
+    p.bounds = [0]; w.forEach(v => p.bounds.push(p.bounds[p.bounds.length - 1] + v / sum));
+    let hk = 0, hd = 9; p.bounds.forEach((b, i) => { if (Math.abs(b - heartS) < hd) { hd = Math.abs(b - heartS); hk = i; } });
+    p.heartK = heartS < 0.08 ? 0 : hk;
+    p.cracks = []; const nc = 4 + Math.floor(rng() * 2);
+    for (let i = 0; i < nc; i++) p.cracks.push((i + 0.2 + rng() * 0.6) / nc * Math.PI * 2);
+  });
+}
+function segDist(P, p) { const ab = sub(p.b, p.a), t = Math.max(0, Math.min(1, dot(sub(P, p.a), ab) / dot(ab, ab))); return len(sub(P, add(p.a, mul(ab, t)))); }
+function perp(P, A, u) { const v = sub(P, A); return len(sub(v, mul(u, dot(v, u)))); }
+// the middle line at a point: where it passes and which way it runs
+function axisAt(P, p) {
+  if (p.type !== 'curve') return {A: p.a, u: unit(sub(p.b, p.a))};
+  const pts = p.pts; let i = 0;
+  while (i < pts.length - 2 && pts[i + 1][1] < P[1]) i++;
+  const a = pts[i], b = pts[i + 1], t = Math.max(0, Math.min(1, (P[1] - a[1]) / ((b[1] - a[1]) || 1)));
+  return {A: add(a, mul(sub(b, a), t)), u: unit(sub(b, a))};
+}
+function axisDist(P, p) { const {A, u} = axisAt(P, p); return perp(P, A, u); }
+// how far a point is from the skin, across the wood: only the skin of its own slice (a standing trunk's layer, a
+// lying piece's cross-section), measured square to the wood's way, as the rings lie in that slice
+function barkDist(P, c) {
+  const p = pieces[c.piece], u = p.type === 'curve' ? [0, 1, 0] : unit(sub(p.b, p.a));
+  let near = skinNear.get(c.k);
+  if (!near) {
+    const mid = [c.x + 0.5, c.y + 0.5, c.z + 0.5];
+    near = skin.filter(f => Math.abs(dot(f.n, u)) < 0.7 && (p.type === 'curve' ? f.cy === c.y
+      : Math.abs(dot(sub(f.mid, mid), u)) <= 0.6 && len(sub(f.mid, mid)) < 6));
+    skinNear.set(c.k, near);
+  }
+  let best = 9;
+  for (const f of near) {
+    const Q = [Math.max(f.lo[0], Math.min(f.hi[0], P[0])), Math.max(f.lo[1], Math.min(f.hi[1], P[1])), Math.max(f.lo[2], Math.min(f.hi[2], P[2]))];
+    const w = sub(Q, P), d = len(sub(w, mul(u, dot(w, u))));
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+// --- one pixel of wood: the rings by how far it lies from the middle and from the bark ------------------------------
+let PAL;
+function woodPixel(P, n, c, i, j, opts) {
+  const p = pieces[c.piece], pal = PAL;
+  const {A, u} = axisAt(P, p);
+  const v = sub(sub(P, A), mul(u, dot(sub(P, A), u)));
+  const dP = len(v), dB = barkDist(P, c);
+  const R = dP + dB, s = R > 0 ? dP / R : 0;
+  const dBpx = dB * 16, dPpx = dP * 16;
+  const lengthwise = Math.abs(dot(n, u)) < 0.5;
+  const barkTex = texPixels[tree.barks[opts.bark] || tree.barks[0]];
+  let col;
+  if (opts.charred && dBpx < 3.2) col = shade(hex('#1d1a18'), 0.85 + hash(i, j, 7) * 0.3);
+  else if (opts.charred && dBpx < 4.6) col = hex('#3b2a20');
+  else if (dBpx < 1.6) { const o = (j * 16 + i) * 4; col = [barkTex[o], barkTex[o + 1], barkTex[o + 2]]; }
+  else if (!tree.dead && dBpx < 2.5) col = pal.inner;
+  else if (dPpx < 1.1) col = tree.dead ? (opts.weathered ? [70, 64, 58] : [80, 52, 40]) : pal.pith;
+  else {
+    const b = p.bounds; let k = 0;
+    while (k < b.length - 2 && b[k + 1] <= s) k++;
+    const ringPx = (b[k + 1] - b[k]) * R * 16, inRing = (s - b[k]) * R * 16;
+    const late = ringPx - inRing < 1.0;
+    const heart = k < p.heartK;
+    col = heart ? (late ? pal.heartLate : pal.heart) : (late ? pal.sapLate : pal.sap);
+    if (tree.dead) {
+      // dead wood dries paler; a face left out for years goes silver-grey
+      col = mix(col, [170, 140, 108], 0.12);
+      if (opts.weathered) { const g = (col[0] + col[1] + col[2]) / 3; col = mix(col, [g * 1.04, g * 0.98, g * 0.9], 0.62); }
+      // drying cracks from the bark in toward the middle, widest at the bark
+      if (s > 0.22) {
+        const e1 = unit(Math.abs(u[1]) > 0.9 ? cross(u, [1, 0, 0]) : cross(u, [0, 1, 0])), e2 = cross(u, e1);
+        const th = Math.atan2(dot(v, e2), dot(v, e1));
+        const w = (opts.weathered ? 0.45 : 0.3) + 1.2 * (s - 0.22) / 0.78;
+        for (const ck of p.cracks) {
+          let a = Math.abs(th - ck) % (Math.PI * 2); if (a > Math.PI) a = Math.PI * 2 - a;
+          if (a * dPpx < w) { col = opts.weathered ? [62, 55, 50] : [58, 36, 26]; break; }
+        }
+      }
+    }
+  }
+  // the grain: streaks along the wood on a long cut, a little speckle on an end
+  const wx = Math.floor(P[0] * 16 - n[0] * 0.5), wy = Math.floor(P[1] * 16 - n[1] * 0.5), wz = Math.floor(P[2] * 16 - n[2] * 0.5);
+  let f;
+  if (lengthwise) {
+    const side = unit(cross(n, u)), across = Math.floor(dot(P, side) * 16 + 0.001);
+    f = 0.955 + hash(across, c.piece, 3) * 0.09 + (hash(wx, wy, wz) - 0.5) * 0.03;
+  } else f = 0.975 + hash(wx, wy, wz) * 0.05;
+  return shade(col, f);
+}
+
+// --- drawing -------------------------------------------------------------------------------------------------------
+function faceQuad(o, d, size, pos, nrm, uv, uvRect) {
+  const O = add(o, mul(d.O, size)), A = add(O, mul(d.T1, size)), B = add(A, mul(d.T2, size)), C = add(O, mul(d.T2, size));
+  const [u0, v0, u1, v1] = uvRect;
+  [[O, u0, v0], [A, u1, v0], [B, u1, v1], [O, u0, v0], [B, u1, v1], [C, u0, v1]].forEach(([p, u, v]) => { pos.push(...p); nrm.push(...d.n); uv.push(u, v); });
+}
+function meshFrom(pos, nrm, uv, material) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const m = new THREE.Mesh(g, material); m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+let present, grown, centre = [0.5, 0.5], meshesForPick = [], copies = [];
+const woodCache = new Map();
+const charredName = () => DATA.charred[(tree.dead ? 'dead_' : '') + tree.kind];
+const charredCell = c => !!settings.fire && c.y <= 1 && c.z + 0.5 >= centre[1] - 0.2;
+const dayShown = () => tree.axis ? settings.step : 0;
+function buildCopy(isNew, offsetX) {
+  const group = new THREE.Group(); group.position.x = offsetX;
+  const step = dayShown();
+  if (step < 0) {                                                // a seedling: the kind's little plant, no wood yet
+    const mat = new THREE.MeshLambertMaterial({map: texMaps[tree.kind + '_thorn_seedling'], transparent: true, alphaTest: 0.5, side: THREE.DoubleSide});
+    [0, Math.PI / 2].forEach(r => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.position.set(0.5, 0.5, 0.5); m.rotation.y = Math.PI / 4 + r; group.add(m); });
+    st.scene.add(group); return group;
+  }
+  // the trunk blocks: bark, or (the new look) wood where trunk wood grew on the other side and is gone
+  const bark = {}, wood = [];
+  present.forEach((c, k) => {
+    DIRS.forEach((d, di) => {
+      const nk = K(c.x + d.n[0], c.y + d.n[1], c.z + d.n[2]);
+      if (present.has(nk)) return;
+      if (d.name === 'down' && c.y === 0) return;
+      const charred = charredCell(c);
+      const name = charred ? charredName() : tree.barks[c.bark];
+      const grewThere = grown.ever.has(nk), end = ends.has(k + ':' + di);
+      if (!isNew || (!grewThere && !end)) (bark[name] = bark[name] || []).push([c, d]);
+      else wood.push([c, d, di, {charred, weathered: tree.dead && !grewThere, bark: c.bark}]);
+    });
+  });
+  Object.entries(bark).forEach(([name, faces]) => {
+    const pos = [], nrm = [], uv = [];
+    faces.forEach(([c, d]) => faceQuad([c.x, c.y, c.z], d, 1, pos, nrm, uv, [0, 0, 1, 1]));
+    const m = meshFrom(pos, nrm, uv, new THREE.MeshLambertMaterial({map: texMaps[name]}));
+    group.add(m); meshesForPick.push({mesh: m, offsetX});
+  });
+  if (wood.length) {
+    const per = 64, W = per * 16, H = Math.ceil(wood.length / per) * 16;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), img = g.createImageData(W, H);
+    const pos = [], nrm = [], uv = [];
+    wood.forEach(([c, d, di, opts], idx) => {
+      const sx = (idx % per) * 16, sy = Math.floor(idx / per) * 16;
+      const key = [settings.tree, step, settings.mound ? 1 : 0, c.k, di, opts.charred, opts.weathered, opts.bark].join('|');
+      let px = woodCache.get(key);
+      if (!px) {
+        px = new Uint8ClampedArray(16 * 16 * 3);
+        const cell = cellsNow.get(c.k), O = add([c.x, c.y, c.z], d.O);
+        for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
+          const P = add(add(O, mul(d.T1, (i + 0.5) / 16)), mul(d.T2, (16 - j - 0.5) / 16));
+          const col = woodPixel(P, d.n, cell, i, j, opts);
+          const o = (j * 16 + i) * 3; px[o] = col[0]; px[o + 1] = col[1]; px[o + 2] = col[2];
+        }
+        woodCache.set(key, px);
+      }
+      for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
+        const o = (j * 16 + i) * 3, q = ((sy + j) * W + sx + i) * 4;
+        img.data[q] = px[o]; img.data[q + 1] = px[o + 1]; img.data[q + 2] = px[o + 2]; img.data[q + 3] = 255;
+      }
+      faceQuad([c.x, c.y, c.z], d, 1, pos, nrm, uv, [sx / W, 1 - (sy + 16) / H, (sx + 16) / W, 1 - sy / H]);
+    });
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(cv);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+    const m = meshFrom(pos, nrm, uv, new THREE.MeshLambertMaterial({map: t}));
+    group.add(m); meshesForPick.push({mesh: m, offsetX});
+  }
+  // the limbs: quarter-block cubes, as the game keeps them (none in a trunk block, the mound or above a saw cut)
+  const cubes = new Map();
+  cubeStories.forEach(c => {
+    const v = valueAt(c.ev, step); if (v < 0) return;
+    const by = Math.floor(c.y / 4), bk = K(Math.floor(c.x / 4), by, Math.floor(c.z / 4));
+    if (grown.ever.has(bk) || (settings.mound && moundCells.has(bk))) return;
+    if (settings.cut && by >= settings.cut) return;
+    cubes.set(c.k, v);
+  });
+  const limbFaces = {};
+  cubes.forEach((tile, k) => {
+    const [x, y, z] = unK(k);
+    DIRS.forEach(d => {
+      const nx = x + d.n[0], ny = y + d.n[1], nz = z + d.n[2];
+      if (cubes.has(K(nx, ny, nz))) return;
+      if (present.has(K(Math.floor(nx / 4), Math.floor(ny / 4), Math.floor(nz / 4)))) return;
+      const name = DATA.tiles[tile] || tree.barks[0];
+      (limbFaces[name] = limbFaces[name] || []).push([x, y, z, d]);
+    });
+  });
+  Object.entries(limbFaces).forEach(([name, faces]) => {
+    const pos = [], nrm = [], uv = [];
+    faces.forEach(([x, y, z, d]) => {
+      const o = [x / 4, y / 4, z / 4], O = add(o, mul(d.O, 0.25));
+      const u0 = Math.min(0.75, frac(dot(O, d.T1) + 1e-6)), v0 = Math.min(0.75, frac(dot(O, d.T2) + 1e-6));
+      faceQuad(o, d, 0.25, pos, nrm, uv, [u0, v0, u0 + 0.25, v0 + 0.25]);
+    });
+    group.add(meshFrom(pos, nrm, uv, new THREE.MeshLambertMaterial({map: texMaps[name]})));
+  });
+  // the root steps round the foot (Neon's boxes: 9, 6 and 3.2 px high)
+  const H = [9, 6, 3.2], IN = [1, 1, 2.5];
+  rootStories.forEach(r => {
+    const stepH = valueAt(r.ev, step); if (stepH < 1) return;
+    if (settings.mound && moundCells.has(r.k)) return;
+    const h = H[stepH - 1] / 16, inset = IN[stepH - 1] / 16, w = 1 - inset * 2;
+    const charred = settings.fire && r.z + 0.5 >= centre[1] - 0.2;
+    const name = charred ? charredName() : tree.barks[0];
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshLambertMaterial({map: texMaps[name]}));
+    m.position.set(r.x + 0.5, r.y + h / 2, r.z + 0.5); m.castShadow = true; m.receiveShadow = true;
+    group.add(m);
+  });
+  // the termite mound, while it stands
+  if (settings.mound === 1) {
+    const side = new THREE.MeshLambertMaterial({map: texMaps.termite_mound_dry_side}), top = new THREE.MeshLambertMaterial({map: texMaps.termite_mound_dry_top});
+    moundCells.forEach(k => {
+      const [x, y, z] = unK(k);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [side, side, top, top, side, side]);
+      m.position.set(x + 0.5, y + 0.5, z + 0.5); m.castShadow = true; m.receiveShadow = true; group.add(m);
+    });
+  }
+  st.scene.add(group);
+  return group;
+}
+
+let bounds = {minX: 0, maxX: 1, minZ: 0, maxZ: 1, top: 1}, tb = bounds;
+const anchors = [new THREE.Object3D(), new THREE.Object3D()];
+anchors.forEach(a => st.scene.add(a));
+st.tag('Today', anchors[0], () => bounds.top + 0.4);
+st.tag('New look', anchors[1], () => bounds.top + 0.4);
+let gap = 4, newOff = 0, lastRefills = [];
+// an axe notch in the front of the trunk: two blocks deep at y 1, one at y 2, in the trunk's middle column (less in a
+// thin trunk)
+function notchCells(placed) {
+  const out = [];
+  if (!tree.axis || !settings.notch) return out;
+  const cx = Math.round(centre[0] - 0.5);
+  [[1, 2], [2, 1]].forEach(([y, deep]) => {
+    if (settings.cut && y >= settings.cut) return;
+    // never through the whole trunk: a young trunk one or two blocks across keeps its back
+    const col = [...placed.values()].filter(c => c.y === y && c.x === cx).sort((a, b) => b.z - a.z);
+    col.slice(0, Math.min(deep, col.length - 1)).forEach(c => out.push(c.k));
+  });
+  return out;
+}
+function dispose(g) {
+  st.scene.remove(g);
+  g.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) [].concat(o.material).forEach(m => { if (m.map && m.map.isCanvasTexture) m.map.dispose(); m.dispose(); });
+  });
+}
+function rebuild() {
+  copies.forEach(dispose);
+  copies = []; meshesForPick = [];
+  const step = dayShown();
+  [...chops.keys()].forEach(k => { if (chops.get(k) > step) chops.delete(k); });   // a chop on a later day has not happened
+  grown = step < 0 ? {placed: new Map(), ever: new Set(), refills: []} : growTo(step, settings.mound ? moundCells : new Set());
+  lastRefills = grown.refills;
+  ringSetup(grown, tree.axis ? ageOf(Math.max(step, 0)) : 1.0);
+  // today's cuts on the day shown: sawn off, and the notch
+  present = new Map(grown.placed);
+  if (settings.cut && tree.axis) [...present.keys()].forEach(k => { if (present.get(k).y >= settings.cut) present.delete(k); });
+  notchCells(present).forEach(k => present.delete(k));
+  bounds = {minX: 0, maxX: 1, minZ: 0, maxZ: 1, top: 1};
+  const grow = (x, y, z) => { bounds.minX = Math.min(bounds.minX, x); bounds.maxX = Math.max(bounds.maxX, x + 1); bounds.minZ = Math.min(bounds.minZ, z); bounds.maxZ = Math.max(bounds.maxZ, z + 1); bounds.top = Math.max(bounds.top, y + 1); };
+  present.forEach(c => grow(c.x, c.y, c.z));
+  if (step >= 0) rootStories.forEach(r => { if (valueAt(r.ev, step) > 0) grow(r.x, r.y, r.z); });
+  if (settings.mound === 1 && step >= 0) moundCells.forEach(k => { const [x, y, z] = unK(k); grow(x, y, z); });
+  tb = Object.assign({}, bounds);
+  if (step >= 0) cubeStories.forEach(c => { const by = Math.floor(c.y / 4); if (valueAt(c.ev, step) >= 0 && !(settings.cut && by >= settings.cut)) grow(Math.floor(c.x / 4), by, Math.floor(c.z / 4)); });
+  const width = bounds.maxX - bounds.minX, mid = (bounds.maxX + bounds.minX) / 2;
+  gap = width / 2 + 2;
+  const offs = [-gap - mid, gap - mid]; newOff = offs[1];
+  copies.push(buildCopy(false, offs[0]), buildCopy(true, offs[1]));
+  const zMid = (bounds.minZ + bounds.maxZ) / 2;
+  anchors[0].position.set(-gap, 0, zMid); anchors[1].position.set(gap, 0, zMid);
+  player.position.set(0, 0, zMid);
+  showRefills();
+}
+
+// --- the ground and a player for size ---------------------------------------------------------------------------
+if (DATA.grass) { const gr = Viewer.ground(st, DATA.grass, 120, 120, 0, 0, -0.001); gr.material.color.set('#c8b862'); }
+const {player, block} = Viewer.scaleProps(st);
+block.visible = false;
+
+// --- cameras: both, the new one's trunk close, from above ---------------------------------------------------------
+function camera(key) {
+  settings.cam = key;
+  const zMid = (tb.minZ + tb.maxZ) / 2, top = tb.top, w = tb.maxX - tb.minX, d = tb.maxZ - tb.minZ;
+  const tx = newOff + (tb.minX + tb.maxX) / 2;
+  const span = 2 * gap + (bounds.maxX - bounds.minX), near = Math.max(w, d) * 0.75 + 2.5;
+  const views = {
+    both: [[1, bounds.top * 0.5 + span * 0.3, bounds.maxZ + span * 0.62], [0, bounds.top * 0.3, zMid]],
+    close: tree.axis ? [[tx + near * 0.45, top + near * 0.55, tb.maxZ + near * 0.8], [tx, top * 0.4, zMid]]
+      : [[newOff - 3.2, 4.6, tb.maxZ + 3.2], [newOff + 1.2, 1.0, zMid]],
+    top: [[tx + 0.01, top + Math.max(5.5, Math.max(w, d) * 0.9), zMid + 1.2], [tx, top - 0.5, zMid]],
+    foot: tree.axis ? [[tx + Math.max(2.2, w * 0.45), 2.4, tb.maxZ + Math.max(2.6, w * 0.6)], [tx, 0.6, tb.maxZ - 1.2]]
+      : [[newOff - 3.2, 4.6, tb.maxZ + 3.2], [newOff + 1.2, 1.0, zMid]],
+  };
+  st.setView(st.camera, views[key] || views.both);
+  setCam(key in views ? key : 'both');
+}
+
+// --- controls -----------------------------------------------------------------------------------------------------
+const stageName = step => { let n = DATA.stages[0][0]; DATA.stages.forEach(([name, s]) => { if (step >= s) n = name; }); return n; };
+const ageIn = document.getElementById('age'), ageOut = document.getElementById('ageOut');
+function showAge() {
+  ageIn.value = settings.step; ageIn.disabled = !tree.axis;
+  ageOut.textContent = !tree.axis ? 'dead and fallen' : settings.step < 0 ? 'a seedling, no wood yet'
+    : `age ${ageOf(settings.step).toFixed(2)}, ${stageName(settings.step)}`;
+  setStage(tree.axis ? (DATA.stages.find(([, s]) => s === settings.step) || [''])[0] : '');
+}
+ageIn.addEventListener('input', () => { settings.step = +ageIn.value; showAge(); rebuild(); });
+ageIn.addEventListener('change', () => camera(settings.cam));
+const setStage = Viewer.buttons(document.getElementById('stages'), DATA.stages.map(([n]) => [n, n[0].toUpperCase() + n.slice(1)]),
+  n => { settings.step = DATA.stages.find(([m]) => m === n)[1]; showAge(); rebuild(); camera(settings.cam); });
+const setTreeBtn = Viewer.buttons(document.getElementById('trees'), Object.entries(DATA.trees).map(([k, t]) => [k, t.label]),
+  k => { settings.tree = k; chops.clear(); load(); });
+const setCutOn = Viewer.buttons(document.getElementById('cuts'), [['0', 'Not sawn'], ['2', '2 blocks'], ['4', '4 blocks'], ['6', '6 blocks']],
+  v => { settings.cut = +v; setCut(); rebuild(); camera(settings.cam); });
+const setCut = () => setCutOn(String(settings.cut));
+const setMoundOn = Viewer.buttons(document.getElementById('mounds'), [['0', 'None'], ['1', 'In the way as it grew'], ['2', 'Dug away since']],
+  v => { settings.mound = +v; setMound(); rebuild(); });
+const setMound = () => setMoundOn(String(settings.mound));
+const extras = document.getElementById('extras');
+const notchBtn = document.createElement('button'); notchBtn.textContent = 'Axe notch';
+notchBtn.title = 'A notch chopped into the front of the trunk';
+notchBtn.onclick = () => { settings.notch = settings.notch ? 0 : 1; rebuild(); refreshExtras(); };
+const fireBtn = document.createElement('button'); fireBtn.textContent = 'Fire scar';
+fireBtn.title = 'A grass fire burnt the front of the trunk\'s foot';
+fireBtn.onclick = () => { settings.fire = settings.fire ? 0 : 1; rebuild(); refreshExtras(); };
+const resetBtn = document.createElement('button'); resetBtn.textContent = 'Put the chopped blocks back';
+resetBtn.onclick = () => { chops.clear(); rebuild(); };
+extras.append(notchBtn, fireBtn, resetBtn);
+function refreshExtras() {
+  notchBtn.classList.toggle('on', !!settings.notch); fireBtn.classList.toggle('on', !!settings.fire);
+  notchBtn.disabled = !tree.axis;
+  document.querySelectorAll('#cuts button, #mounds button, #stages button').forEach(b => b.disabled = !tree.axis);
+}
+const setCam = Viewer.buttons(document.getElementById('cams'), [['both', 'Both'], ['close', 'The new one close'], ['top', 'From above'], ['foot', 'The foot, where a mound stood']], camera);
+
+// --- the growth check, every living tree, every day ---------------------------------------------------------------
+const living = Object.keys(DATA.trees).filter(k => DATA.trees[k].axis);
+const checks = Object.fromEntries(living.map(k => [k, {plain: growthCheck(k, false), mound: growthCheck(k, true)}]));
+window.growthChecks = checks;
+function showChecks() {
+  const box = document.getElementById('check');
+  const cell = (v, good) => `<td class="n${good && v === 0 ? ' ok' : ''}">${v}</td>`;
+  const rows = living.map(k => {
+    const c = checks[k];
+    return `<tr><td>${DATA.trees[k].label}</td><td class="n">${ageOf(c.plain.first).toFixed(2)}</td>${cell(c.plain.bare, true)}${cell(c.plain.holes, true)}`
+      + `${cell(c.mound.bare, true)}<td class="n">${c.mound.planBare}</td><td class="n">${c.plain.changes}</td></tr>`;
+  }).join('');
+  box.innerHTML = `<h2>Growth check, every day from the first trunk block to ancient</h2>
+  <div class="scroll"><table><tr><th>Tree</th><th>First trunk block at age</th><th>Sides left bare by growth</th><th>Holes inside the trunk</th>`
+    + `<th>Mound in the way: bare sides, remembering what grew</th><th>Mound in the way: bare sides, judged by the plan alone</th><th>Bark changes (a chop there heals)</th></tr>${rows}</table></div>
+  <p>Every day of growth, every side of every trunk block that shows is checked. A side shows wood when trunk wood grew on its other side and is gone. Growth never takes trunk wood away and never leaves a gap inside the trunk, so no side is ever left bare. A tree grown round a termite mound has wood in its plan where none grew: judged by the plan alone those sides would show bare wood; remembering what grew, they keep their bark.</p>
+  <p id="refills"></p>`;
+}
+function showRefills() {
+  const p = document.getElementById('refills'); if (!p) return;
+  p.innerHTML = lastRefills.length ? `<b>Growth filled ${lastRefills.length} chopped block${lastRefills.length > 1 ? 's' : ''} back in</b> by the day shown (first at age ${ageOf(lastRefills[0].s).toFixed(2)}): the game puts a chopped trunk block back on any day its bark changes.` : '';
+}
+
+function load() {
+  setTree(settings.tree);
+  PAL = {};
+  Object.entries(DATA.pal[tree.kind]).forEach(([k, v]) => PAL[k] = typeof v === 'string' ? hex(v) : v);
+  // the trunk's middle at the ground, for the notch and the fire scar's front
+  centre = tree.axis ? [tree.axis[0][0], tree.axis[0][2]] : [0.5, 0.5];
+  woodCache.clear();
+  rebuild();
+  setTreeBtn(settings.tree); setCut(); setMound(); showAge(); refreshExtras();
+  camera(settings.cam);
+}
+
+// --- click a trunk block to chop it out (a click, not a drag) -------------------------------------------------------
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let down = null;
+const cv = document.getElementById('c');
+cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+cv.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const r = cv.getBoundingClientRect();
+  mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mouse, st.camera);
+  const hits = ray.intersectObjects(meshesForPick.map(m => m.mesh));
+  if (!hits.length) return;
+  const h = hits[0], off = meshesForPick.find(m => m.mesh === h.object).offsetX, n = h.face.normal;
+  const p = [h.point.x - off - n.x * 0.01, h.point.y - n.y * 0.01, h.point.z - n.z * 0.01];
+  const k = K(Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2]));
+  if (present.has(k)) { chops.set(k, dayShown()); rebuild(); }
+});
+
+showChecks();
+loadImages().then(() => { load(); st.start(); });
+}
+</script>
+</body>
+</html>

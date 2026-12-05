@@ -11,7 +11,11 @@ import net.minecraft.world.entity.ai.control.MoveControl;
  * the lions 2026-11-25): a long heavy body swings round over a few ticks instead of its head jumping blocks in one.
  * <p>
  * An animal that turns by its clips (the Motion Studio phase 3, part C step 5: {@link Handed}) is handed its heading
- * instead while a turn plays; the move control still pushes it on at its speed, so it goes round the clip's curve.
+ * instead while a turn plays; the move control still pushes it on at its speed, so it goes round the clip's curve. A
+ * handed turn turns it about its drawn model's origin, the point its turn clips walk round, not its box's middle: each
+ * tick's turn swings the box round that point (BUGS 528: the buffalo is drawn 10 px ahead of its box, so turned about
+ * the box its drawn body swung sideways off the clip's curve and every planted hoof slid 0.5 px a tick; the lioness's
+ * 2.85 px behind, BUGS 500).
  */
 public final class HeavyTurn extends MoveControl {
     /**
@@ -22,6 +26,9 @@ public final class HeavyTurn extends MoveControl {
     public interface Handed {
         @Nullable
         Float handedHeading(boolean moving, float before);
+
+        /** How far ahead of its box's middle its model's origin is drawn (blocks, at its size; - behind): its turns' point. */
+        double drawnAhead();
     }
 
     private final float maxTurn;
@@ -36,14 +43,28 @@ public final class HeavyTurn extends MoveControl {
         float before = mob.getYRot();
         boolean moving = hasWanted();               // (the tick clears it)
         super.tick();
-        Float handed = mob instanceof Handed h ? h.handedHeading(moving, before) : null;
+        Handed h = mob instanceof Handed x ? x : null;
+        Float handed = h == null ? null : h.handedHeading(moving, before);
         if (handed != null) {
+            swing(before, handed, h.drawnAhead());
             mob.setYRot(handed);
             return;
         }
         float turned = Mth.wrapDegrees(mob.getYRot() - before);
         if (Math.abs(turned) > maxTurn) {
             mob.setYRot(before + Math.copySign(maxTurn, turned));
+        }
+    }
+
+    /**
+     * Turned from {@code from} to {@code to} about the point {@code ahead} blocks before its box's middle: the box swung
+     * round it so that point stays where it was (when the swung box has room; against a wall it turns about its middle).
+     */
+    private void swing(float from, float to, double ahead) {
+        double a = Math.toRadians(from), b = Math.toRadians(to);
+        double dx = ahead * (Math.sin(b) - Math.sin(a)), dz = ahead * (Math.cos(a) - Math.cos(b));
+        if ((dx != 0.0 || dz != 0.0) && mob.level().noCollision(mob, mob.getBoundingBox().move(dx, 0.0, dz))) {
+            mob.setPos(mob.getX() + dx, mob.getY(), mob.getZ() + dz);
         }
     }
 }

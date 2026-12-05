@@ -2198,6 +2198,39 @@ def build_body_plan(bones):
                 ['glide_call', 'bank_right'],
                 ['glide_call', 'stoop_dive'],
                 ['glide_call', 'land_flare'],
+                # the game's own (Claude, 2026-11-29, EagleMind): a broken-off stoop climbs away; going home or a far
+                # thermal cuts a glide one-shot into the fast glide
+                ['stoop_dive', 'fly_climb'],
+                ['glide_scan', 'glide_fast'],
+                ['glide_flap_burst', 'glide_fast'],
+                ['glide_gust', 'glide_fast'],
+                ['glide_call', 'glide_fast'],
+                # ... and soaring banked in its thermal it levels for a glide one-shot
+                ['bank_left', 'glide_scan'],
+                ['bank_left', 'glide_flap_burst'],
+                ['bank_left', 'glide_gust'],
+                ['bank_left', 'glide_call'],
+                ['bank_right', 'glide_scan'],
+                ['bank_right', 'glide_flap_burst'],
+                ['bank_right', 'glide_gust'],
+                ['bank_right', 'glide_call'],
+                # on its perch, each clip played for its reason (Claude, 2026-11-29): a call owed, a preen due, the
+                # rouse after a preen and before it leaves, a flee from any of them
+                ['perch_alert', 'perch_call'],
+                ['perch_alert', 'perch_preen'],
+                ['perch_alert', 'perch_rouse'],
+                ['perch_call', 'perch_preen'],
+                ['perch_call', 'perch_rouse'],
+                ['perch_call', 'takeoff'],
+                ['perch_call', 'perch_alert'],
+                ['perch_preen', 'perch_call'],
+                ['perch_preen', 'perch_rouse'],
+                ['perch_preen', 'takeoff'],
+                ['perch_preen', 'perch_alert'],
+                ['perch_rouse', 'perch_call'],
+                ['perch_rouse', 'perch_preen'],
+                ['perch_rouse', 'takeoff'],
+                ['perch_rouse', 'perch_alert'],
                 # parent nesting, egg brooding, prey-carry, chick feeding & stick-building switches (2026-11-30)
                 ['idle', 'nest_sit_down'],
                 ['perch_idle', 'nest_sit_down'],
@@ -2242,6 +2275,23 @@ def build_body_plan(bones):
                 ['nest_place_grass', 'nest_place_grass'],
                 ['nest_place_grass', 'takeoff'],
                 ['nest_place_grass', 'nest_sit_down'],
+                # sitting on her egg as the game plays it (Claude, 2026-11-30 evening, EagleMind.sitOnEgg): up off it to
+                # take off, down onto it after a perched one-shot, up off it mid-sit when it pips
+                ['nest_stand_up', 'takeoff'],
+                ['perch_alert', 'nest_sit_down'],
+                ['perch_call', 'nest_sit_down'],
+                ['perch_preen', 'nest_sit_down'],
+                ['perch_rouse', 'nest_sit_down'],
+                ['nest_sit_down', 'nest_stand_up'],
+                ['nest_egg_turn', 'nest_stand_up'],
+                # building as the game plays it (Claude, 2026-11-30 night, EagleMind.gather / placeLoad): down by its
+                # load straight into the gather, and perched on the nest into and out of the place clips
+                ['land_flare', 'stick_gather'],
+                ['land_flare', 'grass_gather'],
+                ['perch_idle', 'nest_place_stick'],
+                ['perch_idle', 'nest_place_grass'],
+                ['nest_place_stick', 'perch_idle'],
+                ['nest_place_grass', 'perch_idle'],
             ],
         },
         'verify': {

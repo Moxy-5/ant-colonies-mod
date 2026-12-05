@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Savanna Acacia Workshop — v2 Micro-Voxel Variations (4 Styles)</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  .pill { transition: all 110ms ease; }
+  .pill.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+  .pill:not(.active):hover {
+    background: var(--accent);
+  }
+  .var-card { transition: all 120ms ease; }
+  .var-card.active {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-screen select-none">
+
+  <!-- Top Bar -->
+  <header class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex items-center gap-2.5">
+      <div class="font-semibold text-sm tracking-tight">Micro-Voxel Limb Lab <span class="text-[var(--muted-foreground)] font-normal">v2</span></div>
+      <div class="h-4 w-px bg-[var(--border)]"></div>
+      <div class="flex items-center gap-1" id="species-group">
+        <button data-species="umbrella" class="pill active px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Umbrella Thorn</button>
+        <button data-species="camel" class="pill px-2.5 py-1 rounded-md border border-[var(--border)] font-medium">Camel Thorn</button>
+      </div>
+      <div class="h-4 w-px bg-[var(--border)]"></div>
+      <div class="flex items-center gap-1" id="seed-group">
+        <span class="text-[var(--muted-foreground)] mr-0.5">Seed</span>
+        <button data-seed="1" class="pill active px-2 py-1 rounded border border-[var(--border)] font-mono">1</button>
+        <button data-seed="2" class="pill px-2 py-1 rounded border border-[var(--border)] font-mono">2</button>
+        <button data-seed="3" class="pill px-2 py-1 rounded border border-[var(--border)] font-mono">3</button>
+        <button data-seed="4" class="pill px-2 py-1 rounded border border-[var(--border)] font-mono">4</button>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1" id="canopy-group">
+        <span class="text-[var(--muted-foreground)] mr-0.5">Canopy:</span>
+        <button data-canopy="full" class="pill active px-2 py-1 rounded border border-[var(--border)]">Full</button>
+        <button data-canopy="half" class="pill px-2 py-1 rounded border border-[var(--border)]">Half Cutaway</button>
+        <button data-canopy="none" class="pill px-2 py-1 rounded border border-[var(--border)]">Skeleton Only</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 4 Micro-Voxel Variation Selector Cards (Keys 1-4 for instant A/B flicker!) -->
+  <div class="shrink-0 bg-[var(--sidebar)] border-b border-[var(--border)] px-3 py-2 grid grid-cols-2 lg:grid-cols-4 gap-2 text-xs" id="var-group">
+    <button data-var="v1" class="var-card active text-left p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+      <div class="flex items-center justify-between gap-1">
+        <span class="font-semibold"><span class="font-mono text-[var(--primary)] mr-1">[1]</span>V1 · Original 1/3-Block</span>
+        <span id="q-v1" class="font-mono text-[var(--muted-foreground)]">—</span>
+      </div>
+      <div class="text-[var(--muted-foreground)] mt-0.5 leading-snug">Uniform 5.3px micro-cubes everywhere (your v1 baseline). Smoothly rounded micro-voxel sculpture.</div>
+    </button>
+
+    <button data-var="v2" class="var-card text-left p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+      <div class="flex items-center justify-between gap-1">
+        <span class="font-semibold"><span class="font-mono text-[var(--primary)] mr-1">[2]</span>V2 · Chunky Half-Block</span>
+        <span id="q-v2" class="font-mono text-[var(--muted-foreground)]">—</span>
+      </div>
+      <div class="text-[var(--muted-foreground)] mt-0.5 leading-snug">Bold 8px half-blocks (slab scale) on trunk &amp; boughs, 4px quarter-blocks on fine twigs. Extra Minecraft-native.</div>
+    </button>
+
+    <button data-var="v3" class="var-card text-left p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+      <div class="flex items-center justify-between gap-1">
+        <span class="font-semibold"><span class="font-mono text-[var(--primary)] mr-1">[3]</span>V3 · Adaptive Taper</span>
+        <span id="q-v3" class="font-mono text-[var(--muted-foreground)]">—</span>
+      </div>
+      <div class="text-[var(--muted-foreground)] mt-0.5 leading-snug">1b real trunk core + 8px trunk flutes &amp; boughs &rarr; 5.3px mid limbs &rarr; crisp 3.2px fine twigs.</div>
+    </button>
+
+    <button data-var="v4" class="var-card text-left p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">
+      <div class="flex items-center justify-between gap-1">
+        <span class="font-semibold"><span class="font-mono text-[var(--primary)] mr-1">[4]</span>V4 · Carved Timber-Strides</span>
+        <span id="q-v4" class="font-mono text-[var(--muted-foreground)]">—</span>
+      </div>
+      <div class="text-[var(--muted-foreground)] mt-0.5 leading-snug">Strictly 90° Minecraft wood beams stepping in clean long horizontal strides (no bumpy voxel beads!) + bark ribs.</div>
+    </button>
+  </div>
+
+  <!-- Main WebGL Viewport -->
+  <div class="flex-1 min-h-0 relative overflow-hidden">
+    <canvas id="glcanvas"></canvas>
+
+    <!-- Active Variation Callout (Top Left) -->
+    <div class="absolute left-3 top-3 max-w-sm bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg px-3 py-2 text-xs shadow-sm pointer-events-none">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-semibold" id="active-title">—</span>
+        <span class="font-mono text-[var(--muted-foreground)]" id="active-scale">—</span>
+      </div>
+      <div class="text-[var(--muted-foreground)] mt-0.5 leading-snug" id="active-notes">—</div>
+      <div class="mt-1.5 pt-1.5 border-t border-[var(--border)] flex items-center gap-3 font-mono tabular-nums">
+        <span>Wood: <strong id="stat-wood" class="text-[var(--foreground)]">—</strong></span>
+        <span>vs Doum (66k): <strong id="stat-doum">—</strong></span>
+      </div>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="absolute right-3 top-3 flex flex-col gap-1.5 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg p-2.5 text-xs shadow-sm w-52">
+      <div class="font-medium text-[var(--muted-foreground)]">Inspection Options</div>
+      <label class="flex items-center justify-between gap-2 cursor-pointer">
+        <span>Half-Block Feathered Leaves</span>
+        <input id="tog-microleaf" type="checkbox" class="accent-[var(--primary)]" />
+      </label>
+      <label class="flex items-center justify-between gap-2 cursor-pointer">
+        <span>Feathered Rim Wisps</span>
+        <input id="tog-fringe" type="checkbox" checked class="accent-[var(--primary)]" />
+      </label>
+      <label class="flex items-center justify-between gap-2 cursor-pointer">
+        <span>Thorns &amp; Seed Pods</span>
+        <input id="tog-details" type="checkbox" checked class="accent-[var(--primary)]" />
+      </label>
+      <label class="flex items-center justify-between gap-2 cursor-pointer">
+        <span>Player (2b) &amp; Ant (0.5b)</span>
+        <input id="tog-refs" type="checkbox" checked class="accent-[var(--primary)]" />
+      </label>
+      <label class="flex items-center justify-between gap-2 cursor-pointer">
+        <span>1-Block Ground Grid</span>
+        <input id="tog-grid" type="checkbox" class="accent-[var(--primary)]" />
+      </label>
+      <div class="h-px bg-[var(--border)] my-0.5"></div>
+      <div class="flex items-center justify-between gap-1" id="light-group">
+        <button data-light="noon" class="pill active flex-1 py-0.5 rounded border border-[var(--border)]">Noon</button>
+        <button data-light="golden" class="pill flex-1 py-0.5 rounded border border-[var(--border)]">Golden</button>
+        <button data-light="shade" class="pill flex-1 py-0.5 rounded border border-[var(--border)]">Soft</button>
+      </div>
+      <div class="h-px bg-[var(--border)] my-0.5"></div>
+      <div class="text-[var(--muted-foreground)] leading-tight">
+        Keys <span class="font-mono text-[var(--foreground)]">1 2 3 4</span> flip styles with camera locked!<br/>
+        Drag: Orbit &middot; Right-drag: Pan &middot; Wheel: Zoom
+      </div>
+    </div>
+
+    <!-- Bottom Camera Presets -->
+    <div class="absolute left-3 bottom-3 flex flex-wrap items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg p-1.5 text-xs shadow-sm" id="cam-group">
+      <button data-cam="hero" class="pill active px-2 py-1 rounded border border-[var(--border)]">3/4 Hero</button>
+      <button data-cam="under" class="pill px-2 py-1 rounded border border-[var(--border)]">Under Canopy (Player)</button>
+      <button data-cam="fork" class="pill px-2 py-1 rounded border border-[var(--border)]">Limb Fork Close-Up</button>
+      <button data-cam="twig" class="pill px-2 py-1 rounded border border-[var(--border)]">Outer Branch &amp; Twigs</button>
+      <button data-cam="trunk" class="pill px-2 py-1 rounded border border-[var(--border)]">Trunk &amp; Roots Close-Up</button>
+      <button data-cam="side" class="pill px-2 py-1 rounded border border-[var(--border)]">Side Silhouette</button>
+      <button data-cam="ant" class="pill px-2 py-1 rounded border border-[var(--border)]">Ant Eye</button>
+    </div>
+
+    <!-- Quick Compare Hint (Bottom Right) -->
+    <div class="absolute right-3 bottom-3 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg px-3 py-1.5 text-xs shadow-sm text-[var(--muted-foreground)]">
+      Tip: Click <strong class="text-[var(--foreground)]">Limb Fork Close-Up</strong> + <strong class="text-[var(--foreground)]">Half Cutaway</strong>, then tap <span class="font-mono text-[var(--foreground)]">1-2-3-4</span>!
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== DETERMINISTIC PRNG & NOISE ====================
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function hash3(x, y, z, s) {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 2147483647) ^ Math.imul(s | 0, 1274126177);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function sm(t) { return t * t * (3 - 2 * t); }
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function vnoise3(x, y, z, s) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    const fx = sm(x - xi), fy = sm(y - yi), fz = sm(z - zi);
+    let v = 0;
+    for (let i = 0; i < 8; i++) {
+      const dx = i & 1, dy = (i >> 1) & 1, dz = (i >> 2) & 1;
+      v += hash3(xi + dx, yi + dy, zi + dz, s) *
+           (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz);
+    }
+    return v;
+  }
+
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const len = (a) => Math.hypot(a[0], a[1], a[2]);
+  const norm = (a) => { const l = len(a); return l > 1e-7 ? [a[0]/l, a[1]/l, a[2]/l] : [0,1,0]; };
+  const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+  // ==================== CRISP 16x16 PIXEL-ART ATLAS ====================
+  const TILE_COLS = 8, TILE_ROWS = 4, TILE_SZ = 16;
+  const T = {
+    UMB_BARK0: 0, UMB_BARK1: 1, UMB_BARK2: 2, UMB_TWIG: 3,
+    CAM_BARK0: 4, CAM_BARK1: 5, CAM_BARK2: 6, CAM_TWIG: 7,
+    UMB_LEAF0: 8, UMB_LEAF1: 9, UMB_LEAF2: 10, UMB_FRINGE: 11,
+    CAM_LEAF0: 12, CAM_LEAF1: 13, CAM_LEAF2: 14, CAM_FRINGE: 15,
+    THORN: 16, POD: 17, GRASS: 18, DIRT: 19,
+    STEVE_BODY: 20, STEVE_HEAD: 21, ANT: 22, GRID: 23,
+    UMB_WISP: 24, CAM_WISP: 25
+  };
+
+  function buildAtlasCanvas() {
+    const canvas = document.createElement('canvas');
+    canvas.width = TILE_COLS * TILE_SZ;
+    canvas.height = TILE_ROWS * TILE_SZ;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(canvas.width, canvas.height);
+    const data = img.data;
+
+    function setPx(tile, x, y, r, g, b, a = 255) {
+      if (x < 0 || x >= 16 || y < 0 || y >= 16) return;
+      const tx = (tile % TILE_COLS) * TILE_SZ + x;
+      const ty = Math.floor(tile / TILE_COLS) * TILE_SZ + y;
+      const idx = (ty * canvas.width + tx) * 4;
+      data[idx]     = clamp(Math.round(r), 0, 255);
+      data[idx + 1] = clamp(Math.round(g), 0, 255);
+      data[idx + 2] = clamp(Math.round(b), 0, 255);
+      data[idx + 3] = clamp(Math.round(a), 0, 255);
+    }
+    const shade = (c, f) => [c[0]*f, c[1]*f, c[2]*f];
+    const mixc  = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+    function paintBark(tile, base, dark, warm, pale, seed, fissures, rough) {
+      const r = mulberry32(seed);
+      const g = Array.from({ length: 16 }, () => Array(16));
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const n = vnoise3(x / 3.5, y / 5.0, 0.5, seed);
+        let c = shade(base, 0.84 + 0.30 * n);
+        if (n > 0.72) c = mixc(c, pale, (n - 0.72) * 1.4);
+        g[y][x] = c;
+      }
+      for (let f = 0; f < fissures; f++) {
+        let fx = r() * 16;
+        for (let y = 0; y < 16; y++) {
+          fx = (fx + (r() < 0.35 ? (r() < 0.5 ? -0.6 : 0.6) : 0) + 16) % 16;
+          const xi = Math.floor(fx);
+          g[y][xi] = mixc(g[y][xi], dark, 0.78);
+          if (r() < 0.55) g[y][(xi + 1) % 16] = mixc(g[y][(xi + 1) % 16], warm, 0.55);
+          if (rough && r() < 0.35) g[y][(xi + 15) % 16] = mixc(g[y][(xi + 15) % 16], pale, 0.42);
+        }
+      }
+      if (rough) {
+        for (let i = 0; i < 6; i++) {
+          const y0 = Math.floor(r() * 16), x0 = Math.floor(r() * 16), w = 2 + Math.floor(r() * 4);
+          for (let k = 0; k < w; k++) g[y0][(x0 + k) % 16] = mixc(g[y0][(x0 + k) % 16], dark, 0.55);
+        }
+      }
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const c = shade(g[y][x], 1 + (r() - 0.5) * 0.10);
+        setPx(tile, x, y, c[0], c[1], c[2], 255);
+      }
+    }
+
+    paintBark(T.UMB_BARK0, [94, 78, 66], [38, 30, 26], [122, 74, 52], [126, 114, 102], 101, 5, false);
+    paintBark(T.UMB_BARK1, [104, 80, 62], [44, 32, 24], [136, 82, 54], [130, 112, 96], 102, 4, false);
+    paintBark(T.UMB_BARK2, [114, 104, 94], [52, 46, 42], [108, 78, 62], [150, 140, 128], 103, 5, false);
+    paintBark(T.UMB_TWIG,  [88, 66, 52], [42, 30, 24], [116, 74, 52], [112, 92, 76], 104, 3, false);
+
+    paintBark(T.CAM_BARK0, [78, 72, 68], [26, 23, 22], [90, 64, 52], [118, 114, 108], 201, 6, true);
+    paintBark(T.CAM_BARK1, [96, 92, 86], [34, 32, 30], [92, 74, 62], [148, 144, 136], 202, 5, true);
+    paintBark(T.CAM_BARK2, [68, 60, 56], [22, 19, 18], [98, 62, 46], [104, 98, 92], 203, 7, true);
+    paintBark(T.CAM_TWIG,  [72, 64, 58], [30, 26, 24], [88, 66, 52], [108, 102, 94], 204, 4, true);
+
+    function paintLeaves(tile, hi, mid, lo, seed, density, feathery) {
+      const r = mulberry32(seed);
+      const g = Array.from({ length: 16 }, () => Array(16).fill(null));
+      const sprays = feathery ? 24 : 30;
+      for (let s = 0; s < sprays; s++) {
+        const cx = Math.floor(r() * 16), cy = Math.floor(r() * 16);
+        const horiz = r() < 0.72;
+        const span = feathery ? (3 + Math.floor(r() * 4)) : (2 + Math.floor(r() * 3));
+        const tone = r() < 0.32 ? hi : r() < 0.72 ? mid : lo;
+        for (let k = -span; k <= span; k++) {
+          const x = (cx + (horiz ? k : 0) + 16) % 16;
+          const y = (cy + (horiz ? 0 : k) + 16) % 16;
+          if (r() < density) g[y][x] = shade(tone, 0.9 + r() * 0.22);
+          if (k % 2 === 0 && r() < density * 0.85) {
+            const ox = horiz ? x : (x + (r() < 0.5 ? 1 : 15)) % 16;
+            const oy = horiz ? (y + (r() < 0.5 ? 1 : 15)) % 16 : y;
+            g[oy][ox] = shade(r() < 0.4 ? hi : tone, 0.88 + r() * 0.22);
+          }
+        }
+      }
+      for (let i = 0; i < (feathery ? 6 : 4); i++) g[Math.floor(r() * 16)][Math.floor(r() * 16)] = shade(lo, 0.62);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const c = g[y][x];
+        if (c) setPx(tile, x, y, c[0], c[1], c[2], 255);
+        else setPx(tile, x, y, 0, 0, 0, 0);
+      }
+    }
+
+    paintLeaves(T.UMB_LEAF0, [180, 194, 72], [142, 160, 56], [96, 114, 42], 301, 0.82, true);
+    paintLeaves(T.UMB_LEAF1, [142, 158, 56], [108, 128, 46], [70, 88, 34], 302, 0.84, true);
+    paintLeaves(T.UMB_LEAF2, [96, 110, 44],  [68, 82, 34],   [44, 54, 24], 303, 0.78, true);
+    paintLeaves(T.UMB_FRINGE,[158, 174, 62], [116, 134, 48], [68, 84, 34], 304, 0.60, true);
+
+    paintLeaves(T.CAM_LEAF0, [148, 168, 102], [114, 140, 82], [78, 102, 62], 401, 0.88, false);
+    paintLeaves(T.CAM_LEAF1, [112, 136, 82],  [84, 110, 68],  [56, 78, 48],  402, 0.90, false);
+    paintLeaves(T.CAM_LEAF2, [74, 96, 60],    [52, 72, 46],   [34, 48, 32],  403, 0.85, false);
+    paintLeaves(T.CAM_FRINGE,[126, 148, 90],  [88, 112, 70],  [54, 74, 46],  404, 0.66, false);
+
+    function paintWisp(tile, hi, lo, twig, seed) {
+      const r = mulberry32(seed);
+      for (const [x0, lenY] of [[3, 9], [8, 13], [13, 8]]) {
+        let fx = x0;
+        for (let y = 0; y < lenY; y++) {
+          const xi = clamp(Math.round(fx), 1, 14);
+          setPx(tile, xi, y, twig[0], twig[1], twig[2], 255);
+          if (y > 0) for (const s of [-1, 1]) {
+            const c = r() < 0.45 ? hi : lo;
+            setPx(tile, xi + s, y, c[0], c[1], c[2], 255);
+            if (r() < 0.65) setPx(tile, xi + s * 2, y, c[0]*0.92, c[1]*0.92, c[2]*0.92, 255);
+          }
+          fx += (r() - 0.5) * 0.55;
+        }
+      }
+    }
+    paintWisp(T.UMB_WISP, [132, 148, 52], [74, 90, 34], [64, 52, 38], 501);
+    paintWisp(T.CAM_WISP, [104, 128, 78], [58, 78, 50], [54, 48, 42], 502);
+
+    function fillSolid(tile, base, hi, lo, seed) {
+      const r = mulberry32(seed);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const n = vnoise3(x / 4, y / 4, 0.2, seed);
+        const c = n > 0.6 ? mixc(base, hi, (n - 0.6) * 1.5) : mixc(base, lo, (0.6 - n) * 0.7);
+        const sp = 0.95 + r() * 0.1;
+        setPx(tile, x, y, c[0]*sp, c[1]*sp, c[2]*sp, 255);
+      }
+    }
+    fillSolid(T.THORN, [224, 218, 200], [248, 244, 232], [176, 166, 146], 601);
+    fillSolid(T.POD,   [134, 130, 118], [166, 160, 146], [94, 90, 80], 602);
+    fillSolid(T.GRASS, [182, 158, 92],  [208, 184, 112], [146, 126, 72], 603);
+    fillSolid(T.DIRT,  [150, 118, 82],  [174, 140, 98],  [118, 90, 62], 604);
+    fillSolid(T.STEVE_BODY, [52, 138, 158], [68, 160, 180], [38, 108, 128], 605);
+    fillSolid(T.STEVE_HEAD, [198, 154, 124], [218, 174, 142], [168, 126, 98], 606);
+    fillSolid(T.ANT,   [34, 28, 26], [56, 44, 40], [18, 14, 14], 607);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const c = (x === 0 || y === 0) ? [136, 118, 68] : [182, 158, 92];
+      setPx(T.GRID, x, y, c[0], c[1], c[2], 255);
+    }
+
+    ctx.putImageData(img, 0, 0);
+    return canvas;
+  }
+
+  // ==================== DETERMINISTIC BOTANICAL SKELETON ====================
+  // Exact same skeleton used across all 4 micro-voxel variations!
+  function generateSkeleton(species, seedNum) {
+    const isUmb = species === 'umbrella';
+    const r = mulberry32((isUmb ? 7193 : 19421) + seedNum * 9973);
+
+    const height = isUmb ? (18.2 + r() * 2.0) : (18.5 + r() * 2.2);
+    const crownR = isUmb ? (19.5 + r() * 2.0) : (15.4 + r() * 1.8);
+    const forkY = height * (isUmb ? (0.45 + r() * 0.06) : (0.31 + r() * 0.06));
+    const trunkRBase = isUmb ? (1.58 + r() * 0.18) : (2.10 + r() * 0.22);
+    const trunkRWaist = isUmb ? (1.02 + r() * 0.14) : (1.42 + r() * 0.16);
+    const trunkRFork = isUmb ? (1.16 + r() * 0.14) : (1.56 + r() * 0.16);
+    const twistRate = (isUmb ? 0.55 : 0.28) * (r() < 0.5 ? 1 : -1);
+
+    const leanAz = r() * Math.PI * 2;
+    const leanD = isUmb ? (1.6 + r() * 1.4) : (1.1 + r() * 1.3);
+    const forkPt = [Math.cos(leanAz) * leanD, forkY, Math.sin(leanAz) * leanD];
+
+    const trunkPts = [];
+    const trunkSteps = 9;
+    const perpAz = leanAz + (r() < 0.5 ? 1 : -1) * (Math.PI * 0.45);
+    const sway = (isUmb ? 0.85 : 0.65) * (0.6 + r() * 0.6);
+    for (let i = 0; i <= trunkSteps; i++) {
+      const t = i / trunkSteps;
+      const y = lerp(-0.4, forkY, t);
+      const curve = Math.sin(t * Math.PI) * sway;
+      const ease = t * t * (3 - 2 * t);
+      const x = forkPt[0] * ease + Math.cos(perpAz) * curve;
+      const z = forkPt[2] * ease + Math.sin(perpAz) * curve;
+      const flare = Math.exp(-Math.max(0, y) / 1.8) * (trunkRBase - trunkRWaist);
+      const neck = Math.pow(clamp((t - 0.65) / 0.35, 0, 1), 1.6) * (trunkRFork - trunkRWaist);
+      trunkPts.push({ p: [x, y, z], r: trunkRWaist + flare + neck, t });
+    }
+
+    const roots = [];
+    const rootCount = isUmb ? (4 + Math.floor(r() * 2)) : (5 + Math.floor(r() * 3));
+    const rootPhase = r() * Math.PI * 2;
+    for (let i = 0; i < rootCount; i++) {
+      const az = rootPhase + (i / rootCount) * Math.PI * 2 + (r() - 0.5) * 0.45;
+      const reach = (isUmb ? 3.2 : 4.2) + r() * 1.6;
+      const startY = (isUmb ? 1.8 : 2.5) + r() * 0.8;
+      const pts = [];
+      for (let s = 0; s <= 4; s++) {
+        const f = s / 4;
+        const d = lerp(trunkRBase * 0.45, reach, f);
+        pts.push({ p: [Math.cos(az) * d, lerp(startY, -0.35, Math.pow(f, 0.72)), Math.sin(az) * d], r: lerp(trunkRBase * 0.44, 0.24, f) });
+      }
+      roots.push({ pts, az });
+    }
+
+    function canopyTop(dist) {
+      const q = clamp(dist / crownR, 0, 1.15);
+      return isUmb ? (height - 2.3 * q * q) : (height + 0.6 - 4.2 * q * q);
+    }
+    function canopyUnder(dist) {
+      const q = clamp(dist / crownR, 0, 1.15);
+      return isUmb
+        ? (canopyTop(dist) - lerp(2.55, 0.95, Math.pow(q, 1.45)))
+        : (canopyTop(dist) - lerp(3.8, 1.4, Math.pow(q, 1.2)));
+    }
+
+    const branches = [], pads = [], thorns = [], pods = [];
+    function sampleCubic(p0, p1, p2, p3, t) {
+      const u = 1 - t;
+      return [
+        u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0],
+        u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1],
+        u*u*u*p0[2] + 3*u*u*t*p1[2] + 3*u*t*t*p2[2] + t*t*t*p3[2]
+      ];
+    }
+
+    function addThornsAlong(pts, count, scale) {
+      for (let k = 0; k < count; k++) {
+        const idx = 1 + Math.floor(r() * Math.max(1, pts.length - 1));
+        const a = pts[Math.max(0, idx - 1)], b = pts[Math.min(pts.length - 1, idx)];
+        const f = 0.25 + r() * 0.55;
+        const pos = mix3(a.p, b.p, f);
+        const dir = norm(sub(b.p, a.p));
+        const side = norm(cross(dir, [0, 1, 0]));
+        const up = norm(cross(side, dir));
+        const ang = r() * Math.PI * 2;
+        const out = norm(add(mul(side, Math.cos(ang)), mul(up, Math.sin(ang))));
+        const rad = lerp(a.r, b.r, f);
+        const baseP = add(pos, mul(out, rad * 0.95));
+        const d1 = norm(add(mul(out, 0.82), add(mul(dir, 0.35), mul(up, 0.22))));
+        const d2 = norm(add(mul(out, 0.82), add(mul(dir, -0.20), mul(side, 0.38))));
+        thorns.push({ p: baseP, d: d1, len: scale * (0.44 + r() * 0.24), r: 0.044 * scale });
+        thorns.push({ p: baseP, d: d2, len: scale * (0.38 + r() * 0.22), r: 0.040 * scale });
+      }
+    }
+
+    const nPrimary = isUmb ? (4 + (r() < 0.35 ? 1 : 0)) : (4 + (r() < 0.5 ? 1 : 0));
+    const phase = r() * Math.PI * 2;
+
+    for (let i = 0; i < nPrimary; i++) {
+      const az = phase + (i / nPrimary) * Math.PI * 2 + (r() - 0.5) * 0.42;
+      const tierOffset = isUmb
+        ? ((i % 3 === 0 ? 0.5 : i % 3 === 1 ? -0.35 : 0.1) + (r() - 0.5) * 0.4)
+        : ((i % 3 === 0 ? 1.1 : i % 3 === 1 ? -1.4 : -0.2) + (r() - 0.5) * 0.9);
+
+      const p0 = add(forkPt, [Math.cos(az) * trunkRFork * 0.36, -0.35, Math.sin(az) * trunkRFork * 0.36]);
+      const reach1 = crownR * (isUmb ? (0.50 + r() * 0.12) : (0.48 + r() * 0.14));
+      const endX = forkPt[0] * 0.35 + Math.cos(az) * reach1;
+      const endZ = forkPt[2] * 0.35 + Math.sin(az) * reach1;
+      const endY = canopyUnder(Math.hypot(endX, endZ)) + tierOffset + (isUmb ? -0.45 : -0.9);
+      const p3 = [endX, endY, endZ];
+
+      const riseAng = isUmb ? (0.28 + r() * 0.22) : (0.45 + r() * 0.28);
+      const span1 = Math.hypot(endX - p0[0], endZ - p0[2]);
+      const p1 = [p0[0] + Math.cos(az)*span1*0.38, p0[1] + Math.tan(riseAng)*span1*0.38, p0[2] + Math.sin(az)*span1*0.38];
+      const kinkAz = az + (r() - 0.5) * (isUmb ? 0.22 : 0.42);
+      const sag = isUmb ? (0.45 + r() * 0.55) : (0.15 + r() * 0.65);
+      const p2 = [
+        lerp(p0[0], p3[0], 0.72) + Math.cos(kinkAz + Math.PI / 2) * (r() - 0.5) * (isUmb ? 1.0 : 1.5),
+        lerp(p0[1], p3[1], 0.72) - sag,
+        lerp(p0[2], p3[2], 0.72) + Math.sin(kinkAz + Math.PI / 2) * (r() - 0.5) * (isUmb ? 1.0 : 1.5)
+      ];
+
+      const rStart1 = trunkRFork * (isUmb ? (0.62 + r() * 0.10) : (0.66 + r() * 0.12));
+      const rEnd1 = isUmb ? (0.46 + r() * 0.08) : (0.56 + r() * 0.10);
+      const steps1 = 7;
+      const pts1 = [];
+      for (let s = 0; s <= steps1; s++) {
+        const t = s / steps1;
+        const pt = sampleCubic(p0, p1, p2, p3, t);
+        if (s > 0 && s < steps1) {
+          const gnarl = isUmb ? 0.22 : 0.42;
+          pt[0] += (r() - 0.5) * gnarl;
+          pt[1] += (r() - 0.5) * gnarl * 0.7;
+          pt[2] += (r() - 0.5) * gnarl;
+        }
+        pts1.push({ p: pt, r: lerp(rStart1, rEnd1, Math.pow(t, 0.85)) });
+      }
+      branches.push({ level: 1, pts: pts1 });
+
+      const nSec = isUmb ? 3 : (2 + (r() < 0.6 ? 1 : 0));
+      for (let j = 0; j < nSec; j++) {
+        const splitIdx = j === 0 ? (3 + Math.floor(r() * 2)) : (steps1 - (j === 1 ? 1 : 0));
+        const origin = pts1[splitIdx];
+        const sideSign = j === 0 ? (i % 2 === 0 ? 1 : -1) : (j === 1 ? -1 : 1);
+        const spread = j === 0 ? (0.58 + r() * 0.34) : (0.22 + r() * 0.36);
+        const az2 = az + sideSign * spread;
+        const reach2 = crownR * (isUmb ? (0.76 + r() * 0.15) : (0.72 + r() * 0.18));
+        const ex2 = Math.cos(az2) * reach2, ez2 = Math.sin(az2) * reach2;
+        const ey2 = canopyUnder(Math.hypot(ex2, ez2)) + tierOffset * 0.8 + (isUmb ? 0.15 : 0.25) + (r() - 0.5) * 0.55;
+        const q0 = origin.p, q3 = [ex2, ey2, ez2];
+        const q1 = mix3(q0, q3, 0.34); q1[1] += isUmb ? (0.25 - r() * 0.55) : (0.4 + r() * 0.5);
+        const q2 = mix3(q0, q3, 0.70); q2[1] -= isUmb ? (0.35 + r() * 0.45) : (0.1 + r() * 0.4);
+        const perp2 = [-Math.sin(az2), 0, Math.cos(az2)];
+        const bend2 = (r() - 0.5) * (isUmb ? 1.4 : 1.7);
+        q2[0] += perp2[0] * bend2; q2[2] += perp2[2] * bend2;
+
+        const rStart2 = Math.min(origin.r * 0.86, isUmb ? 0.50 : 0.58);
+        const rEnd2 = isUmb ? 0.22 : 0.28;
+        const steps2 = 5;
+        const pts2 = [];
+        for (let s = 0; s <= steps2; s++) {
+          const t = s / steps2;
+          const pt = sampleCubic(q0, q1, q2, q3, t);
+          if (s > 0 && s < steps2) {
+            pt[0] += (r() - 0.5) * 0.28; pt[1] += (r() - 0.5) * 0.22; pt[2] += (r() - 0.5) * 0.28;
+          }
+          pts2.push({ p: pt, r: lerp(rStart2, rEnd2, Math.pow(t, 0.85)) });
+        }
+        branches.push({ level: 2, pts: pts2 });
+        addThornsAlong(pts2, isUmb ? 2 : 3, isUmb ? 0.85 : 1.05);
+
+        const mid2 = pts2[3].p;
+        pads.push({ p: [mid2[0], canopyUnder(Math.hypot(mid2[0], mid2[2])) + tierOffset * 0.6, mid2[2]], r: isUmb ? (4.6 + r() * 1.4) : (4.4 + r() * 1.3), h: isUmb ? 2.2 : 3.2, tierOffset });
+
+        const nTer = isUmb ? 3 : 2;
+        for (let k = 0; k < nTer; k++) {
+          const o3 = pts2[k === 0 ? 3 : steps2];
+          const az3 = az2 + (k - (nTer - 1) / 2) * (0.55 + r() * 0.28) + (r() - 0.5) * 0.25;
+          const outLen = (isUmb ? 3.2 : 2.8) + r() * (isUmb ? 2.8 : 2.3);
+          let tx = o3.p[0] + Math.cos(az3) * outLen, tz = o3.p[2] + Math.sin(az3) * outLen;
+          const td = Math.hypot(tx, tz), maxD = crownR * 0.96;
+          if (td > maxD) { tx *= maxD / td; tz *= maxD / td; }
+          const fd = Math.hypot(tx, tz);
+          const ty = canopyUnder(fd) + tierOffset * 0.5 + (isUmb ? 0.45 : 0.7) + (r() - 0.5) * 0.4;
+
+          const mid3 = mix3(o3.p, [tx, ty, tz], 0.52);
+          mid3[0] += (r() - 0.5) * 0.75; mid3[1] -= 0.28 + r() * 0.35; mid3[2] += (r() - 0.5) * 0.75;
+          const pts3 = [
+            { p: o3.p, r: o3.r * 0.82 },
+            { p: mid3, r: lerp(o3.r * 0.82, 0.12, 0.55) },
+            { p: [tx, ty, tz], r: isUmb ? 0.10 : 0.13 }
+          ];
+          branches.push({ level: 3, pts: pts3 });
+          addThornsAlong(pts3, isUmb ? 2 : 2, isUmb ? 0.78 : 0.95);
+          pads.push({ p: [tx, canopyUnder(fd) + tierOffset * 0.45, tz], r: isUmb ? (3.8 + r() * 1.5) : (3.6 + r() * 1.4), h: isUmb ? lerp(2.1, 1.15, clamp(fd/crownR,0,1)) : lerp(3.4, 1.9, clamp(fd/crownR,0,1)), tierOffset });
+
+          if (!isUmb && r() < 0.72) {
+            pods.push({ p: [mid3[0], mid3[1] - 0.35, mid3[2]], yaw: r() * Math.PI * 2 });
+            if (r() < 0.5) pods.push({ p: [tx * 0.94, ty - 0.55, tz * 0.94], yaw: r() * Math.PI * 2 });
+          }
+
+          for (let w = 0; w < 2; w++) {
+            const twAz = az3 + (w === 0 ? -0.55 : 0.55) + (r() - 0.5) * 0.3;
+            const twLen = 1.6 + r() * 1.4;
+            const twEnd = [mid3[0] + Math.cos(twAz)*twLen, mid3[1] + (isUmb ? 0.25 : 0.45) + (r()-0.5)*0.45, mid3[2] + Math.sin(twAz)*twLen];
+            branches.push({ level: 4, pts: [{ p: mid3, r: 0.11 }, { p: twEnd, r: 0.06 }] });
+          }
+        }
+      }
+    }
+
+    const cEnd = [forkPt[0] + Math.cos(leanAz + Math.PI) * 1.2, canopyUnder(1.5) + 0.3, forkPt[2] + Math.sin(leanAz + Math.PI) * 1.2];
+    const cMid = mix3(forkPt, cEnd, 0.5); cMid[0] += (r()-0.5)*0.9; cMid[2] += (r()-0.5)*0.9;
+    branches.push({ level: 1, pts: [{ p: forkPt, r: trunkRFork*0.52 }, { p: cMid, r: trunkRFork*0.38 }, { p: cEnd, r: 0.28 }] });
+    for (let c = 0; c < 3; c++) {
+      const ca = phase + c * (Math.PI * 2 / 3) + 0.4, cr = crownR * 0.26;
+      const cp = [cEnd[0] + Math.cos(ca)*cr, canopyUnder(cr) + 0.35, cEnd[2] + Math.sin(ca)*cr];
+      branches.push({ level: 2, pts: [{ p: cEnd, r: 0.26 }, { p: cp, r: 0.12 }] });
+      pads.push({ p: [cp[0], canopyUnder(cr), cp[2]], r: isUmb ? 5.6 : 5.0, h: isUmb ? 2.5 : 3.6, tierOffset: 0.25 });
+    }
+    pads.push({ p: [cEnd[0], canopyUnder(1.0), cEnd[2]], r: isUmb ? 5.8 : 5.2, h: isUmb ? 2.7 : 3.9, tierOffset: 0.35 });
+
+    return {
+      species, isUmb, seedNum, height, crownR, forkY, forkPt,
+      trunkPts, trunkRBase, trunkRFork, twistRate, roots,
+      branches, pads, thorns, pods, canopyTop, canopyUnder
+    };
+  }
+
+  // ==================== MESH BUILDER ====================
+  class MeshBuf {
+    constructor() { this.pos = []; this.nrm = []; this.uv = []; this.col = []; this.quadCount = 0; }
+    tileUV(tile, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
+      const tx = tile % TILE_COLS, ty = Math.floor(tile / TILE_COLS), eps = 0.0015;
+      return [(tx + u0 + eps)/TILE_COLS, (ty + v0 + eps)/TILE_ROWS, (tx + u1 - eps)/TILE_COLS, (ty + v1 - eps)/TILE_ROWS];
+    }
+    quad(a, b, c, d, n, tile, shadeVal = 1.0, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
+      const [tu0, tv0, tu1, tv1] = this.tileUV(tile, u0, v0, u1, v1);
+      const dirShade = n[1] > 0.5 ? 1.0 : n[1] < -0.5 ? 0.56 : (Math.abs(n[0]) > Math.abs(n[2]) ? 0.82 : 0.74);
+      const s = clamp(shadeVal * dirShade, 0.25, 1.15);
+      const verts = [a, b, c, a, c, d];
+      const uvs   = [[tu0, tv1], [tu1, tv1], [tu1, tv0], [tu0, tv1], [tu1, tv0], [tu0, tv0]];
+      for (let i = 0; i < 6; i++) {
+        this.pos.push(verts[i][0], verts[i][1], verts[i][2]);
+        this.nrm.push(n[0], n[1], n[2]);
+        this.uv.push(uvs[i][0], uvs[i][1]);
+        this.col.push(s, s, s);
+      }
+      this.quadCount++;
+    }
+    box(x0, y0, z0, x1, y1, z1, tile, ao = 1.0, mask = 63) {
+      const w = clamp(x1 - x0, 0.14, 1), h = clamp(y1 - y0, 0.14, 1), d = clamp(z1 - z0, 0.14, 1);
+      if (mask & 1)  this.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[ 1,0,0], tile, ao, 0,0,d,h);
+      if (mask & 2)  this.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0], tile, ao, 0,0,d,h);
+      if (mask & 4)  this.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0, 1,0], tile, ao, 0,0,w,d);
+      if (mask & 8)  this.quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0], tile, ao, 0,0,w,d);
+      if (mask & 16) this.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0, 1], tile, ao, 0,0,w,h);
+      if (mask & 32) this.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1], tile, ao, 0,0,w,h);
+    }
+    taperedBeam(p0, r0, p1, r1, tile, ao0, ao1, capEnd = true) {
+      const seg = sub(p1, p0), L = len(seg);
+      if (L < 1e-4) return;
+      const axis = mul(seg, 1 / L);
+      const ref = Math.abs(axis[1]) > 0.92 ? [1,0,0] : [0,1,0];
+      const u = norm(cross(ref, axis)), v = norm(cross(axis, u));
+      const ring = (c, rad) => [0,1,2,3].map(i => {
+        const a = Math.PI*0.25 + i*Math.PI*0.5;
+        return add(c, add(mul(u, Math.cos(a)*rad*1.25), mul(v, Math.sin(a)*rad*1.25)));
+      });
+      const c0 = ring(p0, r0), c1 = ring(p1, r1), ao = (ao0 + ao1)*0.5;
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        const n = norm(cross(sub(c0[j], c0[i]), sub(c1[i], c0[i])));
+        this.quad(c0[i], c0[j], c1[j], c1[i], n, tile, ao, 0, 0, 0.4, 0.8);
+      }
+      if (capEnd) this.quad(c1[0], c1[1], c1[2], c1[3], axis, tile, ao1, 0, 0, 0.3, 0.3);
+    }
+    crossPlane(cx, cy, cz, w, h, tile, ao = 1.0, yaw = 0) {
+      const hw = w * 0.5;
+      for (const ang of [yaw + Math.PI * 0.25, yaw + Math.PI * 0.75]) {
+        const dx = Math.cos(ang)*hw, dz = Math.sin(ang)*hw;
+        const p0=[cx-dx,cy,cz-dz], p1=[cx+dx,cy,cz+dz], p2=[cx+dx,cy+h,cz+dz], p3=[cx-dx,cy+h,cz-dz];
+        this.quad(p0,p1,p2,p3, norm([-dz,0.2,dx]), tile, ao);
+        this.quad(p1,p0,p3,p2, norm([dz,0.2,-dx]), tile, ao);
+      }
+    }
+  }
+
+  // ==================== MICRO-VOXEL GRID HELPER ====================
+  function makeVoxelGrid(S, barkAt, woodAO) {
+    const vox = new Map();
+    const k3 = (x, y, z) => (x + 512) * 1048576 + (y + 64) * 1024 + (z + 512);
+    return {
+      S,
+      put(x, y, z, isThin) {
+        if (y < 0) return;
+        const kk = k3(x, y, z);
+        if (!vox.has(kk)) vox.set(kk, { x, y, z, tile: barkAt(x / S, y / S, z / S, isThin) });
+      },
+      sphere(p, rad, isThin, minSr = 0.55) {
+        const cx = p[0]*S, cy = p[1]*S, cz = p[2]*S;
+        const sr = Math.max(minSr, rad * S);
+        const x0 = Math.floor(cx - sr), x1 = Math.ceil(cx + sr);
+        const y0 = Math.max(0, Math.floor(cy - sr)), y1 = Math.ceil(cy + sr);
+        const z0 = Math.floor(cz - sr), z1 = Math.ceil(cz + sr);
+        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) {
+          if (Math.hypot(x - cx, y - cy, z - cz) <= sr) this.put(x, y, z, isThin);
+        }
+      },
+      // Strict 6-connected line for slender twigs so thin branches NEVER break apart into floating dots!
+      line(a, b, isThin) {
+        let px = Math.round(a[0]*S), py = Math.max(0, Math.round(a[1]*S)), pz = Math.round(a[2]*S);
+        const qx = Math.round(b[0]*S), qy = Math.max(0, Math.round(b[1]*S)), qz = Math.round(b[2]*S);
+        this.put(px, py, pz, isThin);
+        let guard = 200;
+        while ((px !== qx || py !== qy || pz !== qz) && guard-- > 0) {
+          const dx = Math.abs(qx - px), dy = Math.abs(qy - py), dz = Math.abs(qz - pz);
+          if (dx >= dy && dx >= dz) px += Math.sign(qx - px);
+          else if (dy >= dx && dy >= dz) py += Math.sign(qy - py);
+          else pz += Math.sign(qz - pz);
+          this.put(px, py, pz, isThin);
+        }
+      },
+      poly(pts, isThin, minSr = 0.55) {
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const a = pts[i], b = pts[i + 1];
+          if (Math.max(a.r, b.r) * S < 0.72) {
+            this.line(a.p, b.p, isThin);
+            continue;
+          }
+          const L = len(sub(b.p, a.p));
+          const n = Math.max(2, Math.ceil(L * S * 1.45));
+          for (let s = 0; s <= n; s++) {
+            const f = s / n;
+            this.sphere(mix3(a.p, b.p, f), lerp(a.r, b.r, f), isThin, minSr);
+          }
+        }
+      },
+      emit(mesh) {
+        const inv = 1 / S;
+        const dirs = [[1,0,0,1],[-1,0,0,2],[0,1,0,4],[0,-1,0,8],[0,0,1,16],[0,0,-1,32]];
+        for (const c of vox.values()) {
+          let mask = 0;
+          for (const [dx, dy, dz, bit] of dirs) {
+            if (!vox.has(k3(c.x + dx, c.y + dy, c.z + dz))) mask |= bit;
+          }
+          if (c.y === 0) mask &= ~8;
+          if (mask) {
+            const wx = c.x * inv, wy = c.y * inv, wz = c.z * inv;
+            mesh.box(wx, wy, wz, wx + inv, wy + inv, wz + inv, c.tile, woodAO([wx, wy, wz]), mask);
+          }
+        }
+      }
+    };
+  }
+
+  // ==================== BUILD TREE FOR EACH OF THE 4 MICRO-VOXEL VARIATIONS ====================
+  function buildTree(skel, variant, opts) {
+    const wood = new MeshBuf(), leaves = new MeshBuf(), extras = new MeshBuf(), ground = new MeshBuf();
+    const isUmb = skel.isUmb;
+    const barkTiles = isUmb
+      ? [T.UMB_BARK0, T.UMB_BARK1, T.UMB_BARK2, T.UMB_TWIG]
+      : [T.CAM_BARK0, T.CAM_BARK1, T.CAM_BARK2, T.CAM_TWIG];
+    const leafTiles = isUmb
+      ? [T.UMB_LEAF0, T.UMB_LEAF1, T.UMB_LEAF2, T.UMB_FRINGE, T.UMB_WISP]
+      : [T.CAM_LEAF0, T.CAM_LEAF1, T.CAM_LEAF2, T.CAM_FRINGE, T.CAM_WISP];
+
+    function barkAt(x, y, z, isThin) {
+      if (isThin) return barkTiles[3];
+      const n = vnoise3(x / 2.2, y / 2.6, z / 2.2, skel.seedNum * 17 + 3);
+      return n > 0.64 ? barkTiles[2] : n < 0.34 ? barkTiles[1] : barkTiles[0];
+    }
+
+    function woodAO(p) {
+      const d = Math.hypot(p[0], p[2]);
+      const under = skel.canopyUnder(d);
+      const distBelow = under - p[1];
+      if (d < skel.crownR * 0.95 && distBelow > -2.5 && distBelow < 7.5) {
+        const f = clamp(1 - Math.abs(distBelow - 0.5) / 6.5, 0, 1);
+        return lerp(0.98, 0.66, f * (1 - clamp(d / skel.crownR, 0, 1) * 0.35));
+      }
+      return lerp(0.86, 1.0, clamp(p[1] / 6.0, 0, 1));
+    }
+
+    // Helper: Fluted twisted trunk stamped into a voxel grid
+    function stampFlutedTrunk(grid) {
+      const flutes = isUmb ? 4 : 5;
+      for (let i = 0; i + 1 < skel.trunkPts.length; i++) {
+        const a = skel.trunkPts[i], b = skel.trunkPts[i + 1];
+        const steps = 8;
+        for (let s = 0; s <= steps; s++) {
+          const f = s / steps;
+          const p = mix3(a.p, b.p, f), rad = lerp(a.r, b.r, f);
+          grid.sphere(p, rad * 0.92, false);
+          for (let fl = 0; fl < flutes; fl++) {
+            const ang = (fl / flutes) * Math.PI * 2 + p[1] * skel.twistRate * 0.9;
+            grid.sphere([p[0] + Math.cos(ang)*rad*0.55, p[1], p[2] + Math.sin(ang)*rad*0.55], rad * 0.48, false);
+          }
+        }
+      }
+    }
+
+    // ---- VARIATION 1: Original 1/3-Block Uniform (Baseline) ----
+    if (variant === 'v1') {
+      const g3 = makeVoxelGrid(3, barkAt, woodAO);
+      stampFlutedTrunk(g3);
+      for (const rt of skel.roots) g3.poly(rt.pts, false);
+      for (const br of skel.branches) g3.poly(br.pts, br.level >= 3);
+      g3.emit(wood);
+    }
+
+    // ---- VARIATION 2: Chunky Half-Block (8px slab-scale) + 4px Quarter-Block Fine Twigs ----
+    else if (variant === 'v2') {
+      const g2 = makeVoxelGrid(2, barkAt, woodAO); // 0.50b = exact 8px Minecraft half-blocks!
+      const g4 = makeVoxelGrid(4, barkAt, woodAO); // 0.25b = exact 4px quarter-blocks for slender twigs!
+      stampFlutedTrunk(g2);
+      for (const rt of skel.roots) g2.poly(rt.pts, false, 0.52);
+      for (const br of skel.branches) {
+        if (br.level <= 2) g2.poly(br.pts, false, 0.52);
+        else g4.poly(br.pts, true, 0.48);
+      }
+      g2.emit(wood);
+      g4.emit(wood);
+    }
+
+    // ---- VARIATION 3: Adaptive Multi-Scale (1b Trunk Core + 0.5b Flutes/Boughs -> 0.33b Mid -> 0.20b Twigs) ----
+    else if (variant === 'v3') {
+      // Real 1.0-block Minecraft core trunk (keeps termite hollows, heart rot & chopping!)
+      const g1 = makeVoxelGrid(1, barkAt, woodAO);
+      const g2 = makeVoxelGrid(2, barkAt, woodAO); // 0.50b fluted bark ribs, roots & primary boughs
+      const g3 = makeVoxelGrid(3, barkAt, woodAO); // 0.33b secondary limbs
+      const g5 = makeVoxelGrid(5, barkAt, woodAO); // 0.20b razor-crisp tertiary & fine twigs!
+
+      for (let i = 0; i + 1 < skel.trunkPts.length; i++) {
+        const a = skel.trunkPts[i], b = skel.trunkPts[i + 1];
+        for (let s = 0; s <= 5; s++) {
+          const f = s / 5;
+          const p = mix3(a.p, b.p, f), rad = lerp(a.r, b.r, f);
+          g1.sphere([p[0] - 0.5, p[1], p[2] - 0.5], Math.max(0.7, rad * 0.86), false, 0.5);
+          // 0.5b spiral twisted bark ridges wrapping the 1b core!
+          const flutes = isUmb ? 4 : 5;
+          for (let fl = 0; fl < flutes; fl++) {
+            const ang = (fl / flutes) * Math.PI * 2 + p[1] * skel.twistRate * 0.88;
+            g2.sphere([p[0] + Math.cos(ang)*rad*0.72, p[1], p[2] + Math.sin(ang)*rad*0.72], rad * 0.42, false, 0.5);
+          }
+        }
+      }
+      for (const rt of skel.roots) g2.poly(rt.pts, false, 0.52);
+      for (const br of skel.branches) {
+        if (br.level === 1) g2.poly(br.pts, false, 0.52);
+        else if (br.level === 2) g3.poly(br.pts, false, 0.52);
+        else g5.poly(br.pts, true, 0.48);
+      }
+      g1.emit(wood);
+      g2.emit(wood);
+      g3.emit(wood);
+      g5.emit(wood);
+    }
+
+    // ---- VARIATION 4: Carved Timber-Strides (Strictly 90° Elongated Stepped Wood Beams, NO Bumpy Voxel Beads!) ----
+    else if (variant === 'v4') {
+      // Instead of noisy little cubes, every segment is sculpted from clean axis-aligned rectangular timber strides
+      // stepping along the dominant horizontal/vertical run in longer crisp Minecraft planks/logs!
+      // Quantize thickness to crisp Minecraft pixel steps (1/16b increments).
+      const snapPx = (v) => Math.max(2, Math.round(v * 16)) / 16;
+
+      // Trunk: bold stepped 1b/0.5b sculpted bark pillars spiraling up!
+      const flutes = isUmb ? 5 : 6;
+      for (let i = 0; i + 1 < skel.trunkPts.length; i++) {
+        const a = skel.trunkPts[i], b = skel.trunkPts[i + 1];
+        const mid = mix3(a.p, b.p, 0.5);
+        const rad = snapPx((a.r + b.r) * 0.5 * 0.92);
+        const y0 = Math.max(0, a.p[1] - 0.12), y1 = b.p[1] + 0.15;
+        const ao = woodAO(mid);
+        wood.box(mid[0] - rad, y0, mid[2] - rad, mid[0] + rad, y1, mid[2] + rad, barkAt(mid[0], mid[1], mid[2], false), ao, 63);
+        // Tall vertical bark-ridge pilasters twisting round the trunk
+        for (let fl = 0; fl < flutes; fl++) {
+          const ang = (fl / flutes) * Math.PI * 2 + mid[1] * skel.twistRate * 0.9;
+          const ox = mid[0] + Math.cos(ang) * rad * 0.84;
+          const oz = mid[2] + Math.sin(ang) * rad * 0.84;
+          const rw = snapPx(rad * 0.36);
+          wood.box(ox - rw, y0, oz - rw, ox + rw, y1 + 0.1, oz + rw, barkAt(ox, mid[1], oz, false), ao * 0.96, 63);
+        }
+      }
+
+      // Helper: emit clean axis-aligned long timber strides along any polyline!
+      function emitTimberStrides(pts, isThin, strideCountBase) {
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const a = pts[i], b = pts[i + 1];
+          const seg = sub(b.p, a.p);
+          const L = len(seg);
+          if (L < 0.05) continue;
+          // Fewer, longer horizontal strides -> zero bumpy voxel pimples!
+          const strides = Math.max(2, Math.min(5, Math.ceil(L / strideCountBase)));
+          for (let s = 0; s < strides; s++) {
+            const f0 = s / strides, f1 = (s + 1) / strides;
+            const p0 = mix3(a.p, b.p, f0), p1 = mix3(a.p, b.p, f1);
+            const mid = mix3(p0, p1, 0.5);
+            const rad = snapPx(lerp(a.r, b.r, (f0 + f1) * 0.5) * 0.95);
+            const dx = Math.abs(p1[0] - p0[0]), dy = Math.abs(p1[1] - p0[1]), dz = Math.abs(p1[2] - p0[2]);
+            // Overlap each stride cleanly by rad so stepped joints look solid and carved, never disconnected!
+            const x0 = Math.min(p0[0], p1[0]) - rad;
+            const x1 = Math.max(p0[0], p1[0]) + rad;
+            const y0 = Math.max(0, Math.min(p0[1], p1[1]) - rad * (dy < 0.25 ? 0.88 : 0.95));
+            const y1 = Math.max(p0[1], p1[1]) + rad * (dy < 0.25 ? 0.88 : 0.95);
+            const z0 = Math.min(p0[2], p1[2]) - rad;
+            const z1 = Math.max(p0[2], p1[2]) + rad;
+            // For shallow diagonals, split into 2 L-coupled elongated beams instead of a fat bounding box!
+            const diagRatio = Math.min(dx, dz) / Math.max(0.01, Math.max(dx, dz));
+            const tile = barkAt(mid[0], mid[1], mid[2], isThin);
+            const ao = woodAO(mid);
+            if (diagRatio > 0.35 && Math.max(dx, dz) > rad * 1.4) {
+              // Two overlapping crisp half-stride rectangular beams meeting at the midpoint!
+              const xm = mid[0], ym = mid[1], zm = mid[2];
+              wood.box(
+                Math.min(p0[0], xm) - rad, Math.max(0, Math.min(p0[1], ym) - rad*0.88), Math.min(p0[2], zm) - rad,
+                Math.max(p0[0], xm) + rad, Math.max(p0[1], ym) + rad*0.88, Math.max(p0[2], zm) + rad,
+                tile, ao, 63
+              );
+              wood.box(
+                Math.min(xm, p1[0]) - rad, Math.max(0, Math.min(ym, p1[1]) - rad*0.88), Math.min(zm, p1[2]) - rad,
+                Math.max(xm, p1[0]) + rad, Math.max(ym, p1[1]) + rad*0.88, Math.max(zm, p1[2]) + rad,
+                tile, ao, 63
+              );
+            } else {
+              wood.box(x0, y0, z0, x1, y1, z1, tile, ao, 63);
+            }
+          }
+          // Knotted bark collar at major forks
+          if (!isThin && i === 0 && a.r >= 0.35) {
+            const kr = snapPx(a.r * 1.12);
+            wood.box(a.p[0]-kr, a.p[1]-kr*0.9, a.p[2]-kr, a.p[0]+kr, a.p[1]+kr*0.9, a.p[2]+kr, barkTiles[2], woodAO(a.p)*0.94, 63);
+          }
+        }
+      }
+
+      for (const rt of skel.roots) emitTimberStrides(rt.pts, false, 0.9);
+      for (const br of skel.branches) {
+        emitTimberStrides(br.pts, br.level >= 3, br.level === 1 ? 1.25 : br.level === 2 ? 1.05 : 0.75);
+      }
+    }
+
+    // ---- CANOPY (Standard 1b 3-Tone Leaves OR Half-Block Feathered Leaves toggle!) ----
+    if (opts.canopy !== 'none') {
+      const leafMap = new Map();
+      const key = (x, y, z) => `${x},${y},${z}`;
+      const ns = skel.seedNum * 37 + (isUmb ? 11 : 73);
+      const stepY = opts.microleaf ? 0.5 : 1.0;
+
+      for (const pad of skel.pads) {
+        const y0 = Math.round(pad.p[1] / stepY) * stepY;
+        const span = Math.ceil(pad.r * 1.25);
+        for (let x = Math.floor(pad.p[0] - span); x <= Math.ceil(pad.p[0] + span); x++) {
+          if (opts.canopy === 'half' && x > 1) continue;
+          for (let z = Math.floor(pad.p[2] - span); z <= Math.ceil(pad.p[2] + span); z++) {
+            const hd = Math.hypot(x, z);
+            if (hd > skel.crownR * (0.96 + 0.08 * hash3(x, 1, z, ns + 9))) continue;
+            const dx = x - pad.p[0], dz = z - pad.p[2], d = Math.hypot(dx, dz), th = Math.atan2(dz, dx);
+            const edge = pad.r * (0.76 + 0.44 * vnoise3(Math.cos(th)*1.4 + pad.p[0]*0.27, 0.5, Math.sin(th)*1.4 + pad.p[2]*0.27, ns + 3));
+            if (d > edge) continue;
+            const q = d / edge;
+            const lump = 0.62 + 0.72 * vnoise3(x/2.6 + 11.3, y0*0.25, z/2.6 - 7.1, ns + 5);
+            const rim = d > edge - 1.45;
+            if (rim && hash3(x, Math.round(y0*2), z, ns + 6) < (isUmb ? 0.24 : 0.16)) continue;
+
+            const topH = Math.max(0, Math.round((pad.h * Math.sqrt(Math.max(0, 1 - q*q)) * lump) / stepY));
+            const maxY = Math.round((skel.canopyTop(hd) + pad.tierOffset*0.55 + (hash3(x,2,z,ns+8)<0.28?stepY:0)) / stepY);
+            const fromDy = rim && hash3(x, Math.round(y0*2), z, ns + 7) < 0.45 ? 1 : 0;
+
+            for (let dy = fromDy; dy <= topH; dy++) {
+              const yi = Math.round(y0 / stepY) + dy;
+              if (yi > maxY || yi * stepY < 3) continue;
+              if (isUmb && dy === 0 && !rim && hash3(x, yi, z, ns + 14) < 0.12) continue;
+              const k = key(x, yi, z);
+              if (!leafMap.has(k)) leafMap.set(k, { x, yi, z, rim: rim && dy === topH });
+            }
+          }
+        }
+      }
+
+      const dirs = [[1,0,0,1],[-1,0,0,2],[0,1,0,4],[0,-1,0,8],[0,0,1,16],[0,0,-1,32]];
+      for (const lf of leafMap.values()) {
+        const hasUp = leafMap.has(key(lf.x, lf.yi + 1, lf.z));
+        const hasDn = leafMap.has(key(lf.x, lf.yi - 1, lf.z));
+        const toneTile = !hasUp ? leafTiles[0] : !hasDn ? leafTiles[2] : leafTiles[1];
+        const ao = !hasUp ? 1.04 : !hasDn ? 0.72 : 0.88;
+        const wy = lf.yi * stepY;
+
+        if (opts.fringe && lf.rim && !hasUp && !hasDn && !opts.microleaf) {
+          leaves.box(lf.x - 0.5, wy + 0.15, lf.z - 0.5, lf.x + 0.5, wy + 0.65, lf.z + 0.5, leafTiles[3], 0.98, 63);
+        } else {
+          let mask = 0;
+          for (const [dx, dy, dz, bit] of dirs) {
+            if (!leafMap.has(key(lf.x + dx, lf.yi + dy, lf.z + dz))) mask |= bit;
+          }
+          if (!hasUp) mask |= 4;
+          if (!hasDn) mask |= 8;
+          if (mask) leaves.box(lf.x - 0.5, wy, lf.z - 0.5, lf.x + 0.5, wy + stepY, lf.z + 0.5, toneTile, ao, mask);
+        }
+
+        if (opts.fringe && !hasDn) {
+          const hd = Math.hypot(lf.x, lf.z);
+          const chance = hd > skel.crownR * 0.62 ? (isUmb ? 0.24 : 0.18) : 0.05;
+          if (hash3(lf.x, lf.yi, lf.z, ns + 33) < chance) {
+            leaves.crossPlane(lf.x, wy - 0.85, lf.z, 0.92, 0.90, leafTiles[4], 0.78, hash3(lf.x, 7, lf.z, ns) * Math.PI);
+          }
+        }
+      }
+    }
+
+    // ---- THORNS & PODS ----
+    if (opts.details) {
+      for (const th of skel.thorns) {
+        if (opts.canopy === 'half' && th.p[0] > 2) continue;
+        const tip = add(th.p, mul(th.d, th.len));
+        extras.taperedBeam(th.p, th.r, tip, th.r * 0.18, T.THORN, 1.0, 1.05, true);
+      }
+      if (!isUmb) {
+        for (const pd of skel.pods) {
+          if (opts.canopy === 'half' && pd.p[0] > 2) continue;
+          const c = Math.cos(pd.yaw), s = Math.sin(pd.yaw);
+          const p0 = pd.p;
+          const p1 = [p0[0] + c*0.16, p0[1] - 0.26, p0[2] + s*0.16];
+          const p2 = [p0[0] + c*0.42, p0[1] - 0.36, p0[2] + s*0.42];
+          const p3 = [p0[0] + c*0.56, p0[1] - 0.20, p0[2] + s*0.56];
+          extras.taperedBeam(p0, 0.08, p1, 0.15, T.POD, 0.82, 0.85, false);
+          extras.taperedBeam(p1, 0.15, p2, 0.14, T.POD, 0.85, 0.88, false);
+          extras.taperedBeam(p2, 0.14, p3, 0.07, T.POD, 0.88, 0.90, true);
+        }
+      }
+    }
+
+    // ---- GROUND & SCALE REFERENCES ----
+    const gRad = Math.ceil(skel.crownR + 10);
+    const tileG = opts.grid ? T.GRID : T.GRASS;
+    for (let x = -gRad; x <= gRad; x += 2) {
+      for (let z = -gRad; z <= gRad; z += 2) {
+        const d = Math.hypot(x + 1, z + 1);
+        if (d > gRad) continue;
+        let ao = 0.98;
+        if (opts.canopy !== 'none' && d < skel.crownR * 0.96 && !(opts.canopy === 'half' && x > 1)) {
+          ao = lerp(0.95, 0.56, clamp(1 - Math.pow(d / skel.crownR, 2.2), 0, 1));
+        }
+        ground.quad([x,0,z+2],[x+2,0,z+2],[x+2,0,z],[x,0,z],[0,1,0], d < skel.trunkRBase + 2.2 ? T.DIRT : tileG, ao, 0,0,1,1);
+      }
+    }
+    if (opts.refs) {
+      const sx = -5.5, sz = 4.2;
+      extras.box(sx-0.24, 0.0,  sz-0.13, sx+0.24, 0.72, sz+0.13, T.STEVE_BODY, 0.80, 63);
+      extras.box(sx-0.28, 0.72, sz-0.15, sx+0.28, 1.40, sz+0.15, T.STEVE_BODY, 1.00, 63);
+      extras.box(sx-0.44, 0.72, sz-0.12, sx-0.28, 1.38, sz+0.12, T.STEVE_BODY, 0.95, 63);
+      extras.box(sx+0.28, 0.72, sz-0.12, sx+0.44, 1.38, sz+0.12, T.STEVE_BODY, 0.95, 63);
+      extras.box(sx-0.24, 1.40, sz-0.24, sx+0.24, 1.88, sz+0.24, T.STEVE_HEAD, 1.02, 63);
+      const ax = sx + 1.1, az = sz + 0.7;
+      extras.box(ax-0.10, 0.08, az-0.22, ax+0.10, 0.22, az-0.04, T.ANT, 0.95, 63);
+      extras.box(ax-0.07, 0.10, az-0.04, ax+0.07, 0.20, az+0.12, T.ANT, 1.00, 63);
+      extras.box(ax-0.09, 0.09, az+0.12, ax+0.09, 0.23, az+0.27, T.ANT, 1.05, 63);
+    }
+
+    return {
+      wood, leaves, extras, ground,
+      woodQuads: wood.quadCount,
+      extraQuads: extras.quadCount,
+      height: skel.height,
+      width: skel.crownR * 2
+    };
+  }
+
+  // ==================== WEBGL RENDERER ====================
+  const canvas = document.getElementById('glcanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  if (!gl) { document.body.innerHTML = '<div class="p-6 text-sm">WebGL unavailable.</div>'; return; }
+
+  const VS = `
+    attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUv; attribute vec3 aCol;
+    uniform mat4 uMVP;
+    varying vec3 vNrm; varying vec2 vUv; varying vec3 vCol; varying vec3 vWorld;
+    void main() { vNrm = aNrm; vUv = aUv; vCol = aCol; vWorld = aPos; gl_Position = uMVP * vec4(aPos, 1.0); }
+  `;
+  const FS = `
+    precision mediump float;
+    uniform sampler2D uTex;
+    uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol; uniform vec3 uGroundCol; uniform vec3 uFogCol;
+    uniform float uAlphaCut;
+    varying vec3 vNrm; varying vec2 vUv; varying vec3 vCol; varying vec3 vWorld;
+    void main() {
+      vec4 tex = texture2D(uTex, vUv);
+      if (uAlphaCut > 0.5 && tex.a < 0.45) discard;
+      vec3 n = normalize(vNrm);
+      float sun = max(dot(n, normalize(uSunDir)), 0.0);
+      vec3 ambient = mix(uGroundCol, uSkyCol, n.y * 0.5 + 0.5);
+      vec3 lit = tex.rgb * vCol * (ambient + uSunCol * sun);
+      float fog = clamp((length(vWorld.xz) - 48.0) / 85.0, 0.0, 0.65);
+      gl_FragColor = vec4(mix(lit, uFogCol, fog), 1.0);
+    }
+  `;
+
+  function comp(type, src) {
+    const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    return sh;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, comp(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog); gl.useProgram(prog);
+
+  const loc = {
+    aPos: gl.getAttribLocation(prog, 'aPos'), aNrm: gl.getAttribLocation(prog, 'aNrm'),
+    aUv: gl.getAttribLocation(prog, 'aUv'),   aCol: gl.getAttribLocation(prog, 'aCol'),
+    uMVP: gl.getUniformLocation(prog, 'uMVP'), uSunDir: gl.getUniformLocation(prog, 'uSunDir'),
+    uSunCol: gl.getUniformLocation(prog, 'uSunCol'), uSkyCol: gl.getUniformLocation(prog, 'uSkyCol'),
+    uGroundCol: gl.getUniformLocation(prog, 'uGroundCol'), uFogCol: gl.getUniformLocation(prog, 'uFogCol'),
+    uAlphaCut: gl.getUniformLocation(prog, 'uAlphaCut')
+  };
+
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buildAtlasCanvas());
+
+  function upBuf(mb) {
+    const mk = (arr) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; };
+    return { pos: mk(mb.pos), nrm: mk(mb.nrm), uv: mk(mb.uv), col: mk(mb.col), count: mb.pos.length / 3 };
+  }
+  function freeBuf(b) { if (!b) return; gl.deleteBuffer(b.pos); gl.deleteBuffer(b.nrm); gl.deleteBuffer(b.uv); gl.deleteBuffer(b.col); }
+  function drawBuf(b, alpha) {
+    if (!b || !b.count) return;
+    gl.uniform1f(loc.uAlphaCut, alpha ? 1.0 : 0.0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.nrm); gl.enableVertexAttribArray(loc.aNrm); gl.vertexAttribPointer(loc.aNrm, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.uv);  gl.enableVertexAttribArray(loc.aUv);  gl.vertexAttribPointer(loc.aUv,  2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.col); gl.enableVertexAttribArray(loc.aCol); gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, b.count);
+  }
+
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    return o;
+  }
+  function mat4Persp(fovy, asp, near, far) {
+    const f = 1 / Math.tan(fovy/2), nf = 1 / (near - far), o = new Float32Array(16);
+    o[0] = f/asp; o[5] = f; o[10] = (far+near)*nf; o[11] = -1; o[14] = 2*far*near*nf;
+    return o;
+  }
+  function mat4LookAt(eye, tgt, up) {
+    const z = norm(sub(eye, tgt)), x = norm(cross(up, z)), y = cross(z, x), o = new Float32Array(16);
+    o[0]=x[0]; o[4]=x[1]; o[8]=x[2];  o[12]=-dot(x,eye);
+    o[1]=y[0]; o[5]=y[1]; o[9]=y[2];  o[13]=-dot(y,eye);
+    o[2]=z[0]; o[6]=z[1]; o[10]=z[2]; o[14]=-dot(z,eye);
+    o[15]=1;
+    return o;
+  }
+
+  // ==================== STATE, CACHE & INSTANT SWITCHING ====================
+  const state = {
+    species: 'umbrella', seed: 1, variant: 'v1', canopy: 'full',
+    microleaf: false, fringe: true, details: true, refs: true, grid: false, light: 'noon'
+  };
+
+  const VAR_INFO = {
+    v1: ['V1 · Original 1/3-Block (5.3px)', 'Uniform 3×3×3 micro-voxels per Minecraft block everywhere. Smoothly rounded organic micro-block sculpture — our v1 baseline to judge the others against.'],
+    v2: ['V2 · Chunky Half-Block (8px + 4px Twigs)', 'Bold Minecraft slab-scale 8px micro-voxels for trunk, roots, primary & secondary limbs, stepping to crisp 4px quarter-blocks on fine twigs. Half the faces of V1 and unmistakably Minecraft!'],
+    v3: ['V3 · Adaptive Taper (1b → 8px → 5.3px → 3.2px)', 'Real 1-block trunk core (100% keeps termite hollows, heart rot & chopping) wrapped in 8px spiral bark flutes, tapering down through 8px boughs, 5.3px mid-limbs & delicate 3.2px twigs!'],
+    v4: ['V4 · Carved Timber-Strides (Long Stepped Beams)', 'Strictly 90° Minecraft wood beams stepping in longer clean horizontal runs instead of bumpy little voxel beads — dramatic sculpted grain & ultra-low chunk-mesh face count!']
+  };
+
+  const LIGHTS = {
+    noon:   { sky: [0.56,0.77,0.94], sunDir: [0.55,0.88,0.42], sunCol: [0.78,0.75,0.66], ambSky: [0.46,0.54,0.62], ambGnd: [0.36,0.30,0.22] },
+    golden: { sky: [0.89,0.71,0.52], sunDir: [0.85,0.34,0.38], sunCol: [0.95,0.68,0.38], ambSky: [0.44,0.40,0.48], ambGnd: [0.38,0.26,0.16] },
+    shade:  { sky: [0.72,0.79,0.85], sunDir: [0.35,0.92,0.25], sunCol: [0.48,0.50,0.52], ambSky: [0.58,0.62,0.66], ambGnd: [0.42,0.38,0.32] }
+  };
+
+  const cam = { yaw: 0.62, pitch: 0.14, dist: 45, target: [0, 9.2, 0] };
+  const CAM_PRESETS = {
+    hero:  () => ({ yaw: 0.62, pitch: 0.14,  dist: state.species === 'umbrella' ? 45 : 40, target: [0, 9.2, 0] }),
+    under: () => ({ yaw: 0.95, pitch: -0.44, dist: 19.0, target: [0.5, 10.2, 0.5] }),
+    fork:  () => ({ yaw: 0.82, pitch: -0.06, dist: 14.5, target: [1.5, state.species === 'umbrella' ? 11.0 : 9.6, 0.5] }),
+    twig:  () => ({ yaw: 0.45, pitch: -0.18, dist: 12.0, target: [9.5, state.species === 'umbrella' ? 14.2 : 13.0, 4.5] }),
+    trunk: () => ({ yaw: 0.65, pitch: 0.08,  dist: 12.5, target: [0.4, 4.5, 0.4] }),
+    side:  () => ({ yaw: 0.0,  pitch: 0.04,  dist: state.species === 'umbrella' ? 47 : 41, target: [0, 9.5, 0] }),
+    ant:   () => ({ yaw: 0.35, pitch: -0.58, dist: 17.5, target: [0, 10.0, 0] })
+  };
+
+  // Pre-build all 4 variants for current species/seed/options so tapping 1-2-3-4 is 0ms instant!
+  let cachedVariants = {};
+  let sharedGpu = { leaves: null, extras: null, ground: null };
+
+  function rebuildAll() {
+    const skel = generateSkeleton(state.species, state.seed);
+    for (const k of Object.keys(cachedVariants)) {
+      freeBuf(cachedVariants[k].woodBuf);
+    }
+    cachedVariants = {};
+    freeBuf(sharedGpu.leaves); freeBuf(sharedGpu.extras); freeBuf(sharedGpu.ground);
+
+    let sharedBuilt = false;
+    for (const v of ['v1', 'v2', 'v3', 'v4']) {
+      const built = buildTree(skel, v, state);
+      cachedVariants[v] = {
+        woodBuf: upBuf(built.wood),
+        woodQuads: built.woodQuads,
+        extraQuads: built.extraQuads,
+        height: built.height,
+        width: built.width
+      };
+      if (!sharedBuilt) {
+        sharedGpu.leaves = upBuf(built.leaves);
+        sharedGpu.extras = upBuf(built.extras);
+        sharedGpu.ground = upBuf(built.ground);
+        sharedBuilt = true;
+      }
+      document.getElementById(`q-${v}`).textContent = `${(built.woodQuads / 1000).toFixed(1)}k`;
+    }
+    updateUI();
+    render();
+  }
+
+  function updateUI() {
+    const cur = cachedVariants[state.variant];
+    const [title, notes] = VAR_INFO[state.variant];
+    document.getElementById('active-title').textContent = title;
+    document.getElementById('active-scale').textContent = `${cur.height.toFixed(1)}b × ${cur.width.toFixed(0)}b`;
+    document.getElementById('active-notes').textContent = notes;
+    document.getElementById('stat-wood').textContent = `${cur.woodQuads.toLocaleString()} faces`;
+    const pct = cur.woodQuads / 66000 * 100;
+    const dEl = document.getElementById('stat-doum');
+    dEl.textContent = `${pct.toFixed(1)}%`;
+    dEl.style.color = pct < 10 ? 'var(--success)' : pct < 20 ? 'var(--warning)' : 'var(--error)';
+  }
+
+  function selectVariant(v) {
+    state.variant = v;
+    document.querySelectorAll('#var-group button').forEach(b => b.classList.toggle('active', b.getAttribute('data-var') === v));
+    updateUI();
+    render();
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+    const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  function render() {
+    resize();
+    const L = LIGHTS[state.light];
+    gl.clearColor(L.sky[0], L.sky[1], L.sky[2], 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const cy = Math.cos(cam.yaw),   sy = Math.sin(cam.yaw);
+    const eye = [
+      cam.target[0] + cam.dist * cp * sy,
+      Math.max(0.35, cam.target[1] + cam.dist * sp),
+      cam.target[2] + cam.dist * cp * cy
+    ];
+    const mvp = mat4Mul(mat4Persp(45 * Math.PI / 180, canvas.width / canvas.height, 0.25, 260), mat4LookAt(eye, cam.target, [0, 1, 0]));
+
+    gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+    gl.uniform3fv(loc.uSunDir, L.sunDir); gl.uniform3fv(loc.uSunCol, L.sunCol);
+    gl.uniform3fv(loc.uSkyCol, L.ambSky); gl.uniform3fv(loc.uGroundCol, L.ambGnd);
+    gl.uniform3fv(loc.uFogCol, L.sky);
+
+    drawBuf(sharedGpu.ground, false);
+    drawBuf(cachedVariants[state.variant]?.woodBuf, false);
+    drawBuf(sharedGpu.extras, false);
+    drawBuf(sharedGpu.leaves, true);
+  }
+
+  // ==================== CONTROLS ====================
+  let dragMode = null, lx = 0, ly = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+    lx = e.clientX; ly = e.clientY;
+  });
+  canvas.addEventListener('pointerup', () => { dragMode = null; });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragMode) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    if (dragMode === 'orbit') {
+      cam.yaw -= dx * 0.0075;
+      cam.pitch = clamp(cam.pitch + dy * 0.0065, -0.82, 1.48);
+    } else {
+      const s = cam.dist * 0.0018, right = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
+      cam.target[0] -= right[0] * dx * s; cam.target[2] -= right[2] * dx * s;
+      cam.target[1] = clamp(cam.target[1] + dy * s, 0.5, 24);
+    }
+    render();
+  });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.0011), 4, 110); render(); }, { passive: false });
+
+  function bindGroup(id, attr, cb) {
+    const el = document.getElementById(id);
+    el.addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn || !btn.hasAttribute(attr)) return;
+      el.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cb(btn.getAttribute(attr));
+    });
+  }
+
+  bindGroup('species-group', 'data-species', v => { state.species = v; rebuildAll(); });
+  bindGroup('seed-group',    'data-seed',    v => { state.seed = parseInt(v, 10); rebuildAll(); });
+  bindGroup('canopy-group',  'data-canopy',  v => { state.canopy = v; rebuildAll(); });
+  bindGroup('light-group',   'data-light',   v => { state.light = v; render(); });
+  bindGroup('cam-group',     'data-cam',     v => {
+    const p = CAM_PRESETS[v]();
+    cam.yaw = p.yaw; cam.pitch = p.pitch; cam.dist = p.dist; cam.target = p.target.slice();
+    render();
+  });
+
+  document.getElementById('var-group').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-var]');
+    if (btn) selectVariant(btn.getAttribute('data-var'));
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === '1') selectVariant('v1');
+    else if (e.key === '2') selectVariant('v2');
+    else if (e.key === '3') selectVariant('v3');
+    else if (e.key === '4') selectVariant('v4');
+  });
+
+  document.getElementById('tog-microleaf').addEventListener('change', e => { state.microleaf = e.target.checked; rebuildAll(); });
+  document.getElementById('tog-fringe').addEventListener('change',    e => { state.fringe    = e.target.checked; rebuildAll(); });
+  document.getElementById('tog-details').addEventListener('change',   e => { state.details   = e.target.checked; rebuildAll(); });
+  document.getElementById('tog-refs').addEventListener('change',      e => { state.refs      = e.target.checked; rebuildAll(); });
+  document.getElementById('tog-grid').addEventListener('change',      e => { state.grid      = e.target.checked; rebuildAll(); });
+
+  window.addEventListener('resize', render);
+  window.addEventListener('themechange', render);
+
+  rebuildAll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+# The African rock python in the game, frame by frame (2026-12-02, CLAUDE.md's hard rule: every clip filmed in the real
+# game, frozen and stepped, from three sides; docs/plans/rock-python-game.md step 3): each clip the game plays on a still
+# python named film:<clip> (it plays only that clip, looped, its body as the clip has it) on flat grass, from the side,
+# three quarters from above and from straight above (a snake's coils read best from over it), the cameras aimed at an
+# invisible stand named "mid" on the model's middle (its box is its head: the body lies 3.5 blocks behind it), each burst
+# covering the whole clip; its moves along a strip are tools/film/rock_python_moves.film. The still python faces east (+x).
+# Pictures are <clip>_<camera>_<nn>. The constriction clips wait for prey (not played in the game yet).
+#   ./gradlew runFilm -PfilmScene=tools/film/rock_python_frames.film   pictures in run-film/screenshots/rock_python_frames/
+#   python tools/film_sheet.py run-film/screenshots/rock_python_frames coil_rest_top_ coil_rest_top.png   (contact sheets)
+scene rock_python_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 30 -61 -12 60 -50 12 minecraft:air
+cmd fill 30 -62 -12 60 -62 12 minecraft:grass_block
+cmd summon minecraft:armor_stand 43.0 -61 0.5 {Invisible:1b,Marker:1b,NoGravity:1b,CustomName:'"mid"'}
+lens 50
+wait 40
+aim mid
+cam side 0 1.5 -10
+cam three 6 5 -7
+cam top 0.01 12 0
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"'}
+wait 10
+cmd tick freeze
+burst idle 20 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:tongue_flick"'}
+wait 10
+cmd tick freeze
+burst tongue_flick 19 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:coil_in"'}
+wait 10
+cmd tick freeze
+burst coil_in 20 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:coil_rest"'}
+wait 10
+cmd tick freeze
+burst coil_rest 24 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:coil_out"'}
+wait 10
+cmd tick freeze
+burst coil_out 20 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:alert_hiss_in"'}
+wait 10
+cmd tick freeze
+burst alert_hiss_in 14 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:alert_hiss"'}
+wait 10
+cmd tick freeze
+burst alert_hiss 28 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:alert_hiss_out"'}
+wait 10
+cmd tick freeze
+burst alert_hiss_out 14 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:alert_turret_in"'}
+wait 10
+cmd tick freeze
+burst alert_turret_in 20 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:alert_turret"'}
+wait 10
+cmd tick freeze
+burst alert_turret 20 3
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:alert_turret_out"'}
+wait 10
+cmd tick freeze
+burst alert_turret_out 20 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:strike_lunge"'}
+wait 10
+cmd tick freeze
+burst strike_lunge 25 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:gape_yawn"'}
+wait 10
+cmd tick freeze
+burst gape_yawn 24 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:slither"'}
+wait 10
+cmd tick freeze
+burst slither 20 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:slither_prowl"'}
+wait 10
+cmd tick freeze
+burst slither_prowl 28 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:slither_fast"'}
+wait 10
+cmd tick freeze
+burst slither_fast 25 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:swim"'}
+wait 10
+cmd tick freeze
+burst swim 18 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:african_rock_python 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:death"'}
+wait 10
+cmd tick freeze
+burst death 18 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:african_rock_python] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cam off
+aim off

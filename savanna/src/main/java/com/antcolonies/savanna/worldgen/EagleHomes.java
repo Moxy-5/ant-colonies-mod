@@ -3,6 +3,12 @@ package com.antcolonies.savanna.worldgen;
 import com.antcolonies.savanna.animal.MartialEagleEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
 
+import java.util.function.Consumer;
+
+import javax.annotation.Nullable;
+
+import com.antcolonies.animal.Sex;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.MobSpawnType;
@@ -15,6 +21,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * {@link #ONE_IN} (a dice roll from its foot) gets an eagle, laid with the tree in the chunk that holds its foot,
  * {@link #ABOVE} blocks over the foot in the air: it finds its perch on the tree's crown itself (it soars by day and comes
  * home to it to roost). Giant trees are about every 96 blocks, so an eagle about every 190 blocks of big savanna. My picks.
+ * Since 2026-11-30 a tree with a nest has a pair.
  */
 public final class EagleHomes {
     static final int ONE_IN = 4;
@@ -29,20 +36,74 @@ public final class EagleHomes {
         return RandomSource.create(foot.asLong() ^ EAGLE_DICE).nextInt(ONE_IN) == 0;
     }
 
-    /** Lays its eagle, if it has one, when the chunk being made ({@code box}) holds the tree's foot. */
-    static void lay(WorldGenLevel level, BlockPos foot, BoundingBox box) {
+    /**
+     * Lays its eagles, if it has any, when the chunk being made ({@code box}) holds the tree's foot: a pair, a male and a
+     * female, when the tree has a nest ({@link EagleNests}, 2026-11-30), else one; a pair whose nest holds an egg or a
+     * chick has bred (its wait till the next starts). Both are made, paired and set before either is added: in world
+     * making the land saves an eagle the moment it is added (review R13-1, 2026-12-03: added first, the pair never knew
+     * its mate and never laid).
+     */
+    static void lay(WorldGenLevel level, BlockPos foot, BoundingBox box, @Nullable BlockPos nest) {
+        lay(level, foot, box, nest, level::addFreshEntity);
+    }
+
+    /** {@link #lay} with the eagles handed to {@code add} as the land would take them (tests: saved as they are added). */
+    public static void layForTests(WorldGenLevel level, BlockPos foot, BoundingBox box, @Nullable BlockPos nest,
+            Consumer<MartialEagleEntity> add) {
+        lay(level, foot, box, nest, add);
+    }
+
+    private static void lay(WorldGenLevel level, BlockPos foot, BoundingBox box, @Nullable BlockPos nest, Consumer<MartialEagleEntity> add) {
         if (!box.isInside(foot.getX(), box.minY(), foot.getZ()) || !hasEagle(foot)) {
             return;
         }
-        MartialEagleEntity eagle = SavannaEntities.MARTIAL_EAGLE.get().create(level.getLevel());
-        if (eagle == null) {
+        if (nest == null) {
+            MartialEagleEntity one = eagle(level, foot, null, null, 0.0);
+            if (one != null) {
+                add.accept(one);
+            }
             return;
         }
+        MartialEagleEntity male = eagle(level, foot, nest, Sex.MALE, 0.0), female = eagle(level, foot, nest, Sex.FEMALE, Math.PI);
+        if (male == null || female == null) {
+            return;
+        }
+        male.pairWith(female);
+        if (bred(foot)) {
+            male.life().bred();
+            female.life().bred();
+        }
+        add.accept(male);
+        add.accept(female);
+    }
+
+    /** Whether new land's pair at this tree has bred: its nest holds an egg or a chick. */
+    private static boolean bred(BlockPos foot) {
+        return EagleNests.holds(foot) != EagleNests.Holds.NOTHING;
+    }
+
+    /** {@link #bred} (tests). */
+    public static boolean bredForTests(BlockPos foot) {
+        return bred(foot);
+    }
+
+    /** An eagle made and set at the tree (not yet added to the land). */
+    @Nullable
+    private static MartialEagleEntity eagle(WorldGenLevel level, BlockPos foot, @Nullable BlockPos nest, @Nullable Sex sex, double side) {
+        MartialEagleEntity eagle = SavannaEntities.MARTIAL_EAGLE.get().create(level.getLevel());
+        if (eagle == null) {
+            return null;
+        }
         BlockPos at = foot.above(ABOVE);
-        eagle.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
+        eagle.moveTo(at.getX() + 0.5 + Math.cos(side) * 4.0, at.getY(), at.getZ() + 0.5 + Math.sin(side) * 4.0,
+                level.getRandom().nextFloat() * 360.0F, 0.0F);
         eagle.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.CHUNK_GENERATION, null);
+        if (sex != null) {
+            eagle.life().setUp(false, sex, level.getRandom());
+        }
         eagle.homeForTests(foot, null);
+        eagle.nestForTests(nest);
         eagle.setNoGravity(true);
-        level.addFreshEntity(eagle);
+        return eagle;
     }
 }

@@ -1,7 +1,28 @@
 {
   "variants": {
-    "": {
+    "scorched=false,tone=top": {
       "model": "antcolonies:block/umbrella_thorn_leaves_rim"
+    },
+    "scorched=true,tone=top": {
+      "model": "antcolonies:block/umbrella_thorn_leaves_rim_dry"
+    },
+    "scorched=false,tone=mid": {
+      "model": "antcolonies:block/umbrella_thorn_leaves_rim"
+    },
+    "scorched=true,tone=mid": {
+      "model": "antcolonies:block/umbrella_thorn_leaves_rim_dry"
+    },
+    "scorched=false,tone=shade": {
+      "model": "antcolonies:block/umbrella_thorn_leaves_rim"
+    },
+    "scorched=true,tone=shade": {
+      "model": "antcolonies:block/umbrella_thorn_leaves_rim_dry"
+    },
+    "scorched=false,tone=dry": {
+      "model": "antcolonies:block/umbrella_thorn_leaves_rim_dry"
+    },
+    "scorched=true,tone=dry": {
+      "model": "antcolonies:block/umbrella_thorn_leaves_rim_dry"
     }
   }
 }

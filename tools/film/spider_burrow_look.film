@@ -1,0 +1,67 @@
+# The king baboon spider's burrow as the game draws it (2026-12-03, the hunt plan's part A1; the user approved the look
+# on its page, references/spider_burrow_preview.html): one laid by the command on deep grass (dirt from -63, grass at
+# -57), its chamber east, its mouth at 46 -57 -6 (the hole's middle at 46.5 -56 -5.5), a spider crouched beside the mouth
+# as on the page (its rear over the hole, facing west). The page's cameras, each from the same place against the same
+# point (the page's origin is the hole's middle at the ground): where you stand, crouched beside it, close on the mouth,
+# from above; at noon, then at dusk; then without the spider; then the chamber cut open from the east (the blocks
+# east of it taken away) to see into it and the shaft's open side, dark as the page.
+#   ./gradlew runFilm -PfilmScene=tools/film/spider_burrow_look.film   pictures in run-film/screenshots/spider_burrow_look/
+scene spider_burrow_look
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -56 -16 56 -46 4 minecraft:air
+cmd fill 36 -63 -16 56 -58 4 minecraft:dirt
+cmd fill 36 -57 -16 56 -57 4 minecraft:grass_block
+cmd fill 36 -56 -16 56 -56 4 minecraft:short_grass
+cmd antcolonies spider burrow 46 -56 -6 east force
+cmd summon minecraft:item_display 46.25 -56 -5.5 {CustomName:'"film-stand"'}
+cmd summon minecraft:item_display 46.5 -56.15 -5.5 {CustomName:'"film-hole"'}
+cmd summon minecraft:item_display 46.5 -56 -5.5 {CustomName:'"film-top"'}
+cmd summon antcolonies:king_baboon_spider 46.04 -56 -5.5 {NoAI:1b,Led:1b,Rotation:[90f,0f],CustomName:'"film:burrow_crouch"'}
+lens 50
+wait 60
+aim film-stand
+cam stand -0.35 1.62 2.6
+cam crouch -1.25 0.47 1.2
+wait 20
+shot noon_side
+cam off
+aim film-hole
+cam mouth 0.75 0.75 0.75
+wait 20
+shot noon_mouth
+cam off
+aim film-top
+cam top 0.01 2.0 0.02
+wait 20
+shot noon_top
+cam off
+cmd time set 12800
+aim film-stand
+cam stand -0.35 1.62 2.6
+cam crouch -1.25 0.47 1.2
+wait 20
+shot dusk_side
+cam off
+cmd time set noon
+cmd tp @e[type=antcolonies:king_baboon_spider] 46.5 -250 0.5
+aim film-hole
+cam mouth 0.75 0.75 0.75
+wait 20
+shot bare_mouth
+cam off
+aim film-top
+cam top 0.01 2.0 0.02
+wait 20
+shot bare_top
+cam off
+cmd fill 48 -63 -9 52 -55 -3 minecraft:air
+cmd summon minecraft:item_display 47.5 -57.5 -5.5 {CustomName:'"film-room"'}
+wait 20
+aim film-room
+cam inside 2.6 0.6 0
+cam insidethree 2.4 1.4 1.4
+wait 20
+shot chamber
+cam off

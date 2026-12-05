@@ -19,6 +19,10 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
  * young workers' pale copy is ({@link YoungPaleLayer}). The masks are found by the texture's name, and for a model with
  * none of its own (a crocodile hatchling) by its model's name ({@code geo/entity/<name>.geo.json} gives
  * {@code textures/entity/<name>_mud_*.png}).
+ *
+ * <p>A model with step masks ({@code <texture>_mud_1.png} to {@code _mud_7.png}, made by {@code tools/mud_masks.py --steps};
+ * the warthog's since 2026-12-03) is drawn with its coat's step mask whole instead: crisp patches of mud that grow patch by
+ * patch as the coat thickens and flake off the same way, in place of the two see-through masks.
  */
 public class MudCoatLayer<T extends Entity & GeoAnimatable> extends GeoRenderLayer<T> {
     public MudCoatLayer(GeoRenderer<T> renderer) {
@@ -31,7 +35,15 @@ public class MudCoatLayer<T extends Entity & GeoAnimatable> extends GeoRenderLay
         if (!MudCoatLook.shows(animatable)) {
             return;
         }
-        float[] alphas = MudCoatLook.alphas(MudCoat.coverage(animatable), MudCoat.dryness(animatable));
+        int coverage = MudCoat.coverage(animatable);
+        ResourceLocation step = maskFor(animatable, Integer.toString(coverage));
+        if (step != null) {
+            RenderType mud = RenderType.entityTranslucent(step);
+            getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, mud, bufferSource.getBuffer(mud), partialTick,
+                    packedLight, packedOverlay, MudCoatLook.argb(animatable, 1.0F));
+            return;
+        }
+        float[] alphas = MudCoatLook.alphas(coverage, MudCoat.dryness(animatable));
         String[] kinds = {"low", "full"};
         for (int i = 0; i < 2; i++) {
             if (alphas[i] <= 0) {

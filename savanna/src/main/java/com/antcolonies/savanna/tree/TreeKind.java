@@ -15,7 +15,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  * profiles: its sizes, crown and blocks, so a new tree kind later is a new file plus its textures. The numbers are the
  * mature tree's (an ancient one is a little bigger, see {@link TreeShapes}); my picks from the tree viewer, to confirm.
  *
- * @param form   which shape maker draws it: {@code acacia} (a trunk forking into limbs under a crown) or {@code baobab}
+ * @param form   which shape maker draws it: {@code baobab} ({@link TreeShapes}), or {@code umbrella_v2} and
+ *               {@code camel_v2}, Neon's acacias ({@code tree/acacia})
  * @param salt   mixed into the seed so two kinds with the same seed differ
  * @param shapes the kind's two shapes, mixed by each tree's seed (the user's pick)
  * @param lifespan how many days a tree of this kind lives after it came up, from and to, each tree its own by its seed
@@ -26,54 +27,35 @@ public record TreeKind(String form, int salt, Trunk trunk, Crown crown, List<Sha
             Codec.STRING.fieldOf("form").forGetter(TreeKind::form),
             Codec.INT.fieldOf("salt").forGetter(TreeKind::salt),
             Trunk.CODEC.fieldOf("trunk").forGetter(TreeKind::trunk),
-            Crown.CODEC.fieldOf("crown").forGetter(TreeKind::crown),
+            Crown.CODEC.optionalFieldOf("crown", new Crown(List.of(0, 0), 0)).forGetter(TreeKind::crown),
             Shape.CODEC.listOf().fieldOf("shapes").forGetter(TreeKind::shapes),
             Blocks.CODEC.fieldOf("blocks").forGetter(TreeKind::blocks),
             Codec.INT.listOf().optionalFieldOf("lifespan", List.of(150, 250)).forGetter(TreeKind::lifespan)).apply(i, TreeKind::new));
 
     /**
-     * The trunk. For an acacia: the tree's height, its spread either way, the trunk's radius, and where it forks (a share
-     * of the height, from to). For a baobab: the trunk's own height and radius (its branches and crown come on top).
+     * The trunk: for a baobab its own height, the spread either way, its radius and the radius's spread (its branches and
+     * crown come on top); for the new acacias only the radius (measured from their trunks, read by what stands round a
+     * trunk: new land's footing, the lions' dens, the sticks; their shape is {@code tree/acacia}'s).
      */
-    public record Trunk(double height, double heightSpread, double radius, double radiusSpread, List<Double> fork) {
+    public record Trunk(double height, double heightSpread, double radius, double radiusSpread) {
         public static final Codec<Trunk> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.DOUBLE.fieldOf("height").forGetter(Trunk::height),
-                Codec.DOUBLE.fieldOf("height_spread").forGetter(Trunk::heightSpread),
+                Codec.DOUBLE.optionalFieldOf("height", 0.0).forGetter(Trunk::height),
+                Codec.DOUBLE.optionalFieldOf("height_spread", 0.0).forGetter(Trunk::heightSpread),
                 Codec.DOUBLE.fieldOf("radius").forGetter(Trunk::radius),
-                Codec.DOUBLE.fieldOf("radius_spread").forGetter(Trunk::radiusSpread),
-                Codec.DOUBLE.listOf().optionalFieldOf("fork", List.of(0.2, 0.3)).forGetter(Trunk::fork)).apply(i, Trunk::new));
+                Codec.DOUBLE.optionalFieldOf("radius_spread", 0.0).forGetter(Trunk::radiusSpread)).apply(i, Trunk::new));
     }
 
-    /**
-     * The crown: its radius (acacias), how many limbs (from, to; a baobab's stubby branches), how many bends each limb makes, how much it domes (0 flat), how
-     * thick the leaf layer is, the radius of each leaf pad, the share of leaf blocks filled (the leaves look C), and
-     * whether pods hang under it.
-     */
-    public record Crown(double radius, List<Integer> limbs, int bends, double dome, double thickness, double padRadius,
-                        double leafDensity, boolean pods) {
+    /** The crown (a baobab's): how many stubby branches (from, to) and the share of leaf blocks filled. */
+    public record Crown(List<Integer> limbs, double leafDensity) {
         public static final Codec<Crown> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.DOUBLE.optionalFieldOf("radius", 0.0).forGetter(Crown::radius),
-                Codec.INT.listOf().fieldOf("limbs").forGetter(Crown::limbs),
-                Codec.INT.optionalFieldOf("bends", 2).forGetter(Crown::bends),
-                Codec.DOUBLE.optionalFieldOf("dome", 0.0).forGetter(Crown::dome),
-                Codec.DOUBLE.optionalFieldOf("thickness", 4.5).forGetter(Crown::thickness),
-                Codec.DOUBLE.optionalFieldOf("pad_radius", 6.5).forGetter(Crown::padRadius),
-                Codec.DOUBLE.fieldOf("leaf_density").forGetter(Crown::leafDensity),
-                Codec.BOOL.optionalFieldOf("pods", false).forGetter(Crown::pods)).apply(i, Crown::new));
+                Codec.INT.listOf().optionalFieldOf("limbs", List.of(0, 0)).forGetter(Crown::limbs),
+                Codec.DOUBLE.optionalFieldOf("leaf_density", 0.0).forGetter(Crown::leafDensity)).apply(i, Crown::new));
     }
 
-    /**
-     * One of the kind's two shapes. Acacias: {@code tiers} (2 or 3 flat pads at different heights, the layered umbrella
-     * thorn), and scales for the height, the crown's width and its dome (the spreading camel thorn). Baobabs: the trunk's
-     * {@code profile}, {@code bottle} or {@code column}.
-     */
-    public record Shape(String name, boolean tiers, double heightScale, double crownScale, double domeScale, String profile) {
+    /** One of the kind's two shapes: the new acacias' form, {@code A} or {@code B}; a baobab's trunk {@code profile}, {@code bottle} or {@code column}. */
+    public record Shape(String name, String profile) {
         public static final Codec<Shape> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("name").forGetter(Shape::name),
-                Codec.BOOL.optionalFieldOf("tiers", false).forGetter(Shape::tiers),
-                Codec.DOUBLE.optionalFieldOf("height_scale", 1.0).forGetter(Shape::heightScale),
-                Codec.DOUBLE.optionalFieldOf("crown_scale", 1.0).forGetter(Shape::crownScale),
-                Codec.DOUBLE.optionalFieldOf("dome_scale", 1.0).forGetter(Shape::domeScale),
                 Codec.STRING.optionalFieldOf("profile", "").forGetter(Shape::profile)).apply(i, Shape::new));
     }
 
@@ -91,9 +73,22 @@ public record TreeKind(String form, int salt, Trunk trunk, Crown crown, List<Sha
         return form.equals("baobab");
     }
 
-    /** The umbrella thorn's own shape (the user's redo from photos, 2026-10-18, {@link UmbrellaShape}). */
-    public boolean isUmbrella() {
-        return form.equals("umbrella");
+    /**
+     * Neon's new acacias (the remake V2, {@code docs/plans/acacia-remake.md}): drawn by {@code tree/acacia} from their own
+     * blocks, form {@code umbrella_v2} or {@code camel_v2}, the shape's form A or B by the seed's {@link #shapeFor}. Since
+     * the remake's step 8 (2026-12-01) the savanna's only acacias.
+     */
+    public boolean isAcaciaV2() {
+        return form.endsWith("_v2");
+    }
+
+    /**
+     * Whether termites and heart rot hollow its trunk: no kind today. A baobab hollows on its own; the new acacias'
+     * hollows are off for now (the user's call, 2026-12-01, "lets just turn off the hollowing for now"), and today's
+     * acacias, which had them, were taken out at the remake's step 8. The tree book's hollow marks wait on this.
+     */
+    public boolean hollowsOut() {
+        return false;
     }
 
     /** Which of the two shapes a tree with this seed has (mixed by seed, about half each). */

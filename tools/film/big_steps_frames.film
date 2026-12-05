@@ -1,0 +1,246 @@
+# The long bodies' block moves frame by frame (2026-12-03, CLAUDE.md's hard rule: every animation checked in the game,
+# frozen and stepped, from three sides): Neon's step clips on the shared MoveRider's long body. A bull up a 1-block step
+# (its west face at x 10) and down off it going west, then the lioness, the lion and a cub the same. Side on, three
+# quarters from the front, from behind; the buffalo stepped 3 ticks a picture (its moves 2.4 and 2.1 s), the lions 2.
+#   ./gradlew runFilm -PfilmScene=tools/film/big_steps_frames.film   pictures in run-film/screenshots/big_steps_frames/
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill -4 -61 -10 26 -52 10 minecraft:air
+cmd fill -4 -62 -10 26 -62 10 minecraft:dirt
+cmd fill 10 -61 -10 26 -61 10 minecraft:grass_block
+cmd fill -4 -62 -10 9 -62 10 minecraft:grass_block
+lens 40
+wait 40
+# --- the bull up the step (east) and down it (west)
+walker antcolonies:buffalo 5.0 -61 0.0 -90 OwnSize:1.0f,Led:1b
+camera 10.5 -59.6 -11.5 0 4
+cmd tick unfreeze
+go 18 -60 0 0.76
+wait 16
+cmd tick freeze
+burst bull_up_side 40 3
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:buffalo]
+wait 36
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:buffalo 5.0 -61 0.0 -90 OwnSize:1.0f,Led:1b
+camera 18.5 -57.6 -6.5 52 14
+cmd tick unfreeze
+go 18 -60 0 0.76
+wait 16
+cmd tick freeze
+burst bull_up_front 40 3
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:buffalo]
+wait 36
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:buffalo 5.0 -61 0.0 -90 OwnSize:1.0f,Led:1b
+camera 2.5 -59.0 -6.5 -50 12
+cmd tick unfreeze
+go 18 -60 0 0.76
+wait 16
+cmd tick freeze
+burst bull_up_back 40 3
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:buffalo]
+wait 36
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:buffalo 14.0 -60 0.0 90 OwnSize:1.0f,Led:1b
+camera 10.5 -59.6 -11.5 0 4
+cmd tick unfreeze
+go 2 -61 0 0.76
+wait 16
+cmd tick freeze
+burst bull_down_side 40 3
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:buffalo]
+wait 36
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:buffalo 14.0 -60 0.0 90 OwnSize:1.0f,Led:1b
+camera 2.5 -59.0 -6.5 -52 14
+cmd tick unfreeze
+go 2 -61 0 0.76
+wait 16
+cmd tick freeze
+burst bull_down_front 40 3
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:buffalo]
+wait 36
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:buffalo 14.0 -60 0.0 90 OwnSize:1.0f,Led:1b
+camera 18.5 -57.6 -6.5 50 12
+cmd tick unfreeze
+go 2 -61 0 0.76
+wait 16
+cmd tick freeze
+burst bull_down_back 40 3
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:buffalo]
+wait 36
+cmd kill @e[type=antcolonies:remains]
+wait 10
+# --- the lioness
+walker antcolonies:lioness 6.0 -61 0.0 -90 OwnSize:1.0f,Led:1b
+camera 10.5 -59.8 -8.5 0 4
+cmd tick unfreeze
+go 18 -60 0 0.83
+wait 10
+cmd tick freeze
+burst lioness_up_side 32 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:lioness]
+wait 30
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:lioness 6.0 -61 0.0 -90 OwnSize:1.0f,Led:1b
+camera 16.0 -58.4 -5.0 52 14
+cmd tick unfreeze
+go 18 -60 0 0.83
+wait 10
+cmd tick freeze
+burst lioness_up_front 32 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:lioness]
+wait 30
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:lioness 6.0 -61 0.0 -90 OwnSize:1.0f,Led:1b
+camera 4.0 -59.2 -5.0 -50 12
+cmd tick unfreeze
+go 18 -60 0 0.83
+wait 10
+cmd tick freeze
+burst lioness_up_back 32 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:lioness]
+wait 30
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:lioness 13.0 -60 0.0 90 OwnSize:1.0f,Led:1b
+camera 10.5 -59.8 -8.5 0 4
+cmd tick unfreeze
+go 2 -61 0 0.83
+wait 10
+cmd tick freeze
+burst lioness_down_side 32 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:lioness]
+wait 30
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:lioness 13.0 -60 0.0 90 OwnSize:1.0f,Led:1b
+camera 4.0 -59.2 -5.0 -52 14
+cmd tick unfreeze
+go 2 -61 0 0.83
+wait 10
+cmd tick freeze
+burst lioness_down_front 32 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:lioness]
+wait 30
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:lioness 13.0 -60 0.0 90 OwnSize:1.0f,Led:1b
+camera 16.0 -58.4 -5.0 50 12
+cmd tick unfreeze
+go 2 -61 0 0.83
+wait 10
+cmd tick freeze
+burst lioness_down_back 32 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:lioness]
+wait 30
+cmd kill @e[type=antcolonies:remains]
+wait 10
+# --- the lion: side on up and down, three quarters from the front up
+walker antcolonies:lion 5.5 -61 0.0 -90 OwnSize:1.0f,Led:1b
+camera 10.5 -59.6 -9.5 0 4
+cmd tick unfreeze
+go 18 -60 0 0.83
+wait 10
+cmd tick freeze
+burst lion_up_side 32 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:lion]
+wait 30
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:lion 5.5 -61 0.0 -90 OwnSize:1.0f,Led:1b
+camera 16.5 -58.0 -5.5 52 14
+cmd tick unfreeze
+go 18 -60 0 0.83
+wait 10
+cmd tick freeze
+burst lion_up_front 32 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:lion]
+wait 30
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:lion 13.5 -60 0.0 90 OwnSize:1.0f,Led:1b
+camera 10.5 -59.6 -9.5 0 4
+cmd tick unfreeze
+go 2 -61 0 0.83
+wait 10
+cmd tick freeze
+burst lion_down_side 32 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:lion]
+wait 30
+cmd kill @e[type=antcolonies:remains]
+wait 10
+# --- a cub's hop: side on up and down, three quarters from the front up and down
+walker antcolonies:lion_cub 7.5 -61 0.0 -90 OwnSize:1.0f,Led:1b
+camera 10.5 -60.2 -5.0 0 4
+cmd tick unfreeze
+go 18 -60 0 0.83
+wait 8
+cmd tick freeze
+burst cub_up_side 24 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:lion_cub]
+wait 30
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:lion_cub 7.5 -61 0.0 -90 OwnSize:1.0f,Led:1b
+camera 13.5 -59.4 -3.0 52 14
+cmd tick unfreeze
+go 18 -60 0 0.83
+wait 8
+cmd tick freeze
+burst cub_up_front 24 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:lion_cub]
+wait 30
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:lion_cub 12.5 -60 0.0 90 OwnSize:1.0f,Led:1b
+camera 9.0 -59.6 -6.5 0 9
+cmd tick unfreeze
+go 2 -61 0 0.83
+wait 8
+cmd tick freeze
+burst cub_down_side 32 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:lion_cub]
+wait 30
+cmd kill @e[type=antcolonies:remains]
+wait 10
+walker antcolonies:lion_cub 12.5 -60 0.0 90 OwnSize:1.0f,Led:1b
+camera 4.0 -59.4 -4.5 -52 16
+cmd tick unfreeze
+go 2 -61 0 0.83
+wait 8
+cmd tick freeze
+burst cub_down_front 32 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:lion_cub]
+wait 30
+cmd kill @e[type=antcolonies:remains]
+wait 10

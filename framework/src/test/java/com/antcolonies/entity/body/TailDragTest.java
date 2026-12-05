@@ -303,6 +303,258 @@ class TailDragTest {
         }
     }
 
+    /**
+     * Track mode (the rock python's body, 2026-12-02): led straight, round a quarter circle 1.5 blocks across and straight
+     * on, every joint lies on the way the base went (a dragged rope cuts the bend's corner); then still, it stays there.
+     * The python's numbers: 26 pieces of 4.2 model pixels at size 1.
+     */
+    @Test
+    void inTrackModeTheBodyLiesOnTheWayItWent() {
+        double pb = 1.0 / 16.0;
+        double[] len = new double[26], rest = new double[26], low = new double[26];
+        java.util.Arrays.fill(len, 4.2);
+        java.util.Arrays.fill(rest, 3.0);
+        java.util.Arrays.fill(low, 2.0);
+        TailDrag snake = new TailDrag(len, rest, low).followingTrack(), rope = new TailDrag(len, rest, low);
+        TailDrag.Ground flat = (x, z) -> 0.0;
+        java.util.List<double[]> way = new java.util.ArrayList<>();
+        long now = 1;
+        double step = 0.04;          // blocks a frame (2.4 a second at 60 frames)
+        // straight 3 blocks toward -z, a quarter circle of radius 1.5 turning toward -x, then 3 blocks on toward -x
+        double r = 1.5, arc = Math.PI / 2 * r;
+        for (double s = 0; s <= 3 + arc + 3; s += step, now += FRAME / 3) {
+            double x, z, hx, hz;
+            if (s < 3) {
+                x = 0;
+                z = -s;
+                hx = 0;
+                hz = 1;
+            } else if (s < 3 + arc) {
+                double a = (s - 3) / r;
+                x = -r + r * Math.cos(a);
+                z = -3 - r * Math.sin(a);
+                hx = Math.sin(a);           // backward along the bend
+                hz = Math.cos(a);
+            } else {
+                x = -r - (s - 3 - arc);
+                z = -3 - r;
+                hx = 1;
+                hz = 0;
+            }
+            way.add(new double[] {x, z});
+            snake.update(flat, x, 3 * pb, z, hx, hz, 0, pb, true, now);
+            rope.update(flat, x, 3 * pb, z, hx, hz, 0, pb, true, now);
+        }
+        double snakeOff = 0, ropeOff = 0;
+        for (int i = 1; i <= 26; i++) {
+            snakeOff = Math.max(snakeOff, off(way, snake.x(i), snake.z(i)));
+            ropeOff = Math.max(ropeOff, off(way, rope.x(i), rope.z(i)));
+        }
+        assertTrue(snakeOff < 0.05, "the body lies on its way: " + snakeOff + " off it at most");
+        assertTrue(ropeOff > 3 * snakeOff, "(a dragged rope cuts the bend: " + ropeOff + ")");
+        // still for two seconds: it does not straighten
+        double[] tip = {snake.x(26), snake.z(26)};
+        double[] last = way.get(way.size() - 1);
+        for (int f = 0; f < 40; f++) {
+            snake.update(flat, last[0], 3 * pb, last[1], 1, 0, 0, pb, true, now += FRAME);
+        }
+        assertEquals(tip[0], snake.x(26), 1.0E-6, "the tip stays where it lay");
+        assertEquals(tip[1], snake.z(26), 1.0E-6, "the tip stays where it lay");
+        // laid straight on asking (after a clip that gathered the body)
+        snake.layStraight();
+        snake.update(flat, last[0], 3 * pb, last[1], 1, 0, 0, pb, true, now += FRAME);
+        assertEquals(last[1], snake.z(26), 1.0E-6, "laid straight behind the base");
+    }
+
+    /**
+     * Round a hairpin tighter than a tail bends (radius 0.4: about 38 degrees a 4.2 px piece, the python starting a turn
+     * from a standstill, the film 2026-12-02): every joint stays on the way, every frame, and none jumps between frames
+     * (held to a tail's 20 degrees a joint, joints left the way and the next one's place flipped from one side of the
+     * bend to the other: the tail tip flickered a block for a frame).
+     */
+    @Test
+    void inTrackModeATightBendNeverFlickers() {
+        double pb = 1.0 / 16.0;
+        double[] len = new double[26], rest = new double[26], low = new double[26];
+        java.util.Arrays.fill(len, 4.2);
+        java.util.Arrays.fill(rest, 3.0);
+        java.util.Arrays.fill(low, 2.0);
+        TailDrag snake = new TailDrag(len, rest, low).followingTrack();
+        TailDrag.Ground flat = (x, z) -> 0.0;
+        java.util.List<double[]> way = new java.util.ArrayList<>();
+        long now = 1;
+        double step = 0.04, r = 0.4, arc = Math.PI * r;
+        double[] before = null;
+        double worstOff = 0, worstJump = 0;
+        // 7 blocks toward -z, a half circle of radius 0.4 turning back, then 9 blocks back toward +z
+        for (double s = 0; s <= 7 + arc + 9; s += step, now += FRAME / 3) {
+            double x, z, hx, hz;
+            if (s < 7) {
+                x = 0;
+                z = -s;
+                hx = 0;
+                hz = 1;
+            } else if (s < 7 + arc) {
+                double a = (s - 7) / r;
+                x = -r + r * Math.cos(a);
+                z = -7 - r * Math.sin(a);
+                hx = Math.sin(a);
+                hz = Math.cos(a);
+            } else {
+                x = -2 * r;
+                z = -7 + (s - 7 - arc);
+                hx = 0;
+                hz = -1;
+            }
+            way.add(new double[] {x, z});
+            snake.update(flat, x, 3 * pb, z, hx, hz, 0, pb, true, now);
+            double[] at = new double[52];
+            for (int i = 1; i <= 26; i++) {
+                at[2 * i - 2] = snake.x(i);
+                at[2 * i - 1] = snake.z(i);
+                if (s > 7.5) {
+                    worstOff = Math.max(worstOff, off(way, snake.x(i), snake.z(i)));
+                }
+            }
+            if (before != null) {
+                for (int k = 0; k < 52; k += 2) {
+                    worstJump = Math.max(worstJump, Math.hypot(at[k] - before[k], at[k + 1] - before[k + 1]));
+                }
+            }
+            before = at;
+        }
+        assertTrue(worstOff < 0.05, "the body lies on its way round the hairpin: " + worstOff + " off it at most");
+        assertTrue(worstJump < 3 * step, "no joint jumps: one moved " + worstJump + " in a frame, the base " + step);
+    }
+
+    /**
+     * Lying still after a corner with its clip swaying the base in place (a third of a block to each side, four seconds:
+     * the python's idle at a corner, the film 2026-12-02), its track held: the tail's end stays where it lay, on the way it
+     * came (unheld, the sway laid a tangle of track and the way back was forgotten: the tail's end flipped about).
+     */
+    @Test
+    void inTrackModeASwayInPlaceLaysNoTrack() {
+        double pb = 1.0 / 16.0;
+        double[] len = new double[26], rest = new double[26], low = new double[26];
+        java.util.Arrays.fill(len, 4.2);
+        java.util.Arrays.fill(rest, 3.0);
+        java.util.Arrays.fill(low, 2.0);
+        TailDrag snake = new TailDrag(len, rest, low).followingTrack();
+        TailDrag.Ground flat = (x, z) -> 0.0;
+        long now = 1;
+        double step = 0.04, r = 1.0, arc = Math.PI / 2 * r;
+        double x = 0, z = 0;
+        // 8 blocks toward -z, a quarter circle of radius 1 toward -x, 1 block on
+        for (double s = 0; s <= 8 + arc + 1; s += step, now += FRAME / 3) {
+            double hx, hz;
+            if (s < 8) {
+                x = 0;
+                z = -s;
+                hx = 0;
+                hz = 1;
+            } else if (s < 8 + arc) {
+                double a = (s - 8) / r;
+                x = -r + r * Math.cos(a);
+                z = -8 - r * Math.sin(a);
+                hx = Math.sin(a);
+                hz = Math.cos(a);
+            } else {
+                x = -r - (s - 8 - arc);
+                z = -8 - r;
+                hx = 1;
+                hz = 0;
+            }
+            snake.update(flat, x, 3 * pb, z, hx, hz, 0, pb, true, now);
+        }
+        double[] tip = {snake.x(26), snake.z(26)};
+        snake.holdTrack(true);
+        for (int f = 0; f < 240; f++) {
+            double sway = 0.33 * Math.sin(f * 2 * Math.PI / 60.0);
+            snake.update(flat, x, 3 * pb, z + sway, 1, 0, 0, pb, true, now += FRAME);
+        }
+        double moved = Math.hypot(snake.x(26) - tip[0], snake.z(26) - tip[1]);
+        assertTrue(moved < 0.05, "the tail's end stays where it lay while the base sways in place: it moved " + moved);
+        assertEquals(0.0, snake.x(26), 0.05, "the tail's end still lies on the way it came (the first straight)");
+    }
+
+    /**
+     * Drawn twice a frame at two moments (the film's camera drew the python at the frame's own moment and again at the end
+     * of the tick, 2026-12-02), the base steps on and back a little every frame: going back over the track takes it back
+     * off, so the track stays the way the base went (unheld, it laid the steps back too: 7.6 blocks of track zigzagging over
+     * 5 of ground, the body ran off its end and the tail's end lay along a scrap of it, folding forward a frame at a time).
+     */
+    @Test
+    void inTrackModeStepsBackTakeTheTrackBackOff() {
+        double pb = 1.0 / 16.0;
+        double[] len = new double[26], rest = new double[26], low = new double[26];
+        java.util.Arrays.fill(len, 4.2);
+        java.util.Arrays.fill(rest, 3.0);
+        java.util.Arrays.fill(low, 2.0);
+        TailDrag snake = new TailDrag(len, rest, low).followingTrack();
+        TailDrag.Ground flat = (x, z) -> 0.0;
+        double body = 26 * 4.2 * pb, worst = 0;
+        long now = 1, frame = 1_000_000_000L / 60;
+        double perTick = 0.1, perFrame = perTick / 3.0;     // 2 blocks a second, 60 frames a second
+        for (int f = 0; f < 450; f++, now += frame) {
+            double s = f * perFrame, tickEnd = Math.ceil(s / perTick + 1.0E-9) * perTick;
+            for (double at : new double[] {s, tickEnd}) {
+                snake.update(flat, at, 3 * pb, 0, -1, 0, 0, pb, true, now);
+                if (s > 9) {
+                    worst = Math.max(worst, Math.abs(snake.x(26) - (at - body)) + Math.abs(snake.z(26)));
+                }
+            }
+        }
+        assertTrue(worst < 0.1, "the tail's end lies a body's length straight behind the base: it was off by " + worst);
+    }
+
+    /**
+     * Climbing a block in track mode, its body bends round the block's top corner a body's thickness from it, its belly
+     * on the edge: the drag looked for ground only under and behind each joint, so a joint just short of the edge sank
+     * under its thickness and the thick body cut into the block's top corner (the python, 2026-12-02; then kept only that
+     * thick over a line from the corner, a joint just past the face still lay low enough for its tipped belly to cut in).
+     */
+    @Test
+    void inTrackModeABodyClimbingABlockDrapesOverItsEdge() {
+        double pb = 1.0 / 16.0, lowest = 3.3 * pb;
+        double[] len = new double[24], rest = new double[24], low = new double[24];
+        java.util.Arrays.fill(len, 4.2);
+        java.util.Arrays.fill(rest, 3.6);
+        java.util.Arrays.fill(low, 3.3);
+        TailDrag.Ground step = (x, z) -> x >= 6.0 ? 1.0 : 0.0;
+        double worst = 0;
+        // straight at the block, and slanting across its edge (as its slither's sway turns its pieces, 2026-12-02)
+        for (double slant : new double[] {0.0, 40.0}) {
+            TailDrag snake = new TailDrag(len, rest, low).followingTrack();
+            double cx = Math.cos(Math.toRadians(slant)), cz = Math.sin(Math.toRadians(slant));
+            long now = 1;
+            for (double s = 0; s < 12 / cx; s += 0.04, now += FRAME / 3) {
+                double bx = s * cx, bz = s * cz, by = (bx >= 6.0 ? 1.0 : 0.0) + 3.6 * pb;
+                snake.update(step, bx, by, bz, -cx, -cz, 0, pb, true, now);
+                for (int i = 1; i <= 24; i++) {
+                    double past = 6.0 - snake.x(i);
+                    if (bx >= 6.0 && past < lowest) {   // its head up: over the block, or within a body's thickness past its face
+                        double least = 1.0 + Math.sqrt(lowest * lowest - Math.max(0.0, past) * Math.max(0.0, past));
+                        worst = Math.max(worst, least - snake.y(i));
+                    }
+                }
+            }
+        }
+        assertTrue(worst < 0.01, "the body bends round the block's top corner a body's thickness from it: a joint lay "
+                + worst + " too close");
+    }
+
+    /** How far (x, z) lies from the way walked (blocks). */
+    private static double off(java.util.List<double[]> way, double x, double z) {
+        double best = Double.MAX_VALUE;
+        for (int i = 1; i < way.size(); i++) {
+            double[] a = way.get(i - 1), b = way.get(i);
+            double ex = b[0] - a[0], ez = b[1] - a[1], l2 = ex * ex + ez * ez;
+            double t = l2 < 1.0E-12 ? 0 : Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / l2));
+            best = Math.min(best, Math.hypot(x - a[0] - ex * t, z - a[1] - ez * t));
+        }
+        return best;
+    }
+
     @Test
     void handedBackToTheClipItEasesOver() {
         TailDrag t = drag();

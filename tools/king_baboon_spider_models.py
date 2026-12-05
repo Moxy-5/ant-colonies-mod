@@ -43,6 +43,7 @@ LEG_SPLAY     = 1.00   # overall legspan width scale (1.00 = 32.0 px = 1.00 bloc
 KNEE_ARCH     = 1.00   # leg knee arch height scale (1.00 = bold arched tarantula stance)
 BODY_LIFT     = 0.00   # vertical body clearance offset (px)
 SHOW_SETAE    = 1      # 1 = approved Crossed-V Spikes setae hair combs (+69 boxes); 0 = clean solid sculpture
+FANG_SCALE    = 1.5    # the fangs 1.5 times Neon's v12 size (the user, 2026-12-03; _build_macro_fang_a)
 WORKSHOP_LOOK = "rich" # "rich" = Stage 4 mottled King Baboon pixel art; "plain" = Stage 3 clay
 
 TEXELS = 2.5
@@ -395,8 +396,11 @@ def _build_macro_fang_a(s, fpiv):
     obsidian scythe (100% tucked backward +Z into the chelicera ventral furrow at rest!) + crimson
     articular membrane socket."""
     cx, fy0, fz0 = fpiv
-    n_segs, total_len = 10, 2.55
-    r_base, r_tip = 0.27, 0.055
+    # FANG_SCALE (the user, 2026-12-03, after the fang compare page, tools/fang_compare.py: first 1.6, then "1.5x is
+    # perfect its the biggest that also looks natural"): the whole fang, length and thickness, 1.5 times Neon's approved
+    # v12 size about its hinge, so it reads in the game (2.47 px long was 0.86 of a Minecraft pixel; now 1.3)
+    n_segs, total_len = 10, 2.55 * FANG_SCALE
+    r_base, r_tip = 0.27 * FANG_SCALE, 0.055 * FANG_SCALE
     th0_deg, th1_deg, inward_deg = 5.0, 52.0, 11.0
     cubes = []
 

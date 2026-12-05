@@ -157,6 +157,15 @@ public final class LionGoals {
     static final double PLAY_OFF = 2.0, PLAY_REACH = 10.0;
     /** A cub's whole play, the walk to its spot and being groomed included, at most this long (ticks: 15 s). */
     static final int PLAY_TICKS = 300;
+    /**
+     * A cub's potter (2026-11-29, my picks): it wanders out this far in front of its bed (blocks), this far to a side, and
+     * stands there looking about 20 to 40 s (ticks), turning to look another way every 3 to 9 s, 30 to 110 degrees off the
+     * way it came out.
+     */
+    static final double[] POTTER_OUT = {3.0, 4.0, 5.0}, POTTER_SIDE = {-1.5, 0.0, 1.5};
+    static final int POTTER_LEAST = 400, POTTER_SPREAD = 400, LOOK_LEAST = 60, LOOK_SPREAD = 120, LOOK_TURN_LEAST = 30, LOOK_TURN_SPREAD = 80;
+    /** A cub looks round for a sibling out on its own every this many ticks (lying, sitting or standing at its bed, or out itself). */
+    static final int NOTICE_EVERY = 20;
     /** Drinks at the shore. */
     static final int DRINKS_FEWEST = 1, DRINKS_MOST = 2;
 
@@ -195,12 +204,20 @@ public final class LionGoals {
         @Nullable
         private LionEntity greetee;
         private boolean greeted;
-        /** A cub's play: its step (0 none, 1 going, 2 playing, 3 going back), its target, its clip. */
+        /**
+         * A cub's play: its step (0 none, 1 going, 2 playing, 3 going back, 4 pottering out, 5 out there looking about), its
+         * target, its clip; a potter's spot, the way it came out, the way it looks now, when it next looks another way and
+         * when it goes back.
+         */
         private int play;
         @Nullable
         private LionEntity playWith;
         private byte playClip;
         private int playSince;
+        @Nullable
+        private Vec3 potterAt;
+        private float outYaw, lookYaw;
+        private int lookAt, potterUntil;
         /** Answering a mate (a lioness grooming a nuzzling cub), and with what. */
         @Nullable
         private LionEntity answering;
@@ -234,6 +251,7 @@ public final class LionGoals {
             }
             play = 0;
             playWith = null;
+            l.pottering = false;
             answering = null;
             l.focus = null;
         }
@@ -242,6 +260,7 @@ public final class LionGoals {
         public void stop() {
             l.getNavigation().stop();
             trip.drop();
+            l.pottering = false;
         }
 
         @Override
@@ -321,6 +340,7 @@ public final class LionGoals {
             greeted = false;
             play = 0;
             playWith = null;
+            l.pottering = false;
             l.focus = null;
             int rank = l.rank();
             departAt = now + rank * (act == Act.WAKING ? WAKE_GAP : DEPART_GAP);
@@ -744,9 +764,12 @@ public final class LionGoals {
 
         /**
          * At its bed: it lies facing the pride's way; every 90 to 200 s an adult grooms lying, stretches up and lies down
-         * again, or gets up for a sit; a cub gets up to play every 20 to 40 s.
+         * again, or gets up for a sit; a cub gets up to play every 20 to 40 s, and stalks a sibling it sees out on its own.
          */
         private void atBed(int now, byte d) {
+            if ((d == LionEntity.REST || d == LionEntity.SIT || d == LionEntity.CALM) && noticeSibling(now)) {
+                return;
+            }
             if (d == LionEntity.REST) {
                 if (now < nextEventAt) {
                     return;
@@ -795,7 +818,11 @@ public final class LionGoals {
 
         // --- a cub's play at the den -----------------------------------------------------------------------------------------
 
-        /** A cub picks one thing: a pounce at a sibling or a lioness's tail, a wrestle beside a sibling, or a nuzzle at a lioness. */
+        /**
+         * A cub picks one thing: a nuzzle at a lioness, a potter out on its own a little way (where a sibling may see it and
+         * ambush it: {@link #noticeSibling}), or a pounce at a sibling or a lioness's tail; with nowhere open to potter to, a
+         * wrestle beside a sibling.
+         */
         private void startPlay(int now) {
             List<LionEntity> cubs = new ArrayList<>(), lionesses = new ArrayList<>();
             for (LionEntity m : l.mates()) {
@@ -809,16 +836,20 @@ public final class LionGoals {
                 }
             }
             RandomSource r = l.getRandom();
-            // (a tag play.duet.<name> picks the wrestle, and so its duet with a sibling: films, tests)
+            // (a tag play.duet.<name> picks the potter, and so the duet a sibling ambushes it with: films, tests)
             boolean duetTag = l.getTags().stream().anyMatch(t -> t.startsWith("play.duet."));
             int roll = duetTag ? 1 : r.nextInt(3);
             if (roll == 0 && !lionesses.isEmpty()) {
                 playWith = lionesses.get(0);                    // the nearest
                 playClip = LionEntity.NUZZLE;
+            } else if (roll == 1 && (potterAt = potterSpot()) != null) {
+                outYaw = yawTo(Vec3.atBottomCenterOf(stand), potterAt);
+                lookYaw = outYaw;
+                play = 4;
+                playSince = now;
+                l.setDoing(LionEntity.REST_UP);
+                return;
             } else if (roll == 1 && !cubs.isEmpty()) {
-                if (CubDuet.invite(l, cubs.get(0))) {
-                    return;                                     // a duet with its sibling: its duet goal takes it from here
-                }
                 playWith = cubs.get(0);
                 playClip = LionEntity.PLAY_WRESTLE;
             } else if (!cubs.isEmpty() || !lionesses.isEmpty()) {
@@ -835,6 +866,10 @@ public final class LionGoals {
         /** The spot a cub plays from, and whether it is there and facing its target, then the clip, then back to its bed. */
         private void cubPlay(int now) {
             byte d = l.doing();
+            if (play >= 4) {
+                potter(now, d);
+                return;
+            }
             if (playWith == null || !playWith.isAlive()) {
                 play = 3;
             }
@@ -876,12 +911,110 @@ public final class LionGoals {
                 l.focus = null;
                 play = 3;
             }
-            // back to its bed
+            backToBed();
+        }
+
+        private void backToBed() {
             l.focus = null;
+            l.pottering = false;
             play = 0;
             playWith = null;
             there = false;
             trip.drop();
+        }
+
+        /**
+         * A cub's potter: up, a walk out to its spot, then standing there looking about, another way now and then (a cub
+         * out on its own: {@link LionEntity#pottering} while it stands still), until its time is up; then back to its
+         * bed. Out there it too may see a sibling out on its own.
+         */
+        private void potter(int now, byte d) {
+            if (d != LionEntity.CALM || potterAt == null) {
+                return;                                         // (getting up)
+            }
+            if (play == 4) {
+                if (HomeGroup.flat(l.position(), potterAt.x, potterAt.z) > 0.4) {
+                    if (now - playSince > PLAY_TICKS || l.horizontalCollision && l.getRandom().nextInt(40) == 0) {
+                        backToBed();                            // (something in the way)
+                        return;
+                    }
+                    l.getMoveControl().setWantedPosition(potterAt.x, l.getY(), potterAt.z, LionEntity.WALK);
+                    return;
+                }
+                l.getNavigation().stop();
+                l.getMoveControl().setWantedPosition(l.getX(), l.getY(), l.getZ(), 0.0);
+                RandomSource r = l.getRandom();
+                play = 5;
+                potterUntil = now + POTTER_LEAST + r.nextInt(POTTER_SPREAD);
+                lookAt = now + LOOK_LEAST + r.nextInt(LOOK_SPREAD);
+            }
+            if (now >= potterUntil) {
+                backToBed();
+                return;
+            }
+            if (now >= lookAt) {
+                RandomSource r = l.getRandom();
+                lookYaw = outYaw + (r.nextBoolean() ? 1 : -1) * (LOOK_TURN_LEAST + r.nextInt(LOOK_TURN_SPREAD));
+                lookAt = now + LOOK_LEAST + r.nextInt(LOOK_SPREAD);
+            }
+            l.pottering = l.faceYaw(lookYaw, LionEntity.MAX_TURN);
+            if (l.pottering) {
+                noticeSibling(now);
+            }
+        }
+
+        /**
+         * Where a cub potters out to: {@link #POTTER_OUT} blocks in front of its bed and {@link #POTTER_SIDE} to a side, on
+         * open flat ground with room round it for a sibling's ambush (an ambush duet's stage fits round it standing there
+         * facing out); one of those at random, or null.
+         */
+        @Nullable
+        private Vec3 potterSpot() {
+            if (stand == null || l.den() == null) {
+                return null;
+            }
+            float yaw = l.denYaw() * Mth.DEG_TO_RAD;
+            double fx = -Mth.sin(yaw), fz = Mth.cos(yaw), sx = Mth.cos(yaw), sz = Mth.sin(yaw);
+            Vec3 bed = Vec3.atBottomCenterOf(stand);
+            double size = l.getScale();
+            List<Vec3> spots = new ArrayList<>();
+            for (double out : POTTER_OUT) {
+                for (double side : POTTER_SIDE) {
+                    BlockPos s = Grazing.grassStand(l.level(), Mth.floor(bed.x + fx * out + sx * side), Mth.floor(bed.z + fz * out + sz * side),
+                            l.den().getY(), GROUND_DY);
+                    if (s == null || !clear(s)) {
+                        continue;
+                    }
+                    Vec3 at = Vec3.atBottomCenterOf(s);
+                    float faces = yawTo(bed, at);
+                    for (Duets.Duet x : LionEntity.CUB_DUETS.all()) {
+                        if (x.ambush() && x.fitsSizes(size, size)
+                                && Duets.fits(x, Duets.Stage.onB(x, at, faces, x.stageSize(size, size)), l, l)) {
+                            spots.add(at);
+                            break;
+                        }
+                    }
+                }
+            }
+            return spots.isEmpty() ? null : spots.get(l.getRandom().nextInt(spots.size()));
+        }
+
+        /**
+         * A cub that sees a sibling out on its own, standing still looking about (its mind elsewhere: {@link
+         * LionEntity#pottering}), stalks it for an ambush ({@link CubDuet#ambush}); whether it does. Looked for every
+         * {@link #NOTICE_EVERY} ticks.
+         */
+        private boolean noticeSibling(int now) {
+            if (!l.isCub() || l.cubDuet != null || (now + l.getId()) % NOTICE_EVERY != 0) {
+                return false;
+            }
+            for (LionEntity m : l.mates()) {
+                if (m.isCub() && m.pottering && l.distanceTo(m) <= PLAY_REACH && CubDuet.ambush(l, m)) {
+                    l.pottering = false;
+                    return true;
+                }
+            }
+            return false;
         }
 
         /** Where a cub plays from: a pounce {@link #PLAY_OFF} short of its target; a wrestle beside a sibling; a nuzzle under a lioness's chin, facing her. */
@@ -1850,29 +1983,30 @@ public final class LionGoals {
     // --- the cubs' play-wrestling duets ------------------------------------------------------------------------------------
 
     /**
-     * Two cubs play-wrestling together (2026-11-28, Neon's plan {@code docs/handoff/play-duets.md}, step 4): a cub's wrestle at
-     * the den, when the sibling it picked is its size and lying, sitting or standing calm, on ground flat and open enough
-     * round the two, is a duet with it ({@code cub_pounce_tumble} or {@code cub_box_flip}, picked at random; a tag
-     * {@code play.duet.<name>} on either picks one, {@code play.noduet} keeps the old wrestle beside it), instead of a wrestle
-     * played alone beside it. Both get up, walk to their first spots and turn there, play it, and go back to their beds
-     * (their day goal starts again). Run by the cub that asked (A: it pounces, it boxes first); each one's
-     * {@link CubDuetGoal} holds its legs. Over at once when either is hurt or upset, leaves, or cannot get to its spot.
+     * Two cubs' play-wrestling duet, an ambush (2026-11-28, Neon's plan {@code docs/handoff/play-duets.md}; v6 2026-11-29): a
+     * cub out from the den on its own, standing looking about ({@link LionEntity#pottering}), is seen by a sibling, which
+     * stalks it. The duet is set on the unaware one (B) where it stands, as it stands ({@link Duets.Stage#onB}): of the three
+     * ({@code cub_pounce_tumble}: it grooms a paw; {@code cub_box_flip}: it sniffs the grass; {@code cub_tail_stalk}: it looks
+     * out, its tail behind it), the one whose ground fits and whose first spot for the stalker (A) is nearest it, reached
+     * without brushing past B (the side it comes from); a tag {@code play.duet.<name>} on either picks one,
+     * {@code play.noduet} none. A gets up, creeps there crouched ({@code stalk}), turns to its first heading, and the duet
+     * plays; B is held still meanwhile, and if it moves or turns the chance is gone. Then both go back to their beds (their
+     * day goal starts again). Run by A; each one's {@link CubDuetGoal} holds its legs. Over at once when either is hurt or
+     * upset, leaves, or A is not there in time.
      */
     static final class CubDuet {
-        private enum Step { UP, GATHER, PLAY }
+        private enum Step { UP, STALK, PLAY }
 
-        /**
-         * Getting up and to their spots may take this long (ticks: 10 s; my pick); the stage is tried between the two, then
-         * out in front of the pride's beds an arena's width at a time, this many times (the pride lies in a row: between
-         * two cubs' beds an adult lies too near).
-         */
-        static final int GATHER_TICKS = 200, OUT_FRONT = 2;
+        /** Getting up and creeping to its spot may take this long (ticks: 20 s; my pick: a cub creeps about half a block a second). */
+        static final int STALK_TICKS = 400;
+        /** A keeps this much clear of B on its way (blocks, past their two half widths). */
+        static final double PASS_CLEAR = 0.1;
 
         final LionEntity a, b;
         private final Duets.Duet duet;
         private final Duets.Stage stage;
         private Step step = Step.UP;
-        private int left = GATHER_TICKS;
+        private int left = STALK_TICKS;
         private boolean over;
 
         private CubDuet(LionEntity a, LionEntity b, Duets.Duet duet, Duets.Stage stage) {
@@ -1884,18 +2018,13 @@ public final class LionGoals {
             b.cubDuet = this;
         }
 
-        /** Asks a sibling for a duet; true when one fits here (they start getting up for it). */
-        static boolean invite(LionEntity a, LionEntity b) {
-            if (!a.isCub() || !b.isCub() || a.cubDuet != null || b.cubDuet != null || b.temper() != Temper.NONE
-                    || a.duet().on() || b.duet().on() || a.isPassenger() || b.isPassenger()
-                    || a.getTags().contains("play.noduet") || b.getTags().contains("play.noduet")) {
+        /** A sees B out on its own: an ambush if one fits there (A starts getting up for it; B is held where it stands). */
+        static boolean ambush(LionEntity a, LionEntity b) {
+            if (a == b || !a.isCub() || !b.isCub() || a.cubDuet != null || b.cubDuet != null || a.temper() != Temper.NONE
+                    || b.temper() != Temper.NONE || a.duet().on() || b.duet().on() || a.isPassenger() || b.isPassenger()
+                    || a.getTags().contains("play.noduet") || b.getTags().contains("play.noduet") || b.doing() != LionEntity.CALM) {
                 return false;
             }
-            byte d = b.doing();
-            if (d != LionEntity.REST && d != LionEntity.SIT && d != LionEntity.CALM) {
-                return false;                                   // (busy: being groomed, playing, drinking)
-            }
-            List<Duets.Duet> pick = new ArrayList<>(LionEntity.CUB_DUETS.all());
             String forced = null;
             for (LionEntity c : new LionEntity[] {a, b}) {
                 for (String tag : c.getTags()) {
@@ -1904,29 +2033,40 @@ public final class LionGoals {
                     }
                 }
             }
-            String only = forced;
-            if (only != null) {
-                pick.removeIf(x -> !x.name().equals(only));
-            } else if (pick.size() > 1 && a.getRandom().nextBoolean()) {
-                java.util.Collections.reverse(pick);
-            }
             double sa = a.getScale(), sb = b.getScale();
-            float faces = a.denYaw() * Mth.DEG_TO_RAD;          // the way the pride lies facing at its den
-            for (Duets.Duet x : pick) {
-                if (!x.fitsSizes(sa, sb)) {
+            double clear = 0.5 * (a.getBbWidth() + b.getBbWidth()) + PASS_CLEAR;
+            Duets.Duet best = null;
+            Duets.Stage bestStage = null;
+            double bestD = Double.MAX_VALUE;
+            for (Duets.Duet x : LionEntity.CUB_DUETS.all()) {
+                if (!x.ambush() || forced != null && !x.name().equals(forced) || !x.fitsSizes(sa, sb)) {
                     continue;
                 }
-                Duets.Stage mid = Duets.Stage.between(x, a.position(), b.position(), x.stageSize(sa, sb));
-                for (int k = 0; k <= OUT_FRONT; k++) {
-                    double out = k * 2.0 * mid.reach(x);
-                    Duets.Stage st = mid.moved(-Mth.sin(faces) * out, Mth.cos(faces) * out);
-                    if (Duets.fits(x, st, a, b)) {
-                        new CubDuet(a, b, x, st);
-                        return true;
-                    }
+                Duets.Stage st = Duets.Stage.onB(x, b.position(), b.yBodyRot, x.stageSize(sa, sb));
+                Vec3 to = st.spot(x, false);
+                double d = HomeGroup.flat(a.position(), to.x, to.z);
+                if (d < bestD && !passesNear(a.position(), to, b.position(), clear) && Duets.fits(x, st, a, b)) {
+                    best = x;
+                    bestStage = st;
+                    bestD = d;
                 }
             }
-            return false;
+            if (best == null) {
+                return false;
+            }
+            b.getNavigation().stop();
+            b.getMoveControl().setWantedPosition(b.getX(), b.getY(), b.getZ(), 0.0);
+            b.focus = null;
+            new CubDuet(a, b, best, bestStage);
+            return true;
+        }
+
+        /** Whether the straight way from p to q comes within r of c (over the ground). */
+        private static boolean passesNear(Vec3 p, Vec3 q, Vec3 c, double r) {
+            double vx = q.x - p.x, vz = q.z - p.z, len2 = vx * vx + vz * vz;
+            double t = len2 < 1.0E-6 ? 0.0 : Mth.clamp(((c.x - p.x) * vx + (c.z - p.z) * vz) / len2, 0.0, 1.0);
+            double dx = p.x + vx * t - c.x, dz = p.z + vz * t - c.z;
+            return dx * dx + dz * dz < r * r;
         }
 
         /** Still on: both here, near each other, calm, in this duet. */
@@ -1942,7 +2082,7 @@ public final class LionGoals {
             return a.distanceToSqr(b) < PLAY_REACH * PLAY_REACH;
         }
 
-        /** A's goal, each tick: up, to their spots, the duet, then over. */
+        /** A's goal, each tick: up, the creep to its spot, the duet, then over. */
         void tick() {
             if (!on()) {
                 end();
@@ -1950,22 +2090,22 @@ public final class LionGoals {
             }
             switch (step) {
                 case UP -> {
-                    boolean upA = a.upright(), upB = b.upright();
-                    if (upA && upB) {
-                        step = Step.GATHER;
+                    if (a.upright()) {
+                        step = Step.STALK;
                     } else if (--left <= 0) {
                         end();
                     }
                 }
-                case GATHER -> {
-                    boolean readyA = gather(a, false), readyB = gather(b, true);
-                    if (readyA && readyB) {
+                case STALK -> {
+                    if (b.doing() != LionEntity.CALM || !stage.ready(duet, true, b)) {
+                        end();                                  // B moved, turned or did something else: the chance is gone
+                    } else if (creep()) {
+                        a.setDoing(LionEntity.CALM);            // (the duet's clip plays over it; idle after)
                         a.focus = null;
-                        b.focus = null;
                         Duets.begin(duet, stage, a, b);
                         step = Step.PLAY;
                     } else if (--left <= 0) {
-                        end();                                  // (one could not get to its spot: the play is dropped)
+                        end();                                  // (it could not get to its spot)
                     }
                 }
                 case PLAY -> {
@@ -1976,23 +2116,26 @@ public final class LionGoals {
             }
         }
 
-        /** One walks to its first spot and turns to its first heading there; true when it is on it. */
-        private boolean gather(LionEntity c, boolean asB) {
-            if (c.doing() != LionEntity.CALM) {
-                c.upright();                                    // (a mood or a doing come on: up and calm again first)
+        /** A creeps crouched to its first spot and turns to its first heading there; true when it is on it. */
+        private boolean creep() {
+            byte d = a.doing();
+            if (d != LionEntity.CALM && d != LionEntity.STALK) {
+                a.upright();                                    // (a mood or a doing come on: up and calm again first)
                 return false;
             }
-            Vec3 at = stage.spot(duet, asB);
-            double dx = at.x - c.getX(), dz = at.z - c.getZ(), near = Duets.READY * stage.size();
+            Vec3 at = stage.spot(duet, false);
+            double dx = at.x - a.getX(), dz = at.z - a.getZ(), near = Duets.READY * stage.size();
+            a.getNavigation().stop();
             if (dx * dx + dz * dz > near * near) {
-                c.getNavigation().stop();
-                c.getMoveControl().setWantedPosition(at.x, c.getY(), at.z, LionEntity.STEP);
+                if (d != LionEntity.STALK) {
+                    a.setDoing(LionEntity.STALK);
+                }
+                a.getMoveControl().setWantedPosition(at.x, a.getY(), at.z, LionHunt.STALK_PACE);
                 return false;
             }
-            c.getNavigation().stop();
-            c.getMoveControl().setWantedPosition(c.getX(), c.getY(), c.getZ(), 0.0);
-            c.faceYaw(stage.firstFacing(duet, asB), LionEntity.MAX_TURN);
-            return stage.ready(duet, asB, c);
+            a.getMoveControl().setWantedPosition(a.getX(), a.getY(), a.getZ(), 0.0);
+            a.faceYaw(stage.firstFacing(duet, false), LionEntity.MAX_TURN);
+            return stage.ready(duet, false, a);
         }
 
         /** Over: both out of the duet (a duet played out is over already), their legs free for their day goal. */
@@ -2003,13 +2146,21 @@ public final class LionGoals {
                 if (c.cubDuet == this) {
                     c.cubDuet = null;
                     c.getNavigation().stop();
+                    if (c.doing() == LionEntity.STALK) {
+                        c.setDoing(LionEntity.CALM);
+                    }
                 }
             }
         }
 
-        /** For tests and logs: the step it is at. */
+        /** For tests, films and logs: the step it is at. */
         String step() {
             return over ? "over" : step.name();
+        }
+
+        @Override
+        public String toString() {
+            return step() + " " + duet.name();
         }
     }
 

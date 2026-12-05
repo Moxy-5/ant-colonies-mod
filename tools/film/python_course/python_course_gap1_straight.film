@@ -1,0 +1,28 @@
+# The rock python on the offline test ground "A 1-block gap" (gap1:straight), written by tools/snake_rail_film.js:
+# do not change by hand. Offline at this size: 0% of 138 ticks with a part in a block, deepest 0, sharpest body bend 18 degrees.
+scene python_course_gap1_straight
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill -40 -61 -18 -10 -46 18 minecraft:air
+cmd fill -9 -61 -18 22 -46 18 minecraft:air
+cmd fill -40 -45 -18 -10 -30 18 minecraft:air
+cmd fill -9 -45 -18 22 -30 18 minecraft:air
+cmd fill -20 -61 -9 -20 -59 -1 minecraft:stone
+cmd fill -37 -61 -9 -21 -58 -1 minecraft:stone
+cmd fill -19 -61 -9 -11 -58 -1 minecraft:stone
+lens 50
+wait 20
+walker antcolonies:african_rock_python -25.5 -57 -4.5 -90 Led:1b
+aim film-walker
+cam side 0 2 -10
+cam three 6 6 -8
+cam top 0.01 13 0
+record on 1 all
+burst lying_before 4 5
+go -12 -57 -5 1
+burst leg1 40 5
+burst lying_after 4 5
+record off
+cam off
+aim off

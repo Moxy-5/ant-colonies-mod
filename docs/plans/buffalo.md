@@ -135,7 +135,12 @@ looks and fun, fewer rules, 2026-11-25); their changes are in it.
 
 ## Step 2 (later)
 - Block moves: `MoveRider` made fit for big bodies (body length and height, the face read from the ground), which also
-  moves the hippo onto it (review R9-42); Neon slows `step_up_1000` and adds a cow size.
+  moves the hippo onto it (review R9-42); Neon slows `step_up_1000` and adds a cow size. **Built 2026-12-03**
+  (`claude/big-body-steps`, the user's "switch them on"): Neon's batch 2 clips (2.4 s up, 2.1 s down, cow 0.9 and bull
+  1.0) on `MoveRider`'s long body (`Setup.body`: the face read from the ground ahead of its middle, room for its whole
+  body the whole way, its box swept along the move first, `BlockMoves.fits`; `Setup.drawAhead`: its model drawn 10 px
+  toward its head, so its box starts that much farther back); at a walk or a trot only, grown, calm; charging or fleeing
+  the old step. The lions got the same. The hippo stays on its own copy (R9-42 open).
 - Wallowing in the pan's wallow and river mud at midday, rubbing on trees and mounds (`horn_rub`), mud against flies.
 - River herds; calves (live birth); a crocodile taking a calf at the water; lions hunting the herd (the lion session).
 - The hippo's territory goal onto the buffalo's temper stages (fixing R9-13 and R9-15 for the hippo too).

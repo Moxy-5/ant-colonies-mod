@@ -1,11 +1,7 @@
 package com.antcolonies.savanna.client;
 
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
-import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.DrawClock;
 import com.antcolonies.entity.body.Turns;
 import com.antcolonies.savanna.SavannaMod;
@@ -31,6 +27,8 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
  * stays down.</li>
  * <li>Walking a steered curve (the Motion Studio phase 3, part C step 5 part 3), its neck, head and tail bowed into it
  * as its turn clips bow them at the same curve ({@link Turns.Bowed}); the trunk, which its legs hang from, kept straight.</li>
+ * <li>On a block move (2026-12-03), drawn on the move's path ({@link com.antcolonies.entity.body.MoveRider#drawnShift}),
+ * level, its head not turned: the step clip carries all of it.</li>
  * </ul>
  */
 public class LionModel extends DefaultedEntityGeoModel<LionEntity> {
@@ -38,8 +36,6 @@ public class LionModel extends DefaultedEntityGeoModel<LionEntity> {
     private static final double HEAD_TURN = 35.0, NECK_LIFT = 15.0;
     /** How quickly the neck's lift eases (seconds). */
     private static final double LIFT_EASE = 0.35;
-    /** Each drawn piece's own turn a degree-a-px of curve (its bow), by the geo model it is drawn on (null: none). */
-    private static final Map<ResourceLocation, Map<String, Double>> BOW_GAINS = new HashMap<>();
 
     public LionModel() {
         super(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "lion"));
@@ -82,68 +78,30 @@ public class LionModel extends DefaultedEntityGeoModel<LionEntity> {
         float yaw = Mth.rotLerp(pt, lion.yBodyRotO, lion.yBodyRot);
         double scale = lion.getScale();
         LionEntity.Measures m = lion.measures;
-        new StandTilt(m.feetPx(), m.feetPx(), m.feetOutPx(), m.drawAheadPx(), 30.0).place(lion, lion.drawn, getAnimationProcessor().getBone("root"), scale, x, y, z, yaw, pt,
-                lion.isPassenger());     // on its prey (holding it, feeding on it): set on the prey's spot, drawn level (R12-71)
-        Map<String, Double> bow = bowGains(lion);
+        boolean onMove = lion.rider().play() != null;
+        GeoBone root = getAnimationProcessor().getBone("root");
+        if (onMove) {
+            // on a block move its clip carries the climb's tilt and the move's path its height (MoveRider): drawn level
+            // on its box, its ground heights following its box at once (eased, the box's jump onto the step's top would
+            // draw it a block low and rising)
+            lion.drawn.frontY = lion.drawn.hindY = y;
+        }
+        new StandTilt(m.feetPx(), m.feetPx(), m.feetOutPx(), m.drawAheadPx(), 30.0).place(lion, lion.drawn, root, scale, x, y, z, yaw, pt,
+                lion.isPassenger() || onMove);     // on its prey (holding it, feeding on it): set on the prey's spot, drawn level (R12-71)
+        StandTilt.nudge(root, lion.rider().drawnShift(x, y, z, yaw, pt));   // on its move's path, not its box (sliding over at a hand over)
+        BowDraw.turnBone(root, -lion.turnCorrection());   // a turn clip's own heading, about its origin (BUGS 528)
+        Map<String, Double> bow = BowDraw.gains(this, getModelResource(lion), lion.turns() == null ? null : lion.turns().bow());
         double curve = bow.isEmpty() ? 0.0 : lion.bowed.update(lion, pt, lion.onWalkLoop(), lion.turnSharpest(), scale);
-        head(lion, scale, pt, x, z, yaw, curve * bow.getOrDefault("neck", 0.0));
-        for (Map.Entry<String, Double> e : bow.entrySet()) {
-            if (!e.getKey().equals("neck")) {
-                turnBone(getAnimationProcessor().getBone(e.getKey()), curve * e.getValue());
-            }
-        }
-    }
-
-    /**
-     * Its bow's gains (the plan's {@code turns.bow} on the pieces no leg hangs from, {@link Turns.Bow#gains}), worked out
-     * once a geo model from its bones' parents; empty for a form whose plan has no bow.
-     */
-    private Map<String, Double> bowGains(LionEntity lion) {
-        Turns.Bow bow = lion.turns() == null ? null : lion.turns().bow();
-        if (bow == null) {
-            return Map.of();
-        }
-        ResourceLocation geo = getModelResource(lion);
-        Map<String, Double> known = BOW_GAINS.get(geo);
-        if (known != null) {
-            return known;
-        }
-        BodyPlans.Plan plan = BodyPlans.ofGeo(geo);
-        Set<String> carriers = new HashSet<>();
-        for (String leg : bow.legs()) {
-            GeoBone b = getAnimationProcessor().getBone(plan == null ? leg : plan.bone(leg));
-            if (b == null) {
-                return Map.of();                        // (its bones not all there yet: never bow a piece a leg may hang from)
-            }
-            for (b = b.getParent(); b != null; b = b.getParent()) {
-                carriers.add(b.getName());
-            }
-        }
-        Map<String, Double> gains = new HashMap<>();
-        bow.gains(role -> carriers.contains(plan == null ? role : plan.bone(role)))
-                .forEach((role, gain) -> gains.put(plan == null ? role : plan.bone(role), gain));
-        BOW_GAINS.put(geo, Map.copyOf(gains));
-        return BOW_GAINS.get(geo);
-    }
-
-    /** A bone turned {@code left} degrees more about its own Y, as the clips' own turns are kept (+ to the animal's left). */
-    private static void turnBone(GeoBone bone, double left) {
-        if (bone == null || Math.abs(left) < 1.0E-3) {
-            return;
-        }
-        boolean marked = bone.hasRotationChanged() || bone.hasPositionChanged() || bone.hasScaleChanged();
-        bone.setRotY(bone.getRotY() + (float) Math.toRadians(left));
-        if (!marked) {
-            bone.resetStateChanges();
-        }
+        head(lion, scale, pt, x, z, yaw, curve * bow.getOrDefault("neck", 0.0), onMove);
+        BowDraw.apply(this, bow, curve, "neck");       // (the neck's share is drawn with its head's aim)
     }
 
     /**
      * The head turned toward what caught its eye (over its plain loops only), a lying lion's neck lifted to watch a
      * player, and its neck's share of a steered walk's bow ({@code bowNeck}, degrees + left).
      */
-    private void head(LionEntity lion, double scale, float pt, double x, double z, float yaw, double bowNeck) {
-        boolean turns = lion.faceShows();
+    private void head(LionEntity lion, double scale, float pt, double x, double z, float yaw, double bowNeck, boolean onMove) {
+        boolean turns = lion.faceShows() && !onMove;     // (a step clip carries its head)
         double ahead = lion.measures.eyesAheadPx() * scale / 16.0;
         lion.attention.aim(lion, pt, x - Mth.sin(yaw * Mth.DEG_TO_RAD) * ahead, z + Mth.cos(yaw * Mth.DEG_TO_RAD) * ahead, yaw,
                 turns ? HEAD_TURN : 0.0);

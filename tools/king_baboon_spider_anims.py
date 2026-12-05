@@ -13,6 +13,7 @@ Key kinematic guarantees:
     Euler conversion (clip_rot = rot(M_local) - rest_rot), yielding 0.00 px foot slide and exact
     y = 0.000 grounding across every stance & locomotion clip!
 """
+import json
 import math
 import sys
 from pathlib import Path
@@ -1305,6 +1306,11 @@ def main():
     tex_bytes = png(rows)
     geo_data = geo("king_baboon_spider", bones_painted, tw, th, (1.2, 0.7, [0.0, 0.20, 0.0]))
     clips = build_clips()
+    # the burrow's and the hunt's clips are made by tools/spider_burrow_clips.py, spider_hunt_clips.py and
+    # spider_cricket_duet.py (their "game" commands) into the same file: kept here
+    import spider_burrow_clips as burrow
+    import spider_hunt_clips as hunt
+    hunt.keep_made_elsewhere("king_baboon_spider", clips, also=burrow.BURROW_CLIPS)
     anim_data = animations(clips)
     plan_data = build_body_plan()
     moves_data = build_block_moves(clips)

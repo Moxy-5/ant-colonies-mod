@@ -44,6 +44,9 @@ extra=""
 [ "$old" = "visits" ] && extra="-PflightVisits"
 # FLIGHT_PROFILE=1: Java's flight recorder on (run-flight/flight.jfr; python tools/film_profile.py server).
 [ -n "${FLIGHT_PROFILE:-}" ] && extra="$extra -PflightProfile"
+# FLIGHT_FROM=x,z: fly east from there in place of the spawn (to look over a place a player reported; the world is
+# kept in run-flight/world for tools that read its region files).
+[ -n "${FLIGHT_FROM:-}" ] && extra="$extra -PflightFrom=$FLIGHT_FROM"
 echo "Flight: seed $seed, $seconds s${old:+, the land wired the old way}; Gradle's output in run-flight/gradle.log"
 ./gradlew runFlight -PflightSeconds="$seconds" $extra > run-flight/gradle.log 2>&1
 grep -h "\[savanna spawn\]\|Preparing spawn area: 100\|Time elapsed\|Done (" run-flight/logs/latest.log | sed 's/^.*: \[/[/' | head -5

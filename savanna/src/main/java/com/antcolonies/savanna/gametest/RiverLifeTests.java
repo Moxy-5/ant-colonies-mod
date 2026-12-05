@@ -1778,6 +1778,127 @@ public class RiverLifeTests {
         });
     }
 
+    // --- every way into the water (BUGS 519, 2026-11-29) ---------------------------------------------------------------
+    /** The monitor's pool: stone at TOP up to x = POOL_X, then a pool 3 deep whose water is level with the bank's top. */
+    private static final int POOL_X = MX0 + 12;
+
+    private static com.antcolonies.savanna.animal.MonitorEntity monitorAtPool(GameTestHelper helper, double x0, double z0, float yaw) {
+        for (int x = MX0; x <= MX1; x++) {
+            for (int z = MZ0; z <= MZ1; z++) {
+                boolean pool = x >= POOL_X, wall = pool && (x == MX1 || z == MZ0 || z == MZ1);
+                helper.setBlock(new BlockPos(x, TOP - 3, z), Blocks.STONE);
+                for (int y = TOP - 2; y <= TOP; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), pool && !wall ? Blocks.WATER : Blocks.STONE);
+                }
+                for (int y = TOP + 1; y <= TOP + 5; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                }
+            }
+        }
+        com.antcolonies.savanna.animal.MonitorEntity monitor = helper.spawn(SavannaEntities.MONITOR.get(),
+                new net.minecraft.world.phys.Vec3(x0, TOP + 1, z0));
+        monitor.setPersistenceRequired();
+        monitor.calmForTests();
+        monitor.goalSelector.removeAllGoals(g -> g instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal
+                || g.getClass().getSimpleName().equals("SeekMateGoal"));
+        monitor.setYRot(yaw);
+        monitor.yBodyRot = yaw;
+        monitor.yHeadRot = yaw;
+        return monitor;
+    }
+
+    /**
+     * Sent into the water at a slant (45 degrees to the bank's edge, as most real routes reach a river), the monitor
+     * goes in on its own water move, turned square at the edge first, never the old way (BUGS 519: Minecraft's route maker
+     * crossed the edge on a slanted step, which no move was looked for on, so it walked in with the old leg fold). Once
+     * the move has ended afloat it does not settle again (the move's clip has already folded its legs).
+     */
+    @GameTest(template = "arena", timeoutTicks = 900)
+    public static void aMonitorComingAtTheWaterAtASlantGoesInOnItsMove(GameTestHelper helper) {
+        com.antcolonies.savanna.animal.MonitorEntity monitor = monitorAtPool(helper, POOL_X - 5 + 0.5, MZ0 + 1.5, -45.0F);
+        int[] move = {-1};
+        boolean[] seen = {false, false};        // in the water off a move, settling after the move
+        long[] ended = {-1};
+        helper.onEachTick(() -> {
+            com.antcolonies.entity.body.BlockMoves.Play play = monitor.climb();
+            if (play != null && move[0] < 0) {
+                move[0] = play.move();
+            }
+            if (play == null && move[0] < 0 && monitor.isInWater()) {
+                seen[0] = true;
+            }
+            if (move[0] >= 0 && play == null && ended[0] < 0) {
+                ended[0] = helper.getTick();
+            }
+            if (ended[0] >= 0 && monitor.settling()) {
+                seen[1] = true;
+            }
+            if (move[0] < 0 && !seen[0] && monitor.getNavigation().isDone()) {
+                BlockPos goal = helper.absolutePos(new BlockPos(POOL_X + 3, TOP, MZ0 + 9));
+                monitor.getNavigation().moveTo(goal.getX() + 0.5, goal.getY(), goal.getZ() + 0.5, 1.0);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!seen[0], "the monitor walked into the water the old way, on no move (at "
+                    + monitor.position().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO))) + ")");
+            helper.assertTrue(move[0] == com.antcolonies.savanna.animal.MonitorEntity.IN || move[0] == com.antcolonies.savanna.animal.MonitorEntity.DASH,
+                    "no walk or dash into the water yet (move " + move[0] + ", at " + monitor.position().subtract(
+                            net.minecraft.world.phys.Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO))) + ")");
+            helper.assertTrue(ended[0] >= 0 && helper.getTick() > ended[0] + 20 && monitor.isInWater(),
+                    "the move into the water is not over and afloat yet (ended at " + ended[0] + ")");
+            helper.assertTrue(!seen[1], "the monitor settled again after its move into the water had folded its legs");
+        });
+    }
+
+    /**
+     * Into the water where no move fits (here knocked off the bank into the pool), the monitor settles into the swim
+     * (BUGS 519): from the moment it floats its settle plays for the clip's own length, once, then the swim. It used to
+     * swim on with its legs turned straight to the swim pose by the model, the snap of BUGS 289.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400)
+    public static void aMonitorKnockedIntoTheWaterSettlesIntoTheSwim(GameTestHelper helper) {
+        com.antcolonies.savanna.animal.MonitorEntity monitor = monitorAtPool(helper, POOL_X - 3 + 0.5, MZ0 + 5.5, -90.0F);
+        int clip = com.antcolonies.entity.body.Clips.of(com.antcolonies.savanna.animal.MonitorEntity.class,
+                com.antcolonies.savanna.SavannaMod.MODID, "monitor").ticks("settle");
+        helper.assertTrue(clip > 60, "the monitor's settle clip is missing or short (" + clip + " ticks)");
+        int want = com.antcolonies.savanna.animal.MonitorEntity.MOVES.lead() + clip;
+        long[] floated = {-1}, settled = {-1, -1};
+        int[] starts = {0};
+        boolean[] was = {false};
+        helper.runAfterDelay(20, () -> {
+            BlockPos in = helper.absolutePos(new BlockPos(POOL_X + 3, TOP + 1, MZ0 + 5));
+            helper.assertTrue(monitor.stood(), "the monitor has not stood on the bank before it was knocked in");
+            monitor.teleportTo(in.getX() + 0.5, in.getY() + 0.3, in.getZ() + 0.5);
+        });
+        helper.onEachTick(() -> {
+            if (helper.getTick() <= 20) {
+                return;
+            }
+            if (floated[0] < 0 && monitor.isInWater() && !monitor.onGround()) {
+                floated[0] = helper.getTick();
+            }
+            boolean now = monitor.settling();
+            if (now && !was[0]) {
+                starts[0]++;
+            }
+            if (now) {
+                settled[0] = settled[0] < 0 ? helper.getTick() : settled[0];
+                settled[1] = helper.getTick();
+            }
+            was[0] = now;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(floated[0] >= 0, "the monitor never floated");
+            helper.assertTrue(settled[0] >= 0 && settled[0] - floated[0] <= 1, "the monitor did not settle as it floated (floated at "
+                    + floated[0] + ", settled at " + settled[0] + ")");
+            helper.assertTrue(!was[0] && helper.getTick() > settled[1] + 10, "the settle is not over yet");
+            long length = settled[1] - settled[0] + 1;
+            helper.assertTrue(Math.abs(length - want) <= 1 && starts[0] == 1, "the settle played " + starts[0] + " time(s), the last "
+                    + length + " ticks (the clip and its blend: " + want + ")");
+            helper.assertTrue(monitor.climb() == null && monitor.isInWater(), "the monitor left the water or went on a move while settling");
+        });
+    }
+
     /**
      * A Nile monitor watches a survival player (2026-11-17, the user's ask): 11 blocks off it stops and faces them; when
      * they step back to 13.5 it trails them back toward 6; when they walk right up to its jaws it hisses, then lunges and
@@ -2124,13 +2245,19 @@ public class RiverLifeTests {
             return false;
         }
         int t = o.duet().clipTick();
-        return t >= beatTick(d, "paw_clash") && t <= beatTick(d, "paw_clash_3");
+        return t >= beatTick(d, "spar_hit_1") && t <= beatTick(d, "patty_cake");   // (Neon's v6 spar, 2026-11-29: reared, sparring)
     }
 
     /** At this beat of the rear spar duet (this tick). */
     static boolean atSparBeat(com.antcolonies.savanna.animal.OtterEntity o, String beat) {
         com.antcolonies.entity.body.Duets.Duet d = o.duet().duet();
         return d != null && d.name().equals(com.antcolonies.savanna.animal.OtterEntity.SPAR) && o.duet().clipTick() == beatTick(d, beat);
+    }
+
+    /** Whether it is this many ticks into the rear spar's clips. */
+    static boolean atSparTick(com.antcolonies.savanna.animal.OtterEntity o, int tick) {
+        com.antcolonies.entity.body.Duets.Duet d = o.duet().duet();
+        return d != null && d.name().equals(com.antcolonies.savanna.animal.OtterEntity.SPAR) && o.duet().clipTick() == tick;
     }
 
     /** The tick of a duet's beat by name (the duet table's). */
@@ -2159,8 +2286,9 @@ public class RiverLifeTests {
 
     /**
      * Play part 1 (2026-11-22, plan otter-play-and-fish.md section 1): two fed otters on a bank start a bout by
-     * themselves, rear up face to face with their noses nearly touching (their middles the measured gap apart) and finish
-     * it; a hungry pair beside them never plays.
+     * themselves, play (rearing up face to face, with their noses nearly touching: their middles the measured gap apart;
+     * or a duet: since v6, 2026-11-29, a bout may open with the roll and tangle on one lounging and go on to tag, with no
+     * rearing) and finish it; a hungry pair beside them never plays.
      */
     // (6000 ticks: a try every 200 needs both calm, not resting or skittering; one pair first played at t3141, BUGS 299)
     @GameTest(template = "arena", timeoutTicks = 6000)
@@ -2175,6 +2303,7 @@ public class RiverLifeTests {
         double gap = com.antcolonies.savanna.animal.OtterEntity.REAR_REACH * 2.0;
         double[] reared = {-1, 0};          // their gap and how far off facing each other, the first time both rear on land
         long[] startedAt = {-1}, endedAt = {-1};
+        boolean[] duet = {false};
         java.util.Set<String> hungry = new java.util.TreeSet<>();
         helper.onEachTick(() -> {
             if (startedAt[0] < 0 && a.inBout() && b.inBout()) {
@@ -2189,6 +2318,7 @@ public class RiverLifeTests {
             // spar where the ground fits; its reared gap is the old rearing's)
             boolean oldWay = a.doing() == com.antcolonies.savanna.animal.OtterEntity.PLAY
                     && b.doing() == com.antcolonies.savanna.animal.OtterEntity.PLAY;
+            duet[0] |= a.duet().on() && b.duet().on();
             if (reared[0] < 0 && (oldWay || sparBoxing(a) && sparBoxing(b)) && a.onGround() && b.onGround()) {
                 reared[0] = a.position().subtract(b.position()).horizontalDistance();
                 reared[1] = Math.abs(net.minecraft.util.Mth.wrapDegrees(a.getYRot() - b.getYRot() - 180.0F));
@@ -2205,9 +2335,11 @@ public class RiverLifeTests {
             helper.assertTrue(hungry.isEmpty(), "a hungry otter played: " + hungry);
             helper.assertTrue(startedAt[0] >= 0, "the fed otters never started a bout: " + String.format("%.1f", a.distanceTo(b))
                     + " apart; a " + a.playState() + "; b " + b.playState());
-            helper.assertTrue(reared[0] >= 0, "they never reared up face to face on land");
-            helper.assertTrue(Math.abs(reared[0] - gap) < 0.4, "they reared " + reared[0] + " apart, not about " + gap);
-            helper.assertTrue(reared[1] < 35.0, "rearing they faced " + reared[1] + " degrees off each other");
+            helper.assertTrue(reared[0] >= 0 || duet[0], "they never reared up face to face on land nor played a duet");
+            if (reared[0] >= 0) {
+                helper.assertTrue(Math.abs(reared[0] - gap) < 0.4, "they reared " + reared[0] + " apart, not about " + gap);
+                helper.assertTrue(reared[1] < 35.0, "rearing they faced " + reared[1] + " degrees off each other");
+            }
             helper.assertTrue(endedAt[0] >= 0, "the bout never ended");
         });
     }
@@ -2246,7 +2378,14 @@ public class RiverLifeTests {
         float[] leapYaw = {0, 0};
         java.util.List<java.util.ArrayDeque<net.minecraft.world.phys.Vec3>> trail = java.util.List.of(new java.util.ArrayDeque<>(), new java.util.ArrayDeque<>());
         boolean[] ended = {false};
+        StringBuilder trace = new StringBuilder();             // each change of either's doing or the bout's stage, for the failure
+        String[] lastState = {""};
         helper.onEachTick(() -> {
+            String state = a.doing() + "/" + b.doing() + " " + a.boutStage() + "/" + b.boutStage();
+            if (!state.equals(lastState[0]) && trace.length() < 2500) {
+                trace.append(" t").append(helper.getTick()).append(' ').append(state).append(String.format(" %.2f", a.distanceTo(b)));
+                lastState[0] = state;
+            }
             com.antcolonies.savanna.animal.OtterEntity[] both = {a, b};
             for (int i = 0; i < 2; i++) {
                 com.antcolonies.savanna.animal.OtterEntity o = both[i], other = both[1 - i];
@@ -2297,7 +2436,7 @@ public class RiverLifeTests {
             }
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(ended[0], "the game of tag never ended; pounces so far " + pounces);
+            helper.assertTrue(ended[0], "the game of tag never ended; pounces so far " + pounces + "; a " + a.playState() + ";" + trace);
             double zigBps = zig[1] > 0 ? zig[0] / zig[1] * 20.0 : 0.0;
             SavannaMod.LOGGER.info("[otter tag] pounces {}, pouncer behind the runner at the nip {} (the clip's 1.31); {} leaps, {} "
                     + "after one to the other side, {} to the wrong side; leaping {} b/s; the chaser's best {} b/s", pounces,
@@ -2355,8 +2494,9 @@ public class RiverLifeTests {
                 lastState[0] = state;
             }
             byte bite = com.antcolonies.savanna.animal.OtterEntity.BITE, lie = com.antcolonies.savanna.animal.OtterEntity.REST;
-            // the poke: the old way's bite, or the rear spar duet's nose poke (2026-11-28; its noses touch at its gap)
-            if (poke[0] < 0 && a.inBout() && b.inBout() && (a.doing() == bite || b.doing() == bite || atSparBeat(a, "nose_poke"))) {
+            // the poke: the old way's bite, or the rear spar duet's start (2026-11-28; v6 opens on the nose poke at its start
+            // gap, the noses touching, with no beat of its own)
+            if (poke[0] < 0 && a.inBout() && b.inBout() && (a.doing() == bite || b.doing() == bite || atSparTick(a, 0))) {
                 poke[0] = a.position().subtract(b.position()).horizontalDistance();
             }
             if (rest[0] < 0 && a.doing() == lie && b.doing() == lie) {
@@ -2397,9 +2537,9 @@ public class RiverLifeTests {
     }
 
     /**
-     * The rear spar (2026-11-28): two otters on flat open ground walk to their spots and play it to its end, each held on
-     * its stage spot every tick (no drift, nothing shoving), reared face to face the old rearing's gap apart at the paw
-     * clashes, neither ever in a block, neither scared; then the bout goes on.
+     * The rear spar (2026-11-28): two otters on flat open ground play it to its end, each held on its stage spot every tick
+     * (no drift, nothing shoving), reared face to face the old rearing's gap apart as they spar (v6's patty-cake), neither
+     * ever in a block, neither scared; then the bout goes on.
      */
     @GameTest(template = "arena", timeoutTicks = 2400)
     public static void twoOttersPlayTheRearSparDuetToItsEnd(GameTestHelper helper) {
@@ -2409,7 +2549,7 @@ public class RiverLifeTests {
         boolean[] scared = {false};
         helper.onEachTick(() -> {
             w.tick(helper);
-            if (reared[0] < 0 && atSparBeat(w.a, "paw_clash_2")) {
+            if (reared[0] < 0 && atSparBeat(w.a, "patty_cake")) {
                 reared[0] = w.a.position().subtract(w.b.position()).horizontalDistance();
             }
             scared[0] |= w.a.scared() || w.b.scared();
@@ -2428,21 +2568,29 @@ public class RiverLifeTests {
     }
 
     /**
-     * The roll and tangle (2026-11-28): on dry flat ground it plays to its end, both held on their spots, neither in a
-     * block, and A ends turned beside B, the same way round (the stage's last rows: ready to rest side by side).
+     * The roll and tangle (2026-11-28; v6 2026-11-29, an ambush): one otter standing content on dry flat ground, the
+     * other sneaks up on it and they play it to its end, the one ambushed neither stepping nor turning into it, both held
+     * on their spots, neither in a block, and they end facing each other (v6's last rows: both up, face to face).
      */
     @GameTest(template = "arena", timeoutTicks = 2400)
     public static void twoOttersPlayTheRollAndTangleOnDryGround(GameTestHelper helper) {
         var w = duetOtters(helper, "otter_roll_tangle");
+        w.b.makeContent();                                      // (as after a shake: it lounges)
+        // turned north: the sneaker's first spot lies on its west side, a's side (turned south it lay on its east side,
+        // through its body from a: no sneak)
+        w.b.setYRot(180.0F);
+        w.b.yBodyRot = 180.0F;
+        w.b.yHeadRot = 180.0F;
         helper.onEachTick(() -> {
             w.tick(helper);
             if (w.over()) {
                 float apart = Math.abs(net.minecraft.util.Mth.wrapDegrees(w.a.getYRot() - w.b.getYRot()));
                 SavannaMod.LOGGER.info("[otter duet] {}; at its end {} degrees apart", w, (int) apart);
                 helper.assertTrue(w.playedOut(), "the roll and tangle was cut short: " + w);
+                helper.assertTrue(w.bStill(), "the otter ambushed stepped or turned into it: " + w);
                 helper.assertTrue(w.worstOff < 0.02, "an otter stood off its stage spot: " + w);
                 helper.assertTrue(w.inBlock.isEmpty(), "an otter was in a block: " + w);
-                helper.assertTrue(apart < 15.0F, "at the end they faced " + apart + " degrees apart, not side by side");
+                helper.assertTrue(apart > 165.0F, "at the end they faced " + apart + " degrees apart, not face to face");
                 helper.succeed();
             }
         });
@@ -2491,12 +2639,16 @@ public class RiverLifeTests {
         long[] hurtAt = {-1};
         helper.onEachTick(() -> {
             w.tick(helper);
-            if (hurtAt[0] < 0 && atSparBeat(w.a, "paw_clash")) {
+            if (hurtAt[0] < 0 && atSparBeat(w.a, "spar_hit_1")) {
                 w.b.hurt(helper.getLevel().damageSources().generic(), 1.0F);
                 hurtAt[0] = helper.getTick();
             }
             if (hurtAt[0] >= 0 && helper.getTick() == hurtAt[0] + 2) {
                 helper.assertTrue(!w.a.duet().on() && !w.b.duet().on(), "the duet went on after the hurt: " + w);
+            }
+            // (free a tick later: a partner that ticked before the hurt one was set on its spot once more that tick, and
+            // a placed animal counts as placed for the tick after: Placement.placed)
+            if (hurtAt[0] >= 0 && helper.getTick() == hurtAt[0] + 3) {
                 helper.assertTrue(w.a.isPushable() && w.b.isPushable(), "an otter is still held on its spot");
             }
             if (hurtAt[0] >= 0 && helper.getTick() >= hurtAt[0] + 40) {

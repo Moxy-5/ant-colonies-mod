@@ -575,6 +575,18 @@
     "rest_up"
    ],
    [
+    "stalk",
+    "duet_pounce_a"
+   ],
+   [
+    "stalk",
+    "duet_box_a"
+   ],
+   [
+    "stalk",
+    "duet_tail_a"
+   ],
+   [
     "idle",
     "duet_pounce_a"
    ],
@@ -621,13 +633,54 @@
    [
     "duet_tail_b",
     "idle"
+   ],
+   [
+    "walk",
+    "hit_recoil"
+   ],
+   [
+    "trot",
+    "hit_recoil"
+   ],
+   [
+    "gallop",
+    "hit_recoil"
+   ],
+   [
+    "hit_recoil",
+    "walk"
+   ],
+   [
+    "hit_recoil",
+    "gallop"
+   ],
+   [
+    "pant",
+    "rest_stretch_up"
+   ],
+   [
+    "pant",
+    "groom"
+   ],
+   [
+    "groom",
+    "pant"
+   ],
+   [
+    "pant",
+    "feed"
+   ],
+   [
+    "feed",
+    "pant"
    ]
   ],
   "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/LionEntity.java",
   "blends": {
-   "find": "TURN_IN = (\\d+)",
+   "java": "framework/src/main/java/com/antcolonies/entity/body/Turns.java",
+   "find": "int IN = (\\d+)",
    "clips": "turns",
-   "out": "TURN_OUT = (\\d+)"
+   "out": ", OUT = (\\d+);"
   },
   "drawn_ahead": {
    "find": "case CUB -> new Measures\\((-?[\\d.]+)"
@@ -734,7 +787,7 @@
    ],
    "beats": [
     {
-     "t": 0.90,
+     "t": 0.9,
      "name": "sneak_boop",
      "kind": "contact",
      "bone_a": "leg_fl_paw",
@@ -747,7 +800,7 @@
      "kind": "event"
     },
     {
-     "t": 2.10,
+     "t": 2.1,
      "name": "counter_swat",
      "kind": "contact",
      "bone_a": "chest",

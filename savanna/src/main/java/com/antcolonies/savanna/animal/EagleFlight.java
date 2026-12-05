@@ -33,8 +33,13 @@ final class EagleFlight {
     static final double MAX_TURN = 9.0;
     /** Free flight: its speed changes at most this much a tick, its climb and sink at most these, eased this much a tick. */
     static final double SPEED_STEP = 0.01, CLIMB = 0.09, SINK = 0.14, CLIMB_STEP = 0.008;
-    /** A plan's curve is measured in this many pieces, and checked clear at this many points. */
+    /**
+     * A plan's curve is measured in this many pieces, and checked clear at least this many points, and at most this far
+     * apart (blocks; 2026-11-30: 40 points on a long curve were over a block apart, and a flight home past a crown slipped
+     * a leaf's corner between two of them).
+     */
     private static final int PIECES = 64, CHECKS = 40;
+    private static final double CHECK_EVERY = 0.25;
     /** Near a plan's end leaves do not block it (blocks): a perch sits in a crown. */
     private static final double LEAVES_NEAR_END = 3.0;
 
@@ -134,8 +139,9 @@ final class EagleFlight {
                 return false;
             }
         }
-        for (int i = 1; i <= CHECKS; i++) {
-            double s = c.total * i / CHECKS;
+        int checks = Math.max(CHECKS, (int) Math.ceil(c.total / CHECK_EVERY));
+        for (int i = 1; i <= checks; i++) {
+            double s = c.total * i / checks;
             if (!clearAt(e.level(), e, c.at(s), leavesNearEnd && c.total - s < LEAVES_NEAR_END)) {
                 return false;
             }

@@ -1183,7 +1183,9 @@ def export_all(only=None):
         write_assets({
             "geo/entity/armored_ground_cricket.geo.json": geo("armored_ground_cricket", c_uv, c_tw, c_th, (0.5, 0.35, [0.0, 0.12, 0.0])),
             "textures/entity/armored_ground_cricket.png": png(c_rows),
-            "animations/entity/armored_ground_cricket.animation.json": animations(c_clips),
+            # the spider's catch made into the cricket's file by tools/spider_cricket_duet.py: kept
+            "animations/entity/armored_ground_cricket.animation.json":
+                animations(__import__("spider_hunt_clips").keep_made_elsewhere("armored_ground_cricket", c_clips)),
             "body_plans/armored_ground_cricket.json": c_plan,
         }, mod="savanna", faces=True)
         write_block_moves("armored_ground_cricket", _make_block_moves_table(c_clips, cricket_mod.MODEL_SCALE, c_up, c_dn), "tools/prey_batch1_anims.py", mod="savanna")

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "antcolonies:block/turf_lip"
+    },
+    "facing=east": {
+      "model": "antcolonies:block/turf_lip",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "antcolonies:block/turf_lip",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "antcolonies:block/turf_lip",
+      "y": 270
+    }
+  }
+}

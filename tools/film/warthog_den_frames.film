@@ -1,0 +1,73 @@
+# The warthog going into and out of its burrow, frame by frame (2026-12-03, step 2 part B; CLAUDE.md's hard rule: every
+# move checked in the game, frozen and stepped, from three sides). The burrow of warthog_burrow_look.film (top at 46 -56 -7,
+# facing south, the chamber at x 46 to 48, z 3 to 5). At 18:00 a sow alone backs in: from the front (she faces the
+# camera, backing away from it down the trench), three quarters from above, then (the west side cut away, x 30 to 45)
+# from the side. Then a family at the top: the piglets going in head first from the side, the sow backing in after them;
+# at 7:00 the sow walking up and out, the piglets after her. Stepped 4 ticks a picture backing, 3 the rest.
+#   ./gradlew runFilm -PfilmScene=tools/film/warthog_den_frames.film   pictures in run-film/screenshots/warthog_den_frames/
+scene warthog_den_frames
+cmd gamerule doDaylightCycle false
+cmd time set 12000
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 30 -56 -20 66 -40 14 minecraft:air
+cmd fill 30 -63 -20 66 -58 14 minecraft:dirt
+cmd fill 30 -57 -20 66 -57 14 minecraft:grass_block
+cmd antcolonies warthog burrow 46 -56 -6 south force
+lens 50
+wait 60
+# --- the sow alone backing in, from the front
+cmd summon antcolonies:warthog 45.3 -56 -9.8 {Life:{Sex:"female",Age:400000,OwnSize:1.0f},Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-sow"',Rotation:[0f,0f]}
+camera 46.5 -54.4 -15.5 0 14
+until den=2,name=film-sow 400 freeze
+burst back_front 50 4
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:warthog]
+wait 20
+# --- again, three quarters from above
+cmd summon antcolonies:warthog 45.3 -56 -9.8 {Life:{Sex:"female",Age:400000,OwnSize:1.0f},Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-sow"',Rotation:[0f,0f]}
+camera 53.5 -51.0 -12.5 32 32
+until den=2,name=film-sow 400 freeze
+burst back_three 50 4
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:warthog]
+wait 20
+# --- the west side cut away: from the side
+cmd fill 30 -63 -20 45 -50 14 minecraft:air
+wait 20
+cmd summon antcolonies:warthog 45.3 -56 -9.8 {Life:{Sex:"female",Age:400000,OwnSize:1.0f},Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-sow"',Rotation:[0f,0f]}
+camera 36.5 -57.0 -2.0 -90 6
+until den=2,name=film-sow 400 freeze
+burst back_side 50 4
+cmd tick unfreeze
+wait 80
+shot lying_side
+cmd kill @e[type=antcolonies:warthog]
+wait 20
+# --- a family at dusk: the piglets in head first, then the sow backing in (from the side)
+cmd summon antcolonies:warthog 47.0 -56 -11.0 {Life:{Sex:"female",Age:400000,OwnSize:1.0f},Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-sow"',Rotation:[0f,0f]}
+cmd summon antcolonies:warthog 48.0 -56 -12.0 {young:1b,Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-p1"',Rotation:[0f,0f]}
+cmd summon antcolonies:warthog 49.0 -56 -11.0 {young:1b,Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-p2"',Rotation:[0f,0f]}
+camera 36.5 -57.0 -2.0 -90 6
+until den=1,name=film-p1 600 freeze
+burst piglet_in_side 40 3
+cmd tick unfreeze
+until den=3,name=film-sow 1200
+wait 60
+shot family_in_side
+# --- 7:00: out
+cmd time set 1000
+until den=1,name=film-sow 200 freeze
+burst out_side 60 3
+cmd tick unfreeze
+wait 200
+cmd time set 12000
+until den=3,name=film-sow 1600
+wait 60
+cmd time set 1000
+camera 46.5 -54.4 -15.5 0 14
+until den=1,name=film-sow 200 freeze
+burst out_front 60 3
+cmd tick unfreeze
+wait 100
+cmd gamerule doDaylightCycle true

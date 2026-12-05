@@ -58,6 +58,22 @@
    "leg_r3_tarsus"
   ]
  },
+ "gaits": {
+  "about": "The game's gaits (2026-12-03, docs/plans/tarantula-and-prey-game.md): its walk, then its quick walk from halfway between the two clips' paces; each played at the speed its stride needs within its limits (my picks).",
+  "order": [
+   "walk",
+   "walk_fast"
+  ],
+  "walk": {
+   "min": 0.4,
+   "max": 1.6
+  },
+  "walk_fast": {
+   "from": 32.0,
+   "min": 0.6,
+   "max": 1.8
+  }
+ },
  "bones": {
   "root": "root",
   "body": "body",

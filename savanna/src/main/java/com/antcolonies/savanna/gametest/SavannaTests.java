@@ -60,7 +60,7 @@ public final class SavannaTests {
         // The body (the animation engine): what the server decides about how a termite holds itself.
         TestFilter.addCategory("body", TermiteBodyTests.class, MatabeleBodyTests.class);
         // The giant savanna trees (M7.5): their blocks, shapes, growth and fall.
-        TestFilter.addCategory("trees", TreeTests.class, TreeGrowthTests.class);
+        TestFilter.addCategory("trees", TreeTests.class, TreeGrowthTests.class, NewAcaciaTests.class);
         // The raid test bench's replays (round 2, B3): saved reports put back and run again (ReplayTests, one test each).
         TestFilter.addCategory("replays", ReplayTests.class);
         TestFilter.addCategoryPrefix("replays", "replay_");
@@ -79,6 +79,14 @@ public final class SavannaTests {
         TestFilter.addCategory("land", LionHuntTests.class);
         TestFilter.addCategory("land", ScrubHareTests.class);     // the scrub hare (2026-11-28)
         TestFilter.addCategory("land", MartialEagleTests.class);  // the martial eagle and its swoop on the hare (2026-11-29)
+        TestFilter.addCategory("land", EagleNestTests.class);     // its nest, egg and chick (2026-11-30)
+        TestFilter.addCategory("land", RockPythonTests.class);    // the African rock python (2026-12-02)
+        TestFilter.addCategory("land", WarthogTests.class);       // the warthog (2026-12-03)
+        TestFilter.addCategory("land", WarthogBurrowTests.class); // the warthog's burrow (2026-12-03)
+        TestFilter.addCategory("land", SmallCreatureTests.class); // the King Baboon spider and three prey insects (2026-12-03)
+        TestFilter.addCategory("land", RootTrapTests.class);      // every land animal past a root step on a block (2026-12-04, BUGS 567)
+        TestFilter.addCategory("land", SpiderBurrowTests.class);  // the spider's burrow (2026-12-03)
+        TestFilter.addCategory("land", SpiderHuntTests.class);    // the spider's hunt (2026-12-04)
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
         TestFilter.addCategory("stress", TermiteStressTests.class, SpawnerCostTests.class);
 

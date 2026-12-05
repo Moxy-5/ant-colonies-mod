@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.tree;
 
+import com.antcolonies.savanna.block.AcaciaTrunkBlock;
 import com.antcolonies.savanna.registry.TreeBlocks;
 
 import net.minecraft.world.level.block.Block;
@@ -10,6 +11,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * may be spore-dusted (under a grown bracket) or the wound (where the rot got in). A marked log is the same wood as its
  * plain log for everything else: the tree's own block when it grows, dies, burns or falls ({@code TreePlacer.same}),
  * and when its wood changes (a living log turning bleached as the tree dies, or charred in a fire) the mark goes with it.
+ * A new acacia's living trunk keeps its mark in its own block ({@code AcaciaTrunkBlock.ROT}, the remake's step 7); its
+ * dead trunk takes none (Neon painted the marks on the living bark), so the mark goes as the tree dies.
  */
 public final class RotMarks {
     public enum Mark { SPORES, WOUND }
@@ -52,6 +55,9 @@ public final class RotMarks {
 
     /** A plain log state given a mark (its axis and other properties kept); null if it is marked already or takes none. */
     public static BlockState marked(BlockState plain, Mark mark) {
+        if (plain.hasProperty(AcaciaTrunkBlock.ROT)) {
+            return plain.getValue(AcaciaTrunkBlock.ROT) != AcaciaTrunkBlock.Rot.NONE ? null : plain.setValue(AcaciaTrunkBlock.ROT, rot(mark));
+        }
         if (mark(plain.getBlock()) != null) {
             return null;
         }
@@ -59,8 +65,28 @@ public final class RotMarks {
         return m == null ? null : m.withPropertiesOf(plain);
     }
 
+    /** The mark on a block in the world (a new acacia's trunk's own, or today's marked logs'), or null. */
+    public static Mark mark(BlockState state) {
+        if (state.hasProperty(AcaciaTrunkBlock.ROT)) {
+            return switch (state.getValue(AcaciaTrunkBlock.ROT)) {
+                case SPORES -> Mark.SPORES;
+                case WOUND -> Mark.WOUND;
+                default -> null;
+            };
+        }
+        return mark(state.getBlock());
+    }
+
+    private static AcaciaTrunkBlock.Rot rot(Mark mark) {
+        return mark == Mark.SPORES ? AcaciaTrunkBlock.Rot.SPORES : AcaciaTrunkBlock.Rot.WOUND;
+    }
+
     /** {@code state}, the tree's new block where {@code there} stands: with {@code there}'s mark on it if it takes one. */
     public static BlockState keep(BlockState there, BlockState state) {
+        if (there.hasProperty(AcaciaTrunkBlock.ROT) || state.hasProperty(AcaciaTrunkBlock.ROT)) {
+            Mark m = mark(there);
+            return m != null && state.hasProperty(AcaciaTrunkBlock.ROT) ? state.setValue(AcaciaTrunkBlock.ROT, rot(m)) : state;
+        }
         Mark mark = mark(there.getBlock());
         if (mark == null) {
             return state;

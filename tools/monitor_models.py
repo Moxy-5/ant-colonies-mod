@@ -685,6 +685,11 @@ def water_scene(kind, B):
     water's block: the shallowest that floats it)."""
     s0 = -B / 9.0
     h = {'drop': 1, 'drop2': 2}.get(kind, 0)
+    if kind == 'settle':
+        # already afloat in open water (no bank: its edge far behind), so its feet's line, the box's bottom, is at 0, the
+        # surface WATER_FLOAT over it and the bottom of the shallowest water that floats it under it, as in the moves
+        return {'kind': kind, 'edge': 1000.0, 'land_ahead': False, 'top': 0.0, 'surface': WATER_FLOAT,
+                'bottom': WATER_FLOAT - B * 8.0 / 9.0, 'float': 0.0}
     if kind in ('out', 'outup'):
         return {'kind': kind, 'edge': -(WATER_FACE_UP if kind == 'outup' else WATER_FACE), 'land_ahead': True, 'top': B if kind == 'outup' else 0.0,
                 'surface': s0, 'bottom': -B, 'float': s0 - WATER_FLOAT}
@@ -716,6 +721,8 @@ def _water_keys(kind, B, size):
     glide = px_per_tick(GLIDE, size)
     if kind == 'in':
         return _walk_in_keys(B, size)
+    if kind == 'settle':
+        return _settle_keys()
     if kind == 'dash':
         # Running in (scared): no stop; it runs off the edge, plunging head first, the forelegs sweeping back at once,
         # the hind legs giving a last shove off the lip and folding, the body following its head under the surface and
@@ -903,6 +910,11 @@ IN_EDGE = 50.0              # the bank's edge this far ahead of where it starts 
 # 2026-11-22. With the belly on the lip, the lip carries the hips as they slide over it.)
 IN_LEAD, IN_LIP, IN_DIVE = 22.0, 6.6, 36.0
 STROLL = 0.031              # its calm walk (blocks a tick, MonitorEntity's stroll): it walks in at this, glides off at GLIDE
+# letting go: a forefoot reaches on forward over the lip and down into the water, feeling for the bottom (hanging
+# straight down it dangled down the bank's face like a stick); a hind foot trails back, kicking off the lip
+# (in, up, back from standing (px), the toes' droop; my picks); a foot lets go over IN_HANG_TIME s. The settle has the same.
+IN_HANG_AT = {'arm': ((1.5, -0.5, -2.5), -40.0), 'leg': ((1.5, 1.5, 4.0), -55.0)}    # (6 px ahead was out of reach)
+IN_HANG_TIME = 0.55
 FOOT_ON = 4.5               # a foot's wrist or ankle lands at least this far back from the lip (its claws on the bank)
 RELEASE = 3.0               # the last foot on the bank lets go this much further behind its girdle than a walking step (px)
 # The walk's gait (the walk clip's own, shared with it): a lizard's trot, each foot planted this share of the stride,
@@ -1056,7 +1068,7 @@ def _walk_in_keys(B, size):
             while plan[-1][-1][2] - girdle(hang, kind) < back - S[2] + RELEASE and hang < t_f:
                 hang += 0.05
             keys[(kind, side)] = (plan[0][0],) + tuple(plan[1:])
-            keys.setdefault('hang', {})[(kind, side)] = ((hang, 0.0), (hang + 0.55, 1.0))
+            keys.setdefault('hang', {})[(kind, side)] = ((hang, 0.0), (hang + IN_HANG_TIME, 1.0))
             # folding for swimming once it is about fully in: the forelegs first, the left a touch ahead
             f0 = t_f - (0.35 if kind == 'arm' else 0.0) + (0.0 if side == 'left' else 0.1)
             keys.setdefault('fold', {})[(kind, side)] = ((f0, 0.0), (f0 + fold - 0.1, 1.0))
@@ -1073,12 +1085,35 @@ def _walk_in_keys(B, size):
         h = sp + BODY_PIVOT[2] - BODY_Z[0] + NECK_LEN + 0.5 * HEAD_LEN
         return -2.0 + 0.8 * _pitch(at(h - 3.0), at(h + 3.0)) * _ease(min(1.0, t / 0.5))
 
-    # letting go: a forefoot reaches on forward over the lip and down into the water, feeling for the bottom (hanging
-    # straight down it dangled down the bank's face like a stick); a hind foot trails back, kicking off the lip
-    # (in, up, back from standing (px), the toes' droop; my picks)
-    hang_at = {'arm': ((1.5, -0.5, -2.5), -40.0), 'leg': ((1.5, 1.5, 4.0), -55.0)}    # (6 px ahead was out of reach)
-    return {**keys, 'trunk': trunk, 'hang_at': hang_at, 'neck': neck, 'head': head, 'flicks': (0.3,),
+    return {**keys, 'trunk': trunk, 'hang_at': IN_HANG_AT, 'neck': neck, 'head': head, 'flicks': (0.3,),
             'swim': (t_f - 0.35, length, 'in'), 'knees': KNEES, 'elbows': ELBOWS, 'length': length}
+
+
+# --- the settle: going into the water where no move fits (BUGS 519, 2026-11-29) ---------------------------------------
+# A monitor that comes afloat off no move (a slope, a slanted bank, a fall, knocked in) used to walk on into the swim
+# with the game turning each leg bone straight to the swim pose as its feet lost the bottom: the snap the user had the
+# moves remade to be rid of (BUGS 289), so on real riverbanks they still saw it. The settle is the moves' own way in from
+# the moment it floats, made by the same code: each foot lets go from standing and hangs as the walk-in's do
+# (IN_HANG_AT, over IN_HANG_TIME, the forelegs first as they lose the bottom first), then the moves' drift and slow fold
+# (water_move, way 'in': DRIFT, SETTLE_IN, the sway), the swim's own motion easing in to hand over exactly. One clip for
+# every size (afloat, no block's height is in it); its bottom the biggest monitor's shallowest floating water (the
+# strictest). The order the feet let go is my pick.
+SETTLE_LET_GO = {('arm', 'left'): 0.0, ('arm', 'right'): 0.05, ('leg', 'right'): 0.1, ('leg', 'left'): 0.15}
+
+
+def _settle_keys():
+    """The settle's keys (as _water_keys): the trunk level at rest afloat, the feet letting go from standing."""
+    stand = {'arm': (10.8, 2.3, -25.0), 'leg': (11.8, 2.6, -2.6)}      # (where every move's feet stand at its start)
+    keys = {'hips_z': ((0.0, HIP_JOINT[2]), (1.0, HIP_JOINT[2])), 'hips_y': ((0.0, HIP_JOINT[1]), (1.0, HIP_JOINT[1])),
+            'rear': ((0.0, 0.0), (1.0, 0.0)), 'bend': ((0.0, 0.0), (1.0, 0.0)),
+            'neck': ((0.0, 18.0), (1.0, 18.0)), 'head': ((0.0, -2.0), (1.0, -2.0)), 'flicks': (),
+            'hang': {}, 'hang_at': IN_HANG_AT, 'knees': KNEES, 'elbows': ELBOWS}
+    for (kind, side), t in SETTLE_LET_GO.items():
+        x, y, z = stand[kind]
+        keys[(kind, side)] = ((x if side == 'left' else -x, y, z),)
+        keys['hang'][(kind, side)] = ((t, 0.0), (t + IN_HANG_TIME, 1.0))
+    t0 = max(SETTLE_LET_GO.values()) + IN_HANG_TIME        # every foot hanging: the drift starts (water_move)
+    return {**keys, 'swim': (t0, t0, 'in'), 'length': t0}
 
 
 TOES_OUT = {'arm': 80.0, 'leg': 95.0}    # half way through a fold the foot lies flat, toes this far round out to the side
@@ -1818,6 +1853,9 @@ def clips():
             name = water_name(kind, size)
             out[name], worst[name] = cached('monitor', name, fingerprint(name, swim_table, files=[__file__, _OUTLINE_FILE]),
                                             lambda: list(water_move(kind, size, swim_table, swim_leg, flick)[:2]))
+    # Going in where no move fits (see _settle_keys): one clip for every size.
+    out['settle'], worst['settle'] = cached('monitor', 'settle', fingerprint('settle', swim_table, files=[__file__, _OUTLINE_FILE]),
+                                            lambda: list(water_move('settle', max(CLIMB_SIZES), swim_table, swim_leg, flick)[:2]))
     return out, worst
 
 

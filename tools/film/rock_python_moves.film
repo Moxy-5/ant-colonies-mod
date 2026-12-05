@@ -1,0 +1,40 @@
+# The African rock python led along a strip (2026-12-02, docs/plans/rock-python-game.md step 3; the still clips are
+# tools/film/rock_python_frames.film): its body must lie on the way its head went, take each corner as one smooth bend
+# and drape over the step.
+#   ./gradlew runFilm -PfilmScene=tools/film/rock_python_moves.film   pictures in run-film/screenshots/rock_python_moves/
+#   python tools/replay_strips.py run-film/screenshots/rock_python_moves --pick african_rock_python --list
+# --- led along a strip: its slither east, a sharp turn south, east again round a second turn and up a 1-block step (its
+# west face at x 6), then its fast slither off north-east; its body recorded
+scene rock_python_moves
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill -24 -61 -12 26 -50 12 minecraft:air
+cmd fill -24 -63 -12 26 -63 12 minecraft:dirt
+cmd fill -24 -62 -12 26 -62 12 minecraft:grass_block
+cmd fill 6 -62 -12 26 -62 12 minecraft:dirt
+cmd fill 6 -61 -12 26 -61 12 minecraft:grass_block
+lens 50
+wait 20
+walker antcolonies:african_rock_python -18.5 -61 0.5 -90 Led:1b
+aim film-walker
+cam side 0 2 -10
+cam three 6 6 -8
+cam top 0.01 13 0
+record on 1 all
+go 0 -61 0 1.0
+burst slither_straight 20 3
+step 125
+go 0 -61 10 1.0
+burst slither_turn 40 2
+step 40
+go 14 -60 10 1.0
+burst slither_turn_step 50 3
+step 20
+go 22 -60 -6 1.5
+burst slither_fast_off 40 3
+step 20
+burst lying_after 10 2
+record off
+cam off
+aim off

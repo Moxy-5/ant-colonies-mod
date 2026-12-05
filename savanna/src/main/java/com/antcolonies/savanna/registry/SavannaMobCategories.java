@@ -119,6 +119,20 @@ public final class SavannaMobCategories {
         return scrubHare;
     }
 
+    private static MobCategory rockPython;
+
+    /**
+     * The rock pythons' group (2026-12-02, the spawning check list): its own, so no common kind fills its places. Cap 2
+     * round a player (a big, rare hunter: an 8-block snake), each spawned alone and never within 48 blocks of another
+     * ({@code RockPythonEntity.SPAWN_APART}), friendly, removed past 128 blocks (my picks).
+     */
+    public static MobCategory rockPython() {
+        if (rockPython == null) {
+            rockPython = MobCategory.valueOf("ANTCOLONIES_ROCK_PYTHON");
+        }
+        return rockPython;
+    }
+
     private static MobCategory tadpole;
 
     /**

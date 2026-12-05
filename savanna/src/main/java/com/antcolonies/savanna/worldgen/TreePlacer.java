@@ -17,6 +17,9 @@ import com.antcolonies.savanna.tree.TreePart;
 import com.antcolonies.savanna.tree.TreeShapes;
 import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.tree.TreeVoxels;
+import com.antcolonies.savanna.tree.acacia.AcaciaPlacer;
+import com.antcolonies.savanna.tree.acacia.LimbCubes;
+import com.antcolonies.savanna.block.AcaciaLimbBlockEntity;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
@@ -65,7 +68,7 @@ public final class TreePlacer {
     private TreePlacer() {
     }
 
-    /** A tree's kind by name (umbrella_thorn, camel_thorn, baobab), read once ({@link #HOLLOWED} and {@link #ROTTED} on the name aside). */
+    /** A tree's kind by name (umbrella_thorn_v2, camel_thorn_v2, baobab), read once ({@link #HOLLOWED} and {@link #ROTTED} on the name aside). */
     public static TreeKind kind(String name) {
         String base = name.endsWith(ROTTED) ? name.substring(0, name.length() - ROTTED.length()) : name;
         base = base.endsWith(HOLLOWED) ? base.substring(0, base.length() - HOLLOWED.length()) : base;
@@ -75,23 +78,37 @@ public final class TreePlacer {
     }
 
     /**
-     * Step 5f: put after a kind's name, the tree's shape is hollowed by termites ({@code TreeShapes.hollowOut}); kept
-     * apart from the plain shape everywhere a shape is kept.
+     * Step 5f: put after a kind's name, the tree's shape is hollowed by termites; kept apart from the plain shape
+     * everywhere a shape is kept. No kind's shape is drawn hollow today (today's acacias' hollows went with their shape
+     * makers at the acacias remake's step 8; the new acacias' are off, the user's call, {@code TreeKind#hollowsOut}): the
+     * book still keeps the mark, the socket for hollows in the new acacias.
      */
     public static final String HOLLOWED = "+termites";
 
     /**
      * Dead wood for the raids, part 4: put after a kind's name (after {@link #HOLLOWED} if both), the tree's trunk is
-     * hollowed by heart rot ({@code TreeShapes.hollowOut}, {@code tree/HeartRot}).
+     * rotted by heart rot ({@code tree/HeartRot}; no hollow drawn today, as {@link #HOLLOWED}).
      */
     public static final String ROTTED = "+rot";
 
     /**
      * A tree worked out into blocks, around its foot at (0, 0, 0): each block's place and state, which ones hold the
-     * tree up (the trunk goes down from them to meet the ground), and the mud plates beside the wood.
+     * tree up (the trunk goes down from them to meet the ground), and the mud plates beside the wood. {@code cubes}: a new
+     * acacia's limb blocks' quarter-block cubes (the remake V2, step 5; null for every other tree, and null at a block
+     * that is no limb block), which go into the limb block's block entity as the block is put.
      */
     public record Placed(int[] xs, int[] ys, int[] zs, BlockState[] states, boolean[] holds, int minX, int minY, int minZ,
-                         int maxX, int maxY, int maxZ, Lying lying) {
+                         int maxX, int maxY, int maxZ, Lying lying, LimbCubes[] cubes) {
+        public Placed(int[] xs, int[] ys, int[] zs, BlockState[] states, boolean[] holds, int minX, int minY, int minZ,
+                      int maxX, int maxY, int maxZ, Lying lying) {
+            this(xs, ys, zs, states, holds, minX, minY, minZ, maxX, maxY, maxZ, lying, null);
+        }
+
+        /** The cubes of the limb block at {@code i}, or null. */
+        public LimbCubes cubesAt(int i) {
+            return cubes == null ? null : cubes[i];
+        }
+
         public int size() {
             return states.length;
         }
@@ -218,7 +235,7 @@ public final class TreePlacer {
             maxY = Math.max(maxY, ys[i]);
             maxZ = Math.max(maxZ, tree.zs()[i]);
         }
-        return new Placed(tree.xs(), ys, tree.zs(), tree.states(), holds, minX, minY, minZ, maxX, maxY, maxZ, null);
+        return new Placed(tree.xs(), ys, tree.zs(), tree.states(), holds, minX, minY, minZ, maxX, maxY, maxZ, null, tree.cubes());
     }
 
     /** A key for one column of one slice of a lying log. */
@@ -266,7 +283,9 @@ public final class TreePlacer {
     private static boolean isTreeOwn(BlockState state) {
         return state.is(TreeBlocks.TREE_WOOD) || state.is(TreeBlocks.TREE_LEAVES) || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)
                 || state.getBlock() instanceof FallenBranchBlock || state.getBlock() instanceof MudCrustBlock
-                || state.getBlock() instanceof TreeBranchBlock;
+                || state.getBlock() instanceof TreeBranchBlock || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock
+                || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaRootBlock
+                || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaHangingBlock;
     }
 
     /** The server has stopped: no worked-out shape is kept for the next world opened (review R7-7). */
@@ -287,7 +306,7 @@ public final class TreePlacer {
      * heap shrinking), worked out into blocks (kept for a while).
      */
     public static Placed placed(String kindName, long seed, double age, TreeStage stage, int step) {
-        int s = stepOf(stage, step);
+        int s = stepOf(kindName, stage, step);
         String key = key(kindName, seed, age, stage, s);
         synchronized (CACHE) {
             Placed p = CACHE.get(key);
@@ -295,7 +314,10 @@ public final class TreePlacer {
                 return p;
             }
         }
-        Placed p = s < 0 ? work(kind(kindName), TreeShapes.build(kind(kindName), seed, age, stage, false, kindName.contains(HOLLOWED), kindName.endsWith(ROTTED)), stage) : between(kindName, seed, age, stage, s);
+        TreeKind kind = kind(kindName);
+        Placed p = kind.isAcaciaV2() ? AcaciaPlacer.placed(kind, seed, age, stage, s)
+                : s < 0 ? work(kind, TreeShapes.build(kind, seed, age, stage), stage)
+                : between(kindName, seed, age, stage, s);
         synchronized (CACHE) {
             CACHE.put(key, p);
         }
@@ -306,9 +328,12 @@ public final class TreePlacer {
         return kindName + "|" + seed + "|" + age + "|" + stage.id + (step >= 0 ? "|" + step : "");
     }
 
-    /** The step of a slow change worked out, or -1 where it is the stage's own shape. */
-    private static int stepOf(TreeStage stage, int step) {
-        return !gradual(stage) || step == TreeLife.fullStep(stage) ? -1 : step;
+    /**
+     * The step of a slow change worked out, or -1 where it is the stage's own shape (a new acacia's weathered snag too:
+     * it has no slow change of its own, its shape the snag's).
+     */
+    private static int stepOf(String kindName, TreeStage stage, int step) {
+        return !gradual(stage) || step == TreeLife.fullStep(stage) || stage == TreeStage.MUD && kind(kindName).isAcaciaV2() ? -1 : step;
     }
 
     private static final java.util.Set<String> WORKING = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -318,7 +343,7 @@ public final class TreePlacer {
      * takes tens of milliseconds, too long for one server tick) and this returns null: ask again later.
      */
     public static Placed placedSoon(String kindName, long seed, double age, TreeStage stage, int step) {
-        int s = stepOf(stage, step);
+        int s = stepOf(kindName, stage, step);
         String key = key(kindName, seed, age, stage, s);
         synchronized (CACHE) {
             Placed p = CACHE.get(key);
@@ -340,10 +365,12 @@ public final class TreePlacer {
 
     /**
      * Dead wood lying loose on the ground, not part of any tree (M7.5 step 6c, {@code tree.Litter}): every block a loose
-     * piece, to be laid on the land with {@link #rest}.
+     * piece, to be laid on the land with {@link #rest}. Its thick wood is the dead wood of the tree it lies under
+     * ({@code kindName}): under Neon's new acacias their own dead trunk block (the remake's step 8, my pick: it looks like
+     * their own fallen logs), else today's bleached logs.
      */
-    public static Placed litter(TreeVoxels v) {
-        return work(kind("umbrella_thorn"), v, TreeStage.FALLEN);
+    public static Placed litter(TreeVoxels v, String kindName) {
+        return work(kind(kindName), v, TreeStage.FALLEN);
     }
 
     private static Placed work(TreeKind kind, TreeVoxels v, TreeStage stage) {
@@ -848,6 +875,19 @@ public final class TreePlacer {
 
     /** The real block for a part of a tree of this kind (null: nothing). */
     static BlockState state(TreeKind kind, TreePart part, boolean overBark) {
+        if (kind.isAcaciaV2()) {
+            // (only dead wood lying round a new acacia comes here, litter(): its shapes are AcaciaPlacer's own)
+            switch (part) {
+                case DEAD_INNER, DEAD_BARK -> {
+                    return AcaciaPlacer.deadTrunk(kind, false);
+                }
+                case PEELING -> {
+                    return AcaciaPlacer.deadTrunk(kind, true);
+                }
+                default -> {
+                }
+            }
+        }
         return switch (part) {
             case SEEDLING -> block(kind.blocks().seedling());
             case THORNS -> TreeBlocks.THORNY_TWIG.get().defaultBlockState();
@@ -908,6 +948,7 @@ public final class TreePlacer {
                 continue;
             }
             level.setBlock(pos, state, flags);
+            putCubes(level, pos, tree.cubesAt(i));
             placed++;
             if (tree.holds()[i]) {
                 // The ground dips under the foot: the trunk goes down to meet it.
@@ -928,13 +969,26 @@ public final class TreePlacer {
      * Grows a tree in the world from one age to the next (M7.5 step 4): only the blocks that differ between the two
      * shapes change. A new block goes only into air, grass, flowers or snow (soil for the roots), or where the old shape
      * put this tree's own block that is still there; never into a player's block, a colony's block or another tree (a
-     * crown simply grows round what is in its way; my pick, to confirm). A block of the old shape the new one no longer
-     * has (a twig the young tree sheds, leaves moving out as the crown widens) goes, if it is still the tree's own. The
+     * crown simply grows round what is in its way; my pick, to confirm), but over a fallen branch or stick lying there.
+     * A block of the old shape the new one no longer has (a twig the young tree sheds, leaves moving out as the crown
+     * widens) goes, if it is still the tree's own. The
      * places of shed wood are added to {@code shed}. {@code from} null: nothing of the tree is in the world yet.
      * Returns how many blocks changed.
      */
     public static int grow(LevelAccessor level, Placed from, Placed to, BlockPos foot, int flags, java.util.List<BlockPos> shed) {
         return grow(level, from, to, foot, flags, shed, null);
+    }
+
+    /**
+     * A new acacia's limb block just put (or still standing) at {@code pos} gets its cubes (none: nothing to do). Whether
+     * they changed. In new land too: the chunk being made holds the block entity.
+     */
+    private static boolean putCubes(LevelAccessor level, BlockPos pos, LimbCubes cubes) {
+        if (cubes == null || !(level.getBlockEntity(pos) instanceof AcaciaLimbBlockEntity be) || cubes.equals(be.cubes())) {
+            return false;
+        }
+        be.setCubes(cubes);
+        return true;
     }
 
     // ---------------------------------------------------------------- step 5d: charred and scorched
@@ -973,16 +1027,63 @@ public final class TreePlacer {
         return null;
     }
 
-    /** Whether a block is burnt wood. */
+    /** Whether a block is burnt wood (today's charred blocks, a new acacia's wood charred). */
     public static boolean isCharred(BlockState state) {
+        if (com.antcolonies.savanna.block.AcaciaTrunkBlock.isCharred(state)) {
+            return true;
+        }
         Block b = com.antcolonies.savanna.tree.RotMarks.base(state.getBlock());
         return b == TreeBlocks.CHARRED_LOG.get() || b == TreeBlocks.CHARRED_WOOD.get() || b == TreeBlocks.CHARRED_BRANCH.get();
     }
 
-    /** A wood block charred (its axis or branch arms kept); itself if it does not char. */
+    /**
+     * A wood block charred (its axis or branch arms kept; a new acacia's wood keeps its block, burnt black: the remake's
+     * step 7); itself if it does not char. Dead wood termites have started is under their mud and does not char.
+     */
     public static BlockState charred(BlockState state) {
+        if (state.hasProperty(com.antcolonies.savanna.block.AcaciaTrunkBlock.CHARRED)) {
+            return com.antcolonies.savanna.block.DeadTreeWoodBlock.isEaten(state) ? state
+                    : state.setValue(com.antcolonies.savanna.block.AcaciaTrunkBlock.CHARRED, true);
+        }
         Block c = charredOf(state.getBlock());
         return c == null ? state : c.withPropertiesOf(state);
+    }
+
+    /**
+     * What a giant tree's block becomes beside a fire (step 5d, {@code tree/TreeFire}): its wood charred, its green leaves
+     * scorched (they do not burn away and green again); itself if it is charred already; null if fire does not mark it
+     * (not a giant tree's, scorched or a dying tree's dry leaves already, which burn like Minecraft's). A new acacia's
+     * limb block chars and its green leaf scorches.
+     */
+    public static BlockState burnt(BlockState there) {
+        if (there.hasProperty(com.antcolonies.savanna.block.AcaciaTrunkBlock.CHARRED)) {
+            BlockState s = charred(there);
+            if (s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock && green(s.getValue(com.antcolonies.savanna.block.AcaciaLimbBlock.LEAF))) {
+                s = s.setValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED, true);
+            }
+            return s;
+        }
+        if (there.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLeavesBlock) {
+            boolean marked = there.getValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED)
+                    || there.getValue(com.antcolonies.savanna.block.AcaciaLeavesBlock.TONE) == com.antcolonies.savanna.block.AcaciaLeavesBlock.Tone.DRY;
+            return marked ? null : there.setValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED, true);
+        }
+        Block to = charredOf(there.getBlock());
+        if (to == null) {
+            to = scorchedOf(there.getBlock());
+        }
+        if (to == null) {
+            return isCharred(there) ? there : null;
+        }
+        BlockState changed = to.withPropertiesOf(there);
+        if (changed.hasProperty(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED)) {
+            changed = changed.setValue(com.antcolonies.savanna.block.TreeLeavesBlock.SCORCHED, true);   // it will not burn away, and greens again (review R7-10)
+        }
+        return changed;
+    }
+
+    private static boolean green(com.antcolonies.savanna.block.AcaciaLimbBlock.Leaf leaf) {
+        return leaf != com.antcolonies.savanna.block.AcaciaLimbBlock.Leaf.NONE && leaf.dried() != leaf;
     }
 
     /** The withered leaves green leaves turn to when scorched (null: not a giant tree's green leaves). */
@@ -1021,11 +1122,12 @@ public final class TreePlacer {
             for (int i = 0; i < states.length; i++) {
                 Block b = states[i].getBlock();
                 if (b == TreeBlocks.BLEACHED_LOG.get() || b == TreeBlocks.PEELING_BLEACHED_LOG.get() || b == TreeBlocks.BLEACHED_WOOD.get()
-                        || b == TreeBlocks.BLEACHED_BRANCH.get()) {
+                        || b == TreeBlocks.BLEACHED_BRANCH.get() || states[i].hasProperty(com.antcolonies.savanna.block.AcaciaTrunkBlock.CHARRED)) {
                     states[i] = charred(states[i]);
                 }
             }
-            return new Placed(q.xs(), q.ys(), q.zs(), states, q.holds(), q.minX(), q.minY(), q.minZ(), q.maxX(), q.maxY(), q.maxZ(), q.lying());
+            return new Placed(q.xs(), q.ys(), q.zs(), states, q.holds(), q.minX(), q.minY(), q.minZ(), q.maxX(), q.maxY(), q.maxZ(), q.lying(),
+                    q.cubes());
         });
     }
 
@@ -1033,9 +1135,14 @@ public final class TreePlacer {
     public static int grow(LevelAccessor level, Placed from, Placed to, BlockPos foot, int flags, java.util.List<BlockPos> shed,
                            java.util.function.BiConsumer<BlockPos, BlockState> gone) {
         Long2ObjectOpenHashMap<BlockState> old = new Long2ObjectOpenHashMap<>();
+        Long2ObjectOpenHashMap<LimbCubes> oldCubes = new Long2ObjectOpenHashMap<>();
         if (from != null) {
             for (int i = 0; i < from.size(); i++) {
-                old.put(BlockPos.asLong(from.xs()[i], from.ys()[i], from.zs()[i]), from.states()[i]);
+                long k = BlockPos.asLong(from.xs()[i], from.ys()[i], from.zs()[i]);
+                old.put(k, from.states()[i]);
+                if (from.cubesAt(i) != null) {
+                    oldCubes.put(k, from.cubesAt(i));
+                }
             }
         }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -1045,26 +1152,43 @@ public final class TreePlacer {
             long k = BlockPos.asLong(to.xs()[i], to.ys()[i], to.zs()[i]);
             kept.add(k);
             BlockState state = to.states()[i], was = old.get(k);
-            if (state.equals(was)) {
+            LimbCubes cubes = to.cubesAt(i);
+            boolean sameCubes = java.util.Objects.equals(cubes, oldCubes.get(k));
+            if (state.equals(was) && sameCubes) {
                 continue;
             }
             pos.set(foot.getX() + to.xs()[i], foot.getY() + to.ys()[i], foot.getZ() + to.zs()[i]);
             BlockState there = level.getBlockState(pos);
             boolean own = was != null && same(there, was);
+            // A fallen branch or stick lying where the tree grows: the growing wood takes its place (a twig the tree shed
+            // at its own foot never leaves a hole in its trunk; the acacias remake, step 5).
+            boolean litter = to.ys()[i] >= 0 && (there.getBlock() instanceof FallenBranchBlock
+                    || there.getBlock() instanceof com.antcolonies.savanna.block.EagleStickBlock);
+            if (state.equals(was)) {
+                // A new acacia's limb block whose cubes grew (its block the same): only its cubes change.
+                if (own && putCubes(level, pos, cubes)) {
+                    changed++;
+                }
+                continue;
+            }
             boolean ground = to.ys()[i] < 0;
-            if (!own && (ground ? !isSoil(there) && !isOpen(there) : !isOpen(there))) {
+            if (!own && !litter && (ground ? !isSoil(there) && !isOpen(there) : !isOpen(there))) {
                 continue;
             }
             if (state.getBlock() instanceof FallenBranchBlock && !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
                 continue;
             }
-            if (own && isCharred(there) && charredOf(was.getBlock()) != null) {
+            if (!own && state.is(TreeBlocks.TREE_LEAVES) && EagleNests.inBowl(level, pos)) {
+                continue;                                   // an eagle's nest keeps its bowl clear (its way in: animal/NestLane)
+            }
+            if (own && isCharred(there)) {
                 state = charred(state); // a fire's scar stays as the wood changes (step 5d)
             }
             if (own) {
                 state = com.antcolonies.savanna.tree.RotMarks.keep(there, state); // and a heart rot mark
             }
             level.setBlock(pos, state, flags);
+            putCubes(level, pos, cubes);
             changed++;
             if (to.holds()[i] && (was == null || !own)) {
                 // The trunk widens over a dip in the ground: it goes down to meet it.
@@ -1089,8 +1213,8 @@ public final class TreePlacer {
             }
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
             changed++;
-            if (e.getValue().getBlock() instanceof TreeBranchBlock) {
-                shed.add(pos.immutable());
+            if (e.getValue().getBlock() instanceof TreeBranchBlock || e.getValue().getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock) {
+                shed.add(pos.immutable());                   // a pruned twig: a fallen branch under it (Forest.place)
             }
             if (gone != null) {
                 gone.accept(pos.immutable(), e.getValue());

@@ -29,7 +29,11 @@ import software.bernie.geckolib.util.RenderUtil;
  * <p><b>Buried faces are left out</b>: a face with all four corners inside one other box of the same bone can never be
  * seen (the models are built from overlapping boxes, so many are). Only boxes of the same bone count, as they never
  * move against each other; a face lying in another box's surface is kept. This takes the textures to be solid: a model
- * with see-through pixels on a box that hides another's face would show the gap (none of ours has any).
+ * with see-through pixels on a box that hides another's face would show the gap. The one kind of box that may have them
+ * is a <b>card</b> (2026-12-03, the king baboon spider's bristle combs and the sun beetle's wings, 0.04 and 0.12 px
+ * thin): a box thinner than {@link #CARD} on some side hides no other face, and both its sides are drawn whichever way
+ * it is turned, as GeckoLib draws them (the savanna mod's {@code BoneMeshTexturesTest} allows see-through pixels on
+ * cards only).
  *
  * <p><b>Faces turned away from the camera are left out</b> (code review R4-18, 2026-11-26: with the boxes ready-made,
  * writing their corners was 58 percent of what drawing a river of animals cost): a whole box with solid sides never
@@ -61,6 +65,11 @@ public final class BoneMesh {
     private static final float EYE_SLACK = 0.15F;
     /** How far inside another box a corner must be to count as buried (model units; a 16th of a block is 1). */
     private static final float INSIDE = 0.001F;
+    /**
+     * A box thinner than this on some side (model units) is a card: it may be see-through, so it hides no other face and
+     * both its sides are drawn. Read by the savanna mod's {@code BoneMeshTexturesTest} too.
+     */
+    public static final float CARD = 0.25F;
     /**
      * The ready faces of each bone, by the bone itself (two models' bones of one name are equal to GeckoLib). A reload
      * of the models makes new bones, so the old ones are dropped once this many have piled up.
@@ -212,7 +221,7 @@ public final class BoneMesh {
                     midZ += point.z() / 4.0F;
                 }
                 int marks = flat;
-                if (flat == 0 && box.whole()) {
+                if (flat == 0 && box.whole() && !card(box)) {
                     // which way the face really looks: from its box's middle out through its own (a mirrored box's
                     // normal is turned round, and stays so for the light)
                     box.turn().transformPosition((box.lo()[0] + box.hi()[0]) / 2.0F, (box.lo()[1] + box.hi()[1]) / 2.0F,
@@ -235,12 +244,18 @@ public final class BoneMesh {
         return mesh;
     }
 
+    /** Whether the box is a card: thinner than {@link #CARD} on some side (flat boxes are cards too). */
+    private static boolean card(Box box) {
+        var size = box.cube().size();
+        return Math.min(Math.abs(size.x()), Math.min(Math.abs(size.y()), Math.abs(size.z()))) < CARD;
+    }
+
     /** Whether all four corners of the face lie inside one other box of the bone. */
     private static boolean buried(float[] face, Box own, List<Box> boxes) {
         Vector3f point = new Vector3f();
         for (Box other : boxes) {
-            if (other == own) {
-                continue;
+            if (other == own || card(other)) {
+                continue;               // a card may be see-through: nothing behind it is hidden
             }
             boolean inside = true;
             for (int v = 0; v < 4 && inside; v++) {

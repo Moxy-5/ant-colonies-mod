@@ -1,0 +1,84 @@
+# The warthog burrow's flight and night, frame by frame (2026-12-03, step 2 part C; CLAUDE.md's hard rule: every new move
+# filmed frozen and stepped, from three sides). The burrow of warthog_burrow_look.film (top at 46 -56 -7, facing south).
+# At noon a sow and two piglets grazing 10 blocks north of the top see a lioness (its AI off, standing) and run for the
+# burrow: the piglets dive in head first, the sow spins round at the top and reverses in. Filmed from the front, three
+# quarters and (the west side cut away) the side. Then from the side: the lioness taken away, 30 s on the sow peeks
+# and leads them out; at night a lioness by the mouth brings her up to snort and watch, and she backs down when it goes.
+#   ./gradlew runFilm -PfilmScene=tools/film/warthog_flight_frames.film   pictures in run-film/screenshots/warthog_flight_frames/
+scene warthog_flight_frames
+cmd gamerule doDaylightCycle false
+cmd time set 6000
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 30 -56 -40 66 -40 14 minecraft:air
+cmd fill 30 -63 -40 66 -58 14 minecraft:dirt
+cmd fill 30 -57 -40 66 -57 14 minecraft:grass_block
+cmd antcolonies warthog burrow 46 -56 -6 south force
+lens 50
+wait 60
+# --- the flight, from the front
+cmd summon antcolonies:warthog 45.5 -56 -17.5 {Life:{Sex:"female",Age:400000,OwnSize:1.0f},Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-sow"'}
+cmd summon antcolonies:warthog 47.5 -56 -18.5 {young:1b,Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-p1"'}
+cmd summon antcolonies:warthog 44.0 -56 -18.0 {young:1b,Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-p2"'}
+wait 40
+camera 46.5 -54.0 -24.0 0 12
+cmd summon antcolonies:lioness 46.5 -56 -27.5 {NoAI:1b,Rotation:[0f,0f],CustomName:'"film-lion"',Life:{Sex:"female",Age:2000000,OwnSize:1.0f}}
+until den=1,name=film-sow 400 freeze
+burst flight_front 40 2
+cmd tick unfreeze
+wait 40
+cmd kill @e[type=antcolonies:warthog]
+cmd kill @e[type=antcolonies:lioness]
+wait 20
+cmd kill @e[type=antcolonies:remains]
+# --- again, three quarters
+cmd summon antcolonies:warthog 45.5 -56 -17.5 {Life:{Sex:"female",Age:400000,OwnSize:1.0f},Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-sow"'}
+cmd summon antcolonies:warthog 47.5 -56 -18.5 {young:1b,Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-p1"'}
+cmd summon antcolonies:warthog 44.0 -56 -18.0 {young:1b,Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-p2"'}
+wait 40
+camera 53.5 -51.0 -13.5 32 30
+cmd summon antcolonies:lioness 46.5 -56 -27.5 {NoAI:1b,Rotation:[0f,0f],CustomName:'"film-lion"',Life:{Sex:"female",Age:2000000,OwnSize:1.0f}}
+until den=1,name=film-sow 400 freeze
+burst flight_three 40 2
+cmd tick unfreeze
+wait 40
+cmd kill @e[type=antcolonies:warthog]
+cmd kill @e[type=antcolonies:lioness]
+wait 20
+cmd kill @e[type=antcolonies:remains]
+# --- the west side cut away: the side
+cmd fill 30 -63 -40 45 -50 14 minecraft:air
+wait 20
+cmd summon antcolonies:warthog 47.5 -56 -17.5 {Life:{Sex:"female",Age:400000,OwnSize:1.0f},Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-sow"'}
+cmd summon antcolonies:warthog 48.5 -56 -18.5 {young:1b,Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-p1"'}
+cmd summon antcolonies:warthog 49.0 -56 -16.0 {young:1b,Home:[I;46,-56,-7],Burrow:{Origin:[I;46,-56,-6],Facing:"south"},CustomName:'"film-p2"'}
+wait 40
+camera 36.5 -56.0 -4.0 -90 8
+cmd summon antcolonies:lioness 47.5 -56 -27.5 {NoAI:1b,Rotation:[0f,0f],CustomName:'"film-lion"',Life:{Sex:"female",Age:2000000,OwnSize:1.0f}}
+until den=1,name=film-sow 400 freeze
+burst flight_side 40 2
+cmd tick unfreeze
+until den=3,name=film-sow 400
+wait 40
+shot hidden_side
+# --- the lioness goes: 30 s on, the peek and out
+cmd kill @e[type=antcolonies:lioness]
+until den=1,name=film-sow 900 freeze
+burst peek_side 50 3
+cmd tick unfreeze
+wait 200
+# --- night: in, then a lioness by the mouth
+cmd time set 18000
+until den=3,name=film-sow 1600
+wait 100
+cmd summon antcolonies:lioness 46.5 -56 -8.5 {NoAI:1b,Rotation:[0f,0f],CustomName:'"film-lion"',Life:{Sex:"female",Age:2000000,OwnSize:1.0f}}
+until den=1,name=film-sow 200 freeze
+burst watch_side 40 3
+cmd tick unfreeze
+wait 100
+cmd kill @e[type=antcolonies:lioness]
+until den=2,name=film-sow 200 freeze
+burst back_down_side 30 3
+cmd tick unfreeze
+wait 60
+cmd gamerule doDaylightCycle true

@@ -1,22 +1,40 @@
 {
   "variants": {
-    "step=1,dead=false": {
+    "charred=false,dead=false,step=1": {
       "model": "antcolonies:block/camel_thorn_root_step_1"
     },
-    "step=1,dead=true": {
+    "charred=true,dead=false,step=1": {
+      "model": "antcolonies:block/camel_thorn_root_step_1_charred"
+    },
+    "charred=false,dead=true,step=1": {
       "model": "antcolonies:block/camel_thorn_root_step_1_dead"
     },
-    "step=2,dead=false": {
+    "charred=true,dead=true,step=1": {
+      "model": "antcolonies:block/camel_thorn_root_step_1_dead_charred"
+    },
+    "charred=false,dead=false,step=2": {
       "model": "antcolonies:block/camel_thorn_root_step_2"
     },
-    "step=2,dead=true": {
+    "charred=true,dead=false,step=2": {
+      "model": "antcolonies:block/camel_thorn_root_step_2_charred"
+    },
+    "charred=false,dead=true,step=2": {
       "model": "antcolonies:block/camel_thorn_root_step_2_dead"
     },
-    "step=3,dead=false": {
+    "charred=true,dead=true,step=2": {
+      "model": "antcolonies:block/camel_thorn_root_step_2_dead_charred"
+    },
+    "charred=false,dead=false,step=3": {
       "model": "antcolonies:block/camel_thorn_root_step_3"
     },
-    "step=3,dead=true": {
+    "charred=true,dead=false,step=3": {
+      "model": "antcolonies:block/camel_thorn_root_step_3_charred"
+    },
+    "charred=false,dead=true,step=3": {
       "model": "antcolonies:block/camel_thorn_root_step_3_dead"
+    },
+    "charred=true,dead=true,step=3": {
+      "model": "antcolonies:block/camel_thorn_root_step_3_dead_charred"
     }
   }
 }

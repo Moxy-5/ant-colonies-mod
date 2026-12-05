@@ -1,0 +1,7 @@
+{
+  "parent": "antcolonies:block/camel_thorn_root_step_2",
+  "textures": {
+    "particle": "antcolonies:block/camel_thorn_bark_charred",
+    "bark": "antcolonies:block/camel_thorn_bark_charred"
+  }
+}

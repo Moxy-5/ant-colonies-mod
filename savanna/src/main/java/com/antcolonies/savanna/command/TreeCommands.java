@@ -62,7 +62,185 @@ public class TreeCommands {
                                 .executes(context -> doum(context.getSource(), StringArgumentType.getString(context, "age"), -1))
                                 .then(Commands.argument("seed", IntegerArgumentType.integer(1, 1_000_000))
                                         .executes(context -> doum(context.getSource(), StringArgumentType.getString(context, "age"),
+                                                IntegerArgumentType.getInteger(context, "seed"))))))
+                        // Neon's new acacias (V2), for looking (the remake's step 4, 2026-12-01): one where you stand, of a kind
+                        // (umbrella, camel), form (A, B) and stage (seedling, sapling, young, mature, grown, ancient; snag, shed,
+                        // fallen, as dead at the page's 1.15; or an age, 0 to 1.25), seed 1 if none; the new acacias within 30
+                        // blocks taken away first. A living one goes into the tree book and grows day by day as today's trees
+                        // do (step 5; of the page tree's game seeds, one that lives to be grown); a dead one is only its
+                        // blocks (its death comes in step 6). "clear" takes them away. For measuring (step 4, "The goal"): "grove new"
+                        // plants 30 grown acacias (or so many) 64 apart round you ("grove old", today's, went with today's
+                        // acacias at the remake's step 8); "weigh" measures the chunks the last grove touched (save and network
+                        // size, block entities).
+                        .then(Commands.literal("acacia")
+                                .then(Commands.literal("clear").executes(context -> acaciaClear(context.getSource())))
+                                .then(Commands.literal("grove").then(Commands.literal("new")
+                                        .executes(context -> grove(context.getSource(), 30))
+                                        .then(Commands.argument("count", IntegerArgumentType.integer(1, 100))
+                                                .executes(context -> grove(context.getSource(), IntegerArgumentType.getInteger(context, "count"))))))
+                                .then(Commands.literal("weigh").executes(context -> weigh(context.getSource())))
+                                .then(Commands.argument("kind", StringArgumentType.word())
+                                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(new String[] {"umbrella", "camel"}, builder))
+                                        .then(Commands.argument("form", StringArgumentType.word())
+                                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(new String[] {"A", "B"}, builder))
+                                                .then(Commands.argument("stage", StringArgumentType.word())
+                                                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(ACACIA_STAGES, builder))
+                                                        .executes(context -> acacia(context.getSource(), StringArgumentType.getString(context, "kind"),
+                                                                StringArgumentType.getString(context, "form"), StringArgumentType.getString(context, "stage"), 1))
+                                                        .then(Commands.argument("seed", IntegerArgumentType.integer(1, 1_000_000))
+                                                                .executes(context -> acacia(context.getSource(), StringArgumentType.getString(context, "kind"),
+                                                                        StringArgumentType.getString(context, "form"), StringArgumentType.getString(context, "stage"),
+                                                                        IntegerArgumentType.getInteger(context, "seed"))))))))
+                        // The eagle's nest, for looking (2026-11-30): a grown umbrella thorn where you stand with an
+                        // empty eagle nest built this far (1 to 32: 28 lined, 32 old) in its fork, where the world would
+                        // put it; a seed picks the tree (3, the game tests' tree, if none).
+                        .then(Commands.literal("eyrie").then(Commands.argument("build", IntegerArgumentType.integer(1, 32))
+                                .executes(context -> eyrie(context.getSource(), IntegerArgumentType.getInteger(context, "build"), 3))
+                                .then(Commands.argument("seed", IntegerArgumentType.integer(1, 1_000_000))
+                                        .executes(context -> eyrie(context.getSource(), IntegerArgumentType.getInteger(context, "build"),
                                                 IntegerArgumentType.getInteger(context, "seed"))))))));
+    }
+
+    private static final String[] ACACIA_STAGES = {"seedling", "sapling", "young", "mature", "grown", "ancient", "snag", "shed", "fallen"};
+
+    /** The acacias remake, step 4: one of Neon's new acacias where the player stands (the page's stage ages). */
+    private static int acacia(CommandSourceStack source, String kindName, String form, String stage, int seed) {
+        boolean umbrella;
+        if (kindName.equals("umbrella")) {
+            umbrella = true;
+        } else if (kindName.equals("camel")) {
+            umbrella = false;
+        } else {
+            source.sendFailure(Component.literal("No acacia " + kindName + ": umbrella or camel."));
+            return 0;
+        }
+        if (!form.equals("A") && !form.equals("B")) {
+            source.sendFailure(Component.literal("No form " + form + ": A or B."));
+            return 0;
+        }
+        com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead how = com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE;
+        double age;
+        switch (stage) {
+            case "seedling" -> age = 0;
+            case "sapling" -> age = 0.16;
+            case "young" -> age = 0.44;
+            case "mature" -> age = 0.74;
+            case "grown" -> age = 1.0;
+            case "ancient" -> age = 1.25;
+            case "snag", "shed", "fallen" -> {
+                age = 1.15;
+                how = com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.valueOf(stage.toUpperCase(java.util.Locale.ROOT));
+            }
+            default -> {
+                try {
+                    age = Double.parseDouble(stage);
+                } catch (NumberFormatException e) {
+                    source.sendFailure(Component.literal("No stage " + stage + ": " + String.join(", ", ACACIA_STAGES) + ", or an age 0 to 1.25."));
+                    return 0;
+                }
+                if (age < 0 || age > 1.25) {
+                    source.sendFailure(Component.literal("An age from 0 (a seedling; a sapling from 0.06) to 1.25 (ancient)."));
+                    return 0;
+                }
+            }
+        }
+        ServerLevel level = source.getLevel();
+        BlockPos foot = BlockPos.containing(source.getPosition());
+        int cleared = clearAcacias(level, foot);
+        long t0 = System.nanoTime();
+        com.antcolonies.savanna.worldgen.TreePlacer.Placed shape;
+        // Into the tree book: its shape worked out now (so the book puts it at once), then brought up to date (a dead
+        // one, the acacias remake's step 6, died some days ago inside its stage, as a dead tree of new land).
+        String bookKind = umbrella ? "umbrella_thorn_v2" : "camel_thorn_v2";
+        Forest forest = Forest.get(level);
+        if (forest.at(foot) != null) {
+            source.sendFailure(Component.literal("A tree of the tree book stands here already."));
+            return 0;
+        }
+        TreeStage bookStage = switch (how) {
+            case NONE -> TreeStage.LIVING;
+            case SNAG -> TreeStage.SNAG;
+            case SHED -> TreeStage.SHED;
+            case FALLEN -> TreeStage.FALLEN;
+        };
+        // (a living one: a seed of this page tree that lives to be grown, so one planted to watch it grow does grow)
+        long today = Forest.today(level);
+        var bookTreeKind = com.antcolonies.savanna.worldgen.TreePlacer.kind(bookKind);
+        long gameSeed = how == com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE
+                ? com.antcolonies.savanna.tree.acacia.AcaciaPlacer.gameSeed(bookTreeKind, form.charAt(0), seed, age, today)
+                : com.antcolonies.savanna.tree.acacia.AcaciaPlacer.gameSeed(bookTreeKind, form.charAt(0), seed);
+        shape = com.antcolonies.savanna.worldgen.TreePlacer.placed(bookKind, gameSeed, TreeLife.shapeAge(age), bookStage);
+        Forest.Tree t = forest.add(new Forest.Tree(bookKind, foot, gameSeed, age, bookStage, -1, today));
+        forest.update(level, t, today);
+        String book = "; in the tree book (seed " + gameSeed + ")" + (how == com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE
+                ? ", growing a day at a time" : ", dead and going on through its dead stages");
+        double ms = (System.nanoTime() - t0) / 1e6;
+        var put = com.antcolonies.savanna.tree.acacia.AcaciaPlacer.count(shape);
+        String name = (umbrella ? "Umbrella thorn " : "Camel thorn ") + form + ", seed " + seed + ", " + stage
+                + (how == com.antcolonies.savanna.tree.acacia.AcaciaTree.Dead.NONE ? " (age " + age + ")" : "");
+        String said = put.trunk() + put.limbBlocks() + put.leaves() + put.roots() + put.hanging() == 0 ? "a seedling" : put.trunk() + " trunk blocks, "
+                + put.limbBlocks() + " limb blocks (" + put.cubes() + " cubes), " + put.leaves() + " leaf cells (" + put.rims() + " rims, "
+                + put.leafLimbs() + " on limbs), " + put.roots() + " root steps, " + put.hanging() + " hanging";
+        String done = book;
+        source.sendSuccess(() -> Component.literal(name + ": " + said + "; shaped and put in " + String.format("%.1f", ms) + " ms" + done
+                + (cleared > 0 ? "; " + cleared + " blocks of new acacias cleared first" : "") + "."), false);
+        return 1;
+    }
+
+    /**
+     * Takes away the new acacias within 30 blocks: those of the tree book out of it, then every new acacia block. Returns
+     * how many blocks went.
+     */
+    private static int clearAcacias(ServerLevel level, BlockPos foot) {
+        Forest forest = Forest.get(level);
+        for (Forest.Tree t : forest.near(foot, 30)) {
+            if (com.antcolonies.savanna.worldgen.TreePlacer.kind(t.kind).isAcaciaV2()) {
+                forest.remove(t);
+            }
+        }
+        return com.antcolonies.savanna.tree.acacia.AcaciaPlacer.clear(level, foot, 30, 3, 34, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+    }
+
+    /** Step 4's measuring: a grove of grown acacias (see {@code AcaciaGrove}). */
+    private static int grove(CommandSourceStack source, int count) {
+        String said = com.antcolonies.savanna.tree.acacia.AcaciaGrove.plant(source.getLevel(), BlockPos.containing(source.getPosition()), count);
+        com.mojang.logging.LogUtils.getLogger().info("Acacia grove: {}", said);
+        source.sendSuccess(() -> Component.literal(said), false);
+        return 1;
+    }
+
+    private static int weigh(CommandSourceStack source) {
+        try {
+            String said = com.antcolonies.savanna.tree.acacia.AcaciaGrove.weigh(source.getLevel());
+            com.mojang.logging.LogUtils.getLogger().info("Acacia grove: {}", said);
+            source.sendSuccess(() -> Component.literal(said), false);
+            return 1;
+        } catch (java.io.IOException e) {
+            source.sendFailure(Component.literal("Could not weigh the grove: " + e));
+            return 0;
+        }
+    }
+
+    private static int acaciaClear(CommandSourceStack source) {
+        int n = clearAcacias(source.getLevel(), BlockPos.containing(source.getPosition()));
+        source.sendSuccess(() -> Component.literal(n + " blocks of new acacias taken away."), false);
+        return 1;
+    }
+
+    /** A grown umbrella thorn of this seed where the player stands, with an empty eagle nest built this far in its fork. */
+    private static int eyrie(CommandSourceStack source, int build, int seed) {
+        ServerLevel level = source.getLevel();
+        BlockPos foot = BlockPos.containing(source.getPosition());
+        var tree = com.antcolonies.savanna.worldgen.TreePlacer.placed("umbrella_thorn_v2", seed, 1.0, TreeStage.LIVING);
+        com.antcolonies.savanna.worldgen.TreePlacer.place(level, tree, foot, tree.box(foot), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        BlockPos nest = com.antcolonies.savanna.worldgen.EagleNests.putEmpty(level, tree, foot, build);
+        if (nest == null) {
+            source.sendFailure(Component.literal("An umbrella thorn, seed " + seed + ", with no place for a nest: try another seed."));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("An umbrella thorn, seed " + seed + ", its nest (build " + build + " of 32) at "
+                + nest.getX() + " " + nest.getY() + " " + nest.getZ() + "."), false);
+        return 1;
     }
 
     /** Floodplain trees step 4: a fig of this age (the viewer's names) and seed (-1 at random) set down where the player stands. */
@@ -137,7 +315,7 @@ public class TreeCommands {
             forest.setDirty();
             forest.update(level, t, today);
             String what = t.kind.replace('_', ' ') + " at " + t.foot.getX() + " " + t.foot.getY() + " " + t.foot.getZ();
-            String stage = HeartRot.stage(t, today).name().toLowerCase(java.util.Locale.ROOT);
+            String stage = HeartRot.stageName(t, today);
             source.sendSuccess(() -> Component.literal("Heart rot in the " + what + ", " + days + " days in: " + stage
                     + " (brackets from day " + (int) HeartRot.BRACKETS_FROM + ", hollow from day " + (int) HeartRot.HOLLOW_FROM + ")."), false);
             return 1;
@@ -190,7 +368,7 @@ public class TreeCommands {
                 continue;
             }
             out.append(String.format("\n  heart rot in %s at %d %d %d: %s, day %d", t.kind.replace('_', ' '), t.foot.getX(), t.foot.getY(), t.foot.getZ(),
-                    HeartRot.stage(t, today).name().toLowerCase(java.util.Locale.ROOT), today - t.rotFrom));
+                    HeartRot.stageName(t, today), today - t.rotFrom));
             rotting++;
         }
         source.sendSuccess(() -> Component.literal(out.toString()), false);

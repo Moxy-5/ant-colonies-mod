@@ -1,0 +1,76 @@
+{
+  "variants": {
+    "bark=live_0,charred=false,rot=none": {
+      "model": "antcolonies:block/camel_thorn_trunk_live_0"
+    },
+    "bark=live_0,charred=false,rot=spores": {
+      "model": "antcolonies:block/camel_thorn_trunk_spores"
+    },
+    "bark=live_0,charred=false,rot=wound": {
+      "model": "antcolonies:block/camel_thorn_trunk_wound"
+    },
+    "bark=live_0,charred=true,rot=none": {
+      "model": "antcolonies:block/camel_thorn_trunk_charred"
+    },
+    "bark=live_0,charred=true,rot=spores": {
+      "model": "antcolonies:block/camel_thorn_trunk_charred"
+    },
+    "bark=live_0,charred=true,rot=wound": {
+      "model": "antcolonies:block/camel_thorn_trunk_charred"
+    },
+    "bark=live_2,charred=false,rot=none": {
+      "model": "antcolonies:block/camel_thorn_trunk_live_2"
+    },
+    "bark=live_2,charred=false,rot=spores": {
+      "model": "antcolonies:block/camel_thorn_trunk_spores"
+    },
+    "bark=live_2,charred=false,rot=wound": {
+      "model": "antcolonies:block/camel_thorn_trunk_wound"
+    },
+    "bark=live_2,charred=true,rot=none": {
+      "model": "antcolonies:block/camel_thorn_trunk_charred"
+    },
+    "bark=live_2,charred=true,rot=spores": {
+      "model": "antcolonies:block/camel_thorn_trunk_charred"
+    },
+    "bark=live_2,charred=true,rot=wound": {
+      "model": "antcolonies:block/camel_thorn_trunk_charred"
+    },
+    "bark=rib,charred=false,rot=none": {
+      "model": "antcolonies:block/camel_thorn_trunk_rib"
+    },
+    "bark=rib,charred=false,rot=spores": {
+      "model": "antcolonies:block/camel_thorn_trunk_spores"
+    },
+    "bark=rib,charred=false,rot=wound": {
+      "model": "antcolonies:block/camel_thorn_trunk_wound"
+    },
+    "bark=rib,charred=true,rot=none": {
+      "model": "antcolonies:block/camel_thorn_trunk_charred"
+    },
+    "bark=rib,charred=true,rot=spores": {
+      "model": "antcolonies:block/camel_thorn_trunk_charred"
+    },
+    "bark=rib,charred=true,rot=wound": {
+      "model": "antcolonies:block/camel_thorn_trunk_charred"
+    },
+    "bark=ancient,charred=false,rot=none": {
+      "model": "antcolonies:block/camel_thorn_trunk_ancient"
+    },
+    "bark=ancient,charred=false,rot=spores": {
+      "model": "antcolonies:block/camel_thorn_trunk_spores"
+    },
+    "bark=ancient,charred=false,rot=wound": {
+      "model": "antcolonies:block/camel_thorn_trunk_wound"
+    },
+    "bark=ancient,charred=true,rot=none": {
+      "model": "antcolonies:block/camel_thorn_trunk_charred"
+    },
+    "bark=ancient,charred=true,rot=spores": {
+      "model": "antcolonies:block/camel_thorn_trunk_charred"
+    },
+    "bark=ancient,charred=true,rot=wound": {
+      "model": "antcolonies:block/camel_thorn_trunk_charred"
+    }
+  }
+}

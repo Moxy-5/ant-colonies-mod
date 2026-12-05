@@ -1,16 +1,28 @@
 {
   "variants": {
-    "state=single": {
+    "low=false,state=single": {
       "model": "antcolonies:block/eagle_egg_1"
     },
-    "state=pair": {
+    "low=true,state=single": {
+      "model": "antcolonies:block/eagle_egg_1_low"
+    },
+    "low=false,state=pair": {
       "model": "antcolonies:block/eagle_egg_2"
     },
-    "state=pipping": {
+    "low=true,state=pair": {
+      "model": "antcolonies:block/eagle_egg_2_low"
+    },
+    "low=false,state=pipping": {
       "model": "antcolonies:block/eagle_egg_pipping"
     },
-    "state=hatched": {
+    "low=true,state=pipping": {
+      "model": "antcolonies:block/eagle_egg_pipping_low"
+    },
+    "low=false,state=hatched": {
       "model": "antcolonies:block/eagle_egg_hatched"
+    },
+    "low=true,state=hatched": {
+      "model": "antcolonies:block/eagle_egg_hatched_low"
     }
   }
 }

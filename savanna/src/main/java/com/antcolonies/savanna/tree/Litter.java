@@ -53,18 +53,36 @@ public final class Litter {
         return v;
     }
 
+    /**
+     * The broken boughs lying under a dead new acacia of new land (the acacias remake's step 8, my pick): a fallen branch
+     * of 2 blocks under each bough's middle ({@code Forest.boughs}, as a bough breaking off in play leaves one), along a
+     * way picked by the seed. {@code middles} are {x, z} from the foot.
+     */
+    public static TreeVoxels boughsDown(java.util.List<int[]> middles, long seed) {
+        TreeVoxels v = new TreeVoxels();
+        TreeRandom r = new TreeRandom(seed * 4211 + 17);
+        for (int[] m : middles) {
+            boolean alongX = r.next() < 0.5;
+            thinLine(v, new double[] {m[0], 0, m[1]}, new double[] {m[0] + (alongX ? 1 : 0), 0, m[1] + (alongX ? 0 : 1)},
+                    TreePart.FALLEN_BRANCH, true);
+        }
+        v.markLooseSince(new it.unimi.dsi.fastutil.longs.LongOpenHashSet());
+        return v;
+    }
+
     /** The chance a living tree of new land has a fallen giant limb under it: none before nearly grown, often when old. */
     public static double limbChance(double age) {
         return age < TreeShapes.GROWN * 0.8 ? 0 : 0.25 + 0.6 * TreeLife.old(age);
     }
 
     /**
-     * A fallen giant limb: a thick dead limb (2 to 3 blocks across, 6 to 12 long) broken off near the trunk and lying out
-     * under the crown, its end splintered into a few branches.
+     * A fallen giant limb: a thick dead limb (about half the trunk's thickness, 6 to 12 long) broken off near the trunk and
+     * lying out under the crown, its end splintered into a few branches. (Was 2 to 3 blocks across whatever the tree; the
+     * acacias remake's step 8, 2026-12-01: Neon's thinner trunks would lie beside limbs as thick as themselves.)
      */
     private static void limb(TreeVoxels v, TreeRandom r, double r0, double out) {
         double a = r.next() * TAU;
-        double ra = 1.0 + r.next() * 0.5, rb = ra * 0.7;
+        double ra = r0 * (0.45 + r.next() * 0.2), rb = ra * 0.7;
         double length = 6 + r.next() * 6;
         double start = r0 + 2 + r.next() * Math.max(0, out - r0 - 2 - length * 0.6);
         double turn = (r.next() - 0.5) * 1.2; // it lies across the way out, more or less

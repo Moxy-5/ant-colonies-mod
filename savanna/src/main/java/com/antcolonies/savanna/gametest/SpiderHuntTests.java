@@ -1,0 +1,283 @@
+package com.antcolonies.savanna.gametest;
+
+import com.antcolonies.entity.body.Duets;
+import com.antcolonies.gametest.TestClock;
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.animal.ArmoredGroundCricketEntity;
+import com.antcolonies.savanna.animal.KingBaboonSpiderEntity;
+import com.antcolonies.savanna.animal.RemainsEntity;
+import com.antcolonies.savanna.animal.SpiderBurrow;
+import com.antcolonies.savanna.animal.SpiderDen;
+import com.antcolonies.savanna.registry.SavannaEntities;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The king baboon spider's hunt (the hunt plan's part C, {@code docs/plans/spider-hunt.md}; 2026-12-04): a grazing cricket
+ * within its reach is stalked unnoticed, taken in the catch and carried home in its jaws, eaten down in its burrow (or
+ * standing at its home with none); the catch cut short before the cricket went limp lets it go alive. Each test lays its
+ * own deep field ({@link WarthogBurrowTests#deepField}) with sky access and a still clock.
+ */
+@GameTestHolder(SavannaMod.MODID)
+@PrefixGameTestTemplate(false)
+public class SpiderHuntTests {
+    static final int FEET = SpiderBurrowTests.FEET;
+
+    /**
+     * At night a hungry spider climbs out of its burrow; a cricket grazing within 6 blocks is felt and stalked: it walks
+     * in, then creeps slower than an insect notices (the cricket never takes it for a danger), takes it in the catch begun
+     * on its spot
+     * (the cricket dies in its jaws and is held there), carries it home, goes down with it held ({@code carry_down}), eats
+     * it in its chamber for {@link KingBaboonSpiderEntity#EAT_TICKS} (the cricket gone), turns round and comes up with the
+     * bolus of its hard bits in its jaws, pushes it out onto the silk ({@code push_out}, the hunt plan's C3) and sits in
+     * the mouth, fed: it goes out no more that night.
+     */
+    @GameTest(template = "arena", timeoutTicks = 6000, skyAccess = true)
+    public static void aGrazingCricketIsStalkedTakenAndCarriedDown(GameTestHelper helper) {
+        TestClock.still(helper, 19.5);
+        SpiderBurrow.Site[] site = {null};
+        KingBaboonSpiderEntity s = SpiderBurrowTests.spiderAtHome(helper, site, true);
+        ArmoredGroundCricketEntity c = SmallCreatureTests.creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), 11.5, FEET, 12.5);
+        int[] tick = {0}, creptAt = {-1}, caughtAt = {-1}, carriedAt = {-1}, downAt = {-1}, eatAt = {-1}, eatenAt = {-1},
+                pushAt = {-1}, satAt = {-1};
+        double[] fastestCreep = {0.0}, sharpestCreepTurn = {0.0};
+        boolean[] pivoted = {false};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            SpiderDen den = s.den();
+            if (creptAt[0] < 0 && s.creeping()) {
+                creptAt[0] = tick[0];
+            }
+            if (s.creeping() && !s.duet().on() && s.onGround() && s.distanceTo(c) < 2.0) {   // (within the cricket's sight of it)
+                fastestCreep[0] = Math.max(fastestCreep[0], Math.hypot(s.getX() - s.xo, s.getZ() - s.zo));
+            }
+            if (s.creeping() && !s.duet().on() && !s.pivoting() && !pivoted[0]) {
+                // (creeping it bends gently, its creep's legs stepping on; a sharper bend is a pivot, its legs stepping round)
+                sharpestCreepTurn[0] = Math.max(sharpestCreepTurn[0], Math.abs(Mth.wrapDegrees(s.getYRot() - s.yRotO)));
+            }
+            pivoted[0] = s.pivoting();
+            if (c.isAlive() && !c.duet().on()) {
+                helper.assertTrue(c.dangerForTests() != s, "the cricket should never notice the spider stalking it, " + c.about() + "; " + s.about());
+            }
+            if (caughtAt[0] < 0 && s.duet().on()) {
+                caughtAt[0] = tick[0];
+            }
+            if (caughtAt[0] > 0 && tick[0] > caughtAt[0] && tick[0] <= caughtAt[0] + 10) {
+                // (before the pounce it stands on its spot: begun off it, the catch's first ticks pulled it on, feet sliding)
+                helper.assertTrue(Math.hypot(s.getX() - s.xo, s.getZ() - s.zo) < 0.01,
+                        "it should begin the catch on its spot, not be pulled onto it, " + s.about());
+            }
+            if (carriedAt[0] < 0 && s.carrying()) {
+                carriedAt[0] = tick[0];
+                helper.assertTrue(!c.isAlive() && c.held() && c.heldBy() == s, "the cricket should be dead in its jaws, " + c.about());
+            }
+            if (carriedAt[0] > 0 && downAt[0] < 0 && (den.clip() == SpiderDen.DOWN || den.clip() == SpiderDen.CARRY_DOWN)) {
+                downAt[0] = tick[0];
+                helper.assertTrue(s.carrying() && den.clip() == SpiderDen.CARRY_DOWN,
+                        "it should go down with its prey held, playing carry_down, " + s.about());
+            }
+            if (downAt[0] > 0 && eatAt[0] < 0 && den.clip() == SpiderDen.EAT) {
+                eatAt[0] = tick[0];
+                helper.assertTrue(s.carrying() && !c.isAlive() && !c.isRemoved(), "it should eat its prey on the chamber's floor, " + s.about());
+            }
+            if (downAt[0] > 0 && eatenAt[0] < 0 && c.isRemoved()) {
+                eatenAt[0] = tick[0];
+                helper.assertTrue(den.inside() && eatAt[0] > 0 && tick[0] - eatAt[0] >= KingBaboonSpiderEntity.EAT_TICKS,
+                        "it should eat it down in its burrow, out of sight, for " + KingBaboonSpiderEntity.EAT_TICKS + " ticks, "
+                                + (tick[0] - eatAt[0]) + ", " + s.about());
+                helper.assertTrue(den.bolus() > 0.0F, "eaten, it should hold the bolus of its hard bits in its jaws, " + s.about());
+            }
+            if (eatenAt[0] > 0) {
+                helper.assertTrue(den.inside() && den.clip() != SpiderDen.CLIMB_OUT, "fed, it should go out no more tonight, " + s.about());
+                if (pushAt[0] < 0 && den.clip() == SpiderDen.PUSH_OUT) {
+                    pushAt[0] = tick[0];
+                    helper.assertTrue(den.bolus() > 0.0F, "it should come up with its bolus to push out, " + s.about());
+                }
+                if (satAt[0] < 0 && den.clip() == SpiderDen.SIT) {
+                    satAt[0] = tick[0];
+                    helper.assertTrue(pushAt[0] > 0 && den.bolus() == 0.0F, "it should push its bolus out before it sits, " + s.about());
+                }
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(creptAt[0] > 0, "it should creep the last of the way, " + s.about());
+            helper.assertTrue(fastestCreep[0] < 0.2 / 20.0, "creeping it should move slower than an insect notices, at most "
+                    + fastestCreep[0] * 20.0 + " blocks a second");
+            helper.assertTrue(sharpestCreepTurn[0] <= 1.5 + 0.01, "creeping it should turn at most 1.5 degrees a tick "
+                    + "(SpiderHunt.CREEP_TURN; a sharper bend a pivot), not " + sharpestCreepTurn[0] + ": its feet slide");
+            helper.assertTrue(caughtAt[0] > 0, "it should take the cricket, " + s.about() + "; " + c.about());
+            helper.assertTrue(carriedAt[0] > 0 && downAt[0] > 0, "it should carry it home and down, " + s.about());
+            helper.assertTrue(eatenAt[0] > 0, "and eat it in its chamber, " + s.about());
+            helper.assertTrue(satAt[0] > 0 && tick[0] > satAt[0] + 100, "fed, it should come up and sit in the mouth, " + s.about());
+            // its bolus on the silk in front of the mouth, just past the opening (a quarter block from the hole's middle)
+            Vec3 mouth = s.den().anchor();
+            var balls = helper.getLevel().getEntitiesOfClass(RemainsEntity.class, new AABB(mouth, mouth).inflate(3.0),
+                    r -> r.kind() == RemainsEntity.Kind.BOLUS);
+            helper.assertTrue(balls.size() == 1, "one bolus should lie by the mouth, " + balls.size());
+            RemainsEntity ball = balls.get(0);
+            double out = Math.hypot(ball.getX() - mouth.x, ball.getZ() - mouth.z);
+            net.minecraft.core.Direction away = site[0].chamber().getOpposite();
+            double ahead = (ball.getX() - mouth.x) * away.getStepX() + (ball.getZ() - mouth.z) * away.getStepZ();
+            helper.assertTrue(out > 0.3 && out < 0.6 && ahead > 0.9 * out && Math.abs(ball.getY() - mouth.y) < 0.05,
+                    "the bolus should lie on the silk just past the opening, in front of the mouth: " + String.format("%.2f", out)
+                            + " out, " + String.format("%.2f", ahead) + " ahead, " + String.format("%.2f", ball.getY() - mouth.y) + " over the ground");
+            SavannaMod.LOGGER.info("[spider hunt] crept at tick {}, caught at {}, carrying at {}, down at {}, eating at {}, eaten at {}, bolus pushed at {}, sat at {}; creep {} blocks a second and {} degrees a tick at most; the bolus {} blocks out",
+                    creptAt[0], caughtAt[0], carriedAt[0], downAt[0], eatAt[0], eatenAt[0], pushAt[0], satAt[0],
+                    String.format("%.3f", fastestCreep[0] * 20.0), String.format("%.2f", sharpestCreepTurn[0]), String.format("%.2f", out));
+        });
+    }
+
+    /** A spider and a grazing cricket with the catch begun on it where it stands (the spider set on its first spot). */
+    static KingBaboonSpiderEntity[] catchBegun(GameTestHelper helper, ArmoredGroundCricketEntity[] cricket) {
+        WarthogBurrowTests.deepField(helper, 0, 0, 20, 20, 4);
+        ArmoredGroundCricketEntity c = SmallCreatureTests.creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), 10.5, FEET, 10.5);
+        KingBaboonSpiderEntity s = SmallCreatureTests.creature(helper, SavannaEntities.KING_BABOON_SPIDER.get(), 6.5, FEET, 10.5);
+        cricket[0] = c;
+        return new KingBaboonSpiderEntity[] {s};
+    }
+
+    /** Puts the spider on the catch's first spot by its cricket, turned its way, and begins it. */
+    static boolean begin(KingBaboonSpiderEntity s, ArmoredGroundCricketEntity c) {
+        Duets.Duet d = null;
+        for (Duets.Duet x : KingBaboonSpiderEntity.DUETS.all()) {
+            if (x.fitsSizes(s.modelScale() * s.getScale(), c.modelScale() * c.getScale())) {
+                d = x;
+                break;
+            }
+        }
+        if (d == null) {
+            return false;
+        }
+        Duets.Stage st = Duets.Stage.onB(d, c.position(), c.yBodyRot,
+                d.stageSize(s.modelScale() * s.getScale(), c.modelScale() * c.getScale()));
+        Vec3 at = st.spot(d, false);
+        float yaw = st.firstFacing(d, false);
+        s.moveTo(at.x, at.y, at.z, yaw, 0.0F);
+        s.yBodyRot = yaw;
+        s.yHeadRot = yaw;
+        Duets.begin(d, st, s, c);
+        return true;
+    }
+
+    /**
+     * The catch cut short (the spider hurt) before the cricket goes limp lets it go: alive, running from the spider, and
+     * the spider carries nothing; cut after it went limp, the cricket dies in the spider's jaws all the same.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void aCatchCutShortLetsALiveCricketGo(GameTestHelper helper) {
+        TestClock.still(helper, 20.0);
+        ArmoredGroundCricketEntity[] cr = {null};
+        KingBaboonSpiderEntity s = catchBegun(helper, cr)[0];
+        ArmoredGroundCricketEntity c = cr[0];
+        int[] tick = {0}, cutAt = {-1};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            if (tick[0] == 5) {
+                helper.assertTrue(begin(s, c), "a catch should fit these two, " + s.about());
+            }
+            if (cutAt[0] < 0 && s.duet().on() && s.duet().clipTick() == 30) {
+                s.hurt(s.damageSources().generic(), 0.5F);
+                cutAt[0] = tick[0];
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(cutAt[0] > 0 && tick[0] > cutAt[0] + 5, "the catch should be cut, " + s.about());
+            helper.assertTrue(!s.duet().on() && !c.duet().on(), "both should be out of it, " + s.about() + "; " + c.about());
+            helper.assertTrue(c.isAlive() && c.fleeing() && !c.held(), "let go before it went limp, the cricket should run alive, " + c.about());
+            helper.assertTrue(!s.carrying(), "the spider should carry nothing, " + s.about());
+        });
+    }
+
+    /**
+     * The catch played out with a spider that has no burrow: the cricket dead in its jaws, carried to its home, eaten
+     * there standing (after {@link KingBaboonSpiderEntity#EAT_TICKS}), gone, its bolus left at its jaws; the spider fed,
+     * it hunts no more tonight.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2000, skyAccess = true)
+    public static void aSpiderWithNoBurrowEatsItsCatchAtHome(GameTestHelper helper) {
+        TestClock.still(helper, 20.0);
+        ArmoredGroundCricketEntity[] cr = {null};
+        KingBaboonSpiderEntity s = catchBegun(helper, cr)[0];
+        ArmoredGroundCricketEntity c = cr[0];
+        ArmoredGroundCricketEntity other = SmallCreatureTests.creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), 4.5, FEET, 14.5);
+        int[] tick = {0}, carriedAt = {-1}, eatenAt = {-1};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            if (tick[0] == 5) {
+                helper.assertTrue(begin(s, c), "a catch should fit these two, " + s.about());
+            }
+            if (carriedAt[0] < 0 && s.carrying()) {
+                carriedAt[0] = tick[0];
+                helper.assertTrue(!c.isAlive() && c.held(), "the cricket should be dead in its jaws, " + c.about());
+            }
+            if (carriedAt[0] > 0 && eatenAt[0] < 0 && c.isRemoved()) {
+                eatenAt[0] = tick[0];
+                helper.assertTrue(s.blockPosition().distManhattan(s.home()) <= 1, "it should eat at its home, " + s.about());
+                var balls = helper.getLevel().getEntitiesOfClass(RemainsEntity.class, s.getBoundingBox().inflate(0.5),
+                        r -> r.kind() == RemainsEntity.Kind.BOLUS);
+                helper.assertTrue(balls.size() == 1 && balls.get(0).distanceTo(s) < 0.4, "its bolus should be left at its jaws, " + balls);
+            }
+            if (eatenAt[0] > 0) {
+                helper.assertTrue(!s.creeping() && !other.duet().on(), "fed, it should hunt no more tonight, " + s.about());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(carriedAt[0] > 0, "it should carry its catch, " + s.about());
+            helper.assertTrue(eatenAt[0] > 0 && eatenAt[0] - carriedAt[0] >= KingBaboonSpiderEntity.EAT_TICKS,
+                    "it should eat it standing at its home, " + s.about());
+            helper.assertTrue(tick[0] > eatenAt[0] + 200, "and stay fed, " + s.about());
+            helper.assertTrue(other.isAlive(), "the other cricket should be left alone, " + other.about());
+        });
+    }
+
+    /**
+     * A spider's bolus draws crickets (the hunt plan's C3): a cricket feeding 5 blocks off comes to it and eats at it, a
+     * bite a meal, so the ball crumbles away a look at a time.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
+    public static void aBolusDrawsACricket(GameTestHelper helper) {
+        TestClock.still(helper, 20.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 20, 20, 4);
+        RemainsEntity ball = RemainsEntity.leave(helper.getLevel(), RemainsEntity.Kind.BOLUS,
+                helper.absoluteVec(new Vec3(10.5, FEET, 10.5)), 0.0F, 1.0F);
+        ArmoredGroundCricketEntity c = SmallCreatureTests.creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), 5.5, FEET, 10.5);
+        double[] nearest = {Double.MAX_VALUE};
+        helper.onEachTick(() -> nearest[0] = Math.min(nearest[0], Math.hypot(c.getX() - ball.getX(), c.getZ() - ball.getZ())));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(nearest[0] < 0.4, "the cricket should come to the bolus, at best " + String.format("%.2f", nearest[0])
+                    + " off, " + c.about());
+            helper.assertTrue(ball.bitesLeft() < RemainsEntity.Kind.BOLUS.bites, "and eat at it, " + ball.bitesLeft() + " bites left, " + c.about());
+            helper.assertTrue(ball.stage() > 1, "the bolus should crumble as it is eaten, look " + ball.stage());
+        });
+    }
+
+    /**
+     * A spider with little cover round its burrow still searches it: only two tufts 5 blocks off, and out at 19:00 it
+     * walks to them before it goes home. Found by the hunt's film (2026-12-04, BUGS 561): just out over the rim it was not
+     * yet on the ground, Minecraft plans no route from the air, so its search took both tufts for out of reach and ended
+     * its night at once (a cricket grazing there never hunted).
+     */
+    @GameTest(template = "arena", timeoutTicks = 1500, skyAccess = true)
+    public static void aSpiderOnSparseGrassStillSearches(GameTestHelper helper) {
+        TestClock.still(helper, 19.5);
+        SpiderBurrow.Site[] site = {null};
+        KingBaboonSpiderEntity s = SpiderBurrowTests.spiderAtHome(helper, site, false);
+        helper.setBlock(new BlockPos(11, FEET, 12), Blocks.SHORT_GRASS);
+        helper.setBlock(new BlockPos(12, FEET, 12), Blocks.SHORT_GRASS);
+        BlockPos tuft = helper.absolutePos(new BlockPos(12, FEET, 12));
+        boolean[] there = {false};
+        helper.onEachTick(() -> {
+            there[0] |= s.blockPosition().distManhattan(tuft) <= 2;
+            helper.assertTrue(there[0] || s.den().clip() != SpiderDen.DOWN, "it should search the tufts before it goes home, " + s.about());
+        });
+        helper.succeedWhen(() -> helper.assertTrue(there[0], "it should walk to the tufts, " + s.about()));
+    }
+}

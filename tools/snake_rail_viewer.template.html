@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The python's body: the rail</title>
+<!-- Built by tools/snake_rail_page.py (docs/plans/python-rail.md, 2026-12-02): the rock python's new body rule, walked
+     over every test ground, to look at before any of it goes into the game. Works with no internet. -->
+<style>
+  html, body { margin: 0; height: 100%; font: 13px/1.4 system-ui, Segoe UI, sans-serif; color: #1d2733; background: #eef2f5; }
+  #app { display: grid; grid-template-columns: 318px 1fr; height: 100vh; }
+  #side { overflow-y: auto; padding: 10px 12px 20px; background: #f7f9fb; border-right: 1px solid #cfd8df; }
+  #main { display: grid; grid-template-rows: 1fr auto; min-width: 0; min-height: 0; }
+  #view { position: relative; min-height: 0; }
+  #view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bar { padding: 6px 10px 8px; background: #fff; border-top: 1px solid #cfd8df; }
+  h1 { font-size: 16px; margin: 0 0 2px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #5b6b7a; margin: 14px 0 4px; }
+  p.note { color: #5b6b7a; margin: 2px 0 6px; font-size: 12px; }
+  select, input[type=number] { font: inherit; padding: 2px 4px; }
+  select#scene { width: 100%; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 4px 0; flex-wrap: wrap; }
+  .row label { flex: 0 0 auto; }
+  button { font: inherit; padding: 3px 9px; border: 1px solid #a9b6c1; background: #fff; border-radius: 4px; cursor: pointer; }
+  button.on { background: #2f6fb0; color: #fff; border-color: #2f6fb0; }
+  button:hover { border-color: #2f6fb0; }
+  .slider { display: grid; grid-template-columns: 1fr 44px; gap: 6px; align-items: center; margin: 2px 0 6px; }
+  .slider span.name { grid-column: 1 / 3; font-size: 12px; }
+  .slider input { width: 100%; }
+  .slider output { text-align: right; font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; }
+  #now td, #run td { padding: 1px 0; vertical-align: top; }
+  #now td:last-child, #run td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bad { color: #b3261e; font-weight: 600; }
+  .ok { color: #1f7a3a; }
+  a.go { color: #2f6fb0; cursor: pointer; text-decoration: underline; }
+  #strip { width: 100%; height: 26px; display: block; cursor: pointer; border: 1px solid #cfd8df; border-radius: 3px; }
+  #bar .row { margin: 4px 0 0; }
+  #tick { flex: 1 1 auto; }
+  #legend span { display: inline-block; margin-right: 10px; font-size: 12px; color: #5b6b7a; }
+  #legend i { display: inline-block; width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; }
+  #stress { padding: 14px 18px 30px; background: #fff; border-top: 1px solid #cfd8df; }
+  #stress table { font-size: 12px; margin-top: 6px; }
+  #stress th, #stress td { border-bottom: 1px solid #e2e8ed; padding: 3px 8px; text-align: right; }
+  #stress th:first-child, #stress td:first-child { text-align: left; }
+  #stress th { background: #f1f5f8; font-weight: 600; vertical-align: bottom; }
+  #stress tr.all td { font-weight: 700; border-top: 2px solid #a9b6c1; }
+  #worst { columns: 3; column-gap: 24px; font-size: 12px; margin-top: 8px; }
+  #worst div { break-inside: avoid; margin-bottom: 8px; }
+  #busy { position: absolute; left: 12px; top: 10px; background: #fffbe6; border: 1px solid #e0c36a; padding: 3px 8px; border-radius: 4px; display: none; }
+  #title { position: absolute; left: 12px; bottom: 10px; background: rgba(255,255,255,.85); padding: 3px 8px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <h1>The python's body: the rail</h1>
+    <p class="note">The new body rule, not in the game yet. Pick a ground, watch it cross, drag to turn the view, wheel to zoom.</p>
+
+    <h2>The ground</h2>
+    <select id="scene"></select>
+    <div class="row" id="randomRow">
+      <label>Random ground number</label><input type="number" id="seed" min="1" max="9999" value="1" style="width:70px">
+      <button id="another">Another</button>
+    </div>
+
+    <h2>The snake</h2>
+    <div class="row" id="sizes"></div>
+    <div class="row" id="gaits"></div>
+
+    <h2>How the body lies</h2>
+    <div class="slider"><span class="name">Stiffness: floppy (drapes into every dip) to stiff (bridges, floats more)</span>
+      <input type="range" id="stiff" min="0.3" max="1.3" step="0.05"><output id="stiffOut"></output></div>
+    <div class="slider"><span class="name">The side-to-side wave: none to wide</span>
+      <input type="range" id="wave" min="0" max="1.5" step="0.05"><output id="waveOut"></output></div>
+    <div class="slider"><span class="name">Rounding over block edges: tight to wide</span>
+      <input type="range" id="round" min="0.2" max="1.0" step="0.05"><output id="roundOut"></output></div>
+    <div class="slider"><span class="name">Smoothing sideways (the head box's little jogs): none to a lot</span>
+      <input type="range" id="sideStiff" min="0" max="2" step="0.1"><output id="sideStiffOut"></output></div>
+    <div class="row"><label><input type="checkbox" id="flat"> Presses itself flatter under a low roof</label></div>
+    <div class="row"><button id="reset">Back to my picks</button></div>
+
+    <h2>The view</h2>
+    <div class="row" id="cams"></div>
+    <div class="row">
+      <label><input type="checkbox" id="follow"> Follow the snake</label>
+      <label><input type="checkbox" id="box"> Show the head's box</label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="red"> Parts inside blocks in red</label>
+      <label><input type="checkbox" id="ghost"> See through rock (caves)</label>
+    </div>
+
+    <h2>This run</h2>
+    <table id="run"></table>
+    <h2>This moment</h2>
+    <table id="now"></table>
+  </div>
+  <div id="main">
+    <div id="view"><canvas id="c"></canvas><div id="busy">Working it out…</div><div id="title"></div></div>
+    <div id="bar">
+      <canvas id="strip" height="26"></canvas>
+      <div id="legend"><span><i style="background:#d93025"></i>a part inside a block</span><span><i style="background:#f29900"></i>a body joint bent past 30°</span><span><i style="background:#8e44ad"></i>a jump</span></div>
+      <div class="row">
+        <button id="play">Pause</button>
+        <button id="back">◀ tick</button><button id="fwd">tick ▶</button>
+        <span id="speeds"></span>
+        <input type="range" id="tick" min="0" max="1" step="1" value="0">
+        <span id="tickOut" style="min-width:92px;text-align:right;font-variant-numeric:tabular-nums"></span>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="stress"></div>
+<pre id="viewer-state" style="display:none"></pre>
+
+<!--VIEWER-->
+<!--RAIL-->
+<script>
+'use strict';
+const DATA = /*DATA*/null;
+const SR = window.SnakeRail, S = window.SnakeScenes;
+const body = SR.bodyFromGeo(DATA.geo);
+const PICKS = {stiff: SR.DEFAULTS.stiff, wave: 1, round: SR.DEFAULTS.round, sideStiff: SR.DEFAULTS.sideStiff, flat: 1};
+const set = Viewer.settingsFromHash(Object.assign({scene: 'gap1:straight', size: 1, gait: 'slither', t: -1, cam: 'quarter',
+  play: 1, speed: 1, follow: 1, box: 0, red: 1, ghost: 1}, PICKS));
+const $ = id => document.getElementById(id);
+
+// ---------------------------------------------------------------------------------------------------- the stage
+const canvas = $('c'), wrap = $('view');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(window.devicePixelRatio);
+const scene3 = new THREE.Scene();
+scene3.background = new THREE.Color('#b9d7ea');
+const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 400);
+const controls = new THREE.OrbitControls(camera, canvas);
+scene3.add(new THREE.HemisphereLight('#ffffff', '#8a7a5c', 0.62));
+const sun = new THREE.DirectionalLight('#fff4d8', 0.42);
+sun.position.set(-8, 20, 12);
+scene3.add(sun);
+function resize() {
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+  const strip = $('strip'); strip.width = strip.clientWidth;
+  drawStrip();
+}
+window.addEventListener('resize', resize);
+
+// a block's face: plain, with a thin darker rim so the blocks read as blocks
+const grid = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 32, 32);
+  g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 2; g.strokeRect(0, 0, 32, 32);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter;
+  return t;
+})();
+const solidMat = new THREE.MeshLambertMaterial({map: grid, vertexColors: true, side: THREE.DoubleSide});
+const ghostMat = new THREE.MeshLambertMaterial({map: grid, vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.13, depthWrite: false});
+const waterMat = new THREE.MeshLambertMaterial({color: '#3f8fd6', transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false});
+
+// ---------------------------------------------------------------------------------------------------- the ground
+let ground = null;
+function buildGround(scene, run) {
+  if (ground) { scene3.remove(ground); ground.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  ground = new THREE.Group();
+  const w = scene.world, cave = /^(tunnel|cave|overhang)|^random:(cave|tunnel)/.test(scene.id);
+  // the route's own height near each column (in a cave, rock above that is drawn see-through)
+  const pts = [];
+  run.heights.forEach((row, i) => {
+    const a = scene.route[i], b = scene.route[i + 1];
+    row.forEach((y, q) => { const f = row.length > 1 ? q / (row.length - 1) : 0; pts.push([a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f, y]); });
+  });
+  let low = Infinity;
+  pts.forEach(p => { low = Math.min(low, p[2]); });
+  low = Math.floor(low) - 2;
+  const floorAt = (ix, iz) => {
+    let best = 1e9, y = 0;
+    for (const p of pts) { const d = (p[0] - ix - 0.5) ** 2 + (p[1] - iz - 0.5) ** 2; if (d < best) { best = d; y = p[2]; } }
+    return y;
+  };
+  const cols = new Map();
+  w.cols.forEach((spans, key) => { cols.set(key, spans); });
+  const spansAt = (ix, iz) => cols.get(SR.World.key(ix, iz)) || [];
+  const makers = [0, 1].map(() => ({pos: [], col: [], uv: [], idx: []}));
+  const quad = (m, v, c, uv) => {
+    const base = m.pos.length / 3;
+    for (let k = 0; k < 4; k++) { m.pos.push(v[k][0], v[k][1], v[k][2]); m.col.push(c[0], c[1], c[2]); m.uv.push(uv[k][0], uv[k][1]); }
+    m.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  const shade = (hex, ix, iz, k) => {
+    const c = new THREE.Color(hex), h = Math.sin(ix * 12.9898 + iz * 78.233 + k * 3.7) * 43758.5453, r = (h - Math.floor(h)) * 0.10 - 0.05;
+    return [c.r + r, c.g + r, c.b + r];
+  };
+  const TOP = cave ? '#c9c2ae' : '#86b356', SIDE = cave ? '#7d8389' : '#8f6f4a', WET = '#d8c98e', SLICE = '#4d5359';
+  cols.forEach((spans, key) => {
+    const ix = Math.floor(key / 65536) - 32768, iz = key % 65536 - 32768;
+    const cut = cave && set.ghost ? floorAt(ix, iz) + 0.001 : Infinity;      // above this: see-through
+    const wet = w.water.has(key);
+    for (let s = 0; s < spans.length; s += 2) {
+      const a = Math.max(spans[s], low), b = spans[s + 1];
+      if (b <= low) continue;
+      const which = y => (y > cut ? 1 : 0);
+      if (a < cut && b > cut) quad(makers[0], [[ix, cut, iz], [ix, cut, iz + 1], [ix + 1, cut, iz + 1], [ix + 1, cut, iz]], shade(SLICE, ix, iz, s), [[0, 0], [0, 1], [1, 1], [1, 0]]);
+      // its top, and its underside where it is a roof
+      quad(makers[which(b)], [[ix, b, iz], [ix, b, iz + 1], [ix + 1, b, iz + 1], [ix + 1, b, iz]], shade(wet ? WET : TOP, ix, iz, s), [[0, 0], [0, 1], [1, 1], [1, 0]]);
+      if (spans[s] > low) quad(makers[which(a + 0.01)], [[ix, a, iz], [ix + 1, a, iz], [ix + 1, a, iz + 1], [ix, a, iz + 1]], shade(SIDE, ix, iz, s + 1), [[0, 0], [1, 0], [1, 1], [0, 1]]);
+      // its sides, where the column next to it is not solid
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz], side) => {
+        const other = spansAt(ix + dx, iz + dz);
+        let open = [[a, b]];
+        for (let o = 0; o < other.length; o += 2) {
+          const next = [];
+          open.forEach(([p, q]) => {
+            if (other[o + 1] <= p || other[o] >= q) { next.push([p, q]); return; }
+            if (other[o] > p) next.push([p, other[o]]);
+            if (other[o + 1] < q) next.push([other[o + 1], q]);
+          });
+          open = next;
+        }
+        open.forEach(([p, q]) => {
+          // cut at whole blocks (for the rims) and at the see-through line
+          const marks = [p, q];
+          for (let y = Math.ceil(p + 1e-6); y < q - 1e-6; y++) marks.push(y);
+          if (cut > p + 1e-6 && cut < q - 1e-6) marks.push(cut);
+          marks.sort((m1, m2) => m1 - m2);
+          for (let k = 0; k + 1 < marks.length; k++) {
+            const y0 = marks[k], y1 = marks[k + 1];
+            if (y1 - y0 < 1e-6) continue;
+            const v0 = y0 - Math.floor(y0 + 1e-6), v1 = v0 + (y1 - y0);
+            const x0 = ix + (dx > 0 ? 1 : 0), z0 = iz + (dz > 0 ? 1 : 0);
+            const v = dx ? [[x0, y0, iz], [x0, y0, iz + 1], [x0, y1, iz + 1], [x0, y1, iz]] : [[ix, y0, z0], [ix + 1, y0, z0], [ix + 1, y1, z0], [ix, y1, z0]];
+            quad(makers[which((y0 + y1) / 2)], v, shade(SIDE, ix + dx, iz + dz, side + Math.floor(y0)), [[0, v0], [1, v0], [1, v1], [0, v1]]);
+          }
+        });
+      });
+    }
+  });
+  makers.forEach((m, k) => {
+    if (!m.idx.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(m.col, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(m.uv, 2));
+    g.setIndex(m.idx);
+    g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, k ? ghostMat : solidMat);
+    mesh.renderOrder = k ? 2 : 0;
+    ground.add(mesh);
+  });
+  // water: its surface
+  const wp = [], wi = [];
+  w.water.forEach((top, key) => {
+    const ix = Math.floor(key / 65536) - 32768, iz = key % 65536 - 32768, base = wp.length / 3;
+    wp.push(ix, top, iz, ix, top, iz + 1, ix + 1, top, iz + 1, ix + 1, top, iz);
+    wi.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  });
+  if (wi.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3));
+    g.setIndex(wi); g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, waterMat); mesh.renderOrder = 3;
+    ground.add(mesh);
+  }
+  scene3.add(ground);
+}
+
+// ---------------------------------------------------------------------------------------------------- the snake
+const looks = {};
+function look(giant) {
+  const key = giant ? 'giant' : 'grown';
+  if (!looks[key]) {
+    const map = Viewer.loadTexture(DATA.textures[key] || DATA.textures.grown);
+    looks[key] = {mat: new THREE.MeshLambertMaterial({map, alphaTest: 0.5}),
+      red: new THREE.MeshLambertMaterial({map, alphaTest: 0.5, color: '#ff5a4d', emissive: '#7a0d05'})};
+  }
+  return looks[key];
+}
+const bonesByName = {}, kids = {};
+DATA.geo['minecraft:geometry'][0].bones.forEach(b => { bonesByName[b.name] = b; if (b.parent) (kids[b.parent] = kids[b.parent] || []).push(b.name); });
+const chain = new Set(body.pieces.map(p => p.name));
+let snake = null, pieces = [];
+function buildSnake(scale) {
+  if (snake) scene3.remove(snake);
+  snake = new THREE.Group(); pieces = [];
+  const mats = look(scale > 1.25), per = scale / 16, tw = body.texture.w, th = body.texture.h;
+  const addBone = (name, parent, parentPivot, meshes) => {
+    const b = bonesByName[name], g = new THREE.Group();
+    g.position.set(b.pivot[0] - parentPivot[0], b.pivot[1] - parentPivot[1], b.pivot[2] - parentPivot[2]);
+    if (b.rotation && !chain.has(name)) Viewer.setRot(g, b.rotation);
+    (b.cubes || []).forEach(c => {
+      const mesh = new THREE.Mesh(Viewer.boxGeometry(c, tw, th), mats.mat);
+      meshes.push(mesh);
+      if (c.rotation && c.rotation.some(v => Math.abs(v) > 1e-6)) {
+        const cg = new THREE.Group(), cp = c.pivot || [0, 0, 0];
+        cg.position.set(cp[0] - b.pivot[0], cp[1] - b.pivot[1], cp[2] - b.pivot[2]);
+        Viewer.setRot(cg, c.rotation);
+        mesh.position.set(c.origin[0] + c.size[0] / 2 - cp[0], c.origin[1] + c.size[1] / 2 - cp[1], c.origin[2] + c.size[2] / 2 - cp[2]);
+        cg.add(mesh); g.add(cg);
+      } else {
+        mesh.position.set(c.origin[0] + c.size[0] / 2 - b.pivot[0], c.origin[1] + c.size[1] / 2 - b.pivot[1], c.origin[2] + c.size[2] / 2 - b.pivot[2]);
+        g.add(mesh);
+      }
+    });
+    (kids[name] || []).forEach(k => { if (!chain.has(k)) addBone(k, g, b.pivot, meshes); });
+    parent.add(g);
+  };
+  body.pieces.forEach(piece => {
+    const holder = new THREE.Group(); holder.matrixAutoUpdate = false;       // the piece's place in the world
+    const model = new THREE.Group(); model.matrixAutoUpdate = false;         // model pixels -> the piece's own frame
+    const dz = piece.z1 - piece.z0, dy = piece.y1 - piece.y0, l = Math.hypot(dz, dy), cz = dz / l, cy = dy / l;
+    model.matrix.set(per, 0, 0, 0,
+      0, per * cz, -per * cy, per * (-cz * piece.y0 + cy * piece.z0),
+      0, per * cy, per * cz, per * (-cy * piece.y0 - cz * piece.z0),
+      0, 0, 0, 1);
+    const meshes = [];
+    addBone(piece.name, model, [0, 0, 0], meshes);
+    holder.add(model); snake.add(holder);
+    pieces.push({holder, meshes, red: false});
+  });
+  scene3.add(snake);
+}
+const headBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({color: '#ffe14d'}));
+scene3.add(headBox);
+
+// ---------------------------------------------------------------------------------------------------- one run
+let scene = null, run = null, tickNow = 0, playing = true, lastTime = performance.now();
+const joints = new Float64Array(body.jz.length * 4), frames12 = new Float64Array(body.pieces.length * 12);
+function opts() {
+  return {stiff: set.stiff, waveAmount: set.wave, round: set.round, sideStiff: set.sideStiff, flat: set.flat ? SR.DEFAULTS.flat : 1};
+}
+function redo(keepTick) {
+  $('busy').style.display = 'block';
+  setTimeout(() => {
+    scene = S.make(set.scene);
+    if (!scene) { $('title').textContent = 'This random ground has no way across; try another number.'; $('busy').style.display = 'none'; return; }
+    scene.scale = set.size; scene.gait = set.gait;
+    run = SR.run(scene, body, opts(), 3000);
+    buildGround(scene, run);
+    buildSnake(set.size);
+    $('tick').max = run.frames.length - 1;
+    tickNow = keepTick ? Math.min(tickNow, run.frames.length - 1) : 0;
+    if (set.t >= 0) { tickNow = Math.min(set.t, run.frames.length - 1); set.t = -1; setPlaying(false); }
+    $('title').textContent = scene.title + ' · ' + ({0.5: 'a young one, 4 blocks', 1: 'a grown one, 8 blocks', 1.5: 'an old giant, 12 blocks'}[set.size] || set.size)
+      + ' · ' + ({slither: 'slithering', prowl: 'creeping', fast: 'fleeing'}[set.gait]);
+    if (!keepTick) view(set.cam);
+    showRun(); drawStrip();
+    $('busy').style.display = 'none';
+    $('viewer-state').textContent = JSON.stringify({scene: set.scene, size: set.size, gait: set.gait, ticks: run.frames.length,
+      reached: run.stats.reached, deepest: run.stats.deepest, clipFrames: run.stats.clipFrames, bendMax: run.stats.bendMax, pop: run.stats.pop});
+  }, 10);
+}
+
+function pose(t) {
+  const n = run.frames.length, i = Math.max(0, Math.min(n - 1, Math.floor(t))), k = Math.min(n - 1, i + 1), f = Math.max(0, Math.min(1, t - i));
+  const a = run.frames[i], b = run.frames[k];
+  for (let q = 0; q < joints.length; q++) joints[q] = a[q] + (b[q] - a[q]) * f;
+  SR.frames(body, joints, frames12);
+  const count = body.jz.length, clipped = set.red ? run.perTick[i].clipped : [], mats = look(set.size > 1.25);
+  pieces.forEach((p, q) => {
+    const o = q * 12, flat = (joints[3 * count + q] + joints[3 * count + q + 1]) / 2 || 1, m = frames12;
+    p.holder.matrix.set(m[o], m[o + 3] * flat, m[o + 6], m[o + 9],
+      m[o + 1], m[o + 4] * flat, m[o + 7], m[o + 10],
+      m[o + 2], m[o + 5] * flat, m[o + 8], m[o + 11],
+      0, 0, 0, 1);
+    p.holder.matrixWorldNeedsUpdate = true;
+    const red = clipped.indexOf(q) >= 0;
+    if (red !== p.red) { p.red = red; p.meshes.forEach(mesh => { mesh.material = red ? mats.red : mats.mat; }); }
+  });
+  const ba = run.boxes[i], bb = run.boxes[k], w = 0.6 * set.size, h = 0.45 * set.size;
+  headBox.visible = !!set.box;
+  headBox.scale.set(w, h, w);
+  headBox.position.set(ba[0] + (bb[0] - ba[0]) * f, ba[1] + (bb[1] - ba[1]) * f + h / 2, ba[2] + (bb[2] - ba[2]) * f);
+}
+
+// ---------------------------------------------------------------------------------------------------- the camera
+const middle = new THREE.Vector3(), lastMiddle = new THREE.Vector3();
+function bodyMiddle(out) {
+  const c = body.jz.length, k = Math.floor(c / 3);
+  return out.set(joints[3 * k], joints[3 * k + 1], joints[3 * k + 2]);
+}
+function view(name) {
+  set.cam = name;
+  document.querySelectorAll('#cams button').forEach(b => b.classList.toggle('on', b.dataset.v === name));
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
+  run.boxes.forEach(b => { x0 = Math.min(x0, b[0]); x1 = Math.max(x1, b[0]); z0 = Math.min(z0, b[2]); z1 = Math.max(z1, b[2]); y0 = Math.min(y0, b[1]); y1 = Math.max(y1, b[1]); });
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
+  const a = run.boxes[0], b = run.boxes[run.boxes.length - 1];
+  let dx = b[0] - a[0], dz = b[2] - a[2]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+  const span = Math.max(6, Math.hypot(x1 - x0, z1 - z0, y1 - y0)), far = set.follow ? Math.max(7, run.length * 1.3) : span * 1.25 + 4;
+  pose(tickNow);
+  const target = set.follow ? bodyMiddle(new THREE.Vector3()) : new THREE.Vector3(cx, cy + 0.3, cz);
+  const nx = dz, nz = -dx;              // square to the way it goes
+  const pos = name === 'side' ? [target.x + nx * far, target.y + far * 0.12, target.z + nz * far]
+    : name === 'top' ? [target.x - dx * 0.01, target.y + far * 1.25, target.z - dz * 0.01]
+    : name === 'front' ? [target.x + dx * far * 0.8, target.y + far * 0.18, target.z + dz * far * 0.8]
+    : [target.x + nx * far * 0.75 - dx * far * 0.35, target.y + far * 0.5, target.z + nz * far * 0.75 - dz * far * 0.35];
+  camera.position.set(pos[0], pos[1], pos[2]);
+  controls.target.copy(target); controls.update();
+  bodyMiddle(lastMiddle);
+}
+
+// ---------------------------------------------------------------------------------------------------- the readouts
+const fmt = (v, d = 2) => v.toFixed(d);
+function showRun() {
+  const st = run.stats, n = st.frames;
+  const go = (label, at) => (at ? ' <a class="go" data-t="' + at.t + '">' + label + '</a>' : '');
+  const rows = [
+    ['Reached the end', run.stats.reached ? '<span class="ok">yes</span>' : '<span class="bad">its head box jammed</span>'],
+    ['Frames with a part inside a block', (st.clipFrames ? '<span class="bad">' : '<span class="ok">') + st.clipFrames + ' of ' + n + '</span>'],
+    ['Deepest any part went in' + go('show', st.deepest > SR.SHOWS ? st.deepAt : null), fmt(st.deepest) + ' block'],
+    ['Sharpest bend in the body' + go('show', st.bendAt), fmt(st.bendMax, 0) + '°'],
+    ['Body joints bent past 30°', fmt(100 * st.bendOver / Math.max(1, st.bendCount), 2) + '%'],
+    ['Sharpest bend at the neck', fmt(st.headBend, 0) + '°'],
+    ['Body lying on the ground', fmt(100 * st.touch / Math.max(1, st.parts), 0) + '%'],
+    ['Highest it hangs over the ground', fmt(st.floatMax) + ' block'],
+    ['Biggest jump of any joint' + go('show', st.pop > SR.JUMPS ? st.popAt : null), fmt(st.pop, 1) + '× its pace'],
+  ];
+  $('run').innerHTML = rows.map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
+  $('run').querySelectorAll('a.go').forEach(a => { a.onclick = () => seek(parseInt(a.dataset.t, 10), true); });
+}
+function showNow() {
+  const i = Math.max(0, Math.min(run.perTick.length - 1, Math.floor(tickNow))), p = run.perTick[i];
+  $('now').innerHTML = [
+    ['Parts inside a block', p.clipped.length ? '<span class="bad">' + p.clipped.length + ' (deepest ' + fmt(p.deep) + ')</span>' : '<span class="ok">none</span>'],
+    ['Sharpest bend in the body', (p.bend > SR.SHARP ? '<span class="bad">' : '<span>') + fmt(p.bend, 0) + '°</span>'],
+    ['Biggest jump', (p.pop > SR.JUMPS ? '<span class="bad">' : '<span>') + fmt(p.pop, 1) + '× its pace</span>'],
+  ].map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
+  $('tickOut').textContent = 'tick ' + i + ' of ' + (run.frames.length - 1);
+}
+function drawStrip() {
+  const c = $('strip'), g = c.getContext('2d');
+  g.fillStyle = '#e9eef2'; g.fillRect(0, 0, c.width, c.height);
+  if (!run) return;
+  const n = run.perTick.length, w = c.width / n;
+  run.perTick.forEach((p, i) => {
+    const x = i * w, ww = Math.max(1, w);
+    if (p.pop > SR.JUMPS) { g.fillStyle = '#8e44ad'; g.fillRect(x, 18, ww, 8); }
+    if (p.bend > SR.SHARP) { g.fillStyle = '#f29900'; g.fillRect(x, 9, ww, 8); }
+    if (p.clipped.length) { g.fillStyle = '#d93025'; g.fillRect(x, 0, ww, 8); }
+  });
+  g.fillStyle = '#1d2733'; g.fillRect(tickNow / Math.max(1, n - 1) * (c.width - 2), 0, 2, c.height);
+}
+
+// ---------------------------------------------------------------------------------------------------- the controls
+function setPlaying(on) { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; }
+function seek(t, pause) { tickNow = Math.max(0, Math.min(run.frames.length - 1, t)); if (pause) setPlaying(false); }
+function buttons(holder, list, key, after) {
+  const el = $(holder);
+  list.forEach(([value, label]) => {
+    const b = document.createElement('button');
+    b.textContent = label; b.dataset.v = value;
+    b.classList.toggle('on', String(set[key]) === String(value));
+    b.onclick = () => { set[key] = value; el.querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b)); after(value); };
+    el.appendChild(b);
+  });
+}
+function fillScenes() {
+  const sel = $('scene'), groups = {};
+  S.list().forEach(sc => { (groups[sc.group] = groups[sc.group] || []).push(sc); });
+  Object.keys(groups).forEach(name => {
+    const og = document.createElement('optgroup'); og.label = name;
+    groups[name].forEach(sc => { const o = document.createElement('option'); o.value = sc.id; o.textContent = sc.title; og.appendChild(o); });
+    sel.appendChild(og);
+  });
+  const og = document.createElement('optgroup'); og.label = 'Random ground (a new one for every number)';
+  S.randomKinds().forEach(k => { const o = document.createElement('option'); o.value = 'random:' + k.id; o.textContent = k.title; og.appendChild(o); });
+  sel.appendChild(og);
+  const pick = () => {
+    const random = sel.value.startsWith('random:');
+    $('randomRow').style.display = random ? 'flex' : 'none';
+    set.scene = random ? sel.value + ':' + (parseInt($('seed').value, 10) || 1) : sel.value;
+    redo(false);
+  };
+  sel.onchange = pick;
+  $('seed').onchange = pick;
+  $('another').onclick = () => { $('seed').value = (parseInt($('seed').value, 10) || 0) + 1; pick(); };
+  const parts = String(set.scene).split(':');
+  if (parts[0] === 'random') { sel.value = 'random:' + parts[1]; $('seed').value = parts[2] || 1; } else sel.value = set.scene;
+  $('randomRow').style.display = parts[0] === 'random' ? 'flex' : 'none';
+}
+function sliders() {
+  let timer = 0;
+  ['stiff', 'wave', 'round', 'sideStiff'].forEach(id => {
+    const el = $(id), out = $(id + 'Out');
+    const show = () => { out.textContent = Number(el.value).toFixed(2); };
+    el.value = set[id]; show();
+    el.oninput = () => { set[id] = parseFloat(el.value); show(); clearTimeout(timer); timer = setTimeout(() => redo(true), 250); };
+  });
+  $('flat').checked = !!set.flat;
+  $('flat').onchange = () => { set.flat = $('flat').checked ? 1 : 0; redo(true); };
+  $('reset').onclick = () => { Object.assign(set, PICKS); ['stiff', 'wave', 'round', 'sideStiff'].forEach(id => { $(id).value = set[id]; $(id + 'Out').textContent = Number(set[id]).toFixed(2); }); $('flat').checked = true; redo(true); };
+  [['follow', () => view(set.cam)], ['box', null], ['red', null], ['ghost', () => buildGround(scene, run)]].forEach(([id, after]) => {
+    $(id).checked = !!set[id];
+    $(id).onchange = () => { set[id] = $(id).checked ? 1 : 0; if (after) after(); };
+  });
+}
+fillScenes();
+buttons('sizes', [[0.5, 'Young (4 blocks)'], [1, 'Grown (8)'], [1.5, 'Old giant (12)']], 'size', () => redo(false));
+buttons('gaits', [['slither', 'Slither'], ['prowl', 'Creep'], ['fast', 'Flee']], 'gait', () => redo(false));
+buttons('cams', [['quarter', 'Three quarters'], ['side', 'From the side'], ['top', 'From above'], ['front', 'From the front']], 'cam', v => view(v));
+buttons('speeds', [[1, '1×'], [0.5, '½×'], [0.25, '¼×'], [0.1, '⅒×']], 'speed', () => {});
+sliders();
+$('play').onclick = () => { if (!playing && tickNow >= run.frames.length - 1) tickNow = 0; setPlaying(!playing); };
+$('back').onclick = () => seek(Math.floor(tickNow) - 1, true);
+$('fwd').onclick = () => seek(Math.floor(tickNow) + 1, true);
+$('tick').oninput = () => seek(parseInt($('tick').value, 10), true);
+$('strip').onclick = e => { const r = $('strip').getBoundingClientRect(); seek(Math.round((e.clientX - r.left) / r.width * (run.frames.length - 1)), true); };
+setPlaying(!!set.play);
+
+// ---------------------------------------------------------------------------------------------------- the stress test
+function stress() {
+  const el = $('stress'), data = DATA.stress;
+  if (!data || !data.settings || !data.settings.length || !data.settings[0].worst) { el.innerHTML = '<h2>The stress test</h2><p class="note">Not run yet: node tools/snake_rail_stress.js --json references/python_rail_stress.json, then build this page again.</p>'; return; }
+  let pick = Math.max(0, data.settings.findIndex(s => Math.abs(s.stiff - PICKS.stiff) < 1e-6));
+  const pct = (a, b) => (b ? (100 * a / b).toFixed(a / b < 0.001 && a > 0 ? 3 : 1) : '0') + '%';
+  const draw = () => {
+    const s = data.settings[pick];
+    const row = (g, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + g.name + '</td><td>' + g.runs + '</td><td>' + pct(g.clipFrames, g.frames) + '</td><td>' + g.deepest.toFixed(2)
+      + '</td><td>' + g.bendMax.toFixed(0) + '°</td><td>' + pct(g.bendOver, g.bendCount) + '</td><td>' + (g.bendCount ? g.bendSum / g.bendCount : 0).toFixed(1) + '°</td><td>'
+      + pct(g.touch, g.parts) + '</td><td>' + g.floatMax.toFixed(2) + '</td><td>' + g.pop.toFixed(1) + '×</td><td>' + pct(g.popFrames, g.frames) + '</td><td>' + (g.stuck || 0) + '</td></tr>';
+    const link = (w, unit) => '<a class="go" data-id="' + w.id + '" data-size="' + w.size + '" data-gait="' + w.gait + '" data-t="' + (w.t === undefined || w.t === null ? -1 : w.t) + '">' + w.id + ', '
+      + ({0.5: 'young', 1: 'grown', 1.5: 'giant'}[w.size]) + '</a> ' + w.value.toFixed(unit === '°' ? 0 : 2) + unit;
+    el.innerHTML = '<h2>The stress test (run ' + data.made + '): every ground above at three sizes, and ' + data.randoms + ' random grounds of each kind</h2>'
+      + '<div class="row"><span>Stiffness:</span>' + data.settings.map((t, i) => '<button data-i="' + i + '"' + (i === pick ? ' class="on"' : '') + '>' + t.stiff + (Math.abs(t.stiff - PICKS.stiff) < 1e-6 ? ' (my pick)' : '') + '</button>').join('') + '</div>'
+      + '<table><tr><th>Ground</th><th>Runs</th><th>Frames with a part<br>inside a block</th><th>Deepest<br>(blocks)</th><th>Sharpest<br>body bend</th><th>Joints bent<br>past 30°</th><th>Mean<br>bend</th>'
+      + '<th>Body on<br>the ground</th><th>Highest<br>hang (blocks)</th><th>Biggest<br>jump</th><th>Frames with<br>a jump</th><th>Head box<br>jammed</th></tr>'
+      + s.groups.map(g => row(g)).join('') + row(Object.assign({name: 'Everything'}, s.all), 'all') + '</table>'
+      + '<p class="note">A part counts as inside a block from half a model pixel deep (0.03 of a block). A jump is a joint whose speed changes by more than the snake\'s own pace from one tick to the next. Click a case below to watch it at its worst moment.</p>'
+      + '<div id="worst"><div><b>Deepest in a block</b><br>' + s.worst.deepest.map(w => link(w, ' block')).join('<br>') + '</div><div><b>Sharpest bends</b><br>' + s.worst.bend.map(w => link(w, '°')).join('<br>')
+      + '</div><div><b>Biggest jumps</b><br>' + s.worst.pop.map(w => link(w, '× pace')).join('<br>') + '</div></div>';
+    el.querySelectorAll('button').forEach(b => { b.onclick = () => { pick = parseInt(b.dataset.i, 10); draw(); }; });
+    el.querySelectorAll('a.go').forEach(a => {
+      a.onclick = () => {
+        set.scene = a.dataset.id; set.size = parseFloat(a.dataset.size); set.gait = a.dataset.gait; set.t = parseInt(a.dataset.t, 10); set.stiff = s.stiff;
+        $('stiff').value = set.stiff; $('stiffOut').textContent = Number(set.stiff).toFixed(2);
+        const parts = set.scene.split(':');
+        if (parts[0] === 'random') { $('scene').value = 'random:' + parts[1]; $('seed').value = parts[2]; $('randomRow').style.display = 'flex'; } else { $('scene').value = set.scene; $('randomRow').style.display = 'none'; }
+        document.querySelectorAll('#sizes button').forEach(b => b.classList.toggle('on', parseFloat(b.dataset.v) === set.size));
+        document.querySelectorAll('#gaits button').forEach(b => b.classList.toggle('on', b.dataset.v === set.gait));
+        window.scrollTo({top: 0, behavior: 'smooth'});
+        redo(false);
+      };
+    });
+  };
+  draw();
+}
+try { stress(); } catch (e) { $('stress').innerHTML = '<h2>The stress test</h2><p class="note">Its table could not be drawn (' + e.message + ').</p>'; }
+
+// ---------------------------------------------------------------------------------------------------- the loop
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - lastTime) / 1000); lastTime = now;
+  if (!run) return;
+  if (playing) {
+    tickNow += dt * 20 * set.speed;
+    if (tickNow >= run.frames.length - 1) { tickNow = run.frames.length - 1; setPlaying(false); }
+  }
+  pose(tickNow);
+  if (set.follow) {
+    bodyMiddle(middle);
+    camera.position.add(middle).sub(lastMiddle); controls.target.add(middle).sub(lastMiddle);
+    lastMiddle.copy(middle);
+  }
+  controls.update();
+  $('tick').value = Math.floor(tickNow);
+  showNow(); drawStrip();
+  renderer.render(scene3, camera);
+}
+resize();
+redo(false);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

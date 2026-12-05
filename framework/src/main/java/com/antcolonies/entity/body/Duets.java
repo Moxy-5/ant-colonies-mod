@@ -25,7 +25,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -213,10 +212,26 @@ public final class Duets {
             return null;
         }
 
+        /**
+         * Whether it is an ambush (Neon's play duets v6, 2026-11-29): B starts not squared up to A (its first heading not
+         * about A's turned round) but busy and unaware, so it is played where B stands, as it stands ({@link Stage#onB}),
+         * and only A comes to its spot. A face-to-face duet ({@code otter_rear_spar}) has both walk up.
+         */
+        public boolean ambush() {
+            return Math.abs(Mth.wrapDegrees(b[0][2] - a[0][2] - 180.0F)) > 10.0F;
+        }
+
         /** Whether two animals this size (each its drawn size) can play it: their sizes in the duet's own proportion. */
         public boolean fitsSizes(double sizeOfA, double sizeOfB) {
-            double share = (sizeOfA / sizeA) / (sizeOfB / sizeB);
-            return Math.abs(share - 1.0) <= SIZE_SPREAD;
+            return sizeMiss(sizeOfA, sizeOfB) <= SIZE_SPREAD;
+        }
+
+        /**
+         * How far two animals this size are from the proportion it was made for (0: just it): of a duet made at several
+         * proportions (the spider's catches, 2026-12-04), the one they miss least is played.
+         */
+        public double sizeMiss(double sizeOfA, double sizeOfB) {
+            return Math.abs((sizeOfA / sizeA) / (sizeOfB / sizeB) - 1.0);
         }
 
         /** The stage's size for two animals this size: how many times the sizes it was made for, the two's middle. */
@@ -336,6 +351,18 @@ public final class Duets {
             return new Stage(0.5 * (a.x + b.x) - mid.x, Math.min(a.y, b.y), 0.5 * (a.z + b.z) - mid.z, yaw, size);
         }
 
+        /**
+         * An ambush's stage ({@link Duet#ambush}), set on B where it stands: turned so B's first heading is the way it faces
+         * now (bYaw, Minecraft's), its middle placed so B's first spot is where it stands (its height B's), so B neither
+         * steps nor turns into the duet (Neon's anchor-on-B rule, play duets v6).
+         */
+        public static Stage onB(Duet d, Vec3 b, float bYaw, double size) {
+            float[] b0 = d.first(true);
+            float yaw = Mth.wrapDegrees(bYaw + b0[2]);
+            Vec3 o = new Stage(0.0, 0.0, 0.0, yaw, size).offset(b0[0], b0[1]);
+            return new Stage(b.x - o.x, b.y, b.z - o.z, yaw, size);
+        }
+
         /** This stage moved over the ground (blocks). */
         public Stage moved(double dx, double dz) {
             return new Stage(x + dx, y, z + dz, yaw, size);
@@ -437,8 +464,11 @@ public final class Duets {
             }
         }
         int floor = Mth.floor(st.y() + 0.01);
-        if (Math.abs(st.y() - floor) > 0.07) {
-            return false;                                   // (stood on a slab, a path or a bed's water: not flat block ground)
+        // (one standing in the shallows floats a little over the bed: there the bed under its water block is the ground;
+        // 2026-11-29, the otters' spar in the shallows never fitted)
+        boolean wet = d.waterOk() && level.getFluidState(BlockPos.containing(st.x(), st.y() + 0.01, st.z())).is(FluidTags.WATER);
+        if (!wet && Math.abs(st.y() - floor) > 0.07) {
+            return false;                                   // (stood on a slab or a path: not flat block ground)
         }
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         int x0 = Mth.floor(st.x() - reach), x1 = Mth.floor(st.x() + reach);
@@ -512,16 +542,24 @@ public final class Duets {
          * flies in goes on at an even speed over the lead, its height set, down to the stage's at the lead's end.
          */
         double[] pose(Duet d, double since) {
+            return pose(d, since, fromX, fromZ, fromYaw, 0.0);
+        }
+
+        /**
+         * The same, its ease onto its first spot starting from this place and heading at this many ticks after the start
+         * (a screen eases from where it drew the animal itself: {@code Player.draw}).
+         */
+        double[] pose(Duet d, double since, double x, double z, float yaw, double from) {
             if (since < d.lead()) {
                 float[] r = d.first(asB);
                 Vec3 to = stage.at(r[0], r[1]);
                 float toYaw = stage.facing(r[2]);
-                double f = Mth.clamp(since / Math.max(1, d.lead()), 0.0, 1.0);
+                double f = Mth.clamp((since - from) / Math.max(1.0, d.lead() - from), 0.0, 1.0);
                 boolean flies = d.fliesIn(asB);
                 if (!flies) {
                     f = f * f * (3.0 - 2.0 * f);
                 }
-                return new double[] {Mth.lerp(f, fromX, to.x), Mth.lerp(f, fromZ, to.z), fromYaw + Mth.wrapDegrees(toYaw - fromYaw) * f,
+                return new double[] {Mth.lerp(f, x, to.x), Mth.lerp(f, z, to.z), yaw + Mth.wrapDegrees(toYaw - yaw) * f,
                         flies ? Mth.lerp(f, fromY, stage.y()) : Double.NaN};
             }
             float[] r = d.at(asB, since - d.lead());
@@ -563,6 +601,15 @@ public final class Duets {
         private final MoveClock clock = new MoveClock();
         private double drawnPrev, drawnNow;
         private boolean drawn;
+        /**
+         * Drawing: the show this screen eases in, and where it drew the animal when that show came (its place, heading and
+         * the show's ticks then). A screen draws a turn in place slower than the server makes it (Minecraft's body follows
+         * its heading over a few ticks): eased from the server's place it snapped up to 70 degrees in a tick.
+         */
+        @Nullable
+        private Show eased;
+        private double easedX, easedZ, easedSince;
+        private float easedYaw;
         /** The server: the beat at this tick, if one. */
         @Nullable
         private Beat beatNow;
@@ -633,16 +680,6 @@ public final class Duets {
             return d == null ? null : s.pose(d, gameTime - s.start());
         }
 
-        /**
-         * Ground under its feet: a solid face within a tenth of a block below its box. (Not Minecraft's onGround: that is
-         * set only by a move that bumps down into the ground, and the duet sets it on its spot with no move left, so a
-         * partner standing still on grass read as in the air on its second tick and every duet was cut: BUGS 517.)
-         */
-        private static boolean standing(Mob mob) {
-            AABB box = mob.getBoundingBox();
-            return mob.onGround() || !mob.level().noBlockCollision(mob, new AABB(box.minX + 0.01, box.minY - 0.1, box.minZ + 0.01,
-                    box.maxX - 0.01, box.minY, box.maxZ - 0.01));
-        }
 
         /** Starts its part (the server; {@link Duets#begin} starts both). */
         void begin(Duet d, Stage stage, boolean asB, long start, Entity partner) {
@@ -688,7 +725,7 @@ public final class Duets {
             boolean partnered = theirs != null && s.partOf(theirs, other.getId(), mob.getId());   // (mine, theirs: BUGS 514)
             // (one that flies in is in the air over the lead: on the ground from the tick after)
             long grounded = d.fliesIn(s.asB()) ? d.lead() + 1 : 0;
-            if (mob.hurtTime > 0 || !partnered || since > grounded && !standing(mob) && !mob.isInWater() || mob.isPassenger()) {
+            if (mob.hurtTime > 0 || !partnered || since > grounded && !Placement.onFloor(mob) && !mob.isInWater() || mob.isPassenger()) {
                 com.antcolonies.ColonyFrameworkMod.LOGGER.info("[duet] {} cut at tick {} of {}: {}", mob.getName().getString(), since,
                         d.name(), mob.hurtTime > 0 ? "hurt" : !partnered ? "its partner " + (theirs == null ? "gone or out" : "in another")
                         : mob.isPassenger() ? "riding" : "off the ground at " + String.format("%.2f", mob.getY()));
@@ -708,9 +745,18 @@ public final class Duets {
             drawnPrev = drawn ? drawnNow : since;
             drawnNow = since;
             drawn = true;
-            double[] p = s.pose(d, since);
+            if (!s.equals(eased)) {
+                eased = s;
+                easedX = mob.getX();
+                easedZ = mob.getZ();
+                easedYaw = mob.yBodyRot;
+                easedSince = since;
+            }
+            // (one that flies in keeps the server's way in: its flight is worked out from there)
+            double[] p = d.fliesIn(s.asB()) ? s.pose(d, since) : s.pose(d, since, easedX, easedZ, easedYaw, easedSince);
             mob.setPos(p[0], Double.isNaN(p[3]) ? mob.getY() : p[3], p[1]);
-            float yaw = (float) p[2];
+            // (kept next to its last heading, never round the other side of the circle: a plain blend of the two reads right)
+            float yaw = mob.yBodyRot + Mth.wrapDegrees((float) p[2] - mob.yBodyRot);
             mob.setYRot(yaw);
             mob.yBodyRot = yaw;
             mob.yHeadRot = yaw;

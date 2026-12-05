@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.SteadyController;
 import java.util.EnumSet;
@@ -48,7 +49,6 @@ import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
-import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
@@ -176,6 +176,15 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
     /** How much each leg pair stands now (1) or is folded back along the body as it swims (0), eased; drawing only (MonitorModel). */
     public final double[] legStand = {1, 1};
     public long legNanos;
+    /**
+     * Going into the water where no move fits (BUGS 519, 2026-11-29): whether it has stood on dry land since it last
+     * floated, and the tick it floated off no move after standing and began to settle into the swim (the clip
+     * {@code settle}: its feet let go and hang, drift and fold as the moves' own do), or {@link #NO_SETTLE}. Both sides
+     * ({@link #settleWatch}).
+     */
+    private boolean stood;
+    private int settleFrom = NO_SETTLE;
+    private static final int NO_SETTLE = Integer.MIN_VALUE;
     /** How many ticks still it may stand before its walk stops (my pick: 0.15 s); the last tick it moved; how far a tick, eased. */
     static final int WALK_HOLD = 3;
     private int movedTick = -100;
@@ -200,8 +209,8 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
     }
     /**
      * Both leg pairs are folded this far (stand under this) before the swim clip plays (2026-11-18, the user's report: going
-     * into the water the hind legs swung up over the back for a moment). Until then the walk or idle clip plays and the
-     * model folds each pair itself as its feet lose the ground, so the clip never switches under a leg still on the bank.
+     * into the water the hind legs swung up over the back for a moment). Going in, a move's clip or the settle's folds
+     * them (BUGS 519); coming out where no move fits, the model holds a pair still afloat folded while the other stands.
      */
     public static final double FOLDED = 0.05;
     /**
@@ -289,7 +298,7 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
 
     @Override
     protected PathNavigation createNavigation(Level level) {
-        return new AmphibiousPathNavigation(this, level);
+        return TrueFloors.amphibious(this, level);    // (Minecraft's amphibious one reading floors truly: no route onto a root step on a block, BUGS 567)
     }
 
     @Override
@@ -389,8 +398,14 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
         return c == null ? -1.0 : MOVES.drawnTicks(c, moveClock, level().getGameTime(), partialTick);
     }
 
-    /** The body clip player's clock: the climb clip plays at the climb's own time since its start ({@link SteadyController.Clock}). */
+    /**
+     * The body clip player's clock: the climb clip plays at the climb's own time since its start, the settle at its own
+     * since it floated, after the blend into it as a move's lead ({@link SteadyController.Clock}).
+     */
     private double climbClock(String clip, double tick) {
+        if (clip.equals(SETTLE_CLIP)) {
+            return settleFrom == NO_SETTLE ? -1.0 : Math.max(0.0, tickCount + (tick - Math.floor(tick)) - settleFrom - MOVES.lead());
+        }
         BlockMoves.Play c = climb();
         if (c == null || !clip.equals(MOVES.clip(c))) {
             return -1.0;
@@ -401,7 +416,8 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
     /**
      * Starts a move when its route ahead calls for one and it has come to the move's start, heading near enough at the
      * step's face, the edge or the bank's face, with room for it: on land, a whole block up or down (a climb), or into
-     * water off a bank level with it or one or two blocks over it (running, the dash off a level bank); afloat, out onto
+     * water off a bank level with it or one or two blocks over it (running, the dash off a level bank; reached on a
+     * slanted step too, the move square across the edge it crosses); afloat, out onto
      * a bank level with the water or a block over it. Calm or watching only (running away is calm too: the flee goal
      * only sets its route), and not just hurt (a move cut short by a hurt is not started again at once). Else it goes
      * the old way (Minecraft's own step, its fall, its hop out of the water).
@@ -429,7 +445,17 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
         for (int i = Math.max(0, path.getNextNodeIndex() - 1); i <= last; i++) {
             Node a = path.getNode(i), b = path.getNode(i + 1);
             int dx = b.x - a.x, dz = b.z - a.z;
-            if (Math.abs(dx) + Math.abs(dz) != 1) {
+            if (Math.abs(dx) == 1 && Math.abs(dz) == 1 && !afloat && a.y == floor) {
+                // a slanted step into the water: the move across the edge it crosses, turned square to it first (BUGS 519:
+                // Minecraft's route maker cuts corners and most routes reach a river at a slant, so most monitors went in
+                // on no move, the old way)
+                b = slantedInto(a, dx, dz, floor);
+                if (b == null) {
+                    continue;
+                }
+                dx = b.x - a.x;
+                dz = b.z - a.z;
+            } else if (Math.abs(dx) + Math.abs(dz) != 1) {
                 continue;
             }
             int move = afloat ? outOf(a, b) : a.y == floor ? intoWater(b, floor) : -1;
@@ -488,6 +514,22 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
             }
         }
         return false;
+    }
+
+    /**
+     * A slanted step off the bank from node a (dx and dz each 1 or -1): the square beside a whose water that step crosses
+     * into, square to the edge, or null if neither is water (only the corner is). Water on both sides (a corner of bank
+     * jutting into it): the one nearer where it faces.
+     */
+    @Nullable
+    private Node slantedInto(Node a, int dx, int dz, int floor) {
+        Node alongX = new Node(a.x + dx, a.y, a.z), alongZ = new Node(a.x, a.y, a.z + dz);
+        boolean x = intoWater(alongX, floor) >= 0, z = intoWater(alongZ, floor) >= 0;
+        if (x && z) {
+            float yaw = yBodyRot * Mth.DEG_TO_RAD;
+            return Math.abs(Mth.sin(yaw)) >= Math.abs(Mth.cos(yaw)) ? alongX : alongZ;
+        }
+        return x ? alongX : z ? alongZ : null;
     }
 
     /** The way into the water at the column of node b, from a bank whose top is at {@code floor}: -1 if b is not water. */
@@ -813,6 +855,7 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
             stride = tickCount - movedTick > WALK_HOLD ? moved : stride + (moved - stride) * 0.5;
             movedTick = tickCount;
         }
+        settleWatch();
         if (level().isClientSide) {
             wetLooks();
             return;
@@ -1369,7 +1412,7 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
         private Entity nearest() {
             List<Entity> near = m.level().getEntities(m, m.getBoundingBox().inflate(HUNT_REACH, 4.0, HUNT_REACH), e -> e.isAlive()
                     && (e instanceof CrabEntity || e instanceof SnailEntity || e instanceof BullfrogEntity f && !f.hasCustomName()
-                    || e instanceof RemainsEntity r && r.bitesLeft() > 0));
+                    || e instanceof RemainsEntity r && r.bitesLeft() > 0 && r.kind() != RemainsEntity.Kind.BOLUS));   // (a spider's bolus: too small to bother)
             Entity best = null;
             double bestD = Double.MAX_VALUE;
             for (Entity e : near) {
@@ -1647,6 +1690,8 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
     private static final RawAnimation SWIM = RawAnimation.begin().thenLoop("swim");
+    private static final String SETTLE_CLIP = "settle";
+    private static final RawAnimation SETTLE = RawAnimation.begin().thenPlayAndHold(SETTLE_CLIP);
     private static final RawAnimation BASK_CLIP = RawAnimation.begin().thenLoop("bask");
     private static final RawAnimation HISS_CLIP = RawAnimation.begin().thenLoop("hiss");
     private static final RawAnimation BITE_CLIP = RawAnimation.begin().thenPlayAndHold("bite");
@@ -1664,6 +1709,42 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
         });         // the moves' clips' notes (their path) are for the tools only
         controllers.add(bodyClips);
         controllers.add(new AnimationController<>(this, "tongue", 0, this::tongue));
+    }
+
+    /**
+     * Going into the water where no move fits (a slope, a bank no move has room on, a fall, knocked in; BUGS 519): once it
+     * floats off no move, having last stood on dry land, it settles into the swim. Standing on dry land again readies the
+     * next; a move has none (its own clip goes in and out, its legs folded by its end). Before, it walked on into the
+     * swim while the model turned each leg bone straight to the swim pose as its feet lost the bottom, the snap the moves
+     * were remade to be rid of (BUGS 289), which most real riverbanks still showed.
+     */
+    private void settleWatch() {
+        if (climb() != null) {
+            stood = false;
+            settleFrom = NO_SETTLE;
+        } else if (onGround() && !isInWater()) {
+            stood = true;
+            settleFrom = NO_SETTLE;
+        } else if (stood && isInWater() && !onGround()) {
+            stood = false;
+            settleFrom = tickCount;
+        }
+    }
+
+    /** Whether it has stood on dry land since it last floated (going in, its legs stand until the settle has them). */
+    public boolean stood() {
+        return stood;
+    }
+
+    /** Whether its settle into the swim plays now (both sides; calm or watching, as the swim; see {@link #settleWatch}). */
+    public boolean settling() {
+        return settleFrom != NO_SETTLE && tickCount - settleFrom < MOVES.lead() + settleTicks() && !isDeadOrDying()
+                && (doing() == CALM || doing() == WATCH);
+    }
+
+    /** The settle clip's length (ticks), read from its clip file (never copied here by hand). */
+    private static int settleTicks() {
+        return com.antcolonies.entity.body.Clips.of(MonitorEntity.class, SavannaMod.MODID, "monitor").ticks(SETTLE_CLIP);
     }
 
     /**
@@ -1715,6 +1796,9 @@ public class MonitorEntity extends PathfinderMob implements GeoEntity, HasLife {
                 return state.setAndContinue(EAT_CLIP);
             default:
                 break;
+        }
+        if (settling()) {                       // gone in where no move fits: its feet let go, hang, drift and fold (BUGS 519)
+            return state.setAndContinue(SETTLE);
         }
         double dx = getX() - xo, dz = getZ() - zo;
         double speed = Math.sqrt(dx * dx + dz * dz);

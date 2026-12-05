@@ -46,6 +46,17 @@ public class SavannaClientEvents {
     @SubscribeEvent
     public static void onRegisterGeometry(net.neoforged.neoforge.client.event.ModelEvent.RegisterGeometryLoaders event) {
         event.register(DoumModel.LOADER, DoumModel.Loader.INSTANCE);
+        event.register(AcaciaLimbModel.LOADER, AcaciaLimbModel.Loader.INSTANCE);
+    }
+
+    /** The props a martial eagle carries in its beak to its nest (2026-11-30 night): Neon's stick and tuft block models. */
+    @SubscribeEvent
+    public static void onRegisterModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        for (var prop : MartialEagleRenderer.LOAD_MODELS) {
+            if (prop != null) {
+                event.register(prop);
+            }
+        }
     }
 
     @SubscribeEvent
@@ -163,7 +174,18 @@ public class SavannaClientEvents {
         event.registerEntityRenderer(SavannaEntities.LION_CUB.get(), LionRenderer::new);
         event.registerEntityRenderer(SavannaEntities.OTTER.get(), OtterRenderer::new);
         event.registerEntityRenderer(SavannaEntities.SCRUB_HARE.get(), ScrubHareRenderer::new);
+        event.registerEntityRenderer(SavannaEntities.ROCK_PYTHON.get(), RockPythonRenderer::new);
+        event.registerEntityRenderer(SavannaEntities.WARTHOG.get(), WarthogRenderer::new);
+        event.registerEntityRenderer(SavannaEntities.KING_BABOON_SPIDER.get(), KingBaboonSpiderRenderer::new);
+        event.registerEntityRenderer(SavannaEntities.ARMORED_GROUND_CRICKET.get(), c -> new SmallCreatureRenderer<>(c,
+                new SmallCreatureModel<>("armored_ground_cricket"), com.antcolonies.savanna.animal.ArmoredGroundCricketEntity.MODEL_SCALE, 0.15F));
+        event.registerEntityRenderer(SavannaEntities.PICASSO_SHIELD_BUG.get(), c -> new SmallCreatureRenderer<>(c,
+                new SmallCreatureModel<>("picasso_shield_bug", com.antcolonies.savanna.animal.PicassoShieldBugEntity.COATS),
+                com.antcolonies.savanna.animal.PicassoShieldBugEntity.MODEL_SCALE, 0.1F));
+        event.registerEntityRenderer(SavannaEntities.SUN_BEETLE.get(), c -> new SmallCreatureRenderer<>(c,
+                new SmallCreatureModel<>("sun_beetle"), com.antcolonies.savanna.animal.SunBeetleEntity.MODEL_SCALE, 0.12F));
         event.registerEntityRenderer(SavannaEntities.MARTIAL_EAGLE.get(), MartialEagleRenderer::new);
+        event.registerEntityRenderer(SavannaEntities.MARTIAL_EAGLE_CHICK.get(), MartialEagleChickRenderer::new);
         event.registerEntityRenderer(SavannaEntities.CRAB.get(), CrabRenderer::new);
         event.registerEntityRenderer(SavannaEntities.SNAIL.get(), SnailRenderer::new);
         event.registerEntityRenderer(SavannaEntities.BARB.get(), BarbRenderer::new);

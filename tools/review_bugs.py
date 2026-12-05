@@ -38,7 +38,7 @@ REVIEWS = ROOT / "docs" / "reviews" / "full"
 ROUNDS = {
     1: "the colony brain", 2: "the legs", 3: "the insect body", 4: "how bodies are drawn", 5: "the termites",
     6: "the Matabele ants (not raids)", 7: "the giant trees", 8: "the world", 9: "the river hunters",
-    10: "the river's small life", 11: "the new raid code", 12: "the animation engine",
+    10: "the river's small life", 11: "the new raid code", 12: "the animation engine", 13: "the martial eagle",
 }
 HEADING = re.compile(r"(?m)^### (R(\d+)-(\d+)) \(([ABC])(.*?)\)(?:[:.] *(.*))?$")
 STATUS = re.compile(r"(?ms)^\*\*Status\s*(?:\([^)]*\))?:\s*(.*?)(?:\n\s*\n|\Z)")

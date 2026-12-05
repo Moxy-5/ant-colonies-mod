@@ -92,6 +92,50 @@ class TurnsTest {
         assertEquals(120.0F, right.yaw(), 1e-4, "a right turn: the yaw goes up");
     }
 
+    /** A route: the walker's place, then straight legs each {@code way} degrees right of east (Minecraft: + z is to its right), each this long. */
+    private static double[] route(double x, double z, double[][] legs) {
+        double[] line = new double[2 * (legs.length + 1)];
+        line[0] = x;
+        line[1] = z;
+        for (int i = 0; i < legs.length; i++) {
+            double way = Math.toRadians(legs[i][0]);
+            x += Math.cos(way) * legs[i][1];
+            z += Math.sin(way) * legs[i][1];
+            line[2 * i + 2] = x;
+            line[2 * i + 3] = z;
+        }
+        return line;
+    }
+
+    /**
+     * BUGS 528: the route's own way within the clip's reach says when to turn, its way once turned says how far. A wide
+     * animal's new route starts on its block's corner, a little ahead and to the side: a 110 degree change read 58 from
+     * where it stood; read along the route it is the whole 110. A right angle ahead reads whole once a curve of the clip's
+     * would meet it. Facing east (Minecraft's yaw -90), a right turn reads negative.
+     */
+    @Test
+    void aRoutesTurnIsReadFromTheRoutesOwnWay() {
+        float east = -90.0F;
+        double[] wide = route(0.0, 0.0, new double[][] {{35.5, 0.86}, {110.0, 6.0}});
+        double[] w = Turns.routeTurn(wide, east, 2.0, 2.0);
+        assertEquals(-110.0, w[0], 0.5, "a new route from the block's corner: its turn whole");
+        assertEquals(-110.0, w[1], 0.5);
+        double[] corner = route(1.7, 0.0, new double[][] {{0.0, 1.3}, {90.0, 6.0}});
+        double[] c = Turns.routeTurn(corner, east, 2.0, 2.0);
+        assertEquals(-66.8, c[0], 0.5, "a right angle 1.3 ahead: time to turn (at 60 or more)");
+        assertEquals(-90.0, c[1], 0.5, "and the whole right angle, once turned");
+        double[] far = Turns.routeTurn(route(0.0, 0.0, new double[][] {{0.0, 3.0}, {90.0, 6.0}}), east, 2.0, 2.0);
+        assertEquals(0.0, far[0], 1e-6, "a corner 3 ahead: not yet");
+        double[] gentle = Turns.routeTurn(route(0.0, 0.0, new double[][] {{0.0, 0.5}, {-30.0, 6.0}}), east, 2.0, 2.0);
+        assertEquals(30.0, gentle[0], 0.5, "a gentle left bend reads gentle (it is steered)");
+        double[] s = Turns.routeTurn(route(0.0, 0.0, new double[][] {{0.0, 0.3}, {70.0, 1.9}, {0.0, 6.0}}), east, 2.0, 2.0);
+        assertEquals(-70.0, s[0], 0.5);
+        assertEquals(-70.0, s[1], 0.5, "the way on straightens again: the turn is the window's own, never less");
+        assertNull(Turns.routeTurn(route(0.0, 0.0, new double[][] {{90.0, 1.5}}), east, 2.0, 2.0), "less route than the clip needs");
+        assertTrue(Double.isNaN(Turns.routeTurn(route(0.0, 0.0, new double[][] {{90.0, 0.8}}), east, 2.0, 0.5)[0]),
+                "the window past the route's end: no turn");
+    }
+
     /** The way ahead is judged as far on as the clip goes while it turns: to where all but a hundredth is turned. */
     @Test
     void aTurnIsJudgedOverItsOwnTurningDistance() {

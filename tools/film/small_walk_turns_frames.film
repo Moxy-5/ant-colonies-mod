@@ -1,0 +1,59 @@
+# The small creatures setting off and walking round corners (2026-12-04, BUGS 566; CLAUDE.md's hard rule: every move
+# checked in the game, frozen and stepped, from three sides). By day a King Baboon spider with no burrow walks to its cover:
+# summoned facing east, its cover (a tuft of short grass) 6 blocks behind it to the west, past the end of a stone wall, so
+# it sets off with its way behind it (it pivots round first, its stepping pivot clips) and then goes round the wall's end
+# (two corners); it is given a new day once it stands on the ground (on its very first tick, not yet on the ground, its
+# route to cover is refused and it stays put that day). Then an armored ground cricket led round the same wall at its
+# fast walk by the film's own route (it has no pivot: it turns as it walks). Cameras from three sides; every body
+# recorded (record on 1 all) for the replay tools:
+#   ./gradlew runFilm -PfilmScene=tools/film/small_walk_turns_frames.film
+#   python tools/replay_strips.py run-film/screenshots/small_walk_turns_frames --pick film-spider --from 0 --to 99999 --every 1 --list
+#   python tools/replay_strips.py run-film/screenshots/small_walk_turns_cricket --pick film-walker --from 0 --to 99999 --every 1 --list
+scene small_walk_turns_frames
+cmd gamerule doDaylightCycle false
+cmd time set 6000
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 30 -61 -8 60 -50 12 minecraft:air
+cmd fill 30 -63 -8 60 -63 12 minecraft:dirt
+cmd fill 30 -62 -8 60 -62 12 minecraft:grass_block
+# the wall (x 43, z -1 to 3) and the spider's cover past it
+cmd fill 43 -61 -1 43 -60 3 minecraft:stone
+cmd setblock 40 -61 0 minecraft:short_grass
+cmd tp @p 46.5 -55 8.5 facing 44 -61 4
+lens 40
+wait 20
+cmd summon antcolonies:king_baboon_spider 45.5 -61 0.5 {Rotation:[-90f,0f],CustomName:'"film-spider"'}
+wait 20
+aim film-spider
+cam side 0 0.8 -3.6 sized
+cam three 2.4 1.8 -2.6 sized
+cam front 3.6 0.8 0 sized
+record on 1 all
+# a new day: it looks for its cover again, standing on the ground now
+cmd time set 30000
+cmd tick freeze
+# --- setting off: its pivots round, then away along the wall
+burst setoff 50 1
+# --- round the wall's end, every 2 ticks
+burst corner 90 2
+cmd tick unfreeze
+wait 120
+record off
+cam off
+aim off
+scene small_walk_turns_cricket
+cmd setblock 40 -61 0 minecraft:air
+walker antcolonies:armored_ground_cricket 45.5 -61 0.5 -90
+aim film-walker
+cam side 0 0.8 -3.6 sized
+cam three 2.4 1.8 -2.6 sized
+cam front 3.6 0.8 0 sized
+record on 1 all
+go 40 -61 0 0.391
+burst cricket 80 2
+cmd tick unfreeze
+wait 100
+record off
+cam off
+aim off

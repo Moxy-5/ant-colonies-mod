@@ -59,6 +59,9 @@ list of what they changed is at the end.
 - Death: the body stays for the `death` clip (1.2 s); Minecraft's tip-over off.
 - Water: floats and swims out; water keeps its normal route cost so routes go round it.
 - No block moves in step 1 (the shared `MoveRider` is sized for the otter); Minecraft's own 1-block step with the tilt.
+  **Built 2026-12-03** (`claude/big-body-steps`): Neon's `step_up_1000` and `step_down_1000` for the lion, the lioness and
+  the cub (its hop) on `MoveRider`'s long body (as the buffalo's, `docs/plans/buffalo.md` step 2), calm at a walk or a
+  trot, not in a duet, holding prey or placed by its hunt; at a gallop the old step; under size 0.9 the old step.
 
 ### Shared with the buffalo (lifted, not copied; the buffalo then calls them and its `land` tests run again)
 - `animal/HomeGroup`: mates by a shared home (for lions the den), rank by UUID, nearest of the group to someone (ties by

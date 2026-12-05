@@ -82,6 +82,7 @@ Already authored under `postures` for `ClipMap`:
 - [x] `model_parts.game_faces()` applied on export (`write_assets(..., faces=True)`)
 - [x] 100% solid opaque RGB textures verified for both `african_rock_python.png` and `african_rock_python_giant.png` (`BoneMeshTexturesTest`-safe)
 - [x] Offline `clip_check.py` passed across all **24 solo clips** (incl. remade `constrict_in`/`constrict`/`constrict_out` **`0/3` clips, `0/22` switches flagged**) and **both predation duets** (`python_eat_piglet` & `python_eat_warthog_teen`: **`0` flagged**, `0/124` Act 5 dorsal roof poke-through ticks, `duets.py --check` OK fp `76f8ed5e01203c1e`)
+- [x] In-game 3-angle frame check (2026-12-02, Claude: `RockPythonEntity` in `savanna`; still clips `tools/film/rock_python_frames.film`, its moves `tools/film/rock_python_moves.film`)
 
 ## Notes for Java (`SnakeRail` / `RailedBody` Overhaul)
 - **Built specifically for Fable 5.2's `SnakeRail` / `RailedBody`:**

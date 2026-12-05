@@ -1,0 +1,187 @@
+# The impala in the game (planned 2026-12-04, nothing built)
+
+The user, 2026-12-04: "lets plan out adding the impala to the game look to neons handoff". Animals are fun first (the
+`CLAUDE.md` rule): every number here is my pick, inspired by the real impala (*Aepyceros melampus*), no source checking.
+The impala is the land plan's "one antelope (generalized)" row (`docs/plans/land-animal-homes.md`: common, tree edges
+and open grass, groups of 5 to 10).
+
+Neon's work (`neon/studio`, commit `b44ababf`, card `docs/handoff/impala.md` there, approved by the user 2026-12-04):
+the ram (205 boxes, lyre horns), the ewe (183) and the fawn (183) on one 34-bone rig; two coats each (A natural, B
+golden; the user's pick "both, random"); 23 clips shared by all three (walk, trot, gallop, the signature `pronk`,
+`snort_alarm`, `mood_alert`, `ear_flick`, grazing and lying postures, `drink`, the ram's `horn_butt` and `spar_lock`,
+`death` and `death_down`, the carcass pose, four block moves); offline check clean (0 of 23 clips, 0 clip changes).
+Taken from `neon/studio` file by file, not merged: the branch also holds the python's new constriction clips and its
+teen-warthog duet, which wait for the user (as the warthog was taken).
+
+## The size (Neon's own, drawn 1.0, not 1.7 like the warthog: the user's OK, 2026-12-04)
+
+Measured on the geos (2026-12-04; "back" is the top of the body without neck, head and tail; "body" its length the same
+way), in blocks as drawn today:
+
+| Animal | Back | Body | Highest point |
+|---|---|---|---|
+| Impala ram (drawn 1.0) | 1.29 | 1.36 | 2.49 (horn tips) |
+| Impala ewe | 1.21 | 1.28 | 1.81 (ear tips) |
+| Impala fawn | 0.81 | 0.77 | 1.26 |
+| Warthog boar (drawn 1.7) | 1.42 | 1.66 | 1.85 |
+| Lioness | 1.39 | 2.24 | 1.75 |
+| Lion | 1.59 | 2.43 | 2.03 |
+| Buffalo | about 2.3 | 2.61 | 2.28 |
+
+Neon built the impala leggy and tall, sized to stand just under the lioness's shoulder (its brief). Drawn 1.7 times, as
+the warthog was after the user found it small, its back would be 2.2 blocks (over the lion, level with the buffalo) and
+its horns 4.2 blocks up: prey towering over the lions that hunt it. Drawn 1.0, the order is the real one: the impala's
+back under the lioness's, the lion's and the buffalo's, its head and horns over a player's. What looks off: its body is
+short beside the long-drawn lions, and its back is a little under the warthog boar's (the warthog is drawn big at the
+user's word; real impala stand taller than warthogs, here only at the head). The size is one number
+(`ImpalaEntity.MODEL_SCALE`, with the box and paces following).
+
+**The user's call (2026-12-04):** on the line-up page (`python tools/size_lineup.py` writes
+`references/size_lineup.html`, the artifact "Impala Size Line-up": the lions, the three impala, the warthog and a player,
+a size slider each), the user, at the game sizes: "They honestly look perfect as they are now there skinny and tall
+thats perfect". So the impala is drawn at Neon's own size, 1.0, for all three models.
+
+## What a player sees (my picks)
+
+- **Herds:** a breeding herd of one herd ram, 4 to 7 ewes and 0 to 3 fawns of one age, or (one herd in 4) a bachelor
+  herd of 2 to 5 rams. Real herds are bigger (dozens); these are sized for Minecraft. They graze spread 2 to 4 blocks
+  apart, never more than about 8 from a herd mate, drifting slowly over their range (48 blocks round their home), led
+  by the lead ewe (the herd's first in order; a bachelor herd's first ram). Fawns keep at their mothers' side.
+- **Morning (6:00 to 10:30), grazing:** `graze_down`, `graze_loop`, `graze_up`; a bite every 4 s at a patch (tall grass
+  or a fern 4 bites, short grass 3), then a walk of 3 to 6 blocks to the next. Bare ground has nothing for them, so they
+  walk on. Grazing changes no block (as the warthog's and the buffalo's): the termites' dry grass is not touched.
+- **One head always up** (the real herd's trick, and a reason, never a dice roll): when every mate within 12 has its head
+  down, the one that has grazed longest lifts its head and stands watching 3 to 6 s (`idle`, its look-round), those at
+  the herd's edge first.
+- **Late morning (10:30 to 11:30), water:** they walk together to water within 64 blocks (a river, an oxbow, a pan) and
+  drink (`drink`, one to three sips, each sip one clip) while one stands watching (`mood_alert`), then they swap. Water
+  where they see a crocodile (on the bank, or its eyes up) within 12: they go 16 blocks along the bank first. The
+  crocodile already hunts any animal at the water's edge, so impala drinking at rivers will now and then be taken.
+- **Midday (11:30 to 15:00), shade:** under a tree's crown within 32, half lying (`rest_down`, `rest` chewing the cud,
+  `rest_up`), half standing; they swap every 2 to 4 minutes so someone is always up. No tree near: where they are.
+- **Afternoon (15:00 to 18:30):** grazing again.
+- **Night (18:30 to 6:00), in the open:** real impala sleep where they can see a lion coming, so they walk to open ground
+  (no tree or bush within 6 blocks), lie 2 blocks apart, one standing at a time in turns.
+- **The little things, each for a reason:** `ear_flick` when a fly cloud is within 4, rain falls on it or a herd mate
+  snorts; `mood_alert` on noticing danger; `snort_alarm` when it is the first to see it.
+- **Danger, the impala's show:**
+  - What it notices: a lion within 32 (a crouched, stalking lion only within 12: it hides well), a crocodile out of the
+    water within 10, a python within 6, a survival player standing within 16 (crouching within 6, sprinting within 24).
+    Creative and spectator players are ignored, as everywhere.
+  - First: whoever sees it first snorts and stamps (`snort_alarm`: the snort at tick 13, the stamp at 14); the herd
+    lifts its heads and faces it (`mood_alert`); fawns go to their mothers.
+  - It comes on (a lion within 16 or running at them, a player within 8 or sprinting within 14, or anyone hitting one):
+    **the herd explodes**, as real impala do to confuse a hunter. Each runs its own way, up to 70 degrees off straight
+    away: 2 to 4 high bounds first (`pronk`, the white rump and tail flashing), then `gallop` at about 7.5 to 8 blocks a
+    second. They meet again 40 blocks off on the far side, stand looking back (`mood_alert`), and go on once nothing has
+    been within their watch for 20 s.
+  - It never fights a player (a flight animal: a hit impala runs). Rams use their horns only on rams.
+- **The rams (step 3):** the herd ram keeps his herd together (a ewe more than 12 blocks out: he trots at her head low and
+  she trots back) and sees off a bachelor ram that comes within 16 (trots at it; if it stays, they spar). Bachelors spar
+  in play: two just up from resting, within 3 blocks, face each other and lock horns (`horn_butt` into `spar_lock`). The
+  rut (roaring, chasing, real fights) waits for the seasons (the shared `Seasons`; today always the rains, where the
+  rams hold their herds all year, as East African impala do with two rainy seasons).
+- **Coats:** each impala gets look A or B at random when it first appears, kept for good; a fawn wears its mother's.
+- **Its death:** `death` (lying: `death_down`); a player's kill drops 1 to 2 raw mutton and 0 to 1 leather (Minecraft
+  has no venison). The carcass pose waits for the lions' hunt (step 4).
+- **Its life:** the animal life kit, two sexes; fawns are born at the fawn model's own size, grow to the ewe model as
+  teens and to the ram's or the ewe's when grown, 5 days each. A young ram wears the ram model as a teen with his
+  `horns` bone drawn small, growing to full by the time he is grown (real horns grow over a year or two; no new model
+  needed). Births come in step 2.
+
+## The Minecraft side
+
+- **One class, one entity type** `antcolonies:impala` (`animal/ImpalaEntity`, its day in `animal/ImpalaGoals`), the model
+  by age and sex. `client/ImpalaModel` turns its head and eyes toward what it watches; `client/ImpalaRenderer` draws on
+  `BoneMeshRenderer` (as every animal since R4-18), with the coat texture by look.
+- **Sizes on one base, the ram:** rams 0.95 to 1.05, ewes 0.90 to 0.98 (the ewe model is 0.94 of the ram), fawns from
+  the fawn model's own size. Each model is drawn at the size divided by its own share of the ram, so the box, the shadow
+  and the drawing agree (the warthog's way). The fawn's share is taken from its legs, measured on the geos in step 1
+  (its stride sets how fast its clips play).
+- **Box:** Neon's suggestion, 0.9 wide and 1.6 tall at size 1 (a ewe about 0.85 by 1.5, a newborn fawn about 0.55 by
+  0.95), the horns outside it as the buffalo's are.
+- **Gaits** from its body plan: `walk` 1.25, `trot` 2.5, `gallop` 4.0 blocks a second at clip speed 1, each played at
+  the speed its stride needs (the gallop up to 2 times, 8 blocks a second); `pronk` its own gait (3.5) for the
+  explosion's first bounds.
+- **Turns:** held by `HeavyTurn` to 45 degrees a tick (the warthog's 30; an impala is quicker on its feet).
+- **Block moves:** `up` and `down` at a walk or trot through the shared `MoveRider`, as the buffalo and lions since
+  2026-12-03. Its running moves (`up_fast`, `down_fast`, for trot and gallop) need one neutral socket in the framework
+  (step 2): today the rider leaves a running animal to Minecraft's own step; it would take an animal's running move
+  when it has one, as it already takes a running move into water. Only size 1.0 is exported; fawns use the same moves.
+- **Herd mates by shared home,** the buffalo's rule (a mate is an impala with the same home; order by id; the nearest
+  grown member answers for the herd). My pick: lift the buffalo's few lines into one shared helper both use, the
+  buffalo tests run to prove nothing changed (one judge of "who is my herd", not two copies). If they do not lift out
+  cleanly, the impala keeps its own and the helper waits for the third herd animal.
+- **Only short paths:** the lead ewe walks the herd's route; the others each take a spot round her (the buffalo's order
+  spots), so ten impala never each plan long routes.
+- **Laid with new land, never from the spawner** (`MobCategory.MISC`, kept for good; step 2): `worldgen/ImpalaHerds`, the
+  warthog's way (`RiverSites`): a chunk of big-savanna land (open savanna or floodplain, not the river), about one site
+  per 160 blocks, with water within 4 chunks (a river, an oxbow or a pan: real impala drink every day), not within 2
+  chunks of a pan's middle (the buffalo's and lions' ring), not within 3 chunks of a warthog site (homes keep apart, the
+  land plan's "no zoo"). The herd is laid within 6 blocks of the site on ground with room. A spawn egg's impala joins
+  the nearest herd within 16, else its home is where it stands; `{young:1b}` makes a fawn.
+- **When a third laid land animal comes** (zebra, wildebeest), the land plan's one grid of home sites is built rather
+  than every kind keeping off every other kind's sites.
+- **Drawn far:** 96 blocks (my pick; Minecraft's own rule would give about 80 for its box), so a herd is seen across the
+  plain, as the buffalo's are.
+- **Sounds:** Minecraft's own as stand-ins (no new sound files): a goat's calls, its horn clash for the sparring, a
+  horse's breath pitched up for the alarm snort (my picks, changed easily).
+
+## The game balancer's check
+
+- **Speeds:** the impala's gallop (7.5 to 8 blocks a second) is just over a lioness's (about 7.5) and well over a
+  sprinting player's (5.6). A player never runs one down; a lioness catches one only from a stalk that got close (the
+  hunt's step, tuned then against the impala's watch: it sees more than a buffalo does).
+- **How many:** one herd per 160 blocks, about 7 animals on average (bachelors 2 to 5, breeding herds 5 to 11), is about
+  1.3 times the warthogs by head count (one site per 121 blocks, about 3 each): the commonest big animal, as real impala
+  are. Together with the warthogs that is one home
+  per about 95 blocks, a little denser than the land plan's budget of one per 110; the user judges it in a new world,
+  and `APART` is one number.
+- **The server:** at the default 12 chunks of simulation about 6 herds (about 45 impala) tick round a player, beside about
+  30 warthogs, the buffalo and the lions. A stress test measures the tick (budget: a few of its 50 ms) and the frame with
+  two herds in view (each impala is a 183 to 205 box model).
+- **Water and shade in reach:** every site has water within 64 and a herd ranges 48 round home, so no herd waits on water
+  it cannot reach; with the new acacias most ranges have shade.
+- **Losses:** with no births in step 1, a river herd beside a crocodile shrinks; step 2's births make that up (a ewe with
+  her herd ram near carries 3 days and breeds again 10 days later, up to 11 in the herd; my picks), and its soak checks
+  that a river herd holds its size.
+
+## Steps
+
+1. **The impala itself:** Neon's files taken from `neon/studio` (geos, textures, clips, the carcass pose, body plan and its
+   line in `body_plans/index.json`, block moves, `tools/impala_models.py`, `tools/impala_anims.py`, the workshop folder,
+   the brief, the card and its `docs/HANDOFF.md` line); the offline check (`python tools/verify_animal.py impala
+   --offline`, `body_plan.py check`); the entity, renderer, registration, spawn egg with its item model, life file, loot
+   table, sounds; a line-up film in the game beside the lions to check it matches the approved page. Then its day (grazing, one head always up,
+   water with a watcher, shade, the night in the open), danger and the explosion, coats, fawns at their mothers, block
+   moves at a walk. Game tests (`land`): its paces against the clips, never every head down, drinking with a watcher,
+   midday shade, the explosion scattering and meeting again, a sprinting player never catching one, fawns at their
+   mothers, coats kept through a save. Frame films in the game from three sides (walk, trot, gallop, pronk, grazing,
+   drink, rest, snort, death).
+2. **Out in the world, and young:** herds laid with new land (`worldgen/ImpalaHerds`, a map-seeds test counting sites as
+   the warthog's does), the running block moves (the `MoveRider` socket), births (the fawn lies hidden in the grass its
+   first day while its mother grazes within sight and comes back to it, then joins the herd's other fawns; young rams
+   leave as teens for the nearest bachelor herd), the teen ram's growing horns, the stress test, a soak beside
+   crocodiles.
+3. **The rams:** the herd ram keeping his herd and seeing off bachelors; sparring, its placement measured offline first
+   (two `spar_lock`s face to face, `clip_check.py --pair`); if the horns do not meet cleanly, a baked duet asked of Neon.
+4. **Later, with the user (not planned yet):** the hunters, each with Neon's duet: the lionesses (a fawn or a straggler
+   from an impala herd), the martial eagle on a hidden fawn (real eagles take them), the python on a fawn or a ewe; the
+   carcass as the lions' remains; with the seasons, the rut and the births at the start of the rains.
+
+## Requests for Neon (into `docs/HANDOFF.md` when their step comes)
+
+- Step 2: the fawn's `hide` (flat in the grass, chin on the ground, ears back) and `suckle` (a duet with its mother);
+  fawn-size block moves (offered on the card).
+- Step 3: the sparring as a baked duet, if two `spar_lock`s do not meet.
+- Ideas for later: `allogroom`, two impala grooming each other's necks in turns (real and well known: they trade bout for
+  bout); `browse`, head up into low branches and picking up fallen acacia pods (real impala browse in the dry season);
+  the rut's roar.
+
+## Ideas not in the steps (the user decides)
+
+- **Middens:** a herd ram drops his dung at the same few spots in his range. Real fungus-growing termites carry
+  herbivore dung down under sheets of soil; whether *Macrotermes* itself does, I would check before building, since the
+  termites stay strictly real.
+- Grooming as a show between herd mates (the `allogroom` duet above).
+- Impala following baboons for the fruit they drop (when the baboons come).

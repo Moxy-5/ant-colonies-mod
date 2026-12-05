@@ -25,12 +25,14 @@ import software.bernie.geckolib.animation.AnimationController;
  * its gait walked round a curve (the motion kit's {@code TurnPath} and {@code TurnSteps}), each foot set down where it
  * will be needed and held there in the world, its heading a game tick in its "arc" note ({@link Clips#arc}).
  * <p>
- * The server starts a turn when the way ahead on the route lies {@link #from} degrees or more off the heading, and hands
- * the animal the clip's share of the turn tick by tick, at the gait's play rate, scaled to the turn it wants; its move
- * control pushes the box on along that heading as always, so the box goes round the clip's own curve (both by the
- * distance gone). Each screen draws the turn clip made to start nearest where its own drawn gait is ({@link Shown}): the
- * server cannot know a screen's stride, so a turn is made to be entered at several points of it. The clip ends on the
- * gait's first frame, so the gait goes on from its start.
+ * The server starts a turn when the route's own way, within the clip's reach, lies {@link #from} degrees or more off the
+ * heading ({@link #routeTurn}), and hands the animal the clip's share of the turn tick by tick, at the gait's play rate,
+ * scaled to the turn it wants (the route's way once turned); its move control pushes the box on along that heading as
+ * always, so the box goes round the clip's own curve (both by the distance gone). Each screen draws the turn clip made
+ * to start nearest where its own drawn gait is ({@link Shown}): the server cannot know a screen's stride, so a turn is
+ * made to be entered at several points of it; and it draws the heading from that clip's own time ({@link Hand#correction}),
+ * not from the server's (which reaches it rounded and late). The clip ends on the gait's first frame, so the gait goes
+ * on from its start.
  * <p>
  * Gentler turns (part 3, 2026-11-28) are steered ({@link #steer}): a walker aims a curve at a point of its route a
  * little way on and walks it, never tighter than its turn clip turns ({@link #steerReach}), instead of the move control
@@ -192,6 +194,11 @@ public final class Turns {
         return byGait.get(gait);
     }
 
+    /** The gaits that have turns, in a fixed order (by name): a turn's gait is sent to the screens as its place here. */
+    public List<String> gaitNames() {
+        return byGait.keySet().stream().sorted().toList();
+    }
+
     /** The gait whose turn this clip is, or null. */
     @Nullable
     public Gait ofClip(String clip) {
@@ -234,18 +241,74 @@ public final class Turns {
     }
 
     /**
-     * How far off its heading the way ahead of a walker lies (degrees, + to its left; Minecraft's yaw goes down for a
-     * left turn): toward the point of its route {@code reach} blocks on ({@link #ahead}). NaN: no route, less than
-     * {@code room} blocks of it left (a turn near the route's end would circle its last point), or the point at its feet.
-     * {@code heading}: the yaw to measure from (its heading before this tick's steering).
+     * A walker's route turning (degrees off its heading, + to its left; Minecraft's yaw goes down for a left turn), or null
+     * (no route, or less than {@code room} blocks of it left: a turn near the route's end would circle its last point).
+     * {@code [0]}, whether to turn now: the route's own way between the points {@code reach}/2 and {@code reach} on (the
+     * clip turns over {@code reach}); {@code [1]}, how far: its way between the points {@code reach} and twice that on
+     * (once turned), unless that is the other way or less ({@code [0]} then). The route's own way, never the way from the
+     * walker to a point of it: a new route's first points lie beside a wide animal (Minecraft sets a wide mob's route on
+     * block corners), so a 110 degree change read 58 from where it stood (BUGS 528); a corner ahead now reads whole once it
+     * is within the window, when a curve of the clip's would meet it ({@code [0]} reaches 60 about 0.68 reach before a
+     * right angle; a tangent curve starts 0.64 before). NaN where the window is past the route's end.
+     *
+     * @param line the route as the walker will go it: its place, then each point to come (x, z, x, z, ...)
      */
-    public static double aheadOff(Mob mob, float heading, double reach, double room) {
-        double[] p = ahead(mob, reach, room);
-        if (p == null) {
-            return Double.NaN;
+    @Nullable
+    static double[] routeTurn(double[] line, float heading, double reach, double room) {
+        if (length(line) < room) {
+            return null;
         }
-        double dx = p[0] - mob.getX(), dz = p[1] - mob.getZ();
-        return dx * dx + dz * dz < 1.0E-4 ? Double.NaN : offOf(heading, dx, dz);
+        double[] a = along(line, reach * 0.5), b = along(line, reach), c = along(line, reach * 2.0);
+        double now = wayOff(heading, a, b), far = wayOff(heading, b, c);
+        double angle = !Double.isNaN(far) && far * now > 0.0 && Math.abs(far) > Math.abs(now) ? far : now;
+        return new double[] {now, angle};
+    }
+
+    /** A walker's route as it will go it ({@link #routeTurn}): its place, then each point from its next on; null: none. */
+    @Nullable
+    static double[] line(Mob mob) {
+        Path path = mob.getNavigation().getPath();
+        if (path == null || path.isDone()) {
+            return null;
+        }
+        int from = path.getNextNodeIndex(), n = path.getNodeCount() - from;
+        double[] line = new double[2 * (n + 1)];
+        line[0] = mob.getX();
+        line[1] = mob.getZ();
+        for (int i = 0; i < n; i++) {
+            Vec3 p = path.getEntityPosAtNode(mob, from + i);
+            line[2 * i + 2] = p.x;
+            line[2 * i + 3] = p.z;
+        }
+        return line;
+    }
+
+    /** A line's length (blocks). */
+    static double length(double[] line) {
+        double len = 0.0;
+        for (int i = 2; i + 1 < line.length; i += 2) {
+            len += Math.hypot(line[i] - line[i - 2], line[i + 1] - line[i - 1]);
+        }
+        return len;
+    }
+
+    /** The point {@code d} blocks along a line from its first point (its last when it is shorter). */
+    static double[] along(double[] line, double d) {
+        double left = d;
+        for (int i = 2; i + 1 < line.length; i += 2) {
+            double seg = Math.hypot(line[i] - line[i - 2], line[i + 1] - line[i - 1]);
+            if (seg >= left && seg > 0.0) {
+                return new double[] {line[i - 2] + (line[i] - line[i - 2]) * left / seg, line[i - 1] + (line[i + 1] - line[i - 1]) * left / seg};
+            }
+            left -= seg;
+        }
+        return new double[] {line[line.length - 2], line[line.length - 1]};
+    }
+
+    /** How far off a heading the way from a to b lies (degrees, + left); NaN when they are the same point. */
+    private static double wayOff(float heading, double[] a, double[] b) {
+        double dx = b[0] - a[0], dz = b[1] - a[1];
+        return dx * dx + dz * dz < 1.0E-6 ? Double.NaN : offOf(heading, dx, dz);
     }
 
     /** How far off a heading (yaw) a way (dx, dz) lies: degrees, + to the left. */
@@ -261,7 +324,7 @@ public final class Turns {
      * it left.
      */
     @Nullable
-    static double[] ahead(Mob mob, double reach, double room) {
+    public static double[] ahead(Mob mob, double reach, double room) {
         Path path = mob.getNavigation().getPath();
         if (path == null || path.isDone()) {
             return null;
@@ -331,16 +394,7 @@ public final class Turns {
 
         /** The share of the clip's own turn at that clip time (0 before it, 1 after). */
         double share(double t) {
-            float end = heading[heading.length - 1];
-            if (t <= 0.0 || end == 0.0F) {
-                return 0.0;
-            }
-            if (t >= heading.length - 1) {
-                return 1.0;
-            }
-            int k = (int) t;
-            double f = t - k;
-            return (heading[k] + (heading[k + 1] - heading[k]) * f) / end;
+            return Turns.share(heading, t);
         }
 
         /** Whether its whole turn has been handed (the clip may still walk on straight to its end). */
@@ -364,6 +418,20 @@ public final class Turns {
         public double ticks() {
             return ticks;
         }
+    }
+
+    /** The share of a turn clip's own turn ({@code heading}, its arc note) at that clip time (0 before it, 1 after). */
+    static double share(float[] heading, double t) {
+        float end = heading[heading.length - 1];
+        if (t <= 0.0 || end == 0.0F) {
+            return 0.0;
+        }
+        if (t >= heading.length - 1) {
+            return 1.0;
+        }
+        int k = (int) t;
+        double f = t - k;
+        return (heading[k] + (heading[k + 1] - heading[k]) * f) / end;
     }
 
     /**
@@ -414,6 +482,22 @@ public final class Turns {
         /** Whether the turn clip played out this frame (the gait goes on from its start: no blend needed, its pose is the same). */
         public boolean ended() {
             return ended;
+        }
+
+        /**
+         * How far into the turn clip the drawing is (its clip ticks: 0 while blending into it), or NaN: no turn clip drawn
+         * (none, or played out: the server steers on from its end, so the drawn heading is its own again).
+         */
+        double drawnTicks(Clips clips, AnimationController<?> player) {
+            if (seen == 0 || clip == null) {
+                return Double.NaN;
+            }
+            var playing = player.getCurrentAnimation();
+            if (playing == null || !playing.animation().name().equals(clip) || !(player instanceof SteadyController<?> steady)
+                    || player.getAnimationState() == AnimationController.State.TRANSITIONING) {
+                return 0.0;
+            }
+            return steady.clipTicks();
         }
 
         /** Where the drawn gait is in its stride (0 to 1): on the gait's clip, or on one of its turn clips; NaN on any other. */
@@ -516,7 +600,7 @@ public final class Turns {
          */
         public double update(LivingEntity e, float partialTick, boolean onLoop, double sharpest, double scale) {
             double want = 0.0;
-            double px = Math.hypot(e.getX() - e.xo, e.getZ() - e.zo) * 16.0 / Math.max(1.0E-3, scale);
+            double px = Math.abs(forward(e)) * 16.0 / Math.max(1.0E-3, scale);
             if (onLoop && px > STILL_PX && sharpest > 0.0) {
                 double left = -Mth.wrapDegrees(e.yBodyRot - e.yBodyRotO);
                 want = Mth.clamp(left / px, -sharpest, sharpest);
@@ -534,10 +618,198 @@ public final class Turns {
     }
 
     /**
+     * How far it went along its heading this tick (blocks, + forward): its box's move laid on its body's heading halfway
+     * through the tick. Its legs' own speed: an animal whose turns are handed is turned about its drawn model's origin,
+     * its box swung sideways round that point (BUGS 528), a move its legs do not make, square to that heading and so left
+     * out (as a shove from the side is); a straight walk reads as before, a turn on the spot 0.
+     */
+    public static double forward(LivingEntity e) {
+        double mid = Math.toRadians(e.yBodyRotO + Mth.wrapDegrees(e.yBodyRot - e.yBodyRotO) * 0.5F);
+        return (e.getZ() - e.zo) * Math.cos(mid) - (e.getX() - e.xo) * Math.sin(mid);
+    }
+
+    /**
      * The turn clip's tightest (degrees a model px at size 1): its heading's top change a tick over the px its gait goes a
      * tick ({@code perTickBlocks} at size 1); 0 for a clip that does not turn.
      */
     public static double sharpestPerPx(float[] heading, double perTickBlocks) {
         return perTickBlocks <= 0.0 ? 0.0 : topChange(heading) / (perTickBlocks * 16.0);
+    }
+
+    /**
+     * One animal's turns as the game plays them (2026-11-29: moved out of the lioness, so the buffalo's walk and trot
+     * turns play by the same rule; species-neutral). On the server ({@link #heading}): a turn starts when the animal is
+     * on a gait with turn clips, free to turn (its own judge: no doing, on the ground, not carried), and its route turns
+     * {@link #from} degrees or more within the clip's reach ({@link #routeTurn}), with room on the route; its heading is
+     * handed from the clip's share of the turn (the route's way once turned, at most {@code most} degrees, in whole
+     * degrees), at the gait's play rate, and its route planned again from where the curve took it once turned; a new turn
+     * waits for the last clip to play out (no circling); left when it changes gait or is no longer free. Every gentler
+     * bend, and its way on after a turn, is steered ({@link #steer}). The screens are told the turn's number, gait, way and
+     * angle in one synced int; each draws the turn clip made to start nearest its own stride ({@link #drawn}), and the
+     * heading from that clip's own time ({@link #correction}; BUGS 528: from the server's, rounded to 1.4 degrees and
+     * eased in over 3 ticks, the drawn body fell 3 to 5.5 degrees behind its legs mid-turn and its feet slid 0.5 px a tick).
+     */
+    public static final class Hand {
+        /** A screen blends into a turn clip over this many ticks (the server's heading waits for it); out of one, over one. */
+        public static final int IN = 2, OUT = 1;
+        private final Mob mob;
+        private final Turns turns;
+        private final net.minecraft.network.syncher.EntityDataAccessor<Integer> number;
+        private final double most;
+        @Nullable
+        private Move turn;
+        @Nullable
+        private String turnGait;
+        private int started;
+        private final Shown shown = new Shown();
+        private int outTill = -100;
+        /** Drawing: the turn whose heading is drawn from its clip (its number), the drawn heading it set off on, and the correction now. */
+        private int drawnTurn;
+        private float drawnFrom;
+        private double correction;
+
+        /**
+         * @param number its synced int for the screens (0: no turn)
+         * @param most   the most a turn clip is scaled to (degrees): further, the move control steers the rest
+         */
+        public Hand(Mob mob, Turns turns, net.minecraft.network.syncher.EntityDataAccessor<Integer> number, double most) {
+            this.mob = mob;
+            this.turns = turns;
+            this.number = number;
+            this.most = most;
+        }
+
+        public Turns turns() {
+            return turns;
+        }
+
+        /**
+         * Server: its heading this tick, or null (the move control steers).
+         *
+         * @param gait   the gait it moves on now, as its size plays it (null: it may not turn now: standing, a doing, in
+         *               the air or the water, carried); a gait with no turn clips (a calf's own) is steered by the move control
+         * @param before its heading before this tick's steering (Minecraft's move control has already turned it)
+         */
+        @Nullable
+        public Float heading(@Nullable Gaits.Gait gait, Clips clips, double scale, double stride, float before) {
+            Gait g = gait == null ? null : turns.of(gait.clip());
+            if (turn != null && (g == null || !gait.clip().equals(turnGait) || turn.over())) {
+                turn = null;                                // left, or played out on every screen: the screens told
+                turnGait = null;
+                mob.getEntityData().set(number, 0);
+            }
+            if (g == null) {
+                return null;
+            }
+            float[] probe = clips.arc(g.left().get(0).clip());
+            if (probe == null) {
+                return null;
+            }
+            double perTick = gait.madeFor() * scale;        // (blocks its gait goes a clip tick at its size)
+            if (turn == null) {
+                double[] line = line(mob);
+                double[] way = line == null ? null : routeTurn(line, before, turnsOver(probe, perTick), (probe.length - 1) * perTick);
+                if (way != null && !Double.isNaN(way[0]) && Math.abs(way[0]) >= turns.from()) {
+                    start(g, clips, way[1], before);
+                }
+            }
+            if (turn != null) {
+                float yaw = turn.step(gait.rate(Gaits.perSize(stride, scale)));
+                if (turn.justTurned()) {
+                    // its curve has carried it past the first points of its route: planned again from here, it never turns
+                    // back for one (the turning bench, 2026-11-28: a 146 degree swing back after a 67 degree turn)
+                    mob.getNavigation().recomputePath();
+                }
+                if (!turn.turned()) {
+                    return yaw;
+                }
+            }
+            return steer(mob, before, steerReach(probe, perTick), stride);
+        }
+
+        /** A turn clip starts: the turn it wants ({@code off}, degrees + left, at most {@code most}), the screens told. */
+        private void start(Gait g, Clips clips, double off, float before) {
+            boolean left = off > 0.0;
+            int angle = (int) Math.rint(Math.min(Math.abs(off), Math.min(most, 255.0)));   // (whole degrees: the screens are told it)
+            int longest = 0;
+            for (Entry e : left ? g.left() : g.right()) {
+                longest = Math.max(longest, clips.ticks(e.clip()));
+            }
+            // its heading from the clip made to start with the stride (every one of a side turns alike); over once the
+            // longest of them has played out on a screen that entered it, blend and a tick or two late included
+            turn = new Move(before, left ? angle : -angle, clips.arc(g.nearest(left, 0.0).clip()), longest + IN + 2, IN);
+            turnGait = g.gait();
+            started = started % 100000 + 1;
+            mob.getEntityData().set(number, ((started * 4 + turns.gaitNames().indexOf(g.gait())) * 256 + angle) * 2 + (left ? 1 : 0));
+        }
+
+        /** The turn playing (server), or null. */
+        @Nullable
+        public Move turn() {
+            return turn;
+        }
+
+        /** The turn playing, for films and tests ("walk left 90 at 12.0": its gait, way, angle and clip tick), or null. */
+        @Nullable
+        public String fact() {
+            return turn == null ? null : String.format(java.util.Locale.ROOT, "%s %s %.0f at %.1f", turnGait,
+                    turn.toLeft() ? "left" : "right", Math.abs(turn.angle()), turn.ticks());
+        }
+
+        /**
+         * Drawing: the turn clip to draw now for the server's turn (null: none, draw the gait), its blend set on the clip
+         * player; drawn on the clips of the gait the server turned on.
+         *
+         * @param rate a gait's play speed now, by its name
+         */
+        @Nullable
+        public String drawn(Clips clips, AnimationController<?> player, java.util.function.ToDoubleFunction<String> rate, int tick,
+                float drawnYaw) {
+            int n = mob.getEntityData().get(number);
+            List<String> names = turns.gaitNames();
+            String name = names.get(n == 0 ? 0 : Math.min((n >> 9) & 3, names.size() - 1));   // (the turn's own gait)
+            boolean left = (n & 1) == 1;
+            String clip = shown.clip(n, left, turns.of(name), clips, player, clips.ticks(name), rate.applyAsDouble(name), IN);
+            // the heading drawn from the clip's own time: set off on the drawn heading it had, the angle the server turns
+            if (n != drawnTurn) {
+                drawnTurn = n;
+                drawnFrom = drawnYaw;
+            }
+            double t = shown.drawnTicks(clips, player);
+            float[] arc = n == 0 || Double.isNaN(t) ? null : clips.arc(turns.of(name).nearest(left, 0.0).clip());
+            correction = arc == null || t >= arc.length - 1 ? 0.0
+                    : Mth.wrapDegrees(drawnFrom - (left ? 1 : -1) * ((n >> 1) & 255) * share(arc, t) - drawnYaw);
+            if (clip != null) {
+                player.transitionLength(IN);
+                return clip;
+            }
+            if (shown.ended()) {
+                outTill = tick + OUT;
+                player.transitionLength(OUT);
+            }
+            return null;
+        }
+
+        /**
+         * Drawing: how far to turn the drawn body from its drawn heading this frame (degrees, Minecraft's yaw: + right) so
+         * it faces as its turn clip has turned it by the clip's own time (0: no turn clip drawn). Asked after {@link #drawn};
+         * only over the part of the clip whose heading the server hands (its arc: the clips entered later in the stride
+         * walk on straight up to 18 ticks after it, while the server already steers; held there, the correction would
+         * hide that steering and jump by it at the end, 7 degrees after an 85 degree walking turn). At the arc's end the
+         * drawn heading is within 0.6 degrees of the clip's (the buffalo's turns before this fix).
+         */
+        public double correction() {
+            return correction;
+        }
+
+        /** Drawing, each frame before the clip is picked: no correction unless {@link #drawn} sets one this frame. */
+        public void frame() {
+            correction = 0.0;
+        }
+
+        /** The blend into the clip drawn now: out of a played-out turn its last pose is the gait's first (one tick). */
+        public int blend(int tick, int blend) {
+            return tick <= outTill ? OUT : blend;
+        }
     }
 }

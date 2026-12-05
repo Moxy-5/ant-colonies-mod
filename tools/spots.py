@@ -75,10 +75,22 @@ import clip_check as cc  # noqa: E402
 
 FORMAT = 4                  # changes when the table's layout or the way it is worked out changes
 RAY_STEP, RAY_REACH = 0.05, 64.0
+BACK_REACH = 16.0           # how far back along its line a ray's start may step to be inside the skin (px)
 
 
-def table_path(animal):
-    return os.path.join(body_plan.assets(animal), 'spots', f'{animal}.json')
+def table_path(animal, young=False):
+    """Its table (young: its young's, measured on its young's own model: the plan's spots.young)."""
+    name = plan_data(animal)['spots']['young']['model'] if young else animal
+    return os.path.join(body_plan.assets(animal), 'spots', f'{name}.json')
+
+
+def young_model(animal, data=None):
+    """The model its young are drawn with when its plan names one (spots.young: {"model", "below"}), else None. Its
+    spots are measured again on that model, into a table of its own (2026-11-29: the buffalo calf's own model is
+    slimmer, its hide 2.5 to 4.2 px inside the grown model's at the spots)."""
+    data = data or plan_data(animal)
+    young = data.get('spots', {}).get('young')
+    return young['model'] if young else None
 
 
 def plan_data(animal):
@@ -95,9 +107,9 @@ def with_spots():
     return out
 
 
-def fingerprint(animal, data):
+def fingerprint(animal, data, young=False):
     """What a table is made from: this tool's format, the plan's sections, the model and its clips."""
-    a = cc.Animal(animal)
+    a = cc.Animal(animal, model=young_model(animal, data) if young else None)
     h = hashlib.sha1()
     spots = {k: v for k, v in data.get('spots', {}).items() if k != 'about'}   # what the table is made from
     spots['pairs'] = game_pairs(spots.get('pairs', []), spots.get('at', {}))
@@ -133,11 +145,20 @@ def skin_boxes(animal, skin):
     return [corners for bone, corners, _ in model.cubes if bone in skin]
 
 
+def ray_start(animal, name, start, d, boxes, where=''):
+    """The ray's start inside the skin: its 'from', or (a slimmer model: the young's, 2026-11-29) stepped back along
+    the ray's own line until inside (the same ray: where it last leaves the skin is the same)."""
+    for k in range(int(BACK_REACH / RAY_STEP) + 1):
+        p = tuple(s - d[i] * k * RAY_STEP for i, s in enumerate(start))
+        if cc.body_depth(p, boxes) > 0:
+            return p
+    raise SystemExit(f'{animal.name}: spot {name} starts outside the skin at {start}{where}')
+
+
 def skin_point(animal, name, spec, boxes):
     """Where the ray from the spot's 'from' going 'out' last leaves the skin's boxes."""
-    start, d = spec['from'], direction(spec['out'])
-    if cc.body_depth(start, boxes) <= 0:
-        raise SystemExit(f'{animal.name}: spot {name} starts outside the skin at {start}')
+    d = direction(spec['out'])
+    start = ray_start(animal, name, spec['from'], d, boxes)
     last = None
     for k in range(int(RAY_REACH / RAY_STEP) + 1):
         p = tuple(s + d[i] * k * RAY_STEP for i, s in enumerate(start))
@@ -161,9 +182,8 @@ def posed_point(animal, name, spec, skin, pose):
     """A spot found on the body as it lies in a pose: where the ray from 'from' going 'out' (both in the posed body's
     frame) last leaves the skin's posed boxes, as a point of its bone at rest (so it moves with the bone like any spot)."""
     boxes = [corners for bone, corners, _ in animal.model.posed(pose) if bone in skin]
-    start, d = spec['from'], direction(spec['out'])
-    if cc.body_depth(start, boxes) <= 0:
-        raise SystemExit(f'{animal.name}: spot {name} starts outside the skin at {start} in its pose')
+    d = direction(spec['out'])
+    start = ray_start(animal, name, spec['from'], d, boxes, ' in its pose')
     last = None
     for k in range(int(RAY_REACH / RAY_STEP) + 1):
         p = tuple(s + d[i] * k * RAY_STEP for i, s in enumerate(start))
@@ -283,12 +303,21 @@ def game_pairs(pairs, at):
 
 
 # --- writing and checking ---------------------------------------------------------------------------------------------
-def build(animal):
+def build(animal, young=False):
     data = plan_data(animal)
-    a = cc.Animal(animal)
+    a = cc.Animal(animal, model=young_model(animal, data) if young else None)
     table = {'about': 'Written by tools/spots.py from the body plan\'s spots and holds, never by hand (model px, size 1, '
-                      'the geo file\'s frame: x to the left, y up, z toward the tail).',
-             'fingerprint': fingerprint(animal, data)}
+                      'the geo file\'s frame: x to the left, y up, z toward the tail).'
+                      + (f' Its young\'s, measured on their own model ({a.model_name}).' if young else ''),
+             'fingerprint': fingerprint(animal, data, young)}
+    if young:
+        # its young's own ray starts where the plan names them (spots.young.from), the rest as the grown model's
+        spots = json.loads(json.dumps(data['spots']))
+        for n, start in spots['young'].get('from', {}).items():
+            spots['at'][n]['from'] = start
+        table['spots'] = spot_table(a, spots)
+        table['spots']['pairs'] = game_pairs(data['spots'].get('pairs', []), data['spots']['at'])
+        return table
     if 'spots' in data:
         table['spots'] = spot_table(a, data['spots'])
         table['spots']['pairs'] = game_pairs(data['spots'].get('pairs', []), data['spots']['at'])
@@ -300,10 +329,15 @@ def build(animal):
     return table
 
 
+def tables(animals):
+    """Each table to write: (animal, young) for its own and, where its plan names one, its young's."""
+    return [(a, y) for a in animals for y in ((False, True) if young_model(a) else (False,))]
+
+
 def write(animals):
-    for animal in animals:
-        table = build(animal)
-        path = table_path(animal)
+    for animal, young in tables(animals):
+        table = build(animal, young)
+        path = table_path(animal, young)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, 'w', encoding='utf-8', newline='\n') as f:
             json.dump(table, f, separators=(',', ':'))
@@ -316,22 +350,22 @@ def write(animals):
             what.append(f"{len(table['holds'])} holds")
         if 'strikes' in table:
             what.append(', '.join(f"{c} reaching {v['reach']} px" for c, v in table['strikes'].items()))
-        print(f'{animal}: ' + ', '.join(what) + f' -> {os.path.relpath(path, body_plan.PROJECT)}')
+        print(f'{animal}{" (young)" if young else ""}: ' + ', '.join(what) + f' -> {os.path.relpath(path, body_plan.PROJECT)}')
 
 
 def stale():
     """The tables behind their plan, model or clips (or missing), and tables with no plan left."""
     out = []
     wanted = set(with_spots())
-    for animal in sorted(wanted):
-        path = table_path(animal)
+    for animal, young in tables(sorted(wanted)):
+        path = table_path(animal, young)
         if not os.path.exists(path):
             out.append(f'{animal}: no table (python tools/spots.py write {animal})')
             continue
         held = json.load(open(path, encoding='utf-8'))
-        if held.get('fingerprint') != fingerprint(animal, plan_data(animal)):
+        if held.get('fingerprint') != fingerprint(animal, plan_data(animal), young):
             out.append(f'{animal}: its table is behind its plan, model or clips (python tools/spots.py write {animal})')
-        elif json.loads(json.dumps(build(animal))) != held:
+        elif json.loads(json.dumps(build(animal, young))) != held:
             # the fingerprint holds only the plan's sections and the two files; the rows are also made by the posing
             # code and the plan's hinge, tail and chain (code review R12-13), so the table is made again and compared:
             # "would write the same file" is the whole truth

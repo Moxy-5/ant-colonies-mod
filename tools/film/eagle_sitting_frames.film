@@ -1,0 +1,109 @@
+# The martial eagle sitting on her egg (2026-11-30 evening, Neon's clips; CLAUDE.md's hard rule: every clip filmed in
+# the real game, frozen and stepped, from three sides): first each sitting clip on a still eagle named film:<clip> over
+# the middle of a lined nest with an egg in it on a post (the nest at 47 -57 0, the egg over it, low in the cup), facing
+# east; then, with her own mind on (EagleNestTests' scene eagle_sit: a snag at 32 32, its nest at -53), her sitting down
+# onto her egg from beside it (her shuffle over), a tick a picture, and, her egg made to pip, her standing up off it, a
+# tick a picture; both recorded (record on 1 all) for the replay tools.
+#   ./gradlew runFilm -PfilmScene=tools/film/eagle_sitting_frames.film   pictures in run-film/screenshots/<scene>/
+scene eagle_sitting_frames
+cmd time set noon
+cmd weather clear
+cmd effect give @s minecraft:night_vision infinite 0 true
+cmd kill @e[type=!player]
+cmd fill 36 -61 -14 62 -40 14 minecraft:air
+cmd fill 36 -62 -14 62 -62 14 minecraft:grass_block
+cmd fill 47 -61 0 47 -58 0 minecraft:oak_log
+cmd setblock 47 -57 0 antcolonies:eagle_eyrie[build=28]
+cmd setblock 47 -56 0 antcolonies:eagle_egg[state=single,low=true]
+lens 50
+wait 40
+cam side 0 0.4 -3.6
+cam three 2.6 1.8 -2.6
+cam front 3.6 0.4 0
+cmd summon antcolonies:martial_eagle 47.5 -56.25 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:nest_sit_down"'}
+aim film:nest_sit_down
+# (looked at before the game is frozen: an animal first drawn while frozen keeps its bind pose)
+cmd tp @s 50.0 -55.0 -2.5 facing 47.5 -56.0 0.5
+wait 20
+cmd tick freeze
+burst nest_sit_down 15 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 47.5 -250 0.5
+wait 20
+cmd kill @e[type=antcolonies:martial_eagle]
+wait 30
+cmd summon antcolonies:martial_eagle 47.5 -56.25 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:nest_incubate"'}
+aim film:nest_incubate
+# (looked at before the game is frozen: an animal first drawn while frozen keeps its bind pose)
+cmd tp @s 50.0 -55.0 -2.5 facing 47.5 -56.0 0.5
+wait 20
+cmd tick freeze
+burst nest_incubate 12 8
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 47.5 -250 0.5
+wait 20
+cmd kill @e[type=antcolonies:martial_eagle]
+wait 30
+cmd summon antcolonies:martial_eagle 47.5 -56.25 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:nest_egg_turn"'}
+aim film:nest_egg_turn
+# (looked at before the game is frozen: an animal first drawn while frozen keeps its bind pose)
+cmd tp @s 50.0 -55.0 -2.5 facing 47.5 -56.0 0.5
+wait 20
+cmd tick freeze
+burst nest_egg_turn 14 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 47.5 -250 0.5
+wait 20
+cmd kill @e[type=antcolonies:martial_eagle]
+wait 30
+cmd summon antcolonies:martial_eagle 47.5 -56.25 0.5 {NoAI:1b,Led:1b,PersistenceRequired:1b,NoGravity:1b,Rotation:[-90f,0f],CustomName:'"film:nest_stand_up"'}
+aim film:nest_stand_up
+# (looked at before the game is frozen: an animal first drawn while frozen keeps its bind pose)
+cmd tp @s 50.0 -55.0 -2.5 facing 47.5 -56.0 0.5
+wait 20
+cmd tick freeze
+burst nest_stand_up 14 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:martial_eagle] 47.5 -250 0.5
+wait 20
+cmd kill @e[type=antcolonies:martial_eagle]
+wait 30
+cam off
+aim off
+# --- with her own mind on: down onto her egg, and up off it when it pips
+scene eagle_sitting_live
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+# (cleared in slices: one fill takes 32,768 blocks at most, and a bigger one does nothing)
+cmd fill 0 -61 0 64 -55 64 minecraft:air
+cmd fill 0 -54 0 64 -48 64 minecraft:air
+cmd fill 0 -47 0 64 -41 64 minecraft:air
+lens 50
+cmd tp @s 36.0 -50.0 28.0 facing 32.5 -52.5 32.5
+wait 20
+record on 1 all
+cmd tick freeze
+stage eagle_sit 0 -63 0
+cmd tick unfreeze
+until doing=nest_sit_down,name=film-eagle 200 freeze
+aim film-eagle
+cam side 0 0.4 -3.6
+cam three 2.6 1.8 -2.6
+cam front 3.6 0.4 0
+burst sit_down_live 38 1
+cam off
+aim off
+cmd tick unfreeze
+wait 60
+cmd setblock 32 -52 32 antcolonies:eagle_egg[state=pipping,low=true]
+until doing=nest_stand_up,name=film-eagle 100 freeze
+aim film-eagle
+cam side 0 0.4 -3.6
+cam three 2.6 1.8 -2.6
+cam front 3.6 0.4 0
+burst stand_up_live 36 1
+cam off
+aim off
+cmd tick unfreeze
+record off

@@ -81,7 +81,8 @@ public final class TailDrag {
      */
     public static final double MAX_FOLD = 85.0;
     /** The rise a block along the steepest a piece lies (tan of {@link #MAX_STEEP}). */
-    private static final double SLANT = Math.tan(Math.toRadians(MAX_STEEP));
+    private static final double SLANT = Math.tan(Math.toRadians(MAX_STEEP)), STEEP_SIN = Math.sin(Math.toRadians(MAX_STEEP)),
+            STEEP_COS = Math.cos(Math.toRadians(MAX_STEEP));
     /** How quickly a joint eases to its height, the tail eases back to straight, and the drag takes over from the clip or hands back (seconds; my picks). */
     static final double EASE = 0.15, STRAIGHTEN = 3.0, WEIGH = 0.25;
     /** How fast ground past the tail's own reach stops holding a joint up (blocks lower a block further: my pick). */
@@ -103,9 +104,29 @@ public final class TailDrag {
     private final double[] x, y, z;
     /** Each joint's sideways bend from this frame's drag (degrees; a scratch row). */
     private final double[] bend;
+    /**
+     * Track mode: each piece's side to side turn from its clip this frame (degrees, as {@link #bend}), set before
+     * {@link #update}: laid in before the heights are worked out, so each part's height is worked out where it is drawn.
+     */
+    private final double[] sway;
     private double weight, home;
     private long last;
     private boolean placed;
+    /**
+     * Track mode (a snake's body, 2026-12-02, {@code docs/plans/rock-python-game.md}): the joints follow the base's own
+     * way over the ground, each on the track the base left, a piece's length behind the joint in front, instead of being
+     * pulled after the joint in front from where it was (a dragged tail cuts the corner of a turn and slides sideways;
+     * every part of a snake follows the same track). Nothing eases it back to straight: the body lies where it went.
+     */
+    private boolean track;
+    /** The base's past places along the ground, newest first, in a ring ({@link #TRACK_STEP} apart; blocks). */
+    private final double[] trackX = new double[TRACK_KEPT], trackZ = new double[TRACK_KEPT];
+    private int trackFirst, trackCount;
+    /** Lay the track straight behind the base at the next update (a clip that gathered the body ends it lying straight). */
+    private boolean relay;
+    /** A new track point every this far the base goes (blocks), and the most kept. */
+    static final double TRACK_STEP = 0.05;
+    private static final int TRACK_KEPT = 1024;
 
     /**
      * @param lengthPx each piece's length, base to tip (model pixels)
@@ -136,7 +157,46 @@ public final class TailDrag {
         y = new double[n + 1];
         z = new double[n + 1];
         bend = new double[n];
+        sway = new double[n];
     }
+
+    /** This drag in track mode: its joints follow the base's own track (a snake's body; see {@link #track}). */
+    public TailDrag followingTrack() {
+        track = true;
+        return this;
+    }
+
+    /**
+     * Track mode: piece {@code i}'s side to side turn from its clip this frame (degrees, the way {@link #bend} turns),
+     * set before {@link #update}. The body lies on its track with its clip's wave in it (the python's slither), its
+     * heights worked out where it is drawn: the wave turned on afterwards moved parts off the places their heights were
+     * worked out for, and climbing a block its body cut into the block's top corner, 2026-12-02.
+     */
+    public void sway(int i, double degrees) {
+        sway[i] = degrees;
+    }
+
+    /** Whether it is in track mode ({@link #followingTrack}). */
+    public boolean followsTrack() {
+        return track;
+    }
+
+    /** At the next update the track is laid straight behind the base (track mode: after a clip that gathered the body). */
+    public void layStraight() {
+        relay = true;
+    }
+
+    /**
+     * Track mode: while held, the track stays as it lies (the animal is not going anywhere: its clip only sways the base
+     * in place). The one rule, with going back taking track back off ({@code record}): only going on lays track. Swayed in
+     * place by an idle or a warning clip, the base laid a tangle of track where it lay, and the way it had come was
+     * forgotten past the body's length: the tail's end flipped about, 2026-12-02.
+     */
+    public void holdTrack(boolean held) {
+        trackHeld = held;
+    }
+
+    private boolean trackHeld;
 
     /** How many pieces. */
     public int pieces() {
@@ -176,7 +236,7 @@ public final class TailDrag {
         last = nanos;
         double moved = (bx - x[0]) * (bx - x[0]) + (by - y[0]) * (by - y[0]) + (bz - z[0]) * (bz - z[0]);
         boolean fresh = !placed || dt > 0.5 || moved > RESET * RESET;
-        double k = fresh ? 1.0 : ease(dt, EASE), straighten = fresh ? 1.0 : ease(dt, STRAIGHTEN);
+        double k = fresh ? 1.0 : ease(dt, EASE), straighten = track ? 0.0 : fresh ? 1.0 : ease(dt, STRAIGHTEN);
         double want = on ? 1.0 : 0.0;
         weight = fresh ? want : weight + (want - weight) * ease(dt, WEIGH);
         double h = Math.sqrt(hx * hx + hz * hz);
@@ -199,15 +259,34 @@ public final class TailDrag {
                 z[i] = bz + hz * along;
             }
         }
+        if (track) {
+            record(bx, bz, hx, hz, perBlock, fresh || relay);
+            relay = false;
+        }
         // the drag, along the ground: each joint pulled after the one in front of it from where it was, keeping its
         // piece's length along the ground, bent at most MAX_SIDE. Worked out on its own first, so that easing the bends
-        // straight below does not itself drag the joints behind (which only moved the curl down the tail).
+        // straight below does not itself drag the joints behind (which only moved the curl down the tail). In track mode
+        // each joint aims instead at the place on the base's track a piece's length from the joint in front.
         double fx = bx, fz = bz, ax = hx, az = hz;
+        double cursor = 0;          // track mode: how far along the track the joint in front was found (blocks)
         for (int i = 1; i <= n; i++) {
-            double rx = x[i] - x[i - 1], rz = z[i] - z[i - 1], r = Math.sqrt(rx * rx + rz * rz);
-            double dx = x[i] - fx, dz = z[i] - fz;
-            double side = dx * dx + dz * dz < 1.0E-18 ? 0.0
-                    : Mth.clamp(Math.toDegrees(Math.atan2(ax * dz - az * dx, ax * dx + az * dz)), -MAX_SIDE, MAX_SIDE);
+            double r, dx, dz;
+            if (track) {
+                r = lengthPx[i - 1] * perBlock;
+                cursor = onTrack(fx, fz, r, cursor);
+                dx = foundX - fx;
+                dz = foundZ - fz;
+            } else {
+                double rx = x[i] - x[i - 1], rz = z[i] - z[i - 1];
+                r = Math.sqrt(rx * rx + rz * rz);
+                dx = x[i] - fx;
+                dz = z[i] - fz;
+            }
+            // (in track mode no limit: the joint lies where the track puts it; a snake's piece is many vertebrae and bends
+            // far past a tail's joint, and held to MAX_SIDE at a tight bend a joint left the track and the next one's place
+            // flipped from one side of the bend to the other, a frame at a time: the python's tail flickered, 2026-12-02)
+            double bent = dx * dx + dz * dz < 1.0E-18 ? 0.0 : Math.toDegrees(Math.atan2(ax * dz - az * dx, ax * dx + az * dz));
+            double side = track ? bent : Mth.clamp(bent, -MAX_SIDE, MAX_SIDE);
             bend[i - 1] = side;
             double c = Math.cos(Math.toRadians(side)), s = Math.sin(Math.toRadians(side));
             double ux = ax * c - az * s, uz = ax * s + az * c;
@@ -236,7 +315,7 @@ public final class TailDrag {
             double len = lengthPx[i - 1] * perBlock;
             behind -= len;
             // its bend from the drag, eased a little back toward straight
-            double side = bend[i - 1] * (1.0 - straighten);
+            double side = bend[i - 1] * (1.0 - straighten) + (track ? sway[i - 1] : 0.0);
             double c = Math.cos(Math.toRadians(side)), s = Math.sin(Math.toRadians(side));
             double ux = ax * c - az * s, uz = ax * s + az * c;
             // its height: eased toward lying on what is under it as at rest, never into the ground
@@ -245,7 +324,7 @@ public final class TailDrag {
             double px = x[i - 1] + ux * reach, pz = z[i - 1] + uz * reach, spread = 0.5 * len;
             double here = ground.at(px, pz);
             double under = Math.max(here, Math.max(ground.at(px + ux * spread, pz + uz * spread), ground.at(px - ux * spread, pz - uz * spread)));
-            double floor = floor(ground, px, pz, ux, uz, lowestPx[i - 1] * perBlock, len, behind);
+            double floor = least(ground, px, pz, ux, uz, lowestPx[i - 1] * perBlock, len, behind, total - behind);
             // over water it floats along the surface (as the swimming tail lies), else it lies on the ground as at rest
             double wet = ground.afloat(px, pz);
             // (no higher than a little over the hips, as it lies swimming at the surface: an animal swimming under, hiding after a scare, keeps its
@@ -289,7 +368,8 @@ public final class TailDrag {
             forced = false;
             for (;;) {
                 double r = len * Math.cos(Math.toRadians(angle));
-                double need = floor(ground, x[i - 1] + ux * r, z[i - 1] + uz * r, ux, uz, lowestPx[i - 1] * perBlock, len, behind);
+                double need = least(ground, x[i - 1] + ux * r, z[i - 1] + uz * r, ux, uz, lowestPx[i - 1] * perBlock, len, behind,
+                        total - behind);
                 if (y[i - 1] + len * Math.sin(Math.toRadians(angle)) >= need - 1.0E-9) {
                     break;
                 }
@@ -313,6 +393,123 @@ public final class TailDrag {
         placed = true;
     }
 
+    /** Track mode: the base now, and the place {@link #onTrack} found (blocks). */
+    private double baseX, baseZ, foundX, foundZ;
+
+    /**
+     * Track mode: notes where the base is (a new track point once it has gone {@link #TRACK_STEP} from the newest), and
+     * forgets the track past the body's length and a block more. Laid afresh (first drawn, moved far at once, or asked),
+     * the track runs straight back from the base along {@code (hx, hz)}.
+     */
+    private void record(double bx, double bz, double hx, double hz, double perBlock, boolean afresh) {
+        baseX = bx;
+        baseZ = bz;
+        double total = 1.0;
+        for (double len : lengthPx) {
+            total += len * perBlock;
+        }
+        if (afresh || trackCount == 0) {
+            trackFirst = 0;
+            trackCount = Math.min(TRACK_KEPT, (int) Math.ceil(total / TRACK_STEP));
+            for (int j = 0; j < trackCount; j++) {
+                trackX[j] = bx + hx * TRACK_STEP * (j + 1);
+                trackZ[j] = bz + hz * TRACK_STEP * (j + 1);
+            }
+            return;
+        }
+        // only going on lays track: lying still (held) the track stays as it lies, and going back over it takes it back
+        // off, so it always ends at the base and is the way the base went (drawn at two moments a frame, the base stepped
+        // on and back: laid too, the steps back made 7.6 blocks of track zigzag over 5 of ground, the body ran off its end
+        // and the tail's end flicked about, 2026-12-02)
+        if (!trackHeld) {
+            while (trackCount >= 2) {
+                int newest = trackFirst, older = (trackFirst + 1) % TRACK_KEPT;
+                double wx = trackX[newest] - trackX[older], wz = trackZ[newest] - trackZ[older];
+                if (wx * (bx - trackX[newest]) + wz * (bz - trackZ[newest]) >= 0) {
+                    break;
+                }
+                trackFirst = older;
+                trackCount--;
+            }
+            double nx = trackX[trackFirst] - bx, nz = trackZ[trackFirst] - bz;
+            if (nx * nx + nz * nz >= TRACK_STEP * TRACK_STEP) {
+                trackFirst = (trackFirst + TRACK_KEPT - 1) % TRACK_KEPT;
+                trackX[trackFirst] = bx;
+                trackZ[trackFirst] = bz;
+                trackCount = Math.min(trackCount + 1, TRACK_KEPT);
+            }
+        }
+        // forget what lies past the body's length
+        double along = 0, px = bx, pz = bz;
+        for (int j = 0; j < trackCount; j++) {
+            int at = (trackFirst + j) % TRACK_KEPT;
+            along += Math.hypot(trackX[at] - px, trackZ[at] - pz);
+            px = trackX[at];
+            pz = trackZ[at];
+            if (along > total && j >= 1) {
+                trackCount = j + 1;
+                break;
+            }
+        }
+    }
+
+    /**
+     * Track mode: the first place on the track, from {@code cursor} blocks along it (from the base) on, that lies
+     * {@code r} from (fx, fz); past the track's end it runs on straight along its last piece. Sets {@link #foundX},
+     * {@link #foundZ}; says how far along the track that is.
+     */
+    private double onTrack(double fx, double fz, double r, double cursor) {
+        double ax = baseX, az = baseZ, s = 0, dirX = 0, dirZ = 0;
+        for (int j = 0; j < trackCount; j++) {
+            int at = (trackFirst + j) % TRACK_KEPT;
+            double bxp = trackX[at], bzp = trackZ[at];
+            double ex = bxp - ax, ez = bzp - az, len = Math.sqrt(ex * ex + ez * ez);
+            if (len < 1.0E-9) {
+                continue;
+            }
+            dirX = ex / len;
+            dirZ = ez / len;
+            if (s + len >= cursor) {
+                double t0 = Math.max(0.0, (cursor - s) / len);
+                double t = exit(ax, az, ex, ez, fx, fz, r, t0);
+                if (t <= 1.0) {
+                    foundX = ax + ex * t;
+                    foundZ = az + ez * t;
+                    return s + len * t;
+                }
+            }
+            s += len;
+            ax = bxp;
+            az = bzp;
+        }
+        if (dirX == 0 && dirZ == 0) {       // (no track at all: straight on from the base)
+            dirX = 0;
+            dirZ = 1;
+        }
+        double t0 = Math.max(0.0, cursor - s), t = exit(ax, az, dirX, dirZ, fx, fz, r, t0);
+        if (t == Double.MAX_VALUE) {        // (the joint in front off to the side of the run-on: a piece's length on along it)
+            t = t0 + r;
+        }
+        foundX = ax + dirX * t;
+        foundZ = az + dirZ * t;
+        return s + t;
+    }
+
+    /**
+     * Along a + t e from {@code t0} on: where it leaves the circle of radius r round f (the larger root); past 1 when it
+     * does not within the piece (a ray: the root however far).
+     */
+    private static double exit(double ax, double az, double ex, double ez, double fx, double fz, double r, double t0) {
+        double qx = ax - fx, qz = az - fz;
+        double a = ex * ex + ez * ez, b = 2 * (qx * ex + qz * ez), c = qx * qx + qz * qz - r * r;
+        double disc = b * b - 4 * a * c;
+        if (disc < 0) {
+            return Double.MAX_VALUE;
+        }
+        double t = (-b + Math.sqrt(disc)) / (2 * a);
+        return t >= t0 ? t : Double.MAX_VALUE;
+    }
+
     /**
      * The least height a joint at (x, z) lies at, its tail going on back along (ux, uz): its thickness over the ground
      * there, and over ground rising behind it (a block it came down off) high enough already that the tail behind can
@@ -321,7 +518,28 @@ public final class TailDrag {
      * ({@link #BEYOND}; pulled off a bank into the water, the tail's end stood propped up against the face for a top it
      * no longer reached, 2026-11-19).
      */
-    private static double floor(Ground ground, double x, double z, double ux, double uz, double lowest, double len, double behind) {
+    /**
+     * The least height a joint lies at ({@link #floor}); in track mode over ground ahead of it too (toward the base): a
+     * body lying along the ground hangs down from an edge in front of it, a block it is climbing, no steeper than its
+     * steepest, its belly over the edge (read only behind, a joint just short of the edge sank under its thickness and
+     * the python's thick body cut into the block's top corner, 2026-12-02). Only ground its body ahead lies on counts in
+     * full ({@code ahead}, blocks to the base), past it less and less, as behind: a block still in front of its head held
+     * its body up. A tail keeps hanging down the face.
+     */
+    private double least(Ground ground, double x, double z, double ux, double uz, double lowest, double len, double behind,
+            double ahead) {
+        double floor = floor(ground, x, z, ux, uz, lowest, len, behind, false);
+        return track ? Math.max(floor, floor(ground, x, z, -ux, -uz, lowest, len, ahead, true)) : floor;
+    }
+
+    /**
+     * {@link #floor}, along (ux, uz); {@code around}: a body bending round the top of a block that way, a body's thickness
+     * from its corner round it (a circle that far round the corner) and then down no steeper than its steepest (the line
+     * on from it: kept only that thick over the line through the corner, a joint just past the face lay low enough for
+     * its tipped belly to swing into the corner, 2026-12-02).
+     */
+    private static double floor(Ground ground, double x, double z, double ux, double uz, double lowest, double len, double behind,
+            boolean around) {
         double floor = ground.at(x, z) + lowest;
         // the ground changes only at block borders: read it just past each one the tail crosses within reach
         double most = 3.0 * len, dx = x, dz = z, d = 0;
@@ -338,8 +556,11 @@ public final class TailDrag {
             }
             dx = x + ux * (d + 1.0E-6);
             dz = z + uz * (d + 1.0E-6);
-            // (ground past what the tail behind reaches counts less and less, smoothly: cut off, the tip snapped)
-            floor = Math.max(floor, ground.at(dx, dz) + lowest - d * SLANT - Math.max(0.0, d - behind) * BEYOND);
+            // (ground past what the tail behind reaches counts less and less, smoothly: cut off, the tip snapped; round a
+            // corner, how far the corner's edge is straight out from it, not along a piece slanting across it)
+            double e = toX < toZ ? d * Math.abs(ux) : d * Math.abs(uz);
+            double over = !around ? lowest - d * SLANT : e < lowest * STEEP_SIN ? Math.sqrt(lowest * lowest - e * e) : lowest / STEEP_COS - e * SLANT;
+            floor = Math.max(floor, ground.at(dx, dz) + over - Math.max(0.0, d - behind) * BEYOND);
         }
     }
 

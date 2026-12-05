@@ -6,8 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.junit.jupiter.api.parallel.ResourceAccessMode;
-import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.Test;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -16,11 +14,12 @@ import net.minecraft.core.BlockPos;
 
 /**
  * The tree shape maker's checks (M7.5 step 2): nothing floats, one seed is one tree, a tree only adds wood as it grows
- * (real growth), an ancient tree keeps its trunk, and grown trees come out at the sizes picked with the user.
+ * (real growth), an ancient tree keeps its trunk, and grown trees come out at the sizes picked with the user. The baobab
+ * only since the acacias remake's step 8 (2026-12-01): today's acacia makers went (their checks, dead wood never jumping
+ * and the sizes picked, are in git at {@code 78be698c}); the new acacias' own are {@code tree/acacia}'s tests.
  */
-@ResourceLock(value = "TreeDraw", mode = ResourceAccessMode.READ_WRITE) // flips TreeDraw's trial switches: never beside a class that flips them (test speed step 1)
 class TreeShapeTest {
-    static final String[] KINDS = {"umbrella_thorn", "camel_thorn", "baobab"};
+    static final String[] KINDS = {"baobab"};
     private static final double[] AGES = {0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.44, 0.46, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.25};
 
     @Test
@@ -46,16 +45,12 @@ class TreeShapeTest {
     }
 
     /**
-     * Runs the check for every kind (but those the limb look on trial skips) and seeds 1 to {@code seeds}, side by side on
-     * all the computer's threads (test speed step 1, 2026-11-22). Growing a tree touches nothing shared but the two
-     * trial switches of {@link TreeDraw}, which are only set between these calls, never during one.
+     * Runs the check for every kind and seeds 1 to {@code seeds}, side by side on all the computer's threads (test speed
+     * step 1, 2026-11-22). Growing a tree touches nothing shared.
      */
     private static void eachKindAndSeed(int seeds, TreeCheck check) {
         java.util.List<Runnable> trees = new java.util.ArrayList<>();
         for (String name : KINDS) {
-            if (skipForLook(name)) {
-                continue;
-            }
             TreeKind kind = TreeKind.load(name);
             for (long seed = 1; seed <= seeds; seed++) {
                 long s = seed;
@@ -104,67 +99,6 @@ class TreeShapeTest {
         });
     }
 
-    /**
-     * Step 5, death: wood never jumps as a tree dies and goes through its dead stages: the snag's wood is where the
-     * living tree had wood, the mud-climbed snag's where the snag had it, and the shed tree's (above the pieces lying
-     * on the ground) where the mud-climbed one had it.
-     */
-    @Test
-    void deadWoodNeverJumps() {
-        TreeStage[] order = {TreeStage.LIVING, TreeStage.SNAG, TreeStage.MUD, TreeStage.SHED};
-        for (String name : new String[] {"umbrella_thorn", "camel_thorn"}) {
-            TreeKind kind = TreeKind.load(name);
-            for (long seed = 1; seed <= 6; seed++) {
-                for (double age : new double[] {0.5, 0.8, 1, 1.15, 1.25}) {
-                    TreeVoxels before = TreeShapes.build(kind, seed, age, order[0]);
-                    for (int i = 1; i < order.length; i++) {
-                        TreeVoxels now = TreeShapes.build(kind, seed, age, order[i]);
-                        int ground = order[i] == TreeStage.SHED ? 2 : 0;
-                        for (Long2ObjectMap.Entry<TreePart> e : now.entries()) {
-                            long k = e.getLongKey();
-                            if (!solid(e.getValue()) || BlockPos.getY(k) <= ground) {
-                                continue;
-                            }
-                            TreePart was = before.get(k);
-                            long s = seed;
-                            TreeStage st = order[i];
-                            assertTrue(was != null && solid(was), () -> name + " seed " + s + " age " + age + " " + st.id + ": "
-                                    + e.getValue().id + " at " + BlockPos.of(k).toShortString() + " where it had " + (was == null ? "air" : was.id));
-                        }
-                        before = now;
-                    }
-                }
-            }
-        }
-    }
-
-    private static boolean solid(TreePart p) {
-        return (p.isWood() || p == TreePart.MUD) && p != TreePart.FALLEN_BRANCH;
-    }
-
-    /** Every limb look on trial in the tree viewer (the user's pick, 2026-10-18), with today's growth and the new one, stands and grows by the same rules. */
-    @Test
-    void everyLimbLookStandsAndGrows() {
-        try {
-            for (boolean early : new boolean[] {false, true}) {
-                TreeDraw.earlyGrowth = early;
-                for (TreeDraw.LimbLook look : TreeDraw.LimbLook.values()) {
-                    TreeDraw.look = look;
-                    nothingFloats();
-                    aGrowingTreeOnlyAddsWood();
-                }
-            }
-        } finally {
-            TreeDraw.look = TreeDraw.LimbLook.A;
-            TreeDraw.earlyGrowth = false;
-        }
-    }
-
-    /** The limb looks on trial were for the old acacia shape: the umbrella thorn's own shape has no limb looks. */
-    private static boolean skipForLook(String name) {
-        return TreeDraw.look != TreeDraw.LimbLook.A && TreeKind.load(name).isUmbrella();
-    }
-
     /** An ancient tree is the grown one thicker: the grown trunk's bark is still wood (rotten inside, or an old baobab's door). */
     @Test
     void anAncientTreeKeepsItsTrunk() {
@@ -195,8 +129,6 @@ class TreeShapeTest {
     /** Grown trees: tall, wide and thick as picked with the user (DESIGN.md "Giant savanna trees"). */
     @Test
     void grownTreesHaveThePickedSizes() {
-        check("umbrella_thorn", 24, 30, 40, 52, 4, 5);
-        check("camel_thorn", 20, 30, 32, 46, 3, 5);
         check("baobab", 25, 33, 28, 42, 8, 14);
     }
 

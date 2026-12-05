@@ -1,0 +1,48 @@
+# The warthog burrow as the game draws it (2026-12-03, step 2 part A; the user approved the look in the preview,
+# references/warthog_burrow_preview.html): one dug whole by the command on deep grass (dirt from -63, grass at -57),
+# facing south, its top at 46 -56 -6 (the trench at z -6 to -2, the mouth at -1 under the turf lip, the chamber at x 46
+# to 48, z 3 to 5). First at noon from the side, three quarters, the front (looking into the mouth) and the top; then at dusk; then the mouth from the trench's top and from low in it; then cut open down the west side of the trench and tunnel (x 30 to 45 taken away) to see the
+# section as the preview's drawing does, and a sow lying in her place in the chamber's doorway for size.
+#   ./gradlew runFilm -PfilmScene=tools/film/warthog_burrow_look.film   pictures in run-film/screenshots/warthog_burrow_look/
+scene warthog_burrow_look
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 30 -56 -20 66 -40 14 minecraft:air
+cmd fill 30 -63 -20 66 -58 14 minecraft:dirt
+cmd fill 30 -57 -20 66 -57 14 minecraft:grass_block
+cmd fill 30 -56 -20 66 -56 14 minecraft:short_grass
+cmd antcolonies warthog burrow 46 -56 -6 south force
+cmd summon minecraft:item_display 46.5 -56 -3.5 {CustomName:'"film-burrow"'}
+lens 50
+wait 60
+aim film-burrow
+cam side -9.0 3.0 0
+cam three 7.0 6.0 -8.0
+cam front 0 2.5 -9.0
+cam top 0 14.0 0.5
+wait 20
+shot noon
+cmd time set 12800
+wait 20
+shot dusk
+cam off
+cmd time set noon
+cmd summon minecraft:item_display 46.5 -57.5 -1.0 {CustomName:'"film-mouth"'}
+wait 10
+aim film-mouth
+cam trench 0 2.6 -8.5
+wait 20
+shot mouth
+cam off
+cmd time set noon
+cmd fill 30 -63 -20 45 -50 14 minecraft:air
+cmd summon antcolonies:warthog 46.5 -60 4.15 {NoAI:1b,Led:1b,Life:{Sex:"female",Age:400000,OwnSize:1.0f},Rotation:[180f,0f],CustomName:'"film:idle"'}
+wait 40
+aim film-burrow
+cam cut -10.0 1.0 0.5
+cam cutthree -8.0 5.0 -6.0
+cam cutfar -14.0 1.5 2.0
+wait 20
+shot section
+cam off

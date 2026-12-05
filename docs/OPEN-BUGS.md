@@ -10,12 +10,12 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 15 |
-| In the game: C, small or rare | 60 |
+| In the game: B, it looks or plays wrong | 27 |
+| In the game: C, small or rare | 78 |
 | Waiting for your call | 26 |
-| Behind the scenes (code review) | 212 |
-| Tool faults | 9 |
-| *Test flakes, in `docs/TEST-FLAKES.md`* | *70* |
+| Behind the scenes (code review) | 218 |
+| Tool faults | 11 |
+| *Test flakes, in `docs/TEST-FLAKES.md`* | *86* |
 
 ## A: it breaks play (1)
 
@@ -23,7 +23,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (15)
+## B: it looks or plays wrong (27)
 
 A player will likely see it, and the game goes on.
 
@@ -37,13 +37,25 @@ A player will likely see it, and the game goes on.
 - **491** In a soak a full termite mound beside a Matabele nest whose raids worked lost half its workers in three days; whether the termites should hold up better is a balance call.
 - **497** A Matabele colony with one termite mound in reach can give up its only raid spot after two empty raids and starve; seen once in four colonies in the soak of the combined fixes.
 - **510** A scrub hare's feet slide a little on the ground while it hops or runs, and its hind feet dip into the ground for a moment as it sets off.
-- **512** Lion cubs at their den may never play their new wrestling and boxing moves together; their three tests fail.
+- **538** the eagles catch a hare about once in two to four days, so the chick-feeding is rarely seen.
+- **539** an eagle waiting to come into its nest can fly through its tree's trunk.
+- **572** A hippo walking round the corner of a block on land can get stuck on the corner.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
 - **R5-73** Colonies far from the player fill up and reach the cap of 200 however bare their land, while the colony the player watches is held by its real grass and wood; after a long absence the far colonies are the big ones.
+- **R13-5** A nest (with its egg) hangs in the air where a fallen or burnt tree's fork was, and the
+- **R13-6** Whenever she is not keeping the nest (no egg, chick or laying due) and every night, the
+- **R13-8** An eagle landing on the crown jumps several blocks down into its nest at touchdown (or
+- **R13-9** Hit the eagle (or the hare) during the 5 s catch: the eagle rises slowly off the hare on
+- **R13-10** Standing by an eagle's tree (or flying near it in creative), the eagle lands, takes off,
+- **R13-11** One stoop in three misses (the hare bolts, the strike hits the ground) for no reason the
+- **R13-12** An eagle breaking off a low stoop sinks a few blocks more and can pass into the ground,
+- **R13-13** An eagle whose tree has fallen (R13-5), and from day one an eagle laid at a fallen tree or *(half fixed)*
+- **R13-14** Watching a nest in spectator, the young eagle pops out of sight while still standing on
+- **R13-15** Away from termite mounds a rebuilt nest, or new land's half-built one, can stall for good
 
-## C: small or rare (60)
+## C: small or rare (78)
 
 Hard to notice, or it needs an unusual case.
 
@@ -70,9 +82,16 @@ Hard to notice, or it needs an unusual case.
 - **479** The Nile monitor's climb up and down a block shuffles its feet along the ground and lets them slide while it pushes itself up; seen in the new offline video, for the animation rework.
 - **492** A termite alarm test never starts because no forager walks out to its bush any more; likely the newer rule of how far termites forage, so the test needs its bush nearer.
 - **498** When a walking lioness lies down, one back toe can flick for a moment as the walk blends into the lying pose.
-- **500** In a sharp turn the lioness's planted paws creep a little (about a tenth of a pixel a tick), because her turn clips were made turning about a point 2.85 px behind the one the game turns her about.
 - **511** A scrub hare's nose can poke a little into a wall or the face of a step it runs up.
 - **513** An eagle killed while flying still loses its open wings in a blink as it falls (its takeoff and landing are fixed). *(half fixed)*
+- **522** An eagle landing on the open ground (no tree) skids a little as its feet touch down.
+- **523** Two otters meeting in shallow water often start their play with the old rearing instead of the new sparring move; the sparring comes in a later round.
+- **529** A lioness turning sharply round a post or trunk can brush it and her paws slide for a moment.
+- **548** Now and then a termite soldier stands still outside by day for a few minutes, unable to find its way home from open ground.
+- **552** A warthog getting up from lying sinks its hind legs into the ground for half a second.
+- **553** A running warthog's head dips into a block for a moment as it jumps up a step.
+- **556** After stepping down a block a buffalo's or lioness's tail tip goes into the block behind it for a moment.
+- **574** A warthog test sometimes finds a newborn piglet drawn a little too big; not yet known whether the game or the test is at fault.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.
@@ -107,6 +126,17 @@ Hard to notice, or it needs an unusual case.
 - **R7-33** A palm's crown might blink out at the edge of the screen (never seen).
 - **R9-18** When a hippo pool dries up, each hippo picks its own new spot instead of the pod going together. *(half fixed)*
 - **R9-23** A bull shark that spawned in a hole too small to swim in lies still. *(half fixed)*
+- **R13-16** Rarely, an eagle that has already eaten today stoops on a far hare, or one near a player.
+- **R13-17** Rarely at 18:30, an eagle lands on its perch, plays `stick_gather`, and a stick up to 64
+- **R13-18** In a pair most calls are for its mate coming back into sight; a real rival does not make
+- **R13-19** Watching a catch up close in spectator, the eagle never goes for that hare, or a stoop on
+- **R13-20** Save and reload while an eagle feeds, carries a hare home or has one lying on its nest: the
+- **R13-21** After the male tops up an old nest, the egg shells in it are drawn sunk under the cup's
+- **R13-28** Breaking a one-stick nest gives up to 8 sticks.
+- **R13-29** With a simulation distance under about 10 chunks, far eagles are drawn but frozen mid-air,
+- **R13-30** Now and then the male circles out past his nest tree for a minute with a hare, then lets
+- **R13-31** Flushed off the nest just after dropping a hare, he later flies back to the nest once for
+- **R13-32** Watched from more than about 128 blocks off, the male flies home with empty talons, or the
 
 ## Waiting for your call (26)
 
@@ -167,7 +197,7 @@ number and what you want.
 - **R11-22** (the new raid code) Numbers
   - *Your call:* Real ants in one raid. `most_real` is 75, while the project's aim is about 50 to 60 real mobs for a whole colony. Lower it to about 50 (the rest of a big raid goes along as numbers, as now), or keep 75 for the look of a long column? My pick: keep 75 unless you see lag in a big raid; it is your eye that decides.
 
-## Behind the scenes (212)
+## Behind the scenes (218)
 
 Code review findings no player sees: code that will cost us when building on it (speed not yet measured,
 rules in two places, gaps in the checks) and tidy-ups. *Open* means looked at and left for the reason
@@ -290,7 +320,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
 - **R12-85** The turn report's self-test never runs the recording reader
   - *Half fixed:* R12-81's new self-test runs a made-up `body.jsonl.gz` through the reader, the scene's line and `judge` with two pictures in one tick, a jump back, a picture at 1.0 and a heading across 180. Left: play 2.5 (the stride's play), ...
 
-### Tidy-ups (164)
+### Tidy-ups (170)
 
 **Round 1, the colony brain** (`docs/reviews/full/round-01-colony-brain.md`)
 
@@ -494,7 +524,18 @@ given; *half fixed* says what is left; no word means nobody has started it.
 - **R12-87** The hunt film's hold does not start where its comment says
 - **R12-88** The turn report's edge cases
 
-## Tool faults (9)
+**Round 13, the martial eagle** (`docs/reviews/full/round-13-eagle.md`)
+
+- **R13-22** A trip's claim is not saved, so after a reload her lining tuft can be built in as step 32
+- **R13-23** The two birds can claim the same step for up to a second
+- **R13-24** A few block reads can load land on the game's own thread
+- **R13-25** Where the eagle's cost sits
+  - *Open:* to measure. The stick scan is unchanged (`LOOK_COLUMNS` 2,048 a tick). New and small: while she stands on her nest with a chick she runs two entity searches every tick (`feedChick`: `nestFood`, `chickNow`, ...
+- **R13-26** Eagles are denser than their notes say
+  - *Open:* . The notes still say every 96 blocks (`worldgen/EagleHomes.java`'s class note). Since step 8 and the quiet savannas there are a little fewer eagles than counted here: only at big trees still standing (the 72 percent living and ...
+- **R13-27** When one of a pair dies, the other never takes a new mate
+
+## Tool faults (11)
 
 Faults in the test and film tools, not in the game.
 
@@ -507,10 +548,12 @@ Faults in the test and film tools, not in the game.
 - **487** The video maker's own check wrongly fails a good video of the busy lion hunt.
 - **499** A typo in a film's shot list crashes the game instead of saying which line is wrong.
 - **507** The animation strips sometimes draw red sliding lines under feet that are standing still; only the pictures are wrong.
+- **557** The film checker reports false jumps when a buffalo or lion steps up or down a block; the game draws it smoothly.
+- **560** A film tool fault: once, a film's pictures were taken while the game stood still; filmed again it was right.
 
 ## The code review so far
 
-534 findings: 278 left (above), 256 done (below). The plan: `docs/plans/code-review.md`.
+566 findings: 305 left (above), 261 done (below). The plan: `docs/plans/code-review.md`.
 
 | Round | System | Found | Left | Done |
 |---|---|---|---|---|
@@ -526,6 +569,7 @@ Faults in the test and film tools, not in the game.
 | 10 | the river's small life | 19 | 8 | 11 |
 | 11 | the new raid code | 22 | 6 | 16 |
 | 12 | the animation engine | 88 | 32 | 56 |
+| 13 | the martial eagle | 32 | 27 | 5 |
 
 **Done:** fixed, or found to be no bug after all (the grade is the review's own: A a player can meet it, B it would cost us, C a tidy-up; the number after it is its entry in `docs/BUGS.md`).
 
@@ -820,3 +864,11 @@ Faults in the test and film tools, not in the game.
 - **R12-74** (A) Every Motion Studio video holds its moments unevenly, a stutter the game does not have
 - **R12-81** (A) The turn report's speeds and turn rates are taken per picture, not per tick of time, so its start and stop numbers are wrong (BUGS 486)
 - **R12-82** (B) A strike's start or stop is counted as a gait's
+
+*Round 13, the martial eagle*
+
+- **R13-1** (A) No pair laid with new land knows its mate, so none ever lays an egg
+- **R13-2** (A) An eagle that loses its nest while carrying a stick keeps it for good and never hunts again
+- **R13-3** (A) The nest is given up for good when its way in is judged while part of that land is not loaded
+- **R13-4** (A) After `/time set`, every eagle that has eaten stops hunting for as many days as the world had run
+- **R13-7** (B) Both birds of a pair land on the same spot on the nest (BUGS 539)

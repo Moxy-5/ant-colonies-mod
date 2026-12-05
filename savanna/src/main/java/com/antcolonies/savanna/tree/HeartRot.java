@@ -32,7 +32,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * a termite-hollowed tree; it sheds limbs twice as often, and a thunderstorm may kill it outright.</li>
  * <li><b>The end:</b> its own dead stages (step 5): withering, the snag, the fall, the hollow log.</li>
  * </ol>
- * Baobabs are left out: they hollow with age on their own (already in their shapes). All numbers my picks.
+ * Baobabs are left out: they hollow with age on their own (already in their shapes). The new acacias rot as today's
+ * trees (the remake's step 7) but with no hollow drawn (their hollows are off, the user's call 2026-12-01): a core
+ * rotted as long ({@link Stage#HOLLOW}) weakens the tree and ends it as pulp the same, but its shape stays whole and
+ * it never snaps at the hollow. All numbers my picks.
  */
 public final class HeartRot {
     /** {@link Forest.Tree#rotFrom}: no heart rot. */
@@ -84,10 +87,17 @@ public final class HeartRot {
 
     /**
      * Whether a tree can get heart rot: an acacia past its young look, with a trunk thick enough to have heartwood (the
-     * little ones die of other things; baobabs hollow on their own). Until 2026-10-26 only fully grown ones (age 1).
+     * little ones die of other things; baobabs hollow on their own). The new acacias too since the remake's step 7, their
+     * rot with no hollow drawn. Until 2026-10-26 only fully grown ones (age 1).
      */
     public static boolean canRot(Forest.Tree t) {
-        return t.age >= TreeLife.YOUNG_END && !t.treeKind().isBaobab();
+        return t.age >= TreeLife.YOUNG_END && (t.treeKind().hollowsOut() || t.treeKind().isAcaciaV2());
+    }
+
+    /** The rot's stage as the command tells it: a new acacia's rotted core is no hollow. */
+    public static String stageName(Forest.Tree t, double day) {
+        Stage s = stage(t, day);
+        return s == Stage.HOLLOW && !t.treeKind().hollowsOut() ? "rotten core (no hollow drawn)" : s.name().toLowerCase(java.util.Locale.ROOT);
     }
 
     /** How far from the end of the young look (0) to ancient (1) a tree is. */
@@ -245,9 +255,12 @@ public final class HeartRot {
         }
     }
 
-    /** Whether a dead tree, now lying, came down snapped at its rotted hollow (its fallen shape is the snapped one). */
-    static boolean snapped(Forest.Tree t) {
-        return !t.treeKind().isBaobab() && hollow(t);
+    /**
+     * Whether a dead tree, now lying, came down snapped at its rotted hollow (its fallen shape is the snapped one); never a
+     * baobab or a new acacia (no hollow drawn).
+     */
+    public static boolean snapped(Forest.Tree t) {
+        return t.treeKind().hollowsOut() && hollow(t);
     }
 
     /**

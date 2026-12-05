@@ -8,8 +8,6 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import org.junit.jupiter.api.parallel.ResourceAccessMode;
-import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.Test;
 
 import com.google.gson.Gson;
@@ -21,11 +19,11 @@ import net.minecraft.core.BlockPos;
 /**
  * Writes the game's tree shapes to build/tree_shapes.json, for the tree viewer's "game shapes" mode
  * (python tools/model_viewer.py trees): a few seeds of every kind at the viewer's ages and stages. Each tree is its
- * blocks as 4 bytes (x, y, z, part), base64.
+ * blocks as 4 bytes (x, y, z, part), base64. The baobab only since the acacias remake's step 8 (today's acacias' shape
+ * makers went; the new acacias' viewer is Neon's page, {@code references/workshop/acacias/}).
  */
-@ResourceLock(value = "TreeDraw", mode = ResourceAccessMode.READ_WRITE) // flips TreeDraw's trial switches: never beside a class that flips them (test speed step 1)
 class TreeShapeExport {
-    static final String[][] KINDS = {{"umbrella", "umbrella_thorn"}, {"camel", "camel_thorn"}, {"baobab", "baobab"}};
+    static final String[][] KINDS = {{"baobab", "baobab"}};
     static final double[] AGES = {0.03, 0.15, 0.3, 0.45, 0.6, 0.8, 1, 1.25};
     static final double[] DEAD_AGES = {0.6, 1, 1.25};
     static final int SEEDS = 4;
@@ -43,26 +41,8 @@ class TreeShapeExport {
         out.put("seeds", SEEDS);
         Map<String, String> trees = new LinkedHashMap<>();
         Map<String, String> shapes = new LinkedHashMap<>();
-        String[] looks = new String[TreeDraw.LimbLook.values().length];
-        for (TreeDraw.LimbLook look : TreeDraw.LimbLook.values()) {
-            looks[look.ordinal()] = look.name();
-        }
-        out.put("limbLooks", looks);
-        try {
-            for (boolean early : new boolean[] {false, true}) {
-                TreeDraw.earlyGrowth = early;
-                for (TreeDraw.LimbLook look : TreeDraw.LimbLook.values()) {
-                    TreeDraw.look = look;
-                    // Look A (today's) keeps the old keys; the others end in "|look"; the new growth adds "|g2". Each
-                    // only where it differs from what the viewer falls back to (look A of the same growth, else today's).
-                    String suffix = (look == TreeDraw.LimbLook.A ? "" : "|" + look.name()) + (early ? "|g2" : "");
-                    addTrees(trees, shapes, suffix, early && look != TreeDraw.LimbLook.A ? "|g2" : "");
-                }
-            }
-        } finally {
-            TreeDraw.look = TreeDraw.LimbLook.A;
-            TreeDraw.earlyGrowth = false;
-        }
+        out.put("limbLooks", new String[] {"A"}); // (the limb looks on trial went with today's acacias)
+        addTrees(trees, shapes);
         out.put("shapes", shapes);
         out.put("trees", trees);
         Gson gson = new GsonBuilder().create();
@@ -77,33 +57,22 @@ class TreeShapeExport {
         System.out.println("wrote " + file.toAbsolutePath() + " (" + Files.size(file) / 1024 + " KB, " + trees.size() + " trees)");
     }
 
-    private static void addTrees(Map<String, String> trees, Map<String, String> shapes, String suffix, String fallback) {
+    private static void addTrees(Map<String, String> trees, Map<String, String> shapes) {
         for (String[] k : KINDS) {
             TreeKind kind = TreeKind.load(k[1]);
-            if (kind.isUmbrella() && !suffix.isEmpty()) {
-                continue; // its own shape has no limb looks or growths to pick
-            }
             for (int seed = 1; seed <= SEEDS; seed++) {
                 shapes.put(k[0] + "|" + seed, kind.shapeFor(seed).name());
                 for (TreeStage stage : TreeShapes.stages(kind)) {
                     double[] ages = stage == TreeStage.LIVING ? AGES : DEAD_AGES;
                     for (double age : ages) {
                         String key = k[0] + "|" + seed + "|" + num(age) + "|";
-                        put(trees, key + stage.id, suffix, fallback, encode(TreeShapes.build(kind, seed, age, stage)));
+                        trees.put(key + stage.id, encode(TreeShapes.build(kind, seed, age, stage)));
                         if (kind.isBaobab() && stage == TreeStage.LIVING) {
-                            put(trees, key + "living-dry", suffix, fallback, encode(TreeShapes.build(kind, seed, age, stage, true)));
+                            trees.put(key + "living-dry", encode(TreeShapes.build(kind, seed, age, stage, true)));
                         }
                     }
                 }
             }
-        }
-    }
-
-    /** Keeps a tree only where it differs from the one the viewer falls back to (key + fallback, else key). */
-    private static void put(Map<String, String> trees, String key, String suffix, String fallback, String tree) {
-        String back = trees.getOrDefault(key + fallback, trees.get(key));
-        if (suffix.isEmpty() || !tree.equals(back)) {
-            trees.put(key + suffix, tree);
         }
     }
 

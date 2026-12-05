@@ -1,0 +1,35 @@
+# Neon's V2 acacias in the game against Neon's viewer (references/workshop/acacias/acacia_9_stages_viewer.html), from the
+# viewer's own cameras (2026-12-01, the remake's step 4): its "hero" camera (yaw 0.62, pitch 0.20, 45 blocks off, aimed at
+# half the tree's height) and its "ant" camera (yaw 0.48, pitch -0.24, 16 off, at 0.48 of the height), its 44 degree lens;
+# the umbrella thorn A and the camel thorn B, seed 1, grown (the viewer's seed 1; Camel Thorn, Form B, 5. Grown).
+#   ./gradlew runFilm -PfilmScene=tools/film/acacia_v2_vs_page.film   pictures in run-film/screenshots/acacia_v2_vs_page/
+scene acacia_v2_vs_page
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+lens 44
+cmd execute positioned 0 -60 0 run antcolonies trees acacia umbrella A grown 1
+cmd summon minecraft:item_display 0 -51.48 0 {CustomName:'"film-umb-hero"'}
+cmd summon minecraft:item_display 0.5 -51.82 0.5 {CustomName:'"film-umb-ant"'}
+wait 60
+aim film-umb-hero
+cam hero 25.63 8.94 35.89
+wait 40
+shot umbrella_A1
+cam off
+aim film-umb-ant
+cam ant 7.18 -3.80 13.79
+wait 30
+shot umbrella_A1
+cam off
+cmd kill @e[type=item_display]
+cmd execute positioned 0 -60 0 run antcolonies trees acacia camel B grown 1
+cmd summon minecraft:item_display 0 -50.18 0 {CustomName:'"film-cam-hero"'}
+wait 60
+aim film-cam-hero
+cam hero 25.63 8.94 35.89
+wait 40
+shot camel_B1
+cam off
+cmd kill @e[type=item_display]
+aim off

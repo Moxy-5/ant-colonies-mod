@@ -2230,6 +2230,14 @@ public class MatabeleRaidTests {
             west.add(new BlockPos(x, SURFACE - 2, Math.max(1, 8 - (52 - x) / 2)));
         }
         List<TermiteWorkerEntity> lone = MatabeleScenes.feedingUnderALog(helper, 34, 0, 1);
+        // (the scene's logs as dead wood, termite food: an oak log is none, so the colony's record of a tunnel to it was
+        // spent at once; till the acacias remake's step 8 a bit of an old tree's dead wood near by hid that)
+        for (int[] log : new int[][] {{58, 20}, {58, 22}, {34, 0}}) {
+            for (int i : new int[] {0, 3}) {
+                helper.setBlock(new BlockPos(log[0] + i, SURFACE, log[1]), com.antcolonies.savanna.registry.TreeBlocks.BLEACHED_LOG.get().defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X));
+            }
+        }
         List<BlockPos> westGallery = List.of(new BlockPos(35, SURFACE - 1, 0), new BlockPos(36, SURFACE - 1, 0));
         com.antcolonies.colony.FoodWays ways = termites.nest().foodWays();
         for (List<BlockPos> tunnel : List.of(east, west)) {
@@ -2295,7 +2303,16 @@ public class MatabeleRaidTests {
                     BlockPos eastFood = helper.absolutePos(new BlockPos(59, SURFACE, 20));
                     List<BlockPos> before = com.antcolonies.savanna.colony.FeedingSpots.waysOut(level, termites).stream()
                             .map(com.antcolonies.savanna.colony.FeedingSpots.WayOut::food).toList();
-                    helper.assertTrue(before.contains(eastFood), "before any attack the east tunnel is not among the termites' ways out: " + before);
+                    if (!before.contains(eastFood)) {
+                        // why not: its record dropped, its food spent, or the colony keeping off it
+                        StringBuilder why = new StringBuilder();
+                        for (com.antcolonies.colony.FoodWays.NewTunnel tunnel : termites.nest().foodWays().getNewTunnels()) {
+                            why.append(" (food ").append(tunnel.food().toShortString()).append(", hole ").append(tunnel.tunnel().hole().toShortString())
+                                    .append(termites.nest().foodWays().isSpent(tunnel.tunnel().hole()) ? ", spent" : "")
+                                    .append(termites.keepsOff(level, tunnel.food()) ? ", kept off" : "").append(')');
+                        }
+                        helper.fail("before any attack the east tunnel is not among the termites' ways out: " + before + "; its tunnels:" + why);
+                    }
                     termites.danger().hurt(level, eastFood, "matabele", true);
                     termites.danger().hurt(level, eastFood, "matabele", true);
                     helper.assertTrue(termites.keepsOff(level, eastFood), "the termites do not keep off the feeding place they were attacked at");

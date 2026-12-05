@@ -11,8 +11,12 @@ At runtime `MudCoatLayer` draws the active mask via `RenderType.entityTranslucen
 tinted dynamically by regional soil colour (olive, Kenya red, golden, pale) and
 wetness/dryness — zero hand-painting per animal and zero custom GLSL shaders.
 
+Step masks (the warthog's, 2026-12-03): `--steps` writes `<animal>_mud_1.png` to `_mud_7.png`, one crisp mask per mud
+step (see "Step masks" below), which `MudCoatLayer` draws in place of the two others when a model has them.
+
 Usage:
   python tools/mud_masks.py hippo crocodile bullfrog otter
+  python tools/mud_masks.py --steps --game warthog warthog_sow warthog_piglet
   python tools/mud_masks.py --all --game   # export directly into mod textures/entity/
 """
 from __future__ import annotations
@@ -186,8 +190,14 @@ def _face_corners_local(ox: float, oy: float, oz: float, sx: float, sy: float, s
     return (x1, y1, z0), (-sx, 0, 0), (0, -sy, 0), (0, 0, -1)
 
 
-def generate_masks(model_name: str, out_dir: Path | None = None, game: bool = False) -> tuple[Path, Path]:
-    """Generate `<model>_mud_low.png` and `<model>_mud_full.png` and return their paths."""
+def _surface(model_name: str) -> dict:
+    """
+    The model's painted surface in its rest pose, shared by every mask maker: each texel a cube face shows (not a clean
+    bone's, not see-through in the texture), in the order the faces are walked, as
+    (px, py, wx, wy, wz, ny, bone, eye_fade, eye_near): its place in model space, its face's up-ness (+1 top, -1
+    underside), its bone, the wading masks' fade near an eye and how far the nearest eye is (model pixels). A texel two
+    faces share comes once for each.
+    """
     base = mod_paths.model_assets(model_name)
     geo_path = base / f"geo/entity/{model_name}.geo.json"
     tex_path = base / f"textures/entity/{model_name}.png"
@@ -259,21 +269,15 @@ def generate_masks(model_name: str, out_dir: Path | None = None, game: bool = Fa
                             y_max = wy
 
     height = max(y_max - y_min, 1.0)
-    # Spatial noise scale normalized to body height so big hippos and tiny frogs get crisp clots.
-    noise_scale = 3.2 / max(height * 0.25, 1.0)
     seed = sum(ord(ch) * (i + 1) for i, ch in enumerate(model_name))
 
-    low_img = Image.new("RGBA", (iw, ih), (0, 0, 0, 0))
-    full_img = Image.new("RGBA", (iw, ih), (0, 0, 0, 0))
-    low_px = low_img.load()
-    full_px = full_img.load()
+    texels = []
 
     # Pass 2: rasterize each cube face into UV space using seamless 3D world coords.
     for b in bones:
         bname = b["name"]
         if _is_clean_bone(bname):
             continue
-        is_head = any(k in bname.lower() for k in ("head", "snout", "jaw", "ear"))
         R, t = transforms[bname]
         for c in b.get("cubes", []):
             ox, oy, oz = c["origin"]
@@ -322,6 +326,9 @@ def generate_masks(model_name: str, out_dir: Path | None = None, game: bool = Fa
 
                         # Natural blink-wiped clean halo around expressive moving eyes/pupils
                         eye_fade = 1.0
+                        eye_near = 1e9
+                        for ex, ey, ez, erad in eye_centers:
+                            eye_near = min(eye_near, math.sqrt((wx - ex) ** 2 + (wy - ey) ** 2 + (wz - ez) ** 2))
                         if eye_centers:
                             for ex, ey, ez, erad in eye_centers:
                                 d_eye = math.sqrt((wx - ex) ** 2 + (wy - ey) ** 2 + (wz - ez) ** 2)
@@ -332,57 +339,77 @@ def generate_masks(model_name: str, out_dir: Path | None = None, game: bool = Fa
                                     f = (d_eye - erad * 1.15) / erad
                                     if f < eye_fade:
                                         eye_fade = f
-                            if eye_fade <= 0.02:
-                                continue
 
-                        y_norm = (wy - y_min) / height  # 0 at feet, 1 at back/crown
-                        n_macro = _fbm3(wx * noise_scale, wy * noise_scale * 1.15, wz * noise_scale, seed)
-                        n_splat = _noise3(wx * noise_scale * 3.1, wy * noise_scale * 2.7, wz * noise_scale * 3.1, seed + 101)
-                        n_grain = _noise3(wx * noise_scale * 6.5, wy * noise_scale * 6.5, wz * noise_scale * 6.5, seed + 211)
-                        # Crackle ridge for authentic mud clots & drying lines
-                        ridge = abs(n_splat - 0.5) * 2.0  # 0 near crack lines, 1 inside plates
-                        lum = int(max(165, min(255, 195 + (n_grain - 0.5) * 44 + (ridge - 0.45) * 32)))
+                        texels.append((px, py, wx, wy, wz, ny, bname, eye_fade, eye_near))
 
-                        # --- LOW MASK: wading mud on feet, legs, lower belly & splash droplets ---
-                        under_bonus = max(0.0, -ny) * 0.16
-                        low_cutoff = 0.27 + under_bonus + (n_macro - 0.48) * 0.34
-                        if is_head:
-                            low_cutoff -= 0.16  # heads stay cleaner during shallow wading
-                        low_margin = low_cutoff - y_norm
-                        if low_margin > 0.0:
-                            a_low = min(1.0, low_margin / 0.10) * (0.80 + 0.20 * n_grain)
-                        elif low_margin > -0.14 and n_splat > 0.72:
-                            # Organic mud splashes flicked slightly higher on legs/belly
-                            a_low = ((n_splat - 0.72) / 0.28) * 0.78
-                        else:
-                            a_low = 0.0
+    return {"base": base, "size": (iw, ih), "texels": texels, "y_min": y_min, "height": height, "seed": seed,
+            "reserved": reserved_uv}
 
-                        a_low *= eye_fade
-                        if a_low > 0.06:
-                            alpha_i = int(max(0, min(255, round(a_low * 245))))
-                            if alpha_i > low_px[px, py][3]:
-                                low_px[px, py] = (lum, lum, lum, alpha_i)
 
-                        # --- FULL MASK: heavy wallow coat with organic bare-skin patches ---
-                        # Undersides & flanks get thick caked mud; top of back/head shows mottled patches
-                        top_penalty = max(0.0, ny) * 0.15
-                        head_penalty = 0.17 if is_head else 0.0
-                        full_score = 0.88 - y_norm * 0.22 - top_penalty - head_penalty + (n_macro - 0.5) * 0.68
-                        # Crisp organic edge transition
-                        if full_score > 0.42:
-                            a_full = min(1.0, (full_score - 0.42) / 0.14)
-                            # Keep slight natural texture variation across thick mud
-                            a_full *= (0.86 + 0.14 * ridge)
-                        elif full_score > 0.30 and n_splat > 0.68:
-                            a_full = ((n_splat - 0.68) / 0.32) * 0.75
-                        else:
-                            a_full = 0.0
+def generate_masks(model_name: str, out_dir: Path | None = None, game: bool = False) -> tuple[Path, Path]:
+    """Generate `<model>_mud_low.png` and `<model>_mud_full.png` and return their paths."""
+    s = _surface(model_name)
+    base, (iw, ih), y_min, height, seed = s["base"], s["size"], s["y_min"], s["height"], s["seed"]
+    # Spatial noise scale normalized to body height so big hippos and tiny frogs get crisp clots.
+    noise_scale = 3.2 / max(height * 0.25, 1.0)
 
-                        a_full *= eye_fade
-                        if a_full > 0.06:
-                            alpha_i = int(max(0, min(255, round(a_full * 248))))
-                            if alpha_i > full_px[px, py][3]:
-                                full_px[px, py] = (lum, lum, lum, alpha_i)
+    low_img = Image.new("RGBA", (iw, ih), (0, 0, 0, 0))
+    full_img = Image.new("RGBA", (iw, ih), (0, 0, 0, 0))
+    low_px = low_img.load()
+    full_px = full_img.load()
+
+    for px, py, wx, wy, wz, ny, bname, eye_fade, _ in s["texels"]:
+        if eye_fade <= 0.02:
+            continue
+        is_head = any(k in bname.lower() for k in ("head", "snout", "jaw", "ear"))
+        y_norm = (wy - y_min) / height  # 0 at feet, 1 at back/crown
+        n_macro = _fbm3(wx * noise_scale, wy * noise_scale * 1.15, wz * noise_scale, seed)
+        n_splat = _noise3(wx * noise_scale * 3.1, wy * noise_scale * 2.7, wz * noise_scale * 3.1, seed + 101)
+        n_grain = _noise3(wx * noise_scale * 6.5, wy * noise_scale * 6.5, wz * noise_scale * 6.5, seed + 211)
+        # Crackle ridge for authentic mud clots & drying lines
+        ridge = abs(n_splat - 0.5) * 2.0  # 0 near crack lines, 1 inside plates
+        lum = int(max(165, min(255, 195 + (n_grain - 0.5) * 44 + (ridge - 0.45) * 32)))
+
+        # --- LOW MASK: wading mud on feet, legs, lower belly & splash droplets ---
+        under_bonus = max(0.0, -ny) * 0.16
+        low_cutoff = 0.27 + under_bonus + (n_macro - 0.48) * 0.34
+        if is_head:
+            low_cutoff -= 0.16  # heads stay cleaner during shallow wading
+        low_margin = low_cutoff - y_norm
+        if low_margin > 0.0:
+            a_low = min(1.0, low_margin / 0.10) * (0.80 + 0.20 * n_grain)
+        elif low_margin > -0.14 and n_splat > 0.72:
+            # Organic mud splashes flicked slightly higher on legs/belly
+            a_low = ((n_splat - 0.72) / 0.28) * 0.78
+        else:
+            a_low = 0.0
+
+        a_low *= eye_fade
+        if a_low > 0.06:
+            alpha_i = int(max(0, min(255, round(a_low * 245))))
+            if alpha_i > low_px[px, py][3]:
+                low_px[px, py] = (lum, lum, lum, alpha_i)
+
+        # --- FULL MASK: heavy wallow coat with organic bare-skin patches ---
+        # Undersides & flanks get thick caked mud; top of back/head shows mottled patches
+        top_penalty = max(0.0, ny) * 0.15
+        head_penalty = 0.17 if is_head else 0.0
+        full_score = 0.88 - y_norm * 0.22 - top_penalty - head_penalty + (n_macro - 0.5) * 0.68
+        # Crisp organic edge transition
+        if full_score > 0.42:
+            a_full = min(1.0, (full_score - 0.42) / 0.14)
+            # Keep slight natural texture variation across thick mud
+            a_full *= (0.86 + 0.14 * ridge)
+        elif full_score > 0.30 and n_splat > 0.68:
+            a_full = ((n_splat - 0.68) / 0.32) * 0.75
+        else:
+            a_full = 0.0
+
+        a_full *= eye_fade
+        if a_full > 0.06:
+            alpha_i = int(max(0, min(255, round(a_full * 248))))
+            if alpha_i > full_px[px, py][3]:
+                full_px[px, py] = (lum, lum, lum, alpha_i)
 
     target_dir = (base / "textures/entity") if game else (out_dir or (mod_paths.PROJECT / "references/mud_preview"))
     target_dir.mkdir(parents=True, exist_ok=True)
@@ -393,11 +420,148 @@ def generate_masks(model_name: str, out_dir: Path | None = None, game: bool = Fa
     return low_path, full_path
 
 
+# --- Step masks (the warthog's wallow coat, 2026-12-03) -------------------------------------------------------------
+# One crisp mask per mud step (`<model>_mud_1.png` ... `_mud_7.png`), drawn whole by `MudCoatLayer` in place of the
+# low and full masks: mud comes on patch by patch where a wallowing animal gets it first (hooves and legs, the belly,
+# the snout and chin it pushes into the mud, the flanks it rolls on, last the back and mane in clumps, skin still
+# showing between them) and flakes off the same way back. Each texel has one rank, 0 (first on, last off) to 1; a step
+# shows every texel ranked under its top. The grey holds the mud's relief: cracked plates of crust, darker cracks,
+# wet glints on top. My picks, judged in the game's own pictures (`tools/film/warthog_mud.film`).
+
+#: The rank each step shows up to, steps 1 to 7.
+STEP_TOPS = (0.10, 0.22, 0.35, 0.48, 0.62, 0.77, 0.93)
+#: Texels this far over a step's top show as a thin smear (this see-through), so a patch's edge is not a hard cut.
+SMEAR, SMEAR_ALPHA = 0.025, 120
+#: No mud within this share of the model's height of an eye (it blinks it away): about a pixel on a piglet, two on a
+#: boar (an eye's own size would leave a piglet's small head clean).
+EYE_CLEAN = 0.11
+#: The crust's plates (model pixels across) and how thin a crack between two plates is.
+PLATE, CRACK = 1.3, 0.2
+
+
+def _part(bone: str) -> str:
+    low = bone.lower()
+    for key, part in (("leg", "leg"), ("hoof", "leg"), ("foot", "leg"), ("mane", "mane"), ("tail", "tail"),
+                      ("ear", "ear"), ("head", "head"), ("jaw", "head"), ("snout", "head"), ("brow", "head")):
+        if key in low:
+            return part
+    return "body"
+
+
+def _plates(x: float, y: float, z: float, seed: int) -> tuple[float, float]:
+    """The crust's plate at a point: (its own shade 0 to 1, how near a crack it lies in model pixels)."""
+    gx, gy, gz = x / PLATE, y / PLATE, z / PLATE
+    ix, iy, iz = math.floor(gx), math.floor(gy), math.floor(gz)
+    d1 = d2 = 1e9
+    shade = 0.5
+    for ox in (-1, 0, 1):
+        for oy in (-1, 0, 1):
+            for oz in (-1, 0, 1):
+                cx, cy, cz = ix + ox, iy + oy, iz + oz
+                fx = cx + _hash3(cx, cy, cz, seed)
+                fy = cy + _hash3(cx, cy, cz, seed + 1)
+                fz = cz + _hash3(cx, cy, cz, seed + 2)
+                d = math.sqrt((gx - fx) ** 2 + (gy - fy) ** 2 + (gz - fz) ** 2)
+                if d < d1:
+                    d1, d2 = d, d1
+                    shade = _hash3(cx, cy, cz, seed + 3)
+                elif d < d2:
+                    d2 = d
+    return shade, (d2 - d1) * PLATE
+
+
+def _step_ranks(model_name: str):
+    """The step masks' rank and grey of each texel the mud can reach: ({(px, py): rank}, {(px, py): grey}, surface)."""
+    s = _surface(model_name)
+    base, (iw, ih), y_min, height, seed = s["base"], s["size"], s["y_min"], s["height"], s["seed"]
+    texels = s["texels"]
+
+    def span(part, axis):
+        vals = [t[2 + axis] for t in texels if _part(t[6]) == part]
+        return (min(vals), max(vals)) if vals else (0.0, 1.0)
+
+    leg_lo, leg_hi = y_min, span("leg", 1)[1]
+    body_lo, body_hi = span("body", 1)
+    head_ylo, head_yhi = span("head", 1)
+    head_zlo, head_zhi = span("head", 2)
+    mane_lo, mane_hi = span("mane", 1)
+    tail_zlo, tail_zhi = span("tail", 2)
+
+    def frac(v, lo, hi):
+        return max(0.0, min(1.0, (v - lo) / (hi - lo))) if hi > lo else 0.5
+
+    rank: dict[tuple[int, int], float] = {}
+    shade: dict[tuple[int, int], int] = {}
+    for px, py, wx, wy, wz, ny, bone, _, eye_near in texels:
+        if eye_near < EYE_CLEAN * height:
+            continue
+        part = _part(bone)
+        if part == "leg":
+            r = 0.02 + 0.40 * frac(wy, leg_lo, leg_hi) ** 1.3
+        elif part == "body":
+            f = frac(wy, body_lo, body_hi)
+            r = 0.18 + 0.08 * f if ny < -0.5 else 0.28 + 0.56 * f + (0.06 if ny > 0.5 else 0.0)
+        elif part == "head":
+            # the snout and chin it pushes into the mud first, the forehead last
+            r = 0.30 + 0.32 * frac(wy, head_ylo, head_yhi) + 0.22 * frac(wz, head_zlo, head_zhi)
+            if ny < -0.5:
+                r -= 0.08
+        elif part == "ear":
+            r = 0.86
+        elif part == "mane":
+            r = 0.62 + 0.22 * frac(wy, mane_lo, mane_hi)
+        else:  # the tail: its tuft swished through the mud first
+            r = 0.74 - 0.22 * frac(wz, tail_zlo, tail_zhi)
+        r += (_fbm3(wx / 3.4, wy / 3.0, wz / 3.4, seed + 301) - 0.5) * 0.9      # blotches
+        r += (_noise3(wx / 0.55, wy / 0.55, wz / 0.55, seed + 307) - 0.5) * 0.12  # a ragged edge
+        if abs(ny) < 0.5 and part in ("body", "leg", "head"):
+            run = _noise3(wx / 1.1, wy / 7.0, wz / 1.1, seed + 311)             # runs down the sides
+            if run > 0.58:
+                r -= (run - 0.58) / 0.42 * 0.18
+        key = (px, py)
+        if key in rank and rank[key] <= r:
+            continue
+        rank[key] = r
+        if part == "mane":
+            lum = 196 + (_noise3(wx / 0.8, wy / 0.8, wz / 0.8, seed + 313) - 0.5) * 50
+        else:
+            plate, crack = _plates(wx, wy, wz, seed + 317)
+            lum = 156 if crack < CRACK else 214 + (plate - 0.5) * 34
+            if crack >= CRACK and ny > -0.1 and _hash3(px, py, 0, seed + 401) > 0.9:
+                lum = 255                                                       # a glint
+        if ny < -0.5:
+            lum *= 0.9
+        shade[key] = int(max(0, min(255, round(lum))))
+    return rank, shade, s
+
+
+def generate_steps(model_name: str, out_dir: Path | None = None, game: bool = False) -> list[Path]:
+    """Generate `<model>_mud_1.png` to `<model>_mud_7.png` (see the step masks' note above) and return their paths."""
+    rank, shade, s = _step_ranks(model_name)
+    base, (iw, ih) = s["base"], s["size"]
+    target_dir = (base / "textures/entity") if game else (out_dir or (mod_paths.PROJECT / "references/mud_preview"))
+    target_dir.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for step, top in enumerate(STEP_TOPS, start=1):
+        img = Image.new("RGBA", (iw, ih), (0, 0, 0, 0))
+        pix = img.load()
+        for key, r in rank.items():
+            if r <= top:
+                pix[key] = (shade[key],) * 3 + (255,)
+            elif r <= top + SMEAR:
+                pix[key] = (shade[key],) * 3 + (SMEAR_ALPHA,)
+        path = target_dir / f"{model_name}_mud_{step}.png"
+        img.save(path)
+        paths.append(path)
+    return paths
+
+
 def main():
     ap = argparse.ArgumentParser(description="Auto-generate 3D-projected mud coat masks for animal models.")
     ap.add_argument("models", nargs="*", help="Model names (e.g. hippo crocodile bullfrog otter)")
     ap.add_argument("--all", action="store_true", help="Generate masks for all savanna animal models")
     ap.add_argument("--game", action="store_true", help="Write directly into mod textures/entity/ instead of references/mud_preview/")
+    ap.add_argument("--steps", action="store_true", help="The step masks (<model>_mud_1 to _7) in place of the low and full ones")
     args = ap.parse_args()
     names = args.models
     if args.all and not names:
@@ -408,6 +572,10 @@ def main():
     if not names:
         names = ["hippo", "crocodile", "bullfrog", "otter"]
     for name in names:
+        if args.steps:
+            for p in generate_steps(name, game=args.game):
+                print(f"generated {p.relative_to(mod_paths.PROJECT)}")
+            continue
         low_p, full_p = generate_masks(name, game=args.game)
         print(f"generated {low_p.relative_to(mod_paths.PROJECT)} & {full_p.relative_to(mod_paths.PROJECT)}")
 

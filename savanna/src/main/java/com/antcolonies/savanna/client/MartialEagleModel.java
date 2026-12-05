@@ -19,8 +19,17 @@ public class MartialEagleModel extends DefaultedEntityGeoModel<MartialEagleEntit
     /** Looking about only within this many blocks of the camera, how far forward of its middle its eyes are (model px), and its head's turn at most (degrees). */
     private static final double NEAR = 48.0, EYES_AHEAD = 6.0, HEAD_TURN = 75.0;
 
+    /** The pale young eagle's coat (Neon's, 2026-11-30 evening) on the same model, so every clip fits it. */
+    private static final ResourceLocation YOUNG_COAT =
+            ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/martial_eagle_juvenile.png");
+
     public MartialEagleModel() {
         super(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "martial_eagle"));
+    }
+
+    @Override
+    public ResourceLocation getTextureResource(MartialEagleEntity eagle) {
+        return eagle.young() ? YOUNG_COAT : super.getTextureResource(eagle);
     }
 
     @Override

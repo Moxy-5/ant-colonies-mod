@@ -1,5 +1,6 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.SteadyController;
 import java.util.EnumSet;
 import java.util.Optional;
@@ -41,7 +42,6 @@ import net.minecraft.world.entity.ai.control.SmoothSwimmingLookControl;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
-import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.TamableAnimal;
@@ -323,7 +323,7 @@ public class CrocodileEntity extends PathfinderMob implements GeoEntity, HasLife
 
     @Override
     protected PathNavigation createNavigation(Level level) {
-        return new AmphibiousPathNavigation(this, level);
+        return TrueFloors.amphibious(this, level);    // (Minecraft's amphibious one reading floors truly: no route onto a root step on a block, BUGS 567)
     }
 
     @Override

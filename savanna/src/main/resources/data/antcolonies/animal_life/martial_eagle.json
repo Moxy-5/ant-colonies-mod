@@ -1,5 +1,7 @@
 {
-  "_note": "The martial eagle's life (the animal life kit, 2026-11-29, docs/plans/martial-eagle-game.md; my picks, fun first). Sizes are shares of the model drawn at half its size (1.25 blocks tall perched). Females about a tenth bigger than males, as in real martial eagles. No young (the pale juvenile needs its own coat) and no breeding yet.",
+  "_note": "The martial eagle's life (the animal life kit; my picks, fun first). Sizes are shares of the model drawn at half its size (1.25 blocks tall perched). Females about a tenth bigger than males, as in real martial eagles. Since 2026-11-30 (docs/plans/eagle-nest.md) a pair breeds at its nest: one egg (real martial eagles lay one), laid by the female once every 20 days in any season the shared source gives, hatching in 4 days into a chick (its own kind, martial_eagle_chick). No young of its own kind: a chick fledges into a teen, the pale young eagle (2026-11-30 evening, Neon's juvenile coat on the grown model): 0.84 of its grown size (Neon's 0.42 drawn), teen for 20 days (real ones stay pale for years), of which it stays round its nest tree 3 days before it leaves for good (MartialEagleEntity.HOME_TICKS).",
+  "teen_size": 0.84,
+  "teen_days": 20,
   "sexes": "two",
   "male_size": [
     0.95,
@@ -11,5 +13,16 @@
   ],
   "max_size": 1.1,
   "young_at_spawn": 0.0,
-  "breeds": false
+  "breeds": true,
+  "breed_every_days": 20,
+  "clutch": [
+    1,
+    1
+  ],
+  "hatch_days": 4,
+  "seasons": [
+    "rains",
+    "dry"
+  ],
+  "local_limit": 4
 }

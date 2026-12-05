@@ -1,0 +1,90 @@
+# The new acacias' step 7 looks (the acacias remake, 2026-12-01; docs/plans/acacia-remake.md): a grown umbrella thorn, form A,
+# page seed 1, planted by the test command on the flat world's middle at noon, with fire spread off (the fires stay put). A
+# ring of fire on the grass round its foot chars the trunk beside it; a layer of fire under its crown scorches the leaves and
+# limbs it touches (three layers, 7, 9 and 11 blocks up, each fire set on an invisible barrier: Minecraft puts out at once a
+# fire with nothing under it, and a tree's wood and green leaves, never burning away, do not hold one up); the fires are put out (the scorched leaves green again only over the days). Then a row of every new
+# look put by setblock, 20 blocks south: the dead trunk silver and peeling, eaten 0 to 3, and charred; the living trunk
+# charred, spore-dusted and wounded (heart rot); the root steps charred, living and dead; a leaf scorched, and the rim.
+#   ./gradlew runFilm -PfilmScene=tools/film/acacia_v2_burnt.film   pictures in run-film/screenshots/acacia_v2_burnt/
+scene acacia_v2_burnt
+cmd time set 6000
+cmd gamerule doDaylightCycle false
+cmd weather clear
+cmd gamerule doWeatherCycle false
+cmd gamerule doFireTick false
+cmd kill @e[type=!player]
+cmd effect give @s minecraft:night_vision infinite 0 true
+cmd execute positioned 0 -60 0 run antcolonies trees acacia clear
+cmd fill -14 -60 -14 14 -40 14 minecraft:air replace minecraft:fire
+cmd fill -14 -60 -14 14 -40 14 minecraft:air replace minecraft:barrier
+cmd fill -2 -60 18 16 -57 22 minecraft:air
+lens 50
+cmd execute positioned 0 -60 0 run antcolonies trees acacia umbrella A grown 1
+cmd summon minecraft:item_display 0.5 -57.0 0.5 {CustomName:'"film-foot"'}
+cmd summon minecraft:item_display 0.5 -52.0 0.5 {CustomName:'"film-acacia"'}
+cmd summon minecraft:item_display 7.5 -59.0 20.5 {CustomName:'"film-row"'}
+wait 80
+aim film-acacia
+cam far 30.0 8.0 -30.0
+cam under 10.0 -4.0 -10.0
+wait 40
+shot living
+cmd fill -5 -60 -5 5 -60 5 minecraft:fire replace minecraft:air
+wait 40
+aim film-foot
+cam near 6.0 1.0 -6.0
+cam back -6.0 1.0 6.0
+wait 20
+shot foot_fire
+cmd fill -14 -54 -14 14 -54 14 minecraft:barrier replace minecraft:air
+cmd fill -14 -53 -14 14 -53 14 minecraft:fire replace minecraft:air
+cmd fill -14 -52 -14 14 -52 14 minecraft:barrier replace minecraft:air
+cmd fill -14 -51 -14 14 -51 14 minecraft:fire replace minecraft:air
+cmd fill -14 -50 -14 14 -50 14 minecraft:barrier replace minecraft:air
+cmd fill -14 -49 -14 14 -49 14 minecraft:fire replace minecraft:air
+wait 40
+aim film-acacia
+cam far 30.0 8.0 -30.0
+cam under 10.0 -4.0 -10.0
+wait 20
+shot crown_fire
+cmd fill -14 -60 -14 14 -40 14 minecraft:air replace minecraft:fire
+cmd fill -14 -54 -14 14 -50 14 minecraft:air replace minecraft:barrier
+wait 40
+shot burnt
+aim film-foot
+cam near 6.0 1.0 -6.0
+cam back -6.0 1.0 6.0
+wait 20
+shot burnt_foot
+cmd setblock 0 -60 20 antcolonies:umbrella_thorn_dead_trunk[bark=silver,eaten=0]
+cmd setblock 1 -60 20 antcolonies:umbrella_thorn_dead_trunk[bark=silver,eaten=1]
+cmd setblock 2 -60 20 antcolonies:umbrella_thorn_dead_trunk[bark=silver,eaten=2]
+cmd setblock 3 -60 20 antcolonies:umbrella_thorn_dead_trunk[bark=silver,eaten=3]
+cmd setblock 4 -60 20 antcolonies:umbrella_thorn_dead_trunk[bark=peel,eaten=0]
+cmd setblock 5 -60 20 antcolonies:umbrella_thorn_dead_trunk[bark=peel,eaten=1]
+cmd setblock 6 -60 20 antcolonies:umbrella_thorn_dead_trunk[bark=peel,eaten=2]
+cmd setblock 7 -60 20 antcolonies:umbrella_thorn_dead_trunk[bark=peel,eaten=3]
+cmd setblock 8 -60 20 antcolonies:umbrella_thorn_dead_trunk[charred=true]
+cmd setblock 9 -60 20 antcolonies:camel_thorn_dead_trunk[charred=true]
+cmd setblock 10 -60 20 antcolonies:umbrella_thorn_trunk[charred=true]
+cmd setblock 11 -60 20 antcolonies:camel_thorn_trunk[charred=true]
+cmd setblock 12 -60 20 antcolonies:umbrella_thorn_trunk[rot=spores]
+cmd setblock 13 -60 20 antcolonies:umbrella_thorn_trunk[rot=wound]
+cmd setblock 14 -60 20 antcolonies:camel_thorn_trunk[rot=spores]
+cmd setblock 15 -60 20 antcolonies:camel_thorn_trunk[rot=wound]
+cmd setblock 0 -60 21 antcolonies:umbrella_thorn_root[step=3,charred=true]
+cmd setblock 1 -60 21 antcolonies:umbrella_thorn_root[step=3,dead=true,charred=true]
+cmd setblock 2 -60 21 antcolonies:camel_thorn_root[step=2,charred=true]
+cmd setblock 3 -60 21 antcolonies:camel_thorn_root[step=2,dead=true,charred=true]
+cmd setblock 5 -59 21 antcolonies:umbrella_thorn_canopy[tone=top,scorched=true]
+cmd setblock 6 -59 21 antcolonies:camel_thorn_canopy[tone=mid,scorched=true]
+cmd setblock 7 -59 21 antcolonies:umbrella_thorn_leaves_rim[tone=mid,scorched=true]
+cmd setblock 8 -59 21 antcolonies:umbrella_thorn_canopy[tone=top]
+cmd setblock 9 -59 21 antcolonies:camel_thorn_canopy[tone=mid]
+wait 40
+aim film-row
+cam row 0.0 4.0 -9.0
+cam row_low 0.0 1.5 -6.0
+wait 20
+shot looks

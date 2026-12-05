@@ -18,6 +18,12 @@
     "antcolonies:pale_river_sand",
     "antcolonies:wet_pale_river_sand",
     "antcolonies:rippled_pale_river_sand",
-    "antcolonies:pale_crocodile_slide"
+    "antcolonies:pale_crocodile_slide",
+    "antcolonies:trodden_ramp",
+    "antcolonies:trodden_earth",
+    "antcolonies:turf_lip",
+    "antcolonies:spoil",
+    "antcolonies:spider_burrow_mouth",
+    "antcolonies:spider_burrow_shaft"
   ]
 }

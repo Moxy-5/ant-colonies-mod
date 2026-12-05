@@ -32,7 +32,7 @@ public class TreeSeedlingBlock extends BushBlock {
         if (level instanceof net.minecraft.server.level.ServerLevel server) {
             for (com.antcolonies.savanna.registry.TreeBlocks.Kind kind : com.antcolonies.savanna.registry.TreeBlocks.KINDS) {
                 if (kind.seedling().get() == this) {
-                    com.antcolonies.savanna.tree.Forest.get(server).addSeedling(kind.name(), pos, server.getRandom().nextLong() & 0xFFFFFFFFL,
+                    com.antcolonies.savanna.tree.Forest.get(server).addSeedling(com.antcolonies.savanna.tree.Forest.seedlingKind(kind.name()), pos, server.getRandom().nextLong() & 0xFFFFFFFFL,
                             com.antcolonies.savanna.tree.Forest.today(server), true);
                 }
             }

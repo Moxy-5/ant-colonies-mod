@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impala Size Line-up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday look check: one question (how big should the impala be drawn?), answered by eye and by numbers
+   IDEA a height chart wall at a game park: the animals stand in a row against a wall ruled in blocks
+   PICTURE the live 3D line-up on a block grid, a flat side view with the ruler wall, a player for scale
+   COLOUR savanna straw ground and sky, dark earth ink, the impala's rufous coat as the one accent
+   TYPE Archivo 800 titles + Archivo text
+   LAYOUT title across the top, the line-up full width, one card a model with its slider beneath; a phone stacks them */
+:root{color-scheme:light dark;--bg:light-dark(#f4ead6,#17130e);--panel:light-dark(#fffaf0,#221c15);--ink:light-dark(#21180f,#efe5d3);--muted:light-dark(#6d5d47,#b4a58c);--line:light-dark(#dccbab,#3b3226);--accent:light-dark(#a4521f,#e7a066)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:62ch}
+#wrap{position:relative;height:min(58vh,620px);min-height:320px;margin:8px max(4vw,16px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#cfdde3}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag.rule{background:none;border:0;color:#2b3a40;padding:0 2px;transform:translate(-100%,-50%);font-weight:800}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px max(4vw,16px)}
+.row>span{font-weight:600}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+label.check{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:12px;padding:8px max(4vw,16px) 8px;max-width:1400px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px}
+.card.impala{border-color:var(--accent)}
+.card.off{opacity:.55}
+.card h2{margin:0;font-size:18px;font-weight:800;display:flex;gap:8px;align-items:center}
+.card h2 small{font-weight:400;font-size:13px;color:var(--muted)}
+.card input[type=range]{width:100%;accent-color:var(--accent);height:40px;margin:2px 0}
+.line{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.out{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:800;font-size:22px}
+.card button{min-height:40px;padding:6px 12px;font-size:14px}
+.meas{margin:6px 0 0;color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
+.meas b{color:var(--ink)}
+#copied{width:min(100%,60em);font:14px/1.4 Archivo,system-ui,sans-serif;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);display:none}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px 28px;padding:14px max(4vw,16px) 32px;max-width:1240px}
+.notes div{border-top:2px solid var(--line);padding-top:8px}
+.notes b{display:block;font-size:22px;font-weight:800;color:var(--accent);white-space:nowrap}
+.notes p{margin:2px 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>How big should the impala be?</h1>
+  <p>The game's own models standing in a row on a block grid, heads left: the lions, the three impala, the warthog and a player. Each slider starts at the size the game draws it now (the impala at Neon's size, my pick). The wall's lines are one block apart. Scroll or pinch to zoom; drag to slide the side view or turn the others.</p>
+</header>
+<div id="wrap"><canvas id="c" aria-label="The lions, the impala, the warthog and a player standing in a row"></canvas><div id="labels"></div></div>
+<div class="row" id="views"><span>View</span></div>
+<div class="row">
+  <label class="check"><input type="checkbox" id="link"> Move the three impala together</label>
+  <button id="reset">All back to game sizes</button>
+  <button id="copy">Copy the sizes</button>
+</div>
+<div class="row"><textarea id="copied" rows="3" readonly aria-label="The sizes, to copy"></textarea></div>
+<section class="cards" id="cards"></section>
+<section class="notes" id="notes"></section>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const settings = Viewer.settingsFromHash({view: 'side'});
+const wrap = document.getElementById('wrap');
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap, labels: document.getElementById('labels'),
+                         sky: '#cfdde3', fog: [70, 200], shadow: 18});
+const GAP = 0.7;
+
+// the ground: savanna straw, a line every block
+const grass = st.prop(new THREE.Mesh(new THREE.PlaneGeometry(200, 120), new THREE.MeshLambertMaterial({color: '#8c8549'})));
+grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true;
+// earth under it, so the flat side view shows ground below the feet rather than sky
+const earth = st.prop(new THREE.Mesh(new THREE.BoxGeometry(200, 2, 120), new THREE.MeshLambertMaterial({color: '#8a6a43'})));
+earth.position.y = -1.01;
+const grid = st.prop(new THREE.GridHelper(120, 120, '#6c6636', '#6c6636'));
+grid.position.y = 0.003;
+// the ruler wall behind the row, seen only from the side: a line every block, the heights written on its left
+const wall = new THREE.GridHelper(120, 120, '#7d97a1', '#9fb6bf');
+wall.rotation.x = Math.PI / 2; wall.position.set(0, 60, -4);
+st.scene.add(wall);
+const rules = [];
+for (let k = 1; k <= 6; k++) {
+  const o = new THREE.Object3D(); st.scene.add(o); rules.push(o);
+  st.tag(String(k), o, () => -0.1);
+  st.tags[st.tags.length - 1].el.classList.add('rule');
+}
+const {player, block} = Viewer.scaleProps(st);
+block.visible = false;
+
+// the models: each turned head left (toward -x), its own size, measured from its drawn boxes
+const models = DATA.models.map(d => {
+  const m = Viewer.buildModel(d.look, st.scene, {doubleSide: true});
+  const clips = Viewer.readClips(d.clips);
+  Viewer.pose(m, clips.idle, 0);
+  const g = m.userData.groups, parents = m.userData.parents;
+  m.updateMatrixWorld(true);
+  const neck = g[d.skip[0]] ? g[d.skip[0]].getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 0, -1);
+  m.rotation.y = neck.z < 0 ? Math.PI / 2 : -Math.PI / 2;
+  const skip = new Set(d.skip);
+  const left = name => { for (let b = name; b; b = parents[b]) if (skip.has(b)) return true; return false; };
+  const body = m.userData.meshes.filter(mesh => !left(mesh.userData.bone));
+  const card = {d, m, body, scale: settings[d.key] > 0 ? settings[d.key] : d.game, show: true, meas: {}};
+  st.tag(d.label, m, () => card.meas.top || 1);
+  return card;
+});
+const impala = models.filter(c => ['ram', 'ewe', 'fawn'].includes(c.d.key));
+
+const box = new THREE.Box3(), tmp = new THREE.Box3();
+function measure(c) {
+  c.m.position.x = 0; c.m.scale.setScalar(c.scale); c.m.updateMatrixWorld(true);
+  box.setFromObject(c.m);
+  const all = box.clone();
+  box.makeEmpty();
+  c.body.forEach(mesh => { tmp.setFromObject(mesh); box.union(tmp); });
+  c.meas = {back: box.max.y, long: all.max.x - all.min.x, top: all.max.y, minX: all.min.x, maxX: all.max.x};
+}
+// the row: the player first, then each shown model, GAP apart, the whole row centred on x = 0
+let row = {minX: 0, maxX: 0, top: 2};
+function layout() {
+  models.forEach(measure);
+  let x = 0;
+  player.position.set(x + 0.25, 0, 0); x += 0.5 + GAP;
+  models.forEach(c => {
+    c.m.visible = c.show;
+    if (!c.show) return;
+    c.m.position.x = x - c.meas.minX;
+    x += c.meas.long + GAP;
+  });
+  const shift = -(x - GAP) / 2;
+  player.position.x += shift;
+  models.forEach(c => { c.m.position.x += shift; });
+  row = {minX: shift, maxX: x - GAP + shift, top: Math.max(2, ...models.filter(c => c.show).map(c => c.meas.top))};
+  rules.forEach((o, i) => o.position.set(row.minX - 0.3, i + 1, -3.9));
+  showView();
+  models.forEach(write);
+}
+
+// the views: flat from the side (true sizes, the ruler wall), three quarters, and where a player stands
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
+const flat = new THREE.OrbitControls(ortho, st.renderer.domElement);
+flat.enableRotate = false; flat.screenSpacePanning = true; flat.enabled = false;
+const LEFT = 1.4, RIGHT = 0.8, ABOVE = 0.9, BELOW = 0.35;
+const VIEWS = {side: 'Side, true sizes', orbit: 'Turn around it', stand: 'Where you stand'};
+const markView = Viewer.buttons(document.getElementById('views'), Object.entries(VIEWS), k => { settings.view = k; showView(); });
+function fitOrtho(w, h) {
+  const aspect = w / h;
+  let W = row.maxX - row.minX + LEFT + RIGHT, H = row.top + ABOVE + BELOW;
+  if (W / H > aspect) H = W / aspect; else W = H * aspect;
+  const cx = row.minX - LEFT + W / 2, cy = -BELOW + H / 2;
+  ortho.left = -W / 2; ortho.right = W / 2; ortho.top = H / 2; ortho.bottom = -H / 2;
+  ortho.zoom = 1; ortho.position.set(cx, cy, 60); flat.target.set(cx, cy, 0); ortho.lookAt(cx, cy, 0);
+  ortho.updateProjectionMatrix(); flat.update();
+}
+// the side view's strip is as tall as the row needs (no sky to spare), at least 280 px; the others keep the page's
+function stripHeight() {
+  if (settings.view !== 'side') { wrap.style.height = ''; return; }
+  const ratio = (row.maxX - row.minX + LEFT + RIGHT) / (row.top + ABOVE + BELOW);
+  wrap.style.height = Math.round(Math.min(Math.max(280, wrap.clientWidth / ratio), window.innerHeight * 0.58)) + 'px';
+}
+function showView() {
+  markView(settings.view);
+  const side = settings.view === 'side';
+  wall.visible = side;
+  rules.forEach(o => o.visible = side);
+  stripHeight();
+  st.controls.enabled = !side; flat.enabled = side;
+  if (side) { st.resize(); fitOrtho(wrap.clientWidth, wrap.clientHeight); st.active = ortho; return; }
+  st.resize();
+  const cx = (row.minX + row.maxX) / 2;
+  const at = c => c && c.show ? c.m.position.x : cx;
+  if (settings.view === 'stand') {
+    const x = (at(models.find(c => c.d.key === 'lioness')) + at(models.find(c => c.d.key === 'ram'))) / 2;
+    st.camera.fov = 70; st.camera.updateProjectionMatrix();
+    st.setView(st.camera, [[x, 1.62, 6], [x, 1.0, 0]]);
+  } else {
+    st.camera.fov = 35; st.camera.updateProjectionMatrix();
+    // near enough that the whole row just fits across the view
+    const aspect = wrap.clientWidth / Math.max(1, wrap.clientHeight);
+    const half = Math.atan(Math.tan(35 * Math.PI / 360) * aspect);
+    const far = (row.maxX - row.minX + 1) / 2 / Math.tan(half) + 3;
+    st.setView(st.camera, [[cx - far * 0.25, far * 0.28, far * 0.95], [cx, 0.9, 0]]);
+  }
+}
+st.onResize.push((w, h) => { if (settings.view === 'side') fitOrtho(w, h); });
+window.addEventListener('resize', () => { if (settings.view === 'side') { stripHeight(); st.resize(); } });
+
+// the cards: one a model, its slider, its game size, what it measures
+const fmt = v => v.toFixed(2);
+const cardsBox = document.getElementById('cards');
+models.forEach(c => {
+  const el = document.createElement('div');
+  el.className = 'card' + (impala.includes(c) ? ' impala' : '');
+  el.innerHTML = `
+    <h2><label class="check"><input type="checkbox" checked aria-label="Show"></label><span></span><small></small></h2>
+    <input type="range" min="0.4" max="2.5" step="0.05">
+    <div class="line"><span class="out"></span><button type="button"></button></div>
+    <p class="meas"></p>`;
+  el.querySelector('h2 span').textContent = c.d.label;
+  el.querySelector('h2 small').textContent = c.d.note;
+  const slider = el.querySelector('input[type=range]');
+  slider.setAttribute('aria-label', c.d.label + ' size');
+  slider.value = c.scale;
+  slider.oninput = () => set(c, parseFloat(slider.value));
+  const btn = el.querySelector('button');
+  btn.textContent = 'Game size ×' + c.d.game.toFixed(1);
+  btn.onclick = () => set(c, c.d.game);
+  el.querySelector('input[type=checkbox]').onchange = e => { c.show = e.target.checked; el.classList.toggle('off', !c.show); layout(); };
+  c.el = el; c.slider = slider;
+  cardsBox.appendChild(el);
+});
+const link = document.getElementById('link');
+function set(c, v) {
+  const group = link.checked && impala.includes(c) ? impala : [c];
+  group.forEach(x => { x.scale = v; x.slider.value = v; });
+  layout();
+}
+function write(c) {
+  c.el.querySelector('.out').textContent = '×' + fmt(c.scale);
+  const m = c.meas;
+  c.el.querySelector('.meas').innerHTML = `Back <b>${fmt(m.back)}</b> · long <b>${fmt(m.long)}</b> · top <b>${fmt(m.top)}</b> blocks`;
+  writeNotes();
+}
+document.getElementById('reset').onclick = () => { models.forEach(c => { c.scale = c.d.game; c.slider.value = c.d.game; }); layout(); };
+
+const copied = document.getElementById('copied');
+function sizesText() {
+  return 'Size line-up: ' + models.map(c => `${c.d.label} ×${fmt(c.scale)} (back ${fmt(c.meas.back)}, top ${fmt(c.meas.top)})`).join('; ');
+}
+document.getElementById('copy').onclick = async () => {
+  const text = sizesText();
+  copied.value = text; copied.style.display = 'block';
+  try { await navigator.clipboard.writeText(text); copied.value = text + '\n(copied: paste it into the chat)'; }
+  catch (e) { copied.focus(); copied.select(); }
+};
+
+// the notes: the impala's back against the lioness's, and real life as a rough guide
+const notes = document.getElementById('notes');
+const by = k => models.find(c => c.d.key === k);
+function writeNotes() {
+  const ram = by('ram'), ewe = by('ewe'), lioness = by('lioness'), warthog = by('warthog');
+  if (!ram || !lioness || !ram.meas.back || !lioness.meas.back) return;
+  const pct = (a, b) => Math.round(100 * a.meas.back / b.meas.back) + '%';
+  notes.innerHTML = '';
+  [[pct(ram, lioness), "The ram's back against the lioness's"],
+   [pct(ewe, lioness), "The ewe's back against the lioness's"],
+   [pct(ram, warthog), "The ram's back against the warthog boar's"],
+   ['about 80%', "Real life, roughly: an impala's shoulder against a lioness's (an impala stands a little taller than a warthog)"]]
+    .forEach(([n, t]) => {
+      const div = document.createElement('div');
+      const b = document.createElement('b'); b.textContent = n;
+      const p = document.createElement('p'); p.textContent = t;
+      div.append(b, p); notes.appendChild(div);
+    });
+}
+
+layout();
+st.start();
+window.addEventListener('load', () => showView());
+}
+</script>
+</body>
+</html>

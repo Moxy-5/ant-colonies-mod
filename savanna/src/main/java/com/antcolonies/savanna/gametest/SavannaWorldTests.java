@@ -1280,6 +1280,64 @@ public class SavannaWorldTests {
         helper.succeed();
     }
 
+    /**
+     * Warthog sites ({@link com.antcolonies.savanna.worldgen.WarthogFamilyFeature#site}, 2026-12-03) on savanna land in big
+     * savannas, by the noise on {@link #GROUND_SEEDS}: one site for every so much savanna land, read as the side of the
+     * square each site has to itself (about 110 to 150 wanted: sites keep 110 apart, and land with no mud near holds none),
+     * every site with mud near (a river mud site, a pan or a dry wallow within 3 chunks) and no pan within 2; and few
+     * sites (a quarter at most) with a termite mound place within the burrow's keep-off (16 blocks) of their middle.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, batch = "savanna_maps")
+    public static void warthogSitesComeAbout110BlocksApartNearMud(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        long land = 0, sites = 0, kept = 0;
+        int half = 768, near = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.MUD_CHUNKS,
+                pans = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.PAN_CHUNKS;
+        long started = System.nanoTime();
+        for (long seed : GROUND_SEEDS) {
+            Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            for (int cx = -half / 16; cx < half / 16; cx++) {
+                for (int cz = -half / 16; cz < half / 16; cz++) {
+                    int x = cx * 16 + 8, z = cz * 16 + 8;
+                    if (!com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(source.getNoiseBiome(QuartPos.fromBlock(x),
+                            QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromBlock(z), sampler))
+                            || !com.antcolonies.savanna.worldgen.BigSavanna.livesAt(source, sampler, x, z)) {
+                        continue;
+                    }
+                    land++;
+                    if (!com.antcolonies.savanna.worldgen.WarthogFamilyFeature.site(source, sampler, seed, cx, cz)) {
+                        continue;
+                    }
+                    sites++;
+                    boolean mud = false;
+                    for (int dx = -near; dx <= near; dx++) {
+                        for (int dz = -near; dz <= near; dz++) {
+                            boolean pan = com.antcolonies.savanna.worldgen.PanSites.site(source, sampler, seed, cx + dx, cz + dz);
+                            helper.assertTrue(!pan || Math.max(Math.abs(dx), Math.abs(dz)) > pans, "a warthog site beside a pan at chunk " + cx + " " + cz);
+                            mud |= pan || com.antcolonies.savanna.worldgen.MudSites.river(source, sampler, seed, cx + dx, cz + dz)
+                                    || com.antcolonies.savanna.worldgen.MudSites.dry(source, sampler, seed, cx + dx, cz + dz);
+                        }
+                    }
+                    helper.assertTrue(mud, "a warthog site with no mud near at chunk " + cx + " " + cz);
+                    // the burrow's keep-off from mounds (step 2, part A): a site loses its burrow when every spot of
+                    // its chunk lies within the keep-off of a mound place (the chunk's middle within keep-off less 8)
+                    int keep = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.FROM_MOUNDS;
+                    kept += MoundPlaces.near(seed, x, z, keep, MoundPlaces.Numbers.DEFAULT).isEmpty() ? 0 : 1;
+                }
+            }
+        }
+        double side = sites == 0 ? Double.MAX_VALUE : Math.sqrt(land * 256.0 / sites);
+        SavannaMod.LOGGER.info("[warthog sites] {} chunks of savanna land, {} warthog sites: one site to a square {} blocks on a side ({} s)",
+                land, sites, String.format("%.0f", side), String.format("%.1f", (System.nanoTime() - started) / 1e9));
+        helper.assertTrue(land > 500, "the seeds should hold savanna land to measure, " + land + " chunks");
+        helper.assertTrue(side >= 100 && side <= 190, String.format("a warthog site to a square %.0f blocks on a side (110 to 150 wanted)", side));
+        SavannaMod.LOGGER.info("[warthog sites] {} of {} sites ({}) have a mound place within {} of their middle (part of their chunk kept off)",
+                kept, sites, String.format("%.0f%%", 100.0 * kept / Math.max(1, sites)), com.antcolonies.savanna.worldgen.WarthogFamilyFeature.FROM_MOUNDS);
+        helper.assertTrue(kept <= sites / 4, "the mounds' keep-off should cost few burrows, " + kept + " of " + sites + " sites near one");
+        helper.succeed();
+    }
+
     /** A kind of river site's test of a chunk, and the stretches of river its sites are counted along. */
     private interface SiteTest {
         boolean site(MultiNoiseBiomeSource source, Climate.Sampler sampler, long seed, int cx, int cz);
@@ -2264,7 +2322,7 @@ public class SavannaWorldTests {
     /**
      * No vanilla mobs in the savanna (the user, 2026-11-21): the savanna's biomes and its own river and floodplain list no
      * Minecraft mob in any spawn group but the chicken (it hunts termites) and the armadillo; plains keep their cows; no
-     * savanna village grows there and no patrol comes.
+     * savanna village grows there, no patrol comes and no pillager outpost grows (plains keep theirs).
      */
     @GameTest(template = "arena", timeoutTicks = 20)
     public static void savannaHasNoVanillaMobs(GameTestHelper helper) {
@@ -2288,6 +2346,13 @@ public class SavannaWorldTests {
             if (!biome.is(BiomeTags.WITHOUT_PATROL_SPAWNS)) {
                 wrong.append(" ").append(id).append(" still gets patrols");
             }
+            // BUGS 554: an outpost's pillagers were the only monster left to spawn, so they took the whole monster cap
+            if (biome.is(BiomeTags.HAS_PILLAGER_OUTPOST)) {
+                wrong.append(" ").append(id).append(" still grows pillager outposts");
+            }
+        }
+        if (!biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS).is(BiomeTags.HAS_PILLAGER_OUTPOST)) {
+            wrong.append(" plains lost their pillager outposts (only the savanna should change)");
         }
         var savanna = biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.SAVANNA).value().getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.CREATURE).unwrap();
         if (savanna.stream().noneMatch(s -> s.type == net.minecraft.world.entity.EntityType.CHICKEN)) {

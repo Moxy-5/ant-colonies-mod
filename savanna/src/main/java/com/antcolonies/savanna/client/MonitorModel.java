@@ -93,7 +93,7 @@ public class MonitorModel extends DefaultedEntityGeoModel<MonitorEntity> {
     private static final double BODY_TOP = 16.0, BODY_BOTTOM = 5.0;
     /**
      * The swim clip's legs folded back along the body (degrees: each pair, each side, upper, lower and foot), for a pair
-     * whose feet lose the ground while the rest still walks: the clip's own first pose, read from its file
+     * still afloat while the other stands, coming out where no move fits: the clip's own first pose, read from its file
      * ({@link SwimFold}; code review R12-70: a hand-copied table of the left side, the right made by mirroring it, drew
      * the right hind foot turned round).
      */
@@ -171,10 +171,11 @@ public class MonitorModel extends DefaultedEntityGeoModel<MonitorEntity> {
             }
         }
         byte doing = monitor.doing();
-        if (!monitor.isDeadOrDying() && !moving && (doing == MonitorEntity.CALM || doing == MonitorEntity.WATCH)) {
+        boolean settling = monitor.settling();
+        if (!monitor.isDeadOrDying() && !moving && !settling && (doing == MonitorEntity.CALM || doing == MonitorEntity.WATCH)) {
             legs(monitor, bend, scale, x, y, z, yaw, pt);
-        } else if (moving) {                 // a move's clip has the legs: as it ends, folded afloat or standing on land
-            double end = MonitorEntity.MOVES.move(climb.move()).endsAfloat ? 0.0 : 1.0;
+        } else if (moving || settling) {     // a move's clip or the settle's has the legs: as it ends, folded afloat or standing on land
+            double end = settling || MonitorEntity.MOVES.move(climb.move()).endsAfloat ? 0.0 : 1.0;
             monitor.legStand[0] = end;
             monitor.legStand[1] = end;
             monitor.legNanos = 0;
@@ -268,12 +269,13 @@ public class MonitorModel extends DefaultedEntityGeoModel<MonitorEntity> {
     }
 
     /**
-     * The legs pair by pair (2026-11-18): each pair stands where its own feet find a footing and folds back along the
-     * body where they do not, so walking into deep water the forelegs tuck in first while the hind legs still push, and
-     * swimming up to a bank the forelegs reach out onto it while the hind legs stay folded. Until both pairs are folded
-     * the walk or idle clip plays ({@link MonitorEntity#swimClip}) and this turns each pair from the clip's pose toward
-     * the swim clip's folded pose, along the shortest turn between them; once the swim clip plays, its legs are that
-     * folded pose already. A standing pair's feet are kept on the ground as the body bends over a step.
+     * The legs pair by pair (2026-11-18): coming out of the water where no move fits, each pair stands where its own feet
+     * find a footing and stays folded back along the body where they do not, so swimming up to a bank the forelegs reach
+     * out onto it while the hind legs stay folded; until both pairs stand the walk or idle clip plays and this turns a
+     * folded pair from the clip's pose toward the swim clip's folded pose. Going in, the legs stand until it floats and
+     * the settle's clip has them ({@link MonitorEntity#settling}, BUGS 519: folded here as their feet lost the bottom,
+     * each bone turned straight to the swim pose, the legs snapped and the arms went the long way round). A standing
+     * pair's feet are kept on the ground as the body bends over a step.
      */
     private void legs(MonitorEntity monitor, GroundBend bend, double scale, double x, double y, double z, float yaw, float pt) {
         long now = DrawClock.nanos(monitor, pt);
@@ -294,7 +296,7 @@ public class MonitorModel extends DefaultedEntityGeoModel<MonitorEntity> {
             // moves fold and unfold the legs (step 4, 2026-11-19); this is for a way in or out no move fits
             boolean water = monitor.isInWater() || !feet[pair]
                     && bend.overWater(monitor.level(), -MonitorEntity.LEG_PAIRS[pair] * perBlock, REACH * monitor.getScale());
-            double want = feet[pair] || !water ? 1.0 : 0.0;
+            double want = feet[pair] || !water || monitor.stood() ? 1.0 : 0.0;
             monitor.legStand[pair] += (want - monitor.legStand[pair]) * k;
             if (swimming) {                          // the swim clip sets every leg itself
                 continue;

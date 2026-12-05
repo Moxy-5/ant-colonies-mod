@@ -1,0 +1,38 @@
+# The rock python on the offline test ground "Up and down with no rhythm" (updown:straight), written by tools/snake_rail_film.js:
+# do not change by hand. Offline at this size: 0% of 278 ticks with a part in a block, deepest 0.01, sharpest body bend 25 degrees.
+scene python_course_updown_straight
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill -40 -61 -18 -10 -46 18 minecraft:air
+cmd fill -9 -61 -18 22 -46 18 minecraft:air
+cmd fill -40 -45 -18 -10 -30 18 minecraft:air
+cmd fill -9 -45 -18 22 -30 18 minecraft:air
+cmd fill -14 -61 -9 -14 -60 -1 minecraft:stone
+cmd fill -7 -61 -9 -6 -60 -1 minecraft:stone
+cmd fill -37 -61 -9 -21 -59 -1 minecraft:stone
+cmd fill -19 -61 -9 -18 -59 -1 minecraft:stone
+cmd fill -15 -61 -9 -15 -59 -1 minecraft:stone
+cmd fill -13 -61 -9 -13 -59 -1 minecraft:stone
+cmd fill -8 -61 -9 -8 -59 -1 minecraft:stone
+cmd fill -5 -61 -9 3 -59 -1 minecraft:stone
+cmd fill -20 -61 -9 -20 -58 -1 minecraft:stone
+cmd fill -17 -61 -9 -16 -58 -1 minecraft:stone
+cmd fill -12 -61 -9 -12 -58 -1 minecraft:stone
+cmd fill -10 -61 -9 -9 -58 -1 minecraft:stone
+cmd fill -11 -61 -9 -11 -57 -1 minecraft:stone
+lens 50
+wait 20
+walker antcolonies:african_rock_python -25.5 -58 -4.5 -90 Led:1b
+aim film-walker
+cam side 0 2 -10
+cam three 6 6 -8
+cam top 0.01 13 0
+record on 1 all
+burst lying_before 4 5
+go 2 -58 -5 1
+burst leg1 74 5
+burst lying_after 4 5
+record off
+cam off
+aim off

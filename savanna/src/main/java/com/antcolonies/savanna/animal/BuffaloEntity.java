@@ -10,9 +10,12 @@ import com.antcolonies.animal.Attention;
 import com.antcolonies.animal.HasLife;
 import com.antcolonies.animal.HitChain;
 import com.antcolonies.animal.RoomToBreed;
+import com.antcolonies.animal.TrueFloors;
+import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.GaitShift;
 import com.antcolonies.entity.body.Gaits;
+import com.antcolonies.entity.body.MoveRider;
 import com.antcolonies.entity.body.SteadyController;
 import com.antcolonies.savanna.registry.SavannaEntities;
 import com.antcolonies.savanna.registry.SavannaTags;
@@ -37,6 +40,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -78,15 +82,20 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * </ul>
  * Not yet: wallowing, calves, block moves.
  */
-public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
+public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts, HeavyTurn.Handed {
     /** What it is doing, for the clips (synced). One-shot clips end by themselves once played ({@link #tick}); the loops (rest, the moods) last until a goal ends them. */
     public static final byte CALM = 0, GRAZE = 1, DRINK = 2, REST_DOWN = 3, REST = 4, REST_UP = 5, EAR_FLUTTER = 6, SHAKE_OFF = 7,
             SNORT = 8, BELLOW = 9, PAW_GROUND = 10, MOOD_ALERT = 11, MOOD_ANGRY = 12, HEADBUTT = 13, GORE = 14, CHARGE_HEADBUTT = 15,
             // held by lions (the Motion Studio phase 3, step 3): brought down by two or more, struggling on the ground
-            HELD_SINK = 16, HELD_DOWN = 17;
+            HELD_SINK = 16, HELD_DOWN = 17,
+            // Neon's batch 2 (2026-11-29): its threats (a horn toss, a stamp at a foe coming on) and a look back trotting off
+            HEAD_TOSS = 18, THREAT_STOMP = 19, RETREAT_LOOKBACK = 20,
+            // grazing split (Neon's batch 2): the head going down to the grass and coming up; GRAZE is the head-down loop
+            GRAZE_DOWN = 21, GRAZE_UP = 22;
     /** Each doing's clip, by its number. */
-    private static final String[] DOING_CLIPS = {"idle", "graze", "drink", "rest_down", "rest", "rest_up", "ear_flutter", "shake_off",
-            "snort", "bellow", "paw_ground", "mood_alert", "mood_angry", "headbutt", "gore", "charge_headbutt", "held_sink", "held_down"};
+    private static final String[] DOING_CLIPS = {"idle", "graze_loop", "drink", "rest_down", "rest", "rest_up", "ear_flutter", "shake_off",
+            "snort", "bellow", "paw_ground", "mood_alert", "mood_angry", "headbutt", "gore", "charge_headbutt", "held_sink", "held_down",
+            "head_toss", "threat_stomp", "retreat_lookback", "graze_down", "graze_up"};
 
     /** The doing whose clip this is (calm: a clip that is none of them). */
     static byte doingOf(String clip) {
@@ -109,6 +118,12 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
     /** Counted up at every doing started, so the same clip started again plays from its start (as the bull shark's actions). */
     private static final EntityDataAccessor<Integer> DATA_DOING_ID = SynchedEntityData.defineId(BuffaloEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(BuffaloEntity.class);
+    /** Its turn for the screens (the framework's {@link com.antcolonies.entity.body.Turns.Hand}; 0: none). */
+    private static final EntityDataAccessor<Integer> DATA_TURN = SynchedEntityData.defineId(BuffaloEntity.class, EntityDataSerializers.INT);
+    /** Whether it runs from lions now (its temper FLEE): its gallop is the {@code flee} clip, head high and ears back. */
+    private static final EntityDataAccessor<Boolean> DATA_FLEEING = SynchedEntityData.defineId(BuffaloEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Its block move now ({@link MoveRider}; empty: none). */
+    private static final EntityDataAccessor<CompoundTag> DATA_MOVE = SynchedEntityData.defineId(BuffaloEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
     /** The model is made at a bull's size (3.83 blocks long, 2.28 tall at the hump; 16 px a block); drawn at this share. */
     public static final float MODEL_SCALE = 1.0F;
@@ -119,11 +134,38 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
      */
     public static final double DRAW_AHEAD_PX = 10.0;
     /**
+     * Its block moves (Neon's batch 2, {@code block_moves/buffalo.json}: a slow heavy step up a block in 2.4 s, down in
+     * 2.1 s, made for a cow of 0.9 and a bull of 1.0), played by the shared {@link MoveRider} as a long body (2026-12-03):
+     * at a walk or a trot, calm, grown (teens and calves under 0.85 step the old way: the clips' hooves would miss the
+     * block), never charging or fleeing (the old step at a run).
+     */
+    public static final BlockMoves MOVES = BlockMoves.of(BuffaloEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "buffalo");
+    /**
      * Where lions grip it (the Motion Studio, phase 3): its body plan's spots (the haunch, the throat from each front
      * side, the flanks), each found on its skin and posed through the clips it plays while held by {@code tools/spots.py}.
      */
     public static final com.antcolonies.entity.body.Spots SPOTS = com.antcolonies.entity.body.Spots.of(BuffaloEntity.class,
             com.antcolonies.savanna.SavannaMod.MODID, "buffalo");
+    /**
+     * A calf's spots: the same spots (names, ways out, pairs) measured on the calf's own model ({@code buffalo_calf},
+     * slimmer and lower; its plan's {@code spots.young}), which a calf is drawn with (2026-11-29, Neon's batch 2).
+     */
+    public static final com.antcolonies.entity.body.Spots CALF_SPOTS = com.antcolonies.entity.body.Spots.of(BuffaloEntity.class,
+            com.antcolonies.savanna.SavannaMod.MODID, "buffalo_calf");
+
+    /**
+     * Whether a buffalo of this size (its own, {@link #getScale}) is drawn with the calf's model: under the size its
+     * gaits' young clips are played (its body plan's {@code young.below}, one rule for both).
+     */
+    public static boolean calfBody(double size) {
+        Gaits.Gait walk = BodyPlans.gaitsOf("buffalo").of("walk");
+        return walk.at(size) != walk;
+    }
+
+    /** Its spot table: a calf's own, measured on the calf's model, else the grown one's. */
+    public static com.antcolonies.entity.body.Spots spotsFor(double size) {
+        return calfBody(size) ? CALF_SPOTS : SPOTS;
+    }
     /** Its jaws at the chewing part of a graze: 17 px ahead of the model's origin (the clip), so this far ahead of its middle (blocks, at size 1). */
     static final double JAWS_AHEAD = (17.0 + DRAW_AHEAD_PX) / 16.0;
     /**
@@ -142,6 +184,24 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
     final com.antcolonies.entity.body.ClipMap clipMap = BodyPlans.clipMapOf("buffalo");
     /** The gait drawn (client): a change waits for the stride's matching moment. */
     private final GaitShift gaitShift = new GaitShift();
+    /**
+     * Its turns that carry themselves (Neon's batch 2, 2026-11-29; its body plan's turns): a sharp turn at a walk or a trot
+     * is a clip of that gait walked round a curve, the server handing it the clip's heading, each screen drawing the clip
+     * made to start nearest its own stride; gentler bends steered as curves no tighter than the clips turn. The lioness's
+     * rule, shared ({@link com.antcolonies.entity.body.Turns.Hand}). A calf (its own gaits) has none: its move control turns it.
+     */
+    private final com.antcolonies.entity.body.Turns.Hand turnHand = new com.antcolonies.entity.body.Turns.Hand(this,
+            BodyPlans.turnsOf("buffalo"), DATA_TURN, TURN_MOST);
+    /** The most a 90 degree turn clip is scaled to (degrees; the lioness's, my pick): further, the move control steers the rest. */
+    static final double TURN_MOST = 135.0;
+    /**
+     * Drawing only: the curve its steered walk or trot is drawn bowed round (its turn clips' bow on its neck, head and tail,
+     * {@link com.antcolonies.entity.body.Turns.Bowed}), and the gait whose own loop this frame draws when that gait has turn
+     * clips (null: none, a turn clip, a doing, a calf).
+     */
+    public final com.antcolonies.entity.body.Turns.Bowed bowed = new com.antcolonies.entity.body.Turns.Bowed();
+    @Nullable
+    private String bowGait;
     /**
      * Its paces (the move control's share of its speed). Minecraft's walking push goes with the square of the speed:
      * measured 2026-11-25, 1.73 x pace squared blocks a second (2.3 ran 9.23, 1.0 ran 1.73). So: stepping between plants
@@ -250,18 +310,45 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
      * a frozen lion is never seen, and a creeping one only {@link #COVER_SHARE} as far.
      */
     public static final double LION_FROZEN_SEEN = 6.0, COVER_SHARE = 0.5;
-    /** A graze's head is down from this clip tick to this one (the neck past 20 degrees in Neon's clip). */
-    static final int GRAZE_HEAD_DOWN = 9, GRAZE_HEAD_UP = 69;
+    /**
+     * Grazing (Neon's batch 2, 2026-11-29): its head goes down ({@code graze_down}), it grazes head down
+     * ({@code graze_loop}, {@link #GRAZE}) for as many loops as it was started with, then lifts it ({@code graze_up}). The
+     * head is down from this tick of the way down and up from this tick of the way up (the neck past 20 degrees in Neon's
+     * clips).
+     */
+    static final int GRAZE_HEAD_DOWN = 8, GRAZE_HEAD_UP = 8;
+    /** How many loops of head-down grazing it is on now (its goal's; one a graze, my pick: today's head-down time and a bit). */
+    private int grazeLoops = 1;
     /** The lions holding it now (their ids and the game time each last held it): its pace drops by half for each. */
     private final java.util.Map<Integer, Long> holders = new java.util.HashMap<>();
 
     /** Whether its head is up: not lying, not in the head-down part of a graze or a drink. */
     public boolean headUp() {
         byte d = doing();
-        if (d == REST || d == REST_DOWN || d == REST_UP || d == DRINK) {
+        if (d == REST || d == REST_DOWN || d == REST_UP || d == DRINK || d == GRAZE) {
             return false;
         }
-        return d != GRAZE || clipTick() < GRAZE_HEAD_DOWN || clipTick() > GRAZE_HEAD_UP;
+        if (d == GRAZE_DOWN) {
+            return clipTick() < GRAZE_HEAD_DOWN;
+        }
+        return d != GRAZE_UP || clipTick() >= GRAZE_HEAD_UP;
+    }
+
+    /** Starts a graze: its head down to the grass, this many loops of grazing, its head up again ({@link #tick}). */
+    public void startGraze(int loops) {
+        grazeLoops = Math.max(1, loops);
+        setDoing(GRAZE_DOWN);
+    }
+
+    /** Whether it is grazing: its head going down, down, or coming up. */
+    public boolean grazing() {
+        byte d = doing();
+        return d == GRAZE || d == GRAZE_DOWN || d == GRAZE_UP;
+    }
+
+    /** The clip ticks of one loop of head-down grazing. */
+    static int grazeLoopTicks() {
+        return clips().ticks(DOING_CLIPS[GRAZE]);
     }
 
     /**
@@ -276,8 +363,12 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
             return true;
         }
         int t = clipTick();
+        if (d == GRAZE_DOWN) {
+            return t >= GRAZE_HEAD_DOWN;
+        }
         if (d == GRAZE) {
-            return t >= GRAZE_HEAD_DOWN && t <= GRAZE_HEAD_UP - HEAD_UP_WARNING;
+            // its head comes up a blend and GRAZE_HEAD_UP ticks after its loops end: warned HEAD_UP_WARNING before
+            return t <= grazeLoops * grazeLoopTicks() + BLEND + GRAZE_HEAD_UP - HEAD_UP_WARNING;
         }
         return d == DRINK && t >= 5 && t <= DRINK_HEAD_UP - HEAD_UP_WARNING;
     }
@@ -398,7 +489,7 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
             tick = clipTick();
             loop = !oneShot(d);
         }
-        return com.antcolonies.entity.body.Spots.world(SPOTS.at(spot, clip, tick, loop), position(), yBodyRot,
+        return com.antcolonies.entity.body.Spots.world(spotsFor(getScale()).at(spot, clip, tick, loop), position(), yBodyRot,
                 MODEL_SCALE * getScale(), DRAW_AHEAD_PX);
     }
 
@@ -541,6 +632,14 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
             new HitChain.Link("head", 1.7, 0.2, 1.7F, 2.05F),
             new HitChain.Link("rump", -0.85, 0.1, 1.0F, 2.05F));
 
+    /**
+     * Rides it through its block moves: its body 2.55 blocks ahead of its box's middle to the muzzle, 1.35 behind to the
+     * rump and 2.3 tall at the hump (its hit chain's and the model's measures at a bull's size), its feet 5.75 px out.
+     */
+    private final MoveRider rider = new MoveRider(this, new MoveRider.Setup(MOVES, DATA_MOVE)
+            .edge(MoveRider.Edge.UP, "up").edge(MoveRider.Edge.DOWN, "down")
+            .modelScale(MODEL_SCALE).feetOut(5.75).drawAhead(DRAW_AHEAD_PX).body(2.55, 1.35, 2.3).smallest(0.85));
+
     public BuffaloEntity(EntityType<? extends BuffaloEntity> type, Level level) {
         super(type, level);
         setId(ENTITY_COUNTER.getAndAdd(chain.size() + 1) + 1);   // its hit beads take the ids right after its own
@@ -553,6 +652,12 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 60.0).add(Attributes.MOVEMENT_SPEED, 0.2)
                 .add(Attributes.ATTACK_DAMAGE, 8.0).add(Attributes.STEP_HEIGHT, 1.0).add(Attributes.FOLLOW_RANGE, 32.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.ARMOR, 4.0);
+    }
+
+    /** Minecraft's ground route finder reading a square's floor truly: no route onto a root step on a block (BUGS 567). */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        return TrueFloors.ground(this, level);
     }
 
     @Override
@@ -571,6 +676,34 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
         AnimalLife.define(builder, DATA_LIFE);
         builder.define(DATA_DOING, CALM);
         builder.define(DATA_DOING_ID, 0);
+        builder.define(DATA_FLEEING, false);
+        builder.define(DATA_TURN, 0);
+        MoveRider.define(builder, DATA_MOVE);
+    }
+
+    /** Its block moves' rider (both sides). */
+    public MoveRider rider() {
+        return rider;
+    }
+
+    /** On a block move its move places it; else it walks as any animal. */
+    @Override
+    public void travel(Vec3 travelVector) {
+        if (rider.travel(mayStartMove())) {
+            return;
+        }
+        super.travel(travelVector);
+    }
+
+    /** Whether a block move may start: calm, grown, nobody on it, walking or trotting (charging or fleeing: the old step). */
+    private boolean mayStartMove() {
+        return doing() == CALM && grownUp() && !isVehicle() && !fleeing() && !isDeadOrDying()
+                && !"charge".equals(gaits.pick(Gaits.perSize(stride, getScale())).clip());
+    }
+
+    /** Whether it runs from lions now (synced; {@link #animate} shows its gallop as {@code flee}). */
+    public boolean fleeing() {
+        return entityData.get(DATA_FLEEING);
     }
 
     // --- what it does ----------------------------------------------------------------------------------------------------
@@ -811,7 +944,7 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
     public void tick() {
         super.tick();
         chain.place();
-        double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
+        double moved = Math.abs(com.antcolonies.entity.body.Turns.forward(this));   // (along its heading: its turns swing its box, BUGS 528)
         if (moved > 0.004) {
             // a start from standing takes its real first move: a stride kept from the last run would draw its first ticks
             // on a faster gait's legs (BUGS 486)
@@ -826,6 +959,10 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
             takeHome();
         }
         breed();
+        entityData.set(DATA_FLEEING, temper == BuffaloGoals.Temper.FLEE);
+        if (rider.play() != null && (hurtTime > 0 || doing() != CALM || isVehicle() || fleeing())) {
+            rider.cut();                                // hurt, a doing of its own, a lion on it, running: it stops where it is
+        }
         // stuck inside blocks (a tree grown through it, a mound, a player's building): out to the nearest open spot, once
         // every few seconds at most (Minecraft's own push-out only frees small overlaps)
         if (tickCount % FREE_EVERY == 1 && !level().noBlockCollision(this, getBoundingBox().deflate(0.05))) {
@@ -844,6 +981,11 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
                 setDoing(REST_UP);
             }
             d = doing();
+        }
+        // its loops of grazing done: its head comes up
+        if (d == GRAZE && clipTick() >= grazeLoops * grazeLoopTicks()) {
+            setDoing(GRAZE_UP);
+            d = GRAZE_UP;
         }
         // a one-shot clip played out: what its clip map says it leads into (lying down goes on into lying, going down
         // under lions into struggling there, the rest back to calm)
@@ -1109,6 +1251,14 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
      */
     @Override
     public void filmFacts(java.util.Map<String, Object> out) {
+        String turn = turnHand.fact();
+        if (turn != null) {
+            out.put("turn", turn);              // (its gait, way, angle and clip tick)
+        }
+        String move = rider.clip();
+        if (move != null) {
+            out.put("move", move);              // (a block move's clip)
+        }
         out.put("doing", DOING_CLIPS[Mth.clamp(doing(), 0, DOING_CLIPS.length - 1)]);
         out.put("doing_for", doingFor());
         out.put("temper", temper.name());
@@ -1176,14 +1326,60 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
     private static final RawAnimation DEATH_DOWN = RawAnimation.begin().thenPlayAndHold("death_down");
 
+    /** Its block moves' clips, played once and held. */
+    private static final java.util.Map<String, RawAnimation> MOVE_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
+
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate));
+        // (a block move's clip at the move's own time, its place drawn from the same: MoveRider)
+        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((b, clip, tick) -> b.rider.clock(clip, tick)));
     }
 
     /** Whether it walks (drawing only): it moved within the last {@link #WALK_HOLD} ticks. */
     public boolean walking() {
         return tickCount - movedTick <= WALK_HOLD;
+    }
+
+    /** Its body plan's turns. */
+    public com.antcolonies.entity.body.Turns turns() {
+        return turnHand.turns();
+    }
+
+    /** How far to turn its drawing from its drawn heading this frame so it faces as its turn clip has turned it (degrees; 0: none). */
+    public double turnCorrection() {
+        return turnHand.correction();
+    }
+
+    /** Whether this frame draws the own loop of a gait with turn clips (drawing only; asked by its model after the clips). */
+    public boolean onTurnLoop() {
+        return bowGait != null;
+    }
+
+    /** That gait's turn clips' tightest (degrees a model px at size 1; 0: none): its drawn bow goes no further. */
+    public double turnSharpest() {
+        if (bowGait == null) {
+            return 0.0;
+        }
+        float[] arc = clips().arc(turns().of(bowGait).left().get(0).clip());
+        return arc == null ? 0.0 : com.antcolonies.entity.body.Turns.sharpestPerPx(arc, gaits.of(bowGait).madeFor());
+    }
+
+    /**
+     * Its turn's heading this tick (server; {@link HeavyTurn}'s hook), or null: the move control steers. It turns by its
+     * clips only walking or trotting on its own (no doing, on the ground, out of water, not held by lions).
+     */
+    @Override
+    @Nullable
+    public Float handedHeading(boolean moving, float before) {
+        boolean free = moving && doing() == CALM && onGround() && !isInWater() && !isPassenger() && holders() == 0 && walking()
+                && rider.play() == null;
+        Gaits.Gait gait = free ? gaits.pick(Gaits.perSize(stride, getScale())).at(getScale()) : null;
+        return turnHand.heading(gait, clips(), getScale(), stride, before);
+    }
+
+    @Override
+    public double drawnAhead() {
+        return DRAW_AHEAD_PX * MODEL_SCALE * getScale() / 16.0;
     }
 
     /**
@@ -1196,14 +1392,26 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
     }
 
     private PlayState animate(AnimationState<BuffaloEntity> state) {
+        bowGait = null;
         AnimationController<BuffaloEntity> player = state.getController();
         player.setAnimationSpeed(1.0);
+        player.transitionLength(turnHand.blend(tickCount, BLEND));     // (out of a played-out turn: one tick)
+        turnHand.frame();
         Component film = getCustomName();
         if (film != null && film.getString().startsWith("film:")) {
             return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film.getString().substring(5), c -> RawAnimation.begin().thenLoop(c)));
         }
         if (isDeadOrDying()) {
             return state.setAndContinue(down(doing()) ? DEATH_DOWN : DEATH);   // lying already: it dies where it lies
+        }
+        BlockMoves.Play move = rider.play();
+        if (move != null) {
+            if (move.turning(level().getGameTime())) {
+                // turning square to the step on the spot first: its walk at half its pace, its hooves stepping round
+                player.setAnimationSpeed(0.5);
+                return state.setAndContinue(gaits.of("walk").at(getScale()).loop());
+            }
+            return state.setAndContinue(MOVE_CLIPS.computeIfAbsent(MOVES.clip(move), n -> RawAnimation.begin().thenPlayAndHold(n)));
         }
         byte d = doing();
         int id = entityData.get(DATA_DOING_ID);
@@ -1212,6 +1420,12 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
             if (d != CALM) {
                 player.forceAnimationReset();   // a new doing: its clip from the start, even the same clip again
             }
+        }
+        if (d == RETREAT_LOOKBACK) {
+            // a look back over its shoulder at the lions as it trots off (two trot strides): at its trot's pace, its hooves
+            // never sliding
+            player.setAnimationSpeed(walking() ? gaits.of("trot").rate(Gaits.perSize(stride, getScale())) : 1.0);
+            return state.setAndContinue(clips().anim(DOING_CLIPS[d]));
         }
         if (d > CALM && d < DOING_CLIPS.length) {
             if (!oneShot(d)) {
@@ -1223,8 +1437,20 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
             // its gait by how fast it goes, each clip's pace following its stride so its hooves never slide (in the water
             // too: the walk, at its swimming pace)
             double s = Gaits.perSize(stride, getScale());
+            // a sharp turn at a walk or a trot: the server's turn clip, entered nearest where this screen's stride is; at
+            // its end the gait goes on from its start, the same pose
+            String turnClip = turnHand.drawn(clips(), player, g -> gaits.of(g).rate(s), tickCount,
+                    Mth.rotLerp(state.getPartialTick(), yBodyRotO, yBodyRot));
+            if (turnClip != null) {
+                player.setAnimationSpeed(gaits.of(turnHand.turns().ofClip(turnClip).gait()).rate(s));
+                return state.setAndContinue(clips().anim(turnClip));
+            }
             Gaits.Gait gait = gaitShift.shown(gaits.pick(s).at(getScale()), s, player);   // (a calf's own clip where its plan names one)
+            if (fleeing() && gait == gaits.of("charge")) {
+                gait = gaits.of("flee");                // running from lions: the panic gallop (head high, ears back), the same pace
+            }
             player.setAnimationSpeed(gait.rate(s));
+            bowGait = turns().of(gait.clip()) != null ? gait.clip() : null;
             return state.setAndContinue(gait.loop());
         }
         player.setAnimationSpeed(loopRate());

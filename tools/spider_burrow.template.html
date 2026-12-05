@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Spider's Burrow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE a looks call on a new block: one question (does the burrow read right in Minecraft?), answered by eye
+   IDEA the catch page's savanna stage, now Minecraft's own grass blocks with the burrow dug into them, cut open on request
+   PICTURE the live 3D patch of ground with the spider at its mouth, cameras and a cut switch under it, what each piece is below
+   COLOUR savanna grass and earth from the game's textures, the silk's dusty white, the spider's crimson as the accent
+   TYPE Archivo 800 titles + Archivo text
+   LAYOUT title, the stage full width, the switches, the cameras, then the pieces; a phone keeps the order */
+:root{color-scheme:light dark;--bg:light-dark(#f4ead6,#17130e);--panel:light-dark(#fffaf0,#221c15);--ink:light-dark(#21180f,#efe5d3);--muted:light-dark(#6d5d47,#b4a58c);--line:light-dark(#dccbab,#3b3226);--accent:light-dark(#a3231a,#ef6b5c)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px}
+h1{margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);max-width:72ch}
+#wrap{position:relative;height:min(62vh,640px);min-height:340px;margin:8px max(4vw,16px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#cfdde3}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px max(4vw,16px)}
+.row>span{font-weight:600;min-width:5.5em}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px 26px;padding:14px max(4vw,16px) 32px;max-width:1300px}
+.cards div{border-top:2px solid var(--line);padding-top:8px}
+.cards b{display:block;font-size:20px;font-weight:800}
+.cards p{margin:4px 0 0}
+.cards small{display:block;margin-top:6px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>The spider's burrow</h1>
+  <p>How the king baboon spider's burrow would look in the game, drawn with Minecraft's own grass and earth: a silk-lined hole a little wider than the spider's body, a shaft two blocks down and a chamber off its foot. The spider sits at its mouth as it will at dusk. Cut it open to see inside. Drag to turn, scroll or pinch to zoom.</p>
+</header>
+<div id="wrap"><canvas id="c" aria-label="A king baboon spider's burrow in savanna grass"></canvas><div id="labels"></div></div>
+<div class="row" id="switches"><span>Show</span><button id="cut">Cut it open</button><button id="spider">The spider</button></div>
+<div class="row" id="cams"><span>Camera</span></div>
+<section class="cards">
+  <div><b>The mouth</b><p>A hole 8 pixels across, its corners stepped, a little wider than the spider's body as a real one is: it climbs down with its legs braced on the walls. Its rim is matted with silk and the silk lines the shaft's top block, as real ones are.</p><small>Nothing can walk into it by mistake: Minecraft's route planning treats the air over the hole as a wall, so insects, animals and the spider itself go round it. Only the spider goes in and out, on moves of its own.</small></div>
+  <div><b>The threads</b><p>Silk threads run out from the rim over the blocks round it, thick by the hole, thinning to nothing in half a block.</p><small>Drawn on the grass with nothing to bump into: it cannot be walked into or knocked over, and grass and flowers on those blocks give way to it.</small></div>
+  <div><b>Shaft and chamber</b><p>The shaft drops 2 blocks, its walls gripped by the spider climbing down head first; at its foot a chamber the size of a block opens to the side, where it spends the day and eats out of sight.</p><small>Dark as the game makes them: the warthog burrow's shadow air, light 12 in the mouth, 9 below, 6 in the chamber.</small></div>
+  <div><b>At dusk</b><p>From 18:00 the spider sits at the mouth for an hour, low, its rear over the hole and its front legs spread on the silk, before it goes out to hunt.</p><small>Its own burrow_crouch, at the game's size (0.7 blocks across its legs).</small></div>
+</section>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const settings = Viewer.settingsFromHash({cam: 'stand', cut: 0, spider: 1});
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.getElementById('wrap'), labels: document.getElementById('labels'), sky: '#cfdde3', fog: [14, 40], shadow: 5});
+const P = 1 / 16, OPEN = DATA.open, STEP = DATA.step;
+const GRASS = new THREE.Color('#bfb755');          // the savanna's grass colour
+
+function tex(name, rot) {
+  const img = new Image();
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  img.onload = () => {
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.translate(8, 8); g.rotate((rot || 0) * Math.PI / 2); g.drawImage(img, -8, -8);
+    t.needsUpdate = true;
+  };
+  img.src = DATA.tex[name];
+  return t;
+}
+const mat = (map, o = {}) => new THREE.MeshLambertMaterial(Object.assign({map, vertexColors: true}, o));
+const MATS = {
+  top: mat(tex('grass_block_top')), side: mat(tex('grass_block_side')),
+  over: mat(tex('grass_block_side_overlay'), {transparent: true, alphaTest: 0.1}), dirt: mat(tex('dirt')),
+  rim: mat(tex('spider_silk_rim'), {transparent: true, alphaTest: 0.03, depthWrite: false}),
+  wall: mat(tex('spider_silk_wall'), {transparent: true, alphaTest: 0.03, depthWrite: false}),
+};
+for (let r = 0; r < 4; r++) {
+  MATS['silkS' + r] = mat(tex('spider_silk_side', r), {transparent: true, alphaTest: 0.03, depthWrite: false});
+  MATS['silkC' + r] = mat(tex('spider_silk_corner', r), {transparent: true, alphaTest: 0.03, depthWrite: false});
+}
+
+// the ground: cells x -4..4, z -4..4, layers -4..-1 (the grass layer's top is the ground at 0); the burrow's air cells,
+// each with its light as the game's shadow air gives it (as a share of full light)
+const AIR = {'0,-1,0': 0.62, '0,-2,0': 0.38, '1,-2,0': 0.22};
+const isHole = (i, j, k) => (i + ',' + j + ',' + k) in AIR;
+// the opening in a shaft block (pixels 0..15 across x and z): 8 across with its corners stepped in; the shaft's
+// lower block open to the chamber on +x
+function opening(x, z, lower) {
+  const lo = OPEN, hi = 15 - OPEN;
+  if (lower && x >= 8 && z >= lo && z <= hi) return true;
+  if (x < lo || x > hi || z < lo || z > hi) return false;
+  return !(Math.min(x - lo, hi - x) < STEP && Math.min(z - lo, hi - z) < STEP);
+}
+const SHADE = {up: 1, down: 0.5, nz: 0.8, pz: 0.8, nx: 0.6, px: 0.6};
+
+let land = null;
+function build(cut) {
+  const geo = {};
+  const quad = (m, pts, uv, light) => {
+    const g = geo[m] || (geo[m] = {p: [], u: [], c: []});
+    [0, 1, 2, 0, 2, 3].forEach(n => { g.p.push(...pts[n]); g.u.push(...uv[n]); g.c.push(light, light, light); });
+  };
+  const tint = (m, pts, uv, light, color) => {   // a tinted quad: its vertex colour the tint times its light
+    const g = geo[m] || (geo[m] = {p: [], u: [], c: []});
+    [0, 1, 2, 0, 2, 3].forEach(n => { g.p.push(...pts[n]); g.u.push(...uv[n]); g.c.push(color.r * light, color.g * light, color.b * light); });
+  };
+  const gone = (i, j, k) => cut && k < 0;
+  const solid = (i, j, k) => i >= -4 && i <= 4 && k >= -4 && k <= 4 && j >= -4 && j <= -1 && !isHole(i, j, k) && !gone(i, j, k);
+  const lightOf = (i, j, k) => AIR[i + ',' + j + ',' + k] ?? 1;
+  const UV = [[0, 1], [1, 1], [1, 0], [0, 0]];
+  for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) for (let j = -4; j <= -1; j++) {
+    if (!solid(i, j, k)) continue;
+    const x0 = i - 0.5, x1 = i + 0.5, z0 = k - 0.5, z1 = k + 0.5, y0 = j, y1 = j + 1;
+    const grassy = j === -1;
+    const faces = [
+      ['up', [0, 1, 0], [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]]],
+      ['down', [0, -1, 0], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]]],
+      ['pz', [0, 0, 1], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]],
+      ['nz', [0, 0, -1], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]]],
+      ['px', [1, 0, 0], [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]]],
+      ['nx', [-1, 0, 0], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]]],
+    ];
+    for (const [f, d, pts] of faces) {
+      const ni = i + d[0], nj = j + d[1], nk = k + d[2];
+      if (solid(ni, nj, nk)) continue;
+      if (f === 'down' && nj >= -4) continue;
+      const light = SHADE[f] * lightOf(ni, nj, nk);
+      const sideUV = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      if (f === 'up') {
+        if (grassy) tint('top', pts, UV, light, GRASS); else quad('dirt', pts, UV, light);
+      } else if (f === 'down') {
+        quad('dirt', pts, UV, light);
+      } else if (grassy) {
+        quad('side', pts, sideUV, light);
+        tint('over', pts, sideUV, light, GRASS);
+      } else {
+        quad('dirt', pts, sideUV, light);
+      }
+    }
+  }
+  // the shaft's blocks: the ring of earth round the opening, pixel by pixel, its faces into the opening and its top
+  for (const [j, lower] of [[-1, false], [-2, true]]) {
+    const light = AIR['0,' + j + ',0'];
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
+      if (opening(x, z, lower) || (cut && z < 8)) continue;
+      const X0 = -0.5 + x * P, X1 = X0 + P, Z0 = -0.5 + z * P, Z1 = Z0 + P, Y0 = j, Y1 = j + 1;
+      if (!lower) {
+        const pts = [[X0, Y1, Z1], [X1, Y1, Z1], [X1, Y1, Z0], [X0, Y1, Z0]];
+        const uv = [[x / 16, 1 - (z + 1) / 16], [(x + 1) / 16, 1 - (z + 1) / 16], [(x + 1) / 16, 1 - z / 16], [x / 16, 1 - z / 16]];
+        tint('top', pts, uv, 1, GRASS);
+        quad('rim', pts.map(p => [p[0], p[1] + 0.002, p[2]]), uv, 1);
+      }
+      const walls = [
+        [1, 0, 'px', [[X1, Y0, Z1], [X1, Y0, Z0], [X1, Y1, Z0], [X1, Y1, Z1]], z],
+        [-1, 0, 'nx', [[X0, Y0, Z0], [X0, Y0, Z1], [X0, Y1, Z1], [X0, Y1, Z0]], z],
+        [0, 1, 'pz', [[X0, Y0, Z1], [X1, Y0, Z1], [X1, Y1, Z1], [X0, Y1, Z1]], x],
+        [0, -1, 'nz', [[X1, Y0, Z0], [X0, Y0, Z0], [X0, Y1, Z0], [X1, Y1, Z0]], x],
+      ];
+      for (const [dx, dz, f, pts, u] of walls) {
+        const nx = x + dx, nz = z + dz;
+        const into = nx >= 0 && nx < 16 && nz >= 0 && nz < 16 && opening(nx, nz, lower);
+        const atCut = cut && dz === -1 && z === 8;
+        if (!into && !atCut) continue;
+        const uv = [[u / 16, 0], [(u + 1) / 16, 0], [(u + 1) / 16, 1], [u / 16, 1]];
+        if (!lower && into) {
+          quad('side', pts, uv, SHADE[f] * light);
+          tint('over', pts, uv, SHADE[f] * light, GRASS);
+          const n = 0.004, off = [dx * n, 0, dz * n];
+          quad('wall', pts.map(p => [p[0] + off[0], p[1], p[2] + off[2]]), [[u / 16, 0], [(u + 1) / 16, 0], [(u + 1) / 16, 1], [u / 16, 1]], SHADE[f] * light);
+        } else {
+          quad('dirt', pts, uv, SHADE[f] * (atCut ? 1 : light));
+        }
+      }
+    }
+  }
+  // the silk threads on the blocks round the mouth, each turned so its rim side faces the mouth, as the game's block
+  // states turn them (tools/spider_burrow_blocks.py, SILK_TURN): a top face here draws its texture as Minecraft does, its
+  // top row north and its left column west, and a turn is a quarter clockwise seen from above (Minecraft's y 90)
+  const SIDES = {'0,1': 0, '-1,0': 1, '0,-1': 2, '1,0': 3}, CORNERS = {'1,1': 0, '-1,1': 1, '-1,-1': 2, '1,-1': 3};
+  const TOP_UV = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  for (let di = -1; di <= 1; di++) for (let dk = -1; dk <= 1; dk++) {
+    if (!di && !dk) continue;
+    if (cut && dk < 0) continue;
+    const key = di + ',' + dk, x0 = di - 0.5, x1 = di + 0.5, z0 = dk - 0.5, z1 = dk + 0.5, y = 0.003;
+    const m = key in SIDES ? 'silkS' + SIDES[key] : 'silkC' + CORNERS[key];
+    quad(m, [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], TOP_UV, 1);
+  }
+  const group = new THREE.Group();
+  for (const [m, g] of Object.entries(geo)) {
+    const b = new THREE.BufferGeometry();
+    b.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3));
+    b.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2));
+    b.setAttribute('color', new THREE.Float32BufferAttribute(g.c, 3));
+    b.computeVertexNormals();
+    const mesh = new THREE.Mesh(b, MATS[m]);
+    mesh.receiveShadow = !m.startsWith('silk') && m !== 'rim' && m !== 'wall';
+    if (m.startsWith('silk') || m === 'rim' || m === 'wall') mesh.renderOrder = 2;
+    group.add(mesh);
+  }
+  return group;
+}
+function rebuild() {
+  if (land) st.scene.remove(land);
+  land = build(!!settings.cut);
+  st.scene.add(land);
+}
+
+// the spider at the mouth at dusk: its rear over the opening's near edge, its head out, low in its burrow_crouch
+const spider = Viewer.buildModel(DATA.spider.look, st.scene, {doubleSide: true, centre: [0, 0]});
+spider.scale.setScalar(DATA.spider.scale);
+const clips = Viewer.readClips(DATA.spider.clips);
+spider.position.set(-0.46, 0, 0);
+spider.rotation.y = Math.PI / 2;                 // facing -x, away from the hole
+spider.traverse(o => { if (o.isMesh) o.castShadow = true; });
+
+const CAMS = {
+  stand: {label: 'Where you stand', pos: [-0.6, 1.62, 2.6], at: [-0.25, 0.0, 0.0]},
+  crouch: {label: 'Crouched beside it', pos: [-1.5, 0.5, 1.2], at: [-0.25, 0.03, 0.0]},
+  mouth: {label: 'Close on the mouth', pos: [0.75, 0.6, 0.75], at: [0.0, -0.15, 0.0]},
+  top: {label: 'From above', pos: [0.01, 2.0, 0.02], at: [0.0, 0.0, 0.0]},
+  section: {label: 'Cut open, from the side', pos: [0.4, 0.2, -3.6], at: [0.4, -1.0, 0.0], cut: 1},
+};
+const camRow = document.getElementById('cams');
+function camera() {
+  const c = CAMS[settings.cam] || CAMS.stand;
+  st.setView(st.camera, [c.pos, c.at]);
+  [...camRow.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.k === settings.cam));
+}
+Object.entries(CAMS).forEach(([k, c]) => {
+  const b = document.createElement('button');
+  b.textContent = c.label; b.dataset.k = k;
+  b.onclick = () => { settings.cam = k; if (c.cut && !settings.cut) { settings.cut = 1; rebuild(); marks(); } camera(); };
+  camRow.appendChild(b);
+});
+const cutB = document.getElementById('cut'), spB = document.getElementById('spider');
+function marks() { cutB.classList.toggle('on', !!settings.cut); spB.classList.toggle('on', !!settings.spider); spider.visible = !!settings.spider; }
+cutB.onclick = () => { settings.cut = settings.cut ? 0 : 1; rebuild(); marks(); };
+spB.onclick = () => { settings.spider = settings.spider ? 0 : 1; marks(); };
+
+let clock = 0;
+st.onFrame.push(dt => { clock += dt; Viewer.pose(spider, clips.burrow_crouch, clock % 2.2); });
+rebuild(); marks(); camera(); st.start();
+window.viewerState = {ready: true};
+}
+</script>
+</body>
+</html>

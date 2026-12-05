@@ -1,0 +1,5 @@
+{
+  "_note": "The warthog (2026-12-03): once per chunk; the feature asks whether the chunk is a warthog site (worldgen/WarthogFamilyFeature: savanna land with mud near, about one to every 110 blocks) and lays a sow with her piglets or a lone boar, kept for good.",
+  "feature": "antcolonies:warthog_families",
+  "placement": []
+}

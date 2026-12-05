@@ -208,6 +208,46 @@ public class BuffaloTests {
         });
     }
 
+    // --- up and down a block (2026-12-03, Neon's step clips on the shared MoveRider's long body) ---------------------------
+
+    /** A grown buffalo of this sex at the step lane's start, its home there, led (only where it is sent moves it). */
+    private static BuffaloEntity onStepLane(GameTestHelper helper, boolean bull) {
+        Vec3 s = StepScene.start();
+        BuffaloEntity b = buffalo(helper, s.x, s.z, -90.0F, bull, helper.absolutePos(new BlockPos(4, GROUND, 5)), 5);
+        b.led = true;
+        return b;
+    }
+
+    /** A bull walking up a one-block step and back down plays his step moves both ways, never cut, never in a block. */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aBullWalksUpAndDownABlockOnHisMoves(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        StepScene.lane(helper, 0, 0);
+        BuffaloEntity bull = onStepLane(helper, true);
+        StepScene.upAndDown(helper, bull, bull.rider(), BuffaloEntity.TRAVEL, true, "the bull");
+    }
+
+    /** A cow trotting up a one-block step and back down plays her moves (the cow's size of the clips), never cut. */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aCowTrotsUpAndDownABlockOnHerMoves(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        StepScene.lane(helper, 0, 0);
+        BuffaloEntity cow = onStepLane(helper, false);
+        StepScene.upAndDown(helper, cow, cow.rider(), BuffaloEntity.TROT, true, "the cow");
+    }
+
+    /**
+     * Under a low branch over the step's top (two blocks of air: its box fits, its hump does not) a bull starts no move
+     * (a body this tall would be cut halfway, the reason the moves waited) and goes up and down on Minecraft's own step.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aBullUnderALowBranchStepsTheOldWay(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        StepScene.lane(helper, StepScene.TOP_FEET + 2, 6);
+        BuffaloEntity bull = onStepLane(helper, true);
+        StepScene.upAndDown(helper, bull, bull.rider(), BuffaloEntity.TRAVEL, false, "the bull");
+    }
+
     // --- its day -----------------------------------------------------------------------------------------------------------
 
     /**
@@ -248,7 +288,24 @@ public class BuffaloTests {
             double a = i * Math.PI * 2.0 / 3.0;
             herd.add(buffalo(helper, c.x + Math.cos(a) * 6.0, c.z + Math.sin(a) * 6.0, i * 120.0F, i == 0, home, 0));
         }
+        // each graze is its head going down (graze_down), the cropping loop (graze), its head coming up (graze_up): never
+        // a snap into the loop or out of it, with nothing to startle them (Neon's batch 2, 2026-11-29)
+        byte[] was = new byte[herd.size()];
+        int[] grazes = {0};
         helper.onEachTick(() -> {
+            for (int i = 0; i < herd.size(); i++) {
+                byte d = herd.get(i).doing();
+                if (d == BuffaloEntity.GRAZE && was[i] != BuffaloEntity.GRAZE) {
+                    helper.assertTrue(was[i] == BuffaloEntity.GRAZE_DOWN, "a graze's loop began from doing " + was[i]
+                            + ", not its head going down: " + herd.get(i).about());
+                }
+                if (was[i] == BuffaloEntity.GRAZE && d != BuffaloEntity.GRAZE) {
+                    helper.assertTrue(d == BuffaloEntity.GRAZE_UP, "a graze's loop ended in doing " + d + ", not its head coming up: "
+                            + herd.get(i).about());
+                    grazes[0]++;
+                }
+                was[i] = d;
+            }
             for (int i = 0; i < herd.size(); i++) {
                 for (int j = i + 1; j < herd.size(); j++) {
                     BuffaloEntity a = herd.get(i), b = herd.get(j);
@@ -270,8 +327,8 @@ public class BuffaloTests {
         });
         helper.succeedWhen(() -> {
             long cropped = plants.stream().filter(p -> helper.getBlockState(p).is(Blocks.SHORT_GRASS)).count();
-            helper.assertTrue(helper.getTick() >= 400 && cropped >= 3, cropped + " tall grass cropped short after " + helper.getTick()
-                    + " ticks: " + herd.get(0).about());
+            helper.assertTrue(helper.getTick() >= 400 && cropped >= 3 && grazes[0] >= 2, cropped + " tall grass cropped short and "
+                    + grazes[0] + " grazes ended after " + helper.getTick() + " ticks: " + herd.get(0).about());
         });
     }
 
@@ -447,7 +504,7 @@ public class BuffaloTests {
         float[] health = {walker[0].getHealth()};
         // 0 the first player; 1 waiting for the charger's calm to end; 2 the second player walking to 5.5 off; 3 stepping in to 4
         int[] stage = {0};
-        boolean[] warned = new boolean[2], hit = new boolean[2], calmed = {false};
+        boolean[] warned = new boolean[2], hit = new boolean[2], calmed = {false}, tossed = new boolean[2];
         double[] nearAt = new double[2];
         helper.onEachTick(() -> {
             for (BuffaloEntity b : herd) {
@@ -476,6 +533,12 @@ public class BuffaloTests {
             hold(helper, p, x[0], z[0]);
             if (near.temperOn() == p) {
                 warned[who] |= near.temper() == BuffaloGoals.Temper.WARN;
+                if (near.temper() == BuffaloGoals.Temper.WARN) {
+                    // its warning: a snort, a toss of its horns at them (head_toss), then pawing the ground
+                    tossed[who] |= near.doing() == BuffaloEntity.HEAD_TOSS;
+                    helper.assertTrue(near.doing() != BuffaloEntity.PAW_GROUND || tossed[who], "player " + (who + 1)
+                            + " was warned with a pawing before any toss of the horns: " + near.about());
+                }
                 if (near.temper() == BuffaloGoals.Temper.CHARGE) {
                     helper.assertTrue(warned[who], "player " + (who + 1) + " was charged without a warning, "
                             + String.format("%.1f", near.distanceTo(p)) + " off: " + near.about());
@@ -486,6 +549,7 @@ public class BuffaloTests {
                 x[1] = nearAt[0] + 4.0;
             }
             if (p.getHealth() < health[0] && !hit[who]) {
+                helper.assertTrue(tossed[who], "player " + (who + 1) + " was charged with no toss of the horns in the warning: " + near.about());
                 hit[who] = true;
                 remove(helper, p);
                 if (who == 0) {
@@ -661,6 +725,84 @@ public class BuffaloTests {
         });
         helper.runAtTickTime(890, () -> helper.fail("the buffalo has not walked 20 blocks in 44 s: walked "
                 + String.format("%.1f", b.getX() - startX) + " (from tick " + from[0] + "); " + b.about()));
+    }
+
+    /**
+     * Sent back the way they came and to one side (about 130 and 140 degrees), a walking buffalo and a trotting one each
+     * wheel round on a turn clip of their own gait (Neon's batch 2, 2026-11-29: the server handing the clip's heading,
+     * {@code Turns.Hand}), and through the whole corner (the clip, then the way on steered as a curve) never swing the
+     * move control's pivot of 20 degrees a tick, and go on the new way (heading within 25 degrees of their goals). A right
+     * angle or 110 degrees is not enough here: a new route's first points lie beside a wide animal, so such a change read
+     * 55 to 62 degrees, under the clips' 60, and was steered as a curve (BUGS 528).
+     */
+    @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true)
+    public static void aWalkingAndATrottingBuffaloWheelOnTheirTurnClips(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        field(helper, 0, 0, 64, 64);
+        BlockPos home = helper.absolutePos(new BlockPos(2, GROUND, 32));
+        BuffaloEntity[] b = {buffalo(helper, 4.5, 8.5, -90.0F, false, home, 0), buffalo(helper, 4.5, 56.5, -90.0F, true, home, 0)};
+        double[] speed = {BuffaloEntity.TRAVEL, BuffaloEntity.TROT};
+        String[] gait = {"walk", "trot"};
+        // east along their lines, then from the corner (x 12 and 24) back and to the side: the walker to its right, the
+        // trotter to its left
+        double[] corner = {12.0, 24.0};
+        Vec3[] first = {helper.absoluteVec(new Vec3(60.5, FEET, 8.5)), helper.absoluteVec(new Vec3(60.5, FEET, 56.5))};
+        Vec3[] then = {helper.absoluteVec(new Vec3(2.5, FEET, 20.5)), helper.absoluteVec(new Vec3(8.5, FEET, 44.5))};
+        boolean[] cornered = new boolean[2], turned = new boolean[2], turning = new boolean[2];
+        float[] swing = new float[2];
+        String[] seen = new String[2];
+        float[] lastYaw = {b[0].getYRot(), b[1].getYRot()};
+        double startX = helper.absoluteVec(Vec3.ZERO).x;
+        for (BuffaloEntity one : b) {
+            one.led = true;
+        }
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 5) {
+                return;
+            }
+            for (int i = 0; i < 2; i++) {
+                BuffaloEntity one = b[i];
+                if (!cornered[i] && one.getX() - startX >= corner[i]) {
+                    cornered[i] = true;
+                    one.getNavigation().moveTo(then[i].x, then[i].y, then[i].z, speed[i]);
+                } else if (one.getNavigation().isDone() && !cornered[i]) {
+                    one.getNavigation().moveTo(first[i].x, first[i].y, first[i].z, speed[i]);
+                } else if (one.getNavigation().isDone()) {
+                    one.getNavigation().moveTo(then[i].x, then[i].y, then[i].z, speed[i]);
+                }
+                java.util.Map<String, Object> facts = new java.util.HashMap<>();
+                one.filmFacts(facts);
+                String turn = (String) facts.get("turn");
+                turning[i] = turn != null;
+                if (turn != null) {
+                    turned[i] = true;
+                    seen[i] = turn;
+                    helper.assertTrue(turn.startsWith(gait[i] + " "), "the " + gait[i] + " turned on another gait's clip: " + turn);
+                }
+                if (cornered[i] && flat(one.position(), then[i]) > 4.0) {
+                    // the corner and the way on (the end of its route aside, where the move control turns it as before)
+                    float step = Math.abs(Mth.wrapDegrees(one.getYRot() - lastYaw[i]));
+                    swing[i] = Math.max(swing[i], step);
+                    helper.assertTrue(step <= 12.0F, "the " + gait[i] + " swung " + String.format("%.1f", step)
+                            + " degrees in a tick (" + turn + "): " + one.about());
+                }
+                lastYaw[i] = one.getYRot();
+            }
+            boolean done = true;
+            for (int i = 0; i < 2; i++) {
+                BuffaloEntity one = b[i];
+                float want = (float) Math.toDegrees(Math.atan2(then[i].z - one.getZ(), then[i].x - one.getX())) - 90.0F;
+                done &= turned[i] && seen[i] != null && !turning[i] && Math.abs(Mth.wrapDegrees(want - one.getYRot())) < 25.0F;
+            }
+            if (done) {
+                SavannaMod.LOGGER.info("[buffalo] turns: {}; {}; the most swung a tick {} and {}", seen[0], seen[1],
+                        String.format("%.1f", swing[0]), String.format("%.1f", swing[1]));
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(890, () -> helper.fail("cornered " + cornered[0] + "/" + cornered[1] + ", turned on a clip " + turned[0]
+                + "/" + turned[1] + " (" + seen[0] + "; " + seen[1] + "); the walker " + b[0].about() + " at " + at(helper, b[0])
+                + ", the trotter " + b[1].about() + " at " + at(helper, b[1])));
     }
 
     // --- its body ----------------------------------------------------------------------------------------------------------

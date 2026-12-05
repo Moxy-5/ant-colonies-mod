@@ -2,7 +2,9 @@ package com.antcolonies.savanna.worldgen;
 
 import java.util.concurrent.ConcurrentHashMap;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -13,8 +15,10 @@ import net.minecraft.world.level.biome.Climate;
  * {@code docs/plans/big-savannas-big-rivers.md}, step 2c): the one place that says whether a piece of savanna is big
  * enough to live in. A savanna too small (the thin climate slivers and specks left after one recipe everywhere, mostly
  * under 100 blocks across, a few 300 to 500) stays savanna grass but gets none of the ecosystem: no termite mounds (so no
- * Matabele, who live in dead mounds near living ones), no giant or floodplain trees or seedlings, no algae, old remains or
- * river animals. The biomes themselves are untouched: nothing here changes what Minecraft answers for "what biome is this".
+ * Matabele, who live in dead mounds near living ones), no eagles in its trees, no algae, old remains or river animals, and
+ * none of the mod's animals spawn there. Its trees grow as in a big savanna (the user, 2026-12-02, step 2e: until then
+ * it had Minecraft's own acacias, step 2d, and beside the new acacias they stood out). The biomes themselves are
+ * untouched: nothing here changes what Minecraft answers for "what biome is this".
  *
  * <p>The rule, one number: a place <b>lives</b> if there is at least as much savanna within {@link #REACH} blocks of it
  * as a round savanna {@link #ROOM} blocks across holds. So the inside of a big savanna lives, and its edges, arms and the
@@ -104,6 +108,18 @@ public final class BigSavanna {
         Climate.Sampler sampler = level.getChunkSource().randomState().sampler();
         // savanna put there by hand (/fillbiome, a game test's arena) where the land's own biome is another: not ours to judge
         return livesAt(biomes, sampler, x, z) || !SavannaSpawn.savannaAt(biomes, sampler, x, z);
+    }
+
+    /**
+     * The same for a piece of new land that spans chunks (a giant tree's eagle and nest): the biome is read from the land's
+     * own noise, so every chunk of the piece gets the same answer and none reads a chunk outside its region (2026-12-02:
+     * the tree's foot read from the region crashed new land where the foot lay in a chunk not yet loaded).
+     */
+    public static boolean livesInLand(ServerLevel level, BlockPos at) {
+        BiomeSource biomes = level.getChunkSource().getGenerator().getBiomeSource();
+        Climate.Sampler sampler = level.getChunkSource().randomState().sampler();
+        Holder<Biome> here = biomes.getNoiseBiome(QuartPos.fromBlock(at.getX()), QuartPos.fromBlock(at.getY()), QuartPos.fromBlock(at.getZ()), sampler);
+        return lives(level, here, at.getX(), at.getZ());
     }
 
     /** How many of a cell's looks are savanna (0 to {@link #LOOKS} squared). */

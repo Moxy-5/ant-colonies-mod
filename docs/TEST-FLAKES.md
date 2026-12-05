@@ -6,7 +6,7 @@ from the list of bugs (`docs/OPEN-BUGS.md`) on purpose. **This file is written b
 `python tools/open_bugs.py`; never edit it by hand.** Each number is an entry in `docs/BUGS.md` tagged
 `[flake]`, one per test: a new failure of a listed test is a line on its entry.
 
-**70 flaky tests.**
+**86 flaky tests.**
 
 - **62** The fallen tree up a bowl fails beside other tests (`aFallenTreeLiesOnTheSlopeUphill`)
 - **75** The minors at the holes test failed once beside the fight tests (`minorsGuardTheHolesAndLineTheForagersTrailThenGoInLast`)
@@ -66,15 +66,31 @@ from the list of bugs (`docs/OPEN-BUGS.md`) on purpose. **This file is written b
 - **474** The tadpole in the dying hippo grass test once did not graze in time beside other tests; alone it passes.
 - **475** The away termite foraging test once opened its holes in another order beside other tests; alone it passes.
 - **476** In the low mound's raid march test two raiders once stood inside one another a little too long beside other tests; alone it passes.
-- **481** The ridge-and-pond raid test sometimes cannot put its dead mound in, because the mound's nest would touch the test's pond.
+- **481** The ridge-and-pond raid test sometimes cannot put its dead mound in, because the mound's nest would touch the test's pond. **2026-11-30 (the full run after step 3 of the eagle nest's life, `claude/eagle-nest-life`, 6 servers: 503 of 517 passed beside others):** `aRaidOverARidgeAndRoundAPondRunsEveryStageInItsTimeAndBringsItsPreyToThePile` failed with a new message, "4 raiders out of reach to strike went for one termite at once (at most 3)", then alone 2 of 3; and two other raid tests hit this entry's "no dead mound put in" beside others, `aRaidOutOfSightTakesNoTermiteStandingInFrontOfAWatcher` and `aNearRaidsNumbersTakeTermitesFromTheColonyAndBringThemHome`, both passed alone 3 of 3.
 - **484** The away comb test once saw the colony's count of its comb a layer behind the real heaps beside other tests; alone it passes.
 - **489** The test of a termite nymph that starves unfed once found the fed one starved too, beside other tests; alone it passes.
-- **490** The termite forager walk test once had a worker go into its tunnel and not get home in time, beside other tests; alone it passes.
+- **490** The termite forager walk test once had a worker go into its tunnel and not get home in time, beside other tests; alone it passes. **2026-11-30 (the full run after step 3 of the eagle nest's life, `claude/eagle-nest-life`, 6 servers: 503 of 517 passed beside others):** "a worker took 4342 ticks to get home from the far hole (at most 2400)" beside others; passed alone 3 of 3.
 - **495** The test of fish and crabs eating an unguarded frog egg mat once saw the tilapia not nibble in time beside other tests; alone it passes.
 - **496** The crocodile's fish-snapping test once found its tilapia drowned before the snap, beside other tests; alone it passes.
 - **502** A test of far Matabele raids fails now and then beside other tests because its dead mound is not put in.
 - **505** The big raid test now and then fails because nobody licks the hurt raider in time; it passes alone.
 - **506** An open-ground raid test once counted more raiders on one termite than the limit beside other tests; alone it passes.
 - **518** A hare test sometimes fails when run beside other tests; only the test is affected.
+- **521** A crocodile test sometimes fails beside other tests; alone it passes.
+- **524** A lion hunt test sometimes fails beside other tests; alone it passes.
+- **525** A hippo grass test fails some runs depending on where the test lands in the world; the game is not at fault.
+- **527** A lion hunt test sometimes fails beside other tests; alone it passes.
+- **532** a lion cub test failed twice among others and passes alone; not a game fault as far as known.
+- **536** a raid test now and then finds four raiders going for one termite where three can reach.
+- **537** an otter play test now and then sees no roll and tangle when run beside others.
+- **542** A young eagle test sometimes fails beside other tests (the bird inside its tree's leaves); alone it passes.
+- **543** A lion cub play test sometimes fails beside other tests; alone it passes.
+- **545** A lion cub play test sometimes fails beside other tests; alone it passes.
+- **547** A tree seedling test failed once while the machine ran two test runs at once; alone it passes.
+- **559** A python test sometimes fails beside other tests (the python never notices the player); alone it passes.
+- **568** Another python test sometimes fails beside other tests the same way (the python never notices the player); alone it passes.
+- **569** A warthog test sometimes fails beside other tests (it eats too little grass); alone it passes.
+- **570** A warthog burrow test once found the burrow's chamber lit like day; run again it was dark.
+- **573** A cricket test sometimes fails beside other tests (it runs a bit too short a way when touched); alone it passes.
 - **R5-47** The new-land tests set a static fence and read the world's "last" things, the leak BUGS 363 traced a flake to *(code review; not started)*
 - **R9-39** The mid-climb tests fail now and then because the monitor's own idle goals take it off the test's route (BUGS 255, 290, 292) *(code review; half fixed)*

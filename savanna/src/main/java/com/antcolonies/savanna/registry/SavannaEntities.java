@@ -284,6 +284,64 @@ public class SavannaEntities {
                     .clientTrackingRange(6)
                     .build("scrub_hare"));
 
+    // The African rock python (M9 savanna land animals, 2026-12-02, docs/plans/rock-python-game.md): Neon's model, 8 blocks
+    // long at size 1 (4 young, up to 12 for an old giant). Its box is its head, 0.6 wide and 0.45 tall (my picks), the model
+    // drawn behind it and its body following its head's track; hit boxes along the body (HitChain). From the spawner, kept
+    // near a player: its own group (SavannaMobCategories). Tracked a little farther than small animals (its body is long).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.RockPythonEntity>> ROCK_PYTHON =
+            ENTITY_TYPES.register("african_rock_python", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.RockPythonEntity::new, SavannaMobCategories.rockPython())
+                    .sized(0.6F, 0.45F)
+                    .eyeHeight(0.3F)
+                    .clientTrackingRange(8)
+                    .build("african_rock_python"));
+
+    // The common warthog (M9 savanna land animals, 2026-12-03, docs/plans/warthog-game.md): Neon's three models drawn 1.7
+    // times their size (WarthogEntity.MODEL_SCALE: a boar 2.5 blocks long without its tail, a sow 2.3; a newborn piglet at
+    // its model's 0.9), one type for all, its look by age and sex. Box 1.3 wide and 1.4 tall at a boar's size 1 (a piglet's
+    // its size of that), my picks. Laid with the land, never from the spawner (MISC, kept).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.WarthogEntity>> WARTHOG =
+            ENTITY_TYPES.register("warthog", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.WarthogEntity::new, MobCategory.MISC)
+                    .sized(1.3F, 1.4F)
+                    .eyeHeight(1.0F)
+                    .clientTrackingRange(10)
+                    .build("warthog"));
+
+    // The King Baboon spider and three prey insects (2026-12-03, docs/plans/tarantula-and-prey-game.md, Neon's models): each
+    // at its real length on Neon's scale (the spider 0.70 blocks across its legs, the cricket 0.30 long, the shield bug 0.17,
+    // the sun beetle 0.23); boxes my picks, a little smaller than their legs' reach. Spawn eggs only in this step: MISC
+    // (kept). The beetle's place is sent every 2 ticks (a smooth flight).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.KingBaboonSpiderEntity>> KING_BABOON_SPIDER =
+            ENTITY_TYPES.register("king_baboon_spider", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.KingBaboonSpiderEntity::new, MobCategory.MISC)
+                    .sized(0.65F, 0.35F)
+                    .eyeHeight(0.25F)
+                    .clientTrackingRange(6)
+                    .build("king_baboon_spider"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.ArmoredGroundCricketEntity>> ARMORED_GROUND_CRICKET =
+            ENTITY_TYPES.register("armored_ground_cricket", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.ArmoredGroundCricketEntity::new, MobCategory.MISC)
+                    .sized(0.32F, 0.2F)
+                    .eyeHeight(0.14F)
+                    .clientTrackingRange(4)
+                    .build("armored_ground_cricket"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.PicassoShieldBugEntity>> PICASSO_SHIELD_BUG =
+            ENTITY_TYPES.register("picasso_shield_bug", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.PicassoShieldBugEntity::new, MobCategory.MISC)
+                    .sized(0.24F, 0.16F)
+                    .eyeHeight(0.11F)
+                    .clientTrackingRange(4)
+                    .build("picasso_shield_bug"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.SunBeetleEntity>> SUN_BEETLE =
+            ENTITY_TYPES.register("sun_beetle", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.SunBeetleEntity::new, MobCategory.MISC)
+                    .sized(0.28F, 0.18F)
+                    .eyeHeight(0.12F)
+                    .clientTrackingRange(4)
+                    .updateInterval(2)
+                    .build("sun_beetle"));
+
     // The martial eagle (M9 savanna land animals, 2026-11-29, docs/plans/martial-eagle-game.md): drawn at half its model
     // (1.25 blocks tall perched, 3.3 blocks across the wings soaring); one box always, 0.7 wide and 1.1 tall (my picks, the
     // card's perched box: flying, its wings overhang it). Laid with the land at giant trees (worldgen/EagleHomes), never
@@ -296,6 +354,17 @@ public class SavannaEntities {
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build("martial_eagle"));
+
+    // A martial eagle's chick (2026-11-30, docs/plans/eagle-nest.md): hatched in its nest, never leaves it till it fledges.
+    // Its box the brancher's body at its grown size (0.45 wide, 0.7 tall, my picks; the kit draws it smaller while young).
+    // Laid with the land or hatched: MISC, never from the spawner.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.MartialEagleChickEntity>> MARTIAL_EAGLE_CHICK =
+            ENTITY_TYPES.register("martial_eagle_chick", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.MartialEagleChickEntity::new, MobCategory.MISC)
+                    .sized(0.45F, 0.7F)
+                    .eyeHeight(0.55F)
+                    .clientTrackingRange(8)
+                    .build("martial_eagle_chick"));
 
     // The river crab (M9 river life, the clean-up crew, 2026-11-15): drawn about 0.8 blocks across with its legs and 0.3
     // tall; its box a little narrower than the legs' spread (my pick); each crab's own size through its SCALE attribute.

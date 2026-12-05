@@ -191,9 +191,10 @@ final class DeadWoodCall {
         return true;
     }
 
-    /** Dead tree wood the colony eats: the dead giants' wood, rotten wood and baobab fibre, the old dead wood. */
+    /** Dead tree wood the colony eats: the dead giants' wood (a new acacia's dead trunk too), rotten wood and baobab fibre, the old dead wood. */
     private boolean isDeadWood(BlockState state) {
-        return (state.getBlock() instanceof DeadTreeWoodBlock || state.getBlock() instanceof SoftDeadWoodBlock
+        return (state.getBlock() instanceof DeadTreeWoodBlock || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaDeadTrunkBlock
+                || state.getBlock() instanceof SoftDeadWoodBlock
                 || state.getBlock() instanceof DeadWoodBlock) && colony.food().isFoodPlant(state);
     }
 

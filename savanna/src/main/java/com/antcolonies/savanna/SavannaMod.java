@@ -61,6 +61,7 @@ public class SavannaMod {
         SavannaTests.signUp();
         com.antcolonies.savanna.gametest.LionScenes.signUpFilms(); // the in-game camera's lion scenes (the Motion Studio, phase 0)
         com.antcolonies.savanna.gametest.MartialEagleTests.signUpFilms(); // the martial eagle's hunt and its home (2026-11-29)
+        com.antcolonies.savanna.gametest.EagleNestTests.signUpFilms(); // her sitting on her egg (2026-11-30 evening)
         com.antcolonies.savanna.animal.CrocodileFilmStage.signUp(); // a crocodile rolling an animal GeckoLib draws (review R4-26)
         // How the giant savanna trees' blocks burn (Minecraft's fire table is filled once, at start).
         modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(TreeBlocks::setFlammable));

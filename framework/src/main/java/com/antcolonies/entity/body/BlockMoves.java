@@ -413,32 +413,26 @@ public final class BlockMoves {
      *                   straight on into another move: a hill)
      */
     public Step step(Mob mob, Play p, double pxToBlocks, boolean rest) {
+        return step(mob, p, pxToBlocks, 0.0, rest);
+    }
+
+    /**
+     * {@link #step(Mob, Play, double, boolean)} for an animal drawn {@code drawAhead} blocks ahead of its box's middle
+     * (its model's origin, which the move's path and {@code ahead_px} are measured from, is there): the face or edge is
+     * that much farther from where its box started (2026-12-03, the buffalo and the lions).
+     */
+    public Step step(Mob mob, Play p, double pxToBlocks, double drawAhead, boolean rest) {
         double now = mob.level().getGameTime();
         double ticks = ticks(p, now);
         Move m = move(p.move());
-        double back = m.aheadPx * pxToBlocks;
         boolean water = m.endsAfloat || m.startsAfloat || m.wades;
-        // the bank's or step's block it relies on: going down or in, the one it leaves; up or out, the one past the face
-        double to = m.goesDown ? back - 0.5 : back + 0.5;
-        double blockY = m.goesDown ? -0.5 : m.endLevel - 0.5;
-        BlockPos step = BlockPos.containing(p.x() + p.dirX() * to, p.y() + blockY, p.z() + p.dirZ() * to);
         int end = m.ticks(p.size()) + (m.endsAfloat || !rest ? 0 : data.rest);
         if (ticks > end) {
             return Step.DONE;
         }
-        if (mob.isDeadOrDying() || !water && mob.isInWater()
-                || !mob.level().getBlockState(step).isCollisionShapeFullBlock(mob.level(), step)) {
-            cut(mob);
-            return Step.CUT;
-        }
-        double along = m.along(p.size(), ticks) * pxToBlocks, rise = m.rise(p.size(), ticks);
-        double half = mob.getBbWidth() / 2.0;
-        boolean passed = m.goesDown ? along - half > back : along + half > back;
-        double height = passed ? (m.endsAfloat ? rise : m.endLevel) : (m.startsAfloat ? rise : 0.0);
-        Vec3 to2 = new Vec3(p.x() + p.dirX() * along, p.y() + height, p.z() + p.dirZ() * along);
-        AABB box = mob.getDimensions(mob.getPose()).makeBoundingBox(to2).deflate(1.0E-3);
-        if (!mob.level().noCollision(mob, box)) {
-            cut(mob);                           // a block put in its way: it stops where it was
+        Vec3 to2 = mob.isDeadOrDying() || !water && mob.isInWater() ? null : boxAt(mob, p, ticks, pxToBlocks, drawAhead);
+        if (to2 == null) {
+            cut(mob);                           // dead, in water, the step gone or a block put in its way: it stops where it was
             return Step.CUT;
         }
         mob.setPos(to2.x, to2.y, to2.z);
@@ -456,6 +450,46 @@ public final class BlockMoves {
         }
         mob.setDeltaMovement(Vec3.ZERO);
         return Step.ON;
+    }
+
+    /**
+     * Where its box goes at this many ticks into the move's clip ({@link #step}), or null where the move would be cut
+     * there: the step's or bank's block it relies on not whole (going down or in, the one it leaves; up or out, the one
+     * past the face), or its box in a block. One judge for the move and for the room before it ({@link #fits}): "is
+     * there room" and the move itself ask about the same blocks (BUGS 330's lesson).
+     */
+    @Nullable
+    private Vec3 boxAt(Mob mob, Play p, double ticks, double pxToBlocks, double drawAhead) {
+        Move m = move(p.move());
+        double back = m.aheadPx * pxToBlocks + drawAhead;
+        double to = m.goesDown ? back - 0.5 : back + 0.5;
+        double blockY = m.goesDown ? -0.5 : m.endLevel - 0.5;
+        BlockPos step = BlockPos.containing(p.x() + p.dirX() * to, p.y() + blockY, p.z() + p.dirZ() * to);
+        if (!mob.level().getBlockState(step).isCollisionShapeFullBlock(mob.level(), step)) {
+            return null;
+        }
+        double along = m.along(p.size(), ticks) * pxToBlocks, rise = m.rise(p.size(), ticks);
+        double half = mob.getBbWidth() / 2.0;
+        boolean passed = m.goesDown ? along - half > back : along + half > back;
+        double height = passed ? (m.endsAfloat ? rise : m.endLevel) : (m.startsAfloat ? rise : 0.0);
+        Vec3 at = new Vec3(p.x() + p.dirX() * along, p.y() + height, p.z() + p.dirZ() * along);
+        AABB box = mob.getDimensions(mob.getPose()).makeBoundingBox(at).deflate(1.0E-3);
+        return mob.level().noCollision(mob, box) ? at : null;
+    }
+
+    /**
+     * Whether a move about to start would play to its end uncut as the world stands now: its box placed tick by tick as
+     * {@link #step} will place it (2026-12-03, for the buffalo and the lions: a body two blocks tall would start a climb
+     * and be cut under a low branch halfway, the reason MoveRider was kept to the otter).
+     */
+    public boolean fits(Mob mob, Play p, double pxToBlocks, double drawAhead) {
+        int last = move(p.move()).ticks(p.size());
+        for (int t = 0; t <= last; t++) {
+            if (boxAt(mob, p, t, pxToBlocks, drawAhead) == null) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

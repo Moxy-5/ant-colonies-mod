@@ -17,6 +17,12 @@ public class ScrubHareRenderer extends BoneMeshRenderer<ScrubHareEntity> {
         shadowRadius = 0.22F;
     }
 
+    /** Carried in an eagle's talons, it is drawn at his feet by his renderer, not where it is kept. */
+    @Override
+    public boolean shouldRender(ScrubHareEntity hare, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return !hare.carried() && super.shouldRender(hare, frustum, x, y, z);
+    }
+
     @Override
     protected float getDeathMaxRotation(ScrubHareEntity hare) {
         return 0;

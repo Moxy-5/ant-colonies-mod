@@ -205,6 +205,35 @@ public class LionTests {
         });
     }
 
+    // --- up and down a block (2026-12-03, Neon's step clips on the shared MoveRider's long body) ---------------------------
+
+    /** One of this form, of full size, walks up a one-block step and back down on its moves both ways, never cut, never in a block. */
+    private static void stepsUpAndDown(GameTestHelper helper, EntityType<LionEntity> type, String who) {
+        TestClock.still(helper, 7.0);
+        StepScene.lane(helper, 0, 0);
+        Vec3 s = StepScene.start();
+        LionEntity l = lion(helper, type, s.x, s.z, -90.0F, helper.absolutePos(new BlockPos(4, GROUND, 5)), 0.0F, null, 0);
+        l.life().setOwnSize(1.0F);                       // (the clips' own size: a smaller one steps the old way)
+        l.led = true;
+        StepScene.upAndDown(helper, l, l.rider(), LionEntity.WALK, true, who);
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aLionWalksUpAndDownABlockOnItsMoves(GameTestHelper helper) {
+        stepsUpAndDown(helper, SavannaEntities.LION.get(), "the lion");
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aLionessWalksUpAndDownABlockOnHerMoves(GameTestHelper helper) {
+        stepsUpAndDown(helper, SavannaEntities.LIONESS.get(), "the lioness");
+    }
+
+    /** A cub hops up a step and down (its hop, Neon's). */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void aCubHopsUpAndDownABlockOnItsMoves(GameTestHelper helper) {
+        stepsUpAndDown(helper, SavannaEntities.LION_CUB.get(), "the cub");
+    }
+
     // --- its day -----------------------------------------------------------------------------------------------------------
 
     /**
@@ -253,9 +282,49 @@ public class LionTests {
                 + " at " + at(helper, pride.get(0)) + "; a cub: " + pride.get(4).about()));
     }
 
+    /**
+     * Panting (Neon's {@code pant}, 2026-11-29): lying out in the midday sun a lioness pants; one lying in the shade rests;
+     * one in the shade that has just galloped pants until she has cooled, then rests. Their doing is the rest all along
+     * (only its clip changes), and a panting one shows no face layer over its open mouth.
+     */
+    @GameTest(template = "arena", timeoutTicks = 300, skyAccess = true)
+    public static void aLionPantsLyingInTheMiddaySunOrAfterARunAndRestsOnceCool(GameTestHelper helper) {
+        TestClock.still(helper, 13.0);
+        field(helper, 0, 0, 32, 32);
+        BlockPos den = helper.absolutePos(new BlockPos(16, GROUND, 16));
+        LionEntity sun = lion(helper, SavannaEntities.LIONESS.get(), 8.5, 8.5, 0.0F, den, 0.0F, null, 0);
+        LionEntity shade = lion(helper, SavannaEntities.LIONESS.get(), 22.5, 8.5, 0.0F, den, 0.0F, null, 0);
+        LionEntity ran = lion(helper, SavannaEntities.LIONESS.get(), 22.5, 22.5, 0.0F, den, 0.0F, null, 0);
+        for (int x = 18; x <= 27; x++) {                       // a roof of shade over the two on the right
+            for (int z = 4; z <= 27; z++) {
+                helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, FEET + 4, z)), Blocks.OAK_PLANKS.defaultBlockState(), 2);
+            }
+        }
+        List.of(sun, shade, ran).forEach(l -> l.led = true);
+        helper.runAtTickTime(2, () -> {
+            List.of(sun, shade, ran).forEach(l -> com.antcolonies.savanna.animal.LionHunt.poseForTests(l, LionEntity.REST));
+            ran.heatForTests(8);                               // 8 ticks at a gallop: 80 ticks of panting
+        });
+        helper.runAtTickTime(40, () -> {
+            helper.assertTrue(sun.panting() && sun.doing() == LionEntity.REST && !sun.faceShows(),
+                    "lying in the midday sun, not panting (or its face over the pant): " + sun.about());
+            helper.assertFalse(shade.panting(), "panting in the shade, not run: " + shade.about());
+            helper.assertTrue(ran.panting(), "not panting just after a run: " + ran.about());
+        });
+        helper.runAtTickTime(140, () -> {
+            helper.assertFalse(ran.panting(), "still panting long after a short run: " + ran.about());
+            helper.assertTrue(ran.doing() == LionEntity.REST && sun.panting(), "the one cooled got up, or the one in the sun stopped: "
+                    + ran.about() + "; " + sun.about());
+            helper.succeed();
+        });
+    }
+
     // --- the cubs' play-wrestling duets (Neon's play-duets plan, step 4, 2026-11-28) ----------------------------------
 
-    /** A pride at midday on an open field whose two cubs' next play is the duet named (their tag). */
+    /**
+     * A pride at midday on an open field whose two cubs' next play is a potter out from the den, and the duet named (their
+     * tag) the ambush a sibling plays on one out on its own (2026-11-29, v6).
+     */
     private static DuetWatch<LionEntity, LionEntity> duetCubs(GameTestHelper helper, String duet) {
         TestClock.still(helper, 12.0);
         field(helper, 0, 0, 64, 64);
@@ -268,9 +337,10 @@ public class LionTests {
     }
 
     /**
-     * Two cubs wrestle a duet (2026-11-28): at the den one gets up to play with its sibling, both walk to their spots and
-     * play the pounce and tumble to its end, each held on its stage spot every tick, neither in a block, and both go back
-     * to their beds and lie down again.
+     * Two cubs wrestle a duet (2026-11-28; an ambush since v6, 2026-11-29): at the den one gets up and potters out on its
+     * own, its sibling sees it standing looking about and stalks it, and the two play the pounce and tumble to its end, the
+     * one ambushed neither stepping nor turning into it, each held on its stage spot every tick, neither in a block; both
+     * go back to their beds and lie down again.
      */
     @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
     public static void twoCubsWrestleADuetAndGoBackToTheirBeds(GameTestHelper helper) {
@@ -280,6 +350,7 @@ public class LionTests {
             if (w.over() && w.a.doing() == LionEntity.REST && w.b.doing() == LionEntity.REST) {
                 SavannaMod.LOGGER.info("[cub duet] {}; back lying at t{}", w, helper.getTick());
                 helper.assertTrue(w.playedOut(), "the duet was cut short: " + w);
+                helper.assertTrue(w.bStill(), "the cub ambushed stepped or turned into it: " + w);
                 helper.assertTrue(w.worstOff < 0.02, "a cub stood off its stage spot: " + w);
                 helper.assertTrue(w.inBlock.isEmpty(), "a cub was in a block: " + w);
                 helper.succeed();
@@ -289,21 +360,33 @@ public class LionTests {
                 + w.b.about()));
     }
 
-    /** The boxing and flip (2026-11-28): the cubs' other duet, played to its end the same way. */
+    /** The boxing and flip (2026-11-28): the sneak-up boop on a cub sniffing the grass, played to its end the same way. */
     @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
     public static void twoCubsBoxAndFlipADuet(GameTestHelper helper) {
-        var w = duetCubs(helper, "cub_box_flip");
+        cubAmbushPlaysOut(helper, "cub_box_flip");
+    }
+
+    /** The tail stalk (v6, 2026-11-29): a swat at the tail of a cub looking out, from behind it, played to its end the same way. */
+    @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
+    public static void aCubStalksItsSiblingsTailAndSwatsIt(GameTestHelper helper) {
+        cubAmbushPlaysOut(helper, "cub_tail_stalk");
+    }
+
+    private static void cubAmbushPlaysOut(GameTestHelper helper, String duet) {
+        var w = duetCubs(helper, duet);
         helper.onEachTick(() -> {
             w.tick(helper);
             if (w.over()) {
                 SavannaMod.LOGGER.info("[cub duet] {}", w);
+                helper.assertTrue(w.name.equals(duet), "another duet played: " + w);
                 helper.assertTrue(w.playedOut(), "the duet was cut short: " + w);
+                helper.assertTrue(w.bStill(), "the cub ambushed stepped or turned into it: " + w);
                 helper.assertTrue(w.worstOff < 0.02, "a cub stood off its stage spot: " + w);
                 helper.assertTrue(w.inBlock.isEmpty(), "a cub was in a block: " + w);
                 helper.succeed();
             }
         });
-        helper.runAtTickTime(3590, () -> helper.fail("no box and flip played: " + w + "; a " + w.a.about()));
+        helper.runAtTickTime(3590, () -> helper.fail("no " + duet + " played: " + w + "; a " + w.a.about() + "; b " + w.b.about()));
     }
 
     /**
@@ -322,6 +405,10 @@ public class LionTests {
             }
             if (hurtAt[0] >= 0 && helper.getTick() == hurtAt[0] + 2) {
                 helper.assertTrue(!w.a.duet().on() && !w.b.duet().on(), "the duet went on after the hurt: " + w);
+            }
+            // (free a tick later: a partner that ticked before the hurt one was set on its spot once more that tick, and
+            // a placed animal counts as placed for the tick after: Placement.placed)
+            if (hurtAt[0] >= 0 && helper.getTick() == hurtAt[0] + 3) {
                 helper.assertTrue(w.a.isPushable() && w.b.isPushable(), "a cub is still held on its spot");
             }
             if (hurtAt[0] >= 0 && helper.getTick() >= hurtAt[0] + 40) {
@@ -763,5 +850,48 @@ public class LionTests {
             }
         });
         helper.runAtTickTime(590, () -> helper.fail("the buffalo never watched the lion: " + b.about()));
+    }
+
+    /**
+     * A buffalo watching a lioness walk past 4 blocks off stamps at her (threat_stomp, Neon's batch 2, 2026-11-29) when she
+     * comes within {@link BuffaloGoals#WARN_REACH}, and again only when she has come {@link BuffaloGoals#COMES_ON} nearer
+     * than at its last stamp; it never warns or charges her.
+     */
+    @GameTest(template = "arena", timeoutTicks = 800, skyAccess = true)
+    public static void aBuffaloStampsAtALionessComingNearAndAgainOnlyNearer(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        field(helper, 0, 10, 64, 54);
+        BlockPos home = helper.absolutePos(new BlockPos(32, GROUND, 20));
+        BuffaloEntity b = helper.spawn(SavannaEntities.BUFFALO.get(), new Vec3(32.5, FEET, 20.5));
+        b.setHome(home, 0);
+        b.led = true;
+        LionEntity l = lion(helper, SavannaEntities.LIONESS.get(), 16.5, 24.5, -90.0F, helper.absolutePos(new BlockPos(56, GROUND, 24)), 0, null, 0);
+        l.led = true;
+        Vec3 goal = helper.absoluteVec(new Vec3(60.5, FEET, 24.5));
+        int[] stamps = {0};
+        double[] lastAt = {Double.MAX_VALUE};
+        byte[] was = {BuffaloEntity.CALM};
+        helper.onEachTick(() -> {
+            if (helper.getTick() >= 2 && l.getNavigation().isDone()) {
+                l.getNavigation().moveTo(goal.x, goal.y, goal.z, LionEntity.WALK);   // (a route reaches only so far: on again)
+            }
+            helper.assertFalse(b.temper() == BuffaloGoals.Temper.WARN || b.temper() == BuffaloGoals.Temper.CHARGE, "a buffalo warned or charged a lion");
+            byte d = b.doing();
+            if (d == BuffaloEntity.THREAT_STOMP && was[0] != BuffaloEntity.THREAT_STOMP) {
+                double gap = b.distanceTo(l);
+                helper.assertTrue(gap <= BuffaloGoals.WARN_REACH + 0.2, "a stamp at a lioness " + String.format("%.1f", gap) + " off");
+                helper.assertTrue(gap <= lastAt[0] - BuffaloGoals.COMES_ON + 0.2, "a stamp at " + String.format("%.1f", gap)
+                        + " after one at " + String.format("%.1f", lastAt[0]) + ": she had not come nearer");
+                lastAt[0] = gap;
+                stamps[0]++;
+            }
+            was[0] = d;
+            if (l.getX() - helper.absoluteVec(Vec3.ZERO).x > 40.0) {
+                helper.assertTrue(stamps[0] >= 1, "the lioness walked past 4 off with no stamp: " + b.about());
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(790, () -> helper.fail(stamps[0] + " stamps; the lioness at " + String.format("%.1f", l.getX()
+                - helper.absoluteVec(Vec3.ZERO).x) + ": " + b.about()));
     }
 }

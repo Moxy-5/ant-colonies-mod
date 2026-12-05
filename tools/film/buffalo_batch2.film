@@ -1,0 +1,117 @@
+# Neon's buffalo batch 2 played by the game (2026-11-29; step 4 of taking Neon's new animations into the game), each clip
+# for its own reason, stepped from three sides (CLAUDE.md's hard rule). Three scenes:
+#   buffalo_turns    a cow sent off at a right angle at a walk, then at a trot, each way: the turn clips (walk_turn_*,
+#                    trot_turn_*), the server handing the clip's heading; stepped a tick a picture from above and three
+#                    quarters (python tools/turn_report.py run-film/screenshots/buffalo_turns)
+#   buffalo_batch2   the stage of LionScenes ("buffalo_batch2"): a bull a lioness walks past 4 blocks off stamps at her
+#                    (threat_stomp, again a block nearer); a cow grazing (graze_down, graze_loop, graze_up) beside her
+#                    newborn calf (the calf's own model); a lioness takes the calf: the cow charges, and with the calf dead
+#                    trots off looking back (retreat_lookback); the calf's carcass on the calf's model; a lioness gallops at
+#                    a lone cow, who runs (flee)
+#   buffalo_toss     head_toss on a still bull (film:head_toss), from three sides: its reasons (a player's warning, a butt
+#                    landed on a player) need a survival player, which the camera is not; a fight with a lion always ends
+#                    in a retreat, never the stand-off the toss follows (the game tests check both reasons)
+#   ./gradlew runFilm -PfilmScene=tools/film/buffalo_batch2.film     pictures in run-film/screenshots/<scene>/
+#   python tools/replay_strips.py run-film/screenshots/buffalo_batch2 --pick film-cow --list
+scene buffalo_turns
+cmd time set noon
+cmd weather clear
+lens 50
+cmd fill -30 -61 -24 30 -50 0 minecraft:air
+cmd fill -30 -61 1 30 -50 24 minecraft:air
+cmd fill -30 -63 -24 30 -63 24 minecraft:dirt
+cmd fill -30 -62 -24 30 -62 24 minecraft:grass_block
+wait 20
+walker antcolonies:buffalo -14.5 -61 -12.5 -90 OwnSize:1.0f,Led:1b
+aim film-walker
+cam above 0 12 0.5
+cam three 7 4.5 -7
+record on 1 all
+# east along z -12.5 (about 5 blocks in 110 ticks), then a goal far south of it (a right turn of about 90), then far east
+# of it (a left turn of about 90); the same at a trot along z -18.5. The goals lie far off, so a block either way of where
+# it is changes the turn by a few degrees only.
+go 24 -61 -12 0.76
+burst walk_open 110 1
+go -9 -61 24 0.76
+burst walk_turn_right 150 1
+go 28 -61 -6 0.76
+burst walk_turn_left 150 1
+cmd tp @e[name=film-walker] -20.5 -61 -18.5 -90 0
+step 60
+go 28 -61 -18 0.96
+burst trot_open 60 1
+go -16 -61 24 0.96
+burst trot_turn_right 90 1
+go 28 -61 -13 0.96
+burst trot_turn_left 90 1
+record off
+cam off
+scene buffalo_batch2
+cmd time set 2000
+cmd weather clear
+cmd effect give @s minecraft:night_vision infinite 0 true
+lens 50
+cmd tick freeze
+stage buffalo_batch2 -32 -62 -32
+seed 7
+record on 1 all
+# the stamps: the lioness walking past in front of the bull
+aim film-bull
+cam side 9 2.5 0
+cam front 0 2.5 9
+cam behind 3 3 -8
+cmd tick unfreeze
+until doing=threat_stomp,name=film-bull 400 freeze
+burst stomp 34 1
+cmd tick unfreeze
+until doing=threat_stomp,name=film-bull 160 freeze
+burst stomp_nearer 34 1
+cam off
+# the graze: head down, the cropping loop, head up; her calf beside her on its own model
+aim film-cow
+cam side 0 2.5 -9
+cam three 7 3 7
+cam front 9 2.5 0
+cmd tick unfreeze
+until doing=graze_down,name=film-cow 300 freeze
+burst graze 52 2
+# the calf taken: her charge, and with the calf dead the look back as she trots off
+cmd tag @e[name=film-hunter] add film.go
+cmd tick unfreeze
+until doing=retreat_lookback,name=film-cow 400 freeze
+burst lookback 32 1
+cam off
+# the calf's carcass, with the lioness on it
+aim film-hunter
+cam side 0 2 -6
+cam above 2 6 -2
+burst carcass 2 1
+cam off
+# the flee: a lioness galloping at a lone cow
+cmd tag @e[name=film-sprinter] add film.go
+aim film-runner
+cam side 0 2.5 -9
+cam three 7 3 -7
+cmd tick unfreeze
+until temper=FLEE,name=film-runner 200 freeze
+burst flee 30 1
+record off
+quit
+scene buffalo_toss
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 50
+wait 40
+cmd summon antcolonies:buffalo 46.5 -61 0.5 {NoAI:1b,OwnSize:1.0f,Rotation:[-90f,0f],CustomName:'"film:head_toss"'}
+wait 10
+aim film:head_toss
+cam side 0 2.5 -9
+cam three 7 3 -7
+cam front 9 2.5 0
+cmd tick freeze
+burst toss 14 2
+cam off
+quit

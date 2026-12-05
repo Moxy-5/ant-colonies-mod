@@ -27,6 +27,9 @@ import software.bernie.geckolib.animation.AnimationController;
  * counted each tick twice, and every frame film since BUGS 232 showed clips at twice their speed. In play the clock only
  * goes forward. A clock gone back over a tick has been reset: the clip carries on from there.
  * <p>
+ * A loop played at a negative speed plays backwards (2026-12-03: a warthog backing into its burrow walks its walk
+ * backwards until a clip of its own is made).
+ * <p>
  * Species-neutral: any animal's clip player, made as GeckoLib's ({@code new SteadyController<>(this, "body", 4, this::animate)}).
  */
 public class SteadyController<T extends GeoAnimatable> extends AnimationController<T> {
@@ -98,6 +101,8 @@ public class SteadyController<T extends GeoAnimatable> extends AnimationControll
             double length = currentAnimation.animation().length();
             if (length > 0.0 && played >= length) {
                 played %= length;
+            } else if (length > 0.0 && played < 0.0) {
+                played = played % length + length;   // a loop played backwards (a negative play speed) goes round the other way
             }
         }
         // (a moment before a loop's start, drawn by such a frame just after it began again, is drawn at its start; never

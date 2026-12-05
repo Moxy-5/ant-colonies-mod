@@ -55,7 +55,8 @@ public final class LionScenes {
             return null;
         });
         // the cubs' duets (Neon's play-duets plan, step 4, 2026-11-28): a lioness and two cubs at their den at midday, the
-        // cubs' next play the pounce and tumble (their tag; the film changes it for the next take)
+        // cubs' next play a potter out, and the ambush its sibling plays on it the pounce and tumble (their tag; the film
+        // changes it for the next take)
         com.antcolonies.debug.FilmStages.signUp("cub_duets", (level, corner) -> {
             field(level, corner, 0, 0, 32, 32);
             BlockPos den = corner.offset(16, GROUND, 26);
@@ -69,6 +70,88 @@ public final class LionScenes {
                 cub.addTag("play.duet.cub_pounce_tumble");
             }
             return null;
+        });
+        // Neon's lion batch 1 in the game (2026-11-29, tools/film/lion_clips.film): a lioness grips a standing cow at its
+        // haunch (cling) as after a strike, the cow pulls away and her bull comes and horns her (hit_recoil); a second
+        // lioness lies out in the midday sun (pant). The scene of LionHuntTests.aHeldCowPullsAwayNeverAtHerHolderAndHerBullComes.
+        com.antcolonies.debug.FilmStages.signUp("lion_clips", (level, corner) -> {
+            field(level, corner, 0, 0, 48, 48);
+            BlockPos home = corner.offset(24, GROUND, 24);
+            BuffaloEntity bull = buffalo(level, corner, 16.5, 34.5, 0, Sex.MALE, false, home);
+            BuffaloEntity cow = buffalo(level, corner, 24.5, 24.5, 0, Sex.FEMALE, false, home);
+            cow.led = true;
+            bull.led = true;
+            cow.setCustomName(Component.literal("film-cow"));
+            bull.setCustomName(Component.literal("film-bull"));
+            BlockPos den = corner.offset(4, GROUND, 4);
+            LionEntity holder = lion(level, corner, SavannaEntities.LIONESS.get(), 24.5, 21.0, den, 0);
+            holder.setCustomName(Component.literal("film-holder"));
+            LionEntity sunning = lion(level, corner, SavannaEntities.LIONESS.get(), 8.5, 40.5, den, 0);
+            sunning.setCustomName(Component.literal("film-sunning"));
+            sunning.led = true;
+            int[] tick = {0};
+            return () -> {
+                if (++tick[0] == 2) {
+                    LionHunt.gripForTests(holder, cow);
+                    LionHunt.poseForTests(sunning, LionEntity.REST);
+                }
+            };
+        });
+        // Neon's buffalo batch 2 in the game (2026-11-29, tools/film/buffalo_batch2.film), three herds of their own on one
+        // field at 8:00, everyone kept where it is (led): a bull a lioness walks past 4 blocks off (threat_stomp); a cow
+        // grazing (graze_down, graze_loop, graze_up) with her newborn calf (the calf's own model), whom a second lioness
+        // takes when the film tags her "film.go" (the cow charges, tosses her horns over a butt that lands, and with the
+        // calf dead trots off looking back: retreat_lookback; the calf's carcass on the calf's model); and a cow a third
+        // lioness gallops at when tagged (flee).
+        com.antcolonies.debug.FilmStages.signUp("buffalo_batch2", (level, corner) -> {
+            field(level, corner, 0, 0, 64, 64);
+            BuffaloEntity bull = buffalo(level, corner, 16.5, 16.5, 0.0F, Sex.MALE, false, corner.offset(16, GROUND, 8));
+            BuffaloEntity cow = buffalo(level, corner, 40.5, 40.5, 90.0F, Sex.FEMALE, false, corner.offset(48, GROUND, 40));
+            BuffaloEntity calf = buffalo(level, corner, 40.5, 42.5, 90.0F, Sex.FEMALE, true, corner.offset(48, GROUND, 40));
+            cow.adopt(calf);
+            BuffaloEntity runner = buffalo(level, corner, 16.5, 58.5, -90.0F, Sex.FEMALE, false, corner.offset(8, GROUND, 58));
+            for (BuffaloEntity b : List.of(bull, cow, calf, runner)) {
+                b.led = true;
+            }
+            bull.setCustomName(Component.literal("film-bull"));
+            cow.setCustomName(Component.literal("film-cow"));
+            calf.setCustomName(Component.literal("film-calf"));
+            runner.setCustomName(Component.literal("film-runner"));
+            BlockPos den = corner.offset(4, GROUND, 4);
+            LionEntity passer = lion(level, corner, SavannaEntities.LIONESS.get(), 0.5, 20.5, den, 0);
+            LionEntity hunter = lion(level, corner, SavannaEntities.LIONESS.get(), 41.5, 45.0, den, 0);
+            LionEntity sprinter = lion(level, corner, SavannaEntities.LIONESS.get(), 0.5, 58.5, den, 0);
+            for (LionEntity l : List.of(passer, hunter, sprinter)) {
+                l.led = true;
+            }
+            passer.setCustomName(Component.literal("film-passer"));
+            hunter.setCustomName(Component.literal("film-hunter"));
+            sprinter.setCustomName(Component.literal("film-sprinter"));
+            Vec3 past = Vec3.atLowerCornerOf(corner).add(44.5, FEET, 20.5);
+            int[] tick = {0}, took = {-1}, ran = {-1};
+            return () -> {
+                tick[0]++;
+                if (tick[0] == 2) {
+                    passer.getNavigation().moveTo(past.x, past.y, past.z, LionEntity.WALK);
+                }
+                if (cow.isAlive() && calf.isAlive() && cow.doing() == BuffaloEntity.CALM && cow.temper() == BuffaloGoals.Temper.NONE) {
+                    cow.startGraze(1);                  // grazing while calm and untroubled
+                }
+                if (took[0] < 0 && hunter.getTags().contains("film.go") && calf.isAlive()) {
+                    took[0] = tick[0];
+                    LionHunt.gripForTests(hunter, calf);
+                    hunter.startRiding(calf, true);
+                }
+                if (took[0] > 0 && tick[0] == took[0] + 40 && calf.isAlive()) {
+                    calf.kill();                        // the calf dies under her: its mother's fight ends in a retreat
+                }
+                if (ran[0] < 0 && sprinter.getTags().contains("film.go")) {
+                    ran[0] = tick[0];
+                }
+                if (ran[0] > 0 && tick[0] < ran[0] + 60) {
+                    sprinter.getMoveControl().setWantedPosition(runner.getX(), runner.getY(), runner.getZ(), LionEntity.GALLOP);
+                }
+            };
         });
     }
 
@@ -105,7 +188,7 @@ public final class LionScenes {
         public void tick() {
             for (BuffaloEntity b : new BuffaloEntity[] {cow, lookout}) {
                 if (b.isAlive() && b.doing() == BuffaloEntity.CALM && b.temper() == BuffaloGoals.Temper.NONE) {
-                    b.setDoing(BuffaloEntity.GRAZE);
+                    b.startGraze(1);
                 }
             }
         }

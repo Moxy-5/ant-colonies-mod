@@ -761,7 +761,7 @@ public class NewLandMounds extends SavedData {
                 kind = "baobab";
                 age = 0.1 + random.nextDouble() * 0.2;
             } else {
-                kind = random.nextInt(3) < 2 ? "umbrella_thorn" : "camel_thorn";
+                kind = random.nextInt(3) < 2 ? "umbrella_thorn_v2" : "camel_thorn_v2";
                 age = pick.woods() == TermiteMoundStructure.GROWN_TREE ? 0.55 + random.nextDouble() * 0.25 : 0.08 + random.nextDouble() * 0.27;
             }
             age = Math.round(age * 100) / 100.0;
@@ -911,7 +911,7 @@ public class NewLandMounds extends SavedData {
         boolean fallen = random.nextBoolean();
         List<DeadTreeTry> tries = new ArrayList<>();
         for (int attempt = 0; attempt < DEAD_TREE_TRIES; attempt++) {
-            String kind = random.nextInt(3) < 2 ? "umbrella_thorn" : "camel_thorn";
+            String kind = random.nextInt(3) < 2 ? "umbrella_thorn_v2" : "camel_thorn_v2";
             double age = Math.round((0.75 + random.nextDouble() * 0.35) * 100) / 100.0;
             long seed = random.nextLong() & 0xFFFFFFFFL;
             TreeStage stage = fallen && attempt < DEAD_TREE_TRIES / 2 ? TreeStage.FALLEN

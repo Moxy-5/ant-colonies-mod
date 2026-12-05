@@ -64,6 +64,14 @@ public class MartialEagleTests {
             e.setCustomName(net.minecraft.network.chat.Component.literal("film-eagle"));
             return null;
         });
+        // soaring at noon (2026-11-29, Neon's flight set): up from low over the field, nose up, then circling, gliding fast
+        // between thermals and doing things in its glide
+        com.antcolonies.debug.FilmStages.signUp("eagle_soar", (level, corner) -> {
+            field(level, corner, 0, 0, 64, 64);
+            MartialEagleEntity e = eagle(level, corner, 32.5, 3.0, 32.5, corner.offset(32, FEET, 32), 0.0F);
+            e.setCustomName(net.minecraft.network.chat.Component.literal("film-eagle"));
+            return null;
+        });
         // coming home to roost on a snag (19:00)
         com.antcolonies.debug.FilmStages.signUp("eagle_home", (level, corner) -> {
             field(level, corner, 0, 0, 64, 64);
@@ -213,7 +221,8 @@ public class MartialEagleTests {
 
     /**
      * Soaring (noon): over open grass it circles in thermals within its range, at its height over the ground (8 to 12, the
-     * tests' picks), never in a block, banking into its turns; its speed is the soar's 5 blocks a second.
+     * tests' picks), never in a block, banking into its turns, now and then doing something in its glide; its speed is the
+     * soar's 5 blocks a second (its fast glide between thermals up to 6.4).
      */
     @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true)
     public static void anEagleSoarsInThermalsAtItsHeight(GameTestHelper helper) {
@@ -223,7 +232,8 @@ public class MartialEagleTests {
         MartialEagleEntity e = eagle(helper, 32.5, 11.0, 32.5, home, 0.0F);
         double ground = home.getY();
         double[] lowest = {Double.MAX_VALUE}, highest = {-Double.MAX_VALUE}, farthest = {0}, fastest = {0}, slowest = {Double.MAX_VALUE};
-        int[] banked = {0}, soared = {0};
+        int[] banked = {0}, soared = {0}, fast = {0}, extras = {0};
+        byte[] last = {-1};
         String[] bad = {""};
         helper.onEachTick(() -> {
             if (bad[0].isEmpty() && inBlock(e)) {
@@ -242,16 +252,26 @@ public class MartialEagleTests {
             if (e.doing() == MartialEagleEntity.BANK_LEFT || e.doing() == MartialEagleEntity.BANK_RIGHT) {
                 banked[0]++;
             }
+            if (e.doing() == MartialEagleEntity.GLIDE_FAST) {
+                fast[0]++;
+            }
+            if (e.doing() != last[0] && e.doing() >= MartialEagleEntity.GLIDE_SCAN && e.doing() <= MartialEagleEntity.GLIDE_CALL) {
+                extras[0]++;                                // something done in its glide (a look down, flaps, a gust, a call)
+            }
+            last[0] = e.doing();
         });
         helper.runAtTickTime(800, () -> {
             helper.assertTrue(bad[0].isEmpty(), "the eagle flew " + bad[0]);
             helper.assertTrue(soared[0] > 400, "it soared only " + soared[0] + " of 600 ticks: " + e.about());
             helper.assertTrue(lowest[0] > 6.0 && highest[0] < 14.0, "it soared " + lowest[0] + " to " + highest[0] + " over the ground, not 8 to 12");
             helper.assertTrue(farthest[0] < RANGE + 18.0, "it went " + farthest[0] + " blocks from home (range " + RANGE + ")");
-            helper.assertTrue(fastest[0] < 5.6 && slowest[0] > 3.5, "its soaring speed ran " + slowest[0] + " to " + fastest[0] + " blocks a second, not about 5");
+            // circling about 5 blocks a second, on its fast glide between thermals up to the home cruise's 6.4 (2026-11-29)
+            helper.assertTrue(fastest[0] < 7.0 && slowest[0] > 3.5, "its soaring speed ran " + slowest[0] + " to " + fastest[0] + " blocks a second, not 5 to 6.4");
             helper.assertTrue(banked[0] > 100, "it banked only " + banked[0] + " ticks while circling");
-            SavannaMod.LOGGER.info("[eagle] soaring: {} to {} over the ground, {} from home, {} to {} blocks a second, banked {} of {}",
-                    lowest[0], highest[0], farthest[0], slowest[0], fastest[0], banked[0], soared[0]);
+            helper.assertTrue(extras[0] >= 1, "it did nothing in its glide in " + soared[0] + " ticks of soaring (a look down, flaps, a gust, a call every 10 to 20 s)");
+            SavannaMod.LOGGER.info("[eagle] soaring: {} to {} over the ground, {} from home, {} to {} blocks a second, banked {} of {},"
+                    + " fast glide {}, {} things done in its glide", lowest[0], highest[0], farthest[0], slowest[0], fastest[0], banked[0],
+                    soared[0], fast[0], extras[0]);
             helper.succeed();
         });
     }
@@ -261,7 +281,8 @@ public class MartialEagleTests {
      * ends exactly at the duet's fly-in point, going the duet's own first step (within 15 percent); over the lead it flies
      * on to its first spot and down onto the stage; the duet plays to its end with both on their spots every tick (the
      * otters' check); the hare is dead in its feet (taken, no loot), the eagle mantles and feeds, then leaves the kill
-     * eaten (the body gone). It is fed for the day.
+     * eaten (the body gone). It is fed for the day. It was last fed on day 30 of a world whose clock has since been set
+     * back to day 0 ({@code /time set}): it hunts all the same (review R13-4, 2026-12-03: it went hungry for 30 days).
      */
     @GameTest(template = "arena", timeoutTicks = 2600, skyAccess = true)
     public static void anEagleStoopsOnAGrazingHareAndTakesIt(GameTestHelper helper) {
@@ -271,6 +292,7 @@ public class MartialEagleTests {
         ScrubHareEntity h = grazingHare(helper, 36, 32, -90.0F);            // facing east (+x)
         MartialEagleEntity e = eagle(helper, 18.5, 11.0, 32.5, home, -90.0F);
         e.addTag("hunt.hit");
+        e.fedOnDayForTests(30);                                             // (fed on day 30, the clock since set back to day 0)
         DuetWatch<MartialEagleEntity, ScrubHareEntity> watch = new DuetWatch<>(e, h);
         double[] entry = {-1, -1};
         String[] bad = {""};
