@@ -290,6 +290,13 @@ the cricket catch (a looks call) and the finished films.
     the tap on the silk. Tests: a player walking up gets the display and one staying in reach the strike, the silk
     stepped on gets the lunge, hurt below half it bolts and peeks up after 30 s quiet, by day a player at the mouth brings
     it up. Films.
+    *The user, 2026-12-04:* "a defensive posture at the nest hole where it bares its fangs up when something big walks
+    near its hole": the warning ("The burrow life" 4) comes first, in four steps: A3.1 the warning (`mouth_pop`,
+    `mouth_threat_hold` and its turns, `mouth_sink`), A3.2 the strike (`mouth_lunge`), A3.3 the dive (`mouth_bolt`,
+    `mouth_peek`; also a buffalo or hippo right beside the hole), A3.4 woken by day. **The clips are Neon's to make**
+    (the user, 2026-12-04), with A2's `mouth_turn_*` and `mouth_feel`, C's `mouth_burst` and the duets of D and E:
+    `docs/handoff/king_baboon_spider_burrow.md`, the tools on `claude/neon-spider-kit`. Claude writes the game's part as
+    they come.
   - **With part C:** `carry_down`, eating in the chamber and back up fed, `mouth_burst` into the catch.
 - **B. The stalk and the cricket catch, offline:** more references; `creep`; key poses to the user; both catch clips with
   the grip solved onto the cricket; the duet table with the three size bakes; the offline checks.
