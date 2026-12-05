@@ -169,6 +169,10 @@
    "sense_turn_*": [
     "l1",
     "r1"
+   ],
+   "duet_spit_bug*": [
+    "l1",
+    "r1"
    ]
   },
   "tuck_ok": [
@@ -552,6 +556,165 @@
     {
      "t": 3.6,
      "name": "dead",
+     "kind": "event"
+    }
+   ]
+  },
+  "spider_spit_bug": {
+   "about": "The king baboon spider takes a Picasso shield bug asleep under its plant and spits it out (tools/spider_spit_bug.py; the spider 1 times the approved look's size against the bug): the catch's own wind-up and pounce, the bite, the bug's stink, the head jerked up and the bug flung off onto its back, a step back. Then the spider wipes its fangs (wipe_fangs) and the bug rights itself (right_itself) and scuttles off.",
+   "partner": "picasso_shield_bug",
+   "clip_a": "duet_spit_bug",
+   "clip_b": "duet_spat",
+   "size_a": 0.35,
+   "size_b": 0.125,
+   "arena_radius": 14.0,
+   "water_ok": false,
+   "entry_clip_a": "creep",
+   "entry_clip_b": "idle",
+   "exit_clip_a": "wipe_fangs",
+   "exit_clip_b": "right_itself",
+   "soft_bones": [
+    "fang_left",
+    "fang_right",
+    "chelicera_left",
+    "chelicera_right",
+    "pedipalp_l1",
+    "pedipalp_l2",
+    "pedipalp_r1",
+    "pedipalp_r2",
+    "leg_l1_tarsus",
+    "leg_r1_tarsus"
+   ],
+   "beats": [
+    {
+     "t": 0.8,
+     "name": "pounce",
+     "kind": "event"
+    },
+    {
+     "t": 1.0,
+     "name": "bite",
+     "kind": "event"
+    },
+    {
+     "t": 1.4,
+     "name": "stink",
+     "kind": "event"
+    },
+    {
+     "t": 1.5,
+     "name": "let_go",
+     "kind": "event"
+    },
+    {
+     "t": 1.8,
+     "name": "on_its_back",
+     "kind": "event"
+    }
+   ]
+  },
+  "spider_spit_bug_small": {
+   "about": "The king baboon spider takes a Picasso shield bug asleep under its plant and spits it out (tools/spider_spit_bug.py; the spider 0.79 times the approved look's size against the bug): the catch's own wind-up and pounce, the bite, the bug's stink, the head jerked up and the bug flung off onto its back, a step back. Then the spider wipes its fangs (wipe_fangs) and the bug rights itself (right_itself) and scuttles off.",
+   "partner": "picasso_shield_bug",
+   "clip_a": "duet_spit_bug_small",
+   "clip_b": "duet_spat_small",
+   "size_a": 0.2765,
+   "size_b": 0.125,
+   "arena_radius": 14.0,
+   "water_ok": false,
+   "entry_clip_a": "creep",
+   "entry_clip_b": "idle",
+   "exit_clip_a": "wipe_fangs",
+   "exit_clip_b": "right_itself",
+   "soft_bones": [
+    "fang_left",
+    "fang_right",
+    "chelicera_left",
+    "chelicera_right",
+    "pedipalp_l1",
+    "pedipalp_l2",
+    "pedipalp_r1",
+    "pedipalp_r2",
+    "leg_l1_tarsus",
+    "leg_r1_tarsus"
+   ],
+   "beats": [
+    {
+     "t": 0.8,
+     "name": "pounce",
+     "kind": "event"
+    },
+    {
+     "t": 1.0,
+     "name": "bite",
+     "kind": "event"
+    },
+    {
+     "t": 1.4,
+     "name": "stink",
+     "kind": "event"
+    },
+    {
+     "t": 1.5,
+     "name": "let_go",
+     "kind": "event"
+    },
+    {
+     "t": 1.8,
+     "name": "on_its_back",
+     "kind": "event"
+    }
+   ]
+  },
+  "spider_spit_bug_big": {
+   "about": "The king baboon spider takes a Picasso shield bug asleep under its plant and spits it out (tools/spider_spit_bug.py; the spider 1.2 times the approved look's size against the bug): the catch's own wind-up and pounce, the bite, the bug's stink, the head jerked up and the bug flung off onto its back, a step back. Then the spider wipes its fangs (wipe_fangs) and the bug rights itself (right_itself) and scuttles off.",
+   "partner": "picasso_shield_bug",
+   "clip_a": "duet_spit_bug_big",
+   "clip_b": "duet_spat_big",
+   "size_a": 0.42,
+   "size_b": 0.125,
+   "arena_radius": 16.8,
+   "water_ok": false,
+   "entry_clip_a": "creep",
+   "entry_clip_b": "idle",
+   "exit_clip_a": "wipe_fangs",
+   "exit_clip_b": "right_itself",
+   "soft_bones": [
+    "fang_left",
+    "fang_right",
+    "chelicera_left",
+    "chelicera_right",
+    "pedipalp_l1",
+    "pedipalp_l2",
+    "pedipalp_r1",
+    "pedipalp_r2",
+    "leg_l1_tarsus",
+    "leg_r1_tarsus"
+   ],
+   "beats": [
+    {
+     "t": 0.8,
+     "name": "pounce",
+     "kind": "event"
+    },
+    {
+     "t": 1.0,
+     "name": "bite",
+     "kind": "event"
+    },
+    {
+     "t": 1.4,
+     "name": "stink",
+     "kind": "event"
+    },
+    {
+     "t": 1.5,
+     "name": "let_go",
+     "kind": "event"
+    },
+    {
+     "t": 1.8,
+     "name": "on_its_back",
      "kind": "event"
     }
    ]

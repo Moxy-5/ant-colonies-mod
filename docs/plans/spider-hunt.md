@@ -407,6 +407,33 @@ the page.)
    the straight sit; dawn while it hides (the peek, then `shaft_back_down`).
 3. **The shield bug spat out** (part D: the duet at its three proportions, `wipe_fangs`, `right_itself`), made from the
    cricket's catch. Key poses of the stink jerk to the user.
+   *Made 2026-12-04 (offline; into the game at step 5; `tools/spider_spit_bug.py`, its page
+   `references/spider_spit_viewer.html`, the artifact "The Spider Spits Out a Shield Bug"; the user picked "Flung over"
+   on the key poses):* the clip map: spider creep / idle → `duet_spit_bug` → `wipe_fangs` → idle; bug idle (asleep under
+   its plant) → `duet_spat` → `right_itself` → `walk_fast` (its scuttle, then its usual `stink_hunker`). The references
+   (muted, frame by frame, real speed): a jumping spider letting a brown marmorated stink bug go after its spray and
+   backing off about 3 of its lengths in 1.2 s (YouTube `syL9dwfvI1k`, 44 to 50 s; the moment of letting go is cut); a
+   crevice spider holding a green stink bug 2 s and letting it walk off (`2btRjdh-IzI`); a stink bug on its back on a
+   smooth desk flailing half a minute without righting (`yag1TPImXn8`: it needs a grip, so in the game a leg reaches down
+   past its edge). No video of the drop itself was found. The duet (2.6 s, 80 keys a second): the catch's own tell,
+   wind-up and pounce to the bite at 1.00 (not 0.40 as first planned: the approved catch bites at 1.00), the bug's 2-tick
+   tell (its scrabbling legs and thrashing antennae stop dead; a press down was tried first and put its knees into its body twice), beat `stink` at 1.40, the spider's palps flinching a tick
+   later, the jerk (3 ticks: front thrown 30 degrees up and 2.6 px back, overshooting 15 % and settling by 1.80, the
+   fangs flung wide, the palps and abdomen a tick behind), the bug carried up on the fang tips and let go at 1.50
+   (`let_go`), flung over in a little arc turning half round (my pick, so its roll carries it on away), on its back at
+   1.80 (`on_its_back`) and rocking; the spider's step back (6 px, its walk's two sets of four, each foot straight from
+   hold to hold over 0.34 s, its walk's swing), the fangs folding last (2.20 to 2.55), ending in its idle pose.
+   `wipe_fangs` (2 s): the front lowered, the jaws wiped left and right on the sand twice, the palps rubbing the fangs
+   (their lift solved each frame to clear the sand by 0.2 px: two guesses left a palp 3.4 and 2.2 px in it).
+   `right_itself` (1.1 s): two harder rocks, a lean onto its right edge, the right legs swinging down past the shield's
+   edge and pushing as it rolls over that edge (its middle travels 12 bug px, `KX`), nearly upright every foot set down
+   on its standing hold from above, ending in `walk_fast`'s first pose; the roll goes to -180 in the air and back to 0
+   the other way, so no key reads 360 for 0. **Rethought once (the two-fails rule):** two ideas that planted the right
+   feet on the sand through the roll (on their standing holds, then where they touch) flipped legs through their hips
+   (680 to 1100 degrees a tick): the shared six-leg solver works only near upright, so in the roll the legs move in the
+   bug's own frame and the bug is lifted so no foot goes into the sand. Baked at the catch's three sizes
+   (`duet_spit_bug`, `_small`, `_big`; the bug's `duet_spat` likewise), the duet table `spider_spit_bug` (`_small`,
+   `_big`; entry `creep` and `idle`, exit `wipe_fangs` and `right_itself`). Checked at all three sizes: `clip_check --duet` 0 flagged (planted feet 0.00 px, seams clean, bodies cut at most 0.1 px), `clip_check --switches` 0 of 8 clips flagged (legs I reared on purpose in the jerk, the plan's `feet_up_ok` `duet_spit_bug*`), every join 0.000 degrees but creep into the duet (29.9, the approved catch's own), the spider's lowest point -0.02 px (the abdomen kept 0.2 px over the sand, worked out each tick, `_abd_clear`), the bug's -0.12 px; the fangs leave the bug touching it 0.1 px for a tick at the small size. Fixed in the checks: the palps snapping at the bite (eased in, `PALP_IN`), legs I slammed down (`CAGE_IN`), the bug stopping dead at the let-go (it keeps the fangs' speed, `_carry_on`); the bug's tell changed from a press down (its knees into its body, two tries) to a sudden stillness. The moving version approved by the user 2026-12-04 ("Looks right").
 4. **The sun beetle caught** (part E: the duet, its `in_fangs` and `holds` entry). Key poses of its half-open wing cases
    pinned to the user.
 5. **All of it into the game at once.** `SpiderDen` plays every burrow clip for its reason: the warning (a walking player,
