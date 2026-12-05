@@ -329,6 +329,37 @@ public abstract class PreyInsect extends SmallCreature {
         return 0.0;
     }
 
+    // --- in the world (docs/plans/spiders-in-the-world.md, step 1) ------------------------------------------------------
+
+    /**
+     * Kept within this many blocks of a player, gone past it at once (its group's removal distance too,
+     * {@link com.antcolonies.savanna.registry.SavannaMobCategories#savannaInsect}): one number, so the spawner puts them only
+     * 24 to 64 blocks from a player and none is taken away now and then while near (a stalk takes a minute or two).
+     */
+    public static final double KEEP_NEAR = 64.0;
+
+    /**
+     * Where the world's spawner may put one (with the quiet-savanna gate round it, {@code SavannaEvents}): inside a plant it
+     * hides in ({@link SmallCreature#cover}: grass, a fern, a dead bush, a dry tuft, a flower) on firm ground, at the
+     * ground's top, never in water. So it comes where it belongs, already in cover. Eggs and commands are not asked.
+     */
+    public static boolean canSpawn(EntityType<? extends PreyInsect> type, net.minecraft.world.level.LevelAccessor level,
+            net.minecraft.world.entity.MobSpawnType reason, BlockPos pos, net.minecraft.util.RandomSource random) {
+        BlockPos below = pos.below();
+        return cover(level.getBlockState(pos)) && level.getFluidState(pos).isEmpty() && level.getFluidState(below).isEmpty()
+                && level.getBlockState(below).isFaceSturdy(level, below, Direction.UP);
+    }
+
+    /**
+     * Gone once no player is within {@link #KEEP_NEAR} blocks; kept while named, led (a test or the film camera), caught
+     * or held in a hunter's jaws (alive or dead, and while it waits for its hunter to find it again after a load).
+     */
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return distanceToClosestPlayer > KEEP_NEAR * KEEP_NEAR && !hasCustomName() && !led && !held() && !awaitHolder
+                && !duet().on();
+    }
+
     // --- its mind -----------------------------------------------------------------------------------------------------
 
     @Override

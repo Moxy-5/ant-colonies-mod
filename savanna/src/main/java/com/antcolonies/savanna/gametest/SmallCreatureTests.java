@@ -9,20 +9,27 @@ import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.ArmoredGroundCricketEntity;
 import com.antcolonies.savanna.animal.KingBaboonSpiderEntity;
 import com.antcolonies.savanna.animal.PicassoShieldBugEntity;
+import com.antcolonies.savanna.animal.PreyInsect;
 import com.antcolonies.savanna.animal.SmallCreature;
 import com.antcolonies.savanna.animal.SunBeetleEntity;
+import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.registry.SavannaMobCategories;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -90,6 +97,187 @@ public class SmallCreatureTests {
 
     private static Vec3 rel(GameTestHelper helper, Vec3 at) {
         return at.subtract(Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO)));
+    }
+
+    // --- in the world (docs/plans/spiders-in-the-world.md, step 1) ------------------------------------------------------
+
+    /**
+     * The spawning check list (CLAUDE.md): the three insects share their own group (cap 40, friendly, spawned every tick,
+     * gone past 64 blocks) with no other kind in its spawn lists, and every savanna biome lists all three (crickets 50 in
+     * ones to threes, shield bugs 30 in twos to fours, sun beetles 20 in ones and twos); the world's own checks pass each
+     * inside a plant it hides in (short grass, a fern, a dead bush, a dry tuft, a flower, tall grass's lower half), at the
+     * plant's height only, never on bare grass, in a berry bush or over water. The share of a column's heights each passes
+     * at is logged (the spawner draws one height per try). One is gone past 64 blocks and kept within, and kept while
+     * named or led.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void savannaInsectsSpawnByThemselvesInTheGrass(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var group = SavannaMobCategories.savannaInsect();
+        List<EntityType<? extends PreyInsect>> kinds = List.of(SavannaEntities.ARMORED_GROUND_CRICKET.get(),
+                SavannaEntities.PICASSO_SHIELD_BUG.get(), SavannaEntities.SUN_BEETLE.get());
+        int[][] listed = {{50, 1, 3}, {30, 2, 4}, {20, 1, 2}};          // weight, fewest, most
+        // 1. their group and its spawn lists
+        helper.assertTrue(group.getMaxInstancesPerChunk() == 40 && group.getDespawnDistance() == 64 && group.isFriendly()
+                && !group.isPersistent(), "the insects' group should be cap 40, friendly, spawned every tick and gone past 64, is "
+                + group.getName() + " cap " + group.getMaxInstancesPerChunk() + " gone past " + group.getDespawnDistance());
+        for (var k : kinds) {
+            helper.assertTrue(k.getCategory() == group, k.toShortString() + " is in group " + k.getCategory().getName() + ", not the insects'");
+        }
+        var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
+        int[] savannas = {0};
+        biomes.holders().forEach(b -> {
+            var list = b.value().getMobSettings().getMobs(group).unwrap();
+            helper.assertTrue(list.stream().allMatch(d -> kinds.contains(d.type)), b.key().location() + " spawns another kind in the insects' group");
+            if (b.is(BiomeTags.IS_SAVANNA)) {
+                savannas[0]++;
+                for (int i = 0; i < kinds.size(); i++) {
+                    var kind = kinds.get(i);
+                    int[] want = listed[i];
+                    helper.assertTrue(list.stream().anyMatch(d -> d.type == kind && d.getWeight().asInt() == want[0]
+                            && d.minCount == want[1] && d.maxCount == want[2]),
+                            b.key().location() + " does not list " + kind.toShortString() + " at weight " + want[0] + " in " + want[1] + " to " + want[2]);
+                }
+            }
+        });
+        helper.assertTrue(savannas[0] > 0, "no savanna biome found");
+        // 2. a field of grounds: plants they hide in, and bare grass, a berry bush, a tuft over water
+        field(helper, 0, 0, 20, 20);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        java.util.function.BiConsumer<int[], net.minecraft.world.level.block.state.BlockState> put =
+                (c, state) -> level.setBlock(helper.absolutePos(new BlockPos(c[0], FEET, c[1])), state, 2);
+        int[][] yes = {{4, 4}, {6, 4}, {8, 4}, {10, 4}, {12, 4}, {14, 4}};
+        put.accept(yes[0], Blocks.SHORT_GRASS.defaultBlockState());
+        put.accept(yes[1], Blocks.FERN.defaultBlockState());
+        put.accept(yes[2], Blocks.DEAD_BUSH.defaultBlockState());
+        put.accept(yes[3], SavannaBlocks.DRY_GRASS.get().defaultBlockState());
+        put.accept(yes[4], Blocks.POPPY.defaultBlockState());
+        put.accept(yes[5], Blocks.TALL_GRASS.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
+        level.setBlock(helper.absolutePos(new BlockPos(14, FEET + 1, 4)),
+                Blocks.TALL_GRASS.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), 2);
+        int[][] no = {{4, 10}, {6, 10}, {8, 10}};
+        put.accept(no[1], Blocks.SWEET_BERRY_BUSH.defaultBlockState());
+        level.setBlock(helper.absolutePos(new BlockPos(8, GROUND, 10)), Blocks.WATER.defaultBlockState(), 2);
+        put.accept(no[2], Blocks.SHORT_GRASS.defaultBlockState());
+        for (var kind : kinds) {
+            for (int[] c : yes) {
+                for (int y = GROUND - 1; y <= FEET + 3; y++) {
+                    boolean passes = RiverLifeTests.worldWouldSpawn(level, kind, helper.absolutePos(p.set(c[0], y, c[1])));
+                    helper.assertTrue(passes == (y == FEET), "at " + c[0] + ", " + y + ", " + c[1] + " the world " + (passes ? "would" : "would not")
+                            + " spawn " + kind.toShortString() + " (" + level.getBlockState(helper.absolutePos(new BlockPos(c[0], FEET, c[1]))) + ")");
+                }
+            }
+            for (int[] c : no) {
+                for (int y = GROUND - 1; y <= FEET + 2; y++) {
+                    helper.assertFalse(RiverLifeTests.worldWouldSpawn(level, kind, helper.absolutePos(p.set(c[0], y, c[1]))),
+                            "the world would spawn " + kind.toShortString() + " at " + c[0] + ", " + y + ", " + c[1] + " in "
+                                    + level.getBlockState(helper.absolutePos(new BlockPos(c[0], FEET, c[1]))) + " over "
+                                    + level.getBlockState(helper.absolutePos(new BlockPos(c[0], GROUND, c[1]))));
+                }
+            }
+        }
+        // (the share of the field's draws each passes at: a field of short grass, as most of a savanna is)
+        for (int x = 0; x <= 20; x++) {
+            for (int z = 12; z <= 20; z++) {
+                put.accept(new int[] {x, z}, Blocks.SHORT_GRASS.defaultBlockState());
+            }
+        }
+        for (int i = 0; i < kinds.size(); i++) {
+            int spots = 0, tried = 0;
+            for (int x = 0; x <= 20; x++) {
+                for (int z = 12; z <= 20; z++) {
+                    for (int y = GROUND - 1; y <= FEET + 3; y++) {
+                        tried++;
+                        spots += RiverLifeTests.worldWouldSpawn(level, kinds.get(i), helper.absolutePos(p.set(x, y, z))) ? 1 : 0;
+                    }
+                }
+            }
+            SavannaMod.LOGGER.info("[insect spawns] the world would spawn {} at {} of {} spots over a grass field (one height in {} of a column's), weight {} in {} to {}",
+                    kinds.get(i).toShortString(), spots, tried, FEET + 3 - GROUND + 2, listed[i][0], listed[i][1], listed[i][2]);
+        }
+        // 3. kept near a player, gone far off; kept while named or led
+        PreyInsect c = kinds.get(0).create(level);
+        helper.assertTrue(c.removeWhenFarAway(65 * 65) && !c.removeWhenFarAway(63 * 63), "an insect should be gone past 64 blocks and kept within");
+        c.led = true;
+        helper.assertFalse(c.removeWhenFarAway(100 * 100), "a led insect (a test's, the film camera's) should be kept");
+        c.led = false;
+        c.setCustomName(net.minecraft.network.chat.Component.literal("Hopper"));
+        helper.assertFalse(c.removeWhenFarAway(100 * 100), "a named insect should be kept");
+        c.discard();
+        helper.succeed();
+    }
+
+    /**
+     * What a full group of insects costs the server (run only when named: {@code ANTCOLONIES_TESTS==stressFortyInsects}):
+     * 40 on a 40-block field of grass, as the group's cap puts round a player (20 crickets, 12 shield bugs, 8 sun beetles),
+     * each one's own tick timed (NeoForge's tick events round it: its mind, legs, body and the life kit's tick), 600 ticks
+     * at 22:00 (the crickets out grazing, the others still in cover) and 600 at 12:00 (the shield bugs and beetles out,
+     * the crickets hiding), after 100 ticks each to settle. Logged; it fails only past 5 ms a tick in all (a tenth of a
+     * tick: something gravely wrong). The field is far denser than the world's (one insect to 40 square blocks, the world's
+     * about one to 300), so it is the dear end.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1700, skyAccess = true)
+    public static void stressFortyInsects(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestClock clock = TestClock.still(helper, 22.0);
+        field(helper, 0, 0, 39, 39);
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(40L);
+        for (int x = 0; x <= 39; x++) {
+            for (int z = 0; z <= 39; z++) {
+                int roll = random.nextInt(20);
+                var plant = roll == 0 ? Blocks.POPPY.defaultBlockState() : roll == 1 ? Blocks.FERN.defaultBlockState()
+                        : roll < 4 ? Blocks.AIR.defaultBlockState() : Blocks.SHORT_GRASS.defaultBlockState();
+                level.setBlock(helper.absolutePos(new BlockPos(x, FEET, z)), plant, 2);
+            }
+        }
+        java.util.Set<net.minecraft.world.entity.Entity> ours = new java.util.HashSet<>();
+        int[] counts = {20, 12, 8};
+        List<EntityType<? extends PreyInsect>> kinds = List.of(SavannaEntities.ARMORED_GROUND_CRICKET.get(),
+                SavannaEntities.PICASSO_SHIELD_BUG.get(), SavannaEntities.SUN_BEETLE.get());
+        for (int k = 0; k < kinds.size(); k++) {
+            for (int i = 0; i < counts[k]; i++) {
+                ours.add(creature(helper, kinds.get(k), 2.5 + random.nextInt(35), FEET, 2.5 + random.nextInt(35)));
+            }
+        }
+        long[] began = {0L}, spent = {0L, 0L};
+        java.util.function.Consumer<net.neoforged.neoforge.event.tick.EntityTickEvent.Pre> pre = e -> {
+            if (ours.contains(e.getEntity())) {
+                began[0] = System.nanoTime();
+            }
+        };
+        int[] phase = {-1};
+        java.util.function.Consumer<net.neoforged.neoforge.event.tick.EntityTickEvent.Post> post = e -> {
+            if (began[0] != 0L && ours.contains(e.getEntity())) {
+                if (phase[0] >= 0) {
+                    spent[phase[0]] += System.nanoTime() - began[0];
+                }
+                began[0] = 0L;
+            }
+        };
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false, net.neoforged.neoforge.event.tick.EntityTickEvent.Pre.class, pre);
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, net.neoforged.neoforge.event.tick.EntityTickEvent.Post.class, post);
+        int[] tick = {0};
+        final int settle = 100, measure = 600;
+        helper.onEachTick(() -> {
+            tick[0]++;
+            int t = tick[0];
+            phase[0] = t > settle && t <= settle + measure ? 0 : t > 2 * settle + measure && t <= 2 * (settle + measure) ? 1 : -1;
+            if (t == settle + measure) {
+                clock.skipTo(12.0);
+            }
+            if (t == 2 * (settle + measure) + 1) {
+                bus.unregister(pre);
+                bus.unregister(post);
+                long alive = ours.stream().filter(net.minecraft.world.entity.Entity::isAlive).count();
+                double night = spent[0] / 1.0e6 / measure, day = spent[1] / 1.0e6 / measure;
+                SavannaMod.LOGGER.info("[insect cost] 40 insects ({} alive at the end) cost {} ms a tick at 22:00 and {} ms a tick at 12:00 ({} and {} ms each)",
+                        alive, String.format("%.3f", night), String.format("%.3f", day), String.format("%.4f", night / 40.0), String.format("%.4f", day / 40.0));
+                helper.assertTrue(night < 5.0 && day < 5.0, "40 insects should cost well under 5 ms a tick, cost " + night + " at night and " + day + " by day");
+                ours.forEach(net.minecraft.world.entity.Entity::discard);
+                helper.succeed();
+            }
+        });
     }
 
     // --- paces --------------------------------------------------------------------------------------------------------

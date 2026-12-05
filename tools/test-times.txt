@@ -564,6 +564,7 @@ royalpairdigstheirchamberandsealstheentrance 0.30
 sandbankslieontheinsideofbends 0.00
 savannagroundisgentle 7.68
 savannahasnovanillamobs 0.00
+savannainsectsspawnbythemselvesinthegrass 0.00
 savannariversrunthroughflatland 1.75
 scaredfishhideinthereedsthencomeout 1.19
 scoutssetouttheirownwayssearchonwindingpathsandreachfartherafteremptytrips 0.57
@@ -584,6 +585,7 @@ soldierswalkbeatsatafeedingplacebyday 0.05
 soldierswithinearshotcometoaraidsbreaktaketheirownplacesandbite 0.05
 stickslieroundagrownacaciaandaretermitefood 0.00
 stresseaglehares 5.86
+stressfortyinsects 0.05
 stresssavannashapes 2.14
 tadpolesgrazethealgae 0.16
 tadpolesspawnintheshallowsbythemselves 0.00

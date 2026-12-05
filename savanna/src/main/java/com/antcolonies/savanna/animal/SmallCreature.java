@@ -643,7 +643,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         return rider.stride();
     }
 
-    /** Kept for good while it comes from a spawn egg (step 1; step 3 gives the insects their spawning groups). */
+    /** Kept for good (the spider; the insects come and go near a player, {@link PreyInsect#removeWhenFarAway}). */
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
         return false;

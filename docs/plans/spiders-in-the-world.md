@@ -46,6 +46,19 @@ what Minecraft's spawner does well.
 - **Measured in the step:** the server's time a tick with 40 insects round a player (unknown today; the cap comes down if
   it costs too much).
 - An insect from an old spawn egg now goes away when no player is near (test worlds are disposable).
+- **As built (2026-12-05, `claude/spider-insects-spawn`):** the group `antcolonies:savanna_insect` (cap 40, friendly,
+  spawned every tick, removed past 64 blocks); the three insects in it (`registry/SavannaEntities`), their spawn rule
+  `PreyInsect.canSpawn` (a plant `SmallCreature.cover` takes, firm ground under it, no water in or under it) through the
+  quiet-savanna gate (`SavannaEvents`), the spawn list `biome_modifier/savanna_insect_spawns.json`. **Changed from the
+  plan (my pick, fewer rules):** kept within 64 and gone past 64 at once, one number (`PreyInsect.KEEP_NEAR`, the group's
+  own removal distance), so Minecraft never takes one away now and then between 32 and 64 (a stalk takes a minute or
+  two and would lose its cricket); kept too while named, led, in a catch or held in fangs. Tests (`land`):
+  `SmallCreatureTests.savannaInsectsSpawnByThemselvesInTheGrass` (the group, every savanna biome's list, the world's own
+  checks: each passes in short grass, a fern, a dead bush, a dry tuft, a poppy and tall grass's lower half at the
+  plant's height only, never on bare grass, in a berry bush or over water; 189 of 1,134 draws over a grass field, one
+  height in 6 of a column's, the same for all three), the hunt test's catch and carry kept far from a player.
+  **Measured** (`stressFortyInsects`, alone, 40 on a field 7 times denser than the world's): **0.98 ms a tick at 22:00
+  (crickets out) and 0.56 ms at 12:00**, 0.025 and 0.014 ms each (an ant's 0.02): about 2 % of a tick, so the cap stays.
 
 ## Step 2: the burrows laid with new land
 

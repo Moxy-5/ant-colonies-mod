@@ -133,6 +133,22 @@ public final class SavannaMobCategories {
         return rockPython;
     }
 
+    private static MobCategory savannaInsect;
+
+    /**
+     * The savanna insects' group (2026-12-05, {@code docs/plans/spiders-in-the-world.md} step 1, the spawning check list):
+     * the armored ground cricket, the Picasso shield bug and the sun beetle together (the same kind of thing, all come and
+     * go, none rare beside a kept one), so no other kind fills their places. Cap 40 round a player (about 20 crickets, 12
+     * shield bugs and 8 beetles), friendly, spawned every tick; gone past 64 blocks, not 128 (my picks), so the spawner puts
+     * them only 24 to 64 blocks from a player, where they are seen and the spiders hunt, never spread thin out to 128.
+     */
+    public static MobCategory savannaInsect() {
+        if (savannaInsect == null) {
+            savannaInsect = MobCategory.valueOf("ANTCOLONIES_SAVANNA_INSECT");
+        }
+        return savannaInsect;
+    }
+
     private static MobCategory tadpole;
 
     /**

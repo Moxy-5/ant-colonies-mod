@@ -185,6 +185,18 @@
         false,
         128
       ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "ANTCOLONIES_SAVANNA_INSECT",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "antcolonies:savanna_insect",
+        40,
+        true,
+        false,
+        64
+      ]
     }
   ]
 }

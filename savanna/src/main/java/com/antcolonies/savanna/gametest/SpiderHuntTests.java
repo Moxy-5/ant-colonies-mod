@@ -71,6 +71,8 @@ public class SpiderHuntTests {
             }
             if (caughtAt[0] < 0 && s.duet().on()) {
                 caughtAt[0] = tick[0];
+                // (the world never takes away an insect in a catch, however far a player is: spiders-in-the-world step 1)
+                helper.assertFalse(c.removeWhenFarAway(200 * 200), "a caught cricket should never be taken away, " + c.about());
             }
             if (caughtAt[0] > 0 && tick[0] > caughtAt[0] && tick[0] <= caughtAt[0] + 10) {
                 // (before the pounce it stands on its spot: begun off it, the catch's first ticks pulled it on, feet sliding)
@@ -80,6 +82,7 @@ public class SpiderHuntTests {
             if (carriedAt[0] < 0 && s.carrying()) {
                 carriedAt[0] = tick[0];
                 helper.assertTrue(!c.isAlive() && c.held() && c.heldBy() == s, "the cricket should be dead in its jaws, " + c.about());
+                helper.assertFalse(c.removeWhenFarAway(200 * 200), "a carried cricket should never be taken away, " + c.about());
             }
             if (carriedAt[0] > 0 && downAt[0] < 0 && (den.clip() == SpiderDen.DOWN || den.clip() == SpiderDen.CARRY_DOWN)) {
                 downAt[0] = tick[0];
