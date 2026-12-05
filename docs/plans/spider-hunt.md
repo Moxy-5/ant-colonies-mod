@@ -343,7 +343,7 @@ the cricket catch (a looks call) and the finished films.
   and insects; the animation steps trimmed and written as a hard rule.
 - **G. Later:** digging the burrow (`dig_bulldoze`), burrows with new land and the insects spawning by themselves (the
   tarantula plan's step 3). *Planned 2026-12-05 (but the digging): `docs/plans/spiders-in-the-world.md`, which takes in
-  part F's soak.*
+  part F's soak.* *The digging planned the same day: `docs/plans/spider-dig.md`.*
 
 ## The rest of the clips: the order and how each is made (planned 2026-12-04)
 

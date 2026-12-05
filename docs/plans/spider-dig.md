@@ -1,0 +1,193 @@
+# The king baboon spider digs its own burrow (planned 2026-12-05)
+
+The user, 2026-12-05: "lets make an animation for a tarantula on digging its own burrow but first lets plan it out
+analyze all the effects and blocks that go into the burrow and lets make a plan before starting and also we will use
+artifacts to show the animations for this session". This is the hunt plan's part G, "digging the burrow"
+(`docs/plans/spider-hunt.md`), left out of `docs/plans/spiders-in-the-world.md` ("Later, the user's call") as a step of
+its own. Animals are fun first: every number here is my pick, inspired by the real thing. The plan page is the artifact
+"How the Spider Digs" (`references/spider_dig_plan.html`).
+
+## The idea in one line
+
+A spider with no burrow picks a flat spot at dusk and digs the burrow the game already knows (mouth, shaft, chamber, silk,
+guard), **a quarter block at a time**: each trip it bites the soil loose at the face, gathers it into a ball, backs up and
+out with it, turns round and flicks it away. Every trip shows in the world (the hole a quarter block deeper, a ball of
+soil landing), and the **blocks themselves are the dig's memory**, so nothing is lost when a chunk unloads.
+
+## The real thing (what is taken)
+
+What is known, and how sure:
+- **What digs:** tarantulas in a lab dug with their chelicerae (the jaws' big base segments, fangs folded) and their
+  first two pairs of legs (Hembree's lab study of three burrowing tarantulas, read from its summary; the full paper was
+  too big to fetch). The jaws loosen; legs I and II rake the loose soil back under the body.
+- **The spoil:** burrowing spiders either carry the loosened soil up and drop it on the surface or fling it out of the
+  opening (the same study). Trapdoor spiders roll it into a ball and throw it out; a wolf spider flings its compact
+  pellets away from the entrance with a quick kick of legs I; another wolf spider binds its pellets with silk. Not known
+  for king baboons in particular.
+- **The silk:** the burrows' openings were lined with thin layers of silk (the lab study); the game's burrow already has
+  its lining and the threads round it.
+- **The burrow:** king baboons dig deep near-vertical burrows among the roots of acacia bushes, said to reach 50 cm (a
+  keeper's site, not a measurement), often under plant cover.
+- **Not known (my picks below):** whether a king baboon turns round in its burrow or backs out with its load (our shaft
+  is too narrow to turn in, so it backs out); how long a real one takes (keepers' tanks suggest a night or two for a
+  tube; not checked); how many trips.
+
+## What a player sees
+
+1. **Dusk, no home.** A spider with no burrow (a spawn egg's, or one whose burrow was broken) comes out of cover at
+   18:00 and walks to a flat spot near its home (the same spot rule as new land's burrows: the mouth's block and its 8
+   neighbours at one height, the ground round the shaft and chamber solid). It feels round it (`sense`, the clip it
+   has), then plucks out the grass tuft on the spot (`dig_pluck`; the tuft breaks with its own bits and sound).
+2. **The trips, 13 of them**, each the same cycle (about 12 s near the top, 30 s at the bottom):
+   - **Down** head first to the face (`dig_down_N`).
+   - **Bite** (`dig_bite_*`): the jaws work into the soil one side then the other, bits of earth flying; legs I and II
+     rake it back to the palps; the palps and jaws close round a ball of soil (the `take` mark): **the floor drops a
+     quarter block** under it, the dug soil now in its jaws.
+   - **Up** rear first with the ball (`dig_up_N`, the way down played backwards, a little slower), out over the rim
+     onto the ground west of the hole (the side away from the chamber).
+   - **The flick** (`dig_toss`, three ways: left, straight, right): it turns half round, lifts its front and kicks the
+     ball away with legs I and the palps; the ball flies a short arc, about a block, and lands with a puff of dust
+     2 blocks from the hole's middle, just past where the silk will lie. It flicks toward whichever of the three blocks there has the fewest balls (its
+     reason: it keeps its doorstep clear), so the spoil fans out.
+   - It turns back to the hole and goes down for the next.
+3. **The order of the 13 trips:** the mouth 4, 8, 12 px deep and through (4 trips), the shaft below it the same (4), the
+   shaft's side opened into the chamber (1), the chamber dug in 4, 8, 12 px and then hollowed whole (4).
+4. **The lining** (`line_mouth`): back down to the shaft's foot and slowly up rear first, its spinnerets brushing the
+   walls; as they pass the mouth the silk lining appears on its walls and rim (the mouth block swapped for the real
+   one).
+5. **The threads** (`lay_threads`): out over the rim, one slow walk round the hole, its abdomen dipping; a silk block
+   appears on each of the 8 blocks as its spinnerets pass (a plant there gives way, as new land's burrows clear them).
+6. **Home.** Down head first, round in its new chamber, up into the sit, and from then on the burrow life it has today.
+   About 5 to 6 real minutes from start to the sit: begun at 18:00, done about 1:00, so a player watching sees it all
+   in one sitting.
+7. **By day, unfinished:** if dawn comes first (a spider set down late at night), it rests in its hole head down at the
+   face once the mouth is dug through (out of sight a block down), or before that in cover as today, and goes on at the
+   next dusk from where the blocks say it got to.
+8. **The fresh spoil:** the balls of soil lie in a fan past the silk on one side and crumble away, about one ball every 2
+   game days (gone in about 10): a fresh burrow can be told from an old one. New land's burrows have none.
+
+A dig night is not a hunting night (it is busy; it never starves). A spawn-egg spider set down by day starts at the next
+dusk; one set down at night starts at once.
+
+## All the blocks that go into the burrow
+
+The finished burrow (built in part A1, unchanged):
+1. **`spider_burrow_mouth`**, the grass layer's block with the 8 px opening (corners stepped), the ring round it, the silk
+   rim on top and the lining inside; keeps the guard; broken, it ends the burrow.
+2. **`spider_burrow_shaft`**, the block under it: the same ring of earth, open from its middle out through one side into
+   the chamber (its `facing`).
+3. **The chamber**: the warthogs' shadow air (`burrow_air`), a block beside the shaft's foot.
+4. **`spider_silk`** on the 8 blocks round the mouth (side or corner, turned to face the mouth), no collision, the tap.
+5. **`spider_burrow_guard`**, two blocks over the opening: invisible, a wall to route planning only.
+
+New for the dig:
+6. **`spider_dig`, the earth being dug**: one block with three ways of being cut, as the ring's own rule
+   (`SpiderBurrowRing.opening`) plus a floor:
+   - `cut=top_grass`: the grass block cut down from its top in the opening's shape, its floor at `depth` 1 to 4 (4, 8,
+     12, 16 px; 4 is through, the mouth before its lining); grass on top, the grass side overlay on the cut's top
+     pixels, fresh dark earth below and on the floor.
+   - `cut=top`: the same in plain earth (the shaft before its side is opened).
+   - `cut=side`: cut in from its `facing` side, the shaft's slot 8 px wide and the block's height, `depth` 1 to 3 (the
+     chamber before it is hollowed).
+   Its shape from the same rule (a player stands over the half-block hole as on the mouth), its light let in as the
+   mouth's (`BurrowAirBlock.LIGHT_BLOCK`, so the spider in it is never drawn black), the guard kept over it from the
+   first trip, breaks to dirt. Models written by `tools/spider_burrow_blocks.py`, as the burrow's.
+7. **`spider_spoil`, the balls of soil**: flat on the ground (no collision, as the silk), `balls` 1 to 5 drawn as little
+   clumps of the dug earth, needs ground under it, a plant there is buried by it, crumbles a ball at a time on random
+   ticks (about one every 2 game days), breaks to nothing.
+
+Not a block:
+8. **The ball of soil**: drawn in its jaws from the `take` mark to the flick (the holds file, as the bolus), then in
+   flight along the path the toss clip carries (written by the clip maker as a clip's path is) to its `land` mark, where
+   the spoil gains a ball.
+
+The finished blocks appear only when their part is finished (the shaft block when its side is opened, the shadow air
+when the chamber is hollowed, the mouth when lined), so `SpiderBurrow.whole` stays true only of a finished burrow.
+
+## The effects
+
+- **Bits of earth at each bite**: the dug block's own crack particles (grass on the first trips, dirt below), 2 to 4 a
+  bite, at the jaws.
+- **The floor dropping a quarter block** at the `take` mark (one block change a trip).
+- **A puff of dust where a ball lands** and the spoil gaining a clump.
+- **The tuft plucked**: the plant's own break bits and sound.
+- **Sounds** (Minecraft's own, my picks): a soft rooted-dirt scrape pitched up at each bite, a small gravel tap where a
+  ball lands; silk is silent.
+- **The lining appearing** at the `lined` mark, **the threads appearing** one by one at the `thread` marks.
+- **The spoil crumbling** over the next days.
+
+## The clips (made by Claude with the tools)
+
+`tools/spider_burrow_clips.py` grows a staged burrow: its `solid()` and the tracks' profiles take the stage (the floor's
+depth, the side's cut), so every clip is planned and checked against the blocks as they stand on that trip. The clip map:
+- start: idle → `sense` → `dig_pluck` → `dig_down_0`.
+- a trip at stage N (0 to 12): `dig_down_N` → `dig_bite_*` → `dig_up_N` → `dig_toss_left|straight|right` → `dig_down_N+1`
+  (`turn_round` inside the toss, as it is today outside).
+- end: `dig_up_12` → `line_mouth` → `lay_threads` → `shaft_down` → `shaft_up` (round in the chamber) → `mouth_sit`.
+- interrupted: today's display or dive where it stands (below).
+
+About 37 clips: 13 downs, 13 ups (the downs played backwards when made, as `shaft_back_down` is `shaft_up`'s), about 5
+bites (one for each pose that differs: the three shallow pits with the back legs outside, the deep floor head down, the
+side face), 3 tosses, the pluck, the lining, the threads. Each goes through the animation steps (`spider-hunt.md`, "How
+each clip is made"): a reference first, footholds before motion, checked at 0.75, 1 and 1.1 of its size against its own
+stage's blocks (nothing in the earth, feet within 1 px of their holds, the legs' lanes, every seam), the page, then the
+game filmed frozen from three sides and at real speed.
+
+**References to read first (muted, frame by frame, in the browser pane):** a tarantula digging in a keeper's tank, a
+trapdoor spider rolling and throwing out its ball, a wolf spider carrying a pellet out of its burrow and flicking it.
+
+## The Minecraft side
+
+- **The dig is the den's** (`animal/SpiderDen`, a mode beside its burrow life): the spider rides the burrow's fixed spots,
+  each clip carrying its path in the burrow's frame (no collision, no falling, its box slimmed), as today.
+- **The blocks are the memory:** the spider saves only its dig's site (mouth and chamber way); the stage is read from the
+  blocks, so a spider unloaded mid-trip comes back at the rim and starts that trip again.
+- **The site:** its home spot if it fits, else the nearest that does within 8 blocks of home (new land's flat-spot rule
+  and `SpiderBurrow.unfit`), the chamber's way the first that fits from a random start. None near: it lives as today
+  and looks again the next dusk (one search a night).
+- **A dig spoiled:** a dug block broken, or a block put over the hole: its dug blocks go back to the ground they were
+  (grass on top, dirt below) at once, no half-dug holes left, and it starts elsewhere the next dusk.
+- **A threat while digging:** in the hole a block or more down, it waits at the face till nothing has come within 5
+  blocks for 30 s (as the dive's wait); nearer the top, it drops its ball and gives the display or runs as today. Then it
+  starts that trip again.
+- **The command:** `/antcolonies spider dig [stage]` lays a dig at the player's feet at a stage (0 to 15) with a spider
+  in it, for the tests and films.
+- **Size:** the spider's clip file is already 16 MB; 37 more clips could add several. Measured in step 3; if too big,
+  still bones left out of the dig's clips first.
+
+## Steps
+
+1. **The look, on a page (offline).** The dig's block models (the pit at its four depths with grass on top, the shaft cut,
+   the chamber's tunnel), the spoil's five looks and the ball, by `tools/spider_burrow_blocks.py`; the burrow page
+   (`tools/spider_burrow_preview.py`) with a slider through every stage and the spoil fanning out. Shown as an artifact;
+   the user's OK on the dug earth's colour and the spoil (a looks call).
+2. **The references and the key poses.** The videos above read frame by frame; key poses of the shallow bite, the deep
+   bite, the haul up with the ball and the flick, on one page to the user (the step's only ask).
+3. **The clips (offline).** The staged burrow in the maker, every clip, the checks; the page playing the whole dig at
+   speed with the blocks changing at their marks (an artifact). The clip file's size measured.
+4. **The game.** `spider_dig`, `spider_spoil`, the ball held and flung, the dig in `SpiderDen`, the command. Tests
+   (`land`): a spawn-egg spider digs a whole burrow in a night and lives in it; the 13 trips step the blocks in order;
+   a spoiled dig is filled back; the spoil lands past the silk and crumbles; walkers go round a dig; a spider unloaded
+   mid-dig comes back right. Films on the user's go, every camera checked clear first.
+5. **(An addition, say no if not wanted.) Mending the threads:** a burrow whose silk was broken gets its threads laid
+   again at the next dusk with `lay_threads`.
+
+## The game balancer's check
+
+- **Time:** 13 trips of 12 to 30 s, the lining and threads: about 5 to 6 real minutes of a 9.6-minute night (18:00 to
+  5:30). It fits one night with room for a few interruptions; a real spider is slower (unknown how much).
+- **Spoil:** 13 balls over 3 blocks, at most 5 a block: a visible fan, never a mound. Real spoil is far more (a 1-block
+  chamber is a lot of soil); 13 balls stand for it.
+- **Who digs:** only spiders with no burrow. New land lays its spiders in whole burrows, so most players see a dig only
+  when they set a spider down or break a burrow, which is when they want to see it.
+- **The flick's reach:** from where it stands on the silk (its head about 0.8 to 1.2 blocks from the hole's middle after
+  the turn) a flick of about a block lands the balls 2 blocks out, past the silk ring (1 block round the hole), so spoil
+  and silk never share a block.
+- **Server:** one search a dusk, one block change a trip, a few particles: next to nothing beside the den's own watch.
+- **Against the hunt:** a dig night is not a hunting night; it never starves, so nothing changes in the insects' balance.
+
+## Unknowns (said plainly)
+
+- How a real king baboon gets its load out (turning round or backing up) and how long it takes: not found.
+- Whether its balls of soil are bound with silk: shown on wolf spiders, not on tarantulas.
+- The clip file's growth and whether GeckoLib's one file a model holds it well: measured in step 3.

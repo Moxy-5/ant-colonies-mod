@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Spider Digs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a naturalist's field plate, calm and exact; plain words for a reader who does not code.
+   IDEA: a soil-profile cutaway, as a museum slices through a burrow to show how it was made.
+   PICTURE: the burrow cut through at night, the spider making its 13 trips, the blocks changing as it goes.
+   COLOUR and TYPE: one night palette in both themes: deep soil, silk white, the spider's cinnamon; Archivo and Inter.
+   LAYOUT: modest title, the cutaway full width with its stage chips and caption, then the plan's parts in ruled sections. */
+:root{color-scheme:dark;--bg:#1b1511;--panel:#241c16;--ink:#f0e8dd;--mute:#bcae9b;--line:#3b2f26;--silk:#f3efe6;--acc:#d9844b;--grass:#7b9a42}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:700;max-width:22ch}
+h2{font-size:clamp(24px,3vw,32px);font-weight:700;margin-bottom:14px}
+h3{font-size:20px;font-weight:700}
+.lede{font-size:17px;color:var(--mute);max-width:68ch;margin:14px 0 0}
+.lede b{color:var(--ink);font-weight:600}
+.top{padding-bottom:18px}
+.figband{padding-top:8px;background:linear-gradient(var(--bg),#160f0b)}
+.fig{position:relative;aspect-ratio:96/66;min-height:280px;max-height:74vh;width:100%;border-radius:6px;overflow:hidden;background:#3e2a1c}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 6px}
+button{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:#6a5543}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.go{background:var(--acc);border-color:var(--acc);color:#1b1511}
+.chips{display:flex;flex-wrap:wrap;gap:14px 18px;margin:6px 0 0}
+.grp{display:flex;flex-direction:column;gap:4px}
+.grp>span{font-size:13px;color:var(--mute)}
+.grp>div{display:flex;gap:4px;flex-wrap:wrap}
+.chip{min-width:44px;padding:0 10px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--silk);color:#1b1511;border-color:var(--silk)}
+.cap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 40px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.cap p{margin:8px 0 0;max-width:62ch}
+.cap dl{margin:0;display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 12px;font-size:15px}
+.cap dt{color:var(--mute)}
+.cap dd{margin:0}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;color:#f6d3b4;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+section.band+section.band{border-top:1px solid var(--line)}
+.cycle{display:flex;height:46px;border-radius:5px;overflow:hidden;margin:18px 0 10px}
+.cycle>div{display:flex;align-items:center;padding:0 10px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden}
+.legs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:6px}
+.legs p{margin:4px 0 0;font-size:15px;color:var(--mute)}
+.legs b{display:block;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:1px solid #574536;padding:8px 12px 8px 0}
+td{border-bottom:1px solid var(--line);padding:10px 12px 10px 0;vertical-align:top}
+td.n{white-space:nowrap}
+.tag{font-size:13px;padding:2px 8px;border-radius:99px;white-space:nowrap;border:1px solid var(--line)}
+.tag.new{background:var(--acc);color:#1b1511;border-color:var(--acc)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 48px}
+ul,ol{padding-left:1.2em;margin:8px 0 0}
+li{margin:6px 0;max-width:68ch}
+li small{color:var(--mute);font-size:13px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:6px 0 18px}
+.figs div{border-top:2px solid var(--acc);padding-top:8px}
+.figs b{display:block;font:700 clamp(26px,3.4vw,36px)/1.1 Archivo,sans-serif;white-space:nowrap}
+.figs span{font-size:14px;color:var(--mute)}
+a{color:#f1b58a}
+@media(max-width:820px){.cap,.two{grid-template-columns:minmax(0,1fr)}.legs,.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.cycle>div{font-size:12px;padding:0 6px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>How the king baboon spider digs its burrow</h1>
+<p class="lede">The plan for the dig: <b>13 trips, a quarter block deeper each time</b>, then the silk lining and the threads. Each trip it bites the soil loose, backs up out of the hole with a ball of it in its jaws, turns round and flicks it away. Below: every block and effect it touches, in the order it touches them.</p>
+</div></header>
+
+<section class="band figband" aria-label="The dig, cut through"><div class="wrap">
+<div class="fig"><svg id="cut" role="img" aria-label="A cutaway of the burrow being dug, block by block"></svg></div>
+<div class="bar">
+<button id="play" class="go" type="button">Play the dig</button>
+<button id="prev" type="button" aria-label="Previous stage">&#9664;</button>
+<button id="next" type="button" aria-label="Next stage">&#9654;</button>
+<button id="speed" type="button">Speed 1×</button>
+</div>
+<div class="chips" id="chips"></div>
+<div class="cap">
+<div><h3 id="ct">The spot</h3><p id="cd"></p></div>
+<dl><dt>Blocks</dt><dd id="cb"></dd><dt>Effects</dt><dd id="cf"></dd><dt>Clips</dt><dd id="cc"></dd></dl>
+</div>
+<p class="note">A sketch of the order, cut through the hole's middle (chamber to the east, right); not the real clips. The game's trips take about 12 to 30 s each; the page plays them about four times faster.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>One trip, deep in the shaft</h2>
+<p class="lede">The same cycle every time; only the way down and back gets longer. About 30 s at the bottom, 12 s at the top (my picks, set in step 3 against a real video).</p>
+<div class="cycle" aria-hidden="true">
+<div style="width:30%;background:#6b4a32">Down</div>
+<div style="width:13%;background:var(--acc);color:#1b1511">Bite</div>
+<div style="width:40%;background:#8a6447">Up with the ball</div>
+<div style="width:17%;background:var(--silk);color:#1b1511">Flick</div>
+</div>
+<div class="legs">
+<div><b>Down head first · 9 s</b><p>Over the rim on the side away from the chamber, down the far wall, along the floor if the face is sideways.</p></div>
+<div><b>Bite and gather · 4 s</b><p>The jaws work into the face, one side then the other; legs I and II rake the loose soil back; palps and jaws close it into a ball. The floor drops a quarter block.</p></div>
+<div><b>Up rear first · 12 s</b><p>The way down played backwards, a little slower, the ball held under its jaws. The shaft is too narrow to turn round in.</p></div>
+<div><b>Turn, flick, turn back · 5 s</b><p>Out on the ground it turns half round, lifts its front and kicks the ball away with legs I and the palps, about a block, then faces the hole again.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Every block in the burrow</h2>
+<table class="stack"><thead><tr><th>Block</th><th>What it is</th><th>When</th><th>Status</th></tr></thead><tbody id="blocks"></tbody></table>
+<p class="note">Finished blocks appear only when their part is finished, so the game's "whole burrow" check stays true only of a finished burrow. The blocks are the dig's memory: a spider unloaded mid-trip reads how far it got from them and starts that trip again.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>The effects</h2>
+<table class="stack"><thead><tr><th>Effect</th><th>When</th><th>How, in Minecraft</th></tr></thead><tbody id="fx"></tbody></table>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>What is real, what is my pick</h2>
+<div class="two">
+<div><h3>From the real spiders</h3><ul id="real"></ul></div>
+<div><h3>My picks (animals are fun first)</h3><ul id="picks"></ul></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>The balance</h2>
+<div class="figs">
+<div><b>13</b><span>trips, a quarter block each</span></div>
+<div><b>5–6 min</b><span>of a 9.6-minute night</span></div>
+<div><b>≤ 5</b><span>balls of spoil a block, 3 blocks</span></div>
+<div><b>~10 days</b><span>for the spoil to crumble</span></div>
+</div>
+<ul id="bal"></ul>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>The steps</h2>
+<ol id="steps"></ol>
+<h3 style="margin-top:28px">Not known yet</h3>
+<ul id="unk"></ul>
+<p class="note">Plan file: <code>docs/plans/spider-dig.md</code>. Sources: <a href="https://palaeo-electronica.org/content/pdfs/780.pdf">Hembree, burrowing tarantulas in the lab</a> (read from its summary) · <a href="https://bioone.org/journals/the-journal-of-arachnology/volume-45/issue-3/JoA-S-16-058.1/Sand-transport-and-burrow-construction-in-sparassid-and-lycosid-spiders/10.1636/JoA-S-16-058.1.full">sand transport in huntsman and wolf spiders</a> · <a href="https://www.desertmuseum.org/books/nhsd_trapdoor_spider.php?print=y">trapdoor spiders</a> · <a href="https://www.giantspiders.com/species/pelinobius-spp/">king baboon burrows (a keeper's site)</a>.</p>
+</div></section>
+
+<script>
+{
+const ST=[
+ {t:'The spot',d:'Dusk, and no burrow. It walks to flat grass near home (the mouth’s block and its 8 neighbours at one height, solid ground round where the shaft and chamber will go), feels round it and plucks out the tuft on the spot.',b:'the grass block, still whole',f:'the tuft’s own break bits and sound',c:'sense → dig_pluck'},
+ {t:'Trip 1 · the mouth, 4 px deep',d:'The first bite goes into the turf itself; its back legs stay on the ground. The invisible guard goes up over the spot so walkers keep off.',b:'spider_dig [cut=top_grass, depth=1] · spider_burrow_guard ×2',f:'grass bits at each bite · the floor drops 4 px · the first ball lands 2 blocks out',c:'dig_down_0 → dig_bite (shallow) → dig_up_0 → dig_toss'},
+ {t:'Trip 2 · the mouth, 8 px deep',d:'Its front tipped down into the pit, its back legs still on the grass.',b:'spider_dig [cut=top_grass, depth=2]',f:'earth bits · the floor drops · ball 2',c:'dig_down_1 → dig_bite (shallow) → dig_up_1 → dig_toss'},
+ {t:'Trip 3 · the mouth, 12 px deep',d:'Steeply head down now, only its back legs on the rim.',b:'spider_dig [cut=top_grass, depth=3]',f:'the floor drops · ball 3',c:'dig_down_2 → dig_bite (shallow) → dig_up_2 → dig_toss'},
+ {t:'Trip 4 · the mouth dug through',d:'A block deep. From here, if dawn came first, it would rest in the hole out of sight and go on at the next dusk.',b:'spider_dig [cut=top_grass, depth=4]',f:'the floor drops · ball 4',c:'dig_down_3 → dig_bite (deep) → dig_up_3 → dig_toss'},
+ {t:'Trip 5 · the shaft, 4 px',d:'All of it in the hole, head down, legs braced on the side walls; it backs up the far wall with each ball.',b:'spider_dig [cut=top, depth=1]',f:'earth bits · ball 5',c:'dig_down_4 → dig_bite (deep) → dig_up_4 → dig_toss'},
+ {t:'Trip 6 · the shaft, 8 px',d:'Each trip up is longer; it carries the ball rear first a little under its walking pace.',b:'spider_dig [cut=top, depth=2]',f:'ball 6',c:'dig_down_5 → dig_bite (deep) → dig_up_5 → dig_toss'},
+ {t:'Trip 7 · the shaft, 12 px',d:'The flicks fan out: each ball goes to whichever of the three blocks out there has the fewest.',b:'spider_dig [cut=top, depth=3]',f:'ball 7',c:'dig_down_6 → dig_bite (deep) → dig_up_6 → dig_toss'},
+ {t:'Trip 8 · the shaft dug through',d:'Two blocks down: the floor is now where the chamber’s floor will be.',b:'spider_dig [cut=top, depth=4]',f:'ball 8',c:'dig_down_7 → dig_bite (deep) → dig_up_7 → dig_toss'},
+ {t:'Trip 9 · the shaft opened sideways',d:'At the foot it turns along the floor and bites into the shaft’s east wall: the way into the chamber.',b:'spider_burrow_shaft [facing=east], the finished shaft block',f:'ball 9',c:'dig_down_8 → dig_bite (side face) → dig_up_8 → dig_toss'},
+ {t:'Trip 10 · the chamber, 4 px in',d:'Head first along the floor into the chamber’s block; back out along the floor, then up the shaft rear first.',b:'spider_dig [cut=side, facing=west, depth=1]',f:'ball 10',c:'dig_down_9 → dig_bite (side face) → dig_up_9 → dig_toss'},
+ {t:'Trip 11 · the chamber, 8 px in',d:'The longest trips: about 30 s each in the game.',b:'spider_dig [cut=side, facing=west, depth=2]',f:'ball 11',c:'dig_down_10 → dig_bite (side face) → dig_up_10 → dig_toss'},
+ {t:'Trip 12 · the chamber, 12 px in',d:'The tunnel nearly across the block.',b:'spider_dig [cut=side, facing=west, depth=3]',f:'ball 12',c:'dig_down_11 → dig_bite (side face) → dig_up_11 → dig_toss'},
+ {t:'Trip 13 · the chamber hollowed',d:'The last trip widens it to the whole block: the warthogs’ shadow air, its light dimmed so the room reads dark.',b:'burrow_air (the chamber)',f:'ball 13, the last',c:'dig_down_12 → dig_bite (side face) → dig_up_12 → dig_toss'},
+ {t:'The lining',d:'Down to the shaft’s foot and slowly up rear first, its spinnerets brushing the walls: as they pass, the silk lining and rim appear on the mouth.',b:'spider_burrow_mouth replaces the dug-through block',f:'the lining appears at the clip’s lined mark',c:'line_mouth'},
+ {t:'The threads, and home',d:'Out over the rim and once slowly round the hole, its abdomen dipping: a silk block on each of the 8 blocks round it. Then down, round in its new chamber, and up into the sit. About 5 to 6 real minutes since dusk; done about 1:00.',b:'spider_silk ×8',f:'the threads appear one by one at the thread marks',c:'lay_threads → shaft_down → shaft_up → mouth_sit'}
+];
+const BLOCKS=[
+ ['spider_dig · cut=top_grass, depth 1–4','The grass block cut down from its top in the opening’s shape (8 px across, corners stepped), its floor 4, 8, 12 or 16 px down; grass on top, fresh dark earth inside','Trips 1–4',1],
+ ['spider_dig · cut=top, depth 1–4','The same in plain earth: the shaft before it opens sideways','Trips 5–8',1],
+ ['spider_burrow_shaft','The finished shaft block: the ring of earth, open from its middle into the chamber','Trip 9',0],
+ ['spider_dig · cut=side, depth 1–3','Earth cut in from the side facing the shaft, a slot 8 px wide and the block’s height','Trips 10–12',1],
+ ['burrow_air','The chamber: the warthogs’ shadow air, light dimmed','Trip 13',0],
+ ['spider_burrow_mouth','The finished mouth: the silk rim on top, the silk lining inside','The lining',0],
+ ['spider_silk ×8','Threads flat on the 8 blocks round the mouth; nothing to bump into; a tap on them brings the spider out','The threads',0],
+ ['spider_burrow_guard ×2','Invisible, over the opening: a wall to route planning only, so nothing walks into the hole','Trip 1 on',0],
+ ['spider_spoil · balls 1–5','Balls of dug earth on the ground 2 blocks out, a fan over 3 blocks; no collision; crumbles a ball about every 2 game days','Each flick',1],
+ ['The ball of soil (not a block)','Drawn in its jaws from the bite to the flick, then along the path the toss clip carries, to where it lands','Each trip',1]
+];
+const FX=[
+ ['Bits of earth','Each bite, 2 to 4','The dug block’s own crack particles: grass on the first trips, dirt below'],
+ ['The floor dropping','The bite’s take mark, once a trip','One block change: the dig block a depth deeper'],
+ ['A puff of dust','Where a ball lands','Dirt particles; the spoil block gains a ball'],
+ ['The tuft plucked','The start','The plant’s own break bits and sound'],
+ ['A soft scrape','Each bite','Minecraft’s rooted-dirt hit, quiet, pitched up'],
+ ['A small tap','Each ball landing','Minecraft’s gravel hit, quiet'],
+ ['The lining appearing','The lined mark','The dug-through block swapped for the finished mouth'],
+ ['The threads appearing','A thread mark at each block','A silk block placed as its spinnerets pass; a plant there gives way'],
+ ['The spoil crumbling','The next 10 days or so','Random ticks take a ball at a time'],
+ ['Silk','Always','Silent']
+];
+const REAL=['Burrowing tarantulas dig with the jaws’ big base segments and their first two pairs of legs <small>(a lab study of three species, read from its summary)</small>','The loosened soil is carried up and dropped, or flung out of the opening <small>(the same)</small>','The opening is lined with thin silk <small>(the same)</small>','Trapdoor spiders roll the soil into a ball and throw it out; a wolf spider flicks its pellets away with a quick kick of legs I; another binds them with silk <small>(those spiders, not tarantulas)</small>','King baboons dig deep, near-vertical burrows among acacia roots, said to reach 50 cm <small>(a keeper’s site, not a measurement)</small>'];
+const PICKS=['13 trips, a quarter block each; a real one makes hundreds','It backs out rear first with each ball: the game’s shaft is too narrow to turn in','It flicks with legs I and the palps, toward the block with the fewest balls (its reason: a clear doorstep)','All in one night, about 5 to 6 real minutes, so a player sees it whole; no hunting that night','The spoil a fan over 3 blocks, gone in about 10 game days, so a fresh burrow can be told from an old one','The lining and threads come last, after the digging'];
+const BAL=['Who digs: only a spider with no burrow (a spawn egg’s, or one whose burrow was broken). New land lays its spiders in whole burrows, so a player meets a dig when they set a spider down or break a burrow: when they want to see it.','The flick’s reach: from its spot on the silk a flick of about a block lands the balls 2 blocks from the hole’s middle, past the silk ring, so spoil and silk never share a block.','The site: its home spot if it fits, else the nearest that does within 8 blocks; none near and it lives as today and looks again the next dusk (one search a night).','A spoiled dig (a dug block broken, a block put over the hole): its dug blocks go back to grass and dirt at once, no half-dug holes left; it starts elsewhere the next dusk.','A threat while digging: a block or more down, it waits at the face till all is quiet 30 s; nearer the top it drops its ball and displays or runs as today, then starts that trip again.','Server: one search a dusk, one block change a trip, a few particles. A dig night is not a hunting night; it never starves, so the insects’ balance is untouched.'];
+const STEPS=['<b>The look, on a page.</b> The dug blocks at every depth, the spoil’s five looks and the ball, drawn by the burrow’s own block maker, on the burrow page with a slider through every stage. <small>You OK the dug earth’s colour and the spoil.</small>','<b>References and key poses.</b> A tarantula digging, a trapdoor spider throwing its ball, a wolf spider carrying a pellet out, read frame by frame; key poses of the shallow bite, the deep bite, the haul and the flick. <small>You OK the poses.</small>','<b>The clips, made offline.</b> The clip maker’s burrow made of stages, so each clip is planned and checked against the blocks as they stand on that trip (about 37 clips, checked at 0.75, 1 and 1.1 of its size); a page playing the whole dig. <small>You see it moving before the game.</small>','<b>The game.</b> The new blocks, the ball, the dig in the spider’s den, <code>/antcolonies spider dig [stage]</code>; tests; films on your go, every camera checked clear first.','<b>An addition, say no if not wanted:</b> a burrow whose silk was broken gets its threads laid again at the next dusk.'];
+const UNK=['How a real king baboon gets its load out (turning or backing) and how long a real dig takes: not found.','Whether its balls of soil are bound with silk: seen in wolf spiders, not in tarantulas.','The spider’s clip file is already 16 MB; 37 more clips may add several. Measured in step 3.'];
+const $=id=>document.getElementById(id);
+$('blocks').innerHTML=BLOCKS.map(r=>`<tr><td><code>${r[0]}</code></td><td>${r[1]}</td><td class="n">${r[2]}</td><td><span class="tag${r[3]?' new':''}">${r[3]?'New':'Built'}</span></td></tr>`).join('');
+$('fx').innerHTML=FX.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+$('real').innerHTML=REAL.map(x=>`<li>${x}</li>`).join('');
+$('picks').innerHTML=PICKS.map(x=>`<li>${x}</li>`).join('');
+$('bal').innerHTML=BAL.map(x=>`<li>${x}</li>`).join('');
+$('steps').innerHTML=STEPS.map(x=>`<li>${x}</li>`).join('');
+$('unk').innerHTML=UNK.map(x=>`<li>${x}</li>`).join('');
+const GROUPS=[['Start',[0]],['Mouth',[1,2,3,4]],['Shaft',[5,6,7,8]],['Side',[9]],['Chamber',[10,11,12,13]],['Silk',[14,15]]];
+const NAME=i=>i===0?'Spot':i===14?'Lining':i===15?'Threads':String(i);
+$('chips').innerHTML=GROUPS.map(g=>`<div class="grp"><span>${g[0]}</span><div>${g[1].map(i=>`<button type="button" class="chip" data-s="${i}" aria-pressed="false">${NAME(i)}</button>`).join('')}</div></div>`).join('');
+
+/* the world, in game pixels: x east, y up, the ground's top at 0; the hole's middle at x 0 */
+const X0=-48,X1=48,YT=21,YB=-45;
+const svg=$('cut');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const st={stage:0,landed:0,lining:0,thr:[0,0],sp:null,ball:null,fly:null,dust:[],cap:0};
+const A=[-13,1.8],B=[-5.2,1.8];
+function path(n){
+ if(n<=7){const yf=-4*n;return yf>-3?[A,B,[-0.6,yf+1.4]]:[A,B,[-2.3,-0.6],[-2.3,yf+1.6]]}
+ const fx=n===8?4:n<=11?8+4*(n-9):22;
+ return [A,B,[-2.3,-0.6],[-2.3,-30.4],[fx-1.4,-30.4]];
+}
+const FOOT=[A,B,[-2.3,-0.6],[-2.3,-30.4]];
+function plen(P){let L=0;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return L}
+function at(P,s){
+ if(s<=0){const dx=P[0][0]-P[1][0],dy=P[0][1]-P[1][1],l=Math.hypot(dx,dy);return [P[0][0]-dx/l*s,P[0][1]-dy/l*s]}
+ for(let i=1;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(s<=l){const u=s/l;return [P[i-1][0]+(P[i][0]-P[i-1][0])*u,P[i-1][1]+(P[i][1]-P[i-1][1])*u]}s-=l}
+ return P[P.length-1].slice();
+}
+const BODY=7.5;
+function onPath(P,s){return {h:at(P,s),r:at(P,s-BODY)}}
+function cavities(S){
+ const r=[];
+ if(S>=1)r.push([-4,-Math.min(4*S,16),4,0]);
+ if(S>=5)r.push([-4,-16-4*Math.min(S-4,4),4,-16]);
+ if(S>=9)r.push([4,-32,8,-16]);
+ if(S>=13)r.push([8,-32,24,-16]);else if(S>=10)r.push([8,-32,8+4*(S-9),-16]);
+ return r;
+}
+function ballSpot(i){return [-38.5+((i*37)%100)/100*13,0.95+((i*13)%3)*0.55]}
+const STARS=[[-44,17],[-37,12],[-29,19],[-18,15],[-9,18.5],[3,13],[11,19],[19,11],[27,17],[33,8],[44,14],[-24,8],[39,19.5]];
+function draw(){
+ const w=svg.clientWidth,h=svg.clientHeight;if(!w||!h)return;
+ const k=Math.min(w/(X1-X0),h/(YT-YB)),ox=(w-(X1-X0)*k)/2,oy=(h-(YT-YB)*k)/2;
+ const X=x=>+(ox+(x-X0)*k).toFixed(1),Y=y=>+(oy+(YT-y)*k).toFixed(1),P=p=>X(p[0])+','+Y(p[1]);
+ const R=(x0,y0,x1,y1,a)=>`<rect x="${X(x0)}" y="${Y(y1)}" width="${(X(x1)-X(x0)).toFixed(1)}" height="${(Y(y0)-Y(y1)).toFixed(1)}" ${a}/>`;
+ const S=st.stage,fs=Math.max(11,Math.min(14,k*1.75));
+ let o=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f0d0c"/><stop offset="1" stop-color="#231b15"/></linearGradient>
+<linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e4c32"/><stop offset="1" stop-color="#3f2a1c"/></linearGradient>
+<linearGradient id="lin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3efe6" stop-opacity=".95"/><stop offset="1" stop-color="#f3efe6" stop-opacity="0"/></linearGradient>
+<linearGradient id="thw" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#f3efe6" stop-opacity=".95"/><stop offset="1" stop-color="#f3efe6" stop-opacity="0"/></linearGradient>
+<linearGradient id="the" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3efe6" stop-opacity=".95"/><stop offset="1" stop-color="#f3efe6" stop-opacity="0"/></linearGradient></defs>`;
+ o+=`<rect x="0" y="0" width="${w}" height="${Y(0)}" fill="url(#sky)"/><rect x="0" y="${Y(0)}" width="${w}" height="${h-Y(0)}" fill="url(#soil)"/>`;
+ o+=STARS.map((s,i)=>`<circle cx="${X(s[0])}" cy="${Y(s[1])}" r="${i%3?0.9:1.4}" fill="#e9e2d2" opacity="${i%2?.5:.8}"/>`).join('');
+ o+=`<circle cx="${X(41)}" cy="${Y(9)}" r="${2.6*k}" fill="#ece5d6"/><circle cx="${X(42.3)}" cy="${Y(9.8)}" r="${2.3*k}" fill="#17120f"/>`;
+ for(const x of [-40,-24,-8,8,24,40])o+=`<line x1="${X(x)}" y1="${Y(0)}" x2="${X(x)}" y2="${h}" stroke="#000" stroke-opacity=".2"/>`;
+ for(const y of [-16,-32])o+=`<line x1="0" y1="${Y(y)}" x2="${w}" y2="${Y(y)}" stroke="#000" stroke-opacity=".2"/>`;
+ o+=`<rect x="0" y="${Y(0)}" width="${w}" height="${(1.6*k).toFixed(1)}" fill="${'#7b9a42'}"/><rect x="0" y="${Y(-1.6)}" width="${w}" height="${(1.4*k).toFixed(1)}" fill="#55692f" opacity=".55"/>`;
+ for(const c of cavities(S))o+=R(c[0],c[1],c[2],c[3],'fill="#130d09" stroke="#2b1d13" stroke-width="1.5"');
+ if(S>=1)o+=`<rect x="${X(-8)}" y="${Y(YT-0.6)}" width="${(16*k).toFixed(1)}" height="${(Y(0)-Y(YT-0.6)).toFixed(1)}" fill="none" stroke="#f3efe6" stroke-opacity=".35" stroke-dasharray="5 5"/><text x="${X(0)}" y="${Y(YT-3)}" fill="#cfc4b4" font-size="${fs}" text-anchor="middle">guard</text>`;
+ if(st.lining>0){const a=st.lining;o+=R(-4,-16,-3.4,0,`fill="url(#lin)" opacity="${a}"`)+R(3.4,-16,4,0,`fill="url(#lin)" opacity="${a}"`)+R(-8,0,-4,0.55,`fill="#f3efe6" opacity="${.85*a}"`)+R(4,0,8,0.55,`fill="#f3efe6" opacity="${.85*a}"`)}
+ if(st.thr[0]>0)o+=R(-24,0,-8,0.5,`fill="url(#thw)" opacity="${st.thr[0]}"`);
+ if(st.thr[1]>0)o+=R(8,0,24,0.5,`fill="url(#the)" opacity="${st.thr[1]}"`);
+ for(let i=0;i<st.landed;i++){const b=ballSpot(i);o+=`<circle cx="${X(b[0])}" cy="${Y(b[1])}" r="${(0.95*k).toFixed(1)}" fill="#5e3f28" stroke="#2f1f14"/>`}
+ for(const d of st.dust)o+=`<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="${(0.32*k).toFixed(1)}" fill="${d.c}" opacity="${d.a.toFixed(2)}"/>`;
+ if(st.fly)o+=`<circle cx="${X(st.fly[0])}" cy="${Y(st.fly[1])}" r="${(0.95*k).toFixed(1)}" fill="#5e3f28" stroke="#2f1f14"/>`;
+ if(st.sp&&st.sp.a>0)o+=spider(st.sp,k,P);
+ const lab=(tx,ty,px,py,t,anc)=>`<line x1="${X(tx)}" y1="${Y(ty)}" x2="${X(px)}" y2="${Y(py)}" stroke="#f3efe6" stroke-opacity=".5"/><text x="${X(tx)}" y="${Y(ty)-4}" fill="#f0e8dd" font-size="${fs}" text-anchor="${anc}">${t}</text>`;
+ o+=lab(-46,-8,-8.5,-8,'mouth block','start');
+ o+=lab(-46,-24,-8.5,-24,'shaft block','start');
+ o+=lab(46,-24,24.5,-24,'chamber block','end');
+ o+=lab(46,-40,0.5,-33,'2 blocks down','end');
+ o+=lab(25,7,16,0.8,'silk ring','start');
+ o+=lab(-17,9,-31,2.4,'spoil','start');
+ svg.innerHTML=o;
+}
+function spider(sp,k,P){
+ /* a side view: n points away from the surface it is on (up on a floor, east off the shaft's west wall) */
+ const h=sp.h,r=sp.r,ux=h[0]-r[0],uy=h[1]-r[1],L=Math.hypot(ux,uy)||1,u=[ux/L,uy/L];
+ let n=[-u[1],u[0]];if(Math.abs(u[1])>Math.abs(u[0])?n[0]<0:n[1]<0)n=[-n[0],-n[1]];
+ const Q=(a,b)=>[h[0]+u[0]*a+n[0]*b,h[1]+u[1]*a+n[1]*b];
+ const ang=(Math.atan2(-uy,ux)*180/Math.PI).toFixed(1),ph=sp.ph||0,sw=(0.55*k).toFixed(1);
+ let o=`<g opacity="${sp.a}" stroke-linecap="round" stroke-linejoin="round" fill="none">`;
+ const LEGS=[[-1.2,0.8,2.2],[-1.5,-0.7,0.2],[-1.9,-2.7,-3.0],[-2.2,-4.5,-5.8]];
+ for(const far of [1,0])LEGS.forEach((g,i)=>{const s=Math.sin(ph+i*1.7+(far?Math.PI:0))*0.6,d=far?0.5:0;
+  o+=`<polyline points="${P(Q(g[0]+d,0.2))} ${P(Q(g[1]+d+s*0.5,1.9))} ${P(Q(g[2]+d+s,-1.75))}" stroke="${far?'#5c2c14':'#9a5129'}" stroke-width="${sw}"/>`});
+ o+=`<polyline points="${P(Q(-0.6,-0.1))} ${P(Q(0.4,0.3))} ${P(Q(0.9,-1.1))}" stroke="#a65c37" stroke-width="${(0.45*k).toFixed(1)}"/>`;
+ const e=(c,rx,ry,f)=>{const [cx,cy]=P(c).split(',');return `<ellipse cx="${cx}" cy="${cy}" rx="${(rx*k).toFixed(1)}" ry="${(ry*k).toFixed(1)}" transform="rotate(${ang} ${cx} ${cy})" fill="${f}"/>`};
+ o+=e(Q(-5.2,0.25),2.35,1.75,'#7a3a1f')+e(Q(-1.7,0.1),1.65,1.0,'#b8673a')+e(Q(-0.7,0.75),0.45,0.3,'#1e130f');
+ if(sp.ball){const [bx,by]=P(Q(0.7,-0.9)).split(',');o+=`<circle cx="${bx}" cy="${by}" r="${(1.0*k).toFixed(1)}" fill="#5e3f28" stroke="#2f1f14"/>`}
+ return o+'</g>';
+}
+/* the timeline: one trip is a list of acts, each setting the state by its own clock */
+const ease=u=>u<.5?2*u*u:1-2*(1-u)*(1-u);
+function tripActs(n){
+ const Pn=path(n),L=plen(Pn),dn=0.45+L/34,up=0.55+L/26;
+ return [
+  {d:dn,f:u=>{st.sp={...onPath(Pn,L*ease(u)),ph:u*L*1.4,a:1};st.ball=null}},
+  {d:0.9,f:u=>{const b=onPath(Pn,L);const j=Math.sin(u*40)*0.35;const ux=b.h[0]-b.r[0],uy=b.h[1]-b.r[1],l=Math.hypot(ux,uy);b.h=[b.h[0]+ux/l*j,b.h[1]+uy/l*j];st.sp={...b,ph:Math.sin(u*20),a:1};
+   if(Math.random()<0.5){const g=n<=7?[(Math.random()-.5)*6,-4*n]:[n===8?4:n<=11?8+4*(n-9):20,-30.4+(Math.random()-.5)*4];st.dust.push({x:g[0],y:g[1],vx:(Math.random()-.5)*14,vy:6+Math.random()*10,a:1,c:n<3?'#7b9a42':'#8a6a4c'})}
+   if(u>=1){st.stage=n+1;st.sp.ball=true}}},
+  {d:up,f:u=>{st.sp={...onPath(Pn,L*(1-ease(u))),ph:-u*L*1.2,a:1,ball:true}}},
+  {d:0.35,f:u=>{const b=onPath(Pn,0),m=[(b.h[0]+b.r[0])/2,(b.h[1]+b.r[1])/2],c=Math.cos(Math.PI*u);st.sp={h:[m[0]+(b.h[0]-m[0])*c,m[1]],r:[m[0]+(b.r[0]-m[0])*c,m[1]],ph:u*6,a:1,ball:true}}},
+  {d:0.75,f:u=>{const b=onPath(Pn,0),lift=Math.sin(Math.PI*Math.min(1,u*1.6))*1.4;st.sp={h:[b.r[0],b.r[1]+lift],r:b.h,ph:0,a:1,ball:u<0.3};
+   const t=st.landed,dst=ballSpot(t);if(u>=0.3&&u<1){const v=(u-0.3)/0.7,s0=[b.r[0]-0.9,b.r[1]+lift];st.fly=[s0[0]+(dst[0]-s0[0])*v,s0[1]+(dst[1]-s0[1])*v+Math.sin(Math.PI*v)*5]}
+   if(u>=1){st.fly=null;st.landed=t+1;for(let i=0;i<8;i++)st.dust.push({x:dst[0],y:dst[1],vx:(Math.random()-.5)*10,vy:2+Math.random()*5,a:.9,c:'#9c7b5c'})}}},
+  {d:0.35,f:u=>{const b=onPath(Pn,0),m=[(b.h[0]+b.r[0])/2,(b.h[1]+b.r[1])/2],c=-Math.cos(Math.PI*u);st.sp={h:[m[0]+(b.h[0]-m[0])*c,m[1]],r:[m[0]+(b.r[0]-m[0])*c,m[1]],ph:u*6,a:1}}}
+ ].map(a=>({...a,cap:n+1}));
+}
+function liningActs(){
+ const L=plen(FOOT);
+ return [{d:1.3,cap:14,f:u=>{st.sp={...onPath(FOOT,L*ease(u)),ph:u*30,a:1}}},
+  {d:2.2,cap:14,f:u=>{const p=onPath(FOOT,L*(1-ease(u)));st.sp={...p,ph:-u*30,a:1};st.lining=Math.max(st.lining,Math.min(1,(p.r[1]+16)/16));if(u>=1){st.lining=1;st.stage=14}}}];
+}
+function threadActs(){
+ return [{d:1.2,cap:15,f:u=>{st.sp={h:[-13+Math.sin(u*6)*0.4,1.8],r:[-20.5+Math.sin(u*6)*0.4,1.8],ph:u*18,a:u<0.8?1:1-(u-0.8)*5};st.thr[0]=Math.min(1,u*1.3)}},
+  {d:1.2,cap:15,f:u=>{st.sp={h:[13,1.8],r:[20.5,1.8],ph:u*18,a:Math.min(1,u*5)};st.thr[1]=Math.min(1,u*1.3)}},
+  {d:1.0,cap:15,f:u=>{st.sp=u<0.5?{h:[13,1.8],r:[20.5,1.8],ph:0,a:1-u*2}:{...SIT,a:(u-0.5)*2};if(u>=1)st.stage=15}}];
+}
+const SIT={h:[-0.7,-0.4],r:[-2.5,-7.7],ph:0};
+function staticPose(S){
+ st.stage=S;st.landed=Math.min(S,13);st.lining=S>=14?1:0;st.thr=S>=15?[1,1]:[0,0];st.fly=null;st.dust=[];st.cap=S;
+ if(S===0)st.sp={...onPath(path(0),3.5),ph:0,a:1};
+ else if(S<=13)st.sp={...onPath(path(Math.min(S,12)),plen(path(Math.min(S,12)))),ph:0,a:1};
+ else if(S===14)st.sp={h:[-2.3,-16],r:[-2.3,-8.5],ph:0,a:1};
+ else st.sp={...SIT,a:1};
+}
+let acts=[],ai=0,at0=0,playing=false,speed=1,raf=0,last=0;
+function build(from){acts=[];for(let n=from;n<=12;n++)acts.push(...tripActs(n));if(from<=13)acts.push(...liningActs());if(from<=14)acts.push(...threadActs());ai=0;at0=0}
+function caption(i){const s=ST[i];$('ct').textContent=s.t;$('cd').textContent=s.d;$('cb').textContent=s.b;$('cf').textContent=s.f;$('cc').textContent=s.c;
+ for(const c of document.querySelectorAll('.chip'))c.setAttribute('aria-pressed',String(+c.dataset.s===i))}
+function tick(t){
+ const dt=Math.min(0.05,(t-last)/1000)*speed;last=t;
+ if(playing&&ai<acts.length){
+  const a=acts[ai];at0+=dt;const u=Math.min(1,at0/a.d);
+  if(!reduce)a.f(u);else if(u>=1)a.f(1);
+  if(a.cap!==st.cap){st.cap=a.cap;caption(a.cap)}
+  if(at0>=a.d){ai++;at0=0}
+  if(ai>=acts.length){playing=false;setPlay()}
+ }
+ for(const d of st.dust){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy-=30*dt;d.a-=dt*1.6}
+ st.dust=st.dust.filter(d=>d.a>0);
+ draw();
+ if(playing||st.dust.length)raf=requestAnimationFrame(tick);else raf=0;
+}
+function run(){if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
+function setPlay(){$('play').textContent=playing?'Pause':(st.stage>=15?'Play again':'Play the dig')}
+function jump(S){playing=false;setPlay();staticPose(Math.max(0,Math.min(15,S)));caption(st.cap);draw()}
+$('play').addEventListener('click',()=>{
+ if(playing){playing=false;setPlay();return}
+ if(ai>=acts.length||!acts.length||st.stage>=15){const from=st.stage>=15?0:st.stage;staticPose(from);if(from===0)st.sp={...onPath(path(0),0),ph:0,a:1};build(from)}
+ playing=true;setPlay();run();
+});
+$('prev').addEventListener('click',()=>{acts=[];jump(st.stage-1)});
+$('next').addEventListener('click',()=>{acts=[];jump(st.stage+1)});
+$('speed').addEventListener('click',()=>{speed=speed===1?3:1;$('speed').textContent='Speed '+speed+'×'});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){acts=[];jump(+b.dataset.s)}});
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='ArrowLeft'){acts=[];jump(st.stage-1)}if(e.key==='ArrowRight'){acts=[];jump(st.stage+1)}});
+const ro=new ResizeObserver(()=>draw());ro.observe(svg);
+staticPose(0);caption(0);draw();
+}
+</script>
+</body>
+</html>

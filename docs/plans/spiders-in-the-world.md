@@ -104,7 +104,7 @@ what Minecraft's spawner does well.
 A spider whose burrow is broken (or one from a spawn egg) lives as today: it sits at its home spot with no hole and still
 hunts. Real tarantulas dig a new burrow over a few nights, pushing the soil out in balls. In the game that would mean the
 burrow appearing stage by stage at dusk with new digging clips made offline first (Neon's `dig_bulldoze` is for open
-ground). Left out of this plan: it is a step of its own.
+ground). Left out of this plan: it is a step of its own. *Planned 2026-12-05: `docs/plans/spider-dig.md`.*
 
 ## The game balancer's check
 
