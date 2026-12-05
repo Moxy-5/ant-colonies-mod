@@ -383,7 +383,7 @@ the page.)
 2. **The strike and the dive** (`mouth_lunge` from the sit and from the display, its `strike` mark at the fang tips about
    tick 4; `mouth_bolt` rear first from both; `mouth_peek` back up). Key poses of the lunge and the bolt to the user on
    one page first (the step's only ask).
-   *Made 2026-12-04 (offline; into the game at step 5; its key poses wait for the user's look on "The Spider at Home"):*
+   *Made 2026-12-04 (offline; into the game at step 5; its key poses approved by the user on "The Spider at Home": "They look great"):*
    the strike from each sit, `mouth_lunge`, `_30`, `_60` (0.5 s: a dip, thrown 10 px out over the rim nose down, legs I
    and II slammed onto holds round what it strikes, the fangs opened wide then stabbing down and back at tick 4, legs III
    and IV braced in the mouth, back to the sit), its `strike` mark at the fang tips (0.45 blocks ahead of the hole's
