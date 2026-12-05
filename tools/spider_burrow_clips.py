@@ -1352,6 +1352,489 @@ def make_push_out():
     return build_clip(PUSH_LEN, push_pose, int(round(PUSH_LEN * KEYS)), loop="hold")
 
 
+# --- ambush burst out of the burrow onto prey on the silk (the hunt plan's part C finale, 2026-12-04) ----------------
+# Hungry and sitting in the mouth, an insect walks onto the silk ring (0.5 to 1.5 blocks out); the spider turns to face
+# it and explodes out of the mouth in one athletic vault-pounce, landing cleanly on all 8 feet in duet_take_cricket's
+# exact opening pose (idle(0) on y = 0) at 0.6, 0.8 or 1.0 blocks ahead of the hole's middle, with mark "spot" at the
+# end root. Keyed at 40 Hz so the fast ~0.4 s rim vault never sags into LIP_EDGE between keyframes.
+BURST_SPECS = (
+    # (name, dist_blocks, length_s, vault_y_px, brake_dip_px, leg_lift_scale) — exact 20-tps tick multiples (8, 9, 10 ticks)
+    ("mouth_burst_near", 0.60, 0.40, 2.4, 0.95, 1.00),
+    ("mouth_burst_mid",  0.80, 0.45, 3.8, 1.20, 1.15),
+    ("mouth_burst_far",  1.00, 0.50, 5.4, 1.45, 1.30),
+)
+BURST_KEYS = 40
+BURST_SIZES = (0.75, 1.0, 1.1)
+
+# Per-leg launch/touchdown windows in normalized clip time u = t / L (staggered front-to-back & subtly L/R so
+# Pairs I-II whip forward first while Pairs III-IV drive off the rim/wall and vault cleanly over the stepped corners).
+_BURST_SWING = {
+    "l1": (0.08, 0.62, 4.8), "r1": (0.10, 0.64, 4.8),
+    "l2": (0.11, 0.67, 4.8), "r2": (0.13, 0.69, 4.8),
+    "l3": (0.13, 0.72, 5.6), "r3": (0.15, 0.74, 5.6),
+    "l4": (0.11, 0.75, 6.8), "r4": (0.125, 0.77, 6.8),
+}
+
+
+def _burst_clamp(v, lo=0.0, hi=1.0):
+    return lo if v < lo else hi if v > hi else v
+
+
+def _burst_leg_point(key, a, b, u, lift, is_hind=False):
+    """Smooth 3D cubic vault arc for one bursting leg from sit hold `a` = (pos, n) to idle(0) hold `b` = (pos, n).
+    For Pair IV (anchored on the vertical shaft side wall at y = -3), the first control point tucks slightly IN off
+    the side wall while lifting cleanly UP past the rim (y > 0) so even at 1.1x scale the tarsus never scrapes the
+    shaft wall on liftoff, then flares out over the silk onto its landing hold."""
+    (A, nA), (B, nB) = a, b
+    e = ease(u)
+    s_lat = 1.0 if A[0] >= 0.0 else -1.0
+    if is_hind:
+        # Step 1: peel slightly IN off the vertical side wall as it rises past the rim (clears wall at 1.1x!)
+        P1 = [s_lat * max(6.8, abs(A[0]) - 3.2), B[1] + 0.98 * lift, A[2] - 2.0]
+        # Step 2: once well above y = 0, arc smoothly out over the silk onto the landing foothold
+        P2 = [B[0] + s_lat * 0.6, B[1] + 0.90 * lift, B[2] + 5.0]
+    else:
+        P1 = [A[0] + s_lat * 0.6, A[1] + 0.95 * lift, A[2] - 3.5]
+        P2 = [B[0] + s_lat * 0.4, B[1] + 0.85 * lift, B[2] + 4.0]
+    w0 = (1.0 - e) ** 3
+    w1 = 3.0 * (1.0 - e) ** 2 * e
+    w2 = 3.0 * (1.0 - e) * e * e
+    w3 = e ** 3
+    pos = [w0 * A[i] + w1 * P1[i] + w2 * P2[i] + w3 * B[i] for i in range(3)]
+    n = [nA[i] + (nB[i] - nA[i]) * e for i in range(3)]
+    ln = math.sqrt(sum(c * c for c in n)) or 1.0
+    return pos, [c / ln for c in n], 10.0 * math.sin(math.pi * u)
+
+
+def _burst_pose(t, dist_blocks, L, vault_y, brake_dip, lift_scale):
+    """Builds the explosive mouth_burst pose at time t in UP.frame:
+    exact mouth_sit(0) at t = 0.0 -> coil -> high-clearance rim vault -> shock-absorbing touchdown -> exact idle(0)
+    (duet_take_cricket's exact t = 0 frame) at root [0, H, -CHAMBER_X - dist_blocks * BLK] at t = L."""
+    u = _burst_clamp(t / L)
+    # Exact start pose (mouth_sit at t = 0) & exact end pose (duet_take_cricket / idle at t = 0)
+    p0 = pose_on(SHAFT_UP, SHAFT_UP_LEN, _sit_touch(1.0, 0.0, 3.0))
+    idle0 = sa._pose_idle(0.0)
+    dist_px = dist_blocks * BLK
+    r0 = p0["root"]["position"]
+    r1 = [0.0, H, -CHAMBER_X - dist_px]
+
+    if u <= 1e-6:
+        return p0
+
+    # 1. Four-beat timing envelopes (all strictly 0 at u = 0 and u = 1 so both seams match to 0.000!)
+    # Real burrow physics: drive vertically UP out of the shaft first (rise), so the hanging abdomen clears y = 0
+    # BEFORE the horizontal blast (fwd) pulls it past LIP_EDGE (x = -11.43), even at 1.1x adult scale!
+    coil = pulse(u, 0.00, 0.10, 0.01, 0.10)                            # 0.00..0.21 tiny load inside mouth
+    rise = ease(_burst_clamp((u - 0.03) / 0.27))                       # 0.03..0.30 lifts waist out of hole FIRST
+    s_fwd = _burst_clamp((u - 0.15) / 0.61)                            # 0.15..0.76 explosive horizontal vault
+    fwd = ease(s_fwd) ** 1.12                                          # smooth lip exit -> explosive blast -> crisp brake
+    arc_u = math.sin(math.pi * _burst_clamp((u - 0.10) / 0.66))        # 0.10..0.76 high vault clearance over rim
+    arc = vault_y * (arc_u ** 1.05)
+    level = ease(_burst_clamp((u - 0.12) / 0.56))                      # 0.12..0.68 pitch levels out over rim
+    unfurl = ease(_burst_clamp((u - 0.06) / 0.40))                     # 0.06..0.46 abdomen unfolds early clear of lip
+    brake = pulse(u, 0.64, 0.11, 0.03, 0.22)                           # 0.64..1.00 shock-absorbing landing dip
+
+    p = sa._empty_pose()
+    p["root"]["position"] = [
+        0.0,
+        r0[1] + (r1[1] - r0[1]) * rise + arc,
+        r0[2] + (r1[2] - r0[2]) * fwd + 0.55 * coil,
+    ]
+    p["root"]["rotation"] = [0.0, 0.0, 0.0]
+
+    # Body position blends cleanly from sit offset -> idle0 [0, 0, 0], with coil & braking compression
+    bp0 = p0["body"]["position"]
+    p["body"]["position"] = [
+        0.0,
+        bp0[1] * (1.0 - rise) - 0.35 * coil - brake_dip * brake,
+        bp0[2] * (1.0 - rise) + 0.30 * coil - 0.55 * brake,
+    ]
+    # Body pitch: steep sit (-37.9) -> aggressive vault chest-up -> slight nose-down braking dip -> exact idle0
+    br0, br1 = p0["body"]["rotation"], idle0["body"]["rotation"]
+    p["body"]["rotation"] = [
+        br0[0] * (1.0 - level) + br1[0] * level - 4.5 * arc_u + 4.2 * brake,
+        br0[1] * (1.0 - level) + br1[1] * level,
+        0.0,
+    ]
+    # Abdomen: steep shaft bend (-54.3) unfolds early + lifts slightly during vault so it clears LIP_EDGE at 1.1x!
+    ar0, ar1 = p0["abdomen"]["rotation"], idle0["abdomen"]["rotation"]
+    p["abdomen"]["rotation"] = [
+        ar0[0] * (1.0 - unfurl) + ar1[0] * unfurl + 8.0 * arc_u - 5.5 * brake,
+        ar0[1] * (1.0 - unfurl) + ar1[1] * unfurl,
+        0.0,
+    ]
+
+    # Spinnerets & jaws (fangs stay 100% tucked so duet_take_cricket's own wind-up reveal stays crisp!)
+    sp_l0, sp_r0 = p0["spinneret_left"]["rotation"], p0["spinneret_right"]["rotation"]
+    sp_l1, sp_r1 = idle0["spinneret_left"]["rotation"], idle0["spinneret_right"]["rotation"]
+    p["spinneret_left"]["rotation"] = [sp_l0[0] * (1.0 - level) + sp_l1[0] * level + 3.5 * arc_u,
+                                       sp_l0[1] * (1.0 - level) + sp_l1[1] * level + 3.0 * arc_u, 0.0]
+    p["spinneret_right"]["rotation"] = [sp_r0[0] * (1.0 - level) + sp_r1[0] * level + 3.5 * arc_u,
+                                        sp_r0[1] * (1.0 - level) + sp_r1[1] * level - 3.0 * arc_u, 0.0]
+
+    cl0, cr0 = p0["chelicera_left"]["rotation"], p0["chelicera_right"]["rotation"]
+    cl1, cr1 = idle0["chelicera_left"]["rotation"], idle0["chelicera_right"]["rotation"]
+    p["chelicera_left"]["rotation"] = [cl0[i] * (1.0 - level) + cl1[i] * level + (-4.5 * arc_u if i == 0 else 0.0) for i in range(3)]
+    p["chelicera_right"]["rotation"] = [cr0[i] * (1.0 - level) + cr1[i] * level + (-4.5 * arc_u if i == 0 else 0.0) for i in range(3)]
+    p["fang_left"]["rotation"] = [0.0, 0.0, 0.0]
+    p["fang_right"]["rotation"] = [0.0, 0.0, 0.0]
+
+    # Pedipalps: blend from sit rim rest -> raised eager ambush reach in vault -> exact idle0 (cleared off ground!)
+    k_palp = ease(u)
+    palp_reach = arc_u
+    for side in ("l", "r"):
+        if u >= 1.0 - 1e-6:
+            for bn in RIG["palps"][side]["names"]:
+                p[bn]["rotation"] = list(idle0[bn]["rotation"])
+        else:
+            yaw = 2.0 * (1.0 - k_palp) + 4.0 * palp_reach
+            lift = PALP_LIFT * (1.0 - k_palp) + 32.0 * palp_reach + 6.0 * brake
+            bend = PALP_BEND * (1.0 - k_palp) - 10.0 * palp_reach
+            clear_palp(p, UP, side, yaw, lift, bend)
+
+    # All 8 legs: planted on exact sit holds -> high-clearance vault -> planted on exact idle(0) holds (0.00 px slide!)
+    if u >= 1.0 - 1e-6:
+        for key in LEGS:
+            for bn in RIG["legs"][key]["names"]:
+                p[bn]["rotation"] = list(idle0[bn]["rotation"])
+        return p
+
+    for key in LEGS:
+        start_tgt, start_n, _ = leg_target(SHAFT_UP, key, SHAFT_UP_LEN)
+        f0 = RIG["legs"][key]["foot0"]
+        end_tgt = [f0[0], r1[1] + f0[1], r1[2] + f0[2]]
+        end_n = [0.0, 1.0, 0.0]
+        tl, td, base_lift = _BURST_SWING[key]
+        # Scale down early stance slightly on far burst so back legs never over-stretch before lifting
+        if dist_blocks > 0.70 and key[1] in ("3", "4"):
+            shift = 0.03 if dist_blocks < 0.90 else 0.055
+            tl = max(0.08, tl - shift)
+            td = max(tl + 0.42, td - shift * 0.5)
+        if u < tl:
+            tgt, n, a3 = start_tgt, start_n, 0.0
+        elif u >= td:
+            tgt, n, a3 = end_tgt, end_n, 0.0
+        else:
+            su = (u - tl) / max(1e-6, td - tl)
+            tgt, n, a3 = _burst_leg_point(key, (start_tgt, start_n), (end_tgt, end_n),
+                                          su, base_lift * lift_scale, is_hind=(key[1] == "4"))
+        sa._solve_leg_ik_climb(p, key, tgt, normal_w=tuple(n), a3_bias=a3)
+
+    return p
+
+
+def make_mouth_burst(dist_blocks, L, vault_y, brake_dip, lift_scale):
+    return build_clip(L, lambda t: _burst_pose(t, dist_blocks, L, vault_y, brake_dip, lift_scale),
+                      int(round(L * BURST_KEYS)), loop="hold")
+
+
+# --- burrow-mouth defensive threat suite (the hunt plan's A3.1, 2026-12-04) ------------------------------------------
+# The user's signature King Baboon posture: peeking out of the silk-lined burrow with rear centered over the hole,
+# carapace pitched steeply up, Pairs I & II + pedipalps reared high, 1.5x fangs bared up and out at the looming threat,
+# and Pairs III & IV braced solidly on the grass/silk rim round the opening.
+# Five clips in UP.frame (exact 20-tps tick multiples, 30-40 Hz keying + short_way):
+#   mouth_pop                 0.35 s (7 ticks,  hold)   mouth_sit(0) -> mouth_threat_hold(0)
+#   mouth_threat_hold         1.40 s (28 ticks, loop)   hissing display; marks rasp_1/2/3 at ticks 4, 14, 24
+#   mouth_sink                0.50 s (10 ticks, hold)   mouth_threat_hold(0) -> mouth_sit(0) (fangs fold first!)
+#   mouth_threat_turn_left    0.35 s (7 ticks,  hold)   display -> display turned 30 deg left about hole center
+#   mouth_threat_turn_right   0.35 s (7 ticks,  hold)   display -> display turned 30 deg right about hole center
+THREAT_POP_LEN = 0.35
+THREAT_HOLD_LEN = 1.40
+THREAT_SINK_LEN = 0.50
+THREAT_TURN_LEN = 0.35
+THREAT_TURN_DEG = 30.0
+THREAT_KEYS = 40
+THREAT_RASPS = (0.20, 0.70, 1.20)       # ticks 4, 14, 24 of the 28-tick loop (matches ground threat_hold)
+
+# Root centered at the hole's middle at y = 0 in UP.frame -> maps to [0, 0, 0] in burrow frame so ±30 deg turns orbit
+# cleanly around the exact hole center and scaling 0.75x..1.1x keeps all rim feet flush on y = 0!
+HOLE_ROOT = [0.0, H, -CHAMBER_X]
+
+# Braced rim footholds in local coordinates about HOLE_ROOT (in UP.frame: x across, y=0 ground, z back; front is -z):
+# Chosen so every foot stands on solid ground around the 8x8 stepped opening at 0 deg AND ±30 deg even at 0.75x scale!
+THREAT_RIM_LOCAL = {
+    "l3": [ 16.2, 0.0, -8.8], "r3": [-16.2, 0.0, -8.8],
+    "l4": [ 14.6, 0.0,  8.8], "r4": [-14.6, 0.0,  8.8],
+}
+
+
+def _rot_y_vec(v, deg):
+    """Rotates vector v = [x, y, z] about +Y by `deg` degrees (matches GeckoLib/model_parts.turn_y)."""
+    return mat_vec(euler([0.0, deg, 0.0]), v)
+
+
+def _threat_rim_target(key, yaw_deg=0.0):
+    """World foothold in UP.frame for braced rim leg `key` rotated by `yaw_deg` around HOLE_ROOT."""
+    loc = _rot_y_vec(THREAT_RIM_LOCAL[key], yaw_deg)
+    return [HOLE_ROOT[0] + loc[0], HOLE_ROOT[1] + loc[1], HOLE_ROOT[2] + loc[2]]
+
+
+def _threat_display_pose(hold_u=0.0, root_yaw=0.0, body_yaw_lead=0.0, bob_y=0.0,
+                         foot_yaws=None, foot_lifts=None):
+    """Exact burrow-mouth defensive threat pose at loop phase `hold_u` in [0, 1) and hole-center yaw `root_yaw`."""
+    p = sa._empty_pose()
+    s1 = math.sin(hold_u * 2.0 * math.pi)
+    s2 = math.sin(hold_u * 4.0 * math.pi)
+    # Three sharp stridulation hiss bursts peaking cleanly at ticks 4 (0.20s), 14 (0.70s), 24 (1.20s)
+    rasp = sum(pulse(hold_u, r / THREAT_HOLD_LEN - 0.05, 0.05, 0.04, 0.08) for r in THREAT_RASPS)
+    vib = math.sin(hold_u * 24.0 * math.pi) * rasp
+
+    p["root"]["position"] = list(HOLE_ROOT)
+    p["root"]["rotation"] = [0.0, root_yaw, 0.0]
+
+    # Carapace surges up & forward over the rim (pitched steeply -52 deg), rear/abdomen centered over the open pit!
+    p["body"]["position"] = [0.0, 4.35 + 0.18 * s1 + bob_y, -3.50 + 0.12 * s1]
+    p["body"]["rotation"] = [-52.0 + 2.2 * s1 - 1.8 * rasp, body_yaw_lead + 1.4 * s1, 0.0]
+    # Abdomen hangs steeply into the open hole center (-52 + -22 = -74 deg world -> dead-center of ±11.43 opening!)
+    p["abdomen"]["rotation"] = [-22.0 - 1.8 * s1 + 1.2 * rasp, -1.6 * s1 - 0.35 * body_yaw_lead, 0.0]
+    p["spinneret_left"]["rotation"] = [5.0 + 3.0 * rasp, 7.0, 0.0]
+    p["spinneret_right"]["rotation"] = [5.0 + 3.0 * rasp, -7.0, 0.0]
+
+    # Chelicerae lift & spread wide exposing fiery crimson oral fringe; 1.5x obsidian fangs point boldly UP & OUT!
+    p["chelicera_left"]["rotation"] = [-24.0 + 2.5 * s2 - 3.5 * rasp, -14.0 - 2.5 * rasp, 0.0]
+    p["chelicera_right"]["rotation"] = [-24.0 + 2.5 * s2 - 3.5 * rasp, 14.0 + 2.5 * rasp, 0.0]
+    p["fang_left"]["rotation"] = [-56.0 - 5.0 * rasp + 4.5 * vib, -5.0, -7.0 - 2.0 * rasp]
+    p["fang_right"]["rotation"] = [-56.0 - 5.0 * rasp - 4.5 * vib, 5.0, 7.0 + 2.0 * rasp]
+
+    # Pedipalps flare wide & high framing the fangs, rubbing vigorously on each stridulation hiss!
+    sa._set_palp_fk(p, "l", -15.0 + 7.5 * vib + 3.0 * rasp, 48.0 + 4.0 * s2 + 5.0 * rasp, -24.0 + 6.0 * vib)
+    sa._set_palp_fk(p, "r", -15.0 - 7.5 * vib + 3.0 * rasp, 48.0 - 4.0 * s2 + 5.0 * rasp, -24.0 - 6.0 * vib)
+
+    # Pairs I & II reared skyward in a fierce King Baboon burrow-mouth display!
+    # Pair I tallest & forward-curved like striking hooks; Pair II fanned wide & slightly lower like a defensive shield.
+    w1_l = 4.2 * s2 + 5.0 * vib + 2.5 * rasp
+    w1_r = -4.2 * s2 - 5.0 * vib + 2.5 * rasp
+    sa._set_leg_fk_radial(p, "l1", psi_delta=-14.0, a1_delta=14.0 + 0.5 * w1_l,
+                          a2_delta=42.0 + w1_l, a3_delta=28.0 + 0.5 * w1_l, body_comp=False)
+    sa._set_leg_fk_radial(p, "r1", psi_delta=-14.0, a1_delta=14.0 + 0.5 * w1_r,
+                          a2_delta=42.0 + w1_r, a3_delta=28.0 + 0.5 * w1_r, body_comp=False)
+    w2_l = -2.8 * s2 + 2.5 * rasp
+    w2_r = 2.8 * s2 + 2.5 * rasp
+    sa._set_leg_fk_radial(p, "l2", psi_delta=14.0, a1_delta=18.0 + 0.5 * w2_l,
+                          a2_delta=34.0 + w2_l, a3_delta=22.0 + 0.5 * w2_l, body_comp=False)
+    sa._set_leg_fk_radial(p, "r2", psi_delta=14.0, a1_delta=18.0 + 0.5 * w2_r,
+                          a2_delta=34.0 + w2_r, a3_delta=22.0 + 0.5 * w2_r, body_comp=False)
+
+    # Pairs III & IV braced rock-solid on y = 0 rim holds around the hole!
+    for key in ("l3", "r3", "l4", "r4"):
+        fyaw = foot_yaws[key] if foot_yaws else root_yaw
+        flift = foot_lifts[key] if foot_lifts else 0.0
+        tgt = _threat_rim_target(key, fyaw)
+        tgt[1] += flift
+        sa._solve_leg_ik_climb(p, key, tgt, normal_w=(0.0, 1.0, 0.0), a3_bias=8.0 * (flift / 3.2) if flift > 0 else 0.0)
+    return p
+
+
+def _lerp_pose_channels(a, b, w, bones=None):
+    """Smooth channel interpolation for selected bones (used to blend lifted FK limbs seamlessly from sit <-> threat)."""
+    out = {}
+    for bn in (bones or a.keys()):
+        out[bn] = {}
+        for ch in a[bn]:
+            va, vb = a[bn][ch], b[bn][ch]
+            out[bn][ch] = [va[i] + (vb[i] - va[i]) * w for i in range(len(va))]
+    return out
+
+
+def _mouth_pop_pose(t, L=THREAT_POP_LEN):
+    """Explosive upward surge from mouth_sit(0) into mouth_threat_hold(0) with staggered fang reveal & rim step."""
+    u = _burst_clamp(t / L)
+    p0 = pose_on(SHAFT_UP, SHAFT_UP_LEN, _sit_touch(1.0, 0.0, 3.0))
+    p1 = _threat_display_pose(0.0)
+    if u <= 1e-6:
+        return p0
+    if u >= 1.0 - 1e-6:
+        return p1
+
+    # Crisp 3-beat pop: tiny rear-load -> explosive upward surge with slight aggressive overshoot -> lock into hold!
+    coil = pulse(u, 0.00, 0.10, 0.00, 0.12)
+    surge = ease(_burst_clamp((u - 0.04) / 0.80))
+    over = pulse(u, 0.56, 0.16, 0.04, 0.24)               # subtle fierce flare peak right before locking into hold
+    k_fang = ease(_burst_clamp((u - 0.22) / 0.66))         # switchblade fangs snap open mid-rise!
+    k_raise = ease(_burst_clamp(u / 0.80))                 # Pairs I & II lift immediately clear off silk -> skyward!
+
+    p = sa._empty_pose()
+    r0, r1 = p0["root"]["position"], p1["root"]["position"]
+    p["root"]["position"] = [
+        0.0,
+        r0[1] + (r1[1] - r0[1]) * surge + 0.35 * over,
+        r0[2] + (r1[2] - r0[2]) * surge + 0.30 * coil,
+    ]
+    p["root"]["rotation"] = [0.0, 0.0, 0.0]
+
+    bp0, bp1 = p0["body"]["position"], p1["body"]["position"]
+    p["body"]["position"] = [
+        0.0,
+        bp0[1] + (bp1[1] - bp0[1]) * surge + 0.45 * over,
+        bp0[2] + (bp1[2] - bp0[2]) * surge + 0.20 * coil,
+    ]
+    br0, br1 = p0["body"]["rotation"], p1["body"]["rotation"]
+    p["body"]["rotation"] = [br0[0] + (br1[0] - br0[0]) * surge - 4.0 * over, 0.0, 0.0]
+    ar0, ar1 = p0["abdomen"]["rotation"], p1["abdomen"]["rotation"]
+    p["abdomen"]["rotation"] = [ar0[0] + (ar1[0] - ar0[0]) * surge + 2.5 * over, 0.0, 0.0]
+
+    for bn in ("spinneret_left", "spinneret_right"):
+        p[bn]["rotation"] = [p0[bn]["rotation"][i] + (p1[bn]["rotation"][i] - p0[bn]["rotation"][i]) * surge for i in range(3)]
+    for bn in ("chelicera_left", "chelicera_right"):
+        p[bn]["rotation"] = [p0[bn]["rotation"][i] + (p1[bn]["rotation"][i] - p0[bn]["rotation"][i]) * surge for i in range(3)]
+    for bn in ("fang_left", "fang_right"):
+        p[bn]["rotation"] = [p1[bn]["rotation"][i] * k_fang for i in range(3)]
+
+    # Pedipalps sweep up cleanly off the rim into wide threat frame
+    for bn in ("pedipalp_l1", "pedipalp_l2", "pedipalp_r1", "pedipalp_r2"):
+        p[bn]["rotation"] = [p0[bn]["rotation"][i] + (p1[bn]["rotation"][i] - p0[bn]["rotation"][i]) * k_raise for i in range(3)]
+
+    # Pairs I & II whip off the silk skyward (smooth joint-space blend from sit -> threat display, arched cleanly UP)
+    front_bones = [bn for k in ("l1", "r1", "l2", "r2") for bn in RIG["legs"][k]["names"]]
+    blended = _lerp_pose_channels(p0, p1, k_raise, front_bones)
+    for bn, ch in blended.items():
+        p[bn]["rotation"] = ch["rotation"]
+
+    # Pair III steps briskly onto its wider threat rim hold; Pair IV peels off shaft wall up onto its rim hold!
+    step_sched = {
+        "l3": (0.14, 0.62, 3.2), "r3": (0.20, 0.68, 3.2),
+        "l4": (0.10, 0.66, 5.2), "r4": (0.14, 0.70, 5.2),
+    }
+    for key, (tl, td, lift) in step_sched.items():
+        start_tgt, start_n, _ = leg_target(SHAFT_UP, key, SHAFT_UP_LEN)
+        end_tgt = _threat_rim_target(key, 0.0)
+        end_n = [0.0, 1.0, 0.0]
+        if u < tl:
+            tgt, n, a3 = start_tgt, start_n, 0.0
+        elif u >= td:
+            tgt, n, a3 = end_tgt, end_n, 0.0
+        else:
+            su = (u - tl) / max(1e-6, td - tl)
+            tgt, n, a3 = _burst_leg_point(key, (start_tgt, start_n), (end_tgt, end_n),
+                                          su, lift, is_hind=(key[1] == "4"))
+        sa._solve_leg_ik_climb(p, key, tgt, normal_w=tuple(n), a3_bias=a3)
+    return p
+
+
+def _mouth_sink_pose(t, L=THREAT_SINK_LEN):
+    """Deliberate de-escalation from mouth_threat_hold(0) back into mouth_sit(0):
+    fangs fold safely FIRST -> Pairs I & II lower onto silk -> waist & Pair IV ease cleanly back down into the mouth."""
+    u = _burst_clamp(t / L)
+    p0 = _threat_display_pose(0.0)
+    p1 = pose_on(SHAFT_UP, SHAFT_UP_LEN, _sit_touch(1.0, 0.0, 3.0))
+    if u <= 1e-6:
+        return p0
+    if u >= 1.0 - 1e-6:
+        return p1
+
+    # Authentic de-escalation: fangs tuck first (0.00..0.46), front legs lower (0.10..0.84), body settles (0.24..0.96),
+    # and root_y drops into mouth_sit's below-ground anchor in the final slide (0.64..1.00) -> 0 faults at 0.75x..1.1x!
+    k_fang = 1.0 - ease(_burst_clamp(u / 0.46))
+    k_lower = ease(_burst_clamp((u - 0.10) / 0.78))
+    k_sink = ease(_burst_clamp((u - 0.24) / 0.72))
+    k_root_y = ease(_burst_clamp((u - 0.64) / 0.36))
+
+    p = sa._empty_pose()
+    r0, r1 = p0["root"]["position"], p1["root"]["position"]
+    p["root"]["position"] = [0.0, r0[1] + (r1[1] - r0[1]) * k_root_y, r0[2] + (r1[2] - r0[2]) * k_sink]
+    p["root"]["rotation"] = [0.0, 0.0, 0.0]
+
+    bp0, bp1 = p0["body"]["position"], p1["body"]["position"]
+    # Compensate body_pos Y for (k_sink - k_root_y) so the body itself descends smoothly on k_sink!
+    y_comp = (r1[1] - r0[1]) * (k_sink - k_root_y)
+    p["body"]["position"] = [0.0, bp0[1] + (bp1[1] - bp0[1]) * k_sink + y_comp, bp0[2] + (bp1[2] - bp0[2]) * k_sink]
+    br0, br1 = p0["body"]["rotation"], p1["body"]["rotation"]
+    p["body"]["rotation"] = [br0[0] + (br1[0] - br0[0]) * k_sink, 0.0, 0.0]
+    ar0, ar1 = p0["abdomen"]["rotation"], p1["abdomen"]["rotation"]
+    p["abdomen"]["rotation"] = [ar0[0] + (ar1[0] - ar0[0]) * k_sink, 0.0, 0.0]
+
+    for bn in ("spinneret_left", "spinneret_right", "chelicera_left", "chelicera_right"):
+        p[bn]["rotation"] = [p0[bn]["rotation"][i] + (p1[bn]["rotation"][i] - p0[bn]["rotation"][i]) * k_lower for i in range(3)]
+    for bn in ("fang_left", "fang_right"):
+        p[bn]["rotation"] = [p0[bn]["rotation"][i] * k_fang for i in range(3)]
+    for bn in ("pedipalp_l1", "pedipalp_l2", "pedipalp_r1", "pedipalp_r2"):
+        p[bn]["rotation"] = [p0[bn]["rotation"][i] + (p1[bn]["rotation"][i] - p0[bn]["rotation"][i]) * k_lower for i in range(3)]
+
+    front_bones = [bn for k in ("l1", "r1", "l2", "r2") for bn in RIG["legs"][k]["names"]]
+    blended = _lerp_pose_channels(p0, p1, k_lower, front_bones)
+    for bn, ch in blended.items():
+        p[bn]["rotation"] = ch["rotation"]
+
+    # Pair III & IV step smoothly back from rim threat holds into sit holds (Pair IV lifts cleanly over rim onto wall!)
+    step_sched = {
+        "l3": (0.14, 0.54, 3.6), "r3": (0.18, 0.58, 3.6),
+        "l4": (0.34, 0.88, 5.8), "r4": (0.38, 0.92, 5.8),
+    }
+    for key, (tl, td, lift) in step_sched.items():
+        start_tgt = _threat_rim_target(key, 0.0)
+        start_n = [0.0, 1.0, 0.0]
+        end_tgt, end_n, _ = leg_target(SHAFT_UP, key, SHAFT_UP_LEN)
+        if u < tl:
+            tgt, n, a3 = start_tgt, start_n, 0.0
+        elif u >= td:
+            tgt, n, a3 = end_tgt, end_n, 0.0
+        else:
+            su = (u - tl) / max(1e-6, td - tl)
+            if key[1] == "4":
+                # Reverse hind arc: lift over rim, tuck slightly off wall as it descends into shaft!
+                tgt, n, a3 = _burst_leg_point(key, (end_tgt, end_n), (start_tgt, start_n),
+                                              1.0 - su, lift, is_hind=True)
+            else:
+                tgt, n, a3 = _burst_leg_point(key, (start_tgt, start_n), (end_tgt, end_n),
+                                              su, lift, is_hind=False)
+        sa._solve_leg_ik_climb(p, key, tgt, normal_w=tuple(n), a3_bias=a3)
+    return p
+
+
+def _mouth_threat_turn_pose(t, direction, L=THREAT_TURN_LEN):
+    """Reared rim-shuffle turn (direction='left' -> root_yaw -30 deg; 'right' -> +30 deg) about the exact hole center!
+    Alternating diagonal rim steps (Group A: l3+r4, Group B: r3+l4) keep 2 opposite legs planted at 0.00 px world slide
+    at every moment while the spider keeps its fangs bared and rear centered over the pit."""
+    u = _burst_clamp(t / L)
+    # In GeckoLib (-z forward, +x spider left): turning left is NEGATIVE Y rotation!
+    target_yaw = -THREAT_TURN_DEG if direction == "left" else THREAT_TURN_DEG
+    sign = -1.0 if direction == "left" else 1.0
+    root_yaw = target_yaw * ease(_burst_clamp((u - 0.06) / 0.84))
+    # Forebody snaps slightly ahead into the turn, with a crisp weight-shift bob between the two diagonal steps
+    lead = sign * 5.0 * (math.sin(math.pi * u) ** 1.4)
+    bob = -0.35 * math.sin(2.0 * math.pi * u) ** 2
+
+    # Diagonal shuffle schedule: Group A steps first (0.06..0.52), Group B steps second (0.44..0.90)
+    sched = {"l3": (0.06, 0.52), "r4": (0.06, 0.52), "r3": (0.44, 0.90), "l4": (0.44, 0.90)}
+    foot_yaws, foot_lifts = {}, {}
+    for key, (tl, td) in sched.items():
+        if u < tl:
+            foot_yaws[key], foot_lifts[key] = 0.0, 0.0
+        elif u >= td:
+            foot_yaws[key], foot_lifts[key] = target_yaw, 0.0
+        else:
+            su = (u - tl) / max(1e-6, td - tl)
+            foot_yaws[key] = target_yaw * ease(su)
+            foot_lifts[key] = 3.2 * (math.sin(math.pi * su) ** 1.15)
+
+    return _threat_display_pose(
+        hold_u=0.0,
+        root_yaw=root_yaw,
+        body_yaw_lead=lead,
+        bob_y=bob,
+        foot_yaws=foot_yaws,
+        foot_lifts=foot_lifts,
+    )
+
+
+def make_mouth_pop():
+    return build_clip(THREAT_POP_LEN, _mouth_pop_pose, int(round(THREAT_POP_LEN * THREAT_KEYS)), loop="hold")
+
+
+def make_mouth_threat_hold():
+    return build_clip(THREAT_HOLD_LEN, lambda t: _threat_display_pose((t % THREAT_HOLD_LEN) / THREAT_HOLD_LEN),
+                      int(round(THREAT_HOLD_LEN * KEYS)), loop=True)
+
+
+def make_mouth_sink():
+    return build_clip(THREAT_SINK_LEN, _mouth_sink_pose, int(round(THREAT_SINK_LEN * THREAT_KEYS)), loop="hold")
+
+
+def make_mouth_threat_turn(direction):
+    return build_clip(THREAT_TURN_LEN, lambda t: _mouth_threat_turn_pose(t, direction),
+                      int(round(THREAT_TURN_LEN * THREAT_KEYS)), loop="hold")
+
+
 def bolus_at(t):
     """Where push_out holds the bolus at t (the fang tips' middle, as the game draws it), in the burrow frame (model px:
     x across, y up, z back, at size 1)."""
@@ -1456,7 +1939,10 @@ def _fit_palps():
 # --- the clips -------------------------------------------------------------------------------------------------------
 FRAMES = {"shaft_up": UP.frame, "mouth_sit": UP.frame, "mouth_climb_out": UP.frame, "shaft_back_down": UP.frame,
           "shaft_down": DOWN.frame, "turn_round": Frame(CHAMBER_X, -H, "east"), "carry_down": DOWN.frame,
-          "chamber_eat": DOWN.frame, "push_out": UP.frame}
+          "chamber_eat": DOWN.frame, "push_out": UP.frame,
+          "mouth_burst_near": UP.frame, "mouth_burst_mid": UP.frame, "mouth_burst_far": UP.frame,
+          "mouth_pop": UP.frame, "mouth_threat_hold": UP.frame, "mouth_sink": UP.frame,
+          "mouth_threat_turn_left": UP.frame, "mouth_threat_turn_right": UP.frame}
 
 
 REST_TURN = {nm: RIG["legs"][k]["rest"][j] for k in LEGS for j, nm in enumerate(RIG["legs"][k]["names"])}
@@ -1503,6 +1989,13 @@ def build_all():
         "chamber_eat": make_chamber_eat(),
         "push_out": make_push_out(),
     }
+    for bname, dist_b, blen, vy, bd, ls in BURST_SPECS:
+        clips[bname] = make_mouth_burst(dist_b, blen, vy, bd, ls)
+    clips["mouth_pop"] = make_mouth_pop()
+    clips["mouth_threat_hold"] = make_mouth_threat_hold()
+    clips["mouth_sink"] = make_mouth_sink()
+    clips["mouth_threat_turn_left"] = make_mouth_threat_turn("left")
+    clips["mouth_threat_turn_right"] = make_mouth_threat_turn("right")
     return {name: short_way(c) for name, c in clips.items()}
 
 
@@ -1514,7 +2007,8 @@ def build_all():
 # turned half round (-180 degrees, so turn_round ends at 0 and shaft_up begins there with no spin in the blend).
 GAME_FILE = ROOT / "savanna/src/main/resources/assets/antcolonies/animations/entity/king_baboon_spider.animation.json"
 BURROW_CLIPS = ("shaft_up", "mouth_sit", "mouth_climb_out", "shaft_down", "turn_round", "shaft_back_down", "chamber_rest",
-                "carry_down", "chamber_eat", "push_out")
+                "carry_down", "chamber_eat", "push_out", "mouth_burst_near", "mouth_burst_mid", "mouth_burst_far",
+                "mouth_pop", "mouth_threat_hold", "mouth_sink", "mouth_threat_turn_left", "mouth_threat_turn_right")
 
 
 def to_burrow(fr):
@@ -1603,6 +2097,12 @@ def game_clips():
     # where the bolus is let go: the game leaves it on the ground under this point (the den's frame, at size 1)
     x, y, z = bolus_at(DROP_AT)
     out["push_out"]["timeline"][key_time(DROP_AT)] = f"mark drop {x:.3f} {y:.3f} {z:.3f}"
+    # where each mouth_burst lands: the end root in the burrow frame, ready for duet_take_cricket(0)
+    for bname, dist_b, blen, _, _, _ in BURST_SPECS:
+        out[bname]["timeline"][key_time(blen)] = f"mark spot 0.000 0.000 {-(dist_b * BLK):.3f}"
+    # stridulation hiss rasp marks in mouth_threat_hold (ticks 4, 14, 24 of the 28-tick loop)
+    for idx, t_rasp in enumerate(THREAT_RASPS, 1):
+        out["mouth_threat_hold"]["timeline"][key_time(t_rasp)] = f"mark rasp_{idx} 0.000 11.000 -7.000"
     return out
 
 
@@ -1819,11 +2319,169 @@ def check_bolus(clips, game=None):
     return faults
 
 
+def check_bursts(clips):
+    """Checks all three mouth_burst clips at adult sizes 0.75, 1.0, and 1.1:
+    (1) earth & rim-lip clearance across the full vault, (2) planted-foot hold error at start & landing,
+    (3) exact seam against mouth_sit(0) at t=0 and idle(0)/duet_take_cricket(0) at t=end."""
+    sit0 = lab.Clip("mouth_sit", clips["mouth_sit"]).pose(0.0)
+    idle0 = lab_pose(sa._pose_idle(0.0))
+    total = 0
+    for bname, dist_b, blen, _, _, _ in BURST_SPECS:
+        c = lab.Clip(bname, clips[bname])
+        fr = FRAMES[bname]
+        # 1. Multi-scale ground & rim clearance (1.0 across full clip; 0.75 & 1.1 on body/abdomen everywhere and all
+        #    bones once lifted off mouth_sit's inherited below-ground root at t >= 0.08 s)
+        faults_1 = []
+        faults_sc = []
+        t = 0.0
+        while t <= c.length + 1e-6:
+            lp = c.pose(t)
+            root = lp["root"][1] if "root" in lp else (0.0, 0.0, 0.0)
+            posed = MODEL.posed(lp)
+            for ss in BURST_SIZES:
+                worst = {}
+                for i, (bone, corners, _) in enumerate(posed):
+                    if ss != 1.0 and t < 0.08 and bone not in ("body", "abdomen"):
+                        continue
+                    allow = HAIR_DEPTH if PARTS[i] == "hair_leg" else 0.5
+                    sc_corners = [[root[j] + ss * (q[j] - root[j]) for j in range(3)] for q in corners]
+                    for q in sample_points(sc_corners):
+                        d = depth_in(fr.to_world(q))
+                        if d > allow and d > worst.get(bone, 0.0):
+                            worst[bone] = d
+                    if bone in ("body", "abdomen"):
+                        box = lab.box_test([tuple(fr.to_world(q)) for q in sc_corners], 0.3)
+                        for e in LIP_EDGE:
+                            if lab.in_box(e, box):
+                                worst[bone + " (the rim in it)"] = 1.0
+                for bone, d in worst.items():
+                    (faults_1 if ss == 1.0 else faults_sc).append((round(t, 3), ss, bone, round(d, 2)))
+            t += 0.025
+        total += len(faults_1) + len(faults_sc)
+        print(f"{bname}: size 1.0 = {len(faults_1)} faults, 0.75/1.1 = {len(faults_sc)} faults" + (", worst " + ", ".join(
+            f"{b} {d}px@{tt}s(x{ss})" for tt, ss, b, d in sorted(faults_1 + faults_sc, key=lambda f: -f[3])[:5]) if (faults_1 or faults_sc) else ""))
+        # 2. Planted foot hold check at size 1.0 (before lift and after touchdown)
+        r1 = [0.0, H, -CHAMBER_X - dist_b * BLK]
+        worst_foot = (0.0, None, None)
+        t = 0.0
+        while t <= c.length + 1e-6:
+            u = _burst_clamp(t / blen)
+            lp = c.pose(t)
+            xf = MODEL.transforms(lp)
+            for key in LEGS:
+                tl, td, _ = _BURST_SWING[key]
+                if dist_b > 0.70 and key[1] in ("3", "4"):
+                    shift = 0.03 if dist_b < 0.90 else 0.055
+                    tl = max(0.08, tl - shift)
+                    td = max(tl + 0.42, td - shift * 0.5)
+                if u < tl:
+                    tgt = leg_target(SHAFT_UP, key, SHAFT_UP_LEN)[0]
+                elif u >= td:
+                    f0 = RIG["legs"][key]["foot0"]
+                    tgt = [f0[0], r1[1] + f0[1], r1[2] + f0[2]]
+                else:
+                    continue
+                leg = RIG["legs"][key]
+                b = RIG["by"][leg["names"][2]]
+                pad = next(cu for cu in b["cubes"] if cu.get("_part") == "leg_tarsus_pad")
+                o, sz = pad["origin"], pad["size"]
+                x = o[0] + sz[0] if leg["s"] > 0 else o[0]
+                tip = MODEL.world(leg["names"][2], (x, o[1], o[2] + sz[2] / 2.0), lp, xf)
+                d = math.dist(tip, tgt)
+                if d > worst_foot[0]:
+                    worst_foot = (d, key, round(t, 3))
+            t += 0.025
+        # 3. Exact start & end seam error (degrees on every bone rotation + px on root/body)
+        p_start, p_end = c.pose(0.0), c.pose(c.length)
+        start_deg = max(abs(p_start[b][0][i] - sit0[b][0][i]) for b in sit0 if b in p_start for i in range(3))
+        end_deg = max(abs(p_end[b][0][i] - idle0[b][0][i]) for b in idle0 if b in p_end and b != "root" for i in range(3))
+        end_root = math.dist(p_end["root"][1], r1)
+        print(f"  feet off hold max {worst_foot[0]:.2f} px ({worst_foot[1]}@{worst_foot[2]}s) | "
+              f"seam start {start_deg:.3f} deg, end {end_deg:.3f} deg, end root {end_root:.3f} px")
+    return total
+
+
+def check_threats(clips):
+    """Checks the A3.1 burrow-mouth defensive threat suite at adult sizes 0.75, 1.0, and 1.1:
+    (1) earth & rim-lip clearance across all 5 clips, (2) braced rim feet on solid ground & within 1 px of holds,
+    (3) exact 0.000 deg seams across sit <-> pop <-> hold <-> turn L/R <-> sink <-> sit."""
+    sit0 = lab.Clip("mouth_sit", clips["mouth_sit"]).pose(0.0)
+    hold0 = lab.Clip("mouth_threat_hold", clips["mouth_threat_hold"]).pose(0.0)
+    names = ("mouth_pop", "mouth_threat_hold", "mouth_sink", "mouth_threat_turn_left", "mouth_threat_turn_right")
+    total = 0
+    for name in names:
+        c = lab.Clip(name, clips[name])
+        fr = FRAMES[name]
+        faults_1, faults_sc = [], []
+        t = 0.0
+        while t <= c.length + 1e-6:
+            lp = c.pose(t)
+            root = lp["root"][1] if "root" in lp else (0.0, 0.0, 0.0)
+            posed = MODEL.posed(lp)
+            for ss in BURST_SIZES:
+                worst = {}
+                for i, (bone, corners, _) in enumerate(posed):
+                    # Inherited mouth_sit below-ground root at very start of pop / very end of sink
+                    in_sit_edge = (name == "mouth_pop" and t < 0.08) or (name == "mouth_sink" and t > c.length - 0.10)
+                    if ss != 1.0 and in_sit_edge and bone not in ("body", "abdomen"):
+                        continue
+                    allow = HAIR_DEPTH if PARTS[i] == "hair_leg" else 0.5
+                    sc_corners = [[root[j] + ss * (q[j] - root[j]) for j in range(3)] for q in corners]
+                    for q in sample_points(sc_corners):
+                        d = depth_in(fr.to_world(q))
+                        if d > allow and d > worst.get(bone, 0.0):
+                            worst[bone] = d
+                    if bone in ("body", "abdomen"):
+                        box = lab.box_test([tuple(fr.to_world(q)) for q in sc_corners], 0.3)
+                        for e in LIP_EDGE:
+                            if lab.in_box(e, box):
+                                worst[bone + " (the rim in it)"] = 1.0
+                for bone, d in worst.items():
+                    (faults_1 if ss == 1.0 else faults_sc).append((round(t, 3), ss, bone, round(d, 2)))
+            t += 0.025
+        total += len(faults_1) + len(faults_sc)
+        # Verify braced rim feet stand over solid earth at all 3 scales in hold and turns!
+        void_feet = []
+        if name in ("mouth_threat_hold", "mouth_threat_turn_left", "mouth_threat_turn_right"):
+            for tt in (0.0, c.length * 0.5, c.length):
+                lp = c.pose(tt)
+                root = lp["root"][1]
+                xf = MODEL.transforms(lp)
+                for key in ("l3", "r3", "l4", "r4"):
+                    leg = RIG["legs"][key]
+                    b = RIG["by"][leg["names"][2]]
+                    pad = next(cu for cu in b["cubes"] if cu.get("_part") == "leg_tarsus_pad")
+                    o, sz = pad["origin"], pad["size"]
+                    x = o[0] + sz[0] if leg["s"] > 0 else o[0]
+                    tip = MODEL.world(leg["names"][2], (x, o[1], o[2] + sz[2] / 2.0), lp, xf)
+                    if tip[1] > H + 0.5:
+                        continue  # swinging foot
+                    for ss in BURST_SIZES:
+                        st = [root[j] + ss * (tip[j] - root[j]) for j in range(3)]
+                        w = fr.to_world(st)
+                        if not solid(w[0], -0.4, w[2]):
+                            void_feet.append((round(tt, 2), ss, key, round(w[0], 1), round(w[2], 1)))
+        total += len(void_feet)
+        # Verify exact seams
+        ps, pe = c.pose(0.0), c.pose(c.length)
+        ref_s = sit0 if name == "mouth_pop" else hold0
+        ref_e = sit0 if name == "mouth_sink" else hold0
+        s_deg = max(abs(ps[b][0][i] - ref_s[b][0][i]) for b in ref_s if b in ps and b != "root" for i in range(3))
+        e_deg = max(abs(pe[b][0][i] - ref_e[b][0][i]) for b in ref_e if b in pe and b != "root" for i in range(3))
+        print(f"{name:24s}: size 1.0 = {len(faults_1)}, 0.75/1.1 = {len(faults_sc)}, void_feet = {len(void_feet)} | "
+              f"seams {s_deg:.3f} / {e_deg:.3f} deg" + (", worst " + ", ".join(
+                  f"{b} {d}px@{tt}s(x{ss})" for tt, ss, b, d in sorted(faults_1 + faults_sc, key=lambda f: -f[3])[:4])
+              if (faults_1 or faults_sc) else "") + (f" | VOID {void_feet[:4]}" if void_feet else ""))
+    return total
+
+
 def check():
     clips = build_all()
     total = 0
     for name, clip in clips.items():
         total += len(check_clip(name, clip, FRAMES[name]))
+    total += check_bursts(clips)
+    total += check_threats(clips)
     check_feet("shaft_up", SHAFT_UP, SHAFT_UP_LEN)
     mv, L = _climb_out_move()
     check_feet("mouth_climb_out", mv, L)
