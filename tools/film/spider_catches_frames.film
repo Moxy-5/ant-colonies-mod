@@ -6,7 +6,8 @@
 # runs, the spider wipes its fangs. Then a sun beetle ("film-beetle") on two tufts south-west: it stalks and takes it
 # (the far wing case popped and pinned), and carries it in its fangs. Five cameras on the spider: the four sides and
 # three quarters from above. Recorded (record on 1 all) for the replay tools.
-#   the spit catch and the wipe (every 2 ticks), the beetle catch (every 2 ticks), the carry (every 8)
+#   the spit catch and the wipe (every 2 ticks), the beetle catch (every 2 ticks), the carry (every 8). The camera is a
+#   spectator: Duets.fits leaves spectators out of a duet's ring (2026-12-05: one a block off held the catch a minute).
 #   ./gradlew runFilm -PfilmScene=tools/film/spider_catches_frames.film   pictures in run-film/screenshots/spider_catches_frames/
 scene spider_catches_frames
 cmd gamerule doDaylightCycle false
@@ -47,7 +48,7 @@ cmd summon antcolonies:sun_beetle 43.5 -56 -1.5 {CustomName:'"film-beetle"'}
 until in_duet=true,name=film-spider 3000 freeze
 cmd setblock 43 -56 -2 minecraft:air
 cmd setblock 44 -56 -2 minecraft:air
-burst beetle 48 2
+burst beetle 45 2
 cmd tick unfreeze
 until carrying=true,name=film-spider 200 freeze
 burst carry 16 8

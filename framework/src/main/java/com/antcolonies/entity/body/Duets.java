@@ -447,7 +447,8 @@ public final class Duets {
      * at the stage's height, the two blocks over it open (nothing to stand in or bump), and no water there, or, for a duet
      * that may be played in the shallows, water at most a block deep over that bed; and no other animal in the ring at
      * least half as wide as the smaller of the two (a lioness lying in her bed by the cubs' spot, a third otter: the two
-     * would wrestle through its body; an ant or a fish underfoot does not count). Not loaded: no.
+     * would wrestle through its body; an ant or a fish underfoot does not count; nor a spectator, 2026-12-05: the film's
+     * camera, a spectator a block off, kept a spider from its catch for a minute). Not loaded: no.
      */
     public static boolean fits(Duet d, Stage st, Mob a, Mob b) {
         Level level = a.level();
@@ -456,7 +457,7 @@ public final class Duets {
         net.minecraft.world.phys.AABB ring = new net.minecraft.world.phys.AABB(st.x() - reach, st.y(), st.z() - reach,
                 st.x() + reach, st.y() + 2.0, st.z() + reach);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, ring, e -> e != a && e != b && e.isAlive()
-                && e.getBbWidth() >= smallest)) {
+                && !e.isSpectator() && e.getBbWidth() >= smallest)) {
             net.minecraft.world.phys.AABB box = e.getBoundingBox();
             double nx = Mth.clamp(st.x(), box.minX, box.maxX) - st.x(), nz = Mth.clamp(st.z(), box.minZ, box.maxZ) - st.z();
             if (nx * nx + nz * nz <= reach * reach) {

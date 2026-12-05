@@ -477,7 +477,7 @@ the page.)
    films, frozen from three sides and at real speed. A full test run.
    *Built 2026-12-05 (`claude/spider-take-beetle`; the films wait for the user's go: "save the films for when I give the
    go ahead but still build it all out in game"):* `SpiderDen` plays every burrow clip for its reason, first come first
-   in the mouth. **Dive:** hurt below half, or hit by what it cannot reach, or a buffalo or hippo beside the hole (a new
+   in the mouth. **Dive:** hurt below half, or hit by what it cannot reach, or a buffalo or hippo within 3 blocks (a new
    entity tag, `heavy_tread`: my pick in place of a width, as a buffalo cow is narrower than a bull and a lion's soft
    pads should not count) → the dive made from its heading (`mouth_bolt` to `_150`; from the display
    `mouth_threat_bolt`, after turning to the burrow's way or its opposite, where the shaft opens), hiding till nothing
@@ -509,8 +509,19 @@ the page.)
    be within 0.2 blocks of where the burst ends. A real burrowing tarantula seizes prey at its mouth and pulls it down
    the hole, so my pick is a new short duet made for the mouth (burst, bite, drag down), not the open-ground catch: a
    step of its own, the user's call. Till then an insect on the silk gets the tap, and from 19:00 the spider hunts it
-   on the ground. Dawn while it hides: it peeks first, then backs down, as planned. Left too: the films (frozen from
-   three sides and at real speed) on the user's go.
+   on the ground. Dawn while it hides: it peeks first, then backs down, as planned.
+   *Filmed 2026-12-05 (the user's go: "do the films my game is done"):* `tools/film/spider_mouth_frames.film` (the sit,
+   the twist and tap at a walking cricket, the display at a pig with its turns and hold, the strike from the display,
+   the sink, a chicken struck from the sit, the dive at a buffalo, the peek, woken at noon up the shaft fast, the pop)
+   and `spider_catches_frames.film` (the shield bug taken, spat out flung over, righting itself, the fangs wiped; the sun
+   beetle taken with its wing case pinned, carried), frozen and stepped from three to five sides, and at real speed
+   from the recording (`tools/replay_video.py`: the display, the strikes and the dive, the peek, woken by day). All read as made
+   offline. Found and fixed by them: the film's camera, a spectator a block off, held the shield bug's catch a minute
+   (`Duets.fits` now leaves spectators out of a duet's ring); a buffalo 1.9 blocks off got the display, not the dive
+   (the heavy tread now counts within the display's own reach, 3 blocks, my pick: one reach for both); a test too strict
+   at size 0.75 (BUGS 584). Left: the dive's first two ticks drawn 5 to 8 px low at the front, legs II into the lip
+   (BUGS 585, small); the clips jump at the time packet in frozen films (BUGS 432, the same as every animal's); a buffalo
+   shows the dive about 0.3 s after it comes (the client's 2 ticks and the 4-tick blend).
 6. **The check** (part F), and the steps below trimmed into a hard rule.
 
 **How each clip is made, for its best look** (the animation steps first tried on this spider, with what helped):

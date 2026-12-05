@@ -110,8 +110,6 @@ public final class SpiderDen {
     /** An insect moving within this many blocks of the hole is felt; it taps toward one at most this often (ticks). */
     static final double FEEL_REACH = 3.0;
     static final int FEEL_EVERY = 60;
-    /** One of heavy tread (a buffalo or a hippo, {@code SavannaTags.HEAVY_TREAD}; a lion's soft pads not) with its box this near the hole's middle (blocks). */
-    static final double BESIDE = 1.0;
     /** Hiding, it comes back up once nothing has come within this many blocks for this long (ticks: 30 s). */
     static final double QUIET_REACH = 5.0;
     static final int QUIET_FOR = 600;
@@ -705,13 +703,18 @@ public final class SpiderDen {
         }
     }
 
-    /** Whether a buffalo or a hippo stands beside its hole (the ground shakes: it dives). */
+    /**
+     * Whether a buffalo or a hippo ({@code SavannaTags.HEAVY_TREAD}; a lion's soft pads not) comes as near as it would rear
+     * at one (its display's reach): the ground shakes, and it dives instead (2026-12-05, the film: a buffalo 1.9 blocks
+     * off got the display; my pick, one reach for both).
+     */
     private boolean heavyBeside() {
         if ((s.tickCount + s.getId()) % 4 != 0) {
             return false;
         }
-        for (LivingEntity e : s.level().getEntitiesOfClass(LivingEntity.class, new AABB(anchor(), anchor()).inflate(BESIDE + 1.5, 2.0, BESIDE + 1.5))) {
-            if (e.isAlive() && e.getType().is(com.antcolonies.savanna.registry.SavannaTags.HEAVY_TREAD) && near(e, BESIDE)) {
+        double most = KingBaboonSpiderEntity.THREAT_REACH;
+        for (LivingEntity e : s.level().getEntitiesOfClass(LivingEntity.class, s.getBoundingBox().inflate(most, 2.0, most))) {
+            if (e.isAlive() && e.getType().is(com.antcolonies.savanna.registry.SavannaTags.HEAVY_TREAD) && s.distanceTo(e) < s.threatReach(e)) {
                 return true;
             }
         }

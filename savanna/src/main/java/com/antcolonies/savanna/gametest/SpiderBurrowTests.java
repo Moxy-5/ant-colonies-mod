@@ -299,7 +299,8 @@ public class SpiderBurrowTests {
                 outAt[0] = tick[0];
                 helper.assertTrue(helper.getLevel().noCollision(s, s.getBoundingBox()), "out on the silk it should stand clear of the blocks, " + s.about());
                 helper.assertTrue(Math.abs(s.getY() - (mouth.getY() + 1.0)) < 0.05, "out on the silk it should stand on the ground, " + s.about());
-                helper.assertTrue(s.getBbWidth() > 0.5F, "out, it has its own box again, " + s.getBbWidth());
+                helper.assertTrue(Math.abs(s.getBbWidth() - s.getType().getDimensions().width() * s.getScale()) < 0.01F,
+                        "out, it has its own box again, " + s.getBbWidth() + " at size " + s.getScale());
             }
             if (outAt[0] > 0 && !den.inside()) {
                 farthest[0] = Math.max(farthest[0], Math.hypot(s.getX() - mouth.getX() - 0.5, s.getZ() - mouth.getZ() - 0.5));

@@ -11,10 +11,10 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 1 |
 | In the game: B, it looks or plays wrong | 27 |
-| In the game: C, small or rare | 80 |
+| In the game: C, small or rare | 81 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 218 |
-| Tool faults | 12 |
+| Tool faults | 13 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *88* |
 
 ## A: it breaks play (1)
@@ -55,7 +55,7 @@ A player will likely see it, and the game goes on.
 - **R13-14** Watching a nest in spectator, the young eagle pops out of sight while still standing on
 - **R13-15** Away from termite mounds a rebuilt nest, or new land's half-built one, can stall for good
 
-## C: small or rare (80)
+## C: small or rare (81)
 
 Hard to notice, or it needs an unusual case.
 
@@ -94,6 +94,7 @@ Hard to notice, or it needs an unusual case.
 - **574** A warthog test sometimes finds a newborn piglet drawn a little too big; not yet known whether the game or the test is at fault.
 - **580** A small or big spider jumps slightly at the end of its cricket catch, as it starts to carry it. Its approved size is clean.
 - **582** A spider creeping up on an insect that has another insect right beside it stands still and never strikes, then gives up after a minute and a half.
+- **585** For a split second as the spider dives into its burrow, its front legs dip into the earth round the hole.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.
@@ -537,7 +538,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
   - *Open:* . The notes still say every 96 blocks (`worldgen/EagleHomes.java`'s class note). Since step 8 and the quiet savannas there are a little fewer eagles than counted here: only at big trees still standing (the 72 percent living and ...
 - **R13-27** When one of a pair dies, the other never takes a new mate
 
-## Tool faults (12)
+## Tool faults (13)
 
 Faults in the test and film tools, not in the game.
 
@@ -553,6 +554,7 @@ Faults in the test and film tools, not in the game.
 - **557** The film checker reports false jumps when a buffalo or lion steps up or down a block; the game draws it smoothly.
 - **560** A film tool fault: once, a film's pictures were taken while the game stood still; filmed again it was right.
 - **578** A viewer page fault: a bone moving sideways is drawn on the wrong side on the model pages; the game is right. Worked round on the spider's page.
+- **586** The film-reading tool calls a spider's back feet in its burrow "sliding" when they are only stepping on the shaft's walls.
 
 ## The code review so far
 
