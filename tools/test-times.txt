@@ -64,6 +64,8 @@ acrabpicksatdyinghippograss 0.20
 acrabwhosefirstbitetakesthelastofthefoodisfed 0.08
 acreepingspiderisnotnoticedbutawalkingoneis 0.09
 acrewworkswhilenobodyisnearandmorecomeoutwhenaplayeris 3.16
+acricketputdownatnightwalkstothegrass 0.11
+acricketputdownatnoonwalksintoitscover 0.09
 acricketwalksroundaspiderburrowandneverfallsin 0.03
 acrocodileafloatclimbsoveranunderwaterledge 0.22
 acrocodileclimbsouttobaskandgoesbackin 0.21
