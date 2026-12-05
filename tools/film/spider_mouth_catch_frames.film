@@ -1,0 +1,62 @@
+# The king baboon spider strikes prey at its burrow mouth and drags it down, in the game frame by frame (2026-12-05, BUGS
+# 589, the user's pick "strike and drag down"; CLAUDE.md's hard rule: every move checked in the game, frozen and stepped,
+# from three sides). The burrow of spider_mouth_frames.film (laid by the command on deep grass, its chamber east, the
+# hole's middle at 46.5 -56 -5.5, the spider facing west, its left south), the spider the command puts in its chamber
+# ("film-spider"), at 18:30 so it sits in its mouth and does not go out. A grown cricket (no mind of its own: it stands
+# where it is put) on the silk 0.6 blocks south of the hole's middle, the spider's left: the twists round to it, the
+# strike and the seize (every tick), the twists back to the burrow's way with the cricket in its jaws, the drag down
+# (every 3 ticks: played at twice its pace, about 105 ticks). Four cameras on the hole: the front (west), the side (north), three quarters from above (south-west)
+# and the south (behind the cricket, facing the strike). Recorded (record on 1 all) for the replay tools.
+# Cameras checked clear (CLAUDE.md, 2026-12-05): front 44.6 -55.2 -5.5, side 46.4 -55.2 -7.4, three 44.9 -54.6 -4.0,
+# south 46.5 -55.2 -3.1: all over the grass (the silk lies on the 8 blocks round the mouth, x 45 to 47, z -7 to -5), in
+# open air (filled from -56 up); the only animals are the spider (in its burrow) and the cricket at 46.5 -56 -4.9, which
+# stands between the south camera and the hole on purpose and goes into the spider's jaws, then down the hole.
+#   ./gradlew runFilm -PfilmScene=tools/film/spider_mouth_catch_frames.film   pictures in run-film/screenshots/spider_mouth_catch_frames/
+scene spider_mouth_catch_frames
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd time set 11900
+cmd weather clear
+cmd effect give @p minecraft:night_vision 99999 0 true
+cmd kill @e[type=!player]
+cmd fill 36 -56 -16 56 -46 4 minecraft:air
+cmd fill 36 -63 -16 56 -58 4 minecraft:dirt
+cmd fill 36 -57 -16 56 -57 4 minecraft:grass_block
+cmd antcolonies spider burrow 46 -56 -6 east force
+cmd data merge entity @e[type=antcolonies:king_baboon_spider,limit=1] {CustomName:'"film-spider"'}
+cmd summon minecraft:item_display 46.5 -56 -5.5 {CustomName:'"film-hole"'}
+cmd tp @p 40.5 -53 -1.5 facing 46 -56 -6
+lens 50
+wait 40
+record on 1 all
+# --- 18:30: up the shaft to sit
+cmd time set 12500
+until den=mouth_sit,name=film-spider 600
+aim film-hole
+cam front -1.9 0.8 0
+cam side -0.1 0.8 -1.9
+cam three -1.6 1.4 1.5
+cam south 0 0.8 2.4
+wait 20
+shot sit
+# --- a cricket on the silk to its left: the twists round to it (every tick)
+cmd summon antcolonies:armored_ground_cricket 46.5 -56 -4.9 {NoAI:1b,CustomName:'"film-cricket"',Life:{Grown:1b,OwnSize:1.0f}}
+until mouth=twist,name=film-spider 200 freeze
+burst twist 14 1
+cmd tick unfreeze
+# --- the strike and the seize (every tick)
+until mouth=lunge,name=film-spider 200 freeze
+burst lunge 12 1
+cmd tick unfreeze
+# --- the twists back to the burrow's way with the cricket in its jaws (every tick)
+until mouth=twist,name=film-spider 100 freeze
+burst twist_back 14 1
+cmd tick unfreeze
+# --- the drag down, rear first, at twice its pace (every 3 ticks, the whole of it)
+until mouth=back_down,name=film-spider 200 freeze
+burst back_down 36 3
+cmd tick unfreeze
+wait 20
+shot gone
+cam off
+cmd gamerule doDaylightCycle true

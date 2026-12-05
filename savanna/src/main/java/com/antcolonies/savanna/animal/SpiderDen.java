@@ -62,6 +62,15 @@ import net.minecraft.world.phys.Vec3;
  * has gone; an insect moving within 3 blocks (never a still one) and it twists round to it and taps the silk toward it
  * ({@code mouth_feel}). Woken by day (a player or one as big as a warthog standing within 1.5 blocks of the mouth for 2 s)
  * it comes up its shaft at twice its pace to defend its burrow.
+ * <p>
+ * <b>Prey at its mouth</b> (2026-12-05, the user's pick "strike and drag down": a cricket put by its burrow was left
+ * alone): sitting, fed or not, its prey ({@link SpiderHunt#isPrey}) within its fangs' reach of the mouth and it twists to
+ * face it and strikes ({@code mouth_lunge}); at the strike mark it seizes it, dead in its jaws (a catch that lets its prey
+ * go, the shield bug's stink: bitten, the bug runs, and that kind is left alone tonight), back in the sit it twists to the
+ * burrow's way and drags it down rear first ({@code shaft_back_down}), eats it in its chamber lying as it rests
+ * ({@code chamber_rest}, out of sight: no turn round and back) and comes up again at its hour, its bolus first. By day an
+ * insect it would take walking on its silk wakes it at once (the threads carry its footsteps) and up it comes at the same
+ * pace as for a player; up by day, it stays in the mouth till no such insect has moved within 3 blocks for 30 s.
  */
 public final class SpiderDen {
     /** Its clips in the burrow by kind (the first of each kind's names; the sit's, the twists' and the others' turned names below). */
@@ -112,11 +121,11 @@ public final class SpiderDen {
     static final int FEEL_EVERY = 60;
     /** Hiding, it comes back up once nothing has come within this many blocks for this long (ticks: 30 s). */
     static final double QUIET_REACH = 5.0;
-    static final int QUIET_FOR = 600;
+    public static final int QUIET_FOR = 600;
     /** Woken by day: one standing this near the mouth (blocks) this long (ticks), and up it comes at this pace. */
-    static final double WAKE_REACH = 1.5;
+    public static final double WAKE_REACH = 1.5;
     public static final int WAKE_AFTER = 40;
-    static final float WAKE_RATE = 2.0F;
+    public static final float WAKE_RATE = 2.0F;
     /** Down by day it looks round its mouth only this often (ticks). */
     public static final int DAY_WATCH = 20;
 
@@ -148,6 +157,11 @@ public final class SpiderDen {
     Entity strikeAt, aim;
     /** It may strike again, and tap again, from these game ticks. */
     long strikeReady, feelReady;
+    /** The nearest prey within its fangs' reach of the mouth (its watch's, every 4 ticks; null: none). */
+    @Nullable
+    PreyInsect within;
+    /** The game tick prey last moved within {@link #FEEL_REACH} of the mouth (up by day, it stays up for it a while). */
+    long stirredAt = Long.MIN_VALUE;
     /** How long a survival player has been within its reach, nothing has come near its hiding place, one has stood at its mouth by day. */
     int inReachFor, quietFor, wokenFor;
     /** Players' side: whether its clip followed on from one played to its end (handed on with no blend). */
@@ -406,7 +420,16 @@ public final class SpiderDen {
                     sitDown();
                 }
             }
-            case BACK_DOWN, TURN -> {
+            case BACK_DOWN -> {
+                if (done) {
+                    if (s.carrying()) {
+                        set(EAT, CLIPS[REST]);           // (dragged down from the mouth: it eats lying as it rests)
+                    } else {
+                        set(REST);
+                    }
+                }
+            }
+            case TURN -> {
                 if (done) {
                     set(REST);
                 }
@@ -424,7 +447,8 @@ public final class SpiderDen {
             case EAT -> {
                 if (t >= KingBaboonSpiderEntity.EAT_TICKS || !s.carrying()) {
                     s.eat();                             // (its prey gone, it is fed tonight)
-                    set(TURN);
+                    // carried down head first it turns round to come up; dragged down rear first it faces up already
+                    set(name.equals(CLIPS[REST]) ? REST : TURN);
                 }
             }
             case CLIMB_OUT -> {
@@ -481,12 +505,23 @@ public final class SpiderDen {
         return sitIndex(heading()) % 3;
     }
 
-    /** In the mouth: dive, strike, warn, its day's moves, then a tap toward an insect on the move (first come first). */
+    /**
+     * In the mouth: dive, down with its prey, strike, warn, strike at prey in reach, its day's moves, then a tap toward
+     * an insect on the move (first come first).
+     */
     private void sit() {
         long now = s.level().getGameTime();
         watchMouth();
         if (hurtBad || heavyBeside()) {
             bolt();
+            return;
+        }
+        if (s.carrying()) {
+            if (!twistToward(0.0F, 1.0F)) {
+                set(BACK_DOWN);                          // its prey in its jaws: down with it (only the burrow's way: the shaft)
+                rate = WAKE_RATE;                        // quickly, before anything takes it (my pick, BUGS 589)
+                s.denChanged();
+            }
             return;
         }
         Entity target = strikeTarget(now);
@@ -510,7 +545,17 @@ public final class SpiderDen {
             }
             return;
         }
-        if (!upTime() || goesOut()) {
+        PreyInsect prey = now >= strikeReady ? preyInReach() : null;
+        if (prey != null) {
+            if (!twistToward(headingTo(prey))) {
+                aim = prey;
+                strikeReady = now + STRIKE_EVERY;
+                set(LUNGE, LUNGES[variant()]);
+            }
+            return;
+        }
+        // (up by day for prey on the move, it waits for it; else down again)
+        if (!upTime() && stirredAt + QUIET_FOR <= now || goesOut()) {
             if (!twistToward(0.0F, 1.0F)) {
                 set(upTime() ? CLIMB_OUT : BACK_DOWN);  // (both only the burrow's own way: the shaft, the rim)
             }
@@ -662,6 +707,23 @@ public final class SpiderDen {
             }
         }
         inReachFor = inReach ? inReachFor + 4 : 0;
+        // the prey round its mouth: the nearest within its fangs' reach, and whether any moves within its feel
+        within = null;
+        double best = Double.MAX_VALUE;
+        Vec3 a = anchor();
+        for (PreyInsect p : s.level().getEntitiesOfClass(PreyInsect.class, new AABB(a, a).inflate(FEEL_REACH, 2.0, FEEL_REACH))) {
+            if (!SpiderHunt.isPrey(s, p)) {
+                continue;
+            }
+            if (stirring(p) && near(p, FEEL_REACH)) {
+                stirredAt = s.level().getGameTime();
+            }
+            double d = p.distanceToSqr(a);
+            if (d < best && near(p, LUNGE_REACH * size())) {
+                best = d;
+                within = p;
+            }
+        }
     }
 
     /** What it strikes at now, if it may (alive, still near, its last strike 2 s ago); null: nothing. */
@@ -696,11 +758,44 @@ public final class SpiderDen {
         double[] p = turned(rx + k * (m.x() - rx), ry + k * (m.y() - ry), rz + k * (m.z() - rz));
         Vec3 tip = world(p[0], p[1], p[2]);
         if (victim.getBoundingBox().inflate(STRIKE_REACH).contains(tip)) {
+            if (victim instanceof PreyInsect prey && SpiderHunt.isPrey(s, prey)) {
+                seize(prey);
+                return;
+            }
             float damage = (float) (KingBaboonSpiderEntity.BITE_DAMAGE * k);
             if (victim.hurt(s.damageSources().mobAttack(s), damage) && victim instanceof Player) {
                 victim.addEffect(new MobEffectInstance(MobEffects.POISON, KingBaboonSpiderEntity.POISON_TICKS, 0), s);
             }
         }
+    }
+
+    /**
+     * Its strike lands on prey: seized, dead in its jaws (drawn there; it drags it down from its sit); or, a catch that lets
+     * its prey go (the shield bug's stink, its catch with no {@code dead} beat), bitten: the bug stinks and runs, and the
+     * spider leaves its kind alone tonight.
+     */
+    private void seize(PreyInsect p) {
+        if (SpiderHunt.kills(SpiderHunt.duetFor(s, p))) {
+            p.killedBy(s);
+            s.carry(p);
+            return;
+        }
+        p.touched(s);
+        p.flee(s.position());
+        s.spat = p.model();
+        s.spatNight = night();
+    }
+
+    /** The prey its watch found within its fangs' reach of the mouth, if it is still its prey and still there; or null. */
+    @Nullable
+    private PreyInsect preyInReach() {
+        PreyInsect p = within;
+        return p != null && SpiderHunt.isPrey(s, p) && near(p, LUNGE_REACH * size()) ? p : null;
+    }
+
+    /** Whether this insect is prey on the move (its footsteps on the silk). */
+    private boolean stirring(Entity e) {
+        return e instanceof SmallCreature c && SpiderHunt.isPrey(s, c) && (PreyInsect.moving(c) || c.walking());
     }
 
     /**
@@ -750,6 +845,11 @@ public final class SpiderDen {
         }
         boolean there = false;
         for (Entity e : s.level().getEntities(s, new AABB(anchor(), anchor()).inflate(WAKE_REACH + 1.0, 2.0, WAKE_REACH + 1.0))) {
+            if (stirring(e) && near(e, WAKE_REACH)) {
+                wokenFor = 0;                            // prey walking on its silk: its footsteps wake it at once
+                stirredAt = s.level().getGameTime();
+                return true;
+            }
             there |= (e instanceof Player p ? !p.isSpectator() : s.threatReach(e) > 0.0) && e.isAlive() && near(e, WAKE_REACH);
         }
         wokenFor = there ? wokenFor + DAY_WATCH : 0;

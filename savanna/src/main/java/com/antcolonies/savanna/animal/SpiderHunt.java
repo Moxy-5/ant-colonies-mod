@@ -14,7 +14,8 @@ import net.minecraft.world.phys.Vec3;
  * The king baboon spider's hunt (the hunt plan's part C, {@code docs/plans/spider-hunt.md}, "What a player sees"; 2026-12-04).
  * Animals are fun first: inspired by the real tarantula's night hunt, every number my pick.
  * <p>
- * Out hungry at night it feels for prey ({@link #feel}): an insect within {@link #FEEL} blocks that one of its catches fits
+ * Out of its burrow, at any hour, fed or not (2026-12-05, the user: it goes for prey "anytime the spider sees prey"; a
+ * spider with no burrow, a pet's, too), it feels for prey ({@link #feel}): an insect within {@link #FEEL} blocks that one of its catches fits
  * (its duet table, {@link KingBaboonSpiderEntity#DUETS}: one for its kind and the two's sizes). Standing, it pivots round
  * to it in quick jerky steps ({@code sense_turn_left}, {@code _right}, about 30 degrees each), then walks toward it till
  * {@link #CREEP_FROM} blocks off, then creeps ({@code creep}: low and slow, under the speed an insect notices,
@@ -81,10 +82,25 @@ final class SpiderHunt {
         return best;
     }
 
-    /** Whether this prey may be hunted now: alive, its own, in no duet, not held, not running. */
+    /**
+     * Whether it takes this as prey (2026-12-05, the user: "whatever bug is considered as prey"): an insect one of its
+     * catches fits (its duet table says which kinds and sizes: a new prey is a new catch in it), alive, its own (not held,
+     * in no duet, not led by a test or the film), not a kind it spat out tonight. One judge for the hunt, the strike at its
+     * mouth and the footsteps that wake it.
+     */
+    static boolean isPrey(KingBaboonSpiderEntity s, SmallCreature c) {
+        return c instanceof PreyInsect p && p.isAlive() && !p.isRemoved() && !p.held() && !p.duet().on() && !p.led
+                && !s.shuns(p) && duetFor(s, p) != null;
+    }
+
+    /** Whether this prey may be stalked now: its prey, not running, not one it gave up on a moment ago. */
     static boolean huntable(KingBaboonSpiderEntity s, PreyInsect p) {
-        return p.isAlive() && !p.isRemoved() && !p.held() && !p.duet().on() && !p.fleeing() && !p.led && !s.shuns(p)
-                && !(p.getUUID().equals(s.leftPrey) && s.tickCount < s.leftUntil) && duetFor(s, p) != null;
+        return isPrey(s, p) && !p.fleeing() && !(p.getUUID().equals(s.leftPrey) && s.tickCount < s.leftUntil);
+    }
+
+    /** Whether this catch ends with its prey dead in its jaws (a {@code dead} beat); else it lets it go (the shield bug's stink). */
+    static boolean kills(@Nullable Duets.Duet d) {
+        return d == null || d.beats().stream().anyMatch(b -> b.name().equals("dead"));
     }
 
     /** The nearest prey it feels (within {@link #FEEL}), or null. */

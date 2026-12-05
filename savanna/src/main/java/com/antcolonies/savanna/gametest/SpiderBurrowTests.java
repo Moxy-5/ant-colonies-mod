@@ -4,6 +4,7 @@ import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.ArmoredGroundCricketEntity;
 import com.antcolonies.savanna.animal.KingBaboonSpiderEntity;
+import com.antcolonies.savanna.animal.PicassoShieldBugEntity;
 import com.antcolonies.savanna.animal.SpiderBurrow;
 import com.antcolonies.savanna.animal.SpiderDen;
 import com.antcolonies.savanna.block.burrow.SpiderBurrowRing;
@@ -826,6 +827,198 @@ public class SpiderBurrowTests {
             helper.assertTrue(restAt[0] > 0, "the player gone, by day it should go back down to its chamber, " + s.about());
             SavannaMod.LOGGER.info("[spider mouth] woken at {}, up its shaft in {} ticks, popped at {}, struck at {}, back down at {}, resting at {}",
                     upAt[0], satAt[0] - upAt[0], popAt[0], lungeAt[0], downAt[0], restAt[0]);
+        });
+    }
+
+    // --- prey at its mouth (2026-12-05, the user's pick: strike and drag down) ---------------------------------------------
+
+    /** A cricket for the mouth tests, standing still where it is put (no mind of its own: the test moves it, or not). */
+    static ArmoredGroundCricketEntity stillCricket(GameTestHelper helper, double x, double z) {
+        ArmoredGroundCricketEntity c = SmallCreatureTests.creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), x, FEET, z);
+        c.setNoAi(true);
+        return c;
+    }
+
+    /**
+     * A sitting spider (18:30, fed or not) strikes a cricket standing still on its silk beside the mouth, within its fangs'
+     * reach: it twists round to face it, lunges ({@code mouth_lunge}), and at the strike the cricket is dead in its jaws;
+     * back in the sit it twists to the burrow's way and drags it down rear first ({@code shaft_back_down}), eats it in its
+     * chamber lying as it rests (out of sight), the cricket gone after {@link KingBaboonSpiderEntity#EAT_TICKS}, and comes
+     * up again, pushing its bolus out first. All the way its box stays in its burrow.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true)
+    public static void aSittingSpiderStrikesPreyAtItsMouthAndDragsItDown(GameTestHelper helper) {
+        TestClock.still(helper, 18.5);
+        SpiderBurrow.Site[] site = {null};
+        KingBaboonSpiderEntity s = spiderAtHome(helper, site, false);
+        ArmoredGroundCricketEntity[] c = {null};
+        int[] tick = {0}, satAt = {-1}, lungeAt = {-1}, heldAt = {-1}, downAt = {-1}, eatAt = {-1}, eatenAt = {-1}, upAgainAt = {-1};
+        byte[] last = {SpiderDen.REST};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            SpiderDen den = s.den();
+            helper.assertTrue(den.inside() && boxInBurrow(s, site[0]), "it should stay in its burrow, " + s.about());
+            boolean entered = den.clip() != last[0];
+            last[0] = den.clip();
+            if (satAt[0] < 0 && den.clip() == SpiderDen.SIT) {
+                satAt[0] = tick[0];
+            }
+            if (satAt[0] > 0 && tick[0] == satAt[0] + 20) {
+                c[0] = stillCricket(helper, MX, MZ - 0.6);     // on the silk beside the mouth, a quarter round from its way
+            }
+            if (c[0] == null) {
+                return;
+            }
+            if (lungeAt[0] < 0 && den.clip() == SpiderDen.LUNGE) {
+                lungeAt[0] = tick[0];
+                helper.assertTrue(faces(den, c[0], 20.0F), "it should strike facing the cricket, facing " + den.worldYaw()
+                        + ", the cricket at " + yawTo(den, c[0]) + ", " + s.about());
+            }
+            if (lungeAt[0] > 0 && heldAt[0] < 0 && s.carrying()) {
+                heldAt[0] = tick[0];
+                helper.assertTrue(!c[0].isAlive() && c[0].held() && s.carried() == c[0], "the cricket should be dead in its jaws, " + c[0].about());
+                helper.assertTrue(den.clip() == SpiderDen.LUNGE && heldAt[0] - lungeAt[0] <= 12, "seized at the strike, "
+                        + (heldAt[0] - lungeAt[0]) + " ticks into its lunge, " + s.about());
+            }
+            if (heldAt[0] > 0 && downAt[0] < 0 && den.clip() == SpiderDen.BACK_DOWN) {
+                downAt[0] = tick[0];
+                helper.assertTrue(s.carrying(), "it should drag the cricket down with it, " + s.about());
+                helper.assertTrue(Math.abs(den.heading()) < 1.0F, "down only the burrow's way, its heading " + den.heading());
+            }
+            if (downAt[0] > 0 && eatAt[0] < 0 && den.clip() == SpiderDen.EAT) {
+                eatAt[0] = tick[0];
+                helper.assertTrue("chamber_rest".equals(den.clipName()), "dragged down rear first, it should eat lying as it rests, " + s.about());
+            }
+            if (eatAt[0] > 0 && eatenAt[0] < 0 && c[0].isRemoved()) {
+                eatenAt[0] = tick[0];
+                helper.assertTrue(!s.carrying() && den.bolus() > 0.0F, "eaten, it should hold its bolus, " + s.about());
+            }
+            if (eatenAt[0] > 0 && upAgainAt[0] < 0 && entered && den.clip() == SpiderDen.SIT) {
+                upAgainAt[0] = tick[0];
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(lungeAt[0] > 0 && lungeAt[0] - satAt[0] - 20 <= 60, "it should strike at the cricket by its mouth, " + s.about());
+            helper.assertTrue(heldAt[0] > 0, "and seize it, " + s.about() + "; " + c[0].about());
+            helper.assertTrue(downAt[0] > 0 && eatAt[0] > 0, "and drag it down to its chamber to eat, " + s.about());
+            helper.assertTrue(eatenAt[0] > 0 && eatenAt[0] - eatAt[0] >= KingBaboonSpiderEntity.EAT_TICKS - 1, "eaten after its meal's time, " + s.about());
+            helper.assertTrue(upAgainAt[0] > 0, "then up to sit again, " + s.about());
+            SavannaMod.LOGGER.info("[spider mouth] sat at {}, the cricket put at {}, struck at {}, seized at {}, down at {}, eating at {}, eaten at {}, sitting again at {}",
+                    satAt[0], satAt[0] + 20, lungeAt[0], heldAt[0], downAt[0], eatAt[0], eatenAt[0], upAgainAt[0]);
+        });
+    }
+
+    /**
+     * By day a cricket walking across the silk wakes the spider at once (its footsteps through the threads): a real cricket
+     * with its own mind, put 3 blocks west of the hole at noon, walks to the only grass tuft near, 3 blocks east, its way
+     * over the silk by the hole. The spider comes up its shaft at twice its pace to sit in the mouth; the cricket then taken
+     * away (what a real cricket does next varies: struck by the mouth, or fidgeting in its tuft; the night test has the
+     * catch), it sits its 30 s watch out with nothing stirring and goes back down to its chamber.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void anInsectWalkingOnTheSilkWakesTheSpiderByDay(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        SpiderBurrow.Site[] site = {null};
+        KingBaboonSpiderEntity s = spiderAtHome(helper, site, false);
+        helper.getLevel().setBlock(helper.absolutePos(new BlockPos(18, FEET, 15)), Blocks.SHORT_GRASS.defaultBlockState(), 2);
+        ArmoredGroundCricketEntity[] c = {null};
+        int[] tick = {0}, nearAt = {-1}, upAt = {-1}, satAt = {-1}, seizedAt = {-1}, restAt = {-1};
+        double[] closest = {99.0};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            SpiderDen den = s.den();
+            if (tick[0] < 40) {
+                helper.assertTrue(den.clip() == SpiderDen.REST, "by day it should lie in its chamber, " + s.about());
+            }
+            if (tick[0] == 40) {
+                c[0] = SmallCreatureTests.creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), MX - 3.0, FEET, MZ);
+                c[0].led = true;                         // held its first ticks: it must stand on the ground before it looks for its cover
+            }                                            // (on its first tick it found no route and stayed put for good: a bug of its own)
+            if (tick[0] == 46) {
+                c[0].led = false;
+            }
+            if (c[0] == null) {
+                return;
+            }
+            Vec3 hole = den.anchor();
+            double d = Math.hypot(c[0].getX() - hole.x, c[0].getZ() - hole.z);
+            closest[0] = Math.min(closest[0], d);
+            if (nearAt[0] < 0 && d <= SpiderDen.WAKE_REACH && c[0].walking()) {
+                nearAt[0] = tick[0];
+            }
+            if (upAt[0] < 0 && den.clip() == SpiderDen.UP) {
+                upAt[0] = tick[0];
+                helper.assertTrue(den.rate() == SpiderDen.WAKE_RATE, "woken, it should come up at twice its pace, " + den.rate());
+            }
+            if (upAt[0] > 0 && satAt[0] < 0 && den.clip() == SpiderDen.SIT) {
+                satAt[0] = tick[0];
+                if (!c[0].held()) {
+                    c[0].discard();                      // gone on: what the cricket does next is its own (struck by the mouth, or
+                }                                        // fidgeting in its tuft); the night test has the catch
+            }
+            if (seizedAt[0] < 0 && s.carrying()) {
+                seizedAt[0] = tick[0];
+            }
+            if (satAt[0] > 0 && restAt[0] < 0 && den.clip() == SpiderDen.REST) {
+                restAt[0] = tick[0];
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(c[0] != null && nearAt[0] > 0, "the cricket should walk over the silk by the hole, closest " + closest[0]
+                    + ", " + (c[0] == null ? "not put yet" : c[0].about()));
+            helper.assertTrue(upAt[0] > 0 && upAt[0] - nearAt[0] <= SpiderDen.DAY_WATCH + 1,
+                    "its footsteps should wake the spider at once, on the silk at " + nearAt[0] + ", " + s.about());
+            helper.assertTrue(satAt[0] > 0, "up, it should sit in its mouth, " + s.about());
+            helper.assertTrue(seizedAt[0] > 0 || restAt[0] > 0, "then, nothing stirring, it should go back down to its chamber, " + s.about());
+            helper.assertTrue(seizedAt[0] > 0 || restAt[0] - satAt[0] >= SpiderDen.QUIET_FOR - 2 * SpiderDen.DAY_WATCH,
+                    "only once nothing has stirred for 30 s, back down " + (restAt[0] - satAt[0]) + " ticks after sitting");
+            SavannaMod.LOGGER.info("[spider mouth] by day: the cricket on the silk at {} (closest {}), woken at {}, sitting at {}, seized at {}, back resting at {}",
+                    nearAt[0], String.format("%.2f", closest[0]), upAt[0], satAt[0], seizedAt[0], restAt[0]);
+        });
+    }
+
+    /**
+     * A shield bug standing by the mouth is struck as any prey; its stink: the spider lets go at once, the bug alive and
+     * running, nothing in its jaws, and it strikes at no shield bug the rest of the night (the bug put back by the mouth).
+     */
+    @GameTest(template = "arena", timeoutTicks = 700, skyAccess = true)
+    public static void aShieldBugStruckAtTheMouthIsLetGoAndLeftAlone(GameTestHelper helper) {
+        TestClock.still(helper, 18.5);
+        SpiderBurrow.Site[] site = {null};
+        KingBaboonSpiderEntity s = spiderAtHome(helper, site, false);
+        PicassoShieldBugEntity[] b = {null};
+        int[] tick = {0}, satAt = {-1}, lungeAt = {-1}, backAt = {-1}, lunges = {0};
+        byte[] last = {SpiderDen.REST};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            SpiderDen den = s.den();
+            boolean lunge = den.clip() == SpiderDen.LUNGE && last[0] != SpiderDen.LUNGE;
+            last[0] = den.clip();
+            if (satAt[0] < 0 && den.clip() == SpiderDen.SIT) {
+                satAt[0] = tick[0];
+            }
+            if (satAt[0] > 0 && tick[0] == satAt[0] + 20) {
+                b[0] = SmallCreatureTests.creature(helper, SavannaEntities.PICASSO_SHIELD_BUG.get(), MX - 0.6, FEET, MZ);
+                b[0].setNoAi(true);
+            }
+            if (lunge) {
+                lunges[0]++;
+                if (lungeAt[0] < 0) {
+                    lungeAt[0] = tick[0];
+                }
+            }
+            if (lungeAt[0] > 0 && backAt[0] < 0 && tick[0] == lungeAt[0] + 30) {
+                helper.assertTrue(b[0].isAlive() && !b[0].held() && !s.carrying(), "the stinking bug should be let go, " + b[0].about());
+                helper.assertTrue(b[0].fleeing(), "and run, " + b[0].about());
+                Vec3 at = helper.absoluteVec(new Vec3(MX - 0.6, FEET, MZ));
+                b[0].setPos(at.x, at.y, at.z);             // put back by the mouth
+                backAt[0] = tick[0];
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(lungeAt[0] > 0, "it should strike at the shield bug by its mouth, " + s.about());
+            helper.assertTrue(backAt[0] > 0 && tick[0] > backAt[0] + 200, "waiting with the bug put back, " + s.about());
+            helper.assertTrue(lunges[0] == 1, "it should strike at no shield bug again tonight, " + lunges[0] + " strikes");
         });
     }
 }

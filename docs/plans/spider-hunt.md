@@ -523,6 +523,13 @@ the page.)
    at size 0.75 (BUGS 584). Left: the dive's first two ticks drawn 5 to 8 px low at the front, legs II into the lip
    (BUGS 585, small); the clips jump at the time packet in frozen films (BUGS 432, the same as every animal's); a buffalo
    shows the dive about 0.3 s after it comes (the client's 2 ticks and the 4-tick blend).
+   **The user's call on prey at the mouth (2026-12-05, BUGS 589, `claude/spider-strike-prey`):** "strike and drag down",
+   in place of the burst: sitting, fed or not, prey within its fangs' reach of the mouth (0.75 blocks at size 1) gets
+   the twist and `mouth_lunge`, is seized dead in its jaws at the strike mark, dragged down rear first
+   (`shaft_back_down`) and eaten in the chamber lying as it rests (out of sight); an insect walking on its silk wakes
+   it by day, and it stays up for prey stirring within 3 blocks for 30 s; a shield bug struck there stinks, is let go
+   and its kind left alone tonight. Out of its burrow, or with none, it now hunts at any hour, fed or not. Neon's burst
+   trio stays unused (an insect further out on the silk gets the tap, and is struck once it comes near).
 6. **The check** (part F), and the steps below trimmed into a hard rule.
 
 **How each clip is made, for its best look** (the animation steps first tried on this spider, with what helped):

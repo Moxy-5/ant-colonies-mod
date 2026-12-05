@@ -62,7 +62,8 @@ import software.bernie.geckolib.animation.RawAnimation;
  * in cover by day.
  * <p>
  * <b>Its hunt</b> (the hunt plan's part C, 2026-12-04; {@link SpiderHunt}): out hungry at night it stands at each plant
- * patch feeling for prey ({@code sense}); an armored ground cricket within 6 blocks and it pivots round to it, walks in,
+ * patch feeling for prey ({@code sense}); out of its burrow at any hour, fed or not (with no burrow too: a pet's; the
+ * user, 2026-12-05), an armored ground cricket within 6 blocks and it pivots round to it, walks in,
  * creeps the last of the way frozen whenever the cricket moves, and takes it chewing or resting still (the duet
  * {@code spider_take_cricket}, in its table {@link #DUETS}). It carries it home in its jaws ({@code carry_walk},
  * {@code carry_hold}; drawn there by its renderer) and down its burrow, eats it in its chamber out of sight and stays down
@@ -70,7 +71,9 @@ import software.bernie.geckolib.animation.RawAnimation;
  * <p>
  * A sun beetle asleep under its plant it takes as a cricket ({@code spider_take_beetle}); a Picasso shield bug it takes and
  * spits out at its stink ({@code spider_spit_bug}), wipes its fangs ({@code wipe_fangs}) and strikes at no shield bug
- * till the next dusk. Not yet: digging a burrow ({@code dig_bulldoze}), the burst from the mouth onto prey on its silk.
+ * till the next dusk. At its burrow it strikes prey that comes within its fangs' reach of the mouth and drags it down to
+ * eat ({@link SpiderDen}, 2026-12-05). Not yet: digging a burrow ({@code dig_bulldoze}), the burst from the mouth onto prey
+ * further out on its silk.
  */
 public class KingBaboonSpiderEntity extends SmallCreature {
     /** What it is doing (its clip by number, {@link #CLIPS}). */
@@ -291,15 +294,14 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         p.followHolder(this);
     }
 
-    /** Whether it may hunt now: its own mind free, out of its burrow, hungry and out at its hour, nothing near, empty-jawed. */
+    /**
+     * Whether it may hunt now: its own mind free, out of its burrow, nothing near, empty-jawed. At any hour, fed or not
+     * (2026-12-05, the user: "anytime the spider sees prey"; it was hungry at night only, so a cricket put by one by day,
+     * or after its meal, was left alone): hunger and the hour only send it out of its burrow to search
+     * ({@link SpiderDen#goesOut}).
+     */
     boolean mayHunt() {
-        if (!free() || inDen() || threat != null || fleeing() || displaying() || carrying() || wiping()) {
-            return false;
-        }
-        if (den.site() != null) {
-            return den.upTime() && den.fedNight != den.night() && level().getGameTime() < den.searchUntil;
-        }
-        return night() && den.fedNight != den.night();
+        return free() && !inDen() && threat == null && !fleeing() && !displaying() && !carrying() && !wiping();
     }
 
     /** Why it hunts or not now, for its about line (server). */
@@ -307,16 +309,10 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         if (level().isClientSide) {
             return "?";
         }
-        if (!free() || inDen() || threat != null || fleeing() || displaying() || carrying() || wiping()) {
+        if (!mayHunt()) {
             return "busy";
         }
-        if (den.site() != null && !(den.upTime() && den.fedNight != den.night() && level().getGameTime() < den.searchUntil)) {
-            return den.fedNight == den.night() ? "fed" : !den.upTime() ? "not its time" : "searched enough";
-        }
-        if (den.site() == null && !mayHunt()) {
-            return den.fedNight == den.night() ? "fed" : "day";
-        }
-        StringBuilder why = new StringBuilder("hungry");
+        StringBuilder why = new StringBuilder("free");
         for (PreyInsect p : level().getEntitiesOfClass(PreyInsect.class, getBoundingBox().inflate(SpiderHunt.FEEL, 2.0, SpiderHunt.FEEL))) {
             if (!SpiderHunt.huntable(this, p)) {
                 why.append("; ").append(p.getId()).append(SpiderHunt.duetFor(this, p) == null ? " no catch fits" : " not huntable");
@@ -412,7 +408,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
     protected void duetTick(Duets.Step step, @Nullable Duets.Beat beat) {
         if (step == Duets.Step.ON) {
             Duets.Duet d = duet().duet();
-            catchKills = d == null || d.beats().stream().anyMatch(b -> b.name().equals("dead"));
+            catchKills = SpiderHunt.kills(d);
             return;
         }
         if (step == Duets.Step.DONE && level().getEntity(duetPartner) instanceof SmallCreature prey) {

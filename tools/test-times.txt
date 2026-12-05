@@ -231,6 +231,7 @@ aninsectoutinapondpaddlestothebankandwalkson 0.05
 aninsectparalysedonawallletsgoandfalls 0.21
 aninsectsavedwhileitclimbsawallholdsitafterthereload 0.26
 aninsectsavedwhileitclimbsawallholdsitafterthereloadasatermiteworker 0.88
+aninsectwalkingonthesilkwakesthespiderbyday 0.03
 anolddeadhumpofnewlandgoesinquickly 0.06
 anoldhumpofnewlandisgrassywithtreesandaburrow 0.04
 anotterafloatinapooldoesnotdrown 0.24
@@ -327,6 +328,8 @@ asharkshakesacatfishapartandleavesremains 0.02
 asharkspyhopsataplayeronthebank 0.00
 asharkwarnsoffacrocodile 0.01
 ashieldbugisspatoutandleftalonetonight 0.13
+ashieldbugstruckatthemouthisletgoandleftalone 0.11
+asittingspiderstrikespreyatitsmouthanddragsitdown 0.14
 asittingspiderturnsandtapstowardaninsectonthemove 0.05
 askingagainafternowaycostsnosearch 0.11
 asmackoutofagalloplandsonawalkingcow 0.11

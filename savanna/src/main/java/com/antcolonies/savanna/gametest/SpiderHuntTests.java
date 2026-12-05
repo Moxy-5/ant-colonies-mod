@@ -203,8 +203,9 @@ public class SpiderHuntTests {
 
     /**
      * The catch played out with a spider that has no burrow: the cricket dead in its jaws, carried to its home, eaten
-     * there standing (after {@link KingBaboonSpiderEntity#EAT_TICKS}), gone, its bolus left at its jaws; the spider fed,
-     * it hunts no more tonight.
+     * there standing (after {@link KingBaboonSpiderEntity#EAT_TICKS}), gone, its bolus left at its jaws; another cricket
+     * is left alone while it carries and eats. Fed, it still goes for prey (the user, 2026-12-05: "anytime the spider sees
+     * prey", a pet spider given a bug): a cricket put 2 blocks from it is stalked.
      */
     @GameTest(template = "arena", timeoutTicks = 2000, skyAccess = true)
     public static void aSpiderWithNoBurrowEatsItsCatchAtHome(GameTestHelper helper) {
@@ -213,7 +214,8 @@ public class SpiderHuntTests {
         KingBaboonSpiderEntity s = catchBegun(helper, cr)[0];
         ArmoredGroundCricketEntity c = cr[0];
         ArmoredGroundCricketEntity other = SmallCreatureTests.creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), 4.5, FEET, 14.5);
-        int[] tick = {0}, carriedAt = {-1}, eatenAt = {-1};
+        ArmoredGroundCricketEntity[] next = {null};
+        int[] tick = {0}, carriedAt = {-1}, eatenAt = {-1}, stalkedAt = {-1};
         helper.onEachTick(() -> {
             tick[0]++;
             if (tick[0] == 5) {
@@ -230,16 +232,22 @@ public class SpiderHuntTests {
                         r -> r.kind() == RemainsEntity.Kind.BOLUS);
                 helper.assertTrue(balls.size() == 1 && balls.get(0).distanceTo(s) < 0.4, "its bolus should be left at its jaws, " + balls);
             }
-            if (eatenAt[0] > 0) {
-                helper.assertTrue(!s.creeping() && !other.duet().on(), "fed, it should hunt no more tonight, " + s.about());
+            if (carriedAt[0] > 0 && eatenAt[0] < 0) {
+                helper.assertTrue(!other.duet().on(), "carrying and eating, it should leave the other cricket alone, " + s.about());
+            }
+            if (eatenAt[0] > 0 && tick[0] == eatenAt[0] + 20) {
+                next[0] = SmallCreatureTests.creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(),
+                        s.getX() - helper.absoluteVec(Vec3.ZERO).x + 2.0, FEET, s.getZ() - helper.absoluteVec(Vec3.ZERO).z);
+            }
+            if (next[0] != null && stalkedAt[0] < 0 && (s.creeping() || s.duet().on())) {
+                stalkedAt[0] = tick[0];
             }
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(carriedAt[0] > 0, "it should carry its catch, " + s.about());
             helper.assertTrue(eatenAt[0] > 0 && eatenAt[0] - carriedAt[0] >= KingBaboonSpiderEntity.EAT_TICKS,
                     "it should eat it standing at its home, " + s.about());
-            helper.assertTrue(tick[0] > eatenAt[0] + 200, "and stay fed, " + s.about());
-            helper.assertTrue(other.isAlive(), "the other cricket should be left alone, " + other.about());
+            helper.assertTrue(stalkedAt[0] > 0, "fed, it should still go for a cricket put by it, " + s.about());
         });
     }
 
