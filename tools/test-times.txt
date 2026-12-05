@@ -502,6 +502,7 @@ neighbouringtermiteswallofftheirgalleries 0.10
 nestsitsoneblockhigherwhenthestoneistooclose 2.07
 newlanddigsthefamilysburrow 0.01
 newlandhippograssgrowsoutfromthebankandneveronsand 0.00
+newlandlaysaspiderinitsburrow 0.20
 newlandlaysawarthogfamilyoraloneboar 0.00
 newlandlayscrocodilenestsonthesandbank 0.00
 newlandpairsaresavedknowingtheirmate 0.00
@@ -583,6 +584,7 @@ soldiersfindnowayintotermitetunnels 0.15
 soldiersstandguardandanursefeedsahungrysoldier 0.52
 soldierswalkbeatsatafeedingplacebyday 0.05
 soldierswithinearshotcometoaraidsbreaktaketheirownplacesandbite 0.05
+spiderburrowsitescomeabout64blocksapart 1.22
 stickslieroundagrownacaciaandaretermitefood 0.00
 stresseaglehares 5.86
 stressfortyinsects 0.05

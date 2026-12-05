@@ -171,10 +171,19 @@ public class KingBaboonSpiderEntity extends SmallCreature {
      * A grown spider put in a burrow's chamber, lying there till its evening (the burrow command's, and the tests').
      */
     public static KingBaboonSpiderEntity inBurrow(ServerLevel level, SpiderBurrow.Site site) {
-        KingBaboonSpiderEntity s = com.antcolonies.savanna.registry.SavannaEntities.KING_BABOON_SPIDER.get().create(level);
+        return inBurrow(level, site, MobSpawnType.COMMAND);
+    }
+
+    /**
+     * {@link #inBurrow(ServerLevel, SpiderBurrow.Site)} in any level a spider can be added to: also new land's, while the
+     * world is made ({@code worldgen/SpiderBurrowFeature}). Grown (0.75 to 1.1 of its size, male or female by its life
+     * file): a spiderling's legs would not reach the mouth's footholds.
+     */
+    public static KingBaboonSpiderEntity inBurrow(net.minecraft.world.level.ServerLevelAccessor level, SpiderBurrow.Site site, MobSpawnType why) {
+        KingBaboonSpiderEntity s = com.antcolonies.savanna.registry.SavannaEntities.KING_BABOON_SPIDER.get().create(level.getLevel());
         BlockPos room = site.room();
         s.moveTo(room.getX() + 0.5, room.getY(), room.getZ() + 0.5, site.chamber().getOpposite().toYRot(), 0.0F);
-        s.finalizeSpawn(level, level.getCurrentDifficultyAt(room), MobSpawnType.COMMAND, null);
+        s.finalizeSpawn(level, level.getCurrentDifficultyAt(room), why, null);
         s.life().setUp(false, level.getRandom());
         s.life().apply();
         s.setHealth(s.getMaxHealth());

@@ -1338,6 +1338,52 @@ public class SavannaWorldTests {
         helper.succeed();
     }
 
+    /**
+     * Spider burrow sites ({@link com.antcolonies.savanna.worldgen.SpiderBurrowFeature#site}, 2026-12-05,
+     * {@code docs/plans/spiders-in-the-world.md} step 2) on open savanna in big savannas, by the noise on
+     * {@link #GROUND_SEEDS}: one site for every so much open savanna, read as the side of the square each has to itself
+     * (about 64 to 90 wanted: sites keep 64 apart), none on the floodplain or a warthog site's chunk; and the share of sites
+     * with a termite mound place within the keep-off (16 blocks) of their middle logged (a burrow tries other spots).
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, batch = "savanna_maps")
+    public static void spiderBurrowSitesComeAbout64BlocksApart(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        long land = 0, sites = 0, near = 0;
+        int half = 768;
+        long started = System.nanoTime();
+        for (long seed : GROUND_SEEDS) {
+            Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            for (int cx = -half / 16; cx < half / 16; cx++) {
+                for (int cz = -half / 16; cz < half / 16; cz++) {
+                    int x = cx * 16 + 8, z = cz * 16 + 8;
+                    if (!com.antcolonies.savanna.worldgen.MudSites.dryLandAt(source, sampler, x, z)
+                            || !com.antcolonies.savanna.worldgen.BigSavanna.livesAt(source, sampler, x, z)) {
+                        helper.assertFalse(com.antcolonies.savanna.worldgen.SpiderBurrowFeature.site(source, sampler, seed, cx, cz),
+                                "a spider site off open savanna at chunk " + cx + " " + cz);
+                        continue;
+                    }
+                    land++;
+                    if (!com.antcolonies.savanna.worldgen.SpiderBurrowFeature.site(source, sampler, seed, cx, cz)) {
+                        continue;
+                    }
+                    sites++;
+                    helper.assertFalse(com.antcolonies.savanna.worldgen.WarthogFamilyFeature.site(source, sampler, seed, cx, cz),
+                            "a spider site on a warthog site's chunk at " + cx + " " + cz);
+                    near += MoundPlaces.near(seed, x, z, com.antcolonies.savanna.worldgen.SpiderBurrowFeature.FROM_MOUNDS,
+                            MoundPlaces.Numbers.DEFAULT).isEmpty() ? 0 : 1;
+                }
+            }
+        }
+        double side = sites == 0 ? Double.MAX_VALUE : Math.sqrt(land * 256.0 / sites);
+        SavannaMod.LOGGER.info("[spider sites] {} chunks of open savanna, {} spider burrow sites: one site to a square {} blocks on a side; {} ({}) with a mound place within {} of their middle ({} s)",
+                land, sites, String.format("%.0f", side), near, String.format("%.0f%%", 100.0 * near / Math.max(1, sites)),
+                com.antcolonies.savanna.worldgen.SpiderBurrowFeature.FROM_MOUNDS, String.format("%.1f", (System.nanoTime() - started) / 1e9));
+        helper.assertTrue(land > 1000, "the seeds should hold open savanna to measure, " + land + " chunks");
+        helper.assertTrue(side >= 56 && side <= 110, String.format("a spider site to a square %.0f blocks on a side (64 to 90 wanted)", side));
+        helper.succeed();
+    }
+
     /** A kind of river site's test of a chunk, and the stretches of river its sites are counted along. */
     private interface SiteTest {
         boolean site(MultiNoiseBiomeSource source, Climate.Sampler sampler, long seed, int cx, int cz);

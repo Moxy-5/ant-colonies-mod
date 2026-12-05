@@ -57,6 +57,10 @@ public class SavannaFeatures {
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.WarthogFamilyFeature> WARTHOG_FAMILIES =
             FEATURES.register("warthog_families", () -> new com.antcolonies.savanna.worldgen.WarthogFamilyFeature(NoneFeatureConfiguration.CODEC));
 
+    /** New land's king baboon spiders, a burrow with its spider on each spider site (2026-12-05; .../biome_modifier/spider_burrows.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.SpiderBurrowFeature> SPIDER_BURROWS =
+            FEATURES.register("spider_burrows", () -> new com.antcolonies.savanna.worldgen.SpiderBurrowFeature(NoneFeatureConfiguration.CODEC));
+
     /** Oxbow lakes on the floodplain, 16 to 32 across (data/antcolonies/neoforge/biome_modifier/floodplain_pools.json; 2026-11-22). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.OxbowFeature> OXBOW =
             FEATURES.register("oxbow", () -> new com.antcolonies.savanna.worldgen.OxbowFeature(NoneFeatureConfiguration.CODEC));

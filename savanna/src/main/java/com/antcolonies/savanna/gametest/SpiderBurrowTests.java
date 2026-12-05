@@ -113,6 +113,97 @@ public class SpiderBurrowTests {
     }
 
     /**
+     * New land's spiders ({@code worldgen/SpiderBurrowFeature}, {@code docs/plans/spiders-in-the-world.md} step 2), laid in
+     * six 16-block squares the way the world lays a site: on the three flat grass squares a whole burrow (mouth, shaft,
+     * chamber, guard, all 8 silk threads round the mouth on flat ground) with one grown spider (0.75 or more of its size)
+     * resting in its chamber, kept for good; none on a square stepped every other block (no flat ground for the ring), one
+     * under water, or one of coarse dirt (the mouth is the grass layer's block). Then at 22:00 every laid spider comes up
+     * and sits in its mouth. A square with every spot within a termite mound place's keep-off is let off (the test world's
+     * own mounds).
+     */
+    @GameTest(template = "arena", timeoutTicks = 800, skyAccess = true)
+    public static void newLandLaysASpiderInItsBurrow(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 12.0);
+        ServerLevel level = helper.getLevel();
+        WarthogBurrowTests.deepField(helper, 0, 0, 59, 55, 6);
+        WarthogBurrowTests.tufts(helper, 0, 0, 59, 55);
+        int[][] corners = {{2, 2}, {22, 2}, {42, 2}, {2, 36}, {22, 36}, {42, 36}};
+        // the stepped square: every other column a block higher
+        for (int x = 2; x <= 17; x += 2) {
+            for (int z = 36; z <= 51; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, GRASS, z)), Blocks.DIRT.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(x, FEET, z)), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            }
+        }
+        // the drowned square and the coarse dirt one
+        for (int x = 0; x <= 15; x++) {
+            for (int z = 36; z <= 51; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(22 + x, FEET, z)), Blocks.WATER.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(42 + x, GRASS, z)), Blocks.COARSE_DIRT.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(42 + x, FEET, z)), Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        java.util.List<KingBaboonSpiderEntity> laid = new java.util.ArrayList<>();
+        for (int k = 0; k < corners.length; k++) {
+            BlockPos corner = helper.absolutePos(new BlockPos(corners[k][0], GRASS, corners[k][1]));
+            boolean allNearMounds = true;
+            for (int x = 2; x <= 13 && allNearMounds; x++) {
+                for (int z = 2; z <= 13 && allNearMounds; z++) {
+                    allNearMounds = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.nearMound(level, corner.getX() + x, corner.getZ() + z);
+                }
+            }
+            KingBaboonSpiderEntity s = com.antcolonies.savanna.worldgen.SpiderBurrowFeature.lay(level, RandomSource.create(31 + k),
+                    corner.getX(), corner.getZ());
+            if (k >= 3) {
+                helper.assertTrue(s == null, "square " + k + " (" + (k == 3 ? "stepped" : k == 4 ? "under water" : "coarse dirt")
+                        + ") should hold no burrow, has one at " + (s == null ? null : s.blockPosition()));
+                continue;
+            }
+            if (allNearMounds) {
+                SavannaMod.LOGGER.info("[spider burrows] square {} let off: every spot lies within a mound place's keep-off", k);
+                continue;
+            }
+            helper.assertTrue(s != null, "flat grass square " + k + " should hold a burrow and its spider");
+            SpiderBurrow.Site site = s.den().site();
+            helper.assertTrue(site != null && SpiderBurrow.whole(level, site), "square " + k + ": the spider's burrow should stand whole, " + s.about());
+            BlockPos m = site.mouth();
+            helper.assertTrue(m.getX() >= corner.getX() + 2 && m.getX() <= corner.getX() + 13 && m.getZ() >= corner.getZ() + 2
+                    && m.getZ() <= corner.getZ() + 13 && m.getY() == corner.getY(), "square " + k + ": the mouth " + m + " should be in the grass inside its square");
+            int silk = 0;
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    silk += level.getBlockState(site.guardAt().offset(dx, 0, dz)).getBlock() instanceof SpiderSilkBlock ? 1 : 0;
+                }
+            }
+            helper.assertTrue(silk == 8, "square " + k + ": all 8 silk threads should lie round the mouth, " + silk);
+            helper.assertTrue(!s.life().isYoung() && s.life().ownSize() >= 0.75F && s.den().inside() && s.den().clip() == SpiderDen.REST,
+                    "square " + k + ": a grown spider should rest in the chamber, " + s.about());
+            helper.assertFalse(s.removeWhenFarAway(500 * 500) || s.getType().getCategory() != net.minecraft.world.entity.MobCategory.MISC,
+                    "square " + k + ": a burrow's spider should be kept for good and never counted by the spawner");
+            laid.add(s);
+        }
+        helper.assertTrue(!laid.isEmpty(), "no flat square was laid (all three let off by mounds)");
+        int[] tick = {0};
+        java.util.Set<KingBaboonSpiderEntity> sat = new java.util.HashSet<>();
+        helper.onEachTick(() -> {
+            tick[0]++;
+            if (tick[0] == 20) {
+                clock.skipTo(22.0);
+            }
+            for (KingBaboonSpiderEntity s : laid) {
+                if (tick[0] > 20 && s.den().clip() == SpiderDen.SIT) {
+                    sat.add(s);                          // (hungry, it may climb out to search soon after)
+                }
+            }
+        });
+        helper.succeedWhen(() -> {
+            for (KingBaboonSpiderEntity s : laid) {
+                helper.assertTrue(s.isAlive() && sat.contains(s), "at 22:00 every laid spider should come up and sit in its mouth, " + s.about());
+            }
+        });
+    }
+
+    /**
      * Lit as the page (the warthogs' shadow air's way, 3 levels a block): at noon full sky light over the mouth, 12 in
      * the mouth, 9 in the shaft's foot, 6 in the chamber.
      */

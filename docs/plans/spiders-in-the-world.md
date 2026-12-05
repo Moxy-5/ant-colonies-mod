@@ -75,6 +75,20 @@ what Minecraft's spawner does well.
 - **Tests (`worldgen`, `land`):** a site lays a whole burrow with its spider in its den; none on a slope, in water or by a
   mound place; a spider laid at night comes up and sits.
 - **To check in a new world** (only new land gets burrows, as with the warthogs).
+- **As built (2026-12-05, `claude/spider-insects-spawn`):** `worldgen/SpiderBurrowFeature` (registered in
+  `SavannaFeatures`, its configured and placed feature `spider_burrows`, the biome modifier `spider_burrows.json` at
+  `top_layer_modification`, the warthogs' step); sites by `RiverSites` (64 apart) on open savanna (`MudSites.dryLandAt`)
+  in a big savanna, never a warthog site's chunk; up to 24 tries in the chunk 2 blocks in from its edge, each a grass
+  block with its 8 neighbours at one height and `SpiderBurrow.unfit` passing (the chamber's way the first of the four
+  that fits, from a random start); a spot within a mound place's keep-off is skipped without costing a try (my pick, so a
+  site half under a mound's keep-off still finds a spot); the spider by `KingBaboonSpiderEntity.inBurrow`, now for any
+  level a spider can be added to (`MobSpawnType.CHUNK_GENERATION`), grown, resting, kept for good (`MISC`, never
+  counted). Measured on the 3 ground seeds (`SavannaWorldTests.spiderBurrowSitesComeAbout64BlocksApart`, `worldgen`):
+  7,568 chunks of open savanna, 415 sites, **one site to a square 68 blocks on a side**; 13 % have a mound place within
+  16 of their middle. Laid in the arena (`SpiderBurrowTests.newLandLaysASpiderInItsBurrow`, `land`): whole burrows with
+  all 8 silk threads and a grown spider on flat grass, none on stepped ground, under water or on coarse dirt; at 22:00
+  each comes up and sits. **Not yet seen:** how often a site on real savanna ground finds no flat spot (the step 3 soak
+  reads the feature's `[world animals] spider burrow site` lines).
 
 ## Step 3: the check and a soak (the hunt plan's part F folded in)
 
