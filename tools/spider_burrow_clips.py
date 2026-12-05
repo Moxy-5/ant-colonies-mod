@@ -660,7 +660,7 @@ def body_pose(move, t):
     going."""
     sg = move.sigma(t)
     (qy, qz), pitch, bend, _ = body_on(move.track, sg)
-    pitch += move.pitch_add
+    pitch += move.pitch_add + (move.pitch_at(t) if hasattr(move, "pitch_at") else 0.0)
     bend += move.bend_add
     p = sa._empty_pose()
     p["root"]["position"] = [0.0, qy - move.q0[0], qz - move.q0[1]]
@@ -669,13 +669,15 @@ def body_pose(move, t):
     turned = mat_vec(m, rel)
     p["body"]["position"] = [0.0, rel[1] - turned[1], rel[2] - turned[2]]
     w = math.sin(2.0 * math.pi * 1.6 * t)
-    going = min(1.0, abs(move.sigma(t + 0.05) - move.sigma(t - 0.05)) / 1.5)
+    going = min(1.0, abs(move.sigma(t + 0.05) - move.sigma(t - 0.05)) / 1.5) if getattr(move, "sway", True) else 0.0
     p["body"]["rotation"] = [pitch, 1.2 * w * going, 1.4 * w * going]
     p["abdomen"]["rotation"] = [bend, -1.6 * w * going, -0.8 * w * going]
     yaw = move.yaw_at(t) if hasattr(move, "yaw_at") else 0.0
     if yaw:                                   # turned in the mouth: the whole spider about the hole's middle (SitTurn)
         p["root"]["position"] = about_hole(p["root"]["position"], yaw)
         p["root"]["rotation"] = [0.0, yaw, 0.0]
+    if getattr(move, "body_from", None):      # a move starting from another clip's pose (the dive from the display)
+        move.body_from(p, t)
     return p, w, going
 
 
@@ -2136,6 +2138,583 @@ def make_mouth_feel(cls):
 SIT_CLIPS = tuple(SIT_TURNS) + ("mouth_sit_30", "mouth_sit_60", "mouth_feel", "mouth_feel_30", "mouth_feel_60")
 
 
+# --- the strike and the dive (the clips plan's step 2, made 2026-12-04) -----------------------------------------------
+# The user's list: "mouth_lunge: half out over the rim, the front legs slam down and the fangs strike at about tick 4";
+# "mouth_bolt: it drops rear first, fangs to the mouth to the last"; "mouth_peek: it comes back up slowly, the front
+# legs over the rim first, a pause, then the head, then the sit". Real: a burrowing tarantula strikes from its mouth
+# with its back legs anchored in the burrow (the body thrown forward, the front legs and palps coming down over what it
+# strikes, the fangs stabbing down and back) and pulls straight back in; frightened, it drops down its tube in a blink
+# and comes up again later slowly, feeling ahead with its front legs. My picks: every time and distance below.
+class HoleMove(Move):
+    """The body on UP's track in the mouth: its waist's way from the sit along the track (keys: time, px; out over the
+    rim positive, down the shaft negative), its nose down (pitch keys, degrees) and its turn about the hole's middle
+    (yaw keys, GeckoLib's degrees)."""
+
+    def __init__(self, keys, yaws=((0.0, 0.0),), pitches=None):
+        super().__init__(UP, UP_TRACK, tuple((t, SIT_SIGMA + d) for t, d in keys))
+        self.q0 = SHAFT_UP.q0
+        self.yaws, self.pitches = yaws, pitches
+        self.sway = False                         # a strike or a dive: no walking sway (it ended off the sit by it)
+
+    def yaw_at(self, t):
+        return spline(t, self.yaws) if len(self.yaws) > 1 else self.yaws[0][1]
+
+    def pitch_at(self, t):
+        return spline(t, self.pitches) if self.pitches else 0.0
+
+
+def sit_class(yaw):
+    """A heading's sit (0, -30 or -60, the turned sits) and the quarter turn that takes it there."""
+    cls = -((-yaw) % 90.0)
+    return cls, yaw - cls
+
+
+def sit_holds_at(yaw):
+    """The sit's holds at any heading in 30-degree steps (its class's holds turned by its quarter)."""
+    cls, q = sit_class(yaw)
+    holds = {k: leg.holds[0] for k, leg in sit_moves()[f"sit_{int(-cls)}"].legs.items()}
+    return {k: turned_hold(h, q) for k, h in holds.items()} if q else holds
+
+
+def keyed(t, keys, k=1.0):
+    return k * spline(t, keys)
+
+
+# the lunge from the sit: out and back along the track, the nose down at the strike
+LUNGE_LEN = 0.5                                   # 10 ticks
+STRIKE_AT = 0.2                                   # the fangs strike (tick 4): the game bites what is in reach of it
+LUNGE_OUT = ((0.0, 0.0), (0.05, -1.0), (0.165, 10.4), (0.2, 10.0), (0.27, 9.4), (0.44, 0.3), (LUNGE_LEN, 0.0))
+LUNGE_NOSE = ((0.0, 0.0), (0.05, -5.0), (0.15, 4.0), (0.2, 12.0), (0.27, 10.0), (0.44, 0.5), (LUNGE_LEN, 0.0))
+LUNGE_STEPS = {"1": ((0.03, 0.16), (0.28, 0.43)), "2": ((0.045, 0.17), (0.32, 0.46))}   # out (a slam) and back
+LUNGE_PIN = {"1": (-1.5, -7.0), "2": (1.0, -3.5)}     # each strike hold off its rest place about the struck body (px
+                                                      # out across, ahead): legs I pinning ahead, II braced wide
+# the jaws and palps (degrees, added to the sit's): the jaws up and the fangs open as it comes, the stab down and back
+# at the strike, pulled out and folded going back; the palps up as it comes, down over what it strikes
+FANG_X = ((0.0, 0.0), (0.07, -12.0), (0.15, -72.0), (0.18, -64.0), (0.205, -20.0), (0.27, -16.0), (0.33, -32.0),
+          (0.44, -4.0), (LUNGE_LEN, 0.0))
+FANG_Z = ((0.0, 0.0), (0.15, -6.0), (0.205, 2.0), (0.33, -3.0), (LUNGE_LEN, 0.0))
+JAW_X = ((0.0, 0.0), (0.07, -6.0), (0.15, -26.0), (0.18, -26.0), (0.205, 8.0), (0.27, 6.0), (0.34, -8.0), (0.46, 0.0),
+         (LUNGE_LEN, 0.0))
+JAW_Y = ((0.0, 0.0), (0.15, -10.0), (0.205, -3.0), (0.34, -6.0), (0.46, 0.0), (LUNGE_LEN, 0.0))
+PALP_UP = ((0.0, 0.0), (0.05, 12.0), (0.15, 34.0), (0.2, 38.0), (0.27, 34.0), (0.44, 0.0), (LUNGE_LEN, 0.0))
+PALP_OUT = ((0.0, 0.0), (0.15, 8.0), (0.27, 10.0), (0.44, 0.0), (LUNGE_LEN, 0.0))
+PALP_CURL = ((0.0, 0.0), (0.15, 14.0), (0.205, 26.0), (0.27, 22.0), (0.44, 0.0), (LUNGE_LEN, 0.0))   # reaching straight
+                                                       # out over it (curled, their tips went into the earth nose down)
+TAIL_LAG = ((0.0, 0.0), (0.06, 3.0), (0.19, -5.0), (0.27, 2.0), (0.44, -1.0), (LUNGE_LEN, 0.0))
+
+
+def slam_point(a, b, u, lift):
+    """swing_point's way from hold a to hold b, but coming down at speed (its progress 1.5u^2 - 0.5u^3: off gently,
+    down hard), as a front leg slammed onto what it strikes."""
+    (A, nA), (B, nB) = a, b
+    P1 = [A[i] + nA[i] * lift for i in range(3)]
+    P2 = [B[i] + nB[i] * lift for i in range(3)]
+    e = 1.5 * u * u - 0.5 * u ** 3
+    w = ((1 - e) ** 3, 3 * (1 - e) ** 2 * e, 3 * (1 - e) * e * e, e ** 3)
+    p = [w[0] * A[i] + w[1] * P1[i] + w[2] * P2[i] + w[3] * B[i] for i in range(3)]
+    n = [nA[i] + (nB[i] - nA[i]) * e for i in range(3)]
+    ln = math.sqrt(sum(c * c for c in n)) or 1.0
+    return p, [c / ln for c in n], 10.0 * math.sin(math.pi * u)
+
+
+class SlamLeg(FreeLeg):
+    """A front leg of the lunge: its first swing a slam (slam_point), the rest as FreeLeg's."""
+
+    def target(self, t):
+        tl, td, lift = self.swings[0]
+        if tl <= t <= td:
+            return slam_point(self.holds[0], self.holds[1], (t - tl) / max(1e-6, td - tl), lift)
+        return super().target(t)
+
+
+def lunge_holds(mv, sit, t=STRIKE_AT):
+    """Where legs I and II come down at the strike: each leg's rest place about the struck body (LUNGE_PIN off it),
+    turned with the spider, or the nearest ground round it that a smaller or bigger spider stands on and its leg
+    reaches clear of the earth."""
+    yaw = mv.yaw_at(t)
+    (qy, qz), _, _, _ = body_on(mv.track, mv.sigma(t))
+    root = body_pose(mv, t)[0]["root"]["position"]
+    out = {}
+    for k in ("l1", "r1", "l2", "r2"):
+        f0 = RIG["legs"][k]["foot0"]
+        sgn = 1.0 if f0[0] > 0 else -1.0
+        across, ahead = LUNGE_PIN[k[1]]
+        pt = about_hole([f0[0] + sgn * across, H, qz - PEDICEL[2] + f0[2] + ahead], yaw)
+        n = [0.0, 1.0, 0.0]
+        out[k] = next(((c, n) for c in _ground_near(pt, 6.0) if all(_stands(c, root, ss) for ss in SIT_SIZES)
+                       and (lambda f: f[0] <= 0.1 and f[1] <= REACH_SLACK)(leg_fit(mv, k, t, c, n, 0.0))), None)
+        if out[k] is None:
+            raise ValueError(f"no strike hold for {k} at {yaw}")
+    return out
+
+
+def _lunge_move(yaw):
+    mv = HoleMove(LUNGE_OUT, ((0.0, yaw),), LUNGE_NOSE)
+    sit = sit_holds_at(yaw)
+    pins = lunge_holds(mv, sit)
+    legs = {}
+    for k in LEGS:
+        if k[1] in LUNGE_STEPS:
+            (a, b), (c, d) = LUNGE_STEPS[k[1]]
+            legs[k] = SlamLeg([sit[k], pins[k], sit[k]], [(a, b, 6.0), (c, d, 3.0)])
+        else:
+            legs[k] = BracedLeg(sit[k])     # the back legs anchored in the mouth through the strike
+    mv.legs = legs
+    return mv
+
+
+class BracedLeg(HeldLeg):
+    """A back leg braced on its hold through the strike, its foot eased a little off the wall as the body is thrown
+    forward (else its last joint pressed into the earth there)."""
+
+    def __init__(self, hold):
+        super().__init__((hold[0], hold[1], 0.0))
+
+    def target(self, t):
+        pt, n, a3 = self.tgt
+        off = LUNGE_EASE * pulse(t, 0.05, 0.06, 0.1, 0.08)
+        return [pt[i] + n[i] * off for i in range(3)], n, a3
+
+
+LUNGE_EASE = 0.5                     # px
+
+
+def _lunge_touch():
+    """The lunge's own touches on the sit's: the jaws and fangs, the palps, the abdomen trailing the body."""
+    base = _sit_touch(1.0, 0.0, 3.0)
+
+    def extra(p, t, palps):
+        lifts = base(p, t, palps)
+        for side, sg in (("l", 1.0), ("r", -1.0)):
+            yaw, lift, bend = palps[side]
+            palps[side] = [yaw + keyed(t, PALP_OUT), lift + keyed(t, PALP_UP), bend + keyed(t, PALP_CURL)]
+            jaw = p[f"chelicera_{'left' if sg > 0 else 'right'}"]["rotation"]
+            jaw[0] += keyed(t, JAW_X)
+            jaw[1] += keyed(t, JAW_Y, sg)
+            p[f"fang_{'left' if sg > 0 else 'right'}"]["rotation"] = [keyed(t, FANG_X), 0.0, keyed(t, FANG_Z, sg)]
+        p["abdomen"]["rotation"][0] += keyed(t, TAIL_LAG)
+        return lifts
+    return extra
+
+
+LUNGES = {"mouth_lunge": 0.0, "mouth_lunge_30": -30.0, "mouth_lunge_60": -60.0}
+_LUNGE_MOVES = {}
+
+
+def lunge_move(name):
+    if name not in _LUNGE_MOVES:
+        _LUNGE_MOVES[name] = _lunge_move(LUNGES[name])
+    return _LUNGE_MOVES[name]
+
+
+QUICK_KEYS = 80                      # keys a second for the strikes and dives (at 40 a leg's last joint dipped 3 px into
+                                     # the wall between two keys of the thrust)
+
+
+def make_mouth_lunge(name):
+    mv = lunge_move(name)
+    touch = _lunge_touch()
+    return build_clip(LUNGE_LEN, lambda t: pose_on(mv, t, touch), int(round(LUNGE_LEN * QUICK_KEYS)), loop="hold")
+
+
+# the lunge from the display (Neon's warning): the reared body drops forward over the rim onto what it strikes and
+# rears up again, legs III and IV on their rim holds, legs I and II slammed down from high
+TLUNGE_LEN = 0.55                                 # 11 ticks
+TLUNGE_DROP = ((0.0, 0.0), (0.04, -0.1), (0.16, 1.01), (0.2, 1.0), (0.28, 0.97), (0.46, 0.02), (TLUNGE_LEN, 0.0))
+TLUNGE_BODY = ((0.0, 0.0, -11.0), 8.0, -72.0)     # the body's place (px) and nose (degrees) at the strike, the abdomen
+                                                  # hanging on into the hole (scanned: the fangs 2.5 px over the silk
+                                                  # 17.5 px ahead of the hole's middle, legs III and IV 0.4 px off)
+TLUNGE_LEGS = ((0.0, 0.0), (0.03, 0.0), (0.16, 1.0), (0.3, 1.0), (0.47, 0.0), (TLUNGE_LEN, 0.0))
+TFANG_X = ((0.0, 0.0), (0.12, -18.0), (0.17, -18.0), (0.205, 36.0), (0.28, 40.0), (0.36, 16.0), (0.48, 0.0),
+           (TLUNGE_LEN, 0.0))
+TJAW_X = ((0.0, 0.0), (0.17, -4.0), (0.205, 30.0), (0.28, 28.0), (0.4, 4.0), (0.48, 0.0), (TLUNGE_LEN, 0.0))
+TPALP = ((0.0, 0.0), (0.16, 1.0), (0.3, 1.0), (0.47, 0.0), (TLUNGE_LEN, 0.0))   # from the display's to over it
+TPALP_AT = (10.0, 30.0, 0.0)                     # the palps at the strike (yaw, lift, bend)
+
+
+def pose_fit(p, key, target, normal):
+    """lunge_holds' leg_fit for a pose not on a move: how deep the leg goes in and how far its foot falls short."""
+    q = json.loads(json.dumps(p))
+    sa._solve_leg_ik_climb(q, key, target, normal_w=tuple(normal), a3_bias=0.0)
+    xf = MODEL.transforms(lab_pose(q))
+    worst = 0.0
+    for i, (bone, corners, _) in enumerate(MODEL.cubes):
+        if bone not in RIG["legs"][key]["names"]:
+            continue
+        allow = HAIR_DEPTH if PARTS[i] == "hair_leg" else 0.35
+        for pt in sample_points([lab.place(MODEL._steps(bone, xf), c) for c in corners]):
+            worst = max(worst, depth_in(UP.frame.to_world(pt)) - allow)
+    return max(0.0, worst), math.dist(foot_tip(q, key, xf), target)
+
+
+def _threat_lunge_body(t):
+    """The display's pose with its body dropped forward by the lunge's share at t (legs III and IV on their rim
+    holds, legs I and II still as the display holds them)."""
+    p = _threat_display_pose(0.0)
+    k = spline(t, TLUNGE_DROP)
+    (by, bz), pitch, bend = (TLUNGE_BODY[0][1:]), TLUNGE_BODY[1], TLUNGE_BODY[2]
+    b0, r0, a0 = p["body"]["position"], p["body"]["rotation"], p["abdomen"]["rotation"]
+    p["body"]["position"] = [0.0, b0[1] + (by - b0[1]) * k, b0[2] + (bz - b0[2]) * k]
+    p["body"]["rotation"] = [r0[0] + (pitch - r0[0]) * k, r0[1], r0[2]]
+    p["abdomen"]["rotation"] = [a0[0] + (bend - a0[0]) * k, a0[1], a0[2]]
+    for key in ("l3", "r3", "l4", "r4"):
+        sa._solve_leg_ik_climb(p, key, _threat_rim_target(key, 0.0), normal_w=(0.0, 1.0, 0.0))
+    return p
+
+
+_TPINS = []
+
+
+def threat_lunge_holds():
+    """Where legs I and II come down at the display's strike (as lunge_holds: each rest place about the struck body,
+    LUNGE_PIN off it, or the nearest ground round it every size stands on and the leg reaches)."""
+    if _TPINS:
+        return _TPINS[0]
+    p = _threat_lunge_body(STRIKE_AT)
+    waist = MODEL.world("body", tuple(PEDICEL), lab_pose(p))
+    root = p["root"]["position"]
+    out = {}
+    for k in ("l1", "r1", "l2", "r2"):
+        f0 = RIG["legs"][k]["foot0"]
+        sgn = 1.0 if f0[0] > 0 else -1.0
+        across, ahead = LUNGE_PIN[k[1]]
+        pt = [f0[0] + sgn * across, H, waist[2] - PEDICEL[2] + f0[2] + ahead]
+        n = [0.0, 1.0, 0.0]
+        out[k] = next(((c, n) for c in _ground_near(pt, 6.0) if all(_stands(c, root, ss) for ss in SIT_SIZES)
+                       and (lambda f: f[0] <= 0.1 and f[1] <= REACH_SLACK)(pose_fit(p, k, c, n))), None)
+        if out[k] is None:
+            raise ValueError(f"no strike hold for {k} from the display")
+    _TPINS.append(out)
+    return out
+
+
+def _threat_lunge_pose(t):
+    p = _threat_lunge_body(t)
+    wl = spline(t, TLUNGE_LEGS)
+    pins = threat_lunge_holds()
+    for k in ("l1", "r1", "l2", "r2"):
+        names = RIG["legs"][k]["names"]
+        before = {bn: p[bn]["rotation"][:] for bn in names}
+        up = 8.0 * (1.0 - wl) if t > STRIKE_AT else 0.0     # going back up: lifted off what it struck first
+        pt, n = pins[k]
+        sa._solve_leg_ik_climb(p, k, [pt[i] + n[i] * up for i in range(3)], normal_w=tuple(n), a3_bias=0.0)
+        for bn in names:                         # from the display's raised leg to the strike's planted one
+            p[bn]["rotation"] = [before[bn][i] + (p[bn]["rotation"][i] - before[bn][i]) * wl for i in range(3)]
+    for side, sg in (("left", 1.0), ("right", -1.0)):
+        p[f"fang_{side}"]["rotation"][0] += keyed(t, TFANG_X)
+        p[f"chelicera_{side}"]["rotation"][0] += keyed(t, TJAW_X)
+    k = spline(t, TPALP)
+    for side, sg in (("l", 1.0), ("r", -1.0)):
+        y0, l0, b0 = -15.0, 48.0, -24.0          # the display's (its hold's first frame)
+        y1, l1, b1 = TPALP_AT
+        if k > 1e-6:
+            clear_palp(p, UP, side, y0 + (y1 - y0) * k, l0 + (l1 - l0) * k, b0 + (b1 - b0) * k)
+    return p
+
+
+def make_mouth_threat_lunge():
+    return build_clip(TLUNGE_LEN, _threat_lunge_pose, int(round(TLUNGE_LEN * QUICK_KEYS)), loop="hold")
+
+
+# the dive (bolt): rear first down the shaft in a blink, from the sit or from the display, to hide a block down; the
+# mouth repeats every quarter turn but the shaft's lower block opens on its chamber side, so it hides facing the
+# burrow's way or the opposite way (its feet on the walls the lower block has there) and turns to the nearer of the
+# two as it drops, at most 90 degrees, while still in the mouth's block (all four walls alike there)
+BOLT_LEN = 0.35                                   # 7 ticks
+BOLT_DEEP = 70.0                                  # the waist's way down from the sit (px): its head a block below the
+                                                  # rim, its abdomen 6 px off the shaft's floor (my pick)
+BOLT_DOWN = ((0.0, 0.0), (0.035, 0.8), (0.08, -3.0), (0.17, -32.0), (0.25, -63.0), (0.3, -70.8), (BOLT_LEN, -BOLT_DEEP))
+BOLT_TWIST = (0.04, 0.15)                         # the turn, done before its abdomen reaches the lower block
+BOLT_STEPS = {"4": (0.03, 0.31), "3": (0.04, 0.32), "2": (0.05, 0.33), "1": (0.06, 0.34)}   # the feet let go back to
+                                                  # front and come down on the walls with it, the front legs last
+BOLT_IN = 3.0                                     # how far a sliding foot comes off the wall (px)
+
+
+def hide_yaw(yaw):
+    """Where a dive from a heading ends: the burrow's way (0) or the opposite (-180), the nearer."""
+    return 0.0 if -yaw <= 90.0 else -180.0
+
+
+_HIDE = []
+
+
+def hide_plan():
+    """The hiding place's holds (each leg's LegPlan at the waist BOLT_DEEP down the track, facing the burrow's way)."""
+    if not _HIDE:
+        mv = HoleMove(((0.0, -BOLT_DEEP), (1.0, -BOLT_DEEP)))
+        _HIDE.append(plan_legs(mv, 0.0, 1.0))
+    return _HIDE[0]
+
+
+def hide_holds(yaw=0.0):
+    out = {}
+    for k, plan in hide_plan().items():
+        pt, n, _ = stance_target(UP, *plan.holds[0])
+        out[k] = turned_hold((pt, n), yaw) if yaw else (pt, n)
+    return out
+
+
+class DropLeg:
+    """A foot dropped down the shaft with the body: from its hold (on the silk, the ground or a wall) in over the
+    opening first, then riding down with the waist (its end hold carried at the body's height still to go) onto its
+    end hold, off the walls by BOLT_IN through the way."""
+
+    def __init__(self, move, a, b, tl, td, lift=6.0):
+        self.move, self.a, self.b, self.tl, self.td, self.lift = move, a, b, tl, td, lift
+        self.end_y = self.waist_y(td)
+
+    def waist_y(self, t):
+        return body_on(self.move.track, self.move.sigma(t))[0][0]
+
+    def target(self, t):
+        if t <= self.tl:
+            return self.a[0], self.a[1], 0.0
+        if t >= self.td:
+            return self.b[0], self.b[1], 0.0
+        u = (t - self.tl) / (self.td - self.tl)
+        (A, nA), (B, nB) = self.a, self.b
+        eh = ease(min(1.0, u / 0.4))
+        ev = ease(max(0.0, (u - 0.1) / 0.9))
+        ride = B[1] + self.waist_y(t) - self.end_y
+        x, z = A[0] + (B[0] - A[0]) * eh, A[2] + (B[2] - A[2]) * eh
+        y = A[1] + (ride - A[1]) * ev
+        if nA[1] > 0.7:                          # off the ground first
+            y += self.lift * math.sin(math.pi * min(1.0, u / 0.4))
+        dx, dz = -x, AXIS_Z - z
+        ln = math.hypot(dx, dz) or 1.0
+        pull = BOLT_IN * math.sin(math.pi * u)
+        x, z = x + dx / ln * pull, z + dz / ln * pull
+        n = [nA[i] + (nB[i] - nA[i]) * eh for i in range(3)]
+        ln = math.sqrt(sum(c * c for c in n)) or 1.0
+        return [x, y, z], [c / ln for c in n], 10.0 * math.sin(math.pi * u)
+
+    def planted(self, t):
+        return not self.tl < t < self.td
+
+
+def _bolt_move(yaw, starts, steps=BOLT_STEPS):
+    end = hide_yaw(yaw)
+    t0, t1 = BOLT_TWIST
+    yaws = ((0.0, yaw),) if end == yaw else ((0.0, yaw), (t0, yaw), (t1, end))
+    mv = HoleMove(BOLT_DOWN, yaws)
+    if end != yaw:                                # twisting: legs I and II let go as the turn starts, so the body
+        steps = dict(steps, **{k: (min(tl, t0), td) for k, (tl, td) in steps.items() if k in "12"})   # never turns
+    ends = hide_holds(end)                                                                             # under a foot
+    mv.legs = {k: DropLeg(mv, starts[k], ends[k], *steps[k[1]]) for k in LEGS}
+    return mv
+
+
+def _hide_touch(k_sit=None):
+    """The dive's touches: the sit's fading as it lets go, the palps drawn up against its head as it drops and raised
+    toward the mouth at the bottom."""
+    def extra(p, t, palps):
+        k = max(0.0, 1.0 - t / 0.08) if k_sit is None else k_sit
+        lifts = _sit_touch(k)(p, t, palps) if k > 0 else {}
+        up = 22.0 * pulse(t, 0.03, 0.08, 0.14, 0.1) + 10.0 * ease(min(1.0, max(0.0, (t - 0.22) / 0.13)))
+        for side in "lr":
+            yaw, lift, bend = palps[side]
+            palps[side] = [yaw, lift + up, bend - 0.3 * up]
+        return lifts
+    return extra
+
+
+BOLTS = {f"mouth_bolt{'' if a == 0 else '_' + str(a)}": -float(a) for a in range(0, 180, 30)}
+
+
+def bolt_move(name):
+    if name not in _LUNGE_MOVES:
+        _LUNGE_MOVES[name] = _bolt_move(BOLTS[name], sit_holds_at(BOLTS[name]))
+    return _LUNGE_MOVES[name]
+
+
+def make_mouth_bolt(name):
+    mv = bolt_move(name)
+    touch = _hide_touch()
+    return build_clip(BOLT_LEN, lambda t: pose_on(mv, t, touch), int(round(BOLT_LEN * QUICK_KEYS)), loop="hold")
+
+
+# the peek: back up from where it hid, slowly, facing the burrow's way: it stops with its head under the rim and its
+# front legs reached up over the lip onto the silk, waits feeling there, then comes the rest of the way up and steps
+# each leg into the sit
+PEEK_D = 20.0                    # the waist's way under the sit at the pause (px): its jaws 8 px under the rim,
+                                 # as high under it as legs I reach the lip from (measured)
+PEEK_UP, PEEK_RISE = 9.0, 8.0    # its pace up to the pause and on into the sit (px a second; the walk's 14)
+PEEK_WAIT = 1.9                  # the pause (s): legs I reach up onto the lip one then the other, tap, and it waits
+PEEK_REACH = {"l1": (0.15, 0.5), "r1": (0.55, 0.9)}     # legs I's reach up onto the lip in the pause (s from its start)
+PEEK_TAPS = {"l1": 1.05, "r1": 1.4}                     # and each one's tap on the silk there
+PEEK_HIGH = 8.0                  # how far under the sit the waist is when legs I step out from the lip (px)
+PEEK_OUT = 0.0                   # legs I's feet at the pause: on the lip's edge (past it the leg bends into the rim)
+
+
+def _peek_move():
+    up = BOLT_DEEP - PEEK_D
+    k1 = timed(SIT_SIGMA - BOLT_DEEP, ((3.0, 4.0), (up - 6.0, PEEK_UP), (3.0, 4.0)))
+    t_stop = k1[-1][0]
+    t_go = t_stop + PEEK_WAIT
+    k2 = timed(SIT_SIGMA - PEEK_D, ((3.0, 4.0), (PEEK_D - 6.0, PEEK_RISE), (3.0, 3.0)))
+    keys = k1 + ((t_go, k1[-1][1]),) + tuple((t_go + t, sg) for t, sg in k2[1:])
+    mv = Move(UP, UP_TRACK, keys)
+    mv.q0 = SHAFT_UP.q0
+    t_top = keys[-1][0]
+    lip = next(cs for k, cs in enumerate(UP.corner_s) if not UP.inside[k])
+    hide = hide_plan()
+    a = plan_legs(mv, 0.0, t_stop, starts={k: hide[k].holds[0] for k in LEGS})
+    mid = {k: a[k].holds[-1] for k in LEGS}
+    reach = {}
+    for k, (u0, u1) in PEEK_REACH.items():      # legs I up over the rim first, onto the lip's edge
+        mid[k] = (lip + PEEK_OUT, lateral(k, 99.0, SIT_SPREAD[k]))
+        reach[k] = [(t_stop + u0, t_stop + u1, 4.2, 0.0)]
+    feet = _sit_feet(mv)
+    b = plan_legs(mv, t_go, t_top, starts=mid, fixed_end=feet)
+    for k, lag in (("l1", 0.0), ("r1", 0.15)):  # legs I stay on the lip's edge till the head is up (a hold past it
+        tl = next(t for t in (t_go + 0.02 * i for i in range(400))    # bends the leg over the rim's corner) and
+                  if mv.sigma(t) >= SIT_SIGMA - PEEK_HIGH) + lag      # step out onto their sit places
+        b[k] = LegPlan([mid[k], feet[k]], [(tl, tl + 0.35, 4.2, 0.0)])
+    climb = {k: LegPlan(a[k].holds + ([mid[k]] if k in reach else []) + b[k].holds[1:],
+                        list(a[k].swings) + reach.get(k, []) + list(b[k].swings)) for k in LEGS}
+    starts = {}
+    for k in LEGS:
+        tgt, n, _ = stance_target(UP, *climb[k].holds[-1])
+        starts[k] = (tgt, n)
+    t0 = t_top + 0.1
+    L = t0 + (len(SETTLE_ORDER["l"]) - 1) * SETTLE_SLOT + 0.5 * SETTLE_SLOT + SETTLE_SWING + SETTLE_HOLD
+    free = plan_steps(mv, SETTLE_ORDER, starts, sit_holds_at(0.0), t0, SETTLE_SLOT, SETTLE_SWING, L)
+    mv.legs = {k: ThenLeg(climb[k], free[k], UP, k) for k in LEGS}
+    mv.times = (t_stop, t_go, t_top)
+    return mv, L
+
+
+_PEEK = []
+
+
+def peek_move():
+    if not _PEEK:
+        _PEEK.append(_peek_move())
+    return _PEEK[0]
+
+
+def _peek_touch(mv, L):
+    """The peek's touches: the palps raised and reaching ahead as it nears the rim and through the wait, a front leg
+    tapping the silk in the wait (one then the other), the sit's own fading in at the end."""
+    t_stop, t_go, t_top = mv.times
+
+    def extra(p, t, palps):
+        k = min(1.0, max(0.0, (t - (L - 0.6)) / 0.6))
+        lifts = _sit_touch(k)(p, t, palps) if k > 0 else {}
+        up = 18.0 * pulse(t, t_stop - 1.0, 0.8, t_go - t_stop + 0.6, 1.2)
+        held = 10.0 * (1.0 - ease(min(1.0, t)))      # the dive's end: its palps raised toward the mouth (_hide_touch)
+        for side in "lr":
+            yaw, lift, bend = palps[side]
+            palps[side] = [yaw, lift + up + held, bend - 0.2 * up - 0.3 * held]
+        for key, at in PEEK_TAPS.items():
+            tap = pulse(t, t_stop + at, 0.12, 0.06, 0.14)
+            if tap > 0:
+                lifts[key] = (2.6 * tap, -0.8 * tap, 8.0 * tap)
+        return lifts
+    return extra
+
+
+def make_mouth_peek():
+    mv, L = peek_move()
+    touch = _peek_touch(mv, L)
+    return build_clip(L, lambda t: pose_on(mv, t, touch), int(round(L * KEYS)), loop="hold")
+
+
+# the dive from the display: its body from the reared warning onto the dive's way down in its first 0.12 s, its feet
+# from where the display has them (legs III and IV on the rim, I and II raised) down onto the walls, its fangs folding
+THREAT_BOLT_BLEND = 0.12
+
+
+def _threat_bolt_move():
+    disp = _threat_display_pose(0.0)
+    xf = MODEL.transforms(lab_pose(disp))
+    starts = {}
+    for k in LEGS:
+        pt = foot_tip(disp, k, xf)
+        starts[k] = (pt, [0.0, 1.0, 0.0])
+    mv = _bolt_move(0.0, starts, dict(BOLT_STEPS, **{"1": (0.0, 0.34), "2": (0.0, 0.33)}))   # legs I and II, up
+    keep = ("root", "body", "abdomen")                                                       # in the air, at once
+    zero = [0.0, 0.0, 0.0]
+    d = {bn: (list(disp[bn].get("position", zero)), list(disp[bn].get("rotation", zero))) for bn in keep}
+
+    def body_from(p, t):
+        w = ease(min(1.0, t / THREAT_BOLT_BLEND))
+        for bn in keep:
+            (dp, dr), q = d[bn], p[bn]
+            qp, qr = q.get("position", zero), q.get("rotation", zero)
+            q["position"] = [dp[i] + (qp[i] - dp[i]) * w for i in range(3)]
+            q["rotation"] = [dr[i] + (qr[i] - dr[i]) * w for i in range(3)]
+    mv.body_from = body_from
+    mv.disp = disp
+    return mv
+
+
+def _threat_bolt_touch(disp):
+    """The display's jaws, fangs and palps let go of in the dive's first moments, then the dive's own."""
+    hide = _hide_touch(0.0)
+    fangs = {bn: disp[bn]["rotation"][:] for bn in ("fang_left", "fang_right", "chelicera_left", "chelicera_right")}
+
+    def extra(p, t, palps):
+        lifts = hide(p, t, palps)
+        k = 1.0 - ease(min(1.0, t / 0.1))
+        for bn, r in fangs.items():
+            q = p[bn]["rotation"]
+            p[bn]["rotation"] = [q[i] + (r[i] - q[i]) * k for i in range(3)]
+        kp = 1.0 - ease(min(1.0, t / THREAT_BOLT_BLEND))
+        for side in "lr":
+            yaw, lift, bend = palps[side]
+            palps[side] = [yaw + (-15.0 - yaw) * kp, lift + (48.0 - lift) * kp, bend + (-24.0 - bend) * kp]
+        return lifts
+    return extra
+
+
+def make_mouth_threat_bolt():
+    mv = threat_bolt_move()
+    touch = _threat_bolt_touch(mv.disp)
+    disp = mv.disp
+
+    def at(t):
+        p = pose_on(mv, t, touch)
+        k = 1.0 - ease(min(1.0, t / THREAT_BOLT_BLEND))   # from the warning's own joints (its legs set by hand, not
+        if k > 0.0:                                       # solved: the same feet, other angles)
+            for bn, ch in disp.items():
+                for c in ("rotation", "position"):
+                    if c in ch and c in p.get(bn, {}):
+                        p[bn][c] = [p[bn][c][i] + (ch[c][i] - p[bn][c][i]) * k for i in range(3)]
+        return p
+    return build_clip(BOLT_LEN, at, int(round(BOLT_LEN * QUICK_KEYS)), loop="hold")
+
+
+def threat_bolt_move():
+    if "mouth_threat_bolt" not in _LUNGE_MOVES:
+        _LUNGE_MOVES["mouth_threat_bolt"] = _threat_bolt_move()
+    return _LUNGE_MOVES["mouth_threat_bolt"]
+
+
+STRIKE_CLIPS = tuple(LUNGES) + ("mouth_threat_lunge",) + tuple(BOLTS) + ("mouth_threat_bolt", "mouth_peek")
+
+
+def strike_at(name):
+    """Where a lunge's fangs strike (their tips' middle at STRIKE_AT, the game's bite), in the burrow frame (model px)."""
+    if name == "mouth_threat_lunge":
+        return fang_tips(_threat_lunge_pose(STRIKE_AT))
+    return fang_tips(pose_on(lunge_move(name), STRIKE_AT, _lunge_touch()))
+
+
+def fang_tips(p, fr=None):
+    """The two fang tips' middle (each fang's cube corner farthest from its pivot), in the burrow frame (model px: x
+    across, y up, z back, at size 1), for a pose in fr (UP's frame)."""
+    fr = fr or UP.frame
+    tips = []
+    for bone, corners, _ in MODEL.posed(lab_pose(p)):
+        if bone in ("fang_left", "fang_right"):
+            piv = MODEL.world(bone, tuple(MODEL.by[bone].get("pivot", (0.0, 0.0, 0.0))), lab_pose(p))
+            tips.append(max(corners, key=lambda c: math.dist(c, piv)))
+    m = [sum(c[j] for c in tips) / len(tips) for j in range(3)]
+    w = fr.to_world(m)
+    return (-w[2], w[1], w[0])
+
+
 def bolus_at(t):
     """Where push_out holds the bolus at t (the fang tips' middle, as the game draws it), in the burrow frame (model px:
     x across, y up, z back, at size 1)."""
@@ -2245,9 +2824,17 @@ FRAMES = {"shaft_up": UP.frame, "mouth_sit": UP.frame, "mouth_climb_out": UP.fra
           "mouth_pop": UP.frame, "mouth_threat_hold": UP.frame, "mouth_sink": UP.frame,
           "mouth_threat_turn_left": UP.frame, "mouth_threat_turn_right": UP.frame}
 FRAMES.update({name: UP.frame for name in SIT_CLIPS})
+FRAMES.update({name: UP.frame for name in STRIKE_CLIPS})
 
 
 REST_TURN = {nm: RIG["legs"][k]["rest"][j] for k in LEGS for j, nm in enumerate(RIG["legs"][k]["names"])}
+
+
+def _turn_gap(a, b, rest):
+    """The angle (degrees) between two turns of a part (rest added), as drawn."""
+    ma, mb = euler([rest[i] + a[i] for i in range(3)]), euler([rest[i] + b[i] for i in range(3)])
+    tr = sum(ma[i][j] * mb[i][j] for i in range(3) for j in range(3))
+    return math.degrees(math.acos(max(-1.0, min(1.0, (tr - 1.0) / 2.0))))
 
 
 def short_way(clip, seed=None):
@@ -2305,9 +2892,16 @@ def build_all():
         clips[name] = make_sit_turn(name)
     clips["mouth_sit_30"], clips["mouth_sit_60"] = make_turned_sit(30), make_turned_sit(60)
     clips["mouth_feel"], clips["mouth_feel_30"], clips["mouth_feel_60"] = (make_mouth_feel(c) for c in (0, 30, 60))
+    for name in LUNGES:
+        clips[name] = make_mouth_lunge(name)
+    clips["mouth_threat_lunge"] = make_mouth_threat_lunge()
+    for name in BOLTS:
+        clips[name] = make_mouth_bolt(name)
+    clips["mouth_threat_bolt"] = make_mouth_threat_bolt()
+    clips["mouth_peek"] = make_mouth_peek()
     done = {}
     for name, (after, end) in SIT_SEEDS.items():          # each written on from the clip it follows, in this order
-        done[name] = short_way(clips[name], keys(done.get(after), end))
+        done[name] = short_way(clips[name], keys(done.get(after) or (clips.get(after) if end == 0 else None), end))
     return {name: done.get(name) or short_way(c) for name, c in clips.items()}
 
 
@@ -2318,7 +2912,13 @@ SIT_SEEDS = {"mouth_sit": (None, 0),
              "mouth_turn_left_30": ("mouth_sit_30", 0), "mouth_sit_60": ("mouth_turn_left_30", -1),
              "mouth_turn_left_60": ("mouth_sit_60", 0), "mouth_turn_right": ("mouth_sit", 0),
              "mouth_turn_right_30": ("mouth_sit_30", 0), "mouth_turn_right_60": ("mouth_sit_60", 0),
-             "mouth_feel": ("mouth_sit", 0), "mouth_feel_30": ("mouth_sit_30", 0), "mouth_feel_60": ("mouth_sit_60", 0)}
+             "mouth_feel": ("mouth_sit", 0), "mouth_feel_30": ("mouth_sit_30", 0), "mouth_feel_60": ("mouth_sit_60", 0),
+             "mouth_lunge": ("mouth_sit", 0), "mouth_lunge_30": ("mouth_sit_30", 0),
+             "mouth_lunge_60": ("mouth_sit_60", 0), "mouth_threat_lunge": ("mouth_threat_hold", 0),
+             "mouth_bolt": ("mouth_sit", 0), "mouth_bolt_30": ("mouth_sit_30", 0), "mouth_bolt_60": ("mouth_sit_60", 0),
+             "mouth_bolt_90": ("mouth_sit", 0), "mouth_bolt_120": ("mouth_sit_30", 0),
+             "mouth_bolt_150": ("mouth_sit_60", 0), "mouth_threat_bolt": ("mouth_threat_hold", 0),
+             "mouth_peek": ("mouth_bolt", -1)}
 
 
 def keys(clip, end):
@@ -2342,7 +2942,8 @@ def keys(clip, end):
 GAME_FILE = ROOT / "savanna/src/main/resources/assets/antcolonies/animations/entity/king_baboon_spider.animation.json"
 BURROW_CLIPS = ("shaft_up", "mouth_sit", "mouth_climb_out", "shaft_down", "turn_round", "shaft_back_down", "chamber_rest",
                 "carry_down", "chamber_eat", "push_out", "mouth_burst_near", "mouth_burst_mid", "mouth_burst_far",
-                "mouth_pop", "mouth_threat_hold", "mouth_sink", "mouth_threat_turn_left", "mouth_threat_turn_right") + SIT_CLIPS
+                "mouth_pop", "mouth_threat_hold", "mouth_sink", "mouth_threat_turn_left", "mouth_threat_turn_right") + SIT_CLIPS \
+    + STRIKE_CLIPS
 
 
 def to_burrow(fr):
@@ -2437,6 +3038,10 @@ def game_clips():
     # stridulation hiss rasp marks in mouth_threat_hold (ticks 4, 14, 24 of the 28-tick loop)
     for idx, t_rasp in enumerate(THREAT_RASPS, 1):
         out["mouth_threat_hold"]["timeline"][key_time(t_rasp)] = f"mark rasp_{idx} 0.000 11.000 -7.000"
+    # where each lunge's fangs strike (tick 4): the game bites what is there
+    for name in tuple(LUNGES) + ("mouth_threat_lunge",):
+        x, y, z = strike_at(name)
+        out[name]["timeline"][key_time(STRIKE_AT)] = f"mark strike {x:.3f} {y:.3f} {z:.3f}"
     return out
 
 
@@ -2912,14 +3517,87 @@ def check_sits(clips):
     return total
 
 
+STRIKE_SEAMS = (("mouth_lunge", 0, "mouth_sit", 0), ("mouth_lunge", 1, "mouth_sit", 0),
+                ("mouth_lunge_30", 0, "mouth_sit_30", 0), ("mouth_lunge_30", 1, "mouth_sit_30", 0),
+                ("mouth_lunge_60", 0, "mouth_sit_60", 0), ("mouth_lunge_60", 1, "mouth_sit_60", 0),
+                ("mouth_threat_lunge", 0, "mouth_threat_hold", 0), ("mouth_threat_lunge", 1, "mouth_threat_hold", 0),
+                ("mouth_bolt", 0, "mouth_sit", 0), ("mouth_bolt_30", 0, "mouth_sit_30", 0),
+                ("mouth_bolt_60", 0, "mouth_sit_60", 0), ("mouth_bolt_90", 0, "mouth_sit", -90),
+                ("mouth_bolt_120", 0, "mouth_sit_30", -90), ("mouth_bolt_150", 0, "mouth_sit_60", -90),
+                ("mouth_threat_bolt", 0, "mouth_threat_hold", 0),
+                ("mouth_bolt", 1, "mouth_peek", 0), ("mouth_bolt_30", 1, "mouth_peek", 0, "turns"),
+                ("mouth_bolt_60", 1, "mouth_peek", 0, "turns"), ("mouth_bolt_90", 1, "mouth_peek", 0, "turns"),
+                ("mouth_bolt_120", 1, "mouth_peek", -180, "turns"), ("mouth_bolt_150", 1, "mouth_peek", -180, "turns"),
+                ("mouth_threat_bolt", 1, "mouth_peek", 0), ("mouth_peek", 1, "mouth_sit", 0))
+# "turns": a dive from a turned sit ends in the hiding place with a thigh or two written another way than the peek
+# begins (the same turn: the twists that led to its sit passed a part near straight up, where its numbers drift); a
+# forced switch inside the dive flicked a thigh 26 to 180 degrees for a frame, so the join is held as turns, not numbers,
+# and the game hands a clip that has played to its end to the next with no blend (every such join is the same pose)
+
+
+def check_joins(clips, seams, what):
+    """Each join to the number: the parts' turns, the root's turn and place (a quarter turn on where asked)."""
+    total, worst = 0, 0.0
+    for name, end, ref, quarter, *how in seams:
+        c, r = lab.Clip(name, clips[name]), lab.Clip(ref, clips[ref])
+        pa, pb = c.pose(c.length if end else 0.0), r.pose(0.0)
+        if how:
+            deg = max(_turn_gap(pa[b][0], pb[b][0], REST_TURN.get(b, (0.0, 0.0, 0.0))) for b in pb if b in pa and b != "root")
+        else:
+            deg = max(abs(pa[b][0][i] - pb[b][0][i]) for b in pb if b in pa and b != "root" for i in range(3))
+        dy = (pa["root"][0][1] - (pb["root"][0][1] + quarter) + 180.0) % 360.0 - 180.0
+        px = math.dist(pa["root"][1], about_hole(list(pb["root"][1]), quarter))
+        worst = max(worst, deg, abs(dy), px)
+        if max(deg, abs(dy), px) > 0.01:
+            print(f"  join {name} {'end' if end else 'start'} - {ref}{f' turned {quarter}' if quarter else ''}: "
+                  f"parts {deg:.3f} deg, root {abs(dy):.3f} deg {px:.3f} px")
+            total += 1
+    print(f"{what} joins ({len(seams)}): worst {worst:.3f} (degrees or px)")
+    return total
+
+
+def check_strikes(clips):
+    """The strike, the dive and the peek: planted feet on their holds, every join to the number, and (the lunges, out
+    on the silk) parts in the earth at 0.75 and 1.1 of its size as the game draws it; where each lunge strikes."""
+    for name in LUNGES:
+        check_feet(name, lunge_move(name), LUNGE_LEN, every=0.025)
+    for name in BOLTS:
+        check_feet(name, bolt_move(name), BOLT_LEN, every=0.025)
+    check_feet("mouth_threat_bolt", threat_bolt_move(), BOLT_LEN, every=0.025)
+    mv, L = peek_move()
+    check_feet("mouth_peek", mv, L)
+    total = check_joins(clips, STRIKE_SEAMS, "the strike and the dive's")
+    for name in tuple(LUNGES) + ("mouth_threat_lunge",):
+        c, fr = lab.Clip(name, clips[name]), FRAMES[name]
+        deep = {ss: (0.0, None) for ss in SIT_SIZES}
+        t = 0.0
+        while t <= c.length + 1e-6:
+            lp = c.pose(t)
+            root = lp["root"][1]
+            for i, (bone, corners, _) in enumerate(MODEL.posed(lp)):
+                allow = HAIR_DEPTH if PARTS[i] == "hair_leg" else 0.5
+                for ss in SIT_SIZES:
+                    for q in sample_points([[root[j] + ss * (q[j] - root[j]) for j in range(3)] for q in corners]):
+                        d = depth_in(fr.to_world(q))
+                        if d > allow and d > deep[ss][0]:
+                            deep[ss] = (d, f"{bone} at {t:.2f} s")
+            t += 0.025
+        x, y, z = strike_at(name)
+        print(f"{name:20s} strikes at ({x:.1f} {y:.1f} {z:.1f}) px" + "".join(
+            f" | x{ss}: in the earth {deep[ss][0]:.1f} px ({deep[ss][1]})" for ss in SIT_SIZES))
+        total += sum(1 for ss in SIT_SIZES if deep[ss][1])
+    return total
+
+
 def check():
     clips = build_all()
     total = 0
-    for name, clip in clips.items():
-        total += len(check_clip(name, clip, FRAMES[name]))
+    for name, clip in clips.items():        # the quick clips (under a second) between their keys too
+        total += len(check_clip(name, clip, FRAMES[name], every=0.0125 if clip["animation_length"] < 1.0 else 0.05))
     total += check_bursts(clips)
     total += check_threats(clips)
     total += check_sits(clips)
+    total += check_strikes(clips)
     check_feet("shaft_up", SHAFT_UP, SHAFT_UP_LEN)
     mv, L = _climb_out_move()
     check_feet("mouth_climb_out", mv, L)

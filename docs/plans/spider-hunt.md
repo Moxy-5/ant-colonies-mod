@@ -383,6 +383,28 @@ the page.)
 2. **The strike and the dive** (`mouth_lunge` from the sit and from the display, its `strike` mark at the fang tips about
    tick 4; `mouth_bolt` rear first from both; `mouth_peek` back up). Key poses of the lunge and the bolt to the user on
    one page first (the step's only ask).
+   *Made 2026-12-04 (offline; into the game at step 5; its key poses wait for the user's look on "The Spider at Home"):*
+   the strike from each sit, `mouth_lunge`, `_30`, `_60` (0.5 s: a dip, thrown 10 px out over the rim nose down, legs I
+   and II slammed onto holds round what it strikes, the fangs opened wide then stabbing down and back at tick 4, legs III
+   and IV braced in the mouth, back to the sit), its `strike` mark at the fang tips (0.45 blocks ahead of the hole's
+   middle, 1.7 px over the silk); the strike from Neon's warning, `mouth_threat_lunge` (0.55 s, the reared body dropped
+   forward over the rim and back up into the warning, its strike 0.36 blocks out); the dive, `mouth_bolt` from each
+   heading 0 to 150 degrees (`_30` to `_150`, turned half round for the other six) and `mouth_threat_bolt` from the
+   warning (7 ticks: rear first, the legs letting go back to front and riding down onto the shaft's side walls); the
+   peek, `mouth_peek` (13.7 s: up slowly to its jaws 8 px under the rim, legs I reaching onto the lip one then the other
+   and tapping the silk, a 1.9 s wait, then the rest of the way and each leg stepped into the sit). **Changed from the
+   plan (my picks):** the shaft's lower block opens on its chamber side, so it hides facing the burrow's way or the
+   opposite, never sideways: a dive from a turned sit twists square (at most 90 degrees, in the mouth's block, its front
+   legs letting go as the twist starts); it hides a block down (its jaws a block under the rim, its abdomen 6 px off the
+   chamber's floor), not deeper. Checked between the keys, every 1/160 s (the quick clips now 80 keys a second: at 40 a
+   leg's last joint dipped 3 px into the wall between two keys): nothing in the earth, planted feet within 1.1 px, all
+   23 joins exact. The dives from turned sits end with a thigh written another way than the peek begins (the same turn:
+   the twists before them passed it near straight up, where its numbers drift; a switch forced inside the dive flicked
+   a thigh 26 to 180 degrees for a frame), so **step 5 hands a clip that has played to its end to the next with no
+   blend** (every such join is the same pose). Left at sizes: the strikes at 0.75 a leg II 1.6 px into the earth, at
+   1.1 a leg IV 3.0 px into the mouth's wall (the sit's own 1.4 and 2.0); the dive and the peek not measured at sizes
+   (as the shaft's other clips). Also for step 5: the pop and sink only at the burrow's heading, the bursts only from
+   the straight sit; dawn while it hides (the peek, then `shaft_back_down`).
 3. **The shield bug spat out** (part D: the duet at its three proportions, `wipe_fangs`, `right_itself`), made from the
    cricket's catch. Key poses of the stink jerk to the user.
 4. **The sun beetle caught** (part E: the duet, its `in_fangs` and `holds` entry). Key poses of its half-open wing cases

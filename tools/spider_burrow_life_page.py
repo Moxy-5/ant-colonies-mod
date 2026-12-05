@@ -45,6 +45,13 @@ def night(clips):
     walk_len = round(walk_px / WALK, 3)
     walk_v = blocks(WALK)
     ln = {k: v["animation_length"] for k, v in clips.items()}
+    stills = {}
+
+    def still(name, t):
+        key = f"{name}@{t}"
+        stills[key] = still_clip(clips[name], t)
+        return key
+    stills["still"] = still
     seq = [
         dict(clip="idle", at=chamber, yaw=WEST, len=3.0, label="By day: resting in its chamber, facing the shaft"),
         dict(clip="shaft_up", at=chamber, yaw=WEST, len=ln["shaft_up"], label="Dusk: up the shaft head first (shaft_up)"),
@@ -86,6 +93,7 @@ def night(clips):
         dict(clip="mouth_sink", **turned(chamber, 0), len=ln["mouth_sink"],
              label="Gone: settling back into the sit (mouth_sink, Neon's)"),
         dict(clip="mouth_sit", **turned(chamber, 0), len=1.5, label="Sitting (mouth_sit)"),
+    ] + strike_steps(chamber, ln, stills) + [
         dict(clip="mouth_climb_out", at=chamber, yaw=WEST, len=ln["mouth_climb_out"],
              label="Hungry: out over the rim (mouth_climb_out)"),
         dict(clip="walk", at=rim, yaw=WEST, len=walk_len, move=[-walk_v, 0.0], label="Off to hunt (walk)"),
@@ -100,12 +108,91 @@ def night(clips):
              label="Dawn: backing down to its chamber (shaft_back_down)"),
         dict(clip="idle", at=chamber, yaw=WEST, len=3.0, label="Day again: in its chamber"),
     ]
+    at = lambda label: next(i for i, st in enumerate(seq) if st["label"].startswith(label))
     scenes = [("Dusk: up the shaft", 1), ("The sit", 2), ("Twists and taps", 3), ("The warning", 14),
-              ("Out to hunt", 22), ("Home: in head first", 26), ("Turning in the chamber", 27), ("Dawn: back down", 30)]
-    all_clips = {k: as_drawn(c) for k, c in clips.items()}
+              ("The strike", at("The strike")), ("Strikes turned", at("A strike 30")),
+              ("The dive", at("The dive")), ("The peek", at("Back up slowly")),
+              ("Strike and dive from the warning", at("Footsteps again")), ("A dive turning round", at("Turned a quarter")),
+              ("Out to hunt", at("Hungry")), ("Home: in head first", at("Home")),
+              ("Turning in the chamber", at("Turning round in")), ("Dawn: back down", at("Dawn"))]
+    stills.pop("still")
+    all_clips = {k: as_drawn(c) for k, c in {**clips, **stills}.items()}
     all_clips["walk"] = as_drawn(raw["animations"]["walk"])
     all_clips["idle"] = as_drawn(raw["animations"]["idle"])
     return seq, scenes, all_clips
+
+
+def still_clip(clip, t):
+    """A clip's pose at t held still (a key pose to look at)."""
+    bones = {b: {ch: {"0": [round(v, 4) for v in sbc.sample(frames, t)]} for ch, frames in chans.items()}
+             for b, chans in clip["bones"].items()}
+    return {"animation_length": 0.05, "loop": "hold_on_last_frame", "bones": bones}
+
+
+def strike_steps(chamber, ln, stills):
+    """The strike, the dive and the peek (the clips plan's step 2), with their key poses held still first."""
+    still = stills["still"]
+    here = turned(chamber, 0)
+    return [
+        dict(clip=still("mouth_lunge", 0.05), **here, len=1.8,
+             label="The strike, key pose 1: an insect walks onto the silk in front; it gathers, body dipped, jaws up"),
+        dict(clip=still("mouth_lunge", 0.15), **here, len=1.8,
+             label="Key pose 2: thrown out over the rim, fangs opened wide, front legs coming down"),
+        dict(clip=still("mouth_lunge", 0.2), **here, len=2.4,
+             label="Key pose 3, tick 4: the strike: legs I and II slammed down round it, fangs stabbing down and back"),
+        dict(clip=still("mouth_lunge", 0.33), **here, len=1.8,
+             label="Key pose 4: pulled back into the mouth, the fangs folding"),
+        dict(clip="mouth_lunge", **here, len=ln["mouth_lunge"] + 0.5,
+             label="The whole strike, half a second (mouth_lunge)"),
+        dict(clip="mouth_sit", **here, len=1.0, label="Sitting (mouth_sit)"),
+        dict(clip="mouth_turn_left", **here, len=ln["mouth_turn_left"], label="A twist toward the next one (mouth_turn_left)"),
+        dict(clip="mouth_lunge_30", **here, len=ln["mouth_lunge_30"] + 0.5,
+             label="A strike 30 degrees round (mouth_lunge_30)"),
+        dict(clip="mouth_turn_left_30", **here, len=ln["mouth_turn_left_30"], label="On round (mouth_turn_left_30)"),
+        dict(clip="mouth_lunge_60", **here, len=ln["mouth_lunge_60"] + 0.5,
+             label="A strike 60 degrees round (mouth_lunge_60)"),
+        dict(clip="mouth_turn_right_60", **here, len=ln["mouth_turn_right_60"], label="Back (mouth_turn_right_60)"),
+        dict(clip="mouth_turn_right_30", **here, len=ln["mouth_turn_right_30"], label="Back (mouth_turn_right_30)"),
+        dict(clip="mouth_sit", **here, len=1.0, label="Sitting (mouth_sit)"),
+        dict(clip=still("mouth_bolt", 0.08), **here, len=1.8,
+             label="The dive, key pose 5: something big comes near; it drops rear first, its front feet the last off the silk"),
+        dict(clip=still("mouth_bolt", 0.17), **here, len=1.8,
+             label="Key pose 6: falling, the legs letting go back to front, the palps drawn up to its face"),
+        dict(clip=still("mouth_bolt", 0.3), **here, len=2.2,
+             label="Key pose 7: at the bottom, a block down, its feet braced on the walls"),
+        dict(clip="mouth_bolt", **here, len=ln["mouth_bolt"] + 0.4, label="The whole dive, a third of a second (mouth_bolt)"),
+        dict(clip=still("mouth_bolt", ln["mouth_bolt"]), **here, len=3.0,
+             label="Hiding (the game holds the dive's last frame as long as it waits)"),
+        dict(clip="mouth_peek", **here, len=ln["mouth_peek"],
+             label="Back up slowly: its front legs over the rim first, a wait, then the head, then the sit (mouth_peek)"),
+        dict(clip="mouth_sit", **here, len=1.0, label="Sitting (mouth_sit)"),
+        dict(clip="mouth_pop", **here, len=ln["mouth_pop"], label="Footsteps again: up into its warning (mouth_pop, Neon's)"),
+        dict(clip="mouth_threat_hold", **here, len=ln["mouth_threat_hold"], label="The warning (mouth_threat_hold, Neon's)"),
+        dict(clip=still("mouth_threat_lunge", 0.16), **here, len=1.8,
+             label="From the warning, key pose 8: it throws itself forward over the rim, fangs raised"),
+        dict(clip=still("mouth_threat_lunge", 0.2), **here, len=2.2,
+             label="Key pose 9, tick 4: the strike from the warning"),
+        dict(clip="mouth_threat_lunge", **here, len=ln["mouth_threat_lunge"] + 0.4,
+             label="The whole strike from the warning (mouth_threat_lunge), and back up into it"),
+        dict(clip="mouth_threat_hold", **here, len=ln["mouth_threat_hold"], label="The warning (mouth_threat_hold, Neon's)"),
+        dict(clip=still("mouth_threat_bolt", 0.1), **here, len=1.8,
+             label="Key pose 10: from the warning, straight down: the body dropped, the fangs folding"),
+        dict(clip="mouth_threat_bolt", **here, len=ln["mouth_threat_bolt"] + 0.4,
+             label="The dive from the warning (mouth_threat_bolt)"),
+        dict(clip=still("mouth_threat_bolt", ln["mouth_threat_bolt"]), **here, len=1.5, label="Hiding"),
+        dict(clip="mouth_peek", **here, len=ln["mouth_peek"], label="Back up slowly (mouth_peek)"),
+        dict(clip="mouth_sit", **here, len=1.0, label="Sitting (mouth_sit)"),
+        dict(clip="mouth_turn_left", **here, len=ln["mouth_turn_left"], label="Turning (mouth_turn_left)"),
+        dict(clip="mouth_turn_left_30", **here, len=ln["mouth_turn_left_30"], label="Turning (mouth_turn_left_30)"),
+        dict(clip="mouth_turn_left_60", **here, len=ln["mouth_turn_left_60"], label="Turning (mouth_turn_left_60)"),
+        dict(clip="mouth_sit", **turned(chamber, -90), len=1.0, label="Turned a quarter round (mouth_sit)"),
+        dict(clip="mouth_bolt_90", **here, len=ln["mouth_bolt_90"] + 0.4,
+             label="A dive from a quarter round: it twists back square as it drops, the shaft below being open on "
+                   "its chamber side (mouth_bolt_90)"),
+        dict(clip=still("mouth_bolt_90", ln["mouth_bolt_90"]), **here, len=1.5, label="Hiding"),
+        dict(clip="mouth_peek", **here, len=ln["mouth_peek"], label="Back up slowly (mouth_peek)"),
+        dict(clip="mouth_sit", **here, len=1.5, label="Sitting (mouth_sit)"),
+    ]
 
 
 def as_drawn(clip):
