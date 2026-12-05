@@ -120,6 +120,27 @@ def depth_in(p, cap=4.0):
     return best
 
 
+# --- turning about the hole's middle (the sit's twists, below) --------------------------------------------------------
+AXIS_Z = -CHAMBER_X                     # the hole's middle in UP's frame (x 0)
+
+
+def about_hole(v, yaw):
+    """A point in UP's frame turned by yaw (degrees, GeckoLib's way: negative to the left) about the hole's middle."""
+    r = mat_vec(euler([0.0, yaw, 0.0]), [v[0], 0.0, v[2] - AXIS_Z])
+    return [r[0], v[1], r[2] + AXIS_Z]
+
+
+def side_x(move, pt, t):
+    """How far a point is to the spider's left at t (its own x): the frame's x, turned back by the move's turn."""
+    yaw = move.yaw_at(t) if hasattr(move, "yaw_at") else 0.0
+    return about_hole(pt, -yaw)[0] if yaw else pt[0]
+
+
+def turned_hold(h, deg):
+    """A foothold (point, normal) turned by deg about the hole's middle (a sit's holds a quarter turn on)."""
+    return (about_hole(h[0], deg), mat_vec(euler([0.0, deg, 0.0]), list(h[1])))
+
+
 # --- the track over the burrow's surfaces ----------------------------------------------------------------------------
 class Frame:
     """A clip's start place: the root's spot (x, y about the hole's middle) and its heading (west or east), the model's
@@ -651,6 +672,10 @@ def body_pose(move, t):
     going = min(1.0, abs(move.sigma(t + 0.05) - move.sigma(t - 0.05)) / 1.5)
     p["body"]["rotation"] = [pitch, 1.2 * w * going, 1.4 * w * going]
     p["abdomen"]["rotation"] = [bend, -1.6 * w * going, -0.8 * w * going]
+    yaw = move.yaw_at(t) if hasattr(move, "yaw_at") else 0.0
+    if yaw:                                   # turned in the mouth: the whole spider about the hole's middle (SitTurn)
+        p["root"]["position"] = about_hole(p["root"]["position"], yaw)
+        p["root"]["rotation"] = [0.0, yaw, 0.0]
     return p, w, going
 
 
@@ -689,7 +714,9 @@ def pose_on(move, t, extra=None):
         tgt, n, a3 = leg_target(move, key, t)
         if key in lifts:                      # a clip's own lift of a planted foot (a feel, a settle)
             dy_, dz_, a3_ = lifts[key]
-            tgt = [tgt[0], tgt[1] + dy_, tgt[2] + dz_]
+            yaw = move.yaw_at(t) if hasattr(move, "yaw_at") else 0.0
+            dx_, _, dz_ = mat_vec(euler([0.0, yaw, 0.0]), [0.0, 0.0, dz_]) if yaw else (0.0, 0.0, dz_)
+            tgt = [tgt[0] + dx_, tgt[1] + dy_, tgt[2] + dz_]
             a3 += a3_
         sa._solve_leg_ik_climb(p, key, tgt, normal_w=tuple(n), a3_bias=a3)
     return p
@@ -880,18 +907,20 @@ def leg_geometry(bw, mt, key, pos, n):
 REST_LANES = _rest_lanes()
 
 
-def plan_steps(move, order, starts, finals, t0, slot, swing, length):
+def plan_steps(move, order, starts, finals, t0, slot, swing, length, cands=None, sched=None):
     """Each leg's footholds as the body comes out: the legs of a side step one at a time in the order given (the right
     side half a step after the left), each foot put where its leg stays in its own lane through the time it stands
     there (its heading kept nearest its rest heading, its reach nearest its rest reach, LANE_GAP from its neighbours'
     headings and FEET_APART from their feet), the leg clear of the earth and reaching; a leg's last step onto its place
-    in finals, when it has one."""
-    cands = ground_holds(move.prof.frame)
-    sched = {k: [] for k in LEGS}
-    for side, keys in order.items():
-        for i, k in enumerate(keys):
-            tl = t0 + (0.5 * slot if side == "r" else 0.0) + i * slot
-            sched[k].append((tl, tl + swing))
+    in finals, when it has one. cands: the footholds to choose from (else ground_holds); sched: each leg's swings
+    (lift, land) given outright (else from order, slot and swing)."""
+    cands = cands if cands is not None else ground_holds(move.prof.frame)
+    if sched is None:
+        sched = {k: [] for k in LEGS}
+        for side, keys in order.items():
+            for i, k in enumerate(keys):
+                tl = t0 + (0.5 * slot if side == "r" else 0.0) + i * slot
+                sched[k].append((tl, tl + swing))
     known = {k: [(0.0, sched[k][0][0] if sched[k] else length, starts[k])] for k in LEGS}
     frames = {}
 
@@ -956,7 +985,8 @@ def plan_steps(move, order, starts, finals, t0, slot, swing, length):
                 print(f"  {k} last hold ({td:.2f}-{tb:.2f} s) {f:.2f} px off")
         else:
             ranked = sorted((s, c) for c in cands
-                            if (s := score(k, c, td, tb)) is not None and (c[0][0] > 0) == (RIG["legs"][k]["s"] > 0))
+                            if (s := score(k, c, td, tb)) is not None
+                            and (side_x(move, c[0], td) > 0) == (RIG["legs"][k]["s"] > 0))
             hold, best = None, None
             for s, c in ranked[:40]:
                 f = stance_fault(k, c, td, tb)
@@ -1835,6 +1865,277 @@ def make_mouth_threat_turn(direction):
                       int(round(THREAT_TURN_LEN * THREAT_KEYS)), loop="hold")
 
 
+# --- turning in the mouth and the tap on the silk (the hunt plan's A2, made 2026-12-04 after Neon's sets) ------------
+# The user's list: "mouth_turn_left / _right: twists in the hole to face something moving; mouth_feel: taps the silk
+# toward it". The sit faced only the burrow's way (legs I to III on the silk and the ground beside the hole, legs IV
+# gripping the side walls 3 px down). The mouth is the same every quarter turn (its opening square, its corners stepped
+# alike), so three sits turned 0, 30 and 60 degrees to the left, turned by quarters in the game, give all twelve
+# headings 30 degrees apart (the grid of Neon's display turns). The turned sits are the approved sit turned about the
+# hole's middle (feet on the ground where the turn puts them, legs IV on the nearest point of the walls they reach).
+# Six twists join them, each a quick ripple (the user's pick: each side's legs one after another the way its feet
+# travel, paired across the body) with the body turning about the hole's middle as its feet go; every twist ends on its
+# sit's own holds, so they follow on exactly. A tap (mouth_feel) at each sit. GeckoLib turns to the left are negative.
+# Every number is my pick (animals are fun first).
+SIT_TURN = 30.0                         # one twist (degrees)
+SIT_TURN_LEN = 0.35                     # a quick, jerky twist (s; 7 ticks, as Neon's display turns)
+SIT_KEYS = 40                           # keys a second for the quick clips (a foot swings in 3 ticks)
+SIT_RIPPLE = (0.02, 0.065, 0.13)        # the ripple: the first pair's lift, each next pair's after it, a swing (s)
+# The ripple's slots turning left (turning right, its mirror image): the left side from the back, the right side from
+# the front, both waves centred on the middle of the turn (2026-12-04), so the legs whose heading moves most as the body
+# turns step nearest its middle: leg I (its foot far from the hole's middle and near its hip, so its heading moves 2.7
+# degrees for each degree the body turns: stepping first, the right one landed before the body had turned and crossed in
+# front of the head; stepping last, the left one drifted there while it stood; past straight ahead the leg solver spun
+# its femur 120 degrees in 0.05 s), then leg III (stepping first, it landed tucked in, its knee folding 109 degrees in
+# 0.05 s); legs IV, on the walls by the hole's middle, at the ends.
+SIT_SLOTS = (("l4",), ("l3", "l2", "r1"), ("l1", "r2", "r3"), ("r4",))
+SIT_SIGMA = SHAFT_UP.sigma(SHAFT_UP_LEN)                            # where the waist sits on the track
+
+
+class SitTurn(Move):
+    """The body in the sit, turned about the hole's middle from yaw0 to yaw1 over length (still when they are the
+    same). The turn follows the feet (2026-12-04): the share turned is the legs' steps' mean progress (sched: each
+    leg's lift and landing), so no planted foot is left far behind or stepped far ahead of the body."""
+
+    def __init__(self, yaw0, yaw1, length, sched=None):
+        super().__init__(UP, UP_TRACK, ((0.0, SIT_SIGMA), (length, SIT_SIGMA)))
+        self.q0 = SHAFT_UP.q0
+        self.yaw0, self.yaw1, self.length, self.sched = yaw0, yaw1, length, sched
+
+    def yaw_at(self, t):
+        if self.yaw0 == self.yaw1 or not self.sched:
+            return self.yaw0
+        share = sum(ease(max(0.0, min(1.0, (t - sw[0][0]) / (sw[0][1] - sw[0][0])))) for sw in self.sched.values())
+        return self.yaw0 + (self.yaw1 - self.yaw0) * share / len(self.sched)
+
+
+_WALLS = []
+
+
+def wall_holds():
+    """Every foothold on the mouth's four walls below the rim (UP's frame; a point and the wall's normal)."""
+    if _WALLS:
+        return _WALLS
+    fr = UP.frame
+    for a in range(-9, 10):
+        for y in range(-16, -1):
+            for sg in (1.0, -1.0):
+                inside, wall = sg * (HALF - 0.6), sg * (HALF + 0.6)
+                if not solid(a, y, inside) and all(solid(a + d, y + e, wall) for d in (-1.5, 1.5) for e in (-1.5, 1.5)):
+                    _WALLS.append((to_frame(fr, (a, float(y), sg * SIDE_X)), turn_to_frame(fr, (0.0, 0.0, -sg))))
+                if not solid(inside, y, a) and all(solid(wall, y + e, a + d) for d in (-1.5, 1.5) for e in (-1.5, 1.5)):
+                    _WALLS.append((to_frame(fr, (sg * SIDE_X, float(y), a)), turn_to_frame(fr, (-sg, 0.0, 0.0))))
+    return _WALLS
+
+
+def sit_holds(yaw, s0):
+    """The fanned sit's holds turned by yaw about the hole's middle (the user's approved sit, the same at every
+    heading): a foot on the ground stays where the turn puts it, or the nearest point on the ground that a smaller or
+    bigger spider still stands on (_stands at SIT_SIZES: a leg III turned toward the opening's corner was drawn over the
+    hole at 0.75); a foot on a wall goes to the nearest point of the mouth's walls its leg reaches clear of the earth."""
+    mv = SitTurn(yaw, yaw, 3.0)
+    root = body_pose(mv, 0.0)[0]["root"]["position"]
+    out = {}
+    for k, h in s0.items():
+        pt, n = turned_hold(h, yaw)
+        if n[1] > 0.7:
+            if not all(_stands(pt, root, ss) for ss in SIT_SIZES):
+                pt = next(c for c in _ground_near(pt) if all(_stands(c, root, ss) for ss in SIT_SIZES)
+                          and (lambda f: f[0] <= 0.1 and f[1] <= REACH_SLACK)(leg_fit(mv, k, 0.0, c, n, 0.0)))
+            out[k] = (pt, n)
+            continue
+        for c in sorted(wall_holds(), key=lambda c: math.dist(c[0], pt))[:12]:
+            d, miss = leg_fit(mv, k, 0.0, c[0], c[1], 0.0)
+            if d <= 0.1 and miss <= REACH_SLACK + 0.1:     # as the approved sit's own legs IV (0.91 short, 0 in)
+                out[k] = c
+                break
+        else:
+            raise ValueError(f"no wall hold for {k} turned {yaw}")
+    return out
+
+
+def _stands(pt, root, ss):
+    """Whether a foothold on the ground stays on it (1 px clear of the hole's edge) with the spider drawn at size ss
+    about its root, as the game draws it (the root 8 px ahead of the hole's middle, so a small spider's feet are drawn
+    toward that point)."""
+    w = UP.frame.to_world([root[j] + ss * (pt[j] - root[j]) for j in range(3)])
+    return all(solid(w[0] + dx, -0.4, w[2] + dz) for dx in (-1.0, 0.0, 1.0) for dz in (-1.0, 0.0, 1.0))
+
+
+def _ground_near(pt, reach=4.0, step=0.5):
+    """Points on the ground round a foothold (UP's frame), nearest first."""
+    n = int(reach / step)
+    pts = [[pt[0] + i * step, pt[1], pt[2] + j * step] for i in range(-n, n + 1) for j in range(-n, n + 1)]
+    return sorted((q for q in pts if math.dist(q, pt) <= reach), key=lambda q: math.dist(q, pt))
+
+
+def _turn_touch(L):
+    """A twist's own touches: the sit's, the palps lifting off the rim as it turns and down again, the abdomen trailing
+    the turn a little."""
+    base = _sit_touch(1.0, 0.0, 3.0)
+
+    def extra(p, t, palps):
+        lifts = base(p, t, palps)
+        u = max(0.0, min(1.0, t / L))
+        up = math.sin(math.pi * u) ** 2
+        for side in "lr":
+            yaw, lift, bend = palps[side]
+            palps[side] = [yaw, lift + 12.0 * up, bend + 4.0 * up]
+        p["abdomen"]["rotation"][1] += 3.0 * math.sin(math.pi * u) * (1.0 if SIT_TRAIL[0] > 0 else -1.0)
+        return lifts
+    return extra
+
+
+SIT_TRAIL = [1.0]                       # the abdomen's way while turning (set for each twist: against the turn)
+
+
+def _sit_turn_move(yaw0, yaw1, starts, finals):
+    """A twist as a ripple (the user's pick, 2026-12-04, after the alternating fours brought legs II and III within 3
+    degrees of each other on every twist): turned about the hole's middle, each side's feet travel the same way round
+    it, so each side steps one leg after another in the way its feet travel (a leg never steps toward a neighbour that
+    has not moved yet), in SIT_SLOTS' pairs (each pair's lift SIT_RIPPLE[1] after the last)."""
+    left = yaw1 < yaw0                  # turning left, the left feet go back and the right feet forward
+    first, apart, swing = SIT_RIPPLE
+    sched = {}
+    for i, pair in enumerate(SIT_SLOTS):
+        tl = first + i * apart
+        for k in pair:
+            k = k if left else {"l": "r", "r": "l"}[k[0]] + k[1]       # turning right: the mirror image
+            sched[k] = [(tl, tl + swing)]
+    mv = SitTurn(yaw0, yaw1, SIT_TURN_LEN, sched)
+    legs = plan_steps(mv, None, starts, finals, 0.0, 0.0, 0.0, SIT_TURN_LEN, cands=[], sched=sched)
+    mv.legs = {k: TwistLeg(leg, mv) for k, leg in legs.items()}
+    return mv
+
+
+class TwistLeg(FreeLeg):
+    """A leg of a twist: its feet swing in the body's own frame as it turns (2026-12-04), from where its old hold lies
+    to the body as it lifts to where its new one lies as it lands, so its heading goes straight from one to the other.
+    Swung over the ground (FreeLeg), leg I's foot crossed in front of the head while the body had hardly turned, its
+    heading 43 degrees past its lane, and the leg solver spun its femur 20 degrees in 1/200 s."""
+
+    def __init__(self, leg, move):
+        super().__init__(leg.holds, leg.swings)
+        self.move = move
+
+    def target(self, t):
+        for i, (tl, td, lift) in enumerate(self.swings):
+            if t < tl:
+                return self.holds[i][0], self.holds[i][1], 0.0
+            if t <= td:
+                yl, yd, yt = (self.move.yaw_at(x) for x in (tl, td, t))
+                a, b = turned_hold(self.holds[i], -yl), turned_hold(self.holds[i + 1], -yd)
+                q, n, a3 = swing_point(a, b, (t - tl) / max(1e-6, td - tl), lift)
+                q, n = turned_hold((q, n), yt)
+                return q, n, a3
+        return self.holds[-1][0], self.holds[-1][1], 0.0
+
+
+def twist_fault(mv, every=0.025):
+    """How badly a twist goes: each planted foot's shortfall past REACH_SLACK, and each pair of neighbouring legs'
+    headings nearer than LANE_GAP / 2 (below 0 they cross), summed over its moments."""
+    f, t = 0.0, 0.0
+    while t <= mv.length + 1e-6:
+        p = pose_on(mv, t)
+        bw, m = sa._body_world(p)
+        mt = transpose(m)
+        feet = {k: leg_target(mv, k, t) for k in LEGS}
+        for k in LEGS:
+            if leg_planted(mv, k, t):
+                f += 4.0 * max(0.0, math.dist(foot_tip(p, k), feet[k][0]) - REACH_SLACK)
+        psi = {k: leg_geometry(bw, mt, k, feet[k][0], feet[k][1])[0] for k in LEGS}
+        for side in "lr":
+            for i in (1, 2, 3):
+                f += max(0.0, LANE_GAP / 2.0 - (psi[f"{side}{i}"] - psi[f"{side}{i + 1}"]))
+        t += every
+    return f
+
+
+def _still_sit(yaw, holds):
+    mv = SitTurn(yaw, yaw, 3.0)
+    mv.legs = {k: FreeLeg([holds[k]], []) for k in LEGS}
+    return mv
+
+
+# name: (start yaw, end yaw)
+SIT_TURNS = {"mouth_turn_left": (0.0, -30.0), "mouth_turn_left_30": (-30.0, -60.0), "mouth_turn_left_60": (-60.0, -90.0),
+             "mouth_turn_right": (0.0, 30.0), "mouth_turn_right_30": (-30.0, 0.0), "mouth_turn_right_60": (-60.0, -30.0)}
+_SIT_MOVES = {}
+
+
+def sit_moves():
+    """The six twists and the three sits (cached): the sits the fanned sit turned 30 and 60 degrees (sit_holds), each
+    twist stepping every foot once from its sit's holds to the next sit's (a quarter turn on past 60 degrees)."""
+    if _SIT_MOVES:
+        return _SIT_MOVES
+    s0 = {k: tuple(leg_target(SHAFT_UP, k, SHAFT_UP_LEN)[:2]) for k in LEGS}
+    sits = {0.0: s0, -30.0: sit_holds(-30.0, s0), -60.0: sit_holds(-60.0, s0)}
+
+    def at(yaw):                       # a sit's holds at any heading in 30-degree steps (its class turned by quarters)
+        q = math.floor(yaw / 90.0 + 1e-9) * 90.0
+        cls = yaw - q
+        cls = -((-cls) % 90.0)
+        q = yaw - cls
+        return {k: turned_hold(h, q) for k, h in sits[cls].items()} if q else sits[cls]
+    m = _SIT_MOVES
+    for name, (y0, y1) in SIT_TURNS.items():
+        m[name] = _sit_turn_move(y0, y1, at(y0), at(y1))
+    for yaw in (0.0, -30.0, -60.0):
+        m[f"sit_{int(-yaw)}"] = _still_sit(yaw, sits[yaw])
+    return m
+
+
+def make_sit_turn(name):
+    mv = sit_moves()[name]
+    SIT_TRAIL[0] = 1.0 if mv.yaw1 < mv.yaw0 else -1.0
+    touch = _turn_touch(SIT_TURN_LEN)
+    return build_clip(SIT_TURN_LEN, lambda t: pose_on(mv, t, touch), int(round(SIT_TURN_LEN * SIT_KEYS)), loop="hold")
+
+
+def make_turned_sit(cls):
+    mv = sit_moves()[f"sit_{cls}"]
+    return build_clip(3.0, lambda t: pose_on(mv, 0.0, _sit_touch(1.0, t, 3.0)), 60, loop=True)
+
+
+FEEL_LEN = 0.8
+# leg I's foot off its hold (model px: up, and ahead along the spider's way): up, out and two taps on the silk 5 px on,
+# back onto its hold (s, value)
+FEEL_UP = ((0.0, 0.0), (0.10, 4.5), (0.22, 2.2), (0.28, 0.0), (0.36, 3.0), (0.44, 0.9), (0.50, 0.0), (0.62, 3.6),
+           (0.72, 0.0))
+FEEL_AHEAD = ((0.0, 0.0), (0.10, -1.6), (0.22, -4.6), (0.28, -5.0), (0.36, -4.8), (0.44, -5.0), (0.50, -5.2),
+              (0.62, -2.6), (0.72, 0.0))
+FEEL_PALP_TAPS = {"l": 0.33, "r": 0.56}     # each palp dips onto the rim once while the leg taps
+
+
+def _feel_touch():
+    """The tap's touches: the sit's, leg I lifting and tapping the silk twice ahead, the body leaning a little toward
+    it, the palps raised forward and each dipping onto the rim once."""
+    base = _sit_touch(1.0, 0.0, 3.0)
+
+    def extra(p, t, palps):
+        lifts = base(p, t, palps)
+        u = max(0.0, min(1.0, (t - 0.04) / 0.70))
+        lean = math.sin(math.pi * u) ** 2
+        p["body"]["rotation"][0] += 2.5 * lean
+        for side, tap in FEEL_PALP_TAPS.items():
+            yaw, lift, bend = palps[side]
+            dip = pulse(t, tap - 0.05, 0.03, 0.02, 0.06)
+            palps[side] = [yaw - 3.0 * lean, lift + 8.0 * lean - 14.0 * dip, bend]
+        dy, dz = spline(t, FEEL_UP), spline(t, FEEL_AHEAD)
+        if dy > 1e-4 or dz < -1e-4:
+            lifts["l1"] = (dy, dz, 10.0 * min(1.0, dy / 3.0))
+        return lifts
+    return extra
+
+
+def make_mouth_feel(cls):
+    mv = sit_moves()[f"sit_{cls}"]
+    touch = _feel_touch()
+    return build_clip(FEEL_LEN, lambda t: pose_on(mv, t, touch), int(round(FEEL_LEN * SIT_KEYS)), loop="hold")
+
+
+SIT_CLIPS = tuple(SIT_TURNS) + ("mouth_sit_30", "mouth_sit_60", "mouth_feel", "mouth_feel_30", "mouth_feel_60")
+
+
 def bolus_at(t):
     """Where push_out holds the bolus at t (the fang tips' middle, as the game draws it), in the burrow frame (model px:
     x across, y up, z back, at size 1)."""
@@ -1943,22 +2244,26 @@ FRAMES = {"shaft_up": UP.frame, "mouth_sit": UP.frame, "mouth_climb_out": UP.fra
           "mouth_burst_near": UP.frame, "mouth_burst_mid": UP.frame, "mouth_burst_far": UP.frame,
           "mouth_pop": UP.frame, "mouth_threat_hold": UP.frame, "mouth_sink": UP.frame,
           "mouth_threat_turn_left": UP.frame, "mouth_threat_turn_right": UP.frame}
+FRAMES.update({name: UP.frame for name in SIT_CLIPS})
 
 
 REST_TURN = {nm: RIG["legs"][k]["rest"][j] for k in LEGS for j, nm in enumerate(RIG["legs"][k]["names"])}
 
 
-def short_way(clip):
+def short_way(clip, seed=None):
     """Each part's turn keys written the way nearest the key before (2026-12-04): the game and the page blend a turn's
     three numbers straight from key to key, so a leg at 178 degrees one key and -179 the next spun a whole turn between
     them (the back legs climbing out). Each key keeps its pose: it is only written as 360 degrees more or less, or as the
-    same turn's other three numbers (x and z half a turn on, y mirrored), whichever is nearest the key before."""
+    same turn's other three numbers (x and z half a turn on, y mirrored), whichever is nearest the key before. seed:
+    each part's turn as the clip before it ends (keys(clip, -1)), so the first key is written nearest that and the game's
+    blend from one to the other is the pose's own (the sit's twists: the same pose written 360 degrees apart spun the
+    part round in the 4-tick blend)."""
     for bone, chans in clip["bones"].items():
         frames = chans.get("rotation")
         if not frames:
             continue
         rest = REST_TURN.get(bone, (0.0, 0.0, 0.0))
-        prev = None
+        prev = (seed or {}).get(bone)
         for k in sorted(frames, key=float):
             v = frames[k]
             if prev is not None:
@@ -1996,7 +2301,36 @@ def build_all():
     clips["mouth_sink"] = make_mouth_sink()
     clips["mouth_threat_turn_left"] = make_mouth_threat_turn("left")
     clips["mouth_threat_turn_right"] = make_mouth_threat_turn("right")
-    return {name: short_way(c) for name, c in clips.items()}
+    for name in SIT_TURNS:
+        clips[name] = make_sit_turn(name)
+    clips["mouth_sit_30"], clips["mouth_sit_60"] = make_turned_sit(30), make_turned_sit(60)
+    clips["mouth_feel"], clips["mouth_feel_30"], clips["mouth_feel_60"] = (make_mouth_feel(c) for c in (0, 30, 60))
+    done = {}
+    for name, (after, end) in SIT_SEEDS.items():          # each written on from the clip it follows, in this order
+        done[name] = short_way(clips[name], keys(done.get(after), end))
+    return {name: done.get(name) or short_way(c) for name, c in clips.items()}
+
+
+# The sit's clips written each from the clip it follows (its first keys nearest that clip's first or last keys, 0 or
+# -1), so every join of SIT_SEAMS is the same numbers: name: (the clip before, its first or last keys).
+SIT_SEEDS = {"mouth_sit": (None, 0),
+             "mouth_turn_left": ("mouth_sit", 0), "mouth_sit_30": ("mouth_turn_left", -1),
+             "mouth_turn_left_30": ("mouth_sit_30", 0), "mouth_sit_60": ("mouth_turn_left_30", -1),
+             "mouth_turn_left_60": ("mouth_sit_60", 0), "mouth_turn_right": ("mouth_sit", 0),
+             "mouth_turn_right_30": ("mouth_sit_30", 0), "mouth_turn_right_60": ("mouth_sit_60", 0),
+             "mouth_feel": ("mouth_sit", 0), "mouth_feel_30": ("mouth_sit_30", 0), "mouth_feel_60": ("mouth_sit_60", 0)}
+
+
+def keys(clip, end):
+    """Each part's turn at a clip's first (0) or last (-1) key, as written (None: no clip)."""
+    if clip is None:
+        return None
+    out = {}
+    for bone, chans in clip["bones"].items():
+        frames = chans.get("rotation")
+        if frames:
+            out[bone] = list(frames[sorted(frames, key=float)[end]])
+    return out
 
 
 # --- the game's copy (2026-12-04, the hunt plan's A2 in the game) -----------------------------------------------------
@@ -2008,7 +2342,7 @@ def build_all():
 GAME_FILE = ROOT / "savanna/src/main/resources/assets/antcolonies/animations/entity/king_baboon_spider.animation.json"
 BURROW_CLIPS = ("shaft_up", "mouth_sit", "mouth_climb_out", "shaft_down", "turn_round", "shaft_back_down", "chamber_rest",
                 "carry_down", "chamber_eat", "push_out", "mouth_burst_near", "mouth_burst_mid", "mouth_burst_far",
-                "mouth_pop", "mouth_threat_hold", "mouth_sink", "mouth_threat_turn_left", "mouth_threat_turn_right")
+                "mouth_pop", "mouth_threat_hold", "mouth_sink", "mouth_threat_turn_left", "mouth_threat_turn_right") + SIT_CLIPS
 
 
 def to_burrow(fr):
@@ -2475,6 +2809,109 @@ def check_threats(clips):
     return total
 
 
+# each join of the sit's twists and taps: (clip, its start 0 or end 1, the sit it meets, that sit's quarter turn)
+SIT_SEAMS = (("mouth_turn_left", 0, "mouth_sit", 0), ("mouth_turn_left", 1, "mouth_sit_30", 0),
+             ("mouth_turn_left_30", 0, "mouth_sit_30", 0), ("mouth_turn_left_30", 1, "mouth_sit_60", 0),
+             ("mouth_turn_left_60", 0, "mouth_sit_60", 0), ("mouth_turn_left_60", 1, "mouth_sit", -90),
+             ("mouth_turn_right", 0, "mouth_sit", 0), ("mouth_turn_right", 1, "mouth_sit_60", 90),
+             ("mouth_turn_right_30", 0, "mouth_sit_30", 0), ("mouth_turn_right_30", 1, "mouth_sit", 0),
+             ("mouth_turn_right_60", 0, "mouth_sit_60", 0), ("mouth_turn_right_60", 1, "mouth_sit_30", 0),
+             ("mouth_feel", 0, "mouth_sit", 0), ("mouth_feel", 1, "mouth_sit", 0),
+             ("mouth_feel_30", 0, "mouth_sit_30", 0), ("mouth_feel_30", 1, "mouth_sit_30", 0),
+             ("mouth_feel_60", 0, "mouth_sit_60", 0), ("mouth_feel_60", 1, "mouth_sit_60", 0))
+SIT_SIZES = (0.75, 1.1)
+
+
+def _pad_gap(p, key, root, ss, fr):
+    """How far a planted foot's pad stands off the ground or wall when the spider is drawn at size ss about its root
+    (0 touching; into it counts as touching, check_clip judges that), to 6 px."""
+    tip = foot_tip(p, key)
+    _, n, _ = leg_target_n(p, key)
+    st = [root[j] + ss * (tip[j] - root[j]) for j in range(3)]
+    d = 0.0
+    while d < 6.0:
+        q = fr.to_world([st[j] - n[j] * (OFF_N + d) for j in range(3)])
+        if solid(*q):
+            return d
+        d += 0.2
+    return 6.0
+
+
+def leg_target_n(p, key):
+    return None, _PAD_NORMAL[key], None
+
+
+_PAD_NORMAL = {}
+
+
+def check_sits(clips):
+    """The sit's twists, turned sits and taps: the planted feet on their holds and the legs' lanes (on each move), every
+    join to the number (SIT_SEAMS: the parts' turns, the root's turn and place, a quarter turn on where it goes past
+    60 degrees), the parts kept in the mouth's block (the same every quarter turn: below it the shaft opens east into
+    the chamber, so a quarter-turned clip must not reach there) and, at 0.75 and 1.1 of its size as the game draws it
+    (about its root), parts in the earth and planted feet off the ground. mouth_sit is measured beside them, as the
+    sits' baseline."""
+    total = 0
+    m = sit_moves()
+    for name in SIT_TURNS:
+        check_feet(name, m[name], SIT_TURN_LEN, every=0.025)
+        check_lanes(name, m[name], SIT_TURN_LEN, every=0.025)
+    for cls in (30, 60):
+        check_lanes(f"mouth_sit_{cls}", m[f"sit_{cls}"], 0.0)
+    worst = 0.0
+    for name, end, ref, quarter in SIT_SEAMS:
+        c, r = lab.Clip(name, clips[name]), lab.Clip(ref, clips[ref])
+        pa, pb = c.pose(c.length if end else 0.0), r.pose(0.0)
+        deg = max(abs(pa[b][0][i] - pb[b][0][i]) for b in pb if b in pa and b != "root" for i in range(3))
+        yaw = abs(pa["root"][0][1] - (pb["root"][0][1] + quarter))
+        px = math.dist(pa["root"][1], about_hole(list(pb["root"][1]), quarter))
+        worst = max(worst, deg, yaw, px)
+        if max(deg, yaw, px) > 0.01:
+            print(f"  join {name} {'end' if end else 'start'} - {ref}{f' turned {quarter}' if quarter else ''}: "
+                  f"parts {deg:.3f} deg, root {yaw:.3f} deg {px:.3f} px")
+            total += 1
+    print(f"the sit's joins ({len(SIT_SEAMS)}): worst {worst:.3f} (degrees or px)")
+    for name in ("mouth_sit",) + SIT_CLIPS:
+        c = lab.Clip(name, clips[name])
+        fr = FRAMES[name]
+        low, deep, gap = 1e9, {ss: (0.0, None) for ss in SIT_SIZES}, {ss: (0.0, None) for ss in SIT_SIZES}
+        t = 0.0
+        while t <= c.length + 1e-6:
+            lp = c.pose(t)
+            root = lp["root"][1]
+            posed = MODEL.posed(lp)
+            for i, (bone, corners, _) in enumerate(posed):
+                for q in corners:
+                    low = min(low, fr.to_world(q)[1])
+                allow = HAIR_DEPTH if PARTS[i] == "hair_leg" else 0.5
+                for ss in SIT_SIZES:
+                    for q in sample_points([[root[j] + ss * (q[j] - root[j]) for j in range(3)] for q in corners]):
+                        d = depth_in(fr.to_world(q))
+                        if d > allow and d > deep[ss][0]:
+                            deep[ss] = (d, f"{bone} at {t:.2f} s")
+            t += 0.05
+        mv = m.get(name) or m.get({"mouth_sit": "sit_0"}.get(name, name.replace("mouth_sit_", "sit_")
+                                   .replace("mouth_feel_", "sit_").replace("mouth_feel", "sit_0")))
+        if mv is not None:
+            for tt in (0.0, c.length):
+                p = pose_on(mv, min(tt, mv.length - 1e-6))
+                root = p["root"]["position"]
+                for key in LEGS:
+                    if not leg_planted(mv, key, tt):
+                        continue
+                    _PAD_NORMAL[key] = leg_target(mv, key, tt)[1]
+                    for ss in SIT_SIZES:
+                        g = _pad_gap(p, key, root, ss, fr)
+                        if g > gap[ss][0]:
+                            gap[ss] = (g, f"{key} at {tt:.2f} s")
+        bad = low < -BLK + 0.5
+        total += int(bad)
+        print(f"{name:20s} lowest part {low:6.1f} px ({'BELOW the mouth block' if bad else 'in the mouth block'})"
+              + "".join(f" | x{ss}: in the earth {deep[ss][0]:.1f} px ({deep[ss][1]}), a foot off {gap[ss][0]:.1f} px "
+                        f"({gap[ss][1]})" for ss in SIT_SIZES))
+    return total
+
+
 def check():
     clips = build_all()
     total = 0
@@ -2482,6 +2919,7 @@ def check():
         total += len(check_clip(name, clip, FRAMES[name]))
     total += check_bursts(clips)
     total += check_threats(clips)
+    total += check_sits(clips)
     check_feet("shaft_up", SHAFT_UP, SHAFT_UP_LEN)
     mv, L = _climb_out_move()
     check_feet("mouth_climb_out", mv, L)

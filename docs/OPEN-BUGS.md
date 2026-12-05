@@ -14,7 +14,7 @@ for the number there).
 | In the game: C, small or rare | 78 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 218 |
-| Tool faults | 11 |
+| Tool faults | 12 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *87* |
 
 ## A: it breaks play (1)
@@ -535,7 +535,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
   - *Open:* . The notes still say every 96 blocks (`worldgen/EagleHomes.java`'s class note). Since step 8 and the quiet savannas there are a little fewer eagles than counted here: only at big trees still standing (the 72 percent living and ...
 - **R13-27** When one of a pair dies, the other never takes a new mate
 
-## Tool faults (11)
+## Tool faults (12)
 
 Faults in the test and film tools, not in the game.
 
@@ -550,6 +550,7 @@ Faults in the test and film tools, not in the game.
 - **507** The animation strips sometimes draw red sliding lines under feet that are standing still; only the pictures are wrong.
 - **557** The film checker reports false jumps when a buffalo or lion steps up or down a block; the game draws it smoothly.
 - **560** A film tool fault: once, a film's pictures were taken while the game stood still; filmed again it was right.
+- **578** A viewer page fault: a bone moving sideways is drawn on the wrong side on the model pages; the game is right. Worked round on the spider's page.
 
 ## The code review so far
 

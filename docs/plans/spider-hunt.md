@@ -365,6 +365,21 @@ the page.)
    mirrors, so sits made at 0, 30 and 60 degrees, turned by quarters, give every heading in 30-degree steps (the same
    grid as Neon's display turns): the fewest turned sits and turns that do it, worked out in the step, then `mouth_feel`
    at each.
+   *Built 2026-12-04 (offline; into the game at step 5):* three sits, `mouth_sit`, `mouth_sit_30` and `mouth_sit_60` (the
+   approved sit turned about the hole's middle; a foot whose turned hold falls over the hole moved to the nearest ground
+   it stands on at every size, legs IV regripping the nearest wall hold), each turned by quarters (the place note's yaw)
+   for all 12 headings; six twists of 30 degrees in 0.35 s, `mouth_turn_left` (0 to -30), `_left_30` (-30 to -60),
+   `_left_60` (-60 to -90), `mouth_turn_right` (0 to +30), `_right_30` (-30 to 0), `_right_60` (-60 to -30); and the tap
+   at each sit, `mouth_feel`, `_30`, `_60` (0.8 s, a front leg lifts and taps the silk twice). **The twist is a ripple (the
+   user's pick, 2026-12-04):** each side's legs step one after another the way the feet travel, legs paired across the
+   body (IV of the leading side first, then III, II and the far I, then I, the far II and III, the far IV last), the body
+   turning as the feet land (`SitTurn.yaw_at`: the mean of the swings' progress). Alternating fours, tried three times
+   first, brought legs II and III within 2.6 degrees of each other mid-twist. Checked: the 18 joins 0.000; planted feet
+   within 1.5 px of their holds (legs IV on the walls; the approved sit 1.08); the fastest joint 65 degrees in 0.05 s
+   (leg IV's tibia folding round the mouth's corner from the side wall to the end wall, out of sight in the hole); nothing
+   in the mouth's earth. **Left (A2's size leftover, as the approved sit):** at 0.75 a leg IV up to 5.0 px off its wall
+   hold (the sit 3.2), at 1.1 one 2.0 px into the earth (the sit 1.4). On the page: "Twists and taps" (BUGS 578: the
+   shared viewer drew the root's swing across the wrong way; worked round on the page).
 2. **The strike and the dive** (`mouth_lunge` from the sit and from the display, its `strike` mark at the fang tips about
    tick 4; `mouth_bolt` rear first from both; `mouth_peek` back up). Key poses of the lunge and the bolt to the user on
    one page first (the step's only ask).

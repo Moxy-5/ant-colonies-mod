@@ -22,6 +22,19 @@ def blocks(v):
     return round(v / sbc.BLK, 4)
 
 
+CLIP_TURN = 1.0      # a clip's turn in GeckoLib degrees as the page's turn of its frame: the page draws a root
+                     # turned -90 facing north from the sit's west, so the frame turns the same way (seen 2026-12-04)
+
+
+def turned(at, deg):
+    """A burrow clip's place and heading on the page with the whole clip turned deg (GeckoLib's way) about the hole's
+    middle, as the game turns the place notes by the den's heading: its frame's origin turned round the hole, its
+    heading turned with it."""
+    a = CLIP_TURN * math.radians(deg)
+    return dict(at=[round(at[0] * math.cos(a) + at[2] * math.sin(a), 4), at[1],
+                    round(-at[0] * math.sin(a) + at[2] * math.cos(a), 4)], yaw=WEST + a)
+
+
 def night(clips):
     """The steps of one night, each {clip, at (blocks), yaw, len, label[, move]}, and the moments to jump to."""
     raw = json.loads((sbp.ASSETS / "animations/entity/king_baboon_spider.animation.json").read_text(encoding="utf-8"))
@@ -36,6 +49,43 @@ def night(clips):
         dict(clip="idle", at=chamber, yaw=WEST, len=3.0, label="By day: resting in its chamber, facing the shaft"),
         dict(clip="shaft_up", at=chamber, yaw=WEST, len=ln["shaft_up"], label="Dusk: up the shaft head first (shaft_up)"),
         dict(clip="mouth_sit", at=chamber, yaw=WEST, len=6.0, label="Sitting in the mouth, watching (mouth_sit)"),
+        # an insect moving near: the taps and twists to face it, round past a quarter turn and back (2026-12-04)
+        dict(clip="mouth_feel", **turned(chamber, 0), len=ln["mouth_feel"],
+             label="An insect moves near: a tap on the silk toward it (mouth_feel)"),
+        dict(clip="mouth_turn_left", **turned(chamber, 0), len=ln["mouth_turn_left"],
+             label="A twist to face it, its legs rippling round (mouth_turn_left)"),
+        dict(clip="mouth_sit_30", **turned(chamber, 0), len=1.0, label="Facing it, 30 degrees round (mouth_sit_30)"),
+        dict(clip="mouth_turn_left_30", **turned(chamber, 0), len=ln["mouth_turn_left_30"],
+             label="On round (mouth_turn_left_30)"),
+        dict(clip="mouth_feel_60", **turned(chamber, 0), len=ln["mouth_feel_60"],
+             label="A tap toward it (mouth_feel_60)"),
+        dict(clip="mouth_turn_left_60", **turned(chamber, 0), len=ln["mouth_turn_left_60"],
+             label="On round, to a quarter turn (mouth_turn_left_60)"),
+        dict(clip="mouth_sit", **turned(chamber, -90), len=1.0,
+             label="A quarter round: the sit again, turned (mouth_sit)"),
+        dict(clip="mouth_turn_right", **turned(chamber, -90), len=ln["mouth_turn_right"],
+             label="Back the other way (mouth_turn_right)"),
+        dict(clip="mouth_turn_right_60", **turned(chamber, 0), len=ln["mouth_turn_right_60"],
+             label="On back (mouth_turn_right_60)"),
+        dict(clip="mouth_turn_right_30", **turned(chamber, 0), len=ln["mouth_turn_right_30"],
+             label="Facing the burrow's way again (mouth_turn_right_30)"),
+        dict(clip="mouth_sit", **turned(chamber, 0), len=1.5, label="Sitting (mouth_sit)"),
+        # footsteps near: Neon's warning, turning to keep facing them, and down again (2026-12-04)
+        dict(clip="mouth_pop", **turned(chamber, 0), len=ln["mouth_pop"],
+             label="Footsteps near: up into its warning, fangs bared (mouth_pop, Neon's)"),
+        dict(clip="mouth_threat_hold", **turned(chamber, 0), len=2 * ln["mouth_threat_hold"],
+             label="Holding the warning, hissing (mouth_threat_hold, Neon's)"),
+        dict(clip="mouth_threat_turn_left", **turned(chamber, 0), len=ln["mouth_threat_turn_left"],
+             label="Turning to keep facing them (mouth_threat_turn_left, Neon's)"),
+        dict(clip="mouth_threat_hold", **turned(chamber, -30), len=ln["mouth_threat_hold"],
+             label="Holding the warning, turned (mouth_threat_hold, Neon's)"),
+        dict(clip="mouth_threat_turn_right", **turned(chamber, -30), len=ln["mouth_threat_turn_right"],
+             label="Turning back (mouth_threat_turn_right, Neon's)"),
+        dict(clip="mouth_threat_hold", **turned(chamber, 0), len=ln["mouth_threat_hold"],
+             label="Holding the warning (mouth_threat_hold, Neon's)"),
+        dict(clip="mouth_sink", **turned(chamber, 0), len=ln["mouth_sink"],
+             label="Gone: settling back into the sit (mouth_sink, Neon's)"),
+        dict(clip="mouth_sit", **turned(chamber, 0), len=1.5, label="Sitting (mouth_sit)"),
         dict(clip="mouth_climb_out", at=chamber, yaw=WEST, len=ln["mouth_climb_out"],
              label="Hungry: out over the rim (mouth_climb_out)"),
         dict(clip="walk", at=rim, yaw=WEST, len=walk_len, move=[-walk_v, 0.0], label="Off to hunt (walk)"),
@@ -50,12 +100,27 @@ def night(clips):
              label="Dawn: backing down to its chamber (shaft_back_down)"),
         dict(clip="idle", at=chamber, yaw=WEST, len=3.0, label="Day again: in its chamber"),
     ]
-    scenes = [("Dusk: up the shaft", 1), ("The sit", 2), ("Out to hunt", 3), ("Home: in head first", 6),
-              ("Turning in the chamber", 8), ("Dawn: back down", 10)]
-    all_clips = dict(clips)
-    all_clips["walk"] = raw["animations"]["walk"]
-    all_clips["idle"] = raw["animations"]["idle"]
+    scenes = [("Dusk: up the shaft", 1), ("The sit", 2), ("Twists and taps", 3), ("The warning", 14),
+              ("Out to hunt", 22), ("Home: in head first", 26), ("Turning in the chamber", 27), ("Dawn: back down", 30)]
+    all_clips = {k: as_drawn(c) for k, c in clips.items()}
+    all_clips["walk"] = as_drawn(raw["animations"]["walk"])
+    all_clips["idle"] = as_drawn(raw["animations"]["idle"])
     return seq, scenes, all_clips
+
+
+def as_drawn(clip):
+    """A clip with every bone's x move written the other way for the shared viewer, which draws a bone's x move the
+    other way from its turns and its boxes (viewer_common.js, its pose(); BUGS 578): the tools and the game agree (the
+    game draws the tools' frame as one mirror image, pose_match.py), so without this a clip moving its root across (the
+    sit's twists turning it about the hole's middle) slid the wrong way on this page only."""
+    out = json.loads(json.dumps(clip))
+    for chans in out.get("bones", {}).values():
+        for k, v in (chans.get("position") or {}).items():
+            if isinstance(v, list):
+                chans["position"][k] = [-v[0], v[1], v[2]]
+            elif isinstance(v, dict) and isinstance(v.get("vector"), list):
+                v["vector"] = [-v["vector"][0], v["vector"][1], v["vector"][2]]
+    return out
 
 
 def main(clips, versions=None, out="spider_burrow_life.html"):
@@ -78,6 +143,7 @@ def main(clips, versions=None, out="spider_burrow_life.html"):
         data["versions"] = []
         for label, note, vclips in versions:
             vseq = night(vclips)[0]
-            own = {k: c for k, c in vclips.items() if json.dumps(c, sort_keys=True) != json.dumps(all_clips.get(k), sort_keys=True)}
+            own = {k: as_drawn(c) for k, c in vclips.items()
+                   if json.dumps(as_drawn(c), sort_keys=True) != json.dumps(all_clips.get(k), sort_keys=True)}
             data["versions"].append({"label": label, "note": note, "seq": vseq, "clips": own})
     viewer_page.build("spider_burrow_life.template.html", data, ROOT / "references" / out)
