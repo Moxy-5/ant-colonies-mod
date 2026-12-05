@@ -8,6 +8,7 @@ abiggermonitorswalkintothewaterisnotcutshort 0.00
 abigpanis3deeponslopinggroundandholds 0.01
 abigtermitecolonyshowsnomorethanthecap 0.22
 ablockoveragapisbuiltoutfromsetsoilbesideit 0.00
+abolusdrawsacricket 0.04
 abrancherflapsandfledgesintoaneaglethatleaves 0.34
 abreakinspreadsthedrummingandsendsthesoldierstothebreach 0.62
 abrokenmouthorshaftendsthespiderburrow 0.00
