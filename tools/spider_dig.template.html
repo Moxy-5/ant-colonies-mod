@@ -34,7 +34,10 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 .grp>small{font-size:13px;color:var(--muted)}
 .grp>div{display:flex;gap:4px;flex-wrap:wrap}
 .grp button{padding:8px 10px}
-#cap,#digCap{margin:4px max(4vw,16px) 8px;max-width:80ch}
+#cap,#digCap,#silkCap{margin:4px max(4vw,16px) 8px;max-width:80ch}
+#silkCap b{font-size:17px;font-weight:800;display:block}
+#silkCap span{color:var(--muted)}
+button.see{font-weight:700}
 #digCap{min-height:3.2em}
 #digCap b{font-size:19px;font-weight:800;display:block}
 #digCap span{color:var(--muted)}
@@ -62,6 +65,8 @@ code{font-size:14px;overflow-wrap:anywhere}
 <div class="row" id="dig"><button id="digPlay" type="button" class="big">Play the whole dig</button><div class="grp"><small>Speed</small><div id="speeds"></div></div><label class="bar"><span id="clock">0:00 / 0:00</span><input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Where in the dig"></label></div>
 <div class="row" id="jumps"><span>Jump to</span></div>
 <p id="digCap"></p>
+<div class="row" id="silkRow"><span>Silk</span></div>
+<p id="silkCap"></p>
 <div class="row" id="chips"><button id="play" type="button">Play the stages</button></div>
 <div class="row" id="keys"><span>Key poses</span></div>
 <p id="cap"></p>
@@ -72,8 +77,9 @@ code{font-size:14px;overflow-wrap:anywhere}
   <div><b>The balls of soil</b><p>Each trip leaves one ball 2 blocks out on the side away from the chamber, filling 3 blocks in turn (the middle, its left, its right), at most 5 a block: 5, 4 and 4 by the end. Each is a clod 2 pixels across with a lump on it and two crumbs knocked off it.</p><small>Each block of them turned a random quarter, so the three do not repeat. Nothing to bump into. They crumble a ball about every 2 game days.</small></div>
   <div><b>The stages</b><p>13 trips a quarter block apart: the mouth 4, 8, 12 pixels deep and through, the shaft the same, its side opened into the chamber, the chamber 4, 8, 12 pixels in and then hollowed. Then the silk lining on the mouth and the threads round it: the burrow you approved.</p><small>The guard over the hole (invisible) goes up with the first trip, so nothing walks in.</small></div>
   <div><b>The key poses</b><p>Four moments of a trip, held still: the shallow bite in the pit with its abdomen up out of the hole, the deep bite at the shaft's floor, the haul up rear first with the ball, and the flick. Each is checked against its own stage's blocks: nothing in the earth, every foot on its hold.</p><small>From a keeper's video of a king baboon digging (read muted, frame by frame): it digs head down with only its abdomen showing, and comes up rear first with its front legs curled round the load. The flick was not filmed; it is how wolf spiders and trapdoor spiders throw their soil out.</small></div>
-  <div><b>The whole dig</b><p>Each trip: in head first to the face, bites the soil loose (four bites in the mouth's loose topsoil, six below where the earth is packed), the soil gathered into a ball in its jaws, backed out rear first, turned half round on the ground and flicked 2 blocks out. Then down once more to line the walls with silk, once round the hole laying threads, and home by the burrow's own moves.</p><small>Every move is checked against its own stage's blocks: nothing in the earth, every planted foot on the ground. The cut open view hides the near half of the ground round the burrow only, so the balls of soil and the threads on the near side still show. Bits of earth at each bite, the plucked tuft's bits and the sounds are the game's (not drawn here).</small></div>
-  <div><b>Not on this page</b><p>The game playing it: the dig's clips go into the game in step 5.</p><small>The light is the burrow page's guess at the game's: below ground the dug face is in the burrow's shadow, as in the game (its colour is the pit's at the mouth). The chamber's rounded top corners, which the game draws, are left out here as on that page.</small></div>
+  <div><b>The whole dig</b><p>Each trip: in head first to the face, bites the soil loose (four bites in the mouth's loose topsoil, six below where the earth is packed), the soil gathered into a ball in its jaws, backed out rear first, turned half round on the ground and flicked 2 blocks out. Then down once more to line the walls with silk, once round the hole laying threads, and home by the burrow's own moves.</p><small>Every move is checked against its own stage's blocks: nothing in the earth, every planted foot on the ground. The cut open view hides the near half of the ground round the burrow only, so the balls of soil (2 blocks out) still show; the threads on the near side are hidden with the ground they lie on. Bits of earth at each bite, the plucked tuft's bits and the sounds are the game's (not drawn here).</small></div>
+  <div><b>The silk</b><p>Three looks to judge (the Silk row above the stages). Each spinneret's silk sticks where its tip dabs: on the walk round the hole the abdomen dips at each block and both tips touch the ground; on the way up the shaft each sweep of the spinnerets sticks it to the wall beside that tip (the shaft is wider than their sweep, so the silk is drawn out to the walls), and out of the shaft to the ground under it. Laid silk stays 5 seconds, then fades as the blocks' own silk takes over.</p><small>Real tarantulas lay silk by touching their long back spinnerets down and moving on: it is pulled out, never shot. Drawn whiter and a little thicker than real silk so it shows at Minecraft's size. Under the ground the silk is cut open with the burrow (in the cut open views the near wall's strands are on the cut-away half); the camera “Down the shaft” looks into the hole from above and shows both walls'.</small></div>
+  <div><b>Not on this page</b><p>The game playing it: the dig's clips and its silk go into the game in step 4.</p><small>The light is the burrow page's guess at the game's: below ground the dug face is in the burrow's shadow, as in the game (its colour is the pit's at the mouth). The chamber's rounded top corners, which the game draws, are left out here as on that page.</small></div>
 </section>
 <!--VIEWER-->
 <script>
@@ -329,6 +335,8 @@ const CAMS = {
   section: {label: 'Cut open, from the side', pos: [0.4, -0.6, -3.4], at: [0.4, -1.0, 0.0], cut: 1},
   whole: {label: 'The whole dig, cut open', pos: [-0.5, 0.35, -3.6], at: [-0.5, -0.95, 0.0], cut: 1},
   follow: {label: 'Follow the spider', pos: [0.3, 0.45, -1.7], at: [0.0, 0.0, 0.0], cut: 1, follow: 1},
+  above: {label: 'Follow, ground whole', pos: [0.35, 0.95, -1.15], at: [0.0, 0.0, 0.0], cut: 0, follow: 1},
+  shaft: {label: 'Down the shaft', pos: [0.04, 0.62, 0.12], at: [0.0, -1.0, 0.0], cut: 0},
 };
 const camRow = document.getElementById('cams');
 function view(c) {
@@ -342,7 +350,12 @@ function camera() {
 Object.entries(CAMS).forEach(([k, c]) => {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = c.label; b.dataset.k = k;
-  b.onclick = () => { camPicked = true; settings.cam = k; if (c.cut && !settings.cut) { settings.cut = 1; rebuild(); marks(); } camera(); if (c.follow) follow(true); };
+  b.onclick = () => {
+    camPicked = true; settings.cam = k;
+    if (c.cut && !settings.cut) { settings.cut = 1; rebuild(); marks(); }
+    else if (c.cut === 0 && settings.cut) { settings.cut = 0; rebuild(); marks(); }   // a camera that wants the ground whole
+    camera(); if (c.follow) follow(true);
+  };
   camRow.appendChild(b);
 });
 const cutB = document.getElementById('cut'), spB = document.getElementById('spider');
@@ -503,6 +516,7 @@ function offDig() {
   ball.visible = false;
   spider.position.set(-0.9, 0, 0.05); spider.rotation.y = Math.PI / 2;
   digCap.innerHTML = '';
+  SO_ALL.forEach(o => { o.visible = false; });
 }
 digB.onclick = () => {
   if (playing) { playing = false; digB.textContent = 'Play the whole dig'; return; }
@@ -536,6 +550,7 @@ function showDig() {
     digCap.append(t, d);
     jumps.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', JUMPS[i][1] <= digT && (i + 1 >= JUMPS.length || JUMPS[i + 1][1] > digT)));
   }
+  drawSilk();
 }
 // the follow camera: the turning camera moved with the spider's body (the view's own turn and zoom kept)
 const followAt = new THREE.Vector3(), bodyAt = new THREE.Vector3();
@@ -544,7 +559,7 @@ function follow(snap) {
   spider.updateMatrixWorld(true);
   spider.userData.groups.body.getWorldPosition(bodyAt);
   if (snap) {
-    const c = CAMS.follow;
+    const c = (CAMS[settings.cam] || {}).follow ? CAMS[settings.cam] : CAMS.follow;
     followAt.copy(bodyAt);
     st.setView(st.camera, [c.pos.map((p, x) => p + bodyAt.getComponent(x)), bodyAt.toArray()]);
     return;
@@ -555,13 +570,234 @@ function follow(snap) {
   st.camera.position.add(d); st.controls.target.add(d);
 }
 
+// --- the silk drawn out (2026-12-05, the user: "add the silk strands for me to judge them ... make 3 variants"): where
+// each spinneret's silk sticks at each dab (worked out offline against the dig's blocks, spider_dig_clips.py silk_data),
+// drawn from the spinnerets' tips as drawn here, in three looks to judge -------------------------------------------------
+const SILK = DIG.silk || {};
+const LOOKS = {
+  a: ['Fine threads', 'One fine thread from each spinneret, a line as thin as the screen can draw, as Minecraft draws a fishing line: it sticks where the tips dab, is drawn out as the spider moves on and lies on the earth from one dab to the next.'],
+  b: ['Silk bands', 'A flat see-through band from each spinneret, about a game pixel wide where it lies and narrowing to the tip, as Minecraft draws a lead: easier to see from a few blocks away.'],
+  c: ['Spun out', 'At each dab a fan of three strands flicks out of each spinneret, flies to the wall or the ground and sticks; held to the tip a moment, then let go to lie there, glints running along the fresh ones. The showiest: real tarantulas pull their silk out, they do not throw it.'],
+  off: ['No silk', 'The dig as it was before: the lining and the threads appear as blocks at their marks only.'],
+};
+let silkLook = LOOKS[settings.silk] ? settings.silk : 'a';
+const LINGER = 5, FADE = 2;             // laid silk stays 5 s, then fades over 2 s as the blocks' own silk takes over (my pick)
+const BAND = 0.045;                     // a band's width where it lies (blocks: about 0.7 of a game pixel)
+const SILK_CLIP = [new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)];   // silk under the ground is cut open with the burrow
+const silkCol = new THREE.Color('#f6f4ee');
+
+// each spinneret's tip in its bone (the corner of its cubes farthest from its pivot, as the offline tools take it)
+const TIP_LOCAL = {}, tipNow = {l: new THREE.Vector3(), r: new THREE.Vector3()};
+spider.updateMatrixWorld(true);
+for (const [k, bone] of [['l', 'spinneret_left'], ['r', 'spinneret_right']]) {
+  const g = spider.userData.groups[bone], piv = g.getWorldPosition(new THREE.Vector3());
+  let best = null, bd = -1;
+  g.traverse(o => {
+    if (!o.isMesh) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const bb = o.geometry.boundingBox;
+    for (let i = 0; i < 8; i++) {
+      const v = new THREE.Vector3(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z);
+      o.localToWorld(v);
+      const dd = v.distanceTo(piv);
+      if (dd > bd) { bd = dd; best = v; }
+    }
+  });
+  TIP_LOCAL[k] = g.worldToLocal(best.clone());
+}
+function readTips() {
+  spider.updateMatrixWorld(true);
+  tipNow.l.copy(TIP_LOCAL.l); spider.userData.groups.spinneret_left.localToWorld(tipNow.l);
+  tipNow.r.copy(TIP_LOCAL.r); spider.userData.groups.spinneret_right.localToWorld(tipNow.r);
+}
+
+// the drawn silk: lines (the fine threads and the spun-out strands), bands and glints, each over the ground and under it
+const glintTex = (() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+  const g = cv.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,252,240,0.8)'); r.addColorStop(1, 'rgba(255,250,235,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(cv);
+})();
+const fibreTex = (() => {             // a band's silk: fine fibres along it
+  const cv = document.createElement('canvas'); cv.width = 32; cv.height = 64;
+  const g = cv.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(0, 0, 32, 64);
+  for (let i = 0; i < 14; i++) {
+    const x = 2 + Math.round((i * 37) % 28), w = 1 + (i % 3 === 0 ? 1 : 0);
+    g.fillStyle = 'rgba(255,255,255,' + (0.55 + 0.45 * ((i * 53) % 7) / 6) + ')';
+    g.fillRect(x, 0, w, 64);
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+})();
+function silkObj(kind, under) {
+  const N = kind === 'band' ? 30000 : 24000, g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4));
+  const clip = under ? SILK_CLIP : null;
+  let o;
+  if (kind === 'line') {
+    o = new THREE.LineSegments(g, new THREE.LineBasicMaterial({vertexColors: true, transparent: true, depthWrite: false, clippingPlanes: clip}));
+  } else if (kind === 'band') {
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(N * 2), 2));
+    o = new THREE.Mesh(g, new THREE.MeshLambertMaterial({map: fibreTex, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: clip}));
+  } else {
+    o = new THREE.Points(g, new THREE.PointsMaterial({map: glintTex, size: 0.03, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: clip}));
+  }
+  o.frustumCulled = false; o.renderOrder = 3; o.userData.n = 0;
+  st.scene.add(o);
+  return o;
+}
+const SO = {line: [silkObj('line', 0), silkObj('line', 1)], band: [silkObj('band', 0), silkObj('band', 1)], glint: [silkObj('glint', 0), silkObj('glint', 1)]};
+const SO_ALL = [...SO.line, ...SO.band, ...SO.glint];
+function vtx(o, p, a, nrm, uv) {
+  const i = o.userData.n++, at = o.geometry.attributes;
+  if ((i + 1) * 3 > at.position.array.length) { o.userData.n--; return; }
+  at.position.array.set([p.x, p.y, p.z], i * 3);
+  at.color.array.set([silkCol.r, silkCol.g, silkCol.b, a], i * 4);
+  if (nrm) at.normal.array.set([nrm.x, nrm.y, nrm.z], i * 3);
+  if (uv) at.uv.array.set(uv, i * 2);
+}
+const V = (r, i) => new THREE.Vector3(r[i], r[i + 1], r[i + 2]);
+const DOWN = new THREE.Vector3(0, -1, 0);
+function bent(a, b, sag, s) {           // a point along a strand from a to b sagging by sag (blocks) at its middle
+  return a.clone().lerp(b, s).addScaledVector(DOWN, sag * 4 * s * (1 - s));
+}
+function strand(o, a, b, sag, alpha, n = 10) {
+  let prev = a;
+  for (let i = 1; i <= n; i++) {
+    const q = bent(a, b, sag, i / n);
+    vtx(o, prev, alpha); vtx(o, q, alpha);
+    prev = q;
+  }
+}
+function band(o, a, b, wa, wb, nrm, alpha, live) {
+  const d = b.clone().sub(a), len = d.length();
+  if (len < 1e-4) return;
+  const side = new THREE.Vector3().crossVectors(nrm, d).normalize();
+  if (side.lengthSq() < 0.5) side.set(1, 0, 0);
+  const face = live ? new THREE.Vector3().crossVectors(d, side).normalize() : nrm;
+  const n = live ? 6 : 1;
+  for (let i = 0; i < n; i++) {
+    const s0 = i / n, s1 = (i + 1) / n;
+    const p0 = live ? bent(a, b, 0.02 * len, s0) : a.clone().lerp(b, s0), p1 = live ? bent(a, b, 0.02 * len, s1) : a.clone().lerp(b, s1);
+    const w0 = (wa + (wb - wa) * s0) / 2, w1 = (wa + (wb - wa) * s1) / 2;
+    const q = [p0.clone().addScaledVector(side, -w0), p0.clone().addScaledVector(side, w0),
+               p1.clone().addScaledVector(side, w1), p1.clone().addScaledVector(side, -w1)];
+    const v0 = s0 * len * 6, v1 = s1 * len * 6;
+    const uv = [[0, v0], [1, v0], [1, v1], [0, v1]];
+    const up = new THREE.Vector3().crossVectors(q[1].clone().sub(q[0]), q[2].clone().sub(q[0])).dot(face) > 0;   // wound to face its normal (lit from the front)
+    (up ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).forEach(j => vtx(o, q[j], alpha, face, uv[j]));
+  }
+}
+const fade = age => age < LINGER ? 1 : Math.max(0, 1 - (age - LINGER) / FADE);
+// over ground the cut open view hides (the near half round the burrow): silk lying there is hidden with it
+const overCut = p => settings.cut && p.z < 0 && p.x >= CUT_X[0] - 0.5 && p.x < CUT_X[1] + 0.5 && p.y > -0.03;
+function threads(S, t, bands) {
+  for (const k of ['l', 'r']) {
+    const B = S.beats[k];
+    let idx = -1;
+    while (idx + 1 < B.length && B[idx + 1][0] <= t) idx++;
+    const piece = (a, b, nrm, alpha, live) => {
+      const under = a.y < -0.02;
+      if (!under && (overCut(a) || (!live && overCut(b)))) return;
+      if (bands) band(SO.band[under ? 1 : 0], a, b, BAND, live ? BAND * 0.25 : BAND, nrm, alpha * 0.85, live);
+      else if (live) strand(SO.line[under ? 1 : 0], a, b, 0.03 * a.distanceTo(b), alpha);
+      else strand(SO.line[under ? 1 : 0], a, b, 0, alpha * 0.85, 1);
+    };
+    for (let j = 1; j <= idx; j++) {
+      if (!B[j][7]) continue;
+      const al = fade(t - B[j][0]);
+      if (al > 0) piece(V(B[j - 1], 1), V(B[j], 1), V(B[j], 4), al, false);
+    }
+    if (idx >= 0 && t < S.window[1]) piece(V(B[idx], 1), tipNow[k].clone(), V(B[idx], 4), 1, true);
+  }
+}
+function spun(S, t) {
+  const fly = S.fly, hold = S.hold;
+  for (const s of S.shots) {
+    const tau = t - s[0];
+    if (tau < 0) break;
+    const land = V(s[2], 0), tip = tipNow[s[1]].clone(), under = land.y < -0.02, L = SO.line[under ? 1 : 0], G = SO.glint[under ? 1 : 0];
+    if (!under && overCut(land)) continue;
+    const tw = 0.65 + 0.35 * Math.sin(t * 23 + s[0] * 17);
+    if (tau < fly) {                       // flying: the free end out from the tip in a little arc, the strand trailing
+      const f = tau / fly, e = 1 - (1 - f) * (1 - f), len = tip.distanceTo(land);
+      const end = tip.clone().lerp(land, e).addScaledVector(DOWN, -0.12 * len * Math.sin(Math.PI * e));
+      strand(L, tip, end, 0.05 * len * e, 1, 8);
+      vtx(G, end, 0.9 * tw);
+    } else if (tau < fly + hold) {         // stuck, still held to the tip: a quiver, a glint running out along it
+      const h = tau - fly, len = tip.distanceTo(land);
+      strand(L, tip, land, len * (0.035 + 0.03 * Math.sin(h * 38) * Math.exp(-h * 7)), 1, 10);
+      vtx(G, bent(tip, land, 0.035 * len, (h * 1.6) % 1), 0.8 * tw);
+    } else if (s[4]) {                     // let go: lying from where the tip let it go to where it stuck
+      const drop = V(s[4], 0), age = tau - fly - hold, al = fade(age);
+      if (al <= 0 || (!under && overCut(drop))) continue;
+      strand(L, drop, land, 0, 0.85 * al, 1);
+      if (age < 1.2) vtx(G, drop.clone().lerp(land, (age * 0.9) % 1), 0.6 * (1 - age / 1.2) * tw);
+    }
+  }
+}
+const SILK_SEGS = SEQ.filter(sg => SILK[sg.clip]);
+function drawSilk() {
+  SO_ALL.forEach(o => { o.userData.n = 0; });
+  if (digOn && silkLook !== 'off') {
+    readTips();
+    SILK_CLIP[0].constant = settings.cut ? 0 : 1e3;
+    for (const sg of SILK_SEGS) {
+      const t = digT - sg.start;
+      if (t < 0 || t > sg.len + LINGER + FADE + 1) continue;
+      if (silkLook === 'c') spun(SILK[sg.clip], t); else threads(SILK[sg.clip], t, silkLook === 'b');
+    }
+  }
+  SO_ALL.forEach(o => {
+    o.geometry.setDrawRange(0, o.userData.n);
+    Object.values(o.geometry.attributes).forEach(a => { a.needsUpdate = true; });
+    o.visible = o.userData.n > 0;
+  });
+}
+const silkRow = document.getElementById('silkRow'), silkCap = document.getElementById('silkCap');
+function silkMarks() {
+  silkRow.querySelectorAll('[data-look]').forEach(b => b.classList.toggle('on', b.dataset.look === silkLook));
+  silkCap.innerHTML = '';
+  const t = document.createElement('b'), d = document.createElement('span');
+  t.textContent = 'The silk: ' + LOOKS[silkLook][0]; d.textContent = LOOKS[silkLook][1];
+  silkCap.append(t, d);
+}
+Object.entries(LOOKS).forEach(([k, [label]]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = label; b.dataset.look = k;
+  b.onclick = () => { silkLook = k; silkMarks(); if (digOn) showDig(); };
+  silkRow.appendChild(b);
+});
+// straight to the silk being drawn out, at the game's speed, from a camera that shows it
+[['See the lining', 'line_mouth', 9.0, 'shaft'], ['See the threads', 'lay_threads', 2.6, 'above']].forEach(([label, clip, at, cam]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = label; b.className = 'see';
+  b.onclick = () => {
+    onDig();
+    digT = SEQ.find(sg => sg.clip === clip).start + at;
+    camPicked = true; settings.cam = cam;
+    const want = CAMS[cam].cut ? 1 : 0;
+    if (want !== (settings.cut ? 1 : 0)) { settings.cut = want; rebuild(); marks(); }
+    camera(); showDig(); if (CAMS[cam].follow) follow(true);
+    speed = 1; speeds.querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.v === 1));
+    playing = true; digB.textContent = 'Pause';
+  };
+  silkRow.appendChild(b);
+});
+silkMarks();
+
 let clock = 0;
 st.onFrame.push(dt => {
   clock += dt;
   if (digOn) {
     if (playing) { digT += dt * speed; if (digT >= TOTAL) { digT = TOTAL; playing = false; digB.textContent = 'Play the whole dig again'; } }
     showDig();
-    if (settings.cam === 'follow') follow(false);
+    if ((CAMS[settings.cam] || {}).follow) follow(false);
     return;
   }
   if (key >= 0) Viewer.pose(spider, clips[DATA.keys[key].name], 0); else Viewer.pose(spider, clips.idle, clock % 3);
@@ -575,8 +811,11 @@ if (given) {
   if (v.length === 6 && v.every(isFinite)) view({pos: v.slice(0, 3), at: v.slice(3)});
 }
 if (settings.nocut !== undefined) { settings.cut = 0; rebuild(); marks(); }
-if (settings.dig !== undefined) { onDig(); digT = Math.max(0, Math.min(TOTAL, +settings.dig)); showDig(); if (settings.cam === 'follow') follow(true); }
-window.viewerState = {ready: true};
+if (settings.dig !== undefined) { onDig(); digT = Math.max(0, Math.min(TOTAL, +settings.dig)); showDig(); if ((CAMS[settings.cam] || {}).follow) follow(true); }
+window.viewerState = {ready: true,       // for the offline checks: the drawn spinneret tips at a time of the whole dig
+  tipsAt: t => { onDig(); digT = t; showDig(); readTips(); return {l: tipNow.l.toArray(), r: tipNow.r.toArray()}; },
+  starts: Object.fromEntries(SEQ.map(sg => [sg.clip, sg.start])),
+  drawn: () => Object.fromEntries(Object.entries(SO).map(([k, os]) => [k, os.map(o => o.userData.n)]))};
 }
 </script>
 </body>

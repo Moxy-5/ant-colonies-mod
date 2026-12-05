@@ -1557,7 +1557,9 @@ def ring_parts():
     return _RING[0]
 
 
-THREAD_DIP = 14.0                # the abdomen dipped onto the ground as its spinnerets pass a block (degrees)
+THREAD_DIP = -22.0               # the abdomen dipped onto the ground as its spinnerets pass a block (degrees)
+THREAD_DAB = -10.0               # the spinnerets bent down at the dip: their tips 0.2 px over the ground, a dab
+# (2026-12-05, found as the silk was drawn: the dip was +14 and +8, which lifted the spinnerets 3 px at each block)
 
 
 def ring_pose(dips=None):
@@ -1578,8 +1580,8 @@ def ring_pose(dips=None):
         set_body(p, [end["body"]["rotation"][0], 1.2 * w * going, 1.4 * w * going])
         p["abdomen"]["rotation"] = [end["abdomen"]["rotation"][0] + THREAD_DIP * dip, -1.6 * w * going,
                                     -0.8 * w * going]
-        p["spinneret_left"]["rotation"] = [2.0 + 8.0 * dip, 2.5 * w * going, 0.0]
-        p["spinneret_right"]["rotation"] = [2.0 + 8.0 * dip, -2.5 * w * going, 0.0]
+        p["spinneret_left"]["rotation"] = [2.0 + THREAD_DAB * dip, 2.5 * w * going, 0.0]
+        p["spinneret_right"]["rotation"] = [2.0 + THREAD_DAB * dip, -2.5 * w * going, 0.0]
         p["chelicera_left"]["rotation"] = [-2.0, 0.0, 0.0]
         p["chelicera_right"]["rotation"] = [-2.0, 0.0, 0.0]
         for side, sg in (("l", 1.0), ("r", -1.0)):
@@ -1622,6 +1624,184 @@ def make_threads():
     at, L = ring_pose([t for t, _ in thread_marks()])
     use_stage(1)
     return build_clip(L, at, int(round(L * sbc.KEYS)), loop="hold"), L
+
+
+# --- the silk drawn out (2026-12-05, the user: "add the silk strands for me to judge them in the artifact and make 3
+# variants"): where each spinneret's silk sticks as it lines the mouth and lays the threads, for the page's three looks
+# (fine threads, silk bands, spun out) and later the game's. A beat is a dab of the spinnerets: on the walk round the
+# hole each dip (both tips touch the ground); on the way up the shaft each sweep's outermost point of a tip. The shaft is
+# 23 px across and the sweeps 3 px, so the tips never reach its walls: their silk is drawn out to the wall beside each
+# tip, and out of the shaft to the ground under it. Every number is my pick.
+SILK_REACH = 14.0                # how far a tip's silk reaches to stick (px)
+SILK_OFF = 0.15                  # the silk's points this far off the face they stick to (px)
+SPUN_REACH = 34.0                # how far a flicked strand flies at most (px)
+SPUN_FAN = 3                     # strands flicked out of each tip at a beat
+SPUN_FLY = 0.18                  # a flicked strand's flight (s)
+SPUN_HOLD = 0.7                  # held to its tip after landing, then let go to lie on the earth (s)
+
+
+def spinneret_tips(p, fr=DIG_FR):
+    """{"l": (tip, pivot), "r": (tip, pivot)}: each spinneret's tip (its corner farthest from its pivot) and pivot."""
+    lp = sbc.lab_pose(p)
+    out = {}
+    for bone, corners, _ in MODEL.posed(lp):
+        if bone in ("spinneret_left", "spinneret_right"):
+            piv = MODEL.world(bone, tuple(MODEL.by[bone].get("pivot", (0.0, 0.0, 0.0))), lp)
+            out[bone[10]] = (fr.to_world(max(corners, key=lambda c: math.dist(c, piv))), fr.to_world(piv))
+    return out
+
+
+def ray_hit(solid, q, d, reach, step=0.1):
+    """Where a ray from q along d (a unit vector) first meets the earth within reach: (the point SILK_OFF off the face,
+    the face's way out), else None."""
+    if solid(*q):
+        return None
+    prev, s = list(q), step
+    while s <= reach + 1e-9:
+        h = [q[i] + d[i] * s for i in range(3)]
+        if solid(*h):
+            a, b = prev, h
+            for _ in range(10):                  # the face between the last point in the air and the first in the earth
+                m = [(a[i] + b[i]) / 2.0 for i in range(3)]
+                a, b = (a, m) if solid(*m) else (m, b)
+            n = [0, 0, 0]
+            for ax in range(3):
+                test = list(a)
+                test[ax] = b[ax] + (b[ax] - a[ax]) * 4.0
+                if solid(*test):
+                    n[ax] = -1 if d[ax] > 0 else 1
+                    break
+            if not any(n):
+                ax = max(range(3), key=lambda i: abs(d[i]))
+                n[ax] = -1 if d[ax] > 0 else 1
+            return [a[i] + n[i] * SILK_OFF for i in range(3)], n
+        prev, s = h, s + step
+    return None
+
+
+DOWN_RAY = (0.0, -1.0, 0.0)
+
+
+def stick(solid, tip, out=None, reach=SILK_REACH):
+    """Where a tip's silk sticks: the wall beside it (out: the horizontal way out from the abdomen's middle on its side),
+    else the earth under it."""
+    return (ray_hit(solid, tip, out, reach) if out else None) or ray_hit(solid, tip, DOWN_RAY, reach)
+
+
+def side_ways(tips):
+    """Each tip's horizontal way out from the abdomen's middle (from the spinnerets' pivots) and the way back along
+    the body (horizontal, square to it)."""
+    (_, pl), (_, pr) = tips["l"], tips["r"]
+    ax = [pl[0] - pr[0], 0.0, pl[2] - pr[2]]
+    n = math.hypot(ax[0], ax[2]) or 1.0
+    ax = [ax[0] / n, 0.0, ax[2] / n]
+    return {"l": ax, "r": [-ax[0], 0.0, -ax[2]]}
+
+
+def turned(base, aside, a_deg, pitch_deg):
+    """base turned a_deg toward aside (both horizontal, square), then pitched pitch_deg (down when negative)."""
+    a, pt = math.radians(a_deg), math.radians(pitch_deg)
+    h = [math.cos(a) * base[i] + math.sin(a) * aside[i] for i in range(3)]
+    n = math.hypot(h[0], h[2]) or 1.0
+    return [math.cos(pt) * h[0] / n, math.sin(pt), math.cos(pt) * h[2] / n]
+
+
+def seg_clear(solid, a, b, step=0.3):
+    n = max(1, int(math.dist(a, b) / step))
+    return not any(solid(*[a[i] + (b[i] - a[i]) * k / n for i in range(3)]) for k in range(1, n))
+
+
+def silk_of(at, beats, window, solid, lateral, seed):
+    """The silk's data for one clip: at(t) its pose, beats [(t, "l"/"r")], window (when the silk is drawn out),
+    lateral whether a tip's silk goes to the wall beside it (the shaft) or the earth under it (the ring)."""
+    import random
+    rnd = random.Random(seed)
+    page = lambda q: [round(v / BLK, 4) for v in q]                 # noqa: E731
+    rows = {"l": [], "r": []}
+    shots = []
+    last = {"l": None, "r": None}
+    for t, k in beats + [(window[1], "l"), (window[1], "r")]:
+        tips = spinneret_tips(at(t))
+        ways = side_ways(tips)
+        tip, piv = tips[k]
+        got = stick(solid, tip, ways[k] if lateral else None)
+        if got:
+            q, n = got
+            clear = bool(last[k] and seg_clear(solid, last[k], q))
+            rows[k].append([round(t, 3)] + page(q) + n + [1 if clear else 0])
+            last[k] = q
+        if t >= window[1]:
+            continue
+        # the spun-out look: a fan of strands flicked out of the tip, each where it lands and where its root lies when
+        # let go (the earth beside or under the tip then)
+        back = [tip[0] - piv[0], 0.0, tip[2] - piv[2]]
+        nb = math.hypot(back[0], back[2]) or 1.0
+        back = [back[0] / nb, 0.0, back[2] / nb]
+        out = ways[k]
+        later = spinneret_tips(at(min(window[1], t + SPUN_FLY + SPUN_HOLD)))
+        drop = stick(solid, later[k][0], side_ways(later)[k] if lateral else None)
+        for i in range(SPUN_FAN):
+            u = i / (SPUN_FAN - 1) if SPUN_FAN > 1 else 0.5
+            if lateral:              # out to the wall beside it, spread along the wall
+                along = [-out[2], 0.0, out[0]]
+                d = turned(out, along, 56.0 * (u - 0.5) + rnd.uniform(-6.0, 6.0), rnd.uniform(-22.0, 8.0))
+            else:                    # back and out to its side, down onto the ground
+                d = turned(back, out, 15.0 + 60.0 * u + rnd.uniform(-8.0, 8.0), -rnd.uniform(9.0, 20.0))
+            land = ray_hit(solid, tip, d, SPUN_REACH)
+            if land:
+                shots.append([round(t, 3), k, page(land[0]), land[1], page(drop[0]) if drop else None])
+    return {"window": [round(window[0], 3), round(window[1], 3)], "beats": rows, "shots": shots,
+            "fly": SPUN_FLY, "hold": SPUN_HOLD}
+
+
+def line_silk():
+    """The lining's silk: a beat at each sweep's outermost point of each tip, while the spinnerets sweep."""
+    at, L = line_pose()
+    mv, Ld = line_move()
+    w0, w1 = Ld + LINE_PAUSE + 0.2, L - 0.2               # the sweep more than half on (line_pose's brush)
+    ts = [w0 + 0.02 * i for i in range(int((w1 - w0) / 0.02) + 1)]
+    offs = {"l": [], "r": []}
+    for t in ts:
+        tips = spinneret_tips(at(t))
+        ways = side_ways(tips)
+        mid = [(tips["l"][1][i] + tips["r"][1][i]) / 2.0 for i in range(3)]
+        for k in "lr":
+            offs[k].append(sum((tips[k][0][i] - mid[i]) * ways[k][i] for i in (0, 2)))
+    beats = []
+    W = 10                                                  # a sweep's top: the most out within 0.2 s each way
+    for k in "lr":
+        o = offs[k]
+        beats += [(ts[i], k) for i in range(W, len(o) - W) if o[i] >= max(o[i - W:i + W + 1])
+                  and o[i] > max(o[i - W:i])]
+    beats.sort()
+    return silk_of(at, beats, (w0, w1), dug_solid(LINED), True, "line_mouth")
+
+
+def ring_silk():
+    """The threads' silk: a beat at each dip's lowest (both tips touch the ground), drawn out till the walk ends."""
+    marks = [t for t, _ in thread_marks()]
+    at, L = ring_pose(marks)
+    beats = []
+    for td in marks:
+        low = min((min(q[0][1] for q in spinneret_tips(at(td + 0.01 * i)).values()), td + 0.01 * i)
+                  for i in range(-30, 31))
+        beats += [(low[1], "l"), (low[1], "r")]
+    end = L - RING_TURN                                     # the walk round done, before the quarter turn back
+    return silk_of(at, beats, (beats[0][0], end), dug_solid(LINED), False, "lay_threads")
+
+
+def silk_data():
+    return {"line_mouth": line_silk(), "lay_threads": ring_silk()}
+
+
+def report_silk(silk):
+    for name, s in silk.items():
+        b = s["beats"]
+        gaps = [r[2] for k in "lr" for r in b[k]]
+        print(f"{name}: drawn out {s['window'][0]:.2f} to {s['window'][1]:.2f} s; sticks {len(b['l'])} left, "
+              f"{len(b['r'])} right ({sum(r[7] for k in 'lr' for r in b[k])} joined clear); "
+              f"{len(s['shots'])} strands flicked ({sum(1 for x in s['shots'] if x[4] is None)} let go with no earth "
+              f"under them); lowest stick {min(gaps):.3f}, highest {max(gaps):.3f} blocks")
 
 
 def pose_gap(a, b):
@@ -1818,6 +1998,8 @@ def bake_ends():
     clip, _ = make_threads()
     out["clips"]["lay_threads"] = game_clip(clip)
     out["marks"]["lay_threads"] = [[t, "thread", b[0], b[1]] for t, b in thread_marks()]
+    out["silk"] = silk_data()
+    report_silk(out["silk"])
     return out
 
 
@@ -1837,7 +2019,7 @@ def bake(jobs=6):
     work = ["tosses", "ends"] + sorted(range(TRIPS), key=lambda n: -n)     # the long deep trips first
     with multiprocessing.Pool(jobs) as pool:
         parts = pool.map(_bake_job, work, chunksize=1)
-    out = {"clips": {}, "balls": {}, "marks": {}}
+    out = {"clips": {}, "balls": {}, "marks": {}, "silk": {}}
     bad = 0
     for part in sorted(parts, key=lambda p_: min(p_["clips"])):
         for k in out:
@@ -2046,6 +2228,15 @@ if __name__ == "__main__":
         sys.exit(1 if check_seams() else 0)
     if what == "sizes":
         sys.exit(1 if check_sizes(int(sys.argv[2]) if len(sys.argv) > 2 else 8) else 0)
+    if what == "silk":                      # the silk alone; "silk write" puts it into the baked file (the clips as baked)
+        silk = silk_data()
+        report_silk(silk)
+        if sys.argv[2:3] == ["write"]:
+            out = baked()
+            out["silk"] = silk
+            BAKED.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
+            print(f"the silk written into {BAKED.relative_to(ROOT)}")
+        sys.exit(0)
     if what == "bake":
         bake(int(sys.argv[2]) if len(sys.argv) > 2 else 6)
         sys.exit(0)

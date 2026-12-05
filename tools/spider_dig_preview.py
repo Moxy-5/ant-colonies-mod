@@ -133,9 +133,11 @@ def whole_dig(clips, lengths):
             ev=[(land[0], "spoil")], ball=f"dig_toss_{kind}")
     lined = marks["line_mouth"][0][0]
     add("line_mouth", "The lining: down head first to the shaft's foot, then slowly up rear first, its spinnerets "
-        "brushing silk onto the walls; the mouth's lining shows as they pass it (line_mouth)", ev=[(lined, "S", 14)])
-    add("lay_threads", "The threads: slowly once round the hole, its abdomen dipping as its spinnerets pass each of the "
-        "8 blocks round the mouth (lay_threads)", ev=[(m[0], "silk", m[2], m[3]) for m in marks["lay_threads"]]
+        "sweeping side to side, the silk drawn out to the walls; the mouth's lining shows as they pass it (line_mouth)",
+        ev=[(lined, "S", 14)])
+    add("lay_threads", "The threads: slowly once round the hole, its abdomen dipping to dab its spinnerets on the ground "
+        "as they pass each of the 8 blocks round the mouth (lay_threads)",
+        ev=[(m[0], "silk", m[2], m[3]) for m in marks["lay_threads"]]
         + [(lengths["lay_threads"], "S", 15)])
     for name, label, length in HOME:
         add(name, label, length=length)
@@ -153,7 +155,7 @@ def dig_data(raw):
     lengths = {k: c["animation_length"] for k, c in clips.items()}
     import spider_burrow_life_page as life
     return {"clips": {k: life.as_drawn(thin(c)) for k, c in clips.items()},
-            "balls": bake["balls"], "seq": whole_dig(bake, lengths), "yaw": life.WEST}
+            "balls": bake["balls"], "seq": whole_dig(bake, lengths), "yaw": life.WEST, "silk": bake.get("silk", {})}
 
 
 def main():

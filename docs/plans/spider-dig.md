@@ -52,11 +52,15 @@ What is known, and how sure:
    - It turns back to the hole and goes down for the next.
 3. **The order of the 13 trips:** the mouth 4, 8, 12 px deep and through (4 trips), the shaft below it the same (4), the
    shaft's side opened into the chamber (1), the chamber dug in 4, 8, 12 px and then hollowed whole (4).
-4. **The lining** (`line_mouth`): back down to the shaft's foot and slowly up rear first, its spinnerets brushing the
-   walls; as they pass the mouth the silk lining appears on its walls and rim (the mouth block swapped for the real
-   one).
-5. **The threads** (`lay_threads`): out over the rim, one slow walk round the hole, its abdomen dipping; a silk block
-   appears on each of the 8 blocks as its spinnerets pass (a plant there gives way, as new land's burrows clear them).
+4. **The lining** (`line_mouth`): back down to the shaft's foot and slowly up rear first, its spinnerets sweeping side
+   to side, the silk drawn out to the walls (as built the shaft is wider than their sweep: they never touch the walls);
+   as they pass the mouth the silk lining appears on its walls and rim (the mouth block swapped for the real one).
+5. **The threads** (`lay_threads`): out over the rim, one slow walk round the hole, its abdomen dipping to dab its
+   spinnerets on the ground; a silk block appears on each of the 8 blocks as its spinnerets pass (a plant there gives
+   way, as new land's burrows clear them).
+   **The silk drawn out** (2026-12-05, the user: "add the silk strands for me to judge them in the artifact and make 3
+   variants", after asking whether the abdomen could shoot a web): strands from the spinnerets to where their silk
+   sticks, in one of three looks (the user picks): fine threads, silk bands or spun out (step 3's "As built").
 6. **Home.** Down head first, round in its new chamber, up into the sit, and from then on the burrow life it has today.
    About 5 to 6 real minutes from start to the sit: begun at 18:00, done about 1:00, so a player watching sees it all
    in one sitting.
@@ -246,7 +250,7 @@ for her Burrow", `wX44N0IqPYc`, 6.5 minutes, a big female at a fresh hole) shows
      down, turned back onto the stance. The order straight, right, left, round: 5, 4 and 4 balls.
    - **The ends:** `dig_pluck` (1.6 s, after `dig_down_0` and not before it, as planned: played from the bite's pose
      it needs no walk there and back; the tuft breaks at its `pluck` mark, 0.7 s), `line_mouth` (21.8 s: down head
-     first to the shaft's foot, a pause, slowly up rear first at 0.7 of the pace, the spinnerets brushing; `lined` at
+     first to the shaft's foot, a pause, slowly up rear first at 0.7 of the pace, the spinnerets sweeping; `lined` at
      14.41 s as they pass the mouth's middle), `lay_threads` (29.3 s: a quarter turn, once round the hole at 9 px a
      second on a 38 px circle, its abdomen dipping at each of the 8 blocks, a `thread` mark each, a quarter turn back
      to the hole). Then home on the burrow's own `shaft_down`, `turn_round`, `shaft_up` and `mouth_sit`.
@@ -277,6 +281,31 @@ for her Burrow", `wX44N0IqPYc`, 6.5 minutes, a big female at a fresh hole) shows
      the spider's size) 7.8 MB, or 4.1 MB written without the file's indenting spaces. 85% of the keys are the legs'.
      My pick for step 4: thinned at a quarter degree and the whole file written without the spaces (the file would
      come out smaller than today). How long GeckoLib takes to load it is not measured (only the game can).
+   - **The silk drawn out (2026-12-05, after the user's "That is perfect" on step 3 and the question "is it possible to
+     make the abdomen actually shoot a web effect and it looking good?"; then "add the silk strands for me to judge them
+     in the artifact and make 3 variants"):** real tarantulas pull their silk out by touching their long back spinnerets
+     down and moving on, never shoot it; the strands are drawn from where the silk sticks to the spinnerets' tips.
+     `silk_data()` in `spider_dig_clips.py` (baked with the clips, or alone: `python tools/spider_dig_clips.py silk
+     write`) works out, against the stage's blocks, the **beats** (each dab: on the walk round the hole the dip's
+     lowest, both tips 0.2 px over the ground; in the shaft each sweep's outermost point of each tip) and where each
+     tip's silk sticks then (the wall beside it within 14 px, else the earth under it; 25 and 24 sticks in the shaft,
+     8 a side on the ring plus one at the walk's end), and, for the spun-out look, a fan of 3 strands from each tip at
+     each beat with where each lands (a ray against the blocks, 34 px at most: 114 in the shaft, 48 on the ring) and
+     where its root lies when let go. The page draws them from the spinnerets' tips as drawn (checked headless: the
+     drawn tip within 0.34 to 0.5 px of its own stick at every dab, 2.5 to 3.2 px from the other tip's). **The three
+     looks** (the Silk row on the page, my picks every number): *fine threads* (a 1-screen-pixel line from each tip,
+     sagging 3%, laid straight from dab to dab: how Minecraft draws a fishing line), *silk bands* (a flat see-through
+     band 0.045 blocks wide where it lies, narrowing to a quarter at the tip, with fine fibres: drawn as a lead is),
+     *spun out* (each fan flies out in 0.18 s, is held to the tip 0.7 s with a quiver, then lies from where the tip let
+     it go to where it stuck; glints run along the fresh ones: lines and a glint particle in the game). Laid silk
+     stays 5 s, then fades over 2 s as the blocks' own silk takes over. New cameras: "Down the shaft" (the lining from
+     above, both walls) and "Follow, ground whole"; "See the lining" and "See the threads" jump straight there at the
+     game's speed. **Found and fixed on the way:** the threads' dip was the wrong way (+14 degrees on the abdomen, +8
+     on the spinnerets: it lifted the spinnerets 3 px at each block); now -22 and -10, the tips dabbing 0.2 px over
+     the ground, the abdomen 3 px clear (`THREAD_DIP`, `THREAD_DAB`; the bake's checks unchanged, 9 grazes as before,
+     none on the threads). And the lining's "brushing the walls" was never so: the shaft is 23 px across and the
+     sweeps 3 px, the tips 7 to 11 px from the walls (the clip unchanged; the silk is drawn out to them). **Waiting
+     for the user's pick** of the three looks (or none) before step 4.
 4. **The game.** `spider_dig`, `spider_spoil`, the ball held and flung, the dig in `SpiderDen`, the command. Tests
    (`land`): a spawn-egg spider digs a whole burrow in a night and lives in it; the 13 trips step the blocks in order;
    a spoiled dig is filled back; the spoil lands past the silk and crumbles; walkers go round a dig; a spider unloaded
