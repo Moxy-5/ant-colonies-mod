@@ -436,6 +436,37 @@ the page.)
    `_big`; entry `creep` and `idle`, exit `wipe_fangs` and `right_itself`). Checked at all three sizes: `clip_check --duet` 0 flagged (planted feet 0.00 px, seams clean, bodies cut at most 0.1 px), `clip_check --switches` 0 of 8 clips flagged (legs I reared on purpose in the jerk, the plan's `feet_up_ok` `duet_spit_bug*`), every join 0.000 degrees but creep into the duet (29.9, the approved catch's own), the spider's lowest point -0.02 px (the abdomen kept 0.2 px over the sand, worked out each tick, `_abd_clear`), the bug's -0.12 px; the fangs leave the bug touching it 0.1 px for a tick at the small size. Fixed in the checks: the palps snapping at the bite (eased in, `PALP_IN`), legs I slammed down (`CAGE_IN`), the bug stopping dead at the let-go (it keeps the fangs' speed, `_carry_on`); the bug's tell changed from a press down (its knees into its body, two tries) to a sudden stillness. The moving version approved by the user 2026-12-04 ("Looks right").
 4. **The sun beetle caught** (part E: the duet, its `in_fangs` and `holds` entry). Key poses of its half-open wing cases
    pinned to the user.
+   *Made 2026-12-04 (offline; into the game at step 5; `tools/spider_take_beetle.py`, its page
+   `references/spider_beetle_viewer.html`, the artifact "The Spider Takes a Sun Beetle"; the user picked "Only the far
+   one" on the key poses, and approved the moving version: "Looks good"):* the clip map: spider creep / idle →
+   `duet_take_beetle` → `carry_hold` (then the cricket's `carry_walk` and `carry_down`); beetle idle (asleep under its
+   plant) → `duet_taken` → `in_fangs` (drawn at the fang tips from the holds file, as the cricket). The references (muted,
+   by time): a dung beetle taking off in slow motion (YouTube `y2owjAJ5hho`, 6.0 to 9.2 s, read as 8 times slowed: it
+   braces, the cases rise in about 4 game ticks, the hind wings slide out from under their edges as they rise); pet
+   tarantulas holding June beetles (`ZujIculhNps`, `IeVmUj3_4Cc`: held under jaws and front legs, legs waving, never
+   free). No video of a spider pinning a beetle's cases was found: the pin is made at the real strike's speed. The duet
+   (4.4 s, 80 keys a second): the cricket catch's own tell, wind-up, pounce and bite at 1.00, unchanged; the beetle wakes
+   at 0.55 (head up, antennae fanned); its tell (2 ticks, braced, nose up); beat `wings` at 1.20, the far (right) wing
+   case popping past half open (overshooting 22 %) with its hind wing sliding out and buzzing; the spider's palps flinch
+   a tick later, legs I rise and slam down onto the case (3 ticks, quickest at the end, beat `pin` at 1.40), pressing it
+   past half open, settling half open (30, 16, 6 degrees, my pick) by 1.60, the body jolting and the abdomen a tick
+   behind; four buzzing bursts, each weaker and shorter (1.45, 1.95, 2.40, 2.72 s), its feet scrabbling less; the wing
+   folding back 2.90 to 3.30 and the case sagging ajar; limp (`dead`), its legs curling; the catch's own lift into
+   `carry_hold`. The near-and-far-cases version is kept in the maker (`BEETLE_PIN=both`), not baked. Baked at the
+   catch's three sizes (`duet_take_beetle`, `_small`, `_big`; the beetle's `duet_taken` likewise), the duet table
+   `spider_take_beetle` (entry `creep` and `idle`, exit `carry_hold` and `in_fangs`), the holds entry `prey.sun_beetle`
+   (from the carry pose itself). Checked at all three sizes, every 1/160 s: every join 0.000 degrees but creep into the
+   duet (29.9, the approved catch's own); the duet ends exactly on `carry_hold` at every size (the cricket's own catch
+   does not at `_small` and `_big`: 8.2 and 5.4 degrees off, **BUGS 580**; this one takes the size-1 lift's ending, `_approved`);
+   the spider's lowest point -0.01 px, its held feet within 0.33 px of their holds; the two cut each other at most 0.17
+   stage px (a palp on the case); `clip_check --switches` 0 of 3 (spider) and 0 of 4 (beetle) flagged; `clip_check
+   --duet`: planted feet 0.00 and 0.03 px, ground clean, one seam flag left on purpose, `duet_taken_big -> in_fangs`
+   "blend jump 3.0 px (body)": the duet carries the beetle on its root (lifted 15 beetle px at the big size) and
+   `in_fangs` has none, but in the game the held beetle is drawn from the holds file, not blended, as the cricket.
+   Fixed in the checks: a palp 0.32 px into the sand at the big size (its lift solved each frame about its own bend,
+   `_palps_clear`; a first try turned the wrong axis and flipped 60 degrees between keys), the spider sitting low on the
+   case (bite raised 6.6 to 7.4 px), the limp beetle floating 1.7 px (sunk by its lowest point), the wing tip popping 4
+   px in 1/80 s (the burst's ease-in 0.04 to 0.08 s).
 5. **All of it into the game at once.** `SpiderDen` plays every burrow clip for its reason: the warning (a walking player,
    or an animal 0.8 wide or more, within 3 blocks, a crouching player 1.5: `mouth_pop`, `mouth_threat_hold` with the hiss
    on each rasp mark, turning 30 degrees at a time to keep facing it, the clips' place notes turned by the den's heading;

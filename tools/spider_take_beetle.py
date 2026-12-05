@@ -54,7 +54,7 @@ import prey_batch1_anims as pa  # noqa: E402
 import spider_cricket_duet as scd  # noqa: E402  (its PROPORTION, so its spider size, is this one's)
 import spider_spit_bug as ssb  # noqa: E402  (its clip writers and checks: short_way, keys, seam, _clip_pose)
 import sun_beetle_models as bmod  # noqa: E402
-from model_parts import clip  # noqa: E402
+from model_parts import clip, euler, mat_mul, rot, turn_z  # noqa: E402
 from motion_kit import ease, pulse, stage_note, stage_to_world, world_to_stage  # noqa: E402
 
 _ss, _lerp, _mix, _clamp, _tuples, _from_lab = scd._ss, scd._lerp, scd._mix, scd._clamp, scd._tuples, scd._from_lab
@@ -90,7 +90,8 @@ OVERSHOOT, PRESSED = 1.22, 0.86
 VERSIONS = {
     # the far (right) case pops; the near one, under the spider's jaws, cannot: both legs I press the far one
     "far": {"name": "Only the far one pops",
-            "bite": (7.0, 6.6, 3.2),           # the abdomen's near side, just under the near case's edge
+            "bite": (7.4, 7.4, 3.2),           # the abdomen's near side, through the near case's edge (2026-12-04:
+                                               # at 6.6 high the spider sat low enough to put a palp tip in the sand)
             "open": ("elytron_right",),
             "wing": ("r",),
             "pins": {"l1": ("elytron_right", (-6.6, 10.0, -0.4)), "r1": ("elytron_right", (-4.6, 9.4, 8.2))}},
@@ -133,8 +134,9 @@ def _case_w(t):
 
 
 def _buzz(t):
-    """How hard the hind wing beats (0 to 1): the bursts, each easing in and out."""
-    return sum(s * pulse(t, a, 0.04, max(0.0, n - 0.12), 0.08) for a, n, s in BURSTS)
+    """How hard the hind wing beats (0 to 1): the bursts, each easing in over 0.08 s and out (2026-12-04: eased in over
+    0.04 s, its wing tip popped 4 px in 1/80 s at the first)."""
+    return sum(s * pulse(t, a, 0.08, max(0.0, n - 0.16), 0.08) for a, n, s in BURSTS)
 
 
 def _wings(p, t):
@@ -302,9 +304,31 @@ def _fix(t):
         mid = scd._tips_mid(_upper(u))
         target = world_to_stage((root[0], root[1]), root[2], _bite_stage(beetle_own(u)), SPIDER)
         mine = [0.0, target[1] - mid[1], target[2] - mid[2]]
-        theirs = scd._fix(LIFT[0])
-        _FIX[key] = _lerp(mine, theirs, _ss(*LIFT, t))
+        _FIX[key] = _lerp(mine, _approved()[0], _ss(*LIFT, t))
     return _FIX[key]
+
+
+_APPROVED = []
+
+
+def _approved():
+    """The cricket catch's body move at its lift and its carry_hold pose, both at the approved look's size, which the
+    carry clips are made at: every size of this catch ends on that pose exactly (2026-12-04: the cricket's own small and
+    big catches end 8.2 and 5.4 degrees off it, BUGS 580)."""
+    if not _APPROVED:
+        saved = (scd.SPIDER, scd.HOLD, scd.START, dict(scd._FIX), list(scd._BASE))
+        try:
+            scd.SPIDER = 0.35
+            scd._FIX.clear()
+            scd._BASE.clear()
+            scd._place()
+            _APPROVED.extend([scd._fix(LIFT[0]), _copy(scd.carry_hold_pose(0.0))])
+        finally:
+            scd.SPIDER, scd.HOLD, scd.START = saved[0], saved[1], saved[2]
+            scd._FIX.clear()
+            scd._FIX.update(saved[3])
+            scd._BASE[:] = saved[4]
+    return _APPROVED
 
 
 def _onto(p, t):
@@ -421,10 +445,45 @@ def frame(t):
     if lift[1] > 0.0:
         bpose["root"] = {"position": [0.0, lift[1] / BEE, 0.0], "rotation": [0.0, 0.0, 0.0]}
     p = _legs(p, t)
+    if T_BITE - 0.1 <= t < LIFT[1]:
+        p = _palps_clear(p, 1.0 - _ss(*LIFT, t))
     if t >= LEN - 1e-6:
-        p = scd.carry_hold_pose(0.0)
+        p = _copy(_approved()[1])
     _FRAMES[key] = (p, bpose, lift)
     return _FRAMES[key]
+
+
+PALP_CLEAR = 0.2               # spider px a palp keeps over the sand
+
+
+def _palp_low(p, side):
+    return min(q[1] for bn, cs, _ in scd._model("king_baboon_spider").posed(_tuples(p))
+               if bn.startswith(f"pedipalp_{side}") for q in cs)
+
+
+def _palps_clear(p, w):
+    """Each palp lifted at its root just enough to keep PALP_CLEAR over the sand (2026-12-04: the big spider sits low
+    over the small beetle and put a palp tip 0.32 px in the sand; solved, not guessed, as step 3's wipe); w eases it out
+    in the lift, which ends on the approved carry pose."""
+    for side in ("l", "r"):
+        if w <= 0.0 or _palp_low(p, side) >= PALP_CLEAR:
+            continue
+        pl = sa.RIG["palps"][side]
+        bn, rest = pl["names"][0], pl["rest"][0]
+        m0 = euler([rest[i] + p[bn]["rotation"][i] for i in range(3)])
+
+        def turned(d):
+            """More of the palp's own lift (its turn about its local z, as sa._set_palp_fk lifts it; + up)."""
+            r = rot(mat_mul(m0, turn_z(pl["s"] * d)))
+            q = dict(p)
+            q[bn] = dict(p[bn], rotation=[sa._wrap_near(r[i], rest[i] + p[bn]["rotation"][i]) - rest[i] for i in range(3)])
+            return q
+        lo, hi = 0.0, 40.0
+        for _ in range(16):
+            mid = (lo + hi) / 2.0
+            lo, hi = (lo, mid) if _palp_low(turned(mid), side) >= PALP_CLEAR else (mid, hi)
+        p = turned(hi * w)
+    return p
 
 
 def spider_pose(t):
@@ -501,12 +560,253 @@ def probe(times):
               f"| spider lowest {low:5.2f} | beetle lowest {blow:5.2f} | case {_case_w(t):4.2f} |{feet}")
 
 
+# --- writing the clips (each turn key the short way from the clip before: the burrow's short_way) --------------------
+def made_clips():
+    """This size's clips, each written from the clip before it: the spider's duet from its idle (the catch's seam), the
+    beetle's from its idle (asleep), its in_fangs from the duet's end."""
+    files = {n: json.loads(f.read_text(encoding="utf-8"))["animations"] for n, f in (("spider", SPIDER_FILE), ("beetle", BEETLE_FILE))}
+    sr, br = ssb._rest("king_baboon_spider"), ssb._rest("sun_beetle")
+    duet = ssb.short_way(spider_clip(), sr, ssb.keys(files["spider"]["idle"], 0))
+    taken = ssb.short_way(taken_clip(), br, ssb.keys(files["beetle"]["idle"], 0))
+    fangs = ssb.short_way(in_fangs_clip(), br, ssb.keys(taken, -1))
+    return {"spider": {"duet_take_beetle": duet}, "beetle": {"duet_taken": taken, "in_fangs": fangs}}
+
+
+def _box_dist(q, corners):
+    """How far point q is from a box (its 8 corners; 0 inside), in the corners' units."""
+    o = corners[0]
+    d2 = 0.0
+    for i in (4, 2, 1):
+        a = [c - w for c, w in zip(corners[i], o)]
+        ln = math.sqrt(sum(v * v for v in a))
+        f = sum((x - w) * v for x, w, v in zip(q, o, a)) / ln
+        if f < 0.0:
+            d2 += f * f
+        elif f > ln:
+            d2 += (f - ln) ** 2
+    return math.sqrt(d2)
+
+
+def _hold_of(key, t):
+    """Where foot key is meant to be held still at t (stage px), or None while it moves."""
+    if key[1] == "1":
+        if t < CAGE_IN[1] + 0.01:
+            return None                        # the catch's own taps, wind-up and pounce (checked by it)
+        if t < RAISE[0]:
+            return CAGE_FEET[key]
+        if SLAM[1] <= t < LIFT[0]:
+            return _pin_stage(key, t)
+        if t >= LIFT[1]:
+            return HOME_FEET[key]
+        return None
+    up, down = scd.LIFTS[key[1]]
+    if t < up:
+        return START_FEET[key]
+    if t >= down:
+        return LAND_FEET[key]
+    return None
+
+
+def check():
+    """The offline checks at this size, every 1/160 s, from the written clips as the game plays them."""
+    made = made_clips()
+    files = {n: json.loads(f.read_text(encoding="utf-8"))["animations"] for n, f in (("spider", SPIDER_FILE), ("beetle", BEETLE_FILE))}
+    sr, br = ssb._rest("king_baboon_spider"), ssb._rest("sun_beetle")
+    S, B = made["spider"], made["beetle"]
+    print(f"size {scd.PROPORTION:g} (spider {SPIDER:.4f} stage px a px), version {VERSION}")
+    print("  seams (worst part: degrees as drawn, px):")
+    for name, args in (("creep -> duet", (files["spider"]["creep"], 0.0, S["duet_take_beetle"], 0.0, sr)),
+                       ("idle -> duet", (files["spider"]["idle"], 0.0, S["duet_take_beetle"], 0.0, sr)),
+                       ("duet -> carry_hold", (S["duet_take_beetle"], LEN, files["spider"]["carry_hold"], 0.0, sr)),
+                       ("beetle idle -> duet_taken", (files["beetle"]["idle"], 0.0, B["duet_taken"], 0.0, br)),
+                       ("duet_taken -> in_fangs", (B["duet_taken"], LEN, B["in_fangs"], 0.0, br))):
+        (g, gb), (d, db) = ssb.seam(*args)
+        print(f"    {name:28s} {g:6.3f} deg ({gb})  {d:5.3f} px ({db})")
+    step = 1.0 / 160.0
+    spider = scd._model("king_baboon_spider")
+    low, holds, lanes = (0.0, 0.0, ""), (0.0, 0.0, ""), (99.0, 0.0, "")
+    blow = (0.0, 0.0, "")
+    for i in range(int(LEN / step) + 1):
+        t = i * step
+        pose, root = ssb._clip_pose(S["duet_take_beetle"], t), spider_root(t)
+        boxes = [(bn, [stage_to_world((root[0], root[1]), root[2], q, SPIDER) for q in cs])
+                 for bn, cs, _ in spider.posed(_tuples(pose))]
+        y, bn = min((q[1], b) for b, cs in boxes for q in cs)
+        if y / SPIDER < low[0]:
+            low = (y / SPIDER, t, bn)
+        feet = {}
+        for b, cs in boxes:
+            if b.endswith("tarsus"):
+                feet.setdefault(b[4:6], []).append(cs)
+        for key, bxs in feet.items():
+            hold = _hold_of(key, t)
+            if hold is not None:
+                d = min(_box_dist(hold, cs) for cs in bxs) / SPIDER
+                if d > holds[0]:
+                    holds = (d, t, key)
+        tips = {k: min((q for cs in v for q in cs), key=lambda q: q[1]) for k, v in feet.items()}
+        ks = sorted(tips)
+        for x in range(len(ks)):
+            for y_ in range(x + 1, len(ks)):
+                d = math.dist((tips[ks[x]][0], tips[ks[x]][2]), (tips[ks[y_]][0], tips[ks[y_]][2])) / SPIDER
+                if d < lanes[0]:
+                    lanes = (d, t, ks[x] + "/" + ks[y_])
+        bp = ssb._clip_pose(B["duet_taken"], t)
+        for b, cs, _ in _BM.posed(_tuples(bp)):
+            for q in cs:
+                if q[1] < blow[0]:
+                    blow = (q[1], t, b)
+    print(f"  spider duet: lowest {low[0]:6.2f} spider px at {low[1]:.3f} ({low[2]}); held feet off their holds at "
+          f"most {holds[0]:.2f} px ({holds[2]} at {holds[1]:.3f}); nearest two feet {lanes[0]:.1f} px ({lanes[2]} at "
+          f"{lanes[1]:.3f})")
+    print(f"  beetle duet_taken: lowest {blow[0]:6.2f} beetle px at {blow[1]:.3f} ({blow[2]})")
+    print("  the two cutting each other (stage px; the fangs in it on purpose):")
+    cuts(step=1.0 / 80.0)
+
+
+# --- into the game's files (played at step 5, not yet) --------------------------------------------------------------
+BAKES = scd.BAKES             # the catch's three sizes: the spider 1.0, 0.79 and 1.2 times the approved look's
+
+
+def bake(out):
+    made = made_clips()
+    if scd.PROPORTION != 1.0:     # in_fangs is the same at every size (the beetle's own pose; its height is the hold's)
+        del made["beetle"]["in_fangs"]
+    Path(out).write_text(json.dumps(made), encoding="utf-8")
+
+
+def duet_spec(suffix, k):
+    return {
+        "about": (f"The king baboon spider takes a sun beetle asleep under its plant at night (tools/spider_take_beetle.py; "
+                  f"the spider {k:g} times the approved look's size against the beetle): the catch's own wind-up and "
+                  f"pounce, the bite, the beetle's far wing case popping half open with its hind wing out, legs I "
+                  f"slamming down to pin it, its buzzing in weaker bursts, limp, the lift."),
+        "partner": "sun_beetle",
+        "clip_a": f"duet_take_beetle{suffix}", "clip_b": f"duet_taken{suffix}",
+        "size_a": round(0.35 * k, 4), "size_b": BEE,
+        "arena_radius": round(scd.ARENA * max(1.0, k), 1), "water_ok": False,
+        "entry_clip_a": "creep", "entry_clip_b": "idle",
+        "exit_clip_a": "carry_hold", "exit_clip_b": "in_fangs",
+        "soft_bones": ["fang_left", "fang_right", "chelicera_left", "chelicera_right", "pedipalp_l1", "pedipalp_l2",
+                       "pedipalp_r1", "pedipalp_r2", "leg_l1_tarsus", "leg_r1_tarsus"],
+        "beats": [
+            {"t": T_JUMP, "name": "pounce", "kind": "event"},
+            {"t": T_BITE, "name": "bite", "kind": "event"},
+            {"t": T_WINGS, "name": "wings", "kind": "event"},
+            {"t": SLAM[1], "name": "pin", "kind": "event"},
+            {"t": LIMP[1], "name": "dead", "kind": "event"},
+        ],
+    }
+
+
+def hold_spec():
+    """How the carried beetle hangs from the spider's jaws (as the cricket's, spider_cricket_duet.hold_spec): rigid in
+    the frame of the spider's body bone as its carry_hold pose has it. 'tips' the fang tips' middle in that bone's rest
+    frame (spider px), 'turn' the beetle's frame in the bone's (its axes as the columns), 'grip' its bite point in its
+    held pose (beetle px). Geo frame (x to the animal's left)."""
+    def sub(a, b):
+        return [x - y for x, y in zip(a, b)]
+
+    def det(a, b, c):
+        return a[0] * (b[1] * c[2] - b[2] * c[1]) - b[0] * (a[1] * c[2] - a[2] * c[1]) + c[0] * (a[1] * b[2] - a[2] * b[1])
+    p = scd.carry_hold_pose(0.0)
+    spider = scd._model("king_baboon_spider")
+    tp = _tuples(p)
+    o = list(spider.world(scd.HOLD_BONE, (0.0, 0.0, 0.0), tp))
+    cols = [sub(list(spider.world(scd.HOLD_BONE, e, tp)), o) for e in ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))]
+    d = det(*cols)
+
+    def rest(m):
+        v = sub(m, o)
+        return [det(v, cols[1], cols[2]) / d, det(cols[0], v, cols[2]) / d, det(cols[0], cols[1], v) / d]
+    x, z, yaw, y = hang((0.0, 0.0, 0.0), p)
+
+    def in_bone(c):
+        w = stage_to_world((x, z), yaw, c, BEE)
+        return rest([w[0] / SPIDER, (w[1] + y) / SPIDER, w[2] / SPIDER])
+    r0 = in_bone((0.0, 0.0, 0.0))
+    k = BEE / SPIDER
+    axes = [[v / k for v in sub(in_bone(e), r0)] for e in ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))]
+    turn = [[round(axes[c][r], 6) for c in range(3)] for r in range(3)]
+    grip = list(_bite_carried())
+    return {"tips": [round(v, 4) for v in in_bone(tuple(grip))], "turn": turn, "grip": [round(v, 4) for v in grip]}
+
+
+def carry_probe():
+    """The carry with the beetle: its lowest point and the spider's parts (not its fangs) in it, over carry_hold and
+    carry_walk."""
+    S = scd._model("king_baboon_spider")
+    for name, fn, L in (("carry_hold", scd.carry_hold_pose, scd.HOLD_LEN), ("carry_walk", scd.carry_walk_pose, scd.CARRY_LEN)):
+        low_b, cut = 9.0, {}
+        for k in range(48):
+            t = L * k / 48
+            p = fn(t)
+            root = (HOLD[0], HOLD[1], scd.YAW_HOLD)
+            x, z, yaw, y = hang(root, p)
+            boxes = []
+            for bn, cs, _ in _BM.posed(_tuples(carried_pose())):
+                pts = [[a, b + y, c] for a, b, c in (stage_to_world((x, z), yaw, q, BEE) for q in cs)]
+                low_b = min(low_b, min(q[1] for q in pts))
+                if bn.startswith(("body", "head", "elytron")):
+                    boxes.append(pts)
+            for bn, cs, _ in S.posed(_tuples(p)):
+                if bn.startswith("fang"):
+                    continue
+                pts = [stage_to_world((root[0], root[1]), root[2], q, SPIDER) for q in cs]
+                dd = max(_depth(q, b) for q in _samples(pts) for b in boxes)
+                if dd > cut.get(bn, 0.0):
+                    cut[bn] = dd
+        cut = {k: round(v, 2) for k, v in cut.items() if v > 0.05}
+        print(f"{name}: beetle lowest {low_b:5.2f} stage px | spider parts in the beetle (stage px deep, not the fangs): "
+              f"{cut or 'none'}")
+
+
+def game():
+    import tempfile
+    spider = json.loads(SPIDER_FILE.read_text(encoding="utf-8"))
+    beetle = json.loads(BEETLE_FILE.read_text(encoding="utf-8"))
+    plan = json.loads(PLAN_FILE.read_text(encoding="utf-8"))
+    for suffix, k in BAKES.items():
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "bake.json"
+            env = dict(os.environ, SPIDER_DUET_PROPORTION=str(k), BEETLE_PIN="far")
+            subprocess.run([sys.executable, str(Path(__file__)), "bake", str(out)], env=env, check=True)
+            made = json.loads(out.read_text(encoding="utf-8"))
+        for name, c in made["spider"].items():
+            spider["animations"][name + suffix] = c
+        for name, c in made["beetle"].items():
+            beetle["animations"][name + suffix if name.startswith("duet") else name] = c
+        plan["duets"][f"spider_take_beetle{suffix}"] = duet_spec(suffix, k)
+        print(f"baked spider_take_beetle{suffix}: the spider {k:g} times the approved look's size")
+    for path, data in ((SPIDER_FILE, spider), (BEETLE_FILE, beetle)):
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(data, f, indent=1)
+    with open(PLAN_FILE, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(plan, f, indent=1)
+        f.write("\n")
+    holds = json.loads(HOLD_FILE.read_text(encoding="utf-8"))
+    holds["prey"]["sun_beetle"] = hold_spec()
+    with open(HOLD_FILE, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(holds, f, indent=1)
+        f.write("\n")
+    print("wrote the two clip files, the holds file and the plan's duets; now: python tools/duets.py write king_baboon_spider")
+
+
+
 def _main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "probe"
     if cmd == "page":
         page()
     elif cmd == "page_version":
         page_version(sys.argv[2])
+    elif cmd == "check":
+        check()
+    elif cmd == "bake":
+        bake(sys.argv[2])
+    elif cmd == "game":
+        game()
+    elif cmd == "carry":
+        carry_probe()
     elif cmd == "cuts":
         cuts(step=float(sys.argv[2]) if len(sys.argv) > 2 else 1.0 / 80.0)
     elif cmd == "probe":
@@ -533,7 +833,7 @@ BEATS = [
      "the spider's body jolts, its palps and abdomen a tick behind.", "ref": "No video of a spider pinning a beetle's "
      "wing cases was found: made at the real strike's speed."},
     {"t": 1.58, "name": "Held half open", "say": "The case settles half open under the front legs' feet: the key pose.",
-     "ref": "Your call: which looks right, the two buttons above."},
+     "ref": "Your pick on the key poses: the far case only (2026-12-04)."},
     {"t": 2.05, "name": "Buzzing", "say": "The hind wing buzzes in bursts (1.45, 1.95, 2.40, 2.72 s), each weaker and "
      "shorter, the case trembling under the spider's feet; the jaws squeeze.", "ref": "Pet tarantulas holding June "
      "beetles: the beetle's legs wave, it never gets free (YouTube ZujIculhNps)."},
@@ -573,7 +873,7 @@ def page():
     S = json.loads(SPIDER_FILE.read_text(encoding="utf-8"))["animations"]
     B = json.loads(BEETLE_FILE.read_text(encoding="utf-8"))["animations"]
     versions = {}
-    for k in VERSIONS:
+    for k in ("far",):  # the user's pick (2026-12-04); "both" kept in VERSIONS
         with tempfile.TemporaryDirectory() as d:
             out = Path(d) / "v.json"
             subprocess.run([sys.executable, str(Path(__file__)), "page_version", str(out)],

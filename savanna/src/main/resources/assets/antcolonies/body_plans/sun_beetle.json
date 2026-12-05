@@ -122,7 +122,9 @@
   ],
   "feet_up_ok": {
    "buzz_*": "*",
-   "death": "*"
+   "death": "*",
+   "duet_taken*": "*",
+   "in_fangs": "*"
   },
   "tuck_ok": [
    "fruit_nibble",

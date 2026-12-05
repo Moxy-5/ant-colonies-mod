@@ -173,6 +173,10 @@
    "duet_spit_bug*": [
     "l1",
     "r1"
+   ],
+   "duet_take_beetle*": [
+    "l1",
+    "r1"
    ]
   },
   "tuck_ok": [
@@ -715,6 +719,165 @@
     {
      "t": 1.8,
      "name": "on_its_back",
+     "kind": "event"
+    }
+   ]
+  },
+  "spider_take_beetle": {
+   "about": "The king baboon spider takes a sun beetle asleep under its plant at night (tools/spider_take_beetle.py; the spider 1 times the approved look's size against the beetle): the catch's own wind-up and pounce, the bite, the beetle's far wing case popping half open with its hind wing out, legs I slamming down to pin it, its buzzing in weaker bursts, limp, the lift.",
+   "partner": "sun_beetle",
+   "clip_a": "duet_take_beetle",
+   "clip_b": "duet_taken",
+   "size_a": 0.35,
+   "size_b": 0.145,
+   "arena_radius": 14.0,
+   "water_ok": false,
+   "entry_clip_a": "creep",
+   "entry_clip_b": "idle",
+   "exit_clip_a": "carry_hold",
+   "exit_clip_b": "in_fangs",
+   "soft_bones": [
+    "fang_left",
+    "fang_right",
+    "chelicera_left",
+    "chelicera_right",
+    "pedipalp_l1",
+    "pedipalp_l2",
+    "pedipalp_r1",
+    "pedipalp_r2",
+    "leg_l1_tarsus",
+    "leg_r1_tarsus"
+   ],
+   "beats": [
+    {
+     "t": 0.8,
+     "name": "pounce",
+     "kind": "event"
+    },
+    {
+     "t": 1.0,
+     "name": "bite",
+     "kind": "event"
+    },
+    {
+     "t": 1.2,
+     "name": "wings",
+     "kind": "event"
+    },
+    {
+     "t": 1.4,
+     "name": "pin",
+     "kind": "event"
+    },
+    {
+     "t": 3.6,
+     "name": "dead",
+     "kind": "event"
+    }
+   ]
+  },
+  "spider_take_beetle_small": {
+   "about": "The king baboon spider takes a sun beetle asleep under its plant at night (tools/spider_take_beetle.py; the spider 0.79 times the approved look's size against the beetle): the catch's own wind-up and pounce, the bite, the beetle's far wing case popping half open with its hind wing out, legs I slamming down to pin it, its buzzing in weaker bursts, limp, the lift.",
+   "partner": "sun_beetle",
+   "clip_a": "duet_take_beetle_small",
+   "clip_b": "duet_taken_small",
+   "size_a": 0.2765,
+   "size_b": 0.145,
+   "arena_radius": 14.0,
+   "water_ok": false,
+   "entry_clip_a": "creep",
+   "entry_clip_b": "idle",
+   "exit_clip_a": "carry_hold",
+   "exit_clip_b": "in_fangs",
+   "soft_bones": [
+    "fang_left",
+    "fang_right",
+    "chelicera_left",
+    "chelicera_right",
+    "pedipalp_l1",
+    "pedipalp_l2",
+    "pedipalp_r1",
+    "pedipalp_r2",
+    "leg_l1_tarsus",
+    "leg_r1_tarsus"
+   ],
+   "beats": [
+    {
+     "t": 0.8,
+     "name": "pounce",
+     "kind": "event"
+    },
+    {
+     "t": 1.0,
+     "name": "bite",
+     "kind": "event"
+    },
+    {
+     "t": 1.2,
+     "name": "wings",
+     "kind": "event"
+    },
+    {
+     "t": 1.4,
+     "name": "pin",
+     "kind": "event"
+    },
+    {
+     "t": 3.6,
+     "name": "dead",
+     "kind": "event"
+    }
+   ]
+  },
+  "spider_take_beetle_big": {
+   "about": "The king baboon spider takes a sun beetle asleep under its plant at night (tools/spider_take_beetle.py; the spider 1.2 times the approved look's size against the beetle): the catch's own wind-up and pounce, the bite, the beetle's far wing case popping half open with its hind wing out, legs I slamming down to pin it, its buzzing in weaker bursts, limp, the lift.",
+   "partner": "sun_beetle",
+   "clip_a": "duet_take_beetle_big",
+   "clip_b": "duet_taken_big",
+   "size_a": 0.42,
+   "size_b": 0.145,
+   "arena_radius": 16.8,
+   "water_ok": false,
+   "entry_clip_a": "creep",
+   "entry_clip_b": "idle",
+   "exit_clip_a": "carry_hold",
+   "exit_clip_b": "in_fangs",
+   "soft_bones": [
+    "fang_left",
+    "fang_right",
+    "chelicera_left",
+    "chelicera_right",
+    "pedipalp_l1",
+    "pedipalp_l2",
+    "pedipalp_r1",
+    "pedipalp_r2",
+    "leg_l1_tarsus",
+    "leg_r1_tarsus"
+   ],
+   "beats": [
+    {
+     "t": 0.8,
+     "name": "pounce",
+     "kind": "event"
+    },
+    {
+     "t": 1.0,
+     "name": "bite",
+     "kind": "event"
+    },
+    {
+     "t": 1.2,
+     "name": "wings",
+     "kind": "event"
+    },
+    {
+     "t": 1.4,
+     "name": "pin",
+     "kind": "event"
+    },
+    {
+     "t": 3.6,
+     "name": "dead",
      "kind": "event"
     }
    ]
