@@ -13,8 +13,10 @@ and number: `docs/plans/spider-hunt.md` ("The burrow life", parts A3, C, D, E).
 - How the clashes were settled: the spider's, the insects' and the acacias' files took Claude's (you had not changed them
   since Claude took them); the warthog's took yours (newer); the python's body plan keeps both (its `controller` and your
   `duets`); `clip_check.py`'s duet seams keep both (your swallowed partner and the spider's list of entry clips).
-- One flag that is yours: `python tools/engine_selftest.py` fails on the merged branch only at `chacma_baboon`'s move
-  file, 0.0004 px behind its `step_up_1000` and `step_down_1000` clips. Write it again with its maker.
+- Already fixed there for you: `python tools/engine_selftest.py` failed at `chacma_baboon`'s move file (its rows
+  worked out from the unrounded path, the clip's note keeping 3 decimals: up to 0.0005 apart). Your maker now works
+  them out from the note's own 3 decimals (`make_primate_step`) and the file is written again from the clips.
+  The merged branch builds and every check passes.
 
 ## 2. The tools (all on that branch)
 
