@@ -41,10 +41,13 @@ import net.minecraft.world.level.block.state.BlockState;
  * Anything within 1.5 blocks (a crouching player 0.8) makes it flatten its dome ({@code stink_hunker}) with a puff of stink
  * when it starts and each second after; touched, hit or kept near 5 s, it scuttles off. Each wears one of Neon's eight coats
  * ({@link #COATS}), picked when it is made by the coats' rarity.
+ * <p>
+ * Taken by the king baboon spider (its catch {@code spider_spit_bug}, the hunt plan's part D) it stinks at the beat
+ * {@code stink}, is flung off onto its back, rights itself ({@code right_itself}) and scuttles off.
  */
 public class PicassoShieldBugEntity extends PreyInsect {
-    public static final byte SIP = 1, HUNKER = 2;
-    static final String[] CLIPS = {"idle", "sap_sip", "stink_hunker"};
+    public static final byte SIP = 1, HUNKER = 2, RIGHT = 3;
+    static final String[] CLIPS = {"idle", "sap_sip", "stink_hunker", "right_itself"};
     /** Neon's drawn scale (0.17 blocks long). */
     public static final float MODEL_SCALE = 0.125F;
     public static final BlockMoves MOVES = BlockMoves.of(PicassoShieldBugEntity.class, com.antcolonies.savanna.SavannaMod.MODID,
@@ -248,6 +251,45 @@ public class PicassoShieldBugEntity extends PreyInsect {
     @Override
     protected void touched(@Nullable Entity by) {
         puff();
+    }
+
+    /** Where it was spat out from (its hunter), so it runs from there once on its feet. */
+    @Nullable
+    private net.minecraft.world.phys.Vec3 spatFrom;
+
+    /** Spat out alive, on its back: it rights itself first ({@code right_itself}), then runs. */
+    @Override
+    protected void letGo(net.minecraft.world.phys.Vec3 from) {
+        spatFrom = from;
+        halt();
+        setDoing(RIGHT);
+    }
+
+    /** While it rights itself its mind waits. */
+    @Override
+    protected boolean busy() {
+        return doing() == RIGHT;
+    }
+
+    /** On its feet again: it runs from its hunter. */
+    @Override
+    protected byte after(byte doing) {
+        if (doing == RIGHT) {
+            flee(spatFrom != null ? spatFrom : position());
+            spatFrom = null;
+        }
+        return CALM;
+    }
+
+    /** In the spider's jaws: its stink at the beat (a puff, and its hiss). */
+    @Override
+    protected void duetBeat(String beat) {
+        super.duetBeat(beat);
+        if (beat.equals("stink")) {
+            puff();
+            puff();
+            playSound(SoundEvents.SILVERFISH_AMBIENT, 0.4F, 1.6F);
+        }
     }
 
     /** A puff of stink off its back. */

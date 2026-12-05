@@ -1,0 +1,107 @@
+# The king baboon spider's moves in its burrow mouth in the game, frame by frame (2026-12-05, the spider clips plan's
+# step 5, docs/plans/spider-hunt.md; CLAUDE.md's hard rule: every move checked in the game, frozen and stepped, from three
+# sides). The burrow of spider_den_frames.film (laid by the command on deep grass, its chamber east, the hole's middle at
+# 46.5 -56 -5.5, the spider facing west, its left south), the spider the command puts in its chamber ("film-spider"),
+# at 18:30 so it sits in its mouth and does not go out. Three cameras on the hole: from the front (west), the side
+# (south) and three quarters from above. Recorded (record on 1 all) for the replay tools. The spider's "mouth" fact is the
+# move's kind, whichever of its turned clips it plays.
+#   the feel: a cricket wandering 2 blocks south-west (bare ground: it walks, looking for food): the twist, the tap;
+#   the display: a pig (an animal 0.9 wide) 2.5 blocks south: the pop, the turns in the display, the hold; the pig onto
+#   the silk: the strike from the display; the pig gone: the sink;
+#   a chicken (no threat) on the silk west: the twists round and the strike from the sit;
+#   a buffalo beside the hole: the dive; gone, after 30 s quiet, the slow peek back up;
+#   noon: down to its chamber; a pig standing over the mouth wakes it: up its shaft at twice its pace, the pop at it.
+#   ./gradlew runFilm -PfilmScene=tools/film/spider_mouth_frames.film   pictures in run-film/screenshots/spider_mouth_frames/
+scene spider_mouth_frames
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd time set 11900
+cmd weather clear
+cmd effect give @p minecraft:night_vision 99999 0 true
+cmd kill @e[type=!player]
+cmd fill 36 -56 -16 56 -46 4 minecraft:air
+cmd fill 36 -63 -16 56 -58 4 minecraft:dirt
+cmd fill 36 -57 -16 56 -57 4 minecraft:grass_block
+cmd antcolonies spider burrow 46 -56 -6 east force
+cmd data merge entity @e[type=antcolonies:king_baboon_spider,limit=1] {CustomName:'"film-spider"'}
+cmd summon minecraft:item_display 46.5 -56 -5.5 {CustomName:'"film-hole"'}
+cmd tp @p 40.5 -53 -1.5 facing 46 -56 -6
+lens 50
+wait 40
+record on 1 all
+# --- 18:30: up the shaft to sit (the climb itself is spider_den_frames')
+cmd time set 12500
+until den=mouth_sit,name=film-spider 600
+aim film-hole
+cam front -1.9 0.8 0
+cam side -0.1 0.8 1.9
+cam three -1.6 1.4 1.5
+wait 20
+shot sit
+# --- the feel: the twist to a cricket on the move, then the tap toward it (every tick)
+cmd summon antcolonies:armored_ground_cricket 44.5 -56 -3.5 {CustomName:'"film-cricket"'}
+until mouth=twist,name=film-spider 600 freeze
+burst twist 12 1
+cmd tick unfreeze
+until mouth=feel,name=film-spider 600 freeze
+burst feel 20 1
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:armored_ground_cricket]
+until mouth=sit,name=film-spider 200
+wait 40
+# --- the display: a pig 2.5 blocks to its left; the pop (every tick), the turns in the display, the hold
+cmd summon minecraft:pig 46.5 -56 -3.0 {NoAI:1b,OnGround:1b,CustomName:'"film-pig"'}
+until mouth=pop,name=film-spider 200 freeze
+burst pop 12 1
+cmd tick unfreeze
+until mouth=threat_turn,name=film-spider 100 freeze
+burst threat_turn 12 1
+cmd tick unfreeze
+wait 60
+shot hold
+# --- the pig onto the silk south of the hole: the strike from the display (every tick)
+cmd tp @e[type=minecraft:pig] 46.5 -56 -4.5
+until mouth=threat_lunge,name=film-spider 100 freeze
+burst threat_lunge 16 1
+cmd tick unfreeze
+# --- the pig gone (8 blocks up): the sink after 1 s (every tick)
+cmd tp @e[type=minecraft:pig] 46.5 -48 -5.5
+until mouth=sink,name=film-spider 200 freeze
+burst sink 14 1
+cmd tick unfreeze
+cmd kill @e[type=minecraft:pig]
+until mouth=sit,name=film-spider 100
+wait 50
+# --- a chicken on the silk in front (no threat): the twists round to it and the strike from the sit (every tick)
+cmd summon minecraft:chicken 45.5 -56 -5.5 {NoAI:1b,OnGround:1b,CustomName:'"film-chicken"'}
+until mouth=lunge,name=film-spider 200 freeze
+burst lunge 14 1
+cmd tick unfreeze
+cmd kill @e[type=minecraft:chicken]
+until mouth=sit,name=film-spider 100
+wait 50
+# --- a buffalo beside the hole: the dive (every tick); gone, the slow peek back up after 30 s (every 10 ticks)
+cmd summon antcolonies:buffalo 44.6 -56 -5.5 {NoAI:1b,CustomName:'"film-buffalo"'}
+until mouth=bolt,name=film-spider 100 freeze
+burst bolt 12 1
+cmd tick unfreeze
+wait 40
+shot hiding
+cmd kill @e[type=antcolonies:buffalo]
+until mouth=peek,name=film-spider 900 freeze
+burst peek 28 10
+cmd tick unfreeze
+until mouth=sit,name=film-spider 200
+# --- noon: back down to its chamber; a pig over its mouth wakes it: up at twice its pace (every 8 ticks), the pop at it
+cmd time set 6000
+until mouth=rest,name=film-spider 600
+cmd summon minecraft:pig 46.2 -56 -5.5 {NoAI:1b,OnGround:1b,CustomName:'"film-pig"'}
+until mouth=up,name=film-spider 200 freeze
+burst up_fast 18 8
+cmd tick unfreeze
+until mouth=pop,name=film-spider 300 freeze
+burst pop_day 12 1
+cmd tick unfreeze
+cmd kill @e[type=minecraft:pig]
+cam off
+cmd gamerule doDaylightCycle true

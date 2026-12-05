@@ -475,6 +475,42 @@ the page.)
    A3.2 to A3.4 (the tap on the silk, a foot on it, hurt below half, a buffalo or hippo beside the hole, woken by day with
    `shaft_up` at twice its speed); the shield bug's and sun beetle's hunts with the one-night memory. Tests (`land`) and
    films, frozen from three sides and at real speed. A full test run.
+   *Built 2026-12-05 (`claude/spider-take-beetle`; the films wait for the user's go: "save the films for when I give the
+   go ahead but still build it all out in game"):* `SpiderDen` plays every burrow clip for its reason, first come first
+   in the mouth. **Dive:** hurt below half, or hit by what it cannot reach, or a buffalo or hippo beside the hole (a new
+   entity tag, `heavy_tread`: my pick in place of a width, as a buffalo cow is narrower than a bull and a lion's soft
+   pads should not count) → the dive made from its heading (`mouth_bolt` to `_150`; from the display
+   `mouth_threat_bolt`, after turning to the burrow's way or its opposite, where the shaft opens), hiding till nothing
+   has come within 5 blocks for 30 s, then `mouth_peek`. **Strike:** a tap on the silk (a player hitting the threads,
+   `SpiderSilkBlock.attack`), anything not a small creature standing on it, a survival player within its fangs' reach
+   1 s, a hit within it → twisted to face it, `mouth_lunge` (`_30`, `_60`, turned; from the display
+   `mouth_threat_lunge`): what is within 0.45 blocks of its strike mark (my pick) takes a heart times its size, a player
+   4 s of poison; at most once every 2 s. **Display:** a player or an animal 0.8 wide or more within 3 blocks (crouching
+   1.5) → from a quarter heading (twisted there first: the mouth repeats every quarter turn, my pick where the plan said
+   the burrow's heading only) `mouth_pop`, `mouth_threat_hold` rasping on its three marks, turning 30 degrees at a time
+   to face it, `mouth_sink` at a quarter once it has been past 5 blocks 1 s. **Feel:** an insect moving within 3 blocks
+   (never a still one) → twisted round to it, `mouth_feel` toward it, at most once every 3 s. **Woken by day:** one
+   standing within 1.5 blocks of the mouth 2 s → `shaft_up` at twice its pace, then all the above; gone, it twists back
+   and backs down. **Its heading:** each clip's own place note carries its heading, and a clip is played turned about
+   the hole's middle by what the last one left (`SpiderDen.set`, `rot`; no table of headings); its box rides the turned
+   body's middle and faces the turned heading; the burrow's frame had the clips' x on the spider's right (GeckoLib draws
+   it on the left; the turned clips are the first to move across: fixed, `SpiderDen.world`). **The hand-on:** a burrow
+   clip played to its end hands on with a 1-tick blend (GeckoLib's least: none divides by nothing), every other change
+   with the usual 4 (`SmallCreature.ownBlend`); the duets keep their 4. **The catches:** the shield bug's has no `dead`
+   beat, so at its end the bug, alive, rights itself (`right_itself`) and runs, and the spider wipes its fangs
+   (`wipe_fangs`) and strikes at no shield bug till the next dusk (`KingBaboonSpiderEntity.shuns`); the sun beetle is
+   carried and eaten as the cricket (its `in_fangs` hold). Sounds (Minecraft's own, my picks): the spider's hiss pitched
+   up on each rasp, its step on a strike, a silverfish's hiss on the bug's stink, a bee's angry buzz on the beetle's
+   wings. Tests (`land`): eight new, `SpiderBurrowTests` (the feel and every sit's box and heading, the display and its
+   strike, a foot on the silk and a tap, the dive and the peek, the buffalo, woken by day) and `SpiderHuntTests` (the
+   shield bug spat out and the night's memory, the sun beetle). **Not built: the burst** (Neon's `mouth_burst_near`,
+   `_mid`, `_far` onto an insect on the silk, into the catch): the catch is staged on open ground (`Duets.fits` wants
+   full block tops and two open blocks round its stage, which the mouth and its guard are not) and its first spot must
+   be within 0.2 blocks of where the burst ends. A real burrowing tarantula seizes prey at its mouth and pulls it down
+   the hole, so my pick is a new short duet made for the mouth (burst, bite, drag down), not the open-ground catch: a
+   step of its own, the user's call. Till then an insect on the silk gets the tap, and from 19:00 the spider hunts it
+   on the ground. Dawn while it hides: it peeks first, then backs down, as planned. Left too: the films (frozen from
+   three sides and at real speed) on the user's go.
 6. **The check** (part F), and the steps below trimmed into a hard rule.
 
 **How each clip is made, for its best look** (the animation steps first tried on this spider, with what helped):

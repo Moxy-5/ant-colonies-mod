@@ -5,9 +5,11 @@ import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.ArmoredGroundCricketEntity;
 import com.antcolonies.savanna.animal.KingBaboonSpiderEntity;
+import com.antcolonies.savanna.animal.PicassoShieldBugEntity;
 import com.antcolonies.savanna.animal.RemainsEntity;
 import com.antcolonies.savanna.animal.SpiderBurrow;
 import com.antcolonies.savanna.animal.SpiderDen;
+import com.antcolonies.savanna.animal.SunBeetleEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
 
 import net.minecraft.core.BlockPos;
@@ -144,11 +146,11 @@ public class SpiderHuntTests {
         return new KingBaboonSpiderEntity[] {s};
     }
 
-    /** Puts the spider on the catch's first spot by its cricket, turned its way, and begins it. */
-    static boolean begin(KingBaboonSpiderEntity s, ArmoredGroundCricketEntity c) {
+    /** Puts the spider on the catch's first spot by its prey, turned its way, and begins it (the catch for its kind). */
+    static boolean begin(KingBaboonSpiderEntity s, com.antcolonies.savanna.animal.SmallCreature c) {
         Duets.Duet d = null;
         for (Duets.Duet x : KingBaboonSpiderEntity.DUETS.all()) {
-            if (x.fitsSizes(s.modelScale() * s.getScale(), c.modelScale() * c.getScale())) {
+            if (x.partner().equals(c.model()) && x.fitsSizes(s.modelScale() * s.getScale(), c.modelScale() * c.getScale())) {
                 d = x;
                 break;
             }
@@ -295,5 +297,98 @@ public class SpiderHuntTests {
         BlockPos tuft = helper.absolutePos(new BlockPos(10, FEET, 14));
         KingBaboonSpiderEntity s = SmallCreatureTests.creature(helper, SavannaEntities.KING_BABOON_SPIDER.get(), 10.5, FEET, 10.5);
         helper.succeedWhen(() -> helper.assertTrue(s.blockPosition().equals(tuft), "it should hide in the tuft, " + s.about()));
+    }
+
+    // --- the clips plan's steps 3 and 4 in the game (2026-12-05) ---------------------------------------------------------
+
+    /**
+     * The shield bug's catch played out (the hunt plan's part D): its stink and the spider spits it out alive, flung on
+     * its back; it rights itself ({@code right_itself}) and runs, while the spider wipes its fangs on the ground
+     * ({@code wipe_fangs}) carrying nothing. It has learnt, for the night: another shield bug grazing nearer is left
+     * alone, and it goes on to stalk a cricket. (Grass all over the field, so no insect crowds another's catch: one beside
+     * it stops the catch, BUGS 582.)
+     */
+    @GameTest(template = "arena", timeoutTicks = 3000, skyAccess = true)
+    public static void aShieldBugIsSpatOutAndLeftAloneTonight(GameTestHelper helper) {
+        TestClock.still(helper, 20.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 20, 20, 4);
+        PicassoShieldBugEntity bug = SmallCreatureTests.creature(helper, SavannaEntities.PICASSO_SHIELD_BUG.get(), 10.5, FEET, 10.5);
+        KingBaboonSpiderEntity s = SmallCreatureTests.creature(helper, SavannaEntities.KING_BABOON_SPIDER.get(), 6.5, FEET, 10.5);
+        // (the other bug nearer than the cricket both to the catch and to the spider's home, where it walks back after its
+        // wipe; grass everywhere, so each grazes where it is: on bare ground they wander off looking for food)
+        WarthogBurrowTests.tufts(helper, 2, 2, 18, 18);
+        PicassoShieldBugEntity other = SmallCreatureTests.creature(helper, SavannaEntities.PICASSO_SHIELD_BUG.get(), 8.5, FEET, 10.0);
+        ArmoredGroundCricketEntity c = SmallCreatureTests.creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), 8.5, FEET, 13.5);
+        int[] tick = {0}, spatAt = {-1}, rightedAt = {-1}, ranAt = {-1}, stalkedAt = {-1};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            if (tick[0] == 5) {
+                helper.assertTrue(begin(s, bug), "the shield bug's catch should fit these two, " + s.about());
+            }
+            if (tick[0] > 5 && spatAt[0] < 0 && !s.duet().on()) {
+                spatAt[0] = tick[0];
+                helper.assertTrue(bug.isAlive() && !bug.held() && !s.carrying(), "spat out, the bug should be alive and the spider carry nothing, "
+                        + bug.about() + "; " + s.about());
+                helper.assertTrue(s.wiping(), "spat out, the spider should wipe its fangs, " + s.about());
+            }
+            if (spatAt[0] > 0 && rightedAt[0] < 0 && bug.doing() == PicassoShieldBugEntity.RIGHT) {
+                rightedAt[0] = tick[0];
+            }
+            if (rightedAt[0] > 0 && ranAt[0] < 0 && bug.fleeing()) {
+                ranAt[0] = tick[0];
+            }
+            if (spatAt[0] > 0) {
+                helper.assertTrue(!other.duet().on() && !(tick[0] > spatAt[0] + 1 && bug.duet().on()),
+                        "it should leave shield bugs alone tonight, " + s.about());
+            }
+            if (spatAt[0] > 0 && stalkedAt[0] < 0 && (s.creeping() && s.distanceTo(c) < 3.0 || c.duet().on())) {
+                stalkedAt[0] = tick[0];
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(spatAt[0] > 0, "the catch should play out, " + s.about());
+            helper.assertTrue(rightedAt[0] > 0 && rightedAt[0] - spatAt[0] <= 2, "the bug should right itself at once, " + bug.about());
+            helper.assertTrue(ranAt[0] > 0, "and run, " + bug.about());
+            helper.assertTrue(stalkedAt[0] > 0, "the spider should go on to stalk the cricket, " + s.about() + "; " + c.about());
+            SavannaMod.LOGGER.info("[spider hunt] the shield bug spat out at tick {}, righting itself at {}, running at {}; the cricket stalked at {}",
+                    spatAt[0], rightedAt[0], ranAt[0], stalkedAt[0]);
+        });
+    }
+
+    /**
+     * The sun beetle's catch played out (the hunt plan's part E): the beetle dies in the spider's jaws and is carried in
+     * them (held, its fangs' hold on it), eaten at the spider's home after {@link KingBaboonSpiderEntity#EAT_TICKS}, its
+     * bolus left.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2000, skyAccess = true)
+    public static void aSunBeetleIsTakenCarriedAndEaten(GameTestHelper helper) {
+        TestClock.still(helper, 20.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 20, 20, 4);
+        SunBeetleEntity b = SmallCreatureTests.creature(helper, SavannaEntities.SUN_BEETLE.get(), 10.5, FEET, 10.5);
+        KingBaboonSpiderEntity s = SmallCreatureTests.creature(helper, SavannaEntities.KING_BABOON_SPIDER.get(), 6.5, FEET, 10.5);
+        int[] tick = {0}, carriedAt = {-1}, eatenAt = {-1};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            if (tick[0] == 5) {
+                helper.assertTrue(begin(s, b), "the sun beetle's catch should fit these two, " + s.about());
+            }
+            if (s.duet().on()) {
+                helper.assertTrue(!b.flying(), "the beetle should never get away in its wings, " + b.about());
+            }
+            if (carriedAt[0] < 0 && s.carrying()) {
+                carriedAt[0] = tick[0];
+                helper.assertTrue(!b.isAlive() && b.held() && b.heldBy() == s, "the beetle should be dead in its jaws, " + b.about());
+            }
+            if (carriedAt[0] > 0 && eatenAt[0] < 0 && b.isRemoved()) {
+                eatenAt[0] = tick[0];
+                var balls = helper.getLevel().getEntitiesOfClass(RemainsEntity.class, s.getBoundingBox().inflate(0.5),
+                        r -> r.kind() == RemainsEntity.Kind.BOLUS);
+                helper.assertTrue(balls.size() == 1, "its bolus should be left at its jaws, " + balls);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(carriedAt[0] > 0, "it should carry the beetle, " + s.about());
+            helper.assertTrue(eatenAt[0] > 0 && eatenAt[0] - carriedAt[0] >= KingBaboonSpiderEntity.EAT_TICKS, "and eat it at its home, " + s.about());
+        });
     }
 }

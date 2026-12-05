@@ -1,0 +1,56 @@
+# The king baboon spider's shield bug and sun beetle catches in the game, frame by frame (2026-12-05, the spider clips
+# plan's step 5, docs/plans/spider-hunt.md; the hunt plan's parts D and E; CLAUDE.md's hard rule: every move checked in
+# the game, frozen and stepped, from three sides). A spider with no burrow ("film-spider") put down at 20:00 on bare
+# grass, hungry; a Picasso shield bug ("film-bug") grazing two tufts 5 blocks north-west (only two, so no grass hides the
+# insects in the pictures). It stalks and takes the bug, is stunk, spits it out flung over: the bug rights itself and
+# runs, the spider wipes its fangs. Then a sun beetle ("film-beetle") on two tufts south-west: it stalks and takes it
+# (the far wing case popped and pinned), and carries it in its fangs. Five cameras on the spider: the four sides and
+# three quarters from above. Recorded (record on 1 all) for the replay tools.
+#   the spit catch and the wipe (every 2 ticks), the beetle catch (every 2 ticks), the carry (every 8)
+#   ./gradlew runFilm -PfilmScene=tools/film/spider_catches_frames.film   pictures in run-film/screenshots/spider_catches_frames/
+scene spider_catches_frames
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd time set 14000
+cmd weather clear
+cmd effect give @p minecraft:night_vision 99999 0 true
+cmd kill @e[type=!player]
+cmd fill 36 -56 -16 56 -46 4 minecraft:air
+cmd fill 36 -63 -16 56 -58 4 minecraft:dirt
+cmd fill 36 -57 -16 56 -57 4 minecraft:grass_block
+cmd setblock 42 -56 -9 minecraft:short_grass
+cmd setblock 41 -56 -9 minecraft:short_grass
+cmd summon antcolonies:picasso_shield_bug 42.5 -56 -8.5 {CustomName:'"film-bug"'}
+cmd summon antcolonies:king_baboon_spider 46.5 -56 -5.5 {CustomName:'"film-spider"'}
+cmd tp @p 40.5 -53 -1.5 facing 44 -56 -7
+lens 50
+wait 40
+record on 1 all
+aim film-spider
+cam west -1.4 0.5 0
+cam east 1.4 0.5 0
+cam north 0 0.5 -1.4
+cam south 0 0.5 1.4
+cam three -1.0 1.1 1.0
+# --- the shield bug: the catch, the stink and the spit, the wipe and the bug righting itself (every 2 ticks)
+until in_duet=true,name=film-spider 3000 freeze
+cmd setblock 41 -56 -9 minecraft:air
+cmd setblock 42 -56 -9 minecraft:air
+burst spit 50 2
+cmd tick unfreeze
+wait 40
+shot after_spit
+# --- the sun beetle: the catch with the wing case pinned (every 2 ticks), the carry (every 8)
+cmd setblock 43 -56 -2 minecraft:short_grass
+cmd setblock 44 -56 -2 minecraft:short_grass
+cmd summon antcolonies:sun_beetle 43.5 -56 -1.5 {CustomName:'"film-beetle"'}
+until in_duet=true,name=film-spider 3000 freeze
+cmd setblock 43 -56 -2 minecraft:air
+cmd setblock 44 -56 -2 minecraft:air
+burst beetle 48 2
+cmd tick unfreeze
+until carrying=true,name=film-spider 200 freeze
+burst carry 16 8
+cmd tick unfreeze
+cam off
+cmd gamerule doDaylightCycle true

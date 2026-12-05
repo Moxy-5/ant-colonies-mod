@@ -57,9 +57,9 @@ import software.bernie.geckolib.animation.RawAnimation;
  * burrow} comes with a spider in its chamber. It lies there by day, climbs its shaft at 18:00 to sit in the mouth, goes out
  * over the rim at 19:00 hungry to search the plant patches round its burrow ({@link BurrowGoal}: a few seconds at each,
  * till {@link SpiderDen#SEARCH_FOR} is up), comes home and down head first, turns round and comes back up to sit, and
- * backs down at 5:30. In its burrow it does not display yet (the pop up and the strike from the mouth are part A3); out
- * of it, it displays as ever. A spider with no burrow (a spawn egg's) lives as before: low at its home by night, in cover
- * by day.
+ * backs down at 5:30. In its mouth it warns, strikes, dives and feels for insects ({@link SpiderDen}, the hunt plan's
+ * A3); out of it, it displays as ever. A spider with no burrow (a spawn egg's) lives as before: low at its home by night,
+ * in cover by day.
  * <p>
  * <b>Its hunt</b> (the hunt plan's part C, 2026-12-04; {@link SpiderHunt}): out hungry at night it stands at each plant
  * patch feeling for prey ({@code sense}); an armored ground cricket within 6 blocks and it pivots round to it, walks in,
@@ -68,14 +68,16 @@ import software.bernie.geckolib.animation.RawAnimation;
  * {@code carry_hold}; drawn there by its renderer) and down its burrow, eats it in its chamber out of sight and stays down
  * the rest of the night; one with no burrow eats it standing at its home. A threat while it carries: it drops it.
  * <p>
- * Not yet: digging a burrow ({@code dig_bulldoze}), the shield bug and the sun beetle.
+ * A sun beetle asleep under its plant it takes as a cricket ({@code spider_take_beetle}); a Picasso shield bug it takes and
+ * spits out at its stink ({@code spider_spit_bug}), wipes its fangs ({@code wipe_fangs}) and strikes at no shield bug
+ * till the next dusk. Not yet: digging a burrow ({@code dig_bulldoze}), the burst from the mouth onto prey on its silk.
  */
 public class KingBaboonSpiderEntity extends SmallCreature {
     /** What it is doing (its clip by number, {@link #CLIPS}). */
     public static final byte CROUCH = 1, THREAT_IN = 2, THREAT_HOLD = 3, THREAT_BITE = 4, THREAT_OUT = 5, BITE_LUNGE = 6, DIG = 7,
-            SENSE = 8, TURN_LEFT = 9, TURN_RIGHT = 10;
+            SENSE = 8, TURN_LEFT = 9, TURN_RIGHT = 10, WIPE = 11;
     static final String[] CLIPS = {"idle", "burrow_crouch", "threat_in", "threat_hold", "threat_bite", "threat_out",
-            "bite_lunge", "dig_bulldoze", "sense", "sense_turn_left", "sense_turn_right"};
+            "bite_lunge", "dig_bulldoze", "sense", "sense_turn_left", "sense_turn_right", "wipe_fangs"};
     /** Its catches (the hunt plan's part C): every small creature plays its part from this one table. */
     public static final Duets DUETS = Duets.of(KingBaboonSpiderEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "king_baboon_spider");
     /** The prey it carries in its jaws (its entity id; -1: none), and whether it creeps (synced: its gait). */
@@ -151,6 +153,15 @@ public class KingBaboonSpiderEntity extends SmallCreature {
     @Nullable
     java.util.UUID preyId;
     int carrySince, eatenFor;
+    /**
+     * The kind of prey it spat out (its model's name; the shield bug's stink) and the night it did: it strikes at no more
+     * of that kind till the next dusk (it learns, one night long; the hunt plan's part D). Whether its catch now ends
+     * with its prey dead (its duet has a {@code dead} beat) or let go.
+     */
+    @Nullable
+    String spat;
+    long spatNight = Long.MIN_VALUE;
+    boolean catchKills = true;
     public KingBaboonSpiderEntity(EntityType<? extends KingBaboonSpiderEntity> type, Level level) {
         super(type, level);
         den = new SpiderDen(this);
@@ -273,7 +284,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
 
     /** Whether it may hunt now: its own mind free, out of its burrow, hungry and out at its hour, nothing near, empty-jawed. */
     boolean mayHunt() {
-        if (!free() || inDen() || threat != null || fleeing() || displaying() || carrying()) {
+        if (!free() || inDen() || threat != null || fleeing() || displaying() || carrying() || wiping()) {
             return false;
         }
         if (den.site() != null) {
@@ -287,7 +298,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         if (level().isClientSide) {
             return "?";
         }
-        if (!free() || inDen() || threat != null || fleeing() || displaying() || carrying()) {
+        if (!free() || inDen() || threat != null || fleeing() || displaying() || carrying() || wiping()) {
             return "busy";
         }
         if (den.site() != null && !(den.upTime() && den.fedNight != den.night() && level().getGameTime() < den.searchUntil)) {
@@ -303,6 +314,16 @@ public class KingBaboonSpiderEntity extends SmallCreature {
             }
         }
         return why.toString();
+    }
+
+    /** Whether it is wiping its fangs on the ground (after spitting out a stinking prey). */
+    public boolean wiping() {
+        return doing() == WIPE;
+    }
+
+    /** Whether it leaves this kind of prey alone tonight (it spat one out). */
+    boolean shuns(SmallCreature prey) {
+        return prey.model().equals(spat) && spatNight == den.night();
     }
 
     /** Whether it creeps (both sides: its gait). */
@@ -374,13 +395,27 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         }
     }
 
-    /** Its catch played out: the prey in its jaws (its prey dies in them the same tick). */
+    /**
+     * Its catch played out: the prey in its jaws (its prey dies in them the same tick); or, a catch that lets its prey go
+     * (no {@code dead} beat: the shield bug's stink), its fangs wiped on the ground and that kind left alone tonight.
+     */
     @Override
     protected void duetTick(Duets.Step step, @Nullable Duets.Beat beat) {
+        if (step == Duets.Step.ON) {
+            Duets.Duet d = duet().duet();
+            catchKills = d == null || d.beats().stream().anyMatch(b -> b.name().equals("dead"));
+            return;
+        }
         if (step == Duets.Step.DONE && level().getEntity(duetPartner) instanceof SmallCreature prey) {
-            carry(prey);
             setCreeping(false);
-            setDoing(CALM);
+            if (catchKills) {
+                carry(prey);
+                setDoing(CALM);
+            } else {
+                spat = prey.model();
+                spatNight = den.night();
+                setDoing(WIPE);
+            }
         }
     }
 
@@ -587,6 +622,9 @@ public class KingBaboonSpiderEntity extends SmallCreature {
 
     @Override
     protected void hurtBy(DamageSource source) {
+        if (inDen()) {
+            den.hurt(source.getEntity(), source.getDirectEntity() == source.getEntity());
+        }
         if (source.getEntity() instanceof LivingEntity by && !(by instanceof Player p && p.isSpectator())) {
             foe = by;
             foeUntil = tickCount + 200;
@@ -622,8 +660,8 @@ public class KingBaboonSpiderEntity extends SmallCreature {
             watch();
             felt = mayHunt() ? SpiderHunt.feel(this) : null;
         }
-        if (carrying() && (threat != null || fleeing())) {
-            carry(null);                                 // something comes at it: it drops its prey
+        if (carrying() && !inDen() && (threat != null || fleeing())) {
+            carry(null);                                 // something comes at it: it drops its prey (in its burrow it keeps it)
         }
         byte d = doing();
         if (d == THREAT_BITE && clipTick() == BITE_TICK) {
@@ -770,7 +808,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
 
         @Override
         public boolean canUse() {
-            return s.free() && s.threat == null && !s.fleeing() && !s.displaying() && s.den.site() == null;
+            return s.free() && s.threat == null && !s.fleeing() && !s.displaying() && !s.wiping() && s.den.site() == null;
         }
 
         @Override
@@ -881,7 +919,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
 
         @Override
         public boolean canUse() {
-            return s.free() && s.den.site() != null && !s.inDen() && s.threat == null && !s.fleeing() && !s.displaying();
+            return s.free() && s.den.site() != null && !s.inDen() && s.threat == null && !s.fleeing() && !s.displaying() && !s.wiping();
         }
 
         @Override
@@ -1030,7 +1068,14 @@ public class KingBaboonSpiderEntity extends SmallCreature {
     @Override
     @Nullable
     public float[] drawnRoot(float partialTick) {
-        return inDen() ? den.at(den.clipName(), denTicks(partialTick)) : null;
+        return inDen() ? den.drawn(denTicks(partialTick)) : null;
+    }
+
+    /** A burrow clip that follows on from one played to its end is handed on at once (their joins are the same pose, some
+     * of a thigh written another way, which a blend would swing round: the clips plan's step 2); a tick is GeckoLib's least. */
+    @Override
+    protected int ownBlend() {
+        return den.handedOn ? 1 : BLEND;
     }
 
     /** Neon's clips never move its root; only its burrow's do, and those are pinned. */
@@ -1103,6 +1148,10 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         if (!d.isEmpty()) {
             tag.put("Den", d);
         }
+        if (spat != null) {
+            tag.putString("Spat", spat);
+            tag.putLong("SpatNight", spatNight);
+        }
     }
 
     @Override
@@ -1112,6 +1161,8 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         carrySince = tickCount;
         den.load(tag.getCompound("Den"));
         denChanged();
+        spat = tag.contains("Spat") ? tag.getString("Spat") : null;
+        spatNight = tag.contains("SpatNight") ? tag.getLong("SpatNight") : Long.MIN_VALUE;
     }
 
     @Override
@@ -1128,6 +1179,7 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         out.put("threat", threat == null ? "" : threat.getType().toShortString() + " " + threat.getId());
         out.put("fleeing", fleeing());
         out.put("den", inDen() ? den.clipName() : den.site() == null ? "" : "out");
+        out.put("mouth", inDen() ? den.kindName() : "");    // (the move's kind, whichever turned clip: twist, feel, pop, ...)
         out.put("creeping", creeping());
         out.put("carrying", carrying());
         out.put("felt", felt == null ? "" : felt.getType().toShortString() + " " + felt.getId());

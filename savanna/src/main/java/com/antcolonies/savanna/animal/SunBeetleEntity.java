@@ -345,6 +345,15 @@ public class SunBeetleEntity extends PreyInsect {
         return flight == null ? null : flight.end();
     }
 
+    /** In the spider's jaws: its wing case popped at the beat {@code wings}, its hind wing buzzing (the hunt plan's part E). */
+    @Override
+    protected void duetBeat(String beat) {
+        super.duetBeat(beat);
+        if (beat.equals("wings")) {
+            playSound(SoundEvents.BEE_LOOP_AGGRESSIVE, 0.5F, 1.4F);
+        }
+    }
+
     @Override
     @Nullable
     protected SoundEvent getAmbientSound() {

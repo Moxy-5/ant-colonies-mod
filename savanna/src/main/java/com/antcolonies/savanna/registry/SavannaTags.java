@@ -29,6 +29,13 @@ public class SavannaTags {
             ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "mud_adapted"));
 
     /**
+     * Animals whose tread shakes the ground (data/antcolonies/tags/entity_type/heavy_tread.json): one beside a king baboon
+     * spider's burrow sends it down its hole (the spider clips plan's step 5, 2026-12-05): the buffalo and the hippo.
+     */
+    public static final TagKey<EntityType<?>> HEAVY_TREAD = TagKey.create(Registries.ENTITY_TYPE,
+            ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "heavy_tread"));
+
+    /**
      * Lying wood a Matabele colony nests under (M8 step 1d; data/antcolonies/tags/block/matabele_nest_logs.json): the dead
      * trees' logs, and any log, so a player can lay one down.
      */

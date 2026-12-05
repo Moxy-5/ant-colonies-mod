@@ -261,9 +261,14 @@ public abstract class PreyInsect extends SmallCreature {
             return;
         }
         Entity by = level().getEntity(duetPartner);
-        boolean limp = step == Duets.Step.DONE || duetAt >= limpAt;
+        // (a catch with no dead beat lets its prey go alive at its end: the shield bug spat out at its stink)
+        boolean limp = limpAt != Integer.MAX_VALUE && (step == Duets.Step.DONE || duetAt >= limpAt);
+        boolean played = step == Duets.Step.DONE;
         duetAt = -1;
-        if (!limp) {
+        limpAt = Integer.MAX_VALUE;
+        if (!limp && played) {
+            letGo(by != null ? by.position() : position());
+        } else if (!limp) {
             flee(by != null ? by.position() : position());   // let go alive: it runs
         } else if (by instanceof SmallCreature hunter && hunter.isAlive()) {
             killedBy(hunter);
@@ -271,6 +276,11 @@ public abstract class PreyInsect extends SmallCreature {
             setHealth(0.0F);
             die(damageSources().generic());              // its hunter gone: it dies where it lies
         }
+    }
+
+    /** A catch played to its end that lets it go alive (spat out): it runs from where its hunter is (its kind may first right itself). */
+    protected void letGo(Vec3 from) {
+        flee(from);
     }
 
     /** Its answer at a beat of the catch (the bite: its cry). */

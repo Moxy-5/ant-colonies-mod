@@ -1,4 +1,5 @@
 # Each game test's minutes in its last full run (tools/test_times.py writes it; TestFilter.keepShard reads it).
+abadlyhurtspiderdivesandpeeksoutwhenallisquiet 0.14
 abarbsipsalandedflyoffthewater 0.15
 abaskingpythonrearsupataplayerthenretreatswatching 0.17
 abigcolonydigsatunneltofarhayandplugsitsholewhenthehayisgone 8.84
@@ -13,6 +14,7 @@ abrancherflapsandfledgesintoaneaglethatleaves 0.34
 abreakinspreadsthedrummingandsendsthesoldierstothebreach 0.62
 abrokenmouthorshaftendsthespiderburrow 0.00
 abrokennestisbuiltagaininitsfork 0.26
+abuffalobesidetheburrowsendsthespiderdown 0.10
 abuffalogetsbyarootsteponablock 0.03
 abuffalohelddowndieswhereitliesanditsholdersletgo 0.17
 abuffaloindeepwaterfloatsandswimsout 0.28
@@ -100,6 +102,7 @@ afedmatabelequeenlayshereggwhileaplayerisnear 4.15
 afedprideandasmallherdofgrownmeannohunt 0.01
 afeedingplaceinlandnotloadedisneverread 0.04
 aflycloudhangsoverthewater 0.20
+afootonthesilkorataponitgetsthelunge 0.07
 afoundingantqueenraisesherfirstworkerswhileaway 9.18
 afoundingtermitepairraisetheirfirstworkerswhileaway 4.48
 afreshdeadmoundofnewlandstillstands 0.03
@@ -272,6 +275,7 @@ apigwalksoutofawallowsdeepmiddle 0.01
 apigwalksoutofawallowsmiddle 0.14
 aplacewhereraidskeepcominghomeemptyisgivenupevenwhenascoutfindsitagain 0.08
 aplateofmudisneverputdownonatermite 0.20
+aplayeratthemouthgetsthedisplayandthestrike 0.10
 aplayerrunningfromnineandahalfgetsaway 0.21
 aplayerrunningfromsixiscaughtonce 0.17
 aprideislaidwithitspanandkeptforgood 0.21
@@ -322,6 +326,8 @@ asharkneverfollowsintoshallowwater 0.01
 asharkshakesacatfishapartandleavesremains 0.02
 asharkspyhopsataplayeronthebank 0.00
 asharkwarnsoffacrocodile 0.01
+ashieldbugisspatoutandleftalonetonight 0.13
+asittingspiderturnsandtapstowardaninsectonthemove 0.05
 askingagainafternowaycostsnosearch 0.11
 asmackoutofagalloplandsonawalkingcow 0.11
 asmallcrocodilegiveswaytoalongershark 0.01
@@ -337,6 +343,7 @@ aspideronsparsegrassstillsearches 0.03
 aspidersavedinitsshaftcomesbackwhereitwas 0.02
 aspiderwithnoburroweatsitscatchathome 0.04
 aspiderwithnoburrowwalkstocoverbyday 0.15
+aspiderwokenbydaycomesupfasttodefenditsburrow 0.11
 astalkinglionessfreezeswhileaheadisupandcreepswhileitisdown 0.01
 astandingdeadtreeissensedandgetsagallerytoitsfoot 5.69
 astarvingantcolonyawaylosesitsyounganditsqueen 0.58
@@ -349,6 +356,7 @@ asummonedbuffalonexttoaherdtakesitshome 0.20
 asummonedlionjoinsaprideanditscoatsurvivesasave 0.16
 asunbeetlegetsbyarootsteponablock 0.03
 asunbeetlegoesupanddownablockonitsmoves 0.04
+asunbeetleistakencarriedandeaten 0.18
 aswollenqueencannolongerwalk 0.18
 atadpolebesidefourfrogsdoesnotbecomeafifth 0.16
 atadpolegrowslegsthenbecomesafrogletonlywithroom 0.15

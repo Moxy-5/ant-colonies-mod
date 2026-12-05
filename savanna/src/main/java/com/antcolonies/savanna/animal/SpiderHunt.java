@@ -83,7 +83,7 @@ final class SpiderHunt {
 
     /** Whether this prey may be hunted now: alive, its own, in no duet, not held, not running. */
     static boolean huntable(KingBaboonSpiderEntity s, PreyInsect p) {
-        return p.isAlive() && !p.isRemoved() && !p.held() && !p.duet().on() && !p.fleeing() && !p.led
+        return p.isAlive() && !p.isRemoved() && !p.held() && !p.duet().on() && !p.fleeing() && !p.led && !s.shuns(p)
                 && !(p.getUUID().equals(s.leftPrey) && s.tickCount < s.leftUntil) && duetFor(s, p) != null;
     }
 

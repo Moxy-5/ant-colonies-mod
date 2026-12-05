@@ -838,6 +838,11 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         return d >= 0.0 ? d : rider.clock(clip, tick);
     }
 
+    /** Drawing only: the blend into its own clip ({@link #ownClip}; ticks, at least 1: GeckoLib divides by it). */
+    protected int ownBlend() {
+        return BLEND;
+    }
+
     /** Drawing only: a clip of its kind's own that comes before everything but a film's and its death (null: none). */
     @Nullable
     protected RawAnimation ownClip() {
@@ -906,6 +911,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     private PlayState animate(AnimationState<SmallCreature> state) {
         AnimationController<SmallCreature> player = state.getController();
         player.setAnimationSpeed(1.0);
+        player.transitionLength(BLEND);
         Component film = getCustomName();
         if (film != null && film.getString().startsWith("film:")) {
             return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film.getString().substring(5), c -> RawAnimation.begin().thenLoop(c)));
@@ -920,6 +926,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         }
         RawAnimation own = ownClip();
         if (own != null) {
+            player.transitionLength(ownBlend());
             return state.setAndContinue(own);
         }
         BlockMoves.Play move = rider.play();

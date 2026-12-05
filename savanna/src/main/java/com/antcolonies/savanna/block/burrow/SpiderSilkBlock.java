@@ -2,7 +2,9 @@ package com.antcolonies.savanna.block.burrow;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -14,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -48,6 +51,25 @@ public class SpiderSilkBlock extends Block {
         boolean corner = dx != 0 && dz != 0;
         Direction facing = SpiderBurrowRing.silkFacing(dx, dz);
         return defaultBlockState().setValue(FACING, facing).setValue(CORNER, corner);
+    }
+
+    /**
+     * Hit by a player (a tap on the threads, the grass stem's way): the spider of the burrow they ring strikes out at
+     * them (the hunt plan's A3, {@code SpiderDen#tapped}).
+     */
+    @Override
+    protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
+        if (level.isClientSide) {
+            return;
+        }
+        for (com.antcolonies.savanna.animal.KingBaboonSpiderEntity s : level.getEntitiesOfClass(
+                com.antcolonies.savanna.animal.KingBaboonSpiderEntity.class, new AABB(pos).inflate(2.0, 3.0, 2.0))) {
+            var site = s.den().site();
+            if (site != null && Math.abs(site.guardAt().getX() - pos.getX()) <= 1 && Math.abs(site.guardAt().getZ() - pos.getZ()) <= 1
+                    && site.guardAt().getY() == pos.getY()) {
+                s.den().tapped(player);
+            }
+        }
     }
 
     @Override

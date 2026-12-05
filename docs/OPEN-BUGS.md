@@ -11,11 +11,11 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 1 |
 | In the game: B, it looks or plays wrong | 27 |
-| In the game: C, small or rare | 79 |
+| In the game: C, small or rare | 80 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 218 |
 | Tool faults | 12 |
-| *Test flakes, in `docs/TEST-FLAKES.md`* | *87* |
+| *Test flakes, in `docs/TEST-FLAKES.md`* | *88* |
 
 ## A: it breaks play (1)
 
@@ -55,7 +55,7 @@ A player will likely see it, and the game goes on.
 - **R13-14** Watching a nest in spectator, the young eagle pops out of sight while still standing on
 - **R13-15** Away from termite mounds a rebuilt nest, or new land's half-built one, can stall for good
 
-## C: small or rare (79)
+## C: small or rare (80)
 
 Hard to notice, or it needs an unusual case.
 
@@ -93,6 +93,7 @@ Hard to notice, or it needs an unusual case.
 - **556** After stepping down a block a buffalo's or lioness's tail tip goes into the block behind it for a moment.
 - **574** A warthog test sometimes finds a newborn piglet drawn a little too big; not yet known whether the game or the test is at fault.
 - **580** A small or big spider jumps slightly at the end of its cricket catch, as it starts to carry it. Its approved size is clean.
+- **582** A spider creeping up on an insect that has another insect right beside it stands still and never strikes, then gives up after a minute and a half.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.
