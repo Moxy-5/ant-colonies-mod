@@ -117,5 +117,7 @@ the ants or termites (their scale is strict); it hunts the three insects only.
    out; the spider up at 18:00; the digging left for later).
 3. **In the world:** the insects spawning by themselves (the spawning check list: their group or groups, caps, the
    quiet-savanna gate, the world's own checks in a test), the spiders' burrows laid with new land.
+   **Planned in full 2026-12-05: `docs/plans/spiders-in-the-world.md`** (the insects from the spawner in their own group,
+   kept within 64 blocks of a player; the burrows laid with new land with a grown spider, kept for good; a check and soak).
 4. **Later (not planned):** the spider wasp hunting the spider (on the master list), the mantis and the other hunters of
    the insects, males wandering to find a female.
