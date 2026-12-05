@@ -345,6 +345,7 @@ aspideronsparsegrassstillhunts 0.04
 aspideronsparsegrassstillsearches 0.03
 aspidersavedinitsshaftcomesbackwhereitwas 0.02
 aspiderwithnoburroweatsitscatchathome 0.04
+aspiderwithnoburrowsearchesatnightandcomeshome 0.26
 aspiderwithnoburrowwalkstocoverbyday 0.15
 aspiderwokenbydaycomesupfasttodefenditsburrow 0.11
 astalkinglionessfreezeswhileaheadisupandcreepswhileitisdown 0.01
