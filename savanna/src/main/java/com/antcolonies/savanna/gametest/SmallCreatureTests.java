@@ -545,6 +545,42 @@ public class SmallCreatureTests {
     }
 
     /**
+     * BUGS 590: a cricket put down at noon (out of its hours, 17:00 to 7:00) 5 blocks from the only short-grass tuft walks
+     * into the tuft, its day cover. On its first tick it is not yet on the ground and no route can be planned; it once took
+     * that for "no way to its cover" and stood in the open for good.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
+    public static void aCricketPutDownAtNoonWalksIntoItsCover(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        cricketWalksToTheTuft(helper, c -> c.doing() == SmallCreature.CALM, "into its cover");
+    }
+
+    /**
+     * BUGS 590: a cricket put down at night (in its hours) 5 blocks from the only short-grass tuft walks to it and grazes
+     * there. Its first try at a route, before it was on the ground, once gave the tuft up as "no way there" for good.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
+    public static void aCricketPutDownAtNightWalksToTheGrass(GameTestHelper helper) {
+        TestClock.still(helper, 22.0);
+        cricketWalksToTheTuft(helper, c -> c.doing() == ArmoredGroundCricketEntity.GRAZE, "grazing at the tuft");
+    }
+
+    /** The two scenes above: a cricket 5 blocks from the only tuft, its goals on from its first tick, there and doing so. */
+    private static void cricketWalksToTheTuft(GameTestHelper helper, java.util.function.Predicate<ArmoredGroundCricketEntity> doing,
+            String what) {
+        field(helper, 0, 0, 20, 20);
+        BlockPos tuft = helper.absolutePos(new BlockPos(15, FEET, 10));
+        helper.getLevel().setBlock(tuft, Blocks.SHORT_GRASS.defaultBlockState(), 2);
+        ArmoredGroundCricketEntity c = creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), 10.5, FEET, 10.5);
+        helper.succeedWhen(() -> {
+            double off = Math.hypot(c.getX() - tuft.getX() - 0.5, c.getZ() - tuft.getZ() - 0.5);
+            helper.assertTrue(c.blockPosition().equals(tuft) && off < 0.3 && doing.test(c),
+                    "the cricket is not " + what + " (" + String.format("%.2f", off) + " from its middle): " + c.about());
+            SavannaMod.LOGGER.info("[cricket] put down 5 blocks off, {} after {} ticks", what, helper.getTick());
+        });
+    }
+
+    /**
      * The insects' creeping rule (the hunt plan's part A): out at night (22:00), a cricket feeding on its grass does not
      * notice a spider creeping up at 0.12 blocks a second to 1.2 blocks off (inside its 2-block reach) and holding still
      * there 2 s; once the spider walks off at 0.31 blocks a second it hunkers within a second. The spider is moved a

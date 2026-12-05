@@ -438,8 +438,18 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     /** The last of the way it walks on its own only this near (blocks: a route into a block ends at most 0.83 off its middle). */
     static final double LAST_STRETCH = 0.9;
 
-    /** Sends it walking (its route) to a place at this pace (blocks a second at size 1). False when no route was found. */
+    /**
+     * Sends it walking (its route) to a place at this pace (blocks a second at size 1). False when no route was found.
+     * Off its feet ({@link #footed}) no route can be planned yet, which is not "no way there": it stops and says true, so
+     * its mind, finding it not on its way ({@link #onTheWay}), sends it again next tick, and once it stands the route is
+     * planned (BUGS 590: a cricket put down at noon found no route to its cover on its first tick, before Minecraft had
+     * marked it on the ground, and stood in the open for good).
+     */
     boolean go(double x, double y, double z, double blocksPerSecond) {
+        if (!footed()) {
+            halt();
+            return true;
+        }
         sentTo = new Vec3(x, y, z);
         sentSpeed = speedFor(blocksPerSecond);
         boolean found = GoExactly.to(this, x, y, z, sentSpeed);
@@ -448,6 +458,15 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
             sentTo = null;
         }
         return found;
+    }
+
+    /**
+     * Whether a route can be planned for it now: Minecraft's ground route finder plans one only for an animal on the
+     * ground, in water or lava, or riding (its {@code GroundPathNavigation.canUpdatePath}). One just put into the world
+     * (not on the ground till its first move), falling, knocked up by a hit or just out over its burrow's rim is not.
+     */
+    boolean footed() {
+        return onGround() || isInLiquid() || isPassenger();
     }
 
     /** Stops on its route. */

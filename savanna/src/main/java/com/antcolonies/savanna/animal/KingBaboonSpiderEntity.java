@@ -844,11 +844,10 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                     s.setDoing(CALM);
                     return;
                 }
-                if (!s.onTheWay() && s.onGround() && !s.go(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, s.pace("walk"))) {
+                if (!s.onTheWay() && !s.go(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, s.pace("walk"))) {
                     if (spot.equals(s.hide)) {
-                        s.hide = s.blockPosition();      // no way to its cover: it stays where it is (a route is
-                                                         // planned only from the ground: a spider just put down or
-                                                         // falling is not on it yet, BUGS 575)
+                        s.hide = s.blockPosition();      // no way to its cover: it stays where it is (off its feet,
+                                                         // just put down or falling, go waits: BUGS 575, 590)
                     }
                 }
                 return;
@@ -1012,9 +1011,9 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                     s.setDoing(SENSE);                   // feeling for prey: front up, palps tapping
                     stayUntil = s.tickCount + SEARCH_STAY;
                     visited.add(patch);
-                } else if (!s.onTheWay() && s.onGround() && !s.go(patch.getX() + 0.5, patch.getY(), patch.getZ() + 0.5, s.pace("walk"))) {
-                    visited.add(patch);                  // no way there: the next (a route is planned only from the
-                                                         // ground: just out over the rim it is not on it yet)
+                } else if (!s.onTheWay() && !s.go(patch.getX() + 0.5, patch.getY(), patch.getZ() + 0.5, s.pace("walk"))) {
+                    visited.add(patch);                  // no way there: the next (just out over the rim, off its
+                                                         // feet, go waits: BUGS 590)
                     patch = null;
                 }
                 return;

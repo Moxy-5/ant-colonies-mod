@@ -289,8 +289,8 @@ final class SpiderHunt {
                 s.setDoing(SmallCreature.CALM);
             }
             Vec3 to = wayTo(s, p, spot, facing, size);
-            if (s.onGround() && (routedTo == null || !s.onTheWay() || routedTo.distanceToSqr(to) > 0.75 * 0.75
-                    || s.tickCount - routedAt > 40)) {      // (a route is planned only from the ground)
+            if (routedTo == null || !s.onTheWay() || routedTo.distanceToSqr(to) > 0.75 * 0.75
+                    || s.tickCount - routedAt > 40) {       // (off its feet go waits: BUGS 590)
                 routedTo = to;
                 routedAt = s.tickCount;
                 if (!s.go(to.x, to.y, to.z, s.pace("walk"))) {
