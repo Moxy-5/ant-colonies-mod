@@ -207,14 +207,40 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         eatenFor = 0;
     }
 
-    /** Eats what it carries: gone, and it is fed tonight. */
+    /**
+     * Eats what it carries: gone, and it is fed tonight. Its hard bits are left as a bolus (the hunt plan's C3): in its
+     * burrow held in its jaws till it pushes it out ({@link SpiderDen}), with none dropped at once where it ate.
+     */
     void eat() {
         SmallCreature prey = carried();
         carry(null);
         if (prey != null) {
             prey.discard();
+            if (den.inside()) {
+                den.bolus = getScale();
+                denChanged();
+            } else {
+                leaveBolus(getScale());
+            }
         }
         den.fedNight = den.night();
+    }
+
+    /** How far ahead of its feet its fang tips are standing (blocks at size 1: 4.8 model px, {@code holds/}). */
+    static final double TIPS_AHEAD = 4.8 * MODEL_SCALE / 16.0;
+
+    /** Leaves a bolus of this size on the ground at its fang tips. */
+    void leaveBolus(float size) {
+        double yaw = Math.toRadians(den.inside() ? den.yaw() : yBodyRot);
+        double ahead = TIPS_AHEAD * getScale();
+        leaveBolusAt(new Vec3(getX() - Math.sin(yaw) * ahead, getY(), getZ() + Math.cos(yaw) * ahead), size);
+    }
+
+    /** Leaves a bolus of this size here (it settles onto the ground), lying the way it faces. */
+    void leaveBolusAt(Vec3 at, float size) {
+        if (level() instanceof ServerLevel server) {
+            RemainsEntity.leave(server, RemainsEntity.Kind.BOLUS, at, den.inside() ? den.yaw() : yBodyRot, size);
+        }
     }
 
     /** Its prey this tick (the server): found again after a save, kept with it; gone, it carries nothing. */

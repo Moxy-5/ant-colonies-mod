@@ -1289,6 +1289,76 @@ def make_chamber_eat():
     return build_clip(EAT_LEN, eat_pose, int(round(EAT_LEN * KEYS)), loop=True)
 
 
+
+# --- pushing the bolus out (the hunt plan's C3, 2026-12-04) -----------------------------------------------------------
+# Fed, it comes up the shaft with the ball of its meal's hard bits in its jaws (the game draws it at the fang tips) and,
+# from the sit, pushes it out: it leans out over the rim, its waist PUSH_REACH up its track, shoving the ball over the
+# silk ahead of its jaws with its palps either side (real burrowing tarantulas bulldoze debris out with jaws and palps);
+# there it opens its fangs and gives the ball a last shove with its palps (the game leaves the bolus there: the clip's
+# "drop" mark), and settles back into its sit. Its feet stay on the sit's holds throughout. My picks: the times, the reach.
+PUSH_LEN = 3.0
+PUSH_REACH = 8.0                    # the waist's way out up its track and back (model px)
+PUSH_KEYS = ((0.0, 0.0), (0.35, 0.0), (1.35, 1.0), (1.8, 1.0), (2.65, 0.0), (PUSH_LEN, 0.0))
+DROP_AT = 1.55                      # the fangs open (s): the ball is left here
+
+
+class HeldLeg:
+    """A leg kept on one hold the whole clip (the sit's)."""
+
+    def __init__(self, target):
+        self.tgt = target
+
+    def target(self, t):
+        return self.tgt
+
+    def planted(self, t):
+        return True
+
+
+_PUSH_MOVE = []
+
+
+def _push_move():
+    if not _PUSH_MOVE:
+        mv = Move(UP, UP_TRACK, tuple((t, UP_SIT + PUSH_REACH * k) for t, k in PUSH_KEYS))
+        mv.q0 = SHAFT_UP.q0                       # its root's path as shaft_up's (the burrow frame's place)
+        mv.legs = {k: HeldLeg(leg_target(SHAFT_UP, k, SHAFT_UP_LEN)) for k in LEGS}
+        _PUSH_MOVE.append(mv)
+    return _PUSH_MOVE[0]
+
+
+def push_pose(t):
+    """push_out at t: the sit's pose (its loop's first frame) at both ends, the reach, the fangs and the shove between."""
+    mv = _push_move()
+    sit = _sit_touch(1.0)
+    hold = pulse(t, 0.15, 0.35, 1.0, 0.5)          # the palps down beside the ball, pushing it (0.15 to 2.0 s)
+    shove = pulse(t, DROP_AT - 0.1, 0.12, 0.08, 0.35)   # the last shove as the fangs let go
+    fangs = pulse(t, DROP_AT - 0.08, 0.1, 0.25, 0.45)   # the fangs open and fold back
+
+    def extra(p, tt, palps):
+        sit(p, tt, palps)
+        for side, sg in (("l", 1.0), ("r", -1.0)):
+            yaw, lift, bend = palps[side]
+            palps[side] = [yaw + 6.0 * hold + 4.0 * shove, lift - 6.0 * hold + 10.0 * shove, bend + 8.0 * hold - 6.0 * shove]
+        p["fang_left"]["rotation"] = [-30.0 * fangs, -4.0 * fangs, -5.0 * fangs]
+        p["fang_right"]["rotation"] = [-30.0 * fangs, 4.0 * fangs, 5.0 * fangs]
+        p["chelicera_left"]["rotation"][0] += -6.0 * fangs
+        p["chelicera_right"]["rotation"][0] += -6.0 * fangs
+        return {}
+    return pose_on(mv, t, extra)
+
+
+def make_push_out():
+    return build_clip(PUSH_LEN, push_pose, int(round(PUSH_LEN * KEYS)), loop="hold")
+
+
+def bolus_at(t):
+    """Where push_out holds the bolus at t (the fang tips' middle, as the game draws it), in the burrow frame (model px:
+    x across, y up, z back, at size 1)."""
+    hold = json.loads(HOLDS_FILE.read_text(encoding="utf-8"))
+    w = UP.frame.to_world(MODEL.world(hold["bone"], tuple(hold["prey"]["armored_ground_cricket"]["tips"]), lab_pose(push_pose(t))))
+    return (-w[2], w[1], w[0])
+
 def make_shaft_back_down(up, speed=1.25):
     """shaft_up played backwards (rear first down the wall, backing into the chamber), a quarter quicker."""
     L = SHAFT_UP_LEN / speed
@@ -1386,7 +1456,7 @@ def _fit_palps():
 # --- the clips -------------------------------------------------------------------------------------------------------
 FRAMES = {"shaft_up": UP.frame, "mouth_sit": UP.frame, "mouth_climb_out": UP.frame, "shaft_back_down": UP.frame,
           "shaft_down": DOWN.frame, "turn_round": Frame(CHAMBER_X, -H, "east"), "carry_down": DOWN.frame,
-          "chamber_eat": DOWN.frame}
+          "chamber_eat": DOWN.frame, "push_out": UP.frame}
 
 
 REST_TURN = {nm: RIG["legs"][k]["rest"][j] for k in LEGS for j, nm in enumerate(RIG["legs"][k]["names"])}
@@ -1431,6 +1501,7 @@ def build_all():
         "shaft_back_down": make_shaft_back_down(up),
         "carry_down": make_carry_down(),
         "chamber_eat": make_chamber_eat(),
+        "push_out": make_push_out(),
     }
     return {name: short_way(c) for name, c in clips.items()}
 
@@ -1443,7 +1514,7 @@ def build_all():
 # turned half round (-180 degrees, so turn_round ends at 0 and shaft_up begins there with no spin in the blend).
 GAME_FILE = ROOT / "savanna/src/main/resources/assets/antcolonies/animations/entity/king_baboon_spider.animation.json"
 BURROW_CLIPS = ("shaft_up", "mouth_sit", "mouth_climb_out", "shaft_down", "turn_round", "shaft_back_down", "chamber_rest",
-                "carry_down", "chamber_eat")
+                "carry_down", "chamber_eat", "push_out")
 
 
 def to_burrow(fr):
@@ -1529,6 +1600,9 @@ def game_clips():
     game = json.loads(GAME_FILE.read_text(encoding="utf-8"))
     out = {name: in_burrow_frame(c, FRAMES[name]) for name, c in clips.items()}
     out["chamber_rest"] = chamber_rest(game["animations"]["idle"])
+    # where the bolus is let go: the game leaves it on the ground under this point (the den's frame, at size 1)
+    x, y, z = bolus_at(DROP_AT)
+    out["push_out"]["timeline"][key_time(DROP_AT)] = f"mark drop {x:.3f} {y:.3f} {z:.3f}"
     return out
 
 
@@ -1682,6 +1756,69 @@ def check_lanes(name, move, length, every=0.05, after=0.0):
     return worst
 
 
+BOLUS_MIDDLE = 3.5               # the bolus model's middle over its feet (the cricket's model px, tools/remains_models.py)
+BOLUS_HELD = ("turn_round", "chamber_rest", "shaft_up", "push_out")   # the clips it is held in (to the drop in push_out)
+BOLUS_SQUASH = 1.0               # the held bolus may press this far into the earth (px): a soft wet ball squashes on it
+                                 # (climbing the shaft's wall it rides against it, 0.5 to 1.0 px at sizes 1 and 1.1)
+
+
+def bolus_points():
+    """The fresh bolus's box corners and face middles about its middle (the cricket's model px), upright, its front -z as
+    the spider's: the game draws it so in the jaws."""
+    import remains_models as rm
+    out = []
+    for c in rm.bolus_parts(1):
+        lo, size = c["origin"], c["size"]
+        m = euler(c.get("rotation", [0.0, 0.0, 0.0]))
+        piv = c.get("pivot", [0.0, 0.0, 0.0])
+        for u in (0.0, 0.5, 1.0):
+            for v in (0.0, 0.5, 1.0):
+                for w in (0.0, 0.5, 1.0):
+                    q = [lo[0] + u * size[0] - piv[0], lo[1] + v * size[1] - piv[1], lo[2] + w * size[2] - piv[2]]
+                    q = mat_vec(m, q)
+                    out.append((q[0] + piv[0], q[1] + piv[1] - BOLUS_MIDDLE, q[2] + piv[2]))
+    return out
+
+
+def check_bolus(clips, game=None):
+    """The bolus held at the fang tips (its middle there, upright, as the game draws it) against the burrow's earth
+    through every clip it is held in, at each of the spider's sizes (the ball made at its jaws' size, the spider's own:
+    a small spider with a big cricket's ball sank it 1.6 px into the shaft's wall): deeper than BOLUS_SQUASH is a fault.
+    Then its way over the silk in push_out: how high its bottom rides and where it is left. Returns the faults."""
+    import spider_cricket_duet as cd
+    hold = json.loads(HOLDS_FILE.read_text(encoding="utf-8"))
+    bone, tips = hold["bone"], tuple(hold["prey"]["armored_ground_cricket"]["tips"])
+    pts = bolus_points()
+    faults = []
+    for name in BOLUS_HELD:
+        clip = clips[name] if name in clips else game[name]
+        fr = FRAMES.get(name) or Frame(0.0, 0.0, "west")        # (chamber_rest: already in the burrow's frame)
+        c = lab.Clip(name, clip)
+        end = DROP_AT if name == "push_out" else c.length
+        worst, t = (0.0, None, None), 0.0
+        while t <= end + 1e-6:
+            lp = c.pose(t)
+            at, root = MODEL.world(bone, tips, lp), lp["root"][1] if "root" in lp else (0.0, 0.0, 0.0)
+            for ss in CARRY_SIZES:
+                ctr = [root[j] + ss * (at[j] - root[j]) for j in range(3)]
+                k = cd.CRICKET * ss / SCALE
+                d = max(depth_in(fr.to_world([ctr[j] + k * q[j] for j in range(3)]), cap=8.0) for q in pts)
+                if d > BOLUS_SQUASH + 1e-6:
+                    faults.append((name, round(t, 2), ss, round(d, 2)))
+                if d > worst[0]:
+                    worst = (d, round(t, 2), ss)
+            t += 0.05
+        print(f"{name}: the held bolus deepest {worst[0]:.2f} px in the earth" + (
+            f" at {worst[1]} s (spider {worst[2]})" if worst[1] is not None else ""))
+    ry = BOLUS_MIDDLE * cd.CRICKET / SCALE
+    way = [(t / 10.0, bolus_at(t / 10.0)) for t in range(0, int(DROP_AT * 10) + 1)]
+    print("push_out: the bolus's bottom over the ground (px, size 1) " + " ".join(f"{t:.1f}s {b[1] - ry:+.1f}" for t, b in way))
+    x, y, z = bolus_at(DROP_AT)
+    print(f"push_out: left at {-z:.1f} px out from the hole's middle ({-z / BLK:.2f} blocks; the opening's edge at {HALF:.1f}),"
+          f" {x:+.1f} across, its bottom {y - ry:+.1f} over the ground")
+    return faults
+
+
 def check():
     clips = build_all()
     total = 0
@@ -1698,6 +1835,9 @@ def check():
     check_feet("carry_down", mv, L)
     total += len(check_carried("carry_down", lambda t: pose_on(mv, t, _carry_jaws()), L, DOWN.frame))
     total += len(check_carried("chamber_eat", eat_pose, EAT_LEN, DOWN.frame))
+    check_feet("push_out", _push_move(), PUSH_LEN)
+    game = json.loads(GAME_FILE.read_text(encoding="utf-8"))["animations"]
+    total += len(check_bolus(clips, {"chamber_rest": chamber_rest(game["idle"])}))
     print("palps' lift in the sit", PALP_LIFT)
     return total
 

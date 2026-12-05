@@ -3,6 +3,7 @@ package com.antcolonies.savanna.animal;
 import javax.annotation.Nullable;
 
 import com.antcolonies.colony.Colony;
+import com.antcolonies.entity.body.Clips;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,14 +30,19 @@ import net.minecraft.world.phys.Vec3;
  * the sit. Home with prey in its jaws (the hunt plan's C2), it goes down with it held as its carry holds it
  * ({@code carry_down}), eats it on the chamber's floor for {@link KingBaboonSpiderEntity#EAT_TICKS} ({@code chamber_eat},
  * the prey drawn in its jaws till it is gone), turns round and comes up to sit in the mouth fed: it hunts no more that
- * night. A spider unloaded in the middle of a move comes back where it was in it, and plays on.
+ * night. What it could not eat, the hard bits chewed into a ball (the bolus, the hunt plan's C3), it holds in its jaws
+ * till it is up, then pushes out over the rim onto the silk ({@code push_out}) before it sits: left at the clip's "drop"
+ * mark as remains ({@link RemainsEntity.Kind#BOLUS}), which draw crickets. Made at its jaws' size (its own). A spider
+ * unloaded in the middle of a move comes back where it was in it, and plays on.
  */
 public final class SpiderDen {
     /** Its clips in the burrow, by number (synced); {@link #OUT}: out on the ground, living as any spider. */
     static final String[] CLIPS = {"chamber_rest", "shaft_up", "mouth_sit", "mouth_climb_out", "shaft_down", "turn_round",
-            "shaft_back_down", "carry_down", "chamber_eat"};
+            "shaft_back_down", "carry_down", "chamber_eat", "push_out"};
     public static final byte OUT = -1, REST = 0, UP = 1, SIT = 2, CLIMB_OUT = 3, DOWN = 4, TURN = 5, BACK_DOWN = 6,
-            CARRY_DOWN = 7, EAT = 8;
+            CARRY_DOWN = 7, EAT = 8, PUSH_OUT = 9;
+    /** The mark in {@code push_out} where its fangs let the bolus go. */
+    static final String DROP = "drop";
 
     /** Up at 18:00, out hungry from 19:00, down at 5:30 (Minecraft's scale: 0 is 6:00, 1000 an hour). */
     static final long UP_AT = 12000L, OUT_AT = 13000L, DOWN_AT = 23500L;
@@ -61,6 +67,8 @@ public final class SpiderDen {
     long searchedNight = Long.MIN_VALUE, fedNight = Long.MIN_VALUE;
     /** Out searching until this game tick. */
     long searchUntil;
+    /** The bolus it holds in its jaws, at this size (0: none; synced, the players' side draws it). */
+    float bolus;
 
     SpiderDen(KingBaboonSpiderEntity s) {
         this.s = s;
@@ -142,6 +150,23 @@ public final class SpiderDen {
         return t >= OUT_AT && t < DOWN_AT && fedNight != n && searchedNight != n;
     }
 
+    /**
+     * Whether it holds its bolus in its jaws at this game time (both sides): from its meal's end till its fangs let it
+     * go in {@code push_out}.
+     */
+    public boolean holdsBolus(double gameTime) {
+        if (!inside() || bolus <= 0.0F) {
+            return false;
+        }
+        Clips.Mark drop = clip == PUSH_OUT ? s.clips().mark(CLIPS[PUSH_OUT], DROP) : null;
+        return drop == null || ticks(gameTime) < drop.tick();
+    }
+
+    /** Its bolus's size (0: none). */
+    public float bolus() {
+        return bolus;
+    }
+
     /** Out searching, it goes home this many ticks from now (the tests'). */
     public void searchFor(long ticks) {
         searchUntil = s.level().getGameTime() + ticks;
@@ -206,6 +231,15 @@ public final class SpiderDen {
                 }
             }
             case UP -> {
+                if (done) {
+                    set(bolus > 0.0F ? PUSH_OUT : SIT);  // (fed: first the bolus out)
+                }
+            }
+            case PUSH_OUT -> {
+                Clips.Mark drop = s.clips().mark(name, DROP);
+                if (bolus > 0.0F && (drop == null || t >= drop.tick())) {
+                    dropBolus(drop);
+                }
                 if (done) {
                     set(SIT);
                 }
@@ -296,6 +330,25 @@ public final class SpiderDen {
         return out;
     }
 
+    /**
+     * Leaves its bolus where push_out lets it go: on the ground under the mark (the clip's point at size 1, its body
+     * drawn at its own size about its root), or with no mark at its fang tips.
+     */
+    private void dropBolus(@Nullable Clips.Mark drop) {
+        float size = bolus;
+        bolus = 0.0F;
+        s.denChanged();
+        if (drop == null) {
+            s.leaveBolus(size);
+            return;
+        }
+        float[] root = at(CLIPS[PUSH_OUT], drop.tick());
+        double k = s.getScale();
+        double rx = root == null ? 0.0 : root[0], ry = root == null ? 0.0 : root[1], rz = root == null ? 0.0 : root[2];
+        Vec3 w = world(rx + k * (drop.x() - rx), ry + k * (drop.y() - ry), rz + k * (drop.z() - rz));
+        s.leaveBolusAt(new Vec3(w.x, anchor().y, w.z), size);
+    }
+
     /** Out of the burrow on the silk where its way out ends, facing away from the hole. */
     private void out() {
         Vec3 at = rim();
@@ -306,15 +359,20 @@ public final class SpiderDen {
         s.yHeadRot = yaw;
     }
 
-    /** Its burrow broken: out where its box is, living as one with none, lifted out of any block it is in. */
+    /** Its burrow broken: out where its box is, living as one with none, lifted out of any block it is in (its bolus dropped there). */
     private void loseHere() {
         Vec3 at = s.position();
+        float held = bolus;
+        bolus = 0.0F;
         lose();
         for (int up = 0; up < 4; up++) {
             if (s.level().noCollision(s, s.getBoundingBox().move(0, up, 0))) {
                 s.setPos(at.x, at.y + up, at.z);
-                return;
+                break;
             }
+        }
+        if (held > 0.0F) {
+            s.leaveBolus(held);
         }
     }
 
@@ -333,6 +391,7 @@ public final class SpiderDen {
         tag.putLong("Searched", searchedNight);
         tag.putLong("Fed", fedNight);
         tag.putLong("SearchLeft", Math.max(0L, searchUntil - s.level().getGameTime()));
+        tag.putFloat("Bolus", bolus);
         return tag;
     }
 
@@ -350,6 +409,7 @@ public final class SpiderDen {
         searchedNight = tag.contains("Searched") ? tag.getLong("Searched") : Long.MIN_VALUE;
         fedNight = tag.contains("Fed") ? tag.getLong("Fed") : Long.MIN_VALUE;
         searchUntil = s.level().getGameTime() + tag.getLong("SearchLeft");
+        bolus = tag.getFloat("Bolus");
     }
 
     /** What the players' side needs: its burrow, its clip and when it began. */
@@ -362,6 +422,7 @@ public final class SpiderDen {
         tag.putByte("Chamber", (byte) site.chamber().get2DDataValue());
         tag.putByte("Clip", clip);
         tag.putLong("Start", start);
+        tag.putFloat("Bolus", bolus);
         return tag;
     }
 
@@ -375,11 +436,12 @@ public final class SpiderDen {
         site = new SpiderBurrow.Site(BlockPos.of(tag.getLong("Mouth")), Direction.from2DDataValue(tag.getByte("Chamber")));
         clip = tag.getByte("Clip");
         start = tag.getLong("Start");
+        bolus = tag.getFloat("Bolus");
     }
 
     @Override
     public String toString() {
         return site == null ? "no burrow" : "burrow at " + site.mouth().toShortString() + " (chamber " + site.chamber().getSerializedName()
-                + "), " + (inside() ? CLIPS[clip] + " for " + (s.level().getGameTime() - start) : "out");
+                + "), " + (inside() ? CLIPS[clip] + " for " + (s.level().getGameTime() - start) : "out") + (bolus > 0.0F ? ", holding its bolus" : "");
     }
 }

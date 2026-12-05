@@ -267,6 +267,7 @@ public class CrabPickGoal extends Goal {
             case TILAPIA -> 0.25;
             case TILAPIA_HALF -> 0.04;
             case BUFFALO -> 1.5;                    // a buffalo's carcass (lion step 2): crabs pick at it too
+            case BOLUS -> 0.0;                      // (a spider's bolus: a crab never goes to one)
         } * r.size();
         double yaw = Math.toRadians(r.getYRot());
         double ax = -Math.sin(yaw), az = Math.cos(yaw);
@@ -286,7 +287,7 @@ public class CrabPickGoal extends Goal {
         snail = null;
         double best = Double.MAX_VALUE;
         for (RemainsEntity r : crab.level().getEntitiesOfClass(RemainsEntity.class, crab.getBoundingBox().inflate(SMELL, 3.0, SMELL),
-                r -> r.bitesLeft() > 0)) {
+                r -> r.bitesLeft() > 0 && r.kind() != RemainsEntity.Kind.BOLUS)) {     // (a spider's bolus is the crickets')
             double d = r.distanceToSqr(crab);
             if (d < best) {
                 best = d;

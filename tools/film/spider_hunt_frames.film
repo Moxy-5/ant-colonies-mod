@@ -4,10 +4,11 @@
 # chamber ("film-spider"), and an armored ground cricket ("film-cricket") grazing two tufts of short grass 5 blocks
 # north-west of the hole (only two, so no grass hides the two in the pictures). At 19:00 the spider climbs out hungry,
 # feels the cricket, walks in and creeps the last 2.5 blocks; it takes it in the catch (the duet), carries it home in its
-# fangs, goes down with it and eats it in its chamber. Five cameras on the spider at once: from the four sides (the catch's heading is the
+# fangs, goes down with it and eats it in its chamber, comes up with the bolus of its hard bits and pushes it out. Five cameras on the spider at once: from the four sides (the catch's heading is the
 # cricket's, so one always sees its front) and three quarters from above. Recorded (record on 1 all) for the replay tools.
 #   the creep (a picture every 10 ticks), the catch (every 2 ticks), the carry (every 8), the way down with it (every 8,
-#   the shaft cut open from the south) and its eating in the chamber (every 4)
+#   the shaft cut open from the south), its eating in the chamber (every 4), the way up with its bolus (every 20) and
+#   the bolus pushed out onto the silk (every 3; the hunt plan's C3)
 #   ./gradlew runFilm -PfilmScene=tools/film/spider_hunt_frames.film   pictures in run-film/screenshots/spider_hunt_frames/
 scene spider_hunt_frames
 cmd gamerule doDaylightCycle false
@@ -66,6 +67,14 @@ cmd tick unfreeze
 # --- eating it on the chamber's floor (chamber_eat, its 2.4 s loop twice)
 until den=chamber_eat,name=film-spider 200 freeze
 burst eat 24 4
+cmd tick unfreeze
+# --- up the shaft with its bolus in its jaws (the hunt plan's C3; a picture every 20 ticks of the 13 s)
+until den=shaft_up,name=film-spider 1500 freeze
+burst up 14 20
+cmd tick unfreeze
+# --- pushing the bolus out over the rim onto the silk (push_out, every 3 ticks of its 3 s), then the ball left there
+until den=push_out,name=film-spider 400 freeze
+burst push 22 3
 cmd tick unfreeze
 cam off
 aim off

@@ -33,6 +33,10 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
  * the fang tips' middle in that bone's frame, the prey's turn there and its bite point, so the prey's bite point is at the
  * fang tips whatever the two's sizes. It follows the jaws through every clip: standing, walking, a block's step, down the
  * shaft. The prey is never drawn on its own while held ({@link SmallCreatureRenderer#shouldRender}).
+ * <p>
+ * Fed in its burrow, it holds the bolus of its meal's hard bits in its jaws till it pushes it out (the hunt plan's C3,
+ * {@link com.antcolonies.savanna.animal.SpiderDen#holdsBolus}): drawn by the remains' own renderer, its middle at the
+ * fang tips' middle, upright and turned the spider's way, as the bolus left on the ground is drawn (no jump as it is let go).
  */
 public class KingBaboonSpiderRenderer extends SmallCreatureRenderer<KingBaboonSpiderEntity> {
     /** One prey's hang in the hold bone's frame, in GeckoLib's frame (x the geo file's the other way). */
@@ -47,6 +51,11 @@ public class KingBaboonSpiderRenderer extends SmallCreatureRenderer<KingBaboonSp
     private final Matrix4f bonePose = new Matrix4f();
     private final Matrix3f boneNormal = new Matrix3f();
     private boolean boneSeen;
+    /** Where the spider was drawn from (its place, not turned) this frame: the held bolus is drawn upright from there. */
+    private final Matrix4f basePose = new Matrix4f();
+    private final Matrix3f baseNormal = new Matrix3f();
+    /** The bolus drawn in its jaws (made once a world, never put in it). */
+    private com.antcolonies.savanna.animal.RemainsEntity heldBolus;
 
     public KingBaboonSpiderRenderer(EntityRendererProvider.Context context) {
         super(context, new SmallCreatureModel<>("king_baboon_spider"), KingBaboonSpiderEntity.MODEL_SCALE, 0.3F);
@@ -112,11 +121,50 @@ public class KingBaboonSpiderRenderer extends SmallCreatureRenderer<KingBaboonSp
         return out;
     }
 
+    /** The bolus in its jaws: its middle at the fang tips' middle, upright, turned the spider's way. */
+    private void drawBolus(KingBaboonSpiderEntity spider, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
+        Hang hang = hangs().get("armored_ground_cricket");       // (the fang tips are the same for every prey)
+        if (hang == null) {
+            return;
+        }
+        if (heldBolus == null || heldBolus.level() != spider.level()) {
+            heldBolus = com.antcolonies.savanna.animal.RemainsEntity.drawn(spider.level(), com.antcolonies.savanna.animal.RemainsEntity.Kind.BOLUS);
+            if (heldBolus == null) {
+                return;
+            }
+        }
+        float size = spider.den().bolus();
+        float turn = spider.pinnedRoot() != null ? spider.pinnedYaw() : spider.yBodyRot;
+        heldBolus.drawnAt(size);
+        heldBolus.setYRot(turn);
+        heldBolus.yRotO = turn;
+        heldBolus.setPos(spider.getX(), spider.getY(), spider.getZ());
+        // the tips into the view, then back into the spider's place unturned
+        Vector3f tips = bonePose.transformPosition(new Vector3f(hang.tips()).div(16.0F));
+        new Matrix4f(basePose).invert().transformPosition(tips);
+        float middle = com.antcolonies.savanna.animal.RemainsEntity.BOLUS_MIDDLE_PX
+                * com.antcolonies.savanna.animal.ArmoredGroundCricketEntity.MODEL_SCALE * size / 16.0F;
+        poseStack.pushPose();
+        poseStack.last().pose().set(basePose);
+        poseStack.last().normal().set(baseNormal);
+        poseStack.translate(tips.x, tips.y - middle, tips.z);
+        try {
+            drawHeld(heldBolus, partialTick, poseStack, buffers, packedLight);
+        } finally {
+            poseStack.popPose();
+        }
+    }
+
     @Override
     protected void draw(KingBaboonSpiderEntity spider, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
             int packedLight) {
         boneSeen = false;
+        basePose.set(poseStack.last().pose());
+        baseNormal.set(poseStack.last().normal());
         super.draw(spider, yaw, partialTick, poseStack, buffers, packedLight);
+        if (boneSeen && !spider.isInvisible() && spider.den().holdsBolus(spider.level().getGameTime() + partialTick)) {
+            drawBolus(spider, partialTick, poseStack, buffers, packedLight);
+        }
         SmallCreature prey = spider.carried();
         Hang hang = prey == null ? null : hangs().get(prey.model());
         if (!boneSeen || hang == null || spider.isInvisible()) {

@@ -312,7 +312,19 @@ the cricket catch (a looks call) and the finished films.
   - **C2. Down and eating:** *Built 2026-12-04:* `carry_down` and `chamber_eat` made offline (`tools/spider_burrow_clips.py`; the cricket's body clear of the earth, its limp feelers and lower legs dragging at most 4.5 px round the corner onto the floor), played by the den (`SpiderDen.CARRY_DOWN`, `EAT`), eaten 50 s, up to sit fed; film `spider_hunt_frames.film`. As planned: `carry_down` (made offline from the carry, the cricket clear of the shaft's walls), the den
     playing it when carrying, eating a minute in the chamber, then up to sit in the mouth fed (it displays and strikes as
     ever but hunts no more), as "The burrow life" 8 says.
-  - **C3. The bolus:** `push_out` at the next dusk, the bolus a new remains kind; a test that it draws a cricket.
+  - **C3. The bolus:** `push_out` at the next dusk, the bolus a new remains kind; a test that it draws a cricket. *Built
+    2026-12-04:* the bolus a remains kind (`RemainsEntity.Kind.BOLUS`, 3 bites, its own small box; four looks by
+    `tools/remains_models.py game`: a wet dark ball with a shin and a feeler sticking out and silk over it, crumbled,
+    broken, dry husk bits), made at the spider's own size; held in its jaws from its meal's end (drawn by
+    `client/KingBaboonSpiderRenderer` at the fang tips, upright), and pushed out as soon as it is up, not at the next dusk
+    (my pick: a player watching sees it; a meal ending after 5:30 is pushed out at the next dusk all the same): `push_out`
+    made offline (`tools/spider_burrow_clips.py`; from the sit it leans out 8 px, the ball pushed over the silk ahead of its
+    jaws, palps either side, fangs open at 1.55 s, a last shove, back to the sit; 3 s, feet on the sit's holds within 0.9 px,
+    no part in the ground), the ball left at its "drop" mark (the framework's new neutral clip note `mark`,
+    `Clips.mark`) on the silk 0.4 blocks out; with no burrow it is left at its jaws where it ate. Crickets now take a bite
+    of remains at each meal there (they stood at them and took nothing); the monitor and crabs leave a bolus alone. Tests
+    `SpiderHuntTests` (`aBolusDrawsACricket`, the bolus checked in the hunt and the no-burrow tests); film
+    `spider_hunt_frames.film` (the way up and the push).
 - **D. The shield bug spat out:** its references, clips, duet, the one-night memory, films and tests.
 - **E. The sun beetle caught:** its clips, duet, films and tests.
 - **F. The check:** `verify_animal.py` on the four, the films beside the references, a soak of a few nights with spiders

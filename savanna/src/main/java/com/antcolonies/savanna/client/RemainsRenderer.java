@@ -12,7 +12,7 @@ import com.antcolonies.client.BoneMeshRenderer;
 /**
  * Draws a fish's remains (M9 river life, 2026-11-15): the model of its kind and stage, made by
  * {@code tools/remains_models.py game} already laid on its side with its lowest point at its feet, at the size of the
- * fish's own renderer times the fish's size.
+ * fish's own renderer times the fish's size (a spider's bolus at the cricket's it was chewed from).
  */
 public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
     private static final ResourceLocation ANIMATIONS = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "animations/entity/remains.animation.json");
@@ -107,6 +107,7 @@ public class RemainsRenderer extends BoneMeshRenderer<RemainsEntity> {
         // south whatever way they were left; a bitten-off half fell away turned across the fish it came from)
         poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-remains.getYRot()));
         float scale = (remains.kind() == RemainsEntity.Kind.BUFFALO ? com.antcolonies.savanna.animal.BuffaloEntity.MODEL_SCALE
+                : remains.kind() == RemainsEntity.Kind.BOLUS ? com.antcolonies.savanna.animal.ArmoredGroundCricketEntity.MODEL_SCALE
                 : remains.kind() == RemainsEntity.Kind.TILAPIA || remains.kind() == RemainsEntity.Kind.TILAPIA_HALF ? TilapiaRenderer.SCALE : CatfishRenderer.SCALE) * remains.size();
         poseStack.scale(remains.onOtherSide() ? -scale : scale, scale, scale);      // mirrored: lying on its other side
     }

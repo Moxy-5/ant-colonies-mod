@@ -107,13 +107,13 @@ public class ArmoredGroundCricketEntity extends PreyInsect {
         return 6;
     }
 
-    /** Remains at a kill within 8 blocks, nearest first. */
+    /** Remains with something left on them within 8 blocks (a kill, a spider's bolus), nearest first. */
     @Override
     @Nullable
     protected Entity foodEntity() {
         RemainsEntity best = null;
         double bestD = 64.0;
-        for (RemainsEntity r : level().getEntitiesOfClass(RemainsEntity.class, getBoundingBox().inflate(8.0, 2.0, 8.0))) {
+        for (RemainsEntity r : level().getEntitiesOfClass(RemainsEntity.class, getBoundingBox().inflate(8.0, 2.0, 8.0), r -> r.bitesLeft() > 0)) {
             double d = distanceToSqr(r);
             if (d < bestD) {
                 bestD = d;

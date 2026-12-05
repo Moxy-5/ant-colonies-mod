@@ -523,7 +523,7 @@ public abstract class PreyInsect extends SmallCreature {
                     return;
                 }
             }
-            if (at != null && (!at.isAlive() || b.distanceTo(at) > b.foodReach() * 1.5)) {
+            if (at != null && (!at.isAlive() || at instanceof RemainsEntity r && r.bitesLeft() <= 0 || b.distanceTo(at) > b.foodReach() * 1.5)) {
                 at = null;
                 return;
             }
@@ -560,7 +560,11 @@ public abstract class PreyInsect extends SmallCreature {
             }
             b.setDoing(b.feedDoing());
             if (++fedFor >= b.feedTicks()) {
-                // full: this spot remembered, a rest
+                // full: this spot remembered, a rest; at remains its meal is a bite of them (2026-12-04: it stood at them
+                // and took nothing, so a spider's bolus never went)
+                if (at instanceof RemainsEntity r) {
+                    r.bite(b);
+                }
                 if (spot != null) {
                     b.ate.addFirst(spot);
                     while (b.ate.size() > REMEMBERED) {

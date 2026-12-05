@@ -46,6 +46,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *
  * <p>The makers: the crocodile, tearing a catfish in two and leaving the front half ({@link Kind#CATFISH_TORN}), and the
  * catfish, whose jaws snap shut early on half the tilapia it catches, the front half falling away ({@link Kind#TILAPIA_HALF});
+ * the lions' buffalo ({@link Kind#BUFFALO}); the king baboon spider's chewed ball ({@link Kind#BOLUS}, on land by its burrow);
  * whole fish that die and fish a player kills come later, their numbers tuned in a soak.
  */
 public class RemainsEntity extends Entity implements GeoEntity {
@@ -53,7 +54,13 @@ public class RemainsEntity extends Entity implements GeoEntity {
     public enum Kind {
         CATFISH("catfish", 12), CATFISH_TORN("catfish_torn", 9), TILAPIA("tilapia", 6), TILAPIA_HALF("tilapia_half", 3),
         /** A Cape buffalo's carcass (lion step 2, 2026-11-25): 38 bites at size 1, times its size; drawn in its death pose. */
-        BUFFALO("buffalo", 38);
+        BUFFALO("buffalo", 38),
+        /**
+         * The ball of a meal's hard bits a king baboon spider pushes out of its burrow after eating (the hunt's step C3,
+         * 2026-12-04): drawn at the cricket's size it was chewed from, a third of its body long, on a box of its own size;
+         * crickets come to it (3 meals of theirs, my pick).
+         */
+        BOLUS("bolus", 3);
 
         public final String name;
         public final int bites;
@@ -107,11 +114,35 @@ public class RemainsEntity extends Entity implements GeoEntity {
         remains.entityData.set(DATA_KIND, kind.ordinal());
         remains.entityData.set(DATA_SIZE, size);
         remains.entityData.set(DATA_BITES, remains.fullBites());
+        remains.refreshDimensions();
         remains.entityData.set(DATA_LOOK, look);
         remains.moveTo(at.x, at.y, at.z, yaw, 0.0F);
         remains.setYHeadRot(yaw);
         level.addFreshEntity(remains);
         return remains;
+    }
+
+    /** The bolus model's middle over its feet (the cricket's model px, {@code tools/remains_models.py}). */
+    public static final float BOLUS_MIDDLE_PX = 3.5F;
+
+    /**
+     * Remains made only to be drawn by another's renderer, never put in the world (the players' side: the bolus in a king
+     * baboon spider's jaws, 2026-12-04).
+     */
+    public static RemainsEntity drawn(Level level, Kind kind) {
+        RemainsEntity remains = SavannaEntities.REMAINS.get().create(level);
+        if (remains != null) {
+            remains.entityData.set(DATA_KIND, kind.ordinal());
+            remains.entityData.set(DATA_BITES, remains.fullBites());
+        }
+        return remains;
+    }
+
+    /** Sets the size it is drawn at (remains made only to be drawn). */
+    public void drawnAt(float size) {
+        if (size() != size) {
+            entityData.set(DATA_SIZE, size);
+        }
     }
 
     /** The colours of the fish it was (a tilapia's look, {@link TilapiaEntity#look()}; a catfish has only one). */
@@ -127,6 +158,22 @@ public class RemainsEntity extends Entity implements GeoEntity {
     /** Lays it on its other side. */
     public void lieOnOtherSide() {
         entityData.set(DATA_OTHER_SIDE, true);
+    }
+
+    /** A bolus's box: its own small size (the remains' usual box is a fish's, 0.7 wide). */
+    private static final net.minecraft.world.entity.EntityDimensions BOLUS_BOX = net.minecraft.world.entity.EntityDimensions.scalable(0.12F, 0.08F);
+
+    @Override
+    public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose pose) {
+        return kind() == Kind.BOLUS ? BOLUS_BOX.scale(size()) : super.getDimensions(pose);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+        super.onSyncedDataUpdated(data);
+        if (DATA_KIND.equals(data) || DATA_SIZE.equals(data)) {
+            refreshDimensions();
+        }
     }
 
     public Kind kind() {
@@ -227,6 +274,13 @@ public class RemainsEntity extends Entity implements GeoEntity {
     }
 
     private void puff(int count) {
+        if (kind() == Kind.BOLUS) {         // a few dark crumbs, no meat (a bolus is a thumbnail's size)
+            if (level() instanceof ServerLevel server && count > 0) {
+                server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.BROWN_DYE)), getX(), getY() + 0.04,
+                        getZ(), Math.max(1, count / 4), 0.03, 0.01, 0.03, 0.01);
+            }
+            return;
+        }
         BloodMist.puff(this, count >= 14 ? 0.8F : 0.45F);     // in the water, a red cloud with the bits (2026-11-23)
         if (level() instanceof ServerLevel server) {
             ItemStack bits = new ItemStack(kind() == Kind.BUFFALO ? Items.BEEF
@@ -302,6 +356,7 @@ public class RemainsEntity extends Entity implements GeoEntity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         entityData.set(DATA_KIND, Kind.byName(tag.getString("kind")).ordinal());
         entityData.set(DATA_SIZE, tag.contains("size") ? tag.getFloat("size") : 1.0F);
+        refreshDimensions();
         setBitesLeft(tag.contains("bites") ? tag.getInt("bites") : fullBites());     // a summon with no bites: fresh
         killedBy = net.minecraft.nbt.NbtUtils.readBlockPos(tag, "killed_by").orElse(null);
         entityData.set(DATA_LOOK, tag.contains("look") ? net.minecraft.util.Mth.clamp(tag.getInt("look"), TilapiaEntity.YOUNG, TilapiaEntity.BREEDING) : TilapiaEntity.EVERYDAY);
@@ -327,13 +382,14 @@ public class RemainsEntity extends Entity implements GeoEntity {
     /** Drawn about 2 blocks long on a small box: culled by the drawn fish, not the box. */
     @Override
     public AABB getBoundingBoxForCulling() {
-        double reach = kind() == Kind.BUFFALO ? 2.4 : 1.6;       // a carcass is drawn 3.8 blocks long
+        double reach = kind() == Kind.BUFFALO ? 2.4 : kind() == Kind.BOLUS ? 0.12 : 1.6;   // a carcass is drawn 3.8 blocks long
         return getBoundingBox().inflate(reach * size(), kind() == Kind.BUFFALO ? 1.0 : 0.3, reach * size());
     }
 
     @Override
     public boolean shouldRenderAtSqrDistance(double distanceSqr) {
-        double reach = (kind() == Kind.BUFFALO ? 96.0 : 64.0) * getViewScale();   // a carcass as far as it is sent (6 chunks)
+        // a carcass as far as it is sent (6 chunks); a bolus, a few pixels across, only near (my pick)
+        double reach = (kind() == Kind.BUFFALO ? 96.0 : kind() == Kind.BOLUS ? 24.0 : 64.0) * getViewScale();
         return distanceSqr < reach * reach;
     }
 
