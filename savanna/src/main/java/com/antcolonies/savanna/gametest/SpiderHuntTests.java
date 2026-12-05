@@ -280,4 +280,20 @@ public class SpiderHuntTests {
         });
         helper.succeedWhen(() -> helper.assertTrue(there[0], "it should walk to the tufts, " + s.about()));
     }
+
+    /**
+     * A spider with no burrow put down by day (as a spawn egg or {@code /summon} does) walks to the cover near its home: one
+     * tuft 4 blocks off. Found filming the walk turns (2026-12-04, BUGS 575): its day goal picked its cover on its first
+     * tick, before Minecraft had set it on the ground, no route is planned from the air, and it took the cover for out of
+     * reach and stayed where it was put all day (the same slip as BUGS 561).
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aSpiderWithNoBurrowWalksToCoverByDay(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 20, 20, 4);
+        helper.setBlock(new BlockPos(10, FEET, 14), Blocks.SHORT_GRASS);
+        BlockPos tuft = helper.absolutePos(new BlockPos(10, FEET, 14));
+        KingBaboonSpiderEntity s = SmallCreatureTests.creature(helper, SavannaEntities.KING_BABOON_SPIDER.get(), 10.5, FEET, 10.5);
+        helper.succeedWhen(() -> helper.assertTrue(s.blockPosition().equals(tuft), "it should hide in the tuft, " + s.about()));
+    }
 }

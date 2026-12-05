@@ -801,9 +801,11 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                     s.setDoing(CALM);
                     return;
                 }
-                if (!s.onTheWay() && !s.go(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, s.pace("walk"))) {
+                if (!s.onTheWay() && s.onGround() && !s.go(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, s.pace("walk"))) {
                     if (spot.equals(s.hide)) {
-                        s.hide = s.blockPosition();      // no way to its cover: it stays where it is
+                        s.hide = s.blockPosition();      // no way to its cover: it stays where it is (a route is
+                                                         // planned only from the ground: a spider just put down or
+                                                         // falling is not on it yet, BUGS 575)
                     }
                 }
                 return;
