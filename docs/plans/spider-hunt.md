@@ -297,6 +297,11 @@ the cricket catch (a looks call) and the finished films.
     (the user, 2026-12-04), with A2's `mouth_turn_*` and `mouth_feel`, C's `mouth_burst` and the duets of D and E:
     `docs/handoff/king_baboon_spider_burrow.md`, the tools on `claude/neon-spider-kit`. Claude writes the game's part as
     they come.
+    *Neon made two sets 2026-12-04 before running out of usage:* the burst trio (`mouth_burst_near`, `_mid`, `_far`,
+    committed on `neon/studio`) and A3.1's warning (`mouth_pop` 0.35 s, `mouth_threat_hold` 1.4 s with `rasp_1` to `_3` at
+    ticks 4, 14 and 24, `mouth_threat_turn_left` and `_right` 30 degrees about the hole's middle, `mouth_sink` 0.5 s; left
+    uncommitted in Neon's folder). Both taken byte for byte onto `claude/spider-anims` and checked: nothing in the ground
+    at 0.75, 1 and 1.1, every seam 0.000 degrees. The rest is Claude's: "The rest of the clips" below.
   - **With part C:** `carry_down`, eating in the chamber and back up fed, `mouth_burst` into the catch.
 - **B. The stalk and the cricket catch, offline:** more references; `creep`; key poses to the user; both catch clips with
   the grip solved onto the cricket; the duet table with the three size bakes; the offline checks.
@@ -338,6 +343,60 @@ the cricket catch (a looks call) and the finished films.
   and insects; the animation steps trimmed and written as a hard rule.
 - **G. Later:** digging the burrow (`dig_bulldoze`), burrows with new land and the insects spawning by themselves (the
   tarantula plan's step 3).
+
+## The rest of the clips: the order and how each is made (planned 2026-12-04)
+
+The user, 2026-12-04: "I've run out of usage on antigravity but I was able to make 2 of the hardest animations ... lets
+plan out the rest of the animation what we should start with while also thinking about the best steps to maximize the
+quality". Neon is out, so Claude makes the rest with Neon's makers (`tools/spider_burrow_clips.py`,
+`tools/spider_cricket_duet.py`) on its own branch; a clip made here is struck off Neon's card.
+
+**Left to make:** `mouth_turn_left`, `_right` and `mouth_feel` (A2), `mouth_lunge` (A3.2), `mouth_bolt` and `mouth_peek`
+(A3.3), the shield bug's duet with `wipe_fangs` and `right_itself` (D), the sun beetle's duet with its `in_fangs` (E).
+The game's part is not written for any of them, nor for Neon's two sets.
+
+**The order (my picks):**
+1. **Neon's warning into the game first.** The two hardest sets are made; seeing them in the real game first (the light
+   in the hole, the box a player hits, turning about the hole, the hiss on its marks) shows what the making misses before
+   ten more clips are made the same way, and it is the user's own ask. `SpiderDen`: from the sit, a walking player (or an
+   animal 0.8 wide or more) within 3 blocks (a crouching player 1.5) brings `mouth_pop`, then `mouth_threat_hold` with the
+   hiss on each rasp mark; it turns 30 degrees at a time to keep facing the threat (the display's hind feet stand outside
+   the opening, so it can face any way: the den keeps a heading in 30-degree steps and turns the clips' place notes by
+   it); the threat past 5 blocks, it turns back to the burrow's own heading and sinks (`mouth_sink` is made only there).
+   Tests (`land`): a walking player gets the display and its hiss, walking round it is followed, walking off it sinks; a
+   crouching player at 2 blocks and an insect do not. Films: frozen from three sides and one at real speed.
+2. **The sit comes alive.** Today the sit faces only the burrow's way (legs I to III on the silk, legs IV gripping the
+   hole's side walls 3 px down). The mouth repeats every quarter turn and mirrors, so a sit made at 0 and 30 degrees
+   (the maker mirrors and the game turns by quarters) covers every heading in 30-degree steps: the fewest turned sits and
+   turns that do it, worked out in the step. Then `mouth_feel` at each. The game: it turns to an insect moving within 3
+   blocks (never a still one) and taps the silk toward it; hungry, an insect on the silk is faced and burst onto
+   (Neon's trio, the nearest of the three) into the catch, carried straight down; the pop from a turned sit.
+3. **The strike and the dive.** Key poses of the lunge and the bolt to the user on one page (the step's only ask).
+   `mouth_lunge` from the sit and from the display (`strike` mark at the fang tips, about tick 4), `mouth_bolt` rear
+   first from both, `mouth_peek` back up. The game as A3.2 to A3.4 (the tap on the silk, a foot on it, hurt below half, a
+   buffalo or hippo beside the hole, woken by day with `shaft_up` at twice its speed). A full test run after this step.
+4. **The shield bug spat out** (part D), made from the cricket's catch. Key poses of the stink jerk to the user.
+5. **The sun beetle caught** (part E). Key poses of its half-open wing cases pinned to the user.
+6. **The check** (part F), and the steps below trimmed into a hard rule.
+
+**How each clip is made, for its best look** (the animation steps first tried on this spider, with what helped):
+- **The clip map first.** Every new clip written as from → to before it is made, each join a seam the checks hold to
+  0.000 degrees (Neon's sets join sit → pop → hold ⇄ turns → sink → sit; the pop and sink only at the burrow's heading).
+- **A real reference**, read frame by frame by time (muted, in the browser pane), its timing written in ticks: a
+  burrowing tarantula's pop-out strike and its drop down the hole, a spider dropping a stink bug, a beetle grabbed.
+- **The footholds before the motion:** where each foot plants and when it moves, each leg its own lane, steps straight
+  from hold to hold at its own walk's pace (what fixed the jerky shaft moves and the climb out, 2026-12-04).
+- **The fast moves** (the pop, the lunge, the bolt, the strikes, 5 to 10 ticks): a tell of 2 ticks at most (the real
+  strike's), an overshoot and settle, the palps and abdomen trailing a tick behind the body, the fangs last to fold; and a
+  sound on every mark (the hiss on the rasps, a hit on the strike), so a quarter-second move reads.
+- **Key poses only for the looks calls**, one page a step, two versions side by side where there is a real choice (as
+  the fanned sit was picked).
+- **The offline checks:** the burrow's at 0.75, 1 and 1.1 of its size (nothing in the earth, feet within 1 px of their
+  holds, the legs' lanes, the seams), `clip_check.py --switches` and `--duet`.
+- **"The Spider at Home"** (`python tools/spider_burrow_clips.py page`) with the new clips, so the user sees them moving
+  in the burrow before the game.
+- **The game:** filmed frozen from three sides and at real speed (`replay_video.py`), the recording read for sliding
+  feet and clip changes, then beside the reference.
 
 ## The game balancer's check
 
