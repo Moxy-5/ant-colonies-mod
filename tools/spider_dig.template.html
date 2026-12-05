@@ -34,7 +34,15 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 .grp>small{font-size:13px;color:var(--muted)}
 .grp>div{display:flex;gap:4px;flex-wrap:wrap}
 .grp button{padding:8px 10px}
-#cap{margin:4px max(4vw,16px) 8px;max-width:80ch}
+#cap,#digCap{margin:4px max(4vw,16px) 8px;max-width:80ch}
+#digCap{min-height:3.2em}
+#digCap b{font-size:19px;font-weight:800;display:block}
+#digCap span{color:var(--muted)}
+button.big{font-weight:800;border-color:var(--accent);color:var(--accent)}
+.bar{display:flex;flex-direction:column;gap:2px;flex:1 1 16em}
+.bar span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar input{width:100%;min-height:32px;accent-color:var(--accent)}
+#jumps button{padding:8px 10px}
 #cap b{font-size:19px;font-weight:800;display:block}
 #cap span{color:var(--muted)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px 26px;padding:14px max(4vw,16px) 32px;max-width:1300px}
@@ -47,10 +55,13 @@ code{font-size:14px;overflow-wrap:anywhere}
 </head>
 <body>
 <header>
-  <h1>How the dig looks</h1>
-  <p>The spider's burrow at every stage of its dig, drawn from the very block models the game will use, with Minecraft's own grass and earth. Pick a stage, or play them in order. The dark red-brown is the dug earth: the face it is digging and the balls of soil it flicks out. The key poses show the spider held still at four moments of a trip, at that trip's stage. Drag to turn, scroll or pinch to zoom.</p>
+  <h1>How the spider digs</h1>
+  <p><b>The whole dig</b> plays every move of it in order, at the game's own speed (or faster): 13 trips down and up, each ball of soil flicked out, then the lining, the threads and home. The blocks change as it digs. Below it, the spider's burrow at every stage of its dig, drawn from the very block models the game will use, with Minecraft's own grass and earth. Pick a stage, or play them in order. The dark red-brown is the dug earth: the face it is digging and the balls of soil it flicks out. The key poses show the spider held still at four moments of a trip, at that trip's stage. Drag to turn, scroll or pinch to zoom.</p>
 </header>
 <div id="wrap"><canvas id="c" aria-label="A king baboon spider's burrow being dug in savanna grass"></canvas><div id="labels"></div></div>
+<div class="row" id="dig"><button id="digPlay" type="button" class="big">Play the whole dig</button><div class="grp"><small>Speed</small><div id="speeds"></div></div><label class="bar"><span id="clock">0:00 / 0:00</span><input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Where in the dig"></label></div>
+<div class="row" id="jumps"><span>Jump to</span></div>
+<p id="digCap"></p>
 <div class="row" id="chips"><button id="play" type="button">Play the stages</button></div>
 <div class="row" id="keys"><span>Key poses</span></div>
 <p id="cap"></p>
@@ -61,7 +72,8 @@ code{font-size:14px;overflow-wrap:anywhere}
   <div><b>The balls of soil</b><p>Each trip leaves one ball 2 blocks out on the side away from the chamber, filling 3 blocks in turn (the middle, its left, its right), at most 5 a block: 5, 4 and 4 by the end. Each is a clod 2 pixels across with a lump on it and two crumbs knocked off it.</p><small>Each block of them turned a random quarter, so the three do not repeat. Nothing to bump into. They crumble a ball about every 2 game days.</small></div>
   <div><b>The stages</b><p>13 trips a quarter block apart: the mouth 4, 8, 12 pixels deep and through, the shaft the same, its side opened into the chamber, the chamber 4, 8, 12 pixels in and then hollowed. Then the silk lining on the mouth and the threads round it: the burrow you approved.</p><small>The guard over the hole (invisible) goes up with the first trip, so nothing walks in.</small></div>
   <div><b>The key poses</b><p>Four moments of a trip, held still: the shallow bite in the pit with its abdomen up out of the hole, the deep bite at the shaft's floor, the haul up rear first with the ball, and the flick. Each is checked against its own stage's blocks: nothing in the earth, every foot on its hold.</p><small>From a keeper's video of a king baboon digging (read muted, frame by frame): it digs head down with only its abdomen showing, and comes up rear first with its front legs curled round the load. The flick was not filmed; it is how wolf spiders and trapdoor spiders throw their soil out.</small></div>
-  <div><b>Not on this page</b><p>The moves between the key poses come in step 3, played at speed with the blocks changing as it digs.</p><small>The light is the burrow page's guess at the game's: below ground the dug face is in the burrow's shadow, as in the game (its colour is the pit's at the mouth). The chamber's rounded top corners, which the game draws, are left out here as on that page.</small></div>
+  <div><b>The whole dig</b><p>Each trip: in head first to the face, bites the soil loose (four bites in the mouth's loose topsoil, six below where the earth is packed), the soil gathered into a ball in its jaws, backed out rear first, turned half round on the ground and flicked 2 blocks out. Then down once more to line the walls with silk, once round the hole laying threads, and home by the burrow's own moves.</p><small>Every move is checked against its own stage's blocks: nothing in the earth, every planted foot on the ground. The cut open view hides the near half of the ground round the burrow only, so the balls of soil and the threads on the near side still show. Bits of earth at each bite, the plucked tuft's bits and the sounds are the game's (not drawn here).</small></div>
+  <div><b>Not on this page</b><p>The game playing it: the dig's clips go into the game in step 5.</p><small>The light is the burrow page's guess at the game's: below ground the dug face is in the burrow's shadow, as in the game (its colour is the pit's at the mouth). The chamber's rounded top corners, which the game draws, are left out here as on that page.</small></div>
 </section>
 <!--VIEWER-->
 <script>
@@ -73,6 +85,9 @@ st.renderer.localClippingEnabled = true;
 const GRASS = new THREE.Color('#bfb755');          // the savanna's grass colour
 const WHITE = new THREE.Color(1, 1, 1);
 const CLIP = [new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)];   // the cut: keep z >= 0 (the burrow's middle)
+const CUT_X = [-1, 2];               // the cut opens the ground's near half over these columns only (the hole, the chamber)
+const inCut = (i, j, k) => settings.cut && j < 0 && i >= CUT_X[0] && i <= CUT_X[1];
+const halved = (i, j, k) => inCut(i, j, k) && k === 0;
 
 const STAGES = [
   ['The spot', 'flat grass, the mouth’s block and its 8 neighbours at one height; the tuft on it plucked'],
@@ -109,9 +124,10 @@ const matCache = {};
 function mat(id, clip) {
   const key = id + (clip ? '|c' : '');
   if (matCache[key]) return matCache[key];
-  const silky = id.includes('silk'), over = id.endsWith('overlay');
+  const silky = id.includes('silk'), over = id.endsWith('overlay'), plant = id.includes('dry_grass');
   return matCache[key] = new THREE.MeshLambertMaterial({map: tex(id), vertexColors: true, transparent: silky || over,
-    alphaTest: silky ? 0.03 : over ? 0.1 : 0, depthWrite: !silky, clippingPlanes: clip ? CLIP : null});
+    alphaTest: silky ? 0.03 : over ? 0.1 : plant ? 0.5 : 0, depthWrite: !silky, clippingPlanes: clip ? CLIP : null,
+    side: plant ? THREE.DoubleSide : THREE.FrontSide});
 }
 
 // --- Minecraft's way with a block model: faces as seen from outside, turned by the block state, culled by neighbours --
@@ -177,11 +193,14 @@ function silkFacing(dx, dz) {       // SpiderBurrowRing.silkFacing: the mouth's 
   if (dx && dz) { const a = from(-dx, 0), b = from(0, -dz); return RING[(RING.indexOf(a) + 3) % 4] === b ? a : b; }
   return from(-dx, -dz);
 }
+let silkSet = null;                 // the whole dig's threads laid so far ("i,k"), else every one at stage 15
+const silkOn = (i, k) => silkSet ? silkSet.has(i + ',' + k) : S >= 15;
+let tuft = 1;                        // the grass tuft on the spot, till it is plucked
 function cellAt(i, j, k) {
   if (Math.abs(i) > 4 || Math.abs(k) > 4 || j < -4 || j > 0) return null;
-  if (settings.cut && k < 0) return null;
+  if (inCut(i, Math.min(j, -1), k) && k < 0) return null;     // the near half cut away, what lies on it too
   if (j === 0) {
-    if (S >= 15 && Math.abs(i) <= 1 && Math.abs(k) <= 1 && (i || k)) {
+    if (silkOn(i, k) && Math.abs(i) <= 1 && Math.abs(k) <= 1 && (i || k)) {
       const f = silkFacing(i, k);
       return {model: i && k ? 'spider_silk_corner' : 'spider_silk_side', turn: DATA.silkTurn[f] / 90};
     }
@@ -223,14 +242,17 @@ function build() {
     const c = cellAt(i, j, k);
     if (!c || c.air) continue;
     if (c.cube) {
-      const z0 = settings.cut && k === 0 && j < 0 ? 8 : 0, from = [0, 0, z0], to = [16, 16, 16];   // the cut halves its row
+      const z0 = halved(i, j, k) ? 8 : 0, from = [0, 0, z0], to = [16, 16, 16];   // the cut halves its row
       for (const face of Object.keys(NORMAL)) {
         const d = NORMAL[face], ni = i + d[0], nj = j + d[1], nk = k + d[2];
-        if (opaque(ni, nj, nk) || (face === 'down' && j === -4)) continue;
         const L = lightOf(ni, nj, nk);
         // facing a model block: drawn only where the model leaves it open (as Minecraft hides a covered face), in
         // 1-px squares; drawn whole it showed through the hairline gaps along the model's edge as a dark seam
-        const n = cellAt(ni, nj, nk), parts = n && n.model ? strips(face, from, to).filter(([f, t]) => !covers(n, face, f, t)) : [[from, to]];
+        const n = cellAt(ni, nj, nk);
+        let parts = n && n.model ? strips(face, from, to).filter(([f, t]) => !covers(n, face, f, t)) : [[from, to]];
+        if (n && n.cube && halved(ni, nj, nk) && !halved(i, j, k) && (face === 'east' || face === 'west')) {
+          parts = [[[from[0], from[1], 0], [to[0], to[1], 8]]];       // beside the cut's halved row: its open half
+        } else if (opaque(ni, nj, nk) || (face === 'down' && j === -4)) continue;
         for (const [f, t] of parts) {
           const pts = corners(face, f, t).map(p => world(i, j, k, p)), uv = box(autoUV(face, f, t));
           if (face === 'up') quad(c.cube === 'grass' ? 'minecraft:block/grass_block_top' : 'minecraft:block/dirt', false, pts, uv, d, shaded(face, L, c.cube === 'grass'));
@@ -240,7 +262,7 @@ function build() {
       }
       continue;
     }
-    const m = DATA.models[c.model], turns = c.turn || 0, clip = !!settings.cut && k === 0 && j < 0;
+    const m = DATA.models[c.model], turns = c.turn || 0, clip = halved(i, j, k);
     const texOf = ref => { let t = ref; while (t && t.startsWith('#')) t = m.textures[t.slice(1)]; return t; };
     for (const el of m.elements) {
       for (const [face, fc] of Object.entries(el.faces)) {
@@ -264,6 +286,11 @@ function build() {
       }
     }
   }
+  if (tuft && S === 0) {              // the tuft on the spot: the savanna's dry grass (Minecraft's cross model, a block tall)
+    const a = 0.8 / 16, b = 15.2 / 16, d = Math.SQRT1_2, col = shaded('up', 1, false);
+    quad('antcolonies:block/dry_grass_green', false, [[a - 0.5, 1, a - 0.5], [b - 0.5, 1, b - 0.5], [b - 0.5, 0, b - 0.5], [a - 0.5, 0, a - 0.5]], box([0, 0, 16, 16]), [d, 0, -d], col);
+    quad('antcolonies:block/dry_grass_green', false, [[a - 0.5, 1, b - 0.5], [b - 0.5, 1, a - 0.5], [b - 0.5, 0, a - 0.5], [a - 0.5, 0, b - 0.5]], box([0, 0, 16, 16]), [d, 0, d], col);
+  }
   const group = new THREE.Group();
   for (const b of Object.values(buckets)) {
     const g = new THREE.BufferGeometry();
@@ -272,7 +299,7 @@ function build() {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
     const mesh = new THREE.Mesh(g, mat(b.id, b.clip));
-    const thin = b.id.includes('silk') || b.id.endsWith('overlay');
+    const thin = b.id.includes('silk') || b.id.endsWith('overlay') || b.id.includes('dry_grass');
     mesh.receiveShadow = !thin;
     mesh.castShadow = b.id.endsWith('/spoil');
     if (b.id.includes('silk')) mesh.renderOrder = 2;
@@ -300,6 +327,8 @@ const CAMS = {
   top: {label: 'From above', pos: [-0.8, 3.2, 0.02], at: [-0.8, 0.0, 0.0]},
   spoil: {label: 'The balls of soil', pos: [-1.15, 0.5, 1.05], at: [-2.0, 0.02, 0.05]},
   section: {label: 'Cut open, from the side', pos: [0.4, -0.6, -3.4], at: [0.4, -1.0, 0.0], cut: 1},
+  whole: {label: 'The whole dig, cut open', pos: [-0.5, 0.35, -3.6], at: [-0.5, -0.95, 0.0], cut: 1},
+  follow: {label: 'Follow the spider', pos: [0.3, 0.45, -1.7], at: [0.0, 0.0, 0.0], cut: 1, follow: 1},
 };
 const camRow = document.getElementById('cams');
 function view(c) {
@@ -313,7 +342,7 @@ function camera() {
 Object.entries(CAMS).forEach(([k, c]) => {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = c.label; b.dataset.k = k;
-  b.onclick = () => { settings.cam = k; if (c.cut && !settings.cut) { settings.cut = 1; rebuild(); marks(); } camera(); };
+  b.onclick = () => { camPicked = true; settings.cam = k; if (c.cut && !settings.cut) { settings.cut = 1; rebuild(); marks(); } camera(); if (c.follow) follow(true); };
   camRow.appendChild(b);
 });
 const cutB = document.getElementById('cut'), spB = document.getElementById('spider');
@@ -329,7 +358,7 @@ for (const [name, list] of GROUPS) {
   for (const s of list) {
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.s = s; b.textContent = s === 0 ? 'Spot' : s === 14 ? 'Lining' : s === 15 ? 'Threads' : String(s);
-    b.onclick = () => { stop(); offKey(); stage(s); };
+    b.onclick = () => { stop(); offDig(); offKey(); stage(s); };
     row.appendChild(b);
   }
   g.appendChild(row); chips.appendChild(g);
@@ -348,7 +377,7 @@ let timer = 0;
 function stop() { clearInterval(timer); timer = 0; playB.textContent = 'Play the stages'; }
 playB.onclick = () => {
   if (timer) { stop(); return; }
-  offKey();
+  offDig(); offKey();
   if (S >= 15) stage(0);
   playB.textContent = 'Pause';
   timer = setInterval(() => { if (S >= 15) stop(); else stage(S + 1); }, 1100);
@@ -385,7 +414,7 @@ function offKey() {
   keyRow.querySelectorAll('button').forEach(b => b.classList.remove('on'));
 }
 function pickKey(i) {
-  stop();
+  stop(); offDig();
   const k = DATA.keys[i];
   key = i; spoilN = k.spoil;
   settings.cut = k.cut ? 1 : 0; settings.spider = 1;
@@ -401,8 +430,142 @@ function pickKey(i) {
   cap.append(t, d);
 }
 
+// --- the whole dig (the plan's step 3): every clip in order, the blocks changing at their marks -------------------------
+const DIG = DATA.dig, digClips = Viewer.readClips(DIG.clips), SEQ = DIG.seq;
+let TOTAL = 0;
+SEQ.forEach(sg => { sg.start = TOTAL; TOTAL += sg.len; });
+let digOn = false, digT = 0, playing = false, speed = 1, stateKey = '', camPicked = /[#&]cam=/.test(location.hash);
+const digB = document.getElementById('digPlay'), scrub = document.getElementById('scrub'), clockEl = document.getElementById('clock');
+const digCap = document.getElementById('digCap');
+const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+clockEl.textContent = '0:00 / ' + mmss(TOTAL) + '  (the game’s speed)';
+function segAt(t) {
+  let lo = 0, hi = SEQ.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (SEQ[mid].start <= t) lo = mid; else hi = mid - 1; }
+  return SEQ[lo];
+}
+function stateOf(sg, lt) {
+  const s = {S: sg.s0.S, spoil: sg.s0.spoil, silk: sg.s0.silk.map(v => v.join(',')), tuft: sg.s0.tuft};
+  for (const e of sg.ev) {
+    if (e[0] > lt + 1e-6) continue;
+    if (e[1] === 'S') s.S = e[2];
+    else if (e[1] === 'spoil') s.spoil += 1;
+    else if (e[1] === 'silk') s.silk.push(e[2] + ',' + e[3]);
+    else if (e[1] === 'tuft') s.tuft = 0;
+  }
+  return s;
+}
+function ballAt(rows, lt) {
+  if (lt > rows[rows.length - 1][0] + 1e-6) return null;
+  let i = 1;
+  while (i < rows.length - 1 && rows[i][0] < lt) i++;
+  const a = rows[i - 1], b = rows[i], f = Math.max(0, Math.min(1, (lt - a[0]) / ((b[0] - a[0]) || 1)));
+  return [1, 2, 3].map(j => a[j] + (b[j] - a[j]) * f);
+}
+const speeds = document.getElementById('speeds');
+[1, 2, 4, 8].forEach(v => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = v + '×'; b.dataset.v = v;
+  b.onclick = () => { speed = v; speeds.querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.v === v)); };
+  speeds.appendChild(b);
+});
+speeds.querySelector('button').classList.add('on');
+const JUMPS = [['Spot', 0]];
+for (let n = 1; n < 13; n++) JUMPS.push([String(n + 1), SEQ.find(sg => sg.trip === n).start]);
+JUMPS.push(['Lining', SEQ.find(sg => sg.clip === 'line_mouth').start], ['Threads', SEQ.find(sg => sg.clip === 'lay_threads').start],
+           ['Home', SEQ.find(sg => sg.clip === 'shaft_down').start]);
+const jumps = document.getElementById('jumps');
+JUMPS.forEach(([label, t]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = label === 'Spot' ? 'Trip 1' : label;
+  b.onclick = () => { onDig(); digT = t; showDig(); };
+  jumps.appendChild(b);
+});
+function onDig() {
+  if (digOn) return;
+  stop(); offKey();
+  digOn = true;
+  cap.innerHTML = '';                  // the stages' own caption (the player has its own)
+  spider.visible = true; settings.spider = 1;
+  spider.position.set(0, 0, 0); spider.rotation.y = DIG.yaw;
+  if (!camPicked) {                  // the first time, unless a camera was picked: follow it, cut open
+    camPicked = true;
+    settings.cam = 'follow';
+    if (!settings.cut) { settings.cut = 1; stateKey = ''; }
+    camera(); follow(true);
+  }
+  marks();
+}
+function offDig() {
+  if (!digOn) return;
+  digOn = false; playing = false; digB.textContent = 'Play the whole dig';
+  silkSet = null; tuft = 1; spoilN = -1; stateKey = '';
+  ball.visible = false;
+  spider.position.set(-0.9, 0, 0.05); spider.rotation.y = Math.PI / 2;
+  digCap.innerHTML = '';
+}
+digB.onclick = () => {
+  if (playing) { playing = false; digB.textContent = 'Play the whole dig'; return; }
+  onDig();
+  if (digT >= TOTAL - 0.01) digT = 0;
+  playing = true; digB.textContent = 'Pause';
+};
+scrub.oninput = () => { onDig(); digT = TOTAL * scrub.value / 1000; showDig(); };
+function showDig() {
+  const sg = segAt(Math.min(digT, TOTAL - 1e-4)), lt = digT - sg.start, c = digClips[sg.clip];
+  const ct = sg.reps > 1 ? lt % c.length : Math.min(lt, c.length);
+  Viewer.pose(spider, c, ct);
+  const s = stateOf(sg, lt), k = JSON.stringify(s);
+  if (k !== stateKey) {
+    stateKey = k;
+    S = s.S; spoilN = s.spoil; silkSet = new Set(s.silk); tuft = s.tuft;
+    rebuild();
+    chips.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', +b.dataset.s === S));
+  }
+  const at = sg.ball ? ballAt(DIG.balls[sg.ball], lt) : null;
+  ball.visible = !!at; if (at) ball.position.set(...at);
+  scrub.value = Math.round(1000 * digT / TOTAL);
+  clockEl.textContent = mmss(digT) + ' / ' + mmss(TOTAL) + (speed > 1 ? '  (' + speed + '× speed)' : '  (the game’s speed)');
+  if (digCap.dataset.seg !== String(sg.start)) {
+    digCap.dataset.seg = String(sg.start);
+    digCap.innerHTML = '';
+    const t = document.createElement('b'), d = document.createElement('span');
+    const m = /^(Trip \d+( of 13)?): (.*)$/.exec(sg.label);
+    t.textContent = m ? m[1].replace(/ of 13$/, '') + ' of 13' : sg.clip.startsWith('line') ? 'The lining' : sg.clip === 'lay_threads' ? 'The threads' : 'Home';
+    d.textContent = m ? m[3] : sg.label;
+    digCap.append(t, d);
+    jumps.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', JUMPS[i][1] <= digT && (i + 1 >= JUMPS.length || JUMPS[i + 1][1] > digT)));
+  }
+}
+// the follow camera: the turning camera moved with the spider's body (the view's own turn and zoom kept)
+const followAt = new THREE.Vector3(), bodyAt = new THREE.Vector3();
+function follow(snap) {
+  if (!digOn) return;
+  spider.updateMatrixWorld(true);
+  spider.userData.groups.body.getWorldPosition(bodyAt);
+  if (snap) {
+    const c = CAMS.follow;
+    followAt.copy(bodyAt);
+    st.setView(st.camera, [c.pos.map((p, x) => p + bodyAt.getComponent(x)), bodyAt.toArray()]);
+    return;
+  }
+  const before = followAt.clone();
+  followAt.lerp(bodyAt, 0.08);
+  const d = followAt.clone().sub(before);
+  st.camera.position.add(d); st.controls.target.add(d);
+}
+
 let clock = 0;
-st.onFrame.push(dt => { clock += dt; if (key >= 0) Viewer.pose(spider, clips[DATA.keys[key].name], 0); else Viewer.pose(spider, clips.idle, clock % 3); });
+st.onFrame.push(dt => {
+  clock += dt;
+  if (digOn) {
+    if (playing) { digT += dt * speed; if (digT >= TOTAL) { digT = TOTAL; playing = false; digB.textContent = 'Play the whole dig again'; } }
+    showDig();
+    if (settings.cam === 'follow') follow(false);
+    return;
+  }
+  if (key >= 0) Viewer.pose(spider, clips[DATA.keys[key].name], 0); else Viewer.pose(spider, clips.idle, clock % 3);
+});
 if ((CAMS[settings.cam] || {}).cut) settings.cut = 1;
 stage(settings.stage | 0); marks(); camera(); st.start();
 if (settings.key !== undefined && +settings.key >= 0) pickKey(+settings.key);
@@ -412,6 +575,7 @@ if (given) {
   if (v.length === 6 && v.every(isFinite)) view({pos: v.slice(0, 3), at: v.slice(3)});
 }
 if (settings.nocut !== undefined) { settings.cut = 0; rebuild(); marks(); }
+if (settings.dig !== undefined) { onDig(); digT = Math.max(0, Math.min(TOTAL, +settings.dig)); showDig(); if (settings.cam === 'follow') follow(true); }
 window.viewerState = {ready: true};
 }
 </script>

@@ -573,7 +573,7 @@ def plan_legs(move, t0, t1, starts=None, spread=None, fixed_end=None, stride=STR
                     best = (d, (s, w))
                 if d <= 0.0:
                     return (s, w)
-        return best[1]
+        return best[1] if best else None          # no hold on from the last (its ideal fell behind): it stays there
 
     plans = {}
     dist = sig1 - sig0
@@ -603,7 +603,7 @@ def plan_legs(move, t0, t1, starts=None, spread=None, fixed_end=None, stride=STR
             tb = swings[i + 1][0] if i + 1 < n else t1
             last = i == n - 1
             base = fixed_end[key] if (last and fixed_end and key in fixed_end) else hold_at(key, aims[i])
-            nxt = clear_hold(key, base, holds[-1][0], ta, tb)
+            nxt = clear_hold(key, base, holds[-1][0], ta, tb) or holds[-1]
             if DEBUG:
                 d = stance_depth(key, nxt, ta, tb)
                 if d > 0:

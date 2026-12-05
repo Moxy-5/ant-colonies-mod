@@ -200,7 +200,7 @@ for her Burrow", `wX44N0IqPYc`, 6.5 minutes, a big female at a fresh hole) shows
    guesses.
 2. **The references and the key poses.** The videos above read frame by frame; key poses of the shallow bite, the deep
    bite, the haul up with the ball and the flick, on one page to the user (the step's only ask).
-   **As built (2026-12-05; waits for the user's OK on the four poses):** the references read (above, "Read"). The key
+   **As built (2026-12-05; the user's OK on the four poses: "It looks great but ill need to see the full animation"):** the references read (above, "Read"). The key
    poses are made by `tools/spider_dig_clips.py` on the burrow clips' machinery (`spider_burrow_clips.py`: the leg
    solver, the palps raised till clear, the parts-in-the-earth check) against the dig's own blocks at each pose's stage
    (`dug_solid(stage)`, the look page's stages as solid ground, swapped in for the burrow's own `solid()`): a body
@@ -225,6 +225,58 @@ for her Burrow", `wX44N0IqPYc`, 6.5 minutes, a big female at a fresh hole) shows
    (my own check); remade with their tips on the ball's back.**
 3. **The clips (offline).** The staged burrow in the maker, every clip, the checks; the page playing the whole dig at
    speed with the blocks changing at their marks (an artifact). The clip file's size measured.
+   **As built (2026-12-05, the user asleep: "Step 3"; every number my pick):** `tools/spider_dig_clips.py` makes 45
+   clips on the burrow clips' machinery (`spider_burrow_clips.py`: the profiles and tracks, the leg planner, the palps
+   raised till clear), each against its own stage's blocks (`dug_solid`; `at_stage` puts the caller's blocks back when a
+   cached step is worked out). `python tools/spider_dig_clips.py bake` makes and checks them all in parallel (about 3
+   minutes) into `build/spider_dig/clips.json`, in the burrow frame as the game will hold them, with the ball's path and
+   the marks; `seams` checks every join, `sizes` the sizes 0.75 and 1.1, `size` the clip file.
+   - **The trips** (13): `dig_down_N` in head first from the dig's stance (shaft_down's own start) to the face: on the
+     spot a few steps on and its front tipped down 16 degrees, its jaws on the ground; down the pit and the shaft (1 to
+     7) its head held at the bite's pitch (55, 62, 70, then 80 degrees) till its jaws come to the floor; sideways (8 to
+     12) along the floor till they come to the face. `dig_bite_N` (1.2 s, two bites, played twice in the mouth's loose
+     topsoil and three times below): the jaws one then the other, the body rocking 2.5 degrees and backing off 0.8 px
+     between bites, the abdomen swaying, legs I raking back 2.6 px, the palps sweeping in. `dig_up_N`: the take (0.5 s:
+     the jaws and palps close round the ball, legs I curl round it, the head lifts 12 degrees off the face, a leg whose
+     floor was dug steps to its haul hold; digging sideways legs II step too), then rear first up and out at the carry's
+     pace (the way down planned on the next stage's blocks and played backwards), onto the stance.
+   - **The flick** (`dig_toss_straight`, `_right`, `_left`, 5.2 s each): turned with the ball (180, 143 or 217
+     degrees), the front lowered and the ball drawn in, then thrown up: legs I and the palps kick, the ball let go at
+     2.38 s and landing 0.45 s later on its block's middle 2 blocks out (it falls as Minecraft's things fall); legs I
+     down, turned back onto the stance. The order straight, right, left, round: 5, 4 and 4 balls.
+   - **The ends:** `dig_pluck` (1.6 s, after `dig_down_0` and not before it, as planned: played from the bite's pose
+     it needs no walk there and back; the tuft breaks at its `pluck` mark, 0.7 s), `line_mouth` (21.8 s: down head
+     first to the shaft's foot, a pause, slowly up rear first at 0.7 of the pace, the spinnerets brushing; `lined` at
+     14.41 s as they pass the mouth's middle), `lay_threads` (29.3 s: a quarter turn, once round the hole at 9 px a
+     second on a 38 px circle, its abdomen dipping at each of the 8 blocks, a `thread` mark each, a quarter turn back
+     to the hole). Then home on the burrow's own `shaft_down`, `turn_round`, `shaft_up` and `mouth_sit`.
+   - **The whole dig** is 6 min 56 s at the game's speed (13 trips from 15 s near the top to 37 s at the bottom, the
+     lining and threads 51 s, home 29 s): it fits the 9.6-minute night with 2.6 minutes to spare (the plan guessed 5 to
+     6 minutes).
+   - **Checked:** at size 1 nothing in the earth but 9 moments of a leg's tip or knee 0.4 to 0.6 px into an edge (the
+     check's limit 0.5; a leg IV sliding into the pit past the opening's stepped corner, and a few like it), every
+     planted foot on the ground; the ball clear of the earth till it lands; every join within 0.13 degrees but one,
+     trip 1's haul into its flick (1.1 degrees of body pitch, 2 of a leg's tip: the haul from the spot is planned on
+     the spot's flat blocks; planned on the dug pit its legs II stood in the pit's wall). Found and fixed on the way:
+     the take's palps dropped up to 53 degrees in one frame (the bite had raised them clear of the soil the take
+     removes; the take now starts from the bite's raised palps); digging sideways legs II stood in the face at the take
+     (now they step back with the body: 46 faults gone); the dig's stance, first worked out inside a later trip's
+     planning, left stage 1's blocks under that trip's legs (`at_stage`). **At sizes 0.75 and 1.1** the same as the
+     burrow's own approved clips: at 1.1 planted feet up to 4 px into the walls, at 0.75 grazes under 1 px (BUGS 591,
+     open, with the ways out).
+   - **The page** (the artifact "The Spider Digs: the Look", `tools/spider_dig.template.html`,
+     `spider_dig_preview.py`): "Play the whole dig" with speeds 1 to 8 times, a time bar, jumps to each trip, the
+     lining, the threads and home; the blocks change at the marks (the floor a quarter block on at each take, a ball on
+     the spoil as each lands, the lining, the threads one by one), the ball drawn in its jaws and in flight, the tuft
+     (the savanna's dry grass, a block tall as the game draws it) till it is plucked; cameras "Follow the spider" (the
+     first) and "The whole dig, cut open"; the cut now opens only the columns over the burrow, so the spoil and the
+     ground beside it stay. The clips are thinned for the page (keys GeckoLib draws within 0.1 degree and 0.02 px
+     dropped): 7.5 MB.
+   - **The clip file:** today 16.5 MB on disk. The dig's 45 clips as made (30 keys a second, every bone) add 23.1 MB;
+     thinned at 0.1 degree and 0.02 px 10.5 MB; at a quarter degree and 0.05 px (still nothing a player could see at
+     the spider's size) 7.8 MB, or 4.1 MB written without the file's indenting spaces. 85% of the keys are the legs'.
+     My pick for step 4: thinned at a quarter degree and the whole file written without the spaces (the file would
+     come out smaller than today). How long GeckoLib takes to load it is not measured (only the game can).
 4. **The game.** `spider_dig`, `spider_spoil`, the ball held and flung, the dig in `SpiderDen`, the command. Tests
    (`land`): a spawn-egg spider digs a whole burrow in a night and lives in it; the 13 trips step the blocks in order;
    a spoiled dig is filled back; the spoil lands past the silk and crumbles; walkers go round a dig; a spider unloaded
