@@ -1580,8 +1580,9 @@ def build_all_clips(raw_bones):
             "0.05": "path root " + " ".join(f"{t:.4f} {dy:.3f} {dz:.3f}" for t, dy, dz in rows),
         }
         # BlockMoves JSON entry for the game's BlockMoves engine!
-        rise_arr = [round(dy / B, 4) for _, dy, _ in rows]
-        along_arr = [round(-dz, 4) for _, _, dz in rows]
+        # (from the path note's own 3 decimals, so the move file matches the clip the game and the self-test read)
+        rise_arr = [round(round(dy, 3) / B, 4) for _, dy, _ in rows]
+        along_arr = [round(-round(dz, 3), 4) for _, _, dz in rows]
         bm = {
             "name": "step_up" if up else "step_down",
             "clips": ["step_up_1000" if up else "step_down_1000"],
