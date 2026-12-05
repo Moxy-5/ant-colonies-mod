@@ -26,6 +26,7 @@ public final class SpiderBurrowRing {
     private static final class Built {
         static final VoxelShape MOUTH = build(false, Direction.EAST);
         static final Map<Direction, VoxelShape> SHAFT = new EnumMap<>(Direction.class);
+        static final Map<Integer, VoxelShape> DUG = new java.util.concurrent.ConcurrentHashMap<>();
 
         static {
             for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -87,6 +88,54 @@ public final class SpiderBurrowRing {
             return a.getCounterClockWise() == b ? a : b;
         }
         return Direction.fromDelta(-dx, 0, -dz);
+    }
+
+    /**
+     * The dig's earth (the dig plan's step 4, {@code docs/plans/spider-dig.md}; the models {@code spider_dig_*} drawn by the
+     * same rule): how tall the earth stands (pixels) over pixel x, z of a block being dug. Cut down from its top (the
+     * mouth's grass block or the shaft's earth), the opening's shape is dug to {@code depth} x 4 pixels and the ring round
+     * it stands whole; cut in from its side (the chamber's), a tunnel 8 pixels wide and the block's height goes in from
+     * its {@code facing} side {@code depth} x 4 pixels (the model's own way west).
+     */
+    public static int dugHeight(int x, int z, boolean side, int depth, Direction facing) {
+        if (!side) {
+            return opening(x, z, false) ? 16 - 4 * depth : 16;
+        }
+        int turns = switch (facing) {      // the block state turns the model a quarter clockwise for each step from west
+            case NORTH -> 1;
+            case EAST -> 2;
+            case SOUTH -> 3;
+            default -> 0;
+        };
+        for (int i = 0; i < turns; i++) {
+            int bx = z, bz = 15 - x;
+            x = bx;
+            z = bz;
+        }
+        return x < 4 * depth && z >= 4 && z < 12 ? 0 : 16;
+    }
+
+    /** The shape of a block being dug (cut from its top or its side, as {@link #dugHeight}). */
+    public static VoxelShape dug(boolean side, int depth, Direction facing) {
+        int key = (side ? 16 * facing.get2DDataValue() : 0) + depth + (side ? 4 : 0);
+        return Built.DUG.computeIfAbsent(key, k -> {
+            VoxelShape shape = Shapes.empty();
+            for (int z = 0; z < 16; z++) {
+                int x = 0;
+                while (x < 16) {
+                    int h = dugHeight(x, z, side, depth, facing);
+                    int x0 = x;
+                    while (x + 1 < 16 && dugHeight(x + 1, z, side, depth, facing) == h) {
+                        x++;
+                    }
+                    if (h > 0) {
+                        shape = Shapes.or(shape, Block.box(x0, 0, z, x + 1, h, z + 1));
+                    }
+                    x++;
+                }
+            }
+            return shape.optimize();
+        });
     }
 
     /** The ring as boxes, a run of earth along each row of pixels (rows alike merged by the shape's own optimising). */

@@ -1,0 +1,88 @@
+{
+  "variants": {
+    "cut=top_grass,depth=1": {
+      "model": "antcolonies:block/spider_dig_top_grass_1"
+    },
+    "cut=top,depth=1": {
+      "model": "antcolonies:block/spider_dig_top_1"
+    },
+    "cut=side,depth=1,facing=west": {
+      "model": "antcolonies:block/spider_dig_side_1"
+    },
+    "cut=side,depth=1,facing=north": {
+      "model": "antcolonies:block/spider_dig_side_1",
+      "y": 90
+    },
+    "cut=side,depth=1,facing=east": {
+      "model": "antcolonies:block/spider_dig_side_1",
+      "y": 180
+    },
+    "cut=side,depth=1,facing=south": {
+      "model": "antcolonies:block/spider_dig_side_1",
+      "y": 270
+    },
+    "cut=top_grass,depth=2": {
+      "model": "antcolonies:block/spider_dig_top_grass_2"
+    },
+    "cut=top,depth=2": {
+      "model": "antcolonies:block/spider_dig_top_2"
+    },
+    "cut=side,depth=2,facing=west": {
+      "model": "antcolonies:block/spider_dig_side_2"
+    },
+    "cut=side,depth=2,facing=north": {
+      "model": "antcolonies:block/spider_dig_side_2",
+      "y": 90
+    },
+    "cut=side,depth=2,facing=east": {
+      "model": "antcolonies:block/spider_dig_side_2",
+      "y": 180
+    },
+    "cut=side,depth=2,facing=south": {
+      "model": "antcolonies:block/spider_dig_side_2",
+      "y": 270
+    },
+    "cut=top_grass,depth=3": {
+      "model": "antcolonies:block/spider_dig_top_grass_3"
+    },
+    "cut=top,depth=3": {
+      "model": "antcolonies:block/spider_dig_top_3"
+    },
+    "cut=side,depth=3,facing=west": {
+      "model": "antcolonies:block/spider_dig_side_3"
+    },
+    "cut=side,depth=3,facing=north": {
+      "model": "antcolonies:block/spider_dig_side_3",
+      "y": 90
+    },
+    "cut=side,depth=3,facing=east": {
+      "model": "antcolonies:block/spider_dig_side_3",
+      "y": 180
+    },
+    "cut=side,depth=3,facing=south": {
+      "model": "antcolonies:block/spider_dig_side_3",
+      "y": 270
+    },
+    "cut=top_grass,depth=4": {
+      "model": "antcolonies:block/spider_dig_top_grass_4"
+    },
+    "cut=top,depth=4": {
+      "model": "antcolonies:block/spider_dig_top_4"
+    },
+    "cut=side,depth=4,facing=west": {
+      "model": "antcolonies:block/spider_dig_side_4"
+    },
+    "cut=side,depth=4,facing=north": {
+      "model": "antcolonies:block/spider_dig_side_4",
+      "y": 90
+    },
+    "cut=side,depth=4,facing=east": {
+      "model": "antcolonies:block/spider_dig_side_4",
+      "y": 180
+    },
+    "cut=side,depth=4,facing=south": {
+      "model": "antcolonies:block/spider_dig_side_4",
+      "y": 270
+    }
+  }
+}

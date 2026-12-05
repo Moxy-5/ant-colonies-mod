@@ -1,0 +1,89 @@
+{
+  "variants": {
+    "balls=1": [
+      {
+        "model": "antcolonies:block/spider_spoil_1"
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_1",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_1",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_1",
+        "y": 270
+      }
+    ],
+    "balls=2": [
+      {
+        "model": "antcolonies:block/spider_spoil_2"
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_2",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_2",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_2",
+        "y": 270
+      }
+    ],
+    "balls=3": [
+      {
+        "model": "antcolonies:block/spider_spoil_3"
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_3",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_3",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_3",
+        "y": 270
+      }
+    ],
+    "balls=4": [
+      {
+        "model": "antcolonies:block/spider_spoil_4"
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_4",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_4",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_4",
+        "y": 270
+      }
+    ],
+    "balls=5": [
+      {
+        "model": "antcolonies:block/spider_spoil_5"
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_5",
+        "y": 90
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_5",
+        "y": 180
+      },
+      {
+        "model": "antcolonies:block/spider_spoil_5",
+        "y": 270
+      }
+    ]
+  }
+}

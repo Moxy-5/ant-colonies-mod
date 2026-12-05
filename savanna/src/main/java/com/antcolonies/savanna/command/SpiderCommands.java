@@ -4,6 +4,8 @@ import java.util.List;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.SpiderBurrow;
+import com.antcolonies.savanna.animal.SpiderDig;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 
 import net.minecraft.commands.CommandSourceStack;
@@ -27,6 +29,11 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * {@code force} lays it whatever the ground (to look at it).</li>
  * <li>{@code /antcolonies spider burrow <pos> <north|east|south|west> [force]}: the same with the feet at a place (the
  * mouth under it) and the chamber that way (the films' way in).</li>
+ * <li>{@code /antcolonies spider dig}: a burrow being dug (the dig plan's step 4, {@code docs/plans/spider-dig.md}) under
+ * your feet, its chamber the way you face, one stage on from the one there (so stepping through the dig is the same
+ * command again and again, facing the same way); {@code dig <0..15>} lays that stage (0 the plain spot again, 15 the
+ * finished burrow); {@code force} as the burrow's; {@code dig <pos> <facing> <stage> [force]} the same at a place. No
+ * spider is put in (the digger comes with part B).</li>
  * </ul>
  * A grown spider is put in its chamber, to live there (part A2, {@code animal/SpiderDen}).
  */
@@ -46,7 +53,62 @@ public class SpiderCommands {
                                         .executes(c -> burrow(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"),
                                                 Direction.byName(StringArgumentType.getString(c, "facing")), false))
                                         .then(Commands.literal("force").executes(c -> burrow(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"),
-                                                Direction.byName(StringArgumentType.getString(c, "facing")), true))))))));
+                                                Direction.byName(StringArgumentType.getString(c, "facing")), true)))))))
+                .then(Commands.literal("spider").then(Commands.literal("dig")
+                        .executes(c -> dig(c.getSource(), here(c.getSource()), facing(c.getSource()), -1, false))
+                        .then(Commands.literal("force")
+                                .executes(c -> dig(c.getSource(), here(c.getSource()), facing(c.getSource()), -1, true)))
+                        .then(Commands.argument("stage", IntegerArgumentType.integer(0, SpiderDig.DONE))
+                                .executes(c -> dig(c.getSource(), here(c.getSource()), facing(c.getSource()),
+                                        IntegerArgumentType.getInteger(c, "stage"), false))
+                                .then(Commands.literal("force").executes(c -> dig(c.getSource(), here(c.getSource()),
+                                        facing(c.getSource()), IntegerArgumentType.getInteger(c, "stage"), true))))
+                        .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                .then(Commands.argument("facing", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("north", "east", "south", "west"), b))
+                                        .then(Commands.argument("stage", IntegerArgumentType.integer(0, SpiderDig.DONE))
+                                                .executes(c -> dig(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"),
+                                                        Direction.byName(StringArgumentType.getString(c, "facing")),
+                                                        IntegerArgumentType.getInteger(c, "stage"), false))
+                                                .then(Commands.literal("force").executes(c -> dig(c.getSource(),
+                                                        BlockPosArgument.getLoadedBlockPos(c, "pos"),
+                                                        Direction.byName(StringArgumentType.getString(c, "facing")),
+                                                        IntegerArgumentType.getInteger(c, "stage"), true)))))))));
+    }
+
+    private static BlockPos here(CommandSourceStack source) {
+        return BlockPos.containing(source.getPosition());
+    }
+
+    /** What each stage of the dig shows (the trips' names from the clips, {@code tools/spider_dig_clips.py}). */
+    private static final String[] STAGES = {"the plain spot", "trip 1: the mouth's grass dug a quarter down",
+            "trip 2: the mouth half dug", "trip 3: the mouth three quarters dug", "trip 4: through the grass",
+            "trip 5: the shaft a quarter down", "trip 6: the shaft half down", "trip 7: the shaft three quarters down",
+            "trip 8: the shaft's floor reached", "trip 9: the shaft opened toward the chamber",
+            "trip 10: the chamber dug a quarter in", "trip 11: the chamber half dug", "trip 12: the chamber three quarters dug",
+            "trip 13: the chamber hollowed", "the mouth lined with silk", "the threads laid round it: the finished burrow"};
+
+    private static int dig(CommandSourceStack source, BlockPos feet, Direction facing, int stage, boolean force) {
+        if (facing == null || facing.getAxis().isVertical()) {
+            source.sendFailure(Component.literal("Facing must be north, east, south or west."));
+            return 0;
+        }
+        ServerLevel level = source.getLevel();
+        SpiderBurrow.Site site = SpiderBurrow.Site.under(feet, facing);
+        int now = SpiderDig.stage(level, site);
+        int to = stage >= 0 ? stage : Math.min(SpiderDig.DONE, now + 1);
+        if (now == 0 && to > 0) {
+            String why = SpiderBurrow.unfit(level, site);
+            if (why != null && !force) {
+                source.sendFailure(Component.literal("No spider burrow can be dug here: " + why + ". Add 'force' to dig it anyway."));
+                return 0;
+            }
+        }
+        SpiderDig.lay(level, site, to, Block.UPDATE_CLIENTS);
+        int done = to;
+        source.sendSuccess(() -> Component.literal("Spider dig at stage " + done + " of " + SpiderDig.DONE + " (" + STAGES[done]
+                + "), its mouth at " + site.mouth().toShortString() + ", its chamber " + facing.getSerializedName() + "."), true);
+        return 1;
     }
 
     private static Direction facing(CommandSourceStack source) {

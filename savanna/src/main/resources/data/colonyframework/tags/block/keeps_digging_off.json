@@ -4,6 +4,7 @@
     "antcolonies:burrow_air",
     "antcolonies:spider_burrow_mouth",
     "antcolonies:spider_burrow_shaft",
-    "antcolonies:spider_burrow_guard"
+    "antcolonies:spider_burrow_guard",
+    "antcolonies:spider_dig"
   ]
 }

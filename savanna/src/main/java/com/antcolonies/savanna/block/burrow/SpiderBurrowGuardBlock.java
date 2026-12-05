@@ -3,6 +3,7 @@ package com.antcolonies.savanna.block.burrow;
 import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.savanna.animal.SpiderBurrow;
+import com.antcolonies.savanna.animal.SpiderDig;
 import com.antcolonies.savanna.registry.SpiderBurrowBlocks;
 
 import net.minecraft.core.BlockPos;
@@ -51,7 +52,8 @@ public class SpiderBurrowGuardBlock extends Block {
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos,
             boolean movedByPiston) {
         super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
-        if (neighborPos.equals(pos.above()) && level.getBlockState(pos.below()).is(SpiderBurrowBlocks.SPIDER_BURROW_MOUTH.get())) {
+        BlockState below = level.getBlockState(pos.below());
+        if (neighborPos.equals(pos.above()) && (below.is(SpiderBurrowBlocks.SPIDER_BURROW_MOUTH.get()) || SpiderDig.digMouth(below))) {
             SpiderBurrow.guard(level, pos.below());
         }
     }

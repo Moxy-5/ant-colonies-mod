@@ -262,5 +262,7 @@
   "block.antcolonies.spider_burrow_mouth": "Spider Burrow Mouth",
   "block.antcolonies.spider_burrow_shaft": "Spider Burrow Shaft",
   "block.antcolonies.spider_silk": "Spider Silk",
-  "block.antcolonies.spider_burrow_guard": "Spider Burrow Guard"
+  "block.antcolonies.spider_burrow_guard": "Spider Burrow Guard",
+  "block.antcolonies.spider_dig": "Spider Dig",
+  "block.antcolonies.spider_spoil": "Spider Spoil"
 }

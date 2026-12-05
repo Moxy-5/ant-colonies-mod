@@ -12,6 +12,7 @@ ablockoveragapisbuiltoutfromsetsoilbesideit 0.00
 abolusdrawsacricket 0.04
 abrancherflapsandfledgesintoaneaglethatleaves 0.34
 abreakinspreadsthedrummingandsendsthesoldierstothebreach 0.62
+abrokendigisfilledback 0.00
 abrokenmouthorshaftendsthespiderburrow 0.00
 abrokennestisbuiltagaininitsfork 0.26
 abuffalobesidetheburrowsendsthespiderdown 0.10
@@ -343,6 +344,7 @@ asnailgrazesalgaeandhidesfromacrab 0.88
 aspiderburrowislaidasitspage 0.00
 aspiderburrowislitasitspage 0.00
 aspidercomesupatduskandgoesdownatdawn 0.03
+aspiderdigislaidstagebystageandreadback 0.00
 aspideronsparsegrassstillhunts 0.04
 aspideronsparsegrassstillsearches 0.03
 aspidersavedinitsshaftcomesbackwhereitwas 0.02
@@ -641,6 +643,7 @@ thepairbuildstheirneststickbystick 0.06
 therulescatchahangingraidandsaveareport 0.17
 theschoolswimsonafterahunt 2.64
 theshieldbugflattensthenrunswhenkeptnear 0.04
+thesoilcrumblesandneedsground 0.00
 thespawnerleaveshalfofabreedingkindscounttobreeding 0.00
 thespiderrearsataplayerandbitesonewhostays 0.04
 thesunbeetlefliesofffromaplayer 0.03

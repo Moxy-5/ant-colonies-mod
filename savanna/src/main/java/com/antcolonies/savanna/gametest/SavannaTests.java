@@ -87,6 +87,7 @@ public final class SavannaTests {
         TestFilter.addCategory("land", RootTrapTests.class);      // every land animal past a root step on a block (2026-12-04, BUGS 567)
         TestFilter.addCategory("land", SpiderBurrowTests.class);  // the spider's burrow (2026-12-03)
         TestFilter.addCategory("land", SpiderHuntTests.class);    // the spider's hunt (2026-12-04)
+        TestFilter.addCategory("land", SpiderDigTests.class);     // the spider's dig, its blocks (2026-12-05)
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
         TestFilter.addCategory("stress", TermiteStressTests.class, SpawnerCostTests.class);
 

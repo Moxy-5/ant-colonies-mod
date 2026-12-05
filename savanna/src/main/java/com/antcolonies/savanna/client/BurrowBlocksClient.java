@@ -24,6 +24,6 @@ public final class BurrowBlocksClient {
     public static void onBlockColours(RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> level != null && pos != null ? BiomeColors.getAverageGrassColor(level, pos)
                 : GrassColor.getDefaultColor(), BurrowBlocks.TURF_LIP.get(),
-                SpiderBurrowBlocks.SPIDER_BURROW_MOUTH.get());
+                SpiderBurrowBlocks.SPIDER_BURROW_MOUTH.get(), SpiderBurrowBlocks.SPIDER_DIG.get());
     }
 }

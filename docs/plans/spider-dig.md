@@ -304,12 +304,42 @@ for her Burrow", `wX44N0IqPYc`, 6.5 minutes, a big female at a fresh hole) shows
      on the spinnerets: it lifted the spinnerets 3 px at each block); now -22 and -10, the tips dabbing 0.2 px over
      the ground, the abdomen 3 px clear (`THREAD_DIP`, `THREAD_DAB`; the bake's checks unchanged, 9 grazes as before,
      none on the threads). And the lining's "brushing the walls" was never so: the shaft is 23 px across and the
-     sweeps 3 px, the tips 7 to 11 px from the walls (the clip unchanged; the silk is drawn out to them). **Waiting
-     for the user's pick** of the three looks (or none) before step 4.
+     sweeps 3 px, the tips 7 to 11 px from the walls (the clip unchanged; the silk is drawn out to them). **The
+     user's pick (2026-12-05): "silk bands are the best start putting it in game"** (silk bands go into the game in
+     step 4).
 4. **The game.** `spider_dig`, `spider_spoil`, the ball held and flung, the dig in `SpiderDen`, the command. Tests
    (`land`): a spawn-egg spider digs a whole burrow in a night and lives in it; the 13 trips step the blocks in order;
    a spoiled dig is filled back; the spoil lands past the silk and crumbles; walkers go round a dig; a spider unloaded
    mid-dig comes back right. Films on the user's go, every camera checked clear first.
+   **In four parts (2026-12-05, the user: "start putting it in game"; my split, each built and tested before the next):**
+   - **A, the blocks:** `spider_dig` (its three cuts, shapes from the ring's rule, light as the mouth's, the guard kept
+     over it, broken it fills the whole dig back), `spider_spoil` (1 to 5 balls, a random quarter turn a block, needs
+     ground, crumbles a ball about every 2 game days), the stage table (`SpiderDig`: the blocks each of the 16 stages
+     leaves, the stage read back from the blocks, stage 15 exactly `SpiderBurrow.lay`'s), and `/antcolonies spider dig
+     [stage]` laying a dig at the player's feet (the blocks and the spoil; no spider yet). Tests: the models against the
+     shapes; every stage laid and read back; a dig broken is filled back; the spoil crumbles and needs ground.
+     **As built (2026-12-05, `claude/spider-dig-poses`):** `block/burrow/SpiderDigBlock` (cut `top_grass`, `top` or
+     `side`, depth 1 to 4 quarter blocks, a side cut's open way; its shape from `SpiderBurrowRing.dugHeight`, the one
+     rule both the models and the shapes are checked against, `SpiderDigModelsTest`), `SpiderSpoilBlock` (balls 1 to 5,
+     `CRUMBLE` 35: one random tick in 35 takes a ball, about one every 2 game days, my pick), `animal/SpiderDig` (the
+     stage table: `mouthAt`, `shaftAt`, `roomAt`; `stage` reads it back, 15 when any thread lies round the mouth (a
+     lined mouth with none is 14, as is a burrow whose threads were all broken); `lay` puts any stage, the mouth first, since a finished mouth replaced ends its
+     burrow; `spoilAt` and `ballsOn`, the balls in the page's order, middle, right, left, 5 at most a block; `addBall`
+     for part B; `spoiled` fills a broken dig back from the bottom up). The finished shaft under a dig's mouth not yet
+     lined fills the dig back when broken (`SpiderBurrowShaftBlock`); the guard comes back over a dig's mouth as over a
+     finished one. `/antcolonies spider dig` steps the dig under your feet on a stage each time (the chamber the way you
+     face; `dig <0..15>` lays a stage, 0 the plain spot again; `force`; `dig <pos> <facing> <stage>`). Tests
+     `SpiderDigTests` (`land`): every stage in order, back down and jumping, the chamber east and north (the blocks,
+     the guard, the balls, the silk, the hole's floor and the chamber's face where the stage puts them); a dig broken by
+     its mouth, shaft, chamber or finished shaft filled back; the balls bury a tuft, crumble and need ground.
+   - **B, the clips into the game:** the 45 clips into the spider's clip file (thinned at a quarter degree, the file
+     written without its indenting spaces), the ball's holds entry, the dig played in `SpiderDen` from the command's
+     dig: the blocks stepping at the marks, the ball held and flown, the spoil gaining balls, the bites' bits and
+     sounds, the tuft plucked, home at the end on a laid burrow.
+   - **C, the silk bands:** the silk's sticks as marks in the clips, drawn by the spider's renderer from its spinnerets
+     as on the page.
+   - **D, the dig's life:** a spider with no burrow picks a site at dusk and digs; a spoiled dig, a threat, an unloaded
+     spider; the rest of the tests; films on the user's go.
 5. **(An addition, say no if not wanted.) Mending the threads:** a burrow whose silk was broken gets its threads laid
    again at the next dusk with `lay_threads`.
 

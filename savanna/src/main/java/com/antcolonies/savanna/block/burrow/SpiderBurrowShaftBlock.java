@@ -3,6 +3,7 @@ package com.antcolonies.savanna.block.burrow;
 import org.jetbrains.annotations.Nullable;
 
 import com.antcolonies.savanna.animal.SpiderBurrow;
+import com.antcolonies.savanna.animal.SpiderDig;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,7 +48,11 @@ public class SpiderBurrowShaftBlock extends Block {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock())) {
-            SpiderBurrow.endFromShaft(level, pos, state.getValue(FACING));
+            if (!SpiderDig.digMouth(level.getBlockState(pos.above()))) {
+                SpiderBurrow.endFromShaft(level, pos, state.getValue(FACING));
+            } else if (!SpiderDig.partOfADig(newState)) {
+                SpiderDig.spoiled(level, pos, state);    // a dig's shaft, its mouth not yet lined
+            }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
