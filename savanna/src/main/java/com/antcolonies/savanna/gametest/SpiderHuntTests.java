@@ -310,6 +310,46 @@ public class SpiderHuntTests {
         helper.succeedWhen(() -> helper.assertTrue(s.blockPosition().equals(tuft), "it should hide in the tuft, " + s.about()));
     }
 
+    /**
+     * A spider with no burrow (a spawn egg's, a pet's) searches at night as one with a burrow does (the user, 2026-12-05:
+     * "Yes, night search"): hungry at 19:30 it walks to each of the two tufts 6 blocks from its home and stands at each
+     * feeling for prey ({@code sense}); with nowhere left to search it goes home and lies low ({@code burrow_crouch}), and
+     * stays there: one search a night.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true)
+    public static void aSpiderWithNoBurrowSearchesAtNightAndComesHome(GameTestHelper helper) {
+        TestClock.still(helper, 19.5);
+        WarthogBurrowTests.deepField(helper, 0, 0, 20, 20, 4);
+        BlockPos[] tufts = {new BlockPos(10, FEET, 16), new BlockPos(16, FEET, 10)};
+        for (BlockPos t : tufts) {
+            helper.setBlock(t, Blocks.SHORT_GRASS);
+        }
+        KingBaboonSpiderEntity s = SmallCreatureTests.creature(helper, SavannaEntities.KING_BABOON_SPIDER.get(), 10.5, FEET, 10.5);
+        BlockPos home = helper.absolutePos(new BlockPos(10, FEET, 10));
+        boolean[] sensed = {false, false};
+        int[] tick = {0}, homeAt = {-1};
+        helper.onEachTick(() -> {
+            tick[0]++;
+            for (int i = 0; i < tufts.length; i++) {
+                if (s.doing() == KingBaboonSpiderEntity.SENSE && s.blockPosition().distManhattan(helper.absolutePos(tufts[i])) <= 1) {
+                    sensed[i] = true;
+                }
+            }
+            boolean atHome = s.blockPosition().distManhattan(home) <= 1;
+            if (sensed[0] && sensed[1] && homeAt[0] < 0 && atHome && s.doing() == KingBaboonSpiderEntity.CROUCH) {
+                homeAt[0] = tick[0];
+            }
+            if (homeAt[0] > 0) {
+                helper.assertTrue(atHome, "searched, it should stay at its home tonight, " + s.about());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(sensed[0] && sensed[1], "it should search both tufts, " + sensed[0] + " " + sensed[1] + ", " + s.about());
+            helper.assertTrue(homeAt[0] > 0 && tick[0] >= homeAt[0] + 200, "then lie low at its home, " + s.about());
+            SavannaMod.LOGGER.info("[spider hunt] no burrow: searched both tufts, home and low at {}", homeAt[0]);
+        });
+    }
+
     // --- the clips plan's steps 3 and 4 in the game (2026-12-05) ---------------------------------------------------------
 
     /**

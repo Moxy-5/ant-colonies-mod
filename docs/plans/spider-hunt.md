@@ -530,6 +530,8 @@ the page.)
    it by day, and it stays up for prey stirring within 3 blocks for 30 s; a shield bug struck there stinks, is let go
    and its kind left alone tonight. Out of its burrow, or with none, it now hunts at any hour, fed or not. Neon's burst
    trio stays unused (an insect further out on the silk gets the tap, and is struck once it comes near).
+   **A spider with no burrow searches at night (2026-12-05, `claude/spider-night-search`, the user: "Yes, night search"):**
+   from 19:00, hungry, round its home as one with a burrow round its mouth (one shared `Search`), then home to lie low.
 6. **The check** (part F), and the steps below trimmed into a hard rule.
 
 **How each clip is made, for its best look** (the animation steps first tried on this spider, with what helped):

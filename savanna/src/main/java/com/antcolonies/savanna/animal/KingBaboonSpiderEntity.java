@@ -55,11 +55,11 @@ import software.bernie.geckolib.animation.RawAnimation;
  * <p>
  * <b>Its burrow</b> (the hunt plan's part A2, 2026-12-04; {@link SpiderDen}): one laid by {@code /antcolonies spider
  * burrow} comes with a spider in its chamber. It lies there by day, climbs its shaft at 18:00 to sit in the mouth, goes out
- * over the rim at 19:00 hungry to search the plant patches round its burrow ({@link BurrowGoal}: a few seconds at each,
+ * over the rim at 19:00 hungry to search the plant patches round its burrow ({@link Search}: a few seconds at each,
  * till {@link SpiderDen#SEARCH_FOR} is up), comes home and down head first, turns round and comes back up to sit, and
  * backs down at 5:30. In its mouth it warns, strikes, dives and feels for insects ({@link SpiderDen}, the hunt plan's
- * A3); out of it, it displays as ever. A spider with no burrow (a spawn egg's) lives as before: low at its home by night,
- * in cover by day.
+ * A3); out of it, it displays as ever. A spider with no burrow (a spawn egg's, a pet's) searches the same way round its
+ * home from 19:00 hungry (the user, 2026-12-05: "Yes, night search"), then lies low at its home; by day in cover.
  * <p>
  * <b>Its hunt</b> (the hunt plan's part C, 2026-12-04; {@link SpiderHunt}): out hungry at night it stands at each plant
  * patch feeling for prey ({@code sense}); out of its burrow at any hour, fed or not (with no burrow too: a pet's; the
@@ -793,15 +793,19 @@ public class KingBaboonSpiderEntity extends SmallCreature {
     }
 
     /**
-     * Its day and night: at night at its home, low in ambush ({@code burrow_crouch}); by day still in cover within
-     * {@link #COVER_REACH} of its home (where it is when there is none).
+     * Its day and night with no burrow (a spawn egg's, a pet's): from 19:00, hungry, it searches the plant patches round
+     * its home as one with a burrow does round its mouth ({@link Search}, for {@link SpiderDen#SEARCH_FOR}; the user,
+     * 2026-12-05: "Yes, night search"), then at its home, low in ambush ({@code burrow_crouch}), as it is all night once
+     * fed; by day still in cover within {@link #COVER_REACH} of its home (where it is when there is none).
      */
     static final class DayGoal extends Goal {
         private final KingBaboonSpiderEntity s;
+        private final Search search;
         private long hideDay = -1;
 
         DayGoal(KingBaboonSpiderEntity s) {
             this.s = s;
+            this.search = new Search(s);
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
@@ -817,12 +821,27 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         }
 
         @Override
+        public void start() {
+            search.reset();
+        }
+
+        @Override
         public void tick() {
             BlockPos home = s.home();
             if (home == null) {
                 return;
             }
             BlockPos spot;
+            if (s.night() && !s.carrying() && searching()) {
+                if (s.doing() != CALM && s.doing() != SENSE) {
+                    s.setDoing(CALM);                    // (up from its crouch first)
+                    return;
+                }
+                if (!search.step(home, s.den.night())) {
+                    s.den.searchUntil = s.level().getGameTime();   // nowhere left to search tonight: home
+                }
+                return;
+            }
             if (s.night() || s.carrying()) {
                 spot = home;
             } else {
@@ -861,6 +880,20 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                 return;
             }
             s.setDoing(s.night() ? CROUCH : CALM);       // ambush by night, still by day
+        }
+
+        /**
+         * Whether it searches now: from 19:00 (its night), not fed tonight, its search time not up; out first tonight, its
+         * search time starts (one search a night, as one with a burrow: {@link SpiderDen#goesOut}).
+         */
+        private boolean searching() {
+            SpiderDen den = s.den;
+            long n = den.night(), now = s.level().getGameTime();
+            if (den.goesOut()) {
+                den.searchedNight = n;
+                den.searchUntil = now + SpiderDen.SEARCH_FOR;
+            }
+            return den.searchedNight == n && now < den.searchUntil && den.fedNight != n;
         }
 
         /** The cover nearest its home within its reach. */
@@ -903,15 +936,13 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         /** Home, it first walks to this far out past the silk spot (model px), then in to it, so it comes facing the hole. */
         static final double APPROACH_PX = 28.0;
         private final KingBaboonSpiderEntity s;
-        private final List<BlockPos> visited = new ArrayList<>();
-        private long night = Long.MIN_VALUE;
-        @Nullable
-        private BlockPos patch;
-        private boolean arrived, approached;
-        private int stayUntil, retryAt;
+        private final Search search;
+        private boolean approached;
+        private int retryAt;
 
         BurrowGoal(KingBaboonSpiderEntity s) {
             this.s = s;
+            this.search = new Search(s);
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
@@ -928,23 +959,14 @@ public class KingBaboonSpiderEntity extends SmallCreature {
 
         @Override
         public void start() {
-            s.halt();
-            patch = null;
+            search.reset();
             approached = false;
-            if (s.doing() == SENSE) {
-                s.setDoing(CALM);
-            }
         }
 
         @Override
         public void tick() {
             SpiderDen den = s.den;
             long n = den.night();
-            if (n != night) {
-                night = n;
-                visited.clear();
-                patch = null;
-            }
             long now = s.level().getGameTime();
             boolean home = !den.upTime() || now >= den.searchUntil || den.fedNight == n || s.carrying();
             if (s.doing() != CALM && !(s.doing() == SENSE && !home)) {
@@ -953,8 +975,8 @@ public class KingBaboonSpiderEntity extends SmallCreature {
             }
             if (home) {
                 home(den);
-            } else {
-                search(den, now);
+            } else if (!search.step(den.site().mouth().above(), n)) {
+                den.searchUntil = now;                   // nowhere left to search tonight: home
             }
         }
 
@@ -993,14 +1015,53 @@ public class KingBaboonSpiderEntity extends SmallCreature {
             approached = false;
         }
 
-        /** The search: the next patch, walked to, stood at a few seconds. */
-        private void search(SpiderDen den, long now) {
+        @Override
+        public void stop() {
+            s.halt();
+        }
+    }
+
+    /**
+     * Its night search, round its burrow's mouth or, with none, its home (one rule for both): the plant patch nearest it
+     * within {@link #SEARCH_REACH} of the middle, not within {@link #PATCHES_APART} of the middle nor of one searched
+     * tonight, walked to and stood at {@link #SEARCH_STAY} feeling for prey ({@code sense}); then the next.
+     */
+    static final class Search {
+        /** It is at a patch when this near (blocks). */
+        static final double AT_PATCH = BurrowGoal.AT_PATCH;
+        private final KingBaboonSpiderEntity s;
+        private final List<BlockPos> visited = new ArrayList<>();
+        private long night = Long.MIN_VALUE;
+        @Nullable
+        private BlockPos patch;
+        private boolean arrived;
+        private int stayUntil;
+
+        Search(KingBaboonSpiderEntity s) {
+            this.s = s;
+        }
+
+        /** Begun again (its goal started): stopped where it is, to its next patch from there. */
+        void reset() {
+            s.halt();
+            patch = null;
+            if (s.doing() == SENSE) {
+                s.setDoing(CALM);
+            }
+        }
+
+        /** Its search's tick round this middle on this night; false when there is no patch left to search tonight. */
+        boolean step(BlockPos middle, long n) {
+            if (n != night) {
+                night = n;
+                visited.clear();
+                patch = null;
+            }
             if (patch == null) {
-                patch = nextPatch(den);
+                patch = nextPatch(middle);
                 arrived = false;
                 if (patch == null) {
-                    den.searchUntil = now;               // nowhere left to search tonight: home
-                    return;
+                    return false;
                 }
             }
             if (!arrived) {
@@ -1016,22 +1077,22 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                                                          // feet, go waits: BUGS 590)
                     patch = null;
                 }
-                return;
+                return true;
             }
             if (s.tickCount >= stayUntil) {
                 patch = null;
                 s.setDoing(CALM);
             }
+            return true;
         }
 
-        /** The plant patch nearest it within its reach of its burrow, not near one searched tonight nor its mouth. */
+        /** The plant patch nearest it within its reach of the middle, not near one searched tonight nor the middle. */
         @Nullable
-        private BlockPos nextPatch(SpiderDen den) {
-            BlockPos mouth = den.site().mouth().above();
+        private BlockPos nextPatch(BlockPos middle) {
             BlockPos best = null;
             double bestD = Double.MAX_VALUE;
-            for (BlockPos p : BlockPos.betweenClosed(mouth.offset(-SEARCH_REACH, -2, -SEARCH_REACH), mouth.offset(SEARCH_REACH, 2, SEARCH_REACH))) {
-                if (p.distSqr(mouth) > SEARCH_REACH * SEARCH_REACH || p.distSqr(mouth) < PATCHES_APART * PATCHES_APART
+            for (BlockPos p : BlockPos.betweenClosed(middle.offset(-SEARCH_REACH, -2, -SEARCH_REACH), middle.offset(SEARCH_REACH, 2, SEARCH_REACH))) {
+                if (p.distSqr(middle) > SEARCH_REACH * SEARCH_REACH || p.distSqr(middle) < PATCHES_APART * PATCHES_APART
                         || !s.level().isLoaded(p) || !cover(s.level().getBlockState(p))
                         || !s.level().getBlockState(p.below()).isFaceSturdy(s.level(), p.below(), net.minecraft.core.Direction.UP)) {
                     continue;
@@ -1047,11 +1108,6 @@ public class KingBaboonSpiderEntity extends SmallCreature {
                 }
             }
             return best;
-        }
-
-        @Override
-        public void stop() {
-            s.halt();
         }
     }
 

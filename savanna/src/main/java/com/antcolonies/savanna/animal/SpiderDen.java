@@ -238,9 +238,9 @@ public final class SpiderDen {
         return Math.floorDiv(Colony.dayTimeAt(s.level(), site != null ? site.mouth() : s.blockPosition()) - UP_AT, 24000L);
     }
 
-    /** The time of day at its burrow (Minecraft's scale). */
+    /** The time of day at its burrow, or where it is with none (Minecraft's scale). */
     long dayTime() {
-        return Math.floorMod(Colony.dayTimeAt(s.level(), site.mouth()), 24000L);
+        return Math.floorMod(Colony.dayTimeAt(s.level(), site != null ? site.mouth() : s.blockPosition()), 24000L);
     }
 
     /** Whether it is its time to be up (18:00 to 5:30). */
