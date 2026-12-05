@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Crack Under a Stone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE a looks call on a new block: how small can the crack under a stone be with the cricket still fitting, answered by eye
+   IDEA the spider burrow page's savanna patch, now with a stone on it and the cricket asleep in the crack under it
+   PICTURE the live 3D patch with the stone, the crack and the cricket; switches for the crack, the cricket and the views
+   COLOUR savanna grass and earth from the game's textures, the granite's pink-grey, the cricket's green as the accent
+   TYPE Archivo 800 titles + Archivo text
+   LAYOUT title, the stage full width, the fit line, the switches, the cameras, then what each piece is; a phone keeps the order */
+:root{color-scheme:light dark;--bg:light-dark(#f4ead6,#17130e);--panel:light-dark(#fffaf0,#221c15);--ink:light-dark(#21180f,#efe5d3);--muted:light-dark(#6d5d47,#b4a58c);--line:light-dark(#dccbab,#3b3226);--accent:light-dark(#3f7a2a,#8fcf6a);--warn:light-dark(#a3231a,#ef6b5c)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px}
+h1{margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);max-width:72ch}
+#wrap{position:relative;height:min(62vh,640px);min-height:340px;margin:8px max(4vw,16px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#cfdde3}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#fit{margin:4px max(4vw,16px) 2px;padding:10px 14px;border-left:4px solid var(--accent);background:var(--panel);border-radius:0 10px 10px 0;max-width:90ch}
+#fit b{font-weight:800}
+#fit .no{color:var(--warn);font-weight:600}
+#fit .yes{color:var(--accent);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px max(4vw,16px)}
+.row>span{font-weight:600;min-width:6.5em}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px 26px;padding:14px max(4vw,16px) 32px;max-width:1300px}
+.cards div{border-top:2px solid var(--line);padding-top:8px}
+.cards b{display:block;font-size:20px;font-weight:800}
+.cards p{margin:4px 0 0}
+.cards small{display:block;margin-top:6px;color:var(--muted);font-size:14px}
+table{border-collapse:collapse;margin-top:6px;font-size:15px}
+td,th{padding:2px 10px 2px 0;text-align:left;font-variant-numeric:tabular-nums}
+th{color:var(--muted);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>A crack under a stone</h1>
+  <p>A stone lying in savanna grass with a crack under its front edge, and the game's own armored ground cricket asleep in it, at its real size in the game. Change the crack's height and the cricket's size to see what fits; cut it open or lift the stone to see inside. Drag to turn, scroll or pinch to zoom.</p>
+</header>
+<div id="wrap"><canvas id="c" aria-label="A stone on savanna grass with a cricket in the crack under it"></canvas><div id="labels"></div></div>
+<p id="fit"></p>
+<div class="row" id="crackRow"><span>The crack</span></div>
+<div class="row" id="gapRow"><span>Where</span></div>
+<div class="row" id="sizeRow"><span>Cricket</span></div>
+<div class="row" id="switches"><span>Show</span><button id="cut">Cut it open</button><button id="lift">Lift the stone</button><button id="lit">Light it up</button><button id="box">Its box</button></div>
+<div class="row" id="rockRow"><span>Rock</span></div>
+<div class="row" id="cams"><span>Camera</span></div>
+<section class="cards">
+  <div><b>The cricket, measured</b><p>From the game's own model and clips, every part at every twentieth of a second, at its usual size:</p>
+    <table id="measures"></table>
+    <small>A pixel here is a sixteenth of a block, as on Minecraft's blocks. The world makes crickets from 0.9 to 1.1 of the usual size: everything grows with it.</small></div>
+  <div><b>Why its box matters</b><p>Minecraft moves every animal as a box (switch on "Its box"). The cricket's is 0.20 blocks tall, taller than the cricket itself, and Minecraft will not push a box into a gap lower than it. Walking in on its own, it needs a 4 px crack and a dip in front at least as long as its box.</p><small>The spider already goes in and out of its burrow on moves of its own, with its box out of the way (the game's "pinned" moves). Done the same way, the crack only has to fit the cricket you see: 3 px.</small></div>
+  <div><b>In the soil (my pick)</b><p>The stone lies flat on the ground all round; the crack is a little hollow scooped out of the soil under its front edge, as real ones are, with a short scraped slope down to it. From a few steps away it is a dark notch at the stone's foot.</p><small>It also comes dark by itself: the ground block under a stone lets in only a little light, so the hollow, the cricket and the stone's underside are shaded with no painting, and the same hollow block works under any rock, a stone or a boulder's edge.</small></div>
+  <div><b>In the rock (the other way)</b><p>The ground stays flat and the hollow is cut into the stone's own underside, an arch at its front edge.</p><small>Simpler land, but Minecraft would light the inside as brightly as the open air, so the hollow has to be painted dark and the cricket darkened by hand, and every rock shape needs a hollow version.</small></div>
+</section>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const settings = Viewer.settingsFromHash({cam: 'stand', crack: 3, gap: 'soil', size: 1, cut: 0, lift: 0, lit: 0, box: 0, rock: 'granite'});
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.getElementById('wrap'), labels: document.getElementById('labels'), sky: '#cfdde3', fog: [14, 40], shadow: 5});
+const P = 1 / 16;
+const GRASS = new THREE.Color('#bfb755');          // the savanna's grass colour
+const DARK = 0.30;                                 // the light in the hollow (the game's light about 5 of 15)
+const CUT = 11;                                    // cut open: the pixel columns from x 11 on are gone (past the cricket's legs)
+const CUTX = -0.5 + CUT / 16;
+
+function tex(name) {
+  const img = new Image();
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  img.onload = () => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0); t.needsUpdate = true; };
+  img.src = DATA.tex[name];
+  return t;
+}
+const mat = (map, o = {}) => new THREE.MeshLambertMaterial(Object.assign({map, vertexColors: true}, o));
+const MATS = {
+  top: mat(tex('grass_block_top')), side: mat(tex('grass_block_side')),
+  over: mat(tex('grass_block_side_overlay'), {transparent: true, alphaTest: 0.1}), dirt: mat(tex('dirt')),
+  scrape: mat(tex('coarse_dirt')), granite: mat(tex('granite')), andesite: mat(tex('andesite')),
+};
+const SHADE = {up: 1, down: 0.5, nz: 0.8, pz: 0.8, nx: 0.6, px: 0.6};
+
+// --- the hollow: depth in pixels below the ground for each pixel column of the ground block under the stone --------
+// a rounded chamber under the stone (about 8 by 9 px, its rim a pixel shallower), its way out under the stone's front
+// edge (x 5..10 at z 12, the stone's last row) and a small crescent of scraped lip in front of the edge (z 13, 14)
+const LIP = {'6,13': 0.6, '7,13': 0.6, '8,13': 0.6, '9,13': 0.6, '5,13': 0.3, '10,13': 0.3, '7,14': 0.25, '8,14': 0.25};
+function hollowDepth(x, z, D) {
+  const e = ((x + 0.5 - 8) / 4.3) ** 2 + ((z + 0.5 - 7.6) / 4.9) ** 2;
+  if (e < 0.72) return D;
+  if (x >= 5 && x <= 10 && z === 12) return D;
+  if (e < 1) return Math.max(0, D - 1);
+  return D * (LIP[x + ',' + z] || 0);
+}
+const STONE = {};
+DATA.stone.forEach(([x, z, t]) => STONE[x + ',' + z] = t);
+const stoneTop = (x, z) => STONE[x + ',' + z] || 0;
+// the stone's underside: the ground in the soil way; raised over the hollow in the rock way
+function stoneBottom(x, z) {
+  if (settings.gap !== 'rock') return 0;
+  return hollowDepth(x, z, settings.crack) > 0 && hollowDepth(x, z, settings.crack) === settings.crack ? settings.crack : 0;
+}
+
+let land = null;
+function build() {
+  const cut = !!settings.cut, D = settings.crack, soil = settings.gap !== 'rock', lift = !!settings.lift;
+  const geo = {};
+  const quad = (m, pts, uv, light, color) => {
+    const g = geo[m] || (geo[m] = {p: [], u: [], c: []});
+    const c = color || {r: 1, g: 1, b: 1};
+    [0, 1, 2, 0, 2, 3].forEach(n => { g.p.push(...pts[n]); g.u.push(...uv[n]); g.c.push(c.r * light, c.g * light, c.b * light); });
+  };
+  // a box face's corners (x0..x1, y0..y1, z0..z1, in blocks) and its uv (u, v in 0..1, Minecraft's per-pixel way)
+  const FACE = {
+    up: (x0, x1, y0, y1, z0, z1) => [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]],
+    down: (x0, x1, y0, y1, z0, z1) => [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]],
+    pz: (x0, x1, y0, y1, z0, z1) => [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]],
+    nz: (x0, x1, y0, y1, z0, z1) => [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]],
+    px: (x0, x1, y0, y1, z0, z1) => [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]],
+    nx: (x0, x1, y0, y1, z0, z1) => [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]],
+  };
+  const DIRS = {up: [0, 1, 0], down: [0, -1, 0], pz: [0, 0, 1], nz: [0, 0, -1], px: [1, 0, 0], nx: [-1, 0, 0]};
+  const fullUV = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const topUV = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const pxUV = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+
+  // the ground: cells x -4..4, z -4..4, layers -2..-1; the cell under the stone (0, -1, 0) dug pixel by pixel in the
+  // soil way; cut open, cells past x 0 are gone and those at x 0 end there
+  const dug = (i, j, k) => i === 0 && j === -1 && k === 0;
+  const there = (i, j, k) => i >= -4 && i <= 4 && k >= -4 && k <= 4 && j >= -2 && j <= -1 && !(cut && i > 0);
+  for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) for (let j = -2; j <= -1; j++) {
+    if (!there(i, j, k) || dug(i, j, k)) continue;
+    const x0 = i - 0.5, x1 = cut && i === 0 ? CUTX : i + 0.5, z0 = k - 0.5, z1 = k + 0.5, y0 = j, y1 = j + 1;
+    const grassy = j === -1;
+    for (const f of Object.keys(FACE)) {
+      const d = DIRS[f], ni = i + d[0], nj = j + d[1], nk = k + d[2];
+      const atCut = cut && i === 0 && f === 'px';
+      if (!atCut && there(ni, nj, nk) && !dug(ni, nj, nk)) continue;
+      if (f === 'down' && nj >= -2) continue;
+      if (!atCut && dug(ni, nj, nk)) continue;                         // the dug cell draws its own sides
+      const pts = FACE[f](x0, x1, y0, y1, z0, z1);
+      if (f === 'up') { if (grassy) quad('top', pts, topUV, 1, GRASS); else quad('dirt', pts, topUV, 1); }
+      else if (f === 'down') quad('dirt', pts, fullUV, SHADE.down);
+      else if (grassy) { quad('side', pts, fullUV, SHADE[f]); quad('over', pts, fullUV, SHADE[f], GRASS); }
+      else quad('dirt', pts, fullUV, SHADE[f]);
+    }
+  }
+  // the cell under the stone, a column a pixel: its top at the hollow's floor (scraped earth, dark under the stone),
+  // grass where untouched and open; cut open, the columns past x 0 are gone and its cut face drawn
+  {
+    const inLight = lift || settings.lit ? 1 : DARK;
+    const depth = (x, z) => (!soil || x < 0 || x > 15 || z < 0 || z > 15) ? 0 : hollowDepth(x, z, D);
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
+      if (cut && x >= CUT) continue;
+      const h = depth(x, z), X0 = -0.5 + x * P, X1 = X0 + P, Z0 = -0.5 + z * P, Z1 = Z0 + P, Y1 = -h * P;
+      const uvTop = pxUV(x / 16, (x + 1) / 16, 1 - (z + 1) / 16, 1 - z / 16);
+      const archOver = !soil && !lift && stoneTop(x, z) > 0 && stoneBottom(x, z) > 0;
+      if (h > 0 || archOver) quad('scrape', FACE.up(X0, X1, -1, Y1, Z0, Z1), uvTop, SHADE.up * inLight);
+      else if (!stoneTop(x, z) || lift) quad('top', FACE.up(X0, X1, -1, Y1, Z0, Z1), uvTop, 1, GRASS);
+      for (const [dx, dz, f] of [[1, 0, 'px'], [-1, 0, 'nx'], [0, 1, 'pz'], [0, -1, 'nz']]) {
+        const nx = x + dx, nz = z + dz;
+        if (cut && nx === CUT) {                                      // the cut face: the ground cut through
+          const pts = FACE.px(X0, X1, -1, Y1, Z0, Z1);
+          quad('dirt', pts, pxUV(z / 16, (z + 1) / 16, 0, 1 - h / 16), 0.9);
+          if (h === 0) quad('over', pts, pxUV(z / 16, (z + 1) / 16, 0, 1), 0.9, GRASS);
+          continue;
+        }
+        if (nx < 0 || nx > 15 || nz < 0 || nz > 15) {
+          // the slope's end against the next block: that block's grass side, from this column's floor up, facing back
+          if (h > 0) {
+            const pts = f === 'pz' ? FACE.nz(X0, X1, Y1, 0, Z1, Z1) : f === 'nz' ? FACE.pz(X0, X1, Y1, 0, Z0, Z0)
+                      : f === 'px' ? FACE.nx(X1, X1, Y1, 0, Z0, Z1) : FACE.px(X0, X0, Y1, 0, Z0, Z1);
+            const u = (f === 'px' || f === 'nx') ? z : x;
+            quad('side', pts, pxUV(u / 16, (u + 1) / 16, 1 - h / 16, 1), SHADE[f] * inLight);
+            quad('over', pts, pxUV(u / 16, (u + 1) / 16, 1 - h / 16, 1), SHADE[f] * inLight, GRASS);
+          }
+          continue;
+        }
+        const nh = depth(nx, nz);
+        if (nh > h) {                                               // a wall down into the deeper column beside
+          const u = (f === 'px' || f === 'nx') ? z : x;
+          quad('scrape', FACE[f](X0, X1, -nh * P, Y1, Z0, Z1), pxUV(u / 16, (u + 1) / 16, 1 - nh / 16, 1 - h / 16), SHADE[f] * inLight);
+        }
+      }
+    }
+  }
+
+  // the stone: voxels a pixel, granite or andesite, Minecraft's per-pixel uv; its underside over the hollow dark
+  if (!lift) {
+    const rockMat = settings.rock === 'andesite' ? 'andesite' : 'granite';
+    const solid = (x, y, z) => {
+      if (x < 0 || x > 15 || z < 0 || z > 15 || y < 0) return false;
+      if (cut && x >= CUT) return false;
+      const t = stoneTop(x, z);
+      return t > 0 && y < t && y >= stoneBottom(x, z);
+    };
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
+      const t = stoneTop(x, z);
+      if (!t || (cut && x >= CUT)) continue;
+      for (let y = stoneBottom(x, z); y < t; y++) {
+        const X0 = -0.5 + x * P, X1 = X0 + P, Z0 = -0.5 + z * P, Z1 = Z0 + P, Y0 = y * P, Y1 = Y0 + P;
+        for (const f of Object.keys(FACE)) {
+          const d = DIRS[f];
+          const atCut = cut && f === 'px' && x === CUT - 1;
+          if (!atCut && solid(x + d[0], y + d[1], z + d[2])) continue;
+          let light = SHADE[f];
+          if (f === 'down') {
+            const over = soil ? hollowDepth(x, z, D) > 0 : y > 0;
+            if (!over) continue;                                   // lying on the grass: hidden
+            if (!settings.lit) light *= DARK;
+          }
+          if (!soil && f !== 'up' && f !== 'down') {
+            const nx = x + d[0], nz = z + d[2];                     // a wall of the arch inside: painted dark
+            if (!settings.lit && nx >= 0 && nx <= 15 && nz >= 0 && nz <= 15 && stoneTop(nx, nz) > 0 && y < stoneBottom(nx, nz)) light *= DARK;
+          }
+          const u = (f === 'px' || f === 'nx') ? z : x;
+          const uv = f === 'up' || f === 'down' ? pxUV(x / 16, (x + 1) / 16, 1 - (z + 1) / 16, 1 - z / 16)
+                                                 : pxUV(u / 16, (u + 1) / 16, y / 16, (y + 1) / 16);
+          quad(rockMat, FACE[f](X0, X1, Y0, Y1, Z0, Z1), uv, atCut ? 0.95 : light);
+        }
+      }
+    }
+  }
+
+  const group = new THREE.Group();
+  for (const [m, g] of Object.entries(geo)) {
+    const b = new THREE.BufferGeometry();
+    b.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3));
+    b.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2));
+    b.setAttribute('color', new THREE.Float32BufferAttribute(g.c, 3));
+    b.computeVertexNormals();
+    const mesh = new THREE.Mesh(b, MATS[m]);
+    mesh.receiveShadow = mesh.castShadow = false;       // Minecraft's blocks cast no shadows: the light levels shade them
+    group.add(mesh);
+  }
+  return group;
+}
+
+// --- the cricket asleep in the hollow, head to the opening; its box --------------------------------------------------
+const cricket = Viewer.buildModel(DATA.cricket.look, st.scene, {doubleSide: true});
+cricket.rotation.y = Math.PI;                       // head toward +z, to the crack's opening
+cricket.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = false; });
+const clips = Viewer.readClips(DATA.cricket.clips);
+const CZ = -0.5 + 7.6 * P;                          // its middle over the chamber's
+const boxLines = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+  new THREE.LineBasicMaterial({color: '#e0302a', depthTest: false}));
+boxLines.renderOrder = 5;
+st.scene.add(boxLines);
+function placeCricket() {
+  const s = settings.size, soil = settings.gap !== 'rock';
+  const floor = soil ? -settings.crack * P : 0;
+  cricket.scale.setScalar(DATA.cricket.scale * s);
+  cricket.position.set(0, floor, CZ);
+  const [w, h] = DATA.box;
+  boxLines.scale.set(w * s, h * s, w * s);
+  boxLines.position.set(0, floor + h * s / 2, CZ);
+  boxLines.visible = !!settings.box;
+  const dark = !settings.lit && !settings.lift;
+  cricket.userData.meshes.forEach(m => m.material.color.setScalar(dark ? DARK : 1));
+}
+
+// --- the fit line and the measures -------------------------------------------------------------------------------
+const M = DATA.size;
+const f3 = v => v.toFixed(3), fpx = v => (v * 16).toFixed(1);
+document.getElementById('measures').innerHTML =
+  '<tr><th></th><th>blocks</th><th>px</th></tr>' +
+  [['Long (body)', 0.30], ['Long, antennae too', M.long], ['Across its legs', M.wide], ['Its back', M.back],
+   ['Highest part standing', M.rest], ['Highest, resting (idle)', M.clips.idle], ['Highest, walking', M.clips.walk],
+   ['Highest, scuttling', M.clips.walk_fast], ['Its box (what physics sees)', DATA.box[1]]]
+    .map(([k, v]) => `<tr><td>${k}</td><td>${f3(v)}</td><td>${fpx(v)}</td></tr>`).join('');
+function fitLine() {
+  const s = settings.size, gap = settings.crack * P;
+  const rest = M.clips.idle * s, walk = M.clips.walk * s, box = DATA.box[1] * s;
+  const say = (v, what) => v <= gap
+    ? `<span class="yes">${what} ${f3(v)}: fits</span>, ${fpx(gap - v)} px to spare`
+    : `<span class="no">${what} ${f3(v)}: ${fpx(v - gap)} px into the rock</span>`;
+  const sizeName = {0.9: 'smallest', 1: 'usual', 1.1: 'biggest'}[s] || s;
+  document.getElementById('fit').innerHTML =
+    `<b>Crack ${settings.crack} px = ${f3(gap)} blocks.</b> The ${sizeName} cricket (size ${s}): ` +
+    `${say(rest, 'resting it reaches')}; ${say(walk, 'walking it reaches')}; ` +
+    (box <= gap ? `its box ${f3(box)} <span class="yes">fits</span>, so it could walk in on Minecraft's own physics.`
+                : `its box ${f3(box)} <span class="no">does not fit</span>, so it goes in on a move of its own, as the spider does.`);
+}
+
+// --- switches ------------------------------------------------------------------------------------------------------
+function rebuild() {
+  if (land) st.scene.remove(land);
+  land = build();
+  st.scene.add(land);
+  placeCricket(); fitLine(); marks();
+}
+const onCrack = Viewer.buttons(document.getElementById('crackRow'), [[2.5, '2.5 px'], [3, '3 px (my pick)'], [4, '4 px (walks in itself)']],
+  k => { settings.crack = k; rebuild(); });
+const onGap = Viewer.buttons(document.getElementById('gapRow'), [['soil', 'Scooped in the soil (my pick)'], ['rock', 'Cut into the stone']],
+  k => { settings.gap = k; rebuild(); });
+const onSize = Viewer.buttons(document.getElementById('sizeRow'), [[0.9, 'Smallest (0.9)'], [1, 'Usual (1.0)'], [1.1, 'Biggest (1.1)']],
+  k => { settings.size = k; rebuild(); });
+const onRock = Viewer.buttons(document.getElementById('rockRow'), [['granite', 'Granite'], ['andesite', 'Andesite']],
+  k => { settings.rock = k; rebuild(); });
+const B = {cut: document.getElementById('cut'), lift: document.getElementById('lift'), lit: document.getElementById('lit'), box: document.getElementById('box')};
+Object.entries(B).forEach(([k, b]) => b.onclick = () => { settings[k] = settings[k] ? 0 : 1; rebuild(); });
+function marks() {
+  onCrack(String(settings.crack)); onGap(settings.gap); onSize(String(settings.size)); onRock(settings.rock);
+  Object.entries(B).forEach(([k, b]) => b.classList.toggle('on', !!settings[k]));
+}
+
+const CAMS = {
+  stand: {label: 'Where you stand', pos: [0.9, 1.62, 2.7], at: [0, 0.05, 0.15]},
+  crouch: {label: 'Crouched by it', pos: [0.35, 0.75, 1.45], at: [0, 0.0, 0.2]},
+  low: {label: 'Eye to the crack', pos: [0.12, 0.06, 1.05], at: [0, -0.06, 0.1]},
+  cut: {label: 'Cut open, from the side', pos: [1.25, 0.1, 0.06], at: [0, -0.06, 0.02], set: {cut: 1, lit: 1}},
+  lifted: {label: 'Stone lifted, from above', pos: [0.02, 1.25, 0.45], at: [0, -0.15, 0.02], set: {lift: 1}},
+};
+const camRow = document.getElementById('cams');
+function camera() {
+  const c = CAMS[settings.cam] || CAMS.stand;
+  st.setView(st.camera, [c.pos, c.at]);
+  [...camRow.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.k === settings.cam));
+}
+Object.entries(CAMS).forEach(([k, c]) => {
+  const b = document.createElement('button');
+  b.textContent = c.label; b.dataset.k = k;
+  b.onclick = () => {
+    settings.cam = k;
+    settings.cut = c.set && c.set.cut ? 1 : 0; settings.lift = c.set && c.set.lift ? 1 : 0; settings.lit = c.set && c.set.lit ? 1 : 0;
+    rebuild(); camera();
+  };
+  camRow.appendChild(b);
+});
+
+let clock = 0;
+st.onFrame.push(dt => { clock += dt; Viewer.pose(cricket, clips.idle, clock % clips.idle.length); });
+rebuild(); camera(); st.start();
+window.viewerState = {ready: true};
+}
+</script>
+</body>
+</html>
