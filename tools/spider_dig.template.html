@@ -48,10 +48,11 @@ code{font-size:14px;overflow-wrap:anywhere}
 <body>
 <header>
   <h1>How the dig looks</h1>
-  <p>The spider's burrow at every stage of its dig, drawn from the very block models the game will use, with Minecraft's own grass and earth. Pick a stage, or play them in order. The dark red-brown is the dug earth: the face it is digging and the balls of soil it flicks out. Drag to turn, scroll or pinch to zoom.</p>
+  <p>The spider's burrow at every stage of its dig, drawn from the very block models the game will use, with Minecraft's own grass and earth. Pick a stage, or play them in order. The dark red-brown is the dug earth: the face it is digging and the balls of soil it flicks out. The key poses show the spider held still at four moments of a trip, at that trip's stage. Drag to turn, scroll or pinch to zoom.</p>
 </header>
 <div id="wrap"><canvas id="c" aria-label="A king baboon spider's burrow being dug in savanna grass"></canvas><div id="labels"></div></div>
 <div class="row" id="chips"><button id="play" type="button">Play the stages</button></div>
+<div class="row" id="keys"><span>Key poses</span></div>
 <p id="cap"></p>
 <div class="row"><span>Show</span><button id="cut" type="button">Cut it open</button><button id="spider" type="button">The spider</button></div>
 <div class="row" id="cams"><span>Camera</span></div>
@@ -59,7 +60,8 @@ code{font-size:14px;overflow-wrap:anywhere}
   <div><b>The dug face</b><p>Only the face it is digging is fresh: the pit's floor while the mouth goes down, and below, the chamber's end wall. It is the mod's one look of freshly turned soil, the warthogs' dug earth.</p><small>The walls are the finished blocks' own (the grass block's side at the mouth, plain earth below), so nothing changes colour when a part is finished. When a trip digs a block through, its floor is the block below's plain top until the next trip.</small></div>
   <div><b>The balls of soil</b><p>Each trip leaves one ball 2 blocks out on the side away from the chamber, filling 3 blocks in turn (the middle, its left, its right), at most 5 a block: 5, 4 and 4 by the end. Each is a clod 2 pixels across with a lump on it and two crumbs knocked off it.</p><small>Each block of them turned a random quarter, so the three do not repeat. Nothing to bump into. They crumble a ball about every 2 game days.</small></div>
   <div><b>The stages</b><p>13 trips a quarter block apart: the mouth 4, 8, 12 pixels deep and through, the shaft the same, its side opened into the chamber, the chamber 4, 8, 12 pixels in and then hollowed. Then the silk lining on the mouth and the threads round it: the burrow you approved.</p><small>The guard over the hole (invisible) goes up with the first trip, so nothing walks in.</small></div>
-  <div><b>Not on this page</b><p>The spider's digging moves and the ball held in its jaws (the same clod) come in steps 2 and 3.</p><small>The light is the burrow page's guess at the game's: below ground the dug face is in the burrow's shadow, as in the game (its colour is the pit's at the mouth). The chamber's rounded top corners, which the game draws, are left out here as on that page.</small></div>
+  <div><b>The key poses</b><p>Four moments of a trip, held still: the shallow bite in the pit with its abdomen up out of the hole, the deep bite at the shaft's floor, the haul up rear first with the ball, and the flick. Each is checked against its own stage's blocks: nothing in the earth, every foot on its hold.</p><small>From a keeper's video of a king baboon digging (read muted, frame by frame): it digs head down with only its abdomen showing, and comes up rear first with its front legs curled round the load. The flick was not filmed; it is how wolf spiders and trapdoor spiders throw their soil out.</small></div>
+  <div><b>Not on this page</b><p>The moves between the key poses come in step 3, played at speed with the blocks changing as it digs.</p><small>The light is the burrow page's guess at the game's: below ground the dug face is in the burrow's shadow, as in the game (its colour is the pit's at the mouth). The chamber's rounded top corners, which the game draws, are left out here as on that page.</small></div>
 </section>
 <!--VIEWER-->
 <script>
@@ -163,7 +165,8 @@ function covers(n, face, f, t) {     // does the model block n, beside a face, h
 
 // --- the burrow at a stage: what each cell holds (x east, z south, the ground's top at 0, the hole at 0, 0) ----------
 let S = 0;
-const balls = () => Math.min(S, 13);
+let spoilN = -1;                    // a key pose's balls on the ground (the one it carries not yet), else the stage's
+const balls = () => spoilN >= 0 ? spoilN : Math.min(S, 13);
 function spoilAt(k) {               // balls on the block 2 west of the hole at z k: filled middle, left, right in turn
   const n = balls(), order = [0, -1, 1], idx = order.indexOf(k);
   return idx < 0 ? 0 : Math.min(5, Math.floor(n / 3) + (n % 3 > idx ? 1 : 0));
@@ -299,10 +302,12 @@ const CAMS = {
   section: {label: 'Cut open, from the side', pos: [0.4, -0.6, -3.4], at: [0.4, -1.0, 0.0], cut: 1},
 };
 const camRow = document.getElementById('cams');
-function camera() {
-  const c = CAMS[settings.cam] || CAMS.stand;
+function view(c) {
   const wrap = document.getElementById('wrap'), f = Math.max(1, Math.pow(1.6 * wrap.clientHeight / wrap.clientWidth, 0.75));   // narrow screens: back off to keep the scene in frame
   st.setView(st.camera, [c.pos.map((p, x) => c.at[x] + (p - c.at[x]) * f), c.at]);
+}
+function camera() {
+  view(CAMS[settings.cam] || CAMS.stand);
   [...camRow.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.k === settings.cam));
 }
 Object.entries(CAMS).forEach(([k, c]) => {
@@ -324,7 +329,7 @@ for (const [name, list] of GROUPS) {
   for (const s of list) {
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.s = s; b.textContent = s === 0 ? 'Spot' : s === 14 ? 'Lining' : s === 15 ? 'Threads' : String(s);
-    b.onclick = () => { stop(); stage(s); };
+    b.onclick = () => { stop(); offKey(); stage(s); };
     row.appendChild(b);
   }
   g.appendChild(row); chips.appendChild(g);
@@ -343,15 +348,70 @@ let timer = 0;
 function stop() { clearInterval(timer); timer = 0; playB.textContent = 'Play the stages'; }
 playB.onclick = () => {
   if (timer) { stop(); return; }
+  offKey();
   if (S >= 15) stage(0);
   playB.textContent = 'Pause';
   timer = setInterval(() => { if (S >= 15) stop(); else stage(S + 1); }, 1100);
 };
 
+// --- the key poses (the plan's step 2): the spider held still at a trip's moment, the ball of soil it carries ---------
+const ball = (() => {
+  const p = [], u = [], n = [];
+  for (const el of DATA.ball) for (const [face, fc] of Object.entries(el.faces)) {
+    const pts = corners(face, el.from, el.to).map(q => q.map(v => v / 16));
+    const uv = [[fc.uv[0], fc.uv[1]], [fc.uv[2], fc.uv[1]], [fc.uv[2], fc.uv[3]], [fc.uv[0], fc.uv[3]]];
+    [0, 3, 2, 0, 2, 1].forEach(q => { p.push(...pts[q]); u.push(uv[q][0] / 16, 1 - uv[q][1] / 16); n.push(...NORMAL[face]); });
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({map: tex('antcolonies:block/spoil')}));
+  m.castShadow = true; m.visible = false; st.scene.add(m);
+  return m;
+})();
+const keyRow = document.getElementById('keys');
+let key = -1;
+DATA.keys.forEach((k, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = ['The shallow bite', 'The deep bite', 'The haul up', 'The flick'][i] || k.name;
+  b.onclick = () => pickKey(i);
+  keyRow.appendChild(b);
+});
+function offKey() {
+  if (key < 0) return;
+  key = -1; spoilN = -1; ball.visible = false;
+  spider.position.set(-0.9, 0, 0.05); spider.rotation.y = Math.PI / 2;
+  keyRow.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+}
+function pickKey(i) {
+  stop();
+  const k = DATA.keys[i];
+  key = i; spoilN = k.spoil;
+  settings.cut = k.cut ? 1 : 0; settings.spider = 1;
+  stage(k.stage); marks();
+  spider.position.set(...k.at); spider.rotation.y = k.yaw;
+  ball.visible = !!k.ball; if (k.ball) ball.position.set(...k.ball);
+  view(k.cam);
+  camRow.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+  keyRow.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i));
+  cap.innerHTML = '';
+  const t = document.createElement('b'); t.textContent = 'Key pose ' + (i + 1) + ' of ' + DATA.keys.length;
+  const d = document.createElement('span'); d.textContent = k.label;
+  cap.append(t, d);
+}
+
 let clock = 0;
-st.onFrame.push(dt => { clock += dt; Viewer.pose(spider, clips.idle, clock % 3); });
+st.onFrame.push(dt => { clock += dt; if (key >= 0) Viewer.pose(spider, clips[DATA.keys[key].name], 0); else Viewer.pose(spider, clips.idle, clock % 3); });
 if ((CAMS[settings.cam] || {}).cut) settings.cut = 1;
 stage(settings.stage | 0); marks(); camera(); st.start();
+if (settings.key !== undefined && +settings.key >= 0) pickKey(+settings.key);
+const given = /[#&]view=([^&]+)/.exec(location.hash);    // a camera given in the link (x,y,z,at x,at y,at z in blocks)
+if (given) {
+  const v = decodeURIComponent(given[1]).split(',').map(Number);
+  if (v.length === 6 && v.every(isFinite)) view({pos: v.slice(0, 3), at: v.slice(3)});
+}
+if (settings.nocut !== undefined) { settings.cut = 0; rebuild(); marks(); }
 window.viewerState = {ready: true};
 }
 </script>

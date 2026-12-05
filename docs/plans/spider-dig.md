@@ -136,6 +136,23 @@ game filmed frozen from three sides and at real speed.
 **References to read first (muted, frame by frame, in the browser pane):** a tarantula digging in a keeper's tank, a
 trapdoor spider rolling and throwing out its ball, a wolf spider carrying a pellet out of its burrow and flicking it.
 
+**Read (2026-12-05, muted, frame by frame in the browser pane):** two keepers' videos of king baboons at their tanks'
+glass. The first ("Pelinobius muticus burrowing", `W8ysCcA0wDA`, handheld through the glass at a tunnel's end) was too
+blurred to read beyond the spider head first at the tunnel's face. The second ("'Queen' Baboon Tarantula Excavating Dirt
+for her Burrow", `wX44N0IqPYc`, 6.5 minutes, a big female at a fresh hole) shows the cycle:
+- **Digging at the mouth, head down, rear up:** for over a minute at a time (205 to 271 s) only its abdomen shows,
+  sticking up out of the hole and rocking as it works, its back legs braced on the rim and the ground outside; the bites
+  themselves are out of sight.
+- **The haul, rear first:** it comes up and out backwards, abdomen first, its back legs feeling for the rim behind it
+  (19 to 21.5 s); out on top its legs I and palps are held up and forward with their tips curled down round the load in
+  front of its jaws (21.5 to 24 s), and it backs off from the hole before it stands.
+- **Back in head first:** it walks round, turns and goes down head first (72 to 78 s).
+- **Not seen:** the bite's detail, and where the load went (out of frame by the glass); no flick in either video. The
+  flick stays the wolf spiders' and trapdoor spiders' (the spoil bullet above). No whole trip was caught uncut, so the
+  trip's time stays my pick (12 to 30 s, sped up for play).
+- **Taken:** the shallow bite is the reference's rear-up pose; the haul is rear first with legs I curled round the ball
+  (the plan already had it rear first); the turn round on top and back in head first match `dig_toss` then `dig_down`.
+
 ## The Minecraft side
 
 - **The dig is the den's** (`animal/SpiderDen`, a mode beside its burrow life): the spider rides the burrow's fixed spots,
@@ -183,6 +200,29 @@ trapdoor spider rolling and throwing out its ball, a wolf spider carrying a pell
    guesses.
 2. **The references and the key poses.** The videos above read frame by frame; key poses of the shallow bite, the deep
    bite, the haul up with the ball and the flick, on one page to the user (the step's only ask).
+   **As built (2026-12-05; waits for the user's OK on the four poses):** the references read (above, "Read"). The key
+   poses are made by `tools/spider_dig_clips.py` on the burrow clips' machinery (`spider_burrow_clips.py`: the leg
+   solver, the palps raised till clear, the parts-in-the-earth check) against the dig's own blocks at each pose's stage
+   (`dug_solid(stage)`, the look page's stages as solid ground, swapped in for the burrow's own `solid()`): a body
+   pitched about its waist and placed by its jaws (resting on the face) or its waist, the pitch and bend nearest my
+   picks that keep it clear, each foot on the nearest hold where its leg is clear and reaches (`find_hold`). The four:
+   - **The shallow bite** (trip 2, the pit 4 px deep): head down 55 degrees, its jaws on the pit's floor, its abdomen up
+     out of the hole (the reference); legs I on the floor beside the jaws, II on the pit's side walls, III on the ground
+     beside the hole, IV on the ground behind; the palps forward along the floor, their tips curled onto it.
+   - **The deep bite** (trip 8, the shaft 12 px deep): head down 80 degrees at the shaft's floor, its belly to the west
+     wall it came down; legs I on the floor, II, III and IV on the side walls one above the other.
+   - **The haul** (trip 8, the shaft through): rear first, 72 degrees, its waist just below the rim and its abdomen out
+     over the west lip; the ball under its jaws in the palps, legs I curled round its sides; II and III on the side
+     walls, IV back on the ground west of the hole.
+   - **The flick** (on the ground, turned to face west): its front raised 20 degrees, the palps thrown up, legs I arched
+     forward over its jaws with their tips on the ball's back, the ball just let go 10 px ahead; 7 balls on the ground,
+     the 8th in the air.
+   `python tools/spider_dig_clips.py check`: all four clear (no part in the earth, every foot within 1 px of its hold,
+   the ball clear), at size 1 only (the sizes 0.75 and 1.1 are step 3's, on the clips). The page: the dig's look page
+   gained a "Key poses" row (each sets its stage, cuts it open where it is underground, places the spider and the held
+   ball, one camera each; a `view=x,y,z,ax,ay,az` link sets any camera, for checking); the held ball is one ball of
+   `spider_spoil` (its clod and lump). **A first flick had legs I straight up like a pole to a ball floating too high
+   (my own check); remade with their tips on the ball's back.**
 3. **The clips (offline).** The staged burrow in the maker, every clip, the checks; the page playing the whole dig at
    speed with the blocks changing at their marks (an artifact). The clip file's size measured.
 4. **The game.** `spider_dig`, `spider_spoil`, the ball held and flung, the dig in `SpiderDen`, the command. Tests

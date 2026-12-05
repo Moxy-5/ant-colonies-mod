@@ -5,7 +5,8 @@ step 1, docs/plans/spider-dig.md; 2026-12-05, the user: "Sounds abd looks perfec
 
 A patch of savanna grass with the burrow at any of its 16 stages: the spot, the 13 trips (the mouth 4, 8, 12 px deep and
 through, the shaft the same, its side opened, the chamber 4, 8, 12 px in and hollowed), the lining and the threads; the
-balls of soil fanned out on 3 blocks 2 out from the hole. Every block is drawn from the very model file the game reads
+balls of soil fanned out on 3 blocks 2 out from the hole. The dig's key poses (step 2, tools/spider_dig_clips.py),
+each held still at its stage with the ball of soil it carries. Every block is drawn from the very model file the game reads
 (tools/spider_burrow_blocks.py writes them: the dig's pits and slot, the balls of soil, the mouth, shaft and silk), turned
 as its block state will turn it, its faces culled as Minecraft culls them, with Minecraft's own grass and earth from the
 game's resources jar. The game's spider, at its size, stands by for scale. Cut it open to see the shaft and chamber.
@@ -47,10 +48,20 @@ def main():
         tex[f"antcolonies:block/{name}"] = _uri((ASSETS / f"textures/block/{name}.png").read_bytes())
     models = {m: json.loads((ASSETS / f"models/block/{m}.json").read_text(encoding="utf-8")) for m in MODELS}
     raw = json.loads((ASSETS / "animations/entity/king_baboon_spider.animation.json").read_text(encoding="utf-8"))
+    import spider_dig_clips as dig
+    keys = dig.page_data()
+    held = sbb.spoil_model(1)["elements"][:2]          # the held ball: one ball's clod and its lump, about its middle
+    cx, cy, cz = sbb.BALL_SLOTS[0][0], 1.05, sbb.BALL_SLOTS[0][1]
+    ball = [{"from": [e["from"][0] - cx, e["from"][1] - cy, e["from"][2] - cz],
+             "to": [e["to"][0] - cx, e["to"][1] - cy, e["to"][2] - cz],
+             "faces": {f: {"uv": v["uv"]} for f, v in e["faces"].items()}} for e in held]
+    clips = {"idle": raw["animations"]["idle"]}
+    clips.update({k["name"]: k.pop("clip") for k in keys})
     data = {
         "tex": tex, "models": models,
         "silkTurn": sbb.SILK_TURN,
-        "spider": {"look": look("king_baboon_spider"), "scale": 0.35, "clips": {"idle": raw["animations"]["idle"]}},
+        "spider": {"look": look("king_baboon_spider"), "scale": 0.35, "clips": clips},
+        "keys": keys, "ball": ball,
     }
     viewer_page.build("spider_dig.template.html", data, ROOT / "references/spider_dig_look.html")
 
