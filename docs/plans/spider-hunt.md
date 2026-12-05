@@ -355,28 +355,31 @@ quality". Neon is out, so Claude makes the rest with Neon's makers (`tools/spide
 (A3.3), the shield bug's duet with `wipe_fangs` and `right_itself` (D), the sun beetle's duet with its `in_fangs` (E).
 The game's part is not written for any of them, nor for Neon's two sets.
 
-**The order (my picks):**
-1. **Neon's warning into the game first.** The two hardest sets are made; seeing them in the real game first (the light
-   in the hole, the box a player hits, turning about the hole, the hiss on its marks) shows what the making misses before
-   ten more clips are made the same way, and it is the user's own ask. `SpiderDen`: from the sit, a walking player (or an
-   animal 0.8 wide or more) within 3 blocks (a crouching player 1.5) brings `mouth_pop`, then `mouth_threat_hold` with the
-   hiss on each rasp mark; it turns 30 degrees at a time to keep facing the threat (the display's hind feet stand outside
-   the opening, so it can face any way: the den keeps a heading in 30-degree steps and turns the clips' place notes by
-   it); the threat past 5 blocks, it turns back to the burrow's own heading and sinks (`mouth_sink` is made only there).
-   Tests (`land`): a walking player gets the display and its hiss, walking round it is followed, walking off it sinks; a
-   crouching player at 2 blocks and an insect do not. Films: frozen from three sides and one at real speed.
-2. **The sit comes alive.** Today the sit faces only the burrow's way (legs I to III on the silk, legs IV gripping the
-   hole's side walls 3 px down). The mouth repeats every quarter turn and mirrors, so a sit made at 0 and 30 degrees
-   (the maker mirrors and the game turns by quarters) covers every heading in 30-degree steps: the fewest turned sits and
-   turns that do it, worked out in the step. Then `mouth_feel` at each. The game: it turns to an insect moving within 3
-   blocks (never a still one) and taps the silk toward it; hungry, an insect on the silk is faced and burst onto
-   (Neon's trio, the nearest of the three) into the catch, carried straight down; the pop from a turned sit.
-3. **The strike and the dive.** Key poses of the lunge and the bolt to the user on one page (the step's only ask).
-   `mouth_lunge` from the sit and from the display (`strike` mark at the fang tips, about tick 4), `mouth_bolt` rear
-   first from both, `mouth_peek` back up. The game as A3.2 to A3.4 (the tap on the silk, a foot on it, hurt below half, a
-   buffalo or hippo beside the hole, woken by day with `shaft_up` at twice its speed). A full test run after this step.
-4. **The shield bug spat out** (part D), made from the cricket's catch. Key poses of the stink jerk to the user.
-5. **The sun beetle caught** (part E). Key poses of its half-open wing cases pinned to the user.
+**The order (the user, 2026-12-04: "lets make all the animations before putting them into the game"):** every clip
+made and checked offline first, shown on "The Spider at Home" page, then all of them into the game in one step. (My first
+order put Neon's warning into the game first, to see what the making misses in the real game; the risk of waiting is
+small, since every burrow clip is checked against the burrow's real blocks offline and the looks faults so far showed on
+the page.)
+1. **The sit's turns and the tap** (`mouth_turn_left`, `_right`, `mouth_feel`). Today the sit faces only the burrow's way
+   (legs I to III on the silk, legs IV gripping the hole's side walls 3 px down). The mouth repeats every quarter turn and
+   mirrors, so sits made at 0, 30 and 60 degrees, turned by quarters, give every heading in 30-degree steps (the same
+   grid as Neon's display turns): the fewest turned sits and turns that do it, worked out in the step, then `mouth_feel`
+   at each.
+2. **The strike and the dive** (`mouth_lunge` from the sit and from the display, its `strike` mark at the fang tips about
+   tick 4; `mouth_bolt` rear first from both; `mouth_peek` back up). Key poses of the lunge and the bolt to the user on
+   one page first (the step's only ask).
+3. **The shield bug spat out** (part D: the duet at its three proportions, `wipe_fangs`, `right_itself`), made from the
+   cricket's catch. Key poses of the stink jerk to the user.
+4. **The sun beetle caught** (part E: the duet, its `in_fangs` and `holds` entry). Key poses of its half-open wing cases
+   pinned to the user.
+5. **All of it into the game at once.** `SpiderDen` plays every burrow clip for its reason: the warning (a walking player,
+   or an animal 0.8 wide or more, within 3 blocks, a crouching player 1.5: `mouth_pop`, `mouth_threat_hold` with the hiss
+   on each rasp mark, turning 30 degrees at a time to keep facing it, the clips' place notes turned by the den's heading;
+   past 5 blocks it sinks); the turns and the tap at an insect moving within 3 blocks (never a still one); hungry, an
+   insect on the silk faced and burst onto (Neon's trio, the nearest) into the catch; the lunge, the bolt and the peek as
+   A3.2 to A3.4 (the tap on the silk, a foot on it, hurt below half, a buffalo or hippo beside the hole, woken by day with
+   `shaft_up` at twice its speed); the shield bug's and sun beetle's hunts with the one-night memory. Tests (`land`) and
+   films, frozen from three sides and at real speed. A full test run.
 6. **The check** (part F), and the steps below trimmed into a hard rule.
 
 **How each clip is made, for its best look** (the animation steps first tried on this spider, with what helped):
