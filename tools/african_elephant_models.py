@@ -49,10 +49,10 @@ TRUNK_LEN     = 1.00   # 7-segment trunk length multiplier
 EAR_SIZE      = 1.00   # Africa-continent ear scale multiplier
 TUSK_SCALE    = 1.00   # ivory tusk arc length & girth multiplier
 BODY_DEPTH    = 1.00   # torso barrel depth / belly drop multiplier
-WORKSHOP_LOOK = "plain"
-VARIANT       = "bull"  # "bull" | "cow" | "calf" | "tusker"
+WORKSHOP_LOOK = "painted"  # "painted" (Stage 3 pixel-art hide) | "plain" (Stage 2 clay)
+VARIANT       = "bull"     # "bull" | "cow" | "calf" | "tusker"
 
-TEXELS = 1.0
+TEXELS = 1.0  # Exact 1:1 Minecraft pixel density (16 texels = 1 block; fits cleanly in 512x512!)
 
 WORKSHOP_SHAPE = [
     ("CROWN_DOME",  "African crown dome",      0.85, 1.20, 0.02),
@@ -913,12 +913,341 @@ def measure_bounds(bones):
     return mn, mx
 
 
-def workshop_look():
-    bones, _ = build_elephant(VARIANT)
+# ---------------------------------------------------------------------------
+# Stage 3 Minecraft-First Wrinkled Savanna Hide Paint Engine (4 Variant Coats!)
+# ---------------------------------------------------------------------------
+def _h3(ix, iy, iz, seed=0):
+    """Deterministic integer hash -> [0.0 .. 1.0]."""
+    n = (ix * 374761393 + iy * 668265263 + iz * 2147483647 + seed * 1597334677) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+
+
+def _vnoise(x, y, z, cell=2.5, seed=0):
+    """Smooth 3D value noise for organic savanna hide mottling without noisy static."""
+    fx, fy, fz = x / cell, y / cell, z / cell
+    ix, iy, iz = math.floor(fx), math.floor(fy), math.floor(fz)
+    ux, uy, uz = fx - ix, fy - iy, fz - iz
+    ux = ux * ux * (3.0 - 2.0 * ux)
+    uy = uy * uy * (3.0 - 2.0 * uy)
+    uz = uz * uz * (3.0 - 2.0 * uz)
+    c000 = _h3(ix,     iy,     iz,     seed)
+    c100 = _h3(ix + 1, iy,     iz,     seed)
+    c010 = _h3(ix,     iy + 1, iz,     seed)
+    c110 = _h3(ix + 1, iy + 1, iz,     seed)
+    c001 = _h3(ix,     iy,     iz + 1, seed)
+    c101 = _h3(ix + 1, iy,     iz + 1, seed)
+    c011 = _h3(ix,     iy + 1, iz + 1, seed)
+    c111 = _h3(ix + 1, iy + 1, iz + 1, seed)
+    x00 = c000 + (c100 - c000) * ux
+    x10 = c010 + (c110 - c010) * ux
+    x01 = c001 + (c101 - c001) * ux
+    x11 = c011 + (c111 - c011) * ux
+    y0 = x00 + (x10 - x00) * uy
+    y1 = x01 + (x11 - x01) * uy
+    return y0 + (y1 - y0) * uz
+
+
+COAT_PALETTES = {
+    # Sampled directly from user's inspiration turnaround sheets: warm dusty savanna umber-taupe!
+    "bull": {
+        "base":      (103,  89,  80),   # classic warm savanna grey-taupe hide
+        "sun":       (132, 114, 102),   # sun-dusted back, crown & brow highlight
+        "shadow":    ( 74,  63,  57),   # deep belly, inner leg & wrinkle shadow
+        "dust":      (124, 103,  89),   # subtle earthy red-ochre savanna dust patches
+        "ear_in":    ( 95,  79,  71),   # softer warm inner ear concavity
+        "ear_vein":  (129, 110,  97),   # pale radiating cartilage/vein ridges
+        "tusk_root": (176, 158, 124),   # warm amber-stained ivory base
+        "tusk_mid":  (228, 217, 194),   # clean warm ivory shaft
+        "tusk_tip":  (245, 240, 226),   # bright worn tip
+        "wrinkle":   1.00,
+        "fuzz":      0.00,
+        "elder":     0.00,
+        "seed":      101,
+    },
+    "cow": {
+        "base":      (108,  93,  83),   # slightly warmer golden-taupe matriarch coat
+        "sun":       (136, 117, 104),
+        "shadow":    ( 78,  66,  59),
+        "dust":      (132, 109,  92),
+        "ear_in":    (102,  84,  75),
+        "ear_vein":  (134, 114, 100),
+        "tusk_root": (182, 165, 134),
+        "tusk_mid":  (232, 222, 200),
+        "tusk_tip":  (247, 242, 230),
+        "wrinkle":   0.86,              # slightly finer/smoother hide creases
+        "fuzz":      0.00,
+        "elder":     0.00,
+        "seed":      207,
+    },
+    "calf": {
+        "base":      ( 99,  87,  80),   # soft velvety slate-taupe calf hide
+        "sun":       (124, 107,  97),
+        "shadow":    ( 72,  62,  57),
+        "dust":      (118,  92,  76),   # subtle warm rust-brown baby down fuzz along crown & spine!
+        "ear_in":    (112,  88,  80),   # subtle warm rosy inner baby ear tint
+        "ear_vein":  (128, 109,  98),
+        "tusk_root": (180, 165, 138),
+        "tusk_mid":  (228, 218, 198),
+        "tusk_tip":  (242, 236, 222),
+        "wrinkle":   0.62,              # softer, plumper baby skin
+        "fuzz":      1.00,
+        "elder":     0.00,
+        "seed":      313,
+    },
+    "tusker": {
+        "base":      ( 96,  85,  79),   # weathered ancient ash-slate hide
+        "sun":       (134, 122, 114),   # silvered/weathered pale crown, brow & spine crest!
+        "shadow":    ( 66,  57,  52),   # deep craggy elder fissures
+        "dust":      (130,  96,  78),   # richer Kenyan red-earth savanna dust patina
+        "ear_in":    ( 92,  77,  71),
+        "ear_vein":  (132, 117, 108),
+        "tusk_root": (158, 138, 102),   # darker aged earthy-ochre basal tusk stain
+        "tusk_mid":  (222, 209, 182),   # rich aged ivory
+        "tusk_tip":  (242, 234, 214),
+        "wrinkle":   1.28,              # bold deep elder hide cracks & folds
+        "fuzz":      0.00,
+        "elder":     1.00,              # pale pink-grey elder depigmentation spots on ear rims & trunk base!
+        "seed":      419,
+    },
+}
+
+
+def make_elephant_painter(variant, meta):
+    """Returns a world-space Minecraft pixel-art painter for the given elephant variant."""
+    pal = COAT_PALETTES[variant]
+    S = VARIANTS[variant]["scale"] * MODEL_SCALE
+    hs = VARIANTS[variant]["head_s"] * S
+    hp = meta["head_pivot"]
+    sh_y = meta["shoulder_y"]
+    bel_y = meta["belly_y"]
+    sd = pal["seed"]
+    wk = pal["wrinkle"]
+
+    def _clamp(col):
+        return (
+            max(0, min(255, int(round(col[0])))),
+            max(0, min(255, int(round(col[1])))),
+            max(0, min(255, int(round(col[2])))),
+            255,
+        )
+
     def painter(c, face, x, y, z):
-        rgb = PLAIN_COLORS.get(c.get("_part", "body_flank"), (116, 107, 98))
-        return (rgb[0], rgb[1], rgb[2], 255)
-    pbones, rows, tw, th = paint_faces(bones, TEXELS, painter)
+        part = c.get("_part", "body_flank")
+        # Scale world coords into normalized bull-px space so noise & wrinkle frequency stays
+        # consistent across Bull, Cow, Calf & Old Tusker!
+        nx, ny, nz = x / max(S, 0.2), y / max(S, 0.2), z / max(S, 0.2)
+        h_frac = max(0.0, min(1.0, ny / 80.0))
+
+        # --- Special non-hide materials (eyes, mouth, tusks, toenails, tail tuft) ---
+        if part == "eye_socket":
+            n = _vnoise(nx, ny, nz, 2.0, sd + 1)
+            return _clamp(shade((46, 38, 34), 0.88 + 0.22 * n))
+        if part == "eye_sclera":
+            return (34, 27, 23, 255)
+        if part == "eye_pupil":
+            # Glossy deep obsidian-espresso eye with subtle rich lower warm iris sheen
+            iy = (y - (hp[1] - 1.6 * hs)) / max(1.25 * hs, 0.2)
+            col = (14, 12, 12) if iy > -0.35 else (34, 24, 18)
+            return _clamp(col)
+        if part == "eye_gleam":
+            return (248, 246, 240, 255)
+        if part == "mouth_dark":
+            return (46, 28, 28, 255)
+        if part == "tongue":
+            n = _vnoise(nx, ny, nz, 1.8, sd + 2)
+            groove = 0.90 if abs(nx) < 0.7 else 1.0
+            return _clamp(shade((166, 94, 94), (0.92 + 0.16 * n) * groove))
+        if part == "nostril_dark":
+            return (28, 23, 21, 255)
+
+        if part in ("tusk_base", "tusk_ivory", "tusk_tip"):
+            # Smooth organic ivory gradient with faint longitudinal growth grain!
+            t_along = max(0.0, min(1.0, ((hp[2] - 14.0 * hs) - z) / max(32.0 * hs * VARIANTS[variant]["tusk_len"], 1.0)))
+            if part == "tusk_base":
+                base = mix(pal["tusk_root"], pal["tusk_mid"], min(1.0, t_along * 2.2))
+            elif part == "tusk_tip":
+                base = mix(pal["tusk_mid"], pal["tusk_tip"], 0.65)
+            else:
+                base = mix(pal["tusk_root"], pal["tusk_mid"], 0.35 + 0.65 * t_along)
+            grain = _vnoise(nx * 2.2, ny * 2.2, nz * 0.45, 1.8, sd + 3)
+            ring = 0.95 + 0.05 * math.sin(t_along * 24.0)
+            return _clamp(shade(base, (0.93 + 0.12 * grain) * ring))
+
+        if part == "toenail":
+            # Pale warm bone/ivory toenails with darker cuticle shadow at upper rim!
+            ny_nail = max(0.0, min(1.0, ny / 2.55))
+            cuticle = 0.76 + 0.24 * min(1.0, (1.0 - ny_nail) * 2.2 + 0.35)
+            n = _vnoise(nx, ny, nz, 1.5, sd + 4)
+            base = mix((186, 174, 152), (218, 208, 186), 1.0 - ny_nail * 0.6)
+            return _clamp(shade(base, cuticle * (0.94 + 0.12 * n)))
+
+        if part == "tail_tuft":
+            # Coarse vertical-streaked umber-charcoal savanna fly-swatter bristles!
+            streak = _vnoise(nx * 2.5, ny * 0.35, nz * 2.5, 1.3, sd + 5)
+            col = mix((34, 29, 26), (66, 56, 48), streak)
+            return _clamp(col)
+
+        # --- Main Weathered Savanna Hide (Coherent 3D Macro Mottling + Anatomical Wrinkles!) ---
+        # Macro patchy savanna hide variation (2-4 px blocky Minecraft texture patches)
+        m_big = _vnoise(nx, ny, nz, 6.5, sd + 10)
+        m_med = _vnoise(nx, ny, nz, 2.8, sd + 11)
+        # Subtle crisp Minecraft pixel-grid step (quantized 1-px micro texture!)
+        m_pix = _h3(int(math.floor(nx)), int(math.floor(ny)), int(math.floor(nz)), sd + 12)
+
+        # Base vertical sun-to-belly tone ramp
+        top_bias = 0.20 if face == "up" else (-0.18 if face == "down" else 0.0)
+        sun_t = max(0.0, min(1.0, (h_frac - 0.35) * 1.45 + top_bias))
+        col = mix(pal["shadow"], pal["base"], min(1.0, h_frac * 1.35 + 0.22))
+        col = mix(col, pal["sun"], sun_t * 0.58)
+
+        # Savanna dust mottling (subtle warm red-ochre dusty patches on back, shoulders & flanks!)
+        dust_mask = max(0.0, (m_big - 0.54) * 2.2) * (0.45 + 0.55 * h_frac)
+        col = mix(col, pal["dust"], min(0.45, dust_mask * 0.55))
+
+        # Baby Calf downy rust-brown fuzz on crown dome, forehead & spine!
+        if pal["fuzz"] > 0.0 and (part in ("head_crown", "back_ridge", "head_forehead", "ear_rim") or face == "up"):
+            if m_pix > 0.62 and h_frac > 0.62:
+                col = mix(col, pal["dust"], 0.42 * pal["fuzz"])
+
+        # --- Part-Specific Anatomical Wrinkles & Shading ---
+        wrinkle_k = 1.0
+
+        if part in ("trunk_main", "trunk_front", "trunk_ring", "trunk_tip_lip", "trunk_bridge"):
+            # Crisp rhythmic HORIZONTAL accordion wrinkle rings down the entire 7-segment trunk!
+            # Phase follows distance down from brow bridge so rings wrap cleanly around every segment!
+            t_dist = math.hypot((hp[1] - y) / max(hs, 0.2), ((hp[2] - 12.0 * hs) - z) / max(hs, 0.2))
+            ring_wave = math.sin(t_dist * 2.35 + m_med * 0.9)
+            if part == "trunk_ring":
+                # Raised collar band catches sunlit highlight on top edge, dark crease underneath
+                wrinkle_k = 1.07 + 0.08 * ring_wave * wk
+            else:
+                # Deep horizontal skin fold crease every ~2.7 px
+                crease = -0.17 * wk if ring_wave < -0.58 else (0.06 * wk if ring_wave > 0.55 else 0.0)
+                wrinkle_k = 1.0 + crease
+            if part == "trunk_tip_lip":
+                col = shade(col, 0.90)
+            # Rare Old Tusker: subtle pale mottled speckle near upper trunk base
+            if pal["elder"] > 0.0 and t_dist < 14.0 and m_med > 0.72:
+                col = mix(col, (162, 142, 134), 0.38)
+
+        elif part in ("ear_root", "ear_mid", "ear_outer", "ear_rim", "ear_vein"):
+            # Thin Africa-shaped ears: warm concave inner shadow, radiating pale veins, weathered rim!
+            if part == "ear_vein":
+                col = mix(col, pal["ear_vein"], 0.62)
+                wrinkle_k = 1.06
+            elif part == "ear_rim":
+                col = mix(col, pal["sun"], 0.26)
+                # Subtle worn edge & Old Tusker authentic pale pink-grey ear-margin freckles!
+                if pal["elder"] > 0.0 and ny < 66.0 and m_med > 0.64:
+                    col = mix(col, (176, 150, 142), 0.48)
+            elif part == "ear_root":
+                col = mix(col, pal["shadow"], 0.25)
+            else:
+                # Radiating subtle vein streaks fanning outward from ear root!
+                dx_e = abs(nx) - 12.0
+                dy_e = ny - (hp[1] / max(S, 0.2) + 5.0)
+                ang = math.atan2(dy_e, max(dx_e, 1.0))
+                rad_v = math.sin(ang * 14.0 + m_med * 1.4)
+                if face == "north":  # front concave face of ear
+                    col = mix(col, pal["ear_in"], 0.42)
+                    if rad_v > 0.68:
+                        col = mix(col, pal["ear_vein"], 0.32)
+                else:  # sunlit back of ear
+                    if rad_v < -0.65:
+                        wrinkle_k = 0.92
+
+        elif part in ("head_crown", "head_forehead", "head_brow", "head_cranium", "head_cheek", "head_temple", "tusk_sheath", "tusk_lip", "jaw", "jaw_lip", "eye_lid"):
+            # Sculpted facial hide: curved brow creases, dusty forehead crown, deep cheek folds!
+            if part in ("head_crown", "head_forehead", "head_brow"):
+                col = mix(col, pal["sun"], 0.28)
+                # Subtle arched brow wrinkle creases
+                brow_w = math.sin((ny - 58.0) * 1.6 + abs(nx) * 0.22 + m_med * 1.2)
+                if brow_w < -0.68:
+                    wrinkle_k = 1.0 - 0.13 * wk
+            elif part in ("head_temple", "jaw", "jaw_lip"):
+                col = mix(col, pal["shadow"], 0.28)
+            elif part == "tusk_lip":
+                col = shade(pal["shadow"], 0.82)
+            elif part == "eye_lid":
+                col = mix(pal["base"], pal["shadow"], 0.30)
+            # Rare Old Tusker: subtle silvered weathered brow & crown patina!
+            if pal["elder"] > 0.0 and part in ("head_crown", "head_brow") and m_big > 0.52:
+                col = mix(col, (148, 138, 130), 0.34)
+
+        elif part in ("leg_upper", "leg_lower", "leg_crease", "foot"):
+            # Natural patchy hide + localized joint wrinkle folds ONLY around knee/wrist & ankle (no uniform zebra rings!)
+            if part == "leg_crease":
+                col = mix(col, pal["shadow"], 0.34)
+                wrinkle_k = 0.91
+            else:
+                # Subtle broken horizontal skin folds localized near knee (~17 px) and ankle (~7 px)
+                near_knee = math.exp(-((ny - 17.5) ** 2) / 14.0)
+                near_ankle = math.exp(-((ny - 7.5) ** 2) / 10.0)
+                fold_zone = max(near_knee, near_ankle)
+                if fold_zone > 0.25:
+                    w_leg = math.sin(ny * 1.9 + m_big * 4.5 + m_med * 2.2)
+                    if w_leg < -0.55:
+                        wrinkle_k = 1.0 - 0.16 * wk * fold_zone
+            # Organic patchy leather grain on legs
+            if m_big > 0.62:
+                col = mix(col, pal["dust"], 0.22)
+            # Earthy lower-foot dust patina near ground
+            if ny < 13.0:
+                foot_t = max(0.0, (13.0 - ny) / 13.0)
+                col = mix(col, shade(pal["shadow"], 0.88), foot_t * 0.40)
+
+        else:
+            # Main torso, shoulders, croup & neck: organic mottled savanna leather patches +
+            # irregular warped hide fissures (domain-warped noise so there is ZERO waffle/plaid grid!)
+            wx = nx + (m_big - 0.5) * 9.0
+            wy = ny + (m_med - 0.5) * 6.5
+            wz = nz + (m_big - 0.5) * 10.0
+            crack = _vnoise(wx * 0.75, wy * 0.55, wz * 1.35, 3.6, sd + 21)
+            patch = _vnoise(nx * 0.65, ny * 0.65, nz * 0.65, 5.2, sd + 22)
+            # Organic darker leather-fold pockets & subtle shoulder/hip drape creases (broken, non-periodic!)
+            if crack < 0.27:
+                wrinkle_k = 1.0 - 0.14 * wk
+            elif crack > 0.76:
+                wrinkle_k = 1.0 + 0.06 * wk
+            # Rich warm/cool mottled hide patches (matches Image 1 & 2's organic pixelated savanna skin!)
+            if patch > 0.58:
+                col = mix(col, pal["sun"], 0.24)
+            elif patch < 0.36:
+                col = mix(col, pal["shadow"], 0.22)
+            if part == "back_ridge":
+                col = mix(col, pal["sun"], 0.28)
+                if pal["elder"] > 0.0 and m_big > 0.45:
+                    col = mix(col, (152, 142, 134), 0.30)
+            elif part in ("belly", "neck_throat"):
+                col = mix(col, pal["shadow"], 0.42)
+            elif part == "tail":
+                col = mix(col, pal["shadow"], 0.20)
+
+        # Apply crisp Minecraft 1-pixel texture contrast + wrinkle depth (keeps every voxel readable!)
+        pix_k = 0.92 + 0.16 * (0.55 * m_med + 0.45 * m_pix)
+        return _clamp(shade(col, pix_k * wrinkle_k))
+
+    return painter
+
+
+def paint_elephant(variant=None, look=None):
+    """Builds and paints the chosen elephant variant, returning (bones, rows, tw, th, meta)."""
+    vname = variant or VARIANT
+    lmode = look or WORKSHOP_LOOK
+    bones, meta = build_elephant(vname)
+    if lmode == "plain":
+        def painter(c, face, x, y, z):
+            rgb = PLAIN_COLORS.get(c.get("_part", "body_flank"), (116, 107, 98))
+            return (rgb[0], rgb[1], rgb[2], 255)
+    else:
+        painter = make_elephant_painter(vname, meta)
+    pbones, rows, tw, th = paint_faces(bones, TEXELS, painter, world_coords=True)
+    return pbones, rows, tw, th, meta
+
+
+def workshop_look():
+    pbones, rows, tw, th, _ = paint_elephant(VARIANT, WORKSHOP_LOOK)
     return pbones, png(rows), tw, th
 
 
