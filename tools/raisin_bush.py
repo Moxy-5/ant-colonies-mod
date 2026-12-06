@@ -1,31 +1,49 @@
-"""The raisin bush (velvet raisin, Grewia flava), made from scratch (docs/plans/raisin-bush.md, step 1; 2026-12-05, the
-user: "lets make some berry bushes for it to feed off of raising bushes ... lets just remake them from scratch").
+"""The raisin bush (velvet raisin, Grewia flava), made from scratch (docs/plans/raisin-bush.md; 2026-12-05, the user:
+"lets just remake them from scratch"; painted 2026-12-06, the user: "thats alot of faces for a berry bush any ideas?",
+then "That sounds perfect build it that way and add the insects to the plan").
 
     python tools/raisin_bush.py            writes references/raisin_bush_look.html (the artifact "The Raisin Bush")
-    python tools/raisin_bush.py counts     prints the size and box count of every bush
+    python tools/raisin_bush.py counts     prints every bush's size, faces, sheet and perches
 
-The bush is grown, not drawn: a few seeded numbers (how many stems, how high they rise, how far they arch out) make a
-fountain of thin stems from one root crown, going up steeply and arching out and over; side twigs along their outer
-half; flat sprays of small leaves in two rows along every twig (grey-green on top, pale underneath, as the real leaf);
-flowers, berries and raisins at the leaf joints.
+The bush is grown, not drawn: a few seeded numbers make a fountain of thin stems from one root crown, going up steeply
+and arching out and over, and flat sprays of small leaves along them. It is drawn as Minecraft draws its plants:
 
-How it fits Minecraft (a block model's rules): every stem and twig is drawn flat in its own upright plane as stepped
-pixel boxes, then the whole plane is turned about the upright axis to its heading. A block model may turn a box about
-one axis by -45, -22.5, 0, 22.5 or 45 degrees, and a box can first be laid along any of the four sides, so headings
-come in 16 steps of 22.5 degrees. Drawn this way an arching stem is about 10 boxes (laid on the grid at its own
-heading it was about 30). Leaves are flat boxes a quarter pixel thick drawn with their top and bottom only.
+- **The stems are straight sticks** a pixel thick, each tilted at one of a block model's own angles (a box may turn
+  about one axis by -45, -22.5, 0, 22.5 or 45 degrees, and may first be laid along any axis, so a stick rises at 0,
+  22.5, 45, 67.5 or 90 degrees, leaning toward one of the four sides). So every stem stands in one of four upright
+  planes; forks go off square to their stem.
+- **The sprays are painted pictures** (cutout: a texel is see-through or not), a cross of two along each twig: one
+  upright (the frond from the side, its droop painted in) and one lying flat (the frond from above, its two rows of
+  leaves; its underside painted the leaf's pale felted underside), both turned about the upright to the spray's own
+  heading (16 headings, 22.5 degrees apart). The upright pictures' two sides differ (more pale leaves on one), so the
+  bush shows two colours as you walk round it, as the real one in a breeze. A texel is a model pixel (16 a block), as
+  every Minecraft texture.
+- **The round is a change of paint:** one shape a bush and a sheet of paintings for each stage (SHEETS: leafy,
+  flowers, green berries, ripe, ripe half eaten, raisins, raisins half eaten). Flowers and fruit are painted at the
+  leaf joints (the flower where its berry will hang); a few berry bunches are small boxes (their colour a cell of the
+  sheet, see-through when the sheet has no fruit there), so the fruit stands out and an insect sits on a real bump;
+  fallen raisins are small boxes on the ground.
+- **Climbing lines and perches** for the insects at the fruit (the plan's step 5): a perch is a point on a twig over a
+  fruit joint (the way an insect there faces, the berry, whether a box is there); its climbing line runs from the
+  ground outside the bush's blocks to a stem's foot, up its sticks and out along the spray's twig.
 
-The whole grown bush is one block's model (the middle block; a model may reach a block past its own on every side and
-a block above), the eight blocks round it kept free for it (planned: invisible blocks that keep routes, grass and
-other blocks out). Units are pixels (16 a block), y up, the root crown at x = z = 0 on the ground; the middle block is
-x, z in [-8, 8], so the model's limit is x, z in [-24, 24] and y up to 32.
+Elements are written as a block model's: from, to, one turn (axis, angle, origin) and faces with their uv in the
+sheet (0 to 16), each face's corners as Minecraft's FaceBakery lays them (CORNERS), so the page draws what the game
+will. Units are pixels, y up, the root crown at x = z = 0 on the ground (the middle block x, z in [-8, 8]); a block
+model's own coordinates are these plus 8 on x and z. A model may reach a block past its own block on every side
+(x, z in [-24, 24]) and y from -16 to 32.
 """
+import base64
+import io
 import json
 import math
 import random
 import sys
 from pathlib import Path
 
+from PIL import Image
+
+import raisin_bush_boxes
 import viewer_page
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,337 +51,666 @@ ASSETS = ROOT / "savanna/src/main/resources/assets/antcolonies"
 OUT = ROOT / "references/raisin_bush_look.html"
 LIMIT = 24.0        # a block model reaches at most a block past its own: 24 px from the middle block's centre
 TOP = 32.0          # and at most 2 blocks up
-GRID = 0.25
-
-# plain colours for the shape stage (the paint comes after the user's OK on the shape)
-COLOURS = {
-    "bark": "#6f6457",        # the old stems: grey-brown
-    "twig": "#958671",        # young twigs: paler, warmer
-    "leaf": "#6f8a57",        # leaf top: grey-green (its underside drawn pale, below)
-    "flower": "#f4c81c",      # yellow star
-    "flower_eye": "#c98a10",
-    "stalk": "#7d8a4c",
-    "berry_green": "#93b04c",
-    "berry_ripe": "#d0661f",
-    "berry_ripe2": "#a7421b",
-    "raisin": "#4b2b1d",
-    "raisin2": "#5e3824",
-}
-UNDER = {"leaf": "#c3c9ad"}   # a leaf's underside: pale, felted
-FLAT = {"flower"}            # drawn with their top and bottom faces only
-ENDLESS = {"leaf"}           # drawn without their two small end faces
 STAGES = ["leafy", "flowers", "green", "ripe", "raisins"]
+SHEETS = ["leafy", "flowers", "green", "ripe", "ripe_half", "raisins", "raisins_half"]
+FRUIT = {"green": "green", "ripe": "ripe", "ripe_half": "ripe", "raisins": "raisin", "raisins_half": "raisin"}
+HALF = {"ripe_half", "raisins_half"}
 
 
-def snap(v):
-    return round(v / GRID) * GRID
+def _hex(h):
+    return (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255)
 
 
-def snap_heading(deg):
-    return (round(deg / 22.5) * 22.5) % 360
+# the paint: each a dark, a middle and a light tone
+PAL = {k: [_hex(c) for c in v] for k, v in {
+    "leaf": ["#546c40", "#6a8452", "#83a067"],      # grey-green, the top of a leaf
+    "pale": ["#a3ad8c", "#bcc3a3", "#d2d7bf"],      # its felted underside
+    "twig": ["#7f705c", "#938470", "#a59783"],
+    "bark": ["#594f44", "#6a5f53", "#7a6f62"],
+    "flower": ["#e0a810", "#f4c81c", "#ffe25c"],
+    "eye": ["#b87908", "#c98a10", "#d99a20"],
+    "stalk": ["#6b7840", "#7d8a4c", "#8f9c5c"],
+    "green": ["#76923a", "#93b04c", "#b4cc6c"],
+    "ripe": ["#a7421b", "#d0661f", "#f09048"],
+    "ripe2": ["#7c2e14", "#a7421b", "#cf6a3a"],
+    "raisin": ["#2e1a12", "#4b2b1d", "#70492f"],
+}.items()}
+
+# FaceBakery's corners of each face as (x, y, z) picks of the box (0: from, 1: to): corner i takes uv
+# (u0, v0), (u0, v1), (u1, v1), (u1, v0) for i = 0 to 3 (BlockFaceUV with no uv turn)
+FACES = ["down", "up", "north", "south", "west", "east"]
+CORNERS = {
+    "down": [(0, 0, 1), (0, 0, 0), (1, 0, 0), (1, 0, 1)],
+    "up": [(0, 1, 0), (0, 1, 1), (1, 1, 1), (1, 1, 0)],
+    "north": [(1, 1, 0), (1, 0, 0), (0, 0, 0), (0, 1, 0)],
+    "south": [(0, 1, 1), (0, 0, 1), (1, 0, 1), (1, 1, 1)],
+    "west": [(0, 1, 0), (0, 0, 0), (0, 0, 1), (0, 1, 1)],
+    "east": [(1, 1, 1), (1, 0, 1), (1, 0, 0), (1, 1, 0)],
+}
+NORMALS = {"down": (0, -1, 0), "up": (0, 1, 0), "north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0),
+           "east": (1, 0, 0)}
+AXES = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
+ANGLES = (-45.0, -22.5, 22.5, 45.0)
+DIRS = [(1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.0, -1.0)]
+SIDES = [(1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (-1.0, 0.0, 0.0), (0.0, 0.0, -1.0)]
+
+
+def add(a, b):
+    return tuple(a[i] + b[i] for i in range(3))
+
+
+def sub(a, b):
+    return tuple(a[i] - b[i] for i in range(3))
+
+
+def mul(a, k):
+    return tuple(v * k for v in a)
+
+
+def dot(a, b):
+    return sum(a[i] * b[i] for i in range(3))
+
+
+def turn(v, axis, deg):
+    """v turned about +axis by deg (right-handed, as FaceBakery turns an element)."""
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    x, y, z = v
+    if axis == "x":
+        return (x, y * c - z * s, y * s + z * c)
+    if axis == "y":
+        return (x * c + z * s, y, -x * s + z * c)
+    return (x * c - y * s, x * s + y * c, z)
+
+
+def turned(p, rot):
+    if not rot:
+        return p
+    axis, deg, o = rot
+    return add(o, turn(sub(p, o), axis, deg))
+
+
+def heading(deg):
+    """A level direction at a compass angle (0: +x, 90: +z)."""
+    a = math.radians(deg)
+    return (math.cos(a), 0.0, math.sin(a))
+
+
+def aim_stick(d):
+    """The axis a box is laid along and the one turn (or none) that point it along d as near as a block model can."""
+    best = None
+    for a in DIRS:
+        for c in [None] + [(ax, ang) for ax in "xyz" for ang in ANGLES if AXES[ax] != tuple(abs(v) for v in a)]:
+            v = a if c is None else turn(a, c[0], c[1])
+            score = dot(v, d)
+            if best is None or score > best[0] + 1e-9:
+                best = (score, a, c)
+    return best[1], best[2]
+
+
+def aim_card(d):
+    """The side a picture is laid along and its turn about the upright that point it along the level direction d."""
+    best = None
+    for a in SIDES:
+        for ang in (0.0,) + ANGLES:
+            score = dot(turn(a, "y", ang), d)
+            if best is None or score > best[0] + 1e-9:
+                best = (score, a, ang)
+    return best[1], best[2]
+
+
+class Sheet:
+    """A bush's paintings laid out on one sheet: regions (x, y, w, h in texels), packed in shelves, a texel of gap
+    round each; its sides a multiple of 16 (so the block atlas keeps its mipmaps)."""
+
+    def __init__(self):
+        self.regions = {}
+        self.w = self.h = 0
+
+    def add(self, key, w, h):
+        self.regions[key] = [0, 0, int(w), int(h)]
+        return key
+
+    def pack(self):
+        items = sorted(self.regions.values(), key=lambda r: (-r[3], -r[2]))
+        area = sum((r[2] + 1) * (r[3] + 1) for r in items)
+        width = 64
+        while width * width < area * 1.4:
+            width += 16
+        x = y = shelf = 0
+        for r in items:
+            if x + r[2] > width:
+                x, y, shelf = 0, y + shelf + 1, 0
+            r[0], r[1] = x, y
+            x += r[2] + 1
+            shelf = max(shelf, r[3])
+        self.w = width
+        self.h = ((y + shelf + 15) // 16) * 16
+
+    def uv(self, key, c0, r0, c1, r1):
+        """A face's uv (0 to 16) from texel corners of a region."""
+        x, y, _, _ = self.regions[key]
+        return [round((x + c0) * 16 / self.w, 5), round((y + r0) * 16 / self.h, 5),
+                round((x + c1) * 16 / self.w, 5), round((y + r1) * 16 / self.h, 5)]
+
+
+def in_part(p, part):
+    """A point of a part (a stem and its sprays) in the bush: the part turned about the upright through the root crown
+    by part degrees (right-handed)."""
+    return turn(p, "y", part) if part else p
+
+
+class Element:
+    """One box or picture of the model: from, to, one turn (axis, angle, origin) or none, in its part's own frame;
+    faces (name -> how its uv is found once the sheet is packed); tag: stick, card, berry, fallen (for counting);
+    part: its part's turn about the upright through the root crown (NeoForge lets each part of a composite model be
+    turned by any angle, its "transform"; so a stem leans any way, not only toward the four sides)."""
+
+    def __init__(self, lo, hi, rot, faces, tag, part=0.0):
+        self.lo, self.hi, self.rot, self.faces, self.tag, self.part = lo, hi, rot, faces, tag, part
+
+    def corner(self, pick):
+        return tuple(self.hi[i] if pick[i] else self.lo[i] for i in range(3))
+
+    def points(self):
+        """Its eight corners, turned, in the bush."""
+        return [in_part(turned(self.corner((i, j, k)), self.rot), self.part) for i in (0, 1) for j in (0, 1) for k in (0, 1)]
+
+
+class Card:
+    """A painted picture: its twig's base o (also its turn's centre), laid along side a, its painting's up u (+y when
+    it stands, a level side when it lies flat), w by h texels with the twig's row r0 at its base; turned about the
+    upright by angle. Texel (col, row) covers along a [col, col + 1] and up u [r0 + 0.5 - row - 1, r0 + 0.5 - row]."""
+
+    def __init__(self, o, a, u, w, h, r0, angle, part):
+        self.o, self.a, self.u, self.w, self.h, self.r0, self.angle, self.part = o, a, u, w, h, r0, angle, part
+
+    def local(self, col, row):
+        """A point of the painting (texel corners: col, row from its top left) in its part, turned."""
+        p = add(self.o, add(mul(self.a, col), mul(self.u, self.r0 + 0.5 - row)))
+        return turned(p, ("y", self.angle, self.o) if self.angle else None)
+
+    def point(self, col, row):
+        """The same in the bush."""
+        return in_part(self.local(col, row), self.part)
+
+    def element(self, front, back):
+        o, a, u = self.o, self.a, self.u
+        t0, t1 = self.r0 + 0.5 - self.h, self.r0 + 0.5
+        pts = [add(o, add(mul(a, s), mul(u, t))) for s in (0, self.w) for t in (t0, t1)]
+        lo = tuple(min(p[i] for p in pts) for i in range(3))
+        hi = tuple(max(p[i] for p in pts) for i in range(3))
+        flat = [i for i in range(3) if abs(hi[i] - lo[i]) < 1e-9][0]
+        names = {0: ("east", "west"), 1: ("up", "down"), 2: ("south", "north")}[flat]
+        el = Element(lo, hi, ("y", self.angle, o) if self.angle else None, {}, "card", self.part)
+
+        def texel(p):
+            q = sub(p, o)
+            return dot(q, a), self.r0 + 0.5 - dot(q, u)
+        for name, key in zip(names, (front, back)):
+            c0, r0 = texel(el.corner(CORNERS[name][0]))
+            c1, r1 = texel(el.corner(CORNERS[name][2]))
+            el.faces[name] = ("region", key, c0, r0, c1, r1)
+        return el
+
+
+class Spray:
+    """A spray: a twig from base along a level heading, length texels long, straight to bend then drooping droop
+    texels to its end; leaves at its joints (every 2 texels, one side then the other); a cross of two pictures, the
+    upright one the whole twig, the flat one its level part."""
+
+    def __init__(self, bush, base, deg, length, droop, rng, climb, depth, part):
+        """base: in its part (deg its heading there, the part's own +x its stem's way)."""
+        self.bush, self.base, self.length, self.droop, self.climb = bush, base, int(length), int(droop), climb
+        self.depth = depth            # inner sprays a little darker (deeper in the bush)
+        self.part = part
+        self.seed = rng.randrange(1 << 30)
+        a, angle = aim_card(heading(deg))
+        self.dir = in_part(turn(a, "y", angle), part)
+        self.at = in_part(base, part)
+        n = self.length
+        self.bend = n if self.droop == 0 else max(2, int(round(n * rng.uniform(0.45, 0.6))))
+        self.rows = []
+        for c in range(n):
+            f = 0.0 if c < self.bend else (c - self.bend + 1) / (n - self.bend)
+            self.rows.append(3 + int(round(self.droop * f ** 1.4)))
+        self.joints = []
+        side = rng.choice((1, -1))
+        for c in range(1, n - 1):
+            self.joints.append({"col": c, "side": side})
+            side = -side
+        up = turn(a, "y", 90.0)      # the flat picture's up: the level side to the twig's left
+        self.upright = Card(base, a, (0.0, 1.0, 0.0), n + 3, 7 + self.droop, 3, angle, part)
+        self.flat = Card(base, a, up, (n + 3) if self.droop == 0 else (self.bend + 4), 7, 3, angle, part)
+
+    def fits(self):
+        for card in (self.upright, self.flat):
+            el = card.element("", "")
+            if any(abs(el.lo[i]) > LIMIT - 0.5 or abs(el.hi[i]) > LIMIT - 0.5 for i in (0, 2)) or el.hi[1] > TOP:
+                return False
+            for col in (0, card.w):
+                for row in (0, card.h):
+                    p = card.point(col, row)
+                    if abs(p[0]) > LIMIT - 0.5 or abs(p[2]) > LIMIT - 0.5 or p[1] > TOP:
+                        return False
+        return True
+
+    def fruit_joints(self):
+        return [j for j in self.joints if j.get("fruit")]
+
+
+class Stem:
+    """A stem: its joints in its part (its own +x its way), the same in the bush, the climbing line up to its foot,
+    its part's turn."""
+
+    def __init__(self, joints, climb, part):
+        self.joints, self.climb, self.part = joints, climb, part
+        self.world = [in_part(j, part) for j in joints]
+
+    def length(self):
+        return sum(math.dist(a, b) for a, b in zip(self.joints, self.joints[1:]))
+
+    def at(self, s):
+        """The point s px along it, and how many of its joints lie before it."""
+        for i, (a, b) in enumerate(zip(self.joints, self.joints[1:])):
+            d = math.dist(a, b)
+            if s <= d or i == len(self.joints) - 2:
+                f = min(1.0, s / d) if d else 0.0
+                return add(a, mul(sub(b, a), f)), i + 1
+            s -= d
 
 
 class Bush:
-    """Boxes in a plane's own frame: forward is +x, up is +y, the plane's left +z; each plane is turned to its heading
-    about the upright through its origin. A box is (lo, hi, material, stage or None, heading, origin)."""
+    def __init__(self, seed):
+        self.rng = random.Random(seed)
+        self.sheet = Sheet()
+        self.sheet.add("bark", 16, 16)
+        self.sheet.add("twig", 16, 16)
+        self.elements = []
+        self.sprays = []
+        self.berries = []        # (centre in its part, size, cell, part)
+        self.fallen = []
+        self.part = 0.0          # the part being built
 
-    def __init__(self):
-        self.boxes = []
+    def stick(self, p, d, length, t, tile, last):
+        """A straight stick from p along d (snapped to a block model's angles), length px, t thick; returns its end."""
+        a, rot = aim_stick(d)
+        i = [k for k in range(3) if a[k]][0]
+        ext = length + t / 2
+        lo, hi = list(p), list(p)
+        for k in range(3):
+            if k == i:
+                lo[k], hi[k] = (p[k], p[k] + ext) if a[k] > 0 else (p[k] - ext, p[k])
+            else:
+                lo[k], hi[k] = p[k] - t / 2, p[k] + t / 2
+        el = Element(tuple(lo), tuple(hi), (rot[0], rot[1], p) if rot else None, {}, "stick", self.part)
+        start = [n for n, v in NORMALS.items() if v == tuple(-x for x in a)][0]
+        end = [n for n, v in NORMALS.items() if v == a][0]
+        for name in FACES:
+            if name == start or (name == end and not last):
+                continue
+            el.faces[name] = ("tile", tile)
+        self.elements.append(el)
+        return turned(add(p, mul(a, length)), el.rot)
 
-    def box(self, lo, hi, mat, plane, stage=None):
-        lo = [snap(v) for v in lo]
-        hi = [snap(v) for v in hi]
-        a = [min(lo[i], hi[i]) for i in range(3)]
-        b = [max(lo[i], hi[i]) for i in range(3)]
-        if any(b[i] - a[i] <= 0 for i in range(3)):
-            return
-        self.boxes.append((a, b, mat, stage, plane[0], plane[1]))
+    def stem(self, foot, deg, segs, thick, climb_from=None):
+        """A stem from foot (in the bush) toward compass heading deg: its own part, turned to deg, the stem along the
+        part's +x (its sticks lean toward +x at a block model's angles)."""
+        self.part = -deg
+        p = in_part(foot, deg)       # the foot in the part's own frame
+        joints = [p]
+        for k, (slope, length) in enumerate(segs):
+            s = math.radians(slope)
+            d = (math.cos(s), math.sin(s), 0.0)
+            p = self.stick(p, d, length, thick[k] if k < len(thick) else 1.0, "bark" if p[1] < 8 else "twig",
+                           k == len(segs) - 1)
+            joints.append(p)
+        if climb_from is None:
+            side = heading(deg)
+            out = 0.0
+            while max(abs(foot[0] + side[0] * out), abs(foot[2] + side[2] * out)) < LIMIT + 1.5:
+                out += 0.5
+            climb = [(foot[0] + side[0] * out, 0.0, foot[2] + side[2] * out)]
+        else:
+            climb = climb_from
+        return Stem(joints, climb, self.part)
 
-    def world(self, box):
-        """The box's eight corners in the bush's own pixels."""
-        lo, hi, _, _, h, o = box
-        c, s = math.cos(math.radians(h)), math.sin(math.radians(h))
-        out = []
-        for x in (lo[0], hi[0]):
-            for y in (lo[1], hi[1]):
-                for z in (lo[2], hi[2]):
-                    out.append((o[0] + x * c - z * s, o[1] + y, o[2] + x * s + z * c))
-        return out
+    def spray(self, base, deg, length, droop, climb, depth=1.0):
+        """A spray, shortened till it fits inside the model; None if it cannot."""
+        while length >= 3:
+            s = Spray(self, base, deg, length, droop, self.rng, climb, depth, self.part)
+            if s.fits():
+                self.sprays.append(s)
+                return s
+            length -= 1
+            droop = max(0, droop - 1)
+        return None
 
+    def dress(self, stem, start, gap, lengths, droops, ends, angles=(45.0, 67.5), depth=1.0):
+        """Side sprays along a stem from start (a share of its length), every gap px, one side then the other, and a
+        spray on its end (lengths, droops: (low, high) for the sides; ends: (length, droop) ranges for its end)."""
+        rng = self.rng
+        self.part = stem.part
+        total = stem.length()
+        s = total * start
+        side = rng.choice((1, -1))
+        while s < total - 1.5:
+            p, k = stem.at(s)
+            f = s / total
+            deg = side * rng.choice(angles if f < 0.8 else angles[:2])
+            self.spray(p, deg, rng.randint(*lengths), int(round(droops[0] + (droops[1] - droops[0]) * f)),
+                       stem.climb + stem.world[:k] + [in_part(p, stem.part)], depth)
+            side = -side
+            s += rng.uniform(*gap)
+        end = stem.joints[-1]
+        self.spray(end, 0.0, rng.randint(*ends[0]), rng.randint(*ends[1]), stem.climb + stem.world, depth)
 
-def at(plane, x, y, z=0.0):
-    """A point of a plane in the bush's own pixels."""
-    h, o = plane
-    c, s = math.cos(math.radians(h)), math.sin(math.radians(h))
-    return (o[0] + x * c - z * s, o[1] + y, o[2] + x * s + z * c)
+    def finish(self, fruiting=True, bumps=8):
+        """Fruit at the joints, the berry boxes at a few of them, the sheet laid out and the pictures made."""
+        rng = self.rng
+        if fruiting:
+            for s in self.sprays:
+                for j in s.joints:
+                    if j["side"] > 0 and j["col"] % 4 in (1, 2) and rng.random() < 0.6:
+                        j["fruit"] = True
+                        j["twin"] = rng.random() < 0.4
+                        j["ripe"] = "ripe" if rng.random() < 0.6 else "ripe2"
+            joints = [(s, j) for s in self.sprays for j in s.fruit_joints()]
+            rng.shuffle(joints)
+            for i, (s, j) in enumerate(joints):
+                j["group"] = "A" if i % 2 == 0 else "B"
+            # the berry boxes: on outer sprays' upright pictures, spread round the bush
+            outer = [(s, j) for s, j in joints if math.hypot(s.at[0], s.at[2]) > 6 and s.at[1] > 6]
+            outer.sort(key=lambda sj: math.atan2(sj[0].at[2], sj[0].at[0]))
+            step = max(1, len(outer) // bumps) if outer else 1
+            for s, j in outer[::step][:bumps]:
+                j["box"] = True
+        for k, s in enumerate(self.sprays):
+            s.key = k
+            self.sheet.add(f"u{k}f", s.upright.w, s.upright.h)
+            self.sheet.add(f"u{k}b", s.upright.w, s.upright.h)
+            self.sheet.add(f"f{k}t", s.flat.w, s.flat.h)
+            self.sheet.add(f"f{k}b", s.flat.w, s.flat.h)
+            self.elements.append(s.upright.element(f"u{k}f", f"u{k}b"))
+            self.elements.append(s.flat.element(f"f{k}t", f"f{k}b"))
+            for j in s.fruit_joints():
+                if not j.get("box"):
+                    continue
+                c, r = j["col"], s.rows[j["col"]]
+                cell = "berry" + j["group"]
+                if j["twin"]:
+                    for dc in (-0.25, 1.25):
+                        self.berries.append((s.upright.local(c + dc, r + 3.0), 1.25, cell, s.part))
+                else:
+                    self.berries.append((s.upright.local(c + 1.0, r + 3.0), 1.5, cell, s.part))
+        if fruiting:
+            for cell in ("berryA", "berryB", "fallen"):
+                self.sheet.add(cell, 2, 2)
+            for centre, size, cell, part in self.berries:
+                h = size / 2
+                el = Element(sub(centre, (h, h, h)), add(centre, (h, h, h)), None,
+                             {n: ("cell", cell) for n in FACES}, "berry", part)
+                self.elements.append(el)
+            for _ in range(rng.randint(5, 8)):
+                a = math.radians(rng.uniform(0, 360))
+                r = rng.uniform(3, 13)
+                x, z = math.cos(a) * r, math.sin(a) * r
+                el = Element((x - 0.625, 0.0, z - 0.625), (x + 0.625, 0.75, z + 0.625), None,
+                             {n: ("cell", "fallen") for n in FACES if n != "down"}, "fallen")
+                self.elements.append(el)
+                self.fallen.append((x, 0.75, z))
+        self.sheet.pack()
 
-
-def path2d(points):
-    """The 1-pixel cells (x, y) a line through the points passes, each touching the last by a side."""
-    cells = []
-    for p in points:
-        c = (math.floor(p[0]), math.floor(p[1]))
-        if cells and c == cells[-1]:
-            continue
-        if cells:
-            last = list(cells[-1])
-            while True:
-                d = (c[0] - last[0], c[1] - last[1])
-                if (abs(d[0]) + abs(d[1])) <= 1:
-                    break
-                i = 0 if abs(d[0]) >= abs(d[1]) else 1
-                last[i] += 1 if d[i] > 0 else -1
-                cells.append(tuple(last))
-        cells.append(c)
-    return cells
-
-
-def runs2d(cells):
-    """Cells in a row along x or up y merged into boxes [(x0, y0, x1, y1)]."""
-    out = []
-    i = 0
-    while i < len(cells):
-        j = i
-        axis = None
-        while j + 1 < len(cells):
-            d = (cells[j + 1][0] - cells[j][0], cells[j + 1][1] - cells[j][1])
-            ax = 0 if d[0] else 1
-            if axis is None:
-                axis = ax
-            if ax != axis:
-                break
-            j += 1
-        seg = cells[i:j + 1]
-        out.append((min(c[0] for c in seg), min(c[1] for c in seg), max(c[0] for c in seg) + 1,
-                    max(c[1] for c in seg) + 1))
-        i = j + 1
-    return out
-
-
-def bezier(p, t):
-    u = 1 - t
-    return [u * u * u * p[0][i] + 3 * u * u * t * p[1][i] + 3 * u * t * t * p[2][i] + t * t * t * p[3][i]
-            for i in range(len(p[0]))]
-
-
-def leaf_at(bush, plane, x, y, side, size=1.0):
-    """One small leaf beside a twig at x (its own plane's forward), on the side given: about 3.25 px long, 1.5 wide and
-    three quarters of a pixel thick (so a spray reads as green from the side too), grey-green on top, pale under."""
-    reach = 3.25 * size
-    w = 1.5 if size > 0.8 else 1.0
-    z0, z1 = (0.25, 0.25 + reach) if side > 0 else (-0.25 - reach, -0.25)
-    bush.box((x - w / 2, y + 0.5, z0), (x + w / 2, y + 1.25, z1), "leaf", plane)
-
-
-def spray(bush, plane, length, droop, rng, leaf_size=1.0, fruit=None):
-    """A twig in its plane from the origin forward (+x): straight, then a step down at its outer part if it droops,
-    with leaves in two rows (alternate sides, every 1.5 to 1.9 px) and a leaf on its tip. fruit(plane, x, y, side) is
-    called at each joint."""
-    bend = length * rng.uniform(0.5, 0.65)
-    drop = 1.0 if droop >= 0.8 else 0.0
-    bush.box((0, 0, -0.5), (bend, 1, 0.5), "twig", plane)
-    bush.box((bend, -drop, -0.5), (length, 1 - drop, 0.5), "twig", plane)
-    side = 1 if rng.random() < 0.5 else -1
-    d = rng.uniform(0.7, 1.4)
-    while d <= length - 0.5:
-        y = 0.0 if d < bend else -drop
-        leaf_at(bush, plane, d, y, side, leaf_size * (0.85 if d > length * 0.8 else 1.0))
+    # ---- the paint ----
+    def paint(self, name):
+        img = Image.new("RGBA", (self.sheet.w, self.sheet.h), (0, 0, 0, 0))
+        px = img.load()
+        for tile in ("bark", "twig"):
+            x0, y0, w, h = self.sheet.regions[tile]
+            rng = random.Random(hash(tile) & 0xffff)
+            for y in range(h):
+                for x in range(w):
+                    k = rng.random()
+                    px[x0 + x, y0 + y] = PAL[tile][0 if k < 0.22 else 2 if k > 0.84 else 1]
+        fruit = FRUIT.get(name)
         if fruit:
-            fruit(plane, d, y, side)
-        side = -side
-        d += rng.uniform(1.5, 1.9)
-    bush.box((length, 0.25 - drop, -0.75), (length + 3.0 * leaf_size, 1.0 - drop, 0.75), "leaf", plane)
+            for cell in ("berryA", "berryB"):
+                if cell == "berryB" and name in HALF:
+                    continue
+                pal = PAL[fruit]
+                x0, y0, _, _ = self.sheet.regions[cell]
+                for (dx, dy), k in zip(((0, 0), (1, 0), (0, 1), (1, 1)), (2, 1, 1, 0)):
+                    px[x0 + dx, y0 + dy] = pal[k]
+            if fruit == "raisin":
+                x0, y0, _, _ = self.sheet.regions["fallen"]
+                for (dx, dy), k in zip(((0, 0), (1, 0), (0, 1), (1, 1)), (2, 1, 1, 0)):
+                    px[x0 + dx, y0 + dy] = PAL["raisin"][k]
+        for s in self.sprays:
+            for key, card, look in ((f"u{s.key}f", s.upright, "front"), (f"u{s.key}b", s.upright, "back"),
+                                    (f"f{s.key}t", s.flat, "top"), (f"f{s.key}b", s.flat, "under")):
+                x0, y0, w, h = self.sheet.regions[key]
+                paint_card(px, x0, y0, w, h, s, card is s.upright, look, name)
+        return img
+
+    def data_url(self, name):
+        buf = io.BytesIO()
+        self.paint(name).save(buf, "PNG", optimize=True)
+        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+    # ---- the insects' perches and climbing lines ----
+    def perches(self):
+        climbs, out = [], []
+        for s in self.sprays:
+            js = s.fruit_joints()
+            if not js:
+                continue
+            climbs.append([[round(v, 3) for v in p] for p in s.climb])
+            ci = len(climbs) - 1
+            for j in js:
+                c = j["col"]
+                twig = [s.upright.point(k + 0.5, s.rows[k] + 0.5) for k in range(0, c + 1)]
+                at = s.upright.point(c + 0.5, s.rows[c])
+                berry = s.upright.point(c + (0.5 if j["twin"] else 1.0), s.rows[c] + 3.0)
+                out.append({"at": [round(v, 3) for v in at], "face": [round(v, 3) for v in s.dir],
+                            "berry": [round(v, 3) for v in berry], "group": j["group"], "box": bool(j.get("box")),
+                            "climb": ci, "twig": [[round(v, 3) for v in p] for p in twig]})
+        return climbs, out
+
+    def stats(self):
+        pts = [p for e in self.elements if e.tag != "fallen" for p in e.points()]
+        lo = [min(p[i] for p in pts) for i in range(3)]
+        hi = [max(p[i] for p in pts) for i in range(3)]
+        by = {}
+        for e in self.elements:
+            by[e.tag] = by.get(e.tag, 0) + len(e.faces)
+        fits = all(-LIMIT - 0.01 <= e.lo[i] and e.hi[i] <= LIMIT + 0.01 for e in self.elements for i in (0, 2)) \
+            and all(-16 <= e.lo[1] and e.hi[1] <= TOP for e in self.elements) \
+            and all(abs(p[0]) <= LIMIT + 0.01 and abs(p[2]) <= LIMIT + 0.01 and p[1] <= TOP + 0.01
+                    for e in self.elements for p in e.points())
+        return {"tall": round(hi[1] / 16, 2), "wide": round((hi[0] - lo[0]) / 16, 2),
+                "deep": round((hi[2] - lo[2]) / 16, 2), "faces": sum(by.values()), "by": by,
+                "elements": len(self.elements), "sprays": len(self.sprays), "sheet": [self.sheet.w, self.sheet.h],
+                "perches": len(self.perches()[1]), "fits": fits}
+
+    def pack(self, sheets=SHEETS):
+        els = []
+        for e in self.elements:
+            rot = [-1, 0, 0, 0, 0] if not e.rot else ["xyz".index(e.rot[0]), e.rot[1], *e.rot[2]]
+            rot.append(round(e.part, 4))
+            faces = []
+            for name, how in e.faces.items():
+                if how[0] == "region":
+                    uv = self.sheet.uv(how[1], *how[2:])
+                elif how[0] == "tile":
+                    w = abs(dot(sub(e.hi, e.lo), (1, 0, 0) if name in ("down", "up", "north", "south") else (0, 0, 1)))
+                    h = abs(dot(sub(e.hi, e.lo), (0, 0, 1) if name in ("down", "up") else (0, 1, 0)))
+                    rng = random.Random(len(els) * 7 + FACES.index(name))
+                    ou, ov = rng.uniform(0, 16 - w), rng.uniform(0, 16 - h)
+                    ou, ov = math.floor(ou * 4) / 4, math.floor(ov * 4) / 4
+                    uv = self.sheet.uv(how[1], ou, ov, ou + w, ov + h)
+                else:
+                    uv = self.sheet.uv(how[1], 0, 0, 2, 2)
+                faces.append([FACES.index(name), *uv])
+            els.append([*[round(v, 4) for v in e.lo], *[round(v, 4) for v in e.hi],
+                        *[round(v, 4) if isinstance(v, float) else v for v in rot], faces])
+        climbs, perches = self.perches()
+        made = {}
+        sheet_urls = {}
+        for name in sheets:
+            sheet_urls[name] = made.setdefault(name, self.data_url(name))
+        return {"els": els, "sheet": [self.sheet.w, self.sheet.h], "sheets": sheet_urls, "climbs": climbs,
+                "perches": perches, "fallen": [[round(v, 3) for v in p] for p in self.fallen], "stats": self.stats()}
 
 
-def curve(base, reach, rise, tip, lean):
-    """A stem's line in its own plane, (forward, up, share of its length) every quarter pixel or so: from its foot
-    (base px out from the root crown) already leaning out (lean: how far its first stretch leans, a share of its
-    reach), up to its peak (about 0.85 of rise, a little past half its reach) and bending over and down to its tip,
-    reach px out and tip px up."""
-    p = [(base, 0.0), (base + lean * reach, 0.72 * rise), (0.72 * reach, 1.16 * rise), (reach, tip)]
-    n = int((reach + rise + abs(rise - tip)) * 3)
-    return [tuple(bezier(p, k / n)) + (k / n,) for k in range(n + 1)]
+def paint_card(px, x0, y0, w, h, s, upright, look, name):
+    """One side of one of a spray's pictures, for one sheet (look: front or back of the upright, top or under of the
+    flat one)."""
+    rng = random.Random(s.seed * 4 + ("front", "back", "top", "under").index(look))
+    pale_share = {"front": 0.04, "back": 0.18, "top": 0.0, "under": 1.0}[look]
+    dim = s.depth
 
+    def put(c, r, colour):
+        if 0 <= c < w and 0 <= r < h:
+            px[x0 + c, y0 + r] = tuple(int(v * dim) for v in colour[:3]) + (255,)
 
-def stem(bush, rng, heading, shape, fruit, start=(0.0, 0.0, 0.0), thick=0.12, twigs=(3, 4), leaf_size=1.0,
-         twig_len=(3.5, 6.0), fork=True, leaf_from=0.3):
-    """One stem in its own upright plane (shape: base, reach, rise, tip, lean, as curve() takes them), leaning out from
-    the ground and bending over at its tip; a pixel and a half thick near the ground, one above; leaves along it from
-    leaf_from of its length, side twigs (each in its own plane) along its outer part, a spray on its end, and maybe a
-    fork into a second, shorter stem turned 22.5 degrees off it."""
-    plane = (snap_heading(heading), start)
-    h = plane[0]
-    pts = curve(*shape)
-    foot = path2d([q[:2] for q in pts if q[2] <= thick])
-    for x0, y0, x1, y1 in runs2d(foot):
-        bush.box((x0 - 0.25, y0, -0.625), (x1 + 0.25, y1, 0.625), "bark", plane)
-    for x0, y0, x1, y1 in runs2d(path2d([q[:2] for q in pts if q[2] >= thick - 0.01])):
-        bush.box((x0, y0, -0.5), (x1, y1, 0.5), "bark" if y0 + start[1] < 5 else "twig", plane)
-    if not twigs:
-        return
-    # leaves straight on the stem, two rows, about every 1.8 px along it
-    side = 1 if rng.random() < 0.5 else -1
-    gone = 0.0
-    want = rng.uniform(1.6, 2.1)
-    for a, b in zip(pts, pts[1:]):
-        gone += math.hypot(b[0] - a[0], b[1] - a[1])
-        if b[2] < leaf_from or gone < want:
+    n = s.length if upright else min(s.length, w - 3)
+    rows = s.rows if upright else [3] * n
+    fruit = FRUIT.get(name)
+    # the leaves (a slanted oval forward of each joint), then the twig over them
+    for j in s.joints:
+        c = j["col"]
+        if c >= n:
             continue
-        leaf_at(bush, plane, b[0], math.floor(b[1]), side, leaf_size)
-        side = -side
-        gone = 0.0
-        want = rng.uniform(1.6, 2.1)
-    # side twigs along its outer part, alternate sides, each turned 45 or 67.5 degrees off the stem
-    n = rng.randint(*twigs)
-    side = 1 if rng.random() < 0.5 else -1
-    for k in range(n):
-        f = 0.38 + 0.55 * (k + rng.uniform(0.25, 0.75)) / n
-        r, y, _ = pts[int(f * (len(pts) - 1))]
-        o = at(plane, r, y)
-        th = snap_heading(h + side * rng.choice((45.0, 67.5)))
-        spray(bush, (th, o), rng.uniform(*twig_len) * (1.15 - 0.4 * f), 0.4 + 1.2 * f, rng, leaf_size, fruit(th, o))
-        side = -side
-    # the stem's own end carries a spray straight on
-    r, y, _ = pts[-1]
-    spray(bush, (h, at(plane, r, y)), rng.uniform(3.0, 4.5), 1.0, rng, leaf_size, fruit(h, at(plane, r, y)))
-    if fork:
-        f = rng.uniform(0.35, 0.5)
-        r, y, _ = pts[int(f * (len(pts) - 1))]
-        base, reach, rise, tip, lean = shape
-        peak = max(q[1] for q in pts)
-        sub = (0.0, max(4.0, (reach - r) * 0.85), max(3.0, (peak - y) * 1.0), tip - y + rng.uniform(-2, 2), 0.3)
-        stem(bush, rng, h + rng.choice((-22.5, 22.5)), sub, fruit, start=at(plane, r, y), thick=0.0, twigs=(2, 3),
-             leaf_size=leaf_size, twig_len=twig_len, fork=False, leaf_from=0.15)
+        r = rows[c]
+        big = rng.random() < 0.45
+        pal = PAL["pale" if rng.random() < pale_share else "leaf"]
+        sgn = -1 if j["side"] > 0 else 1
+        stamp = [(0, 1, 0), (1, 1, 1), (0, 2, 1), (1, 2, 1), (2, 2, 2)] + ([(1, 3, 1), (2, 3, 2)] if big else [])
+        for dc, dr, k in stamp:
+            put(c + dc, r + sgn * dr, pal[k])
+    if upright:
+        r = rows[n - 1]
+        tip = PAL["pale" if rng.random() < pale_share else "leaf"]
+        put(n, r, tip[1])
+        put(n + 1, r + (1 if s.droop else 0), tip[2])
+        if s.droop == 0:
+            put(n + 1, r - 1, tip[2])
+    else:
+        if s.droop == 0:
+            put(n, 3, PAL["leaf" if look == "top" else "pale"][1])
+            put(n + 1, 3, PAL["leaf" if look == "top" else "pale"][2])
+    last = None
+    for c in range(n):
+        r = rows[c]
+        tone = PAL["twig"][rng.choice((0, 1, 1, 2))]
+        if last is not None and r - last > 1:
+            for rr in range(last + 1, r):
+                put(c, rr, tone)
+        put(c, r, tone)
+        last = r
+    # the flowers and the fruit at the fruiting joints, hanging under the twig
+    for j in s.fruit_joints():
+        c = j["col"]
+        if c >= n:
+            continue
+        r = rows[c]
+        if name == "flowers":
+            for dc, dr in ((0, 1), (-1, 2), (1, 2), (0, 3)):
+                put(c + dc, r + dr, PAL["flower"][rng.choice((1, 1, 2))])
+            put(c, r + 2, PAL["eye"][1])
+            continue
+        if not fruit or (name in HALF and j["group"] == "B"):
+            continue
+        if look == "top":
+            # from above only a berry's top beside the twig
+            if not j.get("box"):
+                pal = PAL[j["ripe"] if fruit == "ripe" else fruit]
+                put(c, r + 2, pal[2])
+                put(c + 1, r + 2, pal[1])
+            continue
+        put(c, r + 1, PAL["stalk"][1])
+        if j.get("box"):
+            continue
+        pal = PAL[j["ripe"] if fruit == "ripe" else fruit]
+        if fruit == "raisin":
+            cells = ([(-1, 2, 1), (1, 2, 1), (-1, 3, 0), (0, 3, 1), (1, 3, 0)] if j["twin"]
+                     else [(0, 2, 2), (0, 3, 1), (1, 3, 0)])
+        else:
+            cells = ([(-1, 2, 2), (0, 2, 0), (1, 2, 2), (-1, 3, 1), (0, 3, 1), (1, 3, 0)] if j["twin"]
+                     else [(0, 2, 2), (1, 2, 1), (0, 3, 1), (1, 3, 0)])
+        for dc, dr, k in cells:
+            put(c + dc, r + dr, pal[k])
 
 
-def fruiting(bush, rng, share_flower=0.4, share_fruit=0.42):
-    """Returns fruit(heading, origin): the joints' flowers (a yellow star over the joint) and berries (hanging under
-    it on a short stalk, sometimes twin-lobed as the real fruit; the same berry green, ripe and dried)."""
-    def make(h, o):
-        plane = (h, o)
-
-        def at_joint(_, d, y, side):
-            if rng.random() < share_flower:
-                fz = side * 1.75
-                cy = y + 1.25
-                bush.box((d - 1.0, cy, fz - 0.25), (d + 1.0, cy + 0.25, fz + 0.25), "flower", plane, "flowers")
-                bush.box((d - 0.25, cy, fz - 1.0), (d + 0.25, cy + 0.25, fz + 1.0), "flower", plane, "flowers")
-                bush.box((d - 0.25, cy + 0.25, fz - 0.25), (d + 0.25, cy + 0.5, fz + 0.25), "flower_eye", plane,
-                         "flowers")
-            if rng.random() < share_fruit:
-                bz = side * 1.0
-                twin = rng.random() < 0.4
-                ripe = "berry_ripe" if rng.random() < 0.55 else "berry_ripe2"
-                dried = "raisin" if rng.random() < 0.6 else "raisin2"
-                for stage, mat, s in (("green", "berry_green", 1.5), ("ripe", ripe, 1.5), ("raisins", dried, 1.25)):
-                    top = y + 0.25
-                    bush.box((d - 0.25, top - 0.5, bz - 0.25), (d + 0.25, top + 0.5, bz + 0.25), "stalk", plane, stage)
-                    if twin:
-                        w = s * 0.75
-                        bush.box((d - w, top - 0.5 - w, bz - w / 2), (d, top - 0.5, bz + w / 2), mat, plane, stage)
-                        bush.box((d, top - 0.5 - w + (0.25 if stage == "raisins" else 0), bz - w / 2),
-                                 (d + w, top - 0.5, bz + w / 2), mat, plane, stage)
-                    else:
-                        bush.box((d - s / 2, top - 0.5 - s, bz - s / 2), (d + s / 2, top - 0.5, bz + s / 2), mat,
-                                 plane, stage)
-        return at_joint
-    return make
-
-
-def dropped(bush, rng, n, spread):
-    """Raisins fallen on the ground under the bush."""
-    for _ in range(n):
-        a = math.radians(rng.uniform(0, 360))
-        r = rng.uniform(3, spread)
-        x, z = math.cos(a) * r, math.sin(a) * r
-        mat = "raisin" if rng.random() < 0.6 else "raisin2"
-        bush.box((x - 0.5, 0, z - 0.5), (x + 0.75, 0.75, z + 0.75), mat, (0.0, (0.0, 0.0, 0.0)), "raisins")
+# ---- the bushes ----
+def foot(rng, deg, spread=1.0):
+    """Where a stem heading deg leaves the root crown: a little out from the middle its way."""
+    out, across = heading(deg), heading(deg + 90)
+    r, off = rng.uniform(0.6, 2.2) * spread, rng.uniform(-0.8, 0.8) * spread
+    return (out[0] * r + across[0] * off, 0.0, out[2] * r + across[2] * off)
 
 
 def grown(seed):
-    """A grown bush, vase-shaped: 2 or 3 upright stems making its top, 5 or 6 leaning stems arching down round its
-    sides, all from a root crown a few pixels across, most forking once."""
-    rng = random.Random(seed)
-    bush = Bush()
-    fr = fruiting(bush, rng)
-    n = 5
-    start = rng.uniform(0, 360)
-    for i in range(n):
-        h = start + i * 360 / n + rng.uniform(-14, 14)
-        shape = (rng.uniform(1.5, 4.0), rng.uniform(15, 17), rng.uniform(21, 26), rng.uniform(3, 7),
-                 rng.uniform(0.42, 0.55))
-        stem(bush, rng, h, shape, fr, twigs=(3, 4), fork=rng.random() < 0.7, leaf_from=0.3)
-    for i in range(2):
-        h = start + 36 + i * 180 + rng.uniform(-20, 20)
-        shape = (rng.uniform(1.0, 2.5), rng.uniform(9, 12), rng.uniform(29, 32), rng.uniform(19, 24), 0.18)
-        stem(bush, rng, h, shape, fr, twigs=(2, 3), fork=rng.random() < 0.5, leaf_from=0.4)
-    dropped(bush, rng, rng.randint(4, 7), 13)
-    trim(bush)
+    """A grown bush: 5 stems arching out and over all round its sides (most forking once, 30 to 45 degrees off) and 2
+    upright ones making its top, all from a root crown a few pixels across."""
+    bush = Bush(seed)
+    rng = bush.rng
+    u = rng.uniform
+    start = u(0, 360)
+    for i in range(5):
+        deg = start + i * 72 + u(-12, 12)
+        segs = [(rng.choice((90.0, 67.5)), u(4.5, 6.0)), (67.5, u(4.0, 5.5)), (45.0, u(4.0, 5.0)), (22.5, u(3.0, 4.0)),
+                (0.0, u(2.0, 3.0)), (-45.0, u(1.5, 2.5))]
+        stem = bush.stem(foot(rng, deg), deg, segs, (1.5, 1.25, 1.25))
+        bush.dress(stem, 0.32, (2.8, 3.6), (6, 9), (1, 3), ((7, 9), (3, 5)))
+        if rng.random() < 0.75:
+            k = rng.choice((1, 2))
+            fdeg = deg + rng.choice((1, -1)) * u(30, 45)
+            fsegs = [(67.5, u(3.5, 4.5)), (45.0, u(3.5, 4.5)), (22.5, u(3.0, 4.0)), (0.0, u(2.0, 3.0)),
+                     (-45.0, u(1.5, 2.0))]
+            fork = bush.stem(stem.world[k], fdeg, fsegs, (1.0,), climb_from=stem.climb + stem.world[:k + 1])
+            bush.dress(fork, 0.3, (2.8, 3.6), (5, 8), (1, 3), ((6, 8), (3, 5)))
+    # the top: two upright stems bending only a little out at their tops, their sprays going off sideways and back
+    # over the middle so the crown is round, not two lobes
+    for deg in (start + 36 + u(-20, 20), start + 216 + u(-20, 20)):
+        segs = [(90.0, u(14.5, 16.5)), (67.5, u(3.5, 4.5)), (45.0, u(2.5, 3.5)), (22.5, u(1.5, 2.5))]
+        stem = bush.stem(foot(rng, deg), deg, segs, (1.25,))
+        bush.dress(stem, 0.34, (2.0, 2.6), (5, 7), (1, 3), ((5, 7), (2, 4)), angles=(45.0, 90.0, 112.5), depth=0.9)
+    bush.finish()
     return bush
 
 
-def trim(bush):
-    """Leaves out any box reaching past what one block's model may draw (a leaf at a stem's very tip, now and then)."""
-    bush.boxes = [b for b in bush.boxes
-                  if all(abs(p[0]) <= LIMIT and abs(p[2]) <= LIMIT and p[1] <= TOP for p in bush.world(b))]
-
-
 def young(seed):
-    """A young bush, one block, knee high: 4 or 5 short stems."""
-    rng = random.Random(seed + 100)
-    bush = Bush()
-    fr = lambda h, o: None
+    """A young bush, one block, knee high: 4 or 5 short stems all round, no fruit yet."""
+    bush = Bush(seed + 100)
+    rng = bush.rng
+    u = rng.uniform
     n = rng.randint(4, 5)
-    start = rng.uniform(0, 360)
+    start = u(0, 360)
     for i in range(n):
-        h = start + i * 360 / n + rng.uniform(-15, 15)
-        shape = (0.5, rng.uniform(4.5, 6.5), rng.uniform(11, 14), rng.uniform(5, 8), 0.2)
-        stem(bush, rng, h, shape, fr, thick=0.0, twigs=(1, 2), leaf_size=0.85, twig_len=(2.5, 3.5), fork=False,
-             leaf_from=0.25)
+        deg = start + i * 360 / n + u(-15, 15)
+        segs = [(67.5, u(3.0, 4.0)), (45.0, u(2.5, 3.5)), (22.5, u(2.0, 3.0))]
+        stem = bush.stem(foot(rng, deg, 0.4), deg, [(s, l * 0.85) for s, l in segs], (1.0,))
+        bush.dress(stem, 0.4, (2.2, 3.0), (3, 4), (1, 2), ((4, 5), (2, 3)))
+    bush.finish(fruiting=False)
     return bush
 
 
 def sprout(seed):
-    """A sprout: two shoots, each with a few leaves."""
-    rng = random.Random(seed + 200)
-    bush = Bush()
-    fr = lambda h, o: None
-    start = rng.uniform(0, 360)
-    for i in range(2):
-        h = start + i * 180 + rng.uniform(-30, 30)
-        shape = (0.0, rng.uniform(1.5, 2.5), rng.uniform(5.0, 6.0), rng.uniform(4.0, 5.0), 0.1)
-        stem(bush, rng, h, shape, fr, thick=0.0, twigs=(1, 1), leaf_size=0.75, twig_len=(2.0, 2.5), fork=False,
-             leaf_from=0.3)
+    """A sprout: two shoots, a spray each."""
+    bush = Bush(seed + 200)
+    rng = bush.rng
+    deg = rng.uniform(0, 360)
+    for d in (deg, deg + 180 + rng.uniform(-30, 30)):
+        stem = bush.stem((0.0, 0.0, 0.0), d, [(90.0, rng.uniform(2.0, 3.0)), (67.5, rng.uniform(1.5, 2.5))], (1.0,))
+        bush.part = stem.part
+        bush.spray(stem.joints[-1], rng.choice((-22.5, 22.5)), rng.randint(4, 5), 1, stem.climb + stem.world)
+    bush.finish(fruiting=False)
     return bush
 
 
-def stats(bush):
-    """Size in blocks, boxes and faces (each stage's extra at its most), and whether it keeps to the model's limits."""
-    base = [b for b in bush.boxes if b[3] is None]
-    pts = [p for b in base for p in bush.world(b)]
-    lo = [min(p[i] for p in pts) for i in range(3)]
-    hi = [max(p[i] for p in pts) for i in range(3)]
-    faces = lambda bs: sum(2 if b[2] in FLAT else 4 if b[2] in ENDLESS else 6 for b in bs)
-    extra = {s: [b for b in bush.boxes if b[3] == s] for s in STAGES[1:]}
-    most = max(extra.values(), key=len)
-    allp = [p for b in bush.boxes for p in bush.world(b)]
-    fits = all(abs(p[0]) <= LIMIT + 0.01 and abs(p[2]) <= LIMIT + 0.01 and p[1] <= TOP + 0.01 for p in allp)
-    return {"tall": round(hi[1] / 16, 2), "wide": round((hi[0] - lo[0]) / 16, 2), "deep": round((hi[2] - lo[2]) / 16, 2),
-            "boxes": len(base), "faces": faces(base), "stage_boxes": len(most), "stage_faces": faces(most),
-            "fits": fits}
-
-
-def pack(bush):
-    """The page's form: [x0, y0, z0, x1, y1, z1, material, stage (-1: always), heading, ox, oy, oz]."""
-    mats = list(COLOURS)
-    out = []
-    for lo, hi, mat, stage, h, o in bush.boxes:
-        out.append([*lo, *hi, mats.index(mat), STAGES.index(stage) if stage else -1, h, *[round(v, 3) for v in o]])
-    return {"boxes": out, "stats": stats(bush)}
-
-
+# ---- the page ----
 def look(name):
-    import base64
     geo = json.loads((ASSETS / f"geo/entity/{name}.geo.json").read_text(encoding="utf-8"))["minecraft:geometry"][0]
     d = geo["description"]
     keep = ("name", "parent", "pivot", "rotation", "cubes")
@@ -398,13 +745,17 @@ KINDS = (("grown", grown), ("young", young), ("sprout", sprout))
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "counts":
-        for s in SEEDS:
-            for kind, make in KINDS:
-                print(kind, s, stats(make(s)))
+        for kind, make in KINDS:
+            for s in SEEDS:
+                st = make(s).stats()
+                print(kind, s, st)
         return
+    first = raisin_bush_boxes
     data = {
-        "colours": COLOURS, "under": UNDER, "flat": sorted(FLAT), "endless": sorted(ENDLESS), "stages": STAGES,
-        "bushes": {kind: [pack(make(s)) for s in SEEDS] for kind, make in KINDS},
+        "stages": STAGES, "sheets": SHEETS,
+        "bushes": {kind: [make(s).pack(SHEETS if kind == "grown" else ["leafy"]) for s in SEEDS] for kind, make in KINDS},
+        "first": {"colours": first.COLOURS, "under": first.UNDER, "flat": sorted(first.FLAT),
+                  "endless": sorted(first.ENDLESS), "stages": first.STAGES, "bushes": first.packs()},
         "impala": [
             {"key": "ewe", "label": "Impala ewe", "look": look("impala_female"), "clips": pose("idle")},
             {"key": "ram", "label": "Impala ram", "look": look("impala"), "clips": pose("idle")},

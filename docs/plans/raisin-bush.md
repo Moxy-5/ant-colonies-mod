@@ -42,7 +42,7 @@ The velvet raisin, *Grewia flava*, a shrub of the dry sandy savannas of southern
   - **The impala** browses its leaves (head up into the side of the crown), picks its ripe berries and raisins off it,
     and eats fallen raisins off the ground. A bush with fruit in its range is preferred over grass (one change to the
     impala's "next bite" pick, not a new system).
-  - **The scrub hare** lies up under it by day (`#antcolonies:hare_cover`); the **savanna insects** hide in it.
+  - **The scrub hare** lies up under it by day (`#antcolonies:hare_cover`); the **savanna insects** hide in it and come for its flowers and fruit ("The insects at the fruit", below).
   - **The termites:** a dead bush (burned) is dry plant matter, their food.
   - Later (when they come): baboons, hornbills, the leopard tortoise, jackals.
 - **Where it grows (new land):** loose clumps of 2 to 5 bushes, about one clump every 32 blocks of open savanna, more
@@ -58,13 +58,61 @@ The velvet raisin, *Grewia flava*, a shrub of the dry sandy savannas of southern
   judge: its block state holds the bush's stage and Minecraft's own random ticks move it on (as every crop).
   The first plan (a part in every block) was dropped: a stem crossing a block's side would be cut in two, and the
   lighting and culling gain is small for an open shrub.
-- **The look in Minecraft's pixels:** every stem and twig drawn in its own upright plane and turned to its heading
-  (16 headings, 22.5 degrees apart: the four sides times Minecraft's -45 to 45 turns); leaves as small boxes three
-  quarters of a pixel thick in two rows along the twigs (drawn without their two small end faces), berries and
-  flowers as boxes of a pixel or a pixel and a half. Seen from every side.
+- **The look in Minecraft's pixels: painted sprays on stick stems (the user, 2026-12-06: "thats alot of faces for a
+  berry bush any ideas?", then "That sounds perfect build it that way").** Drawn as boxes the bush cost about 2,470
+  faces always there and 3,200 ripe (stems and twigs as pixel stairs 1,230, 260 leaf boxes 1,040, berries and stalks
+  700). Now, as Minecraft draws every plant (sweet berry bush, saplings, flowers):
+  - **The sprays are flat painted pictures** (cutout, the leaves painted pixel by pixel at Minecraft's own 16 a block):
+    each spray a cross of two pictures along its twig, one upright (the frond from the side, its droop painted) and one
+    lying flat (the frond from above, its two rows of leaves), both turned to the spray's heading (16 headings). A real
+    velvet raisin spray is flat like a fern frond, so the flat picture is its real shape; the flat picture's underside
+    is painted the leaf's pale felted underside, and the upright pictures' two sides differ (more pale leaves on one),
+    so the bush shows two colours as you walk round it.
+  - **The stems are straight sticks** a pixel thick tilted at Minecraft's own angles (0, 22.5, 45, 67.5 and 90 degrees
+    from level). A box may turn about one axis only, so a tilted stick leans toward one of the four sides; drawn that
+    way the bush was a plus sign from above (my own check, 2026-12-06). So **each stem with its sprays is its own part
+    of the model, turned to any heading**: NeoForge 1.21.1 bakes every block model through its `ElementsModel`, which
+    applies a model's root `transform` (any rotation), and its `neoforge:composite` loader bakes each child model with
+    its own (read in NeoForge 21.1.256's sources: `UnbakedGeometryHelper.bake`, `CompositeModel.bake`,
+    `composeRootTransformIntoModelState`). The five outer stems spread about 72 degrees apart, their forks 30 to 45
+    degrees off them, the two upright ones opposite; the sprays turn in 22.5 degree steps within their stem's part.
+    Step 2 must check the transform's turn sign and its origin (the crown, the block's centre) on a frame film.
+  - **The round is a change of paint, not of shape:** one shape a bush, a sheet of paintings for each stage (leafy,
+    flowers, green, ripe, raisins) and for the fruit left (below); flowers and fruit painted at the leaf joints (a
+    flower where the berry will hang), a few berry bunches kept as small boxes at the perches so the fruit stands out
+    and an insect sits on a real bump (their colour from the sheet, see-through when the stage has no fruit), fallen
+    raisins as small boxes on the ground (shown in the raisins stage).
+  - **Each bush's own block state says which shape it is** (three grown shapes, A to C, each in four turns: chosen when
+    it is put down, so the server knows where its perches are) and its stage and fruit left.
 - **Cost:** the model is baked once into the chunk, as every block, so a savanna of bushes costs frame time and video
   memory through its face count. Budget: about 1,500 faces a grown bush (my pick: with clumps every 32 to 40 blocks
-  about 200 to 300 bushes round a player, about as much as the tall grass), measured in the game in step 3.
+  about 200 to 300 bushes round a player, about as much as the tall grass), measured in the game in step 3; the
+  painted bush is about 570 to 620 at every stage. The paintings go into the block atlas (keep each bush's sheets small, sides a
+  multiple of 16 so the atlas keeps its mipmaps).
+
+## The insects at the fruit (added 2026-12-06, the user: "will insects still be able to climb up it to get the fruit?", then "add the insects to the plan")
+
+Fun first, inspired by the real insects (every number my pick):
+
+- **The sun beetle** (a flower chafer: the real ones crowd onto flowers and ripe fruit) flies in by day and lands on a
+  perch at a flower or a ripe berry or raisin; eats there with its `fruit_nibble` (15 s), flies on.
+- **The armored ground cricket** (real ones climb shrubs and crops at night to feed) climbs a stem after dark to a perch
+  at ripe fruit or raisins and eats with its `graze_chomp`; climbs down again.
+- **The Picasso shield bug** (a sap sipper) climbs by day to a perch and sips at the twig or the fruit (`sap_sip`), at
+  any stage of the round; its kind gather on the same bush, as they do on plants now.
+- **How (the bush is grown by my own tool, so it knows every stem and every fruit):** the tool writes with each bush
+  shape its **climbing lines** (from the ground at a stem's foot up its sticks and out along a spray's twig) and its
+  **perches** (a point on a twig over a fruit joint, the way the insect faces, whether a berry box is there). A climbing
+  insect is held on its line as the spider is held at its burrow's mouth (`SmallCreature.pinnedRoot`), never Minecraft's
+  own walking, so the stems being only paint does not matter; the beetle's `BeetleFlight` lands it on a perch. The
+  insects use the bush's perches turned with the bush's own turn (its block state).
+- **The fruit left:** a bush with fruit holds a count of bites (my pick: 12 when ripe, 12 again as raisins); an insect
+  takes one a visit, an impala three, a player picks them all. Its paint shows all (12 to 7 left), half (6 to 1:
+  half the joints bare, the boxes of half the bunches see-through) or none (picked: the leafy paint till the next
+  round).
+- **Balance (to measure in step 5):** insects are many (the `savanna_insect` group, cap 40 round a player) but take a
+  bite each and rest between visits (an insect visits one bush at most once a game hour), so a herd of impala still
+  strips most of the fruit; the spider's hunt round the bushes is a bonus (insects gather there at night).
 
 ## The game balancer's check (to measure in step 3)
 
@@ -82,14 +130,18 @@ The velvet raisin, *Grewia flava*, a shrub of the dry sandy savannas of southern
    branch the game runs from; this plan's branch `claude/raisin-bush` holds it and every newer work.
 1. **The look, offline** (`python tools/raisin_bush.py` writes `references/raisin_bush_look.html`, the artifact "The
    Raisin Bush"): the grown bush, a young one and a sprout on a block grid beside the impala and a player; the shape in
-   plain colours first (the user's OK), then every stage of its round and the paint (the user's OK).
-2. **The blocks in the game:** the parts and their models written by the same tool, the stages, picking, the berries
-   and raisins as food, a command to put one down (`/antcolonies bush raisin <stage>`), tests (`land`), a frame film
-   beside the page.
+   plain colours first (the user's OK), then every stage of its round and the paint (the user's OK). Since 2026-12-06
+   painted sprays on stick stems, with its climbing lines and perches shown.
+2. **The blocks in the game:** the parts and their models written by the same tool (the elements as the page draws
+   them, the sheets as the block's textures, the perches and climbing lines as data the game reads), the stages and the
+   fruit left, picking, the berries and raisins as food, a command to put one down (`/antcolonies bush raisin
+   <stage>`), tests (`land`), a frame film beside the page.
 3. **Out in the world:** new land grows clumps (where it grows, above); the frame cost of a savanna of them measured;
-   the balance check measured; the hare, insects and termites using it.
+   the balance check measured; the hare, insects (hiding) and termites using it.
 4. **The impala feeds from it:** a `browse` clip (head up into the crown) made offline and checked, then in the game:
    browsing, picking berries and raisins, eating fallen raisins with its grazing clips; tests and films.
+5. **The insects at the fruit** (above): the beetle lands on a perch, the cricket and the shield bug climb the lines,
+   each eats a bite; the fruit left goes down; tests and films (the animation checks rule).
 
 ## Step 1, as it stands (2026-12-05, `claude/raisin-bush`)
 
@@ -112,3 +164,26 @@ The velvet raisin, *Grewia flava*, a shrub of the dry sandy savannas of southern
   idea (my recommendation, waiting for the user's go):** each stem as 5 or 6 straight sticks tilted at those angles
   (its plane then one of the four sides, its twigs and leaves still turned to any of the 16 headings): about a third of
   the stems' cost, thinner and smoother stems, the leaves and fruit unchanged.
+
+## Step 1, the painted bush (2026-12-06, `claude/raisin-cards`)
+
+The user, 2026-12-06: "thats alot of faces for a berry bush any ideas?" (my measure: 2,470 faces always there, 3,200
+ripe: stems and twigs 1,230, leaves 1,040, berries and stalks 700); my recommendation, painted sprays on stick stems,
+taken ("That sounds perfect build it that way and add the insects to the plan").
+
+- **Built:** `tools/raisin_bush.py` grows the bush as a block model's elements (from, to, one turn, faces with uv as
+  FaceBakery lays them) in parts turned about the upright, paints its sheets (seven a grown bush, 192 by 128 to 144
+  texels; one for a young bush and a sprout) and writes its perches and climbing lines; the page draws the elements
+  exactly so (Minecraft's face shading blended for turned faces, cutout, nearest texels). The first try is kept in
+  `tools/raisin_bush_boxes.py` for the page's **Drawn as: Side by side**.
+- **Its figures (bushes A to C):** 1.61 to 1.67 blocks tall, 2.86 to 2.89 across; 568 to 617 faces at every stage
+  (stick stems 222 to 264, the sprays' pictures 240 to 268, berry boxes 60 to 66, fallen raisins 25 to 40); 60 to 67
+  sprays; 57 to 61 perches. A young bush 0.56 to 0.58 tall and about 100 faces; a sprout 26.
+- **My picks on the way:** a leaf at every texel along a twig, one side then the other (every other one looked lacy);
+  leaves a fuller five or seven texel oval; side sprays 6 to 9 texels on the outer stems; the stems' end sprays
+  droop 3 to 5 (a longer painted droop hung like a curtain); the two upright stems bend little and throw their sprays
+  sideways and back over the middle (the crown was two lobes); berry boxes 1.5 px (twins 1.25); a twentieth of a
+  standing picture's leaves pale on one side, a sixth on the other; the inner sprays a tenth darker.
+- **Left for step 2:** the composite model and its parts' transforms in the game (and a frame film beside the page);
+  how many shapes and turns a block state carries; the atlas room the sheets take (21 sheets for three grown shapes,
+  about 0.5 million texels).

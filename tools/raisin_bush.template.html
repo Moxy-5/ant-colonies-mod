@@ -51,18 +51,21 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 </head>
 <body>
 <header>
-  <h1>The Raisin Bush<i>velvet raisin, Grewia flava: the shape, in plain colours</i></h1>
-  <p>Made from scratch, grown from the real shrub's shape: thin stems from one root crown arching out like a fountain, flat sprays of small leaves in two rows (grey-green on top, pale under), fruit at the leaf joints. Every box sits on Minecraft's pixel grid, as a block model can draw it. Drag to turn, scroll or pinch to zoom.</p>
+  <h1>The Raisin Bush<i>velvet raisin, Grewia flava: painted sprays on stick stems</i></h1>
+  <p>Drawn the way Minecraft draws its plants: each leafy spray a cross of two flat painted pictures, the stems straight sticks tilted at a block model's own angles, the round of flowers and fruit a change of paint. Drawn here exactly as the block model will be (its pictures, its turns, Minecraft's face shading). Drag to turn, scroll or pinch to zoom.</p>
 </header>
 <div id="wrap"><canvas id="c" aria-label="A raisin bush on a block grid beside an impala ewe and a player"></canvas><div id="labels"></div><div id="readout"></div></div>
 <div class="row" id="kinds"><span>Bush</span></div>
 <div class="row" id="stages"><span>Its round</span></div>
+<div class="row" id="fruitLeft"><span>Fruit left</span></div>
 <div class="row" id="seeds"><span>Which one</span></div>
+<div class="row" id="builds"><span>Drawn as</span></div>
 <div class="row" id="views"><span>View</span></div>
 <div class="row"><span>Show</span>
   <label class="check"><input type="checkbox" id="showImpala" checked> Impala ewe and ram</label>
   <label class="check"><input type="checkbox" id="showPlayer" checked> Player</label>
   <label class="check"><input type="checkbox" id="showCells"> The blocks it fills</label>
+  <label class="check"><input type="checkbox" id="showClimbs"> Insects' climbing lines and perches</label>
 </div>
 <div class="notes">
   <section>
@@ -76,42 +79,124 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
       <li><b>Shape:</b> many thin stems from one root crown, leaning out like a vase and arching over at their ends, the outer ones drooping toward the ground; an open, twiggy shrub you can see into, about as wide as tall.</li>
       <li><b>Leaves:</b> small ovals in two neat rows along each twig, so a spray lies flat like a frond; grey-green above, pale and felted below.</li>
       <li><b>Fruit:</b> yellow star flowers, then berries in ones and twos (often twin-lobed): green, orange, glossy red-brown, drying on the bush into dark raisins.</li>
-      <li><b>Who eats it:</b> impala browse its leaves and pick up its fruit; baboons, birds and tortoises take the berries; hares lie up under it.</li>
+      <li><b>Who eats it:</b> impala browse its leaves and pick up its fruit; baboons, birds and tortoises take the berries; hares lie up under it; flower chafers crowd onto its flowers and ripe fruit.</li>
     </ul>
   </section>
   <section>
-    <h2>How it would sit in Minecraft</h2>
-    <p><b>One block draws the whole bush.</b> A block's model may reach one block past its own on every side and one block up, which is exactly a grown bush: 3 blocks across, 2 tall. The eight blocks round it are kept free (planned: invisible blocks, so animals walk round it and grass stays out).</p>
-    <p><b>Stems turn in 22.5° steps.</b> Each stem is drawn in its own upright plane as pixel stairs and turned to its heading, as a block model allows.</p>
-    <p><b>Too costly as it stands.</b> About 2,500 faces a bush; a savanna of them wants about 1,500. Next (my recommendation): draw each stem as 5 or 6 straight sticks tilted at Minecraft's own angles instead of pixel stairs: thinner, smoother stems at a third of the cost, the leaves and fruit unchanged.</p>
-    <p><b>Sizes are my picks</b> (fun first): the berries are 1.5 pixels, far bigger than life, so they show.</p>
+    <h2>How it sits in Minecraft</h2>
+    <p><b>One block draws the whole bush.</b> A block's model may reach one block past its own on every side and one block up: a grown bush, 3 blocks across and 2 tall. The eight blocks round it are kept free (planned: invisible blocks, so animals walk round it and grass stays out).</p>
+    <p><b>Painted sprays.</b> Each spray is a cross of two flat pictures along its twig, one standing (the frond from the side, its droop painted in) and one lying flat (the frond from above, its two rows of leaves), turned to any of 16 headings. They are painted at Minecraft's own 16 pixels a block and see-through between the leaves, as the sweet berry bush and the saplings are. The flat picture's underside is the leaf's pale underside, and the standing pictures' two sides differ, so the bush shows two colours as you walk round it.</p>
+    <p><b>Stick stems.</b> Straight sticks a pixel thick, rising at 0, 22.5, 45, 67.5 or 90 degrees (a box may turn about one axis only). Each stem with its sprays is its own part of the model, and NeoForge lets a part turn to any heading, so the stems spread all round as a real fountain of stems does (as four-way sticks alone, the bush was a plus sign from above).</p>
+    <p><b>The round is paint.</b> One shape, a sheet of paintings for each stage (leafy, flowers, green, ripe, raisins, and ripe or raisins half eaten). A few berry bunches are small boxes so the fruit stands out.</p>
+    <p><b>Its cost.</b> About 570 to 620 faces at every stage, where the first try's boxes took about 2,470 leafy and 3,200 ripe; the budget is 1,500. <b>Drawn as</b> → <b>Side by side</b> shows the two.</p>
+  </section>
+  <section>
+    <h2>The insects at the fruit (planned, step 5)</h2>
+    <p>Tick <b>Insects' climbing lines and perches</b>. Each orange line runs from the ground outside the bush's blocks to a stem's foot, up its sticks and out along a spray's twig to a perch over a fruit joint: red where a berry box is, yellow where the fruit is painted.</p>
+    <ul>
+      <li><b>Sun beetle</b> (a flower chafer) flies in by day and lands on a perch at a flower or ripe fruit.</li>
+      <li><b>Armored ground cricket</b> climbs a line after dark to ripe fruit or raisins.</li>
+      <li><b>Picasso shield bug</b> climbs by day to sip at the twig or the fruit.</li>
+    </ul>
+    <p>Each bite they take counts down the bush's fruit: all, then half (the <b>Fruit left</b> buttons), then picked bare.</p>
   </section>
 </div>
 <!--VIEWER-->
 <script>
 {
 const DATA = /*DATA*/null;
-const settings = Viewer.settingsFromHash({kind: 'grown', stage: 'ripe', seed: 0, view: 'three'});
+const settings = Viewer.settingsFromHash({kind: 'grown', stage: 'ripe', left: 'all', seed: 0, build: 'paint', view: 'three'});
 const wrap = document.getElementById('wrap');
 const st = Viewer.stage({canvas: document.getElementById('c'), wrap, labels: document.getElementById('labels'),
                          sky: '#cfdde3', fog: [40, 110], shadow: 8});
 const PX = 1 / 16;
 const STAGE_NAMES = {leafy: 'Leafy', flowers: 'Flowers', green: 'Green berries', ripe: 'Ripe', raisins: 'Raisins'};
-const MATS = Object.keys(DATA.colours);
 const col = hex => new THREE.Color(hex);
 
-// the ground: savanna grass, a line on every block edge
+// the ground: savanna grass, a line on every block edge (the bush's own block is x, z from -0.5 to 0.5)
 const grass = st.prop(new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({color: '#8f9150'})));
 grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true;
 const grid = st.prop(new THREE.GridHelper(40, 40, '#757638', '#757638'));
-grid.position.y = 0.004;
+grid.position.set(0.5, 0.004, 0.5);
 
-// one bush's boxes as one mesh per stage: each box turned to its plane's heading about the plane's origin
-function bushMesh(pack, stageIdx) {
-  // Minecraft's own face shading: top full, north and south 0.8, east and west 0.6, bottom 0.5 (by the side a face
-  // looks to after its turn), no lighting from the sun
+// Minecraft's face shading by the way a face looks (top 1, bottom 0.5, north and south 0.8, east and west 0.6),
+// blended for a turned face as NeoForge's lighting does
+const shadeOf = n => n[0] * n[0] * 0.6 + n[2] * n[2] * 0.8 + n[1] * n[1] * (n[1] > 0 ? 1 : 0.5);
+
+// ---- the painted bush: a block model's elements, drawn as FaceBakery bakes them ----
+const CORNERS = [
+  [[0, 0, 1], [0, 0, 0], [1, 0, 0], [1, 0, 1]],   // down
+  [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]],   // up
+  [[1, 1, 0], [1, 0, 0], [0, 0, 0], [0, 1, 0]],   // north
+  [[0, 1, 1], [0, 0, 1], [1, 0, 1], [1, 1, 1]],   // south
+  [[0, 1, 0], [0, 0, 0], [0, 0, 1], [0, 1, 1]],   // west
+  [[1, 1, 1], [1, 0, 1], [1, 0, 0], [1, 1, 0]],   // east
+];
+const NORMALS = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]];
+function turnV(v, axis, deg) {
+  const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), [x, y, z] = v;
+  if (axis === 0) return [x, y * c - z * s, y * s + z * c];
+  if (axis === 1) return [x * c + z * s, y, -x * s + z * c];
+  return [x * c - y * s, x * s + y * c, z];
+}
+const textures = {};
+function sheetTexture(url) {
+  if (textures[url]) return textures[url];
+  const t = new THREE.TextureLoader().load(url);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false;
+  return textures[url] = t;
+}
+function paintedMesh(pack) {
+  const pos = [], uvs = [], cols = [];
+  pack.els.forEach(e => {
+    // an element turns about one axis in its part; its part (a stem and its sprays) turns about the upright through
+    // the root crown by any angle (NeoForge's transform on a composite model's child)
+    const lo = e.slice(0, 3), hi = e.slice(3, 6), axis = e[6], ang = e[7], o = e.slice(8, 11), part = e[11], faces = e[12];
+    const P = pick => {
+      let p = pick.map((k, i) => k ? hi[i] : lo[i]);
+      if (axis >= 0) { const q = turnV(p.map((v, i) => v - o[i]), axis, ang); p = q.map((v, i) => v + o[i]); }
+      if (part) p = turnV(p, 1, part);
+      return p.map(v => v * PX);
+    };
+    faces.forEach(([d, u0, v0, u1, v1]) => {
+      const cs = CORNERS[d].map(P);
+      let n = axis >= 0 ? turnV(NORMALS[d], axis, ang) : NORMALS[d];
+      if (part) n = turnV(n, 1, part);
+      const k = shadeOf(n);
+      const uv = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]];
+      [0, 1, 2, 0, 2, 3].forEach(i => { pos.push(...cs[i]); uvs.push(uv[i][0] / 16, uv[i][1] / 16); cols.push(k, k, k); });
+    });
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({vertexColors: true, alphaTest: 0.5, side: THREE.FrontSide,
+                                                           map: sheetTexture(pack.sheets.leafy)}));
+  return m;
+}
+// the insects' climbing lines (orange) and perches (red: a berry box there; yellow: painted fruit)
+function climbsOf(pack) {
+  const g = new THREE.Group();
+  const line = (pts, colour) => {
+    const geo = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(p[0] * PX, p[1] * PX, p[2] * PX)));
+    g.add(new THREE.Line(geo, new THREE.LineBasicMaterial({color: colour, depthTest: false, transparent: true, opacity: 0.85})));
+  };
+  pack.climbs.forEach(c => line(c, '#ff7a1a'));
+  pack.perches.forEach(p => {
+    line(p.twig, '#ff7a1a');
+    const dot = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 0.045),
+      new THREE.MeshBasicMaterial({color: p.box ? '#e0241b' : '#ffd21c', depthTest: false, transparent: true}));
+    dot.position.set(p.at[0] * PX, p.at[1] * PX + 0.03, p.at[2] * PX); dot.renderOrder = 2; g.add(dot);
+  });
+  return g;
+}
+
+// ---- the first try, drawn as boxes (for comparing) ----
+const FIRST = DATA.first, FIRST_MATS = Object.keys(FIRST.colours);
+function boxesMesh(pack, stageIdx) {
   const pos = [], cols = [];
-  const FLAT = new Set(DATA.flat), ENDLESS = new Set(DATA.endless);
+  const FLAT = new Set(FIRST.flat), ENDLESS = new Set(FIRST.endless);
   const shade = n => n[1] > 0.5 ? 1 : n[1] < -0.5 ? 0.5 : Math.abs(n[2]) >= Math.abs(n[0]) ? 0.8 : 0.6;
   const quad = (a, b, c, d, n, colour) => {
     const k = shade(n);
@@ -120,15 +205,14 @@ function bushMesh(pack, stageIdx) {
   pack.boxes.forEach(bx => {
     const [x0, y0, z0, x1, y1, z1, mi, si, h, ox, oy, oz] = bx;
     if (si !== stageIdx) return;
-    const mat = MATS[mi], flat = FLAT.has(mat), endless = ENDLESS.has(mat);
-    const top = col(DATA.colours[mat]), under = col(DATA.under[mat] || DATA.colours[mat]);
+    const mat = FIRST_MATS[mi], flat = FLAT.has(mat), endless = ENDLESS.has(mat);
+    const top = col(FIRST.colours[mat]), under = col(FIRST.under[mat] || FIRST.colours[mat]);
     const r = h * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
     const P = (x, y, z) => [(ox + x * c - z * s) * PX, (oy + y) * PX, (oz + x * s + z * c) * PX];
     const N = (x, y, z) => [x * c - z * s, y, x * s + z * c];
     quad(P(x0, y1, z0), P(x0, y1, z1), P(x1, y1, z1), P(x1, y1, z0), [0, 1, 0], top);
     quad(P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1), [0, -1, 0], under);
     if (flat) return;
-    // a leaf keeps its two long sides (the ones along its length) and drops its two small ends
     const longX = (x1 - x0) >= (z1 - z0);
     if (!endless || !longX) {
       quad(P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1), N(1, 0, 0), top);
@@ -142,25 +226,42 @@ function bushMesh(pack, stageIdx) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide}));
-  m.castShadow = true;
-  return m;
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide}));
 }
-// a bush: its always-there boxes and each stage's extra, built once
+
+// a bush, built once: painted (one mesh, its sheet swapped by stage) or the first try (a mesh a stage)
 const built = {};
-function bush(kind, seed) {
-  const key = kind + seed;
+function bush(build, kind, seed) {
+  const key = build + kind + seed;
   if (built[key]) return built[key];
-  const pack = DATA.bushes[kind][seed];
   const g = new THREE.Group();
-  const base = bushMesh(pack, -1);
-  g.add(base);
-  const stages = DATA.stages.map((_, i) => { const m = bushMesh(pack, i); g.add(m); return m; });
-  g.userData = {stages, pack};
+  if (build === 'paint') {
+    const pack = DATA.bushes[kind][seed];
+    const mesh = paintedMesh(pack);
+    const climbs = climbsOf(pack);
+    g.add(mesh, climbs);
+    g.userData = {build, pack, mesh, climbs};
+  } else {
+    const pack = FIRST.bushes[kind][seed];
+    g.add(boxesMesh(pack, -1));
+    const stages = FIRST.stages.map((_, i) => { const m = boxesMesh(pack, i); g.add(m); return m; });
+    g.userData = {build, pack, stages};
+  }
   st.scene.add(g);
   return built[key] = g;
 }
-function showStage(g, stage) { g.userData.stages.forEach((m, i) => m.visible = DATA.stages[i] === stage); }
+function showStage(g, stage) {
+  const u = g.userData;
+  if (u.build === 'paint') {
+    const half = settings.left === 'half' && (stage === 'ripe' || stage === 'raisins');
+    const name = half ? stage + '_half' : stage;
+    u.mesh.material.map = sheetTexture(u.pack.sheets[name] || u.pack.sheets.leafy);
+    u.mesh.material.needsUpdate = true;
+    u.climbs.visible = document.getElementById('showClimbs').checked && !!u.pack.perches.length;
+  } else {
+    u.stages.forEach((m, i) => m.visible = FIRST.stages[i] === stage);
+  }
+}
 
 // the blocks a grown bush fills: its own block (orange) and the eight kept free round it
 const cells = new THREE.Group();
@@ -185,71 +286,89 @@ const impala = DATA.impala.map((d, i) => {
 });
 const {player, block} = Viewer.scaleProps(st);
 block.visible = false;
+// labels over the two bushes when shown side by side
+const marks = ['Painted', 'Boxes (first try)'].map(text => { const o = new THREE.Object3D(); st.scene.add(o); st.tag(text, o, () => 1.95); return o; });
 
 // the scene: one bush (or a loose clump) at the middle, the ewe browsing distance off its side
-let shown = [];
 function layout() {
   Object.values(built).forEach(g => g.visible = false);
-  shown = [];
+  const both = settings.build === 'both' && settings.kind !== 'clump';
+  const builds = both ? ['paint', 'first'] : [settings.build === 'first' ? 'first' : 'paint'];
   if (settings.kind === 'clump') {
     const order = ['ripe', 'raisins', 'flowers', 'green'];
     [[0, 0, 'grown', 0], [3.2, -1.4, 'grown', 1], [-2.6, -2.2, 'grown', 2], [1.2, 2.6, 'young', 0], [-1.8, 1.9, 'sprout', 1]]
       .forEach(([x, z, kind, seed], i) => {
-        const g = bush(kind, seed); g.visible = true; g.position.set(x, 0, z);
-        g.rotation.y = i * 1.3; showStage(g, i < 4 ? (i === 0 ? settings.stage : order[i]) : 'leafy'); shown.push(g);
+        const g = bush(builds[0], kind, seed); g.visible = true; g.position.set(x, 0, z);
+        g.rotation.y = (i % 4) * Math.PI / 2; showStage(g, kind !== 'grown' ? 'leafy' : i === 0 ? settings.stage : order[i]);
       });
   } else {
-    const g = bush(settings.kind, settings.seed); g.visible = true; g.position.set(0, 0, 0); g.rotation.y = 0;
-    showStage(g, settings.stage); shown.push(g);
+    builds.forEach((b, i) => {
+      const g = bush(b, settings.kind, settings.seed); g.visible = true; g.position.set(i ? -3.4 : 0, 0, 0); g.rotation.y = 0;
+      showStage(g, settings.kind === 'grown' ? settings.stage : 'leafy');
+      marks[i].position.copy(g.position);
+    });
   }
+  marks.forEach((m, i) => m.visible = both && settings.kind !== 'clump');
   const clump = settings.kind === 'clump', near = settings.kind === 'young' ? 0.75 : settings.kind === 'sprout' ? 0.6 : 1;
   impala[0].position.set(clump ? 5.4 : 2.45 * near, 0, clump ? 1.2 : 0.3); impala[0].rotation.y = impala[0].userData.turn;
   impala[1].position.set(clump ? 6.6 : 4.4 * near, 0, clump ? -2.6 : -1.9 * near); impala[1].rotation.y = impala[1].userData.turn + 0.5;
-  player.position.set(clump ? -5 : -2.4 * near, 0, clump ? 2 : 0.8 * near);
+  player.position.set(clump ? -5 : (both ? -5.8 : -2.4 * near), 0, clump ? 2 : 0.8 * near);
   cells.visible = document.getElementById('showCells').checked && settings.kind === 'grown';
-  impala.forEach(m => m.visible = document.getElementById('showImpala').checked);
+  impala.forEach(m => m.visible = document.getElementById('showImpala').checked && !(settings.view === 'eye' && m === impala[0]));
   player.visible = document.getElementById('showPlayer').checked;
+  document.getElementById('fruitLeft').style.opacity = (settings.stage === 'ripe' || settings.stage === 'raisins') ? 1 : 0.45;
   writeFigs();
 }
 
 function view() {
   const clump = settings.kind === 'clump', small = settings.kind === 'sprout' ? 0.75 : settings.kind === 'young' ? 0.85 : 1;
-  const d = (clump ? 13 : 7.5) * small;
+  const both = settings.build === 'both' && !clump, mid = both ? -1.7 : 0;
+  const d = (clump ? 13 : both ? 10 : 7.5) * small;
   const VIEWS = {
-    three: [[-d * 0.55, d * 0.42, d * 0.85], [0.3, 0.7 * small, 0]],
-    side: [[0, 0.9 * small, d * 1.05], [0.5, 0.85 * small, 0]],
-    top: [[0.01, d * 1.25, 0.01], [0, 0, 0]],
+    three: [[mid - d * 0.55, d * 0.42, d * 0.85], [mid + 0.3, 0.7 * small, 0]],
+    side: [[mid, 0.9 * small, d * 1.05], [mid + 0.5, 0.85 * small, 0]],
+    top: [[mid + 0.01, d * 1.25, 0.01], [mid, 0, 0]],
+    close: [[mid - 0.5 * small, 1.7 * small, 3.7 * small], [mid, 0.72 * small, 0]],
     eye: [[clump ? 4.9 : 2.05 * (settings.kind === 'grown' ? 1 : 0.75), 1.5, clump ? 1.2 : 0.3], [0, 0.7 * small, 0]],
   };
   st.camera.fov = settings.view === 'eye' ? 62 : 35; st.camera.updateProjectionMatrix();
-  // from the impala's eye: the ewe herself is where the camera is, so she is not drawn
-  impala[0].visible = document.getElementById('showImpala').checked && settings.view !== 'eye';
   st.setView(st.camera, VIEWS[settings.view]);
+  layout();
 }
 
 const markKind = Viewer.buttons(document.getElementById('kinds'),
   [['grown', 'Grown'], ['young', 'Young, one block'], ['sprout', 'Sprout'], ['clump', 'A clump of them']],
-  k => { settings.kind = k; layout(); view(); markKind(k); });
+  k => { settings.kind = k; view(); markKind(k); });
 const markStage = Viewer.buttons(document.getElementById('stages'), DATA.stages.map(s => [s, STAGE_NAMES[s]]),
   k => { settings.stage = k; layout(); markStage(k); });
-const dots = {leafy: DATA.colours.leaf, flowers: DATA.colours.flower, green: DATA.colours.berry_green, ripe: DATA.colours.berry_ripe, raisins: DATA.colours.raisin};
+const dots = {leafy: '#6a8452', flowers: '#f4c81c', green: '#93b04c', ripe: '#d0661f', raisins: '#4b2b1d'};
 document.querySelectorAll('#stages button').forEach((b, i) => {
   const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = dots[DATA.stages[i]];
   b.prepend(dot);
 });
+const markLeft = Viewer.buttons(document.getElementById('fruitLeft'), [['all', 'All of it'], ['half', 'Half eaten']],
+  k => { settings.left = k; layout(); markLeft(k); });
 const markSeed = Viewer.buttons(document.getElementById('seeds'), [['0', 'Bush A'], ['1', 'Bush B'], ['2', 'Bush C']],
   k => { settings.seed = +k; layout(); markSeed(k); });
+const markBuild = Viewer.buttons(document.getElementById('builds'),
+  [['paint', 'Painted (new)'], ['first', 'Boxes (first try)'], ['both', 'Side by side']],
+  k => { settings.build = k; view(); markBuild(k); });
 const markView = Viewer.buttons(document.getElementById('views'),
-  [['three', 'Three quarters'], ['side', 'From the side'], ['top', 'From above'], ['eye', "Impala's eye"]],
+  [['three', 'Three quarters'], ['close', 'Close up'], ['side', 'From the side'], ['top', 'From above'], ['eye', "Impala's eye"]],
   k => { settings.view = k; view(); markView(k); });
-['showImpala', 'showPlayer', 'showCells'].forEach(id => document.getElementById(id).onchange = layout);
+['showImpala', 'showPlayer', 'showCells', 'showClimbs'].forEach(id => {
+  const box = document.getElementById(id);
+  if (id in settings) box.checked = !!settings[id];   // the page's address may set them (#showClimbs=1)
+  box.onchange = layout;
+});
 
-// the figures: the bush on show, its size and its cost
+// the figures: the bush on show, its size and its cost against the first try
 function writeFigs() {
-  const kind = settings.kind === 'clump' ? 'grown' : settings.kind;
-  const s = DATA.bushes[kind][settings.kind === 'clump' ? 0 : settings.seed].stats;
+  const kind = settings.kind === 'clump' ? 'grown' : settings.kind, seed = settings.kind === 'clump' ? 0 : settings.seed;
+  const s = DATA.bushes[kind][seed].stats, f = FIRST.bushes[kind][seed].stats;
   const figs = [[s.tall.toFixed(2), 'blocks tall'], [Math.max(s.wide, s.deep).toFixed(2), 'blocks across'],
-                [String(s.boxes), 'boxes'], [String(s.faces), 'faces drawn']];
+                [String(s.faces), 'faces, every stage'], [`${f.faces}–${f.faces + f.stage_faces}`, 'faces as boxes (first try)']];
+  if (s.perches) figs.push([String(s.perches), 'insect perches']);
   const box = document.getElementById('figs');
   box.innerHTML = '';
   figs.forEach(([n, t]) => {
@@ -258,13 +377,17 @@ function writeFigs() {
     const sp = document.createElement('span'); sp.textContent = t;
     div.append(b, sp); box.appendChild(div);
   });
+  const by = s.by;
   document.getElementById('figNote').textContent = (settings.kind === 'clump' ? 'Bush A, grown. ' : '') +
-    `Its fruit adds at most ${s.stage_boxes} boxes (${s.stage_faces} faces). ` + (s.fits ? 'It keeps inside what one block’s model may draw.' : 'It reaches past what one block’s model may draw.');
-  document.getElementById('readout').textContent = `${s.tall.toFixed(2)} blocks tall · ${Math.max(s.wide, s.deep).toFixed(2)} across · ${STAGE_NAMES[settings.stage]}`;
+    `Its faces: ${by.stick} on the stick stems, ${by.card} on ${s.sprays} sprays' pictures` +
+    (by.berry ? `, ${by.berry} on the berry boxes, ${by.fallen} on fallen raisins` : '') +
+    `. Its paintings: a sheet of ${s.sheet[0]} by ${s.sheet[1]} pixels a stage. ` +
+    (s.fits ? 'It keeps inside what one block’s model may draw.' : 'It reaches past what one block’s model may draw.');
+  document.getElementById('readout').textContent = `${s.tall.toFixed(2)} blocks tall · ${Math.max(s.wide, s.deep).toFixed(2)} across · ${settings.kind === 'grown' || settings.kind === 'clump' ? STAGE_NAMES[settings.stage] : 'no fruit yet'} · ${s.faces} faces`;
 }
 
-markKind(settings.kind); markStage(settings.stage); markSeed(String(settings.seed)); markView(settings.view);
-layout();
+markKind(settings.kind); markStage(settings.stage); markLeft(settings.left); markSeed(String(settings.seed));
+markBuild(settings.build); markView(settings.view);
 st.start();
 view();
 }
