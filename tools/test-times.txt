@@ -85,6 +85,8 @@ adeadbuffaloleavesacarcasseatenbitebybite 0.23
 adeadmoundofnewlandgetsamatabelecolony 1.15
 adeadmoundwearsdowntoagrassyhump 0.77
 adeadtermitenobodycarriesawaycrumblestodust 4.36
+adigbrokenunderitstopsit 0.12
+adigistakenupwhereitsblocksstand 0.23
 adistichodusbitesonlytheouteredgeofhippograss 0.42
 adistichodusleapsclearofthewaterwhenhit 0.21
 adrywallowliesflatinopengrassonly 0.00
@@ -345,6 +347,7 @@ aspiderburrowislaidasitspage 0.00
 aspiderburrowislitasitspage 0.00
 aspidercomesupatduskandgoesdownatdawn 0.03
 aspiderdigislaidstagebystageandreadback 0.00
+aspiderdigsawholeburrow 0.36
 aspideronsparsegrassstillhunts 0.04
 aspideronsparsegrassstillsearches 0.03
 aspidersavedinitsshaftcomesbackwhereitwas 0.02
@@ -626,6 +629,7 @@ thecommandmakesamatabelecolonyofanyrealsize 0.54
 thecrickethunkersthennipsandrunswhentouched 0.05
 thecrocodileleavestheplayersownanimalsalone 0.00
 thedeadarecarriedoutandtheparalysedcarriedin 0.12
+thedigsmarksfallonitsblocks 0.00
 thefamilygoesinatduskandoutat7 0.03
 thefoundingbatchgrowsintoworkerswhoopentheentrance 0.86
 thegalleriesgrowtipbytipwiththecolony 4.08

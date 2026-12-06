@@ -378,6 +378,8 @@ for her Burrow", `wX44N0IqPYc`, 6.5 minutes, a big female at a fresh hole) shows
      35.9 px to 2.9); the bake's own leg snaps (one leg switching its bend between two frames, `dig_down_1` leg L2 10
      px the worst) are BUGS 592, to mend in the maker; every hand-on between clips meets within 0.6 degrees but one,
      the first haul's end and the straight flick's start, 2 degrees on one foot.
+     The `land` run (6 servers): the four new dig tests passed (the whole dig 21 s); the rest known (BUGS 539, 532,
+     572, a line each).
    - **C, the silk bands:** the silk's sticks as marks in the clips, drawn by the spider's renderer from its spinnerets
      as on the page.
    - **D, the dig's life:** a spider with no burrow picks a site at dusk and digs; a spoiled dig, a threat, an unloaded
