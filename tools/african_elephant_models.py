@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from model_parts import (  # noqa: E402
     cube, rot_cube, mix, shade, paint_faces, png, geo, animations, write_assets,
+    block_moves, write_block_moves,
     face_clashes, euler, mat_mul, mat_vec, vadd, vsub, vlen, unit, cross, from_axes, rot,
 )
 
@@ -180,18 +181,29 @@ def _add(lst, c):
         lst.append(c)
 
 
-def _seg_box(pa, pb, hw, hd, part, up_hint=(0.0, 1.0, 0.0), pad_start=0.0, pad_end=0.0):
-    """Creates a clean rotated box bridging 3D point pa -> pb with half-width hw and half-depth hd."""
+def _seg_box(pa, pb, hw, hd, part, up_hint=(0.0, 1.0, 0.0), pad_start=0.0, pad_end=0.0, side_hint=None):
+    """Creates a clean rotated box bridging 3D point pa -> pb with half-width hw and half-depth hd.
+
+    When `side_hint` is given (e.g. `(1, 0, 0)` for tusks curving in Y-Z), the lateral axis stays
+    locked to `side_hint` so the cross-section NEVER twists/rolls into a diamond along the curve!
+    """
     d = vsub(pb, pa)
     L = vlen(d)
     if L < 1e-4:
         return None
     z_ax = unit(d)
-    uh = up_hint
-    if abs(z_ax[0] * uh[0] + z_ax[1] * uh[1] + z_ax[2] * uh[2]) > 0.95:
-        uh = (1.0, 0.0, 0.0)
-    x_ax = unit(cross(uh, z_ax))
-    y_ax = unit(cross(z_ax, x_ax))
+    if side_hint is not None:
+        sh = side_hint
+        if abs(z_ax[0] * sh[0] + z_ax[1] * sh[1] + z_ax[2] * sh[2]) > 0.95:
+            sh = (0.0, 1.0, 0.0)
+        y_ax = unit(cross(z_ax, sh))
+        x_ax = unit(cross(y_ax, z_ax))
+    else:
+        uh = up_hint
+        if abs(z_ax[0] * uh[0] + z_ax[1] * uh[1] + z_ax[2] * uh[2]) > 0.95:
+            uh = (1.0, 0.0, 0.0)
+        x_ax = unit(cross(uh, z_ax))
+        y_ax = unit(cross(z_ax, x_ax))
     shift = (pad_end - pad_start) * 0.5
     mid = [(pa[k] + pb[k]) * 0.5 + z_ax[k] * shift for k in range(3)]
     hl = L * 0.5 + (pad_start + pad_end) * 0.5
@@ -362,59 +374,69 @@ def build_elephant(variant=None):
     #    - Wide octagonal cushion feet strictly grounded at minY = 0.000
     # =========================================================================
     def _pillar_leg(sx, z_ctr, is_front):
+        # Balanced anatomical mid-leg joint placement (`l0 ~ 23 px, l1 ~ 20-21 px`) so walk & charge
+        # bend naturally at the middle of the column (never buckling horizontally at the ankle!).
         hip_x   = sx * (12.8 * body_w if is_front else 12.2 * body_w)
-        top_y   = belly_y + (24.5 if is_front else 23.0) * S
-        knee_y  = belly_y * (0.57 if is_front else 0.54)
-        ankle_y = 6.6 * S
-        z_knee  = z_ctr + (0.6 if is_front else 1.6) * S
-        z_foot  = z_ctr + (-0.5 if is_front else 0.8) * S
+        top_y   = belly_y + (18.5 if is_front else 17.0) * S
+        knee_y  = belly_y * (0.86 if is_front else 0.80)
+        ankle_y = 6.2 * S
+        z_knee  = z_ctr + (0.2 if is_front else 0.6) * S
+        z_foot  = z_ctr + (-0.2 if is_front else 0.4) * S
         p_top   = [hip_x, top_y, z_ctr]
         p_knee  = [hip_x, knee_y, z_knee]
         p_ankle = [hip_x, ankle_y, z_foot]
 
         r_top  = (8.0 if is_front else 8.8) * body_w
-        r_mid  = (6.5 if is_front else 6.6) * body_w
-        r_low  = (5.7 if is_front else 5.6) * body_w
+        r_mid  = (6.25 if is_front else 6.35) * body_w
+        r_low  = (5.75 if is_front else 5.65) * body_w
         r_foot = (6.6 if is_front else 6.3) * body_w
+        # Strictly inscribed 45-deg knee radius (`r / sqrt(2) = 0.707 * r`) so the rounded joint NEVER pokes past the leg surface!
+        rk_in = r_low * 0.695
 
         u_cubes = [
-            # Heavy upper limb core merging seamlessly into chest/hips
-            _c(hip_x - r_top, hip_x + r_top, knee_y + 5.2 * S, top_y,
+            # Heavy upper limb core merging seamlessly into chest/hips (full shoulder/haunch mass preserved!)
+            _c(hip_x - r_top, hip_x + r_top, knee_y + 4.4 * S, top_y + 8.5 * S,
                z_ctr - r_top * 1.04, z_ctr + r_top * 1.06, "leg_upper"),
             # Chamfered outer muscle contour (rounds off boxy leg corners!)
-            _c(hip_x - r_top * 0.82, hip_x + r_top * 0.82, knee_y + 6.0 * S, top_y - 0.6 * S,
+            _c(hip_x - r_top * 0.82, hip_x + r_top * 0.82, knee_y + 5.2 * S, top_y + 7.6 * S,
                z_ctr - r_top * 1.14, z_ctr + r_top * 1.14, "leg_upper"),
-            # Mid-thigh / upper-arm taper down into knee joint cuff (generous overlap for bending!)
-            _c(hip_x - r_mid, hip_x + r_mid, knee_y - 2.0 * S, knee_y + 9.2 * S,
-               z_knee - r_mid * 1.04, z_knee + r_mid * 1.04, "leg_upper"),
-            # Rounded joint cap at elbow / rear hamstring
-            _c(hip_x - r_mid * 0.80, hip_x + r_mid * 0.80, knee_y - 1.2 * S, knee_y + 5.8 * S,
-               z_knee + r_mid * 0.52, z_knee + r_mid * 1.16, "leg_crease"),
+            # Clean smooth mid-thigh / upper-arm column tapering right down to the knee hinge
+            _c(hip_x - r_mid, hip_x + r_mid, knee_y - 0.6 * S, knee_y + 11.2 * S,
+               z_knee - r_mid * 0.98, z_knee + r_mid * 0.98, "leg_upper"),
+            # Strictly inscribed smooth rounded knee drum (diagonal = 0.983*r_low -> ZERO protrusion, ZERO colliding bars!)
+            _c(hip_x - r_low * 0.95, hip_x + r_low * 0.95, knee_y - r_low * 0.84, knee_y + r_low * 0.84,
+               z_knee - r_low * 0.95, z_knee + r_low * 0.95, "leg_upper"),
+            _c(hip_x - r_low * 0.93, hip_x + r_low * 0.93, knee_y - rk_in, knee_y + rk_in,
+               z_knee - rk_in, z_knee + rk_in, "leg_upper",
+               rot_deg=[45.0, 0.0, 0.0], piv=[hip_x, knee_y, z_knee]),
         ]
         if not is_front:
             # Rear hamstring muscle sweeping cleanly up into the curved buttock (rx > 0: top forward, bottom back!)
             _add(u_cubes, _c(
                 hip_x - r_top * 0.84, hip_x + r_top * 0.84,
-                knee_y + 8.5 * S, top_y - 1.0 * S,
+                knee_y + 6.2 * S, top_y + 5.2 * S,
                 z_ctr + r_top * 0.15, z_ctr + r_top * 1.18, "leg_upper",
                 rot_deg=[8.0, 0.0, 0.0], piv=[hip_x, belly_y + 8.0 * S, z_ctr + r_top * 0.7]
             ))
 
+        rk_lo = r_low * 0.665
         l_cubes = [
-            # Main vertical columnar forearm / lower shin
-            _c(hip_x - r_low, hip_x + r_low, ankle_y - 1.4 * S, knee_y + 1.8 * S,
-               z_foot - r_low * 1.02, z_foot + r_low * 1.04, "leg_lower"),
-            # Rounded front-back column bevel
-            _c(hip_x - r_low * 0.80, hip_x + r_low * 0.80, ankle_y - 0.8 * S, knee_y + 1.2 * S,
-               z_foot - r_low * 1.10, z_foot + r_low * 1.10, "leg_lower"),
-            # Two crisp horizontal knee/wrist skin wrinkle folds on front face!
-            _c(hip_x - r_low * 0.90, hip_x + r_low * 0.90, knee_y - 1.2 * S, knee_y + 2.4 * S,
-               z_foot - r_low * 1.18, z_foot - r_low * 0.42, "leg_crease"),
-            _c(hip_x - r_low * 0.84, hip_x + r_low * 0.84, knee_y - 4.4 * S, knee_y - 2.0 * S,
-               z_foot - r_low * 1.15, z_foot - r_low * 0.48, "leg_crease"),
-            # Subtle ankle flare cuff stepping down onto cushion foot
-            _c(hip_x - r_low * 1.04, hip_x + r_low * 1.04, ankle_y - 0.6 * S, ankle_y + 2.8 * S,
-               z_foot - r_low * 1.06, z_foot + r_low * 1.05, "leg_crease"),
+            # Strictly inscribed upper-shin joint ball (tucks cleanly inside upper knee drum with ZERO Z-fighting or cut gap!)
+            _c(hip_x - r_low * 0.89, hip_x + r_low * 0.89, knee_y - rk_lo, knee_y + rk_lo,
+               z_knee - rk_lo, z_knee + rk_lo, "leg_lower",
+               rot_deg=[45.0, 0.0, 0.0], piv=[hip_x, knee_y, z_knee]),
+            # Clean uncluttered tall columnar forearm / lower shin (zero clunky protruding front knee bars!)
+            _c(hip_x - r_low, hip_x + r_low, ankle_y - 1.8 * S, knee_y + 0.4 * S,
+               z_foot - r_low * 0.99, z_foot + r_low * 1.01, "leg_lower"),
+            # Subtle front-back column bevel rounding the voxel pillar cleanly
+            _c(hip_x - r_low * 0.80, hip_x + r_low * 0.80, ankle_y - 1.4 * S, knee_y - 0.8 * S,
+               z_foot - r_low * 1.05, z_foot + r_low * 1.05, "leg_lower"),
+            # Solid inset lower ankle plug tucked into cushion foot (ZERO ankle gap during stride!)
+            _c(hip_x - r_low * 0.85, hip_x + r_low * 0.85, ankle_y - 3.8 * S, ankle_y + 0.8 * S,
+               z_foot - r_low * 0.85, z_foot + r_low * 0.85, "leg_lower"),
+            # Subtle ankle flare cuff stepping cleanly onto cushion foot
+            _c(hip_x - r_low * 1.03, hip_x + r_low * 1.03, ankle_y - 0.8 * S, ankle_y + 2.4 * S,
+               z_foot - r_low * 1.04, z_foot + r_low * 1.03, "leg_crease"),
         ]
 
         f_cubes = [
@@ -423,6 +445,9 @@ def build_elephant(variant=None):
                z_foot - r_foot * 0.96, z_foot + r_foot * 0.98, "foot"),
             _c(hip_x - r_foot * 0.80, hip_x + r_foot * 0.80, 0.04 * S, ankle_y * 0.92,
                z_foot - r_foot * 1.12, z_foot + r_foot * 1.08, "foot"),
+            # Inset upper ankle socket dome so foot flexion never cracks open at the ankle!
+            _c(hip_x - r_low * 0.76, hip_x + r_low * 0.76, ankle_y - 0.2 * S, ankle_y + 3.2 * S,
+               z_foot - r_low * 0.76, z_foot + r_low * 0.76, "foot"),
             # Soft rear heel cushion pad
             _c(hip_x - r_foot * 0.66, hip_x + r_foot * 0.66, 0.08 * S, ankle_y * 0.72,
                z_foot + r_foot * 0.48, z_foot + r_foot * 1.15, "leg_crease"),
@@ -555,18 +580,25 @@ def build_elephant(variant=None):
                           rot_deg=[0.0, sx * 12.0, 0.0], piv=eye_piv))
 
         if cfg["has_tusks"]:
-            _add(head_cubes, _c(Hx(sx * 5.8), Hx(sx * 12.0 * cd), Hy(-14.2), Hy(-4.6),
-                                Hz(-16.2), Hz(-8.4), "tusk_sheath",
-                                rot_deg=[-16.0, sx * 12.0, sx * 10.0],
-                                piv=[Hx(sx * 8.9), Hy(-9.4), Hz(-12.4)]))
-            _add(head_cubes, _c(Hx(sx * 6.5), Hx(sx * 11.4 * cd), Hy(-21.2), Hy(-11.8),
-                                Hz(-18.4), Hz(-11.0), "tusk_sheath",
-                                rot_deg=[-18.0, sx * 8.0, sx * 8.0],
-                                piv=[Hx(sx * 9.0), Hy(-16.5), Hz(-14.7)]))
-            _add(head_cubes, _c(Hx(sx * 6.8), Hx(sx * 11.1 * cd), Hy(-22.2), Hy(-19.5),
-                                Hz(-19.2), Hz(-12.8), "tusk_lip",
-                                rot_deg=[-20.0, sx * 8.0, sx * 8.0],
-                                piv=[Hx(sx * 9.0), Hy(-20.8), Hz(-16.0)]))
+            # Upper maxillary cheek bulge flowing smoothly into the coaxial tubular tusk sheath
+            _add(head_cubes, _c(Hx(sx * 5.6), Hx(sx * 12.0 * cd), Hy(-14.6), Hy(-4.6),
+                                Hz(-16.0), Hz(-8.4), "tusk_sheath",
+                                rot_deg=[-16.0, sx * 8.0, 0.0],
+                                piv=[Hx(sx * 8.8), Hy(-9.6), Hz(-12.2)]))
+            # Coaxial fleshy tubular sheath + tight snug lip collar built directly around the exact tusk root axis!
+            tg_s = cfg["tusk_girth"] * (0.75 + 0.25 * TUSK_SCALE) * hs
+            r_iv0 = 2.18 * tg_s
+            p_sh0 = [Hx(sx * 8.5), Hy(-11.2), Hz(-12.2)]
+            p_sh1 = [Hx(sx * 8.9), Hy(-20.2), Hz(-16.0)]
+            sh_dir = unit(vsub(p_sh1, p_sh0))
+            p_lip0 = [p_sh1[k] - sh_dir[k] * (1.8 * hs) for k in range(3)]
+            p_lip1 = [p_sh1[k] + sh_dir[k] * (0.5 * hs) for k in range(3)]
+            # Outer muscular leather sheath sleeve (snugly wraps tusk root on all 4 sides, zero empty cave!)
+            _add(head_cubes, _seg_box(p_sh0, p_sh1, r_iv0 + 1.30 * hs, r_iv0 + 1.35 * hs, "tusk_sheath",
+                                      side_hint=(1.0, 0.0, 0.0), pad_start=1.2 * hs, pad_end=-0.3 * hs))
+            # Tight skin-lip crease collar hugging the exiting ivory symmetrically (+0.52*hs around all 4 sides!)
+            _add(head_cubes, _seg_box(p_lip0, p_lip1, r_iv0 + 0.52 * hs, r_iv0 + 0.54 * hs, "tusk_lip",
+                                      side_hint=(1.0, 0.0, 0.0), pad_start=0.0, pad_end=0.0))
         else:
             _add(head_cubes, _c(Hx(sx * 5.4), Hx(sx * 10.8 * cd), Hy(-15.0), Hy(-5.0),
                                 Hz(-15.4), Hz(-8.4), "tusk_sheath",
@@ -590,36 +622,66 @@ def build_elephant(variant=None):
     ]
 
     # =========================================================================
-    # 6. CURVED MULTI-SEGMENT IVORY TUSKS (`tusk_l`, `tusk_r`)
+    # 6. TWIST-FREE C1 CUBIC-BEZIER IVORY TUSKS (`tusk_l`, `tusk_r`)
+    #    - Built with locked lateral `side_hint=(1,0,0)` -> 0.0 deg axial twist!
+    #    - Root starts deep inside coaxial `tusk_sheath`, exits straight through
+    #      `tusk_lip` with exact C1 tangent continuity, then sweeps gracefully
+    #      down, forward, gently outward, and upward to a clean tapered ivory tip!
     # =========================================================================
     tusk_l_cubes, tusk_r_cubes = [], []
-    tusk_l_piv = [Hx(9.0),  Hy(-19.5), Hz(-15.8)]
-    tusk_r_piv = [Hx(-9.0), Hy(-19.5), Hz(-15.8)]
+    tusk_l_piv = [Hx(8.9),  Hy(-20.2), Hz(-16.0)]
+    tusk_r_piv = [Hx(-8.9), Hy(-20.2), Hz(-16.0)]
 
     if cfg["has_tusks"]:
         tl = cfg["tusk_len"] * TUSK_SCALE * hs
         tg = cfg["tusk_girth"] * (0.75 + 0.25 * TUSK_SCALE) * hs
-        droop = cfg["tusk_droop"] * hs
         for sx in (+1, -1):
             asym = 1.0 + (0.04 if (vname == "tusker" and sx > 0) else 0.0)
-            p0 = [Hx(sx * 9.0), Hy(-18.0), Hz(-15.2)]
-            pts = []
-            n_seg = 7
-            for i in range(n_seg + 1):
-                t = i / n_seg
-                out_x = sx * (9.0 * bw_head * hs + (3.8 * math.sin(t * math.pi * 0.78) + 1.0 * t) * (tl / hs) * hs)
-                up_boost = 19.5 if vname == "tusker" else 13.0
-                y_drop = (-30.0 * t - droop * (t ** 1.15) + up_boost * (t ** 2.45)) * (tl / hs) * asym * hs
-                z_fwd  = (-12.5 * (t ** 1.08) - 12.0 * (t ** 2.05)) * (tl / hs) * asym * hs
-                pts.append([out_x, p0[1] + y_drop, p0[2] + z_fwd])
+            L_scale = (tl / hs) * asym * hs
+            p_root = [Hx(sx * 8.5), Hy(-11.2), Hz(-12.2)]
+            p_exit = [Hx(sx * 8.9), Hy(-20.2), Hz(-16.0)]
+            sh_dir = unit(vsub(p_exit, p_root))
 
+            # True C1 cubic Bezier control points (B1 - B0 strictly along sh_dir -> zero socket kink!)
+            B0 = p_exit
+            if vname == "tusker":
+                B1 = [B0[k] + sh_dir[k] * (13.0 * L_scale) for k in range(3)]
+                B2 = [B0[0] + sx * (5.2 * L_scale), B0[1] - 25.5 * L_scale, B0[2] - 18.5 * L_scale]
+                B3 = [B0[0] + sx * (3.2 * L_scale), B0[1] - 11.5 * L_scale, B0[2] - 34.0 * L_scale]
+            elif vname == "cow":
+                B1 = [B0[k] + sh_dir[k] * (10.5 * L_scale) for k in range(3)]
+                B2 = [B0[0] + sx * (2.6 * L_scale), B0[1] - 20.5 * L_scale, B0[2] - 12.5 * L_scale]
+                B3 = [B0[0] + sx * (1.8 * L_scale), B0[1] - 15.0 * L_scale, B0[2] - 22.0 * L_scale]
+            else:  # bull
+                B1 = [B0[k] + sh_dir[k] * (12.0 * L_scale) for k in range(3)]
+                B2 = [B0[0] + sx * (3.8 * L_scale), B0[1] - 24.5 * L_scale, B0[2] - 15.5 * L_scale]
+                B3 = [B0[0] + sx * (2.6 * L_scale), B0[1] - 14.5 * L_scale, B0[2] - 27.5 * L_scale]
+
+            def _bez(t):
+                u = 1.0 - t
+                return [
+                    u*u*u*B0[k] + 3*u*u*t*B1[k] + 3*u*t*t*B2[k] + t*t*t*B3[k]
+                    for k in range(3)
+                ]
+
+            n_seg = 8
+            pts = [p_root, p_exit] + [_bez(i / n_seg) for i in range(1, n_seg + 1)]
             tgt = tusk_l_cubes if sx > 0 else tusk_r_cubes
-            for i in range(n_seg):
-                tm = (i + 0.5) / n_seg
-                r = (2.20 * (1.0 - 0.66 * (tm ** 1.28))) * tg
-                part_name = "tusk_base" if i == 0 else ("tusk_tip" if i >= n_seg - 2 else "tusk_ivory")
-                _add(tgt, _seg_box(pts[i], pts[i + 1], r, r * 1.04, part_name,
-                                   up_hint=(0.0, 1.0, 0.0), pad_start=0.55 * tg, pad_end=0.45 * tg))
+            total_s = len(pts) - 1
+            for i in range(total_s):
+                if i == 0:
+                    # Deep coaxial root plug seated 100% inside the leather tusk sheath!
+                    r = 2.18 * tg
+                    part_name = "tusk_base"
+                    pad0, pad1 = 0.2 * tg, 0.85 * tg
+                else:
+                    tm = (i - 0.5) / n_seg
+                    r = (2.18 * (1.0 - 0.68 * (tm ** 1.25))) * tg
+                    part_name = "tusk_base" if i == 1 else ("tusk_tip" if i >= total_s - 2 else "tusk_ivory")
+                    pad0 = 0.85 * tg if i > 1 else 0.75 * tg
+                    pad1 = 0.65 * tg if i < total_s - 1 else 0.20 * tg
+                _add(tgt, _seg_box(pts[i], pts[i + 1], r, r * 1.02, part_name,
+                                   side_hint=(1.0, 0.0, 0.0), pad_start=pad0, pad_end=pad1))
 
     # =========================================================================
     # 7. THIN FOLDED-RIM "AFRICA-SHAPED" EARS (`ear_l/ear_l_outer`, `ear_r/ear_r_outer`)
@@ -1181,8 +1243,8 @@ def make_elephant_painter(variant, meta):
                 col = mix(col, pal["shadow"], 0.34)
                 wrinkle_k = 0.91
             else:
-                # Subtle broken horizontal skin folds localized near knee (~17 px) and ankle (~7 px)
-                near_knee = math.exp(-((ny - 17.5) ** 2) / 14.0)
+                # Subtle broken horizontal skin folds localized near knee (~26 px) and ankle (~7 px)
+                near_knee = math.exp(-((ny - 26.5) ** 2) / 14.0)
                 near_ankle = math.exp(-((ny - 7.5) ** 2) / 10.0)
                 fold_zone = max(near_knee, near_ankle)
                 if fold_zone > 0.25:
@@ -1251,7 +1313,171 @@ def workshop_look():
     return pbones, png(rows), tw, th
 
 
+def build_body_plan(raw_bones, meta, model_name="african_elephant"):
+    """Build body_plans/<model_name>.json for Adult (`african_elephant`) or Baby Calf (`african_elephant_calf`)."""
+    is_calf = model_name == "african_elephant_calf"
+    bone_map = {b["name"]: b["name"] for b in raw_bones}
+    switches = [
+        ["idle", "walk"], ["walk", "idle"],
+        ["walk", "charge"], ["charge", "walk"],
+        ["idle", "charge"], ["charge", "idle"],
+        ["idle", "ear_fan"], ["ear_fan", "idle"],
+        ["idle", "mood_alert"], ["mood_alert", "idle"],
+        ["mood_alert", "trumpet"], ["trumpet", "mood_alert"],
+        ["mood_alert", "threat_flare"], ["threat_flare", "mood_alert"],
+        ["mood_alert", "charge"], ["threat_flare", "charge"],
+        ["idle", "trumpet"], ["trumpet", "idle"],
+        ["idle", "threat_flare"], ["threat_flare", "idle"],
+        ["idle", "feed_ground"], ["feed_ground", "idle"],
+        ["idle", "browse_high"], ["browse_high", "idle"],
+        ["idle", "drink"], ["drink", "idle"],
+        ["idle", "dust_bath"], ["dust_bath", "idle"],
+        ["idle", "tusk_gore"], ["tusk_gore", "idle"],
+        ["charge", "tusk_gore"], ["tusk_gore", "charge"],
+        ["idle", "tree_shove"], ["tree_shove", "idle"],
+        ["idle", "rest_down"], ["rest_down", "rest"],
+        ["rest", "rest_up"], ["rest_up", "idle"],
+        ["idle", "death"], ["rest", "death_down"], ["rest_down", "death_down"],
+        ["walk", "step_up_1000"], ["step_up_1000", "walk"],
+        ["idle", "step_up_1000"], ["step_up_1000", "idle"],
+        ["walk", "step_down_1000"], ["step_down_1000", "walk"],
+        ["idle", "step_down_1000"], ["step_down_1000", "idle"],
+    ]
+    return {
+        "model": model_name,
+        "about": (
+            "African Savanna Elephant Baby Calf body plan (~2.02b shoulder height at scale 1.0, exact calf-scaled translations & 1-block moves)."
+            if is_calf else
+            "African Savanna Elephant (Loxodonta africana) body plan (Upright Four Legs family): "
+            "Colossal ~4.80b shoulder height Bull at scale 1.0 (16 px = 1 block). Shared 40-bone rig across "
+            "Bull (african_elephant), Cow/Matriarch (african_elephant_cow), and Rare Old Tusker (african_elephant_tusker)."
+        ),
+        "family": "upright_four_legs",
+        "root": "root",
+        "forebody": "chest",
+        "head": {
+            "bone": "head",
+            "jaws": ["jaw"],
+        },
+        "chain": ["head", "neck", "chest", "body", "hips", "tail_1", "tail_2", "tail_3"],
+        "legs": {
+            "l1": ["leg_fl_1", "leg_fl_2", "leg_fl_foot"],
+            "r1": ["leg_fr_1", "leg_fr_2", "leg_fr_foot"],
+            "l2": ["leg_bl_1", "leg_bl_2", "leg_bl_foot"],
+            "r2": ["leg_br_1", "leg_br_2", "leg_br_foot"],
+        },
+        "gaits": {
+            "about": "Two authentic African Elephant gaits: heavy 4-beat lateral amble (walk) and ear-flared pounding charge (charge).",
+            "order": ["walk", "charge"],
+            "walk":   {"min": 0.45, "max": 1.85},
+            "charge": {"from": 26.0 if is_calf else 44.0, "min": 0.55, "max": 1.75},
+        },
+        "postures": {
+            "standing": {"hold": "idle"},
+            "lying": {
+                "hold": "rest",
+                "down": "rest_down",
+                "up": ["rest_up"],
+            },
+        },
+        "bones": bone_map,
+        "checks": {
+            "about": f"Offline checks for tools/clip_check.py ({model_name} scale 1.0: 1 px = 0.0625 blocks).",
+            "px": 0.0625,
+            "blend": 8,
+            "feet_parts": ["foot"],
+            "feet_free": [
+                "walk", "charge", "threat_flare", "tusk_gore",
+                "rest_down", "rest", "rest_up", "death", "death_down",
+                "step_up_1000", "step_down_1000",
+            ],
+            "tuck_ok": [
+                "rest_down", "rest", "rest_up", "death", "death_down",
+                "step_up_1000", "step_down_1000",
+            ],
+            "feet_up_ok": {
+                "death": "*",
+                "death_down": "*",
+                "rest": "*",
+                "rest_down": "*",
+                "rest_up": "*",
+                "threat_flare": ["r1"],
+                "tusk_gore": ["l1"],
+            },
+            "body_bones": ["hips", "body", "chest"],
+            "walks": meta["walks"],
+            "switches": switches,
+        },
+        "verify": {
+            "models": [] if is_calf else ["african_elephant_cow", "african_elephant_tusker"],
+        },
+    }
+
+
+def export_anims_only():
+    """Fast re-export of Adult & Calf animations, carcass, body plans & BlockMoves (skips repainting 4 PNG atlases)."""
+    import african_elephant_anims
+    import body_plan
+
+    for vname, stem, sc, lsc in (
+        ("bull", "african_elephant",      1.00, 1.00),
+        ("calf", "african_elephant_calf", 0.42, 0.454),
+    ):
+        raw, _ = build_elephant(vname)
+        all_clips, anim_meta = african_elephant_anims.build_clips(raw, scale=sc, lid_scale=lsc)
+        write_assets({
+            f"animations/entity/{stem}.animation.json": animations(all_clips),
+            f"animations/entity/{stem}_carcass.animation.json": animations(
+                african_elephant_anims.carcass_clip(all_clips)
+            ),
+        }, mod="savanna", faces=True)
+
+        plan = build_body_plan(raw, anim_meta, model_name=stem)
+        body_plan.write_plan(stem, plan)
+
+        move_specs = [
+            {"name": "up", "clip": lambda s: "step_up_1000", "ahead_px": anim_meta["step_up_ahead"],
+             "starts_afloat": False, "ends_afloat": False, "goes_down": False, "end_level": 1, "wades": False},
+            {"name": "down", "clip": lambda s: "step_down_1000", "ahead_px": anim_meta["step_down_ahead"],
+             "starts_afloat": False, "ends_afloat": False, "goes_down": True, "end_level": -1, "wades": False},
+        ]
+        write_block_moves(
+            stem,
+            block_moves(all_clips, [1.0], lambda s: 16.0 / s, move_specs, lead=6, rest=4),
+            "tools/african_elephant_models.py game",
+        )
+        print(f"Exported {len(all_clips)} {stem} clips + carcass + body_plan + block_moves.")
+
+
+def export_game():
+    """Export all 4 geos, 4 painted PNG textures, 20 clips, carcass, body plan & 1-block moves."""
+    files = {}
+    summary = []
+    for vname, stem, bounds in (
+        ("bull",   "african_elephant",        (90, 96, 130)),
+        ("cow",    "african_elephant_cow",    (80, 86, 112)),
+        ("calf",   "african_elephant_calf",   (44, 48,  56)),
+        ("tusker", "african_elephant_tusker", (98, 102, 156)),
+    ):
+        raw, meta_v = build_elephant(vname)
+        assert len(face_clashes(raw)) == 0, f"Face clashes on {vname}!"
+        pbones, rows, tw, th = paint_faces(raw, TEXELS, make_elephant_painter(vname, meta_v), world_coords=True)
+        files[f"geo/entity/{stem}.geo.json"] = geo(f"geometry.{stem}", pbones, tw, th, bounds)
+        files[f"textures/entity/{stem}.png"] = png(rows)
+        summary.append(f"{stem}: {meta_v['box_count']} boxes ({tw}x{th})")
+
+    write_assets(files, mod="savanna", faces=True)
+    export_anims_only()
+    print(f"Full African Savanna Elephant package: {' | '.join(summary)}")
+
+
 def main():
+    if "anims" in sys.argv[1:]:
+        export_anims_only()
+        return
+    if "game" in sys.argv[1:]:
+        export_game()
+        return
     for v in ("bull", "cow", "calf", "tusker"):
         bones, meta = build_elephant(v)
         clashes = face_clashes(bones)

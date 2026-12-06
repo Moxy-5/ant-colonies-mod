@@ -1,0 +1,159 @@
+{
+ "model": "african_elephant_calf",
+ "about": "African Savanna Elephant Baby Calf body plan (~2.02b shoulder height at scale 1.0, exact calf-scaled translations & 1-block moves).",
+ "family": "upright_four_legs",
+ "root": "root",
+ "forebody": "chest",
+ "head": {
+  "bone": "head",
+  "jaws": ["jaw"]
+ },
+ "chain": ["head", "neck", "chest", "body", "hips", "tail_1", "tail_2", "tail_3"],
+ "legs": {
+  "l1": ["leg_fl_1", "leg_fl_2", "leg_fl_foot"],
+  "r1": ["leg_fr_1", "leg_fr_2", "leg_fr_foot"],
+  "l2": ["leg_bl_1", "leg_bl_2", "leg_bl_foot"],
+  "r2": ["leg_br_1", "leg_br_2", "leg_br_foot"]
+ },
+ "gaits": {
+  "about": "Two authentic African Elephant gaits: heavy 4-beat lateral amble (walk) and ear-flared pounding charge (charge).",
+  "order": ["walk", "charge"],
+  "walk": {
+   "min": 0.45,
+   "max": 1.85
+  },
+  "charge": {
+   "from": 26.0,
+   "min": 0.55,
+   "max": 1.75
+  }
+ },
+ "postures": {
+  "standing": {
+   "hold": "idle"
+  },
+  "lying": {
+   "hold": "rest",
+   "down": "rest_down",
+   "up": ["rest_up"]
+  }
+ },
+ "bones": {
+  "root": "root",
+  "body": "body",
+  "chest": "chest",
+  "hips": "hips",
+  "tail_1": "tail_1",
+  "tail_2": "tail_2",
+  "tail_3": "tail_3",
+  "neck": "neck",
+  "head": "head",
+  "jaw": "jaw",
+  "tongue": "tongue",
+  "lid_l": "lid_l",
+  "lid_r": "lid_r",
+  "pupil_l": "pupil_l",
+  "pupil_r": "pupil_r",
+  "tusk_l": "tusk_l",
+  "tusk_r": "tusk_r",
+  "ear_l": "ear_l",
+  "ear_l_outer": "ear_l_outer",
+  "ear_r": "ear_r",
+  "ear_r_outer": "ear_r_outer",
+  "trunk_1": "trunk_1",
+  "trunk_2": "trunk_2",
+  "trunk_3": "trunk_3",
+  "trunk_4": "trunk_4",
+  "trunk_5": "trunk_5",
+  "trunk_6": "trunk_6",
+  "trunk_7": "trunk_7",
+  "leg_fl_1": "leg_fl_1",
+  "leg_fl_2": "leg_fl_2",
+  "leg_fl_foot": "leg_fl_foot",
+  "leg_fr_1": "leg_fr_1",
+  "leg_fr_2": "leg_fr_2",
+  "leg_fr_foot": "leg_fr_foot",
+  "leg_bl_1": "leg_bl_1",
+  "leg_bl_2": "leg_bl_2",
+  "leg_bl_foot": "leg_bl_foot",
+  "leg_br_1": "leg_br_1",
+  "leg_br_2": "leg_br_2",
+  "leg_br_foot": "leg_br_foot"
+ },
+ "checks": {
+  "about": "Offline checks for tools/clip_check.py (african_elephant_calf scale 1.0: 1 px = 0.0625 blocks).",
+  "px": 0.0625,
+  "blend": 8,
+  "feet_parts": ["foot"],
+  "feet_free": ["walk", "charge", "threat_flare", "tusk_gore", "rest_down", "rest", "rest_up", "death", "death_down", "step_up_1000", "step_down_1000"],
+  "tuck_ok": ["rest_down", "rest", "rest_up", "death", "death_down", "step_up_1000", "step_down_1000"],
+  "feet_up_ok": {
+   "death": "*",
+   "death_down": "*",
+   "rest": "*",
+   "rest_down": "*",
+   "rest_up": "*",
+   "threat_flare": ["r1"],
+   "tusk_gore": ["l1"]
+  },
+  "body_bones": ["hips", "body", "chest"],
+  "walks": {
+   "walk": 15.5,
+   "charge": 41.0
+  },
+  "switches": [
+   ["idle", "walk"],
+   ["walk", "idle"],
+   ["walk", "charge"],
+   ["charge", "walk"],
+   ["idle", "charge"],
+   ["charge", "idle"],
+   ["idle", "ear_fan"],
+   ["ear_fan", "idle"],
+   ["idle", "mood_alert"],
+   ["mood_alert", "idle"],
+   ["mood_alert", "trumpet"],
+   ["trumpet", "mood_alert"],
+   ["mood_alert", "threat_flare"],
+   ["threat_flare", "mood_alert"],
+   ["mood_alert", "charge"],
+   ["threat_flare", "charge"],
+   ["idle", "trumpet"],
+   ["trumpet", "idle"],
+   ["idle", "threat_flare"],
+   ["threat_flare", "idle"],
+   ["idle", "feed_ground"],
+   ["feed_ground", "idle"],
+   ["idle", "browse_high"],
+   ["browse_high", "idle"],
+   ["idle", "drink"],
+   ["drink", "idle"],
+   ["idle", "dust_bath"],
+   ["dust_bath", "idle"],
+   ["idle", "tusk_gore"],
+   ["tusk_gore", "idle"],
+   ["charge", "tusk_gore"],
+   ["tusk_gore", "charge"],
+   ["idle", "tree_shove"],
+   ["tree_shove", "idle"],
+   ["idle", "rest_down"],
+   ["rest_down", "rest"],
+   ["rest", "rest_up"],
+   ["rest_up", "idle"],
+   ["idle", "death"],
+   ["rest", "death_down"],
+   ["rest_down", "death_down"],
+   ["walk", "step_up_1000"],
+   ["step_up_1000", "walk"],
+   ["idle", "step_up_1000"],
+   ["step_up_1000", "idle"],
+   ["walk", "step_down_1000"],
+   ["step_down_1000", "walk"],
+   ["idle", "step_down_1000"],
+   ["step_down_1000", "idle"]
+  ]
+ },
+ "verify": {
+  "models": []
+ }
+}

@@ -122,7 +122,7 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
   - Birds eating ants and termite flights; floodplain birds: carmine bee-eater (needs steep banks), herons, cranes, jacanas, flamingos, hornbills.
 - *5d. Termite eaters:* aardvark (the user's earlier pick as first land animal; burrows reused by Matabele), aardwolf, pangolin (M9 savanna life; wear termite colonies down).
 - *5e. Big plant eaters:*
-  - African savanna elephant (tree shaper: knocks down and strips trees): user's list 2026-11-16.
+  - African savanna elephant (tree shaper: knocks down and strips trees): user's list 2026-11-16. LOOKS (Neon's Bull, Cow/Matriarch, Baby Calf, and Rare Old Tusker models & coats + 20-clip Adult & Calf suites + carcasses + 1-block moves, approved by the user 2026-12-06, card `docs/handoff/african_elephant.md` on `neon/studio`).
   - Giraffe (browses the acacia crowns): user's list 2026-11-16.
   - Black rhinoceros (browser of bushes): user's list 2026-11-16.
   - Plains zebra (grazer, crocodile prey at crossings): user's list 2026-11-16.
