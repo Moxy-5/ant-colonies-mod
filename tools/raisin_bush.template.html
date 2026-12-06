@@ -110,7 +110,7 @@ const wrap = document.getElementById('wrap');
 const st = Viewer.stage({canvas: document.getElementById('c'), wrap, labels: document.getElementById('labels'),
                          sky: '#cfdde3', fog: [40, 110], shadow: 8});
 const PX = 1 / 16;
-const STAGE_NAMES = {leafy: 'Leafy', flowers: 'Flowers', green: 'Green berries', ripe: 'Ripe', raisins: 'Raisins'};
+const STAGE_NAMES = {leafy: 'Leafy', flowers: 'Flowers', green: 'Green berries', ripe: 'Ripe', raisins: 'Raisins', burned: 'Burned (after a fire)'};
 const col = hex => new THREE.Color(hex);
 
 // the ground: savanna grass, a line on every block edge (the bush's own block is x, z from -0.5 to 0.5)
@@ -341,7 +341,7 @@ const markKind = Viewer.buttons(document.getElementById('kinds'),
   k => { settings.kind = k; view(); markKind(k); });
 const markStage = Viewer.buttons(document.getElementById('stages'), DATA.stages.map(s => [s, STAGE_NAMES[s]]),
   k => { settings.stage = k; layout(); markStage(k); });
-const dots = {leafy: '#6a8452', flowers: '#f4c81c', green: '#93b04c', ripe: '#d0661f', raisins: '#4b2b1d'};
+const dots = {leafy: '#6a8452', flowers: '#f4c81c', green: '#93b04c', ripe: '#d0661f', raisins: '#4b2b1d', burned: '#332d28'};
 document.querySelectorAll('#stages button').forEach((b, i) => {
   const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = dots[DATA.stages[i]];
   b.prepend(dot);

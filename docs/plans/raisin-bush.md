@@ -114,7 +114,7 @@ Fun first, inspired by the real insects (every number my pick):
   bite each and rest between visits (an insect visits one bush at most once a game hour), so a herd of impala still
   strips most of the fruit; the spider's hunt round the bushes is a bonus (insects gather there at night).
 
-## The game balancer's check (to measure in step 3)
+## The game balancer's check (measured in step 3: "Step 3, out in the world", below)
 
 - One clump every 32 blocks, 2 to 5 bushes each: a herd's range (48 blocks round home) holds about 7 clumps, so a herd
   always has bushes in reach, and their rounds (10 days, 2 ripe) mean about one clump in five has ripe fruit at any
@@ -236,3 +236,71 @@ this is perfect". The colours are one table, `PAL` in `tools/raisin_bush.py`: ch
   walking round it. `RaisinBushModelsTest` (unit): every block state's model by `RaisinStage.sheet` and its turn,
   every model, part and sheet there, every element one Minecraft takes, the outline, perches and climbing lines inside
   the bush's blocks at every turn. Film `tools/film/raisin_bush_look.film`: the page's own cameras.
+
+## Step 3, out in the world (2026-12-06, `claude/raisin-bush-world`)
+
+The user, 2026-12-06: "looks great go to step 3".
+
+- **New land grows them (`worldgen/RaisinBushFeature`, signed up in `registry/SavannaFeatures`, laid by the biome
+  modifier `raisin_bushes` in every savanna at the plants' step):** in each chunk of dry savanna (`MudSites.dryLand`:
+  not the floodplain, not the river), my picks:
+  - **An open clump** in one chunk in 4 (about one to a square 32 blocks on a side, the plan's spacing): 2 to 5 bushes
+    within 6 blocks of a middle, each within 5 of another (crowns touching to 2 blocks apart).
+  - **Round a termite mound** (a mound place that holds a mound): in each chunk its ring 14 to 20 blocks from the
+    mound's middle crosses, half the time a group of 1 to 3 (a full mound's foot is about 12 out, its washed soil 13:
+    at the foot, never on it; no bush nearer than 14 to a mound place, made yet or not).
+  - **At a big tree's crown edge** (a standing tree past young, of new land's trees): in each chunk the ring from a
+    block inside its crown's reach to 2 outside crosses, half the time a group of 1 or 2; no root within 5 of a tree's
+    foot (its trunk and root steps keep room to grow).
+  - **The ground:** its 9 columns level and on grass, coarse dirt or dirt; no water, mud or sand in the 25 columns
+    round it (no river bank, sand bar or wallow's edge); its 18 blocks free; the whole bush inside its own chunk (new
+    land writes only there). A chunk where new land digs a spider's or a warthog's burrow or lays a dry wallow grows
+    none (those are laid after the plants and would cut a bush).
+  - **The bushes:** 78% grown, each at a stage of its round as likely as the days it lasts (so a clump shows several),
+    15% young, 7% sprouts; any of the 3 shapes, any turn. They grow in a quiet savanna too (plants, the acacias' rule).
+  - `/antcolonies bush raisin field <chunks>` lays new land's open clumps over the chunks round the runner on any
+    ground (the frame film's way; mounds and trees need real land).
+- **Fire (added, my pick from the real bush: a fire top-kills Grewia and it resprouts from its root crown):** a new
+  stage `burned` (bare charred sticks, a few scorched leaves; `tools/raisin_bush.py` paints it, a sheet for each shape),
+  not in its round. A fire put beside any of the bush's 18 blocks burns the bush at once (fruit gone), as the trees
+  catch fire (`SavannaEvents.onNeighborNotify`); it never burns away and never passes fire on (one rule: no
+  flammability numbers). About 8 days later (not in the dry season) it sprouts again as a young bush of the same shape
+  and turn, and grows back to a grown bush in about 6 more.
+- **The termites:** a burned bush is dry plant matter, 12 rich pieces in their food list (`macrotermes.json`, beside
+  the dead bush); eaten to the last piece it sprouts again as a young bush at once. A living bush is not their food.
+  Its guard over the root is in the shared `colonyframework:tree_crowns` tag, so the termites' column reading looks
+  down through it to the bush (no framework code changed).
+- **The scrub hare** lies up beside a living bush as beside leaves and logs (`ScrubHareGoals.coverAt`; a burned bush
+  hides nothing).
+- **The insects hiding in it: moved to step 5** (my call): an insect cannot walk into the bush's blocks (routes treat
+  them as walls, as they must for every other animal), so hiding is the same work as the climbing lines and perches of
+  step 5: an insect up a stem resting on a perch by day.
+- **The tool:** `tools/raisin_bush.py` seeded its bark tiles with Python's own string hash, which changes on every
+  run, so every run repainted every sheet's bark a little differently; now a fixed checksum (`zlib.crc32`), the same
+  pictures every run (the bark looks as it did, its grain pattern drawn afresh once).
+- **Tests:** `RaisinBushTests` (`land`, 7): new land's clumps on six squares (flat grass and coarse dirt get 2 to 5,
+  each whole, inside its square and within 5 of another; a stepped square, sand, mud and water none); a fire beside a
+  bush burns it, a bush 7 blocks off untouched, a second fire changes nothing, it sprouts again as a young bush with
+  its shape and turn (the test's run: 2.96 days) and its guards gone; the round test skips `burned`.
+  `TermiteFoodTests` (`termitefood`): a living bush is not food; burned it is 12 pieces in the colony's plants, eaten
+  to the last it is a young bush. `RaisinBushModelsTest`: 30 composite models (for each of the 3 shapes its grown
+  bush's 7 sheets of the round and the burned one, its young bush and its sprout).
+- **Measured (2026-12-06):**
+  - **New land** (`tools/flight.sh 8675309 150`, 150 s east at 10.9 blocks a second, view 12): 495 chunks of dry
+    savanna looked at; 113 open clumps (23 in 100 chunks: one in 4 tried, a few find no level ground), 72 groups at
+    mounds (134 bushes), 47 at big trees' crown edges (67); 562 bushes, 442 grown, 78 young, 42 sprouts; an open clump
+    3.2 bushes on average. Made as fast as without them (the same flight with the bushes' modifier taken out): land in
+    view made 76% on average against 75%, the server's tick 4.5 ms on average against 4.3 (worst single tick 168 ms
+    against 147, no stall over 300 ms in either).
+  - **Frames** (`tools/film/raisin_bush_field.film`, flat land, 553 bushes over the 25 by 25 chunks round the camera,
+    0.88 a chunk; new land's own is 1.14): the middle frame drawn in 1.03 ms with them, 1.12 ms without (the same; the
+    bushes are baked into the land's own drawing like grass, nothing drawn per frame). At new land's 1.14 a chunk
+    nothing changes.
+  - **Balance (the plan's check above):** a herd's range (48 blocks round, about 28 chunks) holds about 6.5 open clumps
+    (the plan's "about 7") and about 7 more groups at mounds and trees: about 13 groups, 32 bushes, 25 of them grown.
+    Each bush keeps its own clock, so at any time about 1 grown bush in 5 is ripe and 3 in 10 hold raisins: about 5
+    ripe bushes and 7 or 8 with raisins in a herd's range; 2 open clumps in 5 show a ripe bush and 4 in 5 some fruit.
+    **More fruit than the plan's "one clump in five"** (that line took a clump as one clock; the plan's own "each bush on
+    its own clock" gives this). It fits: the impala does not need the fruit, and step 4 sets how much it takes (the
+    plan: 3 bites a visit, 12 a bush); if herds then live at the bushes the one number to turn is `OPEN_ONE_IN`.
+    Termites: no bush nearer than 14 blocks to a mound's middle, a full mound's foot about 12.

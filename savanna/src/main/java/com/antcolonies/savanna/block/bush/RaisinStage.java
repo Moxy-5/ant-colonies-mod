@@ -13,7 +13,13 @@ public enum RaisinStage implements StringRepresentable {
     FLOWERS("flowers", 1.0F),
     GREEN("green", 2.0F),
     RIPE("ripe", 2.0F),
-    RAISINS("raisins", 3.0F);
+    RAISINS("raisins", 3.0F),
+    /**
+     * Top-killed by a fire (the plan's step 3): charred twigs and a few scorched leaves, no fruit, food for termites; not
+     * in the round. Its root crown lives: it sprouts again as a young bush after about its {@link #days} (the rains
+     * only), or as soon as termites have eaten its dead wood (my picks; real Grewia resprouts from its roots after fire).
+     */
+    BURNED("burned", 8.0F);
 
     /** The fruit a bush holds when it ripens: the bites an insect, an impala or a player takes (the plan's "fruit left"). */
     public static final int FULL = 12;
@@ -32,8 +38,9 @@ public enum RaisinStage implements StringRepresentable {
         return name;
     }
 
+    /** The next stage of the round (raisins go back to leafy; a burned bush has no next stage, it sprouts again). */
     public RaisinStage next() {
-        return values()[(ordinal() + 1) % values().length];
+        return this == RAISINS ? LEAFY : this == BURNED ? BURNED : values()[ordinal() + 1];
     }
 
     /** Whether there is fruit to eat at this stage (ripe berries or raisins). */

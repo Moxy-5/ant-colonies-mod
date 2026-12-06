@@ -1,0 +1,5 @@
+{
+  "_note": "The raisin bush (2026-12-06, docs/plans/raisin-bush.md step 3): once per chunk; the feature (worldgen/RaisinBushFeature) lays a loose clump of 2 to 5 bushes in about one chunk of open savanna in 4, a group round each termite mound's foot and at big trees' crown edges, never on the floodplain, mud, sand or in water.",
+  "feature": "antcolonies:raisin_bushes",
+  "placement": []
+}

@@ -1,0 +1,52 @@
+# The raisin bush plan's step 3 (docs/plans/raisin-bush.md, 2026-12-06): the frame cost of a savanna of raisin bushes.
+# On the film's flat land round x 1600, z 0: the same five views (the four ways from 4 blocks over the ground, 2 over a
+# grown bush's top, looking 8 degrees down, so every bush within the 12 chunks' draw distance is in some view, and one from 30 up looking 25 down), first
+# with no bushes, then with new land's bushes laid over the 25 by 25 chunks round it by new land's own rule
+# (/antcolonies bush raisin field 12: every column taken as open savanna, so its open clumps only, about one chunk in
+# 4; new land adds the groups round mounds and at big trees, counted in the flight run). Random ticks off, so the
+# bushes keep their stages while filmed. Frame times in run-film/screenshots/frames.txt (the scenes raisin_field_empty
+# and raisin_field_bushes); the bushes laid in run-film/logs/latest.log ("[raisin bushes] field:").
+# Cameras (checked before the first film): 4 and 30 blocks over flat grass, over every bush (2 blocks tall), no animal.
+#   ./gradlew runFilm -PfilmScene=tools/film/raisin_bush_field.film
+scene raisin_field_empty
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd gamerule randomTickSpeed 0
+view 12
+lens 70
+camera 1600 -56 0 0 8
+wait 400
+shot south
+camera 1600 -56 0 90 8
+wait 200
+shot west
+camera 1600 -56 0 180 8
+wait 200
+shot north
+camera 1600 -56 0 270 8
+wait 200
+shot east
+camera 1600 -30 0 45 25
+wait 200
+shot high
+scene raisin_field_plant
+camera 1600 -56 0 0 8
+cmd execute positioned 1600 -60 0 run antcolonies bush raisin field 12
+wait 400
+scene raisin_field_bushes
+camera 1600 -56 0 0 8
+wait 300
+shot south
+camera 1600 -56 0 90 8
+wait 200
+shot west
+camera 1600 -56 0 180 8
+wait 200
+shot north
+camera 1600 -56 0 270 8
+wait 200
+shot east
+camera 1600 -30 0 45 25
+wait 200
+shot high

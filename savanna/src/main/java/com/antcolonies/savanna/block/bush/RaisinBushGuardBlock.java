@@ -56,6 +56,18 @@ public class RaisinBushGuardBlock extends Block {
         return pos.offset(1 - state.getValue(OX), -state.getValue(OY), 1 - state.getValue(OZ));
     }
 
+    /**
+     * Whether a guard at feet level is part of a living (unburned) bush: cover beside it for the scrub hare
+     * ({@code ScrubHareGoals.coverAt}).
+     */
+    public static boolean leafyAt(BlockGetter level, BlockPos pos, BlockState state) {
+        if (!(state.getBlock() instanceof RaisinBushGuardBlock) || state.getValue(OY) != 0) {
+            return false;
+        }
+        BlockState bush = bush(level, root(pos, state));
+        return bush != null && RaisinBushBlock.living(bush);
+    }
+
     /** Its bush's state, or null when the bush is gone. */
     private static @Nullable BlockState bush(BlockGetter level, BlockPos root) {
         BlockState b = level.getBlockState(root);

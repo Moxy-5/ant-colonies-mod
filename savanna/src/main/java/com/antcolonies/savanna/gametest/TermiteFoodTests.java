@@ -514,6 +514,53 @@ public class TermiteFoodTests {
             }
         }
         helper.assertTrue(stage == com.antcolonies.savanna.block.DeadWoodBlock.MAX_EATEN, "the new acacia's dead trunk block only got to stage " + stage);
+        burnedRaisinBush(helper, colony);
+    }
+
+    /**
+     * The raisin bush plan's step 3: a living raisin bush is no food; burned by a fire it is dead wood the termites see
+     * through the guard over its root (the guard counts as a crown, {@code colonyframework:tree_crowns}) and eat, 12
+     * pieces, its last piece leaving a young bush sprouting from its root crown, its guards gone.
+     */
+    private static void burnedRaisinBush(GameTestHelper helper, Colony colony) {
+        ServerLevel level = helper.getLevel();
+        BlockPos root = null;                           // the first spot with room, 5 to 8 blocks out round the nest
+        String why = null;
+        for (int r = 5; r <= 8 && root == null; r++) {
+            for (int[] d : new int[][] {{-r, r}, {r, r}, {-r, -r}, {r, -r}, {0, r}, {-r, 0}, {r, 0}, {0, -r}}) {
+                BlockPos p = helper.absolutePos(new BlockPos(MIDDLE + d[0], SURFACE, MIDDLE + d[1]));
+                why = com.antcolonies.savanna.block.bush.RaisinBushBlock.unfit(level, p);
+                if (why == null) {
+                    root = p;
+                    break;
+                }
+            }
+        }
+        helper.assertTrue(root != null, "no room for a raisin bush in the termites' land: " + why);
+        BlockState leafy = com.antcolonies.savanna.registry.RaisinBushBlocks.RAISIN_BUSH.get().defaultBlockState()
+                .setValue(com.antcolonies.savanna.block.bush.RaisinBushBlock.SHAPE, 1)
+                .setValue(com.antcolonies.savanna.block.bush.RaisinBushBlock.FACING, net.minecraft.core.Direction.SOUTH);
+        com.antcolonies.savanna.block.bush.RaisinBushBlock.plant(level, root, leafy);
+        colony.food().rescanPlantsSoon();
+        helper.assertTrue(!colony.food().plants(level).contains(root) && colony.food().piecesOf(leafy) == 0,
+                "termites take a living raisin bush for food");
+        com.antcolonies.savanna.block.bush.RaisinBushBlock.burn(level, root);
+        BlockState burned = level.getBlockState(root);
+        int pieces = colony.food().piecesOf(burned);
+        helper.assertTrue(pieces == 12, "a burned raisin bush is worth " + pieces + " pieces, not 12");
+        colony.food().rescanPlantsSoon();
+        helper.assertTrue(colony.food().plants(level).contains(root), "a burned raisin bush is not seen through the guard over its root");
+        java.util.UUID ant = java.util.UUID.randomUUID();
+        for (int cut = 1; cut <= pieces; cut++) {
+            colony.food().clippedGrass(level, root, ant);
+            BlockState now = level.getBlockState(root);
+            helper.assertTrue(cut < pieces ? now == burned : now.is(com.antcolonies.savanna.registry.RaisinBushBlocks.RAISIN_BUSH_YOUNG.get()),
+                    "the burned bush after " + cut + " of " + pieces + " pieces: " + now);
+        }
+        for (net.minecraft.core.Vec3i o : com.antcolonies.savanna.block.bush.RaisinBushBlock.AROUND) {
+            helper.assertTrue(!(level.getBlockState(root.offset(o)).getBlock() instanceof com.antcolonies.savanna.block.bush.RaisinBushGuardBlock),
+                    "a guard of the eaten bush is left at " + o);
+        }
     }
 
     /**

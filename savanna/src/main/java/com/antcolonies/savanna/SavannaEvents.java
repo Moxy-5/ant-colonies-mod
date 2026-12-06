@@ -29,11 +29,12 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
 public class SavannaEvents {
-    /** Step 5d: a fire appearing next to a giant tree chars its bark and scorches its leaves. */
+    /** Step 5d: a fire appearing next to a giant tree chars its bark and scorches its leaves (and burns a raisin bush). */
     @SubscribeEvent
     public static void onNeighborNotify(BlockEvent.NeighborNotifyEvent event) {
         if (event.getLevel() instanceof ServerLevel level) {
             com.antcolonies.savanna.tree.TreeFire.changed(level, event.getPos(), event.getState());
+            com.antcolonies.savanna.block.bush.RaisinBushBlock.fireBeside(level, event.getPos(), event.getState());
         }
     }
 

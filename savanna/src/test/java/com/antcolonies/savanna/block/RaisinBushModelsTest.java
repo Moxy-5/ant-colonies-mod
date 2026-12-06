@@ -112,7 +112,7 @@ class RaisinBushModelsTest {
                 }
             }
         }
-        assertEquals(RaisinBushShape.SHAPES * (7 + 1 + 1), models, "a composite model for every shape and sheet");
+        assertEquals(RaisinBushShape.SHAPES * (8 + 1 + 1), models, "a composite model for every shape and sheet (7 of its round, burned)");
         for (String item : List.of("raisin_berries", "raisins")) {
             json(ASSETS + "models/item/" + item + ".json");
             png(ASSETS + "textures/item/" + item + ".png");

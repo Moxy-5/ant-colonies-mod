@@ -42,6 +42,7 @@ import io
 import json
 import math
 import random
+import zlib
 import sys
 from pathlib import Path
 
@@ -55,8 +56,8 @@ ASSETS = ROOT / "savanna/src/main/resources/assets/antcolonies"
 OUT = ROOT / "references/raisin_bush_look.html"
 LIMIT = 24.0        # a block model reaches at most a block past its own: 24 px from the middle block's centre
 TOP = 32.0          # and at most 2 blocks up
-STAGES = ["leafy", "flowers", "green", "ripe", "raisins"]
-SHEETS = ["leafy", "flowers", "green", "ripe", "ripe_half", "raisins", "raisins_half"]
+STAGES = ["leafy", "flowers", "green", "ripe", "raisins", "burned"]
+SHEETS = ["leafy", "flowers", "green", "ripe", "ripe_half", "raisins", "raisins_half", "burned"]
 FRUIT = {"green": "green", "ripe": "ripe", "ripe_half": "ripe", "raisins": "raisin", "raisins_half": "raisin"}
 HALF = {"ripe_half", "raisins_half"}
 
@@ -78,6 +79,8 @@ PAL = {k: [_hex(c) for c in v] for k, v in {
     "ripe": ["#a7421b", "#d0661f", "#f09048"],
     "ripe2": ["#7c2e14", "#a7421b", "#cf6a3a"],
     "raisin": ["#2e1a12", "#4b2b1d", "#70492f"],
+    "char": ["#211d1a", "#332d28", "#4a423b"],      # burned: the stems and twigs charred (step 3, my pick)
+    "scorched": ["#6e4a2a", "#8a6038", "#a8794a"],  # and the few leaves left on it, scorched brown
 }.items()}
 
 # FaceBakery's corners of each face as (x, y, z) picks of the box (0: from, 1: to): corner i takes uv
@@ -471,11 +474,12 @@ class Bush:
         px = img.load()
         for tile in ("bark", "twig"):
             x0, y0, w, h = self.sheet.regions[tile]
-            rng = random.Random(hash(tile) & 0xffff)
+            rng = random.Random(zlib.crc32(tile.encode()))   # (was hash(tile): Python's string hash changes every run)
+            pal = PAL["char" if name == "burned" else tile]
             for y in range(h):
                 for x in range(w):
                     k = rng.random()
-                    px[x0 + x, y0 + y] = PAL[tile][0 if k < 0.22 else 2 if k > 0.84 else 1]
+                    px[x0 + x, y0 + y] = pal[0 if k < 0.22 else 2 if k > 0.84 else 1]
         fruit = FRUIT.get(name)
         if fruit:
             for cell in ("berryA", "berryB"):
@@ -610,7 +614,9 @@ def paint_card(px, x0, y0, w, h, s, upright, look, name):
     n = s.length if upright else min(s.length, w - 3)
     rows = s.rows if upright else [3] * n
     fruit = FRUIT.get(name)
-    # the leaves (a slanted oval forward of each joint), then the twig over them
+    burned = name == "burned"
+    # the leaves (a slanted oval forward of each joint), then the twig over them; burned (step 3): the twigs left
+    # charred and one leaf in eight hanging on scorched (my pick)
     for j in s.joints:
         c = j["col"]
         if c >= n:
@@ -618,11 +624,17 @@ def paint_card(px, x0, y0, w, h, s, upright, look, name):
         r = rows[c]
         big = rng.random() < 0.45
         pal = PAL["pale" if rng.random() < pale_share else "leaf"]
+        if burned:
+            if rng.random() >= 0.125:
+                continue
+            pal, big = PAL["scorched"], False
         sgn = -1 if j["side"] > 0 else 1
         stamp = [(0, 1, 0), (1, 1, 1), (0, 2, 1), (1, 2, 1), (2, 2, 2)] + ([(1, 3, 1), (2, 3, 2)] if big else [])
         for dc, dr, k in stamp:
             put(c + dc, r + sgn * dr, pal[k])
-    if upright:
+    if burned:
+        pass
+    elif upright:
         r = rows[n - 1]
         tip = PAL["pale" if rng.random() < pale_share else "leaf"]
         put(n, r, tip[1])
@@ -636,7 +648,7 @@ def paint_card(px, x0, y0, w, h, s, upright, look, name):
     last = None
     for c in range(n):
         r = rows[c]
-        tone = PAL["twig"][rng.choice((0, 1, 1, 2))]
+        tone = PAL["char" if burned else "twig"][rng.choice((0, 1, 1, 2))]
         if last is not None and r - last > 1:
             for rr in range(last + 1, r):
                 put(c, rr, tone)
@@ -648,6 +660,8 @@ def paint_card(px, x0, y0, w, h, s, upright, look, name):
         if c >= n:
             continue
         r = rows[c]
+        if burned:
+            continue
         if name == "flowers":
             for dc, dr in ((0, 1), (-1, 2), (1, 2), (0, 3)):
                 put(c + dc, r + dr, PAL["flower"][rng.choice((1, 1, 2))])
@@ -784,7 +798,8 @@ TEXTURES = GAME / "assets/antcolonies/textures/block/raisin_bush"
 BLOCKSTATES = GAME / "assets/antcolonies/blockstates"
 DATA = GAME / "data/antcolonies/raisin_bush"
 QUARTERS = {"north": 0, "east": 1, "south": 2, "west": 3}   # a block state's turn: quarters clockwise from above
-ROUND = ["leafy", "flowers", "green", "ripe", "raisins"]     # the grown bush's stages (its block state's "stage")
+ROUND = ["leafy", "flowers", "green", "ripe", "raisins", "burned"]  # the grown bush's stages (its block state's "stage";
+                                                                # burned: top-killed by a fire, step 3)
 BITES = 12                                                    # the fruit a bush holds when it ripens (the plan's fruit left)
 BLOCKS = {"grown": "raisin_bush", "young": "raisin_bush_young", "sprout": "raisin_bush_sprout"}
 

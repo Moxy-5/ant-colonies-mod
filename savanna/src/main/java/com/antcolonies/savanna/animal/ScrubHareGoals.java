@@ -313,7 +313,8 @@ final class ScrubHareGoals {
 
     /**
      * How good a ground spot is for a form: 2 in tall cover ({@code #antcolonies:hare_cover}: tall grass, a big fern, tall dry
-     * grass, a dead bush) or open beside a bush's leaves or a trunk; 1 in a short grass tuft or a fern; 0 not at all (no
+     * grass, a dead bush) or open beside a bush's leaves, a trunk or a raisin bush (at its foot under its sprays' tips; the
+     * raisin bush plan's step 3); 1 in a short grass tuft or a fern; 0 not at all (no
      * dirt under it, water, or something solid in it).
      */
     static int coverAt(Level level, BlockPos spot) {
@@ -332,7 +333,8 @@ final class ScrubHareGoals {
         }
         for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
             BlockState by = level.getBlockState(spot.relative(side));
-            if (by.is(BlockTags.LEAVES) || by.is(BlockTags.LOGS)) {
+            if (by.is(BlockTags.LEAVES) || by.is(BlockTags.LOGS)
+                    || com.antcolonies.savanna.block.bush.RaisinBushGuardBlock.leafyAt(level, spot.relative(side), by)) {
                 return 2;
             }
         }

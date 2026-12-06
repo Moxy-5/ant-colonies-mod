@@ -107,6 +107,7 @@ afartermitecolonylivesasnumbersandcomesoutwhenaplayerisnear 1.12
 afedmatabelequeenlayshereggwhileaplayerisnear 4.15
 afedprideandasmallherdofgrownmeannohunt 0.01
 afeedingplaceinlandnotloadedisneverread 0.04
+afirebesideabushburnsitanditsproutsagain 0.00
 aflycloudhangsoverthewater 0.20
 afootonthesilkorataponitgetsthelunge 0.07
 afoundingantqueenraisesherfirstworkerswhileaway 9.18
@@ -530,6 +531,7 @@ newlandhippograssgrowsoutfromthebankandneveronsand 0.00
 newlandlaysaspiderinitsburrow 0.20
 newlandlaysawarthogfamilyoraloneboar 0.00
 newlandlayscrocodilenestsonthesandbank 0.00
+newlandlayslooseclumpsonlevelopengroundonly 0.01
 newlandpairsaresavedknowingtheirmate 0.00
 newlandreedbedsstandintheshallowsandneveronsand 0.00
 nocrabcourtshipwhiletheriverisfull 0.00

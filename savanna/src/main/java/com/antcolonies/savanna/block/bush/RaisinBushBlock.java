@@ -28,6 +28,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -60,7 +61,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * (no harm); insects and the hare pass under it.</li>
  * </ul>
  */
-public class RaisinBushBlock extends Block {
+public class RaisinBushBlock extends Block implements com.antcolonies.block.EatenInStages {
     public static final IntegerProperty SHAPE = IntegerProperty.create("shape", 0, RaisinBushShape.SHAPES - 1);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<RaisinStage> STAGE = EnumProperty.create("stage", RaisinStage.class);
@@ -157,10 +158,15 @@ public class RaisinBushBlock extends Block {
 
     /** Puts a grown bush with its root block at pos and its 17 guards round and over it (plants there cleared). */
     public static void plant(Level level, BlockPos pos, BlockState bush) {
-        level.setBlock(pos, bush, Block.UPDATE_ALL);
+        plant(level, pos, bush, Block.UPDATE_ALL);
+    }
+
+    /** {@link #plant(Level, BlockPos, BlockState)} with these update flags (new land: {@link Block#UPDATE_CLIENTS}). */
+    public static void plant(LevelAccessor level, BlockPos pos, BlockState bush, int flags) {
+        level.setBlock(pos, bush, flags);
         RaisinBushGuardBlock guard = RaisinBushBlocks.RAISIN_BUSH_GUARD.get();
         for (Vec3i o : AROUND) {
-            level.setBlock(pos.offset(o), guard.around(o), Block.UPDATE_ALL);
+            level.setBlock(pos.offset(o), guard.around(o), flags);
         }
     }
 
@@ -183,12 +189,80 @@ public class RaisinBushBlock extends Block {
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         RaisinStage stage = state.getValue(STAGE);
-        if (stage == RaisinStage.LEAFY && Seasons.now(level, pos) == Seasons.Season.DRY) {
-            return;                                     // no flowers in the dry season
+        if ((stage == RaisinStage.LEAFY || stage == RaisinStage.BURNED) && Seasons.now(level, pos) == Seasons.Season.DRY) {
+            return;                                     // no flowers in the dry season, nor new shoots
         }
         if (random.nextFloat() * stage.days * TICKS_A_DAY < 1F) {
-            level.setBlock(pos, moveOn(state), Block.UPDATE_CLIENTS);
+            if (stage == RaisinStage.BURNED) {
+                resprout(level, pos, state);
+            } else {
+                level.setBlock(pos, moveOn(state), Block.UPDATE_CLIENTS);
+            }
         }
+    }
+
+    // ---- fire (the plan's step 3) ----
+
+    /** Whether a bush is still alive above ground (not burned). */
+    public static boolean living(BlockState bush) {
+        return bush.getValue(STAGE) != RaisinStage.BURNED;
+    }
+
+    /**
+     * A block just changed at pos ({@code SavannaEvents}' neighbour notice): if it is a fire, every bush it touches is
+     * top-killed at once, as the giant trees char the moment a fire appears beside them ({@code tree/TreeFire}). The
+     * bush never burns away nor passes the fire on (its blocks do not burn; my pick, one rule).
+     */
+    public static void fireBeside(Level level, BlockPos pos, BlockState state) {
+        if (!(state.getBlock() instanceof BaseFireBlock)) {
+            return;
+        }
+        for (Direction d : Direction.values()) {
+            BlockPos p = pos.relative(d);
+            BlockState there = level.getBlockState(p);
+            if (there.getBlock() instanceof RaisinBushGuardBlock) {
+                burn(level, RaisinBushGuardBlock.root(p, there));
+            } else if (there.getBlock() instanceof RaisinBushBlock) {
+                burn(level, p);
+            }
+        }
+    }
+
+    /** The bush whose root block is at pos top-killed by a fire: burned, its fruit gone, its root crown alive. */
+    public static void burn(LevelAccessor level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof RaisinBushBlock && living(state)) {
+            level.setBlock(pos, state.setValue(STAGE, RaisinStage.BURNED).setValue(BITES, 0), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** A burned bush sprouting again from its root crown: a young bush of its shape and turn (its guards go). */
+    public static void resprout(Level level, BlockPos pos, BlockState state) {
+        level.setBlock(pos, young(state), Block.UPDATE_ALL);
+    }
+
+    /** The young bush a burned one sprouts again as. */
+    static BlockState young(BlockState state) {
+        return RaisinBushBlocks.RAISIN_BUSH_YOUNG.get().defaultBlockState()
+                .setValue(RaisinBushYoungBlock.SHAPE, state.getValue(SHAPE)).setValue(RaisinBushYoungBlock.FACING, state.getValue(FACING));
+    }
+
+    // ---- termites eat a burned bush (its dead wood; macrotermes.json's food) ----
+
+    @Override
+    public BlockState eatenTo(BlockState state, int cut, int pieces) {
+        return state;                                   // it looks the same till the last piece
+    }
+
+    @Override
+    public int eatenAlready(BlockState state, int pieces) {
+        return 0;
+    }
+
+    /** Its dead wood eaten, its root crown sprouts at once. */
+    @Override
+    public BlockState afterLastPiece(BlockState state) {
+        return state.getValue(STAGE) == RaisinStage.BURNED ? young(state) : null;
     }
 
     /**

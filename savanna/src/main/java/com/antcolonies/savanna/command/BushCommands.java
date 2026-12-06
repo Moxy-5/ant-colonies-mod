@@ -9,6 +9,7 @@ import com.antcolonies.savanna.block.bush.RaisinBushShape;
 import com.antcolonies.savanna.block.bush.RaisinBushYoungBlock;
 import com.antcolonies.savanna.block.bush.RaisinStage;
 import com.antcolonies.savanna.registry.RaisinBushBlocks;
+import com.antcolonies.savanna.worldgen.RaisinBushFeature;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
@@ -31,14 +32,15 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * {@code /antcolonies bush raisin <stage> [shape] [facing]}: a raisin bush put down where the command is run (its root
  * block at the runner's feet; {@code execute positioned ...} for a place), the plan's step 2 ({@code docs/plans/raisin-bush.md}).
  * Stages: {@code sprout}, {@code young}, the grown bush's {@code leafy}, {@code flowers}, {@code green}, {@code ripe},
- * {@code raisins}, their half-eaten {@code ripe_half} and {@code raisins_half} (6 bites left), and {@code picked} (leafy
- * after picking). Shape 1 to 3 (random if left out), facing north, east, south or west (random if left out). A bush
+ * {@code raisins}, their half-eaten {@code ripe_half} and {@code raisins_half} (6 bites left), {@code picked} (leafy
+ * after picking) and {@code burned} (top-killed by a fire, the plan's step 3). {@code /antcolonies bush raisin field
+ * <chunks>} lays new land's bushes round the runner (for measuring). Shape 1 to 3 (random if left out), facing north, east, south or west (random if left out). A bush
  * already there is replaced; anything else in the way that does not give way (plants do) stops it.
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
 public class BushCommands {
     private static final List<String> STAGES = List.of("sprout", "young", "leafy", "flowers", "green", "ripe", "ripe_half",
-            "raisins", "raisins_half", "picked");
+            "raisins", "raisins_half", "picked", "burned");
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
@@ -55,7 +57,30 @@ public class BushCommands {
                                         Direction.byName(StringArgumentType.getString(c, "facing"))))));
         event.getDispatcher().register(Commands.literal("antcolonies")
                 .requires(source -> source.hasPermission(2))
-                .then(Commands.literal("bush").then(Commands.literal("raisin").then(stage))));
+                .then(Commands.literal("bush").then(Commands.literal("raisin")
+                        .then(Commands.literal("field").then(Commands.argument("chunks", IntegerArgumentType.integer(1, 16))
+                                .executes(c -> field(c.getSource(), IntegerArgumentType.getInteger(c, "chunks")))))
+                        .then(stage))));
+    }
+
+    /**
+     * {@code field <chunks>}: new land's raisin bushes laid by its own rule ({@link RaisinBushFeature#lay}, every column
+     * taken as open savanna) over the chunks within so many of the runner's, for measuring a savanna's worth of them on
+     * the film's flat land (the plan's step 3, {@code tools/film/raisin_bush_field.film}).
+     */
+    private static int field(CommandSourceStack source, int chunks) {
+        ServerLevel level = source.getLevel();
+        BlockPos at = BlockPos.containing(source.getPosition());
+        int cx = at.getX() >> 4, cz = at.getZ() >> 4, bushes = 0;
+        for (int dx = -chunks; dx <= chunks; dx++) {
+            for (int dz = -chunks; dz <= chunks; dz++) {
+                bushes += RaisinBushFeature.lay(level, level.random, (cx + dx) << 4, (cz + dz) << 4, true);
+            }
+        }
+        int n = bushes, squares = (2 * chunks + 1) * (2 * chunks + 1);
+        SavannaMod.LOGGER.info("[raisin bushes] field: {} bushes laid over {} chunks round {}", n, squares, at.toShortString());
+        source.sendSuccess(() -> Component.literal(n + " raisin bushes laid over " + squares + " chunks."), true);
+        return n;
     }
 
     private static int put(CommandSourceStack source, String stage, int shape, Direction facing) {

@@ -61,6 +61,10 @@ public class SavannaFeatures {
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.SpiderBurrowFeature> SPIDER_BURROWS =
             FEATURES.register("spider_burrows", () -> new com.antcolonies.savanna.worldgen.SpiderBurrowFeature(NoneFeatureConfiguration.CODEC));
 
+    /** New land's raisin bushes: clumps in open savanna, round termite mounds and at big trees (2026-12-06; .../biome_modifier/raisin_bushes.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.RaisinBushFeature> RAISIN_BUSHES =
+            FEATURES.register("raisin_bushes", () -> new com.antcolonies.savanna.worldgen.RaisinBushFeature(NoneFeatureConfiguration.CODEC));
+
     /** Oxbow lakes on the floodplain, 16 to 32 across (data/antcolonies/neoforge/biome_modifier/floodplain_pools.json; 2026-11-22). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.OxbowFeature> OXBOW =
             FEATURES.register("oxbow", () -> new com.antcolonies.savanna.worldgen.OxbowFeature(NoneFeatureConfiguration.CODEC));

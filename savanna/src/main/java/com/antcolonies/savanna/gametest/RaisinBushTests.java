@@ -42,8 +42,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * The raisin bush in the game (the plan's step 2, {@code docs/plans/raisin-bush.md}): a grown bush standing in its 18
  * blocks (its root and 17 guards, outlined as one, a wall to routes), put down by its command, broken whole from any of
  * them, gone with its soil; picking and eating its fruit; its round on random ticks (the dry season holding its flowers);
- * a sprout growing into a grown bush only when there is room; an animal walking round it. Each test lays its own field
- * ({@link WarthogBurrowTests#deepField}) with a still clock.
+ * a sprout growing into a grown bush only when there is room; an animal walking round it; and the plan's step 3, new
+ * land's clumps (level open ground only) and a fire top-killing a bush that sprouts again (its termites' side is in
+ * {@code TermiteFoodTests}). Each test lays its own field ({@link WarthogBurrowTests#deepField}) with a still clock.
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -263,6 +264,9 @@ public class RaisinBushTests {
         helper.assertTrue(rounds == 200, "only " + rounds + " rounds");
         StringBuilder days = new StringBuilder();
         for (RaisinStage s : RaisinStage.values()) {
+            if (s == RaisinStage.BURNED) {
+                continue;                               // (not in the round: fire's, aFireBesideABushBurnsItAndItSproutsAgain)
+            }
             double mean = ticks[s.ordinal()] / (double) seen[s.ordinal()] / RaisinBushBlock.TICKS_A_DAY;
             days.append(' ').append(s.getSerializedName()).append(String.format(" %.2f", mean));
             helper.assertTrue(Math.abs(mean - s.days) < 0.25 * s.days, s.getSerializedName() + " lasted " + mean + " days on average, "
@@ -362,5 +366,141 @@ public class RaisinBushTests {
             helper.assertTrue(!through[0], "the cow's route went through the bush");
             helper.assertTrue(cow.position().distanceToSqr(to) < 1.5, "the cow is still on its way: " + cow.position());
         });
+    }
+
+    // ---- the plan's step 3: new land, fire, termites, the hare ----
+
+    /** Whether a root block of any raisin bush (grown, young or a sprout) is at pos. */
+    private static boolean rootAt(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        return s.getBlock() instanceof RaisinBushBlock || s.getBlock() instanceof RaisinBushYoungBlock;
+    }
+
+    /**
+     * New land's open clump ({@code worldgen/RaisinBushFeature}), laid in six squares of 16: on flat grass and flat
+     * coarse dirt a loose clump of 2 to 5 bushes (each whole, its root a block in from the square's sides, each within 5
+     * of another), unless a termite mound's place keeps the square off; none on stepped ground (its sprays would hang in
+     * the air), on sand, on mud or under water.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void newLandLaysLooseClumpsOnLevelOpenGroundOnly(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        ServerLevel level = helper.getLevel();
+        int grass = WarthogBurrowTests.GRASS;
+        WarthogBurrowTests.deepField(helper, 0, 0, 59, 37, 4);
+        WarthogBurrowTests.tufts(helper, 0, 0, 59, 37);
+        int[][] corners = {{2, 2}, {22, 2}, {42, 2}, {2, 21}, {22, 21}, {42, 21}};
+        String[] names = {"flat grass", "flat coarse dirt", "stepped grass", "sand", "mud", "under water"};
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(22 + x, grass, 2 + z)), Blocks.COARSE_DIRT.defaultBlockState(), 2);
+                if (x % 2 == 0) {                        // every other column a block higher
+                    level.setBlock(helper.absolutePos(new BlockPos(42 + x, grass, 2 + z)), Blocks.DIRT.defaultBlockState(), 2);
+                    level.setBlock(helper.absolutePos(new BlockPos(42 + x, FEET, 2 + z)), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                }
+                level.setBlock(helper.absolutePos(new BlockPos(2 + x, grass, 21 + z)), Blocks.SAND.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(2 + x, FEET, 21 + z)), Blocks.AIR.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(22 + x, grass, 21 + z)), Blocks.MUD.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(22 + x, FEET, 21 + z)), Blocks.AIR.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(42 + x, FEET, 21 + z)), Blocks.WATER.defaultBlockState(), 2);
+            }
+        }
+        int laidOnFlat = 0;
+        for (int k = 0; k < corners.length; k++) {
+            BlockPos corner = helper.absolutePos(new BlockPos(corners[k][0], FEET, corners[k][1]));
+            var kept = com.antcolonies.savanna.worldgen.RaisinBushFeature.near(level, corner.getX(), corner.getZ()).kept();
+            int open = 0;
+            for (int x = 1; x <= 14; x++) {
+                for (int z = 1; z <= 14; z++) {
+                    open += kept.in(corner.getX() + x, corner.getZ() + z) ? 1 : 0;
+                }
+            }
+            int n = com.antcolonies.savanna.worldgen.RaisinBushFeature.clump(level, RandomSource.create(41 + k), corner.getX(), corner.getZ(), true);
+            java.util.List<BlockPos> roots = new java.util.ArrayList<>();
+            for (int x = -1; x <= 16; x++) {
+                for (int z = -1; z <= 16; z++) {
+                    for (int dy = 0; dy <= 1; dy++) {
+                        BlockPos p = corner.offset(x, dy, z);
+                        if (rootAt(level, p)) {
+                            roots.add(p);
+                        }
+                    }
+                }
+            }
+            helper.assertTrue(roots.size() == n, names[k] + ": " + n + " bushes said laid, " + roots.size() + " found");
+            if (k >= 2) {
+                helper.assertTrue(n == 0, names[k] + " should hold no bush, holds " + n + " at " + roots);
+                continue;
+            }
+            if (open < 14 * 14) {
+                SavannaMod.LOGGER.info("[raisin bush] {}: {} of 196 columns kept off by a mound place; {} bushes", names[k], 196 - open, n);
+                helper.assertTrue(n <= 5, names[k] + ": " + n + " bushes in one clump");
+                continue;
+            }
+            helper.assertTrue(n >= 2 && n <= 5, names[k] + ": a clump of " + n + " bushes, not 2 to 5");
+            laidOnFlat += n;
+            for (BlockPos r : roots) {
+                helper.assertTrue(r.getX() >= corner.getX() + 1 && r.getX() <= corner.getX() + 14 && r.getZ() >= corner.getZ() + 1
+                        && r.getZ() <= corner.getZ() + 14 && r.getY() == corner.getY(), names[k] + ": a bush at " + r + " not on the ground inside its square");
+                if (level.getBlockState(r).getBlock() instanceof RaisinBushBlock) {
+                    helper.assertTrue(whole(level, r) == null, names[k] + ": " + whole(level, r));
+                }
+                boolean near = roots.size() == 1;
+                for (BlockPos o : roots) {
+                    near |= o != r && o.distSqr(r) <= 25.0;
+                }
+                helper.assertTrue(near, names[k] + ": the bush at " + r + " is not within 5 of another of its clump " + roots);
+            }
+        }
+        SavannaMod.LOGGER.info("[raisin bush] new land's clumps on the flat squares: {} bushes", laidOnFlat);
+        helper.succeed();
+    }
+
+    /**
+     * A fire beside a bush (any of its blocks) top-kills the whole bush at once: burned, its fruit gone, its 18 blocks
+     * standing; a fire beside it again changes nothing. A burned bush is no cover for the hare (a living one is), and in
+     * the rains it sprouts again from its root crown on random ticks, about 8 days on average, as a young bush of its
+     * own shape and turn, its guards gone.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aFireBesideABushBurnsItAndItSproutsAgain(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 16, 18, 4);
+        ServerLevel level = helper.getLevel();
+        BlockPos root = helper.absolutePos(new BlockPos(8, FEET, 6));
+        BlockPos other = helper.absolutePos(new BlockPos(8, FEET, 13));
+        RaisinBushBlock.plant(level, root, bush(0, Direction.NORTH, RaisinStage.RIPE, RaisinStage.FULL));
+        RaisinBushBlock.plant(level, other, bush(2, Direction.EAST, RaisinStage.LEAFY, 0));
+        BlockPos guard = root.offset(1, 0, 0);
+        helper.assertTrue(RaisinBushGuardBlock.leafyAt(level, guard, level.getBlockState(guard)), "a living bush's foot is no cover");
+        BlockPos fire = root.offset(2, 0, 0);
+        level.setBlock(fire, Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
+        BlockState burned = level.getBlockState(root);
+        helper.assertTrue(burned.getValue(RaisinBushBlock.STAGE) == RaisinStage.BURNED && burned.getValue(RaisinBushBlock.BITES) == 0,
+                "a fire beside the bush left it " + burned);
+        helper.assertTrue(whole(level, root) == null, "the burned bush: " + whole(level, root));
+        helper.assertTrue(level.getBlockState(other).getValue(RaisinBushBlock.STAGE) == RaisinStage.LEAFY, "the fire burned a bush 7 blocks off");
+        helper.assertTrue(!RaisinBushGuardBlock.leafyAt(level, guard, level.getBlockState(guard)), "a burned bush's foot is still cover");
+        level.setBlock(fire, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(fire, Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(level.getBlockState(root) == burned && whole(level, root) == null, "a second fire changed the burned bush");
+        level.setBlock(fire, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        RandomSource random = RandomSource.create(7);
+        int ticks = 0;
+        while (level.getBlockState(root).getBlock() instanceof RaisinBushBlock && ticks < 20_000) {
+            level.getBlockState(root).randomTick(level, root, random);
+            ticks++;
+        }
+        BlockState young = level.getBlockState(root);
+        helper.assertTrue(young.is(RaisinBushBlocks.RAISIN_BUSH_YOUNG.get()) && young.getValue(RaisinBushYoungBlock.SHAPE) == 0
+                && young.getValue(RaisinBushYoungBlock.FACING) == Direction.NORTH, "the burned bush sprouted as " + young);
+        for (Vec3i o : RaisinBushBlock.AROUND) {
+            helper.assertTrue(!(level.getBlockState(root.offset(o)).getBlock() instanceof RaisinBushGuardBlock),
+                    "a guard of the burned bush is left at " + o);
+        }
+        float days = ticks / RaisinBushBlock.TICKS_A_DAY;
+        SavannaMod.LOGGER.info("[raisin bush] the burned bush sprouted after {} random ticks ({} days)", ticks, days);
+        helper.assertTrue(days < 60, "the burned bush took " + days + " days to sprout");
+        helper.succeed();
     }
 }

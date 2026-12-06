@@ -2,7 +2,7 @@
 # plan's step 2 (docs/plans/raisin-bush.md; 2026-12-06): the page's own cameras (its 35 degree lens; "three quarters",
 # "from the side", "from above" and "close up", each aimed where the page aims, the crown at the block's middle on the
 # ground), the grown bush shape 1 turned north (the page's seed 1, unturned) ripe; then every stage of its round from
-# three quarters; shapes 2 and 3 from three quarters and above; the young bush and the sprout at their own camera
+# three quarters (and burned, step 3); shapes 2 and 3 from three quarters and above; the young bush and the sprout at their own camera
 # distances; and a bush turned east from above (a quarter turn clockwise of shape 1's top). One spot, the command putting
 # each bush in place of the last.
 #   ./gradlew runFilm -PfilmScene=tools/film/raisin_bush_look.film   pictures in run-film/screenshots/raisin_bush_look/
@@ -65,6 +65,9 @@ shot raisins_half_1
 cmd execute positioned 36 -56 0 run antcolonies bush raisin picked 1 north
 wait 15
 shot picked_1
+cmd execute positioned 36 -56 0 run antcolonies bush raisin burned 1 north
+wait 15
+shot burned_1
 cmd execute positioned 36 -56 0 run antcolonies bush raisin ripe 2 north
 wait 15
 shot ripe_2
