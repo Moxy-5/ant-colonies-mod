@@ -2204,8 +2204,168 @@ def measure_size():
               f"(+{(size - base) / 2**20:.1f} MB)")
     return rows
 
+# --- the game's copy (the plan's step 4 part B, 2026-12-05) --------------------------------------------------------
+# The baked clips (already in the burrow frame, as the game holds the burrow's) go into the spider's clip file thinned
+# (keys GeckoLib draws within a quarter degree and 0.05 px dropped: nothing a player could see at the spider's size, my
+# pick), each with its place note and its marks, the file written without its indenting spaces (model_parts.dump_json).
+# A mark's point is in the burrow frame (model px: x to the spider's left, y up, z back from the hole's middle at the
+# ground), the frame its place note and the den's world() use: a point of a baked clip as posed is in that frame already.
+DIG_CLIPS = tuple(f"dig_{w}_{n}" for n in range(TRIPS) for w in ("down", "bite", "up")) \
+    + tuple(f"dig_toss_{k}" for k in TOSS_ORDER) + ("dig_pluck", "line_mouth", "lay_threads")
+GAME_DEG, GAME_PX = 0.25, 0.05
+
+
+def posed(clip, t):
+    """A baked clip's lab pose at t (seconds), as the checks pose the game's clips."""
+    return lab.Clip("dig", clip).pose(t)
+
+
+def fangs_at(clip, t):
+    """The fang tips' middle at t (the burrow frame, model px at size 1)."""
+    lp = posed(clip, t)
+    tips = []
+    for bone, corners, _ in MODEL.posed(lp):
+        if bone in ("fang_left", "fang_right"):
+            piv = MODEL.world(bone, tuple(MODEL.by[bone].get("pivot", (0.0, 0.0, 0.0))), lp)
+            tips.append(max(corners, key=lambda c: math.dist(c, piv)))
+    return [sum(c[j] for c in tips) / len(tips) for j in range(3)]
+
+
+def ball_at(clip, t):
+    """The held ball's middle at t (the burrow frame), where the game draws it: the body bone's ball_local."""
+    return list(MODEL.world("body", ball_local(), posed(clip, t)))
+
+
+def spinnerets_at(clip, t):
+    lp = posed(clip, t)
+    tips = []
+    for bone, corners, _ in MODEL.posed(lp):
+        if bone in ("spinneret_left", "spinneret_right"):
+            piv = MODEL.world(bone, tuple(MODEL.by[bone].get("pivot", (0.0, 0.0, 0.0))), lp)
+            tips.append(max(corners, key=lambda c: math.dist(c, piv)))
+    return [sum(c[j] for c in tips) / len(tips) for j in range(3)]
+
+
+def world_of(q):
+    """A burrow frame point in the page's blocks (the baked ball rows' frame)."""
+    return [v / BLK for v in BURROW_FR.to_world(q)]
+
+
+def game_marks(bake):
+    """Every dig clip's marks: {clip: [(seconds, name, (x, y, z))]}, and the self-checks of their frame against the
+    baked page data (the ball rows, the threads' blocks): the worst gaps, in blocks."""
+    clips, balls, marks = bake["clips"], bake["balls"], bake["marks"]
+    out, worst = {}, {"ball": 0.0, "thread": 0.0}
+    for trip in range(TRIPS):
+        bite = clips[f"dig_bite_{trip}"]
+        out[f"dig_bite_{trip}"] = [(t, f"bite_{i + 1}", fangs_at(bite, t)) for i, t in enumerate(BITES)]
+        up = clips[f"dig_up_{trip}"]
+        q = ball_at(up, 0.0)
+        out[f"dig_up_{trip}"] = [(0.0, "take", q)]
+        row = balls[f"dig_up_{trip}"][0]
+        worst["ball"] = max(worst["ball"], math.dist(world_of(q), row[1:4]))
+    for kind in TOSS_ORDER:
+        name = f"dig_toss_{kind}"
+        c = clips[name]
+        q = ball_at(c, RELEASE)
+        land = [-TOSSES[kind] * BLK, TOSS_LANDING_Y, -2.0 * BLK]   # the page's (-2, y, z) blocks in the burrow frame
+        out[name] = [(RELEASE, "flick", q), (round(RELEASE + FLY, 2), "land", land)]
+        held = [r for r in balls[name] if r[0] <= RELEASE][-1]       # its last baked place still held (not across the let go)
+        target = [-2.0, TOSS_LANDING_Y / BLK, float(TOSSES[kind])]   # toss_flight's own (the page's blocks)
+        worst["ball"] = max(worst["ball"], math.dist(world_of(ball_at(c, held[0])), held[1:4]),
+                            math.dist(world_of(land), target))
+    out["dig_pluck"] = [(PLUCK_AT, "pluck", fangs_at(clips["dig_pluck"], PLUCK_AT))]
+    lined = marks["line_mouth"][0][0]
+    out["line_mouth"] = [(lined, "lined", spinnerets_at(clips["line_mouth"], lined))]
+    threads = []
+    for i, (t, _, bx, bz) in enumerate(marks["lay_threads"]):
+        block = [-bz * BLK, 0.0, bx * BLK]                         # the block's middle at the ground (the burrow frame)
+        threads.append((t, f"thread_{i + 1}", block))
+        sp = world_of(spinnerets_at(clips["lay_threads"], t))
+        worst["thread"] = max(worst["thread"], math.hypot(sp[0] - bx, sp[2] - bz))
+    out["lay_threads"] = threads
+    return out, worst
+
+
+def root_unwrapped(clip):
+    """The clip with its root's turns written without their wraps past 180 degrees (each key moved by whole turns to
+    the nearest of the key before it): the bake writes each frame's yaw from -180 to 180, which the page, drawing whole
+    frames, never shows, but the game draws straight lines between keys (and its place note is sampled from them), so a
+    wrap is a whole turn of the spider between two frames (lay_threads at 8.4 and 20.95 s, found by clip_check
+    2026-12-05). Only the root: the game draws it from the place note, never blended into the next clip, so its ends
+    need not match anything; a leg's ends must stay as written for the hand-ons between clips."""
+    out = dict(clip)
+    out["bones"] = dict(clip["bones"])
+    root = dict(clip["bones"].get("root", {}))
+    turns = root.get("rotation")
+    if isinstance(turns, dict):
+        ks = sorted(turns, key=float)
+        fixed, prev = {}, None
+        for k in ks:
+            v = list(turns[k])
+            if prev is not None:
+                v = [v[j] + 360.0 * round((prev[j] - v[j]) / 360.0) for j in range(3)]
+            fixed[k] = [round(x, 3) for x in v]
+            prev = v
+        root["rotation"] = fixed
+        out["bones"]["root"] = root
+    return out
+
+
+def game_clip_of(name, clip, marks):
+    """The baked clip as the game file holds it: thinned, the bite loops looping, its place note and its marks."""
+    import spider_dig_preview as page
+    c = page.thin(root_unwrapped(clip), GAME_DEG, GAME_PX)
+    c["loop"] = True if name.startswith("dig_bite_") else "hold_on_last_frame"
+    timeline = {"0": sbc.place_note(c)}
+    for t, mark, q in marks.get(name, ()):
+        key = sbc.key_time(max(t, 0.0001))                        # (a mark at 0 beside the place note: a hair after it)
+        assert key not in timeline, (name, key)
+        timeline[key] = f"mark {mark} {q[0]:.3f} {q[1]:.3f} {q[2]:.3f}"
+    c["timeline"] = timeline
+    return c
+
+
+def game():
+    """Writes the dig's 45 clips into the spider's clip file (the others kept as they are, the whole file without its
+    indenting spaces) and the held ball into its holds file (from the last bake: run bake first)."""
+    from model_parts import dump_json
+    bake = baked()
+    marks, worst = game_marks(bake)
+    print(f"the marks' frame against the page: the ball within {worst['ball'] * 16:.2f} game px of its baked path, "
+          f"the spinnerets within {worst['thread']:.2f} blocks of each thread's block's middle")
+    if worst["ball"] > 0.02 or worst["thread"] > 0.75:
+        raise SystemExit("the marks' frame does not match the page's: nothing written")
+    text = sbc.GAME_FILE.read_text(encoding="utf-8")
+    before = len(text.encode())
+    game_file = json.loads(text)
+    keys = 0
+    for name in DIG_CLIPS:
+        c = game_clip_of(name, bake["clips"][name], marks)
+        keys += sum(len(f) for ch in c["bones"].values() for f in ch.values())
+        game_file["animations"][name] = c
+    dump_json(sbc.GAME_FILE, game_file)
+    after = sbc.GAME_FILE.stat().st_size
+    print(f"wrote {len(DIG_CLIPS)} dig clips ({keys} keys) into {sbc.GAME_FILE.relative_to(ROOT)}: "
+          f"{before / 2**20:.1f} MB -> {after / 2**20:.1f} MB")
+    holds = json.loads(sbc.HOLDS_FILE.read_text(encoding="utf-8"))
+    holds["ball"] = {"about": "The ball of soil held in its jaws as it digs (tools/spider_dig_clips.py game): its middle "
+                              "in the body bone's frame, geo frame, model px at size 1.",
+                     "at": [round(v, 4) for v in ball_local()]}
+    with open(sbc.HOLDS_FILE, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(holds, f, indent=1)
+        f.write("\n")
+    print(f"the held ball into {sbc.HOLDS_FILE.relative_to(ROOT)}")
+    # the spider's duet table is fingerprinted on its whole clip file (the build's checkDuetTables): refreshed with it
+    import subprocess
+    subprocess.run([sys.executable, str(ROOT / "tools" / "duets.py"), "write", "king_baboon_spider"], check=True)
+
+
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "check"
+    if what == "game":
+        game()
+        sys.exit(0)
     if what == "trips":
         bad = sum(check_trip(int(a)) for a in (sys.argv[2:] or range(TRIPS)))
         print("all clear" if not bad else f"{bad} faults")

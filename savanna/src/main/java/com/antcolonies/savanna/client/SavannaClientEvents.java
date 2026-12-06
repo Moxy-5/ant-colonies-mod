@@ -57,6 +57,7 @@ public class SavannaClientEvents {
                 event.register(prop);
             }
         }
+        event.register(KingBaboonSpiderRenderer.BALL);   // (the ball of soil a digging spider carries and flicks out)
     }
 
     @SubscribeEvent

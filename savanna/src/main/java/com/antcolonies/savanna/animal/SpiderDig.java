@@ -43,8 +43,12 @@ public final class SpiderDig {
     public static final int TRIPS = 13;
     /** The stage at which the mouth is lined, and the last (the threads laid). */
     public static final int LINED = 14, DONE = 15;
-    /** The 3 blocks of spoil in the order they fill (across the chamber's way: 0 the middle, -1 and 1 either side). */
-    private static final int[] SPOIL_ORDER = {0, -1, 1};
+    /**
+     * The 3 blocks of spoil in the order they fill (across the chamber's way: 0 the middle, then 1 its clockwise side, then
+     * -1): the order the flicks throw them, straight, right, left (the clips' land marks, checked by
+     * {@code SpiderDigTests}; part A had the two sides the other way round, 2026-12-05).
+     */
+    private static final int[] SPOIL_ORDER = {0, 1, -1};
 
     /** True while the dig's own blocks are being changed, so a block changing is not taken for a dig spoiled. */
     private static boolean quiet;
@@ -175,26 +179,7 @@ public final class SpiderDig {
                         }
                     }
                 }
-                if (stage >= 1) {
-                    clear(level, site.guardAt(), flags);
-                    clear(level, site.guardTop(), flags);
-                } else {
-                    for (BlockPos g : new BlockPos[] {site.guardTop(), site.guardAt()}) {
-                        if (level.getBlockState(g).is(SpiderBurrowBlocks.SPIDER_BURROW_GUARD.get())) {
-                            level.setBlock(g, Blocks.AIR.defaultBlockState(), flags);
-                        }
-                    }
-                }
-                // the mouth first: a finished mouth replaced ends its burrow (its chamber's air and the guard), so the
-                // shaft and chamber are laid after it
-                level.setBlock(site.mouth(), mouthAt(stage), flags);
-                level.setBlock(site.shaft(), shaftAt(stage, site.chamber()), flags);
-                level.setBlock(site.room(), roomAt(stage, site.chamber(), level, site.room()), flags);
-                if (stage >= 1) {
-                    BlockState guard = SpiderBurrowBlocks.SPIDER_BURROW_GUARD.get().defaultBlockState();
-                    level.setBlock(site.guardAt(), guard, flags);
-                    level.setBlock(site.guardTop(), guard, flags);
-                }
+                blocks(level, site, stage, flags);
             }
             int balls = Math.min(stage, TRIPS);
             SpiderSpoilBlock spoil = SpiderBurrowBlocks.SPIDER_SPOIL.get();
@@ -211,6 +196,74 @@ public final class SpiderDig {
                     level.setBlock(p, Blocks.AIR.defaultBlockState(), flags);
                 }
             }
+        } finally {
+            quiet = was;
+        }
+    }
+
+    /** The dig's own blocks at a stage below {@link #DONE}: the guard from the first trip, the mouth, the shaft, the chamber. */
+    private static void blocks(LevelAccessor level, SpiderBurrow.Site site, int stage, int flags) {
+        if (stage >= 1) {
+            clear(level, site.guardAt(), flags);
+            clear(level, site.guardTop(), flags);
+        } else {
+            for (BlockPos g : new BlockPos[] {site.guardTop(), site.guardAt()}) {
+                if (level.getBlockState(g).is(SpiderBurrowBlocks.SPIDER_BURROW_GUARD.get())) {
+                    level.setBlock(g, Blocks.AIR.defaultBlockState(), flags);
+                }
+            }
+        }
+        // the mouth first: a finished mouth replaced ends its burrow (its chamber's air and the guard), so the shaft and
+        // chamber are laid after it
+        level.setBlock(site.mouth(), mouthAt(stage), flags);
+        level.setBlock(site.shaft(), shaftAt(stage, site.chamber()), flags);
+        level.setBlock(site.room(), roomAt(stage, site.chamber(), level, site.room()), flags);
+        if (stage >= 1) {
+            BlockState guard = SpiderBurrowBlocks.SPIDER_BURROW_GUARD.get().defaultBlockState();
+            level.setBlock(site.guardAt(), guard, flags);
+            level.setBlock(site.guardTop(), guard, flags);
+        }
+    }
+
+    /**
+     * The spider's dig moves on to a stage (part B: its take mark, the floor a quarter block down; its lining mark, the
+     * mouth lined): the mouth, shaft, chamber and guard as {@link #lay} leaves them at that stage, the balls of soil and
+     * the threads left as they are (each comes with its own move: {@link #addBall}, {@link #thread}).
+     */
+    public static void step(Level level, SpiderBurrow.Site site, int stage) {
+        boolean was = quiet;
+        quiet = true;
+        try {
+            blocks(level, site, Math.max(0, Math.min(LINED, stage)), Block.UPDATE_ALL);
+        } finally {
+            quiet = was;
+        }
+    }
+
+    /**
+     * A thread laid on a block round the mouth (part B: a {@code thread} mark of {@code lay_threads}): its silk turned to
+     * face the mouth, a plant there giving way, as {@link SpiderBurrow#lay} lays them; nothing on a block not round the
+     * mouth, with no ground, or with something solid on it. True when the silk lies there now.
+     */
+    public static boolean thread(Level level, SpiderBurrow.Site site, BlockPos p) {
+        BlockPos g = site.guardAt();
+        int dx = p.getX() - g.getX(), dz = p.getZ() - g.getZ();
+        if (p.getY() != g.getY() || Math.abs(dx) > 1 || Math.abs(dz) > 1 || dx == 0 && dz == 0) {
+            return false;
+        }
+        BlockState silk = SpiderBurrowBlocks.SPIDER_SILK.get().round(dx, dz);
+        if (level.getBlockState(p).is(silk.getBlock())) {
+            return true;
+        }
+        boolean was = quiet;
+        quiet = true;
+        try {
+            clear(level, p, Block.UPDATE_ALL);
+            if (level.getBlockState(p).isAir() && silk.canSurvive(level, p)) {
+                level.setBlock(p, silk, Block.UPDATE_ALL);
+                return true;
+            }
+            return false;
         } finally {
             quiet = was;
         }

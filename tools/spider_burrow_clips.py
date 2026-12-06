@@ -51,7 +51,7 @@ sys.path.insert(0, str(HERE))
 import anim_lab as lab  # noqa: E402
 import king_baboon_spider_anims as sa  # noqa: E402
 import spider_burrow_blocks as sbb  # noqa: E402
-from model_parts import clip as build_clip, euler, mat_vec, transpose, vsub  # noqa: E402
+from model_parts import clip as build_clip, dump_json, euler, mat_vec, transpose, vsub  # noqa: E402
 from motion_kit import ease, pulse, spline  # noqa: E402
 
 RIG = sa.RIG
@@ -3051,8 +3051,7 @@ def write_game():
     game = json.loads(GAME_FILE.read_text(encoding="utf-8"))
     for name in BURROW_CLIPS:
         game["animations"][name] = clips[name]
-    with open(GAME_FILE, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(game, f, indent=1)
+    dump_json(GAME_FILE, game)
     for name in BURROW_CLIPS:
         c = clips[name]
         rows = c["timeline"]["0"].split()[1:]

@@ -19,9 +19,16 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
@@ -37,6 +44,12 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
  * Fed in its burrow, it holds the bolus of its meal's hard bits in its jaws till it pushes it out (the hunt plan's C3,
  * {@link com.antcolonies.savanna.animal.SpiderDen#holdsBolus}): drawn by the remains' own renderer, its middle at the
  * fang tips' middle, upright and turned the spider's way, as the bolus left on the ground is drawn (no jump as it is let go).
+ * <p>
+ * Digging its burrow (the dig plan's step 4 part B, 2026-12-05), it carries each ball of soil in its jaws from its haul's
+ * take to its flick ({@link com.antcolonies.savanna.animal.SpiderDigging#holdsBall}): the ball's own model
+ * ({@link #BALL}, one ball of the spoil's clod and lump, made by {@code tools/spider_burrow_blocks.py}) at the holds file's
+ * {@code ball} point in the body bone's frame, its size the spider's; then in flight to its spoil block
+ * ({@link com.antcolonies.savanna.animal.SpiderDigging#ballFlying}), tumbling once over (my pick), where the block takes it.
  */
 public class KingBaboonSpiderRenderer extends SmallCreatureRenderer<KingBaboonSpiderEntity> {
     /** One prey's hang in the hold bone's frame, in GeckoLib's frame (x the geo file's the other way). */
@@ -46,6 +59,11 @@ public class KingBaboonSpiderRenderer extends SmallCreatureRenderer<KingBaboonSp
     private static final String HOLDS = "/assets/antcolonies/holds/king_baboon_spider.json";
     private static String bone = "body";
     private static Map<String, Hang> hangs;
+    /** The ball of soil's middle in the hold bone's frame (GeckoLib's: x the geo file's the other way); null: none. */
+    private static Vector3f ballAt;
+    /** The ball of soil's model (a block model drawn on its own, its middle at the block's middle). */
+    public static final ModelResourceLocation BALL = ModelResourceLocation.standalone(
+            ResourceLocation.fromNamespaceAndPath(com.antcolonies.savanna.SavannaMod.MODID, "block/spider_soil_ball"));
 
     /** The hold bone's place as drawn this frame, and whether it was drawn. */
     private final Matrix4f bonePose = new Matrix4f();
@@ -103,6 +121,10 @@ public class KingBaboonSpiderRenderer extends SmallCreatureRenderer<KingBaboonSp
                     out.put(kind, new Hang(new Vector3f(-tips[0], tips[1], tips[2]), new Quaternionf().setFromNormalized(m),
                             new Vector3f(-grip[0], grip[1], grip[2])));
                 }
+                if (json.has("ball")) {
+                    float[] b = floats(json.getAsJsonObject("ball").getAsJsonArray("at"));
+                    ballAt = new Vector3f(-b[0], b[1], b[2]);
+                }
             } else {
                 com.antcolonies.savanna.SavannaMod.LOGGER.warn("[spider] no holds file {}: its prey drawn nowhere", HOLDS);
             }
@@ -155,6 +177,50 @@ public class KingBaboonSpiderRenderer extends SmallCreatureRenderer<KingBaboonSp
         }
     }
 
+    /** The ball of soil's model drawn where the pose stack stands, its middle there, at this size. */
+    private static void drawBall(PoseStack poseStack, MultiBufferSource buffers, int packedLight, float size) {
+        poseStack.scale(size, size, size);
+        poseStack.translate(-0.5F, -0.5F, -0.5F);
+        var model = Minecraft.getInstance().getModelManager().getModel(BALL);
+        Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(poseStack.last(),
+                buffers.getBuffer(Sheets.cutoutBlockSheet()), null, model, 1.0F, 1.0F, 1.0F, packedLight, OverlayTexture.NO_OVERLAY);
+    }
+
+    /** Its ball of soil: in its jaws (the hold bone as just drawn), or in flight from where it let it go. */
+    private void drawDigBall(KingBaboonSpiderEntity spider, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
+            int packedLight) {
+        var dig = spider.den().dig();
+        double time = spider.level().getGameTime() + partialTick;
+        float size = spider.getScale();
+        if (boneSeen && ballAt != null && dig.holdsBall(time)) {
+            poseStack.pushPose();
+            poseStack.last().pose().set(bonePose);
+            poseStack.last().normal().set(boneNormal);
+            poseStack.translate(ballAt.x / 16.0F, ballAt.y / 16.0F, ballAt.z / 16.0F);
+            // out of the model's scale (the bone's frame is the model's, drawn at its scale and the spider's size)
+            float undo = 1.0F / KingBaboonSpiderEntity.MODEL_SCALE;
+            poseStack.scale(undo, undo, undo);
+            drawBall(poseStack, buffers, packedLight, 1.0F);
+            poseStack.popPose();
+            return;
+        }
+        Vec3 fly = dig.ballFlying(time);
+        if (fly == null) {
+            return;
+        }
+        double x = Mth.lerp(partialTick, spider.xo, spider.getX()), y = Mth.lerp(partialTick, spider.yo, spider.getY()),
+                z = Mth.lerp(partialTick, spider.zo, spider.getZ());
+        poseStack.pushPose();
+        poseStack.last().pose().set(basePose);
+        poseStack.last().normal().set(baseNormal);
+        poseStack.translate(fly.x - x, fly.y - y, fly.z - z);
+        // tumbling once over in its flight, about an axis across its way (my pick)
+        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(spider.den().worldYaw()));
+        poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(360.0F * dig.flightShare(time)));
+        drawBall(poseStack, buffers, packedLight, size);
+        poseStack.popPose();
+    }
+
     @Override
     protected void draw(KingBaboonSpiderEntity spider, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
             int packedLight) {
@@ -164,6 +230,9 @@ public class KingBaboonSpiderRenderer extends SmallCreatureRenderer<KingBaboonSp
         super.draw(spider, yaw, partialTick, poseStack, buffers, packedLight);
         if (boneSeen && !spider.isInvisible() && spider.den().holdsBolus(spider.level().getGameTime() + partialTick)) {
             drawBolus(spider, partialTick, poseStack, buffers, packedLight);
+        }
+        if (!spider.isInvisible() && spider.den().dig().digging()) {
+            drawDigBall(spider, partialTick, poseStack, buffers, packedLight);
         }
         SmallCreature prey = spider.carried();
         Hang hang = prey == null ? null : hangs().get(prey.model());

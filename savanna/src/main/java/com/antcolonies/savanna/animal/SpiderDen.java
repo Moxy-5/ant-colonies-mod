@@ -71,19 +71,22 @@ import net.minecraft.world.phys.Vec3;
  * ({@code chamber_rest}, out of sight: no turn round and back) and comes up again at its hour, its bolus first. By day an
  * insect it would take walking on its silk wakes it at once (the threads carry its footsteps) and up it comes at the same
  * pace as for a player; up by day, it stays in the mouth till no such insect has moved within 3 blocks for 30 s.
+ * <p>
+ * <b>Digging its burrow</b> (the dig plan's step 4 part B, 2026-12-05): the dig's clips are played here too, as one more
+ * kind ({@link #DIG}), each handed straight on to the next ({@link #join}); what it does at each is {@link SpiderDigging}'s.
  */
 public final class SpiderDen {
     /** Its clips in the burrow by kind (the first of each kind's names; the sit's, the twists' and the others' turned names below). */
     static final String[] CLIPS = {"chamber_rest", "shaft_up", "mouth_sit", "mouth_climb_out", "shaft_down", "turn_round",
             "shaft_back_down", "carry_down", "chamber_eat", "push_out", "mouth_turn_left", "mouth_feel", "mouth_pop",
             "mouth_threat_hold", "mouth_threat_turn_left", "mouth_sink", "mouth_lunge", "mouth_threat_lunge", "mouth_bolt",
-            "mouth_peek"};
+            "mouth_peek", "dig_down_0"};
     public static final byte OUT = -1, REST = 0, UP = 1, SIT = 2, CLIMB_OUT = 3, DOWN = 4, TURN = 5, BACK_DOWN = 6,
             CARRY_DOWN = 7, EAT = 8, PUSH_OUT = 9, TWIST = 10, FEEL = 11, POP = 12, HOLD = 13, THREAT_TURN = 14, SINK = 15,
-            LUNGE = 16, THREAT_LUNGE = 17, BOLT = 18, PEEK = 19;
+            LUNGE = 16, THREAT_LUNGE = 17, BOLT = 18, PEEK = 19, DIG = 20;
     /** Each kind's plain name (the film's and the about line's: the clip's own name tells which of its turned ones). */
     static final String[] KINDS = {"rest", "up", "sit", "climb_out", "down", "turn", "back_down", "carry_down", "eat", "push_out",
-            "twist", "feel", "pop", "hold", "threat_turn", "sink", "lunge", "threat_lunge", "bolt", "peek"};
+            "twist", "feel", "pop", "hold", "threat_turn", "sink", "lunge", "threat_lunge", "bolt", "peek", "dig"};
     /** The sit, its tap, its strike and its twists made at 0, 30 and 60 degrees; its dives from 0 to 150 degrees. */
     static final String[] SITS = {"mouth_sit", "mouth_sit_30", "mouth_sit_60"},
             FEELS = {"mouth_feel", "mouth_feel_30", "mouth_feel_60"},
@@ -129,8 +132,10 @@ public final class SpiderDen {
     /** Down by day it looks round its mouth only this often (ticks). */
     public static final int DAY_WATCH = 20;
 
-    private final KingBaboonSpiderEntity s;
-    /** Its burrow (null: none). */
+    final KingBaboonSpiderEntity s;
+    /** Its dig, while it digs its burrow ({@link #DIG}). */
+    final SpiderDigging dig;
+    /** Its burrow, or the one it digs (null: none). */
     @Nullable
     SpiderBurrow.Site site;
     /** What it plays in the burrow ({@link #OUT}: out of it): its kind and its clip's name (synced). */
@@ -166,9 +171,17 @@ public final class SpiderDen {
     int inReachFor, quietFor, wokenFor;
     /** Players' side: whether its clip followed on from one played to its end (handed on with no blend). */
     boolean handedOn;
+    /** Its clip began the very tick the last one ended, on from its last frame with no hold ({@link #join}; synced). */
+    boolean joined;
 
     SpiderDen(KingBaboonSpiderEntity s) {
         this.s = s;
+        this.dig = new SpiderDigging(this);
+    }
+
+    /** Its dig (digging its burrow, the ball of soil it carries). */
+    public SpiderDigging dig() {
+        return dig;
     }
 
     // --- asking (both sides: the client reads what the server synced) ------------------------------------------------
@@ -348,6 +361,22 @@ public final class SpiderDen {
         this.clip = clip;
         start = now;
         rate = 1.0F;
+        joined = false;
+        s.denChanged();
+    }
+
+    /**
+     * Plays this clip on from the last one's end with no hold (a dig's clips: each one's first frame is the last one's
+     * last), unturned (the dig's clips all share the burrow's frame), at this pace: started as far back as the hold every
+     * new clip begins with ({@link SmallCreature#BLEND}), so it is at its first frame at once.
+     */
+    void join(byte clip, String name, float rate) {
+        this.clip = clip;
+        this.name = name;
+        this.rate = rate;
+        rot = 0.0F;
+        start = s.level().getGameTime() - Math.round(SmallCreature.BLEND / Math.max(0.1F, rate));
+        joined = true;
         s.denChanged();
     }
 
@@ -367,6 +396,9 @@ public final class SpiderDen {
 
     /** Hurt in its burrow by this (null: nothing it knows): badly, or out of its reach, it dives; else it strikes back. */
     void hurt(@Nullable Entity by, boolean direct) {
+        if (clip == DIG) {
+            return;                                      // (digging: the dig's life, part D, says what it does)
+        }
         boolean reachable = by != null && direct && near(by, LUNGE_REACH * size() + 0.5);
         if (s.getHealth() < s.getMaxHealth() * KingBaboonSpiderEntity.FLEE_BELOW || !reachable) {
             hurtBad = true;
@@ -383,12 +415,15 @@ public final class SpiderDen {
         if (!inside()) {
             return false;
         }
-        if (s.tickCount % CHECK_EVERY == 0 && !SpiderBurrow.whole(s.level(), site)) {
+        if (clip != DIG && s.tickCount % CHECK_EVERY == 0 && !SpiderBurrow.whole(s.level(), site)) {
             loseHere();
             return false;
         }
         double t = ticks(s.level().getGameTime());
         place(name, t);
+        if (clip == DIG) {
+            return dig.tick(t);                          // (its own blocks looked over there: the dig's, not a whole burrow)
+        }
         int length = s.clips().ticks(name);
         boolean done = !s.clips().loops(name) && t >= length;
         switch (clip) {
@@ -933,6 +968,24 @@ public final class SpiderDen {
     }
 
     /**
+     * Where a mark of its clip is in the world (blocks): the clip's point, turned as its clip is, with its body drawn at its
+     * own size about its root ({@code sized}: a point of its body, as its jaws) or as it stands (a point of the world: where
+     * a ball lands, a thread's block).
+     */
+    Vec3 markPoint(Clips.Mark m, boolean sized) {
+        return markPoint(name, m, sized);
+    }
+
+    /** The same for a mark of another of its clips (as that clip would play here now). */
+    Vec3 markPoint(String clipName, Clips.Mark m, boolean sized) {
+        float[] root = at(clipName, m.tick());
+        double k = sized ? s.getScale() : 1.0;
+        double rx = root == null ? 0.0 : root[0], ry = root == null ? 0.0 : root[1], rz = root == null ? 0.0 : root[2];
+        double[] p = turned(rx + k * (m.x() - rx), ry + k * (m.y() - ry), rz + k * (m.z() - rz));
+        return world(p[0], p[1], p[2]);
+    }
+
+    /**
      * Leaves its bolus where push_out lets it go: on the ground under the mark (the clip's point at size 1, its body
      * drawn at its own size about its root), or with no mark at its fang tips.
      */
@@ -963,7 +1016,7 @@ public final class SpiderDen {
     }
 
     /** Its burrow broken: out where its box is, living as one with none, lifted out of any block it is in (its bolus dropped there). */
-    private void loseHere() {
+    void loseHere() {
         Vec3 at = s.position();
         float held = bolus;
         bolus = 0.0F;
@@ -1038,6 +1091,7 @@ public final class SpiderDen {
         tag.putFloat("Rate", rate);
         tag.putLong("Start", start);
         tag.putFloat("Bolus", bolus);
+        tag.putBoolean("Joined", joined);
         return tag;
     }
 
@@ -1058,8 +1112,9 @@ public final class SpiderDen {
         rate = tag.contains("Rate") ? tag.getFloat("Rate") : 1.0F;
         start = tag.getLong("Start");
         bolus = tag.getFloat("Bolus");
+        joined = tag.getBoolean("Joined");
         if (was != null && !(was.equals(name) && wasStart == start)) {
-            handedOn = !s.clips().loops(was) && (start - wasStart) * wasRate - SmallCreature.BLEND >= s.clips().ticks(was) - 0.01;
+            handedOn = joined || !s.clips().loops(was) && (start - wasStart) * wasRate - SmallCreature.BLEND >= s.clips().ticks(was) - 0.01;
         }
     }
 

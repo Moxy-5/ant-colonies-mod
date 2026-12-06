@@ -174,8 +174,8 @@ for her Burrow", `wX44N0IqPYc`, 6.5 minutes, a big female at a fresh hole) shows
 - **A threat while digging:** in the hole a block or more down, it waits at the face till nothing has come within 5
   blocks for 30 s (as the dive's wait); nearer the top, it drops its ball and gives the display or runs as today. Then it
   starts that trip again.
-- **The command:** `/antcolonies spider dig [stage]` lays a dig at the player's feet at a stage (0 to 15) with a spider
-  in it, for the tests and films.
+- **The command:** `/antcolonies spider dig [stage]` lays a dig at the player's feet at a stage (0 to 15), and
+  `/antcolonies spider dig start` puts a spider there to dig on from it (part B), for the tests and films.
 - **Size:** the spider's clip file is already 16 MB; 37 more clips could add several. Measured in step 3; if too big,
   still bones left out of the dig's clips first.
 
@@ -336,6 +336,48 @@ for her Burrow", `wX44N0IqPYc`, 6.5 minutes, a big female at a fresh hole) shows
      written without its indenting spaces), the ball's holds entry, the dig played in `SpiderDen` from the command's
      dig: the blocks stepping at the marks, the ball held and flown, the spoil gaining balls, the bites' bits and
      sounds, the tuft plucked, home at the end on a laid burrow.
+     **As built (2026-12-05, `claude/spider-dig-clips-8cfd11`):** `python tools/spider_dig_clips.py game` puts the 45
+     baked clips into the spider's clip file, thinned at a quarter degree and 0.05 px, each with its place note at 0
+     and its marks (`take` on each haul, `flick` and `land` on the tosses, `bite_1` and `bite_2`, `pluck`, `lined`,
+     `thread_1` to `thread_8`, the threads' marks at their blocks' middles), the bites looping and the rest held on
+     their last frame; the spider's file is now written without indenting spaces by every tool that writes it
+     (`model_parts.dump_json`, its `COMPACT` list; Neon's maker keeps the dig clips, `MADE_ELSEWHERE`): 15.7 MB with 70
+     clips before, 9.9 MB with 115 now. **Measured:** GeckoLib reads the whole file in 0.58 s (the JSON 0.35 s, its
+     clips 0.23 s; the old file 0.34 s), once as the game loads (`SpiderDigClipsTest`). The tool checks the marks'
+     frame against the page before it writes (the ball 0.00 px from its baked path) and refreshes the spider's duet
+     table, fingerprinted on the whole clip file. The ball held: the holds file's `ball` (its middle in the body
+     bone's frame), drawn by `client/KingBaboonSpiderRenderer` from the haul's take to the flick as its own block
+     model (`block/spider_soil_ball`, one ball of the spoil's clod and lump, `tools/spider_burrow_blocks.py`), at the
+     spider's size; then flown from the flick mark to the land mark as Minecraft's things fall (16 blocks a second
+     squared, as the clips made it), tumbling once over (my pick). The dig: `animal/SpiderDigging` in the den (its own
+     kind `SpiderDen.DIG`), each clip handed straight on to the next with no blend (`SpiderDen.join`, synced so the
+     players' side draws no blend either), the order and the blocks as written in its class comment: the tuft plucked
+     only where one stands, bites twice in the mouth's topsoil and three times below (my pick), the floor down a
+     quarter block at each take (`SpiderDig.step`, quiet), the ball counted onto its spoil block as it lands, the
+     mouth lined at `lined`, a thread at each thread mark (`SpiderDig.thread`), then home down its shaft and living
+     there as any spider in its burrow (resting by day, up at dusk; a dig night is not a hunting night). Bites: a few
+     bits of the dug block at the jaws and the rooted dirt's scrape, pitched up and soft; a landing: a puff of earth
+     and the gravel's tap (my picks). Its blocks are looked over every second: found not as its clip left them (a dig
+     broken), it stops and is out where it is. Saved mid-dig it comes back where it was in its clip (the den's own
+     saving), not at the rim as the plan first said: the marks already passed are not passed again. **Found and fixed
+     on the way:** part A's spoil order was mirrored (the right flick's ball counted onto the left block):
+     `SpiderDig.SPOIL_ORDER` is now middle, the chamber's clockwise side, then the other, and a test holds every
+     flick's landing to its block. **The command** (my pick, as the brief offered): `/antcolonies spider dig start
+     [force]` puts a grown spider at the spot under your feet (its chamber the way you face) to dig from the stage
+     the blocks show, at any hour; `dig <pos> <facing> start` for the films. Tests `SpiderDigTests` (`land`): the
+     marks on their blocks (each flick's landing on its ball's spoil block, the 8 threads on 8 blocks round the
+     mouth, the chamber east and north); a whole dig from a plain spot with a tuft at 8 times the pace (every clip in
+     the page's order, the stage up by one at each haul's take, the lining's and the threads' marks, the balls on
+     their blocks going down each trip, ending a whole burrow, the spider resting in its chamber); a dig taken up at
+     stage 11; a dig broken under it. JUnit `SpiderDigClipsTest`: the 45 clips read as GeckoLib reads them, their
+     place notes, loops and marks, and the file's load time. **Checked offline** (`clip_check.py king_baboon_spider
+     "dig_*" line_mouth lay_threads`, which judges them on flat land, so its feet-over-the-ground flags are the hole's
+     and legs I curled round the ball): the threads' clip spun the whole spider round twice (8.4 and 20.95 s: the bake
+     writes the root's yaw from -180 to 180 each frame, which the page's whole frames never show, but the game draws
+     straight lines between keys), now written unwrapped in the game's copy (`root_unwrapped`, the worst part move
+     35.9 px to 2.9); the bake's own leg snaps (one leg switching its bend between two frames, `dig_down_1` leg L2 10
+     px the worst) are BUGS 592, to mend in the maker; every hand-on between clips meets within 0.6 degrees but one,
+     the first haul's end and the straight flick's start, 2 degrees on one foot.
    - **C, the silk bands:** the silk's sticks as marks in the clips, drawn by the spider's renderer from its spinnerets
      as on the page.
    - **D, the dig's life:** a spider with no burrow picks a site at dusk and digs; a spoiled dig, a threat, an unloaded

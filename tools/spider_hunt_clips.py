@@ -31,7 +31,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 
 import king_baboon_spider_anims as sa  # noqa: E402
-from model_parts import clip as build_clip  # noqa: E402
+from model_parts import clip as build_clip, dump_json  # noqa: E402
 from motion_kit import ease, pulse, stage_to_world, world_to_stage  # noqa: E402
 
 RIG = sa.RIG
@@ -211,8 +211,12 @@ PLAN_CHECKS = {
 # tools/spider_cricket_duet.py): the model makers (king_baboon_spider_anims.py, prey_batch1_anims.py) keep them when they
 # rewrite the file (keep_made_elsewhere).
 CATCH_BAKES = ("", "_small", "_big")          # tools/spider_cricket_duet.py BAKES
+# the dig's 45 clips (tools/spider_dig_clips.py game, 2026-12-05: docs/plans/spider-dig.md step 4 part B)
+DIG_CLIPS = tuple(f"dig_{w}_{n}" for n in range(13) for w in ("down", "bite", "up")) \
+    + ("dig_toss_straight", "dig_toss_right", "dig_toss_left", "dig_pluck", "line_mouth", "lay_threads")
 MADE_ELSEWHERE = {
-    "king_baboon_spider": HUNT_CLIPS + tuple(f"duet_take_cricket{b}" for b in CATCH_BAKES) + ("carry_hold", "carry_walk"),
+    "king_baboon_spider": HUNT_CLIPS + tuple(f"duet_take_cricket{b}" for b in CATCH_BAKES) + ("carry_hold", "carry_walk")
+    + DIG_CLIPS,
     "armored_ground_cricket": tuple(f"duet_taken{b}" for b in CATCH_BAKES) + ("in_fangs",),
 }
 
@@ -239,8 +243,7 @@ def write_game():
     game = json.loads(GAME_FILE.read_text(encoding="utf-8"))
     for name in HUNT_CLIPS:
         game["animations"][name] = clips[name]
-    with open(GAME_FILE, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(game, f, indent=1)
+    dump_json(GAME_FILE, game)
     plan = json.loads(PLAN_FILE.read_text(encoding="utf-8"))
     checks = plan["checks"]
     checks.setdefault("walks", {}).update(PLAN_CHECKS["walks"])

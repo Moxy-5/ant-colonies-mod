@@ -60,5 +60,13 @@
     3.2
    ]
   }
+ },
+ "ball": {
+  "about": "The ball of soil held in its jaws as it digs (tools/spider_dig_clips.py game): its middle in the body bone's frame, geo frame, model px at size 1.",
+  "at": [
+   0.0766,
+   1.0752,
+   -7.944
+  ]
  }
 }

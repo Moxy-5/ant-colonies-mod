@@ -33,7 +33,11 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * your feet, its chamber the way you face, one stage on from the one there (so stepping through the dig is the same
  * command again and again, facing the same way); {@code dig <0..15>} lays that stage (0 the plain spot again, 15 the
  * finished burrow); {@code force} as the burrow's; {@code dig <pos> <facing> <stage> [force]} the same at a place. No
- * spider is put in (the digger comes with part B).</li>
+ * spider is put in.</li>
+ * <li>{@code /antcolonies spider dig start}: a grown spider put at the spot under your feet (its chamber the way you
+ * face) to dig the burrow there itself, trip by trip, from the stage the blocks show (the plain spot, or a dig laid by
+ * the command above), at any hour (part B, 2026-12-05; my pick); {@code force} on ground that will not hold a burrow;
+ * {@code dig <pos> <facing> start [force]} the same at a place (the films' way in).</li>
  * </ul>
  * A grown spider is put in its chamber, to live there (part A2, {@code animal/SpiderDen}).
  */
@@ -58,6 +62,10 @@ public class SpiderCommands {
                         .executes(c -> dig(c.getSource(), here(c.getSource()), facing(c.getSource()), -1, false))
                         .then(Commands.literal("force")
                                 .executes(c -> dig(c.getSource(), here(c.getSource()), facing(c.getSource()), -1, true)))
+                        .then(Commands.literal("start")
+                                .executes(c -> start(c.getSource(), here(c.getSource()), facing(c.getSource()), false))
+                                .then(Commands.literal("force")
+                                        .executes(c -> start(c.getSource(), here(c.getSource()), facing(c.getSource()), true))))
                         .then(Commands.argument("stage", IntegerArgumentType.integer(0, SpiderDig.DONE))
                                 .executes(c -> dig(c.getSource(), here(c.getSource()), facing(c.getSource()),
                                         IntegerArgumentType.getInteger(c, "stage"), false))
@@ -66,6 +74,12 @@ public class SpiderCommands {
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .then(Commands.argument("facing", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("north", "east", "south", "west"), b))
+                                        .then(Commands.literal("start")
+                                                .executes(c -> start(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"),
+                                                        Direction.byName(StringArgumentType.getString(c, "facing")), false))
+                                                .then(Commands.literal("force").executes(c -> start(c.getSource(),
+                                                        BlockPosArgument.getLoadedBlockPos(c, "pos"),
+                                                        Direction.byName(StringArgumentType.getString(c, "facing")), true))))
                                         .then(Commands.argument("stage", IntegerArgumentType.integer(0, SpiderDig.DONE))
                                                 .executes(c -> dig(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"),
                                                         Direction.byName(StringArgumentType.getString(c, "facing")),
@@ -108,6 +122,38 @@ public class SpiderCommands {
         int done = to;
         source.sendSuccess(() -> Component.literal("Spider dig at stage " + done + " of " + SpiderDig.DONE + " (" + STAGES[done]
                 + "), its mouth at " + site.mouth().toShortString() + ", its chamber " + facing.getSerializedName() + "."), true);
+        return 1;
+    }
+
+    /** A spider put at the spot to dig its burrow itself, from the stage the blocks show. */
+    private static int start(CommandSourceStack source, BlockPos feet, Direction facing, boolean force) {
+        if (facing == null || facing.getAxis().isVertical()) {
+            source.sendFailure(Component.literal("Facing must be north, east, south or west."));
+            return 0;
+        }
+        ServerLevel level = source.getLevel();
+        SpiderBurrow.Site site = SpiderBurrow.Site.under(feet, facing);
+        int now = SpiderDig.stage(level, site);
+        if (now >= SpiderDig.DONE) {
+            source.sendFailure(Component.literal("The burrow here is finished: nothing left to dig. Use 'spider burrow' for a spider in it,"
+                    + " or 'spider dig 0' for the plain spot again."));
+            return 0;
+        }
+        if (now == 0) {
+            String why = SpiderBurrow.unfit(level, site);
+            if (why != null && !force) {
+                source.sendFailure(Component.literal("No spider burrow can be dug here: " + why + ". Add 'force' to dig it anyway."));
+                return 0;
+            }
+        }
+        var spider = com.antcolonies.savanna.animal.KingBaboonSpiderEntity.digging(level, site, 1.0F);
+        if (spider == null) {
+            source.sendFailure(Component.literal("No spider could be put here to dig."));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("A spider digs its burrow from stage " + now + " of " + SpiderDig.DONE + " (" + STAGES[now]
+                + "), its mouth at " + site.mouth().toShortString() + ", its chamber " + facing.getSerializedName()
+                + ": about " + Math.max(1, Math.round((SpiderDig.DONE - now) * 7.0F / SpiderDig.DONE)) + " minutes to the finished burrow."), true);
         return 1;
     }
 

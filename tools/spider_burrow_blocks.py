@@ -400,7 +400,29 @@ def dig_models():
         out[f'spider_dig_side_{d}'] = dig_side_model(d)
     for n in range(1, 6):
         out[f'spider_spoil_{n}'] = spoil_model(n)
+    out['spider_soil_ball'] = ball_model()
     return out
+
+
+BALL_MIDDLE_Y = 1.05      # the clod's middle over the ground with its lump (pixels: 2.1 tall)
+
+
+def ball_model():
+    """The ball of soil the spider carries in its jaws and flicks out (the dig plan's step 4 part B): the first ball of
+    spider_spoil (its clod and lump, no crumbs), its middle moved to the block's middle, where the game draws it from (not a
+    block: drawn by the spider's renderer, KingBaboonSpiderRenderer)."""
+    cx, cz = BALL_SLOTS[0]
+    dx, dy, dz = 8.0 - cx, 8.0 - BALL_MIDDLE_Y, 8.0 - cz
+    elements = []
+    for i, e in enumerate(spoil_model(1)['elements'][:2]):
+        faces = dict(e['faces'])
+        if i == 0:
+            faces['down'] = faces['up']                  # (in the air its underside shows: the ground hid it)
+        elements.append({**e, 'faces': faces,
+                         'from': [round(e['from'][0] + dx, 2), round(e['from'][1] + dy, 2), round(e['from'][2] + dz, 2)],
+                         'to': [round(e['to'][0] + dx, 2), round(e['to'][1] + dy, 2), round(e['to'][2] + dz, 2)]})
+    return {'parent': 'minecraft:block/block', 'ambientocclusion': False,
+            'textures': {'fresh': FRESH, 'particle': FRESH}, 'elements': elements}
 
 
 def silk_model(texture):

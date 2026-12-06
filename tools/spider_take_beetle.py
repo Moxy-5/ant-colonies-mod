@@ -54,7 +54,7 @@ import prey_batch1_anims as pa  # noqa: E402
 import spider_cricket_duet as scd  # noqa: E402  (its PROPORTION, so its spider size, is this one's)
 import spider_spit_bug as ssb  # noqa: E402  (its clip writers and checks: short_way, keys, seam, _clip_pose)
 import sun_beetle_models as bmod  # noqa: E402
-from model_parts import clip, euler, mat_mul, rot, turn_z  # noqa: E402
+from model_parts import clip, dump_json, euler, mat_mul, rot, turn_z  # noqa: E402
 from motion_kit import ease, pulse, stage_note, stage_to_world, world_to_stage  # noqa: E402
 
 _ss, _lerp, _mix, _clamp, _tuples, _from_lab = scd._ss, scd._lerp, scd._mix, scd._clamp, scd._tuples, scd._from_lab
@@ -779,8 +779,7 @@ def game():
         plan["duets"][f"spider_take_beetle{suffix}"] = duet_spec(suffix, k)
         print(f"baked spider_take_beetle{suffix}: the spider {k:g} times the approved look's size")
     for path, data in ((SPIDER_FILE, spider), (BEETLE_FILE, beetle)):
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(data, f, indent=1)
+        dump_json(path, data)
     with open(PLAN_FILE, "w", encoding="utf-8", newline="\n") as f:
         json.dump(plan, f, indent=1)
         f.write("\n")

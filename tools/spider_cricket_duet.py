@@ -57,7 +57,7 @@ import anim_lab as lab  # noqa: E402
 import armored_ground_cricket_models as cm  # noqa: E402
 import king_baboon_spider_anims as sa  # noqa: E402
 import prey_batch1_anims as pa  # noqa: E402
-from model_parts import clip  # noqa: E402
+from model_parts import clip, dump_json  # noqa: E402
 from motion_kit import ease, pulse, stage_note, stage_to_world, world_to_stage  # noqa: E402
 
 # the size pair it is baked for: the spider's drawn size against the cricket's, as a share of the approved look's (the
@@ -897,6 +897,10 @@ def write_holds():
                       "hand): each prey rigid in the frame of the spider's '" + HOLD_BONE + "' bone as its carry clips "
                       "hold it. Geo frame (x to the animal's left), model px at size 1."),
             "bone": HOLD_BONE, "prey": {"armored_ground_cricket": hold_spec()}}
+    if HOLD_FILE.exists():
+        # what the other tools put in it (the sun beetle's hold, the dig's ball of soil) stays: only the cricket's is ours
+        old = json.loads(HOLD_FILE.read_text(encoding="utf-8"))
+        data = {**old, **{k: data[k] for k in ("about", "bone")}, "prey": {**old.get("prey", {}), **data["prey"]}}
     HOLD_FILE.parent.mkdir(parents=True, exist_ok=True)
     with open(HOLD_FILE, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=1)
@@ -925,8 +929,7 @@ def game():
         duets[f"spider_take_cricket{suffix}"] = duet_spec(suffix, k)
         print(f"baked spider_take_cricket{suffix}: the spider {k:g} times the approved look's size")
     for path, data in ((SPIDER_FILE, spider), (CRICKET_FILE, cricket)):
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(data, f, indent=1)
+        dump_json(path, data)
     with open(PLAN_FILE, "w", encoding="utf-8", newline="\n") as f:
         json.dump(plan, f, indent=1)
         f.write("\n")

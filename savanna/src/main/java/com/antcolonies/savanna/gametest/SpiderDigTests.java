@@ -1,8 +1,15 @@
 package com.antcolonies.savanna.gametest;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.animal.KingBaboonSpiderEntity;
 import com.antcolonies.savanna.animal.SpiderBurrow;
+import com.antcolonies.savanna.animal.SpiderDen;
 import com.antcolonies.savanna.animal.SpiderDig;
 import com.antcolonies.savanna.block.burrow.SpiderSpoilBlock;
 import com.antcolonies.savanna.registry.BurrowBlocks;
@@ -17,13 +24,16 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The spider's dig, its blocks (the dig plan's step 4, part A, {@code docs/plans/spider-dig.md}): each of its 16 stages
- * laid as the page drew it and read back from its blocks, a dig broken filled back, the balls of soil crumbling. Each test
- * lays its own deep field ({@link WarthogBurrowTests#deepField}) with a still clock.
+ * laid as the page drew it and read back from its blocks, a dig broken filled back, the balls of soil crumbling; and part B,
+ * a spider digging it itself on its 45 clips ({@code animal/SpiderDigging}): the clips' marks on the right blocks, a whole
+ * dig trip by trip, a dig taken up where its blocks stand, a dig broken under it. Each test lays its own deep field
+ * ({@link WarthogBurrowTests#deepField}) with a still clock.
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -193,5 +203,204 @@ public class SpiderDigTests {
         level.setBlock(p.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         helper.assertTrue(level.getBlockState(p).isAir(), "with no ground under it the soil should go, " + level.getBlockState(p));
         helper.succeed();
+    }
+
+    // --- part B: the spider digging it ------------------------------------------------------------------------------
+
+    /** How fast the tests' diggers play their clips (8 times: a whole dig, 6 minutes 22 seconds of clips, in 48 seconds). */
+    static final float PACE = 8.0F;
+    static final String[] TOSSES = {"dig_toss_straight", "dig_toss_right", "dig_toss_left"};
+
+    /** The clips of a whole dig in order from this stage (with the pluck on the first trip when a tuft stands there). */
+    static List<String> digOrder(int from, boolean tuft) {
+        List<String> out = new ArrayList<>();
+        for (int trip = from; trip < SpiderDig.TRIPS; trip++) {
+            out.add("dig_down_" + trip);
+            if (trip == 0 && tuft) {
+                out.add("dig_pluck");
+            }
+            out.add("dig_bite_" + trip);
+            out.add("dig_up_" + trip);
+            out.add(TOSSES[trip % TOSSES.length]);
+        }
+        if (from <= SpiderDig.TRIPS) {
+            out.add("line_mouth");
+        }
+        out.add("lay_threads");
+        out.add("shaft_down");
+        return out;
+    }
+
+    /** The balls on the soil's three blocks. */
+    static int[] spoil(ServerLevel level, SpiderBurrow.Site site) {
+        int[] n = new int[3];
+        for (int i = 0; i < 3; i++) {
+            BlockState b = level.getBlockState(SpiderDig.spoilBlock(site, i));
+            n[i] = b.is(SpiderBurrowBlocks.SPIDER_SPOIL.get()) ? b.getValue(SpiderSpoilBlock.BALLS) : 0;
+        }
+        return n;
+    }
+
+    /**
+     * The clips' marks fall on the right blocks, with the chamber east and with it north (a mirrored or turned frame
+     * shows here): each flick's landing on the soil block its ball is counted onto ({@link SpiderDig#spoilAt}: ball 1
+     * straight out, 2 to the right, 3 to the left), each of the 8 threads on its own block round the mouth, and the ball
+     * let go above the ground, in front of the mouth.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void theDigsMarksFallOnItsBlocks(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 30, 30, 6);
+        ServerLevel level = helper.getLevel();
+        Direction[] ways = {Direction.EAST, Direction.NORTH};
+        BlockPos[] feet = {new BlockPos(8, FEET, 8), new BlockPos(22, FEET, 22)};
+        for (int k = 0; k < ways.length; k++) {
+            SpiderBurrow.Site site = SpiderBurrow.Site.under(helper.absolutePos(feet[k]), ways[k]);
+            KingBaboonSpiderEntity s = KingBaboonSpiderEntity.digging(level, site, 1.0F);
+            helper.assertTrue(s != null, ways[k] + ": no digger put in");
+            var dig = s.den().dig();
+            for (int ball = 1; ball <= SpiderDig.TRIPS; ball++) {
+                String toss = TOSSES[(ball - 1) % TOSSES.length];
+                Vec3 land = dig.markOf(toss, "land", false), flick = dig.markOf(toss, "flick", true);
+                helper.assertTrue(land != null && flick != null, toss + " should have its flick and land marks");
+                BlockPos want = SpiderDig.spoilAt(site, ball);
+                BlockPos got = BlockPos.containing(land.x, want.getY(), land.z);
+                helper.assertTrue(got.equals(want), ways[k] + ": ball " + ball + " (" + toss + ") lands on " + got.toShortString()
+                        + ", its soil block is " + want.toShortString());
+                helper.assertTrue(flick.y > site.guardAt().getY(), ways[k] + ": " + toss + "'s ball let go in the earth, at "
+                        + (flick.y - site.guardAt().getY()));
+                BlockPos from = BlockPos.containing(flick.x, site.guardAt().getY(), flick.z);
+                helper.assertTrue(from.distManhattan(site.guardAt()) <= 2, ways[k] + ": " + toss + "'s ball let go far from the mouth, "
+                        + from.toShortString());
+            }
+            Set<BlockPos> threads = new HashSet<>();
+            for (int i = 1; i <= 8; i++) {
+                Vec3 v = dig.markOf("lay_threads", "thread_" + i, false);
+                helper.assertTrue(v != null, "thread_" + i + " should be a mark of lay_threads");
+                BlockPos b = BlockPos.containing(v.x, site.guardAt().getY(), v.z);
+                int dx = b.getX() - site.guardAt().getX(), dz = b.getZ() - site.guardAt().getZ();
+                helper.assertTrue(Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && (dx != 0 || dz != 0),
+                        ways[k] + ": thread " + i + " not round the mouth, at " + dx + ", " + dz);
+                threads.add(b);
+            }
+            helper.assertTrue(threads.size() == 8, ways[k] + ": the 8 threads should lie on 8 blocks, on " + threads.size());
+            s.discard();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A spider digs a whole burrow from the plain spot (a tuft on it), its clips played 8 times as fast: every clip in
+     * the page's order (the tuft plucked first; down, bite, up, flick a trip, the flicks straight, right, left in turn;
+     * the lining, the threads; home down its shaft); the blocks stepping a stage at a time, never back, each at its
+     * clip's mark (a trip's at its haul, the lining's at the lining, the finished burrow at the last thread); the tuft
+     * gone; each ball on its soil block as it lands; and it ends living in a whole burrow, resting in its chamber by day.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true)
+    public static void aSpiderDigsAWholeBurrow(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 16, 16, 6);
+        ServerLevel level = helper.getLevel();
+        SpiderBurrow.Site site = SpiderBurrow.Site.under(helper.absolutePos(new BlockPos(8, FEET, 8)), Direction.EAST);
+        level.setBlock(site.guardAt(), Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_ALL);
+        watchADig(helper, site, 0, true);
+    }
+
+    /**
+     * A dig taken up where its blocks stand (laid by the command at stage 11, the chamber north): it starts on that
+     * trip's way down and finishes the burrow from there, the soil's balls going on from the 11 there.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true)
+    public static void aDigIsTakenUpWhereItsBlocksStand(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 16, 16, 6);
+        ServerLevel level = helper.getLevel();
+        SpiderBurrow.Site site = SpiderBurrow.Site.under(helper.absolutePos(new BlockPos(8, FEET, 8)), Direction.NORTH);
+        SpiderDig.lay(level, site, 11, Block.UPDATE_CLIENTS);
+        watchADig(helper, site, 11, false);
+    }
+
+    /** Puts a digger at the site and watches its dig to its end (the test's checks; it succeeds when it rests at home). */
+    private static void watchADig(GameTestHelper helper, SpiderBurrow.Site site, int from, boolean tuft) {
+        ServerLevel level = helper.getLevel();
+        KingBaboonSpiderEntity s = KingBaboonSpiderEntity.digging(level, site, PACE);
+        helper.assertTrue(s != null, "no digger put in");
+        List<String> want = digOrder(from, tuft);
+        List<String> seen = new ArrayList<>();
+        List<String> steps = new ArrayList<>();
+        int[] last = {from};
+        helper.onEachTick(() -> {
+            if (!s.isAlive()) {
+                helper.fail("the digger died: " + s.about());
+            }
+            SpiderDen den = s.den();
+            String name = den.clipName();
+            if (name == null) {
+                helper.fail("it stopped digging, out of its burrow; clips so far " + seen + ", " + s.about());
+            }
+            if (seen.isEmpty() || !seen.get(seen.size() - 1).equals(name)) {
+                seen.add(name);
+            }
+            int stage = SpiderDig.stage(level, site);
+            if (stage != last[0]) {
+                helper.assertTrue(stage == last[0] + 1, "the dig went from stage " + last[0] + " to " + stage + " in " + name);
+                steps.add(stage + "@" + name);
+                last[0] = stage;
+                if (stage <= SpiderDig.TRIPS) {
+                    helper.assertTrue(name.equals("dig_up_" + (stage - 1)), "stage " + stage + " should come at dig_up_" + (stage - 1)
+                            + "'s haul, came in " + name);
+                } else {
+                    helper.assertTrue(name.equals(stage == SpiderDig.LINED ? "line_mouth" : "lay_threads"),
+                            "stage " + stage + " came in " + name);
+                }
+            }
+            if (name.startsWith("dig_down_")) {
+                int trip = Integer.parseInt(name.substring("dig_down_".length()));
+                int[] n = spoil(level, site);
+                for (int i = 0; i < 3; i++) {
+                    helper.assertTrue(n[i] == SpiderDig.ballsOn(trip, i), "going down on trip " + trip + " the soil's block " + i
+                            + " should hold " + SpiderDig.ballsOn(trip, i) + " balls, holds " + n[i]);
+                }
+            }
+        });
+        helper.succeedWhen(() -> {
+            SpiderDen den = s.den();
+            helper.assertTrue(den.clip() == SpiderDen.REST, "not yet resting at home: " + den.clipName() + ", stage "
+                    + SpiderDig.stage(level, site));
+            List<String> got = seen.subList(0, Math.min(seen.size(), want.size()));
+            helper.assertTrue(got.equals(want), "the clips should play in the page's order:\n want " + want + "\n saw  " + seen);
+            helper.assertTrue(SpiderDig.stage(level, site) == SpiderDig.DONE && SpiderBurrow.whole(level, site),
+                    "the dig should end in a whole burrow, stage " + SpiderDig.stage(level, site) + ", steps " + steps);
+            int[] n = spoil(level, site);
+            for (int i = 0; i < 3; i++) {
+                helper.assertTrue(n[i] == SpiderDig.ballsOn(SpiderDig.TRIPS, i), "the soil's block " + i + " should end with "
+                        + SpiderDig.ballsOn(SpiderDig.TRIPS, i) + " balls, has " + n[i]);
+            }
+            helper.assertTrue(site.equals(den.site()) && BlockPos.containing(s.getBoundingBox().getCenter()).equals(site.room()),
+                    "it should rest in its chamber at " + site.room().toShortString() + ", " + s.about());
+            helper.assertTrue(!level.getBlockState(site.guardAt()).is(Blocks.SHORT_GRASS), "the tuft on the spot should be gone");
+        });
+    }
+
+    /**
+     * A dig broken under its digger (the shaft dug out by a player at stage 6): the dig's blocks go back to the ground
+     * and it stops, out where it is, alive, living as one with no burrow.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void aDigBrokenUnderItStopsIt(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 16, 16, 6);
+        ServerLevel level = helper.getLevel();
+        SpiderBurrow.Site site = SpiderBurrow.Site.under(helper.absolutePos(new BlockPos(8, FEET, 8)), Direction.EAST);
+        SpiderDig.lay(level, site, 6, Block.UPDATE_CLIENTS);
+        KingBaboonSpiderEntity s = KingBaboonSpiderEntity.digging(level, site, 2.0F);
+        helper.assertTrue(s != null, "no digger put in");
+        helper.runAfterDelay(60, () -> level.destroyBlock(site.shaft(), false));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(s.isAlive() && !s.den().inside(), "it should stop digging, out, " + s.about());
+            helper.assertTrue(SpiderDig.stage(level, site) == 0, "nothing of the dig should be left");
+            helper.assertTrue(!level.noBlockCollision(null, s.getBoundingBox().move(0.0, -0.1, 0.0))
+                    || s.getDeltaMovement().y < 0.0, "it should stand on the ground or fall onto it, " + s.about());
+        });
     }
 }

@@ -86,6 +86,9 @@ tasks.named('test', Test) {
     systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
     systemProperty 'junit.jupiter.execution.parallel.mode.default', 'same_thread'
     systemProperty 'junit.jupiter.execution.parallel.mode.classes.default', 'concurrent'
+    // The classes side by side each read big clip files (the spider's 9.9 MB with its dig, 2026-12-05): Gradle's own
+    // 512 MB ran out of room with them read at once.
+    maxHeapSize = '2g'
 }
 
 idea {

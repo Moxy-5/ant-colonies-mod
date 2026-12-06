@@ -24,6 +24,7 @@ the game's files.
 import copy
 import json
 import math
+import os
 import struct
 import zlib
 
@@ -286,6 +287,21 @@ def animations(clips):
     return {'format_version': '1.8.0', 'animations': clips}
 
 
+# Clip files written without their indenting spaces (my pick, the spider's dig, 2026-12-05, docs/plans/spider-dig.md step
+# 4 part B): the king baboon spider's holds its burrow, hunt and dig clips, 4 MB smaller so. Every tool writing one goes
+# through dump_json, so none swells it back.
+COMPACT = {'king_baboon_spider.animation.json'}
+
+
+def dump_json(path, data):
+    """Writes a JSON file the tools' way: one space of indent, or none at all for the files named in COMPACT."""
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        if os.path.basename(str(path)) in COMPACT:
+            json.dump(data, f, separators=(',', ':'))
+        else:
+            json.dump(data, f, indent=1)
+
+
 def write_assets(files, mod='savanna', faces=True, draft=False):
     """Writes {path inside the mod's assets: bytes or data for a JSON file} into the mod, saying each file; draft=True
     writes them into the mod's drafts folder instead (tools/mod_paths.py: a model not in the game yet, which every tool
@@ -310,8 +326,7 @@ def write_assets(files, mod='savanna', faces=True, draft=False):
         if isinstance(data, bytes):
             path.write_bytes(data)
         else:
-            with open(path, 'w', encoding='utf-8', newline='\n') as f:
-                json.dump(data, f, indent=1)
+            dump_json(path, data)
         print('wrote', path.relative_to(mod_paths.PROJECT))
 
 

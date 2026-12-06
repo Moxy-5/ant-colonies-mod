@@ -195,6 +195,33 @@ public class KingBaboonSpiderEntity extends SmallCreature {
         return s;
     }
 
+    /**
+     * A grown spider put to dig a burrow at this site from the stage its blocks show, on the rim where each trip starts
+     * (the dig command's and the tests', the dig plan's step 4 part B; at any hour: the dig's life, part D, starts it at
+     * dusk), its clips played at this pace (1; the tests' quicker). Null when the burrow there is finished.
+     */
+    @Nullable
+    public static KingBaboonSpiderEntity digging(ServerLevel level, SpiderBurrow.Site site, float pace) {
+        KingBaboonSpiderEntity s = com.antcolonies.savanna.registry.SavannaEntities.KING_BABOON_SPIDER.get().create(level);
+        if (s == null) {
+            return null;
+        }
+        BlockPos at = site.guardAt();
+        s.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, site.chamber().toYRot(), 0.0F);
+        s.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.COMMAND, null);
+        s.life().setUp(false, level.getRandom());
+        s.life().apply();
+        s.setHealth(s.getMaxHealth());
+        s.den.dig.pace = Math.max(0.1F, pace);
+        if (!s.den.dig.begin(site)) {
+            s.discard();
+            return null;
+        }
+        s.den.tick();                                    // (its box onto its clip's first place before it is seen)
+        level.addFreshEntity(s);
+        return s;
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -1185,7 +1212,10 @@ public class KingBaboonSpiderEntity extends SmallCreature {
     double denTicks(double partial) {
         String name = den.clipName();
         double t = Math.max(0.0, den.ticks(level().getGameTime() + partial));
-        return clips().loops(name) ? t * loopRate() : Math.min(t, clips().ticks(name));
+        if (clips().loops(name)) {
+            return den.clip() == SpiderDen.DIG ? t : t * loopRate();   // (the dig's bites at the server's own count)
+        }
+        return Math.min(t, clips().ticks(name));
     }
 
     /** Dead, it lets its prey fall and its catch is cut. */
