@@ -1,0 +1,33 @@
+{
+  "height_blocks": 5.25,
+  "_note": "African Savanna Elephant (Loxodonta africana) — Colossal Bull ~4.80b shoulder height (~5.25b ear-crest apex, ~7.6b tusk-to-tail length; MODEL_SCALE=1.0, 16 px = 1 block). Four shared-rig variants: Bull, Cow (Matriarch), Calf (~1.85b shoulder), and Rare Old Tusker (~5.0b shoulder, ground-grazing tusks, notched ears).",
+  "views": {
+    "side": {
+      "box": [278, 128, 642, 376],
+      "head": "left"
+    },
+    "front": {
+      "box": [16, 134, 268, 376]
+    },
+    "back": {
+      "box": [648, 134, 875, 376]
+    }
+  },
+  "angles": [
+    {"name": "Adult Front", "box": [16, 134, 268, 376],  "yaw": 90,  "pitch": 0},
+    {"name": "Adult Side",  "box": [278, 128, 642, 376], "yaw": 0,   "pitch": 0},
+    {"name": "Adult Back",  "box": [648, 134, 875, 376], "yaw": 270, "pitch": 0},
+    {"name": "Calf Front",  "box": [70, 446, 236, 612],  "yaw": 90,  "pitch": 0},
+    {"name": "Calf Side",   "box": [342, 448, 566, 612], "yaw": 0,   "pitch": 0},
+    {"name": "Calf Back",   "box": [682, 454, 812, 612], "yaw": 270, "pitch": 0}
+  ],
+  "head_box": [280, 140, 445, 365],
+  "marks": {
+    "snout": 318,
+    "head_back": 398,
+    "shoulders": 430,
+    "hips": 568,
+    "tail_base": 612
+  },
+  "background_tolerance": 25
+}
