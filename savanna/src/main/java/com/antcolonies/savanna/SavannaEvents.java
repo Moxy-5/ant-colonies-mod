@@ -351,6 +351,8 @@ public class SavannaEvents {
             event.accept(SavannaItems.COOKED_TERMITOMYCES);
             event.accept(SavannaItems.FIG);
             event.accept(SavannaItems.DOUM_NUT);
+            event.accept(SavannaItems.RAISIN_BERRIES);
+            event.accept(SavannaItems.RAISINS);
             event.accept(SavannaItems.TILAPIA);
             event.accept(SavannaItems.COOKED_TILAPIA);
             event.accept(SavannaItems.CATFISH);

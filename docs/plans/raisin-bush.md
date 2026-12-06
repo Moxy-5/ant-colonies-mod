@@ -187,3 +187,52 @@ taken ("That sounds perfect build it that way and add the insects to the plan").
 - **Left for step 2:** the composite model and its parts' transforms in the game (and a frame film beside the page);
   how many shapes and turns a block state carries; the atlas room the sheets take (21 sheets for three grown shapes,
   about 0.5 million texels).
+
+## Step 2, the blocks in the game (2026-12-06, `claude/raisin-bush-game`)
+
+The user, 2026-12-06: "It looks good put it in game I may change the color later so it fits in with the savanna but
+this is perfect". The colours are one table, `PAL` in `tools/raisin_bush.py`: change one there and run
+`python tools/raisin_bush.py` (the page) and `python tools/raisin_bush.py game` (the game's files).
+
+- **The files, written by the tool (`python tools/raisin_bush.py game`):** each shape's parts
+  (`models/block/raisin_bush/<kind>_<n>/p<i>.json`: a stem with its sprays, its berry boxes and fallen raisins; cutout,
+  no ambient occlusion), a `neoforge:composite` model for every shape and sheet (`grown_<n>_<sheet>.json`, each part a
+  child with its `transform`, a turn about the upright through the block's middle, `"origin": "center"`), the sheets
+  (`textures/block/raisin_bush/`, 28 pictures, 0.58 million texels in the block atlas), the block states (the grown
+  bush's 780: 3 shapes, 4 turns, 5 stages, 0 to 12 bites), the outline, perches and climbing lines the game reads
+  (`data/antcolonies/raisin_bush/<kind>_<n>.json`), the berries' and raisins' item pictures. A stick longer than its
+  16-texel bark tile (the two upright stems' first stick) now stretches the tile a little instead of reading past it.
+- **The blocks (`block/bush/`, signed up in `registry/RaisinBushBlocks`):** `raisin_bush` (`RaisinBushBlock`: shape,
+  facing, stage, bites), its 17 guards `raisin_bush_guard` (`RaisinBushGuardBlock`: their place round the root in
+  their state), `raisin_bush_young` and `raisin_bush_sprout` (`RaisinBushYoungBlock`); the stages `RaisinStage`; the
+  data `RaisinBushShape` (the outline as three stacked boxes, perches and climbing lines, turned by the facing a
+  quarter clockwise from above for each step from north, as the block state's `y` turns the model).
+- **As built (my picks):**
+  - The root block draws the whole bush; the 8 blocks round it and the 9 over those and it hold invisible guards (two
+    tall: the spider burrow's lesson). Every one of the 18 is a wall to routes, outlines the whole bush (one outline
+    wherever it is pointed at), picks the bush when used, breaks the bush when broken; a guard gone any other way
+    (water, a piston) takes the bush with it. Nothing to bump into; anything living over half a block wide walking in
+    is slowed as in a sweet berry bush (0.8, no thorns); insects and the hare pass under.
+  - It stands on soil (the `minecraft:dirt` tag: grass, dirt, coarse dirt and the rest); its soil dug out, it goes.
+  - Its round on random ticks, each stage its days on average (leafy 2, flowers 1, green 2, ripe 2, raisins 3: about
+    10 a round); in the dry season (the shared `Seasons`, today always the rains) a leafy bush does not flower and
+    sprouts and young bushes do not grow.
+  - **The fruit left:** 12 bites when it ripens; the berries left dry into as many raisins (**changed from the plan's
+    "12 again as raisins"**: eaten berries cannot dry); the paint shows all (12 to 7 left), half (6 to 1) and, eaten
+    bare, the leafy paint; at none left it is leafy again at once (the plan's "it goes back to leafy"), so its next
+    flowers come about 2 days later.
+  - **Picking:** an item for every 3 bites left (4 from a full bush: raisin berries 2 food, fast; raisins 3 food, 0.5
+    saturation, fast), dropped where the bush was clicked, a little toward the picker; breaking it gives the same
+    and 1 or 2 sticks. A young bush and a sprout break at once to nothing.
+  - **Growing:** a sprout into a young bush in about 3 days, a young bush into a grown one in about 6 more when the
+    grown bush's 17 other blocks give way (air, or plants that give way such as grass tufts; never water), keeping its
+    shape and turn.
+  - **The command:** `/antcolonies bush raisin <stage> [shape 1-3] [facing]` at the runner's feet (`execute
+    positioned` for a place): `sprout`, `young`, `leafy`, `flowers`, `green`, `ripe`, `ripe_half`, `raisins`,
+    `raisins_half`, `picked`; a bush already there is replaced.
+- **Tests:** `RaisinBushTests` (`land`, 5): standing in its 18 blocks and breaking whole (the command, the outline
+  from every block, the route walls, a guard broken, the soil dug out, a plank in the way); picking and eating; its
+  round on random ticks (200 rounds, each stage's mean days within 25%, the dry season); growing only with room; a cow
+  walking round it. `RaisinBushModelsTest` (unit): every block state's model by `RaisinStage.sheet` and its turn,
+  every model, part and sheet there, every element one Minecraft takes, the outline, perches and climbing lines inside
+  the bush's blocks at every turn. Film `tools/film/raisin_bush_look.film`: the page's own cameras.

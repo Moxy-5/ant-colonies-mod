@@ -37,6 +37,7 @@ abullseesoffacrocodilewithabluffnotafight 0.15
 abullsharkpatrolsthedeepwaterandkeepsofftheshelf 0.01
 abullunderalowbranchstepstheoldway 0.18
 abullwalksupanddownablockonhismoves 0.12
+abushgoesrounditsstagesonrandomticks 0.00
 acalmmatabeleneststandsstillmostofthetime 0.08
 acalmtermiteneststandsstillmostofthetime 0.21
 acatchcutshortletsalivecricketgo 0.01
@@ -120,6 +121,7 @@ agallopinglionsendstheherdrunningandahurtcalfbringsitsmother 0.01
 agardenawayknowseverypiecebroughtinasfreshcombthoughasmanyoldlayersareeaten 0.73
 agrazingcricketisstalkedtakenandcarrieddown 0.06
 agrazingherdkeepsoneheadup 0.09
+agrownbushstandsinitsblocksandbreakswhole 0.01
 agrowntreecutthroughatthefootfalls 0.10
 agrowntreediesofoldageandfalls 0.01
 agrownwebsgallerystepdoesnotaskforfoodeverysecond 0.29
@@ -216,6 +218,7 @@ amonitorwhosestepisbrokenmidclimbfallsback 0.26
 amoundaskedwithnoplankeptnevergrowsitonthegamesownthread 0.63
 amoundblockisbuiltinlayersandmustsetbeforemoreisstackedonit 0.00
 amoundhandedoverastheworldclosesisnotlost 0.00
+ananimalwalksroundabush 0.01
 anantcolonyawaydigsitsroomsandheapsitshilloutofsightonreturn 0.87
 anantcolonyawaylivesonthroughasaveandloadandcatchesuponreturn 0.91
 anantgoinghomewalkseachwalktoitsend 0.07
@@ -360,6 +363,7 @@ aspiderwithnoburrowsearchesatnightandcomeshome 0.26
 aspiderwithnoburrowwalkstocoverbyday 0.15
 aspiderwokenbydaycomesupfasttodefenditsburrow 0.11
 asprintingplayernevercatchesanimpala 0.06
+asproutgrowsintoagrownbushonlywithroom 0.00
 astalkinglionessfreezeswhileaheadisupandcreepswhileitisdown 0.01
 astandingdeadtreeissensedandgetsagallerytoitsfoot 5.69
 astarvingantcolonyawaylosesitsyounganditsqueen 0.58
@@ -546,6 +550,7 @@ oxbowsandpansgoroundwhatisintheirway 0.01
 oxbowscarholdsnowater 0.01
 panskeepsnailsfrogsandfliesoxbowstheriversanimals 0.00
 pathsfarmlandslabsandcarpetsareplainground 0.24
+pickingabushgivesitsfruitandleavesitleafy 0.00
 pigletskeeptotheirmother 0.07
 playingotterschaseandtageachotheronthebank 1.45
 playingottersporpoiseinadeeppool 0.04

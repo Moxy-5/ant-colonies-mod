@@ -302,6 +302,7 @@ public class SavannaBlocks {
         AcaciaBlocks.init(); // Neon's new acacias (V2), only put by a test command for now
         BurrowBlocks.init(); // the warthog burrow (warthog step 2)
         SpiderBurrowBlocks.init(); // the king baboon spider's burrow (the hunt plan's part A1)
+        RaisinBushBlocks.init(); // the raisin bush (docs/plans/raisin-bush.md, step 2)
     }
 
 

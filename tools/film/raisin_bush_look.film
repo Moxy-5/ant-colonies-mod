@@ -1,0 +1,99 @@
+# The raisin bush in the game against its page (references/raisin_bush_look.html, the artifact "The Raisin Bush"), the
+# plan's step 2 (docs/plans/raisin-bush.md; 2026-12-06): the page's own cameras (its 35 degree lens; "three quarters",
+# "from the side", "from above" and "close up", each aimed where the page aims, the crown at the block's middle on the
+# ground), the grown bush shape 1 turned north (the page's seed 1, unturned) ripe; then every stage of its round from
+# three quarters; shapes 2 and 3 from three quarters and above; the young bush and the sprout at their own camera
+# distances; and a bush turned east from above (a quarter turn clockwise of shape 1's top). One spot, the command putting
+# each bush in place of the last.
+#   ./gradlew runFilm -PfilmScene=tools/film/raisin_bush_look.film   pictures in run-film/screenshots/raisin_bush_look/
+scene raisin_bush_look
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 24 -56 -12 50 -40 14 minecraft:air
+cmd fill 24 -63 -12 50 -58 14 minecraft:dirt
+cmd fill 24 -57 -12 50 -57 14 minecraft:grass_block
+lens 35
+cmd execute positioned 36 -56 0 run antcolonies bush raisin ripe 1 north
+cmd summon minecraft:item_display 36.8 -55.3 0.5 {CustomName:'"film-three"'}
+cmd summon minecraft:item_display 37.0 -55.15 0.5 {CustomName:'"film-side"'}
+cmd summon minecraft:item_display 36.5 -56 0.5 {CustomName:'"film-top"'}
+cmd summon minecraft:item_display 36.5 -55.28 0.5 {CustomName:'"film-close"'}
+cmd summon minecraft:item_display 36.8 -55.405 0.5 {CustomName:'"film-young"'}
+cmd summon minecraft:item_display 36.8 -55.475 0.5 {CustomName:'"film-sprout"'}
+wait 60
+aim film-three
+cam three -4.425 2.45 6.375
+wait 30
+shot ripe_1
+cam off
+aim film-side
+cam side -0.5 0.05 7.875
+wait 30
+shot ripe_1
+cam off
+aim film-top
+cam top 0.01 9.375 0.01
+wait 30
+shot ripe_1
+cam off
+aim film-close
+cam close -0.5 0.98 3.7
+wait 30
+shot ripe_1
+cam off
+aim film-three
+cam three -4.425 2.45 6.375
+cmd execute positioned 36 -56 0 run antcolonies bush raisin leafy 1 north
+wait 15
+shot leafy_1
+cmd execute positioned 36 -56 0 run antcolonies bush raisin flowers 1 north
+wait 15
+shot flowers_1
+cmd execute positioned 36 -56 0 run antcolonies bush raisin green 1 north
+wait 15
+shot green_1
+cmd execute positioned 36 -56 0 run antcolonies bush raisin ripe_half 1 north
+wait 15
+shot ripe_half_1
+cmd execute positioned 36 -56 0 run antcolonies bush raisin raisins 1 north
+wait 15
+shot raisins_1
+cmd execute positioned 36 -56 0 run antcolonies bush raisin raisins_half 1 north
+wait 15
+shot raisins_half_1
+cmd execute positioned 36 -56 0 run antcolonies bush raisin picked 1 north
+wait 15
+shot picked_1
+cmd execute positioned 36 -56 0 run antcolonies bush raisin ripe 2 north
+wait 15
+shot ripe_2
+cmd execute positioned 36 -56 0 run antcolonies bush raisin ripe 3 north
+wait 15
+shot ripe_3
+cam off
+aim film-top
+cam top 0.01 9.375 0.01
+wait 10
+shot ripe_3
+cmd execute positioned 36 -56 0 run antcolonies bush raisin ripe 2 north
+wait 15
+shot ripe_2
+cmd execute positioned 36 -56 0 run antcolonies bush raisin ripe 1 east
+wait 15
+shot ripe_1_east
+cam off
+cmd execute positioned 36 -56 0 run antcolonies bush raisin young 1 north
+aim film-young
+cam three -3.806 2.0825 5.419
+wait 30
+shot young_1
+cam off
+cmd execute positioned 36 -56 0 run antcolonies bush raisin sprout 1 north
+aim film-sprout
+cam three -3.394 1.8375 4.781
+wait 30
+shot sprout_1
+cam off
+cmd kill @e[type=item_display]
+aim off

@@ -1,0 +1,125 @@
+package com.antcolonies.savanna.command;
+
+import java.util.List;
+
+import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.block.bush.RaisinBushBlock;
+import com.antcolonies.savanna.block.bush.RaisinBushGuardBlock;
+import com.antcolonies.savanna.block.bush.RaisinBushShape;
+import com.antcolonies.savanna.block.bush.RaisinBushYoungBlock;
+import com.antcolonies.savanna.block.bush.RaisinStage;
+import com.antcolonies.savanna.registry.RaisinBushBlocks;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+/**
+ * {@code /antcolonies bush raisin <stage> [shape] [facing]}: a raisin bush put down where the command is run (its root
+ * block at the runner's feet; {@code execute positioned ...} for a place), the plan's step 2 ({@code docs/plans/raisin-bush.md}).
+ * Stages: {@code sprout}, {@code young}, the grown bush's {@code leafy}, {@code flowers}, {@code green}, {@code ripe},
+ * {@code raisins}, their half-eaten {@code ripe_half} and {@code raisins_half} (6 bites left), and {@code picked} (leafy
+ * after picking). Shape 1 to 3 (random if left out), facing north, east, south or west (random if left out). A bush
+ * already there is replaced; anything else in the way that does not give way (plants do) stops it.
+ */
+@EventBusSubscriber(modid = SavannaMod.MODID)
+public class BushCommands {
+    private static final List<String> STAGES = List.of("sprout", "young", "leafy", "flowers", "green", "ripe", "ripe_half",
+            "raisins", "raisins_half", "picked");
+
+    @SubscribeEvent
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        RequiredArgumentBuilder<CommandSourceStack, String> stage = Commands.argument("stage", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(STAGES, b))
+                .executes(c -> put(c.getSource(), StringArgumentType.getString(c, "stage"), -1, null))
+                .then(Commands.argument("shape", IntegerArgumentType.integer(1, RaisinBushShape.SHAPES))
+                        .executes(c -> put(c.getSource(), StringArgumentType.getString(c, "stage"),
+                                IntegerArgumentType.getInteger(c, "shape") - 1, null))
+                        .then(Commands.argument("facing", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("north", "east", "south", "west"), b))
+                                .executes(c -> put(c.getSource(), StringArgumentType.getString(c, "stage"),
+                                        IntegerArgumentType.getInteger(c, "shape") - 1,
+                                        Direction.byName(StringArgumentType.getString(c, "facing"))))));
+        event.getDispatcher().register(Commands.literal("antcolonies")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("bush").then(Commands.literal("raisin").then(stage))));
+    }
+
+    private static int put(CommandSourceStack source, String stage, int shape, Direction facing) {
+        if (!STAGES.contains(stage)) {
+            source.sendFailure(Component.literal("Stage must be one of " + String.join(", ", STAGES) + "."));
+            return 0;
+        }
+        ServerLevel level = source.getLevel();
+        if (facing == null) {
+            facing = Direction.from2DDataValue(level.random.nextInt(4));
+        } else if (facing.getAxis().isVertical()) {
+            source.sendFailure(Component.literal("Facing must be north, east, south or west."));
+            return 0;
+        }
+        if (shape < 0) {
+            shape = level.random.nextInt(RaisinBushShape.SHAPES);
+        }
+        BlockPos pos = BlockPos.containing(source.getPosition());
+        clear(level, pos);
+        if (!RaisinBushBlock.soilUnder(level, pos)) {
+            source.sendFailure(Component.literal("A raisin bush grows only on soil (grass, dirt and the like): none under "
+                    + pos.toShortString() + "."));
+            return 0;
+        }
+        String what;
+        if (stage.equals("sprout") || stage.equals("young")) {
+            if (!RaisinBushBlock.free(level.getBlockState(pos))) {
+                source.sendFailure(Component.literal("Something is in the way at " + pos.toShortString() + "."));
+                return 0;
+            }
+            var block = stage.equals("sprout") ? RaisinBushBlocks.RAISIN_BUSH_SPROUT.get() : RaisinBushBlocks.RAISIN_BUSH_YOUNG.get();
+            level.setBlock(pos, block.defaultBlockState().setValue(RaisinBushYoungBlock.SHAPE, shape)
+                    .setValue(RaisinBushYoungBlock.FACING, facing), Block.UPDATE_ALL);
+            what = "A raisin bush " + stage;
+        } else {
+            String why = RaisinBushBlock.unfit(level, pos);
+            if (why != null) {
+                source.sendFailure(Component.literal("No grown raisin bush fits here: " + why + "."));
+                return 0;
+            }
+            boolean half = stage.endsWith("_half");
+            RaisinStage s = stage.equals("picked") ? RaisinStage.LEAFY : RaisinStage.byName(half ? stage.substring(0, stage.length() - 5) : stage);
+            int bites = s.fruiting() ? (half ? RaisinStage.FULL / 2 : RaisinStage.FULL) : 0;
+            RaisinBushBlock.plant(level, pos, RaisinBushBlocks.RAISIN_BUSH.get().defaultBlockState().setValue(RaisinBushBlock.SHAPE, shape)
+                    .setValue(RaisinBushBlock.FACING, facing).setValue(RaisinBushBlock.STAGE, s).setValue(RaisinBushBlock.BITES, bites));
+            what = "A grown raisin bush, " + stage.replace('_', ' ') + (s.fruiting() ? " (" + bites + " bites of fruit)" : "") + ",";
+        }
+        int n = shape + 1;
+        String way = facing.getSerializedName();
+        source.sendSuccess(() -> Component.literal(what + " shape " + n + " turned " + way + ", its root at " + pos.toShortString() + "."), true);
+        return 1;
+    }
+
+    /** Takes away a bush already there (its root at pos, or pos one of a bush's guards). */
+    private static void clear(ServerLevel level, BlockPos pos) {
+        BlockState here = level.getBlockState(pos);
+        if (here.getBlock() instanceof RaisinBushGuardBlock) {
+            BlockPos root = RaisinBushGuardBlock.root(pos, here);
+            if (level.getBlockState(root).getBlock() instanceof RaisinBushBlock) {
+                level.setBlock(root, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+        }
+        if (here.getBlock() instanceof RaisinBushBlock || here.getBlock() instanceof RaisinBushYoungBlock) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+    }
+}

@@ -89,6 +89,7 @@ public final class SavannaTests {
         TestFilter.addCategory("land", SpiderBurrowTests.class);  // the spider's burrow (2026-12-03)
         TestFilter.addCategory("land", SpiderHuntTests.class);    // the spider's hunt (2026-12-04)
         TestFilter.addCategory("land", SpiderDigTests.class);     // the spider's dig, its blocks (2026-12-05)
+        TestFilter.addCategory("land", RaisinBushTests.class);    // the raisin bush (2026-12-06)
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
         TestFilter.addCategory("stress", TermiteStressTests.class, SpawnerCostTests.class);
 

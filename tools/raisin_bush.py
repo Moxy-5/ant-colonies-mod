@@ -4,6 +4,10 @@ then "That sounds perfect build it that way and add the insects to the plan").
 
     python tools/raisin_bush.py            writes references/raisin_bush_look.html (the artifact "The Raisin Bush")
     python tools/raisin_bush.py counts     prints every bush's size, faces, sheet and perches
+    python tools/raisin_bush.py game       writes the bush's blocks into the savanna mod (models, sheets, block states,
+                                           its outline, perches and climbing lines; the berries' and raisins' pictures)
+
+The colours are PAL below (one place): change one there and run both commands again.
 
 The bush is grown, not drawn: a few seeded numbers make a fountain of thin stems from one root crown, going up steeply
 and arching out and over, and flat sprays of small leaves along them. It is drawn as Minecraft draws its plants:
@@ -532,25 +536,55 @@ class Bush:
                 "elements": len(self.elements), "sprays": len(self.sprays), "sheet": [self.sheet.w, self.sheet.h],
                 "perches": len(self.perches()[1]), "fits": fits}
 
+    def uvs(self, k, e):
+        """Element k's faces' uv in the sheet (0 to 16), in FACES order of its faces."""
+        out = {}
+        for name, how in e.faces.items():
+            if how[0] == "region":
+                uv = self.sheet.uv(how[1], *how[2:])
+            elif how[0] == "tile":
+                w = abs(dot(sub(e.hi, e.lo), (1, 0, 0) if name in ("down", "up", "north", "south") else (0, 0, 1)))
+                h = abs(dot(sub(e.hi, e.lo), (0, 0, 1) if name in ("down", "up") else (0, 1, 0)))
+                rng = random.Random(k * 7 + FACES.index(name))
+                ou, ov = rng.uniform(0, max(0.0, 16 - w)), rng.uniform(0, max(0.0, 16 - h))
+                ou, ov = math.floor(ou * 4) / 4, math.floor(ov * 4) / 4
+                w, h = min(w, 16.0), min(h, 16.0)       # a stick longer than its tile (the top stems) stretches it a little
+                uv = self.sheet.uv(how[1], ou, ov, ou + w, ov + h)
+            else:
+                uv = self.sheet.uv(how[1], 0, 0, 2, 2)
+            out[name] = uv
+        return out
+
+    def outline(self):
+        """The bush's rough outline for clicking and the block's outline: three boxes stacked (its lower, middle and top
+        layers), each as wide as the model's pieces in it, in pixels round the root crown (unturned)."""
+        pts = []
+        for e in self.elements:
+            if e.tag == "fallen":
+                continue
+            for i in range(5):
+                for j in range(5):
+                    for k in range(5):
+                        q = tuple(e.lo[a] + (e.hi[a] - e.lo[a]) * (i, j, k)[a] / 4 for a in range(3))
+                        pts.append(in_part(turned(q, e.rot), e.part))
+        top = min(TOP, max(p[1] for p in pts))
+        cuts = [0.0, round(top * 0.4 * 2) / 2, round(top * 0.75 * 2) / 2, math.ceil(top * 2) / 2]
+        boxes = []
+        for a, b in zip(cuts, cuts[1:]):
+            ps = [p for p in pts if a - 0.01 <= p[1] <= b + 0.01] or pts
+            x0 = max(-LIMIT, math.floor(min(p[0] for p in ps) * 2) / 2)
+            x1 = min(LIMIT, math.ceil(max(p[0] for p in ps) * 2) / 2)
+            z0 = max(-LIMIT, math.floor(min(p[2] for p in ps) * 2) / 2)
+            z1 = min(LIMIT, math.ceil(max(p[2] for p in ps) * 2) / 2)
+            boxes.append([x0, a, z0, x1, b, z1])
+        return boxes
+
     def pack(self, sheets=SHEETS):
         els = []
-        for e in self.elements:
+        for k, e in enumerate(self.elements):
             rot = [-1, 0, 0, 0, 0] if not e.rot else ["xyz".index(e.rot[0]), e.rot[1], *e.rot[2]]
             rot.append(round(e.part, 4))
-            faces = []
-            for name, how in e.faces.items():
-                if how[0] == "region":
-                    uv = self.sheet.uv(how[1], *how[2:])
-                elif how[0] == "tile":
-                    w = abs(dot(sub(e.hi, e.lo), (1, 0, 0) if name in ("down", "up", "north", "south") else (0, 0, 1)))
-                    h = abs(dot(sub(e.hi, e.lo), (0, 0, 1) if name in ("down", "up") else (0, 1, 0)))
-                    rng = random.Random(len(els) * 7 + FACES.index(name))
-                    ou, ov = rng.uniform(0, 16 - w), rng.uniform(0, 16 - h)
-                    ou, ov = math.floor(ou * 4) / 4, math.floor(ov * 4) / 4
-                    uv = self.sheet.uv(how[1], ou, ov, ou + w, ov + h)
-                else:
-                    uv = self.sheet.uv(how[1], 0, 0, 2, 2)
-                faces.append([FACES.index(name), *uv])
+            faces = [[FACES.index(name), *uv] for name, uv in self.uvs(k, e).items()]
             els.append([*[round(v, 4) for v in e.lo], *[round(v, 4) for v in e.hi],
                         *[round(v, 4) if isinstance(v, float) else v for v in rot], faces])
         climbs, perches = self.perches()
@@ -743,7 +777,164 @@ SEEDS = [11, 23, 37]
 KINDS = (("grown", grown), ("young", young), ("sprout", sprout))
 
 
+# ---- the game's files (the plan's step 2) ----
+GAME = ROOT / "savanna/src/main/resources"
+MODELS = GAME / "assets/antcolonies/models/block/raisin_bush"
+TEXTURES = GAME / "assets/antcolonies/textures/block/raisin_bush"
+BLOCKSTATES = GAME / "assets/antcolonies/blockstates"
+DATA = GAME / "data/antcolonies/raisin_bush"
+QUARTERS = {"north": 0, "east": 1, "south": 2, "west": 3}   # a block state's turn: quarters clockwise from above
+ROUND = ["leafy", "flowers", "green", "ripe", "raisins"]     # the grown bush's stages (its block state's "stage")
+BITES = 12                                                    # the fruit a bush holds when it ripens (the plan's fruit left)
+BLOCKS = {"grown": "raisin_bush", "young": "raisin_bush_young", "sprout": "raisin_bush_sprout"}
+
+
+def sheet_for(stage, bites):
+    """The sheet a grown bush is painted with: its stage's, the half one with 6 bites or fewer left, the leafy one when
+    picked bare (the game's RaisinBushBlock.sheet says the same)."""
+    if stage not in ("ripe", "raisins"):
+        return stage
+    return stage if bites > BITES // 2 else f"{stage}_half" if bites > 0 else "leafy"
+
+
+def r4(v):
+    return round(v, 4)
+
+
+def element_json(bush, k, e):
+    j = {"from": [r4(e.lo[0] + 8), r4(e.lo[1]), r4(e.lo[2] + 8)], "to": [r4(e.hi[0] + 8), r4(e.hi[1]), r4(e.hi[2] + 8)]}
+    if e.rot:
+        axis, angle, o = e.rot
+        j["rotation"] = {"origin": [r4(o[0] + 8), r4(o[1]), r4(o[2] + 8)], "axis": axis, "angle": angle}
+    j["faces"] = {name: {"uv": uv, "texture": "#sheet"} for name, uv in bush.uvs(k, e).items()}
+    return j
+
+
+def write_json(path, data, compact=True):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(data, separators=(",", ":")) if compact else json.dumps(data, indent=2)
+    path.write_text(text + "\n", encoding="utf-8")
+
+
+def paint_particle():
+    """The bush's break particles: a 16 by 16 of its leaves' two sides."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    rng = random.Random(5)
+    for y in range(16):
+        for x in range(16):
+            k = rng.random()
+            px[x, y] = PAL["pale" if k < 0.2 else "leaf"][rng.randrange(3)]
+    return img
+
+
+def paint_fruit(kind):
+    """An item's picture: a bunch of three berries (ripe) or raisins, a little stalk at its top."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    pal = PAL["ripe"] if kind == "berries" else PAL["raisin"]
+    for x, y in ((8, 2), (8, 3), (7, 4), (9, 4), (6, 5), (10, 5)):
+        px[x, y] = PAL["stalk"][1]
+    rng = random.Random(9)
+    for cx, cy in ((5.0, 8.5), (11.0, 8.5), (8.0, 12.0)):
+        r = 3.1 if kind == "berries" else 2.7
+        for y in range(16):
+            for x in range(16):
+                dx, dy = x + 0.5 - cx, y + 0.5 - cy
+                d = math.hypot(dx, dy)
+                if d > r:
+                    continue
+                light = -(dx + dy) / (r * 1.6)              # lit from the top left
+                tone = 2 if light > 0.35 else 0 if light < -0.3 or d > r - 0.8 else 1
+                if kind == "raisins" and rng.random() < 0.25:
+                    tone = max(0, tone - 1)                    # wrinkles
+                px[x, y] = pal[tone]
+        if kind == "berries":
+            px[int(cx - 1), int(cy - 1)] = (255, 214, 160, 255)  # the shine
+    return img
+
+
+def game():
+    """Writes the bush's blocks into the savanna mod: each shape's parts (a stem and its sprays, turned to its heading by
+    its "transform"), a composite model a shape and sheet, the sheets, the block states, the outline, perches and
+    climbing lines the game reads, the berries' and raisins' item pictures."""
+    for folder in (MODELS, TEXTURES, DATA):
+        if folder.exists():
+            for old in sorted(folder.rglob("*"), reverse=True):
+                old.unlink() if old.is_file() else old.rmdir()
+    write_json(MODELS / "guard.json", {"textures": {"particle": "antcolonies:block/raisin_bush/particle"}}, False)
+    TEXTURES.mkdir(parents=True, exist_ok=True)
+    paint_particle().save(TEXTURES / "particle.png", optimize=True)
+    items = GAME / "assets/antcolonies/textures/item"
+    for kind, name in (("berries", "raisin_berries"), ("raisins", "raisins")):
+        paint_fruit(kind).save(items / f"{name}.png", optimize=True)
+        write_json(GAME / f"assets/antcolonies/models/item/{name}.json",
+                   {"parent": "minecraft:item/generated", "textures": {"layer0": f"antcolonies:item/{name}"}}, False)
+    report = []
+    for kind, make in KINDS:
+        sheets = SHEETS if kind == "grown" else ["leafy"]
+        for n, seed in enumerate(SEEDS):
+            bush = make(seed)
+            st = bush.stats()
+            assert st["fits"], f"{kind} {n} does not fit in a block model"
+            name = f"{kind}_{n}"
+            # the parts: the elements grouped by their part's turn
+            parts = {}
+            for k, e in enumerate(bush.elements):
+                parts.setdefault(round(e.part, 4), []).append(element_json(bush, k, e))
+            children = {}
+            for i, (turn, els) in enumerate(parts.items()):
+                write_json(MODELS / name / f"p{i}.json",
+                           {"render_type": "minecraft:cutout", "ambientocclusion": False, "elements": els})
+                children[f"p{i}"] = {"parent": f"antcolonies:block/raisin_bush/{name}/p{i}"}
+                if turn:
+                    children[f"p{i}"]["transform"] = {"rotation": {"y": turn}, "origin": "center"}
+            for sheet in sheets:
+                png = f"{name}_{sheet}" if kind == "grown" else name
+                bush.paint(sheet).save(TEXTURES / f"{png}.png", optimize=True)
+                kids = {key: {**c, "textures": {"sheet": f"antcolonies:block/raisin_bush/{png}"}}
+                        for key, c in children.items()}
+                write_json(MODELS / f"{png}.json",
+                           {"loader": "neoforge:composite", "render_type": "minecraft:cutout", "ambientocclusion": False,
+                            "textures": {"particle": "antcolonies:block/raisin_bush/particle"}, "children": kids})
+            climbs, perches = bush.perches()
+            write_json(DATA / f"{name}.json",
+                       {"note": "written by tools/raisin_bush.py game; pixels round the root crown (y up from the "
+                                "ground), unturned (the block state's facing turns it, quarters clockwise from above)",
+                        "outline": bush.outline(), "faces": st["faces"], "climbs": climbs, "perches": perches,
+                        "fallen": [[round(v, 3) for v in p] for p in bush.fallen]}, False)
+            report.append(f"{name}: {len(parts)} parts, {st['faces']} faces, sheet {st['sheet']}, {st['perches']} perches")
+    # the block states
+    variants = {}
+    for bites in range(BITES + 1):
+        for facing, q in QUARTERS.items():
+            for shape in range(len(SEEDS)):
+                for stage in ROUND:
+                    v = {"model": f"antcolonies:block/raisin_bush/grown_{shape}_{sheet_for(stage, bites)}"}
+                    if q:
+                        v["y"] = 90 * q
+                    variants[f"bites={bites},facing={facing},shape={shape},stage={stage}"] = v
+    write_json(BLOCKSTATES / "raisin_bush.json", {"variants": variants})
+    for kind in ("young", "sprout"):
+        variants = {}
+        for facing, q in QUARTERS.items():
+            for shape in range(len(SEEDS)):
+                v = {"model": f"antcolonies:block/raisin_bush/{kind}_{shape}"}
+                if q:
+                    v["y"] = 90 * q
+                variants[f"facing={facing},shape={shape}"] = v
+        write_json(BLOCKSTATES / f"{BLOCKS[kind]}.json", {"variants": variants}, False)
+    write_json(BLOCKSTATES / "raisin_bush_guard.json",
+               {"variants": {"": {"model": "antcolonies:block/raisin_bush/guard"}}}, False)
+    texels = sum(Image.open(f).size[0] * Image.open(f).size[1] for f in TEXTURES.glob("*.png"))
+    print("\n".join(report))
+    print(f"{len(list(TEXTURES.glob('*.png')))} sheets, {texels} texels in the block atlas")
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "game":
+        game()
+        return
     if len(sys.argv) > 1 and sys.argv[1] == "counts":
         for kind, make in KINDS:
             for s in SEEDS:

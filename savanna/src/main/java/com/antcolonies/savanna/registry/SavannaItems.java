@@ -111,6 +111,14 @@ public class SavannaItems {
     public static final DeferredItem<Item> FIG = ITEMS.registerSimpleItem("fig",
             new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).fast().build()));
     public static final DeferredItem<Item> GREEN_FIG = ITEMS.registerSimpleItem("green_fig");
+    /*
+     * The raisin bush's fruit (docs/plans/raisin-bush.md, step 2, my picks): its ripe berries, small and sweet, eaten fast
+     * like sweet berries; its raisins (the berries dried on the bush), a little more food and more filling.
+     */
+    public static final DeferredItem<Item> RAISIN_BERRIES = ITEMS.registerSimpleItem("raisin_berries",
+            new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).fast().build()));
+    public static final DeferredItem<Item> RAISINS = ITEMS.registerSimpleItem("raisins",
+            new Item.Properties().food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.5F).fast().build()));
     public static final DeferredItem<Item> DOUM_NUT = ITEMS.registerSimpleItem("doum_nut",
             new Item.Properties().food(new FoodProperties(4, 2.4F, false, 2.4F, java.util.Optional.empty(), java.util.List.of())));
     public static final DeferredItem<Item> GREEN_DOUM_NUT = ITEMS.registerSimpleItem("green_doum_nut");
