@@ -1,0 +1,14 @@
+{
+ "note": "Stage 2 v2: Full sculpted body, curved croup, pillar legs, cushion feet & fixed neck clearance",
+ "date": "2026-12-05",
+ "boxes": 220,
+ "numbers": {
+  "CROWN_DOME": 1.0,
+  "BROW_WIDTH": 1.0,
+  "CHEEK_DEPTH": 1.0,
+  "TRUNK_LEN": 1.0,
+  "EAR_SIZE": 1.0,
+  "TUSK_SCALE": 1.0,
+  "BODY_DEPTH": 1.0
+ }
+}
