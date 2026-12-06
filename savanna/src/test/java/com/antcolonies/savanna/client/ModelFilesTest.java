@@ -51,6 +51,35 @@ class ModelFilesTest {
         return bones;
     }
 
+    /**
+     * Every model file under {@code geo/} reads the way GeckoLib reads it as the game window opens (BUGS 562, 2026-12-04:
+     * the impala's three models gave {@code visible_bounds_offset} as a number, not a list, and one such file stops the
+     * whole mod loading: the window sits on the error screen; the game tests never load a model, so only a film found it).
+     */
+    @Test
+    void everyModelReadsAsGeckoLibReadsIt() throws Exception {
+        java.net.URL root = ModelFilesTest.class.getResource(ASSETS + "geo");
+        assertNotNull(root, "no geo folder");
+        java.nio.file.Path dir = java.nio.file.Path.of(root.toURI());
+        java.util.List<String> bad = new java.util.ArrayList<>();
+        int read = 0;
+        try (var files = java.nio.file.Files.walk(dir)) {
+            for (java.nio.file.Path file : (Iterable<java.nio.file.Path>) files.filter(p -> p.toString().endsWith(".json"))::iterator) {
+                String name = dir.relativize(file).toString().replace('\\', '/');
+                try (var in = java.nio.file.Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                    software.bernie.geckolib.loading.json.raw.Model model = KeyFramesAdapter.GEO_GSON.fromJson(
+                            JsonParser.parseReader(in), software.bernie.geckolib.loading.json.raw.Model.class);
+                    software.bernie.geckolib.loading.object.GeometryTree.fromModel(model);
+                    read++;
+                } catch (RuntimeException e) {
+                    bad.add(name + ": " + e.getMessage());
+                }
+            }
+        }
+        assertTrue(bad.isEmpty(), "model files GeckoLib cannot read (the mod would not load): " + bad);
+        assertTrue(read > 20, "only " + read + " model files found");
+    }
+
     @Test
     void everyModelHoldsItsLoadInItsHead() throws Exception {
         // (the worker ant's in the desert mod since the split, step S7: HarvesterModelFilesTest)

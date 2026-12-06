@@ -119,6 +119,7 @@ agalleryblocknotermitedigsdoesnotstoptheweb 0.04
 agallopinglionsendstheherdrunningandahurtcalfbringsitsmother 0.01
 agardenawayknowseverypiecebroughtinasfreshcombthoughasmanyoldlayersareeaten 0.73
 agrazingcricketisstalkedtakenandcarrieddown 0.06
+agrazingherdkeepsoneheadup 0.09
 agrowntreecutthroughatthefootfalls 0.10
 agrowntreediesofoldageandfalls 0.01
 agrownwebsgallerystepdoesnotaskforfoodeverysecond 0.29
@@ -135,6 +136,8 @@ ahatchlingcrocodilesnapsupabarb 0.19
 ahatchlingswimsatthesurfaceandclimbsout 0.01
 ahealthygardensendsupmushroomswhentherainends 0.98
 aheldcowpullsawayneveratherholderandherbullcomes 0.00
+aherddrinkswithawatcher 0.06
+aherdexplodesfromaplayerandmeetsagain 0.07
 aherdislaidwithitspanandkeptforgood 0.13
 aherdmovesitsgrazingplaceoffakillandkeepsclearofit 0.66
 aherdstaresatastandingplayerthengrazesagain 0.30
@@ -229,6 +232,7 @@ anewacaciadieswithersshedsandlies 0.00
 anewacaciafallsinsight 0.28
 anewacaciagrowsfromaseedlingadayatatime 0.01
 anightsleptthroughisforagedbythetermitenumbers 3.24
+animpalascoatiskeptthroughasave 0.00
 aninsecthitonawallfallsoffit 1.12
 aninsectknockedintoadipbesideitswayplansagainwhenitlands 1.11
 aninsectonapathblockwalksoffit 0.17
@@ -355,6 +359,7 @@ aspiderwithnoburroweatsitscatchathome 0.04
 aspiderwithnoburrowsearchesatnightandcomeshome 0.26
 aspiderwithnoburrowwalkstocoverbyday 0.15
 aspiderwokenbydaycomesupfasttodefenditsburrow 0.11
+asprintingplayernevercatchesanimpala 0.06
 astalkinglionessfreezeswhileaheadisupandcreepswhileitisdown 0.01
 astandingdeadtreeissensedandgetsagallerytoitsfoot 5.69
 astarvingantcolonyawaylosesitsyounganditsqueen 0.58
@@ -392,8 +397,10 @@ atilapiahatchesasafryandtheworldsyoungareasbefore 0.00
 atilapiamotherwithnoroomkeepshereggsuntilthereis 0.00
 atilapianibblesonlytheouteredgeoflivinghippograss 0.29
 atmiddaytheherddrinksatitspanandliesdownbyit 1.72
+atmiddaytheherdrestsintheshadeinturns 0.03
 atmiddaytheprideliesinarowandthecubsplay 0.41
 atnighttheherdliesdownwhereitgrazed 0.38
+atnighttheherdliesintheopenwithoneonwatch 0.07
 atnightthesowwatchesthemouthandcharges 0.05
 atorchdownthechimneyleavesthematabeleroomsopen 0.03
 atreeawaycatchesupatonce 0.00
@@ -448,6 +455,7 @@ eggsgotothequeensroomwhenthereisnonursery 9.59
 everyanimalwithalifegrowsupandrestsafterbreeding 0.12
 everyriveranimalkeepsitslifethroughasaveandload 0.00
 everytermitestungintheopeniscarriedhomeandnobodyfightspastthespot 0.18
+fawnskeeptotheirmothersintheircoats 0.09
 figblocksplacejoinandhang 0.00
 figtreesstandastheviewerdrewthem 0.00
 figtwigsarethinhandhungfruitstartsbareandthornsareknowntohurt 0.00
@@ -484,6 +492,8 @@ hungrybullfrogshuntsnailsonthepondbed 0.33
 idlematabelenapandwakewhenhurt 0.17
 idletermitesnevernapbutcleantheirantennae 0.27
 idleworkersnapandwakewhenhurt 0.13
+impalalookandmeasurebyageandsex 0.02
+impalapacesmatchtheirclips 0.06
 insectscomeoutonlywherenoplayercansee 0.38
 insectsnoticemovingplayersbytheirpersonality 0.23
 insectswalktheraidsstaircaseofgrassstepswithoutslidingoff 0.22

@@ -10,11 +10,11 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 28 |
+| In the game: B, it looks or plays wrong | 29 |
 | In the game: C, small or rare | 82 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 218 |
-| Tool faults | 13 |
+| Tool faults | 14 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *89* |
 
 ## A: it breaks play (1)
@@ -23,7 +23,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (28)
+## B: it looks or plays wrong (29)
 
 A player will likely see it, and the game goes on.
 
@@ -39,6 +39,7 @@ A player will likely see it, and the game goes on.
 - **510** A scrub hare's feet slide a little on the ground while it hops or runs, and its hind feet dip into the ground for a moment as it sets off.
 - **538** the eagles catch a hare about once in two to four days, so the chick-feeding is rarely seen.
 - **539** an eagle waiting to come into its nest can fly through its tree's trunk.
+- **563** Lying down, getting up and dying, the impala's hooves sink a quarter block into the ground; a fawn lying down has its front legs in the ground.
 - **572** A hippo walking round the corner of a block on land can get stuck on the corner.
 - **591** A big spider's legs poke into its burrow's walls on the way down and up; a small one's barely touch them.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
@@ -540,7 +541,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
   - *Open:* . The notes still say every 96 blocks (`worldgen/EagleHomes.java`'s class note). Since step 8 and the quiet savannas there are a little fewer eagles than counted here: only at big trees still standing (the 72 percent living and ...
 - **R13-27** When one of a pair dies, the other never takes a new mate
 
-## Tool faults (13)
+## Tool faults (14)
 
 Faults in the test and film tools, not in the game.
 
@@ -555,6 +556,7 @@ Faults in the test and film tools, not in the game.
 - **507** The animation strips sometimes draw red sliding lines under feet that are standing still; only the pictures are wrong.
 - **557** The film checker reports false jumps when a buffalo or lion steps up or down a block; the game draws it smoothly.
 - **560** A film tool fault: once, a film's pictures were taken while the game stood still; filmed again it was right.
+- **564** A check tool fault: the clip checker's count missed legs inside the ground.
 - **578** A viewer page fault: a bone moving sideways is drawn on the wrong side on the model pages; the game is right. Worked round on the spider's page.
 - **586** The film-reading tool calls a spider's back feet in its burrow "sliding" when they are only stepping on the shaft's walls.
 

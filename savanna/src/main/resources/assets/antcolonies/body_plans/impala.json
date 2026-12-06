@@ -1,0 +1,433 @@
+{
+ "model": "impala",
+ "about": "African Impala (Aepyceros melampus) body plan (Upright Four Legs family): 1.63 x 2.48 x 0.78 blocks at scale 1.0 (16 px = 1 block). Shared 34-bone rig across Male Ram, Female Ewe, and Baby Fawn with Look A (natural) & Look B (golden) random savanna coats.",
+ "family": "upright_four_legs",
+ "root": "root",
+ "forebody": "chest",
+ "head": {
+  "bone": "head",
+  "jaws": [
+   "jaw"
+  ]
+ },
+ "chain": [
+  "head",
+  "neck_mid",
+  "neck_base",
+  "chest",
+  "waist",
+  "hips",
+  "tail_base",
+  "tail_tip"
+ ],
+ "legs": {
+  "l1": [
+   "leg_fl_upper",
+   "leg_fl_fore",
+   "leg_fl_cannon",
+   "leg_fl_hoof"
+  ],
+  "r1": [
+   "leg_fr_upper",
+   "leg_fr_fore",
+   "leg_fr_cannon",
+   "leg_fr_hoof"
+  ],
+  "l2": [
+   "leg_hl_thigh",
+   "leg_hl_gaskin",
+   "leg_hl_cannon",
+   "leg_hl_hoof"
+  ],
+  "r2": [
+   "leg_hr_thigh",
+   "leg_hr_gaskin",
+   "leg_hr_cannon",
+   "leg_hr_hoof"
+  ]
+ },
+ "gaits": {
+  "about": "Four distinct African Impala gaits: poised walk, springy dancer trot, rotary savanna gallop, and signature high-arc stotting pronk.",
+  "order": [
+   "walk",
+   "trot",
+   "gallop"
+  ],
+  "walk": {
+   "min": 0.4,
+   "max": 1.8
+  },
+  "trot": {
+   "from": 28.0,
+   "min": 0.6,
+   "max": 1.8
+  },
+  "gallop": {
+   "from": 60.0,
+   "min": 0.5,
+   "max": 2.0
+  },
+  "pronk": {
+   "min": 0.6,
+   "max": 1.6
+  }
+ },
+ "postures": {
+  "standing": {
+   "hold": "idle"
+  },
+  "grazing": {
+   "hold": "graze_loop",
+   "down": "graze_down",
+   "up": [
+    "graze_up"
+   ]
+  },
+  "lying": {
+   "hold": "rest",
+   "down": "rest_down",
+   "up": [
+    "rest_up"
+   ]
+  }
+ },
+ "bones": {
+  "root": "root",
+  "waist": "waist",
+  "chest": "chest",
+  "hips": "hips",
+  "tail_base": "tail_base",
+  "tail_tip": "tail_tip",
+  "neck_base": "neck_base",
+  "neck_mid": "neck_mid",
+  "head": "head",
+  "horns": "horns",
+  "jaw": "jaw",
+  "tongue": "tongue",
+  "ear_l": "ear_l",
+  "ear_r": "ear_r",
+  "lid_l": "lid_l",
+  "lid_r": "lid_r",
+  "pupil_l": "pupil_l",
+  "pupil_r": "pupil_r",
+  "leg_fl_upper": "leg_fl_upper",
+  "leg_fl_fore": "leg_fl_fore",
+  "leg_fl_cannon": "leg_fl_cannon",
+  "leg_fl_hoof": "leg_fl_hoof",
+  "leg_fr_upper": "leg_fr_upper",
+  "leg_fr_fore": "leg_fr_fore",
+  "leg_fr_cannon": "leg_fr_cannon",
+  "leg_fr_hoof": "leg_fr_hoof",
+  "leg_hl_thigh": "leg_hl_thigh",
+  "leg_hl_gaskin": "leg_hl_gaskin",
+  "leg_hl_cannon": "leg_hl_cannon",
+  "leg_hl_hoof": "leg_hl_hoof",
+  "leg_hr_thigh": "leg_hr_thigh",
+  "leg_hr_gaskin": "leg_hr_gaskin",
+  "leg_hr_cannon": "leg_hr_cannon",
+  "leg_hr_hoof": "leg_hr_hoof"
+ },
+ "checks": {
+  "about": "Offline checks for tools/clip_check.py (canonical adult scale 1.0: 1 px = 0.0625 blocks).",
+  "px": 0.0625,
+  "blend": 5,
+  "feet_parts": [
+   "hoof"
+  ],
+  "feet_free": [
+   "walk",
+   "trot",
+   "gallop",
+   "pronk",
+   "snort_alarm",
+   "graze_down",
+   "graze_up",
+   "drink",
+   "rest_down",
+   "rest",
+   "rest_up",
+   "horn_butt",
+   "spar_lock",
+   "death",
+   "death_down",
+   "step_up_1000",
+   "step_down_1000",
+   "step_up_fast_1000",
+   "step_down_fast_1000"
+  ],
+  "tuck_ok": [
+   "pronk",
+   "rest_down",
+   "rest",
+   "rest_up",
+   "death",
+   "death_down",
+   "step_up_1000",
+   "step_down_1000",
+   "step_up_fast_1000",
+   "step_down_fast_1000"
+  ],
+  "feet_up_ok": {
+   "death": "*",
+   "death_down": "*",
+   "pronk": "*",
+   "rest": "*",
+   "rest_down": "*",
+   "rest_up": "*",
+   "snort_alarm": [
+    "r1"
+   ]
+  },
+  "body_bones": [
+   "hips",
+   "waist",
+   "chest"
+  ],
+  "walks": {
+   "walk": 20.0,
+   "trot": 40.0,
+   "gallop": 64.0,
+   "pronk": 56.0
+  },
+  "switches": [
+   [
+    "idle",
+    "walk"
+   ],
+   [
+    "walk",
+    "idle"
+   ],
+   [
+    "walk",
+    "trot"
+   ],
+   [
+    "trot",
+    "walk"
+   ],
+   [
+    "trot",
+    "gallop"
+   ],
+   [
+    "gallop",
+    "trot"
+   ],
+   [
+    "trot",
+    "pronk"
+   ],
+   [
+    "pronk",
+    "trot"
+   ],
+   [
+    "gallop",
+    "pronk"
+   ],
+   [
+    "pronk",
+    "gallop"
+   ],
+   [
+    "idle",
+    "pronk"
+   ],
+   [
+    "pronk",
+    "idle"
+   ],
+   [
+    "idle",
+    "mood_alert"
+   ],
+   [
+    "mood_alert",
+    "idle"
+   ],
+   [
+    "mood_alert",
+    "snort_alarm"
+   ],
+   [
+    "snort_alarm",
+    "mood_alert"
+   ],
+   [
+    "idle",
+    "snort_alarm"
+   ],
+   [
+    "snort_alarm",
+    "idle"
+   ],
+   [
+    "snort_alarm",
+    "pronk"
+   ],
+   [
+    "snort_alarm",
+    "gallop"
+   ],
+   [
+    "idle",
+    "ear_flick"
+   ],
+   [
+    "ear_flick",
+    "idle"
+   ],
+   [
+    "idle",
+    "graze_down"
+   ],
+   [
+    "graze_down",
+    "graze_loop"
+   ],
+   [
+    "graze_loop",
+    "graze_up"
+   ],
+   [
+    "graze_up",
+    "idle"
+   ],
+   [
+    "idle",
+    "drink"
+   ],
+   [
+    "drink",
+    "idle"
+   ],
+   [
+    "drink",
+    "mood_alert"
+   ],
+   [
+    "idle",
+    "rest_down"
+   ],
+   [
+    "rest_down",
+    "rest"
+   ],
+   [
+    "rest",
+    "rest_up"
+   ],
+   [
+    "rest_up",
+    "idle"
+   ],
+   [
+    "idle",
+    "horn_butt"
+   ],
+   [
+    "horn_butt",
+    "idle"
+   ],
+   [
+    "idle",
+    "spar_lock"
+   ],
+   [
+    "spar_lock",
+    "idle"
+   ],
+   [
+    "spar_lock",
+    "horn_butt"
+   ],
+   [
+    "horn_butt",
+    "spar_lock"
+   ],
+   [
+    "idle",
+    "death"
+   ],
+   [
+    "rest",
+    "death_down"
+   ],
+   [
+    "rest_down",
+    "death_down"
+   ],
+   [
+    "walk",
+    "step_up_1000"
+   ],
+   [
+    "step_up_1000",
+    "walk"
+   ],
+   [
+    "idle",
+    "step_up_1000"
+   ],
+   [
+    "step_up_1000",
+    "idle"
+   ],
+   [
+    "walk",
+    "step_down_1000"
+   ],
+   [
+    "step_down_1000",
+    "walk"
+   ],
+   [
+    "idle",
+    "step_down_1000"
+   ],
+   [
+    "step_down_1000",
+    "idle"
+   ],
+   [
+    "trot",
+    "step_up_fast_1000"
+   ],
+   [
+    "step_up_fast_1000",
+    "trot"
+   ],
+   [
+    "gallop",
+    "step_up_fast_1000"
+   ],
+   [
+    "step_up_fast_1000",
+    "gallop"
+   ],
+   [
+    "trot",
+    "step_down_fast_1000"
+   ],
+   [
+    "step_down_fast_1000",
+    "trot"
+   ],
+   [
+    "gallop",
+    "step_down_fast_1000"
+   ],
+   [
+    "step_down_fast_1000",
+    "gallop"
+   ]
+  ]
+ },
+ "verify": {
+  "models": [
+   "impala_female",
+   "impala_fawn"
+  ]
+ }
+}

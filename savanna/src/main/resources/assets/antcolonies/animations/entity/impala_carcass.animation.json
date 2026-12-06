@@ -1,0 +1,233 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "carcass": {
+   "loop": true,
+   "animation_length": 0.05,
+   "bones": {
+    "root": {
+     "position": [
+      0.0,
+      -9.4,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "waist": {
+     "rotation": [
+      4.0,
+      -8.0,
+      86.0
+     ]
+    },
+    "chest": {
+     "rotation": [
+      3.0,
+      -6.0,
+      0.0
+     ]
+    },
+    "hips": {
+     "rotation": [
+      -4.0,
+      6.0,
+      0.0
+     ]
+    },
+    "neck_base": {
+     "rotation": [
+      20.0,
+      -10.0,
+      -10.0
+     ]
+    },
+    "neck_mid": {
+     "rotation": [
+      14.0,
+      -8.0,
+      -8.0
+     ]
+    },
+    "head": {
+     "rotation": [
+      -10.0,
+      -6.0,
+      -10.0
+     ]
+    },
+    "ear_l": {
+     "rotation": [
+      -26.0,
+      -18.0,
+      22.0
+     ]
+    },
+    "ear_r": {
+     "rotation": [
+      -26.0,
+      18.0,
+      -22.0
+     ]
+    },
+    "lid_l": {
+     "position": [
+      0.0,
+      -0.92,
+      0.0
+     ]
+    },
+    "lid_r": {
+     "position": [
+      0.0,
+      -0.92,
+      0.0
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      10.0,
+      0.0,
+      0.0
+     ]
+    },
+    "tongue": {
+     "rotation": [
+      12.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_fl_upper": {
+     "rotation": [
+      16.0,
+      0.0,
+      -14.0
+     ]
+    },
+    "leg_fl_fore": {
+     "rotation": [
+      -24.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_fl_cannon": {
+     "rotation": [
+      52.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_fl_hoof": {
+     "rotation": [
+      18.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_fr_upper": {
+     "rotation": [
+      -12.0,
+      0.0,
+      18.0
+     ]
+    },
+    "leg_fr_fore": {
+     "rotation": [
+      -32.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_fr_cannon": {
+     "rotation": [
+      64.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_fr_hoof": {
+     "rotation": [
+      22.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_hl_thigh": {
+     "rotation": [
+      14.0,
+      0.0,
+      -14.0
+     ]
+    },
+    "leg_hl_gaskin": {
+     "rotation": [
+      28.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_hl_cannon": {
+     "rotation": [
+      -36.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_hl_hoof": {
+     "rotation": [
+      16.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_hr_thigh": {
+     "rotation": [
+      -16.0,
+      0.0,
+      18.0
+     ]
+    },
+    "leg_hr_gaskin": {
+     "rotation": [
+      42.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_hr_cannon": {
+     "rotation": [
+      -48.0,
+      0.0,
+      0.0
+     ]
+    },
+    "leg_hr_hoof": {
+     "rotation": [
+      20.0,
+      0.0,
+      0.0
+     ]
+    },
+    "tail_base": {
+     "rotation": [
+      -10.0,
+      0.0,
+      -14.0
+     ]
+    },
+    "tail_tip": {
+     "rotation": [
+      -2.45,
+      0.0,
+      -16.011
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Raisin Bush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday look check: does this read as the velvet raisin, at the right size beside the impala?
+   IDEA a botanist's field plate turned 3D: the living shrub on a ruled block grid, its round of fruit beneath
+   PICTURE the live bush on savanna grass with an impala ewe and a player beside it, every stage one click away
+   COLOUR straw ground, the leaf's grey-green, the ripe berry's orange as the one accent
+   TYPE Archivo 800 titles + Archivo text
+   LAYOUT title across the top, the scene full width, the controls in rows under it, notes in columns; a phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#f2ead6,#15130e);--panel:light-dark(#fffaf0,#211d15);--ink:light-dark(#20190f,#efe6d4);--muted:light-dark(#695b45,#b3a58c);--line:light-dark(#d9caa9,#3a3125);--accent:light-dark(#b4531a,#ec9a5c);--leaf:light-dark(#566d45,#a9c08f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+h1 i{font-style:normal;color:var(--leaf);font-weight:600;font-size:.5em;letter-spacing:0;display:block;margin-top:6px}
+header p{margin:0;color:var(--muted);max-width:64ch}
+#wrap{position:relative;height:min(62vh,660px);min-height:340px;margin:8px max(4vw,16px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#cfdde3}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+#readout{position:absolute;left:12px;bottom:10px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px;font-variant-numeric:tabular-nums;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:5px max(4vw,16px)}
+.row>span{font-weight:600;width:5.5em}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+button .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
+label.check{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer;margin-right:8px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19em),1fr));gap:16px 32px;padding:16px max(4vw,16px) 36px;max-width:1300px}
+.notes section{border-top:2px solid var(--line);padding-top:8px}
+.notes h2{margin:0 0 4px;font-size:19px;font-weight:800}
+.notes p,.notes li{margin:0 0 6px;color:var(--muted)}
+.notes ul{margin:0;padding-left:1.1em}
+.notes b{color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px 16px;margin:6px 0 10px}
+.figs div b{display:block;font-size:26px;font-weight:800;color:var(--accent);white-space:nowrap;font-variant-numeric:tabular-nums}
+.figs div span{font-size:14px;color:var(--muted)}
+@media(max-width:600px){.row>span{width:100%}#wrap{height:56vh}}
+</style>
+</head>
+<body>
+<header>
+  <h1>The Raisin Bush<i>velvet raisin, Grewia flava: the shape, in plain colours</i></h1>
+  <p>Made from scratch, grown from the real shrub's shape: thin stems from one root crown arching out like a fountain, flat sprays of small leaves in two rows (grey-green on top, pale under), fruit at the leaf joints. Every box sits on Minecraft's pixel grid, as a block model can draw it. Drag to turn, scroll or pinch to zoom.</p>
+</header>
+<div id="wrap"><canvas id="c" aria-label="A raisin bush on a block grid beside an impala ewe and a player"></canvas><div id="labels"></div><div id="readout"></div></div>
+<div class="row" id="kinds"><span>Bush</span></div>
+<div class="row" id="stages"><span>Its round</span></div>
+<div class="row" id="seeds"><span>Which one</span></div>
+<div class="row" id="views"><span>View</span></div>
+<div class="row"><span>Show</span>
+  <label class="check"><input type="checkbox" id="showImpala" checked> Impala ewe and ram</label>
+  <label class="check"><input type="checkbox" id="showPlayer" checked> Player</label>
+  <label class="check"><input type="checkbox" id="showCells"> The blocks it fills</label>
+</div>
+<div class="notes">
+  <section>
+    <h2>This bush, as drawn</h2>
+    <div class="figs" id="figs"></div>
+    <p id="figNote"></p>
+  </section>
+  <section>
+    <h2>The real plant it copies</h2>
+    <ul>
+      <li><b>Shape:</b> many thin stems from one root crown, leaning out like a vase and arching over at their ends, the outer ones drooping toward the ground; an open, twiggy shrub you can see into, about as wide as tall.</li>
+      <li><b>Leaves:</b> small ovals in two neat rows along each twig, so a spray lies flat like a frond; grey-green above, pale and felted below.</li>
+      <li><b>Fruit:</b> yellow star flowers, then berries in ones and twos (often twin-lobed): green, orange, glossy red-brown, drying on the bush into dark raisins.</li>
+      <li><b>Who eats it:</b> impala browse its leaves and pick up its fruit; baboons, birds and tortoises take the berries; hares lie up under it.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>How it would sit in Minecraft</h2>
+    <p><b>One block draws the whole bush.</b> A block's model may reach one block past its own on every side and one block up, which is exactly a grown bush: 3 blocks across, 2 tall. The eight blocks round it are kept free (planned: invisible blocks, so animals walk round it and grass stays out).</p>
+    <p><b>Stems turn in 22.5° steps.</b> Each stem is drawn in its own upright plane as pixel stairs and turned to its heading, as a block model allows.</p>
+    <p><b>Too costly as it stands.</b> About 2,500 faces a bush; a savanna of them wants about 1,500. Next (my recommendation): draw each stem as 5 or 6 straight sticks tilted at Minecraft's own angles instead of pixel stairs: thinner, smoother stems at a third of the cost, the leaves and fruit unchanged.</p>
+    <p><b>Sizes are my picks</b> (fun first): the berries are 1.5 pixels, far bigger than life, so they show.</p>
+  </section>
+</div>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const settings = Viewer.settingsFromHash({kind: 'grown', stage: 'ripe', seed: 0, view: 'three'});
+const wrap = document.getElementById('wrap');
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap, labels: document.getElementById('labels'),
+                         sky: '#cfdde3', fog: [40, 110], shadow: 8});
+const PX = 1 / 16;
+const STAGE_NAMES = {leafy: 'Leafy', flowers: 'Flowers', green: 'Green berries', ripe: 'Ripe', raisins: 'Raisins'};
+const MATS = Object.keys(DATA.colours);
+const col = hex => new THREE.Color(hex);
+
+// the ground: savanna grass, a line on every block edge
+const grass = st.prop(new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({color: '#8f9150'})));
+grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true;
+const grid = st.prop(new THREE.GridHelper(40, 40, '#757638', '#757638'));
+grid.position.y = 0.004;
+
+// one bush's boxes as one mesh per stage: each box turned to its plane's heading about the plane's origin
+function bushMesh(pack, stageIdx) {
+  // Minecraft's own face shading: top full, north and south 0.8, east and west 0.6, bottom 0.5 (by the side a face
+  // looks to after its turn), no lighting from the sun
+  const pos = [], cols = [];
+  const FLAT = new Set(DATA.flat), ENDLESS = new Set(DATA.endless);
+  const shade = n => n[1] > 0.5 ? 1 : n[1] < -0.5 ? 0.5 : Math.abs(n[2]) >= Math.abs(n[0]) ? 0.8 : 0.6;
+  const quad = (a, b, c, d, n, colour) => {
+    const k = shade(n);
+    [a, b, c, a, c, d].forEach(p => { pos.push(...p); cols.push(colour.r * k, colour.g * k, colour.b * k); });
+  };
+  pack.boxes.forEach(bx => {
+    const [x0, y0, z0, x1, y1, z1, mi, si, h, ox, oy, oz] = bx;
+    if (si !== stageIdx) return;
+    const mat = MATS[mi], flat = FLAT.has(mat), endless = ENDLESS.has(mat);
+    const top = col(DATA.colours[mat]), under = col(DATA.under[mat] || DATA.colours[mat]);
+    const r = h * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    const P = (x, y, z) => [(ox + x * c - z * s) * PX, (oy + y) * PX, (oz + x * s + z * c) * PX];
+    const N = (x, y, z) => [x * c - z * s, y, x * s + z * c];
+    quad(P(x0, y1, z0), P(x0, y1, z1), P(x1, y1, z1), P(x1, y1, z0), [0, 1, 0], top);
+    quad(P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1), [0, -1, 0], under);
+    if (flat) return;
+    // a leaf keeps its two long sides (the ones along its length) and drops its two small ends
+    const longX = (x1 - x0) >= (z1 - z0);
+    if (!endless || !longX) {
+      quad(P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1), N(1, 0, 0), top);
+      quad(P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0), P(x0, y0, z0), N(-1, 0, 0), top);
+    }
+    if (!endless || longX) {
+      quad(P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1), N(0, 0, 1), top);
+      quad(P(x1, y0, z0), P(x0, y0, z0), P(x0, y1, z0), P(x1, y1, z0), N(0, 0, -1), top);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide}));
+  m.castShadow = true;
+  return m;
+}
+// a bush: its always-there boxes and each stage's extra, built once
+const built = {};
+function bush(kind, seed) {
+  const key = kind + seed;
+  if (built[key]) return built[key];
+  const pack = DATA.bushes[kind][seed];
+  const g = new THREE.Group();
+  const base = bushMesh(pack, -1);
+  g.add(base);
+  const stages = DATA.stages.map((_, i) => { const m = bushMesh(pack, i); g.add(m); return m; });
+  g.userData = {stages, pack};
+  st.scene.add(g);
+  return built[key] = g;
+}
+function showStage(g, stage) { g.userData.stages.forEach((m, i) => m.visible = DATA.stages[i] === stage); }
+
+// the blocks a grown bush fills: its own block (orange) and the eight kept free round it
+const cells = new THREE.Group();
+for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) {
+  const mid = i === 0 && k === 0;
+  const geo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, mid ? 2 : 1, 1));
+  const line = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({color: mid ? '#d0661f' : '#f4f0e0'}));
+  line.position.set(i, mid ? 1 : 0.5, k);
+  cells.add(line);
+}
+st.scene.add(cells);
+
+// the impala, idle, heads toward the bush; a player for scale
+const impala = DATA.impala.map((d, i) => {
+  const m = Viewer.buildModel(d.look, st.scene, {doubleSide: true});
+  Viewer.pose(m, Viewer.readClips(d.clips).idle, 0);
+  m.updateMatrixWorld(true);
+  const neck = m.userData.groups.neck_base ? m.userData.groups.neck_base.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 0, -1);
+  m.userData.turn = neck.z < 0 ? Math.PI / 2 : -Math.PI / 2;   // head toward -x
+  st.tag(d.label, m, () => d.key === 'ram' ? 2.6 : 1.95);
+  return m;
+});
+const {player, block} = Viewer.scaleProps(st);
+block.visible = false;
+
+// the scene: one bush (or a loose clump) at the middle, the ewe browsing distance off its side
+let shown = [];
+function layout() {
+  Object.values(built).forEach(g => g.visible = false);
+  shown = [];
+  if (settings.kind === 'clump') {
+    const order = ['ripe', 'raisins', 'flowers', 'green'];
+    [[0, 0, 'grown', 0], [3.2, -1.4, 'grown', 1], [-2.6, -2.2, 'grown', 2], [1.2, 2.6, 'young', 0], [-1.8, 1.9, 'sprout', 1]]
+      .forEach(([x, z, kind, seed], i) => {
+        const g = bush(kind, seed); g.visible = true; g.position.set(x, 0, z);
+        g.rotation.y = i * 1.3; showStage(g, i < 4 ? (i === 0 ? settings.stage : order[i]) : 'leafy'); shown.push(g);
+      });
+  } else {
+    const g = bush(settings.kind, settings.seed); g.visible = true; g.position.set(0, 0, 0); g.rotation.y = 0;
+    showStage(g, settings.stage); shown.push(g);
+  }
+  const clump = settings.kind === 'clump', near = settings.kind === 'young' ? 0.75 : settings.kind === 'sprout' ? 0.6 : 1;
+  impala[0].position.set(clump ? 5.4 : 2.45 * near, 0, clump ? 1.2 : 0.3); impala[0].rotation.y = impala[0].userData.turn;
+  impala[1].position.set(clump ? 6.6 : 4.4 * near, 0, clump ? -2.6 : -1.9 * near); impala[1].rotation.y = impala[1].userData.turn + 0.5;
+  player.position.set(clump ? -5 : -2.4 * near, 0, clump ? 2 : 0.8 * near);
+  cells.visible = document.getElementById('showCells').checked && settings.kind === 'grown';
+  impala.forEach(m => m.visible = document.getElementById('showImpala').checked);
+  player.visible = document.getElementById('showPlayer').checked;
+  writeFigs();
+}
+
+function view() {
+  const clump = settings.kind === 'clump', small = settings.kind === 'sprout' ? 0.75 : settings.kind === 'young' ? 0.85 : 1;
+  const d = (clump ? 13 : 7.5) * small;
+  const VIEWS = {
+    three: [[-d * 0.55, d * 0.42, d * 0.85], [0.3, 0.7 * small, 0]],
+    side: [[0, 0.9 * small, d * 1.05], [0.5, 0.85 * small, 0]],
+    top: [[0.01, d * 1.25, 0.01], [0, 0, 0]],
+    eye: [[clump ? 4.9 : 2.05 * (settings.kind === 'grown' ? 1 : 0.75), 1.5, clump ? 1.2 : 0.3], [0, 0.7 * small, 0]],
+  };
+  st.camera.fov = settings.view === 'eye' ? 62 : 35; st.camera.updateProjectionMatrix();
+  // from the impala's eye: the ewe herself is where the camera is, so she is not drawn
+  impala[0].visible = document.getElementById('showImpala').checked && settings.view !== 'eye';
+  st.setView(st.camera, VIEWS[settings.view]);
+}
+
+const markKind = Viewer.buttons(document.getElementById('kinds'),
+  [['grown', 'Grown'], ['young', 'Young, one block'], ['sprout', 'Sprout'], ['clump', 'A clump of them']],
+  k => { settings.kind = k; layout(); view(); markKind(k); });
+const markStage = Viewer.buttons(document.getElementById('stages'), DATA.stages.map(s => [s, STAGE_NAMES[s]]),
+  k => { settings.stage = k; layout(); markStage(k); });
+const dots = {leafy: DATA.colours.leaf, flowers: DATA.colours.flower, green: DATA.colours.berry_green, ripe: DATA.colours.berry_ripe, raisins: DATA.colours.raisin};
+document.querySelectorAll('#stages button').forEach((b, i) => {
+  const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = dots[DATA.stages[i]];
+  b.prepend(dot);
+});
+const markSeed = Viewer.buttons(document.getElementById('seeds'), [['0', 'Bush A'], ['1', 'Bush B'], ['2', 'Bush C']],
+  k => { settings.seed = +k; layout(); markSeed(k); });
+const markView = Viewer.buttons(document.getElementById('views'),
+  [['three', 'Three quarters'], ['side', 'From the side'], ['top', 'From above'], ['eye', "Impala's eye"]],
+  k => { settings.view = k; view(); markView(k); });
+['showImpala', 'showPlayer', 'showCells'].forEach(id => document.getElementById(id).onchange = layout);
+
+// the figures: the bush on show, its size and its cost
+function writeFigs() {
+  const kind = settings.kind === 'clump' ? 'grown' : settings.kind;
+  const s = DATA.bushes[kind][settings.kind === 'clump' ? 0 : settings.seed].stats;
+  const figs = [[s.tall.toFixed(2), 'blocks tall'], [Math.max(s.wide, s.deep).toFixed(2), 'blocks across'],
+                [String(s.boxes), 'boxes'], [String(s.faces), 'faces drawn']];
+  const box = document.getElementById('figs');
+  box.innerHTML = '';
+  figs.forEach(([n, t]) => {
+    const div = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = n;
+    const sp = document.createElement('span'); sp.textContent = t;
+    div.append(b, sp); box.appendChild(div);
+  });
+  document.getElementById('figNote').textContent = (settings.kind === 'clump' ? 'Bush A, grown. ' : '') +
+    `Its fruit adds at most ${s.stage_boxes} boxes (${s.stage_faces} faces). ` + (s.fits ? 'It keeps inside what one block’s model may draw.' : 'It reaches past what one block’s model may draw.');
+  document.getElementById('readout').textContent = `${s.tall.toFixed(2)} blocks tall · ${Math.max(s.wide, s.deep).toFixed(2)} across · ${STAGE_NAMES[settings.stage]}`;
+}
+
+markKind(settings.kind); markStage(settings.stage); markSeed(String(settings.seed)); markView(settings.view);
+layout();
+st.start();
+view();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+ "note": "Stage 2 v11: Full Body Detail (chamfered torso, tapering swan neck, curved M-rump, dancer legs & hooves)",
+ "date": "2026-12-02",
+ "boxes": 205,
+ "numbers": {
+  "LEG_SHARE": 1.0,
+  "TORSO_LEN": 1.0,
+  "BODY_WIDTH": 1.0,
+  "NECK_PITCH": 75.0,
+  "EAR_SPREAD": 52.0,
+  "HORN_SPAN": 1.0,
+  "HORN_HEIGHT": 1.0
+ }
+}

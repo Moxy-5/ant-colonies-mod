@@ -1,0 +1,14 @@
+{
+ "note": "Stage 1 v5: Single flat orbital wall + clean pop-out glossy eye, unbroken crisp markings",
+ "date": "2026-12-02",
+ "boxes": 130,
+ "numbers": {
+  "LEG_SHARE": 1.0,
+  "TORSO_LEN": 1.0,
+  "BODY_WIDTH": 1.0,
+  "NECK_PITCH": 75.0,
+  "EAR_SPREAD": 52.0,
+  "HORN_SPAN": 1.0,
+  "HORN_HEIGHT": 1.0
+ }
+}

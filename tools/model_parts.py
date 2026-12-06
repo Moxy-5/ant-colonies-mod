@@ -277,6 +277,11 @@ def _game_geo(data):
 def geo(name, bones, w, h, bounds):
     """A GeckoLib model file: bounds is (visible width, visible height, [offset x, y, z]) in blocks."""
     bw, bh, offset = bounds
+    # GeckoLib refuses anything but a list of three for the offset, and one bad model file stops the whole mod loading
+    # (BUGS 562: the impala's maker passed a number, in pixels)
+    if not (isinstance(offset, (list, tuple)) and len(offset) == 3):
+        raise ValueError(f"{name}: visible_bounds_offset must be [x, y, z] in blocks, not {offset!r}")
+    offset = list(offset)
     return {'format_version': '1.12.0', 'minecraft:geometry': [{
         'description': {'identifier': f'geometry.{name}', 'texture_width': w, 'texture_height': h,
                         'visible_bounds_width': bw, 'visible_bounds_height': bh, 'visible_bounds_offset': offset},
