@@ -66,7 +66,7 @@ come) are all in the plan too.
 ### The impala lily
 - **Size:** a grown plant about **1.6 blocks tall and 1.8 across**: a swollen grey trunk about 0.5 blocks wide at its
   foot, tapering, splitting low into 4 to 7 thick branches turned up. Flowers about 3 px across, in bunches of 4 to 8
-  at the branch tips (twice real). Young: a squat swollen stem with a tuft of leaves, knee high; a seedling: a little
+  at the branch tips (about three times real, so a star reads at Minecraft's pixel size). Young: a squat swollen stem with a tuft of leaves, knee high; a seedling: a little
   bulb of a stem and two leaves.
 - **Its round, until the seasons come** (each plant on its own clock): leafy (about 4 days), bare (1 day), **flowering
   on bare branches** (4 days, the show), pods (2 days; on the last the pods split and silky seeds drift off as a few
@@ -196,3 +196,33 @@ The moth's dusk warm-up shiver; lights pulling it in; the warning with the squea
 trumpets and impala lily flowers drawn twice real; the river lily opening at night and its nectar kept in the plant;
 bulbs and seeds to plant; fire burning the river lily to a stub and scorching the impala lily; the impala lily's seeds
 drifting off on the wind; the sun beetle at the impala lily; the `#antcolonies:nectar_flowers` tag for the bees.
+
+## Step 1, as it stands (2026-12-06, `claude/lilies-moth-plan`)
+
+**The shapes in plain colours, waiting for the user's OK** (the workshop's way: shape first, then the paint).
+`python tools/savanna_lilies.py` writes `references/savanna_lilies_look.html`, the artifact "The Savanna Lilies"
+(https://claude.ai/artifact/XJiAhyHbqE4Uja3YAe5btd); `python tools/savanna_lilies.py counts` prints every plant's size
+and faces. Built on the raisin bush tool's pieces (`raisin_bush.Bush`, `Card`, `Sheet`; nothing copied), one plain
+colour a material (`PLAIN`), every stage its own shape (the river lily's flower stem only when it flowers, the impala
+lily's tips by the stage).
+
+- **The river lily** (three of them, A to C, 14 to 16 leaves): a pale neck over the bulb; each strap leaf its own part
+  (a standing picture of its arch, 2 px thick most of its way, and two flat strips along it, rising then drooping, 4
+  px wide on the outer older leaves and 3 on the inner ones); in flower a stem leaning 22.5 degrees out between two
+  leaves and 6 to 10 trumpets each its own part (a standing picture of its nodding profile, every fourth held more
+  level, and a flat one from above tilted down along it); buds a pink spike; seed pods round boxes on a stem bowed to
+  45 degrees. **1.13 to 1.15 blocks tall in flower, 1.54 to 1.62 across, 128 to 142 faces** (leafy 89 to 101, young 53,
+  sprout 23): well under the 200 budget. Each trumpet's mouth is a perch (6 to 10), the moth-sized shape hovering at one.
+- **The impala lily** (A to C): the trunk 7 layers of a square and one turned 45 degrees, tapering from 4.4 px half
+  width to about 2 (a bottle; its rings show as small steps, softer once painted with bark); 5 to 7 branches from its
+  top and upper sides as sticks 2 px thick, about half forking once; at each tip three crossed pictures holding white
+  stars (flowering, a second bunch partway down each branch), glossy leaf tufts (leafy) or nothing (bare); horn pods two
+  sticks in a V at every second tip. **1.64 to 1.70 blocks tall, 1.76 to 1.94 across in flower, 295 to 370 faces**
+  (leafy 241 to 298, bare 180 to 193, young 90, seedling 11): about half its 600 budget, room for fuller flowers in the
+  paint stage.
+- **Checked by me before showing** (`python tools/viewer_shot.py` pictures from three quarters, close, the side and
+  above): the first try's trumpets stood in a flat ring like a crown (now nodding, each its own part), its leaves read
+  as a spiky tuft (now broader straps) and the impala lily's trunk as a stepped pyramid (now thinner layers).
+- **Next:** the user's look at the shapes; then the paint (the trumpets white with a pink stripe on each petal, the
+  buds pink, the impala lily's stars white edged crimson, its bark grey, its leaves glossy), the river lily's half
+  closed trumpets by day, and the burned stub.
