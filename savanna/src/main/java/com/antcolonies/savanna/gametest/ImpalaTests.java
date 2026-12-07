@@ -884,4 +884,209 @@ public class ImpalaTests {
         StepScene.upAndDown(helper, ram, ram.rider(), ram.speedForTests(ImpalaEntity.TROT_PACE), MoveRider.Edge.RUN_UP, MoveRider.Edge.RUN_DOWN,
                 "the trotting ram", StepScene.UP_TO, StepScene.DOWN_TO);
     }
+
+    // --- the check (step 2, part D) -----------------------------------------------------------------------------------
+
+    /** A herd at home x, z (relative): a ram (or none), the ewes round him, and fawns each its own ewe's (by her place). */
+    private static List<ImpalaEntity> family(GameTestHelper helper, int x, int z, boolean ram, int ewes, int fawns) {
+        List<ImpalaEntity> all = herd(helper, x, z, ram, ewes);
+        int first = ram ? 1 : 0;
+        for (int k = 0; k < fawns; k++) {
+            ImpalaEntity mother = all.get(first + k);
+            ImpalaEntity f = impala(helper, mother.getX() - helper.absolutePos(BlockPos.ZERO).getX() + 1.0,
+                    mother.getZ() - helper.absolutePos(BlockPos.ZERO).getZ(), k % 2 == 0 ? Sex.MALE : Sex.FEMALE, true, new BlockPos(x, FEET, z));
+            mother.adopt(f);
+            all.add(f);
+        }
+        return all;
+    }
+
+    /**
+     * What herds cost the server (run only when named: {@code ANTCOLONIES_TESTS==stressImpalaHerds}): two breeding herds of
+     * 11 (a ram, 7 ewes, 3 fawns) and a bachelor herd of 5 on a 64-block field with tall grass (more than a player meets
+     * at once: the plan's about 6 herds in 12 chunks of simulation, spread over 400 blocks), each impala's own tick timed
+     * (NeoForge's tick events round it: its goals, legs, body, life and herd lookups), 600 ticks each grazing at 9:00,
+     * resting at 12:30 and on watch at 22:00, after 100 to settle. Logged; it fails only past 5 ms a tick in all.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true)
+    public static void stressImpalaHerds(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 9.0);
+        field(helper, 0, 0, 63, 63);
+        tallGrass(helper, 0, 0, 63, 63);
+        java.util.Set<net.minecraft.world.entity.Entity> ours = new java.util.HashSet<>();
+        ours.addAll(family(helper, 14, 14, true, 7, 3));
+        ours.addAll(family(helper, 48, 48, true, 7, 3));
+        for (int k = 0; k < 5; k++) {
+            ours.add(impala(helper, 48.5 + k * 2.2, 14.5, Sex.MALE, false, new BlockPos(50, FEET, 14)));
+        }
+        for (net.minecraft.world.entity.Entity e : ours) {
+            ((ImpalaEntity) e).drankTodayForTests();
+        }
+        long[] began = {0L}, spent = new long[3];
+        int[] phase = {-1};
+        java.util.function.Consumer<net.neoforged.neoforge.event.tick.EntityTickEvent.Pre> pre = e -> {
+            if (ours.contains(e.getEntity())) {
+                began[0] = System.nanoTime();
+            }
+        };
+        java.util.function.Consumer<net.neoforged.neoforge.event.tick.EntityTickEvent.Post> post = e -> {
+            if (began[0] != 0L && ours.contains(e.getEntity())) {
+                if (phase[0] >= 0) {
+                    spent[phase[0]] += System.nanoTime() - began[0];
+                }
+                began[0] = 0L;
+            }
+        };
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false, net.neoforged.neoforge.event.tick.EntityTickEvent.Pre.class, pre);
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, net.neoforged.neoforge.event.tick.EntityTickEvent.Post.class, post);
+        int[] tick = {0};
+        final int settle = 100, measure = 600;
+        double[] hours = {9.0, 12.5, 22.0};
+        helper.onEachTick(() -> {
+            int t = ++tick[0];
+            int round = (t - 1) / (settle + measure), in = (t - 1) % (settle + measure);
+            phase[0] = round < 3 && in >= settle ? round : -1;
+            if (round < 3 && in == 0 && round > 0) {
+                clock.skipTo(hours[round]);
+            }
+            if (round == 3) {
+                bus.unregister(pre);
+                bus.unregister(post);
+                int n = ours.size();
+                double[] ms = new double[3];
+                for (int k = 0; k < 3; k++) {
+                    ms[k] = spent[k] / 1.0e6 / measure;
+                }
+                long alive = ours.stream().filter(net.minecraft.world.entity.Entity::isAlive).count();
+                SavannaMod.LOGGER.info("[impala cost] {} impala ({} alive at the end) cost {} ms a tick grazing (9:00), {} resting (12:30), {} at night (22:00); {}, {}, {} ms each",
+                        n, alive, String.format("%.3f", ms[0]), String.format("%.3f", ms[1]), String.format("%.3f", ms[2]),
+                        String.format("%.4f", ms[0] / n), String.format("%.4f", ms[1] / n), String.format("%.4f", ms[2] / n));
+                helper.assertTrue(ms[0] < 5.0 && ms[1] < 5.0 && ms[2] < 5.0, n + " impala should cost well under 5 ms a tick: " + java.util.Arrays.toString(ms));
+                ours.forEach(net.minecraft.world.entity.Entity::discard);
+                helper.succeed();
+            }
+        });
+    }
+
+    /** Game days the river herd lives beside its crocodile (6: the first breedings and births; 20 took over an hour, the user: "way too long"). */
+    static final int SOAK_DAYS = 6;
+
+    /**
+     * A river herd beside a crocodile (run only when named: {@code ANTCOLONIES_TESTS==stressImpalaRiverHerd}; the plan's
+     * "Losses"): a river 7 wide and 4 deep along the field's west side with a grown crocodile in it, and a herd (a ram,
+     * 6 ewes, 2 fawns) at home 17 blocks from its bank, drinking at it every day, on a moving clock for {@link #SOAK_DAYS}
+     * game days. Each day's herd (grown, teens, fawns, hidden), its births and deaths (only this herd's: other tests'
+     * impala and a copy loaded again are not births, an impala unloaded is no death), and how long it was split over
+     * {@link com.antcolonies.animal.RoomToBreed#REACH} blocks are logged ("[impala soak]"). It fails if the herd is nearly
+     * gone (under 5), no fawn was born, or it grew past its limit of 11 (BUGS 602); the rest is read from the log.
+     */
+    @GameTest(template = "arena", timeoutTicks = SOAK_DAYS * 24000 + 2000, skyAccess = true)
+    public static void stressImpalaRiverHerd(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestClock.moving(helper, 6.0);
+        field(helper, 0, 0, 63, 63);
+        for (int z = 0; z <= 63; z += 4) {
+            for (int x = 10; x <= 63; x += 6) {
+                tallGrass(helper, x, z, x + 1, z + 1);
+            }
+        }
+        for (int x = -1; x <= 7; x++) {
+            for (int z = -1; z <= 64; z++) {
+                boolean wall = x < 0 || x > 6 || z < 0 || z > 63;
+                for (int y = -3; y <= GROUND; y++) {
+                    boolean river = !wall && y > -3;
+                    if (x == 7 && y >= 0) {
+                        continue;                                   // (the field's own bank)
+                    }
+                    level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), (river ? Blocks.WATER : Blocks.STONE).defaultBlockState(), 2);
+                }
+            }
+        }
+        var croc = helper.spawn(SavannaEntities.CROCODILE.get(), new BlockPos(3, -1, 32));
+        croc.life().setUp(false, croc.getRandom());
+        croc.setPersistenceRequired();
+        List<ImpalaEntity> start = family(helper, 24, 32, true, 6, 2);
+        java.util.Map<java.util.UUID, ImpalaEntity> known = new java.util.HashMap<>();
+        start.forEach(i -> known.put(i.getUUID(), i));
+        net.minecraft.world.phys.AABB area = new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(96.0, 24.0, 96.0)
+                .move(32.0, 0.0, 32.0);
+        BlockPos home = start.get(0).home();
+        int[] born = {0}, died = {0}, bornToday = {0}, diedToday = {0}, splitToday = {0};
+        double[] farthestToday = {0.0};
+        long t0 = helper.getTick();
+        helper.onEachTick(() -> {
+            long t = helper.getTick() - t0;
+            if (t % 100 == 0) {
+                for (ImpalaEntity i : level.getEntitiesOfClass(ImpalaEntity.class, area, ImpalaEntity::isAlive)) {
+                    if (!home.equals(i.home())) {
+                        continue;                       // another test's impala, not this herd
+                    }
+                    if (known.put(i.getUUID(), i) == null) {
+                        born[0]++;
+                        bornToday[0]++;
+                    }                                   // (one known already: its copy loaded again, the same impala)
+                }
+                ImpalaEntity lead = null;
+                for (ImpalaEntity i : known.values()) {
+                    if (i.isAlive()) {
+                        lead = i.leader();
+                        break;
+                    }
+                }
+                double farthest = 0.0;
+                for (ImpalaEntity i : known.values()) {
+                    if (lead != null && i.isAlive() && i.grownUp()) {
+                        farthest = Math.max(farthest, i.distanceTo(lead));
+                    }
+                }
+                farthestToday[0] = Math.max(farthestToday[0], farthest);
+                splitToday[0] += farthest > com.antcolonies.animal.RoomToBreed.REACH ? 1 : 0;
+                for (var it = known.values().iterator(); it.hasNext();) {
+                    ImpalaEntity i = it.next();
+                    if (!i.isAlive() && (i.getRemovalReason() == null || i.getRemovalReason().shouldDestroy())) {   // (not unloaded)
+                        died[0]++;
+                        diedToday[0]++;
+                        SavannaMod.LOGGER.info("[impala soak] day {}: a {} died at {} ({})", t / 24000 + 1, i.look(), i.blockPosition(),
+                                i.getLastDamageSource() == null ? "?" : i.getLastDamageSource().getMsgId());
+                        it.remove();
+                    }
+                }
+            }
+            if (t > 0 && t % 24000 == 0) {
+                int grown = 0, teens = 0, fawns = 0, hidden = 0;
+                for (ImpalaEntity i : known.values()) {
+                    if (!i.isAlive()) {
+                        continue;                       // unloaded just now
+                    }
+                    if (i.fawn()) {
+                        fawns++;
+                        hidden += i.hidden() ? 1 : 0;
+                    } else if (i.grownUp()) {
+                        grown++;
+                    } else {
+                        teens++;
+                    }
+                }
+                SavannaMod.LOGGER.info("[impala soak] day {}: {} impala ({} grown, {} teens, {} fawns, {} hidden), born {} died {} today; the crocodile {};"
+                        + " the herd at most {} blocks from its leader, split over {} for {} s", t / 24000, known.size(), grown, teens, fawns, hidden,
+                        bornToday[0], diedToday[0], croc.isAlive() ? "alive" : "gone", Math.round(farthestToday[0]), (int) com.antcolonies.animal.RoomToBreed.REACH,
+                        splitToday[0] * 5);
+                bornToday[0] = 0;
+                diedToday[0] = 0;
+                splitToday[0] = 0;
+                farthestToday[0] = 0.0;
+            }
+            if (t >= SOAK_DAYS * 24000L) {
+                SavannaMod.LOGGER.info("[impala soak] after {} days: {} impala (started with {}), {} born, {} died", SOAK_DAYS, known.size(),
+                        start.size(), born[0], died[0]);
+                helper.assertTrue(known.size() >= 5, "the river herd is nearly gone: " + known.size() + " left, " + died[0] + " died");
+                helper.assertTrue(born[0] > 0, "no fawn was born in " + SOAK_DAYS + " days");
+                helper.assertTrue(known.size() <= 11, "the river herd grew past its limit of 11 to " + known.size() + " (BUGS 602)");
+                known.values().forEach(net.minecraft.world.entity.Entity::discard);
+                croc.discard();
+                helper.succeed();
+            }
+        });
+    }
 }

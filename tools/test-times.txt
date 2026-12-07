@@ -624,6 +624,8 @@ spiderburrowsitescomeabout64blocksapart 1.36
 stickslieroundagrownacaciaandaretermitefood 0.00
 stresseaglehares 5.86
 stressfortyinsects 0.05
+stressimpalaherds 0.06
+stressimpalariverherd 69.08
 stresssavannashapes 2.14
 tadpolesgrazethealgae 0.20
 tadpolesspawnintheshallowsbythemselves 0.00

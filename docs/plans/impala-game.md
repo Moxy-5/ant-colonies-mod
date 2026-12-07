@@ -262,6 +262,28 @@ thats perfect". So the impala is drawn at Neon's own size, 1.0, for all three mo
   `anImpalaTrotsUpAndDownABlockOnItsRunningMoves` (the shared `StepScene` now names the moves it wants each way); film
   `tools/film/impala_run_steps.film` (three sides, a picture a tick: nothing in a block, no jumps).
 
+## Step 2, part D as built (2026-12-06, `claude/impala-world`)
+
+- **The tick:** `stressImpalaHerds` (run only when named): two breeding herds of 11 and a bachelor herd of 5 (27 impala,
+  more than a player meets at once), each impala's own tick timed: grazing at 9:00 1.40 ms a tick in all (0.052 each),
+  resting at 12:30 0.42, on watch at 22:00 0.47. The about 45 impala round a player cost about 2.3 ms of the 50 ms tick at
+  their busiest. Fits.
+- **The frame:** film `tools/film/impala_herds_view.film`, the same field empty and with two herds of 11 in view: 1.37
+  against 3.58 ms a frame (middle by time), so 22 impala add about 2.2 ms (0.10 each). Fits 60 frames a second with room,
+  but a few herds in view are the biggest single cost on screen; the far animals' cheaper drawing (R4-18) would cut it.
+- **The river soak** (`stressImpalaRiverHerd`, run only when named; a ram, 6 ewes and 2 fawns beside a grown crocodile):
+  the first run, 20 days, found two bugs. **BUGS 602:** the herd grew to 13, past its limit of 11: on day 3 it stood in two
+  halves 41 to 55 blocks apart and each half bred as if alone; now a ewe counts her whole herd wherever its mates are.
+  **BUGS 603:** the crocodile took none in 20 days: the herd drank 16 blocks along from every crocodile, even one hidden
+  under the water, just out of its 14-block hunt; now only a crocodile showing itself moves the herd along. The second
+  run (stopped at day 5, the user: 20 days is way too long; the soak is 6 days now): the herd kept within 12 blocks of
+  its leader, never split, one fawn born by day 5 (10 in the herd), the crocodile took none yet. **Not yet known:** how
+  often a crocodile takes a drinker now (a hidden one must stalk to its 3.5-block lunge while the impala notice it at 10
+  and run at 6), so whether births make up the losses waits for the hunters' step or a longer look in play.
+- **The `land` run** (6 servers): every impala test passes; the three failures are old ones on the branch's base, no code
+  of theirs changed (BUGS 539, the two eagle nest tests into the arena's barrier; BUGS 574, the warthog newborn's size),
+  and the cricket's flake (BUGS 573). The impala's own tests passed again after BUGS 602 and 603's fixes.
+
 ## Requests for Neon (into `docs/HANDOFF.md` when their step comes)
 
 - Step 2 (asked in `docs/HANDOFF.md` 2026-12-06): the fawn's `hide` (flat in the grass, chin on the ground, ears back)
