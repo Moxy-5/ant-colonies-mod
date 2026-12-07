@@ -1,0 +1,39 @@
+{
+  "note": "written by tools/savanna_lilies.py game; pixels round the root block's foot (y up from the ground), unturned (the block state's facing turns it, quarters clockwise from above)",
+  "form": "Candelabra",
+  "outlines": {
+    "leafy": [
+      [
+        -2.5,
+        0.0,
+        -2.5,
+        2.5,
+        5.5,
+        2.0
+      ],
+      [
+        -4.5,
+        5.5,
+        -2.0,
+        4.5,
+        10.0,
+        4.5
+      ],
+      [
+        -4.5,
+        10.0,
+        -3.0,
+        3.5,
+        14.0,
+        4.0
+      ]
+    ]
+  },
+  "perches": {
+    "leafy": []
+  },
+  "faces": {
+    "leafy": 47
+  },
+  "guards": []
+}

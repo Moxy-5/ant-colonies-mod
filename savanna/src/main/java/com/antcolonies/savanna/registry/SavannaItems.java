@@ -119,6 +119,15 @@ public class SavannaItems {
             new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).fast().build()));
     public static final DeferredItem<Item> RAISINS = ITEMS.registerSimpleItem("raisins",
             new Item.Properties().food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.5F).fast().build()));
+    /*
+     * The savanna lilies' planting items (docs/plans/lilies-and-moth.md, step 2): the river lily's corm (broken from a
+     * grown one) plants a young one by water; the impala lily's seed plants a seedling on dry ground. Not food: both
+     * plants are poisonous.
+     */
+    public static final DeferredItem<Item> RIVER_LILY_CORM = ITEMS.registerItem("river_lily_corm",
+            p -> new com.antcolonies.savanna.block.lily.LilyPlantItem(true, p));
+    public static final DeferredItem<Item> IMPALA_LILY_SEED = ITEMS.registerItem("impala_lily_seed",
+            p -> new com.antcolonies.savanna.block.lily.LilyPlantItem(false, p));
     public static final DeferredItem<Item> DOUM_NUT = ITEMS.registerSimpleItem("doum_nut",
             new Item.Properties().food(new FoodProperties(4, 2.4F, false, 2.4F, java.util.Optional.empty(), java.util.List.of())));
     public static final DeferredItem<Item> GREEN_DOUM_NUT = ITEMS.registerSimpleItem("green_doum_nut");

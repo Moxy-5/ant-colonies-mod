@@ -303,6 +303,7 @@ public class SavannaBlocks {
         BurrowBlocks.init(); // the warthog burrow (warthog step 2)
         SpiderBurrowBlocks.init(); // the king baboon spider's burrow (the hunt plan's part A1)
         RaisinBushBlocks.init(); // the raisin bush (docs/plans/raisin-bush.md, step 2)
+        LilyBlocks.init(); // the river lily and the impala lily (docs/plans/lilies-and-moth.md, step 2)
     }
 
 

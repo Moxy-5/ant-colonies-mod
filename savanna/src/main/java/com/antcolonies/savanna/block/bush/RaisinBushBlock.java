@@ -61,7 +61,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * (no harm); insects and the hare pass under it.</li>
  * </ul>
  */
-public class RaisinBushBlock extends Block implements com.antcolonies.block.EatenInStages {
+public class RaisinBushBlock extends Block implements com.antcolonies.block.EatenInStages, GuardedPlant {
     public static final IntegerProperty SHAPE = IntegerProperty.create("shape", 0, RaisinBushShape.SHAPES - 1);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<RaisinStage> STAGE = EnumProperty.create("stage", RaisinStage.class);
@@ -108,7 +108,22 @@ public class RaisinBushBlock extends Block implements com.antcolonies.block.Eate
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return shapeOf(state).outline(RaisinBushShape.quarters(state.getValue(FACING)), 0, 0, 0);
+        return outlineFrom(state, 0, 0, 0);
+    }
+
+    @Override
+    public VoxelShape outlineFrom(BlockState root, int ox, int oy, int oz) {
+        return shapeOf(root).outline(RaisinBushShape.quarters(root.getValue(FACING)), ox, oy, oz);
+    }
+
+    @Override
+    public boolean guardWall(BlockState root, int ox, int oy, int oz) {
+        return true;
+    }
+
+    @Override
+    public void insideGuard(BlockState root, Entity entity) {
+        slow(root, entity);
     }
 
     // ---- standing ----

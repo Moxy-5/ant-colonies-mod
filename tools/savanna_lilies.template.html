@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Savanna Lilies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE a look check: do these read as the river lily and the impala lily, at the right size beside the savanna's other life?
+   IDEA a botanist's field plate turned 3D: two living plants on a ruled block grid, the moth that feeds at one
+   PICTURE the plants on savanna grass beside the raisin bush, an impala ewe, a player, and a moth-sized shape at a flower
+   COLOUR straw ground, the lily's fresh green, the crimson flag's scarlet as the accent
+   TYPE Archivo 800 titles + Archivo text
+   LAYOUT title across the top, the scene full width, the controls in rows under it, notes in columns; a phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#f2ead6,#15130e);--panel:light-dark(#fffaf0,#211d15);--ink:light-dark(#20190f,#efe6d4);--muted:light-dark(#695b45,#b3a58c);--line:light-dark(#d9caa9,#3a3125);--accent:light-dark(#b8261c,#ff7a62);--leaf:light-dark(#4f7a33,#a9c98f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+h1 i{font-style:normal;color:var(--leaf);font-weight:600;font-size:.5em;letter-spacing:0;display:block;margin-top:6px}
+header p{margin:0;color:var(--muted);max-width:64ch}
+#wrap{position:relative;height:min(62vh,660px);min-height:340px;margin:8px max(4vw,16px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#cfdde3}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+#readout{position:absolute;left:12px;bottom:10px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px;font-variant-numeric:tabular-nums;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:5px max(4vw,16px)}
+.row>span{font-weight:600;width:5.5em}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+label.check{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer;margin-right:8px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19em),1fr));gap:16px 32px;padding:16px max(4vw,16px) 36px;max-width:1300px}
+.notes section{border-top:2px solid var(--line);padding-top:8px}
+.notes h2{margin:0 0 4px;font-size:19px;font-weight:800}
+.notes p,.notes li{margin:0 0 6px;color:var(--muted)}
+.notes ul{margin:0;padding-left:1.1em}
+.notes b{color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px 16px;margin:6px 0 10px}
+.figs div b{display:block;font-size:26px;font-weight:800;color:var(--accent);white-space:nowrap;font-variant-numeric:tabular-nums}
+.figs div span{font-size:14px;color:var(--muted)}
+@media(max-width:600px){.row>span{width:100%}#wrap{height:56vh}}
+</style>
+</head>
+<body>
+<header>
+  <h1>The Savanna Lilies<i>the river lily and the impala lily, made again from scratch: painted flowers</i></h1>
+  <p>Every flower is a painting at 64 texels a block, four times a Minecraft texture, on two crossed pictures, so the detail costs no extra faces. Drawn exactly as the block model will be (its pictures, its turns, Minecraft's face shading, its mipmaps far off). Drag to turn, scroll or pinch to zoom; <b>A flower up close</b> shows the paint.</p>
+</header>
+<div id="wrap"><canvas id="c" aria-label="The river lily and the impala lily, with painted flowers, on a block grid beside the raisin bush, an impala ewe and a player"></canvas><div id="labels"></div><div id="readout"></div></div>
+<div class="row" id="plants"><span>Plant</span></div>
+<div class="row" id="sizes"><span>Size</span></div>
+<div class="row" id="stages"><span>Its round</span></div>
+<div class="row" id="seeds"><span>Its form</span></div>
+<div class="row" id="views"><span>View</span></div>
+<div class="row"><span>Show</span>
+  <label class="check"><input type="checkbox" id="showMoth" checked> Moth-sized shape</label>
+  <label class="check"><input type="checkbox" id="showOthers" checked> Raisin bush, impala, player</label>
+  <label class="check"><input type="checkbox" id="showCells"> The blocks it fills</label>
+</div>
+<div class="notes">
+  <section>
+    <h2>This plant, as drawn</h2>
+    <div class="figs" id="figs"></div>
+    <p id="figNote"></p>
+  </section>
+  <section>
+    <h2>The river lily (the crimson flag)</h2>
+    <ul>
+      <li><b>Real:</b> <i>Hesperantha coccinea</i>, an iris relative at the very edge of streams and pans: flat fans of sword leaves, and after the rains slender spikes of scarlet six-petalled stars that open from the bottom of the spike up.</li>
+      <li><b>Drawn:</b> each fan a picture of its leaves and a narrow one of it edge on, leaning out; each spike a thin stem with its flowers on alternate sides; each flower a crossed pair of fine paintings, its face (petals, veins, yellow throat, stamens, the white style) and its side (sheath, tube, petals flaring).</li>
+      <li><b>Its round:</b> leafy, buds, opening (the lowest flowers), full, fading (the lowest spent, twisted shut), seed (green capsules up the spike). Each spike runs a step apart.</li>
+      <li><b>Five forms</b>, the same flowers on each: <b>A fountain</b> (fans all round leaning out, three or four spikes), <b>B upright</b> (a tight clump of tall fans, three tall straight spikes), <b>C spreading</b> (low fans all leaning out, four short spikes leaning out), <b>D one-sided</b> (fans and spikes all leaning one way, as a clump leans to the light over the water), <b>E two tufts</b> (a clump that has spread along its rhizome into two). Each grows its young and sprouts its own way.</li>
+      <li><b>Where:</b> patches of 4 to 12 right at the water. <b>A patch</b> shows one by a pan, all five forms mixed, the one-sided ones leaning over the water.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>The impala lily (from your photo)</h2>
+    <ul>
+      <li><b>Real:</b> <i>Adenium multiflorum</i> of the dry lowveld: a pale tuber knob at the ground, a smooth olive-grey stem forking into sinuous upturned branches, dense bouquets at the tips, each flower five pointed petals twisted like a pinwheel, white in the heart, flushed pink and rimmed crimson.</li>
+      <li><b>Drawn:</b> the knob as three pale boxes; the stem and branches as straight pieces, each turned its own way, thinning from 3 px to 1; at each tip a bouquet of 5 to 7 painted flowers facing out and up, red buds among them; spent flowers lying on the ground under it, as the real one drops them whole.</li>
+      <li><b>Its round:</b> leafy, buds, flowering, horn pods in a V.</li>
+      <li><b>Five forms</b>, the same flowers on each: <b>A candelabra</b> (one stem splitting into three or four branches, as in your photo), <b>B two stems</b> (two stems leaning apart from the knob), <b>C low shrub</b> (five stems straight from a big knob leaning well out: low and wide), <b>D tall</b> (a slender stem with one low side branch and its crown high up, nearly two blocks), <b>E leaning</b> (the stem and its branches reaching one way, a short one back). Each grows its young and seedlings its own way.</li>
+      <li><b>Where:</b> alone or in twos on dry open savanna, rarer than the raisin bush.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>The cost and the moth</h2>
+    <p><b>Faces:</b> the budget is about 200 a river lily (they grow in patches) and 600 an impala lily (they grow alone). The raisin bush, about 600, cost nothing measurable in the game at about one a chunk. The paint costs no faces: each plant draws on one small sheet shared by every shape and stage.</p>
+    <p><b>Far off</b> Minecraft draws smaller copies of the paint (mipmaps, as for its leaves), so the fine flowers fade into their colour instead of sparkling.</p>
+    <p><b>The moth-sized shape</b> is the death's head hawkmoth's size (about 0.55 blocks across its wings), hovering at a river lily flower: each open flower is a perch, where the moth will drink. Its model comes later, from your picture.</p>
+    <p><b>The blocks it fills:</b> the plant's own block (pink) and the ones kept free over and round it (white), so animals walk round its trunk and nothing is put into it.</p>
+  </section>
+</div>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const settings = Viewer.settingsFromHash({plant: 'river', size: 'grown', stage: '', seed: 0, view: 'three'});
+const wrap = document.getElementById('wrap');
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap, labels: document.getElementById('labels'),
+                         sky: '#cfdde3', fog: [40, 110], shadow: 8});
+const PX = 1 / 16;
+const NAMES = {
+  plant: {river: 'River lily', impala: 'Impala lily', both: 'The line-up'},
+  size: {grown: 'Grown', young: 'Young', sprout: 'Sprout', seedling: 'Seedling', patch: 'A patch'},
+  stage: {leafy: 'Leafy', buds: 'Buds', early: 'Opening', full: 'Full flower', late: 'Fading', seed: 'Seed', flowering: 'Flowering', pods: 'Horn pods'},
+};
+
+const grass = st.prop(new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({color: '#8f9150'})));
+grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true;
+const grid = st.prop(new THREE.GridHelper(40, 40, '#757638', '#757638'));
+grid.position.set(0.5, 0.004, 0.5);
+
+// ---- a block model's elements, drawn as FaceBakery bakes them (as on "The Raisin Bush") ----
+const shadeOf = n => n[0] * n[0] * 0.6 + n[2] * n[2] * 0.8 + n[1] * n[1] * (n[1] > 0 ? 1 : 0.5);
+const CORNERS = [
+  [[0, 0, 1], [0, 0, 0], [1, 0, 0], [1, 0, 1]], [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]],
+  [[1, 1, 0], [1, 0, 0], [0, 0, 0], [0, 1, 0]], [[0, 1, 1], [0, 0, 1], [1, 0, 1], [1, 1, 1]],
+  [[0, 1, 0], [0, 0, 0], [0, 0, 1], [0, 1, 1]], [[1, 1, 1], [1, 0, 1], [1, 0, 0], [1, 1, 0]],
+];
+const NORMALS = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]];
+function turnV(v, axis, deg) {
+  const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), [x, y, z] = v;
+  if (axis === 0) return [x, y * c - z * s, y * s + z * c];
+  if (axis === 1) return [x * c + z * s, y, -x * s + z * c];
+  return [x * c - y * s, x * s + y * c, z];
+}
+// the lilies are drawn cutout_mipped (Minecraft's leaves' way): smaller copies of the paint far off; the raisin bush cutout
+function sheetTexture(url, mip) {
+  const t = new THREE.TextureLoader().load(url);
+  t.magFilter = THREE.NearestFilter; t.flipY = false;
+  t.minFilter = mip ? THREE.NearestMipmapLinearFilter : THREE.NearestFilter; t.generateMipmaps = !!mip;
+  return t;
+}
+const materials = {};
+function materialFor(key, url, mip) {
+  return materials[key] || (materials[key] = new THREE.MeshBasicMaterial({vertexColors: true, alphaTest: 0.5, map: sheetTexture(url, mip)}));
+}
+function modelMesh(pack) {
+  const pos = [], uvs = [], cols = [];
+  pack.els.forEach(e => {
+    const lo = e.slice(0, 3), hi = e.slice(3, 6), axis = e[6], ang = e[7], o = e.slice(8, 11), part = e[11], faces = e[12];
+    const P = pick => {
+      let p = pick.map((k, i) => k ? hi[i] : lo[i]);
+      if (axis >= 0) { const q = turnV(p.map((v, i) => v - o[i]), axis, ang); p = q.map((v, i) => v + o[i]); }
+      if (part) p = turnV(p, 1, part);
+      return p.map(v => v * PX);
+    };
+    faces.forEach(([d, u0, v0, u1, v1, turn]) => {
+      const cs = CORNERS[d].map(P);
+      let n = axis >= 0 ? turnV(NORMALS[d], axis, ang) : NORMALS[d];
+      if (part) n = turnV(n, 1, part);
+      const k = shadeOf(n);
+      // BlockFaceUV: corner i takes u0 when (i + turn / 90) % 4 is 0 or 1, v1 when it is 1 or 2
+      const uv = [0, 1, 2, 3].map(i => { const s = (i + (turn || 0) / 90) % 4; return [s < 2 ? u0 : u1, s === 1 || s === 2 ? v1 : v0]; });
+      [0, 1, 2, 0, 2, 3].forEach(i => { pos.push(...cs[i]); uvs.push(uv[i][0] / 16, uv[i][1] / 16); cols.push(k, k, k); });
+    });
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const mat = pack.kit ? materialFor(pack.kit, DATA.sheets[pack.kit], true) : materialFor('raisin', pack.url, false);
+  return new THREE.Mesh(g, mat);
+}
+
+// ---- the moth-sized shape: 0.55 blocks across its wings, 0.25 long, hovering with its wings out ----
+function mothShape() {
+  const g = new THREE.Group();
+  const brown = new THREE.MeshLambertMaterial({color: '#4a3a2c', side: THREE.DoubleSide});
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.4 * PX, 1.4 * PX, 4 * PX), brown);
+  g.add(body);
+  [1, -1].forEach(s => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 1.4); shape.lineTo(s * 4.4, -0.4); shape.lineTo(s * 3.6, -1.6); shape.lineTo(0, -1.2);
+    // each wing turned up about the body's line: the V a hovering hawkmoth holds its wings in
+    const wing = new THREE.Mesh(new THREE.ShapeGeometry(shape), brown);
+    wing.rotation.x = -Math.PI / 2; wing.scale.setScalar(PX);
+    const hinge = new THREE.Group(); hinge.add(wing); hinge.rotation.z = s * 0.5; hinge.position.y = 0.35 * PX;
+    g.add(hinge);
+  });
+  return g;   // its head toward +z
+}
+const moth = mothShape();
+st.scene.add(moth);
+st.tag('Moth size', moth, () => 0.12);
+
+// ---- the plants, each built once ----
+const built = {};
+function plantMesh(kind, size, seed, stage) {
+  const key = [kind, size, seed, stage].join('/');
+  if (built[key]) return built[key];
+  const pack = DATA.plants[kind][size][seed][stage];
+  const g = new THREE.Group();
+  g.add(modelMesh(pack));
+  g.userData = {pack};
+  st.scene.add(g);
+  return built[key] = g;
+}
+const raisin = (() => { const g = new THREE.Group(); g.add(modelMesh(DATA.raisin)); st.scene.add(g); return g; })();
+st.tag('Raisin bush', raisin, () => 1.75);
+
+// the blocks a plant fills: its own (pink) and the ones kept free (white)
+function cellsFor(kind) {
+  const g = new THREE.Group();
+  const add = (x, y, z, own) => {
+    const line = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+      new THREE.LineBasicMaterial({color: own ? '#d0457a' : '#f4f0e0'}));
+    line.position.set(x, y + 0.5, z); g.add(line);
+  };
+  add(0, 0, 0, true); add(0, 1, 0, false);
+  if (kind === 'impala') for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) if (i || k) add(i, 1, k, false);
+  st.scene.add(g);
+  return g;
+}
+const cells = {river: cellsFor('river'), impala: cellsFor('impala')};
+
+const impala = Viewer.buildModel(DATA.impala.look, st.scene, {doubleSide: true});
+Viewer.pose(impala, Viewer.readClips(DATA.impala.clips).idle, 0);
+impala.updateMatrixWorld(true);
+const neck = impala.userData.groups.neck_base ? impala.userData.groups.neck_base.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 0, -1);
+impala.userData.turn = neck.z < 0 ? Math.PI / 2 : -Math.PI / 2;   // head toward -x
+st.tag('Impala ewe', impala, () => 1.95);
+const {player, block} = Viewer.scaleProps(st);
+block.visible = false;
+const lineTags = ['River lily', 'Impala lily'].map(text => { const o = new THREE.Object3D(); st.scene.add(o); st.tag(text, o, () => 1.9); return o; });
+// the five forms in a row: each one's tag, its letter and name
+let rowTop = 1.5;
+const formTags = {};
+['river', 'impala'].forEach(kind => formTags[kind] = DATA.forms[kind].map((name, i) => {
+  const o = new THREE.Object3D(); o.visible = false; st.scene.add(o);
+  st.tag(String.fromCharCode(65 + i) + ' ' + name, o, () => rowTop); return o;
+}));
+const allFive = () => String(settings.seed) === 'all';
+const ROW = {river: {grown: 1.8, young: 1.1, sprout: 0.75}, impala: {grown: 2.9, young: 1.5, seedling: 0.9}};
+// a one-sided shape turned so it leans toward -z (the pan's water in a patch)
+const toWater = pack => pack.facing === undefined ? null : (pack.facing + 90) * Math.PI / 180;
+
+// a pan's edge for a patch of river lilies: the water, and a strip of damp grass along it
+const water = new THREE.Mesh(new THREE.PlaneGeometry(18, 7), new THREE.MeshLambertMaterial({color: '#4f7aa8', transparent: true, opacity: 0.9}));
+water.rotation.x = -Math.PI / 2; water.position.set(0.5, 0.012, -5.5); st.scene.add(water);
+const damp = new THREE.Mesh(new THREE.PlaneGeometry(18, 1.1), new THREE.MeshLambertMaterial({color: '#6c7942'}));
+damp.rotation.x = -Math.PI / 2; damp.position.set(0.5, 0.008, -1.45); st.scene.add(damp);
+
+const stageOf = (kind, stage) => DATA.stages[kind].includes(stage) ? stage : DATA.default[kind];
+if (!settings.stage) settings.stage = DATA.default[settings.plant === 'impala' ? 'impala' : 'river'];
+
+// a flower of a plant, in the scene: where it is, the way it faces
+function flowerOf(group, q) {
+  return {at: new THREE.Vector3(...q.flower).multiplyScalar(PX).applyEuler(group.rotation).add(group.position),
+          facing: new THREE.Vector3(...q.face).negate().applyEuler(group.rotation)};
+}
+// the moth at a flower seen from the side, so the flower shows beside it
+function placeMoth(group, pack) {
+  if (!pack.perches || !pack.perches.length) return false;
+  let best = null, score = -1e9;
+  pack.perches.forEach(q => {
+    const f = flowerOf(group, q), toCam = st.camera.position.clone().sub(f.at).normalize();
+    const s = -Math.abs(f.facing.dot(toCam) - 0.25) + f.at.y * 0.3;
+    if (s > score) { score = s; best = q; }
+  });
+  const at = new THREE.Vector3(...best.at).multiplyScalar(PX).applyEuler(group.rotation).add(group.position);
+  moth.position.copy(at);
+  moth.lookAt(at.clone().add(new THREE.Vector3(...best.face).applyEuler(group.rotation)));
+  return true;
+}
+
+function show(g, x, z, turn) { g.visible = true; g.position.set(x, 0, z); g.rotation.y = turn || 0; return g; }
+
+let main = null;   // the plant in the middle (for the close view of a flower)
+function layout() {
+  Object.values(built).forEach(g => g.visible = false);
+  Object.values(cells).forEach(c => c.visible = false);
+  lineTags.forEach(t => t.visible = false);
+  Object.values(formTags).forEach(ts => ts.forEach(t => t.visible = false));
+  const others = document.getElementById('showOthers').checked;
+  const patch = settings.plant === 'river' && settings.size === 'patch';
+  water.visible = damp.visible = patch;
+  let mothShown = false;
+  const seed = allFive() ? 0 : settings.seed;
+  if (settings.plant === 'both') {
+    main = show(plantMesh('river', 'grown', seed, DATA.default.river), 0, 0);
+    show(plantMesh('impala', 'grown', seed, DATA.default.impala), -3.4, 0);
+    lineTags[0].position.set(0, 0, 0); lineTags[1].position.set(-3.4, 0, 0); lineTags.forEach(t => t.visible = true);
+    mothShown = placeMoth(main, main.userData.pack);
+    raisin.position.set(3.4, 0, 0); impala.position.set(6.4, 0, 0.4); player.position.set(-6.2, 0, 0.6);
+  } else if (patch) {
+    // all five forms mixed, the one-sided ones leaning over the water
+    const spots = [[0, -1.45, 'grown', 0, 'full'], [1.25, -1.6, 'grown', 3, 'early'], [-1.3, -1.55, 'grown', 4, 'late'],
+                   [2.5, -1.3, 'grown', 2, 'buds'], [-2.6, -1.6, 'grown', 3, 'full'], [0.65, -0.35, 'grown', 1, 'leafy'],
+                   [-0.7, -0.3, 'young', 4, 'leafy'], [3.7, -1.65, 'grown', 1, 'seed'], [-3.8, -0.9, 'sprout', 2, 'leafy'],
+                   [1.9, -0.25, 'young', 2, 'leafy'], [-1.95, -0.5, 'grown', 2, 'leafy']];
+    spots.forEach(([x, z, size, seed, stage], i) => {
+      const g = plantMesh('river', size, seed, stage), lean = toWater(g.userData.pack);
+      show(g, x, z, lean === null ? i * 1.3 : lean);
+      if (i === 0) { main = g; mothShown = placeMoth(g, g.userData.pack); }
+    });
+    raisin.position.set(-6, 0, 1.6); impala.position.set(5.6, 0, 1.2); player.position.set(-4.4, 0, 2.6);
+  } else if (allFive()) {
+    const kind = settings.plant, size = settings.size, stage = size === 'grown' ? stageOf(kind, settings.stage) : 'leafy';
+    const step = ROW[kind][size], half = step * 2;
+    rowTop = kind === 'river' ? {grown: 1.45, young: 0.6, sprout: 0.42}[size] : {grown: 2.1, young: 1.15, seedling: 0.62}[size];
+    DATA.forms[kind].forEach((name, i) => {
+      const g = plantMesh(kind, size, i, stage), f = g.userData.pack.facing;
+      show(g, i * step - half, 0, f === undefined ? 0 : f * Math.PI / 180);   // a one-sided one leaning along the row
+      formTags[kind][i].position.set(i * step - half, 0, 0); formTags[kind][i].visible = true;
+      if (i === 2) { main = g; if (kind === 'river') mothShown = placeMoth(g, g.userData.pack); }
+    });
+    raisin.position.set(-half - 2.6 * (kind === 'impala' ? 1.1 : 1), 0, -0.6); player.position.set(half + 1.6, 0, 1.2);
+    impala.position.set(half + 3.6, 0, -0.4);
+  } else {
+    const kind = settings.plant, size = settings.size, stage = size === 'grown' ? stageOf(kind, settings.stage) : 'leafy';
+    main = show(plantMesh(kind, size, settings.seed, stage), 0, 0);
+    if (kind === 'river') mothShown = placeMoth(main, main.userData.pack);
+    cells[kind].visible = document.getElementById('showCells').checked && size === 'grown';
+    const near = size === 'grown' ? 1 : 0.7;
+    raisin.position.set(-3.6 * near - 0.6, 0, -1.6); impala.position.set(2.6 * near + 0.4, 0, 0.6); player.position.set(1.4 * near, 0, -2.2 * near);
+  }
+  impala.rotation.y = impala.userData.turn;
+  raisin.visible = impala.visible = player.visible = others;
+  moth.visible = mothShown && document.getElementById('showMoth').checked && settings.view !== 'flower';
+  writeFigs();
+}
+
+// the close view of a flower: the main plant's flower that faces most toward the three quarter view, seen from in front
+function flowerView() {
+  const perches = main && main.userData.pack.perches;
+  if (!perches || !perches.length) return null;
+  const toward = new THREE.Vector3(-0.55, 0.35, 0.85).normalize();
+  let best = null, score = -1e9;
+  perches.forEach(q => { const f = flowerOf(main, q), s = f.facing.dot(toward) + f.at.y * 0.2; if (s > score) { score = s; best = f; } });
+  const side = new THREE.Vector3().crossVectors(best.facing, new THREE.Vector3(0, 1, 0)).normalize();
+  const cam = best.at.clone().add(best.facing.clone().multiplyScalar(0.75)).add(side.multiplyScalar(0.2)).add(new THREE.Vector3(0, 0.12, 0));
+  return [cam.toArray(), best.at.toArray()];
+}
+
+function view() {
+  const both = settings.plant === 'both', patch = settings.size === 'patch' && settings.plant === 'river';
+  const row = allFive() && !both && !patch;
+  const small = settings.size === 'grown' || both || patch ? 1 : settings.size === 'young' ? 0.75 : 0.55;
+  const tall = settings.plant === 'impala' ? 1.3 : 1;
+  const mid = both ? -0.6 : 0, d = row ? ROW[settings.plant][settings.size] * 4 * 0.8 + 1.4 * small * tall : (both ? 15 : patch ? 11 : 6.5) * small;
+  const VIEWS = {
+    three: row ? [[mid - d * 0.3, d * 0.42, d * 0.95], [mid, 0.55 * small * tall, 0]] : [[mid - d * 0.55, d * 0.45, d * 0.85], [mid, 0.6 * small, 0]],
+    close: [[-1.2 * small, 1.5 * small, 2.6 * small], [0.1, 0.7 * small, 0]],
+    side: [[mid, 0.7 * small, d * 1.05], [mid, 0.7 * small, 0]],
+    top: [[mid + 0.01, d * 1.2, 0.01], [mid, 0, 0]],
+    eye: [[-1.6, 1.62, 2.4], [0, 0.5, 0]],
+  };
+  st.camera.fov = settings.view === 'eye' ? 62 : settings.view === 'flower' ? 40 : 35; st.camera.updateProjectionMatrix();
+  if (settings.view === 'flower') {
+    layout();
+    st.setView(st.camera, flowerView() || VIEWS.close);
+  } else {
+    st.setView(st.camera, VIEWS[settings.view]);
+    layout();
+  }
+}
+
+function stageButtons() {
+  const box = document.getElementById('stages');
+  box.querySelectorAll('button').forEach(b => b.remove());
+  const kind = settings.plant === 'both' ? 'river' : settings.plant;
+  settings.stage = stageOf(kind, settings.stage);
+  const mark = Viewer.buttons(box, DATA.stages[kind].map(s => [s, NAMES.stage[s]]),
+    k => { settings.stage = k; view(); mark(k); });
+  mark(settings.stage);
+  box.querySelectorAll('button').forEach(b => b.disabled = settings.plant === 'both' || (settings.size !== 'grown'));
+}
+function sizeButtons() {
+  const box = document.getElementById('sizes');
+  box.querySelectorAll('button').forEach(b => b.remove());
+  const kind = settings.plant === 'both' ? 'river' : settings.plant;
+  const sizes = DATA.sizes[kind].concat(kind === 'river' ? ['patch'] : []);
+  if (!sizes.includes(settings.size)) settings.size = 'grown';
+  const mark = Viewer.buttons(box, sizes.map(s => [s, NAMES.size[s]]),
+    k => { settings.size = k; stageButtons(); seedButtons(); view(); mark(k); });
+  mark(settings.size);
+  box.querySelectorAll('button').forEach(b => b.disabled = settings.plant === 'both');
+}
+const markPlant = Viewer.buttons(document.getElementById('plants'),
+  [['river', NAMES.plant.river], ['impala', NAMES.plant.impala], ['both', 'Side by side']],
+  k => { const was = settings.plant; settings.plant = k;
+         if (k !== was && k !== 'both') settings.stage = DATA.default[k];
+         sizeButtons(); stageButtons(); seedButtons(); view(); markPlant(k); });
+function seedButtons() {
+  const box = document.getElementById('seeds');
+  box.querySelectorAll('button').forEach(b => b.remove());
+  const both = settings.plant === 'both';
+  const names = both ? DATA.forms.river.map(() => '') : DATA.forms[settings.plant];
+  const items = names.map((n, i) => [String(i), String.fromCharCode(65 + i) + (n ? ' ' + n : '')]);
+  if (!both) items.push(['all', 'All five side by side']);
+  if (both && allFive()) settings.seed = 0;
+  const mark = Viewer.buttons(box, items, k => { settings.seed = k === 'all' ? 'all' : +k; view(); mark(k); });
+  mark(String(settings.seed));
+  box.querySelectorAll('button').forEach(b => b.disabled = !both && settings.size === 'patch');
+}
+const markView = Viewer.buttons(document.getElementById('views'),
+  [['three', 'Three quarters'], ['close', 'Close up'], ['flower', 'A flower up close'], ['side', 'From the side'], ['top', 'From above'], ['eye', "Player's eye"]],
+  k => { settings.view = k; view(); markView(k); });
+['showMoth', 'showOthers', 'showCells'].forEach(id => {
+  const box = document.getElementById(id);
+  if (id in settings) box.checked = !!+settings[id];
+  box.onchange = layout;
+});
+
+const PARTS = {leaf: 'leaves', stem: 'flower spikes', flower: 'flowers', bud: 'buds', faded: 'spent flowers', seed: 'seed capsules',
+               knob: 'tuber knob', trunk: 'stem', branch: 'branches', pod: 'horn pods', fallen: 'fallen flowers'};
+function writeFigs() {
+  if (allFive() && settings.plant !== 'both' && settings.size !== 'patch') return writeRowFigs();
+  const kind = settings.plant === 'both' ? 'river' : settings.plant;
+  const size = settings.plant === 'both' || settings.size === 'patch' ? 'grown' : settings.size;
+  const stage = settings.plant === 'both' || settings.size === 'patch' ? DATA.default[kind] : size === 'grown' ? stageOf(kind, settings.stage) : 'leafy';
+  const one = settings.plant === 'both' || settings.size === 'patch' || allFive() ? 0 : settings.seed;
+  const s = DATA.plants[kind][size][one][stage].stats;
+  const figs = [[s.tall.toFixed(2), 'blocks tall'], [Math.max(s.wide, s.deep).toFixed(2), 'blocks across'],
+                [String(s.faces), 'faces'], [String(DATA.budget[kind]), 'faces budget']];
+  if (s.perches) figs.push([String(s.perches), 'open flowers']);
+  const box = document.getElementById('figs');
+  box.innerHTML = '';
+  figs.forEach(([n, t]) => {
+    const div = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = n;
+    const sp = document.createElement('span'); sp.textContent = t;
+    div.append(b, sp); box.appendChild(div);
+  });
+  const by = Object.entries(s.by).map(([k, v]) => `${v} on the ${PARTS[k] || k}`).join(', ');
+  const which = String.fromCharCode(65 + one) + ' (' + DATA.forms[kind][one].toLowerCase() + ')';
+  document.getElementById('figNote').textContent = `${NAMES.plant[kind]} ${which}, ${NAMES.size[size].toLowerCase()}, ${NAMES.stage[stage].toLowerCase()}` +
+    (settings.plant === 'both' || settings.size === 'patch' ? ' (the one in the middle)' : '') + `. Its faces: ${by}; ${s.parts} parts. ` +
+    (s.fits ? (s.own ? 'It keeps inside its own block.' : 'It keeps inside what one block’s model may draw.') : 'It reaches past what one block’s model may draw.');
+  document.getElementById('readout').textContent = `${NAMES.plant[kind]} · ${s.tall.toFixed(2)} blocks tall · ${Math.max(s.wide, s.deep).toFixed(2)} across · ${s.faces} faces`;
+}
+
+// the five forms in a row: the range of each figure, and each form's own
+function writeRowFigs() {
+  const kind = settings.plant, size = settings.size, stage = size === 'grown' ? stageOf(kind, settings.stage) : 'leafy';
+  const all = DATA.forms[kind].map((name, i) => DATA.plants[kind][size][i][stage].stats);
+  const span = (f, k) => { const v = all.map(f); const a = Math.min(...v), b = Math.max(...v); return a === b ? a.toFixed(k) : `${a.toFixed(k)}–${b.toFixed(k)}`; };
+  const figs = [[span(s => s.tall, 2), 'blocks tall'], [span(s => Math.max(s.wide, s.deep), 2), 'blocks across'],
+                [span(s => s.faces, 0), 'faces'], [String(DATA.budget[kind]), 'faces budget']];
+  const box = document.getElementById('figs');
+  box.innerHTML = '';
+  figs.forEach(([n, t]) => {
+    const div = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = n;
+    const sp = document.createElement('span'); sp.textContent = t;
+    div.append(b, sp); box.appendChild(div);
+  });
+  document.getElementById('figNote').textContent = `${NAMES.plant[kind]}, the five forms, ${NAMES.size[size].toLowerCase()}, ${NAMES.stage[stage].toLowerCase()}, left to right: ` +
+    DATA.forms[kind].map((name, i) => `${String.fromCharCode(65 + i)} ${name.toLowerCase()} ${all[i].tall.toFixed(2)} tall, ${Math.max(all[i].wide, all[i].deep).toFixed(2)} across, ${all[i].faces} faces`).join('; ') +
+    '. The flowers are the same paintings on every one: only the plant under them changes.';
+  document.getElementById('readout').textContent = `${NAMES.plant[kind]} · five forms · ${span(s => s.faces, 0)} faces`;
+}
+
+markPlant(settings.plant); markView(settings.view);
+sizeButtons(); stageButtons(); seedButtons();
+st.start();
+view();
+}
+</script>
+</body>
+</html>
