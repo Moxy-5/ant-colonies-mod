@@ -1,4 +1,4 @@
-# The impala in the game (planned 2026-12-04; step 1 built 2026-12-04)
+# The impala in the game (planned 2026-12-04; step 1 built 2026-12-04; step 3, the rams, built 2026-12-06)
 
 The user, 2026-12-04: "lets plan out adding the impala to the game look to neons handoff". Animals are fun first (the
 `CLAUDE.md` rule): every number here is my pick, inspired by the real impala (*Aepyceros melampus*), no source checking.
@@ -334,6 +334,46 @@ the herd rams' ground.
 belongs to the rut, with the seasons (the plan's "the rut waits for the seasons"), unless the user wants it now. No
 hurt in any spar or fight. The roar (a clip Neon would make) and a "proud" posture wait for the rut too. The herd ram
 keeps his spot round the lead ewe (no new rule for where he stands).
+
+## Step 3, as built (2026-12-06, `claude/impala-rams-30de9c`)
+
+- **A, the spar (offline, `tools/impala_spar.py`):** five duets from Neon's `horn_butt` and `spar_lock` into
+  `duets/impala.json` (`tools/duets.py`): `impala_spar_1` and `_2` (play: 1 or 2 pushes, both stand at the end) and
+  `impala_spar_lose_1` to `_3` (the herd ram's fights: 1 to 3 pushes, then the loser wheels right into a gallop). The two
+  stand 50 px apart and 2.5 px to the side, so the horns cross past each other; `spar_lock`'s locked stretch is played
+  once per push (every other one mirrored), the pair rocking 1.5 px; the last push of a fight is the loser's shove and
+  the winner's drive back. `clip_check.py impala --duet 'impala_spar*'`: all five clean (horn in horn at most 0.5 px,
+  the clash 0.59 px apart, planted feet, the ring, the seams). The page `references/impala_spar_viewer.html`, the
+  artifact "Two Impala Rams Spar" (asked of the user; no answer yet when the step was built).
+- **B, the herd ram (`animal/ImpalaRams`):** the herd ram is the biggest grown ram of a breeding herd (my pick: an
+  age stops counting once grown, so "grown longest" could not be read; a herd holder is a prime big male). **Herding:**
+  a ewe more than 12 from her lead ewe (not by a hidden fawn, at water, resting, running or nursing): he trots round to
+  her far side (round her side, not through her), she sets off back at a trot and he tosses his horns after her rump,
+  then follows her in; once every 30 s. **Added (my pick):** in a herd with a ram a far ewe walks back by herself instead
+  of trotting (`ImpalaRams.walksBack`): before it, a ewe 21 blocks out was back in 5 s and the ram never got to her.
+  **Seeing off:** a grown ram not of his herd within 16 of him or his ewes: he walks at it, trots from 8; one smaller
+  trots 24 off, looks back and keeps away the rest of the day; one as big or bigger stands and they spar (1 push within
+  0.02 of his size, 2 within 0.05, else 3; with no open flat ground for the duet, a horn toss and it trots off). **Sons:**
+  a grown son is seen off the same way and sets up alone 64 to 96 blocks away (80 straight on first), a bachelor there.
+  **An empty herd:** its lead ewe calls the biggest grown ram of the nearest bachelor herd within 160, who makes its home
+  his. No hurt anywhere; the goat's ram knock at the clash and each shove.
+- **C, the bachelors:** from 15:00 a bachelor herd's leader heads for a spot 14 blocks short of the nearest ewe of
+  another herd within 200 (my pick, not the plan's 20: inside the herd ram's 16, so the visit ends in a see-off), at a
+  trot in 16-block legs until 8 blocks from it, then grazing in; dusk finds it there, and the next morning it trots home
+  (the same rule takes any herd leader farther than its 48-block home range back home at a trot). **Play spars:** two
+  rams of one herd (not its herd ram) grazing within 3 blocks after 15:00 spar once each that afternoon (2 pushes grown,
+  1 young).
+- **D, the check:** 7 game tests in `land` (`ImpalaTests`, each in its own batch: their herds would join other tests'
+  across the 63-block spacing): herding, a small rival trotting off, a bigger one sparring the three-push fight and
+  galloping off, a son set up alone, an empty herd taken, the visit, the play spar. **Films**
+  (`tools/film/impala_rams_frames.film`, three sides): the fight frozen on its first tick and stepped 2 ticks a picture,
+  the loser's gallop, the chase, the herding and the toss a tick a picture; nothing in a block but a hoof 0.07 in one
+  gallop picture. **Soak** (`stressImpalaRams`, run only when named, 2 days, a breeding herd and 4 bachelors 150 apart
+  on a walled field): the bachelors home by noon, over by 16:30 to 18:00 within 13 to 19 blocks of a ewe, 1 to 3 seen
+  off a day, each pair's play spar once a day, 1 or 2 herdings a day; 13 impala 0.24 to 0.26 ms a tick. Fits.
+  **Found on the way:** the goals tick every other tick, so a clip's hit at an even tick was never seen (the herding
+  never landed); a film's `fill` of more than 32,768 blocks is refused without a word (every animal stood in the ground);
+  a test's clock covers only its own arena (`TestClock.movingOver` for a longer field).
 
 ## Requests for Neon (into `docs/HANDOFF.md` when their step comes)
 
