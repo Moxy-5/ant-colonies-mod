@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two Impala Rams Spar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE a looks call on key poses: does each pose read right? answered by eye
+   IDEA two rams on a patch of savanna, the spar played on the game's own models and clips
+   PICTURE the live 3D stage with the spar's buttons and its key poses under it, each pose's card below
+   COLOUR savanna sand ground, dark earth ink, an impala-rufous accent
+   TYPE Archivo 800 titles + Archivo text
+   LAYOUT title, the stage full width, which spar, key poses, play controls, cameras, then the cards; a phone keeps the order */
+:root{color-scheme:light dark;--bg:light-dark(#f4ead6,#17130e);--panel:light-dark(#fffaf0,#221c15);--ink:light-dark(#21180f,#efe5d3);--muted:light-dark(#6d5d47,#b4a58c);--line:light-dark(#dccbab,#3b3226);--accent:light-dark(#9a4a14,#f0955a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px}
+h1{margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);max-width:72ch}
+#wrap{position:relative;height:min(60vh,620px);min-height:340px;margin:8px max(4vw,16px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#cfdde3}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#now{position:absolute;left:12px;top:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px max(4vw,16px)}
+.row>span{font-weight:600;min-width:5.5em}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+input[type=range]{flex:1 1 280px;accent-color:var(--accent);height:44px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px 26px;padding:14px max(4vw,16px) 32px;max-width:1300px}
+.cards div{border-top:2px solid var(--line);padding-top:8px}
+.cards div.on{border-top-color:var(--accent)}
+.cards b{display:block;font-size:20px;font-weight:800}
+.cards i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.cards p{margin:4px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Two impala rams spar</h1>
+  <p>The game's ram model and Neon's own two clips (the horn butt and the locked push), put together for two rams on one patch of ground. The dark ram is the winner (the herd ram in a fight), the golden one the other. Pick a spar, then a key pose to freeze it. Drag to turn, scroll or pinch to zoom.</p>
+</header>
+<div id="wrap"><canvas id="c" aria-label="Two impala rams locking horns"></canvas><div id="labels"></div><div id="now"></div></div>
+<div class="row" id="which"><span>Spar</span></div>
+<div class="row" id="beats"><span>Key poses</span></div>
+<div class="row"><span>Play</span><button id="play">Play</button><button id="slow">Slow motion</button><input id="scrub" type="range" aria-label="Time in the spar"></div>
+<div class="row" id="cams"><span>Camera</span></div>
+<section class="cards" id="cards"></section>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const settings = Viewer.settingsFromHash({cam: 'side', t: -1, slow: 0, beat: -1, duet: 'impala_spar_lose_1'});
+const LEAD = 0.8, TAIL = 0.8;
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.getElementById('wrap'), labels: document.getElementById('labels'), sky: '#cfdde3', fog: [14, 50], shadow: 4});
+const deg = v => v * Math.PI / 180;
+const sand = st.prop(new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({color: '#b0935f'})));
+sand.rotation.x = -Math.PI / 2; sand.receiveShadow = true;
+const coarse = st.prop(new THREE.GridHelper(16, 16, '#7a5f37', '#7a5f37')); coarse.position.y = 0.002;
+function make(look) {
+  const m = Viewer.buildModel(look, st.scene, {doubleSide: true, centre: [0, 0]});
+  return m;
+}
+const ramA = make(DATA.look), ramB = make(DATA.lookB);
+const SAY = {
+  clash: 'Both drop their heads at once and the horns meet with a crack (the game plays a goat-horn knock here).',
+  lock: 'Heads down, horns crossed and locked, the prongs of each lying beside the other\'s.',
+  shove: 'A shove: the pair surges a little one way, both twisting their heads together.',
+  part: 'They lift their heads out of the lock and stand.',
+  flee: 'The loser wheels round to his right at a trot and breaks into his gallop away; the winner stands and watches.',
+};
+let D = null, clips = null;
+function pick(name) {
+  settings.duet = name;
+  D = DATA.duets[name];
+  clips = {a: Viewer.readClips({d: D.a}).d, b: Viewer.readClips({d: D.b}).d, idle: Viewer.readClips({idle: DATA.idle}).idle};
+  scrub.min = -LEAD; scrub.max = D.len + TAIL; scrub.step = 0.05;
+  const row = document.getElementById('beats');
+  [...row.querySelectorAll('button')].forEach(b => b.remove());
+  D.beats.forEach((b, i) => {
+    const el = document.createElement('button');
+    el.textContent = b.name + ' ' + b.t.toFixed(2) + ' s'; el.dataset.i = i;
+    el.onclick = () => { playing = false; clock = b.t; settings.beat = i; marks(); };
+    row.appendChild(el);
+  });
+  document.getElementById('cards').innerHTML = D.beats.map(b =>
+    '<div><b>' + b.name + '</b><i>' + b.t.toFixed(2) + ' s</i><p>' + (SAY[b.name] || '') + '</p></div>').join('');
+  [...document.querySelectorAll('#which button')].forEach(b => b.classList.toggle('on', b.dataset.k === name));
+  clock = -LEAD; settings.beat = -1; marks();
+}
+function track(rows, t) {
+  const f = Math.max(0, Math.min(rows.length - 1, t * 20)), i = Math.floor(f), j = Math.min(rows.length - 1, i + 1), w = f - i;
+  let dy = rows[j][2] - rows[i][2]; if (dy > 180) dy -= 360; if (dy < -180) dy += 360;
+  return [rows[i][0] + (rows[j][0] - rows[i][0]) * w, rows[i][1] + (rows[j][1] - rows[i][1]) * w, rows[i][2] + dy * w];
+}
+function place(m, row) {
+  m.position.set(row[0] / 16, 0, row[1] / 16);
+  m.rotation.y = -deg(row[2]);
+}
+const mod = (a, n) => ((a % n) + n) % n;
+function show(t) {
+  if (t < 0) {
+    place(ramA, D.ta[0]); place(ramB, D.tb[0]);
+    Viewer.pose(ramA, clips.idle, mod(t, clips.idle.length));
+    Viewer.pose(ramB, clips.idle, mod(t + 1.3, clips.idle.length));
+  } else if (t <= D.len) {
+    place(ramA, track(D.ta, t)); place(ramB, track(D.tb, t));
+    Viewer.pose(ramA, clips.a, t);
+    Viewer.pose(ramB, clips.b, t);
+  } else {
+    place(ramA, D.ta[D.ta.length - 1]); place(ramB, D.tb[D.tb.length - 1]);
+    Viewer.pose(ramA, clips.a, D.len); Viewer.pose(ramB, clips.b, D.len);
+  }
+  ramA.updateMatrixWorld(true); ramB.updateMatrixWorld(true);
+  const beat = [...D.beats].reverse().find(b => t >= b.t - 0.001);
+  document.getElementById('now').textContent = (t < 0 ? 'before' : t.toFixed(2) + ' s') + (beat && t >= 0 ? ' · ' + beat.name : '');
+  [...document.querySelectorAll('.cards div')].forEach((c, i) => c.classList.toggle('on', beat === D.beats[i] && t >= 0));
+}
+let clock = -LEAD, playing = true;
+const scrub = document.getElementById('scrub');
+const play = document.getElementById('play'), slow = document.getElementById('slow');
+play.onclick = () => { playing = !playing; if (playing) { settings.beat = -1; if (clock >= D.len + TAIL - 0.01) clock = -LEAD; } marks(); };
+slow.onclick = () => { settings.slow = settings.slow ? 0 : 1; marks(); };
+scrub.oninput = () => { playing = false; settings.beat = -1; clock = parseFloat(scrub.value); marks(); };
+function marks() {
+  play.textContent = playing ? 'Pause' : 'Play';
+  play.classList.toggle('on', playing);
+  slow.classList.toggle('on', !!settings.slow);
+  [...document.querySelectorAll('#beats button')].forEach(b => b.classList.toggle('on', +b.dataset.i === +settings.beat));
+}
+const NAMES = {impala_spar_1: 'Play, 1 push', impala_spar_2: 'Play, 2 pushes', impala_spar_lose_1: 'Seen off, 1 push',
+  impala_spar_lose_2: 'Seen off, 2 pushes', impala_spar_lose_3: 'Seen off, 3 pushes'};
+Object.keys(DATA.duets).forEach(k => {
+  const b = document.createElement('button');
+  b.textContent = NAMES[k] || k; b.dataset.k = k;
+  b.onclick = () => pick(k);
+  document.getElementById('which').appendChild(b);
+});
+const CAMS = {
+  side: {label: 'Side', pos: [5.2, 1.4, 0.3], at: [0, 1.0, 0], fov: 35},
+  close: {label: 'Close on the horns', pos: [2.4, 1.6, 0.6], at: [0, 1.1, 0], fov: 35},
+  above: {label: 'From above', pos: [0.6, 4.2, 0.4], at: [0, 1.0, 0], fov: 40},
+  behind: {label: 'Behind the dark ram', pos: [0.8, 2.2, 5.6], at: [0, 1.0, 0], fov: 35},
+  stand: {label: 'Where you stand', pos: [5.5, 1.62, 5.5], at: [0.5, 0.8, -1], fov: 70},
+};
+const camRow = document.getElementById('cams');
+Object.entries(CAMS).forEach(([k, c]) => {
+  const b = document.createElement('button');
+  b.textContent = c.label; b.dataset.k = k;
+  b.onclick = () => { settings.cam = k; camera(); };
+  camRow.appendChild(b);
+});
+function camera() {
+  const c = CAMS[settings.cam] || CAMS.side;
+  st.camera.fov = c.fov; st.camera.updateProjectionMatrix();
+  st.setView(st.camera, [c.pos, c.at]);
+  [...camRow.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.k === settings.cam));
+}
+const askedBeat = +settings.beat, askedT = +settings.t;
+pick(DATA.duets[settings.duet] ? settings.duet : Object.keys(DATA.duets)[0]);
+if (askedBeat >= 0 && D.beats[askedBeat]) { clock = D.beats[askedBeat].t; settings.beat = askedBeat; playing = false; }
+if (askedT >= 0) { clock = askedT; playing = false; }
+st.onFrame.push(dt => {
+  if (playing) {
+    clock += dt * (settings.slow ? 0.25 : 1);
+    if (clock > D.len + TAIL) clock = -LEAD;
+  }
+  scrub.value = clock;
+  show(clock);
+});
+marks(); camera(); st.start();
+window.viewerState = {ready: true};
+}
+</script>
+</body>
+</html>

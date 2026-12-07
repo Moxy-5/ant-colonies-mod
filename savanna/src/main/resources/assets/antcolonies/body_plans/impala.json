@@ -429,5 +429,281 @@
    "impala_female",
    "impala_fawn"
   ]
+ },
+ "duets": {
+  "about": "Two rams sparring (docs/plans/impala-game.md, step 3): play spars between rams of one herd, and the herd ram seeing off a rival, made by tools/impala_spar.py from Neon's horn_butt and spar_lock.",
+  "impala_spar_1": {
+   "about": "Two rams spar: the clash, 1 push locked, and they part standing (play). Made by tools/impala_spar.py from Neon's horn_butt and spar_lock.",
+   "partner": "impala",
+   "clip_a": "spar_a_1",
+   "clip_b": "spar_b_1",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 48.0,
+   "water_ok": false,
+   "entry_clip": "idle",
+   "exit_clip": "idle",
+   "soft_bones": [],
+   "beats": [
+    {
+     "t": 0.2,
+     "name": "clash",
+     "kind": "contact",
+     "bone_a": "horns",
+     "bone_b": "horns",
+     "max_gap": 1.0
+    },
+    {
+     "t": 1.25,
+     "name": "lock",
+     "kind": "event"
+    },
+    {
+     "t": 1.85,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 2.65,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 2.85,
+     "name": "part",
+     "kind": "event"
+    }
+   ]
+  },
+  "impala_spar_2": {
+   "about": "Two rams spar: the clash, 2 pushes locked, and they part standing (play). Made by tools/impala_spar.py from Neon's horn_butt and spar_lock.",
+   "partner": "impala",
+   "clip_a": "spar_a_2",
+   "clip_b": "spar_b_2",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 48.0,
+   "water_ok": false,
+   "entry_clip": "idle",
+   "exit_clip": "idle",
+   "soft_bones": [],
+   "beats": [
+    {
+     "t": 0.2,
+     "name": "clash",
+     "kind": "contact",
+     "bone_a": "horns",
+     "bone_b": "horns",
+     "max_gap": 1.0
+    },
+    {
+     "t": 1.25,
+     "name": "lock",
+     "kind": "event"
+    },
+    {
+     "t": 1.85,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 2.65,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 3.45,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 4.25,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 4.45,
+     "name": "part",
+     "kind": "event"
+    }
+   ]
+  },
+  "impala_spar_lose_1": {
+   "about": "Two rams spar: the clash, 1 push locked, and they part; then B wheels away at a trot into its gallop (a rival seen off: A, the herd ram, always wins). Made by tools/impala_spar.py from Neon's horn_butt and spar_lock.",
+   "partner": "impala",
+   "clip_a": "spar_a_lose_1",
+   "clip_b": "spar_b_lose_1",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 76.0,
+   "water_ok": false,
+   "entry_clip": "idle",
+   "exit_clip": "idle",
+   "soft_bones": [],
+   "beats": [
+    {
+     "t": 0.2,
+     "name": "clash",
+     "kind": "contact",
+     "bone_a": "horns",
+     "bone_b": "horns",
+     "max_gap": 1.0
+    },
+    {
+     "t": 1.25,
+     "name": "lock",
+     "kind": "event"
+    },
+    {
+     "t": 1.85,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 2.65,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 2.85,
+     "name": "part",
+     "kind": "event"
+    },
+    {
+     "t": 3.3,
+     "name": "flee",
+     "kind": "event"
+    }
+   ],
+   "exit_clip_b": "gallop"
+  },
+  "impala_spar_lose_2": {
+   "about": "Two rams spar: the clash, 2 pushes locked, and they part; then B wheels away at a trot into its gallop (a rival seen off: A, the herd ram, always wins). Made by tools/impala_spar.py from Neon's horn_butt and spar_lock.",
+   "partner": "impala",
+   "clip_a": "spar_a_lose_2",
+   "clip_b": "spar_b_lose_2",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 76.0,
+   "water_ok": false,
+   "entry_clip": "idle",
+   "exit_clip": "idle",
+   "soft_bones": [],
+   "beats": [
+    {
+     "t": 0.2,
+     "name": "clash",
+     "kind": "contact",
+     "bone_a": "horns",
+     "bone_b": "horns",
+     "max_gap": 1.0
+    },
+    {
+     "t": 1.25,
+     "name": "lock",
+     "kind": "event"
+    },
+    {
+     "t": 1.85,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 2.65,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 3.45,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 4.25,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 4.45,
+     "name": "part",
+     "kind": "event"
+    },
+    {
+     "t": 4.9,
+     "name": "flee",
+     "kind": "event"
+    }
+   ],
+   "exit_clip_b": "gallop"
+  },
+  "impala_spar_lose_3": {
+   "about": "Two rams spar: the clash, 3 pushes locked, and they part; then B wheels away at a trot into its gallop (a rival seen off: A, the herd ram, always wins). Made by tools/impala_spar.py from Neon's horn_butt and spar_lock.",
+   "partner": "impala",
+   "clip_a": "spar_a_lose_3",
+   "clip_b": "spar_b_lose_3",
+   "size_a": 1.0,
+   "size_b": 1.0,
+   "arena_radius": 76.0,
+   "water_ok": false,
+   "entry_clip": "idle",
+   "exit_clip": "idle",
+   "soft_bones": [],
+   "beats": [
+    {
+     "t": 0.2,
+     "name": "clash",
+     "kind": "contact",
+     "bone_a": "horns",
+     "bone_b": "horns",
+     "max_gap": 1.0
+    },
+    {
+     "t": 1.25,
+     "name": "lock",
+     "kind": "event"
+    },
+    {
+     "t": 1.85,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 2.65,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 3.45,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 4.25,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 5.05,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 5.85,
+     "name": "shove",
+     "kind": "event"
+    },
+    {
+     "t": 6.05,
+     "name": "part",
+     "kind": "event"
+    },
+    {
+     "t": 6.5,
+     "name": "flee",
+     "kind": "event"
+    }
+   ],
+   "exit_clip_b": "gallop"
+  }
  }
 }
