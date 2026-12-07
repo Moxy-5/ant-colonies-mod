@@ -1,0 +1,5 @@
+{
+  "sources": [
+    { "type": "single", "resource": "antcolonies:entity/honey_bee" }
+  ]
+}

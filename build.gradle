@@ -257,6 +257,10 @@ neoForge {
             if (project.hasProperty('allFaces')) {
                 systemProperty 'antcolonies.allFaces', 'true'
             }
+            // -PbeeBench: the honey bees' measuring bench (savanna's client/bench/BeeBench; tools/film/bee_cost.film)
+            if (project.hasProperty('beeBench')) {
+                systemProperty 'antcolonies.beeBench', 'true'
+            }
             // -PposeReuse=half (or never): far insects' kept poses (client/PoseMemory) every other frame at any distance,
             // to measure them (films work every pose out otherwise)
             if (project.hasProperty('poseReuse')) {

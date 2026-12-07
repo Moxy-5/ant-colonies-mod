@@ -1,0 +1,217 @@
+# What Neon's honey bees cost to draw (2026-12-07, the user: "calculate and measure how much it will cost in game").
+# Run only with the bench switched on (savanna's client/bench/BeeBench reads the scenes' bee nests and armor stands):
+#   ./gradlew runFilm -PbeeBench -PfilmScene=tools/film/bee_cost.film
+# Each scene is the same 64-block field from one camera; the frame times are in run-film/screenshots/frames.txt (the
+# frame limit is off, so the last column, the whole frame, holds the graphics card's work too) and the bees' own pass
+# in run-film/screenshots/bee_bench.txt.
+# Camera check: it hangs in open air at 232.5 -57 -6 looking south; the nests are 8 blocks south of it at z 2, the
+# flying bees keep within 3 blocks of z -1 (the nearest 2 blocks from the camera); nothing else is built near it and
+# nothing walks. (A scene of 40 sun beetles standing in for the real 'hero' bees was tried twice and taken out: the
+# server sends so small an insect only to a player near it, and the film's player is not.)
+scene bee_empty
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 226 -58 0 240 -56 4 minecraft:air
+cmd fill 200 -62 -16 264 -62 64 minecraft:grass_block
+view 12
+lens 70
+camera 232.5 -57 -6 0 5
+wait 400
+shot empty
+scene bee_wall_1
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 226 -58 0 240 -56 4 minecraft:air
+cmd fill 200 -62 -16 264 -62 64 minecraft:grass_block
+view 12
+lens 70
+camera 232.5 -57 -6 0 5
+cmd setblock 232 -57 2 minecraft:bee_nest[honey_level=2]
+wait 400
+shot wall_1
+scene bee_wall_5
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 226 -58 0 240 -56 4 minecraft:air
+cmd fill 200 -62 -16 264 -62 64 minecraft:grass_block
+view 12
+lens 70
+camera 232.5 -57 -6 0 5
+cmd setblock 228 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 230 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 232 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 234 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 236 -57 2 minecraft:bee_nest[honey_level=2]
+wait 400
+shot wall_5
+scene bee_wall_5_dirty
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 226 -58 0 240 -56 4 minecraft:air
+cmd fill 200 -62 -16 264 -62 64 minecraft:grass_block
+view 12
+lens 70
+camera 232.5 -57 -6 0 5
+cmd setblock 228 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 230 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 232 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 234 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 236 -57 2 minecraft:bee_nest[honey_level=2]
+cmd summon minecraft:armor_stand 232.5 -59 2.5 {CustomName:'"bees dirty"',Invisible:1b,Marker:1b,NoGravity:1b}
+wait 400
+shot wall_5_dirty
+scene bee_calm_5
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 226 -58 0 240 -56 4 minecraft:air
+cmd fill 200 -62 -16 264 -62 64 minecraft:grass_block
+view 12
+lens 70
+camera 232.5 -57 -6 0 5
+cmd setblock 228 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 230 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 232 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 234 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 236 -57 2 minecraft:bee_nest[honey_level=2]
+cmd summon minecraft:armor_stand 228.5 -59 0.5 {CustomName:'"bees wall 35"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 230.5 -59 0.5 {CustomName:'"bees wall 35"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 232.5 -59 0.5 {CustomName:'"bees wall 35"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 234.5 -59 0.5 {CustomName:'"bees wall 35"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 236.5 -59 0.5 {CustomName:'"bees wall 35"',Invisible:1b,Marker:1b,NoGravity:1b}
+wait 400
+shot calm_5
+scene bee_angry_1
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 226 -58 0 240 -56 4 minecraft:air
+cmd fill 200 -62 -16 264 -62 64 minecraft:grass_block
+view 12
+lens 70
+camera 232.5 -57 -6 0 5
+cmd setblock 228 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 230 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 232 -57 2 minecraft:bee_nest[honey_level=4]
+cmd setblock 234 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 236 -57 2 minecraft:bee_nest[honey_level=2]
+cmd summon minecraft:armor_stand 228.5 -59 0.5 {CustomName:'"bees wall 35"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 230.5 -59 0.5 {CustomName:'"bees wall 35"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 234.5 -59 0.5 {CustomName:'"bees wall 35"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 236.5 -59 0.5 {CustomName:'"bees wall 35"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 232.5 -59 -0.5 {CustomName:'"bees fly 120"',Invisible:1b,Marker:1b,NoGravity:1b}
+wait 400
+shot angry_1
+scene bee_angry_1_cull
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 226 -58 0 240 -56 4 minecraft:air
+cmd fill 200 -62 -16 264 -62 64 minecraft:grass_block
+view 12
+lens 70
+camera 232.5 -57 -6 0 5
+cmd setblock 228 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 230 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 232 -57 2 minecraft:bee_nest[honey_level=4]
+cmd setblock 234 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 236 -57 2 minecraft:bee_nest[honey_level=2]
+cmd summon minecraft:armor_stand 228.5 -59 0.5 {CustomName:'"bees wall 35"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 230.5 -59 0.5 {CustomName:'"bees wall 35"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 234.5 -59 0.5 {CustomName:'"bees wall 35"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 236.5 -59 0.5 {CustomName:'"bees wall 35"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 232.5 -59 -0.5 {CustomName:'"bees flycull 120"',Invisible:1b,Marker:1b,NoGravity:1b}
+wait 400
+shot angry_1_cull
+scene bee_angry_5
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 226 -58 0 240 -56 4 minecraft:air
+cmd fill 200 -62 -16 264 -62 64 minecraft:grass_block
+view 12
+lens 70
+camera 232.5 -57 -6 0 5
+cmd setblock 228 -57 2 minecraft:bee_nest[honey_level=4]
+cmd setblock 230 -57 2 minecraft:bee_nest[honey_level=4]
+cmd setblock 232 -57 2 minecraft:bee_nest[honey_level=4]
+cmd setblock 234 -57 2 minecraft:bee_nest[honey_level=4]
+cmd setblock 236 -57 2 minecraft:bee_nest[honey_level=4]
+cmd summon minecraft:armor_stand 228.5 -59 -0.5 {CustomName:'"bees fly 120"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 230.5 -59 -0.5 {CustomName:'"bees fly 120"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 232.5 -59 -0.5 {CustomName:'"bees fly 120"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 234.5 -59 -0.5 {CustomName:'"bees fly 120"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 236.5 -59 -0.5 {CustomName:'"bees fly 120"',Invisible:1b,Marker:1b,NoGravity:1b}
+wait 400
+shot angry_5
+scene bee_angry_5_cull
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 226 -58 0 240 -56 4 minecraft:air
+cmd fill 200 -62 -16 264 -62 64 minecraft:grass_block
+view 12
+lens 70
+camera 232.5 -57 -6 0 5
+cmd setblock 228 -57 2 minecraft:bee_nest[honey_level=4]
+cmd setblock 230 -57 2 minecraft:bee_nest[honey_level=4]
+cmd setblock 232 -57 2 minecraft:bee_nest[honey_level=4]
+cmd setblock 234 -57 2 minecraft:bee_nest[honey_level=4]
+cmd setblock 236 -57 2 minecraft:bee_nest[honey_level=4]
+cmd summon minecraft:armor_stand 228.5 -59 -0.5 {CustomName:'"bees flycull 120"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 230.5 -59 -0.5 {CustomName:'"bees flycull 120"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 232.5 -59 -0.5 {CustomName:'"bees flycull 120"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 234.5 -59 -0.5 {CustomName:'"bees flycull 120"',Invisible:1b,Marker:1b,NoGravity:1b}
+cmd summon minecraft:armor_stand 236.5 -59 -0.5 {CustomName:'"bees flycull 120"',Invisible:1b,Marker:1b,NoGravity:1b}
+wait 400
+shot angry_5_cull
+scene bee_far_look
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 226 -58 0 240 -56 4 minecraft:air
+cmd fill 200 -62 -16 264 -62 64 minecraft:grass_block
+view 12
+lens 70
+camera 232.5 -57 -6 0 5
+cmd setblock 228 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 230 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 232 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 234 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 236 -57 2 minecraft:bee_nest[honey_level=2]
+cmd summon minecraft:armor_stand 232.5 -59 -0.5 {CustomName:'"bees lod 120"',Invisible:1b,Marker:1b,NoGravity:1b}
+wait 400
+shot far_look
+scene bee_tess
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 226 -58 0 240 -56 4 minecraft:air
+cmd fill 200 -62 -16 264 -62 64 minecraft:grass_block
+view 12
+lens 70
+camera 232.5 -57 -6 0 5
+cmd setblock 228 -57 2 minecraft:bee_nest[honey_level=0]
+cmd setblock 230 -57 2 minecraft:bee_nest[honey_level=1]
+cmd setblock 232 -57 2 minecraft:bee_nest[honey_level=2]
+cmd setblock 234 -57 2 minecraft:bee_nest[honey_level=3]
+cmd setblock 236 -57 2 minecraft:bee_nest[honey_level=4]
+cmd setblock 238 -57 2 minecraft:bee_nest[honey_level=5]
+cmd summon minecraft:armor_stand 232.5 -59 2.5 {CustomName:'"bees tess"',Invisible:1b,Marker:1b,NoGravity:1b}
+wait 200
+shot tess
