@@ -14,6 +14,8 @@ import com.antcolonies.animal.RoomToBreed;
 import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.ClipMap;
+import com.antcolonies.entity.body.Duets;
+import com.antcolonies.entity.body.Placement;
 import com.antcolonies.entity.body.Clips;
 import com.antcolonies.entity.body.GaitShift;
 import com.antcolonies.entity.body.Gaits;
@@ -78,7 +80,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * rams leave as teens for a bachelor herd ({@link #leaveForBachelors}), their horns growing through their teen days
  * ({@link #horns}). Not yet (the plan's later steps): the rams' herding and sparring, anything hunting it.
  */
-public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
+public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced). Calm is standing, or moving in its gait. */
     public static final byte CALM = 0, MOOD_ALERT = 1, EAR_FLICK = 2, SNORT_ALARM = 3, GRAZE_DOWN = 4, GRAZE_LOOP = 5,
             GRAZE_UP = 6, DRINK = 7, REST_DOWN = 8, REST = 9, REST_UP = 10, HORN_BUTT = 11, SPAR_LOCK = 12;
@@ -162,6 +164,13 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
     private static final EntityDataAccessor<CompoundTag> DATA_MOVE = SynchedEntityData.defineId(ImpalaEntity.class, EntityDataSerializers.COMPOUND_TAG);
     /** A young ram's horns, drawn this share of full (0 to 255: {@link #TEEN_HORNS} at the start of his teen days, full grown). */
     private static final EntityDataAccessor<Byte> DATA_HORNS = SynchedEntityData.defineId(ImpalaEntity.class, EntityDataSerializers.BYTE);
+
+    /** The spar it plays with another ram now ({@link Duets.Show}; empty: none). */
+    private static final EntityDataAccessor<CompoundTag> DATA_DUET = SynchedEntityData.defineId(ImpalaEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** The rams' spars (step 3, part A: {@code tools/impala_spar.py}, Neon's horn butt and locked push on one stage). */
+    public static final Duets DUETS = Duets.of(ImpalaEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "impala");
+    final Placement placement = new Placement(this);
+    private final Duets.Player duet = new Duets.Player(this, DUETS, DATA_DUET, placement);
 
     /** Its block moves (Neon's {@code up} and {@code down} at a walk; the running ones wait for step 2). */
     public static final BlockMoves MOVES = BlockMoves.of(ImpalaEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "impala");
@@ -249,6 +258,28 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
     /** Led by a game test or the film camera ("Led:1b"): its own goals are off, so only where it is sent moves it. */
     public boolean led;
 
+    // the rams (step 3, ImpalaRams)
+    /** The spar it is in now (both rams hold the same one; null: none). */
+    @Nullable
+    ImpalaRams.Spar spar;
+    /** A herd ram's: the rival he goes to see off now, the ewe he herds now, and when he last herded one (his ticks). */
+    @Nullable
+    ImpalaEntity rival, herding;
+    int herdedAt = -100000;
+    /** A ram seen off: by whom, how ({@link ImpalaRams.GiveWayGoal}'s stand, trot or gallop) and since when (its ticks). */
+    @Nullable
+    ImpalaEntity seenOffBy;
+    byte offMode;
+    int offSince;
+    /** The day it was last seen off (a bachelor keeps away from that herd the rest of it), and the day it last sparred in play. */
+    long keepAwayDay = -1, sparDay = -1;
+    /** A ewe herded back: until when she trots back to her spot (her ticks; -1: not herded). */
+    int herdedUntil = -1;
+    /** A bachelor leader's visit this afternoon (where it grazes toward; null: none), and when it was last looked for. */
+    @Nullable
+    Vec3 visit;
+    int visitAt = -1000;
+
     /**
      * Where its eyes go (drawn only, {@code client/ImpalaModel}): what it is wary of, by the same reaches as its mind's,
      * else anything stirring within 8 blocks (an impala's ears and eyes are always on the move). My picks.
@@ -286,6 +317,13 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
         builder.define(DATA_PRONK, false);
         builder.define(DATA_HORNS, (byte) -1);
         MoveRider.define(builder, DATA_MOVE);
+        Duets.Player.define(builder, DATA_DUET);
+    }
+
+    /** Its spar's player (both sides). */
+    @Override
+    public Duets.Player duet() {
+        return duet;
     }
 
     /** A new look (grown into the ewe's or the ram's model) takes its own box. */
@@ -324,7 +362,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
 
     /** Whether a block move may start: calm and grown, walking or trotting (galloping, bounding or fleeing: the old step). */
     private boolean mayStartMove() {
-        return doing() == CALM && grownUp() && !fleeing() && !pronking() && !isDeadOrDying()
+        return doing() == CALM && grownUp() && !fleeing() && !pronking() && !isDeadOrDying() && !duet.on() && spar == null
                 && !"gallop".equals(gaits.pick(Gaits.perSize(stride, strideSize())).clip());
     }
 
@@ -377,6 +415,12 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
      * Its herd: the living impala with its home within {@link #HERD_REACH}, nearest first (looked for again once a second:
      * many goals ask every tick).
      */
+    /** Its herd looked for anew at once (a new home). */
+    void refreshHerd() {
+        herdAt = -1;
+        leader = null;
+    }
+
     public List<ImpalaEntity> herd() {
         if (herdAt < 0 || tickCount - herdAt >= 20 || tickCount < herdAt) {
             herdAt = tickCount;
@@ -808,6 +852,8 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
     }
 
     private void startFleeing(@Nullable Entity from, Vec3 src, Vec3 meetAt) {
+        ImpalaRams.endSpar(this);                            // a spar is over: the herd runs
+        duet.cut();
         fright = from;
         frightFrom = src;
         fleeUntil = tickCount + FLEE_TICKS;
@@ -1040,7 +1086,10 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
      * it home). With none, he stays with his mother's herd.
      */
     void leaveForBachelors() {
-        if (life.stage() != LifeStage.TEEN || !life.isMale() || home == null || adultMates().stream().noneMatch(m -> !m.life.isMale())) {
+        // a teen ram of a breeding herd, or a grown ram alone (a son seen off by his herd's ram, step 3)
+        boolean teen = life.stage() == LifeStage.TEEN && adultMates().stream().anyMatch(m -> !m.life.isMale());
+        boolean alone = grownUp() && herd().isEmpty();
+        if (!life.isMale() || home == null || !teen && !alone || seenOffBy != null || spar != null) {
             return;
         }
         java.util.Map<BlockPos, int[]> homes = new java.util.HashMap<>();   // each other home: {rams, ewes}
@@ -1059,10 +1108,10 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
             }
         }
         if (best != null) {
-            com.antcolonies.savanna.SavannaMod.LOGGER.info("[impala] a young ram {} leaves his herd at {} for the bachelors at {}",
-                    getId(), home.toShortString(), best.toShortString());
+            com.antcolonies.savanna.SavannaMod.LOGGER.info("[impala] a {} ram {} leaves {} for the bachelors at {}",
+                    teen ? "young" : "lone", getId(), home.toShortString(), best.toShortString());
             home = best;
-            herdAt = -1;                                     // his herd looked for anew
+            refreshHerd();                                   // his herd looked for anew
         }
     }
 
@@ -1071,6 +1120,8 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
     @Override
     public void tick() {
         super.tick();
+        Duets.Step played = duet.tick();                    // (on its spar's spot this tick, both sides: before the placement)
+        placement.afterTick();
         rider.noteMoved();                                   // its pace for the rider: running moves at a trot
         double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
         if (moved > 0.004) {
@@ -1101,7 +1152,10 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
         } else {
             headDownSince = -1;
         }
-        if (rider.play() != null && (hurtTime > 0 || doing() != CALM || fleeing())) {
+        if (played == Duets.Step.ON) {
+            ImpalaRams.beat(this);
+        }
+        if (rider.play() != null && (hurtTime > 0 || doing() != CALM || fleeing() || duet.on())) {
             rider.cut();                                     // hurt, a doing of its own, running: it stops where it is
         }
         if (led) {
@@ -1110,6 +1164,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
         breed();
         if ((tickCount + getId()) % LEAVE_LOOK == 0) {
             leaveForBachelors();
+            ImpalaRams.callRam(this);
         }
         ImpalaGoals.look(this);
         byte d = doing();
@@ -1156,10 +1211,17 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
         return distanceSqr < reach * reach;
     }
 
-    /** Never pushed along while down (grazing, lying): a herd lying together stays put. */
+    /** Never pushed along while down (grazing, lying): a herd lying together stays put; nor in a spar ({@link Placement}). */
     @Override
     public boolean isPushable() {
-        return !down() && super.isPushable();
+        return !down() && !placement.placed() && super.isPushable();
+    }
+
+    @Override
+    protected void doPush(Entity other) {
+        if (!placement.placed()) {
+            super.doPush(other);
+        }
     }
 
     @Override
@@ -1250,6 +1312,42 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
         out.put("move", rider.clip());
         out.put("hidden", hidden());
         out.put("carrying", carrying);
+        Duets.Duet playing = duet.duet();
+        out.put("duet", playing == null ? "none" : playing.name());
+        if (playing != null) {
+            out.put("duet_tick", duet.clipTick());
+        }
+        out.put("ram", ImpalaRams.role(this));
+    }
+
+    /** For game tests: its part among the rams (herd_ram, son, bachelor, young or -). */
+    public String ramRole() {
+        return ImpalaRams.role(this);
+    }
+
+    /** For game tests: the spar it is in now (its duet's name; null: none). */
+    @Nullable
+    public String sparForTests() {
+        return spar == null ? null : spar.duet.name();
+    }
+
+    /** For game tests: the herd ram seeing it off now (null: none), and whether it was seen off today. */
+    @Nullable
+    public ImpalaEntity seenOffForTests() {
+        return seenOffBy;
+    }
+
+    public boolean keptAwayToday() {
+        return keepAwayDay == day();
+    }
+
+    /** For game tests: whether it sparred in play today, and whether it is being herded back now. */
+    public boolean sparredToday() {
+        return sparDay == day();
+    }
+
+    public boolean herdedNow() {
+        return herdedUntil > tickCount;
     }
 
     /** For game tests: ticks on its doing, what it is wary of, where its herd meets after a flight. */
@@ -1373,7 +1471,10 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((b, clip, tick) -> b.rider.clock(clip, tick)));
+        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate).clock((b, clip, tick) -> {
+            double at = b.duet.clock(clip, tick);          // a spar's clip at the spar's moment, a move's at the move's
+            return at >= 0.0 ? at : b.rider.clock(clip, tick);
+        }));
     }
 
     /** How fast its looping clips play: 0.92 to 1.08 of their speed, fixed for each impala, so a herd never breathes in step. */
@@ -1400,6 +1501,10 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
         }
         if (isDeadOrDying()) {
             return state.setAndContinue(down() ? DEATH_DOWN : DEATH);     // down already: it dies where it lies
+        }
+        String sparClip = duet.clip();
+        if (sparClip != null) {                         // a spar wins over everything else it does
+            return state.setAndContinue(MOVE_CLIPS.computeIfAbsent(sparClip, n -> RawAnimation.begin().thenPlayAndHold(n)));
         }
         BlockMoves.Play move = rider.play();
         if (move != null) {

@@ -64,6 +64,7 @@ final class ImpalaGoals {
     static void register(ImpalaEntity i, GoalSelector goals) {
         goals.addGoal(0, new FloatGoal(i));
         goals.addGoal(1, new FleeGoal(i));
+        ImpalaRams.register(i, goals);                   // (the rams' goals first among their equals: a spar is not broken off to watch)
         goals.addGoal(2, new WatchGoal(i));
         goals.addGoal(3, new HideGoal(i));
         goals.addGoal(3, new VisitFawnGoal(i));
@@ -1255,6 +1256,10 @@ final class ImpalaGoals {
             }
             switch (what) {
                 case GRAZING -> {
+                    if (ImpalaRams.travelling(i)) {
+                        begin(WALKING);                      // a bachelor herd going visiting far: no stop to graze
+                        return;
+                    }
                     bites = bitesAtSnout(i);
                     if (bites <= 0 && !i.headDown()) {
                         begin(WALKING);                      // bare: nothing here, it walks on
@@ -1277,7 +1282,7 @@ final class ImpalaGoals {
                         until = i.tickCount + 600;
                         return;
                     }
-                    boolean far = HomeGroup.flat(to, i.getX(), i.getZ()) > 10.0;
+                    boolean far = HomeGroup.flat(to, i.getX(), i.getZ()) > 10.0 && !ImpalaRams.walksBack(i);
                     i.getNavigation().moveTo(to.x, to.y, to.z, i.speedFor(far ? ImpalaEntity.TROT_PACE : ImpalaEntity.WALK_PACE));
                     until = i.tickCount + 200;
                 }
@@ -1292,6 +1297,13 @@ final class ImpalaGoals {
         private Vec3 nextPatch() {
             ImpalaEntity lead = i.leader();
             if (lead == i || i.adultMates().isEmpty()) {
+                Vec3 visit = ImpalaRams.visitSpot(i);
+                if (visit != null) {
+                    // a bachelor herd's afternoon visit to the nearest breeding herd (step 3): grazing over toward it
+                    // (far off it goes 16 blocks a leg at a trot without stopping to graze, ImpalaRams.travelling)
+                    double off = HomeGroup.flat(visit, i.getX(), i.getZ());
+                    return off > 4.0 ? LandRandomPos.getPosTowards(i, off > ImpalaRams.TRAVEL_FAR ? 16 : 6, 3, visit) : LandRandomPos.getPos(i, 3, 2);
+                }
                 ImpalaEntity hidden = i.hiddenFawn();
                 if (hidden != null && hidden.hideSpot() != null
                         && HomeGroup.flat(i.position(), hidden.hideSpot()) > ImpalaEntity.TETHER - 4.0) {

@@ -855,6 +855,221 @@ public class ImpalaTests {
         });
     }
 
+    // --- the rams (step 3: the herd ram herding and seeing off, sons, a herd with no ram, the bachelors' visit and play) --
+
+    /** A grown ram of this size (its own size, a share of the usual) and age past grown (ticks). */
+    private static ImpalaEntity ram(GameTestHelper helper, double x, double z, float size, int older, BlockPos home) {
+        ImpalaEntity r = impala(helper, x, z, Sex.MALE, false, home);
+        r.life().setOwnSize(size);
+        r.life().setAge(r.life().numbers().grownAge() + older);
+        r.grew();
+        r.fitHealth();
+        r.setHealth(r.getMaxHealth());
+        r.refreshDimensions();
+        return r;
+    }
+
+    /** Ids in order: the lead ewe is the first grown ewe by id. */
+    private static java.util.UUID id(int n) {
+        return new java.util.UUID(0L, n);
+    }
+
+    /**
+     * A ewe grazing 20 blocks out from her lead ewe is herded back by the herd ram: he goes round to her far side, prods her
+     * rump with his horns at the clip's hit (no hurt) and she trots back to her spot round the lead ewe.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true, batch = "impala_a_herd_ram_herds_a_straying_ewe_back")
+    public static void aHerdRamHerdsAStrayingEweBack(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 63, 63);
+        tallGrass(helper, 26, 4, 38, 16);
+        BlockPos home = new BlockPos(10, FEET, 10);
+        ImpalaEntity lead = impala(helper, 10.5, 10.5, Sex.FEMALE, false, home, id(1));
+        ImpalaEntity mate = impala(helper, 12.5, 12.5, Sex.FEMALE, false, home, id(2));
+        ImpalaEntity stray = impala(helper, 31.5, 10.5, Sex.FEMALE, false, home, id(3));
+        ImpalaEntity herdRam = ram(helper, 24.5, 12.5, 1.0F, 2000, home);
+        lead.led = true;
+        mate.led = true;
+        float health = stray.getHealth();
+        boolean[] prodded = {false};
+        helper.onEachTick(() -> {
+            if (stray.herdedNow()) {
+                prodded[0] = true;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue("herd_ram".equals(herdRam.ramRole()), "he should be the herd's ram, " + herdRam.ramRole());
+            helper.assertTrue(prodded[0], "the ram never prodded the stray: " + herdRam.about() + " / " + stray.about());
+            helper.assertTrue(flat(stray, lead) < 8.0, "the stray is not back by the lead ewe yet, " + String.format("%.1f", flat(stray, lead)));
+            helper.assertTrue(stray.getHealth() >= health, "a prod should never hurt her");
+        });
+    }
+
+    /** A smaller grown ram of another herd 14 blocks off: the herd ram walks at him, and he trots off without a spar, then keeps away. */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true, batch = "impala_a_smaller_rival_trots_off_from_the_herd_")
+    public static void aSmallerRivalTrotsOffFromTheHerdRam(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 63, 63);
+        BlockPos home = new BlockPos(4, FEET, 10);
+        ImpalaEntity e1 = impala(helper, 3.5, 28.5, Sex.FEMALE, false, home, id(1));
+        ImpalaEntity e2 = impala(helper, 3.5, 32.5, Sex.FEMALE, false, home, id(2));
+        e1.led = true;
+        e2.led = true;
+        ImpalaEntity herdRam = ram(helper, 12.5, 30.5, 1.0F, 2000, home);
+        ImpalaEntity rival = ram(helper, 26.5, 30.5, 0.9F, 2000, new BlockPos(58, FEET, 50));
+        Vec3 from = rival.position();
+        boolean[] seen = {false}, sparred = {false};
+        helper.onEachTick(() -> {
+            seen[0] |= rival.seenOffForTests() == herdRam;
+            sparred[0] |= rival.sparForTests() != null;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertFalse(sparred[0], "a smaller rival should give way without a spar");
+            helper.assertTrue(seen[0], "the herd ram never went at the rival: " + herdRam.about());
+            helper.assertTrue(rival.keptAwayToday() && rival.seenOffForTests() == null,
+                    "the rival is not done giving way: " + rival.about());
+            helper.assertTrue(rival.position().distanceTo(from) > 14.0, "the rival should have trotted well off, "
+                    + String.format("%.1f", rival.position().distanceTo(from)));
+        });
+    }
+
+    /**
+     * A rival bigger than him (about a tenth) stands up to the herd ram: they spar the longest fight (three
+     * pushes), the herd ram wins, the rival gallops off, and neither is hurt.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true, batch = "impala_a_bigger_rival_stands_spars_and_loses")
+    public static void aBiggerRivalStandsSparsAndLoses(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 63, 63);
+        BlockPos home = new BlockPos(4, FEET, 10);
+        ImpalaEntity e1 = impala(helper, 3.5, 28.5, Sex.FEMALE, false, home, id(1));
+        ImpalaEntity e2 = impala(helper, 3.5, 32.5, Sex.FEMALE, false, home, id(2));
+        e1.led = true;
+        e2.led = true;
+        ImpalaEntity herdRam = ram(helper, 14.5, 30.5, 0.96F, 2000, home);
+        ImpalaEntity rival = ram(helper, 28.5, 30.5, 1.05F, 2000, new BlockPos(58, FEET, 50));
+        float hr = herdRam.getHealth(), rr = rival.getHealth();
+        String[] spar = {null};
+        boolean[] galloped = {false};
+        helper.onEachTick(() -> {
+            if (rival.sparForTests() != null) {
+                spar[0] = rival.sparForTests();
+            }
+            if (spar[0] != null && rival.sparForTests() == null && rival.seenOffForTests() != null) {
+                galloped[0] = true;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue("impala_spar_lose_3".equals(spar[0]), "they should spar the three-push fight, got " + spar[0]
+                    + ": " + herdRam.about() + " / " + rival.about());
+            helper.assertTrue(galloped[0] && rival.keptAwayToday(), "the rival should have gone after the spar: " + rival.about());
+            helper.assertTrue(flat(rival, herdRam) > 16.0, "the rival should be well off, " + String.format("%.1f", flat(rival, herdRam)));
+            helper.assertTrue(herdRam.getHealth() >= hr && rival.getHealth() >= rr, "nobody is hurt in a spar");
+        });
+    }
+
+    /** A grown son of the herd (smaller than its ram, the biggest) is seen off by its ram like any rival and sets up alone, his home 64 to 96 blocks away. */
+    @GameTest(template = "arena", timeoutTicks = 1200, skyAccess = true, batch = "impala_a_grown_son_is_seen_off_and_sets_up_alon")
+    public static void aGrownSonIsSeenOffAndSetsUpAlone(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 63, 63);
+        BlockPos home = new BlockPos(8, FEET, 30);
+        ImpalaEntity e1 = impala(helper, 7.5, 28.5, Sex.FEMALE, false, home, id(1));
+        ImpalaEntity e2 = impala(helper, 7.5, 32.5, Sex.FEMALE, false, home, id(2));
+        e1.led = true;
+        e2.led = true;
+        ImpalaEntity herdRam = ram(helper, 10.5, 30.5, 1.0F, 0, home);
+        ImpalaEntity son = ram(helper, 20.5, 30.5, 0.95F, 0, home);
+        BlockPos was = son.home();
+        helper.succeedWhen(() -> {
+            helper.assertTrue("herd_ram".equals(herdRam.ramRole()), "the older ram should hold the herd, " + herdRam.ramRole());
+            helper.assertTrue(!son.home().equals(was), "the son was not seen off: " + son.about());
+            double far = Math.sqrt(son.home().distSqr(was));
+            helper.assertTrue(far >= 60.0 && far <= 100.0, "his new home should lie 64 to 96 blocks off, " + Math.round(far));
+            helper.assertTrue("bachelor".equals(son.ramRole()), "alone, he is a bachelor, " + son.ramRole());
+        });
+    }
+
+    /** A breeding herd with no grown ram: the biggest ram of the nearest bachelor herd takes it (makes its home his). */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true, batch = "impala_an_empty_herd_takes_a_bachelor_ram")
+    public static void anEmptyHerdTakesABachelorRam(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 63, 63);
+        BlockPos home = new BlockPos(4, FEET, 4);
+        for (int k = 0; k < 3; k++) {
+            impala(helper, 3.5 + k * 2.0, 4.5, Sex.FEMALE, false, home, id(k + 1)).led = k > 0;   // (the lead ewe calls)
+        }
+        BlockPos theirs = new BlockPos(56, FEET, 56);
+        ImpalaEntity small = ram(helper, 54.5, 56.5, 0.95F, 0, theirs);
+        ImpalaEntity big = ram(helper, 57.5, 56.5, 1.05F, 0, theirs);
+        small.led = true;
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.absolutePos(home).equals(big.home()), "the biggest bachelor should take the herd: " + big.about());
+            helper.assertTrue(small.home().equals(helper.absolutePos(theirs)), "only one ram takes it: " + small.about());
+            helper.assertTrue("herd_ram".equals(big.ramRole()), "he is its ram now, " + big.ramRole());
+        });
+    }
+
+    /**
+     * From 15:00 a bachelor herd travels toward the nearest breeding herd within 200 blocks, its leader stopping some 14
+     * blocks short of the nearest ewe (just within the herd ram's reach), its mate with it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2000, skyAccess = true, batch = "impala_bachelors_visit_the_nearest_breeding_her")
+    public static void bachelorsVisitTheNearestBreedingHerdInTheAfternoon(GameTestHelper helper) {
+        TestClock.still(helper, 15.5);
+        field(helper, 0, 0, 63, 63);
+        BlockPos home = new BlockPos(6, FEET, 6);
+        ImpalaEntity ewe = impala(helper, 6.5, 6.5, Sex.FEMALE, false, home, id(1));
+        ewe.led = true;
+        ram(helper, 8.5, 6.5, 1.0F, 2000, home).led = true;   // (stands still: he would see the visitors off)
+        BlockPos theirs = new BlockPos(58, FEET, 58);
+        ImpalaEntity b1 = ram(helper, 57.5, 58.5, 1.0F, 0, theirs);
+        ImpalaEntity b2 = ram(helper, 59.5, 57.5, 1.0F, 0, theirs);
+        double start = flat(b1, ewe);
+        helper.succeedWhen(() -> {
+            ImpalaEntity lead = b1.leader();
+            double d = flat(lead, ewe);
+            helper.assertTrue(d < 24.0, "the bachelors' leader should come within 24 of the ewe (from " + Math.round(start) + "), "
+                    + String.format("%.1f", d) + ": " + lead.about());
+            helper.assertTrue(d > 10.0, "it stops short of her, " + String.format("%.1f", d));
+            helper.assertTrue(flat(b1, b2) < 12.0, "the two keep together, " + String.format("%.1f", flat(b1, b2)));
+        });
+    }
+
+    /** Two bachelors grazing near each other after the midday rest spar in play (two pushes, neither goes), once that afternoon. */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true, batch = "impala_two_bachelors_spar_in_play_after_the_mid")
+    public static void twoBachelorsSparInPlayAfterTheMiddayRest(GameTestHelper helper) {
+        TestClock.still(helper, 15.5);
+        field(helper, 0, 0, 63, 63);
+        BlockPos home = new BlockPos(30, FEET, 30);
+        ImpalaEntity b1 = ram(helper, 29.5, 30.5, 1.0F, 0, home);
+        ImpalaEntity b2 = ram(helper, 31.5, 30.5, 1.02F, 0, home);
+        int[] spars = {0};
+        String[] name = {null};
+        boolean[] was = {false};
+        int[] endedAt = {-1};
+        helper.onEachTick(() -> {
+            boolean on = b1.sparForTests() != null;
+            if (on && !was[0]) {
+                spars[0]++;
+                name[0] = b1.sparForTests();
+            }
+            if (!on && was[0]) {
+                endedAt[0] = b1.tickCount;
+            }
+            was[0] = on;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue("impala_spar_2".equals(name[0]), "the two grown bachelors should spar in play, got " + name[0]
+                    + ": " + b1.about() + " / " + b2.about());
+            helper.assertTrue(endedAt[0] >= 0 && b1.tickCount - endedAt[0] > 400, "watching on after the spar");
+            helper.assertTrue(spars[0] == 1, "only once that afternoon, " + spars[0]);
+            helper.assertTrue(b1.sparredToday() && b2.sparredToday(), "both sparred today");
+            helper.assertTrue(b1.seenOffForTests() == null && b2.seenOffForTests() == null && !b1.keptAwayToday(),
+                    "a play spar sends nobody off");
+        });
+    }
+
     // --- up and down a block (step 2, part C: the walking moves and, at a trot, the running ones) ------------------------
 
     /** A grown ram at the step lane's start, facing up it, led (only where it is sent moves it). */
