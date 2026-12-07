@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dry Savanna Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an ecologist's field notes for a friend: plain, warm, honest about what is known.
+   IDEA: a field guide's transect plate, the side view an ecologist draws walking out from a river.
+   PICTURE: the transect (river, floodplain, woodland, the long dry savanna, desert) and a map of the bands.
+   COLOUR and TYPE: straw gold leads, river blue supports, red earth is the accent; Barlow Condensed like park signs.
+   LAYOUT: gold title band, the transect full width, then short sections that each state their point. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15120d);--ink:light-dark(#2a2116,#efe6d4);--soft:light-dark(#6b5d48,#b9ab92);--line:light-dark(#e4dccb,#3a3226);--gold:#e2c26a;--red:#b5532d;--blue:#4f8fa8;--panel:light-dark(#faf6ec,#1f1a13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,6vw,52px)}h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:12px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--gold);color:#2a1f12;padding-bottom:22px}
+.top p{max-width:720px;margin:10px 0 0;font-size:18px}
+.top .when{font-size:14px;margin-top:14px;opacity:.8}
+.scene{background:var(--gold);padding:0 max(5vw,16px) 28px}
+.scroll{overflow-x:auto}
+.scene figure,.map figure{margin:0}
+.scene svg{display:block;width:100%;min-width:900px;height:auto;border-radius:6px}
+figcaption{font-size:15px;color:#3a2c18;margin-top:10px;max-width:820px}
+.map figcaption{color:var(--soft)}
+.cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+p{max-width:68ch;margin:0 0 12px}ul{padding-left:20px;margin:0 0 12px;max-width:72ch}li{margin-bottom:6px}
+.alt{background:var(--panel)}
+.map svg{width:100%;height:auto;display:block;border-radius:6px}
+.bars{display:grid;gap:18px;margin:6px 0 18px}
+.bar b{display:block;font-weight:600}.bar small{color:var(--soft);font-size:14px}
+.track{position:relative;height:22px;background:var(--line);border-radius:4px;margin-top:6px}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.mark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.pick{border-left:4px solid var(--red);padding:10px 14px;background:var(--panel);margin:14px 0;max-width:72ch}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-family:"Barlow Condensed",sans-serif;font-size:19px;font-weight:600}
+td:first-child{font-weight:600;white-space:nowrap}
+ol{padding-left:22px;max-width:76ch}ol li{margin-bottom:12px}
+.ask{background:var(--gold);color:#2a1f12}
+.ask p{font-size:19px;max-width:760px}
+.src a{color:inherit}.src{font-size:14px;color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>The dry savanna: your outback, planned</h1>
+<p>Your guess is right. In real Africa the green, treed land hugs the rivers, and the dry country between them is most of the ground. Here is how it would work in our world, and what to do about the savanna's size.</p>
+<div class="when">Plan, 7 December 2026 · nothing built yet · full text in docs/plans/dry-savanna.md</div>
+</div></header>
+
+<section class="scene"><div class="wrap scroll"><figure>
+<svg viewBox="0 0 1200 390" role="img" aria-label="A side view walking out from a river: water, a green floodplain, a belt of woodland with umbrella thorns, then a long golden dry savanna with red earth, a lone camel thorn, a termite mound, a dust devil, a pan with buffalo and a bare baobab, ending at the desert.">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd0ec"/><stop offset="1" stop-color="#f6ecd2"/></linearGradient>
+<linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d5532"/><stop offset="1" stop-color="#5e3820"/></linearGradient>
+<g id="tuft"><path d="M0 0 l-4 -9 M0 0 l0 -11 M0 0 l4 -9" stroke="#b8963f" stroke-width="2" fill="none"/></g>
+<g id="umb"><path d="M0 0 L3 -38 L-12 -62 M3 -38 L16 -60 M3 -38 L3 -60" stroke="#4d3a2a" stroke-width="4" fill="none"/><ellipse cx="2" cy="-64" rx="46" ry="9" fill="#55702f"/><ellipse cx="2" cy="-68" rx="40" ry="7" fill="#6f8a3a"/></g>
+<g id="impala"><ellipse cx="0" cy="-14" rx="12" ry="5" fill="#a86a38"/><path d="M-8 -10 v10 M-4 -10 v10 M6 -10 v10 M9 -10 v10 M10 -17 l6 -9" stroke="#a86a38" stroke-width="2"/><circle cx="17" cy="-27" r="3" fill="#a86a38"/></g>
+<g id="buff"><ellipse cx="0" cy="-15" rx="17" ry="8" fill="#3b312a"/><path d="M-11 -9 v9 M-5 -9 v9 M6 -9 v9 M11 -9 v9" stroke="#3b312a" stroke-width="3"/><circle cx="18" cy="-15" r="5" fill="#3b312a"/><path d="M14 -20 q4 -6 10 -2" stroke="#3b312a" stroke-width="2" fill="none"/></g>
+</defs>
+<rect width="1200" height="272" fill="url(#sky)"/>
+<rect y="272" width="1200" height="118" fill="url(#soil)"/>
+<!-- ground tops: floodplain green, woodland yellow-green, dry gold, desert sand -->
+<rect x="0" y="266" width="200" height="8" fill="#6f9b45"/>
+<rect x="200" y="266" width="270" height="8" fill="#b4b056"/>
+<rect x="470" y="266" width="640" height="8" fill="#ccb060"/>
+<path d="M1110 268 Q1150 248 1200 256 V390 H1110 Z" fill="#e8d39a"/><path d="M1110 300 Q1160 290 1200 296 V390 H1110 Z" fill="#d9bd7c"/>
+<!-- red earth between the tufts -->
+<g fill="#b5532d"><rect x="500" y="267" width="34" height="7"/><rect x="648" y="267" width="44" height="7"/><rect x="808" y="267" width="20" height="7"/><rect x="996" y="267" width="26" height="7"/><rect x="1070" y="267" width="30" height="7"/></g>
+<!-- the river -->
+<path d="M8 270 Q44 312 80 270 Z" fill="#4f8fa8"/>
+<!-- floodplain: doum palm and fig -->
+<path d="M104 270 L108 214 L97 186 M108 214 L121 182" stroke="#6a5038" stroke-width="5" fill="none"/>
+<g fill="#7aa046"><circle cx="96" cy="181" r="13"/><circle cx="122" cy="177" r="13"/></g>
+<rect x="149" y="214" width="9" height="56" fill="#5b4636"/>
+<circle cx="154" cy="196" r="38" fill="#3f6e33"/><circle cx="142" cy="186" r="20" fill="#4c7f3c"/>
+<!-- woodland: umbrella thorns and impala -->
+<use href="#umb" x="238" y="270"/><use href="#umb" x="330" y="270"/><use href="#umb" x="428" y="270"/>
+<use href="#impala" x="280" y="270"/><use href="#impala" x="372" y="270"/>
+<g><use href="#tuft" x="220" y="270"/><use href="#tuft" x="300" y="270"/><use href="#tuft" x="455" y="270"/></g>
+<!-- dry savanna: tufts, raisin bush, camel thorn, dust devil, mound, pan, baobab -->
+<g><use href="#tuft" x="490" y="270"/><use href="#tuft" x="560" y="270"/><use href="#tuft" x="630" y="270"/><use href="#tuft" x="720" y="270"/><use href="#tuft" x="845" y="270" /><use href="#tuft" x="990" y="270"/><use href="#tuft" x="1060" y="270"/><use href="#tuft" x="1100" y="270"/></g>
+<ellipse cx="548" cy="262" rx="16" ry="10" fill="#7d7f4a"/>
+<path d="M600 270 L604 222 L584 198 M604 222 L624 196 M604 222 L606 192" stroke="#4d3a2a" stroke-width="7" fill="none"/>
+<g fill="#7c8540"><ellipse cx="590" cy="192" rx="30" ry="14"/><ellipse cx="624" cy="190" rx="28" ry="13"/><ellipse cx="606" cy="180" rx="30" ry="13"/></g>
+<path d="M684 270 Q690 230 676 200 Q668 175 690 150 L728 150 Q708 178 716 205 Q722 236 700 270 Z" fill="#d8b98a" opacity=".55"/>
+<path d="M682 240 q14 -6 26 0 M676 210 q20 -8 38 0 M680 180 q22 -8 42 0" stroke="#c49a62" stroke-width="2" fill="none" opacity=".8"/>
+<path d="M728 270 Q738 236 750 220 L756 158 L762 170 L766 120 L772 172 L778 150 L784 226 Q798 244 806 270 Z" fill="#b0643a"/>
+<path d="M756 270 l4 -40 M776 270 l-2 -38" stroke="#93502c" stroke-width="3"/>
+<rect x="832" y="266" width="160" height="8" fill="#9c7a52"/>
+<path d="M858 270 Q912 290 966 270 Z" fill="#6c9aa4"/>
+<use href="#buff" x="850" y="270"/><use href="#buff" x="978" y="270"/>
+<path d="M1024 270 Q1018 230 1028 200 Q1034 186 1040 200 Q1052 230 1046 270 Z" fill="#8e8478"/>
+<path d="M1030 198 l-12 -16 M1036 194 l0 -18 M1040 198 l12 -14" stroke="#8e8478" stroke-width="5" fill="none"/>
+<!-- zone names -->
+<g font-family="Barlow Condensed, sans-serif" font-size="22" font-weight="600" fill="#2a2116" text-anchor="middle">
+<text x="42" y="36">River</text><text x="142" y="36">Floodplain</text><text x="335" y="36">Woodland</text><text x="790" y="36">Dry savanna</text><text x="1155" y="36">Desert</text></g>
+<g stroke="#2a2116" stroke-width="1.5" fill="none"><path d="M6 48 v6 h70 v-6"/><path d="M84 48 v6 h112 v-6"/><path d="M204 48 v6 h262 v-6"/><path d="M474 48 v6 h632 v-6"/><path d="M1114 48 v6 h80 v-6"/></g>
+<g font-family="Barlow, sans-serif" font-size="15" fill="#2a2116" text-anchor="middle">
+<text x="335" y="76">wide where wet, thin where dry</text><text x="790" y="76">most of the land</text><text x="1155" y="76">where they meet</text></g>
+<!-- object names on the soil -->
+<g font-family="Barlow, sans-serif" font-size="15" fill="#f6e7cc" text-anchor="middle">
+<text x="154" y="310">fig, doum palm</text><text x="335" y="310">umbrella thorns, impala</text><text x="548" y="310">raisin bush</text><text x="604" y="336">camel thorn</text><text x="702" y="310">dust devil</text><text x="768" y="336">termite mound</text><text x="912" y="310">pan, trampled bare</text><text x="1036" y="336">baobab</text><text x="560" y="362">red earth between grass tufts</text></g>
+</svg>
+<figcaption>Walking out from a river. Groundwater keeps big trees by the water; past the woodland the rain alone decides, and in dry country that means golden tufts, red earth, lone giant trees, termite mounds and pans where everything comes to drink. The desert at the end appears only if the savanna grows toward it (step 4) or in a Large Biomes world.</figcaption>
+</figure></div></section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>Rain sets the trees, rivers break the rule</h2>
+<p>Across 854 savanna sites in Africa, the most tree cover a savanna can hold rises with its rain up to about 650 mm a year (a fuzzy edge, give or take 134). Drier land carries fewer, smaller, thornier trees and short grass in tufts with bare earth between.</p>
+<p>Along a river, water under the ground lets big trees grow right through dry country, so a dry savanna has green ribbons along its rivers and wide dry land between them.</p>
+<p>Its real names: bushveld and thornveld in southern Africa, the nyika bushland in Kenya, the Kalahari's red-sand savanna. "Outback" is Australia's word for the same kind of land. In the game I'd call it <b>Dry Savanna</b> (rename it if you like).</p>
+</div>
+<div>
+<h2>Half of it is already built</h2>
+<p>Our savanna today is Minecraft's yellow-green with a giant tree every few chunks: the wetter, wooded kind. The dry kind is missing, yet these things in the mod really belong out there:</p>
+<ul><li>the camel thorn, the Kalahari's own tree, and the baobab</li><li>the raisin bush (<i>Grewia flava</i> is the Kalahari raisin) and the impala lily (the desert rose)</li><li>the armored ground cricket, the king baboon spider and the scrub hare</li></ul>
+<p>The dry savanna gives them their proper home.</p>
+</div>
+</div></section>
+
+<section class="band alt map"><div class="wrap cols">
+<figure>
+<svg viewBox="0 0 640 430" role="img" aria-label="A map of one savanna: two rivers with green floodplain strips, a broad woodland band round the river on the wetter left side, a thin one round the river on the drier right side, and gold dry savanna everywhere else with pans and evenly spaced termite mounds.">
+<defs>
+<path id="r1" d="M70 -10 C120 80 60 150 130 220 S170 360 120 440"/>
+<path id="r2" d="M130 220 C230 200 300 260 380 230 S520 150 650 190"/>
+<clipPath id="sav"><path id="blob" d="M40 60 C120 10 330 20 470 40 C560 55 600 120 590 210 C585 300 540 390 420 405 C300 420 140 410 70 360 C20 320 10 200 40 60 Z"/></clipPath>
+<pattern id="mounds" width="46" height="46" patternUnits="userSpaceOnUse"><circle cx="10" cy="12" r="2.6" fill="#a5552f"/><circle cx="33" cy="35" r="2.6" fill="#a5552f"/></pattern>
+<linearGradient id="wet" x1="0" x2="1"><stop offset="0" stop-color="#2a2116" stop-opacity=".07"/><stop offset="1" stop-color="#b5532d" stop-opacity=".12"/></linearGradient>
+</defs>
+<rect width="640" height="430" fill="#cdd6bd"/>
+<path d="M600 0 H640 V430 H560 C600 330 620 230 600 0 Z" fill="#ead7a2"/>
+<use href="#blob" fill="#d2b462"/><use href="#blob" fill="url(#wet)"/>
+<g clip-path="url(#sav)" fill="none" stroke-linecap="round">
+<rect width="640" height="430" fill="url(#mounds)"/>
+<use href="#r1" stroke="#98a94a" stroke-width="78"/><use href="#r2" stroke="#98a94a" stroke-width="24"/>
+<use href="#r1" stroke="#6f9b45" stroke-width="16"/><use href="#r2" stroke="#6f9b45" stroke-width="12"/>
+</g>
+<g fill="none"><use href="#r1" stroke="#4f8fa8" stroke-width="5"/><use href="#r2" stroke="#4f8fa8" stroke-width="4"/></g>
+<g fill="#6c9aa4" stroke="#9c7a52" stroke-width="4"><ellipse cx="330" cy="120" rx="9" ry="6"/><ellipse cx="470" cy="320" rx="9" ry="6"/><ellipse cx="300" cy="360" rx="9" ry="6"/></g>
+<g font-family="Barlow, sans-serif" font-size="15" fill="#2a2116">
+<text x="12" y="24">forest and plains</text><text x="575" y="420" text-anchor="end">desert</text>
+<text x="352" y="124">pan</text><text x="360" y="300">dry savanna</text><text x="168" y="120">woodland</text>
+<text x="404" y="196">thin woodland</text><text x="470" y="96">termite mounds,</text><text x="470" y="114">evenly spread</text>
+<text x="60" y="402">wetter</text><text x="520" y="402" text-anchor="end">drier</text></g>
+<path d="M112 397 H468" stroke="#2a2116" stroke-width="1.5" marker-end="url(#a)"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#2a2116"/></marker></defs>
+</svg>
+<figcaption>A sketch, not a real map: step 1 draws real maps of four seeds for you to judge.</figcaption>
+</figure>
+<div>
+<h2>One rule places it</h2>
+<p><b>How far the woodland reaches from a river depends on how wet that part of the land is.</b></p>
+<p>Minecraft draws rivers along one of its noise maps, and our green floodplain already follows the same map out from the water. Today's savanna would become the woodland band beyond the floodplain, and past it the land turns to dry savanna. Minecraft's wetness map sets the band's width: broad woodland in the wetter part of a savanna, a thin green ribbon in the driest. So no two rivers look the same, as in real life.</p>
+<p>It is a new biome, because the grass colour and the dusty haze are biome settings. It joins the savanna's tags, so mounds, dry grass, pans, spiders, hares and warthogs all follow it with no change. The land's shape stays as flat as now, and it costs nothing while the game runs. Only new land gets it, so the clean look needs a new world.</p>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>Growing the savanna isn't needed</h2>
+<div class="bars">
+<div class="bar"><b>Savanna's share of all land today: 28.6%</b><small>the line is the 30% limit agreed on 16 November; jungle is already down to 0.7% of the maps</small><div class="track"><div class="fill" style="width:57.2%;background:#ccb060"></div><div class="mark" style="left:60%"></div></div></div>
+<div class="bar"><b>A typical savanna across: about 2,800 blocks</b><small>by seed 2,264 to 3,133; the biggest about 5,500</small><div class="track"><div class="fill" style="width:25%;background:#ccb060"></div></div></div>
+<div class="bar"><b>The same in a Large Biomes world: about 11,000</b><small>a world type you pick when making a world; every biome 4 times as wide</small><div class="track"><div class="fill" style="width:100%;background:#b4b056"></div></div></div>
+<div class="bar"><b>Dry savanna's share of each savanna: aim 55 to 65%</b><small>my pick, judged on the step 1 maps; woodland 25 to 35, floodplain and river about 10</small><div class="track"><div class="fill" style="width:60%;background:var(--red)"></div></div></div>
+</div>
+</div>
+<div>
+<p>In Minecraft a savanna can't get bigger without more of the world being savanna: the same climate band sets both. We're already close to the limit, and every step past it takes land from forests and the jungles a jungle mod will need later.</p>
+<p>The dry savanna doesn't need it anyway. The land between the rivers is already most of the ground, so the dry savanna becomes the biggest part of today's savannas.</p>
+<div class="pick"><b>My pick:</b> keep today's size. For real-Africa scale in your own world, make it a Large Biomes world: the mod already shapes that land (it has its own files for it), and step 1 maps one to check. Growing the savanna stays an option after you've walked the dry savanna (step 4).</div>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>Who lives where</h2>
+<table class="stack"><thead><tr><th>Place</th><th>Plants</th><th>Animals built</th><th>Ideas for later</th></tr></thead><tbody>
+<tr><td>River and floodplain</td><td>figs, doum palms, algae, river lilies</td><td>hippos, crocodiles, fish, otters, the monitor, the python</td><td>papyrus, floodplain grazers</td></tr>
+<tr><td>Woodland</td><td>umbrella thorns, young trees, Minecraft's yellow-green grass</td><td>impala near water, eagles in the big trees, buffalo going to drink</td><td>giraffe, leopard, chameleons</td></tr>
+<tr><td>Dry savanna</td><td>lone camel thorns and baobabs, raisin bushes, impala lilies, lots of dry grass</td><td>hares, spiders and their insects, warthogs, lions and buffalo at the pans</td><td>ostrich, an oryx, meerkats, bat-eared fox, secretarybird, kori bustard, cheetah, sociable weaver nests in camel thorns</td></tr>
+<tr><td>Everywhere</td><td>dry grass, fallen branches</td><td>termite mounds and Matabele ants, spaced as now</td><td></td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>The ants and termites already fit dry country</h2>
+<ul><li><b>Macrotermes</b> lives well into dry savanna: <i>M. michaelseni</i> was studied in northern Namibia at about 450 mm of rain a year, its mounds evenly spaced. I don't know if mounds get rarer as land dries, so the spacing stays.</li>
+<li><b>Matabele ants</b> live across Africa south of the Sahara and were studied in hot, arid reserves in South Africa's far north. Whether they reach the driest Kalahari I couldn't confirm.</li>
+<li><b>Dry country is termite country:</b> termites do much of the work of breaking down dead grass there (fairly sure, not checked against a paper). More dry grass for our termites out there is real.</li></ul>
+</div>
+<div>
+<h2>Three colony insects only dry country has</h2>
+<p>Each would be a big project of its own, your call, none in the steps below.</p>
+<ul><li><b>Harvester termite:</b> dark workers with eyes that cut grass in the open by day in the cool season. Termites you can watch in daylight.</li>
+<li><b>Snouted harvester termite:</b> small dome mounds, soldiers with a nozzle head that spray a sticky defence, night foraging. The aardwolf's real food (reported up to 300,000 a night), so the aardwolf comes with it.</li>
+<li><b>East African harvester ant</b> (<i>Messor</i>): a seed collector of warm open ground; an African harvester, if the harvester code ever comes back.</li></ul>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap cols">
+<div>
+<h2>Four steps</h2>
+<ol>
+<li><b>The map.</b> The biome placed with today's look, so only where it lies is judged. Every bit of code that names a savanna biome checked one by one, so nothing quietly stops out there. Maps of four seeds and one Large Biomes world drawn as a page; you look, then fly over a new world with F3.</li>
+<li><b>The look.</b> Straw-gold grass, a dusty haze, red earth patches between the tufts, more dry grass. Checked: termites still dig and build mounds on the new ground; hares, insects and spiders still find spots. My addition (say no if you like): dust devils drifting over bare ground at midday.</li>
+<li><b>Trees and plants.</b> Camel thorns and baobabs as lone giants out there, umbrella thorns in the woodland, about half the giant trees and a third of the young ones in the dry savanna. Raisin bushes and impala lilies mostly out there. A soak checks termites, Matabele raids, eagles and lion dens, then the full test run.</li>
+<li><b>Bigger?</b> Only if you want it after walking it: past the 30% limit, with the new land toward the deserts.</li>
+</ol>
+</div>
+<div>
+<h2>What the balancer checks</h2>
+<ul><li><b>Water:</b> away from rivers the pans are the only water, about one per 192 by 192 blocks. Every spot is within about 135 blocks of one, and the pans become where everything meets, as in real dry country.</li>
+<li><b>Shade:</b> fewer trees, so lions, warthogs and impala crowd under the few at midday. Step 3 checks every dry-savanna pan's lions still find a den tree.</li>
+<li><b>Termites and Matabele:</b> more dry grass, the same dead wood and mound spacing, so the raids keep their targets and neither side runs away.</li>
+<li><b>Speed:</b> a biome costs nothing a tick; fewer trees means less to draw out there. New land's speed is measured as always.</li></ul>
+<h2 style="margin-top:22px">Later, each its own plan</h2>
+<ul><li>Dry sand rivers: beds of sand that run only after storms, water under the sand, the biggest trees on their banks (best with seasons).</li><li>The wait-a-bit thorn (hooked thorns that slow you), the shepherd's tree, aloes, euphorbias, tsamma melons, devil's claw.</li><li>The kopjes you parked: granite outcrops belong out on the dry plains.</li></ul>
+</div>
+</div></section>
+
+<section class="band ask"><div class="wrap">
+<h2>Your call</h2>
+<p>Start step 1, the map, at today's size? You'd see where the dry savanna falls on real maps before anything changes how the world looks.</p>
+</div></section>
+
+<footer class="band src"><div class="wrap">
+<p>Sources: <a href="https://doi.org/10.1038/nature04070">Sankaran et al. 2005, woody cover in African savannas</a> · <a href="https://esa.confex.com/esa/2004/techprogram/paper_15442.htm">Turner 2004, M. michaelseni in Namibia</a> · <a href="https://link.springer.com/doi/10.1007/s00040-010-0107-0">Namibian mound spacing, 2010</a> · <a href="https://antwiki.org/wiki/Megaponera_analis">AntWiki, Megaponera analis</a> · <a href="https://en.wikipedia.org/wiki/Hodotermes_mossambicus">Hodotermes mossambicus</a> · <a href="https://en.wikipedia.org/wiki/Trinervitermes_trinervoides">Trinervitermes trinervoides</a> · <a href="https://en.wikipedia.org/wiki/Messor_cephalotes">Messor cephalotes</a>. The animals are fun first and were not checked.</p>
+</div></footer>
+</body>
+</html>
