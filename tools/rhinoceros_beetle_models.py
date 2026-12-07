@@ -1,17 +1,21 @@
-"""Savanna Rhinoceros Beetle (Oryctes boas) — Stage 2 Plain 3D Shape & Variant Builder.
+"""Savanna Rhinoceros Beetle (Oryctes boas) — Stage 3 Sculpted Detail & Variant Builder.
 
 Prey Insects Batch 2 (#4 of 4) — antcolonies:rhinoceros_beetle (savanna, 'six_legged' family).
 Scale: MODEL_SCALE = 0.160 (100.0 model px = 1.0 real block, 1 px = 0.0100 blocks).
 Target drawn size (1.0x adult):
-  - Male total length:   ~0.40 blocks (~40.0 px sweeping horn tip to rear elytron)
-  - Body length:         ~0.34 blocks (~34.0 px brow to rear elytron — Female total length)
-  - Shell dome width:    ~0.204 blocks (~20.4 px); Stance width: ~0.320 blocks (~32.0 px)
-  - Elytra dome height:  ~0.205 blocks (~20.5 px); Male horn tip: ~0.248 blocks (~24.8 px)
-  - Unfolded flight span:~0.64 blocks (~64 px honey-parchment hindwings under open dome-V elytra)
+  - Male total length:    ~0.404 blocks (~40.4 px sweeping horn tip to rear elytron)
+  - Female total length:  ~0.351 blocks (~35.1 px brow to rear elytron)
+  - Shell dome width:     ~0.204 blocks (~20.4 px); Stance width: ~0.333 blocks (~33.3 px)
+  - Elytra dome height:   ~0.210 blocks (~21.0 px); Male horn tip: ~0.256 blocks (~25.6 px)
+  - Open-wing flight span:~0.680 blocks (~68.0 px broad curved veined almond-leaf wings)
 
-Shared-rig variants:
-  - form="male"   : towering curved cephalic horn + inner basal spur + concave peaked pronotum ridge
-  - form="female" : smooth rounded armored pronotum dome + stubby brow tubercle (zero tall horn)
+Stage 3 Sculpted Detail additions:
+  - 2-tier layered alpha-cutout jagged golden-straw ventral setae bristle fringe cards (Detail #4)
+  - Sculpted 3D costal leading spars + curved alpha-cutout veined almond-leaf hindwings (Take Off/Flying)
+  - Beveled cephalic horn keel ridge, armored horn collar & sharpened inner basal horn spur (Detail #1)
+  - 4-wall recessed eye sockets + 1-px glint + 3-bead sculpted antennae w/ fanned amber clubs (Detail #2)
+  - 5-ring sculpted dorsal abdominal tergites revealed beneath open dome-V elytra + dark epipleural rims
+  - 3-tooth digging fore-tibiae, fortified knee/ankle collars & exact y = 0.000 3-prong claw feet
 
 Run:
     python tools/rhinoceros_beetle_models.py
@@ -25,7 +29,7 @@ if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 
 from model_parts import (  # noqa: E402
-    cube, rot_cube as _mp_rot_cube, mix, shade, hash3, paint_faces, png, face_clashes,
+    cube, rot_cube as _mp_rot_cube, mix, shade, hash3, smooth, paint_faces, png, face_clashes,
     euler, rot, turn_y, turn_z, mat_mul,
 )
 from insect_prey_common import (  # noqa: E402
@@ -33,48 +37,48 @@ from insect_prey_common import (  # noqa: E402
 )
 
 MODEL_SCALE = 0.160  # 100.0 model px = 1.0 real block (1 px = 0.0100 b -> ~0.40b Male!)
-TEXELS = 3.0         # crisp Stage 2 plain color-blocked atlas (upgraded to 4.0 in Stage 4)
-WORKSHOP_LOOK = "plain"
+TEXELS = 3.5         # crisp Stage 3 detail + alpha-cutout setae fringe & veined wings!
+WORKSHOP_LOOK = "detail"
 
-PLAIN_PALETTE = {
-    "elytron_top":    (142, 46, 28),    # glossy burnished mahogany crown
-    "elytron_side":   (112, 34, 22),    # deeper oxblood-chestnut flank
-    "elytron_seam":   (32, 16, 14),     # dark recessed midline suture
-    "scutellum":      (52, 26, 22),     # dark triangular scutellum wedge
-    "dorsal_abdomen": (58, 30, 22),     # sculpted ribbed dorsal abdomen (under elytra)
-    "belly":          (42, 24, 20),     # dark armored sternum & underside
-    "setae_fringe":   (186, 144, 76),   # signature golden-straw ventral setae skirt
-    "pronotum":       (54, 34, 30),     # dark roasted espresso-plum pronotum armor
-    "pronotum_crest": (72, 46, 40),     # raised peaked thoracic ridge / scoop rim
-    "head":           (46, 28, 26),     # dark armored head capsule
-    "horn":           (60, 36, 32),     # sweeping curved cephalic horn
-    "horn_tip":       (78, 48, 40),     # beveled hooked horn tip & basal spur
-    "eye":            (18, 16, 18),     # glossy black eye block
-    "eye_glint":      (248, 248, 252),  # crisp 1-px white specular catchlight
-    "antenna":        (74, 42, 32),     # segmented dark antennae
-    "antenna_club":   (174, 90, 44),    # warm terracotta-amber lamellate club tips
-    "wing_spar":      (108, 72, 38),    # dark umber leading-edge costal spar
-    "wing_base":      (218, 194, 134),  # warm honey-parchment inner fan membrane
-    "wing_mid":       (228, 206, 152),  # sunlit parchment mid wing
-    "wing_tip":       (206, 180, 124),  # tapered almond-leaf outer tip
-    "leg_coxa":       (50, 30, 26),     # dark espresso hip socket
-    "leg_femur":      (62, 36, 30),     # muscular armored thigh
-    "leg_joint":      (108, 56, 38),    # warm mahogany-umber knee & ankle joint band
-    "leg_tibia":      (52, 30, 26),     # heavy fossorial digging shin
-    "leg_spur":       (82, 46, 34),     # outer tibial digging tooth
-    "leg_tarsus":     (42, 24, 22),     # flared 3-pronged gripping foot
+DETAIL_PALETTE = {
+    "elytron_top":     (142, 46, 28),    # glossy burnished mahogany crown
+    "elytron_side":    (110, 34, 22),    # deeper oxblood-chestnut flank
+    "elytron_rim":     (44, 20, 16),     # dark epipleural underside shell lip
+    "elytron_seam":    (30, 15, 14),     # crisp dark recessed midline suture
+    "scutellum":       (50, 26, 22),     # dark triangular scutellum wedge
+    "dorsal_abdomen":  (60, 32, 24),     # glossy dark dorsal abdomen base
+    "tergite_rib":     (88, 48, 30),     # raised bronze-mahogany tergite ridge
+    "belly":           (40, 22, 18),     # dark armored sternum & underside
+    "setae_outer":     (194, 150, 78),   # bright warm sandy-gold outer bristle fringe
+    "setae_inner":     (154, 114, 56),   # deeper ochre inner under-fringe layer
+    "pronotum":        (52, 33, 30),     # roasted espresso-plum pronotum armor
+    "pronotum_crest":  (70, 44, 38),     # raised thoracic prow ridge & cheek bevels
+    "head":            (44, 27, 25),     # dark armored head capsule
+    "horn":            (58, 35, 31),     # sweeping curved cephalic horn
+    "horn_keel":       (78, 48, 40),     # beveled front dorsal horn keel & hooked tip
+    "eye":             (16, 14, 18),     # glossy black recessed eye block
+    "eye_glint":       (250, 250, 255),  # crisp 1-px white specular catchlight
+    "antenna":         (72, 42, 32),     # 3-bead segmented dark antenna stalk
+    "antenna_club":    (178, 92, 44),    # warm terracotta-amber fanned lamellate club
+    "wing_spar":       (96, 62, 32),     # dark umber 3D costal leading-edge spar
+    "wing_vein":       (128, 88, 44),    # crisp branching structural veins
+    "wing_memb":       (228, 206, 148),  # sunlit warm honey-parchment membrane
+    "wing_smoke":      (192, 164, 108),  # warm smoky-amber outer tip gradient
+    "leg_coxa":        (48, 28, 24),     # dark espresso hip socket
+    "leg_femur":       (60, 35, 30),     # muscular armored thigh
+    "leg_joint":       (110, 56, 38),    # warm mahogany-umber knee & ankle collar
+    "leg_tibia":       (50, 29, 26),     # heavy fossorial digging shin
+    "leg_spur":        (82, 46, 34),     # outer tibial digging teeth
+    "leg_tarsus":      (40, 24, 20),     # flared 3-pronged gripping foot
 }
 
 
-def rot_cube(lo, hi, rot_deg, piv, part):
-    return _mp_rot_cube(lo, hi, part, rotation=rot_deg, pivot=piv)
+def rot_cube(lo, hi, rot_deg, piv, part, **extra):
+    return _mp_rot_cube(lo, hi, part, rotation=rot_deg, pivot=piv, **extra)
 
 
 def _seg_yz(y0, z0, y1, z1, half_w, thick, part, pad=0.35):
-    """Creates a cleanly oriented rectangular segment connecting (y0, z0) -> (y1, z1) in the YZ plane.
-    In model_parts.euler([ax, 0, 0]): local +Y -> (0, cos ax, -sin ax), so ax = atan2(-dz, dy).
-    Guarantees zero stair-stepping along curved horns & crests!
-    """
+    """Tangent-aligned curved segment in the YZ plane (zero stair-stepping along curved horns)."""
     dy = y1 - y0
     dz = z1 - z0
     length = math.hypot(dy, dz) + pad
@@ -84,6 +88,16 @@ def _seg_yz(y0, z0, y1, z1, half_w, thick, part, pad=0.35):
     lo = [-half_w, cy - 0.5 * length, cz - 0.5 * thick]
     hi = [ half_w, cy + 0.5 * length, cz + 0.5 * thick]
     return rot_cube(lo, hi, [round(ang_x, 2), 0.0, 0.0], [0.0, round(cy, 3), round(cz, 3)], part)
+
+
+def _fringe_card(lo, hi, rot_deg, piv, part, axis="x"):
+    """Creates a thin double-sided alpha-cutout golden setae bristle-fringe card (Detail #4!)."""
+    c = rot_cube(lo, hi, rot_deg, piv, part)
+    c["_doubleSide"] = True
+    c["_texels"] = 4.5
+    c["_fringe_axis"] = axis
+    c["_fringe_bounds"] = (lo[0], hi[0], lo[1], hi[1], lo[2], hi[2])
+    return c
 
 
 def _scarab_leg_3(
@@ -104,9 +118,8 @@ def _scarab_leg_3(
     r2, y2 = R * ankle_frac, ankle_y
     r3 = R
     pad_ry = r_tarsus * 0.72
-    tip_ext = r_tarsus * 0.88
+    tip_ext = r_tarsus * 0.90
 
-    # Solve exact foot center y3 so the lowest corner of the distal claw lands on exact y = 0.000
     y3 = pad_ry * 0.85
     for _ in range(6):
         a3 = math.degrees(math.atan2(y3 - y2, r3 - r2))
@@ -133,47 +146,48 @@ def _scarab_leg_3(
 
     ux0 = hx / s
 
-    # --- Femur ---
+    # --- Femur (armored thigh + dorsal ridge plate + warm knee collar) ---
     rf = r_femur
     fem_cubes = [
         box_along_x(s, ux0 - rf * 0.45, ux0 + rf * 0.75,
                     hy - rf * 0.85, hy + rf * 0.85, hz - rf * 0.88, hz + rf * 0.88, "leg_coxa"),
         box_along_x(s, ux0 + rf * 0.42, ux0 + L1 * 0.86,
                     hy - rf * 0.96, hy + rf * 1.04, hz - rf * 0.94, hz + rf * 0.94, "leg_femur"),
-        box_along_x(s, ux0 + L1 * 0.76, ux0 + L1 + rf * 0.46,
-                    hy - rf * 0.82, hy + rf * 0.90, hz - rf * 0.84, hz + rf * 0.84, "leg_joint"),
+        # Fortified warm-mahogany knee joint band
+        box_along_x(s, ux0 + L1 * 0.76, ux0 + L1 + rf * 0.48,
+                    hy - rf * 0.82, hy + rf * 0.92, hz - rf * 0.84, hz + rf * 0.84, "leg_joint"),
     ]
 
-    # --- Tibia ---
+    # --- Tibia (heavy digging shin + warm ankle collar + sculpted outer digging teeth) ---
     rt = r_tibia
     ux1 = ux0 + L1
     tib_cubes = [
         box_along_x(s, ux1 + rt * 0.08, ux1 + L2 * 0.90,
                     hy - rt * 0.94, hy + rt * 1.00, hz - rt * 0.92, hz + rt * 0.92, "leg_tibia"),
-        box_along_x(s, ux1 + L2 * 0.74, ux1 + L2 + rt * 0.34,
-                    hy - rt * 0.78, hy + rt * 0.84, hz - rt * 0.80, hz + rt * 0.80, "leg_joint"),
+        box_along_x(s, ux1 + L2 * 0.74, ux1 + L2 + rt * 0.36,
+                    hy - rt * 0.78, hy + rt * 0.86, hz - rt * 0.80, hz + rt * 0.80, "leg_joint"),
     ]
     for i in range(tibia_spurs):
-        frac = 0.36 + i * 0.30
+        frac = (0.26 + i * 0.24) if tibia_spurs >= 3 else (0.36 + i * 0.30)
         sp_u = ux1 + L2 * frac
         tib_cubes.append(box_along_x(
-            s, sp_u - rt * 0.32, sp_u + rt * 0.34,
-            hy + rt * 0.72, hy + rt * 1.48,
-            hz - rt * 0.44, hz + rt * 0.44, "leg_spur",
+            s, sp_u - rt * 0.30, sp_u + rt * 0.34,
+            hy + rt * 0.72, hy + rt * (1.52 if i == tibia_spurs - 1 else 1.40),
+            hz - rt * 0.42, hz + rt * 0.42, "leg_spur",
         ))
 
-    # --- Tarsus (wide 3-prong gripping foot, 0 clashes, exact y = 0.000) ---
+    # --- Tarsus (flared 3-prong scarab gripping foot, exact y = 0.000, 0 clashes) ---
     rta = r_tarsus
     ux2 = ux1 + L2
     tar_cubes = [
         box_along_x(s, ux2 + rta * 0.06, ux2 + L3 * 0.82,
-                    hy - rta * 0.56, hy + rta * 0.70, hz - rta * 0.72, hz + rta * 0.72, "leg_tarsus"),
+                    hy - rta * 0.54, hy + rta * 0.70, hz - rta * 0.72, hz + rta * 0.72, "leg_tarsus"),
         box_along_x(s, ux2 + L3 * 0.54, ux2 + L3 + tip_ext,
                     hy - pad_ry, hy + rta * 0.46, hz - rta * 0.54, hz + rta * 0.54, "leg_tarsus"),
-        box_along_x(s, ux2 + L3 * 0.58, ux2 + L3 + rta * 0.52,
-                    hy - pad_ry * 0.88, hy + rta * 0.34, hz - rta * 1.40, hz - rta * 0.58, "leg_spur"),
-        box_along_x(s, ux2 + L3 * 0.58, ux2 + L3 + rta * 0.52,
-                    hy - pad_ry * 0.88, hy + rta * 0.34, hz + rta * 0.58, hz + rta * 1.40, "leg_spur"),
+        box_along_x(s, ux2 + L3 * 0.58, ux2 + L3 + rta * 0.54,
+                    hy - pad_ry * 0.88, hy + rta * 0.34, hz - rta * 1.44, hz - rta * 0.58, "leg_spur"),
+        box_along_x(s, ux2 + L3 * 0.58, ux2 + L3 + rta * 0.54,
+                    hy - pad_ry * 0.88, hy + rta * 0.34, hz + rta * 0.58, hz + rta * 1.44, "leg_spur"),
     ]
 
     return [
@@ -184,68 +198,91 @@ def _scarab_leg_3(
 
 
 def build_bones(form="male"):
-    """Build the 35-bone Rhinoceros Beetle rig (form='male' or 'female')."""
+    """Build the 33-bone Stage 3 Sculpted Detail Rhinoceros Beetle rig ('male' or 'female')."""
     bones = [{"name": "root", "pivot": [0.0, 0.0, 0.0]}]
 
     # =========================================================================
-    # 1. BODY: STERNUM, RIBBED DORSAL ABDOMEN, SCUTELLUM & ROUNDED GOLDEN SETAE SKIRT
+    # 1. BODY: STERNUM, 5-RING RIBBED DORSAL ABDOMEN, SCUTELLUM & 2-TIER GOLDEN SETAE FRINGE
     # =========================================================================
     body_cubes = []
 
-    # Heavy dark armored ventral sternum & belly (y = 7.2 .. 11.4)
-    oval_slab_y(body_cubes, 7.2, 11.2, +6.4, 8.2, 11.2, "belly", jitter=0.1)
-    body_cubes.append(cube([-6.4, 7.5, -6.0], [6.4, 11.8, +0.4], "belly"))
+    # Heavy dark armored ventral sternum & belly
+    oval_slab_y(body_cubes, 7.6, 11.4, +6.4, 8.0, 11.0, "belly", jitter=0.1)
+    body_cubes.append(cube([-6.3, 7.8, -6.0], [6.3, 11.9, +0.4], "belly"))
+    # Rounded rear pygidium hull sealing underside cleanly under curved elytra
+    dome_ring_z(body_cubes, +14.8, +18.3, 8.0, 6.0, 5.2, "belly", detail=3, jitter=0.45)
 
-    # Sculpted glossy ribbed DORSAL ABDOMEN (hidden inside closed elytra, gleams in flight!)
-    oval_slab_y(body_cubes, 11.0, 14.2, +7.6, 7.2, 9.2, "dorsal_abdomen", jitter=0.2)
-    oval_slab_y(body_cubes, 13.9, 16.4, +7.2, 5.4, 7.6, "dorsal_abdomen", jitter=0.35)
-    # Rounded rear pygidium hull closing the rear underside cleanly under the curved elytra!
-    dome_ring_z(body_cubes, +14.8, +18.4, 7.8, 6.2, 5.4, "belly", detail=3, jitter=0.45)
+    # Sculpted 5-RING RIBBED DORSAL ABDOMEN (hidden when closed, gleams in flight!)
+    oval_slab_y(body_cubes, 11.2, 14.3, +7.6, 7.0, 9.0, "dorsal_abdomen", jitter=0.2)
+    oval_slab_y(body_cubes, 14.0, 16.0, +7.2, 5.2, 7.2, "dorsal_abdomen", jitter=0.35)
+    # 5 distinct sculpted curved abdominal tergite ribs (zero clashes!)
+    tergite_specs = [
+        ( 1.6,  3.6, 5.8, 16.35),
+        ( 4.1,  6.1, 6.2, 16.55),
+        ( 6.6,  8.6, 6.0, 16.50),
+        ( 9.1, 11.1, 5.5, 16.25),
+        (11.6, 13.5, 4.7, 15.80),
+    ]
+    for z0, z1, hw, yt in tergite_specs:
+        body_cubes.append(cube([-hw, 14.9, z0], [hw, yt, z1], "tergite_rib"))
 
     # Signature triangular SCUTELLUM wedged flush at top front seam between elytra
-    body_cubes.append(cube([-2.7, 17.5, -1.9], [2.7, 19.30, +0.2], "scutellum"))
-    body_cubes.append(cube([-1.7, 17.6, +0.1], [1.7, 19.35, +1.9], "scutellum"))
-    body_cubes.append(cube([-0.8, 17.7, +1.8], [0.8, 19.25, +3.2], "scutellum"))
+    body_cubes.append(cube([-2.7, 17.5, -1.9], [2.7, 19.32, +0.2], "scutellum"))
+    body_cubes.append(cube([-1.7, 17.6, +0.1], [1.7, 19.37, +1.9], "scutellum"))
+    body_cubes.append(cube([-0.8, 17.7, +1.8], [0.8, 19.27, +3.2], "scutellum"))
 
-    # SIGNATURE GOLDEN-STRAW VENTRAL SETAE FRINGE SKIRT (wrapping flanks, chest & rounded rump!)
+    # SIGNATURE 2-TIER LAYERED ALPHA-CUTOUT GOLDEN-STRAW VENTRAL SETAE FRINGE (Detail #4!)
+    # Outer longer jagged straw-gold fringe + inner staggered warm-ochre under-fringe!
     for s in (1, -1):
-        # Mid-rear flank fringe tucked snugly beneath mahogany elytra rim
-        body_cubes.append(rot_cube(
-            [min(s * 7.6, s * 9.45), 6.2, +0.6],
-            [max(s * 7.6, s * 9.45), 10.6, +15.2],
-            [0.0, 0.0, s * 14.0], [s * 8.6, 10.2, +7.9], "setae_fringe",
+        # Outer flank bristle curtain hanging from under mahogany elytra rim (z = +0.4 .. +15.8)
+        body_cubes.append(_fringe_card(
+            [min(s * 8.95, s * 9.12), 5.8, +0.4],
+            [max(s * 8.95, s * 9.12), 10.9, +15.8],
+            [0.0, 0.0, s * 16.0], [s * 9.0, 10.6, +8.1], "setae_outer", axis="x",
         ))
-        # Front-waist flank fringe under pronotum-elytra junction
-        body_cubes.append(rot_cube(
-            [min(s * 6.4, s * 8.25), 6.4, -6.2],
-            [max(s * 6.4, s * 8.25), 10.2, +1.0],
-            [0.0, s * -10.0, s * 16.0], [s * 7.5, 9.8, -2.6], "setae_fringe",
+        # Inner flank bristle layer staggered 0.75 px inward & slightly steeper for lush 3D fur volume!
+        body_cubes.append(_fringe_card(
+            [min(s * 8.15, s * 8.32), 6.1, +0.9],
+            [max(s * 8.15, s * 8.32), 10.5, +15.2],
+            [0.0, 0.0, s * 26.0], [s * 8.2, 10.2, +8.0], "setae_inner", axis="x",
         ))
-        # Angled rear-quarter rump fringe wrapping smoothly around back corners (Back view!)
-        body_cubes.append(rot_cube(
-            [min(s * 4.4, s * 8.2), 6.3, +14.6],
-            [max(s * 4.4, s * 8.2), 10.2, +17.8],
-            [14.0, s * 28.0, s * 12.0], [s * 6.4, 9.8, +16.2], "setae_fringe",
+        # Front-waist thoracic flank bristle tuft under pronotum-elytra junction
+        body_cubes.append(_fringe_card(
+            [min(s * 7.85, s * 8.02), 6.0, -6.5],
+            [max(s * 7.85, s * 8.02), 10.4, +1.0],
+            [0.0, s * -12.0, s * 18.0], [s * 7.9, 10.1, -2.8], "setae_outer", axis="x",
         ))
-    # Rounded rear-center rump golden fringe (no hollow dark slot above it!)
-    body_cubes.append(rot_cube(
-        [-5.2, 6.2, +16.6], [5.2, 10.4, +18.7],
-        [18.0, 0.0, 0.0], [0.0, 9.8, +17.6], "setae_fringe",
+        # Angled rear-quarter rump fringe tucked snugly under back shell corner!
+        body_cubes.append(_fringe_card(
+            [min(s * 4.2, s * 8.1), 6.2, +15.6],
+            [max(s * 4.2, s * 8.1), 10.9, +15.78],
+            [18.0, s * 32.0, s * 10.0], [s * 6.1, 10.5, +15.7], "setae_outer", axis="z",
+        ))
+    # Rear-center curved golden rump fringe (2 layered rows — exact Back & Side view silhouette!)
+    body_cubes.append(_fringe_card(
+        [-5.4, 6.1, +17.45], [5.4, 10.9, +17.63],
+        [20.0, 0.0, 0.0], [0.0, 10.5, +17.54], "setae_outer", axis="z",
     ))
-    # Front chest / sternum golden fringe (visible in Front view!)
-    body_cubes.append(rot_cube(
-        [-4.8, 6.4, -8.8], [4.8, 9.6, -6.0],
-        [-16.0, 0.0, 0.0], [0.0, 9.2, -7.4], "setae_fringe",
+    body_cubes.append(_fringe_card(
+        [-5.0, 6.4, +16.85], [5.0, 10.4, +17.03],
+        [30.0, 0.0, 0.0], [0.0, 10.1, +16.94], "setae_inner", axis="z",
+    ))
+    # Front chest / sternum shaggy golden chin fringe (visible in Front & Hero 3/4 views!)
+    body_cubes.append(_fringe_card(
+        [-5.2, 6.1, -8.35], [5.2, 9.8, -8.17],
+        [-22.0, 0.0, 0.0], [0.0, 9.5, -8.26], "setae_outer", axis="z",
+    ))
+    body_cubes.append(_fringe_card(
+        [-4.6, 6.4, -7.55], [4.6, 9.5, -7.37],
+        [-30.0, 0.0, 0.0], [0.0, 9.2, -7.46], "setae_inner", axis="z",
     ))
 
     bones.append({"name": "body", "parent": "root", "pivot": [0.0, 10.2, +2.0], "cubes": body_cubes})
 
     # =========================================================================
-    # 2. PAIRED VAULTED MAHOGANY ELYTRA (outer-shoulder hinge for high arched dome-V canopy!)
+    # 2. PAIRED VAULTED MAHOGANY ELYTRA (outer-shoulder hinge + dark epipleural rim!)
     # =========================================================================
     for side, s in (("l", 1), ("r", -1)):
-        # Outer-front shoulder hinge so lifting & flaring arches both convex shells HIGH & WIDE
-        # above the broad hindwings (matching the Take Off & Flying thumbnails with zero clipping!)
         epiv = [round(s * 4.4, 3), 18.2, -1.3]
         ec = []
 
@@ -256,7 +293,7 @@ def build_bones(form="male"):
                 rot_deg, [s * piv_xyz[0], piv_xyz[1], piv_xyz[2]], part,
             ))
 
-        # Zone A: Front shoulder arch (z = -1.7 .. +3.2), +8° X slopes front (-Z) cleanly down toward pronotum!
+        # Zone A: Front shoulder arch
         _ecube(1.85, 6.75, 17.55, 20.45, -1.65, +3.10,
                [+8.0, 0.0, s * 15.0], (4.2, 20.2, +2.8), "elytron_top")
         _ecube(5.65, 9.25, 14.20, 18.40, -1.70, +3.15,
@@ -264,18 +301,21 @@ def build_bones(form="male"):
         _ecube(8.10, 10.05, 10.25, 15.05, -1.60, +3.20,
                [0.0, s * -8.0, s * 10.0], (9.1, 12.6, +0.8), "elytron_side")
 
-        # Zone B: High Mid-Dome (z = +2.6 .. +11.6) — broad glossy mahogany vault!
+        # Zone B: High Mid-Dome
         _ecube(0.45, 5.45, 18.25, 20.80, +2.55, +11.65,
                [0.0, 0.0, s * 13.0], (2.8, 19.6, +7.1), "elytron_top")
         _ecube(4.70, 8.95, 15.20, 19.25, +2.65, +11.55,
                [0.0, 0.0, s * 39.0], (6.9, 17.3, +7.1), "elytron_top")
         _ecube(7.90, 10.25, 10.05, 15.95, +2.75, +11.45,
                [0.0, 0.0, s * 11.0], (9.1, 13.0, +7.1), "elytron_side")
-        # Flush dark recessed center suture strip (crisp black line, zero fin!)
+        # Thick dark epipleural lower edge lip (gives solid armored thickness when elytra open!)
+        _ecube(8.20, 10.18, 9.75, 10.55, -1.10, +15.80,
+               [0.0, 0.0, 0.0], (9.2, 10.15, +7.3), "elytron_rim")
+        # Flush dark recessed center suture strip
         _ecube(0.08, 0.65, 18.10, 20.30, +2.00, +11.75,
                [0.0, 0.0, 0.0], (0.36, 19.2, +6.9), "elytron_seam")
 
-        # Zone C: Rear Dorsal Slope (z = +11.2 .. +16.8) — -19° X pivoted at front-top hinge curves flush DOWN!
+        # Zone C: Rear Dorsal Slope
         _ecube(0.45, 5.05, 18.10, 20.70, +11.15, +16.85,
                [-19.0, 0.0, s * 13.0], (2.7, 20.6, +11.3), "elytron_top")
         _ecube(4.30, 8.45, 15.10, 19.05, +11.25, +16.75,
@@ -285,7 +325,7 @@ def build_bones(form="male"):
         _ecube(0.08, 0.62, 18.00, 20.22, +11.25, +16.70,
                [-19.0, 0.0, 0.0], (0.35, 20.1, +11.3), "elytron_seam")
 
-        # Zone D: Tucked Rounded Rear Rump Cap (z = +15.9 .. +20.2) — -54° X pivoted at Zone C rear-top edge!
+        # Zone D: Tucked Rounded Rear Rump Cap
         _ecube(0.40, 4.55, 16.05, 18.75, +16.15, +21.15,
                [-54.0, s * 6.0, s * 11.0], (2.4, 18.6, +16.3), "elytron_top")
         _ecube(3.65, 7.65, 13.80, 17.20, +15.85, +20.55,
@@ -296,117 +336,97 @@ def build_bones(form="male"):
         bones.append({"name": f"elytron_{side}", "parent": "body", "pivot": epiv, "cubes": ec})
 
     # =========================================================================
-    # 3. BROAD LEAF-FAN RHINOCEROS BEETLE HINDWINGS (2-bone marginal-joint origami pleat!)
+    # 3. BROAD CURVED ALPHA-CUTOUT ALMOND-LEAF HINDWINGS (3D Spar + Veined Membrane!)
     # =========================================================================
-    # Built in full lush open shape (~66 px / 0.66b span x ~12.8 px broad curved chord, matching
-    # the inspiration sheet's Take Off & Flying silhouettes!) with a dark costal leading spar and
-    # tapered almond-leaf outer blade. Grounded poses fold & accordion-pleat via bone scale + rot
-    # 100% invisibly inside the closed elytra; takeoff opens elytra FIRST, then unfurls wings in
-    # open air for ZERO clipping on every single frame!
+    # Ultra-clean 2-bone origami-pleat wings (~68 px / 0.68b span x ~13.4 px curved chord!).
+    # Sculpted 3D dark costal leading spar + double-sided alpha-cutout curved membrane cards
+    # matching the exact notched almond-leaf golden-parchment silhouette from Take Off & Flying!
     for side, s in (("l", 1), ("r", -1)):
         wx0 = round(s * 5.0, 3)
         wy0 = 15.2
         wz0 = +0.6
+        L_in, L_out = 14.3, 14.7
 
-        # Inner broad fan segment (x = 5.0 -> 19.2, chord swells up to 12.6 px wide!)
-        wi_cubes = [
-            # Strong dark-umber leading-edge costal spar (sweeping gently slightly back as it goes out)
-            rot_cube(
-                [min(s * 4.6, s * 19.4), wy0 - 0.22, wz0 - 1.75],
-                [max(s * 4.6, s * 19.4), wy0 + 0.22, wz0 - 0.55],
-                [0.0, s * -4.0, 0.0], [s * 12.0, wy0, wz0 - 1.15], "wing_spar",
-            ),
-            # Inner root membrane (tapered near thorax so it never clips pronotum/legs)
-            box_along_x(s, 5.2, 11.4, wy0 - 0.12, wy0 + 0.12, wz0 - 0.90, wz0 + 8.60, "wing_base"),
-            # Full broad central fan membrane (12.4 px wide chord, stepped slightly in Y -> 0 clashes!)
-            box_along_x(s, 9.8, 19.3, wy0 - 0.16, wy0 + 0.08, wz0 - 1.10, wz0 + 11.30, "wing_mid"),
-            # Rounded broad anal trailing lobe (gives lush curved beetle-wing belly!)
-            rot_cube(
-                [min(s * 11.0, s * 18.4), wy0 - 0.20, wz0 + 7.20],
-                [max(s * 11.0, s * 18.4), wy0 + 0.04, wz0 + 12.20],
-                [0.0, s * 14.0, 0.0], [s * 14.7, wy0 - 0.08, wz0 + 9.70], "wing_base",
-            ),
-        ]
+        x1_lo, x1_hi = (5.0, 5.0 + L_in) if s > 0 else (-(5.0 + L_in), -5.0)
+        z1_lo, z1_hi = wz0 - 2.0, wz0 + 11.8  # 13.8 px broad curved chord!
+        w_in_memb = cube([x1_lo, wy0 - 0.08, z1_lo], [x1_hi, wy0 + 0.08, z1_hi], "wing_inner")
+        w_in_memb["_doubleSide"] = True
+        w_in_memb["_texels"] = 4.5
+        w_in_memb["_wing_side"] = s
+        w_in_memb["_wing_bounds"] = (x1_lo, x1_hi, z1_lo, z1_hi)
 
-        # Outer curved almond-leaf blade pivoted at real scarab marginal hinge (x = 19.1)
-        wo_piv = [round(s * 19.1, 3), wy0, round(wz0 - 0.6, 3)]
-        wo_cubes = [
-            # Outer leading costal spar sweeping softly backward toward the pointed tip
-            rot_cube(
-                [min(s * 18.9, s * 32.6), wy0 - 0.18, wz0 - 1.15],
-                [max(s * 18.9, s * 32.6), wy0 + 0.18, wz0 - 0.15],
-                [0.0, s * -13.0, 0.0], [s * 25.7, wy0, wz0 - 0.65], "wing_spar",
-            ),
-            # Mid-outer broad membrane panel
-            rot_cube(
-                [min(s * 18.8, s * 27.6), wy0 - 0.14, wz0 - 0.60],
-                [max(s * 18.8, s * 27.6), wy0 + 0.10, wz0 + 9.60],
-                [0.0, s * -6.0, 0.0], [s * 23.2, wy0 - 0.02, wz0 + 4.50], "wing_mid",
-            ),
-            # Swept tapered outer almond tip panel
-            rot_cube(
-                [min(s * 25.4, s * 31.8), wy0 - 0.18, wz0 + 0.80],
-                [max(s * 25.4, s * 31.8), wy0 + 0.06, wz0 + 7.40],
-                [0.0, s * -14.0, 0.0], [s * 28.6, wy0 - 0.06, wz0 + 4.10], "wing_tip",
-            ),
-            # Crisp curved almond-leaf apex point (x -> 33.6, span = 67.2 px = 0.67b!)
-            rot_cube(
-                [min(s * 29.8, s * 33.8), wy0 - 0.22, wz0 + 1.40],
-                [max(s * 29.8, s * 33.8), wy0 + 0.02, wz0 + 5.20],
-                [0.0, s * -20.0, 0.0], [s * 31.8, wy0 - 0.10, wz0 + 3.30], "wing_tip",
-            ),
-        ]
+        # 3D sculpted leading-edge costal spar giving real mechanical thickness to the wing frame
+        w_in_spar = rot_cube(
+            [min(s * 4.7, s * 19.3), wy0 - 0.22, wz0 - 1.65],
+            [max(s * 4.7, s * 19.3), wy0 + 0.22, wz0 - 0.65],
+            [0.0, s * -3.5, 0.0], [s * 12.0, wy0, wz0 - 1.15], "wing_spar",
+        )
 
-        bones.append({"name": f"wing_{side}_inner", "parent": "body",           "pivot": [wx0, wy0, wz0], "cubes": wi_cubes})
-        bones.append({"name": f"wing_{side}_outer", "parent": f"wing_{side}_inner", "pivot": wo_piv,    "cubes": wo_cubes})
+        wx1 = round(s * (5.0 + L_in - 0.2), 3)
+        x2_lo, x2_hi = (abs(wx1), abs(wx1) + L_out) if s > 0 else (-(abs(wx1) + L_out), -abs(wx1))
+        z2_lo, z2_hi = wz0 - 1.8, wz0 + 11.2
+        w_out_memb = cube([x2_lo, wy0 - 0.11, z2_lo], [x2_hi, wy0 + 0.05, z2_hi], "wing_outer")
+        w_out_memb["_doubleSide"] = True
+        w_out_memb["_texels"] = 4.5
+        w_out_memb["_wing_side"] = s
+        w_out_memb["_wing_bounds"] = (x2_lo, x2_hi, z2_lo, z2_hi)
+
+        w_out_spar = rot_cube(
+            [min(s * 19.0, s * 31.8), wy0 - 0.18, wz0 - 1.15],
+            [max(s * 19.0, s * 31.8), wy0 + 0.18, wz0 - 0.25],
+            [0.0, s * -13.5, 0.0], [s * 25.4, wy0, wz0 - 0.70], "wing_spar",
+        )
+
+        bones.append({"name": f"wing_{side}_inner", "parent": "body",           "pivot": [wx0, wy0, wz0], "cubes": [w_in_spar, w_in_memb]})
+        bones.append({"name": f"wing_{side}_outer", "parent": f"wing_{side}_inner", "pivot": [wx1, round(wy0 - 0.03, 3), round(wz0 - 0.6, 3)], "cubes": [w_out_spar, w_out_memb]})
 
     # =========================================================================
-    # 4. ARTICULATED ARMORED PRONOTUM (Male: Forward-Leaning Peaked Crest + Concave Scoop!)
+    # 4. ARTICULATED ARMORED PRONOTUM (Sculpted Cheek Bevels + Concave Scoop / Female Dome)
     # =========================================================================
     pro_cubes = []
-    # Broad armored thoracic base & collar
     pro_cubes.append(cube([-8.7, 9.4, -5.6], [8.7, 15.4, -1.5], "pronotum"))
     pro_cubes.append(cube([-7.4, 9.6, -8.8], [7.4, 14.0, -5.4], "pronotum"))
     pro_cubes.append(cube([-5.6, 9.4, -10.2], [5.6, 13.0, -8.4], "pronotum"))
 
-    # Sloping faceted armored cheeks flaring outward (Hero 3/4 & Front views!)
+    # Sloping faceted armored cheek shields + subtle lower lateral pronotum rim flange
     for s in (1, -1):
         pro_cubes.append(rot_cube(
             [min(s * 5.2, s * 9.1), 10.2, -8.8],
             [max(s * 5.2, s * 9.1), 16.0, -1.7],
             [0.0, s * -16.0, s * 22.0], [s * 7.2, 13.1, -5.2], "pronotum",
         ))
+        # Sculpted flared lower pronotum armor lip (Hero 3/4 & Front detail!)
+        pro_cubes.append(rot_cube(
+            [min(s * 7.6, s * 9.4), 9.6, -8.2],
+            [max(s * 7.6, s * 9.4), 11.4, -1.9],
+            [0.0, s * -18.0, s * 10.0], [s * 8.5, 10.5, -5.0], "pronotum_crest",
+        ))
 
     if form == "male":
-        # Rear dorsal arch sloping UP forward (-14° X leans top forward!) to the thoracic peak!
         pro_cubes.append(rot_cube(
             [-6.6, 14.8, -6.2], [6.6, 19.6, -1.6],
             [-14.0, 0.0, 0.0], [0.0, 17.2, -3.9], "pronotum",
         ))
-        # Iconic forward-peaked thoracic prow/crest rising to y = 21.5 at z = -6.5 (Side view match!)
         pro_cubes.append(rot_cube(
             [-4.6, 17.2, -7.8], [4.6, 21.2, -3.2],
             [-22.0, 0.0, 0.0], [0.0, 19.2, -5.5], "pronotum_crest",
         ))
-        # Sharp beveled crown prow tip
+        # Sculpted notched crown prow cap
         pro_cubes.append(rot_cube(
             [-3.0, 19.4, -8.5], [3.0, 21.6, -5.4],
             [-28.0, 0.0, 0.0], [0.0, 20.5, -6.9], "pronotum_crest",
         ))
-        # Flanking buttress shoulders carving the concave scoop behind the horn
         for s in (1, -1):
             pro_cubes.append(rot_cube(
                 [min(s * 3.2, s * 6.8), 13.6, -9.2],
                 [max(s * 3.2, s * 6.8), 19.0, -4.4],
                 [-20.0, s * -18.0, s * 20.0], [s * 5.0, 16.3, -6.8], "pronotum_crest",
             ))
-        # Smooth concave scoop basin dropping down behind the head horn
         pro_cubes.append(rot_cube(
             [-3.8, 12.6, -10.0], [3.8, 15.4, -6.6],
             [-38.0, 0.0, 0.0], [0.0, 14.0, -8.3], "pronotum",
         ))
     else:
-        # FEMALE SIGNATURE: Smooth, rounded, dome-armored pronotum (flush smooth dorsal curve!)
         pro_cubes.append(rot_cube(
             [-6.8, 14.6, -6.6], [6.8, 18.8, -1.6],
             [-8.0, 0.0, 0.0], [0.0, 16.7, -4.1], "pronotum",
@@ -423,85 +443,120 @@ def build_bones(form="male"):
     bones.append({"name": "pronotum", "parent": "body", "pivot": [0.0, 12.4, -2.0], "cubes": pro_cubes})
 
     # =========================================================================
-    # 5. ARMORED HEAD, RECESSED EYES, CLUBBED ANTENNAE & SLEEK CURVED HORN
+    # 5. ARMORED HEAD, 4-WALL EYE SOCKETS, 3-BEAD CLUBBED ANTENNAE & KEEL HORN
     # =========================================================================
     head_cubes = [
         cube([-4.3, 8.0, -13.6], [4.3, 12.8, -8.8], "head"),
         rot_cube([-3.3, 7.8, -15.0], [3.3, 11.2, -12.6], [-12.0, 0.0, 0.0], [0.0, 9.5, -13.8], "head"),
+        # Armored ventral labrum / digging clypeus lip + twin dark mandibles
         cube([-2.4, 7.3, -14.4], [2.4, 8.6, -11.4], "belly"),
+        cube([-2.1, 7.4, -15.4], [-0.5, 8.7, -14.1], "pronotum_crest"),
+        cube([ 0.5, 7.4, -15.4], [ 2.1, 8.7, -14.1], "pronotum_crest"),
     ]
+    # Detail #2: 4-wall sculpted eye sockets + glossy eye + crisp 1-px white specular glint!
     for s in (1, -1):
-        head_cubes.append(cube([min(s * 3.4, s * 4.75), 10.8, -12.8], [max(s * 3.4, s * 4.75), 12.1, -10.2], "pronotum"))
-        head_cubes.append(cube([min(s * 3.9, s * 4.72), 9.2, -12.4], [max(s * 3.9, s * 4.72), 10.85, -10.8], "eye"))
-        head_cubes.append(cube([min(s * 4.62, s * 4.82), 10.05, -12.15], [max(s * 4.62, s * 4.82), 10.70, -11.45], "eye_glint"))
+        # Upper orbital brow overhang
+        head_cubes.append(cube([min(s * 3.4, s * 4.80), 10.85, -12.85], [max(s * 3.4, s * 4.80), 12.15, -10.15], "pronotum"))
+        # Lower cheek orbital ledge
+        head_cubes.append(cube([min(s * 3.5, s * 4.65), 8.45, -12.75], [max(s * 3.5, s * 4.65), 9.25, -10.45], "pronotum"))
+        # Recessed glossy dark eye block
+        head_cubes.append(cube([min(s * 3.9, s * 4.72), 9.22, -12.40], [max(s * 3.9, s * 4.72), 10.86, -10.80], "eye"))
+        # Crisp bright white 1-px specular catchlight square
+        head_cubes.append(cube([min(s * 4.64, s * 4.82), 10.05, -12.15], [max(s * 4.64, s * 4.82), 10.70, -11.45], "eye_glint"))
 
     bones.append({"name": "head", "parent": "pronotum", "pivot": [0.0, 10.4, -9.2], "cubes": head_cubes})
 
-    # 2-Bone Segmented Clubbed Scarab Antennae (tight connected 3-seg dark stalk -> warm amber club!)
+    # Detail #2: Sculpted 3-Bead Segmented Antenna Stalk -> 2-Part Fanned Terracotta-Amber Club!
     for side, s in (("l", 1), ("r", -1)):
         ap1 = [round(s * 3.5, 3), 8.6, -12.4]
         a1_cubes = [
+            # Bead 1 (scape)
             rot_cube(
-                [min(s * 3.2, s * 5.6), 7.9, -13.1],
-                [max(s * 3.2, s * 5.6), 9.0, -11.9],
-                [0.0, s * 22.0, s * -18.0], [s * 4.4, 8.45, -12.5], "antenna",
+                [min(s * 3.2, s * 4.7), 8.0, -13.05],
+                [max(s * 3.2, s * 4.7), 9.0, -12.00],
+                [0.0, s * 20.0, s * -16.0], [s * 3.95, 8.50, -12.52], "antenna",
             ),
+            # Bead 2 (pedicel — slightly warmer joint highlight!)
             rot_cube(
-                [min(s * 4.9, s * 7.1), 7.1, -13.6],
-                [max(s * 4.9, s * 7.1), 8.2, -12.4],
-                [0.0, s * 28.0, s * -24.0], [s * 6.0, 7.65, -13.0], "antenna",
+                [min(s * 4.4, s * 5.8), 7.45, -13.35],
+                [max(s * 4.4, s * 5.8), 8.45, -12.30],
+                [0.0, s * 24.0, s * -22.0], [s * 5.10, 7.95, -12.82], "leg_joint",
+            ),
+            # Bead 3 (funicle)
+            rot_cube(
+                [min(s * 5.5, s * 6.9), 6.90, -13.65],
+                [max(s * 5.5, s * 6.9), 7.85, -12.60],
+                [0.0, s * 28.0, s * -26.0], [s * 6.20, 7.38, -13.12], "antenna",
             ),
         ]
-        ap2 = [round(s * 6.5, 3), 7.3, -13.1]
+        ap2 = [round(s * 6.5, 3), 7.2, -13.2]
         a2_cubes = [
+            # Primary warm terracotta-amber club body
             rot_cube(
-                [min(s * 6.1, s * 8.1), 5.9, -14.3],
-                [max(s * 6.1, s * 8.1), 7.7, -12.6],
-                [-10.0, s * 20.0, s * -28.0], [s * 7.1, 6.8, -13.45], "antenna_club",
+                [min(s * 6.2, s * 8.1), 5.8, -14.35],
+                [max(s * 6.2, s * 8.1), 7.5, -12.70],
+                [-10.0, s * 20.0, s * -28.0], [s * 7.15, 6.65, -13.52], "antenna_club",
+            ),
+            # Secondary fanned lamella plate (authentic scarab lamellate club!)
+            rot_cube(
+                [min(s * 6.8, s * 8.4), 5.4, -14.65],
+                [max(s * 6.8, s * 8.4), 6.8, -13.35],
+                [-14.0, s * 28.0, s * -32.0], [s * 7.60, 6.10, -14.00], "antenna_club",
             ),
         ]
         bones.append({"name": f"antenna_{side}1", "parent": "head", "pivot": ap1, "cubes": a1_cubes})
         bones.append({"name": f"antenna_{side}2", "parent": f"antenna_{side}1", "pivot": ap2, "cubes": a2_cubes})
 
-    # DEDICATED HORN BONE — built with exact tangent-aligned curve segments (_seg_yz)!
-    # Zero stair-stepping: sweeps smoothly forward-up then curves gracefully backward into hooked tip (Detail #1!)
+    # Detail #1: Sweeping Curved Cephalic Horn w/ Armored Base Collar, Front Keel & Sharpened Basal Spur!
     horn_cubes = []
     if form == "male":
-        # Main sweeping cephalic horn spline: (y, z) waypoints from snout base to hooked apex tip!
+        # Broad armored horn-base collar fusing horn cleanly into brow
+        horn_cubes.append(rot_cube(
+            [-2.45, 10.1, -14.6], [2.45, 13.0, -11.4],
+            [24.0, 0.0, 0.0], [0.0, 11.55, -13.0], "pronotum",
+        ))
         spine = [
-            (10.8, -12.4),  # armored base root on head
-            (12.2, -15.4),  # forward thrust
-            (14.5, -17.8),  # sweeping upward curve
-            (17.8, -19.2),  # steep rising blade
-            (21.4, -19.6),  # towering upper shaft
-            (24.2, -18.7),  # iconic backward-curved rhinoceros hook tip!
+            (10.8, -12.4),
+            (12.2, -15.4),
+            (14.5, -17.8),
+            (17.8, -19.2),
+            (21.4, -19.6),
+            (24.2, -18.7),
         ]
         widths = [1.85, 1.55, 1.32, 1.12, 0.88]
         thicks = [3.10, 2.70, 2.35, 1.95, 1.45]
-        parts  = ["horn", "horn", "horn", "horn_tip", "horn_tip"]
+        parts  = ["horn", "horn", "horn", "horn_keel", "horn_keel"]
         for i in range(len(spine) - 1):
             y0, z0 = spine[i]
             y1, z1 = spine[i + 1]
             horn_cubes.append(_seg_yz(y0, z0, y1, z1, widths[i], thicks[i], parts[i], pad=0.75))
 
-        # Sharp beveled apex hook fin at very tip (Detail #1!)
-        horn_cubes.append(_seg_yz(23.8, -19.1, 25.0, -17.6, 0.68, 1.05, "horn_tip", pad=0.35))
+        # Sculpted beveled front keel rib catching light up the curve of the horn!
+        horn_cubes.append(_seg_yz(13.2, -16.8, 17.6, -19.7, 0.62, 0.95, "horn_keel", pad=0.45))
+        horn_cubes.append(_seg_yz(17.4, -19.7, 22.0, -20.1, 0.48, 0.80, "horn_keel", pad=0.40))
 
-        # Secondary INNER BASAL HORN SPUR rising cleanly behind the sweeping horn curve (Detail #1!)
+        # Iconic backward-hooked beveled apex tip (Detail #1!)
+        horn_cubes.append(_seg_yz(23.8, -19.1, 25.1, -17.5, 0.68, 1.05, "horn_keel", pad=0.35))
+
+        # Sharpened INNER BASAL HORN SPUR rising cleanly behind main sweep (Detail #1!)
         horn_cubes.append(_seg_yz(12.2, -14.0, 15.2, -13.6, 1.02, 1.65, "horn", pad=0.55))
-        horn_cubes.append(_seg_yz(14.9, -13.7, 17.3, -12.6, 0.72, 1.25, "horn_tip", pad=0.45))
+        horn_cubes.append(_seg_yz(14.9, -13.7, 17.5, -12.4, 0.68, 1.18, "horn_keel", pad=0.45))
     else:
-        # Hornless Female: stout little Oryctes boas brow tubercle
+        # Hornless Female: stout little Oryctes boas brow tubercle w/ collar
+        horn_cubes.append(rot_cube(
+            [-2.0, 10.4, -14.0], [2.0, 12.6, -11.6],
+            [20.0, 0.0, 0.0], [0.0, 11.5, -12.8], "pronotum",
+        ))
         horn_cubes.append(_seg_yz(11.0, -12.4, 13.6, -13.8, 1.25, 2.05, "horn", pad=0.40))
 
     bones.append({"name": "horn", "parent": "head", "pivot": [0.0, 11.2, -12.2], "cubes": horn_cubes})
 
     # =========================================================================
-    # 6. SIX HEAVY ARMORED FOSSORIAL LEGS (low, wide, planted tank stance — exact y = 0.000!)
+    # 6. SIX HEAVY ARMORED FOSSORIAL LEGS (3-tooth digging fore-tibiae, exact y = 0.000!)
     # =========================================================================
     leg_specs = [
         # (idx, hip_x, hip_y, hip_z, foot_x, foot_z, k_frac, k_y, a_frac, a_y, rf, rt, rta, spurs)
-        (1, 5.6, 8.4, -5.8, 13.4, -12.6, 0.48, 9.0, 0.84, 1.45, 1.38, 1.15, 0.84, 2),
+        (1, 5.6, 8.4, -5.8, 13.4, -12.6, 0.48, 9.0, 0.84, 1.45, 1.38, 1.15, 0.84, 3),
         (2, 6.8, 8.4, +1.8, 15.8,  +2.4, 0.50, 9.2, 0.84, 1.45, 1.42, 1.15, 0.84, 2),
         (3, 6.4, 8.4, +9.4, 15.0, +17.6, 0.52, 9.2, 0.85, 1.45, 1.48, 1.20, 0.88, 2),
     ]
@@ -517,12 +572,131 @@ def build_bones(form="male"):
     return bones
 
 
-def paint_plain(box, face, x, y, z):
-    """Crisp Stage 2 color-blocked shading with subtle facet border trim."""
+# =============================================================================
+# STAGE 3 DETAIL PAINTER (Alpha-Cutout Jagged Setae Fringe + Curved Veined Wings!)
+# =============================================================================
+def _paint_setae_fringe(box, face, x, y, z):
+    """Paints crisp, jagged, shaggy Minecraft-pixel golden-straw bristle tufts (Detail #4!)."""
+    axis = box.get("_fringe_axis", "x")
+    # Only render the two broad faces of the thin fringe card; hide edge slivers cleanly
+    if axis == "x" and face not in ("east", "west"):
+        return (0, 0, 0, 0)
+    if axis == "z" and face not in ("north", "south"):
+        return (0, 0, 0, 0)
+
+    x0, x1, y0, y1, z0, z1 = box["_fringe_bounds"]
+    # v_down = 0 at TOP root tucked under shell, 1 at BOTTOM hanging bristle tips!
+    v_down = max(0.0, min(1.0, (y1 - y) / max(0.01, y1 - y0)))
+    # Horizontal coordinate along the fringe curtain (quantized into crisp bristle strands!)
+    along = z if axis == "x" else x
+    strand_i = int(math.floor(along * 2.6))
+    sub_u = (along * 2.6) - strand_i
+
+    h1 = hash3(strand_i + 17, int(y0 * 10), 41 if axis == "x" else 83)
+    h2 = hash3(strand_i * 3 + 7, int(z0 * 10), 19)
+
+    # Irregular ragged tuft lengths: dense lush golden root (v < 0.36), then crisp spiky tufts!
+    tuft_len = 0.52 + 0.46 * h1
+    if v_down > tuft_len:
+        return (0, 0, 0, 0)
+    if v_down > 0.38:
+        gap_prob = (v_down - 0.38) / max(0.08, tuft_len - 0.38)
+        if abs(sub_u - 0.5) > 0.50 - 0.22 * gap_prob:
+            return (0, 0, 0, 0)
+        if h2 < 0.14 and v_down > 0.60:
+            return (0, 0, 0, 0)
+
+    is_outer = (box.get("_part") == "setae_outer")
+    c_root = (118, 82, 38) if is_outer else (92, 62, 28)
+    c_mid  = (188, 146, 76) if is_outer else (152, 112, 54)
+    c_tip  = (222, 184, 108) if is_outer else (178, 138, 72)
+
+    col = mix(c_root, c_mid, smooth(v_down * 1.4))
+    col = mix(col, c_tip, smooth((v_down - 0.45) * 1.8))
+    # Subtle per-strand shade contrast so individual golden hairs pop cleanly!
+    strand_sh = 0.84 + 0.30 * h2
+    return clamp_rgb(shade(col, strand_sh)) + (255,)
+
+
+def _paint_rhino_wing(box, face, x, y, z, seg_idx):
+    """Paints broad curved notched almond-leaf golden-parchment rhino beetle wings (Take Off & Flying!)."""
+    if face not in ("up", "down"):
+        return (0, 0, 0, 0)
+    s = box.get("_wing_side", 1)
+    x0, x1, z0, z1 = box["_wing_bounds"]
+    if s > 0:
+        u_loc = max(0.0, min(1.0, (x - x0) / max(0.01, x1 - x0)))
+    else:
+        u_loc = max(0.0, min(1.0, (x1 - x) / max(0.01, x1 - x0)))
+    u_all = (u_loc * 0.495) if seg_idx == 0 else (0.490 + u_loc * 0.510)
+    v_chord = max(0.0, min(1.0, (z - z0) / max(0.01, z1 - z0)))
+
+    # Smooth curved rhino beetle wing contour matching flight_zoom.png:
+    # Gently arched costal leading edge + deep broad curved anal belly + natural notches + almond leaf tip!
+    lead_min = 0.06 + 0.14 * max(0.0, 1.0 - u_all * 3.5) ** 2 + 0.28 * max(0.0, (u_all - 0.52) / 0.48) ** 2.0
+    trail_max = 0.52 + 0.44 * math.sin(min(1.0, u_all * 1.15) * math.pi * 0.78) - 0.46 * max(0.0, (u_all - 0.56) / 0.44) ** 1.55
+    # Two subtle organic trailing-edge membrane notches matching flight_zoom.png!
+    trail_max -= 0.08 * math.exp(-((u_all - 0.46) / 0.042) ** 2)
+    trail_max -= 0.05 * math.exp(-((u_all - 0.76) / 0.032) ** 2)
+
+    if u_all > 0.78:
+        dtip = math.hypot((u_all - 0.76) / 0.24, (v_chord - 0.41) / 0.24)
+        if dtip > 1.0:
+            return (0, 0, 0, 0)
+    if v_chord < lead_min or v_chord > trail_max:
+        return (0, 0, 0, 0)
+
+    c_spar  = DETAIL_PALETTE["wing_spar"]
+    c_vein  = DETAIL_PALETTE["wing_vein"]
+    c_memb  = DETAIL_PALETTE["wing_memb"]
+    c_smoke = DETAIL_PALETTE["wing_smoke"]
+
+    # Leading-edge costal dark rim & scarab marginal folding node (u ~ 0.47..0.56)
+    if v_chord < lead_min + 0.085 * (1.0 - 0.45 * u_all):
+        return c_spar + (255,)
+    if 0.45 < u_all < 0.56 and v_chord < lead_min + 0.20:
+        return mix(c_spar, c_vein, 0.35) + (255,)
+
+    # Crisp branching structural venation radiating cleanly across both segments!
+    vein = False
+    for slope, off in ((0.14, 0.15), (0.36, 0.18), (0.60, 0.22), (0.86, 0.26)):
+        lv = off + slope * min(u_all, 0.52) + (0.14 * (u_all - 0.52) if u_all > 0.52 else 0.0)
+        if abs(v_chord - lv) < 0.024 and u_all < 0.90:
+            vein = True
+    # Secondary cross-vein & marginal crease
+    if abs(u_all - 0.49) < 0.018 and v_chord < trail_max - 0.06:
+        vein = True
+    if abs(u_all - 0.72) < 0.015 and lead_min + 0.10 < v_chord < trail_max - 0.12:
+        vein = True
+    if vein:
+        return c_vein + (255,)
+
+    # Sunlit golden-parchment membrane with subtle translucent-look warm center & darker rim
+    tint = smooth(u_all * 0.72 + v_chord * 0.26)
+    col = mix(c_memb, c_smoke, tint * 0.58)
+    # Pale glowing highlight pocket near wingtip & center cells (matches flight_zoom.png!)
+    if 0.62 < u_all < 0.92 and v_chord < 0.52:
+        col = mix(col, (242, 224, 174), 0.32)
+    if trail_max - v_chord < 0.045:
+        col = mix(col, c_vein, 0.42)
+    if face == "down":
+        col = shade(col, 0.90)
+    return clamp_rgb(col) + (255,)
+
+
+def paint_detail(box, face, x, y, z):
+    """Stage 3 clean sculptural detail painter (with alpha-cutout setae fringe & curved veined wings!)."""
     part = box.get("_part", "body")
+    if part in ("setae_outer", "setae_inner"):
+        return _paint_setae_fringe(box, face, x, y, z)
+    if part == "wing_inner":
+        return _paint_rhino_wing(box, face, x, y, z, seg_idx=0)
+    if part == "wing_outer":
+        return _paint_rhino_wing(box, face, x, y, z, seg_idx=1)
+
     o = box["origin"]
     sz = box["size"]
-    base = PLAIN_PALETTE.get(part, (140, 120, 110))
+    base = DETAIL_PALETTE.get(part, (140, 120, 110))
     f_mul = {
         "up": 1.12, "north": 1.00, "south": 0.94,
         "east": 0.96, "west": 0.96, "down": 0.78,
@@ -542,10 +716,10 @@ def paint_plain(box, face, x, y, z):
     return (r, g, b_col, 255)
 
 
-def build_model(form="male", look="plain"):
+def build_model(form="male", look="detail"):
     bones = build_bones(form=form)
     clashes = face_clashes(bones)
-    uv_bones, rows, tw, th = paint_faces(bones, TEXELS, paint_plain, world_coords=False)
+    uv_bones, rows, tw, th = paint_faces(bones, TEXELS, paint_detail, world_coords=False)
     mn, mx, bone_min_y = world_bounds(bones)
     px_to_b = MODEL_SCALE / 16.0
     stats = {
@@ -568,7 +742,7 @@ def build_model(form="male", look="plain"):
 
 def main():
     for form in ("male", "female"):
-        uv_bones, rows, tw, th, st = build_model(form=form, look="plain")
+        uv_bones, rows, tw, th, st = build_model(form=form, look="detail")
         mn, mx = st["min_px"], st["max_px"]
         print(
             f"[{form:6s}] bones={st['bones']} boxes={st['boxes']} clashes={st['clashes']} "
@@ -578,7 +752,7 @@ def main():
             f"Z=[{mn[2]:.2f},{mx[2]:.2f}] ({st['length_z_b']:.3f}b)"
         )
         if st["clashes"]:
-            for cl in st["clash_list"][:8]:
+            for cl in st["clash_list"][:10]:
                 print("  CLASH:", cl)
 
 

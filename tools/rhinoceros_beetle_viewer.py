@@ -369,12 +369,45 @@ def render_flight_sheet(sheet_path, look="plain"):
     print(f"Saved flight verification sheet: {sheet_path} (bones={st_m['bones']} boxes={st_m['boxes']} clashes={st_m['clashes']})")
 
 
+def render_detail_sheet(sheet_path, look="detail"):
+    uv_m, rows_m, tw_m, th_m, st_m = rb_mod.build_model(form="male", look=look)
+    uv_f, rows_f, tw_f, th_f, st_f = rb_mod.build_model(form="female", look=look)
+
+    q_rest = _build_quads(uv_m, rows_m, tw_m, th_m, takeoff_pose(0.0))
+    q_open = _build_quads(uv_m, rows_m, tw_m, th_m, takeoff_pose(1.0))
+    q_fly  = _build_quads(uv_m, rows_m, tw_m, th_m, flying_pose(math.pi * 0.5))
+    q_fup  = _build_quads(uv_m, rows_m, tw_m, th_m, flying_pose(math.pi * 1.5))
+    q_fem  = _build_quads(uv_f, rows_f, tw_f, th_f, takeoff_pose(0.0))
+
+    tw_p, th_p = 440, 340
+    panels = [
+        _render_tile(tw_p, th_p, q_rest, 134, 16, (0.0, 11.2,  0.0), 22.5, f"1. Male Stage 3 Hero 3/4 ({st_m['boxes']} boxes, {st_m['clashes']} clashes)"),
+        _render_tile(tw_p, th_p, q_rest, 126, 10, (0.0, 13.8,-13.5), 11.8, "2. Close-Up: Horn Keel, Eye Socket & 3-Bead Antennae"),
+        _render_tile(tw_p, th_p, q_rest,  96,  4, (0.0,  9.5,  5.0), 13.5, "3. Close-Up: 2-Tier Jagged Golden Setae Fringe!"),
+        _render_tile(tw_p, th_p, q_rest,   0,  6, (0.0, 11.2,  2.0), 21.0, "4. Back Ortho: Seam & Shaggy Golden Rump Fringe"),
+        _render_tile(tw_p, th_p, q_open, 134, 22, (0.0, 15.5,  1.0), 36.0, "5. Take Off: Curved Veined Wings + 5 Tergite Ribs"),
+        _render_tile(tw_p, th_p, q_fly,  134, 18, (0.0, 21.0,  1.0), 37.0, "6. Flying Downstroke: Broad Veined Wings Below Canopy"),
+        _render_tile(tw_p, th_p, q_fup,  180,  4, (0.0, 21.0,  1.0), 37.0, "7. Front Gap Check at Peak Upstroke (0 Clip!)"),
+        _render_tile(tw_p, th_p, q_fem,  134, 16, (0.0, 10.5,  1.0), 21.5, f"8. Hornless Female Stage 3 ({st_f['boxes']} boxes, 0 clashes)"),
+    ]
+    sheet = Image.new("RGB", (tw_p * 4, th_p * 2), (14, 16, 20))
+    for i, im in enumerate(panels):
+        sheet.paste(im, ((i % 4) * tw_p, (i // 4) * th_p))
+    Path(sheet_path).parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(sheet_path)
+    print(f"Saved Stage 3 detail sheet: {sheet_path} (male={st_m['boxes']} female={st_f['boxes']} clashes={st_m['clashes']})")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sheet", required=True)
-    ap.add_argument("--look", default="plain")
+    ap.add_argument("--look", default="detail")
+    ap.add_argument("--mode", default="detail", choices=["detail", "flight"])
     args = ap.parse_args()
-    render_flight_sheet(args.sheet, look=args.look)
+    if args.mode == "flight":
+        render_flight_sheet(args.sheet, look=args.look)
+    else:
+        render_detail_sheet(args.sheet, look=args.look)
 
 
 if __name__ == "__main__":
