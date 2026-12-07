@@ -2,7 +2,13 @@
 
 The user, 2026-12-06: "whats a flower we can add that pretty and iconic and for the death head moth to feed on", then
 "lets add both Im gonna add bees relatively soon so this is perfect to prepare both are really beautiful", then "Yes,
-plan them". Two flowers and the moth that feeds at night, built so the bees can come straight in later.
+plan them". Two flowers and the moth that feeds at night, built so the bees can come straight in later. **Started
+again from scratch the same day** after the first shapes (the user: "it can be made prettier ... what if the flowers
+werent physical and drawn only so they can have crazy detail", with three pictures, then "The red one by the water
+thats river lily the other is the impala lily ... lets just start from scratch delete those models and think
+creatively"): the river lily is now the red crimson flag of the user's picture (`references/inspiration/
+river_lily_flowers.jpg`), the impala lily is drawn from the user's photo (`impala_lily_photo.jpg`, `impala_lily_flowers.
+jpg`), and every flower is a finely painted picture (below, "How they are built").
 
 Plants and a moth, so **fun first, inspired by the real ones** (the `CLAUDE.md` rule: realism is for the ants and
 termites). Every number here is my pick; no source checking. The real things are written down so the looks and the
@@ -10,18 +16,23 @@ behaviour have something true to copy, and so it is clear where the game bends t
 
 ## The real things (what the looks copy)
 
-- **The river lily** (*Crinum*, the river or vlei lily of the savanna's damp ground; one striped kind is called the
-  pyjama lily): a big bulb in damp grassland, by streams, pans and seasonal wet hollows. A fountain of long strap
-  leaves with wavy edges, arching out and lying over. In the rains a stem leans out of the leaves with a head of large
-  trumpet flowers, white with a pink stripe down each petal, the buds pink. The flowers open in the late afternoon and
-  evening and smell sweet at night: hawkmoths hover at them and drink. Each flower lasts a night and a morning, then
-  wilts. The bulb is poisonous (nothing grazes it) and comes back after a grass fire. Its seeds are big, round and
-  fleshy, and sprout wherever water washes them up.
-- **The impala lily** (*Adenium multiflorum*, of the hot dry lowveld savanna): a succulent shrub with a fat
-  bottle-shaped trunk of smooth grey bark, splitting low into a few thick upturned branches. Glossy dark leaves in
-  tufts at the branch tips in the rains; in the dry season it drops them and flowers on bare branches: star-shaped
-  trumpets, white with crimson-pink edges, in bunches at the tips. Then pairs of long horn-shaped pods that split and
-  let go seeds with silky tufts that float off on the wind. Its sap is poisonous. A day flower: insects by day visit it.
+- **The river lily** (*Hesperantha coccinea*, the crimson flag or scarlet river lily, the user's red picture): an iris
+  relative that grows right at the water's edge, on wet stream banks and in the shallows, spreading into clumps.
+  Its leaves are narrow swords in **flat fans**, as an iris's. After the rains it sends up slender spikes above the
+  leaves, each with 4 to 10 **scarlet star flowers of six petals** in two rows, a short tube behind each, a little
+  green sheath at its foot; the flowers **open from the bottom of the spike up** (buds at the top, faded ones below).
+  The centre is a small paler throat with three yellow stamens and a white three-branched style. Then green capsules
+  of seeds. Its genus name means "evening flower" (many of its kin open in the evening for moths); the crimson flag
+  itself is open by day, and I remember it as a butterfly flower (not checked: a plant, so fun first).
+  *(The first try, 2026-12-06, was Crinum, the white pink-striped river lily: replaced by the user's pick.)*
+- **The impala lily** (*Adenium multiflorum*, of the hot dry lowveld savanna; the user's photo): a succulent shrub
+  rising from a swollen pale tuber, its top showing as a lumpy knob at the ground, then a smooth olive-grey stem
+  splitting into a few **sinuous upturned branches**. Glossy dark spoon-shaped leaves in tufts at the branch tips;
+  in the dry season it drops most of them and flowers on near bare branches: **dense bouquets at the tips**, each
+  flower five pointed petals twisted like a pinwheel, **white in the middle, flushed pink and rimmed crimson**, a
+  striped throat down a pink tube; slender red buds among them. A spent flower drops off whole, so the ground under a
+  flowering plant is dotted with fallen flowers. Then pairs of long thin red-brown pods in a V that split and let go
+  seeds with silky tufts that float off on the wind. Its sap is poisonous. A day flower: insects by day visit it.
 - **The death's head hawkmoth** (*Acherontia atropos*, all over Africa): one of the biggest moths there, about 9 to 13
   cm across the wings. Forewings dark brown and black, marbled grey and rust; hindwings bright yellow with black bands,
   hidden at rest; its body banded yellow and black with a blue-grey stripe down the middle; on its back the pale mark
@@ -33,44 +44,44 @@ behaviour have something true to copy, and so it is clear where the game bends t
   flies. Its caterpillar is huge, yellow-green with slanting blue stripes and a curled horn, eats nightshades and digs
   into the ground to turn into a pupa.
 
-**Where the game bends it (fun first):** the moth hovers at the river lily's trumpets and drinks, as other hawkmoths
-do, because the user wants a beautiful flower for it; its real foods (overripe fruit, sap, then honey when the bees
-come) are all in the plan too.
+**Where the game bends it (fun first):** the moth hovers at the river lily's flowers and drinks at dusk and night, as
+other hawkmoths do at "evening flowers", because the user wants a beautiful flower for it; its real foods (overripe
+fruit, sap, then honey when the bees come) are all in the plan too.
 
 ## What a player sees (my picks)
 
 ### The river lily
-- **Size:** a grown plant is a fountain of 12 to 16 wavy strap leaves about **1.4 blocks across and 0.6 tall**, and in
-  flower a stem leaning out of it to about 1.1 blocks with a head of **6 to 10 trumpets**. The trumpets are about 4 px
-  long and the head about 10 px across: twice real, so the moth (about 0.55 blocks across its wings, below) hovers at a
-  flower its own size, as the raisins are drawn about ten times real so an insect can sit on one. Young: leaves only,
-  knee high; a sprout: three leaves.
-- **Its round** (each plant on its own clock, so a patch shows every stage): leafy (about 5 days), pink buds (1 day),
-  **flowering** (4 nights), seed (2 days: the stem bowed over with green seed heads), leafy again: about 12 days. It
-  flowers only while the shared season source says the rains (`Seasons`, which today always says the rains), as the
-  raisin bush. When the seasons come its leaves die back to a stub in the dry season.
-- **Open at night:** a flowering plant opens its trumpets on its first random tick after 17:30 and half closes them on
-  its first after 8:00. Random ticks reach a block about every hour and a half of game time (68 s on average), so the
-  lilies of a patch open one by one over the evening (most by 20:00), as real ones do, and the chunks they stand in
-  redraw at different moments (no hitch at dusk).
-- **Nectar:** an open plant holds 3 sips (kept in its block state, filled again each evening it opens); a moth takes
-  one a trumpet it drinks at. Kept in the plant, not the moth, so the bees read the same nectar later.
-- **Where it grows (new land):** patches of 4 to 12 on damp grass beside still and slow water: the grazed grass ring
-  round a pan (outside the bare trampled ring the animals keep), oxbow banks, the grassy outer bends of the near and mid
-  inland rivers. About one patch a pan, one an oxbow, one every 80 blocks of grassy river bank. Never in water, mud,
-  silt, sand or on the trampled ring.
+- **Size:** a clump of 4 or 5 flat fans of sword leaves about **0.7 blocks tall and 0.6 across**, inside its own
+  block, and in flower 2 to 4 slender spikes standing over the leaves to about **1.1 blocks**, each with 4 to 8 scarlet
+  stars **3 px across** (about twice real, so a flower reads and the moth, 0.55 blocks across its wings, hovers at one
+  near its own size). Young: three small fans, no spikes; a sprout: one little fan.
+- **Its round** (each plant on its own clock, so a patch shows every stage; each spike a step apart): leafy (about 5
+  days), buds (1 day: short spikes of red buds), **opening** (1 day: the lowest flowers open), **full** (2 days),
+  **fading** (1 day: the lowest faded, the top ones open), seed (2 days: green capsules up the spike), leafy again:
+  about 12 days. It flowers only while the shared season source says the rains (`Seasons`, which today always says the
+  rains), as the raisin bush. When the seasons come it may rest in the dry season.
+- **Open day and night** (my pick, changed from the Crinum's night opening: the crimson flag is a day flower, and a
+  flower that never closes needs no clock and no redraw at dusk). The moth comes to it at dusk and night.
+- **Nectar:** a flowering plant holds 3 sips (kept in its block state, filled again each morning); a moth takes
+  one a flower it drinks at. Kept in the plant, not the moth, so the bees read the same nectar later.
+- **Where it grows (new land):** patches of 4 to 12 **right at the water's edge**: on the wet grass or dirt touching
+  still and slow water (pans, oxbows, the near and mid inland rivers), a few of a patch on the first block of
+  shallows' bank. About one patch a pan, one an oxbow, one every 80 blocks of grassy river bank. Never on the bare
+  trampled ring round a pan, mud, silt or sand.
 - **What it does:** walk-through like a flower; poisonous, so nothing grazes it. Breaking a grown plant gives a
-  **river lily bulb** that plants a young one (on grass or dirt beside water within 4 blocks). A grass fire burns its
+  **river lily corm** that plants a young one (on grass or dirt beside water within 4 blocks). A grass fire burns its
   leaves to a stub and it sprouts again in a few days, as the raisin bush.
 
 ### The impala lily
-- **Size:** a grown plant about **1.6 blocks tall and 1.8 across**: a swollen grey trunk about 0.5 blocks wide at its
-  foot, tapering, splitting low into 4 to 7 thick branches turned up. Flowers about 3 px across, in bunches of 4 to 8
-  at the branch tips (about three times real, so a star reads at Minecraft's pixel size). Young: a squat swollen stem with a tuft of leaves, knee high; a seedling: a little
-  bulb of a stem and two leaves.
-- **Its round, until the seasons come** (each plant on its own clock): leafy (about 4 days), bare (1 day), **flowering
-  on bare branches** (4 days, the show), pods (2 days; on the last the pods split and silky seeds drift off as a few
-  white tufts on the wind), leafy again: about 11 days. Today `Seasons` always says the rains and the real one flowers
+- **Size (from the user's photo):** a grown plant about **1.6 blocks tall and 1.8 across**: a lumpy pale knob at the
+  ground (the tuber's top), one or two smooth olive-grey stems about 3 px thick, sinuous, splitting into 3 to 5
+  upturned branches that fork again, thinning to a pixel at the tips. Flowers about 3.25 px across, in dense bouquets
+  of 4 to 7 at the branch tips with red buds among them (about twice real). Young: a short stem forking once, leaf
+  tufts; a seedling: a little knob and a stem with one tuft.
+- **Its round, until the seasons come** (each plant on its own clock): leafy (about 4 days), buds (1 day: red buds in
+  bunches, the leaves thinning), **flowering on near bare branches** (4 days, the show, fallen flowers under it), pods
+  (2 days; on the last the pods split and silky seeds drift off as a few white tufts on the wind), leafy again: about
+  11 days. Today `Seasons` always says the rains and the real one flowers
   in the dry season, so for now it keeps its own round all year; when the seasons come its flowering moves to the dry
   season (one change in its block, noted for that step).
 - **Where it grows (new land):** dry open savanna, alone or in twos, about one in 5 chunks of dry savanna, on level
@@ -107,9 +118,17 @@ come) are all in the plan too.
 ## How they are built in Minecraft (my picks)
 
 - **The two plants the raisin bush's way** (`docs/plans/raisin-bush.md`): grown by one tool (`tools/savanna_lilies.py`)
-  as block models of painted cutout cards on straight stick stems, each stem its own part turned to any heading
-  (NeoForge's composite model), the round a change of paint where it can be, the paint in small sheets in the block
-  atlas (sides a multiple of 16). One root block draws the whole plant; invisible guard blocks keep the space its
+  as block models of painted cutout cards on straight stick stems, each stem, fan or branch its own part turned to any
+  heading (NeoForge's composite model).
+- **The flowers are painted, not built (the user's idea, 2026-12-06):** a flower is two flat pictures crossed, its face
+  and its side, **painted at 64 texels a block** (four times a Minecraft texture: a 3 px flower is 12 texels across,
+  its six or five petals shaded, veined, rimmed, its throat and stamens drawn), each texel worked out from 16 samples
+  so the outline is smooth. The detail costs no faces: a face is a face whatever its paint. The leaves are painted at
+  32 texels a block, the stems, trunk and pods at 16 as every Minecraft block (so the plant still sits in the world).
+  **One sheet a species**, shared by every shape and stage (the regions on a 4 texel grid with 4 texels between them);
+  a stage is a change of shape (spikes, flowers, buds, pods). Drawn **cutout with mipmaps** (`cutout_mipped`, as
+  Minecraft's leaves): far off the paint is averaged by Minecraft's own smaller copies, so the fine flowers fade into
+  their colour instead of sparkling (to check in the game in step 2: the shimmer, and the regions' edges far off). One root block draws the whole plant; invisible guard blocks keep the space its
   model reaches (the river lily: the block over it; the impala lily: the block over it and the ring of 8 round that one,
   where its crown spreads, so the ground round its trunk stays free); its block state holds its stage (and the river
   lily's open and nectar); Minecraft's random ticks move it on. The tool writes each shape's **perches** (where an
@@ -163,8 +182,9 @@ come) are all in the plan too.
 
 1. **The looks, offline:** `python tools/savanna_lilies.py` writes `references/savanna_lilies_look.html` (the artifact
    "The Savanna Lilies"): both plants grown, young and sprout on a block grid beside the raisin bush, an impala, a
-   player and a moth-sized box hovering at a trumpet; the shapes in plain colours first (the user's OK), then every
-   stage of their rounds and the paint (the user's OK); each shape's faces counted on the page against its budget.
+   player and a moth-sized box hovering at a flower; shapes and paint together, every stage of their rounds, a river
+   lily patch at the water; each shape's faces counted on the page against its budget. The user judges it at the end
+   (the user: "Im gonna judge at the end").
 2. **The blocks in the game:** the models, sheets, block states and perches written by the same tool; the rounds, the
    river lily opening at night and its nectar, bulbs and seeds to plant, fire; `/antcolonies bush <river_lily |
    impala_lily> <stage>` beside `bush raisin`; tests (`land`); a frame film beside the page.
@@ -192,37 +212,51 @@ come) are all in the plan too.
 
 ## Additions in this plan (my picks, listed so the user can say no)
 
-The moth's dusk warm-up shiver; lights pulling it in; the warning with the squeak; resting on tree bark by day; the
-trumpets and impala lily flowers drawn twice real; the river lily opening at night and its nectar kept in the plant;
-bulbs and seeds to plant; fire burning the river lily to a stub and scorching the impala lily; the impala lily's seeds
-drifting off on the wind; the sun beetle at the impala lily; the `#antcolonies:nectar_flowers` tag for the bees.
+The moth's dusk warm-up shiver; lights pulling it in; the warning with the squeak; resting on tree bark by day; both
+lilies' flowers drawn about twice real; the river lily's nectar kept in the plant; corms and seeds to plant; fire
+burning the river lily to a stub and scorching the impala lily; the impala lily's seeds drifting off on the wind; the
+sun beetle at the impala lily; the `#antcolonies:nectar_flowers` tag for the bees. From the restart: the river lily's
+spikes opening from the bottom up and fading the same way (its round's opening, full and fading stages); flat iris
+fans with a few dry outer leaves; the impala lily's pale tuber knob, its fallen flowers on the ground, red buds among
+its flowers.
 
 ## Step 1, as it stands (2026-12-06, `claude/lilies-moth-plan`)
 
-**The shapes in plain colours, waiting for the user's OK** (the workshop's way: shape first, then the paint).
-`python tools/savanna_lilies.py` writes `references/savanna_lilies_look.html`, the artifact "The Savanna Lilies"
-(https://claude.ai/artifact/XJiAhyHbqE4Uja3YAe5btd); `python tools/savanna_lilies.py counts` prints every plant's size
-and faces. Built on the raisin bush tool's pieces (`raisin_bush.Bush`, `Card`, `Sheet`; nothing copied), one plain
-colour a material (`PLAIN`), every stage its own shape (the river lily's flower stem only when it flowers, the impala
-lily's tips by the stage).
+**Made again from scratch with painted flowers** (the first try, plain shapes of the Crinum and a bottle-trunked impala
+lily, is in git at `499804fc`). `python tools/savanna_lilies.py` writes `references/savanna_lilies_look.html`, the
+artifact "The Savanna Lilies" (https://claude.ai/artifact/XJiAhyHbqE4Uja3YAe5btd); `counts` prints every plant's size,
+faces and parts; `swatch <png>` writes both sheets of paintings magnified. Built on the raisin bush tool's pieces
+(`raisin_bush.Sheet`, `Element`, `Bush.stick`, `Bush.uvs`; nothing copied); the colours in `PAL` and `TILES`.
 
-- **The river lily** (three of them, A to C, 14 to 16 leaves): a pale neck over the bulb; each strap leaf its own part
-  (a standing picture of its arch, 2 px thick most of its way, and two flat strips along it, rising then drooping, 4
-  px wide on the outer older leaves and 3 on the inner ones); in flower a stem leaning 22.5 degrees out between two
-  leaves and 6 to 10 trumpets each its own part (a standing picture of its nodding profile, every fourth held more
-  level, and a flat one from above tilted down along it); buds a pink spike; seed pods round boxes on a stem bowed to
-  45 degrees. **1.13 to 1.15 blocks tall in flower, 1.54 to 1.62 across, 128 to 142 faces** (leafy 89 to 101, young 53,
-  sprout 23): well under the 200 budget. Each trumpet's mouth is a perch (6 to 10), the moth-sized shape hovering at one.
-- **The impala lily** (A to C): the trunk 7 layers of a square and one turned 45 degrees, tapering from 4.4 px half
-  width to about 2 (a bottle; its rings show as small steps, softer once painted with bark); 5 to 7 branches from its
-  top and upper sides as sticks 2 px thick, about half forking once; at each tip three crossed pictures holding white
-  stars (flowering, a second bunch partway down each branch), glossy leaf tufts (leafy) or nothing (bare); horn pods two
-  sticks in a V at every second tip. **1.64 to 1.70 blocks tall, 1.76 to 1.94 across in flower, 295 to 370 faces**
-  (leafy 241 to 298, bare 180 to 193, young 90, seedling 11): about half its 600 budget, room for fuller flowers in the
-  paint stage.
-- **Checked by me before showing** (`python tools/viewer_shot.py` pictures from three quarters, close, the side and
-  above): the first try's trumpets stood in a flat ring like a crown (now nodding, each its own part), its leaves read
-  as a spiky tuft (now broader straps) and the impala lily's trunk as a stepped pyramid (now thinner layers).
-- **Next:** the user's look at the shapes; then the paint (the trumpets white with a pink stripe on each petal, the
-  buds pink, the impala lily's stars white edged crimson, its bark grey, its leaves glossy), the river lily's half
-  closed trumpets by day, and the burned stub.
+- **The paint:** flowers, buds, spent flowers and capsules painted at 64 texels a block, leaves at 32, stems, bark,
+  the tuber and pods as 16-texel tiles; each texel from 16 samples. A river lily flower: six broad scarlet petals (the
+  inner three a shade darker), lit from the top left, a dark mid vein and two faint side veins, a yellow throat, three
+  yellow anthers and the white three-branched style; its side the green sheath, the short tube and the petals flaring;
+  a cup for one just opening; its back duller with green at the foot. An impala lily flower: five pointed petals
+  twisted like a pinwheel (the first petal's edge laid back over the last), white in the heart and up each petal's
+  middle, flushed pink, a crimson rim widening to the tip, a dark throat with ten pink stripes; its side the calyx, the
+  long pink tube and the flare; its back pale pink. Three flower faces a species (two for the river lily) so a bunch
+  is not all one painting. **One sheet a species:** the river lily's 96 by 80 texels, the impala lily's 96 by 64,
+  regions on a 4 texel grid 4 apart, gaps filled with their edge colours; drawn with mipmaps on the page as in the game.
+- **The river lily** (A to C): 7 iris fans (5 round the clump leaning out, 2 small inside), each a picture of 5 or 6
+  sword leaves (a pale foot, a lit keel, some dry tips, one old dry leaf) and a narrow one of it edge on; 3 or 4 spikes
+  15 to 17.5 px, each its own part, 5 to 7 flowers in two rows facing out (the lowest level or tilted 22.5 degrees,
+  the top two 45), opening from the bottom up by the stage, each spike a step apart. **1.17 to 1.23 blocks tall, 0.9
+  to 1.0 across, inside its own block; 136 to 144 faces in flower** (leafy 28, young 12, sprout 4): under its 200.
+  Every open flower is a perch (10 to 14 in full flower), the moth-sized shape at one.
+- **The impala lily** (A to C, from the user's photo): the pale tuber knob (three boxes), one or two stems swollen at
+  the foot (2.8 px) and tapering, three or four branches leaning out 45 or 67.5 degrees and forking once, every piece
+  its own part (22 parts); at each tip by the stage a leaf rosette, red bud bunches, a bouquet of 5 to 7 flowers (each
+  facing out or up, tilted, no two the same way) with 2 or 3 bud bunches, or a pair of slender pods hanging in a V;
+  in flower 5 to 8 spent flowers lie on the ground under the crown. **1.63 to 1.88 blocks tall, 1.5 to 2.2 across;
+  350 to 359 faces in flower** (leafy 156, buds 194 to 206, pods 194, young 47, seedling 16): well under its 600.
+- **The page:** both plants, each stage, A to C, the young sizes, a river lily patch by a pan's water, the line-up
+  beside the raisin bush, an impala ewe and a player; views from three quarters, close, **a flower up close**, the
+  side, above and a player's eye.
+- **Checked by me** (pictures from every view, `tools/viewer_shot.py`): the first fans read as spiky grass (now broader
+  sword leaves), the first scarlet stars as thin spikes (now broad petals), the first impala flowers as round pink
+  blobs (now pointed with a bold rim), the river lily's red too dark under Minecraft's side shading (brightened), the
+  impala lily too narrow and stout (now a slender stem with long spreading branches), its pods flat planks (now slender
+  and hanging), its stem lumpy (now smoother, swollen at the foot).
+- **Next:** the user's look; then step 2 (the blocks in the game), where the shimmer of the fine paint far off and the
+  regions' edges are checked in the real game.
