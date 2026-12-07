@@ -27,8 +27,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A grown impala lily (Adenium multiflorum; {@code docs/plans/lilies-and-moth.md}, step 2): a pale tuber knob and
- * slender stems in one of five forms ({@link LilyShape}), its guards in every block its crown reaches. Its trunk is
+ * A grown impala lily (Adenium multiflorum; {@code docs/plans/lilies-and-moth.md}, step 2; Neon's V2.2 models since
+ * 2026-12-07, {@code docs/handoff/savanna_lilies.md}): a woody root crown and curving stems in one of five forms
+ * ({@link LilyShape}), its guards in every block its crown reaches. Its trunk is
  * solid, a post half a block wide and {@link #TRUNK_TALL} tall, a wall to routes two blocks high (its root block and the
  * guard over it); its crown is not. Poisonous: nothing eats it. A succulent: a grass fire scorches it without harm (its
  * blocks never burn).
@@ -41,8 +42,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class ImpalaLilyBlock extends GrownLilyBlock {
     public static final EnumProperty<ImpalaLilyStage> STAGE = EnumProperty.create("stage", ImpalaLilyStage.class);
-    /** The trunk's height, in blocks (the plan's post 0.5 wide and 1.2 tall). */
-    public static final double TRUNK_TALL = 1.2;
+    /**
+     * The trunk's height, in blocks: a post 0.5 wide, under the top of every form at every stage (Neon's lowest, the
+     * low cushion in leaf, is 0.76 tall), so it never stands out over the plant (my pick, 2026-12-07; it was 1.2 for the
+     * first lilies, 1.7 tall).
+     */
+    public static final double TRUNK_TALL = 0.75;
     private static final VoxelShape TRUNK = Block.box(4, 0, 4, 12, TRUNK_TALL * 16, 12);
 
     public ImpalaLilyBlock(Properties properties) {

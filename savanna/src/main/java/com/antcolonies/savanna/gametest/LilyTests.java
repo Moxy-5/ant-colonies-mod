@@ -146,8 +146,8 @@ public class LilyTests {
     /**
      * A river lily put down by the command stands in its block and the guard over it (its spikes reaching up into it),
      * outlined as one from either; it is walked through (no collision, neither block a wall to routes). Broken from its
-     * guard or its root, the whole plant goes and drops its corm; the spreading form needs no guard; dug out from under,
-     * it goes; it grows on grass or dirt, not on stone.
+     * guard or its root, the whole plant goes and drops its corm; the spreading form stands in its own guards; dug out
+     * from under, it goes; it grows on grass or dirt, not on stone.
      */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
     public static void aRiverLilyStandsIsWalkedThroughAndBreaksWhole(GameTestHelper helper) {
@@ -186,11 +186,11 @@ public class LilyTests {
         helper.assertTrue(lying(level, root, SavannaItems.RIVER_LILY_CORM.get()) == 1, "its root dropped "
                 + lying(level, root, SavannaItems.RIVER_LILY_CORM.get()) + " corms (1 wanted)");
         sweep(level, root);
-        // the spreading form, low and wide, needs no guard; dug out from under, it goes
+        // the spreading form stands in its own guards (Neon's, 2026-12-07, 1.16 tall: one over it; the first was 0.94, none);
+        // dug out from under, it goes
         BlockPos second = helper.absolutePos(new BlockPos(10, FEET, 5));
         command(level, second, "antcolonies bush river_lily seed 3 east");
-        helper.assertTrue(whole(level, second) == null && level.getBlockState(second.above()).isAir(), "the spreading lily: "
-                + whole(level, second) + ", over it " + level.getBlockState(second.above()));
+        helper.assertTrue(whole(level, second) == null, "the spreading lily: " + whole(level, second));
         level.destroyBlock(second.below(), false);
         helper.assertTrue(gone(level, second), "a river lily with its soil dug out still stands");
         level.setBlock(second.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
@@ -206,7 +206,7 @@ public class LilyTests {
 
     /**
      * An impala lily in each of its five forms and four turns (put down by the command) stands in exactly its shape's
-     * guards, outlined as one from every block of it. Its trunk is solid (a post 1.2 blocks tall) and a wall to routes two
+     * guards, outlined as one from every block of it. Its trunk is solid (a post 0.75 blocks tall) and a wall to routes two
      * blocks high (its root and the guard over it); the rest of its crown is not. Broken from any block, the whole plant
      * goes: one seed from a flowering one, three from one in pods.
      */
@@ -425,7 +425,7 @@ public class LilyTests {
         helper.assertTrue(whole(level, r) == null && grown.getValue(GrownLilyBlock.SHAPE) == 3
                 && grown.getValue(GrownLilyBlock.FACING) == Direction.EAST && grown.getValue(RiverLilyBlock.STAGE) == RiverLilyStage.LEAFY,
                 "the young river lily grew into " + grown + ": " + whole(level, r));
-        // the impala lily, its widest form
+        // the impala lily (its first form; one guard of its grown form taken by a plank)
         BlockPos i = helper.absolutePos(new BlockPos(8, FEET, 4));
         level.setBlock(i, LilyBlocks.IMPALA_LILY_SEEDLING.get().defaultBlockState().setValue(LilyYoungBlock.SHAPE, 0)
                 .setValue(LilyYoungBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
@@ -433,7 +433,7 @@ public class LilyTests {
         BlockState iy = level.getBlockState(i);
         helper.assertTrue(iy.is(LilyBlocks.IMPALA_LILY_YOUNG.get()), "the seedling grew into " + iy);
         List<Vec3i> guards = LilyBlocks.IMPALA_LILY.get().shapeOf(impala(0, Direction.SOUTH, ImpalaLilyStage.LEAFY)).guards(2);
-        Vec3i up = guards.stream().filter(g -> g.getY() == 1 && (g.getX() != 0 || g.getZ() != 0)).findFirst().orElseThrow();
+        Vec3i up = guards.stream().filter(g -> g.getX() != 0 || g.getZ() != 0).findFirst().orElseThrow();
         level.setBlock(i.offset(up), Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_ALL);
         helper.assertTrue(!LilyBlocks.IMPALA_LILY_YOUNG.get().grow(level, i, iy), "the young impala lily grew over a plank");
         helper.assertTrue(level.getBlockState(i) == iy, "the young impala lily is now " + level.getBlockState(i));
@@ -527,7 +527,10 @@ public class LilyTests {
         BlockState impala = impala(3, Direction.NORTH, ImpalaLilyStage.FLOWERING);
         LilyBlocks.IMPALA_LILY.get().plant(level, tall, impala, Block.UPDATE_ALL);
         helper.assertTrue(whole(level, tall) == null, "the impala lily: " + whole(level, tall));
-        for (BlockPos fire : List.of(root.east(), young.east(), tall.east())) {
+        // the impala lily's fire on a side its guards leave free (Neon's forms, 2026-12-07, keep blocks round the root)
+        BlockPos besideTall = Direction.Plane.HORIZONTAL.stream().map(tall::relative).filter(p -> level.getBlockState(p).isAir())
+                .findFirst().orElseThrow(() -> new AssertionError("no free side by the impala lily"));
+        for (BlockPos fire : List.of(root.east(), young.east(), besideTall)) {
             helper.assertTrue(level.getBlockState(fire).isAir(), "no room for the fire at " + fire);
             level.setBlock(fire, Blocks.FIRE.defaultBlockState(), Block.UPDATE_ALL);
         }
@@ -540,7 +543,7 @@ public class LilyTests {
                 && youngStub.getValue(LilyYoungBlock.FACING) == Direction.SOUTH, "a fire beside the young lily left " + youngStub);
         helper.assertTrue(level.getBlockState(tall) == impala && whole(level, tall) == null, "the fire harmed the impala lily: "
                 + level.getBlockState(tall) + ", " + whole(level, tall));
-        for (BlockPos fire : List.of(root.east(), young.east(), tall.east())) {
+        for (BlockPos fire : List.of(root.east(), young.east(), besideTall)) {
             level.setBlock(fire, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
         RandomSource random = RandomSource.create(7);

@@ -319,3 +319,24 @@ faces and parts; `swatch <png>` writes both sheets of paintings magnified. Built
   both rounds over 200 rounds against their days, the nectar, the morning refill and the dry season; the young growing
   only with room; the corm only by water, the seed on sand not stone, the one-sided lily leaning over water from every
   side; fire; the command's every stage. Film: `tools/film/savanna_lilies_look.film`.
+
+## Neon's V2.2 lilies taken (2026-12-07, `claude/neon-lilies`; the user: "put the new river lilys and impala lilys that neon made into the game ... also delete the old river lilys and impala lilys")
+
+- **Taken from `neon/studio`:** only Neon's lily commit `29396174` (not the rest of `neon/studio`: the bees, beetles,
+  locust, moth, elephant and the sun beetle's remake stay there), its card `docs/handoff/savanna_lilies.md`. Its
+  `tools/savanna_lilies.py` replaces Claude's (`counts`, `game`, `verify`; `verify` mirrors `LilyModelsTest`: 70 root
+  composite models, 4,282 elements, 0 errors). The same file names, block state properties, stages, forms 0 to 4 and
+  data layout, so no block code changed for the looks.
+- **The new looks:** the impala lily a desert-rose shrub (curving olive-walnut stems from a woody root crown, dark
+  green spoon-leaf collars under 3D five-petalled white-and-crimson stars; forms Jewel Crown, Twin Bouquet, Low
+  Cushion, Sculpted Arch, Sun-Leaning), 0.76 to 1.37 blocks tall (the first was 1.7); the river lily 3D sword blades
+  and 3D six-petalled scarlet cups with golden throats (forms Fountain, Tall Upright, Spreading, Bank-Leaning, Twin
+  Rhizome), 1.16 to 1.47 tall in flower. Every one-sided form leans along +X (facing 0) with a flat back.
+- **The old lilies deleted:** every old model, sheet and data file (430 files no longer used), the old offline page
+  (`references/savanna_lilies_look.html`, the artifact "The Savanna Lilies") and its template; kept in git before
+  `claude/neon-lilies`.
+- **One fit (my pick):** the impala lily's solid trunk post lowered from 1.2 to 0.75 blocks (`ImpalaLilyBlock.TRUNK_TALL`),
+  under the lowest form's top (the low cushion in leaf, 0.76), so it never stands out over the smaller plant.
+- **Not built (Neon's card, part 3, waits for the user's go):** A, the sway (a brushed lily springs and settles, a
+  breeze within 16 blocks); B, wall-aware growth (a lily by a wall takes its flat-backed leaning form, turned away
+  from the wall).
