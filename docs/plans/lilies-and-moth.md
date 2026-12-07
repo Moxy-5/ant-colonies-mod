@@ -238,19 +238,36 @@ faces and parts; `swatch <png>` writes both sheets of paintings magnified. Built
   long pink tube and the flare; its back pale pink. Three flower faces a species (two for the river lily) so a bunch
   is not all one painting. **One sheet a species:** the river lily's 96 by 80 texels, the impala lily's 96 by 64,
   regions on a 4 texel grid 4 apart, gaps filled with their edge colours; drawn with mipmaps on the page as in the game.
-- **The river lily** (A to C): 7 iris fans (5 round the clump leaning out, 2 small inside), each a picture of 5 or 6
+- **The river lily** (form A, the fountain): 7 iris fans (5 round the clump leaning out, 2 small inside), each a picture of 5 or 6
   sword leaves (a pale foot, a lit keel, some dry tips, one old dry leaf) and a narrow one of it edge on; 3 or 4 spikes
   15 to 17.5 px, each its own part, 5 to 7 flowers in two rows facing out (the lowest level or tilted 22.5 degrees,
   the top two 45), opening from the bottom up by the stage, each spike a step apart. **1.17 to 1.23 blocks tall, 0.9
   to 1.0 across, inside its own block; 136 to 144 faces in flower** (leafy 28, young 12, sprout 4): under its 200.
   Every open flower is a perch (10 to 14 in full flower), the moth-sized shape at one.
-- **The impala lily** (A to C, from the user's photo): the pale tuber knob (three boxes), one or two stems swollen at
+- **The impala lily** (forms A and B, from the user's photo): the pale tuber knob (three boxes), one or two stems swollen at
   the foot (2.8 px) and tapering, three or four branches leaning out 45 or 67.5 degrees and forking once, every piece
   its own part (22 parts); at each tip by the stage a leaf rosette, red bud bunches, a bouquet of 5 to 7 flowers (each
   facing out or up, tilted, no two the same way) with 2 or 3 bud bunches, or a pair of slender pods hanging in a V;
   in flower 5 to 8 spent flowers lie on the ground under the crown. **1.63 to 1.88 blocks tall, 1.5 to 2.2 across;
   350 to 359 faces in flower** (leafy 156, buds 194 to 206, pods 194, young 47, seedling 16): well under its 600.
-- **The page:** both plants, each stage, A to C, the young sizes, a river lily patch by a pan's water, the line-up
+- **Five forms a species (2026-12-06, the user: "5 variations for each keeping the same flower looks only the shape
+  of the underlying plant"):** the same paintings on every form, only the plant under them changes; each form grows
+  its young sizes its own way (`RIVER_FORMS`, `IMPALA_FORMS` in `tools/savanna_lilies.py`; my picks, each from a real
+  way these plants grow). The river lily, in full flower: **A fountain** (fans all round leaning out, 3 or 4 spikes;
+  1.23 tall, 148 faces), **B upright** (a tight clump of tall fans, 3 tall straight spikes; 1.37 tall, 111), **C
+  spreading** (8 low fans all leaning out, 4 short spikes leaning out; 0.94 tall, 124), **D one-sided** (fans and
+  spikes all within 55 degrees of one way, as a clump leans to the light over the water; 1.12 tall, 107), **E two
+  tufts** (a clump spread along its rhizome into two; 1.20 tall, 136): all inside their own block, 107 to 148 faces.
+  The impala lily, flowering: **A candelabra** (one stem, 3 or 4 branches; 1.65 tall, 1.71 across, 357 faces), **B two
+  stems** (1.88, 2.28, 473), **C low shrub** (five stems from a big knob leaning well out; 1.19, 1.61, 468), **D tall**
+  (a slender stem, one low side branch, a small tree's crown high up; 1.92, 1.19, 378), **E leaning** (the stem and
+  its branches reaching one way, a short one back, as in the photo's lean; 1.77, 1.46, 389): 357 to 473 faces, under
+  the 600. A one-sided shape (river D, impala E) records the way it leans (`facing`), so it can be turned to the light:
+  on the page's patch the one-sided river lilies lean over the water, **in the game (step 2) a one-sided river lily by
+  water leans over it** (my pick). **For step 2:** the impala lily's forms reach past its own block below a block up
+  (the low shrub's stems, every form's hanging pods, up to 1.2 blocks out), so its guard blocks are picked a shape at
+  a time from where that shape reaches, not one fixed ring.
+- **The page:** both plants, each stage, the five forms (one at a time or all five side by side), the young sizes, a river lily patch by a pan's water, the line-up
   beside the raisin bush, an impala ewe and a player; views from three quarters, close, **a flower up close**, the
   side, above and a player's eye.
 - **Checked by me** (pictures from every view, `tools/viewer_shot.py`): the first fans read as spiky grass (now broader

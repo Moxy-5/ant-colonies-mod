@@ -48,7 +48,33 @@ LEAF = 2             # for leaves (32 a block)
 SS = 4               # samples along a texel's side (16 a texel)
 NEED = 7             # samples of the 16 a texel needs to show
 GRID = 4             # regions start on this grid, this far apart
-SEEDS = [7, 11, 5]
+# five growth forms a species (the user, 2026-12-06: "5 variations for each keeping the same flower looks only the shape
+# of the underlying plant"); each form grows its young sizes too, from its own seed
+RIVER_FORMS = [
+    # name, seed; tufts: the clumps' centres in px along the plant's heading; fans: fans a tuft (the first 5 in a ring,
+    # the rest small inside); ring: a fan's foot from its tuft's centre; tall, wide: a fan's size; lean: a ring fan's
+    # chance to lean out; spikes: how many; length: a spike's px; flowers: a spike's; tilt: a spike's chance to lean
+    # out; side: 0 all round, else the fans and spikes keep within this many degrees of the plant's heading
+    dict(name="Fountain", seed=7, tufts=[0.0], fans=7, ring=(0.5, 1.7), tall=(0.86, 1.06), wide=(0.85, 1.05),
+         lean=0.6, spikes=(3, 4), off=(0.5, 1.4), length=(15.0, 17.5), flowers=(5, 7), tilt=0.3, side=0.0),
+    dict(name="Upright", seed=11, tufts=[0.0], fans=6, ring=(0.4, 1.2), tall=(1.08, 1.22), wide=(0.82, 0.95),
+         lean=0.0, spikes=(3, 3), off=(0.3, 0.8), length=(18.0, 19.5), flowers=(6, 7), tilt=0.0, side=0.0),
+    dict(name="Spreading", seed=5, tufts=[0.0], fans=8, ring=(1.3, 2.0), tall=(0.74, 0.88), wide=(1.0, 1.12),
+         lean=1.0, spikes=(4, 4), off=(0.6, 1.1), length=(12.0, 13.5), flowers=(4, 5), tilt=1.0, side=0.0),
+    dict(name="One-sided", seed=23, tufts=[-2.2], fans=7, ring=(0.5, 1.6), tall=(0.88, 1.05), wide=(0.85, 1.0),
+         lean=1.0, spikes=(3, 3), off=(0.6, 1.3), length=(15.0, 17.0), flowers=(5, 7), tilt=1.0, side=55.0),
+    dict(name="Two tufts", seed=31, tufts=[-2.4, 2.4], fans=4, ring=(0.3, 1.0), tall=(0.82, 1.0), wide=(0.72, 0.86),
+         lean=0.5, spikes=(3, 4), off=(0.3, 0.8), length=(14.5, 17.0), flowers=(5, 6), tilt=0.15, side=0.0),
+]
+IMPALA_FORMS = [
+    # name, seed; frame: how its stems and branches grow (the functions below); knob: the tuber knob's size
+    dict(name="Candelabra", seed=7, frame="candelabra", knob=1.0),
+    dict(name="Two stems", seed=11, frame="two_stems", knob=1.1),
+    dict(name="Low shrub", seed=5, frame="shrub", knob=1.25),
+    dict(name="Tall", seed=13, frame="tall", knob=0.9),
+    dict(name="Leaning", seed=19, frame="leaning", knob=1.0),
+]
+FORMS = {"river": RIVER_FORMS, "impala": IMPALA_FORMS}
 STAGES = {"river": ["leafy", "buds", "early", "full", "late", "seed"], "impala": ["leafy", "buds", "flowering", "pods"]}
 SIZES = {"river": ["grown", "young", "sprout"], "impala": ["grown", "young", "seedling"]}
 DEFAULT = {"river": "full", "impala": "flowering"}
@@ -890,6 +916,7 @@ class Plant:
         self.kit, self.sheet = kit, kit.sheet
         self.rng = random.Random(seed)
         self.elements, self.perches, self.part = [], [], 0.0
+        self.facing = None       # a one-sided shape: the compass way it leans (0 +x, 90 +z), to turn it to the light
 
     def where(self, p, rot=None):
         """A point of the part (turned by rot) in the plant."""
@@ -977,8 +1004,9 @@ class Plant:
             and all(abs(p[0]) <= rb.LIMIT + 0.01 and abs(p[2]) <= rb.LIMIT + 0.01 and p[1] <= rb.TOP + 0.01
                     for p in pts)
         own = all(abs(p[0]) <= 8.5 and abs(p[2]) <= 8.5 for p in pts)
+        low = max([max(abs(p[0]), abs(p[2])) for p in pts if p[1] < 16.0] or [0.0]) / 16
         return {"tall": round(hi[1] / 16, 2), "wide": round((hi[0] - lo[0]) / 16, 2),
-                "deep": round((hi[2] - lo[2]) / 16, 2), "reach": round(max(max(abs(p[0]), abs(p[2])) for p in pts) / 16, 2),
+                "deep": round((hi[2] - lo[2]) / 16, 2), "reach": round(max(max(abs(p[0]), abs(p[2])) for p in pts) / 16, 2), "low": round(low, 2),
                 "faces": sum(by.values()), "by": by, "elements": len(self.elements),
                 "parts": len({round(e.part, 4) for e in self.elements}), "perches": len(self.perches),
                 "fits": fits, "own": own}
@@ -990,7 +1018,10 @@ class Plant:
             faces = [[rb.FACES.index(n), *uv, turn] for n, (uv, turn) in self.uvs(k, e).items()]
             els.append([*[round(v, 4) for v in e.lo], *[round(v, 4) for v in e.hi],
                         *[round(v, 4) if isinstance(v, float) else v for v in rot], round(e.part, 4), faces])
-        return {"els": els, "kit": self.kit.name, "perches": self.perches, "stats": self.stats()}
+        out = {"els": els, "kit": self.kit.name, "perches": self.perches, "stats": self.stats()}
+        if self.facing is not None:
+            out["facing"] = round(self.facing % 360, 1)
+        return out
 
 
 # ---- the river lily (the crimson flag) ----
@@ -1000,22 +1031,48 @@ def river_progress(stage, m):
     return {"leafy": None, "buds": -0.4, "early": 1.4, "full": m - 2.0, "late": m + 0.6, "seed": m + 4.6}[stage]
 
 
-def river(seed, size, stage):
-    """A clump of iris fans; in flower 2 to 4 spikes, the flowers opening from the bottom up."""
-    p = Plant(KITS["river"], seed)
+def river(form, size, stage):
+    """A clump (or two) of iris fans grown by its form; in flower spikes, the flowers opening from the bottom up."""
+    p = Plant(KITS["river"], form["seed"])
     rng = p.rng
     scale = {"grown": 1.0, "young": 0.62, "sprout": 0.42}[size]
     turn0 = rng.uniform(0, 360)
-    fans = [dict(h=turn0 + i * (72 if i < 5 else 155) + rng.uniform(-18, 18), r=rng.uniform(0.5, 1.7) * (1.0 if i < 5 else 0.4), v=rng.randrange(3),
-                 w=rng.uniform(0.85, 1.05), tall=rng.uniform(0.86, 1.06) * (1.0 if i < 5 else 0.78),
-                 lean=rng.random() < 0.6 and i < 5) for i in range(7)]
-    spikes = [dict(h=turn0 + 36 + j * 90 + rng.uniform(-25, 25), off=rng.uniform(0.5, 1.4), lean=rng.random() < 0.3,
-                   length=rng.uniform(15.0, 17.5), m=rng.randint(5, 7), lag=(0.0, 1.3, 0.6, 2.0)[j],
-                   low=rng.random() < 0.5) for j in range(4)]
-    count = 3 + rng.randrange(2)
-    for i, f in enumerate(fans[:{"grown": 7, "young": 3, "sprout": 1}[size]]):
+    side = form["side"]
+    if side:
+        p.facing = turn0
+    centres = [rb.mul(rb.heading(turn0), t) for t in form["tufts"]]
+    fans = []
+    for i in range(form["fans"]):
+        for c in centres:
+            ring = i < 5
+            n = min(5, form["fans"])
+            if not ring:
+                h = turn0 + 180 + rng.uniform(-30, 30) if side else turn0 + i * 155 + rng.uniform(-18, 18)
+            elif side:
+                h = turn0 + (i / (n - 1) - 0.5) * 2 * side + rng.uniform(-10, 10)
+            else:
+                h = turn0 + i * 360 / n + rng.uniform(-18, 18)
+            fans.append(dict(c=c, h=h, r=rng.uniform(*form["ring"]) * (1.0 if ring else 0.4), v=rng.randrange(3),
+                             w=rng.uniform(*form["wide"]), tall=rng.uniform(*form["tall"]) * (1.0 if ring else 0.78),
+                             lean=ring and rng.random() < form["lean"]))
+    count = rng.randint(*form["spikes"])
+    spikes = []
+    for j in range(count):
+        c = centres[j % len(centres)]
+        if side:
+            h = turn0 + ((j / (count - 1) - 0.5) * 2 * side * 0.6 if count > 1 else 0.0) + rng.uniform(-10, 10)
+        elif len(centres) > 1:                  # away from the other tuft, so the flowers face out
+            h = turn0 + (0.0 if form["tufts"][j % len(centres)] > 0 else 180.0) + (j // 2) * 70 - 35 + rng.uniform(-20, 20)
+        else:
+            h = turn0 + 36 + j * 360 / count + rng.uniform(-25, 25)
+        spikes.append(dict(c=c, h=h, off=rng.uniform(*form["off"]), lean=rng.random() < form["tilt"],
+                           length=rng.uniform(*form["length"]), m=rng.randint(*form["flowers"]),
+                           lag=(0.0, 1.3, 0.6, 2.0)[j], low=rng.random() < 0.5))
+    shown = {"grown": len(fans), "young": max(3, 2 * len(centres)), "sprout": 1}[size]
+    for f in fans[:shown]:
         p.part = 90.0 - f["h"]                 # the part's +z points out along the fan's heading
-        foot = (0.0, 0.0, 0.0 if size == "sprout" else f["r"] * scale)
+        here = (0.0, 0.0, 0.0) if size == "sprout" else p.local(rb.mul(f["c"], scale))
+        foot = rb.add(here, (0.0, 0.0, 0.0 if size == "sprout" else f["r"] * scale))
         w, h = 9 * scale * f["w"], 12 * scale * f["tall"]
         rot = ("x", 22.5, foot) if f["lean"] and size != "sprout" else None
         c = rb.add(foot, (0.0, h / 2 - 0.4, 0.0))
@@ -1023,11 +1080,11 @@ def river(seed, size, stage):
         p.pic(c, (0, 0, 1), (0, 1, 0), 4 * scale, h, f"edge{f['v']}", f"edge{f['v']}", rot, "leaf")
     if size != "grown" or stage == "leafy":
         return p
-    for j, s in enumerate(spikes[:count]):
+    for j, s in enumerate(spikes):
         m = s["m"]
         prog = river_progress(stage, m) - s["lag"]
         p.part = -s["h"]                       # the part's +x points out along the spike's heading
-        foot = (s["off"], 0.0, 0.0)
+        foot = rb.add(p.local(s["c"]), (s["off"], 0.0, 0.0))
         a = math.radians(22.5 if s["lean"] else 0.0)
         d = (math.sin(a), math.cos(a), 0.0)
         L = s["length"] * (0.74 if stage == "buds" else 1.0)
@@ -1035,8 +1092,8 @@ def river(seed, size, stage):
         for k in range(m):
             age = prog - k
             frac = (0.55 if stage == "buds" else 0.44) + (0.42 if stage == "buds" else 0.53) * k / (m - 1)
-            side = 1 if (k + j) % 2 == 0 else -1
-            B = rb.add(rb.add(foot, rb.mul(d, frac * L)), (0.0, 0.0, side * (0.85 + 0.05 * k)))
+            side_k = 1 if (k + j) % 2 == 0 else -1
+            B = rb.add(rb.add(foot, rb.mul(d, frac * L)), (0.0, 0.0, side_k * (0.85 + 0.05 * k)))
             if age < 0:
                 p.spindle(B, (0, 1, 0), (1, 0, 0), ("z", -22.5, B), "bud", 3.0, 1.5, "bud")
             elif age < 4.6:
@@ -1118,12 +1175,124 @@ def bunch(p, rng, T, n):
         p.spindle(B, (0, 1, 0), (1, 0, 0), (turn[0], turn[1], B), "buds", 3.5, 2.0, "bud")
 
 
-def impala(seed, size, stage):
-    """The impala lily from the user's photo: a pale tuber knob, a slender sinuous stem forking into upturned branches;
-    leaf tufts, red buds, bouquets of flowers or V pods at the tips by its stage; fallen flowers under it."""
-    p = Plant(KITS["impala"], seed)
+def stem(p, rng, pos, h, leans, lengths, thick, taper=0.86, wander=12.0):
+    """A trunk of straight pieces from pos (in the plant) toward heading h, piece i leaning leans[i] degrees: returns its
+    top in the plant, its end in its last part and its last thickness."""
+    for lean in leans:
+        pos, end = limb(p, pos, h + rng.uniform(-wander, wander), lean, rng.uniform(*lengths), thick, "trunk")
+        thick *= taper
+    return pos, end, thick
+
+
+def tip(p, end, thick, tips):
+    tips.append((end, p.part, thick))
+
+
+# each form's frame: its stems and branches at a size, each tip added to tips (its end in its part, the part, thickness)
+def candelabra(p, rng, size, top, h, tips):
+    """One stem to a split, three or four branches round it leaning out, forking once: the shape in the user's photo."""
+    if size == "seedling":
+        _, end, t = stem(p, rng, top, h, [0.0], (4.0, 4.0), 1.2, wander=0.0)
+        return tip(p, end, t, tips)
+    if size == "young":
+        pos, _, _ = stem(p, rng, top, h, [rng.choice((0.0, 22.5)), rng.choice((0.0, 22.5))], (3.0, 3.0), 1.8, 0.83, 30.0)
+        for i in range(rng.randint(2, 3)):
+            grow(p, rng, pos, h + i * 130 + rng.uniform(-20, 20), 45.0, 1.3, 1, (2.8, 3.4), 0, tips)
+        return
+    pos, _, _ = stem(p, rng, top, h, [0.0, 0.0, 22.5], (3.0, 3.8), 2.8)
+    n = rng.randint(3, 4)
+    for b in range(n):
+        grow(p, rng, pos, h + b * 360 / n + rng.uniform(-20, 20), rng.choice((45.0, 45.0, 67.5)), 1.7, 2, (4.0, 5.2), 1, tips)
+
+
+def two_stems(p, rng, size, top, h, tips):
+    """Two stems from the knob leaning apart, each splitting in two branches that fork once."""
+    if size == "seedling":
+        for s in (0, 1):
+            _, end, t = stem(p, rng, rb.add(top, rb.mul(rb.heading(h + s * 180), 0.4)), h + s * 180, [22.5], (3.2, 3.8), 1.0)
+            tip(p, end, t, tips)
+        return
+    if size == "young":
+        for s in (0, 1):
+            hs = h + s * 180 + rng.uniform(-15, 15)
+            pos, end, t = stem(p, rng, rb.add(top, rb.mul(rb.heading(hs), 0.6)), hs, [22.5, 0.0], (2.6, 3.0), 1.5)
+            tip(p, end, t, tips)
+            if s == 0:
+                grow(p, rng, pos, hs + 60, 45.0, 1.1, 1, (2.4, 2.8), 0, tips)
+        return
+    for s in (0, 1):
+        hs = h + s * 180
+        pos, _, _ = stem(p, rng, rb.add(top, rb.mul(rb.heading(hs), 0.9)), hs, [22.5, 0.0, 22.5], (3.0, 3.8), 2.3)
+        for b in range(2):
+            grow(p, rng, pos, hs + (b - 0.5) * 80 + rng.uniform(-20, 20), rng.choice((45.0, 45.0, 67.5)), 1.7, 2,
+                 (4.0, 5.2), 1, tips)
+
+
+def shrub(p, rng, size, top, h, tips):
+    """Five stems straight from a big knob, leaning well out low down: a low spreading shrub, the oldest plants'."""
+    if size == "seedling":
+        for s in range(3):
+            hs = h + s * 120
+            _, end, t = stem(p, rng, rb.add(top, rb.mul(rb.heading(hs), 0.5)), hs, [45.0], (2.4, 2.8), 0.9)
+            tip(p, end, t, tips)
+        return
+    if size == "young":
+        for s in range(3):
+            hs = h + s * 120 + rng.uniform(-20, 20)
+            pos, _, t = stem(p, rng, rb.add(top, rb.mul(rb.heading(hs), 0.8)), hs, [45.0], (2.4, 2.8), 1.2)
+            grow(p, rng, pos, hs, 45.0, t, 1, (2.2, 2.8), 0, tips)
+        return
+    for s in range(5):
+        hs = h + s * 72 + rng.uniform(-15, 15)
+        pos, _, t = stem(p, rng, rb.add(top, rb.mul(rb.heading(hs), 1.1)), hs, [45.0, 22.5], (2.8, 3.4), 1.9)
+        if s % 2 == 0:
+            grow(p, rng, pos, hs, 45.0, t, 1, (3.0, 3.8), 1, tips)
+        else:
+            grow(p, rng, pos, hs, 45.0, t, 2, (2.8, 3.4), 0, tips)
+
+
+def tall(p, rng, size, top, h, tips):
+    """A tall slender stem with one low side branch, its crown of near upright branches high up."""
+    if size == "seedling":
+        _, end, t = stem(p, rng, top, h, [0.0], (5.4, 5.4), 1.1, wander=0.0)
+        return tip(p, end, t, tips)
+    if size == "young":
+        pos, _, _ = stem(p, rng, top, h, [0.0, 0.0, 22.5], (3.0, 3.4), 1.6, 0.88, 8.0)
+        for b in range(2):
+            grow(p, rng, pos, h + b * 180 + rng.uniform(-30, 30), 22.5, 1.1, 1, (2.4, 3.0), 0, tips)
+        return
+    pos, _, thick = stem(p, rng, top, h, [0.0, 0.0], (4.0, 4.6), 2.3, 0.9, 8.0)
+    grow(p, rng, pos, h + 180 + rng.uniform(-30, 30), 45.0, thick * 0.6, 2, (2.8, 3.4), 0, tips)
+    pos, _, thick = stem(p, rng, pos, h, [0.0, 0.0], (4.0, 4.6), thick, 0.9, 8.0)
+    for b in range(3):                  # its crown spreading out high up, a small tree's
+        grow(p, rng, pos, h + 60 + b * 120 + rng.uniform(-20, 20), 45.0, 1.5, 1, (3.2, 3.8), 1, tips)
+
+
+def leaning(p, rng, size, top, h, tips):
+    """The stem leaning one way and its branches reaching on that way, a short one back: grown toward the light."""
+    if size == "seedling":
+        _, end, t = stem(p, rng, top, h, [22.5], (4.0, 4.0), 1.2, wander=0.0)
+        return tip(p, end, t, tips)
+    if size == "young":
+        pos, _, _ = stem(p, rng, top, h, [22.5, 22.5], (2.8, 3.2), 1.7, 0.86, 6.0)
+        for b in (-1, 1):
+            grow(p, rng, pos, h + b * 40 + rng.uniform(-10, 10), 45.0, 1.2, 1, (2.6, 3.2), 0, tips)
+        return
+    pos, _, _ = stem(p, rng, top, h, [22.5, 22.5, 0.0], (3.2, 3.8), 2.6, 0.86, 6.0)
+    for b in (-1, 0, 1):
+        grow(p, rng, pos, h + b * 50 + rng.uniform(-15, 15), rng.choice((45.0, 67.5)), 1.6, 2, (4.0, 5.2), 1, tips)
+    grow(p, rng, pos, h + 180 + rng.uniform(-20, 20), 45.0, 1.2, 1, (3.0, 3.6), 0, tips)
+
+
+FRAMES = {"candelabra": candelabra, "two_stems": two_stems, "shrub": shrub, "tall": tall, "leaning": leaning}
+
+
+def impala(form, size, stage):
+    """The impala lily from the user's photo: a pale tuber knob, slender sinuous stems by its form forking into upturned
+    branches; leaf tufts, red buds, bouquets of flowers or V pods at the tips by its stage; fallen flowers under it."""
+    p = Plant(KITS["impala"], form["seed"])
     rng = p.rng
-    k = {"grown": 1.0, "young": 0.6, "seedling": 0.35}[size]
+    k = {"grown": 1.0, "young": 0.6, "seedling": 0.35}[size] * form["knob"]
     p.part = 0.0
     j = [rng.uniform(0.85, 1.15) for _ in range(6)]
     p.box((-2.6 * k * j[0], -1.2, -2.2 * k * j[1]), (2.6 * k * j[0], 1.5 * k, 2.2 * k * j[1]), "root", "knob",
@@ -1132,37 +1301,18 @@ def impala(seed, size, stage):
         p.box((0.4 * k, -1.0, -2.8 * k * j[2]), (3.6 * k * j[3], 1.0 * k, 0.2), "root", "knob", ("y", -45.0, (2.0 * k, 0.0, -1.3 * k)))
         p.box((-3.4 * k * j[4], -1.0, 0.0), (-0.6 * k, 0.8 * k, 2.8 * k * j[5]), "root", "knob")
     tips = []
-    top = (0.0, 1.2 * k, 0.0)
-    heading = rng.uniform(0, 360)
-    if size == "seedling":
-        pos, end = limb(p, top, heading, 0.0, 4.0, 1.2, "trunk")
-        tuft(p, end, 4.0, 0, lean_out=False)
-        return p
-    if size == "young":
-        pos = top
-        for i in range(2):
-            pos, end = limb(p, pos, heading + rng.uniform(-30, 30), rng.choice((0.0, 22.5)), 3.0, 1.8 - 0.3 * i, "trunk")
-        for i in range(rng.randint(2, 3)):
-            grow(p, rng, pos, heading + i * 130 + rng.uniform(-20, 20), 45.0, 1.3, 1, (2.8, 3.4), 0, tips)
+    h = rng.uniform(0, 360)
+    if form["frame"] == "leaning":
+        p.facing = h
+    FRAMES[form["frame"]](p, rng, size, (0.0, 1.2 * k, 0.0), h, tips)
+    if size != "grown":
         for i, (T, part, thick) in enumerate(tips):
             p.part = part
-            tuft(p, T, 5.0, i % 2)
+            if size == "seedling":
+                tuft(p, T, 4.0, i % 2, lean_out=False)
+            else:
+                tuft(p, T, 5.0, i % 2)
         return p
-    # grown: one or two stems from the knob, each sinuous to the split, then branches forking once
-    stems = 1 if rng.random() < 0.6 else 2
-    for s in range(stems):
-        pos = top if stems == 1 else rb.add(top, rb.mul(rb.heading(heading + s * 180), 0.9))
-        lean = 0.0 if stems == 1 else 22.5
-        h = heading + s * 180
-        thick = 2.8 if stems == 1 else 2.3            # swollen at its foot, tapering
-        for i in range(3):
-            pos, end = limb(p, pos, h + rng.uniform(-12, 12), lean if i == 0 else (0.0 if i == 1 else 22.5),
-                            rng.uniform(3.0, 3.8), thick, "trunk")
-            thick *= 0.86
-        n = (rng.randint(3, 4) if stems == 1 else 2)
-        for b in range(n):
-            bh = h + (b * 360 / n if stems == 1 else (b - 0.5) * 80) + rng.uniform(-20, 20)
-            grow(p, rng, pos, bh, rng.choice((45.0, 45.0, 67.5)), 1.7, 2, (4.0, 5.2), 1, tips)
     fallen_at = []
     for i, (T, part, thick) in enumerate(tips):
         p.part = part
@@ -1182,10 +1332,10 @@ def impala(seed, size, stage):
             fallen_at.append(p.where(T))
         else:
             if i % 5 != 2:
-                tip = rb.add(T, (0.3, 0.0, 0.0))
+                tip_at = rb.add(T, (0.3, 0.0, 0.0))
                 for sgn in (1, -1):                   # a pair of slender pods hanging in a V
                     d = unit((0.55, rng.uniform(-0.75, -0.45), sgn * rng.uniform(0.45, 0.65)))
-                    p.rod(tip, d, rng.uniform(5.5, 7.0), 0.6, "pod", "pod")
+                    p.rod(tip_at, d, rng.uniform(5.5, 7.0), 0.6, "pod", "pod")
             if i % 3 != 1:
                 tuft(p, rb.add(T, (-0.5, -0.5, 0.0)), 4.5, i % 2)
     if stage == "flowering":                   # the spent flowers it has dropped, under its crown
@@ -1216,10 +1366,11 @@ def counts():
     for kind, make in MAKE.items():
         print(f"{kind}: sheet {KITS[kind].sheet.w} x {KITS[kind].sheet.h}")
         for size in SIZES[kind]:
-            for n, seed in enumerate(SEEDS):
+            for n, form in enumerate(FORMS[kind]):
                 for stage in (STAGES[kind] if size == "grown" else ["leafy"]):
-                    st = make(seed, size, stage).stats()
-                    print(f"  {size} {'ABC'[n]} {stage:9} {st['tall']:.2f} tall, {max(st['wide'], st['deep']):.2f} across,"
+                    st = make(form, size, stage).stats()
+                    print(f"  {size} {'ABCDE'[n]} {form['name']:10} {stage:9} {st['tall']:.2f} tall,"
+                          f" {max(st['wide'], st['deep']):.2f} across, reach {st['reach']:.2f}, low {st['low']:.2f},"
                           f" {st['faces']:3} faces, {st['parts']:2} parts, {st['perches']:2} perches,"
                           f" fits {st['fits']}, own block {st['own']}  {st['by']}")
 
@@ -1257,10 +1408,11 @@ def main():
         plants[kind] = {}
         for size in SIZES[kind]:
             stages = STAGES[kind] if size == "grown" else ["leafy"]
-            plants[kind][size] = [{stage: make(s, size, stage).pack() for stage in stages} for s in SEEDS]
+            plants[kind][size] = [{stage: make(form, size, stage).pack() for stage in stages} for form in FORMS[kind]]
     bush = rb.grown(rb.SEEDS[0]).pack(["ripe"])
     data = {
         "stages": STAGES, "sizes": SIZES, "budget": BUDGET, "default": DEFAULT, "plants": plants,
+        "forms": {kind: [form["name"] for form in forms] for kind, forms in FORMS.items()},
         "sheets": {k: kit.url() for k, kit in KITS.items()},
         "raisin": {"els": bush["els"], "sheet": bush["sheet"], "url": bush["sheets"]["ripe"], "stats": bush["stats"]},
         "impala": {"look": rb.look("impala_female"), "clips": rb.pose("idle")},
