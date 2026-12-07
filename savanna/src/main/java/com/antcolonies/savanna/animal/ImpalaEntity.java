@@ -9,6 +9,8 @@ import javax.annotation.Nullable;
 import com.antcolonies.animal.AnimalLife;
 import com.antcolonies.animal.Attention;
 import com.antcolonies.animal.HasLife;
+import com.antcolonies.animal.LifeStage;
+import com.antcolonies.animal.RoomToBreed;
 import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.ClipMap;
@@ -25,6 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -69,8 +72,11 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * the night in the open; whoever sees danger first snorts, the herd watches, and when it comes on the herd explodes (each
  * its own way, high bounds first, then a gallop) and meets again on the far side ({@link #flee}). It never fights.
  * <p>
- * Step 1: spawn egg and summon only. Not yet (the plan's later steps): herds laid with new land, births, the running block
- * moves, the rams' herding and sparring, anything hunting it.
+ * Step 2 (2026-12-06): herds laid with new land ({@code worldgen/ImpalaHerds}); births ({@link #breed}: a ewe with a grown
+ * ram of her herd near carries 3 days and drops her fawn at the midday rest); the newborn lies hidden its first day
+ * ({@link #hidden}) while its mother keeps near ({@link #tether}) and comes to it now and then ({@link #nursing}); young
+ * rams leave as teens for a bachelor herd ({@link #leaveForBachelors}), their horns growing through their teen days
+ * ({@link #horns}). Not yet (the plan's later steps): the rams' herding and sparring, anything hunting it.
  */
 public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced). Calm is standing, or moving in its gait. */
@@ -154,6 +160,8 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
     /** Whether it bounds high now (the flight's first bounds: its gait drawn as {@code pronk}). */
     private static final EntityDataAccessor<Boolean> DATA_PRONK = SynchedEntityData.defineId(ImpalaEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<CompoundTag> DATA_MOVE = SynchedEntityData.defineId(ImpalaEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** A young ram's horns, drawn this share of full (0 to 255: {@link #TEEN_HORNS} at the start of his teen days, full grown). */
+    private static final EntityDataAccessor<Byte> DATA_HORNS = SynchedEntityData.defineId(ImpalaEntity.class, EntityDataSerializers.BYTE);
 
     /** Its block moves (Neon's {@code up} and {@code down} at a walk; the running ones wait for step 2). */
     public static final BlockMoves MOVES = BlockMoves.of(ImpalaEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "impala");
@@ -273,6 +281,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
         builder.define(DATA_DOING_ID, 0);
         builder.define(DATA_COAT, COAT_A);
         builder.define(DATA_PRONK, false);
+        builder.define(DATA_HORNS, (byte) -1);
         MoveRider.define(builder, DATA_MOVE);
     }
 
@@ -486,7 +495,29 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
     @Override
     public void grew() {
         fitHealth();
+        fitHorns();
         refreshDimensions();
+    }
+
+    /** How big its horns are drawn (both sides): a share of full, {@link #TEEN_HORNS} as a young ram turns teen, full grown. */
+    public float horns() {
+        return (entityData.get(DATA_HORNS) & 0xFF) / 255.0F;
+    }
+
+    /** Its horns for its age (server): a teen ram's grow from {@link #TEEN_HORNS} to full through his teen days. */
+    void fitHorns() {
+        float share = 1.0F;
+        if (life.stage() == LifeStage.TEEN) {
+            var n = life.numbers();
+            float through = Mth.clamp((life.age() - n.youngTicks()) / (float) Math.max(1, n.teenTicks()), 0.0F, 1.0F);
+            share = TEEN_HORNS + (1.0F - TEEN_HORNS) * through;
+        } else if (life.stage() == LifeStage.YOUNG) {
+            share = TEEN_HORNS;
+        }
+        byte b = (byte) Math.round(share * 255.0F);
+        if (entityData.get(DATA_HORNS) != b) {
+            entityData.set(DATA_HORNS, b);
+        }
     }
 
     // --- what it does -------------------------------------------------------------------------------------------------
@@ -750,7 +781,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
         List<ImpalaEntity> going = new ArrayList<>();
         going.add(this);
         for (ImpalaEntity m : herd()) {
-            if (!m.fleeing() && m.free() && m.distanceTo(this) < EXPLODE_REACH) {
+            if (!m.fleeing() && m.free() && !m.hidden() && m.distanceTo(this) < EXPLODE_REACH) {
                 going.add(m);
             }
         }
@@ -799,12 +830,230 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide && isAlive() && free()) {
+            endHiding();                                     // a hidden fawn found and hurt: up and away, its hiding over
             Entity by = source.getEntity();
             if (!fleeing() || by != null && fright == null) {
                 flee(by, by == null ? (source.getSourcePosition() != null ? source.getSourcePosition() : position()) : null);
             }
         }
         return hit;
+    }
+
+    // --- births and growing up (step 2, part B) -------------------------------------------------------------------------
+
+    /** How often a ewe looks to breed (ticks), how near a grown ram of her herd must be (blocks), how long she carries (3 days). */
+    static final int BREED_LOOK = 200;
+    static final double RAM_NEAR = 16.0;
+    public static final int GESTATION = 72000;
+    /** A newborn lies at its mother's left side, this far out at her size (blocks). */
+    static final double BIRTH_SIDE = 0.9;
+    /**
+     * A newborn lies hidden this long (a game day: real impala fawns lie out in the grass their first days), at the nearest
+     * tall grass or fern within {@link #HIDE_REACH} (else a short plant, else where it was born); only something within
+     * {@link #BOLT_REACH} sends it up and running. Its mother keeps within {@link #TETHER} of it, and comes to it every
+     * {@link #VISIT_EVERY} ticks (2 game hours) to stand with it {@link #NURSE_TICKS} (30 s). My picks.
+     */
+    public static final int HIDE_TICKS = 24000;
+    static final int HIDE_REACH = 6;
+    public static final double BOLT_REACH = 3.0, TETHER = 20.0;
+    public static final int VISIT_EVERY = 2400, NURSE_TICKS = 600;
+    /**
+     * A young ram looks this often (ticks) for a bachelor herd to join, this far off at most (blocks: about one site
+     * across), one of fewer than {@link #BACHELOR_MOST}; with none he stays with his mother's herd. My picks.
+     */
+    static final int LEAVE_LOOK = 200;
+    static final double BACHELOR_REACH = 160.0;
+    public static final int BACHELOR_MOST = 6;
+
+    /** A ewe's fawn on the way: ticks until it is due (-1: none; 0: due, born at the next midday rest). */
+    int carrying = -1;
+    /** A newborn hides till this game time (-1: not hidden), lying here. */
+    long hiddenUntil = -1;
+    @Nullable
+    BlockPos hideSpot;
+    /** A mother's next visit to her hidden fawn, and until when she stands with it now (her ticks; -1: not now). */
+    int nextVisit, visitUntil = -1;
+
+    /** For game tests: her next visit to her hidden fawn comes in this many ticks. */
+    public void visitInForTests(int ticks) {
+        nextVisit = tickCount + ticks;
+    }
+
+    /** Ticks until her fawn is due (-1: none); tests set it. */
+    public int carryingLeft() {
+        return carrying;
+    }
+
+    public void setCarrying(int ticks) {
+        carrying = ticks;
+    }
+
+    /** Whether it lies hidden (a newborn's first day, server). */
+    public boolean hidden() {
+        return hiddenUntil >= 0 && hideSpot != null && life.isYoung() && level().getGameTime() < hiddenUntil;
+    }
+
+    /** Where it lies hidden (null: not hidden). */
+    @Nullable
+    public BlockPos hideSpot() {
+        return hidden() ? hideSpot : null;
+    }
+
+    /** Its hiding is over (it bolted, or a test): from now it keeps to its mother. */
+    void endHiding() {
+        hiddenUntil = -1;
+    }
+
+    /** A mother's fawn lying hidden (null: none), from her herd. */
+    @Nullable
+    public ImpalaEntity hiddenFawn() {
+        if (life.isMale() || !grownUp()) {
+            return null;
+        }
+        for (ImpalaEntity m : herd()) {
+            if (m.hidden() && getUUID().equals(m.motherId)) {
+                return m;
+            }
+        }
+        return null;
+    }
+
+    /** Whether she stands with her hidden fawn now (her visit). */
+    public boolean nursing() {
+        return visitUntil >= 0 && tickCount < visitUntil;
+    }
+
+    /**
+     * A spot it would go to, pulled to within {@link #TETHER} of its hidden fawn when it has one (a mother keeps near; a
+     * herd she leads stays near with her).
+     */
+    Vec3 tether(Vec3 spot) {
+        ImpalaEntity f = hiddenFawn();
+        if (f == null || f.hideSpot == null) {
+            return spot;
+        }
+        Vec3 c = Vec3.atBottomCenterOf(f.hideSpot);
+        double dx = spot.x - c.x, dz = spot.z - c.z, d = Math.sqrt(dx * dx + dz * dz);
+        if (d <= TETHER) {
+            return spot;
+        }
+        return new Vec3(c.x + dx * TETHER / d, spot.y, c.z + dz * TETHER / d);
+    }
+
+    /**
+     * A ewe's breeding (no courting walk: the herd grazes together): every {@link #BREED_LOOK} ticks a grown ewe ready to
+     * breed (her life kit's wait, room for impala round her: its local limit, the fawns on the way counted) with a grown
+     * ram of her herd within {@link #RAM_NEAR} has bred and carries {@link #GESTATION}; once due, her fawn is born at the
+     * midday rest (real impala drop their fawns about midday, when the hunters lie up), standing or lying, never running.
+     */
+    private void breed() {
+        if (!(level() instanceof ServerLevel level) || life.isMale() || !grownUp()) {
+            return;
+        }
+        if (carrying > 0) {
+            carrying--;
+            return;
+        }
+        if (carrying == 0) {
+            long t = dayTime();
+            if (t >= SHADE_FROM && t < MIDDAY_TO && !fleeing() && onGround() && !isInWater()) {
+                carrying = -1;
+                giveBirth(level);
+            }
+            return;
+        }
+        if ((tickCount + getId()) % BREED_LOOK != 0 || !life.readyToBreed() || !roomToBreed(level)) {
+            return;
+        }
+        for (ImpalaEntity m : herd()) {
+            if (m.life.isMale() && m.grownUp() && distanceTo(m) <= RAM_NEAR) {
+                life.bred();
+                carrying = GESTATION;
+                return;
+            }
+        }
+    }
+
+    /** Room for a fawn: the impala within {@link RoomToBreed#REACH}, and the fawns on the way there, under the local limit. */
+    private boolean roomToBreed(ServerLevel level) {
+        List<ImpalaEntity> near = level.getEntitiesOfClass(ImpalaEntity.class, getBoundingBox().inflate(RoomToBreed.REACH), ImpalaEntity::isAlive);
+        int count = near.size();
+        for (ImpalaEntity i : near) {
+            if (i.carrying >= 0) {
+                count++;
+            }
+        }
+        return count < life.numbers().localLimit();
+    }
+
+    /**
+     * Her fawn is born at her left side: young (its age 0), of her herd, knowing her, in her coat; it lies hidden its first
+     * day ({@link #HIDE_TICKS}) at the nearest tall grass or fern within {@link #HIDE_REACH}. Her first visit comes
+     * {@link #VISIT_EVERY} later.
+     */
+    @Nullable
+    public ImpalaEntity giveBirth(ServerLevel level) {
+        ImpalaEntity fawn = com.antcolonies.savanna.registry.SavannaEntities.IMPALA.get().create(level);
+        if (fawn == null) {
+            return null;
+        }
+        float yaw = getYRot() * Mth.DEG_TO_RAD;
+        double side = BIRTH_SIDE * getScale();
+        double x = getX() + Mth.cos(yaw) * side, z = getZ() + Mth.sin(yaw) * side;
+        fawn.moveTo(x, getY(), z, getYRot(), 0.0F);
+        fawn.setYBodyRot(getYRot());
+        fawn.setYHeadRot(getYRot());
+        fawn.life.setUp(true, level.getRandom());
+        fawn.life.setAge(0);
+        fawn.life.apply();
+        fawn.fitHealth();
+        fawn.fitHorns();
+        fawn.setHealth(fawn.getMaxHealth());
+        fawn.refreshDimensions();
+        if (home != null) {
+            fawn.setHome(home);
+        }
+        adopt(fawn);
+        if (coatSet) {
+            fawn.setCoat(coat());
+        }
+        fawn.hideSpot = ImpalaGoals.hidingPlace(level, fawn.blockPosition(), HIDE_REACH);
+        fawn.hiddenUntil = level.getGameTime() + HIDE_TICKS;
+        nextVisit = tickCount + VISIT_EVERY;
+        level.addFreshEntity(fawn);
+        return fawn;
+    }
+
+    /**
+     * A young ram of a breeding herd, a teen now, leaves for the nearest bachelor herd within {@link #BACHELOR_REACH} with
+     * fewer than {@link #BACHELOR_MOST}: its home becomes his (his grazing then takes him there, as a lone impala's takes
+     * it home). With none, he stays with his mother's herd.
+     */
+    void leaveForBachelors() {
+        if (life.stage() != LifeStage.TEEN || !life.isMale() || home == null || adultMates().stream().noneMatch(m -> !m.life.isMale())) {
+            return;
+        }
+        java.util.Map<BlockPos, int[]> homes = new java.util.HashMap<>();   // each other home: {rams, ewes}
+        for (ImpalaEntity o : level().getEntitiesOfClass(ImpalaEntity.class, getBoundingBox().inflate(BACHELOR_REACH, 32.0, BACHELOR_REACH),
+                o -> o.isAlive() && o.home != null && !o.home.equals(home))) {
+            int[] c = homes.computeIfAbsent(o.home, h -> new int[2]);
+            c[o.life.isMale() || o.fawn() ? 0 : 1]++;
+        }
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        for (var e : homes.entrySet()) {
+            double d = HomeGroup.flat(position(), e.getKey());
+            if (e.getValue()[1] == 0 && e.getValue()[0] < BACHELOR_MOST && d <= BACHELOR_REACH && d < bestD) {
+                bestD = d;
+                best = e.getKey();
+            }
+        }
+        if (best != null) {
+            com.antcolonies.savanna.SavannaMod.LOGGER.info("[impala] a young ram {} leaves his herd at {} for the bachelors at {}",
+                    getId(), home.toShortString(), best.toShortString());
+            home = best;
+            herdAt = -1;                                     // his herd looked for anew
+        }
     }
 
     // --- its body -----------------------------------------------------------------------------------------------------
@@ -846,6 +1095,10 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
         }
         if (led) {
             return;
+        }
+        breed();
+        if ((tickCount + getId()) % LEAVE_LOOK == 0) {
+            leaveForBachelors();
         }
         ImpalaGoals.look(this);
         byte d = doing();
@@ -908,6 +1161,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
         life.setUp(life.spawnsYoung(level.getRandom()), level.getRandom());
         life.apply();
         fitHealth();
+        fitHorns();
         setHealth(getMaxHealth());
         refreshDimensions();
         return out;
@@ -942,6 +1196,11 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
             tag.putByte("Coat", coat());
         }
         tag.putLong("Drank", drankDay);
+        tag.putInt("Carrying", carrying);
+        if (hiddenUntil >= 0 && hideSpot != null) {
+            tag.putLong("HiddenUntil", hiddenUntil);
+            tag.put("HideSpot", NbtUtils.writeBlockPos(hideSpot));
+        }
         if (led) {
             tag.putBoolean("Led", true);
         }
@@ -957,8 +1216,12 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
             setCoat(tag.getByte("Coat") == COAT_B ? COAT_B : COAT_A);
         }
         drankDay = tag.contains("Drank") ? tag.getLong("Drank") : -1;
+        carrying = tag.contains("Carrying") ? tag.getInt("Carrying") : -1;
+        hideSpot = NbtUtils.readBlockPos(tag, "HideSpot").orElse(null);
+        hiddenUntil = hideSpot != null && tag.contains("HiddenUntil") ? tag.getLong("HiddenUntil") : -1;
         led = tag.getBoolean("Led");
         life.apply();
+        fitHorns();
         refreshDimensions();
     }
 
@@ -974,6 +1237,8 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
         out.put("pronk", pronking());
         out.put("home", home == null ? "" : home.toShortString());
         out.put("move", rider.clip());
+        out.put("hidden", hidden());
+        out.put("carrying", carrying);
     }
 
     /** For game tests: ticks on its doing, what it is wary of, where its herd meets after a flight. */

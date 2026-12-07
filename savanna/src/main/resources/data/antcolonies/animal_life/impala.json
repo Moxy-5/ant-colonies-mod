@@ -1,5 +1,5 @@
 {
-  "_note": "The impala's life (the animal life kit, 2026-12-04, docs/plans/impala-game.md; my picks, fun first). Sizes are each grown model's own (the ram's and the ewe's are drawn at their own size times this; the user, 2026-12-04: Neon's size). A newborn fawn is 0.6 of its own grown size, drawn on the small fawn model at about that model's own size (ImpalaEntity.Look.FAWN.share 0.6), growing to 0.8 at teen after 5 days (the ewe's or, for a young ram, the ram's model with his horns small), grown 5 days later. Births come in step 2.",
+  "_note": "The impala's life (the animal life kit, 2026-12-04, docs/plans/impala-game.md; my picks, fun first). Sizes are each grown model's own (the ram's and the ewe's are drawn at their own size times this; the user, 2026-12-04: Neon's size). A newborn fawn is 0.6 of its own grown size, drawn on the small fawn model at about that model's own size (ImpalaEntity.Look.FAWN.share 0.6), growing to 0.8 at teen after 5 days (the ewe's or, for a young ram, the ram's model with his horns small), grown 5 days later. Births from step 2 (2026-12-06, ImpalaEntity.breed): a grown ewe with a grown ram of her herd within 16 carries 3 days (ImpalaEntity.GESTATION) and drops her fawn at the midday rest; she may breed again 10 days after she bred, and only while fewer than 11 impala (with the fawns on the way) live within 48 blocks (the kit's one limit: a breeding herd laid full, 11, breeds only after losses).",
   "sexes": "two",
   "male_size": [
     0.96,
@@ -14,5 +14,7 @@
   "young_days": 5,
   "teen_size": 0.8,
   "teen_days": 5,
-  "breeds": false
+  "breeds": true,
+  "breed_every_days": 10,
+  "local_limit": 11
 }

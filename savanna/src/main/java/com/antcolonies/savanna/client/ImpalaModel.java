@@ -17,7 +17,7 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
  * The impala's model (2026-12-04): Neon's three models on one 34-bone rig, picked by its look ({@link ImpalaEntity#look}:
  * the fawn's, the ewe's or the ram's), each in its coat (A the natural tan, B the golden: the same paint layout, so only
  * the picture changes), all playing the one clip file ({@code impala}). A young ram wears the ram's model with his horns
- * drawn small ({@link ImpalaEntity#TEEN_HORNS}). Standing still, alert or lying, its neck and head turn toward what it
+ * drawn small, growing through his teen days ({@link ImpalaEntity#horns}). Standing still, alert or lying, its neck and head turn toward what it
  * watches ({@link ImpalaEntity#attention}), shared between the two (the warthog's way); grazing, drinking or on the move
  * its clips carry its head alone. On a block move it is drawn on the move's path, not its box (the buffalo's way).
  */
@@ -53,7 +53,7 @@ public class ImpalaModel extends DefaultedEntityGeoModel<ImpalaEntity> {
     public void setCustomAnimations(ImpalaEntity impala, long instanceId, AnimationState<ImpalaEntity> state) {
         super.setCustomAnimations(impala, instanceId, state);
         if (impala.look() == ImpalaEntity.Look.RAM) {
-            scale(getAnimationProcessor().getBone("horns"), impala.grownUp() ? 1.0F : ImpalaEntity.TEEN_HORNS);
+            scale(getAnimationProcessor().getBone("horns"), impala.horns());
         }
         float pt = state.getPartialTick();
         double x = Mth.lerp(pt, impala.xo, impala.getX()), y = Mth.lerp(pt, impala.yo, impala.getY()), z = Mth.lerp(pt, impala.zo, impala.getZ());

@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.antcolonies.animal.Sex;
 import com.antcolonies.gametest.TestClock;
+import com.antcolonies.gametest.TestIsolation;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.ImpalaEntity;
 import com.antcolonies.savanna.registry.SavannaEntities;
@@ -67,8 +68,16 @@ public class ImpalaTests {
 
     /** An impala standing at x, z (relative) of this sex, a fawn when young (a newborn), its home at {@code home} (relative) or where it stands. */
     static ImpalaEntity impala(GameTestHelper helper, double x, double z, Sex sex, boolean young, BlockPos home) {
+        return impala(helper, x, z, sex, young, home, null);
+    }
+
+    /** The same with its id set (a herd's leader is its first grown ewe by id). */
+    static ImpalaEntity impala(GameTestHelper helper, double x, double z, Sex sex, boolean young, BlockPos home, java.util.UUID id) {
         ServerLevel level = helper.getLevel();
         ImpalaEntity i = SavannaEntities.IMPALA.get().create(level);
+        if (id != null) {
+            i.setUUID(id);
+        }
         BlockPos at = helper.absolutePos(new BlockPos(0, FEET, 0));
         i.moveTo(at.getX() + x, at.getY(), at.getZ() + z, 90.0F, 0.0F);
         i.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.SPAWN_EGG, null);
@@ -652,6 +661,195 @@ public class ImpalaTests {
                 }
             }
             helper.succeed();
+        });
+    }
+
+    // --- step 2, part B: births and growing up ---------------------------------------------------------------------
+
+    /**
+     * Births (step 2 part B): a ewe with a grown ram of her herd within 16 comes to carry; a ewe ready to breed with no ram
+     * near, and a full herd (a ram and 10 ewes: 11 within 48, the life file's local limit), do not. Due at 9:00 she waits;
+     * at midday her fawn is born at her side: a newborn of her herd, knowing her, in her coat, lying hidden at the nearest
+     * tall grass within 6.
+     */
+    @GameTest(template = "arena", timeoutTicks = 700, skyAccess = true)
+    public static void aEweWithHerRamNearCarriesAndDropsHerFawnAtMidday(GameTestHelper helper) {
+        com.antcolonies.gametest.TestClock clock = TestClock.still(helper, 9.0);
+        field(helper, 0, 0, 63, 63);
+        tallGrass(helper, 0, 0, 10, 10);
+        // the full herd 58 blocks along x from the pair: out of each other's 48 (the life kit counts a box 48 out)
+        List<ImpalaEntity> pair = herd(helper, 3, 3, true, 1);
+        ImpalaEntity ewe = pair.get(1);
+        ImpalaEntity alone = impala(helper, 3.5, 40.5, Sex.FEMALE, false, new BlockPos(3, FEET, 40));
+        List<ImpalaEntity> full = herd(helper, 61, 61, true, 10);
+        for (ImpalaEntity i : full) {
+            i.led = true;                                    // kept still where they stand (their own mind off; breeding counts them)
+        }
+        full.get(1).led = false;                             // one ewe of the full herd free to breed if there were room
+        helper.runAtTickTime(230, () -> {
+            helper.assertTrue(ewe.carryingLeft() > 0, "the ewe beside her ram did not come to carry: " + ewe.about());
+            helper.assertTrue(alone.carryingLeft() < 0, "a ewe with no ram near came to carry");
+            helper.assertTrue(full.get(1).carryingLeft() < 0, "a ewe of a full herd (11 within 48) came to carry");
+            ewe.setCarrying(1);                              // due now, at 9:00
+        });
+        helper.runAtTickTime(300, () -> {
+            helper.assertTrue(ewe.carryingLeft() == 0, "a due ewe should wait for midday, carrying " + ewe.carryingLeft());
+            helper.assertTrue(TestIsolation.insectsOf(helper, ImpalaEntity.class).stream().noneMatch(ImpalaEntity::fawn), "a fawn born at 9:00");
+            clock.skipTo(12.0);
+        });
+        helper.runAtTickTime(360, () -> {
+            List<ImpalaEntity> fawns = TestIsolation.insectsOf(helper, ImpalaEntity.class).stream().filter(ImpalaEntity::fawn).toList();
+            helper.assertTrue(fawns.size() == 1, fawns.size() + " fawns born at midday, 1 wanted");
+            ImpalaEntity f = fawns.get(0);
+            helper.assertTrue(f.life().age() < 100 && f.mother() == ewe && ewe.home().equals(f.home()), "the newborn: " + f.about());
+            helper.assertTrue(f.coatPicked() && f.coat() == ewe.coat(), "the newborn's coat is not its mother's");
+            helper.assertTrue(f.hidden() && f.hideSpot() != null, "the newborn is not hidden");
+            BlockPos bed = f.hideSpot();
+            helper.assertTrue(helper.getLevel().getBlockState(bed).is(Blocks.TALL_GRASS) && Math.hypot(bed.getX() + 0.5 - ewe.getX(), bed.getZ() + 0.5 - ewe.getZ()) < 8.0,
+                    "the newborn's hiding place is not tall grass by its birth: " + bed);
+            helper.assertTrue(ewe.carryingLeft() < 0, "she still carries after the birth");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The hidden newborn: it walks to its hiding place and lies there; when its mother comes to it, it gets up and stands
+     * at her flank, then lies down again where it was. Then the lead ewe is put 50 blocks off (kept there): the ram
+     * follows her, while the mother goes out toward her and stops within 20 of her fawn (plus a little for her body). (The
+     * ram grazes his way out, so his pace varies: 3,600 ticks were too few beside other tests, 6,000 leave room.)
+     */
+    @GameTest(template = "arena", timeoutTicks = 6000, skyAccess = true)
+    public static void aNewbornLiesHiddenWhileItsMotherKeepsNearAndVisits(GameTestHelper helper) {
+        TestClock.still(helper, 16.0);
+        field(helper, 0, 0, 63, 63);
+        tallGrass(helper, 0, 0, 63, 63);
+        BlockPos home = new BlockPos(12, FEET, 12);
+        ImpalaEntity lead = impala(helper, 12.5, 14.5, Sex.FEMALE, false, home, new java.util.UUID(0L, 1L));
+        ImpalaEntity mother = impala(helper, 10.5, 12.5, Sex.FEMALE, false, home, new java.util.UUID(0L, 2L));
+        ImpalaEntity ram = impala(helper, 12.5, 10.5, Sex.MALE, false, home, new java.util.UUID(0L, 3L));
+        for (ImpalaEntity i : List.of(lead, mother, ram)) {
+            i.drankTodayForTests();
+        }
+        helper.assertTrue(mother.leader() == lead, "the lead ewe should lead");
+        ImpalaEntity[] fawn = new ImpalaEntity[1];
+        double[] farthest = {0}, motherOut = {0}, ramOff = {0};
+        boolean[] lay = {false}, stoodAtHer = {false}, layAgain = {false};
+        helper.runAtTickTime(2, () -> fawn[0] = mother.giveBirth(helper.getLevel()));
+        helper.onEachTick(() -> {
+            ImpalaEntity f = fawn[0];
+            if (f == null || helper.getTick() < 3) {
+                return;
+            }
+            BlockPos bed = f.hideSpot();
+            helper.assertTrue(bed != null, "the newborn stopped hiding: " + f.about());
+            double fromBed = Math.hypot(bed.getX() + 0.5 - f.getX(), bed.getZ() + 0.5 - f.getZ());
+            boolean down = f.doing() == ImpalaEntity.REST;
+            if (!lay[0] && down && fromBed < 1.0) {
+                lay[0] = true;
+                mother.visitInForTests(300);
+            }
+            double mum = Math.hypot(bed.getX() + 0.5 - mother.getX(), bed.getZ() + 0.5 - mother.getZ());
+            farthest[0] = Math.max(farthest[0], mum);
+            if (mother.nursing() && !f.down() && flat(f, mother) < 1.6) {
+                stoodAtHer[0] = true;
+            }
+            if (stoodAtHer[0] && !layAgain[0] && !mother.nursing() && down && fromBed < 1.0) {
+                layAgain[0] = true;
+                lead.led = true;                             // the lead ewe off to the far side of the field, and kept there
+                BlockPos at = helper.absolutePos(new BlockPos(55, FEET, 55));
+                lead.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 0.0F);
+            }
+            if (layAgain[0]) {
+                motherOut[0] = Math.max(motherOut[0], mum);
+                ramOff[0] = Math.max(ramOff[0], Math.hypot(bed.getX() + 0.5 - ram.getX(), bed.getZ() + 0.5 - ram.getZ()));
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(lay[0], "the newborn never lay at its hiding place: " + (fawn[0] == null ? "none" : fawn[0].about()));
+            helper.assertTrue(stoodAtHer[0], "the newborn never stood at its mother's flank: " + fawn[0].about() + " / " + mother.about());
+            helper.assertTrue(layAgain[0], "the newborn did not lie down again after her visit: " + fawn[0].about());
+            helper.assertTrue(farthest[0] <= ImpalaEntity.TETHER + 3.0, "its mother went " + farthest[0] + " from its hiding place");
+            helper.assertTrue(ramOff[0] >= ImpalaEntity.TETHER + 8.0, "the ram did not follow the lead ewe off, at most " + ramOff[0] + ": " + ram.about());
+            helper.assertTrue(motherOut[0] >= ImpalaEntity.TETHER - 8.0, "its mother never went out toward her herd, at most " + motherOut[0] + ": " + mother.about());
+            SavannaMod.LOGGER.info("[impala] the hidden newborn: its mother at most {} blocks off, the ram {}", String.format("%.1f", farthest[0]),
+                    String.format("%.1f", ramOff[0]));
+        });
+    }
+
+    /**
+     * A hidden fawn stays down when a walking player sends its herd running (it is never in the explosion), and bolts only
+     * when the player comes within 3 of it: then its hiding is over and it runs.
+     */
+    @GameTest(template = "arena", timeoutTicks = 800, skyAccess = true)
+    public static void aHiddenFawnStaysDownWhenTheHerdRunsAndBoltsWhenNearlyTrodOn(GameTestHelper helper) {
+        TestClock.still(helper, 16.0);
+        field(helper, 0, 0, 63, 63);
+        List<ImpalaEntity> herd = herd(helper, 30, 30, true, 2);
+        ImpalaEntity mother = herd.get(1);
+        ImpalaEntity[] fawn = new ImpalaEntity[1];
+        ServerPlayer[] p = new ServerPlayer[1];
+        helper.runAtTickTime(2, () -> fawn[0] = mother.giveBirth(helper.getLevel()));
+        helper.runAtTickTime(200, () -> {
+            ImpalaEntity f = fawn[0];
+            helper.assertTrue(f.hidden() && f.down(), "the newborn is not lying hidden: " + f.about());
+            // a walking player 7 blocks from the mother, on the far side from the fawn: in her flight reach (8), out of its 3
+            double ax = mother.getX() - f.getX(), az = mother.getZ() - f.getZ(), len = Math.max(0.1, Math.hypot(ax, az));
+            BlockPos origin = helper.absolutePos(new BlockPos(0, FEET, 0));
+            p[0] = walker(helper, mother.getX() + ax / len * 7.0 - origin.getX(), mother.getZ() + az / len * 7.0 - origin.getZ());
+        });
+        helper.runAtTickTime(260, () -> {
+            ImpalaEntity f = fawn[0];
+            helper.assertTrue(mother.fleeing(), "the herd did not run from the player 7 blocks off: " + mother.about());
+            helper.assertTrue(f.hidden() && !f.fleeing() && f.down(), "the hidden fawn got up and ran with the herd: " + f.about());
+            p[0].moveTo(f.getX() + 2.0, f.getY(), f.getZ(), 0.0F, 0.0F);
+        });
+        helper.runAtTickTime(300, () -> {
+            ImpalaEntity f = fawn[0];
+            helper.assertTrue(!f.hidden() && f.fleeing(), "the fawn did not bolt from a player 2 blocks off: " + f.about());
+            gone(helper, p[0]);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A young ram leaves as a teen: from a breeding herd, he takes the home of the nearest bachelor herd with room (a full
+     * one of 6 nearer is passed by); a young ewe stays. His horns grow through his teen days: small as he turns teen, full
+     * when grown.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void aYoungRamLeavesForABachelorHerdAndHisHornsGrow(GameTestHelper helper) {
+        TestClock.still(helper, 8.0);
+        field(helper, 0, 0, 63, 63);
+        List<ImpalaEntity> breeding = herd(helper, 8, 8, true, 2);
+        BlockPos home = breeding.get(0).home();
+        ImpalaEntity son = impala(helper, 10.5, 10.5, Sex.MALE, true, new BlockPos(8, FEET, 8));
+        ImpalaEntity daughter = impala(helper, 6.5, 10.5, Sex.FEMALE, true, new BlockPos(8, FEET, 8));
+        var n = son.life().numbers();
+        son.life().setAge(n.youngTicks() + 10);
+        daughter.life().setAge(n.youngTicks() + 10);
+        son.grew();
+        daughter.grew();
+        List<ImpalaEntity> fullBachelors = new ArrayList<>();
+        for (int k = 0; k < ImpalaEntity.BACHELOR_MOST; k++) {
+            fullBachelors.add(impala(helper, 26.5 + (k % 3) * 2.5, 8.5 + (k / 3) * 2.5, Sex.MALE, false, new BlockPos(28, FEET, 9)));
+        }
+        List<ImpalaEntity> bachelors = List.of(impala(helper, 50.5, 50.5, Sex.MALE, false, new BlockPos(50, FEET, 50)),
+                impala(helper, 53.5, 50.5, Sex.MALE, false, new BlockPos(50, FEET, 50)));
+        for (ImpalaEntity i : TestIsolation.insectsOf(helper, ImpalaEntity.class)) {
+            i.led = i != son && i != daughter;               // the others stand where they are (son and daughter look on their own)
+        }
+        float small = son.horns();
+        helper.assertTrue(Math.abs(small - ImpalaEntity.TEEN_HORNS) < 0.02, "a ram just turned teen should have small horns, " + small);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(son.home().equals(bachelors.get(0).home()), "the young ram did not take the bachelors' home: " + son.about());
+            helper.assertTrue(daughter.home().equals(home), "the young ewe left her herd: " + daughter.about());
+            son.life().setAge(n.youngTicks() + n.teenTicks() / 2);
+            son.grew();
+            float mid = son.horns();
+            son.life().setAge(n.grownAge());
+            son.grew();
+            float full = son.horns();
+            helper.assertTrue(mid > small + 0.15 && mid < 0.95 && full > 0.99, "his horns should grow, " + small + " then " + mid + " then " + full);
         });
     }
 }

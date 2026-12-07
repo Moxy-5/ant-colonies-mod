@@ -91,6 +91,7 @@ adigistakenupwhereitsblocksstand 0.44
 adistichodusbitesonlytheouteredgeofhippograss 0.84
 adistichodusleapsclearofthewaterwhenhit 0.01
 adrywallowliesflatinopengrassonly 0.00
+aewewithherramnearcarriesanddropsherfawnatmidday 0.05
 afallenbranchiseateninstagesandacaciasshedthem 0.09
 afallenbranchontheedgeofastepiscasedinmudandeatenfrombelowbyday 4.47
 afallengiantslogiseatenfrombelowbydayandleavescasts 2.37
@@ -144,6 +145,7 @@ aherdexplodesfromaplayerandmeetsagain 0.24
 aherdislaidwithitspanandkeptforgood 0.18
 aherdmovesitsgrazingplaceoffakillandkeepsclearofit 0.98
 aherdstaresatastandingplayerthengrazesagain 0.91
+ahiddenfawnstaysdownwhentheherdrunsandboltswhennearlytrodon 0.04
 ahippoclimbsasteponitsmove 0.68
 ahippoeatshippograssnearitspool 1.89
 ahippograzesitslawnshort 0.86
@@ -235,6 +237,7 @@ anestmatewalkinghomestopsforacallinglimperandcarriesithome 0.74
 anewacaciadieswithersshedsandlies 0.00
 anewacaciafallsinsight 0.81
 anewacaciagrowsfromaseedlingadayatatime 0.01
+anewbornlieshiddenwhileitsmotherkeepsnearandvisits 0.07
 anightsleptthroughisforagedbythetermitenumbers 4.02
 animpalascoatiskeptthroughasave 0.02
 aninsecthitonawallfallsoffit 1.18
@@ -428,6 +431,7 @@ awatchernearanantoutinthefieldwatchesitscolony 0.07
 aworkeratabreaksmouthisstungandonedeeperinisleft 0.11
 aworkerfindsahaybaleandtheforagersgoforitratherthanthegrass 3.40
 ayoungonegrowsupintothenumberswhennomorerealonesarewanted 1.32
+ayoungramleavesforabachelorherdandhishornsgrow 0.04
 barbsspawnintheshallowsbythemselves 0.00
 bigsavannashavetheagreedsizeandrarity 3.18
 bonemealgrowslittletreesbutnotpastyoung 0.00

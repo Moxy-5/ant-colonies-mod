@@ -65,6 +65,8 @@ final class ImpalaGoals {
         goals.addGoal(0, new FloatGoal(i));
         goals.addGoal(1, new FleeGoal(i));
         goals.addGoal(2, new WatchGoal(i));
+        goals.addGoal(3, new HideGoal(i));
+        goals.addGoal(3, new VisitFawnGoal(i));
         goals.addGoal(3, new KeepToMotherGoal(i));
         goals.addGoal(4, new NightGoal(i));
         goals.addGoal(5, new DrinkGoal(i));
@@ -85,7 +87,7 @@ final class ImpalaGoals {
      */
     static void look(ImpalaEntity i) {
         boolean rained = i.isInWaterOrRain() && !i.isInWater();
-        if (rained && !i.wasRainedOn && i.doing() == ImpalaEntity.CALM && !i.walking()) {
+        if (rained && !i.wasRainedOn && i.doing() == ImpalaEntity.CALM && !i.walking() && !i.hidden()) {
             i.setDoing(ImpalaEntity.EAR_FLICK);
         }
         i.wasRainedOn = rained;
@@ -104,7 +106,7 @@ final class ImpalaGoals {
                 best = d / notice;
                 seen = e;
             }
-            double flee = i.fleeReach(e);
+            double flee = i.hidden() ? Math.min(ImpalaEntity.BOLT_REACH, i.fleeReach(e)) : i.fleeReach(e);
             if (d < flee && d < runBest) {
                 runBest = d;
                 runFrom = e;
@@ -136,6 +138,9 @@ final class ImpalaGoals {
             }
         }
         if (runFrom != null) {
+            if (i.hidden()) {
+                i.endHiding();                               // found: up and away to its mother, its hiding over
+            }
             if (!i.fleeing()) {
                 i.flee(runFrom, null);
             } else {
@@ -329,7 +334,7 @@ final class ImpalaGoals {
 
         @Override
         public boolean canUse() {
-            return i.free() && !i.fleeing() && (i.wary != null || i.tickCount < i.watchUntil);
+            return i.free() && !i.fleeing() && !i.hidden() && (i.wary != null || i.tickCount < i.watchUntil);
         }
 
         @Override
@@ -399,7 +404,7 @@ final class ImpalaGoals {
 
         @Override
         public boolean canUse() {
-            if (!i.free() || !i.fawn()) {
+            if (!i.free() || !i.fawn() || i.hidden()) {
                 return false;
             }
             mother = i.mother();
@@ -411,7 +416,7 @@ final class ImpalaGoals {
             if ((i.tickCount + i.getId()) % 20 == 0) {
                 mother = i.mother();
             }
-            return i.free() && i.fawn() && mother != null && mother.isAlive();
+            return i.free() && i.fawn() && !i.hidden() && mother != null && mother.isAlive();
         }
 
         @Override
@@ -458,6 +463,183 @@ final class ImpalaGoals {
         @Override
         public void stop() {
             i.getNavigation().stop();
+        }
+    }
+
+    // --- the hidden newborn (step 2, part B) ------------------------------------------------------------------------
+
+    /**
+     * Where a newborn lies hidden: the nearest tall grass or large fern within {@code reach} it can lie in, else the
+     * nearest short grass or fern, else where it was born.
+     */
+    static BlockPos hidingPlace(Level level, BlockPos born, int reach) {
+        BlockPos tall = null, low = null;
+        double tallD = Double.MAX_VALUE, lowD = Double.MAX_VALUE;
+        for (int dx = -reach; dx <= reach; dx++) {
+            for (int dz = -reach; dz <= reach; dz++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    BlockPos p = born.offset(dx, dy, dz);
+                    double d = dx * dx + dz * dz;
+                    if (d > reach * reach || !level.isLoaded(p)) {
+                        continue;
+                    }
+                    BlockState s = level.getBlockState(p);
+                    boolean isTall = (s.is(Blocks.TALL_GRASS) || s.is(Blocks.LARGE_FERN))
+                            && s.getValue(net.minecraft.world.level.block.DoublePlantBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER;
+                    boolean isLow = s.is(Blocks.SHORT_GRASS) || s.is(Blocks.FERN);
+                    if (!(isTall || isLow) || !footing(level, p)) {
+                        continue;
+                    }
+                    if (isTall && d < tallD) {
+                        tallD = d;
+                        tall = p;
+                    } else if (isLow && d < lowD) {
+                        lowD = d;
+                        low = p;
+                    }
+                }
+            }
+        }
+        return tall != null ? tall.immutable() : low != null ? low.immutable() : born.immutable();
+    }
+
+    /**
+     * A newborn's first day (real impala fawns lie out, hidden in the grass, while their mothers graze off): it walks to
+     * its hiding place and lies there, still (Neon's {@code hide} asked for; {@code rest} stands in); in a herd's
+     * explosion it stays down, only something within {@link ImpalaEntity#BOLT_REACH} sends it up and running
+     * ({@link #look}). When its mother comes to it ({@link VisitFawnGoal}) it gets up and stands at her flank (Neon's
+     * {@code suckle} asked for), then lies down again where it was.
+     */
+    static final class HideGoal extends Goal {
+        private final ImpalaEntity i;
+        private final Leg leg = new Leg();
+
+        HideGoal(ImpalaEntity i) {
+            this.i = i;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return i.free() && i.hidden();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public void start() {
+            leg.reset();
+        }
+
+        @Override
+        public void tick() {
+            BlockPos spot = i.hideSpot();
+            if (spot == null) {
+                return;
+            }
+            ImpalaEntity m = i.mother();
+            if (m != null && m.nursing() && m.distanceTo(i) < 6.0) {
+                // its mother is here: up, and to her flank (her left side, a little behind her middle), facing her way
+                float yaw = m.getYRot() * Mth.DEG_TO_RAD;
+                double side = 0.7 * m.getScale(), back = 0.2 * m.getScale();
+                Vec3 at = new Vec3(m.getX() + Mth.cos(yaw) * side + Mth.sin(yaw) * back, m.getY(), m.getZ() + Mth.sin(yaw) * side - Mth.cos(yaw) * back);
+                if (!i.onFeet()) {
+                    return;
+                }
+                if (HomeGroup.flat(at, i.getX(), i.getZ()) > 0.4) {
+                    leg.step(i, at, ImpalaEntity.WALK_PACE * 0.6);
+                    return;
+                }
+                i.getNavigation().stop();
+                face(i, m.position().add(-Mth.sin(yaw) * 4.0, 0, Mth.cos(yaw) * 4.0));
+                return;
+            }
+            Vec3 bed = Vec3.atBottomCenterOf(spot);
+            if (HomeGroup.flat(bed, i.getX(), i.getZ()) > 0.6 && !leg.gaveUp()) {
+                if (i.onFeet()) {
+                    leg.step(i, bed, ImpalaEntity.WALK_PACE * 0.6);
+                }
+                return;
+            }
+            leg.reset();
+            i.getNavigation().stop();
+            i.want(ImpalaEntity.REST);
+        }
+
+        @Override
+        public void stop() {
+            i.getNavigation().stop();
+        }
+    }
+
+    /**
+     * A mother's visit to her hidden fawn: every {@link ImpalaEntity#VISIT_EVERY} ticks (not while running) she walks to it
+     * and stands there {@link ImpalaEntity#NURSE_TICKS} while it stands at her flank, then goes back to her day.
+     */
+    static final class VisitFawnGoal extends Goal {
+        private final ImpalaEntity i;
+        private final Leg leg = new Leg();
+        @Nullable
+        private ImpalaEntity fawn;
+
+        VisitFawnGoal(ImpalaEntity i) {
+            this.i = i;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!i.free() || i.fleeing() || i.tickCount < i.nextVisit) {
+                return false;
+            }
+            fawn = i.hiddenFawn();
+            return fawn != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return i.free() && !i.fleeing() && fawn != null && fawn.isAlive() && fawn.hidden()
+                    && (i.visitUntil < 0 || i.tickCount < i.visitUntil) && !leg.gaveUp();
+        }
+
+        @Override
+        public void start() {
+            leg.reset();
+            i.visitUntil = -1;
+        }
+
+        @Override
+        public void tick() {
+            if (fawn == null || fawn.hideSpot() == null) {
+                return;
+            }
+            Vec3 bed = Vec3.atBottomCenterOf(fawn.hideSpot());
+            if (i.visitUntil < 0) {
+                // to its side: her middle 1.2 blocks off the bed, on her way in
+                Vec3 off = new Vec3(i.getX() - bed.x, 0, i.getZ() - bed.z);
+                Vec3 at = off.lengthSqr() < 1.0E-4 ? bed : bed.add(off.normalize().scale(1.2 * i.getScale()));
+                if (HomeGroup.flat(at, i.getX(), i.getZ()) > 0.8) {
+                    if (i.onFeet()) {
+                        leg.step(i, at, ImpalaEntity.WALK_PACE);
+                    }
+                    return;
+                }
+                i.visitUntil = i.tickCount + ImpalaEntity.NURSE_TICKS;
+            }
+            i.getNavigation().stop();
+            if (i.standStill()) {
+                i.getLookControl().setLookAt(fawn.getX(), fawn.getEyeY(), fawn.getZ(), 10.0F, 10.0F);
+            }
+        }
+
+        @Override
+        public void stop() {
+            i.getNavigation().stop();
+            i.visitUntil = -1;
+            i.nextVisit = i.tickCount + ImpalaEntity.VISIT_EVERY;
         }
     }
 
@@ -514,7 +696,7 @@ final class ImpalaGoals {
                 return;
             }
             int r = i.place();
-            Vec3 spot = Vec3.atBottomCenterOf(base).add(HomeGroup.offset(r, 2.0 * Math.sqrt(r)));
+            Vec3 spot = i.tether(Vec3.atBottomCenterOf(base).add(HomeGroup.offset(r, 2.0 * Math.sqrt(r))));
             if (HomeGroup.flat(spot, i.getX(), i.getZ()) > 1.5 && !leg.gaveUp()) {
                 if (i.onFeet()) {
                     leg.step(i, spot, ImpalaEntity.WALK_PACE);
@@ -832,6 +1014,7 @@ final class ImpalaGoals {
                     BlockPos shaded = WarthogGoals.shade(i.level(), BlockPos.containing(want), 3);
                     to = shaded != null ? Vec3.atBottomCenterOf(shaded) : want;
                 }
+                to = i.tether(to);
             }
             if (HomeGroup.flat(to, i.getX(), i.getZ()) > 1.2 && !leg.gaveUp()) {
                 if (i.onFeet()) {
@@ -969,9 +1152,10 @@ final class ImpalaGoals {
     // --- grazing ------------------------------------------------------------------------------------------------------
 
     /**
-     * By day: it grazes a patch with its head down ({@code graze_down}, {@code graze_loop}, {@code graze_up}), a bite every
-     * 4 s: tall grass or a big fern 4 bites, short grass or a fern 3, a bare grass block 2 (bare soil has nothing: it walks
-     * on); it changes no block (the plan: a herd never bares the savanna). Then on to the next patch: the leader 3 to 6
+     * By day: it grazes a patch with its head down ({@code graze_down}, {@code graze_loop}, {@code graze_up}), a bite for
+     * every 4 s of grazing: tall grass or a big fern 4 bites, short grass or a fern 3, a bare grass block 2 (bare soil has
+     * nothing: it walks on). The time counts however often a watch breaks it (BUGS 600 and 601: a herd of two takes turns
+     * on watch faster than a bite, and counted afresh after each, no patch was ever finished); it changes no block (the plan: a herd never bares the savanna). Then on to the next patch: the leader 3 to 6
      * blocks (back toward home when farther than {@link #HOME_RANGE}); each mate to its own spot round the leader
      * ({@link #GRAZE_APART} blocks apart). One head is always up: the last head up among its mates within
      * {@link #HEADS_NEAR} stays up and watches; when every mate near has its head down, the one down longest lifts its
@@ -981,7 +1165,8 @@ final class ImpalaGoals {
         private final ImpalaEntity i;
         private static final int GRAZING = 0, WALKING = 1, WATCHING = 2;
         static final int BITE_EVERY = 80;
-        private int on, until, bites, lastBite;
+        /** Its state, when it gives up waiting for its head to go down, the bites left of this patch, its grazing toward the next. */
+        private int on, until, bites, chewed;
 
         GrazeGoal(ImpalaEntity i) {
             this.i = i;
@@ -1021,7 +1206,9 @@ final class ImpalaGoals {
                         return;
                     }
                     if (i.watchDone() && relieved(i)) {
-                        begin(GRAZING);
+                        on = GRAZING;                        // back to the same patch, what it had grazed kept
+                        i.watchingUntil = -1;
+                        until = i.tickCount + 600;
                     }
                 }
                 default -> {
@@ -1034,14 +1221,13 @@ final class ImpalaGoals {
                         return;
                     }
                     if (!i.want(ImpalaEntity.GRAZE_LOOP)) {
-                        lastBite = i.tickCount;              // still going down: the first bite comes once it grazes
-                        if (i.tickCount >= until) {
+                        if (i.tickCount >= until) {          // still going down: only grazing counts
                             begin(WALKING);
                         }
                         return;
                     }
-                    if (i.tickCount - lastBite >= BITE_EVERY) {
-                        lastBite = i.tickCount;
+                    if (++chewed >= BITE_EVERY) {
+                        chewed = 0;
                         if (--bites <= 0) {
                             begin(WALKING);
                         }
@@ -1069,7 +1255,7 @@ final class ImpalaGoals {
                         return;
                     }
                     bites = Math.max(bites, 1);
-                    lastBite = i.tickCount;
+                    chewed = 0;
                     until = i.tickCount + 600;               // (a head down that never comes: walk on after 30 s)
                 }
                 case WATCHING -> {
@@ -1081,7 +1267,7 @@ final class ImpalaGoals {
                     if (to == null || to.distanceToSqr(i.position()) < 1.0) {
                         on = GRAZING;                        // nowhere to go: this patch again
                         bites = 2;
-                        lastBite = i.tickCount;
+                        chewed = 0;
                         until = i.tickCount + 600;
                         return;
                     }
@@ -1100,6 +1286,11 @@ final class ImpalaGoals {
         private Vec3 nextPatch() {
             ImpalaEntity lead = i.leader();
             if (lead == i || i.adultMates().isEmpty()) {
+                ImpalaEntity hidden = i.hiddenFawn();
+                if (hidden != null && hidden.hideSpot() != null
+                        && HomeGroup.flat(i.position(), hidden.hideSpot()) > ImpalaEntity.TETHER - 4.0) {
+                    return LandRandomPos.getPosTowards(i, 6, 3, Vec3.atBottomCenterOf(hidden.hideSpot()));   // back toward her fawn
+                }
                 if (i.home != null && HomeGroup.flat(i.position(), i.home) > HOME_RANGE) {
                     return LandRandomPos.getPosTowards(i, 6, 3, Vec3.atBottomCenterOf(i.home));
                 }
@@ -1107,7 +1298,7 @@ final class ImpalaGoals {
                 return to != null && to.distanceToSqr(i.position()) >= 9.0 ? to : LandRandomPos.getPos(i, 6, 2);
             }
             int r = i.place();
-            Vec3 spot = lead.position().add(HomeGroup.offset(r, GRAZE_APART * Math.sqrt(r)));
+            Vec3 spot = i.tether(lead.position().add(HomeGroup.offset(r, GRAZE_APART * Math.sqrt(r))));
             if (HomeGroup.flat(spot, i.getX(), i.getZ()) > 2.0) {
                 return spot;
             }

@@ -206,7 +206,8 @@ thats perfect". So the impala is drawn at Neon's own size, 1.0, for all three mo
 
 - **A. Herds laid with new land** (`worldgen/ImpalaHerds`, the warthog's way): a site is a chunk of savanna land (open
   savanna or floodplain, not the river) in a big savanna, sites {@code APART} 160 apart, with water within 4 chunks (a
-  river chunk, an oxbow site or a pan site), no pan site within 2 chunks, no warthog site within 3, not a spider's or a
+  river chunk, an oxbow site or a pan site), no pan site within 2 chunks, no warthog site within 3 (built as 1, their chunks never touching: 3 kept
+  impala off about 86% of savanna land, as built below), not a spider's or a
   dry wallow's chunk (laid in the same last step: they keep apart). On a site, inside its chunk: one herd in 4 a bachelor
   herd of 2 to 5 rams, the others a herd ram, 4 to 7 ewes and 0 to 3 fawns of one age, each fawn its own mother's; all
   2 or more apart on open ground (3 by 3 columns, 3 high: the ram's horns), facing about one way, their home the herd's
@@ -230,10 +231,28 @@ thats perfect". So the impala is drawn at Neon's own size, 1.0, for all three mo
 - **D. The check:** a stress test (tick and frame with herds in view), a soak of a river herd beside crocodiles (births
   make up the losses, the herd holds its size), the whole `land` run.
 
+## Step 2, parts A and B as built (2026-12-06, `claude/impala-world`)
+
+- **A:** `worldgen/ImpalaHerds` (feature `impala_herds`, at the last step); the warthog ring is 1 chunk (my pick: at 3
+  chunks the warthog sites, about 121 blocks apart, kept impala off about 86% of savanna land). On the map seeds
+  (`impalaSitesComeAbout160BlocksApartNearWater`, `savanna_maps`): 91 sites on 10,187 land chunks, one a 169 blocks, one
+  home (impala or warthog) a 99. A per-chunk store of river chunks keeps the count at 86 s. `ImpalaHerds.lay` lays the
+  herd inside its chunk; `newLandLaysABreedingOrABachelorHerd` (`land`) lays 8.
+- **B:** `ImpalaEntity`'s births part (carrying 3 days, `giveBirth` only from 11:00 to the midday rest's end; the life
+  file breeds, every 10 days, local limit 11); the hidden fawn (`HideGoal`, `ImpalaGoals.hidingPlace`, the bolt within 3,
+  `ImpalaEntity.tether` pulling its mother's graze, rest and night spots within 20 of it; she comes every 2 game hours,
+  `VisitFawnGoal`, and it stands at her left flank 30 s); a young ram leaves for the nearest bachelor herd within 160 with
+  fewer than 6 (`leaveForBachelors`); the teen ram's horns grow (`horns()`, synced). Tests (`land`): the birth at midday
+  (only with a ram near, none in a full herd), the hidden newborn (lies, stands at her flank, lies again; she keeps within
+  20 while the ram follows the lead ewe off), the hidden fawn through the herd's flight and its bolt, the young ram's
+  leaving and horns. **Found on the way:** BUGS 600 and 601, grazing herds that hardly moved: a patch's bites were
+  counted only in unbroken 4 s spells, and a herd taking turns on watch broke them all; now a patch is eaten by its total
+  time grazing (`GrazeGoal`'s `chewed`), so every herd moves on as step 1's plan meant.
+
 ## Requests for Neon (into `docs/HANDOFF.md` when their step comes)
 
-- Step 2: the fawn's `hide` (flat in the grass, chin on the ground, ears back) and `suckle` (a duet with its mother);
-  fawn-size block moves (offered on the card).
+- Step 2 (asked in `docs/HANDOFF.md` 2026-12-06): the fawn's `hide` (flat in the grass, chin on the ground, ears back)
+  and `suckle` (a duet with its mother); fawn-size block moves (offered on the card).
 - Step 3: the sparring as a baked duet, if two `spar_lock`s do not meet.
 - Ideas for later: `allogroom`, two impala grooming each other's necks in turns (real and well known: they trade bout for
   bout); `browse`, head up into low branches and picking up fallen acacia pods (real impala browse in the dry season);
