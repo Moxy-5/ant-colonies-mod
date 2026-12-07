@@ -578,7 +578,7 @@ def problems(plan, bones):
     for key, chain in plan.legs.items():
         if not re.match(r'[lr]\d+$', key):
             out.append(f'leg key "{key}" should be l or r and a pair number (l1 is the front left leg)')
-        allowed = (3, 4) if 'family' in plan.data else (3,)
+        allowed = (2, 3, 4) if 'family' in plan.data else (3,)
         if len(chain) not in allowed:
             out.append(f'leg {key} has {len(chain)} bones; expected {" or ".join(map(str, allowed))}')
     for key in plan.legs:

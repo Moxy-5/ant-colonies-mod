@@ -1,0 +1,221 @@
+{
+ "model": "honey_bee",
+ "about": "East African Lowland Honeybee (Apis mellifera scutellata) \u2014 unified 26-cube Worker (+2c toggleable golden pollen baskets + 3c attack-only physical curved obsidian fang stinger; 0 extra cubes on calm 230-bee hive curtain!), Drone (26c, wrap-around eyes, no stinger), Queen (27c + 3c royal curved sabre), MODEL_SCALE=0.142 (~0.23b Worker / 0.28b Drone / 0.34b Queen), RenderType.entityTranslucent, 11 verified shared clips.",
+ "family": "six_legged",
+ "root": "root",
+ "forebody": "body",
+ "head": {
+  "bone": "head",
+  "jaws": [],
+  "antennae": {
+   "left": [
+    "ant_l"
+   ],
+   "right": [
+    "ant_r"
+   ]
+  }
+ },
+ "chain": [
+  "head",
+  "body",
+  "abdomen_1",
+  "abdomen_2",
+  "abdomen_3"
+ ],
+ "legs": {
+  "l1": [
+   "leg_l1_femur",
+   "leg_l1_tibia"
+  ],
+  "r1": [
+   "leg_r1_femur",
+   "leg_r1_tibia"
+  ],
+  "l2": [
+   "leg_l2_femur",
+   "leg_l2_tibia"
+  ],
+  "r2": [
+   "leg_r2_femur",
+   "leg_r2_tibia"
+  ],
+  "l3": [
+   "leg_l3_femur",
+   "leg_l3_tibia"
+  ],
+  "r3": [
+   "leg_r3_femur",
+   "leg_r3_tibia"
+  ]
+ },
+ "bones": {
+  "root": "root",
+  "body": "body",
+  "head": "head",
+  "ant_l": "ant_l",
+  "ant_r": "ant_r",
+  "abdomen_1": "abdomen_1",
+  "abdomen_2": "abdomen_2",
+  "abdomen_3": "abdomen_3",
+  "stinger": "stinger",
+  "wing_l": "wing_l",
+  "wing_r": "wing_r",
+  "leg_l1_femur": "leg_l1_femur",
+  "leg_l1_tibia": "leg_l1_tibia",
+  "leg_r1_femur": "leg_r1_femur",
+  "leg_r1_tibia": "leg_r1_tibia",
+  "leg_l2_femur": "leg_l2_femur",
+  "leg_l2_tibia": "leg_l2_tibia",
+  "leg_r2_femur": "leg_r2_femur",
+  "leg_r2_tibia": "leg_r2_tibia",
+  "leg_l3_femur": "leg_l3_femur",
+  "leg_l3_tibia": "leg_l3_tibia",
+  "pollen_l": "pollen_l",
+  "leg_r3_femur": "leg_r3_femur",
+  "leg_r3_tibia": "leg_r3_tibia",
+  "pollen_r": "pollen_r"
+ },
+ "checks": {
+  "about": "Offline checks for tools/clip_check.py (MODEL_SCALE=0.142 -> px=0.008875 blocks/px).",
+  "px": 0.008875,
+  "blend": 3,
+  "walks": {
+   "walk": 12.0
+  },
+  "air": [
+   "hover_fly",
+   "cruise_fly",
+   "dive_sting"
+  ],
+  "feet_parts": [
+   "tibia"
+  ],
+  "feet_free": [
+   "takeoff",
+   "hover_fly",
+   "cruise_fly",
+   "land",
+   "dive_sting",
+   "cling_sting",
+   "death"
+  ],
+  "feet_up_ok": {
+   "flower_forage": [
+    "l1",
+    "r1"
+   ],
+   "takeoff": "*",
+   "hover_fly": "*",
+   "cruise_fly": "*",
+   "land": "*",
+   "dive_sting": "*",
+   "cling_sting": "*",
+   "death": "*"
+  },
+  "tuck_ok": [
+   "takeoff",
+   "hover_fly",
+   "cruise_fly",
+   "land",
+   "dive_sting",
+   "cling_sting",
+   "death"
+  ],
+  "body_bones": [
+   "body"
+  ],
+  "skip_bones": [
+   "pollen_l",
+   "pollen_r",
+   "stinger"
+  ],
+  "ground_clear": 2.0,
+  "switches": [
+   [
+    "idle_crawl",
+    "walk"
+   ],
+   [
+    "walk",
+    "idle_crawl"
+   ],
+   [
+    "idle_crawl",
+    "flower_forage"
+   ],
+   [
+    "flower_forage",
+    "idle_crawl"
+   ],
+   [
+    "idle_crawl",
+    "entrance_fan"
+   ],
+   [
+    "entrance_fan",
+    "idle_crawl"
+   ],
+   [
+    "idle_crawl",
+    "waggle_dance"
+   ],
+   [
+    "waggle_dance",
+    "idle_crawl"
+   ],
+   [
+    "idle_crawl",
+    "takeoff"
+   ],
+   [
+    "takeoff",
+    "hover_fly"
+   ],
+   [
+    "hover_fly",
+    "cruise_fly"
+   ],
+   [
+    "cruise_fly",
+    "hover_fly"
+   ],
+   [
+    "hover_fly",
+    "dive_sting"
+   ],
+   [
+    "dive_sting",
+    "hover_fly"
+   ],
+   [
+    "idle_crawl",
+    "cling_sting"
+   ],
+   [
+    "land",
+    "cling_sting"
+   ],
+   [
+    "cling_sting",
+    "hover_fly"
+   ],
+   [
+    "cling_sting",
+    "cruise_fly"
+   ],
+   [
+    "hover_fly",
+    "land"
+   ],
+   [
+    "land",
+    "idle_crawl"
+   ],
+   [
+    "idle_crawl",
+    "death"
+   ]
+  ]
+ }
+}
