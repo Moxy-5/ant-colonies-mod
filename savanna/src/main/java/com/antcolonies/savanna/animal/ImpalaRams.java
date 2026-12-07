@@ -296,31 +296,48 @@ final class ImpalaRams {
             Vec3 behind = behind(e, lead);
             if (HomeGroup.flat(behind, i.getX(), i.getZ()) < 1.5) {
                 i.getNavigation().stop();
+                e.herdedUntil = e.tickCount + 240;           // he is on her far side: she sets off back at a trot
+                i.herdedAt = i.tickCount;
+                SavannaMod.LOGGER.info("[impala] herd ram {} herds ewe {} back ({} blocks from the lead ewe)", i.getId(), e.getId(),
+                        String.format("%.1f", e.distanceTo(lead)));
                 stage = PROD;
                 return;
             }
             if (--repath <= 0) {
                 repath = 10;
-                i.getNavigation().moveTo(behind.x, behind.y, behind.z, i.speedFor(ImpalaEntity.TROT_PACE));
+                Vec3 to = roundBy(i, e, lead, behind);
+                i.getNavigation().moveTo(to.x, to.y, to.z, i.speedFor(ImpalaEntity.TROT_PACE));
             }
         }
 
-        /** Faces her and prods her rump with his horns (no hurt): at its hit she trots back to her spot. */
+        /** On her near side with her in his way: first abreast of her, 3 blocks out on his side (he goes round her, not through). */
+        private static Vec3 roundBy(ImpalaEntity i, ImpalaEntity e, ImpalaEntity lead, Vec3 behind) {
+            Vec3 away = new Vec3(e.getX() - lead.getX(), 0.0, e.getZ() - lead.getZ());
+            away = away.lengthSqr() < 1.0E-4 ? new Vec3(1.0, 0.0, 0.0) : away.normalize();
+            Vec3 perp = new Vec3(-away.z, 0.0, away.x);
+            double dx = i.getX() - e.getX(), dz = i.getZ() - e.getZ();
+            double along = dx * away.x + dz * away.z, lateral = dx * perp.x + dz * perp.z;
+            if (along > 1.0 || Math.abs(lateral) >= 2.5) {
+                return behind;
+            }
+            double side = lateral < 0.0 ? -3.0 : 3.0;
+            return new Vec3(e.getX() + perp.x * side + away.x, e.getY(), e.getZ() + perp.z * side + away.z);
+        }
+
+        /** A horn toss after her rump as she goes (no hurt; the toss sends her nowhere: she is on her way already). */
         private void prod() {
             ImpalaEntity e = target;
+            if (i.doing() != ImpalaEntity.HORN_BUTT && i.distanceTo(e) > 5.0) {
+                stage = FOLLOW;                              // (she is off already: no toss, he follows)
+                return;
+            }
             ImpalaGoals.face(i, e.position());
             if (i.doing() != ImpalaEntity.HORN_BUTT) {
                 float to = (float) (Mth.atan2(e.getZ() - i.getZ(), e.getX() - i.getX()) * Mth.RAD_TO_DEG) - 90.0F;
-                if (Math.abs(Mth.wrapDegrees(to - i.getYRot())) < 20.0F && i.standStill()) {
+                if (Math.abs(Mth.wrapDegrees(to - i.getYRot())) < 30.0F && i.standStill()) {
                     i.setDoing(ImpalaEntity.HORN_BUTT);
                 }
                 return;
-            }
-            if (i.clipTick() >= HIT_TICK && i.herdedAt != i.tickCount && e.herdedUntil < e.tickCount) {   // (goals tick every other tick)
-                e.herdedUntil = e.tickCount + 240;
-                i.herdedAt = i.tickCount;
-                SavannaMod.LOGGER.info("[impala] herd ram {} herds ewe {} back ({} blocks from the lead ewe)", i.getId(), e.getId(),
-                        String.format("%.1f", e.distanceTo(e.leader())));
             }
             if (i.playedOut()) {
                 i.setDoing(ImpalaEntity.CALM);
@@ -350,9 +367,6 @@ final class ImpalaRams {
             }
         }
     }
-
-    /** The horn butt's hit (its clip tick, Neon's card). */
-    static final int HIT_TICK = 8;
 
     /** A rival to see off: a grown ram not of his herd (or a grown son of it) within reach of him or his ewes, not kept away today. */
     @Nullable
@@ -707,7 +721,7 @@ final class ImpalaRams {
     }
 
     /**
-     * A visit farther than this (blocks) is travelled at a trot, 16 blocks a leg, with no stop to graze (a bachelor herd
+     * A visit (or home, from beyond the home range) farther than this (blocks) is travelled at a trot, 16 blocks a leg, with no stop to graze (a bachelor herd
      * grazing its way over at about 0.3 blocks a second would cover some 55 blocks before dusk, and homes lie about 160
      * apart): the leader and its mates, who keep to their spots round it. The last 8 blocks it grazes in, creeping into the
      * herd ram's reach.
@@ -716,8 +730,25 @@ final class ImpalaRams {
 
     static boolean travelling(ImpalaEntity i) {
         ImpalaEntity lead = i.leader();
-        Vec3 v = visitSpot(lead);
+        Vec3 v = headFor(lead);
         return v != null && HomeGroup.flat(v, lead.getX(), lead.getZ()) > TRAVEL_FAR;
+    }
+
+    /**
+     * Where a leader is bound (null: nowhere, it grazes about): this afternoon's visit, else home when it is farther than
+     * its home range from it (after a visit the bachelors lie down where dusk finds them and go home the next morning;
+     * a herd that ran far does the same).
+     */
+    @Nullable
+    static Vec3 headFor(ImpalaEntity lead) {
+        Vec3 v = visitSpot(lead);
+        if (v != null) {
+            return v;
+        }
+        if (lead.home != null && HomeGroup.flat(lead.position(), lead.home) > ImpalaGoals.HOME_RANGE) {
+            return Vec3.atBottomCenterOf(lead.home);
+        }
+        return null;
     }
 
     /** Two rams of one herd grazing near each other after the midday rest spar in play, once each that afternoon. */

@@ -1310,7 +1310,8 @@ final class ImpalaGoals {
                     return LandRandomPos.getPosTowards(i, 6, 3, Vec3.atBottomCenterOf(hidden.hideSpot()));   // back toward her fawn
                 }
                 if (i.home != null && HomeGroup.flat(i.position(), i.home) > HOME_RANGE) {
-                    return LandRandomPos.getPosTowards(i, 6, 3, Vec3.atBottomCenterOf(i.home));
+                    // far from home: trotting back 16 blocks a leg, no stop to graze (ImpalaRams.travelling)
+                    return LandRandomPos.getPosTowards(i, 16, 3, Vec3.atBottomCenterOf(i.home));
                 }
                 Vec3 to = LandRandomPos.getPos(i, 6, 2);
                 return to != null && to.distanceToSqr(i.position()) >= 9.0 ? to : LandRandomPos.getPos(i, 6, 2);

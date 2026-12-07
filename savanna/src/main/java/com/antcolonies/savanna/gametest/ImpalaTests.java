@@ -1070,6 +1070,169 @@ public class ImpalaTests {
         });
     }
 
+    static final int RAM_SOAK_DAYS = 2;
+
+    /**
+     * The rams over {@link #RAM_SOAK_DAYS} game days (run only when named: {@code ANTCOLONIES_TESTS==stressImpalaRams};
+     * step 3, part D): a breeding herd (a ram, 6 ewes, 2 fawns) and a bachelor herd of 4, their homes 150 blocks apart on
+     * one long walled grass field (its chunks held loaded), on a moving clock from 6:00 over the whole field. Each day's herdings, see-offs, fights and
+     * play spars, the bachelors' nearest approach to a ewe in the afternoon and the impala's cost a tick are logged
+     * ("[impala rams soak]"). It fails if an impala dies, the breeding herd loses its ram, the bachelors never come within
+     * 30 blocks of a ewe, or the impala cost 2 ms a tick or more on average.
+     */
+    @GameTest(template = "arena", timeoutTicks = RAM_SOAK_DAYS * 24000 + 2000, skyAccess = true, batch = "impala_rams_soak")
+    public static void stressImpalaRams(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos o = helper.absolutePos(BlockPos.ZERO);
+        final int x0 = -30, x1 = 200, z0 = -16, z1 = 60;
+        // (a test's own clock covers only its arena: this one covers the whole field, 2026-12-06's first run froze the
+        // bachelors at 7:00)
+        TestClock.movingOver(helper, new net.minecraft.world.phys.AABB(o.getX() + x0, o.getY() - 8, o.getZ() + z0, o.getX() + x1 + 1,
+                o.getY() + 24, o.getZ() + z1 + 1), 0L);
+        java.util.Set<Long> forced = new java.util.HashSet<>();
+        for (int x = x0; x <= x1 + 15; x += 16) {
+            for (int z = z0; z <= z1 + 15; z += 16) {
+                int cx = (o.getX() + x) >> 4, cz = (o.getZ() + z) >> 4;
+                if (forced.add(net.minecraft.world.level.ChunkPos.asLong(cx, cz))) {
+                    level.setChunkForced(cx, cz, true);
+                }
+            }
+        }
+        field(helper, x0, z0, x1, z1);
+        for (int z = z0 + 1; z < z1; z += 4) {
+            for (int x = x0 + 1; x < x1; x += 5) {
+                tallGrass(helper, x, z, x + 1, z + 1);
+            }
+        }
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                if (x == x0 || x == x1 || z == z0 || z == z1) {   // a wall two high round it (nothing walks off the edge)
+                    level.setBlock(helper.absolutePos(new BlockPos(x, FEET, z)), Blocks.STONE.defaultBlockState(), 2);
+                    level.setBlock(helper.absolutePos(new BlockPos(x, FEET + 1, z)), Blocks.STONE.defaultBlockState(), 2);
+                }
+            }
+        }
+        List<ImpalaEntity> breeding = family(helper, 10, 22, true, 6, 2);
+        ImpalaEntity herdRam = breeding.get(0);
+        List<ImpalaEntity> bachelors = new ArrayList<>();
+        for (int k = 0; k < 4; k++) {
+            bachelors.add(impala(helper, 158.5 + (k % 2) * 2.5, 21.5 + (k / 2) * 2.5, Sex.MALE, false, new BlockPos(160, FEET, 22)));
+        }
+        List<ImpalaEntity> all = new ArrayList<>(breeding);
+        all.addAll(bachelors);
+        all.forEach(ImpalaEntity::drankTodayForTests);
+        java.util.Set<net.minecraft.world.entity.Entity> ours = new java.util.HashSet<>(all);
+        long[] began = {0L}, spent = {0L};
+        java.util.function.Consumer<net.neoforged.neoforge.event.tick.EntityTickEvent.Pre> pre = e -> {
+            if (ours.contains(e.getEntity())) {
+                began[0] = System.nanoTime();
+            }
+        };
+        java.util.function.Consumer<net.neoforged.neoforge.event.tick.EntityTickEvent.Post> post = e -> {
+            if (began[0] != 0L && ours.contains(e.getEntity())) {
+                spent[0] += System.nanoTime() - began[0];
+                began[0] = 0L;
+            }
+        };
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false, net.neoforged.neoforge.event.tick.EntityTickEvent.Pre.class, pre);
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, net.neoforged.neoforge.event.tick.EntityTickEvent.Post.class, post);
+        java.util.Map<ImpalaEntity, String> sparWas = new java.util.HashMap<>();
+        java.util.Map<ImpalaEntity, Boolean> offWas = new java.util.HashMap<>(), herdedWas = new java.util.HashMap<>();
+        int[] herdings = {0}, seenOff = {0}, fights = {0}, plays = {0}, cut = {0};
+        double[] nearest = {Double.MAX_VALUE}, everNearest = {Double.MAX_VALUE};
+        long t0 = helper.getTick();
+        helper.onEachTick(() -> {
+            long t = helper.getTick() - t0;
+            for (ImpalaEntity i : all) {
+                if (!i.isAlive()) {
+                    continue;
+                }
+                String s = i.sparForTests();
+                String was = sparWas.put(i, s);
+                if (s != null && was == null && i == sparLeader(i, s)) {
+                    if (s.contains("lose")) {
+                        fights[0]++;
+                    } else {
+                        plays[0]++;
+                    }
+                }
+                boolean off = i.seenOffForTests() != null;
+                if (off && !Boolean.TRUE.equals(offWas.put(i, off))) {
+                    seenOff[0]++;
+                } else if (!off) {
+                    offWas.put(i, false);
+                }
+                boolean h = i.herdedNow();
+                if (h && !Boolean.TRUE.equals(herdedWas.put(i, h))) {
+                    herdings[0]++;
+                } else if (!h) {
+                    herdedWas.put(i, false);
+                }
+            }
+            long day = t % 24000L;
+            if (day >= 9000L && day < 12500L && t % 20 == 0) {
+                ImpalaEntity lead = bachelors.get(0).leader();
+                double now = Double.MAX_VALUE;
+                for (ImpalaEntity e : breeding) {
+                    if (e.isAlive() && !e.fawn() && !e.life().isMale()) {
+                        now = Math.min(now, flat(lead, e));
+                    }
+                }
+                nearest[0] = Math.min(nearest[0], now);
+                if (day % 500 == 0) {
+                    SavannaMod.LOGGER.info("[impala rams soak] {}:{} the bachelors' leader {} blocks from the nearest ewe: {}", 6 + day / 1000,
+                            day % 1000 == 0 ? "00" : "30", String.format("%.1f", now), lead.about());
+                }
+            }
+            if (day == 6000L) {
+                ImpalaEntity lead = bachelors.get(0).leader();
+                SavannaMod.LOGGER.info("[impala rams soak] 12:00 the bachelors' leader {} blocks from its home", String.format("%.1f",
+                        HomeGroupView.flat(lead)));
+            }
+            if (t > 0 && t % 24000 == 0) {
+                everNearest[0] = Math.min(everNearest[0], nearest[0]);
+                SavannaMod.LOGGER.info("[impala rams soak] day {}: {} herdings, {} seen off, {} fights, {} play spars; the bachelors came within {} of a ewe; the herd's ram {} ({}); {} ms a tick for {} impala",
+                        t / 24000, herdings[0], seenOff[0], fights[0], plays[0], nearest[0] == Double.MAX_VALUE ? "-" : String.format("%.1f", nearest[0]),
+                        herdRam.getId(), herdRam.ramRole(), String.format("%.3f", spent[0] / 1.0e6 / t), all.size());
+                herdings[0] = seenOff[0] = fights[0] = plays[0] = 0;
+                nearest[0] = Double.MAX_VALUE;
+            }
+        });
+        helper.runAfterDelay(RAM_SOAK_DAYS * 24000L + 10, () -> {
+            bus.unregister(pre);
+            bus.unregister(post);
+            double ms = spent[0] / 1.0e6 / (RAM_SOAK_DAYS * 24000.0);
+            long dead = all.stream().filter(i -> !i.isAlive()).count();
+            all.forEach(net.minecraft.world.entity.Entity::discard);
+            forced.forEach(c -> level.setChunkForced(net.minecraft.world.level.ChunkPos.getX(c), net.minecraft.world.level.ChunkPos.getZ(c), false));
+            helper.assertTrue(dead == 0, dead + " impala died in the soak");
+            helper.assertTrue("herd_ram".equals(herdRam.ramRole()), "the breeding herd lost its ram: " + herdRam.ramRole());
+            helper.assertTrue(everNearest[0] < 30.0, "the bachelors never came within 30 blocks of a ewe: " + everNearest[0]);
+            helper.assertTrue(ms < 2.0, "the impala cost " + String.format("%.3f", ms) + " ms a tick");
+            helper.succeed();
+        });
+    }
+
+    /** Flat distance from its home (blocks). */
+    private static final class HomeGroupView {
+        static double flat(ImpalaEntity i) {
+            BlockPos h = i.home();
+            return h == null ? 0.0 : Math.hypot(i.getX() - (h.getX() + 0.5), i.getZ() - (h.getZ() + 0.5));
+        }
+    }
+
+    /** A spar's first ram (counted once a spar): the one with the lower id of the two sparring under that name now. */
+    private static ImpalaEntity sparLeader(ImpalaEntity i, String spar) {
+        ImpalaEntity best = i;
+        for (ImpalaEntity o : i.level().getEntitiesOfClass(ImpalaEntity.class, i.getBoundingBox().inflate(12.0), o -> spar.equals(o.sparForTests()))) {
+            if (o.getId() < best.getId()) {
+                best = o;
+            }
+        }
+        return best;
+    }
+
     // --- up and down a block (step 2, part C: the walking moves and, at a trot, the running ones) ------------------------
 
     /** A grown ram at the step lane's start, facing up it, led (only where it is sent moves it). */

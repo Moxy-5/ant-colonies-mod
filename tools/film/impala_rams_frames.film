@@ -1,0 +1,99 @@
+# The impala rams in the game, frame by frame (2026-12-06, docs/plans/impala-game.md step 3, part D; CLAUDE.md's hard
+# rule: every move filmed in the real game, frozen and stepped, from three sides). Flat grass, 8:00 and the clock still
+# (midday the herd rests and the ram herds nobody). Recorded (record on 1 all) for the replay tools.
+#   take 1, the fight: a herd ram (0.96) with two led ewes 18 blocks west; a bigger lone ram (1.05) 14 blocks east of him,
+#     its home far east (another herd). He walks at it, it stands at 8 blocks, at 5 they spar the three-push fight
+#     (impala_spar_lose_3, 164 ticks), frozen on its first tick and stepped 2 ticks a picture; then the loser galloping
+#     off (every 3 ticks, the cameras on it).
+#   take 2, the chase: a smaller lone ram (0.88) 13 blocks east of the herd ram: he walks at it, it trots off 24 blocks
+#     and looks back (every 4 ticks, the cameras on the small ram).
+#   take 3, the prod: a ewe grazing short grass 22 blocks east of her lead ewe; the ram goes round her (every 4 ticks),
+#     the prod itself frozen on horn_butt's first tick and stepped a tick a picture, then her trot back (every 4).
+# The clearing is 7 blocks high: a fill over 32,768 blocks is refused (the first try's was, and every animal stood in
+# the ground). Cameras (checked clear before the first film, CLAUDE.md): take 1's on the herd ram 8 blocks south, 8 east and three
+# quarters 7.9 off: the spar's ring is 4.75 blocks round its middle, 1.6 east of him, so each camera stays 5.4 or more
+# from the middle; the ewes are 18 blocks west, behind none of them. Take 2's follow the small ram 7 off (south, three
+# quarters, ahead east): it trots east over open grass to about x 53 (the ground runs to 60). Take 3's on the ram 7 south,
+# 7 north and three quarters from the west (the east one stood 3 blocks from where the ewe grazes, and she filled its
+# view: 2026-12-06): the grass is one block high, the herd 15 or more blocks west of the ram, 11 from that camera.
+#   ./gradlew runFilm -PfilmScene=tools/film/impala_rams_frames.film   pictures in run-film/screenshots/impala_rams_frames/
+#   python tools/film_sheet.py run-film/screenshots/impala_rams_frames fight_south_ fight_south.png   (contact sheets)
+#   python tools/replay_strips.py run-film/screenshots/impala_rams_frames --pick impala --list
+scene impala_rams_frames
+cmd time set 2000
+cmd gamerule doDaylightCycle false
+cmd weather clear
+cmd effect give @s minecraft:night_vision infinite 0 true
+cmd kill @e[type=!player]
+cmd fill 0 -61 0 60 -55 44 minecraft:air
+cmd fill 0 -62 0 60 -62 44 minecraft:grass_block
+lens 50
+wait 40
+record on 1 all
+# --- take 1, the fight
+cmd summon antcolonies:impala 4.5 -61 18.5 {PersistenceRequired:1b,Led:1b,UUID:[I;-2147483648,0,0,1],Home:[I;6,-61,20],Rotation:[-90f,0f],Life:{Sex:"female",Age:400000,OwnSize:1.0f}}
+cmd summon antcolonies:impala 4.5 -61 22.5 {PersistenceRequired:1b,Led:1b,UUID:[I;-2147483648,0,0,2],Home:[I;6,-61,20],Rotation:[-90f,0f],Life:{Sex:"female",Age:400000,OwnSize:1.0f}}
+cmd summon antcolonies:impala 16.5 -61 20.5 {PersistenceRequired:1b,Home:[I;6,-61,20],Rotation:[-90f,0f],CustomName:'"film-ram"',Life:{Sex:"male",Age:400000,OwnSize:0.96f}}
+cmd summon antcolonies:impala 30.5 -61 20.5 {PersistenceRequired:1b,Home:[I;90,-61,20],Rotation:[90f,0f],CustomName:'"film-rival"',Life:{Sex:"male",Age:400000,OwnSize:1.05f}}
+until duet=impala_spar_lose_3,name=film-ram 1500 freeze
+aim film-ram
+cam south 0 1.6 -8
+cam east 8 1.6 0
+cam three 5.6 2.8 -5.6
+burst fight 84 2
+cam off
+aim film-rival
+cam south 0 1.6 -8
+cam three 5.6 2.8 -5.6
+cam north 0 1.6 8
+burst gallop 20 3
+cam off
+aim off
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 20
+# --- take 2, the chase
+cmd summon antcolonies:impala 4.5 -61 18.5 {PersistenceRequired:1b,Led:1b,UUID:[I;-2147483648,0,0,1],Home:[I;6,-61,20],Rotation:[-90f,0f],Life:{Sex:"female",Age:400000,OwnSize:1.0f}}
+cmd summon antcolonies:impala 4.5 -61 22.5 {PersistenceRequired:1b,Led:1b,UUID:[I;-2147483648,0,0,2],Home:[I;6,-61,20],Rotation:[-90f,0f],Life:{Sex:"female",Age:400000,OwnSize:1.0f}}
+cmd summon antcolonies:impala 16.5 -61 20.5 {PersistenceRequired:1b,Home:[I;6,-61,20],Rotation:[-90f,0f],CustomName:'"film-ram"',Life:{Sex:"male",Age:400000,OwnSize:0.96f}}
+cmd summon antcolonies:impala 29.5 -61 20.5 {PersistenceRequired:1b,Home:[I;90,-61,20],Rotation:[90f,0f],CustomName:'"film-small"',Life:{Sex:"male",Age:400000,OwnSize:0.88f}}
+wait 10
+cmd tick freeze
+aim film-small
+cam south 0 1.6 -7
+cam three 5 2.8 -5
+cam ahead 7 1.6 0
+burst chase 60 4
+cam off
+aim off
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 20
+# --- take 3, the prod (short grass on every other block where she grazes)
+cmd fill 26 -61 4 38 -61 16 minecraft:short_grass
+cmd summon antcolonies:impala 8.5 -61 10.5 {PersistenceRequired:1b,Led:1b,UUID:[I;-2147483648,0,0,1],Home:[I;8,-61,10],Rotation:[-90f,0f],Life:{Sex:"female",Age:400000,OwnSize:1.0f}}
+cmd summon antcolonies:impala 10.5 -61 12.5 {PersistenceRequired:1b,Led:1b,UUID:[I;-2147483648,0,0,2],Home:[I;8,-61,10],Rotation:[-90f,0f],Life:{Sex:"female",Age:400000,OwnSize:1.0f}}
+cmd summon antcolonies:impala 30.5 -61 10.5 {PersistenceRequired:1b,UUID:[I;-2147483648,0,0,3],Home:[I;8,-61,10],Rotation:[-90f,0f],CustomName:'"film-stray"',Life:{Sex:"female",Age:400000,OwnSize:1.0f}}
+cmd summon antcolonies:impala 24.5 -61 12.5 {PersistenceRequired:1b,Home:[I;8,-61,10],Rotation:[-90f,0f],CustomName:'"film-ram"',Life:{Sex:"male",Age:400000,OwnSize:1.0f}}
+wait 10
+cmd tick freeze
+aim film-ram
+cam south 0 1.6 -7
+cam north 0 1.6 7
+cam three -5 2.8 -5
+burst round 25 4
+cmd tick unfreeze
+until doing=horn_butt,name=film-ram 600 freeze
+burst prod 18 1
+cam off
+aim film-stray
+cam south 0 1.6 -7
+cam north 0 1.6 7
+cam three -5 2.8 -5
+burst back 25 4
+cam off
+aim off
+cmd tick unfreeze
+record off
+cmd kill @e[type=antcolonies:impala]
+cmd gamerule doDaylightCycle true

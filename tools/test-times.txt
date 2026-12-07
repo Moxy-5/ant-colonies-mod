@@ -6,6 +6,7 @@ abigcolonydigsatunneltofarhayandplugsitsholewhenthehayisgone 4.48
 abigcolonyinadeadmoundraidsfromthescoutsownfindtothepilewithnostagehanging 0.25
 abigcrocodilegapesbackatashortershark 0.01
 abiggermonitorswalkintothewaterisnotcutshort 0.00
+abiggerrivalstandssparsandloses 0.05
 abigpanis3deeponslopinggroundandholds 0.01
 abigtermitecolonyshowsnomorethanthecap 0.91
 ablockoveragapisbuiltoutfromsetsoilbesideit 0.00
@@ -124,6 +125,7 @@ agardenawayknowseverypiecebroughtinasfreshcombthoughasmanyoldlayersareeaten 0.28
 agrazingcricketisstalkedtakenandcarrieddown 0.35
 agrazingherdkeepsoneheadup 0.30
 agrownbushstandsinitsblocksandbreakswhole 0.00
+agrownsonisseenoffandsetsupalone 0.08
 agrowntreecutthroughatthefootfalls 0.17
 agrowntreediesofoldageandfalls 0.02
 agrownwebsgallerystepdoesnotaskforfoodeverysecond 0.83
@@ -144,6 +146,7 @@ aherddrinkswithawatcher 0.13
 aherdexplodesfromaplayerandmeetsagain 0.24
 aherdislaidwithitspanandkeptforgood 0.18
 aherdmovesitsgrazingplaceoffakillandkeepsclearofit 0.98
+aherdramherdsastrayingeweback 0.03
 aherdstaresatastandingplayerthengrazesagain 0.91
 ahiddenfawnstaysdownwhentheherdrunsandboltswhennearlytrodon 0.04
 ahippoclimbsasteponitsmove 0.68
@@ -233,6 +236,7 @@ aneaglesoarsinthermalsatitsheight 0.87
 aneaglestoopsonagrazinghareandtakesit 0.48
 anearraidsnumberstaketermitesfromthecolonyandbringthemhome 0.19
 aneggpipsthenhatchesintoachickthatleavesitsshells 0.31
+anemptyherdtakesabachelorram 0.02
 anestmatewalkinghomestopsforacallinglimperandcarriesithome 0.74
 anewacaciadieswithersshedsandlies 0.00
 anewacaciafallsinsight 0.81
@@ -352,6 +356,7 @@ asittingspiderturnsandtapstowardaninsectonthemove 0.36
 askingagainafternowaycostsnosearch 0.21
 asmackoutofagalloplandsonawalkingcow 0.20
 asmallcrocodilegiveswaytoalongershark 0.00
+asmallerrivaltrotsofffromtheherdram 0.06
 asmallpanis2deepwithitstrampledring 0.00
 asnailandatadpolegrazedyinghippograss 0.86
 asnailgetsbyarootsteponablock 0.07
@@ -434,6 +439,7 @@ aworkeratabreaksmouthisstungandonedeeperinisleft 0.11
 aworkerfindsahaybaleandtheforagersgoforitratherthanthegrass 3.40
 ayoungonegrowsupintothenumberswhennomorerealonesarewanted 1.32
 ayoungramleavesforabachelorherdandhishornsgrow 0.04
+bachelorsvisitthenearestbreedingherdintheafternoon 0.05
 barbsspawnintheshallowsbythemselves 0.00
 bigsavannashavetheagreedsizeandrarity 3.18
 bonemealgrowslittletreesbutnotpastyoung 0.00
@@ -625,6 +631,7 @@ stickslieroundagrownacaciaandaretermitefood 0.00
 stresseaglehares 5.86
 stressfortyinsects 0.05
 stressimpalaherds 0.06
+stressimpalarams 0.82
 stressimpalariverherd 69.08
 stresssavannashapes 2.14
 tadpolesgrazethealgae 0.20
@@ -688,6 +695,7 @@ tilapiabreedinanestpitandthemotherkeepsherfryinhermouth 0.01
 tilapiagrazegrowupandweartheirlooks 0.59
 treeblocksplaceandbranchesjoin 0.00
 tunnelblocksjoinupontheirown 0.00
+twobachelorssparinplayafterthemiddayrest 0.04
 twocubsboxandflipaduet 3.57
 twocubswrestleaduetandgobacktotheirbeds 0.54
 twofedottersplayaboutahungrypairdoesnot 1.45
