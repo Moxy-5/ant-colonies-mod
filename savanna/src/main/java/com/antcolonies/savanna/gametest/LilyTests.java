@@ -11,6 +11,7 @@ import com.antcolonies.savanna.block.bush.PlantGuardBlock;
 import com.antcolonies.savanna.block.lily.GrownLilyBlock;
 import com.antcolonies.savanna.block.lily.ImpalaLilyBlock;
 import com.antcolonies.savanna.block.lily.ImpalaLilyStage;
+import com.antcolonies.savanna.block.lily.LilyRoom;
 import com.antcolonies.savanna.block.lily.LilyShape;
 import com.antcolonies.savanna.block.lily.LilyYoungBlock;
 import com.antcolonies.savanna.block.lily.RiverLilyBlock;
@@ -404,8 +405,8 @@ public class LilyTests {
 
     /**
      * A river lily sprout grows into a young one and that into a grown one, keeping its form and turn; an impala lily
-     * seedling the same, its young one growing only when every block of the grown one's guards gives way (a tuft of grass
-     * does, a plank does not), the tufts cleared for its guards.
+     * seedling the same, its young one growing only when its grown plant has room (a tuft of grass gives way; boxed in by
+     * planks on every side it waits, with no open side to lean to), the tufts cleared for its guards.
      */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
     public static void aYoungLilyGrowsIntoAGrownOneOnlyWithRoom(GameTestHelper helper) {
@@ -425,19 +426,22 @@ public class LilyTests {
         helper.assertTrue(whole(level, r) == null && grown.getValue(GrownLilyBlock.SHAPE) == 3
                 && grown.getValue(GrownLilyBlock.FACING) == Direction.EAST && grown.getValue(RiverLilyBlock.STAGE) == RiverLilyStage.LEAFY,
                 "the young river lily grew into " + grown + ": " + whole(level, r));
-        // the impala lily (its first form; one guard of its grown form taken by a plank)
+        // the impala lily (its first form, its guards all round it), boxed in by planks: no room and no side to lean to
         BlockPos i = helper.absolutePos(new BlockPos(8, FEET, 4));
         level.setBlock(i, LilyBlocks.IMPALA_LILY_SEEDLING.get().defaultBlockState().setValue(LilyYoungBlock.SHAPE, 0)
                 .setValue(LilyYoungBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
         helper.assertTrue(LilyBlocks.IMPALA_LILY_SEEDLING.get().grow(level, i, level.getBlockState(i)), "the seedling did not grow");
         BlockState iy = level.getBlockState(i);
-        helper.assertTrue(iy.is(LilyBlocks.IMPALA_LILY_YOUNG.get()), "the seedling grew into " + iy);
-        List<Vec3i> guards = LilyBlocks.IMPALA_LILY.get().shapeOf(impala(0, Direction.SOUTH, ImpalaLilyStage.LEAFY)).guards(2);
-        Vec3i up = guards.stream().filter(g -> g.getX() != 0 || g.getZ() != 0).findFirst().orElseThrow();
-        level.setBlock(i.offset(up), Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_ALL);
-        helper.assertTrue(!LilyBlocks.IMPALA_LILY_YOUNG.get().grow(level, i, iy), "the young impala lily grew over a plank");
+        helper.assertTrue(iy.is(LilyBlocks.IMPALA_LILY_YOUNG.get()) && iy.getValue(LilyYoungBlock.SHAPE) == 0, "the seedling grew into " + iy);
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            level.setBlock(i.relative(d), Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        helper.assertTrue(!LilyBlocks.IMPALA_LILY_YOUNG.get().grow(level, i, iy), "the young impala lily grew boxed in by planks: "
+                + level.getBlockState(i));
         helper.assertTrue(level.getBlockState(i) == iy, "the young impala lily is now " + level.getBlockState(i));
-        level.setBlock(i.offset(up), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            level.setBlock(i.relative(d), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
         helper.assertTrue(LilyBlocks.IMPALA_LILY_YOUNG.get().grow(level, i, iy), "the young impala lily did not grow with room");
         BlockState ig = level.getBlockState(i);
         helper.assertTrue(whole(level, i) == null && ig.getValue(GrownLilyBlock.SHAPE) == 0 && ig.getValue(GrownLilyBlock.FACING) == Direction.SOUTH
@@ -506,6 +510,107 @@ public class LilyTests {
                     + " degrees, " + off + " off the water's way");
             level.setBlock(water, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         }
+        helper.succeed();
+    }
+
+    /** Which way a lily of this state leans, in degrees round from +x toward +z (NaN for a form that leans no way). */
+    static double leanOf(BlockState s) {
+        LilyShape shape = LilyShape.of(s.is(LilyBlocks.RIVER_LILY.get()) || s.is(LilyBlocks.RIVER_LILY_YOUNG.get())
+                || s.is(LilyBlocks.RIVER_LILY_SPROUT.get()) ? "river_lily" : "impala_lily", "grown", s.getValue(GrownLilyBlock.SHAPE));
+        return shape.oneSided() ? shape.leaning() + 90.0 * GrownLilyBlock.quarters(s) : Double.NaN;
+    }
+
+    /** How far apart two ways are, in degrees (0 to 180). */
+    static double apart(double a, double b) {
+        return Math.abs(Math.IEEEremainder(a - b, 360.0));
+    }
+
+    /** The way of a side, in degrees round from +x toward +z. */
+    static double way(Direction d) {
+        return Math.toDegrees(Math.atan2(d.getStepZ(), d.getStepX()));
+    }
+
+    /**
+     * A lily by a wall leans away from it (Neon's card part 3B; {@link LilyRoom}): a young lily with a stone wall on one
+     * side grows into its one-sided form leaning straight out from the wall; a young river lily in a corner leans out of an
+     * open side, with three walls out of the one open side, between two walls along the gap; standing whole in its guards
+     * each time. A young impala lily in a corner waits: its leaning crown reaches a block to either side, into a wall.
+     * A corm planted by a wall (water near) takes the river lily's one-sided form leaning away from it, as does the command
+     * with no form or turn given. A grown lily stays as it is when a wall is built beside it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aLilyByAWallLeansAwayFromIt(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 20, 16, 4);
+        ServerLevel level = helper.getLevel();
+        int impalaLean = LilyRoom.leaningForm("impala_lily"), riverLean = LilyRoom.leaningForm("river_lily");
+        helper.assertTrue(impalaLean >= 0 && riverLean >= 0, "a species with no one-sided form: " + impalaLean + ", " + riverLean);
+        record Case(int x, int z, boolean river, List<Direction> walls, List<Direction> ways) {
+        }
+        List<Case> cases = List.of(
+                new Case(3, 3, false, List.of(Direction.WEST), List.of(Direction.EAST)),
+                new Case(9, 3, false, List.of(Direction.NORTH), List.of(Direction.SOUTH)),
+                new Case(15, 3, true, List.of(Direction.NORTH, Direction.EAST), List.of(Direction.SOUTH, Direction.WEST)),
+                new Case(3, 9, true, List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH), List.of(Direction.WEST)),
+                new Case(9, 9, true, List.of(Direction.NORTH, Direction.SOUTH), List.of(Direction.EAST, Direction.WEST)),
+                new Case(15, 9, false, List.of(Direction.NORTH, Direction.EAST), List.of()));
+        for (Case c : cases) {
+            BlockPos at = helper.absolutePos(new BlockPos(c.x(), FEET, c.z()));
+            for (Direction wall : c.walls()) {
+                for (int up = 0; up <= 1; up++) {
+                    level.setBlock(at.relative(wall).above(up), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
+            LilyYoungBlock youngBlock = c.river() ? LilyBlocks.RIVER_LILY_YOUNG.get() : LilyBlocks.IMPALA_LILY_YOUNG.get();
+            String what = (c.river() ? "the young river lily" : "the young impala lily") + " with walls " + c.walls();
+            level.setBlock(at, youngBlock.defaultBlockState().setValue(LilyYoungBlock.SHAPE, 0)
+                    .setValue(LilyYoungBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+            boolean grew = youngBlock.grow(level, at, level.getBlockState(at));
+            if (c.ways().isEmpty()) {
+                helper.assertTrue(!grew && level.getBlockState(at).is(youngBlock), what + " grew into the walls: " + level.getBlockState(at));
+                continue;
+            }
+            helper.assertTrue(grew, what + " did not grow");
+            BlockState g = level.getBlockState(at);
+            double lean = leanOf(g);
+            helper.assertTrue(g.getValue(GrownLilyBlock.SHAPE) == (c.river() ? riverLean : impalaLean)
+                    && c.ways().stream().anyMatch(d -> apart(lean, way(d)) < 1.0),
+                    what + " grew as " + g + ", leaning " + lean + " (wanted toward " + c.ways() + ")");
+            helper.assertTrue(whole(level, at) == null, what + ": " + whole(level, at));
+        }
+        // a corm planted by a wall, with water near: the river lily's one-sided form, leaning away from the wall
+        BlockPos pool = helper.absolutePos(new BlockPos(17, GRASS, 14));
+        level.setBlock(pool, Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+        BlockPos bank = helper.absolutePos(new BlockPos(16, FEET, 12));
+        for (int up = 0; up <= 1; up++) {
+            level.setBlock(bank.relative(Direction.SOUTH).above(up), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(12, FEET, 12))));
+        ItemStack corms = new ItemStack(SavannaItems.RIVER_LILY_CORM.get(), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, corms);
+        InteractionResult r = corms.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(bank.below()).add(0, 0.5, 0), Direction.UP, bank.below(), false)));
+        BlockState young = level.getBlockState(bank);
+        helper.assertTrue(r.consumesAction() && young.is(LilyBlocks.RIVER_LILY_YOUNG.get()) && young.getValue(LilyYoungBlock.SHAPE) == riverLean
+                && apart(leanOf(young), way(Direction.NORTH)) < 1.0, "a corm by a wall to the south: " + r + ", " + young
+                + ", leaning " + leanOf(young));
+        // the command with no form or turn by a wall
+        BlockPos cmd = helper.absolutePos(new BlockPos(3, FEET, 15));
+        for (int up = 0; up <= 1; up++) {
+            level.setBlock(cmd.relative(Direction.EAST).above(up), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        command(level, cmd, "antcolonies bush impala_lily flowering");
+        BlockState put = level.getBlockState(cmd);
+        helper.assertTrue(put.is(LilyBlocks.IMPALA_LILY.get()) && put.getValue(GrownLilyBlock.SHAPE) == impalaLean
+                && apart(leanOf(put), way(Direction.WEST)) < 1.0, "the command by a wall to the east put " + put + ", leaning " + leanOf(put));
+        // a grown one stays as it is when a wall goes up beside it
+        BlockPos grown = helper.absolutePos(new BlockPos(9, FEET, 15));
+        BlockState standing = river(0, Direction.NORTH, RiverLilyStage.FULL);
+        LilyBlocks.RIVER_LILY.get().plant(level, grown, standing, Block.UPDATE_ALL);
+        level.setBlock(grown.relative(Direction.WEST), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(level.getBlockState(grown) == standing && whole(level, grown) == null, "a wall beside a grown river lily changed it: "
+                + level.getBlockState(grown));
         helper.succeed();
     }
 

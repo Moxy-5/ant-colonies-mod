@@ -90,14 +90,15 @@ public abstract class GrownLilyBlock extends Block implements GuardedPlant {
     /**
      * Why a grown one (this state) cannot stand with its root block at pos (null when it can): no soil under it, or
      * something in its root block or one of its guards' blocks that does not give way (another plant's guards never do).
-     * The root block may hold a young one of its species.
+     * The root block may hold a young or small one of its species.
      */
     public @Nullable String unfit(LevelReader level, BlockPos pos, BlockState grown) {
         if (!soilUnder(level, pos)) {
             return "no ground for it under " + pos.toShortString();
         }
         BlockState here = level.getBlockState(pos);
-        if (!RaisinBushBlock.free(here) && !here.is(youngBlock()) && !here.is(this)) {
+        boolean ownYoung = here.getBlock() instanceof LilyYoungBlock young && young.grown() == this;
+        if (!RaisinBushBlock.free(here) && !ownYoung && !here.is(this)) {
             return "something in the way at " + pos.toShortString();
         }
         for (Vec3i o : shapeOf(grown).guards(quarters(grown))) {

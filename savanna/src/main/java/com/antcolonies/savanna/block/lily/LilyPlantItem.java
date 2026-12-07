@@ -4,7 +4,6 @@ import com.antcolonies.savanna.block.bush.RaisinBushBlock;
 import com.antcolonies.savanna.registry.LilyBlocks;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -21,7 +20,8 @@ import net.minecraft.world.level.gameevent.GameEvent;
  * The lilies' planting items ({@code docs/plans/lilies-and-moth.md}, "What it does"): the river lily's corm plants a
  * young river lily on grass or dirt with water within {@link RiverLilyBlock#WATER_REACH} blocks (a one-sided one turned
  * to lean over the water); the impala lily's seed plants a seedling on dry ground (dirt or sand) like a sapling. The form
- * is picked at random.
+ * is picked at random,
+ * but by a wall a lily takes its one-sided form leaning away from it ({@link LilyRoom}).
  */
 public class LilyPlantItem extends Item {
     private final boolean corm;
@@ -48,11 +48,8 @@ public class LilyPlantItem extends Item {
             return InteractionResult.FAIL;
         }
         if (!level.isClientSide) {
-            int shape = level.random.nextInt(LilyShape.FORMS);
-            Direction facing = corm ? RiverLilyBlock.facingToward(level, pos, shape, level.random)
-                    : Direction.from2DDataValue(level.random.nextInt(4));
             Block young = corm ? LilyBlocks.RIVER_LILY_YOUNG.get() : LilyBlocks.IMPALA_LILY_SEEDLING.get();
-            BlockState planted = young.defaultBlockState().setValue(LilyYoungBlock.SHAPE, shape).setValue(LilyYoungBlock.FACING, facing);
+            BlockState planted = LilyRoom.apply(young.defaultBlockState(), LilyRoom.chooseNew(level, pos, grown, level.random));
             level.setBlock(pos, planted, Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(player, planted));

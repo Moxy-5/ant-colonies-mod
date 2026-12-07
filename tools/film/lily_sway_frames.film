@@ -1,0 +1,281 @@
+# The savanna lilies swaying (Neon's card part 3A, docs/handoff/savanna_lilies.md; 2026-12-07, CLAUDE.md's hard rule: every
+# movement checked in the game, frozen and stepped, from three sides) and leaning away from walls (part 3B).
+#  1. "row": an impala walks east along z 0.5 through three river lilies in flower (x 28, 31, 34; forms 1 to 3, the command counting from 1) and past
+#     a fourth out of its reach (31, z 4; breeze only); stepped 3 ticks a picture from the north side, ahead along its
+#     way and from above.
+#  2. "brush": a buffalo (no mind of its own) moved east 0.15 blocks a tick past an impala lily in flower (48, z 0), its
+#     side 0.95 blocks from the lily's middle, then let it settle; 2 ticks a picture from the south, the east and above.
+#  3. "wall": a stone wall two high along z -12 (x 22 to 36); lilies put by the command with no form or turn at z -11
+#     (river at x 24 and 27, impala at x 31 and 34): each should take its leaning form, leaning south away from the wall.
+#  4. "same": the lone river lily drawn live (7 blocks off, lens 40) and by its chunk (24 blocks off, lens 12), the same
+#     framing, to compare their light and colour.
+#  5. "patch": 35 lilies 3 blocks apart (room for every form's guards) round the camera for -PlilyCost's drawing time (the log's "[lily sway]" lines).
+# Each part's camera marker is summoned after the walker step (which clears every entity but the player).
+# Cameras checked clear (2026-12-07): open ground; the wall part's lilies are put only after part 2, the patch last; no
+# camera is inside a lily's leaves or the walkers' boxes at any time; the buffalo is behind the impala lily from the south.
+#   ./gradlew runFilm -PfilmScene=tools/film/lily_sway_frames.film -PlilyCost   pictures in run-film/screenshots/lily_sway_frames/
+scene lily_sway_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 18 -56 -14 58 -44 20 minecraft:air
+cmd fill 18 -63 -14 58 -58 20 minecraft:dirt
+cmd fill 18 -57 -14 58 -57 20 minecraft:grass_block
+lens 40
+cmd execute positioned 28 -56 0 run antcolonies bush river_lily full 1 north
+cmd execute positioned 31 -56 0 run antcolonies bush river_lily full 2 north
+cmd execute positioned 34 -56 0 run antcolonies bush river_lily full 3 north
+cmd execute positioned 31 -56 4 run antcolonies bush river_lily full 1 north
+cmd execute positioned 48 -56 0 run antcolonies bush impala_lily flowering 2 north
+camera 31.5 -53.0 -8.0 0 20
+wait 60
+shot warm_up
+wait 10
+# --- 1. the row
+aim film-row
+cam side 0 1.2 -7
+cam ahead 9 1.5 0.3
+cam above -4 6 -5
+walker antcolonies:impala 24.5 -56 0.5 -90 Led:1b
+cmd summon minecraft:item_display 31.5 -55.4 0.5 {CustomName:'"film-row"'}
+cmd tick unfreeze
+go 40 -56 0 0.8
+wait 8
+cmd tick freeze
+burst row 60 3
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 20
+cmd kill @e[type=antcolonies:remains]
+cam off
+# --- 2. the brush past the impala lily
+cmd summon minecraft:item_display 48.5 -55.5 0.5 {CustomName:'"film-impala"'}
+aim film-impala
+cam south 0 1.0 6
+cam east 6.5 1.2 1.5
+cam above 2.5 6.5 3.5
+cmd summon antcolonies:buffalo 44.0 -56 -0.45 {NoAI:1b,OwnSize:1.0f,Rotation:[-90f,0f]}
+wait 20
+cmd tick freeze
+cmd tp @e[type=antcolonies:buffalo,limit=1] 44.15 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 44.30 -56 -0.45 -90 0
+step 1
+shot brush_00
+cmd tp @e[type=antcolonies:buffalo,limit=1] 44.45 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 44.60 -56 -0.45 -90 0
+step 1
+shot brush_01
+cmd tp @e[type=antcolonies:buffalo,limit=1] 44.75 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 44.90 -56 -0.45 -90 0
+step 1
+shot brush_02
+cmd tp @e[type=antcolonies:buffalo,limit=1] 45.05 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 45.20 -56 -0.45 -90 0
+step 1
+shot brush_03
+cmd tp @e[type=antcolonies:buffalo,limit=1] 45.35 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 45.50 -56 -0.45 -90 0
+step 1
+shot brush_04
+cmd tp @e[type=antcolonies:buffalo,limit=1] 45.65 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 45.80 -56 -0.45 -90 0
+step 1
+shot brush_05
+cmd tp @e[type=antcolonies:buffalo,limit=1] 45.95 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 46.10 -56 -0.45 -90 0
+step 1
+shot brush_06
+cmd tp @e[type=antcolonies:buffalo,limit=1] 46.25 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 46.40 -56 -0.45 -90 0
+step 1
+shot brush_07
+cmd tp @e[type=antcolonies:buffalo,limit=1] 46.55 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 46.70 -56 -0.45 -90 0
+step 1
+shot brush_08
+cmd tp @e[type=antcolonies:buffalo,limit=1] 46.85 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 47.00 -56 -0.45 -90 0
+step 1
+shot brush_09
+cmd tp @e[type=antcolonies:buffalo,limit=1] 47.15 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 47.30 -56 -0.45 -90 0
+step 1
+shot brush_10
+cmd tp @e[type=antcolonies:buffalo,limit=1] 47.45 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 47.60 -56 -0.45 -90 0
+step 1
+shot brush_11
+cmd tp @e[type=antcolonies:buffalo,limit=1] 47.75 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 47.90 -56 -0.45 -90 0
+step 1
+shot brush_12
+cmd tp @e[type=antcolonies:buffalo,limit=1] 48.05 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 48.20 -56 -0.45 -90 0
+step 1
+shot brush_13
+cmd tp @e[type=antcolonies:buffalo,limit=1] 48.35 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 48.50 -56 -0.45 -90 0
+step 1
+shot brush_14
+cmd tp @e[type=antcolonies:buffalo,limit=1] 48.65 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 48.80 -56 -0.45 -90 0
+step 1
+shot brush_15
+cmd tp @e[type=antcolonies:buffalo,limit=1] 48.95 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 49.10 -56 -0.45 -90 0
+step 1
+shot brush_16
+cmd tp @e[type=antcolonies:buffalo,limit=1] 49.25 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 49.40 -56 -0.45 -90 0
+step 1
+shot brush_17
+cmd tp @e[type=antcolonies:buffalo,limit=1] 49.55 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 49.70 -56 -0.45 -90 0
+step 1
+shot brush_18
+cmd tp @e[type=antcolonies:buffalo,limit=1] 49.85 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 50.00 -56 -0.45 -90 0
+step 1
+shot brush_19
+cmd tp @e[type=antcolonies:buffalo,limit=1] 50.15 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 50.30 -56 -0.45 -90 0
+step 1
+shot brush_20
+cmd tp @e[type=antcolonies:buffalo,limit=1] 50.45 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 50.60 -56 -0.45 -90 0
+step 1
+shot brush_21
+cmd tp @e[type=antcolonies:buffalo,limit=1] 50.75 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 50.90 -56 -0.45 -90 0
+step 1
+shot brush_22
+cmd tp @e[type=antcolonies:buffalo,limit=1] 51.05 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 51.20 -56 -0.45 -90 0
+step 1
+shot brush_23
+cmd tp @e[type=antcolonies:buffalo,limit=1] 51.35 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 51.50 -56 -0.45 -90 0
+step 1
+shot brush_24
+cmd tp @e[type=antcolonies:buffalo,limit=1] 51.65 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 51.80 -56 -0.45 -90 0
+step 1
+shot brush_25
+cmd tp @e[type=antcolonies:buffalo,limit=1] 51.95 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 52.10 -56 -0.45 -90 0
+step 1
+shot brush_26
+cmd tp @e[type=antcolonies:buffalo,limit=1] 52.25 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 52.40 -56 -0.45 -90 0
+step 1
+shot brush_27
+cmd tp @e[type=antcolonies:buffalo,limit=1] 52.55 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 52.70 -56 -0.45 -90 0
+step 1
+shot brush_28
+cmd tp @e[type=antcolonies:buffalo,limit=1] 52.85 -56 -0.45 -90 0
+step 1
+cmd tp @e[type=antcolonies:buffalo,limit=1] 53.00 -56 -0.45 -90 0
+step 1
+shot brush_29
+burst settle 15 2
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:buffalo]
+wait 20
+cmd kill @e[type=antcolonies:remains]
+cam off
+# --- 3. by a wall
+cmd fill 22 -56 -12 36 -55 -12 minecraft:stone
+cmd execute positioned 24 -56 -11 run antcolonies bush river_lily full
+cmd execute positioned 27 -56 -11 run antcolonies bush river_lily full
+cmd execute positioned 31 -56 -11 run antcolonies bush impala_lily flowering
+cmd execute positioned 34 -56 -11 run antcolonies bush impala_lily flowering
+cmd summon minecraft:item_display 29.5 -55.4 -11.0 {CustomName:'"film-wall"'}
+wait 20
+aim film-wall
+cam three 5 2.5 6
+cam top 0.01 9 0.01
+cam west -9 1.5 1.5
+shot wall
+cam off
+# --- 4. drawn live and by its chunk
+cmd summon minecraft:item_display 31.5 -55.4 4.5 {CustomName:'"film-lone"'}
+aim film-lone
+cam near 0 1.5 7
+shot same_live
+cam off
+lens 12
+cam far 0 4.5 24
+wait 60
+shot same_chunk
+cam off
+lens 40
+# --- 5. the cost patch
+cmd execute positioned 38 -56 5 run antcolonies bush river_lily full
+cmd execute positioned 38 -56 8 run antcolonies bush impala_lily flowering
+cmd execute positioned 38 -56 11 run antcolonies bush river_lily full
+cmd execute positioned 38 -56 14 run antcolonies bush impala_lily flowering
+cmd execute positioned 38 -56 17 run antcolonies bush river_lily full
+cmd execute positioned 41 -56 5 run antcolonies bush impala_lily flowering
+cmd execute positioned 41 -56 8 run antcolonies bush river_lily full
+cmd execute positioned 41 -56 11 run antcolonies bush impala_lily flowering
+cmd execute positioned 41 -56 14 run antcolonies bush river_lily full
+cmd execute positioned 41 -56 17 run antcolonies bush impala_lily flowering
+cmd execute positioned 44 -56 5 run antcolonies bush river_lily full
+cmd execute positioned 44 -56 8 run antcolonies bush impala_lily flowering
+cmd execute positioned 44 -56 11 run antcolonies bush river_lily full
+cmd execute positioned 44 -56 14 run antcolonies bush impala_lily flowering
+cmd execute positioned 44 -56 17 run antcolonies bush river_lily full
+cmd execute positioned 47 -56 5 run antcolonies bush impala_lily flowering
+cmd execute positioned 47 -56 8 run antcolonies bush river_lily full
+cmd execute positioned 47 -56 11 run antcolonies bush impala_lily flowering
+cmd execute positioned 47 -56 14 run antcolonies bush river_lily full
+cmd execute positioned 47 -56 17 run antcolonies bush impala_lily flowering
+cmd execute positioned 50 -56 5 run antcolonies bush river_lily full
+cmd execute positioned 50 -56 8 run antcolonies bush impala_lily flowering
+cmd execute positioned 50 -56 11 run antcolonies bush river_lily full
+cmd execute positioned 50 -56 14 run antcolonies bush impala_lily flowering
+cmd execute positioned 50 -56 17 run antcolonies bush river_lily full
+cmd execute positioned 53 -56 5 run antcolonies bush impala_lily flowering
+cmd execute positioned 53 -56 8 run antcolonies bush river_lily full
+cmd execute positioned 53 -56 11 run antcolonies bush impala_lily flowering
+cmd execute positioned 53 -56 14 run antcolonies bush river_lily full
+cmd execute positioned 53 -56 17 run antcolonies bush impala_lily flowering
+cmd execute positioned 56 -56 5 run antcolonies bush river_lily full
+cmd execute positioned 56 -56 8 run antcolonies bush impala_lily flowering
+cmd execute positioned 56 -56 11 run antcolonies bush river_lily full
+cmd execute positioned 56 -56 14 run antcolonies bush impala_lily flowering
+cmd execute positioned 56 -56 17 run antcolonies bush river_lily full
+camera 47.5 -52.5 2.5 0 35
+wait 400
+shot patch
+wait 200

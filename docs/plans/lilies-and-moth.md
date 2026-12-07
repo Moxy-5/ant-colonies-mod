@@ -337,6 +337,46 @@ faces and parts; `swatch <png>` writes both sheets of paintings magnified. Built
   `claude/neon-lilies`.
 - **One fit (my pick):** the impala lily's solid trunk post lowered from 1.2 to 0.75 blocks (`ImpalaLilyBlock.TRUNK_TALL`),
   under the lowest form's top (the low cushion in leaf, 0.76), so it never stands out over the smaller plant.
-- **Not built (Neon's card, part 3, waits for the user's go):** A, the sway (a brushed lily springs and settles, a
-  breeze within 16 blocks); B, wall-aware growth (a lily by a wall takes its flat-backed leaning form, turned away
-  from the wall).
+- **Neon's card part 3, built (2026-12-07, the user: "Yes, build them"):** see "Part 3, as built" below.
+
+### Part 3, as built (2026-12-07, `claude/neon-lilies`)
+
+**B, a lily by a wall leans away from it** (`block/lily/LilyRoom`, one rule): a wall is a side whose block shows the
+lily a sturdy face at its foot or a block up (soil, stone, a trunk, a mound; not a plant, water or a fence). With no
+wall a lily keeps the form and turn it was given; with walls it takes its species' one-sided form (river 3, impala 4,
+found by `LilyShape.oneSided`) turned to the open side pointing most away from them (a corner: either open side; three
+walls: the one open side; two facing: along the gap), a river lily choosing among equal sides the one nearer water,
+the first whose grown plant has room for its guards; with no such side it keeps its own form if that fits, else leans
+the first way and, young, waits for room. Asked when a corm or seed is planted (`LilyPlantItem`), each time a young
+lily grows (`LilyYoungBlock.grow`, so a wall built beside a young lily turns it), and when the command puts one with no
+form or turn (`BushCommands`); a grown lily stays as it is. `RiverLilyBlock.facingToward` shares the turn sum
+(`LilyRoom.facingFor`). Step 3 (new land) must ask `LilyRoom.chooseNew` too. Found while building: the impala lily's
+leaning form cannot stand in a corner or a one-block gap (its side guards), so there it stays young: the test says so.
+Test `aLilyByAWallLeansAwayFromIt` (`land`): one wall, a corner, three walls, a gap, a corner too tight, a corm by a
+bank, the command by a stone, a grown lily unchanged by a wall built after.
+
+**A, the sway** (`client/LilySway`, client only, no block state or block entity): grown lilies within 16 blocks of
+the camera are "live" (at most 48; back past 20): their chunk leaves them out (their baked model is wrapped, `Model`,
+and hides itself when the chunk builder asks for a live one; the builder's asking also lists every lily, so no search)
+and `LilySway` draws each every frame, its model recorded once as the chunk draws it (corner shading and light,
+`Mesh`; again when its state changes or every 5 s) and bent from its foot as the reeds bend (`PlantPushClient.Bend`, a
+point moved by the lean times the square of its share of the plant's height; now without allocating). Going live and
+back each rebuild one chunk section; a live lily out of the camera's sight is not drawn. Who pushes is the reeds' rule
+(a player or an animal 0.6 wide or more, not a spectator); a lily under a pusher's box (its root or a guard block)
+leans by how deep the box goes into its leaves (its stage's outline reach, `LilyShape.reach`; full when the box reaches
+its middle): a still body leans it straight away from its middle, a moving one forward and out of its way, never back
+while pushed (the reeds' rule, away from the middle and a little along the way, flipped a lily from forward to back in
+one tick as a body's middle passed it, and the whippy spring swung it 70 degrees, flat on the ground: the first film).
+Springs (the reeds' `Sway` with their own numbers, my picks inside Neon's ranges): river pull 0.25, damping 0.13, a push
+leaning it at most 0.35 rad (20 degrees), peaking near 30 with the spring's swing past a walking push, settling in
+about 2.2 s swinging 3 to 4 times; impala 0.35, 0.21, 0.15 rad (8.6 degrees, peaking near 12), about 1.3 s (the first
+picks, 29 and 12 degrees, peaked at 43 and 17). The breeze: Neon's wave `sin(1.4 t + 0.35 x + 0.25 z)`, from the east-south-east (my pick),
+leaning a river lily 35 to 100 % of 4 degrees and an impala lily of 1.5, faded in and out over a second as a lily goes
+live or back. A push's start puffs one or two pollen and scarlet motes from a river lily in flower, two or three
+cherry-petal flutters from an impala lily in flower (Minecraft's own pink-and-white petals). `-PlilyCost` logs the
+drawing time. Unit test `LilySpringTest` (the springs' settling and swings, a walking push's peak inside Neon's
+ranges, the reeds' spring unchanged, the bend's foot fixed). Film `tools/film/lily_sway_frames.film` (an impala through
+three river lilies, a buffalo brushing an impala lily, the wall forms, live against chunk-drawn): the lilies lean forward
+with the walker and swing back after it, the wall forms lean out from the wall, a live lily's light and colour match its
+chunk's. **Cost** (`-PlilyCost`, the drawing alone): 4 lilies in sight 0.13 to 0.19 ms a frame; a patch of 35 round the
+camera, 31 in sight, 0.88 to 0.96 ms (about 0.03 ms a lily in sight); at most 48 live. Nothing beyond 20 blocks.

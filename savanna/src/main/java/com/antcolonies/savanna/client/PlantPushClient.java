@@ -72,10 +72,15 @@ public final class PlantPushClient {
         }
 
         void step() {
+            step(PULL, DAMP);
+        }
+
+        /** A tick of a spring of this pull and damping (the lilies' own, {@code LilySway}). */
+        void step(float pull, float damp) {
             oldX = x;
             oldZ = z;
-            vx += PULL * (wantX - x) - DAMP * vx;
-            vz += PULL * (wantZ - z) - DAMP * vz;
+            vx += pull * (wantX - x) - damp * vx;
+            vz += pull * (wantZ - z) - damp * vz;
             x += vx;
             z += vz;
         }
@@ -255,17 +260,23 @@ public final class PlantPushClient {
      */
     static final class Bend implements VertexConsumer {
         private final VertexConsumer out;
-        private final float bx, by, bz, height, ux, uz, angle, dip;
+        private final float bx, by, bz, height, ux, uz, sin, cos, dip;
         private float asideX, asideZ;
 
-        Bend(VertexConsumer out, float bx, float by, float bz, int height, float leanX, float leanZ, float asideX, float dip) {
+        /**
+         * @param height how high the bend reaches (blocks): a point that high moves the whole lean, one at the foot not at
+         *               all, the square of the share between; a point higher moves as the top (a reed column's blocks,
+         *               a lily's own top)
+         */
+        Bend(VertexConsumer out, float bx, float by, float bz, float height, float leanX, float leanZ, float asideX, float dip) {
             this.out = out;
             this.bx = bx;
             this.by = by;
             this.bz = bz;
-            this.height = Math.max(1, height);
+            this.height = Math.max(0.25F, height);
             float a = Mth.sqrt(leanX * leanX + leanZ * leanZ);
-            this.angle = a;
+            this.sin = Mth.sin(a);
+            this.cos = Mth.cos(a);
             this.ux = a > 1.0E-5F ? leanX / a : 0;
             this.uz = a > 1.0E-5F ? leanZ / a : 0;
             this.asideX = asideX;
@@ -276,22 +287,22 @@ public final class PlantPushClient {
             asideZ = z;
         }
 
-        private float[] bent(float x, float y, float z) {
-            float s = Mth.clamp((y - by) / height, 0, 1), s2 = s * s;
-            float out = height * Mth.sin(angle) * s2, down = height * (1 - Mth.cos(angle)) * s2;
-            return new float[] {x + ux * out + asideX, y - down - dip, z + uz * out + asideZ};
+        /** How far a point at height y (as drawn) moves out along the lean, and down (written into {@code moved}). */
+        private float share(float y) {
+            float s = Mth.clamp((y - by) / height, 0, 1);
+            return s * s * height;
         }
 
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
-            float[] p = bent(x, y, z);
-            return out.addVertex(p[0], p[1], p[2]);
+            float k = share(y), out = sin * k;
+            return this.out.addVertex(x + ux * out + asideX, y - (1 - cos) * k - dip, z + uz * out + asideZ);
         }
 
         @Override
         public void addVertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) {
-            float[] p = bent(x, y, z);
-            out.addVertex(p[0], p[1], p[2], color, u, v, overlay, light, nx, ny, nz);
+            float k = share(y), out = sin * k;
+            this.out.addVertex(x + ux * out + asideX, y - (1 - cos) * k - dip, z + uz * out + asideZ, color, u, v, overlay, light, nx, ny, nz);
         }
 
         @Override

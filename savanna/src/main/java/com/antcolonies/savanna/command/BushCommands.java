@@ -12,6 +12,7 @@ import com.antcolonies.savanna.block.bush.RaisinStage;
 import com.antcolonies.savanna.block.lily.GrownLilyBlock;
 import com.antcolonies.savanna.block.lily.ImpalaLilyBlock;
 import com.antcolonies.savanna.block.lily.ImpalaLilyStage;
+import com.antcolonies.savanna.block.lily.LilyRoom;
 import com.antcolonies.savanna.block.lily.LilyShape;
 import com.antcolonies.savanna.block.lily.LilyYoungBlock;
 import com.antcolonies.savanna.block.lily.RiverLilyBlock;
@@ -98,7 +99,8 @@ public class BushCommands {
     }
 
     /**
-     * A river lily or impala lily put down where the command is run (its root block at the runner's feet): a sprout,
+     * A river lily or impala lily put down where the command is run (its root block at the runner's feet; with no form
+     * and no turn given, chosen as a planted one is, {@link LilyRoom}, so by a wall it leans away from it): a sprout,
      * seedling or young one, or a grown one at a stage of its round (a river lily in flower full of nectar). A lily
      * already there is replaced; anything else in the way that does not give way (plants do) stops it.
      */
@@ -116,13 +118,18 @@ public class BushCommands {
         ServerLevel level = source.getLevel();
         BlockPos pos = BlockPos.containing(source.getPosition());
         clearLily(level, pos);
+        GrownLilyBlock grown = river ? LilyBlocks.RIVER_LILY.get() : LilyBlocks.IMPALA_LILY.get();
+        if (form < 0 && facing == null) {                   // neither given: as a planted one, leaning away from a wall
+            LilyRoom.Choice c = LilyRoom.chooseNew(level, pos, grown, level.random);
+            form = c.form();
+            facing = c.facing();
+        }
         if (form < 0) {
             form = level.random.nextInt(LilyShape.FORMS);
         }
         if (facing == null) {
             facing = river ? RiverLilyBlock.facingToward(level, pos, form, level.random) : Direction.from2DDataValue(level.random.nextInt(4));
         }
-        GrownLilyBlock grown = river ? LilyBlocks.RIVER_LILY.get() : LilyBlocks.IMPALA_LILY.get();
         if (!grown.soilUnder(level, pos)) {
             source.sendFailure(Component.literal("A" + (river ? " river lily grows on grass or dirt" : "n impala lily grows on dirt or sand")
                     + ": none under " + pos.toShortString() + "."));

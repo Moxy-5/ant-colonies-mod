@@ -185,6 +185,7 @@ alarvathatisnotfedfortwodaysstarves 0.02
 aleapcannotsteerintheairandmisses 0.21
 aleapcarriesitselfontoitsspotandbites 0.60
 algaegrowsbydepthspreadsandisgrazed 0.00
+alilybyawallleansawayfromit 0.00
 alimperfollowsthetrailhomeandraiderscalledtodefendrejointheraid 0.07
 alioncubgetsbyarootsteponablock 0.30
 alionessgetsbyarootsteponablock 0.06

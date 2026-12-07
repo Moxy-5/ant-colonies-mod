@@ -27,7 +27,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * walked through, drawn in its form's own way ({@link LilyShape}). Each grows on Minecraft's random ticks, the small one
  * into the young in about {@link #smallDays} days, the young into the grown in about {@link #youngDays} more when the
  * grown one's guards' blocks give way ({@link GrownLilyBlock#unfit}); a river lily does not grow in the dry season (the
- * shared {@link Seasons}, today always the rains). It keeps its form and turn as it grows.
+ * shared {@link Seasons}, today always the rains). It keeps its form and turn as it grows, but by a wall it takes its
+ * species' one-sided form leaning away from it ({@link LilyRoom}, asked at each step, so a wall built beside it turns it).
  */
 public class LilyYoungBlock extends Block {
     public static final IntegerProperty SHAPE = GrownLilyBlock.SHAPE;
@@ -100,14 +101,14 @@ public class LilyYoungBlock extends Block {
 
     /** It grows into its next look now, if it can (a young one needs room for the grown one's guards); whether it did. */
     public boolean grow(ServerLevel level, BlockPos pos, BlockState state) {
+        GrownLilyBlock grown = grown();
+        LilyRoom.Choice c = LilyRoom.choose(level, pos, grown, state.getValue(SHAPE), state.getValue(FACING), level.random);
         if (small()) {
             Block young = river() ? LilyBlocks.RIVER_LILY_YOUNG.get() : LilyBlocks.IMPALA_LILY_YOUNG.get();
-            level.setBlock(pos, young.defaultBlockState().setValue(SHAPE, state.getValue(SHAPE))
-                    .setValue(FACING, state.getValue(FACING)), Block.UPDATE_ALL);
+            level.setBlock(pos, LilyRoom.apply(young.defaultBlockState(), c), Block.UPDATE_ALL);
             return true;
         }
-        GrownLilyBlock grown = grown();
-        BlockState next = grown.defaultBlockState().setValue(SHAPE, state.getValue(SHAPE)).setValue(FACING, state.getValue(FACING));
+        BlockState next = LilyRoom.apply(grown.defaultBlockState(), c);
         if (grown.unfit(level, pos, next) != null) {
             return false;
         }

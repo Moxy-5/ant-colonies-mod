@@ -147,6 +147,15 @@ public final class LilyShape {
         return facing;
     }
 
+    /** How far a stage's outline reaches out from its root block's middle, sideways, in blocks (its farthest box side). */
+    public double reach(String stage) {
+        double reach = 0;
+        for (double[] b : outlines.getOrDefault(stage, new double[0][])) {
+            reach = Math.max(reach, Math.max(Math.max(Math.abs(b[0]), Math.abs(b[3])), Math.max(Math.abs(b[2]), Math.abs(b[5]))) / 16.0);
+        }
+        return reach;
+    }
+
     /** A stage's outline top, in blocks. */
     public double top(String stage) {
         double top = 0;

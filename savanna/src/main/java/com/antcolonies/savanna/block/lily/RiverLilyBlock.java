@@ -26,14 +26,15 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /**
  * A grown river lily (the crimson flag, Hesperantha coccinea; {@code docs/plans/lilies-and-moth.md}, step 2): a clump of
- * iris fans in one of five forms ({@link LilyShape}), walked through like a flower, its one guard over it holding the
- * block its spikes reach into (the spreading form needs none). Poisonous: nothing grazes it.
+ * iris fans in one of five forms ({@link LilyShape}), walked through like a flower, its guards holding the blocks its
+ * spikes and leaves reach into (Neon's V2.2 models since 2026-12-07: every form one over it). Poisonous: nothing grazes it.
  * <ul>
  * <li><b>Its round:</b> Minecraft's random ticks move it on ({@link RiverLilyStage}, about 12 days a round); in the dry
  * season (the shared {@link Seasons}, today always the rains) a leafy one does not flower.</li>
  * <li><b>Nectar:</b> open flowers hold {@link #FULL} sips (filled when they open and again each morning), kept in the
  * plant so the moth and later the bees read the same nectar ({@link #sip}).</li>
- * <li><b>Leaning to the water:</b> a one-sided one put down by water is turned to lean over it ({@link #facingToward}).</li>
+ * <li><b>Leaning to the water:</b> a one-sided one put down by water is turned to lean over it ({@link #facingToward});
+ * by a wall it takes the one-sided form leaning away from the wall ({@link LilyRoom}).</li>
  * <li><b>Fire</b> burns its leaves to a stub: it is a sprout again, growing back ({@link #fireBeside}).</li>
  * <li>Broken, a grown one gives its corm ({@link SavannaItems#RIVER_LILY_CORM}), which plants a young one by water.</li>
  * </ul>
@@ -157,14 +158,7 @@ public class RiverLilyBlock extends GrownLilyBlock {
         if (water == null) {
             return Direction.from2DDataValue(random.nextInt(4));
         }
-        double toWater = Math.toDegrees(Math.atan2(water.getZ() - pos.getZ(), water.getX() - pos.getX()));
-        int q = Math.floorMod((int) Math.round((toWater - s.leaning()) / 90.0), 4);
-        return switch (q) {
-            case 1 -> Direction.EAST;
-            case 2 -> Direction.SOUTH;
-            case 3 -> Direction.WEST;
-            default -> Direction.NORTH;
-        };
+        return LilyRoom.facingFor(s.leaning(), Math.toDegrees(Math.atan2(water.getZ() - pos.getZ(), water.getX() - pos.getX())));
     }
 
     // ---- fire ----

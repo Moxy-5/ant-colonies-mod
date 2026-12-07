@@ -257,6 +257,10 @@ neoForge {
             if (project.hasProperty('allFaces')) {
                 systemProperty 'antcolonies.allFaces', 'true'
             }
+            // -PlilyCost: the swaying lilies' drawing time, logged every 600 frames (savanna's client/LilySway)
+            if (project.hasProperty('lilyCost')) {
+                systemProperty 'antcolonies.lilyCost', 'true'
+            }
             // -PbeeBench: the honey bees' measuring bench (savanna's client/bench/BeeBench; tools/film/bee_cost.film)
             if (project.hasProperty('beeBench')) {
                 systemProperty 'antcolonies.beeBench', 'true'
