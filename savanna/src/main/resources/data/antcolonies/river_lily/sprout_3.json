@@ -1,40 +1,19 @@
 {
-  "note": "written by tools/savanna_lilies.py game; pixels round the root block's foot (y up from the ground), unturned (the block state's facing turns it, quarters clockwise from above)",
-  "form": "One-sided",
   "outlines": {
     "leafy": [
       [
-        -2.0,
+        -0.83,
         0.0,
-        -1.0,
-        2.0,
-        1.5,
-        1.0
-      ],
-      [
-        -2.0,
-        1.5,
-        -1.0,
-        2.0,
-        3.0,
-        1.0
-      ],
-      [
-        -2.0,
-        3.0,
-        -1.0,
-        2.0,
-        4.5,
-        1.0
+        -1.86,
+        1.32,
+        2.69,
+        1.95
       ]
     ]
   },
   "perches": {
     "leafy": []
   },
-  "faces": {
-    "leafy": 4
-  },
   "guards": [],
-  "facing": 333.0
+  "facing": 0.0
 }

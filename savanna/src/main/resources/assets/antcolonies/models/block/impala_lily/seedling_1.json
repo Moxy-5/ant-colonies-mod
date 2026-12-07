@@ -1,1 +1,63 @@
-{"loader":"neoforge:composite","render_type":"minecraft:cutout_mipped","ambientocclusion":false,"textures":{"particle":"antcolonies:block/impala_lily/particle"},"children":{"p0":{"parent":"antcolonies:block/impala_lily/f1/p62","textures":{"sheet":"antcolonies:block/impala_lily/sheet"}},"p1":{"parent":"antcolonies:block/impala_lily/f1/p63","textures":{"sheet":"antcolonies:block/impala_lily/sheet"},"transform":{"rotation":{"y":-66.7635},"origin":"center"}},"p2":{"parent":"antcolonies:block/impala_lily/f1/p64","textures":{"sheet":"antcolonies:block/impala_lily/sheet"},"transform":{"rotation":{"y":-253.5092},"origin":"center"}}}}
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/impala_lily/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/impala_lily/f1/seedling_1_p0",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/impala_lily/f1/seedling_1_p1",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 84.0
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/impala_lily/f1/seedling_1_p2",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 174.0
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/impala_lily/f1/seedling_1_p3",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 264.0
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/impala_lily/f1/seedling_1_p4",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 354.0
+        }
+      }
+    }
+  }
+}

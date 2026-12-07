@@ -1,1 +1,69 @@
-{"loader":"neoforge:composite","render_type":"minecraft:cutout_mipped","ambientocclusion":false,"textures":{"particle":"antcolonies:block/river_lily/particle"},"children":{"p0":{"parent":"antcolonies:block/river_lily/f4/p32","textures":{"sheet":"antcolonies:block/river_lily/sheet"},"transform":{"rotation":{"y":99.5335},"origin":"center"}}}}
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/river_lily/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/river_lily/f4/sprout_4_p0",
+      "textures": {
+        "sheet": "antcolonies:block/river_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 72.0
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/river_lily/f4/sprout_4_p1",
+      "textures": {
+        "sheet": "antcolonies:block/river_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 78.0
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/river_lily/f4/sprout_4_p2",
+      "textures": {
+        "sheet": "antcolonies:block/river_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 180.0
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/river_lily/f4/sprout_4_p3",
+      "textures": {
+        "sheet": "antcolonies:block/river_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 192.0
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/river_lily/f4/sprout_4_p4",
+      "textures": {
+        "sheet": "antcolonies:block/river_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 312.0
+        }
+      }
+    }
+  }
+}

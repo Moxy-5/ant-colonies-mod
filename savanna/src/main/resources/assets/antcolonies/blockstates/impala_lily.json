@@ -1,1 +1,304 @@
-{"variants":{"facing=north,shape=0,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_0_leafy"},"facing=north,shape=0,stage=buds":{"model":"antcolonies:block/impala_lily/grown_0_buds"},"facing=north,shape=0,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_0_flowering"},"facing=north,shape=0,stage=pods":{"model":"antcolonies:block/impala_lily/grown_0_pods"},"facing=north,shape=1,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_1_leafy"},"facing=north,shape=1,stage=buds":{"model":"antcolonies:block/impala_lily/grown_1_buds"},"facing=north,shape=1,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_1_flowering"},"facing=north,shape=1,stage=pods":{"model":"antcolonies:block/impala_lily/grown_1_pods"},"facing=north,shape=2,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_2_leafy"},"facing=north,shape=2,stage=buds":{"model":"antcolonies:block/impala_lily/grown_2_buds"},"facing=north,shape=2,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_2_flowering"},"facing=north,shape=2,stage=pods":{"model":"antcolonies:block/impala_lily/grown_2_pods"},"facing=north,shape=3,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_3_leafy"},"facing=north,shape=3,stage=buds":{"model":"antcolonies:block/impala_lily/grown_3_buds"},"facing=north,shape=3,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_3_flowering"},"facing=north,shape=3,stage=pods":{"model":"antcolonies:block/impala_lily/grown_3_pods"},"facing=north,shape=4,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_4_leafy"},"facing=north,shape=4,stage=buds":{"model":"antcolonies:block/impala_lily/grown_4_buds"},"facing=north,shape=4,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_4_flowering"},"facing=north,shape=4,stage=pods":{"model":"antcolonies:block/impala_lily/grown_4_pods"},"facing=east,shape=0,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_0_leafy","y":90},"facing=east,shape=0,stage=buds":{"model":"antcolonies:block/impala_lily/grown_0_buds","y":90},"facing=east,shape=0,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_0_flowering","y":90},"facing=east,shape=0,stage=pods":{"model":"antcolonies:block/impala_lily/grown_0_pods","y":90},"facing=east,shape=1,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_1_leafy","y":90},"facing=east,shape=1,stage=buds":{"model":"antcolonies:block/impala_lily/grown_1_buds","y":90},"facing=east,shape=1,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_1_flowering","y":90},"facing=east,shape=1,stage=pods":{"model":"antcolonies:block/impala_lily/grown_1_pods","y":90},"facing=east,shape=2,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_2_leafy","y":90},"facing=east,shape=2,stage=buds":{"model":"antcolonies:block/impala_lily/grown_2_buds","y":90},"facing=east,shape=2,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_2_flowering","y":90},"facing=east,shape=2,stage=pods":{"model":"antcolonies:block/impala_lily/grown_2_pods","y":90},"facing=east,shape=3,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_3_leafy","y":90},"facing=east,shape=3,stage=buds":{"model":"antcolonies:block/impala_lily/grown_3_buds","y":90},"facing=east,shape=3,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_3_flowering","y":90},"facing=east,shape=3,stage=pods":{"model":"antcolonies:block/impala_lily/grown_3_pods","y":90},"facing=east,shape=4,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_4_leafy","y":90},"facing=east,shape=4,stage=buds":{"model":"antcolonies:block/impala_lily/grown_4_buds","y":90},"facing=east,shape=4,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_4_flowering","y":90},"facing=east,shape=4,stage=pods":{"model":"antcolonies:block/impala_lily/grown_4_pods","y":90},"facing=south,shape=0,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_0_leafy","y":180},"facing=south,shape=0,stage=buds":{"model":"antcolonies:block/impala_lily/grown_0_buds","y":180},"facing=south,shape=0,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_0_flowering","y":180},"facing=south,shape=0,stage=pods":{"model":"antcolonies:block/impala_lily/grown_0_pods","y":180},"facing=south,shape=1,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_1_leafy","y":180},"facing=south,shape=1,stage=buds":{"model":"antcolonies:block/impala_lily/grown_1_buds","y":180},"facing=south,shape=1,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_1_flowering","y":180},"facing=south,shape=1,stage=pods":{"model":"antcolonies:block/impala_lily/grown_1_pods","y":180},"facing=south,shape=2,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_2_leafy","y":180},"facing=south,shape=2,stage=buds":{"model":"antcolonies:block/impala_lily/grown_2_buds","y":180},"facing=south,shape=2,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_2_flowering","y":180},"facing=south,shape=2,stage=pods":{"model":"antcolonies:block/impala_lily/grown_2_pods","y":180},"facing=south,shape=3,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_3_leafy","y":180},"facing=south,shape=3,stage=buds":{"model":"antcolonies:block/impala_lily/grown_3_buds","y":180},"facing=south,shape=3,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_3_flowering","y":180},"facing=south,shape=3,stage=pods":{"model":"antcolonies:block/impala_lily/grown_3_pods","y":180},"facing=south,shape=4,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_4_leafy","y":180},"facing=south,shape=4,stage=buds":{"model":"antcolonies:block/impala_lily/grown_4_buds","y":180},"facing=south,shape=4,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_4_flowering","y":180},"facing=south,shape=4,stage=pods":{"model":"antcolonies:block/impala_lily/grown_4_pods","y":180},"facing=west,shape=0,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_0_leafy","y":270},"facing=west,shape=0,stage=buds":{"model":"antcolonies:block/impala_lily/grown_0_buds","y":270},"facing=west,shape=0,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_0_flowering","y":270},"facing=west,shape=0,stage=pods":{"model":"antcolonies:block/impala_lily/grown_0_pods","y":270},"facing=west,shape=1,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_1_leafy","y":270},"facing=west,shape=1,stage=buds":{"model":"antcolonies:block/impala_lily/grown_1_buds","y":270},"facing=west,shape=1,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_1_flowering","y":270},"facing=west,shape=1,stage=pods":{"model":"antcolonies:block/impala_lily/grown_1_pods","y":270},"facing=west,shape=2,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_2_leafy","y":270},"facing=west,shape=2,stage=buds":{"model":"antcolonies:block/impala_lily/grown_2_buds","y":270},"facing=west,shape=2,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_2_flowering","y":270},"facing=west,shape=2,stage=pods":{"model":"antcolonies:block/impala_lily/grown_2_pods","y":270},"facing=west,shape=3,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_3_leafy","y":270},"facing=west,shape=3,stage=buds":{"model":"antcolonies:block/impala_lily/grown_3_buds","y":270},"facing=west,shape=3,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_3_flowering","y":270},"facing=west,shape=3,stage=pods":{"model":"antcolonies:block/impala_lily/grown_3_pods","y":270},"facing=west,shape=4,stage=leafy":{"model":"antcolonies:block/impala_lily/grown_4_leafy","y":270},"facing=west,shape=4,stage=buds":{"model":"antcolonies:block/impala_lily/grown_4_buds","y":270},"facing=west,shape=4,stage=flowering":{"model":"antcolonies:block/impala_lily/grown_4_flowering","y":270},"facing=west,shape=4,stage=pods":{"model":"antcolonies:block/impala_lily/grown_4_pods","y":270}}}
+{
+  "variants": {
+    "facing=north,shape=0,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_0_leafy"
+    },
+    "facing=north,shape=0,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_0_buds"
+    },
+    "facing=north,shape=0,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_0_flowering"
+    },
+    "facing=north,shape=0,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_0_pods"
+    },
+    "facing=east,shape=0,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_0_leafy",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_0_buds",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_0_flowering",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_0_pods",
+      "y": 90
+    },
+    "facing=south,shape=0,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_0_leafy",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_0_buds",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_0_flowering",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_0_pods",
+      "y": 180
+    },
+    "facing=west,shape=0,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_0_leafy",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_0_buds",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_0_flowering",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_0_pods",
+      "y": 270
+    },
+    "facing=north,shape=1,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_1_leafy"
+    },
+    "facing=north,shape=1,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_1_buds"
+    },
+    "facing=north,shape=1,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_1_flowering"
+    },
+    "facing=north,shape=1,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_1_pods"
+    },
+    "facing=east,shape=1,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_1_leafy",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_1_buds",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_1_flowering",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_1_pods",
+      "y": 90
+    },
+    "facing=south,shape=1,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_1_leafy",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_1_buds",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_1_flowering",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_1_pods",
+      "y": 180
+    },
+    "facing=west,shape=1,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_1_leafy",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_1_buds",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_1_flowering",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_1_pods",
+      "y": 270
+    },
+    "facing=north,shape=2,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_2_leafy"
+    },
+    "facing=north,shape=2,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_2_buds"
+    },
+    "facing=north,shape=2,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_2_flowering"
+    },
+    "facing=north,shape=2,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_2_pods"
+    },
+    "facing=east,shape=2,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_2_leafy",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_2_buds",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_2_flowering",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_2_pods",
+      "y": 90
+    },
+    "facing=south,shape=2,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_2_leafy",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_2_buds",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_2_flowering",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_2_pods",
+      "y": 180
+    },
+    "facing=west,shape=2,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_2_leafy",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_2_buds",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_2_flowering",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_2_pods",
+      "y": 270
+    },
+    "facing=north,shape=3,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_3_leafy"
+    },
+    "facing=north,shape=3,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_3_buds"
+    },
+    "facing=north,shape=3,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_3_flowering"
+    },
+    "facing=north,shape=3,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_3_pods"
+    },
+    "facing=east,shape=3,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_3_leafy",
+      "y": 90
+    },
+    "facing=east,shape=3,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_3_buds",
+      "y": 90
+    },
+    "facing=east,shape=3,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_3_flowering",
+      "y": 90
+    },
+    "facing=east,shape=3,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_3_pods",
+      "y": 90
+    },
+    "facing=south,shape=3,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_3_leafy",
+      "y": 180
+    },
+    "facing=south,shape=3,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_3_buds",
+      "y": 180
+    },
+    "facing=south,shape=3,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_3_flowering",
+      "y": 180
+    },
+    "facing=south,shape=3,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_3_pods",
+      "y": 180
+    },
+    "facing=west,shape=3,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_3_leafy",
+      "y": 270
+    },
+    "facing=west,shape=3,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_3_buds",
+      "y": 270
+    },
+    "facing=west,shape=3,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_3_flowering",
+      "y": 270
+    },
+    "facing=west,shape=3,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_3_pods",
+      "y": 270
+    },
+    "facing=north,shape=4,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_4_leafy"
+    },
+    "facing=north,shape=4,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_4_buds"
+    },
+    "facing=north,shape=4,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_4_flowering"
+    },
+    "facing=north,shape=4,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_4_pods"
+    },
+    "facing=east,shape=4,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_4_leafy",
+      "y": 90
+    },
+    "facing=east,shape=4,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_4_buds",
+      "y": 90
+    },
+    "facing=east,shape=4,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_4_flowering",
+      "y": 90
+    },
+    "facing=east,shape=4,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_4_pods",
+      "y": 90
+    },
+    "facing=south,shape=4,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_4_leafy",
+      "y": 180
+    },
+    "facing=south,shape=4,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_4_buds",
+      "y": 180
+    },
+    "facing=south,shape=4,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_4_flowering",
+      "y": 180
+    },
+    "facing=south,shape=4,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_4_pods",
+      "y": 180
+    },
+    "facing=west,shape=4,stage=leafy": {
+      "model": "antcolonies:block/impala_lily/grown_4_leafy",
+      "y": 270
+    },
+    "facing=west,shape=4,stage=buds": {
+      "model": "antcolonies:block/impala_lily/grown_4_buds",
+      "y": 270
+    },
+    "facing=west,shape=4,stage=flowering": {
+      "model": "antcolonies:block/impala_lily/grown_4_flowering",
+      "y": 270
+    },
+    "facing=west,shape=4,stage=pods": {
+      "model": "antcolonies:block/impala_lily/grown_4_pods",
+      "y": 270
+    }
+  }
+}

@@ -1,1 +1,159 @@
-{"loader":"neoforge:composite","render_type":"minecraft:cutout_mipped","ambientocclusion":false,"textures":{"particle":"antcolonies:block/impala_lily/particle"},"children":{"p0":{"parent":"antcolonies:block/impala_lily/f4/p45","textures":{"sheet":"antcolonies:block/impala_lily/sheet"}},"p1":{"parent":"antcolonies:block/impala_lily/f4/p46","textures":{"sheet":"antcolonies:block/impala_lily/sheet"},"transform":{"rotation":{"y":-99.9505},"origin":"center"}},"p2":{"parent":"antcolonies:block/impala_lily/f4/p47","textures":{"sheet":"antcolonies:block/impala_lily/sheet"},"transform":{"rotation":{"y":-101.2966},"origin":"center"}},"p3":{"parent":"antcolonies:block/impala_lily/f4/p48","textures":{"sheet":"antcolonies:block/impala_lily/sheet"},"transform":{"rotation":{"y":-73.7412},"origin":"center"}},"p4":{"parent":"antcolonies:block/impala_lily/f4/p49","textures":{"sheet":"antcolonies:block/impala_lily/sheet"},"transform":{"rotation":{"y":-154.3442},"origin":"center"}}}}
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/impala_lily/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/impala_lily/f4/young_4_p0",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/impala_lily/f4/young_4_p1",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 12.0
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/impala_lily/f4/young_4_p2",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 36.0
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/impala_lily/f4/young_4_p3",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 48.0
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/impala_lily/f4/young_4_p4",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 102.0
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/impala_lily/f4/young_4_p5",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 126.0
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/impala_lily/f4/young_4_p6",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 138.0
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/impala_lily/f4/young_4_p7",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 192.0
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/impala_lily/f4/young_4_p8",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 216.0
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/impala_lily/f4/young_4_p9",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 228.0
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/impala_lily/f4/young_4_p10",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 282.0
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/impala_lily/f4/young_4_p11",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 306.0
+        }
+      }
+    },
+    "p12": {
+      "parent": "antcolonies:block/impala_lily/f4/young_4_p12",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 318.0
+        }
+      }
+    }
+  }
+}

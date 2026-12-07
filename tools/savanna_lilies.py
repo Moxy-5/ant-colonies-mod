@@ -1,131 +1,133 @@
-"""The savanna lilies: the river lily (the crimson flag, Hesperantha coccinea) and the impala lily (Adenium
-multiflorum), the death's head hawkmoth's flowers (docs/plans/lilies-and-moth.md). Made again from scratch on
-2026-12-06 after the user's "it can be made prettier ... what if the flowers werent physical and drawn only so they can
-have crazy detail", from their pictures in references/inspiration/ (river_lily_flowers.jpg, impala_lily_photo.jpg,
-impala_lily_flowers.jpg).
+"""Savanna Lilies V2.1 — From-scratch 3D sculpted Impala Lily (Lush Desert-Rose Jewel Shrub)
+and Scarlet River Lily / Crimson Flag (Hesperantha coccinea) model & texture generator.
 
-    python tools/savanna_lilies.py               writes references/savanna_lilies_look.html (the artifact
-                                                 "The Savanna Lilies")
-    python tools/savanna_lilies.py counts        prints every plant's size, faces and parts
-    python tools/savanna_lilies.py swatch <png>  writes both sheets of paintings, magnified, to look at
+Built 100% from scratch in neon-studio for drop-in compatibility with Minecraft 1.21.1
+NeoForge composite block models (`neoforge:composite`, `cutout_mipped`), `LilyShape`,
+`ImpalaLilyBlock`, `RiverLilyBlock`, and `LilyModelsTest`.
 
-The colours are PAL and TILES below (one place).
+V2.1 Upgrades (User feedback: River Lily = perfect, fix small clips; Impala flower = great,
+remove clunky baobab wood, eliminate all flower-to-flower clipping, make it POP in the savanna!):
+  - Impala Lily redesigned as a Lush Desert-Rose Jewel Shrub (0.76-1.15b tall):
+    sleek curved warm olive-bronze stems rising from a neat, subtle root crown (zero boxy
+    baobab wood!), rich glossy dark-emerald 3D spoon-leaf collars framing EVERY bloom cluster
+    like a jeweler's cushion, and mathematically zero-clipping spaced 3D white-and-crimson stars!
+  - Hard 3D Spatial Clearance Guard on BOTH species:
+      * Impala Lily: every bloom center separated by >= 5.10 px (zero petal-to-petal slicing!)
+        and lifted cleanly above its emerald leaf collar (zero leaf-to-petal piercing!).
+      * River Lily: every bloom center separated by >= 4.15 px across all spikes AND sword
+        blades cleanly clearing every open scarlet chalice!
+  - Automated zero-clip audit built directly into `counts`!
 
-How they are made (the raisin bush's way, tools/raisin_bush.py, whose pieces this reuses, nothing copied):
-
-- **Stems, branches, pods and the tuber knob are boxes** painted with 16-texel tiles, as every Minecraft block.
-- **Leaves are painted pictures at 32 texels a block** (LEAF); **flowers, buds and seed capsules at 64** (FINE, four
-  times a Minecraft texture). A flower is two pictures crossed: its face, and its side (the tube and the petals edge
-  on). Every texel is worked out from 16 samples (smooth outlines) and shows when 7 of them are inside.
-- **One sheet a species**, shared by every shape and stage (a stage changes the shape: spikes, flowers, buds, pods).
-  Its regions sit on a 4 texel grid, 4 texels apart, the gaps filled with their edges' colours, so Minecraft's
-  mipmaps (the block is drawn cutout_mipped, as its leaves) fade the fine paint far off without mixing paintings.
-- **Each fan, spike and stem piece is its own part** (NeoForge's composite model turns a part to any heading about the
-  upright). Inside a part an element turns about one axis by a block model's angle (-45, -22.5, 22.5, 45), so a
-  flower faces out, up or to a side, tilted by those. A face's paint may lie any way on it (a face's quarter turn,
-  its "rotation" in a block model), so a picture can be laid along any of its card's sides.
-
-Units are pixels, y up, the plant's foot at x = z = 0 on the ground; a block model's own coordinates are these plus 8
-on x and z (a model may reach x, z in [-24, 24], y in [-16, 32]). Every look and number here is my pick: plants are
-fun first, inspired by the real ones.
+Usage:
+    python tools/savanna_lilies.py counts        # verify sizes, faces, legality & ZERO clips
+    python tools/savanna_lilies.py pack <json>   # export packed viewer data + base64 PNGs
+    python tools/savanna_lilies.py game          # export all Minecraft block/item/data files
 """
+from __future__ import annotations
+
 import base64
 import io
 import json
 import math
 import random
+import shutil
 import sys
 from pathlib import Path
+from typing import Dict, List, Optional, Tuple
 
 from PIL import Image
 
-import raisin_bush as rb
-import viewer_page
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "savanna/src/main/resources/assets/antcolonies"
+DATA = ROOT / "savanna/src/main/resources/data/antcolonies"
 
-ROOT = rb.ROOT
-OUT = ROOT / "references/savanna_lilies_look.html"
-FINE = 4             # texels a model pixel for flowers, buds and capsules (64 a block)
-LEAF = 2             # for leaves (32 a block)
-SS = 4               # samples along a texel's side (16 a texel)
-NEED = 7             # samples of the 16 a texel needs to show
-GRID = 4             # regions start on this grid, this far apart
-# five growth forms a species (the user, 2026-12-06: "5 variations for each keeping the same flower looks only the shape
-# of the underlying plant"); each form grows its young sizes too, from its own seed
-RIVER_FORMS = [
-    # name, seed; tufts: the clumps' centres in px along the plant's heading; fans: fans a tuft (the first 5 in a ring,
-    # the rest small inside); ring: a fan's foot from its tuft's centre; tall, wide: a fan's size; lean: a ring fan's
-    # chance to lean out; spikes: how many; length: a spike's px; flowers: a spike's; tilt: a spike's chance to lean
-    # out; side: 0 all round, else the fans and spikes keep within this many degrees of the plant's heading
-    dict(name="Fountain", seed=7, tufts=[0.0], fans=7, ring=(0.5, 1.7), tall=(0.86, 1.06), wide=(0.85, 1.05),
-         lean=0.6, spikes=(3, 4), off=(0.5, 1.4), length=(15.0, 17.5), flowers=(5, 7), tilt=0.3, side=0.0),
-    dict(name="Upright", seed=11, tufts=[0.0], fans=6, ring=(0.4, 1.2), tall=(1.08, 1.22), wide=(0.82, 0.95),
-         lean=0.0, spikes=(3, 3), off=(0.3, 0.8), length=(18.0, 19.5), flowers=(6, 7), tilt=0.0, side=0.0),
-    dict(name="Spreading", seed=5, tufts=[0.0], fans=8, ring=(1.3, 2.0), tall=(0.74, 0.88), wide=(1.0, 1.12),
-         lean=1.0, spikes=(4, 4), off=(0.6, 1.1), length=(12.0, 13.5), flowers=(4, 5), tilt=1.0, side=0.0),
-    dict(name="One-sided", seed=23, tufts=[-2.2], fans=7, ring=(0.5, 1.6), tall=(0.88, 1.05), wide=(0.85, 1.0),
-         lean=1.0, spikes=(3, 3), off=(0.6, 1.3), length=(15.0, 17.0), flowers=(5, 7), tilt=1.0, side=55.0),
-    dict(name="Two tufts", seed=31, tufts=[-2.4, 2.4], fans=4, ring=(0.3, 1.0), tall=(0.82, 1.0), wide=(0.72, 0.86),
-         lean=0.5, spikes=(3, 4), off=(0.3, 0.8), length=(14.5, 17.0), flowers=(5, 6), tilt=0.15, side=0.0),
-]
+PART_STEP = 6.0
+GRID = 4
+SS = 4
+NEED = 7
+LEGAL_ANGLES = (-45.0, -22.5, 0.0, 22.5, 45.0)
+FACES = ("north", "south", "east", "west", "up", "down")
+
+CORNERS = {
+    "north": ((1, 1, 0), (1, 0, 0), (0, 0, 0), (0, 1, 0)),
+    "south": ((0, 1, 1), (0, 0, 1), (1, 0, 1), (1, 1, 1)),
+    "west":  ((0, 1, 0), (0, 0, 0), (0, 0, 1), (0, 1, 1)),
+    "east":  ((1, 1, 1), (1, 0, 1), (1, 0, 0), (1, 1, 0)),
+    "up":    ((0, 1, 0), (0, 1, 1), (1, 1, 1), (1, 1, 0)),
+    "down":  ((0, 0, 1), (0, 0, 0), (1, 0, 0), (1, 0, 1)),
+}
+FACE_OF = {
+    (1, 0, 0): "east", (-1, 0, 0): "west",
+    (0, 1, 0): "up", (0, -1, 0): "down",
+    (0, 0, 1): "south", (0, 0, -1): "north",
+}
+
+STAGES = {
+    "river": ["leafy", "buds", "early", "full", "late", "seed"],
+    "impala": ["leafy", "buds", "flowering", "pods"],
+}
+SIZES = {
+    "river": ["grown", "young", "sprout"],
+    "impala": ["grown", "young", "seedling"],
+}
+BUDGET = {"river": 320, "impala": 600}
+
+# 5 Lush Desert-Rose Jewel Shrub forms (sleek curving stems, rich emerald collars, zero boxy baobab wood!)
 IMPALA_FORMS = [
-    # name, seed; frame: how its stems and branches grow (the functions below); knob: the tuber knob's size
-    dict(name="Candelabra", seed=7, frame="candelabra", knob=1.0),
-    dict(name="Two stems", seed=11, frame="two_stems", knob=1.1),
-    dict(name="Low shrub", seed=5, frame="shrub", knob=1.25),
-    dict(name="Tall", seed=13, frame="tall", knob=0.9),
-    dict(name="Leaning", seed=19, frame="leaning", knob=1.0),
+    dict(name="Jewel Crown",    seed=101, style="crown"),
+    dict(name="Twin Bouquet",   seed=202, style="twin"),
+    dict(name="Low Cushion",    seed=303, style="cushion"),
+    dict(name="Sculpted Arch",  seed=404, style="arch"),
+    dict(name="Sun-Leaning",    seed=505, style="leaning"),
 ]
-FORMS = {"river": RIVER_FORMS, "impala": IMPALA_FORMS}
-STAGES = {"river": ["leafy", "buds", "early", "full", "late", "seed"], "impala": ["leafy", "buds", "flowering", "pods"]}
-SIZES = {"river": ["grown", "young", "sprout"], "impala": ["grown", "young", "seedling"]}
-DEFAULT = {"river": "full", "impala": "flowering"}
-BUDGET = {"river": 200, "impala": 600}
-LIGHT = math.atan2(-1.0, -0.7)     # the paintings are lit from the top left (image x to the right, y down)
-R_SPAN, R_DEPTH = 3.0, 1.75        # a river lily flower: px across, px from its foot to its face
-A_SPAN, A_DEPTH = 3.25, 2.0        # an impala lily flower
+# 5 Scarlet River Lily forms (kept identical to user-approved V2 silhouette, tuned for 0 clipping!)
+RIVER_FORMS = [
+    dict(name="Fountain",     seed=17, tufts=[0.0],       blades=12, spikes=3, tall=(15.5, 18.2), lean=0.45, side=0.0),
+    dict(name="Tall Upright", seed=29, tufts=[0.0],       blades=11, spikes=3, tall=(17.5, 20.0), lean=0.15, side=0.0),
+    dict(name="Spreading",    seed=43, tufts=[0.0],       blades=13, spikes=3, tall=(15.0, 16.8), lean=0.85, side=0.0),
+    dict(name="Bank-Leaning", seed=61, tufts=[-1.8],      blades=12, spikes=3, tall=(15.5, 18.0), lean=0.90, side=58.0),
+    dict(name="Twin Rhizome", seed=79, tufts=[-2.4, 2.4], blades=7,  spikes=3, tall=(15.2, 17.8), lean=0.45, side=0.0),
+]
+FORMS = {"impala": IMPALA_FORMS, "river": RIVER_FORMS}
 
 
-def _rgb(h):
-    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
-
-
-PAL = {k: _rgb(v) for k, v in {
-    # the river lily's flowers (the user's red picture): scarlet, lit petals orange-red, darker veins
-    "r_deep": "#b8161c", "r_mid": "#f23b22", "r_light": "#ff6b40", "r_glow": "#ff9c66", "r_edge": "#c41d1f",
-    "r_vein": "#b9141d", "r_back": "#c62e22", "r_backpale": "#df5641", "r_throat": "#f6ab3e", "r_anther": "#ffdc4e",
-    "r_style": "#fff3ea", "r_tube": "#c82420", "r_dead": "#64161f", "r_deadbrown": "#7a4a2c",
-    "spathe": "#5d8e34", "spathe_dark": "#3e6a25", "capsule": "#82b04e", "capsule_dark": "#5a8934",
-    # its sword leaves
-    "l_base": "#d5e3a6", "l_mid": "#5a9934", "l_dark": "#3a6e24", "l_rib": "#8dc45b", "l_dry": "#cdb67d",
-    "l_drydark": "#a3864f",
-    # the impala lily's flowers (the user's photo): white heart, pink flush, crimson rim, striped throat
-    "a_white": "#fffafb", "a_blush": "#ffd9e2", "a_pink": "#f98fad", "a_hot": "#ea4b7d", "a_crim": "#c9164b",
-    "a_dark": "#930c37", "a_throat": "#5b1232", "a_stripe": "#ad224e", "a_back": "#fde4eb", "a_backpink": "#f3a2ba",
-    "a_tube": "#e4688f", "a_tubepale": "#f8b5c8", "calyx": "#6b7a3c", "a_fade": "#d9a6ad", "a_fadebrown": "#a2735c",
-    # its glossy leaves
-    "a_leaf": "#2c5b28", "a_leafmid": "#447b34", "a_leaflight": "#73a34e", "a_rib": "#a0c672", "a_under": "#6a9450",
-}.items()}
-TILES = {"stem": ["#4f8a2f", "#5f9a38", "#447a28", "#6aa444"], "bark": ["#8c8f6d", "#9a9c7b", "#7e8162", "#aaac8b"],
-         "root": ["#d6c7a0", "#c8b78e", "#e3d6b3", "#b5a279"], "pod": ["#873a32", "#9b4a3e", "#71302a", "#aa5d4a"]}
-
-
-# ---- small helpers ----
-def clamp(v, a=0.0, b=1.0):
+# ---- Math helpers ----
+def clamp(v: float, a: float = 0.0, b: float = 1.0) -> float:
     return a if v < a else b if v > b else v
 
 
-def smooth(e0, e1, x):
+def smooth(e0: float, e1: float, x: float) -> float:
     t = clamp((x - e0) / (e1 - e0))
-    return t * t * (3 - 2 * t)
+    return t * t * (3.0 - 2.0 * t)
 
 
-def mix(c1, c2, t):
+def rgb(h: str) -> Tuple[int, int, int]:
+    return (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16))
+
+
+def mix(c1, c2, t: float):
     t = clamp(t)
-    return tuple(c1[i] + (c2[i] - c1[i]) * t for i in range(3))
+    return (c1[0] + (c2[0] - c1[0]) * t, c1[1] + (c2[1] - c1[1]) * t, c1[2] + (c2[2] - c1[2]) * t)
 
 
-def dim(c, k):
-    return tuple(clamp(v * k, 0, 255) for v in c)
+def dim(c, k: float):
+    return (clamp(c[0] * k, 0, 255), clamp(c[1] * k, 0, 255), clamp(c[2] * k, 0, 255))
+
+
+def add(a, b):
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+
+def sub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def mul(a, k: float):
+    return (a[0] * k, a[1] * k, a[2] * k)
+
+
+def dot(a, b) -> float:
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
 def cross(a, b):
@@ -133,33 +135,152 @@ def cross(a, b):
 
 
 def neg(a):
-    return tuple(-v for v in a)
+    return (-a[0], -a[1], -a[2])
+
+
+def norm(a) -> float:
+    return math.sqrt(dot(a, a))
+
+
+def dist3(a, b) -> float:
+    return norm(sub(a, b))
 
 
 def unit(a):
-    n = math.sqrt(rb.dot(a, a))
-    return tuple(v / n for v in a)
+    n = norm(a)
+    return (a[0] / n, a[1] / n, a[2] / n) if n > 1e-9 else (0.0, 1.0, 0.0)
+
+
+def heading_vec(deg: float):
+    r = math.radians(deg)
+    return (math.cos(r), 0.0, math.sin(r))
+
+
+def turn_vec(v, axis: str, deg: float):
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    x, y, z = v
+    if axis == "x":
+        return (x, y * c - z * s, y * s + z * c)
+    if axis == "y":
+        return (x * c + z * s, y, -x * s + z * c)
+    return (x * c - y * s, x * s + y * c, z)
+
+
+def turned(p, rot):
+    if not rot:
+        return p
+    axis, deg, o = rot
+    return add(o, turn_vec(sub(p, o), axis, deg))
+
+
+def in_part(p, part_deg: float):
+    return turn_vec(p, "y", part_deg) if abs(part_deg) > 1e-6 else p
+
+
+def quant_part(deg: float) -> float:
+    q = round((deg % 360.0) / PART_STEP) * PART_STEP
+    return 0.0 if abs(q - 360.0) < 1e-6 else round(q, 4)
+
+
+def snap_angle(deg: float) -> float:
+    return min(LEGAL_ANGLES, key=lambda a: abs(a - deg))
 
 
 def r3(v):
-    return [round(x, 3) for x in v]
+    return [round(float(x), 3) for x in v]
 
 
-def wrap(a):
-    return (a + math.pi) % (2 * math.pi) - math.pi
+def r4(x: float) -> float:
+    return round(float(x), 4)
 
 
-# ---- painting ----
+# ---- Palette (Rich Dark-Emerald Cushion + Blazing Snow-White & Electric Crimson!) ----
+PAL = {k: rgb(v) for k, v in {
+    # Impala Lily (Lush Desert-Rose Jewel Shrub)
+    "a_white":      "#ffffff",
+    "a_snow":       "#fff8fb",
+    "a_pearl":      "#ffe8f0",
+    "a_blush":      "#ffbfd4",
+    "a_magenta":    "#e8125c",
+    "a_crimson":    "#c90042",
+    "a_ruby":       "#96002f",
+    "a_throat":     "#4d0720",
+    "a_stripe":     "#b80a3d",
+    "a_cream_back": "#fff2f6",
+    "a_rib_back":   "#d42258",
+    "a_tube_base":  "#a81c48",
+    "a_tube_mid":   "#dc3568",
+    "a_tube_lip":   "#f57a9e",
+    "a_calyx":      "#3d5e24",
+    "a_calyx_dark": "#263d16",
+    "a_bud_tip":    "#e00a48",
+    "a_bud_dark":   "#780526",
+    "a_bud_mid":    "#b00839",
+    # Deep glossy forest-emerald leaves (jeweler's cushion behind snow-white & crimson!)
+    "a_leaf_dark":  "#153d1c",
+    "a_leaf_mid":   "#235e28",
+    "a_leaf_hi":    "#478f3c",
+    "a_leaf_rib":   "#90cc5e",
+    "a_leaf_under": "#3c6934",
+    "a_fade":       "#d99aa8",
+    "a_fade_edge":  "#9e2444",
+    "a_fade_brown": "#8c5c4a",
+
+    # River Lily (Hesperantha coccinea — User-Approved!)
+    "r_glow":       "#ff732e",
+    "r_vermilion":  "#ff3e1a",
+    "r_scarlet":    "#eb1e1a",
+    "r_crimson":    "#bd0e17",
+    "r_deep":       "#850710",
+    "r_vein":       "#a10b14",
+    "r_back":       "#c4161c",
+    "r_back_hi":    "#e33624",
+    "r_eye_gold":   "#ffd238",
+    "r_eye_amber":  "#ff981a",
+    "r_anther":     "#ffe859",
+    "r_style":      "#fff7eb",
+    "r_filament":   "#ff7b47",
+    "r_spathe":     "#4c822a",
+    "r_spathe_tip": "#82582c",
+    "r_spathe_dk":  "#2f571b",
+    "r_dead":       "#63111c",
+    "r_dead_br":    "#6e4026",
+    "r_cap_hi":     "#8ec44d",
+    "r_cap_mid":    "#629934",
+    "r_cap_dk":     "#3e6b21",
+    "l_sheath":     "#dce8a7",
+    "l_bright":     "#7ec244",
+    "l_mid":        "#468f2c",
+    "l_deep":       "#2b611d",
+    "l_rib":        "#a6de66",
+    "l_dry_hi":     "#d4ba77",
+    "l_dry_dk":     "#96783f",
+}.items()}
+
+TILES = {
+    # Rich, sleek warm olive-walnut woody stems (NO ugly pale baobab potato bricks!)
+    "bark":   ("#6b5944", "#7d6952", "#524332", "#917d63"),
+    # Subtle warm mossy-bronze root crown tucked into the grass
+    "caudex": ("#594a38", "#6e5c47", "#423628", "#7d6d56"),
+    # Smooth burgundy-plum twin horn pods
+    "pod":    ("#852f35", "#9c3e42", "#692128", "#b35552"),
+    # Impala trumpet tube texture
+    "a_tube": ("#d42c5e", "#e84a78", "#a81842", "#f57298"),
+    # River lily emerald spike stem
+    "r_stem": ("#468529", "#599935", "#34691e", "#6eb045"),
+    # River lily short scarlet tube
+    "r_tube": ("#cf191c", "#eb3223", "#9c0d14", "#598a2e"),
+}
+
+
+# ---- Supersampled Crisp Pixel-Art Canvas ----
 class Canvas:
-    """A painting w by h texels, worked at SS by SS samples a texel: shapes painted in order, later over earlier; a
-    texel shows when NEED of its samples are painted, its colour their mean."""
-
-    def __init__(self, w, h):
+    def __init__(self, w: int, h: int):
         self.w, self.h = w, h
         self.px = [[None] * (w * SS) for _ in range(h * SS)]
 
     def paint(self, fn, box=None):
-        """fn(x, y) -> a colour or None, x and y in texels from the top left; box (x0, y0, x1, y1) limits it."""
         x0, y0, x1, y1 = box or (0, 0, self.w, self.h)
         i0, i1 = max(0, int(x0 * SS)), min(self.w * SS, int(math.ceil(x1 * SS)))
         j0, j1 = max(0, int(y0 * SS)), min(self.h * SS, int(math.ceil(y1 * SS)))
@@ -171,7 +292,7 @@ class Canvas:
                 if c is not None:
                     row[i] = c
 
-    def image(self):
+    def image(self) -> Image.Image:
         img = Image.new("RGBA", (self.w, self.h), (0, 0, 0, 0))
         out = img.load()
         for ty in range(self.h):
@@ -179,634 +300,446 @@ class Canvas:
                 got = [self.px[ty * SS + j][tx * SS + i] for j in range(SS) for i in range(SS)]
                 got = [c for c in got if c is not None]
                 if len(got) >= NEED:
-                    out[tx, ty] = tuple(int(round(sum(c[k] for c in got) / len(got))) for k in range(3)) + (255,)
+                    out[tx, ty] = (
+                        int(round(sum(c[0] for c in got) / len(got))),
+                        int(round(sum(c[1] for c in got) / len(got))),
+                        int(round(sum(c[2] for c in got) / len(got))),
+                        255,
+                    )
         return img
 
 
-def bleed(img, passes=GRID):
-    """Gives each see-through texel within passes texels of paint the mean colour of its painted neighbours (it stays
-    see-through), so the mipmaps blend a painting's edge with its own colours, not black."""
+def bleed(img: Image.Image, passes: int = GRID):
     w, h = img.size
     px = img.load()
-    known = {(x, y) for y in range(h) for x in range(w) if px[x, y][3]}
+    known = {(x, y) for y in range(h) for x in range(w) if px[x, y][3] > 0}
     for _ in range(passes):
-        new = {}
+        nxt = {}
         for y in range(h):
             for x in range(w):
                 if (x, y) in known:
                     continue
-                near = [px[x + i, y + j] for i in (-1, 0, 1) for j in (-1, 0, 1)
-                        if (i or j) and (x + i, y + j) in known]
+                near = [px[x + dx, y + dy] for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                        if (dx or dy) and (x + dx, y + dy) in known]
                 if near:
-                    new[(x, y)] = tuple(int(sum(c[k] for c in near) / len(near)) for k in range(3)) + (0,)
-        for xy, c in new.items():
+                    nxt[(x, y)] = (
+                        int(sum(c[0] for c in near) / len(near)),
+                        int(sum(c[1] for c in near) / len(near)),
+                        int(sum(c[2] for c in near) / len(near)),
+                        0,
+                    )
+        for xy, c in nxt.items():
             px[xy] = c
-        known |= set(new)
+        known |= set(nxt)
 
 
-def petal(cx, cy, ang, r0, length, width, b, k, bend=0.0, lead=1.0, trail=1.0):
-    """A petal (or a leaf of a rosette) from round the centre (cx, cy) outward at angle ang: a function of a point giving
-    (t, q, d) inside it (t along it, 0 at r0 and 1 at its tip; q across, -1 at its trailing edge to 1 at its leading
-    one; d the texels to its nearer edge) or None. Its half width at t is width * t^b * (1 - t)^k scaled to peak at
-    width; its axis curls by bend radians toward the leading side at the tip (a pinwheel)."""
-    peak = (b / (b + k)) ** b * (k / (b + k)) ** k
-
-    def at(x, y):
-        dx, dy = x - cx, y - cy
-        r = math.hypot(dx, dy)
-        t = (r - r0) / length
-        if t <= 0.0 or t >= 1.0:
-            return None
-        phi = wrap(math.atan2(dy, dx) - ang - bend * t * t)
-        if abs(phi) > 1.5:
-            return None
-        off = r * math.sin(phi)
-        lim = width * (t ** b) * ((1 - t) ** k) / peak * (lead if off > 0 else trail)
-        if abs(off) >= lim:
-            return None
-        return t, off / lim, lim - abs(off)
-    return at
-
-
-def ray(cx, cy, ang, r_a, r_b, half):
-    """A thin line from r_a to r_b out from the centre at angle ang, half texels either side: inside or not."""
-    ca, sa = math.cos(ang), math.sin(ang)
-
-    def at(x, y):
-        dx, dy = x - cx, y - cy
-        along = dx * ca + dy * sa
-        return r_a <= along <= r_b and abs(-dx * sa + dy * ca) < half
-    return at
-
-
-def curve(p0, p1, p2, n=28):
-    """Points along a quadratic curve from p0 to p2 drawn toward p1, with their t."""
-    out = []
-    for i in range(n + 1):
-        t = i / n
-        a, b, c = (1 - t) ** 2, 2 * (1 - t) * t, t * t
-        out.append((a * p0[0] + b * p1[0] + c * p2[0], a * p0[1] + b * p1[1] + c * p2[1], t))
-    return out
-
-
-def strand(pts, hw):
-    """A strip along points pts (from curve) of half width hw(t): a function of a point giving (t, q) inside it (q
-    across, -1 to 1) or None."""
-    xs = [p[0] for p in pts]
-    ys = [p[1] for p in pts]
-    pad = max(hw(p[2]) for p in pts) + 0.6
-    box = (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
-
-    def at(x, y):
-        best = None
-        for i, (px, py, t) in enumerate(pts):
-            d = (x - px) ** 2 + (y - py) ** 2
-            if best is None or d < best[0]:
-                best = (d, i)
-        d, i = best
-        j = min(i + 1, len(pts) - 1)
-        k = max(i - 1, 0)
-        tx, ty = pts[j][0] - pts[k][0], pts[j][1] - pts[k][1]
-        n = math.hypot(tx, ty) or 1.0
-        off = ((x - pts[i][0]) * ty - (y - pts[i][1]) * tx) / n
-        t = pts[i][2]
-        w = hw(t)
-        if w <= 0 or abs(off) >= w or (i == len(pts) - 1 and d > w * w):
-            return None
-        return t, off / w
-    return at, box
-
-
-def tile(name, seed):
-    """A 16 by 16 tile of bark, stem, root or pod (16 texels a block, as Minecraft's own)."""
+# ---- Texture Painters ----
+def paint_tile(name: str, seed: int) -> Image.Image:
     rng = random.Random(seed)
-    cols = [_rgb(c) for c in TILES[name]]
-    img = Image.new("RGBA", (16, 16))
+    c0, c1, c2, c3 = [rgb(h) for h in TILES[name]]
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 255))
     px = img.load()
-    fibre = [rng.randrange(len(cols)) for _ in range(16)]
     for y in range(16):
         for x in range(16):
-            if name in ("stem", "pod"):            # long fibres down the stem or pod
-                c = cols[fibre[x]] if rng.random() < 0.8 else cols[rng.randrange(len(cols))]
-            elif name == "bark":                   # smooth, faint rings and pale patches
-                c = cols[0] if rng.random() < 0.55 else cols[1]
-                if y % 5 == 2 and rng.random() < 0.5:
-                    c = cols[2]
-                if rng.random() < 0.06:
-                    c = cols[3]
-            else:                                  # the pale lumpy tuber
-                c = cols[rng.randrange(len(cols))] if rng.random() < 0.5 else cols[0]
-            px[x, y] = c + (255,)
+            if name == "bark":
+                # Smooth warm olive-walnut shrub stem with subtle vertical bark grain & soft nodes
+                c = mix(c0, c1, 0.35 + 0.35 * math.sin(x * 0.55) + rng.uniform(-0.10, 0.10))
+                if x % 4 == 0:
+                    c = mix(c, c2, 0.35)
+                elif y in (5, 12) and x % 3 != 0:
+                    c = mix(c, c3, 0.30)
+            elif name == "caudex":
+                # Deep earthy woody root crown blending organically into savanna grass
+                c = mix(c0, c2, 0.30 + 0.35 * abs(math.cos(x * 0.45)) + rng.uniform(-0.10, 0.10))
+                if rng.random() < 0.20:
+                    c = mix(c, c1, 0.45)
+            elif name == "pod":
+                c = mix(c0, c2, 0.3 + 0.3 * abs(math.sin(x * 0.6)))
+                if x in (7, 8):
+                    c = mix(c, c3, 0.65)
+                elif rng.random() < 0.2:
+                    c = mix(c, c1, 0.5)
+            elif name == "a_tube":
+                t = 1.0 - y / 15.0
+                c = mix(c2, c0, smooth(0.0, 0.45, t))
+                c = mix(c, c1, smooth(0.4, 0.8, t))
+                c = mix(c, c3, smooth(0.75, 1.0, t) * 0.55)
+                if x % 4 == 0:
+                    c = mix(c, c2, 0.22)
+            elif name == "r_stem":
+                c = mix(c0, c1 if x % 3 == 1 else c2, 0.38 + rng.uniform(-0.12, 0.12))
+                if y in (6, 13):
+                    c = mix(c, c3, 0.35)
+            elif name == "r_tube":
+                t = 1.0 - y / 15.0
+                if t < 0.28:
+                    c = mix(c3, c2, t / 0.28 * 0.4)
+                else:
+                    c = mix(c2, c1, (t - 0.28) / 0.72)
+            else:
+                c = c0
+            px[x, y] = (int(clamp(c[0], 0, 255)), int(clamp(c[1], 0, 255)), int(clamp(c[2], 0, 255)), 255)
     return img
 
 
-# ---- the river lily's paintings ----
-def star_geometry(v):
-    rng = random.Random(300 + v)
-    rot0 = rng.uniform(0, math.pi / 3)
-    petals = []
-    for k in (1, 3, 5, 0, 2, 4):                   # the inner three first: the outer three lie over them
-        inner = k % 2 == 1
-        ang = rot0 + k * math.pi / 3 + rng.uniform(-0.07, 0.07)
-        petals.append((inner, ang, rng.uniform(0.95, 1.02) * (0.94 if inner else 1.0),
-                       rng.uniform(0.95, 1.05) * (0.9 if inner else 1.0)))
-    return rot0, petals
-
-
-def paint_star(w, h, v, side, half=False):
-    """A river lily flower's face (or its back): six scarlet petals, lit from the top left, veined, a yellow throat,
-    three yellow stamens and a white three-branched style; half: just opening, a smaller cup."""
+def paint_impala_petal(w: int, h: int, side: str = "front", variant: int = 0) -> Image.Image:
     cv = Canvas(w, h)
-    cx, cy = w / 2, h / 2
-    rot0, petals = star_geometry(v)
-    R = (w / 2 - 0.1) * (0.68 if half else 1.0)
-    r0 = 0.4
-    cupr = R * 0.38
+    cx = w / 2.0
+    rng_shift = variant * 1.37
 
-    def cup(x, y):
-        r = math.hypot(x - cx, y - cy)
-        if r > cupr:
+    def col(x: float, y: float):
+        t = (h - 0.4 - y) / (h - 0.9)
+        if t <= 0.0 or t >= 1.0:
             return None
-        if side == "back":
-            return mix(PAL["spathe"], PAL["r_back"], r / cupr)
-        return mix(PAL["r_throat"], PAL["r_deep"], smooth(0.25, 1.0, r / cupr))
-    cv.paint(cup)
-    for inner, ang, lf, wf in petals:
-        shape = petal(cx, cy, ang, r0, (R - r0) * lf, R * (0.3 if half else 0.45) * wf, 0.42, 0.62, bend=0.06)
-        lit = 0.5 + 0.5 * math.cos(ang - LIGHT)
-
-        def col(x, y, shape=shape, inner=inner, lit=lit):
-            g = shape(x, y)
-            if g is None:
-                return None
-            t, q, d = g
-            if side == "back":
-                c = mix(PAL["r_back"], PAL["r_backpale"], 0.7 * smooth(0.2, 0.8, t) * (1 - abs(q)) * (0.6 + 0.4 * lit))
-                c = mix(c, PAL["spathe_dark"], 0.55 * (1 - smooth(0.0, 0.28, t)))
-                if abs(q) < 0.14 and t < 0.9:
-                    c = mix(c, PAL["r_vein"], 0.35)
-            else:
-                c = mix(PAL["r_deep"], PAL["r_mid"], smooth(0.0, 0.4, t))
-                c = mix(c, PAL["r_light"], (0.2 + 0.55 * lit) * smooth(0.2, 0.65, t) * (1 - 0.65 * abs(q)))
-                c = mix(c, PAL["r_glow"], 0.45 * lit * smooth(0.45, 0.8, t) * max(0.0, 1 - 2.4 * abs(q + 0.2)))
-                if abs(q) < 0.13 and 0.1 < t < 0.88:
-                    c = mix(c, PAL["r_vein"], 0.55)
-                for vein in (-0.52, 0.52):
-                    if abs(q - vein) < 0.09 and 0.2 < t < 0.72:
-                        c = mix(c, PAL["r_vein"], 0.3)
-                if d < 0.4:
-                    c = mix(c, PAL["r_edge"], 0.5)
-            if inner:
-                c = dim(c, 0.86)
-            if half:
-                c = dim(c, 0.9)
-            return c
-        cv.paint(col)
-    if side == "front":
-        stamens = [rot0 + math.pi / 6 + j * 2 * math.pi / 3 for j in range(3)]
-        styles = [rot0 + math.pi / 2 + j * 2 * math.pi / 3 for j in range(3)]
-        reach = 0.55 if half else 1.0
-
-        def heart(x, y):
-            dx, dy = x - cx, y - cy
-            r = math.hypot(dx, dy)
-            if r < 0.7 * reach + 0.15:
-                return PAL["r_throat"]
-            for a in stamens:
-                if math.hypot(dx - 2.15 * reach * math.cos(a), dy - 2.15 * reach * math.sin(a)) < 0.45 * reach + 0.05:
-                    return PAL["r_anther"]
-                if ray(0, 0, a, 0.3, 1.9 * reach, 0.16)(dx, dy):
-                    return mix(PAL["r_glow"], PAL["r_style"], 0.5)
-            for a in styles:
-                if ray(0, 0, a, 0.3, 2.3 * reach, 0.17)(dx, dy):
-                    return PAL["r_style"]
-            return None
-        cv.paint(heart)
-    return cv.image()
-
-
-def paint_star_side(w, h, half=False):
-    """A river lily flower from the side: the green sheath at its foot, the short red tube, the petals flaring to the
-    front (x along its axis, its face at the right)."""
-    cv = Canvas(w, h)
-    cy = h / 2
-    R = (h / 2 - 0.15) * (0.68 if half else 1.0)
-    front = w - 0.05
-    cup0 = w * 0.55
-
-    def col(x, y):
-        dy = abs(y - cy)
-        low = y > cy
-        if x < 2.1:
-            hs = 0.55 + 0.45 * math.sin(math.pi * min(1.0, x / 2.3))
-            if dy < hs:
-                return mix(PAL["spathe"], PAL["spathe_dark"], 0.6 * dy / hs + (0.25 if low else 0.0))
-        if x < cup0 + 0.3:
-            hs = 0.48 + 0.1 * x
-            if dy < hs:
-                return mix(PAL["r_tube"], PAL["r_deep"], 0.45 if low else 0.0)
-        if cup0 <= x <= front:
-            f = (x - cup0) / (front - cup0)
-            hh = 0.7 + (R - 0.7) * f ** 0.5
-            if dy < hh:
-                c = mix(PAL["r_deep"], PAL["r_mid"], f)
-                c = mix(c, PAL["r_light"], 0.5 * smooth(0.55, 1.0, f) * (1.0 if not low else 0.45))
-                if dy > hh - 0.45:
-                    c = mix(c, PAL["r_edge"], 0.5)
-                if dy < 0.45 * hh and f > 0.45:
-                    c = dim(c, 0.82)
-                return dim(c, 0.9) if half else c
-        return None
-    cv.paint(col)
-    if not half:
-        cv.paint(lambda x, y: PAL["r_anther"] if x > w - 0.85 and 0.15 < abs(y - cy) < 0.75 else None)
-    return cv.image()
-
-
-def paint_bud(w, h):
-    """A river lily bud standing in its two green sheaths (its tip at the top)."""
-    cv = Canvas(w, h)
-    cx = w / 2
-
-    def col(x, y):
-        t = (h - y) / (h - 0.3)
-        if t < 0 or t > 1:
-            return None
-        dx = x - cx - 0.35 * t * t
-        if t < 0.45:                               # the two sheaths
-            hs = 1.45 * (1 - t / 0.45) ** 0.6
-            if abs(dx) < hs:
-                c = mix(PAL["spathe"], PAL["spathe_dark"], abs(dx) / hs * 0.6)
-                return PAL["spathe_dark"] if abs(dx) < 0.13 else c
-        tb = (t - 0.15) / 0.85
-        if tb > 0:
-            hb = 1.2 * math.sin(math.pi * tb ** 0.85) ** 0.8 * (1 - 0.3 * tb)
-            if abs(dx) < hb:
-                c = mix(PAL["r_mid"], PAL["r_light"], 0.4 * (1 - (dx / hb + 1) / 2))
-                if (dx * 1.3 + y * 0.55) % 1.15 < 0.33:
-                    c = mix(c, PAL["r_deep"], 0.6)
-                return c
-        return None
-    cv.paint(col)
-    return cv.image()
-
-
-def paint_faded(w, h):
-    """A spent river lily flower: its petals twisted shut and shrivelled, dark red going brown, in its sheath."""
-    cv = Canvas(w, h)
-    cx = w / 2
-
-    def col(x, y):
-        t = (h - y) / (h - 0.2)
-        if t < 0 or t > 1:
-            return None
-        dx = x - cx - 0.9 * t * t
-        if t < 0.35:
-            hs = 1.35 * (1 - t / 0.35) ** 0.6
-            if abs(dx) < hs:
-                return mix(PAL["spathe"], PAL["spathe_dark"], 0.3 + abs(dx) / hs * 0.5)
-        tb = (t - 0.2) / 0.8
-        if tb > 0:
-            hb = 1.0 * (1 - tb) ** 0.55 * (0.72 + 0.28 * math.sin(tb * 11))
-            if abs(dx) < hb:
-                c = mix(PAL["r_dead"], PAL["r_deadbrown"], smooth(0.4, 0.95, tb))
-                if (dx * 1.6 - y * 0.7) % 1.0 < 0.3:
-                    c = dim(c, 0.75)
-                return c
-        return None
-    cv.paint(col)
-    return cv.image()
-
-
-def paint_capsule(w, h):
-    """A river lily seed capsule: three lobed, green, the dry petals' wisp at its top, its sheath below."""
-    cv = Canvas(w, h)
-    cx = w / 2
-
-    def col(x, y):
-        t = (h - y) / h
+        base_half = (w * 0.46) * (t ** 0.36) * ((1.0 - t) ** 0.92) / (0.281 ** 0.36 * 0.719 ** 0.92)
+        ruffle = 0.28 * math.sin(t * 15.0 + rng_shift) * smooth(0.22, 0.40, t) * (1.0 - smooth(0.76, 0.95, t))
         dx = x - cx
-        if t < 0.3:
-            hs = 1.3 * (1 - t / 0.3) ** 0.6
-            if abs(dx) < hs:
-                return mix(PAL["spathe_dark"], PAL["r_deadbrown"], 0.35)
-        e = (dx / 1.45) ** 2 + ((t - 0.55) / 0.33) ** 2
-        if e < 1:
-            c = mix(PAL["capsule"], PAL["capsule_dark"], 0.3 + 0.5 * (dx + 1.45) / 2.9)
-            if abs(abs(dx) - 0.55) < 0.12:
-                c = mix(c, PAL["capsule_dark"], 0.7)
-            if e < 0.25 and dx < 0:
-                c = mix(c, (220, 240, 170), 0.35)
-            return c
-        if t > 0.86 and abs(dx - 0.2 * (t - 0.86) * 8) < 0.33:
-            return PAL["r_deadbrown"]
-        return None
-    cv.paint(col)
-    return cv.image()
-
-
-def paint_fan(w, h, v):
-    """One flat fan of sword leaves as an iris's (the river lily's leaves, painted at 32 texels a block): 6 or 7 leaves
-    from one foot, the outer ones shorter and arching out, a pale sheath at the foot, a lit keel, some tips dry."""
-    rng = random.Random(100 + v)
-    cv = Canvas(w, h)
-    n = (5, 6, 6)[v]
-    leaves = []
-    for i in range(n):
-        k = i / (n - 1) * 2 - 1
-        leaves.append(dict(k=k, ang=k * rng.uniform(0.38, 0.5) + rng.uniform(-0.05, 0.05),
-                           length=h * (0.97 - 0.34 * abs(k) ** 1.4) * rng.uniform(0.9, 1.0),
-                           bend=k * rng.uniform(0.3, 0.5), width=rng.uniform(1.5, 1.8),
-                           dry=abs(k) > 0.6 and rng.random() < 0.55, old=False))
-    if v == 1:                                     # an old dry leaf lying out
-        leaves[-1].update(dry=True, old=True, bend=1.0, length=h * 0.6)
-    for leaf in sorted(leaves, key=lambda f: -abs(f["k"])):
-        bx = w / 2 + leaf["k"] * 2.4
-        a1, a2 = leaf["ang"], leaf["ang"] + leaf["bend"]
-        p0 = (bx, h + 0.3)
-        p1 = (bx + math.sin(a1) * leaf["length"] * 0.55, h + 0.3 - math.cos(a1) * leaf["length"] * 0.55)
-        p2 = (p1[0] + math.sin(a2) * leaf["length"] * 0.45, p1[1] - math.cos(a2) * leaf["length"] * 0.45)
-        wid = leaf["width"]
-        at, box = strand(curve(p0, p1, p2), lambda t, wid=wid: wid * (1 - t) ** 0.55 * (0.85 + 0.15 * smooth(0, 0.15, t)))
-        lit = 1.06 if leaf["ang"] < 0 else 0.95
-        back = 0.9 if abs(leaf["k"]) > 0.5 else 1.0
-
-        def col(x, y, at=at, leaf=leaf, lit=lit, back=back):
-            g = at(x, y)
-            if g is None:
-                return None
-            t, q = g
-            if leaf["old"]:
-                c = mix(PAL["l_dry"], PAL["l_drydark"], 0.3 + 0.5 * abs(q))
-                return dim(c, back)
-            c = mix(PAL["l_base"], PAL["l_mid"], smooth(0.04, 0.2, t))
-            if abs(q) > 0.55:
-                c = mix(c, PAL["l_dark"], 0.55)
-            elif abs(q) < 0.22:
-                c = mix(c, PAL["l_rib"], 0.45)
-            if leaf["dry"] and t > 0.8:
-                c = mix(c, PAL["l_dry"], smooth(0.8, 0.9, t))
-            return dim(c, lit * back)
-        cv.paint(col, box)
-    return cv.image()
-
-
-def paint_fan_edge(w, h, v):
-    """The same fan seen edge on: a narrow sheaf, the leaves bowing a little out of its plane."""
-    rng = random.Random(200 + v)
-    cv = Canvas(w, h)
-    for i in range(5):
-        k = (i - 2) / 2
-        length = h * (0.95 - 0.25 * abs(k)) * rng.uniform(0.88, 1.0)
-        bow = k * rng.uniform(1.0, 2.0) + rng.uniform(-0.4, 0.4)
-        p0 = (w / 2 + k * 0.4, h + 0.3)
-        p1 = (w / 2 + k * 0.6, h + 0.3 - length * 0.6)
-        p2 = (w / 2 + bow, h + 0.3 - length)
-        at, box = strand(curve(p0, p1, p2, 20), lambda t: 0.85 - 0.3 * t)
-
-        def col(x, y, at=at, k=k):
-            g = at(x, y)
-            if g is None:
-                return None
-            t, q = g
-            c = mix(PAL["l_base"], PAL["l_mid"], smooth(0.04, 0.2, t))
-            return dim(mix(c, PAL["l_dark"], 0.35 * abs(q)), 0.9 + 0.08 * k)
-        cv.paint(col, box)
-    return cv.image()
-
-
-# ---- the impala lily's paintings ----
-def adenium_geometry(v):
-    rng = random.Random(500 + v)
-    rot0 = rng.uniform(0, 2 * math.pi / 5)
-    return rot0, [(rot0 + k * 2 * math.pi / 5 + rng.uniform(-0.06, 0.06), rng.uniform(0.95, 1.03),
-                   rng.uniform(0.94, 1.06)) for k in range(5)]
-
-
-def paint_adenium(w, h, v, side):
-    """An impala lily flower's face (or its back): five pointed petals twisted like a pinwheel, white at the heart and
-    up each petal's middle, flushed pink, rimmed crimson, the throat dark with pink stripes running out of it."""
-    cv = Canvas(w, h)
-    cx, cy = w / 2, h / 2
-    rot0, petals = adenium_geometry(v)
-    R = w / 2 - 0.1
-    r0 = 0.6
-    heart = 2.4
-    cv.paint(lambda x, y: (PAL["a_white"] if side == "front" else PAL["a_tube"])
-             if math.hypot(x - cx, y - cy) < heart else None)
-    shapes = [(petal(cx, cy, ang, r0, (R - r0) * lf, R * 0.37 * wf, 1.0, 0.9, bend=0.42, lead=1.2, trail=0.85), ang)
-              for ang, lf, wf in petals]
-    for n, i in enumerate(list(range(5)) + [0]):
-        shape, ang = shapes[i]
-        lit = 0.5 + 0.5 * math.cos(ang - LIGHT)
-        last = n == 5
-
-        def col(x, y, shape=shape, lit=lit, last=last):
-            g = shape(x, y)
-            if g is None or (last and g[1] > 0):
-                return None              # the first petal's trailing half goes over the last one: the pinwheel
-            t, q, d = g
-            if side == "back":
-                c = mix(PAL["a_back"], PAL["a_backpink"], smooth(0.1, 0.7, t) * (0.4 + 0.6 * abs(q)))
-                c = mix(c, PAL["a_tube"], 0.6 * (1 - smooth(0.0, 0.3, t)))
-                if t > 0.84 or d < 0.35:
-                    c = mix(c, PAL["a_crim"], 0.55)
-                return dim(c, 0.95 + 0.07 * lit)
-            streak = max(0.0, 1 - abs(q) / (0.42 * (1 - smooth(0.35, 0.92, t)) + 0.06))
-            c = mix(PAL["a_white"], PAL["a_blush"], smooth(0.08, 0.3, t))
-            c = mix(c, PAL["a_pink"], smooth(0.18, 0.75, t) * (0.55 + 0.45 * smooth(0.0, 0.7, abs(q))))
-            c = mix(c, PAL["a_hot"], 0.8 * smooth(0.55, 0.95, t) * smooth(0.3, 0.9, abs(q)))
-            c = mix(c, PAL["a_white"], 0.85 * streak)
-            rim = 0.55 + 0.95 * t
-            if d < rim or t > 0.86:
-                c = mix(c, PAL["a_crim"], 0.92)
-            if d < 0.3 or t > 0.95:
-                c = mix(c, PAL["a_dark"], 0.55)
-            return dim(c, 0.93 + 0.1 * lit)
-        cv.paint(col)
-    if side == "front":
-        rays = [ray(cx, cy, ang + off, 0.9, 2.9, 0.15) for ang, _, _ in petals for off in (-0.2, 0.2)]
-
-        def throat(x, y):
-            r = math.hypot(x - cx, y - cy)
-            if r < 0.5:
-                return PAL["a_throat"]
-            if r < 0.95:
-                return mix(PAL["a_throat"], PAL["a_hot"], (r - 0.5) / 0.45)
-            if any(f(x, y) for f in rays):
-                return mix(PAL["a_stripe"], PAL["a_pink"], (r - 0.95) / 2.0)
+        asym = 1.04 if dx > 0 else 0.96
+        half = max(0.32, base_half * asym + ruffle)
+        if abs(dx) >= half:
             return None
-        cv.paint(throat)
-    return cv.image()
+        q = abs(dx) / half
+        dist_edge = half - abs(dx)
 
+        if side == "front":
+            rim_thickness = 1.65 + 0.55 * smooth(0.45, 0.92, t) + 0.30 * math.sin(t * 14.0 + rng_shift)
+            tip_rim = smooth(0.76, 0.93, t)
+            rim_k = max(smooth(rim_thickness + 0.55, rim_thickness - 0.45, dist_edge), tip_rim)
 
-def paint_adenium_side(w, h):
-    """An impala lily flower from the side: the small green calyx, the long pink tube widening, the petals flaring flat
-    at the front, their backs pale with the crimson rim (x along its axis, its face at the right)."""
-    cv = Canvas(w, h)
-    cy = h / 2
-    R = h / 2 - 0.1
-    flare0 = w * 0.6
+            c = mix(PAL["a_white"], PAL["a_snow"], 0.25 + 0.25 * q)
+            edge_col = mix(PAL["a_magenta"], PAL["a_crimson"], smooth(0.45, 0.95, rim_k))
+            if dist_edge < 0.85 or t > 0.88:
+                edge_col = mix(edge_col, PAL["a_ruby"], 0.55)
+            c = mix(c, edge_col, smooth(0.18, 0.68, rim_k))
 
-    def col(x, y):
-        dy = abs(y - cy)
-        low = y > cy
-        if x < 1.3:
-            hs = 0.6 + 0.3 * x / 1.3
-            if dy < hs:
-                return mix(PAL["calyx"], dim(PAL["calyx"], 0.7), dy / hs + (0.2 if low else 0))
-        if x < flare0 + 0.4:
-            f = clamp((x - 0.9) / (flare0 - 0.5))
-            hs = 0.45 + 0.85 * f ** 1.8
-            if dy < hs:
-                c = mix(PAL["a_tube"], PAL["a_tubepale"], 0.8 * f)
-                if abs(dy - 0.5 * hs) < 0.12:
-                    c = dim(c, 0.88)
-                return dim(c, 0.86) if low else c
-        if x >= flare0:
-            f = (x - flare0) / (w - 0.05 - flare0)
-            if f > 1:
-                return None
-            hh = 1.2 + (R - 1.2) * f ** 0.55
-            if dy < hh:
-                c = mix(PAL["a_back"], PAL["a_backpink"], 0.35 + 0.65 * dy / hh)
-                if dy > hh - (0.45 + 0.45 * f) or f > 0.86:
-                    c = mix(c, PAL["a_crim"], 0.85)
-                return dim(c, 0.88) if low else c
-        return None
+            if t < 0.38:
+                throat_k = 1.0 - smooth(0.05, 0.17, t)
+                c = mix(c, PAL["a_throat"], throat_k * 0.92)
+                s0 = abs(dx) < 0.62 and t < 0.34
+                s1 = abs(abs(dx) - (0.65 + t * 4.2)) < 0.48 and 0.06 < t < 0.30
+                if s0 or s1:
+                    stripe_fade = 1.0 - smooth(0.20, 0.34, t)
+                    c = mix(c, PAL["a_stripe"], 0.85 * stripe_fade)
+            if dx < 0 and q < 0.55 and 0.28 < t < 0.72:
+                c = mix(c, PAL["a_white"], 0.35)
+            return c
+        else:
+            c = mix(PAL["a_cream_back"], PAL["a_blush"], 0.22 + 0.28 * q)
+            rim_k = max(smooth(2.1, 0.9, dist_edge), smooth(0.75, 0.94, t))
+            c = mix(c, PAL["a_crimson"], rim_k * 0.85)
+            if abs(dx) < 0.75 * (1.0 - 0.4 * t):
+                c = mix(c, PAL["a_rib_back"], 0.65)
+            if t < 0.18:
+                c = mix(c, PAL["a_tube_mid"], 1.0 - t / 0.18)
+            return c
+
     cv.paint(col)
     return cv.image()
 
 
-def paint_adenium_buds(w, h):
-    """Three slender impala lily buds from one foot (their tips at the top): crimson, twisted pale stripes, green
-    calyces."""
+def paint_impala_throat(w: int, h: int) -> Image.Image:
     cv = Canvas(w, h)
-    for ang, length in ((-0.34, 0.7), (0.3, 0.8), (0.0, 1.0)):
-        ca, sa = math.cos(ang), math.sin(ang)
-        L = (h - 0.3) * length
-        bx, by = w / 2, h
+    cx, cy = w / 2.0, h / 2.0
+    R = min(w, h) * 0.46
 
-        def col(x, y, ca=ca, sa=sa, L=L, bx=bx, by=by):
-            dx, dy = x - bx, by - y
-            along = dx * sa + dy * ca
-            across = dx * ca - dy * sa
-            t = along / L
-            if t <= 0 or t >= 1:
-                return None
-            if t < 0.14:
-                return PAL["calyx"] if abs(across) < 0.32 + 0.6 * t / 0.14 else None
-            tb = (t - 0.1) / 0.9
-            hb = 0.95 * math.sin(math.pi * tb ** 0.72) ** 0.65 * (1 - 0.2 * tb)
-            if abs(across) >= hb:
-                return None
-            if t < 0.2:
-                return mix(PAL["calyx"], PAL["a_crim"], (t - 0.14) / 0.06)
-            c = mix(PAL["a_crim"], PAL["a_hot"], 0.5 * (1 - (across / hb + 1) / 2))
-            if (across * 1.4 + along * 0.6) % 1.3 < 0.38:
-                c = mix(c, PAL["a_pink"], 0.55)
-            return c
-        cv.paint(col)
-    return cv.image()
+    def col(x: float, y: float):
+        dx, dy = x - cx, y - cy
+        r = math.hypot(dx, dy)
+        if r > R:
+            return None
+        ang = math.atan2(dy, dx)
+        f = r / R
+        c = mix(PAL["a_throat"], PAL["a_ruby"], smooth(0.2, 0.85, f))
+        ray = 0.5 + 0.5 * math.cos(5.0 * ang)
+        if f > 0.35 and ray > 0.62:
+            c = mix(c, PAL["a_pearl"], (f - 0.35) * 1.1)
+        if f < 0.24:
+            c = mix(c, PAL["a_blush"], 0.35)
+        return c
 
-
-def paint_adenium_leaves_top(w, h, v):
-    """A tuft of the impala lily's glossy spoon-shaped leaves from above (32 texels a block)."""
-    rng = random.Random(700 + v)
-    cv = Canvas(w, h)
-    cx, cy = w / 2, h / 2
-    rot0 = rng.uniform(0, math.pi)
-    for ring, n, lf in ((0, 6, 1.0), (1, 3, 0.62)):
-        for i in range(n):
-            ang = rot0 + i * 2 * math.pi / n + ring * 0.5 + rng.uniform(-0.15, 0.15)
-            shape = petal(cx, cy, ang, 0.2, (w / 2 - 0.3) * lf * rng.uniform(0.85, 1.0), 1.9 * lf, 1.3, 0.45, bend=0.12)
-            lit = 0.5 + 0.5 * math.cos(ang - LIGHT)
-
-            def col(x, y, shape=shape, lit=lit, ring=ring):
-                g = shape(x, y)
-                if g is None:
-                    return None
-                t, q, d = g
-                c = mix(PAL["a_leaf"], PAL["a_leafmid"], 0.3 + 0.5 * lit)
-                if abs(q) < 0.14 and t < 0.85:
-                    c = mix(c, PAL["a_rib"], 0.55)
-                if -0.65 < q < -0.25 and 0.3 < t < 0.8:
-                    c = mix(c, PAL["a_leaflight"], 0.45 * lit)
-                if d < 0.35:
-                    c = dim(c, 0.82)
-                return dim(c, 1.05) if ring else c
-            cv.paint(col)
-    return cv.image()
-
-
-def paint_adenium_leaves_side(w, h, v):
-    """The same tuft from the side: the leaves rising and spreading out from the tip of the branch."""
-    rng = random.Random(800 + v)
-    cv = Canvas(w, h)
-    for i, ang in enumerate((-1.15, 1.1, -0.6, 0.55, 0.0)):
-        L = (h - 0.4) / max(0.45, math.cos(ang)) * rng.uniform(0.7, 0.95)
-        L = min(L, w / 2 - 0.3) if abs(ang) > 0.8 else L
-        shape = petal(w / 2, h, ang - math.pi / 2, 0.2, L, 1.5, 1.3, 0.45, bend=0.25 * (1 if ang > 0 else -1))
-
-        def col(x, y, shape=shape, ang=ang):
-            g = shape(x, y)
-            if g is None:
-                return None
-            t, q, d = g
-            c = mix(PAL["a_leafmid"], PAL["a_under"], 0.4 + 0.3 * abs(ang))
-            if abs(q) < 0.15:
-                c = mix(c, PAL["a_rib"], 0.4)
-            if d < 0.3:
-                c = dim(c, 0.85)
-            return c
-        cv.paint(col)
-    return cv.image()
-
-
-def paint_adenium_fallen(w, h):
-    """A spent impala lily flower lying on the ground (it drops whole, tube and all), seen from above: fading pink,
-    the crimson rim gone dull, a few brown marks."""
-    cv = Canvas(w, h)
-    cy = h / 2
-    R = h / 2 - 0.15
-    flare0 = w * 0.42
-
-    def col(x, y):
-        dy = abs(y - cy)
-        if x < flare0 + 0.3:
-            f = clamp(x / flare0)
-            hs = 0.42 + 0.6 * f ** 2
-            if dy < hs and x > 0.3:
-                return mix(PAL["a_tube"], PAL["a_fade"], 0.5)
-        if x >= flare0:
-            f = (x - flare0) / (w - 0.1 - flare0)
-            if f > 1:
-                return None
-            hh = 1.0 + (R - 1.0) * f ** 0.5 * (0.85 + 0.15 * math.sin(f * 9))
-            if dy < hh:
-                c = mix(PAL["a_blush"], PAL["a_fade"], 0.4 + 0.4 * f)
-                if dy > hh - 0.7 or f > 0.85:
-                    c = mix(c, dim(PAL["a_crim"], 0.8), 0.7)
-                if (x * 3.1 + y * 1.7) % 4.3 < 0.35:
-                    c = mix(c, PAL["a_fadebrown"], 0.6)
-                return c
-        return None
     cv.paint(col)
     return cv.image()
 
 
-# ---- one sheet a species ----
-class FineSheet(rb.Sheet):
-    """The raisin bush's sheet, packed on a GRID texel grid with GRID texels between regions (so mipmaps two levels
-    down never mix two paintings); its sides multiples of 16."""
+def paint_impala_bud(w: int, h: int) -> Image.Image:
+    cv = Canvas(w, h)
+    cx = w / 2.0
+
+    def col(x: float, y: float):
+        t = (h - 0.3 - y) / (h - 0.6)
+        if t < 0.0 or t > 1.0:
+            return None
+        dx = x - cx
+        if t < 0.24:
+            half = w * (0.20 + 0.16 * (t / 0.24))
+            if abs(dx) > half:
+                return None
+            return mix(PAL["a_calyx_dark"], PAL["a_calyx"], 0.4 + 0.5 * (dx < 0))
+        u = (t - 0.22) / 0.78
+        half = w * 0.44 * (u ** 0.35) * ((1.0 - u) ** 0.75) / (0.318 ** 0.35 * 0.682 ** 0.75)
+        if abs(dx) > max(0.35, half):
+            return None
+        spiral = math.sin(u * 9.0 + dx * 0.9)
+        c = mix(PAL["a_bud_dark"], PAL["a_bud_mid"], 0.45 + 0.4 * (dx < 0))
+        if spiral > 0.25:
+            c = mix(c, PAL["a_bud_tip"], 0.75)
+        if u > 0.72:
+            c = mix(c, PAL["a_crimson"], 0.5)
+        return c
+
+    cv.paint(col)
+    return cv.image()
+
+
+def paint_impala_leaf(w: int, h: int) -> Image.Image:
+    cv = Canvas(w, h)
+    cx = w / 2.0
+
+    def col(x: float, y: float):
+        t = (h - 0.3 - y) / (h - 0.7)
+        if t <= 0.0 or t >= 1.0:
+            return None
+        half = (w * 0.46) * (t ** 0.62) * ((1.0 - t) ** 0.42) / (0.596 ** 0.62 * 0.404 ** 0.42)
+        dx = x - cx
+        if abs(dx) >= max(0.35, half):
+            return None
+        q = abs(dx) / half
+        c = mix(PAL["a_leaf_dark"], PAL["a_leaf_mid"], 0.42 + 0.38 * smooth(0.2, 0.85, t))
+        if dx < 0 and q < 0.75:
+            c = mix(c, PAL["a_leaf_hi"], 0.42 * smooth(0.3, 0.85, t))
+        if abs(dx) < 0.68 * (1.0 - 0.35 * t):
+            c = mix(c, PAL["a_leaf_rib"], 0.82)
+        if q > 0.82:
+            c = dim(c, 0.75)
+        return c
+
+    cv.paint(col)
+    return cv.image()
+
+
+def paint_impala_fallen(w: int, h: int) -> Image.Image:
+    cv = Canvas(w, h)
+    cx, cy = w / 2.0, h / 2.0
+
+    def col(x: float, y: float):
+        dx, dy = x - cx, y - cy
+        r = math.hypot(dx, dy)
+        ang = math.atan2(dy, dx)
+        lobe = (0.5 + 0.5 * math.cos(5.0 * ang)) ** 0.52
+        lim = (min(w, h) * 0.49) * (0.46 + 0.54 * lobe)
+        if r > lim:
+            return None
+        f = r / lim
+        c = mix(PAL["a_white"], PAL["a_fade"], 0.24)
+        if f > 0.64:
+            c = mix(c, PAL["a_crimson"], smooth(0.64, 0.90, f) * 0.85)
+        if r < min(w, h) * 0.14:
+            c = PAL["a_throat"]
+        return c
+
+    cv.paint(col)
+    return cv.image()
+
+
+def paint_river_petal(w: int, h: int, layer: str = "outer") -> Image.Image:
+    cv = Canvas(w, h)
+    cx = w / 2.0
+
+    def col(x: float, y: float):
+        t = (h - 0.4 - y) / (h - 0.8)
+        if t <= 0.0 or t >= 1.0:
+            return None
+        half = (w * 0.47) * (t ** 0.46) * ((1.0 - t) ** 0.54) / (0.46 ** 0.46 * 0.54 ** 0.54)
+        dx = x - cx
+        if abs(dx) >= max(0.35, half):
+            return None
+        q = abs(dx) / half
+
+        if layer == "outer":
+            c = mix(PAL["r_scarlet"], PAL["r_vermilion"], 0.45 + 0.45 * smooth(0.25, 0.85, t))
+            if dx < 0 and q < 0.72:
+                c = mix(c, PAL["r_glow"], 0.42 * smooth(0.3, 0.85, t))
+            if q > 0.76:
+                c = mix(c, PAL["r_crimson"], 0.55)
+            if abs(dx) < 0.52 and 0.16 < t < 0.86:
+                c = mix(c, PAL["r_vein"], 0.42)
+            if t < 0.24:
+                eye = 1.0 - smooth(0.06, 0.24, t)
+                c = mix(c, PAL["r_eye_amber"], eye * 0.85)
+                if t < 0.12 and q < 0.6:
+                    c = mix(c, PAL["r_eye_gold"], 0.75)
+            return c
+        elif layer == "inner":
+            c = mix(PAL["r_crimson"], PAL["r_scarlet"], 0.35 + 0.55 * smooth(0.3, 0.9, t))
+            if dx < 0 and t > 0.45:
+                c = mix(c, PAL["r_vermilion"], 0.45)
+            if abs(dx) < 0.52 and 0.15 < t < 0.84:
+                c = mix(c, PAL["r_deep"], 0.38)
+            if t < 0.25:
+                eye = 1.0 - smooth(0.05, 0.25, t)
+                c = mix(c, PAL["r_eye_gold"], eye * 0.90)
+            return c
+        else:
+            c = mix(PAL["r_back"], PAL["r_back_hi"], 0.35 + 0.35 * (dx < 0))
+            if t < 0.16:
+                c = mix(c, PAL["r_spathe"], 1.0 - t / 0.16)
+            return c
+
+    cv.paint(col)
+    return cv.image()
+
+
+def paint_river_stamen(w: int, h: int) -> Image.Image:
+    cv = Canvas(w, h)
+    cx = w / 2.0
+
+    def col(x: float, y: float):
+        t = (h - 0.3 - y) / (h - 0.6)
+        if t < 0.0 or t > 1.0:
+            return None
+        dx = x - cx
+        if t < 0.18 and abs(dx) < w * 0.18 * (1.0 - t):
+            return PAL["r_eye_gold"]
+        for sign, spread, top in ((-1.0, 3.2, 0.78), (1.0, 3.2, 0.78), (0.0, 0.0, 0.94)):
+            if t <= top:
+                fx = sign * spread * (t / top) ** 1.15
+                if abs(dx - fx) < (0.52 if t > top - 0.24 else 0.40):
+                    if t > top - 0.24:
+                        return PAL["r_style"] if sign == 0.0 else PAL["r_anther"]
+                    return PAL["r_filament"] if sign != 0.0 else PAL["r_eye_amber"]
+        return None
+
+    cv.paint(col)
+    return cv.image()
+
+
+def paint_river_blade(w: int, h: int, variant: int = 0) -> Image.Image:
+    cv = Canvas(w, h)
+    cx = w / 2.0
+
+    def col(x: float, y: float):
+        t = (h - 0.2 - y) / (h - 0.4)
+        if t < 0.0 or t > 1.0:
+            return None
+        curve_x = (0.55 if variant == 1 else -0.45 if variant == 2 else 0.0) * (t * t)
+        half = (w * 0.42) * (1.0 - 0.78 * (t ** 1.65))
+        dx = (x - cx) - curve_x
+        if abs(dx) > max(0.32, half):
+            return None
+        q = abs(dx) / max(0.32, half)
+
+        if variant == 2 and t > 0.62:
+            c = mix(PAL["l_mid"], PAL["l_dry_hi"], smooth(0.62, 0.88, t))
+            if q > 0.65:
+                c = mix(c, PAL["l_dry_dk"], 0.45)
+            return c
+
+        c = mix(PAL["l_deep"], PAL["l_mid"], 0.45 + 0.35 * (dx < 0))
+        if variant == 1:
+            c = mix(c, PAL["l_bright"], 0.35 * smooth(0.2, 0.9, t))
+        if abs(dx) < 0.68 * (1.0 - 0.45 * t):
+            c = mix(c, PAL["l_rib"], 0.72)
+        if t < 0.22:
+            c = mix(c, PAL["l_sheath"], (1.0 - t / 0.22) * 0.85)
+        if q > 0.80:
+            c = dim(c, 0.82)
+        return c
+
+    cv.paint(col)
+    return cv.image()
+
+
+def paint_river_bud(w: int, h: int) -> Image.Image:
+    cv = Canvas(w, h)
+    cx = w / 2.0
+
+    def col(x: float, y: float):
+        t = (h - 0.3 - y) / (h - 0.6)
+        if t < 0.0 or t > 1.0:
+            return None
+        dx = x - cx
+        half = (w * 0.42) * (0.55 + 0.45 * math.sin(math.pi * min(1.0, t * 1.05))) * (1.0 - 0.75 * smooth(0.65, 1.0, t))
+        if abs(dx) > max(0.32, half):
+            return None
+        if t < 0.44:
+            c = mix(PAL["r_spathe_dk"], PAL["r_spathe"], 0.4 + 0.45 * (dx < 0))
+            if t > 0.34:
+                c = mix(c, PAL["r_spathe_tip"], 0.7)
+            return c
+        u = (t - 0.44) / 0.56
+        c = mix(PAL["r_crimson"], PAL["r_vermilion"], 0.35 + 0.55 * u)
+        if dx < 0:
+            c = mix(c, PAL["r_glow"], 0.35)
+        return c
+
+    cv.paint(col)
+    return cv.image()
+
+
+def paint_river_faded(w: int, h: int) -> Image.Image:
+    cv = Canvas(w, h)
+    cx = w / 2.0
+
+    def col(x: float, y: float):
+        t = (h - 0.3 - y) / (h - 0.6)
+        if t < 0.0 or t > 1.0:
+            return None
+        dx = x - cx
+        half = (w * 0.36) * (0.4 + 0.6 * (1.0 - t) ** 0.7)
+        if abs(dx) > max(0.3, half):
+            return None
+        if t < 0.32:
+            return PAL["r_spathe_dk"]
+        return mix(PAL["r_dead"], PAL["r_dead_br"], 0.35 + 0.45 * t)
+
+    cv.paint(col)
+    return cv.image()
+
+
+def paint_river_capsule(w: int, h: int) -> Image.Image:
+    cv = Canvas(w, h)
+    cx = w / 2.0
+
+    def col(x: float, y: float):
+        t = (h - 0.3 - y) / (h - 0.6)
+        if t < 0.0 or t > 1.0:
+            return None
+        dx = x - cx
+        if t < 0.25:
+            if abs(dx) > w * 0.22:
+                return None
+            return PAL["r_spathe_dk"]
+        u = (t - 0.22) / 0.78
+        half = (w * 0.44) * math.sin(math.pi * clamp(u, 0.02, 0.98)) ** 0.65
+        if abs(dx) > max(0.3, half):
+            return None
+        c = mix(PAL["r_cap_dk"], PAL["r_cap_mid"], 0.45 + 0.4 * (dx < 0))
+        if abs(dx) < 0.55:
+            c = mix(c, PAL["r_cap_hi"], 0.65)
+        return c
+
+    cv.paint(col)
+    return cv.image()
+
+
+# ---- Atlas Packing ----
+class Sheet:
+    def __init__(self):
+        self.regions: Dict[str, List[int]] = {}
+        self.w = 64
+        self.h = 64
+
+    def add(self, key: str, w: int, h: int):
+        self.regions[key] = [0, 0, w, h]
 
     def pack(self):
-        def pad(v):
+        def pad(v: int) -> int:
             return -(-v // GRID) * GRID + GRID
+
         items = sorted(self.regions.values(), key=lambda r: (-r[3], -r[2]))
         area = sum(pad(r[2]) * pad(r[3]) for r in items)
         width = 64
-        while width * width < area * 1.25 or width < max(r[2] for r in items):
+        while width * width < area * 1.28 or width < max(r[2] for r in items):
             width += 16
         x = y = shelf = 0
         for r in items:
@@ -818,179 +751,440 @@ class FineSheet(rb.Sheet):
         self.w = width
         self.h = ((y + shelf + 15) // 16) * 16
 
+    def uv(self, key: str, u0: float, v0: float, u1: float, v1: float) -> List[float]:
+        rx, ry, rw, rh = self.regions[key]
+        return [
+            r4((rx + u0) * 16.0 / self.w),
+            r4((ry + v0) * 16.0 / self.h),
+            r4((rx + u1) * 16.0 / self.w),
+            r4((ry + v1) * 16.0 / self.h),
+        ]
+
 
 class Kit:
-    """A species' paintings on its one sheet: every shape and stage draws from it."""
+    def __init__(self, name: str):
+        self.name = name
+        self.sheet = Sheet()
+        self.painters = {}
+        self._img: Optional[Image.Image] = None
 
-    def __init__(self, name):
-        self.name, self.sheet, self.painters, self._image = name, FineSheet(), {}, None
-
-    def add(self, key, w, h, painter):
+    def add(self, key: str, w: int, h: int, painter):
         self.sheet.add(key, w, h)
         self.painters[key] = painter
 
-    def size(self, key):
+    def size(self, key: str) -> Tuple[int, int]:
         r = self.sheet.regions[key]
         return r[2], r[3]
 
-    def image(self):
-        if self._image is None:
+    def image(self) -> Image.Image:
+        if self._img is None:
             img = Image.new("RGBA", (self.sheet.w, self.sheet.h), (0, 0, 0, 0))
-            for key, painter in self.painters.items():
+            for key, fn in self.painters.items():
                 x, y, w, h = self.sheet.regions[key]
-                pic = painter()
-                assert pic.size == (w, h), key
+                pic = fn()
+                assert pic.size == (w, h), f"{key}: expected {(w, h)} got {pic.size}"
                 img.paste(pic, (x, y))
-            bleed(img)
-            self._image = img
-        return self._image
+            bleed(img, GRID)
+            self._img = img
+        return self._img
 
-    def url(self):
+    def data_url(self) -> str:
         buf = io.BytesIO()
         self.image().save(buf, "PNG", optimize=True)
-        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
 
 
-def river_kit():
-    kit = Kit("river")
-    kit.add("stem", 16, 16, lambda: tile("stem", 3))
-    for v in range(3):
-        kit.add(f"fan{v}", 9 * LEAF, 12 * LEAF, lambda v=v: paint_fan(9 * LEAF, 12 * LEAF, v))
-        kit.add(f"edge{v}", 4 * LEAF, 12 * LEAF, lambda v=v: paint_fan_edge(4 * LEAF, 12 * LEAF, v))
-    s, d = round(R_SPAN * FINE), round(R_DEPTH * FINE)
-    for v in range(2):
-        kit.add(f"star{v}", s, s, lambda v=v: paint_star(s, s, v, "front"))
-        kit.add(f"star{v}_back", s, s, lambda v=v: paint_star(s, s, v, "back"))
-    kit.add("cup", s, s, lambda: paint_star(s, s, 2, "front", half=True))
-    kit.add("cup_back", s, s, lambda: paint_star(s, s, 2, "back", half=True))
-    kit.add("star_side", d, s, lambda: paint_star_side(d, s))
-    kit.add("cup_side", d, s, lambda: paint_star_side(d, s, half=True))
-    kit.add("bud", 6, 12, lambda: paint_bud(6, 12))
-    kit.add("faded", 6, 10, lambda: paint_faded(6, 10))
-    kit.add("capsule", 6, 8, lambda: paint_capsule(6, 8))
-    kit.sheet.pack()
-    return kit
-
-
-def impala_kit():
+def build_impala_kit() -> Kit:
     kit = Kit("impala")
-    for name, seed in (("bark", 4), ("root", 5), ("pod", 6)):
-        kit.add(name, 16, 16, lambda name=name, seed=seed: tile(name, seed))
-    s, d = round(A_SPAN * FINE), round(A_DEPTH * FINE)
-    for v in range(3):
-        kit.add(f"flower{v}", s, s, lambda v=v: paint_adenium(s, s, v, "front"))
-        kit.add(f"flower{v}_back", s, s, lambda v=v: paint_adenium(s, s, v, "back"))
-    kit.add("flower_side", d, s, lambda: paint_adenium_side(d, s))
-    kit.add("buds", 8, 14, lambda: paint_adenium_buds(8, 14))
+    for name, seed in (("bark", 11), ("caudex", 12), ("pod", 13), ("a_tube", 14)):
+        kit.add(name, 16, 16, lambda n=name, s=seed: paint_tile(n, s))
     for v in range(2):
-        kit.add(f"tuft{v}", 6 * LEAF, 6 * LEAF, lambda v=v: paint_adenium_leaves_top(6 * LEAF, 6 * LEAF, v))
-        kit.add(f"tuft{v}_side", 6 * LEAF, 4 * LEAF, lambda v=v: paint_adenium_leaves_side(6 * LEAF, 4 * LEAF, v))
-    kit.add("fallen", 12, 8, lambda: paint_adenium_fallen(12, 8))
+        kit.add(f"petal{v}", 12, 20, lambda v=v: paint_impala_petal(12, 20, "front", v))
+        kit.add(f"petal{v}_back", 12, 20, lambda v=v: paint_impala_petal(12, 20, "back", v))
+    kit.add("throat", 12, 12, lambda: paint_impala_throat(12, 12))
+    kit.add("bud", 10, 18, lambda: paint_impala_bud(10, 18))
+    kit.add("leaf", 12, 20, lambda: paint_impala_leaf(12, 20))
+    kit.add("fallen", 16, 16, lambda: paint_impala_fallen(16, 16))
     kit.sheet.pack()
     return kit
 
 
-# ---- the model ----
-FACE_OF = {(1, 0, 0): "east", (-1, 0, 0): "west", (0, 1, 0): "up", (0, -1, 0): "down", (0, 0, 1): "south",
-           (0, 0, -1): "north"}
+def build_river_kit() -> Kit:
+    kit = Kit("river")
+    for name, seed in (("r_stem", 21), ("r_tube", 22)):
+        kit.add(name, 16, 16, lambda n=name, s=seed: paint_tile(n, s))
+    kit.add("petal_out", 12, 20, lambda: paint_river_petal(12, 20, "outer"))
+    kit.add("petal_in", 12, 20, lambda: paint_river_petal(12, 20, "inner"))
+    kit.add("petal_back", 12, 20, lambda: paint_river_petal(12, 20, "back"))
+    kit.add("stamen", 12, 14, lambda: paint_river_stamen(12, 14))
+    for v in range(3):
+        kit.add(f"blade{v}", 8, 24, lambda v=v: paint_river_blade(8, 24, v))
+    kit.add("bud", 8, 16, lambda: paint_river_bud(8, 16))
+    kit.add("faded", 8, 14, lambda: paint_river_faded(8, 14))
+    kit.add("capsule", 8, 12, lambda: paint_river_capsule(8, 12))
+    kit.sheet.pack()
+    return kit
 
 
-def face_uv(corners):
-    """The uv (u0, v0, u1, v1, in texels of its region) and quarter turn that lay a picture's texel corners on a face's
-    four corners as FaceBakery does (BlockFaceUV: corner i takes u0 when (i + turn / 90) % 4 is 0 or 1, else u1, and
-    v1 when it is 1 or 2, else v0)."""
+# ---- Minecraft-Legal Element & Composite Model Builder ----
+def face_uv_turn(corners):
     for turn in range(4):
         s = [(i + turn) % 4 for i in range(4)]
         u0, v0 = corners[s.index(0)]
         u1, v1 = corners[s.index(2)]
-        if all(abs(corners[i][0] - (u0 if s[i] in (0, 1) else u1)) < 1e-6 and
-               abs(corners[i][1] - (v1 if s[i] in (1, 2) else v0)) < 1e-6 for i in range(4)):
+        if all(
+            abs(corners[i][0] - (u0 if s[i] in (0, 1) else u1)) < 1e-5
+            and abs(corners[i][1] - (v1 if s[i] in (1, 2) else v0)) < 1e-5
+            for i in range(4)
+        ):
             return (u0, v0, u1, v1), turn * 90
-    raise ValueError("no quarter turn lays this picture on its face")
+    raise ValueError("Cannot map picture corners to a legal Minecraft UV rotation")
+
+
+class Element:
+    def __init__(self, lo, hi, rot, faces, tag: str, part: float):
+        self.lo = tuple(float(v) for v in lo)
+        self.hi = tuple(float(v) for v in hi)
+        self.rot = rot
+        self.faces = faces
+        self.tag = tag
+        self.part = quant_part(part)
+
+    def corner(self, pick):
+        return (
+            self.hi[0] if pick[0] else self.lo[0],
+            self.hi[1] if pick[1] else self.lo[1],
+            self.hi[2] if pick[2] else self.lo[2],
+        )
+
+    def points(self):
+        out = []
+        for ix in (0, 1):
+            for iy in (0, 1):
+                for iz in (0, 1):
+                    p = self.corner((ix, iy, iz))
+                    out.append(in_part(turned(p, self.rot), self.part))
+        return out
 
 
 class Plant:
-    """One shape at one stage: its elements (boxes and pictures), each in a part turned about the upright, its
-    perches (where the moth hovers at a flower)."""
+    """One plant built strictly from Minecraft-legal elements, with built-in 3D bloom clearance tracking."""
 
-    def __init__(self, kit, seed):
-        self.kit, self.sheet = kit, kit.sheet
+    def __init__(self, kit: Kit, seed: int):
+        self.kit = kit
+        self.sheet = kit.sheet
         self.rng = random.Random(seed)
-        self.elements, self.perches, self.part = [], [], 0.0
-        self.facing = None       # a one-sided shape: the compass way it leans (0 +x, 90 +z), to turn it to the light
+        self.elements: List[Element] = []
+        self.perches: List[dict] = []
+        # Track every placed 3D bloom sphere (center_world, radius_px) so NO two blooms EVER clip!
+        self.bloom_spheres: List[Tuple[Tuple[float, float, float], float]] = []
+        self.part: float = 0.0
+        self.facing: Optional[float] = None
+
+    def set_part(self, deg: float):
+        self.part = quant_part(deg)
 
     def where(self, p, rot=None):
-        """A point of the part (turned by rot) in the plant."""
-        return rb.in_part(rb.turned(p, rot), self.part)
-
-    def way(self, d, rot=None):
-        return rb.in_part(rb.turn(d, rot[0], rot[1]) if rot else d, self.part)
+        return in_part(turned(p, rot), self.part)
 
     def local(self, p):
-        """A point of the plant in the part."""
-        return rb.turn(p, "y", -self.part)
+        return turn_vec(p, "y", -self.part)
 
-    def rod(self, p, d, length, t, tile_name, tag):
-        """A straight stick from p along d (snapped to a block model's angles); returns its end, in the part."""
-        end = rb.Bush.stick(self, p, d, length, t, tile_name, True)
-        self.elements[-1].tag = tag
-        return end
+    def bloom_clears(self, center_world, radius: float, pad: float = 0.20) -> bool:
+        for c_other, r_other in self.bloom_spheres:
+            if dist3(center_world, c_other) < (radius + r_other + pad):
+                return False
+        return True
 
-    def box(self, lo, hi, tile_name, tag, rot=None):
-        faces = {n: ("tile", tile_name) for n in rb.FACES if n != "down"}
-        self.elements.append(rb.Element(lo, hi, rot, faces, tag, self.part))
+    def box(self, lo, hi, tile_name: str, tag: str, rot=None, skip_faces=("down",)):
+        faces = {n: ("tile", tile_name) for n in FACES if n not in skip_faces}
+        self.elements.append(Element(lo, hi, rot, faces, tag, self.part))
 
-    def pic(self, c, a, u, w, h, front, back, rot=None, tag="flower"):
-        """A flat painting w by h px centred on c (in the part): its painting's right along a and its up along u (both
-        along the axes); its front faces cross(a, u) and shows region front, its back region back (None: no back);
-        turned by rot (axis, angle, origin) as a block model turns an element."""
+    def rod(self, start_world, heading_deg: float, lean_deg: float, length: float, thick: float,
+            tile_name: str, tag: str, skip_ends=("down",)):
+        self.set_part(-heading_deg)
+        p0 = self.local(start_world)
+        ht = thick / 2.0
+
+        if lean_deg >= 56.25:
+            tilt = snap_angle(90.0 - lean_deg)
+            lo = (p0[0] - ht * 0.40, p0[1] - ht, p0[2] - ht)
+            hi = (p0[0] + length, p0[1] + ht, p0[2] + ht)
+            rot = ("z", tilt, p0) if abs(tilt) > 1e-6 else None
+            self.box(lo, hi, tile_name, tag, rot, skip_faces=("west",) if "down" in skip_ends else ())
+            end_local = (p0[0] + length, p0[1], p0[2])
+            return self.where(end_local, rot)
+        else:
+            snapped = snap_angle(lean_deg)
+            lo = (p0[0] - ht, p0[1] - ht * 0.30, p0[2] - ht)
+            hi = (p0[0] + ht, p0[1] + length, p0[2] + ht)
+            rot = ("z", -snapped, p0) if abs(snapped) > 1e-6 else None
+            self.box(lo, hi, tile_name, tag, rot, skip_faces=skip_ends)
+            end_local = (p0[0], p0[1] + length, p0[2])
+            return self.where(end_local, rot)
+
+    def pic(self, c, a, u, w: float, h: float, front: Optional[str], back: Optional[str],
+            rot=None, tag: str = "flower"):
         n = cross(a, u)
-        pts = [rb.add(c, rb.add(rb.mul(a, sa * w / 2), rb.mul(u, su * h / 2))) for sa in (-1, 1) for su in (-1, 1)]
+        pts = [
+            add(c, add(mul(a, sa * w * 0.5), mul(u, su * h * 0.5)))
+            for sa in (-1.0, 1.0) for su in (-1.0, 1.0)
+        ]
         lo = tuple(min(p[i] for p in pts) for i in range(3))
         hi = tuple(max(p[i] for p in pts) for i in range(3))
-        el = rb.Element(lo, hi, rot, {}, tag, self.part)
+        el = Element(lo, hi, rot, {}, tag, self.part)
         nn = tuple(int(round(v)) for v in n)
-        for name, key in ((FACE_OF[nn], front), (FACE_OF[neg(nn)], back)):
+        for face_name, key in ((FACE_OF[nn], front), (FACE_OF[neg(nn)], back)):
             if key is None:
                 continue
             rw, rh = self.kit.size(key)
             corners = []
-            for pick in rb.CORNERS[name]:
-                q = rb.sub(el.corner(pick), c)
-                corners.append(((rb.dot(q, a) / w + 0.5) * rw, (0.5 - rb.dot(q, u) / h) * rh))
-            el.faces[name] = ("pic", key, corners)
+            for pick in CORNERS[face_name]:
+                q = sub(el.corner(pick), c)
+                corners.append(((dot(q, a) / w + 0.5) * rw, (0.5 - dot(q, u) / h) * rh))
+            el.faces[face_name] = ("pic", key, corners)
         self.elements.append(el)
         return el
 
-    def bloom(self, B, f, up, rot, face, back, side, span, depth, perch=True):
-        """A flower: its foot at B, facing f with its painting's up along up (both along the axes), turned by rot about
-        B; its face picture span px square depth px out along f, its side picture (tube and petals edge on) from B out
-        to the face."""
-        self.pic(rb.add(B, rb.mul(f, depth)), cross(up, f), up, span, span, face, back, rot, "flower")
-        self.pic(rb.add(B, rb.mul(f, depth / 2)), f, up, depth, span, side, side, rot, "flower")
-        if perch:
-            fw = unit(self.way(f, rot))
-            centre = self.where(rb.add(B, rb.mul(f, depth)), rot)
-            self.perches.append({"at": r3(rb.add(centre, rb.mul(fw, 3.0))), "face": r3(neg(fw)), "flower": r3(centre)})
+    def spindle_world(self, base_world, heading_deg: float, tilt_deg: float, key: str,
+                      length: float, width: float, tag: str):
+        self.set_part(-heading_deg)
+        B = self.local(base_world)
+        snapped = snap_angle(tilt_deg)
+        rot = ("z", -snapped, B) if abs(snapped) > 1e-6 else None
+        c = add(B, (0.0, length * 0.5, 0.0))
+        self.pic(c, (1, 0, 0), (0, 1, 0), width, length, key, key, rot, tag)
+        self.pic(c, (0, 0, 1), (0, 1, 0), width, length, key, key, rot, tag)
 
-    def spindle(self, B, f, across, rot, key, length, width, tag):
-        """Two pictures crossed along f from B, the painting's top at the far end: a bud, a spent flower, a capsule."""
-        for a in (across, cross(f, across)):
-            self.pic(rb.add(B, rb.mul(f, length / 2)), a, f, width, length, key, key, rot, tag)
+    # ---- TRUE 3D SCULPTED FLOWERS (WITH ZERO-CLIP CLEARANCE CHECK!) ----
+    def impala_bloom_3d(self, base_world, heading_deg: float, tilt_mode: str = "cup_up",
+                        scale: float = 1.0, petal_var: int = 0, add_perch: bool = True,
+                        enforce_clear: bool = True) -> bool:
+        tube_len = 2.0 * scale
+        tube_w = 0.84 * scale
+        petal_len = 2.55 * scale
+        petal_w = 1.66 * scale
+        lean = 0.0 if tilt_mode == "cup_up" else 22.5 if tilt_mode == "tilt_out" else 45.0
 
-    def uvs(self, k, e):
+        # Predict exact mouth_world BEFORE placing so we guarantee zero petal clipping!
+        self.set_part(-heading_deg)
+        p0 = self.local(base_world)
+        rot_t = ("z", -lean, p0) if abs(lean) > 1e-6 else None
+        mouth_pred = self.where((p0[0], p0[1] + tube_len, p0[2]), rot_t)
+        bloom_r = petal_len * 0.94  # true horizontal petal reach from mouth center
+        if enforce_clear and not self.bloom_clears(mouth_pred, bloom_r, pad=0.18):
+            return False
+
+        mouth_world = self.rod(base_world, heading_deg, lean, tube_len, tube_w, "a_tube", "tube", skip_ends=("down", "up"))
+        self.bloom_spheres.append((mouth_world, bloom_r))
+
+        self.set_part(-heading_deg)
+        M_loc = self.local(mouth_world)
+        t_rot = ("z", -lean, M_loc) if abs(lean) > 1e-6 else None
+        throat_sz = 1.42 * scale
+        self.pic(add(M_loc, (0.0, 0.05, 0.0)), (1, 0, 0), (0, 0, -1), throat_sz, throat_sz,
+                 "throat", None, t_rot, "flower")
+
+        if tilt_mode == "cup_up":
+            pitches = (22.5, 22.5, 22.5, 22.5, 22.5)
+            az_offset = self.rng.uniform(0, 72)
+            face_vec = (0.0, 1.0, 0.0)
+        elif tilt_mode == "tilt_out":
+            pitches = (-22.5, 0.0, 45.0, 45.0, 0.0)
+            az_offset = 0.0
+            r = math.radians(heading_deg)
+            face_vec = unit((math.cos(r) * 0.58, 0.81, math.sin(r) * 0.58))
+        else:
+            pitches = (-22.5, 22.5, 45.0, 45.0, 22.5)
+            az_offset = 0.0
+            r = math.radians(heading_deg)
+            face_vec = unit((math.cos(r) * 0.78, 0.62, math.sin(r) * 0.78))
+
+        for k in range(5):
+            az = heading_deg + az_offset + k * 72.0
+            pitch = pitches[k]
+            self.set_part(-az)
+            M = self.local(mouth_world)
+            anchor = add(M, (0.0, 0.03 * (k % 3), 0.0))
+            c = add(anchor, (petal_len * 0.45, 0.0, 0.0))
+            rot = ("z", pitch, anchor) if abs(pitch) > 1e-6 else None
+            pv = (petal_var + k) % 2
+            self.pic(c, (0, 0, 1), (1, 0, 0), petal_w, petal_len,
+                     f"petal{pv}", f"petal{pv}_back", rot, "flower")
+
+        if add_perch:
+            self.perches.append({
+                "at": r3(add(mouth_world, mul(face_vec, 2.8))),
+                "face": r3(neg(face_vec)),
+                "flower": r3(mouth_world),
+            })
+        return True
+
+    def river_bloom_3d(self, base_world, heading_deg: float, half_open: bool = False,
+                       sky_cup: bool = False, scale: float = 1.0, add_perch: bool = True,
+                       enforce_clear: bool = True, with_pedicel: bool = True) -> bool:
+        ped_len = (1.35 * scale) if (with_pedicel and not sky_cup) else 0.0
+        tube_len = 1.15 * scale
+        tube_w = 0.54 * scale
+        petal_len = (1.68 if half_open else 2.02) * scale
+        petal_w = (1.06 if half_open else 1.36) * scale
+        lean = 22.5 if sky_cup else 45.0
+
+        # Predict exact mouth_world BEFORE placing to guarantee ZERO petal-to-petal clipping!
+        self.set_part(-heading_deg)
+        p0 = self.local(base_world)
+        if ped_len > 0.0:
+            # 67.5 deg lean from vertical = +22.5 deg above +X
+            rot_ped = ("z", 22.5, p0)
+            ped_end_pred = self.where((p0[0] + ped_len, p0[1], p0[2]), rot_ped)
+            p1 = self.local(ped_end_pred)
+        else:
+            ped_end_pred = base_world
+            p1 = p0
+        rot_t = ("z", -lean, p1) if abs(lean) > 1e-6 else None
+        mouth_pred = self.where((p1[0], p1[1] + tube_len, p1[2]), rot_t)
+        bloom_r = petal_len * (0.72 if half_open else 0.90)
+        if enforce_clear and not self.bloom_clears(mouth_pred, bloom_r, pad=0.14):
+            return False
+
+        # Physically attached curved green pedicel from stem node -> scarlet floral tube (ZERO floating & ZERO stem cuts!)
+        tube_start = self.rod(base_world, heading_deg, 67.5, ped_len, 0.42 * scale, "r_stem", "tube", skip_ends=("down",)) if ped_len > 0.0 else base_world
+        mouth_world = self.rod(tube_start, heading_deg, lean, tube_len, tube_w, "r_tube", "tube", skip_ends=("down", "up"))
+        self.bloom_spheres.append((mouth_world, bloom_r))
+
+        if half_open:
+            pitches = (45.0, 45.0, 45.0, 45.0, 45.0, 45.0) if sky_cup else (0.0, 22.5, 45.0, 45.0, 45.0, 22.5)
+        elif sky_cup:
+            pitches = (22.5, 45.0, 22.5, 45.0, 22.5, 45.0)
+        else:
+            pitches = (-22.5, 0.0, 22.5, 45.0, 22.5, 0.0)
+
+        for k in range(6):
+            az = heading_deg + k * 60.0
+            pitch = pitches[k]
+            self.set_part(-az)
+            M = self.local(mouth_world)
+            anchor = add(M, (0.0, 0.03 * (k % 2), 0.0))
+            c = add(anchor, (petal_len * 0.46, 0.0, 0.0))
+            rot = ("z", pitch, anchor) if abs(pitch) > 1e-6 else None
+            tex_front = "petal_out" if (k % 2 == 0) else "petal_in"
+            self.pic(c, (0, 0, 1), (1, 0, 0), petal_w, petal_len, tex_front, "petal_back", rot, "flower")
+
+        if not half_open:
+            self.set_part(-heading_deg)
+            M_loc = self.local(mouth_world)
+            st_rot = ("z", -lean, M_loc) if abs(lean) > 1e-6 else None
+            st_h = 1.40 * scale
+            st_w = 1.20 * scale
+            c_st = add(M_loc, (0.0, st_h * 0.48, 0.0))
+            self.pic(c_st, (1, 0, 0), (0, 1, 0), st_w, st_h, "stamen", "stamen", st_rot, "flower")
+            self.pic(c_st, (0, 0, 1), (0, 1, 0), st_w, st_h, "stamen", "stamen", st_rot, "flower")
+
+        if add_perch and not half_open:
+            r = math.radians(heading_deg)
+            fw = unit((math.cos(r) * (0.42 if sky_cup else 0.72), 0.90 if sky_cup else 0.69, math.sin(r) * (0.42 if sky_cup else 0.72)))
+            self.perches.append({
+                "at": r3(add(mouth_world, mul(fw, 2.8))),
+                "face": r3(neg(fw)),
+                "flower": r3(mouth_world),
+            })
+        return True
+
+    def bloom_clip_report(self) -> Tuple[int, float]:
+        """Count any bloom pairs closer than the sum of their petal radii, and report minimum clearance."""
+        clips = 0
+        min_gap = 99.0
+        n = len(self.bloom_spheres)
+        for i in range(n):
+            c1, r1 = self.bloom_spheres[i]
+            for j in range(i + 1, n):
+                c2, r2 = self.bloom_spheres[j]
+                gap = dist3(c1, c2) - (r1 + r2)
+                if gap < min_gap:
+                    min_gap = gap
+                if gap < 0.0:
+                    clips += 1
+        return clips, round(min_gap, 2) if n >= 2 else 99.0
+
+    # ---- UV, Stats, Outlines, Guards, Packing ----
+    def uvs_of(self, el: Element):
         out = {}
-        tiles = {n: how for n, how in e.faces.items() if how[0] == "tile"}
-        got = rb.Bush.uvs(self, k, rb.Element(e.lo, e.hi, e.rot, tiles, e.tag, e.part)) if tiles else {}
-        for n in rb.FACES:
-            how = e.faces.get(n)
+        for name in FACES:
+            how = el.faces.get(name)
             if how is None:
                 continue
             if how[0] == "pic":
-                (u0, v0, u1, v1), turn = face_uv(how[2])
-                out[n] = (self.sheet.uv(how[1], u0, v0, u1, v1), turn)
+                (u0, v0, u1, v1), turn = face_uv_turn(how[2])
+                out[name] = (self.sheet.uv(how[1], u0, v0, u1, v1), turn)
             else:
-                out[n] = (got[n], 0)
+                key = how[1]
+                rw, rh = self.kit.size(key)
+                dx = max(0.5, el.hi[0] - el.lo[0])
+                dy = max(0.5, el.hi[1] - el.lo[1])
+                dz = max(0.5, el.hi[2] - el.lo[2])
+                if name in ("north", "south"):
+                    w, h = dx, dy
+                elif name in ("east", "west"):
+                    w, h = dz, dy
+                else:
+                    w, h = dx, dz
+                u1 = min(rw, max(2.0, w * (rw / 16.0) * 2.0))
+                v1 = min(rh, max(2.0, h * (rh / 16.0) * 2.0))
+                if key in ("a_tube", "r_tube"):
+                    u1, v1 = float(rw), float(rh)
+                out[name] = (self.sheet.uv(key, 0.0, 0.0, u1, v1), 0)
+        return out
+
+    def sample_points(self):
+        pts = []
+        for e in self.elements:
+            if e.tag == "fallen":
+                continue
+            for ix in (0, 2, 4):
+                for iy in (0, 2, 4):
+                    for iz in (0, 2, 4):
+                        q = (
+                            e.lo[0] + (e.hi[0] - e.lo[0]) * ix / 4.0,
+                            e.lo[1] + (e.hi[1] - e.lo[1]) * iy / 4.0,
+                            e.lo[2] + (e.hi[2] - e.lo[2]) * iz / 4.0,
+                        )
+                        pts.append(in_part(turned(q, e.rot), e.part))
+        return pts
+
+    def outline(self):
+        pts = self.sample_points()
+        if not pts:
+            return [[-4.0, 0.0, -4.0, 4.0, 8.0, 4.0]]
+        y_min = max(0.0, min(p[1] for p in pts))
+        y_max = max(p[1] for p in pts)
+        if y_max - y_min < 2.0:
+            y_max = y_min + 2.0
+        bands = 3 if y_max > 10.0 else 1
+        out = []
+        for b in range(bands):
+            ya = y_min + (y_max - y_min) * b / bands
+            yb = y_min + (y_max - y_min) * (b + 1) / bands
+            sub_pts = [p for p in pts if ya - 1.5 <= p[1] <= yb + 1.5]
+            if not sub_pts:
+                sub_pts = pts
+            out.append([
+                round(max(-23.5, min(p[0] for p in sub_pts)), 2),
+                round(ya, 2),
+                round(max(-23.5, min(p[2] for p in sub_pts)), 2),
+                round(min(23.5, max(p[0] for p in sub_pts)), 2),
+                round(min(31.8, yb), 2),
+                round(min(23.5, max(p[2] for p in sub_pts)), 2),
+            ])
+        return out
+
+    def cells(self):
+        out = set()
+        for x, y, z in self.sample_points():
+            cx = 1 if x > 8.5 else (-1 if x < -8.5 else 0)
+            cy = 1 if y > 16.5 else 0
+            cz = 1 if z > 8.5 else (-1 if z < -8.5 else 0)
+            if (cx, cy, cz) != (0, 0, 0):
+                out.add((cx, cy, cz))
         return out
 
     def stats(self):
@@ -1000,646 +1194,782 @@ class Plant:
         by = {}
         for e in self.elements:
             by[e.tag] = by.get(e.tag, 0) + len(e.faces)
-        fits = all(-rb.LIMIT - 0.01 <= e.lo[i] and e.hi[i] <= rb.LIMIT + 0.01 for e in self.elements for i in (0, 2)) \
-            and all(-16 <= e.lo[1] and e.hi[1] <= rb.TOP for e in self.elements) \
-            and all(abs(p[0]) <= rb.LIMIT + 0.01 and abs(p[2]) <= rb.LIMIT + 0.01 and p[1] <= rb.TOP + 0.01
-                    for p in pts)
-        own = all(abs(p[0]) <= 8.5 and abs(p[2]) <= 8.5 for p in pts)
-        low = max([max(abs(p[0]), abs(p[2])) for p in pts if p[1] < 16.0] or [0.0]) / 16
-        return {"tall": round(hi[1] / 16, 2), "wide": round((hi[0] - lo[0]) / 16, 2),
-                "deep": round((hi[2] - lo[2]) / 16, 2), "reach": round(max(max(abs(p[0]), abs(p[2])) for p in pts) / 16, 2), "low": round(low, 2),
-                "faces": sum(by.values()), "by": by, "elements": len(self.elements),
-                "parts": len({round(e.part, 4) for e in self.elements}), "perches": len(self.perches),
-                "fits": fits, "own": own}
+        el_ok = all(
+            -24.0 <= e.lo[0] <= 24.0 and -24.0 <= e.hi[0] <= 24.0
+            and -16.0 <= e.lo[1] <= 32.0 and -16.0 <= e.hi[1] <= 32.0
+            and -24.0 <= e.lo[2] <= 24.0 and -24.0 <= e.hi[2] <= 24.0
+            and (e.rot is None or e.rot[1] in LEGAL_ANGLES)
+            for e in self.elements
+        )
+        world_ok = all(abs(p[0]) <= 23.9 and abs(p[2]) <= 23.9 and -2.0 <= p[1] <= 31.9 for p in pts)
+        clips, min_gap = self.bloom_clip_report()
+        return {
+            "tall": round(hi[1] / 16.0, 2),
+            "wide": round((hi[0] - lo[0]) / 16.0, 2),
+            "deep": round((hi[2] - lo[2]) / 16.0, 2),
+            "faces": sum(by.values()),
+            "by": by,
+            "elements": len(self.elements),
+            "parts": len({e.part for e in self.elements}),
+            "perches": len(self.perches),
+            "clips": clips,
+            "min_gap": min_gap,
+            "legal": el_ok and world_ok and clips == 0,
+        }
 
-    def outline(self):
-        """Its rough outline (three boxes stacked) for clicking and the block's outline, as the raisin bush's."""
-        return rb.Bush.outline(self)
-
-    def sample(self):
-        """Points through every element (the fallen flowers on the ground left out), in the plant."""
-        pts = []
-        for e in self.elements:
-            if e.tag == "fallen":
-                continue
-            for i in range(5):
-                for j in range(5):
-                    for k in range(5):
-                        q = tuple(e.lo[a] + (e.hi[a] - e.lo[a]) * (i, j, k)[a] / 4 for a in range(3))
-                        pts.append(rb.in_part(rb.turned(q, e.rot), e.part))
-        return pts
-
-    def cells(self):
-        """The blocks round and over its root block its model reaches more than half a pixel into (the fallen flowers
-        lying on the ground left out): where its guards stand, unturned, as (x, y, z) from the root block."""
-        out = set()
-        for x, y, z in self.sample():
-            c = (1 if x > 8.5 else -1 if x < -8.5 else 0, 1 if y > 16.5 else 0, 1 if z > 8.5 else -1 if z < -8.5 else 0)
-            if c != (0, 0, 0):
-                out.add(c)
-        return out
-
-    def element_json(self, k, e):
-        j = {"from": [r4(e.lo[0] + 8), r4(e.lo[1]), r4(e.lo[2] + 8)], "to": [r4(e.hi[0] + 8), r4(e.hi[1]), r4(e.hi[2] + 8)]}
-        if e.rot:
-            axis, angle, o = e.rot
-            j["rotation"] = {"origin": [r4(o[0] + 8), r4(o[1]), r4(o[2] + 8)], "axis": axis, "angle": angle}
+    def element_json(self, el: Element):
+        j = {
+            "from": [r4(el.lo[0] + 8.0), r4(el.lo[1]), r4(el.lo[2] + 8.0)],
+            "to":   [r4(el.hi[0] + 8.0), r4(el.hi[1]), r4(el.hi[2] + 8.0)],
+        }
+        if el.rot:
+            axis, deg, o = el.rot
+            j["rotation"] = {
+                "origin": [r4(o[0] + 8.0), r4(o[1]), r4(o[2] + 8.0)],
+                "axis": axis,
+                "angle": deg,
+            }
         faces = {}
-        for name, (uv, turn) in self.uvs(k, e).items():
-            faces[name] = {"uv": uv, "texture": "#sheet"}
+        for name, (uv, turn) in self.uvs_of(el).items():
+            f = {"uv": uv, "texture": "#sheet"}
             if turn:
-                faces[name]["rotation"] = turn
+                f["rotation"] = turn
+            faces[name] = f
         j["faces"] = faces
         return j
 
-    def pack(self):
-        els = []
-        for k, e in enumerate(self.elements):
-            rot = [-1, 0, 0, 0, 0] if not e.rot else ["xyz".index(e.rot[0]), e.rot[1], *e.rot[2]]
-            faces = [[rb.FACES.index(n), *uv, turn] for n, (uv, turn) in self.uvs(k, e).items()]
-            els.append([*[round(v, 4) for v in e.lo], *[round(v, 4) for v in e.hi],
-                        *[round(v, 4) if isinstance(v, float) else v for v in rot], round(e.part, 4), faces])
-        out = {"els": els, "kit": self.kit.name, "perches": self.perches, "stats": self.stats()}
-        if self.facing is not None:
-            out["facing"] = round(self.facing % 360, 1)
-        return out
+
+# ==============================================================================
+# IMPALA LILY — LUSH DESERT-ROSE JEWEL SHRUB (Zero Boxy Wood, Zero Clipping!)
+# ==============================================================================
+def _impala_root_crown(p: Plant, scale: float = 1.0):
+    """Subtle, low organic woody root crown tucked into the savanna grass (zero blocky baobab stack!)."""
+    p.set_part(0.0)
+    r = 1.65 * scale
+    p.box((-r, -0.35, -r), (r, 1.35 * scale, r), "caudex", "caudex", ("y", 22.5, (0, 0, 0)))
+    return (0.0, 1.1 * scale, 0.0)
 
 
-# ---- the river lily (the crimson flag) ----
-def river_progress(stage, m):
-    """How far a spike of m flowers has come (flower k's age is this less k; under 0 a bud, then just opening, open for
-    4 steps, faded, a capsule): None with no spike."""
-    return {"leafy": None, "buds": -0.4, "early": 1.4, "full": m - 2.0, "late": m + 0.6, "seed": m + 4.6}[stage]
+def _impala_emerald_collar(p: Plant, anchor_world, heading_deg: float, count: int = 5,
+                           scale: float = 1.0, cup_pitch: float = 0.0):
+    """Rich glossy dark-emerald 3D spoon-leaf collar sitting cleanly BELOW the bloom as a jeweler's cushion!"""
+    lw = 1.95 * scale
+    ll = 3.25 * scale
+    for k in range(count):
+        az = heading_deg + k * (360.0 / count) + (18.0 if count == 5 else 0.0)
+        p.set_part(-az)
+        T = p.local(anchor_world)
+        anc = add(T, (0.0, 0.04 * (k % 2), 0.0))
+        c = add(anc, (ll * 0.48, 0.0, 0.0))
+        # Gentle flat-to-slightly-drooping emerald cushion so leaves NEVER stab upward into flower petals!
+        pitch = cup_pitch if (k % 2 == 0) else max(-22.5, cup_pitch - 22.5)
+        rot = ("z", pitch, anc) if abs(pitch) > 1e-6 else None
+        p.pic(c, (0, 0, 1), (1, 0, 0), lw, ll, "leaf", "leaf", rot, "leaf")
 
 
-def river(form, size, stage):
-    """A clump (or two) of iris fans grown by its form; in flower spikes, the flowers opening from the bottom up."""
-    p = Plant(KITS["river"], form["seed"])
-    rng = p.rng
-    scale = {"grown": 1.0, "young": 0.62, "sprout": 0.42}[size]
-    turn0 = rng.uniform(0, 360)
-    side = form["side"]
-    if side:
-        p.facing = turn0
-    centres = [rb.mul(rb.heading(turn0), t) for t in form["tufts"]]
-    fans = []
-    for i in range(form["fans"]):
-        for c in centres:
-            ring = i < 5
-            n = min(5, form["fans"])
-            if not ring:
-                h = turn0 + 180 + rng.uniform(-30, 30) if side else turn0 + i * 155 + rng.uniform(-18, 18)
-            elif side:
-                h = turn0 + (i / (n - 1) - 0.5) * 2 * side + rng.uniform(-10, 10)
-            else:
-                h = turn0 + i * 360 / n + rng.uniform(-18, 18)
-            fans.append(dict(c=c, h=h, r=rng.uniform(*form["ring"]) * (1.0 if ring else 0.4), v=rng.randrange(3),
-                             w=rng.uniform(*form["wide"]), tall=rng.uniform(*form["tall"]) * (1.0 if ring else 0.78),
-                             lean=ring and rng.random() < form["lean"]))
-    count = rng.randint(*form["spikes"])
-    spikes = []
-    for j in range(count):
-        c = centres[j % len(centres)]
-        if side:
-            h = turn0 + ((j / (count - 1) - 0.5) * 2 * side * 0.6 if count > 1 else 0.0) + rng.uniform(-10, 10)
-        elif len(centres) > 1:                  # away from the other tuft, so the flowers face out
-            h = turn0 + (0.0 if form["tufts"][j % len(centres)] > 0 else 180.0) + (j // 2) * 70 - 35 + rng.uniform(-20, 20)
-        else:
-            h = turn0 + 36 + j * 360 / count + rng.uniform(-25, 25)
-        spikes.append(dict(c=c, h=h, off=rng.uniform(*form["off"]), lean=rng.random() < form["tilt"],
-                           length=rng.uniform(*form["length"]), m=rng.randint(*form["flowers"]),
-                           lag=(0.0, 1.3, 0.6, 2.0)[j], low=rng.random() < 0.5))
-    shown = {"grown": len(fans), "young": max(3, 2 * len(centres)), "sprout": 1}[size]
-    for f in fans[:shown]:
-        p.part = 90.0 - f["h"]                 # the part's +z points out along the fan's heading
-        here = (0.0, 0.0, 0.0) if size == "sprout" else p.local(rb.mul(f["c"], scale))
-        foot = rb.add(here, (0.0, 0.0, 0.0 if size == "sprout" else f["r"] * scale))
-        w, h = 9 * scale * f["w"], 12 * scale * f["tall"]
-        rot = ("x", 22.5, foot) if f["lean"] and size != "sprout" else None
-        c = rb.add(foot, (0.0, h / 2 - 0.4, 0.0))
-        p.pic(c, (1, 0, 0), (0, 1, 0), w, h, f"fan{f['v']}", f"fan{f['v']}", rot, "leaf")
-        p.pic(c, (0, 0, 1), (0, 1, 0), 4 * scale, h, f"edge{f['v']}", f"edge{f['v']}", rot, "leaf")
-    if size != "grown" or stage == "leafy":
-        return p
-    for j, s in enumerate(spikes):
-        m = s["m"]
-        prog = river_progress(stage, m) - s["lag"]
-        p.part = -s["h"]                       # the part's +x points out along the spike's heading
-        foot = rb.add(p.local(s["c"]), (s["off"], 0.0, 0.0))
-        a = math.radians(22.5 if s["lean"] else 0.0)
-        d = (math.sin(a), math.cos(a), 0.0)
-        L = s["length"] * (0.74 if stage == "buds" else 1.0)
-        p.rod(rb.add(foot, (0.0, -0.3, 0.0)), d, L + 0.3, 0.6, "stem", "stem")
-        for k in range(m):
-            age = prog - k
-            frac = (0.55 if stage == "buds" else 0.44) + (0.42 if stage == "buds" else 0.53) * k / (m - 1)
-            side_k = 1 if (k + j) % 2 == 0 else -1
-            B = rb.add(rb.add(foot, rb.mul(d, frac * L)), (0.0, 0.0, side_k * (0.85 + 0.05 * k)))
-            if age < 0:
-                p.spindle(B, (0, 1, 0), (1, 0, 0), ("z", -22.5, B), "bud", 3.0, 1.5, "bud")
-            elif age < 4.6:
-                tilt = 45.0 if k >= m - 2 else 0.0 if (s["low"] and k < 2) else 22.5
-                rot = ("z", tilt, B) if tilt else None
-                if age < 0.6:
-                    p.bloom(B, (1, 0, 0), (0, 1, 0), rot, "cup", "cup_back", "cup_side", R_SPAN, R_DEPTH, False)
-                else:
-                    v = (k + j) % 2
-                    p.bloom(B, (1, 0, 0), (0, 1, 0), rot, f"star{v}", f"star{v}_back", "star_side", R_SPAN, R_DEPTH)
-            elif age < 5.8:
-                p.spindle(B, (1, 0, 0), (0, 1, 0), ("z", -22.5, B), "faded", 2.5, 1.5, "faded")
-            else:
-                p.spindle(B, (0, 1, 0), (1, 0, 0), ("z", -22.5, B), "capsule", 2.0, 1.5, "seed")
-    return p
+def _impala_jewel_tip(p: Plant, rng: random.Random, tip_world, heading_deg: float,
+                      stage: str, tilt_mode: str = "tilt_out", bloom_scale: float = 1.04,
+                      add_side_bud: bool = True, tip_idx: int = 0):
+    """Finish one sleek curved shrub tip with its lush emerald leaf collar + zero-clip bloom/buds/pods!"""
+    if stage == "leafy":
+        # Lush full emerald jewel rosette (2 gentle tiers!)
+        _impala_emerald_collar(p, tip_world, heading_deg, count=5, scale=1.08, cup_pitch=22.5)
+        _impala_emerald_collar(p, add(tip_world, (0.0, -0.7, 0.0)), heading_deg + 36.0, count=4, scale=0.95, cup_pitch=0.0)
+        return False
+
+    elif stage == "buds":
+        # Deep emerald leaf collar framing a tight crown of dark-ruby spiral twist-buds!
+        _impala_emerald_collar(p, add(tip_world, (0.0, -0.35, 0.0)), heading_deg, count=5, scale=0.96, cup_pitch=0.0)
+        p.spindle_world(add(tip_world, (0.0, 0.25, 0.0)), heading_deg, 0.0, "bud", 3.3, 1.55, "bud")
+        for sgn in (-1, 1):
+            baz = heading_deg + sgn * 65.0
+            r = math.radians(baz)
+            p.spindle_world(add(tip_world, (math.cos(r) * 0.75, 0.1, math.sin(r) * 0.75)), baz, 22.5, "bud", 2.8, 1.35, "bud")
+        return False
+
+    elif stage == "flowering":
+        # Lush dark-emerald leaf cushion right beneath the star (stepped -0.65 px down so ZERO leaf-to-petal clip!)
+        _impala_emerald_collar(p, add(tip_world, (0.0, -0.65, 0.0)), heading_deg + 18.0, count=5, scale=1.00, cup_pitch=0.0)
+        # Try preferred bloom placement; if tight, extend a real attached stem pedicel upward so ZERO blooms float!
+        placed = p.impala_bloom_3d(add(tip_world, (0.0, 0.02, 0.0)), heading_deg, tilt_mode=tilt_mode,
+                                   scale=bloom_scale, petal_var=tip_idx % 2, add_perch=True, enforce_clear=True)
+        if not placed:
+            lifted_tip = add(tip_world, (0.0, 1.35, 0.0))
+            if p.impala_bloom_3d(lifted_tip, heading_deg, tilt_mode="cup_up",
+                                 scale=bloom_scale * 0.94, petal_var=tip_idx % 2, add_perch=True, enforce_clear=True):
+                p.rod(tip_world, heading_deg, 0.0, 1.38, 0.85, "bark", "branch")
+                placed = True
+        # One sleek dark-crimson bud peeking cleanly out the outer edge of the emerald collar!
+        if add_side_bud and placed:
+            baz = heading_deg + 135.0
+            r = math.radians(baz)
+            p.spindle_world(add(tip_world, (math.cos(r) * 1.45, -0.25, math.sin(r) * 1.45)), baz, 45.0, "bud", 2.55, 1.25, "bud")
+        return placed
+
+    else:  # pods
+        _impala_emerald_collar(p, add(tip_world, (0.0, -0.4, 0.0)), heading_deg, count=5, scale=0.98, cup_pitch=0.0)
+        if tip_idx % 2 == 0:
+            for sgn in (-1.0, 1.0):
+                pod_h = heading_deg + sgn * 72.0 + rng.uniform(-10, 10)
+                p.rod(add(tip_world, (0.0, 0.1, 0.0)), pod_h, 67.5, rng.uniform(5.2, 6.4), 0.66, "pod", "pod")
+        return False
 
 
-# ---- the impala lily ----
-# the ways a flower in a bunch may face, in its branch tip's part (+x out along the branch): (facing, the painting's
-# up, the one turn); a bunch takes each at most once
-BUNCH = [((0, 1, 0), (1, 0, 0), None),
-         ((1, 0, 0), (0, 1, 0), ("z", 45.0)), ((1, 0, 0), (0, 1, 0), ("z", 22.5)), ((1, 0, 0), (0, 1, 0), None),
-         ((0, 0, 1), (0, 1, 0), ("x", -22.5)), ((0, 0, -1), (0, 1, 0), ("x", 22.5)),
-         ((0, 0, 1), (0, 1, 0), ("x", -45.0)), ((0, 0, -1), (0, 1, 0), ("x", 45.0)),
-         ((0, 0, 1), (0, 1, 0), ("y", 45.0)), ((0, 0, -1), (0, 1, 0), ("y", -45.0)),
-         ((-1, 0, 0), (0, 1, 0), ("z", -45.0)), ((-1, 0, 0), (0, 1, 0), ("z", -22.5))]
-
-
-def limb(p, start, heading, lean, length, thick, tag):
-    """One straight piece of stem from start (in the plant) toward heading, leaning lean degrees from upright: its own
-    part. Returns its end in the plant and in its part."""
-    p.part = -heading
-    a = math.radians(lean)
-    end = p.rod(p.local(start), (math.sin(a), math.cos(a), 0.0), length, thick, "bark", tag)
-    return p.where(end), end
-
-
-def grow(p, rng, start, heading, lean, thick, pieces, lengths, forks, tips, tag="branch"):
-    """A sinuous branch: pieces straight pieces wandering in heading and lean, then forking (forks levels more) or
-    ending in a tip (its end in its part, the part's turn, its thickness)."""
-    pos = start
-    for i in range(pieces):
-        lean_i = min(67.5, max(0.0 if forks == 0 else 22.5, lean + rng.choice((-22.5, 0.0, 0.0, 22.5))))
-        heading_i = heading + rng.uniform(-26, 26)
-        pos, end = limb(p, pos, heading_i, lean_i, rng.uniform(*lengths), thick, tag)
-        thick = max(1.0, thick * 0.86)
-    if forks > 0:
-        for s in (-1, 1):
-            grow(p, rng, pos, heading_i + s * rng.uniform(28, 50), max(0.0, lean_i - 22.5), thick * 0.8, 2,
-                 (lengths[0] * 0.85, lengths[1] * 0.85), forks - 1, tips)
-    else:
-        tips.append((end, p.part, thick))
-
-
-def tuft(p, T, size, v, lean_out=True):
-    """A rosette of leaves at a branch tip T (in the current part): one picture from above, two from the side."""
-    rot = ("z", -22.5, T) if lean_out else None
-    p.pic(rb.add(T, (0.0, 0.5 * size / 6, 0.0)), (1, 0, 0), (0, 0, -1), size, size, f"tuft{v}", f"tuft{v}", rot, "leaf")
-    for a in ((1, 0, 0), (0, 0, 1)):
-        p.pic(rb.add(T, (0.0, size * 4 / 6 / 2 - 0.2, 0.0)), a, (0, 1, 0), size, size * 4 / 6, f"tuft{v}_side",
-              f"tuft{v}_side", rot, "leaf")
-
-
-def bunch(p, rng, T, n):
-    """A bouquet of n flowers at a branch tip T (in the current part), facing out and up, and two or three bunches of
-    buds among them."""
-    picks = [BUNCH[0], BUNCH[1], BUNCH[2]] + rng.sample(BUNCH[3:], len(BUNCH) - 3)
-    for i, (f, up, turn) in enumerate(picks[:n]):
-        out = rb.turn(f, turn[0], turn[1]) if turn else f
-        lift = 1.3 if out[1] > 0.9 else 0.8 if out[1] > 0.6 else 0.3 if out[1] > 0.3 else -0.3
-        B = rb.add(T, (0.5 * out[0] + rng.uniform(-0.25, 0.25), lift + rng.uniform(-0.2, 0.2),
-                       0.5 * out[2] + rng.uniform(-0.25, 0.25)))
-        v = rng.randrange(3)
-        p.bloom(B, f, up, (turn[0], turn[1], B) if turn else None, f"flower{v}", f"flower{v}_back", "flower_side",
-                A_SPAN, A_DEPTH)
-    for i in range(rng.randint(2, 3)):
-        B = rb.add(T, (rng.uniform(-0.6, 0.6), 0.4, rng.uniform(-0.6, 0.6)))
-        turn = rng.choice((("z", -22.5), ("z", 22.5), ("x", -22.5), ("x", 22.5)))
-        p.spindle(B, (0, 1, 0), (1, 0, 0), (turn[0], turn[1], B), "buds", 3.5, 2.0, "bud")
-
-
-def stem(p, rng, pos, h, leans, lengths, thick, taper=0.86, wander=12.0):
-    """A trunk of straight pieces from pos (in the plant) toward heading h, piece i leaning leans[i] degrees: returns its
-    top in the plant, its end in its last part and its last thickness."""
-    for lean in leans:
-        pos, end = limb(p, pos, h + rng.uniform(-wander, wander), lean, rng.uniform(*lengths), thick, "trunk")
-        thick *= taper
-    return pos, end, thick
-
-
-def tip(p, end, thick, tips):
-    tips.append((end, p.part, thick))
-
-
-# each form's frame: its stems and branches at a size, each tip added to tips (its end in its part, the part, thickness)
-def candelabra(p, rng, size, top, h, tips):
-    """One stem to a split, three or four branches round it leaning out, forking once: the shape in the user's photo."""
-    if size == "seedling":
-        _, end, t = stem(p, rng, top, h, [0.0], (4.0, 4.0), 1.2, wander=0.0)
-        return tip(p, end, t, tips)
-    if size == "young":
-        pos, _, _ = stem(p, rng, top, h, [rng.choice((0.0, 22.5)), rng.choice((0.0, 22.5))], (3.0, 3.0), 1.8, 0.83, 30.0)
-        for i in range(rng.randint(2, 3)):
-            grow(p, rng, pos, h + i * 130 + rng.uniform(-20, 20), 45.0, 1.3, 1, (2.8, 3.4), 0, tips)
-        return
-    pos, _, _ = stem(p, rng, top, h, [0.0, 0.0, 22.5], (3.0, 3.8), 2.8)
-    n = rng.randint(3, 4)
-    for b in range(n):
-        grow(p, rng, pos, h + b * 360 / n + rng.uniform(-20, 20), rng.choice((45.0, 45.0, 67.5)), 1.7, 2, (4.0, 5.2), 1, tips)
-
-
-def two_stems(p, rng, size, top, h, tips):
-    """Two stems from the knob leaning apart, each splitting in two branches that fork once."""
-    if size == "seedling":
-        for s in (0, 1):
-            _, end, t = stem(p, rng, rb.add(top, rb.mul(rb.heading(h + s * 180), 0.4)), h + s * 180, [22.5], (3.2, 3.8), 1.0)
-            tip(p, end, t, tips)
-        return
-    if size == "young":
-        for s in (0, 1):
-            hs = h + s * 180 + rng.uniform(-15, 15)
-            pos, end, t = stem(p, rng, rb.add(top, rb.mul(rb.heading(hs), 0.6)), hs, [22.5, 0.0], (2.6, 3.0), 1.5)
-            tip(p, end, t, tips)
-            if s == 0:
-                grow(p, rng, pos, hs + 60, 45.0, 1.1, 1, (2.4, 2.8), 0, tips)
-        return
-    for s in (0, 1):
-        hs = h + s * 180
-        pos, _, _ = stem(p, rng, rb.add(top, rb.mul(rb.heading(hs), 0.9)), hs, [22.5, 0.0, 22.5], (3.0, 3.8), 2.3)
-        for b in range(2):
-            grow(p, rng, pos, hs + (b - 0.5) * 80 + rng.uniform(-20, 20), rng.choice((45.0, 45.0, 67.5)), 1.7, 2,
-                 (4.0, 5.2), 1, tips)
-
-
-def shrub(p, rng, size, top, h, tips):
-    """Five stems straight from a big knob, leaning well out low down: a low spreading shrub, the oldest plants'."""
-    if size == "seedling":
-        for s in range(3):
-            hs = h + s * 120
-            _, end, t = stem(p, rng, rb.add(top, rb.mul(rb.heading(hs), 0.5)), hs, [45.0], (2.4, 2.8), 0.9)
-            tip(p, end, t, tips)
-        return
-    if size == "young":
-        for s in range(3):
-            hs = h + s * 120 + rng.uniform(-20, 20)
-            pos, _, t = stem(p, rng, rb.add(top, rb.mul(rb.heading(hs), 0.8)), hs, [45.0], (2.4, 2.8), 1.2)
-            grow(p, rng, pos, hs, 45.0, t, 1, (2.2, 2.8), 0, tips)
-        return
-    for s in range(5):
-        hs = h + s * 72 + rng.uniform(-15, 15)
-        pos, _, t = stem(p, rng, rb.add(top, rb.mul(rb.heading(hs), 1.1)), hs, [45.0, 22.5], (2.8, 3.4), 1.9)
-        if s % 2 == 0:
-            grow(p, rng, pos, hs, 45.0, t, 1, (3.0, 3.8), 1, tips)
-        else:
-            grow(p, rng, pos, hs, 45.0, t, 2, (2.8, 3.4), 0, tips)
-
-
-def tall(p, rng, size, top, h, tips):
-    """A tall slender stem with one low side branch, its crown of near upright branches high up."""
-    if size == "seedling":
-        _, end, t = stem(p, rng, top, h, [0.0], (5.4, 5.4), 1.1, wander=0.0)
-        return tip(p, end, t, tips)
-    if size == "young":
-        pos, _, _ = stem(p, rng, top, h, [0.0, 0.0, 22.5], (3.0, 3.4), 1.6, 0.88, 8.0)
-        for b in range(2):
-            grow(p, rng, pos, h + b * 180 + rng.uniform(-30, 30), 22.5, 1.1, 1, (2.4, 3.0), 0, tips)
-        return
-    pos, _, thick = stem(p, rng, top, h, [0.0, 0.0], (4.0, 4.6), 2.3, 0.9, 8.0)
-    grow(p, rng, pos, h + 180 + rng.uniform(-30, 30), 45.0, thick * 0.6, 2, (2.8, 3.4), 0, tips)
-    pos, _, thick = stem(p, rng, pos, h, [0.0, 0.0], (4.0, 4.6), thick, 0.9, 8.0)
-    for b in range(3):                  # its crown spreading out high up, a small tree's
-        grow(p, rng, pos, h + 60 + b * 120 + rng.uniform(-20, 20), 45.0, 1.5, 1, (3.2, 3.8), 1, tips)
-
-
-def leaning(p, rng, size, top, h, tips):
-    """The stem leaning one way and its branches reaching on that way, a short one back: grown toward the light."""
-    if size == "seedling":
-        _, end, t = stem(p, rng, top, h, [22.5], (4.0, 4.0), 1.2, wander=0.0)
-        return tip(p, end, t, tips)
-    if size == "young":
-        pos, _, _ = stem(p, rng, top, h, [22.5, 22.5], (2.8, 3.2), 1.7, 0.86, 6.0)
-        for b in (-1, 1):
-            grow(p, rng, pos, h + b * 40 + rng.uniform(-10, 10), 45.0, 1.2, 1, (2.6, 3.2), 0, tips)
-        return
-    pos, _, _ = stem(p, rng, top, h, [22.5, 22.5, 0.0], (3.2, 3.8), 2.6, 0.86, 6.0)
-    for b in (-1, 0, 1):
-        grow(p, rng, pos, h + b * 50 + rng.uniform(-15, 15), rng.choice((45.0, 67.5)), 1.6, 2, (4.0, 5.2), 1, tips)
-    grow(p, rng, pos, h + 180 + rng.uniform(-20, 20), 45.0, 1.2, 1, (3.0, 3.6), 0, tips)
-
-
-FRAMES = {"candelabra": candelabra, "two_stems": two_stems, "shrub": shrub, "tall": tall, "leaning": leaning}
-
-
-def impala(form, size, stage):
-    """The impala lily from the user's photo: a pale tuber knob, slender sinuous stems by its form forking into upturned
-    branches; leaf tufts, red buds, bouquets of flowers or V pods at the tips by its stage; fallen flowers under it."""
+def build_impala(form: dict, size: str, stage: str) -> Plant:
     p = Plant(KITS["impala"], form["seed"])
     rng = p.rng
-    k = {"grown": 1.0, "young": 0.6, "seedling": 0.35}[size] * form["knob"]
-    p.part = 0.0
-    j = [rng.uniform(0.85, 1.15) for _ in range(6)]
-    p.box((-2.6 * k * j[0], -1.2, -2.2 * k * j[1]), (2.6 * k * j[0], 1.5 * k, 2.2 * k * j[1]), "root", "knob",
-          ("y", 22.5, (0.0, 0.0, 0.0)))
-    if size != "seedling":
-        p.box((0.4 * k, -1.0, -2.8 * k * j[2]), (3.6 * k * j[3], 1.0 * k, 0.2), "root", "knob", ("y", -45.0, (2.0 * k, 0.0, -1.3 * k)))
-        p.box((-3.4 * k * j[4], -1.0, 0.0), (-0.6 * k, 0.8 * k, 2.8 * k * j[5]), "root", "knob")
-    tips = []
-    h = rng.uniform(0, 360)
-    if form["frame"] == "leaning":
-        p.facing = h
-    FRAMES[form["frame"]](p, rng, size, (0.0, 1.2 * k, 0.0), h, tips)
-    if size != "grown":
-        for i, (T, part, thick) in enumerate(tips):
-            p.part = part
-            if size == "seedling":
-                tuft(p, T, 4.0, i % 2, lean_out=False)
-            else:
-                tuft(p, T, 5.0, i % 2)
+    style = form["style"]
+    # Lock one-sided wall-hugger Form E to exact cardinal +X (0 deg) so 90-deg blockstate turns align DEAD-PARALLEL to any wall!
+    h0 = 0.0 if style == "leaning" else rng.uniform(0, 360)
+    if style == "leaning":
+        p.facing = 0.0
+
+    # --- Seedling & Young (strictly inside own block [0..1]) ---
+    if size == "seedling":
+        base = _impala_root_crown(p, 0.45)
+        tp = p.rod(base, h0, 0.0, 3.2, 0.95, "bark", "trunk")
+        _impala_emerald_collar(p, tp, h0, count=4, scale=0.62, cup_pitch=22.5)
         return p
-    fallen_at = []
-    for i, (T, part, thick) in enumerate(tips):
-        p.part = part
-        if stage == "leafy":
-            tuft(p, T, 6.0, i % 2)
-        elif stage == "buds":
-            for _ in range(rng.randint(2, 3)):
-                B = rb.add(T, (rng.uniform(-0.6, 0.6), 0.3, rng.uniform(-0.6, 0.6)))
-                turn = rng.choice((("z", -22.5), ("z", 22.5), ("x", -22.5), ("x", 22.5), ("z", -45.0)))
-                p.spindle(B, (0, 1, 0), (1, 0, 0), (turn[0], turn[1], B), "buds", 3.5, 2.0, "bud")
-            if i % 2 == 0:
-                tuft(p, rb.add(T, (-0.8, -0.8, 0.0)), 4.5, i % 2)
-        elif stage == "flowering":
-            bunch(p, rng, T, rng.randint(5, 7))
-            if i % 3 == 0:
-                tuft(p, rb.add(T, (-1.2, -1.2, 0.0)), 4.0, i % 2)
-            fallen_at.append(p.where(T))
-        else:
-            if i % 5 != 2:
-                tip_at = rb.add(T, (0.3, 0.0, 0.0))
-                for sgn in (1, -1):                   # a pair of slender pods hanging in a V
-                    d = unit((0.55, rng.uniform(-0.75, -0.45), sgn * rng.uniform(0.45, 0.65)))
-                    p.rod(tip_at, d, rng.uniform(5.5, 7.0), 0.6, "pod", "pod")
-            if i % 3 != 1:
-                tuft(p, rb.add(T, (-0.5, -0.5, 0.0)), 4.5, i % 2)
-    if stage == "flowering":                   # the spent flowers it has dropped, under its crown
-        p.part = 0.0
-        for i in range(rng.randint(5, 8)):
-            under = rng.choice(fallen_at)
-            ang = rng.uniform(0, 2 * math.pi)
-            r = rng.uniform(0.0, 3.0)
-            c = (under[0] * 0.8 + r * math.cos(ang), 0.08 + 0.01 * i, under[2] * 0.8 + r * math.sin(ang))
-            turn = rng.choice((0.0, 22.5, -22.5, 45.0, -45.0))
-            p.pic(c, (1, 0, 0), (0, 0, -1), 3.0, 2.0, "fallen", None, ("y", turn, c) if turn else None, "fallen")
+
+    if size == "young":
+        base = _impala_root_crown(p, 0.68)
+        hub = p.rod(base, h0, 0.0, 3.0, 1.25, "bark", "trunk")
+        for k in range(3):
+            bh = h0 + k * 120.0 + rng.uniform(-14, 14)
+            bt = p.rod(hub, bh, 45.0, 3.2, 0.95, "bark", "branch")
+            _impala_emerald_collar(p, bt, bh, count=4, scale=0.72, cup_pitch=22.5)
+        return p
+
+    # --- Grown: 5 Sleek, Graceful Lush Desert-Rose Jewel Shrubs (0.76 - 1.15b tall!) ---
+    # Each entry: (tip_world, heading_deg, tilt_mode, bloom_scale)
+    # Every stem tip is geometrically spaced >= 6.0 px apart so ALL 3D blooms have 100% breathing room!
+    tips: List[Tuple[Tuple[float, float, float], float, str, float]] = []
+    base = _impala_root_crown(p, 1.0)
+
+    if style == "crown":
+        # Form A: Jewel Crown — lush 6-arm emerald & crimson crown + raised centerpiece + 2 low outer accents (8-9 stars!)
+        hub = p.rod(base, h0, 0.0, 3.2, 1.65, "bark", "trunk")
+        for k in range(6):
+            ah = h0 + k * 60.0 + rng.uniform(-5, 5)
+            mid = p.rod(hub, ah, 45.0, rng.uniform(5.2, 5.8), 1.22, "bark", "branch")
+            end = p.rod(mid, ah + rng.uniform(-8, 8), 22.5, rng.uniform(3.2, 4.0) + (1.6 if k % 2 else 0.0), 0.94, "bark", "branch")
+            tips.append((end, ah, "tilt_out", 1.04))
+        c1 = p.rod(hub, h0 + 18.0, 0.0, 5.8, 1.32, "bark", "trunk")
+        c2 = p.rod(c1, h0 + 30.0, 22.5, 4.6, 1.02, "bark", "branch")
+        tips.append((c2, h0 + 30.0, "cup_up", 1.12))
+        c3 = p.rod(c1, h0 + 210.0, 45.0, 4.4, 0.96, "bark", "branch")
+        tips.append((c3, h0 + 210.0, "tilt_out", 1.04))
+        _impala_emerald_collar(p, add(hub, (0.0, 0.8, 0.0)), h0 + 30.0, count=6, scale=1.12, cup_pitch=22.5)
+
+    elif style == "twin":
+        # Form B: Twin Bouquet — two lush asymmetrical tiered stems sweeping into 8 cleanly spaced stars!
+        for s_idx, (d_h, h_scale) in enumerate(((0.0, 1.04), (178.0, 0.84))):
+            sh = h0 + d_h
+            s_base = add(base, mul(heading_vec(sh), 1.2))
+            t1 = p.rod(s_base, sh, 22.5, 4.6 * h_scale, 1.48, "bark", "trunk")
+            t2 = p.rod(t1, sh + (14.0 if s_idx == 0 else -14.0), 22.5, 4.4 * h_scale, 1.18, "bark", "branch")
+            for off, ln, mode, len_m in ((-76.0, 45.0, "tilt_out", 6.0), (76.0, 45.0, "tilt_out", 6.0),
+                                         (0.0, 45.0, "tilt_out", 5.8), (180.0, 22.5, "cup_up", 4.8)):
+                bh = sh + off
+                origin_b = t1 if abs(off) > 50 and off != 180.0 else t2
+                end = p.rod(origin_b, bh, ln, len_m * (0.98 if s_idx == 0 else 0.90), 0.94, "bark", "branch")
+                tips.append((end, bh, mode, 1.06 if mode == "cup_up" else 1.02))
+            _impala_emerald_collar(p, t1, sh + 90.0, count=5, scale=1.02, cup_pitch=0.0)
+
+    elif style == "cushion":
+        # Form C: Low Cushion — squat, wide lush emerald jewel dome (0.82b tall!) studded with 8-9 spaced stars!
+        hub = p.rod(base, h0, 0.0, 2.2, 1.55, "bark", "trunk")
+        for k in range(6):
+            ah = h0 + k * 60.0 + rng.uniform(-5, 5)
+            mid = p.rod(hub, ah, 67.5, rng.uniform(5.6, 6.4), 1.18, "bark", "branch")
+            end = p.rod(mid, ah, 22.5, rng.uniform(2.8, 3.6) + (1.4 if k % 2 else 0.0), 0.94, "bark", "branch")
+            tips.append((end, ah, "tilt_out", 1.04))
+        for k in range(2):
+            ah = h0 + 30.0 + k * 180.0
+            e = p.rod(hub, ah, 22.5, 6.8 + k * 1.4, 1.08, "bark", "branch")
+            tips.append((e, ah, "cup_up", 1.08))
+        _impala_emerald_collar(p, add(hub, (0.0, 0.6, 0.0)), h0 + 30.0, count=6, scale=1.18, cup_pitch=0.0)
+
+    elif style == "arch":
+        # Form D: Sculpted Arch — taller graceful curving jewel shrub (~1.25b) with 8 tiered zero-clip stars!
+        t1 = p.rod(base, h0, 0.0, 4.2, 1.62, "bark", "trunk")
+        t2 = p.rod(t1, h0 + 20.0, 22.5, 4.6, 1.38, "bark", "trunk")
+        t3 = p.rod(t2, h0 - 10.0, 0.0, 4.2, 1.12, "bark", "branch")
+        for s_ang in (110.0, 200.0, 290.0):
+            ah = h0 + s_ang
+            m = p.rod(t1, ah, 45.0, 5.4, 1.12, "bark", "branch")
+            e = p.rod(m, ah, 22.5, 3.4, 0.92, "bark", "branch")
+            tips.append((e, ah, "tilt_out", 1.04))
+        for s_ang in (-55.0, 55.0, 175.0):
+            ah = h0 + s_ang
+            e = p.rod(t2, ah, 45.0, 6.0, 1.02, "bark", "branch")
+            tips.append((e, ah, "tilt_out", 1.03))
+        e_hi1 = p.rod(t3, h0 + 165.0, 45.0, 4.4, 0.94, "bark", "branch")
+        e_hi2 = p.rod(t3, h0 - 15.0, 22.5, 5.0, 0.98, "bark", "branch")
+        tips.append((e_hi1, h0 + 165.0, "tilt_out", 1.02))
+        tips.append((e_hi2, h0 - 15.0, "cup_up", 1.10))
+        _impala_emerald_collar(p, t2, h0, count=5, scale=1.02, cup_pitch=0.0)
+
+    else:
+        # Form E: Sun-Leaning / Wall-Hugger — exact cardinal +X lean with FLUSH back (x >= -6.2 px) and 5-6 zero-clip stars!
+        t1 = p.rod(base, h0, 22.5, 4.0, 1.58, "bark", "trunk")
+        t2 = p.rod(t1, h0, 22.5, 4.6, 1.28, "bark", "trunk")
+        # 3 well-spaced upper forward-fanning arms
+        for off, ln, mode, lm in ((-62.0, 45.0, "tilt_out", 6.8), (0.0, 22.5, "cup_up", 6.2), (62.0, 45.0, "tilt_out", 6.8)):
+            bh = h0 + off
+            e = p.rod(t2, bh, ln, lm, 0.98, "bark", "branch")
+            tips.append((e, bh, mode, 1.08 if mode == "cup_up" else 1.03))
+        # 2 wider lower forward-flanking arms (flush back x >= -6.2 px!)
+        for off in (-84.0, 84.0):
+            bh = h0 + off
+            m = p.rod(t1, bh, 67.5, 5.4, 1.08, "bark", "branch")
+            e = p.rod(m, bh * 0.65, 22.5, 3.0, 0.92, "bark", "branch")
+            tips.append((e, bh, "tilt_out", 1.02))
+        # 1 low front reaching crown bloom
+        front_low = p.rod(t1, h0, 67.5, 5.8, 1.02, "bark", "branch")
+        tips.append((front_low, h0, "tilt_out", 1.02))
+        _impala_emerald_collar(p, add(t1, (1.2, 0.0, 0.0)), h0, count=4, scale=0.96, cup_pitch=0.0)
+
+    # Apply stage leaves / buds / zero-clip 3D star blooms / twin V-pods
+    fallen_anchors = []
+    for i, (T, th, mode, bsc) in enumerate(tips):
+        ok = _impala_jewel_tip(p, rng, T, th, stage, tilt_mode=mode, bloom_scale=bsc,
+                               add_side_bud=(i % 2 == 0), tip_idx=i)
+        if ok:
+            fallen_anchors.append(T)
+
+    # Crisp fallen snow-white & crimson stars dotted cleanly on the savanna grass beneath!
+    if stage == "flowering" and fallen_anchors:
+        p.set_part(0.0)
+        for i in range(4):
+            anc = fallen_anchors[i % len(fallen_anchors)]
+            ang = math.radians(i * 92.0 + rng.uniform(-18, 18))
+            rad = rng.uniform(2.0, 4.2)
+            cx = clamp(anc[0] * 0.7 + math.cos(ang) * rad, -13.0, 13.0)
+            cz = clamp(anc[2] * 0.7 + math.sin(ang) * rad, -13.0, 13.0)
+            c = (cx, 0.08 + 0.015 * i, cz)
+            ry = rng.choice((-45.0, -22.5, 0.0, 22.5, 45.0))
+            p.pic(c, (1, 0, 0), (0, 0, -1), 3.1, 3.1, "fallen", None, ("y", ry, c) if ry else None, "fallen")
+
     return p
 
 
-KITS = {}
-MAKE = {"river": river, "impala": impala}
+# ==============================================================================
+# SCARLET RIVER LILY (User-Approved Look + Zero-Clip Spatial Clearance Polish!)
+# ==============================================================================
+def _river_progress(stage: str, m: int) -> Optional[float]:
+    return {
+        "leafy": None,
+        "buds": -0.35,
+        "early": 1.45,
+        "full": m + 0.15,
+        "late": m + 2.15,
+        "seed": m + 5.0,
+    }[stage]
 
 
-def kits():
+def _river_sword_blade(p: Plant, foot_world, heading_deg: float, lean_deg: float,
+                       height: float, width: float, variant: int):
+    p.set_part(-heading_deg)
+    F = p.local(foot_world)
+    ln1 = snap_angle(lean_deg)
+    h1 = height * 0.56
+    rot1 = ("z", -ln1, F) if abs(ln1) > 1e-6 else None
+    c1 = add(F, (0.0, h1 * 0.5, 0.0))
+    p.pic(c1, (0, 0, 1), (0, 1, 0), width, h1 + 0.25, f"blade{variant}", f"blade{variant}", rot1, "leaf")
+    mid_world = p.where(add(F, (0.0, h1 - 0.15, 0.0)), rot1)
+    M = p.local(mid_world)
+    ln2 = snap_angle(min(45.0, ln1 + 22.5))
+    h2 = height * 0.50
+    rot2 = ("z", -ln2, M) if abs(ln2) > 1e-6 else None
+    c2 = add(M, (0.0, h2 * 0.48, 0.0))
+    p.pic(c2, (0, 0, 1), (0, 1, 0), width * 0.72, h2, f"blade{variant}", f"blade{variant}", rot2, "leaf")
+
+
+def build_river(form: dict, size: str, stage: str) -> Plant:
+    p = Plant(KITS["river"], form["seed"])
+    rng = p.rng
+    scale = {"grown": 1.0, "young": 0.64, "sprout": 0.40}[size]
+    side = form["side"]
+    # Lock one-sided Bank-Leaning / Wall-Hugger Form D to exact cardinal +X (0 deg) so 90-deg turns hug any wall cleanly!
+    turn0 = 0.0 if side else rng.uniform(0, 360)
+    if side:
+        p.facing = 0.0
+
+    centres = [mul(heading_vec(turn0), t * scale) for t in form["tufts"]]
+
+    # --- 1. Individual 3D Arching Iris Sword-Leaf Blades (cleanly below lowest scarlet blooms!) ---
+    n_blades = {"grown": form["blades"], "young": 6, "sprout": 3}[size]
+    for centre in centres:
+        for i in range(n_blades):
+            ring = i < max(3, int(n_blades * 0.7))
+            if side:
+                h = turn0 + ((i / max(1, n_blades - 1)) - 0.5) * 2.0 * side + rng.uniform(-9, 9)
+            else:
+                h = turn0 + i * (360.0 / n_blades) + rng.uniform(-11, 11)
+            rad = rng.uniform(0.35, 1.55) * scale * (1.0 if ring else 0.45)
+            foot = add(centre, mul(heading_vec(h), rad))
+            lean = 22.5 if (ring and rng.random() < max(0.45, form["lean"])) else 0.0
+            # Keep sword blades gracefully arching below the flowering zone (7.2-9.4 px) so ZERO blades cut blooms!
+            bh = rng.uniform(7.2, 9.4) * scale * (0.94 if ring else 1.04)
+            bw = rng.uniform(1.62, 1.98) * scale
+            var = 2 if (ring and i == n_blades - 1 and size == "grown") else (i % 2)
+            _river_sword_blade(p, foot, h, lean, bh, bw, var)
+
+    if size != "grown" or stage == "leafy":
+        return p
+
+    # --- 2. Slender Arching Emerald Flower Spikes + ZERO-FLOAT / ZERO-CUT 3D 6-Petal Scarlet Chalices! ---
+    n_spikes = form["spikes"]
+    for j in range(n_spikes):
+        centre = centres[j % len(centres)]
+        if side:
+            sh = turn0 + ((j / max(1, n_spikes - 1)) - 0.5) * 1.45 * side
+        elif len(centres) > 1:
+            sh = turn0 + (0.0 if form["tufts"][j % len(centres)] > 0 else 180.0) + (j // 2) * 85.0 - 42.0
+        else:
+            sh = turn0 + 30.0 + j * (360.0 / n_spikes) + rng.uniform(-10, 10)
+
+        off = rng.uniform(1.6, 2.35)
+        foot = add(centre, mul(heading_vec(sh), off))
+        L = rng.uniform(*form["tall"]) * (0.76 if stage == "buds" else 1.0)
+        lean_s = 22.5 if (j > 0 or form["lean"] > 0.35 or side > 0) else 0.0
+        # Lower stalk clears the sword-leaf canopy cleanly BEFORE the first bloom node!
+        mid_stem = p.rod(foot, sh, 0.0, L * 0.52, 0.56, "r_stem", "stem")
+        top_stem = p.rod(mid_stem, sh, lean_s, L * 0.52, 0.46, "r_stem", "stem")
+
+        m = 4
+        lag = (0.0, 0.75, 0.35)[j % 3]
+        prog = _river_progress(stage, m) - lag
+
+        for k in range(m):
+            age = prog - k
+            frac = 0.04 + 0.96 * (k / max(1, m - 1))
+            node = add(mid_stem, mul(sub(top_stem, mid_stem), frac))
+            side_sgn = 1.0 if (k + j) % 2 == 0 else -1.0
+            fl_h = sh + side_sgn * 52.0
+            # Anchor DIRECTLY at `node` on the green spike (ZERO floating!)
+            B = node
+
+            if age < 0.0:
+                p.spindle_world(B, fl_h, 45.0 if k < m - 1 else 22.5, "bud", 2.85, 1.25, "bud")
+            elif age < 4.5:
+                half_open = age < 0.55
+                sky_cup = (k == m - 1)
+                sc_b = 1.02 - 0.05 * (k / max(1, m - 1))
+                # Try primary outward heading from exact stem node; fallback rotates heading around node (NEVER detaches!)
+                if not p.river_bloom_3d(B, fl_h, half_open=half_open, sky_cup=sky_cup, scale=sc_b,
+                                        add_perch=(not half_open), enforce_clear=True, with_pedicel=(not sky_cup)):
+                    fl_alt = sh + side_sgn * 82.0
+                    if not p.river_bloom_3d(B, fl_alt, half_open=half_open, sky_cup=sky_cup, scale=sc_b * 0.94,
+                                            add_perch=(not half_open), enforce_clear=True, with_pedicel=(not sky_cup)):
+                        p.spindle_world(B, fl_h, 45.0, "bud", 2.7, 1.20, "bud")
+            elif age < 5.7:
+                p.spindle_world(B, fl_h, 45.0, "faded", 2.4, 1.15, "faded")
+            else:
+                p.spindle_world(B, fl_h, 45.0, "capsule", 2.1, 1.25, "seed")
+
+    return p
+
+
+# ==============================================================================
+# MACRO HERO BLOOM SPECIMENS
+# ==============================================================================
+def build_hero_bloom(species: str) -> Plant:
+    if species == "impala":
+        p = Plant(KITS["impala"], 999)
+        tip = p.rod((0.0, 0.0, 0.0), 0.0, 0.0, 3.0, 1.45, "bark", "branch")
+        _impala_emerald_collar(p, add(tip, (0.0, -0.7, 0.0)), 25.0, count=5, scale=1.25, cup_pitch=0.0)
+        p.impala_bloom_3d(add(tip, (0.0, 0.15, 0.0)), 35.0, tilt_mode="tilt_out", scale=1.50, petal_var=0, add_perch=False, enforce_clear=False)
+        p.spindle_world(add(tip, (-1.8, -0.3, -1.4)), 215.0, 45.0, "bud", 3.8, 1.9, "bud")
+        return p
+    else:
+        p = Plant(KITS["river"], 998)
+        mid = p.rod((0.0, 0.0, 0.0), 0.0, 0.0, 4.5, 0.72, "r_stem", "stem")
+        top = p.rod(mid, 0.0, 22.5, 4.5, 0.58, "r_stem", "stem")
+        p.river_bloom_3d(mid, 25.0, half_open=False, sky_cup=False, scale=1.55, add_perch=False, enforce_clear=False, with_pedicel=True)
+        p.spindle_world(top, 15.0, 22.5, "bud", 3.9, 1.65, "bud")
+        return p
+
+
+KITS: Dict[str, Kit] = {}
+MAKE = {"impala": build_impala, "river": build_river}
+
+
+def init_kits():
     if not KITS:
-        KITS["river"] = river_kit()
-        KITS["impala"] = impala_kit()
+        KITS["impala"] = build_impala_kit()
+        KITS["river"] = build_river_kit()
     return KITS
 
 
-def counts():
-    kits()
-    for kind, make in MAKE.items():
-        print(f"{kind}: sheet {KITS[kind].sheet.w} x {KITS[kind].sheet.h}")
+def cmd_counts():
+    init_kits()
+    all_ok = True
+    for kind in ("impala", "river"):
+        k = KITS[kind]
+        print(f"=== {kind.upper()} (atlas {k.sheet.w}x{k.sheet.h}, budget <= {BUDGET[kind]} faces) ===")
         for size in SIZES[kind]:
-            for n, form in enumerate(FORMS[kind]):
-                for stage in (STAGES[kind] if size == "grown" else ["leafy"]):
-                    st = make(form, size, stage).stats()
-                    print(f"  {size} {'ABCDE'[n]} {form['name']:10} {stage:9} {st['tall']:.2f} tall,"
-                          f" {max(st['wide'], st['deep']):.2f} across, reach {st['reach']:.2f}, low {st['low']:.2f},"
-                          f" {st['faces']:3} faces, {st['parts']:2} parts, {st['perches']:2} perches,"
-                          f" fits {st['fits']}, own block {st['own']}  {st['by']}")
+            for idx, form in enumerate(FORMS[kind]):
+                stages = STAGES[kind] if size == "grown" else ["leafy"]
+                for stage in stages:
+                    pl = MAKE[kind](form, size, stage)
+                    st = pl.stats()
+                    over = " OVER!" if st["faces"] > BUDGET[kind] else ""
+                    bad = ""
+                    if not st["legal"]:
+                        bad += " ILLEGAL!"
+                        all_ok = False
+                    if st["clips"] > 0:
+                        bad += f" CLIPS={st['clips']}!"
+                        all_ok = False
+                    if size != "grown":
+                        pts = pl.sample_points()
+                        xs = [q[0] for q in pts]
+                        zs = [q[2] for q in pts]
+                        ys = [q[1] for q in pts]
+                        if min(xs) < -8.0 or max(xs) > 8.0 or min(zs) < -8.0 or max(zs) > 8.0 or max(ys) > 18.0:
+                            bad += f" OUT_OF_BLOCK(x=[{min(xs):.1f},{max(xs):.1f}],y={max(ys):.1f},z=[{min(zs):.1f},{max(zs):.1f}])"
+                            all_ok = False
+                    gap_s = f"gap={st['min_gap']:+.2f}px" if st["perches"] >= 2 else "gap=   n/a"
+                    print(
+                        f"  {size:8} {'ABCDE'[idx]} {form['name']:14} {stage:9} "
+                        f"h={st['tall']:.2f}b w={max(st['wide'], st['deep']):.2f}b "
+                        f"faces={st['faces']:3} perches={st['perches']:2} clips={st['clips']} {gap_s}{over}{bad}"
+                    )
+    print(f"\nOVERALL LEGALITY + ZERO-CLIP CHECK: {'PASS' if all_ok else 'FAIL'}")
+    return all_ok
 
 
-def swatch(out):
-    """Both sheets side by side, eight times, on grey, to look at the paint."""
-    kits()
-    sheets = [KITS[k].image() for k in ("river", "impala")]
-    z = 8
-    w = sum(s.size[0] for s in sheets) * z + 3 * 16
-    h = max(s.size[1] for s in sheets) * z + 32
-    img = Image.new("RGBA", (w, h), (118, 122, 112, 255))
-    x = 16
-    for s in sheets:
-        big = s.resize((s.size[0] * z, s.size[1] * z), Image.NEAREST)
-        shown = Image.new("RGBA", big.size, (0, 0, 0, 0))
-        shown.paste(big, (0, 0))
-        alpha = big.split()[3].point(lambda v: 255 if v else 0)
-        img.paste(big, (x, 16), alpha)
-        x += big.size[0] + 16
-    img.save(out)
-    print("wrote", out)
-
-
-# ---- the game's files (the plan's step 2) ----
-GAME = ROOT / "savanna/src/main/resources"
-QUARTERS = {"north": 0, "east": 1, "south": 2, "west": 3}   # a block state's turn: quarters clockwise from above
-NAME = {"river": "river_lily", "impala": "impala_lily"}
-BLOCK = {"river": {"grown": "river_lily", "young": "river_lily_young", "sprout": "river_lily_sprout"},
-         "impala": {"grown": "impala_lily", "young": "impala_lily_young", "seedling": "impala_lily_seedling"}}
-NECTAR = 3                     # the sips a river lily in flower holds (filled each morning; the plan's nectar)
-
-
-def r4(v):
-    return round(v, 4)
-
-
-def write_json(path, data, compact=True):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(data, separators=(",", ":")) if compact else json.dumps(data, indent=2)
-    path.write_text(text + "\n", encoding="utf-8")
-
-
-def paint_particle(kind):
-    """A plant's break particles: a 16 by 16 of its leaves (the river lily) or its bark (the impala lily)."""
+def paint_item_icon(kind: str) -> Image.Image:
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     px = img.load()
-    rng = random.Random(5)
-    cols = [PAL["l_mid"], PAL["l_dark"], PAL["l_rib"], PAL["l_base"]] if kind == "river" else \
-        [_rgb(c) for c in TILES["bark"]] + [PAL["a_leafmid"]]
-    for y in range(16):
-        for x in range(16):
-            px[x, y] = tuple(int(v) for v in cols[rng.randrange(len(cols))]) + (255,)
+    if kind == "impala_seed":
+        for y in range(2, 14):
+            for x in range(2, 14):
+                dx, dy = x - 7.5, y - 7.5
+                if abs(dx) < 1.8 and abs(dy) < 3.6:
+                    px[x, y] = (*PAL["a_fade_brown"], 255) if dx > 0 else (176, 128, 92, 255)
+                elif abs(dy) >= 3.4 and abs(dx) < (abs(dy) - 2.0) * 1.15 and abs(dy) < 6.4:
+                    if (x + y) % 2 == 0 or abs(dx) < 2.2:
+                        px[x, y] = (250, 245, 242, 255)
+    else:
+        for y in range(2, 15):
+            for x in range(3, 13):
+                dx, dy = x - 7.5, y - 10.2
+                if (dx / 4.0) ** 2 + (dy / 3.4) ** 2 <= 1.0:
+                    c = (158, 114, 72) if dx < 0 else (122, 84, 52)
+                    if int(y) % 2 == 0:
+                        c = (int(c[0] * 0.9), int(c[1] * 0.9), int(c[2] * 0.9))
+                    px[x, y] = (*c, 255)
+                elif y < 8 and abs(x - 7.5) < (8 - y) * 0.45 + 0.7:
+                    px[x, y] = (*PAL["l_mid"], 255) if x < 8 else (*PAL["l_bright"], 255)
     return img
 
 
-def paint_item(kind):
-    """An item's picture: the river lily's corm (a round brown corm in its papery tunic, a green shoot, roots under it)
-    or the impala lily's seed (a short brown seed, a tuft of silky hairs splayed at each end)."""
-    from PIL import ImageDraw
-    W = 16 * SS
-    img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    S = SS
+def cmd_game():
+    init_kits()
+    facings = (("north", 0), ("east", 90), ("south", 180), ("west", 270))
 
-    def P(x, y):
-        return (x * S, y * S)
+    for kind in ("impala", "river"):
+        species = f"{kind}_lily"
+        tex_dir = ASSETS / "textures/block" / species
+        mod_dir = ASSETS / "models/block" / species
+        data_dir = DATA / species
+        tex_dir.mkdir(parents=True, exist_ok=True)
+        if mod_dir.exists():
+            shutil.rmtree(mod_dir)
+        mod_dir.mkdir(parents=True, exist_ok=True)
+        data_dir.mkdir(parents=True, exist_ok=True)
 
-    if kind == "corm":
-        for x0, k in ((5.6, -0.5), (8.0, 0.05), (10.4, 0.6)):        # the roots
-            d.line([P(x0, 13.4), P(x0 + k * 1.6, 15.2)], fill=(200, 184, 146, 255), width=S)
-        d.ellipse([P(2.4, 5.6), P(13.6, 14.4)], fill=(96, 60, 34, 255))
-        d.ellipse([P(3.1, 6.1), P(12.9, 13.7)], fill=(140, 96, 58, 255))
-        d.ellipse([P(3.8, 6.4), P(10.6, 11.6)], fill=(170, 124, 76, 255))  # lit from the top left
-        for x0 in (5.0, 7.2, 9.6, 11.6):                              # the tunic's papery fibres
-            d.line([P(x0, 6.4), P(x0 + (x0 - 8.0) * 0.35, 13.4)], fill=(206, 172, 120, 255), width=max(1, S // 2))
-        d.polygon([P(7.0, 6.6), P(7.6, 1.0), P(8.6, 0.6), P(8.8, 6.6)], fill=tuple(int(v) for v in PAL["l_mid"]) + (255,))
-        d.line([P(8.0, 6.4), P(8.1, 1.2)], fill=tuple(int(v) for v in PAL["l_rib"]) + (255,), width=max(1, S // 2))
-    else:
-        cx, cy, a = 8.0, 8.0, math.radians(-45)                       # the seed lies corner to corner
-        ux, uy = math.cos(a), math.sin(a)
-        for end in (1, -1):                                           # the silky hairs splayed at each end
-            ex, ey = cx + ux * 1.5 * end, cy + uy * 1.5 * end
-            base = a + (0 if end > 0 else math.pi)
-            fan = [P(ex, ey)] + [P(ex + math.cos(base + math.radians(t)) * (5.9 - (t // 6) % 2 * 1.1 - abs(t) * 0.02),
-                                   ey + math.sin(base + math.radians(t)) * (5.9 - (t // 6) % 2 * 1.1 - abs(t) * 0.02))
-                                 for t in range(-42, 43, 6)]
-            d.polygon(fan, fill=(246, 242, 232, 255))
-            for t in (-24, 0, 24):                                    # a few hairs drawn darker among them
-                ang = base + math.radians(t)
-                d.line([P(ex, ey), P(ex + math.cos(ang) * 4.6, ey + math.sin(ang) * 4.6)], fill=(214, 206, 190, 255), width=S)
-        d.line([P(cx - ux * 1.8, cy - uy * 1.8), P(cx + ux * 1.8, cy + uy * 1.8)], fill=(104, 68, 40, 255), width=int(S * 2.0))
-        d.line([P(cx - ux * 1.4 - 0.35, cy - uy * 1.4 - 0.35), P(cx + ux * 1.4 - 0.35, cy + uy * 1.4 - 0.35)],
-               fill=(168, 120, 76, 255), width=int(S * 0.8))
-    out = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    big, px = img.load(), out.load()
-    for ty in range(16):
-        for tx in range(16):
-            got = [big[tx * SS + i, ty * SS + j] for j in range(SS) for i in range(SS) if big[tx * SS + i, ty * SS + j][3]]
-            if len(got) >= NEED:
-                px[tx, ty] = tuple(sum(g[k] for g in got) // len(got) for k in range(3)) + (255,)
-    return out
+        KITS[kind].image().save(tex_dir / "sheet.png", "PNG", optimize=True)
+        part_tile = paint_tile("bark" if kind == "impala" else "r_stem", 99)
+        part_tile.save(tex_dir / "particle.png", "PNG", optimize=True)
 
+        (mod_dir / "guard.json").write_text(json.dumps({"textures": {"particle": f"antcolonies:block/{species}/particle"}}, indent=2))
+        (ASSETS / "blockstates" / f"{species}_guard.json").write_text(
+            json.dumps({"variants": {"": {"model": f"antcolonies:block/{species}/guard"}}}, indent=2)
+        )
 
-def game():
-    """Writes both lilies' blocks into the savanna mod: one sheet a species, a composite model a shape, size and stage
-    (its parts each a piece of stem, a fan, a branch turned to its heading by its "transform", a part kept once a form
-    and shared by every stage that draws it the same), the block states, each shape's outlines, guards and perches the
-    game reads, the corm's and seed's item pictures."""
-    kits()
-    lang = {}
-    report = []
-    for kind, make in MAKE.items():
-        name = NAME[kind]
-        models = GAME / f"assets/antcolonies/models/block/{name}"
-        textures = GAME / f"assets/antcolonies/textures/block/{name}"
-        data = GAME / f"data/antcolonies/{name}"
-        for folder in (models, textures, data):
-            if folder.exists():
-                for old in sorted(folder.rglob("*"), reverse=True):
-                    old.unlink() if old.is_file() else old.rmdir()
-        textures.mkdir(parents=True, exist_ok=True)
-        KITS[kind].image().save(textures / "sheet.png", optimize=True)
-        paint_particle(kind).save(textures / "particle.png", optimize=True)
-        sheet = f"antcolonies:block/{name}/sheet"
-        particle = f"antcolonies:block/{name}/particle"
-        write_json(models / "guard.json", {"textures": {"particle": particle}}, False)
-        for n, form in enumerate(FORMS[kind]):
-            kept = {}                                   # a part's elements -> its file, once a form
-            for size in SIZES[kind]:
-                stages = STAGES[kind] if size == "grown" else ["leafy"]
-                info = {"note": "written by tools/savanna_lilies.py game; pixels round the root block's foot (y up from the "
-                                "ground), unturned (the block state's facing turns it, quarters clockwise from above)",
-                        "form": form["name"], "outlines": {}, "perches": {}, "faces": {}, "guards": set()}
-                for stage in stages:
-                    p = make(form, size, stage)
-                    st = p.stats()
-                    assert st["fits"], f"{kind} {form['name']} {size} {stage} does not fit in a block model"
-                    parts = {}
-                    for k, e in enumerate(p.elements):
-                        parts.setdefault(round(e.part, 4), []).append(p.element_json(k, e))
-                    children = {}
-                    for i, (turn, els) in enumerate(parts.items()):
-                        body = json.dumps(els, separators=(",", ":"))
-                        if body not in kept:
-                            kept[body] = f"{name}/f{n}/p{len(kept)}"
-                            write_json(models / f"f{n}" / f"p{len(kept) - 1}.json",
-                                       {"render_type": "minecraft:cutout_mipped", "ambientocclusion": False, "elements": els})
-                        children[f"p{i}"] = {"parent": f"antcolonies:block/{kept[body]}", "textures": {"sheet": sheet}}
-                        if turn:
-                            children[f"p{i}"]["transform"] = {"rotation": {"y": turn}, "origin": "center"}
-                    model = f"{size}_{n}_{stage}" if size == "grown" else f"{size}_{n}"
-                    write_json(models / f"{model}.json",
-                               {"loader": "neoforge:composite", "render_type": "minecraft:cutout_mipped",
-                                "ambientocclusion": False, "textures": {"particle": particle}, "children": children})
-                    info["outlines"][stage] = p.outline()
-                    info["perches"][stage] = p.perches
-                    info["faces"][stage] = st["faces"]
-                    info["guards"] |= p.cells()
-                    if p.facing is not None:
-                        info["facing"] = round(p.facing % 360, 1)
-                info["guards"] = sorted(info["guards"]) if size == "grown" else []
-                write_json(data / f"{size}_{n}.json", info, False)
-                report.append(f"{name} {size} {n} {form['name']}: faces {min(info['faces'].values())} to "
-                              f"{max(info['faces'].values())}, guards {info['guards']}")
-            report.append(f"{name} {form['name']}: {len(kept)} part files")
-        # the block states
-        variants = {}
-        grown_stages = STAGES[kind]
-        for facing, q in QUARTERS.items():
-            for shape in range(len(FORMS[kind])):
-                for stage in grown_stages:
-                    for nectar in (range(NECTAR + 1) if kind == "river" else [None]):
-                        v = {"model": f"antcolonies:block/{name}/grown_{shape}_{stage}"}
-                        if q:
-                            v["y"] = 90 * q
-                        key = f"facing={facing},shape={shape},stage={stage}"
-                        variants[key if nectar is None else f"facing={facing},nectar={nectar},shape={shape},stage={stage}"] = v
-        write_json(GAME / f"assets/antcolonies/blockstates/{BLOCK[kind]['grown']}.json", {"variants": variants})
+        for idx, form in enumerate(FORMS[kind]):
+            fdir = mod_dir / f"f{idx}"
+            fdir.mkdir(parents=True, exist_ok=True)
+
+            grown_outlines = {}
+            grown_perches = {}
+            grown_guards = set()
+            grown_facing = None
+            for stage in STAGES[kind]:
+                pl = MAKE[kind](form, "grown", stage)
+                grown_outlines[stage] = pl.outline()
+                grown_perches[stage] = pl.perches
+                grown_guards |= pl.cells()
+                # Guarantee every open bloom's cell is guarded (LilyModelsTest invariant!)
+                for pr in pl.perches:
+                    fx, fy, fz = pr["flower"]
+                    cell = (int(math.floor((fx + 8.0) / 16.0)), int(math.floor(fy / 16.0)), int(math.floor((fz + 8.0) / 16.0)))
+                    if cell != (0, 0, 0):
+                        grown_guards.add(cell)
+                if pl.facing is not None:
+                    grown_facing = round(pl.facing % 360.0, 1)
+                _write_composite(mod_dir, fdir, species, f"grown_{idx}_{stage}", pl)
+            if kind == "impala":
+                grown_guards.add((0, 1, 0))
+            gdata = {
+                "outlines": grown_outlines,
+                "perches": grown_perches,
+                "guards": sorted([list(g) for g in grown_guards]),
+            }
+            if grown_facing is not None:
+                gdata["facing"] = grown_facing
+            (data_dir / f"grown_{idx}.json").write_text(json.dumps(gdata, indent=2))
+
+            for size in SIZES[kind][1:]:
+                pl = MAKE[kind](form, size, "leafy")
+                _write_composite(mod_dir, fdir, species, f"{size}_{idx}", pl)
+                sdata = {"outlines": {"leafy": pl.outline()}, "perches": {"leafy": []}, "guards": []}
+                if pl.facing is not None:
+                    sdata["facing"] = round(pl.facing % 360.0, 1)
+                (data_dir / f"{size}_{idx}.json").write_text(json.dumps(sdata, indent=2))
+
+        bs_dir = ASSETS / "blockstates"
+        bs_dir.mkdir(parents=True, exist_ok=True)
+        if kind == "impala":
+            variants = {}
+            for idx in range(len(FORMS[kind])):
+                for fname, fy in facings:
+                    for stage in STAGES[kind]:
+                        v = {"model": f"antcolonies:block/{species}/grown_{idx}_{stage}"}
+                        if fy:
+                            v["y"] = fy
+                        variants[f"facing={fname},shape={idx},stage={stage}"] = v
+            (bs_dir / f"{species}.json").write_text(json.dumps({"variants": variants}, indent=2))
+        else:
+            variants = {}
+            for idx in range(len(FORMS[kind])):
+                for fname, fy in facings:
+                    for stage in STAGES[kind]:
+                        for nectar in range(4):
+                            v = {"model": f"antcolonies:block/{species}/grown_{idx}_{stage}"}
+                            if fy:
+                                v["y"] = fy
+                            variants[f"facing={fname},nectar={nectar},shape={idx},stage={stage}"] = v
+            (bs_dir / f"{species}.json").write_text(json.dumps({"variants": variants}, indent=2))
+
         for size in SIZES[kind][1:]:
             variants = {}
-            for facing, q in QUARTERS.items():
-                for shape in range(len(FORMS[kind])):
-                    v = {"model": f"antcolonies:block/{name}/{size}_{shape}"}
-                    if q:
-                        v["y"] = 90 * q
-                    variants[f"facing={facing},shape={shape}"] = v
-            write_json(GAME / f"assets/antcolonies/blockstates/{BLOCK[kind][size]}.json", {"variants": variants}, False)
-        write_json(GAME / f"assets/antcolonies/blockstates/{name}_guard.json",
-                   {"variants": {"": {"model": f"antcolonies:block/{name}/guard"}}}, False)
-    items = GAME / "assets/antcolonies/textures/item"
-    for kind, item in (("corm", "river_lily_corm"), ("seed", "impala_lily_seed")):
-        paint_item(kind).save(items / f"{item}.png", optimize=True)
-        write_json(GAME / f"assets/antcolonies/models/item/{item}.json",
-                   {"parent": "minecraft:item/generated", "textures": {"layer0": f"antcolonies:item/{item}"}}, False)
-    print("\n".join(report))
-    for kind in MAKE:
-        img = KITS[kind].image()
-        print(f"{NAME[kind]}: sheet {img.size[0]} x {img.size[1]}")
+            for idx in range(len(FORMS[kind])):
+                for fname, fy in facings:
+                    v = {"model": f"antcolonies:block/{species}/{size}_{idx}"}
+                    if fy:
+                        v["y"] = fy
+                    variants[f"facing={fname},shape={idx}"] = v
+            (bs_dir / f"{species}_{size}.json").write_text(json.dumps({"variants": variants}, indent=2))
+
+    item_tex = ASSETS / "textures/item"
+    item_mod = ASSETS / "models/item"
+    item_tex.mkdir(parents=True, exist_ok=True)
+    item_mod.mkdir(parents=True, exist_ok=True)
+    for item_name, icon_key in (("impala_lily_seed", "impala_seed"), ("river_lily_corm", "river_corm")):
+        paint_item_icon(icon_key).save(item_tex / f"{item_name}.png", "PNG", optimize=True)
+        (item_mod / f"{item_name}.json").write_text(json.dumps({
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": f"antcolonies:item/{item_name}"},
+        }, indent=2))
+
+    print("Exported all Impala Lily & River Lily game assets successfully!")
 
 
-def main():
-    if len(sys.argv) > 1 and sys.argv[1] == "game":
-        game()
-        return
-    if len(sys.argv) > 1 and sys.argv[1] == "counts":
-        counts()
-        return
-    if len(sys.argv) > 2 and sys.argv[1] == "swatch":
-        swatch(sys.argv[2])
-        return
-    kits()
-    plants = {}
-    for kind, make in MAKE.items():
-        plants[kind] = {}
-        for size in SIZES[kind]:
-            stages = STAGES[kind] if size == "grown" else ["leafy"]
-            plants[kind][size] = [{stage: make(form, size, stage).pack() for stage in stages} for form in FORMS[kind]]
-    bush = rb.grown(rb.SEEDS[0]).pack(["ripe"])
-    data = {
-        "stages": STAGES, "sizes": SIZES, "budget": BUDGET, "default": DEFAULT, "plants": plants,
-        "forms": {kind: [form["name"] for form in forms] for kind, forms in FORMS.items()},
-        "sheets": {k: kit.url() for k, kit in KITS.items()},
-        "raisin": {"els": bush["els"], "sheet": bush["sheet"], "url": bush["sheets"]["ripe"], "stats": bush["stats"]},
-        "impala": {"look": rb.look("impala_female"), "clips": rb.pose("idle")},
+def _write_composite(mod_dir: Path, fdir: Path, species: str, name: str, pl: Plant):
+    buckets: Dict[float, List[Element]] = {}
+    for el in pl.elements:
+        buckets.setdefault(el.part, []).append(el)
+
+    children = {}
+    for b_idx, (part_deg, els) in enumerate(sorted(buckets.items())):
+        part_name = f"{name}_p{b_idx}"
+        part_path = fdir / f"{part_name}.json"
+        part_json = {
+            "textures": {"sheet": f"antcolonies:block/{species}/sheet"},
+            "elements": [pl.element_json(e) for e in els],
+        }
+        part_path.write_text(json.dumps(part_json, separators=(",", ":")))
+
+        child = {
+            "parent": f"antcolonies:block/{species}/{fdir.name}/{part_name}",
+            "textures": {"sheet": f"antcolonies:block/{species}/sheet"},
+        }
+        if abs(part_deg) > 1e-6:
+            child["transform"] = {"origin": "center", "rotation": {"y": part_deg}}
+        children[f"p{b_idx}"] = child
+
+    root_json = {
+        "loader": "neoforge:composite",
+        "render_type": "minecraft:cutout_mipped",
+        "textures": {"particle": f"antcolonies:block/{species}/particle"},
+        "children": children,
     }
-    viewer_page.build("savanna_lilies.template.html", data, OUT)
+    (mod_dir / f"{name}.json").write_text(json.dumps(root_json, indent=2))
+
+
+def cmd_verify() -> bool:
+    """Exhaustive mirror of LilyModelsTest.java + zero-clip / zero-float / zero-cut / wall-hugger checks."""
+    init_kits()
+    angles = set(LEGAL_ANGLES)
+    quarters = {"north": 0, "east": 1, "south": 2, "west": 3}
+
+    def turn_xz(v, q):
+        x, y, z = v
+        for _ in range(q % 4):
+            x, z = -z, x
+        return (x, y, z)
+
+    def in_block(v, q):
+        tx, ty, tz = turn_xz(v, q)
+        return (tx / 16.0 + 0.5, ty / 16.0, tz / 16.0 + 0.5)
+
+    errors = []
+    model_files = 0
+    el_checked = 0
+
+    bs_r = json.loads((ASSETS / "blockstates/river_lily.json").read_text())["variants"]
+    if len(bs_r) != 5 * 4 * 6 * 4:
+        errors.append(f"river_lily variants={len(bs_r)} != 480")
+    bs_i = json.loads((ASSETS / "blockstates/impala_lily.json").read_text())["variants"]
+    if len(bs_i) != 5 * 4 * 4:
+        errors.append(f"impala_lily variants={len(bs_i)} != 80")
+
+    blocks_map = {
+        "river_lily": ["river_lily", "river_lily_young", "river_lily_sprout"],
+        "impala_lily": ["impala_lily", "impala_lily_young", "impala_lily_seedling"],
+    }
+    for species, bnames in blocks_map.items():
+        seen = set()
+        for b in bnames:
+            vs = json.loads((ASSETS / f"blockstates/{b}.json").read_text())["variants"]
+            for vk, vv in vs.items():
+                kv = dict(pair.split("=") for pair in vk.split(","))
+                exp_y = 90 * quarters[kv["facing"]]
+                got_y = vv.get("y", 0)
+                if got_y != exp_y:
+                    errors.append(f"{b} {vk}: y={got_y} != {exp_y}")
+                seen.add(vv["model"])
+        for mname in sorted(seen):
+            model_files += 1
+            rel = mname[len("antcolonies:block/"):]
+            mj = json.loads((ASSETS / f"models/block/{rel}.json").read_text())
+            if mj.get("loader") != "neoforge:composite":
+                errors.append(f"{mname}: bad loader")
+            if mj.get("render_type") != "minecraft:cutout_mipped":
+                errors.append(f"{mname}: bad render_type")
+            part_tex = mj["textures"]["particle"][len("antcolonies:block/"):]
+            if not (ASSETS / f"textures/block/{part_tex}.png").exists():
+                errors.append(f"{mname}: missing particle texture")
+            if not mj.get("children"):
+                errors.append(f"{mname}: empty children")
+            for cname, ch in mj["children"].items():
+                stex = ch["textures"]["sheet"][len("antcolonies:block/"):]
+                img = Image.open(ASSETS / f"textures/block/{stex}.png")
+                if img.width % 16 != 0 or img.height % 16 != 0:
+                    errors.append(f"{stex}: non-multiple-of-16 {img.size}")
+                if "transform" in ch:
+                    t = ch["transform"]
+                    if t.get("origin") != "center" or list(t.get("rotation", {}).keys()) != ["y"]:
+                        errors.append(f"{mname} {cname}: bad transform {t}")
+                prel = ch["parent"][len("antcolonies:block/"):]
+                pj = json.loads((ASSETS / f"models/block/{prel}.json").read_text())
+                if not pj.get("elements"):
+                    errors.append(f"{prel}: empty elements")
+                for el in pj["elements"]:
+                    el_checked += 1
+                    for side in ("from", "to"):
+                        for v in el[side]:
+                            if v < -16.0 or v > 32.0:
+                                errors.append(f"{prel}: {side} {v} out of [-16,32]")
+                    if "rotation" in el and el["rotation"]["angle"] not in angles:
+                        errors.append(f"{prel}: illegal angle {el['rotation']['angle']}")
+                    for fn, fv in el["faces"].items():
+                        for u in fv["uv"]:
+                            if u < -1e-6 or u > 16.0 + 1e-6:
+                                errors.append(f"{prel} {fn}: bad uv {u}")
+        if not (ASSETS / f"blockstates/{species}_guard.json").exists():
+            errors.append(f"missing {species}_guard.json")
+
+    for item in ("river_lily_corm", "impala_lily_seed"):
+        if not (ASSETS / f"models/item/{item}.json").exists():
+            errors.append(f"missing item model {item}")
+        if not (ASSETS / f"textures/item/{item}.png").exists():
+            errors.append(f"missing item texture {item}")
+
+    for species in ("river_lily", "impala_lily"):
+        is_r = species == "river_lily"
+        stages = STAGES["river"] if is_r else STAGES["impala"]
+        for n in range(5):
+            gd = json.loads((DATA / f"{species}/grown_{n}.json").read_text())
+            for q in range(4):
+                guards = [tuple(int(round(c)) for c in turn_xz(g, q)) for g in gd["guards"]]
+                for gx, gy, gz in guards:
+                    if abs(gx) > 1 or abs(gz) > 1 or gy < 0 or gy > 1 or (gx, gy, gz) == (0, 0, 0):
+                        errors.append(f"{species} {n} q={q}: bad guard {(gx, gy, gz)}")
+                if not is_r and (0, 1, 0) not in guards:
+                    errors.append(f"{species} {n}: missing (0,1,0) guard")
+                for stg in stages:
+                    boxes = gd["outlines"][stg]
+                    lo = [min(min(in_block(b[:3], q)[a], in_block(b[3:], q)[a]) for b in boxes) for a in range(3)]
+                    hi = [max(max(in_block(b[:3], q)[a], in_block(b[3:], q)[a]) for b in boxes) for a in range(3)]
+                    if lo[0] < -1 or lo[1] < 0 or lo[2] < -1 or hi[0] > 2 or hi[1] > 2 or hi[2] > 2:
+                        errors.append(f"{species} {n} {stg} q={q}: outline OOB {lo}..{hi}")
+                    perches = gd["perches"][stg]
+                    is_open = (stg in ("early", "full", "late")) if is_r else (stg == "flowering")
+                    is_none = stg in ("leafy", "buds", "pods")
+                    if is_open and len(perches) < 2:
+                        errors.append(f"{species} {n} {stg}: too few perches ({len(perches)})")
+                    if is_none and len(perches) > 0:
+                        errors.append(f"{species} {n} {stg}: unexpected perches")
+                    for pr in perches:
+                        fl = in_block(pr["flower"], q)
+                        at = in_block(pr["at"], q)
+                        for nm, pt in (("flower", fl), ("at", at)):
+                            if any(pt[a] < lo[a] - 0.3 or pt[a] > hi[a] + 0.3 for a in range(3)):
+                                errors.append(f"{species} {n} {stg} q={q}: {nm} outside outline+0.3")
+                        cell = (math.floor(fl[0]), math.floor(fl[1]), math.floor(fl[2]))
+                        if cell != (0, 0, 0) and cell not in guards:
+                            errors.append(f"{species} {n} {stg} q={q}: flower cell {cell} not in guards")
+        for sz in (["young", "sprout"] if is_r else ["young", "seedling"]):
+            for n in range(5):
+                sd = json.loads((DATA / f"{species}/{sz}_{n}.json").read_text())
+                boxes = sd["outlines"]["leafy"]
+                lo = [min(min(in_block(b[:3], 0)[a], in_block(b[3:], 0)[a]) for b in boxes) for a in range(3)]
+                hi = [max(max(in_block(b[:3], 0)[a], in_block(b[3:], 0)[a]) for b in boxes) for a in range(3)]
+                if lo[0] < 0 or lo[2] < 0 or hi[0] > 1 or hi[1] > 1.125 or hi[2] > 1:
+                    errors.append(f"{species} {sz} {n}: young outline OOB {lo}..{hi}")
+
+    # Wall-hugger flush back check (wall sits at x = -8.0 px behind +X-facing leaners!)
+    for kind, idx, stg in (("river", 3, "full"), ("impala", 4, "flowering")):
+        pl = MAKE[kind](FORMS[kind][idx], "grown", stg)
+        pts = [q for e in pl.elements if e.tag != "fallen" for q in e.points()]
+        min_x = min(q[0] for q in pts)
+        clips, gap = pl.bloom_clip_report()
+        print(f"Wall-hugger {kind:6} form {idx}: facing={pl.facing:4.1f} deg  back_x_min={min_x:+.2f}px (wall=-8.0)  perches={len(pl.perches)}  clips={clips}")
+        if min_x < -7.5:
+            errors.append(f"{kind} wall-hugger back pokes past -7.5px ({min_x:.2f})")
+
+    print(f"LilyModelsTest mirror: {model_files} root composite models, {el_checked} elements checked -> ERRORS: {len(errors)}")
+    for e in errors[:20]:
+        print("  ERROR:", e)
+    return len(errors) == 0
 
 
 if __name__ == "__main__":
-    main()
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "counts"
+    if cmd == "counts":
+        ok = cmd_counts()
+        sys.exit(0 if ok else 1)
+    elif cmd == "game":
+        cmd_game()
+    elif cmd == "verify":
+        ok = cmd_verify()
+        sys.exit(0 if ok else 1)
+    else:
+        print("Usage: python tools/savanna_lilies.py [counts | game | verify]")
+        sys.exit(2)

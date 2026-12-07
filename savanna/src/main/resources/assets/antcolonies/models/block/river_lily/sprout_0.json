@@ -1,1 +1,45 @@
-{"loader":"neoforge:composite","render_type":"minecraft:cutout_mipped","ambientocclusion":false,"textures":{"particle":"antcolonies:block/river_lily/particle"},"children":{"p0":{"parent":"antcolonies:block/river_lily/f0/p30","textures":{"sheet":"antcolonies:block/river_lily/sheet"},"transform":{"rotation":{"y":-14.0104},"origin":"center"}}}}
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/river_lily/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/river_lily/f0/sprout_0_p0",
+      "textures": {
+        "sheet": "antcolonies:block/river_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 48.0
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/river_lily/f0/sprout_0_p1",
+      "textures": {
+        "sheet": "antcolonies:block/river_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 168.0
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/river_lily/f0/sprout_0_p2",
+      "textures": {
+        "sheet": "antcolonies:block/river_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 300.0
+        }
+      }
+    }
+  }
+}
