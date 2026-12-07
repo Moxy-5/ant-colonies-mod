@@ -249,6 +249,19 @@ thats perfect". So the impala is drawn at Neon's own size, 1.0, for all three mo
   counted only in unbroken 4 s spells, and a herd taking turns on watch broke them all; now a patch is eaten by its total
   time grazing (`GrazeGoal`'s `chewed`), so every herd moves on as step 1's plan meant.
 
+## Step 2, part C as built (2026-12-06, `claude/impala-world`)
+
+- The framework's `MoveRider` has two more edges, `RUN_UP` and `RUN_DOWN`: an animal with running moves takes them when
+  it goes faster than its `run` speed (its stride noted each tick, `noteMoved`, or in a hurry), else its walking ones; an
+  animal with none steps as before. The impala: `up_fast` and `down_fast` from its trot's start in the gait table (1.75
+  blocks a second) up to a gallop (Minecraft's own step). The impala had never told its rider its pace (`noteMoved`), so it
+  is called each tick now. **A running move goes straight on after (no 2-tick rest)**; it still stands while its clip
+  eases in (0.25 s, read as a gather before the bound): started at once, the clip player's blend ends at the clip's first
+  frame while the move's clock is 5 ticks on, and the film showed a hoof jump 0.93 blocks in a tick (my pick: keep the
+  gather rather than change how every animal's clips blend). Tests (`land`): `anImpalaWalksUpAndDownABlockOnItsMoves`,
+  `anImpalaTrotsUpAndDownABlockOnItsRunningMoves` (the shared `StepScene` now names the moves it wants each way); film
+  `tools/film/impala_run_steps.film` (three sides, a picture a tick: nothing in a block, no jumps).
+
 ## Requests for Neon (into `docs/HANDOFF.md` when their step comes)
 
 - Step 2 (asked in `docs/HANDOFF.md` 2026-12-06): the fawn's `hide` (flat in the grass, chin on the ground, ears back)

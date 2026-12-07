@@ -1,0 +1,92 @@
+# The impala's running block moves in the game, frame by frame (2026-12-06, docs/plans/impala-game.md step 2 part C;
+# CLAUDE.md's hard rule): a led ram trotting (2.5 blocks a second, route speed 0.7941) up a 1-block step (its west face at
+# x 10) and down off it going west, on Neon's up_fast and down_fast (the shared MoveRider's RUN_UP and RUN_DOWN), from
+# three sides, a picture every tick, its body recorded. The lane and cameras are impala_frames.film's impala_steps
+# (cleared there: the ram walks the line z 0 between the cameras, nothing else in the scene).
+#   ./gradlew runFilm -PfilmScene=tools/film/impala_run_steps.film   pictures in run-film/screenshots/impala_run_steps/
+#   python tools/film_sheet.py run-film/screenshots/impala_run_steps ram_runup_side_ ram_runup_side.png   (contact sheets)
+#   python tools/replay_strips.py run-film/screenshots/impala_run_steps --pick impala --list
+scene impala_run_steps
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill -4 -61 -10 26 -52 10 minecraft:air
+cmd fill -4 -62 -10 26 -62 10 minecraft:dirt
+cmd fill 10 -61 -10 26 -61 10 minecraft:grass_block
+cmd fill -4 -62 -10 9 -62 10 minecraft:grass_block
+lens 40
+wait 40
+record on 1 all
+walker antcolonies:impala 5.0 -61 0.0 -90 Life:{Sex:"male",Age:400000,OwnSize:1.0f},Led:1b
+camera 10.5 -59.6 -8.5 0 4
+cmd tick unfreeze
+go 18 -60 0 0.7941
+wait 20
+cmd tick freeze
+burst ram_runup_side 48 1
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 30
+cmd kill @e[type=item]
+wait 10
+walker antcolonies:impala 5.0 -61 0.0 -90 Life:{Sex:"male",Age:400000,OwnSize:1.0f},Led:1b
+camera 16.0 -58.2 -5.0 52 14
+cmd tick unfreeze
+go 18 -60 0 0.7941
+wait 20
+cmd tick freeze
+burst ram_runup_front 48 1
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 30
+cmd kill @e[type=item]
+wait 10
+walker antcolonies:impala 5.0 -61 0.0 -90 Life:{Sex:"male",Age:400000,OwnSize:1.0f},Led:1b
+camera 4.0 -59.0 -5.0 -50 12
+cmd tick unfreeze
+go 18 -60 0 0.7941
+wait 20
+cmd tick freeze
+burst ram_runup_back 48 1
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 30
+cmd kill @e[type=item]
+wait 10
+walker antcolonies:impala 14.0 -60 0.0 90 Life:{Sex:"male",Age:400000,OwnSize:1.0f},Led:1b
+camera 10.5 -59.6 -8.5 0 4
+cmd tick unfreeze
+go 2 -61 0 0.7941
+wait 20
+cmd tick freeze
+burst ram_rundown_side 48 1
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 30
+cmd kill @e[type=item]
+wait 10
+walker antcolonies:impala 14.0 -60 0.0 90 Life:{Sex:"male",Age:400000,OwnSize:1.0f},Led:1b
+camera 4.0 -59.0 -5.0 -52 14
+cmd tick unfreeze
+go 2 -61 0 0.7941
+wait 20
+cmd tick freeze
+burst ram_rundown_front 48 1
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 30
+cmd kill @e[type=item]
+wait 10
+walker antcolonies:impala 14.0 -60 0.0 90 Life:{Sex:"male",Age:400000,OwnSize:1.0f},Led:1b
+camera 16.0 -58.2 -5.0 50 12
+cmd tick unfreeze
+go 2 -61 0 0.7941
+wait 20
+cmd tick freeze
+burst ram_rundown_back 48 1
+cmd tick unfreeze
+cmd kill @e[type=antcolonies:impala]
+wait 30
+cmd kill @e[type=item]
+wait 10
+record off

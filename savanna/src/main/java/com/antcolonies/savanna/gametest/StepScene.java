@@ -70,6 +70,17 @@ final class StepScene {
      */
     static void upAndDown(GameTestHelper helper, PathfinderMob mob, MoveRider rider, double pace, boolean moves, String who,
             double upTo, double downTo) {
+        upAndDown(helper, mob, rider, pace, moves ? MoveRider.Edge.UP : null, moves ? MoveRider.Edge.DOWN : null, who, upTo, downTo);
+    }
+
+    /**
+     * As above, its moves up and down named: it must play exactly these two kinds going up and down (a walking or a
+     * running move: 2026-12-06, the impala's trot), or, both null, none.
+     */
+    static void upAndDown(GameTestHelper helper, PathfinderMob mob, MoveRider rider, double pace, @javax.annotation.Nullable MoveRider.Edge upEdge,
+            @javax.annotation.Nullable MoveRider.Edge downEdge, String who, double upTo, double downTo) {
+        boolean moves = upEdge != null;
+        java.util.Set<MoveRider.Edge> played = java.util.EnumSet.noneOf(MoveRider.Edge.class);
         ServerLevel level = helper.getLevel();
         int top = helper.absolutePos(new BlockPos(0, TOP_FEET, 0)).getY(), low = helper.absolutePos(new BlockPos(0, LOW_FEET, 0)).getY();
         boolean[] wentUp = {false}, sawUp = {false}, sawDown = {false};
@@ -81,8 +92,11 @@ final class StepScene {
             BlockMoves.Play play = rider.play();
             if (play != null && rider.clipOn()) {
                 MoveRider.Edge edge = rider.edge(play);
-                sawUp[0] |= edge == MoveRider.Edge.UP;
-                sawDown[0] |= edge == MoveRider.Edge.DOWN;
+                if (edge != null) {
+                    played.add(edge);
+                }
+                sawUp[0] |= edge == MoveRider.Edge.UP || edge == MoveRider.Edge.RUN_UP;
+                sawDown[0] |= edge == MoveRider.Edge.DOWN || edge == MoveRider.Edge.RUN_DOWN;
             }
             if (last[0] != null && play == null && rider.endedWithin(2) == null && cut[0] == null) {
                 cut[0] = who + "'s " + rider.edge(last[0]) + " move was cut short at " + rel;
@@ -104,6 +118,8 @@ final class StepScene {
                     who + " has not been up the step and back down yet: at " + rel + ", went up " + wentUp[0]);
             if (moves) {
                 helper.assertTrue(sawUp[0] && sawDown[0], who + " did not play its moves both ways: up " + sawUp[0] + ", down " + sawDown[0]);
+                helper.assertTrue(played.equals(java.util.EnumSet.of(upEdge, downEdge)), who + " played " + played + ", not "
+                        + upEdge + " and " + downEdge);
             } else {
                 helper.assertTrue(!sawUp[0] && !sawDown[0], who + " started a move with no room for its body: up " + sawUp[0] + ", down " + sawDown[0]);
             }

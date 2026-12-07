@@ -28,8 +28,9 @@ import software.bernie.geckolib.animation.AnimationController;
  * <p>
  * Each kind of edge is one of Minecraft's fixed shapes: a block up or down on land, into water off a bank level with
  * the water's top (walking, or running and in a hurry), off a bank one or two blocks over it, out onto a bank level
- * with the water's top or a block over it. An edge the animal has no move for is left to Minecraft's own step, fall
- * and hop.
+ * with the water's top or a block over it; and a block up or down at a run (2026-12-06, the impala: an animal with
+ * running moves takes them when it goes faster than its {@link Setup#run} speed, else its walking ones). An edge the
+ * animal has no move for is left to Minecraft's own step, fall and hop.
  * <p>
  * A long body ({@link Setup#body}: the Cape buffalo and the lions, 2026-12-03) plays only up and down a block: the face
  * read from the ground ahead of its middle, room asked of its whole body for the whole move.
@@ -37,7 +38,7 @@ import software.bernie.geckolib.animation.AnimationController;
 public final class MoveRider {
     /** The kinds of edge a move is made for. */
     public enum Edge {
-        UP, DOWN, IN, RUN_IN, DROP, DROP2, OUT, OUT_UP
+        UP, DOWN, IN, RUN_IN, DROP, DROP2, OUT, OUT_UP, RUN_UP, RUN_DOWN
     }
 
     /** What an animal tells the rider: its moves, its synced slot for the move, which move fits which edge, its build. */
@@ -83,7 +84,10 @@ public final class MoveRider {
             return this;
         }
 
-        /** Faster than this it is running (blocks a tick at size 1): into water it takes the running move. */
+        /**
+         * Faster than this it is running (blocks a tick at size 1): into water it takes its running move, up and down a
+         * block its running ones ({@link Edge#RUN_UP}, {@link Edge#RUN_DOWN}), when it has them.
+         */
         public Setup run(double blocksPerTick) {
             run = blocksPerTick;
             return this;
@@ -281,7 +285,7 @@ public final class MoveRider {
 
     private boolean stepOn(BlockMoves.Play p) {
         double pxToBlocks = s.modelScale * mob.getScale() / 16.0;
-        BlockMoves.Step step = s.moves.step(mob, p, pxToBlocks, s.drawAheadPx * pxToBlocks, !hillAhead());
+        BlockMoves.Step step = s.moves.step(mob, p, pxToBlocks, s.drawAheadPx * pxToBlocks, !hillAhead() && !onTheRun(edge(p)));
         if (step == BlockMoves.Step.ON) {
             return true;
         }
@@ -372,7 +376,7 @@ public final class MoveRider {
                 if (Math.abs(b.y - a.y) != 1 || a.y != floor) {
                     continue;
                 }
-                edge = b.y < a.y ? Edge.DOWN : Edge.UP;
+                edge = atPace(b.y < a.y ? Edge.DOWN : Edge.UP);
             }
             int move = s.edges[edge.ordinal()];
             if (move < 0) {
@@ -426,14 +430,15 @@ public final class MoveRider {
             if (dx == 0 && dz == 0) {
                 return false;
             }
-            Edge edge = b.y > a.y ? Edge.UP : Edge.DOWN;
+            boolean up = b.y > a.y;
+            Edge edge = atPace(up ? Edge.UP : Edge.DOWN);
             int move = s.edges[edge.ordinal()];
             if (move < 0) {
                 return false;
             }
             boolean alongX = dx != 0;
             int sign = dx + dz;
-            double face = faceAhead(alongX, sign, floor, edge == Edge.UP);
+            double face = faceAhead(alongX, sign, floor, up);
             if (Double.isNaN(face)) {
                 return false;
             }
@@ -472,6 +477,7 @@ public final class MoveRider {
      */
     @Nullable
     private BlockMoves.Play atFace(double face, boolean alongX, int sign, Edge edge, int move, int floor) {
+        boolean up = edge == Edge.UP || edge == Edge.RUN_UP;
         BlockMoves.Move m = s.moves.move(move);
         double pxToBlocks = s.modelScale * mob.getScale() / 16.0, back = (m.aheadPx + s.drawAheadPx) * pxToBlocks;
         double dist = (face - (alongX ? mob.getX() : mob.getZ())) * sign;
@@ -485,7 +491,7 @@ public final class MoveRider {
         }
         double across = alongX ? mob.getZ() : mob.getX();
         double reach = m.reach(s.moves.nearest(mob.getScale())) * pxToBlocks;
-        if (!roomLong(edge == Edge.UP, alongX, face, sign, across, floor, back, reach)) {
+        if (!roomLong(up, alongX, face, sign, across, floor, back, reach)) {
             return null;
         }
         double along = face - back * sign;
@@ -628,8 +634,7 @@ public final class MoveRider {
                     return null;             // a slope of flowing water, or water over its block: not a bank's edge
                 }
                 if (down == 1) {
-                    boolean running = movedWithin(2) && stride > s.run * mob.getScale();
-                    return (running || hurry) && s.edges[Edge.RUN_IN.ordinal()] >= 0 ? Edge.RUN_IN : Edge.IN;
+                    return running() && s.edges[Edge.RUN_IN.ordinal()] >= 0 ? Edge.RUN_IN : Edge.IN;
                 }
                 return down == 2 ? Edge.DROP : Edge.DROP2;
             }
@@ -638,6 +643,27 @@ public final class MoveRider {
             }
         }
         return null;
+    }
+
+    /**
+     * Whether a move is a running one up or down a block: it goes straight on after, with no rest (2026-12-06, the
+     * impala's trot). It still stands while its clip eases in ({@link BlockMoves#lead}), a gather before the bound: the
+     * clip player blends toward the clip's first frame and only then follows the move's clock, so a clip started at once
+     * snapped its legs on (the film: a hoof 0.93 blocks in a tick).
+     */
+    private static boolean onTheRun(@Nullable Edge edge) {
+        return edge == Edge.RUN_UP || edge == Edge.RUN_DOWN;
+    }
+
+    /** Whether it is running now (faster than its {@link Setup#run} speed) or in a hurry. */
+    private boolean running() {
+        return hurry || movedWithin(2) && stride > s.run * mob.getScale();
+    }
+
+    /** A block up or down at its pace: running, its running move's edge when it has one; else the walking one. */
+    private Edge atPace(Edge walking) {
+        Edge run = walking == Edge.UP ? Edge.RUN_UP : Edge.RUN_DOWN;
+        return s.edges[run.ordinal()] >= 0 && running() ? run : walking;
     }
 
     /** Out of the water onto node b: a bank level with the water's block top, or a block over it; null else. */
@@ -712,8 +738,8 @@ public final class MoveRider {
 
     private boolean room(Edge edge, BlockMoves.Move m, int level, boolean alongX, double face, int sign, double across, double scale) {
         return switch (edge) {
-            case UP -> roomUp(level, alongX, face, sign, across, scale);
-            case DOWN -> roomDown(level, alongX, face, sign, across, scale);
+            case UP, RUN_UP -> roomUp(level, alongX, face, sign, across, scale);
+            case DOWN, RUN_DOWN -> roomDown(level, alongX, face, sign, across, scale);
             case OUT -> roomOut(level, alongX, face, sign, across, scale);
             case OUT_UP -> roomOut(level + 1, alongX, face, sign, across, scale);
             default -> roomIn(edge, m, level, alongX, face, sign, across, scale);

@@ -240,6 +240,8 @@ anewacaciagrowsfromaseedlingadayatatime 0.01
 anewbornlieshiddenwhileitsmotherkeepsnearandvisits 0.07
 anightsleptthroughisforagedbythetermitenumbers 4.02
 animpalascoatiskeptthroughasave 0.02
+animpalatrotsupanddownablockonitsrunningmoves 0.02
+animpalawalksupanddownablockonitsmoves 0.02
 aninsecthitonawallfallsoffit 1.18
 aninsectknockedintoadipbesideitswayplansagainwhenitlands 1.17
 aninsectonapathblockwalksoffit 0.22

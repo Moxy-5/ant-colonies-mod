@@ -174,12 +174,15 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
     /** The gait drawn (client): a change waits for the stride's matching moment. */
     private final GaitShift gaitShift = new GaitShift();
     /**
-     * Rides it up and down a block at a walk or trot: its body 0.86 blocks ahead of its box's middle to the muzzle, 0.76
-     * behind to the rump and 1.9 tall at the head (the ram's geo, measured 2026-12-04), its hooves 2.4 px out; fawns and
-     * teens (under 0.9) take Minecraft's own step.
+     * Rides it up and down a block: at a walk Neon's {@code up} and {@code down} (1.25 s each), at a trot its running
+     * {@code up_fast} and {@code down_fast} (0.8 s, 2.3 blocks a second: its trot's pace; step 2, part C), taken from
+     * the trot's start in its gait table on; a gallop keeps Minecraft's own step ({@link #mayStartMove}). Its body 0.86
+     * blocks ahead of its box's middle to the muzzle, 0.76 behind to the rump and 1.9 tall at the head (the ram's geo,
+     * measured 2026-12-04), its hooves 2.4 px out; fawns and teens (under 0.9) take Minecraft's own step.
      */
     private final MoveRider rider = new MoveRider(this, new MoveRider.Setup(MOVES, DATA_MOVE)
             .edge(MoveRider.Edge.UP, "up").edge(MoveRider.Edge.DOWN, "down")
+            .edge(MoveRider.Edge.RUN_UP, "up_fast").edge(MoveRider.Edge.RUN_DOWN, "down_fast").run(gaits.of("trot").from())
             .modelScale(MODEL_SCALE).feetOut(2.4).body(0.86, 0.76, 1.9).smallest(0.9));
 
     /** The game tick its doing started. */
@@ -1061,6 +1064,7 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
     @Override
     public void tick() {
         super.tick();
+        rider.noteMoved();                                   // its pace for the rider: running moves at a trot
         double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
         if (moved > 0.004) {
             // a start from standing takes its real first move (BUGS 486)

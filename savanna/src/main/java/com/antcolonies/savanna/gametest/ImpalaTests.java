@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.antcolonies.animal.Sex;
+import com.antcolonies.entity.body.MoveRider;
 import com.antcolonies.gametest.TestClock;
 import com.antcolonies.gametest.TestIsolation;
 import com.antcolonies.savanna.SavannaMod;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -851,5 +853,35 @@ public class ImpalaTests {
             float full = son.horns();
             helper.assertTrue(mid > small + 0.15 && mid < 0.95 && full > 0.99, "his horns should grow, " + small + " then " + mid + " then " + full);
         });
+    }
+
+    // --- up and down a block (step 2, part C: the walking moves and, at a trot, the running ones) ------------------------
+
+    /** A grown ram at the step lane's start, facing up it, led (only where it is sent moves it). */
+    private static ImpalaEntity onStepLane(GameTestHelper helper) {
+        Vec3 s = StepScene.start();
+        ImpalaEntity ram = impala(helper, s.x, s.z, Sex.MALE, false, BlockPos.containing(s.x, FEET, s.z));
+        ram.led = true;
+        return StepScene.face(ram);
+    }
+
+    /** A ram walking up a one-block step and back down plays Neon's walking moves both ways, never cut, never in a block. */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void anImpalaWalksUpAndDownABlockOnItsMoves(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        StepScene.lane(helper, 0, 0);
+        ImpalaEntity ram = onStepLane(helper);
+        StepScene.upAndDown(helper, ram, ram.rider(), ram.speedForTests(ImpalaEntity.WALK_PACE), MoveRider.Edge.UP, MoveRider.Edge.DOWN,
+                "the walking ram", StepScene.UP_TO, StepScene.DOWN_TO);
+    }
+
+    /** A ram trotting up a one-block step and back down plays the running moves both ways (not the walking ones), never cut. */
+    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    public static void anImpalaTrotsUpAndDownABlockOnItsRunningMoves(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        StepScene.lane(helper, 0, 0);
+        ImpalaEntity ram = onStepLane(helper);
+        StepScene.upAndDown(helper, ram, ram.rider(), ram.speedForTests(ImpalaEntity.TROT_PACE), MoveRider.Edge.RUN_UP, MoveRider.Edge.RUN_DOWN,
+                "the trotting ram", StepScene.UP_TO, StepScene.DOWN_TO);
     }
 }
