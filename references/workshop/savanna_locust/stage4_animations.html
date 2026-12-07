@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Savanna Locust — Stage 4 Animation Suite (9 Clips · 2 Phases)</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  .btn-pill {
+    transition: all 120ms ease;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+  }
+  .btn-pill:hover { border-color: var(--primary); }
+  .btn-pill.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+  input[type="range"] { accent-color: var(--primary); }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-full">
+  <header class="shrink-0 px-3 py-2 border-b border-[var(--border)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-2">
+    <div class="min-w-0">
+      <div class="flex items-center gap-2 flex-wrap">
+        <h1 class="text-sm font-semibold truncate">Savanna Locust <span class="font-normal italic text-[var(--muted-foreground)]">(Schistocerca gregaria / Locusta migratoria)</span></h1>
+        <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] font-mono">Stage 4 · 9 Verified Clips</span>
+      </div>
+      <p id="clipDesc" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5"></p>
+    </div>
+    <div class="flex items-center gap-2 text-xs font-mono text-[var(--muted-foreground)]">
+      <span>38 bones · 106/300 boxes · 0 clip flags · 0 switch flags · 2 phases</span>
+    </div>
+  </header>
+
+  <div class="shrink-0 px-3 py-1.5 border-b border-[var(--border)] bg-[var(--content)] flex flex-wrap items-center gap-1.5 text-xs">
+    <div class="flex items-center gap-1 flex-wrap" id="clipBtns"></div>
+  </div>
+
+  <div class="shrink-0 px-3 py-1.5 border-b border-[var(--border)] bg-[var(--card)] flex flex-wrap items-center gap-2 text-xs">
+    <button class="btn-pill px-2.5 py-1 rounded font-semibold" id="btnPlay">Pause</button>
+    <div class="flex items-center gap-1" id="speedBtns">
+      <button class="btn-pill px-1.5 py-0.5 rounded" data-spd="0.15">0.15×</button>
+      <button class="btn-pill px-1.5 py-0.5 rounded" data-spd="0.5">0.5×</button>
+      <button class="btn-pill px-1.5 py-0.5 rounded active" data-spd="1.0">1×</button>
+      <button class="btn-pill px-1.5 py-0.5 rounded" data-spd="1.5">1.5×</button>
+    </div>
+    <input type="range" id="scrubber" min="0" max="1000" value="0" class="w-28 sm:w-40 h-1.5 cursor-pointer" />
+    <span id="timeLabel" class="font-mono text-[var(--muted-foreground)] w-20">0.00 / 0.55s</span>
+    <div class="h-4 w-px bg-[var(--border)] hidden sm:block"></div>
+    <div class="flex items-center gap-1" id="coatBtns"></div>
+    <div class="h-4 w-px bg-[var(--border)] hidden sm:block"></div>
+    <div class="flex items-center gap-1 flex-wrap" id="camBtns">
+      <button class="btn-pill px-2 py-0.5 rounded" data-cam="hero">3/4 Hero</button>
+      <button class="btn-pill px-2 py-0.5 rounded" data-cam="side">Side</button>
+      <button class="btn-pill px-2 py-0.5 rounded" data-cam="top">Top</button>
+      <button class="btn-pill px-2 py-0.5 rounded" data-cam="front">Front</button>
+      <button class="btn-pill px-2 py-0.5 rounded" id="btnGrid">Grid: On</button>
+      <button class="btn-pill px-2 py-0.5 rounded" id="btnSpin">Spin: Off</button>
+    </div>
+  </div>
+
+  <main class="relative flex-1 min-h-0 bg-[var(--background)]">
+    <canvas id="glCanvas"></canvas>
+    <div class="pointer-events-none absolute bottom-2 left-3 text-xs font-mono px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--muted-foreground)]">
+      Drag: Orbit · Shift+Drag / Right-Drag: Pan · Wheel: Zoom · 1 Grid Sq = 0.10 b (Outer = 1.00 b)
+    </div>
+  </main>
+
+<script>
+const MODEL_SCALE = 0.145;
+const TEXELS = 4.0;
+const WALK_SPEED_PX = 9.00;
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const LEG_KEYS = ["l1","r1","l2","r2","l3","r3"];
+const TRIPOD_PHASE = { l1:0.00, r2:0.03, l3:0.06, r1:0.50, l2:0.53, r3:0.56 };
+
+const LEGS = {"l1":{"s":1,"hip":[1.95,-1.95,-3.25],"L":[2.26,4.005,1.926],"pad":0.214,"psi0":51.16,"a0":[-10.195,-67.504,-51.995],"rest":[[12.397,50.049,16.0],[0.0,0.0,57.309],[0.0,0.0,-15.509]],"foot0":[5.05,0.0,-13.1]},"r1":{"s":-1,"hip":[-1.95,-1.95,-3.25],"L":[2.26,4.005,1.926],"pad":0.214,"psi0":51.16,"a0":[-10.195,-67.504,-51.995],"rest":[[12.397,-50.049,-16.0],[0.0,0.0,-57.309],[0.0,0.0,15.509]],"foot0":[-5.05,0.0,-13.1]},"l2":{"s":1,"hip":[2.25,-1.98,0.35],"L":[1.976,3.975,1.858],"pad":0.23,"psi0":2.695,"a0":[-7.854,-70.621,-58.212],"rest":[[0.368,2.669,7.863],[0.0,0.0,62.767],[0.0,0.0,-12.409]],"foot0":[6.5,0.0,-5.85]},"r2":{"s":-1,"hip":[-2.25,-1.98,0.35],"L":[1.976,3.975,1.858],"pad":0.23,"psi0":2.695,"a0":[-7.854,-70.621,-58.212],"rest":[[0.368,-2.669,-7.863],[0.0,0.0,-62.767],[0.0,0.0,12.409]],"foot0":[-6.5,0.0,-5.85]},"l3":{"s":1,"hip":[2.95,-1.75,3.8],"L":[11.277,12.544,2.721],"pad":0.26,"psi0":-75.568,"a0":[43.76,-73.077,-34.344],"rest":[[69.59,-44.383,-75.412],[0.0,0.0,116.837],[0.0,0.0,-38.733]],"foot0":[6.45,0.0,11.4]},"r3":{"s":-1,"hip":[-2.95,-1.75,3.8],"L":[11.277,12.544,2.721],"pad":0.26,"psi0":-75.568,"a0":[43.76,-73.077,-34.344],"rest":[[69.59,44.383,75.412],[0.0,0.0,-116.837],[0.0,0.0,38.733]],"foot0":[-6.45,0.0,11.4]}};
+
+const PAINT_PALETTES = {
+  emerald_solitary: {
+    label: "Emerald Solitary", is_swarm: false,
+    chitin_hi:[138,198,76], chitin_mid:[88,158,56], chitin_dark:[48,98,36],
+    pronotum_mid:[80,150,52], pronotum_dark:[34,68,26], pronotum_keel:[218,228,156], pronotum_trim:[182,210,128],
+    face_mid:[112,178,72], costa:[192,218,134], cheek_stripe:[52,96,38],
+    eye_light:[192,126,62], eye_dark:[78,42,24], eye_glint:[252,236,196], ocellus:[246,206,74],
+    mandible:[42,32,24], palp:[158,192,104], ant_a:[118,154,68], ant_b:[72,96,44],
+    belly:[188,210,132], ab_band:[56,110,40], ab_keel:[184,214,120], spiracle:[36,50,24], tympanum:[172,138,86], cerci:[58,86,40],
+    fw_base:[134,156,86], fw_light:[168,182,114], fw_spot:[60,54,32], fw_spar:[92,118,58], fw_vein:[194,206,138],
+    hw_core:[238,232,108], hw_edge:[164,172,82], hw_vein:[120,130,56],
+    femur_hi:[144,198,80], femur_mid:[94,160,58], femur_keel:[222,232,160], femur_rib:[44,90,32], femur_blotch:[44,72,30],
+    knee_dark:[30,24,20], knee_rim:[168,124,62],
+    tibia_hi:[208,116,68], tibia_mid:[178,92,54], tibia_walk:[146,128,72],
+    spine_base:[224,204,146], spine_tip:[26,20,18], tarsus:[148,100,58], claw:[34,26,22], joint:[64,106,44],
+  },
+  golden_swarm: {
+    label: "Golden Swarm", is_swarm: true,
+    chitin_hi:[250,224,86], chitin_mid:[236,192,38], chitin_dark:[174,122,22],
+    pronotum_mid:[32,28,26], pronotum_dark:[16,14,14], pronotum_keel:[248,210,48], pronotum_trim:[244,204,52],
+    face_mid:[238,196,44], costa:[252,232,108], cheek_stripe:[34,26,22],
+    eye_light:[166,62,38], eye_dark:[34,20,18], eye_glint:[255,240,204], ocellus:[252,168,42],
+    mandible:[26,22,20], palp:[224,178,52], ant_a:[214,164,42], ant_b:[44,34,26],
+    belly:[244,222,118], ab_band:[30,26,24], ab_keel:[250,218,64], spiracle:[24,20,18], tympanum:[168,118,56], cerci:[32,26,24],
+    fw_base:[214,184,104], fw_light:[240,218,144], fw_spot:[40,32,24], fw_spar:[154,116,42], fw_vein:[246,224,134],
+    hw_core:[252,226,62], hw_edge:[88,72,42], hw_vein:[134,96,30],
+    femur_hi:[250,222,74], femur_mid:[234,184,34], femur_keel:[252,236,126], femur_rib:[26,22,20], femur_blotch:[26,22,20],
+    knee_dark:[20,16,16], knee_rim:[242,194,48],
+    tibia_hi:[244,166,38], tibia_mid:[216,128,28], tibia_walk:[218,174,48],
+    spine_base:[248,218,96], spine_tip:[20,16,16], tarsus:[196,134,38], claw:[24,20,18], joint:[44,36,28],
+  },
+};
+
+const BONES = [{"n":"root","p":null,"piv":[0.0,0.0,0.0],"c":[]},{"n":"body","p":"root","piv":[0.0,7.7,-6.0],"c":[{"o":[-1.7,4.91,-10.8],"s":[3.4,5.68,4.599],"k":"thorax_core"},{"o":[-2.5,5.876,-10.785],"s":[5.0,3.749,4.569],"k":"thorax_core"},{"o":[-1.646,4.98,-6.349],"s":[3.291,5.4,5.049],"k":"thorax_core"},{"o":[-2.42,5.898,-6.334],"s":[4.84,3.564,5.019],"k":"thorax_core"},{"o":[-2.72,9.15,-11.15],"s":[5.44,1.87,5.35],"k":"pronotum"},{"o":[-2.32,10.52,-10.85],"s":[4.64,1.04,5.7],"k":"pronotum"},{"o":[-1.86,10.12,-5.25],"s":[3.72,1.1,1.8],"k":"pronotum"},{"o":[-1.15,9.95,-3.55],"s":[2.3,0.91,1.7],"k":"pronotum"},{"o":[-0.44,11.32,-10.75],"s":[0.88,0.7,7.65],"k":"pronotum_keel"},{"o":[-2.96,6.45,-10.95],"s":[0.62,3.9,4.75],"k":"pronotum"},{"o":[2.34,6.45,-10.95],"s":[0.62,3.9,4.75],"k":"pronotum"},{"o":[-1.75,4.68,-10.1],"s":[3.5,1.0,8.45],"k":"thorax_belly"}]},{"n":"head","p":"body","piv":[0.0,8.2,-10.7],"c":[{"o":[-2.12,6.95,-14.05],"s":[4.24,4.3,3.6],"k":"head_core"},{"o":[-1.82,6.35,-14.8],"s":[3.64,4.27,1.15],"k":"head_face"},{"o":[-1.52,10.75,-13.75],"s":[3.04,0.97,2.8],"k":"head_core"},{"o":[-1.58,5.1,-14.62],"s":[3.16,1.95,2.27],"k":"head_mouth"},{"o":[-2.74,8.35,-13.75],"s":[0.86,3.07,2.1],"k":"eye"},{"o":[-3.06,8.82,-13.42],"s":[0.58,2.16,1.44],"k":"eye"},{"o":[-1.54,4.25,-14.84],"s":[0.5,1.73,0.79],"k":"palp"},{"o":[1.88,8.35,-13.75],"s":[0.86,3.07,2.1],"k":"eye"},{"o":[2.48,8.82,-13.42],"s":[0.58,2.16,1.44],"k":"eye"},{"o":[1.04,4.25,-14.84],"s":[0.5,1.73,0.79],"k":"palp"}]},{"n":"mandible_l","p":"head","piv":[0.72,5.55,-13.85],"c":[{"o":[0.08,4.35,-14.42],"s":[0.82,1.35,1.14],"k":"mandible"}]},{"n":"mandible_r","p":"head","piv":[-0.72,5.55,-13.85],"c":[{"o":[-0.9,4.35,-14.42],"s":[0.82,1.35,1.14],"k":"mandible"}]},{"n":"antenna_l","p":"head","piv":[1.12,10.45,-14.55],"c":[{"o":[0.84,10.19,-19.25],"s":[0.56,0.52,4.9],"k":"antenna"}],"r":[-18.0,-16.0,-4.0]},{"n":"antenna_l_tip","p":"antenna_l","piv":[1.12,10.45,-19.15],"c":[{"o":[0.92,10.26,-23.5],"s":[0.4,0.38,4.47],"k":"antenna"}],"r":[12.0,-10.0,0.0]},{"n":"antenna_r","p":"head","piv":[-1.12,10.45,-14.55],"c":[{"o":[-1.4,10.19,-19.25],"s":[0.56,0.52,4.9],"k":"antenna"}],"r":[-18.0,16.0,4.0]},{"n":"antenna_r_tip","p":"antenna_r","piv":[-1.12,10.45,-19.15],"c":[{"o":[-1.32,10.26,-23.5],"s":[0.4,0.38,4.47],"k":"antenna"}],"r":[12.0,10.0,0.0]},{"n":"abdomen_1","p":"body","piv":[0.0,7.55,-1.5],"c":[{"o":[-1.537,5.09,-1.75],"s":[3.074,4.92,2.999],"k":"ab_seg"},{"o":[-2.26,5.926,-1.735],"s":[4.52,3.247,2.969],"k":"ab_seg"},{"o":[-1.469,5.18,1.101],"s":[2.938,4.68,2.849],"k":"ab_ring"},{"o":[-2.16,5.976,1.116],"s":[4.32,3.089,2.819],"k":"ab_ring"},{"o":[-1.374,5.3,3.801],"s":[2.747,4.36,2.748],"k":"ab_seg"},{"o":[-2.02,6.041,3.816],"s":[4.04,2.878,2.718],"k":"ab_seg"}]},{"n":"abdomen_2","p":"abdomen_1","piv":[0.0,7.48,6.35],"c":[{"o":[-1.78,5.58,6.2],"s":[3.56,3.8,2.65],"k":"ab_ring"},{"o":[-1.56,5.84,8.7],"s":[3.12,3.34,2.55],"k":"ab_seg"}],"r":[2.0,0.0,0.0]},{"n":"abdomen_3","p":"abdomen_2","piv":[0.0,7.55,11.05],"c":[{"o":[-1.28,6.22,10.9],"s":[2.56,2.76,2.45],"k":"ab_ring"},{"o":[-0.92,6.68,13.2],"s":[1.84,1.98,2.65],"k":"ab_tip"},{"o":[-0.8,7.85,15.25],"s":[0.42,0.6,1.8],"k":"cerci"},{"o":[0.38,7.85,15.25],"s":[0.42,0.6,1.8],"k":"cerci"}],"r":[4.0,0.0,0.0]},{"n":"forewing_l","p":"body","piv":[2.15,10.35,-4.6],"c":[{"o":[2.15,9.85,-5.44],"s":[6.5,0.5,3.79],"k":"wing_fore_in"},{"o":[8.6,9.886,-5.56],"s":[6.65,0.44,4.21],"k":"wing_fore_in"}]},{"n":"forewing_l_tip","p":"forewing_l","piv":[15.15,10.29,-5.05],"c":[{"o":[15.15,9.89,-5.37],"s":[6.1,0.4,3.77],"k":"wing_fore_out"},{"o":[21.2,9.926,-5.0],"s":[4.7,0.34,2.4],"k":"wing_fore_out"}]},{"n":"hindwing_l","p":"body","piv":[2.0,9.58,-2.5],"c":[{"o":[2.0,9.16,-2.8],"s":[5.3,0.42,8.65],"k":"wing_hind_in"},{"o":[7.25,9.176,-2.45],"s":[5.35,0.38,8.8],"k":"wing_hind_in"}]},{"n":"hindwing_l_tip","p":"hindwing_l","piv":[12.5,9.48,-1.9],"c":[{"o":[12.5,9.12,-2.1],"s":[4.9,0.36,7.55],"k":"wing_hind_out"},{"o":[17.35,9.136,-1.15],"s":[4.35,0.32,4.15],"k":"wing_hind_out"}]},{"n":"forewing_r","p":"body","piv":[-2.15,10.35,-4.6],"c":[{"o":[-8.65,9.85,-5.44],"s":[6.5,0.5,3.79],"k":"wing_fore_in"},{"o":[-15.25,9.886,-5.56],"s":[6.65,0.44,4.21],"k":"wing_fore_in"}]},{"n":"forewing_r_tip","p":"forewing_r","piv":[-15.15,10.29,-5.05],"c":[{"o":[-21.25,9.89,-5.37],"s":[6.1,0.4,3.77],"k":"wing_fore_out"},{"o":[-25.9,9.926,-5.0],"s":[4.7,0.34,2.4],"k":"wing_fore_out"}]},{"n":"hindwing_r","p":"body","piv":[-2.0,9.58,-2.5],"c":[{"o":[-7.3,9.16,-2.8],"s":[5.3,0.42,8.65],"k":"wing_hind_in"},{"o":[-12.6,9.176,-2.45],"s":[5.35,0.38,8.8],"k":"wing_hind_in"}]},{"n":"hindwing_r_tip","p":"hindwing_r","piv":[-12.5,9.48,-1.9],"c":[{"o":[-17.4,9.12,-2.1],"s":[4.9,0.36,7.55],"k":"wing_hind_out"},{"o":[-21.7,9.136,-1.15],"s":[4.35,0.32,4.15],"k":"wing_hind_out"}]},{"n":"leg_l1_femur","p":"body","piv":[1.95,5.75,-9.25],"c":[{"o":[1.768,5.303,-9.687],"s":[0.624,0.894,0.874],"k":"leg_coxa"},{"o":[2.184,5.261,-9.718],"s":[1.755,1.009,0.936],"k":"leg_femur"},{"o":[3.758,5.223,-9.756],"s":[0.892,1.054,1.013],"k":"leg_joint"}],"r":[12.397,50.049,16.0]},{"n":"leg_l1_tibia","p":"leg_l1_femur","piv":[4.21,5.75,-9.25],"c":[{"o":[4.47,5.389,-9.584],"s":[3.865,0.722,0.669],"k":"leg_tibia"},{"o":[4.23,5.461,-9.518],"s":[0.38,0.578,0.535],"k":"leg_joint"}],"r":[0.0,0.0,57.309]},{"n":"leg_l1_tarsus","p":"leg_l1_tibia","piv":[8.215,5.75,-9.25],"c":[{"o":[8.108,5.536,-9.491],"s":[2.033,0.396,0.482],"k":"leg_tarsus"}],"r":[0.0,0.0,-15.509]},{"n":"leg_l2_femur","p":"body","piv":[2.25,5.72,-5.65],"c":[{"o":[2.054,5.238,-6.12],"s":[0.672,0.963,0.941],"k":"leg_coxa"},{"o":[2.502,5.194,-6.154],"s":[1.487,1.086,1.008],"k":"leg_femur"},{"o":[3.831,5.159,-6.189],"s":[0.855,1.123,1.078],"k":"leg_joint"}],"r":[0.368,2.669,7.863]},{"n":"leg_l2_tibia","p":"leg_l2_femur","piv":[4.226,5.72,-5.65],"c":[{"o":[4.486,5.34,-6.002],"s":[3.835,0.76,0.704],"k":"leg_tibia"},{"o":[4.246,5.416,-5.932],"s":[0.38,0.608,0.563],"k":"leg_joint"}],"r":[0.0,0.0,62.767]},{"n":"leg_l2_tarsus","p":"leg_l2_tibia","piv":[8.201,5.72,-5.65],"c":[{"o":[8.087,5.49,-5.908],"s":[1.972,0.425,0.516],"k":"leg_tarsus"}],"r":[0.0,0.0,-12.409]},{"n":"leg_l3_femur","p":"body","piv":[2.95,5.95,-2.2],"c":[{"o":[2.628,5.159,-2.973],"s":[1.104,1.582,1.546],"k":"leg_coxa"},{"o":[3.364,5.085,-3.028],"s":[9.51,1.785,1.656],"k":"leg_femur_hi"},{"o":[11.972,4.99,-3.04],"s":[3.075,1.92,1.68],"k":"leg_knee"},{"o":[4.1,4.19,-2.92],"s":[4.8,3.52,1.44],"k":"leg_femur"},{"o":[8.8,4.69,-2.82],"s":[2.6,2.52,1.24],"k":"leg_femur_hi"}],"r":[69.59,-44.383,-75.412]},{"n":"leg_l3_tibia","p":"leg_l3_femur","piv":[14.227,5.95,-2.2],"c":[{"o":[14.807,5.532,-2.618],"s":[10.208,0.836,0.836],"k":"leg_tibia"},{"o":[24.011,5.598,-2.543],"s":[2.927,0.704,0.686],"k":"leg_knee"},{"o":[14.247,5.616,-2.534],"s":[0.7,0.669,0.669],"k":"leg_knee"},{"o":[16.767,6.29,-2.52],"s":[0.44,0.64,0.36],"k":"leg_spine","r":[0.0,0.0,-24.0],"p":[16.987,6.31,-2.34]},{"o":[20.028,6.29,-2.24],"s":[0.44,0.72,0.36],"k":"leg_spine","r":[0.0,0.0,-24.0],"p":[20.248,6.31,-2.06]},{"o":[23.29,6.29,-2.52],"s":[0.44,0.64,0.36],"k":"leg_spine","r":[0.0,0.0,-24.0],"p":[23.51,6.31,-2.34]},{"o":[25.831,5.05,-2.44],"s":[0.44,0.66,0.48],"k":"leg_spine","r":[0.0,0.0,26.0],"p":[26.051,5.67,-2.2]}],"r":[0.0,0.0,116.837]},{"n":"leg_l3_tarsus","p":"leg_l3_tibia","piv":[26.771,5.95,-2.2],"c":[{"o":[26.641,5.69,-2.492],"s":[2.851,0.481,0.585],"k":"leg_tarsus"}],"r":[0.0,0.0,-38.733]},{"n":"leg_r1_femur","p":"body","piv":[-1.95,5.75,-9.25],"c":[{"o":[-2.392,5.303,-9.687],"s":[0.624,0.894,0.874],"k":"leg_coxa"},{"o":[-3.939,5.261,-9.718],"s":[1.755,1.009,0.936],"k":"leg_femur"},{"o":[-4.65,5.223,-9.756],"s":[0.892,1.054,1.013],"k":"leg_joint"}],"r":[12.397,-50.049,-16.0]},{"n":"leg_r1_tibia","p":"leg_r1_femur","piv":[-4.21,5.75,-9.25],"c":[{"o":[-8.335,5.389,-9.584],"s":[3.865,0.722,0.669],"k":"leg_tibia"},{"o":[-4.61,5.461,-9.518],"s":[0.38,0.578,0.535],"k":"leg_joint"}],"r":[0.0,0.0,-57.309]},{"n":"leg_r1_tarsus","p":"leg_r1_tibia","piv":[-8.215,5.75,-9.25],"c":[{"o":[-10.141,5.536,-9.491],"s":[2.033,0.396,0.482],"k":"leg_tarsus"}],"r":[0.0,0.0,15.509]},{"n":"leg_r2_femur","p":"body","piv":[-2.25,5.72,-5.65],"c":[{"o":[-2.726,5.238,-6.12],"s":[0.672,0.963,0.941],"k":"leg_coxa"},{"o":[-3.989,5.194,-6.154],"s":[1.487,1.086,1.008],"k":"leg_femur"},{"o":[-4.686,5.159,-6.189],"s":[0.856,1.123,1.078],"k":"leg_joint"}],"r":[0.368,-2.669,-7.863]},{"n":"leg_r2_tibia","p":"leg_r2_femur","piv":[-4.226,5.72,-5.65],"c":[{"o":[-8.321,5.34,-6.002],"s":[3.835,0.76,0.704],"k":"leg_tibia"},{"o":[-4.626,5.416,-5.932],"s":[0.38,0.608,0.563],"k":"leg_joint"}],"r":[0.0,0.0,-62.767]},{"n":"leg_r2_tarsus","p":"leg_r2_tibia","piv":[-8.201,5.72,-5.65],"c":[{"o":[-10.059,5.49,-5.908],"s":[1.972,0.425,0.516],"k":"leg_tarsus"}],"r":[0.0,0.0,12.409]},{"n":"leg_r3_femur","p":"body","piv":[-2.95,5.95,-2.2],"c":[{"o":[-3.732,5.159,-2.973],"s":[1.104,1.582,1.546],"k":"leg_coxa"},{"o":[-12.874,5.085,-3.028],"s":[9.51,1.785,1.656],"k":"leg_femur_hi"},{"o":[-15.047,4.99,-3.04],"s":[3.075,1.92,1.68],"k":"leg_knee"},{"o":[-8.9,4.19,-2.92],"s":[4.8,3.52,1.44],"k":"leg_femur"},{"o":[-11.4,4.69,-2.82],"s":[2.6,2.52,1.24],"k":"leg_femur_hi"}],"r":[69.59,44.383,75.412]},{"n":"leg_r3_tibia","p":"leg_r3_femur","piv":[-14.227,5.95,-2.2],"c":[{"o":[-25.015,5.532,-2.618],"s":[10.208,0.836,0.836],"k":"leg_tibia"},{"o":[-26.938,5.598,-2.543],"s":[2.927,0.704,0.686],"k":"leg_knee"},{"o":[-14.947,5.616,-2.534],"s":[0.7,0.669,0.669],"k":"leg_knee"},{"o":[-17.207,6.29,-2.52],"s":[0.44,0.64,0.36],"k":"leg_spine","r":[0.0,0.0,24.0],"p":[-16.987,6.31,-2.34]},{"o":[-20.468,6.29,-2.24],"s":[0.44,0.72,0.36],"k":"leg_spine","r":[0.0,0.0,24.0],"p":[-20.248,6.31,-2.06]},{"o":[-23.73,6.29,-2.52],"s":[0.44,0.64,0.36],"k":"leg_spine","r":[0.0,0.0,24.0],"p":[-23.51,6.31,-2.34]},{"o":[-26.271,5.05,-2.44],"s":[0.44,0.66,0.48],"k":"leg_spine","r":[0.0,0.0,-26.0],"p":[-26.051,5.67,-2.2]}],"r":[0.0,0.0,-116.837]},{"n":"leg_r3_tarsus","p":"leg_r3_tibia","piv":[-26.771,5.95,-2.2],"c":[{"o":[-29.492,5.69,-2.492],"s":[2.85,0.481,0.585],"k":"leg_tarsus"}],"r":[0.0,0.0,38.733]}];
+
+// ============================================================================
+// EXACT GECKOLIB MATRIX MATH + ANALYTICAL 6-LEG RADIAL IK
+// ============================================================================
+function smoothstep(a, b, x) { const t = Math.max(0, Math.min(1, (x-a)/Math.max(1e-6, b-a))); return t*t*(3-2*t); }
+function ease(t) { t = Math.max(0, Math.min(1, t)); return t*t*(3-2*t); }
+function wrapNear(d, ref) { while (d-ref > 180) d -= 360; while (d-ref < -180) d += 360; return d; }
+
+function mat3Mul(a, b) {
+  const o = new Float32Array(9);
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++)
+      o[i*3+j] = a[i*3]*b[j] + a[i*3+1]*b[3+j] + a[i*3+2]*b[6+j];
+  return o;
+}
+function mat3Scale(m, s) {
+  return new Float32Array([m[0]*s[0],m[1]*s[1],m[2]*s[2], m[3]*s[0],m[4]*s[1],m[5]*s[2], m[6]*s[0],m[7]*s[1],m[8]*s[2]]);
+}
+function mat3T(m) { return new Float32Array([m[0],m[3],m[6], m[1],m[4],m[7], m[2],m[5],m[8]]); }
+function mat3Vec(m, v) { return [m[0]*v[0]+m[1]*v[1]+m[2]*v[2], m[3]*v[0]+m[4]*v[1]+m[5]*v[2], m[6]*v[0]+m[7]*v[1]+m[8]*v[2]]; }
+function norm3(v) { const l = Math.hypot(v[0],v[1],v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; }
+function turnY(d) { const r = d*D2R, c = Math.cos(r), s = Math.sin(r); return new Float32Array([c,0,s, 0,1,0, -s,0,c]); }
+function turnZ(d) { const r = d*D2R, c = Math.cos(r), s = Math.sin(r); return new Float32Array([c,-s,0, s,c,0, 0,0,1]); }
+function eulerMat3(r) {
+  const rx = -r[0]*D2R, ry = r[1]*D2R, rz = -r[2]*D2R;
+  const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz);
+  return mat3Mul(mat3Mul([cz,-sz,0, sz,cz,0, 0,0,1], [cy,0,sy, 0,1,0, -sy,0,cy]), [1,0,0, 0,cx,-sx, 0,sx,cx]);
+}
+function matToRot(m) {
+  const sy = Math.max(-1, Math.min(1, -m[6]));
+  const ry = Math.asin(sy);
+  if (Math.abs(Math.cos(ry)) < 1e-5) return [0, ry*R2D, -Math.atan2(-m[1], m[4])*R2D];
+  return [-Math.atan2(m[7], m[8])*R2D, ry*R2D, -Math.atan2(m[3], m[0])*R2D];
+}
+
+function emptyPose() {
+  const p = {};
+  for (const b of BONES) if (b.n !== "root") p[b.n] = {};
+  return p;
+}
+function bodyWorld(p) {
+  const bp = p.body.position || [0,0,0], br = p.body.rotation || [0,0,0];
+  return [[bp[0], 7.7+bp[1], -6.0+bp[2]], eulerMat3(br)];
+}
+function solveLegIK(p, key, target, a3Bias=0) {
+  const lg = LEGS[key], s = lg.s, [L1,L2,L3] = lg.L, [rf0,rt0,rm0] = lg.rest;
+  const [bw, Mb] = bodyWorld(p);
+  const off = mat3Vec(Mb, lg.hip);
+  const Hw = [bw[0]+off[0], bw[1]+off[1], bw[2]+off[2]];
+  const dx = target[0]-Hw[0], dz = target[2]-Hw[2];
+  const R = Math.max(1.8, Math.hypot(dx, dz));
+  const psiW = Math.atan2(-dz, s*dx) * R2D;
+  const a3 = Math.max(-84, Math.min(-28, lg.a0[2] + a3Bias));
+  const y3 = target[1] + lg.pad * Math.cos(Math.abs(a3)*D2R);
+  const r2 = R - L3 * Math.cos(a3*D2R), y2 = y3 - L3 * Math.sin(a3*D2R);
+  let dr = r2, dy = y2 - Hw[1], d = Math.hypot(dr, dy);
+  const mxR = (L1+L2)*0.992, mnR = Math.abs(L1-L2)+0.30;
+  if (d > mxR) { const sc = mxR/d; dr*=sc; dy*=sc; d=mxR; }
+  else if (d < mnR) { const sc = mnR/Math.max(d,0.01); dr*=sc; dy*=sc; d=mnR; }
+  const ca = Math.max(-1, Math.min(1, (L1*L1+d*d-L2*L2)/(2*L1*d)));
+  const a1 = Math.atan2(dy, dr)*R2D + Math.acos(ca)*R2D;
+  const a2 = Math.atan2(y2 - (Hw[1]+L1*Math.sin(a1*D2R)), r2 - L1*Math.cos(a1*D2R)) * R2D;
+  const M1w = mat3Mul(turnY(s*psiW), turnZ(s*a1));
+  const r1t = matToRot(mat3Mul(mat3T(Mb), M1w));
+  p[`leg_${key}_femur`].rotation  = [wrapNear(r1t[0],rf0[0])-rf0[0], wrapNear(r1t[1],rf0[1])-rf0[1], wrapNear(r1t[2],rf0[2])-rf0[2]];
+  p[`leg_${key}_tibia`].rotation  = [0, 0, wrapNear(-s*(a2-a1), rt0[2])-rt0[2]];
+  p[`leg_${key}_tarsus`].rotation = [0, 0, wrapNear(-s*(a3-a2), rm0[2])-rm0[2]];
+}
+function setLegFK(p, key, psiD, a1D, a2D, a3D) {
+  const lg = LEGS[key], s = lg.s, [rf0,rt0,rm0] = lg.rest;
+  const a1 = lg.a0[0]+a1D, a2 = lg.a0[1]+a2D, a3 = lg.a0[2]+a3D, psi = lg.psi0+psiD;
+  const r1t = matToRot(mat3Mul(turnY(s*psi), turnZ(s*a1)));
+  p[`leg_${key}_femur`].rotation  = [wrapNear(r1t[0],rf0[0])-rf0[0], wrapNear(r1t[1],rf0[1])-rf0[1], wrapNear(r1t[2],rf0[2])-rf0[2]];
+  p[`leg_${key}_tibia`].rotation  = [0, 0, wrapNear(-s*(a2-a1), rt0[2])-rt0[2]];
+  p[`leg_${key}_tarsus`].rotation = [0, 0, wrapNear(-s*(a3-a2), rm0[2])-rm0[2]];
+}
+function pinAllLegs(p) { for (const k of LEG_KEYS) solveLegIK(p, k, LEGS[k].foot0, 0); }
+function solveTripodWalk(p, t, L) {
+  const duty = 0.60, strideZ = WALK_SPEED_PX * L * duty;
+  for (const k of LEG_KEYS) {
+    const f0 = LEGS[k].foot0, s = LEGS[k].s;
+    const u = ((t / L) + TRIPOD_PHASE[k]) % 1.0;
+    let dz, dy = 0, dx = 0, a3b = 0;
+    if (u < duty) { dz = -0.5*strideZ + strideZ*(u/duty); }
+    else {
+      const sw = (u - duty) / (1 - duty), arc = Math.sin(Math.PI * sw);
+      dz = 0.5*strideZ - strideZ*ease(sw);
+      dy = 1.55 * Math.pow(arc, 1.05); dx = s * 0.28 * arc; a3b = 12 * arc;
+    }
+    solveLegIK(p, k, [f0[0]+dx, dy, f0[2]+dz], a3b);
+  }
+}
+
+// ============================================================================
+// ALL 9 VERIFIED SAVANNA LOCUST CLIPS (1:1 PORT OF tools/savanna_locust_anims.py)
+// ============================================================================
+function applyFoldedWings(p, br=0, sw=0, loosen=0) {
+  for (const [s, tag] of [[1,"l"],[-1,"r"]]) {
+    p[`forewing_${tag}`].position = [s*(-0.80+0.08*loosen), 0.42+0.04*br+0.06*loosen, 0.45];
+    p[`forewing_${tag}`].rotation = [-83+2*loosen+0.5*br, s*(-91+1.5*loosen+0.5*br+s*sw), s*(3+1.2*loosen-0.5*br)];
+    p[`forewing_${tag}_tip`].rotation = [0, s*-1, s*1];
+    p[`hindwing_${tag}`].position = [s*-0.72, -0.55, -0.95];
+    p[`hindwing_${tag}`].rotation = [-83+2*loosen, s*(-91+1.5*loosen), s*(3+1.0*loosen)];
+    p[`hindwing_${tag}`].scale = [0.76, 0.46, 0.08];
+    p[`hindwing_${tag}_tip`].rotation = [0, 0, 0];
+    p[`hindwing_${tag}_tip`].scale = [0.76, 0.46, 0.08];
+  }
+}
+const FLY_F = {me:25,af:24,bs:-2,as:11,f8:3.0,pr:18,su:-30,ps:2.0,tb:13,tt:8.0,ts:3.2,bc:-1.8};
+const FLY_H = {me:23,af:21,bs:-4,as:8.0,f8:2.4,pr:15,su:-24,ps:1.9,tb:9.5,tt:6.0,ts:2.4,bc:-1.5};
+
+function locustWingAngles(ph, s, k, env=1) {
+  const c1 = Math.cos(ph), c2 = Math.cos(2*ph), s1 = Math.sin(ph);
+  const elev = k.me + env*k.af*(c1 + 0.07*c2);
+  const sweep = k.bs + env*(-k.as*c1 + k.f8*Math.sin(2*ph));
+  const sq = Math.tanh(k.ps*s1) / Math.tanh(k.ps);
+  const pitch = env*(0.5*(k.pr+k.su) + 0.5*(k.pr-k.su)*sq);
+  const slag = Math.sin(ph - 0.28);
+  return [
+    [pitch, s*sweep, -s*elev],
+    [env*(-k.tt*Math.sin(ph-0.20)), s*env*(-k.ts*slag), -s*(k.bc+env*k.tb*slag)],
+  ];
+}
+function applyFlightWings(p, ph, env=1) {
+  for (const [s, tag] of [[1,"l"],[-1,"r"]]) {
+    const [fr, ft] = locustWingAngles(ph, s, FLY_F, env);
+    const [hr, ht] = locustWingAngles(ph - 0.42, s, FLY_H, env);
+    p[`forewing_${tag}`].position = [0,0,0]; p[`forewing_${tag}`].rotation = fr; p[`forewing_${tag}_tip`].rotation = ft;
+    p[`hindwing_${tag}`].position = [0,0,0]; p[`hindwing_${tag}`].rotation = hr; p[`hindwing_${tag}`].scale = [1,1,1];
+    p[`hindwing_${tag}_tip`].rotation = ht; p[`hindwing_${tag}_tip`].scale = [1,1,1];
+  }
+}
+function setFlightLegs(p, tuck=1, kick=0, wph=0) {
+  const w = Math.sin(wph), act = Math.max(tuck, kick);
+  for (const k of ["l1","r1"]) setLegFK(p, k, -12*tuck, -14*tuck, -34*tuck, 18*tuck);
+  for (const k of ["l2","r2"]) setLegFK(p, k, -16*tuck, -12*tuck, -32*tuck, 16*tuck);
+  for (const k of ["l3","r3"]) {
+    const lg = LEGS[k];
+    const a1T = (-20*kick - 16*(1-kick)) + 1.2*w*tuck;
+    const a2T = ( -8*kick +  4*(1-kick)) + 1.0*w*tuck;
+    const a3T = (-12*kick -  6*(1-kick));
+    setLegFK(p, k, 16*act, (a1T - lg.a0[0])*act, (a2T - lg.a0[1])*act, (a3T - lg.a0[2])*act);
+  }
+}
+function blendPoses(pa, pb, a) {
+  const out = emptyPose(); a = Math.max(0, Math.min(1, a));
+  for (const b of BONES) {
+    if (b.n === "root") continue;
+    const da = pa[b.n]||{}, db = pb[b.n]||{};
+    for (const ch of ["position","rotation","scale"]) {
+      const def = ch==="scale" ? [1,1,1] : [0,0,0];
+      if (da[ch] || db[ch]) {
+        const va = da[ch]||def, vb = db[ch]||def;
+        out[b.n][ch] = [va[0]*(1-a)+vb[0]*a, va[1]*(1-a)+vb[1]*a, va[2]*(1-a)+vb[2]*a];
+      }
+    }
+  }
+  return out;
+}
+
+function evalIdle(t, L) {
+  const u = (t/L)%1, ph = 2*Math.PI*u, br = Math.sin(ph), br2 = Math.sin(2*ph);
+  const p = emptyPose();
+  p.body.position = [0, 0.14*br, 0]; p.body.rotation = [-0.7*br, 0, 0];
+  p.head.rotation = [1.5*br, 5*Math.sin(ph-0.4)*(0.65+0.35*Math.cos(2*ph)), 0.6*Math.sin(ph)];
+  for (const [s, tag] of [[1,"l"],[-1,"r"]]) {
+    const tw = 7.5*Math.sin(2*ph + (s>0?0:1.7)), tap = 4.5*Math.cos(3*ph + (s>0?0.4:2.2));
+    p[`antenna_${tag}`].rotation = [tap, s*tw, 0]; p[`antenna_${tag}_tip`].rotation = [0.6*tap, s*0.5*tw, 0];
+    p[`mandible_${tag}`].rotation = [0, 0, s*(1.2+1.2*br2)];
+  }
+  p.abdomen_1.rotation = [2.4*br2, 0, 0];
+  p.abdomen_2.rotation = [2.6*Math.sin(2*ph-0.5), 0, 0];
+  p.abdomen_3.rotation = [2.4*Math.sin(2*ph-1.0), 0, 0];
+  applyFoldedWings(p, br); pinAllLegs(p); return p;
+}
+const P_IDLE0 = evalIdle(0, 3.0);
+
+function evalWalk(t, L) {
+  const u = (t/L)%1, ph = 2*Math.PI*u, bob = 0.26*Math.sin(2*ph), sway = 1.4*Math.sin(ph);
+  const p = emptyPose();
+  p.body.position = [0.20*Math.sin(ph), bob, 0];
+  p.body.rotation = [-1.0+0.9*Math.cos(2*ph), sway*0.65, sway*0.6];
+  p.head.rotation = [1.6-0.7*Math.cos(2*ph), -sway*0.8, 0];
+  for (const [s, tag] of [[1,"l"],[-1,"r"]]) {
+    p[`antenna_${tag}`].rotation = [6+5.5*Math.sin(ph+(s>0?0:Math.PI)), s*4*Math.cos(ph), 0];
+    p[`antenna_${tag}_tip`].rotation = [4.5*Math.sin(ph), 0, 0];
+  }
+  p.abdomen_1.rotation = [1.5*Math.sin(2*ph-0.4), -sway*0.45, 0];
+  p.abdomen_2.rotation = [1.6*Math.sin(2*ph-0.8), -sway*0.55, 0];
+  p.abdomen_3.rotation = [1.6*Math.sin(2*ph-1.2), -sway*0.60, 0];
+  applyFoldedWings(p, 0.4*Math.sin(2*ph), sway*0.4);
+  solveTripodWalk(p, t, L); return p;
+}
+
+function evalGraze(t, L) {
+  const u = (t/L)%1, ph = 2*Math.PI*u, dip = 0.5-0.5*Math.cos(ph), chomp = 0.5+0.5*Math.sin(8*ph);
+  const p = emptyPose();
+  p.body.position = [0, -0.85*dip, -0.25*dip];
+  p.body.rotation = [7.5*dip+0.9*dip*Math.sin(4*ph), 0, 0];
+  p.head.rotation = [11*dip+2.4*dip*Math.sin(4*ph), 4*dip*Math.sin(2*ph), 0];
+  for (const [s, tag] of [[1,"l"],[-1,"r"]]) {
+    p[`mandible_${tag}`].rotation = [0, 0, s*(2+18*dip*chomp)];
+    p[`antenna_${tag}`].rotation = [20*dip+5*dip*Math.sin(4*ph+(s>0?0:1.5)), s*(-6*dip+4*Math.cos(2*ph)), 0];
+    p[`antenna_${tag}_tip`].rotation = [12*dip, 0, 0];
+  }
+  p.abdomen_1.rotation = [-3*dip+1.8*Math.sin(2*ph), 0, 0];
+  p.abdomen_2.rotation = [-2.5*dip+1.6*Math.sin(2*ph-0.5), 0, 0];
+  p.abdomen_3.rotation = [-1.8*dip+1.4*Math.sin(2*ph-1.0), 0, 0];
+  applyFoldedWings(p, 0.6*Math.sin(2*ph)); pinAllLegs(p); return p;
+}
+
+function evalJumpCharge(t, L) {
+  const u = smoothstep(0, 1, t/L), p = emptyPose();
+  p.body.position = [0, -1.65*u, 0.45*u]; p.body.rotation = [-8.5*u, 0, 0];
+  p.head.rotation = [7.5*u, 0, 0];
+  p.abdomen_1.rotation = [4*u, 0, 0]; p.abdomen_2.rotation = [3*u, 0, 0]; p.abdomen_3.rotation = [2*u, 0, 0];
+  for (const [s, tag] of [[1,"l"],[-1,"r"]]) {
+    p[`antenna_${tag}`].rotation = [-10*u, s*-6*u, 0]; p[`antenna_${tag}_tip`].rotation = [-6*u, 0, 0];
+  }
+  applyFoldedWings(p, 0, 0, 0.8*u); pinAllLegs(p);
+  return t < 0.06 ? blendPoses(P_IDLE0, p, smoothstep(0, 0.06, t)) : p;
+}
+const P_CHARGE_END = evalJumpCharge(0.40, 0.40);
+
+function evalFlutterFly(t, L) {
+  const u = (t/L)%1, ph = 2*Math.PI*u, p = emptyPose();
+  p.body.position = [0, 6.0 + 0.62*Math.sin(ph-0.55), 0];
+  p.body.rotation = [-8.0 - 2.2*Math.cos(ph), 0, 0];
+  p.head.rotation = [6.5 + 1.4*Math.cos(ph), 0, 0];
+  for (const [s, tag] of [[1,"l"],[-1,"r"]]) {
+    p[`antenna_${tag}`].rotation = [-8+2.5*Math.sin(ph), s*-10, 0];
+    p[`antenna_${tag}_tip`].rotation = [3*Math.cos(ph), 0, 0];
+  }
+  p.abdomen_1.rotation = [-3.5-2*Math.sin(ph-0.3), 0, 0];
+  p.abdomen_2.rotation = [-2.5-2.4*Math.sin(ph-0.7), 0, 0];
+  p.abdomen_3.rotation = [-2.0-2.2*Math.sin(ph-1.1), 0, 0];
+  applyFlightWings(p, ph, 1.0); setFlightLegs(p, 1.0, 0.0, ph); return p;
+}
+const P_FLY0 = evalFlutterFly(0, 0.32);
+
+function evalSwarmGlide(t, L) {
+  const u = (t/L)%1, ph = 2*Math.PI*u, p = emptyPose();
+  p.body.position = [0, 6.0+0.45*Math.sin(ph), 0];
+  p.body.rotation = [-6.5-1.5*Math.cos(ph), 0, 1.8*Math.sin(ph)];
+  p.head.rotation = [5.5+1.0*Math.cos(ph), 0, 0];
+  for (const [s, tag] of [[1,"l"],[-1,"r"]]) {
+    p[`antenna_${tag}`].rotation = [-9+1.5*Math.sin(ph), s*-12, 0];
+    p[`antenna_${tag}_tip`].rotation = [2*Math.cos(ph), 0, 0];
+    const sh = 3.2*Math.sin(4*ph);
+    p[`forewing_${tag}`].position = [0,0,0]; p[`forewing_${tag}`].rotation = [-6+1.5*Math.sin(ph), s*-8, -s*(19+sh*0.5)];
+    p[`forewing_${tag}_tip`].rotation = [sh*0.6, s*-2, -s*(2.5+sh)];
+    p[`hindwing_${tag}`].position = [0,0,0]; p[`hindwing_${tag}`].rotation = [-4+1.2*Math.sin(ph), s*-6, -s*(16+sh*0.4)]; p[`hindwing_${tag}`].scale = [1,1,1];
+    p[`hindwing_${tag}_tip`].rotation = [sh*0.5, s*-1.5, -s*(2+sh*0.8)]; p[`hindwing_${tag}_tip`].scale = [1,1,1];
+  }
+  p.abdomen_1.rotation = [-2.5+1.2*Math.sin(ph), 0, 0];
+  p.abdomen_2.rotation = [-2.0+1.4*Math.sin(ph-0.5), 0, 0];
+  p.abdomen_3.rotation = [-1.5+1.5*Math.sin(ph-1.0), 0, 0];
+  setFlightLegs(p, 1.0, 0.25, ph); return p;
+}
+
+function evalJumpLaunch(t, L) {
+  const u = t/L, rise = smoothstep(0.0, 0.56, u), unfold = smoothstep(0.32, 0.72, u);
+  const beatEnv = smoothstep(0.45, 0.84, u), kickP = smoothstep(0.16, 0.42, u)*(1-smoothstep(0.58, 0.92, u));
+  const airTuck = smoothstep(0.06, 0.56, u), ph = 2*Math.PI*1.5*Math.max(0, (u-0.28)/0.72);
+  const p = emptyPose();
+  p.body.position = [0, -1.65*(1-rise) + (6.6*rise - 0.6*smoothstep(0.70,1.0,u)), 0.45*(1-rise)];
+  p.body.rotation = [-8.5*(1-rise) + (-15*kickP - 8*(1-kickP))*rise, 0, 0];
+  p.head.rotation = [7.5+2*kickP, 0, 0];
+  p.abdomen_1.rotation = [4*(1-rise)-3.5*rise, 0, 0]; p.abdomen_2.rotation = [3*(1-rise)-2.5*rise, 0, 0]; p.abdomen_3.rotation = [2*(1-rise)-2*rise, 0, 0];
+  for (const [s, tag] of [[1,"l"],[-1,"r"]]) p[`antenna_${tag}`].rotation = [-10+2*rise, s*(-6-4*rise), 0];
+  const pf = emptyPose(), po = emptyPose(); applyFoldedWings(pf, 0, 0, 0.8); applyFlightWings(po, ph, Math.max(0.25, beatEnv));
+  for (const bn of ["forewing_l","forewing_l_tip","forewing_r","forewing_r_tip","hindwing_l","hindwing_l_tip","hindwing_r","hindwing_r_tip"]) {
+    for (const ch of ["position","rotation","scale"]) {
+      const def = ch==="scale" ? [1,1,1] : [0,0,0];
+      if (pf[bn][ch] || po[bn][ch]) {
+        const va = pf[bn][ch]||def, vb = po[bn][ch]||def;
+        p[bn][ch] = [va[0]*(1-unfold)+vb[0]*unfold, va[1]*(1-unfold)+vb[1]*unfold, va[2]*(1-unfold)+vb[2]*unfold];
+      }
+    }
+  }
+  setFlightLegs(p, airTuck, kickP, ph);
+  if (u < 0.20) {
+    const pp = emptyPose(); pp.body.position = p.body.position; pp.body.rotation = p.body.rotation; pinAllLegs(pp);
+    const aAir = smoothstep(0.08, 0.20, u);
+    for (const k of LEG_KEYS) for (const seg of ["femur","tibia","tarsus"]) {
+      const bn = `leg_${k}_${seg}`, rg = pp[bn].rotation, ra = p[bn].rotation;
+      p[bn].rotation = [rg[0]*(1-aAir)+ra[0]*aAir, rg[1]*(1-aAir)+ra[1]*aAir, rg[2]*(1-aAir)+ra[2]*aAir];
+    }
+  }
+  if (u < 0.10) return blendPoses(P_CHARGE_END, p, smoothstep(0, 0.10, u));
+  if (u > 0.84) return blendPoses(p, P_FLY0, smoothstep(0.84, 1.0, u));
+  return p;
+}
+
+function evalJumpLand(t, L) {
+  const u = t/L, desc = smoothstep(0.08, 0.68, u), flare = Math.sin(Math.PI*smoothstep(0.05, 0.52, u));
+  const cush = Math.sin(Math.PI*smoothstep(0.62, 0.90, u)), fold = smoothstep(0.22, 0.56, u);
+  const beatEnv = 1-smoothstep(0.18, 0.48, u), gearT = 1-smoothstep(0.36, 0.82, u), ph = 2*Math.PI*1.5*u;
+  const pa = emptyPose();
+  pa.body.position = [0, 6*(1-desc)-0.85*cush, 0]; pa.body.rotation = [-8*(1-desc)-11*flare-2*cush, 0, 0];
+  pa.head.rotation = [6.5*(1-desc)+6*flare, 0, 0];
+  pa.abdomen_1.rotation = [-3.5*(1-desc)+3*flare, 0, 0]; pa.abdomen_2.rotation = [-2.5*(1-desc)+2.5*flare, 0, 0]; pa.abdomen_3.rotation = [-2*(1-desc)+2*flare, 0, 0];
+  for (const [s, tag] of [[1,"l"],[-1,"r"]]) pa[`antenna_${tag}`].rotation = [-8*(1-fold), s*-10*(1-fold), 0];
+  const po = emptyPose(), pf = emptyPose(); applyFlightWings(po, ph, beatEnv); applyFoldedWings(pf);
+  for (const bn of ["forewing_l","forewing_l_tip","forewing_r","forewing_r_tip","hindwing_l","hindwing_l_tip","hindwing_r","hindwing_r_tip"]) {
+    for (const ch of ["position","rotation","scale"]) {
+      const def = ch==="scale" ? [1,1,1] : [0,0,0];
+      if (po[bn][ch] || pf[bn][ch]) {
+        const va = po[bn][ch]||def, vb = pf[bn][ch]||def;
+        pa[bn][ch] = [va[0]*(1-fold)+vb[0]*fold, va[1]*(1-fold)+vb[1]*fold, va[2]*(1-fold)+vb[2]*fold];
+      }
+    }
+  }
+  setFlightLegs(pa, gearT, 0, ph);
+  if (gearT < 0.999) {
+    const pg = emptyPose(); pg.body.position = [0, -0.85*cush, 0]; pg.body.rotation = [-2*cush, 0, 0]; pinAllLegs(pg);
+    for (const k of LEG_KEYS) for (const seg of ["femur","tibia","tarsus"]) {
+      const bn = `leg_${k}_${seg}`, rg = pg[bn].rotation, ra = pa[bn].rotation;
+      pa[bn].rotation = [rg[0]*(1-gearT)+ra[0]*gearT, rg[1]*(1-gearT)+ra[1]*gearT, rg[2]*(1-gearT)+ra[2]*gearT];
+    }
+  }
+  if (u < 0.10) return blendPoses(P_FLY0, pa, smoothstep(0, 0.10, u));
+  if (u > 0.86) return blendPoses(pa, P_IDLE0, smoothstep(0.86, 1.0, u));
+  return pa;
+}
+
+function evalDeath(t, L) {
+  const u = ease(t/L), uLeg = smoothstep(0, 0.50, t/L), uDrop = smoothstep(0.18, 1.0, t/L), p = emptyPose();
+  p.body.position = [0, -2.45*uDrop, 0]; p.body.rotation = [2.5*u, 0, 6*u];
+  p.head.rotation = [5*u, -8*u, 4*u];
+  p.abdomen_1.rotation = [-3*u, 4*u, 0]; p.abdomen_2.rotation = [-3.5*u, 5*u, 0]; p.abdomen_3.rotation = [-2.5*u, 4*u, 0];
+  for (const [s, tag] of [[1,"l"],[-1,"r"]]) { p[`antenna_${tag}`].rotation = [18*u, s*-16*u, 0]; p[`antenna_${tag}_tip`].rotation = [14*u, 0, 0]; }
+  applyFoldedWings(p, 0, 0, 1.2*u);
+  for (const k of ["l1","r1","l2","r2"]) setLegFK(p, k, -16*uLeg, 40*uLeg, -86*uLeg, -40*uLeg);
+  for (const [s, tag] of [[1,"l"],[-1,"r"]]) {
+    p[`leg_${tag}3_femur`].rotation = [0, s*-10*uLeg, s*-24*uLeg];
+    p[`leg_${tag}3_tibia`].rotation = [0, 0, s*-50*uLeg];
+    p[`leg_${tag}3_tarsus`].rotation = [0, 0, s*24*uLeg];
+  }
+  return t < 0.06 ? blendPoses(P_IDLE0, p, smoothstep(0, 0.06, t)) : p;
+}
+
+// Seamless Full Jump-to-Flight-to-Land Demo Combo (3.30 s loop!)
+function evalJumpCombo(t) {
+  if (t < 0.40) return evalJumpCharge(t, 0.40);
+  if (t < 1.05) return evalJumpLaunch(t - 0.40, 0.65);
+  if (t < 2.01) return evalFlutterFly((t - 1.05) % 0.32, 0.32);
+  if (t < 2.71) return evalJumpLand(t - 2.01, 0.70);
+  return evalIdle(t - 2.71, 3.00);
+}
+
+const CLIPS = [
+  { id:"jump_combo",  label:"★ Full Jump Sequence", len:3.30, loop:true,  air:true,  desc:"Zero-clip showcase: jump_charge -> legs drop & kick down-back before wings unfold -> 3× dorsal flutter_fly -> wings fold before legs rise -> idle!", fn:evalJumpCombo },
+  { id:"flutter_fly", label:"flutter_fly",          len:0.32, loop:true,  air:true,  desc:"Real locust flight: dorsal-biased 4-wing beats (+1°..+48°) flying cleanly ABOVE horizontally trailing hind legs underneath (try 0.15×!)", fn:evalFlutterFly },
+  { id:"swarm_glide", label:"swarm_glide",          len:0.80, loop:true,  air:true,  desc:"Buoyant dihedral V-wing savanna glide (+19°/+16°) cleanly above trailing hind legs", fn:evalSwarmGlide },
+  { id:"walk",        label:"walk",                 len:0.84, loop:true,  air:false, desc:"Zero-slide 6-leg alternating tripod walk (0.082 b/s — watch planted feet lock cleanly onto the moving ground grid!)", fn:evalWalk, walk:true },
+  { id:"graze_chomp", label:"graze_chomp",          len:2.00, loop:true,  air:false, desc:"Savanna grass nibbling: body dips forward, antennae probe blades, chewing mandibles rapidly scissor open & shut", fn:evalGraze },
+  { id:"jump_charge", label:"jump_charge",          len:0.40, loop:false, air:false, desc:"Spring-loaded catapult crouch coiling the towering hind knees tight with zero clipping before liftoff", fn:evalJumpCharge },
+  { id:"jump_launch", label:"jump_launch",          len:0.65, loop:false, air:true,  desc:"Hind legs drop & kick down-back cleanly below the abdomen BEFORE all 4 wings burst open above them", fn:evalJumpLaunch },
+  { id:"jump_land",   label:"jump_land",            len:0.70, loop:false, air:true,  desc:"Wings fold cleanly into the narrow roof-tent BEFORE the hind knees swing back up for a cushioned y=0 touchdown", fn:evalJumpLand },
+  { id:"idle",        label:"idle",                 len:3.00, loop:true,  air:false, desc:"Grounded roof-tent rest: rhythmic Orthopteran abdominal breathing pump, vertical-eye scan & stout antenna taps", fn:evalIdle },
+  { id:"death",       label:"death",                len:0.75, loop:false, air:false, desc:"Clean inward leg curl & slack slump settling smoothly above y=0.000 (0.00 px ground dip)", fn:evalDeath },
+];
+
+// ============================================================================
+// 1:1 PIXEL-ART ATLAS PAINTER
+// ============================================================================
+function mix(a, b, t) { return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t]; }
+function shade(c, k) { return [c[0]*k, c[1]*k, c[2]*k]; }
+function clampRGB(c) { return [Math.max(0,Math.min(255,Math.round(c[0]))), Math.max(0,Math.min(255,Math.round(c[1]))), Math.max(0,Math.min(255,Math.round(c[2])))]; }
+function hash3(x, y, z) {
+  let n = Math.imul(x|0, 374761393) + Math.imul(y|0, 668265263) + Math.imul(z|0, 2147483647);
+  n = (n ^ (n >>> 13)) >>> 0; n = Math.imul(n, 1274126177) >>> 0;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296.0;
+}
+function paintPixel(pal, part, face, x, y, z, o, sz) {
+  const isSwarm = pal.is_swarm, ax = Math.abs(x);
+  const px = Math.floor(ax*2.2), py = Math.floor(y*2.2), pz = Math.floor(z*2.2);
+  const h0 = hash3(px, py, pz), h1 = hash3(px+19, py+7, pz+31);
+  const fMul = face==="up"?1.06 : face==="down"?0.76 : face==="north"?0.98 : face==="south"?0.92 : face==="east"?0.96 : 0.94;
+  if (part === "eye") {
+    let c = Math.sin((z*1.18+ax*0.55)*Math.PI*2.4) > -0.10 ? pal.eye_light : pal.eye_dark;
+    c = shade(c, 0.86 + 0.24*Math.max(0,Math.min(1,(y-8.35)/3.0)) + (h0-0.5)*0.06);
+    if (y>10.15 && y<10.85 && z<-12.65 && z>-13.35 && face!=="down" && face!=="south") c = mix(c, pal.eye_glint, 0.72);
+    return clampRGB(c);
+  }
+  if (part==="head_core"||part==="head_face"||part==="head_mouth") {
+    let base = part==="head_face"?pal.face_mid:pal.chitin_mid;
+    if (part==="head_mouth") base = mix(pal.face_mid, pal.chitin_dark, 0.35);
+    let c = mix(base, pal.chitin_hi, 0.22*h0);
+    if (part==="head_face" && face==="north" && ax<0.48 && y>6.85 && y<10.45) c = mix(pal.costa, pal.chitin_hi, 0.20*h0);
+    if (part==="head_face" && face==="north") {
+      if (ax<0.26 && y>9.15 && y<9.65) return clampRGB(shade(pal.ocellus, 1.08));
+      if (ax>1.15 && ax<1.62 && y>9.95 && y<10.42) return clampRGB(shade(pal.ocellus, 1.06));
+    }
+    if (y<8.45 && y>5.85 && ax>1.35 && z<-12.20 && z>-13.65) c = mix(c, pal.cheek_stripe, isSwarm?0.82:0.58);
+    if (isSwarm && part==="head_core" && y>10.55 && ax<1.30) c = mix(c, pal.pronotum_mid, 0.55);
+    return clampRGB(shade(c, fMul));
+  }
+  if (part==="mandible") return clampRGB(shade(y<o[1]+0.35?shade(pal.mandible,0.72):pal.mandible, fMul*(0.94+0.12*h0)));
+  if (part==="palp") return clampRGB(shade(pal.palp, fMul*(0.94+0.10*h0)));
+  if (part==="antenna") return clampRGB(shade((((Math.floor(z*1.45)%2)+2)%2)===0?pal.ant_a:pal.ant_b, fMul*(0.95+0.10*h0)));
+  if (part==="pronotum_keel") return clampRGB(shade(mix(pal.pronotum_keel, pal.chitin_hi, 0.18*h0), fMul*1.04));
+  if (part==="pronotum") {
+    let c = mix(pal.pronotum_mid, pal.pronotum_dark, 0.20*h0);
+    if (z<-10.55) c = mix(pal.pronotum_trim, pal.chitin_hi, 0.18*h0);
+    else if (y<7.15 && ax>2.30 && (face==="east"||face==="west")) c = mix(pal.pronotum_trim, pal.pronotum_dark, y<6.68?0.42:0);
+    else if (y>8.95 && ((z>-9.62&&z<-9.20)||(z>-8.12&&z<-7.70)||(z>-6.58&&z<-6.14))) c = pal.pronotum_dark;
+    else if (!isSwarm) {
+      if (y>8.75 && y<9.55 && ax>2.25 && (face==="east"||face==="west")) c = mix(c, pal.pronotum_trim, 0.46);
+      else if (h1>0.72) c = mix(c, pal.chitin_hi, 0.26);
+    } else {
+      if (y>7.80 && y<9.10 && ax>2.30 && z>-9.4 && z<-7.2 && (face==="east"||face==="west")) c = mix(c, pal.chitin_mid, h1>0.40?0.76:0.15);
+      else if (face==="up" && ax<1.15) c = mix(c, pal.pronotum_keel, 0.24);
+    }
+    return clampRGB(shade(c, fMul));
+  }
+  if (part==="thorax_core") {
+    let c = mix(pal.chitin_mid, pal.chitin_dark, 0.22);
+    if ((face==="east"||face==="west") && y>6.2 && y<8.8 && z>-6.2 && z<-1.6) c = mix(pal.pronotum_mid, pal.chitin_mid, isSwarm?0.25:0.55);
+    else c = mix(c, pal.chitin_hi, 0.18*h0);
+    return clampRGB(shade(c, fMul));
+  }
+  if (part==="thorax_belly") return clampRGB(shade(mix(pal.belly, pal.chitin_hi, 0.16*h0), fMul));
+  if (part==="cerci") return clampRGB(shade(pal.cerci, fMul*(0.92+0.14*h0)));
+  if (part==="ab_seg"||part==="ab_ring"||part==="ab_tip") {
+    let c = part==="ab_ring" ? ((face==="up"||y>7.75)?mix(pal.ab_band,pal.chitin_mid,0.14*h0):mix(pal.chitin_mid,pal.ab_band,0.38))
+          : part==="ab_tip"  ? mix(pal.chitin_mid, pal.ab_band, z>15?0.42:0.18) : mix(pal.chitin_mid, pal.chitin_hi, 0.26*h0);
+    if (face==="up" && ax<0.42 && z<15.2) c = mix(pal.ab_keel, pal.chitin_hi, 0.18*h0);
+    if (face==="down" || (y<6.45 && (face==="east"||face==="west"))) c = mix(c, pal.belly, face==="down"?0.85:0.60);
+    if ((face==="east"||face==="west") && z>-1.25 && z<0.55 && y>6.85 && y<8.45) {
+      const tz=(z+0.35)/0.82, ty=(y-7.65)/0.68, r2=tz*tz+ty*ty;
+      if (r2<1) c = r2>0.65?pal.pronotum_dark:pal.tympanum;
+    }
+    const spz = (((z+0.5)%2.70)+2.70)%2.70;
+    if (spz>1.15 && spz<1.65 && y>6.55 && y<7.05 && (face==="east"||face==="west")) c = mix(c, pal.spiracle, 0.80);
+    return clampRGB(shade(c, fMul));
+  }
+  if (part==="wing_fore_in"||part==="wing_fore_out") {
+    const u = Math.max(0,Math.min(1,(ax-2.15)/23.75)), v = Math.max(0,Math.min(1,(z+5.60)/4.35));
+    const spotH = hash3(Math.floor(ax*0.72+Math.sin(z*0.9)*0.35), 73, Math.floor(z*1.05+Math.cos(ax*0.5)*0.25));
+    const spotH2 = hash3(Math.floor(ax*1.35), 97, Math.floor(z*1.55));
+    let c = mix(pal.fw_base, pal.fw_light, 0.35*(1-v)+0.16*h0);
+    if (v<0.14) c = mix(pal.fw_spar, pal.fw_light, 0.18*h0);
+    else if (v<0.24 || (v>0.44 && v<0.53 && u<0.62)) c = mix(c, pal.fw_vein, 0.62);
+    if (spotH>(isSwarm?0.57:0.65) && v>0.18 && u>0.06 && spotH2>0.28) c = mix(c, pal.fw_spot, isSwarm?0.86:0.70);
+    else if ((((Math.floor(ax*1.8)%3)+3)%3)===0 && (((Math.floor(z*2.2)%2)+2)%2)===0) c = mix(c, pal.fw_light, 0.22);
+    if (u>0.82) c = mix(c, pal.fw_spot, (u-0.82)*1.6);
+    return clampRGB(shade(c, fMul));
+  }
+  if (part==="wing_hind_in"||part==="wing_hind_out") {
+    const dx = Math.max(0.05, ax-1.35), dz = z+2.60, rad = Math.hypot(dx, dz), rNorm = Math.max(0,Math.min(1,rad/20.5));
+    let c = mix(pal.hw_core, pal.hw_edge, Math.pow(Math.max(0,(rNorm-0.58)/0.42), 1.3));
+    if (Math.abs(Math.sin(Math.atan2(dz,dx)*15))>0.88 && rad>1.6) c = mix(c, pal.hw_vein, 0.56);
+    else if ((((Math.floor(rad*0.95)%3)+3)%3)===0 && rNorm>0.30 && h0>0.55) c = mix(c, pal.hw_vein, 0.22);
+    return clampRGB(shade(c, fMul*(0.96+0.08*h0)));
+  }
+  if (part==="leg_femur"||part==="leg_femur_hi") {
+    const isHind = (ax>2.85 && sz[0]>2.1);
+    let c = isHind ? mix(pal.femur_mid, pal.femur_hi, (part==="leg_femur_hi"?0.55:0.25)+0.18*h0) : mix(pal.chitin_mid, pal.chitin_hi, 0.28*h0);
+    if (isHind) {
+      const dy = y - 5.95;
+      if (face==="up"||face==="down"||Math.abs(dy)>(sz[1]*0.5-0.30)) {
+        c = mix(pal.femur_keel, pal.chitin_hi, 0.15*h0);
+        if (dy>0.4 && ((ax>4.8&&ax<6.2)||(ax>7.8&&ax<9.2))) c = mix(c, pal.femur_blotch, isSwarm?0.82:0.56);
+      } else if ((face==="north"||face==="south") && ax>4.0 && ax<11.4) {
+        const chev = ((((ax-4.0)-Math.abs(dy)*0.78)%1.28)+1.28)%1.28;
+        if (chev<0.46 && Math.abs(dy)>0.10) c = mix(pal.femur_rib, pal.femur_mid, 0.08*h0);
+        else if (Math.abs(dy)<=0.12) c = mix(c, pal.femur_keel, 0.48);
+      }
+    }
+    return clampRGB(shade(c, fMul));
+  }
+  if (part==="leg_knee") {
+    let c = pal.knee_dark;
+    if (y<o[1]+0.42 && face!=="up" && face!=="down") c = mix(c, pal.knee_rim, 0.72);
+    else if (face==="up") c = shade(c, 1.18);
+    return clampRGB(shade(c, fMul*(0.95+0.10*h0)));
+  }
+  if (part==="leg_tibia") {
+    const c = sz[0]>6 ? mix(pal.tibia_mid, pal.tibia_hi, 0.35+0.55*Math.max(0,Math.min(1,(ax-14.5)/10.2))) : mix(pal.tibia_walk, pal.chitin_hi, 0.20*h0);
+    return clampRGB(shade(c, fMul*(0.95+0.10*h0)));
+  }
+  if (part==="leg_spine") {
+    const t = Math.max(0,Math.min(1,(y-o[1])/Math.max(sz[1],0.01))), tipT = o[1]<5.45?(1-t):t;
+    return clampRGB(shade(tipT>0.40?pal.spine_tip:pal.spine_base, fMul));
+  }
+  if (part==="leg_tarsus") {
+    const uTip = o[0]>0 ? (x-o[0])/Math.max(sz[0],0.01) : (o[0]+sz[0]-x)/Math.max(sz[0],0.01);
+    return clampRGB(shade(uTip>0.80?pal.claw:mix(pal.tarsus,pal.tibia_walk,0.20*h0), fMul));
+  }
+  if (part==="leg_coxa"||part==="leg_joint") return clampRGB(shade(part==="leg_joint"?pal.joint:mix(pal.chitin_dark,pal.chitin_mid,0.45), fMul*(0.94+0.12*h0)));
+  return clampRGB(shade(pal.chitin_mid, fMul));
+}
+
+// ============================================================================
+// WEBGL ENGINE & DYNAMIC BUFFER UPDATER
+// ============================================================================
+function mat4Perspective(fov, asp, n, f) { const t = 1/Math.tan(fov*0.5), nf = 1/(n-f); return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]); }
+function mat4LookAt(eye, tgt, up) {
+  let zx=eye[0]-tgt[0], zy=eye[1]-tgt[1], zz=eye[2]-tgt[2], zl=Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+  let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx, xl=Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+  const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1]);
+}
+function mat4Mul(a, b) {
+  const o = new Float32Array(16);
+  for (let c=0;c<4;c++) for (let r=0;r<4;r++) o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+  return o;
+}
+
+const FACE_SPEC = [
+  ["north", [1,1,0], [0,1,0], [0,0,0], [1,0,0], [ 0, 0,-1]],
+  ["south", [0,1,1], [1,1,1], [1,0,1], [0,0,1], [ 0, 0, 1]],
+  ["east",  [1,1,1], [1,1,0], [1,0,0], [1,0,1], [ 1, 0, 0]],
+  ["west",  [0,1,0], [0,1,1], [0,0,1], [0,0,0], [-1, 0, 0]],
+  ["up",    [0,1,0], [1,1,0], [1,1,1], [0,1,1], [ 0, 1, 0]],
+  ["down",  [0,0,1], [1,0,1], [1,0,0], [0,0,0], [ 0,-1, 0]],
+];
+
+const ATLAS_W = 512, ATLAS_H = 256, faceRects = [];
+{
+  const items = [];
+  for (let bi=0; bi<BONES.length; bi++) for (let ci=0; ci<BONES[bi].c.length; ci++) {
+    const c = BONES[bi].c[ci], sz = c.s;
+    for (let fi=0; fi<6; fi++) {
+      const fn = FACE_SPEC[fi][0];
+      const fw = (fn==="east"||fn==="west")?sz[2]:sz[0], fh = (fn==="up"||fn==="down")?sz[2]:sz[1];
+      items.push({bi,ci,fi,fn,c,pw:Math.max(1,Math.round(fw*TEXELS)),ph:Math.max(1,Math.round(fh*TEXELS))});
+    }
+  }
+  items.sort((a,b)=>b.ph-a.ph||b.pw-a.pw);
+  let cx=0, cy=0, rowH=0;
+  for (const it of items) {
+    if (cx+it.pw > ATLAS_W) { cx=0; cy+=rowH+1; rowH=0; }
+    it.u=cx; it.v=cy; cx+=it.pw+1; if (it.ph>rowH) rowH=it.ph;
+    faceRects.push(it);
+  }
+}
+const rectByKey = new Map(faceRects.map(r=>[`${r.bi}_${r.ci}_${r.fi}`, r]));
+
+const canvas = document.getElementById("glCanvas");
+const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+const prog = gl.createProgram();
+function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; }
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, `attribute vec3 aPos,aNorm; attribute vec2 aUV; uniform mat4 uMVP; varying vec3 vN; varying vec2 vU; void main(){ gl_Position=uMVP*vec4(aPos,1.0); vN=aNorm; vU=aUV; }`));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, `precision mediump float; uniform sampler2D uTex; uniform int uMode; uniform vec4 uFlat; varying vec3 vN; varying vec2 vU; void main(){ if(uMode==1){ gl_FragColor=uFlat; return; } vec3 n=normalize(vN); float l=0.58+0.40*max(dot(n,normalize(vec3(0.45,0.85,-0.35))),0.0)+0.14*max(dot(n,normalize(vec3(-0.55,0.35,0.72))),0.0); gl_FragColor=vec4(texture2D(uTex,vU).rgb*l,1.0); }`));
+gl.linkProgram(prog); gl.useProgram(prog);
+
+const locPos = gl.getAttribLocation(prog,"aPos"), locNorm = gl.getAttribLocation(prog,"aNorm"), locUV = gl.getAttribLocation(prog,"aUV");
+const uMVP = gl.getUniformLocation(prog,"uMVP"), uMode = gl.getUniformLocation(prog,"uMode"), uFlat = gl.getUniformLocation(prog,"uFlat");
+
+function buildCoatTexture(key) {
+  const pal = PAINT_PALETTES[key], data = new Uint8Array(ATLAS_W*ATLAS_H*4);
+  for (const r of faceRects) {
+    const o = r.c.o, sz = r.c.s, [,v0,v1,v2,v3] = FACE_SPEC[r.fi];
+    for (let py=0; py<r.ph; py++) {
+      const fv = (py+0.5)/r.ph;
+      for (let px=0; px<r.pw; px++) {
+        const fu = (px+0.5)/r.pw;
+        const sx=(1-fv)*((1-fu)*v0[0]+fu*v1[0])+fv*((1-fu)*v3[0]+fu*v2[0]);
+        const sy=(1-fv)*((1-fu)*v0[1]+fu*v1[1])+fv*((1-fu)*v3[1]+fu*v2[1]);
+        const szf=(1-fv)*((1-fu)*v0[2]+fu*v1[2])+fv*((1-fu)*v3[2]+fu*v2[2]);
+        const [cr,cg,cb] = paintPixel(pal, r.c.k, r.fn, o[0]+sx*sz[0], o[1]+sy*sz[1], o[2]+szf*sz[2], o, sz);
+        const idx = ((r.v+py)*ATLAS_W+(r.u+px))*4;
+        data[idx]=cr; data[idx+1]=cg; data[idx+2]=cb; data[idx+3]=255;
+      }
+    }
+  }
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ATLAS_W, ATLAS_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  return tex;
+}
+const coatTextures = { emerald_solitary: buildCoatTexture("emerald_solitary"), golden_swarm: buildCoatTexture("golden_swarm") };
+
+// Pre-build static UV array once; update positions & normals dynamically every frame!
+let totalCubes = 0; for (const b of BONES) totalCubes += b.c.length;
+const vertCount = totalCubes * 36;
+const arrPos = new Float32Array(vertCount * 3), arrNorm = new Float32Array(vertCount * 3), arrUV = new Float32Array(vertCount * 2);
+{
+  let ui = 0;
+  for (let bi=0; bi<BONES.length; bi++) for (let ci=0; ci<BONES[bi].c.length; ci++) for (let fi=0; fi<6; fi++) {
+    const r = rectByKey.get(`${bi}_${ci}_${fi}`);
+    const u0=(r.u+0.05)/ATLAS_W, u1=(r.u+r.pw-0.05)/ATLAS_W, vt0=(r.v+0.05)/ATLAS_H, vt1=(r.v+r.ph-0.05)/ATLAS_H;
+    const uvs = [[u0,vt0],[u1,vt0],[u1,vt1],[u0,vt1]];
+    for (const idx of [0,1,2,0,2,3]) { arrUV[ui++]=uvs[idx][0]; arrUV[ui++]=uvs[idx][1]; }
+  }
+}
+const bufPos = gl.createBuffer(), bufNorm = gl.createBuffer(), bufUV = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, bufUV); gl.bufferData(gl.ARRAY_BUFFER, arrUV, gl.STATIC_DRAW);
+
+const byName = Object.fromEntries(BONES.map(b=>[b.n, b]));
+const boneCubeMats = BONES.map(b => b.c.map(c => c.r ? eulerMat3(c.r) : null));
+function updateMeshFromPose(pose) {
+  const wpos = {}, wmat = {}, wrot = {}, sc = MODEL_SCALE / 16.0;
+  function solve(name) {
+    if (wmat[name]) return [wpos[name], wmat[name], wrot[name]];
+    const b = byName[name], r0 = b.r || [0,0,0], po = pose[name] || {};
+    const pr = po.rotation || [0,0,0], pp = po.position || [0,0,0], ps = po.scale || [1,1,1];
+    const lr = eulerMat3([r0[0]+pr[0], r0[1]+pr[1], r0[2]+pr[2]]), lm = mat3Scale(lr, ps);
+    let wp, wm, wr;
+    if (b.p) {
+      const [ppos, pmat, prot] = solve(b.p), pv = byName[b.p].piv;
+      const off = mat3Vec(pmat, [b.piv[0]-pv[0]+pp[0], b.piv[1]-pv[1]+pp[1], b.piv[2]-pv[2]+pp[2]]);
+      wp = [ppos[0]+off[0], ppos[1]+off[1], ppos[2]+off[2]]; wm = mat3Mul(pmat, lm); wr = mat3Mul(prot, lr);
+    } else { wp = [b.piv[0]+pp[0], b.piv[1]+pp[1], b.piv[2]+pp[2]]; wm = lm; wr = lr; }
+    wpos[name]=wp; wmat[name]=wm; wrot[name]=wr; return [wp, wm, wr];
+  }
+  for (const b of BONES) solve(b.n);
+
+  let vi = 0;
+  for (let bi=0; bi<BONES.length; bi++) {
+    const b = BONES[bi], wp = wpos[b.n], wm = wmat[b.n], wr = wrot[b.n], bpiv = b.piv;
+    for (let ci=0; ci<b.c.length; ci++) {
+      const c = b.c[ci], o = c.o, sz = c.s, cm = boneCubeMats[bi][ci];
+      const cpiv = c.p || [o[0]+sz[0]*0.5, o[1]+sz[1]*0.5, o[2]+sz[2]*0.5];
+      const totR = cm ? mat3Mul(wr, cm) : wr;
+      const corners = [];
+      for (let k=0; k<8; k++) {
+        let p = [o[0]+(k&1)*sz[0], o[1]+((k>>1)&1)*sz[1], o[2]+((k>>2)&1)*sz[2]];
+        if (cm) { const d = mat3Vec(cm, [p[0]-cpiv[0], p[1]-cpiv[1], p[2]-cpiv[2]]); p = [cpiv[0]+d[0], cpiv[1]+d[1], cpiv[2]+d[2]]; }
+        const d2 = mat3Vec(wm, [p[0]-bpiv[0], p[1]-bpiv[1], p[2]-bpiv[2]]);
+        corners.push([(wp[0]+d2[0])*sc, (wp[1]+d2[1])*sc, (wp[2]+d2[2])*sc]);
+      }
+      for (let fi=0; fi<6; fi++) {
+        const [,v0,v1,v2,v3,nl] = FACE_SPEC[fi];
+        const pts = [v0,v1,v2,v3].map(v => corners[v[0] | (v[1]<<1) | (v[2]<<2)]);
+        const nw = norm3(mat3Vec(totR, nl));
+        for (const idx of [0,1,2,0,2,3]) {
+          arrPos[vi]=pts[idx][0]; arrNorm[vi]=nw[0]; vi++;
+          arrPos[vi]=pts[idx][1]; arrNorm[vi]=nw[1]; vi++;
+          arrPos[vi]=pts[idx][2]; arrNorm[vi]=nw[2]; vi++;
+        }
+      }
+    }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);  gl.bufferData(gl.ARRAY_BUFFER, arrPos, gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufNorm); gl.bufferData(gl.ARRAY_BUFFER, arrNorm, gl.DYNAMIC_DRAW);
+}
+
+const bufGrid = gl.createBuffer();
+const gridArr = new Float32Array(22 * 6);
+function updateGrid(zShift) {
+  let gi = 0;
+  for (let i=-5; i<=5; i++) {
+    const v = i * 0.10;
+    gridArr[gi++]=v; gridArr[gi++]=0; gridArr[gi++]=-0.5; gridArr[gi++]=v; gridArr[gi++]=0; gridArr[gi++]=0.5;
+    let vz = v + zShift; while (vz > 0.5) vz -= 1.0; while (vz < -0.5) vz += 1.0;
+    gridArr[gi++]=-0.5; gridArr[gi++]=0; gridArr[gi++]=vz; gridArr[gi++]=0.5; gridArr[gi++]=0; gridArr[gi++]=vz;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufGrid); gl.bufferData(gl.ARRAY_BUFFER, gridArr, gl.DYNAMIC_DRAW);
+}
+updateGrid(0);
+
+// ============================================================================
+// UI & PLAYBACK LOOP
+// ============================================================================
+let cam = { yaw: 0.72, pitch: 0.32, dist: 0.68, tx: 0.0, ty: 0.085, tz: -0.01 };
+let activeClip = CLIPS[0], activeCoat = "emerald_solitary";
+let playing = true, speed = 1.0, clipT = 0.0, walkScroll = 0.0, showGrid = true, spin = false, lastMs = 0;
+
+const clipWrap = document.getElementById("clipBtns");
+const scrubber = document.getElementById("scrubber");
+const timeLabel = document.getElementById("timeLabel");
+const btnPlay = document.getElementById("btnPlay");
+
+function selectClip(c) {
+  activeClip = c; clipT = 0.0; walkScroll = 0.0;
+  document.getElementById("clipDesc").textContent = c.desc;
+  for (const el of clipWrap.children) el.classList.toggle("active", el.dataset.cid === c.id);
+  if (c.air) cam = { yaw: 0.68, pitch: 0.34, dist: 0.74, tx: 0.0, ty: 0.095, tz: -0.01 };
+  else cam = { yaw: 0.78, pitch: 0.30, dist: 0.56, tx: 0.0, ty: 0.068, tz: -0.01 };
+  playing = true; btnPlay.textContent = "Pause";
+  renderFrame();
+}
+for (const c of CLIPS) {
+  const b = document.createElement("button");
+  b.className = "btn-pill px-2 py-0.5 rounded font-medium";
+  b.textContent = c.label; b.dataset.cid = c.id;
+  b.onclick = () => selectClip(c);
+  clipWrap.appendChild(b);
+}
+
+const coatWrap = document.getElementById("coatBtns");
+function setCoat(k) { activeCoat = k; for (const el of coatWrap.children) el.classList.toggle("active", el.dataset.ckey === k); renderFrame(); }
+for (const [k, p] of Object.entries(PAINT_PALETTES)) {
+  const b = document.createElement("button");
+  b.className = "btn-pill px-2 py-0.5 rounded font-semibold";
+  b.textContent = p.label; b.dataset.ckey = k;
+  b.onclick = () => setCoat(k);
+  coatWrap.appendChild(b);
+}
+
+btnPlay.onclick = () => { playing = !playing; btnPlay.textContent = playing ? "Pause" : "Play"; if (playing && !activeClip.loop && clipT >= activeClip.len - 1e-4) clipT = 0; };
+for (const btn of document.querySelectorAll("[data-spd]")) {
+  btn.onclick = () => {
+    speed = parseFloat(btn.dataset.spd);
+    for (const s of document.querySelectorAll("[data-spd]")) s.classList.toggle("active", s === btn);
+  };
+}
+scrubber.addEventListener("input", () => { playing = false; btnPlay.textContent = "Play"; clipT = (scrubber.value / 1000) * activeClip.len; renderFrame(); });
+
+const CAM_PRESETS = {
+  hero:  { yaw: 0.72, pitch: 0.32, dist: 0.68, tx: 0.0, ty: 0.085, tz: -0.01 },
+  side:  { yaw: 1.57, pitch: 0.08, dist: 0.62, tx: 0.0, ty: 0.080, tz: -0.01 },
+  top:   { yaw: 0.00, pitch: 1.51, dist: 0.72, tx: 0.0, ty: 0.080, tz: -0.01 },
+  front: { yaw: 0.14, pitch: 0.14, dist: 0.44, tx: 0.0, ty: 0.075, tz: -0.05 },
+};
+for (const btn of document.querySelectorAll("[data-cam]")) btn.onclick = () => { Object.assign(cam, CAM_PRESETS[btn.dataset.cam]); renderFrame(); };
+document.getElementById("btnGrid").onclick = (e) => { showGrid = !showGrid; e.target.textContent = "Grid: " + (showGrid ? "On" : "Off"); renderFrame(); };
+document.getElementById("btnSpin").onclick = (e) => { spin = !spin; e.target.textContent = "Spin: " + (spin ? "On" : "Off"); e.target.classList.toggle("active", spin); };
+
+let dragging = false, panMode = false, lx = 0, ly = 0;
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("pointerdown", e => { dragging = true; panMode = e.button === 2 || e.shiftKey; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+  if (panMode) { const k = cam.dist*0.0018; cam.tx -= dx*k*Math.cos(cam.yaw); cam.tz -= dx*k*Math.sin(cam.yaw); cam.ty += dy*k; }
+  else { cam.yaw -= dx*0.008; cam.pitch = Math.max(-1.45, Math.min(1.52, cam.pitch + dy*0.008)); }
+  renderFrame();
+});
+canvas.addEventListener("pointerup", () => { dragging = false; });
+canvas.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(0.18, Math.min(2.2, cam.dist * Math.exp(e.deltaY*0.0012))); renderFrame(); }, { passive: false });
+
+function renderFrame() {
+  const pose = activeClip.fn(clipT, activeClip.len);
+  updateMeshFromPose(pose);
+  updateGrid(activeClip.walk ? walkScroll : 0);
+  scrubber.value = Math.round((clipT / Math.max(1e-4, activeClip.len)) * 1000);
+  timeLabel.textContent = `${clipT.toFixed(2)} / ${activeClip.len.toFixed(2)}s`;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.floor(canvas.clientWidth * dpr)), h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+  const isLight = document.documentElement.classList.contains("light");
+  gl.clearColor(isLight?0.94:0.09, isLight?0.95:0.10, isLight?0.97:0.13, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+
+  const ex = cam.tx + cam.dist*Math.cos(cam.pitch)*Math.sin(cam.yaw);
+  const ey = cam.ty + cam.dist*Math.sin(cam.pitch);
+  const ez = cam.tz - cam.dist*Math.cos(cam.pitch)*Math.cos(cam.yaw);
+  const mvp = mat4Mul(mat4Perspective(38*D2R, w/h, 0.01, 20.0), mat4LookAt([ex,ey,ez], [cam.tx,cam.ty,cam.tz], [0,1,0]));
+  gl.uniformMatrix4fv(uMVP, false, mvp);
+
+  if (showGrid) {
+    gl.uniform1i(uMode, 1);
+    gl.uniform4f(uFlat, isLight?0.72:0.24, isLight?0.75:0.28, isLight?0.80:0.34, 1.0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufGrid);
+    gl.enableVertexAttribArray(locPos); gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+    gl.disableVertexAttribArray(locNorm); gl.disableVertexAttribArray(locUV);
+    gl.drawArrays(gl.LINES, 0, 44);
+  }
+  gl.uniform1i(uMode, 0);
+  gl.bindTexture(gl.TEXTURE_2D, coatTextures[activeCoat]);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);  gl.enableVertexAttribArray(locPos);  gl.vertexAttribPointer(locPos,  3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufNorm); gl.enableVertexAttribArray(locNorm); gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufUV);   gl.enableVertexAttribArray(locUV);   gl.vertexAttribPointer(locUV,   2, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, vertCount);
+}
+
+function tick(ms) {
+  const dt = lastMs ? Math.min(0.05, (ms - lastMs) / 1000) : 0;
+  lastMs = ms;
+  if (playing) {
+    clipT += dt * speed;
+    if (activeClip.walk) walkScroll = (walkScroll + dt * speed * WALK_SPEED_PX * (MODEL_SCALE / 16.0)) % 0.10;
+    if (activeClip.loop) clipT = clipT % activeClip.len;
+    else if (clipT >= activeClip.len) { clipT = activeClip.len; playing = false; btnPlay.textContent = "Play"; }
+  }
+  if (spin) cam.yaw += dt * 0.65;
+  renderFrame();
+  requestAnimationFrame(tick);
+}
+
+window.addEventListener("resize", renderFrame);
+window.addEventListener("themechange", renderFrame);
+setCoat("emerald_solitary");
+selectClip(CLIPS[0]);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

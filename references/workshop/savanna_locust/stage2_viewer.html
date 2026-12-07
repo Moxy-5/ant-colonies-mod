@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Savanna Locust — Stage 2 Shape Detail</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  .btn-pill {
+    transition: all 120ms ease;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+  }
+  .btn-pill:hover { border-color: var(--primary); }
+  .btn-pill.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-full">
+  <header class="shrink-0 px-3 py-2 border-b border-[var(--border)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-2">
+    <div class="min-w-0">
+      <div class="flex items-center gap-2 flex-wrap">
+        <h1 class="text-sm font-semibold truncate">Savanna Locust <span class="font-normal italic text-[var(--muted-foreground)]">(Schistocerca gregaria / Locusta migratoria)</span></h1>
+        <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] font-mono">Stage 2 · Shape Detail</span>
+      </div>
+      <p id="postureDesc" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5"></p>
+    </div>
+    <div class="flex items-center gap-2 text-xs font-mono text-[var(--muted-foreground)]">
+      <span>38 bones · 246/300 boxes · 0 clashes · zero knee clip · 0.47b glide span</span>
+    </div>
+  </header>
+
+  <div class="shrink-0 px-3 py-2 border-b border-[var(--border)] bg-[var(--content)] flex flex-wrap items-center gap-2 text-xs">
+    <div class="flex items-center gap-1 flex-wrap" id="postureBtns"></div>
+    <div class="h-4 w-px bg-[var(--border)] mx-1 hidden sm:block"></div>
+    <div class="flex items-center gap-1 flex-wrap" id="camBtns">
+      <button class="btn-pill px-2 py-1 rounded" data-cam="hero">3/4 Hero</button>
+      <button class="btn-pill px-2 py-1 rounded" data-cam="knees">Rear Knees (Clip Check)</button>
+      <button class="btn-pill px-2 py-1 rounded" data-cam="side">Side (Chevrons/Spines)</button>
+      <button class="btn-pill px-2 py-1 rounded" data-cam="front">Front (Helmet Face)</button>
+      <button class="btn-pill px-2 py-1 rounded" data-cam="top">Top</button>
+      <button class="btn-pill px-2 py-1 rounded" id="btnGrid">Grid: On</button>
+      <button class="btn-pill px-2 py-1 rounded" id="btnTurntable">Spin: Off</button>
+    </div>
+  </div>
+
+  <main class="relative flex-1 min-h-0 bg-[var(--background)]">
+    <canvas id="glCanvas"></canvas>
+    <div class="pointer-events-none absolute bottom-2 left-3 text-xs font-mono px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--muted-foreground)]">
+      Drag: Orbit · Shift+Drag / Right-Drag: Pan · Wheel: Zoom · 1 Grid Sq = 0.10 b (Outer = 1.00 b)
+    </div>
+  </main>
+
+<script>
+const MODEL_SCALE = 0.145;
+const PALETTE = {
+  head_core:       [108, 168, 72],
+  head_face:       [124, 182, 84],
+  head_costa:      [164, 202, 108],
+  head_mouth:      [76, 118, 52],
+  palp:            [146, 178, 92],
+  mandible:        [54, 42, 34],
+  eye:             [156, 98, 56],
+  ocellus:         [228, 198, 86],
+  antenna:         [114, 146, 68],
+  antenna_ring:    [82, 112, 52],
+  pronotum:        [94, 154, 62],
+  pronotum_groove: [64, 108, 44],
+  pronotum_trim:   [166, 196, 104],
+  pronotum_keel:   [192, 212, 118],
+  thorax_core:     [86, 138, 58],
+  thorax_plate:    [72, 120, 50],
+  thorax_belly:    [152, 184, 96],
+  ab_seg:          [104, 160, 68],
+  ab_ring:         [78, 126, 52],
+  ab_keel:         [142, 186, 88],
+  ab_tympanum:     [138, 116, 76],
+  ab_belly:        [168, 194, 108],
+  ab_tip:          [84, 132, 56],
+  cerci:           [64, 88, 44],
+  wing_fore_in:    [126, 152, 82],
+  wing_fore_out:   [116, 142, 74],
+  wing_spar:       [86, 112, 56],
+  wing_vein:       [152, 174, 98],
+  wing_hind_in:    [224, 212, 92],
+  wing_hind_out:   [212, 198, 82],
+  wing_hind_rib:   [194, 178, 68],
+  leg_coxa:        [88, 136, 58],
+  leg_femur:       [108, 166, 70],
+  leg_femur_hi:    [170, 200, 98],
+  leg_femur_keel:  [196, 218, 124],
+  leg_femur_rib:   [80, 128, 52],
+  leg_knee:        [48, 38, 30],
+  leg_tibia:       [184, 106, 64],
+  leg_spine:       [44, 34, 28],
+  leg_tarsus:      [142, 92, 54],
+  leg_claw:        [48, 38, 30],
+  leg_joint:       [72, 108, 48],
+};
+
+const BONES = [{"n":"root","p":null,"piv":[0.0,0.0,0.0],"c":[]},{"n":"body","p":"root","piv":[0.0,7.7,-6.0],"c":[{"o":[-1.479,4.9,-10.8],"s":[2.958,5.7,4.599],"k":"thorax_core"},{"o":[-2.193,5.328,-10.786],"s":[4.386,4.845,4.571],"k":"thorax_core"},{"o":[-2.55,6.154,-10.772],"s":[5.1,3.192,4.543],"k":"thorax_core"},{"o":[-1.438,4.97,-6.349],"s":[2.877,5.42,5.049],"k":"thorax_core"},{"o":[-2.133,5.377,-6.335],"s":[4.266,4.607,5.021],"k":"thorax_core"},{"o":[-2.48,6.162,-6.321],"s":[4.96,3.035,4.993],"k":"thorax_core"},{"o":[-2.72,9.15,-11.05],"s":[5.44,1.83,5.25],"k":"pronotum"},{"o":[-2.82,9.52,-11.3],"s":[5.64,1.6,0.85],"k":"pronotum_trim"},{"o":[-2.32,10.52,-10.75],"s":[4.64,1.0,5.6],"k":"pronotum"},{"o":[-2.48,10.4,-9.65],"s":[4.96,1.2,0.43],"k":"pronotum_groove"},{"o":[-2.44,10.44,-8.15],"s":[4.88,1.19,0.45],"k":"pronotum_groove"},{"o":[-2.4,10.48,-6.6],"s":[4.8,1.11,0.48],"k":"pronotum_groove"},{"o":[-1.92,10.15,-5.25],"s":[3.84,1.1,1.7],"k":"pronotum"},{"o":[-1.28,10.0,-3.65],"s":[2.56,0.92,1.4],"k":"pronotum"},{"o":[-0.68,9.9,-2.35],"s":[1.36,0.72,1.0],"k":"pronotum_trim"},{"o":[-0.46,11.32,-10.85],"s":[0.92,0.66,2.5],"k":"pronotum_keel"},{"o":[-0.42,11.38,-8.25],"s":[0.84,0.68,2.8],"k":"pronotum_keel"},{"o":[-0.34,11.0,-5.35],"s":[0.68,0.68,2.8],"k":"pronotum_keel"},{"o":[-2.98,6.65,-10.85],"s":[0.6,3.7,4.5],"k":"pronotum"},{"o":[-3.12,6.38,-10.65],"s":[0.6,0.74,4.1],"k":"pronotum_trim"},{"o":[-2.74,7.25,-6.5],"s":[0.59,2.8,1.9],"k":"pronotum"},{"o":[-2.72,6.25,-6.15],"s":[0.54,2.9,2.2],"k":"thorax_plate"},{"o":[-2.66,6.45,-3.8],"s":[0.56,2.55,2.15],"k":"thorax_plate"},{"o":[2.38,6.65,-10.85],"s":[0.6,3.7,4.5],"k":"pronotum"},{"o":[2.52,6.38,-10.65],"s":[0.6,0.74,4.1],"k":"pronotum_trim"},{"o":[2.15,7.25,-6.5],"s":[0.59,2.8,1.9],"k":"pronotum"},{"o":[2.18,6.25,-6.15],"s":[0.54,2.9,2.2],"k":"thorax_plate"},{"o":[2.1,6.45,-3.8],"s":[0.56,2.55,2.15],"k":"thorax_plate"},{"o":[-1.75,4.68,-10.1],"s":[3.5,1.0,8.45],"k":"thorax_belly"}]},{"n":"head","p":"body","piv":[0.0,8.2,-10.7],"c":[{"o":[-1.95,7.15,-11.15],"s":[3.9,3.5,1.0],"k":"head_core"},{"o":[-2.12,6.95,-14.05],"s":[4.24,4.3,3.5],"k":"head_core"},{"o":[-1.82,6.35,-14.75],"s":[3.64,4.2,1.1],"k":"head_face"},{"o":[-0.46,6.85,-15.05],"s":[0.92,4.03,0.7],"k":"head_costa"},{"o":[-1.52,10.75,-13.75],"s":[3.04,0.97,2.8],"k":"head_core"},{"o":[-0.24,9.25,-15.18],"s":[0.48,0.47,0.3],"k":"ocellus"},{"o":[-1.76,10.25,-14.55],"s":[0.44,0.47,0.43],"k":"ocellus"},{"o":[1.32,10.25,-14.55],"s":[0.44,0.47,0.43],"k":"ocellus"},{"o":[-1.58,5.15,-14.55],"s":[3.16,1.9,2.2],"k":"head_mouth"},{"o":[-1.18,4.95,-14.92],"s":[2.36,1.33,0.7],"k":"head_face"},{"o":[-2.74,8.35,-13.75],"s":[0.86,3.07,2.1],"k":"eye"},{"o":[-3.04,8.78,-13.45],"s":[0.56,2.24,1.5],"k":"eye"},{"o":[-3.2,9.22,-13.15],"s":[0.34,1.34,0.9],"k":"eye"},{"o":[-1.56,4.98,-14.72],"s":[0.54,1.07,0.8],"k":"palp"},{"o":[-1.52,4.12,-14.94],"s":[0.4,1.0,0.62],"k":"palp"},{"o":[1.88,8.35,-13.75],"s":[0.86,3.07,2.1],"k":"eye"},{"o":[2.48,8.78,-13.45],"s":[0.56,2.24,1.5],"k":"eye"},{"o":[2.86,9.22,-13.15],"s":[0.34,1.34,0.9],"k":"eye"},{"o":[1.02,4.98,-14.72],"s":[0.54,1.07,0.8],"k":"palp"},{"o":[1.12,4.12,-14.94],"s":[0.4,1.0,0.62],"k":"palp"}]},{"n":"mandible_l","p":"head","piv":[0.72,5.55,-13.85],"c":[{"o":[0.08,4.55,-14.42],"s":[0.84,1.15,1.17],"k":"mandible"},{"o":[0.04,4.18,-14.28],"s":[0.58,0.5,0.76],"k":"mandible"}]},{"n":"mandible_r","p":"head","piv":[-0.72,5.55,-13.85],"c":[{"o":[-0.92,4.55,-14.42],"s":[0.84,1.15,1.17],"k":"mandible"},{"o":[-0.62,4.18,-14.28],"s":[0.58,0.5,0.76],"k":"mandible"}]},{"n":"antenna_l","p":"head","piv":[1.12,10.45,-14.55],"c":[{"o":[0.76,10.11,-15.5],"s":[0.72,0.68,1.17],"k":"antenna_ring"},{"o":[0.84,10.19,-17.2],"s":[0.56,0.52,1.8],"k":"antenna"},{"o":[0.88,10.22,-19.25],"s":[0.48,0.46,2.15],"k":"antenna_ring"}],"r":[-18.0,-16.0,-4.0]},{"n":"antenna_l_tip","p":"antenna_l","piv":[1.12,10.45,-19.15],"c":[{"o":[0.9,10.25,-21.5],"s":[0.44,0.4,2.47],"k":"antenna"},{"o":[0.96,10.29,-23.5],"s":[0.32,0.32,2.1],"k":"antenna_ring"}],"r":[12.0,-10.0,0.0]},{"n":"antenna_r","p":"head","piv":[-1.12,10.45,-14.55],"c":[{"o":[-1.48,10.11,-15.5],"s":[0.72,0.68,1.17],"k":"antenna_ring"},{"o":[-1.4,10.19,-17.2],"s":[0.56,0.52,1.8],"k":"antenna"},{"o":[-1.36,10.22,-19.25],"s":[0.48,0.46,2.15],"k":"antenna_ring"}],"r":[-18.0,16.0,4.0]},{"n":"antenna_r_tip","p":"antenna_r","piv":[-1.12,10.45,-19.15],"c":[{"o":[-1.34,10.25,-21.5],"s":[0.44,0.4,2.47],"k":"antenna"},{"o":[-1.28,10.29,-23.5],"s":[0.32,0.32,2.1],"k":"antenna_ring"}],"r":[12.0,10.0,0.0]},{"n":"abdomen_1","p":"body","piv":[0.0,7.55,-1.5],"c":[{"o":[-1.346,5.07,-1.75],"s":[2.691,4.96,2.999],"k":"ab_seg"},{"o":[-1.995,5.442,-1.736],"s":[3.99,4.216,2.971],"k":"ab_seg"},{"o":[-2.32,6.161,-1.722],"s":[4.64,2.778,2.943],"k":"ab_seg"},{"o":[-1.288,5.16,1.101],"s":[2.575,4.72,2.849],"k":"ab_ring"},{"o":[-1.909,5.514,1.115],"s":[3.818,4.012,2.821],"k":"ab_ring"},{"o":[-2.22,6.198,1.129],"s":[4.44,2.643,2.793],"k":"ab_ring"},{"o":[-1.206,5.28,3.801],"s":[2.413,4.4,2.748],"k":"ab_seg"},{"o":[-1.789,5.61,3.815],"s":[3.578,3.74,2.72],"k":"ab_seg"},{"o":[-2.08,6.248,3.829],"s":[4.16,2.464,2.692],"k":"ab_seg"},{"o":[-1.32,5.02,-1.35],"s":[2.64,0.68,7.7],"k":"ab_belly"},{"o":[-0.42,9.72,-1.35],"s":[0.84,0.52,2.4],"k":"ab_keel"},{"o":[-0.38,9.62,1.35],"s":[0.76,0.48,2.4],"k":"ab_keel"},{"o":[-0.34,9.46,4.05],"s":[0.68,0.46,2.25],"k":"ab_keel"},{"o":[-2.46,7.0,-1.25],"s":[0.38,1.45,1.8],"k":"ab_tympanum"},{"o":[2.08,7.0,-1.25],"s":[0.38,1.45,1.8],"k":"ab_tympanum"}]},{"n":"abdomen_2","p":"abdomen_1","piv":[0.0,7.48,6.35],"c":[{"o":[-1.292,5.48,6.201],"s":[2.584,4.0,2.648],"k":"ab_ring"},{"o":[-1.9,6.16,6.216],"s":[3.8,2.64,2.618],"k":"ab_ring"},{"o":[-1.129,5.76,8.701],"s":[2.258,3.52,2.547],"k":"ab_seg"},{"o":[-1.66,6.358,8.716],"s":[3.32,2.323,2.517],"k":"ab_seg"},{"o":[-1.05,5.52,6.35],"s":[2.1,0.56,4.75],"k":"ab_belly"},{"o":[-0.32,9.24,6.45],"s":[0.64,0.36,2.2],"k":"ab_keel"},{"o":[-0.28,9.04,8.95],"s":[0.56,0.36,2.05],"k":"ab_keel"}],"r":[2.0,0.0,0.0]},{"n":"abdomen_3","p":"abdomen_2","piv":[0.0,7.55,11.05],"c":[{"o":[-0.938,6.12,10.902],"s":[1.877,2.96,2.446],"k":"ab_ring"},{"o":[-1.38,6.623,10.917],"s":[2.76,1.954,2.416],"k":"ab_ring"},{"o":[-0.96,6.62,13.2],"s":[1.92,2.06,1.95],"k":"ab_tip"},{"o":[-0.54,7.15,15.05],"s":[1.08,1.47,1.35],"k":"ab_tip"},{"o":[-0.28,7.48,16.25],"s":[0.56,0.77,1.0],"k":"ab_keel"},{"o":[-0.84,7.85,15.2],"s":[0.42,0.6,1.85],"k":"cerci"},{"o":[0.42,7.85,15.2],"s":[0.42,0.6,1.85],"k":"cerci"}],"r":[4.0,0.0,0.0]},{"n":"forewing_l","p":"body","piv":[2.25,10.35,-4.6],"c":[{"o":[2.25,9.79,-5.42],"s":[3.2,0.56,3.47],"k":"wing_fore_in"},{"o":[2.27,9.71,-5.46],"s":[3.16,0.74,0.8],"k":"wing_spar"},{"o":[5.4,9.816,-5.54],"s":[3.35,0.52,4.04],"k":"wing_fore_in"},{"o":[5.42,9.736,-5.58],"s":[3.31,0.7,0.76],"k":"wing_spar"},{"o":[8.7,9.81,-5.62],"s":[3.45,0.48,4.37],"k":"wing_fore_in"},{"o":[8.72,9.73,-5.66],"s":[3.41,0.66,0.72],"k":"wing_spar"},{"o":[12.1,9.836,-5.5],"s":[3.25,0.44,4.2],"k":"wing_fore_in"},{"o":[3.35,10.31,-4.05],"s":[11.5,0.18,0.5],"k":"wing_vein"}]},{"n":"forewing_l_tip","p":"forewing_l","piv":[15.25,10.26,-5.1],"c":[{"o":[15.25,9.84,-5.45],"s":[3.15,0.42,4.0],"k":"wing_fore_out"},{"o":[15.28,9.79,-5.48],"s":[3.09,0.54,0.59],"k":"wing_spar"},{"o":[18.35,9.866,-5.35],"s":[3.15,0.38,3.6],"k":"wing_fore_out"},{"o":[18.38,9.816,-5.38],"s":[3.09,0.5,0.59],"k":"wing_spar"},{"o":[21.45,9.85,-5.2],"s":[2.65,0.35,2.85],"k":"wing_fore_out"},{"o":[24.05,9.876,-4.9],"s":[1.95,0.32,1.85],"k":"wing_fore_out"}]},{"n":"hindwing_l","p":"body","piv":[2.1,9.58,-2.5],"c":[{"o":[2.1,9.14,-2.8],"s":[3.4,0.44,7.9],"k":"wing_hind_in"},{"o":[5.45,9.146,-2.65],"s":[3.65,0.42,9.0],"k":"wing_hind_in"},{"o":[9.05,9.12,-2.4],"s":[3.65,0.4,8.65],"k":"wing_hind_in"},{"o":[2.6,9.44,-1.35],"s":[9.6,0.22,0.34],"k":"wing_hind_rib","r":[0.0,-10.0,0.0],"p":[2.6,9.55,-1.18]},{"o":[2.6,9.42,0.9],"s":[8.4,0.22,0.34],"k":"wing_hind_rib","r":[0.0,-24.0,0.0],"p":[2.6,9.55,1.07]}]},{"n":"hindwing_l_tip","p":"hindwing_l","piv":[12.6,9.48,-1.9],"c":[{"o":[12.6,9.1,-2.15],"s":[3.3,0.38,7.7],"k":"wing_hind_out"},{"o":[15.85,9.116,-1.55],"s":[3.25,0.35,5.75],"k":"wing_hind_out"},{"o":[19.05,9.1,-0.75],"s":[2.75,0.32,3.3],"k":"wing_hind_out"}]},{"n":"forewing_r","p":"body","piv":[-2.25,10.35,-4.6],"c":[{"o":[-5.45,9.79,-5.42],"s":[3.2,0.56,3.47],"k":"wing_fore_in"},{"o":[-5.43,9.71,-5.46],"s":[3.16,0.74,0.8],"k":"wing_spar"},{"o":[-8.75,9.816,-5.54],"s":[3.35,0.52,4.04],"k":"wing_fore_in"},{"o":[-8.73,9.736,-5.58],"s":[3.31,0.7,0.76],"k":"wing_spar"},{"o":[-12.15,9.81,-5.62],"s":[3.45,0.48,4.37],"k":"wing_fore_in"},{"o":[-12.13,9.73,-5.66],"s":[3.41,0.66,0.72],"k":"wing_spar"},{"o":[-15.35,9.836,-5.5],"s":[3.25,0.44,4.2],"k":"wing_fore_in"},{"o":[-14.85,10.31,-4.05],"s":[11.5,0.18,0.5],"k":"wing_vein"}]},{"n":"forewing_r_tip","p":"forewing_r","piv":[-15.25,10.26,-5.1],"c":[{"o":[-18.4,9.84,-5.45],"s":[3.15,0.42,4.0],"k":"wing_fore_out"},{"o":[-18.37,9.79,-5.48],"s":[3.09,0.54,0.59],"k":"wing_spar"},{"o":[-21.5,9.866,-5.35],"s":[3.15,0.38,3.6],"k":"wing_fore_out"},{"o":[-21.47,9.816,-5.38],"s":[3.09,0.5,0.59],"k":"wing_spar"},{"o":[-24.1,9.85,-5.2],"s":[2.65,0.35,2.85],"k":"wing_fore_out"},{"o":[-26.0,9.876,-4.9],"s":[1.95,0.32,1.85],"k":"wing_fore_out"}]},{"n":"hindwing_r","p":"body","piv":[-2.1,9.58,-2.5],"c":[{"o":[-5.5,9.14,-2.8],"s":[3.4,0.44,7.9],"k":"wing_hind_in"},{"o":[-9.1,9.146,-2.65],"s":[3.65,0.42,9.0],"k":"wing_hind_in"},{"o":[-12.7,9.12,-2.4],"s":[3.65,0.4,8.65],"k":"wing_hind_in"},{"o":[-12.2,9.44,-1.35],"s":[9.6,0.22,0.34],"k":"wing_hind_rib","r":[0.0,10.0,0.0],"p":[-2.6,9.55,-1.18]},{"o":[-11.0,9.42,0.9],"s":[8.4,0.22,0.34],"k":"wing_hind_rib","r":[0.0,24.0,0.0],"p":[-2.6,9.55,1.07]}]},{"n":"hindwing_r_tip","p":"hindwing_r","piv":[-12.6,9.48,-1.9],"c":[{"o":[-15.9,9.1,-2.15],"s":[3.3,0.38,7.7],"k":"wing_hind_out"},{"o":[-19.1,9.116,-1.55],"s":[3.25,0.35,5.75],"k":"wing_hind_out"},{"o":[-21.8,9.1,-0.75],"s":[2.75,0.32,3.3],"k":"wing_hind_out"}]},{"n":"leg_l1_femur","p":"body","piv":[1.95,5.75,-9.25],"c":[{"o":[1.768,5.303,-9.687],"s":[0.624,0.894,0.874],"k":"leg_coxa"},{"o":[2.184,5.261,-9.718],"s":[1.731,1.009,0.936],"k":"leg_femur"},{"o":[3.736,5.223,-9.756],"s":[0.887,1.054,1.013],"k":"leg_joint"},{"o":[2.263,5.313,-9.692],"s":[1.206,0.99,0.884],"k":"leg_femur"}],"r":[12.949,50.899,16.504]},{"n":"leg_l1_tibia","p":"leg_l1_femur","piv":[4.183,5.75,-9.25],"c":[{"o":[4.443,5.389,-9.584],"s":[3.177,0.722,0.669],"k":"leg_tibia"},{"o":[7.3,5.446,-9.546],"s":[1.024,0.608,0.593],"k":"leg_joint"},{"o":[4.203,5.461,-9.518],"s":[0.38,0.578,0.535],"k":"leg_joint"},{"o":[6.733,5.13,-9.41],"s":[0.6,0.38,0.32],"k":"leg_spine"}],"r":[0.0,0.0,57.437]},{"n":"leg_l1_tarsus","p":"leg_l1_tibia","piv":[8.18,5.75,-9.25],"c":[{"o":[8.074,5.504,-9.491],"s":[1.296,0.493,0.482],"k":"leg_tarsus"},{"o":[9.216,5.536,-9.476],"s":[0.882,0.396,0.452],"k":"leg_tarsus"},{"o":[9.718,5.616,-9.526],"s":[0.36,0.376,0.552],"k":"leg_claw"}],"r":[0.0,0.0,-15.393]},{"n":"leg_l2_femur","p":"body","piv":[2.15,5.72,-5.65],"c":[{"o":[1.954,5.238,-6.12],"s":[0.672,0.963,0.941],"k":"leg_coxa"},{"o":[2.402,5.194,-6.154],"s":[1.487,1.086,1.008],"k":"leg_femur"},{"o":[3.731,5.159,-6.189],"s":[0.855,1.123,1.078],"k":"leg_joint"},{"o":[2.427,5.25,-6.13],"s":[1.067,1.082,0.96],"k":"leg_femur"}],"r":[0.368,2.669,7.863]},{"n":"leg_l2_tibia","p":"leg_l2_femur","piv":[4.126,5.72,-5.65],"c":[{"o":[4.386,5.34,-6.002],"s":[3.159,0.76,0.704],"k":"leg_tibia"},{"o":[7.226,5.4,-5.962],"s":[1.027,0.64,0.624],"k":"leg_joint"},{"o":[4.146,5.416,-5.932],"s":[0.38,0.608,0.563],"k":"leg_joint"},{"o":[6.626,5.08,-5.81],"s":[0.6,0.38,0.32],"k":"leg_spine"}],"r":[0.0,0.0,62.767]},{"n":"leg_l2_tarsus","p":"leg_l2_tibia","piv":[8.101,5.72,-5.65],"c":[{"o":[7.987,5.456,-5.908],"s":[1.266,0.528,0.516],"k":"leg_tarsus"},{"o":[9.104,5.49,-5.892],"s":[0.855,0.425,0.485],"k":"leg_tarsus"},{"o":[9.579,5.57,-5.942],"s":[0.36,0.405,0.585],"k":"leg_claw"}],"r":[0.0,0.0,-12.409]},{"n":"leg_l3_femur","p":"body","piv":[2.45,5.95,-2.2],"c":[{"o":[2.128,5.159,-2.973],"s":[1.104,1.582,1.546],"k":"leg_coxa"},{"o":[2.864,5.085,-3.028],"s":[9.484,1.785,1.656],"k":"leg_femur_hi"},{"o":[11.448,4.99,-3.08],"s":[3.069,1.92,1.76],"k":"leg_knee"},{"o":[4.025,5.177,-3.095],"s":[6.074,2.189,1.789],"k":"leg_femur_hi"},{"o":[12.247,6.77,-2.86],"s":[2.07,0.42,1.32],"k":"leg_knee"},{"o":[3.6,4.23,-2.96],"s":[4.7,3.44,1.52],"k":"leg_femur"},{"o":[8.2,4.71,-2.84],"s":[2.5,2.48,1.28],"k":"leg_femur_hi"},{"o":[3.8,7.51,-2.64],"s":[7.1,0.46,0.88],"k":"leg_femur_keel"},{"o":[3.8,3.97,-2.6],"s":[7.1,0.44,0.8],"k":"leg_femur_keel"},{"o":[4.08,6.03,-3.05],"s":[0.44,1.3,1.7],"k":"leg_femur_rib","r":[0.0,0.0,28.0],"p":[4.3,6.07,-2.2]},{"o":[4.08,4.57,-3.04],"s":[0.44,1.3,1.68],"k":"leg_femur_rib","r":[0.0,0.0,-28.0],"p":[4.3,5.83,-2.2]},{"o":[5.36,6.03,-3.05],"s":[0.44,1.18,1.7],"k":"leg_femur_rib","r":[0.0,0.0,28.0],"p":[5.58,6.07,-2.2]},{"o":[5.36,4.69,-3.04],"s":[0.44,1.18,1.68],"k":"leg_femur_rib","r":[0.0,0.0,-28.0],"p":[5.58,5.83,-2.2]},{"o":[6.64,6.03,-3.05],"s":[0.44,1.06,1.7],"k":"leg_femur_rib","r":[0.0,0.0,28.0],"p":[6.86,6.07,-2.2]},{"o":[6.64,4.81,-3.04],"s":[0.44,1.06,1.68],"k":"leg_femur_rib","r":[0.0,0.0,-28.0],"p":[6.86,5.83,-2.2]},{"o":[7.92,6.03,-3.05],"s":[0.44,0.94,1.7],"k":"leg_femur_rib","r":[0.0,0.0,28.0],"p":[8.14,6.07,-2.2]},{"o":[7.92,4.93,-3.04],"s":[0.44,0.94,1.68],"k":"leg_femur_rib","r":[0.0,0.0,-28.0],"p":[8.14,5.83,-2.2]},{"o":[9.2,6.03,-3.05],"s":[0.44,0.82,1.7],"k":"leg_femur_rib","r":[0.0,0.0,28.0],"p":[9.42,6.07,-2.2]},{"o":[9.2,5.05,-3.04],"s":[0.44,0.82,1.68],"k":"leg_femur_rib","r":[0.0,0.0,-28.0],"p":[9.42,5.83,-2.2]}],"r":[71.258,-44.533,-76.615]},{"n":"leg_l3_tibia","p":"leg_l3_femur","piv":[13.697,5.95,-2.2],"c":[{"o":[14.277,5.532,-2.618],"s":[10.203,0.836,0.836],"k":"leg_tibia"},{"o":[23.477,5.598,-2.543],"s":[2.926,0.704,0.686],"k":"leg_knee"},{"o":[13.717,5.616,-2.534],"s":[0.7,0.669,0.669],"k":"leg_knee"},{"o":[15.794,6.29,-2.54],"s":[0.32,0.56,0.28],"k":"leg_spine","r":[0.0,0.0,-24.0],"p":[15.954,6.31,-2.4]},{"o":[17.273,6.29,-2.14],"s":[0.32,0.66,0.28],"k":"leg_spine","r":[0.0,0.0,-24.0],"p":[17.433,6.31,-2.0]},{"o":[18.753,6.29,-2.54],"s":[0.32,0.56,0.28],"k":"leg_spine","r":[0.0,0.0,-24.0],"p":[18.913,6.31,-2.4]},{"o":[20.232,6.29,-2.14],"s":[0.32,0.66,0.28],"k":"leg_spine","r":[0.0,0.0,-24.0],"p":[20.392,6.31,-2.0]},{"o":[21.712,6.29,-2.54],"s":[0.32,0.56,0.28],"k":"leg_spine","r":[0.0,0.0,-24.0],"p":[21.872,6.31,-2.4]},{"o":[23.191,6.29,-2.14],"s":[0.32,0.66,0.28],"k":"leg_spine","r":[0.0,0.0,-24.0],"p":[23.351,6.31,-2.0]},{"o":[25.315,5.07,-2.64],"s":[0.4,0.64,0.32],"k":"leg_spine","r":[0.0,0.0,26.0],"p":[25.515,5.67,-2.48]},{"o":[25.315,5.07,-2.08],"s":[0.4,0.64,0.32],"k":"leg_spine","r":[0.0,0.0,26.0],"p":[25.515,5.67,-1.92]}],"r":[0.0,0.0,117.065]},{"n":"leg_l3_tarsus","p":"leg_l3_tibia","piv":[26.235,5.95,-2.2],"c":[{"o":[26.106,5.651,-2.492],"s":[1.811,0.598,0.585],"k":"leg_tarsus"},{"o":[27.7,5.69,-2.475],"s":[1.248,0.481,0.549],"k":"leg_tarsus"},{"o":[28.568,5.77,-2.525],"s":[0.36,0.461,0.649],"k":"leg_claw"}],"r":[0.0,0.0,-38.671]},{"n":"leg_r1_femur","p":"body","piv":[-1.95,5.75,-9.25],"c":[{"o":[-2.392,5.303,-9.687],"s":[0.624,0.894,0.874],"k":"leg_coxa"},{"o":[-3.915,5.261,-9.718],"s":[1.731,1.009,0.936],"k":"leg_femur"},{"o":[-4.623,5.223,-9.756],"s":[0.887,1.054,1.013],"k":"leg_joint"},{"o":[-3.468,5.313,-9.692],"s":[1.206,0.99,0.884],"k":"leg_femur"}],"r":[12.949,-50.899,-16.504]},{"n":"leg_r1_tibia","p":"leg_r1_femur","piv":[-4.183,5.75,-9.25],"c":[{"o":[-7.62,5.389,-9.584],"s":[3.177,0.722,0.669],"k":"leg_tibia"},{"o":[-8.324,5.446,-9.546],"s":[1.024,0.608,0.593],"k":"leg_joint"},{"o":[-4.583,5.461,-9.518],"s":[0.38,0.578,0.535],"k":"leg_joint"},{"o":[-7.333,5.13,-9.41],"s":[0.6,0.38,0.32],"k":"leg_spine"}],"r":[0.0,0.0,-57.437]},{"n":"leg_r1_tarsus","p":"leg_r1_tibia","piv":[-8.18,5.75,-9.25],"c":[{"o":[-9.369,5.504,-9.491],"s":[1.296,0.493,0.482],"k":"leg_tarsus"},{"o":[-10.098,5.536,-9.476],"s":[0.882,0.396,0.452],"k":"leg_tarsus"},{"o":[-10.078,5.616,-9.526],"s":[0.36,0.376,0.552],"k":"leg_claw"}],"r":[0.0,0.0,15.393]},{"n":"leg_r2_femur","p":"body","piv":[-2.15,5.72,-5.65],"c":[{"o":[-2.626,5.238,-6.12],"s":[0.672,0.963,0.941],"k":"leg_coxa"},{"o":[-3.889,5.194,-6.154],"s":[1.487,1.086,1.008],"k":"leg_femur"},{"o":[-4.586,5.159,-6.189],"s":[0.856,1.123,1.078],"k":"leg_joint"},{"o":[-3.493,5.25,-6.13],"s":[1.067,1.082,0.96],"k":"leg_femur"}],"r":[0.368,-2.669,-7.863]},{"n":"leg_r2_tibia","p":"leg_r2_femur","piv":[-4.126,5.72,-5.65],"c":[{"o":[-7.544,5.34,-6.002],"s":[3.158,0.76,0.704],"k":"leg_tibia"},{"o":[-8.253,5.4,-5.962],"s":[1.027,0.64,0.624],"k":"leg_joint"},{"o":[-4.526,5.416,-5.932],"s":[0.38,0.608,0.563],"k":"leg_joint"},{"o":[-7.226,5.08,-5.81],"s":[0.6,0.38,0.32],"k":"leg_spine"}],"r":[0.0,0.0,-62.767]},{"n":"leg_r2_tarsus","p":"leg_r2_tibia","piv":[-8.101,5.72,-5.65],"c":[{"o":[-9.253,5.456,-5.908],"s":[1.266,0.528,0.516],"k":"leg_tarsus"},{"o":[-9.959,5.49,-5.892],"s":[0.855,0.425,0.485],"k":"leg_tarsus"},{"o":[-9.939,5.57,-5.942],"s":[0.36,0.405,0.585],"k":"leg_claw"}],"r":[0.0,0.0,12.409]},{"n":"leg_r3_femur","p":"body","piv":[-2.45,5.95,-2.2],"c":[{"o":[-3.232,5.159,-2.973],"s":[1.104,1.582,1.546],"k":"leg_coxa"},{"o":[-12.348,5.085,-3.028],"s":[9.484,1.785,1.656],"k":"leg_femur_hi"},{"o":[-14.517,4.99,-3.08],"s":[3.069,1.92,1.76],"k":"leg_knee"},{"o":[-10.098,5.177,-3.095],"s":[6.074,2.189,1.789],"k":"leg_femur_hi"},{"o":[-14.317,6.77,-2.86],"s":[2.07,0.42,1.32],"k":"leg_knee"},{"o":[-8.3,4.23,-2.96],"s":[4.7,3.44,1.52],"k":"leg_femur"},{"o":[-10.7,4.71,-2.84],"s":[2.5,2.48,1.28],"k":"leg_femur_hi"},{"o":[-10.9,7.51,-2.64],"s":[7.1,0.46,0.88],"k":"leg_femur_keel"},{"o":[-10.9,3.97,-2.6],"s":[7.1,0.44,0.8],"k":"leg_femur_keel"},{"o":[-4.52,6.03,-3.05],"s":[0.44,1.3,1.7],"k":"leg_femur_rib","r":[0.0,0.0,-28.0],"p":[-4.3,6.07,-2.2]},{"o":[-4.52,4.57,-3.04],"s":[0.44,1.3,1.68],"k":"leg_femur_rib","r":[0.0,0.0,28.0],"p":[-4.3,5.83,-2.2]},{"o":[-5.8,6.03,-3.05],"s":[0.44,1.18,1.7],"k":"leg_femur_rib","r":[0.0,0.0,-28.0],"p":[-5.58,6.07,-2.2]},{"o":[-5.8,4.69,-3.04],"s":[0.44,1.18,1.68],"k":"leg_femur_rib","r":[0.0,0.0,28.0],"p":[-5.58,5.83,-2.2]},{"o":[-7.08,6.03,-3.05],"s":[0.44,1.06,1.7],"k":"leg_femur_rib","r":[0.0,0.0,-28.0],"p":[-6.86,6.07,-2.2]},{"o":[-7.08,4.81,-3.04],"s":[0.44,1.06,1.68],"k":"leg_femur_rib","r":[0.0,0.0,28.0],"p":[-6.86,5.83,-2.2]},{"o":[-8.36,6.03,-3.05],"s":[0.44,0.94,1.7],"k":"leg_femur_rib","r":[0.0,0.0,-28.0],"p":[-8.14,6.07,-2.2]},{"o":[-8.36,4.93,-3.04],"s":[0.44,0.94,1.68],"k":"leg_femur_rib","r":[0.0,0.0,28.0],"p":[-8.14,5.83,-2.2]},{"o":[-9.64,6.03,-3.05],"s":[0.44,0.82,1.7],"k":"leg_femur_rib","r":[0.0,0.0,-28.0],"p":[-9.42,6.07,-2.2]},{"o":[-9.64,5.05,-3.04],"s":[0.44,0.82,1.68],"k":"leg_femur_rib","r":[0.0,0.0,28.0],"p":[-9.42,5.83,-2.2]}],"r":[71.258,44.533,76.615]},{"n":"leg_r3_tibia","p":"leg_r3_femur","piv":[-13.697,5.95,-2.2],"c":[{"o":[-24.48,5.532,-2.618],"s":[10.203,0.836,0.836],"k":"leg_tibia"},{"o":[-26.402,5.598,-2.543],"s":[2.926,0.704,0.686],"k":"leg_knee"},{"o":[-14.417,5.616,-2.534],"s":[0.7,0.669,0.669],"k":"leg_knee"},{"o":[-16.114,6.29,-2.54],"s":[0.32,0.56,0.28],"k":"leg_spine","r":[0.0,0.0,24.0],"p":[-15.954,6.31,-2.4]},{"o":[-17.593,6.29,-2.14],"s":[0.32,0.66,0.28],"k":"leg_spine","r":[0.0,0.0,24.0],"p":[-17.433,6.31,-2.0]},{"o":[-19.073,6.29,-2.54],"s":[0.32,0.56,0.28],"k":"leg_spine","r":[0.0,0.0,24.0],"p":[-18.913,6.31,-2.4]},{"o":[-20.552,6.29,-2.14],"s":[0.32,0.66,0.28],"k":"leg_spine","r":[0.0,0.0,24.0],"p":[-20.392,6.31,-2.0]},{"o":[-22.032,6.29,-2.54],"s":[0.32,0.56,0.28],"k":"leg_spine","r":[0.0,0.0,24.0],"p":[-21.872,6.31,-2.4]},{"o":[-23.511,6.29,-2.14],"s":[0.32,0.66,0.28],"k":"leg_spine","r":[0.0,0.0,24.0],"p":[-23.351,6.31,-2.0]},{"o":[-25.715,5.07,-2.64],"s":[0.4,0.64,0.32],"k":"leg_spine","r":[0.0,0.0,-26.0],"p":[-25.515,5.67,-2.48]},{"o":[-25.715,5.07,-2.08],"s":[0.4,0.64,0.32],"k":"leg_spine","r":[0.0,0.0,-26.0],"p":[-25.515,5.67,-1.92]}],"r":[0.0,0.0,-117.065]},{"n":"leg_r3_tarsus","p":"leg_r3_tibia","piv":[-26.235,5.95,-2.2],"c":[{"o":[-27.917,5.651,-2.492],"s":[1.811,0.598,0.585],"k":"leg_tarsus"},{"o":[-28.947,5.69,-2.475],"s":[1.248,0.481,0.549],"k":"leg_tarsus"},{"o":[-28.927,5.77,-2.525],"s":[0.36,0.461,0.649],"k":"leg_claw"}],"r":[0.0,0.0,38.671]}];
+
+const POSTURES = {
+  grounded_perch: {
+    label: "Grounded Perch (Folded)",
+    desc: "Fixed zero-clip hind knee hoods + recessed condyles, 3D herringbone femur chevrons, twin hind tibial spine rows, pronotum saddle sulci & clean hidden hindwings",
+    bones: {
+      forewing_l:     { position: [-0.75, 0.35, 0.45], rotation: [-76, -86,  7] },
+      forewing_r:     { position: [ 0.75, 0.35, 0.45], rotation: [-76,  86, -7] },
+      forewing_l_tip: { rotation: [0, -2,  2] },
+      forewing_r_tip: { rotation: [0,  2, -2] },
+      hindwing_l:     { position: [-0.65, -0.55, -0.95], rotation: [-78, -88,  6], scale: [0.76, 0.50, 0.08] },
+      hindwing_r:     { position: [ 0.65, -0.55, -0.95], rotation: [-78,  88, -6], scale: [0.76, 0.50, 0.08] },
+      hindwing_l_tip: { scale: [0.76, 0.50, 0.08] },
+      hindwing_r_tip: { scale: [0.76, 0.50, 0.08] },
+    },
+  },
+  open_wings: {
+    label: "Open 4-Wing Span (0.47b)",
+    desc: "Full 0.47-block wing spread showing costal/medial tegmina veins + golden hindwing fans with radial pleat spars",
+    bones: {},
+  },
+  catapult_jump: {
+    label: "Catapult Jump & Glide",
+    desc: "Full hind-leg kick extension verifying clean condyle articulation out of the fortified dark knee hoods + mid-air 4-wing flutter-glide",
+    bones: {
+      body:           { position: [0.0, 5.2, 0.0], rotation: [-12, 0, 0] },
+      head:           { rotation: [8, 0, 0] },
+      abdomen_1:      { rotation: [-4, 0, 0] },
+      forewing_l:     { rotation: [-10,  4, -18] },
+      forewing_r:     { rotation: [-10, -4,  18] },
+      forewing_l_tip: { rotation: [ -4,  2,  -6] },
+      forewing_r_tip: { rotation: [ -4, -2,   6] },
+      hindwing_l:     { rotation: [ -6, -2, -10] },
+      hindwing_r:     { rotation: [ -6,  2,  10] },
+      leg_l1_femur:   { rotation: [ 14, -10,  28] },
+      leg_r1_femur:   { rotation: [ 14,  10, -28] },
+      leg_l1_tibia:   { rotation: [  0,   0,  34] },
+      leg_r1_tibia:   { rotation: [  0,   0, -34] },
+      leg_l2_femur:   { rotation: [  8, -14,  24] },
+      leg_r2_femur:   { rotation: [  8,  14, -24] },
+      leg_l2_tibia:   { rotation: [  0,   0,  28] },
+      leg_r2_tibia:   { rotation: [  0,   0, -28] },
+      leg_l3_femur:   { rotation: [  0,  -8, -24] },
+      leg_r3_femur:   { rotation: [  0,   8,  24] },
+      leg_l3_tibia:   { rotation: [  0,   0, -82] },
+      leg_r3_tibia:   { rotation: [  0,   0,  82] },
+      leg_l3_tarsus:  { rotation: [  0,   0,  20] },
+      leg_r3_tarsus:  { rotation: [  0,   0, -20] },
+    },
+  },
+  crouch_ready: {
+    label: "Crouch & Spring-Load",
+    desc: "Deep spring-loaded crouch verifying zero tibia clipping through the dark knee caps even at maximum acute knee bend",
+    bones: {
+      body:           { position: [0.0, -1.6, 0.3], rotation: [-7, 0, 0] },
+      head:           { rotation: [8, 0, 0] },
+      forewing_l:     { position: [-0.75, 0.35, 0.45], rotation: [-74, -84,  8] },
+      forewing_r:     { position: [ 0.75, 0.35, 0.45], rotation: [-74,  84, -8] },
+      hindwing_l:     { position: [-0.65, -0.55, -0.95], rotation: [-76, -88,  6], scale: [0.76, 0.50, 0.08] },
+      hindwing_r:     { position: [ 0.65, -0.55, -0.95], rotation: [-76,  88, -6], scale: [0.76, 0.50, 0.08] },
+      hindwing_l_tip: { scale: [0.76, 0.50, 0.08] },
+      hindwing_r_tip: { scale: [0.76, 0.50, 0.08] },
+      leg_l1_femur:   { rotation: [0, 0, -18] },
+      leg_r1_femur:   { rotation: [0, 0,  18] },
+      leg_l1_tibia:   { rotation: [0, 0,  22] },
+      leg_r1_tibia:   { rotation: [0, 0, -22] },
+      leg_l2_femur:   { rotation: [0, 0, -18] },
+      leg_r2_femur:   { rotation: [0, 0,  18] },
+      leg_l2_tibia:   { rotation: [0, 0,  22] },
+      leg_r2_tibia:   { rotation: [0, 0, -22] },
+      leg_l3_femur:   { rotation: [0, 0,  -8] },
+      leg_r3_femur:   { rotation: [0, 0,   8] },
+      leg_l3_tibia:   { rotation: [0, 0,  14] },
+      leg_r3_tibia:   { rotation: [0, 0, -14] },
+    },
+  },
+};
+
+// ============================================================================
+// EXACT GECKOLIB MATRIX MATH (Rz(-rz) * Ry(ry) * Rx(-rx)) + BONE SCALE
+// ============================================================================
+function deg2rad(d) { return d * Math.PI / 180; }
+function mat3Mul(a, b) {
+  const o = new Float32Array(9);
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++)
+      o[i*3+j] = a[i*3]*b[j] + a[i*3+1]*b[3+j] + a[i*3+2]*b[6+j];
+  return o;
+}
+function mat3Scale(m, s) {
+  return new Float32Array([
+    m[0]*s[0], m[1]*s[1], m[2]*s[2],
+    m[3]*s[0], m[4]*s[1], m[5]*s[2],
+    m[6]*s[0], m[7]*s[1], m[8]*s[2],
+  ]);
+}
+function mat3Vec(m, v) {
+  return [
+    m[0]*v[0] + m[1]*v[1] + m[2]*v[2],
+    m[3]*v[0] + m[4]*v[1] + m[5]*v[2],
+    m[6]*v[0] + m[7]*v[1] + m[8]*v[2],
+  ];
+}
+function norm3(v) {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0]/l, v[1]/l, v[2]/l];
+}
+function eulerMat3(r) {
+  const rx = deg2rad(-r[0]), ry = deg2rad(r[1]), rz = deg2rad(-r[2]);
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const cy = Math.cos(ry), sy = Math.sin(ry);
+  const cz = Math.cos(rz), sz = Math.sin(rz);
+  return mat3Mul(mat3Mul([cz,-sz,0, sz,cz,0, 0,0,1], [cy,0,sy, 0,1,0, -sy,0,cy]), [1,0,0, 0,cx,-sx, 0,sx,cx]);
+}
+
+function mat4Perspective(fov, asp, n, f) {
+  const t = 1 / Math.tan(fov * 0.5), nf = 1 / (n - f);
+  return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]);
+}
+function mat4LookAt(eye, tgt, up) {
+  let zx = eye[0]-tgt[0], zy = eye[1]-tgt[1], zz = eye[2]-tgt[2];
+  let zl = Math.hypot(zx, zy, zz) || 1; zx/=zl; zy/=zl; zz/=zl;
+  let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+  let xl = Math.hypot(xx, xy, xz) || 1; xx/=xl; xy/=xl; xz/=xl;
+  const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+  return new Float32Array([
+    xx, yx, zx, 0,
+    xy, yy, zy, 0,
+    xz, yz, zz, 0,
+    -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+    -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+    -(zx*eye[0]+zy*eye[1]+zz*eye[2]),
+    1,
+  ]);
+}
+function mat4Mul(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++)
+    for (let r = 0; r < 4; r++)
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+  return o;
+}
+
+// ============================================================================
+// WEBGL ENGINE
+// ============================================================================
+const canvas = document.getElementById("glCanvas");
+const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+
+const VS = `
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  attribute vec3 aCol;
+  uniform mat4 uMVP;
+  varying vec3 vNorm;
+  varying vec3 vCol;
+  void main() {
+    gl_Position = uMVP * vec4(aPos, 1.0);
+    vNorm = aNorm;
+    vCol = aCol;
+  }
+`;
+const FS = `
+  precision mediump float;
+  uniform int uMode;
+  uniform vec4 uFlatCol;
+  varying vec3 vNorm;
+  varying vec3 vCol;
+  void main() {
+    if (uMode == 1) {
+      gl_FragColor = uFlatCol;
+      return;
+    }
+    vec3 n = normalize(vNorm);
+    vec3 L1 = normalize(vec3(0.45, 0.85, -0.35));
+    vec3 L2 = normalize(vec3(-0.55, 0.35, 0.72));
+    float d1 = max(dot(n, L1), 0.0);
+    float d2 = max(dot(n, L2), 0.0);
+    float lit = 0.56 + 0.42 * d1 + 0.16 * d2;
+    gl_FragColor = vec4(vCol * lit, 1.0);
+  }
+`;
+
+function compile(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const locPos  = gl.getAttribLocation(prog, "aPos");
+const locNorm = gl.getAttribLocation(prog, "aNorm");
+const locCol  = gl.getAttribLocation(prog, "aCol");
+const uMVP    = gl.getUniformLocation(prog, "uMVP");
+const uMode   = gl.getUniformLocation(prog, "uMode");
+const uFlat   = gl.getUniformLocation(prog, "uFlatCol");
+
+const FACE_SPEC = [
+  ["north", [1,1,0], [0,1,0], [0,0,0], [1,0,0], [ 0, 0,-1]],
+  ["south", [0,1,1], [1,1,1], [1,0,1], [0,0,1], [ 0, 0, 1]],
+  ["east",  [1,1,1], [1,1,0], [1,0,0], [1,0,1], [ 1, 0, 0]],
+  ["west",  [0,1,0], [0,1,1], [0,0,1], [0,0,0], [-1, 0, 0]],
+  ["up",    [0,1,0], [1,1,0], [1,1,1], [0,1,1], [ 0, 1, 0]],
+  ["down",  [0,0,1], [1,0,1], [1,0,0], [0,0,0], [ 0,-1, 0]],
+];
+
+const bufSolidPos = gl.createBuffer(), bufSolidNorm = gl.createBuffer(), bufSolidCol = gl.createBuffer();
+let solidCount = 0;
+
+function rebuildGeometry(postureKey) {
+  const pose = POSTURES[postureKey].bones || {};
+  const byName = Object.fromEntries(BONES.map(b => [b.n, b]));
+  const wpos = {}, wmat = {}, wrot = {};
+  const sc = MODEL_SCALE / 16.0;
+
+  function solve(name) {
+    if (wmat[name]) return [wpos[name], wmat[name], wrot[name]];
+    const b = byName[name];
+    const r0 = b.r || [0,0,0];
+    const po = pose[name] || {};
+    const pr = po.rotation || [0,0,0];
+    const pp = po.position || [0,0,0];
+    const ps = po.scale || [1,1,1];
+    const lmRot = eulerMat3([r0[0]+pr[0], r0[1]+pr[1], r0[2]+pr[2]]);
+    const lm = mat3Scale(lmRot, ps);
+    let wp, wm, wr;
+    if (b.p) {
+      const [ppos, pmat, prot] = solve(b.p);
+      const pv = byName[b.p].piv;
+      const rel = [b.piv[0]-pv[0]+pp[0], b.piv[1]-pv[1]+pp[1], b.piv[2]-pv[2]+pp[2]];
+      const off = mat3Vec(pmat, rel);
+      wp = [ppos[0]+off[0], ppos[1]+off[1], ppos[2]+off[2]];
+      wm = mat3Mul(pmat, lm);
+      wr = mat3Mul(prot, lmRot);
+    } else {
+      wp = [b.piv[0]+pp[0], b.piv[1]+pp[1], b.piv[2]+pp[2]];
+      wm = lm;
+      wr = lmRot;
+    }
+    wpos[name] = wp; wmat[name] = wm; wrot[name] = wr;
+    return [wp, wm, wr];
+  }
+  for (const b of BONES) solve(b.n);
+
+  const sP = [], sN = [], sC = [];
+
+  for (const b of BONES) {
+    const wp = wpos[b.n], wm = wmat[b.n], wr = wrot[b.n], bpiv = b.piv;
+    for (const c of b.c) {
+      const o = c.o, sz = c.s;
+      const cm = c.r ? eulerMat3(c.r) : null;
+      const cpiv = c.p || [o[0]+sz[0]*0.5, o[1]+sz[1]*0.5, o[2]+sz[2]*0.5];
+      const totR = cm ? mat3Mul(wr, cm) : wr;
+      const rgb = PALETTE[c.k] || [140,160,100];
+      const pt = (ix, iy, iz) => {
+        let p = [o[0]+ix*sz[0], o[1]+iy*sz[1], o[2]+iz*sz[2]];
+        if (cm) {
+          const d = mat3Vec(cm, [p[0]-cpiv[0], p[1]-cpiv[1], p[2]-cpiv[2]]);
+          p = [cpiv[0]+d[0], cpiv[1]+d[1], cpiv[2]+d[2]];
+        }
+        const d2 = mat3Vec(wm, [p[0]-bpiv[0], p[1]-bpiv[1], p[2]-bpiv[2]]);
+        return [(wp[0]+d2[0])*sc, (wp[1]+d2[1])*sc, (wp[2]+d2[2])*sc];
+      };
+      for (const [fn, v0, v1, v2, v3, nl] of FACE_SPEC) {
+        const pts = [pt(...v0), pt(...v1), pt(...v2), pt(...v3)];
+        const nw = norm3(mat3Vec(totR, nl));
+        const fmul = fn==="up"?1.06 : fn==="down"?0.76 : fn==="north"?0.98 : 0.92;
+        const col = [rgb[0]*fmul/255, rgb[1]*fmul/255, rgb[2]*fmul/255];
+        for (const idx of [0,1,2, 0,2,3]) {
+          sP.push(...pts[idx]); sN.push(...nw); sC.push(...col);
+        }
+      }
+    }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufSolidPos);  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sP), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufSolidNorm); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sN), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufSolidCol);  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sC), gl.STATIC_DRAW);
+  solidCount = sP.length / 3;
+}
+
+// Ground 1.00b reference grid (0.10b cells)
+const gridVerts = [];
+for (let i = -5; i <= 5; i++) {
+  const v = i * 0.10;
+  gridVerts.push(v, 0, -0.5, v, 0, 0.5);
+  gridVerts.push(-0.5, 0, v, 0.5, 0, v);
+}
+const bufGrid = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, bufGrid);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(gridVerts), gl.STATIC_DRAW);
+
+let cam = { yaw: 0.78, pitch: 0.34, dist: 0.58, tx: 0.0, ty: 0.068, tz: -0.01 };
+let activePosture = "grounded_perch";
+let showGrid = true, turntable = false;
+
+function getBgRGBA() {
+  const isLight = document.documentElement.classList.contains("light");
+  return isLight ? [0.94, 0.95, 0.97, 1.0] : [0.09, 0.10, 0.13, 1.0];
+}
+
+function draw() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+  const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+  const bg = getBgRGBA();
+  gl.clearColor(bg[0], bg[1], bg[2], bg[3]);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+
+  const ex = cam.tx + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw);
+  const ey = cam.ty + cam.dist * Math.sin(cam.pitch);
+  const ez = cam.tz - cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw);
+  const mvp = mat4Mul(mat4Perspective(deg2rad(38), w / h, 0.01, 20.0), mat4LookAt([ex, ey, ez], [cam.tx, cam.ty, cam.tz], [0, 1, 0]));
+  gl.uniformMatrix4fv(uMVP, false, mvp);
+
+  if (showGrid) {
+    const isLight = document.documentElement.classList.contains("light");
+    gl.uniform1i(uMode, 1);
+    gl.uniform4f(uFlat, isLight ? 0.72 : 0.24, isLight ? 0.75 : 0.28, isLight ? 0.80 : 0.34, 1.0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufGrid);
+    gl.enableVertexAttribArray(locPos); gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+    gl.disableVertexAttribArray(locNorm); gl.disableVertexAttribArray(locCol);
+    gl.drawArrays(gl.LINES, 0, gridVerts.length / 3);
+  }
+
+  gl.uniform1i(uMode, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufSolidPos);  gl.enableVertexAttribArray(locPos);  gl.vertexAttribPointer(locPos,  3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufSolidNorm); gl.enableVertexAttribArray(locNorm); gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufSolidCol);  gl.enableVertexAttribArray(locCol);  gl.vertexAttribPointer(locCol,  3, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, solidCount);
+}
+
+// Orbit / Pan / Zoom
+let dragging = false, panMode = false, lx = 0, ly = 0;
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("pointerdown", e => {
+  dragging = true; panMode = e.button === 2 || e.shiftKey; lx = e.clientX; ly = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+  if (panMode) {
+    const k = cam.dist * 0.0018;
+    cam.tx -= dx * k * Math.cos(cam.yaw);
+    cam.tz -= dx * k * Math.sin(cam.yaw);
+    cam.ty += dy * k;
+  } else {
+    cam.yaw -= dx * 0.008;
+    cam.pitch = Math.max(-1.45, Math.min(1.52, cam.pitch + dy * 0.008));
+  }
+  draw();
+});
+canvas.addEventListener("pointerup", () => { dragging = false; });
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  cam.dist = Math.max(0.16, Math.min(2.0, cam.dist * Math.exp(e.deltaY * 0.0012)));
+  draw();
+}, { passive: false });
+
+const postureWrap = document.getElementById("postureBtns");
+function setPosture(key) {
+  activePosture = key;
+  document.getElementById("postureDesc").textContent = POSTURES[key].desc;
+  for (const el of postureWrap.children) el.classList.toggle("active", el.dataset.pkey === key);
+  if (key === "open_wings" || key === "catapult_jump") {
+    cam = { yaw: 0.65, pitch: 0.42, dist: 0.72, tx: 0.0, ty: key === "catapult_jump" ? 0.10 : 0.068, tz: -0.01 };
+  } else {
+    cam = { yaw: 0.78, pitch: 0.34, dist: 0.58, tx: 0.0, ty: 0.068, tz: -0.01 };
+  }
+  rebuildGeometry(key);
+  draw();
+}
+for (const [k, p] of Object.entries(POSTURES)) {
+  const b = document.createElement("button");
+  b.className = "btn-pill px-2.5 py-1 rounded font-medium";
+  b.textContent = p.label;
+  b.dataset.pkey = k;
+  b.onclick = () => setPosture(k);
+  postureWrap.appendChild(b);
+}
+
+const CAM_PRESETS = {
+  hero:  { yaw: 0.78, pitch: 0.34, dist: 0.58, tx: 0.0, ty: 0.068, tz: -0.01 },
+  knees: { yaw: 3.04, pitch: 0.48, dist: 0.32, tx: 0.0, ty: 0.092, tz:  0.00 },
+  side:  { yaw: 1.57, pitch: 0.08, dist: 0.54, tx: 0.0, ty: 0.068, tz: -0.01 },
+  front: { yaw: 0.00, pitch: 0.14, dist: 0.44, tx: 0.0, ty: 0.072, tz: -0.06 },
+  top:   { yaw: 0.00, pitch: 1.51, dist: 0.68, tx: 0.0, ty: 0.068, tz: -0.01 },
+};
+for (const btn of document.querySelectorAll("[data-cam]")) {
+  btn.onclick = () => { Object.assign(cam, CAM_PRESETS[btn.dataset.cam]); draw(); };
+}
+document.getElementById("btnGrid").onclick = (e) => {
+  showGrid = !showGrid; e.target.textContent = "Grid: " + (showGrid ? "On" : "Off"); draw();
+};
+document.getElementById("btnTurntable").onclick = (e) => {
+  turntable = !turntable; e.target.textContent = "Spin: " + (turntable ? "On" : "Off");
+  e.target.classList.toggle("active", turntable);
+};
+
+function tick() {
+  if (turntable) { cam.yaw += 0.010; draw(); }
+  requestAnimationFrame(tick);
+}
+window.addEventListener("resize", draw);
+window.addEventListener("themechange", draw);
+setPosture("grounded_perch");
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+{
+ "model": "savanna_locust",
+ "about": "Savanna Locust (Schistocerca gregaria / Locusta migratoria) \u2014 Prey Batch 2 (#3 of 4), swarm-optimized 106/300 boxes across 38 bones, 0.30b body x 0.47b open 4-wing glide span at MODEL_SCALE=0.145, 2 shared-geo 256x256 phases (Emerald Solitary & Golden Swarm), 9 clips.",
+ "family": "six_legged",
+ "root": "root",
+ "forebody": "body",
+ "head": {
+  "bone": "head",
+  "jaws": [
+   "mandible_l",
+   "mandible_r"
+  ],
+  "antennae": {
+   "left": [
+    "antenna_l",
+    "antenna_l_tip"
+   ],
+   "right": [
+    "antenna_r",
+    "antenna_r_tip"
+   ]
+  }
+ },
+ "chain": [
+  "head",
+  "body",
+  "abdomen_1",
+  "abdomen_2",
+  "abdomen_3"
+ ],
+ "legs": {
+  "l1": [
+   "leg_l1_femur",
+   "leg_l1_tibia",
+   "leg_l1_tarsus"
+  ],
+  "r1": [
+   "leg_r1_femur",
+   "leg_r1_tibia",
+   "leg_r1_tarsus"
+  ],
+  "l2": [
+   "leg_l2_femur",
+   "leg_l2_tibia",
+   "leg_l2_tarsus"
+  ],
+  "r2": [
+   "leg_r2_femur",
+   "leg_r2_tibia",
+   "leg_r2_tarsus"
+  ],
+  "l3": [
+   "leg_l3_femur",
+   "leg_l3_tibia",
+   "leg_l3_tarsus"
+  ],
+  "r3": [
+   "leg_r3_femur",
+   "leg_r3_tibia",
+   "leg_r3_tarsus"
+  ]
+ },
+ "bones": {
+  "root": "root",
+  "body": "body",
+  "head": "head",
+  "mandible_l": "mandible_l",
+  "mandible_r": "mandible_r",
+  "antenna_l": "antenna_l",
+  "antenna_l_tip": "antenna_l_tip",
+  "antenna_r": "antenna_r",
+  "antenna_r_tip": "antenna_r_tip",
+  "abdomen_1": "abdomen_1",
+  "abdomen_2": "abdomen_2",
+  "abdomen_3": "abdomen_3",
+  "forewing_l": "forewing_l",
+  "forewing_l_tip": "forewing_l_tip",
+  "hindwing_l": "hindwing_l",
+  "hindwing_l_tip": "hindwing_l_tip",
+  "forewing_r": "forewing_r",
+  "forewing_r_tip": "forewing_r_tip",
+  "hindwing_r": "hindwing_r",
+  "hindwing_r_tip": "hindwing_r_tip",
+  "leg_l1_femur": "leg_l1_femur",
+  "leg_l1_tibia": "leg_l1_tibia",
+  "leg_l1_tarsus": "leg_l1_tarsus",
+  "leg_l2_femur": "leg_l2_femur",
+  "leg_l2_tibia": "leg_l2_tibia",
+  "leg_l2_tarsus": "leg_l2_tarsus",
+  "leg_l3_femur": "leg_l3_femur",
+  "leg_l3_tibia": "leg_l3_tibia",
+  "leg_l3_tarsus": "leg_l3_tarsus",
+  "leg_r1_femur": "leg_r1_femur",
+  "leg_r1_tibia": "leg_r1_tibia",
+  "leg_r1_tarsus": "leg_r1_tarsus",
+  "leg_r2_femur": "leg_r2_femur",
+  "leg_r2_tibia": "leg_r2_tibia",
+  "leg_r2_tarsus": "leg_r2_tarsus",
+  "leg_r3_femur": "leg_r3_femur",
+  "leg_r3_tibia": "leg_r3_tibia",
+  "leg_r3_tarsus": "leg_r3_tarsus"
+ },
+ "checks": {
+  "about": "Offline checks for tools/clip_check.py (MODEL_SCALE=0.145 -> px=0.0090625 blocks/px).",
+  "px": 0.0090625,
+  "blend": 4,
+  "walks": {
+   "walk": 9.0
+  },
+  "air": [
+   "flutter_fly",
+   "swarm_glide"
+  ],
+  "feet_parts": [
+   "tarsus"
+  ],
+  "feet_free": [
+   "jump_launch",
+   "flutter_fly",
+   "swarm_glide",
+   "jump_land",
+   "death"
+  ],
+  "feet_up_ok": {
+   "jump_launch": "*",
+   "flutter_fly": "*",
+   "swarm_glide": "*",
+   "jump_land": "*",
+   "death": "*"
+  },
+  "tuck_ok": [
+   "jump_launch",
+   "flutter_fly",
+   "swarm_glide",
+   "jump_land",
+   "death"
+  ],
+  "body_bones": [
+   "body"
+  ],
+  "ground_clear": 1.2,
+  "switches": [
+   [
+    "idle",
+    "walk"
+   ],
+   [
+    "walk",
+    "idle"
+   ],
+   [
+    "idle",
+    "graze_chomp"
+   ],
+   [
+    "graze_chomp",
+    "idle"
+   ],
+   [
+    "idle",
+    "jump_charge"
+   ],
+   [
+    "jump_charge",
+    "jump_launch"
+   ],
+   [
+    "jump_launch",
+    "flutter_fly"
+   ],
+   [
+    "flutter_fly",
+    "swarm_glide"
+   ],
+   [
+    "swarm_glide",
+    "flutter_fly"
+   ],
+   [
+    "flutter_fly",
+    "jump_land"
+   ],
+   [
+    "jump_land",
+    "idle"
+   ],
+   [
+    "idle",
+    "death"
+   ]
+  ]
+ }
+}
