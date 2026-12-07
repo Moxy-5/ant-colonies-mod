@@ -37,8 +37,121 @@ from insect_prey_common import (  # noqa: E402
 )
 
 MODEL_SCALE = 0.160  # 100.0 model px = 1.0 real block (1 px = 0.0100 b -> ~0.40b Male!)
-TEXELS = 3.5         # crisp Stage 3 detail + alpha-cutout setae fringe & veined wings!
-WORKSHOP_LOOK = "detail"
+TEXELS = 3.5         # crisp 512x512 RGBA Minecraft pixel-art mosaic + setae fringe + veined wings!
+WORKSHOP_LOOK = "painted"
+COAT = "mahogany"
+
+COAT_VARIANTS = [
+    ("mahogany", "Classic Savanna Mahogany", "Glossy burnished cherry-mahogany shell w/ crisp specular glaze, roasted espresso-plum armor, golden-straw setae fringe & honey-parchment wings"),
+    ("obsidian", "Rare Midnight Obsidian",   "Lacquered volcanic ebony-obsidian shell w/ cool violet-slate glaze, charcoal-steel horn, antique amber-gold setae fringe & smoky parchment wings"),
+]
+
+COAT_PALETTES = {
+    "mahogany": {
+        # Sleek lacquered cherry-mahogany elytra (clean, cohesive gradient — zero harsh speckles!)
+        "shell_deep":      (68, 20, 15),     # deep oxblood-chocolate flank & suture shadow
+        "shell_dark":      (102, 31, 20),    # rich dark mahogany base
+        "shell_mid":       (136, 44, 26),    # warm burnished cherry-mahogany core
+        "shell_bright":    (160, 58, 34),    # sunlit chestnut-mahogany crown
+        "shell_halo":      (196, 108, 78),   # soft warm glossy sheen halo
+        "shell_spec":      (240, 214, 194),  # tidy lacquered peach-white specular glint
+        "shell_stria":     (60, 18, 14),     # clean subtle longitudinal scarab groove
+        "shell_under":     (58, 24, 18),     # inner shell underside lining
+        "shell_rim":       (42, 18, 15),     # dark epipleural lower lip
+        "shell_seam":      (28, 13, 13),     # recessed midline suture
+        "scutellum":       (48, 23, 19),
+        "dorsal_ab":       (56, 28, 21),     # dark intersegmental dorsal groove
+        "tergite_hi":      (104, 54, 32),    # burnished copper-bronze tergite rib
+        "belly":           (38, 22, 18),
+        # Clean, unified roasted espresso-chocolate armor, head & horn (matching Stage 3 harmony!)
+        "armor_deep":      (40, 25, 23),     # subtle crevice shadow
+        "armor_mid":       (54, 34, 30),     # clean roasted espresso main chitin
+        "armor_hi":        (70, 46, 39),     # gentle warm umber crown & ridge
+        "armor_bevel":     (84, 56, 46),     # crisp subtle beveled edge highlight
+        "horn_base":       (48, 30, 27),
+        "horn_mid":        (64, 41, 35),
+        "horn_hi":         (88, 58, 46),     # smooth burnished horn curve & hooked tip
+        "eye_dark":        (15, 13, 18),
+        "eye_rim":         (42, 36, 40),
+        "eye_glint":       (252, 252, 255),
+        "ant_dark":        (56, 33, 27),
+        "ant_joint":       (96, 52, 34),
+        "ant_club_a":      (178, 90, 42),    # warm terracotta-amber club
+        "ant_club_b":      (144, 66, 30),    # subtle lamella stripe
+        # Shaggy golden-straw setae fringe
+        "setae_o_root":    (118, 82, 38),
+        "setae_o_mid":     (194, 152, 80),
+        "setae_o_tip":     (228, 192, 114),
+        "setae_i_root":    (90, 60, 28),
+        "setae_i_mid":     (154, 114, 54),
+        "setae_i_tip":     (184, 144, 76),
+        # Curved veined honey-parchment wings
+        "wing_spar":       (92, 58, 28),
+        "wing_vein":       (124, 84, 42),
+        "wing_memb":       (232, 210, 150),
+        "wing_smoke":      (192, 162, 106),
+        "wing_glow":       (246, 230, 182),
+        # Clean cohesive dark espresso legs w/ subtle burnished joints
+        "leg_dark":        (42, 25, 22),
+        "leg_mid":         (58, 35, 29),
+        "leg_joint_lo":    (74, 42, 30),
+        "leg_joint_hi":    (92, 54, 38),
+        "leg_spur":        (74, 43, 32),
+        "leg_claw":        (28, 16, 16),
+    },
+    "obsidian": {
+        # Sleek lacquered volcanic ebony-obsidian elytra (clean charcoal-slate sheen, zero camo spots!)
+        "shell_deep":      (22, 22, 30),
+        "shell_dark":      (32, 32, 44),
+        "shell_mid":       (44, 45, 62),
+        "shell_bright":    (62, 64, 86),
+        "shell_halo":      (108, 114, 148),  # clean cool slate sheen halo
+        "shell_spec":      (214, 222, 242),  # tidy moonlight-silver glossy glint
+        "shell_stria":     (18, 18, 26),
+        "shell_under":     (28, 26, 36),
+        "shell_rim":       (18, 18, 25),
+        "shell_seam":      (12, 12, 18),
+        "scutellum":       (26, 26, 36),
+        "dorsal_ab":       (28, 26, 34),
+        "tergite_hi":      (68, 62, 82),     # sleek gunmetal tergite rib
+        "belly":           (22, 22, 28),
+        # Clean sleek charcoal-steel pronotum, head & horn
+        "armor_deep":      (24, 25, 32),
+        "armor_mid":       (36, 37, 47),
+        "armor_hi":        (52, 54, 68),
+        "armor_bevel":     (70, 73, 90),     # crisp steel-slate ridge bevel
+        "horn_base":       (30, 31, 40),
+        "horn_mid":        (46, 48, 60),
+        "horn_hi":         (74, 78, 96),
+        "eye_dark":        (12, 11, 16),
+        "eye_rim":         (44, 46, 58),
+        "eye_glint":       (244, 250, 255),
+        "ant_dark":        (36, 34, 42),
+        "ant_joint":       (82, 56, 42),
+        "ant_club_a":      (184, 104, 44),   # warm burnt-copper antenna club
+        "ant_club_b":      (138, 70, 30),
+        # Antique amber-gold setae fringe
+        "setae_o_root":    (98, 62, 26),
+        "setae_o_mid":     (176, 126, 54),
+        "setae_o_tip":     (214, 166, 82),
+        "setae_i_root":    (74, 46, 20),
+        "setae_i_mid":     (136, 94, 40),
+        "setae_i_tip":     (168, 120, 56),
+        # Smoky amber-parchment veined wings
+        "wing_spar":       (54, 42, 36),
+        "wing_vein":       (94, 72, 48),
+        "wing_memb":       (214, 192, 144),
+        "wing_smoke":      (152, 132, 98),
+        "wing_glow":       (236, 218, 178),
+        # Sleek charcoal-obsidian legs w/ subtle dark bronze joints
+        "leg_dark":        (24, 24, 32),
+        "leg_mid":         (36, 37, 48),
+        "leg_joint_lo":    (52, 48, 58),
+        "leg_joint_hi":    (70, 64, 74),
+        "leg_spur":        (52, 52, 64),
+        "leg_claw":        (16, 16, 22),
+    },
+}
 
 DETAIL_PALETTE = {
     "elytron_top":     (142, 46, 28),    # glossy burnished mahogany crown
@@ -403,6 +516,8 @@ def build_bones(form="male"):
         ))
 
     if form == "male":
+        # Solid inner pronotum core (seals entire cavity under brow hood & behind horn base!)
+        pro_cubes.append(cube([-5.9, 13.5, -7.9], [5.9, 17.8, -2.6], "pronotum"))
         pro_cubes.append(rot_cube(
             [-6.6, 14.8, -6.2], [6.6, 19.6, -1.6],
             [-14.0, 0.0, 0.0], [0.0, 17.2, -3.9], "pronotum",
@@ -422,11 +537,13 @@ def build_bones(form="male"):
                 [max(s * 3.2, s * 6.8), 19.0, -4.4],
                 [-20.0, s * -18.0, s * 20.0], [s * 5.0, 16.3, -6.8], "pronotum_crest",
             ))
+        # Thick solid armored concave scoop wall rising cleanly from head top into upper crest
         pro_cubes.append(rot_cube(
-            [-3.8, 12.6, -10.0], [3.8, 15.4, -6.6],
-            [-38.0, 0.0, 0.0], [0.0, 14.0, -8.3], "pronotum",
+            [-4.35, 12.6, -9.85], [4.35, 17.4, -5.65],
+            [-30.0, 0.0, 0.0], [0.0, 15.0, -7.75], "pronotum",
         ))
     else:
+        pro_cubes.append(cube([-5.9, 13.5, -7.9], [5.9, 16.6, -2.6], "pronotum"))
         pro_cubes.append(rot_cube(
             [-6.8, 14.6, -6.6], [6.8, 18.8, -1.6],
             [-8.0, 0.0, 0.0], [0.0, 16.7, -4.1], "pronotum",
@@ -447,6 +564,8 @@ def build_bones(form="male"):
     # =========================================================================
     head_cubes = [
         cube([-4.3, 8.0, -13.6], [4.3, 12.8, -8.8], "head"),
+        # Solid armored occiput / nape bridge sealing head cleanly into pronotum!
+        cube([-4.05, 11.2, -11.9], [4.05, 13.3, -8.2], "head"),
         rot_cube([-3.3, 7.8, -15.0], [3.3, 11.2, -12.6], [-12.0, 0.0, 0.0], [0.0, 9.5, -13.8], "head"),
         # Armored ventral labrum / digging clypeus lip + twin dark mandibles
         cube([-2.4, 7.3, -14.4], [2.4, 8.6, -11.4], "belly"),
@@ -573,21 +692,32 @@ def build_bones(form="male"):
 
 
 # =============================================================================
-# STAGE 3 DETAIL PAINTER (Alpha-Cutout Jagged Setae Fringe + Curved Veined Wings!)
+# STAGE 4 RICH PIXEL-ART PAINTER (Mahogany Mosaic + Specular Glaze & Obsidian Coat!)
 # =============================================================================
-def _paint_setae_fringe(box, face, x, y, z):
+def _cube_world_pt(box, x, y, z):
+    """Transforms a cube-local sample point through its cube rotation into seamless rest world space."""
+    rot_deg = box.get("rotation")
+    if not rot_deg:
+        return x, y, z
+    piv = box["pivot"]
+    R = euler(rot_deg)
+    dx, dy, dz = x - piv[0], y - piv[1], z - piv[2]
+    wx = piv[0] + R[0][0] * dx + R[0][1] * dy + R[0][2] * dz
+    wy = piv[1] + R[1][0] * dx + R[1][1] * dy + R[1][2] * dz
+    wz = piv[2] + R[2][0] * dx + R[2][1] * dy + R[2][2] * dz
+    return wx, wy, wz
+
+
+def _paint_setae_fringe(box, face, x, y, z, pal):
     """Paints crisp, jagged, shaggy Minecraft-pixel golden-straw bristle tufts (Detail #4!)."""
     axis = box.get("_fringe_axis", "x")
-    # Only render the two broad faces of the thin fringe card; hide edge slivers cleanly
     if axis == "x" and face not in ("east", "west"):
         return (0, 0, 0, 0)
     if axis == "z" and face not in ("north", "south"):
         return (0, 0, 0, 0)
 
     x0, x1, y0, y1, z0, z1 = box["_fringe_bounds"]
-    # v_down = 0 at TOP root tucked under shell, 1 at BOTTOM hanging bristle tips!
     v_down = max(0.0, min(1.0, (y1 - y) / max(0.01, y1 - y0)))
-    # Horizontal coordinate along the fringe curtain (quantized into crisp bristle strands!)
     along = z if axis == "x" else x
     strand_i = int(math.floor(along * 2.6))
     sub_u = (along * 2.6) - strand_i
@@ -595,7 +725,6 @@ def _paint_setae_fringe(box, face, x, y, z):
     h1 = hash3(strand_i + 17, int(y0 * 10), 41 if axis == "x" else 83)
     h2 = hash3(strand_i * 3 + 7, int(z0 * 10), 19)
 
-    # Irregular ragged tuft lengths: dense lush golden root (v < 0.36), then crisp spiky tufts!
     tuft_len = 0.52 + 0.46 * h1
     if v_down > tuft_len:
         return (0, 0, 0, 0)
@@ -607,18 +736,17 @@ def _paint_setae_fringe(box, face, x, y, z):
             return (0, 0, 0, 0)
 
     is_outer = (box.get("_part") == "setae_outer")
-    c_root = (118, 82, 38) if is_outer else (92, 62, 28)
-    c_mid  = (188, 146, 76) if is_outer else (152, 112, 54)
-    c_tip  = (222, 184, 108) if is_outer else (178, 138, 72)
+    c_root = pal["setae_o_root"] if is_outer else pal["setae_i_root"]
+    c_mid  = pal["setae_o_mid"]  if is_outer else pal["setae_i_mid"]
+    c_tip  = pal["setae_o_tip"]  if is_outer else pal["setae_i_tip"]
 
-    col = mix(c_root, c_mid, smooth(v_down * 1.4))
-    col = mix(col, c_tip, smooth((v_down - 0.45) * 1.8))
-    # Subtle per-strand shade contrast so individual golden hairs pop cleanly!
+    col = mix(c_root, c_mid, smooth(v_down * 1.45))
+    col = mix(col, c_tip, smooth((v_down - 0.44) * 1.85))
     strand_sh = 0.84 + 0.30 * h2
     return clamp_rgb(shade(col, strand_sh)) + (255,)
 
 
-def _paint_rhino_wing(box, face, x, y, z, seg_idx):
+def _paint_rhino_wing(box, face, x, y, z, seg_idx, pal):
     """Paints broad curved notched almond-leaf golden-parchment rhino beetle wings (Take Off & Flying!)."""
     if face not in ("up", "down"):
         return (0, 0, 0, 0)
@@ -631,11 +759,8 @@ def _paint_rhino_wing(box, face, x, y, z, seg_idx):
     u_all = (u_loc * 0.495) if seg_idx == 0 else (0.490 + u_loc * 0.510)
     v_chord = max(0.0, min(1.0, (z - z0) / max(0.01, z1 - z0)))
 
-    # Smooth curved rhino beetle wing contour matching flight_zoom.png:
-    # Gently arched costal leading edge + deep broad curved anal belly + natural notches + almond leaf tip!
     lead_min = 0.06 + 0.14 * max(0.0, 1.0 - u_all * 3.5) ** 2 + 0.28 * max(0.0, (u_all - 0.52) / 0.48) ** 2.0
     trail_max = 0.52 + 0.44 * math.sin(min(1.0, u_all * 1.15) * math.pi * 0.78) - 0.46 * max(0.0, (u_all - 0.56) / 0.44) ** 1.55
-    # Two subtle organic trailing-edge membrane notches matching flight_zoom.png!
     trail_max -= 0.08 * math.exp(-((u_all - 0.46) / 0.042) ** 2)
     trail_max -= 0.05 * math.exp(-((u_all - 0.76) / 0.032) ** 2)
 
@@ -646,24 +771,22 @@ def _paint_rhino_wing(box, face, x, y, z, seg_idx):
     if v_chord < lead_min or v_chord > trail_max:
         return (0, 0, 0, 0)
 
-    c_spar  = DETAIL_PALETTE["wing_spar"]
-    c_vein  = DETAIL_PALETTE["wing_vein"]
-    c_memb  = DETAIL_PALETTE["wing_memb"]
-    c_smoke = DETAIL_PALETTE["wing_smoke"]
+    c_spar  = pal["wing_spar"]
+    c_vein  = pal["wing_vein"]
+    c_memb  = pal["wing_memb"]
+    c_smoke = pal["wing_smoke"]
+    c_glow  = pal["wing_glow"]
 
-    # Leading-edge costal dark rim & scarab marginal folding node (u ~ 0.47..0.56)
     if v_chord < lead_min + 0.085 * (1.0 - 0.45 * u_all):
         return c_spar + (255,)
     if 0.45 < u_all < 0.56 and v_chord < lead_min + 0.20:
         return mix(c_spar, c_vein, 0.35) + (255,)
 
-    # Crisp branching structural venation radiating cleanly across both segments!
     vein = False
     for slope, off in ((0.14, 0.15), (0.36, 0.18), (0.60, 0.22), (0.86, 0.26)):
         lv = off + slope * min(u_all, 0.52) + (0.14 * (u_all - 0.52) if u_all > 0.52 else 0.0)
         if abs(v_chord - lv) < 0.024 and u_all < 0.90:
             vein = True
-    # Secondary cross-vein & marginal crease
     if abs(u_all - 0.49) < 0.018 and v_chord < trail_max - 0.06:
         vein = True
     if abs(u_all - 0.72) < 0.015 and lead_min + 0.10 < v_chord < trail_max - 0.12:
@@ -671,12 +794,13 @@ def _paint_rhino_wing(box, face, x, y, z, seg_idx):
     if vein:
         return c_vein + (255,)
 
-    # Sunlit golden-parchment membrane with subtle translucent-look warm center & darker rim
     tint = smooth(u_all * 0.72 + v_chord * 0.26)
     col = mix(c_memb, c_smoke, tint * 0.58)
-    # Pale glowing highlight pocket near wingtip & center cells (matches flight_zoom.png!)
+    # Subtle painterly pixel-art cell shimmer across parchment wing membrane
+    hn = hash3(int(math.floor(u_all * 26)), int(math.floor(v_chord * 14)), 33)
+    col = shade(col, 0.94 + 0.12 * hn)
     if 0.62 < u_all < 0.92 and v_chord < 0.52:
-        col = mix(col, (242, 224, 174), 0.32)
+        col = mix(col, c_glow, 0.36)
     if trail_max - v_chord < 0.045:
         col = mix(col, c_vein, 0.42)
     if face == "down":
@@ -684,46 +808,175 @@ def _paint_rhino_wing(box, face, x, y, z, seg_idx):
     return clamp_rgb(col) + (255,)
 
 
-def paint_detail(box, face, x, y, z):
-    """Stage 3 clean sculptural detail painter (with alpha-cutout setae fringe & curved veined wings!)."""
-    part = box.get("_part", "body")
-    if part in ("setae_outer", "setae_inner"):
-        return _paint_setae_fringe(box, face, x, y, z)
-    if part == "wing_inner":
-        return _paint_rhino_wing(box, face, x, y, z, seg_idx=0)
-    if part == "wing_outer":
-        return _paint_rhino_wing(box, face, x, y, z, seg_idx=1)
+def make_paint_rhino(coat="mahogany", look="painted"):
+    """Creates the crisp Minecraft pixel-art mosaic painter for either coat ('mahogany' or 'obsidian')."""
+    pal = COAT_PALETTES[coat]
+    f_bias = {"up": 1.09, "north": 1.00, "south": 0.94, "east": 0.96, "west": 0.96, "down": 0.78}
 
-    o = box["origin"]
-    sz = box["size"]
-    base = DETAIL_PALETTE.get(part, (140, 120, 110))
-    f_mul = {
-        "up": 1.12, "north": 1.00, "south": 0.94,
-        "east": 0.96, "west": 0.96, "down": 0.78,
-    }.get(face, 1.0)
-    ux = (x - o[0]) / max(sz[0], 0.01)
-    uy = (y - o[1]) / max(sz[1], 0.01)
-    uz = (z - o[2]) / max(sz[2], 0.01)
-    if face in ("up", "down"):
-        a, b = ux, uz
-    elif face in ("north", "south"):
-        a, b = ux, uy
-    else:
-        a, b = uz, uy
-    edge = 0.93 if (a < 0.06 or a > 0.94 or b < 0.06 or b > 0.94) else 1.0
-    n = (hash3(int(x * 3.0 + 40), int(y * 3.0 + 40), int(z * 3.0 + 40) + len(part)) - 0.5) * 0.05
-    r, g, b_col = clamp_rgb(tuple(c * f_mul * edge * (1.0 + n) for c in base))
-    return (r, g, b_col, 255)
+    def paint(box, face, x, y, z):
+        part = box.get("_part", "body")
+        if part in ("setae_outer", "setae_inner"):
+            return _paint_setae_fringe(box, face, x, y, z, pal)
+        if part == "wing_inner":
+            return _paint_rhino_wing(box, face, x, y, z, seg_idx=0, pal=pal)
+        if part == "wing_outer":
+            return _paint_rhino_wing(box, face, x, y, z, seg_idx=1, pal=pal)
+
+        if look == "detail":
+            # Stage 3 flat sculptural detail fallback
+            o, sz = box["origin"], box["size"]
+            base = DETAIL_PALETTE.get(part, (140, 120, 110))
+            fb = f_bias.get(face, 1.0)
+            ux = (x - o[0]) / max(sz[0], 0.01)
+            uy = (y - o[1]) / max(sz[1], 0.01)
+            uz = (z - o[2]) / max(sz[2], 0.01)
+            a, b = (ux, uz) if face in ("up", "down") else ((ux, uy) if face in ("north", "south") else (uz, uy))
+            edge = 0.93 if (a < 0.06 or a > 0.94 or b < 0.06 or b > 0.94) else 1.0
+            return clamp_rgb(tuple(c * fb * edge for c in base)) + (255,)
+
+        # Clean cube-local coordinates for tidy bevel shading + ultra-subtle aligned Minecraft pixel grain!
+        o, sz = box["origin"], box["size"]
+        ux = max(0.0, min(1.0, (x - o[0]) / max(sz[0], 0.01)))
+        uy = max(0.0, min(1.0, (y - o[1]) / max(sz[1], 0.01)))
+        uz = max(0.0, min(1.0, (z - o[2]) / max(sz[2], 0.01)))
+        fa, fb_uv = (ux, uz) if face in ("up", "down") else ((ux, uy) if face in ("north", "south") else (uz, uy))
+        # Subtle crisp sculptural edge bevel (like Stage 3, keeping every plate razor-clean!)
+        is_edge = (fa < 0.07 or fa > 0.93 or fb_uv < 0.07 or fb_uv > 0.93)
+        bevel = 0.94 if is_edge else 1.0
+        # Ultra-subtle aligned local pixel-art grain (±4% max — ZERO random blotches or camo spots!)
+        lx = int(math.floor((x - o[0]) * 1.4))
+        ly = int(math.floor((y - o[1]) * 1.4))
+        lz = int(math.floor((z - o[2]) * 1.4))
+        grain = 0.96 + 0.08 * hash3(lx + 19, ly + 47, lz + 73)
+
+        # Smooth world-space position ONLY for smooth continuous anatomical gradients (never random noise!)
+        wx, wy, wz = _cube_world_pt(box, x, y, z)
+        ax = abs(wx)
+        fb = f_bias.get(face, 1.0)
+
+        # --- 1. SLEEK LACQUERED ELYTRA DOME (Smooth Gradient + Subtle Ribs + Clean Glossy Sheen!) ---
+        if part in ("elytron_top", "elytron_side"):
+            if face == "down":
+                return clamp_rgb(shade(pal["shell_under"], 0.96 * grain)) + (255,)
+            # Smooth continuous height gradient: deep oxblood flank -> burnished cherry-mahogany crown!
+            h_u = smooth((wy - 10.2) / 9.8)
+            col = mix(pal["shell_deep"], pal["shell_dark"], smooth(h_u * 1.45))
+            col = mix(col, pal["shell_mid"], smooth((h_u - 0.16) * 1.35))
+            col = mix(col, pal["shell_bright"], smooth((h_u - 0.56) * 1.75) * 0.72)
+
+            # Smooth anatomical edge darkening along midline suture, front collar, and rear taper
+            if ax < 1.25:
+                col = mix(col, pal["shell_deep"], 0.48 * smooth(1.0 - ax / 1.25))
+            if wz < 0.4:
+                col = mix(col, pal["shell_deep"], 0.36 * smooth((0.4 - wz) / 2.4))
+            if wz > 16.8:
+                col = mix(col, pal["shell_deep"], 0.38 * smooth((wz - 16.8) / 3.4))
+
+            # Subtle orderly longitudinal scarab striae grooves (clean & architectural!)
+            stria = math.sin(ax * 3.8)
+            if ax > 1.3 and stria > 0.78 and wy > 12.2:
+                col = mix(col, pal["shell_stria"], 0.18)
+
+            # CLEAN, TIDY GLOSSY SPECULAR SHEEN on upper-front convex dome bevel (zero jagged noise!)
+            if wy > 16.4 and face in ("up", "east", "west", "north"):
+                d_sheen = math.hypot((ax - 4.9) / 2.6, (wz - 4.8) / 3.4)
+                if d_sheen < 1.0:
+                    col = mix(col, pal["shell_halo"], 0.34 * smooth(1.0 - d_sheen))
+                # Small tidy smooth specular catchlight highlight along the curved shoulder
+                d_glint = math.hypot((ax - 4.8) / 0.95, (wz - 4.5) / 1.35)
+                if d_glint < 0.78 and wy > 17.6:
+                    col = mix(col, pal["shell_spec"], 0.78 * smooth(1.0 - d_glint / 0.78))
+
+            # Very gentle clean tile warmth (±5%) + subtle panel bevel
+            tile = 0.95 + 0.10 * hash3(int(math.floor((x - o[0]) * 0.9)), int(math.floor((y - o[1]) * 0.9)), int(math.floor((z - o[2]) * 0.9)))
+            return clamp_rgb(shade(col, fb * bevel * tile)) + (255,)
+
+        if part == "elytron_rim":
+            return clamp_rgb(shade(pal["shell_rim"], fb * bevel * grain)) + (255,)
+        if part == "elytron_seam":
+            return clamp_rgb(shade(pal["shell_seam"], fb * grain)) + (255,)
+        if part == "scutellum":
+            sheen = smooth(1.0 - math.hypot(wx / 2.2, (wz - 0.5) / 2.6))
+            col = mix(pal["scutellum"], pal["shell_dark"], 0.25 * sheen)
+            return clamp_rgb(shade(col, fb * bevel * grain)) + (255,)
+
+        # --- 2. GLEAMING 5-RING RIBBED DORSAL ABDOMEN (exposed when elytra pop open!) ---
+        if part == "dorsal_abdomen":
+            return clamp_rgb(shade(pal["dorsal_ab"], fb * grain)) + (255,)
+        if part == "tergite_rib":
+            sheen = smooth(1.0 - ax / 6.2)
+            col = mix(pal["dorsal_ab"], pal["tergite_hi"], 0.45 + 0.45 * sheen)
+            if face == "up" and ax < 2.2:
+                col = mix(col, pal["shell_halo"], 0.18)
+            return clamp_rgb(shade(col, fb * bevel * grain)) + (255,)
+
+        # --- 3. CLEAN SLEEK ARMORED PRONOTUM & HEAD (Zero Camo Blotches!) ---
+        if part in ("pronotum", "pronotum_crest", "head"):
+            h_p = smooth((wy - 8.2) / 12.8)
+            col = mix(pal["armor_deep"], pal["armor_mid"], 0.35 + 0.65 * h_p)
+            if part == "pronotum_crest":
+                col = mix(col, pal["armor_hi"], 0.45 + 0.35 * smooth((wy - 14.0) / 7.5))
+                if face == "up" and wy > 18.0:
+                    col = mix(col, pal["armor_bevel"], 0.32)
+            elif part == "pronotum" and face == "up" and wy > 15.0:
+                col = mix(col, pal["armor_hi"], 0.28)
+            # Subtle upper-edge highlight / lower-edge crevice depth on each armor plate
+            edge_mod = (1.05 if (face != "down" and uy > 0.88) else (0.94 if is_edge else 1.0))
+            return clamp_rgb(shade(col, fb * edge_mod * grain)) + (255,)
+
+        # --- 4. SWEEPING CURVED HORN & BASAL SPUR (Smooth Sculpted Chitin!) ---
+        if part in ("horn", "horn_keel"):
+            h_u = smooth((wy - 10.8) / 14.2)
+            col = mix(pal["horn_base"], pal["horn_mid"], 0.25 + 0.75 * h_u)
+            if part == "horn_keel":
+                col = mix(col, pal["horn_hi"], 0.30 + 0.50 * h_u)
+            if face in ("north", "up") and wy > 16.0:
+                col = mix(col, pal["armor_bevel"], 0.28 * smooth((wy - 16.0) / 9.0))
+            return clamp_rgb(shade(col, fb * bevel * grain)) + (255,)
+
+        # --- 5. RECESSED GLOSSY EYES & 3-BEAD CLUBBED ANTENNAE ---
+        if part == "eye_glint":
+            return pal["eye_glint"] + (255,)
+        if part == "eye":
+            col = pal["eye_rim"] if uy < 0.18 else pal["eye_dark"]
+            return clamp_rgb(shade(col, fb)) + (255,)
+        if part == "antenna":
+            return clamp_rgb(shade(pal["ant_dark"], fb * bevel * grain)) + (255,)
+        if part == "antenna_club":
+            col = pal["ant_club_b"] if (int(ux * 4.2) % 2 == 1) else pal["ant_club_a"]
+            return clamp_rgb(shade(col, fb * bevel * grain)) + (255,)
+
+        if part == "wing_spar":
+            return clamp_rgb(shade(pal["wing_spar"], fb * grain)) + (255,)
+
+        # --- 6. CLEAN COHESIVE ARMORED LEGS (Subtle Burnished Joints + Glossy Claws!) ---
+        if part in ("leg_coxa", "leg_femur", "leg_tibia"):
+            col = mix(pal["leg_dark"], pal["leg_mid"], 0.45 + 0.45 * uy)
+            return clamp_rgb(shade(col, fb * bevel * grain)) + (255,)
+        if part == "leg_joint":
+            col = mix(pal["leg_joint_lo"], pal["leg_joint_hi"], 0.35 + 0.45 * uy)
+            return clamp_rgb(shade(col, fb * bevel * grain)) + (255,)
+        if part == "leg_spur":
+            return clamp_rgb(shade(pal["leg_spur"], fb * bevel * grain)) + (255,)
+        if part == "leg_tarsus":
+            return clamp_rgb(shade(pal["leg_claw"], fb * bevel * grain)) + (255,)
+        if part == "belly":
+            return clamp_rgb(shade(pal["belly"], fb * grain)) + (255,)
+
+        return clamp_rgb(shade(pal["armor_mid"], fb * grain)) + (255,)
+
+    return paint
 
 
-def build_model(form="male", look="detail"):
+def build_model(form="male", coat=COAT, look=WORKSHOP_LOOK):
     bones = build_bones(form=form)
     clashes = face_clashes(bones)
-    uv_bones, rows, tw, th = paint_faces(bones, TEXELS, paint_detail, world_coords=False)
+    uv_bones, rows, tw, th = paint_faces(bones, TEXELS, make_paint_rhino(coat=coat, look=look), world_coords=False)
     mn, mx, bone_min_y = world_bounds(bones)
     px_to_b = MODEL_SCALE / 16.0
     stats = {
         "form": form,
+        "coat": coat,
         "look": look,
         "bones": len(bones),
         "boxes": sum(len(b.get("cubes", [])) for b in bones),
@@ -742,18 +995,17 @@ def build_model(form="male", look="detail"):
 
 def main():
     for form in ("male", "female"):
-        uv_bones, rows, tw, th, st = build_model(form=form, look="detail")
-        mn, mx = st["min_px"], st["max_px"]
-        print(
-            f"[{form:6s}] bones={st['bones']} boxes={st['boxes']} clashes={st['clashes']} "
-            f"tex={tw}x{th} minY={st['min_y_px']:.4f}px | "
-            f"X=[{mn[0]:.2f},{mx[0]:.2f}] ({st['span_x_b']:.3f}b) "
-            f"Y=[{mn[1]:.2f},{mx[1]:.2f}] ({st['height_y_b']:.3f}b) "
-            f"Z=[{mn[2]:.2f},{mx[2]:.2f}] ({st['length_z_b']:.3f}b)"
-        )
-        if st["clashes"]:
-            for cl in st["clash_list"][:10]:
-                print("  CLASH:", cl)
+        for coat in ("mahogany", "obsidian"):
+            uv_bones, rows, tw, th, st = build_model(form=form, coat=coat, look="painted")
+            mn, mx = st["min_px"], st["max_px"]
+            print(
+                f"[{form:6s}/{coat:8s}] bones={st['bones']} boxes={st['boxes']} clashes={st['clashes']} "
+                f"tex={tw}x{th} minY={st['min_y_px']:.4f}px | "
+                f"L={st['length_z_b']:.3f}b Span={st['span_x_b']:.3f}b H={st['height_y_b']:.3f}b"
+            )
+            if st["clashes"]:
+                for cl in st["clash_list"][:8]:
+                    print("  CLASH:", cl)
 
 
 if __name__ == "__main__":

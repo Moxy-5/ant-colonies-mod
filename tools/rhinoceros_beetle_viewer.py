@@ -8,6 +8,9 @@ Run:
     python tools/rhinoceros_beetle_viewer.py --sheet <png_path>
 """
 import argparse
+import base64
+import io
+import json
 import math
 import sys
 from pathlib import Path
@@ -398,16 +401,797 @@ def render_detail_sheet(sheet_path, look="detail"):
     print(f"Saved Stage 3 detail sheet: {sheet_path} (male={st_m['boxes']} female={st_f['boxes']} clashes={st_m['clashes']})")
 
 
+def _rows_to_b64_png(rows, tw, th, quantize=False):
+    """Packs RGBA pixel rows into a crisp lossless RGBA base64 PNG data URI."""
+    im = Image.new("RGBA", (tw, th))
+    flat = []
+    for row in rows:
+        for px in row:
+            if len(px) == 4:
+                flat.append((int(px[0]), int(px[1]), int(px[2]), int(px[3])))
+            else:
+                flat.append((int(px[0]), int(px[1]), int(px[2]), 255))
+    im.putdata(flat)
+    if quantize:
+        # FASTOCTREE preserves exact binary alpha while shrinking 512x512 pixel art ~5x!
+        im = im.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+    buf = io.BytesIO()
+    im.save(buf, format="PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def _compact_geo(uv_bones, tw, th):
+    """Serializes exact GeckoLib bone hierarchy + per-face UV rectangles for live WebGL rendering."""
+    out_bones = []
+    for b in uv_bones:
+        cubes = []
+        for c in b.get("cubes", []):
+            uv_map = c.get("uv", {})
+            faces = {}
+            for fname in ("north", "south", "east", "west", "up", "down"):
+                ui = uv_map.get(fname)
+                if ui:
+                    u0, v0 = ui["uv"]
+                    uw, vh = ui["uv_size"]
+                    # Inset 0.35 texel inward so gl.NEAREST never bleeds into an adjacent UV island!
+                    eu = 0.35 if uw >= 1.0 else uw * 0.25
+                    ev = 0.35 if vh >= 1.0 else vh * 0.25
+                    faces[fname] = [
+                        round((u0 + eu) / tw, 6), round((v0 + ev) / th, 6),
+                        round(max(0.0, uw - 2.0 * eu) / tw, 6), round(max(0.0, vh - 2.0 * ev) / th, 6),
+                    ]
+            cd = {
+                "o": [round(v, 3) for v in c["origin"]],
+                "s": [round(v, 3) for v in c["size"]],
+                "f": faces,
+            }
+            if c.get("rotation"):
+                cd["r"] = [round(v, 3) for v in c["rotation"]]
+                cd["p"] = [round(v, 3) for v in c["pivot"]]
+            cubes.append(cd)
+        bd = {
+            "n": b["name"],
+            "p": b.get("parent"),
+            "piv": [round(v, 3) for v in b["pivot"]],
+            "c": cubes,
+        }
+        if b.get("rotation"):
+            bd["rot"] = [round(v, 3) for v in b["rotation"]]
+        out_bones.append(bd)
+    return out_bones
+
+
+def render_paint_sheet(sheet_path):
+    uv_mm, rows_mm, tw_m, th_m, st_mm = rb_mod.build_model(form="male",   coat="mahogany", look="painted")
+    uv_mo, rows_mo, tw_o, th_o, st_mo = rb_mod.build_model(form="male",   coat="obsidian", look="painted")
+    uv_fm, rows_fm, tw_fm, th_fm, st_fm = rb_mod.build_model(form="female", coat="mahogany", look="painted")
+    uv_fo, rows_fo, tw_fo, th_fo, st_fo = rb_mod.build_model(form="female", coat="obsidian", look="painted")
+
+    q_mm_rest = _build_quads(uv_mm, rows_mm, tw_m, th_m, takeoff_pose(0.0))
+    q_mm_open = _build_quads(uv_mm, rows_mm, tw_m, th_m, takeoff_pose(1.0))
+    q_mo_rest = _build_quads(uv_mo, rows_mo, tw_o, th_o, takeoff_pose(0.0))
+    q_mo_fly  = _build_quads(uv_mo, rows_mo, tw_o, th_o, flying_pose(math.pi * 0.5))
+    q_fm_rest = _build_quads(uv_fm, rows_fm, tw_fm, th_fm, takeoff_pose(0.0))
+    q_fo_rest = _build_quads(uv_fo, rows_fo, tw_fo, th_fo, takeoff_pose(0.0))
+
+    tw_p, th_p = 440, 340
+    panels = [
+        _render_tile(tw_p, th_p, q_mm_rest, 134, 16, (0.0, 11.2,  0.0), 22.5, "1. Male Mahogany Hero 3/4 (Glossy Mosaic & Glaze)"),
+        _render_tile(tw_p, th_p, q_mm_rest, 108, 14, (0.0, 13.0,  5.5), 14.5, "2. Close-Up: Specular Glaze Mosaic & 2-Tier Setae"),
+        _render_tile(tw_p, th_p, q_mm_rest, 126, 10, (0.0, 13.8,-13.5), 11.8, "3. Close-Up: Espresso Horn, Eye Glint & Striped Clubs"),
+        _render_tile(tw_p, th_p, q_mm_open, 134, 22, (0.0, 15.5,  1.0), 36.0, "4. Mahogany Take Off: Veined Parchment Wings & Tergites"),
+        _render_tile(tw_p, th_p, q_mo_rest, 134, 16, (0.0, 11.2,  0.0), 22.5, "5. Male Obsidian Hero 3/4 (Ebony Mosaic & Slate Glaze)"),
+        _render_tile(tw_p, th_p, q_mo_fly,  134, 18, (0.0, 21.0,  1.0), 37.0, "6. Male Obsidian Flying: Smoky Parchment Wings"),
+        _render_tile(tw_p, th_p, q_fm_rest, 134, 16, (0.0, 10.5,  1.0), 21.5, "7. Hornless Female — Savanna Mahogany"),
+        _render_tile(tw_p, th_p, q_fo_rest, 134, 16, (0.0, 10.5,  1.0), 21.5, "8. Hornless Female — Midnight Obsidian"),
+    ]
+    sheet = Image.new("RGB", (tw_p * 4, th_p * 2), (14, 16, 20))
+    for i, im in enumerate(panels):
+        sheet.paste(im, ((i % 4) * tw_p, (i // 4) * th_p))
+    Path(sheet_path).parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(sheet_path)
+    print(f"Saved Stage 4 paint sheet: {sheet_path} (clashes={st_mm['clashes']})")
+
+
+def export_webgl_payload(payload_path):
+    """Exports compact UV-mapped male/female geometry + quantized RGBA PNG atlases for sidebar WebGL."""
+    uv_mm, rows_mm, tw_m, th_m, _ = rb_mod.build_model(form="male",   coat="mahogany", look="painted")
+    _,     rows_mo, tw_o, th_o, _ = rb_mod.build_model(form="male",   coat="obsidian", look="painted")
+    uv_fm, rows_fm, tw_fm, th_fm, _ = rb_mod.build_model(form="female", coat="mahogany", look="painted")
+    _,     rows_fo, tw_fo, th_fo, _ = rb_mod.build_model(form="female", coat="obsidian", look="painted")
+
+    payload = {
+        "forms": {
+            "male":   _compact_geo(uv_mm, tw_m, th_m),
+            "female": _compact_geo(uv_fm, tw_fm, th_fm),
+        },
+        "textures": {
+            "male_mahogany":   _rows_to_b64_png(rows_mm, tw_m, th_m),
+            "male_obsidian":   _rows_to_b64_png(rows_mo, tw_o, th_o),
+            "female_mahogany": _rows_to_b64_png(rows_fm, tw_fm, th_fm),
+            "female_obsidian": _rows_to_b64_png(rows_fo, tw_fo, th_fo),
+        },
+    }
+    Path(payload_path).parent.mkdir(parents=True, exist_ok=True)
+    txt = json.dumps(payload, separators=(",", ":"))
+    Path(payload_path).write_text(txt, encoding="utf-8")
+    sizes = {k: len(v) for k, v in payload["textures"].items()}
+    print(f"Exported WebGL payload: {payload_path} ({len(txt)//1024} KB total; tex b64 bytes={sizes})")
+    return txt
+
+
+STAGE4_HTML_TEMPLATE = r"""<!DOCTYPE html>
+<!-- STAGE4_PAINT_VIEWER_V1 -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Savanna Rhinoceros Beetle — Stage 4 Paint Pass</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  canvas { touch-action: none; display: block; }
+  .pill-btn { transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+<div class="max-w-5xl mx-auto p-3 sm:p-4 space-y-3">
+
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+    <div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <h1 class="text-base font-semibold tracking-tight text-[var(--foreground)]">Savanna Rhinoceros Beetle <span class="font-normal italic text-[var(--muted-foreground)]">(Oryctes boas)</span></h1>
+        <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium">Stage 4 · Pixel-Art Paint Pass</span>
+      </div>
+      <p id="posture-desc" class="text-xs text-[var(--muted-foreground)] mt-0.5">Live 512×512 UV-mapped RGBA textures — Savanna Mahogany &amp; Midnight Obsidian coats</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums">
+      <span class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]">33 bones</span>
+      <span id="stat-boxes" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]">186 / 300 boxes</span>
+      <span class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]">512×512 RGBA</span>
+      <span class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--success)]">0 clashes · y=0.000</span>
+    </div>
+  </div>
+
+  <!-- Primary Controls Row: Coat, Form & Mode -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-2">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-2 flex flex-wrap items-center gap-1.5">
+      <span class="text-xs font-medium text-[var(--muted-foreground)] px-1.5">Coat</span>
+      <button id="btn-mahogany" onclick="setCoat('mahogany')" class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#9a321e;border:1px solid #f2dcd0;"></span>Mahogany</button>
+      <button id="btn-obsidian" onclick="setCoat('obsidian')" class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#28263d;border:1px solid #cad4f8;"></span>Obsidian</button>
+    </div>
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-2 flex flex-wrap items-center gap-1.5">
+      <span class="text-xs font-medium text-[var(--muted-foreground)] px-1.5">Form</span>
+      <button id="btn-male" onclick="setForm('male')" class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer">Male (0.40b)</button>
+      <button id="btn-female" onclick="setForm('female')" class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer">Female (0.35b)</button>
+    </div>
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-2 flex flex-wrap items-center gap-1.5">
+      <span class="text-xs font-medium text-[var(--muted-foreground)] px-1.5">Mode</span>
+      <button id="btn-rest" onclick="setMode('rest')" class="pill-btn text-xs px-2 py-1 rounded-md border font-medium cursor-pointer">Rest</button>
+      <button id="btn-takeoff" onclick="setMode('takeoff')" class="pill-btn text-xs px-2 py-1 rounded-md border font-medium cursor-pointer">Take Off</button>
+      <button id="btn-flying" onclick="setMode('flying')" class="pill-btn text-xs px-2 py-1 rounded-md border font-medium cursor-pointer">Flying</button>
+      <button id="btn-dig_push" onclick="setMode('dig_push')" class="pill-btn text-xs px-2 py-1 rounded-md border font-medium cursor-pointer">Dig</button>
+    </div>
+  </div>
+
+  <!-- Sequenced Takeoff Unfold Scrubber -->
+  <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2 flex flex-wrap items-center gap-3 text-xs">
+    <span class="font-medium text-[var(--foreground)] whitespace-nowrap">Unfold Inspector</span>
+    <input id="unfold-slider" type="range" min="0" max="100" value="0" class="flex-1 min-w-[160px] accent-[var(--primary)] cursor-pointer" oninput="onScrub(this.value)" />
+    <span id="unfold-phase" class="font-mono tabular-nums text-[var(--muted-foreground)] whitespace-nowrap">0% · Stowed</span>
+    <button id="btn-play-unfold" onclick="toggleAutoUnfold()" class="text-xs px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] text-[var(--foreground)] hover:opacity-90 cursor-pointer whitespace-nowrap">Play Unfold Loop</button>
+  </div>
+
+  <!-- Interactive UV-Textured WebGL Viewport -->
+  <div class="relative rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--card)]">
+    <canvas id="glcanvas" class="w-full" style="height: 480px;"></canvas>
+
+    <!-- Camera Presets Overlay -->
+    <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1 max-w-[70%]">
+      <button onclick="setCam('hero')" class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Hero 3/4</button>
+      <button onclick="setCam('glaze')" class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Shell Glaze</button>
+      <button onclick="setCam('head')" class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Horn &amp; Eye</button>
+      <button onclick="setCam('fringe')" class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Setae Fringe</button>
+      <button onclick="setCam('front')" class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Front Gap</button>
+      <button onclick="setCam('back')" class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Back</button>
+      <button onclick="setCam('top')" class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Top</button>
+    </div>
+
+    <!-- Display Toggles Overlay -->
+    <div class="absolute top-2.5 right-2.5 flex flex-wrap gap-1">
+      <button id="tog-slow" onclick="toggleSlow()" class="text-xs px-2 py-1 rounded border cursor-pointer">0.3× Slow</button>
+      <button id="tog-grid" onclick="toggleGrid()" class="text-xs px-2 py-1 rounded border cursor-pointer">Grid</button>
+      <button id="tog-wire" onclick="toggleWire()" class="text-xs px-2 py-1 rounded border cursor-pointer">Wire</button>
+      <button id="tog-spin" onclick="toggleSpin()" class="text-xs px-2 py-1 rounded border cursor-pointer">Spin</button>
+    </div>
+
+    <div class="absolute bottom-2 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+      <span class="text-xs px-2 py-0.5 rounded bg-[var(--card)]/85 border border-[var(--border)] text-[var(--muted-foreground)]">Drag: Orbit · Shift/Right-drag: Pan · Scroll: Zoom</span>
+      <span id="dim-readout" class="text-xs font-mono tabular-nums px-2 py-0.5 rounded bg-[var(--card)]/85 border border-[var(--border)] text-[var(--foreground)]">Savanna Mahogany · Male · entityCutoutNoCull</span>
+    </div>
+  </div>
+
+  <!-- Stage 4 Paint Notes -->
+  <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+    <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
+      <div class="font-medium text-[var(--foreground)]">Lacquered Shell &amp; Sheen</div>
+      <p class="text-[var(--muted-foreground)] mt-0.5">Smooth cherry-mahogany / ebony-indigo dome gradient w/ clean ribs &amp; soft glossy highlight.</p>
+    </div>
+    <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
+      <div class="font-medium text-[var(--foreground)]">Solid Espresso &amp; Steel Armor</div>
+      <p class="text-[var(--muted-foreground)] mt-0.5">Sealed solid pronotum &amp; head interior w/ sleek blotch-free chitin, horn bevels &amp; leg cuffs.</p>
+    </div>
+    <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
+      <div class="font-medium text-[var(--foreground)]">2-Tier Golden Setae</div>
+      <p class="text-[var(--muted-foreground)] mt-0.5">Alpha-cutout jagged straw-gold / antique-gold bristle skirt + striped amber antenna clubs.</p>
+    </div>
+    <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
+      <div class="font-medium text-[var(--foreground)]">Veined Parchment Wings</div>
+      <p class="text-[var(--muted-foreground)] mt-0.5">Crisp honey-parchment / smoky-amber wing cells, dark veins &amp; gleaming 5-ring dorsal tergites.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const MODEL_DATA = __PAYLOAD_JSON__;
+
+const DEG = Math.PI / 180;
+function turnX(d){ const c=Math.cos(d*DEG), s=Math.sin(d*DEG); return [[1,0,0],[0,c,-s],[0,s,c]]; }
+function turnY(d){ const c=Math.cos(d*DEG), s=Math.sin(d*DEG); return [[c,0,s],[0,1,0],[-s,0,c]]; }
+function turnZ(d){ const c=Math.cos(d*DEG), s=Math.sin(d*DEG); return [[c,-s,0],[s,c,0],[0,0,1]]; }
+function mul3(A,B){
+  const R=[[0,0,0],[0,0,0],[0,0,0]];
+  for(let i=0;i<3;i++) for(let j=0;j<3;j++) R[i][j]=A[i][0]*B[0][j]+A[i][1]*B[1][j]+A[i][2]*B[2][j];
+  return R;
+}
+function scale3(M, sc){
+  return [
+    [M[0][0]*sc[0], M[0][1]*sc[1], M[0][2]*sc[2]],
+    [M[1][0]*sc[0], M[1][1]*sc[1], M[1][2]*sc[2]],
+    [M[2][0]*sc[0], M[2][1]*sc[1], M[2][2]*sc[2]],
+  ];
+}
+function mv3(M,v){ return [M[0][0]*v[0]+M[0][1]*v[1]+M[0][2]*v[2], M[1][0]*v[0]+M[1][1]*v[1]+M[1][2]*v[2], M[2][0]*v[0]+M[2][1]*v[1]+M[2][2]*v[2]]; }
+function eulerGeo(r){ return mul3(mul3(turnZ(-r[2]), turnY(r[1])), turnX(-r[0])); }
+function lerp(a,b,t){ return a + (b - a) * t; }
+function smoothstep(t){ t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+
+const TUCKED_LEGS = {
+  leg_l1_femur:{rot:[6,-14,22]}, leg_r1_femur:{rot:[6,14,-22]},
+  leg_l1_tibia:{rot:[0,0,28]},   leg_r1_tibia:{rot:[0,0,-28]},
+  leg_l2_femur:{rot:[4,-12,26]}, leg_r2_femur:{rot:[4,12,-26]},
+  leg_l2_tibia:{rot:[0,0,24]},   leg_r2_tibia:{rot:[0,0,-24]},
+  leg_l3_femur:{rot:[-8,-10,28]},leg_r3_femur:{rot:[-8,10,-28]},
+  leg_l3_tibia:{rot:[0,0,22]},   leg_r3_tibia:{rot:[0,0,-22]},
+};
+
+function computeTakeoffPose(u){
+  const e = smoothstep(u / 0.38);
+  const w = smoothstep((u - 0.35) / 0.43);
+  const wo = smoothstep((u - 0.48) / 0.34);
+  const lift = smoothstep((u - 0.72) / 0.28);
+  return {
+    body: { pos:[0, lerp(0, 0.4, lift), 0], rot:[lerp(0, -6, lift), 0, 0] },
+    elytron_l: { pos:[lerp(0,1.6,e), lerp(0,3.0,e), lerp(0,-0.8,e)], rot:[lerp(0,36,e), lerp(0,56,e), lerp(0,10,e)] },
+    elytron_r: { pos:[lerp(0,-1.6,e), lerp(0,3.0,e), lerp(0,-0.8,e)], rot:[lerp(0,36,e), lerp(0,-56,e), lerp(0,-10,e)] },
+    wing_l_inner: { pos:[lerp(-2.2,0,w), lerp(-0.5,-0.4,w), lerp(1.8,0.8,w)], rot:[lerp(0,26,w), lerp(-86,-24,w), lerp(0,6,w)], scale:[lerp(0.36,1,w), 1, lerp(0.24,1,w)] },
+    wing_r_inner: { pos:[lerp(2.2,0,w), lerp(-0.5,-0.4,w), lerp(1.8,0.8,w)], rot:[lerp(0,26,w), lerp(86,24,w), lerp(0,-6,w)], scale:[lerp(0.36,1,w), 1, lerp(0.24,1,w)] },
+    wing_l_outer: { rot:[0, lerp(-168,-4,wo), lerp(0,-4,wo)], scale:[lerp(0.22,1,wo), 1, lerp(0.22,1,wo)] },
+    wing_r_outer: { rot:[0, lerp(168,4,wo), lerp(0,4,wo)], scale:[lerp(0.22,1,wo), 1, lerp(0.22,1,wo)] },
+  };
+}
+
+function computeFlyingPose(t){
+  const ph = t * 14.0;
+  const s = Math.sin(ph), c = Math.cos(ph);
+  const flapZ = 12 + 18 * s;
+  const sweepY = -20 + 14 * c;
+  const pitchX = 24 + 14 * c;
+  const tipLag = -10 * c;
+  return Object.assign({
+    body: { pos:[0, 8.2 - 0.65*s, 0], rot:[-22 + 1.5*s, 0, 0] },
+    pronotum: { rot:[-3, 0, 0] },
+    head: { rot:[6, 0, 0] },
+    elytron_l: { pos:[1.8, 3.4, -0.8], rot:[38 + 1.5*s, 58, 10 + 1.2*s] },
+    elytron_r: { pos:[-1.8, 3.4, -0.8], rot:[38 + 1.5*s, -58, -10 - 1.2*s] },
+    wing_l_inner: { pos:[0, -0.6, 0.8], rot:[pitchX, sweepY, flapZ], scale:[1,1,1] },
+    wing_r_inner: { pos:[0, -0.6, 0.8], rot:[pitchX, -sweepY, -flapZ], scale:[1,1,1] },
+    wing_l_outer: { rot:[5*c, -4, tipLag], scale:[1,1,1] },
+    wing_r_outer: { rot:[5*c, 4, -tipLag], scale:[1,1,1] },
+  }, TUCKED_LEGS);
+}
+
+function computeDigPose(t){
+  const s = Math.sin(t * 4.5);
+  return Object.assign(computeTakeoffPose(0), {
+    body: { pos:[0, -0.8, 0.4], rot:[15 + 2.5*s, 0, 0] },
+    pronotum: { rot:[12 + 3.0*s, 0, 0] },
+    head: { rot:[14 - 4.0*s, 0, 0] },
+    horn: { rot:[6 - 5.0*s, 0, 0] },
+    leg_l1_femur: { rot:[0, 14 + 8*s, 14] },
+    leg_r1_femur: { rot:[0, -14 - 8*s, -14] },
+    leg_l1_tibia: { rot:[0, 0, -18 - 10*s] },
+    leg_r1_tibia: { rot:[0, 0, 18 + 10*s] },
+    leg_l3_femur: { rot:[0, -10, -8] },
+    leg_r3_femur: { rot:[0, 10, 8] },
+  });
+}
+
+function solveWorldXforms(bones, pose){
+  const byName = {};
+  for (const b of bones) byName[b.n] = b;
+  const cache = {};
+  function solve(name){
+    if (cache[name]) return cache[name];
+    const b = byName[name];
+    const piv = b.piv;
+    const br = b.rot || [0,0,0];
+    const pi = pose[name] || {};
+    const pr = pi.rot || [0,0,0];
+    const pp = pi.pos || [0,0,0];
+    const sc = pi.scale || [1,1,1];
+    const Rloc = scale3(eulerGeo([br[0]+pr[0], br[1]+pr[1], br[2]+pr[2]]), sc);
+    let R, t;
+    if (b.p){
+      const par = solve(b.p);
+      R = mul3(par.R, Rloc);
+      const rp = mv3(Rloc, piv);
+      const tloc = [piv[0]+pp[0]-rp[0], piv[1]+pp[1]-rp[1], piv[2]+pp[2]-rp[2]];
+      const mt = mv3(par.R, tloc);
+      t = [par.t[0]+mt[0], par.t[1]+mt[1], par.t[2]+mt[2]];
+    } else {
+      R = Rloc;
+      const rp = mv3(Rloc, piv);
+      t = [piv[0]+pp[0]-rp[0], piv[1]+pp[1]-rp[1], piv[2]+pp[2]-rp[2]];
+    }
+    cache[name] = {R, t};
+    return cache[name];
+  }
+  for (const b of bones) solve(b.n);
+  return cache;
+}
+
+const FACE_SPEC = [
+  ["north", [1,1,0],[0,1,0],[0,0,0],[1,0,0], [0,0,-1]],
+  ["south", [0,1,1],[1,1,1],[1,0,1],[0,0,1], [0,0,1]],
+  ["east",  [1,1,1],[1,1,0],[1,0,0],[1,0,1], [1,0,0]],
+  ["west",  [0,1,0],[0,1,1],[0,0,1],[0,0,0], [-1,0,0]],
+  ["up",    [0,1,0],[1,1,0],[1,1,1],[0,1,1], [0,1,0]],
+  ["down",  [0,0,1],[1,0,1],[1,0,0],[0,0,0], [0,-1,0]],
+];
+
+function buildMesh(bones, pose){
+  const xf = solveWorldXforms(bones, pose);
+  const verts = [];
+  const wire = [];
+  for (const b of bones){
+    const {R: Rb, t: tb} = xf[b.n];
+    for (const c of b.c){
+      const [ox,oy,oz] = c.o, [sx,sy,sz] = c.s;
+      const Rc = c.r ? eulerGeo(c.r) : null;
+      const cp = c.p;
+      const faces = c.f || {};
+      const xformPt = (cx,cy,cz) => {
+        let p = [ox + cx*sx, oy + cy*sy, oz + cz*sz];
+        if (Rc){
+          const d = [p[0]-cp[0], p[1]-cp[1], p[2]-cp[2]];
+          const rd = mv3(Rc, d);
+          p = [cp[0]+rd[0], cp[1]+rd[1], cp[2]+rd[2]];
+        }
+        const pw = mv3(Rb, p);
+        return [tb[0]+pw[0], tb[1]+pw[1], tb[2]+pw[2]];
+      };
+      for (const [fname, c0, c1, c2, c3, nrm] of FACE_SPEC){
+        const uv = faces[fname];
+        if (!uv) continue;
+        const [u0, v0, uw, vh] = uv;
+        const p0 = xformPt(c0[0], c0[1], c0[2]);
+        const p1 = xformPt(c1[0], c1[1], c1[2]);
+        const p2 = xformPt(c2[0], c2[1], c2[2]);
+        const p3 = xformPt(c3[0], c3[1], c3[2]);
+        let nw = mv3(Rb, Rc ? mv3(Rc, nrm) : nrm);
+        const nl = Math.hypot(nw[0], nw[1], nw[2]) || 1;
+        nw = [nw[0]/nl, nw[1]/nl, nw[2]/nl];
+        const uv0 = [u0, v0], uv1 = [u0+uw, v0], uv2 = [u0+uw, v0+vh], uv3 = [u0, v0+vh];
+        const pushV = (p, t) => verts.push(p[0], p[1], p[2], nw[0], nw[1], nw[2], t[0], t[1]);
+        pushV(p0, uv0); pushV(p1, uv1); pushV(p2, uv2);
+        pushV(p0, uv0); pushV(p2, uv2); pushV(p3, uv3);
+        const pushL = (a,b) => wire.push(a[0],a[1],a[2], b[0],b[1],b[2]);
+        pushL(p0,p1); pushL(p1,p2); pushL(p2,p3); pushL(p3,p0);
+      }
+    }
+  }
+  return { verts: new Float32Array(verts), wire: new Float32Array(wire) };
+}
+
+// --- WebGL Setup ---
+const canvas = document.getElementById("glcanvas");
+const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+
+function compile(type, src){
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  return sh;
+}
+function makeProg(vs, fs){
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  return p;
+}
+
+const texProg = makeProg(
+  `attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUv;
+   uniform mat4 uProj, uView;
+   varying vec3 vNrm; varying vec2 vUv;
+   void main(){
+     vNrm = aNrm; vUv = aUv;
+     gl_Position = uProj * uView * vec4(aPos, 1.0);
+   }`,
+  `precision mediump float;
+   uniform sampler2D uTex;
+   varying vec3 vNrm; varying vec2 vUv;
+   void main(){
+     vec4 tex = texture2D(uTex, vUv);
+     if (tex.a < 0.5) discard;
+     vec3 n = normalize(vNrm);
+     if (!gl_FrontFacing) n = -n;
+     vec3 l1 = normalize(vec3(0.42, 0.84, -0.38));
+     vec3 l2 = normalize(vec3(-0.55, 0.36, 0.75));
+     float d1 = max(dot(n, l1), 0.0);
+     float d2 = max(dot(n, l2), 0.0);
+     float sky = 0.5 + 0.5 * n.y;
+     float sh = 0.54 + 0.34 * d1 + 0.14 * d2 + 0.12 * sky;
+     gl_FragColor = vec4(min(tex.rgb * sh, vec3(1.0)), 1.0);
+   }`
+);
+
+const lineProg = makeProg(
+  `attribute vec3 aPos; uniform mat4 uProj, uView;
+   void main(){ gl_Position = uProj * uView * vec4(aPos, 1.0); }`,
+  `precision mediump float; uniform vec4 uCol; void main(){ gl_FragColor = uCol; }`
+);
+
+const vboMesh = gl.createBuffer();
+const vboWire = gl.createBuffer();
+const vboGrid = gl.createBuffer();
+
+// Preload all 4 lossless RGBA pixel-art textures with crisp gl.NEAREST filtering!
+const glTextures = {};
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+for (const [key, dataUri] of Object.entries(MODEL_DATA.textures)){
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([80,40,30,255]));
+  glTextures[key] = tex;
+  const img = new Image();
+  img.onload = () => {
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  };
+  img.src = dataUri;
+}
+
+// Ground grid
+{
+  const g = [];
+  for (let i = -5; i <= 5; i++){
+    const v = i * 8;
+    g.push(v, 0, -40, v, 0, 40, -40, 0, v, 40, 0, v);
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboGrid);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g), gl.STATIC_DRAW);
+  window._gridCount = g.length / 3;
+}
+
+function perspective(fovDeg, aspect, near, far){
+  const f = 1 / Math.tan(fovDeg * DEG * 0.5), nf = 1 / (near - far);
+  return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function lookAt(eye, tgt, up){
+  let zx=eye[0]-tgt[0], zy=eye[1]-tgt[1], zz=eye[2]-tgt[2];
+  let zl=Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+  let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+  let xl=Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+  let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return new Float32Array([
+    xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+    -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+    -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+    -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+  ]);
+}
+
+// --- Viewer State ---
+let curCoat = "mahogany";
+let curForm = "male";
+let curMode = "rest";
+let unfoldPct = 0;
+let autoUnfold = false;
+let slowMo = false;
+let showGrid = true;
+let showWire = false;
+let autoSpin = false;
+
+let camYaw = 136, camPitch = 18, camDist = 58;
+let camTarget = [0, 11.2, 0.5];
+
+let bgRGB = [0.09, 0.10, 0.12];
+let gridRGBA = [0.24, 0.27, 0.33, 1.0];
+function syncTheme(){
+  const bg = getComputedStyle(document.body).backgroundColor;
+  const m = bg.match(/\d+/g);
+  if (m && m.length >= 3){
+    const r = +m[0]/255, g = +m[1]/255, b = +m[2]/255;
+    const dark = (0.299*r + 0.587*g + 0.114*b) < 0.5;
+    bgRGB = dark ? [Math.max(0.06, r*0.85), Math.max(0.07, g*0.85), Math.max(0.09, b*0.9)]
+                 : [Math.min(0.95, r*0.94), Math.min(0.95, g*0.94), Math.min(0.96, b*0.95)];
+    gridRGBA = dark ? [0.22, 0.25, 0.30, 1.0] : [0.72, 0.74, 0.78, 1.0];
+  }
+}
+window.addEventListener("themechange", syncTheme);
+syncTheme();
+
+function stylePill(el, active){
+  el.style.backgroundColor = active ? "var(--primary)" : "var(--background)";
+  el.style.color = active ? "var(--primary-foreground)" : "var(--foreground)";
+  el.style.borderColor = active ? "var(--primary)" : "var(--border)";
+}
+
+function refreshButtons(){
+  stylePill(document.getElementById("btn-mahogany"), curCoat === "mahogany");
+  stylePill(document.getElementById("btn-obsidian"), curCoat === "obsidian");
+  stylePill(document.getElementById("btn-male"), curForm === "male");
+  stylePill(document.getElementById("btn-female"), curForm === "female");
+  for (const m of ["rest","takeoff","flying","dig_push"]){
+    stylePill(document.getElementById("btn-" + m), curMode === m);
+  }
+  stylePill(document.getElementById("tog-slow"), slowMo);
+  stylePill(document.getElementById("tog-grid"), showGrid);
+  stylePill(document.getElementById("tog-wire"), showWire);
+  stylePill(document.getElementById("tog-spin"), autoSpin);
+
+  const boxes = curForm === "male" ? 188 : 176;
+  document.getElementById("stat-boxes").textContent = boxes + " / 300 boxes";
+  const coatLabel = curCoat === "mahogany" ? "Savanna Mahogany" : "Midnight Obsidian";
+  const formLabel = curForm === "male" ? "Male (0.403b)" : "Female (0.351b)";
+  document.getElementById("dim-readout").textContent = coatLabel + " · " + formLabel + " · entityCutoutNoCull";
+}
+
+function setCoat(c){ curCoat = c; refreshButtons(); }
+function setForm(f){ curForm = f; refreshButtons(); }
+
+function setMode(m){
+  curMode = m;
+  autoUnfold = false;
+  document.getElementById("btn-play-unfold").textContent = "Play Unfold Loop";
+  if (m === "rest"){
+    unfoldPct = 0; document.getElementById("unfold-slider").value = 0;
+    document.getElementById("unfold-phase").textContent = "0% · Stowed";
+    camTarget = [0, 11.2, 0.5]; camDist = 56;
+  } else if (m === "takeoff"){
+    unfoldPct = 100; document.getElementById("unfold-slider").value = 100;
+    document.getElementById("unfold-phase").textContent = "100% · Open Canopy & Wings";
+    camTarget = [0, 14.5, 1.0]; camDist = 76;
+  } else if (m === "flying"){
+    unfoldPct = 100; document.getElementById("unfold-slider").value = 100;
+    document.getElementById("unfold-phase").textContent = "Flying · Live Stroke";
+    camTarget = [0, 20.5, 1.0]; camDist = 78;
+  } else if (m === "dig_push"){
+    unfoldPct = 0; document.getElementById("unfold-slider").value = 0;
+    document.getElementById("unfold-phase").textContent = "Dig / Push Stance";
+    camTarget = [0, 10.5, -1.5]; camDist = 58;
+  }
+  refreshButtons();
+}
+
+function onScrub(val){
+  unfoldPct = +val;
+  curMode = unfoldPct > 0 ? "takeoff" : "rest";
+  autoUnfold = false;
+  document.getElementById("btn-play-unfold").textContent = "Play Unfold Loop";
+  const p = unfoldPct;
+  const label = p === 0 ? "0% · Stowed" : p <= 38 ? p + "% · Elytra Open FIRST" : p <= 82 ? p + "% · Wings Unfurl in Open Air" : p + "% · Ready to Lift";
+  document.getElementById("unfold-phase").textContent = label;
+  refreshButtons();
+}
+
+function toggleAutoUnfold(){
+  autoUnfold = !autoUnfold;
+  if (autoUnfold){ curMode = "takeoff"; camTarget = [0, 14.5, 1.0]; camDist = 76; }
+  document.getElementById("btn-play-unfold").textContent = autoUnfold ? "Stop Unfold Loop" : "Play Unfold Loop";
+  refreshButtons();
+}
+function toggleSlow(){ slowMo = !slowMo; refreshButtons(); }
+function toggleGrid(){ showGrid = !showGrid; refreshButtons(); }
+function toggleWire(){ showWire = !showWire; refreshButtons(); }
+function toggleSpin(){ autoSpin = !autoSpin; refreshButtons(); }
+
+function setCam(preset){
+  const airborne = (curMode === "flying");
+  const cy = airborne ? 20.5 : (curMode === "takeoff" ? 14.5 : 11.2);
+  const d = (curMode === "takeoff" || airborne) ? 78 : 56;
+  if (preset === "hero"){ camYaw = 136; camPitch = 18; camDist = d; camTarget = [0, cy, 0.5]; }
+  else if (preset === "glaze"){ camYaw = 112; camPitch = 20; camDist = 36; camTarget = [1.5, 14.5, 5.2]; }
+  else if (preset === "head"){ camYaw = 128; camPitch = 12; camDist = 32; camTarget = [0, 13.8, -13.5]; }
+  else if (preset === "fringe"){ camYaw = 96; camPitch = 4; camDist = 36; camTarget = [0, 9.6, 5.0]; }
+  else if (preset === "front"){ camYaw = 180; camPitch = 6; camDist = d; camTarget = [0, cy, 0]; }
+  else if (preset === "back"){ camYaw = 0; camPitch = 8; camDist = d; camTarget = [0, cy, 2.0]; }
+  else if (preset === "top"){ camYaw = 90; camPitch = 84; camDist = d + 6; camTarget = [0, cy, 1.0]; }
+}
+
+// Orbit / Pan / Zoom
+let dragging = false, panMode = false, lx = 0, ly = 0;
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("pointerdown", e => {
+  dragging = true; panMode = (e.button === 2 || e.shiftKey);
+  lx = e.clientX; ly = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const dx = e.clientX - lx, dy = e.clientY - ly;
+  lx = e.clientX; ly = e.clientY;
+  if (panMode){
+    const s = camDist * 0.0018;
+    const yr = camYaw * DEG;
+    camTarget[0] -= (Math.cos(yr) * dx) * s;
+    camTarget[2] += (Math.sin(yr) * dx) * s;
+    camTarget[1] += dy * s;
+  } else {
+    camYaw = (camYaw - dx * 0.45) % 360;
+    camPitch = Math.max(-80, Math.min(88, camPitch + dy * 0.4));
+  }
+});
+canvas.addEventListener("pointerup", () => { dragging = false; });
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  camDist = Math.max(18, Math.min(160, camDist * (e.deltaY > 0 ? 1.08 : 0.92)));
+}, { passive: false });
+
+refreshButtons();
+
+let animT = 0, lastNow = performance.now();
+function render(now){
+  const dt = Math.min(0.05, (now - lastNow) * 0.001) * (slowMo ? 0.3 : 1.0);
+  lastNow = now;
+  animT += dt;
+  if (autoSpin) camYaw = (camYaw + 24 * dt) % 360;
+
+  let pose;
+  if (autoUnfold){
+    const cyc = (animT * 0.28) % 1.0;
+    const u = cyc < 0.5 ? (cyc * 2.0) : ((1.0 - cyc) * 2.0);
+    unfoldPct = Math.round(u * 100);
+    document.getElementById("unfold-slider").value = unfoldPct;
+    const label = unfoldPct <= 38 ? unfoldPct + "% · Elytra Open FIRST" : unfoldPct <= 82 ? unfoldPct + "% · Wings Unfurl" : unfoldPct + "% · Full Open";
+    document.getElementById("unfold-phase").textContent = label;
+    pose = computeTakeoffPose(u);
+  } else if (curMode === "flying"){
+    pose = computeFlyingPose(animT);
+  } else if (curMode === "dig_push"){
+    pose = computeDigPose(animT);
+  } else {
+    pose = computeTakeoffPose(unfoldPct / 100.0);
+  }
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.floor(canvas.clientWidth * dpr);
+  const h = Math.floor(canvas.clientHeight * dpr);
+  if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(bgRGB[0], bgRGB[1], bgRGB[2], 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+
+  const yr = camYaw * DEG, pr = camPitch * DEG;
+  const eye = [
+    camTarget[0] + camDist * Math.cos(pr) * Math.sin(yr),
+    camTarget[1] + camDist * Math.sin(pr),
+    camTarget[2] + camDist * Math.cos(pr) * Math.cos(yr),
+  ];
+  const proj = perspective(38, w / Math.max(1, h), 1.0, 500.0);
+  const view = lookAt(eye, camTarget, [0, 1, 0]);
+
+  if (showGrid){
+    gl.useProgram(lineProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, "uProj"), false, proj);
+    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, "uView"), false, view);
+    gl.uniform4fv(gl.getUniformLocation(lineProg, "uCol"), gridRGBA);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboGrid);
+    const loc = gl.getAttribLocation(lineProg, "aPos");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.LINES, 0, window._gridCount);
+    gl.disableVertexAttribArray(loc);
+  }
+
+  const mesh = buildMesh(MODEL_DATA.forms[curForm], pose);
+  gl.useProgram(texProg);
+  gl.uniformMatrix4fv(gl.getUniformLocation(texProg, "uProj"), false, proj);
+  gl.uniformMatrix4fv(gl.getUniformLocation(texProg, "uView"), false, view);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, glTextures[curForm + "_" + curCoat]);
+  gl.uniform1i(gl.getUniformLocation(texProg, "uTex"), 0);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboMesh);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.verts, gl.DYNAMIC_DRAW);
+  const stride = 8 * 4;
+  const lp = gl.getAttribLocation(texProg, "aPos");
+  const ln = gl.getAttribLocation(texProg, "aNrm");
+  const lu = gl.getAttribLocation(texProg, "aUv");
+  gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 3, gl.FLOAT, false, stride, 0);
+  gl.enableVertexAttribArray(ln); gl.vertexAttribPointer(ln, 3, gl.FLOAT, false, stride, 12);
+  gl.enableVertexAttribArray(lu); gl.vertexAttribPointer(lu, 2, gl.FLOAT, false, stride, 24);
+  gl.drawArrays(gl.TRIANGLES, 0, mesh.verts.length / 8);
+  gl.disableVertexAttribArray(lp); gl.disableVertexAttribArray(ln); gl.disableVertexAttribArray(lu);
+
+  if (showWire){
+    gl.useProgram(lineProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, "uProj"), false, proj);
+    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, "uView"), false, view);
+    gl.uniform4f(gl.getUniformLocation(lineProg, "uCol"), 0.85, 0.90, 1.0, 0.75);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboWire);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.wire, gl.DYNAMIC_DRAW);
+    const loc = gl.getAttribLocation(lineProg, "aPos");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.LINES, 0, mesh.wire.length / 3);
+    gl.disableVertexAttribArray(loc);
+  }
+
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
+"""
+
+
+def build_stage4_html(html_path, payload_json_txt):
+    html = STAGE4_HTML_TEMPLATE.replace("__PAYLOAD_JSON__", payload_json_txt)
+    Path(html_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(html_path).write_text(html, encoding="utf-8")
+    print(f"Wrote Stage 4 UV-textured sidebar HTML: {html_path} ({len(html)//1024} KB)")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sheet", required=True)
+    ap.add_argument("--sheet", default="")
     ap.add_argument("--look", default="detail")
-    ap.add_argument("--mode", default="detail", choices=["detail", "flight"])
+    ap.add_argument("--mode", default="detail", choices=["detail", "flight", "paint"])
+    ap.add_argument("--payload", default="")
+    ap.add_argument("--from-payload", default="")
+    ap.add_argument("--html", default="")
     args = ap.parse_args()
-    if args.mode == "flight":
-        render_flight_sheet(args.sheet, look=args.look)
-    else:
-        render_detail_sheet(args.sheet, look=args.look)
+    if args.sheet:
+        if args.mode == "flight":
+            render_flight_sheet(args.sheet, look=args.look)
+        elif args.mode == "paint":
+            render_paint_sheet(args.sheet)
+        else:
+            render_detail_sheet(args.sheet, look=args.look)
+    payload_txt = None
+    if args.payload:
+        payload_txt = export_webgl_payload(args.payload)
+    elif args.from_payload:
+        payload_txt = Path(args.from_payload).read_text(encoding="utf-8")
+    if args.html:
+        if payload_txt is None:
+            raise SystemExit("Pass --payload or --from-payload when using --html")
+        build_stage4_html(args.html, payload_txt)
 
 
 if __name__ == "__main__":
