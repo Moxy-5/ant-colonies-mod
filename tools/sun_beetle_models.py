@@ -96,11 +96,12 @@ def build_bones():
     bones.append({"name": "body", "parent": "root", "pivot": [0.0, y_belly + 3.2, +0.8], "cubes": body_cubes})
 
     # =========================================================================
-    # 2. SHOULDER-HINGED PAIRED ELYTRA (100% flush at rest, swing wide into bold V in flight!)
+    # 2. SHOULDER-HINGED PAIRED ELYTRA (outer-shoulder hinge -> arched dome-V canopy!)
     # =========================================================================
     for side, s in (("left", 1), ("right", -1)):
-        # True front-shoulder anatomical hinge so lifting & flaring swings the shell cleanly clear!
-        epiv = [s * 2.6, y_belly + 6.95, -2.05]
+        # Outer front-shoulder hinge so opening lifts & flares both golden-mahogany shells
+        # high and wide like twin arched shields hovering cleanly above the buzzing wings!
+        epiv = [round(s * 3.85, 3), y_belly + 6.75, -1.85]
         ec = []
 
         def _half_box(u0, u1, y0, y1, z0, z1, part):
@@ -123,56 +124,39 @@ def build_bones():
         bones.append({"name": f"elytron_{side}", "parent": "body", "pivot": epiv, "cubes": ec})
 
     # =========================================================================
-    # 3. TRUE 3-SEGMENT Z-FOLD SCARAB HIND WINGS (100% hidden inside elytra at rest!)
+    # 3. BROAD CURVED ORIGAMI-PLEAT SCARAB HIND WINGS (ZERO CLIPPING!)
     # =========================================================================
-    # Real Coleoptera pack a 2x-body-length hind wing under short elytra via an accordion Z-fold:
-    #   - wing_*1 (inner base):  z = +0.55 -> +8.15 (7.6 px)
-    #   - wing_*2 (mid panel):   folded +178 deg under wing_*1 (z = +8.00 -> -1.40, 9.4 px)
-    #   - wing_*3 (outer tip):   folded -178 deg under wing_*2 (z = -1.25 -> +6.35, 7.6 px)
-    # Unfolded in flight -> 24.6 px per wing (~53 px dramatic veined amber scarab wingspan)!
+    # Built in full lush open aerodynamic silhouette (~48 px / 0.44b wingspan x ~8.4 px curved
+    # chord!) on 2 articulated bones per side (`wing_*_inner` -> `wing_*_outer` at the real
+    # scarab marginal fold joint). Grounded clips accordion-pleat & tuck them 100% invisibly
+    # inside the closed elytra; takeoff opens elytra FIRST, then unfurls wings in open air!
     for side, s in (("l", 1), ("r", -1)):
-        wx0 = s * 2.10
-        wy1 = y_belly + 5.70
-        wz0 = +0.55
-        L1, L2, L3 = 7.60, 9.40, 7.60
+        wx0 = round(s * 3.40, 3)
+        wy0 = y_belly + 5.55   # 8.55 px — cleanly below raised elytra canopy!
+        wz0 = +0.50
+        L_in, L_out = 10.60, 10.40  # total reach = 3.4 + 21.0 = 24.4 px/side (~48.8 px span!)
 
-        # Panel 1: Inner base (z: wz0 -> wz0 + L1)
-        x1_lo, x1_hi = (wx0 - 1.35, wx0 + 4.45) if s > 0 else (wx0 - 4.45, wx0 + 1.35)
-        w1_blade = cube([x1_lo, wy1 - 0.06, wz0], [x1_hi, wy1 + 0.06, wz0 + L1], "wing_inner")
-        w1_blade["_texels"] = 4.5
-        w1_blade["_doubleSide"] = True
-        w1_blade["_wing_side"] = s
-        w1_blade["_wing_bounds"] = (x1_lo, x1_hi, wz0, wz0 + L1)
+        # Inner broad fan panel (x: 3.4 -> 14.0, chord z: -1.35 -> +7.05 = 8.40 px!)
+        x1_lo, x1_hi = (wx0, wx0 + L_in) if s > 0 else (wx0 - L_in, wx0)
+        z1_lo, z1_hi = wz0 - 1.85, wz0 + 6.55
+        w_in = cube([x1_lo, wy0 - 0.06, z1_lo], [x1_hi, wy0 + 0.06, z1_hi], "wing_inner")
+        w_in["_texels"] = 5.0
+        w_in["_doubleSide"] = True
+        w_in["_wing_side"] = s
+        w_in["_wing_bounds"] = (x1_lo, x1_hi, z1_lo, z1_hi)
 
-        # Panel 2: Mid blade (hinged at z = wz0 + L1 - 0.15, folded backward along -Z)
-        z2_hi = wz0 + L1 - 0.15
-        z2_lo = z2_hi - L2
-        wy2 = wy1 - 0.18
-        p_w2 = [round(wx0, 3), round(wy2 + 0.06, 3), round(z2_hi, 3)]
-        x2_lo, x2_hi = (wx0 - 1.25, wx0 + 4.38) if s > 0 else (wx0 - 4.38, wx0 + 1.25)
-        w2_blade = cube([x2_lo, wy2 - 0.06, z2_lo], [x2_hi, wy2 + 0.06, z2_hi], "wing_mid")
-        w2_blade["_texels"] = 4.5
-        w2_blade["_doubleSide"] = True
-        w2_blade["_wing_side"] = s
-        w2_blade["_wing_bounds"] = (x2_lo, x2_hi, z2_lo, z2_hi)
+        # Outer tapered almond blade hinged at real marginal joint (x = 13.85)
+        wx1 = round(s * (3.40 + L_in - 0.15), 3)
+        x2_lo, x2_hi = (wx1, wx1 + L_out) if s > 0 else (wx1 - L_out, wx1)
+        z2_lo, z2_hi = wz0 - 1.75, wz0 + 6.15
+        w_out = cube([x2_lo, wy0 - 0.09, z2_lo], [x2_hi, wy0 + 0.03, z2_hi], "wing_outer")
+        w_out["_texels"] = 5.0
+        w_out["_doubleSide"] = True
+        w_out["_wing_side"] = s
+        w_out["_wing_bounds"] = (x2_lo, x2_hi, z2_lo, z2_hi)
 
-        # Panel 3: Tapered rounded tip blade (hinged at z = z2_lo + 0.15, Z-folded forward along +Z)
-        z3_lo = z2_lo + 0.15
-        z3_hi = z3_lo + L3
-        wy3 = wy2 - 0.18
-        p_w3 = [round(wx0, 3), round(wy3 + 0.06, 3), round(z3_lo, 3)]
-        x3_lo, x3_hi = (wx0 - 0.95, wx0 + 4.30) if s > 0 else (wx0 - 4.30, wx0 + 0.95)
-        w3_blade = cube([x3_lo, wy3 - 0.06, z3_lo], [x3_hi, wy3 + 0.06, z3_hi], "wing_outer")
-        w3_blade["_texels"] = 4.5
-        w3_blade["_doubleSide"] = True
-        w3_blade["_wing_side"] = s
-        w3_blade["_wing_bounds"] = (x3_lo, x3_hi, z3_lo, z3_hi)
-
-        p_w1 = [round(wx0, 3), round(wy1, 3), round(wz0, 3)]
-        bones.append({"name": f"wing_{side}_hinge", "parent": "body",                "pivot": p_w1, "cubes": []})
-        bones.append({"name": f"wing_{side}1",      "parent": f"wing_{side}_hinge", "pivot": p_w1, "cubes": [w1_blade]})
-        bones.append({"name": f"wing_{side}2",      "parent": f"wing_{side}1",      "pivot": p_w2, "cubes": [w2_blade]})
-        bones.append({"name": f"wing_{side}3",      "parent": f"wing_{side}2",      "pivot": p_w3, "cubes": [w3_blade]})
+        bones.append({"name": f"wing_{side}_inner", "parent": "body",           "pivot": [wx0, round(wy0, 3), round(wz0, 3)], "cubes": [w_in]})
+        bones.append({"name": f"wing_{side}_outer", "parent": f"wing_{side}_inner", "pivot": [wx1, round(wy0 - 0.03, 3), round(wz0 - 0.4, 3)], "cubes": [w_out]})
 
     # =========================================================================
     # 4. SQUARED SCARAB HEAD, UPTURNED CLYPEUS SHOVEL-LIP & FAN-CLUB ANTENNAE
@@ -247,73 +231,66 @@ C_WING_SMOKE  = (204, 168, 102)  # warm amber-smoky scarab outer wing tint
 
 
 def _paint_insect_wing(box, face, x, y, z, seg_idx):
-    """Paints a continuous 3-segment Z-fold curved veined beetle hind wing with crisp alpha-cutout edges (RGBA)!
-    seg_idx: 0 = inner base (wing_*1), 1 = mid panel (wing_*2), 2 = rounded tip (wing_*3)."""
+    """Paints a lush, broad 2-segment curved veined scarab hind wing (alpha-cutout RGBA!).
+    seg_idx: 0 = inner broad fan (wing_*_inner), 1 = tapered almond-leaf outer tip (wing_*_outer).
+    Span runs outward along +s*X; chord runs front (-Z) to trailing edge (+Z).
+    """
     s = box.get("_wing_side", 1)
     x0, x1, z0, z1 = box["_wing_bounds"]
-    # Local span coordinate u_loc in [0, 1] along each panel from root/hinge -> outer edge:
-    #   seg 0 (wing_*1): z0 -> z1; seg 1 (wing_*2, folded back): z1 -> z0; seg 2 (wing_*3, Z-folded forward): z0 -> z1!
-    if seg_idx == 1:
-        u_loc = max(0.0, min(1.0, (z1 - z) / max(0.01, z1 - z0)))
-    else:
-        u_loc = max(0.0, min(1.0, (z - z0) / max(0.01, z1 - z0)))
-
-    # Global unified span coordinate u_all in [0, 1] across the entire 24.6 px wing!
-    u_starts = (0.0, 7.60 / 24.60, 17.00 / 24.60)
-    u_lens   = (7.60 / 24.60, 9.40 / 24.60, 7.60 / 24.60)
-    u_all = u_starts[seg_idx] + u_loc * u_lens[seg_idx]
-
-    # Normalized chord coordinate v_chord: 0 at LEADING EDGE (outer +s*X), 1 at TRAILING EDGE!
+    # Normalized span coordinate u_loc in [0, 1] along outward +s*X
     if s > 0:
-        v_chord = max(0.0, min(1.0, (x1 - x) / max(0.01, x1 - x0)))
+        u_loc = max(0.0, min(1.0, (x - x0) / max(0.01, x1 - x0)))
     else:
-        v_chord = max(0.0, min(1.0, (x - x0) / max(0.01, x1 - x0)))
+        u_loc = max(0.0, min(1.0, (x1 - x) / max(0.01, x1 - x0)))
+    u_all = (0.0 + u_loc * 0.505) if seg_idx == 0 else (0.500 + u_loc * 0.500)
+
+    # Normalized chord coordinate v_chord: 0 at LEADING EDGE (-Z), 1 at TRAILING EDGE (+Z)
+    v_chord = max(0.0, min(1.0, (z - z0) / max(0.01, z1 - z0)))
 
     # Hide thin side faces cleanly except the crisp dark leading-edge costal spar!
     if face in ("north", "south", "east", "west"):
-        lead_face = "east" if s > 0 else "west"
-        if face == lead_face and u_all < 0.88:
+        if face == "north" and u_all < 0.88:
             return C_WING_SPAR + (255,)
         return (0, 0, 0, 0)
 
-    # Smooth continuous aerodynamic scarab wing silhouette across all 3 Z-fold panels!
-    lead_min = 0.04 + 0.14 * max(0.0, 1.0 - u_all * 3.0) ** 2 + 0.24 * max(0.0, (u_all - 0.62) / 0.38) ** 2.2
-    trail_max = 0.62 + 0.34 * math.sin(min(1.0, u_all * 1.12) * math.pi * 0.72) - 0.42 * max(0.0, (u_all - 0.65) / 0.35) ** 1.6
-    # Graceful rounded apical wingtip cap
-    if u_all > 0.84:
-        dtip = math.hypot((u_all - 0.83) / 0.17, (v_chord - 0.36) / 0.26)
+    # Broad lush scarab wing contour: sleek leading edge, wide rounded anal fan, crisp almond tip!
+    lead_min = 0.04 + 0.16 * max(0.0, 1.0 - u_all * 3.4) ** 2 + 0.30 * max(0.0, (u_all - 0.56) / 0.44) ** 2.1
+    trail_max = 0.56 + 0.41 * math.sin(min(1.0, u_all * 1.18) * math.pi * 0.78) - 0.48 * max(0.0, (u_all - 0.54) / 0.46) ** 1.6
+    # Subtle natural anal notch near u_all ~ 0.46 (authentic scarab hindwing lobe!)
+    trail_max -= 0.07 * math.exp(-((u_all - 0.44) / 0.055) ** 2)
+    if u_all > 0.80:
+        dtip = math.hypot((u_all - 0.79) / 0.21, (v_chord - 0.39) / 0.24)
         if dtip > 1.0:
             return (0, 0, 0, 0)
     if v_chord < lead_min or v_chord > trail_max:
         return (0, 0, 0, 0)
 
-    # Bold dark chitin leading-edge costal spar tapering gently toward the wingtip!
-    spar_w = 0.13 * (1.0 - 0.45 * u_all)
+    # Bold dark chitin leading-edge costal spar tapering cleanly toward the wingtip
+    spar_w = 0.12 * (1.0 - 0.48 * u_all)
     if v_chord < lead_min + spar_w:
         return C_WING_SPAR + (255,)
 
-    # Characteristic scarab pterostigma / dark costal folding node near mid-wing (u_all ~ 0.52-0.64)!
-    if 0.50 < u_all < 0.64 and v_chord < lead_min + 0.28:
-        return mix(C_WING_SPAR, C_AMBER_DEEP, 0.30) + (255,)
+    # Characteristic dark scarab pterostigma / marginal folding node near u_all ~ 0.46..0.58
+    if 0.45 < u_all < 0.58 and v_chord < lead_min + 0.24:
+        return mix(C_WING_SPAR, C_AMBER_DEEP, 0.28) + (255,)
 
-    # Radiating longitudinal & fan beetle wing venation (continuous across all 3 panels!)
+    # Radiating longitudinal & branching scarab venation
     vein = False
-    for slope, off in ((0.18, 0.18), (0.38, 0.22), (0.62, 0.28)):
-        lv = off + slope * min(u_all, 0.68) + (0.06 * (u_all - 0.68) if u_all > 0.68 else 0.0)
-        if abs(v_chord - lv) < 0.036 and u_all < 0.92:
+    for slope, off in ((0.14, 0.16), (0.34, 0.20), (0.58, 0.24), (0.86, 0.30)):
+        lv = off + slope * min(u_all, 0.55) + (0.12 * (u_all - 0.55) if u_all > 0.55 else 0.0)
+        if abs(v_chord - lv) < 0.028 and u_all < 0.90:
             vein = True
-    # Transverse folding crease veins at u_all ~ 0.31 and u_all ~ 0.68
-    for crease_u in (0.31, 0.68):
-        if abs(u_all - crease_u) < 0.022 and v_chord < trail_max - 0.08:
-            vein = True
+    # Marginal fold cross-vein at u_all ~ 0.50
+    if abs(u_all - 0.50) < 0.020 and v_chord < trail_max - 0.06:
+        vein = True
     if vein:
         return C_WING_VEIN + (255,)
 
-    # Sunlit golden-amber gossamer membrane with subtle smoky gradient toward outer tip!
-    tint = smooth(u_all * 0.85 + v_chord * 0.25)
-    col = mix(C_WING_MEMB, C_WING_SMOKE, tint * 0.68)
-    if trail_max - v_chord < 0.055:
-        col = mix(col, C_WING_VEIN, 0.45)
+    # Sunlit golden-amber gossamer membrane with smoky outer margin
+    tint = smooth(u_all * 0.80 + v_chord * 0.22)
+    col = mix(C_WING_MEMB, C_WING_SMOKE, tint * 0.65)
+    if trail_max - v_chord < 0.05:
+        col = mix(col, C_WING_VEIN, 0.42)
     return clamp_rgb(col) + (255,)
 
 
@@ -321,10 +298,8 @@ def paint_sun_beetle_rich(box, face, x, y, z):
     part = box.get("_part", "")
     if part == "wing_inner":
         return _paint_insect_wing(box, face, x, y, z, seg_idx=0)
-    if part == "wing_mid":
-        return _paint_insect_wing(box, face, x, y, z, seg_idx=1)
     if part == "wing_outer":
-        return _paint_insect_wing(box, face, x, y, z, seg_idx=2)
+        return _paint_insect_wing(box, face, x, y, z, seg_idx=1)
 
     fb = _FACE_BIAS.get(face, 1.0)
     gx, gy, gz = int(math.floor(x * 3.0)), int(math.floor(y * 3.0)), int(math.floor(z * 3.0))

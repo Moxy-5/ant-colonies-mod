@@ -53,13 +53,13 @@
 
 ---
 
-## 3. African Sun Beetle (*Pachnoda marginata peregrina* — `antcolonies:sun_beetle`)
-- **Scale & Hitbox:** `MODEL_SCALE = 0.145f` (`1 model px = 0.0090625 blocks`, `110.345 px = 1 block` -> **`0.23b` body length**, `0.15b` shell / `0.23b` legs, `0.10b` tall; unfolded flight wingspan **`53 px` = `0.48b`**). Suggested hitbox: **`0.28 × 0.18`**.
+## 3. African Sun Beetle (*Pachnoda marginata peregrina* — `antcolonies:sun_beetle`) *(Flight & Wings Remade 2026-12-06!)*
+- **Scale & Hitbox:** `MODEL_SCALE = 0.145f` (`1 model px = 0.0090625 blocks`, `110.345 px = 1 block` -> **`0.23b` body length**, `0.15b` shell / `0.23b` legs, `0.10b` tall; unfolded broad scarab wingspan **`48.5 px` = `0.44b`**). Suggested hitbox: **`0.28 × 0.18`**.
 - **Diet / Niche:** Fruit, nectar & tree-sap eater (fallen sycamore figs, acacia sap & blossoms). Crawls on ground/trunks and flies between trees & fallen fruit with dramatic open-elytra scarab flight (feeds Tarantulas, Mantises & Bullfrogs!).
-- **Renderer Note (IMPORTANT):** Render with **`RenderType.entityCutoutNoCull(texture)`** (same as `king_baboon_spider`!) so the curved veined **alpha-cutout 3-segment Z-fold hind wings** render crisply from both above and below.
-- **Assets (`game_faces=True`, `0` clashes, `117/150` boxes, `35` bones):**
-  - `geo/entity/sun_beetle.geo.json` (includes sculpted banded `dorsal_abdomen` beneath elytra, shoulder-hinged paired `elytron_left`/`elytron_right` with dark mahogany inner lining, and 3-segment Z-fold hind wings `wing_{l,r}_hinge -> wing_{l,r}1 -> wing_{l,r}2 -> wing_{l,r}3` 100% hidden inside closed elytra at rest)
-  - `textures/entity/sun_beetle.png` (`512×256` **RGBA** — opaque body/elytra + curved alpha-cutout veined amber wings)
+- **Renderer Note (IMPORTANT):** Render with **`RenderType.entityCutoutNoCull(texture)`** (same as `king_baboon_spider`!) so the curved veined **alpha-cutout 2-segment origami-pleat hind wings** render crisply from both above and below. Standard GeckoLib 4 `GeoEntityRenderer` applies the wing bone `scale` channel automatically.
+- **Assets (`game_faces=True`, `0` clashes, `115/150` boxes, `31` bones):**
+  - `geo/entity/sun_beetle.geo.json` (sculpted banded `dorsal_abdomen` beneath elytra, outer-shoulder-hinged paired `elytron_left`/`elytron_right` that lift into high arched twin dome shields, and broad curved 2-segment origami-pleat hind wings `wing_{l,r}_inner -> wing_{l,r}_outer` 100% pleated & hidden inside closed elytra on all grounded clips)
+  - `textures/entity/sun_beetle.png` (`512×512` **RGBA** — opaque body/elytra + broad curved alpha-cutout veined amber scarab wings w/ dark costal spar & pterostigma)
   - `animations/entity/sun_beetle.animation.json` (`10` clips, `0/10` flagged, `0/22` switches flagged)
   - `body_plans/sun_beetle.json` & `block_moves/sun_beetle.json` (`up` / `down`, `sizes=[1.0]`)
 - **Clips & Clip-Matched Speeds:**
@@ -67,7 +67,7 @@
   - `walk` (`0.68 s`, loop, **`0.199 b/s`** / `22.0 px/s`): sturdy flower-chafer trundle
   - `walk_fast` (`0.46 s`, loop, **`0.362 b/s`** / `40.0 px/s`): hurried sunlit scuttle
   - `fruit_nibble` (`1.80 s`, loop): shovel-lip clypeus dipping & scooping into fallen figs
-  - **`buzz_takeoff` (`0.80 s`, hold) -> `buzz_fly` (`0.36 s`, loop) -> `buzz_land` (`0.80 s`, hold):** Full **open-elytra 3-segment Z-fold scarab flight** (`0.0°` exact seam across `buzz_takeoff -> buzz_fly -> buzz_land`!) — golden-mahogany elytra pop high into a proud V-crown exposing the glossy banded dorsal abdomen, the 3-panel Z-fold veined amber wings sweep out & unfold to a wide `53 px` wingspan, and `buzz_fly` beats in a realistic pronated/feathered figure-8 with cascaded aeroelastic wingtip flex!
+  - **`buzz_takeoff` (`0.80 s`, hold) -> `buzz_fly` (`0.36 s`, loop) -> `buzz_land` (`0.80 s`, hold):** Strictly sequenced **zero-clip open-elytra origami-pleat scarab flight** (`0.0°` exact seam across `buzz_takeoff -> buzz_fly -> buzz_land`!) — golden-mahogany elytra lift high into arched twin shields FIRST (`0–34%`), broad veined amber wings unfurl cleanly in open air below them (`31–66%`), and `buzz_fly` beats strictly below the raised canopy with aeroelastic outer-blade flex!
   - `death` (`0.80 s`, hold): clean scarab leg-tuck
   - `step_up_1000` (`3.70 s`, hold, `ahead_px=17.5`) & `step_down_1000` (`3.70 s`, hold, `ahead_px=16.5`): vertical 1-block wall crawl
 

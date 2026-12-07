@@ -887,6 +887,15 @@ def build_sun_beetle_clips(rig):
     WALK_SPEED = 22.0       # 0.199 b/s — sturdy purposeful scarab trundle
     WALK_FAST_SPEED = 40.0  # 0.362 b/s — hurried sunlit scuttle
 
+    def _stowed_sun_wings(p):
+        """Accordion-pleats broad curved scarab hind wings 100% invisibly inside the closed elytra."""
+        for side, s in (("l", 1), ("r", -1)):
+            p[f"wing_{side}_inner"]["position"] = [round(s * -1.4, 3), -0.35, 1.2]
+            p[f"wing_{side}_inner"]["rotation"] = [0.0, s * -86.0, 0.0]
+            p[f"wing_{side}_inner"]["scale"]    = [0.36, 1.0, 0.24]
+            p[f"wing_{side}_outer"]["rotation"] = [0.0, s * -168.0, 0.0]
+            p[f"wing_{side}_outer"]["scale"]    = [0.22, 1.0, 0.22]
+
     def _idle(t, L):
         ph = 2.0 * math.pi * t / L
         p = rig.empty_pose()
@@ -898,6 +907,7 @@ def build_sun_beetle_clips(rig):
         p["antenna_l2"]["rotation"] = [9.0 * math.sin(ph * 3.0),  6.0, 0.0]
         p["antenna_r1"]["rotation"] = [7.0 * math.cos(ph * 2.0), -8.0 * math.sin(ph), 0.0]
         p["antenna_r2"]["rotation"] = [9.0 * math.cos(ph * 3.0), -6.0, 0.0]
+        _stowed_sun_wings(p)
         rig.pin_all_legs(p)
         return p
 
@@ -909,6 +919,7 @@ def build_sun_beetle_clips(rig):
         p["head"]["rotation"] = [-1.5, -2.0 * math.sin(ph), 0.0]
         p["antenna_l1"]["rotation"] = [5.0 * math.sin(ph),  5.0, 0.0]
         p["antenna_r1"]["rotation"] = [5.0 * math.cos(ph), -5.0, 0.0]
+        _stowed_sun_wings(p)
         rig.solve_tripod_gait(p, t, L, speed, duty=duty, lift_h=lift_h, x_flare=0.45)
         return p
 
@@ -924,57 +935,63 @@ def build_sun_beetle_clips(rig):
         p["antenna_l2"]["rotation"] = [12.0 * math.cos(ph * 3.0),   6.0, 0.0]
         p["antenna_r1"]["rotation"] = [10.0 * math.cos(ph * 3.0), -12.0, 0.0]
         p["antenna_r2"]["rotation"] = [12.0 * math.sin(ph * 3.0),  -6.0, 0.0]
+        _stowed_sun_wings(p)
         rig.pin_all_legs(p)
         return p
 
-    # --- Realistic Scarab Flight: Open Golden-Mahogany Elytra into V + Unfold 3-Segment Z-Fold Veined Wings! ---
-    # Note: GeckoLib/model_parts.euler negates X and Z (rx = -deg[0], ry = +deg[1], rz = -deg[2])!
-    def _scarab_flight_wings(p, ely_open, wing_sweep, wing_unfold, flap_deg, sweep_f8, feather_deg, tip_flex):
-        """Gimbal-lock-free 4-joint Z-fold wing rig in exact GeckoLib Euler signs."""
-        # 1. Hard golden-mahogany elytra lift HIGH UP (+deg[0] -> -rx lifts +Z up!) & forward-out into a proud V-crown!
-        vib = 1.8 * math.sin(flap_deg * 0.06) * ely_open
-        p["elytron_left"]["rotation"]  = [56.0 * ely_open - vib,  64.0 * ely_open,  10.0 * ely_open]
-        p["elytron_right"]["rotation"] = [56.0 * ely_open - vib, -64.0 * ely_open, -10.0 * ely_open]
+    # --- Redesigned Zero-Clip Scarab Flight: Arched Twin-Shield Elytra + Broad Origami-Pleat Wings! ---
+    def _scarab_flight_wings(p, ely_u, wing_u, out_u, flap_z, sweep_y, pitch_x, tip_lag, beat_env):
+        """Strictly sequenced zero-clipping origami-pleat scarab wing kinematics."""
+        vib = 1.4 * math.sin(flap_z * 0.08) * beat_env
+        # 1. Golden-mahogany elytra lift HIGH & flare wide into arched twin dome shields FIRST!
+        p["elytron_left"]["position"]  = [ 1.15 * ely_u, 2.10 * ely_u, -0.55 * ely_u]
+        p["elytron_right"]["position"] = [-1.15 * ely_u, 2.10 * ely_u, -0.55 * ely_u]
+        p["elytron_left"]["rotation"]  = [36.0 * ely_u + vib,  58.0 * ely_u,  12.0 * ely_u + 0.8 * vib]
+        p["elytron_right"]["rotation"] = [36.0 * ely_u + vib, -58.0 * ely_u, -12.0 * ely_u - 0.8 * vib]
 
-        # 2. Pure decoupled axes (ZERO gimbal lock!) for the 3-segment accordion Z-fold scarab wings (~53 px span!):
-        #    - wing_*_hinge: pure Y-axis sweep from tucked (+Z) -> wide sweeping 78 deg wingspan + figure-8 sweep!
-        #    - wing_*1:      pure X-axis vertical flap (+flap_deg -> -rx lifts +Z UP!) + Z-axis spanwise feathering twist!
-        #    - wing_*2:      pure X-axis 1st Z-fold crease (0 deg tucked -> -178 deg unfolded) + mid-span aeroelastic flex!
-        #    - wing_*3:      pure X-axis 2nd Z-fold crease (0 deg tucked -> +178 deg unfolded) + trailing wingtip whip flex!
+        # 2. Broad curved veined hindwings sweep out cleanly in open air BELOW the raised canopy!
         for side, s in (("l", 1), ("r", -1)):
-            p[f"wing_{side}_hinge"]["rotation"] = [0.0, s * (78.0 * wing_sweep + sweep_f8 * wing_sweep), 0.0]
-            p[f"wing_{side}1"]["rotation"]      = [flap_deg * wing_sweep, 0.0, -s * feather_deg * wing_sweep]
-            p[f"wing_{side}2"]["rotation"]      = [-178.0 * wing_unfold - 0.55 * tip_flex * wing_unfold, 0.0, 0.0]
-            p[f"wing_{side}3"]["rotation"]      = [178.0 * wing_unfold + 0.75 * tip_flex * wing_unfold, 0.0, 0.0]
+            px_in = s * (-1.4 * (1.0 - wing_u))
+            py_in = -0.35 * (1.0 - wing_u) - 0.45 * wing_u
+            pz_in = 1.2 * (1.0 - wing_u) + 0.4 * wing_u
+            ry_in = s * (-86.0 * (1.0 - wing_u) + (-18.0 + sweep_y * beat_env) * wing_u)
+            rx_in = (20.0 + pitch_x * beat_env) * wing_u
+            rz_in = s * (8.0 + flap_z * beat_env) * wing_u
+            p[f"wing_{side}_inner"]["position"] = [round(px_in, 3), round(py_in, 3), round(pz_in, 3)]
+            p[f"wing_{side}_inner"]["rotation"] = [round(rx_in, 3), round(ry_in, 3), round(rz_in, 3)]
+            p[f"wing_{side}_inner"]["scale"]    = [round(0.36 + 0.64 * wing_u, 4), 1.0, round(0.24 + 0.76 * wing_u, 4)]
+
+            ry_out = s * (-168.0 * (1.0 - out_u) - 4.0 * out_u)
+            rx_out = (5.0 * (pitch_x / 14.0) * beat_env) * out_u
+            rz_out = s * (tip_lag * beat_env) * out_u
+            p[f"wing_{side}_outer"]["rotation"] = [round(rx_out, 3), round(ry_out, 3), round(rz_out, 3)]
+            p[f"wing_{side}_outer"]["scale"]    = [round(0.22 + 0.78 * out_u, 4), 1.0, round(0.22 + 0.78 * out_u, 4)]
 
     def _buzz_takeoff(t, L):
         u = t / L
-        # Phase 1 (0.04-0.38): brace & pop hard golden-mahogany elytra wide open into proud high V-crown!
-        ely_u    = ease(min(1.0, max(0.0, (u - 0.04) / 0.34)))
-        # Phase 2 (0.18-0.58): sweep inner wings out laterally & unfurl 3-panel Z-fold tips!
-        sweep_u  = ease(min(1.0, max(0.0, (u - 0.18) / 0.38)))
-        unfold_u = ease(min(1.0, max(0.0, (u - 0.28) / 0.34)))
+        # Strictly sequenced: Phase 1 (0.02-0.34) Elytra open FIRST -> Phase 2 (0.32-0.62) Wings unfurl in open air!
+        ely_u    = ease(min(1.0, max(0.0, (u - 0.02) / 0.32)))
+        wing_u   = ease(min(1.0, max(0.0, (u - 0.31) / 0.31)))
+        out_u    = ease(min(1.0, max(0.0, (u - 0.40) / 0.26)))
         # Phase 3 (0.55-1.00 = last 0.36 s): 1 full power wingbeat cycle -> exact 0.0 deg seam into buzz_fly(0)!
         air_u    = ease(min(1.0, max(0.0, (u - 0.55) / 0.45)))
         beat_env = ease(min(1.0, max(0.0, (u - 0.55) / 0.22)))
         bph = 2.0 * math.pi * (t - (L - 0.36)) / 0.36
-        # Biological figure-8: downstroke (cos < 0) sweeps forward (+sw_f8) & pronates leading edge down (-feath)!
-        flap   = (38.0 * math.sin(bph) + 4.0) * beat_env
-        sw_f8  = -12.0 * math.cos(bph) * beat_env
-        feath  = 22.0 * math.cos(bph) * beat_env
-        t_flex = -16.0 * math.sin(bph - 0.65) * beat_env
+        # Flapping cone stays strictly BELOW arched dome-V canopy (flap_z: -8 deg level-high .. +28 deg downstroke!)
+        flap_z  = 10.0 + 18.0 * math.sin(bph)
+        sweep_y = 14.0 * math.cos(bph)
+        pitch_x = 14.0 * math.cos(bph)
+        tip_lag = -10.0 * math.cos(bph)
 
         p = rig.empty_pose()
         brace = pulse(u, 0.04, 0.16, 0.22, 0.18)
-        # In GeckoLib (-rx): negative deg[0] lifts -Z (head/chest) PROUDLY UP into authentic nose-up scarab flight!
-        p["body"]["position"] = [0.0, -0.45 * brace + 5.8 * air_u + 0.55 * math.sin(bph - 0.4) * beat_env, 0.0]
-        p["body"]["rotation"] = [-5.0 * brace - 18.0 * air_u - 2.2 * math.sin(bph) * beat_env, 0.0, -1.8 * math.sin(bph) * beat_env]
-        p["head"]["rotation"] = [10.0 * air_u - 1.8 * math.cos(bph) * beat_env, 0.0, 0.0]
+        p["body"]["position"] = [0.0, -0.45 * brace + 5.8 * air_u + 0.50 * math.sin(bph - 0.4) * beat_env, 0.0]
+        p["body"]["rotation"] = [-5.0 * brace - 18.0 * air_u - 1.8 * math.sin(bph) * beat_env, 0.0, -1.4 * math.sin(bph) * beat_env]
+        p["head"]["rotation"] = [10.0 * air_u - 1.5 * math.cos(bph) * beat_env, 0.0, 0.0]
         p["antenna_l1"]["rotation"] = [18.0 * ely_u + 4.0 * math.sin(bph) * beat_env,  14.0 * ely_u, 0.0]
         p["antenna_r1"]["rotation"] = [18.0 * ely_u + 4.0 * math.cos(bph) * beat_env, -14.0 * ely_u, 0.0]
-        _scarab_flight_wings(p, ely_u, sweep_u, unfold_u, flap, sw_f8, feath, t_flex)
+        _scarab_flight_wings(p, ely_u, wing_u, out_u, flap_z, sweep_y, pitch_x, tip_lag, beat_env)
 
-        # Smooth blend from grounded IK stance -> classic airborne flying scarab leg posture (zero liftoff pop!)
         p_gnd = rig.empty_pose()
         p_gnd["body"]["position"] = [0.0, -0.45 * brace, 0.0]
         p_gnd["body"]["rotation"] = [-5.0 * brace, 0.0, 0.0]
@@ -999,19 +1016,18 @@ def build_sun_beetle_clips(rig):
 
     def _buzz_fly(t, L):
         ph = 2.0 * math.pi * t / L
-        # Realistic insect figure-8 wingbeat: forward-sweeping pronated downstroke + feathered recovery + flexing wingtip!
-        flap   = 38.0 * math.sin(ph) + 4.0
-        sw_f8  = -12.0 * math.cos(ph)
-        feath  = 22.0 * math.cos(ph)
-        t_flex = -16.0 * math.sin(ph - 0.65)
+        flap_z  = 10.0 + 18.0 * math.sin(ph)
+        sweep_y = 14.0 * math.cos(ph)
+        pitch_x = 14.0 * math.cos(ph)
+        tip_lag = -10.0 * math.cos(ph)
 
         p = rig.empty_pose()
-        p["body"]["position"] = [0.0, 5.8 + 0.55 * math.sin(ph - 0.4), 0.0]
-        p["body"]["rotation"] = [-18.0 - 2.2 * math.sin(ph), 0.0, -1.8 * math.sin(ph)]
-        p["head"]["rotation"] = [10.0 - 1.8 * math.cos(ph), 0.0, 0.0]
+        p["body"]["position"] = [0.0, 5.8 + 0.50 * math.sin(ph - 0.4), 0.0]
+        p["body"]["rotation"] = [-18.0 - 1.8 * math.sin(ph), 0.0, -1.4 * math.sin(ph)]
+        p["head"]["rotation"] = [10.0 - 1.5 * math.cos(ph), 0.0, 0.0]
         p["antenna_l1"]["rotation"] = [18.0 + 4.0 * math.sin(ph),  14.0, 0.0]
         p["antenna_r1"]["rotation"] = [18.0 + 4.0 * math.cos(ph), -14.0, 0.0]
-        _scarab_flight_wings(p, 1.0, 1.0, 1.0, flap, sw_f8, feath, t_flex)
+        _scarab_flight_wings(p, 1.0, 1.0, 1.0, flap_z, sweep_y, pitch_x, tip_lag, 1.0)
 
         for key in LEG_KEYS:
             idx = int(key[1])
@@ -1023,7 +1039,7 @@ def build_sun_beetle_clips(rig):
         return p
 
     def _buzz_land(t, L):
-        # Smooth exact reverse: touchdown -> decelerate wings -> fold tips in half -> tuck & snap elytra shut!
+        # Exact smooth reverse: touchdown -> fold broad wings cleanly in open air -> close elytra flush!
         return _buzz_takeoff(L - t, L)
 
     def _death(t, L):
@@ -1034,6 +1050,7 @@ def build_sun_beetle_clips(rig):
         p["head"]["rotation"] = [8.0 * u, 0.0, 0.0]
         p["antenna_l1"]["rotation"] = [18.0 * u,  14.0 * u, 0.0]
         p["antenna_r1"]["rotation"] = [18.0 * u, -14.0 * u, 0.0]
+        _stowed_sun_wings(p)
         for key in LEG_KEYS:
             rig.set_leg_fk(p, key, 0.0, 42.0 * u, 26.0 * u, 50.0 * u, body_comp=False)
         return p
@@ -1042,6 +1059,7 @@ def build_sun_beetle_clips(rig):
         p["head"]["rotation"] = [(-12.0 if is_up else -16.0) * env, 1.5 * w * env, 0.0]
         p["antenna_l1"]["rotation"] = [30.0 * env,  14.0 * env, 0.0]
         p["antenna_r1"]["rotation"] = [30.0 * env, -14.0 * env, 0.0]
+        _stowed_sun_wings(p)
 
     step_up = make_insect_step_up(
         rig, sun_mod.MODEL_SCALE,
