@@ -284,11 +284,63 @@ thats perfect". So the impala is drawn at Neon's own size, 1.0, for all three mo
   of theirs changed (BUGS 539, the two eagle nest tests into the arena's barrier; BUGS 574, the warthog newborn's size),
   and the cricket's flake (BUGS 573). The impala's own tests passed again after BUGS 602 and 603's fixes.
 
+## Step 3, the rams, in four parts (planned 2026-12-06, the user: "plan out step 3 before you start it"; my picks, fun first)
+
+What the game has today: a breeding herd has one grown ram who grazes in his spot round the lead ewe like any mate; a
+bachelor herd is 2 to 5 rams led by its first ram; a young ram leaves as a teen for a bachelor herd within 160 blocks,
+and with none he stays and grows up in his mother's herd (two grown rams in one herd: the soak's herd had some by day
+17). Neon's clips for the rams: `horn_butt` (0.85 s, the hit at tick 8) and `spar_lock` (2.4 s: down into locked horns,
+two shoves, back up; starts and ends standing). **The balancer's catch:** homes lie about 160 blocks apart and a herd
+ranges 48 round its home, so a bachelor herd and a breeding herd almost never meet, and the herd ram would have no one
+to see off. So the bachelors must come to the breeding herds (part C), as real bachelor groups hang round the edges of
+the herd rams' ground.
+
+- **A. The spar, made offline (Claude, from Neon's two clips; no wait on Neon):** `tools/impala_spar.py` writes the
+  duet `impala_spar` (both partners rams, `duets/impala.json` through `tools/duets.py`): **meet** (the last step in and
+  the butt, horns clashing at its tick 8), **push** (locked, the two shoves, the pair rocking half a block one way and
+  back; played 1 to 3 times), **part** (both spring back up; in the losing version one wheels away into a gallop).
+  First measured: two `spar_lock`s face to face at the gap where the horn bases meet, checked that no horn passes
+  through a head (`clip_check.py --duet`); the key poses on a page for the user's OK, then the moving version, then the
+  usual three-sided check. Sizes 0.96 to 1.05 fit the duet player's size spread.
+- **B. The herd ram:**
+  - **Herding:** a ewe of his herd farther than 12 blocks from the lead ewe (after a scare, drinking at a far bank,
+    walking back from her fawn; not while she stays by a hidden fawn, drinks or flees) is herded: he trots out round to
+    her far side, prods her rump with `horn_butt` (no hurt), she trots back to her spot, he follows her in. One ewe at a
+    time, at most once every 30 s.
+  - **Seeing off a rival:** a grown ram not of his herd within 16 of him or his ewes: he walks at it watching it, trots
+    in from 8. A smaller ram (the life kit's size) turns and trots off 24 blocks, looks back (`mood_alert`) and goes;
+    one as big or bigger stands, and they spar (A) until the rival breaks off and gallops away. A rival seen off keeps
+    away the rest of that day.
+  - **His sons:** a young ram of his own herd who found no bachelor herd is seen off the same way once grown, and sets
+    up alone 64 to 96 blocks away (his home where he stops), still looking for a bachelor herd within 160 to join.
+  - **An empty herd:** a breeding herd with no grown ram (the crocodile took him, or later the lions) is taken by the
+    biggest ram of the nearest bachelor herd within 160, who comes over and makes its home his; with none near, a
+    grown son stays on as its ram. Births need a ram, so a herd never stops breeding for good.
+- **C. The bachelors:**
+  - **The visit:** once a day in the afternoon grazing (15:00 to 18:30) a bachelor herd's leader takes it to graze
+    towards the nearest breeding herd within 200 blocks, stopping about 20 blocks from its nearest ewe; they graze there
+    till its ram sees them off (B) or dusk, then go home. With herds 160 apart, about one rival a day for each herd ram
+    near a bachelor herd (measured in D).
+  - **Play sparring:** two rams of one herd (a bachelor herd's, or a breeding herd's young rams) grazing within 3 blocks
+    of each other after the midday rest spar once that afternoon (meet, 1 or 2 pushes, part; no one runs).
+  - The clash: a goat's horn sound at the clash and each shove (Minecraft's own; no new sound files).
+- **D. The check:** game tests (`land`): the herding, a small rival fleeing, a big one sparring and losing, a grown son
+  seen off and setting up alone, an empty herd taken, the bachelors' visit, play sparring after the rest. Films from
+  three sides, frame by frame: the spar, the herding prod, the chase. A short soak (2 game days, a breeding herd and a
+  bachelor herd 150 blocks apart: how often the ram sees off rivals and the bachelors spar; their tick cost). The `land`
+  run.
+
+**Left for later (my picks):** the herd ram always wins in step 3; a bigger bachelor beating him and taking his herd
+belongs to the rut, with the seasons (the plan's "the rut waits for the seasons"), unless the user wants it now. No
+hurt in any spar or fight. The roar (a clip Neon would make) and a "proud" posture wait for the rut too. The herd ram
+keeps his spot round the lead ewe (no new rule for where he stands).
+
 ## Requests for Neon (into `docs/HANDOFF.md` when their step comes)
 
 - Step 2 (asked in `docs/HANDOFF.md` 2026-12-06): the fawn's `hide` (flat in the grass, chin on the ground, ears back)
   and `suckle` (a duet with its mother); fawn-size block moves (offered on the card).
-- Step 3: the sparring as a baked duet, if two `spar_lock`s do not meet.
+- Step 3: none: Claude makes the spar duet from Neon's `horn_butt` and `spar_lock` (part A); Neon is asked only if they
+  cannot be made to meet cleanly.
 - Ideas for later: `allogroom`, two impala grooming each other's necks in turns (real and well known: they trade bout for
   bout); `browse`, head up into low branches and picking up fallen acacia pods (real impala browse in the dry season);
   the rut's roar.
