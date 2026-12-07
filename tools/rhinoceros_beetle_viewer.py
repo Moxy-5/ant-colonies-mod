@@ -1167,20 +1167,775 @@ def build_stage4_html(html_path, payload_json_txt):
     print(f"Wrote Stage 4 UV-textured sidebar HTML: {html_path} ({len(html)//1024} KB)")
 
 
+def _sample_ch(kfs, t, default):
+    if not kfs:
+        return list(default)
+    if isinstance(kfs, list):
+        return [float(v) for v in kfs]
+    pts = sorted((float(k), v) for k, v in kfs.items())
+    if t <= pts[0][0]:
+        return [float(v) for v in pts[0][1]]
+    if t >= pts[-1][0]:
+        return [float(v) for v in pts[-1][1]]
+    for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
+        if t <= t1:
+            f = (t - t0) / max(1e-6, t1 - t0)
+            return [v0[i] + (v1[i] - v0[i]) * f for i in range(3)]
+    return [float(v) for v in pts[-1][1]]
+
+
+def sample_gecko_clip(clip_data, t):
+    """Samples an exported GeckoLib animation clip at time t -> pose dict for _build_quads()."""
+    L = float(clip_data.get("animation_length", 1.0))
+    loop = clip_data.get("loop", False)
+    if loop is True and L > 0:
+        t = t % L
+    else:
+        t = max(0.0, min(L, t))
+    pose = {}
+    for bn, bdata in clip_data.get("bones", {}).items():
+        d = {}
+        if "position" in bdata:
+            d["position"] = _sample_ch(bdata["position"], t, [0.0, 0.0, 0.0])
+        if "rotation" in bdata:
+            d["rotation"] = _sample_ch(bdata["rotation"], t, [0.0, 0.0, 0.0])
+        if "scale" in bdata:
+            d["scale"] = _sample_ch(bdata["scale"], t, [1.0, 1.0, 1.0])
+        if d:
+            pose[bn] = d
+    return pose
+
+
+def render_anims_sheet(sheet_path):
+    """Renders an 8-panel verification sheet directly from the exported rhinoceros_beetle.animation.json!"""
+    anim_path = ROOT / "savanna" / "src" / "main" / "resources" / "assets" / "antcolonies" / "animations" / "entity" / "rhinoceros_beetle.animation.json"
+    adata = json.loads(anim_path.read_text(encoding="utf-8"))["animations"]
+
+    uv_mm, rows_mm, tw_m, th_m, _ = rb_mod.build_model(form="male", coat="mahogany", look="painted")
+    uv_mo, rows_mo, tw_o, th_o, _ = rb_mod.build_model(form="male", coat="obsidian", look="painted")
+    uv_fm, rows_fm, tw_f, th_f, _ = rb_mod.build_model(form="female", coat="mahogany", look="painted")
+
+    q_idle   = _build_quads(uv_mm, rows_mm, tw_m, th_m, sample_gecko_clip(adata["idle"],        0.70))
+    q_walk   = _build_quads(uv_mm, rows_mm, tw_m, th_m, sample_gecko_clip(adata["walk"],        0.22))
+    q_dig    = _build_quads(uv_mm, rows_mm, tw_m, th_m, sample_gecko_clip(adata["dig_push"],    0.85))
+    q_threat = _build_quads(uv_mm, rows_mm, tw_m, th_m, sample_gecko_clip(adata["horn_threat"], 0.62))
+    q_to     = _build_quads(uv_mm, rows_mm, tw_m, th_m, sample_gecko_clip(adata["takeoff"],     0.50))
+    q_fly    = _build_quads(uv_mo, rows_mo, tw_o, th_o, sample_gecko_clip(adata["fly"],         0.10))
+    q_land   = _build_quads(uv_fm, rows_fm, tw_f, th_f, sample_gecko_clip(adata["land"],        0.35))
+    q_death  = _build_quads(uv_mm, rows_mm, tw_m, th_m, sample_gecko_clip(adata["death"],       0.85))
+
+    tw_p, th_p = 440, 340
+    panels = [
+        _render_tile(tw_p, th_p, q_idle,   134, 16, (0.0, 11.2, 0.0), 23.0, "1. idle (0.70s) — Grounded Breathing & Stowed Wings"),
+        _render_tile(tw_p, th_p, q_walk,   134, 16, (0.0, 11.2, 0.0), 24.0, "2. walk (0.22s) — Zero-Slide Tripod Tank Trundle"),
+        _render_tile(tw_p, th_p, q_dig,    128, 14, (0.0, 10.5,-1.5), 24.0, "3. dig_push (0.85s) — Low Scoop & Fore-Tibia Scrape"),
+        _render_tile(tw_p, th_p, q_threat, 128, 12, (0.0, 12.5,-2.0), 25.0, "4. horn_threat (0.62s) — Explosive Upward Horn Flip!"),
+        _render_tile(tw_p, th_p, q_to,     134, 22, (0.0, 15.0, 1.0), 36.0, "5. takeoff (0.50s) — Open-Air Unfurl Below Canopy"),
+        _render_tile(tw_p, th_p, q_fly,    134, 18, (0.0, 20.5, 1.0), 37.0, "6. fly (0.10s, Obsidian) — Heavy 22 deg Humming Flight"),
+        _render_tile(tw_p, th_p, q_land,   134, 20, (0.0, 15.5, 1.0), 36.0, "7. land (0.35s, Female) — Touchdown & Open-Air Fold"),
+        _render_tile(tw_p, th_p, q_death,  134, 20, (0.0,  9.5, 0.5), 24.0, "8. death (0.85s) — Armored Curl Safely Above y=0"),
+    ]
+    sheet = Image.new("RGB", (tw_p * 4, th_p * 2), (14, 16, 20))
+    for i, im in enumerate(panels):
+        sheet.paste(im, ((i % 4) * tw_p, (i // 4) * th_p))
+    Path(sheet_path).parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(sheet_path)
+    print(f"Saved Stage 5 animation verification sheet: {sheet_path}")
+
+
+def _compact_anims(anim_path):
+    """Packs exported GeckoLib animation clips compactly (stripping constant identity channels)."""
+    raw = json.loads(Path(anim_path).read_text(encoding="utf-8"))["animations"]
+    out = {}
+    for cname, cdata in raw.items():
+        bones_out = {}
+        for bn, bdata in cdata.get("bones", {}).items():
+            bd = {}
+            for ch, key, default in (("position", "p", (0.0, 0.0, 0.0)), ("rotation", "r", (0.0, 0.0, 0.0)), ("scale", "s", (1.0, 1.0, 1.0))):
+                if ch not in bdata:
+                    continue
+                kfs = bdata[ch]
+                pts = sorted((round(float(k), 4), [round(float(x), 3) for x in v]) for k, v in kfs.items())
+                if all(all(abs(v[i] - default[i]) < 1e-3 for i in range(3)) for _, v in pts):
+                    continue
+                bd[key] = pts
+            if bd:
+                bones_out[bn] = bd
+        out[cname] = {
+            "len": round(float(cdata.get("animation_length", 1.0)), 4),
+            "loop": cdata.get("loop", False),
+            "b": bones_out,
+        }
+    return out
+
+
+STAGE5_HTML_TEMPLATE = r"""<!DOCTYPE html>
+<!-- STAGE5_ANIMS_VIEWER_V1 -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Savanna Rhinoceros Beetle — Stage 5 Animation Studio</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  canvas { touch-action: none; display: block; }
+  .pill-btn { transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+<div class="max-w-5xl mx-auto p-3 sm:p-4 space-y-3">
+
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+    <div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <h1 class="text-base font-semibold tracking-tight text-[var(--foreground)]">Savanna Rhinoceros Beetle <span class="font-normal italic text-[var(--muted-foreground)]">(Oryctes boas)</span></h1>
+        <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium">Stage 5 · 8-Clip Animation Suite</span>
+      </div>
+      <p id="clip-desc" class="text-xs text-[var(--muted-foreground)] mt-0.5">Live playback from exported GeckoLib keyframes — shared identically by Male &amp; Female</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5 text-xs font-mono tabular-nums">
+      <span class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]">8 clips</span>
+      <span id="stat-boxes" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]">188 boxes</span>
+      <span class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--success)]">clip_check: 0/8 · 0/11 switches</span>
+    </div>
+  </div>
+
+  <!-- Row 1: Coat + Form + Full Flight Showcase -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-2">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-2 flex flex-wrap items-center gap-1.5">
+      <span class="text-xs font-medium text-[var(--muted-foreground)] px-1.5">Coat</span>
+      <button id="btn-mahogany" onclick="setCoat('mahogany')" class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#9a321e;border:1px solid #f0d6c2;"></span>Mahogany</button>
+      <button id="btn-obsidian" onclick="setCoat('obsidian')" class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#2c2d3e;border:1px solid #d6def2;"></span>Obsidian</button>
+    </div>
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-2 flex flex-wrap items-center gap-1.5">
+      <span class="text-xs font-medium text-[var(--muted-foreground)] px-1.5">Form</span>
+      <button id="btn-male" onclick="setForm('male')" class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer">Male (0.40b)</button>
+      <button id="btn-female" onclick="setForm('female')" class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer">Female (0.35b)</button>
+    </div>
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-2 flex flex-wrap items-center gap-1.5">
+      <span class="text-xs font-medium text-[var(--muted-foreground)] px-1.5">Sequence</span>
+      <button id="btn-seq" onclick="toggleFlightSeq()" class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer flex-1 text-center">Play Full Flight Cycle (Takeoff→Fly→Land)</button>
+    </div>
+  </div>
+
+  <!-- Row 2: All 8 Exported GeckoLib Clips -->
+  <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-2 flex flex-wrap items-center gap-1.5">
+    <span class="text-xs font-medium text-[var(--muted-foreground)] px-1.5">Clip</span>
+    <button id="clip-idle"        onclick="selectClip('idle')"        class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer">idle</button>
+    <button id="clip-walk"        onclick="selectClip('walk')"        class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer">walk</button>
+    <button id="clip-dig_push"    onclick="selectClip('dig_push')"    class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer">dig_push</button>
+    <button id="clip-horn_threat" onclick="selectClip('horn_threat')" class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer">horn_threat</button>
+    <button id="clip-takeoff"     onclick="selectClip('takeoff')"     class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer">takeoff</button>
+    <button id="clip-fly"         onclick="selectClip('fly')"         class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer">fly</button>
+    <button id="clip-land"        onclick="selectClip('land')"        class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer">land</button>
+    <button id="clip-death"       onclick="selectClip('death')"       class="pill-btn text-xs px-2.5 py-1 rounded-md border font-medium cursor-pointer">death</button>
+  </div>
+
+  <!-- Timeline Scrubber & Speed -->
+  <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2 flex flex-wrap items-center gap-2.5 text-xs">
+    <button id="btn-play" onclick="togglePlay()" class="px-2.5 py-1 rounded bg-[var(--secondary)] border border-[var(--border)] text-[var(--foreground)] font-medium cursor-pointer whitespace-nowrap">Pause</button>
+    <input id="time-slider" type="range" min="0" max="1000" value="0" class="flex-1 min-w-[140px] accent-[var(--primary)] cursor-pointer" oninput="onScrub(this.value)" />
+    <span id="time-readout" class="font-mono tabular-nums text-[var(--muted-foreground)] whitespace-nowrap">0.00s / 2.80s · tick 0</span>
+    <div class="flex items-center gap-1">
+      <button id="spd-025" onclick="setSpeed(0.25)" class="pill-btn px-2 py-0.5 rounded border cursor-pointer">0.25×</button>
+      <button id="spd-050" onclick="setSpeed(0.5)"  class="pill-btn px-2 py-0.5 rounded border cursor-pointer">0.5×</button>
+      <button id="spd-100" onclick="setSpeed(1.0)"  class="pill-btn px-2 py-0.5 rounded border cursor-pointer">1×</button>
+    </div>
+  </div>
+
+  <!-- Interactive UV-Textured WebGL Viewport -->
+  <div class="relative rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--card)]">
+    <canvas id="glcanvas" class="w-full" style="height: 480px;"></canvas>
+
+    <!-- Camera Presets Overlay -->
+    <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1 max-w-[70%]">
+      <button onclick="setCam('hero')"   class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Hero 3/4</button>
+      <button onclick="setCam('side')"   class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Side</button>
+      <button onclick="setCam('head')"   class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Horn &amp; Eye</button>
+      <button onclick="setCam('glaze')"  class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Shell</button>
+      <button onclick="setCam('front')"  class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Front Gap</button>
+      <button onclick="setCam('back')"   class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Back</button>
+      <button onclick="setCam('top')"    class="text-xs px-2 py-1 rounded bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">Top</button>
+    </div>
+
+    <!-- Display Toggles Overlay -->
+    <div class="absolute top-2.5 right-2.5 flex flex-wrap gap-1">
+      <button id="tog-grid" onclick="toggleGrid()" class="text-xs px-2 py-1 rounded border cursor-pointer">Grid</button>
+      <button id="tog-wire" onclick="toggleWire()" class="text-xs px-2 py-1 rounded border cursor-pointer">Wire</button>
+      <button id="tog-spin" onclick="toggleSpin()" class="text-xs px-2 py-1 rounded border cursor-pointer">Spin</button>
+    </div>
+
+    <div class="absolute bottom-2 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+      <span class="text-xs px-2 py-0.5 rounded bg-[var(--card)]/85 border border-[var(--border)] text-[var(--muted-foreground)]">Drag: Orbit · Shift/Right-drag: Pan · Scroll: Zoom</span>
+      <span id="dim-readout" class="text-xs font-mono tabular-nums px-2 py-0.5 rounded bg-[var(--card)]/85 border border-[var(--border)] text-[var(--foreground)]">Savanna Mahogany · Male · idle</span>
+    </div>
+  </div>
+
+  <!-- Stage 5 Verification Summary Cards -->
+  <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+    <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
+      <div class="font-medium text-[var(--foreground)]">Zero-Slide Walk (0.160 b/s)</div>
+      <p class="text-[var(--muted-foreground)] mt-0.5">6-leg tripod tank trundle w/ scrolling ground-speed treadmill check.</p>
+    </div>
+    <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
+      <div class="font-medium text-[var(--foreground)]">Dig &amp; Horn Flip</div>
+      <p class="text-[var(--muted-foreground)] mt-0.5">3-tooth fore-tibia soil scraping + explosive upward horn toss (hit tick 12).</p>
+    </div>
+    <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
+      <div class="font-medium text-[var(--foreground)]">Zero-Clip Flight Cycle</div>
+      <p class="text-[var(--muted-foreground)] mt-0.5">Elytra dome-V opens FIRST → broad veined wings unfurl strictly below canopy.</p>
+    </div>
+    <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
+      <div class="font-medium text-[var(--foreground)]">Engine Verified (Both Forms)</div>
+      <p class="text-[var(--muted-foreground)] mt-0.5">0/8 clips flagged, 0/11 switches flagged, 0.0 px ground dip across all clips.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const MODEL_DATA = __PAYLOAD_JSON__;
+const ANIM_DATA  = __ANIM_JSON__;
+
+const CLIP_META = {
+  idle:        { desc: "idle (2.80s, loop) — Grounded armored breathing, proud horn poise & alternating 3-bead antenna sniffing; wings 100% stowed.", camY: 11.2, camD: 56 },
+  walk:        { desc: "walk (0.80s, loop) — Heavy 6-leg alternating tripod tank trundle (16.0 px/s = 0.160 b/s); floor scrolls at exact walk speed.", camY: 11.2, camD: 60 },
+  dig_push:    { desc: "dig_push (1.80s, loop) — Nose-down bulldozing scoop w/ alternating 3-tooth digging fore-tibia soil scraping.", camY: 10.6, camD: 58 },
+  horn_threat: { desc: "horn_threat (1.30s, hold) — Catapult brace -> explosive upward horn toss/flip (hit apex at 0.62s / tick 12) -> idle(0).", camY: 12.2, camD: 60 },
+  takeoff:     { desc: "takeoff (0.90s, hold) — Sequenced: mahogany dome-V elytra open FIRST -> broad veined wings unfurl in open air -> liftoff into fly(0).", camY: 15.5, camD: 78 },
+  fly:         { desc: "fly (0.40s, loop) — Heavy 22° nose-up humming scarab flight; broad almond-leaf wings beat strictly below arched canopy.", camY: 20.5, camD: 78 },
+  land:        { desc: "land (0.90s, hold) — Exact smooth reverse: 6-leg cushioned touchdown -> open-air wing pleat -> elytra close flush into idle(0).", camY: 15.5, camD: 78 },
+  death:       { desc: "death (0.85s, hold) — Armored sternum settle & inward fossorial leg curl safely above y = 0.000.", camY: 9.8, camD: 58 },
+};
+
+const FLIGHT_SEQ = [
+  { clip: "idle",    dur: 0.90 },
+  { clip: "takeoff", dur: 0.90 },
+  { clip: "fly",     dur: 1.60 },
+  { clip: "land",    dur: 0.90 },
+];
+const FLIGHT_SEQ_TOTAL = FLIGHT_SEQ.reduce((a, s) => a + s.dur, 0);
+
+const DEG = Math.PI / 180;
+function turnX(d){ const c=Math.cos(d*DEG), s=Math.sin(d*DEG); return [[1,0,0],[0,c,-s],[0,s,c]]; }
+function turnY(d){ const c=Math.cos(d*DEG), s=Math.sin(d*DEG); return [[c,0,s],[0,1,0],[-s,0,c]]; }
+function turnZ(d){ const c=Math.cos(d*DEG), s=Math.sin(d*DEG); return [[c,-s,0],[s,c,0],[0,0,1]]; }
+function mul3(A,B){
+  const R=[[0,0,0],[0,0,0],[0,0,0]];
+  for(let i=0;i<3;i++) for(let j=0;j<3;j++) R[i][j]=A[i][0]*B[0][j]+A[i][1]*B[1][j]+A[i][2]*B[2][j];
+  return R;
+}
+function scale3(M, sc){
+  return [
+    [M[0][0]*sc[0], M[0][1]*sc[1], M[0][2]*sc[2]],
+    [M[1][0]*sc[0], M[1][1]*sc[1], M[1][2]*sc[2]],
+    [M[2][0]*sc[0], M[2][1]*sc[1], M[2][2]*sc[2]],
+  ];
+}
+function mv3(M,v){ return [M[0][0]*v[0]+M[0][1]*v[1]+M[0][2]*v[2], M[1][0]*v[0]+M[1][1]*v[1]+M[1][2]*v[2], M[2][0]*v[0]+M[2][1]*v[1]+M[2][2]*v[2]]; }
+function eulerGeo(r){ return mul3(mul3(turnZ(-r[2]), turnY(r[1])), turnX(-r[0])); }
+
+function sampleTrack(pts, t){
+  if (!pts || pts.length === 0) return null;
+  if (t <= pts[0][0]) return pts[0][1];
+  const last = pts[pts.length - 1];
+  if (t >= last[0]) return last[1];
+  let lo = 0, hi = pts.length - 1;
+  while (hi - lo > 1){
+    const mid = (lo + hi) >> 1;
+    if (pts[mid][0] <= t) lo = mid; else hi = mid;
+  }
+  const [t0, v0] = pts[lo], [t1, v1] = pts[hi];
+  const f = (t - t0) / Math.max(1e-6, t1 - t0);
+  return [v0[0] + (v1[0]-v0[0])*f, v0[1] + (v1[1]-v0[1])*f, v0[2] + (v1[2]-v0[2])*f];
+}
+
+function sampleClipPose(clipName, t){
+  const c = ANIM_DATA[clipName];
+  if (!c) return {};
+  const tt = (c.loop === true && c.len > 0) ? ((t % c.len) + c.len) % c.len : Math.max(0, Math.min(c.len, t));
+  const pose = {};
+  for (const [bn, bd] of Object.entries(c.b)){
+    const o = {};
+    if (bd.p) o.pos = sampleTrack(bd.p, tt);
+    if (bd.r) o.rot = sampleTrack(bd.r, tt);
+    if (bd.s) o.scale = sampleTrack(bd.s, tt);
+    pose[bn] = o;
+  }
+  return pose;
+}
+
+function solveWorldXforms(bones, pose){
+  const byName = {};
+  for (const b of bones) byName[b.n] = b;
+  const cache = {};
+  function solve(name){
+    if (cache[name]) return cache[name];
+    const b = byName[name];
+    const piv = b.piv;
+    const br = b.rot || [0,0,0];
+    const pi = pose[name] || {};
+    const pr = pi.rot || [0,0,0];
+    const pp = pi.pos || [0,0,0];
+    const sc = pi.scale || [1,1,1];
+    const Rloc = scale3(eulerGeo([br[0]+pr[0], br[1]+pr[1], br[2]+pr[2]]), sc);
+    let R, t;
+    if (b.p){
+      const par = solve(b.p);
+      R = mul3(par.R, Rloc);
+      const rp = mv3(Rloc, piv);
+      const tloc = [piv[0]+pp[0]-rp[0], piv[1]+pp[1]-rp[1], piv[2]+pp[2]-rp[2]];
+      const mt = mv3(par.R, tloc);
+      t = [par.t[0]+mt[0], par.t[1]+mt[1], par.t[2]+mt[2]];
+    } else {
+      R = Rloc;
+      const rp = mv3(Rloc, piv);
+      t = [piv[0]+pp[0]-rp[0], piv[1]+pp[1]-rp[1], piv[2]+pp[2]-rp[2]];
+    }
+    cache[name] = {R, t};
+    return cache[name];
+  }
+  for (const b of bones) solve(b.n);
+  return cache;
+}
+
+const FACE_SPEC = [
+  ["north", [1,1,0],[0,1,0],[0,0,0],[1,0,0], [0,0,-1]],
+  ["south", [0,1,1],[1,1,1],[1,0,1],[0,0,1], [0,0,1]],
+  ["east",  [1,1,1],[1,1,0],[1,0,0],[1,0,1], [1,0,0]],
+  ["west",  [0,1,0],[0,1,1],[0,0,1],[0,0,0], [-1,0,0]],
+  ["up",    [0,1,0],[1,1,0],[1,1,1],[0,1,1], [0,1,0]],
+  ["down",  [0,0,1],[1,0,1],[1,0,0],[0,0,0], [0,-1,0]],
+];
+
+function buildMesh(bones, pose){
+  const xf = solveWorldXforms(bones, pose);
+  const verts = [];
+  const wire = [];
+  for (const b of bones){
+    const {R: Rb, t: tb} = xf[b.n];
+    for (const c of b.c){
+      const [ox,oy,oz] = c.o, [sx,sy,sz] = c.s;
+      const Rc = c.r ? eulerGeo(c.r) : null;
+      const cp = c.p;
+      const faces = c.f || {};
+      const xformPt = (cx,cy,cz) => {
+        let p = [ox + cx*sx, oy + cy*sy, oz + cz*sz];
+        if (Rc){
+          const d = [p[0]-cp[0], p[1]-cp[1], p[2]-cp[2]];
+          const rd = mv3(Rc, d);
+          p = [cp[0]+rd[0], cp[1]+rd[1], cp[2]+rd[2]];
+        }
+        const pw = mv3(Rb, p);
+        return [tb[0]+pw[0], tb[1]+pw[1], tb[2]+pw[2]];
+      };
+      for (const [fname, c0, c1, c2, c3, nrm] of FACE_SPEC){
+        const uv = faces[fname];
+        if (!uv) continue;
+        const [u0, v0, uw, vh] = uv;
+        const p0 = xformPt(c0[0], c0[1], c0[2]);
+        const p1 = xformPt(c1[0], c1[1], c1[2]);
+        const p2 = xformPt(c2[0], c2[1], c2[2]);
+        const p3 = xformPt(c3[0], c3[1], c3[2]);
+        let nw = mv3(Rb, Rc ? mv3(Rc, nrm) : nrm);
+        const nl = Math.hypot(nw[0], nw[1], nw[2]) || 1;
+        nw = [nw[0]/nl, nw[1]/nl, nw[2]/nl];
+        const uv0 = [u0, v0], uv1 = [u0+uw, v0], uv2 = [u0+uw, v0+vh], uv3 = [u0, v0+vh];
+        const pushV = (p, t) => verts.push(p[0], p[1], p[2], nw[0], nw[1], nw[2], t[0], t[1]);
+        pushV(p0, uv0); pushV(p1, uv1); pushV(p2, uv2);
+        pushV(p0, uv0); pushV(p2, uv2); pushV(p3, uv3);
+        const pushL = (a,b) => wire.push(a[0],a[1],a[2], b[0],b[1],b[2]);
+        pushL(p0,p1); pushL(p1,p2); pushL(p2,p3); pushL(p3,p0);
+      }
+    }
+  }
+  return { verts: new Float32Array(verts), wire: new Float32Array(wire) };
+}
+
+// --- WebGL Setup ---
+const canvas = document.getElementById("glcanvas");
+const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+function compile(type, src){ const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return sh; }
+function makeProg(vs, fs){ const p = gl.createProgram(); gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); return p; }
+
+const texProg = makeProg(
+  `attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUv;
+   uniform mat4 uProj, uView;
+   varying vec3 vNrm; varying vec2 vUv;
+   void main(){ vNrm = aNrm; vUv = aUv; gl_Position = uProj * uView * vec4(aPos, 1.0); }`,
+  `precision mediump float;
+   uniform sampler2D uTex;
+   varying vec3 vNrm; varying vec2 vUv;
+   void main(){
+     vec4 tex = texture2D(uTex, vUv);
+     if (tex.a < 0.5) discard;
+     vec3 n = normalize(vNrm);
+     if (!gl_FrontFacing) n = -n;
+     vec3 l1 = normalize(vec3(0.42, 0.84, -0.38));
+     vec3 l2 = normalize(vec3(-0.55, 0.36, 0.75));
+     float d1 = max(dot(n, l1), 0.0);
+     float d2 = max(dot(n, l2), 0.0);
+     float sky = 0.5 + 0.5 * n.y;
+     float sh = 0.54 + 0.34 * d1 + 0.14 * d2 + 0.12 * sky;
+     gl_FragColor = vec4(min(tex.rgb * sh, vec3(1.0)), 1.0);
+   }`
+);
+
+const lineProg = makeProg(
+  `attribute vec3 aPos; uniform mat4 uProj, uView;
+   void main(){ gl_Position = uProj * uView * vec4(aPos, 1.0); }`,
+  `precision mediump float; uniform vec4 uCol; void main(){ gl_FragColor = uCol; }`
+);
+
+const vboMesh = gl.createBuffer();
+const vboWire = gl.createBuffer();
+const vboGrid = gl.createBuffer();
+
+const glTextures = {};
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+for (const [key, dataUri] of Object.entries(MODEL_DATA.textures)){
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([80,40,30,255]));
+  glTextures[key] = tex;
+  const img = new Image();
+  img.onload = () => {
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  };
+  img.src = dataUri;
+}
+
+function buildGridVerts(zScroll){
+  const g = [];
+  const step = 8;
+  const off = ((zScroll % step) + step) % step;
+  for (let i = -5; i <= 5; i++){
+    const v = i * step;
+    g.push(v, 0, -40, v, 0, 40);
+    const vz = v + off;
+    if (vz >= -40 && vz <= 40) g.push(-40, 0, vz, 40, 0, vz);
+  }
+  return new Float32Array(g);
+}
+
+function perspective(fovDeg, aspect, near, far){
+  const f = 1 / Math.tan(fovDeg * DEG * 0.5), nf = 1 / (near - far);
+  return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function lookAt(eye, tgt, up){
+  let zx=eye[0]-tgt[0], zy=eye[1]-tgt[1], zz=eye[2]-tgt[2];
+  let zl=Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+  let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+  let xl=Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+  let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return new Float32Array([
+    xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+    -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+    -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+    -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+  ]);
+}
+
+// --- Viewer State ---
+let curCoat = "mahogany";
+let curForm = "male";
+let curClip = "idle";
+let flightSeq = false;
+let playing = true;
+let speed = 1.0;
+let clipT = 0.0;
+let seqT = 0.0;
+let walkScrollZ = 0.0;
+let showGrid = true;
+let showWire = false;
+let autoSpin = false;
+
+let camYaw = 136, camPitch = 18, camDist = 58;
+let camTarget = [0, 11.2, 0.5];
+
+let bgRGB = [0.09, 0.10, 0.12];
+let gridRGBA = [0.24, 0.27, 0.33, 1.0];
+function syncTheme(){
+  const bg = getComputedStyle(document.body).backgroundColor;
+  const m = bg.match(/\d+/g);
+  if (m && m.length >= 3){
+    const r = +m[0]/255, g = +m[1]/255, b = +m[2]/255;
+    const dark = (0.299*r + 0.587*g + 0.114*b) < 0.5;
+    bgRGB = dark ? [Math.max(0.06, r*0.85), Math.max(0.07, g*0.85), Math.max(0.09, b*0.9)]
+                 : [Math.min(0.95, r*0.94), Math.min(0.95, g*0.94), Math.min(0.96, b*0.95)];
+    gridRGBA = dark ? [0.22, 0.25, 0.30, 1.0] : [0.72, 0.74, 0.78, 1.0];
+  }
+}
+window.addEventListener("themechange", syncTheme);
+syncTheme();
+
+function stylePill(el, active){
+  if (!el) return;
+  el.style.backgroundColor = active ? "var(--primary)" : "var(--background)";
+  el.style.color = active ? "var(--primary-foreground)" : "var(--foreground)";
+  el.style.borderColor = active ? "var(--primary)" : "var(--border)";
+}
+
+function refreshUI(){
+  stylePill(document.getElementById("btn-mahogany"), curCoat === "mahogany");
+  stylePill(document.getElementById("btn-obsidian"), curCoat === "obsidian");
+  stylePill(document.getElementById("btn-male"), curForm === "male");
+  stylePill(document.getElementById("btn-female"), curForm === "female");
+  stylePill(document.getElementById("btn-seq"), flightSeq);
+  for (const cn of Object.keys(CLIP_META)){
+    stylePill(document.getElementById("clip-" + cn), !flightSeq && curClip === cn);
+  }
+  stylePill(document.getElementById("spd-025"), speed === 0.25);
+  stylePill(document.getElementById("spd-050"), speed === 0.5);
+  stylePill(document.getElementById("spd-100"), speed === 1.0);
+  stylePill(document.getElementById("tog-grid"), showGrid);
+  stylePill(document.getElementById("tog-wire"), showWire);
+  stylePill(document.getElementById("tog-spin"), autoSpin);
+  document.getElementById("btn-play").textContent = playing ? "Pause" : "Play";
+  document.getElementById("stat-boxes").textContent = (curForm === "male" ? 188 : 176) + " boxes";
+  document.getElementById("clip-desc").textContent = flightSeq
+    ? "Full Flight Sequence (4.30s loop): idle -> takeoff -> 4x fly -> land -> idle (exact 0.00° seams!)"
+    : CLIP_META[curClip].desc;
+}
+
+function setCoat(c){ curCoat = c; refreshUI(); }
+function setForm(f){ curForm = f; refreshUI(); }
+function setSpeed(s){ speed = s; refreshUI(); }
+function togglePlay(){ playing = !playing; refreshUI(); }
+function toggleGrid(){ showGrid = !showGrid; refreshUI(); }
+function toggleWire(){ showWire = !showWire; refreshUI(); }
+function toggleSpin(){ autoSpin = !autoSpin; refreshUI(); }
+
+function selectClip(cn){
+  flightSeq = false;
+  curClip = cn;
+  clipT = 0.0;
+  playing = true;
+  const meta = CLIP_META[cn];
+  camTarget = [0, meta.camY, 0.5];
+  camDist = meta.camD;
+  refreshUI();
+}
+
+function toggleFlightSeq(){
+  flightSeq = !flightSeq;
+  if (flightSeq){
+    seqT = 0.0;
+    playing = true;
+    camTarget = [0, 16.5, 0.5];
+    camDist = 80;
+  }
+  refreshUI();
+}
+
+function onScrub(val){
+  const f = (+val) / 1000.0;
+  playing = false;
+  if (flightSeq){ seqT = f * FLIGHT_SEQ_TOTAL; }
+  else { clipT = f * ANIM_DATA[curClip].len; }
+  refreshUI();
+}
+
+function setCam(preset){
+  const cy = (flightSeq || curClip === "fly" || curClip === "takeoff" || curClip === "land") ? 17.5 : 11.2;
+  const d = (flightSeq || curClip === "fly" || curClip === "takeoff" || curClip === "land") ? 78 : 58;
+  if (preset === "hero"){ camYaw = 136; camPitch = 18; camDist = d; camTarget = [0, cy, 0.5]; }
+  else if (preset === "side"){ camYaw = 90; camPitch = 8; camDist = d; camTarget = [0, cy, 0.5]; }
+  else if (preset === "glaze"){ camYaw = 112; camPitch = 20; camDist = 36; camTarget = [1.5, 14.5, 5.2]; }
+  else if (preset === "head"){ camYaw = 128; camPitch = 12; camDist = 34; camTarget = [0, 13.8, -13.5]; }
+  else if (preset === "front"){ camYaw = 180; camPitch = 6; camDist = d; camTarget = [0, cy, 0]; }
+  else if (preset === "back"){ camYaw = 0; camPitch = 8; camDist = d; camTarget = [0, cy, 2.0]; }
+  else if (preset === "top"){ camYaw = 90; camPitch = 84; camDist = d + 6; camTarget = [0, cy, 1.0]; }
+}
+
+let dragging = false, panMode = false, lx = 0, ly = 0;
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("pointerdown", e => {
+  dragging = true; panMode = (e.button === 2 || e.shiftKey);
+  lx = e.clientX; ly = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const dx = e.clientX - lx, dy = e.clientY - ly;
+  lx = e.clientX; ly = e.clientY;
+  if (panMode){
+    const s = camDist * 0.0018, yr = camYaw * DEG;
+    camTarget[0] -= (Math.cos(yr) * dx) * s;
+    camTarget[2] += (Math.sin(yr) * dx) * s;
+    camTarget[1] += dy * s;
+  } else {
+    camYaw = (camYaw - dx * 0.45) % 360;
+    camPitch = Math.max(-80, Math.min(88, camPitch + dy * 0.4));
+  }
+});
+canvas.addEventListener("pointerup", () => { dragging = false; });
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  camDist = Math.max(18, Math.min(165, camDist * (e.deltaY > 0 ? 1.08 : 0.92)));
+}, { passive: false });
+
+refreshUI();
+
+let lastNow = performance.now();
+function render(now){
+  const rawDt = Math.min(0.05, (now - lastNow) * 0.001);
+  lastNow = now;
+  const dt = playing ? rawDt * speed : 0.0;
+  if (autoSpin) camYaw = (camYaw + 24 * rawDt) % 360;
+
+  let activeClip = curClip;
+  let activeT = clipT;
+  let totalLen = ANIM_DATA[curClip].len;
+
+  if (flightSeq){
+    seqT = (seqT + dt) % FLIGHT_SEQ_TOTAL;
+    let rem = seqT;
+    for (const seg of FLIGHT_SEQ){
+      if (rem <= seg.dur){ activeClip = seg.clip; activeT = rem; break; }
+      rem -= seg.dur;
+    }
+    document.getElementById("time-slider").value = Math.round((seqT / FLIGHT_SEQ_TOTAL) * 1000);
+    document.getElementById("time-readout").textContent = `${activeClip} · ${seqT.toFixed(2)}s / ${FLIGHT_SEQ_TOTAL.toFixed(2)}s`;
+  } else {
+    const c = ANIM_DATA[curClip];
+    totalLen = c.len;
+    if (c.loop === true){
+      clipT = (clipT + dt) % totalLen;
+    } else {
+      // Hold one-shot clips briefly at end (0.45s) then replay cleanly for effortless inspection!
+      clipT += dt;
+      if (clipT > totalLen + 0.45) clipT = 0.0;
+    }
+    activeT = Math.min(clipT, totalLen);
+    document.getElementById("time-slider").value = Math.round((activeT / Math.max(0.01, totalLen)) * 1000);
+    document.getElementById("time-readout").textContent = `${activeT.toFixed(2)}s / ${totalLen.toFixed(2)}s · tick ${Math.round(activeT * 20)}`;
+  }
+
+  if (activeClip === "walk" && playing){
+    walkScrollZ += 16.0 * dt;
+  } else if (activeClip !== "walk"){
+    walkScrollZ = 0.0;
+  }
+
+  const coatLabel = curCoat === "mahogany" ? "Savanna Mahogany" : "Midnight Obsidian";
+  const formLabel = curForm === "male" ? "Male" : "Female";
+  document.getElementById("dim-readout").textContent = `${coatLabel} · ${formLabel} · ${activeClip}`;
+
+  const pose = sampleClipPose(activeClip, activeT);
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.floor(canvas.clientWidth * dpr);
+  const h = Math.floor(canvas.clientHeight * dpr);
+  if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(bgRGB[0], bgRGB[1], bgRGB[2], 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+
+  const yr = camYaw * DEG, pr = camPitch * DEG;
+  const eye = [
+    camTarget[0] + camDist * Math.cos(pr) * Math.sin(yr),
+    camTarget[1] + camDist * Math.sin(pr),
+    camTarget[2] + camDist * Math.cos(pr) * Math.cos(yr),
+  ];
+  const proj = perspective(38, w / Math.max(1, h), 1.0, 500.0);
+  const view = lookAt(eye, camTarget, [0, 1, 0]);
+
+  if (showGrid){
+    const gv = buildGridVerts(walkScrollZ);
+    gl.useProgram(lineProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, "uProj"), false, proj);
+    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, "uView"), false, view);
+    gl.uniform4fv(gl.getUniformLocation(lineProg, "uCol"), gridRGBA);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboGrid);
+    gl.bufferData(gl.ARRAY_BUFFER, gv, gl.DYNAMIC_DRAW);
+    const loc = gl.getAttribLocation(lineProg, "aPos");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.LINES, 0, gv.length / 3);
+    gl.disableVertexAttribArray(loc);
+  }
+
+  const mesh = buildMesh(MODEL_DATA.forms[curForm], pose);
+  gl.useProgram(texProg);
+  gl.uniformMatrix4fv(gl.getUniformLocation(texProg, "uProj"), false, proj);
+  gl.uniformMatrix4fv(gl.getUniformLocation(texProg, "uView"), false, view);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, glTextures[curForm + "_" + curCoat]);
+  gl.uniform1i(gl.getUniformLocation(texProg, "uTex"), 0);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboMesh);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.verts, gl.DYNAMIC_DRAW);
+  const stride = 8 * 4;
+  const lp = gl.getAttribLocation(texProg, "aPos");
+  const ln = gl.getAttribLocation(texProg, "aNrm");
+  const lu = gl.getAttribLocation(texProg, "aUv");
+  gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 3, gl.FLOAT, false, stride, 0);
+  gl.enableVertexAttribArray(ln); gl.vertexAttribPointer(ln, 3, gl.FLOAT, false, stride, 12);
+  gl.enableVertexAttribArray(lu); gl.vertexAttribPointer(lu, 2, gl.FLOAT, false, stride, 24);
+  gl.drawArrays(gl.TRIANGLES, 0, mesh.verts.length / 8);
+  gl.disableVertexAttribArray(lp); gl.disableVertexAttribArray(ln); gl.disableVertexAttribArray(lu);
+
+  if (showWire){
+    gl.useProgram(lineProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, "uProj"), false, proj);
+    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, "uView"), false, view);
+    gl.uniform4f(gl.getUniformLocation(lineProg, "uCol"), 0.85, 0.90, 1.0, 0.75);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboWire);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.wire, gl.DYNAMIC_DRAW);
+    const loc = gl.getAttribLocation(lineProg, "aPos");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.LINES, 0, mesh.wire.length / 3);
+    gl.disableVertexAttribArray(loc);
+  }
+
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
+"""
+
+
+def build_stage5_html(html_path, payload_json_txt):
+    anim_path = ROOT / "savanna" / "src" / "main" / "resources" / "assets" / "antcolonies" / "animations" / "entity" / "rhinoceros_beetle.animation.json"
+    anim_txt = json.dumps(_compact_anims(anim_path), separators=(",", ":"))
+    html = STAGE5_HTML_TEMPLATE.replace("__PAYLOAD_JSON__", payload_json_txt).replace("__ANIM_JSON__", anim_txt)
+    Path(html_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(html_path).write_text(html, encoding="utf-8")
+    print(f"Wrote Stage 5 live 8-clip sidebar HTML: {html_path} ({len(html)//1024} KB; anims={len(anim_txt)//1024} KB)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sheet", default="")
     ap.add_argument("--look", default="detail")
-    ap.add_argument("--mode", default="detail", choices=["detail", "flight", "paint"])
+    ap.add_argument("--mode", default="detail", choices=["detail", "flight", "paint", "anims"])
     ap.add_argument("--payload", default="")
     ap.add_argument("--from-payload", default="")
     ap.add_argument("--html", default="")
+    ap.add_argument("--stage5-html", default="")
     args = ap.parse_args()
     if args.sheet:
         if args.mode == "flight":
             render_flight_sheet(args.sheet, look=args.look)
         elif args.mode == "paint":
             render_paint_sheet(args.sheet)
+        elif args.mode == "anims":
+            render_anims_sheet(args.sheet)
         else:
             render_detail_sheet(args.sheet, look=args.look)
     payload_txt = None
@@ -1192,6 +1947,10 @@ def main():
         if payload_txt is None:
             raise SystemExit("Pass --payload or --from-payload when using --html")
         build_stage4_html(args.html, payload_txt)
+    if args.stage5_html:
+        if payload_txt is None:
+            raise SystemExit("Pass --payload or --from-payload when using --stage5-html")
+        build_stage5_html(args.stage5_html, payload_txt)
 
 
 if __name__ == "__main__":

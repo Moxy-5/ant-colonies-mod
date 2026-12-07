@@ -1,0 +1,180 @@
+{
+ "model": "rhinoceros_beetle",
+ "about": "Savanna Rhinoceros Beetle (Oryctes boas) \u2014 Prey Batch 2 (#4 of 4), 33 bones, 188/300 boxes (Male) / 176/300 boxes (Hornless Female), ~0.403b L x 0.676b open wing span at MODEL_SCALE=0.160, 2 coats (Savanna Mahogany & Midnight Obsidian) x 2 forms (512x512 lossless RGBA cutout), 8 shared clips.",
+ "family": "six_legged",
+ "root": "root",
+ "forebody": "body",
+ "head": {
+  "bone": "head",
+  "jaws": [],
+  "antennae": {
+   "left": [
+    "antenna_l1",
+    "antenna_l2"
+   ],
+   "right": [
+    "antenna_r1",
+    "antenna_r2"
+   ]
+  }
+ },
+ "chain": [
+  "horn",
+  "head",
+  "pronotum",
+  "body"
+ ],
+ "legs": {
+  "l1": [
+   "leg_l1_femur",
+   "leg_l1_tibia",
+   "leg_l1_tarsus"
+  ],
+  "r1": [
+   "leg_r1_femur",
+   "leg_r1_tibia",
+   "leg_r1_tarsus"
+  ],
+  "l2": [
+   "leg_l2_femur",
+   "leg_l2_tibia",
+   "leg_l2_tarsus"
+  ],
+  "r2": [
+   "leg_r2_femur",
+   "leg_r2_tibia",
+   "leg_r2_tarsus"
+  ],
+  "l3": [
+   "leg_l3_femur",
+   "leg_l3_tibia",
+   "leg_l3_tarsus"
+  ],
+  "r3": [
+   "leg_r3_femur",
+   "leg_r3_tibia",
+   "leg_r3_tarsus"
+  ]
+ },
+ "bones": {
+  "root": "root",
+  "body": "body",
+  "elytron_l": "elytron_l",
+  "elytron_r": "elytron_r",
+  "wing_l_inner": "wing_l_inner",
+  "wing_l_outer": "wing_l_outer",
+  "wing_r_inner": "wing_r_inner",
+  "wing_r_outer": "wing_r_outer",
+  "pronotum": "pronotum",
+  "head": "head",
+  "antenna_l1": "antenna_l1",
+  "antenna_l2": "antenna_l2",
+  "antenna_r1": "antenna_r1",
+  "antenna_r2": "antenna_r2",
+  "horn": "horn",
+  "leg_l1_femur": "leg_l1_femur",
+  "leg_l1_tibia": "leg_l1_tibia",
+  "leg_l1_tarsus": "leg_l1_tarsus",
+  "leg_l2_femur": "leg_l2_femur",
+  "leg_l2_tibia": "leg_l2_tibia",
+  "leg_l2_tarsus": "leg_l2_tarsus",
+  "leg_l3_femur": "leg_l3_femur",
+  "leg_l3_tibia": "leg_l3_tibia",
+  "leg_l3_tarsus": "leg_l3_tarsus",
+  "leg_r1_femur": "leg_r1_femur",
+  "leg_r1_tibia": "leg_r1_tibia",
+  "leg_r1_tarsus": "leg_r1_tarsus",
+  "leg_r2_femur": "leg_r2_femur",
+  "leg_r2_tibia": "leg_r2_tibia",
+  "leg_r2_tarsus": "leg_r2_tarsus",
+  "leg_r3_femur": "leg_r3_femur",
+  "leg_r3_tibia": "leg_r3_tibia",
+  "leg_r3_tarsus": "leg_r3_tarsus"
+ },
+ "checks": {
+  "about": "Offline checks for tools/clip_check.py (MODEL_SCALE=0.160 -> px=0.010 blocks/px).",
+  "px": 0.01,
+  "blend": 4,
+  "walks": {
+   "walk": 16.0
+  },
+  "air": [
+   "fly"
+  ],
+  "feet_parts": [
+   "tarsus"
+  ],
+  "feet_free": [
+   "takeoff",
+   "fly",
+   "land",
+   "death"
+  ],
+  "feet_up_ok": {
+   "dig_push": [
+    "l1",
+    "r1"
+   ],
+   "takeoff": "*",
+   "fly": "*",
+   "land": "*",
+   "death": "*"
+  },
+  "tuck_ok": [
+   "takeoff",
+   "fly",
+   "land",
+   "death"
+  ],
+  "body_bones": [
+   "body"
+  ],
+  "ground_clear": 2.0,
+  "switches": [
+   [
+    "idle",
+    "walk"
+   ],
+   [
+    "walk",
+    "idle"
+   ],
+   [
+    "idle",
+    "dig_push"
+   ],
+   [
+    "dig_push",
+    "idle"
+   ],
+   [
+    "idle",
+    "horn_threat"
+   ],
+   [
+    "horn_threat",
+    "idle"
+   ],
+   [
+    "idle",
+    "takeoff"
+   ],
+   [
+    "takeoff",
+    "fly"
+   ],
+   [
+    "fly",
+    "land"
+   ],
+   [
+    "land",
+    "idle"
+   ],
+   [
+    "idle",
+    "death"
+   ]
+  ]
+ }
+}
