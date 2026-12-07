@@ -83,7 +83,43 @@ five-hive target by about ten times.
    156): a hive's redraw 2.7 to 3.9 ms and 1.4 to 2 MB where it is 8.65 ms and 4.4 MB.
 
 With these, five calm hives come to about 0.4 to 0.75 ms a frame and 0.25 ms a tick (the card's target), an angry hive
-about 0.45 ms more.
+about 0.45 ms more. **Read "What the picks do to the look" below before taking any of them: two can be seen, and two
+lines above were too hopeful.**
+
+## What the picks do to the look (2026-12-07, the user: "be completely honest ... will any of your changes affect how they look")
+
+None of the picks is built; nothing in the game has changed. They were judged here against Neon's model, by sums, not
+by eye: the bench's pictures are gone (a later film cleared the folder), its wall bees were black (the bench's own
+light fault), and Neon's hive viewer is not in the repository, so what the wall bees did in the view the user approved
+is not known to Claude.
+
+The model's numbers that decide it (one model pixel is 0.0089 blocks): the bee is 0.23 blocks long; its body stands
+**0.05 blocks off the comb on legs 0.06 long and 0.008 to 0.013 wide, straight down under the body**. At Minecraft's
+normal view on a 1080p screen a leg is a pixel wide at about 6 to 10 blocks (1440p: 8 to 13; a spyglass: ten times as
+far), a whole bee 22 pixels long at 8 blocks and 7 at 24.
+
+| Pick | Seen? | Where |
+|---|---|---|
+| 1. Calm wall wholly baked | **Yes, close up** | Every calm hive (stages 0 to 7, raided) within about 16 blocks: the wall is a still carpet, no wing flick, nothing shifting; the only life the real bees at the entrance and the flowers. Worst at stage 0 (a bare cluster of 95 bees, nothing else to look at) and at night or in rain (no real bees out, so nothing moves at all). Past about 16 blocks nobody can tell. |
+| 2a. Fliers without the faces turned away | **No** | A box's back is always behind its own front; the thin cards (wings, antennae, fur) keep both sides. |
+| 2b. Fliers without legs "past a few blocks" | **Yes as written**, no if done by size on screen | Legs are a pixel wide only past 6 to 10 blocks, not "a few". Dropped only where a leg is under a pixel on the screen (so a spyglass still shows them) it cannot be seen. |
+| 3. Hero cap for the whole apiary | **Yes, at an apiary** | One hive, or wild hives over 32 blocks apart: no change. Five hives together: about 2 real bees a hive where the card has 4 to 8, so fewer at the entrances and on the flowers. An angry hive must take its 4 to 6 guards first, or fewer bees land on the player or the badger. |
+| 4. Wall bees with only the faces seen | **Yes at the hive's outline** if legs and bellies go | A hanging hive is looked at from below and its wall curves, so the bees at the outline, the bottom rim, stage 0's cluster, stage 7's beard, the raided gash's edge and the opened cavity's combs are seen from the side: without legs their bodies float 0.05 blocks off the comb, without bellies they are open shells. Safe only for faces inside the bee (where two of its boxes touch), a far smaller saving, not counted yet. This pick never changed the frame rate, only background work and memory. |
+
+**Two lines above that were too hopeful:** "flying legs are tucked and a pixel wide" holds only past 6 to 10 blocks;
+and "120 fliers about 0.45 ms" holds only for a swarm watched from that far (on a badger). A swarm on the player is
+within a few blocks, keeps its legs, and costs about **0.7 ms** (measured, faces turned away left out).
+
+**With only what cannot be seen** (2a, 2b by size on screen, the inside faces of 4, moving wall bees only on hives
+within about 16 blocks): one hive about 0.55 to 0.85 ms a frame; five calm hives close together about 2.6 to 4.2
+(the moving wall bees' part worked out at 0.6 to 0.7 of the measured 1.74). The card's five-hive target cannot be met
+without a change that shows close up at a five-hive apiary; 60 frames a second on this PC holds either way.
+
+**Looks that come from baking the wall itself (the card's own design, with or without the picks):** a baked bee cannot
+move at all; its wings are hard-edged unless they go to the sorted see-through layer; it is lit as a block, a real or
+moving bee as a mob, so the two kinds side by side may differ a little in shade (not seen yet with right light); and a
+change of state (a stage growing, smoked, the badger's gash, the wall thinning as the swarm leaves) is one swap, a pop,
+unless moving bees are drawn to bridge it.
 
 ## Things the card does not say, found by building it (for phase 4)
 
