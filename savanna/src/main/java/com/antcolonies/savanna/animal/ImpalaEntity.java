@@ -977,13 +977,20 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
         }
     }
 
-    /** Room for a fawn: the impala within {@link RoomToBreed#REACH}, and the fawns on the way there, under the local limit. */
+    /**
+     * Room for a fawn: her whole herd wherever its mates are (a herd split by a scare or spread over its range is still one
+     * herd: counting only those within reach, two halves 50 blocks apart each bred as if alone, and a soak's herd of 11
+     * grew to 13, BUGS 602) and any other impala within {@link RoomToBreed#REACH}, the fawns on the way counted, under the
+     * local limit.
+     */
     private boolean roomToBreed(ServerLevel level) {
-        List<ImpalaEntity> near = level.getEntitiesOfClass(ImpalaEntity.class, getBoundingBox().inflate(RoomToBreed.REACH), ImpalaEntity::isAlive);
-        int count = near.size();
-        for (ImpalaEntity i : near) {
-            if (i.carrying >= 0) {
-                count++;
+        java.util.Set<ImpalaEntity> counted = new java.util.HashSet<>(herd());
+        counted.add(this);
+        counted.addAll(level.getEntitiesOfClass(ImpalaEntity.class, getBoundingBox().inflate(RoomToBreed.REACH), ImpalaEntity::isAlive));
+        int count = 0;
+        for (ImpalaEntity i : counted) {
+            if (i.isAlive()) {
+                count += i.carrying >= 0 ? 2 : 1;
             }
         }
         return count < life.numbers().localLimit();

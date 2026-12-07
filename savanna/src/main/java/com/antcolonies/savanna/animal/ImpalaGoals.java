@@ -732,8 +732,9 @@ final class ImpalaGoals {
     // --- drinking -----------------------------------------------------------------------------------------------------
 
     /**
-     * Late morning (from 10:30, once a day): the leader picks water within {@link #WATER_REACH} (not where it sees a
-     * crocodile within 12 of the water: then a bank 16 blocks along, if there is one); each goes to a bank of its own
+     * Late morning (from 10:30, once a day): the leader picks water within {@link #WATER_REACH} (not where a crocodile
+     * shows itself within 12 of the water: then a bank 16 blocks along, if there is one; one lying under the water is not
+     * seen, so it can take a drinker, BUGS 603); each goes to a bank of its own
      * near the leader's and drinks one to three sips ({@code drink}, each sip one clip), while one stands watching
      * ({@code mood_alert}): the last in order of those at the water not yet drunk, until one has drunk and stands up. The
      * ones done stand till their mates have drunk.
@@ -929,7 +930,7 @@ final class ImpalaGoals {
             return kept.get(place % kept.size());
         }
 
-        /** The water the leader picks: the nearest bank, or (a crocodile seen by it) a bank 16 blocks along, if there is one. */
+        /** The water the leader picks: the nearest bank, or (a crocodile showing itself there) a bank 16 blocks along, if there is one. */
         @Nullable
         private static BlockPos[] findWater(ImpalaEntity i) {
             BlockPos[] b = WarthogGoals.bank(i.level(), i.blockPosition(), WATER_REACH);
@@ -949,9 +950,14 @@ final class ImpalaGoals {
             return b;                                        // (no better bank: thirst wins)
         }
 
+        /**
+         * A crocodile showing itself within 12 of this water (out of it, or afloat with its eyes up: what the impala sees,
+         * {@link ImpalaEntity#danger}); one lying under the water is not seen (BUGS 603: every crocodile counted kept every
+         * herd 16 blocks along, out of its 14-block hunt, and a soak's crocodile took none in 20 days).
+         */
         @Nullable
         private static CrocodileEntity crocNear(Level level, BlockPos water) {
-            List<CrocodileEntity> crocs = level.getEntitiesOfClass(CrocodileEntity.class, new AABB(water).inflate(12.0, 6.0, 12.0));
+            List<CrocodileEntity> crocs = level.getEntitiesOfClass(CrocodileEntity.class, new AABB(water).inflate(12.0, 6.0, 12.0), ImpalaEntity::danger);
             return crocs.isEmpty() ? null : crocs.get(0);
         }
     }
