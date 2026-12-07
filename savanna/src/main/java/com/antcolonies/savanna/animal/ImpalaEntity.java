@@ -356,6 +356,11 @@ public class ImpalaEntity extends PathfinderMob implements GeoEntity, HasLife, c
         this.home = home.immutable();
     }
 
+    /** Makes it this fawn's mother (laying a herd, a birth, tests). */
+    public void adopt(ImpalaEntity fawn) {
+        fawn.motherId = getUUID();
+    }
+
     /**
      * Its herd: the living impala with its home within {@link #HERD_REACH}, nearest first (looked for again once a second:
      * many goals ask every tick).

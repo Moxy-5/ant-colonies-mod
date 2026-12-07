@@ -583,4 +583,75 @@ public class ImpalaTests {
             helper.succeed();
         });
     }
+
+    /**
+     * New land's impala ({@code worldgen/ImpalaHerds}, step 2 part A): laid on eight chunk-sized squares of open grass, each
+     * with a pool and a log in it, by eight seeds: each square gets a bachelor herd (2 to 5 rams) or a breeding herd (one
+     * ram, 4 to 7 ewes, at most 3 fawns of one age, each beside its own mother and in her coat), every one standing on the
+     * grass (never in the pool or on the log), the grown 2 or more apart, one home for the herd; the seeds lay both kinds.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void newLandLaysABreedingOrABachelorHerd(GameTestHelper helper) {
+        TestClock.still(helper, 7.0);
+        field(helper, 0, 0, 63, 63);
+        ServerLevel level = helper.getLevel();
+        int[] kinds = new int[2];
+        List<List<ImpalaEntity>> herds = new ArrayList<>();
+        for (int k = 0; k < 8; k++) {
+            int rx = 2 + (k % 4) * 15, rz = 4 + (k / 4) * 28;
+            level.setBlock(helper.absolutePos(new BlockPos(rx + 4, GROUND, rz + 4)), Blocks.WATER.defaultBlockState(), 2);
+            level.setBlock(helper.absolutePos(new BlockPos(rx + 11, FEET, rz + 9)), Blocks.OAK_LOG.defaultBlockState(), 2);
+            BlockPos corner = helper.absolutePos(new BlockPos(rx, GROUND, rz));
+            List<ImpalaEntity> herd = com.antcolonies.savanna.worldgen.ImpalaHerds.lay(level, net.minecraft.util.RandomSource.create(21 + k),
+                    corner.getX(), corner.getZ());
+            helper.assertTrue(!herd.isEmpty(), "square " + k + ": nothing laid");
+            herds.add(herd);
+            List<ImpalaEntity> grown = herd.stream().filter(ImpalaEntity::grownUp).toList();
+            long rams = grown.stream().filter(i -> i.life().isMale()).count(), ewes = grown.size() - rams;
+            int fawns = herd.size() - grown.size();
+            for (ImpalaEntity i : herd) {
+                BlockPos feet = i.blockPosition();
+                helper.assertTrue(feet.getY() == helper.absolutePos(new BlockPos(0, FEET, 0)).getY()
+                        && level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK) && level.getBlockState(feet).isAir(),
+                        "square " + k + ": an impala not standing on the grass at " + feet);
+                helper.assertTrue(herd.get(0).home().equals(i.home()), "square " + k + ": one home for the herd");
+                for (ImpalaEntity o : herd) {
+                    double near = i.grownUp() && o.grownUp() ? com.antcolonies.savanna.worldgen.ImpalaHerds.APART_IN_HERD
+                            : com.antcolonies.savanna.worldgen.ImpalaHerds.FAWN_APART;
+                    helper.assertTrue(o == i || flat(i, o) >= near - 0.01, "square " + k + ": two impala " + flat(i, o) + " apart");
+                }
+            }
+            if (ewes == 0) {
+                helper.assertTrue(rams >= 2 && rams <= 5 && fawns == 0, "square " + k + ": a bachelor herd of " + rams + " rams and " + fawns + " fawns");
+                kinds[0]++;
+                continue;
+            }
+            helper.assertTrue(rams == 1 && ewes >= 4 && ewes <= 7 && fawns <= 3,
+                    "square " + k + ": a breeding herd of " + rams + " rams, " + ewes + " ewes, " + fawns + " fawns");
+            kinds[1]++;
+            int age = -1;
+            for (ImpalaEntity f : herd) {
+                if (f.grownUp()) {
+                    continue;
+                }
+                helper.assertTrue(f.fawn() && (age < 0 || f.life().age() == age), "square " + k + ": its fawns should be of one age");
+                age = f.life().age();
+                ImpalaEntity m = f.mother();
+                helper.assertTrue(m != null && m.grownUp() && !m.life().isMale() && flat(f, m) <= com.antcolonies.savanna.worldgen.ImpalaHerds.FAWN_FAR + 0.01,
+                        "square " + k + ": a fawn " + (m == null ? "with no mother" : flat(f, m) + " from its mother"));
+                helper.assertTrue(herd.stream().filter(o -> o != f && o.fawn() && o.mother() == m).findAny().isEmpty(), "square " + k + ": two fawns of one mother");
+            }
+        }
+        SavannaMod.LOGGER.info("[impala] laid with new land: {} bachelor herds, {} breeding herds", kinds[0], kinds[1]);
+        helper.assertTrue(kinds[0] > 0 && kinds[1] > 0, "the seeds should lay both kinds, " + kinds[0] + " bachelor, " + kinds[1] + " breeding herds");
+        // a fawn wears its mother's coat from its first ticks
+        helper.runAtTickTime(20, () -> {
+            for (List<ImpalaEntity> herd : herds) {
+                for (ImpalaEntity f : herd) {
+                    helper.assertTrue(!f.fawn() || f.coatPicked() && f.coat() == f.mother().coat(), "a laid fawn's coat is not its mother's");
+                }
+            }
+            helper.succeed();
+        });
+    }
 }

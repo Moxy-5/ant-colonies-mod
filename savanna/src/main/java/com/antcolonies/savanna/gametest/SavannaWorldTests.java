@@ -1339,6 +1339,66 @@ public class SavannaWorldTests {
     }
 
     /**
+     * Impala sites ({@link com.antcolonies.savanna.worldgen.ImpalaHerds#site}, 2026-12-06, the impala's step 2 part A) on
+     * savanna land in big savannas, by the noise on {@link #GROUND_SEEDS}: one site for every so much savanna land, read as
+     * the side of the square each site has to itself (about 160 to 230 wanted: sites keep 160 apart), every site with water
+     * near (a river chunk, an oxbow or a pan within 4 chunks), no pan within 2, no warthog site's chunk beside, never a
+     * spider's or a dry wallow's chunk; and the impala and warthog homes together, against the land plan's budget.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1200, batch = "savanna_maps")
+    public static void impalaSitesComeAbout160BlocksApartNearWater(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        long land = 0, sites = 0, warthogs = 0;
+        int half = 768, near = com.antcolonies.savanna.worldgen.ImpalaHerds.WATER_CHUNKS,
+                pans = com.antcolonies.savanna.worldgen.ImpalaHerds.PAN_CHUNKS, hogs = com.antcolonies.savanna.worldgen.ImpalaHerds.WARTHOG_CHUNKS;
+        long started = System.nanoTime();
+        for (long seed : GROUND_SEEDS) {
+            Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            for (int cx = -half / 16; cx < half / 16; cx++) {
+                for (int cz = -half / 16; cz < half / 16; cz++) {
+                    int x = cx * 16 + 8, z = cz * 16 + 8;
+                    if (!com.antcolonies.savanna.worldgen.WarthogFamilyFeature.land(source.getNoiseBiome(QuartPos.fromBlock(x),
+                            QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromBlock(z), sampler))
+                            || !com.antcolonies.savanna.worldgen.BigSavanna.livesAt(source, sampler, x, z)) {
+                        continue;
+                    }
+                    land++;
+                    warthogs += com.antcolonies.savanna.worldgen.WarthogFamilyFeature.site(source, sampler, seed, cx, cz) ? 1 : 0;
+                    if (!com.antcolonies.savanna.worldgen.ImpalaHerds.site(source, sampler, seed, cx, cz)) {
+                        continue;
+                    }
+                    sites++;
+                    helper.assertFalse(com.antcolonies.savanna.worldgen.SpiderBurrowFeature.site(source, sampler, seed, cx, cz)
+                            || com.antcolonies.savanna.worldgen.MudSites.dry(source, sampler, seed, cx, cz),
+                            "an impala site on a spider's or a dry wallow's chunk at " + cx + " " + cz);
+                    boolean water = false;
+                    for (int dx = -near; dx <= near; dx++) {
+                        for (int dz = -near; dz <= near; dz++) {
+                            int ring = Math.max(Math.abs(dx), Math.abs(dz));
+                            boolean pan = com.antcolonies.savanna.worldgen.PanSites.site(source, sampler, seed, cx + dx, cz + dz);
+                            helper.assertTrue(!pan || ring > pans, "an impala site beside a pan at chunk " + cx + " " + cz);
+                            helper.assertTrue(ring > hogs || !com.antcolonies.savanna.worldgen.WarthogFamilyFeature.site(source, sampler, seed, cx + dx, cz + dz),
+                                    "an impala site beside a warthog site at chunk " + cx + " " + cz);
+                            water |= pan || com.antcolonies.savanna.worldgen.OxbowSites.site(source, sampler, seed, cx + dx, cz + dz)
+                                    || com.antcolonies.savanna.worldgen.MudSites.riverAt(source, sampler, (cx + dx) * 16 + 8, (cz + dz) * 16 + 8);
+                        }
+                    }
+                    helper.assertTrue(water, "an impala site with no water near at chunk " + cx + " " + cz);
+                }
+            }
+        }
+        double side = sites == 0 ? Double.MAX_VALUE : Math.sqrt(land * 256.0 / sites);
+        double both = sites + warthogs == 0 ? Double.MAX_VALUE : Math.sqrt(land * 256.0 / (sites + warthogs));
+        SavannaMod.LOGGER.info("[impala sites] {} chunks of savanna land, {} impala sites: one site to a square {} blocks on a side; with {} warthog sites one home to a square {} ({} s)",
+                land, sites, String.format("%.0f", side), warthogs, String.format("%.0f", both),
+                String.format("%.1f", (System.nanoTime() - started) / 1e9));
+        helper.assertTrue(land > 500, "the seeds should hold savanna land to measure, " + land + " chunks");
+        helper.assertTrue(side >= 150 && side <= 260, String.format("an impala site to a square %.0f blocks on a side (160 to 230 wanted)", side));
+        helper.succeed();
+    }
+
+    /**
      * Spider burrow sites ({@link com.antcolonies.savanna.worldgen.SpiderBurrowFeature#site}, 2026-12-05,
      * {@code docs/plans/spiders-in-the-world.md} step 2) on open savanna in big savannas, by the noise on
      * {@link #GROUND_SEEDS}: one site for every so much open savanna, read as the side of the square each has to itself

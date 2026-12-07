@@ -499,6 +499,7 @@ idletermitesnevernapbutcleantheirantennae 0.37
 idleworkersnapandwakewhenhurt 0.13
 impalalookandmeasurebyageandsex 0.04
 impalapacesmatchtheirclips 0.38
+impalasitescomeabout160blocksapartnearwater 1.99
 insectscomeoutonlywherenoplayercansee 1.79
 insectsnoticemovingplayersbytheirpersonality 0.23
 insectswalktheraidsstaircaseofgrassstepswithoutslidingoff 0.51
@@ -528,6 +529,7 @@ neighbouringtermiteswallofftheirgalleries 2.42
 nestsitsoneblockhigherwhenthestoneistooclose 2.07
 newlanddigsthefamilysburrow 0.00
 newlandhippograssgrowsoutfromthebankandneveronsand 0.00
+newlandlaysabreedingorabachelorherd 0.01
 newlandlaysaspiderinitsburrow 0.64
 newlandlaysawarthogfamilyoraloneboar 0.00
 newlandlayscrocodilenestsonthesandbank 0.00

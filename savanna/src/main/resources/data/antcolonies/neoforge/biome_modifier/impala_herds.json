@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_savanna",
+  "features": "antcolonies:impala_herds",
+  "step": "top_layer_modification"
+}

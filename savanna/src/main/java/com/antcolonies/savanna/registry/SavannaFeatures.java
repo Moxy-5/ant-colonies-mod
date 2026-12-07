@@ -57,6 +57,10 @@ public class SavannaFeatures {
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.WarthogFamilyFeature> WARTHOG_FAMILIES =
             FEATURES.register("warthog_families", () -> new com.antcolonies.savanna.worldgen.WarthogFamilyFeature(NoneFeatureConfiguration.CODEC));
 
+    /** New land's impala, a breeding or a bachelor herd on each impala site (2026-12-06; .../biome_modifier/impala_herds.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.ImpalaHerds> IMPALA_HERDS =
+            FEATURES.register("impala_herds", () -> new com.antcolonies.savanna.worldgen.ImpalaHerds(NoneFeatureConfiguration.CODEC));
+
     /** New land's king baboon spiders, a burrow with its spider on each spider site (2026-12-05; .../biome_modifier/spider_burrows.json). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.SpiderBurrowFeature> SPIDER_BURROWS =
             FEATURES.register("spider_burrows", () -> new com.antcolonies.savanna.worldgen.SpiderBurrowFeature(NoneFeatureConfiguration.CODEC));

@@ -202,6 +202,34 @@ thats perfect". So the impala is drawn at Neon's own size, 1.0, for all three mo
   off the ground) or in 6 ticks steering onto a bank; the night's open ground found on a stump's top; three sips counted
   while still drifting onto the bank, none played; all three drinking at once (the watcher picked by id while a sip ran).
 
+## Step 2, in four parts (planned 2026-12-06, the user: "start next step"; my picks, fun first)
+
+- **A. Herds laid with new land** (`worldgen/ImpalaHerds`, the warthog's way): a site is a chunk of savanna land (open
+  savanna or floodplain, not the river) in a big savanna, sites {@code APART} 160 apart, with water within 4 chunks (a
+  river chunk, an oxbow site or a pan site), no pan site within 2 chunks, no warthog site within 3, not a spider's or a
+  dry wallow's chunk (laid in the same last step: they keep apart). On a site, inside its chunk: one herd in 4 a bachelor
+  herd of 2 to 5 rams, the others a herd ram, 4 to 7 ewes and 0 to 3 fawns of one age, each fawn its own mother's; all
+  2 or more apart on open ground (3 by 3 columns, 3 high: the ram's horns), facing about one way, their home the herd's
+  middle stand. Tests: the sites on the map seeds (about 160 to 220 blocks a site, every one with water near), a herd laid
+  on built land (`land`).
+- **B. Births and growing up:** the life file breeds (every 10 days, local limit 11 within 48: the kit's one limit, as the
+  buffalo's); a grown ewe with a grown ram of her herd within 16 carries 3 days, and gives birth at the midday rest (real
+  impala drop their fawns at midday, when the hunters lie up). **The hidden fawn** (real impala fawns lie out): its first
+  day it lies in the grass where it was born (the nearest tall grass or fern within 6, else where it stands), down and
+  still (Neon's `hide` asked for; `rest` stands in), never in the herd's explosion: only something within 3 sends it to its
+  mother. Its mother keeps within 20 blocks of it (her herd's spots pulled toward it; a herd led by her stays near) and
+  comes to it every 2 game hours: it stands at her flank a while (Neon's `suckle` asked for; standing stands in) and lies
+  down again. After its day it keeps to her (step 1's rule), with the herd's other fawns. **Young rams** leave as teens
+  for the nearest bachelor herd within 160 with fewer than 6 (its home taken, the walk there is his grazing toward home);
+  with none, he stays. **The teen ram's horns** grow from 0.45 to full through his teen days.
+- **C. The running block moves:** one neutral socket in the framework's `MoveRider` (`RUN_UP`, `RUN_DOWN`: a running
+  animal takes its running move when it has one, as it already takes `RUN_IN` into water); the impala's `up_fast` and
+  `down_fast` at a trot. **Changed from the plan:** not at a gallop. Neon's running moves carry it 1.75 blocks in 0.8 s
+  (2.2 blocks a second, its trot); played at a gallop of 7.8 blocks a second it would stall a third of a second at every
+  step, so a gallop keeps Minecraft's own step (a play rate for moves would be its own step).
+- **D. The check:** a stress test (tick and frame with herds in view), a soak of a river herd beside crocodiles (births
+  make up the losses, the herd holds its size), the whole `land` run.
+
 ## Requests for Neon (into `docs/HANDOFF.md` when their step comes)
 
 - Step 2: the fawn's `hide` (flat in the grass, chin on the ground, ears back) and `suckle` (a duet with its mother);
