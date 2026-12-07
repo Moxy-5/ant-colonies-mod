@@ -1,0 +1,1 @@
+{"textures":{"sheet":"antcolonies:block/impala_lily/sheet"},"elements":[{"from":[10.4047,9.5824,6.1429],"to":[13.9147,9.5824,8.2489],"rotation":{"origin":[10.4749,9.5824,7.1959],"axis":"z","angle":22.5},"faces":{"up":{"uv":[12.8,0.0,15.2,4.0],"texture":"#sheet","rotation":90},"down":{"uv":[15.2,0.0,12.8,4.0],"texture":"#sheet","rotation":90}}}]}

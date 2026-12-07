@@ -1,0 +1,1804 @@
+{
+  "variants": {
+    "facing=north,nectar=0,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy"
+    },
+    "facing=north,nectar=1,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy"
+    },
+    "facing=north,nectar=2,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy"
+    },
+    "facing=north,nectar=3,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy"
+    },
+    "facing=north,nectar=0,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds"
+    },
+    "facing=north,nectar=1,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds"
+    },
+    "facing=north,nectar=2,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds"
+    },
+    "facing=north,nectar=3,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds"
+    },
+    "facing=north,nectar=0,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early"
+    },
+    "facing=north,nectar=1,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early"
+    },
+    "facing=north,nectar=2,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early"
+    },
+    "facing=north,nectar=3,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early"
+    },
+    "facing=north,nectar=0,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full"
+    },
+    "facing=north,nectar=1,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full"
+    },
+    "facing=north,nectar=2,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full"
+    },
+    "facing=north,nectar=3,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full"
+    },
+    "facing=north,nectar=0,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late"
+    },
+    "facing=north,nectar=1,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late"
+    },
+    "facing=north,nectar=2,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late"
+    },
+    "facing=north,nectar=3,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late"
+    },
+    "facing=north,nectar=0,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed"
+    },
+    "facing=north,nectar=1,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed"
+    },
+    "facing=north,nectar=2,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed"
+    },
+    "facing=north,nectar=3,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed"
+    },
+    "facing=east,nectar=0,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed",
+      "y": 90
+    },
+    "facing=south,nectar=0,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed",
+      "y": 180
+    },
+    "facing=west,nectar=0,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=0,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_0_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=0,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_0_buds",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=0,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_0_early",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=0,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_0_full",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=0,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_0_late",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=0,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_0_seed",
+      "y": 270
+    },
+    "facing=north,nectar=0,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy"
+    },
+    "facing=north,nectar=1,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy"
+    },
+    "facing=north,nectar=2,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy"
+    },
+    "facing=north,nectar=3,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy"
+    },
+    "facing=north,nectar=0,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds"
+    },
+    "facing=north,nectar=1,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds"
+    },
+    "facing=north,nectar=2,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds"
+    },
+    "facing=north,nectar=3,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds"
+    },
+    "facing=north,nectar=0,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early"
+    },
+    "facing=north,nectar=1,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early"
+    },
+    "facing=north,nectar=2,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early"
+    },
+    "facing=north,nectar=3,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early"
+    },
+    "facing=north,nectar=0,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full"
+    },
+    "facing=north,nectar=1,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full"
+    },
+    "facing=north,nectar=2,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full"
+    },
+    "facing=north,nectar=3,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full"
+    },
+    "facing=north,nectar=0,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late"
+    },
+    "facing=north,nectar=1,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late"
+    },
+    "facing=north,nectar=2,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late"
+    },
+    "facing=north,nectar=3,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late"
+    },
+    "facing=north,nectar=0,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed"
+    },
+    "facing=north,nectar=1,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed"
+    },
+    "facing=north,nectar=2,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed"
+    },
+    "facing=north,nectar=3,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed"
+    },
+    "facing=east,nectar=0,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed",
+      "y": 90
+    },
+    "facing=south,nectar=0,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed",
+      "y": 180
+    },
+    "facing=west,nectar=0,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=1,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_1_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=1,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_1_buds",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=1,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_1_early",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=1,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_1_full",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=1,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_1_late",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=1,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_1_seed",
+      "y": 270
+    },
+    "facing=north,nectar=0,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy"
+    },
+    "facing=north,nectar=1,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy"
+    },
+    "facing=north,nectar=2,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy"
+    },
+    "facing=north,nectar=3,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy"
+    },
+    "facing=north,nectar=0,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds"
+    },
+    "facing=north,nectar=1,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds"
+    },
+    "facing=north,nectar=2,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds"
+    },
+    "facing=north,nectar=3,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds"
+    },
+    "facing=north,nectar=0,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early"
+    },
+    "facing=north,nectar=1,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early"
+    },
+    "facing=north,nectar=2,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early"
+    },
+    "facing=north,nectar=3,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early"
+    },
+    "facing=north,nectar=0,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full"
+    },
+    "facing=north,nectar=1,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full"
+    },
+    "facing=north,nectar=2,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full"
+    },
+    "facing=north,nectar=3,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full"
+    },
+    "facing=north,nectar=0,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late"
+    },
+    "facing=north,nectar=1,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late"
+    },
+    "facing=north,nectar=2,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late"
+    },
+    "facing=north,nectar=3,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late"
+    },
+    "facing=north,nectar=0,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed"
+    },
+    "facing=north,nectar=1,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed"
+    },
+    "facing=north,nectar=2,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed"
+    },
+    "facing=north,nectar=3,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed"
+    },
+    "facing=east,nectar=0,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed",
+      "y": 90
+    },
+    "facing=south,nectar=0,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed",
+      "y": 180
+    },
+    "facing=west,nectar=0,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=2,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_2_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=2,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_2_buds",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=2,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_2_early",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=2,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_2_full",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=2,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_2_late",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=2,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_2_seed",
+      "y": 270
+    },
+    "facing=north,nectar=0,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy"
+    },
+    "facing=north,nectar=1,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy"
+    },
+    "facing=north,nectar=2,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy"
+    },
+    "facing=north,nectar=3,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy"
+    },
+    "facing=north,nectar=0,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds"
+    },
+    "facing=north,nectar=1,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds"
+    },
+    "facing=north,nectar=2,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds"
+    },
+    "facing=north,nectar=3,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds"
+    },
+    "facing=north,nectar=0,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early"
+    },
+    "facing=north,nectar=1,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early"
+    },
+    "facing=north,nectar=2,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early"
+    },
+    "facing=north,nectar=3,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early"
+    },
+    "facing=north,nectar=0,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full"
+    },
+    "facing=north,nectar=1,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full"
+    },
+    "facing=north,nectar=2,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full"
+    },
+    "facing=north,nectar=3,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full"
+    },
+    "facing=north,nectar=0,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late"
+    },
+    "facing=north,nectar=1,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late"
+    },
+    "facing=north,nectar=2,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late"
+    },
+    "facing=north,nectar=3,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late"
+    },
+    "facing=north,nectar=0,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed"
+    },
+    "facing=north,nectar=1,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed"
+    },
+    "facing=north,nectar=2,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed"
+    },
+    "facing=north,nectar=3,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed"
+    },
+    "facing=east,nectar=0,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed",
+      "y": 90
+    },
+    "facing=south,nectar=0,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed",
+      "y": 180
+    },
+    "facing=west,nectar=0,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=3,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_3_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=3,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_3_buds",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=3,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_3_early",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=3,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_3_full",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=3,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_3_late",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=3,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_3_seed",
+      "y": 270
+    },
+    "facing=north,nectar=0,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy"
+    },
+    "facing=north,nectar=1,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy"
+    },
+    "facing=north,nectar=2,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy"
+    },
+    "facing=north,nectar=3,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy"
+    },
+    "facing=north,nectar=0,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds"
+    },
+    "facing=north,nectar=1,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds"
+    },
+    "facing=north,nectar=2,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds"
+    },
+    "facing=north,nectar=3,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds"
+    },
+    "facing=north,nectar=0,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early"
+    },
+    "facing=north,nectar=1,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early"
+    },
+    "facing=north,nectar=2,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early"
+    },
+    "facing=north,nectar=3,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early"
+    },
+    "facing=north,nectar=0,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full"
+    },
+    "facing=north,nectar=1,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full"
+    },
+    "facing=north,nectar=2,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full"
+    },
+    "facing=north,nectar=3,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full"
+    },
+    "facing=north,nectar=0,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late"
+    },
+    "facing=north,nectar=1,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late"
+    },
+    "facing=north,nectar=2,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late"
+    },
+    "facing=north,nectar=3,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late"
+    },
+    "facing=north,nectar=0,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed"
+    },
+    "facing=north,nectar=1,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed"
+    },
+    "facing=north,nectar=2,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed"
+    },
+    "facing=north,nectar=3,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed"
+    },
+    "facing=east,nectar=0,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late",
+      "y": 90
+    },
+    "facing=east,nectar=0,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed",
+      "y": 90
+    },
+    "facing=east,nectar=1,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed",
+      "y": 90
+    },
+    "facing=east,nectar=2,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed",
+      "y": 90
+    },
+    "facing=east,nectar=3,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed",
+      "y": 90
+    },
+    "facing=south,nectar=0,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late",
+      "y": 180
+    },
+    "facing=south,nectar=0,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed",
+      "y": 180
+    },
+    "facing=south,nectar=1,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed",
+      "y": 180
+    },
+    "facing=south,nectar=2,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed",
+      "y": 180
+    },
+    "facing=south,nectar=3,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed",
+      "y": 180
+    },
+    "facing=west,nectar=0,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=4,stage=leafy": {
+      "model": "antcolonies:block/river_lily/grown_4_leafy",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=4,stage=buds": {
+      "model": "antcolonies:block/river_lily/grown_4_buds",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=4,stage=early": {
+      "model": "antcolonies:block/river_lily/grown_4_early",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=4,stage=full": {
+      "model": "antcolonies:block/river_lily/grown_4_full",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=4,stage=late": {
+      "model": "antcolonies:block/river_lily/grown_4_late",
+      "y": 270
+    },
+    "facing=west,nectar=0,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed",
+      "y": 270
+    },
+    "facing=west,nectar=1,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed",
+      "y": 270
+    },
+    "facing=west,nectar=2,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed",
+      "y": 270
+    },
+    "facing=west,nectar=3,shape=4,stage=seed": {
+      "model": "antcolonies:block/river_lily/grown_4_seed",
+      "y": 270
+    }
+  }
+}

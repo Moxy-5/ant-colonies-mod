@@ -1,0 +1,171 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/impala_lily/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p0",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p1",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 6.0
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p2",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 60.0
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p3",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 66.0
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p4",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 96.0
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p5",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 150.0
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p6",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 156.0
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p7",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 186.0
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p8",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 240.0
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p9",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 246.0
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p10",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 276.0
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p11",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 330.0
+        }
+      }
+    },
+    "p12": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p12",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 336.0
+        }
+      }
+    },
+    "p13": {
+      "parent": "antcolonies:block/impala_lily/f2/young_2_p13",
+      "textures": {
+        "sheet": "antcolonies:block/impala_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 348.0
+        }
+      }
+    }
+  }
+}

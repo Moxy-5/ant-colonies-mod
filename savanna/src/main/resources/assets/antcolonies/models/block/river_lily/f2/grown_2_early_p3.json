@@ -1,0 +1,1 @@
+{"textures":{"sheet":"antcolonies:block/river_lily/sheet"},"elements":[{"from":[8.2725,11.8644,2.6838],"to":[9.9581,11.8644,3.7474],"rotation":{"origin":[8.3399,11.8644,3.2156],"axis":"z","angle":45.0},"faces":{"up":{"uv":[7.2,0.0,9.6,5.0],"texture":"#sheet","rotation":90},"down":{"uv":[16.0,0.0,13.6,5.0],"texture":"#sheet","rotation":90}}}]}
