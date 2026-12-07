@@ -105,7 +105,29 @@ All block assets are exported, validated (`0` errors), and live under `savanna/s
 
 ---
 
-## 4. Verification Checklist
+## 4. Zero-Lag Performance & Multi-Hive Optimizations (Hard Requirements)
+
+These optimizations are mandatory so 4–5 bustling player-kept hives at home cost **<10% of a termite mound's CPU/GPU budget** (target: **`~0.2 ms/tick` server, `~0.5 ms/frame` client**, verified with `/antcolonies perf`):
+
+1. **Layer 1 — Lightweight `HiveBrain` (Data Only, `~0.01 ms/tick`):**
+   - Stores colony numbers (`workers`, `nurses`, `foragers`, `guards`, `brood`, `honey`, `pollen`, `wax`, `stage`, `mood`, `alarm`, `forageSpots[3..5]`).
+   - Ticks **1×/sec** only when a player is nearby; **`0.000 ms/tick` when unloaded** (pure catch-up math on return).
+   - **Zero per-bee block scanning:** Caches `3–5` nearby flower / acacia-crown / pan-water coordinates once on spawn and refreshes lazily **once per in-game day**.
+2. **Layer 2 — Static Chunk-Baked Multi-Stage Comb Blocks (`0.00 ms/tick`):**
+   - **Zero ticking `BlockEntity` instances** per comb block. Growth, raiding, and absconding are plain blockstate swaps baked straight into Minecraft's chunk mesh.
+   - **Zero brood entities:** Eggs, larvae, and capped pupae live purely in the comb block textures.
+3. **Layer 3 — Strict Hero Mob Cap (`antcolonies:honey_bee`, `4–8` per Active Hive):**
+   - Spawn real GeckoLib Hero mobs **only within `32` blocks** of a player (`2–3` entrance guards/fanners + `3–5` flower/water foragers; **`0` at night, in rain, or past `32` blocks**).
+   - Spawn `honey_bee_queen` as a real entity **only** when a cavity brood nest is cracked open (`opened=true`) or during a live swarming/bivouac split.
+4. **Layer 4 — Zero-Lag Curtain, Far LOD & Single-Entity Swarm:**
+   - **Static Chunk-Baked Resting Wall (`~85%` of curtain bees):** Baked directly into the hive's static chunk/section mesh (`~0.00 ms/frame` CPU, automatic Sodium & Iris shader shadows).
+   - **1 Batched Dynamic Pass (`~15%` active shimmers + `~100–130` flying angry bees):** Drawn from **2 pre-baked wing-up/wing-down poses** of the unified 26-cube Worker model (tunable down to `85–100` flying bees if vanilla non-Sodium profiling needs headroom).
+   - **Far-Distance LOD (`>24` blocks):** Swap wall/swarm bees to a lightweight **`~6`-cube LOD** past `24` blocks where each bee is only `2–3` pixels on screen.
+   - **1 `AngryBeeSwarmEntity` + 1 Dynamic 3D `TickableSoundInstance` Buzz:** Never spawn 100 server bee entities or 100 individual sound channels — one `AngryBeeSwarmEntity` handles pursuit (`40–60` blocks), stinging, smoke calming, and water-dive evasion alongside `4–6` close-up Hero Guard mobs running `cling_sting`.
+
+---
+
+## 5. Verification Checklist
 - [x] `body_plan.py check`: **`honey_bee: OK`** (`48/48 OK`)
 - [x] `clip_check.py honey_bee "*" --switches --fresh` (Worker): **`0/12` clips & `0/21` switches flagged**
 - [x] `clip_check.py honey_bee "*" --model honey_bee_drone --switches --fresh`: **`0/12` clips & `0/21` switches flagged**
