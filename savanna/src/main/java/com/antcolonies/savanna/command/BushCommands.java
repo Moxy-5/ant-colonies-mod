@@ -7,7 +7,16 @@ import com.antcolonies.savanna.block.bush.RaisinBushBlock;
 import com.antcolonies.savanna.block.bush.RaisinBushGuardBlock;
 import com.antcolonies.savanna.block.bush.RaisinBushShape;
 import com.antcolonies.savanna.block.bush.RaisinBushYoungBlock;
+import com.antcolonies.savanna.block.bush.PlantGuardBlock;
 import com.antcolonies.savanna.block.bush.RaisinStage;
+import com.antcolonies.savanna.block.lily.GrownLilyBlock;
+import com.antcolonies.savanna.block.lily.ImpalaLilyBlock;
+import com.antcolonies.savanna.block.lily.ImpalaLilyStage;
+import com.antcolonies.savanna.block.lily.LilyShape;
+import com.antcolonies.savanna.block.lily.LilyYoungBlock;
+import com.antcolonies.savanna.block.lily.RiverLilyBlock;
+import com.antcolonies.savanna.block.lily.RiverLilyStage;
+import com.antcolonies.savanna.registry.LilyBlocks;
 import com.antcolonies.savanna.registry.RaisinBushBlocks;
 import com.antcolonies.savanna.worldgen.RaisinBushFeature;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -29,6 +38,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
+ * {@code /antcolonies bush river_lily <stage> [form] [facing]} and {@code bush impala_lily ...}: a savanna lily put down
+ * the same way ({@code docs/plans/lilies-and-moth.md}, step 2).
  * {@code /antcolonies bush raisin <stage> [shape] [facing]}: a raisin bush put down where the command is run (its root
  * block at the runner's feet; {@code execute positioned ...} for a place), the plan's step 2 ({@code docs/plans/raisin-bush.md}).
  * Stages: {@code sprout}, {@code young}, the grown bush's {@code leafy}, {@code flowers}, {@code green}, {@code ripe},
@@ -60,7 +71,108 @@ public class BushCommands {
                 .then(Commands.literal("bush").then(Commands.literal("raisin")
                         .then(Commands.literal("field").then(Commands.argument("chunks", IntegerArgumentType.integer(1, 16))
                                 .executes(c -> field(c.getSource(), IntegerArgumentType.getInteger(c, "chunks")))))
-                        .then(stage))));
+                        .then(stage))
+                        .then(Commands.literal("river_lily").then(lilyStage(true)))
+                        .then(Commands.literal("impala_lily").then(lilyStage(false)))));
+    }
+
+    // ---- the savanna lilies (docs/plans/lilies-and-moth.md, step 2) ----
+
+    private static final List<String> RIVER_STAGES = List.of("sprout", "young", "leafy", "buds", "early", "full", "late", "seed");
+    private static final List<String> IMPALA_STAGES = List.of("seedling", "young", "leafy", "buds", "flowering", "pods");
+
+    /** {@code <stage> [form] [facing]} for a lily: form 1 to 5 (random if left out), facing (a one-sided river lily by water leans over it if left out). */
+    private static RequiredArgumentBuilder<CommandSourceStack, String> lilyStage(boolean river) {
+        List<String> stages = river ? RIVER_STAGES : IMPALA_STAGES;
+        return Commands.argument("stage", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(stages, b))
+                .executes(c -> putLily(c.getSource(), river, StringArgumentType.getString(c, "stage"), -1, null))
+                .then(Commands.argument("form", IntegerArgumentType.integer(1, LilyShape.FORMS))
+                        .executes(c -> putLily(c.getSource(), river, StringArgumentType.getString(c, "stage"),
+                                IntegerArgumentType.getInteger(c, "form") - 1, null))
+                        .then(Commands.argument("facing", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("north", "east", "south", "west"), b))
+                                .executes(c -> putLily(c.getSource(), river, StringArgumentType.getString(c, "stage"),
+                                        IntegerArgumentType.getInteger(c, "form") - 1,
+                                        Direction.byName(StringArgumentType.getString(c, "facing"))))));
+    }
+
+    /**
+     * A river lily or impala lily put down where the command is run (its root block at the runner's feet): a sprout,
+     * seedling or young one, or a grown one at a stage of its round (a river lily in flower full of nectar). A lily
+     * already there is replaced; anything else in the way that does not give way (plants do) stops it.
+     */
+    private static int putLily(CommandSourceStack source, boolean river, String stage, int form, Direction facing) {
+        List<String> stages = river ? RIVER_STAGES : IMPALA_STAGES;
+        String name = river ? "river lily" : "impala lily";
+        if (!stages.contains(stage)) {
+            source.sendFailure(Component.literal("Stage must be one of " + String.join(", ", stages) + "."));
+            return 0;
+        }
+        if (facing != null && facing.getAxis().isVertical()) {
+            source.sendFailure(Component.literal("Facing must be north, east, south or west."));
+            return 0;
+        }
+        ServerLevel level = source.getLevel();
+        BlockPos pos = BlockPos.containing(source.getPosition());
+        clearLily(level, pos);
+        if (form < 0) {
+            form = level.random.nextInt(LilyShape.FORMS);
+        }
+        if (facing == null) {
+            facing = river ? RiverLilyBlock.facingToward(level, pos, form, level.random) : Direction.from2DDataValue(level.random.nextInt(4));
+        }
+        GrownLilyBlock grown = river ? LilyBlocks.RIVER_LILY.get() : LilyBlocks.IMPALA_LILY.get();
+        if (!grown.soilUnder(level, pos)) {
+            source.sendFailure(Component.literal("A" + (river ? " river lily grows on grass or dirt" : "n impala lily grows on dirt or sand")
+                    + ": none under " + pos.toShortString() + "."));
+            return 0;
+        }
+        String what;
+        if (stage.equals("sprout") || stage.equals("seedling") || stage.equals("young")) {
+            if (!RaisinBushBlock.free(level.getBlockState(pos))) {
+                source.sendFailure(Component.literal("Something is in the way at " + pos.toShortString() + "."));
+                return 0;
+            }
+            Block block = stage.equals("young") ? (river ? LilyBlocks.RIVER_LILY_YOUNG.get() : LilyBlocks.IMPALA_LILY_YOUNG.get())
+                    : river ? LilyBlocks.RIVER_LILY_SPROUT.get() : LilyBlocks.IMPALA_LILY_SEEDLING.get();
+            level.setBlock(pos, block.defaultBlockState().setValue(LilyYoungBlock.SHAPE, form).setValue(LilyYoungBlock.FACING, facing),
+                    Block.UPDATE_ALL);
+            what = "A " + name + " " + stage;
+        } else {
+            BlockState state = grown.defaultBlockState().setValue(GrownLilyBlock.SHAPE, form).setValue(GrownLilyBlock.FACING, facing);
+            if (river) {
+                RiverLilyStage s = RiverLilyStage.byName(stage);
+                state = state.setValue(RiverLilyBlock.STAGE, s).setValue(RiverLilyBlock.NECTAR, s.open() ? RiverLilyBlock.FULL : 0);
+            } else {
+                state = state.setValue(ImpalaLilyBlock.STAGE, ImpalaLilyStage.byName(stage));
+            }
+            String why = grown.unfit(level, pos, state);
+            if (why != null) {
+                source.sendFailure(Component.literal("No grown " + name + " fits here: " + why + "."));
+                return 0;
+            }
+            grown.plant(level, pos, state, Block.UPDATE_ALL);
+            what = "A grown " + name + ", " + stage + ",";
+        }
+        int n = form + 1;
+        String way = facing.getSerializedName();
+        source.sendSuccess(() -> Component.literal(what + " form " + n + " turned " + way + ", its root at " + pos.toShortString() + "."), true);
+        return 1;
+    }
+
+    /** Takes away a lily already there (its root at pos, or pos one of a lily's guards). */
+    private static void clearLily(ServerLevel level, BlockPos pos) {
+        BlockState here = level.getBlockState(pos);
+        if (here.getBlock() instanceof PlantGuardBlock && !(here.getBlock() instanceof RaisinBushGuardBlock)) {
+            BlockPos root = PlantGuardBlock.root(pos, here);
+            if (level.getBlockState(root).getBlock() instanceof GrownLilyBlock) {
+                level.setBlock(root, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+        }
+        if (here.getBlock() instanceof GrownLilyBlock || here.getBlock() instanceof LilyYoungBlock) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
     }
 
     /**

@@ -277,3 +277,45 @@ faces and parts; `swatch <png>` writes both sheets of paintings magnified. Built
   and hanging), its stem lumpy (now smoother, swollen at the foot).
 - **Next:** the user's look; then step 2 (the blocks in the game), where the shimmer of the fine paint far off and the
   regions' edges are checked in the real game.
+
+## Step 2, as built (2026-12-06, `claude/lilies-moth-plan`; the user: "Thats perfect put them into the game")
+
+- **The files from the page's own maker:** `python tools/savanna_lilies.py game` writes every model (a composite model a
+  form's stage, its stems, fans and branches parts turned to any heading, `cutout_mipped`; 502 files), the two sheets,
+  the block states (turned by facing as the page turns them), the item pictures (the corm, the seed) and the data the
+  game reads, `data/antcolonies/<river_lily|impala_lily>/<grown|young|sprout|seedling>_<form>.json`: each stage's
+  outline (three boxes), its perches (one at every flower drawn: where the moth hovers, the way it faces, the flower),
+  the guard blocks and a one-sided form's lean. `LilyModelsTest` checks the files as the game reads them.
+- **Guards a shape at a time** (as step 1 said): a grown lily's guards are the blocks its model reaches more than half
+  a pixel into at any stage (fallen flowers left out): the river lily the block over it (the spreading form none), the
+  impala lily 5 to 11 blocks of the 17 round it, always the block over its trunk. The guard block is now shared with
+  the raisin bush (`block/bush/PlantGuardBlock`, `GuardedPlant`: outline from any block, breaking any breaks the plant,
+  a wall to routes where the plant says).
+- **The blocks** (`block/lily/`, `registry/LilyBlocks`): `river_lily` (form 0 to 4, facing, stage, nectar 0 to 3; no
+  collision, walked through, its guard no wall), `impala_lily` (form, facing, stage; its trunk a post 0.5 wide and 1.2
+  tall, a wall to routes two blocks high, its crown not), each with a young block and a small one (`river_lily_young`,
+  `river_lily_sprout`, `impala_lily_young`, `impala_lily_seedling`), each lily's guard block. Both in the tag
+  `#antcolonies:nectar_flowers`.
+- **The rounds on random ticks** (`RiverLilyStage`, `ImpalaLilyStage`, the plan's days): the river lily leafy 5, buds
+  1, early 1, full 2, late 1, seed 2 (12 days), no flowers in the dry season (`Seasons`), its young not growing then
+  either; the impala lily leafy 4, buds 1, flowering 4, pods 2 (11 days) all year, its pods letting seeds drift off as
+  white tufts. **Nectar:** 3 sips as its first flowers open, kept through full and late, filled again each morning
+  (6:00 to 12:00 by the one shared day clock, `Colony.dayTimeAt`), none in seed (its last flower or two still drawn,
+  empty); `RiverLilyBlock.sip` takes one (for the moth in step 5 and the bees).
+- **Growing** (my picks): a sprout is young in about 2 days and grown in 3 more; an impala seedling young in about 4,
+  grown in 8 more (a slow succulent); a young one grows only when every guard block of its grown form gives way.
+- **Planting:** breaking a grown river lily gives its **corm** (1), which plants a young river lily on grass or dirt
+  with water within 4 blocks (else the message "A river lily grows only by water"); breaking an impala lily gives its **seed** (3
+  from one in pods, 1 otherwise), which plants a seedling on dirt or sand. Both pick a random form; **a one-sided river
+  lily put down by water is turned to lean over it** (`RiverLilyBlock.facingToward`), others turned at random. Both
+  items in the Natural Blocks tab.
+- **Fire:** a fire beside a river lily (grown or young) burns it to a sprout of its form and turn, growing back in
+  about 5 days; the impala lily is unharmed (a succulent; my pick, as the plan said).
+- **The command:** `/antcolonies bush river_lily <sprout|young|leafy|buds|early|full|late|seed> [form 1-5] [facing]` and
+  `/antcolonies bush impala_lily <seedling|young|leafy|buds|flowering|pods> [form] [facing]` (form random if left out;
+  a one-sided river lily by water leans over it if no facing is given; a lily already there cleared first).
+- **Tests:** `LilyTests` (`land`, 7 tests): the river lily standing, walked through, broken whole with its corm; the
+  impala lily in all 5 forms and 4 turns standing in exactly its guards, its trunk a wall and its crown not, its seeds;
+  both rounds over 200 rounds against their days, the nectar, the morning refill and the dry season; the young growing
+  only with room; the corm only by water, the seed on sand not stone, the one-sided lily leaning over water from every
+  side; fire; the command's every stage. Film: `tools/film/savanna_lilies_look.film`.

@@ -1,0 +1,1 @@
+{"loader":"neoforge:composite","render_type":"minecraft:cutout_mipped","ambientocclusion":false,"textures":{"particle":"antcolonies:block/river_lily/particle"},"children":{"p0":{"parent":"antcolonies:block/river_lily/f1/p24","textures":{"sheet":"antcolonies:block/river_lily/sheet"},"transform":{"rotation":{"y":-75.0084},"origin":"center"}}}}

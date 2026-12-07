@@ -1,0 +1,201 @@
+# The savanna lilies in the game against their page (references/savanna_lilies.html, the artifact "The Savanna Lilies"),
+# the plan's step 2 (docs/plans/lilies-and-moth.md; 2026-12-06): the page's own single-plant cameras (its 35 degree lens;
+# "three quarters", "from the side", "from above" and "close up", aimed where the page aims, the plant's root at the
+# block's middle on the ground, d = 6.5 for a grown one, 4.875 young, 3.575 small), each species' form 1 turned north (the
+# page's form, unturned) in flower from all four; its other four forms and every stage from three quarters; the young and
+# small looks at their own distances; a one-sided river lily turned east from above (its lean turned a quarter
+# clockwise). Then a patch by a stream behind the cameras (river lilies on both banks, the one-sided ones leaning over
+# the water by themselves, impala lilies on the dry ground) from three quarters and from 40 blocks off (far shimmer).
+# (The first take of a launch caught only the sky on 2026-12-06, so a warm-up picture is taken first.) One spot for the single plants, the command putting each in place of the last. Cameras checked clear (2026-12-06):
+# open ground, nothing summoned but the markers, the patch behind every single-plant camera, its cameras over its plants.
+#   ./gradlew runFilm -PfilmScene=tools/film/savanna_lilies_look.film   pictures in run-film/screenshots/savanna_lilies_look/
+scene savanna_lilies_look
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 20 -56 -12 56 -40 44 minecraft:air
+cmd fill 20 -63 -12 56 -58 44 minecraft:dirt
+cmd fill 20 -57 -12 56 -57 44 minecraft:grass_block
+lens 35
+cmd summon minecraft:item_display 36.5 -55.4 0.5 {CustomName:'"film-three"'}
+cmd summon minecraft:item_display 36.5 -55.3 0.5 {CustomName:'"film-side"'}
+cmd summon minecraft:item_display 36.5 -56.0 0.5 {CustomName:'"film-top"'}
+cmd summon minecraft:item_display 36.6 -55.3 0.5 {CustomName:'"film-close"'}
+cmd summon minecraft:item_display 36.5 -55.55 0.5 {CustomName:'"film-young"'}
+cmd summon minecraft:item_display 36.5 -55.67 0.5 {CustomName:'"film-small"'}
+cmd summon minecraft:item_display 36.5 -55.5 32.0 {CustomName:'"film-patch"'}
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily full 1 north
+wait 60
+aim film-three
+cam three -3.575 2.325 5.525
+wait 30
+shot warm_up
+wait 10
+shot river_lily_full_1_three
+cam off
+aim film-side
+cam side 0.0 0.0 6.825
+wait 30
+shot river_lily_full_1_side
+cam off
+aim film-top
+cam top 0.01 7.8 0.01
+wait 30
+shot river_lily_full_1_top
+cam off
+aim film-close
+cam close -1.3 0.8 2.6
+wait 30
+shot river_lily_full_1_close
+cam off
+aim film-three
+cam three -3.575 2.325 5.525
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily full 2 north
+wait 15
+shot river_lily_full_2_three
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily full 3 north
+wait 15
+shot river_lily_full_3_three
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily full 4 north
+wait 15
+shot river_lily_full_4_three
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily full 5 north
+wait 15
+shot river_lily_full_5_three
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily leafy 1 north
+wait 15
+shot river_lily_leafy_1_three
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily buds 1 north
+wait 15
+shot river_lily_buds_1_three
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily early 1 north
+wait 15
+shot river_lily_early_1_three
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily late 1 north
+wait 15
+shot river_lily_late_1_three
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily seed 1 north
+wait 15
+shot river_lily_seed_1_three
+cam off
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily young 1 north
+aim film-young
+cam three -2.681 1.744 4.144
+wait 30
+shot river_lily_young_1_three
+cam off
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily sprout 1 north
+aim film-small
+cam three -1.966 1.279 3.039
+wait 30
+shot river_lily_sprout_1_three
+cam off
+cmd execute positioned 36 -56 0 run antcolonies bush impala_lily flowering 1 north
+wait 60
+aim film-three
+cam three -3.575 2.325 5.525
+wait 30
+shot impala_lily_flowering_1_three
+cam off
+aim film-side
+cam side 0.0 0.0 6.825
+wait 30
+shot impala_lily_flowering_1_side
+cam off
+aim film-top
+cam top 0.01 7.8 0.01
+wait 30
+shot impala_lily_flowering_1_top
+cam off
+aim film-close
+cam close -1.3 0.8 2.6
+wait 30
+shot impala_lily_flowering_1_close
+cam off
+aim film-three
+cam three -3.575 2.325 5.525
+cmd execute positioned 36 -56 0 run antcolonies bush impala_lily flowering 2 north
+wait 15
+shot impala_lily_flowering_2_three
+cmd execute positioned 36 -56 0 run antcolonies bush impala_lily flowering 3 north
+wait 15
+shot impala_lily_flowering_3_three
+cmd execute positioned 36 -56 0 run antcolonies bush impala_lily flowering 4 north
+wait 15
+shot impala_lily_flowering_4_three
+cmd execute positioned 36 -56 0 run antcolonies bush impala_lily flowering 5 north
+wait 15
+shot impala_lily_flowering_5_three
+cmd execute positioned 36 -56 0 run antcolonies bush impala_lily leafy 1 north
+wait 15
+shot impala_lily_leafy_1_three
+cmd execute positioned 36 -56 0 run antcolonies bush impala_lily buds 1 north
+wait 15
+shot impala_lily_buds_1_three
+cmd execute positioned 36 -56 0 run antcolonies bush impala_lily pods 1 north
+wait 15
+shot impala_lily_pods_1_three
+cam off
+cmd execute positioned 36 -56 0 run antcolonies bush impala_lily young 1 north
+aim film-young
+cam three -2.681 1.744 4.144
+wait 30
+shot impala_lily_young_1_three
+cam off
+cmd execute positioned 36 -56 0 run antcolonies bush impala_lily seedling 1 north
+aim film-small
+cam three -1.966 1.279 3.039
+wait 30
+shot impala_lily_seedling_1_three
+cam off
+aim film-top
+cam top 0.01 7.8 0.01
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily full 4 north
+wait 15
+shot river_lily_full_4_north_top
+cmd execute positioned 36 -56 0 run antcolonies bush river_lily full 4 east
+wait 15
+shot river_lily_full_4_east_top
+cam off
+cmd setblock 36 -56 0 minecraft:air
+cmd setblock 36 -55 0 minecraft:air
+cmd fill 26 -57 31 46 -57 32 minecraft:water
+cmd execute positioned 27 -56 30 run antcolonies bush river_lily full 1 north
+cmd execute positioned 29 -56 30 run antcolonies bush river_lily early 2 east
+cmd execute positioned 31 -56 30 run antcolonies bush river_lily late 3 south
+cmd execute positioned 33 -56 30 run antcolonies bush river_lily full 4
+cmd execute positioned 35 -56 30 run antcolonies bush river_lily buds 5 north
+cmd execute positioned 37 -56 30 run antcolonies bush river_lily seed 1 east
+cmd execute positioned 39 -56 30 run antcolonies bush river_lily full 2 south
+cmd execute positioned 41 -56 30 run antcolonies bush river_lily late 3 west
+cmd execute positioned 43 -56 30 run antcolonies bush river_lily early 4
+cmd execute positioned 45 -56 30 run antcolonies bush river_lily full 5 east
+cmd execute positioned 28 -56 33 run antcolonies bush river_lily full 3 south
+cmd execute positioned 30 -56 33 run antcolonies bush river_lily buds 4
+cmd execute positioned 32 -56 33 run antcolonies bush river_lily seed 5 north
+cmd execute positioned 34 -56 33 run antcolonies bush river_lily full 1 east
+cmd execute positioned 36 -56 33 run antcolonies bush river_lily late 2 south
+cmd execute positioned 38 -56 33 run antcolonies bush river_lily early 3 west
+cmd execute positioned 40 -56 33 run antcolonies bush river_lily full 4
+cmd execute positioned 42 -56 33 run antcolonies bush river_lily full 5 east
+cmd execute positioned 44 -56 33 run antcolonies bush river_lily full 1 south
+cmd execute positioned 28 -56 27 run antcolonies bush impala_lily flowering 1 north
+cmd execute positioned 33 -56 27 run antcolonies bush impala_lily pods 2 east
+cmd execute positioned 38 -56 27 run antcolonies bush impala_lily flowering 3 south
+cmd execute positioned 43 -56 27 run antcolonies bush impala_lily buds 4 west
+cmd execute positioned 30 -56 37 run antcolonies bush impala_lily flowering 4 west
+cmd execute positioned 35 -56 37 run antcolonies bush impala_lily leafy 5 south
+cmd execute positioned 40 -56 37 run antcolonies bush impala_lily flowering 1 east
+cmd execute positioned 45 -56 37 run antcolonies bush impala_lily flowering 2 west
+cmd kill @e[type=item]
+aim film-patch
+cam patch -8 7 11
+wait 60
+shot patch_three
+cam off
+cam far -20 12 36
+wait 40
+shot patch_far
+cam off
+cmd kill @e[type=item_display]
+aim off

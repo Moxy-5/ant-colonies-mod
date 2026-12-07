@@ -31,6 +31,7 @@ fun first, inspired by the real ones.
 """
 import base64
 import io
+import json
 import math
 import random
 import sys
@@ -1011,6 +1012,46 @@ class Plant:
                 "parts": len({round(e.part, 4) for e in self.elements}), "perches": len(self.perches),
                 "fits": fits, "own": own}
 
+    def outline(self):
+        """Its rough outline (three boxes stacked) for clicking and the block's outline, as the raisin bush's."""
+        return rb.Bush.outline(self)
+
+    def sample(self):
+        """Points through every element (the fallen flowers on the ground left out), in the plant."""
+        pts = []
+        for e in self.elements:
+            if e.tag == "fallen":
+                continue
+            for i in range(5):
+                for j in range(5):
+                    for k in range(5):
+                        q = tuple(e.lo[a] + (e.hi[a] - e.lo[a]) * (i, j, k)[a] / 4 for a in range(3))
+                        pts.append(rb.in_part(rb.turned(q, e.rot), e.part))
+        return pts
+
+    def cells(self):
+        """The blocks round and over its root block its model reaches more than half a pixel into (the fallen flowers
+        lying on the ground left out): where its guards stand, unturned, as (x, y, z) from the root block."""
+        out = set()
+        for x, y, z in self.sample():
+            c = (1 if x > 8.5 else -1 if x < -8.5 else 0, 1 if y > 16.5 else 0, 1 if z > 8.5 else -1 if z < -8.5 else 0)
+            if c != (0, 0, 0):
+                out.add(c)
+        return out
+
+    def element_json(self, k, e):
+        j = {"from": [r4(e.lo[0] + 8), r4(e.lo[1]), r4(e.lo[2] + 8)], "to": [r4(e.hi[0] + 8), r4(e.hi[1]), r4(e.hi[2] + 8)]}
+        if e.rot:
+            axis, angle, o = e.rot
+            j["rotation"] = {"origin": [r4(o[0] + 8), r4(o[1]), r4(o[2] + 8)], "axis": axis, "angle": angle}
+        faces = {}
+        for name, (uv, turn) in self.uvs(k, e).items():
+            faces[name] = {"uv": uv, "texture": "#sheet"}
+            if turn:
+                faces[name]["rotation"] = turn
+        j["faces"] = faces
+        return j
+
     def pack(self):
         els = []
         for k, e in enumerate(self.elements):
@@ -1395,7 +1436,187 @@ def swatch(out):
     print("wrote", out)
 
 
+# ---- the game's files (the plan's step 2) ----
+GAME = ROOT / "savanna/src/main/resources"
+QUARTERS = {"north": 0, "east": 1, "south": 2, "west": 3}   # a block state's turn: quarters clockwise from above
+NAME = {"river": "river_lily", "impala": "impala_lily"}
+BLOCK = {"river": {"grown": "river_lily", "young": "river_lily_young", "sprout": "river_lily_sprout"},
+         "impala": {"grown": "impala_lily", "young": "impala_lily_young", "seedling": "impala_lily_seedling"}}
+NECTAR = 3                     # the sips a river lily in flower holds (filled each morning; the plan's nectar)
+
+
+def r4(v):
+    return round(v, 4)
+
+
+def write_json(path, data, compact=True):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(data, separators=(",", ":")) if compact else json.dumps(data, indent=2)
+    path.write_text(text + "\n", encoding="utf-8")
+
+
+def paint_particle(kind):
+    """A plant's break particles: a 16 by 16 of its leaves (the river lily) or its bark (the impala lily)."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    rng = random.Random(5)
+    cols = [PAL["l_mid"], PAL["l_dark"], PAL["l_rib"], PAL["l_base"]] if kind == "river" else \
+        [_rgb(c) for c in TILES["bark"]] + [PAL["a_leafmid"]]
+    for y in range(16):
+        for x in range(16):
+            px[x, y] = tuple(int(v) for v in cols[rng.randrange(len(cols))]) + (255,)
+    return img
+
+
+def paint_item(kind):
+    """An item's picture: the river lily's corm (a round brown corm in its papery tunic, a green shoot, roots under it)
+    or the impala lily's seed (a short brown seed, a tuft of silky hairs splayed at each end)."""
+    from PIL import ImageDraw
+    W = 16 * SS
+    img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    S = SS
+
+    def P(x, y):
+        return (x * S, y * S)
+
+    if kind == "corm":
+        for x0, k in ((5.6, -0.5), (8.0, 0.05), (10.4, 0.6)):        # the roots
+            d.line([P(x0, 13.4), P(x0 + k * 1.6, 15.2)], fill=(200, 184, 146, 255), width=S)
+        d.ellipse([P(2.4, 5.6), P(13.6, 14.4)], fill=(96, 60, 34, 255))
+        d.ellipse([P(3.1, 6.1), P(12.9, 13.7)], fill=(140, 96, 58, 255))
+        d.ellipse([P(3.8, 6.4), P(10.6, 11.6)], fill=(170, 124, 76, 255))  # lit from the top left
+        for x0 in (5.0, 7.2, 9.6, 11.6):                              # the tunic's papery fibres
+            d.line([P(x0, 6.4), P(x0 + (x0 - 8.0) * 0.35, 13.4)], fill=(206, 172, 120, 255), width=max(1, S // 2))
+        d.polygon([P(7.0, 6.6), P(7.6, 1.0), P(8.6, 0.6), P(8.8, 6.6)], fill=tuple(int(v) for v in PAL["l_mid"]) + (255,))
+        d.line([P(8.0, 6.4), P(8.1, 1.2)], fill=tuple(int(v) for v in PAL["l_rib"]) + (255,), width=max(1, S // 2))
+    else:
+        cx, cy, a = 8.0, 8.0, math.radians(-45)                       # the seed lies corner to corner
+        ux, uy = math.cos(a), math.sin(a)
+        for end in (1, -1):                                           # the silky hairs splayed at each end
+            ex, ey = cx + ux * 1.5 * end, cy + uy * 1.5 * end
+            base = a + (0 if end > 0 else math.pi)
+            fan = [P(ex, ey)] + [P(ex + math.cos(base + math.radians(t)) * (5.9 - (t // 6) % 2 * 1.1 - abs(t) * 0.02),
+                                   ey + math.sin(base + math.radians(t)) * (5.9 - (t // 6) % 2 * 1.1 - abs(t) * 0.02))
+                                 for t in range(-42, 43, 6)]
+            d.polygon(fan, fill=(246, 242, 232, 255))
+            for t in (-24, 0, 24):                                    # a few hairs drawn darker among them
+                ang = base + math.radians(t)
+                d.line([P(ex, ey), P(ex + math.cos(ang) * 4.6, ey + math.sin(ang) * 4.6)], fill=(214, 206, 190, 255), width=S)
+        d.line([P(cx - ux * 1.8, cy - uy * 1.8), P(cx + ux * 1.8, cy + uy * 1.8)], fill=(104, 68, 40, 255), width=int(S * 2.0))
+        d.line([P(cx - ux * 1.4 - 0.35, cy - uy * 1.4 - 0.35), P(cx + ux * 1.4 - 0.35, cy + uy * 1.4 - 0.35)],
+               fill=(168, 120, 76, 255), width=int(S * 0.8))
+    out = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    big, px = img.load(), out.load()
+    for ty in range(16):
+        for tx in range(16):
+            got = [big[tx * SS + i, ty * SS + j] for j in range(SS) for i in range(SS) if big[tx * SS + i, ty * SS + j][3]]
+            if len(got) >= NEED:
+                px[tx, ty] = tuple(sum(g[k] for g in got) // len(got) for k in range(3)) + (255,)
+    return out
+
+
+def game():
+    """Writes both lilies' blocks into the savanna mod: one sheet a species, a composite model a shape, size and stage
+    (its parts each a piece of stem, a fan, a branch turned to its heading by its "transform", a part kept once a form
+    and shared by every stage that draws it the same), the block states, each shape's outlines, guards and perches the
+    game reads, the corm's and seed's item pictures."""
+    kits()
+    lang = {}
+    report = []
+    for kind, make in MAKE.items():
+        name = NAME[kind]
+        models = GAME / f"assets/antcolonies/models/block/{name}"
+        textures = GAME / f"assets/antcolonies/textures/block/{name}"
+        data = GAME / f"data/antcolonies/{name}"
+        for folder in (models, textures, data):
+            if folder.exists():
+                for old in sorted(folder.rglob("*"), reverse=True):
+                    old.unlink() if old.is_file() else old.rmdir()
+        textures.mkdir(parents=True, exist_ok=True)
+        KITS[kind].image().save(textures / "sheet.png", optimize=True)
+        paint_particle(kind).save(textures / "particle.png", optimize=True)
+        sheet = f"antcolonies:block/{name}/sheet"
+        particle = f"antcolonies:block/{name}/particle"
+        write_json(models / "guard.json", {"textures": {"particle": particle}}, False)
+        for n, form in enumerate(FORMS[kind]):
+            kept = {}                                   # a part's elements -> its file, once a form
+            for size in SIZES[kind]:
+                stages = STAGES[kind] if size == "grown" else ["leafy"]
+                info = {"note": "written by tools/savanna_lilies.py game; pixels round the root block's foot (y up from the "
+                                "ground), unturned (the block state's facing turns it, quarters clockwise from above)",
+                        "form": form["name"], "outlines": {}, "perches": {}, "faces": {}, "guards": set()}
+                for stage in stages:
+                    p = make(form, size, stage)
+                    st = p.stats()
+                    assert st["fits"], f"{kind} {form['name']} {size} {stage} does not fit in a block model"
+                    parts = {}
+                    for k, e in enumerate(p.elements):
+                        parts.setdefault(round(e.part, 4), []).append(p.element_json(k, e))
+                    children = {}
+                    for i, (turn, els) in enumerate(parts.items()):
+                        body = json.dumps(els, separators=(",", ":"))
+                        if body not in kept:
+                            kept[body] = f"{name}/f{n}/p{len(kept)}"
+                            write_json(models / f"f{n}" / f"p{len(kept) - 1}.json",
+                                       {"render_type": "minecraft:cutout_mipped", "ambientocclusion": False, "elements": els})
+                        children[f"p{i}"] = {"parent": f"antcolonies:block/{kept[body]}", "textures": {"sheet": sheet}}
+                        if turn:
+                            children[f"p{i}"]["transform"] = {"rotation": {"y": turn}, "origin": "center"}
+                    model = f"{size}_{n}_{stage}" if size == "grown" else f"{size}_{n}"
+                    write_json(models / f"{model}.json",
+                               {"loader": "neoforge:composite", "render_type": "minecraft:cutout_mipped",
+                                "ambientocclusion": False, "textures": {"particle": particle}, "children": children})
+                    info["outlines"][stage] = p.outline()
+                    info["perches"][stage] = p.perches
+                    info["faces"][stage] = st["faces"]
+                    info["guards"] |= p.cells()
+                    if p.facing is not None:
+                        info["facing"] = round(p.facing % 360, 1)
+                info["guards"] = sorted(info["guards"]) if size == "grown" else []
+                write_json(data / f"{size}_{n}.json", info, False)
+                report.append(f"{name} {size} {n} {form['name']}: faces {min(info['faces'].values())} to "
+                              f"{max(info['faces'].values())}, guards {info['guards']}")
+            report.append(f"{name} {form['name']}: {len(kept)} part files")
+        # the block states
+        variants = {}
+        grown_stages = STAGES[kind]
+        for facing, q in QUARTERS.items():
+            for shape in range(len(FORMS[kind])):
+                for stage in grown_stages:
+                    for nectar in (range(NECTAR + 1) if kind == "river" else [None]):
+                        v = {"model": f"antcolonies:block/{name}/grown_{shape}_{stage}"}
+                        if q:
+                            v["y"] = 90 * q
+                        key = f"facing={facing},shape={shape},stage={stage}"
+                        variants[key if nectar is None else f"facing={facing},nectar={nectar},shape={shape},stage={stage}"] = v
+        write_json(GAME / f"assets/antcolonies/blockstates/{BLOCK[kind]['grown']}.json", {"variants": variants})
+        for size in SIZES[kind][1:]:
+            variants = {}
+            for facing, q in QUARTERS.items():
+                for shape in range(len(FORMS[kind])):
+                    v = {"model": f"antcolonies:block/{name}/{size}_{shape}"}
+                    if q:
+                        v["y"] = 90 * q
+                    variants[f"facing={facing},shape={shape}"] = v
+            write_json(GAME / f"assets/antcolonies/blockstates/{BLOCK[kind][size]}.json", {"variants": variants}, False)
+        write_json(GAME / f"assets/antcolonies/blockstates/{name}_guard.json",
+                   {"variants": {"": {"model": f"antcolonies:block/{name}/guard"}}}, False)
+    items = GAME / "assets/antcolonies/textures/item"
+    for kind, item in (("corm", "river_lily_corm"), ("seed", "impala_lily_seed")):
+        paint_item(kind).save(items / f"{item}.png", optimize=True)
+        write_json(GAME / f"assets/antcolonies/models/item/{item}.json",
+                   {"parent": "minecraft:item/generated", "textures": {"layer0": f"antcolonies:item/{item}"}}, False)
+    print("\n".join(report))
+    for kind in MAKE:
+        img = KITS[kind].image()
+        print(f"{NAME[kind]}: sheet {img.size[0]} x {img.size[1]}")
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "game":
+        game()
+        return
     if len(sys.argv) > 1 and sys.argv[1] == "counts":
         counts()
         return
