@@ -112,6 +112,11 @@ public final class BeeBatch {
         count++;
     }
 
+    /** The bees gathered since {@link #begin}: those not off the screen. */
+    public int gathered() {
+        return count;
+    }
+
     /** Draw the frame's bees and send them off; returns the faces written. */
     public int end(MultiBufferSource.BufferSource buffers) {
         if (count == 0) {

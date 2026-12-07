@@ -242,8 +242,8 @@ public final class FilmDirector {
     private static int burstSub;
     private static float drawPartial;
 
-    /** The scene being filmed now (for {@link FilmFrameMeter}). */
-    static String sceneName() {
+    /** The scene being filmed now (for {@link FilmFrameMeter} and a measuring bench's own notes). */
+    public static String sceneName() {
         return sceneName;
     }
 

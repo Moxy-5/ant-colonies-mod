@@ -116,4 +116,50 @@ class BeeFacesTest {
             assertEquals(0.0, a.distance(b), 1.0E-4);
         }
     }
+
+    /** The batch's off-screen rule never leaves out a bee whose feet are in the picture, and does leave out the rest. */
+    @Test
+    void noBeeInThePictureIsLeftOut() {
+        BeeFaces bee = BeeFaces.of(MODEL, BeeFaces.AS_MADE);
+        net.minecraft.client.Camera camera = new net.minecraft.client.Camera();     // looks along +z, up +y
+        org.joml.Vector3f ahead = new org.joml.Vector3f(camera.getLookVector()), up = new org.joml.Vector3f(camera.getUpVector()),
+                left = new org.joml.Vector3f(camera.getLeftVector());
+        java.util.Random random = new java.util.Random(7);
+        for (float fov : new float[] {70, 110, 30, 7}) {
+            for (float aspect : new float[] {16 / 9F, 4 / 3F, 21 / 9F}) {
+                org.joml.Matrix4f projection = new org.joml.Matrix4f().perspective((float) Math.toRadians(fov), aspect, 0.05F, 512);
+                float high = (float) Math.tan(Math.toRadians(fov) / 2), wide = high * aspect;
+                BeeBatch batch = new BeeBatch();
+                int inPicture = 0, farOut = 0, keptFarOut = 0;
+                for (int i = 0; i < 20000; i++) {
+                    float x = (random.nextFloat() - 0.5F) * 30, y = (random.nextFloat() - 0.5F) * 30, z = (random.nextFloat() - 0.5F) * 30;
+                    if (i % 2 == 0) {              // every other bee somewhere in the picture, however narrow the view
+                        float deep = 0.05F + random.nextFloat() * 40;
+                        org.joml.Vector3f at = new org.joml.Vector3f(ahead).mul(deep)
+                                .add(new org.joml.Vector3f(left).mul((random.nextFloat() * 2 - 1) * deep * wide))
+                                .add(new org.joml.Vector3f(up).mul((random.nextFloat() * 2 - 1) * deep * high));
+                        x = at.x;
+                        y = at.y;
+                        z = at.z;
+                    }
+                    float depth = x * ahead.x + y * ahead.y + z * ahead.z, side = Math.abs(x * left.x + y * left.y + z * left.z),
+                            rise = Math.abs(x * up.x + y * up.y + z * up.z);
+                    boolean seen = depth > 0 && side <= depth * wide && rise <= depth * high;
+                    // well outside: behind the eye, or over half as far again past the picture's edge and two blocks more
+                    boolean out = depth < -1 || depth >= 0 && (side > depth * wide * 1.5F + 2 || rise > depth * high * 1.5F + 2);
+                    batch.begin(camera, projection, 1080);
+                    batch.add(new org.joml.Matrix4f().translation(x, y, z), bee, 0, -1);
+                    if (seen) {
+                        inPicture++;
+                        assertEquals(1, batch.gathered(), "a bee in the picture was left out at " + x + " " + y + " " + z);
+                    } else if (out) {
+                        farOut++;
+                        keptFarOut += batch.gathered();
+                    }
+                }
+                assertTrue(inPicture > 9000 && farOut > 2000, "the test's own bees: " + inPicture + " in, " + farOut + " out");
+                assertEquals(0, keptFarOut, "bees well off the screen were kept (view " + fov + ")");
+            }
+        }
+    }
 }

@@ -201,7 +201,8 @@ public final class BeeBench {
             tessDone = false;
             return;
         }
-        String key = String.join("+", names).replace(' ', '_');
+        // (the scene's name first: two scenes with the same stands are not the same measure)
+        String key = com.antcolonies.client.FilmDirector.sceneName() + ":" + String.join("+", names).replace(' ', '_');
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         int height = mc.getWindow().getHeight();
         float reach = BeeBatch.reach(Math.abs(event.getProjectionMatrix().m11()), height);
@@ -214,9 +215,8 @@ public final class BeeBench {
         for (ArmorStand stand : stands) {
             String[] w = stand.getCustomName().getString().split(" ");
             if (w[1].equals("tess")) {
-                if (!tessDone) {
-                    tessDone = true;
-                    tess(mc, level, stand.blockPosition());
+                if (!tessDone) {                       // not before the scene's nests have reached the client
+                    tessDone = tess(mc, level, stand.blockPosition());
                 }
             } else if (w[1].equals("dirty")) {
                 if (System.nanoTime() - lastDirty > 500_000_000L) {      // twice a second
@@ -287,7 +287,7 @@ public final class BeeBench {
     }
 
     /** How long each bee nest near the stand takes to work out when its chunk part is drawn again (40 goes each). */
-    private static void tess(Minecraft mc, ClientLevel level, BlockPos near) {
+    private static boolean tess(Minecraft mc, ClientLevel level, BlockPos near) {
         var blocks = mc.getBlockRenderer();
         RandomSource random = RandomSource.create();
         StringBuilder note = new StringBuilder();
@@ -321,8 +321,12 @@ public final class BeeBench {
                         state.getValue(BeehiveBlock.HONEY_LEVEL), faces, size / 1048576.0, ms[ms.length / 2], ms[0]));
             }
         }
+        if (note.isEmpty()) {
+            return false;
+        }
         NOTES.put("tess", note.toString());
         LOG.info("BeeBench: working a nest's faces out:{}", note);
+        return true;
     }
 
     private static void write(Minecraft mc) {

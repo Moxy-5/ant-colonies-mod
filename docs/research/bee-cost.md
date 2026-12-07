@@ -115,6 +115,33 @@ within about 16 blocks): one hive about 0.55 to 0.85 ms a frame; five calm hives
 (the moving wall bees' part worked out at 0.6 to 0.7 of the measured 1.74). The card's five-hive target cannot be met
 without a change that shows close up at a five-hive apiary; 60 frames a second on this PC holds either way.
 
+## The game's own way, measured (2026-12-07, the user: "that sounds perfect ... just build it")
+
+Built as the game's own code (`savanna/.../client/bee/BeeBatch`, with `BeeFaces` and `BeeWall`; the plan
+`docs/plans/honey-bees-game.md`): no faces turned away, no legs under a pixel wide on the screen, and (Claude's
+addition, the same kind) no bees off the screen. The bench filmed again with both ways side by side (frame times over
+the empty field's 0.38 ms; this run a little slower than the first, another game was running):
+
+| What | Every face | The game's way |
+|---|---|---|
+| 5 calm hives' 175 moving wall bees, 8 blocks off | +2.16 ms a frame | **+1.05** |
+| 120 fliers 2 to 8 blocks off (the pass, beside 4 calm hives) | 1.01 | **0.33** |
+| All 5 hives angry (600 fliers) | +7.61 | **+3.85** |
+| 120 fliers 15 to 21 blocks off (a swarm on a badger) | +1.55 | **+0.64** |
+| 120 fliers round the camera (a swarm on the player) | +1.55 | **+0.26** |
+| 120 fliers in the card's far look, for comparison | +0.51 | |
+
+- **The film's picture is 540 pixels high**, so there the legs went at 3 to 6 blocks; on a 1080p screen they stay to 6
+  to 12. The two near rows (the wall bees, the fliers 2 to 8 blocks off) will cost about a fifth to a third more on a
+  1080p screen (worked out from the face counts). The far swarm (no legs on either screen) and the swarm round the
+  camera (every leg on either screen) hold as measured.
+- **A swarm on the player is the cheapest case, not the dearest:** most of it is behind or beside the camera.
+- **The card's far look is hardly worth adding now:** 0.51 against 0.64 for the whole bee without what cannot be seen.
+- Not looked at by eye: another session's film cleared the pictures before they were opened. What stands in for it:
+  `BeeFacesTest` (the whole bee is there in its three lots; a leg is only ever left out where it is under a pixel; no
+  bee in the picture is ever left out, at four lenses and three screen shapes), and the faces-turned-away rule is the
+  bench's own from the first film, whose picture was looked at. The hive session's first film is the eye's check.
+
 **Looks that come from baking the wall itself (the card's own design, with or without the picks):** a baked bee cannot
 move at all; its wings are hard-edged unless they go to the sorted see-through layer; it is lit as a block, a real or
 moving bee as a mob, so the two kinds side by side may differ a little in shade (not seen yet with right light); and a
