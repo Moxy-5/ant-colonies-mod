@@ -1,6 +1,6 @@
 # Ant & Termite Colonies Mod — Neon Session Rules
 
-Read `CLAUDE.md`, `docs/HANDOFF.md`, `docs/ANIMAL-MAKER-ENGINE.md`, and `docs/plans/model-workshop.md` before starting any animal model, texture, or animation work.
+Read `CLAUDE.md`, `docs/HANDOFF.md`, `docs/ANIMAL-MAKER-ENGINE.md`, `docs/PLANT-MAKER-ENGINE.md`, and `docs/plans/model-workshop.md` before starting any animal, plant, texture, or animation work.
 
 ## Where you work in git (the user, 2026-11-25: "I don't want commits to keep being pushed back")
 - **Your own folder and branch:** work only in `C:\Ant Mod\neon-studio`, on the branch `neon/studio`. Best: open that folder as your workspace. If you were opened on `C:\Ant Mod`, do every read, write and command inside `C:\Ant Mod\neon-studio` (run the tools from there: `cd "C:\Ant Mod\neon-studio"` first). Never edit, commit or switch branches in `C:\Ant Mod` itself: Claude's sessions switch its branch, and work left there lands on the wrong branch or is lost. If the folder is missing: `git -C "C:\Ant Mod" worktree add neon-studio neon/studio`.
