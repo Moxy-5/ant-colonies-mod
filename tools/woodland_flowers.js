@@ -1525,6 +1525,13 @@ function cmdCounts() {
   return errors.length === 0;
 }
 
+// Every part carries the see-through mark itself: a composite model draws each part with the part's own render type
+// (its root's is not passed down), so a part without one is drawn solid and its cut-out sprays become flat sheets
+// (2026-12-08, the user's in-game pictures). "cutout" as the raisin bush and Minecraft's own flowers.
+const RENDER_TYPE = "minecraft:cutout";
+// The root switches Minecraft's corner shading off: a composite model is shaded as its root says (its parts' own setting
+// is not read), and the shading, worked out for one block, goes nearly black on parts reaching a block or two past it
+// (2026-12-08, the bushes' and lion's ear's black tops in the game). As the raisin bush's root.
 function writeComposite(modDir, fDir, sp, name, pl) {
   const buckets = new Map();
   for (const el of pl.elements) {
@@ -1536,6 +1543,7 @@ function writeComposite(modDir, fDir, sp, name, pl) {
   for (const partDeg of [...buckets.keys()].sort((a, b) => a - b)) {
     const pName = `${name}_p${bIdx}`;
     fs.writeFileSync(path.join(fDir, `${pName}.json`), JSON.stringify({
+      render_type: RENDER_TYPE,
       textures: { sheet: `antcolonies:block/${sp}/sheet` },
       elements: buckets.get(partDeg).map((e) => pl.elementJson(e)),
     }));
@@ -1549,7 +1557,8 @@ function writeComposite(modDir, fDir, sp, name, pl) {
   }
   fs.writeFileSync(path.join(modDir, `${name}.json`), JSON.stringify({
     loader: "neoforge:composite",
-    render_type: "minecraft:cutout_mipped",
+    render_type: RENDER_TYPE,
+    ambientocclusion: false,
     textures: { particle: `antcolonies:block/${sp}/particle` },
     children,
   }, null, 2));
@@ -1677,7 +1686,8 @@ function cmdVerify() {
       const rel = mname.slice("antcolonies:block/".length);
       const mj = JSON.parse(fs.readFileSync(path.join(ASSETS, `models/block/${rel}.json`), "utf8"));
       if (mj.loader !== "neoforge:composite") errors.push(`${mname}: bad loader`);
-      if (mj.render_type !== "minecraft:cutout_mipped") errors.push(`${mname}: bad render_type`);
+      if (mj.render_type !== RENDER_TYPE) errors.push(`${mname}: bad render_type`);
+      if (mj.ambientocclusion !== false) errors.push(`${mname}: corner shading on (ambientocclusion)`);
       const pTex = mj.textures.particle.slice("antcolonies:block/".length);
       const pDims = readPngDims(path.join(ASSETS, `textures/block/${pTex}.png`));
       if (!pDims || pDims[0] % 16 || pDims[1] % 16) errors.push(`${mname}: bad particle png`);
@@ -1694,6 +1704,7 @@ function cmdVerify() {
         const prel = ch.parent.slice("antcolonies:block/".length);
         const pj = JSON.parse(fs.readFileSync(path.join(ASSETS, `models/block/${prel}.json`), "utf8"));
         if (!pj.elements || !pj.elements.length) errors.push(`${prel}: empty elements`);
+        if (pj.render_type !== RENDER_TYPE) errors.push(`${prel}: part not see-through (render_type)`);
         for (const el of pj.elements) {
           elementsChecked++;
           for (const side of ["from", "to"]) for (const v of el[side]) if (v < -16 || v > 32) errors.push(`${prel}: ${side}=${v} OOB`);

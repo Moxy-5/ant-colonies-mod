@@ -977,6 +977,13 @@ function elementToJson(m, e, idx) {
   return obj;
 }
 
+// Every part carries the see-through mark itself: a composite model draws each part with the part's own render type
+// (its root's is not passed down), so a part without one is drawn solid and its cut-out sprays become flat sheets
+// (2026-12-08, the user's in-game pictures). "cutout" as the raisin bush and Minecraft's own flowers.
+const RENDER_TYPE = "minecraft:cutout";
+// The root switches Minecraft's corner shading off: a composite model is shaded as its root says (its parts' own setting
+// is not read), and the shading, worked out for one block, goes nearly black on parts reaching a block or two past it
+// (2026-12-08, the bushes' and lion's ear's black tops in the game). As the raisin bush's root.
 function writeCompositeParts(modDir, fdir, speciesId, modelPrefix, m, sheetTexRef) {
   // Group elements by part yaw
   const byYaw = new Map();
@@ -989,7 +996,7 @@ function writeCompositeParts(modDir, fdir, speciesId, modelPrefix, m, sheetTexRe
   let pi = 0;
   for (const [yaw, els] of [...byYaw.entries()].sort((a, b) => a[0] - b[0])) {
     const pname = `${modelPrefix}_p${pi}`;
-    const pJson = { ambientocclusion: false, textures: { sheet: sheetTexRef }, elements: els };
+    const pJson = { render_type: RENDER_TYPE, ambientocclusion: false, textures: { sheet: sheetTexRef }, elements: els };
     fs.writeFileSync(path.join(fdir, `${pname}.json`), JSON.stringify(pJson));
     partMeta.push({ idx: pi, pname, yaw });
     pi++;
@@ -1011,7 +1018,8 @@ function writeCompositeRoot(modDir, speciesId, rootName, formIdx, partMeta, shee
   }
   const rootJson = {
     loader: "neoforge:composite",
-    render_type: "minecraft:cutout_mipped",
+    render_type: RENDER_TYPE,
+    ambientocclusion: false,
     textures: { particle: `antcolonies:block/${speciesId}/particle` },
     children,
   };
@@ -1052,10 +1060,10 @@ function exportGame() {
 
     paintParticle(id).savePng(path.join(texDir, "particle.png"));
 
-    if (sp.isBush) {
-      fs.writeFileSync(path.join(modDir, "guard.json"), JSON.stringify({ textures: { particle: `antcolonies:block/${id}/particle` } }, null, 2));
-      fs.writeFileSync(path.join(bsDir, `${id}_guard.json`), JSON.stringify({ variants: { "": { model: `antcolonies:block/${id}/guard` } } }, null, 2));
-    }
+    // Every plant here has guard blocks (the lotus on the water round it, the melon round its vine), so every one gets its
+    // guard's model and block state (2026-12-08: the lotus's and melon's had been added by hand and a rerun deleted them).
+    fs.writeFileSync(path.join(modDir, "guard.json"), JSON.stringify({ textures: { particle: `antcolonies:block/${id}/particle` } }, null, 2));
+    fs.writeFileSync(path.join(bsDir, `${id}_guard.json`), JSON.stringify({ variants: { "": { model: `antcolonies:block/${id}/guard` } } }, null, 2));
 
     for (let f = 0; f < 3; f++) {
       const fdir = path.join(modDir, `f${f}`);
@@ -1196,7 +1204,8 @@ function verifyExported() {
         const mj = JSON.parse(fs.readFileSync(mp, "utf8"));
         if (mj.loader === "neoforge:composite") {
           rootCount++;
-          if (mj.render_type !== "minecraft:cutout_mipped") errors.push(`bad_render_type:${v.model}`);
+          if (mj.render_type !== RENDER_TYPE) errors.push(`bad_render_type:${v.model}`);
+          if (mj.ambientocclusion !== false) errors.push(`corner_shading_on:${v.model}`);
           checkPng(mj.textures.particle);
           for (const ch of Object.values(mj.children)) {
             checkPng(ch.textures.sheet);
@@ -1206,6 +1215,7 @@ function verifyExported() {
               checkedParts.add(pp);
               partCount++;
               const pj = JSON.parse(fs.readFileSync(pp, "utf8"));
+              if (pj.render_type !== RENDER_TYPE) errors.push(`part_not_see_through:${ch.parent}`);
               for (const el of pj.elements) {
                 elemCount++;
                 for (let i = 0; i < 3; i++) {

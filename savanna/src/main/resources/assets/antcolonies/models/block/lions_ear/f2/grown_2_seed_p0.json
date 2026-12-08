@@ -1,1 +1,1 @@
-{"textures":{"sheet":"antcolonies:block/lions_ear/sheet"},"elements":[{"from":[6.5088,9.7793,2.8508],"to":[7.9872,10.6874,2.8508],"shade":true,"faces":{"south":{"uv":[12,9,15.2,13],"texture":"#sheet"},"north":{"uv":[15.2,9,12,13],"texture":"#sheet"}}}]}
+{"render_type":"minecraft:cutout","textures":{"sheet":"antcolonies:block/lions_ear/sheet"},"elements":[{"from":[6.5088,9.7793,2.8508],"to":[7.9872,10.6874,2.8508],"shade":true,"faces":{"south":{"uv":[12,9,15.2,13],"texture":"#sheet"},"north":{"uv":[15.2,9,12,13],"texture":"#sheet"}}}]}

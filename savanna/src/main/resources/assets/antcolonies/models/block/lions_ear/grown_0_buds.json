@@ -1,6 +1,7 @@
 {
   "loader": "neoforge:composite",
-  "render_type": "minecraft:cutout_mipped",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
   "textures": {
     "particle": "antcolonies:block/lions_ear/particle"
   },

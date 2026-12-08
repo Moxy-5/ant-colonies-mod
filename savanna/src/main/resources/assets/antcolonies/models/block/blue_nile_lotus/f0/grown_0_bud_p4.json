@@ -1,1 +1,1 @@
-{"ambientocclusion":false,"textures":{"sheet":"antcolonies:block/blue_nile_lotus/grown_0_bud"},"elements":[{"from":[0.359,0.23,-2.6495],"to":[13.859,0.27,10.8505],"faces":{"up":{"uv":[0,0,5.3333,8],"texture":"#sheet"},"down":{"uv":[0,8,5.3333,0],"texture":"#sheet"}}}]}
+{"render_type":"minecraft:cutout","ambientocclusion":false,"textures":{"sheet":"antcolonies:block/blue_nile_lotus/grown_0_bud"},"elements":[{"from":[0.359,0.23,-2.6495],"to":[13.859,0.27,10.8505],"faces":{"up":{"uv":[0,0,5.3333,8],"texture":"#sheet"},"down":{"uv":[0,8,5.3333,0],"texture":"#sheet"}}}]}

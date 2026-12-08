@@ -126,7 +126,8 @@ class LilyModelsTest {
                     assertTrue(name.startsWith(prefix), name);
                     JsonObject model = json(ASSETS + "models/block/" + name.substring("antcolonies:block/".length()) + ".json");
                     assertEquals("neoforge:composite", model.get("loader").getAsString(), name);
-                    assertEquals("minecraft:cutout_mipped", model.get("render_type").getAsString(), name);
+                    // cutout, as the raisin bush and Minecraft's own flowers; every part says it too (CompositePartsTest, 2026-12-08)
+                    assertEquals("minecraft:cutout", model.get("render_type").getAsString(), name);
                     String particle = model.getAsJsonObject("textures").get("particle").getAsString();
                     png(ASSETS + "textures/block/" + particle.substring("antcolonies:block/".length()) + ".png");
                     assertFalse(model.getAsJsonObject("children").isEmpty(), name);

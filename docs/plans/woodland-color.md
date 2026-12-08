@@ -190,6 +190,10 @@ the flowers' `facing` on the leaning form). Nothing registered yet, so nothing c
   - **Impala:** a herd's range (48 blocks round home, about 28 chunks) holds about 28 thicket bushes, of them about 10
     natal plums and kei apples, 2 or 3 ripe at a time; with the raisin bushes' about 5 ripe, about 8 ripe fruit bushes
     a herd can reach. The impala's step 4 (browsing) takes its bites against this.
+- **Found after it (2026-12-08, BUGS 607, the user's pictures):** every plant here and both lilies drawn with flat paper-like
+  leaves and black tops in the game (two settings Neon's tools put on the wrong level of the model files; the viewer
+  showed neither). Fixed in the three tools, the files written again, the build check `CompositePartsTest`, the close
+  film `tools/film/plants_cutout.film`. Step 4's lotus and melon come out of the same fixed exporter.
 - **No full run** for this step (the user, 2026-12-07: "the full run is unnecessary"); its own test and the `worldgen`
   tests were run.
 

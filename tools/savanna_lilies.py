@@ -1780,6 +1780,15 @@ def cmd_game():
     print("Exported all Impala Lily & River Lily game assets successfully!")
 
 
+# Every part carries the see-through mark itself: a composite model draws each part with the part's own render type
+# (its root's is not passed down), so a part without one is drawn solid and its cut-out pictures become flat sheets
+# (2026-12-08, the user's in-game pictures). "cutout" as the raisin bush and Minecraft's own flowers.
+RENDER_TYPE = "minecraft:cutout"
+# The root switches Minecraft's corner shading off: a composite model is shaded as its root says (its parts' own setting
+# is not read), and the shading, worked out for one block, goes nearly black on parts reaching a block or two past it
+# (2026-12-08, the bushes' and lion's ear's black tops in the game). As the raisin bush's root.
+
+
 def _write_composite(mod_dir: Path, fdir: Path, species: str, name: str, pl: Plant):
     buckets: Dict[float, List[Element]] = {}
     for el in pl.elements:
@@ -1790,6 +1799,7 @@ def _write_composite(mod_dir: Path, fdir: Path, species: str, name: str, pl: Pla
         part_name = f"{name}_p{b_idx}"
         part_path = fdir / f"{part_name}.json"
         part_json = {
+            "render_type": RENDER_TYPE,
             "textures": {"sheet": f"antcolonies:block/{species}/sheet"},
             "elements": [pl.element_json(e) for e in els],
         }
@@ -1805,7 +1815,8 @@ def _write_composite(mod_dir: Path, fdir: Path, species: str, name: str, pl: Pla
 
     root_json = {
         "loader": "neoforge:composite",
-        "render_type": "minecraft:cutout_mipped",
+        "render_type": RENDER_TYPE,
+        "ambientocclusion": False,
         "textures": {"particle": f"antcolonies:block/{species}/particle"},
         "children": children,
     }
@@ -1860,8 +1871,10 @@ def cmd_verify() -> bool:
             mj = json.loads((ASSETS / f"models/block/{rel}.json").read_text())
             if mj.get("loader") != "neoforge:composite":
                 errors.append(f"{mname}: bad loader")
-            if mj.get("render_type") != "minecraft:cutout_mipped":
+            if mj.get("render_type") != RENDER_TYPE:
                 errors.append(f"{mname}: bad render_type")
+            if mj.get("ambientocclusion") is not False:
+                errors.append(f"{mname}: corner shading on (ambientocclusion)")
             part_tex = mj["textures"]["particle"][len("antcolonies:block/"):]
             if not (ASSETS / f"textures/block/{part_tex}.png").exists():
                 errors.append(f"{mname}: missing particle texture")
@@ -1880,6 +1893,8 @@ def cmd_verify() -> bool:
                 pj = json.loads((ASSETS / f"models/block/{prel}.json").read_text())
                 if not pj.get("elements"):
                     errors.append(f"{prel}: empty elements")
+                if pj.get("render_type") != RENDER_TYPE:
+                    errors.append(f"{prel}: part not see-through (render_type)")
                 for el in pj["elements"]:
                     el_checked += 1
                     for side in ("from", "to"):
