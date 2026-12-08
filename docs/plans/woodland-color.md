@@ -102,6 +102,46 @@ the flowers' `facing` on the leaning form). Nothing registered yet, so nothing c
   melon; new land puts 1 or 2 in sunny open grass near pans.
 - Tests (`land`) as in step 2.
 
+**Step 2, as built (2026-12-07, `claude/woodland-color`).**
+- **One table, not eight classes:** `block/plant/WoodlandPlant` is a row a plant: its stages and their days, its open
+  stages (nectar), its fruit stages and counts, its seedy stages (three seeds broken), its fruit and seed items, its
+  sprout and young days, its sway feel and its petal colour. Everything else is shared code: `WoodlandFlowerBlock` (the
+  four flowers) and `WoodlandBushBlock` (the four bushes) on the lilies' base `GrownLilyBlock`, their stage a property
+  made from the row (`StageProperty`). Names differ from the plan's guesses (`WildflowerBlock`, `ThicketBushBlock`).
+- **The lilies' base asks questions instead of naming the two lilies:** its sprout and young blocks and their days, its
+  seed, whether the young rest in the dry season, whether it leans from walls, whether it sways and which feel, what a
+  brush shakes off (`GrownLilyBlock`). `LilyYoungBlock` serves all ten plants; the bushes' young take three forms
+  (`WoodlandBushYoungBlock`). The two lilies answer as before: their days, dry-season rule and wall-leaning are
+  unchanged (their tests run).
+- **Bushes read through the lilies' shape reader** (`LilyShape`: Neon's bush data has the lilies' layout, not the raisin
+  bush's), three forms, any turn, no sway nor wall-leaning; every block of a bush a wall to routes and walked into slowly
+  (the raisin bush's rule shared, `RaisinBushBlock.slow`); the raisin bush itself untouched.
+- **The rounds (my picks, about 9 to 12 days, as the lilies'):** sodom apple leafy 4, buds 1, flowering 3, fruiting 3;
+  lion's ear leafy 4, buds 1, early 2, full 3, seed 2; sun daisy leafy 3, buds 1, flowering 4, seed 2; African lily leafy
+  4, buds 1, flowering 4, pods 2; woodland bush leafy 6, flowers 3; natal plum and kei apple leafy 3, flowers 2, green 2,
+  ripe 2, ripe_half 1; popcorn cassia leafy 4, buds 1, flowering 3, pods 2; a burned bush sprouts again in about 8. A
+  flower's sprout is young in about 2 to 3 days and grown in 3 to 4 more; a bush's in 3 and 6. No leafy plant flowers in
+  the dry season (the shared `Seasons`, always the rains today), nor does a burned bush sprout.
+- **Nectar** as the river lily's: full as a flower opens, kept while it stays open, filled again each morning, none once
+  it closes (bushes keep none yet: nothing drinks; the bees step adds it if wanted).
+- **Fruit (my picks):** a fruiting sodom apple gives 3 sodom apples (1 food, 5 s of poison), a ripe natal plum 4 plums
+  (eaten fast, as raisin berries), a ripe kei apple 4 kei apples (3 food), a half-eaten one 2; picked, the plant is
+  leafy again. `ripe_half` waits for the impala's bites (no bites counted yet).
+- **Fire:** a flower, grown or young, burns to its sprout of the same form and turn (as the river lily); a bush is
+  top-killed (`burned`, its guards kept, its fruit gone) and sprouts again as a young bush of its form
+  (`block/plant/WoodlandPlants.fireBeside`).
+- **Seeds:** eight items (`sodom_apple_seeds`, `lions_ear_seeds`, `sun_daisy_seeds`, `african_lily_rhizome`,
+  `woodland_bush_seeds`, `natal_plum_seeds`, `kei_apple_seeds`, `popcorn_cassia_seeds`, `WoodlandSeedItem`) plant a
+  sprout on grass or dirt; broken plants drop their seed (three in seed or pods) and a bush a stick or two.
+- **Sway:** `client/LilySway` wraps every plant on the lilies' base that sways (found by its block, not by name); the
+  sodom apple takes the impala lily's stiff feel, the other three flowers the river lily's soft one; a brush puffs pollen
+  and dust of the flower's own colour.
+- **Command:** `/antcolonies bush <plant> <stage> [form] [facing]`, stages `sprout`, `young` and the plant's own.
+- **Tests:** `WoodlandPlantTests` (`land`, 6): every form standing in its guards, broken whole; every round's days and
+  nectar, the dry season; picking and the poison; a seed to a grown plant; fire; the command's every stage.
+- **Not done here (on purpose):** the lilies' and these plants' placing in new land (step 3), the lotus and melon
+  (step 4); the impala's bites and the bees' sips.
+
 Rough sizes (a guess, not measured): step 1 under an hour, step 2 the longest, steps 3 and 4 shorter. Each step is
 committed and pushed when its `land` run passes, and `C:\Ant Mod` moved to it, so the user can test any step at once.
 

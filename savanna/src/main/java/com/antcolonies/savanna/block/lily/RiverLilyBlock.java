@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.block.lily;
 
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import com.antcolonies.season.Seasons;
 import com.antcolonies.savanna.block.bush.PlantGuardBlock;
@@ -9,10 +10,13 @@ import com.antcolonies.savanna.registry.SavannaItems;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -84,8 +88,45 @@ public class RiverLilyBlock extends GrownLilyBlock {
     }
 
     @Override
-    protected Block youngBlock() {
+    public Block youngBlock() {
         return LilyBlocks.RIVER_LILY_YOUNG.get();
+    }
+
+    @Override
+    public Block smallBlock() {
+        return LilyBlocks.RIVER_LILY_SPROUT.get();
+    }
+
+    /** Fast (my picks): a sprout young in about 2 days, grown in about 3 more. */
+    @Override
+    public float smallDays() {
+        return 2F;
+    }
+
+    @Override
+    public float youngDays() {
+        return 3F;
+    }
+
+    @Override
+    public Item seedItem() {
+        return SavannaItems.RIVER_LILY_CORM.get();
+    }
+
+    @Override
+    public boolean softSway() {
+        return true;
+    }
+
+    private static final DustParticleOptions POLLEN = new DustParticleOptions(
+            new Vector3f(0.95F, 0.78F, 0.25F), 0.55F);
+    private static final DustParticleOptions SCARLET = new DustParticleOptions(
+            new Vector3f(0.86F, 0.12F, 0.08F), 0.5F);
+
+    /** A mote of pollen first, then scarlet petal dust. */
+    @Override
+    public ParticleOptions puff(int i) {
+        return i == 0 ? POLLEN : SCARLET;
     }
 
     // ---- its round ----

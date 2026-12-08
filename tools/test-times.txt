@@ -111,6 +111,7 @@ afedmatabelequeenlayshereggwhileaplayerisnear 5.47
 afedprideandasmallherdofgrownmeannohunt 0.02
 afeedingplaceinlandnotloadedisneverread 0.05
 afirebesideabushburnsitanditsproutsagain 0.00
+afireburnsaflowertoasproutandtopkillsabush 0.00
 afireburnsariverlilytoastubandsparestheimpalalily 0.00
 aflycloudhangsoverthewater 0.32
 afootonthesilkorataponitgetsthelunge 0.10
@@ -347,6 +348,7 @@ ascoutstrailoveraridgeandroundapondleadstheraidthereandhome 0.34
 ascoutwithnowayonasksforarouteonlynowandthen 0.06
 ascrubharegetsbyarootsteponablock 0.15
 asecondholdertakesafreespotclearofthefirst 0.20
+aseedtakesongrassandgrowsintoagrownplant 0.00
 asharkbreachesatpreynearthesurface 0.00
 asharkbumpsaswimmerfirstthenwarnsandbites 0.03
 asharkhitbyaswimmerwarnsthenbites 0.01
@@ -478,6 +480,8 @@ eachscoutkeepsitsownwayanditsreachgrowsonlyaftertripsitreallysearchedthenshrinks
 eggsbecomelarvaeandnursesfeedthemintoworkers 4.33
 eggsgotothequeensroomwhenthereisnonursery 9.59
 everyanimalwithalifegrowsupandrestsafterbreeding 0.26
+everyplantgoesrounditsstages 0.00
+everyplantstandsineveryformandbreakswhole 0.01
 everyriveranimalkeepsitslifethroughasaveandload 0.00
 everytermitestungintheopeniscarriedhomeandnobodyfightspastthespot 0.24
 fawnskeeptotheirmothersintheircoats 0.28
@@ -603,6 +607,7 @@ replay_soak4_raider_on_hump 2.33
 replay_soak4_termite_in_cast_going_home 2.02
 replay_soak_termite_under_mud_cast 2.30
 richbreadstartsaburstofeggs 10.36
+ripefruitispickedandthesodomappleispoisonous 0.00
 riverbanksgettheirstripsiltandmud 0.01
 riverbendsaremeasured 1.06
 rivermudliesatthewaterlineandstayswet 0.00
@@ -669,6 +674,7 @@ termiteworkerseatnoduleswhenyoungandoldcombwhenolder 0.51
 termiteworkerstakethejoboftheirage 0.12
 thecommandmakesamatabelecolonyofanyrealsize 0.68
 thecommandputseverystageofbothlilies 0.00
+thecommandputseverystageofeveryplant 0.00
 thecrickethunkersthennipsandrunswhentouched 0.20
 thecrocodileleavestheplayersownanimalsalone 0.00
 thedeadarecarriedoutandtheparalysedcarriedin 0.24

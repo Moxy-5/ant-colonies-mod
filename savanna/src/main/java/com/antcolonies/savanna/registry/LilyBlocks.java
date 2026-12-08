@@ -32,9 +32,9 @@ public final class LilyBlocks {
     public static final DeferredBlock<PlantGuardBlock> RIVER_LILY_GUARD = BLOCKS.registerBlock("river_lily_guard",
             p -> new PlantGuardBlock(p, false), soft(SoundType.GRASS).noLootTable());
     public static final DeferredBlock<LilyYoungBlock> RIVER_LILY_YOUNG = BLOCKS.registerBlock("river_lily_young",
-            p -> new LilyYoungBlock("river_lily", "young", p), soft(SoundType.GRASS).randomTicks().noLootTable());
+            p -> new LilyYoungBlock(RIVER_LILY, "young", p), soft(SoundType.GRASS).randomTicks().noLootTable());
     public static final DeferredBlock<LilyYoungBlock> RIVER_LILY_SPROUT = BLOCKS.registerBlock("river_lily_sprout",
-            p -> new LilyYoungBlock("river_lily", "sprout", p), soft(SoundType.GRASS).randomTicks().noLootTable());
+            p -> new LilyYoungBlock(RIVER_LILY, "sprout", p), soft(SoundType.GRASS).randomTicks().noLootTable());
 
     /** The grown impala lily's root block, drawing the whole plant: its trunk a post (the block's collision), woody. */
     public static final DeferredBlock<ImpalaLilyBlock> IMPALA_LILY = BLOCKS.registerBlock("impala_lily", ImpalaLilyBlock::new,
@@ -47,9 +47,9 @@ public final class LilyBlocks {
                     .sound(SoundType.AZALEA).noCollission().noOcclusion().noLootTable().pushReaction(PushReaction.DESTROY)
                     .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false));
     public static final DeferredBlock<LilyYoungBlock> IMPALA_LILY_YOUNG = BLOCKS.registerBlock("impala_lily_young",
-            p -> new LilyYoungBlock("impala_lily", "young", p), soft(SoundType.AZALEA).randomTicks().noLootTable());
+            p -> new LilyYoungBlock(IMPALA_LILY, "young", p), soft(SoundType.AZALEA).randomTicks().noLootTable());
     public static final DeferredBlock<LilyYoungBlock> IMPALA_LILY_SEEDLING = BLOCKS.registerBlock("impala_lily_seedling",
-            p -> new LilyYoungBlock("impala_lily", "seedling", p), soft(SoundType.GRASS).randomTicks().noLootTable());
+            p -> new LilyYoungBlock(IMPALA_LILY, "seedling", p), soft(SoundType.GRASS).randomTicks().noLootTable());
 
     private LilyBlocks() {
     }

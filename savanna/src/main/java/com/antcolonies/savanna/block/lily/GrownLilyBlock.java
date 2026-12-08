@@ -10,6 +10,9 @@ import com.antcolonies.savanna.block.bush.RaisinBushShape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -29,6 +32,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * guards ({@link PlantGuardBlock}, the shape's own list, {@link LilyShape#guards}), so nothing is put into it and clicking
  * any of it is clicking the plant. Its block state says which of the five forms it is and its turn (both chosen when it
  * is put down, so the server knows where its perches are) and its stage ({@link RiverLilyBlock}, {@link ImpalaLilyBlock}).
+ * The woodland plants are built on it too ({@code docs/plans/woodland-color.md}: the flowers with five forms, the bushes
+ * with three, {@link #shapeProperty}); what a young one asks its grown one (how fast it grows, its looks, its seed) is
+ * here, so one young block serves them all ({@link LilyYoungBlock}).
  */
 public abstract class GrownLilyBlock extends Block implements GuardedPlant {
     public static final IntegerProperty SHAPE = IntegerProperty.create("shape", 0, LilyShape.FORMS - 1);
@@ -53,11 +59,58 @@ public abstract class GrownLilyBlock extends Block implements GuardedPlant {
     protected abstract PlantGuardBlock guardBlock();
 
     /** The young look it grows from (a grown one may take that one's place). */
-    protected abstract Block youngBlock();
+    public abstract Block youngBlock();
+
+    /** Its form's property: the lilies' and flowers' five forms ({@link #SHAPE}); a woodland bush has three. */
+    public IntegerProperty shapeProperty() {
+        return SHAPE;
+    }
+
+    /** How many forms it has. */
+    public int forms() {
+        return shapeProperty().getPossibleValues().size();
+    }
 
     /** Its shape data for its block state. */
     public LilyShape shapeOf(BlockState state) {
-        return LilyShape.of(species(), "grown", state.getValue(SHAPE));
+        return LilyShape.of(species(), "grown", state.getValue(shapeProperty()));
+    }
+
+    /** Its smallest look (a sprout or seedling), planted from its seed. */
+    public abstract Block smallBlock();
+
+    /** How long its smallest look grows before it is young, on average in game days. */
+    public abstract float smallDays();
+
+    /** How long its young look grows before it is grown (when its guards' blocks give way). */
+    public abstract float youngDays();
+
+    /** The item that plants it (its seed, corm or rhizome). */
+    public abstract Item seedItem();
+
+    /** Whether its young rest in the dry season (the shared {@code Seasons}, today always the rains). */
+    public boolean youngRestWhenDry() {
+        return true;
+    }
+
+    /** Whether it takes its one-sided form leaning away from a wall it grows by ({@link LilyRoom}). */
+    public boolean leansFromWalls() {
+        return true;
+    }
+
+    /** Whether it sways when brushed and in a breeze near the camera ({@code client/LilySway}). */
+    public boolean sways() {
+        return true;
+    }
+
+    /** Whether its sway is the river lily's soft, whippy one (else the impala lily's stiff shudder). */
+    public boolean softSway() {
+        return false;
+    }
+
+    /** The i-th mote a brush shakes from one of its open flowers ({@code client/LilySway}; the impala lily's petals). */
+    public ParticleOptions puff(int i) {
+        return ParticleTypes.CHERRY_LEAVES;
     }
 
     /** Its quarter turns (clockwise from above) from its facing. */

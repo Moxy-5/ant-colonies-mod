@@ -17,7 +17,11 @@ import com.antcolonies.savanna.block.lily.LilyShape;
 import com.antcolonies.savanna.block.lily.LilyYoungBlock;
 import com.antcolonies.savanna.block.lily.RiverLilyBlock;
 import com.antcolonies.savanna.block.lily.RiverLilyStage;
+import com.antcolonies.savanna.block.plant.WoodlandBushBlock;
+import com.antcolonies.savanna.block.plant.WoodlandFlowerBlock;
+import com.antcolonies.savanna.block.plant.WoodlandPlant;
 import com.antcolonies.savanna.registry.LilyBlocks;
+import com.antcolonies.savanna.registry.WoodlandPlantBlocks;
 import com.antcolonies.savanna.registry.RaisinBushBlocks;
 import com.antcolonies.savanna.worldgen.RaisinBushFeature;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -40,7 +44,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
  * {@code /antcolonies bush river_lily <stage> [form] [facing]} and {@code bush impala_lily ...}: a savanna lily put down
- * the same way ({@code docs/plans/lilies-and-moth.md}, step 2).
+ * the same way ({@code docs/plans/lilies-and-moth.md}, step 2), and {@code bush <woodland plant> <stage> [form] [facing]}
+ * for Neon's woodland flowers and bushes ({@code docs/plans/woodland-color.md}, step 2: {@code sodom_apple},
+ * {@code lions_ear}, {@code sun_daisy}, {@code african_lily}, {@code woodland_bush}, {@code natal_plum},
+ * {@code kei_apple}, {@code popcorn_cassia}; stages {@code sprout}, {@code young} and the plant's own).
  * {@code /antcolonies bush raisin <stage> [shape] [facing]}: a raisin bush put down where the command is run (its root
  * block at the runner's feet; {@code execute positioned ...} for a place), the plan's step 2 ({@code docs/plans/raisin-bush.md}).
  * Stages: {@code sprout}, {@code young}, the grown bush's {@code leafy}, {@code flowers}, {@code green}, {@code ripe},
@@ -75,6 +82,99 @@ public class BushCommands {
                         .then(stage))
                         .then(Commands.literal("river_lily").then(lilyStage(true)))
                         .then(Commands.literal("impala_lily").then(lilyStage(false)))));
+        for (WoodlandPlant plant : WoodlandPlant.ALL) {
+            event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2))
+                    .then(Commands.literal("bush").then(Commands.literal(plant.id()).then(woodlandStage(plant)))));
+        }
+    }
+
+    // ---- Neon's woodland flowers and bushes (docs/plans/woodland-color.md, step 2) ----
+
+    /** A woodland plant's stages for the command: its sprout, its young look, then its grown stages. */
+    private static List<String> woodlandStages(WoodlandPlant plant) {
+        List<String> out = new java.util.ArrayList<>(List.of("sprout", "young"));
+        out.addAll(plant.stages());
+        return out;
+    }
+
+    /** {@code <stage> [form] [facing]} for a woodland plant: form 1 to 5 for a flower, 1 to 3 for a bush (random if left out). */
+    private static RequiredArgumentBuilder<CommandSourceStack, String> woodlandStage(WoodlandPlant plant) {
+        List<String> stages = woodlandStages(plant);
+        int forms = plant.bush() ? 3 : LilyShape.FORMS;
+        return Commands.argument("stage", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(stages, b))
+                .executes(c -> putWoodland(c.getSource(), plant, StringArgumentType.getString(c, "stage"), -1, null))
+                .then(Commands.argument("form", IntegerArgumentType.integer(1, forms))
+                        .executes(c -> putWoodland(c.getSource(), plant, StringArgumentType.getString(c, "stage"),
+                                IntegerArgumentType.getInteger(c, "form") - 1, null))
+                        .then(Commands.argument("facing", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("north", "east", "south", "west"), b))
+                                .executes(c -> putWoodland(c.getSource(), plant, StringArgumentType.getString(c, "stage"),
+                                        IntegerArgumentType.getInteger(c, "form") - 1,
+                                        Direction.byName(StringArgumentType.getString(c, "facing"))))));
+    }
+
+    /**
+     * A woodland flower or bush put down where the command is run, as a lily is ({@link #putLily}): its sprout, its young
+     * look, or grown at a stage (a flower in flower full of nectar). With no form and no turn given a flower is chosen as a
+     * planted one is (by a wall, leaning away from it), a bush at random.
+     */
+    private static int putWoodland(CommandSourceStack source, WoodlandPlant plant, String stage, int form, Direction facing) {
+        List<String> stages = woodlandStages(plant);
+        String name = plant.id().replace('_', ' ');
+        if (!stages.contains(stage)) {
+            source.sendFailure(Component.literal("Stage must be one of " + String.join(", ", stages) + "."));
+            return 0;
+        }
+        if (facing != null && facing.getAxis().isVertical()) {
+            source.sendFailure(Component.literal("Facing must be north, east, south or west."));
+            return 0;
+        }
+        ServerLevel level = source.getLevel();
+        BlockPos pos = BlockPos.containing(source.getPosition());
+        clearLily(level, pos);
+        WoodlandPlantBlocks.PlantBlocks blocks = WoodlandPlantBlocks.of(plant);
+        GrownLilyBlock grown = blocks.grown().get();
+        if (form < 0 && facing == null && grown.leansFromWalls()) {
+            LilyRoom.Choice c = LilyRoom.chooseNew(level, pos, grown, level.random);
+            form = c.form();
+            facing = c.facing();
+        }
+        if (form < 0) {
+            form = level.random.nextInt(grown.forms());
+        }
+        if (facing == null) {
+            facing = Direction.from2DDataValue(level.random.nextInt(4));
+        }
+        if (!grown.soilUnder(level, pos)) {
+            source.sendFailure(Component.literal("A " + name + " grows on grass or dirt: none under " + pos.toShortString() + "."));
+            return 0;
+        }
+        String what;
+        if (stage.equals("sprout") || stage.equals("young")) {
+            if (!RaisinBushBlock.free(level.getBlockState(pos))) {
+                source.sendFailure(Component.literal("Something is in the way at " + pos.toShortString() + "."));
+                return 0;
+            }
+            LilyYoungBlock block = stage.equals("young") ? blocks.young().get() : blocks.sprout().get();
+            level.setBlock(pos, block.defaultBlockState().setValue(block.shapeProperty(), form).setValue(LilyYoungBlock.FACING, facing),
+                    Block.UPDATE_ALL);
+            what = "A " + name + " " + stage;
+        } else {
+            BlockState state = grown.defaultBlockState().setValue(grown.shapeProperty(), form).setValue(GrownLilyBlock.FACING, facing);
+            state = grown instanceof WoodlandBushBlock bush ? bush.at(state, stage) : ((WoodlandFlowerBlock) grown).at(state, stage);
+            String why = grown.unfit(level, pos, state);
+            if (why != null) {
+                source.sendFailure(Component.literal("No grown " + name + " fits here: " + why + "."));
+                return 0;
+            }
+            grown.plant(level, pos, state, Block.UPDATE_ALL);
+            what = "A grown " + name + ", " + stage.replace('_', ' ') + ",";
+        }
+        int n = form + 1;
+        String way = facing.getSerializedName();
+        source.sendSuccess(() -> Component.literal(what + " form " + n + " turned " + way + ", its root at " + pos.toShortString() + "."), true);
+        return 1;
     }
 
     // ---- the savanna lilies (docs/plans/lilies-and-moth.md, step 2) ----

@@ -22,7 +22,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * One savanna lily shape as {@code tools/savanna_lilies.py game} grew it ({@code docs/plans/lilies-and-moth.md}, step
- * 2), from {@code data/antcolonies/<river_lily | impala_lily>/<size>_<form>.json}: each stage's rough outline (three
+ * 2), from {@code data/antcolonies/<river_lily | impala_lily>/<size>_<form>.json}, and the woodland plants' in the same
+ * layout (Neon's {@code tools/woodland_flowers.js} and {@code woodland_plants.js}; {@code docs/plans/woodland-color.md}): each stage's rough outline (three
  * boxes stacked, for clicking and the block's outline) and perches (a point a moth hovers at, facing an open flower),
  * the blocks round and over its root block its model reaches into at any stage (where a grown one's guards stand), and
  * for a one-sided shape the way it leans. All in pixels round the root block's foot, y up from the ground, unturned; a
@@ -59,13 +60,23 @@ public final class LilyShape {
             }
             outlines.put(e.getKey(), out);
         }
-        for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("perches").entrySet()) {
-            List<Perch> list = new ArrayList<>();
-            for (JsonElement p : e.getValue().getAsJsonArray()) {
-                JsonObject o = p.getAsJsonObject();
-                list.add(new Perch(vec(o.get("at")), vec(o.get("face")), vec(o.get("flower"))));
+        // a lily's or flower's perches are {at, face, flower}; a woodland bush's (Neon's flower_perches) bare points at its
+        // blossoms, a visitor's place on the flower itself, facing down onto it; a young one's file may have none
+        String perchKey = json.has("perches") ? "perches" : json.has("flower_perches") ? "flower_perches" : null;
+        if (perchKey != null) {
+            for (Map.Entry<String, JsonElement> e : json.getAsJsonObject(perchKey).entrySet()) {
+                List<Perch> list = new ArrayList<>();
+                for (JsonElement p : e.getValue().getAsJsonArray()) {
+                    if (p.isJsonArray()) {
+                        Vec3 at = vec(p);
+                        list.add(new Perch(at, new Vec3(0, -1, 0), at));
+                    } else {
+                        JsonObject o = p.getAsJsonObject();
+                        list.add(new Perch(vec(o.get("at")), vec(o.get("face")), vec(o.get("flower"))));
+                    }
+                }
+                perches.put(e.getKey(), List.copyOf(list));
             }
-            perches.put(e.getKey(), List.copyOf(list));
         }
         for (JsonElement g : json.getAsJsonArray("guards")) {
             JsonArray a = g.getAsJsonArray();
@@ -79,7 +90,10 @@ public final class LilyShape {
         return new Vec3(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble());
     }
 
-    /** The shape of a species (river_lily or impala_lily), size (grown, young, sprout or seedling) and form (0 to 4). */
+    /**
+     * The shape of a species (river_lily, impala_lily or one of the woodland plants, {@code block/plant/WoodlandPlant}),
+     * size (grown, young, sprout or seedling) and form (0 to 4; a woodland bush's 0 to 2).
+     */
     public static LilyShape of(String species, String size, int form) {
         String path = "/data/antcolonies/" + species + "/" + size + "_" + Math.floorMod(form, FORMS) + ".json";
         return ALL.computeIfAbsent(path, p -> {

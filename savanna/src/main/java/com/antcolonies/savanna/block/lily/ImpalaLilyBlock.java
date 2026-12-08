@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -88,8 +89,35 @@ public class ImpalaLilyBlock extends GrownLilyBlock {
     }
 
     @Override
-    protected Block youngBlock() {
+    public Block youngBlock() {
         return LilyBlocks.IMPALA_LILY_YOUNG.get();
+    }
+
+    @Override
+    public Block smallBlock() {
+        return LilyBlocks.IMPALA_LILY_SEEDLING.get();
+    }
+
+    /** A succulent, slow (my picks): a seedling young in about 4 days, grown in about 8 more. */
+    @Override
+    public float smallDays() {
+        return 4F;
+    }
+
+    @Override
+    public float youngDays() {
+        return 8F;
+    }
+
+    @Override
+    public Item seedItem() {
+        return SavannaItems.IMPALA_LILY_SEED.get();
+    }
+
+    /** It grows on through the dry season (the real one flowers in it). */
+    @Override
+    public boolean youngRestWhenDry() {
+        return false;
     }
 
     @Override

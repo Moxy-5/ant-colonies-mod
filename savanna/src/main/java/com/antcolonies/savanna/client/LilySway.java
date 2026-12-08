@@ -8,14 +8,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.joml.Vector3f;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.PlantPush;
 import com.antcolonies.savanna.block.bush.PlantGuardBlock;
 import com.antcolonies.savanna.block.lily.GrownLilyBlock;
 import com.antcolonies.savanna.block.lily.LilyShape;
-import com.antcolonies.savanna.block.lily.RiverLilyBlock;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -29,8 +27,6 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -114,12 +110,11 @@ public final class LilySway {
     private static long ticks;
 
     private static final ModelProperty<Boolean> HIDE = new ModelProperty<>();
-    private static final DustParticleOptions POLLEN = new DustParticleOptions(new Vector3f(0.95F, 0.78F, 0.25F), 0.55F);
-    private static final DustParticleOptions SCARLET = new DustParticleOptions(new Vector3f(0.86F, 0.12F, 0.08F), 0.5F);
 
     /** One live lily. */
     static final class Lily {
         final BlockPos pos;
+        /** The river lily's soft feel (else the impala lily's stiff one); {@link GrownLilyBlock#softSway}. */
         final boolean river;
         final PlantPushClient.Sway spring = new PlantPushClient.Sway(true);
         float fade, oldFade;
@@ -191,11 +186,11 @@ public final class LilySway {
 
     @SubscribeEvent
     public static void onModelsBaked(ModelEvent.ModifyBakingResult event) {
-        ResourceLocation river = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "river_lily");
-        ResourceLocation impala = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "impala_lily");
+        // every grown plant on the lilies' base that sways: the two lilies and the woodland flowers (not the bushes)
         for (Map.Entry<ModelResourceLocation, BakedModel> e : event.getModels().entrySet()) {
             ModelResourceLocation at = e.getKey();
-            if ((at.id().equals(river) || at.id().equals(impala)) && !at.variant().equals("inventory")) {
+            if (at.id().getNamespace().equals(SavannaMod.MODID) && !at.variant().equals("inventory")
+                    && net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(at.id()) instanceof GrownLilyBlock grown && grown.sways()) {
                 e.setValue(new Model(e.getValue()));
             }
         }
@@ -226,8 +221,8 @@ public final class LilySway {
             if (lily == null) {
                 if (d2 <= NEAR * NEAR && LIVE.size() < MOST_LIVE) {
                     BlockState state = level.getBlockState(pos);
-                    if (state.getBlock() instanceof GrownLilyBlock) {
-                        lily = new Lily(pos, state.getBlock() instanceof RiverLilyBlock);
+                    if (state.getBlock() instanceof GrownLilyBlock grown && grown.sways()) {
+                        lily = new Lily(pos, grown.softSway());
                         LIVE.put(at, lily);
                         HIDDEN.add(at);
                         redraw(mc, pos);
@@ -368,7 +363,10 @@ public final class LilySway {
         });
     }
 
-    /** A push's puff: one or two motes of pollen from a river lily's open flowers, two or three petals from an impala lily's. */
+    /**
+     * A push's puff: one or two motes from a soft plant's open flowers, two or three from a stiff one's, each what the plant
+     * shakes off ({@link GrownLilyBlock#puff}: the river lily's pollen and scarlet, the impala lily's petals).
+     */
     private static void puff(ClientLevel level, Lily lily, BlockState state, GrownLilyBlock grown) {
         List<LilyShape.Perch> flowers = grown.shapeOf(state).perches(grown.stageName(state), GrownLilyBlock.quarters(state));
         if (flowers.isEmpty()) {
@@ -379,11 +377,7 @@ public final class LilySway {
         for (int i = 0; i < n; i++) {
             Vec3 f = flowers.get(random.nextInt(flowers.size())).flower();
             double x = lily.pos.getX() + f.x, y = lily.pos.getY() + f.y, z = lily.pos.getZ() + f.z;
-            if (lily.river) {
-                level.addParticle(i == 0 ? POLLEN : SCARLET, x, y, z, 0, 0.01, 0);
-            } else {
-                level.addParticle(ParticleTypes.CHERRY_LEAVES, x, y, z, 0, 0, 0);
-            }
+            level.addParticle(grown.puff(i), x, y, z, 0, lily.river ? 0.01 : 0, 0);     // (motes drift up, petals fall)
         }
     }
 

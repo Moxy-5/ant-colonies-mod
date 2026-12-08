@@ -36,6 +36,7 @@ public class SavannaEvents {
             com.antcolonies.savanna.tree.TreeFire.changed(level, event.getPos(), event.getState());
             com.antcolonies.savanna.block.bush.RaisinBushBlock.fireBeside(level, event.getPos(), event.getState());
             com.antcolonies.savanna.block.lily.RiverLilyBlock.fireBeside(level, event.getPos(), event.getState());
+            com.antcolonies.savanna.block.plant.WoodlandPlants.fireBeside(level, event.getPos(), event.getState());
         }
     }
 
@@ -319,6 +320,14 @@ public class SavannaEvents {
         ModEvents.addToCreativeTab(CreativeModeTabs.NATURAL_BLOCKS, 40, event -> {
             event.accept(SavannaItems.RIVER_LILY_CORM);
             event.accept(SavannaItems.IMPALA_LILY_SEED);
+            event.accept(SavannaItems.SODOM_APPLE_SEEDS);
+            event.accept(SavannaItems.LIONS_EAR_SEEDS);
+            event.accept(SavannaItems.SUN_DAISY_SEEDS);
+            event.accept(SavannaItems.AFRICAN_LILY_RHIZOME);
+            event.accept(SavannaItems.WOODLAND_BUSH_SEEDS);
+            event.accept(SavannaItems.NATAL_PLUM_SEEDS);
+            event.accept(SavannaItems.KEI_APPLE_SEEDS);
+            event.accept(SavannaItems.POPCORN_CASSIA_SEEDS);
             event.accept(SavannaItems.FALLEN_BRANCH);
             event.accept(SavannaItems.DEAD_WOOD);
             event.accept(SavannaItems.MUD_CRUST);
@@ -357,6 +366,9 @@ public class SavannaEvents {
             event.accept(SavannaItems.DOUM_NUT);
             event.accept(SavannaItems.RAISIN_BERRIES);
             event.accept(SavannaItems.RAISINS);
+            event.accept(SavannaItems.NATAL_PLUM);
+            event.accept(SavannaItems.KEI_APPLE);
+            event.accept(SavannaItems.SODOM_APPLE);
             event.accept(SavannaItems.TILAPIA);
             event.accept(SavannaItems.COOKED_TILAPIA);
             event.accept(SavannaItems.CATFISH);

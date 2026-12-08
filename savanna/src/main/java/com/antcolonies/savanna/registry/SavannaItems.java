@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.block.plant.WoodlandPlant;
+import com.antcolonies.savanna.block.plant.WoodlandSeedItem;
 
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.entity.vehicle.Boat;
@@ -128,6 +130,32 @@ public class SavannaItems {
             p -> new com.antcolonies.savanna.block.lily.LilyPlantItem(true, p));
     public static final DeferredItem<Item> IMPALA_LILY_SEED = ITEMS.registerItem("impala_lily_seed",
             p -> new com.antcolonies.savanna.block.lily.LilyPlantItem(false, p));
+    /*
+     * Neon's woodland plants (docs/plans/woodland-color.md, step 2, my picks): the natal plum's plums, small and sweet,
+     * eaten fast as the raisin berries; the kei apple's tart golden fruit, a little more; the sodom apple's yellow apples,
+     * poisonous (a little food and a few seconds of poison). Each plant's seed or rhizome plants its sprout.
+     */
+    public static final DeferredItem<Item> NATAL_PLUM = ITEMS.registerSimpleItem("natal_plum",
+            new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).fast().build()));
+    public static final DeferredItem<Item> KEI_APPLE = ITEMS.registerSimpleItem("kei_apple",
+            new Item.Properties().food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).build()));
+    public static final DeferredItem<Item> SODOM_APPLE = ITEMS.registerSimpleItem("sodom_apple",
+            new Item.Properties().food(new FoodProperties.Builder().nutrition(1).saturationModifier(0.1F)
+                    .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 100, 0), 1.0F)
+                    .build()));
+    public static final DeferredItem<Item> SODOM_APPLE_SEEDS = woodlandSeed("sodom_apple_seeds", WoodlandPlant.SODOM_APPLE);
+    public static final DeferredItem<Item> LIONS_EAR_SEEDS = woodlandSeed("lions_ear_seeds", WoodlandPlant.LIONS_EAR);
+    public static final DeferredItem<Item> SUN_DAISY_SEEDS = woodlandSeed("sun_daisy_seeds", WoodlandPlant.SUN_DAISY);
+    public static final DeferredItem<Item> AFRICAN_LILY_RHIZOME = woodlandSeed("african_lily_rhizome", WoodlandPlant.AFRICAN_LILY);
+    public static final DeferredItem<Item> WOODLAND_BUSH_SEEDS = woodlandSeed("woodland_bush_seeds", WoodlandPlant.WOODLAND_BUSH);
+    public static final DeferredItem<Item> NATAL_PLUM_SEEDS = woodlandSeed("natal_plum_seeds", WoodlandPlant.NATAL_PLUM);
+    public static final DeferredItem<Item> KEI_APPLE_SEEDS = woodlandSeed("kei_apple_seeds", WoodlandPlant.KEI_APPLE);
+    public static final DeferredItem<Item> POPCORN_CASSIA_SEEDS = woodlandSeed("popcorn_cassia_seeds", WoodlandPlant.POPCORN_CASSIA);
+
+    private static DeferredItem<Item> woodlandSeed(String name, WoodlandPlant plant) {
+        return ITEMS.registerItem(name, p -> new WoodlandSeedItem(() -> WoodlandPlantBlocks.of(plant).grown().get(), p));
+    }
+
     public static final DeferredItem<Item> DOUM_NUT = ITEMS.registerSimpleItem("doum_nut",
             new Item.Properties().food(new FoodProperties(4, 2.4F, false, 2.4F, java.util.Optional.empty(), java.util.List.of())));
     public static final DeferredItem<Item> GREEN_DOUM_NUT = ITEMS.registerSimpleItem("green_doum_nut");
