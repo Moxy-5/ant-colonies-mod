@@ -517,6 +517,10 @@ public class WoodlandPlantTests {
             patches += n > 0 ? 1 : 0;
         }
         helper.assertTrue(patches == 3, "only " + patches + " of the 3 squares by the water took a river lily patch");
+        // and a lotus cluster on the pan's square, without the dice (half the chunks with water have one)
+        BlockPos pan = helper.absolutePos(new BlockPos(41, FEET, 9));
+        int cluster = com.antcolonies.savanna.worldgen.WoodlandPlantFeature.lotusCluster(level, RandomSource.create(91), pan.getX(), pan.getZ());
+        laid += cluster;
         java.util.List<BlockPos> bushes = new java.util.ArrayList<>();
         int flowers = 0, river = 0, impala = 0, roots = 0, lotus = 0, melon = 0;
         java.util.function.BiPredicate<BlockPos, Integer> waterWithin = (p, r) -> {
@@ -617,7 +621,8 @@ public class WoodlandPlantTests {
         SavannaMod.LOGGER.info("[woodland plants] new land's rules over 9 squares, 3 passes: {} plants said laid, {} found: {} bushes in {} clumps, "
                 + "{} flowers, {} river lilies, {} impala lilies", laid, roots, bushes.size(), clumps, flowers, river, impala);
         helper.assertTrue(roots == laid, laid + " plants said laid, " + roots + " found");
-        SavannaMod.LOGGER.info("[woodland plants] and {} blue Nile lotuses, {} horned melons", lotus, melon);
+        SavannaMod.LOGGER.info("[woodland plants] and {} blue Nile lotuses ({} of them the pan's cluster laid without the dice), {} horned melons",
+                lotus, cluster, melon);
         helper.assertTrue(!bushes.isEmpty() && flowers > 0 && river > 0 && impala > 0 && lotus > 0 && melon > 0, "not every kind laid: "
                 + bushes.size() + " bushes, " + flowers + " flowers, " + river + " river lilies, " + impala + " impala lilies, " + lotus
                 + " lotuses, " + melon + " melons");

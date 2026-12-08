@@ -524,6 +524,11 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
      * of the river's own biome), on water {@link #LOTUS_DEEPEST} deep at most, every pad on water; how many. A flower in
      * bud or open looks at the clock at once and opens or shuts by it.
      */
+    /** A lotus cluster in the chunk whose corner is {@code x0, z0}, without the dice for whether it has one (the tests' way in). */
+    public static int lotusCluster(WorldGenLevel level, RandomSource random, int x0, int z0) {
+        return lotuses(level, random, x0, z0, Wet.read(level, x0, z0), true);
+    }
+
     static int lotuses(WorldGenLevel level, RandomSource random, int x0, int z0, Wet wet, boolean anyLand) {
         BlueNileLotusBlock lotus = WoodlandPlantBlocks.LOTUS.get();
         List<BlockPos> laid = group(random, x0, z0, (x, z) -> wet.water(x, z, 0),
