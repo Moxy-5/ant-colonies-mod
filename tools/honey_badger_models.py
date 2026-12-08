@@ -1,657 +1,355 @@
-"""African Honey Badger / Ratel (Mellivora capensis) — Model & Workshop Builder.
+"""African Honey Badger / Ratel (Mellivora capensis) — Option 1 Hybrid Sculpted Voxel-Wedge Head + Sleek Body.
 
-Savanna fearless omnivore, beehive raider, snake fighter & heavy burrower
-(antcolonies:honey_badger, savanna, 'upright_four_legs' family).
-
-Native 1:1 Minecraft/GeckoLib scale: MODEL_SCALE = 1.0 (16.0 model px = 1.0 real block):
-  - Adult Honey Badger target:
-      * Total length (nose to tail tip): ~1.75 blocks (~28.0 px; ~1.35b body + ~0.40b tail)
-      * Height (paw to arched silver back): ~0.70 blocks (~11.2 px)
-      * Width (broad muscular shoulders): ~0.55 blocks (~8.8 px)
-
-Stage 1 (v5): Head Shape Focus — Macro-Verified Seamless Eyes, Socket & Mantle:
-  - Low, broad, wedge-domed cranium (~6.5 px wide x ~4.5 px tall x ~6.5 px long)
-  - Unbroken smoothly-domed silver-white dorsal crown helmet solidly seated over dark brow
-    (zero overhang gaps, zero diagonal black brow slivers!)
-  - Deeply embedded, solidly-welded predatory eyes framed by sculpted lower/outer cheek
-    eyelid rims + crisp flush painted glossy obsidian iris & white catchlight (ZERO floating
-    eye gap or protruding white brick at macro zoom!) + flush blinking lids (lid_l/r) +
-    angled V-scowling brows (brow_l/r)
-  - Compact sturdy blunt muzzle & projecting boxy charcoal nose pad with 2 sculpted nostrils
-  - Tiny flush dark C-ridge ears (ear_l/r) tucked tightly below the silver mantle border
-  - Heavy crushing lower jaw (jaw) + sealed 3D snarl cavity (4 curved ivory canines, neat
-    incisors, vaulted rosy palate, cheek walls, dark throat, articulated tongue — 100% hidden
-    when closed, fierce at 18-deg Hero Half-Snarl and 40-deg Wide Defensive Roar!)
+Clean-slate rebuild (antcolonies:honey_badger, savanna, 'upright_four_legs' family):
+  - Native 1:1 Minecraft/GeckoLib scale: MODEL_SCALE = 1.0 (16.0 model px = 1.0 block)
+  - Total length (nose to tail tip):  29.00 px (1.813 blocks) [Z = -14.38 .. +14.62]
+  - Peak back height:                 10.10 px (0.632 blocks) [Y =   0.000 .. +10.10] -> L/H = 2.87
+  - Max width (shoulder mantle):       7.96 px (0.497 blocks) [X =  -3.98 ..  +3.98] -> W/H = 0.788
+  - Option 1 Hybrid Sculpted Voxel-Wedge Head:
+      * Curved stepped silver forehead dome sitting flush above dark V-scowl brows (zero visor brim!)
+      * True 4-walled deep carved eye sockets with upper-front white glints
+      * Continuous ~17 deg sloped nasal bridge + seamless inward-tapered cheek-to-snout walls
+      * 3D sculpted nose pad with recessed dark nostrils & central philtrum ridge
+      * 100% sealed muscular lower jaw opening cleanly to reveal curved ivory canines,
+        lower incisors, rosy vaulted palate, and 2-segment tongue
+  - 28 bones, 131 total boxes (68 head/neck), 0 face clashes, minY = 0.000 exact.
 """
-import math
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
-from model_parts import (  # noqa: E402
-    cube, rot_cube, mix, shade, paint_faces, face_clashes,
-)
+from model_parts import cube, rot_cube, shade, paint_faces, face_clashes  # noqa: E402
 
-# ---------------------------------------------------------------------------
-# Scale & Workshop Shape Parameters (16 model px = 1.0 block)
-# ---------------------------------------------------------------------------
 MODEL_SCALE = 1.00
-HEAD_WIDTH  = 1.00   # cheek/temple breadth multiplier
-MUZZLE_LEN  = 1.00   # snout projection length multiplier
-CROWN_ARCH  = 1.00   # silver crown dome height multiplier
-BROW_SCOWL  = 1.00   # scowling brow overhang intensity
-JAW_DEPTH   = 1.00   # lower jaw thickness multiplier
-TEXELS      = 4.0    # crisp 4-texel/px Minecraft pixel-art textures
-
-WORKSHOP_SHAPE = [
-    ("HEAD_WIDTH",  "Head breadth",         0.88, 1.14, 0.02),
-    ("MUZZLE_LEN",  "Muzzle length",        0.85, 1.18, 0.02),
-    ("CROWN_ARCH",  "Crown mantle arch",    0.85, 1.20, 0.02),
-    ("BROW_SCOWL",  "Brow scowl depth",     0.80, 1.25, 0.05),
-    ("JAW_DEPTH",   "Lower jaw thickness",  0.88, 1.18, 0.02),
-]
+TEXELS      = 4.0
 
 WORKSHOP_PARTS = {
-    "head": ["neck", "head", "jaw", "tongue",
-             "brow_l", "brow_r", "lid_l", "lid_r",
-             "ear_l", "ear_r"],
+    "head":       ["neck", "head", "brow_l", "brow_r", "ear_l", "ear_r", "jaw", "tongue"],
+    "torso":      ["body", "waist", "chest", "hips"],
+    "tail":       ["tail_1", "tail_2", "tail_3"],
+    "front_legs": ["leg_fl_upper", "leg_fl_lower", "leg_fl_paw",
+                   "leg_fr_upper", "leg_fr_lower", "leg_fr_paw"],
+    "hind_legs":  ["leg_hl_upper", "leg_hl_lower", "leg_hl_paw",
+                   "leg_hr_upper", "leg_hr_lower", "leg_hr_paw"],
 }
 
 
-def _c(x0, x1, y0, y1, z0, z1, part, rot_deg=None, piv=None, **extra):
+def _box(x0, x1, y0, y1, z0, z1, part, rot_deg=None, piv=None):
     lo = [min(x0, x1), min(y0, y1), min(z0, z1)]
     hi = [max(x0, x1), max(y0, y1), max(z0, z1)]
     if rot_deg is None:
-        return cube(lo, hi, part, **extra)
-    return rot_cube(lo, hi, part, rotation=rot_deg, pivot=piv, **extra)
+        return cube(lo, hi, part)
+    return rot_cube(lo, hi, part, rotation=rot_deg, pivot=piv)
 
 
-def _hash(x, y, z, seed=0):
-    v = math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + seed * 19.19) * 43758.5453
-    return v - math.floor(v)
-
-
-# ---------------------------------------------------------------------------
-# Stage 1 (v5): Sculpted Honey Badger Head + Seamless Bull-Neck Mantle Collar
-# ---------------------------------------------------------------------------
-def build_head_bones(include_neck=True):
-    """Build the Stage 1 Honey Badger head rig (with optional bull-neck collar stub).
-
-    Coordinate frame matches the full adult animal standing on Y = 0:
-      - neck pivot: [0.0, 7.50, -5.20]
-      - head pivot: [0.0, 7.65, -8.25]
-      - nose tip:   z ~= -13.96, y ~= 7.10
-      - crown peak: y ~= 10.18 (low, broad, sleek mustelid wedge!)
-    """
-    hw_s = HEAD_WIDTH
-    ml_s = MUZZLE_LEN
-    ca_s = CROWN_ARCH
-    bs_s = BROW_SCOWL
-    jd_s = JAW_DEPTH
-
-    neck_piv = [0.0, 7.50, -5.20]
-    head_piv = [0.0, 7.65, -8.25]
-    hy = head_piv[1]
-    hz = head_piv[2]
-
-    # Key head dimensions (model pixels — low, broad, compact fierce wedge!)
-    skull_hw   = 3.12 * hw_s     # 6.24 px across rear cranium
-    cheek_hw   = 3.24 * hw_s     # 6.48 px across muscular cheekbones
-    bridge_hw  = 1.66 * hw_s     # 3.32 px inter-orbital bridge -> sculpted carved eye alcoves!
-    muzzle_hw  = 2.08 * hw_s     # 4.16 px compact sturdy muzzle
-    nose_hw    = 1.48 * hw_s     # 2.96 px boxy projecting charcoal nose pad
-
-    head_top   = hy + 1.54       # 9.19 px top of black skull under silver mantle
-    crown_h    = 0.96 * ca_s     # sleek domed silver helmet -> crown peak ~10.15 px
-
-    # Carved 3D orbital eye alcove bounds (forward-angled fierce predator sockets!)
-    eye_y1      = hy + 1.04      # 8.69 px upper socket ceiling right under scowling brow
-    eye_y0      = hy + 0.00      # 7.65 px cheek floor under eye
-    eye_yc      = (eye_y0 + eye_y1) * 0.5
-    eye_z_back  = hz - 1.45      # -9.70 px rear orbital wall
-    eye_z_front = hz - 2.85      # -11.10 px forward orbital opening
-
-    # Compact sturdy muzzle tip (matches Hero 3/4 & Head Detail proportions!)
-    muzzle_len    = 2.38 * ml_s
-    snout_front_z = eye_z_front - muzzle_len        # -13.48 px front of upper lip
-    nose_front_z  = snout_front_z - 0.48 * ml_s     # -13.96 px projecting boxy nose pad tip!
-
-    # =========================================================================
-    # 1. BULL-NECK & SEAMLESS ANTERIOR MANTLE COLLAR STUB
-    # =========================================================================
-    neck_cubes = []
-    if include_neck:
-        nhw = 3.42 * hw_s
-        neck_cubes.extend([
-            _c(-nhw * 0.94, nhw * 0.94, 5.20, 9.02, hz - 0.25, -4.30, "neck_black"),
-            _c(-nhw * 1.03, nhw * 1.03, 5.45, 8.62, hz + 0.50, -4.40, "neck_black"),
-            _c(-nhw * 0.78, nhw * 0.78, 4.78, 6.08, hz - 0.10, -4.45, "throat_black",
-               rot_deg=[-8.0, 0.0, 0.0], piv=[0.0, 5.45, -6.30]),
-            _c(-nhw * 0.96, nhw * 0.96, 8.86, 9.72, hz - 0.28, -4.20, "mantle_edge",
-               rot_deg=[8.5, 0.0, 0.0], piv=[0.0, 9.28, hz + 0.15]),
-            _c(-nhw * 0.76, nhw * 0.76, 9.48, 10.22 + 0.14 * ca_s, hz - 0.16, -4.25, "mantle_mid",
-               rot_deg=[7.5, 0.0, 0.0], piv=[0.0, 9.85, hz + 0.25]),
-            _c(-nhw * 0.48, nhw * 0.48, 9.96, 10.50 + 0.20 * ca_s, hz + 0.08, -4.30, "mantle_top",
-               rot_deg=[6.5, 0.0, 0.0], piv=[0.0, 10.24, hz + 0.30]),
-        ])
-        for s in (1, -1):
-            neck_cubes.append(_c(
-                s * (nhw * 0.70), s * (nhw * 1.02),
-                8.66, 9.48,
-                hz + 0.18, -4.28,
-                "mantle_edge",
-                rot_deg=[8.0, 0.0, s * 14.0],
-                piv=[s * nhw * 0.84, 9.12, hz + 0.80],
-            ))
-
-    # =========================================================================
-    # 2. SCULPTED HONEY BADGER CRANIUM, SEALED EYE SOCKETS & COMPACT SNOUT
-    # =========================================================================
-    head_cubes = [
-        # --- A. Broad Low Cranium & Muscular Cheekbones (Jet-Black Mask) ---
-        # Rear cranium behind eye sockets (solid back wall)
-        _c(-skull_hw, skull_hw, hy - 1.56, head_top - 0.06,
-           eye_z_back - 0.18, hz + 1.15, "face_black"),
-        # Broad lower cheek & zygomatic mass beneath carved eye alcoves
-        _c(-cheek_hw, cheek_hw, hy - 1.66, eye_y0 + 0.08,
-           eye_z_front - 0.16, eye_z_back + 0.30, "face_black"),
-        # Narrowed inter-orbital nasal-bridge core BETWEEN left & right carved eye alcoves!
-        _c(-bridge_hw, bridge_hw, eye_y0 - 0.08, eye_y1 + 0.34,
-           eye_z_front - 0.56, eye_z_back + 0.24, "face_black"),
-        # Solid black forehead brow block tucked cleanly BENEATH the white mantle cap
-        # Narrowed slightly at outer front corners so curved 3-part brow_l/r arches own the silhouette!
-        _c(-skull_hw * 0.84, skull_hw * 0.84, eye_y1 + 0.06, head_top - 0.04,
-           eye_z_front - 0.62, hz + 0.60, "brow_black",
-           rot_deg=[10.0, 0.0, 0.0], piv=[0.0, head_top - 0.20, eye_z_back]),
-
-        # --- B. Sleek Unbroken Silver-White Dorsal Crown Helmet ---
-        # Sits solidly on top of brow_black (zero diagonal sliver, zero floating lip!)
-        # Tier 1: Wide bright-silver forehead cap stopping sharply above the dark brow strip
-        _c(-skull_hw * 0.96, skull_hw * 0.96, head_top - 0.08, head_top + 0.48 * ca_s,
-           eye_z_front - 0.46, hz + 1.02, "mantle_edge",
-           rot_deg=[10.0, 0.0, 0.0], piv=[0.0, head_top + 0.20, eye_z_back + 0.35]),
-        # Tier 1B: Crisp overhanging white forehead brow bevel (seated solidly onto brow_black!)
-        _c(-skull_hw * 0.82, skull_hw * 0.82, head_top - 0.22, head_top + 0.24 * ca_s,
-           eye_z_front - 0.78, eye_z_front + 0.20, "mantle_edge",
-           rot_deg=[13.5, 0.0, 0.0], piv=[0.0, head_top + 0.02, eye_z_front - 0.16]),
-        # Tier 2: Gently arched warm silver-ash upper crown plate
-        _c(-skull_hw * 0.72, skull_hw * 0.72, head_top + 0.34 * ca_s, head_top + 0.80 * ca_s,
-           eye_z_front - 0.20, hz + 1.10, "mantle_mid",
-           rot_deg=[9.0, 0.0, 0.0], piv=[0.0, head_top + 0.56 * ca_s, eye_z_back + 0.45]),
-        # Tier 3: Low central crown crest flowing seamlessly into neck mantle!
-        _c(-skull_hw * 0.45, skull_hw * 0.45, head_top + 0.66 * ca_s, head_top + crown_h,
-           eye_z_front + 0.34, hz + 1.16, "mantle_top",
-           rot_deg=[7.5, 0.0, 0.0], piv=[0.0, head_top + 0.82 * ca_s, eye_z_back + 0.55]),
-
-        # --- C. Compact Blunt Rectangular Muzzle & Sculpted Charcoal Nose Pad ---
-        # Flat-topped dark nasal bridge stepping cleanly below the silver brow (+9 deg downward slope!)
-        _c(-muzzle_hw * 0.78, muzzle_hw * 0.78, hy - 0.20, hy + 0.76,
-           snout_front_z + 0.14, eye_z_front + 0.46, "muzzle_dark",
-           rot_deg=[9.0, 0.0, 0.0], piv=[0.0, hy + 0.28, eye_z_front]),
-        # Sturdy compact upper muzzle / whisker cheeks
-        _c(-muzzle_hw, muzzle_hw, hy - 1.20, hy + 0.14,
-           snout_front_z + 0.08, eye_z_front + 0.48, "face_black"),
-        # Crisp upper lip rim slightly overhanging closed lower jaw
-        _c(-muzzle_hw * 0.90, muzzle_hw * 0.90, hy - 1.38, hy - 0.88,
-           snout_front_z - 0.06, eye_z_front + 0.18, "lip_black"),
-        # Projecting boxy charcoal-black nose pad (rhinarium)
-        _c(-nose_hw, nose_hw, hy - 0.78, hy + 0.30,
-           nose_front_z, snout_front_z + 0.36, "nose_pad"),
-        # Subtle shiny upper nose-tip bevel
-        _c(-nose_hw * 0.86, nose_hw * 0.86, hy + 0.16, hy + 0.42,
-           nose_front_z + 0.08, snout_front_z + 0.42, "nose_top",
-           rot_deg=[12.0, 0.0, 0.0], piv=[0.0, hy + 0.28, snout_front_z + 0.12]),
-        # Central vertical philtrum split between sculpted dark nostrils
-        _c(-0.22 * hw_s, 0.22 * hw_s, hy - 0.72, hy + 0.12,
-           nose_front_z - 0.10, nose_front_z + 0.16, "nose_pad"),
-
-        # --- D. Sealed 3D Upper Mouth Cavity (100% Hidden when Jaw Closed!) ---
-        _c(-muzzle_hw * 0.58, muzzle_hw * 0.58, hy - 1.24, hy - 0.90,
-           snout_front_z + 0.30, eye_z_back + 0.10, "mouth_palate"),
-        _c(-muzzle_hw * 0.70, muzzle_hw * 0.70, hy - 2.18, hy - 0.68,
-           eye_z_back - 0.25, eye_z_back + 0.55, "mouth_throat"),
-        _c(-0.74 * hw_s, 0.74 * hw_s, hy - 1.62, hy - 1.20,
-           snout_front_z + 0.22, snout_front_z + 0.50, "tooth_ivory"),
+def build_head_and_neck():
+    """Build Option 1 Hybrid Sculpted Voxel-Wedge Head + Neck (68 boxes, 0 clashes)."""
+    neck_piv = [0.0, 6.95, -6.50]
+    neck_cubes = [
+        _box(-3.08, 3.08, 5.18, 7.66, -9.05, -5.95, "body_dark"),
+        _box(-2.58, 2.58, 4.74, 5.95, -8.65, -5.95, "belly_dark", [-11.0, 0.0, 0.0], [0.0, 5.34, -7.25]),
+        _box(-3.26, 3.26, 7.22, 8.32, -9.05, -6.15, "mantle_side", [9.0, 0.0, 0.0], [0.0, 8.32, -6.40]),
+        _box(-2.76, 2.76, 8.12, 8.98, -9.00, -6.20, "mantle_mid",  [9.0, 0.0, 0.0], [0.0, 8.98, -6.40]),
+        _box(-1.98, 1.98, 8.76, 9.48, -8.95, -6.25, "mantle_mid",  [8.5, 0.0, 0.0], [0.0, 9.48, -6.40]),
+        _box(-1.12, 1.12, 9.26, 9.78, -8.90, -6.30, "mantle_top",  [8.0, 0.0, 0.0], [0.0, 9.78, -6.40]),
     ]
 
-    # Symmetric Sculpted Head Details
-    for s in (1, -1):
-        # Clean flush cheek-to-muzzle taper wedge (tapers smoothly INWARD from cheek_hw 3.24 -> muzzle_hw 2.08!)
-        head_cubes.append(_c(
-            s * (muzzle_hw * 0.72), s * (cheek_hw * 0.92),
-            hy - 1.54, eye_y0 + 0.02,
-            snout_front_z + 0.55, eye_z_front + 0.50,
-            "face_black",
-            rot_deg=[0.0, s * 22.0, 0.0],
-            piv=[s * (cheek_hw * 0.90), hy - 0.80, eye_z_front + 0.35],
-        ))
-        # Rounded angled lateral temple mantle hood (flush smooth rim above eye & ear — zero jagged notch!)
-        head_cubes.append(_c(
-            s * (skull_hw * 0.68), s * (skull_hw * 1.00),
-            head_top - 0.14, head_top + 0.38 * ca_s,
-            eye_z_front + 0.22, hz + 1.06,
-            "mantle_edge",
-            rot_deg=[9.8, 0.0, s * 12.0],
-            piv=[s * skull_hw * 0.82, head_top + 0.12, eye_z_back + 0.25],
-        ))
-        # Solid deep orbital socket housing (welds rear cranium, bridge, and cheek -> ZERO light leaks!)
-        head_cubes.append(_c(
-            s * (bridge_hw - 0.14), s * (skull_hw * 0.90),
-            eye_y0 - 0.14, eye_y1 + 0.12,
-            eye_z_front + 0.46, eye_z_back + 0.26,
-            "socket_dark",
-        ))
-        # Sculpted protective lower-outer eyelid & zygomatic skin rim cradling the eye cleanly!
-        head_cubes.append(_c(
-            s * (bridge_hw * 0.92), s * (skull_hw * 0.96),
-            eye_y0 - 0.20, eye_y0 + 0.20,
-            eye_z_front - 0.18, eye_z_back + 0.18,
-            "cheek_rim",
-            rot_deg=[3.0, s * -16.0, 0.0],
-            piv=[s * (skull_hw * 0.74), eye_y0, eye_z_front + 0.55],
-        ))
-        # Sleek outer-posterior orbital temple wall wrapping cleanly up to the eye's outer corner!
-        # Covers the side face of the eyeball cube completely so ONLY ONE clean angled cornea plane shows!
-        head_cubes.append(_c(
-            s * (skull_hw * 0.78), s * (skull_hw * 0.98),
-            eye_y0 - 0.12, eye_y1 + 0.16,
-            eye_z_front + 0.34, eye_z_back + 0.28,
-            "face_black",
-            rot_deg=[0.0, s * -16.0, 0.0],
-            piv=[s * (skull_hw * 0.88), eye_yc, eye_z_back],
-        ))
-        # Dark fleshy inner mouth side-cheek liner (seals mouth corners cleanly during 40-deg roar!)
-        head_cubes.append(_c(
-            s * (muzzle_hw * 0.56), s * (muzzle_hw * 0.82),
-            hy - 1.98, hy - 1.00,
-            eye_z_front + 0.10, eye_z_back + 0.35,
-            "mouth_throat",
-        ))
-        # Deep sculpted recessed nostril pit & outer nose ala
-        head_cubes.append(_c(
-            s * (0.26 * hw_s), s * (0.94 * hw_s),
-            hy - 0.42, hy + 0.12,
-            nose_front_z - 0.08, nose_front_z + 0.22,
-            "nostril_pit",
-        ))
-        head_cubes.append(_c(
-            s * (0.94 * hw_s), s * (nose_hw * 0.98),
-            hy - 0.56, hy + 0.18,
-            nose_front_z - 0.03, nose_front_z + 0.28,
-            "nose_pad",
-        ))
-        # Clean v7 Curved Ivory Upper Canine (100% sealed inside closed jaw; dedicated fang pass later!)
-        cx_u = s * (1.18 * hw_s)
-        cz_u = snout_front_z + 0.50
-        head_cubes.append(_c(
-            cx_u - 0.20 * hw_s, cx_u + 0.20 * hw_s,
-            hy - 1.84, hy - 1.14,
-            cz_u - 0.20, cz_u + 0.20,
-            "tooth_ivory",
-            rot_deg=[-5.0, 0.0, s * 4.0],
-            piv=[cx_u, hy - 1.28, cz_u],
-        ))
-        head_cubes.append(_c(
-            cx_u - 0.12 * hw_s, cx_u + 0.12 * hw_s,
-            hy - 2.12, hy - 1.72,
-            cz_u - 0.12, cz_u + 0.12,
-            "tooth_tip",
-            rot_deg=[-11.0, 0.0, s * 6.0],
-            piv=[cx_u, hy - 1.78, cz_u],
-        ))
-        head_cubes.append(_c(
-            s * (1.02 * hw_s), s * (1.30 * hw_s),
-            hy - 1.52, hy - 1.16,
-            cz_u + 0.42, eye_z_back + 0.08,
-            "tooth_ivory",
-        ))
+    head_piv = [0.0, 6.82, -8.75]
+    head_cubes = [
+        # 1. Structured predator cranium & glabella bridge
+        _box(-2.64, 2.64, 5.12, 8.06, -10.82, -8.15, "face_dark"),
+        _box(-2.26, 2.26, 5.22, 6.80, -11.78, -10.58, "face_dark"),
+        _box(-1.02, 1.02, 7.14, 8.16, -12.02, -10.62, "brow_dark", [14.0, 0.0, 0.0], [0.0, 7.68, -11.35]),
 
-    # =========================================================================
-    # 3. SOLIDLY-EMBEDDED NATURAL PREDATOR EYES, FLUSH LIDS & SCOWLING BROWS
-    #    - Eyeball extends solidly INTO the nasal bridge, rear cranium, AND
-    #      lower cheek floor -> ZERO air gap from ANY macro angle!
-    #    - Glossy dark iris + crisp natural specular catchlight are PAINTED
-    #      directly onto the eyeball's 4-texel/px cornea face -> ZERO floating
-    #      white brick sticking out from the side!
-    # =========================================================================
-    eye_sub_bones = []
+        # 2. Curved stepped silver crown dome (flush over forehead, zero flat visor brim!)
+        _box(-2.66, 2.66, 7.90, 8.62, -11.00, -8.25, "mantle_side", [8.5, 0.0, 0.0], [0.0, 8.26, -9.60]),
+        _box(-2.22, 2.22, 8.50, 9.22, -10.95, -8.25, "mantle_mid",  [8.5, 0.0, 0.0], [0.0, 8.86, -9.60]),
+        _box(-1.46, 1.46, 9.04, 9.60, -10.80, -8.25, "mantle_top",  [8.0, 0.0, 0.0], [0.0, 9.32, -9.60]),
+        _box(-2.46, 2.46, 7.96, 8.70, -11.98, -10.48, "mantle_side", [23.0, 0.0, 0.0], [0.0, 8.36, -10.75]),
+        _box(-1.98, 1.98, 8.48, 9.16, -11.74, -10.38, "mantle_mid",  [25.0, 0.0, 0.0], [0.0, 8.86, -10.65]),
+        _box(-1.26, 1.26, 8.94, 9.48, -11.36, -10.28, "mantle_top",  [23.0, 0.0, 0.0], [0.0, 9.24, -10.55]),
+
+        # 3. Continuous ~17 deg downward-sloping nasal bridge + upper muzzle & lip
+        _box(-1.12, 1.12, 6.76, 7.56, -14.18, -11.40, "snout_top", [17.0, 0.0, 0.0], [0.0, 7.22, -12.65]),
+        _box(-1.12, 1.12, 5.92, 6.94, -14.12, -11.50, "snout_dark"),
+        _box(-1.04, 1.04, 5.94, 6.32, -14.26, -13.80, "lip_dark"),
+
+        # 4. 3D sculpted nose pad top & central septum ridge
+        _box(-1.08, 1.08, 6.68, 7.06, -14.34, -13.84, "nose_pad"),
+        _box(-0.26, 0.26, 6.14, 6.72, -14.38, -13.86, "nose_pad"),
+
+        # 5. Sealed 3D upper mouth vault & upper incisors
+        _box(-0.80, 0.80, 6.00, 6.32, -13.52, -11.20, "mouth_palate"),
+        _box(-0.74, 0.74, 5.56, 6.36, -11.42, -10.75, "mouth_throat"),
+        _box(-0.48, 0.48, 5.86, 6.08, -13.66, -13.44, "tooth_ivory"),
+    ]
+
+    brow_bones = []
     for s, tag in ((1, "l"), (-1, "r")):
-        # Deep, solid, single-plane predator eyeball angled 26 deg outward so ONE clean cornea plane
-        # reads naturally from Front, Hero 3/4, Head Detail, AND Side (outer side tucked behind temple wall!)
-        eye_piv = [s * (bridge_hw + 0.58 * hw_s), eye_yc, eye_z_front + 0.42]
-        head_cubes.append(_c(
-            s * (bridge_hw - 0.26 * hw_s), s * (bridge_hw + 1.06 * hw_s),
-            eye_y0 - 0.14, eye_y1 - 0.04,
-            eye_z_front + 0.08, eye_z_back + 0.18,
-            f"eye_cornea_{tag}",
-            rot_deg=[1.5, s * -26.0, 0.0],
-            piv=eye_piv,
+        head_cubes.append(_box(
+            s * 1.98, s * 2.52, 7.86, 8.46, -11.50, -8.35, "mantle_side",
+            [11.0, 0.0, s * 16.0], [s * 2.26, 8.16, -9.90],
         ))
+        # 4-walled deep carved eye socket
+        head_cubes.append(_box(
+            s * 2.22, s * 2.64, 6.56, 8.04, -11.58, -10.42, "face_dark",
+            [0.0, s * 11.0, 0.0], [s * 2.44, 7.30, -10.80],
+        ))
+        head_cubes.append(_box(
+            s * 1.00, s * 2.24, 6.84, 7.76, -11.42, -10.68, "eye_socket",
+        ))
+        head_cubes.append(_box(
+            s * 1.24, s * 2.12, 6.96, 7.64, -11.78, -11.12, "eye_dark",
+            [0.0, s * -16.0, 0.0], [s * 1.68, 7.30, -11.44],
+        ))
+        head_cubes.append(_box(
+            s * 1.50, s * 1.82, 7.22, 7.50, -11.84, -11.56, "eye_glint",
+            [0.0, s * -16.0, 0.0], [s * 1.68, 7.30, -11.44],
+        ))
+        # Articulated V-scowl brow ridge nested flush under silver forehead dome
+        brow_piv = [s * 1.66, 7.78, -11.45]
+        brow_bones.append({
+            "name": f"brow_{tag}",
+            "parent": "head",
+            "pivot": brow_piv,
+            "cubes": [
+                _box(
+                    s * 0.86, s * 2.44, 7.56, 8.02, -11.98, -10.62, "brow_dark",
+                    [12.0, s * -12.0, s * -11.0], brow_piv,
+                ),
+            ],
+        })
+        # Continuous inward-tapered cheek-to-snout side wedge + lower cheek swell
+        head_cubes.append(_box(
+            s * 1.10, s * 2.56, 5.82, 6.94, -13.90, -10.70, "snout_side",
+            [6.0, s * 23.0, 0.0], [s * 2.52, 6.38, -10.80],
+        ))
+        head_cubes.append(_box(
+            s * 1.18, s * 2.60, 5.20, 6.22, -12.95, -10.60, "face_dark",
+            [0.0, s * 23.0, 0.0], [s * 2.56, 5.72, -10.70],
+        ))
+        # Sculpted nostril wing + recessed dark nostril pit
+        head_cubes.append(_box(s * 0.76, s * 1.06, 6.22, 6.72, -14.32, -13.88, "nose_pad"))
+        head_cubes.append(_box(s * 0.28, s * 0.74, 6.28, 6.66, -14.16, -13.82, "nostril_pit"))
+        # Sealed inner mouth cheek wall
+        head_cubes.append(_box(s * 0.72, s * 0.86, 5.62, 6.20, -12.25, -11.00, "mouth_throat"))
+        # Curved ivory upper canines (100% hidden when jaw closed) + upper premolars
+        fx, fz = s * 0.70, -13.42
+        head_cubes.append(_box(
+            fx - 0.14, fx + 0.14, 5.68, 6.12, fz - 0.14, fz + 0.14, "tooth_ivory",
+            [-6.0, 0.0, s * 4.0], [fx, 6.06, fz],
+        ))
+        head_cubes.append(_box(
+            fx - 0.09, fx + 0.09, 5.42, 5.74, fz - 0.09, fz + 0.09, "tooth_tip",
+            [-12.0, 0.0, s * 6.0], [fx, 5.70, fz],
+        ))
+        head_cubes.append(_box(s * 0.60, s * 0.76, 5.80, 6.04, -13.05, -11.70, "tooth_ivory"))
 
-        # Sculpted 3-Segment Curved Supraorbital Brow Arch (brow_l / brow_r):
-        # Smooth organic curve right above the eye (inner nasal blend -> arched mid crest -> curved outer taper)
-        # Replaces the single sharp rectangular shelf with a natural rounded badger brow!
-        brow_piv = [s * (bridge_hw + 0.56 * hw_s), eye_y1 + 0.04, eye_z_front + 0.26]
-        brow_cubes = [
-            # 1. Inner medial brow slope blending gently into the nasal bridge
-            _c(
-                s * (bridge_hw * 0.72), s * (bridge_hw + 0.42 * hw_s),
-                eye_y1 - 0.09 * bs_s, eye_y1 + 0.13 * bs_s,
-                eye_z_front - 0.26, eye_z_front + 0.62,
-                "brow_black",
-                rot_deg=[8.0, s * -6.0, s * (-14.0 * bs_s)],
-                piv=[s * (bridge_hw + 0.08 * hw_s), eye_y1 + 0.02, eye_z_front + 0.10],
-            ),
-            # 2. Central curved supraorbital arch peaking smoothly over the eye
-            _c(
-                s * (bridge_hw + 0.22 * hw_s), s * (bridge_hw + 0.94 * hw_s),
-                eye_y1 - 0.05 * bs_s, eye_y1 + 0.16 * bs_s,
-                eye_z_front - 0.20, eye_z_back + 0.16,
-                "brow_black",
-                rot_deg=[6.0, s * -20.0, s * (-3.0 * bs_s)],
-                piv=[s * (bridge_hw + 0.58 * hw_s), eye_y1 + 0.05, eye_z_front + 0.28],
-            ),
-            # 3. Outer lateral brow tail curving softly DOWNWARD into the rear temple (ZERO pointy corner!)
-            _c(
-                s * (bridge_hw + 0.74 * hw_s), s * (skull_hw * 0.96),
-                eye_y1 - 0.14 * bs_s, eye_y1 + 0.10 * bs_s,
-                eye_z_front + 0.10, eye_z_back + 0.24,
-                "brow_black",
-                rot_deg=[4.0, s * -34.0, s * (17.0 * bs_s)],
-                piv=[s * (bridge_hw + 0.88 * hw_s), eye_y1 + 0.02, eye_z_front + 0.45],
-            ),
-        ]
+    # Sealed muscular lower jaw + lower incisors/canines + tongue
+    jaw_piv = [0.0, 5.74, -10.65]
+    jaw_cubes = [
+        _box(-1.00, 1.00, 5.10, 5.94, -13.72, -10.30, "jaw_dark"),
+        _box(-1.90, 1.90, 5.04, 5.98, -11.62, -9.50, "jaw_dark"),
+        _box(-0.84, 0.84, 4.94, 5.32, -13.42, -10.50, "belly_dark", [-5.0, 0.0, 0.0], [0.0, 5.12, -12.0]),
+        _box(-0.72, 0.72, 5.64, 5.92, -13.40, -10.98, "mouth_floor"),
+        _box(-0.44, 0.44, 5.82, 6.20, -13.50, -13.28, "tooth_ivory"),
+    ]
+    for s in (1, -1):
+        lx, lz = s * 0.64, -13.34
+        jaw_cubes.append(_box(
+            lx - 0.13, lx + 0.13, 5.84, 6.28, lz - 0.13, lz + 0.13, "tooth_ivory",
+            [10.0, 0.0, s * -5.0], [lx, 5.92, lz],
+        ))
+        jaw_cubes.append(_box(
+            lx - 0.08, lx + 0.08, 6.22, 6.48, lz - 0.08, lz + 0.08, "tooth_tip",
+            [15.0, 0.0, s * -7.0], [lx, 6.24, lz],
+        ))
+        jaw_cubes.append(_box(s * 0.54, s * 0.70, 5.82, 6.08, -12.92, -11.58, "tooth_ivory"))
 
-        # Flush Articulated Upper Eyelid (lid_l / lid_r):
-        lid_piv = [s * (bridge_hw + 0.58 * hw_s), eye_y1 - 0.02, eye_z_front + 0.42]
-        lid_cubes = [
-            _c(
-                s * (bridge_hw - 0.18 * hw_s), s * (bridge_hw + 1.09 * hw_s),
-                eye_y1 - 0.16, eye_y1 + 0.04,
-                eye_z_front + 0.04, eye_z_back + 0.14,
-                "lid_black",
-                rot_deg=[1.5, s * -26.0, 0.0],
-                piv=eye_piv,
-            ),
-        ]
-        eye_sub_bones.extend([
-            {"name": f"brow_{tag}", "parent": "head", "pivot": brow_piv, "cubes": brow_cubes},
-            {"name": f"lid_{tag}",  "parent": "head", "pivot": lid_piv,  "cubes": lid_cubes},
-        ])
+    tongue_piv = [0.0, 5.84, -11.20]
+    tongue_cubes = [
+        _box(-0.54, 0.54, 5.76, 5.95, -12.72, -11.08, "tongue_pink"),
+        _box(-0.40, 0.40, 5.78, 5.94, -13.20, -12.52, "tongue_pink", [8.0, 0.0, 0.0], [0.0, 5.86, -12.56]),
+    ]
 
-    # =========================================================================
-    # 4. TINY FLUSH C-RIDGE EARS (Authentic Nearly-Earless Mellivora capensis!)
-    # =========================================================================
     ear_bones = []
     for s, tag in ((1, "l"), (-1, "r")):
-        ear_piv = [s * (skull_hw * 0.98), hy + 0.22, hz - 0.35]
-        ear_cubes = [
-            _c(
-                s * (skull_hw * 0.92), s * (skull_hw * 0.92 + 0.52 * hw_s),
-                hy - 0.40, hy + 0.82,
-                hz - 0.72, hz + 0.22,
-                "ear_rim",
-                rot_deg=[4.0, s * -16.0, s * 6.0],
-                piv=ear_piv,
-            ),
-            _c(
-                s * (skull_hw * 0.94), s * (skull_hw * 0.94 + 0.46 * hw_s),
-                hy + 0.54, hy + 0.94,
-                hz - 0.52, hz + 0.30,
-                "ear_rim",
-                rot_deg=[-8.0, s * -18.0, s * 10.0],
-                piv=ear_piv,
-            ),
-            _c(
-                s * (skull_hw * 0.94 + 0.14 * hw_s), s * (skull_hw * 0.94 + 0.48 * hw_s),
-                hy - 0.22, hy + 0.58,
-                hz - 0.76, hz - 0.16,
-                "ear_inner",
-                rot_deg=[4.0, s * -16.0, s * 6.0],
-                piv=ear_piv,
-            ),
-        ]
-        ear_bones.append({"name": f"ear_{tag}", "parent": "head", "pivot": ear_piv, "cubes": ear_cubes})
+        ep = [s * 2.62, 7.06, -9.25]
+        ear_bones.append({
+            "name": f"ear_{tag}",
+            "parent": "head",
+            "pivot": ep,
+            "cubes": [
+                _box(s * 2.56, s * 2.92, 6.56, 7.62, -9.62, -8.78, "ear_dark", [0.0, s * -14.0, 0.0], ep),
+                _box(s * 2.70, s * 2.94, 6.74, 7.42, -9.64, -9.16, "ear_inner", [0.0, s * -14.0, 0.0], ep),
+            ],
+        })
 
-    # =========================================================================
-    # 5. HEAVY CRUSHING LOWER JAW, LOWER CANINES/INCISORS & ARTICULATED TONGUE
-    # =========================================================================
-    jaw_piv = [0.0, hy - 1.44, eye_z_back + 0.18]   # [0.0, 6.21, -9.52]
-    jaw_h   = 1.04 * jd_s
-    jaw_y1  = hy - 1.34                              # 6.31 px
-    jaw_y0  = jaw_y1 - jaw_h                         # 5.27 px
-    jaw_hw  = muzzle_hw * 0.84                       # 1.75 px
-    chin_z  = snout_front_z + 0.14                   # -13.34 px
-
-    jaw_cubes = [
-        _c(-jaw_hw, jaw_hw, jaw_y0, jaw_y1,
-           chin_z, jaw_piv[2] + 0.85, "jaw_black"),
-        _c(-jaw_hw * 1.12, jaw_hw * 1.12, jaw_y0 + 0.08, jaw_y1 + 0.28,
-           jaw_piv[2] - 0.85, jaw_piv[2] + 1.25, "jaw_black"),
-        _c(-jaw_hw * 0.74, jaw_hw * 0.74, jaw_y0 - 0.12 * jd_s, jaw_y0 + 0.30,
-           chin_z + 0.24, jaw_piv[2] + 0.50, "throat_black",
-           rot_deg=[-4.0, 0.0, 0.0], piv=[0.0, jaw_y0 + 0.08, (chin_z + jaw_piv[2]) * 0.5]),
-        _c(-jaw_hw * 0.64, jaw_hw * 0.64, jaw_y1 - 0.42, jaw_y1 - 0.04,
-           chin_z + 0.30, jaw_piv[2] + 0.20, "mouth_floor"),
-        _c(-0.66 * hw_s, 0.66 * hw_s, jaw_y1 - 0.16, jaw_y1 + 0.28,
-           chin_z + 0.20, chin_z + 0.48, "tooth_ivory"),
+    return [
+        {"name": "neck",   "parent": "chest", "pivot": neck_piv,   "cubes": neck_cubes},
+        {"name": "head",   "parent": "neck",  "pivot": head_piv,   "cubes": head_cubes},
+        *brow_bones,
+        *ear_bones,
+        {"name": "jaw",    "parent": "head",  "pivot": jaw_piv,    "cubes": jaw_cubes},
+        {"name": "tongue", "parent": "jaw",   "pivot": tongue_piv, "cubes": tongue_cubes},
     ]
 
-    for s in (1, -1):
-        cx_l = s * (0.92 * hw_s)
-        cz_l = chin_z + 0.40
-        jaw_cubes.append(_c(
-            cx_l - 0.17 * hw_s, cx_l + 0.17 * hw_s,
-            jaw_y1 - 0.16, jaw_y1 + 0.44,
-            cz_l - 0.17, cz_l + 0.17,
-            "tooth_ivory",
-            rot_deg=[8.0, 0.0, s * -4.0],
-            piv=[cx_l, jaw_y1, cz_l],
-        ))
-        jaw_cubes.append(_c(
-            cx_l - 0.11 * hw_s, cx_l + 0.11 * hw_s,
-            jaw_y1 + 0.36, jaw_y1 + 0.66,
-            cz_l - 0.11, cz_l + 0.11,
-            "tooth_tip",
-            rot_deg=[14.0, 0.0, s * -6.0],
-            piv=[cx_l, jaw_y1 + 0.40, cz_l],
-        ))
-        jaw_cubes.append(_c(
-            s * (0.84 * hw_s), s * (1.12 * hw_s),
-            jaw_y1 - 0.14, jaw_y1 + 0.22,
-            cz_l + 0.44, jaw_piv[2] - 0.18,
-            "tooth_ivory",
-        ))
 
-    tongue_piv = [0.0, jaw_y1 - 0.16, jaw_piv[2] - 0.35]
-    tongue_cubes = [
-        _c(-0.74 * hw_s, 0.74 * hw_s, jaw_y1 - 0.30, jaw_y1 + 0.04,
-           chin_z + 1.05, jaw_piv[2] - 0.10, "tongue_pink"),
-        _c(-0.56 * hw_s, 0.56 * hw_s, jaw_y1 - 0.24, jaw_y1 + 0.02,
-           chin_z + 0.48, chin_z + 1.24, "tongue_tip",
-           rot_deg=[8.0, 0.0, 0.0], piv=[0.0, jaw_y1 - 0.10, chin_z + 1.15]),
+def build_bones():
+    """Build the full 28-bone Honey Badger model (131 boxes, 0 face clashes)."""
+    waist_cubes = [
+        _box(-3.48, 3.48, 4.52, 7.02, -2.55, 3.85, "body_dark"),
+        _box(-2.84, 2.84, 4.06, 4.72, -2.35, 3.55, "belly_dark", [2.5, 0.0, 0.0], [0.0, 4.38, 0.60]),
+        _box(-3.82, 3.82, 6.18, 7.82, -2.65, 3.92, "mantle_side", [-1.4, 0.0, 0.0], [0.0, 7.00, 0.60]),
+        _box(-3.30, 3.30, 7.68, 8.74, -2.60, 3.88, "mantle_mid",  [-1.4, 0.0, 0.0], [0.0, 8.20, 0.60]),
+        _box(-2.40, 2.40, 8.60, 9.40, -2.55, 3.84, "mantle_mid",  [-1.4, 0.0, 0.0], [0.0, 9.00, 0.60]),
+        _box(-1.30, 1.30, 9.28, 9.84, -2.50, 3.80, "mantle_top",  [-1.4, 0.0, 0.0], [0.0, 9.56, 0.60]),
     ]
 
-    bones = []
-    if include_neck:
-        bones.append({"name": "root", "pivot": [0.0, 0.0, 0.0], "cubes": []})
-        bones.append({"name": "neck", "parent": "root", "pivot": neck_piv, "cubes": neck_cubes})
-        head_parent = "neck"
-    else:
-        bones.append({"name": "root", "pivot": [0.0, 0.0, 0.0], "cubes": []})
-        head_parent = "root"
+    chest_cubes = [
+        _box(-3.66, 3.66, 4.38, 7.20, -6.35, -1.85, "body_dark"),
+        _box(-3.02, 3.02, 3.98, 4.64, -5.95, -1.95, "belly_dark"),
+        _box(-2.96, 2.96, 4.55, 6.90, -7.35, -5.40, "body_dark", [-15.0, 0.0, 0.0], [0.0, 5.70, -6.35]),
+        _box(-3.98, 3.98, 6.36, 8.00, -4.95, -1.80, "mantle_side", [-1.0, 0.0, 0.0], [0.0, 7.18, -3.40]),
+        _box(-3.44, 3.44, 7.86, 8.94, -4.90, -1.85, "mantle_mid",  [-1.0, 0.0, 0.0], [0.0, 8.40, -3.40]),
+        _box(-2.50, 2.50, 8.80, 9.64, -4.85, -1.90, "mantle_mid",  [-1.0, 0.0, 0.0], [0.0, 9.22, -3.40]),
+        _box(-1.36, 1.36, 9.50, 10.08, -4.80, -1.95, "mantle_top", [-1.0, 0.0, 0.0], [0.0, 9.79, -3.40]),
+        _box(-3.76, 3.76, 6.62, 8.00, -7.15, -4.45, "mantle_side", [8.0, 0.0, 0.0], [0.0, 8.00, -4.65]),
+        _box(-3.24, 3.24, 7.84, 8.92, -7.10, -4.50, "mantle_mid",  [8.0, 0.0, 0.0], [0.0, 8.92, -4.65]),
+        _box(-2.34, 2.34, 8.76, 9.62, -7.05, -4.55, "mantle_mid",  [8.0, 0.0, 0.0], [0.0, 9.62, -4.65]),
+        _box(-1.26, 1.26, 9.46, 10.04, -7.00, -4.60, "mantle_top", [7.5, 0.0, 0.0], [0.0, 10.04, -4.65]),
+    ]
 
-    bones.append({"name": "head", "parent": head_parent, "pivot": head_piv, "cubes": head_cubes})
-    bones.extend(eye_sub_bones)
-    bones.extend(ear_bones)
-    bones.append({"name": "jaw", "parent": "head", "pivot": jaw_piv, "cubes": jaw_cubes})
-    bones.append({"name": "tongue", "parent": "jaw", "pivot": tongue_piv, "cubes": tongue_cubes})
-    return bones
+    hips_cubes = [
+        _box(-3.46, 3.46, 4.62, 7.08, 3.15, 7.80, "body_dark"),
+        _box(-2.80, 2.80, 4.35, 5.05, 3.20, 7.00, "belly_dark", [6.0, 0.0, 0.0], [0.0, 4.70, 5.10]),
+        _box(-2.80, 2.80, 4.80, 6.95, 6.85, 8.75, "body_dark", [-18.0, 0.0, 0.0], [0.0, 5.90, 7.75]),
+        _box(-3.74, 3.74, 6.26, 7.86, 3.10, 6.05, "mantle_side", [-6.0, 0.0, 0.0], [0.0, 7.06, 4.55]),
+        _box(-3.22, 3.22, 7.70, 8.76, 3.15, 6.00, "mantle_mid",  [-6.0, 0.0, 0.0], [0.0, 8.23, 4.55]),
+        _box(-2.32, 2.32, 8.58, 9.38, 3.20, 5.95, "mantle_mid",  [-6.0, 0.0, 0.0], [0.0, 8.98, 4.55]),
+        _box(-1.26, 1.26, 9.22, 9.78, 3.25, 5.90, "mantle_top",  [-5.5, 0.0, 0.0], [0.0, 9.50, 4.55]),
+        _box(-3.36, 3.36, 6.32, 7.72, 5.50, 8.75, "mantle_side", [-22.0, 0.0, 0.0], [0.0, 7.72, 5.75]),
+        _box(-2.82, 2.82, 7.52, 8.56, 5.50, 8.60, "mantle_mid",  [-22.0, 0.0, 0.0], [0.0, 8.56, 5.75]),
+        _box(-1.98, 1.98, 8.36, 9.14, 5.50, 8.40, "mantle_mid",  [-22.0, 0.0, 0.0], [0.0, 9.14, 5.75]),
+        _box(-1.06, 1.06, 8.98, 9.52, 5.50, 8.15, "mantle_top",  [-21.0, 0.0, 0.0], [0.0, 9.52, 5.75]),
+    ]
+
+    t1_piv = [0.0, 6.28, 8.35]
+    t2_piv = [0.0, 5.02, 10.40]
+    t3_piv = [0.0, 3.82, 12.35]
+    tail_1_cubes = [
+        _box(-2.08, 2.08, 4.18, 7.12, 7.10, 10.85, "body_dark",   [-29.0, 0.0, 0.0], t1_piv),
+        _box(-1.94, 1.94, 6.82, 7.66, 7.05, 10.75, "mantle_side", [-29.0, 0.0, 0.0], t1_piv),
+        _box(-1.28, 1.28, 7.46, 7.96, 7.20, 10.55, "mantle_top",  [-29.0, 0.0, 0.0], t1_piv),
+    ]
+    tail_2_cubes = [
+        _box(-1.76, 1.76, 3.12, 5.95, 9.90, 12.88, "body_dark",   [-30.0, 0.0, 0.0], t2_piv),
+        _box(-1.40, 1.40, 5.68, 6.32, 9.85, 12.22, "mantle_side", [-30.0, 0.0, 0.0], t2_piv),
+    ]
+    tail_3_cubes = [
+        _box(-1.36, 1.36, 2.38, 4.72, 11.98, 14.35, "body_dark",  [-29.0, 0.0, 0.0], t3_piv),
+        _box(-0.94, 0.94, 2.60, 4.20, 13.48, 14.74, "belly_dark", [-29.0, 0.0, 0.0], t3_piv),
+    ]
+
+    leg_bones = []
+    for s, tag in ((1, "fl"), (-1, "fr")):
+        cx = s * 2.38
+        sh_piv, elb_piv, wr_piv = [cx, 6.15, -3.72], [cx, 3.25, -3.58], [cx, 1.12, -3.88]
+        u_cubes = [_box(cx - 1.18, cx + 1.18, 3.05, 6.65, -5.02, -2.38, "leg_dark", [-4.0, 0.0, 0.0], sh_piv)]
+        l_cubes = [_box(cx - 1.08, cx + 1.08, 1.00, 3.48, -4.80, -2.70, "leg_dark", [2.5, 0.0, 0.0], wr_piv)]
+        p_cubes = [_box(cx - 1.14, cx + 1.14, 0.00, 1.12, -5.80, -3.00, "paw_dark")]
+        for frac in (-0.66, -0.22, 0.22, 0.66):
+            tx = cx + frac * 1.04
+            p_cubes.append(_box(tx - 0.14, tx + 0.14, 0.18, 0.64, -6.42, -5.70, "claw_ivory", [14.0, 0.0, 0.0], [tx, 0.42, -5.74]))
+        leg_bones.extend([
+            {"name": f"leg_{tag}_upper", "parent": "chest",            "pivot": sh_piv,  "cubes": u_cubes},
+            {"name": f"leg_{tag}_lower", "parent": f"leg_{tag}_upper", "pivot": elb_piv, "cubes": l_cubes},
+            {"name": f"leg_{tag}_paw",   "parent": f"leg_{tag}_lower", "pivot": wr_piv,  "cubes": p_cubes},
+        ])
+
+    for s, tag in ((1, "hl"), (-1, "hr")):
+        cx = s * 2.34
+        hip_piv, hock_piv, ank_piv = [cx, 6.15, 5.65], [cx, 3.15, 6.70], [cx, 1.08, 5.80]
+        u_cubes = [_box(cx - 1.17, cx + 1.17, 2.95, 6.65, 4.00, 7.38, "leg_dark", [-12.0, 0.0, 0.0], hip_piv)]
+        l_cubes = [_box(cx - 1.02, cx + 1.02, 0.96, 3.52, 5.15, 7.20, "leg_dark", [14.0, 0.0, 0.0], ank_piv)]
+        p_cubes = [_box(cx - 1.08, cx + 1.08, 0.00, 1.08, 4.30, 6.86, "paw_dark")]
+        for frac in (-0.64, -0.21, 0.21, 0.64):
+            tx = cx + frac * 0.98
+            p_cubes.append(_box(tx - 0.12, tx + 0.12, 0.14, 0.52, 3.84, 4.38, "claw_ivory", [12.0, 0.0, 0.0], [tx, 0.34, 4.34]))
+        leg_bones.extend([
+            {"name": f"leg_{tag}_upper", "parent": "hips",             "pivot": hip_piv,  "cubes": u_cubes},
+            {"name": f"leg_{tag}_lower", "parent": f"leg_{tag}_upper", "pivot": hock_piv, "cubes": l_cubes},
+            {"name": f"leg_{tag}_paw",   "parent": f"leg_{tag}_lower", "pivot": ank_piv,  "cubes": p_cubes},
+        ])
+
+    return [
+        {"name": "root",   "pivot": [0.0, 0.0, 0.0],  "cubes": []},
+        {"name": "body",   "parent": "root",   "pivot": [0.0, 6.8, 0.6],  "cubes": []},
+        {"name": "waist",  "parent": "body",   "pivot": [0.0, 6.8, 0.6],  "cubes": waist_cubes},
+        {"name": "chest",  "parent": "waist",  "pivot": [0.0, 6.8, -2.3], "cubes": chest_cubes},
+        *build_head_and_neck(),
+        {"name": "hips",   "parent": "waist",  "pivot": [0.0, 6.8, 3.6],  "cubes": hips_cubes},
+        {"name": "tail_1", "parent": "hips",   "pivot": t1_piv,           "cubes": tail_1_cubes},
+        {"name": "tail_2", "parent": "tail_1", "pivot": t2_piv,           "cubes": tail_2_cubes},
+        {"name": "tail_3", "parent": "tail_2", "pivot": t3_piv,           "cubes": tail_3_cubes},
+        *leg_bones,
+    ]
 
 
-# ---------------------------------------------------------------------------
-# Color Palettes & Crisp 4-Texel/px Minecraft Pixel-Art Painter
-# ---------------------------------------------------------------------------
-PLAIN_COLORS = {
-    "neck_black":   (118, 122, 128),
-    "throat_black": (106, 110, 116),
-    "face_black":   (132, 136, 142),
-    "brow_black":   (118, 122, 130),
-    "cheek_rim":    (128, 132, 138),
-    "lip_black":    (124, 128, 134),
-    "muzzle_dark":  (138, 142, 148),
-    "nose_pad":     (88,  92,  98),
-    "nose_top":     (104, 108, 114),
-    "nostril_pit":  (50,  52,  56),
-    "jaw_black":    (126, 130, 136),
-    "mantle_edge":  (224, 222, 216),
-    "mantle_mid":   (206, 204, 198),
-    "mantle_top":   (192, 190, 184),
-    "socket_dark":  (70,  72,  78),
-    "eye_cornea_l": (30,  32,  38),
-    "eye_cornea_r": (30,  32,  38),
-    "lid_black":    (110, 114, 120),
-    "ear_rim":      (108, 112, 118),
-    "ear_inner":    (66,  68,  74),
-    "mouth_palate": (182, 112, 118),
-    "mouth_floor":  (174, 106, 112),
-    "mouth_gum":    (194, 120, 126),
-    "mouth_throat": (98,  52,  58),
-    "tongue_pink":  (208, 126, 132),
-    "tongue_tip":   (218, 138, 142),
-    "tooth_root":   (222, 210, 184),
-    "tooth_ivory":  (242, 236, 218),
-    "tooth_tip":    (252, 248, 236),
-}
-
-MANTLE_COLORS = {
-    "neck_black":   (30,  28,  30),
-    "throat_black": (24,  22,  24),
-    "face_black":   (35,  33,  35),
-    "brow_black":   (25,  24,  26),
-    "cheek_rim":    (31,  29,  31),
-    "lip_black":    (30,  28,  30),
-    "muzzle_dark":  (43,  41,  43),
-    "nose_pad":     (22,  21,  23),
-    "nose_top":     (50,  48,  51),
-    "nostril_pit":  (9,   9,   11),
-    "jaw_black":    (32,  30,  32),
-    "mantle_edge":  (224, 218, 206),
-    "mantle_mid":   (196, 190, 179),
-    "mantle_top":   (176, 171, 162),
-    "socket_dark":  (16,  15,  17),
-    "eye_cornea_l": (12,  11,  14),
-    "eye_cornea_r": (12,  11,  14),
-    "lid_black":    (26,  25,  27),
-    "ear_rim":      (26,  24,  26),
-    "ear_inner":    (14,  13,  15),
-    "mouth_palate": (152, 64,  70),
-    "mouth_floor":  (142, 58,  64),
-    "mouth_gum":    (176, 78,  84),
-    "mouth_throat": (66,  22,  26),
-    "tongue_pink":  (192, 88,  94),
-    "tongue_tip":   (208, 104, 110),
-    "tooth_root":   (214, 196, 158),
-    "tooth_ivory":  (240, 228, 200),
-    "tooth_tip":    (253, 249, 236),
+SCULPT_COLORS = {
+    "body_dark":    (48, 46, 50),
+    "belly_dark":   (38, 37, 40),
+    "leg_dark":     (44, 43, 46),
+    "paw_dark":     (36, 35, 38),
+    "face_dark":    (52, 50, 54),
+    "brow_dark":    (40, 39, 43),
+    "snout_top":    (58, 56, 60),
+    "snout_side":   (54, 52, 56),
+    "snout_dark":   (50, 48, 52),
+    "lip_dark":     (44, 42, 46),
+    "nose_pad":     (34, 33, 36),
+    "nostril_pit":  (10, 10, 12),
+    "jaw_dark":     (46, 44, 48),
+    "ear_dark":     (38, 37, 40),
+    "ear_inner":    (20, 19, 22),
+    "eye_socket":   (14, 14, 17),
+    "eye_dark":     (12, 12, 15),
+    "eye_glint":    (252, 253, 255),
+    "mantle_side":  (208, 200, 188),
+    "mantle_mid":   (196, 188, 176),
+    "mantle_top":   (184, 176, 165),
+    "claw_ivory":   (222, 204, 172),
+    "mouth_palate": (164, 72, 78),
+    "mouth_floor":  (152, 66, 72),
+    "mouth_throat": (68, 24, 28),
+    "tongue_pink":  (196, 94, 100),
+    "tooth_ivory":  (238, 226, 196),
+    "tooth_tip":    (250, 244, 226),
 }
 
 
-def make_painter(plain=False):
-    pal = PLAIN_COLORS if plain else MANTLE_COLORS
-
+def make_painter():
     def colour(box, face, wx, wy, wz):
-        part = box.get("_part", "face_black")
-        base = pal.get(part, (140, 140, 140))
-
-        # --- Single-Plane Painted Predator Eye (ONE Crisp Catchlight — Zero Double Dot!) ---
-        if part in ("eye_cornea_l", "eye_cornea_r"):
-            ax = abs(wx)
-            if face == "north":
-                # Single crisp white catchlight on the upper-outer cornea (ONE dot only!)
-                if 2.18 <= ax <= 2.48 and 8.16 <= wy <= 8.44:
-                    return (252, 253, 255)
-                # Subtle warm dark-espresso iris ring framing the obsidian center pupil
-                dx = (ax - 2.16) / 0.42
-                dy = (wy - 8.14) / 0.34
-                dist2 = dx * dx + dy * dy
-                if dist2 < 0.40:
-                    return (9, 9, 12) if not plain else (22, 24, 28)
-                if dist2 < 0.90:
-                    return (42, 30, 22) if not plain else (52, 56, 62)
-                return (18, 16, 18) if not plain else (36, 38, 44)
-            # Side & other faces stay dark socket tone — NEVER a second white dot!
-            return (16, 15, 17) if not plain else (36, 38, 44)
-
-        if plain:
-            fm = {"up": 1.06, "down": 0.84, "north": 1.00, "south": 0.94, "east": 0.96, "west": 0.96}.get(face, 1.0)
-            return shade(base, fm)
-
-        # Crisp Minecraft pixel-art fur grain & directional texture variation
-        gx = math.floor(wx * 2.2)
-        gy = math.floor(wy * 2.2)
-        gz = math.floor(wz * 1.4)
-        n1 = _hash(gx, gy, gz, 11)
-        n2 = _hash(math.floor(wx * 3.8), math.floor(wy * 3.8), math.floor(wz * 2.6), 29)
-
-        if part in ("mantle_edge", "mantle_mid", "mantle_top"):
-            delta = (n1 - 0.5) * 0.22 + (n2 - 0.5) * 0.10
-            if part == "mantle_edge" and face in ("east", "west", "north"):
-                delta += 0.06
-            if part == "mantle_top" and n1 < 0.30:
-                delta -= 0.09
-            col = shade(base, 1.0 + delta)
-            if face == "down":
-                col = shade(col, 0.84)
-            return col
-
-        if part in ("face_black", "neck_black", "throat_black", "brow_black", "cheek_rim", "lip_black", "jaw_black", "muzzle_dark"):
-            delta = (n1 - 0.5) * 0.26 + (n2 - 0.5) * 0.12
-            if face == "up":
-                delta += 0.10
-            elif face == "down":
-                delta -= 0.12
-            return shade(base, max(0.65, 1.0 + delta))
-
-        if part in ("tooth_root", "tooth_ivory", "tooth_tip"):
-            t = max(0.0, min(1.0, (wy - 5.5) / 1.2))
-            return mix(base, (253, 250, 240), 0.18 + 0.22 * (1.0 - t))
-
-        if part in ("mouth_palate", "mouth_floor", "mouth_gum", "tongue_pink", "tongue_tip"):
-            return shade(base, 0.94 + n2 * 0.12)
-
-        return base
-
+        part = box.get("_part", "body_dark")
+        base = SCULPT_COLORS.get(part, (140, 140, 140))
+        if part == "eye_glint":
+            return base
+        fm = {"up": 1.07, "down": 0.82, "north": 1.00, "south": 0.94, "east": 0.95, "west": 0.95}.get(face, 1.0)
+        return shade(base, fm)
     return colour
 
 
-def build_model(plain=False, include_neck=True):
-    raw_bones = build_head_bones(include_neck=include_neck)
+def build_model():
+    raw_bones = build_bones()
     clashes = face_clashes(raw_bones)
-    bones, rows, w, h = paint_faces(raw_bones, TEXELS, make_painter(plain=plain), world_coords=True)
-    return {
-        "bones": bones,
-        "tex_w": w,
-        "tex_h": h,
-        "rows": rows,
-        "clashes": clashes,
-    }
-
-
-def check_head_stats():
-    m = build_model(plain=False, include_neck=True)
-    total_cubes = sum(len(b["cubes"]) for b in m["bones"])
-    head_only_cubes = sum(len(b["cubes"]) for b in m["bones"] if b["name"] != "neck")
-    print(f"Honey Badger Stage 1 Head v5: {len(m['bones'])} bones, {head_only_cubes} head cubes "
-          f"(+{total_cubes - head_only_cubes} neck stub = {total_cubes} total), "
-          f"tex={m['tex_w']}x{m['tex_h']}, face_clashes={len(m['clashes'])}")
-    if m["clashes"]:
-        for cl in m["clashes"][:10]:
-            print("  CLASH:", cl)
-    return m
+    bones, rows, w, h = paint_faces(raw_bones, TEXELS, make_painter(), world_coords=True)
+    return {"bones": bones, "tex_w": w, "tex_h": h, "rows": rows, "clashes": clashes}
 
 
 if __name__ == "__main__":
-    check_head_stats()
+    m = build_model()
+    boxes = sum(len(b["cubes"]) for b in m["bones"])
+    print(f"Honey Badger Option 1 Head Sculpt: {len(m['bones'])} bones, {boxes} boxes, "
+          f"tex={m['tex_w']}x{m['tex_h']}, face_clashes={len(m['clashes'])}")
