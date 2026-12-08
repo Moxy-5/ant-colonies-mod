@@ -1,0 +1,75 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/african_lily/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/african_lily/f4/grown_4_leafy_p0",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/african_lily/f4/grown_4_leafy_p1",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 54
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/african_lily/f4/grown_4_leafy_p2",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 120
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/african_lily/f4/grown_4_leafy_p3",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 174
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/african_lily/f4/grown_4_leafy_p4",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 240
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/african_lily/f4/grown_4_leafy_p5",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 294
+        }
+      }
+    }
+  }
+}

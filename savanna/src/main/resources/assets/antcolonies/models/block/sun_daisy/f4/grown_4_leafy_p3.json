@@ -1,0 +1,1 @@
+{"textures":{"sheet":"antcolonies:block/sun_daisy/sheet"},"elements":[{"from":[7.0346,0.35,4.4248],"to":[11.6426,0.35,6.8248],"shade":false,"faces":{"up":{"uv":[11.4286,0,13.7143,4.3333],"texture":"#sheet","rotation":90},"down":{"uv":[13.7143,0,11.4286,4.3333],"texture":"#sheet","rotation":90}}}]}

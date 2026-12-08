@@ -1,0 +1,1 @@
+{"textures":{"sheet":"antcolonies:block/sodom_apple/sheet"},"elements":[{"from":[9.6815,4.8627,5.4359],"to":[12.6815,4.8627,7.5359],"shade":false,"faces":{"up":{"uv":[0,6,2.2857,10],"texture":"#sheet","rotation":90},"down":{"uv":[5.1429,6,2.8571,10],"texture":"#sheet","rotation":90}},"rotation":{"origin":[9.6815,4.8627,6.4859],"axis":"z","angle":22.5}}]}

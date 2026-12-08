@@ -1,0 +1,339 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/african_lily/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p0",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p1",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 30
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p2",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 48
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p3",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 60
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p4",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 66
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p5",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 90
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p6",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 96
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p7",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 102
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p8",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 108
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p9",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 120
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p10",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 138
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p11",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 150
+        }
+      }
+    },
+    "p12": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p12",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 162
+        }
+      }
+    },
+    "p13": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p13",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 168
+        }
+      }
+    },
+    "p14": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p14",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 174
+        }
+      }
+    },
+    "p15": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p15",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 186
+        }
+      }
+    },
+    "p16": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p16",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 210
+        }
+      }
+    },
+    "p17": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p17",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 228
+        }
+      }
+    },
+    "p18": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p18",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 246
+        }
+      }
+    },
+    "p19": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p19",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 252
+        }
+      }
+    },
+    "p20": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p20",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 270
+        }
+      }
+    },
+    "p21": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p21",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 282
+        }
+      }
+    },
+    "p22": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p22",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 288
+        }
+      }
+    },
+    "p23": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p23",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 294
+        }
+      }
+    },
+    "p24": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p24",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 318
+        }
+      }
+    },
+    "p25": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p25",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 330
+        }
+      }
+    },
+    "p26": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p26",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 348
+        }
+      }
+    },
+    "p27": {
+      "parent": "antcolonies:block/african_lily/f2/grown_2_flowering_p27",
+      "textures": {
+        "sheet": "antcolonies:block/african_lily/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 354
+        }
+      }
+    }
+  }
+}
