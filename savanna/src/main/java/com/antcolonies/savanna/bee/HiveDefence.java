@@ -150,8 +150,8 @@ public final class HiveDefence {
      * a calm hive only warns; otherwise it erupts. An angry hive keeps its first target till its chase ends.
      */
     public static void provoke(ServerLevel level, BlockPos hive, LivingEntity by, boolean warnFirst) {
-        if (!counts(by)) {
-            return;
+        if (!counts(by) || HiveSmoke.smoked(level, hive)) {
+            return;          // smoked (stage 5): its alarm smell hidden, nothing angers it
         }
         Temper t = tempers(level).get(hive.asLong());
         if (t != null && t.mood == Mood.ANGRY) {
@@ -279,15 +279,26 @@ public final class HiveDefence {
             }
         }
         List<ServerPlayer> players = level.players();
-        if (players.isEmpty()) {
-            return;
-        }
         for (Hive h : HiveBook.get(level).all()) {
             Temper t = tempers.get(h.pos.asLong());
             if (t != null && t.mood == Mood.ANGRY) {
                 continue;
             }
             if (!LandReady.at(level, h.pos) || !(level.getBlockState(h.pos).getBlock() instanceof HiveBlock)) {
+                continue;
+            }
+            // smoke (stage 5): its wall parts within a quarter second of a fire lit under it, and a warning or
+            // touchiness ends; the smoke gone, the hive book judges its wall again
+            boolean smoked = HiveSmoke.smoked(level, h.pos);
+            if (smoked != (level.getBlockState(h.pos).getValue(HiveBlock.WALL) == HiveWall.PARTED)) {
+                HiveBook.get(level).show(level, h);
+            }
+            if (smoked) {
+                if (t != null && t.mood == Mood.WARNING && t.swarm != null) {
+                    t.swarm.calm();
+                } else if (t != null) {
+                    tempers.remove(h.pos.asLong());
+                }
                 continue;
             }
             Vec3 middle = middle(level, h.pos);
@@ -309,6 +320,9 @@ public final class HiveDefence {
                         tempers.remove(h.pos.asLong());
                     }
                 }
+                continue;
+            }
+            if (players.isEmpty()) {
                 continue;
             }
             Player near = null;

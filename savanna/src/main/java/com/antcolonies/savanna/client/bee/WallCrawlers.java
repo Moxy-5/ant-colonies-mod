@@ -99,6 +99,7 @@ final class WallCrawlers {
             }
             Wall wall = wall(hive, state);
             int turns = HiveModels.quarterTurns(state);
+            goingIn(draw, pos, hive, state, turns, time);
             for (Crawler c : wall.crawlers) {
                 crawler(draw, pos, turns, c, time);
             }
@@ -191,6 +192,87 @@ final class WallCrawlers {
         return new Vector3f(slot[3], slot[4], slot[5]).normalize().rotateY((float) (Math.PI / 2) * turns);
     }
 
+    // ---------------------------------------------------------------- smoked: the bees going in (stage 5, part B)
+
+    /** How long the bees a parting wall leaves out take to go in (seconds, the last of them), and their hop off the comb. */
+    static final double GO_IN = 4.0, HOP = 0.08;
+
+    /** A wall that just parted: when, the bees it left out (lowest first) and the kept bee each goes in at. */
+    private record Going(double start, float[][] from, float[][] to) {
+    }
+
+    private static final Map<BlockPos, HiveWall> SEEN = new java.util.HashMap<>();
+    private static final Map<BlockPos, Going> GOING = new java.util.HashMap<>();
+
+    /**
+     * A wall near the camera that has just parted (smoke under it) loses two thirds of its bees in one swap of its
+     * picture; for {@link #GO_IN} seconds each of them is drawn scrambling up the comb to the nearest bee the parted wall
+     * keeps, in short fluttering hops (wings up and down by turns, a little off the comb), the lowest first, and is gone
+     * into the crowd there (the real bees go into the comb to gorge on honey).
+     */
+    private static void goingIn(SwarmRenderer.Draw draw, BlockPos pos, HiveBlock hive, BlockState state, int turns, double time) {
+        HiveWall now = state.getValue(HiveBlock.WALL), was = SEEN.put(pos, now);
+        if (was != null && was != HiveWall.PARTED && now == HiveWall.PARTED) {
+            float[][] all = HiveSlots.all(hive, state);
+            int keepFrom = all.length - Math.round(all.length * HiveSlots.number("smoked_keep_ratio"));
+            int from = was == HiveWall.THINNED ? Math.min(keepFrom, HiveSlots.launched(all.length)) : 0;
+            float[][] leaving = java.util.Arrays.copyOfRange(all, from, keepFrom);
+            float[][] to = new float[leaving.length][];
+            for (int i = 0; i < leaving.length; i++) {
+                double best = Double.MAX_VALUE;
+                for (int k = keepFrom; k < all.length; k++) {
+                    double d = dist(leaving[i], all[k]);
+                    if (d < best) {
+                        best = d;
+                        to[i] = all[k];
+                    }
+                }
+            }
+            if (leaving.length > 0 && keepFrom < all.length) {
+                GOING.put(pos.immutable(), new Going(time, leaving, to));
+            }
+        } else if (now != HiveWall.PARTED) {
+            GOING.remove(pos);
+        }
+        Going g = GOING.get(pos);
+        if (g == null) {
+            return;
+        }
+        double t = time - g.start;
+        if (t > GO_IN || t < 0) {
+            GOING.remove(pos);
+            return;
+        }
+        int n = g.from.length;
+        for (int i = 0; i < n; i++) {
+            double leave = 1.5 * i / n, takes = 1.0 + 1.5 * Mth.frac(i * 0.61803F + 0.17F);
+            double u = t - leave;
+            if (u < 0) {
+                draw.sit(pos, g.from[i], turns, SwarmRenderer.PROUD, BeeFaces.rest(), SwarmRenderer.FOLDED);
+            } else if (u < takes) {
+                hop(draw, pos, turns, g.from[i], g.to[i], u / takes, (int) Math.floor(time * 20) + i);
+            }
+        }
+    }
+
+    /** A bee a share {@code s} of its way from its bee up to a kept one, fluttering a little off the comb. */
+    private static void hop(SwarmRenderer.Draw draw, BlockPos upper, int turns, float[] from, float[] to, double s, int tick) {
+        Matrix4f ca = HiveSlots.cling(from, turns), cb = HiveSlots.cling(to, turns);
+        Vector3f pa = ca.getTranslation(new Vector3f()), pb = cb.getTranslation(new Vector3f());
+        Vector3f n = new Vector3f(normal(from, turns)).lerp(normal(to, turns), (float) s).normalize();
+        float e = (float) (s * s * (3 - 2 * s));
+        Vector3f fwd = new Vector3f(pb).sub(pa);
+        fwd.sub(new Vector3f(n).mul(fwd.dot(n)));
+        Vector3f at = new Vector3f(pa).lerp(pb, e).add(new Vector3f(n).mul((float) (SwarmRenderer.PROUD + HOP * Math.sin(Math.PI * s))));
+        double x = upper.getX() + at.x, y = upper.getY() + at.y, z = upper.getZ() + at.z;
+        int light = draw.light(x, y, z);
+        if (light < 0) {
+            return;
+        }
+        draw.m.translation((float) (x - draw.eye.x), (float) (y - draw.eye.y), (float) (z - draw.eye.z)).rotate(frame(fwd, n));
+        draw.batch.add(draw.m, (tick & 1) == 0 ? BeeFaces.wingsUp() : BeeFaces.wingsDown(), light, SwarmRenderer.BLUR);
+    }
+
     // ---------------------------------------------------------------- the warning's wave
 
     private static void ripple(SwarmRenderer.Draw draw, BlockPos upper, int turns, Wall wall, double time) {
@@ -260,6 +342,10 @@ final class WallCrawlers {
 
     private static void find(ClientLevel level, Vec3 eye) {
         HIVES.clear();
+        if (level != foundIn) {
+            SEEN.clear();
+            GOING.clear();
+        }
         foundIn = level;
         foundAt = level.getGameTime();
         int r = (int) NEAR + 2;
@@ -296,5 +382,6 @@ final class WallCrawlers {
                 }
             }
         }
+        SEEN.keySet().retainAll(new java.util.HashSet<>(HIVES));
     }
 }

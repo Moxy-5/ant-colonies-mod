@@ -39,7 +39,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <li>{@code /antcolonies hive acacia|baobab <stage> [closed|opened] [facing] [full|thinned|parted]}: a hollow-tree hive
  * in place of the block you look at (its upper block) and the one under it; stages {@code stage_1}, {@code stage_3},
  * {@code stage_5} to {@code stage_7}, {@code raided}, {@code abandoned}.</li>
- * <li>{@code /antcolonies hive info}: the numbers of the hive you look at (stage 2, the hive book).</li>
+ * <li>{@code /antcolonies hive info}: the numbers of the hive you look at (stage 2, the hive book; stage 5: smoked, and
+ * how many times it was taken from).</li>
+ * <li>{@code /antcolonies hive cut comb|bottle}: take comb or honey from the hive you look at, as with shears or a bottle
+ * (stage 5; a spectator angers nothing).</li>
  * <li>{@code /antcolonies hive days <days>}: the hive you look at lives that many days at once (the same sums as time
  * away), then its block shows them.</li>
  * <li>{@code /antcolonies hive anger [target]} and {@code /antcolonies hive warn [target]}: the hive you look at erupts
@@ -65,6 +68,9 @@ public final class HiveCommands {
                         .then(Commands.literal("acacia").then(stage("acacia", true)))
                         .then(Commands.literal("baobab").then(stage("baobab", true)))
                         .then(Commands.literal("info").executes(c -> info(c.getSource())))
+                        .then(Commands.literal("cut")
+                                .then(Commands.literal("comb").executes(c -> cut(c.getSource(), com.antcolonies.savanna.bee.HiveHarvest.Take.COMB)))
+                                .then(Commands.literal("bottle").executes(c -> cut(c.getSource(), com.antcolonies.savanna.bee.HiveHarvest.Take.BOTTLE))))
                         .then(Commands.literal("days").then(Commands.argument("days", DoubleArgumentType.doubleArg(0.01, 1000))
                                 .executes(c -> days(c.getSource(), DoubleArgumentType.getDouble(c, "days")))))
                         .then(Commands.literal("anger").executes(c -> anger(c.getSource(), null, false))
@@ -204,8 +210,39 @@ public final class HiveCommands {
                 "Hive at %s: %s, comb %d of %d (the next %.0f%% built); %,.0f bees of the %,.0f its comb holds; %.1f of %.1f kg honey; %s;"
                         + " a day %.2f kg brought in, %.2f eaten: %s.",
                 h.pos.toShortString(), stage, h.comb, HiveLife.MATURE, h.building * 100, h.bees, HiveLife.room(h), h.honey,
-                HiveLife.store(h), flowers, h.flowers < 0 ? 0 : HiveLife.income(h, h.flowers), HiveLife.upkeep(h), HiveLife.doing(h));
+                HiveLife.store(h), flowers, h.flowers < 0 ? 0 : HiveLife.income(h, h.flowers), HiveLife.upkeep(h), HiveLife.doing(h))
+                + (com.antcolonies.savanna.bee.HiveSmoke.smoked(source.getLevel(), h.pos) ? " Smoked." : "")
+                + " Taken from " + h.cuts + (h.cuts == 1 ? " time." : " times.");
         source.sendSuccess(() -> Component.literal(said), false);
+        return 1;
+    }
+
+    /**
+     * Takes comb or honey from the hive looked at as its runner would with shears or a bottle (stage 5): the honeycomb
+     * drops at the comb, the honey bottle goes to the runner (or drops). A spectator (the film camera) takes it with no
+     * anger, as the spectator never angers a hive; anyone else angers it unless it is smoked.
+     */
+    private static int cut(CommandSourceStack source, com.antcolonies.savanna.bee.HiveHarvest.Take take) {
+        Entity runner = source.getEntity();
+        HitResult hit = runner == null ? null : runner.pick(64, 0, false);
+        if (!(hit instanceof BlockHitResult block) || hit.getType() != HitResult.Type.BLOCK
+                || !(source.getLevel().getBlockState(block.getBlockPos()).getBlock() instanceof HiveBlock)) {
+            source.sendFailure(Component.literal("Look at a hive."));
+            return 0;
+        }
+        net.minecraft.world.entity.player.Player by = runner instanceof net.minecraft.world.entity.player.Player p && !p.isSpectator() ? p : null;
+        net.minecraft.world.item.ItemStack got = com.antcolonies.savanna.bee.HiveHarvest.take(source.getLevel(), block.getBlockPos(), take, by);
+        if (got == null) {
+            source.sendFailure(Component.literal("Nothing came: its comb is out of reach (a closed hollow), too little honey in it, or dry old wax for a bottle."));
+            return 0;
+        }
+        if (take == com.antcolonies.savanna.bee.HiveHarvest.Take.BOTTLE && runner instanceof net.minecraft.world.entity.player.Player p
+                && p.getInventory().add(got)) {
+            source.sendSuccess(() -> Component.literal("Took a honey bottle."), true);
+            return 1;
+        }
+        net.minecraft.world.level.block.Block.popResource(source.getLevel(), block.getBlockPos(), got);
+        source.sendSuccess(() -> Component.literal("Took " + got.getCount() + " " + got.getHoverName().getString() + "."), true);
         return 1;
     }
 

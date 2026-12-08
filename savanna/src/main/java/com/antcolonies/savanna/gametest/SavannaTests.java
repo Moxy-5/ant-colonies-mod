@@ -96,6 +96,7 @@ public final class SavannaTests {
         TestFilter.addCategory("bees", HiveTests.class);
         TestFilter.addCategory("bees", HoneyBeeTests.class);
         TestFilter.addCategory("bees", HiveDefenceTests.class);
+        TestFilter.addCategory("bees", HiveHarvestTests.class);
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
         TestFilter.addCategory("stress", TermiteStressTests.class, SpawnerCostTests.class);
 

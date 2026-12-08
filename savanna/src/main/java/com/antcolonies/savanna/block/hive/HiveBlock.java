@@ -128,6 +128,58 @@ public abstract class HiveBlock extends Block {
         super.onRemove(state, level, pos, now, moved);
     }
 
+    /**
+     * Shears or an empty bottle on its comb (stage 5, {@code bee/HiveHarvest}): comb or honey out of the hive's store, the
+     * hive angered unless smoked. A closed hollow's comb is inside its bark: nothing to take.
+     */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        boolean shears = stack.canPerformAction(net.neoforged.neoforge.common.ItemAbilities.SHEARS_HARVEST);
+        boolean bottle = stack.is(net.minecraft.world.item.Items.GLASS_BOTTLE);
+        if ((!shears && !bottle) || !com.antcolonies.savanna.bee.HiveHarvest.reachable(state)) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        }
+        if (level instanceof net.minecraft.server.level.ServerLevel server) {
+            ItemStack got = com.antcolonies.savanna.bee.HiveHarvest.take(server, pos,
+                    shears ? com.antcolonies.savanna.bee.HiveHarvest.Take.COMB : com.antcolonies.savanna.bee.HiveHarvest.Take.BOTTLE, player);
+            if (got == null) {
+                return net.minecraft.world.ItemInteractionResult.CONSUME;
+            }
+            player.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(stack.getItem()));
+            if (shears) {
+                popResource(level, pos, got);
+                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+            } else {
+                player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(stack, player, got));
+            }
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Broken by a player (stage 5): a closed hollow's bark breaks open instead ({@code opened}, both blocks; on the
+     * client too, so it never flickers away); anything else is taken away and, unless in creative, drops its comb's wax.
+     */
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
+            boolean willHarvest, net.minecraft.world.level.material.FluidState fluid) {
+        if (this instanceof CavityHiveBlock && !state.getValue(CavityHiveBlock.OPENED)) {
+            if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                com.antcolonies.savanna.bee.HiveHarvest.breakInto(server, pos, state);
+            }
+            return false;
+        }
+        BlockPos top = upper(state) ? pos : pos.above();
+        BlockState upperState = level.getBlockState(top);
+        int wax = upperState.getBlock() instanceof HiveBlock h && upper(upperState) ? com.antcolonies.savanna.bee.HiveHarvest.wax(h, upperState) : 0;
+        boolean removed = super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        if (removed && wax > 0 && !level.isClientSide && !player.isCreative()) {
+            popResource(level, pos, new ItemStack(net.minecraft.world.item.Items.HONEYCOMB, wax));
+        }
+        return removed;
+    }
+
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);

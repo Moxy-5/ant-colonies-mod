@@ -33,9 +33,9 @@ import net.minecraft.world.level.saveddata.SavedData;
  *
  * <p>Every two seconds each hive in loaded land is worked on: its look round its land for flowers goes on a few chunks
  * (once a game day, {@link FlowerSurvey}), its numbers are lived from the last time to now ({@link HiveLife}), and its
- * block is made to show them (its stage from its comb, its wall full or thinned from its bees; a smoked, parted wall and
- * the stages 7 and raided are left to the later stages, and the wall of a hive whose swarm is out to its defence,
- * {@link HiveDefence}). Its land unloaded, nothing at all is done; loaded again, the
+ * block is made to show them (its stage from its comb, its wall full or thinned from its bees, parted while it is smoked,
+ * {@link HiveSmoke}; the stages 7 and raided are left to the later stages, and the wall of a hive whose swarm is out to its
+ * defence, {@link HiveDefence}). Its land unloaded, nothing at all is done; loaded again, the
  * time away is caught up by the same sums in one go. The clock is the world's day clock, so a night slept through passes
  * for the hives too, and a stopped day stops them (the films).
  */
@@ -185,7 +185,7 @@ public final class HiveBook extends SavedData {
      * the block under it from stage 3), its wall full or thinned. Died out, it is left empty, or a small hanging comb
      * (one block) is gone, and its page goes.
      */
-    void show(ServerLevel level, Hive h) {
+    public void show(ServerLevel level, Hive h) {
         BlockState upper = level.getBlockState(h.pos);
         if (!(upper.getBlock() instanceof HiveBlock hive)) {
             return;
@@ -202,9 +202,12 @@ public final class HiveBook extends SavedData {
             return;
         }
         HiveStage stage = now == HiveStage.STAGE_7 && h.comb == HiveLife.MATURE ? now : HiveLife.stageFor(h.comb, hollow);
-        // a parted (smoked) wall, and the wall of a hive whose swarm is out (stage 4), stay as they were set
-        HiveWall wall = upper.getValue(HiveBlock.WALL) == HiveWall.PARTED || HiveDefence.holdsWall(level, h.pos)
-                ? upper.getValue(HiveBlock.WALL) : HiveLife.wallFor(h, upper.getValue(HiveBlock.WALL));
+        // the wall of a hive whose swarm is out stays as its eruption set it (stage 4); smoked, it is parted (stage 5);
+        // else full or thinned by its bees (a wall parted by smoke now gone judged afresh)
+        HiveWall was = upper.getValue(HiveBlock.WALL);
+        HiveWall wall = HiveDefence.holdsWall(level, h.pos) ? was
+                : HiveSmoke.smoked(level, h.pos) ? HiveWall.PARTED
+                : HiveLife.wallFor(h, was == HiveWall.PARTED ? HiveWall.FULL : was);
         if (stage != now || wall != upper.getValue(HiveBlock.WALL)) {
             restate(level, h.pos, upper, hive, stage, wall);
         }

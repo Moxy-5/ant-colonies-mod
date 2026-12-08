@@ -33,6 +33,13 @@ public final class Hive {
     public long lookedDay = Long.MIN_VALUE;
     /** The world's day clock when its numbers were last worked (time away is caught up from here). */
     public long time;
+    /**
+     * Honey taken from it by a player (stage 5, {@link HiveHarvest}): every cut of comb, bottle filled and breaking into
+     * its hollow counts one. Stage 6 reads them (a hive robbed too often goes hungry and leaves).
+     */
+    public int cuts;
+    /** The day clock at its last take ({@link #cuts}), or {@link Long#MIN_VALUE} if never. */
+    public long lastCut = Long.MIN_VALUE;
 
     public Hive(BlockPos pos) {
         this.pos = pos.immutable();
@@ -56,6 +63,8 @@ public final class Hive {
         }
         tag.putLong("looked", lookedDay);
         tag.putLong("time", time);
+        tag.putInt("cuts", cuts);
+        tag.putLong("last_cut", lastCut);
         return tag;
     }
 
@@ -72,6 +81,8 @@ public final class Hive {
         h.water = tag.contains("water") ? BlockPos.of(tag.getLong("water")) : null;
         h.lookedDay = tag.getLong("looked");
         h.time = tag.getLong("time");
+        h.cuts = tag.getInt("cuts");
+        h.lastCut = tag.contains("last_cut") ? tag.getLong("last_cut") : Long.MIN_VALUE;
         return h;
     }
 }

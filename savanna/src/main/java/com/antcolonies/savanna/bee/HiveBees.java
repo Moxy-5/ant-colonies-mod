@@ -51,6 +51,8 @@ public final class HiveBees {
     public static final int DEFENDERS = 4;
 
     private static final Map<ServerLevel, Map<Long, List<HoneyBeeEntity>>> OUT = new WeakHashMap<>();
+    /** The queens kept on opened hollows (stage 5), by their hive. */
+    private static final Map<ServerLevel, Map<Long, com.antcolonies.savanna.animal.HoneyBeeQueenEntity>> QUEENS = new WeakHashMap<>();
 
     private HiveBees() {
     }
@@ -109,6 +111,7 @@ public final class HiveBees {
         long began = System.nanoTime();
         try {
             send(level);
+            queens(level);
         } finally {
             spent += System.nanoTime() - began;
         }
@@ -158,7 +161,7 @@ public final class HiveBees {
                         far = Math.min(far, d);
                     }
                 }
-                if (!by.isEmpty() && LandReady.at(level, h.pos) && out(level, h.pos)) {
+                if (!by.isEmpty() && LandReady.at(level, h.pos) && out(level, h.pos) && !HiveSmoke.smoked(level, h.pos)) {
                     near.add(new Near(h.pos, h, null, far, by));
                 }
             }
@@ -226,6 +229,51 @@ public final class HiveBees {
                 bees.add(bee);
             }
         }
+    }
+
+    /**
+     * Every opened live hollow whose stage has a queen's perch keeps its queen while a player (a spectator too) is within
+     * {@link #NEAR} blocks (stage 5, part E): made if she is missing, gone past it. She sees to herself that her hive still
+     * keeps her ({@code HoneyBeeQueenEntity}).
+     */
+    private static void queens(ServerLevel level) {
+        Map<Long, com.antcolonies.savanna.animal.HoneyBeeQueenEntity> kept = QUEENS.computeIfAbsent(level, l -> new HashMap<>());
+        kept.values().removeIf(q -> q.isRemoved());
+        List<ServerPlayer> players = level.players();
+        java.util.Set<Long> wanted = new java.util.HashSet<>();
+        for (Hive h : HiveBook.get(level).all()) {
+            if (!LandReady.at(level, h.pos) || com.antcolonies.savanna.animal.HoneyBeeQueenEntity.perchOf(level, h.pos) == null) {
+                continue;
+            }
+            boolean near = false;
+            for (ServerPlayer p : players) {
+                near |= p.distanceToSqr(h.pos.getX() + 0.5, h.pos.getY() + 0.5, h.pos.getZ() + 0.5) <= NEAR * NEAR;
+            }
+            if (!near) {
+                continue;
+            }
+            wanted.add(h.pos.asLong());
+            if (!kept.containsKey(h.pos.asLong())) {
+                var q = com.antcolonies.savanna.animal.HoneyBeeQueenEntity.on(level, SavannaEntities.HONEY_BEE_QUEEN.get(), h.pos);
+                if (q != null && level.addFreshEntity(q)) {
+                    kept.put(h.pos.asLong(), q);
+                }
+            }
+        }
+        kept.entrySet().removeIf(e -> {
+            if (!wanted.contains(e.getKey())) {
+                e.getValue().discard();
+                return true;
+            }
+            return false;
+        });
+    }
+
+    /** The queen kept on the hive whose upper block is at {@code hive}, or null (the tests and the command). */
+    @javax.annotation.Nullable
+    public static com.antcolonies.savanna.animal.HoneyBeeQueenEntity queenOf(ServerLevel level, BlockPos hive) {
+        var q = QUEENS.getOrDefault(level, Map.of()).get(hive.asLong());
+        return q == null || q.isRemoved() ? null : q;
     }
 
     /** The job of the next bee out: the first whose want is not met, guards first. */

@@ -1,0 +1,65 @@
+# The opened hollow's queen, frame by frame (hive_smoke_frames' queen takes alone, filmed again after her court was cleared) (2026-12-08, the bees' plan docs/plans/honey-bees-game.md, stage 5; CLAUDE.md's
+# hard rule: every clip use checked in the game, frozen and stepped, from three sides). A mature hanging comb (stage 6)
+# under a log of umbrella thorn trunk (hive_defence_frames' ground), and an opened mature acacia hollow in a trunk 10
+# blocks off; the camera (a spectator) never angers a hive and takes comb with no anger.
+#   takes: the calm comb; a campfire lit under it and the curtain parting, the bees it leaves out scrambling up into the
+#   crowd at the crown (frozen and stepped, 4 s); the smoked comb a few seconds on; a smoked cut (the honeycomb out, the
+#   honey dripping); the smoke gone and the wall full again; the queen on her comb in the opened hollow resting, walking
+#   up and turning round.
+#   ./gradlew runFilm -PfilmScene=tools/film/hive_smoke_frames.film   pictures in run-film/screenshots/hive_smoke_frames/
+# The ground: grass at y -57 (top -56), air to -40, over x -22..21, z -12..30. The log at y -50 from x -3 to 3, z 0; the
+# comb's upper block at 0 -51 0, its lower at 0 -52 0 (its cluster about 0.55 round 0.5 -51 0.5, down to y -52.7); an
+# invisible marker (an armour stand with no box) named film-comb at 0.5 -51.6 0.5 for the cameras to aim at; the campfire
+# at 0 -56 0, 4 blocks under the lower block. The hollow's trunk at x 10, z 10, y -56 to -50; the hollow's upper block at
+# 10 -53 10, its lower at 10 -54 10, its entrance to the north (z 9 side); the queen on Neon's perch about 10.48 -52.98
+# 9.69, 0.22 in from the block's north face.
+# Camera check (2026-12-08, every camera against every block and body for the whole film): the comb takes' cameras are
+# 2.6 from the marker (front north at 0.5 -51.6 -2.1, side east at 3.1 -51.6 0.5, three quarters at 2.3 -50.8 -1.3): the
+# front and three quarters north of the log (z 0 to 1) in open air, the side 1.6 under the log's underside; none in the
+# comb's cluster (0.55 round it) and nothing between (the campfire and its smoke under the comb, the grass 4.5 below).
+# The cut's fixed camera at 0.5 -53.12 -2.6 looking 9 degrees up (hive_defence_frames' wall camera: its middle ray
+# meets the comb, so the cut command picks it). The queen's cameras stand 0.6 to 0.8 out in front of her, on the
+# hollow's open side (front at 10.5 -52.9 8.9; left 0.5 to her west and 0.6 out; right 0.5 east, 0.6 out and 0.35 up):
+# each is north of the trunk's face (z 10) in the air cells x 9 to 11, z 9, and its line to her enters the hollow through
+# its opening (the side bark's front edge 0.62 out from the trunk's middle, the ray there 0.33 or less to the side of
+# her, the opening 0.42 wide each side). The apron's guards sit 0.3 under her sight line. Other bees fly through the
+# pictures: they are what is filmed.
+scene hive_queen_frames
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera 0.5 -54.12 -6.5 0 -10
+wait 60
+cmd fill -22 -56 -12 21 -40 30 minecraft:air
+cmd fill -22 -63 -12 21 -58 30 minecraft:dirt
+cmd fill -22 -57 -12 21 -57 30 minecraft:grass_block
+lens 50
+cmd fill -3 -50 0 3 -50 0 antcolonies:umbrella_thorn_trunk
+cmd setblock 0 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock 0 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd summon minecraft:armor_stand 0.5 -51.6 0.5 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"film-comb"'}
+cmd fill 10 -56 10 10 -50 10 antcolonies:umbrella_thorn_trunk
+cmd setblock 10 -54 10 antcolonies:cavity_beehive_acacia[facing=north,half=lower,opened=true,stage=stage_6,wall=full]
+cmd setblock 10 -53 10 antcolonies:cavity_beehive_acacia[facing=north,half=upper,opened=true,stage=stage_6,wall=full]
+camera 10.5 -52.9 7.5 0 0
+wait 300
+# --- the queen on her comb in the opened hollow: resting, walking up, turning round
+until take=queen-rest 600 freeze
+aim fact take=queen-rest
+cam front 0 0.05 -1.1
+cam left -0.5 0.1 -0.85
+cam right 0.5 0.35 -0.85
+burst queen_rest 2 20
+cmd tick unfreeze
+until take=queen-up 1200 freeze
+aim fact take=queen-up
+burst queen_up 8 3
+cmd tick unfreeze
+until take=queen-turn 200 freeze
+aim fact take=queen-turn
+burst queen_turn 10 6
+cmd tick unfreeze
+cam off
+aim off
+quit

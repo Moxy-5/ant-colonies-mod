@@ -144,7 +144,8 @@ class HiveModelsTest {
             }
         }
         assertEquals(12, com.antcolonies.savanna.bee.HiveSlots.cavity("stage_6", false).length, "the mature hollow's guards on its apron");
-        assertEquals(122, com.antcolonies.savanna.bee.HiveSlots.cavity("stage_6", true).length, "the mature hollow opened");
+        // 12 guards and 110 nurses, less the 30 nurses on the queen's patch (her court, stage 5) so she shows
+        assertEquals(92, com.antcolonies.savanna.bee.HiveSlots.cavity("stage_6", true).length, "the mature hollow opened");
     }
 
     /** Minecraft turns a model's point about the block's middle by its state file's turn. */

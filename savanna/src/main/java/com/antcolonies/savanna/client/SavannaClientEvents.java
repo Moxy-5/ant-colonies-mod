@@ -186,6 +186,7 @@ public class SavannaClientEvents {
                 new SmallCreatureModel<>("picasso_shield_bug", com.antcolonies.savanna.animal.PicassoShieldBugEntity.COATS),
                 com.antcolonies.savanna.animal.PicassoShieldBugEntity.MODEL_SCALE, 0.1F));
         event.registerEntityRenderer(SavannaEntities.HONEY_BEE.get(), HoneyBeeRenderer::new);
+        event.registerEntityRenderer(SavannaEntities.HONEY_BEE_QUEEN.get(), HoneyBeeQueenRenderer::new);
         // (the swarm draws nothing itself: its bees are drawn in one go a frame, client/bee/SwarmRenderer)
         event.registerEntityRenderer(SavannaEntities.ANGRY_BEE_SWARM.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(SavannaEntities.SUN_BEETLE.get(), c -> new SmallCreatureRenderer<>(c,

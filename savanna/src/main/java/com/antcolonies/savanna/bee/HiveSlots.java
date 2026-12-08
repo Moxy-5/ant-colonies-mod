@@ -68,10 +68,47 @@ public final class HiveSlots {
         if (!opened) {
             return out;
         }
-        float[][] in = read(file().getAsJsonObject("cavity").getAsJsonObject(stage).getAsJsonArray("interior_slots"));
+        float[][] in = court(read(file().getAsJsonObject("cavity").getAsJsonObject(stage).getAsJsonArray("interior_slots")), queenPerch(stage));
         float[][] both = Arrays.copyOf(out, out.length + in.length);
         System.arraycopy(in, 0, both, out.length, in.length);
         return both;
+    }
+
+    /** Room the nurses leave round the queen (blocks, from her perch: across, below and above, her walk up included). */
+    static final float COURT_ACROSS = 0.2F, COURT_BELOW = 0.22F, COURT_ABOVE = 0.4F;
+
+    /**
+     * An opened hollow's nurses less those on the queen's patch of comb (stage 5): a real queen's court stands in a ring
+     * round her, facing her, so she is seen among them (filmed: with every nurse slot drawn she was lost in the crowd).
+     */
+    private static float[][] court(float[][] nurses, @javax.annotation.Nullable float[] perch) {
+        if (perch == null) {
+            return nurses;
+        }
+        List<float[]> out = new ArrayList<>();
+        for (float[] n : nurses) {
+            float dx = n[0] - perch[0], dy = n[1] - perch[1];
+            if (Math.abs(dx) < COURT_ACROSS && dy > -COURT_BELOW && dy < COURT_ABOVE) {
+                continue;
+            }
+            out.add(n);
+        }
+        return out.toArray(new float[0][]);
+    }
+
+    /**
+     * Where the queen of an opened hollow of this stage clings (Neon's {@code queen_perch}: the middle comb's front edge,
+     * from the middle of the bottom of the upper block, before the facing's turn), or null when the stage has none (a new
+     * hollow's first combs, an empty one).
+     */
+    @javax.annotation.Nullable
+    public static float[] queenPerch(String stage) {
+        JsonObject s = file().getAsJsonObject("cavity").getAsJsonObject(stage);
+        if (s == null || !s.has("queen_perch") || s.get("queen_perch").isJsonNull()) {
+            return null;
+        }
+        JsonArray p = s.getAsJsonArray("queen_perch");
+        return new float[] {p.get(0).getAsFloat(), p.get(1).getAsFloat(), p.get(2).getAsFloat()};
     }
 
     /**

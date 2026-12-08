@@ -356,6 +356,16 @@ public class SavannaEntities {
                     .updateInterval(1)
                     .noSave()
                     .build("honey_bee"));
+    /** An opened hollow's queen (the bees' plan, stage 5): made only by her hive, never saved, in no spawning group. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.HoneyBeeQueenEntity>> HONEY_BEE_QUEEN =
+            ENTITY_TYPES.register("honey_bee_queen", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.HoneyBeeQueenEntity::new, MobCategory.MISC)
+                    .sized(0.34F, 0.24F)
+                    .eyeHeight(0.14F)
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .noSave()
+                    .build("honey_bee_queen"));
     /** An angry hive's swarm (the bees' plan, stage 4): one light entity for the whole cloud, made only by its hive. */
     public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.AngryBeeSwarm>> ANGRY_BEE_SWARM =
             ENTITY_TYPES.register("angry_bee_swarm", () -> EntityType.Builder

@@ -70,6 +70,7 @@ public class SavannaEvents {
         event.put(SavannaEntities.PICASSO_SHIELD_BUG.get(), com.antcolonies.savanna.animal.PicassoShieldBugEntity.createAttributes().build());
         event.put(SavannaEntities.SUN_BEETLE.get(), com.antcolonies.savanna.animal.SunBeetleEntity.createAttributes().build());
         event.put(SavannaEntities.HONEY_BEE.get(), com.antcolonies.savanna.animal.HoneyBeeEntity.createAttributes().build());
+        event.put(SavannaEntities.HONEY_BEE_QUEEN.get(), com.antcolonies.savanna.animal.HoneyBeeQueenEntity.createAttributes().build());
         event.put(SavannaEntities.MARTIAL_EAGLE.get(), com.antcolonies.savanna.animal.MartialEagleEntity.createAttributes().build());
         event.put(SavannaEntities.MARTIAL_EAGLE_CHICK.get(), com.antcolonies.savanna.animal.MartialEagleChickEntity.createAttributes().build());
         event.put(SavannaEntities.CRAB.get(), com.antcolonies.savanna.animal.CrabEntity.createAttributes().build());
