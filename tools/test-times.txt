@@ -558,6 +558,7 @@ newlandlaysaspiderinitsburrow 0.64
 newlandlaysawarthogfamilyoraloneboar 0.00
 newlandlayscrocodilenestsonthesandbank 0.00
 newlandlayslooseclumpsonlevelopengroundonly 0.00
+newlandlaysthicketsdriftsandliliesbytheirrules 0.01
 newlandpairsaresavedknowingtheirmate 0.00
 newlandreedbedsstandintheshallowsandneveronsand 0.00
 nocrabcourtshipwhiletheriverisfull 0.00

@@ -1,0 +1,5 @@
+{
+  "_note": "The woodland plants and the savanna lilies (2026-12-07, docs/plans/woodland-color.md step 3, docs/plans/lilies-and-moth.md step 3): once per chunk; the feature (worldgen/WoodlandPlantFeature) lays thickets of Neon's bushes, drifts of its flowers, river lily patches by the water and impala lilies on open savanna.",
+  "feature": "antcolonies:woodland_plants",
+  "placement": []
+}

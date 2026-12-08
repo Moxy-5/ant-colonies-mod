@@ -24,6 +24,7 @@ import com.antcolonies.savanna.registry.LilyBlocks;
 import com.antcolonies.savanna.registry.WoodlandPlantBlocks;
 import com.antcolonies.savanna.registry.RaisinBushBlocks;
 import com.antcolonies.savanna.worldgen.RaisinBushFeature;
+import com.antcolonies.savanna.worldgen.WoodlandPlantFeature;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
@@ -82,6 +83,10 @@ public class BushCommands {
                         .then(stage))
                         .then(Commands.literal("river_lily").then(lilyStage(true)))
                         .then(Commands.literal("impala_lily").then(lilyStage(false)))));
+        event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("bush").then(Commands.literal("woodland").then(Commands.literal("field")
+                        .then(Commands.argument("chunks", IntegerArgumentType.integer(1, 16))
+                                .executes(c -> woodlandField(c.getSource(), IntegerArgumentType.getInteger(c, "chunks"))))))));
         for (WoodlandPlant plant : WoodlandPlant.ALL) {
             event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2))
                     .then(Commands.literal("bush").then(Commands.literal(plant.id()).then(woodlandStage(plant)))));
@@ -89,6 +94,26 @@ public class BushCommands {
     }
 
     // ---- Neon's woodland flowers and bushes (docs/plans/woodland-color.md, step 2) ----
+
+    /**
+     * {@code woodland field <chunks>}: new land's woodland plants and lilies laid by their own rule ({@link
+     * WoodlandPlantFeature#lay}, every column counting as woodland and open savanna) in the chunks round the runner, for
+     * measuring and the film (the plan's step 3).
+     */
+    private static int woodlandField(CommandSourceStack source, int chunks) {
+        ServerLevel level = source.getLevel();
+        BlockPos at = BlockPos.containing(source.getPosition());
+        int cx = at.getX() >> 4, cz = at.getZ() >> 4, plants = 0;
+        for (int dx = -chunks; dx <= chunks; dx++) {
+            for (int dz = -chunks; dz <= chunks; dz++) {
+                plants += WoodlandPlantFeature.lay(level, level.random, (cx + dx) << 4, (cz + dz) << 4, true);
+            }
+        }
+        int n = plants, squares = (2 * chunks + 1) * (2 * chunks + 1);
+        SavannaMod.LOGGER.info("[woodland plants] field: {} plants laid over {} chunks round {}", n, squares, at.toShortString());
+        source.sendSuccess(() -> Component.literal(n + " woodland plants and lilies laid over " + squares + " chunks."), true);
+        return n;
+    }
 
     /** A woodland plant's stages for the command: its sprout, its young look, then its grown stages. */
     private static List<String> woodlandStages(WoodlandPlant plant) {

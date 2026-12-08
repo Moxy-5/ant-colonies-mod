@@ -69,6 +69,10 @@ public class SavannaFeatures {
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.RaisinBushFeature> RAISIN_BUSHES =
             FEATURES.register("raisin_bushes", () -> new com.antcolonies.savanna.worldgen.RaisinBushFeature(NoneFeatureConfiguration.CODEC));
 
+    /** New land's woodland thickets and flower drifts, river lily patches and impala lilies (2026-12-07; .../biome_modifier/woodland_plants.json). */
+    public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.WoodlandPlantFeature> WOODLAND_PLANTS =
+            FEATURES.register("woodland_plants", () -> new com.antcolonies.savanna.worldgen.WoodlandPlantFeature(NoneFeatureConfiguration.CODEC));
+
     /** Oxbow lakes on the floodplain, 16 to 32 across (data/antcolonies/neoforge/biome_modifier/floodplain_pools.json; 2026-11-22). */
     public static final DeferredHolder<Feature<?>, com.antcolonies.savanna.worldgen.OxbowFeature> OXBOW =
             FEATURES.register("oxbow", () -> new com.antcolonies.savanna.worldgen.OxbowFeature(NoneFeatureConfiguration.CODEC));

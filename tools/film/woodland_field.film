@@ -1,0 +1,70 @@
+# More colour for the woodland, step 3 (docs/plans/woodland-color.md, 2026-12-07): new land's woodland thickets and
+# flower drifts (and the impala lilies) over flat land, and their frame cost. On the film's flat land round x 3200, z 0:
+# the same views (the four ways from 2.5 blocks over the ground, over every bush top and guard, looking 5 degrees down,
+# a short walk east at that height, and one from 30 up looking 25 down), first with no plants, then with new land's
+# plants laid over the 25 by 25 chunks round it by new land's own rule (/antcolonies bush woodland field 12: every
+# column taken as woodland, so open thickets and drifts and impala lilies only, no river lilies with no water, no mound
+# or tree groups with no mounds or trees; new land adds those, counted in the flight run). Random ticks off, so the
+# plants keep their stages while filmed. Frame times in run-film/screenshots/frames.txt (the scenes
+# woodland_field_empty and woodland_field_plants); the plants laid in run-film/logs/latest.log ("[woodland plants]
+# field:"); with -PlilyCost the swaying flowers' drawing time and how many are drawn live ("[lily sway]").
+# Cameras (checked before the first film): 2.5 and 30 blocks over flat grass, over every plant (the bushes 2 blocks
+# tall with their guards, the flowers under 1.5), no animal; the field is laid only after the empty views.
+#   ./gradlew runFilm -PfilmScene=tools/film/woodland_field.film -PlilyCost
+scene woodland_field_empty
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd gamerule randomTickSpeed 0
+view 12
+lens 70
+camera 3200 -57.5 0 0 5
+wait 400
+shot south
+camera 3200 -57.5 0 90 5
+wait 200
+shot west
+camera 3200 -57.5 0 180 5
+wait 200
+shot north
+camera 3200 -57.5 0 270 5
+wait 200
+shot east
+camera 3200 -30 0 45 25
+wait 200
+shot high
+scene woodland_field_plant
+camera 3200 -56 0 0 8
+cmd execute positioned 3200 -60 0 run antcolonies bush woodland field 12
+wait 400
+scene woodland_field_plants
+camera 3200 -57.5 0 0 5
+wait 300
+shot south
+camera 3200 -57.5 0 90 5
+wait 200
+shot west
+camera 3200 -57.5 0 180 5
+wait 200
+shot north
+camera 3200 -57.5 0 270 5
+wait 200
+shot east
+camera 3200 -30 0 45 25
+wait 200
+shot high
+camera 3180 -57.5 6 270 5
+wait 100
+shot walk_1
+camera 3188 -57.5 6 270 5
+wait 100
+shot walk_2
+camera 3196 -57.5 6 270 5
+wait 100
+shot walk_3
+camera 3204 -57.5 6 270 5
+wait 100
+shot walk_4
+camera 3200 -50 -16 0 30
+wait 100
+shot above_close

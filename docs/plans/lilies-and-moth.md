@@ -380,3 +380,14 @@ three river lilies, a buffalo brushing an impala lily, the wall forms, live agai
 with the walker and swing back after it, the wall forms lean out from the wall, a live lily's light and colour match its
 chunk's. **Cost** (`-PlilyCost`, the drawing alone): 4 lilies in sight 0.13 to 0.19 ms a frame; a patch of 35 round the
 camera, 31 in sight, 0.88 to 0.96 ms (about 0.03 ms a lily in sight); at most 48 live. Nothing beyond 20 blocks.
+
+## Step 3, as built (2026-12-07, `claude/woodland-color`, with the woodland plants)
+
+Done in the woodland plants' new-land feature (`worldgen/WoodlandPlantFeature`; every rule and number in
+`docs/plans/woodland-color.md`, "Step 3, as built"): a **river lily patch** of 4 to 12 in one savanna chunk in 4 with
+water near (the floodplain and river banks too), on grass within the corm's reach of still or slow water, each within
+2.3 of another, leaning over the water by `LilyRoom.chooseNew`, its stage by its round's days, nectar full when in
+flower; **impala lilies** alone or in twos in one open-savanna chunk in 5, on level ground at least 8 from water. Both
+keep off mound places and big trees' feet. A flight over new land (seed 8675309, 783 savanna chunks): 23 river lily
+patches (140 lilies) and 157 impala lilies. The sun beetle at the impala lily's flowers still waits for the raisin bush's
+step 5.

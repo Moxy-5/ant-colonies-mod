@@ -1,4 +1,4 @@
-# More colour for the woodland: Neon's ten plants into the game (planned 2026-12-07, nothing built)
+# More colour for the woodland: Neon's ten plants into the game (planned 2026-12-07; steps 1 to 3 built)
 
 The user (2026-12-07): "in preparation of adding the bees it's time to add a lot more color to the woodland ... the only
 interactions with these new plants will be the impala and bees when I add them ... plan this out in a way it won't take
@@ -141,6 +141,57 @@ the flowers' `facing` on the leaning form). Nothing registered yet, so nothing c
   nectar, the dry season; picking and the poison; a seed to a grown plant; fire; the command's every stage.
 - **Not done here (on purpose):** the lilies' and these plants' placing in new land (step 3), the lotus and melon
   (step 4); the impala's bites and the bees' sips.
+
+**Step 3, as built (2026-12-07, `claude/woodland-color`).**
+- **One feature a chunk** (`worldgen/WoodlandPlantFeature`, signed up in every savanna, `woodland_plants`, laid after
+  the raisin bushes, trees and mounds): nothing in a chunk where new land digs a spider's or warthog's burrow or lays a
+  dry wallow (all three laid after the plants and needing their ground clear). Every plant whole in its chunk (its root
+  a block in from the chunk's sides), at a grown stage of its round picked by the days each stage lasts (a drift shows
+  several), now and then young (12 %) or a sprout (6 %).
+- **Woodland** is one question, `TreeLands.woodland` (today the savanna's dry land, `MudSites.dryLand`: everything but
+  the floodplain); the dry savanna step changes only that line, so its fade leaves these plants in the woodland band.
+- **Thickets (my picks):** one woodland chunk in 3 has an open thicket of 3 to 6 bushes within 6 of its middle, each
+  within 4.3 of another (crowns touching or a block apart), mixed half woodland bush, a fifth natal plum, kei apple and
+  popcorn cassia a sixth each; a termite mound's ring (14 to 20 out, the raisin bush's) crossing the chunk has 2 to 4
+  half the time, a big tree's crown edge 1 to 3 four times in 10. Every bush on level plain soil (its 9 columns at one
+  height on grass, coarse dirt or dirt), 3 free blocks from water, mud, sand and any bush of another clump (the raisin
+  bush's included, found by their roots so young ones count); like every plant here, never within 14 of a mound place
+  nor 5 of a big tree's foot (the raisin bush's kept area). So a herd or the player always gets past a clump and round a pan's ring.
+- **Flower drifts:** 2 to 5 of one kind each within 2.9 of another, never a sprinkle; an open drift in 8 woodland
+  chunks in 10 (sun daisy 40 %, sodom apple and lion's ear 30 % each); lion's ear in a mound's ring half the time; the
+  African lily under a big tree's crown (6 in 10) and on damp ground 2 to 8 from water (4 in 10 of chunks with water).
+  Flowers keep a block from water, mud and sand; each asks `LilyRoom.chooseNew`, so one by a wall leans away from it.
+- **The lilies' own step 3 with it** (`docs/plans/lilies-and-moth.md`): a river lily patch of 4 to 12 in one savanna
+  chunk in 4 with water near (any savanna, the floodplain too), on grass within the corm's reach of still or slow water
+  (`RiverLilyBlock.WATER_REACH`), each within 2.3 of another, the one-sided form leaning over the water, nectar full when
+  in flower; impala lilies alone or in twos in one open-savanna chunk in 5, on level ground (sand too) at least 8 from
+  water.
+- **`/antcolonies bush woodland field <chunks>`** lays the feature's rule over the chunks round you, every column
+  taken as woodland (flat test land: no river lilies without water, no mound or tree groups without mounds or trees).
+- **Test** `newLandLaysThicketsDriftsAndLiliesByTheirRules` (`land`): three passes over nine chunks of a test field
+  with a water channel, sand and mud: every plant whole, bushes on level grass with no wet within 4, flowers none within
+  1, river lilies by water, impala lilies none within 8, clumps 6 apart, everything laid found, some of every kind.
+- **Measured** (the film `tools/film/woodland_field.film`, `-PlilyCost`; the flight `tools/flight.sh 8675309 150`):
+  - **New land's speed:** the same flight with and without the plants (150 s east at 10.9 blocks a second, view 12):
+    the land in view made 84 % on average with them, 85 % without; the server's tick 3.7 ms on average (worst 126)
+    with them, 3.2 (worst 100) without; no stalls either way. One run each, so a gap this small may be chance.
+  - **What new land laid on that flight:** 783 savanna chunks, 202 thickets (624 bushes, about one bush a woodland
+    chunk), 586 flower drifts (1,984 flowers, about 3 a woodland chunk), 23 river lily patches (140 lilies), 157 impala
+    lilies; the raisin bushes beside them unchanged (678 without, 671 with).
+  - **Frames:** the film's flat land, 25 by 25 chunks laid by the command (2,634 plants, every column woodland, so
+    denser than new land): the middle frame 0.74 ms with the plants, 0.77 without. The swaying flowers: 6 to 12 drawn
+    live round the camera, 1 to 4 in sight, 0.06 to 0.16 ms a frame (at most 48 live, `LilySway`); none crowded.
+  - **Looks** (the film's pictures, ground height and from above): dark green thickets with open grass between them,
+    flowers in small coloured drifts, never a sprinkle.
+- **Balance notes for later (from the flight's counts):**
+  - **Bees:** a flower is open 4 to 6 days of its 10 to 12 (young ones not), so about a third of the flowers are open
+    on any day: a hive in the woodland has about 40 flowers within 32 blocks, about 14 open, and 3 bushes in flower;
+    within 64 blocks about 160 and 55. The bees' step picks its foraging reach against these.
+  - **Impala:** a herd's range (48 blocks round home, about 28 chunks) holds about 28 thicket bushes, of them about 10
+    natal plums and kei apples, 2 or 3 ripe at a time; with the raisin bushes' about 5 ripe, about 8 ripe fruit bushes
+    a herd can reach. The impala's step 4 (browsing) takes its bites against this.
+- **No full run** for this step (the user, 2026-12-07: "the full run is unnecessary"); its own test and the `worldgen`
+  tests were run.
 
 Rough sizes (a guess, not measured): step 1 under an hour, step 2 the longest, steps 3 and 4 shorter. Each step is
 committed and pushed when its `land` run passes, and `C:\Ant Mod` moved to it, so the user can test any step at once.

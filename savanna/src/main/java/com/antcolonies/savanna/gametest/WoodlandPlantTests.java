@@ -470,6 +470,146 @@ public class WoodlandPlantTests {
         return null;
     }
 
+    /**
+     * New land's woodland plants and lilies ({@code worldgen/WoodlandPlantFeature}, the plan's step 3) laid three times
+     * over nine squares of 16 on flat grass with a water channel, a strip of sand and one of mud: every grown plant whole;
+     * every woodland bush on level plain soil, 3 blocks clear of water, mud and sand, and its clump (bushes within 4.3 of
+     * each other) at least 3 free blocks from every other clump and raisin bush; flowers off the wet; river lilies on grass
+     * within the corm's reach of the water (a patch put by each square of the channel, without the dice); impala lilies
+     * at least 8 blocks from it; some of each laid.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void newLandLaysThicketsDriftsAndLiliesByTheirRules(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        ServerLevel level = helper.getLevel();
+        WarthogBurrowTests.deepField(helper, 0, 0, 64, 64, 4);
+        for (int z = 9; z <= 56; z++) {
+            for (int x = 31; x <= 32; x++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, GRASS, z)), Blocks.WATER.defaultBlockState(), 2);
+            }
+        }
+        for (int x = 41; x <= 56; x++) {
+            for (int z = 41; z <= 46; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, GRASS, z)), Blocks.SAND.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(x - 32, GRASS, z)), Blocks.MUD.defaultBlockState(), 2);
+            }
+        }
+        int laid = 0;
+        for (int pass = 0; pass < 3; pass++) {
+            for (int i = 0; i < 3; i++) {
+                for (int k = 0; k < 3; k++) {
+                    BlockPos corner = helper.absolutePos(new BlockPos(9 + 16 * i, FEET, 9 + 16 * k));
+                    laid += com.antcolonies.savanna.worldgen.WoodlandPlantFeature.lay(level, RandomSource.create(1000 * pass + 10 * i + k),
+                            corner.getX(), corner.getZ(), true);
+                }
+            }
+        }
+        // a patch by the channel in each of its squares, without the dice for whether a chunk has one
+        int patches = 0;
+        for (int k = 0; k < 3; k++) {
+            BlockPos corner = helper.absolutePos(new BlockPos(25, FEET, 9 + 16 * k));
+            int n = com.antcolonies.savanna.worldgen.WoodlandPlantFeature.riverPatch(level, RandomSource.create(77 + k), corner.getX(), corner.getZ());
+            laid += n;
+            patches += n > 0 ? 1 : 0;
+        }
+        helper.assertTrue(patches == 3, "only " + patches + " of the 3 squares by the water took a river lily patch");
+        java.util.List<BlockPos> bushes = new java.util.ArrayList<>();
+        int flowers = 0, river = 0, impala = 0, roots = 0;
+        java.util.function.BiPredicate<BlockPos, Integer> waterWithin = (p, r) -> {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (level.getFluidState(p.offset(dx, -1, dz)).is(net.minecraft.tags.FluidTags.WATER)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+        java.util.function.BiPredicate<BlockPos, Integer> wetWithin = (p, r) -> {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    BlockState g = level.getBlockState(p.offset(dx, -1, dz));
+                    if (!g.getFluidState().isEmpty() || g.is(Blocks.SAND) || g.is(Blocks.MUD)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+        for (int x = 9; x <= 56; x++) {
+            for (int z = 9; z <= 56; z++) {
+                BlockPos p = helper.absolutePos(new BlockPos(x, FEET, z));
+                BlockState s = level.getBlockState(p);
+                Block b = s.getBlock();
+                GrownLilyBlock grown = b instanceof GrownLilyBlock g ? g : b instanceof LilyYoungBlock y ? y.grown() : null;
+                if (grown == null) {
+                    continue;
+                }
+                roots++;
+                String what = b + " at " + new BlockPos(x, FEET, z);
+                if (b instanceof GrownLilyBlock) {
+                    helper.assertTrue(whole(level, p) == null, what + ": " + whole(level, p));
+                }
+                if (grown instanceof WoodlandBushBlock) {
+                    bushes.add(p);
+                    helper.assertTrue(!wetWithin.test(p, 4), what + ": a bush within 3 blocks of water, mud or sand");
+                    for (int dx = -1; dx <= 1; dx++) {
+                        for (int dz = -1; dz <= 1; dz++) {
+                            BlockState g = level.getBlockState(p.offset(dx, -1, dz));
+                            helper.assertTrue(g.is(Blocks.GRASS_BLOCK) && level.getBlockState(p.offset(dx, 0, dz)).getCollisionShape(level, p).isEmpty(),
+                                    what + ": a bush not on level grass at " + dx + "," + dz);
+                        }
+                    }
+                } else if (grown instanceof WoodlandFlowerBlock) {
+                    flowers++;
+                    helper.assertTrue(!wetWithin.test(p, 1), what + ": a flower by water, mud or sand");
+                } else if (grown instanceof com.antcolonies.savanna.block.lily.RiverLilyBlock) {
+                    river++;
+                    helper.assertTrue(level.getBlockState(p.below()).is(Blocks.GRASS_BLOCK)
+                            && com.antcolonies.savanna.block.lily.RiverLilyBlock.waterNear(level, p) != null, what + ": a river lily off the water's grass");
+                } else {
+                    impala++;
+                    helper.assertTrue(!waterWithin.test(p, 8), what + ": an impala lily within 8 blocks of water");
+                }
+            }
+        }
+        // the thickets: bushes within 4.3 of each other one clump; clumps 3 free blocks apart (roots 6 apart or more)
+        int[] clump = new int[bushes.size()];
+        java.util.Arrays.fill(clump, -1);
+        int clumps = 0;
+        for (int i = 0; i < bushes.size(); i++) {
+            if (clump[i] >= 0) {
+                continue;
+            }
+            java.util.ArrayDeque<Integer> todo = new java.util.ArrayDeque<>(java.util.List.of(i));
+            clump[i] = clumps;
+            while (!todo.isEmpty()) {
+                int a = todo.pop();
+                for (int j = 0; j < bushes.size(); j++) {
+                    if (clump[j] < 0 && bushes.get(a).distSqr(bushes.get(j)) <= 4.3 * 4.3) {
+                        clump[j] = clumps;
+                        todo.push(j);
+                    }
+                }
+            }
+            clumps++;
+        }
+        for (int i = 0; i < bushes.size(); i++) {
+            for (int j = i + 1; j < bushes.size(); j++) {
+                BlockPos a = bushes.get(i), c = bushes.get(j);
+                int apart = Math.max(Math.abs(a.getX() - c.getX()), Math.abs(a.getZ() - c.getZ()));
+                helper.assertTrue(clump[i] == clump[j] || apart >= 6, "bushes of two clumps " + apart + " apart (roots): "
+                        + helper.relativePos(a) + ", " + helper.relativePos(c));
+            }
+        }
+        SavannaMod.LOGGER.info("[woodland plants] new land's rules over 9 squares, 3 passes: {} plants said laid, {} found: {} bushes in {} clumps, "
+                + "{} flowers, {} river lilies, {} impala lilies", laid, roots, bushes.size(), clumps, flowers, river, impala);
+        helper.assertTrue(roots == laid, laid + " plants said laid, " + roots + " found");
+        helper.assertTrue(!bushes.isEmpty() && flowers > 0 && river > 0 && impala > 0, "not every kind laid: " + bushes.size()
+                + " bushes, " + flowers + " flowers, " + river + " river lilies, " + impala + " impala lilies");
+        helper.succeed();
+    }
+
     /** The command puts down every stage of every plant: its sprout and young look as their blocks, each grown stage whole. */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
     public static void theCommandPutsEveryStageOfEveryPlant(GameTestHelper helper) {
