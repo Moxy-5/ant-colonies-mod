@@ -78,7 +78,7 @@ and filmed frame by frame (CLAUDE.md's rule); the cameras are read through befor
   below it (umbrella thorn, camel thorn, baobab, any bark age); standing alone it keeps Neon's bark.
 - **The commands:** `/antcolonies hive hanging <stage> [facing] [full|thinned|parted]` under the block looked at;
   `/antcolonies hive acacia|baobab <stage> [closed|opened] [facing] [wall]` in place of the block looked at and the one
-  under it; `/antcolonies hive wings <hard|seethrough>` swaps the wings' look for the user's pick (this game only).
+  under it (the wings' look switch of the first build, `/antcolonies hive wings`, is gone with the user's pick).
 - **Tests:** `HiveModelsTest` (every state has its one line in the state file, every model and picture there, the
   hanging hive's lower block from `stage_3` in the state file and the slot file alike, each block draws its share of
   the wall once, the wall and outline turn as Minecraft turns the comb); game tests `HiveTests` in the new category
@@ -88,9 +88,10 @@ and filmed frame by frame (CLAUDE.md's rule); the cameras are read through befor
   hollows open and closed in umbrella thorn, camel thorn and baobab; every shot both wing looks): the bees sit on the
   comb at every stage and facing, lit as the comb is. **Measured:** with up to about 20 hives in view the middle frame
   took 0.66 ms (1 frame in 20 over 1.28 ms): the baked walls cost nothing a frame, as Fable measured.
-- **Waiting for the user's look:** the wings hard-edged (cut out, a silvery pattern of wing edges) or see-through
-  (the chunk's sorted layer: a golden cluster with misty wings; my pick, the card's intent; it sorts about 900 wing
-  faces a mature hive when the chunk is drawn).
+- **The wings see-through (the user's pick by eye, 2026-12-08: "See-through"):** in the chunk's sorted layer, a golden
+  cluster with misty wings (hard-edged they showed as a silvery pattern of wing edges). The only look now; the switch
+  and `HiveLooks` are out. It sorts about 900 wing faces a mature hive when the chunk is drawn; filmed again with no
+  switch, the middle frame 0.73 ms.
 - **Not done here:** Fable's "stamp only the faces that show" for the wall bees, and the redraw time of a hive's chunk
   part, are measured when the hive book starts changing walls (stage 2).
 

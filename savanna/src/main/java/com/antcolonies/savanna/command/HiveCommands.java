@@ -5,7 +5,6 @@ import java.util.List;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.hive.HiveBlock;
-import com.antcolonies.savanna.block.hive.HiveLooks;
 import com.antcolonies.savanna.block.hive.HiveStage;
 import com.antcolonies.savanna.block.hive.HiveWall;
 import com.antcolonies.savanna.registry.HiveBlocks;
@@ -35,8 +34,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <li>{@code /antcolonies hive acacia|baobab <stage> [closed|opened] [facing] [full|thinned|parted]}: a hollow-tree hive
  * in place of the block you look at (its upper block) and the one under it; stages {@code stage_1}, {@code stage_3},
  * {@code stage_5} to {@code stage_7}, {@code raided}, {@code abandoned}.</li>
- * <li>{@code /antcolonies hive wings <hard|seethrough>}: the wall bees' wings cut out or see-through (for the user's
- * pick; one game only).</li>
  * </ul>
  * The facing is the way the hive's front looks: toward you if left out (a hollow hive: out of the face you look at).
  * A hive already there is replaced.
@@ -55,10 +52,7 @@ public final class HiveCommands {
                 .then(Commands.literal("hive")
                         .then(Commands.literal("hanging").then(stage("hanging", false)))
                         .then(Commands.literal("acacia").then(stage("acacia", true)))
-                        .then(Commands.literal("baobab").then(stage("baobab", true)))
-                        .then(Commands.literal("wings")
-                                .then(Commands.literal("hard").executes(c -> wings(c.getSource(), false)))
-                                .then(Commands.literal("seethrough").executes(c -> wings(c.getSource(), true))))));
+                        .then(Commands.literal("baobab").then(stage("baobab", true)))));
     }
 
     private static List<String> stages(boolean cavity) {
@@ -151,13 +145,6 @@ public final class HiveCommands {
                 + " facing " + facing.getName() + ", wall " + wall.getSerializedName() + ", upper block at " + upper.toShortString()
                 + (hive.twoBlocks(source.getLevel().getBlockState(upper)) ? " (two blocks)" : " (one block)");
         source.sendSuccess(() -> Component.literal("Put a " + said + "."), true);
-        return 1;
-    }
-
-    private static int wings(CommandSourceStack source, boolean seeThrough) {
-        HiveLooks.seeThroughWings(seeThrough);
-        source.sendSuccess(() -> Component.literal("Wall bees' wings now " + (seeThrough ? "see-through" : "hard-edged (cut out)")
-                + "; the chunks are drawn again."), true);
         return 1;
     }
 }

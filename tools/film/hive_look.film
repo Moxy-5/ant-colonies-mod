@@ -1,7 +1,8 @@
 # The honey bees' hives as blocks in the game (the bees' plan docs/plans/honey-bees-game.md, stage 1, 2026-12-08): Neon's
-# combs with the wall of bees drawn into their blocks (client/bee/HiveWallModel), first with hard-edged wings, then with
-# see-through wings (/antcolonies hive wings), for the user's pick and to check the bees sit on the comb in every stage,
-# facing and wall state, and that the hollow-tree hives fit the new acacias' and the baobab's own bark.
+# combs with the wall of bees drawn into their blocks (client/bee/HiveWallModel), the wings see-through (the user's pick
+# by eye, 2026-12-08, from this film's hard-edged and see-through shots; the switch is gone), to check the bees sit on
+# the comb in every stage, facing and wall state, and that the hollow-tree hives fit the new acacias' and the baobab's
+# own bark.
 #   ./gradlew runFilm -PfilmScene=tools/film/hive_look.film   pictures in run-film/screenshots/hive_look/
 # The ground: grass at y -57 (top -56), air to -40, over x -22..21, z -12..30, next to the film world's start (land far
 # from it is not loaded when the film builds; the camera goes there first). Cameras by eye height (the film's camera
@@ -28,7 +29,6 @@ cmd gamerule doDaylightCycle false
 cmd kill @e[type=!player]
 camera -1 -54.62 -5.5 0 -18
 wait 60
-cmd antcolonies hive wings hard
 cmd fill -22 -56 -12 21 -40 30 minecraft:air
 cmd fill -22 -63 -12 21 -58 30 minecraft:dirt
 cmd fill -22 -57 -12 21 -57 30 minecraft:grass_block
@@ -127,94 +127,46 @@ cmd setblock -7 -53 24 antcolonies:cavity_beehive_baobab[facing=north,half=upper
 wait 100
 camera -12.5 -54.62 -5.5 0 -18
 wait 20
-shot row_a_left_hard
+shot row_a_left
 camera -2.5 -54.62 -5.5 0 -18
 wait 20
-shot row_a_right_hard
+shot row_a_right
 camera -16.5 -53.62 -2.5 0 -27
 wait 20
-shot stage_0_hard
+shot stage_0
 camera -4.5 -54.12 -2.5 0 -27
 wait 20
-shot stage_6_hard
+shot stage_6
 camera -4.5 -55.62 0.5 0 -90
 wait 20
-shot stage_6_under_hard
+shot stage_6_under
 camera -1.5 -54.12 -2.5 0 -25
 wait 20
-shot stage_7_raided_hard
+shot stage_7_raided
 camera 10.5 -54.12 -6.5 0 -12
 wait 20
-shot facings_hard
+shot facings
 camera -12.5 -54.12 3.5 0 -17
 wait 20
-shot walls_hard
+shot walls
 camera -13.5 -54.62 10.5 0 0
 wait 20
-shot acacia_open_left_hard
+shot acacia_open_left
 camera -7.5 -54.62 10.5 0 0
 wait 20
-shot acacia_open_right_hard
+shot acacia_open_right
 camera -10.5 -54.62 13.5 0 0
 wait 20
-shot acacia_open_mature_hard
+shot acacia_open_mature
 camera 4.5 -54.62 10.5 0 0
 wait 20
-shot baobab_open_left_hard
+shot baobab_open_left
 camera 10.5 -54.62 10.5 0 0
 wait 20
-shot baobab_open_right_hard
+shot baobab_open_right
 camera -10.5 -54.62 18.5 0 0
 wait 20
-shot closed_hard
+shot closed
 camera -15 -54.12 21.5 -40 7
 wait 20
-shot closed_three_hard
-cmd antcolonies hive wings seethrough
-wait 100
-camera -12.5 -54.62 -5.5 0 -18
-wait 20
-shot row_a_left_see
-camera -2.5 -54.62 -5.5 0 -18
-wait 20
-shot row_a_right_see
-camera -16.5 -53.62 -2.5 0 -27
-wait 20
-shot stage_0_see
-camera -4.5 -54.12 -2.5 0 -27
-wait 20
-shot stage_6_see
-camera -4.5 -55.62 0.5 0 -90
-wait 20
-shot stage_6_under_see
-camera -1.5 -54.12 -2.5 0 -25
-wait 20
-shot stage_7_raided_see
-camera 10.5 -54.12 -6.5 0 -12
-wait 20
-shot facings_see
-camera -12.5 -54.12 3.5 0 -17
-wait 20
-shot walls_see
-camera -13.5 -54.62 10.5 0 0
-wait 20
-shot acacia_open_left_see
-camera -7.5 -54.62 10.5 0 0
-wait 20
-shot acacia_open_right_see
-camera -10.5 -54.62 13.5 0 0
-wait 20
-shot acacia_open_mature_see
-camera 4.5 -54.62 10.5 0 0
-wait 20
-shot baobab_open_left_see
-camera 10.5 -54.62 10.5 0 0
-wait 20
-shot baobab_open_right_see
-camera -10.5 -54.62 18.5 0 0
-wait 20
-shot closed_see
-camera -15 -54.12 21.5 -40 7
-wait 20
-shot closed_three_see
-cmd antcolonies hive wings hard
+shot closed_three

@@ -10,7 +10,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.hive.CavityHiveBlock;
 import com.antcolonies.savanna.block.hive.HiveBlock;
-import com.antcolonies.savanna.block.hive.HiveLooks;
 import com.antcolonies.savanna.block.hive.HiveModels;
 import com.antcolonies.savanna.block.hive.HiveStage;
 import com.antcolonies.savanna.block.hive.HiveWall;
@@ -34,7 +33,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -48,7 +46,8 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
  *
  * <p>The faces are made when a chunk asks for them and only the last {@link #KEEP} walls are kept (a mature wall is
  * about 6.6 MB of faces); a wall asked for before the bee's model is loaded is left empty and made at the next build.
- * The bodies and legs go in the cut-out layer; the wings too, or in the see-through layer when {@link HiveLooks} says.
+ * The bodies and legs go in the cut-out layer, the wings in the see-through layer (the user's pick by eye, 2026-12-08:
+ * a golden cluster with misty wings; cut out, the wings showed as a silvery pattern of hard edges).
  *
  * <p>A hollow-tree hive wears the bark of the trunk it is in ({@link #trunkBark}): Neon's bark pictures are swapped for
  * the picture of the trunk block above or below it, so the hollow matches an umbrella thorn, a camel thorn or a baobab at
@@ -57,11 +56,11 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
  */
 @EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT)
 public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
-    /** How many walls' faces are kept (a block, stage, opening, wall, half, turn and wing look each). */
+    /** How many walls' faces are kept (a block, stage, opening, wall, half and turn each). */
     static final int KEEP = 24;
     private static final Set<String> HIVES = Set.of("hanging_beehive", "cavity_beehive_acacia", "cavity_beehive_baobab");
 
-    private record Key(Block block, HiveStage stage, boolean opened, HiveWall wall, boolean lower, int turns, boolean seeThrough) {
+    private record Key(Block block, HiveStage stage, boolean opened, HiveWall wall, boolean lower, int turns) {
     }
 
     private record Lists(List<BakedQuad> bodies, List<BakedQuad> wings) {
@@ -84,7 +83,7 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
         }
     };
     private static volatile TextureAtlasSprite sprite;
-    private static int seenChanges;
+    private static final ChunkRenderTypeSet BEES = ChunkRenderTypeSet.of(RenderType.cutout(), RenderType.translucent());
 
     private HiveWallModel(BakedModel comb) {
         super(comb);
@@ -106,10 +105,10 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
         if (!(state.getBlock() instanceof HiveBlock hive)) {
             return NONE;
         }
-        boolean seeThrough = HiveLooks.seeThroughWings(), lower = !HiveBlock.upper(state);
+        boolean lower = !HiveBlock.upper(state);
         int turns = HiveModels.quarterTurns(state);
         Key key = new Key(hive, hive.stage(state), state.hasProperty(CavityHiveBlock.OPENED) && state.getValue(CavityHiveBlock.OPENED),
-                state.getValue(HiveBlock.WALL), lower, turns, seeThrough);
+                state.getValue(HiveBlock.WALL), lower, turns);
         synchronized (WALLS) {
             Lists known = WALLS.get(key);
             if (known != null) {
@@ -121,8 +120,7 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
             return NONE;
         }
         float[][] mine = BeeWall.half(slots(hive, state), lower);
-        Lists made = new Lists(BeeWall.quads(mine, turns, bee, true, !seeThrough),
-                seeThrough ? BeeWall.quads(mine, turns, bee, false, true) : List.of());
+        Lists made = new Lists(BeeWall.quads(mine, turns, bee, true, false), BeeWall.quads(mine, turns, bee, false, true));
         synchronized (WALLS) {
             WALLS.put(key, made);
         }
@@ -207,9 +205,7 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
 
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        ChunkRenderTypeSet bees = HiveLooks.seeThroughWings() ? ChunkRenderTypeSet.of(RenderType.cutout(), RenderType.translucent())
-                : ChunkRenderTypeSet.of(RenderType.cutout());
-        return ChunkRenderTypeSet.union(originalModel.getRenderTypes(state, rand, data), bees);
+        return ChunkRenderTypeSet.union(originalModel.getRenderTypes(state, rand, data), BEES);
     }
 
     @SubscribeEvent
@@ -226,22 +222,5 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
             WALLS.clear();
         }
         REBARKED.clear();
-    }
-
-    /** The wing look changed ({@code /antcolonies hive wings}): every chunk is drawn again with the new wings. */
-    @SubscribeEvent
-    public static void onTick(ClientTickEvent.Post event) {
-        int changes = HiveLooks.changes();
-        if (changes == seenChanges) {
-            return;
-        }
-        seenChanges = changes;
-        synchronized (WALLS) {
-            WALLS.clear();
-        }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null) {
-            mc.levelRenderer.allChanged();
-        }
     }
 }

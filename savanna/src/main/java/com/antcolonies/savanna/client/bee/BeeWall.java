@@ -155,7 +155,7 @@ public final class BeeWall {
 
     /**
      * The same with a choice of lots: {@code bodies} the body and legs, {@code wings} the wings (the hive block puts the
-     * wings in their own layer when they are drawn see-through).
+     * wings in the chunk's see-through layer).
      */
     public static List<BakedQuad> quads(float[][] slots, int quarterTurns, TextureAtlasSprite sprite, boolean bodies, boolean wings) {
         if (!BeeFaces.ready()) {
