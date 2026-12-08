@@ -1,0 +1,424 @@
+{
+  "variants": {
+    "facing=south,half=upper,opened=false,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper"
+    },
+    "facing=south,half=lower,opened=false,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower"
+    },
+    "facing=south,half=upper,opened=true,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_1_upper"
+    },
+    "facing=south,half=lower,opened=true,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_1_lower"
+    },
+    "facing=west,half=upper,opened=false,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=false,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 90
+    },
+    "facing=west,half=upper,opened=true,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_1_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=true,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_1_lower",
+      "y": 90
+    },
+    "facing=north,half=upper,opened=false,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=false,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 180
+    },
+    "facing=north,half=upper,opened=true,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_1_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=true,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_1_lower",
+      "y": 180
+    },
+    "facing=east,half=upper,opened=false,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=false,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 270
+    },
+    "facing=east,half=upper,opened=true,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_1_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=true,stage=stage_1": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_1_lower",
+      "y": 270
+    },
+    "facing=south,half=upper,opened=false,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper"
+    },
+    "facing=south,half=lower,opened=false,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower"
+    },
+    "facing=south,half=upper,opened=true,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_3_upper"
+    },
+    "facing=south,half=lower,opened=true,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_3_lower"
+    },
+    "facing=west,half=upper,opened=false,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=false,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 90
+    },
+    "facing=west,half=upper,opened=true,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_3_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=true,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_3_lower",
+      "y": 90
+    },
+    "facing=north,half=upper,opened=false,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=false,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 180
+    },
+    "facing=north,half=upper,opened=true,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_3_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=true,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_3_lower",
+      "y": 180
+    },
+    "facing=east,half=upper,opened=false,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=false,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 270
+    },
+    "facing=east,half=upper,opened=true,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_3_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=true,stage=stage_3": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_3_lower",
+      "y": 270
+    },
+    "facing=south,half=upper,opened=false,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper"
+    },
+    "facing=south,half=lower,opened=false,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower"
+    },
+    "facing=south,half=upper,opened=true,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_5_upper"
+    },
+    "facing=south,half=lower,opened=true,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_5_lower"
+    },
+    "facing=west,half=upper,opened=false,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=false,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 90
+    },
+    "facing=west,half=upper,opened=true,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_5_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=true,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_5_lower",
+      "y": 90
+    },
+    "facing=north,half=upper,opened=false,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=false,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 180
+    },
+    "facing=north,half=upper,opened=true,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_5_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=true,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_5_lower",
+      "y": 180
+    },
+    "facing=east,half=upper,opened=false,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=false,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 270
+    },
+    "facing=east,half=upper,opened=true,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_5_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=true,stage=stage_5": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_5_lower",
+      "y": 270
+    },
+    "facing=south,half=upper,opened=false,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper"
+    },
+    "facing=south,half=lower,opened=false,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower"
+    },
+    "facing=south,half=upper,opened=true,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_6_upper"
+    },
+    "facing=south,half=lower,opened=true,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_6_lower"
+    },
+    "facing=west,half=upper,opened=false,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=false,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 90
+    },
+    "facing=west,half=upper,opened=true,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_6_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=true,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_6_lower",
+      "y": 90
+    },
+    "facing=north,half=upper,opened=false,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=false,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 180
+    },
+    "facing=north,half=upper,opened=true,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_6_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=true,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_6_lower",
+      "y": 180
+    },
+    "facing=east,half=upper,opened=false,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=false,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 270
+    },
+    "facing=east,half=upper,opened=true,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_6_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=true,stage=stage_6": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_6_lower",
+      "y": 270
+    },
+    "facing=south,half=upper,opened=false,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper"
+    },
+    "facing=south,half=lower,opened=false,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower"
+    },
+    "facing=south,half=upper,opened=true,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_7_upper"
+    },
+    "facing=south,half=lower,opened=true,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_7_lower"
+    },
+    "facing=west,half=upper,opened=false,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=false,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 90
+    },
+    "facing=west,half=upper,opened=true,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_7_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=true,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_7_lower",
+      "y": 90
+    },
+    "facing=north,half=upper,opened=false,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=false,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 180
+    },
+    "facing=north,half=upper,opened=true,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_7_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=true,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_7_lower",
+      "y": 180
+    },
+    "facing=east,half=upper,opened=false,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=false,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 270
+    },
+    "facing=east,half=upper,opened=true,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_7_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=true,stage=stage_7": {
+      "model": "antcolonies:block/cavity_beehive_baobab_stage_7_lower",
+      "y": 270
+    },
+    "facing=south,half=upper,opened=false,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper"
+    },
+    "facing=south,half=lower,opened=false,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower"
+    },
+    "facing=south,half=upper,opened=true,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_raided_upper"
+    },
+    "facing=south,half=lower,opened=true,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_raided_lower"
+    },
+    "facing=west,half=upper,opened=false,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=false,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 90
+    },
+    "facing=west,half=upper,opened=true,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_raided_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=true,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_raided_lower",
+      "y": 90
+    },
+    "facing=north,half=upper,opened=false,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=false,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 180
+    },
+    "facing=north,half=upper,opened=true,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_raided_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=true,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_raided_lower",
+      "y": 180
+    },
+    "facing=east,half=upper,opened=false,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=false,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 270
+    },
+    "facing=east,half=upper,opened=true,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_raided_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=true,stage=raided": {
+      "model": "antcolonies:block/cavity_beehive_baobab_raided_lower",
+      "y": 270
+    },
+    "facing=south,half=upper,opened=false,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper"
+    },
+    "facing=south,half=lower,opened=false,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower"
+    },
+    "facing=south,half=upper,opened=true,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_abandoned_upper"
+    },
+    "facing=south,half=lower,opened=true,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_abandoned_lower"
+    },
+    "facing=west,half=upper,opened=false,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=false,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 90
+    },
+    "facing=west,half=upper,opened=true,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_abandoned_upper",
+      "y": 90
+    },
+    "facing=west,half=lower,opened=true,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_abandoned_lower",
+      "y": 90
+    },
+    "facing=north,half=upper,opened=false,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=false,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 180
+    },
+    "facing=north,half=upper,opened=true,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_abandoned_upper",
+      "y": 180
+    },
+    "facing=north,half=lower,opened=true,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_abandoned_lower",
+      "y": 180
+    },
+    "facing=east,half=upper,opened=false,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=false,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_closed_lower",
+      "y": 270
+    },
+    "facing=east,half=upper,opened=true,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_abandoned_upper",
+      "y": 270
+    },
+    "facing=east,half=lower,opened=true,stage=abandoned": {
+      "model": "antcolonies:block/cavity_beehive_baobab_abandoned_lower",
+      "y": 270
+    }
+  }
+}

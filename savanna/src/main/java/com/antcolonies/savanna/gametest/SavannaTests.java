@@ -92,6 +92,8 @@ public final class SavannaTests {
         TestFilter.addCategory("land", RaisinBushTests.class);    // the raisin bush (2026-12-06)
         TestFilter.addCategory("land", LilyTests.class);          // the savanna lilies (2026-12-06)
         TestFilter.addCategory("land", WoodlandPlantTests.class); // the woodland flowers and bushes (2026-12-07)
+        // The honey bees (docs/plans/honey-bees-game.md): the hives as blocks (stage 1, 2026-12-08).
+        TestFilter.addCategory("bees", HiveTests.class);
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
         TestFilter.addCategory("stress", TermiteStressTests.class, SpawnerCostTests.class);
 

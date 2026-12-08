@@ -54,6 +54,46 @@ and filmed frame by frame (CLAUDE.md's rule); the cameras are read through befor
   cut-out, or see-through in the chunk's sorted layer): the user picks by eye.
 - Measured: a frame with five mature hives in view; a hive's chunk part redrawn (Fable: 8.65 ms off the main thread).
 
+### Stage 1, as built (2026-12-08, `claude/bees-blocks`)
+
+- **Neon's files taken file by file** from `neon/studio` (87: the hive and bee models, state files, pictures, the slot
+  file, the bee's clips and body plan, Neon's makers in `tools/`, the card and the brief). `body_plan.py check` now
+  takes a family plan's two-bone legs (Neon's own rule for the bee, taken with it).
+- **The blocks** (`block/hive/`, signed up in `registry/HiveBlocks`): `HiveBlock` (facing, half, the wall state),
+  `HangingHiveBlock` (all ten stages; one block for `stage_0` to `stage_2`, two from `stage_3`), `CavityHiveBlock`
+  (`stage_1`, `stage_3`, `stage_5` to `stage_7`, `raided`, `abandoned`, and `opened`; always two blocks), `HiveStage`,
+  `HiveWall` (`full`, `thinned`, `parted`). The outline is read from Neon's model boxes as the state file turns them
+  (`HiveModels`, the one reader of the state files). The two halves go together: break one and the other goes.
+- **Where a comb hangs (my pick):** only under a block whose solid box reaches its underside at the middle (a log, a
+  bottom slab, a fence, rock); never under leaves, air, a top slab or another hive. Take the wood away and the comb
+  falls (it breaks; no drops yet, stage 5 brings honey and wax). The hanging hive's item puts a mature `stage_6`
+  (`stage_2`, one block, where there is no room below); the hollows' items put a closed `stage_6` in two blocks.
+- **The wall of bees baked into the block's picture** (`client/bee/HiveWallModel`, wrapping Neon's models): each block
+  draws the bees whose slots lie in it, turned with its model (checked against Minecraft's own turn in
+  `HiveModelsTest`), lit from its own cell (`noOcclusion`, so not black). Made when a chunk asks; the last 24 walls
+  kept. `thinned` is the wall after its bees took off (`BeeWall.afterLaunch`), `parted` the smoked wall
+  (`BeeWall.smoked`). A hollow shows its 12 guards on the apron closed, 122 bees opened (mature).
+- **A hollow wears its trunk's bark (my pick, from the first film):** Neon's acacia bark was warmer and yellower than
+  the new acacias' and showed as a patch, so the hollow's bark faces take the picture of the trunk block above or
+  below it (umbrella thorn, camel thorn, baobab, any bark age); standing alone it keeps Neon's bark.
+- **The commands:** `/antcolonies hive hanging <stage> [facing] [full|thinned|parted]` under the block looked at;
+  `/antcolonies hive acacia|baobab <stage> [closed|opened] [facing] [wall]` in place of the block looked at and the one
+  under it; `/antcolonies hive wings <hard|seethrough>` swaps the wings' look for the user's pick (this game only).
+- **Tests:** `HiveModelsTest` (every state has its one line in the state file, every model and picture there, the
+  hanging hive's lower block from `stage_3` in the state file and the slot file alike, each block draws its share of
+  the wall once, the wall and outline turn as Minecraft turns the comb); game tests `HiveTests` in the new category
+  `bees` (four: hangs from wood and falls with it, only under wood that reaches the underside, the two halves go
+  together, the command hangs one under the block looked at).
+- **Filmed** (`tools/film/hive_look.film`, 36 hives: every hanging stage, the four facings, the three walls, the
+  hollows open and closed in umbrella thorn, camel thorn and baobab; every shot both wing looks): the bees sit on the
+  comb at every stage and facing, lit as the comb is. **Measured:** with up to about 20 hives in view the middle frame
+  took 0.66 ms (1 frame in 20 over 1.28 ms): the baked walls cost nothing a frame, as Fable measured.
+- **Waiting for the user's look:** the wings hard-edged (cut out, a silvery pattern of wing edges) or see-through
+  (the chunk's sorted layer: a golden cluster with misty wings; my pick, the card's intent; it sorts about 900 wing
+  faces a mature hive when the chunk is drawn).
+- **Not done here:** Fable's "stamp only the faces that show" for the wall bees, and the redraw time of a hive's chunk
+  part, are measured when the hive book starts changing walls (stage 2).
+
 ### Stage 2: the hive's life as numbers (the hive book)
 
 - One saved record a hive (the tree book's way, `Forest`): its place and kind, stage, bees, honey, brood, wax, mood,

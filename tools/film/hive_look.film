@@ -1,0 +1,220 @@
+# The honey bees' hives as blocks in the game (the bees' plan docs/plans/honey-bees-game.md, stage 1, 2026-12-08): Neon's
+# combs with the wall of bees drawn into their blocks (client/bee/HiveWallModel), first with hard-edged wings, then with
+# see-through wings (/antcolonies hive wings), for the user's pick and to check the bees sit on the comb in every stage,
+# facing and wall state, and that the hollow-tree hives fit the new acacias' and the baobab's own bark.
+#   ./gradlew runFilm -PfilmScene=tools/film/hive_look.film   pictures in run-film/screenshots/hive_look/
+# The ground: grass at y -57 (top -56), air to -40, over x -22..21, z -12..30, next to the film world's start (land far
+# from it is not loaded when the film builds; the camera goes there first). Cameras by eye height (the film's camera
+# command takes the feet, 1.62 lower).
+#   Row A, z 0: a beam of umbrella thorn trunk at y -50 from x -18 to 2; under it the hanging combs at every stage
+#     facing north (toward the cameras), x -17, -15 ... 1 (stage_0 to abandoned), their upper blocks at -51, lower -52.
+#   Row B, z 0: a beam from x 5 to 16; mature combs facing north, east, south, west at x 6, 9, 12, 15.
+#   Row C, z 8: a beam from x -18 to -8; mature combs full, thinned, parted at x -16, -13, -10.
+#   Row D, z 16: columns of umbrella thorn trunk from -56 to -50 at x -17, -15 ... -5, an opened acacia hollow at each
+#     cavity stage (stage_1 to abandoned), lower block -54, upper -53, entrance north.
+#   Row E, z 16: the same in baobab logs at x 1, 3 ... 13.
+#   Row F, z 24: closed hollows, acacia stage_6 and stage_7 at x -15 and -13 in umbrella thorn trunk, an acacia stage_6
+#     in camel thorn trunk at x -11, baobab stage_6 and stage_7 at x -9, -7 (each hollow wears its trunk's bark).
+# Camera check (2026-12-08, every camera against every block for the whole film; nothing walks, no entities): every
+# camera is in open air at least 2.5 blocks from any block, north of the row it films (looking south, yaw 0), with only
+# air between: row A's from z -5.5 to -2.5 (nothing north of row A); row C's from z 3.5 (row A behind it at z 0); rows
+# D and E's from z 10.5 to 13.5 (row C behind at z 8); row F's from z 18.5 (row D behind at z 16). The underside shot
+# looks straight up from 2 blocks under the mature comb's lower block. The three-quarter shot of row F stands at x -15.0,
+# z 21.5, 2.5 blocks north of the x -15 column, which it sees on its left, 30 degrees off its aim at x -13.
+scene hive_look
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera -1 -54.62 -5.5 0 -18
+wait 60
+cmd antcolonies hive wings hard
+cmd fill -22 -56 -12 21 -40 30 minecraft:air
+cmd fill -22 -63 -12 21 -58 30 minecraft:dirt
+cmd fill -22 -57 -12 21 -57 30 minecraft:grass_block
+lens 50
+cmd fill -18 -50 0 2 -50 0 antcolonies:umbrella_thorn_trunk
+cmd setblock -17 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_0,wall=full]
+cmd setblock -15 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_1,wall=full]
+cmd setblock -13 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_2,wall=full]
+cmd setblock -11 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_3,wall=full]
+cmd setblock -11 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_3,wall=full]
+cmd setblock -9 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_4,wall=full]
+cmd setblock -9 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_4,wall=full]
+cmd setblock -7 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_5,wall=full]
+cmd setblock -7 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_5,wall=full]
+cmd setblock -5 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock -5 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock -3 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_7,wall=full]
+cmd setblock -3 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_7,wall=full]
+cmd setblock -1 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=raided,wall=full]
+cmd setblock -1 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=raided,wall=full]
+cmd setblock 1 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=abandoned,wall=full]
+cmd setblock 1 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=abandoned,wall=full]
+cmd fill 5 -50 0 16 -50 0 antcolonies:umbrella_thorn_trunk
+cmd setblock 6 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock 6 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock 9 -51 0 antcolonies:hanging_beehive[facing=east,half=upper,stage=stage_6,wall=full]
+cmd setblock 9 -52 0 antcolonies:hanging_beehive[facing=east,half=lower,stage=stage_6,wall=full]
+cmd setblock 12 -51 0 antcolonies:hanging_beehive[facing=south,half=upper,stage=stage_6,wall=full]
+cmd setblock 12 -52 0 antcolonies:hanging_beehive[facing=south,half=lower,stage=stage_6,wall=full]
+cmd setblock 15 -51 0 antcolonies:hanging_beehive[facing=west,half=upper,stage=stage_6,wall=full]
+cmd setblock 15 -52 0 antcolonies:hanging_beehive[facing=west,half=lower,stage=stage_6,wall=full]
+cmd fill -18 -50 8 -8 -50 8 antcolonies:umbrella_thorn_trunk
+cmd setblock -16 -51 8 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock -16 -52 8 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock -13 -51 8 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=thinned]
+cmd setblock -13 -52 8 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=thinned]
+cmd setblock -10 -51 8 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=parted]
+cmd setblock -10 -52 8 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=parted]
+cmd fill -17 -56 16 -17 -50 16 antcolonies:umbrella_thorn_trunk
+cmd setblock -17 -54 16 antcolonies:cavity_beehive_acacia[facing=north,half=lower,opened=true,stage=stage_1,wall=full]
+cmd setblock -17 -53 16 antcolonies:cavity_beehive_acacia[facing=north,half=upper,opened=true,stage=stage_1,wall=full]
+cmd fill -15 -56 16 -15 -50 16 antcolonies:umbrella_thorn_trunk
+cmd setblock -15 -54 16 antcolonies:cavity_beehive_acacia[facing=north,half=lower,opened=true,stage=stage_3,wall=full]
+cmd setblock -15 -53 16 antcolonies:cavity_beehive_acacia[facing=north,half=upper,opened=true,stage=stage_3,wall=full]
+cmd fill -13 -56 16 -13 -50 16 antcolonies:umbrella_thorn_trunk
+cmd setblock -13 -54 16 antcolonies:cavity_beehive_acacia[facing=north,half=lower,opened=true,stage=stage_5,wall=full]
+cmd setblock -13 -53 16 antcolonies:cavity_beehive_acacia[facing=north,half=upper,opened=true,stage=stage_5,wall=full]
+cmd fill -11 -56 16 -11 -50 16 antcolonies:umbrella_thorn_trunk
+cmd setblock -11 -54 16 antcolonies:cavity_beehive_acacia[facing=north,half=lower,opened=true,stage=stage_6,wall=full]
+cmd setblock -11 -53 16 antcolonies:cavity_beehive_acacia[facing=north,half=upper,opened=true,stage=stage_6,wall=full]
+cmd fill -9 -56 16 -9 -50 16 antcolonies:umbrella_thorn_trunk
+cmd setblock -9 -54 16 antcolonies:cavity_beehive_acacia[facing=north,half=lower,opened=true,stage=stage_7,wall=full]
+cmd setblock -9 -53 16 antcolonies:cavity_beehive_acacia[facing=north,half=upper,opened=true,stage=stage_7,wall=full]
+cmd fill -7 -56 16 -7 -50 16 antcolonies:umbrella_thorn_trunk
+cmd setblock -7 -54 16 antcolonies:cavity_beehive_acacia[facing=north,half=lower,opened=true,stage=raided,wall=full]
+cmd setblock -7 -53 16 antcolonies:cavity_beehive_acacia[facing=north,half=upper,opened=true,stage=raided,wall=full]
+cmd fill -5 -56 16 -5 -50 16 antcolonies:umbrella_thorn_trunk
+cmd setblock -5 -54 16 antcolonies:cavity_beehive_acacia[facing=north,half=lower,opened=true,stage=abandoned,wall=full]
+cmd setblock -5 -53 16 antcolonies:cavity_beehive_acacia[facing=north,half=upper,opened=true,stage=abandoned,wall=full]
+cmd fill 1 -56 16 1 -50 16 antcolonies:baobab_log
+cmd setblock 1 -54 16 antcolonies:cavity_beehive_baobab[facing=north,half=lower,opened=true,stage=stage_1,wall=full]
+cmd setblock 1 -53 16 antcolonies:cavity_beehive_baobab[facing=north,half=upper,opened=true,stage=stage_1,wall=full]
+cmd fill 3 -56 16 3 -50 16 antcolonies:baobab_log
+cmd setblock 3 -54 16 antcolonies:cavity_beehive_baobab[facing=north,half=lower,opened=true,stage=stage_3,wall=full]
+cmd setblock 3 -53 16 antcolonies:cavity_beehive_baobab[facing=north,half=upper,opened=true,stage=stage_3,wall=full]
+cmd fill 5 -56 16 5 -50 16 antcolonies:baobab_log
+cmd setblock 5 -54 16 antcolonies:cavity_beehive_baobab[facing=north,half=lower,opened=true,stage=stage_5,wall=full]
+cmd setblock 5 -53 16 antcolonies:cavity_beehive_baobab[facing=north,half=upper,opened=true,stage=stage_5,wall=full]
+cmd fill 7 -56 16 7 -50 16 antcolonies:baobab_log
+cmd setblock 7 -54 16 antcolonies:cavity_beehive_baobab[facing=north,half=lower,opened=true,stage=stage_6,wall=full]
+cmd setblock 7 -53 16 antcolonies:cavity_beehive_baobab[facing=north,half=upper,opened=true,stage=stage_6,wall=full]
+cmd fill 9 -56 16 9 -50 16 antcolonies:baobab_log
+cmd setblock 9 -54 16 antcolonies:cavity_beehive_baobab[facing=north,half=lower,opened=true,stage=stage_7,wall=full]
+cmd setblock 9 -53 16 antcolonies:cavity_beehive_baobab[facing=north,half=upper,opened=true,stage=stage_7,wall=full]
+cmd fill 11 -56 16 11 -50 16 antcolonies:baobab_log
+cmd setblock 11 -54 16 antcolonies:cavity_beehive_baobab[facing=north,half=lower,opened=true,stage=raided,wall=full]
+cmd setblock 11 -53 16 antcolonies:cavity_beehive_baobab[facing=north,half=upper,opened=true,stage=raided,wall=full]
+cmd fill 13 -56 16 13 -50 16 antcolonies:baobab_log
+cmd setblock 13 -54 16 antcolonies:cavity_beehive_baobab[facing=north,half=lower,opened=true,stage=abandoned,wall=full]
+cmd setblock 13 -53 16 antcolonies:cavity_beehive_baobab[facing=north,half=upper,opened=true,stage=abandoned,wall=full]
+cmd fill -15 -56 24 -15 -50 24 antcolonies:umbrella_thorn_trunk
+cmd setblock -15 -54 24 antcolonies:cavity_beehive_acacia[facing=north,half=lower,opened=false,stage=stage_6,wall=full]
+cmd setblock -15 -53 24 antcolonies:cavity_beehive_acacia[facing=north,half=upper,opened=false,stage=stage_6,wall=full]
+cmd fill -13 -56 24 -13 -50 24 antcolonies:umbrella_thorn_trunk
+cmd setblock -13 -54 24 antcolonies:cavity_beehive_acacia[facing=north,half=lower,opened=false,stage=stage_7,wall=full]
+cmd setblock -13 -53 24 antcolonies:cavity_beehive_acacia[facing=north,half=upper,opened=false,stage=stage_7,wall=full]
+cmd fill -11 -56 24 -11 -50 24 antcolonies:camel_thorn_trunk
+cmd setblock -11 -54 24 antcolonies:cavity_beehive_acacia[facing=north,half=lower,opened=false,stage=stage_6,wall=full]
+cmd setblock -11 -53 24 antcolonies:cavity_beehive_acacia[facing=north,half=upper,opened=false,stage=stage_6,wall=full]
+cmd fill -9 -56 24 -9 -50 24 antcolonies:baobab_log
+cmd setblock -9 -54 24 antcolonies:cavity_beehive_baobab[facing=north,half=lower,opened=false,stage=stage_6,wall=full]
+cmd setblock -9 -53 24 antcolonies:cavity_beehive_baobab[facing=north,half=upper,opened=false,stage=stage_6,wall=full]
+cmd fill -7 -56 24 -7 -50 24 antcolonies:baobab_log
+cmd setblock -7 -54 24 antcolonies:cavity_beehive_baobab[facing=north,half=lower,opened=false,stage=stage_7,wall=full]
+cmd setblock -7 -53 24 antcolonies:cavity_beehive_baobab[facing=north,half=upper,opened=false,stage=stage_7,wall=full]
+wait 100
+camera -12.5 -54.62 -5.5 0 -18
+wait 20
+shot row_a_left_hard
+camera -2.5 -54.62 -5.5 0 -18
+wait 20
+shot row_a_right_hard
+camera -16.5 -53.62 -2.5 0 -27
+wait 20
+shot stage_0_hard
+camera -4.5 -54.12 -2.5 0 -27
+wait 20
+shot stage_6_hard
+camera -4.5 -55.62 0.5 0 -90
+wait 20
+shot stage_6_under_hard
+camera -1.5 -54.12 -2.5 0 -25
+wait 20
+shot stage_7_raided_hard
+camera 10.5 -54.12 -6.5 0 -12
+wait 20
+shot facings_hard
+camera -12.5 -54.12 3.5 0 -17
+wait 20
+shot walls_hard
+camera -13.5 -54.62 10.5 0 0
+wait 20
+shot acacia_open_left_hard
+camera -7.5 -54.62 10.5 0 0
+wait 20
+shot acacia_open_right_hard
+camera -10.5 -54.62 13.5 0 0
+wait 20
+shot acacia_open_mature_hard
+camera 4.5 -54.62 10.5 0 0
+wait 20
+shot baobab_open_left_hard
+camera 10.5 -54.62 10.5 0 0
+wait 20
+shot baobab_open_right_hard
+camera -10.5 -54.62 18.5 0 0
+wait 20
+shot closed_hard
+camera -15 -54.12 21.5 -40 7
+wait 20
+shot closed_three_hard
+cmd antcolonies hive wings seethrough
+wait 100
+camera -12.5 -54.62 -5.5 0 -18
+wait 20
+shot row_a_left_see
+camera -2.5 -54.62 -5.5 0 -18
+wait 20
+shot row_a_right_see
+camera -16.5 -53.62 -2.5 0 -27
+wait 20
+shot stage_0_see
+camera -4.5 -54.12 -2.5 0 -27
+wait 20
+shot stage_6_see
+camera -4.5 -55.62 0.5 0 -90
+wait 20
+shot stage_6_under_see
+camera -1.5 -54.12 -2.5 0 -25
+wait 20
+shot stage_7_raided_see
+camera 10.5 -54.12 -6.5 0 -12
+wait 20
+shot facings_see
+camera -12.5 -54.12 3.5 0 -17
+wait 20
+shot walls_see
+camera -13.5 -54.62 10.5 0 0
+wait 20
+shot acacia_open_left_see
+camera -7.5 -54.62 10.5 0 0
+wait 20
+shot acacia_open_right_see
+camera -10.5 -54.62 13.5 0 0
+wait 20
+shot acacia_open_mature_see
+camera 4.5 -54.62 10.5 0 0
+wait 20
+shot baobab_open_left_see
+camera 10.5 -54.62 10.5 0 0
+wait 20
+shot baobab_open_right_see
+camera -10.5 -54.62 18.5 0 0
+wait 20
+shot closed_see
+camera -15 -54.12 21.5 -40 7
+wait 20
+shot closed_three_see
+cmd antcolonies hive wings hard

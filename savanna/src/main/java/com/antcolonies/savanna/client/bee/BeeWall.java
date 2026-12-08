@@ -49,9 +49,47 @@ public final class BeeWall {
         return file().getAsJsonObject("bee_model").get(key).getAsFloat();
     }
 
-    /** The slots of a stage: {@code kind} is {@code hanging} or {@code cavity}, {@code stage} as the file names it. */
+    /** The slots of a hanging hive's stage, {@code stage} as the file names it ({@code kind} is {@code hanging}). */
     public static float[][] slots(String kind, String stage) {
-        JsonArray list = file().getAsJsonObject(kind).getAsJsonObject(stage).getAsJsonArray("slots");
+        return read(file().getAsJsonObject(kind).getAsJsonObject(stage).getAsJsonArray("slots"));
+    }
+
+    /**
+     * The bees of a hollow-tree hive's stage: closed, only the guards on the landing apron outside the bark (Neon's
+     * {@code exterior_slots}); opened, those and the bees on the combs inside ({@code interior_slots}).
+     */
+    public static float[][] cavity(String stage, boolean opened) {
+        JsonObject s = file().getAsJsonObject("cavity").getAsJsonObject(stage);
+        float[][] out = read(s.getAsJsonArray("exterior_slots"));
+        if (!opened) {
+            return out;
+        }
+        float[][] in = read(s.getAsJsonArray("interior_slots"));
+        float[][] both = Arrays.copyOf(out, out.length + in.length);
+        System.arraycopy(in, 0, both, out.length, in.length);
+        return both;
+    }
+
+    /**
+     * The slots of one of a hive's two blocks, in that block's own frame: the upper block's are those from its floor up,
+     * the lower block's those below it, lifted a block (the file's are all from the upper block's floor). Each half's
+     * bees are drawn and lit with its own block.
+     */
+    public static float[][] half(float[][] slots, boolean lower) {
+        List<float[]> out = new ArrayList<>();
+        for (float[] slot : slots) {
+            if ((slot[1] < 0) == lower) {
+                float[] s = slot.clone();
+                if (lower) {
+                    s[1] += 1;
+                }
+                out.add(s);
+            }
+        }
+        return out.toArray(new float[0][]);
+    }
+
+    private static float[][] read(JsonArray list) {
         float[][] slots = new float[list.size()][7];
         for (int i = 0; i < slots.length; i++) {
             JsonObject slot = list.get(i).getAsJsonObject();
@@ -112,15 +150,31 @@ public final class BeeWall {
      * bench, on a bee nest, they came out black).
      */
     public static List<BakedQuad> quads(float[][] slots, int quarterTurns, TextureAtlasSprite sprite) {
+        return quads(slots, quarterTurns, sprite, true, true);
+    }
+
+    /**
+     * The same with a choice of lots: {@code bodies} the body and legs, {@code wings} the wings (the hive block puts the
+     * wings in their own layer when they are drawn see-through).
+     */
+    public static List<BakedQuad> quads(float[][] slots, int quarterTurns, TextureAtlasSprite sprite, boolean bodies, boolean wings) {
         if (!BeeFaces.ready()) {
             return List.of();
         }
         BeeFaces bee = BeeFaces.rest();
+        List<float[]> lots = new ArrayList<>();
+        if (bodies) {
+            lots.add(bee.body);
+            lots.add(bee.legs);
+        }
+        if (wings) {
+            lots.add(bee.wings);
+        }
         List<BakedQuad> quads = new ArrayList<>(slots.length * bee.faces());
         Vector3f p = new Vector3f(), n = new Vector3f();
         for (float[] slot : slots) {
             Matrix4f m = cling(slot, quarterTurns);
-            for (float[] mesh : new float[][] {bee.body, bee.legs, bee.wings}) {
+            for (float[] mesh : lots) {
                 for (int i = 0; i < mesh.length; i += BeeFaces.FACE) {
                     m.transformDirection(mesh[i], mesh[i + 1], mesh[i + 2], n).normalize();
                     int normal = ((byte) Math.round(n.x() * 127) & 0xFF) | ((byte) Math.round(n.y() * 127) & 0xFF) << 8

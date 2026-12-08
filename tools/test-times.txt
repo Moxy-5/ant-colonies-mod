@@ -55,6 +55,7 @@ acolonyawayfoldsitsfrozeninsectsintothenumbersandputsthingsbackonreturn 0.46
 acolonyofnewlandbornfarfromplayersknowsitsqueenandgarden 0.20
 acolonythatcannotbereadiskeptandabrokenspeciesfilekeepsitsnumbers 0.19
 acolumnbehindaslowscoutwalksatthescoutspace 0.19
+acombhangsonlywherewoodreachestheunderside 0.00
 acormtakesonlybywaterandalopsidedlilyleansoverit 0.00
 acourtedanimalwhosesuitordiesorvanishesisfreeagain 0.00
 acowamongsevenbuffalonevercarries 0.01
@@ -136,6 +137,7 @@ agrownwebssecondlygallerystepistimed 0.10
 aguardingfathergoesforamonitornearhiseggs 0.00
 aguardingfatherlungesatatilapiaathiseggs 0.01
 ahalffedcolonysscoutspassoverlonetermitesandtakearicherspotfurtherout 0.10
+ahangingcombhangsfromwoodandfallswithit 0.00
 aharehitinitsformbolts 0.38
 ahareliesupincoverbydayandboltsonlyatthelastmoment 0.33
 ahareoutatnightwatchesthenboltsfasterthanaplayerruns 0.57
@@ -162,6 +164,7 @@ ahippostepsdownintotheshallowsonitsmove 0.58
 ahippowalksoutoftheshallowsonitsmove 0.32
 ahippowearsapathwalkingthesameway 0.29
 ahippoyawnsataplayerthenchargesandbites 0.26
+ahivestwohalvesgotogether 0.00
 aholderridesonherspotherjawonitandkeepsstill 0.20
 aholderwithnoroomatherspotletsgo 0.04
 ahungrybullfroglungesatabarb 0.37
@@ -673,6 +676,7 @@ termitessealopeningsintheirnestwithmoundsoil 3.20
 termiteswalkupanddownrampswithoutclimbing 0.76
 termiteworkerseatnoduleswhenyoungandoldcombwhenolder 0.32
 termiteworkerstakethejoboftheirage 0.10
+thecommandhangsacombundertheblocklookedat 0.01
 thecommandmakesamatabelecolonyofanyrealsize 0.47
 thecommandputseverystageofbothlilies 0.00
 thecommandputseverystageofeveryplant 0.00
