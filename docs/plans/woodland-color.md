@@ -101,6 +101,14 @@ the flowers' `facing` on the leaning form). Nothing registered yet, so nothing c
 - Melon: a flat vine with guards round it, sprout to ripe, 2 to 3 melons picked (it goes back to vine), slices from a
   melon; new land puts 1 or 2 in sunny open grass near pans.
 - Tests (`land`) as in step 2.
+- **No breeze (the user, 2026-12-08: "thats what shaders are for and its just unnecessary gpu load"):** `LilySway`'s
+  breeze is taken out, and with it the plants kept live round the camera (every swaying plant within 16 blocks drawn
+  each frame and left out of its chunk's mesh). A plant stays in its chunk's mesh, still and free, and goes live only
+  while a body pushes it and it springs back, then back into the mesh once settled (my pick: the push and the pollen puff
+  stay, as they cost nothing until something walks through; say so in the report so the user can drop them too). The
+  reeds' push (`PlantPushClient`) has no breeze and is untouched. Measured after: the frame over the thick field
+  (`tools/film/woodland_field.film`, 0.74 ms with the breeze) and how often chunk sections are rebuilt as a herd walks
+  through flowers.
 
 **Step 2, as built (2026-12-07, `claude/woodland-color`).**
 - **One table, not eight classes:** `block/plant/WoodlandPlant` is a row a plant: its stages and their days, its open
