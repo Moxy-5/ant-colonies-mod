@@ -1,0 +1,1 @@
+{"textures":{"sheet":"antcolonies:block/lions_ear/sheet"},"elements":[{"from":[9.3605,14.2774,2.0487],"to":[10.5528,15.2931,3.241],"shade":true,"faces":{"north":{"uv":[4,9,7.2,13],"texture":"#sheet"},"south":{"uv":[4,9,7.2,13],"texture":"#sheet"},"east":{"uv":[4,9,7.2,13],"texture":"#sheet"},"west":{"uv":[4,9,7.2,13],"texture":"#sheet"}}}]}

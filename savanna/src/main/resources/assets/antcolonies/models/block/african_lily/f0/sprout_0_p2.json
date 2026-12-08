@@ -1,0 +1,1 @@
+{"textures":{"sheet":"antcolonies:block/african_lily/sheet"},"elements":[{"from":[8,0.2,7.5],"to":[8,3.8,8.5],"shade":false,"faces":{"west":{"uv":[8,0,9.6667,4.3333],"texture":"#sheet"},"east":{"uv":[9.6667,0,8,4.3333],"texture":"#sheet"}},"rotation":{"origin":[8,0.2,8],"axis":"z","angle":-22.5}}]}

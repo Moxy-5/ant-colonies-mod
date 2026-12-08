@@ -1,0 +1,267 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/sodom_apple/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p0",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p1",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 30
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p2",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 48
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p3",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 60
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p4",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 66
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p5",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 96
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p6",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 108
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p7",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 120
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p8",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 144
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p9",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 168
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p10",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 192
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p11",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 204
+        }
+      }
+    },
+    "p12": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p12",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 216
+        }
+      }
+    },
+    "p13": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p13",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 240
+        }
+      }
+    },
+    "p14": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p14",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 252
+        }
+      }
+    },
+    "p15": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p15",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 258
+        }
+      }
+    },
+    "p16": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p16",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 264
+        }
+      }
+    },
+    "p17": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p17",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 294
+        }
+      }
+    },
+    "p18": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p18",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 306
+        }
+      }
+    },
+    "p19": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p19",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 312
+        }
+      }
+    },
+    "p20": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p20",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 342
+        }
+      }
+    },
+    "p21": {
+      "parent": "antcolonies:block/sodom_apple/f0/grown_0_leafy_p21",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 354
+        }
+      }
+    }
+  }
+}

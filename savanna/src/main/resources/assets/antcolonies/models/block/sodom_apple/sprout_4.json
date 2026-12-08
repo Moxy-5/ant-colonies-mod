@@ -1,0 +1,45 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/sodom_apple/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/sodom_apple/f4/sprout_4_p0",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 150
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/sodom_apple/f4/sprout_4_p1",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 330
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/sodom_apple/f4/sprout_4_p2",
+      "textures": {
+        "sheet": "antcolonies:block/sodom_apple/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 342
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/blue_nile_lotus/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/blue_nile_lotus/f1/grown_1_pad_p0",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_1_pad"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 174
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/blue_nile_lotus/f1/grown_1_pad_p1",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_1_pad"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 312
+        }
+      }
+    }
+  }
+}

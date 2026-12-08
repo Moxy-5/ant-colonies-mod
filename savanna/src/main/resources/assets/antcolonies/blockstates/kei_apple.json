@@ -1,0 +1,274 @@
+{
+  "variants": {
+    "facing=north,shape=0,stage=leafy": {
+      "model": "antcolonies:block/kei_apple/grown_0_leafy"
+    },
+    "facing=north,shape=0,stage=flowers": {
+      "model": "antcolonies:block/kei_apple/grown_0_flowers"
+    },
+    "facing=north,shape=0,stage=green": {
+      "model": "antcolonies:block/kei_apple/grown_0_green"
+    },
+    "facing=north,shape=0,stage=ripe": {
+      "model": "antcolonies:block/kei_apple/grown_0_ripe"
+    },
+    "facing=north,shape=0,stage=ripe_half": {
+      "model": "antcolonies:block/kei_apple/grown_0_ripe_half"
+    },
+    "facing=north,shape=0,stage=burned": {
+      "model": "antcolonies:block/kei_apple/grown_0_burned"
+    },
+    "facing=east,shape=0,stage=leafy": {
+      "model": "antcolonies:block/kei_apple/grown_0_leafy",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=flowers": {
+      "model": "antcolonies:block/kei_apple/grown_0_flowers",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=green": {
+      "model": "antcolonies:block/kei_apple/grown_0_green",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=ripe": {
+      "model": "antcolonies:block/kei_apple/grown_0_ripe",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=ripe_half": {
+      "model": "antcolonies:block/kei_apple/grown_0_ripe_half",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=burned": {
+      "model": "antcolonies:block/kei_apple/grown_0_burned",
+      "y": 90
+    },
+    "facing=south,shape=0,stage=leafy": {
+      "model": "antcolonies:block/kei_apple/grown_0_leafy",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=flowers": {
+      "model": "antcolonies:block/kei_apple/grown_0_flowers",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=green": {
+      "model": "antcolonies:block/kei_apple/grown_0_green",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=ripe": {
+      "model": "antcolonies:block/kei_apple/grown_0_ripe",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=ripe_half": {
+      "model": "antcolonies:block/kei_apple/grown_0_ripe_half",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=burned": {
+      "model": "antcolonies:block/kei_apple/grown_0_burned",
+      "y": 180
+    },
+    "facing=west,shape=0,stage=leafy": {
+      "model": "antcolonies:block/kei_apple/grown_0_leafy",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=flowers": {
+      "model": "antcolonies:block/kei_apple/grown_0_flowers",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=green": {
+      "model": "antcolonies:block/kei_apple/grown_0_green",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=ripe": {
+      "model": "antcolonies:block/kei_apple/grown_0_ripe",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=ripe_half": {
+      "model": "antcolonies:block/kei_apple/grown_0_ripe_half",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=burned": {
+      "model": "antcolonies:block/kei_apple/grown_0_burned",
+      "y": 270
+    },
+    "facing=north,shape=1,stage=leafy": {
+      "model": "antcolonies:block/kei_apple/grown_1_leafy"
+    },
+    "facing=north,shape=1,stage=flowers": {
+      "model": "antcolonies:block/kei_apple/grown_1_flowers"
+    },
+    "facing=north,shape=1,stage=green": {
+      "model": "antcolonies:block/kei_apple/grown_1_green"
+    },
+    "facing=north,shape=1,stage=ripe": {
+      "model": "antcolonies:block/kei_apple/grown_1_ripe"
+    },
+    "facing=north,shape=1,stage=ripe_half": {
+      "model": "antcolonies:block/kei_apple/grown_1_ripe_half"
+    },
+    "facing=north,shape=1,stage=burned": {
+      "model": "antcolonies:block/kei_apple/grown_1_burned"
+    },
+    "facing=east,shape=1,stage=leafy": {
+      "model": "antcolonies:block/kei_apple/grown_1_leafy",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=flowers": {
+      "model": "antcolonies:block/kei_apple/grown_1_flowers",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=green": {
+      "model": "antcolonies:block/kei_apple/grown_1_green",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=ripe": {
+      "model": "antcolonies:block/kei_apple/grown_1_ripe",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=ripe_half": {
+      "model": "antcolonies:block/kei_apple/grown_1_ripe_half",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=burned": {
+      "model": "antcolonies:block/kei_apple/grown_1_burned",
+      "y": 90
+    },
+    "facing=south,shape=1,stage=leafy": {
+      "model": "antcolonies:block/kei_apple/grown_1_leafy",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=flowers": {
+      "model": "antcolonies:block/kei_apple/grown_1_flowers",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=green": {
+      "model": "antcolonies:block/kei_apple/grown_1_green",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=ripe": {
+      "model": "antcolonies:block/kei_apple/grown_1_ripe",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=ripe_half": {
+      "model": "antcolonies:block/kei_apple/grown_1_ripe_half",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=burned": {
+      "model": "antcolonies:block/kei_apple/grown_1_burned",
+      "y": 180
+    },
+    "facing=west,shape=1,stage=leafy": {
+      "model": "antcolonies:block/kei_apple/grown_1_leafy",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=flowers": {
+      "model": "antcolonies:block/kei_apple/grown_1_flowers",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=green": {
+      "model": "antcolonies:block/kei_apple/grown_1_green",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=ripe": {
+      "model": "antcolonies:block/kei_apple/grown_1_ripe",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=ripe_half": {
+      "model": "antcolonies:block/kei_apple/grown_1_ripe_half",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=burned": {
+      "model": "antcolonies:block/kei_apple/grown_1_burned",
+      "y": 270
+    },
+    "facing=north,shape=2,stage=leafy": {
+      "model": "antcolonies:block/kei_apple/grown_2_leafy"
+    },
+    "facing=north,shape=2,stage=flowers": {
+      "model": "antcolonies:block/kei_apple/grown_2_flowers"
+    },
+    "facing=north,shape=2,stage=green": {
+      "model": "antcolonies:block/kei_apple/grown_2_green"
+    },
+    "facing=north,shape=2,stage=ripe": {
+      "model": "antcolonies:block/kei_apple/grown_2_ripe"
+    },
+    "facing=north,shape=2,stage=ripe_half": {
+      "model": "antcolonies:block/kei_apple/grown_2_ripe_half"
+    },
+    "facing=north,shape=2,stage=burned": {
+      "model": "antcolonies:block/kei_apple/grown_2_burned"
+    },
+    "facing=east,shape=2,stage=leafy": {
+      "model": "antcolonies:block/kei_apple/grown_2_leafy",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=flowers": {
+      "model": "antcolonies:block/kei_apple/grown_2_flowers",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=green": {
+      "model": "antcolonies:block/kei_apple/grown_2_green",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=ripe": {
+      "model": "antcolonies:block/kei_apple/grown_2_ripe",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=ripe_half": {
+      "model": "antcolonies:block/kei_apple/grown_2_ripe_half",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=burned": {
+      "model": "antcolonies:block/kei_apple/grown_2_burned",
+      "y": 90
+    },
+    "facing=south,shape=2,stage=leafy": {
+      "model": "antcolonies:block/kei_apple/grown_2_leafy",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=flowers": {
+      "model": "antcolonies:block/kei_apple/grown_2_flowers",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=green": {
+      "model": "antcolonies:block/kei_apple/grown_2_green",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=ripe": {
+      "model": "antcolonies:block/kei_apple/grown_2_ripe",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=ripe_half": {
+      "model": "antcolonies:block/kei_apple/grown_2_ripe_half",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=burned": {
+      "model": "antcolonies:block/kei_apple/grown_2_burned",
+      "y": 180
+    },
+    "facing=west,shape=2,stage=leafy": {
+      "model": "antcolonies:block/kei_apple/grown_2_leafy",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=flowers": {
+      "model": "antcolonies:block/kei_apple/grown_2_flowers",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=green": {
+      "model": "antcolonies:block/kei_apple/grown_2_green",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=ripe": {
+      "model": "antcolonies:block/kei_apple/grown_2_ripe",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=ripe_half": {
+      "model": "antcolonies:block/kei_apple/grown_2_ripe_half",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=burned": {
+      "model": "antcolonies:block/kei_apple/grown_2_burned",
+      "y": 270
+    }
+  }
+}

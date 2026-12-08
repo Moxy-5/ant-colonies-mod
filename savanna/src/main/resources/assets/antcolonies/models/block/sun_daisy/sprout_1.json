@@ -1,0 +1,45 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/sun_daisy/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/sun_daisy/f1/sprout_1_p0",
+      "textures": {
+        "sheet": "antcolonies:block/sun_daisy/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 102
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/sun_daisy/f1/sprout_1_p1",
+      "textures": {
+        "sheet": "antcolonies:block/sun_daisy/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 222
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/sun_daisy/f1/sprout_1_p2",
+      "textures": {
+        "sheet": "antcolonies:block/sun_daisy/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 342
+        }
+      }
+    }
+  }
+}

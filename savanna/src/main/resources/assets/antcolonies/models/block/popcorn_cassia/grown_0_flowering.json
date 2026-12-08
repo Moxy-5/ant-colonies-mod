@@ -1,0 +1,399 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/popcorn_cassia/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p0",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -324
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p1",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -306
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p2",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -264
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p3",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -240
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p4",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -198
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p5",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -180
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p6",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -138
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p7",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -120
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p8",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -78
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p9",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -54
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p10",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -18
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p11",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      }
+    },
+    "p12": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p12",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 12
+        }
+      }
+    },
+    "p13": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p13",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 24
+        }
+      }
+    },
+    "p14": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p14",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 36
+        }
+      }
+    },
+    "p15": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p15",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 54
+        }
+      }
+    },
+    "p16": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p16",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 60
+        }
+      }
+    },
+    "p17": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p17",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 78
+        }
+      }
+    },
+    "p18": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p18",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 90
+        }
+      }
+    },
+    "p19": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p19",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 120
+        }
+      }
+    },
+    "p20": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p20",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 126
+        }
+      }
+    },
+    "p21": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p21",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 144
+        }
+      }
+    },
+    "p22": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p22",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 156
+        }
+      }
+    },
+    "p23": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p23",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 180
+        }
+      }
+    },
+    "p24": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p24",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 204
+        }
+      }
+    },
+    "p25": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p25",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 210
+        }
+      }
+    },
+    "p26": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p26",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 240
+        }
+      }
+    },
+    "p27": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p27",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 246
+        }
+      }
+    },
+    "p28": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p28",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 264
+        }
+      }
+    },
+    "p29": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p29",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 270
+        }
+      }
+    },
+    "p30": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p30",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 282
+        }
+      }
+    },
+    "p31": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p31",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 306
+        }
+      }
+    },
+    "p32": {
+      "parent": "antcolonies:block/popcorn_cassia/f0/grown_0_flowering_p32",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_0_flowering"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 330
+        }
+      }
+    }
+  }
+}

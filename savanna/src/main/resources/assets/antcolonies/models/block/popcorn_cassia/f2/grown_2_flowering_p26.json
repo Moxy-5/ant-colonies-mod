@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"textures":{"sheet":"antcolonies:block/popcorn_cassia/grown_2_flowering"},"elements":[{"from":[18.8247,12.2295,2.1806],"to":[18.8647,21.4295,6.7806],"faces":{"east":{"uv":[1.5,1.7,2,2.9],"texture":"#sheet"},"west":{"uv":[2,1.7,1.5,2.9],"texture":"#sheet"}}}]}

@@ -1,0 +1,21 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/woodland_bush/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/woodland_bush/f2/sprout_2_p0",
+      "textures": {
+        "sheet": "antcolonies:block/woodland_bush/sprout_2"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -24
+        }
+      }
+    }
+  }
+}

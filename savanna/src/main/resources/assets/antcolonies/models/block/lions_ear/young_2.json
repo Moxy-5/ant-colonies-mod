@@ -1,0 +1,33 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/lions_ear/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/lions_ear/f2/young_2_p0",
+      "textures": {
+        "sheet": "antcolonies:block/lions_ear/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 150
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/lions_ear/f2/young_2_p1",
+      "textures": {
+        "sheet": "antcolonies:block/lions_ear/sheet"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 330
+        }
+      }
+    }
+  }
+}

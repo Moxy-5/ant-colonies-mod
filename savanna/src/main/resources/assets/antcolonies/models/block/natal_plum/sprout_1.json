@@ -1,0 +1,21 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/natal_plum/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/natal_plum/f1/sprout_1_p0",
+      "textures": {
+        "sheet": "antcolonies:block/natal_plum/sprout_1"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -24
+        }
+      }
+    }
+  }
+}
