@@ -1,19 +1,153 @@
-# The honey bees in the game: what is ready, what is decided (started 2026-12-07)
+# The honey bees in the game: the plan in stages (started 2026-12-07, staged 2026-12-08)
 
-For the session that puts Neon's East African honey bee into the game (Neon's phase 4, Claude's lane). This is not the
-whole plan yet: the hives' life (the brain, the stages, the swarm, the badger, the smoke) is to be planned with the user
-first, as a colony insect (strict realism). This page holds what already exists so that session does not start from
-nothing, and what the user has already decided.
+For putting Neon's East African honey bee and its hives into the game (Neon's phase 4, Claude's lane). The user,
+2026-12-08: "lets get started on adding the bees to the game ... check the neons handoff and fables work on the bees
+... lets plan it out first in stages before we start"; tests on **4 servers** (`tools/run_game_tests.sh 4`).
 
 ## Read first
 
 - Neon's card `docs/handoff/east_african_honey_bee.md` and its plan `docs/plans/east-african-honey-bees.md`, both on
-  `neon/studio` (not merged yet: merge `neon/studio` first; the three bee files already here, the worker's model, its
-  texture and `beehive/curtain_slots.json`, came from it and will merge clean if Neon has not changed them).
-- `docs/research/bee-cost.md`: what the card's drawing methods cost, measured in the game, and what each way of saving
-  does to the look.
+  `neon/studio` (not merged). **Take the bee files file by file** (`git checkout neon/studio -- <files>`), not the whole
+  branch: `neon/studio` also holds the honey badger's first stage, the rhinoceros beetle and a remade sun beetle, none of
+  them in this plan. The bee files touch nothing else (checked 2026-12-08): the clip file, the drone's and queen's
+  models and pictures, the body plan, 3 block states, 50 block models, 3 item models, 15 block pictures, and Neon's four
+  makers in `tools/` (`honey_bee_models.py`, `honey_bee_anims.py`, `beehive_models.py`, `beehive_export.py`). The three
+  files already here (the worker's model and picture, `beehive/curtain_slots.json`) are the same as Neon's.
+- Fable's work (2026-12-07, `claude/bee-cost`, in this line): `docs/research/bee-cost.md` (what the card's drawing
+  costs, measured) and the drawing code below ("Ready in the code").
 
-## Ready in the code (`savanna/.../client/bee/`, built 2026-12-07, checked by `BeeFacesTest` and the bench)
+## How real (my reading of the user's own words; say if it is wrong)
+
+Fable's first page said "a colony insect (strict realism)". The user's own words say otherwise twice: the living things
+list (2026-11-16) has the honey bee "fun first, not a colony insect", and to Neon (2026-12-06) "realistic as
+inspiration, not all in on realism, and really good in Minecraft". CLAUDE.md's rule keeps strict realism for the ants
+and termites. So the bees are **fun first, inspired by the real bee**: real behaviours used where they make the game
+better, numbers picked for play, no source checking. They do not use the framework's colony brain (that is for ants and
+termites and far heavier than a hive needs); a hive is a small record of numbers (stage 2).
+
+The real bee the game borrows from (*Apis mellifera scutellata*, well known): small colonies that swarm many times a
+year and leave a home readily (absconding) when food runs out or they are disturbed; nests in tree hollows (baobabs
+above all), termite mounds and the ground, and in the open under branches more often than European bees; famously
+defensive, many guards out at once and a chase of hundreds of metres; smoke hides their alarm smell so they calm;
+no flying at night or in rain; water carried home and wings fanned at the entrance to cool the comb; the death's head
+hawkmoth walks in at night smelling like a bee and drinks honey; the greater honeyguide leads honey hunters to hives.
+
+## The plan in stages
+
+Each stage ends with something to see in the game, its tests in a new category `bees` (my pick, so runs stay short),
+and a full run at stages 3 and 6 and before any merge into `master` (4 servers). Every new clip use is checked offline
+and filmed frame by frame (CLAUDE.md's rule); the cameras are read through before each first film.
+
+### Stage 1: the hives as blocks (nothing alive yet)
+
+- Neon's bee files taken (above); `ModelFilesTest` and `body_plan.py check` read them as the game will (Neon's exports
+  stopped the mod loading twice before, BUGS 531 and 562).
+- The three hive blocks: `hanging_beehive` (facing, upper and lower half, `stage_0` to `stage_7`, `raided`,
+  `abandoned`), `cavity_beehive_acacia` and `cavity_beehive_baobab` (the same and `opened`), with Neon's models.
+- **The bee wall baked into the block's picture** (`BeeWall.quads`, a model that adds the wall to Neon's comb), lit
+  from the cell it hangs in (the bench's bees came out black), made when a chunk asks and only a few kept (a mature wall
+  is 6.6 MB). A wall state on the block (`full`, `thinned`, `parted`) so the later stages swap it once, not bee by bee.
+- `/antcolonies hive <hanging|acacia|baobab> <stage> [facing] [opened]` puts one where you look; a hanging hive only
+  under a limb whose wood reaches the block's underside (Neon's collar meets it flush; a gap would show).
+- Checked by eye in a film beside Neon's viewer: each stage from below and the side, the facing against `quarterTurns`,
+  the cavity's bark beside the new acacias' and the baobab's own bark. **The wings shown both ways** (hard-edged
+  cut-out, or see-through in the chunk's sorted layer): the user picks by eye.
+- Measured: a frame with five mature hives in view; a hive's chunk part redrawn (Fable: 8.65 ms off the main thread).
+
+### Stage 2: the hive's life as numbers (the hive book)
+
+- One saved record a hive (the tree book's way, `Forest`): its place and kind, stage, bees, honey, brood, wax, mood,
+  its flower spots and its last visit. Worked on every few seconds while its chunk is loaded; caught up by sums when the
+  player comes back, nothing at all while away.
+- **Food from the real flowers:** the hive reads the open flowers and flowering bushes within its reach from their
+  own `nectar` (Neon's woodland plants, the lilies, the raisin bush, the lotus, the horned melon), refreshed once a day.
+  Balance (from the woodland's counts): within 32 blocks a woodland hive has about 14 open flowers and 3 bushes in
+  flower, within 64 about 55. **My pick: a 48-block reach**, so a hive in the woodland is fed and one on bare grass is
+  hungry; the numbers fixed against the counts here.
+- **Growing:** a fed hive climbs a stage every 1 to 2 days (my pick: founding swarm to mature in about 10 to 14 game
+  days, far faster than real, so the player sees it); a hungry one stops, then shrinks, then leaves (absconding, stage 6).
+- The season from the shared source only (`Seasons.now`; today always the rains, so nothing waits); the dry season's
+  leaving and swarming waits there for the seasons.
+- `/antcolonies hive info` and a day skip for tests; the block's stage follows the numbers.
+
+### Stage 3: the real bees (the "hero" bees)
+
+- `honey_bee` as a real mob on the small creatures' kit (`SmallCreature`, as the sun beetle), Neon's 12 clips, the
+  stinger and pollen baskets shown only when the card says, see-through wings.
+- **Flight:** the sun beetle's `BeetleFlight` (a planned line up, level and down) made shared for any small flier if it
+  fits the bee, never a copy (two fails on it and it is rethought).
+- **What they do, each for a real reason:** by day and dry weather only, 4 to 8 a hive by its size, spawned at the
+  hive within 32 blocks of a player and gone past it: guards at the entrance (`entrance_fan` when hot), foragers flying
+  to the open flowers the hive knows (landing on Neon's flower perches, `flower_forage`, a sip taking the flower's
+  nectar down), water carriers at the nearest water on hot days, foragers home with pollen showing and a few dancing
+  on the comb (`waggle_dance`) when they found rich flowers. A couple of drones at a mature hive in the afternoon.
+- **The cap** (my pick, Fable's third): at most 10 real bees for all hives within 32 blocks of a player together, so a
+  wild hive is never short (wild hives stand far apart) and a crowd of hives never multiplies the cost.
+- Its own spawn rule: only from a hive, never the world's spawner (so not in a spawning group; written in
+  `docs/LIVING-THINGS.md`).
+- Measured: the real bee's cost a frame and a tick (Fable worked it out at 35 to 75 microseconds; now measured).
+
+### Stage 4: the hive defends
+
+- **The moving wall bees** (the shimmer, Fable's open call; my pick, the way Fable found cannot be seen): drawn by
+  `BeeBatch` only on hives within about 16 blocks, so a calm wall close up is never a still carpet.
+- **What angers it** (my picks): hitting or breaking the hive, a shot into it, an explosion near it, or a player
+  standing within 3 blocks of the comb unsmoked. First the warning: the curtain ripples, 20 or so guards buzz the
+  intruder for about 5 seconds; leave and it calms. Animals do not anger it yet (the honey badger later).
+- **The eruption:** the wall thins (one swap to `thinned`) and about 100 to 120 bees pour off in one swarm (one
+  `AngryBeeSwarm` entity on the server, drawn by `BeeBatch`, one buzz sound), the hollow round the player's face so it
+  never blinds; 4 to 6 real guards land on the player and sting (`cling_sting`, the hit at tick 9) or dive (`dive_sting`,
+  tick 10).
+- **The chase:** 40 to 60 blocks from home; diving into water ends it (the swarm hovers over the water, then goes
+  home); home again, the bees re-settle and the wall fills (`full`).
+- **Stings** (my pick, tuned in play): half a heart and a little poison a sting, so a whole swarm is dangerous to a
+  player without armour but outrun to water or 60 blocks away.
+- Measured: an angry hive beside four calm ones (Fable: about 0.3 to 0.7 ms a frame for the swarm).
+
+### Stage 5: smoke and the harvest
+
+- **Smoke calms:** a lit campfire under the hive (Minecraft's own rule for its bees, so players know it) parts the
+  curtain (the `parted` wall, a third of the bees kept, Neon's `smoked_keep_ratio`), the combs show, no eruption.
+- **Taking honey:** a cut takes comb from the hive's honey: Minecraft's own honeycomb, and honey bottles with an empty
+  bottle (my pick: no new items, so candles, honey blocks and every recipe players know work). Without smoke, an
+  eruption. A hive cut too often goes hungry and in the end leaves (stage 6).
+- **The cavity opened:** breaking into a cavity hive's bark (`opened`) shows the combs and the queen on Neon's queen
+  perch (the queen as a real mob, `honey_bee_queen`).
+- An abandoned hive gives wax only and is safe.
+
+### Stage 6: swarming and leaving
+
+- **Swarming:** a full, fed hive in the rains grows queen cups (`stage_7`); then half its bees fly out with the old
+  queen as a swarm cloud (`BeeBatch`, a few real bees in it), cluster on a nearby limb (a new hive block at `stage_0`,
+  Neon's bivouac), and after a day or so fly 40 to 120 blocks to a new home: a free limb or hollow. The old hive drops
+  back a few stages with a new queen.
+- **Leaving (absconding):** starving, a fire near the hive, cut or broken into too often: every bee goes as a swarm, the
+  comb is left `abandoned` (and later the dry season, through the shared season source).
+- Tests: a soak of a few hives over many game days (the numbers hold, swarms find homes, nothing grows without end).
+
+### Stage 7: wild hives in new land
+
+- New land lays hives: hanging under the new acacias' and the figs' limbs, cavities in baobabs (their living hollow)
+  and in old acacias, mostly in the woodland near flowers (my pick, fixed against the counts: about one hive every
+  150 to 200 blocks of woodland, so two hives' chases never overlap).
+- The spawning check list in CLAUDE.md where it applies (the hives are laid with the land and kept for good; the real
+  bees come only from them); the quiet-savanna gate kept (`BigSavanna.livesInLand`).
+- Measured: new land as fast as before; a frame and a tick near a wild hive; the balance against the flowers written
+  down.
+
+### Later, not in this plan (each needs its own animal or the user's yes)
+
+- The honey badger raiding a hive (the `raided` stage is ready; Neon has only the badger's first stage).
+- The death's head hawkmoth walking in at night (its plan's steps 4 to 6, `docs/plans/lilies-and-moth.md`).
+- The greater honeyguide leading the player or the badger to a hive (really known with people; the badger tie is a
+  story nobody has proved, fine fun first).
+- **Keeping bees** (my pick: later, not now): East Africans hang log hives in trees and wait for a swarm to move in;
+  the player could do the same and keep hives at home. Neon's card planned for 4 to 5 kept hives; the cap in stage 3
+  already keeps that cheap.
+- Bees nesting in dead termite mounds (real and common, a nice tie to the mod's own mounds; needs a model from Neon).
+- Bee-eaters, dragonflies, mantises and chameleons eating the real bees.
+
+## Ready in the code (`savanna/.../client/bee/`, built 2026-12-07 by Fable, checked by `BeeFacesTest` and the bench)
 
 | Class | What it does | Use it for |
 |---|---|---|
@@ -32,16 +166,15 @@ them: `./gradlew runFilm -PbeeBench -PfilmScene=tools/film/bee_cost.film`.
   shows them). Built into `BeeBatch`. Claude's addition of the same kind, for the user to say no to: bees off the
   screen are not written at all.
 
-## Not decided (the user's call when the hives are planned; `docs/research/bee-cost.md`, "What the picks do to the look")
+## Fable's open calls, now picked (2026-12-08; `docs/research/bee-cost.md`, "What the picks do to the look")
 
-- **A calm hive's moving wall bees** (the card: 15 in 100 of the wall): they cost 0.35 ms a frame a hive with every
-  face. Without them a calm wall is a still carpet close up. A middle way that cannot be seen: only on hives within
-  about 16 blocks.
-- **The real "hero" bees' cap:** the card has 4 to 8 a hive. Five hives together are then 20 to 40 real mobs, the
-  biggest cost left (worked out at 1.4 to 3 ms a frame and 1.0 ms a tick, not measured: no bee mob exists yet). A cap
-  for the whole apiary shows as fewer real bees a hive.
+- **A calm hive's moving wall bees** (the card: 15 in 100 of the wall; 0.35 ms a frame a hive): **my pick, drawn only
+  on hives within about 16 blocks** (stage 4), the middle way Fable found cannot be seen.
+- **The real bees' cap:** **my pick, 10 for all hives within 32 blocks of a player together** (stage 3). Wild hives
+  stand far apart, so a hive keeps its 4 to 8; only a crowd of hives (kept bees, later) shares them, guards first when
+  angry.
 - **Wall bees stamped without legs and bellies:** not taken (the wall's edge bees are seen from the side). `BeeWall`
-  stamps every face.
+  stamps every face; stamping only the faces that can never be seen (against the comb) is measured in stage 1.
 
 ## What the hive's code must look after (found by building the bench)
 
@@ -67,6 +200,8 @@ them: `./gradlew runFilm -PbeeBench -PfilmScene=tools/film/bee_cost.film`.
 - **The slot file's own numbers** (`curtain_shingle_pitch_rad`, `smoked_keep_ratio`) are read from the file; the scale
   0.142 is `BeeFaces.SCALE`.
 - **Spawning:** the hero bees and any hive laid by new land go through the spawning check list in `CLAUDE.md`.
+- **A hive's chunk part is redrawn whenever anything in its 16-block cube changes** (a door, a crop, a torch), not only
+  the hive: keep the wall's faces as few as the look allows (Fable's note in `docs/research/bee-cost.md`).
 
 ## Measured
 
