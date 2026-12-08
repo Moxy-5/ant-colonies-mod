@@ -1,6 +1,6 @@
 {
  "model": "honey_bee",
- "about": "East African Lowland Honeybee (Apis mellifera scutellata) \u2014 unified 26-cube Worker (+2c toggleable golden pollen baskets + 3c attack-only physical curved obsidian fang stinger; 0 extra cubes on calm 230-bee hive curtain!), Drone (26c, wrap-around eyes, no stinger), Queen (27c + 3c royal curved sabre), MODEL_SCALE=0.142 (~0.23b Worker / 0.28b Drone / 0.34b Queen), RenderType.entityTranslucent, 11 verified shared clips.",
+ "about": "East African Lowland Honeybee (Apis mellifera scutellata) — unified 26-cube Worker (+2c toggleable golden pollen baskets + 3c attack-only physical curved obsidian fang stinger; 0 extra cubes on calm 230-bee hive curtain!), Drone (26c, wrap-around eyes, no stinger), Queen (27c + 3c royal curved sabre), MODEL_SCALE=0.142 (~0.23b Worker / 0.28b Drone / 0.34b Queen), RenderType.entityTranslucent, 11 verified shared clips.",
  "family": "six_legged",
  "root": "root",
  "forebody": "body",
@@ -215,6 +215,26 @@
    [
     "idle_crawl",
     "death"
+   ],
+   [
+    "cling_sting",
+    "death"
+   ],
+   [
+    "dive_sting",
+    "death"
+   ],
+   [
+    "cruise_fly",
+    "dive_sting"
+   ],
+   [
+    "cruise_fly",
+    "land"
+   ],
+   [
+    "land",
+    "hover_fly"
    ]
   ]
  }

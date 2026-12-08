@@ -1,0 +1,156 @@
+# What an angry hive costs to draw beside four calm ones (2026-12-08, the bees' plan docs/plans/honey-bees-game.md,
+# stage 4's measure): five mature hanging combs under one log and 42 poppies, filmed from one camera; first all calm
+# (9:00, the cap's 10 real bees out, the crawlers on every wall within 16 blocks), then the same with the middle comb
+# erupted at a still villager (its swarm's cloud round the villager's head, 4 real stingers, 6 calm bees, the crawlers).
+# The frame times are in run-film/screenshots/frames.txt (scenes hive_defence_view_calm and hive_defence_view_angry).
+# The ground: grass at y -57 (top -56), air to -40, over x -22..21, z -14..30. The log at y -50 from x -10 to 10, z 0;
+# the combs' upper blocks at x -8, -4, 0, 4 and 8, -51, 0, their lower at -52; poppies at y -56, x -5..7, z 4..14. The
+# villager (no mind, never hurt) at 0.5 -56 -4.5, 5.6 from the middle comb (beyond the 3 that warns).
+# Camera check (2026-12-08, every camera against every block and body for the whole film): the view camera stands at
+# x 0.5, z -9.5, its eye at y -52.4, looking south a little down: only air between it and the combs (nothing north of
+# z 0 above the grass but the villager, 5 blocks in front, whose head the swarm's cloud circles, at most about 3 blocks
+# round it, so the camera stays outside the cloud; the hollow eye keeps bees off the lens anyway). The angry scene's
+# first camera, the one that picks the hive by looking at it, stands at 0.5 -53.12 -2.6 (as hive_defence_frames'):
+# between the comb and the villager, 2.1 from the comb's cluster, under the log, looking a little up so its middle ray
+# meets the comb; it moves to the view at once.
+# The calm bees fly south to the poppies and back, away from the camera.
+#   ./gradlew runFilm -PfilmScene=tools/film/hive_defence_view.film
+scene hive_defence_view_calm
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera 0.5 -54 -9.5 0 5
+wait 60
+cmd fill -22 -56 -14 21 -40 30 minecraft:air
+cmd fill -22 -63 -14 21 -58 30 minecraft:dirt
+cmd fill -22 -57 -14 21 -57 30 minecraft:grass_block
+lens 70
+cmd fill -10 -50 0 10 -50 0 antcolonies:umbrella_thorn_trunk
+cmd setblock -8 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock -8 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock -4 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock -4 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock 0 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock 0 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock 4 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock 4 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock 8 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock 8 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock -5 -56 4 minecraft:poppy
+cmd setblock -5 -56 6 minecraft:poppy
+cmd setblock -5 -56 8 minecraft:poppy
+cmd setblock -5 -56 10 minecraft:poppy
+cmd setblock -5 -56 12 minecraft:poppy
+cmd setblock -5 -56 14 minecraft:poppy
+cmd setblock -3 -56 4 minecraft:poppy
+cmd setblock -3 -56 6 minecraft:poppy
+cmd setblock -3 -56 8 minecraft:poppy
+cmd setblock -3 -56 10 minecraft:poppy
+cmd setblock -3 -56 12 minecraft:poppy
+cmd setblock -3 -56 14 minecraft:poppy
+cmd setblock -1 -56 4 minecraft:poppy
+cmd setblock -1 -56 6 minecraft:poppy
+cmd setblock -1 -56 8 minecraft:poppy
+cmd setblock -1 -56 10 minecraft:poppy
+cmd setblock -1 -56 12 minecraft:poppy
+cmd setblock -1 -56 14 minecraft:poppy
+cmd setblock 1 -56 4 minecraft:poppy
+cmd setblock 1 -56 6 minecraft:poppy
+cmd setblock 1 -56 8 minecraft:poppy
+cmd setblock 1 -56 10 minecraft:poppy
+cmd setblock 1 -56 12 minecraft:poppy
+cmd setblock 1 -56 14 minecraft:poppy
+cmd setblock 3 -56 4 minecraft:poppy
+cmd setblock 3 -56 6 minecraft:poppy
+cmd setblock 3 -56 8 minecraft:poppy
+cmd setblock 3 -56 10 minecraft:poppy
+cmd setblock 3 -56 12 minecraft:poppy
+cmd setblock 3 -56 14 minecraft:poppy
+cmd setblock 5 -56 4 minecraft:poppy
+cmd setblock 5 -56 6 minecraft:poppy
+cmd setblock 5 -56 8 minecraft:poppy
+cmd setblock 5 -56 10 minecraft:poppy
+cmd setblock 5 -56 12 minecraft:poppy
+cmd setblock 5 -56 14 minecraft:poppy
+cmd setblock 7 -56 4 minecraft:poppy
+cmd setblock 7 -56 6 minecraft:poppy
+cmd setblock 7 -56 8 minecraft:poppy
+cmd setblock 7 -56 10 minecraft:poppy
+cmd setblock 7 -56 12 minecraft:poppy
+cmd setblock 7 -56 14 minecraft:poppy
+cmd summon minecraft:villager 0.5 -56 -4.5 {NoAI:1b,Invulnerable:1b,Silent:1b,Rotation:[0f,0f],PersistenceRequired:1b}
+camera 0.5 -54 -9.5 0 5
+wait 900
+shot hive_defence_view_calm
+scene hive_defence_view_angry
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera 0.5 -54 -9.5 0 5
+wait 60
+cmd fill -22 -56 -14 21 -40 30 minecraft:air
+cmd fill -22 -63 -14 21 -58 30 minecraft:dirt
+cmd fill -22 -57 -14 21 -57 30 minecraft:grass_block
+lens 70
+cmd fill -10 -50 0 10 -50 0 antcolonies:umbrella_thorn_trunk
+cmd setblock -8 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock -8 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock -4 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock -4 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock 0 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock 0 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock 4 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock 4 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock 8 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock 8 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock -5 -56 4 minecraft:poppy
+cmd setblock -5 -56 6 minecraft:poppy
+cmd setblock -5 -56 8 minecraft:poppy
+cmd setblock -5 -56 10 minecraft:poppy
+cmd setblock -5 -56 12 minecraft:poppy
+cmd setblock -5 -56 14 minecraft:poppy
+cmd setblock -3 -56 4 minecraft:poppy
+cmd setblock -3 -56 6 minecraft:poppy
+cmd setblock -3 -56 8 minecraft:poppy
+cmd setblock -3 -56 10 minecraft:poppy
+cmd setblock -3 -56 12 minecraft:poppy
+cmd setblock -3 -56 14 minecraft:poppy
+cmd setblock -1 -56 4 minecraft:poppy
+cmd setblock -1 -56 6 minecraft:poppy
+cmd setblock -1 -56 8 minecraft:poppy
+cmd setblock -1 -56 10 minecraft:poppy
+cmd setblock -1 -56 12 minecraft:poppy
+cmd setblock -1 -56 14 minecraft:poppy
+cmd setblock 1 -56 4 minecraft:poppy
+cmd setblock 1 -56 6 minecraft:poppy
+cmd setblock 1 -56 8 minecraft:poppy
+cmd setblock 1 -56 10 minecraft:poppy
+cmd setblock 1 -56 12 minecraft:poppy
+cmd setblock 1 -56 14 minecraft:poppy
+cmd setblock 3 -56 4 minecraft:poppy
+cmd setblock 3 -56 6 minecraft:poppy
+cmd setblock 3 -56 8 minecraft:poppy
+cmd setblock 3 -56 10 minecraft:poppy
+cmd setblock 3 -56 12 minecraft:poppy
+cmd setblock 3 -56 14 minecraft:poppy
+cmd setblock 5 -56 4 minecraft:poppy
+cmd setblock 5 -56 6 minecraft:poppy
+cmd setblock 5 -56 8 minecraft:poppy
+cmd setblock 5 -56 10 minecraft:poppy
+cmd setblock 5 -56 12 minecraft:poppy
+cmd setblock 5 -56 14 minecraft:poppy
+cmd setblock 7 -56 4 minecraft:poppy
+cmd setblock 7 -56 6 minecraft:poppy
+cmd setblock 7 -56 8 minecraft:poppy
+cmd setblock 7 -56 10 minecraft:poppy
+cmd setblock 7 -56 12 minecraft:poppy
+cmd setblock 7 -56 14 minecraft:poppy
+cmd summon minecraft:villager 0.5 -56 -4.5 {NoAI:1b,Invulnerable:1b,Silent:1b,Rotation:[0f,0f],PersistenceRequired:1b}
+camera 0.5 -53.12 -2.6 0 -9
+wait 200
+cmd antcolonies hive anger @e[type=minecraft:villager,limit=1]
+camera 0.5 -54 -9.5 0 5
+wait 900
+shot hive_defence_view_angry

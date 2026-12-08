@@ -197,7 +197,8 @@ public class SavannaEvents {
         if (event.getLevel() instanceof ServerLevel level) {
             com.antcolonies.savanna.tree.Forest.tick(level);
             com.antcolonies.savanna.bee.HiveBook.tick(level);   // the hives' lives (the bees' plan, stage 2)
-            com.antcolonies.savanna.bee.HiveBees.tick(level);   // the real bees they send out (stage 3)
+            com.antcolonies.savanna.bee.HiveDefence.tick(level); // their tempers: the warning and the eruption (stage 4)
+            com.antcolonies.savanna.bee.HiveBees.tick(level);   // the real bees they send out (stage 3; stingers, stage 4)
             long started = System.nanoTime();
             com.antcolonies.savanna.colony.DeadMounds.tick(level);
             long dead = System.nanoTime();

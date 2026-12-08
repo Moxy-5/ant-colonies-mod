@@ -32,6 +32,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -65,9 +66,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * about ({@link #surface}, drawn by its renderer). Its flight is {@link BeeFlight}.
  */
 public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antcolonies.debug.FilmFacts {
-    public static final byte IDLE = 0, FORAGE = 1, FAN = 2, DANCE = 3, TAKEOFF = 4, HOVER = 5, CRUISE = 6, LAND = 7;
+    public static final byte IDLE = 0, FORAGE = 1, FAN = 2, DANCE = 3, TAKEOFF = 4, HOVER = 5, CRUISE = 6, LAND = 7, DIVE = 8,
+            CLING = 9;
     static final String[] CLIPS = {"idle_crawl", "flower_forage", "entrance_fan", "waggle_dance", "takeoff", "hover_fly",
-            "cruise_fly", "land"};
+            "cruise_fly", "land", "dive_sting", "cling_sting"};
     /** Neon's drawn scale (a worker 0.23 blocks long). */
     public static final float MODEL_SCALE = 0.142F;
     /** The clips' blend (ticks, the card's). */
@@ -84,7 +86,9 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
     static final int SETTLE = 8;
 
     public enum Role {
-        GUARD, FORAGER, WATER, DRONE
+        GUARD, FORAGER, WATER, DRONE,
+        /** One of an angry hive's stingers (stage 4, {@link BeeDefender}). */
+        DEFENDER
     }
 
     /** What it sits on. */
@@ -106,6 +110,9 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
     private static final EntityDataAccessor<Byte> DATA_FLAGS = SynchedEntityData.defineId(HoneyBeeEntity.class, EntityDataSerializers.BYTE);
     /** Its body's turn on what it sits on (or is landing on, or took off from). */
     private static final EntityDataAccessor<Quaternionf> DATA_SURFACE = SynchedEntityData.defineId(HoneyBeeEntity.class, EntityDataSerializers.QUATERNION);
+    /** The creature a stinger clings to (its id, -1 none) and the cling point it is on ({@link BeeDefender#POINTS}). */
+    private static final EntityDataAccessor<Integer> DATA_RIDE = SynchedEntityData.defineId(HoneyBeeEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Byte> DATA_RIDE_POINT = SynchedEntityData.defineId(HoneyBeeEntity.class, EntityDataSerializers.BYTE);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int doingSince;
@@ -135,6 +142,9 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
     private BlockPos lastFlower;
     private final List<Vec3> loop = new ArrayList<>();
     private int tries;
+    /** Its mind while it defends its hive (stage 4), or null. */
+    @Nullable
+    private BeeDefender defender;
 
     public HoneyBeeEntity(EntityType<? extends HoneyBeeEntity> type, Level level) {
         super(type, level);
@@ -154,6 +164,8 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
         builder.define(DATA_DOING_ID, 0);
         builder.define(DATA_FLAGS, (byte) 0);
         builder.define(DATA_SURFACE, new Quaternionf());
+        builder.define(DATA_RIDE, -1);
+        builder.define(DATA_RIDE_POINT, (byte) 0);
     }
 
     @Override
@@ -195,7 +207,25 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
     /** Whether it is in the air now (taking off and landing count as neither: its renderer turns it between the two). */
     public boolean inAir() {
         byte d = doing();
-        return d == HOVER || d == CRUISE || isDeadOrDying();
+        return d == HOVER || d == CRUISE || d == DIVE || isDeadOrDying();
+    }
+
+    /** The creature it clings to stinging, on this side, or null. */
+    @Nullable
+    public Entity riding() {
+        int id = entityData.get(DATA_RIDE);
+        return id < 0 ? null : level().getEntity(id);
+    }
+
+    /** The cling point it is on ({@link BeeDefender#POINTS}). */
+    public int ridePoint() {
+        return entityData.get(DATA_RIDE_POINT);
+    }
+
+    /** Whether its stinger is out (only in its two sting clips: Neon's card). */
+    public boolean stinging() {
+        byte d = doing();
+        return d == DIVE || d == CLING;
     }
 
     @Nullable
@@ -279,6 +309,88 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
     /** Calls it home: it goes back in (dusk, rain, no player near, too many out). */
     public void callHome() {
         goingIn = true;
+    }
+
+    // ---------------------------------------------------------------- defending its hive (stage 4)
+
+    /**
+     * A stinger of an angry hive comes out of its swarm's cloud ({@code bee/HiveBees}: the swarm one bee fewer), in the
+     * air round the target.
+     */
+    @Nullable
+    public static HoneyBeeEntity defender(ServerLevel level, EntityType<HoneyBeeEntity> type, BlockPos hive, AngryBeeSwarm swarm) {
+        HoneyBeeEntity bee = type.create(level);
+        if (bee == null) {
+            return null;
+        }
+        Vec3 at = swarm.position().add(level.random.nextGaussian() * 0.5, level.random.nextGaussian() * 0.3, level.random.nextGaussian() * 0.5);
+        if (!BeeFlight.fits(level, BeeFlight.body(at))) {
+            at = swarm.position();
+        }
+        bee.hive = hive.immutable();
+        bee.moveTo(at.x, at.y, at.z, level.random.nextFloat() * 360.0F, 0.0F);
+        bee.defend(swarm);
+        return bee;
+    }
+
+    /** It turns on the intruder: one of its hive's stingers now, whatever it was doing. */
+    public void defend(AngryBeeSwarm swarm) {
+        role = Role.DEFENDER;
+        goingIn = false;
+        flight = null;
+        goal = null;
+        loop.clear();
+        flag(1, false);
+        flag(2, false);
+        defender = new BeeDefender(this, swarm);
+    }
+
+    /** Its mind while defending, or null. */
+    @Nullable
+    BeeDefender defender() {
+        return defender;
+    }
+
+    /** The way out of what it sits on (or is landing on), or null in the air. */
+    @Nullable
+    Vec3 perchOut() {
+        Perch p = phase == Phase.LAND ? goal : phase == Phase.SIT || phase == Phase.TAKEOFF ? perch : null;
+        return p == null ? null : p.out;
+    }
+
+    /** Off its perch for good (its defender's takeoff done). */
+    void leavePerch() {
+        perch = null;
+        goal = null;
+        phase = Phase.FLY;
+    }
+
+    /** Its clip now (its defender's). */
+    void act(byte doing) {
+        setDoing(doing);
+    }
+
+    /** Where it is now (its defender places it each tick). */
+    void place(Vec3 at) {
+        Vec3 was = position();
+        setPos(at.x, at.y, at.z);
+        setDeltaMovement(at.subtract(was));
+    }
+
+    /** Its heading toward {@code way}, pitched. */
+    void faceWay(Vec3 way, float pitch) {
+        face(way, pitch);
+    }
+
+    /** It clings to {@code on} at a cling point (its renderer draws it there from the body's own place each frame). */
+    void ride(LivingEntity on, int point) {
+        entityData.set(DATA_RIDE, on.getId());
+        entityData.set(DATA_RIDE_POINT, (byte) point);
+        entityData.set(DATA_SURFACE, BeeDefender.clingTurn(on, point, 1.0F));
+    }
+
+    void unride() {
+        entityData.set(DATA_RIDE, -1);
     }
 
     // ---------------------------------------------------------------- its slots on the hive
@@ -383,6 +495,10 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
         if (!(level() instanceof ServerLevel level) || isDeadOrDying() || filmed()) {
             return;
         }
+        if (defender != null) {
+            defender.tick(level);                // (a stinger lives with its swarm, even when its hive was broken)
+            return;
+        }
         if (hive == null || hiveBlock(level) == null || HiveBook.get(level).at(hive) == null) {
             discard();                       // its hive is gone (taken away, died out), and with it its bees
             return;
@@ -476,6 +592,7 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
                     home(level);
                 }
             }
+            case DEFENDER -> discard();       // (a stinger without its mind: its swarm is gone)
             case DRONE -> {
                 if (on == On.HIVE && loop.isEmpty() && !danced) {
                     loopOver(level);
@@ -856,7 +973,17 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
         String on = p == null ? "air" : p.on.name().toLowerCase(java.util.Locale.ROOT);
         String side = p == null || p.on != On.HIVE ? "up"
                 : net.minecraft.core.Direction.getNearest(p.out.x, 0, p.out.z).getSerializedName();
-        String clip = CLIPS[Mth.clamp(doing(), 0, CLIPS.length - 1)];
+        Entity target = riding();
+        if (target != null) {                // a stinger clinging to its target: the compass side of the body it is on
+            Vec3 n = BeeDefender.normal(target, ridePoint(), 1.0F);
+            on = "target";
+            side = net.minecraft.core.Direction.getNearest(n.x, 0, n.z).getSerializedName();
+        } else if (role == Role.DEFENDER) {
+            on = "air";
+            side = "up";
+        }
+        // a dying bee plays its death (the drawing side's own, as Minecraft's dying mobs), whatever its clip was
+        String clip = isDeadOrDying() ? "death" : CLIPS[Mth.clamp(doing(), 0, CLIPS.length - 1)];
         String job = role.name().toLowerCase(java.util.Locale.ROOT);
         out.put("role", job);
         out.put("doing", clip);

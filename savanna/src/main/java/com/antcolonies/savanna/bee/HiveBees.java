@@ -31,6 +31,10 @@ import net.minecraft.world.level.biome.Biome;
  * mature hive in the afternoon (14:00 to 17:00); 1 water carrier in the hot hours when it knows water; the rest
  * foragers, when it knows flowers. Spectators count as players here: the bees are looks only (the plan said "not a
  * spectator" at first; the user explores in spectator, 2026-12-08, my pick).
+ *
+ * <p>An angry hive (stage 4, {@link HiveDefence}) comes before every other near its swarm's target, at any hour and in
+ * any weather: it keeps {@link #DEFENDERS} stingers out of its swarm's cloud (each one bee fewer in the cloud), within
+ * the same cap, and its other bees are called home.
  */
 public final class HiveBees {
     /** How often the hives' bees are looked at (ticks). */
@@ -43,6 +47,8 @@ public final class HiveBees {
     static final long OUT_FROM = 500, OUT_TO = 12000;
     /** Drones fly from 14:00 to 17:00. */
     static final long DRONES_FROM = 8000, DRONES_TO = 11000;
+    /** An angry hive's stingers out at once (the card's 4 to 6; my pick, within the cap). */
+    public static final int DEFENDERS = 4;
 
     private static final Map<ServerLevel, Map<Long, List<HoneyBeeEntity>>> OUT = new WeakHashMap<>();
 
@@ -81,7 +87,9 @@ public final class HiveBees {
         return want;
     }
 
-    private record Near(Hive hive, double far, List<ServerPlayer> players) {
+    /** A hive near players: its upper block, its page (none for a broken hive whose swarm is out), its swarm when angry. */
+    private record Near(BlockPos pos, @javax.annotation.Nullable Hive hive, @javax.annotation.Nullable com.antcolonies.savanna.animal.AngryBeeSwarm swarm,
+            double far, List<ServerPlayer> players) {
     }
 
     /** The time the hives' sending has taken since the last ask (nanoseconds; the cost test reads it). */
@@ -120,11 +128,27 @@ public final class HiveBees {
         }
         out.values().removeIf(List::isEmpty);
 
-        // the hives near a player, nearest first, and each one's share under the cap of each player near it
+        // the hives near a player, nearest first (angry ones before all), and each one's share under the cap of each player near it
         List<Near> near = new ArrayList<>();
         HiveBook book = HiveBook.get(level);
+        java.util.Set<Long> angry = new java.util.HashSet<>();
         if (!players.isEmpty()) {
+            for (HiveDefence.Angry a : HiveDefence.angry(level)) {
+                List<ServerPlayer> by = new ArrayList<>();
+                for (ServerPlayer p : players) {
+                    if (p.distanceToSqr(a.swarm()) <= NEAR * NEAR) {
+                        by.add(p);
+                    }
+                }
+                angry.add(a.hive().asLong());
+                if (!by.isEmpty()) {
+                    near.add(new Near(a.hive(), book.at(a.hive()), a.swarm(), -1, by));
+                }
+            }
             for (Hive h : book.all()) {
+                if (angry.contains(h.pos.asLong())) {
+                    continue;
+                }
                 List<ServerPlayer> by = new ArrayList<>();
                 double far = Double.MAX_VALUE;
                 for (ServerPlayer p : players) {
@@ -135,7 +159,7 @@ public final class HiveBees {
                     }
                 }
                 if (!by.isEmpty() && LandReady.at(level, h.pos) && out(level, h.pos)) {
-                    near.add(new Near(h, far, by));
+                    near.add(new Near(h.pos, h, null, far, by));
                 }
             }
         }
@@ -144,8 +168,13 @@ public final class HiveBees {
         Map<Long, Integer> share = new HashMap<>();
         Map<Long, Map<Role, Integer>> wanted = new HashMap<>();
         for (Near n : near) {
-            boolean hollow = level.getBlockState(n.hive.pos).getBlock() instanceof CavityHiveBlock;
-            Map<Role, Integer> want = wants(level, n.hive, hollow);
+            Map<Role, Integer> want;
+            if (n.swarm != null) {
+                want = new EnumMap<>(Role.class);
+                want.put(Role.DEFENDER, n.swarm.chasing() ? DEFENDERS : 0);
+            } else {
+                want = wants(level, n.hive, level.getBlockState(n.pos).getBlock() instanceof CavityHiveBlock);
+            }
             int all = want.values().stream().mapToInt(Integer::intValue).sum();
             for (ServerPlayer p : n.players) {
                 all = Math.min(all, CAP - used.getOrDefault(p, 0));
@@ -154,20 +183,23 @@ public final class HiveBees {
             for (ServerPlayer p : n.players) {
                 used.merge(p, all, Integer::sum);
             }
-            share.put(n.hive.pos.asLong(), all);
-            wanted.put(n.hive.pos.asLong(), want);
+            share.put(n.pos.asLong(), all);
+            wanted.put(n.pos.asLong(), want);
         }
 
-        // over its share or not out now: the last sent go home; under it, one more comes out
+        // over its share or not out now: the last sent go home (an angry hive's other bees before its stingers); under
+        // it, one more comes out
         for (Map.Entry<Long, List<HoneyBeeEntity>> e : out.entrySet()) {
             int mine = share.getOrDefault(e.getKey(), 0);
-            List<HoneyBeeEntity> busy = e.getValue().stream().filter(b -> !b.goingIn()).toList();
+            boolean mad = angry.contains(e.getKey());
+            List<HoneyBeeEntity> busy = e.getValue().stream().filter(b -> !b.goingIn())
+                    .sorted(Comparator.comparingInt(b -> mad && b.role() != Role.DEFENDER ? 1 : 0)).toList();
             for (int i = busy.size() - 1; i >= mine; i--) {
                 busy.get(i).callHome();
             }
         }
         for (Near n : near) {
-            long key = n.hive.pos.asLong();
+            long key = n.pos.asLong();
             int mine = share.get(key);
             List<HoneyBeeEntity> bees = out.computeIfAbsent(key, k -> new ArrayList<>());
             List<HoneyBeeEntity> busy = bees.stream().filter(b -> !b.goingIn()).toList();
@@ -178,7 +210,18 @@ public final class HiveBees {
             if (role == null) {
                 continue;
             }
-            HoneyBeeEntity bee = HoneyBeeEntity.out(level, SavannaEntities.HONEY_BEE.get(), n.hive.pos, role);
+            if (role == Role.DEFENDER) {
+                if (n.swarm == null || n.swarm.bees() <= 0) {
+                    continue;
+                }
+                HoneyBeeEntity bee = HoneyBeeEntity.defender(level, SavannaEntities.HONEY_BEE.get(), n.pos, n.swarm);
+                if (bee != null && level.addFreshEntity(bee)) {
+                    bees.add(bee);
+                    n.swarm.takeOne();
+                }
+                continue;
+            }
+            HoneyBeeEntity bee = HoneyBeeEntity.out(level, SavannaEntities.HONEY_BEE.get(), n.pos, role);
             if (bee != null && level.addFreshEntity(bee)) {
                 bees.add(bee);
             }
@@ -187,7 +230,7 @@ public final class HiveBees {
 
     /** The job of the next bee out: the first whose want is not met, guards first. */
     static Role next(Map<Role, Integer> want, List<HoneyBeeEntity> busy) {
-        for (Role r : new Role[] {Role.GUARD, Role.DRONE, Role.WATER, Role.FORAGER}) {
+        for (Role r : new Role[] {Role.DEFENDER, Role.GUARD, Role.DRONE, Role.WATER, Role.FORAGER}) {
             long have = busy.stream().filter(b -> b.role() == r).count();
             if (have < want.getOrDefault(r, 0)) {
                 return r;

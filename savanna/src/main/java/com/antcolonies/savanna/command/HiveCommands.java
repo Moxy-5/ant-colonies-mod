@@ -42,6 +42,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <li>{@code /antcolonies hive info}: the numbers of the hive you look at (stage 2, the hive book).</li>
  * <li>{@code /antcolonies hive days <days>}: the hive you look at lives that many days at once (the same sums as time
  * away), then its block shows them.</li>
+ * <li>{@code /antcolonies hive anger [target]} and {@code /antcolonies hive warn [target]}: the hive you look at erupts
+ * at a creature (you if left out), or gives it the warning first (stage 4; the films' targets are still mobs, as the
+ * film camera is a spectator).</li>
  * </ul>
  * The facing is the way the hive's front looks: toward you if left out (a hollow hive: out of the face you look at).
  * A hive already there is replaced.
@@ -63,7 +66,13 @@ public final class HiveCommands {
                         .then(Commands.literal("baobab").then(stage("baobab", true)))
                         .then(Commands.literal("info").executes(c -> info(c.getSource())))
                         .then(Commands.literal("days").then(Commands.argument("days", DoubleArgumentType.doubleArg(0.01, 1000))
-                                .executes(c -> days(c.getSource(), DoubleArgumentType.getDouble(c, "days")))))));
+                                .executes(c -> days(c.getSource(), DoubleArgumentType.getDouble(c, "days")))))
+                        .then(Commands.literal("anger").executes(c -> anger(c.getSource(), null, false))
+                                .then(Commands.argument("target", net.minecraft.commands.arguments.EntityArgument.entity())
+                                        .executes(c -> anger(c.getSource(), net.minecraft.commands.arguments.EntityArgument.getEntity(c, "target"), false))))
+                        .then(Commands.literal("warn").executes(c -> anger(c.getSource(), null, true))
+                                .then(Commands.argument("target", net.minecraft.commands.arguments.EntityArgument.entity())
+                                        .executes(c -> anger(c.getSource(), net.minecraft.commands.arguments.EntityArgument.getEntity(c, "target"), true))))));
     }
 
     private static List<String> stages(boolean cavity) {
@@ -197,6 +206,21 @@ public final class HiveCommands {
                 h.pos.toShortString(), stage, h.comb, HiveLife.MATURE, h.building * 100, h.bees, HiveLife.room(h), h.honey,
                 HiveLife.store(h), flowers, h.flowers < 0 ? 0 : HiveLife.income(h, h.flowers), HiveLife.upkeep(h), HiveLife.doing(h));
         source.sendSuccess(() -> Component.literal(said), false);
+        return 1;
+    }
+
+    private static int anger(CommandSourceStack source, @javax.annotation.Nullable Entity target, boolean warn) {
+        Hive h = lookedAt(source);
+        if (h == null) {
+            return 0;
+        }
+        Entity at = target != null ? target : source.getEntity();
+        if (!(at instanceof net.minecraft.world.entity.LivingEntity living) || living.isSpectator()) {
+            source.sendFailure(Component.literal("The bees need a living target that is not a spectator."));
+            return 0;
+        }
+        com.antcolonies.savanna.bee.HiveDefence.provoke(source.getLevel(), h.pos, living, warn);
+        source.sendSuccess(() -> Component.literal((warn ? "The hive warns " : "The hive erupts at ") + living.getName().getString() + "."), true);
         return 1;
     }
 

@@ -112,6 +112,48 @@ public final class HiveSlots {
         return Math.min(120, (int) Math.floor(wall * 0.52));
     }
 
+    /**
+     * Every bee a hive in this state can show with its wall full: a hanging comb's curtain, a hollow's apron (and the
+     * bees on its combs inside when it is opened).
+     */
+    public static float[][] all(com.antcolonies.savanna.block.hive.HiveBlock hive, net.minecraft.world.level.block.state.BlockState state) {
+        String stage = hive.stage(state).getSerializedName();
+        return hive instanceof com.antcolonies.savanna.block.hive.CavityHiveBlock
+                ? cavity(stage, state.getValue(com.antcolonies.savanna.block.hive.CavityHiveBlock.OPENED))
+                : slots("hanging", stage);
+    }
+
+    /** The bees its wall shows now, as its wall state says (full, thinned after a swarm flew off, parted by smoke). */
+    public static float[][] shown(com.antcolonies.savanna.block.hive.HiveBlock hive, net.minecraft.world.level.block.state.BlockState state) {
+        float[][] all = all(hive, state);
+        return switch (state.getValue(com.antcolonies.savanna.block.hive.HiveBlock.WALL)) {
+            case FULL -> all;
+            case THINNED -> afterLaunch(all, launched(all.length));
+            case PARTED -> smoked(all);
+        };
+    }
+
+    /**
+     * The places the bees of an angry swarm fly off from (and back onto), lowest launch rank first (the bees' plan, stage
+     * 4): a hanging comb's first {@link #launched} curtain slots, the very bees its wall leaves out when it thins; a
+     * hollow's colony is inside its trunk, so its swarm is as many as its combs inside would launch and they pour out of
+     * its slit over its apron's guards, round and round them.
+     */
+    public static float[][] launchers(com.antcolonies.savanna.block.hive.HiveBlock hive, net.minecraft.world.level.block.state.BlockState state) {
+        String stage = hive.stage(state).getSerializedName();
+        if (hive instanceof com.antcolonies.savanna.block.hive.CavityHiveBlock) {
+            float[][] apron = apron(stage);
+            int n = apron.length == 0 ? 0 : launched(cavity(stage, true).length);
+            float[][] out = new float[n][];
+            for (int i = 0; i < n; i++) {
+                out[i] = apron[i % apron.length];
+            }
+            return out;
+        }
+        float[][] all = slots("hanging", stage);
+        return Arrays.copyOf(all, launched(all.length));
+    }
+
     /** The wall an angry hive keeps: the first {@code flown} slots are in the air. */
     public static float[][] afterLaunch(float[][] slots, int flown) {
         return Arrays.copyOfRange(slots, Math.min(flown, slots.length), slots.length);

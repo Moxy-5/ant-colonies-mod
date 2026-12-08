@@ -91,14 +91,7 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
 
     /** The bees of the whole hive this state belongs to, as its state says (stage, opening, wall). */
     static float[][] slots(HiveBlock hive, BlockState state) {
-        String stage = hive.stage(state).getSerializedName();
-        float[][] all = hive instanceof CavityHiveBlock ? com.antcolonies.savanna.bee.HiveSlots.cavity(stage, state.getValue(CavityHiveBlock.OPENED))
-                : com.antcolonies.savanna.bee.HiveSlots.slots("hanging", stage);
-        return switch (state.getValue(HiveBlock.WALL)) {
-            case FULL -> all;
-            case THINNED -> com.antcolonies.savanna.bee.HiveSlots.afterLaunch(all, com.antcolonies.savanna.bee.HiveSlots.launched(all.length));
-            case PARTED -> com.antcolonies.savanna.bee.HiveSlots.smoked(all);
-        };
+        return com.antcolonies.savanna.bee.HiveSlots.shown(hive, state);
     }
 
     private static Lists wall(BlockState state) {

@@ -77,6 +77,7 @@ public class SavannaClientEvents {
     @SubscribeEvent
     public static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
         com.antcolonies.savanna.animal.FlyCloudEntity.startBuzz = FlyBuzzSound::start;      // a fly cloud's buzz
+        com.antcolonies.savanna.animal.AngryBeeSwarm.startBuzz = SwarmBuzzSound::start;     // an angry hive's swarm's buzz
         event.enqueueWork(() -> com.antcolonies.savanna.registry.TreeBlocks.WOOD_SETS
                 .forEach(set -> net.minecraft.client.renderer.Sheets.addWoodType(set.type())));
     }
@@ -185,6 +186,8 @@ public class SavannaClientEvents {
                 new SmallCreatureModel<>("picasso_shield_bug", com.antcolonies.savanna.animal.PicassoShieldBugEntity.COATS),
                 com.antcolonies.savanna.animal.PicassoShieldBugEntity.MODEL_SCALE, 0.1F));
         event.registerEntityRenderer(SavannaEntities.HONEY_BEE.get(), HoneyBeeRenderer::new);
+        // (the swarm draws nothing itself: its bees are drawn in one go a frame, client/bee/SwarmRenderer)
+        event.registerEntityRenderer(SavannaEntities.ANGRY_BEE_SWARM.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(SavannaEntities.SUN_BEETLE.get(), c -> new SmallCreatureRenderer<>(c,
                 new SmallCreatureModel<>("sun_beetle"), com.antcolonies.savanna.animal.SunBeetleEntity.MODEL_SCALE, 0.12F));
         event.registerEntityRenderer(SavannaEntities.MARTIAL_EAGLE.get(), MartialEagleRenderer::new);

@@ -18,7 +18,9 @@ import net.minecraft.world.phys.Vec3;
  * Draws a real honey bee (the bees' plan, stage 3): its model at Neon's scale, see-through where its wings are (as the
  * hive's still wall draws them). On what it sits on it is turned as it clings there (on the comb tipped as the wall's
  * bees are, {@link HoneyBeeEntity#surface}); in the air along its heading and pitch; taking off it turns from the one to
- * the other over its takeoff, and landing back, so a bee leaving the upright comb rights itself as it goes.
+ * the other over its takeoff, and landing back, so a bee leaving the upright comb rights itself as it goes. A stinger
+ * clinging to a creature (stage 4) is drawn where its cling point is on that creature this frame, turned with its body,
+ * so it rides it with no lag.
  */
 public class HoneyBeeRenderer extends BoneMeshRenderer<HoneyBeeEntity> {
     public HoneyBeeRenderer(EntityRendererProvider.Context context) {
@@ -43,8 +45,22 @@ public class HoneyBeeRenderer extends BoneMeshRenderer<HoneyBeeEntity> {
     }
 
     @Override
+    public Vec3 getRenderOffset(HoneyBeeEntity bee, float partialTick) {
+        net.minecraft.world.entity.Entity on = bee.riding();
+        if (on == null || bee.isDeadOrDying()) {
+            return super.getRenderOffset(bee, partialTick);
+        }
+        return com.antcolonies.savanna.animal.BeeDefender.place(on, bee.ridePoint(), partialTick).subtract(bee.getPosition(partialTick));
+    }
+
+    @Override
     protected void applyRotations(HoneyBeeEntity bee, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick,
             float nativeScale) {
+        net.minecraft.world.entity.Entity on = bee.riding();
+        if (on != null && !bee.isDeadOrDying()) {
+            poseStack.mulPose(com.antcolonies.savanna.animal.BeeDefender.clingTurn(on, bee.ridePoint(), partialTick));
+            return;
+        }
         float yaw = Mth.rotLerp(partialTick, bee.yRotO, bee.getYRot());
         float pitch = Mth.lerp(partialTick, bee.xRotO, bee.getXRot());
         Quaternionf air = HoneyBeeEntity.turnOf(HoneyBeeEntity.headAt(yaw, pitch), new Vec3(0, 1, 0));

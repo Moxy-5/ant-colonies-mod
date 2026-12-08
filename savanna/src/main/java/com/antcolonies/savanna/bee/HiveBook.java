@@ -34,7 +34,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  * <p>Every two seconds each hive in loaded land is worked on: its look round its land for flowers goes on a few chunks
  * (once a game day, {@link FlowerSurvey}), its numbers are lived from the last time to now ({@link HiveLife}), and its
  * block is made to show them (its stage from its comb, its wall full or thinned from its bees; a smoked, parted wall and
- * the stages 7 and raided are left to the later stages). Its land unloaded, nothing at all is done; loaded again, the
+ * the stages 7 and raided are left to the later stages, and the wall of a hive whose swarm is out to its defence,
+ * {@link HiveDefence}). Its land unloaded, nothing at all is done; loaded again, the
  * time away is caught up by the same sums in one go. The clock is the world's day clock, so a night slept through passes
  * for the hives too, and a stopped day stops them (the films).
  */
@@ -201,8 +202,9 @@ public final class HiveBook extends SavedData {
             return;
         }
         HiveStage stage = now == HiveStage.STAGE_7 && h.comb == HiveLife.MATURE ? now : HiveLife.stageFor(h.comb, hollow);
-        HiveWall wall = upper.getValue(HiveBlock.WALL) == HiveWall.PARTED ? HiveWall.PARTED
-                : HiveLife.wallFor(h, upper.getValue(HiveBlock.WALL));
+        // a parted (smoked) wall, and the wall of a hive whose swarm is out (stage 4), stay as they were set
+        HiveWall wall = upper.getValue(HiveBlock.WALL) == HiveWall.PARTED || HiveDefence.holdsWall(level, h.pos)
+                ? upper.getValue(HiveBlock.WALL) : HiveLife.wallFor(h, upper.getValue(HiveBlock.WALL));
         if (stage != now || wall != upper.getValue(HiveBlock.WALL)) {
             restate(level, h.pos, upper, hive, stage, wall);
         }

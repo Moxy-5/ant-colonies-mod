@@ -11,7 +11,8 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 /**
  * A real honey bee's model (the bees' plan, stage 3; Neon's models, {@code docs/handoff/east_african_honey_bee.md}): the
  * worker's, or the drone's with its own coat (the same clips), the very model the hive's still wall is made of. The
- * stinger stays hidden (the defence, stage 4, shows it); the pollen baskets show only on a forager that has packed them.
+ * stinger shows only in its two sting clips (the defence, stage 4); the pollen baskets only on a forager that has packed
+ * them.
  */
 public class HoneyBeeModel extends DefaultedEntityGeoModel<HoneyBeeEntity> {
     private static final ResourceLocation DRONE_GEO = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "geo/entity/honey_bee_drone.geo.json"),
@@ -34,7 +35,7 @@ public class HoneyBeeModel extends DefaultedEntityGeoModel<HoneyBeeEntity> {
     @Override
     public void setCustomAnimations(HoneyBeeEntity bee, long instanceId, AnimationState<HoneyBeeEntity> state) {
         super.setCustomAnimations(bee, instanceId, state);
-        hide("stinger", true);
+        hide("stinger", !bee.stinging());
         hide("pollen_l", !bee.pollen());
         hide("pollen_r", !bee.pollen());
     }

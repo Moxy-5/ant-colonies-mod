@@ -71,6 +71,11 @@ public class HoneyBeeTests {
         return fed(helper, log.below(), points);
     }
 
+    /** A hive's flowers looked at again (12 blocks round it), with {@code points} flower points. */
+    static Hive feed(GameTestHelper helper, BlockPos upper, int points) {
+        return fed(helper, upper, points);
+    }
+
     private static Hive fed(GameTestHelper helper, BlockPos upper, int points) {
         Hive h = HiveBook.get(helper.getLevel()).at(upper);
         helper.assertTrue(h != null, "a hive put down has no page in the hive book");

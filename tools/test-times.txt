@@ -14,6 +14,7 @@ abolusdrawsacricket 0.25
 abrancherflapsandfledgesintoaneaglethatleaves 0.15
 abreakinspreadsthedrummingandsendsthesoldierstothebreach 0.25
 abrokendigisfilledback 0.00
+abrokenhivesswarmchasesthenisgone 0.03
 abrokenmouthorshaftendsthespiderburrow 0.00
 abrokennestisbuiltagaininitsfork 0.16
 abuffalobesidetheburrowsendsthespiderdown 0.32
@@ -167,6 +168,7 @@ ahippostepsdownintotheshallowsonitsmove 0.06
 ahippowalksoutoftheshallowsonitsmove 0.37
 ahippowearsapathwalkingthesameway 0.22
 ahippoyawnsataplayerthenchargesandbites 0.19
+ahiterupts 0.03
 ahivecatchesupitstimeawayonitsnextturn 0.22
 ahiveputdowngetsapageandlosesitwhentakenaway 0.00
 ahivesendsitsbeesoutbydaynearaplayerandtakestheminatdusk 0.19
@@ -245,6 +247,7 @@ anantcolonyawaylivesonthroughasaveandloadandcatchesuponreturn 0.91
 anantgoinghomewalkseachwalktoitsend 0.05
 anarmoredgroundcricketgetsbyarootsteponablock 0.34
 anarmoredgroundcricketgoesupanddownablockonitsmoves 0.26
+anarrowandablastangerit 0.00
 aneaglecomeshomeandperchesonitstreeatnight 0.39
 aneaglenestsandperchesinanewacacia 0.00
 aneaglesoarsinthermalsatitsheight 0.38
@@ -318,6 +321,7 @@ aplateofmudisneverputdownonatermite 0.09
 aplayeratthemouthgetsthedisplayandthestrike 0.23
 aplayerrunningfromnineandahalfgetsaway 0.32
 aplayerrunningfromsixiscaughtonce 0.18
+aplayertooneariswarnedandstayingeruptsitcreativeunhurt 0.01
 aprideislaidwithitspanandkeptforgood 0.21
 apushedreedcolumnstayspushedwhiletouchedthensettles 0.02
 apythongoesroundarootsteptoohightoclimb 0.17
@@ -381,6 +385,7 @@ asmallpanis2deepwithitstrampledring 0.00
 asnailandatadpolegrazedyinghippograss 0.26
 asnailgetsbyarootsteponablock 0.18
 asnailgrazesalgaeandhidesfromacrab 0.73
+aspectatorneverangersit 0.00
 aspiderburrowislaidasitspage 0.00
 aspiderburrowislitasitspage 0.17
 aspidercomesupatduskandgoesdownatdawn 0.27
@@ -540,6 +545,7 @@ impalasitescomeabout160blocksapartnearwater 1.31
 insectscomeoutonlywherenoplayercansee 0.31
 insectsnoticemovingplayersbytheirpersonality 0.23
 insectswalktheraidsstaircaseofgrassstepswithoutslidingoff 0.22
+itwaitsoverthewaterforadiverthengoeshome 0.02
 larvaewaitwhenthecolonyhasenoughworkers 5.84
 lightningisdrawntoabigtreeandscarsit 0.00
 lightthingssinkaquarterheavyoneshalfablock 0.32
@@ -655,6 +661,7 @@ soldierswalkbeatsatafeedingplacebyday 0.03
 soldierswithinearshotcometoaraidsbreaktaketheirownplacesandbite 0.03
 spiderburrowsitescomeabout64blocksapart 0.83
 stickslieroundagrownacaciaandaretermitefood 0.00
+stingscomeattherhythmandeachstingerdies 0.02
 stresseaglehares 5.86
 stressfortyinsects 0.05
 stressimpalaherds 0.06
@@ -686,6 +693,8 @@ termitessealopeningsintheirnestwithmoundsoil 2.23
 termiteswalkupanddownrampswithoutclimbing 0.23
 termiteworkerseatnoduleswhenyoungandoldcombwhenolder 0.18
 termiteworkerstakethejoboftheirage 0.20
+thecapoftennearaplayerwithstingersfirst 0.01
+thechaseendspast50blocksandthewallfillsathometouchy 0.02
 thecommandhangsacombundertheblocklookedat 0.00
 thecommandmakesamatabelecolonyofanyrealsize 0.32
 thecommandputseverystageofbothlilies 0.00
@@ -737,9 +746,11 @@ twolionessesbringacowdownandgodownwithitonitsclock 0.03
 twoottersplaytherearsparduettoitsend 0.30
 twoottersplaytherollandtangleondryground 0.14
 twootterssparintheshallows 0.25
+walkingoffinthewarningcalmsit 0.02
 warthogsitescomeabout110blocksapartnearmud 0.78
 warthogslookandmeasurebyageandsex 0.06
 warthogswallowinwetmudatmidday 0.19
+whatanangryhivecosts 0.05
 whatanantcarriesiskeptafterareload 0.32
 whatatermitecarriesiskeptafterareload 0.29
 whatthebeescost 0.01

@@ -18,7 +18,13 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import software.bernie.geckolib.animation.Animation;
+import software.bernie.geckolib.animation.keyframe.BoneAnimation;
+import software.bernie.geckolib.animation.keyframe.Keyframe;
+import software.bernie.geckolib.animation.keyframe.KeyframeStack;
+import software.bernie.geckolib.animation.state.BoneSnapshot;
 import software.bernie.geckolib.cache.GeckoLibCache;
+import software.bernie.geckolib.loading.math.MathValue;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.cache.object.GeoCube;
@@ -43,6 +49,7 @@ import software.bernie.geckolib.util.RenderUtil;
 @EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT)
 public final class BeeFaces {
     public static final ResourceLocation GEO = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "geo/entity/honey_bee.geo.json");
+    public static final ResourceLocation ANIMATIONS = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "animations/entity/honey_bee.animation.json");
     public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/honey_bee.png");
     /** The same picture in the block atlas ({@code assets/minecraft/atlases/blocks.json}), for bees in a chunk's picture. */
     public static final ResourceLocation SPRITE = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "entity/honey_bee");
@@ -213,6 +220,113 @@ public final class BeeFaces {
 
     // ---------------------------------------------------------------- the worker's ready poses
 
+    // ---------------------------------------------------------------- a clip's pose
+
+    /**
+     * The model's faces in a moment of one of Neon's clips, every bone the clip moves set as GeckoLib plays it (its
+     * turn and move added to the bone's rest, read from GeckoLib's own baked clip, linear between keys: the bee's clips
+     * are keyed every half tick), then set back as they were (the model is the one every real bee is drawn from).
+     * On the render thread.
+     */
+    public static synchronized BeeFaces ofClip(BakedGeoModel model, Animation clip, double tick) {
+        List<Runnable> undo = new ArrayList<>();
+        try {
+            for (BoneAnimation anim : clip.boneAnimations()) {
+                GeoBone bone = model.getBone(anim.boneName()).orElse(null);
+                if (bone == null) {
+                    continue;
+                }
+                float rx = bone.getRotX(), ry = bone.getRotY(), rz = bone.getRotZ(), px = bone.getPosX(), py = bone.getPosY(),
+                        pz = bone.getPosZ(), sx = bone.getScaleX(), sy = bone.getScaleY(), sz = bone.getScaleZ();
+                boolean marked = bone.hasRotationChanged() || bone.hasPositionChanged() || bone.hasScaleChanged();
+                undo.add(() -> {
+                    bone.setRotX(rx);
+                    bone.setRotY(ry);
+                    bone.setRotZ(rz);
+                    bone.setPosX(px);
+                    bone.setPosY(py);
+                    bone.setPosZ(pz);
+                    bone.setScaleX(sx);
+                    bone.setScaleY(sy);
+                    bone.setScaleZ(sz);
+                    if (!marked) {
+                        bone.resetStateChanges();
+                    }
+                });
+                BoneSnapshot rest = bone.getInitialSnapshot();
+                KeyframeStack<Keyframe<MathValue>> r = anim.rotationKeyFrames(), p = anim.positionKeyFrames(), s = anim.scaleKeyFrames();
+                if (any(r)) {
+                    bone.setRotX((float) at(r.xKeyframes(), tick, 0) + rest.getRotX());
+                    bone.setRotY((float) at(r.yKeyframes(), tick, 0) + rest.getRotY());
+                    bone.setRotZ((float) at(r.zKeyframes(), tick, 0) + rest.getRotZ());
+                }
+                if (any(p)) {
+                    bone.setPosX((float) at(p.xKeyframes(), tick, 0) + rest.getOffsetX());
+                    bone.setPosY((float) at(p.yKeyframes(), tick, 0) + rest.getOffsetY());
+                    bone.setPosZ((float) at(p.zKeyframes(), tick, 0) + rest.getOffsetZ());
+                }
+                if (any(s)) {
+                    bone.setScaleX((float) at(s.xKeyframes(), tick, 1));
+                    bone.setScaleY((float) at(s.yKeyframes(), tick, 1));
+                    bone.setScaleZ((float) at(s.zKeyframes(), tick, 1));
+                }
+            }
+            return read(model, AS_MADE, false);
+        } finally {
+            for (int i = undo.size() - 1; i >= 0; i--) {
+                undo.get(i).run();
+            }
+        }
+    }
+
+    private static boolean any(KeyframeStack<Keyframe<MathValue>> stack) {
+        return !stack.xKeyframes().isEmpty() || !stack.yKeyframes().isEmpty() || !stack.zKeyframes().isEmpty();
+    }
+
+    /** One axis of a clip at a tick: the key it falls in, linear from its start to its end; past the last, the last. */
+    private static double at(List<Keyframe<MathValue>> keys, double tick, double none) {
+        if (keys.isEmpty()) {
+            return none;
+        }
+        double from = 0;
+        for (Keyframe<MathValue> key : keys) {
+            if (tick <= from + key.length()) {
+                double f = key.length() <= 0 ? 1 : (tick - from) / key.length();
+                return key.startValue().get() + (key.endValue().get() - key.startValue().get()) * f;
+            }
+            from += key.length();
+        }
+        return keys.get(keys.size() - 1).endValue().get();
+    }
+
+    private static BeeFaces[] walk;
+
+    /**
+     * A crawling wall bee's walk (the bees' plan, stage 4, part D): Neon's {@code walk} clip baked a tick apart, its
+     * pose {@code i} of {@link #walkPoses}; null before GeckoLib has read the bee's model and clips. On the render thread.
+     */
+    public static synchronized BeeFaces walk(int i) {
+        if (walk == null) {
+            BakedGeoModel model = GeckoLibCache.getBakedModels().get(GEO);
+            var clips = GeckoLibCache.getBakedAnimations().get(ANIMATIONS);
+            Animation clip = clips == null ? null : clips.getAnimation("walk");
+            if (model == null || clip == null) {
+                return null;
+            }
+            BeeFaces[] poses = new BeeFaces[Math.max(1, (int) Math.round(clip.length()))];
+            for (int k = 0; k < poses.length; k++) {
+                poses[k] = ofClip(model, clip, k);
+            }
+            walk = poses;
+        }
+        return walk[Math.floorMod(i, walk.length)];
+    }
+
+    /** How many poses the walk has (a tick each); 0 before it is baked. */
+    public static synchronized int walkPoses() {
+        return walk == null ? 0 : walk.length;
+    }
+
     private static BeeFaces rest, wingsUp, wingsDown, farLook;
 
     /** Whether the worker's model is loaded and its poses are made. Never true before GeckoLib has read the models. */
@@ -234,6 +348,7 @@ public final class BeeFaces {
     /** Thrown away when the game's resources are loaded again (the model may have changed). */
     public static synchronized void clear() {
         rest = null;
+        walk = null;
     }
 
     @SubscribeEvent

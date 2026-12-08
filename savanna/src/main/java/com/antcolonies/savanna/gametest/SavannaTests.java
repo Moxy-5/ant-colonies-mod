@@ -95,6 +95,7 @@ public final class SavannaTests {
         // The honey bees (docs/plans/honey-bees-game.md): the hives as blocks (stage 1, 2026-12-08).
         TestFilter.addCategory("bees", HiveTests.class);
         TestFilter.addCategory("bees", HoneyBeeTests.class);
+        TestFilter.addCategory("bees", HiveDefenceTests.class);
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
         TestFilter.addCategory("stress", TermiteStressTests.class, SpawnerCostTests.class);
 
