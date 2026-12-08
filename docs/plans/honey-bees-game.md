@@ -279,6 +279,77 @@ for the cells only) and flies it as one smooth curve at a steady pace (`animal/B
   player without armour but outrun to water or 60 blocks away.
 - Measured: an angry hive beside four calm ones (Fable: about 0.3 to 0.7 ms a frame for the swarm).
 
+### Stage 4 in parts (planned 2026-12-08, before building; my picks; the user: "Lets plan out stage 4 of the bees")
+
+The real bee it borrows from: the guards at the entrance meet an intruder first; disturbed, they give off an alarm smell
+that calls out hundreds more, who fly at the face and at dark moving things, buzzing and butting before they sting; the
+sting is barbed and tears out, so a bee that stings a mammal dies (Minecraft's own bees die after stinging too, so
+players know it); they chase far, wait over water for a diver, and a disturbed colony stays touchy for a while.
+
+**Four changes to the plan above, and why.** (1) **The bees that sting die**, and each new stinger comes out of the
+swarm cloud, not from the hive: stings come as fast 40 blocks out as at the hive, and the swarm thins as it stings (the
+colony pays for its defence). (2) **The damage is one rhythm, not a sum of every bee's cycle:** the swarm hands out a
+sting every 2.5 s while its target stands or walks, every 4 s while it sprints (a dive at a runner), and its stingers
+take turns doing them (one number to tune instead of many pushing on each other; the game balancer's rule). (3) **The
+shimmer is a second layer of crawling bees over the baked wall,** never taken out of it: a bee out of the bake costs a
+chunk redraw (the plan's own "a bee is either in the wall or in the batch"), and a real curtain is many bees deep, so
+crawlers on top look right. (4) **A hive defends at any hour and in any weather;** only its calm bees keep to day and
+dry (one rule fewer, and a hive hit at night should still answer).
+
+- **A, the hive's mood (server, `bee/HiveDefence`; not saved: a reload finds every hive calm):** calm, warning,
+  angry, home again, touchy. **What angers it:** a player hitting it (starting to break it) or breaking it, a
+  projectile into it, an explosion within 6 blocks, a player within 3 blocks of its comb. Survival, adventure and
+  creative players all anger it (creative so the user sees it all; a creative player is never hurt); a spectator never
+  (so the film camera never does). Animals not yet (the badger later). **The warning** (a player within 3 blocks): 5 s;
+  gone beyond 6 blocks in that time and it calms; still within 3 at the end, closer than 1.5, or hitting it, and it
+  erupts. Hits, shots, blasts and breaking skip the warning. **Touchy:** for 60 s after its swarm is home, coming within
+  3 blocks erupts at once. A broken hive's swarm erupts with no home: it chases, then is gone. While the mood is not
+  calm the hive book leaves the wall as the defence set it (the hive book's `show` already leaves a parted wall alone;
+  the same hold).
+- **B, the swarm (`animal/AngryBeeSwarm`, one light entity a hive, not saved, no collision, never pushed):** its home
+  hive, its bees (the slot file's own `launched` of its wall: 49 for a founding cluster, 120 for a mature comb), its
+  target, its state: **warn** (20 guards round the intruder's head), **pour** (the wall swaps to `thinned` once and the
+  bees stream off it onto the target over a second, lowest launch rank first), **chase** (its middle on the target's
+  head at 5 blocks a second, my pick: between a walk, 4.3, and a sprint, 5.6, so walking you are caught and sprinting you
+  slowly get away), **wait** (over water, 5 s, when the target's head goes under), **home** (back onto the comb; the
+  wall swaps to `full` once all are on), then gone. Chase ends: the target 50 blocks from home (my pick inside the
+  card's 40 to 60), under water, dead, gone or a spectator. One swarm a hive; a target is kept till the chase ends.
+- **C, the swarm drawn (`client/bee/SwarmRenderer`, the bench's way):** one `BeeBatch` pass a frame from
+  `RenderLevelStageEvent` (`AFTER_ENTITIES`); the swarm entity's own renderer draws nothing. The cloud is the bench's:
+  bees on orbits 0.68 to 3 blocks round the target's head, bobbing, wings up and down by turns; the card's hollow eye
+  (no bee within 0.68 of the camera) so it never blinds; a bee inside a full block is left out. Pouring, each bee flies a
+  curve from its own slot to its place in the cloud; home, the reverse onto its slot. **The buzz:** one sound a swarm
+  that follows it (Minecraft's own angry bee loop, louder with more bees; its calm loop, softer, in the warning), and
+  Minecraft's sting sound at each sting.
+- **D, the moving wall and the warning's ripple (client):** hives within 16 blocks of the camera (found once a second
+  from the loaded chunk parts, passing over parts with no hive block) get their crawlers: about 15 in 100 of the wall's
+  slots (picked by each slot's own `phase`) drawn as a second layer a bee's thickness out, each crawling a slot or two
+  over the comb on Neon's `walk` clip (its poses baked once, a tick apart, at its own pace, 0.1065 blocks a second, so
+  no feet slide), resting between, now and then a wing flick. **The ripple** in the warning: a wave of raised wings
+  sweeping down the curtain every 0.8 s over the crawlers and the warning's guards rising off the comb.
+- **E, the stingers (real bees, a new job `defender`):** at the eruption the hive's own bees out become defenders (the
+  guards first: the real first responders); the swarm keeps 4 real defenders round its target, before any other bee of
+  that player's cap of 10, each new one coming out of the cloud (the swarm one bee fewer). A defender hovers and darts
+  round the target's head (`hover_fly`, `cruise_fly`), and when the swarm hands it the next sting: on a target standing
+  or walking it lands on one of six cling points (shoulders, upper arms, back, chest; turning with the body) and plays
+  `cling_sting` (the hit at tick 9), riding the target while it clings; on a sprinting target it plays `dive_sting`
+  from the air (the hit at tick 10). Then it drops off dying (`death`). The stinger is shown only in those two clips (the
+  card). **A sting:** half a heart as Minecraft's sting damage (armour lessens it) and Poison I for 2 s (none on easy).
+  **Balance (my picks):** a sting and its poison take about 2 health (a heart); standing in the swarm without armour
+  that is about 0.8 health a second, dead in about 25 s; sprinting the 50 blocks away (about 9 s) costs 2 to 3 hearts;
+  iron armour roughly halves the sting's own part (not the poison).
+- **F, the command:** `/antcolonies hive anger [target]` angers the hive looked at at a target (default yourself),
+  for the films (a film target is a still mob, the camera being a spectator) and for trying it.
+- **G, checks, tests, measures:** `clip_check.py honey_bee` with the new switches (`idle_crawl -> cling_sting`,
+  `land -> cling_sting`, `cling_sting -> hover_fly`, `hover_fly <-> dive_sting`, `cling_sting -> death`,
+  `dive_sting -> death`); films frame by frame from three sides (the warning's guards and ripple, the pour off the
+  wall, the cloud, a defender landing on and stinging a film target and dropping, the swarm home and the wall filling,
+  the crawlers on a calm wall); `bees` tests on 4 servers (a hit erupts: wall thinned, swarm out, defenders; the
+  warning and the eruption when one stays; walking off in the warning calms; creative warned and unhurt; a spectator
+  never; an arrow and an explosion anger it; the chase ends past 50 blocks and under water and the wall fills at home;
+  stings hurt a survival player at the rhythm and each stinger dies; the cap of 10 with defenders first; a broken
+  hive's swarm). Measured: a frame with one angry hive beside four calm ones, and a tick.
+
 ### Stage 5: smoke and the harvest
 
 - **Smoke calms:** a lit campfire under the hive (Minecraft's own rule for its bees, so players know it) parts the
