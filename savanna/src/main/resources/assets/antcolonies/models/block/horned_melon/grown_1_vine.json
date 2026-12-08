@@ -1,0 +1,237 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/horned_melon/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p0",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 24
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p1",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 54
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p2",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 66
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p3",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 72
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p4",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 78
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p5",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 90
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p6",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 102
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p7",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 120
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p8",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 156
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p9",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 168
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p10",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 198
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p11",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 228
+        }
+      }
+    },
+    "p12": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p12",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 240
+        }
+      }
+    },
+    "p13": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p13",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 246
+        }
+      }
+    },
+    "p14": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p14",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 252
+        }
+      }
+    },
+    "p15": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p15",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 264
+        }
+      }
+    },
+    "p16": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p16",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 276
+        }
+      }
+    },
+    "p17": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p17",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 294
+        }
+      }
+    },
+    "p18": {
+      "parent": "antcolonies:block/horned_melon/f1/grown_1_vine_p18",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_1_vine"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 342
+        }
+      }
+    }
+  }
+}

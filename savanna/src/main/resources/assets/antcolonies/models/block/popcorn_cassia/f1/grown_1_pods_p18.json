@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"textures":{"sheet":"antcolonies:block/popcorn_cassia/grown_1_pods"},"elements":[{"from":[5.2813,13.1385,7.7922],"to":[5.3213,18.3385,10.5922],"faces":{"east":{"uv":[13.1667,14,13.5,14.8889],"texture":"#sheet"},"west":{"uv":[13.5,14,13.1667,14.8889],"texture":"#sheet"}}}]}

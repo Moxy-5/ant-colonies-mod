@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"textures":{"sheet":"antcolonies:block/blue_nile_lotus/grown_1_open"},"elements":[{"from":[8.38,7.1,8],"to":[8.42,9.1,11.2],"faces":{"east":{"uv":[4,8.5,6,11.5],"texture":"#sheet"},"west":{"uv":[6,8.5,4,11.5],"texture":"#sheet"}}}]}

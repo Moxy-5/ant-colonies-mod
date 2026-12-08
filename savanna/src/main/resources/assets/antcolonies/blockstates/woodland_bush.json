@@ -1,0 +1,139 @@
+{
+  "variants": {
+    "facing=north,shape=0,stage=leafy": {
+      "model": "antcolonies:block/woodland_bush/grown_0_leafy"
+    },
+    "facing=north,shape=0,stage=flowers": {
+      "model": "antcolonies:block/woodland_bush/grown_0_flowers"
+    },
+    "facing=north,shape=0,stage=burned": {
+      "model": "antcolonies:block/woodland_bush/grown_0_burned"
+    },
+    "facing=east,shape=0,stage=leafy": {
+      "model": "antcolonies:block/woodland_bush/grown_0_leafy",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=flowers": {
+      "model": "antcolonies:block/woodland_bush/grown_0_flowers",
+      "y": 90
+    },
+    "facing=east,shape=0,stage=burned": {
+      "model": "antcolonies:block/woodland_bush/grown_0_burned",
+      "y": 90
+    },
+    "facing=south,shape=0,stage=leafy": {
+      "model": "antcolonies:block/woodland_bush/grown_0_leafy",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=flowers": {
+      "model": "antcolonies:block/woodland_bush/grown_0_flowers",
+      "y": 180
+    },
+    "facing=south,shape=0,stage=burned": {
+      "model": "antcolonies:block/woodland_bush/grown_0_burned",
+      "y": 180
+    },
+    "facing=west,shape=0,stage=leafy": {
+      "model": "antcolonies:block/woodland_bush/grown_0_leafy",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=flowers": {
+      "model": "antcolonies:block/woodland_bush/grown_0_flowers",
+      "y": 270
+    },
+    "facing=west,shape=0,stage=burned": {
+      "model": "antcolonies:block/woodland_bush/grown_0_burned",
+      "y": 270
+    },
+    "facing=north,shape=1,stage=leafy": {
+      "model": "antcolonies:block/woodland_bush/grown_1_leafy"
+    },
+    "facing=north,shape=1,stage=flowers": {
+      "model": "antcolonies:block/woodland_bush/grown_1_flowers"
+    },
+    "facing=north,shape=1,stage=burned": {
+      "model": "antcolonies:block/woodland_bush/grown_1_burned"
+    },
+    "facing=east,shape=1,stage=leafy": {
+      "model": "antcolonies:block/woodland_bush/grown_1_leafy",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=flowers": {
+      "model": "antcolonies:block/woodland_bush/grown_1_flowers",
+      "y": 90
+    },
+    "facing=east,shape=1,stage=burned": {
+      "model": "antcolonies:block/woodland_bush/grown_1_burned",
+      "y": 90
+    },
+    "facing=south,shape=1,stage=leafy": {
+      "model": "antcolonies:block/woodland_bush/grown_1_leafy",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=flowers": {
+      "model": "antcolonies:block/woodland_bush/grown_1_flowers",
+      "y": 180
+    },
+    "facing=south,shape=1,stage=burned": {
+      "model": "antcolonies:block/woodland_bush/grown_1_burned",
+      "y": 180
+    },
+    "facing=west,shape=1,stage=leafy": {
+      "model": "antcolonies:block/woodland_bush/grown_1_leafy",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=flowers": {
+      "model": "antcolonies:block/woodland_bush/grown_1_flowers",
+      "y": 270
+    },
+    "facing=west,shape=1,stage=burned": {
+      "model": "antcolonies:block/woodland_bush/grown_1_burned",
+      "y": 270
+    },
+    "facing=north,shape=2,stage=leafy": {
+      "model": "antcolonies:block/woodland_bush/grown_2_leafy"
+    },
+    "facing=north,shape=2,stage=flowers": {
+      "model": "antcolonies:block/woodland_bush/grown_2_flowers"
+    },
+    "facing=north,shape=2,stage=burned": {
+      "model": "antcolonies:block/woodland_bush/grown_2_burned"
+    },
+    "facing=east,shape=2,stage=leafy": {
+      "model": "antcolonies:block/woodland_bush/grown_2_leafy",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=flowers": {
+      "model": "antcolonies:block/woodland_bush/grown_2_flowers",
+      "y": 90
+    },
+    "facing=east,shape=2,stage=burned": {
+      "model": "antcolonies:block/woodland_bush/grown_2_burned",
+      "y": 90
+    },
+    "facing=south,shape=2,stage=leafy": {
+      "model": "antcolonies:block/woodland_bush/grown_2_leafy",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=flowers": {
+      "model": "antcolonies:block/woodland_bush/grown_2_flowers",
+      "y": 180
+    },
+    "facing=south,shape=2,stage=burned": {
+      "model": "antcolonies:block/woodland_bush/grown_2_burned",
+      "y": 180
+    },
+    "facing=west,shape=2,stage=leafy": {
+      "model": "antcolonies:block/woodland_bush/grown_2_leafy",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=flowers": {
+      "model": "antcolonies:block/woodland_bush/grown_2_flowers",
+      "y": 270
+    },
+    "facing=west,shape=2,stage=burned": {
+      "model": "antcolonies:block/woodland_bush/grown_2_burned",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/kei_apple/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/kei_apple/f2/sprout_2_p0",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/sprout_2"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -24
+        }
+      }
+    }
+  }
+}

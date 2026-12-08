@@ -1,0 +1,243 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/blue_nile_lotus/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p0",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p1",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 6
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p2",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 18
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p3",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 30
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p4",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 54
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p5",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 72
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p6",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 90
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p7",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 96
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p8",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 114
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p9",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 120
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p10",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 144
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p11",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 162
+        }
+      }
+    },
+    "p12": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p12",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 186
+        }
+      }
+    },
+    "p13": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p13",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 210
+        }
+      }
+    },
+    "p14": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p14",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 234
+        }
+      }
+    },
+    "p15": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p15",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 252
+        }
+      }
+    },
+    "p16": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p16",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 276
+        }
+      }
+    },
+    "p17": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p17",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 300
+        }
+      }
+    },
+    "p18": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p18",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 324
+        }
+      }
+    },
+    "p19": {
+      "parent": "antcolonies:block/blue_nile_lotus/f0/grown_0_open_p19",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_0_open"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 342
+        }
+      }
+    }
+  }
+}

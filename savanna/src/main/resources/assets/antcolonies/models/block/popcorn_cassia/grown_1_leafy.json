@@ -1,0 +1,153 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/popcorn_cassia/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/popcorn_cassia/f1/grown_1_leafy_p0",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_1_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -330
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/popcorn_cassia/f1/grown_1_leafy_p1",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_1_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -300
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/popcorn_cassia/f1/grown_1_leafy_p2",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_1_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -264
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/popcorn_cassia/f1/grown_1_leafy_p3",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_1_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -240
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/popcorn_cassia/f1/grown_1_leafy_p4",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_1_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -204
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/popcorn_cassia/f1/grown_1_leafy_p5",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_1_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -174
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/popcorn_cassia/f1/grown_1_leafy_p6",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_1_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -144
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/popcorn_cassia/f1/grown_1_leafy_p7",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_1_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -126
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/popcorn_cassia/f1/grown_1_leafy_p8",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_1_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -78
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/popcorn_cassia/f1/grown_1_leafy_p9",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_1_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -60
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/popcorn_cassia/f1/grown_1_leafy_p10",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_1_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -24
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/popcorn_cassia/f1/grown_1_leafy_p11",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/grown_1_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 6
+        }
+      }
+    }
+  }
+}

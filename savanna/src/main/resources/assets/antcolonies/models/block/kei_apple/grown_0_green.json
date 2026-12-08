@@ -1,0 +1,171 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/kei_apple/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p0",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -300
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p1",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -294
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p2",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -264
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p3",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -246
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p4",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -204
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p5",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -186
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p6",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -132
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p7",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -120
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p8",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -114
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p9",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -66
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p10",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -24
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p11",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -18
+        }
+      }
+    },
+    "p12": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p12",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      }
+    },
+    "p13": {
+      "parent": "antcolonies:block/kei_apple/f0/grown_0_p13",
+      "textures": {
+        "sheet": "antcolonies:block/kei_apple/grown_0_green"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 6
+        }
+      }
+    }
+  }
+}

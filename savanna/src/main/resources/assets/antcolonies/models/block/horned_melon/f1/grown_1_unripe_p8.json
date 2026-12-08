@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"textures":{"sheet":"antcolonies:block/horned_melon/grown_1_unripe"},"elements":[{"from":[20.231,1.18,4.7137],"to":[26.031,1.22,10.5137],"faces":{"up":{"uv":[2.5,0,8.5,6],"texture":"#sheet"},"down":{"uv":[2.5,6,8.5,0],"texture":"#sheet"}},"rotation":{"origin":[23.131,1.2,7.6137],"axis":"z","angle":22.5}}]}

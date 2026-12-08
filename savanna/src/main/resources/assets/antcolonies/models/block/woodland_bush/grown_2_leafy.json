@@ -1,0 +1,147 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/woodland_bush/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/woodland_bush/f2/grown_2_p0",
+      "textures": {
+        "sheet": "antcolonies:block/woodland_bush/grown_2_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -300
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/woodland_bush/f2/grown_2_p1",
+      "textures": {
+        "sheet": "antcolonies:block/woodland_bush/grown_2_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -252
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/woodland_bush/f2/grown_2_p2",
+      "textures": {
+        "sheet": "antcolonies:block/woodland_bush/grown_2_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -240
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/woodland_bush/f2/grown_2_p3",
+      "textures": {
+        "sheet": "antcolonies:block/woodland_bush/grown_2_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -204
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/woodland_bush/f2/grown_2_p4",
+      "textures": {
+        "sheet": "antcolonies:block/woodland_bush/grown_2_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -180
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/woodland_bush/f2/grown_2_p5",
+      "textures": {
+        "sheet": "antcolonies:block/woodland_bush/grown_2_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -138
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/woodland_bush/f2/grown_2_p6",
+      "textures": {
+        "sheet": "antcolonies:block/woodland_bush/grown_2_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -126
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/woodland_bush/f2/grown_2_p7",
+      "textures": {
+        "sheet": "antcolonies:block/woodland_bush/grown_2_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -114
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/woodland_bush/f2/grown_2_p8",
+      "textures": {
+        "sheet": "antcolonies:block/woodland_bush/grown_2_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -60
+        }
+      }
+    },
+    "p9": {
+      "parent": "antcolonies:block/woodland_bush/f2/grown_2_p9",
+      "textures": {
+        "sheet": "antcolonies:block/woodland_bush/grown_2_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -36
+        }
+      }
+    },
+    "p10": {
+      "parent": "antcolonies:block/woodland_bush/f2/grown_2_p10",
+      "textures": {
+        "sheet": "antcolonies:block/woodland_bush/grown_2_leafy"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -24
+        }
+      }
+    },
+    "p11": {
+      "parent": "antcolonies:block/woodland_bush/f2/grown_2_p11",
+      "textures": {
+        "sheet": "antcolonies:block/woodland_bush/grown_2_leafy"
+      }
+    }
+  }
+}

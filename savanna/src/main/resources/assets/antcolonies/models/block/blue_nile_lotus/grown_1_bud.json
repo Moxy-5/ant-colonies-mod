@@ -1,0 +1,111 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/blue_nile_lotus/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/blue_nile_lotus/f1/grown_1_bud_p0",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_1_bud"
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/blue_nile_lotus/f1/grown_1_bud_p1",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_1_bud"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 12
+        }
+      }
+    },
+    "p2": {
+      "parent": "antcolonies:block/blue_nile_lotus/f1/grown_1_bud_p2",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_1_bud"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 18
+        }
+      }
+    },
+    "p3": {
+      "parent": "antcolonies:block/blue_nile_lotus/f1/grown_1_bud_p3",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_1_bud"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 72
+        }
+      }
+    },
+    "p4": {
+      "parent": "antcolonies:block/blue_nile_lotus/f1/grown_1_bud_p4",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_1_bud"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 132
+        }
+      }
+    },
+    "p5": {
+      "parent": "antcolonies:block/blue_nile_lotus/f1/grown_1_bud_p5",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_1_bud"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 174
+        }
+      }
+    },
+    "p6": {
+      "parent": "antcolonies:block/blue_nile_lotus/f1/grown_1_bud_p6",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_1_bud"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 192
+        }
+      }
+    },
+    "p7": {
+      "parent": "antcolonies:block/blue_nile_lotus/f1/grown_1_bud_p7",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_1_bud"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 252
+        }
+      }
+    },
+    "p8": {
+      "parent": "antcolonies:block/blue_nile_lotus/f1/grown_1_bud_p8",
+      "textures": {
+        "sheet": "antcolonies:block/blue_nile_lotus/grown_1_bud"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 312
+        }
+      }
+    }
+  }
+}

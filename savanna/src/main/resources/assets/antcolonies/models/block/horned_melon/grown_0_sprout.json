@@ -1,0 +1,33 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/horned_melon/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/horned_melon/f0/grown_0_sprout_p0",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_0_sprout"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 18
+        }
+      }
+    },
+    "p1": {
+      "parent": "antcolonies:block/horned_melon/f0/grown_0_sprout_p1",
+      "textures": {
+        "sheet": "antcolonies:block/horned_melon/grown_0_sprout"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": 66
+        }
+      }
+    }
+  }
+}

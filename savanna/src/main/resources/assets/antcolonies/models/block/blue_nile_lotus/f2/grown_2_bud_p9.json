@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"textures":{"sheet":"antcolonies:block/blue_nile_lotus/grown_2_bud"},"elements":[{"from":[0.0718,0.23,5.0726],"to":[13.5718,0.27,18.5726],"faces":{"up":{"uv":[0,0,5.3333,8],"texture":"#sheet"},"down":{"uv":[0,8,5.3333,0],"texture":"#sheet"}}}]}

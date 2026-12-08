@@ -1,0 +1,21 @@
+{
+  "loader": "neoforge:composite",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "antcolonies:block/popcorn_cassia/particle"
+  },
+  "children": {
+    "p0": {
+      "parent": "antcolonies:block/popcorn_cassia/f1/sprout_1_p0",
+      "textures": {
+        "sheet": "antcolonies:block/popcorn_cassia/sprout_1"
+      },
+      "transform": {
+        "origin": "center",
+        "rotation": {
+          "y": -24
+        }
+      }
+    }
+  }
+}
