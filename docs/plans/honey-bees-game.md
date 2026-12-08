@@ -422,6 +422,70 @@ dry (one rule fewer, and a hive hit at night should still answer).
   perch (the queen as a real mob, `honey_bee_queen`).
 - An abandoned hive gives wax only and is safe.
 
+### Stage 5 in parts (planned 2026-12-08, before building; my picks, scheduled by the user)
+
+The real bee it borrows from: smoke hides the guards' alarm smell and sends the bees into the comb to gorge on honey,
+so a smoked colony is quiet and the comb shows; honey hunters in East Africa smoke a hive, cut out the honey comb and
+leave the brood; a colony robbed too often runs short and leaves (absconding, stage 6); breaking into a hollow lays its
+combs bare, the queen among her nurses on the brood comb; an empty comb left behind is only wax. Minecraft's own beehive
+is the rule players know: a lit campfire under it, shears for comb, a bottle for honey, and without smoke the bees
+attack. **One change to the plan, and why:** the queen is never saved and is kept on an opened live hollow by the
+hives' sending (as the real bees are), not spawned once at the moment of opening: a hollow put down opened by the
+command, or loaded again, shows her too, and nothing can leave a hive with two.
+
+- **A, smoke (`bee/HiveSmoke`, the one judge):** a hanging comb is smoked when a lit campfire (or soul campfire) is
+  under its lowest block by Minecraft's own rule for its bees (`CampfireBlock.isSmokeyPos`: within 5 blocks below,
+  through blocks that let smoke by); a hollow, when one burns on the ground in front of its entrance (my pick: 1 to 3
+  blocks out from its face, one to either side, at its lower block's height or one under: the honey hunter's fire at
+  the slit; there is nothing under a hollow but its trunk). Nothing else counts (my pick: a grass fire near a hive is
+  stage 6's reason to leave, not to calm). **The wall:** the hive book's `show`, the one place that judges a wall,
+  parts it while smoked (`parted`, the slot file's 34 in 100 kept up at the crown) and judges it again (full or
+  thinned) when the smoke is gone; an angry hive's wall stays as its eruption set it until its swarm is home. Looked at
+  every 5 ticks with the tempers, so a fire lit under it parts it within a quarter second. **The calm:** a smoked hive
+  is never warned or angered (hits, shots, blasts, breaking, cutting); a warning under way calms, a touchy hive is calm
+  at once; it sends no bees and its bees out fly home (its share is none). Its swarm out keeps chasing (the smoke is at
+  the hive) and lands on a parted wall.
+- **B, the bees going in (client, `client/bee/WallCrawlers`):** the wall parting is one swap, so the bees it leaves out
+  would vanish at once; for 4 s after a wall near the camera parts, each of those bees is drawn scrambling up the comb
+  to the nearest kept bee in short fluttering hops (wings up and down by turns, a little off the comb), lowest first,
+  and is gone into the crowd there. The smoke clearing fills the wall in one swap (my pick: nothing to bridge it, the
+  bees are simply back).
+- **C, the harvest (`bee/HiveHarvest`; Minecraft's own items, no new ones):** right-click the comb of a hanging hive or
+  an opened hollow: **shears cut comb**, 3 honeycomb for 1 kg of the hive's honey (Minecraft's beehive gives 3); **an
+  empty bottle takes honey**, a honey bottle for 0.5 kg. Under the honey a cut needs, nothing comes (the store is
+  empty). Each take goes on the hive's page (`cuts`, and the day clock of the last, `lastCut`, saved) for stage 6.
+  Unsmoked, the take still comes and the hive erupts at the taker (stage 4). A closed hollow gives nothing to shears or
+  a bottle: its combs are inside the bark. **Balance:** a woodland hive brings in about 3.6 kg a day and eats 1.2, so
+  about 2 cuts a day can be taken for good; its full store (15 kg) is 15 cuts; the open savanna's hive (12 points, 0.7
+  kg a day) about one cut in 2 days. Sound and look: Minecraft's shear and bottle sounds, honey dripping off the comb.
+- **D, breaking into a hollow:** breaking a closed hollow's bark (either block) opens it (`opened`, both blocks) with
+  the break's crumbs and sound instead of taking it away; it counts as a take on its page, and unsmoked the hive
+  erupts (stage 4's break). Breaking an opened hollow or any hanging hive takes it away, dropping its comb's wax:
+  3 honeycomb a block of comb (a founding cluster, stage 0, has none).
+- **E, the queen (`animal/HoneyBeeQueenEntity`, `honey_bee_queen`):** Neon's queen model at the card's scale (0.142,
+  0.34 blocks long), never saved, no spawn egg, no spawning group, not hurt (a hit on her is a hit on her hive). Kept
+  on every opened live hollow whose stage has Neon's `queen_perch` (stages 3, 5, 6, 7 and raided) within 32 blocks of a
+  player, by the hives' sending once a second; gone with her hive, its page or the players. She clings on the perch,
+  the middle comb's front edge, head up, belly to the comb (the slot file's way for its nurses). **For a reason:** a
+  laying queen walks the brood comb cell to cell, so she rests in `idle_crawl` 6 to 12 s, walks 0.12 up the comb on
+  `walk` at its own pace (0.1065 blocks a second, no slide), turns round on the spot (`walk`, 1.2 s), walks back down and
+  turns again (my picks).
+- **F, the abandoned hive:** no page, so no bees, no temper, no queen. Shears on its old comb take it all: 3 honeycomb
+  a block, the comb gone (a hanging one taken away; a hollow's two blocks filled with the trunk's own wood above or
+  below it, else air). An empty bottle gets nothing (dry wax). A raided hive the same (the badger's leavings).
+- **G, the command:** `/antcolonies hive info` shows the cuts and whether it is smoked; `/antcolonies hive cut
+  comb|bottle` takes from the hive looked at as if by the player (for the films: a spectator camera takes it with no
+  eruption, as the spectator never angers a hive).
+- **H, checks, tests, measures:** `clip_check.py honey_bee idle_crawl walk --model honey_bee_queen --switches` (her
+  two clips and their switches); filmed frame by frame from three sides (cameras read through first): a campfire lit
+  under a mature comb and the curtain parting (the bees going in), a smoked cut (the comb's honeycomb out, honey
+  dripping), an opened hollow with its queen resting, walking and turning. `bees` tests on 6 servers: smoke parts the
+  wall and a player beside a smoked hive is never warned; a cut and a bottle take honey off the page and give
+  honeycomb and a honey bottle; a cut without smoke erupts the hive; an empty store gives nothing; breaking a closed
+  hollow opens it and its queen comes; an abandoned comb gives wax and never angers; the smoke gone, the wall full
+  again. Measured: a frame with five smoked combs against five calm ones (`tools/film/hive_smoke_view.film`), and the
+  tick with smoke judged.
+
 ### Stage 6: swarming and leaving
 
 - **Swarming:** a full, fed hive in the rains grows queen cups (`stage_7`); then half its bees fly out with the old
