@@ -61,7 +61,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * (no harm); insects and the hare pass under it.</li>
  * </ul>
  */
-public class RaisinBushBlock extends Block implements com.antcolonies.block.EatenInStages, GuardedPlant {
+public class RaisinBushBlock extends Block implements com.antcolonies.block.EatenInStages, GuardedPlant, com.antcolonies.savanna.block.plant.Blooming {
     public static final IntegerProperty SHAPE = IntegerProperty.create("shape", 0, RaisinBushShape.SHAPES - 1);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<RaisinStage> STAGE = EnumProperty.create("stage", RaisinStage.class);
@@ -383,5 +383,11 @@ public class RaisinBushBlock extends Block implements com.antcolonies.block.Eate
     @Override
     public @Nullable PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob) {
         return PathType.BLOCKED;
+    }
+
+    /** Its flower points for the honey bees' food (the bees' plan, stage 2). */
+    @Override
+    public int blooms(BlockState state) {
+        return state.getValue(STAGE) == RaisinStage.FLOWERS ? BUSH : 0;
     }
 }

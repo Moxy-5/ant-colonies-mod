@@ -46,7 +46,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * <li><b>Fire</b> burns it back to a sprout of its form and turn ({@link WoodlandPlants#fireBeside}).</li>
  * </ul>
  */
-public class HornedMelonBlock extends GrownLilyBlock {
+public class HornedMelonBlock extends GrownLilyBlock implements Blooming {
     public static final String ID = "horned_melon";
     public static final StageProperty STAGE = new StageProperty(List.of("sprout", "vine", "flowering", "unripe", "ripe"));
     public static final IntegerProperty SHAPE3 = WoodlandBushBlock.SHAPE3;
@@ -206,5 +206,11 @@ public class HornedMelonBlock extends GrownLilyBlock {
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(seedItem());
+    }
+
+    /** Its flower points for the honey bees' food (the bees' plan, stage 2). */
+    @Override
+    public int blooms(BlockState state) {
+        return "flowering".equals(state.getValue(STAGE)) ? FLOWER : 0;
     }
 }

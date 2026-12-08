@@ -25,7 +25,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A wild honey bee hive (the bees' plan {@code docs/plans/honey-bees-game.md}, stage 1; Neon's models and block states,
  * {@code docs/handoff/east_african_honey_bee.md}): an upper block and, when the hive is big enough, the block under it,
  * each with Neon's comb and its share of the wall of bees drawn into its picture ({@code client/bee/HiveWallModel}).
- * Nothing in it ticks: a change of stage or wall is a change of the block's state (the hive's life comes in stage 2).
+ * Nothing in it ticks: a change of stage or wall is a change of the block's state, made by the hive book from the hive's
+ * numbers ({@code bee/HiveBook}, stage 2). Its upper block put down gives the hive a page in the book; taken away, the
+ * page goes.
  *
  * <p>The two halves go together: one gone, the other goes too. Light gets in ({@code noOcclusion}), because the wall's
  * bees are lit from the hive block's own cell (on a full solid cube they came out black on Fable's bench).
@@ -106,6 +108,24 @@ public abstract class HiveBlock extends Block {
             }
         }
         return super.updateShape(state, direction, neighbor, level, pos, neighborPos);
+    }
+
+    /** Put down (not a change of its own state): the hive gets its page in the hive book. */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+        super.onPlace(state, level, pos, old, moved);
+        if (level instanceof net.minecraft.server.level.ServerLevel server && upper(state) && !(old.is(this) && upper(old))) {
+            com.antcolonies.savanna.bee.HiveBook.placed(server, pos, state);
+        }
+    }
+
+    /** Taken away (not a change of its own state): its page in the hive book goes. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+        if (level instanceof net.minecraft.server.level.ServerLevel server && upper(state) && !(now.is(this) && upper(now))) {
+            com.antcolonies.savanna.bee.HiveBook.removed(server, pos);
+        }
+        super.onRemove(state, level, pos, now, moved);
     }
 
     @Override

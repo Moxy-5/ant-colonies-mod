@@ -50,7 +50,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
  * The real flower (Nymphaea caerulea) opens mid-morning and shuts in the afternoon, each flower for about three days; the
  * user's plan has it open sunrise to dusk (fun first: open while the player is about).
  */
-public class BlueNileLotusBlock extends GrownLilyBlock {
+public class BlueNileLotusBlock extends GrownLilyBlock implements Blooming {
     public static final String ID = "blue_nile_lotus";
     public static final StageProperty STAGE = new StageProperty(List.of("pad", "bud", "open"));
     /** Its three forms. */
@@ -285,5 +285,11 @@ public class BlueNileLotusBlock extends GrownLilyBlock {
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(seedItem());
+    }
+
+    /** Its flower points for the honey bees' food (the bees' plan, stage 2). */
+    @Override
+    public int blooms(BlockState state) {
+        return flowering(state) ? FLOWER : 0;
     }
 }

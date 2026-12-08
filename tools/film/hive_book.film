@@ -1,0 +1,60 @@
+# The hive book in the game (the bees' plan docs/plans/honey-bees-game.md, stage 2, 2026-12-08): a new swarm (a
+# stage_0 cluster) hung under a log with 56 poppies behind it (56 flower points, a little more than a woodland hive's 52),
+# its first look round its land left to run (4 chunks every 2 seconds), then the world's day clock moved on 2, 6 and 12
+# days (/time add, as a night slept through moves it): the hive catches the time up by its sums and its block shows its
+# comb (stage_1 or 2 at day 2, two blocks from stage 3, mature by about day 10). Its numbers in the chat before each
+# picture (/antcolonies hive info, asked from under the hive looking straight up at it).
+#   ./gradlew runFilm -PfilmScene=tools/film/hive_book.film   pictures in run-film/screenshots/hive_book/
+# The ground: grass at y -57 (top -56), air to -40, over x -22..21, z -12..30 (hive_look's ground, by the film world's
+# start). A log of umbrella thorn trunk at y -50 from x -3 to 3, z 0; the hive's upper block at 0 -51 0 (its lower,
+# from stage 3, at -52); poppies at y -56 over x -4..3, z 3..9, behind the hive from the camera.
+# Camera check (2026-12-08, every camera against every block for the whole film; nothing walks, no entities): the one
+# camera stands at x 0.5, z -4.5, its eye at y -52.5, looking south (yaw 0) and a little up (pitch -10) at the hive 4.5
+# blocks off: only air between (the log beam and the hive at z 0, the poppies from z 3 behind them, nothing north of
+# z 0); the hive grows down to y -53 at most, still 4 blocks from the camera. The info camera stands on the grass right
+# under the hive (feet -56, its head's top -54.2, the hive's lowest -53), looking straight up at it, only air between.
+scene hive_book
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera 0.5 -54.12 -4.5 0 -10
+wait 60
+cmd fill -22 -56 -12 21 -40 30 minecraft:air
+cmd fill -22 -63 -12 21 -58 30 minecraft:dirt
+cmd fill -22 -57 -12 21 -57 30 minecraft:grass_block
+lens 50
+cmd fill -3 -50 0 3 -50 0 antcolonies:umbrella_thorn_trunk
+cmd fill -4 -56 3 3 -56 9 minecraft:poppy
+cmd setblock 0 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_0,wall=full]
+wait 800
+camera 0.5 -56 0.5 0 -90
+wait 5
+cmd antcolonies hive info
+camera 0.5 -54.12 -4.5 0 -10
+wait 40
+shot start
+cmd time add 48000
+wait 80
+camera 0.5 -56 0.5 0 -90
+wait 5
+cmd antcolonies hive info
+camera 0.5 -54.12 -4.5 0 -10
+wait 40
+shot day_2
+cmd time add 96000
+wait 80
+camera 0.5 -56 0.5 0 -90
+wait 5
+cmd antcolonies hive info
+camera 0.5 -54.12 -4.5 0 -10
+wait 40
+shot day_6
+cmd time add 144000
+wait 80
+camera 0.5 -56 0.5 0 -90
+wait 5
+cmd antcolonies hive info
+camera 0.5 -54.12 -4.5 0 -10
+wait 40
+shot day_12

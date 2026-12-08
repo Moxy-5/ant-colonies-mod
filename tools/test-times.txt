@@ -108,6 +108,7 @@ afallingtreecrusheswhatisunderit 0.52
 afarmatabelecolonyraidsoutofsightintheraidhours 0.30
 afarmeadowpastthetrailstipisfoundrecruitedtoandpullsthetrailout 1.99
 afartermitecolonylivesasnumbersandcomesoutwhenaplayerisnear 0.59
+afedcombgrowstomatureandtakestheblockunderit 0.00
 afedmatabelequeenlayshereggwhileaplayerisnear 3.64
 afedprideandasmallherdofgrownmeannohunt 0.01
 afeedingplaceinlandnotloadedisneverread 0.04
@@ -164,6 +165,8 @@ ahippostepsdownintotheshallowsonitsmove 0.58
 ahippowalksoutoftheshallowsonitsmove 0.32
 ahippowearsapathwalkingthesameway 0.29
 ahippoyawnsataplayerthenchargesandbites 0.26
+ahivecatchesupitstimeawayonitsnextturn 0.02
+ahiveputdowngetsapageandlosesitwhentakenaway 0.00
 ahivestwohalvesgotogether 0.00
 aholderridesonherspotherjawonitandkeepsstill 0.20
 aholderwithnoroomatherspotletsgo 0.04
@@ -680,6 +683,7 @@ thecommandhangsacombundertheblocklookedat 0.01
 thecommandmakesamatabelecolonyofanyrealsize 0.47
 thecommandputseverystageofbothlilies 0.00
 thecommandputseverystageofeveryplant 0.00
+thecommandstellandlivethehivelookedat 0.00
 thecrickethunkersthennipsandrunswhentouched 0.25
 thecrocodileleavestheplayersownanimalsalone 0.00
 thedeadarecarriedoutandtheparalysedcarriedin 0.15
@@ -693,6 +697,7 @@ thejudgeatthehaltcountsonlythetermitestheraiderslegsreach 0.03
 thejudgecountsonlythetermitesaraidercangetat 0.09
 thelandisquicktoworkoutandnevermoves 0.54
 theleftoversagebesideaspectator 0.00
+thelookcountstheplantsinflower 0.00
 thelotusfloatsonstillwateropenbydayshutatnight 0.00
 themiddleholeispluggedsoonafterachickenalarm 0.69
 thenestgrowsdeeperonlyasthecolonygrows 6.85
@@ -733,6 +738,7 @@ whatatermitecarriesiskeptafterareload 0.45
 whatthespawnercostsforourgroups 0.03
 wherenonestfitsthefoundersdignoshaft 0.94
 whetherablockisadoorwayisjudgedinoneplacebytheinsect 0.00
+withnoflowersahivethinsthendiesout 0.00
 workerscarryseedsandclipgrassintothefoodstore 8.73
 workerscarrythedeadtotherefusechamber 4.16
 workerscloseeveryholeinthenestwallsandmenddamage 11.08

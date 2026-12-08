@@ -1,12 +1,22 @@
 package com.antcolonies.savanna.gametest;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.bee.FlowerSurvey;
+import com.antcolonies.savanna.bee.Hive;
+import com.antcolonies.savanna.bee.HiveBook;
+import com.antcolonies.savanna.bee.HiveLife;
+import com.antcolonies.savanna.block.bush.RaisinBushBlock;
+import com.antcolonies.savanna.block.bush.RaisinStage;
+import com.antcolonies.savanna.block.plant.WoodlandFlowerBlock;
+import com.antcolonies.savanna.block.plant.WoodlandPlant;
 import com.antcolonies.savanna.block.hive.CavityHiveBlock;
 import com.antcolonies.savanna.block.hive.HangingHiveBlock;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hive.HiveStage;
 import com.antcolonies.savanna.block.hive.HiveWall;
 import com.antcolonies.savanna.registry.HiveBlocks;
+import com.antcolonies.savanna.registry.RaisinBushBlocks;
+import com.antcolonies.savanna.registry.WoodlandPlantBlocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,9 +24,11 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
@@ -170,6 +182,154 @@ public class HiveTests {
         helper.assertTrue(hollow.is(HiveBlocks.ACACIA_CAVITY_HIVE.get()) && hollow.getValue(HiveBlock.FACING) == Direction.WEST
                 && !hollow.getValue(CavityHiveBlock.OPENED) && hive(level, trunk.below(), false),
                 "the command's hollow: " + hollow + " over " + level.getBlockState(trunk.below()));
+        helper.succeed();
+    }
+
+    // ---------------------------------------------------------------- stage 2: the hive book
+
+    /** The woodland's flower points within a hive's reach (the plan's balance; {@code HiveLifeTest}). */
+    private static final int WOODLAND = 52;
+
+    private static Hive page(GameTestHelper helper, BlockPos upper) {
+        return HiveBook.get(helper.getLevel()).at(upper);
+    }
+
+    private static HiveStage stage(ServerLevel level, BlockPos upper) {
+        BlockState s = level.getBlockState(upper);
+        return s.getBlock() instanceof HiveBlock hive ? hive.stage(s) : null;
+    }
+
+    /** A hanging comb put under a new log at (x, 8, z), its page fed on {@code flowers} points (no look of its own due). */
+    private static Hive hanging(GameTestHelper helper, int x, int z, HiveStage stage, int flowers) {
+        ServerLevel level = helper.getLevel();
+        BlockPos log = helper.absolutePos(new BlockPos(x, 8, z));
+        level.setBlockAndUpdate(log, Blocks.ACACIA_LOG.defaultBlockState());
+        String why = HiveBlocks.HANGING_HIVE.get().put(level, log.below(), stage, Direction.NORTH, HiveWall.FULL, false);
+        helper.assertTrue(why == null, "a comb under a log: " + why);
+        Hive h = page(helper, log.below());
+        helper.assertTrue(h != null, "a comb put down has no page in the hive book");
+        h.flowers = flowers;
+        h.lookedDay = Long.MAX_VALUE;      // no look round its land due (its land is other tests' too)
+        return h;
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 40, skyAccess = true)
+    public static void aHivePutDownGetsAPageAndLosesItWhenTakenAway(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos log = helper.absolutePos(new BlockPos(3, 8, 3)), upper = log.below();
+        level.setBlockAndUpdate(log, Blocks.ACACIA_LOG.defaultBlockState());
+        HiveBlocks.HANGING_HIVE.get().put(level, upper, HiveStage.STAGE_3, Direction.NORTH, HiveWall.THINNED, false);
+        Hive h = page(helper, upper);
+        helper.assertTrue(h != null && h.comb == 3 && Math.abs(h.bees - HiveLife.room(h) * 0.45) < 1,
+                "a thinned stage 3 comb's page: " + (h == null ? "none" : "comb " + h.comb + ", bees " + h.bees));
+        HiveBlocks.HANGING_HIVE.get().put(level, upper, HiveStage.STAGE_5, Direction.NORTH, HiveWall.FULL, false);
+        Hive again = page(helper, upper);
+        helper.assertTrue(again != null && again != h && again.comb == 5, "a comb put in its place has a new page");
+        level.destroyBlock(upper.below(), false);
+        helper.assertTrue(page(helper, upper) == null, "a broken comb kept its page");
+        BlockPos empty = helper.absolutePos(new BlockPos(8, 8, 3));
+        level.setBlockAndUpdate(empty, Blocks.ACACIA_LOG.defaultBlockState());
+        HiveBlocks.HANGING_HIVE.get().put(level, empty.below(), HiveStage.ABANDONED, Direction.NORTH, HiveWall.FULL, false);
+        helper.assertTrue(page(helper, empty.below()) == null, "an empty comb has a page");
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 40, skyAccess = true)
+    public static void aFedCombGrowsToMatureAndTakesTheBlockUnderIt(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        HiveBook book = HiveBook.get(level);
+        Hive h = hanging(helper, 3, 3, HiveStage.STAGE_0, WOODLAND);
+        book.days(level, h, 2);
+        helper.assertTrue(h.comb >= 1 && stage(level, h.pos) == HiveLife.stageFor(h.comb, false),
+                "after 2 fed days a swarm should have its first comb and show it: comb " + h.comb + ", block " + stage(level, h.pos));
+        book.days(level, h, 12);
+        helper.assertTrue(stage(level, h.pos) == HiveStage.STAGE_6 && hive(level, h.pos.below(), false)
+                && level.getBlockState(h.pos).getValue(HiveBlock.WALL) == HiveWall.FULL,
+                "after 14 fed days: " + level.getBlockState(h.pos) + " over " + level.getBlockState(h.pos.below()));
+        // a comb with a stone right under it cannot grow down: it stops at stage 2, one block
+        Hive held = hanging(helper, 8, 3, HiveStage.STAGE_0, WOODLAND);
+        level.setBlockAndUpdate(held.pos.below(), Blocks.STONE.defaultBlockState());
+        book.days(level, held, 14);
+        helper.assertTrue(held.comb == 2 && stage(level, held.pos) == HiveStage.STAGE_2 && level.getBlockState(held.pos.below()).is(Blocks.STONE),
+                "a comb with no room under it: comb " + held.comb + ", block " + stage(level, held.pos));
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 40, skyAccess = true)
+    public static void withNoFlowersAHiveThinsThenDiesOut(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        HiveBook book = HiveBook.get(level);
+        Hive mature = hanging(helper, 3, 3, HiveStage.STAGE_6, 0);
+        book.days(level, mature, 12);
+        helper.assertTrue(page(helper, mature.pos) == mature && level.getBlockState(mature.pos).getValue(HiveBlock.WALL) == HiveWall.THINNED
+                && level.getBlockState(mature.pos.below()).getValue(HiveBlock.WALL) == HiveWall.THINNED,
+                "12 days with no flowers: its store eaten, its wall should thin: " + level.getBlockState(mature.pos) + ", " + HiveLife.doing(mature));
+        book.days(level, mature, 20);
+        helper.assertTrue(page(helper, mature.pos) == null && stage(level, mature.pos) == HiveStage.ABANDONED
+                && stage(level, mature.pos.below()) == HiveStage.ABANDONED, "died out, its comb left empty: " + level.getBlockState(mature.pos));
+        Hive small = hanging(helper, 8, 3, HiveStage.STAGE_1, 0);
+        book.days(level, small, 30);
+        helper.assertTrue(page(helper, small.pos) == null && level.getBlockState(small.pos).isAir(), "a small comb died out: "
+                + level.getBlockState(small.pos));
+        BlockPos trunk = helper.absolutePos(new BlockPos(6, FLOOR + 2, 9));
+        HiveBlocks.BAOBAB_CAVITY_HIVE.get().put(level, trunk, HiveStage.STAGE_1, Direction.NORTH, HiveWall.FULL, false);
+        Hive hollow = page(helper, trunk);
+        hollow.flowers = 0;
+        hollow.lookedDay = Long.MAX_VALUE;
+        book.days(level, hollow, 30);
+        helper.assertTrue(stage(level, trunk) == HiveStage.ABANDONED && hive(level, trunk.below(), false), "a hollow died out: " + level.getBlockState(trunk));
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void aHiveCatchesUpItsTimeAwayOnItsNextTurn(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        Hive h = hanging(helper, 3, 3, HiveStage.STAGE_1, WOODLAND);
+        h.time -= 5 * 24000L;          // its land last loaded five days ago
+        helper.succeedWhen(() -> helper.assertTrue(h.comb >= 3 && stage(level, h.pos) == HiveLife.stageFor(h.comb, false)
+                && hive(level, h.pos.below(), false), "five days away, fed: comb " + h.comb + ", block " + stage(level, h.pos)));
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 40, skyAccess = true)
+    public static void theLookCountsThePlantsInFlower(GameTestHelper helper) {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        WoodlandFlowerBlock daisy = (WoodlandFlowerBlock) WoodlandPlantBlocks.of(WoodlandPlant.SUN_DAISY).grown().get();
+        int y = FLOOR + 1;
+        level.setBlock(helper.absolutePos(new BlockPos(2, y, 5)), Blocks.POPPY.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(helper.absolutePos(new BlockPos(3, y, 5)), Blocks.DANDELION.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(helper.absolutePos(new BlockPos(4, y, 5)), Blocks.ROSE_BUSH.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(helper.absolutePos(new BlockPos(4, y + 1, 5)),
+                Blocks.ROSE_BUSH.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
+        level.setBlock(helper.absolutePos(new BlockPos(5, y, 7)), daisy.at(daisy.defaultBlockState(), "flowering"), Block.UPDATE_CLIENTS);
+        level.setBlock(helper.absolutePos(new BlockPos(6, y, 7)), daisy.at(daisy.defaultBlockState(), "leafy"), Block.UPDATE_CLIENTS);
+        level.setBlock(helper.absolutePos(new BlockPos(8, y, 5)),
+                RaisinBushBlocks.RAISIN_BUSH.get().defaultBlockState().setValue(RaisinBushBlock.STAGE, RaisinStage.FLOWERS), Block.UPDATE_CLIENTS);
+        BlockPos middle = helper.absolutePos(new BlockPos(5, y, 5));
+        FlowerSurvey.Look look = FlowerSurvey.all(level, middle, 5);
+        // a poppy, a dandelion, a rose bush (once), a daisy in flower, a raisin bush in flower (3); the leafy daisy nothing
+        helper.assertTrue(look.points() == 7, "flower points " + look.points() + ", plants " + look.spots());
+        helper.assertTrue(look.spots().size() == 5 && look.spots().get(0).equals(helper.absolutePos(new BlockPos(4, y, 5))),
+                "the plants in flower, nearest first: " + look.spots());
+        helper.succeed();
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 40, skyAccess = true)
+    public static void theCommandsTellAndLiveTheHiveLookedAt(GameTestHelper helper) throws Exception {
+        floor(helper);
+        ServerLevel level = helper.getLevel();
+        Hive h = hanging(helper, 5, 5, HiveStage.STAGE_1, WOODLAND);
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.moveTo(h.pos.getX() + 0.5, helper.absolutePos(new BlockPos(5, FLOOR + 1, 5)).getY(), h.pos.getZ() + 0.5, 0, -90);
+        var source = player.createCommandSourceStack().withSuppressedOutput().withPermission(2);
+        var commands = level.getServer().getCommands().getDispatcher();
+        helper.assertTrue(commands.execute("antcolonies hive info", source) == 1, "the info of the hive looked at");
+        helper.assertTrue(commands.execute("antcolonies hive days 4", source) == 1 && h.comb >= 2,
+                "4 days lived by the command: comb " + h.comb);
         helper.succeed();
     }
 }

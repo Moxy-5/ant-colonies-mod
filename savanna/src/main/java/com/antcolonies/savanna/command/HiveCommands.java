@@ -4,10 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.antcolonies.savanna.SavannaMod;
+import com.antcolonies.savanna.bee.FlowerSurvey;
+import com.antcolonies.savanna.bee.Hive;
+import com.antcolonies.savanna.bee.HiveBook;
+import com.antcolonies.savanna.bee.HiveLife;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hive.HiveStage;
 import com.antcolonies.savanna.block.hive.HiveWall;
 import com.antcolonies.savanna.registry.HiveBlocks;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -34,6 +39,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <li>{@code /antcolonies hive acacia|baobab <stage> [closed|opened] [facing] [full|thinned|parted]}: a hollow-tree hive
  * in place of the block you look at (its upper block) and the one under it; stages {@code stage_1}, {@code stage_3},
  * {@code stage_5} to {@code stage_7}, {@code raided}, {@code abandoned}.</li>
+ * <li>{@code /antcolonies hive info}: the numbers of the hive you look at (stage 2, the hive book).</li>
+ * <li>{@code /antcolonies hive days <days>}: the hive you look at lives that many days at once (the same sums as time
+ * away), then its block shows them.</li>
  * </ul>
  * The facing is the way the hive's front looks: toward you if left out (a hollow hive: out of the face you look at).
  * A hive already there is replaced.
@@ -52,7 +60,10 @@ public final class HiveCommands {
                 .then(Commands.literal("hive")
                         .then(Commands.literal("hanging").then(stage("hanging", false)))
                         .then(Commands.literal("acacia").then(stage("acacia", true)))
-                        .then(Commands.literal("baobab").then(stage("baobab", true)))));
+                        .then(Commands.literal("baobab").then(stage("baobab", true)))
+                        .then(Commands.literal("info").executes(c -> info(c.getSource())))
+                        .then(Commands.literal("days").then(Commands.argument("days", DoubleArgumentType.doubleArg(0.01, 1000))
+                                .executes(c -> days(c.getSource(), DoubleArgumentType.getDouble(c, "days")))))));
     }
 
     private static List<String> stages(boolean cavity) {
@@ -146,5 +157,60 @@ public final class HiveCommands {
                 + (hive.twoBlocks(source.getLevel().getBlockState(upper)) ? " (two blocks)" : " (one block)");
         source.sendSuccess(() -> Component.literal("Put a " + said + "."), true);
         return 1;
+    }
+
+    /** The hive you look at (its upper block, from either half), or null with the reason sent. */
+    private static Hive lookedAt(CommandSourceStack source) {
+        Entity runner = source.getEntity();
+        HitResult hit = runner == null ? null : runner.pick(64, 0, false);
+        if (!(hit instanceof BlockHitResult block) || hit.getType() != HitResult.Type.BLOCK) {
+            source.sendFailure(Component.literal("Look at a hive."));
+            return null;
+        }
+        BlockPos at = block.getBlockPos();
+        var state = source.getLevel().getBlockState(at);
+        if (!(state.getBlock() instanceof HiveBlock)) {
+            source.sendFailure(Component.literal("That is not a hive."));
+            return null;
+        }
+        BlockPos upper = HiveBlock.upper(state) ? at : at.above();
+        Hive h = HiveBook.get(source.getLevel()).at(upper);
+        if (h == null) {
+            source.sendFailure(Component.literal("No bees live in that hive (empty or raided)."));
+        }
+        return h;
+    }
+
+    private static int info(CommandSourceStack source) {
+        Hive h = lookedAt(source);
+        if (h == null) {
+            return 0;
+        }
+        var state = source.getLevel().getBlockState(h.pos);
+        String stage = state.getBlock() instanceof HiveBlock hive ? hive.stage(state).getSerializedName() + ", wall "
+                + state.getValue(HiveBlock.WALL).getSerializedName() : "?";
+        String flowers = h.flowers < 0 ? "not looked round its land yet"
+                : h.flowers + " flower points within " + FlowerSurvey.REACH + " blocks (" + h.spots.size() + " plants remembered)";
+        String said = String.format(java.util.Locale.ROOT,
+                "Hive at %s: %s, comb %d of %d (the next %.0f%% built); %,.0f bees of the %,.0f its comb holds; %.1f of %.1f kg honey; %s;"
+                        + " a day %.2f kg brought in, %.2f eaten: %s.",
+                h.pos.toShortString(), stage, h.comb, HiveLife.MATURE, h.building * 100, h.bees, HiveLife.room(h), h.honey,
+                HiveLife.store(h), flowers, h.flowers < 0 ? 0 : HiveLife.income(h, h.flowers), HiveLife.upkeep(h), HiveLife.doing(h));
+        source.sendSuccess(() -> Component.literal(said), false);
+        return 1;
+    }
+
+    private static int days(CommandSourceStack source, double days) {
+        Hive h = lookedAt(source);
+        if (h == null) {
+            return 0;
+        }
+        HiveBook.get(source.getLevel()).days(source.getLevel(), h, days);
+        if (HiveBook.get(source.getLevel()).at(h.pos) == null) {
+            source.sendSuccess(() -> Component.literal("The hive lived " + days + " days and died out."), true);
+            return 1;
+        }
+        source.sendSuccess(() -> Component.literal("The hive lived " + days + " days."), true);
+        return info(source);
     }
 }

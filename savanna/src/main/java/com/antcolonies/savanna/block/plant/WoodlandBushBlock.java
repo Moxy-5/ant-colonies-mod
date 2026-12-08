@@ -53,7 +53,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * <li><b>Broken,</b> its seed, a stick or two and its fruit.</li>
  * </ul>
  */
-public class WoodlandBushBlock extends GrownLilyBlock {
+public class WoodlandBushBlock extends GrownLilyBlock implements Blooming {
     /** Its three forms. */
     public static final IntegerProperty SHAPE3 = IntegerProperty.create("shape", 0, 2);
 
@@ -238,5 +238,11 @@ public class WoodlandBushBlock extends GrownLilyBlock {
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(seedItem());
+    }
+
+    /** Its flower points for the honey bees' food (the bees' plan, stage 2). */
+    @Override
+    public int blooms(BlockState state) {
+        return plant.open().contains(stageName(state)) ? BUSH : 0;
     }
 }

@@ -47,7 +47,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * <li><b>Fire</b> burns it to a sprout of its form, as the river lily ({@link WoodlandPlants#fireBeside}).</li>
  * </ul>
  */
-public class WoodlandFlowerBlock extends GrownLilyBlock {
+public class WoodlandFlowerBlock extends GrownLilyBlock implements Blooming {
     public static final IntegerProperty NECTAR = RiverLilyBlock.NECTAR;
     public static final int FULL = RiverLilyBlock.FULL;
 
@@ -192,5 +192,11 @@ public class WoodlandFlowerBlock extends GrownLilyBlock {
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(seedItem());
+    }
+
+    /** Its flower points for the honey bees' food (the bees' plan, stage 2). */
+    @Override
+    public int blooms(BlockState state) {
+        return plant.open().contains(stageName(state)) ? FLOWER : 0;
     }
 }

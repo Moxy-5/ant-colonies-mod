@@ -195,6 +195,7 @@ public class SavannaEvents {
     public static void onLevelTick(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel level) {
             com.antcolonies.savanna.tree.Forest.tick(level);
+            com.antcolonies.savanna.bee.HiveBook.tick(level);   // the hives' lives (the bees' plan, stage 2)
             long started = System.nanoTime();
             com.antcolonies.savanna.colony.DeadMounds.tick(level);
             long dead = System.nanoTime();

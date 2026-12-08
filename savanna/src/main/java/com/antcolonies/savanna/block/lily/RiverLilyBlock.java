@@ -43,7 +43,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * <li>Broken, a grown one gives its corm ({@link SavannaItems#RIVER_LILY_CORM}), which plants a young one by water.</li>
  * </ul>
  */
-public class RiverLilyBlock extends GrownLilyBlock {
+public class RiverLilyBlock extends GrownLilyBlock implements com.antcolonies.savanna.block.plant.Blooming {
     public static final EnumProperty<RiverLilyStage> STAGE = EnumProperty.create("stage", RiverLilyStage.class);
     /** The sips of nectar a plant in flower holds (the plan's 3). */
     public static final int FULL = 3;
@@ -239,5 +239,11 @@ public class RiverLilyBlock extends GrownLilyBlock {
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(SavannaItems.RIVER_LILY_CORM.get());
+    }
+
+    /** Its flower points for the honey bees' food (the bees' plan, stage 2). */
+    @Override
+    public int blooms(BlockState state) {
+        return state.getValue(STAGE).open() ? FLOWER : 0;
     }
 }

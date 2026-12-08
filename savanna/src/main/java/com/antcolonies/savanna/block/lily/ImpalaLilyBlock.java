@@ -41,7 +41,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <li>Broken, a grown one gives its seed ({@link SavannaItems#IMPALA_LILY_SEED}; three from one in pods).</li>
  * </ul>
  */
-public class ImpalaLilyBlock extends GrownLilyBlock {
+public class ImpalaLilyBlock extends GrownLilyBlock implements com.antcolonies.savanna.block.plant.Blooming {
     public static final EnumProperty<ImpalaLilyStage> STAGE = EnumProperty.create("stage", ImpalaLilyStage.class);
     /**
      * The trunk's height, in blocks: a post 0.5 wide, under the top of every form at every stage (Neon's lowest, the
@@ -167,5 +167,11 @@ public class ImpalaLilyBlock extends GrownLilyBlock {
     @Override
     public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(SavannaItems.IMPALA_LILY_SEED.get());
+    }
+
+    /** Its flower points for the honey bees' food (the bees' plan, stage 2). */
+    @Override
+    public int blooms(BlockState state) {
+        return state.getValue(STAGE) == ImpalaLilyStage.FLOWERING ? BUSH : 0;
     }
 }

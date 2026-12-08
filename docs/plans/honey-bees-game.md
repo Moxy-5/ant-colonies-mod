@@ -111,6 +111,50 @@ and filmed frame by frame (CLAUDE.md's rule); the cameras are read through befor
   leaving and swarming waits there for the seasons.
 - `/antcolonies hive info` and a day skip for tests; the block's stage follows the numbers.
 
+### Stage 2, as built (2026-12-08, `claude/bees-book`)
+
+- **The hive book** (`bee/HiveBook`, saved with the world as `antcolonies_hives`): a page a hive (`bee/Hive`: its upper
+  block, bees, honey, comb built and the next comb's share, flower points, the 16 nearest plants in flower, the day of
+  its last look, its clock). A hive put down (its item, the command, `/setblock`) gets a page with its stage's numbers
+  (its comb nine tenths full of bees, its store half full; put down thinned, as few bees as its wall shows); taken away,
+  its page goes (`HiveBlock.onPlace`, `onRemove`). An empty or raided hive has no page (nothing lives in it yet).
+- **Every two seconds** each hive in loaded land is worked on: its look round its land goes on 4 chunks, its numbers
+  are lived from its clock to now, its block shows them. Land unloaded, nothing is done; loaded again, the time away is
+  caught up by the same sums at once. **The clock is the shared day clock** (`Colony.dayTimeAt`): a night slept through
+  passes for the hives too, a stopped day stops them (the films), a game test reads its own clock (so tests stay apart).
+- **The look round its land** (`bee/FlowerSurvey`): within 48 blocks across and 32 up or down, only loaded land, a
+  chunk's parts whose block list has no flower passed over. Points from a new socket, `block/plant/Blooming`, answered
+  by every plant's root block: a woodland flower, a river lily, the lotus (bud or open) and the horned melon in flower
+  1; a woodland bush, the raisin bush and the impala lily in flower 3 (my pick); Minecraft's own flowers 1 a flower (my
+  pick: a player can feed a hive by planting some). Once a game day; a new hive's first look takes about half a minute
+  and it lives from then on.
+- **The sums** (`bee/HiveLife`, every number my pick, `HiveLifeTest`): honey in a day the lesser of 0.06 kg a flower
+  point and 0.0003 kg a bee; eaten 0.0001 kg a bee; what is spare goes into the store and raises bees (at most 30% a day,
+  by the spare share), until the comb is full of bees; then with 30% of a full store they build the next stage's comb
+  (1.5 days, 0.4 kg honey a day). Comb holds 4,000 bees (a cluster) to 12,000 (mature), stores 1 to 15 kg. Short, they
+  eat the store; with none they die off up to 20% a day; under 800 bees the hive has died out. The hours and the rain
+  are not in the sums (a day's income spread over the day; they matter to the bees seen flying, stage 3). Stepped an
+  hour at a time at most, so days caught up at once come out as lived in sight (checked).
+- **The balance, measured:** woodland (52 points) a new swarm is mature in about 10 days, a stage every 1.5 to 2 days,
+  its store full a week later; open savanna (12 points) it stops at stage 3; no flowers, a mature hive eats its store
+  in about 7 days, thins about 3 days later and is gone in about 20, a new swarm in about 9.
+- **The block follows** (`HiveBook.show`): stage from comb (a hollow's 1, 3, 5, 6), both halves changed in place, a
+  hanging comb taking the block under it from stage 3 (with no room under it, my pick: it stops at stage 2); the wall
+  thins under half the bees its comb holds and fills again over 60%; a parted (smoked) wall and stage 7 are left to the
+  later stages. Died out: a comb of 3 or more (or any hollow) is left `abandoned`, a small hanging one (one block) is
+  gone. **"Shrinks" is the wall thinning:** the comb stays as it is (real comb does not melt away); the stage does not
+  go down.
+- **The season:** not read here. The flowers already bloom by the shared season (the lotus and the raisin bush rest in
+  the dry season), so the hive feels the dry season through them; its own dry-season leaving waits for stage 6.
+- **Commands:** `/antcolonies hive info` (the numbers of the hive looked at), `/antcolonies hive days <days>` (it
+  lives that many days at once, then shows them).
+- **Tests** (`bees`, 10 in all on 4 servers): a hive's page put and taken; a fed swarm mature in 14 days with its lower
+  block, stopped at stage 2 by a stone under it; no flowers: thinned at day 12, empty by day 32, a small comb gone, a
+  hollow empty; five days away caught up on its next turn; the look counting poppies, a dandelion, a rose bush once, a
+  daisy in flower and not, a raisin bush in flower; the two commands. `HiveLifeTest` (8) for the balance.
+- **Filmed** (`tools/film/hive_book.film`): a swarm under a log with 56 poppies, the clock moved on 2, 6 and 12 days:
+  it counted the 56 points by itself and showed stage 1, stage 3 (two blocks) and stage 6 (12,000 bees, 14.1 kg).
+
 ### Stage 3: the real bees (the "hero" bees)
 
 - `honey_bee` as a real mob on the small creatures' kit (`SmallCreature`, as the sun beetle), Neon's 12 clips, the
