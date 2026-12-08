@@ -9,6 +9,8 @@ import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.bush.PlantGuardBlock;
 import com.antcolonies.savanna.block.lily.GrownLilyBlock;
 import com.antcolonies.savanna.block.lily.LilyYoungBlock;
+import com.antcolonies.savanna.block.plant.BlueNileLotusBlock;
+import com.antcolonies.savanna.block.plant.HornedMelonBlock;
 import com.antcolonies.savanna.block.plant.WoodlandBushBlock;
 import com.antcolonies.savanna.block.plant.WoodlandFlowerBlock;
 import com.antcolonies.savanna.block.plant.WoodlandPlant;
@@ -472,11 +474,12 @@ public class WoodlandPlantTests {
 
     /**
      * New land's woodland plants and lilies ({@code worldgen/WoodlandPlantFeature}, the plan's step 3) laid three times
-     * over nine squares of 16 on flat grass with a water channel, a strip of sand and one of mud: every grown plant whole;
+     * over nine squares of 16 on flat grass with a water channel, a small pan, a strip of sand and one of mud: every grown plant whole;
      * every woodland bush on level plain soil, 3 blocks clear of water, mud and sand, and its clump (bushes within 4.3 of
      * each other) at least 3 free blocks from every other clump and raisin bush; flowers off the wet; river lilies on grass
      * within the corm's reach of the water (a patch put by each square of the channel, without the dice); impala lilies
-     * at least 8 blocks from it; some of each laid.
+     * at least 8 blocks from it; blue Nile lotuses on the still water, horned melons on open grass near it (step 4); some of
+ * each laid.
      */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
     public static void newLandLaysThicketsDriftsAndLiliesByTheirRules(GameTestHelper helper) {
@@ -488,6 +491,7 @@ public class WoodlandPlantTests {
                 level.setBlock(helper.absolutePos(new BlockPos(x, GRASS, z)), Blocks.WATER.defaultBlockState(), 2);
             }
         }
+        pond(helper, 44, 12, 51, 19);                    // a small pan (the channel is too narrow for a lotus's pads)
         for (int x = 41; x <= 56; x++) {
             for (int z = 41; z <= 46; z++) {
                 level.setBlock(helper.absolutePos(new BlockPos(x, GRASS, z)), Blocks.SAND.defaultBlockState(), 2);
@@ -514,7 +518,7 @@ public class WoodlandPlantTests {
         }
         helper.assertTrue(patches == 3, "only " + patches + " of the 3 squares by the water took a river lily patch");
         java.util.List<BlockPos> bushes = new java.util.ArrayList<>();
-        int flowers = 0, river = 0, impala = 0, roots = 0;
+        int flowers = 0, river = 0, impala = 0, roots = 0, lotus = 0, melon = 0;
         java.util.function.BiPredicate<BlockPos, Integer> waterWithin = (p, r) -> {
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
@@ -567,6 +571,14 @@ public class WoodlandPlantTests {
                     river++;
                     helper.assertTrue(level.getBlockState(p.below()).is(Blocks.GRASS_BLOCK)
                             && com.antcolonies.savanna.block.lily.RiverLilyBlock.waterNear(level, p) != null, what + ": a river lily off the water's grass");
+                } else if (grown instanceof BlueNileLotusBlock) {
+                    lotus++;
+                    helper.assertTrue(level.getFluidState(p.below()).is(net.minecraft.tags.FluidTags.WATER)
+                            && grown.unfit(level, p, s) == null, what + ": a lotus off still water");
+                } else if (grown instanceof HornedMelonBlock) {
+                    melon++;
+                    helper.assertTrue(level.getBlockState(p.below()).is(Blocks.GRASS_BLOCK) && !wetWithin.test(p, 2)
+                            && waterWithin.test(p, 12), what + ": a horned melon off the open grass near water");
                 } else {
                     impala++;
                     helper.assertTrue(!waterWithin.test(p, 8), what + ": an impala lily within 8 blocks of water");
@@ -605,8 +617,10 @@ public class WoodlandPlantTests {
         SavannaMod.LOGGER.info("[woodland plants] new land's rules over 9 squares, 3 passes: {} plants said laid, {} found: {} bushes in {} clumps, "
                 + "{} flowers, {} river lilies, {} impala lilies", laid, roots, bushes.size(), clumps, flowers, river, impala);
         helper.assertTrue(roots == laid, laid + " plants said laid, " + roots + " found");
-        helper.assertTrue(!bushes.isEmpty() && flowers > 0 && river > 0 && impala > 0, "not every kind laid: " + bushes.size()
-                + " bushes, " + flowers + " flowers, " + river + " river lilies, " + impala + " impala lilies");
+        SavannaMod.LOGGER.info("[woodland plants] and {} blue Nile lotuses, {} horned melons", lotus, melon);
+        helper.assertTrue(!bushes.isEmpty() && flowers > 0 && river > 0 && impala > 0 && lotus > 0 && melon > 0, "not every kind laid: "
+                + bushes.size() + " bushes, " + flowers + " flowers, " + river + " river lilies, " + impala + " impala lilies, " + lotus
+                + " lotuses, " + melon + " melons");
         helper.succeed();
     }
 
@@ -642,6 +656,220 @@ public class WoodlandPlantTests {
         command(level, again, "antcolonies bush natal_plum leafy 3 north");
         helper.assertTrue(whole(level, again) == null && level.getBlockState(again).getValue(WoodlandBushBlock.SHAPE3) == 2,
                 "put again: " + level.getBlockState(again) + ", " + whole(level, again));
+        helper.succeed();
+    }
+
+    // ---- the lotus and the melon (the plan's step 4) ----
+
+    /** A pond of still water one deep from x0, z0 to x1, z1 (relative), on the field's grass level. */
+    private static void pond(GameTestHelper helper, int x0, int z0, int x1, int z1) {
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, GRASS, z)), Blocks.WATER.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    /**
+     * The blue Nile lotus: its rhizome takes on still water (not on grass), its three forms by the command stand whole on
+     * the water in their guards, walked and swum through; a flower is open by day and shut at night by the test's clock,
+     * and looks at the clock again on its own (a scheduled tick); over random ticks its flowers come up and sink only at
+     * night, each lasting about its days; broken, its rhizome; with its water gone it goes.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void theLotusFloatsOnStillWaterOpenByDayShutAtNight(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 12.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 20, 12, 4);
+        pond(helper, 1, 1, 19, 11);
+        ServerLevel level = helper.getLevel();
+        BlueNileLotusBlock lotus = WoodlandPlantBlocks.LOTUS.get();
+        // the command's three forms, at noon: open
+        for (int form = 0; form < 3; form++) {
+            BlockPos root = helper.absolutePos(new BlockPos(3 + 5 * form, FEET, 3));
+            command(level, root.below(), "antcolonies bush blue_nile_lotus bud " + (form + 1) + " " + FACINGS[form].getName());
+            BlockState s = level.getBlockState(root);
+            helper.assertTrue(s.is(lotus) && whole(level, root) == null && s.getValue(BlueNileLotusBlock.SHAPE3) == form,
+                    "the command's lotus form " + (form + 1) + ": " + s + ", " + whole(level, root));
+            for (Vec3i o : lotus.shapeOf(s).guards(GrownLilyBlock.quarters(s))) {
+                BlockPos p = root.offset(o);
+                helper.assertTrue(level.getFluidState(p.below()).is(net.minecraft.tags.FluidTags.WATER)
+                        && level.getBlockState(p).getCollisionShape(level, p).isEmpty(), "a lotus pad's guard off the water or solid at " + o);
+            }
+            helper.assertTrue(level.getBlockTicks().hasScheduledTick(root, lotus), "a lotus in flower does not look at the clock");
+            lotus.followTheSun(level, root, s);
+            helper.assertTrue(level.getBlockState(root).getValue(BlueNileLotusBlock.STAGE).equals("open"), "a lotus at noon is "
+                    + level.getBlockState(root));
+        }
+        // night: shut; morning (past its own delay): open again
+        BlockPos root = helper.absolutePos(new BlockPos(3, FEET, 3));
+        clock.skipTo(22.0);
+        lotus.followTheSun(level, root, level.getBlockState(root));
+        helper.assertTrue(level.getBlockState(root).getValue(BlueNileLotusBlock.STAGE).equals("bud"), "a lotus at 22:00 is "
+                + level.getBlockState(root));
+        clock.skipTo(7.0);
+        lotus.followTheSun(level, root, level.getBlockState(root));
+        helper.assertTrue(level.getBlockState(root).getValue(BlueNileLotusBlock.STAGE).equals("open"), "a lotus at 7:00 is "
+                + level.getBlockState(root));
+        // pads never flower by day; at night a flower comes up and later sinks, each about its days
+        RandomSource random = RandomSource.create(9);
+        BlockPos pads = helper.absolutePos(new BlockPos(8, FEET, 8));
+        lotus.plant(level, pads, lotus.defaultBlockState(), Block.UPDATE_ALL);
+        clock.skipTo(12.0);
+        for (int i = 0; i < 20_000; i++) {
+            level.getBlockState(pads).randomTick(level, pads, random);
+        }
+        helper.assertTrue(level.getBlockState(pads).getValue(BlueNileLotusBlock.STAGE).equals("pad"), "a flower came up by day");
+        clock.skipTo(0.0);
+        long[] ticks = new long[2];
+        int[] seen = new int[2];
+        String was = "pad";
+        int since = 0;
+        for (int i = 0; i < 2_000_000 && seen[1] < 100; i++) {
+            level.getBlockState(pads).randomTick(level, pads, random);
+            since++;
+            String now = level.getBlockState(pads).getValue(BlueNileLotusBlock.STAGE);
+            if (!now.equals(was)) {
+                int k = was.equals("pad") ? 0 : 1;
+                ticks[k] += since;
+                seen[k]++;
+                since = 0;
+                was = now;
+            }
+        }
+        // at night only: a night is half the random ticks of a day
+        double padDays = ticks[0] / (double) seen[0] * 2 / GrownLilyBlock.TICKS_A_DAY, flowerDays = ticks[1] / (double) seen[1] * 2
+                / GrownLilyBlock.TICKS_A_DAY;
+        SavannaMod.LOGGER.info("[woodland plants] the lotus: pads {} days, a flower {} days on average", String.format("%.2f", padDays),
+                String.format("%.2f", flowerDays));
+        helper.assertTrue(Math.abs(padDays - BlueNileLotusBlock.PAD_DAYS) < 0.25 * BlueNileLotusBlock.PAD_DAYS
+                && Math.abs(flowerDays - BlueNileLotusBlock.FLOWER_DAYS) < 0.25 * BlueNileLotusBlock.FLOWER_DAYS,
+                "the lotus's days: pads " + padDays + ", a flower " + flowerDays);
+        // its rhizome, used looking down as a lily pad is: on still water yes, on grass no
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos grass = helper.absolutePos(new BlockPos(0, GRASS, 0));
+        ItemStack rhizome = new ItemStack(SavannaItems.BLUE_NILE_LOTUS_RHIZOME.get(), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, rhizome);
+        player.moveTo(Vec3.atBottomCenterOf(grass.above(2)), 0, 90);
+        rhizome.use(level, player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(rhizome.getCount() == 2 && !level.getBlockState(grass.above()).is(lotus), "a rhizome took on grass");
+        BlockPos water = helper.absolutePos(new BlockPos(13, GRASS, 8));
+        player.moveTo(Vec3.atBottomCenterOf(water.above(2)), 0, 90);
+        var r = rhizome.use(level, player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(r.getResult().consumesAction() && rhizome.getCount() == 1 && level.getBlockState(water.above()).is(lotus)
+                && whole(level, water.above()) == null, "a rhizome on still water: " + r.getResult() + ", "
+                + level.getBlockState(water.above()) + ", " + whole(level, water.above()));
+        // broken: its rhizome; its water gone: it goes
+        BlockPos broken = helper.absolutePos(new BlockPos(13, FEET, 3));
+        level.destroyBlock(broken, true);
+        helper.assertTrue(gone(level, broken) && lying(level, broken, SavannaItems.BLUE_NILE_LOTUS_RHIZOME.get()) == 1,
+                "a broken lotus: gone " + gone(level, broken));
+        sweep(level, broken);
+        level.setBlock(water, Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(!level.getBlockState(water.above()).is(lotus), "a lotus stayed with no water under it");
+        helper.succeed();
+    }
+
+    /**
+     * The horned melon: its seed plants a sprout with the grown vine's guards (not on stone); the command's three forms
+     * stand whole, walked through; on random ticks its round goes sprout, vine, flowering, unripe, ripe and back to vine,
+     * each stage about its days; picked ripe it gives 2 or 3 melons and is a vine again; a melon is cut into 4 slices and
+     * a slice into a seed; broken ripe, 3 seeds and its melons; a fire burns it to a sprout.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void theHornedMelonGrowsIsPickedBackToVineAndSliced(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 24, 16, 4);
+        ServerLevel level = helper.getLevel();
+        HornedMelonBlock melon = WoodlandPlantBlocks.MELON.get();
+        Cow cow = EntityType.COW.create(level);
+        helper.assertTrue(cow != null, "no cow");
+        cow.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(0, FEET, 0))));
+        for (int form = 0; form < 3; form++) {
+            BlockPos root = helper.absolutePos(new BlockPos(3 + 5 * form, FEET, 3));
+            command(level, root, "antcolonies bush horned_melon ripe " + (form + 1) + " " + FACINGS[form].getName());
+            BlockState s = level.getBlockState(root);
+            helper.assertTrue(s.is(melon) && whole(level, root) == null && s.getValue(HornedMelonBlock.SHAPE3) == form,
+                    "the command's melon form " + (form + 1) + ": " + s + ", " + whole(level, root));
+            helper.assertTrue(WalkNodeEvaluator.getPathTypeStatic(cow, root) != PathType.BLOCKED, "a melon vine is a wall to routes");
+        }
+        // picked ripe: 2 or 3 melons, a vine again; unripe: nothing
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos root = helper.absolutePos(new BlockPos(3, FEET, 3));
+        player.moveTo(Vec3.atBottomCenterOf(root.south(2)));
+        InteractionResult r = level.getBlockState(root).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(root), Direction.SOUTH, root, false));
+        int got = lying(level, root, SavannaItems.HORNED_MELON.get());
+        helper.assertTrue(r.consumesAction() && got >= 2 && got <= 3 && melon.stageName(level.getBlockState(root)).equals("vine"),
+                "a ripe melon picked: " + r + ", " + got + " melons, then " + level.getBlockState(root));
+        sweep(level, root);
+        r = level.getBlockState(root).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(root), Direction.SOUTH, root, false));
+        helper.assertTrue(!r.consumesAction() && lying(level, root, SavannaItems.HORNED_MELON.get()) == 0, "a vine gave melons");
+        // broken ripe: 3 seeds and its melons
+        BlockPos ripe = helper.absolutePos(new BlockPos(8, FEET, 3));
+        level.destroyBlock(ripe, true);
+        int melons = lying(level, ripe, SavannaItems.HORNED_MELON.get());
+        helper.assertTrue(gone(level, ripe) && lying(level, ripe, SavannaItems.HORNED_MELON_SEEDS.get()) == 3 && melons >= 2 && melons <= 3,
+                "a broken ripe melon: gone " + gone(level, ripe) + ", " + melons + " melons");
+        sweep(level, ripe);
+        // slices and seeds (crafting, as Minecraft's melon)
+        var recipes = level.getRecipeManager();
+        var slice = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                net.minecraft.world.item.crafting.CraftingInput.of(1, 1, java.util.List.of(new ItemStack(SavannaItems.HORNED_MELON.get()))), level);
+        helper.assertTrue(slice.isPresent() && slice.get().value().getResultItem(level.registryAccess()).is(SavannaItems.HORNED_MELON_SLICE.get())
+                && slice.get().value().getResultItem(level.registryAccess()).getCount() == 4, "a melon is not cut into 4 slices");
+        var seed = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                net.minecraft.world.item.crafting.CraftingInput.of(1, 1, java.util.List.of(new ItemStack(SavannaItems.HORNED_MELON_SLICE.get()))), level);
+        helper.assertTrue(seed.isPresent() && seed.get().value().getResultItem(level.registryAccess()).is(SavannaItems.HORNED_MELON_SEEDS.get()),
+                "a slice does not give a seed");
+        helper.assertTrue(new ItemStack(SavannaItems.HORNED_MELON_SLICE.get()).get(DataComponents.FOOD) != null, "a slice is not food");
+        // a seed: not on stone; on grass a sprout in the grown vine's guards
+        ItemStack seeds = new ItemStack(SavannaItems.HORNED_MELON_SEEDS.get(), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, seeds);
+        BlockPos stone = helper.absolutePos(new BlockPos(20, GRASS, 12));
+        level.setBlock(stone, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        r = seeds.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(stone).add(0, 0.5, 0), Direction.UP, stone, false)));
+        helper.assertTrue(!r.consumesAction() && seeds.getCount() == 2, "a melon seed took on stone");
+        BlockPos ground = helper.absolutePos(new BlockPos(8, GRASS, 11));
+        r = seeds.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(ground).add(0, 0.5, 0), Direction.UP, ground, false)));
+        BlockPos sprout = ground.above();
+        helper.assertTrue(r.consumesAction() && seeds.getCount() == 1 && level.getBlockState(sprout).is(melon)
+                && melon.stageName(level.getBlockState(sprout)).equals("sprout") && whole(level, sprout) == null,
+                "a melon seed on grass: " + r + ", " + level.getBlockState(sprout) + ", " + whole(level, sprout));
+        // its round on random ticks
+        RandomSource random = RandomSource.create(3);
+        java.util.List<String> stages = HornedMelonBlock.STAGE.names();
+        long[] ticks = new long[stages.size()];
+        int[] seen = new int[stages.size()];
+        String was = "sprout";
+        int since = 0, rounds = 0;
+        for (int i = 0; i < 2_000_000 && rounds < 150; i++) {
+            level.getBlockState(sprout).randomTick(level, sprout, random);
+            since++;
+            String now = melon.stageName(level.getBlockState(sprout));
+            if (now.equals(was)) {
+                continue;
+            }
+            helper.assertTrue(now.equals(HornedMelonBlock.next(was)), "the melon went from " + was + " to " + now);
+            ticks[stages.indexOf(was)] += since;
+            seen[stages.indexOf(was)]++;
+            since = 0;
+            was = now;
+            if (now.equals("vine")) {
+                rounds++;
+            }
+        }
+        StringBuilder log = new StringBuilder();
+        for (int k = 1; k < stages.size(); k++) {
+            double mean = ticks[k] / (double) seen[k] / GrownLilyBlock.TICKS_A_DAY;
+            float want = HornedMelonBlock.DAYS.get(stages.get(k));
+            log.append(' ').append(stages.get(k)).append(String.format(" %.2f", mean));
+            helper.assertTrue(Math.abs(mean - want) < 0.25 * want, "the melon's " + stages.get(k) + " lasted " + mean + " days, " + want + " wanted");
+        }
+        SavannaMod.LOGGER.info("[woodland plants] the horned melon, 150 rounds, the stages' mean days:{}", log);
+        // a fire beside it: a sprout again, its guards kept
+        level.setBlock(sprout, melon.at(level.getBlockState(sprout), "unripe"), Block.UPDATE_ALL);
+        com.antcolonies.savanna.block.plant.WoodlandPlants.fireBeside(level, sprout.above(), Blocks.FIRE.defaultBlockState());
+        helper.assertTrue(melon.stageName(level.getBlockState(sprout)).equals("sprout") && whole(level, sprout) == null,
+                "a fire beside a melon left " + level.getBlockState(sprout));
         helper.succeed();
     }
 }

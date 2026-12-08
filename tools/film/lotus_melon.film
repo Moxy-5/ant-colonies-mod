@@ -1,0 +1,104 @@
+# The blue Nile lotus and the horned melon in the game (docs/plans/woodland-color.md, step 4, 2026-12-08), drawn as
+# every plant of Neon's packs is since BUGS 607: see-through leaves and petals, no black tops. A small pan (water one
+# deep, 7 by 7) at the plants_cutout film's spot: the lotus floating on it in each stage (pad, open at noon, shut in bud
+# at 19:00, the clock stopped), then the pan filled in with grass and the melon on it in flower and ripe, from three
+# quarters and close up (the plants_cutout film's cameras; the melon's aimed a little lower, it is 0.28 blocks tall).
+# Cameras checked clear (2026-12-08): open ground, nothing summoned but the markers, the spot cleared before each plant
+# and the plant's dropped rhizome or melons killed (the first film had them floating by the melon);
+# the lotus's pads reach 0.8 blocks and the melon's vine 1.1 from the root, every camera over 2.5 blocks from the root
+# and a block or more over the water or grass (the three-quarter cameras over the grass past the pan's rim), nothing
+# above the water but the lotus.
+#   ./gradlew runFilm -PfilmScene=tools/film/lotus_melon.film   pictures in run-film/screenshots/lotus_melon/
+scene lotus_melon
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd gamerule randomTickSpeed 0
+cmd kill @e[type=!player]
+cmd fill 20 -56 -12 56 -40 44 minecraft:air
+cmd fill 20 -63 -12 56 -58 44 minecraft:dirt
+cmd fill 20 -57 -12 56 -57 44 minecraft:grass_block
+cmd fill 33 -57 -3 39 -57 3 minecraft:water
+lens 35
+cmd summon minecraft:item_display 36.5 -55.6 0.5 {CustomName:'"film-lotus"'}
+cmd summon minecraft:item_display 36.6 -55.6 0.5 {CustomName:'"film-lotus-close"'}
+cmd summon minecraft:item_display 36.5 -55.8 0.5 {CustomName:'"film-melon"'}
+cmd summon minecraft:item_display 36.6 -55.8 0.5 {CustomName:'"film-melon-close"'}
+cmd execute positioned 36 -57 0 run antcolonies bush blue_nile_lotus pad 1 north
+wait 60
+aim film-lotus
+cam three -3.575 2.325 5.525
+wait 30
+shot warm_up
+cam off
+cmd fill 33 -56 -3 39 -53 3 minecraft:air
+cmd kill @e[type=item]
+cmd execute positioned 36 -57 0 run antcolonies bush blue_nile_lotus pad 1 north
+aim film-lotus
+cam three -3.575 2.325 5.525
+wait 30
+shot lotus_pad_three
+cam off
+cmd fill 33 -56 -3 39 -53 3 minecraft:air
+cmd kill @e[type=item]
+cmd execute positioned 36 -57 0 run antcolonies bush blue_nile_lotus open 1 north
+aim film-lotus
+cam three -3.575 2.325 5.525
+wait 40
+shot lotus_open_three
+cam off
+aim film-lotus-close
+cam close -1.3 0.8 2.6
+wait 20
+shot lotus_open_close
+cam off
+cmd fill 33 -56 -3 39 -53 3 minecraft:air
+cmd kill @e[type=item]
+cmd execute positioned 36 -57 0 run antcolonies bush blue_nile_lotus open 2 east
+aim film-lotus
+cam three -3.575 2.325 5.525
+wait 40
+shot lotus_open_form2
+cam off
+cmd fill 33 -56 -3 39 -53 3 minecraft:air
+cmd kill @e[type=item]
+cmd time set 13000
+cmd execute positioned 36 -57 0 run antcolonies bush blue_nile_lotus bud 1 north
+aim film-lotus
+cam three -3.575 2.325 5.525
+wait 40
+shot lotus_bud_evening
+cam off
+aim film-lotus-close
+cam close -1.3 0.8 2.6
+wait 20
+shot lotus_bud_close
+cam off
+cmd time set noon
+cmd fill 33 -56 -3 39 -53 3 minecraft:air
+cmd fill 33 -57 -3 39 -57 3 minecraft:grass_block
+cmd kill @e[type=item]
+cmd execute positioned 36 -56 0 run antcolonies bush horned_melon flowering 1 north
+aim film-melon
+cam three -3.575 2.325 5.525
+wait 40
+shot melon_flowering_three
+cam off
+aim film-melon-close
+cam close -1.3 0.8 2.6
+wait 20
+shot melon_flowering_close
+cam off
+cmd fill 33 -56 -3 39 -53 3 minecraft:air
+cmd kill @e[type=item]
+cmd execute positioned 36 -56 0 run antcolonies bush horned_melon ripe 1 north
+aim film-melon
+cam three -3.575 2.325 5.525
+wait 40
+shot melon_ripe_three
+cam off
+aim film-melon-close
+cam close -1.3 0.8 2.6
+wait 20
+shot melon_ripe_close
+cam off

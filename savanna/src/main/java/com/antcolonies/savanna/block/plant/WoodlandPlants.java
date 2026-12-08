@@ -18,7 +18,7 @@ public final class WoodlandPlants {
     /**
      * A block just changed at pos ({@code SavannaEvents}' neighbour notice): if it is a fire, every woodland plant it
      * touches burns at once. A bush is top-killed ({@link WoodlandBushBlock#burn}: burned, sprouting again); a flower,
-     * grown or young, is burned to a sprout of its form (as the river lily). Their blocks never burn nor pass the fire on
+     * grown or young, is burned to a sprout of its form (as the river lily), and so is a horned melon's vine. Their blocks never burn nor pass the fire on
      * (my pick, as the raisin bush and the lilies).
      */
     public static void fireBeside(Level level, BlockPos pos, BlockState state) {
@@ -32,7 +32,9 @@ public final class WoodlandPlants {
                 p = PlantGuardBlock.root(p, there);
                 there = level.getBlockState(p);
             }
-            if (there.getBlock() instanceof WoodlandBushBlock bush) {
+            if (there.getBlock() instanceof HornedMelonBlock melon) {
+                melon.burn(level, p, there);
+            } else if (there.getBlock() instanceof WoodlandBushBlock bush) {
                 bush.burn(level, p, there);
             } else if (there.getBlock() instanceof WoodlandFlowerBlock flower) {
                 burnToSprout(level, p, there, flower.smallBlock());

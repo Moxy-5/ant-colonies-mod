@@ -18,6 +18,8 @@ import com.antcolonies.savanna.block.lily.LilyRoom;
 import com.antcolonies.savanna.block.lily.LilyYoungBlock;
 import com.antcolonies.savanna.block.lily.RiverLilyBlock;
 import com.antcolonies.savanna.block.lily.RiverLilyStage;
+import com.antcolonies.savanna.block.plant.BlueNileLotusBlock;
+import com.antcolonies.savanna.block.plant.HornedMelonBlock;
 import com.antcolonies.savanna.block.plant.WoodlandBushBlock;
 import com.antcolonies.savanna.block.plant.WoodlandFlowerBlock;
 import com.antcolonies.savanna.block.plant.WoodlandPlant;
@@ -62,6 +64,9 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * <li><b>River lily patches</b> (any savanna land, the floodplain and river banks too): {@link #RIVER_FEWEST} to
  * {@link #RIVER_MOST} on the grass right by still or slow water (within the corm's reach, {@link
  * RiverLilyBlock#WATER_REACH}), the one-sided form leaning over it; never on a pan's bare ring (dirt), mud or sand.</li>
+ * <li><b>Blue Nile lotuses</b> (step 4, any savanna land): clusters of {@link #LOTUS_FEWEST} to {@link #LOTUS_MOST} on
+ * the still water of pans and oxbows, never a river's channel; <b>horned melons</b> (woodland): a vine or two on sunny
+ * open grass near water.</li>
  * <li><b>Impala lilies</b> (open savanna): alone or in twos in about one chunk in {@link #IMPALA_ONE_IN}, on level
  * ground at least {@link #IMPALA_DRY} blocks from water, never on a mound place.</li>
  * </ul>
@@ -113,6 +118,16 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
     /** An impala lily stands at least this far from water. */
     static final int IMPALA_DRY = 8;
 
+    /** A chunk with pan or oxbow water (not a river's) has a cluster of blue Nile lotuses this often (step 4). */
+    static final float LOTUS_CLUSTER = 0.5F;
+    static final int LOTUS_FEWEST = 2, LOTUS_MOST = 5;
+    static final double LOTUS_NEAR = 3.2;
+    /** A lotus floats on water at most this deep (its rhizome in the mud under it). */
+    static final int LOTUS_DEEPEST = 2;
+    /** A woodland chunk with water near has a patch of horned melons (1 or 2 vines) this often, {@link #MELON_FROM} to {@link #MELON_TO} from the water. */
+    static final float MELON_PATCH = 0.35F;
+    static final int MELON_FROM = 3, MELON_TO = 12;
+
     /** New land's young plants and sprouts, of all it lays. */
     static final float YOUNG = 0.12F, SPROUT = 0.06F;
     /** Spots tried for a group at most. */
@@ -121,7 +136,8 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
     /** What new land laid since the server started (written to the log when it stops). */
     static final AtomicInteger CHUNKS = new AtomicInteger(), THICKETS = new AtomicInteger(), BUSHES_LAID = new AtomicInteger(),
             DRIFTS = new AtomicInteger(), FLOWERS = new AtomicInteger(), RIVER_PATCHES = new AtomicInteger(),
-            RIVER_LILIES = new AtomicInteger(), IMPALA_LILIES = new AtomicInteger();
+            RIVER_LILIES = new AtomicInteger(), IMPALA_LILIES = new AtomicInteger(), LOTUSES = new AtomicInteger(),
+            MELONS = new AtomicInteger();
 
     public WoodlandPlantFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -185,6 +201,12 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
         }
         if (open && random.nextInt(IMPALA_ONE_IN) == 0) {
             laid += impalaLilies(level, random, x0, z0, kept, wet, anyLand);
+        }
+        if (wet.anyWater() && random.nextFloat() < LOTUS_CLUSTER) {
+            laid += lotuses(level, random, x0, z0, wet, anyLand);
+        }
+        if (woodland && wet.anyWater() && random.nextFloat() < MELON_PATCH) {
+            laid += melons(level, random, x0, z0, wet, kept, anyLand);
         }
         if (woodland) {
             if (random.nextFloat() < OPEN_DRIFT) {
@@ -495,6 +517,88 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
         return laid.size();
     }
 
+    // ---- the lotus and the melon (step 4) ----
+
+    /**
+     * A cluster of blue Nile lotuses on the still water of a pan or oxbow in the chunk (never a river's channel: a column
+     * of the river's own biome), on water {@link #LOTUS_DEEPEST} deep at most, every pad on water; how many. A flower in
+     * bud or open looks at the clock at once and opens or shuts by it.
+     */
+    static int lotuses(WorldGenLevel level, RandomSource random, int x0, int z0, Wet wet, boolean anyLand) {
+        BlueNileLotusBlock lotus = WoodlandPlantBlocks.LOTUS.get();
+        List<BlockPos> laid = group(random, x0, z0, (x, z) -> wet.water(x, z, 0),
+                LOTUS_FEWEST + random.nextInt(LOTUS_MOST - LOTUS_FEWEST + 1), LOTUS_NEAR, (x, z, mine) -> {
+                    BlockPos feet = feet(level, x, z);
+                    int deep = 0;
+                    while (deep <= LOTUS_DEEPEST && level.getFluidState(feet.below(deep + 1)).is(FluidTags.WATER)) {
+                        deep++;
+                    }
+                    if (deep == 0 || deep > LOTUS_DEEPEST || !anyLand && level.getBiome(feet).is(RIVER)) {
+                        return null;
+                    }
+                    BlockState state = lotus.defaultBlockState().setValue(BlueNileLotusBlock.SHAPE3, random.nextInt(3))
+                            .setValue(GrownLilyBlock.FACING, Direction.from2DDataValue(random.nextInt(4)));
+                    float flower = BlueNileLotusBlock.FLOWER_DAYS / (BlueNileLotusBlock.FLOWER_DAYS + BlueNileLotusBlock.PAD_DAYS);
+                    state = lotus.at(state, random.nextFloat() < flower ? "bud" : "pad");
+                    if (!RaisinBushBlock.free(level.getBlockState(feet)) || lotus.unfit(level, feet, state) != null) {
+                        return null;
+                    }
+                    lotus.plant(level, feet, state, Block.UPDATE_CLIENTS);
+                    if (BlueNileLotusBlock.flowering(state)) {
+                        level.scheduleTick(feet, lotus, 1 + random.nextInt(20));
+                    }
+                    return feet;
+                });
+        LOTUSES.addAndGet(laid.size());
+        return laid.size();
+    }
+
+    /** The savanna's river biome (a lotus keeps off its channel). */
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> RIVER = net.minecraft.resources.ResourceKey
+            .create(net.minecraft.core.registries.Registries.BIOME,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "savanna_river"));
+
+    /**
+     * One or two horned melon vines on sunny open grass near water (no leaves over them, {@link #MELON_FROM} to
+     * {@link #MELON_TO} from it), where the grown vine fits; how many. Each at a stage of its round weighted by its days.
+     */
+    static int melons(WorldGenLevel level, RandomSource random, int x0, int z0, Wet wet, RaisinBushFeature.Area kept, boolean anyLand) {
+        HornedMelonBlock melon = WoodlandPlantBlocks.MELON.get();
+        List<BlockPos> laid = group(random, x0, z0, (x, z) -> !wet.wet(x, z, MELON_FROM - 1) && wet.water(x, z, MELON_TO) && kept.in(x, z),
+                1 + random.nextInt(2), 4.5, (x, z, mine) -> {
+                    BlockPos feet = feet(level, x, z);
+                    if (!level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK)
+                            || level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) != feet.getY()
+                            || !anyLand && !TreeLands.woodland(level.getBiome(feet)) || !RaisinBushBlock.free(level.getBlockState(feet))) {
+                        return null;
+                    }
+                    BlockState state = melon.at(melon.defaultBlockState().setValue(HornedMelonBlock.SHAPE3, random.nextInt(3))
+                            .setValue(GrownLilyBlock.FACING, Direction.from2DDataValue(random.nextInt(4))), melonStage(random));
+                    if (melon.unfit(level, feet, state) != null) {
+                        return null;
+                    }
+                    melon.plant(level, feet, state, Block.UPDATE_CLIENTS);
+                    return feet;
+                });
+        MELONS.addAndGet(laid.size());
+        return laid.size();
+    }
+
+    private static String melonStage(RandomSource random) {
+        float total = 0;
+        for (String s : HornedMelonBlock.STAGE.names()) {
+            total += HornedMelonBlock.DAYS.get(s);
+        }
+        float r = random.nextFloat() * total;
+        for (String s : HornedMelonBlock.STAGE.names()) {
+            r -= HornedMelonBlock.DAYS.get(s);
+            if (r < 0) {
+                return s;
+            }
+        }
+        return "vine";
+    }
+
     // ---- the water and wet ground round the chunk ----
 
     /**
@@ -552,9 +656,11 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
             return;
         }
         SavannaMod.LOGGER.info("[woodland plants] new land this sitting: {} savanna chunks; {} thickets ({} bushes), {} flower drifts "
-                + "({} flowers), {} river lily patches ({} lilies), {} impala lilies", CHUNKS.get(), THICKETS.get(), BUSHES_LAID.get(),
-                DRIFTS.get(), FLOWERS.get(), RIVER_PATCHES.get(), RIVER_LILIES.get(), IMPALA_LILIES.get());
-        for (AtomicInteger n : new AtomicInteger[] {CHUNKS, THICKETS, BUSHES_LAID, DRIFTS, FLOWERS, RIVER_PATCHES, RIVER_LILIES, IMPALA_LILIES}) {
+                + "({} flowers), {} river lily patches ({} lilies), {} impala lilies, {} blue Nile lotuses, {} horned melons", CHUNKS.get(),
+                THICKETS.get(), BUSHES_LAID.get(), DRIFTS.get(), FLOWERS.get(), RIVER_PATCHES.get(), RIVER_LILIES.get(), IMPALA_LILIES.get(),
+                LOTUSES.get(), MELONS.get());
+        for (AtomicInteger n : new AtomicInteger[] {CHUNKS, THICKETS, BUSHES_LAID, DRIFTS, FLOWERS, RIVER_PATCHES, RIVER_LILIES, IMPALA_LILIES,
+            LOTUSES, MELONS}) {
             n.set(0);
         }
     }

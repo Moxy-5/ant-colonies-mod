@@ -98,7 +98,7 @@ public abstract class GrownLilyBlock extends Block implements GuardedPlant {
         return true;
     }
 
-    /** Whether it sways when brushed and in a breeze near the camera ({@code client/LilySway}). */
+    /** Whether it sways when a body pushes through it ({@code client/LilySway}; no breeze, the user's call). */
     public boolean sways() {
         return true;
     }

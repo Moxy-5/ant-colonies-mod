@@ -1,4 +1,4 @@
-# More colour for the woodland: Neon's ten plants into the game (planned 2026-12-07; steps 1 to 3 built)
+# More colour for the woodland: Neon's ten plants into the game (planned 2026-12-07; all four steps built)
 
 The user (2026-12-07): "in preparation of adding the bees it's time to add a lot more color to the woodland ... the only
 interactions with these new plants will be the impala and bees when I add them ... plan this out in a way it won't take
@@ -204,6 +204,51 @@ the flowers' `facing` on the leaning form). Nothing registered yet, so nothing c
   film `tools/film/plants_cutout.film`. Step 4's lotus and melon come out of the same fixed exporter.
 - **No full run** for this step (the user, 2026-12-07: "the full run is unnecessary"); its own test and the `worldgen`
   tests were run.
+
+**Step 4, as built (2026-12-08, `claude/woodland-step4-ae2c1f`).**
+- **The blue Nile lotus** (`block/plant/BlueNileLotusBlock`, its own block and guard on the lilies' base): its root block
+  the air on the water, as a lily pad's, its guards on the water round it; three forms, any turn; walked and swum
+  through. Stages `pad`, `bud`, `open`: a flower comes up as a bud at night only, opens at sunrise (6:00) and shuts at dusk
+  (18:00) by the shared day clock, each lotus up to 30 s after the clock's turn (its own fixed delay, so a pan opens one
+  by one; my pick); it looks at the clock with scheduled ticks (at most a minute apart, a second after it is put down),
+  so a clock set by a command is caught up. A flower lasts about 3 days and sinks at night, pads about 4 more (my picks;
+  the real flower opens mid-morning to afternoon, three days each: here sunrise to dusk, the plan's call). No new flowers
+  in the dry season. Its rhizome is put on still water as a lily pad (Minecraft's own water-placing item), every pad on
+  a water source; it goes when its water does; broken, its rhizome. It nods when pushed (the soft feel).
+- **The horned melon** (`block/plant/HornedMelonBlock`): one block draws the vine from the sprout on, its guards round it
+  from the start, so a seed plants only where the grown vine fits; three forms, any turn; walked through; too low to
+  sway. Its round (my picks): sprout 3 days, vine 3, flowering 3, unripe 3, ripe 4, then a vine again (unpicked melons
+  fall and rot), no flowers in the dry season. Picked ripe: 2 or 3 horned melons, a vine again. A melon is cut into 4
+  slices and a slice into a seed (crafting, as Minecraft's melon; Neon's card wanted both from one recipe, which
+  Minecraft cannot do); a slice is 2 food eaten fast; the whole melon is not eaten (spiky rind). Broken: a seed (three
+  when ripe) and its melons. Fire burns it to a sprout of its form.
+- **New land** (`worldgen/WoodlandPlantFeature`): half the savanna chunks with water at the surface get a cluster of 2 to
+  5 lotuses, each within 3.2 of another, on water 1 or 2 deep, never a column of the river's biome (so pans and
+  oxbows, both lands; a flower in bud looks at the clock at once); a woodland chunk with water near gets a vine or two
+  of horned melon a third of the time (my pick 0.35), on grass with no leaves over it, 3 to 12 blocks from water.
+- **Command:** `/antcolonies bush blue_nile_lotus <pad|bud|open> [form] [facing]` (run from in the water or over it) and
+  `/antcolonies bush horned_melon <sprout|vine|flowering|unripe|ripe> [form] [facing]`, form 1 to 3.
+- **No breeze (the user's call):** `client/LilySway` keeps no plants live round the camera and draws no breeze. A plant
+  stays in its chunk's mesh, still; a body that pushes it (a player or an animal 0.6 wide or more, within 32 blocks of
+  the camera) makes it live, and once nothing pushes it and its spring has settled it goes back into the mesh. The push
+  spring-back and the pollen puff stay (my pick, as they cost nothing until something walks through). `LilySpringTest`
+  checks a plant goes back only once still and that no breeze is left.
+- **Tests** (`land`): `theLotusFloatsOnStillWaterOpenByDayShutAtNight`, `theHornedMelonGrowsIsPickedBackToVineAndSliced`,
+  and the new-land test now with a small pan, finding lotuses on still water and melons on open grass near it.
+- **Measured** (`tools/film/woodland_field.film -PlilyCost`, three runs, the same flat field of 2,630 plants laid by the
+  command; the film now ends with two herd scenes):
+  - **Frames:** the middle frame over the field 0.75, 0.90 and 0.94 ms against 0.77, 0.88 and 0.86 with no plants in the
+    same runs (with the breeze, step 3: 0.74 against 0.77). Run to run it moves about 0.1 ms, so the plants cost nothing
+    measurable either way. What went is the breeze's own drawing: 6 to 12 flowers kept live round the camera, 0.06 to
+    0.16 ms a frame; now none is live while nothing pushes one (0 ms).
+  - **Rebuilds:** 12 cows left to wander in the field for 2 minutes pushed one flower (a cow stood in it the whole time:
+    1 plant live, 0.03 ms a frame, 1 chunk section rebuilt); 12 cows walked 40 blocks east at 1 block a second through it
+    pushed 2 flowers (4 sections rebuilt in 40 s). Each pushed plant costs two rebuilds (going live, going back) and
+    0.03 to 0.06 ms a frame while it springs. That strip of field held few flowers; a herd through a thick drift pushes
+    more, still only while it walks.
+  - **Looks** (`tools/film/lotus_melon.film`, contact sheet `run-film/screenshots/lotus_melon_sheet.png`): the lotus's
+    pads and petals and the melon's leaves see-through, no black tops (BUGS 607's fixed exporter); the lotus open at
+    noon and shut in bud at 19:00.
 
 Rough sizes (a guess, not measured): step 1 under an hour, step 2 the longest, steps 3 and 4 shorter. Each step is
 committed and pushed when its `land` run passes, and `C:\Ant Mod` moved to it, so the user can test any step at once.

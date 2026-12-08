@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
- * The lilies' springs and bend (Neon's card part 3A, 2026-12-07): the river lily whippy, swinging several times and
+ * The lilies' springs and bend (Neon's card part 3A, 2026-12-07; no breeze since 2026-12-08): the river lily whippy, swinging several times and
  * settling in about two seconds, the impala lily stiff and quick; the bend leaves the foot where it is and swings the
  * top round its lean; the reeds' own spring unchanged by the lilies' (it shares the code).
  */
@@ -75,6 +75,38 @@ class LilySpringTest {
             assertEquals(a.x, b.x, 0.0);
         }
         assertTrue(Math.abs(a.x) < 0.01F, "the reeds are back in about a second and a half");
+    }
+
+    /**
+     * No breeze (the user, 2026-12-08): a plant goes live only while pushed, and back into its chunk's mesh once nothing
+     * pushes it and its spring has settled, never while a body is still in it.
+     */
+    @Test
+    void aPushedPlantGoesBackIntoItsChunkOnlyOnceStill() {
+        LilySway.Lily lily = new LilySway.Lily(net.minecraft.core.BlockPos.ZERO, true);
+        for (int t = 0; t < 40; t++) {
+            lily.spring.wantX = LilySway.RIVER_MOST;
+            lily.pushed = true;
+            lily.spring.step(lily.pull(), lily.damp());
+            assertTrue(!lily.still(), "a plant a body stands in stays live");
+        }
+        int t = 0;
+        lily.pushed = false;
+        lily.spring.wantX = 0;
+        while (!lily.still() && t < 400) {
+            lily.spring.step(lily.pull(), lily.damp());
+            t++;
+        }
+        assertTrue(t >= 30 && t <= 120, "let go, it swings back and is still again in a few seconds, took " + t + " ticks");
+    }
+
+    @Test
+    void thereIsNoBreeze() {
+        for (java.lang.reflect.Field f : LilySway.class.getDeclaredFields()) {
+            String n = f.getName();
+            assertTrue(!n.contains("BREEZE") && !n.contains("GUST") && !n.contains("WIND") && !n.equals("NEAR") && !n.equals("KNOWN"),
+                    "the breeze and the plants kept live round the camera are gone (the user's call), found " + n);
+        }
     }
 
     /** The vertices a bend gives out. */

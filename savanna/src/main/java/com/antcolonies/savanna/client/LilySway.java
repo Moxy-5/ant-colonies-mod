@@ -47,37 +47,35 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
 
 /**
- * The savanna lilies sway (Neon's card part 3A, {@code docs/handoff/savanna_lilies.md}; the user, 2026-12-07, "Yes, build
- * them"): pushed aside when a player or a big animal goes through them and springing back, and moving in a light breeze,
- * near the camera only. The river lily is soft and whippy (up to {@link #RIVER_MOST} over, swinging three or four times
- * as it settles in about two seconds), the woody impala lily stiff (up to {@link #IMPALA_MOST}, a short shudder settling
- * in about a second and a quarter); a push puffs a little pollen from a river lily in flower and shakes petals from an
- * impala lily in flower.
+ * The savanna lilies and woodland flowers sway when pushed (Neon's card part 3A, {@code docs/handoff/savanna_lilies.md};
+ * the user, 2026-12-07, "Yes, build them"): pushed aside when a player or a big animal goes through them and springing
+ * back. The river lily is soft and whippy (up to {@link #RIVER_MOST} over, swinging three or four times as it settles in
+ * about two seconds), the woody impala lily stiff (up to {@link #IMPALA_MOST}, a short shudder settling in about a second
+ * and a quarter); a push puffs a little pollen from a river lily in flower and shakes petals from an impala lily in flower.
+ * <b>No breeze</b> (the user, 2026-12-08: "thats what shaders are for and its just unnecessary gpu load",
+ * {@code docs/plans/woodland-color.md}, step 4): a plant nobody touches stands still in its chunk's mesh, costing nothing.
  *
- * <p>How it is drawn: a lily is a block, drawn once into its chunk's mesh, and a block model cannot move. So the grown
- * lilies within {@link #NEAR} blocks of the camera are "live": their chunk mesh leaves them out (their model's
- * {@link Model}, asked by the chunk builder, hides them) and this draws each one every frame, its own model as the chunk
- * draws it (recorded once, {@link Mesh}) bent from its foot the way the reeds bend ({@link PlantPushClient.Bend}: a point
- * moves by the lean times the square of its share of the plant's height). Past {@link #FAR} blocks a lily goes back into
- * its chunk's mesh, still and costing nothing; going live and back each redraw its chunk section once. A live lily out of
- * the camera's sight is not drawn. The chunk builder
- * also tells this where the lilies are ({@link #KNOWN}), so no search is needed.
+ * <p>How it is drawn: a plant is a block, drawn once into its chunk's mesh, and a block model cannot move. So a plant a
+ * body pushes goes "live": its chunk mesh leaves it out (its model's {@link Model}, asked by the chunk builder, hides it)
+ * and this draws it every frame, its own model as the chunk draws it (recorded once, {@link Mesh}) bent from its foot the
+ * way the reeds bend ({@link PlantPushClient.Bend}: a point moves by the lean times the square of its share of the plant's
+ * height). Once nothing pushes it and its spring has settled it goes back into its chunk's mesh (drawn here
+ * {@link #GRACE} ticks longer while the chunk is built again). Going live and back each rebuild its chunk section once.
+ * A live plant out of the camera's sight is not drawn; at most {@link #MOST_LIVE} are live at once.
  *
- * <p>Who pushes is the reeds' rule ({@link PlantPush#pusher}: a player or an animal at least 0.6 wide). A box over a
- * lily's root or one of its guards leans it, a still body straight away from its middle, a moving one forward and out
- * of its way (never back while pushed), the more the deeper the box goes into its leaves (fully when it reaches the
- * lily's middle; {@link Lily#spread}): a buffalo walking over a river lily lays it right over, one brushing past an
- * impala lily's trunk leans it most of its way, an impala passing a block off only stirs its leaf tips. The spring is
- * the reeds' ({@link PlantPushClient.Sway}) with each lily's own pull and
- * damping. The breeze (my picks): a wave rolling across the land from the east-south-east, its gusts leaning a river lily
- * up to {@link #RIVER_BREEZE} and an impala lily {@link #IMPALA_BREEZE}, faded in and out over a second as a lily goes
- * live or back.
+ * <p>Who pushes is the reeds' rule ({@link PlantPush#pusher}: a player or an animal at least 0.6 wide), within
+ * {@link #REACH} blocks of the camera. A box over a plant's root or one of its guards leans it, a still body straight
+ * away from its middle, a moving one forward and out of its way (never back while pushed), the more the deeper the box
+ * goes into its leaves (fully when it reaches the plant's middle; {@link Lily#spread}): a buffalo walking over a river
+ * lily lays it right over, one brushing past an impala lily's trunk leans it most of its way, an impala passing a block
+ * off only stirs its leaf tips. The spring is the reeds' ({@link PlantPushClient.Sway}) with each plant's own pull and
+ * damping.
  */
 @EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT)
 public final class LilySway {
-    /** How near the camera a lily goes live, and how far it goes back into its chunk (blocks; my picks, Neon's 16). */
-    static final double NEAR = 16, FAR = 20;
-    /** The most lilies live at once (the nearest come first as the camera nears them). */
+    /** How near the camera a body must be for its pushes to be drawn (blocks; my pick). */
+    static final double REACH = 32;
+    /** The most plants live at once (a herd through a field: the first pushed come first). */
     static final int MOST_LIVE = 48;
     /** The river lily's spring (per tick): swings about 3.6 times, under a twentieth in 44 ticks (2.2 s; Neon's feel). */
     static final float RIVER_PULL = 0.25F, RIVER_DAMP = 0.13F;
@@ -89,36 +87,29 @@ public final class LilySway {
      * inside Neon's 22 to 30 and 8 to 14 ({@code LilySpringTest}); the first picks, 29 and 12, peaked at 43 and 17.
      */
     static final float RIVER_MOST = 0.35F, IMPALA_MOST = 0.15F;
-    /** The breeze's biggest lean (radians: 4 and 1.5 degrees, Neon's 2 to 4 and 1 to 2). */
-    static final float RIVER_BREEZE = 0.07F, IMPALA_BREEZE = 0.026F;
-    /** The way the breeze leans them (from the east-south-east, my pick), unit. */
-    static final float WIND_X = -0.94F, WIND_Z = -0.342F;
-    /** The breeze's wave: radians a second, and across the land per block (Neon's). */
-    static final double GUST_RATE = 1.4, GUST_X = 0.35, GUST_Z = 0.25;
-    /** Ticks to fade the breeze in or out, ticks a lily is still drawn here after its chunk has it again, ticks between recordings. */
-    static final int RAMP = 20, GRACE = 20, RECORD_AGAIN = 100;
-    /** Ticks between two puffs of one lily. */
+    /** Ticks a plant is still drawn here after its chunk has it again, ticks between recordings. */
+    static final int GRACE = 20, RECORD_AGAIN = 100;
+    /** Ticks between two puffs of one plant. */
     static final int PUFF_AGAIN = 30;
 
-    /** Every grown lily's root block the chunk builder has drawn or hidden (thread safe: it builds off the main thread). */
-    static final Set<Long> KNOWN = ConcurrentHashMap.newKeySet();
-    /** The lilies the chunk builder leaves out (drawn here). */
+    /** The plants the chunk builder leaves out (drawn here; thread safe: it builds off the main thread). */
     static final Set<Long> HIDDEN = ConcurrentHashMap.newKeySet();
-    /** The live lilies, by root block. */
+    /** The live plants, by root block. */
     private static final Map<Long, Lily> LIVE = new HashMap<>();
     private static ClientLevel liveIn;
     private static long ticks;
 
     private static final ModelProperty<Boolean> HIDE = new ModelProperty<>();
 
-    /** One live lily. */
+    /** One live plant. */
     static final class Lily {
         final BlockPos pos;
         /** The river lily's soft feel (else the impala lily's stiff one); {@link GrownLilyBlock#softSway}. */
         final boolean river;
         final PlantPushClient.Sway spring = new PlantPushClient.Sway(true);
-        float fade, oldFade;
-        boolean leaving, touched, touchedBefore;
+        /** Pushed this tick; pushed by a body on the move this tick, and the tick before. */
+        boolean pushed, touched, touchedBefore;
+        /** The tick it went back into its chunk's mesh (-1 while it is out of it). */
         long backAt = -1;
         int puffWait;
         Mesh mesh;
@@ -151,6 +142,11 @@ public final class LilySway {
         float most() {
             return river ? RIVER_MOST : IMPALA_MOST;
         }
+
+        /** Whether it may go back into its chunk's mesh: nothing pushes it and its spring has settled. */
+        boolean still() {
+            return !pushed && spring.settled();
+        }
     }
 
     private LilySway() {
@@ -158,7 +154,7 @@ public final class LilySway {
 
     // ---------------------------------------------------------------- the chunk builder's side
 
-    /** A grown lily's model: as baked, but left out of its chunk while the lily is live. */
+    /** A swaying plant's model: as baked, but left out of its chunk while the plant is live. */
     static final class Model extends BakedModelWrapper<BakedModel> {
         Model(BakedModel baked) {
             super(baked);
@@ -166,10 +162,8 @@ public final class LilySway {
 
         @Override
         public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
-            long at = pos.asLong();
-            KNOWN.add(at);
             data = super.getModelData(level, pos, state, data);
-            return HIDDEN.contains(at) ? data.derive().with(HIDE, true).build() : data;
+            return HIDDEN.contains(pos.asLong()) ? data.derive().with(HIDE, true).build() : data;
         }
 
         @Override
@@ -186,7 +180,7 @@ public final class LilySway {
 
     @SubscribeEvent
     public static void onModelsBaked(ModelEvent.ModifyBakingResult event) {
-        // every grown plant on the lilies' base that sways: the two lilies and the woodland flowers (not the bushes)
+        // every grown plant on the lilies' base that sways: the two lilies, the woodland flowers and the lotus
         for (Map.Entry<ModelResourceLocation, BakedModel> e : event.getModels().entrySet()) {
             ModelResourceLocation at = e.getKey();
             if (at.id().getNamespace().equals(SavannaMod.MODID) && !at.variant().equals("inventory")
@@ -205,7 +199,6 @@ public final class LilySway {
         if (level != liveIn) {
             LIVE.clear();
             HIDDEN.clear();
-            KNOWN.clear();
             liveIn = level;
         }
         if (level == null || mc.isPaused() || !level.tickRateManager().runsNormally()) {
@@ -213,46 +206,15 @@ public final class LilySway {
         }
         ticks++;
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
-        for (Iterator<Long> it = KNOWN.iterator(); it.hasNext(); ) {
-            long at = it.next();
-            BlockPos pos = BlockPos.of(at);
-            Lily lily = LIVE.get(at);
-            double d2 = pos.distToCenterSqr(cam);
-            if (lily == null) {
-                if (d2 <= NEAR * NEAR && LIVE.size() < MOST_LIVE) {
-                    BlockState state = level.getBlockState(pos);
-                    if (state.getBlock() instanceof GrownLilyBlock grown && grown.sways()) {
-                        lily = new Lily(pos, grown.softSway());
-                        LIVE.put(at, lily);
-                        HIDDEN.add(at);
-                        redraw(mc, pos);
-                    } else {
-                        it.remove();                           // (the builder tells again if one grows here)
-                    }
-                } else if (Math.floorMod(ticks + at, 100L) == 0 && !level.isLoaded(pos)) {
-                    it.remove();
-                }
-            } else {
-                boolean leave = d2 > FAR * FAR;
-                if (!leave && lily.leaving && lily.backAt >= 0) {
-                    HIDDEN.add(at);                            // came near again before it was let go
-                    redraw(mc, pos);
-                    lily.backAt = -1;
-                }
-                lily.leaving = leave;
-            }
-        }
         for (Lily lily : LIVE.values()) {
             lily.spring.wantX = 0;
             lily.spring.wantZ = 0;
+            lily.pushed = false;
             lily.touched = false;
         }
-        if (!LIVE.isEmpty()) {
-            double reach = (FAR + 4) * (FAR + 4);
-            for (Entity entity : level.entitiesForRendering()) {
-                if (PlantPush.pusher(entity) && entity.distanceToSqr(cam) < reach) {
-                    feel(level, entity);
-                }
+        for (Entity entity : level.entitiesForRendering()) {
+            if (PlantPush.pusher(entity) && entity.distanceToSqr(cam) < REACH * REACH) {
+                feel(mc, level, entity);
             }
         }
         for (Iterator<Map.Entry<Long, Lily>> it = LIVE.entrySet().iterator(); it.hasNext(); ) {
@@ -277,12 +239,14 @@ public final class LilySway {
             }
             lily.touchedBefore = lily.touched;
             lily.puffWait--;
-            lily.oldFade = lily.fade;
-            lily.fade = lily.leaving ? Math.max(0, lily.fade - 1F / RAMP) : Math.min(1, lily.fade + 1F / RAMP);
-            if (lily.leaving && lily.fade == 0 && s.settled()) {
+            if (lily.pushed && lily.backAt >= 0) {
+                HIDDEN.add(e.getKey());                        // pushed again before it was let go
+                redraw(mc, lily.pos);
+                lily.backAt = -1;
+            } else if (lily.still()) {
                 if (lily.backAt < 0) {
                     HIDDEN.remove(e.getKey());                 // back into its chunk, drawn here a little longer
-                    redraw(Minecraft.getInstance(), lily.pos);
+                    redraw(mc, lily.pos);
                     lily.backAt = ticks;
                 } else if (ticks - lily.backAt > GRACE) {
                     it.remove();
@@ -291,20 +255,42 @@ public final class LilySway {
         }
     }
 
-    /** Its chunk section built again (it hides or shows the lily). */
+    /** Sections built again by going live and back since the last cost line (measured with {@code -PlilyCost}). */
+    private static long redraws;
+
+    /** Its chunk section built again (it hides or shows the plant). */
     private static void redraw(Minecraft mc, BlockPos pos) {
+        redraws++;
         mc.levelRenderer.setSectionDirty(net.minecraft.core.SectionPos.blockToSectionCoord(pos.getX()),
                 net.minecraft.core.SectionPos.blockToSectionCoord(pos.getY()), net.minecraft.core.SectionPos.blockToSectionCoord(pos.getZ()));
     }
 
+    /** The live plant at root, made live now if it is a swaying plant and there is room; null when it cannot be. */
+    private static Lily wake(Minecraft mc, ClientLevel level, BlockPos root) {
+        long at = root.asLong();
+        Lily lily = LIVE.get(at);
+        if (lily != null || LIVE.size() >= MOST_LIVE) {
+            return lily;
+        }
+        BlockState state = level.getBlockState(root);
+        if (!(state.getBlock() instanceof GrownLilyBlock grown) || !grown.sways()) {
+            return null;
+        }
+        lily = new Lily(root.immutable(), grown.softSway());
+        LIVE.put(at, lily);
+        HIDDEN.add(at);
+        redraw(mc, root);
+        return lily;
+    }
+
     /**
-     * What {@code entity} does to the live lilies under its boxes: each lily whose root or guard block a box overlaps
-     * leans, the deeper the box is in its leaves the more; a still body leans it straight away from its middle, a moving
-     * one forward and out of its way (the reeds' rule, away from the middle and a little along the way, flipped a lily
-     * from forward to back in one tick as a body's middle passed it, and the whippy spring then swung it 70 degrees, flat
-     * on the ground: the first film, 2026-12-07).
+     * What {@code entity} does to the plants under its boxes: each plant whose root or guard block a box overlaps goes
+     * live ({@link #wake}) and leans, the deeper the box is in its leaves the more; a still body leans it straight away
+     * from its middle, a moving one forward and out of its way (the reeds' rule, away from the middle and a little along
+     * the way, flipped a lily from forward to back in one tick as a body's middle passed it, and the whippy spring then
+     * swung it 70 degrees, flat on the ground: the first film, 2026-12-07).
      */
-    private static void feel(ClientLevel level, Entity entity) {
+    private static void feel(Minecraft mc, ClientLevel level, Entity entity) {
         double mx = entity.getX() - entity.xo, mz = entity.getZ() - entity.zo, ml = Math.sqrt(mx * mx + mz * mz);
         boolean moving = ml > 0.03;
         if (ml > 1.0E-3) {
@@ -315,6 +301,7 @@ public final class LilySway {
             mz = 0;
         }
         Map<Long, double[]> pushes = new HashMap<>();             // root -> {lean x, lean z, closeness}
+        Map<Long, Lily> who = new HashMap<>();
         for (AABB box : PlantPush.body(entity)) {
             Vec3 mid = box.getCenter();
             double wantX = mx, wantZ = mz;
@@ -328,7 +315,7 @@ public final class LilySway {
                 } else {
                     return;
                 }
-                Lily lily = LIVE.get(root.asLong());
+                Lily lily = wake(mc, level, root);
                 if (lily == null) {
                     return;
                 }
@@ -351,13 +338,15 @@ public final class LilySway {
                 }
                 double wl = Math.sqrt(wx * wx + wz * wz);
                 pushes.put(root.asLong(), wl >= 1.0E-3 ? new double[] {wx / wl, wz / wl, close} : new double[] {0, 0, 0});
+                who.put(root.asLong(), lily);
+                lily.pushed = true;
                 if (moving) {
                     lily.touched = true;
                 }
             });
         }
         pushes.forEach((root, p) -> {
-            Lily lily = LIVE.get(root);
+            Lily lily = who.get(root);
             lily.spring.wantX += (float) (p[0] * lily.most() * p[2]);
             lily.spring.wantZ += (float) (p[1] * lily.most() * p[2]);
         });
@@ -388,7 +377,13 @@ public final class LilySway {
 
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || LIVE.isEmpty() || event.getPoseStack() == null) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || event.getPoseStack() == null) {
+            return;
+        }
+        if (COST) {
+            costLine();
+        }
+        if (LIVE.isEmpty()) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -399,7 +394,6 @@ public final class LilySway {
         long start = COST ? System.nanoTime() : 0;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Vec3 cam = event.getCamera().getPosition();
-        double seconds = (level.getGameTime() + partial) / 20.0;
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         List<RenderType> used = new ArrayList<>(2);
         boolean recording = false;
@@ -422,11 +416,8 @@ public final class LilySway {
                 lily.mesh = Mesh.record(mc, level, lily.pos, state);
             }
             BlockPos pos = lily.pos;
-            float fade = Mth.lerp(partial, lily.oldFade, lily.fade);
-            float gust = (float) Math.sin(seconds * GUST_RATE + pos.getX() * GUST_X + pos.getZ() * GUST_Z);
-            float breeze = (lily.river ? RIVER_BREEZE : IMPALA_BREEZE) * fade * (0.35F + 0.65F * gust);
             PlantPushClient.Sway s = lily.spring;
-            float leanX = Mth.lerp(partial, s.oldX, s.x) + WIND_X * breeze, leanZ = Mth.lerp(partial, s.oldZ, s.z) + WIND_Z * breeze;
+            float leanX = Mth.lerp(partial, s.oldX, s.x), leanZ = Mth.lerp(partial, s.oldZ, s.z);
             float top = (float) grown.shapeOf(state).top(grown.stageName(state));
             float ox = (float) (pos.getX() - cam.x), oy = (float) (pos.getY() - cam.y), oz = (float) (pos.getZ() - cam.z);
             for (Mesh.Part part : lily.mesh.parts) {
@@ -447,12 +438,16 @@ public final class LilySway {
             costNanos += System.nanoTime() - start;
             costLilies += LIVE.size();
             costDrawn += drawn;
-            if (++costFrames == 600) {
-                SavannaMod.LOGGER.info("[lily sway] {} live and {} in sight on average, {} ms a frame drawing them ({} frames)",
-                        String.format("%.1f", costLilies / 600.0), String.format("%.1f", costDrawn / 600.0),
-                        String.format("%.3f", costNanos / 600.0 / 1.0E6), costFrames);
-                costNanos = costFrames = costLilies = costDrawn = 0;
-            }
+        }
+    }
+
+    /** Every 600 frames with {@code -PlilyCost}: the live plants, the time drawing them and the sections rebuilt. */
+    private static void costLine() {
+        if (++costFrames == 600) {
+            SavannaMod.LOGGER.info("[lily sway] {} live and {} in sight on average, {} ms a frame drawing them, {} chunk sections "
+                    + "rebuilt by plants going live or back ({} frames)", String.format("%.1f", costLilies / 600.0),
+                    String.format("%.1f", costDrawn / 600.0), String.format("%.3f", costNanos / 600.0 / 1.0E6), redraws, costFrames);
+            costNanos = costFrames = costLilies = costDrawn = redraws = 0;
         }
     }
 

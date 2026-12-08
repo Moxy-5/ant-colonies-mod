@@ -42,9 +42,30 @@ public class WoodlandSeedItem extends Item {
         if (!RaisinBushBlock.free(level.getBlockState(pos)) || !grown.soilUnder(level, pos)) {
             return InteractionResult.FAIL;
         }
+        if (grown instanceof HornedMelonBlock melon) {
+            return plantMelon(context, level, pos, melon);
+        }
         if (!level.isClientSide) {
             BlockState planted = sprout(level, pos, grown);
             level.setBlock(pos, planted, Block.UPDATE_ALL);
+            level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
+            Player player = context.getPlayer();
+            level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(player, planted));
+            if (player == null || !player.getAbilities().instabuild) {
+                context.getItemInHand().shrink(1);
+            }
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** A horned melon's sprout, its block the grown vine's with its guards: only where the grown vine has room. */
+    private static InteractionResult plantMelon(UseOnContext context, Level level, BlockPos pos, HornedMelonBlock melon) {
+        BlockState planted = melon.sproutFor(level, pos, level.random);
+        if (planted == null) {
+            return InteractionResult.FAIL;
+        }
+        if (!level.isClientSide) {
+            melon.plant(level, pos, planted, Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
             Player player = context.getPlayer();
             level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(player, planted));

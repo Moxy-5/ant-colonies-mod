@@ -35,7 +35,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * A grown woodland flower ({@code docs/plans/woodland-color.md}, step 2; Neon's {@code docs/handoff/woodland_flowers.md}):
  * the sodom apple, lion's ear, sun daisy and African lily, one class, each its row of {@link WoodlandPlant}. Built on the
  * lilies' base ({@link GrownLilyBlock}): five forms (one leaning away from a wall, {@code LilyRoom}), its guards where its
- * model reaches, walked through, swaying when brushed and in a breeze ({@code client/LilySway}, the river lily's soft
+ * model reaches, walked through, swaying when brushed ({@code client/LilySway}, the river lily's soft
  * feel or the impala lily's stiff one).
  * <ul>
  * <li><b>Its round:</b> Minecraft's random ticks move it on, each stage its row's days; a leafy one does not flower in

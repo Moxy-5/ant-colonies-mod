@@ -8,6 +8,12 @@
 # plants keep their stages while filmed. Frame times in run-film/screenshots/frames.txt (the scenes
 # woodland_field_empty and woodland_field_plants); the plants laid in run-film/logs/latest.log ("[woodland plants]
 # field:"); with -PlilyCost the swaying flowers' drawing time and how many are drawn live ("[lily sway]").
+# Step 4 (2026-12-08, no breeze): the herd scene at the end lets 12 cows wander through the laid field for 2 minutes,
+# the camera 10 up over them and within 22 blocks of every one (pushes are drawn within 32 of the camera); "[lily sway]" lines (every 600 frames) then count the plants going live as they are pushed
+# and the chunk sections rebuilt by plants going live and back. Its camera is 10 blocks over the cows (1.4 tall), so
+# none comes between it and the ground it looks at. The walk scene after it walks 12 cows (no mind of their own) east
+# 40 blocks at 1 block a second through the field, two by two in six rows 3 apart, the camera 12 over their way's
+# middle looking straight down (every cow within 25 of it; a cow is 1.4 tall, so none near it).
 # Cameras (checked before the first film): 2.5 and 30 blocks over flat grass, over every plant (the bushes 2 blocks
 # tall with their guards, the flowers under 1.5), no animal; the field is laid only after the empty views.
 #   ./gradlew runFilm -PfilmScene=tools/film/woodland_field.film -PlilyCost
@@ -68,3 +74,357 @@ shot walk_4
 camera 3200 -50 -16 0 30
 wait 100
 shot above_close
+scene woodland_field_herd
+cmd summon minecraft:cow 3196 -60 -4
+cmd summon minecraft:cow 3200 -60 -4
+cmd summon minecraft:cow 3204 -60 -4
+cmd summon minecraft:cow 3196 -60 0
+cmd summon minecraft:cow 3204 -60 0
+cmd summon minecraft:cow 3196 -60 4
+cmd summon minecraft:cow 3200 -60 4
+cmd summon minecraft:cow 3204 -60 4
+cmd summon minecraft:cow 3192 -60 8
+cmd summon minecraft:cow 3208 -60 8
+cmd summon minecraft:cow 3192 -60 -8
+cmd summon minecraft:cow 3208 -60 -8
+camera 3200 -50 -12 0 40
+wait 2400
+shot herd
+scene woodland_field_walk
+cmd kill @e[type=cow]
+cmd summon minecraft:cow 3188 -60 -6 {NoAI:1b,Rotation:[-90f,0f],Tags:["walk"]}
+cmd summon minecraft:cow 3191 -60 -6 {NoAI:1b,Rotation:[-90f,0f],Tags:["walk"]}
+cmd summon minecraft:cow 3188 -60 -3 {NoAI:1b,Rotation:[-90f,0f],Tags:["walk"]}
+cmd summon minecraft:cow 3191 -60 -3 {NoAI:1b,Rotation:[-90f,0f],Tags:["walk"]}
+cmd summon minecraft:cow 3188 -60 0 {NoAI:1b,Rotation:[-90f,0f],Tags:["walk"]}
+cmd summon minecraft:cow 3191 -60 0 {NoAI:1b,Rotation:[-90f,0f],Tags:["walk"]}
+cmd summon minecraft:cow 3188 -60 3 {NoAI:1b,Rotation:[-90f,0f],Tags:["walk"]}
+cmd summon minecraft:cow 3191 -60 3 {NoAI:1b,Rotation:[-90f,0f],Tags:["walk"]}
+cmd summon minecraft:cow 3188 -60 6 {NoAI:1b,Rotation:[-90f,0f],Tags:["walk"]}
+cmd summon minecraft:cow 3191 -60 6 {NoAI:1b,Rotation:[-90f,0f],Tags:["walk"]}
+cmd summon minecraft:cow 3188 -60 9 {NoAI:1b,Rotation:[-90f,0f],Tags:["walk"]}
+cmd summon minecraft:cow 3191 -60 9 {NoAI:1b,Rotation:[-90f,0f],Tags:["walk"]}
+camera 3210 -48 1 0 89
+wait 40
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+cmd execute as @e[type=cow,tag=walk] at @s run tp @s ~0.25 ~ ~
+wait 5
+shot walked
+wait 200

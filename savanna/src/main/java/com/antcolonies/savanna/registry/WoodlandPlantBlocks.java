@@ -8,6 +8,8 @@ import java.util.Map;
 import com.antcolonies.savanna.block.bush.PlantGuardBlock;
 import com.antcolonies.savanna.block.lily.GrownLilyBlock;
 import com.antcolonies.savanna.block.lily.LilyYoungBlock;
+import com.antcolonies.savanna.block.plant.BlueNileLotusBlock;
+import com.antcolonies.savanna.block.plant.HornedMelonBlock;
 import com.antcolonies.savanna.block.plant.WoodlandBushBlock;
 import com.antcolonies.savanna.block.plant.WoodlandBushYoungBlock;
 import com.antcolonies.savanna.block.plant.WoodlandFlowerBlock;
@@ -69,6 +71,19 @@ public final class WoodlandPlantBlocks {
             }
         }
     }
+
+    /*
+     * The two odd ones (the plan's step 4), each its own block and guard: the blue Nile lotus on still water, the horned
+     * melon's vine (its sprout a stage of its own block). Walked and swum through.
+     */
+    public static final DeferredBlock<BlueNileLotusBlock> LOTUS = BLOCKS.registerBlock(BlueNileLotusBlock.ID, BlueNileLotusBlock::new,
+            flower().randomTicks().noLootTable());
+    public static final DeferredBlock<PlantGuardBlock> LOTUS_GUARD = BLOCKS.registerBlock(BlueNileLotusBlock.ID + "_guard",
+            p -> new PlantGuardBlock(p, false), flower().noLootTable());
+    public static final DeferredBlock<HornedMelonBlock> MELON = BLOCKS.registerBlock(HornedMelonBlock.ID, HornedMelonBlock::new,
+            flower().randomTicks().noLootTable());
+    public static final DeferredBlock<PlantGuardBlock> MELON_GUARD = BLOCKS.registerBlock(HornedMelonBlock.ID + "_guard",
+            p -> new PlantGuardBlock(p, false), flower().noLootTable());
 
     /** A plant's blocks. */
     public static PlantBlocks of(WoodlandPlant plant) {

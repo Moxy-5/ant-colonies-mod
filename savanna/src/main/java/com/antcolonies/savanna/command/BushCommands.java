@@ -17,6 +17,8 @@ import com.antcolonies.savanna.block.lily.LilyShape;
 import com.antcolonies.savanna.block.lily.LilyYoungBlock;
 import com.antcolonies.savanna.block.lily.RiverLilyBlock;
 import com.antcolonies.savanna.block.lily.RiverLilyStage;
+import com.antcolonies.savanna.block.plant.BlueNileLotusBlock;
+import com.antcolonies.savanna.block.plant.HornedMelonBlock;
 import com.antcolonies.savanna.block.plant.WoodlandBushBlock;
 import com.antcolonies.savanna.block.plant.WoodlandFlowerBlock;
 import com.antcolonies.savanna.block.plant.WoodlandPlant;
@@ -48,7 +50,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * the same way ({@code docs/plans/lilies-and-moth.md}, step 2), and {@code bush <woodland plant> <stage> [form] [facing]}
  * for Neon's woodland flowers and bushes ({@code docs/plans/woodland-color.md}, step 2: {@code sodom_apple},
  * {@code lions_ear}, {@code sun_daisy}, {@code african_lily}, {@code woodland_bush}, {@code natal_plum},
- * {@code kei_apple}, {@code popcorn_cassia}; stages {@code sprout}, {@code young} and the plant's own).
+ * {@code kei_apple}, {@code popcorn_cassia}; stages {@code sprout}, {@code young} and the plant's own), and the two odd
+ * ones (step 4): {@code bush blue_nile_lotus <pad|bud|open>} on still water, {@code bush horned_melon
+ * <sprout|vine|flowering|unripe|ripe>}, form 1 to 3.
  * {@code /antcolonies bush raisin <stage> [shape] [facing]}: a raisin bush put down where the command is run (its root
  * block at the runner's feet; {@code execute positioned ...} for a place), the plan's step 2 ({@code docs/plans/raisin-bush.md}).
  * Stages: {@code sprout}, {@code young}, the grown bush's {@code leafy}, {@code flowers}, {@code green}, {@code ripe},
@@ -90,6 +94,10 @@ public class BushCommands {
         for (WoodlandPlant plant : WoodlandPlant.ALL) {
             event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2))
                     .then(Commands.literal("bush").then(Commands.literal(plant.id()).then(woodlandStage(plant)))));
+        }
+        for (GrownLilyBlock odd : List.<GrownLilyBlock>of(WoodlandPlantBlocks.LOTUS.get(), WoodlandPlantBlocks.MELON.get())) {
+            event.getDispatcher().register(Commands.literal("antcolonies").requires(source -> source.hasPermission(2))
+                    .then(Commands.literal("bush").then(Commands.literal(odd.species()).then(oddStage(odd)))));
         }
     }
 
@@ -199,6 +207,81 @@ public class BushCommands {
         int n = form + 1;
         String way = facing.getSerializedName();
         source.sendSuccess(() -> Component.literal(what + " form " + n + " turned " + way + ", its root at " + pos.toShortString() + "."), true);
+        return 1;
+    }
+
+    // ---- the lotus and the melon (docs/plans/woodland-color.md, step 4) ----
+
+    /** A lotus's or melon's stages (its own block's). */
+    private static List<String> oddStages(GrownLilyBlock odd) {
+        return odd instanceof BlueNileLotusBlock ? BlueNileLotusBlock.STAGE.names() : HornedMelonBlock.STAGE.names();
+    }
+
+    /** {@code <stage> [form] [facing]} for the lotus or the melon: form 1 to 3 (random if left out). */
+    private static RequiredArgumentBuilder<CommandSourceStack, String> oddStage(GrownLilyBlock odd) {
+        List<String> stages = oddStages(odd);
+        return Commands.argument("stage", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(stages, b))
+                .executes(c -> putOdd(c.getSource(), odd, StringArgumentType.getString(c, "stage"), -1, null))
+                .then(Commands.argument("form", IntegerArgumentType.integer(1, 3))
+                        .executes(c -> putOdd(c.getSource(), odd, StringArgumentType.getString(c, "stage"),
+                                IntegerArgumentType.getInteger(c, "form") - 1, null))
+                        .then(Commands.argument("facing", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("north", "east", "south", "west"), b))
+                                .executes(c -> putOdd(c.getSource(), odd, StringArgumentType.getString(c, "stage"),
+                                        IntegerArgumentType.getInteger(c, "form") - 1,
+                                        Direction.byName(StringArgumentType.getString(c, "facing"))))));
+    }
+
+    /**
+     * A blue Nile lotus or horned melon put down where the command is run (a lotus on the water's top: run from in the
+     * water or over it), at a stage, in a form and turn (random if left out). A lotus in bud or open opens or shuts by
+     * the clock within a tick.
+     */
+    private static int putOdd(CommandSourceStack source, GrownLilyBlock odd, String stage, int form, Direction facing) {
+        List<String> stages = oddStages(odd);
+        String name = odd instanceof BlueNileLotusBlock ? "blue Nile lotus" : "horned melon";
+        if (!stages.contains(stage)) {
+            source.sendFailure(Component.literal("Stage must be one of " + String.join(", ", stages) + "."));
+            return 0;
+        }
+        if (facing != null && facing.getAxis().isVertical()) {
+            source.sendFailure(Component.literal("Facing must be north, east, south or west."));
+            return 0;
+        }
+        ServerLevel level = source.getLevel();
+        BlockPos pos = BlockPos.containing(source.getPosition());
+        if (odd instanceof BlueNileLotusBlock) {
+            for (int up = 0; up < 8 && !level.getFluidState(pos).isEmpty(); up++) {
+                pos = pos.above();                          // up out of the water, onto its top
+            }
+        }
+        clearLily(level, pos);
+        if (form < 0) {
+            form = level.random.nextInt(odd.forms());
+        }
+        if (facing == null) {
+            facing = Direction.from2DDataValue(level.random.nextInt(4));
+        }
+        if (!odd.soilUnder(level, pos)) {
+            source.sendFailure(Component.literal(odd instanceof BlueNileLotusBlock
+                    ? "A blue Nile lotus floats on still water: none under " + pos.toShortString() + "."
+                    : "A horned melon grows on grass or dirt: none under " + pos.toShortString() + "."));
+            return 0;
+        }
+        BlockState state = odd.defaultBlockState().setValue(odd.shapeProperty(), form).setValue(GrownLilyBlock.FACING, facing);
+        state = odd instanceof BlueNileLotusBlock lotus ? lotus.at(state, stage) : ((HornedMelonBlock) odd).at(state, stage);
+        String why = odd.unfit(level, pos, state);
+        if (why != null) {
+            source.sendFailure(Component.literal("No " + name + " fits here: " + why + "."));
+            return 0;
+        }
+        odd.plant(level, pos, state, Block.UPDATE_ALL);
+        int n = form + 1;
+        String way = facing.getSerializedName();
+        BlockPos at = pos;
+        source.sendSuccess(() -> Component.literal("A " + name + ", " + stage + ", form " + n + " turned " + way + ", its root at "
+                + at.toShortString() + "."), true);
         return 1;
     }
 

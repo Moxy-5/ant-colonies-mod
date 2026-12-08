@@ -152,6 +152,19 @@ public class SavannaItems {
     public static final DeferredItem<Item> KEI_APPLE_SEEDS = woodlandSeed("kei_apple_seeds", WoodlandPlant.KEI_APPLE);
     public static final DeferredItem<Item> POPCORN_CASSIA_SEEDS = woodlandSeed("popcorn_cassia_seeds", WoodlandPlant.POPCORN_CASSIA);
 
+    /*
+     * The two odd ones (docs/plans/woodland-color.md, step 4, my picks): the lotus's rhizome put on still water as a lily
+     * pad; the horned melon not eaten whole (spiky rind) but cut into slices (crafting), each a little food eaten fast,
+     * a slice into its seeds, as Minecraft's melon.
+     */
+    public static final DeferredItem<Item> BLUE_NILE_LOTUS_RHIZOME = ITEMS.registerItem("blue_nile_lotus_rhizome",
+            p -> new net.minecraft.world.item.PlaceOnWaterBlockItem(WoodlandPlantBlocks.LOTUS.get(), p));
+    public static final DeferredItem<Item> HORNED_MELON = ITEMS.registerSimpleItem("horned_melon");
+    public static final DeferredItem<Item> HORNED_MELON_SLICE = ITEMS.registerSimpleItem("horned_melon_slice",
+            new Item.Properties().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).fast().build()));
+    public static final DeferredItem<Item> HORNED_MELON_SEEDS = ITEMS.registerItem("horned_melon_seeds",
+            p -> new WoodlandSeedItem(WoodlandPlantBlocks.MELON, p));
+
     private static DeferredItem<Item> woodlandSeed(String name, WoodlandPlant plant) {
         return ITEMS.registerItem(name, p -> new WoodlandSeedItem(() -> WoodlandPlantBlocks.of(plant).grown().get(), p));
     }
