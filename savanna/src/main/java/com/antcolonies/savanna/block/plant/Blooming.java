@@ -1,6 +1,9 @@
 package com.antcolonies.savanna.block.plant;
 
+import java.util.List;
+
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A plant the honey bees forage at (the bees' plan {@code docs/plans/honey-bees-game.md}, stage 2): how much of it is in
@@ -15,4 +18,12 @@ public interface Blooming {
 
     /** Its flower points now: 0 out of flower, else {@link #FLOWER} or {@link #BUSH}. */
     int blooms(BlockState state);
+
+    /**
+     * Where a bee lands on it to sip (stage 3): its open flowers' middles, in blocks from its root block's lowest corner
+     * (none out of flower). A plant with flower perches answers with theirs; any other, the middle of its block.
+     */
+    default List<Vec3> flowers(BlockState state) {
+        return blooms(state) > 0 ? List.of(new Vec3(0.5, 0.5, 0.5)) : List.of();
+    }
 }

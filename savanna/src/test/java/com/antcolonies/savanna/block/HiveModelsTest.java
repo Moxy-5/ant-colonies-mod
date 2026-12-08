@@ -117,7 +117,7 @@ class HiveModelsTest {
             assertEquals(stage.twoBlocks(), slots.getAsJsonObject(stage.getSerializedName()).get("uses_lower_block").getAsBoolean(),
                     stage + ": the slot file's uses_lower_block");
             if (!stage.twoBlocks()) {
-                assertEquals(0, BeeWall.half(BeeWall.slots("hanging", stage.getSerializedName()), true).length,
+                assertEquals(0, com.antcolonies.savanna.bee.HiveSlots.half(com.antcolonies.savanna.bee.HiveSlots.slots("hanging", stage.getSerializedName()), true).length,
                         stage + ": a one-block hive has bees below its block");
             }
         }
@@ -127,14 +127,14 @@ class HiveModelsTest {
     void eachBlockDrawsItsOwnShareOfTheWallOnce() {
         List<float[][]> walls = new ArrayList<>();
         for (HiveStage stage : HiveStage.values()) {
-            walls.add(BeeWall.slots("hanging", stage.getSerializedName()));
+            walls.add(com.antcolonies.savanna.bee.HiveSlots.slots("hanging", stage.getSerializedName()));
         }
         for (HiveStage stage : HiveStage.CAVITY) {
-            walls.add(BeeWall.cavity(stage.getSerializedName(), false));
-            walls.add(BeeWall.cavity(stage.getSerializedName(), true));
+            walls.add(com.antcolonies.savanna.bee.HiveSlots.cavity(stage.getSerializedName(), false));
+            walls.add(com.antcolonies.savanna.bee.HiveSlots.cavity(stage.getSerializedName(), true));
         }
         for (float[][] wall : walls) {
-            float[][] up = BeeWall.half(wall, false), down = BeeWall.half(wall, true);
+            float[][] up = com.antcolonies.savanna.bee.HiveSlots.half(wall, false), down = com.antcolonies.savanna.bee.HiveSlots.half(wall, true);
             assertEquals(wall.length, up.length + down.length, "the two halves share the wall");
             for (float[] s : down) {
                 assertTrue(s[1] >= 0 && s[1] < 1, "a lower bee lifted to " + s[1]);
@@ -143,8 +143,8 @@ class HiveModelsTest {
                 assertTrue(s[1] >= 0 && s[1] < 1.5, "an upper bee at " + s[1]);
             }
         }
-        assertEquals(12, BeeWall.cavity("stage_6", false).length, "the mature hollow's guards on its apron");
-        assertEquals(122, BeeWall.cavity("stage_6", true).length, "the mature hollow opened");
+        assertEquals(12, com.antcolonies.savanna.bee.HiveSlots.cavity("stage_6", false).length, "the mature hollow's guards on its apron");
+        assertEquals(122, com.antcolonies.savanna.bee.HiveSlots.cavity("stage_6", true).length, "the mature hollow opened");
     }
 
     /** Minecraft turns a model's point about the block's middle by its state file's turn. */

@@ -346,6 +346,16 @@ public class SavannaEntities {
                     .eyeHeight(0.11F)
                     .clientTrackingRange(4)
                     .build("picasso_shield_bug"));
+    /** A real honey bee out of a wild hive (the bees' plan, stage 3): made only by its hive, never saved, in no spawning group. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.HoneyBeeEntity>> HONEY_BEE =
+            ENTITY_TYPES.register("honey_bee", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.HoneyBeeEntity::new, MobCategory.MISC)
+                    .sized(0.26F, 0.22F)
+                    .eyeHeight(0.12F)
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .noSave()
+                    .build("honey_bee"));
     public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.SunBeetleEntity>> SUN_BEETLE =
             ENTITY_TYPES.register("sun_beetle", () -> EntityType.Builder
                     .of(com.antcolonies.savanna.animal.SunBeetleEntity::new, SavannaMobCategories.savannaInsect())

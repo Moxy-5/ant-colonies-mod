@@ -1,0 +1,134 @@
+# The real honey bees' guards on a hanging comb, frame by frame (2026-12-08, the bees' plan stage 3; CLAUDE.md's hard
+# rule): a guard sits low on whichever side of the comb it came out on, so each side has its own take, its cameras
+# mirrored round to face it (a side with no guard on it shoots nothing aimed: those pictures are left out). First a
+# guard clinging (idle_crawl) at 9:00, then at noon a guard fanning (entrance_fan). The scene of honey_bee_frames.film.
+#   ./gradlew runFilm -PfilmScene=tools/film/honey_bee_guards.film   pictures in run-film/screenshots/honey_bee_guards/
+# Camera check (2026-12-08): guards sit in the comb's lowest four tenths (y -52.7 to -51.1); each side's cameras stand
+# 0.25 to 0.75 out from the guard on its own side (front straight out, side a quarter round and a little out, three
+# quarters out and 0.2 up), at most y -50.8, under the log (y -50 to -49) and outside the comb's cluster (about 0.55
+# from its middle) and the hive's blocks; nothing else is built near; the poppies are 4 blocks south and below.
+scene honey_bee_guards
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera 0.5 -54.12 -4.5 0 -10
+wait 60
+cmd fill -22 -56 -12 21 -40 30 minecraft:air
+cmd fill -22 -63 -12 21 -58 30 minecraft:dirt
+cmd fill -22 -57 -12 21 -57 30 minecraft:grass_block
+lens 50
+cmd fill -3 -50 0 3 -50 0 antcolonies:umbrella_thorn_trunk
+cmd setblock 3 -56 4 minecraft:poppy
+cmd setblock 3 -56 6 minecraft:poppy
+cmd setblock 3 -56 8 minecraft:poppy
+cmd setblock 3 -56 10 minecraft:poppy
+cmd setblock 3 -56 12 minecraft:poppy
+cmd setblock 3 -56 14 minecraft:poppy
+cmd setblock 5 -56 4 minecraft:poppy
+cmd setblock 5 -56 6 minecraft:poppy
+cmd setblock 5 -56 8 minecraft:poppy
+cmd setblock 5 -56 10 minecraft:poppy
+cmd setblock 5 -56 12 minecraft:poppy
+cmd setblock 5 -56 14 minecraft:poppy
+cmd setblock 7 -56 4 minecraft:poppy
+cmd setblock 7 -56 6 minecraft:poppy
+cmd setblock 7 -56 8 minecraft:poppy
+cmd setblock 7 -56 10 minecraft:poppy
+cmd setblock 7 -56 12 minecraft:poppy
+cmd setblock 7 -56 14 minecraft:poppy
+cmd setblock 9 -56 4 minecraft:poppy
+cmd setblock 9 -56 6 minecraft:poppy
+cmd setblock 9 -56 8 minecraft:poppy
+cmd setblock 9 -56 10 minecraft:poppy
+cmd setblock 9 -56 12 minecraft:poppy
+cmd setblock 9 -56 14 minecraft:poppy
+cmd setblock 11 -56 4 minecraft:poppy
+cmd setblock 11 -56 6 minecraft:poppy
+cmd setblock 11 -56 8 minecraft:poppy
+cmd setblock 11 -56 10 minecraft:poppy
+cmd setblock 11 -56 12 minecraft:poppy
+cmd setblock 11 -56 14 minecraft:poppy
+cmd setblock 13 -56 4 minecraft:poppy
+cmd setblock 13 -56 6 minecraft:poppy
+cmd setblock 13 -56 8 minecraft:poppy
+cmd setblock 13 -56 10 minecraft:poppy
+cmd setblock 13 -56 12 minecraft:poppy
+cmd setblock 13 -56 14 minecraft:poppy
+cmd setblock 0 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock 0 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+camera 0.5 -53 -3.5 0 0
+wait 400
+# --- a guard clinging on the comb's south face
+until take=guard-idle_crawl-hive-south 100 freeze
+aim fact take=guard-idle_crawl-hive-south
+cam front 0 0.05 0.75
+cam side -0.75 0.05 0.25
+cam three -0.55 0.2 0.55
+burst cling_south 4 15
+cmd tick unfreeze
+cam off
+# --- a guard clinging on the comb's north face
+until take=guard-idle_crawl-hive-north 100 freeze
+aim fact take=guard-idle_crawl-hive-north
+cam front 0 0.05 -0.75
+cam side 0.75 0.05 -0.25
+cam three 0.55 0.2 -0.55
+burst cling_north 4 15
+cmd tick unfreeze
+cam off
+# --- a guard clinging on the comb's east face
+until take=guard-idle_crawl-hive-east 100 freeze
+aim fact take=guard-idle_crawl-hive-east
+cam front 0.75 0.05 0
+cam side 0.25 0.05 0.75
+cam three 0.55 0.2 0.55
+burst cling_east 4 15
+cmd tick unfreeze
+cam off
+# --- a guard clinging on the comb's west face
+until take=guard-idle_crawl-hive-west 100 freeze
+aim fact take=guard-idle_crawl-hive-west
+cam front -0.75 0.05 0
+cam side -0.25 0.05 -0.75
+cam three -0.55 0.2 -0.55
+burst cling_west 4 15
+cmd tick unfreeze
+cam off
+cmd time set 6000
+# --- a guard fanning on the comb's south face
+until take=guard-entrance_fan-hive-south 600 freeze
+aim fact take=guard-entrance_fan-hive-south
+cam front 0 0.05 0.75
+cam side -0.75 0.05 0.25
+cam three -0.55 0.2 0.55
+burst fan_south 6 2
+cmd tick unfreeze
+cam off
+# --- a guard fanning on the comb's north face
+until take=guard-entrance_fan-hive-north 600 freeze
+aim fact take=guard-entrance_fan-hive-north
+cam front 0 0.05 -0.75
+cam side 0.75 0.05 -0.25
+cam three 0.55 0.2 -0.55
+burst fan_north 6 2
+cmd tick unfreeze
+cam off
+# --- a guard fanning on the comb's east face
+until take=guard-entrance_fan-hive-east 600 freeze
+aim fact take=guard-entrance_fan-hive-east
+cam front 0.75 0.05 0
+cam side 0.25 0.05 0.75
+cam three 0.55 0.2 0.55
+burst fan_east 6 2
+cmd tick unfreeze
+cam off
+# --- a guard fanning on the comb's west face
+until take=guard-entrance_fan-hive-west 600 freeze
+aim fact take=guard-entrance_fan-hive-west
+cam front -0.75 0.05 0
+cam side -0.25 0.05 -0.75
+cam three -0.55 0.2 -0.55
+burst fan_west 6 2
+cmd tick unfreeze
+cam off

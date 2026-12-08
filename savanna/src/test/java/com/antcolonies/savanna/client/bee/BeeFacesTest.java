@@ -95,24 +95,24 @@ class BeeFacesTest {
 
     @Test
     void theWallsSlotsAndTheCardsRules() {
-        float[][] mature = BeeWall.slots("hanging", "stage_6");
+        float[][] mature = com.antcolonies.savanna.bee.HiveSlots.slots("hanging", "stage_6");
         assertEquals(230, mature.length);
-        assertEquals(95, BeeWall.slots("hanging", "stage_0").length);
-        assertEquals(0, BeeWall.slots("hanging", "abandoned").length);
-        assertEquals(119, BeeWall.launched(230), "52 in 100 of a mature wall fly");
-        assertEquals(120, BeeWall.launched(265), "never more than 120");
-        assertEquals(230 - 119, BeeWall.afterLaunch(mature, BeeWall.launched(230)).length);
-        assertEquals(78, BeeWall.smoked(mature).length, "a smoked wall keeps 34 in 100");
+        assertEquals(95, com.antcolonies.savanna.bee.HiveSlots.slots("hanging", "stage_0").length);
+        assertEquals(0, com.antcolonies.savanna.bee.HiveSlots.slots("hanging", "abandoned").length);
+        assertEquals(119, com.antcolonies.savanna.bee.HiveSlots.launched(230), "52 in 100 of a mature wall fly");
+        assertEquals(120, com.antcolonies.savanna.bee.HiveSlots.launched(265), "never more than 120");
+        assertEquals(230 - 119, com.antcolonies.savanna.bee.HiveSlots.afterLaunch(mature, com.antcolonies.savanna.bee.HiveSlots.launched(230)).length);
+        assertEquals(78, com.antcolonies.savanna.bee.HiveSlots.smoked(mature).length, "a smoked wall keeps 34 in 100");
         // a bee clings with its back along the slot's normal, whichever way the hive faces; four quarter turns are none
         for (float[] slot : mature) {
             for (int turns = 0; turns < 4; turns++) {
-                org.joml.Vector3f back = BeeWall.cling(slot, turns).transformDirection(new org.joml.Vector3f(0, 1, 0));
+                org.joml.Vector3f back = com.antcolonies.savanna.bee.HiveSlots.cling(slot, turns).transformDirection(new org.joml.Vector3f(0, 1, 0));
                 org.joml.Vector3f normal = new org.joml.Vector3f(slot[3], slot[4], slot[5]).normalize()
                         .rotateY((float) (Math.PI / 2) * turns);
                 assertTrue(back.dot(normal) > 0.98F, "a wall bee's back is not out from the comb");
             }
-            org.joml.Vector3f a = BeeWall.cling(slot, 0).transformPosition(new org.joml.Vector3f());
-            org.joml.Vector3f b = BeeWall.cling(slot, 4).transformPosition(new org.joml.Vector3f());
+            org.joml.Vector3f a = com.antcolonies.savanna.bee.HiveSlots.cling(slot, 0).transformPosition(new org.joml.Vector3f());
+            org.joml.Vector3f b = com.antcolonies.savanna.bee.HiveSlots.cling(slot, 4).transformPosition(new org.joml.Vector3f());
             assertEquals(0.0, a.distance(b), 1.0E-4);
         }
     }

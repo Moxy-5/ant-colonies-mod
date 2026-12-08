@@ -11,18 +11,21 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * A hive's look round its land for flowers (the bees' plan {@code docs/plans/honey-bees-game.md}, stage 2): the flower
  * points of every plant in flower within its reach ({@link Blooming}: the woodland's flowers and bushes, the lilies, the
  * lotus, the horned melon, the raisin bush; and Minecraft's own flowers, a point a flower, so a player can feed a hive by
- * planting some), and the nearest of them for the bees seen flying (stage 3). Only loaded land is looked at; a chunk's
- * parts whose block list holds no flower are passed over without a look at their blocks.
+ * planting some), and the nearest of them for the bees seen flying (stage 3); and the nearest open water with a bank (a
+ * water carrier's, stage 3: the top of each column, by the chunk's own height map). Only loaded land is looked at; a
+ * chunk's parts whose block list holds no flower are passed over without a look at their blocks.
  *
  * <p>The reach (my pick, the plan's): 48 blocks across the land, so a woodland hive is fed (about 52 points) and one on
  * bare grass is hungry; and 32 up or down, so flowers in a cave under the hive or on a far hilltop do not count.
@@ -62,6 +65,7 @@ public final class FlowerSurvey {
         int next;
         int points;
         final List<BlockPos> found = new ArrayList<>();
+        BlockPos water;
 
         Look(BlockPos middle, int reach) {
             this.middle = middle.immutable();
@@ -83,6 +87,11 @@ public final class FlowerSurvey {
 
         public int points() {
             return points;
+        }
+
+        /** The nearest open water with a bank (null: none in reach). */
+        public BlockPos water() {
+            return water;
         }
 
         /** The nearest plants in flower, nearest first, at most {@link #SPOTS}. */
@@ -117,10 +126,51 @@ public final class FlowerSurvey {
         return look;
     }
 
+    /** The open water in this chunk nearest the hive with a bank beside it (the top of each column within reach). */
+    private static void water(LevelChunk chunk, Look look, int y0, int y1, long reach2) {
+        int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                long dx = x0 + x - look.middle.getX(), dz = z0 + z - look.middle.getZ();
+                if (dx * dx + dz * dz > reach2) {
+                    continue;
+                }
+                int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);   // (a chunk's own: its top block, not the one over it)
+                if (y < y0 || y > y1 || !chunk.getBlockState(at.set(x0 + x, y, z0 + z)).is(Blocks.WATER)) {
+                    continue;
+                }
+                if ((look.water == null || at.distSqr(look.middle) < look.water.distSqr(look.middle)) && bank(chunk, at) != null) {
+                    look.water = at.immutable();
+                }
+            }
+        }
+    }
+
+    /**
+     * A bank beside this water a bee can stand on to drink (a solid top level with the water, air over it), or null: in
+     * the same chunk only (a look reads one chunk at a time).
+     */
+    public static BlockPos bank(net.minecraft.world.level.BlockGetter level, BlockPos water) {
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            BlockPos b = water.relative(d);
+            if (level instanceof LevelChunk chunk && !new net.minecraft.world.level.ChunkPos(b).equals(chunk.getPos())) {
+                continue;
+            }
+            BlockState s = level.getBlockState(b);
+            if (s.isFaceSturdy(level, b, net.minecraft.core.Direction.UP) && level.getBlockState(b.above()).getCollisionShape(level, b.above()).isEmpty()
+                    && level.getFluidState(b.above()).isEmpty()) {
+                return b;
+            }
+        }
+        return null;
+    }
+
     private static void chunk(LevelChunk chunk, Look look) {
         int y0 = look.middle.getY() - UP_DOWN, y1 = look.middle.getY() + UP_DOWN;
         int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
         long reach2 = (long) look.reach * look.reach;
+        water(chunk, look, y0, y1, reach2);
         LevelChunkSection[] sections = chunk.getSections();
         for (int i = 0; i < sections.length; i++) {
             LevelChunkSection section = sections[i];

@@ -184,6 +184,7 @@ public class SavannaClientEvents {
         event.registerEntityRenderer(SavannaEntities.PICASSO_SHIELD_BUG.get(), c -> new SmallCreatureRenderer<>(c,
                 new SmallCreatureModel<>("picasso_shield_bug", com.antcolonies.savanna.animal.PicassoShieldBugEntity.COATS),
                 com.antcolonies.savanna.animal.PicassoShieldBugEntity.MODEL_SCALE, 0.1F));
+        event.registerEntityRenderer(SavannaEntities.HONEY_BEE.get(), HoneyBeeRenderer::new);
         event.registerEntityRenderer(SavannaEntities.SUN_BEETLE.get(), c -> new SmallCreatureRenderer<>(c,
                 new SmallCreatureModel<>("sun_beetle"), com.antcolonies.savanna.animal.SunBeetleEntity.MODEL_SCALE, 0.12F));
         event.registerEntityRenderer(SavannaEntities.MARTIAL_EAGLE.get(), MartialEagleRenderer::new);

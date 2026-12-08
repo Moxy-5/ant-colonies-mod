@@ -100,13 +100,13 @@ public final class BeeBench {
 
     /** The bees a nest of this honey level carries (see the class comment). */
     private static float[][] wallSlots(int honey) {
-        float[][] mature = BeeWall.slots("hanging", "stage_6");
+        float[][] mature = com.antcolonies.savanna.bee.HiveSlots.slots("hanging", "stage_6");
         return switch (honey) {
-            case 0 -> BeeWall.slots("hanging", "stage_0");
-            case 1 -> BeeWall.slots("hanging", "stage_3");
-            case 3 -> BeeWall.slots("hanging", "stage_7");
-            case 4 -> BeeWall.afterLaunch(mature, BeeWall.launched(mature.length));
-            case 5 -> BeeWall.smoked(mature);
+            case 0 -> com.antcolonies.savanna.bee.HiveSlots.slots("hanging", "stage_0");
+            case 1 -> com.antcolonies.savanna.bee.HiveSlots.slots("hanging", "stage_3");
+            case 3 -> com.antcolonies.savanna.bee.HiveSlots.slots("hanging", "stage_7");
+            case 4 -> com.antcolonies.savanna.bee.HiveSlots.afterLaunch(mature, com.antcolonies.savanna.bee.HiveSlots.launched(mature.length));
+            case 5 -> com.antcolonies.savanna.bee.HiveSlots.smoked(mature);
             default -> mature;
         };
     }

@@ -1,0 +1,144 @@
+# The real honey bees out of a wild hive, frame by frame (2026-12-08, the bees' plan docs/plans/honey-bees-game.md, stage 3;
+# CLAUDE.md's hard rule: every clip use checked in the game, frozen and stepped, from three sides). A mature hanging comb
+# (stage 6) under a log of umbrella thorn trunk, 36 poppies spaced two apart on the grass (36 flower points: rich, its
+# foragers dance), a still 9:00 sun, then noon for the fanning. The film camera (a spectator) is the player near the hive.
+#   takes, each frozen at its start and stepped: a guard clinging on the comb (idle_crawl), a forager's takeoff off the
+#   comb (it rights itself), its flight (cruise_fly), its landing on a poppy, its sip (flower_forage), its landing back on
+#   the comb with its pollen, its dance (waggle_dance), and at noon a guard fanning (entrance_fan).
+#   ./gradlew runFilm -PfilmScene=tools/film/honey_bee_frames.film   pictures in run-film/screenshots/honey_bee_frames/
+# The ground: grass at y -57 (top -56), air to -40, over x -22..21, z -12..30 (hive_book's ground). The log at y -50 from
+# x -3 to 3, z 0 (the block z 0..1); the hive's upper block at 0 -51 0, its lower at 0 -52 0 (the comb a rounded cluster
+# about a block across, its bees facing every way, down to y -52.7); poppies at y -56, x 3..13 and z 4..14, two apart.
+# Camera check (2026-12-08, every camera against every block and body for the whole film): the comb takes aim only at bees
+# on the comb's south face (the take's "side" fact), at z 1.0 to 1.1; their cameras stand south of them (z 1.2 and more),
+# clear of the log and the hive's blocks (z 0 to 1) and of the comb's cluster (about 0.55 from its middle); the highest
+# slot is at y -50.2, its cameras at most 0.2 over it (-49.9), south of the log. The flower takes' cameras stand 0.5 to
+# 0.7 over the bee on its poppy (y -54.9 and up), over the poppies' cells (top -55), so no poppy stands between. The
+# flight take's cameras are 0.7 from a bee in open air between the hive and the poppies (nothing there). Other bees may
+# fly through a picture: they are what is filmed.
+scene honey_bee_frames
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera 0.5 -54.12 -4.5 0 -10
+wait 60
+cmd fill -22 -56 -12 21 -40 30 minecraft:air
+cmd fill -22 -63 -12 21 -58 30 minecraft:dirt
+cmd fill -22 -57 -12 21 -57 30 minecraft:grass_block
+lens 50
+cmd fill -3 -50 0 3 -50 0 antcolonies:umbrella_thorn_trunk
+cmd setblock 3 -56 4 minecraft:poppy
+cmd setblock 3 -56 6 minecraft:poppy
+cmd setblock 3 -56 8 minecraft:poppy
+cmd setblock 3 -56 10 minecraft:poppy
+cmd setblock 3 -56 12 minecraft:poppy
+cmd setblock 3 -56 14 minecraft:poppy
+cmd setblock 5 -56 4 minecraft:poppy
+cmd setblock 5 -56 6 minecraft:poppy
+cmd setblock 5 -56 8 minecraft:poppy
+cmd setblock 5 -56 10 minecraft:poppy
+cmd setblock 5 -56 12 minecraft:poppy
+cmd setblock 5 -56 14 minecraft:poppy
+cmd setblock 7 -56 4 minecraft:poppy
+cmd setblock 7 -56 6 minecraft:poppy
+cmd setblock 7 -56 8 minecraft:poppy
+cmd setblock 7 -56 10 minecraft:poppy
+cmd setblock 7 -56 12 minecraft:poppy
+cmd setblock 7 -56 14 minecraft:poppy
+cmd setblock 9 -56 4 minecraft:poppy
+cmd setblock 9 -56 6 minecraft:poppy
+cmd setblock 9 -56 8 minecraft:poppy
+cmd setblock 9 -56 10 minecraft:poppy
+cmd setblock 9 -56 12 minecraft:poppy
+cmd setblock 9 -56 14 minecraft:poppy
+cmd setblock 11 -56 4 minecraft:poppy
+cmd setblock 11 -56 6 minecraft:poppy
+cmd setblock 11 -56 8 minecraft:poppy
+cmd setblock 11 -56 10 minecraft:poppy
+cmd setblock 11 -56 12 minecraft:poppy
+cmd setblock 11 -56 14 minecraft:poppy
+cmd setblock 13 -56 4 minecraft:poppy
+cmd setblock 13 -56 6 minecraft:poppy
+cmd setblock 13 -56 8 minecraft:poppy
+cmd setblock 13 -56 10 minecraft:poppy
+cmd setblock 13 -56 12 minecraft:poppy
+cmd setblock 13 -56 14 minecraft:poppy
+cmd setblock 0 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock 0 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+camera 0.5 -53 -3.5 0 0
+wait 700
+shot hive
+# --- a guard clinging on the comb's south face (it sits there all its turn)
+until take=guard-idle_crawl-hive-south 1200 freeze
+aim fact take=guard-idle_crawl-hive-south
+cam front 0 0.05 0.75
+cam side 0.75 0.05 0.25
+cam three 0.55 0.2 0.55
+burst cling 4 15
+cmd tick unfreeze
+cam off
+# --- a forager's takeoff off the comb's south face: it rights itself as it leaves
+until take=forager-takeoff-hive-south 2400 freeze
+aim fact take=forager-takeoff-hive-south
+cam front 0 0.05 0.75
+cam side 0.75 0.05 0.25
+cam three 0.55 0.2 0.55
+burst takeoff 8 2
+cmd tick unfreeze
+cam off
+# --- in flight to its flowers
+until take=forager-cruise_fly-air-up 1200 freeze
+aim fact take=forager-cruise_fly-air-up
+cam front 0 0.2 0.7
+cam side 0.7 0.2 0
+cam three 0.5 0.45 0.5
+burst cruise 4 2
+cmd tick unfreeze
+cam off
+# --- its landing on a poppy
+until take=forager-land-flower-up 1200 freeze
+aim fact take=forager-land-flower-up
+cam front 0 0.5 0.7
+cam side 0.7 0.5 0
+cam three 0.5 0.7 0.5
+burst land_flower 7 2
+cmd tick unfreeze
+cam off
+# --- its sip
+until take=forager-flower_forage-flower-up 600 freeze
+aim fact take=forager-flower_forage-flower-up
+cam front 0 0.5 0.7
+cam side 0.7 0.5 0
+cam three 0.5 0.7 0.5
+burst sip 8 4
+cmd tick unfreeze
+cam off
+# --- home with its pollen, landing on the comb's south face
+until take=forager-land-hive-south 3600 freeze
+aim fact take=forager-land-hive-south
+cam front 0 0.05 0.75
+cam side 0.75 0.05 0.25
+cam three 0.55 0.2 0.55
+burst land_comb 7 2
+cmd tick unfreeze
+cam off
+# --- its dance on the comb (its hive's flowers are rich)
+until take=forager-waggle_dance-hive-south 3600 freeze
+aim fact take=forager-waggle_dance-hive-south
+cam front 0 0.05 0.75
+cam side 0.75 0.05 0.25
+cam three 0.55 0.2 0.55
+burst dance 10 4
+cmd tick unfreeze
+cam off
+# --- noon: a guard fanning
+cmd time set 6000
+until take=guard-entrance_fan-hive-south 1200 freeze
+aim fact take=guard-entrance_fan-hive-south
+cam front 0 0.05 0.75
+cam side 0.75 0.05 0.25
+cam three 0.55 0.2 0.55
+burst fan 6 2
+cmd tick unfreeze
+cam off

@@ -161,6 +161,7 @@ public final class HiveBook extends SavedData {
             h.flowers = look.points();
             h.spots.clear();
             h.spots.addAll(look.spots());
+            h.water = look.water();
             h.lookedDay = today;
             if (first) {
                 h.time = clock(level, h.pos);    // it lives from its first look on (the time before it had no flowers to go on)

@@ -172,6 +172,96 @@ and filmed frame by frame (CLAUDE.md's rule); the cameras are read through befor
   `docs/LIVING-THINGS.md`).
 - Measured: the real bee's cost a frame and a tick (Fable worked it out at 35 to 75 microseconds; now measured).
 
+### Stage 3 in parts (planned 2026-12-08, before building; my picks, the user: "Yes, start stage 3")
+
+**Two changes to the plan above, and why.** (1) The bee is its own light class (`animal/HoneyBeeEntity`), not on the
+small creatures' kit: the kit is for walkers (gaits, block moves, the life kit, the spider's duets) and a hero bee
+never walks a route; it flies, clings and sits, so every part of the kit would be switched off. (2) Its flight is not
+`BeetleFlight`: that plans one straight climb, level and descent with open sky over both ends, and a hive hangs under
+a limb and sits in a trunk under a crown, so the climb would go through the tree (the line is refused and the bee
+could never leave). The bee plans a route through the air cells round the tree (Minecraft's own flying route finder,
+for the cells only) and flies it as one smooth curve at a steady pace (`animal/BeeFlight`).
+
+- **A, the bee itself:** `honey_bee` (the worker; a drone is the same mob drawn with the drone's model), Neon's model
+  and 12 clips at the card's scale, wings see-through, the stinger hidden (stage 4 shows it), the pollen baskets shown
+  only on a forager coming home. Its places: **on the comb** at a curtain slot, drawn clinging at the comb's slant as
+  the wall's bees are (the wall's own basis, `BeeWall.cling`), a little proud of the wall; **on a hollow's apron**;
+  **on a flower** at Neon's flower perches (every woodland plant, lily, lotus, melon has them; a Minecraft flower its
+  top); **at water**, on the bank beside it. Takeoff and landing played on the spot; `hover_fly` near its spot,
+  `cruise_fly` between (4 blocks a second, my pick). Not saved with the world (a hive sends new ones), never pushed.
+- **B, the hive sends them:** by day (6:30 to 18:00) and dry, a hive within 32 blocks of a player (a spectator too,
+  changed while building: the bees are looks only, and the user explores in spectator) has 4, 6 or 8 out by its comb (0 to 2, 3 to 4, 5 to 6); at most 10 for all hives within 32 blocks of a
+  player together, the nearest hive first. At dusk, in rain or with no player near, they fly home and go in; a bee
+  whose hive is gone is gone. They come out of the curtain or the slit and go back into it.
+- **C, what each does, each for a reason:** *guards* (2 at a hollow's apron, 1 or 2 on a hanging comb's curtain) sit
+  in `idle_crawl`, fanning (`entrance_fan`) in the hot hours (11:00 to 16:00; "of a warm land" dropped while building,
+  one rule fewer); *foragers* fly to one of the flowers the hive found, land on a perch, sip (`flower_forage`, about 5
+  s; the river lily's nectar, the moth's 3 sips a morning, is not taken yet: bees would empty a lily patch near a hive
+  every day before the moth comes at dusk, so the moth's step balances the two feeders together), fly home with pollen
+  showing, and, when the hive's flowers are rich (30 points or more), dance on the comb (`waggle_dance`, four rounds,
+  7 s: two were too short to see) before going in; on a hot afternoon one forager fetches
+  water instead; a *drone* or two from a mature hive fly a loop high over it from 14:00 to 17:00.
+- **D, the checks:** every clip use checked offline (`clip_check.py honey_bee`), the clinging drawn and filmed frame by
+  frame from three sides, the flights filmed in a tree's crown; the spawning check list (the bee is in no spawning
+  group; only hives make them).
+- **E, tests and measures:** `bees` tests (bees out by day near a player, none at night, in rain or far; the cap of 10;
+  a forager reaches a flower and comes home; guards stay at the entrance; a hive taken away takes its bees); a full
+  run on 4 servers (the plan's rule at stage 3); a frame and a tick with 10 bees out measured.
+
+### Stage 3, as built (2026-12-08, `claude/bees-real`)
+
+- **The bee** (`animal/HoneyBeeEntity`, `client/HoneyBeeModel`, `HoneyBeeRenderer`): `honey_bee`, its own light class on
+  `PathfinderMob` with no game movement (it places itself each tick: no gravity, no pushing, no collision), Neon's
+  worker model and 8 of its clips (`idle_crawl`, `flower_forage`, `entrance_fan`, `waggle_dance`, `takeoff`,
+  `hover_fly`, `cruise_fly`, `land`) at the card's scale 0.142, wings see-through, stinger hidden, pollen baskets only on
+  a forager coming home; a drone drawn with the drone's model. Never saved (`noSave`), tracked 4 chunks; no spawn egg,
+  no spawning group (`docs/LIVING-THINGS.md`); a bee whose hive is gone (taken away, died out, `/summon` with none) is
+  gone at once.
+- **Its places:** on the comb at the wall's own curtain slots (read on both sides now, `bee/HiveSlots`, so a real bee
+  lands where the wall's bees sit), 0.06 out on them, clinging at the wall's slant (the wall's own basis turned into the
+  bee's body turn, `HiveSlots.cling`); on a hollow's landing apron (Neon's `exterior_slots`, turned with the block's
+  facing); on a flower at its plant's flower points (a new `Blooming.flowers`: the lilies' and raisin bush's perches,
+  the block's middle for the rest; Minecraft's flowers their head); at water on the bank beside it, facing the water
+  (the hive's look now also keeps the nearest still water with a bank within its reach, `Hive.water`).
+- **Takeoff and landing on the spot:** off the comb 0.6 out along the way out of it, righting itself from its slant to
+  upright over the takeoff's 11 ticks; the landing the same the other way (10 ticks); onto a flower or bank from 0.4
+  over it. The body's turn is the server's (`DATA_SURFACE`), eased by the renderer.
+- **Flight** (`animal/BeeFlight`): a straight line when it is clear, else a route through the air cells round the tree
+  (its own search over cells its body fits, corners pulled straight), flown as one smooth curve at 4 blocks a second,
+  slowing to a hover at its end; through no solid block, water or leaves (plants and the hive's own blocks let it by).
+  A flight it cannot keep (a block put in its way) ends and it heads home; the fourth such and it is gone.
+- **The hive sends them** (`bee/HiveBees`, every second): as planned (6:30 to 18:00, dry at the hive, 32 blocks, 4, 6
+  or 8 by comb, 10 for all the hives near a player, the nearest first), one bee out a second until its share is out; the
+  share guards first (1 on a comb of 1 or 2, else 2; 2 on an apron), then 2 drones (mature, 14:00 to 17:00), 1 water
+  carrier (hot hours, water known), the rest foragers (flowers known). Over its share, at dusk or in rain the last sent
+  fly home; a bee more than 48 blocks from every player is gone. A spectator counts as a player.
+- **What each does:** a guard sits low on the curtain (or the apron), turning now and then (10 s), fanning in the hot
+  hours (11:00 to 16:00); a forager flies to one of its hive's flowers, lands, sips 5 to 7 s (`flower_forage`), half the time a
+  second within 6 blocks of the first, flies home with pollen showing and, when its hive has 30 flower points or more, dances
+  four rounds of the waggle (7.2 s) on the comb before it goes in (a hollow's dance inside, unseen); a water carrier drinks 8 to 10 s at the bank and
+  goes in; a drone flies one loop through four points on a ring 6 to 9 blocks out, 8 to 12 over a mature hive (in open sky), and goes in. Going in: onto the comb, a moment's settle, gone.
+- **Checks:** `clip_check.py honey_bee` (9 clips and every switch the bee plays, 0 flagged). Filmed frame by frame
+  from three sides (`tools/film/honey_bee_frames.film`, `honey_bee_guards.film`): the guard clinging, the takeoff (out
+  along the comb's way out, righting itself), the cruise, the landing on a poppy, the sip, the landing on the comb, the
+  dance, the guards on each side clinging and fanning. Two odd pictures were the film's camera losing its bee as its
+  clip ended (its `aim` asks for the clip), not the bee: a test now measures every bee every tick and finds no move
+  larger than its cruising speed. The film's "inside" lines are guards touching their own hive block's outline, as
+  they must to sit on it.
+- **Tests** (`HoneyBeeTests`, `bees`): bees out by day near a player and in at dusk (none at night); the cap of 10, the
+  nearest hive's full 8 first; a forager at a flower, home with pollen and dancing, never a jump; a forager out of a
+  leafy crown (leaves over the comb and round three sides to the ground, its poppies behind them) and round to its
+  flowers, never flying through a block (instead of the plan's film in a crown: a test says it every tick); a hollow's guards on
+  its apron and its bees gone with it; a water carrier drinking on the bank in the hot hours; a mature hive's drones
+  high over it in the afternoon; the water found by the look. Rain is not tested (it would rain on every test).
+- **Measured:** a tick, `HoneyBeeTests.whatTheBeesCost` (three mature combs, 18 poppies, a player: the cap's 10 out):
+  9.9 bees on average cost 0.22 ms a tick (22 microseconds each, their flights' route planning in it) and the hives'
+  sending 0.02 ms, about half a hundredth of a tick's 50 ms. A frame, `tools/film/honey_bee_view.film` (the same three
+  combs from 4.5 blocks, about 3,000 frames each): the middle frame 1.64 ms by day with the 10 out, 0.77 ms at night
+  with all in, so about 0.9 ms for the 10 (about 87 microseconds a bee, a little over Fable's 35 to 75; the day's sky
+  is in the difference too, so it is the most they cost). The cap keeps it there however many hives are near.
+- **Not in this stage:** sound (the swarm's buzz is stage 4's), the river lily's nectar (balanced with the moth), the
+  stinger, the hive's anger, smoke.
+
 ### Stage 4: the hive defends
 
 - **The moving wall bees** (the shimmer, Fable's open call; my pick, the way Fable found cannot be seen): drawn by

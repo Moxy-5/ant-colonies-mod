@@ -69,6 +69,7 @@ public class SavannaEvents {
         event.put(SavannaEntities.ARMORED_GROUND_CRICKET.get(), com.antcolonies.savanna.animal.ArmoredGroundCricketEntity.createAttributes().build());
         event.put(SavannaEntities.PICASSO_SHIELD_BUG.get(), com.antcolonies.savanna.animal.PicassoShieldBugEntity.createAttributes().build());
         event.put(SavannaEntities.SUN_BEETLE.get(), com.antcolonies.savanna.animal.SunBeetleEntity.createAttributes().build());
+        event.put(SavannaEntities.HONEY_BEE.get(), com.antcolonies.savanna.animal.HoneyBeeEntity.createAttributes().build());
         event.put(SavannaEntities.MARTIAL_EAGLE.get(), com.antcolonies.savanna.animal.MartialEagleEntity.createAttributes().build());
         event.put(SavannaEntities.MARTIAL_EAGLE_CHICK.get(), com.antcolonies.savanna.animal.MartialEagleChickEntity.createAttributes().build());
         event.put(SavannaEntities.CRAB.get(), com.antcolonies.savanna.animal.CrabEntity.createAttributes().build());
@@ -196,6 +197,7 @@ public class SavannaEvents {
         if (event.getLevel() instanceof ServerLevel level) {
             com.antcolonies.savanna.tree.Forest.tick(level);
             com.antcolonies.savanna.bee.HiveBook.tick(level);   // the hives' lives (the bees' plan, stage 2)
+            com.antcolonies.savanna.bee.HiveBees.tick(level);   // the real bees they send out (stage 3)
             long started = System.nanoTime();
             com.antcolonies.savanna.colony.DeadMounds.tick(level);
             long dead = System.nanoTime();

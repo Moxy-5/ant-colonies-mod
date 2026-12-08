@@ -113,6 +113,14 @@ public abstract class GrownLilyBlock extends Block implements GuardedPlant {
         return ParticleTypes.CHERRY_LEAVES;
     }
 
+    /**
+     * Its open flowers' middles (its perches' flowers), in blocks from its root block's lowest corner: where a honey bee
+     * lands to sip (the bees' plan, stage 3; the {@code Blooming} plants built on this answer with it).
+     */
+    public java.util.List<net.minecraft.world.phys.Vec3> flowers(BlockState state) {
+        return shapeOf(state).perches(stageName(state), quarters(state)).stream().map(LilyShape.Perch::flower).toList();
+    }
+
     /** Its quarter turns (clockwise from above) from its facing. */
     public static int quarters(BlockState state) {
         return RaisinBushShape.quarters(state.getValue(FACING));

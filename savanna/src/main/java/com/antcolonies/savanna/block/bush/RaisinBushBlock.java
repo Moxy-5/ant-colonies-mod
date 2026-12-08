@@ -390,4 +390,13 @@ public class RaisinBushBlock extends Block implements com.antcolonies.block.Eate
     public int blooms(BlockState state) {
         return state.getValue(STAGE) == RaisinStage.FLOWERS ? BUSH : 0;
     }
+
+    /** A bee lands at its sprays' fruit places (the flowers open where the berries come). */
+    @Override
+    public java.util.List<net.minecraft.world.phys.Vec3> flowers(BlockState state) {
+        if (blooms(state) <= 0) {
+            return java.util.List.of();
+        }
+        return shapeOf(state).perches(RaisinBushShape.quarters(state.getValue(FACING))).stream().map(RaisinBushShape.Perch::berry).toList();
+    }
 }

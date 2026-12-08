@@ -26,6 +26,9 @@ public final class Hive {
     public int flowers = -1;
     /** The nearest plants in flower at its last look (the real bees fly to them, the plan's stage 3). */
     public final List<BlockPos> spots = new ArrayList<>();
+    /** The nearest open water with a bank at its last look (a water carrier drinks there, stage 3), or null. */
+    @javax.annotation.Nullable
+    public BlockPos water;
     /** The day of its last look round its land. */
     public long lookedDay = Long.MIN_VALUE;
     /** The world's day clock when its numbers were last worked (time away is caught up from here). */
@@ -48,6 +51,9 @@ public final class Hive {
             at[i] = spots.get(i).asLong();
         }
         tag.putLongArray("spots", at);
+        if (water != null) {
+            tag.putLong("water", water.asLong());
+        }
         tag.putLong("looked", lookedDay);
         tag.putLong("time", time);
         return tag;
@@ -63,6 +69,7 @@ public final class Hive {
         for (long at : tag.getLongArray("spots")) {
             h.spots.add(BlockPos.of(at));
         }
+        h.water = tag.contains("water") ? BlockPos.of(tag.getLong("water")) : null;
         h.lookedDay = tag.getLong("looked");
         h.time = tag.getLong("time");
         return h;

@@ -92,12 +92,12 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
     /** The bees of the whole hive this state belongs to, as its state says (stage, opening, wall). */
     static float[][] slots(HiveBlock hive, BlockState state) {
         String stage = hive.stage(state).getSerializedName();
-        float[][] all = hive instanceof CavityHiveBlock ? BeeWall.cavity(stage, state.getValue(CavityHiveBlock.OPENED))
-                : BeeWall.slots("hanging", stage);
+        float[][] all = hive instanceof CavityHiveBlock ? com.antcolonies.savanna.bee.HiveSlots.cavity(stage, state.getValue(CavityHiveBlock.OPENED))
+                : com.antcolonies.savanna.bee.HiveSlots.slots("hanging", stage);
         return switch (state.getValue(HiveBlock.WALL)) {
             case FULL -> all;
-            case THINNED -> BeeWall.afterLaunch(all, BeeWall.launched(all.length));
-            case PARTED -> BeeWall.smoked(all);
+            case THINNED -> com.antcolonies.savanna.bee.HiveSlots.afterLaunch(all, com.antcolonies.savanna.bee.HiveSlots.launched(all.length));
+            case PARTED -> com.antcolonies.savanna.bee.HiveSlots.smoked(all);
         };
     }
 
@@ -119,7 +119,7 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
         if (bee == null || !BeeFaces.ready()) {
             return NONE;
         }
-        float[][] mine = BeeWall.half(slots(hive, state), lower);
+        float[][] mine = com.antcolonies.savanna.bee.HiveSlots.half(slots(hive, state), lower);
         Lists made = new Lists(BeeWall.quads(mine, turns, bee, true, false), BeeWall.quads(mine, turns, bee, false, true));
         synchronized (WALLS) {
             WALLS.put(key, made);
