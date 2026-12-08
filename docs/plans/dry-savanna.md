@@ -3,11 +3,45 @@
 The user, 2026-12-07: "there's a big part of the real savannah ... completely missing from our savannah. Everything is
 green and has trees, which makes sense close to the river, but on the outskirts, the outback, that's what we're missing.
 There's animals and plants that only live in the outback ... I want the outback to be the biggest part of it just like
-real life." Also asked: would making the biome bigger be a good idea?
+real life." Also asked: would making the biome bigger be a good idea? Then talked through with the user the same day
+(no building, the user's ask); **the decisions are in "Decided with the user" just below**, the rest of the page is the
+reasons and the steps.
 
 Read with: `docs/plans/big-savannas-big-rivers.md` (how the savanna's size and rivers were made),
 `docs/plans/land-animal-homes.md` (where animals live), `docs/LIVING-THINGS.md` (the kopjes parked 2026-12-02 as a
 structure, not a section; the colour bands noted then: river, floodplain green, edge, gold open savanna, dry ridges).
+The picture page: `references/dry_savanna_plan.html`, the artifact "The Dry Savanna Plan".
+
+## Decided with the user (2026-12-07)
+
+- **The order of the work (the user's):** 1. the **woodland** first, made as good as possible (its plants, flowers and
+  animals, and the habitat likings), while waiting for the next model; 2. the **dry savanna** (the map, the look, its
+  trees and plants) and the animals that belong out there moved over to it; 3. the **termite and Matabele revamp**.
+  Claude's check: this order works. The revamp then writes "where mounds stand" once, on the real lands (see "The
+  termites, for the revamp"), instead of the dry savanna placing mounds and the revamp redoing it. So the dry-savanna
+  steps leave the mounds' placing as it is, and the termite balance is judged in the revamp.
+- **The split stays as planned:** dry savanna about 60 percent of a savanna, woodland about 30, river and floodplain
+  about 10 (the user: "the numbers were perfect").
+- **The savanna grows to about 3,200 blocks across** (typical, from about 2,800), for more woodland without less dry
+  land. Cost, Claude's rough estimate from the last growth (1.5 times wider took the share from 21.6 to 28.6 percent):
+  savanna about 31 percent of all land, a little past the 30 percent limit of 2026-11-16, taken from forest and jungle.
+  The step 1 maps measure the real figure. Rivers keep their spacing (their own noise): a bigger savanna holds more
+  rivers and more dry stretches, not longer ones.
+- **A wooded side and a dry side to each savanna:** the wetness rule made strong. In the wetter part of a savanna the
+  woodland reaches far from the rivers (some gaps nearly all woodland); in the drier part it is a thin green ribbon with
+  about 400 to 450 blocks of open dry land between rivers, the deep outback.
+- **The fade from woodland to dry land is gradual, 200 to 250 blocks** (the user's number), **but every gap between two
+  rivers keeps a true dry core** (about 150 blocks, my pick) **and a true woodland band by the river**; where a gap is
+  too narrow for both, the fade shortens just enough. So the wet side has long slow fades, the dry side shorter ones
+  with long stretches of deep outback.
+- **Animals keep to their habitats by liking, not by walls (the user's idea):** each animal has a liking for each land
+  (floodplain, woodland, dry savanna), one shared rule; a specialist hardly leaves its land, a generalist roams all and
+  leans to its favourite (below, "Habitat likings").
+- **Every new woodland thing is marked woodland from the day it is built** (Claude's note, agreed): until step 1 makes
+  the lands, the woodland is the whole savanna, so a woodland tree says so in `TreeLands` and a woodland animal in its
+  liking; when the dry savanna comes they keep out of it with nothing to redo.
+- **Still open:** which of the new trees and plants to make first (the lists below), and which woodland animals first
+  (the user wants all of them in time).
 
 ## Is the guess right? (the real savanna)
 
@@ -18,24 +52,37 @@ structure, not a section; the colour bands noted then: river, floodplain green, 
 - **Rivers break that rule.** Water under the ground lets big trees line a river right through dry country (riverine
   woodland), so a dry savanna has green ribbons along its rivers and wide dry land between them. Away from the rivers,
   the land is what the rain allows: that dry land is most of the ground.
+- **How woodland turns into dry land, walking out:** the trees change kind first (broad leaves to fine thorny leaves),
+  then shrink and spread apart (touching, scattered, lone); the woodland breaks into islands on termite mounds (richer
+  soil) and along small gullies, with green fingers reaching out along them; the grass gets shorter and patchier until
+  red earth shows. Sometimes the change is sharp (a seep line on a slope where trees stop), the exception. The edge is
+  the richest place: grazers from the open, browsers from the trees, hunters between.
 - **Its real names:** bushveld and thornveld in southern Africa, the nyika bushland in Kenya, the Kalahari's red sand
   savanna. "Outback" is Australia's word for the same kind of land. My pick for the game's name: **Dry Savanna**
   (`antcolonies:dry_savanna`); the user can rename it.
 - **What our savanna is today:** Minecraft's own savanna colour (a yellow-green) with a giant tree every few chunks and
-  young trees between: the wetter, wooded kind. The dry kind is what is missing.
+  young trees between: the wetter, wooded kind. That is the woodland of this plan.
 - **Things already in the mod that really belong to dry country:** the camel thorn (the Kalahari's own tree), the
   baobab, the raisin bush (*Grewia flava* is the Kalahari raisin), the impala lily (the desert rose), the armored ground
   cricket, the king baboon spider, the scrub hare. The dry savanna gives them their proper home.
 
 ### The ants and termites there (strict realism)
+- **Mounds follow drainage, not rain.** In Kruger, along 250 km from wetter to drier land, Macrotermes mound numbers did
+  not follow rainfall (Levick and others 2010; Davies and others 2014): mounds stand on well-drained ground. In wetter
+  land they keep to the crests; in the driest they spread over the whole slope, and more of them are lived in. Near
+  rivers few, on floodplains almost none. Real average there about 0.46 mounds a hectare, about 2 on crests; ours about
+  1.1 (one per 96 blocks). Heat is not the draw: a big colony holds its nest near 30 degrees whatever the weather.
 - **Macrotermes lives well into dry savanna:** *M. michaelseni* was studied by Turner in semi-arid savanna in northern
-  Namibia, about 450 mm of rain a year, and a 2010 study there found its lived-in mounds evenly spaced. I do not know
-  whether mounds get fewer as the land gets drier, so the mound spacing stays as it is.
-- **The Matabele ant lives across sub-Saharan Africa** (25 degrees south to 12 north) and was studied in hot, arid
-  reserves in South Africa's far north (Maremani, Musina). Whether it reaches the driest Kalahari I could not confirm.
-- **Dry country is termite country:** with little rain, termites do much of the work of breaking down dead grass and
-  wood (I am fairly sure of this from general reading; not checked against a paper). So more dry grass for our termites
-  out there is real.
+  Namibia, about 450 mm of rain a year, and a 2010 study there found its lived-in mounds evenly spaced (neighbours fight
+  over the ground between; mounds closer together were smaller).
+- **Woodland mounds look different (Claude's favourite; the user has not said):** in a West African park *M. bellicosus* builds simple round
+  mounds in shady gallery forest and the tall turreted cathedrals in open savanna; cutting the shade made the forest
+  mounds grow turrets (Korb and Linsenmair). Our woodland termites could build domes, the dry land's cathedrals: real,
+  no new species. For the revamp.
+- **The Matabele ant lives across sub-Saharan Africa** (25 degrees south to 12 north), studied in moist West Africa, dry
+  Kenya and hot, arid reserves in South Africa's far north (Maremani, Musina); its prey changes with the place
+  (*Macrotermes*, *Odontotermes*, *Microtermes*, *Pseudacanthotermes*). It follows the termites and nests in dead
+  mounds, so where most mounds are, most Matabele are. Whether it reaches the driest Kalahari I could not confirm.
 - **Colony insects only dry country has** (each a big project of its own, the user's call, none in the steps below):
   - **Harvester termite** (*Hodotermes mossambicus*): forages in the open mainly by day in the cool season, switching to
     nights when the rains start; cuts grass and carries the pieces down; nests from near the surface to more than 6 m
@@ -51,106 +98,206 @@ structure, not a section; the colour bands noted then: river, floodplain green, 
 
 ## How it would be done (the Minecraft half)
 
-**A new biome,** because the look that matters most (the grass and leaf colours, the haze) is a biome setting, F3
-shows it, other mods understand it, and Minecraft blends the colours over a few blocks where two biomes meet, so the
-change is soft. It joins the savanna's tags (`#minecraft:is_savanna`), so everything already laid in savannas (mounds,
-dry grass, pans, wallows, spiders, hares, insects, warthogs) follows it with no change.
+**New biomes,** because the look that matters most (the grass and leaf colours, the haze) is a biome setting, F3 shows
+it, other mods understand it, and Minecraft blends the colours over a few blocks where two biomes meet. They join the
+savanna's tags (`#minecraft:is_savanna`), so everything already laid in savannas (mounds, dry grass, pans, wallows,
+spiders, hares, insects, warthogs) follows them with no change.
+- `antcolonies:dry_savanna` (straw gold) and, between it and the woodland, **an open woodland** (`antcolonies:open_woodland`,
+  my pick of name) with an in-between colour: Minecraft blends colour over only a few blocks, so three colour steps
+  read as one long fade where two would read as a line.
 
 **Where it goes, one rule:** *how far the woodland reaches from a river depends on how wet that part of the land is.*
 - Minecraft draws rivers where its "weirdness" noise crosses zero; the floodplain is already the band within 0.15 of
-  zero (`SavannaRegion`). Today's savanna would stay as the **woodland** band further out, and past it the land becomes
-  dry savanna.
+  zero (`SavannaRegion`). Today's savanna stays as the **woodland** band further out, then the open woodland, and past
+  it the land becomes dry savanna.
 - How wide the woodland is comes from the humidity noise (Minecraft's wetness map): broad woodland round rivers in the
-  wetter part of a savanna, a thin green ribbon in the driest part. That is the real pattern, and it keeps every river
-  from looking the same. It is one table in the biome code, sliced the same way the rivers' widths already are by how
-  far inland (`INLAND_EDGES`).
-- **Target split (my pick, judged on the map):** dry savanna 55 to 65 percent of the savanna, woodland 25 to 35,
-  floodplain and river about 10.
+  wetter part of a savanna, a thin green ribbon in the driest part. One table in the biome code, sliced the same way the
+  rivers' widths already are by how far inland (`INLAND_EDGES`).
 - Rejected: a dry savanna by wetness alone (big dry regions with no green along their rivers); by river distance alone
   (every river's woodland the same width, which looks made); no biome at all, only plants placed by distance to water
   (no colour change, and a distance measure at every spot of new land).
+
+**One dryness number for the fade:** every spot gets a dryness from 0 (deep woodland) to 1 (deep dry land), worked out
+from the same noise that places the bands, so it has no hard line anywhere. One place in the code answers it (as
+`TreeLands` answers where a tree may stand), and everything that changes over the fade reads it: how many trees, how big,
+which kinds (broad-leaved fading out, thorny fading in), bare-earth patches, grass height, and the animals' likings.
+The 200 to 250 block fade and the dry core in every gap are this number's shape. **Islands and fingers:** tree clumps
+kept on termite mounds (the raisin bushes already gather at mounds' feet) and tree lines along low ground reaching out
+into the dry land, so the edge never looks ruled.
+
+**The ground** is laid by a feature on the top layer, never a surface rule (a surface rule switches TerraBlender's slow
+chooser back on: 18 percent of all world making, measured 2026-11-10, `worldgen/PlainSurface`).
 
 **What it does not touch:** the land's shape (the flattening reads the climate, not the biome, so the ground is as flat
 as now); the ticking game (a biome costs nothing a tick); old land (chunks already made keep their biome: a new world for
 the clean look; new chunks beside old ones may show a colour seam).
 
-## Should the savanna be bigger?
+## Size
 
-- **Today** (`docs/plans/big-savannas-big-rivers.md`, step 2a): a typical savanna about 2,800 blocks across (2,264 to
-  3,133 by seed), the biggest about 5,500, and savanna already **28.6 percent of all land**, against the 30 percent limit
-  agreed then. Jungle already fell to 0.7 percent of the maps.
-- **Minecraft ties size to share:** a wider climate band makes savannas both bigger and more common. In a normal world a
-  bigger savanna means more of the world is savanna, taking land from forests and jungles (the planned jungle mod needs
-  its jungles).
-- **The dry savanna does not need it:** the land between rivers is already most of the ground, so the dry savanna can be
-  the biggest part of today's savannas.
-- **For real-Africa scale there is a free switch:** the Large Biomes world type (picked when making a world) draws every
-  biome 4 times as wide, so a typical savanna about 11,000 blocks across. The mod already shapes Large Biomes land (its
-  own files in `worldgen/density_function/overworld_large_biomes`); not yet looked at for this plan (step 1 maps one).
-- **My pick:** keep today's size, let the dry savanna take the land between the rivers, and decide on growing only
-  after walking it (step 4). **The user's call.**
+- **Today** (`docs/plans/big-savannas-big-rivers.md`, step 2a, four test maps 16,384 blocks square): a typical savanna
+  about 2,800 blocks across (2,264 to 3,133 by seed), the biggest about 5,500, small scraps under 1,000 (637 of them, 5
+  percent of savanna ground). Savanna **28.6 percent of all land**, jungle 0.7.
+- **Decided: about 3,200** (above). Across 3,200 blocks roughly 1,900 of dry savanna, 950 of woodland (with the open
+  woodland), 320 of river and floodplain, over several stretches. Between two rivers (about 500 apart, a guess the step 1
+  maps measure): water about 24, floodplain about 20 a side, woodland from a 20 to 30 block ribbon to most of the gap,
+  the dry core at least about 150.
+- **Large Biomes** (picked when making a world) draws every biome 4 times as wide, a typical savanna about 11,000
+  blocks; the mod already shapes that land (`worldgen/density_function/overworld_large_biomes`), step 1 maps one.
+  Neither Minecraft nor the mod promises a biome within any distance: `/locate biome` looks 6,400 blocks out, the mod's
+  spawn search for a big savanna `SavannaConfig.SPAWN_SEARCH_RADIUS` (default 6,400, up to 32,000). In Large Biomes a big
+  savanna may come only about every 16,000 blocks, so the spawn search could miss (my guess, not measured): step 1
+  checks, and the fix would be a wider search in Large Biomes worlds.
 
-## Steps (my picks marked; a full run after step 3, as every 3 steps)
+## Habitat likings (built in the woodland phase, the user's "habitats")
 
-**Step 1, the map.** The biome in the game with today's look (no colours yet), so only where it lies is judged.
-- `antcolonies:dry_savanna` in `SavannaRegion`'s table by the one rule; its biome file (a copy of the savanna's for now);
-  in `#minecraft:is_savanna` and the village tag.
+- **One row of numbers an animal:** its liking for floodplain, woodland and dry savanna (the open woodland between,
+  read from the dryness number). Where it picks somewhere to wander, graze, browse or rest, it leans to the land it
+  likes; nothing walls it in. One shared rule in the framework's animal kit, every animal's row in its own data.
+  Specialists (an oryx: woodland near zero) almost never cross; generalists (the lion) go everywhere, leaning one way.
+  Animals with homes already (buffalo within about 24 blocks of their pan) keep them; the liking shapes their roaming.
+- **The lions live on the edges:** a Serengeti study found lions choose where prey is easiest to catch (near water,
+  cover, river and woodland edges), not where it is most plentiful. So the lions' liking peaks where woodland meets dry
+  savanna, near water.
+- **Until the lands exist** (dry savanna step 1), every spot answers "woodland", so the likings change nothing in play;
+  the rows are written as each animal is built and start working with the map.
+- First rows (my picks, the user can change any): impala woodland, its edges and water; buffalo floodplain and
+  woodland, to the pans anywhere; warthog open woodland and dry savanna (short grass, burrows); scrub hare dry savanna
+  and edges; the spider and its insects dry savanna; eagles wherever the big trees are; the hippo, crocodile, otter,
+  monitor and python the river and floodplain.
+
+## The woodland (step 1 of the order, now)
+
+**Its trees** (plants are fun first: real trees, generalized):
+- **Umbrella thorns** stay the woodland's main tree.
+- **Marula:** big, round-crowned; fallen fruit animals come for.
+- **Leadwood:** dead trunks that stand grey and twisted for decades: a jackpot for termites.
+- **Jackalberry:** a dark, dense crown that really often grows out of termite mounds, a link to the termites.
+
+**Its flowers and plants:** the savanna lilies (built; the river lily by water), the raisin bush where woodland opens
+(built), and what the user picks next; each new one marked by land in `TreeLands` or its own placing.
+
+**Its animals** (the user wants all of them in time; fun first, on `docs/LIVING-THINGS.md`):
+- Plant eaters beside the impala: the **greater kudu** (a browser hiding in thickets, freezing then crashing away; my
+  top pick to pair with the impala, which grazes the edges), the giraffe (browsing the acacia tops), the black rhino
+  (rare, thicket browser), the elephant (pushing trees over, opening the canopy).
+- Climbers and tree life: baboons (fig trees to water, rock flipping, sleeping in big trees), vervet monkeys, the
+  bushbaby (night leaper, glowing eyes, gum and insects), chameleons, the honey bees (wild hives in old hollow trees,
+  being planned).
+- Hunters: the **leopard** (stalks impala and kudu, drags kills up a tree away from lions; the giant trees are ready),
+  African wild dogs, the lions on the edges.
+- Small ones: the honey badger (raids hives; the honeyguide bird), the genet, the porcupine, the black mamba (old
+  mounds, hollow logs), hornbills (in the crowns and on the ground, at termite flights).
+- A food chain of its own: impala and kudu feed the leopard, the bees the honey badger, the insects the hornbills and
+  bushbabies.
+
+## The dry savanna (step 2 of the order)
+
+**Its trees:** the **camel thorns and baobabs** stay out here as the lone giants; new: the **shepherd's tree** (white
+trunk, dense dark evergreen crown, the one tree green all dry season, so the shade everything crowds under), **mopane**
+(butterfly leaves turning copper and red in the dry season, growing in its own stands: coloured patches among the lone
+giants), **corkwood** (*Commiphora*: short, fat, swollen trunk, papery peeling bark), the **black thorn** (thorny
+thickets, white with flowers after rain; the wait-a-bit thorn's place: hooked thorns that slow a player like a berry
+bush). About half the giant trees and a third of the young trees of the woodland's count out here (my picks).
+
+**Its ground plants:** Bushman grass (silvery feathery heads shining against the light, the dry land's grass),
+sansevieria (stiff spiky clumps in bushes' shade), aloes (orange-red spikes in the dry season), devil's claw (hooked
+pods), tsamma melons (wild melons on the sand, water for animals), the sickle bush (pink and yellow lantern flowers);
+the raisin bushes and impala lilies mostly out here.
+
+**Its animals:** the ones already built that belong out here move over by their likings (hares, the spiders and their
+insects, warthogs mostly); later new ones (fun first): ostrich, an oryx, meerkats, bat-eared fox, secretarybird, kori
+bustard, cheetah on the open plains, sociable weaver nests in the camel thorns.
+
+**What the termites eat out here** (for the revamp to weigh; strict realism):
+- **Dry grass is the everyday food** in dry savanna: standing grass drying and its litter. More dry grass out here.
+- **Dead wood is the jackpot:** fallen branches, dead thornbush, leadwood trunks; less of it out here than in the
+  woodland, so each find is worth a long trail.
+- **Dung:** real Macrotermes eat herbivore dung; buffalo dung is in the game; termites coating a pat in mud and eating
+  it from inside is real.
+- **In the woodland the mix turns the other way:** more fallen leaves and wood, less grass.
+
+### Steps (my picks marked; a full run after step 3, as every 3 steps)
+
+**Step 1, the map.** The biomes in the game with today's look (no colours yet), so only where they lie is judged.
+- `antcolonies:dry_savanna` and the open woodland in `SavannaRegion`'s table by the one rule, the savanna's climate
+  band widened to about 3,200 typical; their biome files (copies of the savanna's for now); in `#minecraft:is_savanna`
+  and the village tag. The dryness number's one answering place.
 - Every place that names a savanna biome read one by one and sorted (`TreeLands`, `SavannaSpawn`, `BigSavanna`,
   `MudSites`, `WarthogFamilyFeature`, `Forest`, `FlatSavanna`, `MinecraftZones`, `RaidSoak`), so nothing quietly stops
-  in the dry savanna (for example a warthog site that only counts `minecraft:savanna`).
-- The biome maps of 4 seeds (`SavannaWorldTests`) drawn as a page: river, floodplain, woodland, dry savanna, desert,
-  other; the split per seed; one Large Biomes map. The band numbers tuned to the target split.
+  in the new lands (for example a warthog site that only counts `minecraft:savanna`).
+- The biome maps of 4 seeds (`SavannaWorldTests`) drawn as a page: river, floodplain, woodland, open woodland, dry
+  savanna, desert, other; the split per seed, the savanna's share of all land and its typical size, the gaps between
+  rivers and their dry cores; one Large Biomes map and its spawn search. The band numbers tuned to the split.
 - The user looks at the map and flies over a new world with F3 open.
 - Tests `worldgen`, `mound` (land fingerprints regenerated: only biome names may move), the mound survey.
 
 **Step 2, the look.** All my picks, checked in pictures beside the woodland and from the air before the user sees them.
-- Grass a straw gold (about `#CCB060`), leaves of Minecraft's plants a dusty olive, a warm dusty haze in the distance.
+- Grass a straw gold (about `#CCB060`) out here, the open woodland between it and today's colour, leaves of Minecraft's
+  plants a dusty olive, a warm dusty haze in the distance.
 - The ground: patches of bare red earth (coarse dirt and red sand at first, a block of our own only if they look wrong,
-  looked at offline first) between the grass tufts; laid by a feature on the top layer, never a surface rule (a surface
-  rule switches TerraBlender's slow chooser back on: 18 percent of all world making, measured 2026-11-10,
-  `worldgen/PlainSurface`).
-- More dry grass and less green tall grass (dry grass patches about 7 a chunk, from 4).
+  looked at offline first) between the grass tufts, more of them as the dryness rises; laid by a top-layer feature.
+- More dry grass and less green tall grass out here (dry grass patches about 7 a chunk, from 4), by the dryness.
 - **Checked:** the termites dig their galleries and holes through the new ground and build mounds on it (their
   diggable tags; tests `mound`, `termitefood`, `colony`); the hare, insect and spider spawn spots still found.
 - **My addition, the user can say no:** dust devils, small whirlwinds of dust drifting over bare ground at midday
   (real: they form over hot bare ground on calm sunny days); drawn on the player's side only, nothing to tick.
 
-**Step 3, trees and plants by land.**
-- `TreeLands.mayStand` and the tree makers: camel thorns and baobabs lead out in the dry savanna (lone giants), umbrella
-  thorns in the woodland; about half the giant trees and a third of the young trees out there (my picks; real dry
-  savanna holds less tree cover). Fewer trees also means fewer block entities to draw there (277 a grown acacia).
-- Raisin bushes and impala lilies mostly out in the dry savanna; river lilies at pans and rivers as planned.
+**Step 3, trees, plants and animals by land.**
+- `TreeLands.mayStand` and the tree makers read the dryness: camel thorns and baobabs lead out here, umbrella thorns
+  (and the woodland's new trees) in the woodland, fading over the fade; islands on mounds, fingers along low ground; the
+  new dry-land trees and plants as they are made (each its own small plan).
 - Fallen branches kept as today (dead thornbush and tree wood is real out there), so the termites' rich food and the
   Matabele's raid targets stay.
-- If the woodland's edge reads as a line of trees on the map or in the game: the tree chance fades over the band's
-  last part (one number). Only if needed.
-- **The balance soak**, dry savanna against woodland: termite colony sizes, Matabele raids, eagles (half the big trees,
-  so about half the eagles out there), the lions' dens (a big tree near each dry-savanna pan?). Then the full run.
+- The animals moved over by their likings (now working on the real lands).
+- **The balance soak**, dry savanna against woodland, for what this step moves: eagles (half the big trees, so about
+  half the eagles out there), lion dens (a big tree near each dry-savanna pan?), water and shade (below). The termites
+  and Matabele only checked for not breaking (mounds still placed as today); their balance is the revamp's. Then the
+  full run.
 
-**Step 4, bigger? (only if the user wants it after walking the dry savanna).** Grow past the 30 percent limit with the
-new land on the desert side (woodland, dry savanna, desert, as in real Africa), or leave it to Large Biomes.
+## The termites, for the revamp (step 3 of the order; the user's plans, to be planned with them)
+
+Noted so the dry savanna and the revamp fit; nothing decided here beyond the user's own words.
+- **Smaller mounds (the user: "32 blocks is absurd"):** at the land's scale (1 block a metre) a real mound is mostly 2 to
+  4 blocks tall, a big one 5 to 6, the rare giants 8 to 9; at the insects' scale (1 block 30 mm of ant) a 3 m mound
+  would be about 100 blocks. The mound has always sat between the two scales: the revamp picks its height on purpose,
+  for what looks right beside a person and beside a termite.
+- **Spacing (the user: "singular, farther away from other termites"):** real lived-in mounds are evenly spaced
+  (neighbours fight over the ground between), and close ones are smaller; on a big scale they gather on high,
+  well-drained ground. With the lands built first, the revamp places mounds by them in one rule: few near rivers,
+  almost none on floodplains, on crests in the woodland, spread over the dry savanna (Levick, Davies). **Rows:** Claude
+  knows of no real Macrotermes mounds in rows; left out unless the user has seen it somewhere.
+- **Woodland domes, dry-land cathedrals** (Korb and Linsenmair, above).
+- **The food mix by land** (above, "What the termites eat out here").
+- The Matabele follow the mounds, so where the revamp puts most mounds, most Matabele live.
+
+## Step 4, bigger still? (only if the user wants it after walking the dry savanna)
+
+Grow further with the new land on the desert side (woodland, dry savanna, desert, as in real Africa), or leave it to
+Large Biomes.
 
 ## The game balancer's check
 
 - **Water:** away from rivers the pans are the only water, about one per 192 x 192 blocks, so every spot is within
   about 135 blocks of one; impala keep within 64 blocks of water by their own rule, buffalo and lions live at pans. As
-  in real dry country, the pans become where everything meets.
+  in real dry country, the pans become where everything meets. A gap's dry core of 400 to 450 blocks on the dry side is
+  past an impala's 64 from a river, so impala out there need a pan (real: they keep near water and the woodland edge).
 - **Shade:** fewer trees out there, so the shade-seekers at midday (lions by their den tree, warthogs, impala in the
-  woodland) gather under the few: real, and good to watch; step 3 checks the lions' dens still find a tree.
-- **Termites and Matabele:** more dry grass out there, the same dead wood and the same mound spacing; the soak checks
-  neither side runs away (the "like League" balance unchanged).
-- **Cost:** nothing a tick; new land's speed measured with `tools/flight.sh` as for every new feature.
+  woodland) gather under the few, the shepherd's trees most: real, and good to watch; step 3 checks the lions' dens still
+  find a tree.
+- **Termites and Matabele:** unchanged by the dry savanna's steps (same mounds, same dead wood); more dry grass out
+  there is extra food, checked for not running away; the full balance ("like League") is the revamp's.
+- **Size:** about 31 percent of all land (estimate), forest and jungle a little rarer; the maps give the real figure
+  before it is kept.
+- **Cost:** nothing a tick; new land's speed measured with `tools/flight.sh` as for every new feature; fewer trees out
+  there means fewer block entities to draw (277 a grown acacia).
 
 ## Later, each its own plan (the user's call; not in the steps)
 
 - **Dry sand rivers:** in dry country most small rivers are beds of sand that run only after storms, with water under
   the sand (animals dig for it) and the dry land's biggest trees along the banks. The far-inland rivers of the dry
   savanna could be these; it takes the river life out of them, and fits best with seasons.
-- **Plants:** the wait-a-bit thorn (hooked thorns that catch a passer; slows a player like a berry bush), the shepherd's
-  tree (white-trunked, evergreen, the Kalahari's shade), aloes and candelabra euphorbias (on the colour plants list),
-  devil's claw, wild tsamma melons.
 - **Kopjes** (parked 2026-12-02 as a structure): granite outcrops belong out on the dry plains.
-- **Animals of the dry country** (fun first): ostrich, an oryx, meerkats (on the list as "a stretch here": the dry
-  savanna makes them fit), bat-eared fox, secretarybird, kori bustard, cheetah on the open plains, sociable weaver nests
-  in the camel thorns.
 - **The dry-country colony insects** above (strict realism).
+- **A woodland colony insect** (talked about, not picked): African weaver ants sewing leaf nests in the river trees (wet,
+  tree-rich land only; closer to the jungle mod's work), or *Odontotermes*, a second fungus-growing termite and a main
+  Matabele prey (not only a woodland species). Claude's favourite is the woodland domes instead (above).
