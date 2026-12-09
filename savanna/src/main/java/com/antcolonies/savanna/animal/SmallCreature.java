@@ -907,6 +907,27 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         return false;
     }
 
+    /**
+     * Drawing only: the model it is drawn with, its geo and its coats' first name (its kind's {@link #model}, unless its
+     * kind draws one of its own: the rhinoceros beetle's hornless female, 2026-12-08). Its clips and body plan stay its kind's.
+     */
+    public String look() {
+        return model();
+    }
+
+    /** Drawing only: its coat, a place in its kind's list of coats (0: the first; the shield bug's eight, the rhinoceros beetle's two). */
+    public int coat() {
+        return 0;
+    }
+
+    /**
+     * Drawing only: how far down into the ground its model is drawn now (blocks at its size; 0: on its box's floor). The
+     * rhinoceros beetle dug in by day (2026-12-08): its box stays where it is, only its drawing sinks.
+     */
+    public double drawnSink(float partialTick) {
+        return 0.0;
+    }
+
     /** How fast its looping clips play: 0.92 to 1.08 of their speed, fixed for each one, so a crowd never breathes in step. */
     public double loopRate() {
         long bits = getUUID().getLeastSignificantBits() ^ getUUID().getMostSignificantBits();

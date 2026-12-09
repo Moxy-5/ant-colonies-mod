@@ -98,6 +98,7 @@ adigistakenupwhereitsblocksstand 0.17
 adistichodusbitesonlytheouteredgeofhippograss 1.08
 adistichodusleapsclearofthewaterwhenhit 0.00
 adrywallowliesflatinopengrassonly 0.00
+aduginbeetletossesitshornwhentouchedthenfliesoff 0.05
 aewewithherramnearcarriesanddropsherfawnatmidday 0.13
 afallenbranchiseateninstagesandacaciasshedthem 0.09
 afallenbranchontheedgeofastepiscasedinmudandeatenfrombelowbyday 2.41
@@ -645,6 +646,7 @@ replay_soak4_raider_going_home 1.40
 replay_soak4_raider_on_hump 1.27
 replay_soak4_termite_in_cast_going_home 1.20
 replay_soak_termite_under_mud_cast 1.81
+rhinocerosbeetlesspawnbythemselvesbyrottingwood 0.00
 richbreadstartsaburstofeggs 10.36
 ripefruitispickedandthesodomappleispoisonous 0.00
 riverbanksgettheirstripsiltandmud 0.00
@@ -715,6 +717,9 @@ termitessealopeningsintheirnestwithmoundsoil 3.23
 termiteswalkupanddownrampswithoutclimbing 0.14
 termiteworkerseatnoduleswhenyoungandoldcombwhenolder 0.64
 termiteworkerstakethejoboftheirage 0.17
+thebeetledigsatwoodatnightanddigsinbyday 0.06
+thebeetlefliesupastepanddownagain 0.08
+thebeetlewalksatitsclipspace 0.11
 thecapoftennearaplayerwithstingersfirst 0.00
 thechaseendspast50blocksandthewallfillsathometouchy 0.09
 thecommandhangsacombundertheblocklookedat 0.00
@@ -772,6 +777,7 @@ twocubsboxandflipaduet 1.36
 twocubswrestleaduetandgobacktotheirbeds 0.23
 twofedottersplayaboutahungrypairdoesnot 0.60
 twolionessesbringacowdownandgodownwithitonitsclock 0.14
+twomalesatonebranchfaceoffandthesmallergivesway 0.04
 twoottersplaytherearsparduettoitsend 0.32
 twoottersplaytherollandtangleondryground 0.12
 twootterssparintheshallows 0.30

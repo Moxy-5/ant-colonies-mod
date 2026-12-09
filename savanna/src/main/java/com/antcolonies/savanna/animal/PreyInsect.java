@@ -130,6 +130,19 @@ public abstract class PreyInsect extends SmallCreature {
         return null;
     }
 
+    /** Where it hides outside its hours, or null (it stays where it is): a plant near it (the rhinoceros beetle by dead wood). */
+    @Nullable
+    protected BlockPos hideSpot() {
+        return coverNear(6);
+    }
+
+    /** Each tick it is at its hiding spot outside its hours: still (the rhinoceros beetle digs itself in). */
+    protected void atCover(BlockPos spot) {
+        if (doing() != CALM) {
+            setDoing(CALM);
+        }
+    }
+
     // --- its watch ----------------------------------------------------------------------------------------------------
 
     /**
@@ -472,7 +485,7 @@ public abstract class PreyInsect extends SmallCreature {
 
         @Override
         public void start() {
-            b.hide = b.coverNear(6);
+            b.hide = b.hideSpot();
             if (b.hide == null) {
                 b.hide = b.blockPosition();
             }
@@ -497,9 +510,7 @@ public abstract class PreyInsect extends SmallCreature {
                 return;
             }
             b.halt();
-            if (b.doing() != CALM) {
-                b.setDoing(CALM);
-            }
+            b.atCover(spot);
         }
 
         @Override
@@ -544,6 +555,11 @@ public abstract class PreyInsect extends SmallCreature {
         @Override
         public void tick() {
             if (b.busy()) {
+                if (spot == null && at == null) {
+                    // its look round waits for its feet: a flier's search flight took the whole wait, so it flew
+                    // again the tick it landed (the beetle's film, 2026-12-08)
+                    lookAt = Math.max(lookAt, b.tickCount + LOOK_AGAIN);
+                }
                 return;
             }
             if (b.tickCount < b.fullUntil) {

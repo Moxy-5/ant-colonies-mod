@@ -343,7 +343,7 @@ public class SmallCreatureTests {
     // --- turning as they walk (BUGS 566) -------------------------------------------------------------------------------
 
     /**
-     * All five (the locust from 2026-12-08), led at their walk to a place behind them round the end of a wall: each turns at most its walking turn a
+     * All six (the locust and the rhinoceros beetle from 2026-12-08), led at their walk to a place behind them round the end of a wall: each turns at most its walking turn a
      * tick ({@link SmallCreature#walkTurn}: its feet slide about half a model px) on its way, sets off turning as it walks
      * and gets round both corners, and gets there (never circling a point). Shown to fail on the old turn (Minecraft's
      * move control, 30 degrees a tick). (Given 3,200 ticks from 2026-12-08: the locust walks 0.08 blocks a second, about
@@ -352,10 +352,10 @@ public class SmallCreatureTests {
     @GameTest(template = "arena", timeoutTicks = 3200, skyAccess = true)
     public static void smallCreaturesTurnGentlyAsTheyWalk(GameTestHelper helper) {
         TestClock.still(helper, 10.0);
-        field(helper, 0, 0, 20, 32);
+        field(helper, 0, 0, 20, 38);
         List<EntityType<? extends SmallCreature>> kinds = List.of(SavannaEntities.KING_BABOON_SPIDER.get(),
                 SavannaEntities.ARMORED_GROUND_CRICKET.get(), SavannaEntities.PICASSO_SHIELD_BUG.get(), SavannaEntities.SUN_BEETLE.get(),
-                SavannaEntities.SAVANNA_LOCUST.get());
+                SavannaEntities.SAVANNA_LOCUST.get(), SavannaEntities.RHINOCEROS_BEETLE.get());
         List<SmallCreature> all = new ArrayList<>();
         List<BlockPos> goals = new ArrayList<>();
         double[] most = new double[kinds.size()], allowed = new double[kinds.size()];

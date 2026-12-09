@@ -404,6 +404,16 @@ public class SavannaEntities {
                     .clientTrackingRange(4)
                     .updateInterval(2)
                     .build("savanna_locust"));
+    // The rhinoceros beetle (Neon's prey batch 2, 2026-12-08, docs/plans/prey-batch-2-game.md step 2): the male 0.40 blocks
+    // long with his horn, the female 0.35; the card's box 0.42 by 0.28; its own rare spawn group (only by rotting wood).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.RhinocerosBeetleEntity>> RHINOCEROS_BEETLE =
+            ENTITY_TYPES.register("rhinoceros_beetle", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.RhinocerosBeetleEntity::new, SavannaMobCategories.rhinocerosBeetle())
+                    .sized(0.42F, 0.28F)
+                    .eyeHeight(0.18F)
+                    .clientTrackingRange(4)
+                    .updateInterval(2)
+                    .build("rhinoceros_beetle"));
 
     // The martial eagle (M9 savanna land animals, 2026-11-29, docs/plans/martial-eagle-game.md): drawn at half its model
     // (1.25 blocks tall perched, 3.3 blocks across the wings soaring); one box always, 0.7 wide and 1.1 tall (my picks, the

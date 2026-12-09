@@ -149,6 +149,21 @@ public final class SavannaMobCategories {
         return savannaInsect;
     }
 
+    private static MobCategory rhinocerosBeetle;
+
+    /**
+     * The rhinoceros beetles' group (2026-12-08, {@code docs/plans/prey-batch-2-game.md} step 2, the spawning check list):
+     * its own, a rare kind never sharing a cap with the common insects. Cap 4 round a player (a few at the rotting wood
+     * near you), friendly, spawned every tick; gone past 64 blocks like the other insects (their one number,
+     * {@code PreyInsect.KEEP_NEAR}), my picks.
+     */
+    public static MobCategory rhinocerosBeetle() {
+        if (rhinocerosBeetle == null) {
+            rhinocerosBeetle = MobCategory.valueOf("ANTCOLONIES_RHINOCEROS_BEETLE");
+        }
+        return rhinocerosBeetle;
+    }
+
     private static MobCategory tadpole;
 
     /**

@@ -197,6 +197,18 @@
         false,
         64
       ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "ANTCOLONIES_RHINOCEROS_BEETLE",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "antcolonies:rhinoceros_beetle",
+        4,
+        true,
+        false,
+        64
+      ]
     }
   ]
 }

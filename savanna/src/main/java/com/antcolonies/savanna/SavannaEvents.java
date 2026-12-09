@@ -70,6 +70,7 @@ public class SavannaEvents {
         event.put(SavannaEntities.PICASSO_SHIELD_BUG.get(), com.antcolonies.savanna.animal.PicassoShieldBugEntity.createAttributes().build());
         event.put(SavannaEntities.SUN_BEETLE.get(), com.antcolonies.savanna.animal.SunBeetleEntity.createAttributes().build());
         event.put(SavannaEntities.SAVANNA_LOCUST.get(), com.antcolonies.savanna.animal.SavannaLocustEntity.createAttributes().build());
+        event.put(SavannaEntities.RHINOCEROS_BEETLE.get(), com.antcolonies.savanna.animal.RhinocerosBeetleEntity.createAttributes().build());
         event.put(SavannaEntities.HONEY_BEE.get(), com.antcolonies.savanna.animal.HoneyBeeEntity.createAttributes().build());
         event.put(SavannaEntities.HONEY_BEE_QUEEN.get(), com.antcolonies.savanna.animal.HoneyBeeQueenEntity.createAttributes().build());
         event.put(SavannaEntities.MARTIAL_EAGLE.get(), com.antcolonies.savanna.animal.MartialEagleEntity.createAttributes().build());
@@ -144,6 +145,10 @@ public class SavannaEvents {
         // the locust (2026-12-08, docs/plans/prey-batch-2-game.md step 1): the insects' own rule, in a plant it hides in
         event.register(SavannaEntities.SAVANNA_LOCUST.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.PreyInsect::canSpawn),
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        // the rhinoceros beetle (2026-12-08, docs/plans/prey-batch-2-game.md step 2): at the ground's top by rotting wood
+        event.register(SavannaEntities.RHINOCEROS_BEETLE.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.RhinocerosBeetleEntity::canSpawnByWood),
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
@@ -421,6 +426,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.PICASSO_SHIELD_BUG_SPAWN_EGG);
             event.accept(SavannaItems.SUN_BEETLE_SPAWN_EGG);
             event.accept(SavannaItems.SAVANNA_LOCUST_SPAWN_EGG);
+            event.accept(SavannaItems.RHINOCEROS_BEETLE_SPAWN_EGG);
             event.accept(SavannaItems.MARTIAL_EAGLE_SPAWN_EGG);
             event.accept(SavannaItems.MARTIAL_EAGLE_CHICK_SPAWN_EGG);
             event.accept(SavannaItems.CRAB_SPAWN_EGG);

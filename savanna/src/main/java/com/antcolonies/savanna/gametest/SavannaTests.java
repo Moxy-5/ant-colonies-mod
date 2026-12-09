@@ -85,6 +85,7 @@ public final class SavannaTests {
         TestFilter.addCategory("land", WarthogBurrowTests.class); // the warthog's burrow (2026-12-03)
         TestFilter.addCategory("land", SmallCreatureTests.class); // the King Baboon spider and three prey insects (2026-12-03)
         TestFilter.addCategory("land", SavannaLocustTests.class); // the savanna locust (2026-12-08)
+        TestFilter.addCategory("land", RhinocerosBeetleTests.class); // the rhinoceros beetle (2026-12-08)
         TestFilter.addCategory("land", RootTrapTests.class);      // every land animal past a root step on a block (2026-12-04, BUGS 567)
         TestFilter.addCategory("land", ImpalaTests.class);        // the impala (2026-12-04)
         TestFilter.addCategory("land", SpiderBurrowTests.class);  // the spider's burrow (2026-12-03)
