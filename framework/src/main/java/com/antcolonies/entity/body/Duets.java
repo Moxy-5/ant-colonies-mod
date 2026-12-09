@@ -451,16 +451,23 @@ public final class Duets {
      * camera, a spectator a block off, kept a spider from its catch for a minute). Not loaded: no.
      */
     public static boolean fits(Duet d, Stage st, Mob a, Mob b) {
+        return fits(d, st, a, b, e -> false);
+    }
+
+    /**
+     * {@link #fits(Duet, Stage, Mob, Mob)}, where an animal that makes room is not in the way: one the duet's player
+     * clears off the stage as it begins ({@link #inRing}), as a hunter's pounce sends a third insect running (BUGS 582,
+     * 2026-12-08: a spider crept up to a beetle asleep beside another and never struck).
+     */
+    public static boolean fits(Duet d, Stage st, Mob a, Mob b, java.util.function.Predicate<LivingEntity> makesRoom) {
         Level level = a.level();
         double reach = st.reach(d);
         double smallest = 0.5 * Math.min(a.getBbWidth(), b.getBbWidth());
         net.minecraft.world.phys.AABB ring = new net.minecraft.world.phys.AABB(st.x() - reach, st.y(), st.z() - reach,
                 st.x() + reach, st.y() + 2.0, st.z() + reach);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, ring, e -> e != a && e != b && e.isAlive()
-                && !e.isSpectator() && e.getBbWidth() >= smallest)) {
-            net.minecraft.world.phys.AABB box = e.getBoundingBox();
-            double nx = Mth.clamp(st.x(), box.minX, box.maxX) - st.x(), nz = Mth.clamp(st.z(), box.minZ, box.maxZ) - st.z();
-            if (nx * nx + nz * nz <= reach * reach) {
+                && !e.isSpectator() && e.getBbWidth() >= smallest && !makesRoom.test(e))) {
+            if (inReach(st, reach, e)) {
                 return false;
             }
         }
@@ -490,6 +497,21 @@ public final class Duets {
             }
         }
         return true;
+    }
+
+    /** The other animals of this kind (not the two) whose boxes come into the stage's ring: what its player clears off. */
+    public static <T extends LivingEntity> List<T> inRing(Duet d, Stage st, Mob a, Mob b, Class<T> kind) {
+        double reach = st.reach(d);
+        net.minecraft.world.phys.AABB ring = new net.minecraft.world.phys.AABB(st.x() - reach, st.y(), st.z() - reach,
+                st.x() + reach, st.y() + 2.0, st.z() + reach);
+        return a.level().getEntitiesOfClass(kind, ring, e -> e != a && e != b && e.isAlive() && inReach(st, reach, e));
+    }
+
+    /** Whether this one's box comes within this reach of the stage's middle (over the ground). */
+    private static boolean inReach(Stage st, double reach, Entity e) {
+        net.minecraft.world.phys.AABB box = e.getBoundingBox();
+        double nx = Mth.clamp(st.x(), box.minX, box.maxX) - st.x(), nz = Mth.clamp(st.z(), box.minZ, box.maxZ) - st.z();
+        return nx * nx + nz * nz <= reach * reach;
     }
 
     /** Nothing to bump at this block, and no fluid but water (where water is allowed). */
