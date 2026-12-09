@@ -733,6 +733,11 @@ thejudgeatthehaltcountsonlythetermitestheraiderslegsreach 0.02
 thejudgecountsonlythetermitesaraidercangetat 0.03
 thelandisquicktoworkoutandnevermoves 0.45
 theleftoversagebesideaspectator 0.00
+thelocustgrazesbydayandsitsinthegrassatnight 0.12
+thelocustleapsawayfromaplayeratnight 0.06
+thelocustleapsawayfromaplayerbyday 0.06
+thelocustleapsupastepanddownagain 0.12
+thelocustwalksatitsclipspace 0.18
 thelookcountstheplantsinflower 0.00
 thelotusfloatsonstillwateropenbydayshutatnight 0.00
 themiddleholeispluggedsoonafterachickenalarm 0.69

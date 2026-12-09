@@ -49,7 +49,7 @@ public class SmallCreatureTests {
     static final int GROUND = 1, FEET = 2;
 
     /** A flat field from x0, z0 to x1, z1 (relative): stone under grass, open air over it. */
-    private static void field(GameTestHelper helper, int x0, int z0, int x1, int z1) {
+    static void field(GameTestHelper helper, int x0, int z0, int x1, int z1) {
         ServerLevel level = helper.getLevel();
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
@@ -79,7 +79,7 @@ public class SmallCreatureTests {
     }
 
     /** A test player in survival (the game's own plays in creative) standing at x, z (relative), not crouching. */
-    private static ServerPlayer player(GameTestHelper helper, double x, double z) {
+    static ServerPlayer player(GameTestHelper helper, double x, double z) {
         ServerPlayer p = MatabeleDefenceTests.survivalPlayer(helper);
         place(helper, p, x, z);
         return p;
@@ -91,20 +91,21 @@ public class SmallCreatureTests {
     }
 
     /** Takes a test player out of the world (a player left behind changes later tests). */
-    private static void gone(GameTestHelper helper, ServerPlayer p) {
+    static void gone(GameTestHelper helper, ServerPlayer p) {
         helper.getLevel().getServer().getPlayerList().remove(p);
     }
 
-    private static Vec3 rel(GameTestHelper helper, Vec3 at) {
+    static Vec3 rel(GameTestHelper helper, Vec3 at) {
         return at.subtract(Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO)));
     }
 
     // --- in the world (docs/plans/spiders-in-the-world.md, step 1) ------------------------------------------------------
 
     /**
-     * The spawning check list (CLAUDE.md): the three insects share their own group (cap 40, friendly, spawned every tick,
-     * gone past 64 blocks) with no other kind in its spawn lists, and every savanna biome lists all three (crickets 50 in
-     * ones to threes, shield bugs 30 in twos to fours, sun beetles 20 in ones and twos); the world's own checks pass each
+     * The spawning check list (CLAUDE.md): the four insects share their own group (cap 40, friendly, spawned every tick,
+     * gone past 64 blocks) with no other kind in its spawn lists, and every savanna biome lists all four (crickets 50 in
+     * ones to threes, shield bugs 30 in twos to fours, sun beetles 20 in ones and twos, locusts 25 in twos to fours from
+     * 2026-12-08); the world's own checks pass each
      * inside a plant it hides in (short grass, a fern, a dead bush, a dry tuft, a flower, tall grass's lower half), at the
      * plant's height only, never on bare grass, in a berry bush or over water. The share of a column's heights each passes
      * at is logged (the spawner draws one height per try). One is gone past 64 blocks and kept within, and kept while
@@ -115,8 +116,8 @@ public class SmallCreatureTests {
         ServerLevel level = helper.getLevel();
         var group = SavannaMobCategories.savannaInsect();
         List<EntityType<? extends PreyInsect>> kinds = List.of(SavannaEntities.ARMORED_GROUND_CRICKET.get(),
-                SavannaEntities.PICASSO_SHIELD_BUG.get(), SavannaEntities.SUN_BEETLE.get());
-        int[][] listed = {{50, 1, 3}, {30, 2, 4}, {20, 1, 2}};          // weight, fewest, most
+                SavannaEntities.PICASSO_SHIELD_BUG.get(), SavannaEntities.SUN_BEETLE.get(), SavannaEntities.SAVANNA_LOCUST.get());
+        int[][] listed = {{50, 1, 3}, {30, 2, 4}, {20, 1, 2}, {25, 2, 4}};   // weight, fewest, most (the locust 2026-12-08)
         // 1. their group and its spawn lists
         helper.assertTrue(group.getMaxInstancesPerChunk() == 40 && group.getDespawnDistance() == 64 && group.isFriendly()
                 && !group.isPersistent(), "the insects' group should be cap 40, friendly, spawned every tick and gone past 64, is "
@@ -231,9 +232,9 @@ public class SmallCreatureTests {
             }
         }
         java.util.Set<net.minecraft.world.entity.Entity> ours = new java.util.HashSet<>();
-        int[] counts = {20, 12, 8};
+        int[] counts = {16, 10, 6, 8};                                  // (the locust's 8 from 2026-12-08)
         List<EntityType<? extends PreyInsect>> kinds = List.of(SavannaEntities.ARMORED_GROUND_CRICKET.get(),
-                SavannaEntities.PICASSO_SHIELD_BUG.get(), SavannaEntities.SUN_BEETLE.get());
+                SavannaEntities.PICASSO_SHIELD_BUG.get(), SavannaEntities.SUN_BEETLE.get(), SavannaEntities.SAVANNA_LOCUST.get());
         for (int k = 0; k < kinds.size(); k++) {
             for (int i = 0; i < counts[k]; i++) {
                 ours.add(creature(helper, kinds.get(k), 2.5 + random.nextInt(35), FEET, 2.5 + random.nextInt(35)));
@@ -342,17 +343,19 @@ public class SmallCreatureTests {
     // --- turning as they walk (BUGS 566) -------------------------------------------------------------------------------
 
     /**
-     * All four, led at their walk to a place behind them round the end of a wall: each turns at most its walking turn a
+     * All five (the locust from 2026-12-08), led at their walk to a place behind them round the end of a wall: each turns at most its walking turn a
      * tick ({@link SmallCreature#walkTurn}: its feet slide about half a model px) on its way, sets off turning as it walks
      * and gets round both corners, and gets there (never circling a point). Shown to fail on the old turn (Minecraft's
-     * move control, 30 degrees a tick).
+     * move control, 30 degrees a tick). (Given 3,200 ticks from 2026-12-08: the locust walks 0.08 blocks a second, about
+     * 2,500 ticks round the wall.)
      */
-    @GameTest(template = "arena", timeoutTicks = 1600, skyAccess = true)
+    @GameTest(template = "arena", timeoutTicks = 3200, skyAccess = true)
     public static void smallCreaturesTurnGentlyAsTheyWalk(GameTestHelper helper) {
         TestClock.still(helper, 10.0);
-        field(helper, 0, 0, 20, 26);
+        field(helper, 0, 0, 20, 32);
         List<EntityType<? extends SmallCreature>> kinds = List.of(SavannaEntities.KING_BABOON_SPIDER.get(),
-                SavannaEntities.ARMORED_GROUND_CRICKET.get(), SavannaEntities.PICASSO_SHIELD_BUG.get(), SavannaEntities.SUN_BEETLE.get());
+                SavannaEntities.ARMORED_GROUND_CRICKET.get(), SavannaEntities.PICASSO_SHIELD_BUG.get(), SavannaEntities.SUN_BEETLE.get(),
+                SavannaEntities.SAVANNA_LOCUST.get());
         List<SmallCreature> all = new ArrayList<>();
         List<BlockPos> goals = new ArrayList<>();
         double[] most = new double[kinds.size()], allowed = new double[kinds.size()];

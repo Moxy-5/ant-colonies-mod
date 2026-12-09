@@ -114,9 +114,14 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
         gaits = BodyPlans.gaitsOf(model());
-        rider = new MoveRider(this, new MoveRider.Setup(moves(), DATA_MOVE)
-                .edge(MoveRider.Edge.UP, "up").edge(MoveRider.Edge.DOWN, "down")
-                .modelScale(modelScale()).feetOut(feetOutPx()).smallest(0.8));
+        BlockMoves moves = moves();
+        // standing below half its walk's pace a tick (at most the rider's 0.004: only a kind as slow as the locust is told)
+        MoveRider.Setup setup = new MoveRider.Setup(moves, DATA_MOVE).modelScale(modelScale()).feetOut(feetOutPx()).smallest(0.8)
+                .still(Math.min(0.004, pace("walk") / 20.0 * 0.5));
+        if (moves != null) {
+            setup.edge(MoveRider.Edge.UP, "up").edge(MoveRider.Edge.DOWN, "down");
+        }                                                // (none: the rider never starts a move)
+        rider = new MoveRider(this, setup);
         moveControl = new HeavyTurn(this, maxTurn());
     }
 
@@ -134,7 +139,11 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     /** The drawn scale of its model at size 1 (Neon's card). */
     public abstract float modelScale();
 
-    /** Its block moves (made for its model at size 1). */
+    /**
+     * Its block moves (made for its model at size 1), or null: it has none, and crosses a step its own way (the locust
+     * leaps over one, {@link PreyFlier}; 2026-12-08, {@code docs/plans/prey-batch-2-game.md}).
+     */
+    @Nullable
     protected abstract BlockMoves moves();
 
     /** How far out from its middle line its feet stand (model px), for its moves' room. */
@@ -631,10 +640,11 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         if (rider.play() != null && (hurtTime > 0 || doing() != CALM)) {
             rider.cut();                                // hurt, or a doing of its own: it stops where it is
         }
-        if (!free()) {
+        if (duet.on()) {
             return;
         }
-        // a one-shot played out: what its kind says comes after it (else calm)
+        // a one-shot played out: what its kind says comes after it (else calm); led too, since its body ends what it began
+        // (a leap's crouch into its kick-off; 2026-12-08: a led locust stood crouched for good)
         if (oneShot(doing()) && playedOut()) {
             setDoing(after(doing()));
         }

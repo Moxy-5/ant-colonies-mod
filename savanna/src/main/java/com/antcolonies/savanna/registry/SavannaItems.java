@@ -236,6 +236,10 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> SUN_BEETLE_SPAWN_EGG =
             ITEMS.register("sun_beetle_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.SUN_BEETLE, 0x5A8A2A, 0xE8C040, new Item.Properties()));
+    // Grass green with coral shins (the solitary locust's body and hind legs), my pick.
+    public static final DeferredItem<DeferredSpawnEggItem> SAVANNA_LOCUST_SPAWN_EGG =
+            ITEMS.register("savanna_locust_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.SAVANNA_LOCUST, 0x6E9A34, 0xD8704A, new Item.Properties()));
     // Dark chocolate with a white, black-spotted belly (the martial eagle's back and breast), my pick.
     public static final DeferredItem<DeferredSpawnEggItem> MARTIAL_EAGLE_SPAWN_EGG =
             ITEMS.register("martial_eagle_spawn_egg",

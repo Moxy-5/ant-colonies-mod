@@ -1,0 +1,134 @@
+# The savanna locust in the game, frame by frame (2026-12-08, CLAUDE.md's hard rule: every clip filmed in the real game,
+# frozen and stepped, from three sides; docs/plans/prey-batch-2-game.md step 1): each clip on a still one named film:<clip>
+# (it plays only that clip, looped) on flat grass, from the side, three quarters from the front and above, and from the
+# front (cameras "sized": in its box, 0.34 wide), each burst covering the whole clip; then a led one sent up a 1-block
+# step (its west face at x -5) and back down: it has no block moves, so it leaps over the step each way (crouch, kick-off,
+# fly, glide, land), stepped 2 ticks a picture from three sides, every body recorded. The cameras of the step scene sit
+# higher than the sun beetle's (front 3.0, three quarters 2.4 of its size up) so none is inside the step's edge while it
+# waits at the foot or lands below it (checked against the leap's line before the first film, CLAUDE.md's camera rule).
+#   ./gradlew runFilm -PfilmScene=tools/film/savanna_locust_frames.film
+#   pictures in run-film/screenshots/savanna_locust_frames/ and savanna_locust_moves/; contact sheets:
+#   python tools/film_sheet.py run-film/screenshots/savanna_locust_frames jump_launch_side_ jump_launch_side.png
+scene savanna_locust_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 40
+wait 40
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+cmd summon antcolonies:savanna_locust 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst idle 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:savanna_locust] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:savanna_locust 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst walk 18 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:savanna_locust] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:savanna_locust 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:graze_chomp"'}
+aim film:graze_chomp
+wait 10
+cmd tick freeze
+burst graze_chomp 21 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:savanna_locust] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:savanna_locust 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:jump_charge"'}
+aim film:jump_charge
+wait 10
+cmd tick freeze
+burst jump_charge 9 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:savanna_locust] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:savanna_locust 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:jump_launch"'}
+aim film:jump_launch
+wait 10
+cmd tick freeze
+burst jump_launch 14 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:savanna_locust] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:savanna_locust 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:flutter_fly"'}
+aim film:flutter_fly
+wait 10
+cmd tick freeze
+burst flutter_fly 8 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:savanna_locust] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:savanna_locust 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:swarm_glide"'}
+aim film:swarm_glide
+wait 10
+cmd tick freeze
+burst swarm_glide 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:savanna_locust] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:savanna_locust 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:jump_land"'}
+aim film:jump_land
+wait 10
+cmd tick freeze
+burst jump_land 15 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:savanna_locust] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:savanna_locust 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst death 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:savanna_locust] 46.5 -250 0.5
+wait 30
+cmd kill @e[type=item]
+cam off
+aim off
+scene savanna_locust_moves
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill -20 -61 -6 20 -55 6 minecraft:air
+cmd fill -20 -63 -6 20 -63 6 minecraft:dirt
+cmd fill -20 -62 -6 20 -62 6 minecraft:grass_block
+cmd fill -5 -62 -6 20 -62 6 minecraft:dirt
+cmd fill -5 -61 -6 20 -61 6 minecraft:grass_block
+lens 40
+wait 20
+walker antcolonies:savanna_locust -6.6 -61 0.5 -90 Led:1b,OwnSize:1.0f
+aim film-walker
+cam side 0 0.8 -3.6 sized
+cam three 2.4 2.4 -2.6 sized
+cam front 3.6 3.0 0 sized
+record on 1 all
+# (its walk is slow, 0.08 blocks a second: the speed setting 0.172 is its clip's pace, SmallCreature.speedFor)
+go -2 -60 0 0.172
+step 100
+burst savanna_locust_up 40 2
+step 40
+go -11 -61 0 0.172
+# (it walks about 0.4 blocks to the edge first, about 150 ticks: the first film's burst ended as it crouched)
+step 130
+burst savanna_locust_down 50 2
+record off
+cam off
+aim off

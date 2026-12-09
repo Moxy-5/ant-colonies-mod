@@ -14,7 +14,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A small flier's flight (the legs, 2026-12-03, the sun beetle; {@code docs/plans/tarantula-and-prey-game.md}): planned once
+ * A small flier's flight (the legs, 2026-12-03, the sun beetle; {@code docs/plans/tarantula-and-prey-game.md}; the locust's
+ * leaps too, 2026-12-08, through {@link PreyFlier}): planned once
  * as a line from where it takes off to where it lands, up at about 45 degrees to its cruising height, level, and down at
  * about 45 degrees onto its landing spot. Its cruising height is {@link #CLEAR} over the highest ground or crown under the
  * line; each point of the line is checked for room for its box, and a line that hits a block is planned again a block
@@ -79,6 +80,11 @@ final class BeetleFlight {
     Vec3 next() {
         flown = Math.min(length(), flown + speed);
         return point(flown);
+    }
+
+    /** Whether the line just ahead goes down (its descent onto its landing spot: the locust glides it). */
+    boolean descending() {
+        return !done() && point(flown + 0.25).y < point(flown).y - 1.0E-4;
     }
 
     /** The heading it flies at now (degrees, Minecraft's way), from the line just ahead. */

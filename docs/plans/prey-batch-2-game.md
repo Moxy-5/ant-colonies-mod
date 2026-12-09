@@ -63,7 +63,7 @@ coat), which waits for a swarm step.
 
 - **By day** (7:00 to 18:00, dry) it grazes green grass (`graze_chomp` 10 s at a plant, a rest of 20 s, then the next plant
   within 6 blocks, never one of its last 5); walks to near food (`walk`, 0.08 blocks a second, its clip's pace) and flies to
-  food more than 5 blocks off. **At night and in rain** it sits still in the grass.
+  food more than 2 blocks off (5 planned; its walk is so slow that 5 blocks took a minute). **At night and in rain** it sits still in the grass.
 - **Its escape, the leap:** a player within 3 blocks (crouching 1.5), the spider or a moving big animal within 2.5, a hit,
   and it crouches (`jump_charge`), kicks off (`jump_launch`, the flight carrying it from its first tick), flies
   (`flutter_fly`, 3.5 blocks a second), glides down the last of the way (`swarm_glide`: the line's descent, its real
@@ -77,3 +77,34 @@ coat), which waits for a swarm step.
 - **Spawning:** in the insects' group (`savanna_insect`, cap 40) beside the cricket, the shield bug and the sun beetle: weight
   25, in twos to fours, inside a plant it hides in, as they are.
 - **Box:** the card's 0.34 by 0.22.
+
+### Step 1, as built (2026-12-08, `claude/prey-batch2`)
+
+- **The shared flier** `animal/PreyFlier` (between `PreyInsect` and the kind): its flight (`BeetleFlight`), the takeoff played
+  on the ground, the carried doings, the landing, flying to far food and far cover, flying away from a danger
+  (`flyAwayFrom`), never hurt by a fall; the kind says its doings, speed, reach and when it may fly. The sun beetle moved
+  onto it with nothing changed (its four tests pass as before).
+- **Small creatures with no block moves:** `SmallCreature.moves()` may be null (the rider is built with no edges and never
+  starts a move); such a flier leaps over a step on its route (`PreyFlier.pastStep`: a change of level within its next
+  steps and within 1.6 blocks, it flies to the step's far level a block past it). A led small creature (a test's or a film's) now hands on a
+  played-out one-shot clip as a free one does; only a duet holds it (the first test run: a led locust stood crouched for
+  good).
+- **Shared prey bits:** the gait it runs on is its kind's (`PreyInsect.fleeGait`, the locust's `walk`); going to cover is
+  its kind's way there (`goTo`: a flier leaps to far cover).
+- **The locust** `animal/SavannaLocustEntity` as planned above; its glide is played when its line goes down
+  (`BeetleFlight.descending`, `inFlight`); with no room for a leap (under a block, hemmed in) it walks off.
+- **Body plan:** a `gaits` section (its walk only, 0.4 to 1.6 times) and six more clip changes the game plays in
+  `checks.switches` (walk and grazing into the crouch, the glide and a short kick-off into the landing, the landing into a
+  walk); `clip_check.py savanna_locust --switches`: 9 clips and 18 changes, none flagged.
+- **Tests** `SavannaLocustTests` (`land`): leaps away from a player by day and by night (crouch, kick-off, fly, glide, land in
+  order, 5 or more blocks off), grazes by day and sits still in the grass at night, leaps up a step and down again (never a
+  climb on foot), walks at its clip's pace; and in `SmallCreatureTests` beside the other three: spawning (weight 25, twos to
+  fours), the forty-insect stress test (now 16 crickets, 10 shield bugs, 6 sun beetles and 8 locusts), the walking turns (given 3,200 ticks, the locust walking round the wall in about 2,500).
+- **Its walk on the film:** the shared `MoveRider` counted a body as standing below 0.004 blocks a tick and the locust walks
+  0.0041, so its walk flicked to its idle every few ticks; the standing line is now the animal's (`MoveRider.Setup.still`,
+  a small creature half its walk's pace a tick, at most 0.004: only kinds as slow as the locust change).
+- **Tests and film:** the small creatures' 71 tests pass on 4 servers; `tools/film/savanna_locust_frames.film` (its 9 clips
+  frozen from three sides, then the leap up a step and down again from three sides, recorded): nothing in a block on the
+  move; the crouch, kick-off, flutter, glide and landing each seen; a hind foot 0.02 of a block into the ground in
+  `jump_launch` filmed standing (in play the flight has lifted it by then). A film's `step` runs the game ahead faster
+  than its recording samples (the game's tick `ft` jumps, then stands): a still stretch there is the film, not the animal.

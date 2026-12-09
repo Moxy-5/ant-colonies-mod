@@ -192,6 +192,8 @@ public class SavannaClientEvents {
         event.registerEntityRenderer(SavannaEntities.BEE_SWARM.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(SavannaEntities.SUN_BEETLE.get(), c -> new SmallCreatureRenderer<>(c,
                 new SmallCreatureModel<>("sun_beetle"), com.antcolonies.savanna.animal.SunBeetleEntity.MODEL_SCALE, 0.12F));
+        event.registerEntityRenderer(SavannaEntities.SAVANNA_LOCUST.get(), c -> new SmallCreatureRenderer<>(c,
+                new SmallCreatureModel<>("savanna_locust"), com.antcolonies.savanna.animal.SavannaLocustEntity.MODEL_SCALE, 0.12F));
         event.registerEntityRenderer(SavannaEntities.MARTIAL_EAGLE.get(), MartialEagleRenderer::new);
         event.registerEntityRenderer(SavannaEntities.MARTIAL_EAGLE_CHICK.get(), MartialEagleChickRenderer::new);
         event.registerEntityRenderer(SavannaEntities.CRAB.get(), CrabRenderer::new);

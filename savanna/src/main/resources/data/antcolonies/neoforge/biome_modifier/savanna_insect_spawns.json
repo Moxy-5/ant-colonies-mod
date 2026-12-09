@@ -19,6 +19,12 @@
       "weight": 20,
       "minCount": 1,
       "maxCount": 2
+    },
+    {
+      "type": "antcolonies:savanna_locust",
+      "weight": 25,
+      "minCount": 2,
+      "maxCount": 4
     }
   ]
 }

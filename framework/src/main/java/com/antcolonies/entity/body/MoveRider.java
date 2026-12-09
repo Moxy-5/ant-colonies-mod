@@ -46,7 +46,7 @@ public final class MoveRider {
         final BlockMoves moves;
         final EntityDataAccessor<CompoundTag> data;
         final int[] edges = new int[Edge.values().length];
-        double modelScale = 1.0, feetOutPx = 4.0, afloat = 0.5, run = 0.08, smallest = 0.0, drawAheadPx = 0.0;
+        double modelScale = 1.0, feetOutPx = 4.0, afloat = 0.5, run = 0.08, smallest = 0.0, drawAheadPx = 0.0, still = 0.004;
         /** A long body's reach ahead of and behind its box's middle and its height (blocks at size 1); 0: not one ({@link #body}). */
         double front, rear, height;
 
@@ -90,6 +90,16 @@ public final class MoveRider {
          */
         public Setup run(double blocksPerTick) {
             run = blocksPerTick;
+            return this;
+        }
+
+        /**
+         * Going no farther than this a tick (blocks) it counts as standing ({@link #movedWithin}: its walk clip off); 0.004
+         * unless an animal whose walk is near that says less (2026-12-08: the locust walks 0.0041 a tick, and its walk
+         * flicked to its idle every few ticks).
+         */
+        public Setup still(double blocksPerTick) {
+            still = blocksPerTick;
             return this;
         }
 
@@ -237,7 +247,7 @@ public final class MoveRider {
     /** Call once a tick, both sides, after the game moved it: notes how far it went. */
     public void noteMoved() {
         double dx = mob.getX() - mob.xo, dz = mob.getZ() - mob.zo, moved = Math.sqrt(dx * dx + dz * dz);
-        if (moved > 0.004) {
+        if (moved > s.still) {
             movedTick = mob.tickCount;
             stride += (moved - stride) * 0.5;
         }

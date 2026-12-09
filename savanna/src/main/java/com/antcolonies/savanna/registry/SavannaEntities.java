@@ -394,6 +394,16 @@ public class SavannaEntities {
                     .clientTrackingRange(4)
                     .updateInterval(2)
                     .build("sun_beetle"));
+    // The savanna locust (Neon's prey batch 2, 2026-12-08, docs/plans/prey-batch-2-game.md step 1): 0.30 blocks long, the
+    // card's box 0.34 by 0.22; in the insects' own spawn group with the cricket, the shield bug and the sun beetle.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.SavannaLocustEntity>> SAVANNA_LOCUST =
+            ENTITY_TYPES.register("savanna_locust", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.SavannaLocustEntity::new, SavannaMobCategories.savannaInsect())
+                    .sized(0.34F, 0.22F)
+                    .eyeHeight(0.14F)
+                    .clientTrackingRange(4)
+                    .updateInterval(2)
+                    .build("savanna_locust"));
 
     // The martial eagle (M9 savanna land animals, 2026-11-29, docs/plans/martial-eagle-game.md): drawn at half its model
     // (1.25 blocks tall perched, 3.3 blocks across the wings soaring); one box always, 0.7 wide and 1.1 tall (my picks, the

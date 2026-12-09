@@ -86,6 +86,11 @@ public abstract class PreyInsect extends SmallCreature {
 
     protected abstract int fleeFar();
 
+    /** The gait it runs on (the locust has only its walk). */
+    protected String fleeGait() {
+        return "walk_fast";
+    }
+
     /** Its hunker begins (a stink's first puff). */
     protected void hunkerStarted(Entity danger) {
     }
@@ -407,7 +412,7 @@ public abstract class PreyInsect extends SmallCreature {
                 }
                 if (!b.onTheWay()) {
                     Vec3 away = b.fleeFrom == null ? null : LandRandomPos.getPosAway(b, b.fleeFar(), 2, b.fleeFrom);
-                    if (away == null || !b.go(away.x, away.y, away.z, b.pace("walk_fast"))) {
+                    if (away == null || !b.go(away.x, away.y, away.z, b.pace(b.fleeGait()))) {
                         b.fleeUntil = b.tickCount;       // nowhere to go: it stands its ground
                     }
                 }
@@ -485,7 +490,8 @@ public abstract class PreyInsect extends SmallCreature {
                     b.setDoing(CALM);
                     return;
                 }
-                if (!b.onTheWay() && !b.go(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, b.pace("walk"))) {
+                // (its kind's way there: on foot, or a flier's leap over a far way; 2026-12-08)
+                if (!b.onTheWay() && !b.goTo(spot)) {
                     b.hide = b.blockPosition();          // no way to its cover: it stays where it is
                 }
                 return;

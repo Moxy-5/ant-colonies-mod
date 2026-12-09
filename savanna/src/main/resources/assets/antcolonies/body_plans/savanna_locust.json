@@ -60,6 +60,16 @@
    "leg_r3_tarsus"
   ]
  },
+ "gaits": {
+  "about": "The game's gait (Claude, 2026-12-08, docs/plans/prey-batch-2-game.md step 1; keep it when re-exporting): its walk only, played at the speed its stride needs within its limits (my picks); farther than a walk it leaps.",
+  "order": [
+   "walk"
+  ],
+  "walk": {
+   "min": 0.4,
+   "max": 1.6
+  }
+ },
  "bones": {
   "root": "root",
   "body": "body",
@@ -187,6 +197,30 @@
    [
     "idle",
     "death"
+   ],
+   [
+    "walk",
+    "jump_charge"
+   ],
+   [
+    "graze_chomp",
+    "jump_charge"
+   ],
+   [
+    "swarm_glide",
+    "jump_land"
+   ],
+   [
+    "jump_launch",
+    "swarm_glide"
+   ],
+   [
+    "jump_launch",
+    "jump_land"
+   ],
+   [
+    "jump_land",
+    "walk"
    ]
   ]
  }
