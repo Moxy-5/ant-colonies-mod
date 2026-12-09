@@ -49,6 +49,31 @@ public class SavannaClientEvents {
         event.register(AcaciaLimbModel.LOADER, AcaciaLimbModel.Loader.INSTANCE);
     }
 
+    /** The trunk rings' white texture, coloured per face (the cut sides' wood). */
+    public static final ResourceLocation ACACIA_WHITE = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "block/acacia_white");
+
+    /**
+     * The trunk rings (step 2): every cut state of the new acacias' trunks and dead trunks (an eaten one keeps the
+     * termites' look) drawn by {@link AcaciaTrunkCutModel} round its own model.
+     */
+    @SubscribeEvent
+    public static void onModifyBakingResult(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
+        net.minecraft.client.renderer.texture.TextureAtlasSprite white = event.getTextureGetter().apply(
+                new net.minecraft.client.resources.model.Material(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS, ACACIA_WHITE));
+        for (com.antcolonies.savanna.registry.AcaciaBlocks.Kind k : com.antcolonies.savanna.registry.AcaciaBlocks.KINDS) {
+            for (net.minecraft.world.level.block.Block b : java.util.List.<net.minecraft.world.level.block.Block>of(k.trunk().get(), k.deadTrunk().get())) {
+                for (net.minecraft.world.level.block.state.BlockState s : b.getStateDefinition().getPossibleStates()) {
+                    if (!com.antcolonies.savanna.block.AcaciaTrunkBlock.isCut(s)
+                            || s.hasProperty(com.antcolonies.savanna.block.DeadWoodBlock.EATEN) && s.getValue(com.antcolonies.savanna.block.DeadWoodBlock.EATEN) > 0) {
+                        continue;
+                    }
+                    event.getModels().computeIfPresent(net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(s),
+                            (l, m) -> new AcaciaTrunkCutModel(m, white, k.umbrella()));
+                }
+            }
+        }
+    }
+
     /** The props a martial eagle carries in its beak to its nest (2026-11-30 night): Neon's stick and tuft block models. */
     @SubscribeEvent
     public static void onRegisterModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {

@@ -1134,6 +1134,17 @@ public final class TreePlacer {
     /** As {@link #grow}, and every block that goes is told to {@code gone} (its place and what it was), if not null. */
     public static int grow(LevelAccessor level, Placed from, Placed to, BlockPos foot, int flags, java.util.List<BlockPos> shed,
                            java.util.function.BiConsumer<BlockPos, BlockState> gone) {
+        return grow(level, from, to, foot, flags, shed, gone, true);
+    }
+
+    /**
+     * As {@link #grow}; {@code keepCuts}: a new acacia's trunk keeps its chops open (the trunk rings, step 1): a place the
+     * tree's trunk had that is open now is grown again only where the trunk beside it shows bark toward it (it never grew
+     * there: a mound in the way, dug away since), never where it shows a cut. False as a fallen log lands (its wood is
+     * laid fresh where it lies).
+     */
+    public static int grow(LevelAccessor level, Placed from, Placed to, BlockPos foot, int flags, java.util.List<BlockPos> shed,
+                           java.util.function.BiConsumer<BlockPos, BlockState> gone, boolean keepCuts) {
         Long2ObjectOpenHashMap<BlockState> old = new Long2ObjectOpenHashMap<>();
         Long2ObjectOpenHashMap<LimbCubes> oldCubes = new Long2ObjectOpenHashMap<>();
         if (from != null) {
@@ -1175,6 +1186,11 @@ public final class TreePlacer {
             if (!own && !litter && (ground ? !isSoil(there) && !isOpen(there) : !isOpen(there))) {
                 continue;
             }
+            if (keepCuts && !own && was != null && was.getBlock() instanceof com.antcolonies.savanna.block.AcaciaTrunkBlock
+                    && state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaTrunkBlock
+                    && !com.antcolonies.savanna.tree.acacia.TrunkCuts.barkToward(level, pos)) {
+                continue;                                   // a chop stays open
+            }
             if (state.getBlock() instanceof FallenBranchBlock && !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
                 continue;
             }
@@ -1186,6 +1202,7 @@ public final class TreePlacer {
             }
             if (own) {
                 state = com.antcolonies.savanna.tree.RotMarks.keep(there, state); // and a heart rot mark
+                state = com.antcolonies.savanna.tree.acacia.TrunkCuts.keep(there, state); // and its cut sides
             }
             level.setBlock(pos, state, flags);
             putCubes(level, pos, cubes);

@@ -1,9 +1,18 @@
 package com.antcolonies.savanna.block;
 
+import org.jetbrains.annotations.Nullable;
+
+import com.antcolonies.savanna.tree.acacia.TrunkCuts;
 import com.mojang.serialization.MapCodec;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -22,8 +31,13 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
  * <p>
  * {@link #ROT}: a heart rot mark on a living trunk's bark ({@code tree/RotMarks}, the remake's step 7): spore-dusted
  * under a grown bracket, or the wound where the rot got in (Neon's {@code *_wood_spores}, {@code *_wood_wound}).
+ * <p>
+ * {@link #CUT}: trunk wood beside it has gone (the trunk rings, {@code docs/plans/trunk-rings.md}): the sides that faced
+ * it show the tree's rings, kept in its {@link AcaciaTrunkBlockEntity}. A side is marked when the wood beside it goes
+ * ({@link TrunkCuts#woodGone}), never judged from the tree's plan (a trunk grown flat against a termite mound keeps its
+ * bark there). It stays as the tree changes, its block entity going over to the dead trunk.
  */
-public class AcaciaTrunkBlock extends Block {
+public class AcaciaTrunkBlock extends Block implements EntityBlock {
     public static final MapCodec<AcaciaTrunkBlock> CODEC = simpleCodec(AcaciaTrunkBlock::new);
 
     public enum Bark implements StringRepresentable {
@@ -61,14 +75,15 @@ public class AcaciaTrunkBlock extends Block {
     }
 
     public static final EnumProperty<Rot> ROT = EnumProperty.create("rot", Rot.class);
+    public static final BooleanProperty CUT = BooleanProperty.create("cut");
 
     /**
      * The default state: bark {@code live_0} (a dead trunk's {@code silver}), no rot mark (each setting's first value) and
-     * not charred (said outright: an on/off setting's first value is on).
+     * neither charred nor cut (said outright: an on/off setting's first value is on).
      */
     public AcaciaTrunkBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().trySetValue(CHARRED, false));
+        registerDefaultState(defaultBlockState().trySetValue(CHARRED, false).trySetValue(CUT, false));
     }
 
     @Override
@@ -78,7 +93,42 @@ public class AcaciaTrunkBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(BARK, CHARRED, ROT);
+        builder.add(BARK, CHARRED, ROT, CUT);
+    }
+
+    /** Only a cut block keeps anything: the rings its cut sides show. */
+    @Override
+    public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return isCut(state) ? new AcaciaTrunkBlockEntity(pos, state) : null;
+    }
+
+    /** A player breaking it: its neighbours' cut sides are fresh, not weathered. */
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide) {
+            TrunkCuts.byPlayer(pos);
+        }
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    /**
+     * Its wood goes: the trunk blocks beside it that it touched are cut on those sides. The same wood changing (its bark,
+     * a fire's char, a rot mark, a living trunk dying) keeps its block entity: the cut goes over.
+     */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (newState.getBlock() instanceof AcaciaTrunkBlock) {
+            return;
+        }
+        if (level instanceof ServerLevel server) {
+            TrunkCuts.woodGone(server, pos, state, level.getBlockEntity(pos) instanceof AcaciaTrunkBlockEntity be ? be : null);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    /** Whether a block is a new acacia's trunk with a cut side. */
+    public static boolean isCut(BlockState state) {
+        return state.hasProperty(CUT) && state.getValue(CUT);
     }
 
     /** Whether a block is a new acacia's wood burnt black. */

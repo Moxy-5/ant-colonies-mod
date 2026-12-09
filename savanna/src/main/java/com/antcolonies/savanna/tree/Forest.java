@@ -1250,6 +1250,7 @@ public class Forest extends SavedData {
         List<BlockPos> shed = new ArrayList<>();
         List<BlockPos> leaves = new ArrayList<>(), wood = new ArrayList<>(), limbs = new ArrayList<>();
         List<BlockState> leafStates = new ArrayList<>();
+        boolean landing = t.stage == TreeStage.FALLEN && t.placedStage != TreeStage.FALLEN; // a log laid fresh where it lies
         TreePlacer.grow(level, now, next, t.foot, Block.UPDATE_ALL, shed, t.dead() ? (pos, was) -> {
             if (was.is(TreeBlocks.TREE_LEAVES)) {
                 leaves.add(pos);
@@ -1261,7 +1262,7 @@ public class Forest extends SavedData {
                     limbs.add(pos);
                 }
             }
-        } : null);
+        } : null, !landing);
         if (t.placedStage != t.stage || t.placedStep != t.step) {
             deadSteps++;
         }

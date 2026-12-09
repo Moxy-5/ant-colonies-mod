@@ -39,7 +39,8 @@ public class AcaciaDeadTrunkBlock extends AcaciaTrunkBlock implements EatenInSta
 
     public AcaciaDeadTrunkBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(DEAD_BARK, Dead.SILVER).setValue(CHARRED, false).setValue(DeadWoodBlock.EATEN, 0));
+        registerDefaultState(defaultBlockState().setValue(DEAD_BARK, Dead.SILVER).setValue(CHARRED, false).setValue(DeadWoodBlock.EATEN, 0)
+                .setValue(CUT, false));
     }
 
     @Override
@@ -49,7 +50,7 @@ public class AcaciaDeadTrunkBlock extends AcaciaTrunkBlock implements EatenInSta
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(DEAD_BARK, CHARRED, DeadWoodBlock.EATEN);
+        builder.add(DEAD_BARK, CHARRED, DeadWoodBlock.EATEN, CUT);
     }
 
     @Override
