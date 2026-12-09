@@ -32,8 +32,9 @@ import net.minecraft.world.phys.AABB;
  * <p>The scent lies on the ground: a point is <b>broken</b> where a block is dug out of the ground under it or put on
  * it (the player's block events, {@link #blockChanged}), or once its cell is filled or flooded (checked every
  * {@link #CHECK_EVERY} ticks where loaded). A broken point stays broken (the scent is gone) until a column crossing the
- * gap lays new scent over it ({@link Trail#mend}). Points near the entrance (a dead mound's open chimney) and points
- * laid where the ant stood on no floor (on a wall) are never checked. Numbers: the species file's {@code raids.trails}
+ * gap lays new scent over it ({@link Trail#mend}). Every point is laid on the ground ({@link #onGround}); points near
+ * the entrance (a dead mound's open chimney) and points with no ground to lie on (over water) are never checked.
+ * Numbers: the species file's {@code raids.trails}
  * ({@link SavannaNumbers.TrailNumbers}).
  */
 public final class ScentTrails {
@@ -240,10 +241,11 @@ public final class ScentTrails {
     private long nextCheckAt;
 
     /**
-     * The raid code review, finding 15: the points laid where the land was not loaded, now loaded: each moved onto the
-     * ground to stand on next to it and watched from now on (as {@link #lay} does), else kept as it is, never watched.
+     * The raid code review, finding 15: the points laid where the land was not loaded, now loaded: each moved onto its
+     * ground ({@link #onGround}) and watched from now on (as {@link #lay} does), else kept as it is, never watched. Also
+     * asked by a march as it is made ({@link RaidMarch}), so a raid shown as its land loads walks the ground at once.
      */
-    private static void settle(ServerLevel level, Trail trail) {
+    static void settle(ServerLevel level, Trail trail) {
         if (trail.unsure.isEmpty()) {
             return;
         }
@@ -254,8 +256,8 @@ public final class ScentTrails {
                 continue;
             }
             trail.unsure.clear(i);
-            BlockPos ground = RaidGround.standAt(level, p.getX() + 0.5, p.getZ() + 0.5, p.getY());
-            if (ground != null && Math.abs(ground.getY() - p.getY()) <= 1) {
+            BlockPos ground = onGround(level, p);
+            if (ground != null) {
                 trail.watched.set(i);
                 if (!ground.equals(p)) {
                     trail.points.set(i, ground.immutable());
@@ -268,15 +270,46 @@ public final class ScentTrails {
         }
     }
 
+    /** The columns tried for a point's ground: its own, then the four beside it (a standing trunk's column has none). */
+    private static final int[][] GROUND_COLUMNS = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+    /**
+     * Where a point of a trail lies on the ground: the cell to stand in within a block of its own height (where the ant
+     * stood), else the ground an ant walks on in its column ({@link RaidGround#groundCell}: under a tree's crown the
+     * ground below it), or beside it where its column is a standing trunk; null if none (water, say), or not loaded.
+     * BUGS 614: a line a scout laid out of sight ({@link RaidsAway#line}) has only a guessed height, straight from the
+     * nest's to the find's; with the find on top of a standing dead trunk 8 blocks up, every point of the march hung 7
+     * blocks over the grass, the raid shown there fell off its trail and stood with no way to it. The ground of the
+     * column was used only within a block of the guess before.
+     */
+    @Nullable
+    static BlockPos onGround(ServerLevel level, BlockPos p) {
+        BlockPos near = RaidGround.standAt(level, p.getX() + 0.5, p.getZ() + 0.5, p.getY());
+        if (near != null && Math.abs(near.getY() - p.getY()) <= 1) {
+            return near;
+        }
+        for (int[] d : GROUND_COLUMNS) {
+            int x = p.getX() + d[0], z = p.getZ() + d[1];
+            if (!LandReady.at(level, new BlockPos(x, p.getY(), z))) {
+                continue;
+            }
+            BlockPos ground = RaidGround.groundCell(level, x, z);
+            if (ground != null && RaidGround.canStand(level, ground)) {
+                return ground;
+            }
+        }
+        return null;
+    }
+
     /** The trails kept now (alive or not yet dropped), oldest first. */
     public List<Trail> all() {
         return List.copyOf(trails);
     }
 
     /**
-     * A new trail on the ground along these points (the nest end first) to this spot: each point moved onto the ground
-     * to stand on next to it if there is one (watched for breaks from then on, unless by the entrance), else kept as it
-     * is and never watched (laid on a wall, say).
+     * A new trail on the ground along these points (the nest end first) to this spot: each point moved onto its ground
+     * ({@link #onGround}) if there is one (watched for breaks from then on, unless by the entrance), else kept as it is
+     * and never watched (over water, say).
      */
     public Trail lay(ServerLevel level, BlockPos entrance, BlockPos to, List<BlockPos> line, long now, boolean byColumn) {
         List<BlockPos> points = new ArrayList<>();
@@ -289,8 +322,8 @@ public final class ScentTrails {
                 points.add(p.immutable());
                 continue;
             }
-            BlockPos ground = RaidGround.standAt(level, p.getX() + 0.5, p.getZ() + 0.5, p.getY());
-            if (ground != null && !byEntrance && Math.abs(ground.getY() - p.getY()) <= 1) {
+            BlockPos ground = byEntrance ? null : onGround(level, p);
+            if (ground != null) {
                 watched.set(points.size());
                 points.add(ground.immutable());
             } else {

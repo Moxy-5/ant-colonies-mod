@@ -1,7 +1,7 @@
 import json, os, sys, zipfile
 # python flat_offset.py <data folder> <client jar> <lift> [flood]
 # The savanna's height (offset), only where the climate is the savanna's (the mask M):
-#   offset' = raw + M * ( L(pv)*LIFT + P(pv)*(FLOOD - raw) )
+#   offset' = raw + S(continents) * M * ( L(pv)*LIFT + P(pv)*(FLOOD - raw) )   (S: on land only, see SHORE)
 # LIFT: the flat plain lifted a few blocks clear of the sea, so its little dips stay dry (flat savannas, 2026-11-07).
 # FLOOD (savanna rivers, 2026-11-07, docs/plans/savanna-rivers.md): near a river ("peaks and valleys" pv near -1) the
 # land is pulled to one height, a block above the water, the floodplain: P is 0 in the river's channel (Minecraft's own
@@ -13,6 +13,8 @@ import json, os, sys, zipfile
 # a channel to pv -0.86), mid inland a channel to about pv -0.72 (about twice as wide), near inland and the coast to
 # about pv -0.58 (about three times). The wider channels have our own bed: a deep middle and shallow sides, the
 # floodplain beside them moved out as far, then the same rise to the plain.
+# SHORE (BUGS 616, 2026-12-08): all of it only on land: the change fades in from the sea's edge (continentalness SEA_AT)
+# to just inside the shore (WIDE_FROM), so the sea keeps Minecraft's own floor (antcolonies:<pre>/shore).
 root, jar, LIFT = sys.argv[1], sys.argv[2], float(sys.argv[3])
 FLOOD = float(sys.argv[4]) if len(sys.argv) > 4 else None
 WIDE = len(sys.argv) > 5 and sys.argv[5] == "wide"
@@ -92,5 +94,15 @@ for pre in ("overworld", "overworld_large_biomes"):
                 "argument1":{"type":"minecraft:mul","argument1":LIFT,"argument2":f"antcolonies:{pre}/river_lift"},
                 "argument2":{"type":"minecraft:add","argument1":f"antcolonies:{pre}/river_target",
                     "argument2":{"type":"minecraft:mul","argument1":-1.0,"argument2":{"type":"minecraft:mul","argument1":Pn,"argument2":raw}}}}}
+    # BUGS 616: the shaping stops at the shore. The mask M is the climate alone, so the lift and the floodplain's pull
+    # reached out over the warm sea beside a savanna and pulled its floor up to the floodplain, a block over the water:
+    # wide flats of dry land still "lukewarm ocean" (ocean ruins on the grass, the drowned walking out onto it; measured
+    # 2026-12-08, SavannaWorldTests.theSeaBesideASavannaStaysSea: 28 in 100 ocean spots by a savanna dry, 3 far from one).
+    # S is 0 in the sea (continentalness up to SEA_AT, where Minecraft's ocean biomes end) and 1 from WIDE_FROM, just
+    # inside the shore, so the sea keeps Minecraft's own floor and the coast rises from it.
+    cont = f"minecraft:{pre}/continents"
+    w(f"antcolonies/worldgen/density_function/{pre}/shore.json",
+      {"type":"minecraft:flat_cache","argument":spline(cont, [(SEA_AT, 0.0), (WIDE_FROM, 1.0)])})
+    inner = {"type":"minecraft:mul","argument1":f"antcolonies:{pre}/shore","argument2":inner}
     w(f"minecraft/worldgen/density_function/{pre}/offset.json",
       {"type":"minecraft:flat_cache","argument":{"type":"minecraft:cache_2d","argument":{"type":"minecraft:add","argument1":raw,"argument2":inner}}})

@@ -461,7 +461,10 @@ public final class RaidsAway {
         return weights.size() - 1;
     }
 
-    /** A scout's line home out of sight: straight, a point every 3 blocks, its height between the nest's and the spot's. */
+    /**
+     * A scout's line home out of sight: straight, a point every 3 blocks, its height only a guess between the nest's and
+     * the spot's; laid as a trail, each point goes onto its ground ({@link ScentTrails#onGround}, BUGS 614).
+     */
     static List<BlockPos> line(BlockPos from, BlockPos to) {
         double distance = Math.max(1.0, RaidGround.flat(from, to));
         int steps = Math.max(1, (int) Math.ceil(distance / 3.0));

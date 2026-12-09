@@ -180,6 +180,9 @@ final class RaidMarch {
         // Raid rework R3: the line starts at the first cell to stand in beside the entrance, toward the find, never on the
         // entrance itself (a dead mound's open chimney: a place there is in the air over the hole, BUGS 87).
         // R4: the line is the scent trail on the ground (the scout's line, or a column's trail walked before).
+        // BUGS 614: points laid where the land was not loaded go onto their ground first, where it is loaded now (a raid
+        // out of sight is shown as its land loads, maybe before the trails' own check has come round).
+        ScentTrails.settle(level, scent);
         List<BlockPos> points = new ArrayList<>(scent.points());
         BlockPos start = lineStart(level, colony.getCenter(), points.isEmpty() ? spot : points.get(points.size() - 1), points);
         double startOut = flat(start, colony.getCenter());
