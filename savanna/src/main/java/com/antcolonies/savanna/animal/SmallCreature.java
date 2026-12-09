@@ -84,8 +84,16 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     private static final EntityDataAccessor<CompoundTag> DATA_DUET = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.COMPOUND_TAG);
     /** The hunter holding it in its jaws (its entity id; -1: none). */
     private static final EntityDataAccessor<Integer> DATA_HELD_BY = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.INT);
+    /** Up a plant (a cricket in its bush by day, {@code BushClimb}): off it, sitting, or climbing; and its body's slope there. */
+    private static final EntityDataAccessor<Byte> DATA_PLANT = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Float> DATA_PITCH = SynchedEntityData.defineId(SmallCreature.class, EntityDataSerializers.FLOAT);
+    static final byte PLANT_OFF = 0, PLANT_SITTING = 1, PLANT_CLIMBING = 2;
+    /** Its drawn slope eases to the line's at most this a tick (degrees): it bends round a corner of its climb, never snaps. */
+    static final float PITCH_TURN = 12.0F;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    /** Its body's slope as drawn, this tick and the last (degrees, nose up; both sides). */
+    private float pitchDrawn, pitchDrawnO;
     private final AnimalLife life;
     /** Its gaits ({@code walk}, {@code walk_fast}) from its body plan. */
     final Gaits gaits;
@@ -136,9 +144,9 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     }
 
     /**
-     * Whether it hides by day under a grown bush ({@link com.antcolonies.savanna.block.bush.BushHides}, at most
-     * three to a bush; the cricket) and so walks in under bushes, which are walls to every other animal's routes. Asked
-     * while it is made: a constant of its kind.
+     * Whether it hides by day up in a grown bush ({@link com.antcolonies.savanna.block.bush.BushHides}, at most two to a
+     * bush, climbed by {@link BushClimb}; the cricket) and so walks in under bushes, which are walls to every other
+     * animal's routes. Asked while it is made: a constant of its kind.
      */
     protected boolean hidesInBushes() {
         return false;
@@ -321,6 +329,24 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         MoveRider.define(builder, DATA_MOVE);
         Duets.Player.define(builder, DATA_DUET);
         builder.define(DATA_HELD_BY, -1);
+        builder.define(DATA_PLANT, PLANT_OFF);
+        builder.define(DATA_PITCH, 0.0F);
+    }
+
+    /** Up a plant now: sitting or climbing ({@link #PLANT_OFF} when on the ground), its body this steep (degrees, nose up). */
+    void plantPose(float pitch, byte plant) {
+        entityData.set(DATA_PLANT, plant);
+        entityData.set(DATA_PITCH, pitch);
+    }
+
+    /** Whether it is up a plant (sitting or climbing; both sides). */
+    public boolean onPlant() {
+        return entityData.get(DATA_PLANT) != PLANT_OFF;
+    }
+
+    /** Drawing only: its body's slope (degrees, nose up; 0 on the ground), eased between ticks. */
+    public float drawnPitch(float partialTick) {
+        return Mth.lerp(partialTick, pitchDrawnO, pitchDrawn);
     }
 
     /** The players' side: a new doing's clock starts as its clip does here (its clip's own timing, a pivot's heading). */
@@ -648,6 +674,8 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         Duets.Step step = duet.tick();                   // (on its duet's spot this tick, both sides: before the placement)
         placement.afterTick();
         rider.noteMoved();
+        pitchDrawnO = pitchDrawn;
+        pitchDrawn += Mth.clamp(entityData.get(DATA_PITCH) - pitchDrawn, -PITCH_TURN, PITCH_TURN);
         if (level().isClientSide) {
             return;
         }
@@ -843,6 +871,8 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         out.put("duet", playing == null ? "none" : playing.name());
         out.put("in_duet", duet.on());
         out.put("held", held());
+        byte plant = entityData.get(DATA_PLANT);
+        out.put("plant", plant == PLANT_CLIMBING ? "climbing" : plant == PLANT_SITTING ? "sitting" : "off");
     }
 
     /** What it is about, for tests' messages. */
@@ -1004,6 +1034,10 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
                 player.setAnimationSpeed(loopRate());
             }
             return state.setAndContinue(clips().anim(clips[d]));
+        }
+        if (entityData.get(DATA_PLANT) == PLANT_CLIMBING) {
+            // climbing a plant, at its walk's own pace (BushClimb): its walk at its own speed
+            return state.setAndContinue(gaits.of("walk").loop());
         }
         if (walking()) {
             // its gait by how fast it goes, each clip's pace following its stride so its feet never slide

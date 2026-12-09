@@ -28,8 +28,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * Neon's model and 8 clips, {@code docs/handoff/prey_batch1.md}). Fun first, inspired by the real flightless, spiky-backed
  * katydid; every number my pick.
  * <p>
- * Out at dusk and night (17:00 to 7:00), still in cover by day: under a grown bush within 16 blocks with room (three to a
- * bush, {@link com.antcolonies.savanna.block.bush.BushHides}; the user, 2026-12-09), else in grass near it. It eats grass, green or dry, and dead bushes, and better
+ * Out at dusk and night (17:00 to 7:00), still in cover by day: climbed up into a grown bush within 16 blocks with room,
+ * hidden in its leaves (two to a bush, {@link com.antcolonies.savanna.block.bush.BushHides}; the user, 2026-12-09), else in
+ * grass near it. It eats grass, green or dry, and dead bushes, and better
  * remains at a kill when there are any within its reach (real armored crickets crowd onto anything dead): {@code
  * graze_chomp} until full (8 bites of 2 s), a rest, then on. Anything coming within 2 blocks (a crouching player 1, a
  * moving big animal 1.5) makes it hunker in its spiked saddle snapping its mandibles ({@code threat_hunker}); touched or

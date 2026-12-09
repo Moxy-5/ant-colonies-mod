@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import javax.annotation.Nullable;
@@ -45,7 +46,7 @@ public abstract class PreyInsect extends SmallCreature {
      * a minute and a quarter, and a woodland clump or a raisin bush clump is mostly within it of the grass round it).
      */
     static final int BUSH_REACH = 16;
-    /** While it hides under a bush it looks this often that the bush still stands (ticks: burned, broken). */
+    /** While it hides in a bush it looks this often that the bush still stands (ticks: burned, broken). */
     static final int BUSH_CHECK = 20;
 
     /** What it watches now (null: nothing), how long it has been near, and until when it runs (its tick) from where. */
@@ -62,10 +63,15 @@ public abstract class PreyInsect extends SmallCreature {
     BlockPos hide;
     @Nullable
     Vec3 hideAt;
-    /** The bush it hides under (its root block; null: none) and which of its places ({@link BushHides#place}). */
+    /** The bush it hides in (its root block; null: none), which of its roosts, and the climb up to it ({@link BushHides#climbs}). */
     @Nullable
     BlockPos hideBush;
     int hidePlace;
+    @Nullable
+    List<Vec3> hideLine;
+    /** Its climb up into its bush, its sit there and its way back down (null: on the ground). */
+    @Nullable
+    BushClimb climb;
 
     protected PreyInsect(EntityType<? extends PreyInsect> type, Level level) {
         super(type, level);
@@ -139,11 +145,13 @@ public abstract class PreyInsect extends SmallCreature {
     // --- where it hides -----------------------------------------------------------------------------------------------
 
     /**
-     * Where it hides now: a free place under the nearest grown bush within {@link #BUSH_REACH} (a kind that hides in
-     * bushes, {@link #hidesInBushes}), else the nearest cover within 6 blocks, else where it stands.
+     * Where it hides now: a free roost up in the nearest grown bush within {@link #BUSH_REACH} (a kind that hides in
+     * bushes, {@link #hidesInBushes}; it goes first to its climb's foot), else the nearest cover within 6 blocks, else
+     * where it stands.
      */
     void pickHide() {
         hideBush = null;
+        hideLine = null;
         if (hidesInBushes() && pickBush()) {
             return;
         }
@@ -153,8 +161,8 @@ public abstract class PreyInsect extends SmallCreature {
     }
 
     /**
-     * A free place under the nearest grown bush within reach, claimed (its {@link #hideBush}); false when there is none. A
-     * place is taken while another insect hides there or is on its way to it: so never more than {@link BushHides#PLACES}
+     * A free roost in the nearest grown bush within reach, claimed (its {@link #hideBush}); false when there is none. A
+     * roost is taken while another insect sits there or is on its way to it: so never more than {@link BushHides#PLACES}
      * to a bush.
      */
     private boolean pickBush() {
@@ -165,16 +173,24 @@ public abstract class PreyInsect extends SmallCreature {
                 o -> o != this && o.hideBush != null)) {
             taken.merge(o.hideBush, 1 << o.hidePlace, (a, b) -> a | b);
         }
-        int full = (1 << BushHides.PLACES) - 1;
         BlockPos best = null;
+        List<List<Vec3>> bestClimbs = List.of();
         double bestD = BUSH_REACH * BUSH_REACH + 1;
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-BUSH_REACH, -2, -BUSH_REACH), at.offset(BUSH_REACH, 2, BUSH_REACH))) {
             double d = p.distSqr(at);
-            if (d >= bestD || !level().isLoaded(p) || !BushHides.shelters(level().getBlockState(p))
-                    || taken.getOrDefault(p, 0) == full) {
+            if (d >= bestD || !level().isLoaded(p)) {
                 continue;
             }
+            BlockState s = level().getBlockState(p);
+            if (!BushHides.shelters(s)) {
+                continue;
+            }
+            List<List<Vec3>> climbs = BushHides.climbs(p, s);
+            if (taken.getOrDefault(p, 0) == (1 << climbs.size()) - 1) {
+                continue;                               // (full, or no roost at all)
+            }
             best = p.immutable();
+            bestClimbs = climbs;
             bestD = d;
         }
         if (best == null) {
@@ -182,8 +198,8 @@ public abstract class PreyInsect extends SmallCreature {
         }
         int mask = taken.getOrDefault(best, 0), pick = -1;
         double pickD = Double.MAX_VALUE;
-        for (int i = 0; i < BushHides.PLACES; i++) {
-            Vec3 v = BushHides.place(best, i);
+        for (int i = 0; i < bestClimbs.size(); i++) {
+            Vec3 v = bestClimbs.get(i).getFirst();
             double d = (v.x - getX()) * (v.x - getX()) + (v.z - getZ()) * (v.z - getZ());
             if ((mask & 1 << i) == 0 && d < pickD) {
                 pick = i;
@@ -192,12 +208,51 @@ public abstract class PreyInsect extends SmallCreature {
         }
         hideBush = best;
         hidePlace = pick;
-        hideAt = BushHides.place(best, pick);
+        hideLine = bestClimbs.get(pick);
+        hideAt = hideLine.getFirst();
         hide = BlockPos.containing(hideAt);
         return true;
     }
 
-    /** On its way to where it hides: a bush's place on foot to the very spot, else its kind's way to its cover. */
+    /** Whether it is up in a bush (or on its way up or down; both sides). */
+    public boolean inBush() {
+        return onPlant();
+    }
+
+    /**
+     * Its climb a tick on (from its day rest, every tick: else the game's gravity takes it down): turned and moved along
+     * its line, set there, its body drawn pitched to the line; back on the ground, off its line.
+     */
+    void climbTick() {
+        if (climb == null) {
+            return;
+        }
+        climb.tick(pace("walk") / 20.0 * getScale());
+        if (climb.stage() == BushClimb.Stage.DONE) {
+            climb = null;
+            plantPose(0.0F, PLANT_OFF);
+            return;
+        }
+        Vec3 p = climb.at();
+        placement.place(p.x, p.y, p.z, climb.yaw());
+        plantPose(climb.pitch(), climb.moving() ? PLANT_CLIMBING : PLANT_SITTING);
+    }
+
+    /** Off its bush at once (hit, its bush gone, led away): it lets go and falls to the ground. */
+    void dropOff() {
+        if (climb != null) {
+            climb = null;
+            plantPose(0.0F, PLANT_OFF);
+        }
+    }
+
+    /** For tests: where it sits up in its bush (null: not roosted). */
+    @Nullable
+    public Vec3 roostedForTests() {
+        return climb != null && climb.stage() == BushClimb.Stage.ROOSTED ? climb.at() : null;
+    }
+
+    /** On its way to where it hides: a bush's climb on foot to its very foot, else its kind's way to its cover. */
     private boolean goToHide() {
         return hideBush != null ? go(hideAt.x, hideAt.y, hideAt.z, pace("walk")) : goTo(hide);
     }
@@ -322,6 +377,7 @@ public abstract class PreyInsect extends SmallCreature {
 
     @Override
     protected void hurtBy(DamageSource source) {
+        dropOff();                                      // (hit up in a bush, it lets go and drops)
         Entity by = source.getEntity();
         touched(by);
         flee(by != null ? by.position() : source.getSourcePosition() != null ? source.getSourcePosition() : position());
@@ -387,7 +443,8 @@ public abstract class PreyInsect extends SmallCreature {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide && free() && (tickCount + getId()) % WATCH_EVERY == 0) {
+        // (up in a bush it keeps still and hidden, whatever comes near: only a hit drops it out)
+        if (!level().isClientSide && free() && climb == null && (tickCount + getId()) % WATCH_EVERY == 0) {
             watch();
         }
     }
@@ -481,7 +538,7 @@ public abstract class PreyInsect extends SmallCreature {
 
         @Override
         public boolean canUse() {
-            return b.free() && !b.busy() && (b.fleeing() || b.danger != null);
+            return b.free() && !b.busy() && b.climb == null && (b.fleeing() || b.danger != null);
         }
 
         @Override
@@ -539,7 +596,10 @@ public abstract class PreyInsect extends SmallCreature {
         }
     }
 
-    /** Outside its hours: still in cover near it (under a bush, in grass; where it is when there is none). */
+    /**
+     * Outside its hours: still in cover near it (up in a bush, in grass; where it is when there is none). Up in a bush when
+     * its hours come, it climbs down first (the goal holds on till it is down).
+     */
     static final class RestGoal extends Goal {
         private final PreyInsect b;
         private int bushCheck;
@@ -561,6 +621,11 @@ public abstract class PreyInsect extends SmallCreature {
         }
 
         @Override
+        public boolean canContinueToUse() {
+            return canUse() || b.climb != null && b.free() && !b.busy();
+        }
+
+        @Override
         public void start() {
             b.pickHide();
             bushCheck = 0;
@@ -574,9 +639,24 @@ public abstract class PreyInsect extends SmallCreature {
             if (b.hideBush != null && ++bushCheck >= BUSH_CHECK) {
                 bushCheck = 0;
                 if (!BushHides.shelters(b.level().getBlockState(b.hideBush))) {
-                    b.halt();                            // its bush burned or gone: somewhere else
+                    b.dropOff();                         // its bush burned or gone: down, and somewhere else
+                    b.halt();
+                    if (b.outNow()) {
+                        b.hideBush = null;
+                        return;
+                    }
                     b.pickHide();
                 }
+            }
+            if (b.climb != null) {
+                if (b.outNow()) {
+                    b.climb.down();                      // its hours: back down, head first
+                }
+                b.climbTick();
+                return;
+            }
+            if (b.outNow()) {
+                return;                                  // (down: the goal ends)
             }
             Vec3 spot = b.hideAt;
             double dx = spot.x - b.getX(), dz = spot.z - b.getZ();
@@ -588,7 +668,8 @@ public abstract class PreyInsect extends SmallCreature {
                 // (its kind's way there: on foot, or a flier's leap over a far way; 2026-12-08)
                 if (!b.onTheWay() && !b.goToHide()) {
                     if (b.hideBush != null) {
-                        b.hideBush = null;               // no way under its bush: cover near instead
+                        b.hideBush = null;               // no way to its bush: cover near instead
+                        b.hideLine = null;
                         BlockPos cover = b.coverNear(6);
                         b.hide = cover != null ? cover : b.blockPosition();
                     } else {
@@ -602,14 +683,20 @@ public abstract class PreyInsect extends SmallCreature {
             if (b.doing() != CALM) {
                 b.setDoing(CALM);
             }
+            if (b.hideLine != null) {
+                b.climb = new BushClimb(b.hideLine, b.position(), b.getYRot());   // at its climb's foot: up it goes
+                b.climbTick();
+            }
         }
 
         @Override
         public void stop() {
             b.halt();
+            b.dropOff();
             b.hide = null;
             b.hideAt = null;
             b.hideBush = null;
+            b.hideLine = null;
         }
     }
 
@@ -746,7 +833,8 @@ public abstract class PreyInsect extends SmallCreature {
     protected String aboutMore() {
         return ", danger " + (danger == null ? "-" : danger.getName().getString() + " at " + String.format("%.2f", distanceTo(danger)))
                 + ", fleeing " + fleeing() + ", full " + (tickCount < fullUntil) + ", ate " + ate.size() + ", out " + outNow()
-                + (hideBush == null ? "" : ", hides under the bush at " + hideBush.toShortString() + " place " + hidePlace);
+                + (hideBush == null ? "" : ", hides in the bush at " + hideBush.toShortString() + " roost " + hidePlace
+                        + (climb == null ? "" : " (" + climb.stage().name().toLowerCase(java.util.Locale.ROOT) + ")"));
     }
 
     @Override

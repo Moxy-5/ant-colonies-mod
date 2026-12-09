@@ -576,15 +576,16 @@ public class SmallCreatureTests {
     }
 
     /**
-     * Crickets hide under bushes by day, three to a bush at most (2026-12-09, the user: "lets make it so crickets hide in
-     * bushes during the day with a maximum of 3 per bush"). At noon seven crickets are put down between a grown woodland
-     * bush and a grown raisin bush 8 blocks apart, a tuft of short grass among them: three walk in under each bush (whose
-     * blocks are walls to every other animal's routes), each to a place of its own, and the seventh, both bushes full,
-     * sits in the tuft.
+     * Crickets climb up into bushes by day, two to a bush at most (2026-12-09, the user: "I actually want the crickets to
+     * crawl up into the bush so there fully covered and with a maximum of 2 crickets"). At noon five crickets are put down
+     * between a grown woodland bush and a grown raisin bush 8 blocks apart, a tuft of short grass among them: two climb
+     * into each bush (whose blocks are walls to every other animal's routes), each to a roost of its own up in its leaves,
+     * and the fifth, both bushes full, sits in the tuft. Then the clock goes to 17:30, their hours: each in a bush climbs
+     * down, and all stand on the ground.
      */
-    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true)
-    public static void cricketsHideUnderBushesByDayThreeToABush(GameTestHelper helper) {
-        TestClock.still(helper, 12.0);
+    @GameTest(template = "arena", timeoutTicks = 3600, skyAccess = true)
+    public static void cricketsClimbIntoBushesByDayTwoToABush(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 12.0);
         field(helper, 0, 0, 24, 24);
         ServerLevel level = helper.getLevel();
         BlockPos woodland = helper.absolutePos(new BlockPos(8, FEET, 12)), raisin = helper.absolutePos(new BlockPos(16, FEET, 12));
@@ -593,40 +594,57 @@ public class SmallCreatureTests {
         RaisinBushBlock.plant(level, raisin, RaisinBushBlocks.RAISIN_BUSH.get().defaultBlockState());
         BlockPos tuft = helper.absolutePos(new BlockPos(12, FEET, 11));
         level.setBlock(tuft, Blocks.SHORT_GRASS.defaultBlockState(), 2);
-        double[][] at = {{11.5, 9.5}, {12.5, 9.5}, {13.5, 9.5}, {11.5, 14.5}, {12.5, 14.5}, {13.5, 14.5}, {12.5, 12.5}};
+        double[][] at = {{11.5, 9.5}, {13.5, 9.5}, {11.5, 14.5}, {13.5, 14.5}, {12.5, 12.5}};
         List<ArmoredGroundCricketEntity> crickets = new ArrayList<>();
         for (double[] xz : at) {
             crickets.add(creature(helper, SavannaEntities.ARMORED_GROUND_CRICKET.get(), xz[0], FEET, xz[1]));
         }
         BlockPos[] bushes = {woodland, raisin};
+        boolean[] roosted = {false};
         helper.succeedWhen(() -> {
-            boolean[][] sat = new boolean[2][BushHides.PLACES];
-            int inTuft = 0;
-            for (ArmoredGroundCricketEntity c : crickets) {
-                helper.assertTrue(c.doing() == SmallCreature.CALM, "a cricket is not resting: " + c.about());
-                boolean placed = false;
-                for (int b = 0; b < 2 && !placed; b++) {
-                    for (int i = 0; i < BushHides.PLACES && !placed; i++) {
-                        Vec3 v = BushHides.place(bushes[b], i);
-                        if (Math.hypot(c.getX() - v.x, c.getZ() - v.z) < 0.3 && Math.abs(c.getY() - v.y) < 0.5) {
-                            helper.assertTrue(!sat[b][i], "two crickets at one place under a bush: " + c.about());
-                            sat[b][i] = placed = true;
-                        }
-                    }
-                }
-                if (!placed) {
-                    helper.assertTrue(c.blockPosition().equals(tuft), "a cricket is neither under a bush nor in the grass: " + c.about());
-                    inTuft++;
-                }
-            }
             StringBuilder all = new StringBuilder();
             for (ArmoredGroundCricketEntity c : crickets) {
                 BlockPos rel = helper.relativePos(c.blockPosition());
-                all.append(String.format(" [%.2f %.2f %.2f rel %s under %s]", c.getX(), c.getY(), c.getZ(), rel.toShortString(),
-                        c.hideBushForTests() == null ? "-" : helper.relativePos(c.hideBushForTests()).toShortString()));
+                all.append(String.format(" [%.2f %.2f %.2f rel %s in %s %s]", c.getX(), c.getY(), c.getZ(), rel.toShortString(),
+                        c.hideBushForTests() == null ? "-" : helper.relativePos(c.hideBushForTests()).toShortString(), c.about()));
             }
-            helper.assertTrue(inTuft == 1, inTuft + " crickets in the grass, not 1:" + all);
-            SavannaMod.LOGGER.info("[cricket] six hid under the two bushes, three each, and one in the grass after {} ticks", helper.getTick());
+            if (!roosted[0]) {
+                boolean[][] sat = new boolean[2][BushHides.PLACES];
+                int inTuft = 0;
+                for (ArmoredGroundCricketEntity c : crickets) {
+                    helper.assertTrue(c.doing() == SmallCreature.CALM, "a cricket is not resting: " + c.about());
+                    Vec3 r = c.roostedForTests();
+                    boolean placed = false;
+                    for (int b = 0; b < 2 && !placed && r != null; b++) {
+                        List<List<Vec3>> climbs = BushHides.climbs(bushes[b], level.getBlockState(bushes[b]));
+                        helper.assertTrue(climbs.size() == BushHides.PLACES, "a bush has " + climbs.size() + " roosts, not 2");
+                        for (int i = 0; i < climbs.size() && !placed; i++) {
+                            Vec3 v = climbs.get(i).getLast();
+                            if (r.distanceTo(v) < 0.01 && c.position().distanceTo(v) < 0.01) {
+                                helper.assertTrue(!sat[b][i], "two crickets at one roost in a bush: " + c.about());
+                                helper.assertTrue(v.y > bushes[b].getY() + 0.6, "a roost only " + (v.y - bushes[b].getY()) + " up");
+                                sat[b][i] = placed = true;
+                            }
+                        }
+                    }
+                    if (!placed) {
+                        helper.assertTrue(c.blockPosition().equals(tuft) && !c.inBush(),
+                                "a cricket is neither up in a bush nor in the grass:" + all);
+                        inTuft++;
+                    }
+                }
+                helper.assertTrue(inTuft == 1, inTuft + " crickets in the grass, not 1:" + all);
+                SavannaMod.LOGGER.info("[cricket] four climbed into the two bushes, two each, and one sat in the grass after {} ticks",
+                        helper.getTick());
+                roosted[0] = true;
+                clock.skipTo(17.5);
+                helper.fail("now to come down");     // (asked again next tick)
+            }
+            for (ArmoredGroundCricketEntity c : crickets) {
+                helper.assertTrue(!c.inBush() && c.onGround() && Math.abs(c.getY() - helper.absolutePos(new BlockPos(0, FEET, 0)).getY()) < 0.05,
+                        "a cricket is not down on the ground:" + all);
+            }
+            SavannaMod.LOGGER.info("[cricket] all down again at 17:30 after {} ticks", helper.getTick());
         });
     }
 

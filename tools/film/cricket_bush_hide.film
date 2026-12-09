@@ -1,11 +1,19 @@
-# Crickets hiding under bushes by day, three to a bush (2026-12-09, the user: "lets make it so crickets hide in bushes
-# during the day with a maximum of 3 per bush"; block/bush/BushHides): at noon six crickets put down on flat grass between
-# a grown woodland bush (form 1, north) and a grown raisin bush (shape 1, north) 8 blocks apart walk in under them, three
-# each, to the places at the foot of the stems. Then each bush from low at the side (looking in under the crown), close
-# and low, three quarters from above, and from straight above. Cameras: markers at each bush's middle on the ground;
-# every camera outside both crowns (3 blocks across), above the grass, and the crickets by then under the bushes, none
-# between a camera and its bush.
+# Crickets climbing up into bushes by day, two to a bush (2026-12-09, the user: "I actually want the crickets to crawl
+# up into the bush so there fully covered and with a maximum of 2 crickets"; block/bush/BushHides, animal/BushClimb): at
+# noon four named crickets are put down on flat grass, two 3.5 to 4 blocks from a grown woodland bush (form 1, north) and
+# two 8 to 9 blocks from a grown raisin bush (shape 1, north) 8 blocks east of it, so the raisin pair climbs well after
+# the woodland pair. The first woodland cricket's climb (from the ground outside the crown in to a stem, up it and out to
+# its roost) is filmed frozen and stepped 5 ticks a picture from beside it (side, three quarters, front: "sized", about a
+# block off) and from 2 blocks off; then the first raisin cricket's the same. With all four up, each bush from outside: low
+# at the side, at roost height from four sides 2.2 blocks out, three quarters from above and straight down (is any
+# cricket to be seen?). Then 17:30: the first raisin cricket's way back down, head first, filmed the same. Every body
+# recorded (record on 2 all) for python tools/replay_strips.py.
+# Cameras (checked before the first film, CLAUDE.md's rule): the bushes have no collision, so a camera beside a climbing
+# cricket may be among leaves but never in a solid block; on the ground the cameras are 0.19 blocks or more above the
+# grass; the markers are invisible item displays; the outside cameras are 2.2 to 3 blocks from each bush's middle, its
+# crown 1.45 blocks out, the other bush 8 blocks away, no cricket left on the ground between them by then.
 #   ./gradlew runFilm -PfilmScene=tools/film/cricket_bush_hide.film   pictures in run-film/screenshots/cricket_bush_hide/
+#   python tools/film_sheet.py run-film/screenshots/cricket_bush_hide wa_up_side_ wa_up_side.png
 scene cricket_bush_hide
 cmd time set noon
 cmd weather clear
@@ -17,44 +25,59 @@ cmd execute positioned 44 -61 0 run antcolonies bush woodland_bush leafy 1 north
 cmd execute positioned 52 -61 0 run antcolonies bush raisin leafy 1 north
 cmd summon minecraft:item_display 44.5 -61 0.5 {CustomName:'"film-woodland"'}
 cmd summon minecraft:item_display 52.5 -61 0.5 {CustomName:'"film-raisin"'}
-cmd summon antcolonies:armored_ground_cricket 47.5 -61 -2.5 {PersistenceRequired:1b}
-cmd summon antcolonies:armored_ground_cricket 48.5 -61 -2.5 {PersistenceRequired:1b}
-cmd summon antcolonies:armored_ground_cricket 49.5 -61 -2.5 {PersistenceRequired:1b}
-cmd summon antcolonies:armored_ground_cricket 47.5 -61 2.5 {PersistenceRequired:1b}
-cmd summon antcolonies:armored_ground_cricket 48.5 -61 2.5 {PersistenceRequired:1b}
-cmd summon antcolonies:armored_ground_cricket 49.5 -61 2.5 {PersistenceRequired:1b}
-wait 900
+record on 2 all
+cmd summon antcolonies:armored_ground_cricket 47.5 -61 -2.5 {CustomName:'"film-wa"'}
+cmd summon antcolonies:armored_ground_cricket 46.5 -61 3.5 {CustomName:'"film-wb"'}
+cmd summon antcolonies:armored_ground_cricket 52.5 -61 8.5 {CustomName:'"film-ra"'}
+cmd summon antcolonies:armored_ground_cricket 55.5 -61 7.5 {CustomName:'"film-rb"'}
+until plant=climbing,name=film-wa 1500 freeze
+aim film-wa
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+cam far 0 1.0 -6.0 sized
+burst wa_up 45 5
+cam off
+cmd tick unfreeze
+until plant=climbing,name=film-ra 1500 freeze
+aim film-ra
+cam side 0 0.6 -3.2 sized
+cam three -2.3 1.6 -2.3 sized
+cam front -3.2 0.6 0 sized
+cam far 0 1.0 -6.0 sized
+burst ra_up 45 5
+cam off
+cmd tick unfreeze
+wait 700
 aim film-woodland
 cam low 0 0.3 -3.0
-wait 20
-shot woodland_low
-cam off
-cam close 0.4 0.2 -1.9
-wait 20
-shot woodland_close
-cam off
+cam north 0 0.9 -2.2
+cam east 2.2 0.9 0
+cam south 0 0.9 2.2
+cam west -2.2 0.9 0
 cam three -2.6 1.8 -2.6
-wait 20
-shot woodland_three
-cam off
 cam top 0.01 4.5 0.01
-wait 20
-shot woodland_top
+shot woodland_roost
 cam off
 aim film-raisin
 cam low 0 0.3 -3.0
-wait 20
-shot raisin_low
-cam off
-cam close 0.4 0.2 -1.9
-wait 20
-shot raisin_close
-cam off
+cam north 0 0.9 -2.2
+cam east 2.2 0.9 0
+cam south 0 0.9 2.2
+cam west -2.2 0.9 0
 cam three 2.6 1.8 -2.6
-wait 20
-shot raisin_three
-cam off
 cam top 0.01 4.5 0.01
-wait 20
-shot raisin_top
+shot raisin_roost
 cam off
+cmd time set 11500
+until plant=climbing,name=film-ra 600 freeze
+aim film-ra
+cam side 0 0.6 -3.2 sized
+cam three -2.3 1.6 -2.3 sized
+cam front -3.2 0.6 0 sized
+cam far 0 1.0 -6.0 sized
+burst ra_down 45 5
+cam off
+cmd tick unfreeze
+wait 200
+record off

@@ -91,11 +91,11 @@ final class SpiderHunt {
     /**
      * Whether it takes this as prey (2026-12-05, the user: "whatever bug is considered as prey"): an insect one of its
      * catches fits (its duet table says which kinds and sizes: a new prey is a new catch in it), alive, its own (not held,
-     * in no duet, not led by a test or the film), not a kind it spat out tonight. One judge for the hunt, the strike at its
+     * in no duet, not led by a test or the film, not up in a bush out of its reach), not a kind it spat out tonight. One judge for the hunt, the strike at its
      * mouth and the footsteps that wake it.
      */
     static boolean isPrey(KingBaboonSpiderEntity s, SmallCreature c) {
-        return c instanceof PreyInsect p && p.isAlive() && !p.isRemoved() && !p.held() && !p.duet().on() && !p.led
+        return c instanceof PreyInsect p && p.isAlive() && !p.isRemoved() && !p.held() && !p.duet().on() && !p.led && !p.inBush()
                 && !s.shuns(p) && duetFor(s, p) != null;
     }
 

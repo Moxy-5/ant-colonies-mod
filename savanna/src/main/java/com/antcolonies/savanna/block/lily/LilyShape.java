@@ -46,6 +46,10 @@ public final class LilyShape {
     private final Map<String, double[][]> outlines = new HashMap<>();
     private final Map<String, List<Perch>> perches = new HashMap<>();
     private final List<Vec3i> guards = new ArrayList<>();
+    /** A woodland bush's climbing lines (Neon's {@code climbs}): from the ground outside to a stem's foot, up it and out a branch. */
+    private final List<List<Vec3>> climbs = new ArrayList<>();
+    /** A woodland bush's roosts (Neon's {@code hides}): shady places on its climbing lines inside its crown. */
+    private final List<Vec3> hides = new ArrayList<>();
     private final double facing;
     private final Map<String, VoxelShape> shapes = new ConcurrentHashMap<>();
 
@@ -83,6 +87,20 @@ public final class LilyShape {
             guards.add(new Vec3i(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()));
         }
         facing = json.has("facing") ? json.get("facing").getAsDouble() : Double.NaN;
+        if (json.has("climbs")) {
+            for (JsonElement line : json.getAsJsonArray("climbs")) {
+                List<Vec3> points = new ArrayList<>();
+                for (JsonElement p : line.getAsJsonArray()) {
+                    points.add(vec(p));
+                }
+                climbs.add(List.copyOf(points));
+            }
+        }
+        if (json.has("hides")) {
+            for (JsonElement p : json.getAsJsonArray("hides")) {
+                hides.add(vec(p));
+            }
+        }
     }
 
     private static Vec3 vec(JsonElement e) {
@@ -149,6 +167,16 @@ public final class LilyShape {
     /** A stage's perches turned, in blocks from its root block's lowest corner (none when no flower is open). */
     public List<Perch> perches(String stage, int quarters) {
         return perches.getOrDefault(stage, List.of()).stream().map(p -> p.turned(quarters)).toList();
+    }
+
+    /** Its climbing lines turned, in blocks from its root block's lowest corner (none but a woodland bush's). */
+    public List<List<Vec3>> climbs(int quarters) {
+        return climbs.stream().map(line -> line.stream().map(p -> RaisinBushShape.inBlock(p, quarters)).toList()).toList();
+    }
+
+    /** Its roosts turned, in blocks from its root block's lowest corner (none but a woodland bush's). */
+    public List<Vec3> hides(int quarters) {
+        return hides.stream().map(p -> RaisinBushShape.inBlock(p, quarters)).toList();
     }
 
     /** Whether it is a one-sided shape, leaning one way. */
