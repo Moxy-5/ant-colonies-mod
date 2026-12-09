@@ -245,6 +245,14 @@ amonitorhurtmidclimbissetdownandwalkson 0.32
 amonitorknockedintothewatersettlesintotheswim 0.43
 amonitorwatchestrailsandbitesaplayer 0.09
 amonitorwhosestepisbrokenmidclimbfallsback 0.14
+amothcirclesalightthenrestsbyit 0.07
+amothfeedsatripefruitwithouttakingit 0.03
+amothraidsahangingcombandthebeesletitbe 0.09
+amothrestsonbarkbydayandfliesatdusk 0.01
+amothsipsnectaratanopenriverlily 0.05
+amothsipssapatalivingacacianeveradeadone 0.02
+amothstungtodeathinahollowfallsoutandlies 0.07
+amothwarnsaplayerthenfliesoff 0.02
 amoundaskedwithnoplankeptnevergrowsitonthegamesownthread 0.27
 amoundblockisbuiltinlayersandmustsetbeforemoreisstackedonit 0.00
 amoundhandedoverastheworldclosesisnotlost 0.00
@@ -586,6 +594,7 @@ minorsguardtheholesandlinetheforagerstrailthengoinlast 1.08
 misseddayscountbranchesoncenewlandtreesarekeptandmoundsstopafall 0.00
 monitorsspawninthewaterbybanksbythemselves 0.00
 mostgrowntreeshaveaplaceforahive 0.02
+mothsspawnbythemselvesatnightintheairandbydayonbark 0.00
 moundsoilsetswhereminecraftgivesnorandomticks 0.17
 mudbywaterstayswetandmudawayfromitdriesfromtherim 0.00
 mudcastsandcrustscrumbleoncethewoodisgone 0.00
@@ -757,6 +766,7 @@ thelocustwalksatitsclipspace 0.18
 thelookcountstheplantsinflower 0.00
 thelotusfloatsonstillwateropenbydayshutatnight 0.00
 themiddleholeispluggedsoonafterachickenalarm 0.69
+themothslookroundfindsitsfoodscheaply 0.00
 thenestgrowsdeeperonlyasthecolonygrows 6.85
 thenesthasfewerlevelswhenthesoilisthin 3.80
 thenestplanisthesameafterareload 0.02

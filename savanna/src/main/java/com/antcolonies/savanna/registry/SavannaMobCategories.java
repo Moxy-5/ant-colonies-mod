@@ -178,6 +178,21 @@ public final class SavannaMobCategories {
         return dragonfly;
     }
 
+    private static MobCategory nightMoth;
+
+    /**
+     * The night moths' group (2026-12-09, {@code docs/plans/prey-batch-2-game.md} step 4, the spawning check list): its own,
+     * never sharing a cap with the insects of the grass or the dragonflies of the water. Cap 4 round a player (a big moth is
+     * met now and then, not in swarms), friendly, spawned every tick; gone past 64 blocks like the insects
+     * ({@code PreyInsect.KEEP_NEAR}), my picks.
+     */
+    public static MobCategory nightMoth() {
+        if (nightMoth == null) {
+            nightMoth = MobCategory.valueOf("ANTCOLONIES_NIGHT_MOTH");
+        }
+        return nightMoth;
+    }
+
     private static MobCategory tadpole;
 
     /**

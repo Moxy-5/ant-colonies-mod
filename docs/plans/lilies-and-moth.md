@@ -199,6 +199,11 @@ fruit, sap, then honey when the bees come) are all in the plan too.
 6. **The check:** a night soak of moths and lilies (sips a night, moths seen at lilies, nothing left hovering or
    stuck), the frames of a savanna with all three, a new world walked by the user.
 
+   **Steps 4 and 5 done another way (2026-12-09):** the moth's model and clips came from Neon (prey batch 2), and it went
+   into the game as that plan's step 4 (`docs/plans/prey-batch-2-game.md`, "Step 4, as built"; branch
+   `claude/hawk-moth-20b389`), with the hive raid this plan's "Ready for the bees" kept for later; no dusk warm-up yet
+   (Neon's `warm_up` asked for). Step 6 is that plan's step 6.
+
 ## Later (ideas, not steps)
 
 - **When the bees come:** the hive raid (above); bees at both lilies by day.

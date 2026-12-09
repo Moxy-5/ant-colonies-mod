@@ -427,6 +427,18 @@ public class SavannaEntities {
                     .updateInterval(1)
                     .build("dragonfly"));
 
+    // The death's-head hawk moth (Neon's prey batch 2, 2026-12-09, docs/plans/prey-batch-2-game.md step 4): 0.34 blocks
+    // long and 0.60 across its wings; the card's box 0.42 by 0.28; placed by its own phases every tick, so its place is sent
+    // every tick (as the dragonfly's); its own spawn group, at night in the air and by day on bark.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.DeathsHeadHawkMothEntity>> DEATHS_HEAD_HAWK_MOTH =
+            ENTITY_TYPES.register("deaths_head_hawk_moth", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.DeathsHeadHawkMothEntity::new, SavannaMobCategories.nightMoth())
+                    .sized(0.42F, 0.28F)
+                    .eyeHeight(0.16F)
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .build("deaths_head_hawk_moth"));
+
     // The martial eagle (M9 savanna land animals, 2026-11-29, docs/plans/martial-eagle-game.md): drawn at half its model
     // (1.25 blocks tall perched, 3.3 blocks across the wings soaring); one box always, 0.7 wide and 1.1 tall (my picks, the
     // card's perched box: flying, its wings overhang it). Laid with the land at giant trees (worldgen/EagleHomes), never

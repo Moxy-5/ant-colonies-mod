@@ -734,11 +734,19 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
             }
             return;
         }
-        int lies = droppedDead ? LET_GO_LIES : clips().ticks("death") + BLEND + 20;
+        int lies = droppedDead ? LET_GO_LIES : liesDead();
         if (deathTime >= lies) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(Entity.RemovalReason.KILLED);
         }
+    }
+
+    /**
+     * How long its body lies where it died before it goes (ticks): its death clip played out and a second more, unless its
+     * kind says (the moth the bees stung to death lies to be found, 2026-12-09).
+     */
+    protected int liesDead() {
+        return clips().ticks("death") + BLEND + 20;
     }
 
     /** A body let go of by its hunter lies this long (ticks) before it goes. */

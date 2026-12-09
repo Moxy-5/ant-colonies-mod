@@ -123,9 +123,41 @@ public final class HoverFlight {
         return new HoverFlight(corners, velocity, cruise);
     }
 
+    /**
+     * A route through these points in turn (a moth's climb, cruise and descent on a long flight, its loops round a light;
+     * {@code docs/plans/prey-batch-2-game.md} step 4), flown as one smooth curve that slows only at its last, or null when
+     * a straight leg between two of them is not clear for its body.
+     */
+    @Nullable
+    public static HoverFlight through(Level level, Wings wings, Vec3 from, List<Vec3> points, Vec3 velocity, double cruise) {
+        List<Vec3> corners = new ArrayList<>();
+        corners.add(from);
+        Vec3 at = from;
+        for (Vec3 p : points) {
+            if (!wings.clear(level, at, p)) {
+                return null;
+            }
+            corners.add(p);
+            at = p;
+        }
+        return corners.size() < 2 ? null : new HoverFlight(corners, velocity, cruise);
+    }
+
     /** Where it is going: the end of its route. */
     public Vec3 end() {
         return corners.get(corners.size() - 1);
+    }
+
+    /**
+     * How far it has left to fly from {@code at} along its route (blocks): a flier going round and round (the moth at a
+     * light) plans its next loop before this one's end, so it never slows to a hover between them.
+     */
+    public double left(Vec3 at) {
+        double d = at.distanceTo(corners.get(next));
+        for (int i = next; i < corners.size() - 1; i++) {
+            d += corners.get(i).distanceTo(corners.get(i + 1));
+        }
+        return d;
     }
 
     /** How it is moving (blocks a tick). */

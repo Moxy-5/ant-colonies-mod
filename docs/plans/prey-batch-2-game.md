@@ -253,3 +253,122 @@ is my pick.
   (takeoff, land, death, the sun pose in and out) jump once each, where the film loops them back to their start (in
   the game each plays once and hands on); the moving body "jumps" in the laying scene are its flight speeding up from a
   near-still hover (0.07 to 0.17 blocks a tick); the wings' jumps are their beat.
+
+## Step 4, the death's-head hawk moth (my picks)
+
+The real one: *Acherontia atropos*, the biggest hawk moth over most of Africa. It rests by day on bark with its marbled
+forewings folded flat over its body; it flies at night, fast and straight, and comes to lights; its tongue is short and
+stout, so it hardly drinks at flowers: it walks into honey bee nests at night and drinks honey (it smells like a bee and
+they mostly let it be, but some are stung to death inside), and sips tree sap and the juice of fruit. Grabbed or poked it
+squeaks (air pushed out through its throat) and flashes its yellow hindwings. Fun first, as `docs/plans/lilies-and-moth.md`
+plans it (its step 5); every number here is my pick, inspired by the real moth, no source checking.
+
+- **Its night:** out from dusk (18:30, each one up to an hour later, fixed for each moth) to 4:30; then it flies to a day
+  roost and keeps still there till dusk. In rain at night it rests on the nearest perch till the rain stops. No warm-up
+  shiver yet (Neon's `warm_up` is asked for): it takes off straight from its perch.
+- **Its day roost: tree bark.** A sturdy side face of a trunk block (`#antcolonies:tree_wood` or `#minecraft:logs`: the new
+  acacias' trunks, baobabs, figs, dead trunks and fallen logs) 1 to 3 blocks over the ground within 32 blocks, open air in
+  front of it: it clings there head up, its belly to the bark (Neon's `idle_perch` drawn turned onto the bark, as the bees
+  cling to their comb). No tree near: the top of a plant or the ground near it.
+- **Flown like the bees and the dragonfly** (`HoverFlight`): cruising (`cruise_fly`) at 4 blocks a second, about 3 blocks
+  over the ground on flights longer than 8 blocks (up, along, down), hovering (`hover_fly`) when slow; its takeoff
+  (`takeoff`, 0.85 s) and landing (`land`, 0.8 s) played on its perch, turning from the bark to level flight and back.
+  A hover point needs room for its wings (0.6 blocks across), checked beside blocks as the dragonfly's.
+- **Its foods, one list, picked by what it senses** (each a real reason for its `feed_sip`, the tongue uncurled):
+  - a **light** it can sense (block light from a torch, lantern, lit campfire, glowstone or any block giving 10 or more;
+    never fire or lava) reaching where it is, or a point 12 or 20 blocks round it: it follows the light up to its source;
+  - a **wild hive** within 32 blocks, once a night (below, the raid);
+  - an **open river lily with nectar** within 48 blocks (its scent carries): it hovers with its tongue at a flower 7 s
+    (five runs of `feed_sip`) and takes a sip (`RiverLilyBlock.sip`), 2 or 3 flowers a plant while the nectar lasts;
+  - a **raisin bush with fruit** (ripe berries or raisins) within 24: it hovers at an outer berry with its tongue in it
+    23 s; it takes no bite (the fruit stays for the impala and the insects);
+  - **sap at a living acacia's trunk** within 24: it hovers at the bark of the trunk's lowest two blocks 20 s;
+  - nothing: it flies 8 to 16 blocks a new way and looks again.
+  Nearest first within a kind, never one of its last 4 spots. After 3 to 5 feeds it rests 1 to 3 minutes on a perch (bark
+  within 12 blocks, else a plant's top or the ground).
+- **Where its tongue reaches:** measured on Neon's `feed_sip`, the tip uncurls 0.20 blocks ahead of its feet and 0.11 over
+  them at the clip's middle; so it hovers with that point at the flower, berry or bark.
+- **Lights:** it circles the light 1 to 2 minutes (loops 0.9 to 1.8 blocks round it and up to 0.6 over and under it, 2.5
+  blocks a second, one smooth curve through them), then lands on a wall or the ground within 2.5 blocks of it and rests 2 to
+  4 minutes; no light within 8 blocks of one it has circled tonight pulls it again. A player's base gets moths at night.
+- **The warning:** resting (by day or night), a player within 1.5 blocks (0.8 crouching) or a hit: it throws its wings up
+  (`threat_squeak_in`), shivers them with its squeak (`threat_squeak`, once, 1.6 s), folds them (`threat_squeak_out`) and
+  flies 6 to 12 blocks away (by day to another bark roost). Hit in the air it squeaks and flies off. It never bites. The
+  squeak: two quick rising chirps, made by `tools/moth_squeak.py` (my pick, as the lilies plan said).
+- **The hive raid** (the bees' plan's "Ready for the bees"): at night, a wild hive within 32 blocks that is calm (not
+  warned, angry or smoked), has honey (0.1 kg or more) and comb (not abandoned or raided), and has no other moth in it, once
+  a night for each moth. A **hanging comb:** it lands on the curtain of bees on the comb's side, crawls 0.2 blocks in among
+  them (`walk`, its clip's pace), stays a minute still among them drinking (`idle_perch`), and takes off. A **hollow:** it
+  lands on the bark just under the slit, crawls up into it and is gone a minute inside (not drawn), then comes out head
+  down onto the bark and takes off. Either way it takes 0.01 kg of the hive's honey (the hive book's store). The bees let
+  it be (nothing in it angers a hive: only players do). **One raid in 6 it is stung to death inside:** on a comb it drops
+  dead to the ground under it; from a hollow its body falls out of the slit; either way it lies there 3 minutes (other
+  small creatures' bodies go after their death clip), to be found.
+- **Looks:** 3 in 4 the Classic Savanna coat, 1 in 4 the Midnight Obsidian; size 0.9 to 1.1; the card's box 0.42 by 0.28.
+  It never walks on routes (no gait): its only walk is the crawl into a hive. No block moves (it flies).
+- **Spawning:** its own group (`night_moth`, cap 4, gone past 64 as the insects), weight 10, alone, every savanna through the
+  quiet-savanna gate: at night in the air 1 to 4 blocks over dry land, hovering where it comes; by day only on bark (an air
+  spot beside a trunk's side face 1 to 3 blocks over the ground), set clinging to it, so a moth can be found resting by day
+  too (my addition: the lilies plan spawned it at night only).
+- **Balance (to measure in the tests):** a moth's night is about 8 minutes of play: 2 bouts of 3 to 5 feeds, so about 4
+  plants' nectar a night (about 10 sips); 4 moths empty a patch of 8 lilies (about 9 sips) early in the night and go on to
+  fruit and sap, as the lilies plan meant; fruit untouched; the hives lose at most 0.04 kg a night to 4 moths, under 2 in
+  100 of a woodland hive's spare honey a day. A moth's look round it reads each column's top within 48 blocks once a
+  decision (every 20 s or more): its cost is measured in a test.
+
+**My additions, listed so the user can say no:** day spawns on bark; the body lying 3 minutes after the bees kill it;
+lights circled then rested by; the cruising height on long flights.
+
+### Step 4, as built (2026-12-09, `claude/hawk-moth-20b389`; the user: "start step 4")
+
+- **`animal/DeathsHeadHawkMothEntity`**, a `SmallCreature` that never walks on routes, placed by its flight each tick
+  alive (no physics, no gravity, as the dragonfly) and falling dead. One mind in phases (perched, taking off, flying,
+  holding, sipping, landing, crawling, in a hive, hidden in a hollow), each flight with its reason (a roam, to food, to a
+  perch, away, to a light, round it, to a hive). The clip follows its speed (`cruise_fly` above 2.4 blocks a second, held
+  till it slows under 1.6; else `hover_fly`). On bark it clings head up, belly to the bark: its body's turn on what it
+  sits on is synced (`surface`) and the renderer (`client/DeathsHeadHawkMothRenderer`) turns it from that to level
+  flight over takeoff's 17 ticks and back over the landing's 16; a moth with no perch yet (a film's still) is drawn level
+  along its heading. Its look round (`scan`) reads each column's top within 48 blocks, chunk by chunk, once a decision (20
+  s, or after 6 blocks moved): measured 2.1 ms in a woodland of 8 trees, 6 lilies and 2 bushes (5.1 before it read the
+  chunks directly), 1.0 ms over open grass with one lily.
+- **Shared, not copied:** flown on `HoverFlight` (the moth's `Wings`: 0.32 half span, 0.32 tall, 4 blocks a second),
+  which gained two methods for it: `through` (a route through points flown as one curve: the long flight's climb, cruise
+  and descent, the loops round a light) and `left` (how far it has to go: the next loop is planned before this one ends,
+  so it never slows to a hover between loops). `SmallCreature.liesDead` (how long a body lies, the moth's 3 minutes after
+  the bees). The dragonfly's `plantTop` for its plant perches; the bees' `turnOf` and `headAt` for its body's turn; the
+  hives' book, mood, smoke and slots for the raid; the lilies' flowers and `sip`, the raisin bush's berries, one judge of
+  a trunk that weeps sap (`AcaciaTrunkBlock.weepsSap`, new: a living acacia trunk only).
+- **Its foods** as planned; its tongue's tip measured within 0.000 blocks of the lily's flower in the test; fruit fed at
+  leaves every bite on the bush; sap at a living trunk's lowest two blocks, never a dead trunk's. **Lights:** loops 1.2 to
+  1.8 blocks round it (raised from 0.9 by the tests: nearer, its wings caught the light block's corners), each loop drawn
+  afresh up to 4 times when walls leave too few of its points clear, else it ends the circle and rests. **The raid:** the
+  comb's side slot facing it, or a hollow's apron, then the crawl (0.06 blocks a second, Neon's walk's own pace); in a
+  hollow it is drawn hidden, comes out head down. **Spawning:** the world's own check passes it at 861 of 1,800 spots in
+  a field at night (the air 1 to 4 over the grass) and at the 12 beside one trunk by day (its 4 faces, 1 to 3 up).
+- **Fixed on the way, BUGS 620:** the sun beetle sat eating sap at dead acacia trunks (the dead trunk is a kind of the
+  living block); both insects now ask `weepsSap`.
+- **Body plan:** 7 more clip changes the game plays (the warning's end into takeoff, a cruise into a landing, the crawl
+  out of a landing and into takeoff, deaths from the air and at a flower); `clip_check.py deaths_head_hawk_moth
+  --switches`: 11 clips, 22 changes, one flagged: `cruise_fly` into `death`, a 10 px blend jump against 1.5 in the clips,
+  looked at (`references/anim_lab/deaths_head_hawk_moth/sw_cruise_fly_death.png`): the wings fold down smoothly over the
+  4-tick blend, less than a wing beat; left (`checks.switches_about` says why).
+- **Tests** `DeathsHeadHawkMothTests` (`land`, 10): its spawning (its own group, cap 4, every savanna at weight 10 alone;
+  at night in the air over dry land, never over water or on the ground; by day only beside bark, spawned clinging to it),
+  resting still on bark at noon and off at dusk, sipping a river lily's nectar with its tongue at the flower, feeding at
+  ripe fruit without taking it, sipping sap at a living trunk and never a dead one with its tongue on (not in) the bark,
+  circling a glowstone and resting by it, warning a player (wings up, one squeak, wings down) and flying to another trunk,
+  raiding a hanging comb (in among the bees, a little honey drunk, the hive calm throughout), stung to death in a hollow
+  (hidden inside, its body falling out to lie under it), and its look round's cost; every flying tick checked for a block
+  or water in its box, a jump past its cruise and a sudden stop. With the bees', the dragonfly's and the small
+  creatures' tests (`HoverFlight` and `SmallCreature` changed), 42 pass on 4 servers but one: the dragonfly's chase stops
+  short in a tick now and then (BUGS 621, there before this step: the moth's changes do not touch it).
+- **Film** `tools/film/deaths_head_hawk_moth_frames.film` written, cameras checked, **not filmed** (the user's rule,
+  2026-12-09): every clip of both coats; resting on bark and off at dusk; at a lily; round a light; in a comb.
+- **Balance:** a night (18:30 to 4:30, about 8 minutes of play) is 2 or 3 bouts of 3 to 5 feeds with 1 to 3 minute rests,
+  so 8 to 12 feeds a moth; a lily feed takes 2 or 3 of a plant's 3 sips, so one moth working only lilies dries 8 to 12
+  plants a night, and 4 moths (their cap round a player) about 40. The moths are the only drinkers of the lilies' nectar
+  (it fills again each morning), so a dry patch only sends them on to fruit and sap; the fruit is never taken (the impala
+  and the insects keep it); the hives lose at most 0.04 kg a night to 4 moths (one raid each), under 2 in 100 of a
+  woodland hive's spare honey a day, and the bees' cost does not change (no bee comes out at night for a moth). One raid
+  in 6 kills the moth: the group spawns another. The look round at 2 ms once in 20 s for each of at most 4 moths is about
+  0.4 ms a second, under 1 in 100 of a tick's time.

@@ -64,5 +64,21 @@
         "pitch": 1.15
       }
     ]
+  },
+  "moth_squeak": {
+    "subtitle": "subtitles.antcolonies.moth_squeak",
+    "sounds": [
+      {
+        "name": "antcolonies:entity/moth_squeak",
+        "volume": 0.8,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "antcolonies:entity/moth_squeak",
+        "volume": 0.8,
+        "pitch": 1.1,
+        "attenuation_distance": 12
+      }
+    ]
   }
 }

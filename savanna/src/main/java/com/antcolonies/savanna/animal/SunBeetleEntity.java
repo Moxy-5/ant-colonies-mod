@@ -157,7 +157,7 @@ public class SunBeetleEntity extends PreyFlier {
     private BlockPos trunkBeside(BlockPos p) {
         for (Direction d : Direction.Plane.HORIZONTAL) {
             BlockPos t = p.relative(d);
-            if (level().getBlockState(t).getBlock() instanceof com.antcolonies.savanna.block.AcaciaTrunkBlock) {
+            if (com.antcolonies.savanna.block.AcaciaTrunkBlock.weepsSap(level().getBlockState(t))) {
                 return t;
             }
         }

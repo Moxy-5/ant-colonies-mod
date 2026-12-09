@@ -198,6 +198,7 @@ public class SavannaClientEvents {
                 new SmallCreatureModel<>("rhinoceros_beetle", com.antcolonies.savanna.animal.RhinocerosBeetleEntity.COATS),
                 com.antcolonies.savanna.animal.RhinocerosBeetleEntity.MODEL_SCALE, 0.16F));
         event.registerEntityRenderer(SavannaEntities.DRAGONFLY.get(), DragonflyRenderer::new);
+        event.registerEntityRenderer(SavannaEntities.DEATHS_HEAD_HAWK_MOTH.get(), DeathsHeadHawkMothRenderer::new);
         event.registerEntityRenderer(SavannaEntities.MARTIAL_EAGLE.get(), MartialEagleRenderer::new);
         event.registerEntityRenderer(SavannaEntities.MARTIAL_EAGLE_CHICK.get(), MartialEagleChickRenderer::new);
         event.registerEntityRenderer(SavannaEntities.CRAB.get(), CrabRenderer::new);

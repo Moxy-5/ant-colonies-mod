@@ -221,6 +221,18 @@
         false,
         64
       ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "ANTCOLONIES_NIGHT_MOTH",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "antcolonies:night_moth",
+        4,
+        true,
+        false,
+        64
+      ]
     }
   ]
 }

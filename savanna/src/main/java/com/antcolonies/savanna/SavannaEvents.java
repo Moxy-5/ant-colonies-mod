@@ -72,6 +72,7 @@ public class SavannaEvents {
         event.put(SavannaEntities.SAVANNA_LOCUST.get(), com.antcolonies.savanna.animal.SavannaLocustEntity.createAttributes().build());
         event.put(SavannaEntities.RHINOCEROS_BEETLE.get(), com.antcolonies.savanna.animal.RhinocerosBeetleEntity.createAttributes().build());
         event.put(SavannaEntities.DRAGONFLY.get(), com.antcolonies.savanna.animal.DragonflyEntity.createAttributes().build());
+        event.put(SavannaEntities.DEATHS_HEAD_HAWK_MOTH.get(), com.antcolonies.savanna.animal.DeathsHeadHawkMothEntity.createAttributes().build());
         event.put(SavannaEntities.HONEY_BEE.get(), com.antcolonies.savanna.animal.HoneyBeeEntity.createAttributes().build());
         event.put(SavannaEntities.HONEY_BEE_QUEEN.get(), com.antcolonies.savanna.animal.HoneyBeeQueenEntity.createAttributes().build());
         event.put(SavannaEntities.MARTIAL_EAGLE.get(), com.antcolonies.savanna.animal.MartialEagleEntity.createAttributes().build());
@@ -155,6 +156,11 @@ public class SavannaEvents {
         // set down on a perch (DragonflyEntity.finalizeSpawn)
         event.register(SavannaEntities.DRAGONFLY.get(), net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.DragonflyEntity::canSpawn),
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        // the death's-head hawk moth (2026-12-09, docs/plans/prey-batch-2-game.md step 4): at night in the air over dry
+        // land, by day beside tree bark (DeathsHeadHawkMothEntity.canSpawn; it clings to the bark in finalizeSpawn)
+        event.register(SavannaEntities.DEATHS_HEAD_HAWK_MOTH.get(), net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.DeathsHeadHawkMothEntity::canSpawn),
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
@@ -434,6 +440,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.SAVANNA_LOCUST_SPAWN_EGG);
             event.accept(SavannaItems.RHINOCEROS_BEETLE_SPAWN_EGG);
             event.accept(SavannaItems.DRAGONFLY_SPAWN_EGG);
+            event.accept(SavannaItems.DEATHS_HEAD_HAWK_MOTH_SPAWN_EGG);
             event.accept(SavannaItems.MARTIAL_EAGLE_SPAWN_EGG);
             event.accept(SavannaItems.MARTIAL_EAGLE_CHICK_SPAWN_EGG);
             event.accept(SavannaItems.CRAB_SPAWN_EGG);

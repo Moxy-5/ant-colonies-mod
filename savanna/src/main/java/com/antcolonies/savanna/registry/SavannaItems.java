@@ -248,6 +248,10 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> DRAGONFLY_SPAWN_EGG =
             ITEMS.register("dragonfly_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.DRAGONFLY, 0x2F8FC4, 0xA6D94A, new Item.Properties()));
+    // The moth's marbled brown forewings with its saffron hind wings (my pick).
+    public static final DeferredItem<DeferredSpawnEggItem> DEATHS_HEAD_HAWK_MOTH_SPAWN_EGG =
+            ITEMS.register("deaths_head_hawk_moth_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.DEATHS_HEAD_HAWK_MOTH, 0x4A3526, 0xE8B23A, new Item.Properties()));
     // Dark chocolate with a white, black-spotted belly (the martial eagle's back and breast), my pick.
     public static final DeferredItem<DeferredSpawnEggItem> MARTIAL_EAGLE_SPAWN_EGG =
             ITEMS.register("martial_eagle_spawn_egg",
