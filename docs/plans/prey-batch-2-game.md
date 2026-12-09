@@ -170,3 +170,86 @@ my pick.
   picture of a scene draws the beetle in its model's rest pose (wings out) for one frame, before the client catches up
   (the branch is not drawn in it either); a beetle first comes into a player's world 64 blocks off, past its draw
   distance of 32, so no player sees it.
+
+## Step 3, the dragonfly (my picks)
+
+The real one: *Anax* emperors and their kin. A male holds a stretch of bank over still water by day, flying long beats over
+it at about knee height, hovering, gliding, and darting out at any other male that comes in; the intruder is seen off and
+goes elsewhere. Both catch small flies on the wing. A female, her eggs ripe from her meals, comes down to the water and
+dips her tail into it (or into a plant at the surface) to lay. At midday a perched one points its tail at the sun (the
+obelisk: the least body to the sun). They roost on plants at night and keep still in rain. Fun first; every number here
+is my pick.
+
+- **Its stretch:** where it first came, by still water (a water source open to the sky: pans, oxbows, slow rivers); its
+  beats fly to points 0.7 to 1.5 blocks over that water within 10 blocks of home, 3 to 8 blocks a leg, gliding (`glide`)
+  at 3.5 blocks a second and slowing to a hover (`hover`) at each leg's end for 1 to 3 s; after 4 to 8 legs it perches.
+- **Its perches:** the top of a plant with nothing over it within its stretch (grass, tall and dry grass, flowers, reeds,
+  the lilies and the woodland flowers: any plant with no collision), a lotus's floating pads (Neon's `pad_perches`), else
+  the bank's ground beside the water; facing its water. Perched 10 to 25 s (`idle_perch`); at midday (11:00 to 15:00, dry)
+  40 to 60 s, its tail to the sun (`sun_obelisk_in`, `sun_obelisk`, `sun_obelisk_out` as it leaves).
+- **Its hours:** 7:00 to 18:30, dry. Then (or in rain) it flies to a perch in its stretch and keeps still there till
+  morning (and the rain stops).
+- **Flown like the bees:** the bees' flight made shared (`HoverFlight`, was `BeeFlight`): a route through open air as one
+  smooth curve, slowing to a hover at its end; each kind says its body's size and its speed. Takeoff (`takeoff`, 0.85 s)
+  and landing (`land`, 0.75 s) are played on the perch.
+- **Hawking flies:** hungry (a minute since its last fly) with a fly cloud within 12 blocks, it darts into the cloud
+  (`dart_fly`, 9 blocks a second) and takes one fly from it (the cloud's own count: one comes back a minute), then hovers 2 s
+  chewing. The fly clouds hang over the same shallows, so a pond with flies has busy dragonflies.
+- **Males see rivals off:** a male within 8 blocks of home with another male within 5 blocks of his home darts at it (the
+  bigger one chases when both see each other); the one chased darts 10 to 14 blocks away from the chaser and takes the
+  still water nearest there as its new home (no water there: it keeps its home and comes back later). Two males at one pond
+  settle in a chase or two.
+- **A female lays:** after 3 flies her eggs are ripe; she goes to still water in her stretch, comes down to the surface and
+  dips her tail (`tail_dip`, one run of the clip, two dips) at 5 spots about 0.7 blocks apart, then goes back up; 3 more
+  flies and she lays again.
+- **Dangers:** a player within 3 blocks (crouching 1.5), the spider within 2, a big animal on the move within 3: it darts off
+  6 to 10 blocks away from it (a perched one takes off first) and carries on from there. Hit, the same.
+- **Looks:** 6 in 10 the Blue Emperor coat, 4 in 10 the Emerald Cruiser, either sex; size 0.92 to 1.08; the wings drawn
+  see-through. It never walks (no gait) and has no block moves.
+- **Spawning:** its own group (`dragonfly`, cap 6, gone past 64 as the insects), weight 10 in ones and twos, by still water
+  (the water there or the bank within 2 blocks of it), set down on a perch near; its zone shares: none at the coast, half on
+  the near river, all on the mid river, a quarter far inland (fast, narrow), all in the oxbows and pans.
+
+### Step 3, as built (2026-12-09, `claude/prey-batch2`)
+
+- **`animal/DragonflyEntity`**, a `SmallCreature` with no legs to walk on: alive it is placed by its flight each tick (no
+  physics, no gravity, as the honey bee), dead it falls. One mind in phases (perched, taking off, flying, holding, dipping,
+  landing), each flight with its reason (a beat, to a perch, away, a chase, sent off, hawking, to lay); the clip follows
+  its speed (a dart above 2.4 blocks a second, a glide above 2, each held till it slows under 1.6; else the hover), so a clip never
+  flickers at a threshold. Its water is the open still water within 10 blocks of home, read again when home moves or a
+  minute on; perches are scored by distance, a little chance, and a liking for plants by the water over bare ground.
+- **Shared, not copied:** the bees' flight is now `animal/HoverFlight` (was `BeeFlight`): each kind gives its wings (its
+  body's half width and height, its cruising speed; `HoverFlight.Wings`, the bee's `HoverFlight.BEE`), the route finder
+  and the speed rule read them; the bees fly as before (their 7 tests pass). A small creature that never walks says so
+  (`SmallCreature.walks()`): no gaits read, never "walking". The lilies' shapes give their pads' perches
+  (`LilyShape.pads`, `GrownLilyBlock.pads`, from Neon's `pad_perches`) for the dragonfly to sit on a lotus pad.
+- **Summoned with data** (`{Coat:1b}`, `{Flies:3}`; Minecraft's `/summon` with data skips its spawn set-up), it takes the
+  still water within 8 blocks as home on its first tick and perches where it stands if on ground or a plant's top.
+- **Body plan:** 10 more clip changes the game plays (the sun pose into takeoff, a landing into a hover or dart, a dart
+  out of a dip, death from the air); `clip_check.py dragonfly --switches`: 11 clips, none flagged; the three deaths from
+  the air (hover, glide, dart into `death`) flagged a blend jump of 4.9 to 8.1 px against the death clip's own 0.7, looked
+  at (`references/anim_lab/dragonfly/sw_hover_death.png`): a smooth settle of the wings and legs, less than one wing beat;
+  left (`checks.switches_about` says why).
+- **Tests** `DragonflyTests` (`land`, 7): its spawning (its own group, cap 6, every savanna water biome at weight 10 in ones
+  and twos; the world spawns it in a pond and the block over it and on the bank 1 to 2 blocks off, never 5 off; spawned
+  the world's way it sits on a perch by its pond), beats over its water and perches (gliding, hovering 0.7 to 1.5 over the
+  water, never in a block, never more than its stretch from home), the sun pose at noon and out at 9:30, roosting still at
+  night, darting from a player, two males settling apart (the bigger chases, the smaller goes to the other pond), a female
+  dipping with her feet at the surface and open water 0.44 round her and going back up, a hungry one taking a fly from a
+  cloud; every flying tick checked for a block or water in its box, a jump past its dart and a sudden stop (a speed drop
+  over 0.2 blocks a tick). With the bees' 7 and the small creatures' 18, 32 pass on 4 servers; after the film's two
+  fixes (below) the dragonfly's and the bees' 14 again.
+- **Filmed** (`tools/film/dragonfly_frames.film`, four scenes, frozen and stepped from three sides, the last three
+  recorded): every clip of the Blue Emperor, both coats; the sun pose at noon (the tail straight up, the wings lowered
+  forward); a female laying (down to the middle of her water, 5 dips, up, to a poppy, landing); a hungry male darting 6
+  blocks into a fly cloud at up to 8.9 blocks a second (the 9 its own) and taking a fly. No part in a block, but a
+  perched foot 0.01 into the grass on the death clip. **Found and fixed from the film:** dipping at the pool's edge row
+  put her wing tips and front feet 0.01 to 0.05 into the bank (the bank stands a ninth of a block over the water's
+  surface): now each dip spot has open water 0.45 round it (`DIP_CLEAR`), the first one the middle of the block her
+  flight was aimed at, and the test checks it; a dart ended by a catch (or a chase given up) stopped dead, 5.7 blocks a
+  second to nothing as drawn: now a hold carries on with its speed, losing 0.6 of it a tick (`HOLD_COAST`), drawn
+  9 to 2.5 over 8 ticks, then still; the tests check every flying tick for a sudden stop. The film's own fault fixed:
+  the three live scenes first ran unfrozen (about 7 ticks a picture). Seen and left: the clip scenes' one-shot clips
+  (takeoff, land, death, the sun pose in and out) jump once each, where the film loops them back to their start (in
+  the game each plays once and hands on); the moving body "jumps" in the laying scene are its flight speeding up from a
+  near-still hover (0.07 to 0.17 blocks a tick); the wings' jumps are their beat.

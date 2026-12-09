@@ -87,7 +87,8 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final AnimalLife life;
-    /** Its gaits ({@code walk}, {@code walk_fast}) from its body plan. */
+    /** Its gaits ({@code walk}, {@code walk_fast}) from its body plan (null: a kind that never walks, the dragonfly). */
+    @Nullable
     final Gaits gaits;
     /** The gait drawn (client): a change waits for the stride's matching moment. */
     private final GaitShift gaitShift = new GaitShift();
@@ -113,11 +114,11 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     protected SmallCreature(EntityType<? extends SmallCreature> type, Level level) {
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
-        gaits = BodyPlans.gaitsOf(model());
+        gaits = walks() ? BodyPlans.gaitsOf(model()) : null;
         BlockMoves moves = moves();
         // standing below half its walk's pace a tick (at most the rider's 0.004: only a kind as slow as the locust is told)
         MoveRider.Setup setup = new MoveRider.Setup(moves, DATA_MOVE).modelScale(modelScale()).feetOut(feetOutPx()).smallest(0.8)
-                .still(Math.min(0.004, pace("walk") / 20.0 * 0.5));
+                .still(gaits == null ? 0.004 : Math.min(0.004, pace("walk") / 20.0 * 0.5));
         if (moves != null) {
             setup.edge(MoveRider.Edge.UP, "up").edge(MoveRider.Edge.DOWN, "down");
         }                                                // (none: the rider never starts a move)
@@ -662,9 +663,17 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     protected void duetTick(Duets.Step step, @Nullable Duets.Beat beat) {
     }
 
-    /** Whether it walks (drawing only): it moved within the last {@link #WALK_HOLD} ticks. */
+    /** Whether it walks (drawing only): it moved within the last {@link #WALK_HOLD} ticks (never a kind with no gait). */
     public boolean walking() {
-        return rider.movedWithin(WALK_HOLD);
+        return gaits != null && rider.movedWithin(WALK_HOLD);
+    }
+
+    /**
+     * Whether its kind walks at all (its body plan has gaits). A kind that only flies (the dragonfly, 2026-12-09) says no:
+     * it has no gait, never walks and is never drawn walking; its own phases place it.
+     */
+    protected boolean walks() {
+        return true;
     }
 
     /** How fast it moved lately (blocks a tick, eased). */

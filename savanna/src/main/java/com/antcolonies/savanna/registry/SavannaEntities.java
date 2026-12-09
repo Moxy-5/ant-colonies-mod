@@ -415,6 +415,18 @@ public class SavannaEntities {
                     .updateInterval(2)
                     .build("rhinoceros_beetle"));
 
+    // The dragonfly (Neon's prey batch 2, 2026-12-09, docs/plans/prey-batch-2-game.md step 3): 0.43 blocks long and 0.58
+    // across the wings; the card's box 0.42 by 0.28; placed by its own phases every tick, so its place is sent every tick
+    // (as the honey bee's); its own spawn group by still water.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.DragonflyEntity>> DRAGONFLY =
+            ENTITY_TYPES.register("dragonfly", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.DragonflyEntity::new, SavannaMobCategories.dragonfly())
+                    .sized(0.42F, 0.28F)
+                    .eyeHeight(0.18F)
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .build("dragonfly"));
+
     // The martial eagle (M9 savanna land animals, 2026-11-29, docs/plans/martial-eagle-game.md): drawn at half its model
     // (1.25 blocks tall perched, 3.3 blocks across the wings soaring); one box always, 0.7 wide and 1.1 tall (my picks, the
     // card's perched box: flying, its wings overhang it). Laid with the land at giant trees (worldgen/EagleHomes), never

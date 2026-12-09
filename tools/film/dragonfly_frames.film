@@ -1,0 +1,213 @@
+# The dragonfly in the game, frame by frame (2026-12-09, CLAUDE.md's hard rule: every clip filmed in the real game,
+# frozen and stepped, from three sides; docs/plans/prey-batch-2-game.md step 3).
+# dragonfly_frames: each clip on a still one named film:<clip> (it plays only that clip, looped), the Blue Emperor all 11
+#   clips: the perched ones (idle_perch, the sun pose in, held and out, takeoff, land, death) standing on flat grass, the
+#   flying ones (hover, dart_fly, glide) a block up in the air, tail_dip at the surface of a pool of still water (its feet
+#   at the water's surface, 8 ninths up its block: the tail should just touch it); one still of the Emerald Cruiser
+#   perched and hovering; from the side, three quarters from the front and above, and from the front (cameras "sized":
+#   1.3 blocks off), each burst covering the whole clip. Between clips each film dragonfly is sent 90 blocks off, never
+#   into the void (a death there puffs its smoke on the stage: the rhinoceros beetle's film, 2026-12-08).
+# dragonfly_noon: at noon a male put down on a pool's bank, facing the water 1.5 blocks east, points its tail at the sun
+#   (sun_obelisk_in, then held); the cameras over the grass between it and the water.
+# dragonfly_lays: at 10:00 a female with ripe eggs (Flies:3) put down a block and a half over a 9 by 9 pool flies to the
+#   water, dips her tail at 5 spots (her feet at the surface), goes back up and flies to a perch on the bank and lands;
+#   stepped 3 ticks a picture, recorded. The bank has three poppies and bare grass (no plant a camera could be in: the
+#   cameras are 1.3 blocks off her and a quarter to two thirds of a block over her middle).
+# dragonfly_hawks: at 10:00 a hungry male over the pool darts into a fly cloud (still, 4 flies) 6 blocks off and takes a
+#   fly, brakes and hovers chewing; stepped a tick a picture, recorded.
+# The three live scenes freeze the game after the summon and step it (the first film, 2026-12-09, ran them unfrozen: the
+#   game went on about 7 ticks a picture while the cameras took theirs). The cloud's flies are drawn tiny: no camera is in a body.
+#   ./gradlew runFilm -PfilmScene=tools/film/dragonfly_frames.film
+#   pictures in run-film/screenshots/dragonfly_frames/ (and _noon, _lays, _hawks); contact sheets:
+#   python tools/film_sheet.py run-film/screenshots/dragonfly_frames hover_side_ hover_side.png
+scene dragonfly_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+cmd fill 44 -62 -2 49 -62 3 minecraft:water
+lens 40
+wait 40
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+cmd summon antcolonies:dragonfly 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:0b,CustomName:'"film:idle_perch"'}
+aim film:idle_perch
+wait 10
+cmd tick freeze
+burst idle_perch 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:dragonfly] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:dragonfly 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:0b,CustomName:'"film:sun_obelisk_in"'}
+aim film:sun_obelisk_in
+wait 10
+cmd tick freeze
+burst sun_obelisk_in 14 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:dragonfly] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:dragonfly 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:0b,CustomName:'"film:sun_obelisk"'}
+aim film:sun_obelisk
+wait 10
+cmd tick freeze
+burst sun_obelisk 14 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:dragonfly] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:dragonfly 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:0b,CustomName:'"film:sun_obelisk_out"'}
+aim film:sun_obelisk_out
+wait 10
+cmd tick freeze
+burst sun_obelisk_out 14 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:dragonfly] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:dragonfly 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:0b,CustomName:'"film:takeoff"'}
+aim film:takeoff
+wait 10
+cmd tick freeze
+burst takeoff 18 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:dragonfly] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:dragonfly 40.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:0b,CustomName:'"film:hover"'}
+aim film:hover
+wait 10
+cmd tick freeze
+burst hover 9 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:dragonfly] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:dragonfly 40.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:0b,CustomName:'"film:dart_fly"'}
+aim film:dart_fly
+wait 10
+cmd tick freeze
+burst dart_fly 8 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:dragonfly] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:dragonfly 40.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:0b,CustomName:'"film:glide"'}
+aim film:glide
+wait 10
+cmd tick freeze
+burst glide 12 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:dragonfly] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:dragonfly 46.5 -61.111 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:0b,CustomName:'"film:tail_dip"'}
+aim film:tail_dip
+wait 10
+cmd tick freeze
+burst tail_dip 16 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:dragonfly] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:dragonfly 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:0b,CustomName:'"film:land"'}
+aim film:land
+wait 10
+cmd tick freeze
+burst land 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:dragonfly] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:dragonfly 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:0b,CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst death 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:dragonfly] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:dragonfly 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:1b,CustomName:'"film:idle_perch"'}
+aim film:idle_perch
+wait 10
+cmd tick freeze
+burst emerald_idle_perch 2 20
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:dragonfly] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:dragonfly 40.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:1b,CustomName:'"film:hover"'}
+aim film:hover
+wait 10
+cmd tick freeze
+burst emerald_hover 2 3
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:dragonfly] 46.5 -61 90.5
+wait 30
+cam off
+aim off
+scene dragonfly_noon
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+cmd fill 44 -62 -3 52 -62 3 minecraft:water
+lens 40
+wait 20
+cmd summon antcolonies:dragonfly 42.5 -61 0.5 {Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:0b,CustomName:'"sunner"'}
+aim sunner
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+wait 2
+cmd tick freeze
+record on 1 all
+step 5
+burst dragonfly_sun_pose 30 2
+record off
+cmd tick unfreeze
+cam off
+aim off
+scene dragonfly_lays
+cmd time set 4000
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -14 64 -50 14 minecraft:air
+cmd fill 36 -62 -14 64 -62 14 minecraft:grass_block
+cmd fill 46 -62 -4 54 -62 4 minecraft:water
+cmd setblock 45 -61 0 minecraft:poppy
+cmd setblock 55 -61 2 minecraft:poppy
+cmd setblock 50 -61 5 minecraft:poppy
+lens 40
+wait 20
+cmd summon antcolonies:dragonfly 50.5 -60.5 0.5 {Rotation:[-90f,0f],Male:0b,OwnSize:1.0f,Coat:1b,Flies:3,FedAgo:0,CustomName:'"layer"'}
+aim layer
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+wait 2
+cmd tick freeze
+record on 1 all
+step 10
+burst dragonfly_lays 150 3
+record off
+cmd tick unfreeze
+cam off
+aim off
+scene dragonfly_hawks
+cmd time set 4000
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -14 64 -50 14 minecraft:air
+cmd fill 36 -62 -14 64 -62 14 minecraft:grass_block
+cmd fill 46 -62 -4 54 -62 4 minecraft:water
+lens 40
+wait 20
+cmd summon antcolonies:fly_cloud 53.5 -59.4 0.5 {NoAI:1b,Flies:4,Most:4,Refill:99999,PersistenceRequired:1b}
+cmd summon antcolonies:dragonfly 47.5 -59.8 0.5 {Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:0b,FedAgo:5000,CustomName:'"hawker"'}
+aim hawker
+cam side 0 0.6 -3.2 sized
+cam three -2.3 1.6 -2.3 sized
+cam above 0.4 4.5 0.2 sized
+wait 2
+cmd tick freeze
+record on 1 all
+step 10
+burst dragonfly_hawks 70 1
+record off
+cmd tick unfreeze
+cam off
+aim off

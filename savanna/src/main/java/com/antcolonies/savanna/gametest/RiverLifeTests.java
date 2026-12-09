@@ -4242,7 +4242,7 @@ public class RiverLifeTests {
         });
     }
 
-    private static FlyCloudEntity cloudAt(GameTestHelper helper, net.minecraft.world.phys.Vec3 at) {
+    static FlyCloudEntity cloudAt(GameTestHelper helper, net.minecraft.world.phys.Vec3 at) {
         FlyCloudEntity cloud = SavannaEntities.FLY_CLOUD.get().create(helper.getLevel());
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
         cloud.saveWithoutId(tag);

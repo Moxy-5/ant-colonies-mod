@@ -81,7 +81,8 @@ public final class RiverZones {
             Map.entry("bullfrog", new float[] {0, 0, 0.1F, 0, 1, 1}),        // the pans and the floodplain's pools; rare on the river
             Map.entry("bull_shark", new float[] {1, 0.5F, 0, 0, 0, 0}),      // up from the sea into the coast and near-inland rivers only
             Map.entry("monitor", new float[] {0.5F, 1, 1, 1, 0.5F, 0}),      // any bank of the river and oxbows, fewer at the coast and the oxbows
-            Map.entry("otter", new float[] {0, 0.5F, 1, 1, 1, 0}));          // fresh running water and the oxbows; none at the salty coast or the fishless pans
+            Map.entry("otter", new float[] {0, 0.5F, 1, 1, 1, 0}),           // fresh running water and the oxbows; none at the salty coast or the fishless pans
+            Map.entry("dragonfly", new float[] {0, 0.5F, 1, 0.25F, 1, 1}));  // still and slow water: the pans, oxbows and mid river; few on the fast narrow rivers
 
     private RiverZones() {
     }

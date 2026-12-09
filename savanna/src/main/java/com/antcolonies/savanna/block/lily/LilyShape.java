@@ -45,6 +45,8 @@ public final class LilyShape {
 
     private final Map<String, double[][]> outlines = new HashMap<>();
     private final Map<String, List<Perch>> perches = new HashMap<>();
+    /** A water plant's floating pads a dragonfly perches on (the lotus's, Neon's {@code pad_perches}), by stage. */
+    private final Map<String, List<Vec3>> pads = new HashMap<>();
     private final List<Vec3i> guards = new ArrayList<>();
     private final double facing;
     private final Map<String, VoxelShape> shapes = new ConcurrentHashMap<>();
@@ -76,6 +78,13 @@ public final class LilyShape {
                     }
                 }
                 perches.put(e.getKey(), List.copyOf(list));
+            }
+        }
+        if (json.has("pad_perches")) {
+            for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("pad_perches").entrySet()) {
+                List<Vec3> list = new ArrayList<>();
+                e.getValue().getAsJsonArray().forEach(p -> list.add(vec(p)));
+                pads.put(e.getKey(), List.copyOf(list));
             }
         }
         for (JsonElement g : json.getAsJsonArray("guards")) {
@@ -149,6 +158,14 @@ public final class LilyShape {
     /** A stage's perches turned, in blocks from its root block's lowest corner (none when no flower is open). */
     public List<Perch> perches(String stage, int quarters) {
         return perches.getOrDefault(stage, List.of()).stream().map(p -> p.turned(quarters)).toList();
+    }
+
+    /**
+     * A stage's floating pads a dragonfly perches on (the prey batch 2 plan, step 3), turned, in blocks from its root
+     * block's lowest corner (none for a plant with no pads).
+     */
+    public List<Vec3> pads(String stage, int quarters) {
+        return pads.getOrDefault(stage, List.of()).stream().map(p -> RaisinBushShape.inBlock(p, quarters)).toList();
     }
 
     /** Whether it is a one-sided shape, leaning one way. */

@@ -244,6 +244,10 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> RHINOCEROS_BEETLE_SPAWN_EGG =
             ITEMS.register("rhinoceros_beetle_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.RHINOCEROS_BEETLE, 0x5E1E16, 0xD9A441, new Item.Properties()));
+    // The Blue Emperor's cerulean with its lime face (my pick).
+    public static final DeferredItem<DeferredSpawnEggItem> DRAGONFLY_SPAWN_EGG =
+            ITEMS.register("dragonfly_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.DRAGONFLY, 0x2F8FC4, 0xA6D94A, new Item.Properties()));
     // Dark chocolate with a white, black-spotted belly (the martial eagle's back and breast), my pick.
     public static final DeferredItem<DeferredSpawnEggItem> MARTIAL_EAGLE_SPAWN_EGG =
             ITEMS.register("martial_eagle_spawn_egg",

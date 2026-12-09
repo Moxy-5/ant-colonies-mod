@@ -164,6 +164,20 @@ public final class SavannaMobCategories {
         return rhinocerosBeetle;
     }
 
+    private static MobCategory dragonfly;
+
+    /**
+     * The dragonflies' group (2026-12-09, {@code docs/plans/prey-batch-2-game.md} step 3, the spawning check list): its
+     * own, by still water only, never sharing a cap with the insects of the grass. Cap 6 round a player (a few over each pond
+     * near you), friendly, spawned every tick; gone past 64 blocks like the insects ({@code PreyInsect.KEEP_NEAR}), my picks.
+     */
+    public static MobCategory dragonfly() {
+        if (dragonfly == null) {
+            dragonfly = MobCategory.valueOf("ANTCOLONIES_DRAGONFLY");
+        }
+        return dragonfly;
+    }
+
     private static MobCategory tadpole;
 
     /**

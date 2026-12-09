@@ -121,6 +121,14 @@ public abstract class GrownLilyBlock extends Block implements GuardedPlant {
         return shapeOf(state).perches(stageName(state), quarters(state)).stream().map(LilyShape.Perch::flower).toList();
     }
 
+    /**
+     * Its floating pads' tops, in blocks from its root block's lowest corner: where a dragonfly perches (the lotus's; none
+     * for a plant with no pads; the prey batch 2 plan, step 3).
+     */
+    public java.util.List<net.minecraft.world.phys.Vec3> pads(BlockState state) {
+        return shapeOf(state).pads(stageName(state), quarters(state));
+    }
+
     /** Its quarter turns (clockwise from above) from its facing. */
     public static int quarters(BlockState state) {
         return RaisinBushShape.quarters(state.getValue(FACING));

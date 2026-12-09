@@ -1,0 +1,15 @@
+{
+  "_note": "The dragonfly's life (2026-12-09, docs/plans/prey-batch-2-game.md step 3; my picks, fun first). Every one the world makes is grown; half are males (they hold stretches of water and see rivals off), half females (they lay in the water after their meals). Nymphs and breeding come later.",
+  "sexes": "two",
+  "male_size": [
+    0.92,
+    1.08
+  ],
+  "female_size": [
+    0.92,
+    1.08
+  ],
+  "max_size": 1.08,
+  "young_at_spawn": 0.0,
+  "breeds": false
+}
