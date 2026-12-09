@@ -557,6 +557,7 @@ freshoxbowis32acrossandfourdeep 0.01
 frogeggshatchintoaschoolthefatherguardsandnevereats 0.00
 gianttreesstandinnewland 0.01
 growthkeepscutsandleaveschopsopen 0.01
+halfthedragonfliesspawnasacouple 0.01
 haresgrazeandhopaboutatnight 0.22
 hatchlingsrestinthereedsbytheircreche 0.12
 haynearaholegetsarunwayofmudandiseatenunderitbyday 4.47
