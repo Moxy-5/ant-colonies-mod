@@ -622,7 +622,7 @@ public class SmallCreatureTests {
                             Vec3 v = climbs.get(i).getLast();
                             if (r.distanceTo(v) < 0.01 && c.position().distanceTo(v) < 0.01) {
                                 helper.assertTrue(!sat[b][i], "two crickets at one roost in a bush: " + c.about());
-                                helper.assertTrue(v.y > bushes[b].getY() + 0.6, "a roost only " + (v.y - bushes[b].getY()) + " up");
+                                helper.assertTrue(v.y > bushes[b].getY() + 5.0 / 16.0, "a roost only " + (v.y - bushes[b].getY()) + " up");
                                 sat[b][i] = placed = true;
                             }
                         }

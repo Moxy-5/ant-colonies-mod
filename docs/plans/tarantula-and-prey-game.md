@@ -28,8 +28,8 @@ the ants or termites (their scale is strict); it hunts the three insects only.
   fangs away (`threat_out`) once the threat is past 5. Below half health with the threat still near, it scuttles off
   (`walk_fast`) 6 blocks. Its walk is slow (`walk`, 0.31 blocks a second); it walks only home and to cover.
 - **The armored ground cricket** (`antcolonies:armored_ground_cricket`). Out at dusk and night (17:00 to 7:00), by day
-  still in cover: since 2026-12-09 under a grown bush within 16 blocks, three to a bush at most (the user's ask;
-  `block/bush/BushHides`), else in grass. It eats grass (green or dry tufts) and, better, remains at a kill (real armored crickets swarm on dead
+  still in cover: since 2026-12-09 up in a grown bush within 16 blocks, two to a bush at most, climbing to its roost
+  (the user's ask; `block/bush/BushHides`, `animal/BushClimb`), else in grass. It eats grass (green or dry tufts) and, better, remains at a kill (real armored crickets swarm on dead
   things): `graze_chomp` at one until full (a bite every 2 s, full at 8 bites), then a rest, then on to another plant (one it
   has not eaten at in the last 5) 2 to 6 blocks off (`walk`, 0.22 b/s). Its defence: anything (a player, the spider, a big
   animal's feet) within 2 blocks (a crouching player 1) makes it hunker in its spiked saddle snapping its mandibles

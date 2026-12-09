@@ -274,9 +274,10 @@ The user, 2026-12-06: "looks great go to step 3".
   hides nothing).
 - **The insects hiding in it: moved to step 5** (my call): an insect cannot walk into the bush's blocks (routes treat
   them as walls, as they must for every other animal), so hiding is the same work as the climbing lines and perches of
-  step 5: an insect up a stem resting on a perch by day. **Since 2026-12-09 (the user: crickets hide in bushes by day,
-  3 at most) the cricket hides on the ground under it** (`block/bush/BushHides`: 3 places at the foot of its stems; its
-  routes alone go through the bush's blocks); up a stem onto a perch is still step 5.
+  step 5: an insect up a stem resting on a perch by day. **Since 2026-12-09 (the user: crickets crawl up into bushes by
+  day, 2 at most) the cricket climbs into it** (`block/bush/BushHides`, `animal/BushClimb`: up its climbing lines to one
+  of 2 roosts found offline by `tools/bush_roosts.js`, low in the crown where its sprays hide it best; its routes alone go
+  through the bush's blocks); the other insects at the fruit are still step 5.
 - **The tool:** `tools/raisin_bush.py` seeded its bark tiles with Python's own string hash, which changes on every
   run, so every run repainted every sheet's bark a little differently; now a fixed checksum (`zlib.crc32`), the same
   pictures every run (the bark looks as it did, its grain pattern drawn afresh once).

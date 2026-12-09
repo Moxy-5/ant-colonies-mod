@@ -5,9 +5,12 @@
 # the woodland pair. The first woodland cricket's climb (from the ground outside the crown in to a stem, up it and out to
 # its roost) is filmed frozen and stepped 5 ticks a picture from beside it (side, three quarters, front: "sized", about a
 # block off) and from 2 blocks off; then the first raisin cricket's the same. With all four up, each bush from outside: low
-# at the side, at roost height from four sides 2.2 blocks out, three quarters from above and straight down (is any
-# cricket to be seen?). Then 17:30: the first raisin cricket's way back down, head first, filmed the same. Every body
-# recorded (record on 2 all) for python tools/replay_strips.py.
+# at the side (0.3 up, lower than a player's eyes), 0.9 up from four sides 2.2 blocks out, three quarters from above and
+# straight down (is any cricket to be seen?). Then 17:30: the first raisin cricket's way back down, head first, filmed the
+# same. Every body recorded (record on 2 all) for python tools/replay_strips.py.
+# Filmed twice (2026-12-09) with the first two roost rules (by height), which showed crickets through gaps in the leaves;
+# the roosts are now tools/bush_roosts.js's (each bush's roosts.json, 6 to 9 px up): waits to be filmed again (the user's
+# rule: no films till they say so).
 # Cameras (checked before the first film, CLAUDE.md's rule): the bushes have no collision, so a camera beside a climbing
 # cricket may be among leaves but never in a solid block; on the ground the cameras are 0.19 blocks or more above the
 # grass; the markers are invisible item displays; the outside cameras are 2.2 to 3 blocks from each bush's middle, its

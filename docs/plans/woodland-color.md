@@ -29,8 +29,8 @@ interactions with these new plants will be the impala and bees when I add them .
 - **Kept ready, unused:** the perches (flower, fruit, pad) are read from the files so the bees and the impala can use them
   later; nothing visits them yet.
 - **Out for now:** hares hiding in the bushes, insects hiding and climbing in them (since 2026-12-09 the cricket hides
-  on the ground under the four bushes by day, 3 to a bush, the user's ask: `block/bush/BushHides`; Neon's `hides` roosts
-  up in the branches still unused), termites eating burned ones, warthogs
+  up in the four bushes by day, climbing their lines to 2 roosts a bush, the user's ask: `block/bush/BushHides`; the
+  roosts found by `tools/bush_roosts.js` against the leaves, Neon's `hides` points unused), termites eating burned ones, warthogs
   and tortoises at fallen fruit, slowing thorns (Neon's card suggests all of these; the user: only the impala and the bees,
   later). The raisin bush keeps everything it does today.
 

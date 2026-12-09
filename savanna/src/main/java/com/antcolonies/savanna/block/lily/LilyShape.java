@@ -48,8 +48,6 @@ public final class LilyShape {
     private final List<Vec3i> guards = new ArrayList<>();
     /** A woodland bush's climbing lines (Neon's {@code climbs}): from the ground outside to a stem's foot, up it and out a branch. */
     private final List<List<Vec3>> climbs = new ArrayList<>();
-    /** A woodland bush's roosts (Neon's {@code hides}): shady places on its climbing lines inside its crown. */
-    private final List<Vec3> hides = new ArrayList<>();
     private final double facing;
     private final Map<String, VoxelShape> shapes = new ConcurrentHashMap<>();
 
@@ -94,11 +92,6 @@ public final class LilyShape {
                     points.add(vec(p));
                 }
                 climbs.add(List.copyOf(points));
-            }
-        }
-        if (json.has("hides")) {
-            for (JsonElement p : json.getAsJsonArray("hides")) {
-                hides.add(vec(p));
             }
         }
     }
@@ -172,11 +165,6 @@ public final class LilyShape {
     /** Its climbing lines turned, in blocks from its root block's lowest corner (none but a woodland bush's). */
     public List<List<Vec3>> climbs(int quarters) {
         return climbs.stream().map(line -> line.stream().map(p -> RaisinBushShape.inBlock(p, quarters)).toList()).toList();
-    }
-
-    /** Its roosts turned, in blocks from its root block's lowest corner (none but a woodland bush's). */
-    public List<Vec3> hides(int quarters) {
-        return hides.stream().map(p -> RaisinBushShape.inBlock(p, quarters)).toList();
     }
 
     /** Whether it is a one-sided shape, leaning one way. */
