@@ -53,7 +53,7 @@ is drawn in bark, so it reads as wood.) So a hive in a tree hole leaves the hole
   (Neon's opened hollow), then the harvest is as now. The guard bees' slots move from Neon's wax apron to the sill
   and the lip.
 
-## Next, once the user OKs the look (not planned in detail yet)
+## Next: into the game (the look approved; not planned in detail yet)
 
 1. The block in the game: `tree_hole` lower and upper, the bark from the trunk it replaced (every acacia bark age,
    dead and charred bark, the baobab's), turned to face out.
