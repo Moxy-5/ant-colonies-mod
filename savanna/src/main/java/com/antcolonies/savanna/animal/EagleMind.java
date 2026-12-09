@@ -1777,6 +1777,17 @@ final class EagleMind {
                 || m.phase == Phase.LANDING && m.landAt != null && m.landAt.distanceToSqr(Vec3.atBottomCenterOf(e.nest)) < 4.0;
     }
 
+    /**
+     * Whether it holds off coming in to its nest now, circling over its tree: it never lands on its mate (on the nest or in
+     * its way in), with nothing for the chick itself it lets its mate bringing a hare home in first, and it never comes in
+     * by a player too near where it would stand on the nest (BUGS 623, 2026-12-09: it came in, was flushed at once by its
+     * perch's own shyness, and came in again, for good, its stick never placed). Judged where it stands on the nest, as
+     * its perch judges it, so the two never disagree.
+     */
+    private boolean holdsOff() {
+        return laneBusy() || waitsForDelivery() || nearestTooNear(standOn(e.nest)) != null;
+    }
+
     /** With no hare itself, its mate brings one home: it lets him in first. */
     private boolean waitsForDelivery() {
         MartialEagleEntity mate = e.mateNow();
@@ -1984,9 +1995,7 @@ final class EagleMind {
      */
     private void homeToNest(NestLane.Lane lane) {
         Vec3 lineUp = NestLane.lineUp(e.nest, lane);
-        // (it never lands on its mate: it waits while its mate is on the nest or in its way in, and, with nothing for the
-        // chick itself, while its mate brings a hare home: he goes in first)
-        boolean wait = laneBusy() || waitsForDelivery();
+        boolean wait = holdsOff();
         if (!wait) {
             waitSince = -1;
         } else if (waitSince < 0) {
@@ -2001,6 +2010,7 @@ final class EagleMind {
             }
             e.carry(null);                                  // waited too long: its load let fall, its day goes on
             endTrip();
+            buildRest = e.tickCount + NO_LOAD_REST;         // (and no load fetched for a while: not straight back to wait again)
             waitSince = -1;
             climb();
             return;
@@ -2125,8 +2135,8 @@ final class EagleMind {
     /** Lined up outside the crown: in along her nest's open side, level, slowing to her landing speed just off the cup. */
     private void glideIn() {
         nestLeg = 0;
-        if (laneBusy() || waitsForDelivery()) {
-            return;                                         // its mate in the way now: it circles to come in again
+        if (holdsOff()) {
+            return;                                         // its mate in the way now, or a player near: it circles to come in again
         }
         NestLane.Lane lane = e.nest != null ? nestLane() : null;
         if (lane == null) {

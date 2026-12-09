@@ -779,6 +779,7 @@ thenesthasfewerlevelswhenthesoilisthin 3.80
 thenestplanisthesameafterareload 0.02
 thenightendsfortermitesbeforedawn 0.00
 thepairbuildstheirneststickbystick 0.65
+thepairholdsoffthenestwhileaplayerstandsbyit 0.16
 therulescatchahangingraidandsaveareport 0.15
 theschoolswimsonafterahunt 1.53
 theseabesideasavannastayssea 0.75
