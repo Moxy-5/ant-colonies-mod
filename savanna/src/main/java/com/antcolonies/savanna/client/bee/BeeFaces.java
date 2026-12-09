@@ -253,6 +253,9 @@ public final class BeeFaces {
                         bone.resetStateChanges();
                     }
                 });
+                if (bone.getInitialSnapshot() == null) {
+                    bone.saveInitialSnapshot();     // no real bee drawn yet: GeckoLib has not saved its rest (BUGS 610)
+                }
                 BoneSnapshot rest = bone.getInitialSnapshot();
                 KeyframeStack<Keyframe<MathValue>> r = anim.rotationKeyFrames(), p = anim.positionKeyFrames(), s = anim.scaleKeyFrames();
                 if (any(r)) {

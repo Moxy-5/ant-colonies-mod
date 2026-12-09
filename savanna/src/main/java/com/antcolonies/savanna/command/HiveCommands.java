@@ -45,6 +45,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * (stage 5; a spectator angers nothing).</li>
  * <li>{@code /antcolonies hive days <days>}: the hive you look at lives that many days at once (the same sums as time
  * away), then its block shows them.</li>
+ * <li>{@code /antcolonies hive cups}, {@code /antcolonies hive swarm} and {@code /antcolonies hive leave}: the hive you look
+ * at raises queen cups now (a mature comb shows {@code stage_7}); sends its swarm out now, whatever the hour (a cluster
+ * sets off for its home); leaves whole now (stage 6; seen, as real swarms).</li>
  * <li>{@code /antcolonies hive anger [target]} and {@code /antcolonies hive warn [target]}: the hive you look at erupts
  * at a creature (you if left out), or gives it the warning first (stage 4; the films' targets are still mobs, as the
  * film camera is a spectator).</li>
@@ -73,6 +76,15 @@ public final class HiveCommands {
                                 .then(Commands.literal("bottle").executes(c -> cut(c.getSource(), com.antcolonies.savanna.bee.HiveHarvest.Take.BOTTLE))))
                         .then(Commands.literal("days").then(Commands.argument("days", DoubleArgumentType.doubleArg(0.01, 1000))
                                 .executes(c -> days(c.getSource(), DoubleArgumentType.getDouble(c, "days")))))
+                        .then(Commands.literal("cups").executes(c -> swarm(c.getSource(), 0, null))
+                                .then(Commands.argument("at", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(c -> swarm(c.getSource(), 0, net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(c, "at")))))
+                        .then(Commands.literal("swarm").executes(c -> swarm(c.getSource(), 1, null))
+                                .then(Commands.argument("at", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(c -> swarm(c.getSource(), 1, net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(c, "at")))))
+                        .then(Commands.literal("leave").executes(c -> swarm(c.getSource(), 2, null))
+                                .then(Commands.argument("at", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(c -> swarm(c.getSource(), 2, net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(c, "at")))))
                         .then(Commands.literal("anger").executes(c -> anger(c.getSource(), null, false))
                                 .then(Commands.argument("target", net.minecraft.commands.arguments.EntityArgument.entity())
                                         .executes(c -> anger(c.getSource(), net.minecraft.commands.arguments.EntityArgument.getEntity(c, "target"), false))))
@@ -175,6 +187,15 @@ public final class HiveCommands {
     }
 
     /** The hive you look at (its upper block, from either half), or null with the reason sent. */
+    private static Hive hiveAt(CommandSourceStack source, BlockPos at) {
+        var state = source.getLevel().getBlockState(at);
+        Hive h = state.getBlock() instanceof HiveBlock ? HiveBook.get(source.getLevel()).at(HiveBlock.upper(state) ? at : at.above()) : null;
+        if (h == null) {
+            source.sendFailure(Component.literal("No bees live in a hive there."));
+        }
+        return h;
+    }
+
     private static Hive lookedAt(CommandSourceStack source) {
         Entity runner = source.getEntity();
         HitResult hit = runner == null ? null : runner.pick(64, 0, false);
@@ -212,7 +233,9 @@ public final class HiveCommands {
                 h.pos.toShortString(), stage, h.comb, HiveLife.MATURE, h.building * 100, h.bees, HiveLife.room(h), h.honey,
                 HiveLife.store(h), flowers, h.flowers < 0 ? 0 : HiveLife.income(h, h.flowers), HiveLife.upkeep(h), HiveLife.doing(h))
                 + (com.antcolonies.savanna.bee.HiveSmoke.smoked(source.getLevel(), h.pos) ? " Smoked." : "")
-                + " Taken from " + h.cuts + (h.cuts == 1 ? " time." : " times.");
+                + " Taken from " + h.cuts + (h.cuts == 1 ? " time" : " times") + String.format(java.util.Locale.ROOT,
+                        " (robbed %.1f of %.0f before it leaves).", h.robbed, HiveLife.ROBBED)
+                + swarming(source.getLevel(), h);
         source.sendSuccess(() -> Component.literal(said), false);
         return 1;
     }
@@ -243,6 +266,57 @@ public final class HiveCommands {
         }
         net.minecraft.world.level.block.Block.popResource(source.getLevel(), block.getBlockPos(), got);
         source.sendSuccess(() -> Component.literal("Took " + got.getCount() + " " + got.getHoverName().getString() + "."), true);
+        return 1;
+    }
+
+    /** Its swarming, for {@code info} (stage 6). */
+    private static String swarming(net.minecraft.server.level.ServerLevel level, Hive h) {
+        long now = HiveBook.get(level).at(h.pos) == null ? h.time : com.antcolonies.colony.Colony.dayTimeAt(level, h.pos);
+        if (h.bivouac) {
+            return String.format(java.util.Locale.ROOT, " A swarm's cluster: it sets off for its new home in %.1f game hours.",
+                    Math.max(0, h.leaveAt - now) / 1000.0);
+        }
+        if (h.cupsSince != Long.MIN_VALUE) {
+            return String.format(java.util.Locale.ROOT, " Queen cups for %.1f days: it swarms at %.0f days, between 9:00 and 15:00.",
+                    (now - h.cupsSince) / 24000.0, HiveLife.CUPS_DAYS);
+        }
+        double since = h.settledAt == Long.MIN_VALUE ? 1.0E9 : (now - h.settledAt) / 24000.0;
+        return String.format(java.util.Locale.ROOT, " Swarmed %d times; %s", h.swarms,
+                since < HiveLife.SWARM_GAP ? String.format(java.util.Locale.ROOT, "it may raise queen cups in %.1f days (a full, fed, mature hive in the rains).",
+                        HiveLife.SWARM_GAP - since)
+                        : "it raises queen cups once mature, crowded, fed and its store 80% full, in the rains.");
+    }
+
+    /** {@code cups} (0), {@code swarm} (1), {@code leave} (2) for the hive looked at. */
+    /** Cups, a swarm or a leaving now, for the hive looked at or the hive at {@code at} (its either block; the films). */
+    private static int swarm(CommandSourceStack source, int what, @javax.annotation.Nullable BlockPos at) {
+        Hive h = at == null ? lookedAt(source) : hiveAt(source, at);
+        if (h == null) {
+            return 0;
+        }
+        var level = source.getLevel();
+        HiveBook book = HiveBook.get(level);
+        switch (what) {
+            case 0 -> {
+                if (h.bivouac) {
+                    source.sendFailure(Component.literal("A cluster has no comb to raise queen cups on."));
+                    return 0;
+                }
+                h.cupsSince = h.time;
+                book.setDirty();
+                book.show(level, h);
+                source.sendSuccess(() -> Component.literal("It raises queen cups" + (h.comb == HiveLife.MATURE ? " (stage 7)." : " (on a mature comb they show).")), true);
+            }
+            case 1 -> {
+                com.antcolonies.savanna.bee.HiveSwarming.go(level, h, h.bivouac ? com.antcolonies.savanna.bee.HiveSwarming.Why.CLUSTER
+                        : com.antcolonies.savanna.bee.HiveSwarming.Why.SWARM, true);
+                source.sendSuccess(() -> Component.literal(h.bivouac ? "The cluster sets off for its new home." : "The hive swarms."), true);
+            }
+            default -> {
+                com.antcolonies.savanna.bee.HiveSwarming.go(level, h, com.antcolonies.savanna.bee.HiveSwarming.Why.LEAVE, true);
+                source.sendSuccess(() -> Component.literal("The bees leave the hive."), true);
+            }
+        }
         return 1;
     }
 

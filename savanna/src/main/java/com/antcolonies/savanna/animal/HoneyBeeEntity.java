@@ -88,7 +88,9 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
     public enum Role {
         GUARD, FORAGER, WATER, DRONE,
         /** One of an angry hive's stingers (stage 4, {@link BeeDefender}). */
-        DEFENDER
+        DEFENDER,
+        /** A bee flying in a calm swarm's cloud (stage 6, {@link BeeSwarmer}). */
+        SWARMER
     }
 
     /** What it sits on. */
@@ -145,6 +147,9 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
     /** Its mind while it defends its hive (stage 4), or null. */
     @Nullable
     private BeeDefender defender;
+    /** Its mind while it flies in a calm swarm (stage 6), or null. */
+    @Nullable
+    private BeeSwarmer swarmer;
 
     public HoneyBeeEntity(EntityType<? extends HoneyBeeEntity> type, Level level) {
         super(type, level);
@@ -333,6 +338,25 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
         return bee;
     }
 
+    /** A real bee in a calm swarm's cloud (stage 6), in the air at its middle. */
+    @Nullable
+    public static HoneyBeeEntity swarmer(ServerLevel level, EntityType<HoneyBeeEntity> type, BeeSwarm swarm) {
+        HoneyBeeEntity bee = type.create(level);
+        if (bee == null) {
+            return null;
+        }
+        Vec3 at = swarm.position().add(level.random.nextGaussian() * 0.5, level.random.nextGaussian() * 0.3, level.random.nextGaussian() * 0.5);
+        if (!BeeFlight.fits(level, BeeFlight.body(at))) {
+            at = swarm.position();
+        }
+        bee.hive = swarm.from();
+        bee.role = Role.SWARMER;
+        bee.phase = Phase.FLY;
+        bee.moveTo(at.x, at.y, at.z, level.random.nextFloat() * 360.0F, 0.0F);
+        bee.swarmer = new BeeSwarmer(bee, swarm);
+        return bee;
+    }
+
     /** It turns on the intruder: one of its hive's stingers now, whatever it was doing. */
     public void defend(AngryBeeSwarm swarm) {
         role = Role.DEFENDER;
@@ -499,6 +523,10 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
             defender.tick(level);                // (a stinger lives with its swarm, even when its hive was broken)
             return;
         }
+        if (swarmer != null) {
+            swarmer.tick(level);                 // (a swarm's bee lives with its cloud: its old hive may be empty now)
+            return;
+        }
         if (hive == null || hiveBlock(level) == null || HiveBook.get(level).at(hive) == null) {
             discard();                       // its hive is gone (taken away, died out), and with it its bees
             return;
@@ -592,7 +620,7 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
                     home(level);
                 }
             }
-            case DEFENDER -> discard();       // (a stinger without its mind: its swarm is gone)
+            case DEFENDER, SWARMER -> discard();       // (a stinger or a swarm's bee without its mind: its swarm is gone)
             case DRONE -> {
                 if (on == On.HIVE && loop.isEmpty() && !danced) {
                     loopOver(level);

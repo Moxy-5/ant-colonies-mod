@@ -153,6 +153,10 @@ public final class HiveDefence {
         if (!counts(by) || HiveSmoke.smoked(level, hive)) {
             return;          // smoked (stage 5): its alarm smell hidden, nothing angers it
         }
+        Hive page = HiveBook.get(level).at(hive);
+        if (page != null && page.bivouac) {
+            return;          // a swarm's cluster (stage 6): gorged on honey and with no comb to guard, it is gentle
+        }
         Temper t = tempers(level).get(hive.asLong());
         if (t != null && t.mood == Mood.ANGRY) {
             return;

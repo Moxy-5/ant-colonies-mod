@@ -376,6 +376,16 @@ public class SavannaEntities {
                     .noSave()
                     .noSummon()
                     .build("angry_bee_swarm"));
+    /** A calm swarm on its way to a new home (the bees' plan, stage 6): one light entity for the whole cloud, made only by its hive. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.BeeSwarm>> BEE_SWARM =
+            ENTITY_TYPES.register("bee_swarm", () -> EntityType.Builder
+                    .<com.antcolonies.savanna.animal.BeeSwarm>of(com.antcolonies.savanna.animal.BeeSwarm::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .noSave()
+                    .noSummon()
+                    .build("bee_swarm"));
     public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.SunBeetleEntity>> SUN_BEETLE =
             ENTITY_TYPES.register("sun_beetle", () -> EntityType.Builder
                     .of(com.antcolonies.savanna.animal.SunBeetleEntity::new, SavannaMobCategories.savannaInsect())

@@ -1,0 +1,171 @@
+# Swarming, frame by frame (2026-12-08, the bees' plan docs/plans/honey-bees-game.md, stage 6; CLAUDE.md's hard rule:
+# every clip use checked in the game, frozen and stepped, from three sides). A mature hanging comb (stage 6) under a log
+# of umbrella thorn trunk, facing north; a one-block limb of trunk 10 blocks east (the only cluster spot in the ring 4 to
+# 16 blocks round the comb); an old empty comb (abandoned) 105 blocks east under its own log (the only home: 105 from the
+# living hive, 95 from the cluster). The clock stands at 9:00 (swarms fly 9:00 to 15:00). The camera (a spectator) is
+# the player near: the swarm flies as a real swarm.
+#   takes: the queen cups (stage 7) from three sides; the swarm pouring off the comb (frozen and stepped); the cloud
+#   whirling in front of it; flying to the limb; landing on it (frozen and stepped) and the cluster (Neon's bivouac) from
+#   three sides; the cluster's morning: it pours off whole and flies 95 blocks east (followed, a picture every 2 s); its
+#   landing on the old comb (frozen and stepped) and the comb taken over.
+#   ./gradlew runFilm -PfilmScene=tools/film/hive_swarm_frames.film   pictures in run-film/screenshots/hive_swarm_frames/
+# The ground: grass at y -57 (top -56), air to -40, over x -22..137, z -20..20. The old hive's log at y -50 from x -3 to 3,
+# z 0; its comb's upper block at 0 -51 0, its lower at 0 -52 0 (the cluster of bees about 0.55 round 0.5 -51 0.5); the
+# cluster's limb, one trunk block at 10 -50 0 (the cluster hangs at 10 -51 0, middle 10.5 -50.5 0.5); the home's log at
+# y -50 from x 103 to 107, z 0, the old comb at 105 -51 0 and 105 -52 0 (middle 105.5 -51 0.5). Markers (armour stands
+# with no box): film-comb 0.5 -51.6 0.5, film-cluster 10.5 -50.6 0.5, film-home 105.5 -51.6 0.5.
+# Camera check (2026-12-08, every camera against every block and body for the whole film): the comb takes' cameras 2.6
+# from film-comb as hive_smoke_frames (front north at 0.5 -51.6 -2.1, side east 3.1 -51.6 0.5, three quarters 2.3 -50.8
+# -1.3): open air, nothing between. The swarm takes' cameras 7 from the cloud's middle (front 7 north, side 7 east, three
+# quarters 5 east 2 up 5 north): the pour and the mill are in front of the comb (it whirls 3 north and 2 up, at 0.5
+# -49.6 -2.5): the cameras at 0.5 -49.1 -9.5, 7.5 -49.1 -2.5, 5.5 -47.6 -7.5, in the open (the logs lie on z 0 at y -50).
+# Flying to the limb the middle goes from there to 10.5 -50.5 0.5: the cameras end at 10.5 -50 -6.5, 17.5 -50 0.5,
+# 15.5 -48.5 -4.5, all clear of the limb (x 10). The cluster's mill is 3 out of its front (its facing picked at random)
+# and 2 up, y -48.5: every camera 0.5 or more over the logs' tops (-49). On the way east it flies 6 over the grass (y
+# -50, under nothing); the cameras over open grass. Landing on the old comb (middle 105.5 -51 0.5): cameras at 105.5
+# -50.5 -6.5, 112.5 -50.5 0.5, 110.5 -49 -4.5: clear of its log (x 103 to 107, y -50, z 0); the side camera's ray runs
+# under the log (y -51 cells) and the three quarters' passes z 0 at about y -50.8, under it too. The film-comb-style
+# fixed cameras for the cluster: 10.5 -51.6 -2.1 (front), 13.1 -51.6 0.5 (side), 12.3 -50.8 -1.3 (three quarters), aimed
+# at film-cluster: open air, the old hive's log ends at x 3. The commands name their hive's block (the look
+# ray missed the small cluster twice). The swarm's own bees pass through the pictures: they are
+# what is filmed.
+scene hive_swarm_frames
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera 0.5 -54.12 -6.5 0 -10
+wait 60
+cmd fill -22 -56 -20 17 -40 20 minecraft:air
+cmd fill 18 -56 -20 57 -40 20 minecraft:air
+cmd fill 58 -56 -20 97 -40 20 minecraft:air
+cmd fill 98 -56 -20 137 -40 20 minecraft:air
+cmd fill -22 -60 -20 57 -58 20 minecraft:dirt
+cmd fill 58 -60 -20 137 -58 20 minecraft:dirt
+cmd fill -22 -57 -20 137 -57 20 minecraft:grass_block
+lens 50
+cmd fill -3 -50 0 3 -50 0 antcolonies:umbrella_thorn_trunk
+cmd setblock 0 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock 0 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd setblock 10 -50 0 antcolonies:umbrella_thorn_trunk
+cmd fill 103 -50 0 107 -50 0 antcolonies:umbrella_thorn_trunk
+cmd setblock 105 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=abandoned,wall=full]
+cmd setblock 105 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=abandoned,wall=full]
+cmd summon minecraft:armor_stand 0.5 -51.6 0.5 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"film-comb"'}
+cmd summon minecraft:armor_stand 10.5 -50.6 0.5 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"film-cluster"'}
+cmd summon minecraft:armor_stand 105.5 -51.6 0.5 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"film-home"'}
+camera 0.5 -53.12 -2.6 0 -9
+wait 300
+# --- the queen cups: stage 7 (the hive looked at raises them)
+cmd antcolonies hive cups 0 -51 0
+wait 20
+aim film-comb
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot cups
+cam off
+aim off
+# --- the swarm: half the bees pour off the comb (its wall thins in one swap), frozen and stepped
+camera 0.5 -53.12 -2.6 0 -9
+wait 10
+cmd antcolonies hive swarm 0 -51 0
+until swarm=pour 40 freeze
+aim fact swarm=pour
+cam front 0 0.5 -7
+cam side 7 0.5 0
+cam three 5 2 -5
+burst pour 13 3
+cmd tick unfreeze
+cam off
+aim off
+# --- the cloud whirling in front of the comb (15 s)
+until swarm=mill 100
+aim fact swarm=mill
+cam front 0 0.5 -7
+cam side 7 0.5 0
+cam three 5 2 -5
+wait 40
+shot mill_1
+wait 80
+shot mill_2
+cam off
+aim off
+# --- to the limb, then landing on it (frozen and stepped)
+until swarm=fly 400
+aim fact swarm=fly
+cam front 0 0.5 -7
+cam side 7 0.5 0
+cam three 5 2 -5
+wait 20
+shot to_limb
+cam off
+aim off
+until swarm=land 400 freeze
+aim fact swarm=land
+cam front 0 0.5 -7
+cam side 7 0.5 0
+cam three 5 2 -5
+burst land_cluster 13 3
+cmd tick unfreeze
+cam off
+aim off
+wait 40
+# --- the cluster, Neon's bivouac, from three sides
+aim film-cluster
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot cluster
+cam off
+aim off
+# --- its morning: it pours off whole and flies east to the old comb
+camera 10.5 -53.12 -2.6 0 -16
+wait 10
+cmd antcolonies hive swarm 10 -51 0
+until swarm=pour 40 freeze
+aim fact swarm=pour
+cam front 0 0.5 -7
+cam side 7 0.5 0
+cam three 5 2 -5
+burst pour_cluster 13 3
+cmd tick unfreeze
+cam off
+aim off
+until swarm=fly 400
+aim fact swarm=fly
+cam front 0 0.5 -7
+cam side 7 0.5 0
+cam three 5 2 -5
+shot fly_1
+wait 40
+shot fly_2
+wait 40
+shot fly_3
+wait 40
+shot fly_4
+wait 40
+shot fly_5
+wait 40
+shot fly_6
+cam off
+aim off
+until swarm=land 800 freeze
+aim fact swarm=land
+cam front 0 0.5 -7
+cam side 7 0.5 0
+cam three 5 2 -5
+burst land_home 13 3
+cmd tick unfreeze
+cam off
+aim off
+wait 40
+# --- the old comb taken over
+aim film-home
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot home
+cam off
+aim off
+quit

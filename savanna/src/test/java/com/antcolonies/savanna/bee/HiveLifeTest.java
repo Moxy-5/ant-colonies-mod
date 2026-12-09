@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import com.antcolonies.savanna.block.hive.HiveStage;
 import com.antcolonies.savanna.block.hive.HiveWall;
 
+import com.antcolonies.season.Seasons.Season;
+
 import net.minecraft.core.BlockPos;
 
 /**
@@ -24,6 +26,8 @@ class HiveLifeTest {
     private static Hive at(int comb) {
         Hive h = new Hive(BlockPos.ZERO);
         HiveLife.startAt(h, comb);
+        h.time = 0;
+        h.settledAt = 0;
         return h;
     }
 
@@ -43,11 +47,9 @@ class HiveLifeTest {
         Hive h = at(0);
         double mature = dayReached(h, WOODLAND, HiveLife.MATURE, 30, HiveLife.MATURE);
         assertTrue(mature >= 8 && mature <= 14, "mature on day " + mature);
-        HiveLife.live(h, 12, WOODLAND, HiveLife.MATURE);
+        HiveLife.live(h, 12, WOODLAND, HiveLife.MATURE);     // (it may raise queen cups on the way: stage 6)
         assertEquals(HiveLife.room(h), h.bees, 1, "its comb full of bees");
-        assertEquals(HiveLife.store(h), h.honey, 0.01, "its store full");
-        h.flowers = WOODLAND;
-        assertEquals("full", HiveLife.doing(h));
+        assertTrue(h.honey >= HiveLife.SWARM_STORE * HiveLife.store(h) - 0.01, "its store filled: " + h.honey);
     }
 
     @Test
@@ -69,33 +71,104 @@ class HiveLifeTest {
     }
 
     @Test
-    void withNoFlowersAHiveEatsItsStoreThinsAndDiesOut() {
+    void withNoFlowersAHiveEatsItsStoreAndLeaves() {
+        // stage 2 had it thin and die out; since stage 6 it leaves whole (absconds) when its store is nearly gone
         Hive h = at(HiveLife.MATURE);
-        double day = 0, store = -1, thinned = -1;
-        HiveWall wall = HiveWall.FULL;
-        while (!HiveLife.diedOut(h) && day < 60) {
+        double day = 0;
+        while (HiveLife.due(h, 0, Season.RAINS) == HiveLife.Due.NONE && !HiveLife.diedOut(h) && day < 60) {
             HiveLife.live(h, 0.25, 0, HiveLife.MATURE);
             day += 0.25;
-            if (store < 0 && h.honey <= 0) {
-                store = day;
-            }
-            wall = HiveLife.wallFor(h, wall);
-            if (thinned < 0 && wall == HiveWall.THINNED) {
-                thinned = day;
-            }
         }
-        assertTrue(store >= 5 && store <= 10, "its store lasted " + store + " days");
-        assertTrue(thinned > store, "it thinned on day " + thinned + ", after its store ran out");
-        assertTrue(day >= 12 && day <= 25, "a mature hive died out on day " + day);
-        assertEquals(HiveLife.MATURE, h.comb, "its comb stays (left empty)");
+        assertEquals(HiveLife.Due.LEAVE, HiveLife.due(h, 0, Season.RAINS), "it leaves (day " + day + ")");
+        assertTrue(day >= 4 && day <= 9, "a mature hive with no flowers left on day " + day);
+        assertTrue(h.honey < HiveLife.STARVING * HiveLife.store(h), "its store nearly gone: " + h.honey);
+        assertTrue(h.bees > HiveLife.room(h) * 0.8, "with nearly all its bees: " + h.bees);
 
-        Hive swarm = at(0);
+        Hive swarm = at(0);           // a new swarm somewhere bare: it gets its 3 days, then leaves again
         day = 0;
-        while (!HiveLife.diedOut(swarm) && day < 60) {
+        while (HiveLife.due(swarm, 0, Season.RAINS) == HiveLife.Due.NONE && !HiveLife.diedOut(swarm) && day < 60) {
             HiveLife.live(swarm, 0.25, 0, HiveLife.MATURE);
             day += 0.25;
         }
-        assertTrue(day >= 5 && day <= 15, "a swarm with no flowers died out on day " + day);
+        assertEquals(HiveLife.Due.LEAVE, HiveLife.due(swarm, 0, Season.RAINS));
+        assertTrue(day >= HiveLife.SETTLE_DAYS && day <= HiveLife.SETTLE_DAYS + 0.5, "a bare new swarm left on day " + day);
+    }
+
+    // ---------------------------------------------------------------- swarming and leaving (stage 6)
+
+    /** Lives a quarter day at a time till something is due (or {@code most} days). Returns the day. */
+    private static double untilDue(Hive h, int flowers, double most, Season season) {
+        double day = 0;
+        while (HiveLife.due(h, flowers, season) == HiveLife.Due.NONE && day < most) {
+            HiveLife.live(h, 0.25, flowers, HiveLife.MATURE, season);
+            day += 0.25;
+        }
+        return day;
+    }
+
+    @Test
+    void aWoodlandHiveRaisesQueenCupsAndSwarmsTwoDaysLater() {
+        Hive h = at(0);
+        double day = 0, cups = -1;
+        while (HiveLife.due(h, WOODLAND, Season.RAINS) == HiveLife.Due.NONE && day < 60) {
+            HiveLife.live(h, 0.25, WOODLAND, HiveLife.MATURE);
+            day += 0.25;
+            if (cups < 0 && h.cupsSince != Long.MIN_VALUE) {
+                cups = day;
+            }
+        }
+        assertEquals(HiveLife.Due.SWARM, HiveLife.due(h, WOODLAND, Season.RAINS));
+        assertTrue(cups >= 11 && cups <= 22, "queen cups on day " + cups + " (mature about day 10, then its store 80% full)");
+        assertEquals(HiveLife.CUPS_DAYS, day - cups, 0.3, "the swarm due two days after the cups");
+        double bees = h.bees, honey = h.honey;
+        HiveLife.swarmed(h);
+        assertEquals(bees * (1 - HiveLife.SWARM_SHARE), h.bees, 1);
+        assertEquals(honey * (1 - HiveLife.SWARM_HONEY), h.honey, 1e-6);
+        assertEquals(HiveWall.THINNED, HiveLife.wallFor(h, HiveWall.FULL), "the hive left behind thins");
+        assertEquals(Long.MIN_VALUE, h.cupsSince);
+        assertEquals(HiveLife.MATURE, h.comb, "its comb stays");
+        assertEquals(1, h.swarms);
+        double next = untilDue(h, WOODLAND, 60, Season.RAINS);
+        assertTrue(next >= HiveLife.SWARM_GAP + HiveLife.CUPS_DAYS && next <= HiveLife.SWARM_GAP + HiveLife.CUPS_DAYS + 4,
+                "it swarms again " + next + " days later");
+    }
+
+    @Test
+    void anOpenSavannaHiveAndTheDrySeasonNeverSwarm() {
+        Hive savanna = at(0);
+        assertEquals(80, untilDue(savanna, SAVANNA, 80, Season.RAINS), 1e-9, "the open savanna's hive never swarms");
+        Hive dry = at(0);
+        assertEquals(80, untilDue(dry, WOODLAND, 80, Season.DRY), 1e-9, "no queen cups in the dry season");
+        assertEquals(Long.MIN_VALUE, dry.cupsSince);
+        assertTrue(!HiveLife.leavesInDry(Season.DRY, dry, 0), "the dry season's leaving is only a socket today");
+    }
+
+    @Test
+    void theCupsAreTornDownWhenTheFlowersFail() {
+        Hive h = at(HiveLife.MATURE);
+        h.honey = HiveLife.store(h);
+        h.bees = HiveLife.room(h);
+        h.settledAt = -100 * 24000L;
+        HiveLife.live(h, 0.25, WOODLAND, HiveLife.MATURE);
+        assertTrue(h.cupsSince != Long.MIN_VALUE, "cups on a full fed mature hive");
+        HiveLife.live(h, 0.25, 0, HiveLife.MATURE);
+        assertEquals(Long.MIN_VALUE, h.cupsSince, "no flowers: the cups torn down");
+    }
+
+    @Test
+    void robbedTooOftenItLeavesButATakeADayGoesOnForEver() {
+        Hive h = at(HiveLife.MATURE);
+        h.settledAt = 1000 * 24000L;         // (no swarming in this test)
+        for (int day = 0; day < 30; day++) {
+            h.robbed++;                      // a take a day (stage 5)
+            HiveLife.live(h, 1, WOODLAND, HiveLife.MATURE);
+            assertTrue(h.robbed < HiveLife.ROBBED, "a take a day never drives it out: " + h.robbed);
+        }
+        Hive robbed = at(HiveLife.MATURE);
+        robbed.robbed = 6;                   // six at once
+        assertEquals(HiveLife.Due.LEAVE, HiveLife.due(robbed, WOODLAND, Season.RAINS));
+        robbed.robbed = 5;
+        assertEquals(HiveLife.Due.NONE, HiveLife.due(robbed, WOODLAND, Season.RAINS));
     }
 
     @Test

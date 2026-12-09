@@ -2,6 +2,7 @@ package com.antcolonies.savanna.bee;
 
 import com.antcolonies.savanna.block.hive.HiveStage;
 import com.antcolonies.savanna.block.hive.HiveWall;
+import com.antcolonies.season.Seasons.Season;
 
 /**
  * A hive's life as sums (the bees' plan {@code docs/plans/honey-bees-game.md}, stage 2): bees, honey and comb worked on
@@ -48,6 +49,27 @@ public final class HiveLife {
     static final double CROWDED = 0.85, RESERVE = 0.3;
     /** The longest step of the sums (a game hour). */
     static final double STEP = 1.0 / 24;
+
+    // ---- swarming and leaving (stage 6; every number my pick, fun first)
+    /** It grows queen cups with its bees filling this share of its mature comb and its store this full. */
+    public static final double SWARM_BEES = 0.95, SWARM_STORE = 0.8;
+    /** Days between founding (or its last swarm) and its next queen cups; days the cups take before the swarm goes. */
+    public static final double SWARM_GAP = 12, CUPS_DAYS = 2;
+    /** The share of its bees and of its honey a swarm takes with it. */
+    public static final double SWARM_SHARE = 0.55, SWARM_HONEY = 1.0 / 3;
+    /** Starving: its store under this share and its flowers short, after this many days in its home, it leaves. */
+    public static final double STARVING = 0.1, SETTLE_DAYS = 3;
+    /** Robbed this much (a take each, one off a day) it leaves. */
+    public static final double ROBBED = 6;
+
+    /** What has come due for a hive. */
+    public enum Due {
+        NONE,
+        /** Its queen cups are ready: half of it flies out with the old queen. */
+        SWARM,
+        /** It is leaving whole (absconding): starving, robbed too often (a fire is the hive book's to see). */
+        LEAVE
+    }
 
     private HiveLife() {
     }
@@ -113,21 +135,92 @@ public final class HiveLife {
         return h.bees * EAT;
     }
 
-    /**
-     * Lives {@code days} days on {@code flowers} points, its comb no higher than {@code combCap} (a hanging comb with no
-     * room under it stops at stage 2), a game hour a step at most. Stops when it has died out.
-     */
-    public static void live(Hive h, double days, int flowers, int combCap) {
-        double left = days;
-        while (left > 1.0E-9 && !diedOut(h)) {
-            double dt = Math.min(STEP, left);
-            step(h, dt, Math.max(0, flowers), Math.min(MATURE, combCap));
-            left -= dt;
-        }
+    /** {@link #live(Hive, double, int, int, Season)} in the rains. */
+    public static double live(Hive h, double days, int flowers, int combCap) {
+        return live(h, days, flowers, combCap, Season.RAINS);
     }
 
-    private static void step(Hive h, double dt, int flowers, int combCap) {
+    /**
+     * Lives {@code days} days on {@code flowers} points in this season, its comb no higher than {@code combCap} (a hanging
+     * comb with no room under it stops at stage 2), a game hour a step at most, its clock ({@link Hive#time}) moved on
+     * with it. Stops when it has died out, or when a swarm or a leaving comes due ({@link #due}): then it returns the
+     * days still to live (the hive book acts on it, then lives the rest); else 0.
+     */
+    public static double live(Hive h, double days, int flowers, int combCap, Season season) {
+        double left = days;
+        long start = h.time;
+        while (left > 1.0E-9 && !diedOut(h)) {
+            if (due(h, flowers, season) != Due.NONE) {
+                return left;
+            }
+            double dt = Math.min(STEP, left);
+            step(h, dt, Math.max(0, flowers), Math.min(MATURE, combCap), season);
+            left -= dt;
+            h.time = start + Math.round((days - left) * 24000);
+        }
+        return diedOut(h) || due(h, flowers, season) == Due.NONE ? 0 : Math.max(left, 1.0E-9);
+    }
+
+    /** Days on its clock since the day clock {@code then} (a long time if never). */
+    static double since(Hive h, long then) {
+        return then == Long.MIN_VALUE ? 1.0E9 : (h.time - then) / 24000.0;
+    }
+
+    /**
+     * What has come due: a leaving (robbed too often; starving after {@link #SETTLE_DAYS} in its home; the dry season's
+     * socket), or a swarm (its cups {@link #CUPS_DAYS} old). A cluster on its way (a bivouac) has nothing due here: its
+     * morning is the hive book's.
+     */
+    public static Due due(Hive h, int flowers, Season season) {
+        if (h.bivouac) {
+            return Due.NONE;
+        }
+        if (h.robbed >= ROBBED) {
+            return Due.LEAVE;
+        }
+        boolean short_ = income(h, flowers) < upkeep(h);
+        if (short_ && h.honey < STARVING * store(h) && since(h, h.settledAt) >= SETTLE_DAYS) {
+            return Due.LEAVE;
+        }
+        if (leavesInDry(season, h, flowers)) {
+            return Due.LEAVE;
+        }
+        return h.cupsSince != Long.MIN_VALUE && since(h, h.cupsSince) >= CUPS_DAYS ? Due.SWARM : Due.NONE;
+    }
+
+    /**
+     * The dry season's leaving (the real African bee follows the flowers away in a long dry season): a socket on the shared
+     * season, answering no today, so nothing changes until the seasons come and its rule is picked with them.
+     */
+    public static boolean leavesInDry(Season season, Hive h, int flowers) {
+        return false;
+    }
+
+    /** Whether it grows queen cups now: mature, crowded, its store full, fed, in the rains, long enough since it settled. */
+    static boolean cups(Hive h, double spare, Season season) {
+        return !h.bivouac && season == Season.RAINS && h.comb >= MATURE && spare > 0 && h.bees >= SWARM_BEES * room(h)
+                && h.honey >= SWARM_STORE * store(h) && since(h, h.settledAt) >= SWARM_GAP;
+    }
+
+    /** The hive the swarm leaves behind: fewer bees, less honey, a new queen, no cups, its clock started again. */
+    public static void swarmed(Hive h) {
+        h.bees *= 1 - SWARM_SHARE;
+        h.honey *= 1 - SWARM_HONEY;
+        h.cupsSince = Long.MIN_VALUE;
+        h.settledAt = h.time;
+        h.swarms++;
+    }
+
+    private static void step(Hive h, double dt, int flowers, int combCap, Season season) {
         double income = income(h, flowers), upkeep = upkeep(h), spare = income - upkeep;
+        h.robbed = Math.max(0, h.robbed - dt);
+        if (h.cupsSince == Long.MIN_VALUE) {
+            if (cups(h, spare, season)) {
+                h.cupsSince = h.time;
+            }
+        } else if (spare <= 0) {
+            h.cupsSince = Long.MIN_VALUE;      // the flowers failed: the cups are torn down
+        }
         if (spare > 0) {
             h.honey = Math.min(store(h), h.honey + spare * dt);
             if (h.bees < room(h)) {
@@ -152,8 +245,14 @@ public final class HiveLife {
 
     /** What it is doing, for {@code /antcolonies hive info}. */
     public static String doing(Hive h) {
+        if (h.bivouac) {
+            return "a swarm's cluster, waiting for the morning to fly to its new home";
+        }
         if (h.flowers < 0) {
             return "looking round its land for flowers";
+        }
+        if (h.cupsSince != Long.MIN_VALUE) {
+            return "raising queen cups: it will swarm";
         }
         double spare = income(h, h.flowers) - upkeep(h);
         if (spare <= 0) {

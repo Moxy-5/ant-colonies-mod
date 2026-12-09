@@ -245,8 +245,9 @@ public class HiveTests {
         helper.assertTrue(h.comb >= 1 && stage(level, h.pos) == HiveLife.stageFor(h.comb, false),
                 "after 2 fed days a swarm should have its first comb and show it: comb " + h.comb + ", block " + stage(level, h.pos));
         book.days(level, h, 12);
-        helper.assertTrue(stage(level, h.pos) == HiveStage.STAGE_6 && hive(level, h.pos.below(), false)
-                && level.getBlockState(h.pos).getValue(HiveBlock.WALL) == HiveWall.FULL,
+        // (stage 6: a fed mature hive may be raising queen cups by now, stage 7, or have swarmed, its wall thinned)
+        helper.assertTrue((stage(level, h.pos) == HiveStage.STAGE_6 || stage(level, h.pos) == HiveStage.STAGE_7) && hive(level, h.pos.below(), false)
+                && (h.swarms > 0 || level.getBlockState(h.pos).getValue(HiveBlock.WALL) == HiveWall.FULL),
                 "after 14 fed days: " + level.getBlockState(h.pos) + " over " + level.getBlockState(h.pos.below()));
         // a comb with a stone right under it cannot grow down: it stops at stage 2, one block
         Hive held = hanging(helper, 8, 3, HiveStage.STAGE_0, WOODLAND);
@@ -257,22 +258,25 @@ public class HiveTests {
         helper.succeed();
     }
 
+    /**
+     * With no flowers a hive eats its store and leaves (stage 6: it used to thin and die out, stage 2): its comb left
+     * empty, a small hanging comb gone, a hollow empty. (Its swarm, unseen, looks for a home 40 to 120 blocks off.)
+     */
     @GameTest(template = "arena", timeoutTicks = 40, skyAccess = true)
-    public static void withNoFlowersAHiveThinsThenDiesOut(GameTestHelper helper) {
+    public static void withNoFlowersAHiveLeavesItsCombEmpty(GameTestHelper helper) {
         floor(helper);
         ServerLevel level = helper.getLevel();
         HiveBook book = HiveBook.get(level);
         Hive mature = hanging(helper, 3, 3, HiveStage.STAGE_6, 0);
+        book.days(level, mature, 3);
+        helper.assertTrue(page(helper, mature.pos) == mature && mature.honey > 0, "3 days with no flowers: eating its store: " + HiveLife.doing(mature));
         book.days(level, mature, 12);
-        helper.assertTrue(page(helper, mature.pos) == mature && level.getBlockState(mature.pos).getValue(HiveBlock.WALL) == HiveWall.THINNED
-                && level.getBlockState(mature.pos.below()).getValue(HiveBlock.WALL) == HiveWall.THINNED,
-                "12 days with no flowers: its store eaten, its wall should thin: " + level.getBlockState(mature.pos) + ", " + HiveLife.doing(mature));
-        book.days(level, mature, 20);
         helper.assertTrue(page(helper, mature.pos) == null && stage(level, mature.pos) == HiveStage.ABANDONED
-                && stage(level, mature.pos.below()) == HiveStage.ABANDONED, "died out, its comb left empty: " + level.getBlockState(mature.pos));
+                && stage(level, mature.pos.below()) == HiveStage.ABANDONED, "its store gone, it left, its comb empty: " + level.getBlockState(mature.pos));
+        helper.assertTrue(book.emptyHomes().contains(mature.pos), "an old home for a later swarm");
         Hive small = hanging(helper, 8, 3, HiveStage.STAGE_1, 0);
         book.days(level, small, 30);
-        helper.assertTrue(page(helper, small.pos) == null && level.getBlockState(small.pos).isAir(), "a small comb died out: "
+        helper.assertTrue(page(helper, small.pos) == null && level.getBlockState(small.pos).isAir(), "a small comb left and is gone: "
                 + level.getBlockState(small.pos));
         BlockPos trunk = helper.absolutePos(new BlockPos(6, FLOOR + 2, 9));
         HiveBlocks.BAOBAB_CAVITY_HIVE.get().put(level, trunk, HiveStage.STAGE_1, Direction.NORTH, HiveWall.FULL, false);
@@ -280,7 +284,7 @@ public class HiveTests {
         hollow.flowers = 0;
         hollow.lookedDay = Long.MAX_VALUE;
         book.days(level, hollow, 30);
-        helper.assertTrue(stage(level, trunk) == HiveStage.ABANDONED && hive(level, trunk.below(), false), "a hollow died out: " + level.getBlockState(trunk));
+        helper.assertTrue(stage(level, trunk) == HiveStage.ABANDONED && hive(level, trunk.below(), false), "a hollow left empty: " + level.getBlockState(trunk));
         helper.succeed();
     }
 

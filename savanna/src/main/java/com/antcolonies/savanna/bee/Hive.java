@@ -40,6 +40,26 @@ public final class Hive {
     public int cuts;
     /** The day clock at its last take ({@link #cuts}), or {@link Long#MIN_VALUE} if never. */
     public long lastCut = Long.MIN_VALUE;
+    /**
+     * How robbed it feels (stage 6): each take adds one, a day takes one off ({@link HiveLife}); at
+     * {@link HiveLife#ROBBED} it leaves.
+     */
+    public double robbed;
+    /** The day clock when it was founded or last swarmed (stage 6: it swarms again {@link HiveLife#SWARM_GAP} days on). */
+    public long settledAt = Long.MIN_VALUE;
+    /** The day clock its queen cups were started ({@code stage_7}), or {@link Long#MIN_VALUE} for none. */
+    public long cupsSince = Long.MIN_VALUE;
+    /** How many times it has swarmed (each time a new queen took over). */
+    public int swarms;
+    /**
+     * A swarm's cluster hanging on its way to a new home (stage 6, Neon's bivouac, {@code stage_0}): it does not forage,
+     * build or look round, and leaves at {@link #leaveAt}.
+     */
+    public boolean bivouac;
+    /** A cluster's morning to leave (the day clock). */
+    public long leaveAt;
+    /** Its swarm landing on it now (not saved: its wall stays as the landing set it). */
+    public transient boolean landing;
 
     public Hive(BlockPos pos) {
         this.pos = pos.immutable();
@@ -65,6 +85,12 @@ public final class Hive {
         tag.putLong("time", time);
         tag.putInt("cuts", cuts);
         tag.putLong("last_cut", lastCut);
+        tag.putDouble("robbed", robbed);
+        tag.putLong("settled", settledAt);
+        tag.putLong("cups", cupsSince);
+        tag.putInt("swarms", swarms);
+        tag.putBoolean("bivouac", bivouac);
+        tag.putLong("leave_at", leaveAt);
         return tag;
     }
 
@@ -83,6 +109,20 @@ public final class Hive {
         h.time = tag.getLong("time");
         h.cuts = tag.getInt("cuts");
         h.lastCut = tag.contains("last_cut") ? tag.getLong("last_cut") : Long.MIN_VALUE;
+        h.robbed = tag.getDouble("robbed");
+        h.settledAt = tag.contains("settled") ? tag.getLong("settled") : h.time;    // a page from before stage 6: from now
+        h.cupsSince = tag.contains("cups") ? tag.getLong("cups") : Long.MIN_VALUE;
+        h.swarms = tag.getInt("swarms");
+        h.bivouac = tag.getBoolean("bivouac");
+        h.leaveAt = tag.getLong("leave_at");
         return h;
+    }
+
+    /** Every clock on its page moved by {@code ticks} (a hive lived ahead of the world's clock, then put back in step). */
+    public void shift(long ticks) {
+        time += ticks;
+        settledAt = settledAt == Long.MIN_VALUE ? settledAt : settledAt + ticks;
+        cupsSince = cupsSince == Long.MIN_VALUE ? cupsSince : cupsSince + ticks;
+        lastCut = lastCut == Long.MIN_VALUE ? lastCut : lastCut + ticks;
     }
 }

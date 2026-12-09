@@ -8,6 +8,7 @@ import org.joml.Vector3f;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.AngryBeeSwarm;
+import com.antcolonies.savanna.animal.SwarmCloud;
 import com.antcolonies.savanna.bee.HiveSlots;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hive.HiveModels;
@@ -73,10 +74,13 @@ public final class SwarmRenderer {
         AABB near = new AABB(eye, eye).inflate(REACH);
         Set<BlockPos> warning = new HashSet<>();
         for (AngryBeeSwarm swarm : level.getEntities(SavannaEntities.ANGRY_BEE_SWARM.get(), near, e -> !e.isRemoved())) {
-            swarm(draw, swarm, partial);
+            swarm(draw, swarm, swarm, partial);
             if (swarm.state() == AngryBeeSwarm.WARN) {
                 warning.add(swarm.home());
             }
+        }
+        for (com.antcolonies.savanna.animal.BeeSwarm swarm : level.getEntities(SavannaEntities.BEE_SWARM.get(), near, e -> !e.isRemoved())) {
+            swarm(draw, swarm, swarm, partial);     // a calm swarm on its way to a new home (stage 6): the same cloud
         }
         WallCrawlers.draw(draw, partial, warning);
         BATCH.end(mc.renderBuffers().bufferSource());
@@ -156,41 +160,45 @@ public final class SwarmRenderer {
         return new Vec3(middle.x + r * Math.cos(angle), middle.y + y, middle.z + r * Math.sin(angle));
     }
 
-    private static void swarm(Draw draw, AngryBeeSwarm swarm, float partial) {
+    private static void swarm(Draw draw, net.minecraft.world.entity.Entity entity, SwarmCloud swarm, float partial) {
         int n = swarm.bees();
         if (n <= 0) {
             return;
         }
-        byte state = swarm.state();
+        byte look = swarm.cloudLook();
         double age = swarm.stateAge() + partial;
-        double time = (swarm.tickCount + partial) / 20.0;
-        Vec3 middle = swarm.getPosition(partial);
-        boolean warning = state == AngryBeeSwarm.WARN || !swarm.erupted();
-        // its launch slots, if its hive is still there
-        BlockPos home = swarm.home();
-        BlockState hive = draw.level.getBlockState(home);
-        float[][] slots = hive.getBlock() instanceof HiveBlock block && HiveBlock.upper(hive) ? HiveSlots.launchers(block, hive) : null;
+        double time = (entity.tickCount + partial) / 20.0;
+        Vec3 middle = entity.getPosition(partial);
+        boolean warning = swarm.tight();
+        // the slots its bees pour off or land on, if that hive is still there (a calm swarm keeps the state it poured off)
+        BlockPos home = swarm.slotsAt();
+        BlockState hive = swarm.slotsState(draw.level);
+        float[][] slots = null;
+        if (hive != null && hive.getBlock() instanceof HiveBlock block && HiveBlock.upper(hive)) {
+            slots = swarm.allSlots() && !(block instanceof com.antcolonies.savanna.block.hive.CavityHiveBlock)
+                    ? HiveSlots.all(block, hive) : HiveSlots.launchers(block, hive);
+        }
         if (slots != null && slots.length == 0) {
             slots = null;
         }
         int turns = slots == null ? 0 : HiveModels.quarterTurns(hive);
-        // the wall still shows the warning's guards (it thins only at the eruption): they sit on its bees' backs
-        double proud = swarm.erupted() ? 0.0 : PROUD;
+        // a warning's guards sit on the backs of a wall that still shows them (it thins only at the eruption)
+        double proud = warning ? PROUD : 0.0;
         int warned = swarm.warned();
         double dt = 0.05;
         for (int i = 0; i < n; i++) {
             Vec3 place = cloud(middle, i, time, warning);
             float[] slot = slots == null ? null : slots[i % slots.length];
             double out;                         // 0 on its slot, 1 in the cloud
-            switch (state) {
-                case AngryBeeSwarm.WARN -> out = leaving(age, i, n);
-                case AngryBeeSwarm.POUR -> out = i < warned ? 1 : leaving(age, i - warned, n - warned);
-                case AngryBeeSwarm.LAND -> out = 1 - leaving(age + AngryBeeSwarm.SIT, i, n);
-                case AngryBeeSwarm.SETTLED -> out = 0;
+            switch (look) {
+                case SwarmCloud.WARN -> out = leaving(age, i, n);
+                case SwarmCloud.POUR -> out = i < warned ? 1 : leaving(age, i - warned, n - warned);
+                case SwarmCloud.LAND -> out = 1 - leaving(age + AngryBeeSwarm.SIT, i, n);
+                case SwarmCloud.SETTLED -> out = 0;
                 default -> out = 1;
             }
             if (slot == null) {
-                out = state == AngryBeeSwarm.SETTLED || state == AngryBeeSwarm.LAND ? 0 : 1;
+                out = look == SwarmCloud.SETTLED || look == SwarmCloud.LAND ? 0 : 1;
                 if (out == 0) {
                     continue;                   // no hive to land on: gone in
                 }
@@ -202,7 +210,7 @@ public final class SwarmRenderer {
             Vec3 at = out >= 1 ? place : between(home, slot, turns, place, out);
             Vec3 next = out >= 1 ? cloud(middle, i, time + dt, warning) : between(home, slot, turns, place, Math.min(1, out + 0.08));
             Vec3 way = next.subtract(at);
-            if (state == AngryBeeSwarm.LAND && out < 1) {
+            if (look == SwarmCloud.LAND && out < 1) {
                 way = way.reverse();            // flying back in: head first onto the comb
             }
             draw.fly(at, way, i);

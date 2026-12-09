@@ -189,6 +189,7 @@ public class SavannaClientEvents {
         event.registerEntityRenderer(SavannaEntities.HONEY_BEE_QUEEN.get(), HoneyBeeQueenRenderer::new);
         // (the swarm draws nothing itself: its bees are drawn in one go a frame, client/bee/SwarmRenderer)
         event.registerEntityRenderer(SavannaEntities.ANGRY_BEE_SWARM.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(SavannaEntities.BEE_SWARM.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(SavannaEntities.SUN_BEETLE.get(), c -> new SmallCreatureRenderer<>(c,
                 new SmallCreatureModel<>("sun_beetle"), com.antcolonies.savanna.animal.SunBeetleEntity.MODEL_SCALE, 0.12F));
         event.registerEntityRenderer(SavannaEntities.MARTIAL_EAGLE.get(), MartialEagleRenderer::new);

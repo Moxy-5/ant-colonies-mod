@@ -1,6 +1,8 @@
 package com.antcolonies.savanna.client;
 
 import com.antcolonies.savanna.animal.AngryBeeSwarm;
+import com.antcolonies.savanna.animal.SwarmCloud;
+import net.minecraft.world.entity.Entity;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -10,17 +12,20 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 
 /**
- * An angry hive's swarm's one buzz (the bees' plan, stage 4, part C), following the swarm's middle: Minecraft's own calm
- * bee loop, soft, while its guards warn; its angry bee loop once it erupts, louder the more bees it holds; fading as its
- * bees land back on the comb. One sound for the whole cloud, never one a bee.
+ * A swarm's one buzz (the bees' plan, stage 4, part C), following the swarm's middle: Minecraft's own calm bee loop,
+ * soft, while an angry hive's guards warn and for a calm swarm on its way to a new home (stage 6); its angry bee loop once
+ * a hive erupts, louder the more bees it holds; fading as its bees land on a comb. One sound for the whole cloud, never
+ * one a bee.
  */
 final class SwarmBuzzSound extends AbstractTickableSoundInstance {
-    private final AngryBeeSwarm swarm;
+    private final Entity entity;
+    private final SwarmCloud swarm;
     private final boolean angry;
 
-    private SwarmBuzzSound(AngryBeeSwarm swarm, boolean angry) {
+    private SwarmBuzzSound(Entity entity, boolean angry) {
         super(angry ? SoundEvents.BEE_LOOP_AGGRESSIVE : SoundEvents.BEE_LOOP, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
-        this.swarm = swarm;
+        this.entity = entity;
+        this.swarm = (SwarmCloud) entity;
         this.angry = angry;
         looping = true;
         delay = 0;
@@ -28,19 +33,21 @@ final class SwarmBuzzSound extends AbstractTickableSoundInstance {
     }
 
     /** Starts the buzz for a swarm the player's computer has just got. */
-    static void start(AngryBeeSwarm swarm) {
-        Minecraft.getInstance().getSoundManager().queueTickingSound(new SwarmBuzzSound(swarm, swarm.erupted()));
+    static void start(Entity swarm) {
+        if (swarm instanceof SwarmCloud cloud) {
+            Minecraft.getInstance().getSoundManager().queueTickingSound(new SwarmBuzzSound(swarm, cloud.angry()));
+        }
     }
 
     private void follow() {
-        x = swarm.getX();
-        y = swarm.getY();
-        z = swarm.getZ();
+        x = entity.getX();
+        y = entity.getY();
+        z = entity.getZ();
         float full = angry ? 0.5F + 0.7F * Mth.clamp(swarm.bees() / 120.0F, 0.0F, 1.0F) : 0.45F;
-        byte state = swarm.state();
-        if (state == AngryBeeSwarm.LAND) {
+        byte state = swarm.cloudLook();
+        if (state == SwarmCloud.LAND) {
             full *= 1.0F - Mth.clamp(swarm.stateAge() / (float) (AngryBeeSwarm.STREAM + AngryBeeSwarm.FLIGHT), 0.0F, 1.0F) * 0.85F;
-        } else if (state == AngryBeeSwarm.SETTLED) {
+        } else if (state == SwarmCloud.SETTLED) {
             full *= 0.15F;
         }
         volume = swarm.bees() <= 0 ? 0.0F : full;
@@ -49,13 +56,13 @@ final class SwarmBuzzSound extends AbstractTickableSoundInstance {
 
     @Override
     public void tick() {
-        if (swarm.isRemoved()) {
+        if (entity.isRemoved()) {
             stop();
             return;
         }
-        if (!angry && swarm.erupted()) {
+        if (!angry && swarm.angry()) {
             stop();
-            Minecraft.getInstance().getSoundManager().queueTickingSound(new SwarmBuzzSound(swarm, true));
+            Minecraft.getInstance().getSoundManager().queueTickingSound(new SwarmBuzzSound(entity, true));
             return;
         }
         follow();

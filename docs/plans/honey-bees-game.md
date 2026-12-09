@@ -566,6 +566,136 @@ command, or loaded again, shows her too, and nothing can leave a hive with two.
   comb is left `abandoned` (and later the dry season, through the shared season source).
 - Tests: a soak of a few hives over many game days (the numbers hold, swarms find homes, nothing grows without end).
 
+### Stage 6 in parts (planned 2026-12-08, before building; my picks, scheduled by the user)
+
+The real bee it borrows from: a strong colony in the flow raises queen cups on the comb's lower edge; the old queen
+leaves with about half the workers on a fine late morning, gorged on honey and gentle (a swarm hardly stings); the
+cloud pours out, whirls, and hangs as a cluster on a branch nearby while its scouts look for a home; a day or so later
+it flies off together, slowly, to the place the scouts chose, often an old empty nest. The colony left behind has a new
+queen and fewer bees. A colony that is starving, burned or robbed too often leaves whole (absconding, very common in
+the African bee), the comb left empty. **Two changes to the plan above, and why.** (1) **The old hive keeps its comb
+and stage** (stage 2's rule: comb never melts away); it shows its loss as the wall thinning (55 in 100 bees go, so the
+wall falls under half and thins) and its queen cups gone. (2) **The calm swarm is its own light entity
+(`animal/BeeSwarm`), drawn by stage 4's renderer through one small shared face (`SwarmCloud`)**: one way of drawing a
+swarm, two minds (an angry chase and a calm journey have nothing else in common).
+
+- **A, the sums (`bee/HiveLife`, every number my pick; `HiveLifeTest`):** a hive grows **queen cups** when its comb is
+  mature, its bees fill 95 in 100 of it, its store is 80 in 100 full, its flowers more than feed it, the shared season
+  is the rains (`Seasons.now`) and it has lived **12 days** since it was founded or last swarmed. Cups take **2 days**
+  (the block shows `stage_7`); the flowers failing (short) tears them down. Then the swarm is due: **55 in 100 of the
+  bees and a third of the honey** go; the hive keeps the rest, a new queen and its comb. **Leaving is due** when (a)
+  starving: its store under 10 in 100 and its flowers short, after 3 days in this home (a new home gets time to find
+  its flowers); (b) robbed: each take (stage 5's cuts) adds one to a count that falls by one a day, 6 and it leaves (so
+  a take a day goes on for ever, six at once is too many); (c) a fire (fire or soul fire) within 6 blocks, at once, any
+  hour; (d) the dry season, a socket on the shared season (`HiveLife.leavesInDry`, false: nothing changes today). A
+  leaving takes every bee and all the honey left; the comb is left `abandoned`. Balance: woodland, a founding swarm
+  matures in about 10 days and fills its store a week later, so it first swarms about day 17 to 20 and then every 12
+  to 14 days; the open savanna's hive (stage 3 at most) never swarms; a starving mature hive leaves about day 11 (its
+  store gone) instead of thinning and dying out (dying out stays for a small hive that cannot leave in time).
+- **B, the swarm's journey (`animal/BeeSwarm`, `bee/HiveSwarming`, never saved, never hit or pushed):** **pour** off
+  the comb (the old hive's wall thins in one swap, or the leaving comb turns `abandoned`, or the cluster goes, and the
+  bees stream off the slots that bridge it, as stage 4's pour), **mill** 15 s whirling 3 blocks out and 2 up, **fly** to
+  the cluster spot at 3 blocks a second (a walking player can follow), **land** onto it (a hanging `stage_0` put down
+  thinned, the bees landing on their slots, then full: Neon's bivouac), **cluster** (a hive page marked a bivouac: it
+  does not forage, build or look round; one guard sits on it) until **the next morning, 9:00 to 12:00**, at least 6
+  game hours; then pour off it (the cluster gone), fly 6 blocks over the ground to the new home and land on it (a
+  `stage_0` comb or the old comb it takes over, thinned, then full). Swarming and leaving start between 9:00 and 15:00
+  and dry (a fire's leaving at once). Three real bees fly in the cloud (`hover_fly`, `cruise_fly`), out of the cap of 10
+  (only while a swarm flies) and in with it.
+- **C, where they go (`bee/HiveHomes`):** a **cluster spot** within 4 to 16 blocks: a block that holds a comb (stage 1's
+  rule) with air under it; none, it flies straight to its home. A **new home** 40 to 120 blocks from where it sets out,
+  at least **100 blocks from every living hive** (two hives' chases, 50 each, never overlap: stage 7's spacing), in
+  loaded land: first an **empty old comb** (an abandoned hive; the book keeps a list of them, saved, with its comb), the
+  real swarm's favourite; else **a free limb in a crown**: tree wood (logs or `tree_wood`) that holds a comb, with 3
+  blocks of air under it and leaves within 6 blocks above, 48 random columns a try. None found: the cluster breaks up
+  and the swarm is lost (as most real swarms are). Balance: woodland fills to at most about one hive in every 100
+  blocks, about twice stage 7's laying, and no more.
+- **D, away from the player:** the hive book lives a hive until a swarm or a leaving comes due, acts on it, then lives
+  the rest. A swarm flies as a mob only when it comes due now with a player (a spectator too) within 64 blocks;
+  otherwise it is done by the sums at once: the old hive changed, the new hive put at its home with its bees and honey,
+  its clock from then (or the swarm lost). A swarm in the air when its land unloads (a save and quit) settles by the
+  sums.
+- **E, commands:** `/antcolonies hive swarm` (the hive looked at grows its cups and swarms now, ignoring the hours),
+  `/antcolonies hive leave` (it leaves now); `info` shows the cups, the days to its next swarm, the robbed count, a
+  bivouac's morning.
+- **F, checks, tests, measures:** `clip_check.py honey_bee` for the swarmers' clips (`hover_fly`, `cruise_fly` and
+  their switches); filmed frame by frame from three sides (cameras read through first): the queen cups, the pour, the
+  mill and the cluster landing, the cluster leaving for its home. `bees` tests on 6 servers (`HiveSwarmTests`): a full
+  fed hive grows cups and swarms (the old hive thinned, smaller, a new hive at its home); the cluster's page; the cluster
+  flying to its home and gone; an empty old comb taken over; the home finder (a crown's limb, not bare wood, not near a
+  hive); leaving starved, by fire, by cuts; a flying swarm unloaded settles by the sums. The soak (`HiveSwarmSoakTest`):
+  the sums and the spacing over 400 game days on a woodland map, the hives' count holding. Measured: a tick and a frame
+  with a swarm flying.
+
+### Stage 6, as built (2026-12-08, `claude/bees-swarm`)
+
+- **The sums** (`bee/HiveLife`, the numbers of "Stage 6 in parts", all my picks): queen cups when the comb is mature,
+  its bees 95 in 100 of its room, its store 80 in 100 full, its flowers more than feed it, the rains (`Seasons.now`)
+  and 12 days since it was founded or last swarmed (`Hive.settledAt`); the cups (`Hive.cupsSince`, the block `stage_7`)
+  2 days, torn down when the flowers fail; then the swarm (`HiveLife.Due.SWARM`): 55 in 100 of the bees and a third of
+  the honey go, the hive keeps its comb (its wall thins in one swap), a new queen, its count of swarms (`Hive.swarms`).
+  **Measured** (`HiveLifeTest`): a woodland founding swarm raises its first cups about day 12 and swarms about day 14
+  (the plan's guess was day 17 to 20), then every 14 days or so; an open savanna hive and the dry season never swarm.
+  Leaving (`Due.LEAVE`): robbed (each take adds one to `Hive.robbed`, falling one a day, 6 leaves: a take a day goes on
+  for ever, `HiveHarvest`), starving (store under 10 in 100, flowers short, after 3 days in its home), a fire within 6
+  blocks at once at any hour (the hive book's turn, `HiveSwarming.fireNear`); the dry season is the socket
+  `HiveLife.leavesInDry` (false). A leaving takes every bee and the honey; the comb is left `abandoned` (a small
+  hanging comb is gone) and goes on the book's list of empty combs (`HiveBook.empty`, saved). **Changed:** a hive with
+  no flowers now leaves when its store is gone (it used to thin and die out where it hung; dying out stays for a
+  hive too small to go). With a still clock nothing is lived, but what has come due (a robbed hive) still goes.
+- **The swarm** (`animal/BeeSwarm`, never saved, no box anyone meets, `bee_swarm`): pours off the comb (stage 4's
+  pour, the same slots and timings), mills 15 s 3 blocks out of the comb's front and 2 up, flies at 3 blocks a second
+  to the cluster spot, keeping 6 over the ground till 10 blocks from it, lands (the cluster put down thinned, the bees
+  onto its slots, then full), and is gone. **One drawing:** `SwarmCloud` is the small face both swarms show stage 4's
+  `SwarmRenderer` and `SwarmBuzzSound` (a calm swarm buzzes the calm loop); `AngryBeeSwarm` unchanged in play.
+  **Three real bees** (`HoneyBeeEntity.Role.SWARMER`, `animal/BeeSwarmer`) orbit its middle on `hover_fly` and
+  `cruise_fly` from the mill until it lands, out of the cap of 10.
+- **The cluster** (Neon's bivouac, a hanging `stage_0` with a page marked `bivouac`): no foraging, building, look or
+  anger (`HiveDefence.provoke` passes it by); it sets off the next morning between 9:00 and 12:00
+  (`Hive.leaveAt`), seen only in flying weather, as one more swarm off it (its block gone) to the home. Where none is
+  within 4 to 16 blocks the swarm flies straight to its home.
+- **Homes** (`bee/HiveHomes`): the cluster spot, every column of the ring 4 to 16 blocks round in a shuffled order, 6
+  over to 6 under, the first block that holds a comb with air under it; the home 40 to 120 blocks off and at least 100
+  from every hive in the book, the nearest empty old comb first (taken over, its wall thinned till they have landed,
+  its stage its comb's), else a free limb in a crown (logs or `tree_wood` that hold a comb, 3 blocks of air under,
+  leaves in the 3 by 3 up to 6 over; 48 random columns a try). None: the swarm is lost.
+- **Away:** a swarm flies as a mob only when it comes due with a player (a spectator too) within 64 blocks, between
+  9:00 and 15:00 and dry; otherwise the book does it by the sums (the new page put at its home with its bees and
+  honey, its clock from then; `HiveBook.days` too). A swarm in the air when its land unloads settles by the sums.
+- **Commands:** `/antcolonies hive cups` (it raises cups now), `hive swarm` (swarms now; on a cluster, sets off now),
+  `hive leave`, each for the hive looked at or a block named after it (`hive swarm 10 -51 0`); `hive info` adds the robbed count and a swarming line (the cups' days, swarms so far, a cluster's
+  hours left).
+- **Balance** (`HiveSwarmSoakTest`, 400 game days on a 640 by 640 map, half woodland with limbs every 10 blocks, half
+  open savanna, by the sums): 464 swarms, 15 homed, 450 lost, 1 leaving; hives 17, 18, 18, 18 on days 100 to 399
+  (the most room for 28): the woodland fills to about one hive in 100 blocks and stays there, most swarms lost, as real
+  swarms mostly are. Stage 7 lays about one in 150 to 200, so a new world's woodland fills in by swarms over many days.
+- **Checks:** `clip_check.py honey_bee hover_fly cruise_fly --switches`: 0 of 2 clips and 0 of 11 changes flagged.
+  **BUGS 610 found and fixed:** the game crashed drawing a hive's crawling wall bees before any real bee was drawn
+  (stage 4's crawlers; the swarm film's first frames).
+- **Tests** (`HiveSwarmTests`, `bees`, 8; `HiveLifeTest` 4 new; `HiveTests` two changed): a full fed hive raises cups
+  and swarms (the shares, its comb kept and thinned, a new queen); a swarm lands on a limb as a cluster and next
+  morning flies to its home; an empty old comb taken over; the home finder (a crown's limb, not bare wood, not near a
+  hive); leaving starved, by fire at 22:00, robbed (5 at once stay, 2 more leave); a swarm unloaded in the air settles
+  by the sums. **All 43 `bees` tests pass on 6 servers.** The full run on 6 servers (30 min): every bees test passed; 8 others failed, each
+  already listed in `docs/BUGS.md` in code the stage did not touch (a line added to each; 2 pass alone, flakes).
+- **Filmed** (`tools/film/hive_swarm_frames.film`, cameras read through first; its
+  commands name their hive's block, `hive swarm 10 -51 0`, after the look ray missed the small cluster twice, so the
+  hive commands `cups`, `swarm`, `leave` take an optional block): the cups' mature comb (its full wall hides the cups
+  from 2.6 blocks, as a real crowded comb's bees do); the pour off the comb frozen and stepped (the comb stays, its wall
+  thinned); the cloud milling in front and over its log; flying to the one-block limb and landing on it, the cloud
+  drawn in under it in about 2 s into Neon's bivouac; the cluster from three sides; its morning, poured off whole (the
+  limb left bare) and followed 95 blocks east at 3 blocks a second, 6 over the grass; landing on the pale empty comb,
+  which fills with bees, its wall thinned (6,600 bees on a comb with room for 12,000). The checks' "inside" lines are
+  real bees' legs touching comb and bark (0.13 at most), as stages 3 to 5 found; no jumps.
+- **Measured:** not on its own bench: a calm swarm is one light entity and three bees for about 2 minutes, drawn by
+  stage 4's swarm drawing (an angry swarm on the player 0.26 ms a frame).
+
+**Your calls, to confirm:**
+- How often: a woodland hive swarms about every two weeks once full, and the woodland fills to one hive in about 100
+  blocks; fewer swarms (or more hives) is one number each.
+- Leaving when robbed: 6 takes within a day or so makes a hive leave (a take a day is fine for ever).
+- A hive with no flowers now leaves its comb empty instead of dying where it hangs.
+
 ### Stage 7: wild hives in new land
 
 - New land lays hives: hanging under the new acacias' and the figs' limbs, cavities in baobabs (their living hollow)

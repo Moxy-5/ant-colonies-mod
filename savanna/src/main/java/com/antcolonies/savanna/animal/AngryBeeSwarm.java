@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
  * swarm rises and is gone. Never saved, never hit, never pushed; it passes through blocks (its bees inside a block are
  * not drawn).
  */
-public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmFacts {
+public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmFacts, SwarmCloud {
     public static final byte WARN = 0, POUR = 1, CHASE = 2, WAIT = 3, HOME = 4, LAND = 5, SETTLED = 6;
     /** The warning's guards. */
     public static final int WARN_BEES = 20;
@@ -75,7 +75,7 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
     private static final EntityDataAccessor<Boolean> DATA_ERUPTED = SynchedEntityData.defineId(AngryBeeSwarm.class, EntityDataSerializers.BOOLEAN);
 
     /** The players' computers start its buzz through this (set by the client's setup; nothing on a server). */
-    public static Consumer<AngryBeeSwarm> startBuzz = swarm -> { };
+    public static Consumer<Entity> startBuzz = swarm -> { };
     private boolean buzzing;
     /** The client's tick when its state last changed (its bees' timing). */
     private int stateSince;
@@ -182,11 +182,13 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
     }
 
     /** How many bees it holds now (the stingers it made are no longer in it). */
+    @Override
     public int bees() {
         return entityData.get(DATA_BEES);
     }
 
     /** How many of its first bees were the warning's guards (already round the target when it poured). */
+    @Override
     public int warned() {
         return entityData.get(DATA_WARNED);
     }
@@ -207,8 +209,42 @@ public class AngryBeeSwarm extends Entity implements com.antcolonies.debug.FilmF
     }
 
     /** How long since its state last changed, on the players' computers (ticks). */
+    @Override
     public int stateAge() {
         return tickCount - stateSince;
+    }
+
+    // ---- how it is drawn (the one way, {@link SwarmCloud})
+    @Override
+    public byte cloudLook() {
+        return switch (state()) {
+            case WARN -> SwarmCloud.WARN;
+            case POUR -> SwarmCloud.POUR;
+            case LAND -> SwarmCloud.LAND;
+            case SETTLED -> SwarmCloud.SETTLED;
+            default -> SwarmCloud.OUT;
+        };
+    }
+
+    @Override
+    public boolean tight() {
+        return state() == WARN || !erupted();
+    }
+
+    @Override
+    public boolean angry() {
+        return erupted();
+    }
+
+    @Override
+    public BlockPos slotsAt() {
+        return home();
+    }
+
+    @Override
+    @Nullable
+    public net.minecraft.world.level.block.state.BlockState slotsState(Level level) {
+        return level.getBlockState(home());
     }
 
     /** Whether it is after its target now (its stingers sting only then). */

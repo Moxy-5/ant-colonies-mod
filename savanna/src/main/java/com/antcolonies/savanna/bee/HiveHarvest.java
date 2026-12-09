@@ -87,6 +87,7 @@ public final class HiveHarvest {
         }
         h.honey -= kg;
         h.cuts++;
+        h.robbed++;              // (stage 6: robbed too often it leaves)
         h.lastCut = HiveBook.clock(level, upper);
         book.setDirty();
         sound(level, pos, take);
@@ -118,6 +119,7 @@ public final class HiveHarvest {
         Hive h = book.at(upper);
         if (h != null) {
             h.cuts++;
+            h.robbed++;              // (stage 6: robbed too often it leaves)
             h.lastCut = HiveBook.clock(level, upper);
             book.setDirty();
         }
