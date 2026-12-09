@@ -1,0 +1,20 @@
+The trunk rings drawn by the game's code (TrunkRingsTest)
+
+umbrella_A_young     rings  8, heart share 0.05: sawn 2 blocks, 0 of 336 wood pixels heartwood, 0 edge pixels not bark
+umbrella_A_mature    rings 10, heart share 0.34: sawn 6 blocks, 63 of 1171 wood pixels heartwood, 0 edge pixels not bark
+umbrella_A_grown     rings 10, heart share 0.50: sawn 6 blocks, 226 of 1171 wood pixels heartwood, 0 edge pixels not bark
+umbrella_A_ancient   rings 11, heart share 0.58: sawn 9 blocks, 650 of 1936 wood pixels heartwood, 0 edge pixels not bark
+umbrella_B_young     rings  8, heart share 0.05: sawn 2 blocks, 0 of 336 wood pixels heartwood, 0 edge pixels not bark
+umbrella_B_mature    rings 10, heart share 0.34: sawn 5 blocks, 33 of 916 wood pixels heartwood, 0 edge pixels not bark
+umbrella_B_grown     rings 10, heart share 0.50: sawn 9 blocks, 493 of 1936 wood pixels heartwood, 0 edge pixels not bark
+umbrella_B_ancient   rings 10, heart share 0.58: sawn 9 blocks, 786 of 1936 wood pixels heartwood, 0 edge pixels not bark
+camel_A_young        rings 10, heart share 0.06: sawn 7 blocks, 0 of 1426 wood pixels heartwood, 0 edge pixels not bark
+camel_A_mature       rings 14, heart share 0.39: sawn 10 blocks, 245 of 2130 wood pixels heartwood, 0 edge pixels not bark
+camel_A_grown        rings 14, heart share 0.56: sawn 10 blocks, 698 of 2130 wood pixels heartwood, 0 edge pixels not bark
+camel_A_ancient      rings 15, heart share 0.64: sawn 21 blocks, 2065 of 4756 wood pixels heartwood, 0 edge pixels not bark
+camel_B_young        rings  9, heart share 0.06: sawn 5 blocks, 0 of 916 wood pixels heartwood, 0 edge pixels not bark
+camel_B_mature       rings 14, heart share 0.39: sawn 9 blocks, 248 of 1936 wood pixels heartwood, 0 edge pixels not bark
+camel_B_grown        rings 14, heart share 0.56: sawn 13 blocks, 735 of 2712 wood pixels heartwood, 0 edge pixels not bark
+camel_B_ancient      rings 14, heart share 0.64: sawn 21 blocks, 1779 of 4756 wood pixels heartwood, 0 edge pixels not bark
+
+Faces a cut side takes (pixels of one colour joined): at most 215, 77.7 on average over 931 sides

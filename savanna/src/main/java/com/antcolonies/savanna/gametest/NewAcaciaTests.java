@@ -21,6 +21,7 @@ import com.antcolonies.savanna.tree.TreeFall;
 import com.antcolonies.savanna.tree.TreeLife;
 import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.tree.acacia.AcaciaPlacer;
+import com.antcolonies.savanna.tree.acacia.TrunkCuts;
 import com.antcolonies.savanna.worldgen.EagleNests;
 import com.antcolonies.savanna.worldgen.TreePlacer;
 
@@ -49,7 +50,7 @@ public class NewAcaciaTests {
     private static final int MIDDLE = 32;
 
     /** Open grassland over the whole 65-block arena: grass on 2 blocks of dirt. */
-    private static void grassland(GameTestHelper helper) {
+    static void grassland(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         for (int x = 0; x < 65; x++) {
             for (int z = 0; z < 65; z++) {
@@ -79,7 +80,7 @@ public class NewAcaciaTests {
                 continue;
             }
             String wrong = null;
-            if (!there.equals(shape.states()[i])) {
+            if (!TrunkCuts.uncut(there).equals(shape.states()[i])) {
                 wrong = there + " where its shape has " + shape.states()[i];
             } else if (shape.cubesAt(i) != null && !(level.getBlockEntity(pos) instanceof AcaciaLimbBlockEntity be
                     && be.cubes().equals(shape.cubesAt(i)))) {
@@ -285,7 +286,7 @@ public class NewAcaciaTests {
         int logMissing = 0;
         for (int i = 0; i < lying.size(); i++) {
             BlockState there = level.getBlockState(foot.offset(lying.xs()[i], lying.ys()[i], lying.zs()[i]));
-            logMissing += there.equals(lying.states()[i]) ? 0 : 1;
+            logMissing += TrunkCuts.uncut(there).equals(lying.states()[i]) ? 0 : 1;
         }
         helper.assertTrue(logMissing == 0, logMissing + " of the " + lying.size() + " blocks of its stump and log are not there");
         int limbBlocks = countAround(level, foot, 30, b -> b.getBlock() instanceof AcaciaLimbBlock);
@@ -351,6 +352,28 @@ public class NewAcaciaTests {
             helper.assertTrue(log > 30, "its fallen log is only " + log + " blocks");
             int stubBranches = branchesAround(level, foot) - branchesShed;
             helper.assertTrue(stubBranches > 0, "the stubs it broke in the crash left no fallen branches (" + stubBranches + ")");
+            // the trunk rings: the stump's top, where the trunk broke off, shows its rings, weathered (nobody cut it)
+            int tops = 0, weathered = 0;
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    BlockPos top = null;
+                    for (int y = 0; y < 8; y++) {
+                        BlockPos p = foot.offset(dx, y, dz);
+                        if (level.getBlockState(p).getBlock() instanceof AcaciaTrunkBlock) {
+                            top = p;
+                        } else if (top != null) {
+                            break;
+                        }
+                    }
+                    if (top != null && level.getBlockState(top.above()).isAir()
+                            && level.getBlockEntity(top) instanceof com.antcolonies.savanna.block.AcaciaTrunkBlockEntity be
+                            && be.isCut(net.minecraft.core.Direction.UP)) {
+                        tops++;
+                        weathered += (be.weathered() >> net.minecraft.core.Direction.UP.get3DDataValue()) & 1;
+                    }
+                }
+            }
+            helper.assertTrue(tops > 0 && weathered == tops, "the stump's top shows " + tops + " cut block tops, " + weathered + " of them weathered");
             forest.forgetInside(helper.getBounds());
             helper.succeed();
         });
@@ -587,7 +610,7 @@ public class NewAcaciaTests {
                 continue;
             }
             String wrong = null;
-            if (!there.equals(shape.states()[i])) {
+            if (!TrunkCuts.uncut(there).equals(shape.states()[i])) {
                 wrong = there + " where its " + stage.id + " has " + shape.states()[i];
             } else if (shape.cubesAt(i) != null && !(level.getBlockEntity(pos) instanceof AcaciaLimbBlockEntity be
                     && be.cubes().equals(shape.cubesAt(i)))) {

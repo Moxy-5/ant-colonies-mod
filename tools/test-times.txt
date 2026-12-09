@@ -86,6 +86,8 @@ acrocodiletakesadistichodus 0.23
 acubhopsupanddownablockonitsmoves 0.37
 acubstalksitssiblingstailandswatsit 0.54
 acuriousotterskittersinburstsacalmonestrolls 1.46
+acutgoesovertothedeadtree 0.00
+acuttrunkremembersitscutsidesandrings 0.02
 acutwithoutsmokeerupts 0.00
 adaytimeraidonafullcolonyismeasured 0.27
 adeadbaobabslumpsintoaheapandisgone 0.00
