@@ -1,0 +1,464 @@
+"""The tree hole: a hole in a living tree's trunk, as a block of its own (the user, 2026-12-09: "what if we designed a
+block for the tree hole so it looks good rather than just block broken?", then "Yes, make the page"). For the honey
+bees' hollows (most wild hives should live in tree holes) and the death's-head hawk moth's day roost; later other
+animals. Fun first, inspired by real tree holes; every number here is my pick.
+
+    python tools/tree_hole.py        writes references/tree_hole_look.html (the look, for the user's OK)
+
+Look only: nothing in the game uses it yet. The block models written here are in the game's own format (two blocks, the
+lower and the upper, facing south; texture names are variables the game will fill with the trunk's own bark), so the
+game step can write them as they are.
+
+The hole, from real ones:
+  - an almond-shaped opening, taller than wide (a rot hole where a branch broke off follows the grain), two blocks tall
+    in all (the bee hollow's two blocks, so a swarm can move into it and the hole becomes Neon's bee hollow);
+  - a rolled lip of new bark round it (the tree's healing wood, smoother and paler than the bark), standing out from the
+    bark, thicker at the sides than at the top and bottom (healing wood grows fastest at a wound's sides);
+  - real depth: the bark is 2.5 px thick, the tunnel through it lined with rotten heartwood, then a dark chamber the
+    size of the bee hollow's (the paint darkens from the mouth to the back, as the game lights a block's inside evenly);
+  - a streak down the bark under it with beads on it: amber gum on an acacia (acacias ooze gum from a wound), dark
+    wet sap on a baobab;
+  - a few crumbs of rotten wood on the sill.
+The page shows it in the game's own trees (umbrella and camel thorns as the tree book grows them, a baobab as the game
+shapes it), beside Neon's closed bee hollow in the same place.
+"""
+import base64
+import io
+import json
+import random
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import trunk_rings_viewer as trv  # noqa: E402  (the acacias' bark tiles and the game's grass)
+import viewer_page  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "savanna/src/main/resources/assets/antcolonies"
+TEX = ASSETS / "textures/block"
+ACACIAS = ROOT / "references/trunk_rings/acacia_trunks.json"
+BAOBABS = ROOT / "references/tree_hole/baobabs.json"
+OUT = ROOT / "references/tree_hole_look.html"
+
+# --- the hole's shape, in a two-block face 16 px wide and 32 tall (y 0 the lower block's foot), facing south ---------
+# The opening's half width (px) on each row, centred on x 8: rounded at the foot, pointed at the top.
+PROFILE = {8: 2, 9: 3, 10: 3, 11: 4, 12: 4, 13: 4, 14: 4, 15: 4, 16: 4, 17: 4, 18: 4, 19: 3, 20: 3, 21: 3, 22: 2,
+           23: 2, 24: 1, 25: 1}
+BARK_T = 2.5            # the bark's thickness (px): the tunnel through it, and the chamber's walls
+FRONT = 16.0            # the bark's face
+CHAMBER_FOOT, CHAMBER_TOP = 2.0, 30.0   # the chamber's floor and ceiling (px from the lower block's foot)
+LIP, ROLL, BARK, OPEN = "lip", "roll", "bark", "open"
+PROUD = {LIP: 1.5, ROLL: 0.75, BARK: 0.0}   # how far each stands out of the bark (px)
+STAIN = (5, 0, 11, 7)   # the streak under the lip: x0, y0, x1, y1 (px, in the lower block)
+CRUMBS = [((6.4, 8, 16.3), (7.2, 8.5, 17.0)), ((8.1, 8, 15.2), (8.7, 8.4, 15.8)), ((8.9, 8, 16.6), (9.5, 8.35, 17.2))]
+# beads down the streak, hanging on the bark under the sill: an acacia's amber gum (acacias ooze gum from a wound),
+# a baobab's dark wet sap (the paint says which)
+GUM = [((7.1, 6.0, 16.0), (8.7, 7.0, 16.8)), ((7.5, 4.3, 16.0), (8.5, 5.2, 16.55)), ((7.8, 2.4, 16.0), (8.4, 3.0, 16.35))]
+
+
+def opened(x, y):
+    hw = PROFILE.get(y, 0)
+    return 8 - hw <= x < 8 + hw
+
+
+def kind_at(x, y):
+    """What the face is at pixel (x, y): the opening, the lip's crest, its roll at the sides, or bark."""
+    if not (0 <= x < 16 and 0 <= y < 32):
+        return BARK
+    if opened(x, y):
+        return OPEN
+    if any(opened(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+        return LIP
+    if PROFILE.get(y, 0) >= 3 and ((opened(x + 2, y) and not opened(x + 1, y)) or (opened(x - 2, y) and not opened(x - 1, y))):
+        return ROLL
+    return BARK
+
+
+def proud(x, y):
+    k = kind_at(x, y)
+    return -99.0 if k == OPEN else PROUD[k]
+
+
+def _face(texture, uv, cull=None):
+    f = {"texture": "#" + texture, "uv": [round(v, 4) for v in uv]}
+    if cull:
+        f["cullface"] = cull
+    return f
+
+
+def _south_uv(x0, y0, x1, y1):
+    return [x0, 16 - y1, x1, 16 - y0]
+
+
+def hole_elements():
+    """Both blocks' elements in the 16 x 32 space (y up to 32), each wholly in one block."""
+    els = []
+    z_in = FRONT - BARK_T
+    for y in range(32):
+        yl = y % 16
+        # the bark panel, its runs split where what shows round them changes
+        runs, cur = [], None
+        for x in range(16):
+            if kind_at(x, y) == OPEN:
+                cur = None
+                continue
+            sig = (kind_at(x, y) == BARK, opened(x, y + 1), opened(x, y - 1))
+            if cur and cur["sig"] == sig and cur["x1"] == x:
+                cur["x1"] = x + 1
+            else:
+                cur = {"x0": x, "x1": x + 1, "sig": sig}
+                runs.append(cur)
+        for r in runs:
+            x0, x1 = r["x0"], r["x1"]
+            south, up_open, down_open = r["sig"]
+            faces = {}
+            if south:
+                faces["south"] = _face("bark", _south_uv(x0, yl, x1, yl + 1))
+            if up_open:
+                faces["up"] = _face("tunnel", [x0, 16 - FRONT, x1, 16 - z_in])
+            if down_open:
+                faces["down"] = _face("tunnel_dark", [x0, z_in, x1, FRONT])
+            if opened(x1, y):
+                faces["east"] = _face("tunnel", [16 - FRONT, 16 - yl - 1, 16 - z_in, 16 - yl])
+            if opened(x0 - 1, y):
+                faces["west"] = _face("tunnel", [z_in, 16 - yl - 1, FRONT, 16 - yl])
+            if x0 == 0:
+                faces["west"] = _face("bark", [z_in, 16 - yl - 1, FRONT, 16 - yl], "west")
+            if x1 == 16:
+                faces["east"] = _face("bark", [16 - FRONT, 16 - yl - 1, 16 - z_in, 16 - yl], "east")
+            if y == 0:
+                faces["down"] = _face("bark", [x0, z_in, x1, FRONT], "down")
+            if y == 31:
+                faces["up"] = _face("bark", [x0, 16 - FRONT, x1, 16 - z_in], "up")
+            if faces:
+                els.append({"from": [x0, y, z_in], "to": [x1, y + 1, FRONT], "faces": faces})
+        # the lip, standing out of the bark
+        runs, cur = [], None
+        for x in range(16):
+            k = kind_at(x, y)
+            if k not in (LIP, ROLL):
+                cur = None
+                continue
+            p = PROUD[k]
+            sig = (k, proud(x, y + 1) < p, proud(x, y - 1) < p)
+            if cur and cur["sig"] == sig and cur["x1"] == x:
+                cur["x1"] = x + 1
+            else:
+                cur = {"x0": x, "x1": x + 1, "sig": sig}
+                runs.append(cur)
+        for r in runs:
+            x0, x1 = r["x0"], r["x1"]
+            k, up, down = r["sig"]
+            p = PROUD[k]
+            z1 = FRONT + p
+            faces = {"south": _face(k, _south_uv(x0, yl, x1, yl + 1))}
+            if up:
+                faces["up"] = _face("lip_side", [x0, 0, x1, p])
+            if down:
+                faces["down"] = _face("lip_side", [x0, 0, x1, p])
+            if proud(x1, y) < p:
+                faces["east"] = _face("lip_side", [0, 16 - yl - 1, p, 16 - yl])
+            if proud(x0 - 1, y) < p:
+                faces["west"] = _face("lip_side", [0, 16 - yl - 1, p, 16 - yl])
+            els.append({"from": [x0, y, FRONT], "to": [x1, y + 1, z1], "faces": faces})
+    # the chamber: walls, back, floor and ceiling, their insides dark, their outsides bark where the trunk is cut
+    zi = FRONT - BARK_T
+    t = BARK_T
+    # both side walls painted with u = 16 - z (the mouth at u 2.5, the back at 16), so one paint darkens to the back:
+    # the east-facing face's left edge is its front, the west-facing face's its back (Minecraft's corners)
+    for block, (b0, b1) in enumerate(((CHAMBER_FOOT, 16.0), (16.0, CHAMBER_TOP))):
+        o = 16 * block
+        l0, l1 = b0 - o, b1 - o
+        els.append({"from": [0, b0, 0], "to": [t, b1, zi], "faces": {
+            "east": _face("wall", [16 - zi, 16 - l1, 16, 16 - l0]),
+            "west": _face("bark", [0, 16 - l1, zi, 16 - l0], "west"),
+            "north": _face("bark", [16 - t, 16 - l1, 16, 16 - l0], "north")}})
+        els.append({"from": [16 - t, b0, 0], "to": [16, b1, zi], "faces": {
+            "west": _face("wall", [16, 16 - l1, 16 - zi, 16 - l0]),
+            "east": _face("bark", [16 - zi, 16 - l1, 16, 16 - l0], "east"),
+            "north": _face("bark", [0, 16 - l1, t, 16 - l0], "north")}})
+        els.append({"from": [t, b0, 0], "to": [16 - t, b1, t], "faces": {
+            "south": _face("back", [t, 16 - l1, 16 - t, 16 - l0]),
+            "north": _face("bark", [t, 16 - l1, 16 - t, 16 - l0], "north")}})
+    els.append({"from": [0, 0, 0], "to": [16, CHAMBER_FOOT, zi], "faces": {
+        "up": _face("floor", [0, 0, 16, zi]),
+        "down": _face("bark", [0, 16 - zi, 16, 16], "down"),
+        "west": _face("bark", [0, 16 - CHAMBER_FOOT, zi, 16], "west"),
+        "east": _face("bark", [16 - zi, 16 - CHAMBER_FOOT, 16, 16], "east"),
+        "north": _face("bark", [0, 16 - CHAMBER_FOOT, 16, 16], "north")}})
+    top0 = CHAMBER_TOP - 16
+    els.append({"from": [0, CHAMBER_TOP, 0], "to": [16, 32, zi], "faces": {
+        "down": _face("ceiling", [0, zi, 16, 0]),          # v = z, as the floor (a down face's top edge is its front)
+        "up": _face("bark", [0, 0, 16, zi], "up"),
+        "west": _face("bark", [0, 0, zi, 16 - top0], "west"),
+        "east": _face("bark", [16 - zi, 0, 16, 16 - top0], "east"),
+        "north": _face("bark", [0, 0, 16, 16 - top0], "north")}})
+    # the wet streak (a flat sheet just off the bark) and the crumbs on the sill
+    x0, y0, x1, y1 = STAIN
+    els.append({"from": [x0, y0, FRONT + 0.05], "to": [x1, y1, FRONT + 0.05],
+                "faces": {"south": _face("stain", _south_uv(x0, y0, x1, y1))}})
+    for a, b in CRUMBS:
+        u = [round(a[0], 2), 0, round(b[0], 2), 1]
+        els.append({"from": list(a), "to": list(b), "faces": {
+            f: _face("crumbs", u) for f in ("up", "north", "south", "east", "west")}})
+    for a, b in GUM:          # each bead's faces show the paint's corner, where its shine is
+        els.append({"from": list(a), "to": list(b), "faces": {
+            f: _face("gum", [0, 0, 1.5, 1.5]) for f in ("up", "down", "south", "east", "west")}})
+    return els
+
+
+def split(els):
+    """The lower and upper blocks' models (the upper's elements moved down a block)."""
+    lower, upper = [], []
+    for e in els:
+        if e["to"][1] <= 16.0001:
+            lower.append(e)
+        else:
+            if e["from"][1] < 16 - 1e-6:
+                raise ValueError(f"an element across the blocks' seam: {e['from']} {e['to']}")
+            upper.append(dict(e, **{"from": [e["from"][0], e["from"][1] - 16, e["from"][2]],
+                                    "to": [e["to"][0], e["to"][1] - 16, e["to"][2]]}))
+    tex = {k: f"antcolonies:block/tree_hole_{k}" for k in
+           ("lip", "roll", "lip_side", "tunnel", "tunnel_dark", "wall", "back", "floor", "ceiling", "stain", "crumbs",
+            "gum")}
+    tex["bark"] = "antcolonies:block/umbrella_thorn_bark_live_0"
+    tex["particle"] = "#bark"
+
+    def model(elements):
+        return {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "ambientocclusion": True,
+                "textures": dict(tex), "elements": [dict(e, **{"from": [round(v, 4) for v in e["from"]],
+                                                                 "to": [round(v, 4) for v in e["to"]]}) for e in elements]}
+
+    return model(lower), model(upper)
+
+
+# --- the paint: one set for each tree's bark (my picks, matched to the bark's own colours) -----------------------------
+PAINT = {
+    # lip: the rolled crest of healing bark; roll: its outer side; lip_side: rolling in; tunnel: rotten heartwood
+    # in the bark's thickness; inside: the chamber's paint at the mouth (it darkens to the back); stain: the streak
+    # under it (dried gum on an acacia, wet on a baobab); gum: its beads
+    "umbrella": {"lip": "#7b6b5e", "roll": "#665749", "lip_side": "#54463b", "tunnel": "#6e412e", "tunnel_dark": "#3f2519",
+                 "inside": "#5a3526", "back": "#140c08", "floor": "#4a3122", "crumbs": "#b08a64", "stain": "#7a4519", "gum": "#c27a22"},
+    "camel": {"lip": "#605853", "roll": "#4e4743", "lip_side": "#3d3633", "tunnel": "#5c3024", "tunnel_dark": "#351c15",
+              "inside": "#4a281e", "back": "#110908", "floor": "#3c241b", "crumbs": "#a07e5f", "stain": "#6a3a14", "gum": "#b06a1c"},
+    "baobab": {"lip": "#b6a698", "roll": "#a49485", "lip_side": "#8c7c6e", "tunnel": "#86705a", "tunnel_dark": "#56483a",
+               "inside": "#6c5a48", "back": "#1d1813", "floor": "#5c4c3c", "crumbs": "#cdb894", "stain": "#4a3d33", "gum": "#4f3e31"},
+}
+
+
+def _rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def _shade(c, f):
+    return tuple(max(0, min(255, round(v * f))) for v in c)
+
+
+def paint(kind, seed=7):
+    """The hole's textures for one tree kind (16 x 16 each), as PIL images."""
+    p = {k: _rgb(v) for k, v in PAINT[kind].items()}
+    rnd = random.Random(seed)
+    out = {}
+
+    def noisy(base, amount, streak=None):
+        img = Image.new("RGBA", (16, 16))
+        for v in range(16):
+            for u in range(16):
+                f = 1 + (rnd.random() - 0.5) * amount
+                if streak and streak(u, v):
+                    f *= 0.92
+                img.putpixel((u, v), _shade(base, f) + (255,))
+        return img
+
+    # the healing bark: smooth, with faint lines along the roll (up and down at the sides)
+    out["lip"] = noisy(p["lip"], 0.06, lambda u, v: u in (5, 11) and v % 5 != 0)
+    out["roll"] = noisy(p["roll"], 0.07, lambda u, v: u in (3, 12))
+    out["lip_side"] = noisy(p["lip_side"], 0.08)
+    out["tunnel"] = noisy(p["tunnel"], 0.16)
+    out["tunnel_dark"] = noisy(p["tunnel_dark"], 0.16)
+    out["crumbs"] = noisy(p["crumbs"], 0.2)
+    out["back"] = noisy(p["back"], 0.25)
+    gum = noisy(p["gum"], 0.12)
+    for u, v, f in ((0, 0, 1.45), (1, 0, 1.25), (0, 1, 1.25)):      # its shine, in the corner the beads show
+        gum.putpixel((u, v), _shade(p["gum"], f) + (255,))
+    out["gum"] = gum
+
+    # the chamber: lightest at the mouth (u or v near 16 - 13.5 = 2.5 / 13.5), dark at the back
+    def depth_paint(base, along_u, mouth_at_low):
+        img = Image.new("RGBA", (16, 16))
+        for v in range(16):
+            for u in range(16):
+                a = (u if along_u else v) + 0.5
+                d = (a - 2.5) / 11.0 if mouth_at_low else (13.5 - a) / 11.0   # 0 at the mouth, 1 at the back
+                d = max(0.0, min(1.0, d))
+                f = (1.0 - 0.72 * d ** 0.8) * (1 + (rnd.random() - 0.5) * 0.18)
+                img.putpixel((u, v), _shade(base, f) + (255,))
+        return img
+
+    out["wall"] = depth_paint(p["inside"], True, True)            # side walls: u = 16 - z, the mouth at u 2.5
+    out["floor"] = depth_paint(p["floor"], False, False)          # floor: v = z, the mouth at v 13.5
+    out["ceiling"] = depth_paint(_shade(p["inside"], 0.7), False, False)
+    # crumbs of rotten wood lying on the floor
+    fl = out["floor"]
+    for _ in range(14):
+        u, v = rnd.randrange(16), rnd.randrange(16)
+        fl.putpixel((u, v), _shade(p["crumbs"], 0.55 + 0.35 * (v / 16)) + (255,))
+
+    # the wet streak: from just under the lip down, narrowing and breaking up toward its foot (cutout: each pixel on
+    # or off)
+    st = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    x0, y0, x1, y1 = STAIN
+    for row in range(16 - y1, 16 - y0):         # texture rows 9..15 (the face's top under the lip at 9)
+        down = (row - (16 - y1)) / max(1, (y1 - y0) - 1)   # 0 at the lip, 1 at the foot
+        half = 2.4 - 1.5 * down
+        for u in range(x0, x1):
+            off = abs(u + 0.5 - 8.0)
+            if off > half:
+                continue
+            keep = 0.95 - 0.55 * down - (0.25 if off > half - 0.8 else 0)
+            if rnd.random() < keep:
+                st.putpixel((u, row), _shade(p["stain"], 0.9 + rnd.random() * 0.2) + (255,))
+    out["stain"] = st
+    return out
+
+
+def _uri_img(img):
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def _uri_file(path):
+    return "data:image/png;base64," + base64.b64encode(Path(path).read_bytes()).decode()
+
+
+# --- the trees ----------------------------------------------------------------------------------------------------------
+SIDES = {"south": (0, 1), "north": (0, -1), "east": (1, 0), "west": (-1, 0)}
+
+
+def site(solid, extra_blocked=frozenset(), lowest=3, highest=7, prefer=("south", "west", "east", "north")):
+    """Where a two-block hole fits: trunk above, below and on both sides of its two blocks, open air 3 blocks out in
+    front (the wild hives' rule, WildHives.site, with a shorter front)."""
+    best = None
+    for (x, y, z) in sorted(solid):
+        if not (lowest <= y <= highest):
+            continue
+        for name in prefer:
+            dx, dz = SIDES[name]
+            px, pz = (1, 0) if dx == 0 else (0, 1)
+            ok = all((x, y + k, z) in solid for k in (-1, 0, 1, 2))
+            ok = ok and all((x + px * s, y + k, z + pz * s) in solid for s in (-1, 1) for k in (0, 1))
+            ok = ok and all((x + dx * f, y + k, z + dz * f) not in solid and (x + dx * f, y + k, z + dz * f)
+                            not in extra_blocked for f in (1, 2, 3) for k in (0, 1))
+            if ok:
+                score = (prefer.index(name), abs(y - 4))
+                if best is None or score < best[0]:
+                    best = (score, {"x": x, "y": y, "z": z, "facing": name})
+    return best[1] if best else None
+
+
+def acacia(g, day):
+    def at(ev):
+        v = -1
+        for i in range(0, len(ev), 2):
+            if ev[i] <= day:
+                v = ev[i + 1]
+            else:
+                break
+        return v
+
+    k = g["kind"]
+    barks = [f"{k}_thorn_bark_{b}" for b in ("live_0", "live_2", "rib", "ancient_grey")]
+    trunk = []
+    for c in g["trunk"]:
+        v = at(c[3:])
+        if v >= 0:
+            trunk.append([c[0], c[1], c[2], barks[v]])
+    roots = []
+    for c in g["roots"]:
+        v = at(c[3:])
+        if v > 0:
+            roots.append([c[0], c[1], c[2], v])
+    cubes = []
+    for c in g["cubes"]:
+        v = at(c[3:])
+        if v >= 0:
+            cubes.append([c[0], c[1], c[2], trv.TILES.get(v, barks[0])])
+    solid = {(x, y, z) for x, y, z, _ in trunk}
+    near = {(x // 4, y // 4, z // 4) for x, y, z, _ in cubes}
+    s = site(solid, near)
+    return {"trunk": trunk, "roots": roots, "cubes": cubes, "leaves": [], "site": s, "barkOf": barks[0]}
+
+
+def baobab(cells):
+    trunk, leaves = [], []
+    for x, y, z, part in cells:
+        if part in ("bark", "inner", "fibre", "thin"):
+            trunk.append([x, y, z, "baobab_fibre" if part == "fibre" else "baobab_bark"])
+        elif part == "leaves":
+            leaves.append([x, y, z])
+    solid = {(x, y, z) for x, y, z, _ in trunk}
+    s = site(solid, lowest=3, highest=6)
+    return {"trunk": trunk, "roots": [], "cubes": [], "leaves": leaves, "site": s, "barkOf": "baobab_bark"}
+
+
+def bee_hollow(kind):
+    """Neon's closed bee hollow (two blocks), for the same place: its bark is the trunk's in the game."""
+    wood = "baobab" if kind == "baobab" else "acacia"
+    out = []
+    for half in ("lower", "upper"):
+        m = json.loads((ASSETS / f"models/block/cavity_beehive_{wood}_closed_{half}.json").read_text(encoding="utf-8"))
+        out.append(m)
+    return out
+
+
+def main():
+    lower, upper = split(hole_elements())
+    faces = sum(len(e["faces"]) for e in lower["elements"] + upper["elements"])
+    print(f"tree hole: {len(lower['elements'])} + {len(upper['elements'])} elements, {faces} faces")
+    shapes = json.loads(ACACIAS.read_text(encoding="utf-8"))
+    trees = {}
+    names = {"umbrella": "Umbrella thorn", "camel": "Camel thorn"}
+    for g in shapes["growing"]:
+        if g["form"] != "A":
+            continue
+        t = acacia(g, 119)
+        t.update(label=f"{names[g['kind']]} (ancient)", kind=g["kind"])
+        trees[g["kind"]] = t
+    bb = json.loads(BAOBABS.read_text(encoding="utf-8"))["trees"]
+    for seed in ("1", "2", "3", "4"):
+        t = baobab(bb[seed])
+        if t["site"]:
+            t.update(label="Baobab", kind="baobab")
+            trees["baobab"] = t
+            break
+    for key, t in trees.items():
+        print(f"  {key}: {len(t['trunk'])} trunk blocks, hole at {t['site']}")
+        if not t["site"]:
+            raise SystemExit(f"no place for a hole in the {key}")
+    tex = {}
+    names_tex = {"baobab_bark", "baobab_fibre", "baobab_leaves"}
+    for t in trees.values():
+        names_tex |= {c[3] for c in t["trunk"]} | {c[3] for c in t["cubes"]}
+    for n in sorted(names_tex):
+        tex[n] = _uri_file(TEX / f"{n}.png")
+    paints = {}
+    for kind in PAINT:
+        paints[kind] = {k: _uri_img(v) for k, v in paint(kind).items()}
+    bees = {kind: bee_hollow(kind) for kind in PAINT}
+    bee_tex = {}
+    for kind, (lo, up) in bees.items():
+        for m in (lo, up):
+            for var, ref in m["textures"].items():
+                name = ref.split("/")[-1]
+                if name not in bee_tex and (TEX / f"{name}.png").exists():
+                    bee_tex[name] = _uri_file(TEX / f"{name}.png")
+    data = {"hole": [lower, upper], "trees": trees, "tex": tex, "paints": paints, "bees": bees, "beeTex": bee_tex,
+            "grass": trv.game_texture("grass_block_top")}
+    viewer_page.build("tree_hole.template.html", data, OUT)
+
+
+if __name__ == "__main__":
+    main()

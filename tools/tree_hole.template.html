@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree Hole Look</title>
+<meta name="claude:search" content="A 3D look at a tree hole block for a Minecraft savanna mod, set in the trunks of an umbrella thorn, a camel thorn and a baobab. Turn and zoom the tree, peer into the hole, and switch between the empty hole and the same hole with a wild bee hive in it. Like a block model viewer, with short notes on the real tree holes it copies.">
+<style>
+/* VOICE everyday look check: one question (does it look like a real old hole in a living tree?), answered by eye
+   IDEA a naturalist's walk up to a hollow tree: from the ground, then close, then peering in
+   PICTURE the live 3D tree as the game draws it, the camera on the hole; buttons for tree, empty or bees, camera
+   COLOUR sawdust tan page, dark bark ink, the acacia heartwood's red-brown as the one accent
+   TYPE system sans, heavy titles
+   LAYOUT title across the top, the tree full width beneath, controls in rows under it, short notes last */
+:root{color-scheme:light dark;--bg:light-dark(#f3ead9,#17120d);--panel:light-dark(#fffaf1,#221b14);--ink:light-dark(#22170f,#efe4d2);--muted:light-dark(#6c5a45,#b3a38b);--line:light-dark(#dcc9a8,#3b3125);--accent:light-dark(#8a3f26,#e9845c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(30px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:62ch}
+#wrap{position:relative;height:min(66vh,700px);min-height:340px;margin:8px max(4vw,16px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#cfe0e6}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#what{margin:0 max(4vw,16px);color:var(--muted);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px max(4vw,16px)}
+.row>span{font-weight:600;min-width:6.5em}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px 28px;padding:14px max(4vw,16px) 32px;max-width:1240px}
+.notes div{border-top:2px solid var(--line);padding-top:8px}
+.notes b{display:block;font-size:19px;font-weight:800;color:var(--accent)}
+.notes p{margin:2px 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>A tree hole for the savanna trees</h1>
+  <p>The hole as its own block, set in the game's own trees. Nothing here is in the game yet: it is the look, for your OK. Drag to turn, scroll or pinch to zoom.</p>
+</header>
+<div id="wrap"><canvas id="c" aria-label="A tree with a hole in its trunk, drawn as the game draws blocks"></canvas><div id="labels"></div></div>
+<p id="what"></p>
+<div class="row" id="trees"><span>Tree</span></div>
+<div class="row" id="fills"><span>In the hole</span></div>
+<div class="row" id="cams"><span>Camera</span></div>
+<div class="row" id="extras"><span>Also</span></div>
+<section class="notes">
+  <div><b>A rolled lip</b><p>A living tree heals round a hole: new bark grows over the edge and rolls in. That lip is smoother and paler than the bark round it, and it stands out from the trunk, so the hole reads as old and healed, not broken.</p></div>
+  <div><b>Thicker at the sides</b><p>Healing wood grows fastest at the sides of a wound, so the lip is two pixels wide at the sides and one at the top and bottom.</p></div>
+  <div><b>Taller than wide</b><p>Holes rot in where a branch broke off and follow the grain up and down: an almond shape, rounded at the foot and pointed at the top, 8 pixels wide and 18 tall.</p></div>
+  <div><b>Deep and dark</b><p>The bark is 2.5 pixels thick, lined inside with rotten red-brown heartwood. Behind it is a hollow chamber the size of the bee hollow's, its paint darkening to near black at the back, because the game lights the inside of a block as brightly as the outside.</p></div>
+  <div><b>Gum running down</b><p>Acacias ooze amber gum where their bark is wounded, so a few beads of it hang under the lip on a trail of dried gum. A baobab makes no gum: under its hole the bark is stained dark by wet sap instead.</p></div>
+  <div><b>Crumbs on the sill</b><p>A few crumbs of rotten wood lie on the lower lip, pushed out from inside.</p></div>
+  <div><b>The tree's own bark</b><p>The hole's bark is the bark of the trunk it sits in, so it matches every acacia's bark age and the baobab's smooth grey. The lip and the inside have their own paint for each kind of tree.</p></div>
+  <div><b>Bees moving in</b><p>Real bees wall a big entrance down with bee glue. "Bees moved in" shows Neon's bee hollow in the same two blocks: a swarm that takes this hole would turn it into that, with the bees' narrow slit inside the old opening.</p></div>
+  <div><b>Left out here</b><p>No animals yet, and the guard bees on the bee hollow are drawn by the game, not here. The acacias show their trunk and limbs without leaves, so the trunk stays clear.</p></div>
+</section>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const settings = Viewer.settingsFromHash({tree: 'umbrella', fill: 'empty', cam: 'ground', player: 1});
+settings.tree = String(settings.tree);
+const wrap = document.getElementById('wrap');
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap, labels: document.getElementById('labels'), sky: '#cfe0e6', fog: [45, 140], shadow: 20});
+const K = (x, y, z) => x + ',' + y + ',' + z;
+
+// --- Minecraft's way with a block model: faces as seen from outside, turned by the block state, its own light ------
+const NORMAL = {north: [0, 0, -1], south: [0, 0, 1], west: [-1, 0, 0], east: [1, 0, 0], up: [0, 1, 0], down: [0, -1, 0]};
+const SHADE = {up: 1, down: 0.5, north: 0.8, south: 0.8, west: 0.6, east: 0.6};
+const FACES = Object.keys(NORMAL);
+const RING = ['north', 'east', 'south', 'west'];
+const TURNS = {south: 0, west: 1, north: 2, east: 3};       // the hole's model faces south; the block state turns it
+const turnDir = (f, n) => RING.includes(f) ? RING[(RING.indexOf(f) + n) % 4] : f;
+const turnPt = (p, n) => { let [x, y, z] = p; for (let i = 0; i < n; i++) [x, z] = [16 - z, x]; return [x, y, z]; };
+function corners(face, [x0, y0, z0], [x1, y1, z1]) {      // top left, top right, bottom right, bottom left
+  switch (face) {
+    case 'north': return [[x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0]];
+    case 'south': return [[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]];
+    case 'west': return [[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0]];
+    case 'east': return [[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1]];
+    case 'up': return [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
+    default: return [[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]];
+  }
+}
+function autoUV(face, [x0, y0, z0], [x1, y1, z1]) {      // Minecraft's own uv for a face with none given
+  switch (face) {
+    case 'up': return [x0, z0, x1, z1];
+    case 'down': return [x0, 16 - z1, x1, 16 - z0];
+    case 'north': return [16 - x1, 16 - y1, 16 - x0, 16 - y0];
+    case 'south': return [x0, 16 - y1, x1, 16 - y0];
+    case 'west': return [z0, 16 - y1, z1, 16 - y0];
+    default: return [16 - z1, 16 - y1, 16 - z0, 16 - y0];
+  }
+}
+
+// --- textures: a key for each picture, made into a texture once -----------------------------------------------------
+const maps = {};
+function uriOf(key) {
+  const [src, a, b] = key.split(':');
+  return src === 'paint' ? DATA.paints[a][b] : src === 'bee' ? DATA.beeTex[a] : DATA.tex[a];
+}
+function mapOf(key) { return maps[key] || (maps[key] = Viewer.loadTexture(uriOf(key))); }
+
+// quads gathered by texture, drawn flat with the game's light for each face's way
+function Batch() {
+  const by = {};
+  return {
+    quad(key, pts, uv, light) {
+      const b = by[key] || (by[key] = {p: [], u: [], c: []});
+      const [u0, v0, u1, v1] = uv, uvs = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+      [0, 3, 2, 0, 2, 1].forEach(q => { b.p.push(...pts[q]); b.u.push(uvs[q][0] / 16, 1 - uvs[q][1] / 16); b.c.push(light, light, light); });
+    },
+    into(group, doubleSided) {
+      Object.entries(by).forEach(([key, b]) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
+        const m = new THREE.MeshBasicMaterial({map: mapOf(key), vertexColors: true, alphaTest: 0.5,
+          side: doubleSided && doubleSided(key) ? THREE.DoubleSide : THREE.FrontSide});
+        group.add(new THREE.Mesh(g, m));
+      });
+    },
+  };
+}
+
+// --- the tree, the hole (or the bees' hollow) in it, the ground and a player for size -----------------------------
+let group = null, player = null, tree = null, F = null, N = null, P = null;
+function build() {
+  if (group) { st.scene.remove(group); group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  group = new THREE.Group();
+  tree = DATA.trees[settings.tree];
+  const s = tree.site, kind = tree.kind;
+  const lowK = K(s.x, s.y, s.z), upK = K(s.x, s.y + 1, s.z);
+  const solid = new Set(tree.trunk.filter(c => c[1] >= 0).map(c => K(c[0], c[1], c[2])));
+  solid.delete(lowK); solid.delete(upK);
+  const barkAt = new Map(tree.trunk.map(c => [K(c[0], c[1], c[2]), c[3]]));
+  const batch = Batch();
+  const at = (x, y, z, p) => [x + p[0] / 16, y + p[1] / 16, z + p[2] / 16];
+  // trunk blocks: bark on every side that shows
+  tree.trunk.forEach(([x, y, z, bark]) => {
+    const k = K(x, y, z);
+    if (y < 0 || k === lowK || k === upK) return;
+    FACES.forEach(face => {
+      const n = NORMAL[face];
+      if (solid.has(K(x + n[0], y + n[1], z + n[2])) || (face === 'down' && y === 0)) return;
+      batch.quad('tex:' + bark, corners(face, [0, 0, 0], [16, 16, 16]).map(p => at(x, y, z, p)), [0, 0, 16, 16], SHADE[face]);
+    });
+  });
+  // root steps round the foot (9, 6 and 3.2 px high)
+  const RH = [9, 6, 3.2], RIN = [1, 1, 2.5];
+  tree.roots.forEach(([x, y, z, step]) => {
+    const h = RH[step - 1], i = RIN[step - 1], f = [i, 0, i], t = [16 - i, h, 16 - i];
+    ['up', 'north', 'south', 'east', 'west'].forEach(face => {
+      const n = NORMAL[face];
+      if (solid.has(K(x + n[0], y + n[1], z + n[2]))) return;
+      batch.quad('tex:' + tree.barkOf, corners(face, f, t).map(p => at(x, y, z, p)), autoUV(face, f, t), SHADE[face]);
+    });
+  });
+  // limbs: quarter-block cubes, as the game keeps them
+  const cubes = new Set(tree.cubes.map(c => K(c[0], c[1], c[2])));
+  const q4 = v => Math.floor(v / 4), m4 = v => ((v % 4) + 4) % 4;
+  tree.cubes.forEach(([x, y, z, tile]) => {
+    const bx = q4(x), by = q4(y), bz = q4(z), f = [m4(x) * 4, m4(y) * 4, m4(z) * 4], t = [f[0] + 4, f[1] + 4, f[2] + 4];
+    FACES.forEach(face => {
+      const n = NORMAL[face], nx = x + n[0], ny = y + n[1], nz = z + n[2];
+      if (cubes.has(K(nx, ny, nz)) || solid.has(K(q4(nx), q4(ny), q4(nz)))) return;
+      batch.quad('tex:' + tile, corners(face, f, t).map(p => at(bx, by, bz, p)), autoUV(face, f, t), SHADE[face]);
+    });
+  });
+  // the baobab's leaves
+  const leaves = new Set(tree.leaves.map(c => K(c[0], c[1], c[2])));
+  tree.leaves.forEach(([x, y, z]) => FACES.forEach(face => {
+    const n = NORMAL[face], nk = K(x + n[0], y + n[1], z + n[2]);
+    if (solid.has(nk) || leaves.has(nk)) return;
+    batch.quad('tex:baobab_leaves', corners(face, [0, 0, 0], [16, 16, 16]).map(p => at(x, y, z, p)), [0, 0, 16, 16], SHADE[face]);
+  }));
+  // the hole's two blocks, or Neon's bee hollow in the same place
+  const turns = TURNS[s.facing];
+  const models = settings.fill === 'bees' ? DATA.bees[kind] : DATA.hole;
+  models.forEach((m, half) => {
+    const y = s.y + half, bark = barkAt.get(half ? upK : lowK);
+    const texKey = ref => {
+      let v = ref.slice(1);
+      for (let i = 0; i < 4 && m.textures[v] && m.textures[v].startsWith('#'); i++) v = m.textures[v].slice(1);
+      if (settings.fill !== 'bees') return v === 'bark' ? 'tex:' + bark : 'paint:' + kind + ':' + v;
+      const name = (m.textures[v] || '').split('/').pop();
+      return /^beehive_(acacia|baobab)_bark$/.test(name) ? 'tex:' + bark : 'bee:' + name;
+    };
+    m.elements.forEach(el => Object.entries(el.faces).forEach(([face, fc]) => {
+      if (fc.cullface) {
+        const n = NORMAL[turnDir(fc.cullface, turns)];
+        if (solid.has(K(s.x + n[0], y + n[1], s.z + n[2]))) return;
+      }
+      const pts = corners(face, el.from, el.to).map(p => at(s.x, y, s.z, turnPt(p, turns)));
+      batch.quad(texKey(fc.texture), pts, fc.uv || autoUV(face, el.from, el.to), SHADE[turnDir(face, turns)]);
+    }));
+  });
+  batch.into(group, key => key === 'tex:baobab_leaves');
+  // the savanna's grass
+  const cx = s.x + 0.5, cz = s.z + 0.5;
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(64, 64), new THREE.MeshBasicMaterial(DATA.grass
+    ? {map: Viewer.loadTexture(DATA.grass, 64, 64), color: '#bfb755'} : {color: '#a8a04c'}));
+  grass.rotation.x = -Math.PI / 2; grass.position.set(cx, 0, cz); group.add(grass);
+  st.scene.add(group);
+  // where the hole is: its opening's middle on the bark (F), straight out (N), and across (P)
+  const d = NORMAL[s.facing];
+  N = new THREE.Vector3(d[0], 0, d[2]); P = new THREE.Vector3(-d[2], 0, d[0]);
+  F = new THREE.Vector3(cx + d[0] * 0.5, s.y + 17 / 16, cz + d[2] * 0.5);
+  placePlayer();
+  document.getElementById('what').textContent = `${tree.label}: the hole's foot ${s.y} blocks up the trunk, facing ${s.facing}.` +
+    (settings.fill === 'bees' ? ' Shown with bees moved in (Neon\'s closed bee hollow).' : '');
+}
+
+function placePlayer() {
+  if (!player) {
+    player = new THREE.Group();
+    [[0.5, 0.75, 0.25, 0.375, '#3b4a8f'], [0.5, 0.75, 0.25, 1.125, '#2f9c9c'], [0.5, 0.5, 0.5, 1.55, '#b98a68']].forEach(([w, h, dp, y, col]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dp), new THREE.MeshBasicMaterial({color: col}));
+      m.position.y = y; player.add(m);
+    });
+    st.scene.add(player);
+    st.tag('Player, 1.8 blocks', player, () => 1.85);
+  }
+  const at = F.clone().addScaledVector(N, 2.6).addScaledVector(P, -1.3);
+  player.position.set(at.x, 0, at.z);
+  player.lookAt(F.x, 0, F.z);
+  player.visible = !!settings.player;
+}
+
+// --- cameras: from the ground as a player walks up, close, from the side, peering in, the whole tree --------------
+function camera(key) {
+  settings.cam = key;
+  const v = (n, p, up) => F.clone().addScaledVector(N, n).addScaledVector(P, p).add(new THREE.Vector3(0, up, 0));
+  // the whole tree: far enough out for its trunk, limbs and leaves
+  let reach = 8, top = 10;
+  [...tree.trunk, ...tree.leaves, ...tree.cubes.map(c => [c[0] / 4, c[1] / 4, c[2] / 4])].forEach(c => {
+    reach = Math.max(reach, Math.hypot(c[0] - F.x, c[2] - F.z) + 4); top = Math.max(top, c[1] + 1);
+  });
+  reach = Math.max(reach, top * 0.9);
+  const views = {
+    ground: [new THREE.Vector3(...v(4.5, 1.2, 0).toArray()).setY(1.62), F],
+    close: [v(2.7, 0.15, -0.2), F.clone().add(new THREE.Vector3(0, -0.25, 0))],
+    side: [v(1.3, 1.5, 0.35), F],
+    peek: [v(0.62, 0.05, 0.1), F.clone().addScaledVector(N, -0.6)],
+    tree: [v(reach * 1.35, reach * 0.5, top * 0.55 - F.y), new THREE.Vector3(F.x - N.x * 1.5, top * 0.4, F.z - N.z * 1.5)],
+  };
+  const [pos, target] = views[key] || views.ground;
+  st.setView(st.camera, [pos.toArray(), target.toArray()]);
+  setCam(key);
+}
+
+const setTree = Viewer.buttons(document.getElementById('trees'),
+  Object.entries(DATA.trees).map(([k, t]) => [k, t.label]), k => { settings.tree = k; setTree(k); build(); camera(settings.cam); });
+const setFill = Viewer.buttons(document.getElementById('fills'),
+  [['empty', 'Empty hole'], ['bees', 'Bees moved in', 'Neon\'s closed bee hollow in the same two blocks']],
+  k => { settings.fill = k; setFill(k); build(); });
+const setCam = Viewer.buttons(document.getElementById('cams'),
+  [['ground', 'From the ground'], ['close', 'Close'], ['side', 'From the side'], ['peek', 'Peer in'], ['tree', 'Whole tree']], camera);
+const extras = document.getElementById('extras');
+const playerBtn = document.createElement('button');
+playerBtn.textContent = 'Player for size';
+playerBtn.onclick = () => { settings.player = settings.player ? 0 : 1; playerBtn.classList.toggle('on', !!settings.player); placePlayer(); };
+playerBtn.classList.toggle('on', !!settings.player);
+extras.appendChild(playerBtn);
+
+st.controls.minDistance = 0.05;
+if (!(settings.tree in DATA.trees)) settings.tree = Object.keys(DATA.trees)[0];
+setTree(settings.tree); setFill(settings.fill);
+build(); camera(settings.cam);
+st.start();
+}
+</script>
+</body>
+</html>
