@@ -202,7 +202,36 @@
    [
     "idle_perch",
     "death"
+   ],
+   [
+    "threat_squeak_out",
+    "takeoff"
+   ],
+   [
+    "cruise_fly",
+    "land"
+   ],
+   [
+    "land",
+    "walk"
+   ],
+   [
+    "walk",
+    "takeoff"
+   ],
+   [
+    "hover_fly",
+    "death"
+   ],
+   [
+    "cruise_fly",
+    "death"
+   ],
+   [
+    "feed_sip",
+    "death"
    ]
-  ]
+  ],
+  "switches_about": "The game's extra clip changes (Claude, 2026-12-09, docs/plans/prey-batch-2-game.md step 4; keep them when re-exporting): startled while warning it takes off from the warning's end, it lands from a cruise as from a hover, at a hive it lands and crawls in, crawls out and takes off from the crawl, and killed in the air or at a flower it dies there."
  }
 }

@@ -1,0 +1,238 @@
+# The rhinoceros beetle in the game, frame by frame (2026-12-08, CLAUDE.md's hard rule: every clip filmed in the real
+# game, frozen and stepped, from three sides; docs/plans/prey-batch-2-game.md step 2).
+# rhinoceros_beetle_frames: each clip on a still one named film:<clip> (it plays only that clip, looped) on flat grass,
+#   the horned male (mahogany) all 8 clips; the hornless female (obsidian) idle, horn_threat, takeoff and fly; one still
+#   of the obsidian male and of the mahogany female; from the side, three quarters from the front and above, and from the
+#   front (cameras "sized": in its box, 0.42 wide), each burst covering the whole clip.
+# rhinoceros_beetle_moves: a led male sent up a 1-block step (its west face at x -5) and back down: it has no block moves,
+#   so it flies over the step each way (takeoff, fly, land), stepped 2 ticks a picture from three sides, recorded; on top
+#   it turns round on the spot (about 100 ticks) and walks back to the edge, so the way down is filmed 200 ticks on.
+#   Between clips each film beetle is sent 90 blocks off, not into the void: one dying there puffs its death smoke
+#   where the camera last drew it, on the stage (the first film, 2026-12-08).
+# rhinoceros_beetle_dug: at noon a female beside a fallen branch (lying north-south at x 48, z -1 to 1) digs herself in
+#   (dig_push 5 s) and lies sunk half her height; filmed from the north, the west (behind her) and above, none looking
+#   through the branch (CLAUDE.md's camera rule: the front camera would look through it, so there is none).
+# rhinoceros_beetle_contest: at midnight two males beside the same branch (sizes 1.1 and 0.85, a block apart, both
+#   digging) face off with their horns, two tosses each, and the smaller flies off north (away from the bigger, give or
+#   take 30 degrees, 6 to 10 blocks) and keeps 4 blocks off him: the cameras sit south-west, west and above the bigger,
+#   off its line of flight; it waits 100 ticks first, for the last scene's beetle's death smoke on the same spot to go.
+#   ./gradlew runFilm -PfilmScene=tools/film/rhinoceros_beetle_frames.film
+#   pictures in run-film/screenshots/rhinoceros_beetle_frames/ (and _moves, _dug, _contest); contact sheets:
+#   python tools/film_sheet.py run-film/screenshots/rhinoceros_beetle_frames horn_threat_side_ horn_threat_side.png
+scene rhinoceros_beetle_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 40
+wait 40
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst idle 15 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst walk 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,CustomName:'"film:dig_push"'}
+aim film:dig_push
+wait 10
+cmd tick freeze
+burst dig_push 18 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,CustomName:'"film:horn_threat"'}
+aim film:horn_threat
+wait 10
+cmd tick freeze
+burst horn_threat 26 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,CustomName:'"film:takeoff"'}
+aim film:takeoff
+wait 10
+cmd tick freeze
+burst takeoff 18 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,CustomName:'"film:fly"'}
+aim film:fly
+wait 10
+cmd tick freeze
+burst fly 8 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,CustomName:'"film:land"'}
+aim film:land
+wait 10
+cmd tick freeze
+burst land 18 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst death 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:0b,OwnSize:1.0f,Coat:1b,CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst female_idle 15 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:0b,OwnSize:1.0f,Coat:1b,CustomName:'"film:horn_threat"'}
+aim film:horn_threat
+wait 10
+cmd tick freeze
+burst female_horn_threat 26 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:0b,OwnSize:1.0f,Coat:1b,CustomName:'"film:takeoff"'}
+aim film:takeoff
+wait 10
+cmd tick freeze
+burst female_takeoff 18 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:0b,OwnSize:1.0f,Coat:1b,CustomName:'"film:fly"'}
+aim film:fly
+wait 10
+cmd tick freeze
+burst female_fly 8 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:1b,OwnSize:1.0f,Coat:1b,CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst obsidian_male_idle 2 20
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cmd summon antcolonies:rhinoceros_beetle 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],Male:0b,OwnSize:1.0f,Coat:0b,CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst mahogany_female_idle 2 20
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:rhinoceros_beetle] 46.5 -61 90.5
+wait 30
+cmd kill @e[type=item]
+cam off
+aim off
+scene rhinoceros_beetle_moves
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill -20 -61 -6 20 -55 6 minecraft:air
+cmd fill -20 -63 -6 20 -63 6 minecraft:dirt
+cmd fill -20 -62 -6 20 -62 6 minecraft:grass_block
+cmd fill -5 -62 -6 20 -62 6 minecraft:dirt
+cmd fill -5 -61 -6 20 -61 6 minecraft:grass_block
+lens 40
+wait 20
+walker antcolonies:rhinoceros_beetle -6.6 -61 0.5 -90 Led:1b,Male:1b,OwnSize:1.0f
+aim film-walker
+cam side 0 0.8 -3.6 sized
+cam three 2.4 2.4 -2.6 sized
+cam front 3.6 3.0 0 sized
+record on 1 all
+# (its walk is 0.16 blocks a second: the speed setting 0.241 is its clip's pace, SmallCreature.speedFor; it takes off
+# about 0.5 blocks short of the step, about 60 ticks on)
+go -2 -60 0 0.241
+step 30
+burst rhinoceros_beetle_up 60 2
+step 40
+go -11 -61 0 0.241
+step 200
+burst rhinoceros_beetle_down 60 2
+record off
+cam off
+aim off
+scene rhinoceros_beetle_dug
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+cmd setblock 48 -61 -1 antcolonies:fallen_branch[axis=z,part=base]
+cmd setblock 48 -61 0 antcolonies:fallen_branch[axis=z,part=middle]
+cmd setblock 48 -61 1 antcolonies:fallen_branch[axis=z,part=tip]
+lens 40
+wait 20
+cmd summon antcolonies:rhinoceros_beetle 47.5 -61 0.5 {Rotation:[90f,0f],Male:0b,OwnSize:1.0f,Coat:0b,CustomName:'"digger"'}
+aim digger
+cam north 0 1.2 -3.4 sized
+cam behind -3.4 1.4 0 sized
+cam above 0.4 4.5 0.2 sized
+record on 1 all
+step 10
+burst rhinoceros_beetle_digging_in 40 4
+step 20
+burst rhinoceros_beetle_dug_in 8 5
+record off
+cam off
+aim off
+scene rhinoceros_beetle_contest
+cmd time set midnight
+cmd weather clear
+cmd effect give @a minecraft:night_vision infinite 0 true
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+cmd setblock 48 -61 -1 antcolonies:fallen_branch[axis=z,part=base]
+cmd setblock 48 -61 0 antcolonies:fallen_branch[axis=z,part=middle]
+cmd setblock 48 -61 1 antcolonies:fallen_branch[axis=z,part=tip]
+lens 40
+wait 100
+cmd summon antcolonies:rhinoceros_beetle 47.5 -61 0.5 {Rotation:[-90f,0f],Male:1b,OwnSize:1.1f,Coat:0b,CustomName:'"big"'}
+cmd summon antcolonies:rhinoceros_beetle 47.5 -61 -0.5 {Rotation:[-90f,0f],Male:1b,OwnSize:0.85f,Coat:1b,CustomName:'"small"'}
+aim big
+cam southwest -2.4 2.0 3.6 sized
+cam west -3.6 1.0 -0.6 sized
+cam above 0.2 5.0 -0.6 sized
+record on 1 all
+step 5
+burst rhinoceros_beetle_face_off 80 3
+record off
+cam off
+aim off
+cmd effect clear @a minecraft:night_vision

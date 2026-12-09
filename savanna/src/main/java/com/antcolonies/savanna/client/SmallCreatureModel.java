@@ -1,7 +1,6 @@
 package com.antcolonies.savanna.client;
 
 import com.antcolonies.savanna.SavannaMod;
-import com.antcolonies.savanna.animal.PicassoShieldBugEntity;
 import com.antcolonies.savanna.animal.SmallCreature;
 
 import net.minecraft.client.Minecraft;
@@ -15,14 +14,20 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 
 /**
  * The model of a small creature (2026-12-03: the King Baboon spider and the three prey insects, Neon's models and clips):
- * its own geo, clips and coat by its model's name; the Picasso shield bug's coat is the one it wears
- * ({@link PicassoShieldBugEntity#COATS}). On a block move it is drawn on the move's path, not its box
- * ({@link com.antcolonies.entity.body.MoveRider#drawnShift}); the step clip carries all of its body.
+ * its own geo, clips and coat by its model's name; its geo and coat are the ones it wears ({@link SmallCreature#look},
+ * {@link SmallCreature#coat}: the Picasso shield bug's eight coats, the rhinoceros beetle's hornless female and her two
+ * coats, 2026-12-08), its clips always its kind's. On a block move it is drawn on the move's path, not its box
+ * ({@link com.antcolonies.entity.body.MoveRider#drawnShift}); the step clip carries all of its body. Dug in, it is drawn
+ * sunk into the ground ({@link SmallCreature#drawnSink}).
  */
 public class SmallCreatureModel<T extends SmallCreature> extends DefaultedEntityGeoModel<T> {
     /** Its block moves are drawn on their path only within this many blocks of the camera. */
     private static final double NEAR = 32.0;
-    private final ResourceLocation[] coats;
+    private final String model;
+    /** Its coats' last names (after its look's name: "" the first). */
+    private final String[] coats;
+    /** Each look's geo and each look and coat's texture, made once. */
+    private final java.util.Map<String, ResourceLocation> geos = new java.util.HashMap<>(), textures = new java.util.HashMap<>();
 
     public SmallCreatureModel(String model) {
         this(model, new String[] {""});
@@ -30,16 +35,21 @@ public class SmallCreatureModel<T extends SmallCreature> extends DefaultedEntity
 
     public SmallCreatureModel(String model, String[] coats) {
         super(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, model));
-        this.coats = new ResourceLocation[coats.length];
-        for (int c = 0; c < coats.length; c++) {
-            this.coats[c] = ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/" + model + coats[c] + ".png");
-        }
+        this.model = model;
+        this.coats = coats.clone();
+    }
+
+    @Override
+    public ResourceLocation getModelResource(T creature) {
+        String look = creature.look();
+        return look.equals(model) ? super.getModelResource(creature)
+                : geos.computeIfAbsent(look, l -> ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "geo/entity/" + l + ".geo.json"));
     }
 
     @Override
     public ResourceLocation getTextureResource(T creature) {
-        int coat = creature instanceof PicassoShieldBugEntity bug ? bug.coat() : 0;
-        return coats[Mth.clamp(coat, 0, coats.length - 1)];
+        String name = creature.look() + coats[Mth.clamp(creature.coat(), 0, coats.length - 1)];
+        return textures.computeIfAbsent(name, n -> ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "textures/entity/" + n + ".png"));
     }
 
     @Override
@@ -60,6 +70,12 @@ public class SmallCreatureModel<T extends SmallCreature> extends DefaultedEntity
             root.setPosY(0.0F);
             root.setPosZ(0.0F);
             root.setRotY(0.0F);
+        }
+        double sink = creature.drawnSink(pt);
+        if (sink > 0.0) {
+            // dug in: its root drawn that far down (blocks to model px at its drawn scale and size)
+            double scale = creature.modelScale() * Math.max(0.05, creature.getScale());
+            StandTilt.nudge(root, new Vector3d(0.0, -sink / scale * 16.0, 0.0));
         }
         boolean onMove = creature.rider().play() != null;
         if (!onMove && Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z) > NEAR * NEAR) {

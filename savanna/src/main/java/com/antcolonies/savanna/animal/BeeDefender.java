@@ -288,9 +288,9 @@ public final class BeeDefender {
         }
         vel = vel.add(change);
         Vec3 next = at.add(vel);
-        if (!BeeFlight.fits(level, BeeFlight.body(next))) {
+        if (!HoverFlight.fits(level, HoverFlight.BEE.body(next))) {
             Vec3 up = at.add(0, Math.max(0.1, vel.length()), 0);
-            if (BeeFlight.fits(level, BeeFlight.body(up))) {
+            if (HoverFlight.fits(level, HoverFlight.BEE.body(up))) {
                 next = up;
             } else {
                 next = at;

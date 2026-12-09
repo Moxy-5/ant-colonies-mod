@@ -1,0 +1,256 @@
+# The death's-head hawk moth in the game, frame by frame (2026-12-09, CLAUDE.md's hard rule: every clip filmed in the
+# real game, frozen and stepped, from three sides; docs/plans/prey-batch-2-game.md step 4). NOT FILMED YET: the user's
+# rule (2026-12-09), no films till they say so.
+# moth_frames: each clip on a still one named film:<clip> (it plays only that clip, looped), the classic coat, all 11
+#   clips: the sitting ones (idle_perch, walk, the warning in, held and out, takeoff, land, death) on flat grass, the
+#   flying ones (hover_fly, feed_sip, cruise_fly) a block up in the air; one still of the Midnight coat sitting and
+#   hovering; from the side, three quarters from the front and above, and from the front (cameras "sized": 1.3 blocks
+#   off). A still with no perch of its own is drawn level along its heading (DATA_SURFACE none). Between clips each film
+#   moth is sent 90 blocks off (never into the void: a death there puffs its smoke on the stage).
+# moth_bark: at noon a moth put down a block east of a trunk of umbrella thorn clings head up to its east face (its
+#   first tick reads the world); stepped 4 ticks a picture for a few seconds (still on the bark); then the clock is set
+#   to 19:40 and it takes off (the turn from the bark to the air, takeoff's 17 ticks) and flies away; stepped 2 ticks a
+#   picture, recorded.
+# moth_lily: at 20:00 a moth 4 blocks west of an open river lily full of nectar flies to it, hovers and sips at a flower,
+#   the next flower of the same plant, and goes; stepped 3 ticks a picture, recorded.
+# moth_light: at 21:00 a moth 9 blocks off a glowstone on the ground flies to it and circles it; stepped 3 ticks a
+#   picture, recorded.
+# moth_hive: at 21:00 a moth 6 blocks north of a mature hanging comb (stage 6, honey half its store) lands on the bees on
+#   its north side and crawls in among them (Neon's walk), stays still; stepped 4 ticks a picture, recorded.
+# Camera check (2026-12-09, every camera against every block and body for the whole film): the cameras are sized off the
+#   moth (1.3 blocks out, side 0.24 up, three quarters 0.65 up, front 0.24 up).
+#   moth_frames: the stage is open grass from x 36 to 60 (no block over y -62 but the stills), the stills at 40.5 z 0.5;
+#     no camera reaches a block or another body.
+#   moth_bark: the trunk at 46 -61..-56 0 (one column); the moth clings at x 47.01 on its east face; the side camera
+#     1.3 north (z -0.8), three quarters 0.93 east and 0.93 north, the front 1.3 east: all in open air off the trunk's
+#     north-east, nothing between them and the moth. Flying off it roams the open grass (the cameras follow it, the
+#     side one never lower than 0.24 over it, the grass under it).
+#   moth_lily: the lily at 46 -61 0 (its guards 45..47, -61..-60, -1..1, its spikes up to about -59.7); the cameras are
+#     the above one (1.8 up) and the three quarters high one (0.93 west, 1.6 up, 0.93 north): over the spikes' tops at
+#     every flower (the flowers -60.7 to -59.9), so neither stands in the plant; the moth's route over open grass.
+#   moth_light: the glowstone at 50 -61 0 on the grass (top -60); the moth circles it 0.9 to 1.8 out, at most 0.6 up
+#     or down from its middle (-60.5), so the above (1.8 up) and the three quarters high (1.6 up) cameras stand at -59.3
+#     or higher, over its top, wherever the moth is round it.
+#   moth_hive: hive_smoke_frames' ground (grass at -57, a trunk log row x -3..3 at -50, z 0; the comb's blocks 0 -51 0
+#     and 0 -52 0, its cluster about 0.55 round 0.5 -51 0.5, down to about -52.7); the moth comes from the north and
+#     lands on the comb's north side (z about -0.08), crawls up 0.2; the side camera 1.3 north of it (z -1.4), the three
+#     quarters one 0.93 west, 0.4 up and 0.93 north (y under -50.9, under the log's underside at -50, z -1.0, north of
+#     the log's z 0), the low one 0.8 down and 1.05 north: all in open air north of the comb and the log, nothing between
+#     them and the moth but its own bees (the wall it sits on is what is filmed).
+#   ./gradlew runFilm -PfilmScene=tools/film/deaths_head_hawk_moth_frames.film
+#   pictures in run-film/screenshots/moth_frames/ (and moth_bark, moth_lily, moth_light, moth_hive); contact sheets:
+#   python tools/film_sheet.py run-film/screenshots/moth_frames hover_fly_side_ hover_fly_side.png
+scene moth_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 40
+wait 40
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+cmd summon antcolonies:deaths_head_hawk_moth 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:idle_perch"'}
+aim film:idle_perch
+wait 10
+cmd tick freeze
+burst idle_perch 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:deaths_head_hawk_moth] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:deaths_head_hawk_moth 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst walk 10 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:deaths_head_hawk_moth] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:deaths_head_hawk_moth 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:threat_squeak_in"'}
+aim film:threat_squeak_in
+wait 10
+cmd tick freeze
+burst threat_squeak_in 10 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:deaths_head_hawk_moth] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:deaths_head_hawk_moth 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:threat_squeak"'}
+aim film:threat_squeak
+wait 10
+cmd tick freeze
+burst threat_squeak 16 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:deaths_head_hawk_moth] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:deaths_head_hawk_moth 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:threat_squeak_out"'}
+aim film:threat_squeak_out
+wait 10
+cmd tick freeze
+burst threat_squeak_out 10 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:deaths_head_hawk_moth] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:deaths_head_hawk_moth 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:takeoff"'}
+aim film:takeoff
+wait 10
+cmd tick freeze
+burst takeoff 18 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:deaths_head_hawk_moth] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:deaths_head_hawk_moth 40.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:hover_fly"'}
+aim film:hover_fly
+wait 10
+cmd tick freeze
+burst hover_fly 8 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:deaths_head_hawk_moth] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:deaths_head_hawk_moth 40.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:feed_sip"'}
+aim film:feed_sip
+wait 10
+cmd tick freeze
+burst feed_sip 15 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:deaths_head_hawk_moth] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:deaths_head_hawk_moth 40.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:cruise_fly"'}
+aim film:cruise_fly
+wait 10
+cmd tick freeze
+burst cruise_fly 8 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:deaths_head_hawk_moth] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:deaths_head_hawk_moth 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:land"'}
+aim film:land
+wait 10
+cmd tick freeze
+burst land 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:deaths_head_hawk_moth] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:deaths_head_hawk_moth 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst death 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:deaths_head_hawk_moth] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:deaths_head_hawk_moth 40.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:1b,CustomName:'"film:idle_perch"'}
+aim film:idle_perch
+wait 10
+cmd tick freeze
+burst midnight_idle_perch 2 20
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:deaths_head_hawk_moth] 46.5 -61 90.5
+wait 30
+cmd summon antcolonies:deaths_head_hawk_moth 40.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:1b,CustomName:'"film:hover_fly"'}
+aim film:hover_fly
+wait 10
+cmd tick freeze
+burst midnight_hover_fly 2 3
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:deaths_head_hawk_moth] 46.5 -61 90.5
+wait 30
+cam off
+aim off
+scene moth_bark
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -14 64 -50 14 minecraft:air
+cmd fill 36 -62 -14 64 -62 14 minecraft:grass_block
+cmd fill 46 -61 0 46 -56 0 antcolonies:umbrella_thorn_trunk
+lens 40
+wait 20
+cmd summon antcolonies:deaths_head_hawk_moth 47.3 -59.5 0.5 {Rotation:[90f,0f],OwnSize:1.0f,Coat:0b,FeedsLeft:3,CustomName:'"rester"'}
+aim rester
+cam side 0 0.6 -3.2 sized
+cam three 2.3 1.6 -2.3 sized
+cam front 3.2 0.6 0 sized
+wait 2
+cmd tick freeze
+record on 1 all
+step 5
+burst moth_bark_rest 10 4
+cmd time set 13650
+burst moth_bark_takeoff 60 2
+record off
+cmd tick unfreeze
+cam off
+aim off
+scene moth_lily
+cmd time set 14000
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -14 64 -50 14 minecraft:air
+cmd fill 36 -62 -14 64 -62 14 minecraft:grass_block
+cmd execute positioned 46.5 -61 0.5 run antcolonies bush river_lily full 1 north
+lens 40
+wait 20
+cmd summon antcolonies:deaths_head_hawk_moth 42.5 -60 0.5 {Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,FeedsLeft:5,RaidNight:999999,CustomName:'"sipper"'}
+aim sipper
+cam above 0.4 4.5 0.2 sized
+cam three -2.3 4.0 -2.3 sized
+wait 2
+cmd tick freeze
+record on 1 all
+step 10
+burst moth_lily 120 3
+record off
+cmd tick unfreeze
+cam off
+aim off
+scene moth_light
+cmd time set 15000
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -14 64 -50 14 minecraft:air
+cmd fill 36 -62 -14 64 -62 14 minecraft:grass_block
+cmd setblock 50 -61 0 minecraft:glowstone
+lens 40
+wait 20
+cmd summon antcolonies:deaths_head_hawk_moth 41.5 -60 0.5 {Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,FeedsLeft:5,CustomName:'"circler"'}
+aim circler
+cam above 0.4 4.5 0.2 sized
+cam three 2.3 4.0 -2.3 sized
+wait 2
+cmd tick freeze
+record on 1 all
+step 10
+burst moth_light 120 3
+record off
+cmd tick unfreeze
+cam off
+aim off
+scene moth_hive
+cmd time set 15000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill -22 -56 -12 21 -40 30 minecraft:air
+cmd fill -22 -63 -12 21 -58 30 minecraft:dirt
+cmd fill -22 -57 -12 21 -57 30 minecraft:grass_block
+cmd fill -3 -50 0 3 -50 0 antcolonies:umbrella_thorn_trunk
+cmd setblock 0 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock 0 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+lens 40
+wait 40
+cmd summon antcolonies:deaths_head_hawk_moth 0.5 -52 -6.5 {Rotation:[0f,0f],OwnSize:1.0f,Coat:0b,FeedsLeft:5,CustomName:'"raider"'}
+aim raider
+cam side 0 0.6 -3.2 sized
+cam three -2.3 1.0 -2.3 sized
+cam low 0 -2.0 -2.6 sized
+wait 2
+cmd tick freeze
+record on 1 all
+step 10
+burst moth_hive 150 4
+record off
+cmd tick unfreeze
+cmd gamerule doDaylightCycle true
+cam off
+aim off

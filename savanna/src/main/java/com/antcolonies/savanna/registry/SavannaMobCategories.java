@@ -149,6 +149,50 @@ public final class SavannaMobCategories {
         return savannaInsect;
     }
 
+    private static MobCategory rhinocerosBeetle;
+
+    /**
+     * The rhinoceros beetles' group (2026-12-08, {@code docs/plans/prey-batch-2-game.md} step 2, the spawning check list):
+     * its own, a rare kind never sharing a cap with the common insects. Cap 4 round a player (a few at the rotting wood
+     * near you), friendly, spawned every tick; gone past 64 blocks like the other insects (their one number,
+     * {@code PreyInsect.KEEP_NEAR}), my picks.
+     */
+    public static MobCategory rhinocerosBeetle() {
+        if (rhinocerosBeetle == null) {
+            rhinocerosBeetle = MobCategory.valueOf("ANTCOLONIES_RHINOCEROS_BEETLE");
+        }
+        return rhinocerosBeetle;
+    }
+
+    private static MobCategory dragonfly;
+
+    /**
+     * The dragonflies' group (2026-12-09, {@code docs/plans/prey-batch-2-game.md} step 3, the spawning check list): its
+     * own, by still water only, never sharing a cap with the insects of the grass. Cap 6 round a player (a few over each pond
+     * near you), friendly, spawned every tick; gone past 64 blocks like the insects ({@code PreyInsect.KEEP_NEAR}), my picks.
+     */
+    public static MobCategory dragonfly() {
+        if (dragonfly == null) {
+            dragonfly = MobCategory.valueOf("ANTCOLONIES_DRAGONFLY");
+        }
+        return dragonfly;
+    }
+
+    private static MobCategory nightMoth;
+
+    /**
+     * The night moths' group (2026-12-09, {@code docs/plans/prey-batch-2-game.md} step 4, the spawning check list): its own,
+     * never sharing a cap with the insects of the grass or the dragonflies of the water. Cap 4 round a player (a big moth is
+     * met now and then, not in swarms), friendly, spawned every tick; gone past 64 blocks like the insects
+     * ({@code PreyInsect.KEEP_NEAR}), my picks.
+     */
+    public static MobCategory nightMoth() {
+        if (nightMoth == null) {
+            nightMoth = MobCategory.valueOf("ANTCOLONIES_NIGHT_MOTH");
+        }
+        return nightMoth;
+    }
+
     private static MobCategory tadpole;
 
     /**

@@ -404,6 +404,40 @@ public class SavannaEntities {
                     .clientTrackingRange(4)
                     .updateInterval(2)
                     .build("savanna_locust"));
+    // The rhinoceros beetle (Neon's prey batch 2, 2026-12-08, docs/plans/prey-batch-2-game.md step 2): the male 0.40 blocks
+    // long with his horn, the female 0.35; the card's box 0.42 by 0.28; its own rare spawn group (only by rotting wood).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.RhinocerosBeetleEntity>> RHINOCEROS_BEETLE =
+            ENTITY_TYPES.register("rhinoceros_beetle", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.RhinocerosBeetleEntity::new, SavannaMobCategories.rhinocerosBeetle())
+                    .sized(0.42F, 0.28F)
+                    .eyeHeight(0.18F)
+                    .clientTrackingRange(4)
+                    .updateInterval(2)
+                    .build("rhinoceros_beetle"));
+
+    // The dragonfly (Neon's prey batch 2, 2026-12-09, docs/plans/prey-batch-2-game.md step 3): 0.43 blocks long and 0.58
+    // across the wings; the card's box 0.42 by 0.28; placed by its own phases every tick, so its place is sent every tick
+    // (as the honey bee's); its own spawn group by still water.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.DragonflyEntity>> DRAGONFLY =
+            ENTITY_TYPES.register("dragonfly", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.DragonflyEntity::new, SavannaMobCategories.dragonfly())
+                    .sized(0.42F, 0.28F)
+                    .eyeHeight(0.18F)
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .build("dragonfly"));
+
+    // The death's-head hawk moth (Neon's prey batch 2, 2026-12-09, docs/plans/prey-batch-2-game.md step 4): 0.34 blocks
+    // long and 0.60 across its wings; the card's box 0.42 by 0.28; placed by its own phases every tick, so its place is sent
+    // every tick (as the dragonfly's); its own spawn group, at night in the air and by day on bark.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.DeathsHeadHawkMothEntity>> DEATHS_HEAD_HAWK_MOTH =
+            ENTITY_TYPES.register("deaths_head_hawk_moth", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.DeathsHeadHawkMothEntity::new, SavannaMobCategories.nightMoth())
+                    .sized(0.42F, 0.28F)
+                    .eyeHeight(0.16F)
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .build("deaths_head_hawk_moth"));
 
     // The martial eagle (M9 savanna land animals, 2026-11-29, docs/plans/martial-eagle-game.md): drawn at half its model
     // (1.25 blocks tall perched, 3.3 blocks across the wings soaring); one box always, 0.7 wide and 1.1 tall (my picks, the

@@ -155,7 +155,7 @@ public abstract class PreyInsect extends SmallCreature {
         if (hidesInBushes() && pickBush()) {
             return;
         }
-        BlockPos cover = coverNear(6);
+        BlockPos cover = hideSpot();
         hide = cover != null ? cover : blockPosition();
         hideAt = Vec3.atBottomCenterOf(hide);
     }
@@ -272,6 +272,19 @@ public abstract class PreyInsect extends SmallCreature {
     @Nullable
     protected Vec3 faceAt(BlockPos spot) {
         return null;
+    }
+
+    /** Where it hides outside its hours, or null (it stays where it is): a plant near it (the rhinoceros beetle by dead wood). */
+    @Nullable
+    protected BlockPos hideSpot() {
+        return coverNear(6);
+    }
+
+    /** Each tick it is at its hiding spot outside its hours: still (the rhinoceros beetle digs itself in). */
+    protected void atCover(BlockPos spot) {
+        if (doing() != CALM) {
+            setDoing(CALM);
+        }
     }
 
     // --- its watch ----------------------------------------------------------------------------------------------------
@@ -670,7 +683,7 @@ public abstract class PreyInsect extends SmallCreature {
                     if (b.hideBush != null) {
                         b.hideBush = null;               // no way to its bush: cover near instead
                         b.hideLine = null;
-                        BlockPos cover = b.coverNear(6);
+                        BlockPos cover = b.hideSpot();
                         b.hide = cover != null ? cover : b.blockPosition();
                     } else {
                         b.hide = b.blockPosition();      // no way to its cover: it stays where it is
@@ -680,12 +693,14 @@ public abstract class PreyInsect extends SmallCreature {
                 return;
             }
             b.halt();
-            if (b.doing() != CALM) {
-                b.setDoing(CALM);
-            }
             if (b.hideLine != null) {
+                if (b.doing() != CALM) {
+                    b.setDoing(CALM);
+                }
                 b.climb = new BushClimb(b.hideLine, b.position(), b.getYRot());   // at its climb's foot: up it goes
                 b.climbTick();
+            } else {
+                b.atCover(b.hide);
             }
         }
 
@@ -735,6 +750,11 @@ public abstract class PreyInsect extends SmallCreature {
         @Override
         public void tick() {
             if (b.busy()) {
+                if (spot == null && at == null) {
+                    // its look round waits for its feet: a flier's search flight took the whole wait, so it flew
+                    // again the tick it landed (the beetle's film, 2026-12-08)
+                    lookAt = Math.max(lookAt, b.tickCount + LOOK_AGAIN);
+                }
                 return;
             }
             if (b.tickCount < b.fullUntil) {

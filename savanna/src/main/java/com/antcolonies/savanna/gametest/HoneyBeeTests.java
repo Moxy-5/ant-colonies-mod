@@ -5,7 +5,7 @@ import java.util.List;
 
 import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
-import com.antcolonies.savanna.animal.BeeFlight;
+import com.antcolonies.savanna.animal.HoverFlight;
 import com.antcolonies.savanna.animal.HoneyBeeEntity;
 import com.antcolonies.savanna.bee.FlowerSurvey;
 import com.antcolonies.savanna.bee.Hive;
@@ -120,10 +120,10 @@ public class HoneyBeeTests {
                 Vec3 was = last.put(bee.getId(), bee.position());
                 if (was != null) {
                     double moved = was.distanceTo(bee.position());
-                    helper.assertTrue(moved <= BeeFlight.CRUISE + 0.01, "a bee jumped " + String.format("%.2f", moved)
+                    helper.assertTrue(moved <= HoverFlight.BEE.cruise() + 0.01, "a bee jumped " + String.format("%.2f", moved)
                             + " blocks in a tick, doing " + bee.doing() + ": " + bee);
                 }
-                helper.assertTrue(!bee.inAir() || BeeFlight.fits(helper.getLevel(), bee.getBoundingBox().deflate(0.01)),
+                helper.assertTrue(!bee.inAir() || HoverFlight.fits(helper.getLevel(), bee.getBoundingBox().deflate(0.01)),
                         "a bee flying through a block, doing " + bee.doing() + ": " + bee);
             }
         });
