@@ -715,6 +715,68 @@ public class EagleNestTests {
     }
 
     /**
+     * A player by the nest (9:00, BUGS 623, 2026-12-09): the pair builds (as {@link #thePairBuildsTheirNestStickByStick})
+     * with a player standing 6 blocks off their nest. Neither comes in to the nest while the player is there: each circles
+     * over the tree with its stick and, after its wait, lets it fall. The player gone, they build again. (Before the fix
+     * each landed with its stick, was flushed at once, and came in again, for good: the nest never grew.)
+     */
+    @GameTest(template = "arena", timeoutTicks = 4500, skyAccess = true)
+    public static void thePairHoldsOffTheNestWhileAPlayerStandsByIt(GameTestHelper helper) {
+        TestClock.still(helper, 9.0);
+        ServerLevel level = helper.getLevel();
+        MartialEagleTests.field(level, helper.absolutePos(BlockPos.ZERO), 0, 0, 64, 64);
+        BlockPos[] tree = treeWithNest(helper, 32, 32, 10);
+        BlockPos foot = tree[0], nest = tree[1];
+        sticksAt(helper, 10, 10, 54, 10, 10, 54, 54, 54, 32, 6, 6, 32);
+        int nestY = nest.getY() - helper.absolutePos(BlockPos.ZERO).getY();
+        MartialEagleEntity she = eagle(helper, 32.5, nestY + 14.0, 12.5, foot, nest, Sex.FEMALE);
+        MartialEagleEntity he = eagle(helper, 12.5, nestY + 14.0, 32.5, foot, nest, Sex.MALE);
+        she.pairWith(he);
+        for (MartialEagleEntity e : List.of(she, he)) {
+            e.range = BUILD_RANGE;
+        }
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Vec3 by = new Vec3(nest.getX() + 0.5, nest.getY(), nest.getZ() + 6.5);
+        p.setNoGravity(true);
+        p.moveTo(by.x, by.y, by.z, 0.0F, 0.0F);
+        Vec3 onNest = Vec3.atBottomCenterOf(nest);
+        String[] landed = {""};
+        long[] goneAt = {-1};
+        java.util.Set<MartialEagleEntity> carried = new java.util.HashSet<>(), fell = new java.util.HashSet<>();
+        helper.onEachTick(() -> {
+            long t = helper.getTick();
+            if (goneAt[0] >= 0) {
+                return;
+            }
+            p.moveTo(by.x, by.y, by.z, 0.0F, 0.0F);         // (it stands there, never pushed or falling)
+            for (MartialEagleEntity e : List.of(she, he)) {
+                if (landed[0].isEmpty() && !e.airborne() && e.position().distanceTo(onNest) < 1.5) {
+                    landed[0] = "at t" + t + ": " + e.about();
+                }
+                if (e.airborne() && e.load() != MartialEagleEntity.LOAD_NONE) {
+                    carried.add(e);
+                } else if (carried.contains(e) && e.airborne() && e.load() == MartialEagleEntity.LOAD_NONE) {
+                    fell.add(e);                            // its stick let fall in the air after its wait
+                }
+            }
+            if (fell.size() == 2 || t >= 2200) {
+                goneAt[0] = t;
+                level.getServer().getPlayerList().remove(p);   // the player goes: they may build again
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(landed[0].isEmpty(), "an eagle came in to its nest with a player 6 blocks off it " + landed[0]);
+            helper.assertTrue(!carried.isEmpty(), "neither bird flew home with a stick: " + she.about() + " / " + he.about());
+            helper.assertTrue(!fell.isEmpty(), "no stick let fall with the player by the nest: " + she.about() + " / " + he.about());
+            helper.assertTrue(goneAt[0] >= 0, "the player is still there");
+            helper.assertTrue(build(level, nest) > 10, "the player gone, the nest is still at step " + build(level, nest) + ": "
+                    + she.about() + " / " + he.about());
+            SavannaMod.LOGGER.info("[eagle] a player by the nest: {} carried, {} let fall, the player gone at t{}, the nest at step {} at t{}",
+                    carried.size(), fell.size(), goneAt[0], build(level, nest), helper.getTick());
+        });
+    }
+
+    /**
      * The down (9:00): her nest at step 26 (its grass in), she comes home to it, preens, and her down goes into the lining
      * (step 27) with no trip; he fetches nothing for it.
      */
