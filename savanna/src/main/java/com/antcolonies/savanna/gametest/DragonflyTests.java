@@ -1,5 +1,11 @@
 package com.antcolonies.savanna.gametest;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
 import com.antcolonies.animal.Sex;
 import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
@@ -18,6 +24,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
@@ -84,6 +91,32 @@ public class DragonflyTests {
         d.setPersistenceRequired();
         level.addFreshEntity(d);
         return d;
+    }
+
+    /**
+     * The dragonflies the world's own way puts down at a spot (relative): the one spawned, then its mate when it came as a
+     * couple (the dragonflies new to the world since, so never one of another test's); empty when none was made.
+     */
+    static List<DragonflyEntity> spawnNaturally(GameTestHelper helper, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        Set<UUID> before = new HashSet<>();
+        for (Entity e : level.getAllEntities()) {
+            if (e instanceof DragonflyEntity) {
+                before.add(e.getUUID());
+            }
+        }
+        List<DragonflyEntity> made = new ArrayList<>();
+        DragonflyEntity d = SavannaEntities.DRAGONFLY.get().spawn(level, helper.absolutePos(at), MobSpawnType.NATURAL);
+        if (d == null) {
+            return made;
+        }
+        made.add(d);
+        for (Entity e : level.getAllEntities()) {
+            if (e instanceof DragonflyEntity o && o != d && !before.contains(o.getUUID())) {
+                made.add(o);
+            }
+        }
+        return made;
     }
 
     /** The water's surface (absolute y) of a test's ponds. */
@@ -195,9 +228,10 @@ public class DragonflyTests {
         }
         SavannaMod.LOGGER.info("[dragonfly spawns] the world would spawn the dragonfly at {} of {} spots round a 5 by 5 pond (one height in {} of a column's)",
                 spots, tried, FEET + 3 - GROUND + 2);
-        DragonflyEntity d = kind.spawn(level, helper.absolutePos(new BlockPos(10, FEET, 10)), MobSpawnType.NATURAL);
-        helper.assertTrue(d != null, "the world's way made no dragonfly");
-        d.setPersistenceRequired();
+        List<DragonflyEntity> made = spawnNaturally(helper, new BlockPos(10, FEET, 10));
+        helper.assertTrue(!made.isEmpty(), "the world's way made no dragonfly");
+        DragonflyEntity d = made.get(0);
+        made.forEach(DragonflyEntity::setPersistenceRequired);
         Vec3 perch = d.perchForTests();
         helper.assertTrue(d.phaseForTests() == Phase.PERCHED && perch != null, "spawned the world's way it should sit on a perch, is " + d.about());
         BlockPos h = d.home();
@@ -206,7 +240,41 @@ public class DragonflyTests {
         DragonflyEntity c = kind.create(level);
         helper.assertTrue(c.removeWhenFarAway(65 * 65) && !c.removeWhenFarAway(63 * 63), "a dragonfly should be gone past 64 blocks and kept within");
         c.discard();
-        d.discard();
+        made.forEach(DragonflyEntity::discard);
+        helper.succeed();
+    }
+
+    /**
+     * One in two the world spawns comes as a couple (the user, 2026-12-09): a male and a female, both grown, on one
+     * stretch of water (the same home), each set down on its own perch by the water. 60 spawns at a pond: the couples
+     * between 18 and 42 (a fair coin lands outside that about once in 500 runs); never more than two at once.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void halfTheDragonfliesSpawnAsACouple(GameTestHelper helper) {
+        SmallCreatureTests.field(helper, 0, 0, 20, 20);
+        pond(helper, 8, 8, 12, 12);
+        banks(helper, 8, 8, 12, 12);
+        int couples = 0, spawns = 60;
+        for (int i = 0; i < spawns; i++) {
+            List<DragonflyEntity> made = spawnNaturally(helper, new BlockPos(10, FEET, 10));
+            try {
+                helper.assertTrue(made.size() == 1 || made.size() == 2, "the world's way made " + made.size() + " dragonflies at once");
+                if (made.size() == 2) {
+                    couples++;
+                    DragonflyEntity a = made.get(0), b = made.get(1);
+                    helper.assertTrue(a.male() != b.male(), "a couple should be a male and a female: " + a.about() + " / " + b.about());
+                    helper.assertTrue(!a.isBaby() && !b.isBaby() && b.getHealth() == b.getMaxHealth(), "a couple should be grown and well: " + b.about());
+                    helper.assertTrue(a.home().equals(b.home()), "a couple should share one stretch of water: homes " + a.home() + " and " + b.home());
+                    Vec3 pa = a.perchForTests(), pb = b.perchForTests();
+                    helper.assertTrue(a.phaseForTests() == Phase.PERCHED && b.phaseForTests() == Phase.PERCHED && pa != null && pb != null
+                            && pa.distanceTo(pb) >= 0.8, "a couple should each sit on its own perch: " + a.about() + " / " + b.about());
+                }
+            } finally {
+                made.forEach(DragonflyEntity::discard);
+            }
+        }
+        SavannaMod.LOGGER.info("[dragonfly couples] {} of {} spawns came as a couple", couples, spawns);
+        helper.assertTrue(couples >= 18 && couples <= 42, "about half the spawns should come as a couple, " + couples + " of " + spawns + " did");
         helper.succeed();
     }
 

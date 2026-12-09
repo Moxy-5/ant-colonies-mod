@@ -680,6 +680,12 @@ public class DragonflyEntity extends SmallCreature {
      */
     @Nullable
     Perch findPerch(ServerLevel level) {
+        return findPerch(level, null);
+    }
+
+    /** As {@link #findPerch(ServerLevel)}, also keeping off this spot (a mate's perch, its mate not yet in the world). */
+    @Nullable
+    Perch findPerch(ServerLevel level, @Nullable Vec3 alsoTaken) {
         List<BlockPos> w = water(level);
         BlockPos h = home();
         Perch best = null;
@@ -697,7 +703,8 @@ public class DragonflyEntity extends SmallCreature {
                     if (spot.ground) {
                         score += 6.0;
                     }
-                    if (score >= bestScore || taken(others, p) || !HoverFlight.fits(level, WINGS.body(p))) {
+                    if (score >= bestScore || taken(others, p) || alsoTaken != null && alsoTaken.distanceToSqr(p) < 0.8 * 0.8
+                            || !HoverFlight.fits(level, WINGS.body(p))) {
                         continue;
                     }
                     bestScore = score;
@@ -1032,22 +1039,46 @@ public class DragonflyEntity extends SmallCreature {
 
     // --- in the world (the spawning check list, CLAUDE.md) -----------------------------------------------------------------------
 
+    /** One in this many the world spawns comes as a couple, a male and a female on one stretch of water (the user, 2026-12-09). */
+    static final int COUPLE_ONE_IN = 2;
+
+    /** Handed to the mate's {@link #finalizeSpawn}: the one it came with. */
+    record Mate(DragonflyEntity first) implements SpawnGroupData {
+    }
+
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData data) {
         SpawnGroupData out = super.finalizeSpawn(level, difficulty, spawnType, data);
+        DragonflyEntity first = data instanceof Mate m ? m.first : null;
+        if (first != null) {                             // a mate: the other sex, on the same water
+            life().setUp(false, first.male() ? com.antcolonies.animal.Sex.FEMALE : com.antcolonies.animal.Sex.MALE, level.getRandom());
+            setHealth(getMaxHealth());
+        }
         setCoat(level.getRandom().nextInt(10) < EMERALD_IN_TEN ? EMERALD : BLUE);
-        BlockPos w = stillWaterNear(level, blockPosition(), 8);
+        BlockPos w = first != null ? first.home() : stillWaterNear(level, blockPosition(), 8);
         setHome(w != null ? w : blockPosition());
         if (spawnType == MobSpawnType.NATURAL) {
-            Perch p = findPerch(level.getLevel());       // set down on a perch by its water
+            Perch p = findPerch(level.getLevel(), first != null ? first.perch : null);   // set down on a perch by its water
             if (p != null) {
                 moveTo(p.at.x, p.at.y, p.at.z, p.yaw, 0.0F);
                 sitAt(p);
-                return out;
+            } else {
+                if (first != null) {
+                    setPos(first.getX() + 0.7, first.getY(), first.getZ());
+                } else if (w != null) {
+                    setPos(w.getX() + 0.5, w.getY() + SURFACE + 1.0, w.getZ() + 0.5);
+                }
+                settleWhereItIs();
             }
-            if (w != null) {
-                setPos(w.getX() + 0.5, w.getY() + SURFACE + 1.0, w.getZ() + 0.5);
+            if (first == null && level.getRandom().nextInt(COUPLE_ONE_IN) == 0) {
+                DragonflyEntity mate = (DragonflyEntity) getType().create(level.getLevel());
+                if (mate != null) {
+                    mate.moveTo(getX(), getY(), getZ(), getYRot(), 0.0F);
+                    mate.finalizeSpawn(level, difficulty, MobSpawnType.NATURAL, new Mate(this));
+                    level.addFreshEntity(mate);
+                }
             }
+            return out;
         }
         settleWhereItIs();
         return out;
