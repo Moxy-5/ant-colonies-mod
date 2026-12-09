@@ -1,4 +1,4 @@
-# Tree holes (planned 2026-12-09; the look made, waiting for the user's OK)
+# Tree holes (planned 2026-12-09; the hole's look approved by the user, "that looks perfect")
 
 ## Why
 
@@ -34,6 +34,25 @@ and Neon's closed bee hollow in the same two blocks. Every number is my pick, fu
 - **The bark** is the trunk's own (a texture variable `bark` the game fills from the trunk block it sits in).
 - The models are in the game's format (two blocks, south-facing, cutout): 84 + 85 elements, 425 faces in all.
 
+## A hive in the hole (the user's call, 2026-12-09)
+
+The user, on the first page's "Bees moved in" (Neon's closed bee hollow, its narrow slit in bark): "why when the bees move
+in it closes to a small hole I feel like it doesnt make sense for bees to make wood themselves and I think it will look
+really good with just the hive in the hole". (Neon's slit stands for bee glue, a resin bees gather from plants, but it
+is drawn in bark, so it reads as wood.) So a hive in a tree hole leaves the hole as it is and hangs its combs inside:
+
+- **Neon's own combs** (`cavity_beehive_acacia_<stage>`: every part but its bark, walls and cut rim) hang in the hole's
+  chamber, edge on to the opening, as Neon made them (its chamber is the hole's: walls 2.58 px against 2.5); the bee
+  glue they hang from raised 0.4 px to the hole's ceiling. Through the opening you see the honey, brood and pollen.
+- **No crumbs** on the sill with a hive in it (bees carry rubbish out); the gum stays (it is the tree's).
+- **The page** (`tools/tree_hole.py`): Empty hole, Young hive (Neon's stage 3), Mature hive (stage 6), Old empty comb
+  (abandoned), and six worker bees placed by hand on the sill, the lip and the comb edges (the game's own bees will
+  sit and fly there in the game step). Hole with a hive: 104 + 112 elements (mature).
+- **In the game (my pick, for the game step):** this replaces the closed bee hollow's look; the rest of the hive's
+  rules stay. Shears cannot reach the combs through the hole (too deep); breaking the lip opens it wide as today
+  (Neon's opened hollow), then the harvest is as now. The guard bees' slots move from Neon's wax apron to the sill
+  and the lip.
+
 ## Next, once the user OKs the look (not planned in detail yet)
 
 1. The block in the game: `tree_hole` lower and upper, the bark from the trunk it replaced (every acacia bark age,
@@ -41,7 +60,7 @@ and Neon's closed bee hollow in the same two blocks. Every number is my pick, fu
 2. Where holes come from: old trees only, from causes the trees already have (heart rot opening the core, a broken
    bough's stub rotting in); new land lays old trees with theirs. How many: my pick, measured against the trees'
    spacing so moths find one within reach.
-3. The bees: wild hives and swarms take empty holes first (hanging combs the rarer kind). Neon's bee hollow does not
-   keep the hole's lip: ask Neon (or make it here) for a version with the bees' glue wall inside the old lip.
+3. The bees: wild hives and swarms take empty holes first (hanging combs the rarer kind); a hive in a hole is the
+   hole with Neon's combs inside (above), at every comb stage, raided and abandoned too.
 4. The moth: to a free hole at dawn, crawls in out of sight, bursts out squeaking when a player comes near; bark as
    now when no hole is within reach. One tenant a hole.

@@ -20,7 +20,9 @@ The hole, from real ones:
     wet sap on a baobab;
   - a few crumbs of rotten wood on the sill.
 The page shows it in the game's own trees (umbrella and camel thorns as the tree book grows them, a baobab as the game
-shapes it), beside Neon's closed bee hollow in the same place.
+shapes it), empty or with a hive in it: Neon's combs at three stages hanging inside the same hole (the user's OK of the
+hole, 2026-12-09: "that looks perfect", and the bees leave it open: "it will look really good with just the hive in the
+hole"), a few worker bees placed by hand on the sill, the lip and the combs.
 """
 import base64
 import io
@@ -92,8 +94,9 @@ def _south_uv(x0, y0, x1, y1):
     return [x0, 16 - y1, x1, 16 - y0]
 
 
-def hole_elements():
-    """Both blocks' elements in the 16 x 32 space (y up to 32), each wholly in one block."""
+def hole_elements(crumbs=True):
+    """Both blocks' elements in the 16 x 32 space (y up to 32), each wholly in one block (with bees in it, no crumbs:
+    bees carry rubbish out)."""
     els = []
     z_in = FRONT - BARK_T
     for y in range(32):
@@ -199,7 +202,7 @@ def hole_elements():
     x0, y0, x1, y1 = STAIN
     els.append({"from": [x0, y0, FRONT + 0.05], "to": [x1, y1, FRONT + 0.05],
                 "faces": {"south": _face("stain", _south_uv(x0, y0, x1, y1))}})
-    for a, b in CRUMBS:
+    for a, b in CRUMBS if crumbs else []:
         u = [round(a[0], 2), 0, round(b[0], 2), 1]
         els.append({"from": list(a), "to": list(b), "faces": {
             f: _face("crumbs", u) for f in ("up", "north", "south", "east", "west")}})
@@ -404,14 +407,39 @@ def baobab(cells):
     return {"trunk": trunk, "roots": [], "cubes": [], "leaves": leaves, "site": s, "barkOf": "baobab_bark"}
 
 
-def bee_hollow(kind):
-    """Neon's closed bee hollow (two blocks), for the same place: its bark is the trunk's in the game."""
-    wood = "baobab" if kind == "baobab" else "acacia"
-    out = []
-    for half in ("lower", "upper"):
-        m = json.loads((ASSETS / f"models/block/cavity_beehive_{wood}_closed_{half}.json").read_text(encoding="utf-8"))
-        out.append(m)
-    return out
+# Neon's bee hollow's parts that are the hive, not the tree: its combs (honey, brood, pollen, wax) and the bee glue they
+# hang from; its bark, walls and cut rim stay out (the hole is the tree's)
+NOT_HIVE = {"#acacia_bark", "#baobab_bark", "#hollow_heartwood", "#bark_cut_rim"}
+NEON_CEILING, CEILING = 13.6, CHAMBER_TOP - 16     # its combs' bee glue reaches its ceiling; ours is a little higher
+
+
+def hive(stage):
+    """The hole (no crumbs) with the hive of Neon's bee hollow at this stage hanging inside it, edge on to the opening, as
+    Neon made it (the user, 2026-12-09: the bees should not close the hole up, "it will look really good with just the
+    hive in the hole"). Neon's chamber is the hole's (its walls 2.58 px, ours 2.5), so its combs fit as they are."""
+    lower, upper = split(hole_elements(crumbs=False))
+    for half, m in (("lower", lower), ("upper", upper)):
+        neon = json.loads((ASSETS / f"models/block/cavity_beehive_acacia_{stage}_{half}.json").read_text(encoding="utf-8"))
+        for e in neon["elements"]:
+            if {f["texture"] for f in e["faces"].values()} & NOT_HIVE:
+                continue
+            e = json.loads(json.dumps(e))
+            if half == "upper" and abs(e["to"][1] - NEON_CEILING) < 1e-3:
+                e["to"][1] = CEILING
+            m["elements"].append(e)
+            for f in e["faces"].values():
+                v = f["texture"][1:]
+                m["textures"][v] = neon["textures"][v]
+    return lower, upper
+
+
+def bee_look():
+    """The worker bee's model and skin, for a few bees placed by hand on the page."""
+    geo = json.loads((ASSETS / "geo/entity/honey_bee.geo.json").read_text(encoding="utf-8"))["minecraft:geometry"][0]
+    d = geo["description"]
+    return {"bones": geo["bones"], "texture": _uri_file(ASSETS / "textures/entity/honey_bee.png"),
+            "w": d["texture_width"], "h": d["texture_height"], "scale": 0.142,
+            "hidden": ["stinger", "pollen_l", "pollen_r"]}
 
 
 def main():
@@ -447,15 +475,17 @@ def main():
     paints = {}
     for kind in PAINT:
         paints[kind] = {k: _uri_img(v) for k, v in paint(kind).items()}
-    bees = {kind: bee_hollow(kind) for kind in PAINT}
+    fills = {"empty": [lower, upper], "young": hive("stage_3"), "mature": hive("stage_6"), "old": hive("abandoned")}
+    for key, (lo, up) in fills.items():
+        print(f"  {key}: {len(lo['elements'])} + {len(up['elements'])} elements")
     bee_tex = {}
-    for kind, (lo, up) in bees.items():
+    for lo, up in fills.values():
         for m in (lo, up):
-            for var, ref in m["textures"].items():
+            for ref in m["textures"].values():
                 name = ref.split("/")[-1]
-                if name not in bee_tex and (TEX / f"{name}.png").exists():
+                if name.startswith("beehive_") and name not in bee_tex:
                     bee_tex[name] = _uri_file(TEX / f"{name}.png")
-    data = {"hole": [lower, upper], "trees": trees, "tex": tex, "paints": paints, "bees": bees, "beeTex": bee_tex,
+    data = {"fills": fills, "trees": trees, "tex": tex, "paints": paints, "beeTex": bee_tex, "bee": bee_look(),
             "grass": trv.game_texture("grass_block_top")}
     viewer_page.build("tree_hole.template.html", data, OUT)
 
