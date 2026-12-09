@@ -11,7 +11,7 @@ for the number there).
 |---|---|
 | In the game: A, it breaks play | 1 |
 | In the game: B, it looks or plays wrong | 31 |
-| In the game: C, small or rare | 85 |
+| In the game: C, small or rare | 86 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 226 |
 | Tool faults | 15 |
@@ -59,7 +59,7 @@ A player will likely see it, and the game goes on.
 - **R13-14** Watching a nest in spectator, the young eagle pops out of sight while still standing on
 - **R13-15** Away from termite mounds a rebuilt nest, or new land's half-built one, can stall for good
 
-## C: small or rare (85)
+## C: small or rare (86)
 
 Hard to notice, or it needs an unusual case.
 
@@ -99,6 +99,7 @@ Hard to notice, or it needs an unusual case.
 - **580** A small or big spider jumps slightly at the end of its cricket catch, as it starts to carry it. Its approved size is clean.
 - **585** For a split second as the spider dives into its burrow, its front legs dip into the earth round the hole.
 - **592** For a split second one leg of the digging spider flicks to its other bend, on its first way down and a couple of the later climbs up.
+- **617** A buffalo walking round the end of a wall pokes its head and horns into the wall for about a second.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.
