@@ -1,0 +1,200 @@
+{
+ "model": "dragonfly",
+ "about": "Savanna Dragonfly (Style A: Sleek Emperor \u2014 Blue Emperor & Emerald Cruiser) \u2014 Prey Batch 2 (#1 of 4), 0.43b body x 0.58b 4-wing span at MODEL_SCALE=0.135, 206/300 boxes, independent 4-wing 2-bone aeroelastic aerodynamics.",
+ "family": "six_legged",
+ "root": "root",
+ "forebody": "body",
+ "head": {
+  "bone": "head",
+  "jaws": [],
+  "antennae": {}
+ },
+ "chain": [
+  "head",
+  "body",
+  "abdomen_1",
+  "abdomen_2",
+  "abdomen_3"
+ ],
+ "legs": {
+  "l1": [
+   "leg_l1_femur",
+   "leg_l1_tibia",
+   "leg_l1_tarsus"
+  ],
+  "r1": [
+   "leg_r1_femur",
+   "leg_r1_tibia",
+   "leg_r1_tarsus"
+  ],
+  "l2": [
+   "leg_l2_femur",
+   "leg_l2_tibia",
+   "leg_l2_tarsus"
+  ],
+  "r2": [
+   "leg_r2_femur",
+   "leg_r2_tibia",
+   "leg_r2_tarsus"
+  ],
+  "l3": [
+   "leg_l3_femur",
+   "leg_l3_tibia",
+   "leg_l3_tarsus"
+  ],
+  "r3": [
+   "leg_r3_femur",
+   "leg_r3_tibia",
+   "leg_r3_tarsus"
+  ]
+ },
+ "bones": {
+  "root": "root",
+  "body": "body",
+  "head": "head",
+  "abdomen_1": "abdomen_1",
+  "abdomen_2": "abdomen_2",
+  "abdomen_3": "abdomen_3",
+  "forewing_l": "forewing_l",
+  "forewing_l_tip": "forewing_l_tip",
+  "hindwing_l": "hindwing_l",
+  "hindwing_l_tip": "hindwing_l_tip",
+  "forewing_r": "forewing_r",
+  "forewing_r_tip": "forewing_r_tip",
+  "hindwing_r": "hindwing_r",
+  "hindwing_r_tip": "hindwing_r_tip",
+  "leg_l1_femur": "leg_l1_femur",
+  "leg_l1_tibia": "leg_l1_tibia",
+  "leg_l1_tarsus": "leg_l1_tarsus",
+  "leg_l2_femur": "leg_l2_femur",
+  "leg_l2_tibia": "leg_l2_tibia",
+  "leg_l2_tarsus": "leg_l2_tarsus",
+  "leg_l3_femur": "leg_l3_femur",
+  "leg_l3_tibia": "leg_l3_tibia",
+  "leg_l3_tarsus": "leg_l3_tarsus",
+  "leg_r1_femur": "leg_r1_femur",
+  "leg_r1_tibia": "leg_r1_tibia",
+  "leg_r1_tarsus": "leg_r1_tarsus",
+  "leg_r2_femur": "leg_r2_femur",
+  "leg_r2_tibia": "leg_r2_tibia",
+  "leg_r2_tarsus": "leg_r2_tarsus",
+  "leg_r3_femur": "leg_r3_femur",
+  "leg_r3_tibia": "leg_r3_tibia",
+  "leg_r3_tarsus": "leg_r3_tarsus"
+ },
+ "checks": {
+  "about": "Offline checks for tools/clip_check.py (MODEL_SCALE=0.135 -> px=0.0084375 blocks/px).",
+  "px": 0.0084375,
+  "blend": 4,
+  "air": [
+   "hover",
+   "dart_fly",
+   "glide",
+   "tail_dip"
+  ],
+  "feet_parts": [
+   "tarsus"
+  ],
+  "feet_free": [
+   "takeoff",
+   "hover",
+   "dart_fly",
+   "glide",
+   "tail_dip",
+   "land",
+   "death"
+  ],
+  "feet_up_ok": {
+   "takeoff": "*",
+   "hover": "*",
+   "dart_fly": "*",
+   "glide": "*",
+   "tail_dip": "*",
+   "land": "*",
+   "death": "*"
+  },
+  "tuck_ok": [
+   "takeoff",
+   "hover",
+   "dart_fly",
+   "glide",
+   "tail_dip",
+   "land",
+   "death"
+  ],
+  "body_bones": [
+   "body"
+  ],
+  "ground_clear": 1.2,
+  "switches": [
+   [
+    "idle_perch",
+    "sun_obelisk_in"
+   ],
+   [
+    "sun_obelisk_in",
+    "sun_obelisk"
+   ],
+   [
+    "sun_obelisk",
+    "sun_obelisk_out"
+   ],
+   [
+    "sun_obelisk_out",
+    "idle_perch"
+   ],
+   [
+    "idle_perch",
+    "takeoff"
+   ],
+   [
+    "takeoff",
+    "hover"
+   ],
+   [
+    "hover",
+    "dart_fly"
+   ],
+   [
+    "dart_fly",
+    "hover"
+   ],
+   [
+    "hover",
+    "glide"
+   ],
+   [
+    "glide",
+    "hover"
+   ],
+   [
+    "dart_fly",
+    "glide"
+   ],
+   [
+    "glide",
+    "dart_fly"
+   ],
+   [
+    "hover",
+    "tail_dip"
+   ],
+   [
+    "tail_dip",
+    "hover"
+   ],
+   [
+    "hover",
+    "land"
+   ],
+   [
+    "land",
+    "idle_perch"
+   ],
+   [
+    "idle_perch",
+    "death"
+   ]
+  ]
+ }
+}
