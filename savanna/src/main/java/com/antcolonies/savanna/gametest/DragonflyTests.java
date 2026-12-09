@@ -121,8 +121,9 @@ public class DragonflyTests {
     // --- in the world -------------------------------------------------------------------------------------------------
 
     /**
-     * The spawning check list (CLAUDE.md): the dragonflies' own group (cap 6, friendly, spawned every tick, gone past 64
-     * like the insects) with no other kind in it, every savanna water biome listing it at weight 10 in ones and twos; the
+     * The spawning check list (CLAUDE.md): the dragonflies' own group (a solo hunter met now and then, the user 2026-12-09:
+     * cap 1, friendly, tried every 20 seconds, gone past 64 like the insects) with no other kind in it, one at a spot,
+     * every savanna water biome listing it at weight 10 one at a time; the
      * world's own checks pass it in a pond's water and the free block over it, and on the bank within 2 blocks of the
      * water, never 5 blocks from water, in the ground or up in the air; spawned the world's way it is set down on a perch
      * by the water. The share of a column's heights it passes at round a pond is logged.
@@ -132,9 +133,14 @@ public class DragonflyTests {
         ServerLevel level = helper.getLevel();
         var group = SavannaMobCategories.dragonfly();
         var kind = SavannaEntities.DRAGONFLY.get();
-        helper.assertTrue(group.getMaxInstancesPerChunk() == 6 && group.getDespawnDistance() == 64 && group.isFriendly()
-                && !group.isPersistent(), "the dragonflies' group should be cap 6, friendly, spawned every tick and gone past 64, is "
-                + group.getName() + " cap " + group.getMaxInstancesPerChunk() + " gone past " + group.getDespawnDistance());
+        helper.assertTrue(group.getMaxInstancesPerChunk() == 1 && group.getDespawnDistance() == 64 && group.isFriendly()
+                && group.isPersistent(), "the dragonflies' group should be cap 1, friendly, tried every 20 seconds and gone past 64, is "
+                + group.getName() + " cap " + group.getMaxInstancesPerChunk() + " gone past " + group.getDespawnDistance()
+                + (group.isPersistent() ? "" : ", tried every tick"));
+        DragonflyEntity one = kind.create(level);
+        helper.assertTrue(one.getMaxSpawnClusterSize() == 1, "the spawner should put dragonflies down one at a spot, puts up to "
+                + one.getMaxSpawnClusterSize());
+        one.discard();
         helper.assertTrue(kind.getCategory() == group, "the dragonfly is in group " + kind.getCategory().getName());
         var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
         int[] waters = {0};
@@ -143,8 +149,8 @@ public class DragonflyTests {
             helper.assertTrue(list.stream().allMatch(d -> d.type == kind), b.key().location() + " spawns another kind in the dragonflies' group");
             if (b.is(RiverBankFeature.WATERS)) {
                 waters[0]++;
-                helper.assertTrue(list.stream().anyMatch(d -> d.type == kind && d.getWeight().asInt() == 10 && d.minCount == 1 && d.maxCount == 2),
-                        b.key().location() + " does not list the dragonfly at weight 10 in 1 to 2");
+                helper.assertTrue(list.stream().anyMatch(d -> d.type == kind && d.getWeight().asInt() == 10 && d.minCount == 1 && d.maxCount == 1),
+                        b.key().location() + " does not list the dragonfly at weight 10 one at a time");
             }
         });
         helper.assertTrue(waters[0] > 0, "no savanna water biome found");

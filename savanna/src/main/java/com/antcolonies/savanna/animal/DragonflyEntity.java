@@ -1103,6 +1103,15 @@ public class DragonflyEntity extends SmallCreature {
         return false;
     }
 
+    /**
+     * One at a spot: Minecraft's spawner makes three groups at each spot it tries and stops at this many (4 by default),
+     * which put dragonflies down in threes and fours. A solo hunter (the user, 2026-12-09).
+     */
+    @Override
+    public int getMaxSpawnClusterSize() {
+        return 1;
+    }
+
     /** Water in its box is no matter (it is set on a perch after): only other mobs in the way stop a spawn. */
     @Override
     public boolean checkSpawnObstruction(LevelReader level) {

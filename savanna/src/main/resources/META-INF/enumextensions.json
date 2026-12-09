@@ -216,9 +216,9 @@
       "constructor": "(Ljava/lang/String;IZZI)V",
       "parameters": [
         "antcolonies:dragonfly",
-        6,
+        1,
         true,
-        false,
+        true,
         64
       ]
     },

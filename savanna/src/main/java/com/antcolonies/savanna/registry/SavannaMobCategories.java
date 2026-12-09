@@ -168,8 +168,11 @@ public final class SavannaMobCategories {
 
     /**
      * The dragonflies' group (2026-12-09, {@code docs/plans/prey-batch-2-game.md} step 3, the spawning check list): its
-     * own, by still water only, never sharing a cap with the insects of the grass. Cap 6 round a player (a few over each pond
-     * near you), friendly, spawned every tick; gone past 64 blocks like the insects ({@code PreyInsect.KEEP_NEAR}), my picks.
+     * own, by still water only, never sharing a cap with the insects of the grass. A solo hunter met now and then (the user,
+     * 2026-12-09: "a cool solo hunter you see once in a while"; was cap 6 spawned every tick, always about 6 round a
+     * player by any water): cap 1 round a player, friendly, tried only every 20 seconds as Minecraft's land animals are
+     * (the group is "persistent" to Minecraft, which changes only how often it is tried); one at a spot
+     * ({@code DragonflyEntity.getMaxSpawnClusterSize}); gone past 64 blocks like the insects ({@code PreyInsect.KEEP_NEAR}).
      */
     public static MobCategory dragonfly() {
         if (dragonfly == null) {

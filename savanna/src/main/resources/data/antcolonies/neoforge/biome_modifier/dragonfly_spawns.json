@@ -6,7 +6,7 @@
       "type": "antcolonies:dragonfly",
       "weight": 10,
       "minCount": 1,
-      "maxCount": 2
+      "maxCount": 1
     }
   ]
 }

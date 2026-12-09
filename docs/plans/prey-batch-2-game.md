@@ -207,6 +207,8 @@ is my pick.
 - **Looks:** 6 in 10 the Blue Emperor coat, 4 in 10 the Emerald Cruiser, either sex; size 0.92 to 1.08; the wings drawn
   see-through. It never walks (no gait) and has no block moves.
 - **Spawning:** its own group (`dragonfly`, cap 6, gone past 64 as the insects), weight 10 in ones and twos, by still water
+  (**changed 2026-12-09, the user: "a cool solo hunter you see once in a while": cap 1, one at a spot, tried only every 20
+  seconds**; see HISTORY)
   (the water there or the bank within 2 blocks of it), set down on a perch near; its zone shares: none at the coast, half on
   the near river, all on the mid river, a quarter far inland (fast, narrow), all in the oxbows and pans.
 
