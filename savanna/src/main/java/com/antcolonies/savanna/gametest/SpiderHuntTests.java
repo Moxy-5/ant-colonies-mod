@@ -350,6 +350,64 @@ public class SpiderHuntTests {
         });
     }
 
+    /**
+     * A sun beetle asleep under its tuft at night is stalked and taken unnoticed (found 2026-12-08 from the user's report,
+     * "the spider not actually eating the bugs I spawn in at night time while its wandering"): the spider walks in, then
+     * creeps the rest, and the beetle never takes it for a danger. The beetle minds the spider on the move within 2.5
+     * blocks, as near as the spider walked in before it began to creep, so its last walking steps could startle it off.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1500, skyAccess = true)
+    public static void aSunBeetleAsleepIsStalkedUnnoticed(GameTestHelper helper) {
+        TestClock.still(helper, 20.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 20, 20, 4);
+        WarthogBurrowTests.tufts(helper, 2, 2, 18, 18);
+        SunBeetleEntity b = SmallCreatureTests.creature(helper, SavannaEntities.SUN_BEETLE.get(), 10.5, FEET, 10.5);
+        KingBaboonSpiderEntity s = SmallCreatureTests.creature(helper, SavannaEntities.KING_BABOON_SPIDER.get(), 5.5, FEET, 10.5);
+        boolean[] caught = {false};
+        helper.onEachTick(() -> {
+            caught[0] |= b.duet().on();
+            if (b.isAlive() && !b.duet().on()) {
+                helper.assertTrue(b.dangerForTests() != s && !b.fleeing(), "the beetle should never notice the spider stalking it, "
+                        + b.about() + "; " + s.about());
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(caught[0] && s.carrying(), "it should take the beetle and carry it, " + s.about()
+                + "; " + b.about()));
+    }
+
+    /**
+     * Two insects asleep side by side do not shield each other (BUGS 582; the user's report of 2026-12-08, bugs put by a
+     * spider out at night left uneaten): the spider stalks one, takes it, and the other runs from the pounce. It used to
+     * creep up, stand on its spot and wait 90 s for the other to go (a catch's ring wanted no other animal in it), give
+     * up, then try the other, the same.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1500, skyAccess = true)
+    public static void anInsectBesideItsPreyDoesNotStopTheCatch(GameTestHelper helper) {
+        TestClock.still(helper, 20.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 20, 20, 4);
+        WarthogBurrowTests.tufts(helper, 2, 2, 18, 18);
+        SunBeetleEntity one = SmallCreatureTests.creature(helper, SavannaEntities.SUN_BEETLE.get(), 10.5, FEET, 10.5);
+        SunBeetleEntity two = SmallCreatureTests.creature(helper, SavannaEntities.SUN_BEETLE.get(), 10.5, FEET, 10.9);
+        KingBaboonSpiderEntity s = SmallCreatureTests.creature(helper, SavannaEntities.KING_BABOON_SPIDER.get(), 5.5, FEET, 10.5);
+        SunBeetleEntity[] taken = {null};
+        boolean[] otherRan = {false};
+        helper.onEachTick(() -> {
+            if (taken[0] == null) {
+                taken[0] = one.duet().on() ? one : two.duet().on() ? two : null;
+            }
+            if (taken[0] != null) {
+                SunBeetleEntity other = taken[0] == one ? two : one;
+                helper.assertFalse(other.duet().on(), "only one should be caught at a time, " + s.about());
+                otherRan[0] |= other.fleeing();
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(taken[0] != null && s.carrying(), "it should take one of the two and carry it, " + s.about() + "; "
+                    + one.about() + "; " + two.about());
+            helper.assertTrue(otherRan[0], "the other should run from the pounce, " + (taken[0] == one ? two : one).about());
+        });
+    }
+
     // --- the clips plan's steps 3 and 4 in the game (2026-12-05) ---------------------------------------------------------
 
     /**

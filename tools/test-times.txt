@@ -205,6 +205,7 @@ aleapcarriesitselfontoitsspotandbites 0.11
 algaegrowsbydepthspreadsandisgrazed 0.00
 alilybyawallleansawayfromit 0.03
 alimperfollowsthetrailhomeandraiderscalledtodefendrejointheraid 0.06
+alinelaidoutofsightliesontheground 0.06
 alioncubgetsbyarootsteponablock 0.34
 alionessgetsbyarootsteponablock 0.18
 alionesshurtbyabuffalobacksoffneveratit 0.29
@@ -272,6 +273,7 @@ animpalalilystandsineveryformandturnandbreakswhole 0.00
 animpalascoatiskeptthroughasave 0.16
 animpalatrotsupanddownablockonitsrunningmoves 0.13
 animpalawalksupanddownablockonitsmoves 0.13
+aninsectbesideitspreydoesnotstopthecatch 0.14
 aninsecthitonawallfallsoffit 0.15
 aninsectknockedintoadipbesideitswayplansagainwhenitlands 0.31
 aninsectonapathblockwalksoffit 0.14
@@ -417,6 +419,7 @@ astrandedsharkflopsbackintothewater 0.01
 astrandedsharksuffocatesslowly 0.00
 asummonedbuffalonexttoaherdtakesitshome 0.05
 asummonedlionjoinsaprideanditscoatsurvivesasave 0.16
+asunbeetleasleepisstalkedunnoticed 0.05
 asunbeetlegetsbyarootsteponablock 0.77
 asunbeetlegoesupanddownablockonitsmoves 0.22
 asunbeetleistakencarriedandeaten 1.73

@@ -18,15 +18,21 @@ import net.minecraft.world.phys.Vec3;
  * spider with no burrow, a pet's, too), it feels for prey ({@link #feel}): an insect within {@link #FEEL} blocks that one of its catches fits
  * (its duet table, {@link KingBaboonSpiderEntity#DUETS}: one for its kind and the two's sizes). Standing, it pivots round
  * to it in quick jerky steps ({@code sense_turn_left}, {@code _right}, about 30 degrees each), then walks toward it till
- * {@link #CREEP_FROM} blocks off, then creeps ({@code creep}: low and slow, under the speed an insect notices,
+ * {@link #CREEP_OUTSIDE} outside what its prey notices on the move, then creeps ({@code creep}: low and slow, under the speed an insect notices,
  * {@link PreyInsect#SEEN_MOVING}), frozen whenever its prey moves. It comes to the catch's first spot beside its prey along
  * the catch's first heading, round its prey rather than past it, and plays the catch there, set on its prey where it
  * stands as it stands ({@link Duets.Stage#onB}), while its prey is unaware: chewing or resting still. It gives up on prey
  * gone past {@link #LOSE}, scared, taken by another, or still uncaught after {@link #GIVE_UP}.
  */
 final class SpiderHunt {
-    /** It feels prey this far off, walks in to this far and creeps the rest (blocks; the plan's). */
-    static final double FEEL = 6.0, CREEP_FROM = 2.5;
+    /** It feels prey this far off (blocks; the plan's). */
+    static final double FEEL = 6.0;
+    /**
+     * It walks in to this much outside what its prey notices on the move ({@link PreyInsect#dangerReach}) and creeps the
+     * rest (blocks; my pick): 2.5 blocks from a cricket or a shield bug (the plan's 2.5), 3 from a sun beetle, which minds
+     * the spider walking within 2.5 (2026-12-08: walked in to 2.5, its last steps startled the beetle at 2.48 and it ran).
+     */
+    static final double CREEP_OUTSIDE = 0.5;
     /** It gives up on prey past this far (blocks), or after this long (ticks: 90 s). */
     static final double LOSE = 8.0;
     static final int GIVE_UP = 1800;
@@ -217,7 +223,7 @@ final class SpiderHunt {
             Vec3 spot = st.spot(d, false);
             float facing = st.firstFacing(d, false);
             if (!s.creeping()) {
-                if (Math.hypot(p.getX() - s.getX(), p.getZ() - s.getZ()) > CREEP_FROM) {
+                if (Math.hypot(p.getX() - s.getX(), p.getZ() - s.getZ()) > p.dangerReach(s) + CREEP_OUTSIDE) {
                     walkIn(p, spot, facing, size);
                     return;
                 }
@@ -242,8 +248,9 @@ final class SpiderHunt {
                     s.turnTo(facing, CREEP_TURN);       // squared up on its spot first
                     return;
                 }
-                if (st.ready(d, false, s) && unaware(p) && Duets.fits(d, st, s, p)) {
+                if (st.ready(d, false, s) && unaware(p) && Duets.fits(d, st, s, p, e -> e instanceof PreyInsect o && o.free())) {
                     Duets.begin(d, st, s, p);
+                    scatter(d, st, p);
                     prey = null;
                 }
                 return;
@@ -295,6 +302,19 @@ final class SpiderHunt {
                 routedAt = s.tickCount;
                 if (!s.go(to.x, to.y, to.z, s.pace("walk"))) {
                     giveUp();                           // no way there
+                }
+            }
+        }
+
+        /**
+         * The pounce sends every other insect on its stage running (BUGS 582): each answers as its kind does when
+         * startled (the sun beetle flies off by day), else it runs from the spider. So none is in the way as the two
+         * meet, and a second insect beside its prey no longer keeps the spider from striking.
+         */
+        private void scatter(Duets.Duet d, Duets.Stage st, PreyInsect p) {
+            for (PreyInsect other : Duets.inRing(d, st, s, p, PreyInsect.class)) {
+                if (other.free() && !other.held() && !other.startled(s)) {
+                    other.flee(s.position());
                 }
             }
         }
