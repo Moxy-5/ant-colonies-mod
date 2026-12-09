@@ -184,19 +184,9 @@ class AcaciaTrunkDumpTest {
     private static JsonObject fallen(boolean umbrella, char form, int seed) {
         AcaciaTree t = AcaciaTree.dead(umbrella, form, seed, AcaciaTree.Dead.FALLEN, 1.0, Double.NaN);
         AcaciaSkeleton sk = AcaciaSkeleton.of(umbrella, form, seed);
-        // as AcaciaTree.make lays a fallen tree that died grown (age 1: girth 1, old 0)
-        double g = 1.0, girthF = AcaciaTree.girthAt(g, 0);
-        double fAz = sk.fallAz, ca = cos(fAz), sa = sin(fAz);
-        double[] topPt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, AcaciaTree.trunkTopT(sk, 1.0));
-        double standH = Math.max(2.0, topPt[1]);
-        double rMidEff = Math.max(0.55, sk.rMid * girthF);
-        double rTopEff = Math.max(0.55, sk.rTop * girthF);
-        double rBaseEff = Math.max(0.65, (sk.rMid + (sk.rBase - sk.rMid) * smoothStep(0.35, 0.85, g)) * girthF);
-        double stumpH = Math.min(2.2, standH * 0.30);
-        double logLen = Math.max(2.5, standH - stumpH + 0.5);
-        double logStart = Math.max(1.8, rBaseEff + 1.5);
-        double tx0 = ca * logStart, tz0 = sa * logStart;
-        double tx1 = ca * (logStart + logLen), tz1 = sa * (logStart + logLen);
+        // as AcaciaTree.make lays a fallen tree that died grown (age 1), from the one source of its pieces
+        AcaciaTree.Fallen f = AcaciaTree.fallen(sk, 1.0);
+        double fAz = sk.fallAz;
 
         JsonObject o = new JsonObject();
         o.addProperty("kind", umbrella ? "umbrella" : "camel");
@@ -205,17 +195,9 @@ class AcaciaTrunkDumpTest {
         o.add("cells", cells(t));
         o.add("roots", roots(t));
         JsonArray pieces = new JsonArray();
-        pieces.add(piece("stump", 0.5, 0, 0.5, 0.5, stumpH + 2.0, 0.5, rBaseEff, rMidEff));
-        pieces.add(log("log", tx0, tz0, tx1, tz1, rMidEff * 0.96, rTopEff * 0.92));
-        double lp = AcaciaTree.primReachAt(1.0);
-        if (lp > 0.15) {
-            double stubLen = Math.min(3.2, (umbrella ? 2.6 : 2.8) * lp);
-            double stubR0 = Math.max(0.52, rTopEff * 0.62);
-            double stubR1 = Math.max(0.42, rTopEff * 0.48);
-            for (int side : new int[] { -1, 1 }) {
-                double la = fAz + side * 0.55;
-                pieces.add(log("stub", tx1, tz1, tx1 + cos(la) * stubLen, tz1 + sin(la) * stubLen, stubR0, stubR1));
-            }
+        pieces.add(piece("stump", 0.5, 0, 0.5, 0.5, f.stumpH() + 2.0, 0.5, f.rBase(), f.rMid()));
+        for (AcaciaTree.Piece p : f.lying()) {
+            pieces.add(log(p.stub() ? "stub" : "log", p.ax(), p.az(), p.bx(), p.bz(), p.ra(), p.rb()));
         }
         o.add("pieces", pieces);
         o.addProperty("fallAz", fAz);

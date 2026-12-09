@@ -31,8 +31,20 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class TrunkCuts {
     /** Where a player is breaking a trunk block right now (its {@code playerWillDestroy}, then its removal, on one thread). */
     private static final ThreadLocal<BlockPos> PLAYER = new ThreadLocal<>();
+    /** How deep in a hush this thread is: wood going cuts nothing (a fallen log landing, its shape says what broke). */
+    private static final ThreadLocal<int[]> HUSH = ThreadLocal.withInitial(() -> new int[1]);
 
     private TrunkCuts() {
+    }
+
+    /** Wood going cuts nothing beside it until the hush ends (nested: each {@code true} ended by a {@code false}). */
+    public static void hush(boolean on) {
+        HUSH.get()[0] += on ? 1 : -1;
+    }
+
+    /** A trunk block's state, cut. */
+    public static BlockState cut(BlockState state) {
+        return state.hasProperty(AcaciaTrunkBlock.CUT) ? state.setValue(AcaciaTrunkBlock.CUT, true) : state;
     }
 
     /** A player is breaking the trunk block at {@code pos}: the cut it leaves is fresh. */
@@ -52,24 +64,23 @@ public final class TrunkCuts {
 
     /**
      * The trunk wood at {@code pos} has gone ({@code was} its block, {@code be} its block entity if it was cut itself): each
-     * trunk block of its kind beside it is cut on the side that faced it, weathered unless a player made the cut.
+     * trunk block of the same block beside it (living beside living, dead beside dead: a dead log against a living trunk
+     * never cuts it) is cut on the side that faced it, weathered unless a player made the cut.
      */
     public static void woodGone(ServerLevel level, BlockPos pos, BlockState was, @Nullable AcaciaTrunkBlockEntity be) {
         boolean byPlayer = pos.equals(PLAYER.get());
         PLAYER.remove();
         AcaciaBlocks.Kind kind = kindOf(was.getBlock());
-        if (kind == null) {
+        if (kind == null || HUSH.get()[0] > 0) {
             return;
         }
-        Owner owner = null;
-        boolean looked = false;
         for (Direction d : Direction.values()) {
             BlockPos n = pos.relative(d);
             if (!level.isLoaded(n)) {
                 continue;
             }
             BlockState ns = level.getBlockState(n);
-            if (kindOf(ns.getBlock()) != kind) {
+            if (ns.getBlock() != was.getBlock()) {
                 continue;
             }
             if (!AcaciaTrunkBlock.isCut(ns)) {
@@ -79,11 +90,7 @@ public final class TrunkCuts {
                 continue;
             }
             if (cut.rings() == null) {
-                if (!looked) {
-                    owner = owner(level, pos);
-                    looked = true;
-                }
-                cut.setRings(rings(level, n, pos, be, kind, owner != null ? owner : owner(level, n)));
+                cut.setRings(rings(level, n, pos, be, was.getBlock(), kind, owner(level, n)));
             }
             cut.cut(d.getOpposite(), !byPlayer);
         }
@@ -205,9 +212,18 @@ public final class TrunkCuts {
                 (float) at[1][0], (float) at[1][1], (float) at[1][2], count, (float) heart, slice[0], slice[1], slice[2], slice[3]);
     }
 
-    /** The rings of the trunk block at {@code at}, cut as the wood at {@code removed} went. */
+    /**
+     * The rings of the trunk block at {@code at}, cut as the wood at {@code removed} (a block {@code block}) went: a
+     * standing trunk's of the tree book, else lying wood's ({@link #lying}), else a standing trunk's of its slice's middle.
+     */
     static AcaciaTrunkBlockEntity.Rings rings(ServerLevel level, BlockPos at, BlockPos removed, @Nullable AcaciaTrunkBlockEntity removedBe,
-            AcaciaBlocks.Kind kind, @Nullable Owner owner) {
+            Block block, AcaciaBlocks.Kind kind, @Nullable Owner owner) {
+        if (owner == null && block == kind.deadTrunk().get()) {
+            AcaciaTrunkBlockEntity.Rings lying = lying(level, at, removed, removedBe, block, kind);
+            if (lying != null) {
+                return lying;
+            }
+        }
         long[] slice = slice(level, at, removed, removedBe, kind, owner);
         if (owner != null) {
             return rings(owner.axis, owner.count, owner.heart, at.getX() - owner.foot.getX(), at.getY() - owner.foot.getY(),
@@ -239,6 +255,119 @@ public final class TrunkCuts {
         double age = s.hasProperty(AcaciaTrunkBlock.BARK) && s.getValue(AcaciaTrunkBlock.BARK) == AcaciaTrunkBlock.Bark.ANCIENT ? 1.2 : 1.0;
         return new AcaciaTrunkBlockEntity.Rings((float) cx, 0.5f, (float) cz, 0, 1, 0, TrunkRings.ringCount(maxR),
                 (float) TrunkRings.heartShare(kind.umbrella(), age), slice[0], slice[1], slice[2], slice[3]);
+    }
+
+    /** How far round a cut block the wood joined to it is searched for its piece's line (blocks, and at most how many). */
+    private static final int REACH = 12, MOST = 600;
+
+    /**
+     * The rings of dead wood at {@code at} if it lies (step 3): the line of its piece as the nearest cut block of it along
+     * the wood remembers it (a fallen tree's broken ends have theirs from the start), else the main way of the wood
+     * joined to it ({@link LyingWood#line}); null if it stands. The box: the wood joined to it, the block just gone and
+     * what the cut blocks of its piece remember.
+     */
+    static @Nullable AcaciaTrunkBlockEntity.Rings lying(ServerLevel level, BlockPos at, BlockPos removed, @Nullable AcaciaTrunkBlockEntity removedBe,
+            Block block, AcaciaBlocks.Kind kind) {
+        LongOpenHashSet wood = new LongOpenHashSet();
+        java.util.List<BlockPos> cut = new java.util.ArrayList<>();
+        java.util.List<AcaciaTrunkBlockEntity.Rings> cutRings = new java.util.ArrayList<>();
+        if (removedBe != null && removedBe.rings() != null && removedBe.rings().lying()) {
+            cut.add(removed);
+            cutRings.add(removedBe.rings());
+        }
+        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+        wood.add(at.asLong());
+        queue.add(at);
+        while (!queue.isEmpty() && wood.size() < MOST) {
+            BlockPos c = queue.poll();
+            if (!c.equals(removed) && level.getBlockEntity(c) instanceof AcaciaTrunkBlockEntity be && be.rings() != null && be.rings().lying()) {
+                cut.add(c);
+                cutRings.add(be.rings());
+            }
+            for (Direction d : Direction.values()) {
+                BlockPos o = c.relative(d);
+                if (Math.abs(o.getX() - at.getX()) > REACH || Math.abs(o.getY() - at.getY()) > REACH || Math.abs(o.getZ() - at.getZ()) > REACH
+                        || wood.contains(o.asLong())) {
+                    continue;
+                }
+                if (o.equals(removed) || level.isLoaded(o) && level.getBlockState(o).getBlock() == block) {
+                    wood.add(o.asLong());
+                    queue.add(o);
+                }
+            }
+        }
+        double x = at.getX() + 0.5, y = at.getY() + 0.5, z = at.getZ() + 0.5;
+        LyingWood.Line line = null;
+        double best = Double.MAX_VALUE;
+        for (int i = 0; i < cut.size(); i++) {
+            LyingWood.Line l = LyingWood.Line.of(cutRings.get(i), cut.get(i).getX(), cut.get(i).getY(), cut.get(i).getZ());
+            double r = l.reach(x, y, z);
+            if (r <= l.rad() + 1.0 && r / l.rad() < best) {
+                best = r / l.rad();
+                line = l;
+            }
+        }
+        if (line == null) {
+            java.util.List<double[]> mids = new java.util.ArrayList<>();
+            for (long k : wood) {
+                mids.add(new double[] { BlockPos.getX(k) + 0.5, BlockPos.getY(k) + 0.5, BlockPos.getZ(k) + 0.5 });
+            }
+            line = LyingWood.line(mids, TrunkRings.heartShare(kind.umbrella(), 1.0));
+            if (line == null) {
+                return null;
+            }
+        }
+        line = settled(line, wood, at);
+        LongOpenHashSet in = new LongOpenHashSet(wood);
+        int b = AcaciaTrunkBlockEntity.Rings.BOX;
+        for (int i = 0; i < cut.size(); i++) {
+            BlockPos c = cut.get(i);
+            AcaciaTrunkBlockEntity.Rings r = cutRings.get(i);
+            if (!line.same(LyingWood.Line.of(r, c.getX(), c.getY(), c.getZ()))) {
+                continue;
+            }
+            for (int dy = -b; dy < b; dy++) {
+                for (int dz = -b; dz < b; dz++) {
+                    for (int dx = -b; dx < b; dx++) {
+                        if (r.in(dx, dy, dz)) {
+                            in.add(BlockPos.asLong(c.getX() + dx, c.getY() + dy, c.getZ() + dz));
+                        }
+                    }
+                }
+            }
+        }
+        return line.rings(at.getX(), at.getY(), at.getZ(), LyingWood.box(in, at.getX(), at.getY(), at.getZ()));
+    }
+
+    /**
+     * A lying line moved up or down by whole blocks onto the wood at {@code at}: a fallen log lies in slices a block long,
+     * each settled onto the ground under it, so a line remembered in one slice may be a block off in the next. The column of
+     * wood nearest the line there decides: its middle, against the line's height (the same slice: no move).
+     */
+    private static LyingWood.Line settled(LyingWood.Line l, LongOpenHashSet wood, BlockPos at) {
+        double t = l.along(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5);
+        double tx = l.ax() + l.ux() * t, ty = l.ay() + l.uy() * t, tz = l.az() + l.uz() * t, near = Double.MAX_VALUE;
+        int cx = 0, cz = 0;
+        for (long k : wood) {
+            double d = Math.hypot(BlockPos.getX(k) + 0.5 - tx, BlockPos.getZ(k) + 0.5 - tz);
+            if (d < near) {
+                near = d;
+                cx = BlockPos.getX(k);
+                cz = BlockPos.getZ(k);
+            }
+        }
+        if (near > 1.5) {
+            return l;
+        }
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        for (long k : wood) {
+            if (BlockPos.getX(k) == cx && BlockPos.getZ(k) == cz) {
+                lo = Math.min(lo, BlockPos.getY(k));
+                hi = Math.max(hi, BlockPos.getY(k));
+            }
+        }
+        double shift = Math.round((lo + hi + 1) / 2.0 - ty);
+        return shift == 0 ? l : new LyingWood.Line(l.ax(), l.ay() + shift, l.az(), l.ux(), l.uy(), l.uz(), l.a0(), l.a1(), l.rad(), l.count(), l.heart());
     }
 
     /**

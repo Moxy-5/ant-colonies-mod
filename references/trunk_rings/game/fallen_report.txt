@@ -1,0 +1,4 @@
+The fallen trees' broken ends drawn by the game's code (TrunkRingsTest)
+
+umbrella_A_fallen      24 lying blocks, 4 broken ends, 5 stump top blocks; the log's rings 8, its line [0.37, 0.03, -0.93]; 12 cut sides drawn, the least wood on one 144 of 256 pixels
+camel_B_fallen         64 lying blocks, 10 broken ends, 9 stump top blocks; the log's rings 10, its line [-0.72, 0.01, -0.7]; 44 cut sides drawn, the least wood on one 144 of 256 pixels

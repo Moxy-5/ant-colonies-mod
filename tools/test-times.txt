@@ -102,6 +102,7 @@ adistichodusleapsclearofthewaterwhenhit 0.00
 adrywallowliesflatinopengrassonly 0.00
 aduginbeetletossesitshornwhentouchedthenfliesoff 0.05
 aewewithherramnearcarriesanddropsherfawnatmidday 0.13
+afallenacacialieswithitsbrokenends 0.02
 afallenbranchiseateninstagesandacaciasshedthem 0.09
 afallenbranchontheedgeofastepiscasedinmudandeatenfrombelowbyday 2.41
 afallengiantslogiseatenfrombelowbydayandleavescasts 4.34
@@ -513,6 +514,7 @@ crocodilesgrowthroughhatchlingandteenandoldonesloadgrown 0.00
 crocodilesspawnapartandbasktogether 0.45
 deadantsnobodycancarryawaycrumbletodust 2.27
 deadmoundsofrealsavannahavelivingtermitesinreach 0.41
+deadwoodnobodyownstakesitswayfromitswood 0.01
 debugtwotufts 0.04
 distichodusspawnalongthesloweredgesbythemselves 0.00
 doumblocksplaceandkeeptheirlook 0.00
@@ -554,6 +556,7 @@ foragerswearlastingtrunktrailsthatfadeandgrowback 2.23
 freshoxbowis32acrossandfourdeep 0.01
 frogeggshatchintoaschoolthefatherguardsandnevereats 0.00
 gianttreesstandinnewland 0.01
+growthkeepscutsandleaveschopsopen 0.01
 haresgrazeandhopaboutatnight 0.22
 hatchlingsrestinthereedsbytheircreche 0.12
 haynearaholegetsarunwayofmudandiseatenunderitbyday 4.47

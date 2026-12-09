@@ -118,6 +118,11 @@ public class AcaciaTrunkBlock extends Block implements EntityBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (newState.getBlock() instanceof AcaciaTrunkBlock) {
+            // The wood is still there (a new bark, charred, dead): its cut goes over with it, or goes if the block put is
+            // uncut (a fallen log laid fresh where the standing trunk was).
+            if (!isCut(newState)) {
+                level.removeBlockEntity(pos);
+            }
             return;
         }
         if (level instanceof ServerLevel server) {

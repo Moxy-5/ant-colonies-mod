@@ -14,7 +14,10 @@ import com.antcolonies.savanna.block.AcaciaTrunkBlockEntity;
 import com.antcolonies.savanna.tree.Forest;
 import com.antcolonies.savanna.tree.TreeKind;
 import com.antcolonies.savanna.tree.TreeStage;
+import com.antcolonies.savanna.registry.AcaciaBlocks;
+import com.antcolonies.savanna.tree.TreeLife;
 import com.antcolonies.savanna.tree.acacia.AcaciaPlacer;
+import com.antcolonies.savanna.tree.acacia.LyingWood;
 import com.antcolonies.savanna.worldgen.TreePlacer;
 
 import net.minecraft.core.BlockPos;
@@ -42,13 +45,16 @@ public class TrunkRingsTests {
 
     /** A grown umbrella thorn of the new acacias in the tree book, in the middle of open grassland. */
     private static Forest.Tree grownTree(GameTestHelper helper) {
+        return grownTree(helper, "umbrella_thorn_v2", 'A');
+    }
+
+    private static Forest.Tree grownTree(GameTestHelper helper, String kind, char form) {
         ServerLevel level = helper.getLevel();
         NewAcaciaTests.grassland(helper);
         Forest.shapesAtOnce = true;
         Forest forest = Forest.get(level);
         long base = Forest.today(level);
-        String kind = "umbrella_thorn_v2";
-        long seed = AcaciaPlacer.gameSeed(TreePlacer.kind(kind), 'A', 1);
+        long seed = AcaciaPlacer.gameSeed(TreePlacer.kind(kind), form, 1);
         BlockPos foot = helper.absolutePos(new BlockPos(MIDDLE, SURFACE, MIDDLE));
         Forest.Tree t = forest.add(new Forest.Tree(kind, foot, seed, 1.0, TreeStage.LIVING, -1, base));
         forest.update(level, t, base);
@@ -136,7 +142,7 @@ public class TrunkRingsTests {
                     + n.toShortString() + ": " + r.ax() + ", " + r.az());
             if (n.getY() == gone.getY()) {
                 helper.assertTrue(r.in(gone.getX() - n.getX(), gone.getZ() - n.getZ()), "the slice at " + n.toShortString() + " forgot the gone block");
-                double[] m = { n.getX() + r.ax(), n.getZ() + r.az() };
+                double[] m = { n.getX() + (double) r.ax(), n.getZ() + (double) r.az() };
                 if (middle != null) {
                     helper.assertTrue(Math.abs(m[0] - middle[0]) < 1e-3 && Math.abs(m[1] - middle[1]) < 1e-3, "two cut blocks level with each other "
                             + "put the trunk's middle at different places");
@@ -256,6 +262,166 @@ public class TrunkRingsTests {
                     "a cut block lost its rings as the tree died");
         }
         forest.forgetInside(helper.getBounds());
+        helper.succeed();
+    }
+
+    // ---------------------------------------------------------------- step 3: lying wood
+
+    /**
+     * A grown camel thorn dies and falls out of sight (step 3): its log lies with its broken ends as its shape lays them
+     * (the log's foot and the stubs' tips cut and weathered, with lying rings, the same as the shape's), its stump's top
+     * cut with the standing trunk's rings, and no other block of the log cut (none took a standing trunk's cut or rings).
+     * A player's chop into the log's middle leaves fresh cuts on the blocks along the log either side, their rings on the
+     * log's own line (as its foot remembers it), the chopped block in their wood.
+     */
+    @GameTest(template = "arena", timeoutTicks = 300)
+    public static void aFallenAcaciaLiesWithItsBrokenEnds(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        String kind = "camel_thorn_v2";
+        Forest.Tree t = grownTree(helper, kind, 'B');
+        Forest forest = Forest.get(level);
+        BlockPos high = inner(level, t, 3);                        // a chop in the standing trunk, to fall with it
+        if (high != null) {
+            level.destroyBlock(high, false);
+        }
+        helper.assertTrue(forest.killNow(level, t) && t.dead(), "the tree was not killed");
+        double lies = t.died + TreeLife.stageFrom(TreePlacer.kind(kind), t.seed, TreeStage.FALLEN) + TreeLife.RAIN_WAIT + 0.5;
+        forest.update(level, t, (long) Math.floor(lies), lies);
+        helper.assertTrue(t.placedStage == TreeStage.FALLEN, "it does not lie: " + t.placedStage.id);
+        TreePlacer.Placed lying = TreePlacer.rest(TreePlacer.placed(kind, t.seed, t.placedAge, TreeStage.FALLEN), t.foot,
+                TreePlacer.ground(level, t.foot));
+        int ends = 0, tops = 0, plain = 0;
+        BlockPos end = null;
+        AcaciaTrunkBlockEntity.Rings endRings = null;
+        List<BlockPos> log = new ArrayList<>();
+        for (int i = 0; i < lying.size(); i++) {
+            AcaciaTrunkBlockEntity.Laid laid = lying.laidAt(i);
+            if (laid == null) {
+                continue;
+            }
+            BlockPos pos = t.foot.offset(lying.xs()[i], lying.ys()[i], lying.zs()[i]);
+            BlockState s = level.getBlockState(pos);
+            helper.assertTrue(s.getBlock() instanceof AcaciaDeadTrunkBlock, "no dead trunk where its shape lays wood: " + s);
+            AcaciaTrunkBlockEntity be = level.getBlockEntity(pos) instanceof AcaciaTrunkBlockEntity e ? e : null;
+            if (laid.faces() == 0) {
+                helper.assertTrue(!AcaciaTrunkBlock.isCut(s) && be == null, "a block of the log with no broken end is cut: " + s);
+                plain++;
+                log.add(pos);
+                continue;
+            }
+            helper.assertTrue(AcaciaTrunkBlock.isCut(s) && be != null && be.rings() != null, "a broken end is not cut: " + s);
+            helper.assertTrue((be.faces() & laid.faces()) == laid.faces() && (be.weathered() & laid.faces()) == laid.faces(),
+                    "a broken end's sides are not cut and weathered");
+            if (laid.lying()) {
+                helper.assertTrue(be.rings().lying() && be.rings().equals(laid.rings()), "a broken end of the log has other rings than its shape's");
+                ends++;
+                // the log's own foot: of the lying pieces the log runs longest
+                if (endRings == null || be.rings().a1() - be.rings().a0() > endRings.a1() - endRings.a0() + 1e-3) {
+                    end = pos;
+                    endRings = be.rings();
+                }
+            } else {
+                helper.assertTrue(!be.rings().lying() && be.isCut(Direction.UP), "the stump's top has no standing rings or is not cut on top");
+                tops++;
+            }
+        }
+        helper.assertTrue(ends >= 3 && tops >= 1 && plain >= 10, "its log lies with " + ends + " broken end blocks, " + tops
+                + " stump top blocks and " + plain + " plain log blocks");
+        // a player's chop into the log's middle: its plain block nearest the middle of its line with log either side
+        LyingWood.Line line = LyingWood.Line.of(endRings, end.getX(), end.getY(), end.getZ());
+        BlockPos chop = null;
+        double mid = Double.MAX_VALUE, flat = Math.hypot(line.ux(), line.uz()), half = (line.a0() + line.a1()) / 2;
+        Direction along = Math.abs(line.ux()) > Math.abs(line.uz()) ? Direction.EAST : Direction.SOUTH;
+        for (BlockPos p : log) {
+            boolean both = level.getBlockState(p.relative(along)).getBlock() instanceof AcaciaDeadTrunkBlock
+                    && level.getBlockState(p.relative(along.getOpposite())).getBlock() instanceof AcaciaDeadTrunkBlock;
+            double across = ((p.getX() + 0.5 - line.ax()) * line.ux() + (p.getZ() + 0.5 - line.az()) * line.uz()) / flat;
+            double d = Math.abs(across - half) + line.reach(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5);
+            if (both && d < mid) {
+                mid = d;
+                chop = p;
+            }
+        }
+        helper.assertTrue(chop != null, "no block of the log with log either side");
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        helper.assertTrue(player.gameMode.destroyBlock(chop), "the player could not chop the log");
+        int cut = 0;
+        for (Direction d : Direction.values()) {
+            BlockPos n = chop.relative(d);
+            if (!(level.getBlockState(n).getBlock() instanceof AcaciaDeadTrunkBlock)) {
+                continue;
+            }
+            AcaciaTrunkBlockEntity be = level.getBlockEntity(n) instanceof AcaciaTrunkBlockEntity e ? e : null;
+            helper.assertTrue(be != null && be.isCut(d.getOpposite()) && (be.weathered() >> d.getOpposite().get3DDataValue() & 1) == 0,
+                    "the chop did not leave a fresh cut " + d.getName() + " of it");
+            helper.assertTrue(be.rings().lying(), "the log's block " + d.getName() + " of the chop has standing rings");
+            LyingWood.Line got = LyingWood.Line.of(be.rings(), n.getX(), n.getY(), n.getZ());
+            helper.assertTrue(got.same(line), "the log's block " + d.getName() + " of the chop has rings off the log's line: " + got + " against " + line);
+            helper.assertTrue(be.rings().in(chop.getX() - n.getX(), chop.getY() - n.getY(), chop.getZ() - n.getZ()),
+                    "the block " + d.getName() + " of the chop forgot the chopped wood");
+            cut++;
+        }
+        helper.assertTrue(cut >= 2, "the chop into the log cut " + cut + " blocks");
+        SavannaMod.LOGGER.info("[trees] trunk rings: a fallen camel thorn lies with {} broken end blocks, {} stump top blocks; a chop into its log cut {}",
+                ends, tops, cut);
+        forest.forgetInside(helper.getBounds());
+        helper.succeed();
+    }
+
+    /**
+     * Dead wood no tree owns (a log laid before the trunk rings, a hand-built post): a log of dead camel thorn trunk 8 long
+     * and 2 by 2 across, chopped by a player, gives its blocks rings lying along it (the way its wood runs), the blocks
+     * either side of the chop on one line; a post of it 5 high, chopped, gives standing rings. A living trunk block
+     * touching the log's end is not cut when that end is broken (only wood of one block cuts its own).
+     */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void deadWoodNobodyOwnsTakesItsWayFromItsWood(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        NewAcaciaTests.grassland(helper);
+        BlockState dead = AcaciaBlocks.CAMEL_THORN.deadTrunk().get().defaultBlockState();
+        BlockPos o = helper.absolutePos(new BlockPos(MIDDLE - 4, SURFACE, MIDDLE));
+        for (int x = 0; x < 8; x++) {
+            for (int y = 0; y < 2; y++) {
+                for (int z = 0; z < 2; z++) {
+                    level.setBlock(o.offset(x, y, z), dead, 2);
+                }
+            }
+        }
+        BlockPos living = o.offset(8, 0, 0);
+        level.setBlock(living, AcaciaBlocks.CAMEL_THORN.trunk().get().defaultBlockState(), 2);
+        BlockPos post = o.offset(0, 0, 6);
+        for (int y = 0; y < 5; y++) {
+            level.setBlock(post.above(y), dead, 2);
+        }
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        BlockPos chop = o.offset(4, 1, 0);
+        helper.assertTrue(player.gameMode.destroyBlock(chop), "the player could not chop the log");
+        LyingWood.Line first = null;
+        for (Direction d : new Direction[] { Direction.EAST, Direction.WEST, Direction.DOWN, Direction.SOUTH }) {
+            BlockPos n = chop.relative(d);
+            AcaciaTrunkBlockEntity be = level.getBlockEntity(n) instanceof AcaciaTrunkBlockEntity e ? e : null;
+            helper.assertTrue(be != null && be.isCut(d.getOpposite()) && be.rings() != null, "the log is not cut " + d.getName() + " of the chop");
+            helper.assertTrue(be.rings().lying() && Math.abs(be.rings().ux()) > 0.95, "the log's rings " + d.getName() + " of the chop do not lie "
+                    + "along it: " + be.rings().ux() + ", " + be.rings().uy() + ", " + be.rings().uz());
+            LyingWood.Line l = LyingWood.Line.of(be.rings(), n.getX(), n.getY(), n.getZ());
+            if (first == null) {
+                first = l;
+            } else {
+                helper.assertTrue(l.same(first), "two blocks round the chop put the log's middle line at different places");
+            }
+        }
+        level.destroyBlock(o.offset(7, 0, 0), false);                // the log's end beside the living trunk
+        helper.assertTrue(!AcaciaTrunkBlock.isCut(level.getBlockState(living)), "a living trunk was cut by dead wood going beside it");
+        helper.assertTrue(player.gameMode.destroyBlock(post.above(2)), "the player could not chop the post");
+        AcaciaTrunkBlockEntity top = level.getBlockEntity(post.above(3)) instanceof AcaciaTrunkBlockEntity e ? e : null;
+        helper.assertTrue(top != null && top.rings() != null && !top.rings().lying(), "the post's chop does not have standing rings");
+        for (int x = -1; x < 10; x++) {
+            for (int y = 0; y < 6; y++) {
+                for (int z = -1; z < 8; z++) {
+                    level.setBlock(o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
         helper.succeed();
     }
 }

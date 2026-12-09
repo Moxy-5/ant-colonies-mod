@@ -103,8 +103,9 @@ public final class TrunkRings {
             boolean charred, boolean weathered) {
         Palette pal = palette(umbrella);
         Years years = years(umbrella, r.count(), r.heart());
-        double[][] skin = skin(r);
         double[] u = unit(new double[] { r.ux(), r.uy(), r.uz() });
+        boolean lying = r.lying();
+        double[][] skin = lying ? skin3(r, u) : skin(r);
         int[] n = NORMAL[dir];
         boolean lengthwise = Math.abs(n[0] * u[0] + n[1] * u[1] + n[2] * u[2]) < 0.5;
         int[] out = new int[256];
@@ -115,7 +116,7 @@ public final class TrunkRings {
                 double along = w[0] * u[0] + w[1] * u[1] + w[2] * u[2];
                 double[] v = { w[0] - u[0] * along, w[1] - u[1] * along, w[2] - u[2] * along };
                 double dP = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-                double dB = barkDist(skin, p[0], p[2]);
+                double dB = lying ? barkDist3(skin, p, u) : barkDist(skin, p[0], p[2]);
                 out[pv * 16 + pu] = pixel(pal, years, dead, charred, weathered, lengthwise, n, u, v, dP, dB, pu, pv,
                         bx + p[0], by + p[1], bz + p[2]);
             }
@@ -223,6 +224,64 @@ public final class TrunkRings {
         for (double[] f : skin) {
             double qx = Math.max(f[0], Math.min(f[2], x)), qz = Math.max(f[1], Math.min(f[3], z));
             double d = Math.hypot(qx - x, qz - z);
+            if (d < best) {
+                best = d;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * A piece of lying wood's skin round this block (step 3, the preview's lying {@code barkDist}): each side of the wood
+     * in its box that faces out ({@code lox, loy, loz, hix, hiy, hiz}, block relative), only those of this block's
+     * cross-section (their middles within 0.6 of this block's middle along the wood); a side is not bark where the wood
+     * beyond it is the piece's own broken end (past its line's ends, as the wood was laid: {@code laySolidLog} lays a cell
+     * whose middle is within 0.35 past them) or where the box ends.
+     */
+    static double[][] skin3(AcaciaTrunkBlockEntity.Rings r, double[] u) {
+        List<double[]> out = new ArrayList<>();
+        int b = AcaciaTrunkBlockEntity.Rings.BOX;
+        double hl = Math.hypot(u[0], u[2]);
+        double hx = hl > 1e-6 ? u[0] / hl : 1, hz = hl > 1e-6 ? u[2] / hl : 0;
+        for (int dy = -b; dy < b; dy++) {
+            for (int dz = -b; dz < b; dz++) {
+                for (int dx = -b; dx < b; dx++) {
+                    if (!r.in(dx, dy, dz)) {
+                        continue;
+                    }
+                    for (int[] n : NORMAL) {
+                        int nx = dx + n[0], ny = dy + n[1], nz = dz + n[2];
+                        if (nx < -b || nx >= b || ny < -b || ny >= b || nz < -b || nz >= b || r.in(nx, ny, nz)) {
+                            continue;
+                        }
+                        double along = (nx + 0.5 - r.ax()) * hx + (nz + 0.5 - r.az()) * hz;
+                        if (along < r.a0() - 0.35 || along > r.a1() + 0.35) {
+                            continue;                       // the piece's broken end, not bark
+                        }
+                        double[] lo = { dx, dy, dz }, hi = { dx + 1, dy + 1, dz + 1 };
+                        int ax = n[0] != 0 ? 0 : n[1] != 0 ? 1 : 2;
+                        lo[ax] = hi[ax] = (n[ax] > 0 ? lo[ax] + 1 : lo[ax]);
+                        double[] mid = { (lo[0] + hi[0]) / 2 - 0.5, (lo[1] + hi[1]) / 2 - 0.5, (lo[2] + hi[2]) / 2 - 0.5 };
+                        if (Math.abs(dot(mid, u)) > 0.6 || dot(mid, mid) >= 36) {
+                            continue;
+                        }
+                        out.add(new double[] { lo[0], lo[1], lo[2], hi[0], hi[1], hi[2] });
+                    }
+                }
+            }
+        }
+        return out.toArray(double[][]::new);
+    }
+
+    /** How far a point is from a lying piece's skin, square to the wood's way (the preview's lying {@code barkDist}). */
+    static double barkDist3(double[][] skin, double[] p, double[] u) {
+        double best = 9;
+        for (double[] f : skin) {
+            double wx = Math.max(f[0], Math.min(f[3], p[0])) - p[0];
+            double wy = Math.max(f[1], Math.min(f[4], p[1])) - p[1];
+            double wz = Math.max(f[2], Math.min(f[5], p[2])) - p[2];
+            double a = wx * u[0] + wy * u[1] + wz * u[2];
+            double d = Math.sqrt(Math.max(0, wx * wx + wy * wy + wz * wz - a * a));
             if (d < best) {
                 best = d;
             }

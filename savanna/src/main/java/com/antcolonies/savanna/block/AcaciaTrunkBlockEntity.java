@@ -28,26 +28,65 @@ public class AcaciaTrunkBlockEntity extends BlockEntity {
     public static final ModelProperty<Cut> CUT = new ModelProperty<>();
 
     /**
-     * The rings through this block: the trunk's middle line (a point {@code a} on it at the block's mid height, block
-     * relative, and its way {@code u}), how many rings the tree has and the heartwood's share of the radius (the
-     * preview's {@code heartS}), and the trunk's slice at this height as it grew: its blocks in a 16 x 16 window round
-     * this one ({@code dx}, {@code dz} from -8 to 7, bit {@code (dz + 8) * 16 + dx + 8} of the four masks).
+     * The rings through this block: the wood's middle line (a point {@code a} on it level with the block's middle along
+     * the wood, block relative, and its way {@code u}), how many rings the wood has and the heartwood's share of the
+     * radius (the preview's {@code heartS}), and the wood round this block as it grew.
+     * <ul>
+     * <li>A standing trunk ({@link #lying} false): the trunk's slice at this height, its blocks in a 16 x 16 window round
+     * this one ({@code dx}, {@code dz} from -8 to 7, bit {@code (dz + 8) * 16 + dx + 8} of {@code s0} to {@code s3}).</li>
+     * <li>A piece of lying wood (step 3: a fallen log, its stubs, a dead log on the ground): the wood round this block in
+     * an 8 x 8 x 8 box ({@code dx}, {@code dy}, {@code dz} from -4 to 3, bit {@code ((dy + 4) * 8 + dz + 4) * 8 + dx + 4}
+     * of {@code s0} to {@code s7}), where the piece's line runs from {@code a0} to {@code a1} along {@code u} from
+     * {@code a} (beyond them its broken ends) and its radius here, {@code rad}.</li>
+     * </ul>
      */
     public record Rings(float ax, float ay, float az, float ux, float uy, float uz, int count, float heart,
-                        long s0, long s1, long s2, long s3) {
-        public static final int HALF = 8;
+                        long s0, long s1, long s2, long s3, float a0, float a1, float rad, long s4, long s5, long s6, long s7) {
+        public static final int HALF = 8, BOX = 4;
 
-        /** Whether the block {@code dx}, {@code dz} from this one is in the slice. */
+        /** A standing trunk's rings. */
+        public Rings(float ax, float ay, float az, float ux, float uy, float uz, int count, float heart, long s0, long s1, long s2, long s3) {
+            this(ax, ay, az, ux, uy, uz, count, heart, s0, s1, s2, s3, 0, 0, 0, 0, 0, 0, 0);
+        }
+
+        /** A piece of lying wood's rings ({@code box}: its eight masks, {@link #box}; {@code rad} above 0). */
+        public static Rings lying(float ax, float ay, float az, float ux, float uy, float uz, int count, float heart, float a0, float a1,
+                float rad, long[] box) {
+            return new Rings(ax, ay, az, ux, uy, uz, count, heart, box[0], box[1], box[2], box[3], a0, a1, Math.max(0.05F, rad), box[4], box[5],
+                    box[6], box[7]);
+        }
+
+        /** Whether these are a piece of lying wood's rings (only those carry a radius). */
+        public boolean lying() {
+            return rad > 0;
+        }
+
+        /** Whether the block {@code dx}, {@code dz} from this one is in a standing trunk's slice. */
         public boolean in(int dx, int dz) {
             if (dx < -HALF || dx >= HALF || dz < -HALF || dz >= HALF) {
                 return false;
             }
-            int bit = (dz + HALF) * 16 + dx + HALF;
+            return bit((dz + HALF) * 16 + dx + HALF);
+        }
+
+        /** Whether the block {@code dx}, {@code dy}, {@code dz} from this one is lying wood round it (false outside the box). */
+        public boolean in(int dx, int dy, int dz) {
+            if (dx < -BOX || dx >= BOX || dy < -BOX || dy >= BOX || dz < -BOX || dz >= BOX) {
+                return false;
+            }
+            return bit(((dy + BOX) * 8 + dz + BOX) * 8 + dx + BOX);
+        }
+
+        private boolean bit(int bit) {
             long word = switch (bit >> 6) {
                 case 0 -> s0;
                 case 1 -> s1;
                 case 2 -> s2;
-                default -> s3;
+                case 3 -> s3;
+                case 4 -> s4;
+                case 5 -> s5;
+                case 6 -> s6;
+                default -> s7;
             };
             return (word >>> (bit & 63) & 1) != 0;
         }
@@ -66,7 +105,28 @@ public class AcaciaTrunkBlockEntity extends BlockEntity {
             return m;
         }
 
-        CompoundTag save() {
+        /** The box's eight masks of the blocks for which {@code in} answers ({@code dx, dy, dz} from this block). */
+        public static long[] box(Box in) {
+            long[] m = new long[8];
+            for (int dy = -BOX; dy < BOX; dy++) {
+                for (int dz = -BOX; dz < BOX; dz++) {
+                    for (int dx = -BOX; dx < BOX; dx++) {
+                        if (in.test(dx, dy, dz)) {
+                            int bit = ((dy + BOX) * 8 + dz + BOX) * 8 + dx + BOX;
+                            m[bit >> 6] |= 1L << (bit & 63);
+                        }
+                    }
+                }
+            }
+            return m;
+        }
+
+        /** Which blocks round one are wood. */
+        public interface Box {
+            boolean test(int dx, int dy, int dz);
+        }
+
+        public CompoundTag save() {
             CompoundTag t = new CompoundTag();
             t.putFloat("ax", ax);
             t.putFloat("ay", ay);
@@ -76,11 +136,23 @@ public class AcaciaTrunkBlockEntity extends BlockEntity {
             t.putFloat("uz", uz);
             t.putByte("count", (byte) Math.min(127, count));
             t.putFloat("heart", heart);
-            t.putLongArray("slice", new long[] {s0, s1, s2, s3});
+            if (lying()) {
+                t.putLongArray("box", new long[] {s0, s1, s2, s3, s4, s5, s6, s7});
+                t.putFloat("a0", a0);
+                t.putFloat("a1", a1);
+                t.putFloat("rad", rad);
+            } else {
+                t.putLongArray("slice", new long[] {s0, s1, s2, s3});
+            }
             return t;
         }
 
-        static Rings load(CompoundTag t) {
+        public static Rings load(CompoundTag t) {
+            long[] b = t.getLongArray("box");
+            if (b.length == 8) {
+                return lying(t.getFloat("ax"), t.getFloat("ay"), t.getFloat("az"), t.getFloat("ux"), t.getFloat("uy"), t.getFloat("uz"),
+                        t.getByte("count"), t.getFloat("heart"), t.getFloat("a0"), t.getFloat("a1"), t.getFloat("rad"), b);
+            }
             long[] s = t.getLongArray("slice");
             if (s.length != 4) {
                 s = new long[4];
@@ -88,6 +160,17 @@ public class AcaciaTrunkBlockEntity extends BlockEntity {
             return new Rings(t.getFloat("ax"), t.getFloat("ay"), t.getFloat("az"), t.getFloat("ux"), t.getFloat("uy"), t.getFloat("uz"),
                     t.getByte("count"), t.getFloat("heart"), s[0], s[1], s[2], s[3]);
         }
+    }
+
+    /**
+     * What a block of lying wood is laid with (step 3): the sides that broke ({@code faces}, bit {@link
+     * Direction#get3DDataValue}, weathered; 0 for a block of the log with no broken end) and their rings. A fallen tree's
+     * shape gives one for every block of its lying wood ({@code lying}: laid fresh as it lands, no cut kept from the
+     * standing trunk that was there) and for its stump's broken top.
+     */
+    public record Laid(int faces, @Nullable Rings rings, boolean lying) {
+        /** A block of lying wood with no broken end. */
+        public static final Laid LYING = new Laid(0, null, true);
     }
 
     /**
@@ -125,6 +208,36 @@ public class AcaciaTrunkBlockEntity extends BlockEntity {
     public void setRings(Rings rings) {
         this.rings = rings;
         changed();
+    }
+
+    /**
+     * A broken end laid with its wood ({@link Laid}): its rings if it has none yet, its broken sides cut and weathered
+     * ({@code fresh}: as a log lands, only these). Whether anything changed.
+     */
+    public boolean lay(Laid laid, boolean fresh) {
+        if (fresh) {
+            boolean changed = rings != laid.rings() || faces != laid.faces() || weathered != laid.faces();
+            rings = laid.rings();
+            faces = weathered = laid.faces();
+            if (changed) {
+                changed();
+            }
+            return changed;
+        }
+        boolean changed = false;
+        if (rings == null) {
+            rings = laid.rings();
+            changed = true;
+        }
+        if ((faces | laid.faces()) != faces || (weathered | laid.faces()) != weathered) {
+            faces |= laid.faces();
+            weathered |= laid.faces();
+            changed = true;
+        }
+        if (changed) {
+            changed();
+        }
+        return changed;
     }
 
     /** The side toward {@code d} is cut, weathered if nobody made the break (a cut by a player stays fresh). */

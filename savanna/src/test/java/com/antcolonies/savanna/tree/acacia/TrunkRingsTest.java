@@ -99,6 +99,270 @@ class TrunkRingsTest {
         assertTrue(rects[0] <= 256, "a side took more faces than it has pixels");
     }
 
+    /**
+     * Step 3: the preview's fallen trees (umbrella thorn A and camel thorn B, seed 1, dead grown) with their broken ends
+     * as the shape lays them ({@link LyingWood#fallen}): the stump's top, the log's foot and both stubs' tips, each
+     * seen as from a camera looking at it, the cut sides drawn by the game's code and the rest bark; and the log sawn
+     * through its middle (the blocks beyond the saw on the log's own line, as {@code TrunkCuts.lying} takes it from a
+     * broken end).
+     * Checked: every end broke, the lying ends' rings run along the ground, and every broken side shows wood.
+     */
+    @Test
+    void fallenLogsShowTheirBrokenEnds() throws Exception {
+        Path out = root().resolve("references/trunk_rings/game");
+        Files.createDirectories(out);
+        StringBuilder report = new StringBuilder("The fallen trees' broken ends drawn by the game's code (TrunkRingsTest)\n\n");
+        for (Object[] t : new Object[][] { { true, 'A' }, { false, 'B' } }) {
+            boolean umbrella = (Boolean) t[0];
+            char form = (Character) t[1];
+            String kind = umbrella ? "umbrella" : "camel";
+            BufferedImage bark = ImageIO.read(root().resolve("savanna/src/main/resources/assets/antcolonies/textures/block/"
+                    + kind + "_thorn_bark_rib_dead.png").toFile());
+            TreePlacer.Placed p = AcaciaPlacer.shape(umbrella, AcaciaTree.dead(umbrella, form, 1, AcaciaTree.Dead.FALLEN, 1.0, 1.0),
+                    AcaciaTree.Dead.FALLEN, 1.0);
+            AcaciaTrunkBlockEntity.Laid[] laid = LyingWood.fallen(p, umbrella, form, 1, 1.0);
+            AcaciaTree.Fallen f = AcaciaTree.fallen(AcaciaSkeleton.of(umbrella, form, 1), 1.0);
+            it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<AcaciaTrunkBlockEntity.Laid> at = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+            it.unimi.dsi.fastutil.longs.LongOpenHashSet wood = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(), stump = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+            int stumpTops = 0, ends = 0, lyingBlocks = 0;
+            for (int i = 0; i < p.size(); i++) {
+                if (!(p.states()[i].getBlock() instanceof com.antcolonies.savanna.block.AcaciaTrunkBlock)) {
+                    continue;
+                }
+                long k = BlockPos.asLong(p.xs()[i], p.ys()[i], p.zs()[i]);
+                wood.add(k);
+                boolean fixed = p.lying().slice()[i] == TreePlacer.FIXED;
+                if (fixed) {
+                    stump.add(k);
+                } else {
+                    lyingBlocks++;
+                    assertTrue(laid[i] != null && laid[i].lying(), kind + ": a block of its log is laid with nothing");
+                }
+                if (laid[i] != null && laid[i].faces() != 0) {
+                    at.put(k, laid[i]);
+                    // kept through a save and a load as it is (lying or standing)
+                    assertEquals(laid[i].rings(), AcaciaTrunkBlockEntity.Rings.load(laid[i].rings().save()), kind + ": rings changed by a save");
+                    if (fixed) {
+                        stumpTops++;
+                    } else {
+                        ends++;
+                        assertTrue(laid[i].rings().lying(), kind + ": a broken end's rings stand up");
+                    }
+                }
+            }
+            assertTrue(stumpTops > 0, kind + ": its stump's top did not break");
+            String name = kind + "_" + form + "_fallen";
+            int[] wooden = new int[2];
+            // the stump's top from above
+            write(out, name + "_stump_top", view(wood, at, stump, true, new double[] { 0, -1, 0 }, umbrella, bark, wooden));
+            // each lying piece's broken end, looked at from beyond it
+            for (int j = 0; j < f.lying().size(); j++) {
+                AcaciaTree.Piece pc = f.lying().get(j);
+                double[] u = TrunkRings.unit(new double[] { pc.bx() - pc.ax(), 0, pc.bz() - pc.az() });
+                double[] look = pc.stub() ? TrunkRings.unit(new double[] { -u[0], -0.45, -u[2] }) : TrunkRings.unit(new double[] { u[0], -0.45, u[2] });
+                write(out, name + (pc.stub() ? "_stub_" + j : "_log_foot"), view(wood, at, stump, false, look, umbrella, bark, wooden));
+            }
+            // the log sawn through its middle: the blocks left beyond the saw on the log's line, as TrunkCuts.lying takes it
+            // from the nearest broken end
+            AcaciaTree.Piece log = f.lying().get(0);
+            double mx = (log.ax() + log.bx()) / 2 + 0.5, mz = (log.az() + log.bz()) / 2 + 0.5;
+            LyingWood.Line line = null;
+            for (var e : at.long2ObjectEntrySet()) {
+                if (e.getValue().rings().lying()) {
+                    LyingWood.Line l = LyingWood.Line.of(e.getValue().rings(), BlockPos.getX(e.getLongKey()), BlockPos.getY(e.getLongKey()),
+                            BlockPos.getZ(e.getLongKey()));
+                    if (line == null || l.reach(mx, 0.5, mz) < line.reach(mx, 0.5, mz)) {
+                        line = l;
+                    }
+                }
+            }
+            double[] lu = TrunkRings.unit(new double[] { log.bx() - log.ax(), 0, log.bz() - log.az() });
+            it.unimi.dsi.fastutil.longs.LongOpenHashSet left = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+            for (long k : wood) {
+                double h = (BlockPos.getX(k) + 0.5 - mx) * lu[0] + (BlockPos.getZ(k) + 0.5 - mz) * lu[2];
+                if (stump.contains(k) || h > 0) {
+                    left.add(k);
+                }
+            }
+            it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<AcaciaTrunkBlockEntity.Laid> sawn = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+            int sawnBlocks = 0;
+            for (long k : left) {
+                if (stump.contains(k)) {
+                    continue;
+                }
+                int faces = 0;
+                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                    long o = BlockPos.offset(k, d);
+                    if (wood.contains(o) && !left.contains(o)) {
+                        faces |= 1 << d.get3DDataValue();
+                    }
+                }
+                if (faces != 0) {
+                    int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
+                    sawn.put(k, new AcaciaTrunkBlockEntity.Laid(faces, line.rings(x, y, z, LyingWood.box(wood, x, y, z)), true));
+                    sawnBlocks++;
+                }
+            }
+            assertTrue(sawnBlocks >= 2, kind + ": the saw cut only " + sawnBlocks + " blocks");
+            write(out, name + "_sawn", view(left, sawn, stump, false, TrunkRings.unit(new double[] { lu[0], -0.35, lu[2] }), umbrella, bark, wooden));
+            report.append(String.format("%-22s %d lying blocks, %d broken ends, %d stump top blocks; the log's rings %d, its line %s; "
+                    + "%d cut sides drawn, the least wood on one %d of 256 pixels%n", name, lyingBlocks, ends, stumpTops, line.count(),
+                    java.util.Arrays.toString(new double[] { r2(line.ux()), r2(line.uy()), r2(line.uz()) }), wooden[0], wooden[1]));
+            assertTrue(ends >= 3, kind + ": only " + ends + " broken end blocks on its log and stubs");
+        }
+        Files.writeString(out.resolve("fallen_report.txt"), report.toString(), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Step 3: the dead logs of new land (a giant limb under an old umbrella thorn, {@code Litter.underTree}) are laid with
+     * rings lying along them and their end toward the tree broken (umbrella and camel thorns by turns, each with its own
+     * trunk's radius, as new land lays them): for the first 40 seeds that drop a limb, every block of
+     * a limb is laid lying, a broken side faces back toward the tree's foot, and the rings' way runs along the limb.
+     */
+    @Test
+    void deadLogsOfNewLandBreakTowardTheirTree() {
+        int limbs = 0;
+        for (long seed = 1; seed < 4000 && limbs < 40; seed++) {
+            boolean umbrella = seed % 2 == 0;
+            String kind = umbrella ? "umbrella_thorn_v2" : "camel_thorn_v2";
+            // as new land lays it: the kind's own trunk radius (GiantTreePiece.litter)
+            com.antcolonies.savanna.tree.TreeVoxels v = com.antcolonies.savanna.tree.Litter.underTree(seed, 1.25, 12,
+                    TreePlacer.kind(kind).trunk().radius(), false);
+            TreePlacer.Placed p = TreePlacer.litter(v, kind);
+            int wood = 0, laidEnds = 0;
+            double toward = 0;
+            for (int i = 0; i < p.size(); i++) {
+                if (!(p.states()[i].getBlock() instanceof com.antcolonies.savanna.block.AcaciaTrunkBlock)) {
+                    continue;
+                }
+                wood++;
+                AcaciaTrunkBlockEntity.Laid l = p.laidAt(i);
+                if (l == null) {
+                    StringBuilder all = new StringBuilder();
+                    for (int j = 0; j < p.size(); j++) {
+                        if (p.states()[j].getBlock() instanceof com.antcolonies.savanna.block.AcaciaTrunkBlock) {
+                            all.append(p.xs()[j]).append(',').append(p.ys()[j]).append(',').append(p.zs()[j]).append(p.laidAt(j) == null ? "-" : "+").append(' ');
+                        }
+                    }
+                    org.junit.jupiter.api.Assertions.fail("seed " + seed + ": a block of a dead log is laid with nothing (+ laid, - not): " + all);
+                }
+                if (l.faces() == 0) {
+                    continue;
+                }
+                laidEnds++;
+                assertTrue(l.rings().lying(), "seed " + seed + ": a dead log's broken end has standing rings");
+                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                    if ((l.faces() >> d.get3DDataValue() & 1) != 0) {
+                        // the side's way against the way back to the foot
+                        toward += -(d.getStepX() * (p.xs()[i] + 0.5) + d.getStepZ() * (p.zs()[i] + 0.5)) / Math.hypot(p.xs()[i] + 0.5, p.zs()[i] + 0.5);
+                    }
+                }
+            }
+            if (wood < 3) {
+                continue;
+            }
+            limbs++;
+            assertTrue(laidEnds > 0, "seed " + seed + ": a fallen limb of " + wood + " blocks has no broken end");
+            assertTrue(toward > 0, "seed " + seed + ": a fallen limb broke at its end away from the tree");
+        }
+        assertTrue(limbs >= 20, "only " + limbs + " fallen limbs in 4000 seeds");
+    }
+
+    private static double r2(double v) {
+        return Math.round(v * 100) / 100.0;
+    }
+
+    private static void write(Path out, String name, BufferedImage img) throws java.io.IOException {
+        ImageIO.write(img, "png", out.resolve(name + ".png").toFile());
+    }
+
+    /**
+     * The wood seen along {@code look} (looking down it), 24 px a block: every side facing the camera, a laid (cut) side
+     * drawn by {@link TrunkRings#face} (dead, weathered), any other side bark; the stump left out unless {@code withStump}.
+     * {@code wooden}: the cut sides drawn and the fewest wood pixels one showed (every one must show wood: an edge
+     * block's shows the bark round it too).
+     */
+    private static BufferedImage view(it.unimi.dsi.fastutil.longs.LongOpenHashSet wood,
+            it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<AcaciaTrunkBlockEntity.Laid> laid, it.unimi.dsi.fastutil.longs.LongOpenHashSet stump,
+            boolean withStump, double[] look, boolean umbrella, BufferedImage bark, int[] wooden) {
+        double[] v = TrunkRings.unit(look);
+        double[] e1 = TrunkRings.unit(Math.abs(v[1]) > 0.9 ? new double[] { 1, 0, 0 } : TrunkRings.cross(v, new double[] { 0, 1, 0 }));
+        double[] e2 = TrunkRings.cross(e1, v);
+        if (Math.abs(v[1]) > 0.9) {
+            e2 = new double[] { 0, 0, 1 };
+        }
+        final int S = 24;
+        java.util.List<double[]> pts = new java.util.ArrayList<>();   // x, y, depth, colour
+        for (long k : wood) {
+            if (!withStump && stump.contains(k)) {
+                continue;
+            }
+            int x = BlockPos.getX(k), y = BlockPos.getY(k), z = BlockPos.getZ(k);
+            AcaciaTrunkBlockEntity.Laid l = laid.get(k);
+            for (int dir = 0; dir < 6; dir++) {
+                int[] n = TrunkRings.NORMAL[dir];
+                if (n[0] * v[0] + n[1] * v[1] + n[2] * v[2] >= -0.05 || wood.contains(BlockPos.asLong(x + n[0], y + n[1], z + n[2]))
+                        && (withStump || !stump.contains(BlockPos.asLong(x + n[0], y + n[1], z + n[2])))) {
+                    continue;
+                }
+                boolean cut = l != null && (l.faces() >> dir & 1) != 0;
+                int[] px = cut ? TrunkRings.face(dir, x, y, z, l.rings(), umbrella, true, false, true) : null;
+                if (cut) {
+                    int w = 0;
+                    for (int c : px) {
+                        w += c == TrunkRings.BARK ? 0 : 1;
+                    }
+                    assertTrue(w > 0, "a broken side at " + x + " " + y + " " + z + " shows no wood");
+                    wooden[0]++;
+                    wooden[1] = wooden[0] == 1 ? w : Math.min(wooden[1], w);
+                }
+                for (int pv = 0; pv < 16; pv++) {
+                    for (int pu = 0; pu < 16; pu++) {
+                        double[] q = TrunkRings.point(dir, (pu + 0.5) / 16, (pv + 0.5) / 16);
+                        double wx = x + q[0], wy = y + q[1], wz = z + q[2];
+                        int c = cut && px[pv * 16 + pu] != TrunkRings.BARK ? 0xFF000000 | px[pv * 16 + pu] : bark.getRGB(pu, pv);
+                        if (!cut) {
+                            // the bark shaded by how it faces the camera, so the shape reads
+                            double sh = 0.55 + 0.45 * -(n[0] * v[0] + n[1] * v[1] + n[2] * v[2]);
+                            c = 0xFF000000 | (int) (((c >> 16) & 255) * sh) << 16 | (int) (((c >> 8) & 255) * sh) << 8 | (int) ((c & 255) * sh);
+                        }
+                        pts.add(new double[] { wx * e1[0] + wy * e1[1] + wz * e1[2], -(wx * e2[0] + wy * e2[1] + wz * e2[2]),
+                                wx * v[0] + wy * v[1] + wz * v[2], c });
+                    }
+                }
+            }
+        }
+        double minA = Double.MAX_VALUE, maxA = -Double.MAX_VALUE, minB = Double.MAX_VALUE, maxB = -Double.MAX_VALUE;
+        for (double[] q : pts) {
+            minA = Math.min(minA, q[0]);
+            maxA = Math.max(maxA, q[0]);
+            minB = Math.min(minB, q[1]);
+            maxB = Math.max(maxB, q[1]);
+        }
+        int w = (int) Math.ceil((maxA - minA) * S) + 4, h = (int) Math.ceil((maxB - minB) * S) + 4;
+        BufferedImage img = new BufferedImage(Math.max(1, w), Math.max(1, h), BufferedImage.TYPE_INT_ARGB);
+        double[] depth = new double[img.getWidth() * img.getHeight()];
+        java.util.Arrays.fill(depth, Double.MAX_VALUE);
+        for (double[] q : pts) {
+            int cx = (int) ((q[0] - minA) * S) + 2, cy = (int) ((q[1] - minB) * S) + 2;
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    int px = cx + dx, py = cy + dy;
+                    if (px < 0 || py < 0 || px >= img.getWidth() || py >= img.getHeight()) {
+                        continue;
+                    }
+                    int idx = py * img.getWidth() + px;
+                    double d = q[2] + (dx == 0 && dy == 0 ? 0 : 0.02);
+                    if (d < depth[idx]) {
+                        depth[idx] = d;
+                        img.setRGB(px, py, (int) (long) q[3]);
+                    }
+                }
+            }
+        }
+        return img;
+    }
+
     private static int sides;
 
     /** The trunk sawn through {@link #SAW} blocks up (lower if it is shorter): the tops of its blocks there. */

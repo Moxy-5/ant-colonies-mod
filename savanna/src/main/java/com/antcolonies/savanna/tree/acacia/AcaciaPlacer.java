@@ -135,7 +135,11 @@ public final class AcaciaPlacer {
             }
             case SHED -> shape(umbrella, AcaciaTree.dead(umbrella, form, page, AcaciaTree.Dead.SHED, a,
                     step < 0 ? 1.0 : step / (double) TreeLife.STEPS), AcaciaTree.Dead.SHED, a);
-            case FALLEN -> shape(umbrella, AcaciaTree.dead(umbrella, form, page, AcaciaTree.Dead.FALLEN, a, 1.0), AcaciaTree.Dead.FALLEN, a);
+            case FALLEN -> {
+                // with its broken ends and the rings of its lying wood (the trunk rings, step 3)
+                TreePlacer.Placed fallen = shape(umbrella, AcaciaTree.dead(umbrella, form, page, AcaciaTree.Dead.FALLEN, a, 1.0), AcaciaTree.Dead.FALLEN, a);
+                yield fallen.laying(LyingWood.fallen(fallen, umbrella, form, page, a));
+            }
             default -> shape(umbrella, AcaciaTree.dead(umbrella, form, page, AcaciaTree.Dead.SNAG, a, 1.0), AcaciaTree.Dead.SNAG, a);
         };
     }

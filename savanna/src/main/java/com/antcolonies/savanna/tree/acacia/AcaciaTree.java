@@ -725,13 +725,9 @@ public final class AcaciaTree {
 
         // The fallen tree: a solid stump, the lying log and the shed stubs, from the trunk at the age it died.
         if (isFallen) {
-            double fAz = sk.fallAz, ca = cos(fAz), sa = sin(fAz);
-            double[] topPt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, trunkTopT(sk, effAge));
-            double standH = Math.max(2.0, topPt[1]);
-            double rMidEff = Math.max(0.55, sk.rMid * girthF);
-            double rTopEff = Math.max(0.55, sk.rTop * girthF);
-            double rBaseEff = Math.max(0.65, (sk.rMid + (sk.rBase - sk.rMid) * smoothStep(0.35, 0.85, g)) * girthF);
-            double stumpH = Math.min(2.2, standH * 0.30);
+            Fallen f = fallen(sk, effAge);
+            double fAz = sk.fallAz;
+            double stumpH = f.stumpH(), rBaseEff = f.rBase(), rMidEff = f.rMid();
 
             int rcStump = ceil(rBaseEff + 0.5);
             for (int dx = -rcStump; dx <= rcStump; dx++) {
@@ -750,22 +746,8 @@ public final class AcaciaTree {
             }
             putTrunk(trunkMap, pickBark, 0, 0, 0);
 
-            double logLen = Math.max(2.5, standH - stumpH + 0.5);
-            double logStart = Math.max(1.8, rBaseEff + 1.5);
-            double tx0 = ca * logStart, tz0 = sa * logStart;
-            double tx1 = ca * (logStart + logLen), tz1 = sa * (logStart + logLen);
-            laySolidLog(trunkMap, pickBark, tx0, tz0, tx1, tz1, rMidEff * 0.96, rTopEff * 0.92);
-
-            double lp = primReachAt(effAge);
-            if (lp > 0.15) {
-                double stubLen = Math.min(3.2, (isUmb ? 2.6 : 2.8) * lp);
-                double stubR0 = Math.max(0.52, rTopEff * 0.62);
-                double stubR1 = Math.max(0.42, rTopEff * 0.48);
-                for (int side : new int[] { -1, 1 }) {
-                    double la = fAz + side * 0.55;
-                    laySolidLog(trunkMap, pickBark, tx1, tz1, tx1 + cos(la) * stubLen, tz1 + sin(la) * stubLen, stubR0,
-                            stubR1);
-                }
+            for (Piece p : f.lying()) {
+                laySolidLog(trunkMap, pickBark, p.ax(), p.az(), p.bx(), p.bz(), p.ra(), p.rb());
             }
 
             // Only wood joined face to face to the ground stays.
@@ -1025,6 +1007,58 @@ public final class AcaciaTree {
             }
         }
         return out;
+    }
+
+    /**
+     * A lying piece of a fallen tree, laid by {@code laySolidLog}: its middle line on the ground from {@code a} to {@code b}
+     * (cells from the foot), its radius at each end; the log ({@code stub} false) or a stub broken off at its end.
+     */
+    public record Piece(boolean stub, double ax, double az, double bx, double bz, double ra, double rb) {
+        /** How high its middle line runs over the cells it lies on, at radius {@code r} (laySolidLog's {@code cy}). */
+        public static double middle(double r) {
+            return Math.max(0.45, r - 0.30);
+        }
+    }
+
+    /** A fallen tree's wood: the stump's height and radii (at its foot, above), the log and its stubs. */
+    public record Fallen(double stumpH, double rBase, double rMid, List<Piece> lying) {
+    }
+
+    /**
+     * A tree fallen at the age it died, {@code effAge}: its stump and lying pieces, the one place the shape and the trunk
+     * rings (step 3, {@code TrunkRings}) read them from.
+     */
+    public static Fallen fallen(AcaciaSkeleton sk, double effAge) {
+        double g = clamp(effAge, 0, 1);
+        double old = clamp((effAge - 1) / 0.25, 0, 1);
+        double girthF = girthAt(g, old);
+        boolean isUmb = sk.isUmb;
+        double fAz = sk.fallAz, ca = cos(fAz), sa = sin(fAz);
+        double[] topPt = bez3(sk.tP0, sk.tP1, sk.tP2, sk.tP3, trunkTopT(sk, effAge));
+        double standH = Math.max(2.0, topPt[1]);
+        double rMidEff = Math.max(0.55, sk.rMid * girthF);
+        double rTopEff = Math.max(0.55, sk.rTop * girthF);
+        double rBaseEff = Math.max(0.65, (sk.rMid + (sk.rBase - sk.rMid) * smoothStep(0.35, 0.85, g)) * girthF);
+        double stumpH = Math.min(2.2, standH * 0.30);
+
+        double logLen = Math.max(2.5, standH - stumpH + 0.5);
+        double logStart = Math.max(1.8, rBaseEff + 1.5);
+        double tx0 = ca * logStart, tz0 = sa * logStart;
+        double tx1 = ca * (logStart + logLen), tz1 = sa * (logStart + logLen);
+        List<Piece> lying = new ArrayList<>();
+        lying.add(new Piece(false, tx0, tz0, tx1, tz1, rMidEff * 0.96, rTopEff * 0.92));
+
+        double lp = primReachAt(effAge);
+        if (lp > 0.15) {
+            double stubLen = Math.min(3.2, (isUmb ? 2.6 : 2.8) * lp);
+            double stubR0 = Math.max(0.52, rTopEff * 0.62);
+            double stubR1 = Math.max(0.42, rTopEff * 0.48);
+            for (int side : new int[] { -1, 1 }) {
+                double la = fAz + side * 0.55;
+                lying.add(new Piece(true, tx1, tz1, tx1 + cos(la) * stubLen, tz1 + sin(la) * stubLen, stubR0, stubR1));
+            }
+        }
+        return new Fallen(stumpH, rBaseEff, rMidEff, List.copyOf(lying));
     }
 
     /** The page's {@code laySolidLog}: a lying log, solid, on a face-joined spine along the ground. */

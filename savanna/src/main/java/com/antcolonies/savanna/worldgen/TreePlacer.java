@@ -98,15 +98,31 @@ public final class TreePlacer {
      * that is no limb block), which go into the limb block's block entity as the block is put.
      */
     public record Placed(int[] xs, int[] ys, int[] zs, BlockState[] states, boolean[] holds, int minX, int minY, int minZ,
-                         int maxX, int maxY, int maxZ, Lying lying, LimbCubes[] cubes) {
+                         int maxX, int maxY, int maxZ, Lying lying, LimbCubes[] cubes,
+                         com.antcolonies.savanna.block.AcaciaTrunkBlockEntity.Laid[] laid) {
         public Placed(int[] xs, int[] ys, int[] zs, BlockState[] states, boolean[] holds, int minX, int minY, int minZ,
                       int maxX, int maxY, int maxZ, Lying lying) {
-            this(xs, ys, zs, states, holds, minX, minY, minZ, maxX, maxY, maxZ, lying, null);
+            this(xs, ys, zs, states, holds, minX, minY, minZ, maxX, maxY, maxZ, lying, null, null);
+        }
+
+        public Placed(int[] xs, int[] ys, int[] zs, BlockState[] states, boolean[] holds, int minX, int minY, int minZ,
+                      int maxX, int maxY, int maxZ, Lying lying, LimbCubes[] cubes) {
+            this(xs, ys, zs, states, holds, minX, minY, minZ, maxX, maxY, maxZ, lying, cubes, null);
         }
 
         /** The cubes of the limb block at {@code i}, or null. */
         public LimbCubes cubesAt(int i) {
             return cubes == null ? null : cubes[i];
+        }
+
+        /** What the new acacia's trunk block at {@code i} is laid with (the trunk rings, step 3: lying wood), or null. */
+        public com.antcolonies.savanna.block.AcaciaTrunkBlockEntity.Laid laidAt(int i) {
+            return laid == null ? null : laid[i];
+        }
+
+        /** This shape with what its blocks are laid with. */
+        public Placed laying(com.antcolonies.savanna.block.AcaciaTrunkBlockEntity.Laid[] with) {
+            return new Placed(xs, ys, zs, states, holds, minX, minY, minZ, maxX, maxY, maxZ, lying, cubes, with);
         }
 
         public int size() {
@@ -235,7 +251,7 @@ public final class TreePlacer {
             maxY = Math.max(maxY, ys[i]);
             maxZ = Math.max(maxZ, tree.zs()[i]);
         }
-        return new Placed(tree.xs(), ys, tree.zs(), tree.states(), holds, minX, minY, minZ, maxX, maxY, maxZ, null, tree.cubes());
+        return new Placed(tree.xs(), ys, tree.zs(), tree.states(), holds, minX, minY, minZ, maxX, maxY, maxZ, null, tree.cubes(), tree.laid());
     }
 
     /** A key for one column of one slice of a lying log. */
@@ -370,7 +386,11 @@ public final class TreePlacer {
      * their own fallen logs), else today's bleached logs.
      */
     public static Placed litter(TreeVoxels v, String kindName) {
-        return work(kind(kindName), v, TreeStage.FALLEN);
+        TreeKind kind = kind(kindName);
+        Placed p = work(kind, v, TreeStage.FALLEN);
+        // a new acacia's dead logs: their broken ends and rings (the trunk rings, step 3)
+        return kind.isAcaciaV2() ? p.laying(com.antcolonies.savanna.tree.acacia.LyingWood.litter(p,
+                com.antcolonies.savanna.tree.acacia.AcaciaPlacer.umbrella(kind))) : p;
     }
 
     private static Placed work(TreeKind kind, TreeVoxels v, TreeStage stage) {
@@ -947,8 +967,10 @@ public final class TreePlacer {
             if (state.getBlock() instanceof FallenBranchBlock && !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
                 continue;
             }
-            level.setBlock(pos, state, flags);
+            var laid = tree.laidAt(i);
+            level.setBlock(pos, laid != null && laid.faces() != 0 ? com.antcolonies.savanna.tree.acacia.TrunkCuts.cut(state) : state, flags);
             putCubes(level, pos, tree.cubesAt(i));
+            putLaid(level, pos, laid, true, flags);
             placed++;
             if (tree.holds()[i]) {
                 // The ground dips under the foot: the trunk goes down to meet it.
@@ -989,6 +1011,31 @@ public final class TreePlacer {
         }
         be.setCubes(cubes);
         return true;
+    }
+
+    /**
+     * A new acacia's trunk block just put (or still standing) at {@code pos} gets what its shape lays it with (the trunk
+     * rings, step 3: a broken end's cut sides and rings); {@code fresh} (a log landing, a shape put new): a block of lying
+     * wood is cut only where its shape says, its rings its piece's. Whether anything changed.
+     */
+    private static boolean putLaid(LevelAccessor level, BlockPos pos, com.antcolonies.savanna.block.AcaciaTrunkBlockEntity.Laid laid,
+                                   boolean fresh, int flags) {
+        if (laid == null) {
+            return false;
+        }
+        BlockState s = level.getBlockState(pos);
+        if (!(s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaTrunkBlock)) {
+            return false;
+        }
+        boolean cut = laid.faces() != 0, changed = false, wasCut = com.antcolonies.savanna.block.AcaciaTrunkBlock.isCut(s);
+        if (cut && !wasCut || fresh && laid.lying() && wasCut && !cut) {
+            level.setBlock(pos, s.setValue(com.antcolonies.savanna.block.AcaciaTrunkBlock.CUT, cut), flags);
+            changed = true;
+        }
+        if (cut && level.getBlockEntity(pos) instanceof com.antcolonies.savanna.block.AcaciaTrunkBlockEntity be) {
+            changed |= be.lay(laid, fresh && laid.lying());
+        }
+        return changed;
     }
 
     // ---------------------------------------------------------------- step 5d: charred and scorched
@@ -1127,7 +1174,7 @@ public final class TreePlacer {
                 }
             }
             return new Placed(q.xs(), q.ys(), q.zs(), states, q.holds(), q.minX(), q.minY(), q.minZ(), q.maxX(), q.maxY(), q.maxZ(), q.lying(),
-                    q.cubes());
+                    q.cubes(), q.laid());
         });
     }
 
@@ -1145,14 +1192,33 @@ public final class TreePlacer {
      */
     public static int grow(LevelAccessor level, Placed from, Placed to, BlockPos foot, int flags, java.util.List<BlockPos> shed,
                            java.util.function.BiConsumer<BlockPos, BlockState> gone, boolean keepCuts) {
+        // As a log lands its standing wood going cuts nothing beside it: the fallen shape says what broke (step 3).
+        if (!keepCuts) {
+            com.antcolonies.savanna.tree.acacia.TrunkCuts.hush(true);
+        }
+        try {
+            return growing(level, from, to, foot, flags, shed, gone, keepCuts);
+        } finally {
+            if (!keepCuts) {
+                com.antcolonies.savanna.tree.acacia.TrunkCuts.hush(false);
+            }
+        }
+    }
+
+    private static int growing(LevelAccessor level, Placed from, Placed to, BlockPos foot, int flags, java.util.List<BlockPos> shed,
+                               java.util.function.BiConsumer<BlockPos, BlockState> gone, boolean keepCuts) {
         Long2ObjectOpenHashMap<BlockState> old = new Long2ObjectOpenHashMap<>();
         Long2ObjectOpenHashMap<LimbCubes> oldCubes = new Long2ObjectOpenHashMap<>();
+        Long2ObjectOpenHashMap<com.antcolonies.savanna.block.AcaciaTrunkBlockEntity.Laid> oldLaid = new Long2ObjectOpenHashMap<>();
         if (from != null) {
             for (int i = 0; i < from.size(); i++) {
                 long k = BlockPos.asLong(from.xs()[i], from.ys()[i], from.zs()[i]);
                 old.put(k, from.states()[i]);
                 if (from.cubesAt(i) != null) {
                     oldCubes.put(k, from.cubesAt(i));
+                }
+                if (from.laidAt(i) != null) {
+                    oldLaid.put(k, from.laidAt(i));
                 }
             }
         }
@@ -1164,7 +1230,8 @@ public final class TreePlacer {
             kept.add(k);
             BlockState state = to.states()[i], was = old.get(k);
             LimbCubes cubes = to.cubesAt(i);
-            boolean sameCubes = java.util.Objects.equals(cubes, oldCubes.get(k));
+            var laid = to.laidAt(i);
+            boolean sameCubes = java.util.Objects.equals(cubes, oldCubes.get(k)) && (laid == null || laid.equals(oldLaid.get(k)));
             if (state.equals(was) && sameCubes) {
                 continue;
             }
@@ -1176,8 +1243,12 @@ public final class TreePlacer {
             boolean litter = to.ys()[i] >= 0 && (there.getBlock() instanceof FallenBranchBlock
                     || there.getBlock() instanceof com.antcolonies.savanna.block.EagleStickBlock);
             if (state.equals(was)) {
-                // A new acacia's limb block whose cubes grew (its block the same): only its cubes change.
+                // A new acacia's limb block whose cubes grew (its block the same): only its cubes change; a trunk block
+                // only what it is laid with.
                 if (own && putCubes(level, pos, cubes)) {
+                    changed++;
+                }
+                if (own && putLaid(level, pos, laid, !keepCuts, flags)) {
                     changed++;
                 }
                 continue;
@@ -1202,10 +1273,13 @@ public final class TreePlacer {
             }
             if (own) {
                 state = com.antcolonies.savanna.tree.RotMarks.keep(there, state); // and a heart rot mark
-                state = com.antcolonies.savanna.tree.acacia.TrunkCuts.keep(there, state); // and its cut sides
+                if (keepCuts || laid == null || !laid.lying()) {
+                    state = com.antcolonies.savanna.tree.acacia.TrunkCuts.keep(there, state); // and its cut sides (not a landing log's)
+                }
             }
-            level.setBlock(pos, state, flags);
+            level.setBlock(pos, laid != null && laid.faces() != 0 ? com.antcolonies.savanna.tree.acacia.TrunkCuts.cut(state) : state, flags);
             putCubes(level, pos, cubes);
+            putLaid(level, pos, laid, !keepCuts, flags);
             changed++;
             if (to.holds()[i] && (was == null || !own)) {
                 // The trunk widens over a dip in the ground: it goes down to meet it.
