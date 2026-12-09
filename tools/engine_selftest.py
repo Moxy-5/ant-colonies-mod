@@ -1037,13 +1037,72 @@ def the_steering_twin_holds_the_javas_numbers_and_never_turns_tighter_than_the_c
     top = math.degrees(2.0 / reach * v)
     for angle in (22.5, 45.0, 90.0, 120.0):
         route = st.Route(angle, 3 * reach, 4 * reach, 16.0)
-        rows, fallback = st.walk_route(route, v, reach, 'steer', 20.0, 32.0)
+        rows, fallback, _ = st.walk_route(route, v, reach, 'steer', 20.0, 32.0)
         rate = max(abs(b[3] - a[3]) for a, b in zip(rows, rows[1:]))
         need(rate <= top + 1e-6, f"{angle}: steered at {rate:.3f} a tick, the clip's tightest {top:.3f}")
         need(abs(rows[-1][3] - angle) < 3.0 and fallback == 0, f'{angle}: ends facing {rows[-1][3]:.1f}, {fallback} pivots')
-        pivoted, _ = st.walk_route(route, v, reach, 'pivot', 20.0, 32.0)
+        pivoted, _, _ = st.walk_route(route, v, reach, 'pivot', 20.0, 32.0)
         prate = max(abs(b[3] - a[3]) for a, b in zip(pivoted, pivoted[1:]))
         need(angle < 45.0 or prate > 3 * top, f'{angle}: the old pivot turned at most {prate:.2f} a tick')
+
+
+@test
+def the_steering_checks_route_rules_are_the_javas():
+    """The review's R12-91 and R12-93 and BUGS 528 (built 2026-12-08): steer_check.py's route rules are the Java's
+    (Turns.keptUpTo, routeTurn, wholeAt; the same cases and numbers as TurnsTest, flat, in the tool's frame: forward -z,
+    + left): a passed point dropped and only that, a route's turn read from its own way, a turn whole at its first row
+    within a hundredth of its end."""
+    import steer_check as st
+    need(st.kept_up_to(0.0, 0.5, [(1, 0), (1, 1), (1, 2), (1, 3)], 0, 2.5) == 1, "a new route's first point beside it")
+    need(st.kept_up_to(0.0, 0.0, [(0, 1), (0, 2), (0, 3)], 0, 2.5) == 0, 'its first point still ahead')
+    corner = [(0, 0), (0, 1), (0, 2), (1, 2), (2, 2)]
+    need(st.kept_up_to(0.0, 1.5, corner, 2, 2.5) == 2 and st.kept_up_to(0.4, 1.7, corner, 2, 2.5) == 3, 'a corner cut')
+    hairpin = [(0, 0), (0, 1), (0, 2), (0, 3), (1, 3), (1, 2), (1, 1), (1, 0)]
+    need(st.kept_up_to(0.0, 1.5, hairpin, 2, 6.0) == 2 and st.kept_up_to(0.0, 3.0, hairpin, 3, 6.0) == 3, 'a hairpin')
+
+    def route(legs):
+        """TurnsTest's route: legs each `way` degrees right of the walker's heading, this long (the tool: + left)."""
+        line, x, z = [(0.0, 0.0)], 0.0, 0.0
+        for way, length in legs:
+            x += math.sin(math.radians(-way)) * length
+            z -= math.cos(math.radians(-way)) * length
+            line.append((x, z))
+        return line
+    w = st.route_turn(route([(35.5, 0.86), (110.0, 6.0)]), 0.0, 2.0, 2.0)
+    need(abs(w[0] + 110.0) < 0.5 and abs(w[1] + 110.0) < 0.5, f"a new route from the block's corner: {w}")
+    c = st.route_turn(route([(0.0, 1.3), (90.0, 6.0)]), 0.0, 2.0, 2.0)
+    need(abs(c[0] + 66.8) < 0.5 and abs(c[1] + 90.0) < 0.5, f'a right angle 1.3 ahead: {c}')
+    need(abs(st.route_turn(route([(0.0, 3.0), (90.0, 6.0)]), 0.0, 2.0, 2.0)[0]) < 1e-6, 'a corner 3 ahead: not yet')
+    need(abs(st.route_turn(route([(0.0, 0.5), (-30.0, 6.0)]), 0.0, 2.0, 2.0)[0] - 30.0) < 0.5, 'a gentle left bend')
+    sw = st.route_turn(route([(0.0, 0.3), (70.0, 1.9), (0.0, 6.0)]), 0.0, 2.0, 2.0)
+    need(abs(sw[0] + 70.0) < 0.5 and abs(sw[1] + 70.0) < 0.5, f'the way on straightens again: {sw}')
+    need(st.route_turn(route([(90.0, 1.5)]), 0.0, 2.0, 2.0) is None, 'less route than the clip needs')
+    need(math.isnan(st.route_turn(route([(90.0, 0.8)]), 0.0, 2.0, 0.5)[0]), "the window past the route's end")
+    need(st.whole_at([0.0, 20.0, 70.0, 89.995, 90.0, 90.0]) == 3 and st.whole_at([0.0, 0.0]) == 0, 'wholeAt')
+
+
+@test
+def the_steering_check_flags_the_old_pivot_and_passes_the_games_walk():
+    """The review's R12-89 (built 2026-12-08): steer_check.py's verdict could not fail (a middle slide over a long window
+    passed the old pivot, its feet sliding 6.5 px a tick). Its verdict, each planted foot's worst game tick, flags the
+    lioness's old pivot round a 45 degree corner and passes the game's own walk of it; and worst_tick catches one hard
+    tick a middle would hide, while a steady creep reads as itself."""
+    import steer_check as st
+    calm = [(k / 80.0, 0.1) for k in range(80)]
+    need(abs(st.worst_tick(calm) - 0.1) < 1e-9, 'a steady creep reads as itself')
+    pop = calm[:40] + [(40 / 80.0 + k / 80.0, 3.0) for k in range(4)] + calm[44:]
+    need(st.worst_tick(pop) > 2.9 and sorted(s for _, s in pop)[len(pop) // 2] < 0.2, 'one hard tick a middle hides')
+    animal = cc.Animal('lioness')
+    v = animal.checks['walks']['walk'] / st.TICK
+    game = st.game_numbers(animal, 'walk', v)
+    reach = st.steer_reach(game['arc'], v)
+    route = st.Route(45.0, reach, 2 * reach, 1.0 / animal.px)
+    for mode, ahead, flagged in (('pivot', animal.drawn_ahead(), True), ('game', 0.0, False)):
+        rows, _, clips = st.walk_route(route, v, reach, mode, st.max_turn_of(animal), st.ADVANCE_BLOCKS / animal.px, game)
+        need(not clips, f'{mode}: a 45 degree bend is steered, not a turn clip')
+        slides, _, _ = st.judge(animal, 'walk', rows, 'root', {}, 0.0, v, False, ahead, timed=True)
+        over = st.over_the_line(st.feet_of(slides))
+        need(bool(over) == flagged, f'{mode}: feet over the line {over}')
 
 
 @test

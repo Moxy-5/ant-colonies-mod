@@ -76,10 +76,8 @@ class TurnsTest {
         left.step(1.0);
         assertEquals(40.0F, left.yaw(), 1e-4, "the whole turn wanted, not the clip's 90");
         assertTrue(left.turned());
-        assertTrue(left.justTurned(), "handed this step");
         assertFalse(left.over(), "the clip still walks on to its end");
         left.step(1.0);
-        assertFalse(left.justTurned(), "only the once");
         left.step(1.0);
         left.step(1.0);
         assertTrue(left.over());
@@ -90,6 +88,46 @@ class TurnsTest {
             right.step(1.0);
         }
         assertEquals(120.0F, right.yaw(), 1e-4, "a right turn: the yaw goes up");
+    }
+
+    /**
+     * The review's R12-93: a turn is turned (steered from then on) the first tick its clip's heading is whole, not at its
+     * arc's last row: a clip that walks on straight after its turn no longer holds the walker off its route.
+     */
+    @Test
+    void aTurnIsTurnedOnceItsHeadingIsWhole() {
+        float[] heading = {0.0F, 20.0F, 70.0F, 89.995F, 90.0F, 90.0F, 90.0F, 90.0F};
+        assertEquals(3, Turns.wholeAt(heading), "within a hundredth of a degree of its end");
+        assertEquals(0, Turns.wholeAt(new float[] {0.0F, 0.0F}), "a clip that does not turn is whole at once");
+        Turns.Move m = new Turns.Move(0.0F, 90.0, heading, 12, 0);
+        m.step(1.0);
+        m.step(1.0);
+        assertFalse(m.turned());
+        m.step(1.0);
+        assertTrue(m.turned(), "whole at row 3 of 8");
+        assertFalse(m.over());
+        assertEquals(-90.0F, m.yaw(), 0.01F);
+    }
+
+    /**
+     * The review's R12-91: the points of a route a walker has passed are dropped, and only those (Minecraft took a point
+     * only within half a wide body's width of it, so a walker steered past one was drawn back round it). Points x, y, z.
+     */
+    @Test
+    void aRoutesPassedPointsAreDroppedAndOnlyThose() {
+        double[][] beside = {{1, 0, 0}, {1, 0, 1}, {1, 0, 2}, {1, 0, 3}};
+        assertEquals(1, Turns.keptUpTo(0.0, 0.0, 0.5, beside, 0, 2.5), "a new route's first point beside it, its way on past it");
+        double[][] ahead = {{0, 0, 1}, {0, 0, 2}, {0, 0, 3}};
+        assertEquals(0, Turns.keptUpTo(0.0, 0.0, 0.0, ahead, 0, 2.5), "its first point still ahead: kept");
+        double[][] corner = {{0, 0, 0}, {0, 0, 1}, {0, 0, 2}, {1, 0, 2}, {2, 0, 2}};
+        assertEquals(2, Turns.keptUpTo(0.0, 0.0, 1.5, corner, 2, 2.5), "before the corner: the corner kept");
+        assertEquals(3, Turns.keptUpTo(0.4, 0.0, 1.7, corner, 2, 2.5), "cutting it, on the stretch after: dropped");
+        double[][] hairpin = {{0, 0, 0}, {0, 0, 1}, {0, 0, 2}, {0, 0, 3}, {1, 0, 3}, {1, 0, 2}, {1, 0, 1}, {1, 0, 0}};
+        assertEquals(2, Turns.keptUpTo(0.0, 0.0, 1.5, hairpin, 2, 6.0), "the near leg of a hairpin stays nearer than the far");
+        assertEquals(3, Turns.keptUpTo(0.0, 0.0, 3.0, hairpin, 3, 6.0));
+        double[][] stair = {{0, 0, 0}, {0, 0, 1}, {1, 1, 1}, {1, 2, 0}, {0, 3, 0}, {0, 3, 1}};
+        assertEquals(1, Turns.keptUpTo(0.0, 0.0, 0.8, stair, 1, 6.0), "the stretch above it on a stair's turn is not skipped to");
+        assertEquals(5, Turns.keptUpTo(0.0, 0.0, 0.0, new double[][] {{0, 0, 0}, {0, 0, 1}}, 5, 2.5), "past the end: as it was");
     }
 
     /** A route: the walker's place, then straight legs each {@code way} degrees right of east (Minecraft: + z is to its right), each this long. */

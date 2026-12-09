@@ -1366,12 +1366,14 @@ public class BuffaloEntity extends PathfinderMob implements GeoEntity, HasLife, 
 
     /**
      * Its turn's heading this tick (server; {@link HeavyTurn}'s hook), or null: the move control steers. It turns by its
-     * clips only walking or trotting on its own (no doing, on the ground, out of water, not held by lions).
+     * clips only walking or trotting on its own (no doing, on the ground or only a few ticks off it, out of water, not
+     * held by lions).
      */
     @Override
     @Nullable
     public Float handedHeading(boolean moving, float before) {
-        boolean free = moving && doing() == CALM && onGround() && !isInWater() && !isPassenger() && holders() == 0 && walking()
+        boolean footed = turnHand.footed();             // (kept fresh every tick: a step down keeps the turn)
+        boolean free = moving && doing() == CALM && footed && !isInWater() && !isPassenger() && holders() == 0 && walking()
                 && rider.play() == null;
         Gaits.Gait gait = free ? gaits.pick(Gaits.perSize(stride, getScale())).at(getScale()) : null;
         return turnHand.heading(gait, clips(), getScale(), stride, before);

@@ -944,14 +944,16 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
 
     /**
      * Its turn's heading this tick (server; {@link HeavyTurn}'s hook), or null: the move control steers. A turn starts
-     * when it walks (its walk gait, no doing, on the ground) on its way and the way ahead on its route (as far on as the
-     * clip takes to turn) lies the plan's {@code turns.from} degrees or more off its heading, with room on the route for
-     * the turn; it turns that much (at most {@link #TURN_MOST}) by the clip's share, at the walk's play rate, so its box
-     * goes round the clip's curve, and its route is planned again from where the curve took it. It is left (the screens
-     * told) when it stops walking, trots, starts a doing or leaves the ground; after its turn is handed, no new one
-     * starts until its clip has played out (no turn chained on a turn: no circling). Every gentler bend of its route,
-     * and its way on after a turn clip, is steered as a curve no tighter than its turn clip turns ({@link Turns#steer};
-     * step 5 part 3); a bend tighter than that (at its route's end) the move control turns, as before.
+     * when it walks (its walk gait, no doing, on the ground or only a few ticks off it) on its way and the way ahead on
+     * its route (as far on as the clip takes to turn) lies the plan's {@code turns.from} degrees or more off its heading,
+     * with room on the route for the turn; it turns that much (at most {@link #TURN_MOST}) by the clip's share, at the
+     * walk's play rate, so its box goes round the clip's curve, till the clip's heading is whole. It is left (the screens
+     * told) when it stops walking, trots, starts a doing or is off the ground longer than
+     * {@link Turns.Hand#AIR_HOLD} ticks (a step down keeps it); after its turn is handed, no new one starts until its clip
+     * has played out (no turn chained on a turn: no circling). Every gentler bend of its route, and its way on after a
+     * turn clip, is steered as a curve no tighter than its turn clip turns ({@link Turns#steer}; step 5 part 3); a bend
+     * tighter than that (at its route's end) the move control turns, as before. The points of its route it has passed
+     * are dropped each tick it walks so ({@link Turns#keepUp}).
      */
     @Override
     @Nullable
@@ -960,7 +962,8 @@ public class LionEntity extends PathfinderMob implements GeoEntity, HasLife, com
             return null;
         }
         Gaits.Gait walk = gaits.of("walk");
-        boolean walkingOn = moving && doing() == CALM && !isPassenger() && onGround() && !isInWater()
+        boolean footed = turnHand.footed();             // (kept fresh every tick: a step down keeps the turn)
+        boolean walkingOn = moving && doing() == CALM && !isPassenger() && footed && !isInWater()
                 && tickCount - movedTick <= WALK_HOLD && gaits.pick(Gaits.perSize(stride, getScale())) == walk && rider.play() == null;
         return turnHand.heading(walkingOn ? walk : null, clips(), getScale(), stride, before);
     }
