@@ -2,6 +2,7 @@ package com.antcolonies.savanna.gametest;
 
 import java.util.List;
 
+import com.antcolonies.colony.LandReady;
 import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.BeeSwarm;
@@ -229,21 +230,36 @@ public class HiveSwarmTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    @GameTest(template = "arena", timeoutTicks = 300, skyAccess = true)
     public static void aFireDrivesAHiveOutAtAnyHour(GameTestHelper helper) {
         TestClock.still(helper, 22.0);
         ServerLevel level = helper.getLevel();
-        Hive h = full(helper, 20, 20);
-        playerAt(helper, 30, 20);
+        // the hive at the east edge of its chunk, the fire 3 blocks on in the next chunk (stage 7)
+        int x = 5;
+        while ((helper.absolutePos(new BlockPos(x, 0, 0)).getX() & 15) != 15) {
+            x++;
+        }
+        Hive h = full(helper, x, 20);
+        playerAt(helper, x + 10, 20);
         BlockPos at = h.pos;
-        helper.setBlock(new BlockPos(23, FLOOR, 20), Blocks.NETHERRACK);
-        helper.setBlock(new BlockPos(23, FLOOR + 1, 20), Blocks.FIRE);
+        BlockPos fire = new BlockPos(x + 3, FLOOR + 1, 20), fireAt = helper.absolutePos(fire);
+        helper.setBlock(fire.below(), Blocks.NETHERRACK);
+        helper.setBlock(fire, Blocks.FIRE);
+        // first the fire's chunk not made yet: the hive's own chunk is, but its turn waits for the land round it (its
+        // fire check read a chunk still being made and froze the server 1.6 s on stage 7's flight run)
+        LandReady.pretendNotReadyForTests(fireAt, 0, true);
         helper.startSequence()
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    boolean waited = swarms(helper, at).isEmpty() && HiveBook.get(level).at(at) == h;
+                    LandReady.pretendNotReadyForTests(fireAt, 0, false);
+                    helper.assertTrue(waited, "the land round it not all made: the hive waits for its turn");
+                })
                 .thenWaitUntil(() -> helper.assertTrue(!swarms(helper, at).isEmpty(), "a fire 3 blocks off: out at once, at night too"))
                 .thenExecute(() -> {
                     helper.assertTrue(HiveBook.get(level).at(at) == null && stage(level, at) == HiveStage.ABANDONED, "its comb left empty");
                     swarms(helper, at).forEach(Entity::discard);
-                    helper.setBlock(new BlockPos(23, FLOOR + 1, 20), Blocks.AIR);
+                    helper.setBlock(fire, Blocks.AIR);
                 })
                 .thenSucceed();
     }

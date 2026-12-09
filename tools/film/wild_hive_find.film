@@ -1,0 +1,31 @@
+# Wild hives in new land (2026-12-08, the bees' plan docs/plans/honey-bees-game.md, stage 7), the finding pass: a grown
+# umbrella thorn (form A, seed 3) planted into the tree book at 0 -56 0 and a mature one (seed 3) at 150 -56 0 (150
+# apart: outside the 100-block spacing of living hives), then /antcolonies hive wild at each (the hive new land would
+# give it, its dice for having one left out), and one wide shot of each from 21 blocks north, over open grass with
+# nothing between. Its chat lines (in run-film/logs/latest.log) give the hives' blocks and facings for the frames film,
+# wild_hive_frames.film.
+#   ./gradlew runFilm -PfilmScene=tools/film/wild_hive_find.film
+scene wild_hive_find
+cmd time set 6000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera 0.5 -50 -30 0 10
+wait 40
+cmd execute positioned 0 -56 0 run antcolonies trees acacia umbrella A grown 3
+lens 60
+wait 200
+cmd execute positioned 0 -56 0 run antcolonies hive wild
+camera 150.5 -50 -30 0 10
+wait 100
+cmd execute positioned 150 -56 0 run antcolonies trees acacia umbrella A mature 3
+wait 200
+cmd execute positioned 150 -56 0 run antcolonies hive wild
+wait 100
+camera 0.5 -48 -22 0 -12
+wait 80
+shot grown_wide
+camera 150.5 -48 -22 0 -12
+wait 80
+shot mature_wide
+quit

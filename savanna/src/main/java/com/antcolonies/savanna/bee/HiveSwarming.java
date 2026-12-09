@@ -2,7 +2,6 @@ package com.antcolonies.savanna.bee;
 
 import javax.annotation.Nullable;
 
-import com.antcolonies.colony.LandReady;
 import com.antcolonies.savanna.animal.BeeSwarm;
 import com.antcolonies.savanna.block.hive.CavityHiveBlock;
 import com.antcolonies.savanna.block.hive.HiveBlock;
@@ -169,7 +168,7 @@ public final class HiveSwarming {
     }
 
     private static void settle(ServerLevel level, @Nullable BlockPos home, double colony, double honey, long when) {
-        if (home != null && LandReady.at(level, home)) {
+        if (home != null && HiveBook.landReady(level, home)) {
             found(level, home, colony, honey, when, false, false);
         }
     }
@@ -179,7 +178,7 @@ public final class HiveSwarming {
      * cluster that leaves the next morning, or its new home). False when the spot is no longer free.
      */
     public static boolean arrive(ServerLevel level, BeeSwarm swarm, BlockPos at, boolean cluster) {
-        if (!LandReady.at(level, at)) {
+        if (!HiveBook.landReady(level, at)) {
             return false;
         }
         return found(level, at, swarm.colony(), swarm.honey(), HiveBook.clock(level, at), true, cluster) != null;

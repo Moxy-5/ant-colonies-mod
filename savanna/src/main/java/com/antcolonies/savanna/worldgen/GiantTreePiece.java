@@ -227,6 +227,11 @@ public class GiantTreePiece extends StructurePiece {
             BlockPos nest = EagleNests.lay(level, pick, tree, foot, box);
             EagleHomes.lay(level, foot, box, nest);
         }
+        // Wild honey bee hives (the bees' plan, stage 7): half the big living trees roll one, in a hollow or under a limb;
+        // none in a savanna too small to live in.
+        if (WildHives.mayHold(pick, tree) && WildHives.rolls(foot) && BigSavanna.livesInLand(level.getLevel(), foot)) {
+            WildHives.lay(level, pick, tree, foot, box);
+        }
         // The tree goes into the tree book (M7.5 step 4), so it grows from here (once, whichever of its chunks is first).
         com.antcolonies.savanna.tree.Forest.queue(level.getLevel(), pick.kind(), foot, pick.seed(), pick.age(), pick.stage());
     }

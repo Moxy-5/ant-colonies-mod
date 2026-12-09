@@ -98,6 +98,7 @@ public final class SavannaTests {
         TestFilter.addCategory("bees", HiveDefenceTests.class);
         TestFilter.addCategory("bees", HiveHarvestTests.class);
         TestFilter.addCategory("bees", HiveSwarmTests.class);     // swarming and leaving (stage 6)
+        TestFilter.addCategory("bees", WildHiveTests.class);      // wild hives in new land (stage 7)
         TestFilter.addCategory("worldgen", SavannaWorldTests.class, SavannaLoadingTests.class);
         TestFilter.addCategory("stress", TermiteStressTests.class, SpawnerCostTests.class);
 

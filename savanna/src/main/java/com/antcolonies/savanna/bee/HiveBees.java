@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import com.antcolonies.colony.LandReady;
 import com.antcolonies.savanna.animal.HoneyBeeEntity;
 import com.antcolonies.savanna.animal.HoneyBeeEntity.Role;
 import com.antcolonies.savanna.block.hive.CavityHiveBlock;
@@ -161,7 +160,7 @@ public final class HiveBees {
                         far = Math.min(far, d);
                     }
                 }
-                if (!by.isEmpty() && LandReady.at(level, h.pos) && out(level, h.pos) && !HiveSmoke.smoked(level, h.pos)) {
+                if (!by.isEmpty() && HiveBook.landReady(level, h.pos) && out(level, h.pos) && !HiveSmoke.smoked(level, h.pos)) {
                     near.add(new Near(h.pos, h, null, far, by));
                 }
             }
@@ -242,7 +241,7 @@ public final class HiveBees {
         List<ServerPlayer> players = level.players();
         java.util.Set<Long> wanted = new java.util.HashSet<>();
         for (Hive h : HiveBook.get(level).all()) {
-            if (!LandReady.at(level, h.pos) || com.antcolonies.savanna.animal.HoneyBeeQueenEntity.perchOf(level, h.pos) == null) {
+            if (!HiveBook.landReady(level, h.pos) || com.antcolonies.savanna.animal.HoneyBeeQueenEntity.perchOf(level, h.pos) == null) {
                 continue;
             }
             boolean near = false;

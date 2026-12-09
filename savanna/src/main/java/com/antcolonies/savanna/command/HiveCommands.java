@@ -39,6 +39,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <li>{@code /antcolonies hive acacia|baobab <stage> [closed|opened] [facing] [full|thinned|parted]}: a hollow-tree hive
  * in place of the block you look at (its upper block) and the one under it; stages {@code stage_1}, {@code stage_3},
  * {@code stage_5} to {@code stage_7}, {@code raided}, {@code abandoned}.</li>
+ * <li>{@code /antcolonies hive wild}: the big living tree nearest you (within 48 blocks) gets the wild hive new land
+ * would give it (stage 7, {@code worldgen/WildHives}; its dice for having one left out): a hollow or a comb under a limb,
+ * its page as new land's, or an empty old comb when a living hive is within 100 blocks.</li>
+ * <li>{@code /antcolonies hive near}: the five hives nearest you (living or empty) and where they are.</li>
  * <li>{@code /antcolonies hive info}: the numbers of the hive you look at (stage 2, the hive book; stage 5: smoked, and
  * how many times it was taken from).</li>
  * <li>{@code /antcolonies hive cut comb|bottle}: take comb or honey from the hive you look at, as with shears or a bottle
@@ -71,6 +75,8 @@ public final class HiveCommands {
                         .then(Commands.literal("acacia").then(stage("acacia", true)))
                         .then(Commands.literal("baobab").then(stage("baobab", true)))
                         .then(Commands.literal("info").executes(c -> info(c.getSource())))
+                        .then(Commands.literal("wild").executes(c -> wild(c.getSource())))
+                        .then(Commands.literal("near").executes(c -> near(c.getSource())))
                         .then(Commands.literal("cut")
                                 .then(Commands.literal("comb").executes(c -> cut(c.getSource(), com.antcolonies.savanna.bee.HiveHarvest.Take.COMB)))
                                 .then(Commands.literal("bottle").executes(c -> cut(c.getSource(), com.antcolonies.savanna.bee.HiveHarvest.Take.BOTTLE))))
@@ -215,6 +221,72 @@ public final class HiveCommands {
             source.sendFailure(Component.literal("No bees live in that hive (empty or raided)."));
         }
         return h;
+    }
+
+    private static int wild(CommandSourceStack source) {
+        net.minecraft.server.level.ServerLevel level = source.getLevel();
+        BlockPos me = BlockPos.containing(source.getPosition());
+        com.antcolonies.savanna.tree.Forest.Tree best = null;
+        double bestD = 48 * 48;
+        for (com.antcolonies.savanna.tree.Forest.Tree t : com.antcolonies.savanna.tree.Forest.get(level).all()) {
+            double d = t.foot.distSqr(me);
+            if (d < bestD && t.living() && t.placedAge >= com.antcolonies.savanna.tree.TreeLife.YOUNG_END) {
+                best = t;
+                bestD = d;
+            }
+        }
+        if (best == null) {
+            source.sendFailure(Component.literal("No big living tree within 48 blocks."));
+            return 0;
+        }
+        com.antcolonies.savanna.worldgen.TreePlacer.Placed shape = best.placedShape();
+        com.antcolonies.savanna.worldgen.WildHives.Site site = com.antcolonies.savanna.worldgen.WildHives.site(shape, best.kind, best.placedAge, best.foot);
+        if (site == null) {
+            source.sendFailure(Component.literal("The " + best.kind + " at " + best.foot.toShortString() + " has no place for a hive."));
+            return 0;
+        }
+        BlockPos upper = best.foot.offset(site.at());
+        net.minecraft.world.level.levelgen.structure.BoundingBox all = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(upper.below(2), upper.above(2));
+        if (!com.antcolonies.savanna.worldgen.WildHives.put(level, site, best.foot, all, false)) {
+            source.sendFailure(Component.literal("The " + best.kind + "'s place for a hive at " + upper.toShortString() + " is taken or its wood gone."));
+            return 0;
+        }
+        HiveBook.get(level).unbook(upper);          // (put into loaded land it got a page at once; new land's hives get theirs here)
+        HiveBook.takeIn(level, upper, site.settledDaysAgo());
+        var state = level.getBlockState(upper);
+        String stage = state.getBlock() instanceof HiveBlock hive ? hive.stage(state).getSerializedName() : "?";
+        String said = "A wild hive (" + site.kind().name().toLowerCase(java.util.Locale.ROOT) + ", " + stage + ") in the " + best.kind
+                + " at " + best.foot.toShortString() + ": its upper block at " + upper.toShortString() + ", facing " + site.facing().getName()
+                + (!(state.getBlock() instanceof HiveBlock) ? " was taken away again: a living hive is within 100 blocks"
+                : HiveBook.get(level).at(upper) == null ? " (an empty old comb)" : "");
+        source.sendSuccess(() -> Component.literal(said), true);
+        return 1;
+    }
+
+    private static int near(CommandSourceStack source) {
+        net.minecraft.server.level.ServerLevel level = source.getLevel();
+        BlockPos me = BlockPos.containing(source.getPosition());
+        HiveBook book = HiveBook.get(level);
+        List<Object[]> all = new ArrayList<>();
+        for (Hive h : book.all()) {
+            all.add(new Object[] {h.pos, "living, comb " + h.comb});
+        }
+        for (BlockPos p : book.emptyHomes()) {
+            all.add(new Object[] {p, "empty old comb"});
+        }
+        all.sort(java.util.Comparator.comparingDouble(o -> ((BlockPos) o[0]).distSqr(me)));
+        if (all.isEmpty()) {
+            source.sendFailure(Component.literal("No hives known in this world yet."));
+            return 0;
+        }
+        StringBuilder b = new StringBuilder("Hives nearest you:");
+        for (int i = 0; i < Math.min(5, all.size()); i++) {
+            BlockPos p = (BlockPos) all.get(i)[0];
+            b.append(String.format(java.util.Locale.ROOT, "%n  %s at %s, %.0f blocks", all.get(i)[1], p.toShortString(), Math.sqrt(p.distSqr(me))));
+        }
+        String said = b.toString();
+        source.sendSuccess(() -> Component.literal(said), false);
+        return all.size();
     }
 
     private static int info(CommandSourceStack source) {

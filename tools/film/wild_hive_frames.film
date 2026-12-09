@@ -1,0 +1,80 @@
+# Wild hives in new land, the frames film (2026-12-08, the bees' plan docs/plans/honey-bees-game.md, stage 7; cameras
+# cleared before the first film, CLAUDE.md's rule). Two umbrella thorns planted into the tree book on the flat film world
+# and given the hive new land would give them (/antcolonies hive wild, the same WildHives code new land runs, its dice
+# for having one left out): a grown one (form A, seed 3, game seed 200002) at foot 0 -56 0, a hollow (stage 5, facing
+# north, upper block -1 -51 -1, lower -1 -52 -1); a mature one (seed 4, game seed 300003) at foot 150 -56 0, a comb
+# (stage 6, facing west, upper block 149 -50 -3, lower 149 -51 -3) under the trunk where it leans. 150 apart: outside the
+# 100-block spacing of living hives. Worked out offline first (the trees' shapes and sites, TmpFindSeedTest's way) and
+# matched by wild_hive_find.film's chat lines.
+#   ./gradlew runFilm -PfilmScene=tools/film/wild_hive_frames.film   pictures in run-film/screenshots/wild_hive_frames/
+# Camera check (2026-12-08, every camera against the trees' own blocks, read from their shapes layer by layer, y -54 to
+# -45, 7 round each hive; nothing else is put down; the hives' few real bees are what is filmed, a guard or two on the
+# comb or apron and foragers out over the grass):
+#   the hollow (its front face the plane z -1, x -1, y -52..-50; trunk wood beside it at x -2 and 0, over it from y -50,
+#   the crown's wood from y -49 over x -4..0, z -4..0): front camera feet -0.5 -52.62 -4.5, eye -51.0, looking south:
+#   z -4..-2 at x -1, y -52..-51 all open. Side camera feet 3.5 -52.62 -2.6 turned 68 (looking west, a little south): its
+#   ray at y -51 crosses x 0 at z -1.2 (cell 0 -51 -2, open) to the face: open. Three quarters feet 2.5 -52 -3.5, turn 50,
+#   tilt 9, eye -50.4: through cells x 1..0, z -3..-2, y -51..-50, all open (the wood over the hive is at x -3..-1).
+#   the comb (its middle about 149.5 -50 -2.5, hanging from wood at 149 -49 -3; the leaning trunk east of its upper block
+#   at 150 -50 -3 and south at 149 -50 -2; the crown's wood from y -49 over x 148..151): front camera feet 145.5 -51.62
+#   -2.5, eye -50.0, looking east: x 146..148 at z -3, y -50 open (the wood at 148 -49 -3 is over the eye). Side camera
+#   from the north, feet 149.5 -51.62 -6.5, looking south: x 149, z -6..-4, y -51..-50 open (south of the comb is trunk,
+#   so no camera there). Three quarters feet 146.5 -51 -5.5, turn -45, tilt 8, eye -49.4: through x 147..148, z -5..-3 at
+#   y -50, open, under the wood at y -49 by about a tenth of a block where it nears the comb.
+#   the wide shots: 21 blocks north of each foot over open grass, eye 5 up, looking up at the crown.
+#   the view scene: feet 141.5 -51.62 -2.5, 8 west of the comb, looking east at it, over open grass.
+scene wild_hive_frames
+cmd time set 4000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera 0.5 -50 -30 0 10
+wait 40
+cmd execute positioned 0 -56 0 run antcolonies trees acacia umbrella A grown 3
+lens 60
+wait 200
+cmd execute positioned 0 -56 0 run antcolonies hive wild
+camera 150.5 -50 -30 0 10
+wait 100
+cmd execute positioned 150 -56 0 run antcolonies trees acacia umbrella A mature 4
+wait 200
+cmd execute positioned 150 -56 0 run antcolonies hive wild
+wait 100
+# --- the hollow in the grown umbrella thorn
+lens 50
+camera -0.5 -52.62 -4.5 0 0
+wait 80
+shot hollow_front
+camera 3.5 -52.62 -2.6 68 0
+wait 40
+shot hollow_side
+camera 2.5 -52 -3.5 50 9
+wait 40
+shot hollow_threequarter
+lens 60
+camera 0.5 -48 -22 0 -12
+wait 60
+shot hollow_wide
+# --- the comb under the mature umbrella thorn's leaning trunk
+lens 50
+camera 145.5 -51.62 -2.5 -90 0
+wait 80
+shot comb_front
+camera 149.5 -51.62 -6.5 0 0
+wait 40
+shot comb_side
+camera 146.5 -51 -5.5 -45 8
+wait 40
+shot comb_threequarter
+lens 60
+camera 150.5 -48 -22 0 -12
+wait 60
+shot comb_wide
+# --- a minute beside the comb: frames (run-film/screenshots/frames.txt) and ticks (/tick query in the chat)
+scene wild_hive_view
+lens 70
+camera 141.5 -51.62 -2.5 -90 0
+wait 1200
+cmd tick query
+shot view_end
+quit

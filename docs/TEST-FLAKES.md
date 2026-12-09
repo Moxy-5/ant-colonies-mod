@@ -6,7 +6,7 @@ from the list of bugs (`docs/OPEN-BUGS.md`) on purpose. **This file is written b
 `python tools/open_bugs.py`; never edit it by hand.** Each number is an entry in `docs/BUGS.md` tagged
 `[flake]`, one per test: a new failure of a listed test is a line on its entry.
 
-**95 flaky tests.**
+**96 flaky tests.**
 
 - **62** The fallen tree up a bowl fails beside other tests (`aFallenTreeLiesOnTheSlopeUphill`)
 - **75** The minors at the holes test failed once beside the fight tests (`minorsGuardTheHolesAndLineTheForagersTrailThenGoInLast`)
@@ -101,5 +101,6 @@ from the list of bugs (`docs/OPEN-BUGS.md`) on purpose. **This file is written b
 - **604** a lion panting test failed once among others and passes alone; not looked into yet.
 - **605** an impala bachelor sometimes stands idle instead of setting off to visit the breeding herd in a test; not looked into yet.
 - **606** the impala rams' soak test failed once among others (its bachelors never visited) and passes alone; not looked into yet.
+- **611** The test that breaks into a hive's hollow sometimes finds the queen a block away from her spot inside; why is not found yet.
 - **R5-47** The new-land tests set a static fence and read the world's "last" things, the leak BUGS 363 traced a flake to *(code review; not started)*
 - **R9-39** The mid-climb tests fail now and then because the monitor's own idle goals take it off the test's route (BUGS 255, 290, 292) *(code review; half fixed)*

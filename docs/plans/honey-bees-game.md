@@ -706,6 +706,118 @@ swarm, two minds (an angry chase and a calm journey have nothing else in common)
 - Measured: new land as fast as before; a frame and a tick near a wild hive; the balance against the flowers written
   down.
 
+### Stage 7 in parts (planned 2026-12-08, before building; my picks)
+
+The real bee it borrows from: the African bee nests wherever there is a dry cavity (hollow baobabs above all, old
+acacias, termite mounds) and, far more often than European bees, in the open under a thick branch; wild colonies are
+spread through the woodland about as thick as its flowers allow. **One change to the plan above:** the hives are laid
+with the big trees (the trees are structure pieces, so each tree works out its own hive from its own blocks and every
+chunk it crosses agrees), not by a feature of their own; so where a tree stands decides where a hive can be.
+
+- **A, where (`worldgen/WildHives`):** a big living tree of new land (umbrella thorn, camel thorn, baobab, past its
+  young years; not dead, not lying) and a grown sycamore fig of the floodplain rolls a hive **one time in 2** (a dice
+  from its foot). A baobab, or an acacia of age 1 or more (the ancient ones), takes a **hollow** if one fits: two trunk
+  blocks with wood over, under and on both sides, the lower 3 to 8 blocks up, 6 free cells in front (open air, never
+  into a baobab's own hollow). Else a **hanging comb** under a limb: wood that holds a comb (stage 1's rule; a new
+  acacia's limb by its cubes reaching its underside), the comb's two cells and one more under free (wood beside the
+  comb is fine, built: most places are under the trunk where it leans), leaves within 6 over (stage 6's free limb), at
+  least 4 blocks up; one of the lowest (within 3 blocks of the lowest), so a player sees it from the ground; its wall
+  of bees faces an open side (built, after the first film showed one facing into the trunk). None in a savanna too small to live in (`BigSavanna.livesInLand`).
+- **B, what:** one laid hive in **6** an old empty comb (`abandoned`, on the book's list: a home for a swarm, stage 6);
+  the rest living, a hanging comb at stage 3 (1 in 7), 4 (1), 5 (2) or 6 (3), a hollow at 3, 5 or 6 (1, 1, 2); bees and
+  honey by `HiveLife.startAt` (its comb nine tenths full, its store half); founded 0 to 11 days before (so a new world's
+  hives do not all swarm on one day).
+- **C, the book:** new land cannot give a hive its page (no `onPlace` in a chunk being made, and the book lives on the
+  server thread), so a laid hive goes on a waiting list, saved with the book (`HiveBook.laid`, `pending`), and is taken
+  in on the book's turn once its land is ready; one within **100 blocks** of a living hive is taken away again (two
+  hives' chases never overlap; stage 6 keeps the same spacing; a first sum left as empty combs gave more empty combs
+  than living hives). Kept for good; the real bees still come only from
+  hives.
+- **D, the balance:** big standing trees about every 96 blocks (the eagles' count), most living; half rolling a hive,
+  most with a place, the spacing taking the close ones: about one living hive every 150 to 200 blocks, half stage 6's
+  limit (one in 100), so swarms fill the woodland in over many days. Every big tree stands in the woodland
+  (`TreeLands.woodland`, all the savanna off the river), where a hive has about 52 flower points (stage 2): fed.
+- **The spawning check list:** the hives are blocks laid with the land, not spawned mobs: no spawn group, no spawn
+  check; the gate kept; the real bees come from them (stage 3's cap); checked in a new world by a film.
+- **E, checks:** game tests `WildHiveTests` (`bees`): a comb under a real umbrella thorn's limb with its page, a
+  baobab's hollow facing out, never in young, dead or lying trees nor where the world differs from the shape, one too
+  near a living hive taken away, the waiting list taken in, the share of trees with a place logged; `bees` and
+  `worldgen` on 6 servers; measured: new land's time, a tick and a frame near a wild hive; filmed in a fresh world from
+  three sides; then the full run.
+
+### Stage 7, as built (2026-12-08, `claude/bees-newland`)
+
+- **Where** (`worldgen/WildHives`, called by `GiantTreePiece` and `FloodplainTreePiece` after the tree is put, behind
+  `BigSavanna.livesInLand`): a big living tree of new land past its young years (`TreeLife.YOUNG_END`; umbrella thorn,
+  camel thorn, baobab) and a mature or grown sycamore fig roll a hive one time in 2 (`ONE_IN`), the dice from the
+  tree's foot (`XoroshiroRandomSource`: Minecraft's plain random gave near feet the same days and the same empty roll).
+  The site comes from the tree's own shape (`TreePlacer.Placed`, a new acacia's limb cubes; `Forest.Tree.placedShape`
+  for the command), cached per tree (`KEPT`, 256), so every chunk the tree crosses agrees and only the chunk holding
+  the site lays it. A **hollow** (baobabs, acacias of age 1 or more): two trunk blocks full wood with full wood over,
+  under and on both sides, the lower 3 to 8 blocks up, 6 free cells in front, its bark the trunk's. Else a **hanging
+  comb**: under wood that holds one (a new acacia limb by a cube at its underside's middle, other wood by its collision
+  box), 3 cells under it free of anything a body bumps into (a new acacia's thorns and wisps, a fig's fruit, cleared for
+  it), leaves within 6 over in the 3 by 3, the comb's top at least 4 up; picked among the places within 3 blocks of the
+  lowest; its wall of bees facing a side open at both its blocks (`openFacing`; the first film had one facing into the
+  trunk). In the new acacias most places are under the trunk where it leans or forks (their limbs' wood mostly runs
+  through the top of its block), so part A's first rule against wood beside the comb was dropped. In the world each block of
+  the site is checked again before it is put (a lake or a cliff in the way lays nothing).
+- **What:** one in 6 an empty old comb (`abandoned`, on the book's empty list); the rest living, a hanging comb stage 3
+  (1 in 7), 4 (1), 5 (2), 6 (3), a hollow 3, 5 or 6 (1, 1, 2 in 4); bees and honey by `HiveLife.startAt`; founded 0 to
+  11 days before (`Hive.settledAt`), so a new world's hives do not swarm on one day.
+- **The book** (`bee/HiveBook`): a laid hive goes on a queue from the land-making threads (`laid`), into the saved
+  waiting list (`pending`), and is taken in on the book's turn (every 2 s) once its land is ready (`takeIn`): its page
+  made with its founding days; a living one within 100 blocks of a living hive is taken away again (`HiveBlock.take`;
+  stage 6's spacing; a first sum leaving them as empty combs gave more empty combs than living hives). `unbook` drops a
+  page `onPlace` made in loaded land, for the command and the tests. Kept for good; the real bees come only from hives.
+- **Commands:** `/antcolonies hive wild` lays the nearest grown living tree's own hive now (within 48 blocks; says
+  where, its kind, stage and facing, or that it was taken away again for a living hive within 100); `hive near` lists
+  the five nearest hives, living or empty, with their distances. `HiveHomes`' `AIR_UNDER`, `LEAVES_OVER` and `free`
+  are now shared with `WildHives`.
+- **Places** (`WildHiveBalanceTest`, JUnit, 40 trees each, `build/wild_hive_balance.txt`): umbrella thorns of age 0.6
+  have a place in 26 of 40, 0.8 in 33, 1.0 and 1.2 in all (7 and 21 hollows); camel thorns 0.6 in 25, 0.8 in 15, 1.0
+  and 1.2 in all (32 hollows each); baobabs all, all hollows; figs mature and grown all 12. Combs and hollows 5.6 to 12.5
+  blocks up on average.
+- **The balance** (a sum on a jittered grid of big trees every 64 blocks, 72 in 100 living, about 7 in 10 with a place,
+  half rolling, 1 in 6 empty, 100 apart): about one living hive every 190 to 220 blocks of woodland (trees one per 70
+  to 83) and one empty comb every 360 to 400; the flight over new land (below) laid on 797 savanna chunks (about 204,000 square blocks): 17 trees rolled a hive, 4 with no place, 10 hanging combs, 1 hollow, 2 empty combs; 7 living taken in, 2 taken away as too near, 2 still waiting as it ended: about one living hive every 150 to 170 blocks (a little more than the sum) and one empty comb every 320. Every big tree stands in the woodland, where stage 2 gives
+  a hive about 52 flower points: fed, so they grow and swarm. Stage 6's limit is one in 100: the woodland fills in by
+  swarms over many days.
+- **Measured:** new land (`tools/flight.sh 8675309 150`, 150 s east at 10.9 blocks a second, view 12) made the land in view 85 % on average, the server's tick 3.0 ms on average (worst 102), no stalls, after the fix below (the woodland plan's flights over the same land: 84 to 85 %, 3.2 to 3.7 ms, worst 100 to 126): as fast as before (one run each, so a small gap may be chance).
+  At a mature wild comb with its bees out (`wild_hive_view`, 60 s): the frame 0.94 ms in the middle (1 in 20 slower
+  than 1.32), the server's tick 0.5 ms on average (P95 0.7, P99 1.6).
+- **Tests** (`WildHiveTests`, `bees`, 6): a comb under a real umbrella thorn's crown with its page (or an empty comb,
+  the tree's own dice), a baobab's hollow facing out, never in young, dead or lying trees nor where the world differs
+  from the shape, one too near a living hive taken away, the waiting list taken in on the book's turn, most grown trees
+  with a place (logged). **All 49 `bees` and all 29 `worldgen` tests passed on 6 servers** before the land check below. **The full run** after it (6 servers, 25 minutes): 720 of 726 passed; 5 failed in code the stage did not touch, each already listed (BUGS 481 twice, 489, 539, 543; a line added to each), and one new, **BUGS 611**: stage 5's queen test now and then finds the queen a block off her perch (failed alone 1 of 3; looked, not from this stage).
+- **Filmed** (`tools/film/wild_hive_frames.film`, a fresh flat world, the trees by `/antcolonies trees acacia`, the
+  hives by `hive wild`; cameras read through first, in its header; `wild_hive_find.film` found the seeds): a hollow in
+  a grown umbrella thorn's trunk 5 blocks up facing north, its guards on the apron, from the front, the side, three
+  quarters and wide; a stage 6 comb under a mature umbrella thorn's leaning trunk 6 up, its wall facing the open west,
+  the same four ways; checks 0 jumps, the worst "inside" a bee's leg on bark (0.20).
+- **Found and fixed on the flight run, rethought by the two-fails rule:** the first flight froze the server 1.6 s in
+  stage 6's fire check (a new land's hive taking its turn with only its own chunk made; the check reads 6 blocks round,
+  into a chunk still being made); with the turn waiting for the land round it, the second froze 5.4 s taking away a
+  too-near hive (its block change updates its neighbours, one in a chunk still being made). Both came from one starting
+  idea, "once a hive's own chunk is made the bees may read and change it", which is not how Minecraft works; so **one
+  land check for the bees**, `HiveBook.landReady` (every chunk within 6 blocks made, never waiting), used by everything
+  that reads or changes a hive's or a swarm spot's blocks: the book's take-in and turn, the bees coming out, the queen,
+  the defence, a swarm's homes, settling and landing. Nothing seen changes; a page or a landing comes a moment later.
+  Stage 6's fire test now also checks that a hive by a chunk not yet made waits for its turn. The third flight: no stalls.
+- **Found, not fixed (stage 6's homes, not measured):** a swarm's free-limb search tries 48 random columns 40 to 120
+  blocks off; a real crown has only a few places, so most tries miss (stage 6's soak had limbs every 10 blocks); in new
+  land swarms will mostly home on the empty old combs laid here. A later step could let `HiveHomes` ask the trees'
+  own places (`WildHives`) instead.
+
+**Your calls, to confirm:**
+- How many: one big tree in 2 has a hive (about one living hive every 200 blocks of woodland, one empty comb every
+  400); more or fewer is one number (`WildHives.ONE_IN`).
+- One laid hive in 6 is an empty old comb, a home for swarms (and wax only for a player).
+- Combs hang high, 6 to 12 blocks up, hollows 3 to 8: a player sees them from the ground, but to smoke one (a lit
+  campfire at most 5 blocks under, Minecraft's own rule) and cut it they build up under it, as real honey hunters
+  climb.
+- A laid hive within 100 blocks of a living one is taken away, not left empty.
+
 ### Later, not in this plan (each needs its own animal or the user's yes)
 
 - The honey badger raiding a hive (the `raided` stage is ready; Neon has only the badger's first stage).

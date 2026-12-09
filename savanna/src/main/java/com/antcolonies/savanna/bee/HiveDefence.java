@@ -10,7 +10,6 @@ import java.util.WeakHashMap;
 
 import javax.annotation.Nullable;
 
-import com.antcolonies.colony.LandReady;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.AngryBeeSwarm;
 import com.antcolonies.savanna.animal.HoneyBeeEntity;
@@ -273,7 +272,7 @@ public final class HiveDefence {
                 it.remove();
             } else if (t.mood != Mood.TOUCHY && (t.swarm == null || t.swarm.isRemoved())) {
                 it.remove();             // (its swarm is gone without coming home: the hive book judges the wall again)
-                if (t.mood == Mood.ANGRY && LandReady.at(level, hive)) {
+                if (t.mood == Mood.ANGRY && HiveBook.landReady(level, hive)) {
                     HiveBook book = HiveBook.get(level);
                     Hive h = book.at(hive);
                     if (h != null) {
@@ -288,7 +287,7 @@ public final class HiveDefence {
             if (t != null && t.mood == Mood.ANGRY) {
                 continue;
             }
-            if (!LandReady.at(level, h.pos) || !(level.getBlockState(h.pos).getBlock() instanceof HiveBlock)) {
+            if (!HiveBook.landReady(level, h.pos) || !(level.getBlockState(h.pos).getBlock() instanceof HiveBlock)) {
                 continue;
             }
             // smoke (stage 5): its wall parts within a quarter second of a fire lit under it, and a warning or

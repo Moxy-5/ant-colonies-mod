@@ -173,6 +173,7 @@ public class Forest extends SavedData {
         TreePlacer.forgetShapes();
         com.antcolonies.savanna.worldgen.GiantTreePiece.forgetShapes();
         com.antcolonies.savanna.worldgen.FloodplainTreePiece.forgetShapes();
+        com.antcolonies.savanna.worldgen.WildHives.forget();
     }
 
     /** The game tests: how many trees of new land wait to be taken into a book. */
@@ -261,6 +262,11 @@ public class Forest extends SavedData {
 
         TreeKind treeKind() {
             return TreePlacer.kind(kind);
+        }
+
+        /** The shape it stands in in the world now (the bees' wild hive command). */
+        public TreePlacer.Placed placedShape() {
+            return TreePlacer.placed(shapeKind(placedTermites, placedRot), seed, placedAge, placedStage, placedStep);
         }
 
         TreePlacer.Placed shape(double atAge) {

@@ -2,7 +2,6 @@ package com.antcolonies.savanna.bee;
 
 import javax.annotation.Nullable;
 
-import com.antcolonies.colony.LandReady;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hive.HiveStage;
 import com.antcolonies.savanna.registry.TreeBlocks;
@@ -32,7 +31,7 @@ public final class HiveHomes {
     /** Columns looked at a try. */
     static final int TRIES = 48;
     /** A free limb has this much air under it, and leaves within this many blocks over it. */
-    static final int AIR_UNDER = 3, LEAVES_OVER = 6;
+    public static final int AIR_UNDER = 3, LEAVES_OVER = 6;
 
     private HiveHomes() {
     }
@@ -59,7 +58,7 @@ public final class HiveHomes {
         for (int[] d : ring) {
             int x = from.getX() + d[0], z = from.getZ() + d[1];
             p.set(x, from.getY(), z);
-            if (!LandReady.at(level, p)) {
+            if (!HiveBook.landReady(level, p)) {
                 continue;
             }
             for (int y = from.getY() + 6; y >= from.getY() - 6; y--) {
@@ -90,7 +89,7 @@ public final class HiveHomes {
         double bestD = Double.MAX_VALUE;
         for (BlockPos old : book.emptyHomes()) {
             double d = across(from, old);
-            if (d >= near && d <= far && d < bestD && LandReady.at(level, old) && emptyComb(level, old) && spaced(book, old, spacing)) {
+            if (d >= near && d <= far && d < bestD && HiveBook.landReady(level, old) && emptyComb(level, old) && spaced(book, old, spacing)) {
                 best = old;
                 bestD = d;
             }
@@ -103,7 +102,7 @@ public final class HiveHomes {
             double angle = random.nextDouble() * Math.PI * 2, r = near + random.nextDouble() * (far - near);
             int x = from.getX() + (int) Math.round(Math.cos(angle) * r), z = from.getZ() + (int) Math.round(Math.sin(angle) * r);
             p.set(x, from.getY(), z);
-            if (!LandReady.at(level, p)) {
+            if (!HiveBook.landReady(level, p)) {
                 continue;
             }
             int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
@@ -159,7 +158,7 @@ public final class HiveHomes {
     }
 
     /** Air (or a plant that gives way), no water. */
-    static boolean free(ServerLevel level, BlockPos p) {
+    public static boolean free(net.minecraft.world.level.BlockGetter level, BlockPos p) {
         BlockState s = level.getBlockState(p);
         return s.canBeReplaced() && s.getFluidState().isEmpty() && !(s.getBlock() instanceof HiveBlock);
     }

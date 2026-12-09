@@ -48,6 +48,17 @@ public final class HiveBook extends SavedData {
     private final Long2ObjectLinkedOpenHashMap<Hive> hives = new Long2ObjectLinkedOpenHashMap<>();
     /** Old combs left empty (abandoned) and the comb each had: homes for a later swarm (stage 6). */
     private final it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap empty = new it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap();
+    /**
+     * Hives new land has laid and the book has not taken in yet (stage 7): their upper block and the days since each was
+     * founded, saved, taken in once their land is ready ({@link #takeIn}).
+     */
+    private final it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap pending = new it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap();
+    /** New land's hives, written in by world making threads, taken into the book on the server thread. */
+    private static final java.util.concurrent.ConcurrentLinkedQueue<Laid> LAID = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    private record Laid(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, long pos, int daysAgo) {
+    }
+
     /** Looks round their land under way (not saved: a look cut off by a save starts again). */
     private final Map<Long, FlowerSurvey.Look> looking = new HashMap<>();
 
@@ -176,6 +187,103 @@ public final class HiveBook extends SavedData {
         }
     }
 
+    // ---------------------------------------------------------------- new land's hives (stage 7)
+
+    /**
+     * New land laid a hive with its upper block at {@code upper}, founded {@code daysAgo} days before (any thread,
+     * {@code worldgen/WildHives}): the book takes it in on the server thread, once its land is ready.
+     */
+    public static void laid(ServerLevel level, BlockPos upper, int daysAgo) {
+        LAID.add(new Laid(level.dimension(), upper.asLong(), daysAgo));
+    }
+
+    /**
+     * A hive's page (or its place on the list of empty combs) dropped, its block left standing: a hive put into loaded land
+     * as new land lays it, with no page yet (the {@code hive wild} command, the tests), to be taken in by {@link #takeIn}.
+     */
+    public void unbook(BlockPos upper) {
+        forget(upper);
+        takeEmpty(upper);
+    }
+
+    /** The hives new land laid that wait for their land (the tests). */
+    public int pendingCount() {
+        return pending.size();
+    }
+
+    /** This world's new hives from the world making threads into the saved waiting list. */
+    private void takeLaid(ServerLevel level) {
+        for (java.util.Iterator<Laid> it = LAID.iterator(); it.hasNext(); ) {
+            Laid l = it.next();
+            if (l.dimension() == level.dimension()) {
+                pending.put(l.pos(), l.daysAgo());
+                it.remove();
+                setDirty();
+            }
+        }
+    }
+
+    /**
+     * Whether the land round a hive (or a spot for one) is made now: every chunk within {@link HiveSwarming#FIRE} blocks
+     * of it. The bees' one land check (stage 7), for everything that reads or changes a hive's blocks: a block changed
+     * there updates its neighbours and the fire check reads 6 round, and asked of the hive's own chunk only, either
+     * reached into a chunk still being made and froze the server till it was (1.6 and 5.4 s on the flight run over new
+     * land). Never waits: what is not made yet is asked again on a later turn.
+     */
+    public static boolean landReady(net.minecraft.world.level.LevelReader level, BlockPos pos) {
+        return LandReady.round(level, pos, HiveSwarming.FIRE);
+    }
+
+    /** Each waiting hive whose land is ready taken in. */
+    private void takeInReady(ServerLevel level) {
+        if (pending.isEmpty()) {
+            return;
+        }
+        for (long at : pending.keySet().toLongArray()) {
+            BlockPos pos = BlockPos.of(at);
+            if (landReady(level, pos)) {
+                int days = pending.remove(at);
+                setDirty();
+                takeIn(level, pos, days);
+            }
+        }
+    }
+
+    /**
+     * A hive new land laid at {@code upper} taken into the book: an old empty comb onto the list of empty combs; a living
+     * hive gets its page (its stage's numbers, {@link HiveLife#startAt}), founded {@code daysAgo} days before, unless a
+     * living hive is within {@link HiveHomes#SPACING} blocks: then it is taken away again (two hives' chases never
+     * overlap, as stage 6 keeps them; left as empty combs they came to more than the living hives, the plan's balance).
+     * Public for the tests.
+     */
+    public static void takeIn(ServerLevel level, BlockPos upper, int daysAgo) {
+        takeIn(level, upper, daysAgo, HiveHomes.SPACING);
+    }
+
+    /** {@link #takeIn} with its own spacing (the tests, inside an arena). */
+    public static void takeIn(ServerLevel level, BlockPos upper, int daysAgo, int spacing) {
+        BlockState state = level.getBlockState(upper);
+        HiveBook book = get(level);
+        if (!(state.getBlock() instanceof HiveBlock hive) || !HiveBlock.upper(state) || book.at(upper) != null) {
+            return;
+        }
+        HiveStage stage = hive.stage(state);
+        if (stage != HiveStage.ABANDONED && stage != HiveStage.RAIDED && !HiveHomes.spaced(book, upper, spacing)) {
+            HiveBlock.take(level, upper);
+            com.antcolonies.savanna.worldgen.WildHives.count(com.antcolonies.savanna.worldgen.WildHives.Count.TOO_NEAR);
+            return;
+        }
+        if (stage != HiveStage.ABANDONED && stage != HiveStage.RAIDED) {
+            com.antcolonies.savanna.worldgen.WildHives.count(com.antcolonies.savanna.worldgen.WildHives.Count.LIVING_TAKEN_IN);
+        }
+        placed(level, upper, level.getBlockState(upper));
+        Hive h = book.at(upper);
+        if (h != null) {
+            h.settledAt = h.time - daysAgo * 24000L;
+            book.setDirty();
+        }
+    }
+
     // ---------------------------------------------------------------- the server's clock
 
     public static void tick(ServerLevel level) {
@@ -183,11 +291,13 @@ public final class HiveBook extends SavedData {
             return;
         }
         HiveBook book = get(level);
+        book.takeLaid(level);
+        book.takeInReady(level);
         if (book.hives.isEmpty()) {
             return;
         }
         for (Hive h : book.all()) {
-            if (LandReady.at(level, h.pos)) {
+            if (landReady(level, h.pos)) {      // (not yet: its clock catches up when it is)
                 book.work(level, h);
             }
         }
@@ -383,6 +493,13 @@ public final class HiveBook extends SavedData {
             olds[i++] = e.getIntValue();
         }
         tag.putLongArray("empty", olds);
+        long[] waiting = new long[pending.size() * 2];
+        i = 0;
+        for (var e : pending.long2IntEntrySet()) {
+            waiting[i++] = e.getLongKey();
+            waiting[i++] = e.getIntValue();
+        }
+        tag.putLongArray("pending", waiting);
         return tag;
     }
 
@@ -395,6 +512,10 @@ public final class HiveBook extends SavedData {
         long[] olds = tag.getLongArray("empty");
         for (int i = 0; i + 1 < olds.length; i += 2) {
             book.empty.put(olds[i], (int) olds[i + 1]);
+        }
+        long[] waiting = tag.getLongArray("pending");
+        for (int i = 0; i + 1 < waiting.length; i += 2) {
+            book.pending.put(waiting[i], (int) waiting[i + 1]);
         }
         return book;
     }
