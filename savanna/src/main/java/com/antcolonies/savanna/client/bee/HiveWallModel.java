@@ -49,7 +49,8 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
  * The bodies and legs go in the cut-out layer, the wings in the see-through layer (the user's pick by eye, 2026-12-08:
  * a golden cluster with misty wings; cut out, the wings showed as a silvery pattern of hard edges).
  *
- * <p>A hollow-tree hive wears the bark of the trunk it is in ({@link #trunkBark}): Neon's bark pictures are swapped for
+ * <p>A hollow-tree hive wears the bark of the trunk it is in ({@link #trunkBark}, read by the shared
+ * {@link com.antcolonies.savanna.client.TrunkLook}, one trunk block for both halves): Neon's bark pictures are swapped for
  * the picture of the trunk block above or below it, so the hollow matches an umbrella thorn, a camel thorn or a baobab at
  * any bark age (the first film, 2026-12-08: Neon's acacia bark was warmer and yellower than the new acacias' and showed
  * as a patch). Standing alone, it keeps Neon's bark.
@@ -121,18 +122,14 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
     }
 
     /**
-     * The picture of the trunk block a hollow is in: for its upper block the block above it, else the block under the
-     * hollow; for the lower block the other way round. Only a whole solid block that is not a hive counts; null if none.
+     * The picture of the trunk block a hollow is in, the same for both its blocks ({@link
+     * com.antcolonies.savanna.client.TrunkLook#of}: the block over its upper block, else the block under its lower one,
+     * so the halves never disagree); null if none.
      */
     static TextureAtlasSprite trunkBark(BlockAndTintGetter level, BlockPos pos, BlockState state) {
-        boolean upper = HiveBlock.upper(state);
-        for (BlockPos p : upper ? new BlockPos[] {pos.above(), pos.below(2)} : new BlockPos[] {pos.below(), pos.above(2)}) {
-            BlockState s = level.getBlockState(p);
-            if (!(s.getBlock() instanceof HiveBlock) && s.isSolidRender(level, p)) {
-                return Minecraft.getInstance().getBlockRenderer().getBlockModel(s).getParticleIcon(ModelData.EMPTY);
-            }
-        }
-        return null;
+        com.antcolonies.savanna.client.TrunkLook.Trunk trunk = com.antcolonies.savanna.client.TrunkLook.of(level,
+                HiveBlock.upper(state) ? pos : pos.above());
+        return trunk == null ? null : trunk.bark();
     }
 
     @Override
@@ -145,26 +142,11 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
         return bark == null ? data : data.derive().with(BARK, bark).build();
     }
 
-    /** A face of Neon's bark moved onto the trunk's picture, at the same place in it. */
-    private static BakedQuad rebark(BakedQuad quad, TextureAtlasSprite to) {
-        TextureAtlasSprite from = quad.getSprite();
-        int[] v = quad.getVertices().clone();
-        int stride = v.length / 4;
-        for (int i = 0; i < 4; i++) {
-            int at = i * stride + 4;
-            float fu = (Float.intBitsToFloat(v[at]) - from.getU0()) / (from.getU1() - from.getU0());
-            float fv = (Float.intBitsToFloat(v[at + 1]) - from.getV0()) / (from.getV1() - from.getV0());
-            v[at] = Float.floatToRawIntBits(to.getU0() + fu * (to.getU1() - to.getU0()));
-            v[at + 1] = Float.floatToRawIntBits(to.getV0() + fv * (to.getV1() - to.getV0()));
-        }
-        return new BakedQuad(v, quad.getTintIndex(), quad.getDirection(), to, quad.isShade(), quad.hasAmbientOcclusion());
-    }
-
     private static List<BakedQuad> rebarked(List<BakedQuad> comb, BlockState state, Direction side, RenderType type, TextureAtlasSprite bark) {
         return REBARKED.computeIfAbsent(new BarkKey(state, side, type, bark), k -> {
             List<BakedQuad> out = new ArrayList<>(comb.size());
             for (BakedQuad q : comb) {
-                out.add(NEON_BARKS.contains(q.getSprite().contents().name().toString()) ? rebark(q, bark) : q);
+                out.add(NEON_BARKS.contains(q.getSprite().contents().name().toString()) ? com.antcolonies.savanna.client.TrunkLook.swap(q, bark) : q);
             }
             return List.copyOf(out);
         });

@@ -76,8 +76,8 @@ public final class WildHives {
     static final int HANG_LOW = 4;
     /** A hollow's lower block from this many blocks up, its upper block to this many. */
     static final int HOLLOW_LOW = 3, HOLLOW_HIGH = 9;
-    /** Free cells in front of a hollow's entrance (out of the trunk, not into a baobab's own hollow). */
-    static final int FRONT = 6;
+    /** Free cells in front of a hollow's entrance (out of the trunk, not into a baobab's own hollow): the tree holes' rule's. */
+    static final int FRONT = com.antcolonies.savanna.tree.TreeHoles.FRONT;
     /** A living hive was founded up to this many days before the land was made. */
     static final int SETTLED_MOST = 11;
     /** The hanging comb's pick: among those within this many blocks of the lowest. */
@@ -366,6 +366,18 @@ public final class WildHives {
      */
     static List<BlockPos[]> hollows(Long2ObjectMap<BlockState> at) {
         List<BlockPos[]> out = new ArrayList<>();
+        // the tree holes' one rule (tree/TreeHoles.fits), read on the tree's shape: open is no block of the tree
+        com.antcolonies.savanna.tree.TreeHoles.Cells cells = new com.antcolonies.savanna.tree.TreeHoles.Cells() {
+            @Override
+            public BlockState at(int x, int y, int z) {
+                return at.get(BlockPos.asLong(x, y, z));
+            }
+
+            @Override
+            public boolean open(int x, int y, int z) {
+                return !at.containsKey(BlockPos.asLong(x, y, z));
+            }
+        };
         for (int y = HOLLOW_LOW + 1; y <= HOLLOW_HIGH; y++) {
             for (Long2ObjectMap.Entry<BlockState> e : at.long2ObjectEntrySet()) {
                 long k = e.getLongKey();
@@ -373,25 +385,8 @@ public final class WildHives {
                     continue;
                 }
                 int x = BlockPos.getX(k), z = BlockPos.getZ(k);
-                boolean trunk = true;
-                for (int d = -2; d <= 1 && trunk; d++) {
-                    trunk = EagleNests.fullWood(at.get(BlockPos.asLong(x, y + d, z)));
-                }
-                if (!trunk) {
-                    continue;
-                }
                 for (Direction f : Direction.Plane.HORIZONTAL) {
-                    Direction side = f.getClockWise();
-                    boolean fits = true;
-                    for (int d = 0; d <= 1 && fits; d++) {
-                        int yy = y - d;
-                        fits = EagleNests.fullWood(at.get(BlockPos.asLong(x + side.getStepX(), yy, z + side.getStepZ())))
-                                && EagleNests.fullWood(at.get(BlockPos.asLong(x - side.getStepX(), yy, z - side.getStepZ())));
-                        for (int r = 1; r <= FRONT && fits; r++) {
-                            fits = !at.containsKey(BlockPos.asLong(x + f.getStepX() * r, yy, z + f.getStepZ() * r));
-                        }
-                    }
-                    if (fits) {
+                    if (com.antcolonies.savanna.tree.TreeHoles.fits(cells, x, y, z, f)) {
                         out.add(new BlockPos[] {new BlockPos(x, y, z), new BlockPos(f.get2DDataValue(), 0, 0)});
                     }
                 }

@@ -1409,7 +1409,8 @@ public class Forest extends SavedData {
         for (int y = at.getY() + 2; y < woodY; y++) {
             pos.setY(y);
             BlockState state = level.getBlockState(pos);
-            if (state.isSolid() && !state.is(TreeBlocks.TREE_WOOD) && !state.is(TreeBlocks.TREE_LEAVES)) {
+            if (state.isSolid() && !state.is(TreeBlocks.TREE_WOOD) && !state.is(TreeBlocks.TREE_LEAVES)
+                    && !com.antcolonies.savanna.block.hole.TreeHoleBlock.is(state)) {
                 return false;
             }
         }

@@ -306,6 +306,7 @@ public class SavannaBlocks {
         LilyBlocks.init(); // the river lily and the impala lily (docs/plans/lilies-and-moth.md, step 2)
         WoodlandPlantBlocks.init(); // Neon's woodland flowers and bushes (docs/plans/woodland-color.md, step 2)
         HiveBlocks.init(); // the honey bees' hives (docs/plans/honey-bees-game.md, stage 1)
+        TreeHoleBlocks.init(); // the tree hole (docs/plans/tree-holes.md, step 1)
     }
 
 

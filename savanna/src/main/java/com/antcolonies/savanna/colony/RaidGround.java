@@ -58,7 +58,8 @@ public final class RaidGround {
         for (int pass = 0; pass < 8; pass++) { // (a few layers of limbs one over another at most)
             BlockPos.MutableBlockPos at = cell.below().mutable();
             int wood = 0;
-            while (at.getY() > floor && level.getBlockState(at).is(TreeBlocks.TREE_WOOD)) {
+            while (at.getY() > floor && (level.getBlockState(at).is(TreeBlocks.TREE_WOOD)
+                    || com.antcolonies.savanna.block.hole.TreeHoleBlock.is(level.getBlockState(at)))) {
                 at.move(Direction.DOWN);
                 wood++;
             }

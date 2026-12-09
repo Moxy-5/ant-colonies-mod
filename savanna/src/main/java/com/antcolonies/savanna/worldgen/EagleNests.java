@@ -165,7 +165,7 @@ public final class EagleNests {
      * A tree's wood a block thick all round (its trunk, a big limb; not a branch pipe): told by its block's kind as well
      * as its tags (a tree's shape is worked out before the world's tags are there, and in unit tests).
      */
-    static boolean fullWood(@Nullable BlockState s) {
+    public static boolean fullWood(@Nullable BlockState s) {
         return s != null && (s.getBlock() instanceof RotatedPillarBlock || s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaTrunkBlock
                 || s.is(TreeBlocks.TREE_WOOD) || s.is(BlockTags.LOGS))
                 && !(s.getBlock() instanceof PipeBlock) && !(s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock);

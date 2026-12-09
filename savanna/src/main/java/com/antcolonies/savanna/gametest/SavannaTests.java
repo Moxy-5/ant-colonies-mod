@@ -60,7 +60,8 @@ public final class SavannaTests {
         // The body (the animation engine): what the server decides about how a termite holds itself.
         TestFilter.addCategory("body", TermiteBodyTests.class, MatabeleBodyTests.class);
         // The giant savanna trees (M7.5): their blocks, shapes, growth and fall.
-        TestFilter.addCategory("trees", TreeTests.class, TreeGrowthTests.class, NewAcaciaTests.class, TrunkRingsTests.class);
+        TestFilter.addCategory("trees", TreeTests.class, TreeGrowthTests.class, NewAcaciaTests.class, TrunkRingsTests.class,
+                TreeHoleTests.class);
         // The raid test bench's replays (round 2, B3): saved reports put back and run again (ReplayTests, one test each).
         TestFilter.addCategory("replays", ReplayTests.class);
         TestFilter.addCategoryPrefix("replays", "replay_");

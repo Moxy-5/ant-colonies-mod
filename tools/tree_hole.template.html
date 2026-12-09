@@ -40,11 +40,12 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 <body>
 <header>
   <h1>A tree hole for the savanna trees</h1>
-  <p>The hole as its own block, set in the game's own trees. Nothing here is in the game yet: it is the look, for your OK. Drag to turn, scroll or pinch to zoom.</p>
+  <p>The hole as its own block, set in the game's own trees. The empty hole is in the game now (put one with /antcolonies trees hole); the hives in it come later. Drag to turn, scroll or pinch to zoom.</p>
 </header>
 <div id="wrap"><canvas id="c" aria-label="A tree with a hole in its trunk, drawn as the game draws blocks"></canvas><div id="labels"></div></div>
 <p id="what"></p>
 <div class="row" id="trees"><span>Tree</span></div>
+<div class="row" id="looks"><span>The tree</span></div>
 <div class="row" id="fills"><span>In the hole</span></div>
 <div class="row" id="cams"><span>Camera</span></div>
 <div class="row" id="extras"><span>Also</span></div>
@@ -56,6 +57,7 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
   <div><b>Gum running down</b><p>Acacias ooze amber gum where their bark is wounded, so a few beads of it hang under the lip on a trail of dried gum. A baobab makes no gum: under its hole the bark is stained dark by wet sap instead.</p></div>
   <div><b>Crumbs on the sill</b><p>A few crumbs of rotten wood lie on the lower lip, pushed out from inside. Bees carry rubbish out, so a hole with a hive in it has none.</p></div>
   <div><b>The tree's own bark</b><p>The hole's bark is the bark of the trunk it sits in, so it matches every acacia's bark age and the baobab's smooth grey. The lip and the inside have their own paint for each kind of tree.</p></div>
+  <div><b>Dead and burnt</b><p>When its tree dies the hole weathers silver-grey with the dead bark, its old gum faded. When the tree burns, its lip and gum char black with the bark, the inside scorched brown under a black rim, ash on the sill. The hole changes with its trunk by itself. A baobab never stands dead in the game: it falls to a heap of fibre.</p></div>
   <div><b>A hive in the hole</b><p>When a swarm moves in, the hole stays just as it is and the bees hang their combs inside: Neon's combs, edge on to the opening, so you see the honey, the brood and the pollen between them. Real bees can narrow a wide door with bee glue, a resin they gather from plants (not wood); here they leave it open so the hive shows.</p></div>
   <div><b>As the hive grows</b><p>A young hive has a few combs hanging from the top; a mature one fills the hollow. When the bees leave, their old empty comb stays behind in the hole, ready for a new swarm.</p></div>
   <div><b>Left out here</b><p>The bees on this page are a few placed by hand to show the feel; in the game the hive's own bees fly in and out and guard the sill. The acacias show their trunk and limbs without leaves, so the trunk stays clear.</p></div>
@@ -64,7 +66,7 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 <script>
 {
 const DATA = /*DATA*/null;
-const settings = Viewer.settingsFromHash({tree: 'umbrella', fill: 'empty', cam: 'ground', player: 1});
+const settings = Viewer.settingsFromHash({tree: 'umbrella', look: 'living', fill: 'empty', cam: 'ground', player: 1});
 settings.tree = String(settings.tree);
 if (!(settings.fill in DATA.fills)) settings.fill = 'mature';
 const wrap = document.getElementById('wrap');
@@ -137,7 +139,13 @@ function build() {
   if (group) { st.scene.remove(group); group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   group = new THREE.Group();
   tree = DATA.trees[settings.tree];
-  const s = tree.site, kind = tree.kind;
+  // the look: living, dead (silver; a baobab has none) or burnt; its bark replaces every bark of the tree, its paint
+  // the hole's
+  const look = settings.look in DATA.looks && (settings.look === 'living' || tree.kind in DATA.looks[settings.look].bark)
+    ? settings.look : 'living';
+  const lookBark = look === 'living' ? null : DATA.looks[look].bark[tree.kind];
+  const barkOf = name => lookBark || name;
+  const s = tree.site, kind = look === 'dead' ? 'dead' : look === 'burnt' ? 'charred' : tree.kind;
   const lowK = K(s.x, s.y, s.z), upK = K(s.x, s.y + 1, s.z);
   const solid = new Set(tree.trunk.filter(c => c[1] >= 0).map(c => K(c[0], c[1], c[2])));
   solid.delete(lowK); solid.delete(upK);
@@ -151,7 +159,7 @@ function build() {
     FACES.forEach(face => {
       const n = NORMAL[face];
       if (solid.has(K(x + n[0], y + n[1], z + n[2])) || (face === 'down' && y === 0)) return;
-      batch.quad('tex:' + bark, corners(face, [0, 0, 0], [16, 16, 16]).map(p => at(x, y, z, p)), [0, 0, 16, 16], SHADE[face]);
+      batch.quad('tex:' + barkOf(bark), corners(face, [0, 0, 0], [16, 16, 16]).map(p => at(x, y, z, p)), [0, 0, 16, 16], SHADE[face]);
     });
   });
   // root steps round the foot (9, 6 and 3.2 px high)
@@ -161,7 +169,7 @@ function build() {
     ['up', 'north', 'south', 'east', 'west'].forEach(face => {
       const n = NORMAL[face];
       if (solid.has(K(x + n[0], y + n[1], z + n[2]))) return;
-      batch.quad('tex:' + tree.barkOf, corners(face, f, t).map(p => at(x, y, z, p)), autoUV(face, f, t), SHADE[face]);
+      batch.quad('tex:' + barkOf(tree.barkOf), corners(face, f, t).map(p => at(x, y, z, p)), autoUV(face, f, t), SHADE[face]);
     });
   });
   // limbs: quarter-block cubes, as the game keeps them
@@ -172,12 +180,12 @@ function build() {
     FACES.forEach(face => {
       const n = NORMAL[face], nx = x + n[0], ny = y + n[1], nz = z + n[2];
       if (cubes.has(K(nx, ny, nz)) || solid.has(K(q4(nx), q4(ny), q4(nz)))) return;
-      batch.quad('tex:' + tile, corners(face, f, t).map(p => at(bx, by, bz, p)), autoUV(face, f, t), SHADE[face]);
+      batch.quad('tex:' + barkOf(tile), corners(face, f, t).map(p => at(bx, by, bz, p)), autoUV(face, f, t), SHADE[face]);
     });
   });
   // the baobab's leaves
   const leaves = new Set(tree.leaves.map(c => K(c[0], c[1], c[2])));
-  tree.leaves.forEach(([x, y, z]) => FACES.forEach(face => {
+  (look === 'living' ? tree.leaves : []).forEach(([x, y, z]) => FACES.forEach(face => {
     const n = NORMAL[face], nk = K(x + n[0], y + n[1], z + n[2]);
     if (solid.has(nk) || leaves.has(nk)) return;
     batch.quad('tex:baobab_leaves', corners(face, [0, 0, 0], [16, 16, 16]).map(p => at(x, y, z, p)), [0, 0, 16, 16], SHADE[face]);
@@ -185,7 +193,7 @@ function build() {
   // the hole's two blocks, or Neon's bee hollow in the same place
   const turns = TURNS[s.facing];
   DATA.fills[settings.fill].forEach((m, half) => {
-    const y = s.y + half, bark = barkAt.get(half ? upK : lowK);
+    const y = s.y + half, bark = barkOf(barkAt.get(half ? upK : lowK));
     const texKey = ref => {
       let v = ref.slice(1);
       for (let i = 0; i < 4 && m.textures[v] && m.textures[v].startsWith('#'); i++) v = m.textures[v].slice(1);
@@ -215,7 +223,10 @@ function build() {
   placePlayer();
   if (settings.fill === 'young' || settings.fill === 'mature') placeBees(s, turns);
   const FILL = {empty: '', young: ' A young hive inside.', mature: ' A mature hive inside.', old: ' An old empty comb inside, left by bees that moved on.'};
-  document.getElementById('what').textContent = `${tree.label}: the hole's foot ${s.y} blocks up the trunk, facing ${s.facing}.` + FILL[settings.fill];
+  const LOOK = {living: '', dead: ' The tree is dead.', burnt: ' The tree has burnt.'};
+  const noDead = settings.look === 'dead' && look !== 'dead' ? ' (A baobab never stands dead: it falls to a heap of fibre.)' : '';
+  document.getElementById('what').textContent = `${tree.label}: the hole's foot ${s.y} blocks up the trunk, facing ${s.facing}.`
+    + LOOK[look] + FILL[settings.fill] + noDead;
 }
 
 // a few worker bees placed by hand (the hole's own pixels: x across, y up from the lower block's foot, z out to 16 at
@@ -288,6 +299,8 @@ function camera(key) {
 
 const setTree = Viewer.buttons(document.getElementById('trees'),
   Object.entries(DATA.trees).map(([k, t]) => [k, t.label]), k => { settings.tree = k; setTree(k); build(); camera(settings.cam); });
+const setLook = Viewer.buttons(document.getElementById('looks'),
+  Object.entries(DATA.looks).map(([k, l]) => [k, l.label]), k => { settings.look = k; setLook(k); build(); });
 const setFill = Viewer.buttons(document.getElementById('fills'),
   [['empty', 'Empty hole'], ['young', 'Young hive'], ['mature', 'Mature hive'], ['old', 'Old empty comb']],
   k => { settings.fill = k; setFill(k); build(); });
@@ -302,7 +315,7 @@ extras.appendChild(playerBtn);
 
 st.controls.minDistance = 0.05;
 if (!(settings.tree in DATA.trees)) settings.tree = Object.keys(DATA.trees)[0];
-setTree(settings.tree); setFill(settings.fill);
+setTree(settings.tree); setLook(settings.look in DATA.looks ? settings.look : 'living'); setFill(settings.fill);
 build(); camera(settings.cam);
 st.start();
 }

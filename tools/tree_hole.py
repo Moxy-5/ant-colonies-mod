@@ -4,10 +4,13 @@ bees' hollows (most wild hives should live in tree holes) and the death's-head h
 animals. Fun first, inspired by real tree holes; every number here is my pick.
 
     python tools/tree_hole.py        writes references/tree_hole_look.html (the look, for the user's OK)
+    python tools/tree_hole.py game   writes the game's files: the two models, the block states and every look's paint
 
-Look only: nothing in the game uses it yet. The block models written here are in the game's own format (two blocks, the
-lower and the upper, facing south; texture names are variables the game will fill with the trunk's own bark), so the
-game step can write them as they are.
+The block models are in the game's own format (two blocks, the lower and the upper, facing south); the page and the
+game draw the same ones. In the game (the tree holes' plan, step 1) the bark and the paint are the trunk's: the models
+carry the umbrella thorn's, and the hole's drawing code (client/TreeHoleModel, through client/TrunkLook) swaps in the
+bark of the trunk block over or under it and the paint of its look (umbrella thorn, camel thorn, baobab, dead, charred),
+each paint a folder of its own (textures/block/tree_hole/<look>/<part>.png) so a look swaps as one.
 
 The hole, from real ones:
   - an almond-shaped opening, taller than wide (a rot hole where a branch broke off follows the grain), two blocks tall
@@ -248,7 +251,22 @@ PAINT = {
               "inside": "#4a281e", "back": "#110908", "floor": "#3c241b", "crumbs": "#a07e5f", "stain": "#6a3a14", "gum": "#b06a1c"},
     "baobab": {"lip": "#b6a698", "roll": "#a49485", "lip_side": "#8c7c6e", "tunnel": "#86705a", "tunnel_dark": "#56483a",
                "inside": "#6c5a48", "back": "#1d1813", "floor": "#5c4c3c", "crumbs": "#cdb894", "stain": "#4a3d33", "gum": "#4f3e31"},
+    # a dead tree's (the tree holes' plan, step 1): the healed lip weathered silver-grey with the dead bark (acacia_dead_silver
+    # #8e8a82), the rot inside grey-brown and dry, the old gum faded to a dull trail
+    "dead": {"lip": "#a39d92", "roll": "#8d877c", "lip_side": "#716b61", "tunnel": "#6e5e4f", "tunnel_dark": "#40362c",
+             "inside": "#5c4e41", "back": "#15110d", "floor": "#4f4336", "crumbs": "#aa9d8a", "stain": "#665d53", "gum": "#7a6d5d"},
+    # a burnt tree's: the lip and its gum charred black as the bark (umbrella_thorn_bark_charred #1a1817), the inside
+    # scorched brown under a black rim, ash on the sill, a soot streak
+    "charred": {"lip": "#2b2724", "roll": "#221f1d", "lip_side": "#191715", "tunnel": "#4f3627", "tunnel_dark": "#2b1d14",
+                "inside": "#5a3a29", "back": "#120c08", "floor": "#4a3424", "crumbs": "#6b6661", "stain": "#121010", "gum": "#24201d"},
 }
+# the trees the page shows in each look (a baobab never stands dead in the game: it falls to a heap of fibre)
+LOOKS = {"living": "Living", "dead": "Dead", "burnt": "Burnt"}
+# the bark of each tree in each look, as the game's trunk blocks wear it (dead: the dead trunk's silver; burnt: the
+# trunk's charred bark, a baobab's the charred log's)
+LOOK_BARK = {("umbrella", "dead"): "acacia_dead_silver", ("camel", "dead"): "acacia_dead_silver",
+             ("umbrella", "burnt"): "umbrella_thorn_bark_charred", ("camel", "burnt"): "camel_thorn_bark_charred",
+             ("baobab", "burnt"): "charred_bark"}
 
 
 def _rgb(h):
@@ -467,7 +485,7 @@ def main():
         if not t["site"]:
             raise SystemExit(f"no place for a hole in the {key}")
     tex = {}
-    names_tex = {"baobab_bark", "baobab_fibre", "baobab_leaves"}
+    names_tex = {"baobab_bark", "baobab_fibre", "baobab_leaves"} | set(LOOK_BARK.values())
     for t in trees.values():
         names_tex |= {c[3] for c in t["trunk"]} | {c[3] for c in t["cubes"]}
     for n in sorted(names_tex):
@@ -485,10 +503,61 @@ def main():
                 name = ref.split("/")[-1]
                 if name.startswith("beehive_") and name not in bee_tex:
                     bee_tex[name] = _uri_file(TEX / f"{name}.png")
+    looks = {k: {"label": v, "bark": {kind: LOOK_BARK[(kind, k)] for kind in trees if (kind, k) in LOOK_BARK}}
+             for k, v in LOOKS.items()}
     data = {"fills": fills, "trees": trees, "tex": tex, "paints": paints, "beeTex": bee_tex, "bee": bee_look(),
-            "grass": trv.game_texture("grass_block_top")}
+            "grass": trv.game_texture("grass_block_top"), "looks": looks}
     viewer_page.build("tree_hole.template.html", data, OUT)
 
 
+# --- the game's files (the tree holes' plan, step 1) ----------------------------------------------------------------
+PARTS = ("lip", "roll", "lip_side", "tunnel", "tunnel_dark", "wall", "back", "floor", "ceiling", "stain", "crumbs", "gum")
+# each paint's folder in the game, under textures/block/tree_hole/ (client/TrunkLook.Look names the same five)
+GAME_LOOKS = ("umbrella", "camel", "baobab", "dead", "charred")
+TURNS = {"south": 0, "west": 90, "north": 180, "east": 270}    # the model's front faces south
+
+
+def game():
+    """The hole's game files from the page's own geometry and paint: models/block/tree_hole_lower.json and _upper.json
+    (the umbrella thorn's bark and paint, swapped for the trunk's when drawn), blockstates/tree_hole.json (facing and
+    half) and textures/block/tree_hole/<look>/<part>.png for every look."""
+    lower, upper = split(hole_elements())
+    for m in (lower, upper):
+        for part in PARTS:
+            m["textures"][part] = f"antcolonies:block/tree_hole/umbrella/{part}"
+    models = ASSETS / "models/block"
+    written = []
+    for half, m in (("lower", lower), ("upper", upper)):
+        path = models / f"tree_hole_{half}.json"
+        path.write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
+        written.append(path)
+    variants = {}
+    for facing, y in TURNS.items():
+        for half in ("lower", "upper"):
+            v = {"model": f"antcolonies:block/tree_hole_{half}"}
+            if y:
+                v["y"] = y
+            variants[f"facing={facing},half={half}"] = v
+    path = ASSETS / "blockstates/tree_hole.json"
+    path.write_text(json.dumps({"variants": variants}, indent=2) + "\n", encoding="utf-8")
+    written.append(path)
+    for look in GAME_LOOKS:
+        folder = TEX / "tree_hole" / look
+        folder.mkdir(parents=True, exist_ok=True)
+        for part, img in paint(look).items():
+            img.save(folder / f"{part}.png", "PNG", optimize=True)
+        missing = [p for p in PARTS if not (folder / f"{p}.png").exists()]
+        if missing:
+            raise SystemExit(f"{look}: no paint for {missing}")
+        written.append(folder)
+    faces = sum(len(e["faces"]) for e in lower["elements"] + upper["elements"])
+    print(f"tree hole: {len(lower['elements'])} + {len(upper['elements'])} elements, {faces} faces; {len(GAME_LOOKS)} looks")
+    for w in written:
+        print("  wrote", w.relative_to(ROOT))
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["game"]:
+        game()
+    else:
+        main()

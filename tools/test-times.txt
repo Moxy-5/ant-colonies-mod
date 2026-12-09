@@ -184,6 +184,8 @@ ahivesendsitsbeesoutbydaynearaplayerandtakestheminatdusk 0.39
 ahivestwohalvesgotogether 0.00
 aholderridesonherspotherjawonitandkeepsstill 0.34
 aholderwithnoroomatherspotletsgo 0.08
+ahollowgoeswithitstreeasitfallsinsight 0.05
+ahollowgoeswithitstreewhenitfallsoutofsight 0.01
 ahollowsguardssitonitsapronanditsbeesgowithit 0.33
 ahungrybullfroglungesatabarb 0.10
 ahungrybullfroglungesatatadpole 0.05
@@ -471,6 +473,10 @@ atnightthesowwatchesthemouthandcharges 0.53
 atorchdownthechimneyleavesthematabeleroomsopen 0.03
 atreeawaycatchesupatonce 0.00
 atreegrowsastepadayaroundaplayersblock 0.00
+atreeholegoeswithitstreeasitfallsinsight 0.02
+atreeholegoeswithitstreewhenitfallsoutofsight 0.00
+atreeholeisputwholeandlistedandcutsnothing 0.00
+atreeholeswapswithabeehollowkeepingbothhalves 0.00
 awalkingandatrottingbuffalowheelontheirturnclips 0.69
 awalkingplayeriswarnedbluffedthenstruckforsteppingin 0.95
 awalkingplayeriswarnedthenchargedandasecondgetstheirownwarning 0.16
@@ -792,6 +798,7 @@ thesunbeetlefliesofffromaplayer 0.15
 thesunbeetlefliestoaflowerandlandsonit 0.32
 thetermitenestplanisthesameafterareload 0.20
 thetermitesfeedingunderthemudstandintheirgallerywhenraidersbreakin 0.03
+thetreeholeshalvesgotogether 0.00
 thornytwigsprickbiganimalsbutnotinsects 0.04
 tilapiaandcrabseattheeggs 0.00
 tilapiaandcrabsnibbleanunguardedfrogeggmat 0.00

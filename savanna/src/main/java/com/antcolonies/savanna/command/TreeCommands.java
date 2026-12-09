@@ -39,6 +39,15 @@ public class TreeCommands {
                 .then(Commands.literal("trees").executes(context -> trees(context.getSource()))
                         .then(Commands.literal("kill").executes(context -> treeDeath(context.getSource(), false)))
                         .then(Commands.literal("fell").executes(context -> treeDeath(context.getSource(), true)))
+                        // The tree holes' plan, step 1, for testing: a hole in the trunk looked at, facing the way given (else
+                        // out of the side looked at), where the holes' rule fits ("force": anyway).
+                        .then(Commands.literal("hole").executes(context -> hole(context.getSource(), null, false))
+                                .then(Commands.literal("force").executes(context -> hole(context.getSource(), null, true)))
+                                .then(Commands.argument("facing", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.List.of("north", "east", "south", "west"), b))
+                                        .executes(c -> hole(c.getSource(), StringArgumentType.getString(c, "facing"), false))
+                                        .then(Commands.literal("force")
+                                                .executes(c -> hole(c.getSource(), StringArgumentType.getString(c, "facing"), true)))))
                         // Dead wood for the raids, part 4, for testing: heart rot in the nearest grown acacia, got in so many
                         // days ago (0 hidden, 6 brackets, 16 hollow).
                         .then(Commands.literal("rot").executes(context -> rot(context.getSource(), (int) HeartRot.HOLLOW_FROM))
@@ -299,6 +308,54 @@ public class TreeCommands {
     }
 
     /** Part 4, for testing: heart rot got into the nearest living grown acacia within 32 blocks {@code days} days ago. */
+    /**
+     * The tree holes' plan, step 1, for testing: a tree hole in the trunk block looked at (as its upper block, else as its
+     * lower), facing {@code facing} (else out of the side looked at), where {@link com.antcolonies.savanna.tree.TreeHoles#fits}
+     * says it fits; with {@code force} wherever looked.
+     */
+    private static int hole(CommandSourceStack source, String facingName, boolean force) {
+        ServerLevel level = source.getLevel();
+        net.minecraft.world.entity.Entity runner = source.getEntity();
+        net.minecraft.world.phys.HitResult hit = runner == null ? null : runner.pick(64, 0, false);
+        if (!(hit instanceof net.minecraft.world.phys.BlockHitResult block) || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            source.sendFailure(Component.literal("Look at a tree's trunk."));
+            return 0;
+        }
+        net.minecraft.core.Direction facing;
+        if (facingName != null) {
+            facing = net.minecraft.core.Direction.byName(facingName);
+            if (facing == null || !facing.getAxis().isHorizontal()) {
+                source.sendFailure(Component.literal("north, east, south or west, not " + facingName));
+                return 0;
+            }
+        } else {
+            facing = block.getDirection().getAxis().isHorizontal() ? block.getDirection() : runner.getDirection().getOpposite();
+        }
+        BlockPos at = block.getBlockPos();
+        com.antcolonies.savanna.tree.TreeHoles.Cells cells = com.antcolonies.savanna.tree.TreeHoles.world(level);
+        BlockPos upper = null;
+        for (BlockPos u : new BlockPos[] {at, at.above()}) {
+            if (com.antcolonies.savanna.tree.TreeHoles.fits(cells, u.getX(), u.getY(), u.getZ(), facing)) {
+                upper = u;
+                break;
+            }
+        }
+        if (upper == null && force) {
+            upper = at;
+        }
+        if (upper == null) {
+            source.sendFailure(Component.literal("No room for a hole there facing " + facing.getName() + ": it needs whole trunk over,"
+                    + " under and on both sides of its two blocks and " + com.antcolonies.savanna.tree.TreeHoles.FRONT
+                    + " open blocks in front (add force to put it anyway)."));
+            return 0;
+        }
+        com.antcolonies.savanna.tree.TreeHoles.put(level, upper, facing);
+        BlockPos u = upper;
+        source.sendSuccess(() -> Component.literal("A tree hole at " + u.getX() + " " + (u.getY() - 1) + " " + u.getZ()
+                + " (its foot), facing " + facing.getName() + "."), true);
+        return 1;
+    }
+
     private static int rot(CommandSourceStack source, int days) {
         ServerLevel level = source.getLevel();
         Forest forest = Forest.get(level);

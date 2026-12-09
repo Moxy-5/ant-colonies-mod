@@ -138,6 +138,32 @@ line numbers below are from that day.
   cut marks round a hole; a JUnit check that every state has a model and every paint a sheet.
 - **How the user will test:** look at an old acacia's trunk, `/antcolonies trees hole`; the same on a camel thorn, a
   baobab, a dead tree (`/antcolonies trees kill`) and a burnt one.
+- **As built (2026-12-09, `claude/tree-hole-block`; the user: "When your done with step 0 you can go to step 1"):**
+  - **The files:** `python tools/tree_hole.py game` writes the two models from the page's own geometry (84 + 85
+    elements, 425 faces, cut out), the block states (facing and half, the front south and turned) and the paint as
+    **one folder a look** (`textures/block/tree_hole/<look>/<part>.png`, 12 parts; `umbrella`, `camel`, `baobab`,
+    `dead`, `charred`), not one sheet (changed from the plan, my pick: the drawing swaps a look's folder as one by
+    name, so the models stay the page's own, no picture places moved and nothing bleeding at a sheet's tile edges).
+  - **The page** has a row "The tree: Living, Dead, Burnt" (a baobab has no dead: it falls to fibre). Dead: the lip
+    weathered silver-grey with the dead bark, the gum faded; burnt: the lip and its gum black as the bark, the inside
+    scorched brown under a black rim, ash on the sill, a soot streak (my picks, checked on the page; the burnt inside
+    lightened once, as it first read as a black blot).
+  - **The block:** `block/hole/TreeHoleBlock` (`registry/TreeHoleBlocks`, `antcolonies:tree_hole`; an axe's, the trunk's
+    hardness, nothing dropped, no item); `TreeHoleBlock.setPair` puts both halves at once, the pairing checks after.
+  - **The list and the rule:** `tree/TreeHoles` (the list kept by the block; the rule `fits(Cells, ...)`, which
+    `WildHives.hollows` now reads too, its `FRONT` of 6 moved there, so the two rules are one; `put` hushes the cut
+    marks; `goes` takes a hole away with its wood; `near` for steps 4 and 5).
+  - **The drawing:** `client/TrunkLook` (the trunk read once for both halves: its bark and its look; the face swap moved
+    there from `client/bee/HiveWallModel`, whose hollows now read one trunk block for both halves too) and
+    `client/TreeHoleModel`.
+  - **Where a hole counts as tree:** the raids' ground finder (`RaidGround`), a fallen log's rest (`TreePlacer.isTreeOwn`)
+    and a limb's fall (`Forest.openBetween`). Step 0's judge takes a hole with its wood (`TreePlacer.housedIn`,
+    `houseGone` hands it to `TreeHoles.goes`).
+  - **Command:** `/antcolonies trees hole [facing] [force]`: the block looked at as the hole's upper block, else as its
+    lower; facing out of the side looked at unless given.
+  - **Tests:** `TreeHoleTests` (`trees`, 5: put whole, listed, nothing cut; the halves go together; the swap with a
+    bee hollow both ways; gone with its tree out of sight, kept while it stands dead; gone as it falls in sight) and
+    `TreeHoleModelsTest` (JUnit: every state's line and turn, every picture, every look's 12 parts).
 
 ### Step 2: holes in the trees
 

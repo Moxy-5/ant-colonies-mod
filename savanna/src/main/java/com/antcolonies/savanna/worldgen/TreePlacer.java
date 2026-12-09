@@ -298,7 +298,7 @@ public final class TreePlacer {
     /** A giant tree's own block (or any tree's leaves and logs): not ground for a fallen log to rest on. */
     private static boolean isTreeOwn(BlockState state) {
         return state.is(TreeBlocks.TREE_WOOD) || state.is(TreeBlocks.TREE_LEAVES) || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)
-                || state.getBlock() instanceof FallenBranchBlock || state.getBlock() instanceof MudCrustBlock
+                || com.antcolonies.savanna.block.hole.TreeHoleBlock.is(state) || state.getBlock() instanceof FallenBranchBlock || state.getBlock() instanceof MudCrustBlock
                 || state.getBlock() instanceof TreeBranchBlock || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLimbBlock
                 || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaRootBlock
                 || state.getBlock() instanceof com.antcolonies.savanna.block.AcaciaHangingBlock;
@@ -1157,22 +1157,30 @@ public final class TreePlacer {
     }
 
     /**
-     * Whether a bee hollow stands where the tree's shape had its wood ({@code was}): it lives in the tree, so it goes when
+     * Whether a bee hollow or a tree hole stands where the tree's shape had its wood ({@code was}): it lives in the tree, so it goes when
      * the tree's wood goes from there (a fall, a slump, a little tree taken away; BUGS 626: it was left in the air).
      * Growth and death pass it by, as any block not the tree's own ({@link #same}).
      */
     public static boolean housedIn(BlockState there, BlockState was) {
-        return there.getBlock() instanceof com.antcolonies.savanna.block.hive.CavityHiveBlock && treeWood(was);
+        return (there.getBlock() instanceof com.antcolonies.savanna.block.hive.CavityHiveBlock
+                || com.antcolonies.savanna.block.hole.TreeHoleBlock.is(there)) && treeWood(was);
     }
 
     private static boolean treeWood(BlockState s) {
         return s.is(TreeBlocks.TREE_WOOD) || s.is(BlockTags.LOGS);
     }
 
-    /** The tree's wood went from where a hollow stands in it ({@link #housedIn}): its bees leave and it goes too. */
+    /**
+     * The tree's wood went from where a hollow or a tree hole stands in it ({@link #housedIn}): a hollow's bees leave and
+     * it goes too; a hole goes with the wood (the tree holes' plan, step 1).
+     */
     public static void houseGone(LevelAccessor level, BlockPos pos) {
         if (level instanceof net.minecraft.server.level.ServerLevel server) {
-            com.antcolonies.savanna.bee.HiveSwarming.felled(server, pos.immutable());
+            if (com.antcolonies.savanna.block.hole.TreeHoleBlock.is(server.getBlockState(pos))) {
+                com.antcolonies.savanna.tree.TreeHoles.goes(server, pos.immutable());
+            } else {
+                com.antcolonies.savanna.bee.HiveSwarming.felled(server, pos.immutable());
+            }
         }
     }
 
