@@ -751,6 +751,7 @@ thenightendsfortermitesbeforedawn 0.00
 thepairbuildstheirneststickbystick 0.65
 therulescatchahangingraidandsaveareport 0.15
 theschoolswimsonafterahunt 1.53
+theseabesideasavannastayssea 0.75
 theshieldbugflattensthenrunswhenkeptnear 0.13
 thesoilcrumblesandneedsground 0.00
 thespawnerleaveshalfofabreedingkindscounttobreeding 0.00

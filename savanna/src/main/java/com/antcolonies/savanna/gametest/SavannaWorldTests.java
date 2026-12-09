@@ -2425,6 +2425,92 @@ public class SavannaWorldTests {
         helper.succeed();
     }
 
+    /** The sea beside a savanna: ocean cells with savanna within this many map cells (32 blocks each), and far: none within this many. */
+    static final int SEA_NEAR_CELLS = 4, SEA_FAR_CELLS = 12;
+    /** How many ocean cells of each kind are read a seed. */
+    static final int SEA_SPOTS = 400;
+
+    /**
+     * BUGS 616 (the user's report 2026-12-08, "sea structures also spawn on the edges of the savannah with drowned"): the
+     * savanna's shaping of the land (the lift and the floodplain's pull, {@code tools/flat_savannas/flat_offset.py}) is
+     * masked by the climate alone, and it reached out over the warm sea beside a savanna, pulling its floor up to the
+     * floodplain a block over the water: wide flats of dry "lukewarm ocean" land, with ocean ruins on the grass and the
+     * drowned walking out of the water onto them. Read from the noise on {@link #GROUND_SEEDS}: ocean within 128 blocks of
+     * a savanna is dry ground no more often than ocean far from any savanna (where the land is Minecraft's own), give or
+     * take 2 in 100.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
+    public static void theSeaBesideASavannaStaysSea(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        int side = BiomeMaps.SIDE;
+        long nearDry = 0, nearAll = 0, farDry = 0, farAll = 0;
+        StringBuilder report = new StringBuilder();
+        for (long seed : GROUND_SEEDS) {
+            Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, helper.getLevel());
+            byte[] map = BiomeMaps.map(source, sampler);
+            List<Integer> cells = new ArrayList<>();
+            for (int c = 0; c < map.length; c++) {
+                cells.add(c);
+            }
+            java.util.Collections.shuffle(cells, new java.util.Random(seed));
+            int near = 0, far = 0, nearWet = 0, farWet = 0;
+            for (int c : cells) {
+                if (near >= SEA_SPOTS && far >= SEA_SPOTS) {
+                    break;
+                }
+                if (map[c] != BiomeMaps.OCEAN) {
+                    continue;
+                }
+                int i = c / side, j = c % side;
+                int savannaAt = Integer.MAX_VALUE; // (cells to the nearest savanna, by the square ring, up to SEA_FAR_CELLS)
+                for (int r = 1; r <= SEA_FAR_CELLS && savannaAt == Integer.MAX_VALUE; r++) {
+                    for (int di = -r; di <= r && savannaAt == Integer.MAX_VALUE; di++) {
+                        for (int dj = -r; dj <= r; dj++) {
+                            if (Math.max(Math.abs(di), Math.abs(dj)) != r) {
+                                continue;
+                            }
+                            int a = i + di, b = j + dj;
+                            if (a >= 0 && b >= 0 && a < side && b < side && map[a * side + b] == BiomeMaps.SAVANNA) {
+                                savannaAt = r;
+                                break;
+                            }
+                        }
+                    }
+                }
+                boolean isNear = savannaAt <= SEA_NEAR_CELLS;
+                boolean isFar = savannaAt == Integer.MAX_VALUE;
+                if (isNear ? near >= SEA_SPOTS : !isFar || far >= SEA_SPOTS) {
+                    continue;
+                }
+                int x = -BiomeMaps.HALF + i * BiomeMaps.STEP, z = -BiomeMaps.HALF + j * BiomeMaps.STEP;
+                boolean dry = ground.height(x, z) > SEA_TOP + 1; // (the ground's first free cell over the water's top)
+                if (isNear) {
+                    near++;
+                    nearDry += dry ? 1 : 0;
+                    nearWet += dry ? 0 : 1;
+                } else {
+                    far++;
+                    farDry += dry ? 1 : 0;
+                    farWet += dry ? 0 : 1;
+                }
+            }
+            nearAll += near;
+            farAll += far;
+            report.append(String.format("%n  seed %d: ocean beside a savanna %d of %d dry; far from any %d of %d dry", seed, near - nearWet, near,
+                    far - farWet, far));
+        }
+        double nearShare = nearAll == 0 ? 0 : nearDry / (double) nearAll;
+        double farShare = farAll == 0 ? 0 : farDry / (double) farAll;
+        SavannaMod.LOGGER.info("[biome maps] the sea beside savannas: {} of {} dry ({}%), far from savannas {} of {} ({}%){}", nearDry, nearAll,
+                Math.round(nearShare * 1000) / 10.0, farDry, farAll, Math.round(farShare * 1000) / 10.0, report);
+        helper.assertTrue(nearAll >= SEA_SPOTS && farAll >= SEA_SPOTS, "too few ocean cells read: " + nearAll + " beside, " + farAll + " far" + report);
+        helper.assertTrue(nearShare <= farShare + 0.02, String.format("the sea beside a savanna is dry ground at %.1f%% of its spots, far from"
+                + " savannas %.1f%%: the savanna's shaping lifts the sea%s", 100 * nearShare, 100 * farShare, report));
+        helper.succeed();
+    }
+
     /**
      * No vanilla mobs in the savanna (the user, 2026-11-21): the savanna's biomes and its own river and floodplain list no
      * Minecraft mob in any spawn group but the chicken (it hunts termites) and the armadillo; plains keep their cows; no

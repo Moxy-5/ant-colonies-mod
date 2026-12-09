@@ -1919,6 +1919,50 @@ public class MatabeleRaidTests {
                 .thenSucceed();
     }
 
+    /**
+     * BUGS 614 (the user's report 2026-12-08, "all these matabele ants are stuck"): a scout's line laid out of sight has
+     * only a guessed height, straight from the nest's (a dead mound's top) to the find's (the top of a standing dead trunk
+     * 8 blocks up); laid as a trail, every point of the way lies on ground an ant can stand on, on the grass, never in
+     * the air over it (where the raid shown there fell off its trail and stood with no way to it) nor on the trunk.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void aLineLaidOutOfSightLiesOnTheGround(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int middle = TestScenes.MIDDLE;
+        TestScenes.deepGround(helper);
+        TestClock.still(helper, 13.0); // (between the raid hours: no raid sets out by itself)
+        MatabeleScenes.deadMound(helper, middle, middle);
+        Colony colony = MatabeleScenes.colony(helper, middle + 9, middle, 30);
+        Raids raids = colony.part(SavannaParts.RAIDS).orElseThrow();
+        for (int up = 0; up < 8; up++) {
+            helper.setBlock(new BlockPos(40, SURFACE + up, 36), TreeBlocks.BLEACHED_LOG.get().defaultBlockState());
+        }
+        BlockPos find = helper.absolutePos(new BlockPos(40, SURFACE + 7, 36)); // (the trunk's top block, as a dead trunk's food is known)
+        BlockPos entrance = colony.getCenter();
+        int ground = helper.absolutePos(new BlockPos(0, SURFACE, 0)).getY();
+        helper.runAfterDelay(5, () -> {
+            raids.rememberForTests(find, 12, level.getGameTime());
+            Raids.Find remembered = raids.finds().stream().filter(f -> f.at().equals(find)).findFirst().orElseThrow();
+            List<BlockPos> guess = remembered.trail();
+            long hanging = guess.stream().filter(p -> p.getY() >= ground + 3).count();
+            helper.assertTrue(hanging >= guess.size() / 2, "the guessed line should hang over the grass (" + hanging + " of " + guess.size()
+                    + " points 3 or more up): the scene does not show the bug " + guess);
+            var trail = raids.trails().lay(level, entrance, find, guess, level.getGameTime(), false);
+            List<String> wrong = new ArrayList<>();
+            for (BlockPos p : trail.points()) {
+                if (com.antcolonies.savanna.colony.RaidGround.flat(p, entrance) <= 2.5 || com.antcolonies.savanna.colony.RaidGround.flat(p, find) <= 2.0) {
+                    continue; // (the entrance's own points are kept as laid; the find itself is no place on the way)
+                }
+                boolean onTrunk = level.getBlockState(p.below()).is(TreeBlocks.TREE_WOOD);
+                if (!com.antcolonies.savanna.colony.RaidGround.canStand(level, p) || onTrunk) {
+                    wrong.add(helper.relativePos(p).toShortString() + (onTrunk ? " on the trunk" : " in the air"));
+                }
+            }
+            helper.assertTrue(wrong.isEmpty(), wrong.size() + " point(s) of the way off the ground: " + wrong);
+            helper.succeed();
+        });
+    }
+
     /** A scent line on the ground through these places, a point every 2 blocks (flat), the first place first. */
     private static List<BlockPos> groundLine(ServerLevel level, List<BlockPos> through) {
         List<BlockPos> line = new ArrayList<>();
