@@ -9,6 +9,9 @@
   player cannot tell it is resting. The user's own picture: it goes "somewhere dark like in a tree". Real hawk moths
   rest in foliage or on bark; some moths do shelter in tree holes. Fun first: a hole it crawls into at dawn, and bursts
   out of squeaking when a player comes near, reads well in play.
+- **The ecosystem in a tree (the user, 2026-12-09):** "the idea behind having the insects live in the tree is when a
+  player cuts them down they feel bad there destroying the ecosystem lol". An old tree is a home: cutting it down
+  takes the bees' hive and the moth's roost with it.
 - **Later animals:** hornbills (on `docs/LIVING-THINGS.md`), owls, bats, genets all nest in real tree holes.
 - The new acacias have no hollows ("lets just turn off the hollowing for now", the user, 2026-12-01): their trunks are
   too thin to carve a real hollow inside. A hole as its own block needs no carving.
@@ -76,12 +79,13 @@ line numbers below are from that day.
 - **Where a hole can go is one pure rule,** `TreeHoles.sites(shape, kind, age, seed)`: the same answer in new land,
   in the daily update, from the command and in tests. It is the bees' hollow rule of today (`WildHives.hollows`, lines
   367-404, 83-85: whole wood under, over and on both sides of both blocks, 6 open cells in front so a hole never faces
-  into another trunk or a baobab's hollow core), moved down to eye level (below). The bees' hollows use it too, so the
-  two rules become one.
-- **Holes low, at eye level (my pick, after the critic):** the lowest place that fits, its lower block 1 above the
-  foot first, up to 8. The page showed one 4 up, but a hole up there cannot be looked into, the moth's alarm (1.5
-  blocks) and the bees' warning (3 blocks from the hive's middle) never reach a player on the ground, and the user's
-  asks are all things a player sees close up. (Real bees like a door a few metres up; fun first here.)
+  into another trunk or a baobab's hollow core), at the heights below. The bees' hollows use it too, so the two rules
+  become one.
+- **Holes at all heights, 4 blocks up and over (the user's call, 2026-12-09: "Lets just have the holes vary ... just
+  make it so the minimum height is 4 blocks and up"):** a hole's lower block 4 or more above the tree's foot, picked
+  among the places that fit by the tree's own dice, so holes vary from tree to tree; a tree with no place that fits
+  tries again at its next daily update (its trunk grows). (I had picked eye level so a player could look in and the
+  moth's and bees' alarms would reach the ground; the user: it does not matter, the point is that a tree is a home.)
 - **The tree draws round it.** Growth never touches a block that is not the tree's own (`TreePlacer.grow`, lines
   992-994 and 1257-1259), so a hole lives through growth, death and fire as it is. What is new: an empty hole whose
   front the trunk's next shape fills (the trunk thickens about a third from grown to ancient, `AcaciaTree.girthAt`)
@@ -96,7 +100,7 @@ line numbers below are from that day.
 - **Every placing of a hole hushes the trunk's cut marks** (`TrunkCuts.hush`): taking trunk away marks the trunk round
   it cut (`AcaciaTrunkBlock.onRemove`, line 129) and would show rings round every hole.
 
-### Step 0: a hive falls with its tree (BUGS 626, on its own)
+### Step 0: a hive falls with its tree (BUGS 626, on its own; the user: "start step 0")
 
 - **One rule where a tree's blocks are taken away:** a hollow (and later a hole) standing in a cell the tree had as
   standing trunk goes when the tree's next shape no longer has trunk there. In sight that is the fall's letting go
@@ -106,6 +110,13 @@ line numbers below are from that day.
   new home, the comb's record cleared with its blocks).
 - **Tests** (`trees`, `bees`): a hollow in a felled tree goes with it and its swarm leaves (the old code leaves it in
   the air); the same out of sight.
+- **As built (2026-12-09, `claude/tree-hole-look`):** one judge, `TreePlacer.housedIn` (a hollow standing where the
+  tree's shape had wood), asked by the three places that take a tree's wood away (`TreeFall.letGo` in sight,
+  `TreePlacer.grow` out of sight and when what comes is not standing wood, `TreePlacer.remove`); `TreePlacer.houseGone`
+  hands it to `HiveSwarming.felled`: the colony leaves whole straight to a new home (`Why.FELLED`: no cluster on a tree
+  coming down), the comb goes with the wood. The tree holes of step 1 on will join the same judge. Tests
+  `WildHiveTests.aHollowGoesWithItsTreeWhenItFallsOutOfSight`, `aHollowGoesWithItsTreeAsItFallsInSight` (`bees`; both
+  fail with the fix off).
 
 ### Step 1: the hole as a block
 
@@ -215,7 +226,7 @@ game, the hole's inside may come out darker than on the page (the game's soft sh
 
 ### My picks and additions, in one list (the user may say no to any)
 
-- Holes low, at eye level first (the page's was 4 up).
+- (The user's call, not mine: holes at varied heights, 4 blocks up and over.)
 - The dead (silver) and charred (black) looks.
 - Holes open only from heart rot's hollow stage on acacias (a second in a camel thorn), 1 to 3 in an old baobab, one
   in 2 dead standing trees of new land; an empty hole the trunk grows over heals and opens anew.

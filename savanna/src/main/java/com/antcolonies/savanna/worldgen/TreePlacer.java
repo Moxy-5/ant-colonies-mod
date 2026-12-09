@@ -1156,6 +1156,26 @@ public final class TreePlacer {
         return t == b || t == charredOf(b) || t == scorchedOf(b);
     }
 
+    /**
+     * Whether a bee hollow stands where the tree's shape had its wood ({@code was}): it lives in the tree, so it goes when
+     * the tree's wood goes from there (a fall, a slump, a little tree taken away; BUGS 626: it was left in the air).
+     * Growth and death pass it by, as any block not the tree's own ({@link #same}).
+     */
+    public static boolean housedIn(BlockState there, BlockState was) {
+        return there.getBlock() instanceof com.antcolonies.savanna.block.hive.CavityHiveBlock && treeWood(was);
+    }
+
+    private static boolean treeWood(BlockState s) {
+        return s.is(TreeBlocks.TREE_WOOD) || s.is(BlockTags.LOGS);
+    }
+
+    /** The tree's wood went from where a hollow stands in it ({@link #housedIn}): its bees leave and it goes too. */
+    public static void houseGone(LevelAccessor level, BlockPos pos) {
+        if (level instanceof net.minecraft.server.level.ServerLevel server) {
+            com.antcolonies.savanna.bee.HiveSwarming.felled(server, pos.immutable());
+        }
+    }
+
     /** Charred shapes: a tree killed by fire stands and lies black, not silver (kept as long as their shape is). */
     private static final Map<Placed, Placed> CHARRED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
@@ -1238,6 +1258,10 @@ public final class TreePlacer {
             pos.set(foot.getX() + to.xs()[i], foot.getY() + to.ys()[i], foot.getZ() + to.zs()[i]);
             BlockState there = level.getBlockState(pos);
             boolean own = was != null && same(there, was);
+            if (!own && was != null && housedIn(there, was) && (!treeWood(state) || laid != null && laid.lying())) {
+                houseGone(level, pos);                       // what comes here is not its standing wood: the hollow goes
+                there = level.getBlockState(pos);
+            }
             // A fallen branch or stick lying where the tree grows: the growing wood takes its place (a twig the tree shed
             // at its own foot never leaves a hole in its trunk; the acacias remake, step 5).
             boolean litter = to.ys()[i] >= 0 && (there.getBlock() instanceof FallenBranchBlock
@@ -1299,7 +1323,12 @@ public final class TreePlacer {
                 continue;
             }
             pos.set(foot.getX() + BlockPos.getX(k), foot.getY() + BlockPos.getY(k), foot.getZ() + BlockPos.getZ(k));
-            if (!same(level.getBlockState(pos), e.getValue())) {
+            BlockState there = level.getBlockState(pos);
+            if (!same(there, e.getValue())) {
+                if (housedIn(there, e.getValue())) {
+                    houseGone(level, pos);                   // its wood gone from here: a hollow in it too
+                    changed++;
+                }
                 continue;
             }
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
@@ -1332,8 +1361,12 @@ public final class TreePlacer {
                 }
                 continue;
             }
-            if (same(level.getBlockState(pos), tree.states()[i])) {
+            BlockState there = level.getBlockState(pos);
+            if (same(there, tree.states()[i])) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
+                removed++;
+            } else if (housedIn(there, tree.states()[i])) {
+                houseGone(level, pos);
                 removed++;
             }
         }

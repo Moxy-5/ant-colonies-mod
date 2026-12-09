@@ -46,8 +46,13 @@ public final class HiveSwarming {
     /** A fire this near a hive drives it out (blocks). */
     public static final int FIRE = 6;
 
+    /**
+     * Why a hive's bees go: a swarm of some of them (the comb kept), the whole colony leaving its comb (starving, robbed,
+     * a fire), a cluster setting off, or the whole colony out of a hollow whose tree has fallen ({@code FELLED}: the
+     * comb gone with the wood, BUGS 626).
+     */
     public enum Why {
-        SWARM, LEAVE, CLUSTER
+        SWARM, LEAVE, CLUSTER, FELLED
     }
 
     private HiveSwarming() {
@@ -88,6 +93,24 @@ public final class HiveSwarming {
             }
         }
         return false;
+    }
+
+    /**
+     * The tree a hollow stands in has fallen or slumped, its wood going from where the hollow stands
+     * ({@code worldgen/TreePlacer.housedIn}, BUGS 626): the colony leaves whole, straight off to a new home (no cluster
+     * on a tree that is coming down), and the comb goes with the wood; an old empty or raided comb just goes.
+     */
+    public static void felled(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        if (!(s.getBlock() instanceof HiveBlock)) {
+            return;
+        }
+        BlockPos upper = HiveBlock.upper(s) ? pos : pos.above();
+        Hive h = HiveBook.get(level).at(upper);
+        if (h != null) {
+            go(level, h, Why.FELLED, watched(level, upper));
+        }
+        HiveBlock.take(level, upper);
     }
 
     /** A new home for a swarm setting out from {@code from} (the plan's numbers), or null. */
@@ -133,7 +156,7 @@ public final class HiveSwarming {
         } else {
             colony = h.bees;
             honey = h.honey;
-            if (why == Why.CLUSTER) {
+            if (why == Why.CLUSTER || why == Why.FELLED) {
                 book.forget(h.pos);
                 HiveBlock.take(level, h.pos);
             } else {
@@ -144,10 +167,10 @@ public final class HiveSwarming {
             return;
         }
         if (seen) {
-            if (why != Why.CLUSTER && cluster == null) {
+            if (why != Why.CLUSTER && why != Why.FELLED && cluster == null) {
                 cluster = HiveHomes.cluster(level, h.pos, level.getRandom());
             }
-            if (why == Why.CLUSTER || cluster == null) {
+            if (why == Why.CLUSTER || why == Why.FELLED || cluster == null) {
                 cluster = null;
                 if (home == null) {
                     home = findHome(level, h.pos);

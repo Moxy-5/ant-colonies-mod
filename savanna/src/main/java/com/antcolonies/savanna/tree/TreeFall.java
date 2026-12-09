@@ -280,8 +280,11 @@ public final class TreeFall {
                 continue;
             }
             pos.set(foot.getX() + from.xs()[i], foot.getY() + from.ys()[i], foot.getZ() + from.zs()[i]);
-            if (TreePlacer.same(level.getBlockState(pos), from.states()[i])) {
+            BlockState there = level.getBlockState(pos);
+            if (TreePlacer.same(there, from.states()[i])) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            } else if (TreePlacer.housedIn(there, from.states()[i])) {
+                TreePlacer.houseGone(level, pos);            // a hive's hollow in its swinging wood: the bees out, it gone
             }
         }
         pose(angle(KEY));

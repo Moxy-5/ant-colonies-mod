@@ -12,6 +12,11 @@ import com.antcolonies.savanna.block.hive.CavityHiveBlock;
 import com.antcolonies.savanna.block.hive.HangingHiveBlock;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hive.HiveStage;
+import com.antcolonies.savanna.block.hive.HiveWall;
+import com.antcolonies.savanna.registry.HiveBlocks;
+import com.antcolonies.savanna.tree.Forest;
+import com.antcolonies.savanna.tree.TreeFall;
+import com.antcolonies.savanna.tree.TreeLife;
 import com.antcolonies.savanna.tree.TreeStage;
 import com.antcolonies.savanna.worldgen.GiantTreeStructure;
 import com.antcolonies.savanna.worldgen.TreePlacer;
@@ -250,5 +255,86 @@ public class WildHiveTests {
         }
         SavannaMod.LOGGER.info("[bees] wild hive places:{}", log);
         helper.succeed();
+    }
+
+    // ---------------------------------------------------------------- a hollow goes with its tree (BUGS 626)
+
+    private static final String CAMEL = "camel_thorn_v2";
+
+    /** A grown camel thorn in the tree book with a hollow site; null (the test failed) when no seed in 100 has one. */
+    private static Forest.Tree hollowTree(GameTestHelper helper, Forest forest, BlockPos foot) {
+        long seed = seedWith(CAMEL, 1.0, WildHives.Kind.ACACIA_HOLLOW, foot);
+        helper.assertTrue(seed > 0, "no grown camel thorn in 100 with a hollow site");
+        Forest.Tree t = forest.add(new Forest.Tree(CAMEL, foot, seed, 1.0, TreeStage.LIVING, -1, Forest.today(helper.getLevel())));
+        forest.update(helper.getLevel(), t, Forest.today(helper.getLevel()));
+        return t;
+    }
+
+    /** A living hive (stage 6) put in the tree's hollow site; its upper block, with its page. */
+    private static BlockPos putHollow(GameTestHelper helper, Forest.Tree t) {
+        ServerLevel level = helper.getLevel();
+        WildHives.Site site = WildHives.site(TreePlacer.placed(CAMEL, t.seed, 1.0, TreeStage.LIVING), CAMEL, 1.0, t.foot);
+        BlockPos upper = t.foot.offset(site.at());
+        String why = HiveBlocks.ACACIA_CAVITY_HIVE.get().put(level, upper, HiveStage.STAGE_6, site.facing(), HiveWall.FULL, false);
+        helper.assertTrue(why == null, "the hollow was not put: " + why);
+        helper.assertTrue(HiveBook.get(level).at(upper) != null, "the hollow has no page");
+        return upper;
+    }
+
+    /** Hollow blocks within the tree's reach. */
+    private static int hollowsAround(ServerLevel level, BlockPos foot) {
+        int n = 0;
+        for (BlockPos p : BlockPos.betweenClosed(foot.offset(-20, -2, -20), foot.offset(20, 24, 20))) {
+            n += level.getBlockState(p).getBlock() instanceof CavityHiveBlock ? 1 : 0;
+        }
+        return n;
+    }
+
+    /**
+     * A hollow lives in its tree's wood (BUGS 626): it stays in the tree dead (its snag), and when the tree falls out of
+     * sight it goes with the wood, its page with it, its colony away. The old code left it in the air over the stump.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void aHollowGoesWithItsTreeWhenItFallsOutOfSight(GameTestHelper helper) {
+        TestClock.still(helper, 10.0);
+        ServerLevel level = helper.getLevel();
+        Forest.shapesAtOnce = true;
+        Forest forest = Forest.get(level);
+        Forest.Tree t = hollowTree(helper, forest, foot(helper));
+        BlockPos upper = putHollow(helper, t);
+        HiveBook book = HiveBook.get(level);
+        helper.assertTrue(forest.killNow(level, t) && t.dead(), "the camel thorn was not killed");
+        forest.update(level, t, t.died + 2, t.died + 2.0);
+        helper.assertTrue(t.placedStage == TreeStage.SNAG, "two days dead it is not a snag: " + t.placedStage.id);
+        helper.assertTrue(level.getBlockState(upper).getBlock() instanceof CavityHiveBlock && book.at(upper) != null,
+                "the hollow did not stay in the dead tree: " + level.getBlockState(upper));
+        double lies = t.died + TreeLife.stageFrom(TreePlacer.kind(CAMEL), t.seed, TreeStage.FALLEN) + TreeLife.RAIN_WAIT + 0.5;
+        forest.update(level, t, (long) Math.floor(lies), lies);
+        helper.assertTrue(t.placedStage == TreeStage.FALLEN, "it does not lie: " + t.placedStage.id);
+        int left = hollowsAround(level, t.foot);
+        helper.assertTrue(left == 0, left + " hollow blocks left where the tree stood (in the air over its stump)");
+        helper.assertTrue(book.at(upper) == null && !book.emptyHomes().contains(upper), "the fallen tree's hollow is still in the hive book");
+        forest.forgetInside(helper.getBounds());
+        helper.succeed();
+    }
+
+    /** The same falling in sight (the testing command's fell): the hollow goes as the trunk swings over, its page with it. */
+    @GameTest(template = "arena", timeoutTicks = 300, skyAccess = true)
+    public static void aHollowGoesWithItsTreeAsItFallsInSight(GameTestHelper helper) {
+        TestClock.still(helper, 10.0);
+        ServerLevel level = helper.getLevel();
+        Forest.shapesAtOnce = true;
+        Forest forest = Forest.get(level);
+        Forest.Tree t = hollowTree(helper, forest, foot(helper));
+        BlockPos upper = putHollow(helper, t);
+        helper.assertTrue(forest.fellNow(level, t), "the camel thorn would not fall");
+        helper.runAfterDelay(TreeFall.CREAK + TreeFall.DROP + 10, () -> {
+            helper.assertTrue(!forest.falling(t) && t.placedStage == TreeStage.FALLEN, "it did not land: " + t.placedStage.id);
+            int left = hollowsAround(level, t.foot);
+            helper.assertTrue(left == 0, left + " hollow blocks left where the tree stood (in the air over its stump)");
+            helper.assertTrue(HiveBook.get(level).at(upper) == null, "the fallen tree's hive still has its page");
+            forest.forgetInside(helper.getBounds());
+            helper.succeed();
+        });
     }
 }
