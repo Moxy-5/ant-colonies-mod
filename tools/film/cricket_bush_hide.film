@@ -1,0 +1,60 @@
+# Crickets hiding under bushes by day, three to a bush (2026-12-09, the user: "lets make it so crickets hide in bushes
+# during the day with a maximum of 3 per bush"; block/bush/BushHides): at noon six crickets put down on flat grass between
+# a grown woodland bush (form 1, north) and a grown raisin bush (shape 1, north) 8 blocks apart walk in under them, three
+# each, to the places at the foot of the stems. Then each bush from low at the side (looking in under the crown), close
+# and low, three quarters from above, and from straight above. Cameras: markers at each bush's middle on the ground;
+# every camera outside both crowns (3 blocks across), above the grass, and the crickets by then under the bushes, none
+# between a camera and its bush.
+#   ./gradlew runFilm -PfilmScene=tools/film/cricket_bush_hide.film   pictures in run-film/screenshots/cricket_bush_hide/
+scene cricket_bush_hide
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 40
+cmd execute positioned 44 -61 0 run antcolonies bush woodland_bush leafy 1 north
+cmd execute positioned 52 -61 0 run antcolonies bush raisin leafy 1 north
+cmd summon minecraft:item_display 44.5 -61 0.5 {CustomName:'"film-woodland"'}
+cmd summon minecraft:item_display 52.5 -61 0.5 {CustomName:'"film-raisin"'}
+cmd summon antcolonies:armored_ground_cricket 47.5 -61 -2.5 {PersistenceRequired:1b}
+cmd summon antcolonies:armored_ground_cricket 48.5 -61 -2.5 {PersistenceRequired:1b}
+cmd summon antcolonies:armored_ground_cricket 49.5 -61 -2.5 {PersistenceRequired:1b}
+cmd summon antcolonies:armored_ground_cricket 47.5 -61 2.5 {PersistenceRequired:1b}
+cmd summon antcolonies:armored_ground_cricket 48.5 -61 2.5 {PersistenceRequired:1b}
+cmd summon antcolonies:armored_ground_cricket 49.5 -61 2.5 {PersistenceRequired:1b}
+wait 900
+aim film-woodland
+cam low 0 0.3 -3.0
+wait 20
+shot woodland_low
+cam off
+cam close 0.4 0.2 -1.9
+wait 20
+shot woodland_close
+cam off
+cam three -2.6 1.8 -2.6
+wait 20
+shot woodland_three
+cam off
+cam top 0.01 4.5 0.01
+wait 20
+shot woodland_top
+cam off
+aim film-raisin
+cam low 0 0.3 -3.0
+wait 20
+shot raisin_low
+cam off
+cam close 0.4 0.2 -1.9
+wait 20
+shot raisin_close
+cam off
+cam three 2.6 1.8 -2.6
+wait 20
+shot raisin_three
+cam off
+cam top 0.01 4.5 0.01
+wait 20
+shot raisin_top
+cam off

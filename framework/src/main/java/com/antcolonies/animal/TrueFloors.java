@@ -1,5 +1,9 @@
 package com.antcolonies.animal;
 
+import java.util.function.Predicate;
+
+import javax.annotation.Nullable;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Mob;
@@ -7,8 +11,11 @@ import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.AmphibiousNodeEvaluator;
 import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -24,6 +31,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>
  * An animal takes it in its {@code createNavigation}: {@link #ground} in place of Minecraft's ground route finder (the
  * default), {@link #amphibious} in place of its amphibious one.
+ * <p>
+ * A small animal may also slip through blocks that are walls to every other animal's routes but have nothing to bump
+ * into (a cricket under a bush, 2026-12-09): {@link #ground(Mob, Level, Predicate)}. Minecraft keeps one reading of each
+ * block for every animal (its route types are asked of a block with no animal named, and kept for the whole world), so
+ * the difference is made in that animal's own route finder.
  */
 public final class TrueFloors {
     private TrueFloors() {
@@ -44,7 +56,16 @@ public final class TrueFloors {
 
     /** Minecraft's ground route finder (a land animal's default) on true floors. */
     public static GroundPathNavigation ground(Mob mob, Level level) {
-        return new Ground(mob, level);
+        return new Ground(mob, level, null);
+    }
+
+    /**
+     * {@link #ground(Mob, Level)} for an animal that slips through the blocks it names (each a wall to Minecraft's routes,
+     * with nothing to bump into): such a block reads as open air to its routes, both as a square it walks in and as the
+     * square under one (so never a floor).
+     */
+    public static GroundPathNavigation ground(Mob mob, Level level, Predicate<BlockState> slipsThrough) {
+        return new Ground(mob, level, slipsThrough);
     }
 
     /** Minecraft's amphibious route finder (land and water) on true floors. */
@@ -53,8 +74,9 @@ public final class TrueFloors {
     }
 
     private static final class Ground extends GroundPathNavigation {
-        Ground(Mob mob, Level level) {
-            super(mob, level);
+        Ground(Mob mob, Level level, @Nullable Predicate<BlockState> slipsThrough) {
+            super(mob, level);                            // (makes its route finder, below, before anything of its own is set)
+            ((WalkSquares) nodeEvaluator).slipsThrough = slipsThrough;
         }
 
         @Override
@@ -66,9 +88,42 @@ public final class TrueFloors {
     }
 
     private static final class WalkSquares extends WalkNodeEvaluator {
+        /** What it slips through (null: nothing). */
+        @Nullable
+        Predicate<BlockState> slipsThrough;
+        private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+
         @Override
         protected double getFloorLevel(BlockPos pos) {
             return floor(currentContext.level(), pos, super.getFloorLevel(pos));
+        }
+
+        /** Minecraft's own reading of a square ({@code getPathTypeStatic}), with the blocks it slips through read as air. */
+        @Override
+        public PathType getPathType(PathfindingContext context, int x, int y, int z) {
+            if (slipsThrough == null) {
+                return super.getPathType(context, x, y, z);
+            }
+            PathType here = blockType(context, x, y, z);
+            if (here != PathType.OPEN || y < context.level().getMinBuildHeight() + 1) {
+                return here;
+            }
+            return switch (blockType(context, x, y - 1, z)) {
+                case OPEN, WATER, LAVA, WALKABLE -> PathType.OPEN;
+                case DAMAGE_FIRE -> PathType.DAMAGE_FIRE;
+                case DAMAGE_OTHER -> PathType.DAMAGE_OTHER;
+                case STICKY_HONEY -> PathType.STICKY_HONEY;
+                case POWDER_SNOW -> PathType.DANGER_POWDER_SNOW;
+                case DAMAGE_CAUTIOUS -> PathType.DAMAGE_CAUTIOUS;
+                case TRAPDOOR -> PathType.DANGER_TRAPDOOR;
+                default -> checkNeighbourBlocks(context, x, y, z, PathType.WALKABLE);
+            };
+        }
+
+        /** The block's own route type (Minecraft's, kept for the world), open where it is one it slips through. */
+        private PathType blockType(PathfindingContext context, int x, int y, int z) {
+            PathType type = context.getPathTypeFromState(x, y, z);
+            return type == PathType.BLOCKED && slipsThrough.test(context.getBlockState(at.set(x, y, z))) ? PathType.OPEN : type;
         }
     }
 

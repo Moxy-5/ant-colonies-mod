@@ -46,6 +46,11 @@ public class PlantGuardBlock extends Block {
         registerDefaultState(stateDefinition.any().setValue(OX, 0).setValue(OY, 0).setValue(OZ, 0));
     }
 
+    /** Whether every guard of this block is a wall to routes (a bush's). */
+    public boolean walls() {
+        return walls;
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(OX, OY, OZ);

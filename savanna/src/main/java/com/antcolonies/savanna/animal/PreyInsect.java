@@ -3,10 +3,13 @@ package com.antcolonies.savanna.animal;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.annotation.Nullable;
 
 import com.antcolonies.entity.body.Duets;
+import com.antcolonies.savanna.block.bush.BushHides;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,6 +23,7 @@ import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -36,6 +40,13 @@ public abstract class PreyInsect extends SmallCreature {
     static final int WATCH_EVERY = 4, CALM_AFTER = 20;
     /** Nothing in sight, it looks again after this long (ticks). */
     static final int LOOK_AGAIN = 100;
+    /**
+     * A kind that hides in bushes looks this far for a grown bush with room (blocks; my pick: the cricket walks it in about
+     * a minute and a quarter, and a woodland clump or a raisin bush clump is mostly within it of the grass round it).
+     */
+    static final int BUSH_REACH = 16;
+    /** While it hides under a bush it looks this often that the bush still stands (ticks: burned, broken). */
+    static final int BUSH_CHECK = 20;
 
     /** What it watches now (null: nothing), how long it has been near, and until when it runs (its tick) from where. */
     @Nullable
@@ -46,9 +57,15 @@ public abstract class PreyInsect extends SmallCreature {
     /** The spots it ate at lately, newest first, and until when it is full (its tick). */
     final Deque<BlockPos> ate = new ArrayDeque<>();
     int fullUntil;
-    /** Where it hides outside its hours (found once for each time out). */
+    /** Where it hides outside its hours (found once for each time out): its block, and the very place it sits. */
     @Nullable
     BlockPos hide;
+    @Nullable
+    Vec3 hideAt;
+    /** The bush it hides under (its root block; null: none) and which of its places ({@link BushHides#place}). */
+    @Nullable
+    BlockPos hideBush;
+    int hidePlace;
 
     protected PreyInsect(EntityType<? extends PreyInsect> type, Level level) {
         super(type, level);
@@ -117,6 +134,78 @@ public abstract class PreyInsect extends SmallCreature {
     /** Goes to a spot (the beetle may fly); false when it cannot. */
     protected boolean goTo(BlockPos spot) {
         return go(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, pace("walk"));
+    }
+
+    // --- where it hides -----------------------------------------------------------------------------------------------
+
+    /**
+     * Where it hides now: a free place under the nearest grown bush within {@link #BUSH_REACH} (a kind that hides in
+     * bushes, {@link #hidesInBushes}), else the nearest cover within 6 blocks, else where it stands.
+     */
+    void pickHide() {
+        hideBush = null;
+        if (hidesInBushes() && pickBush()) {
+            return;
+        }
+        BlockPos cover = coverNear(6);
+        hide = cover != null ? cover : blockPosition();
+        hideAt = Vec3.atBottomCenterOf(hide);
+    }
+
+    /**
+     * A free place under the nearest grown bush within reach, claimed (its {@link #hideBush}); false when there is none. A
+     * place is taken while another insect hides there or is on its way to it: so never more than {@link BushHides#PLACES}
+     * to a bush.
+     */
+    private boolean pickBush() {
+        BlockPos at = blockPosition();
+        Map<BlockPos, Integer> taken = new HashMap<>();
+        // (a claimer may be a reach beyond the bush on its far side)
+        for (PreyInsect o : level().getEntitiesOfClass(PreyInsect.class, new AABB(at).inflate(2 * BUSH_REACH + 2),
+                o -> o != this && o.hideBush != null)) {
+            taken.merge(o.hideBush, 1 << o.hidePlace, (a, b) -> a | b);
+        }
+        int full = (1 << BushHides.PLACES) - 1;
+        BlockPos best = null;
+        double bestD = BUSH_REACH * BUSH_REACH + 1;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-BUSH_REACH, -2, -BUSH_REACH), at.offset(BUSH_REACH, 2, BUSH_REACH))) {
+            double d = p.distSqr(at);
+            if (d >= bestD || !level().isLoaded(p) || !BushHides.shelters(level().getBlockState(p))
+                    || taken.getOrDefault(p, 0) == full) {
+                continue;
+            }
+            best = p.immutable();
+            bestD = d;
+        }
+        if (best == null) {
+            return false;
+        }
+        int mask = taken.getOrDefault(best, 0), pick = -1;
+        double pickD = Double.MAX_VALUE;
+        for (int i = 0; i < BushHides.PLACES; i++) {
+            Vec3 v = BushHides.place(best, i);
+            double d = (v.x - getX()) * (v.x - getX()) + (v.z - getZ()) * (v.z - getZ());
+            if ((mask & 1 << i) == 0 && d < pickD) {
+                pick = i;
+                pickD = d;
+            }
+        }
+        hideBush = best;
+        hidePlace = pick;
+        hideAt = BushHides.place(best, pick);
+        hide = BlockPos.containing(hideAt);
+        return true;
+    }
+
+    /** On its way to where it hides: a bush's place on foot to the very spot, else its kind's way to its cover. */
+    private boolean goToHide() {
+        return hideBush != null ? go(hideAt.x, hideAt.y, hideAt.z, pace("walk")) : goTo(hide);
+    }
+
+    /** Whether it hides under a bush now (for tests). */
+    @Nullable
+    public BlockPos hideBushForTests() {
+        return hideBush;
     }
 
     /** Whether it is on its way by its own means (a flight), so its mind waits. */
@@ -450,9 +539,10 @@ public abstract class PreyInsect extends SmallCreature {
         }
     }
 
-    /** Outside its hours: still in cover near it (where it is when there is none). */
+    /** Outside its hours: still in cover near it (under a bush, in grass; where it is when there is none). */
     static final class RestGoal extends Goal {
         private final PreyInsect b;
+        private int bushCheck;
 
         RestGoal(PreyInsect b) {
             this.b = b;
@@ -472,10 +562,8 @@ public abstract class PreyInsect extends SmallCreature {
 
         @Override
         public void start() {
-            b.hide = b.coverNear(6);
-            if (b.hide == null) {
-                b.hide = b.blockPosition();
-            }
+            b.pickHide();
+            bushCheck = 0;
         }
 
         @Override
@@ -483,16 +571,30 @@ public abstract class PreyInsect extends SmallCreature {
             if (b.busy()) {
                 return;
             }
-            BlockPos spot = b.hide;
-            double dx = spot.getX() + 0.5 - b.getX(), dz = spot.getZ() + 0.5 - b.getZ();
-            if (dx * dx + dz * dz > 0.3 * 0.3 || Math.abs(spot.getY() - b.getY()) >= 1.0) {
+            if (b.hideBush != null && ++bushCheck >= BUSH_CHECK) {
+                bushCheck = 0;
+                if (!BushHides.shelters(b.level().getBlockState(b.hideBush))) {
+                    b.halt();                            // its bush burned or gone: somewhere else
+                    b.pickHide();
+                }
+            }
+            Vec3 spot = b.hideAt;
+            double dx = spot.x - b.getX(), dz = spot.z - b.getZ();
+            if (dx * dx + dz * dz > 0.3 * 0.3 || Math.abs(spot.y - b.getY()) >= 1.0) {
                 if (b.doing() != CALM) {
                     b.setDoing(CALM);
                     return;
                 }
                 // (its kind's way there: on foot, or a flier's leap over a far way; 2026-12-08)
-                if (!b.onTheWay() && !b.goTo(spot)) {
-                    b.hide = b.blockPosition();          // no way to its cover: it stays where it is
+                if (!b.onTheWay() && !b.goToHide()) {
+                    if (b.hideBush != null) {
+                        b.hideBush = null;               // no way under its bush: cover near instead
+                        BlockPos cover = b.coverNear(6);
+                        b.hide = cover != null ? cover : b.blockPosition();
+                    } else {
+                        b.hide = b.blockPosition();      // no way to its cover: it stays where it is
+                    }
+                    b.hideAt = Vec3.atBottomCenterOf(b.hide);
                 }
                 return;
             }
@@ -506,6 +608,8 @@ public abstract class PreyInsect extends SmallCreature {
         public void stop() {
             b.halt();
             b.hide = null;
+            b.hideAt = null;
+            b.hideBush = null;
         }
     }
 
@@ -641,7 +745,8 @@ public abstract class PreyInsect extends SmallCreature {
     @Override
     protected String aboutMore() {
         return ", danger " + (danger == null ? "-" : danger.getName().getString() + " at " + String.format("%.2f", distanceTo(danger)))
-                + ", fleeing " + fleeing() + ", full " + (tickCount < fullUntil) + ", ate " + ate.size() + ", out " + outNow();
+                + ", fleeing " + fleeing() + ", full " + (tickCount < fullUntil) + ", ate " + ate.size() + ", out " + outNow()
+                + (hideBush == null ? "" : ", hides under the bush at " + hideBush.toShortString() + " place " + hidePlace);
     }
 
     @Override

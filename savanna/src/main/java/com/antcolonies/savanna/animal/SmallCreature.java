@@ -125,10 +125,23 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         moveControl = new HeavyTurn(this, maxTurn());
     }
 
-    /** Minecraft's ground route finder reading a square's floor truly: no route onto a root step on a block (BUGS 567). */
+    /**
+     * Minecraft's ground route finder reading a square's floor truly: no route onto a root step on a block (BUGS 567); a
+     * kind that hides in bushes walks in under them ({@link #hidesInBushes}).
+     */
     @Override
     protected PathNavigation createNavigation(Level level) {
-        return TrueFloors.ground(this, level);
+        return hidesInBushes() ? TrueFloors.ground(this, level, com.antcolonies.savanna.block.bush.BushHides::bushBlock)
+                : TrueFloors.ground(this, level);
+    }
+
+    /**
+     * Whether it hides by day under a grown bush ({@link com.antcolonies.savanna.block.bush.BushHides}, at most
+     * three to a bush; the cricket) and so walks in under bushes, which are walls to every other animal's routes. Asked
+     * while it is made: a constant of its kind.
+     */
+    protected boolean hidesInBushes() {
+        return false;
     }
 
     // --- what each kind says ------------------------------------------------------------------------------------------
@@ -443,8 +456,12 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
      */
     @Nullable
     private Vec3 sentTo;
-    private double sentSpeed;
-    /** The last of the way it walks on its own only this near (blocks: a route into a block ends at most 0.83 off its middle). */
+    private double sentSpeed, sentReach;
+    /**
+     * The last of the way it walks on its own only this near (blocks: a route into a block ends at most 0.83 off its
+     * middle), and farther by as much as the place itself is off its block's middle (a place under a bush, 2026-12-09:
+     * three in one block, 0.45 off its middle; a cricket's route ended 1.02 from its place and it never got there).
+     */
     static final double LAST_STRETCH = 0.9;
 
     /**
@@ -459,8 +476,14 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
             halt();
             return true;
         }
+        if (getNavigation().isDone()) {
+            // (Minecraft keeps its finished route when a new one is the same and will not walk it again: sent once more
+            // to the block it last went to, it took that for "no way there", 2026-12-09)
+            getNavigation().stop();
+        }
         sentTo = new Vec3(x, y, z);
         sentSpeed = speedFor(blocksPerSecond);
+        sentReach = LAST_STRETCH + Math.hypot(x - Math.floor(x) - 0.5, z - Math.floor(z) - 0.5);
         boolean found = GoExactly.to(this, x, y, z, sentSpeed);
         settingOff = found;
         if (!found) {
@@ -501,7 +524,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
             return;
         }
         double dx = sentTo.x - getX(), dz = sentTo.z - getZ(), d = Math.sqrt(dx * dx + dz * dz);
-        if (d < 0.05 || d > LAST_STRETCH || Math.abs(sentTo.y - getY()) > 0.6 || horizontalCollision) {
+        if (d < 0.05 || d > sentReach || Math.abs(sentTo.y - getY()) > 0.6 || horizontalCollision) {
             sentTo = null;                               // there (or its route ended elsewhere, or a wall): done
             return;
         }
