@@ -19,39 +19,67 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A honey bee's flight (the bees' plan {@code docs/plans/honey-bees-game.md}, stage 3): a route through the open air
- * from where it is to a point, and the bee flown along it as one smooth curve. A hive hangs under a limb or sits in a
- * trunk under a crown, so the route is planned through the air cells round the tree (a search over the cells a bee's
- * body fits in, its corners then pulled straight wherever a straight line is clear), never as the sun beetle's one climb,
- * level and descent ({@link BeetleFlight}), which wants open sky over both ends. Most flights out from under a crown to
- * the flowers are one straight line.
+ * A hovering flier's flight (the honey bees' plan {@code docs/plans/honey-bees-game.md}, stage 3, written for the bees as
+ * {@code BeeFlight}; made shared 2026-12-09 for the dragonfly, {@code docs/plans/prey-batch-2-game.md} step 3, never a
+ * copy): a route through the open air from where it is to a point, and the flier flown along it as one smooth curve. A
+ * hive hangs under a limb or sits in a trunk under a crown, so the route is planned through the air cells round the tree (a
+ * search over the cells the flier's body fits in, its corners then pulled straight wherever a straight line is clear),
+ * never as the sun beetle's one climb, level and descent ({@link BeetleFlight}), which wants open sky over both ends. Most
+ * flights (a bee out to the flowers, a dragonfly's beat over its water) are one straight line.
  *
- * <p>Flown at {@link #CRUISE} (4 blocks a second, my pick: a little slower than a player walks, so a bee can be followed
- * to its flowers), its heading turning smoothly toward each next corner and slowing to a hover as it comes to its point.
- * It flies through nothing solid (water, leaves, logs and blocks are walls; plants are not); a hive's own blocks are
- * passed through, as it leaves and comes to its comb.
+ * <p>Each kind says its body ({@link Wings}: the air it needs) and the speed it flies a route at (a bee 4 blocks a second, a
+ * little slower than a player walks, so a bee can be followed to its flowers); its heading turns smoothly toward each next
+ * corner and it slows to a hover as it comes to its point. It flies through nothing solid (water, leaves, logs and blocks
+ * are walls; plants are not); a hive's own blocks are passed through, as a bee leaves and comes to its comb.
  */
-public final class BeeFlight {
-    /** Its speed between corners and its slowest coming in (blocks a tick). */
-    public static final double CRUISE = 0.2, SLOWEST = 0.03;
+public final class HoverFlight {
+    /**
+     * A flier's body for the air it needs, half its width and its height (blocks; a little more than its box, so it never
+     * brushes a leaf), and the speed it flies a route at unless told (blocks a tick).
+     */
+    public record Wings(double half, double tall, double cruise) {
+        /** Its body at a place (its feet at {@code at}). */
+        public AABB body(Vec3 at) {
+            return new AABB(at.x - half, at.y, at.z - half, at.x + half, at.y + tall, at.z + half);
+        }
+
+        /** Whether the straight line between two places is clear for its body (looked at every 0.2 blocks). */
+        public boolean clear(Level level, Vec3 a, Vec3 b) {
+            double length = a.distanceTo(b);
+            int steps = Math.max(1, (int) Math.ceil(length / 0.2));
+            for (int i = 0; i <= steps; i++) {
+                if (!fits(level, body(a.lerp(b, (double) i / steps)))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    /** The honey bee's (stage 3): 4 blocks a second. */
+    public static final Wings BEE = new Wings(0.16, 0.22, 0.2);
+    /** Its slowest coming in (blocks a tick). */
+    public static final double SLOWEST = 0.03;
     /** How fast its velocity turns toward where it should go (a share a tick). */
     static final double STEER = 0.4;
     /** A corner is passed once this near (blocks), and the end reached once this near. */
     static final double PASSED = 0.45, THERE = 0.04;
-    /** Half its body's width and its height (blocks; a little more than the bee, so it never brushes a leaf). */
-    static final double HALF = 0.16, TALL = 0.22;
     /** The most cells looked at planning one route, and how far beyond its two ends a route may go (blocks). */
     static final int MOST_CELLS = 4000, ROOM = 12;
 
     private final List<Vec3> corners;
+    /** Its speed between corners (blocks a tick), and how near a corner counts as passed (more at a dart's speed). */
+    private final double cruise, passed;
     private int next;
     private Vec3 velocity;
     private int ticks;
     private final int mostTicks;
 
-    private BeeFlight(List<Vec3> corners, Vec3 velocity) {
+    private HoverFlight(List<Vec3> corners, Vec3 velocity, double cruise) {
         this.corners = corners;
         this.velocity = velocity;
+        this.cruise = cruise;
+        this.passed = Math.max(PASSED, cruise * 1.2);
         double length = 0;
         for (int i = 1; i < corners.size(); i++) {
             length += corners.get(i).distanceTo(corners.get(i - 1));
@@ -60,18 +88,19 @@ public final class BeeFlight {
     }
 
     /**
-     * A route from {@code from} to {@code to} (both the bee's feet), or null when there is none in reach. {@code velocity}
-     * is how it is moving now (a bee in the air turns from its way; one just off a flower starts still).
+     * A route from {@code from} to {@code to} (both the flier's feet) for a body, flown at {@code cruise} (blocks a tick),
+     * or null when there is none in reach. {@code velocity} is how it is moving now (a flier in the air turns from its way;
+     * one just off a flower starts still).
      */
     @Nullable
-    public static BeeFlight plan(Level level, Vec3 from, Vec3 to, Vec3 velocity) {
+    public static HoverFlight plan(Level level, Wings wings, Vec3 from, Vec3 to, Vec3 velocity, double cruise) {
         List<Vec3> corners = new ArrayList<>();
         corners.add(from);
-        if (clear(level, from, to)) {
+        if (wings.clear(level, from, to)) {
             corners.add(to);
-            return new BeeFlight(corners, velocity);
+            return new HoverFlight(corners, velocity, cruise);
         }
-        List<Vec3> cells = search(level, from, to);
+        List<Vec3> cells = search(level, wings, from, to);
         if (cells == null) {
             return null;
         }
@@ -82,7 +111,7 @@ public final class BeeFlight {
         while (i < cells.size()) {
             int far = i;
             for (int j = cells.size() - 1; j > i; j--) {
-                if (clear(level, at, cells.get(j))) {
+                if (wings.clear(level, at, cells.get(j))) {
                     far = j;
                     break;
                 }
@@ -91,12 +120,44 @@ public final class BeeFlight {
             corners.add(at);
             i = far + 1;
         }
-        return new BeeFlight(corners, velocity);
+        return new HoverFlight(corners, velocity, cruise);
+    }
+
+    /**
+     * A route through these points in turn (a moth's climb, cruise and descent on a long flight, its loops round a light;
+     * {@code docs/plans/prey-batch-2-game.md} step 4), flown as one smooth curve that slows only at its last, or null when
+     * a straight leg between two of them is not clear for its body.
+     */
+    @Nullable
+    public static HoverFlight through(Level level, Wings wings, Vec3 from, List<Vec3> points, Vec3 velocity, double cruise) {
+        List<Vec3> corners = new ArrayList<>();
+        corners.add(from);
+        Vec3 at = from;
+        for (Vec3 p : points) {
+            if (!wings.clear(level, at, p)) {
+                return null;
+            }
+            corners.add(p);
+            at = p;
+        }
+        return corners.size() < 2 ? null : new HoverFlight(corners, velocity, cruise);
     }
 
     /** Where it is going: the end of its route. */
     public Vec3 end() {
         return corners.get(corners.size() - 1);
+    }
+
+    /**
+     * How far it has left to fly from {@code at} along its route (blocks): a flier going round and round (the moth at a
+     * light) plans its next loop before this one's end, so it never slows to a hover between them.
+     */
+    public double left(Vec3 at) {
+        double d = at.distanceTo(corners.get(next));
+        for (int i = next; i < corners.size() - 1; i++) {
+            d += corners.get(i).distanceTo(corners.get(i + 1));
+        }
+        return d;
     }
 
     /** How it is moving (blocks a tick). */
@@ -109,10 +170,10 @@ public final class BeeFlight {
         return ticks > mostTicks;
     }
 
-    /** The bee flown a tick along it from {@code at}: its new place; the flight is over when {@link #there} says so. */
+    /** The flier flown a tick along it from {@code at}: its new place; the flight is over when {@link #there} says so. */
     public Vec3 step(Vec3 at) {
         ticks++;
-        while (next < corners.size() - 1 && at.distanceTo(corners.get(next)) < PASSED) {
+        while (next < corners.size() - 1 && at.distanceTo(corners.get(next)) < passed) {
             next++;
         }
         Vec3 aim = corners.get(next);
@@ -121,7 +182,7 @@ public final class BeeFlight {
         for (int i = next; i < corners.size() - 1; i++) {
             toEnd += corners.get(i).distanceTo(corners.get(i + 1));
         }
-        double speed = Mth.clamp(toEnd * 0.22, SLOWEST, CRUISE);
+        double speed = Mth.clamp(toEnd * 0.22, SLOWEST, cruise);
         Vec3 way = aim.subtract(at);
         double far = way.length();
         if (far < 1.0E-6) {
@@ -144,11 +205,6 @@ public final class BeeFlight {
     }
 
     // ---------------------------------------------------------------- the air it may fly through
-
-    /** Its body at a place (its feet at {@code at}). */
-    static AABB body(Vec3 at) {
-        return new AABB(at.x - HALF, at.y, at.z - HALF, at.x + HALF, at.y + TALL, at.z + HALF);
-    }
 
     /** Whether its body fits here: nothing solid and no water in it (a hive's own blocks and plants let it by). */
     public static boolean fits(Level level, AABB box) {
@@ -183,22 +239,10 @@ public final class BeeFlight {
         return true;
     }
 
-    /** Whether the straight line between two places is clear for its body (looked at every 0.2 blocks). */
-    public static boolean clear(Level level, Vec3 a, Vec3 b) {
-        double length = a.distanceTo(b);
-        int steps = Math.max(1, (int) Math.ceil(length / 0.2));
-        for (int i = 0; i <= steps; i++) {
-            if (!fits(level, body(a.lerp(b, (double) i / steps)))) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /** Whether a cell is open air for it (the cell's own middle, low in it). */
-    private static boolean open(Level level, BlockPos cell, Map<Long, Boolean> known) {
+    /** Whether a cell is open air for its body (the cell's own middle, low in it). */
+    private static boolean open(Level level, Wings wings, BlockPos cell, Map<Long, Boolean> known) {
         return known.computeIfAbsent(cell.asLong(),
-                c -> fits(level, body(new Vec3(cell.getX() + 0.5, cell.getY() + 0.35, cell.getZ() + 0.5))));
+                c -> fits(level, wings.body(new Vec3(cell.getX() + 0.5, cell.getY() + 0.35, cell.getZ() + 0.5))));
     }
 
     private record Node(BlockPos cell, double cost, double guess, @Nullable Node from) {
@@ -210,7 +254,7 @@ public final class BeeFlight {
      * within {@link #ROOM} blocks of the two ends or in {@link #MOST_CELLS} cells.
      */
     @Nullable
-    static List<Vec3> search(Level level, Vec3 from, Vec3 to) {
+    static List<Vec3> search(Level level, Wings wings, Vec3 from, Vec3 to) {
         BlockPos start = BlockPos.containing(from), goal = BlockPos.containing(to);
         int x0 = Math.min(start.getX(), goal.getX()) - ROOM, x1 = Math.max(start.getX(), goal.getX()) + ROOM;
         int y0 = Math.max(level.getMinBuildHeight(), Math.min(start.getY(), goal.getY()) - ROOM);
@@ -246,7 +290,7 @@ public final class BeeFlight {
                         if (c.getX() < x0 || c.getX() > x1 || c.getY() < y0 || c.getY() > y1 || c.getZ() < z0 || c.getZ() > z1) {
                             continue;
                         }
-                        if (!cornersOpen(level, n.cell, dx, dy, dz, known)) {
+                        if (!cornersOpen(level, wings, n.cell, dx, dy, dz, known)) {
                             continue;
                         }
                         double cost = n.cost + Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -262,11 +306,11 @@ public final class BeeFlight {
     }
 
     /** Whether every cell a step from {@code cell} by (dx, dy, dz) brushes is open (the step's own cell and its corners). */
-    private static boolean cornersOpen(Level level, BlockPos cell, int dx, int dy, int dz, Map<Long, Boolean> known) {
+    private static boolean cornersOpen(Level level, Wings wings, BlockPos cell, int dx, int dy, int dz, Map<Long, Boolean> known) {
         for (int ax = Math.min(0, dx); ax <= Math.max(0, dx); ax++) {
             for (int ay = Math.min(0, dy); ay <= Math.max(0, dy); ay++) {
                 for (int az = Math.min(0, dz); az <= Math.max(0, dz); az++) {
-                    if ((ax != 0 || ay != 0 || az != 0) && !open(level, cell.offset(ax, ay, az), known)) {
+                    if ((ax != 0 || ay != 0 || az != 0) && !open(level, wings, cell.offset(ax, ay, az), known)) {
                         return false;
                     }
                 }

@@ -85,4 +85,12 @@ public class AcaciaTrunkBlock extends Block {
     public static boolean isCharred(BlockState state) {
         return state.hasProperty(CHARRED) && state.getValue(CHARRED);
     }
+
+    /**
+     * Whether a block is a living new acacia's trunk, whose bark weeps the sap the sun beetle and the death's-head hawk
+     * moth come to (2026-12-09): a dead trunk ({@link AcaciaDeadTrunkBlock}, a trunk too) never does.
+     */
+    public static boolean weepsSap(BlockState state) {
+        return state.getBlock() instanceof AcaciaTrunkBlock && !(state.getBlock() instanceof AcaciaDeadTrunkBlock);
+    }
 }

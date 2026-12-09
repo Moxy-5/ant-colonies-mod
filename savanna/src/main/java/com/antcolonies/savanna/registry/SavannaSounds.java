@@ -28,6 +28,10 @@ public final class SavannaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BULLFROG_BARK = SOUNDS.register("bullfrog_bark",
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "bullfrog_bark")));
 
+    /** The death's-head hawk moth's squeak (prey batch 2 step 4, 2026-12-09; made by {@code tools/moth_squeak.py}). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOTH_SQUEAK = SOUNDS.register("moth_squeak",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, "moth_squeak")));
+
     private SavannaSounds() {
     }
 }

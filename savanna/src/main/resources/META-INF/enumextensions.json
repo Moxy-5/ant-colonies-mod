@@ -197,6 +197,42 @@
         false,
         64
       ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "ANTCOLONIES_RHINOCEROS_BEETLE",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "antcolonies:rhinoceros_beetle",
+        4,
+        true,
+        false,
+        64
+      ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "ANTCOLONIES_DRAGONFLY",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "antcolonies:dragonfly",
+        6,
+        true,
+        false,
+        64
+      ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "ANTCOLONIES_NIGHT_MOTH",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "antcolonies:night_moth",
+        4,
+        true,
+        false,
+        64
+      ]
     }
   ]
 }

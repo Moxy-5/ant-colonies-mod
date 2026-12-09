@@ -84,6 +84,7 @@ public class PicassoShieldBugEntity extends PreyInsect {
     }
 
     /** Its coat (both sides): its place in {@link #COATS}. */
+    @Override
     public int coat() {
         return Mth.clamp(entityData.get(DATA_COAT), 0, COATS.length - 1);
     }

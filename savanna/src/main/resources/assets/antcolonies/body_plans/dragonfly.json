@@ -194,7 +194,48 @@
    [
     "idle_perch",
     "death"
+   ],
+   [
+    "sun_obelisk_in",
+    "takeoff"
+   ],
+   [
+    "sun_obelisk",
+    "takeoff"
+   ],
+   [
+    "sun_obelisk_out",
+    "takeoff"
+   ],
+   [
+    "land",
+    "hover"
+   ],
+   [
+    "land",
+    "dart_fly"
+   ],
+   [
+    "tail_dip",
+    "dart_fly"
+   ],
+   [
+    "hover",
+    "death"
+   ],
+   [
+    "glide",
+    "death"
+   ],
+   [
+    "dart_fly",
+    "death"
+   ],
+   [
+    "tail_dip",
+    "death"
    ]
-  ]
+  ],
+  "switches_about": "The game's extra clip changes (Claude, 2026-12-09, docs/plans/prey-batch-2-game.md step 3; keep them when re-exporting): startled out of the sun pose it takes off at once, startled while landing or dipping it darts off, and killed in the air it dies there."
  }
 }

@@ -98,6 +98,7 @@ adigistakenupwhereitsblocksstand 0.17
 adistichodusbitesonlytheouteredgeofhippograss 1.08
 adistichodusleapsclearofthewaterwhenhit 0.00
 adrywallowliesflatinopengrassonly 0.00
+aduginbeetletossesitshornwhentouchedthenfliesoff 0.05
 aewewithherramnearcarriesanddropsherfawnatmidday 0.13
 afallenbranchiseateninstagesandacaciasshedthem 0.09
 afallenbranchontheedgeofastepiscasedinmudandeatenfrombelowbyday 2.41
@@ -244,6 +245,14 @@ amonitorhurtmidclimbissetdownandwalkson 0.32
 amonitorknockedintothewatersettlesintotheswim 0.43
 amonitorwatchestrailsandbitesaplayer 0.09
 amonitorwhosestepisbrokenmidclimbfallsback 0.14
+amothcirclesalightthenrestsbyit 0.07
+amothfeedsatripefruitwithouttakingit 0.03
+amothraidsahangingcombandthebeesletitbe 0.09
+amothrestsonbarkbydayandfliesatdusk 0.01
+amothsipsnectaratanopenriverlily 0.05
+amothsipssapatalivingacacianeveradeadone 0.02
+amothstungtodeathinahollowfallsoutandlies 0.07
+amothwarnsaplayerthenfliesoff 0.02
 amoundaskedwithnoplankeptnevergrowsitonthegamesownthread 0.27
 amoundblockisbuiltinlayersandmustsetbeforemoreisstackedonit 0.00
 amoundhandedoverastheworldclosesisnotlost 0.00
@@ -506,6 +515,11 @@ debugtwotufts 0.04
 distichodusspawnalongthesloweredgesbythemselves 0.00
 doumblocksplaceandkeeptheirlook 0.00
 doumtreesstandastheviewerdrewthem 0.00
+dragonfliesspawnbythemselvesbystillwater 0.00
+dragonflydartsfromaplayer 0.01
+dragonflyfliesbeatsoveritswaterandperchesbyit 0.17
+dragonflypointsitstailatthesunatmidday 0.02
+dragonflyroostsstillatnight 0.10
 drygrassdriesoutandtermitesonlyeatitdry 0.00
 drygrasseatenbyaholeleavesbaregroundandgrowsback 0.63
 drywallowsitescomeabout150blocksapartonopensavanna 0.18
@@ -519,6 +533,7 @@ everyplantstandsineveryformandbreakswhole 0.00
 everyriveranimalkeepsitslifethroughasaveandload 0.00
 everytermitestungintheopeniscarriedhomeandnobodyfightspastthespot 0.13
 fawnskeeptotheirmothersintheircoats 0.70
+femaledipshertailintothewatertolay 0.06
 figblocksplacejoinandhang 0.00
 figtreesstandastheviewerdrewthem 0.00
 figtwigsarethinhandhungfruitstartsbareandthornsareknowntohurt 0.00
@@ -552,6 +567,7 @@ hipposspawninpoolsbythemselves 0.00
 hitsonalonganimalsbodylandonit 0.06
 holestaketurnsnearfoodfirstandmoreintherain 0.44
 hungrybullfrogshuntsnailsonthepondbed 0.56
+hungrydragonflytakesaflyfromacloud 0.02
 idlematabelenapandwakewhenhurt 0.35
 idletermitesnevernapbutcleantheirantennae 0.60
 idleworkersnapandwakewhenhurt 0.13
@@ -566,6 +582,7 @@ larvaewaitwhenthecolonyhasenoughworkers 5.84
 lightningisdrawntoabigtreeandscarsit 0.00
 lightthingssinkaquarterheavyoneshalfablock 0.29
 littletreesdieandayoungoneleavesabranch 0.00
+malesseerivalsofftheirwater 0.16
 manyantswithpelletsandonegapdonotjam 5.54
 matabeledefendtheirnestagainstaplayer 0.35
 matabelemajorbitesthemudopenoveratermite 0.35
@@ -579,6 +596,7 @@ minorsguardtheholesandlinetheforagerstrailthengoinlast 1.08
 misseddayscountbranchesoncenewlandtreesarekeptandmoundsstopafall 0.00
 monitorsspawninthewaterbybanksbythemselves 0.00
 mostgrowntreeshaveaplaceforahive 0.02
+mothsspawnbythemselvesatnightintheairandbydayonbark 0.00
 moundsoilsetswhereminecraftgivesnorandomticks 0.17
 mudbywaterstayswetandmudawayfromitdriesfromtherim 0.00
 mudcastsandcrustscrumbleoncethewoodisgone 0.00
@@ -647,6 +665,7 @@ replay_soak4_raider_going_home 1.40
 replay_soak4_raider_on_hump 1.27
 replay_soak4_termite_in_cast_going_home 1.20
 replay_soak_termite_under_mud_cast 1.81
+rhinocerosbeetlesspawnbythemselvesbyrottingwood 0.00
 richbreadstartsaburstofeggs 10.36
 ripefruitispickedandthesodomappleispoisonous 0.00
 riverbanksgettheirstripsiltandmud 0.00
@@ -717,6 +736,9 @@ termitessealopeningsintheirnestwithmoundsoil 3.23
 termiteswalkupanddownrampswithoutclimbing 0.14
 termiteworkerseatnoduleswhenyoungandoldcombwhenolder 0.64
 termiteworkerstakethejoboftheirage 0.17
+thebeetledigsatwoodatnightanddigsinbyday 0.06
+thebeetlefliesupastepanddownagain 0.08
+thebeetlewalksatitsclipspace 0.11
 thecapoftennearaplayerwithstingersfirst 0.00
 thechaseendspast50blocksandthewallfillsathometouchy 0.09
 thecommandhangsacombundertheblocklookedat 0.00
@@ -746,6 +768,7 @@ thelocustwalksatitsclipspace 0.18
 thelookcountstheplantsinflower 0.00
 thelotusfloatsonstillwateropenbydayshutatnight 0.00
 themiddleholeispluggedsoonafterachickenalarm 0.69
+themothslookroundfindsitsfoodscheaply 0.00
 thenestgrowsdeeperonlyasthecolonygrows 6.85
 thenesthasfewerlevelswhenthesoilisthin 3.80
 thenestplanisthesameafterareload 0.02
@@ -774,6 +797,7 @@ twocubsboxandflipaduet 1.36
 twocubswrestleaduetandgobacktotheirbeds 0.23
 twofedottersplayaboutahungrypairdoesnot 0.60
 twolionessesbringacowdownandgodownwithitonitsclock 0.14
+twomalesatonebranchfaceoffandthesmallergivesway 0.04
 twoottersplaytherearsparduettoitsend 0.32
 twoottersplaytherollandtangleondryground 0.12
 twootterssparintheshallows 0.30

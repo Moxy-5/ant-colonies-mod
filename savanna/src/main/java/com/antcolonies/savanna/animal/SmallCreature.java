@@ -95,7 +95,8 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     /** Its body's slope as drawn, this tick and the last (degrees, nose up; both sides). */
     private float pitchDrawn, pitchDrawnO;
     private final AnimalLife life;
-    /** Its gaits ({@code walk}, {@code walk_fast}) from its body plan. */
+    /** Its gaits ({@code walk}, {@code walk_fast}) from its body plan (null: a kind that never walks, the dragonfly). */
+    @Nullable
     final Gaits gaits;
     /** The gait drawn (client): a change waits for the stride's matching moment. */
     private final GaitShift gaitShift = new GaitShift();
@@ -121,11 +122,11 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     protected SmallCreature(EntityType<? extends SmallCreature> type, Level level) {
         super(type, level);
         life = new AnimalLife(this, DATA_LIFE);
-        gaits = BodyPlans.gaitsOf(model());
+        gaits = walks() ? BodyPlans.gaitsOf(model()) : null;
         BlockMoves moves = moves();
         // standing below half its walk's pace a tick (at most the rider's 0.004: only a kind as slow as the locust is told)
         MoveRider.Setup setup = new MoveRider.Setup(moves, DATA_MOVE).modelScale(modelScale()).feetOut(feetOutPx()).smallest(0.8)
-                .still(Math.min(0.004, pace("walk") / 20.0 * 0.5));
+                .still(gaits == null ? 0.004 : Math.min(0.004, pace("walk") / 20.0 * 0.5));
         if (moves != null) {
             setup.edge(MoveRider.Edge.UP, "up").edge(MoveRider.Edge.DOWN, "down");
         }                                                // (none: the rider never starts a move)
@@ -713,9 +714,17 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     protected void duetTick(Duets.Step step, @Nullable Duets.Beat beat) {
     }
 
-    /** Whether it walks (drawing only): it moved within the last {@link #WALK_HOLD} ticks. */
+    /** Whether it walks (drawing only): it moved within the last {@link #WALK_HOLD} ticks (never a kind with no gait). */
     public boolean walking() {
-        return rider.movedWithin(WALK_HOLD);
+        return gaits != null && rider.movedWithin(WALK_HOLD);
+    }
+
+    /**
+     * Whether its kind walks at all (its body plan has gaits). A kind that only flies (the dragonfly, 2026-12-09) says no:
+     * it has no gait, never walks and is never drawn walking; its own phases place it.
+     */
+    protected boolean walks() {
+        return true;
     }
 
     /** How fast it moved lately (blocks a tick, eased). */
@@ -776,11 +785,19 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
             }
             return;
         }
-        int lies = droppedDead ? LET_GO_LIES : clips().ticks("death") + BLEND + 20;
+        int lies = droppedDead ? LET_GO_LIES : liesDead();
         if (deathTime >= lies) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(Entity.RemovalReason.KILLED);
         }
+    }
+
+    /**
+     * How long its body lies where it died before it goes (ticks): its death clip played out and a second more, unless its
+     * kind says (the moth the bees stung to death lies to be found, 2026-12-09).
+     */
+    protected int liesDead() {
+        return clips().ticks("death") + BLEND + 20;
     }
 
     /** A body let go of by its hunter lies this long (ticks) before it goes. */
@@ -958,6 +975,27 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     /** Drawing only: whether its root stays at rest whenever it is not pinned (its kind's clips never move it). */
     public boolean rootStill() {
         return false;
+    }
+
+    /**
+     * Drawing only: the model it is drawn with, its geo and its coats' first name (its kind's {@link #model}, unless its
+     * kind draws one of its own: the rhinoceros beetle's hornless female, 2026-12-08). Its clips and body plan stay its kind's.
+     */
+    public String look() {
+        return model();
+    }
+
+    /** Drawing only: its coat, a place in its kind's list of coats (0: the first; the shield bug's eight, the rhinoceros beetle's two). */
+    public int coat() {
+        return 0;
+    }
+
+    /**
+     * Drawing only: how far down into the ground its model is drawn now (blocks at its size; 0: on its box's floor). The
+     * rhinoceros beetle dug in by day (2026-12-08): its box stays where it is, only its drawing sinks.
+     */
+    public double drawnSink(float partialTick) {
+        return 0.0;
     }
 
     /** How fast its looping clips play: 0.92 to 1.08 of their speed, fixed for each one, so a crowd never breathes in step. */

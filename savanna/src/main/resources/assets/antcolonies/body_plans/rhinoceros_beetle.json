@@ -56,6 +56,16 @@
    "leg_r3_tarsus"
   ]
  },
+ "gaits": {
+  "about": "The game's gait (Claude, 2026-12-08, docs/plans/prey-batch-2-game.md step 2; keep it when re-exporting): its walk only, played at the speed its stride needs within its limits (my picks); farther than a short walk it flies.",
+  "order": [
+   "walk"
+  ],
+  "walk": {
+   "min": 0.4,
+   "max": 1.6
+  }
+ },
  "bones": {
   "root": "root",
   "body": "body",
@@ -174,7 +184,40 @@
    [
     "idle",
     "death"
+   ],
+   [
+    "walk",
+    "dig_push"
+   ],
+   [
+    "dig_push",
+    "walk"
+   ],
+   [
+    "walk",
+    "takeoff"
+   ],
+   [
+    "land",
+    "walk"
+   ],
+   [
+    "walk",
+    "horn_threat"
+   ],
+   [
+    "dig_push",
+    "horn_threat"
+   ],
+   [
+    "horn_threat",
+    "walk"
+   ],
+   [
+    "horn_threat",
+    "takeoff"
    ]
-  ]
+  ],
+  "switches_about": "The first 11 are Neon's; the rest (Claude, 2026-12-08) are the changes the game plays: digging and walking, a takeoff or a toss from a walk, a walk after a landing or a toss, a toss while digging, a flight off after a toss (a beaten male, a poked one)."
  }
 }

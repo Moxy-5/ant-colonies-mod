@@ -63,7 +63,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * goes in; a <b>water carrier</b> drinks at the bank of the nearest water in the hot hours; a <b>drone</b> of a mature
  * hive flies a loop high over it in the afternoon. On the comb it clings at the wall's own slots, tipped as the wall's
  * bees are, a bee's thickness out on them; it takes off away from the comb and rights itself, and lands the other way
- * about ({@link #surface}, drawn by its renderer). Its flight is {@link BeeFlight}.
+ * about ({@link #surface}, drawn by its renderer). Its flight is {@link HoverFlight}.
  */
 public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antcolonies.debug.FilmFacts {
     public static final byte IDLE = 0, FORAGE = 1, FAN = 2, DANCE = 3, TAKEOFF = 4, HOVER = 5, CRUISE = 6, LAND = 7, DIVE = 8,
@@ -132,7 +132,7 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
     private Perch goal;
     private Vec3 goalPoint = Vec3.ZERO;
     @Nullable
-    private BeeFlight flight;
+    private HoverFlight flight;
     private Vec3 moveFrom = Vec3.ZERO, moveTo = Vec3.ZERO;
     private int phaseTicks;
     /** Its sit: settling, then its doing for its time, then settling again. */
@@ -329,7 +329,7 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
             return null;
         }
         Vec3 at = swarm.position().add(level.random.nextGaussian() * 0.5, level.random.nextGaussian() * 0.3, level.random.nextGaussian() * 0.5);
-        if (!BeeFlight.fits(level, BeeFlight.body(at))) {
+        if (!HoverFlight.fits(level, HoverFlight.BEE.body(at))) {
             at = swarm.position();
         }
         bee.hive = hive.immutable();
@@ -346,7 +346,7 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
             return null;
         }
         Vec3 at = swarm.position().add(level.random.nextGaussian() * 0.5, level.random.nextGaussian() * 0.3, level.random.nextGaussian() * 0.5);
-        if (!BeeFlight.fits(level, BeeFlight.body(at))) {
+        if (!HoverFlight.fits(level, HoverFlight.BEE.body(at))) {
             at = swarm.position();
         }
         bee.hive = swarm.from();
@@ -462,7 +462,7 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
             }
             HiveSlots.Spot spot = HiveSlots.spot(hive, slot, turns, PROUD);
             Vec3 off = spot.at().add(spot.out().scale(OFF));
-            if (!BeeFlight.fits(level, BeeFlight.body(off))) {
+            if (!HoverFlight.fits(level, HoverFlight.BEE.body(off))) {
                 continue;
             }
             Quaternionf turn = HiveSlots.cling(slot, turns).getNormalizedRotation(new Quaternionf());
@@ -722,7 +722,7 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
         for (int i = 0; i < 4; i++) {
             double a = a0 + i * Math.PI / 2;
             Vec3 p = Vec3.atBottomCenterOf(hive).add(Math.cos(a) * r, up, Math.sin(a) * r);
-            if (BeeFlight.fits(level, BeeFlight.body(p)) && level.canSeeSky(BlockPos.containing(p))) {
+            if (HoverFlight.fits(level, HoverFlight.BEE.body(p)) && level.canSeeSky(BlockPos.containing(p))) {
                 loop.add(p);
             }
         }
@@ -750,7 +750,7 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
 
     private boolean start(ServerLevel level, Vec3 point, @Nullable Perch landing) {
         Vec3 from = phase == Phase.SIT && perch != null ? offFrom(perch) : position();
-        BeeFlight f = BeeFlight.plan(level, from, point, phase == Phase.FLY && flight != null ? flight.velocity() : Vec3.ZERO);
+        HoverFlight f = HoverFlight.plan(level, HoverFlight.BEE, from, point, phase == Phase.FLY && flight != null ? flight.velocity() : Vec3.ZERO, HoverFlight.BEE.cruise());
         if (f == null) {
             return false;
         }

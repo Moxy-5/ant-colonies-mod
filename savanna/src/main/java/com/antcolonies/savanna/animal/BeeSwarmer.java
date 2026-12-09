@@ -66,9 +66,9 @@ final class BeeSwarmer {
         }
         vel = vel.add(change);
         Vec3 next = at.add(vel);
-        if (!BeeFlight.fits(level, BeeFlight.body(next))) {
+        if (!HoverFlight.fits(level, HoverFlight.BEE.body(next))) {
             Vec3 up = at.add(0, Math.max(0.1, vel.length()), 0);
-            next = BeeFlight.fits(level, BeeFlight.body(up)) ? up : at;
+            next = HoverFlight.fits(level, HoverFlight.BEE.body(up)) ? up : at;
             vel = Vec3.ZERO;
         }
         bee.place(next);
