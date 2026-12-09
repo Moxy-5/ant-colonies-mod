@@ -53,14 +53,178 @@ is drawn in bark, so it reads as wood.) So a hive in a tree hole leaves the hole
   (Neon's opened hollow), then the harvest is as now. The guard bees' slots move from Neon's wax apron to the sill
   and the lip.
 
-## Next: into the game (the look approved; not planned in detail yet)
+## The plan into the game (2026-12-09; the user: "yes lets plan it", "make sure the bees guard the open hole")
 
-1. The block in the game: `tree_hole` lower and upper, the bark from the trunk it replaced (every acacia bark age,
-   dead and charred bark, the baobab's), turned to face out.
-2. Where holes come from: old trees only, from causes the trees already have (heart rot opening the core, a broken
-   bough's stub rotting in); new land lays old trees with theirs. How many: my pick, measured against the trees'
-   spacing so moths find one within reach.
-3. The bees: wild hives and swarms take empty holes first (hanging combs the rarer kind); a hive in a hole is the
-   hole with Neon's combs inside (above), at every comb stage, raided and abandoned too.
-4. The moth: to a free hole at dawn, crawls in out of sight, bursts out squeaking when a player comes near; bark as
-   now when no hole is within reach. One tenant a hole.
+A first step that fixes a bug on its own, then five steps and a check, each built and tested on its own branch, offline
+first where it has a look. Every number is my pick unless said; the user is asked only where marked. Mapped from the
+code first (the bees' hollow and the trees, two readers), then checked by a critic against the code (2026-12-09); the
+line numbers below are from that day.
+
+### How it fits what is there
+
+- **One hole block.** A hole is two blocks, `tree_hole` (lower and upper, facing out), in place of two trunk blocks.
+  It is a hole, not a hive: the bees' hollow (`CavityHiveBlock`) stays the hive, and its closed look becomes this hole
+  with combs inside (step 3). A swarm moving in swaps the hole's two blocks for the hollow's; bees leaving leave an old
+  empty comb in it (a home for the next swarm), as now. (Weighed and left: the empty hole as a comb-less stage of the
+  hollow. Fewer swaps, but the hive code would carry a hive with no bees, and later tenants, owls and hornbills, would
+  live in a "hive".)
+- **The holes' own list, kept by the block itself.** A saved list of every empty hole (`tree/TreeHoles`: where, which
+  way), written by the block when it is put and when it goes (as the hive book is by the hive's blocks, `HiveBook`
+  lines 93-124), so it can never drift from the world: a player breaking one, a blast, `/setblock`, a swarm moving in.
+  New land's holes join it when their tree joins the tree book (chunks being made run no block code). The tree's own
+  record keeps only how many holes it has opened. The bees and the moth ask this list; nothing searches the world.
+- **Where a hole can go is one pure rule,** `TreeHoles.sites(shape, kind, age, seed)`: the same answer in new land,
+  in the daily update, from the command and in tests. It is the bees' hollow rule of today (`WildHives.hollows`, lines
+  367-404, 83-85: whole wood under, over and on both sides of both blocks, 6 open cells in front so a hole never faces
+  into another trunk or a baobab's hollow core), moved down to eye level (below). The bees' hollows use it too, so the
+  two rules become one.
+- **Holes low, at eye level (my pick, after the critic):** the lowest place that fits, its lower block 1 above the
+  foot first, up to 8. The page showed one 4 up, but a hole up there cannot be looked into, the moth's alarm (1.5
+  blocks) and the bees' warning (3 blocks from the hive's middle) never reach a player on the ground, and the user's
+  asks are all things a player sees close up. (Real bees like a door a few metres up; fun first here.)
+- **The tree draws round it.** Growth never touches a block that is not the tree's own (`TreePlacer.grow`, lines
+  992-994 and 1257-1259), so a hole lives through growth, death and fire as it is. What is new: an empty hole whose
+  front the trunk's next shape fills (the trunk thickens about a third from grown to ancient, `AcaciaTree.girthAt`)
+  heals over (trunk back in) and the tree opens one anew where a place fits; a hive's hole keeps its front clear (bees
+  keep their door open).
+- **The bark and the paint come from the trunk.** The bees' hollow already draws its bark from the trunk block above or
+  below it in its drawing code (`client/bee/HiveWallModel.trunkBark`, lines 127-136; no saved data). That finder moves
+  into one shared place, `client/TrunkLook`, which also picks the hole's paint (umbrella thorn, camel thorn, baobab,
+  dead silver or charred black) from the trunk block, reading one trunk block for both halves so they never disagree
+  (a lightning scar chars only one column). A hole goes silver when its tree dies and black when it burns, with no
+  rule of its own.
+- **Every placing of a hole hushes the trunk's cut marks** (`TrunkCuts.hush`): taking trunk away marks the trunk round
+  it cut (`AcaciaTrunkBlock.onRemove`, line 129) and would show rings round every hole.
+
+### Step 0: a hive falls with its tree (BUGS 626, on its own)
+
+- **One rule where a tree's blocks are taken away:** a hollow (and later a hole) standing in a cell the tree had as
+  standing trunk goes when the tree's next shape no longer has trunk there. In sight that is the fall's letting go
+  (`TreeFall.letGo`); out of sight the daily placing (`Forest.place`, line 1274); the baobab's slump and heap the same.
+  This also catches the wild hollows old worlds already have, which no list knows.
+- **The bees first:** a hive there leaves whole as from a fire near (`HiveSwarming`'s leaving: the swarm flies to a
+  new home, the comb's record cleared with its blocks).
+- **Tests** (`trees`, `bees`): a hollow in a felled tree goes with it and its swarm leaves (the old code leaves it in
+  the air); the same out of sight.
+
+### Step 1: the hole as a block
+
+- **Offline first:** `python tools/tree_hole.py game` writes the game's files from the page's geometry: the two models
+  (`tree_hole_lower`, `tree_hole_upper`, cutout), the block states, and one paint sheet a look (`tree_hole_umbrella`,
+  `_camel`, `_baobab`, `_dead`, `_charred`, every part of the paint on one small picture so a look swaps as one). The
+  page gains the dead and charred looks (my picks: the lip silver-grey as dead bark; black with a brown inside when
+  burnt), checked there first.
+- **`block/hole/TreeHoleBlock`:** facing and half; the halves go together; no saved data of its own; a full block to
+  walk into and for routes; lets light through, so its inside is drawn lit. **Not** in the `tree_wood` tag (a bracket
+  fungus would grow in its mouth, `BracketFungusBlock.holdsOn` line 145, and the moth would cling to its front); the
+  ground finder names it as tree instead. Breaking it gives nothing.
+- **Swapping a hole for a hollow and back** goes through one helper that sets both halves without the halves' pairing
+  check firing in between (each half drops to air when its partner is not its own kind, `HiveBlock.updateShape` lines
+  96-111), so no half is ever lost.
+- **`tree/TreeHoles`** (the list), **`client/TrunkLook`** (above; `HiveWallModel` reads it).
+- **Command:** `/antcolonies trees hole [facing] [force]` puts one in the trunk looked at where the rule fits.
+- **Tests** (`trees`): the halves go together; the swap keeps both halves; the list follows placing and breaking; no
+  cut marks round a hole; a JUnit check that every state has a model and every paint a sheet.
+- **How the user will test:** look at an old acacia's trunk, `/antcolonies trees hole`; the same on a camel thorn, a
+  baobab, a dead tree (`/antcolonies trees kill`) and a burnt one.
+
+### Step 2: holes in the trees
+
+- **When:** a living new acacia whose heart rot reaches its hollow stage (day 16, `HeartRot.HOLLOW_FROM`) opens one
+  hole (real: a rot hole opens where the rotten core meets a wound); a camel thorn, with its thick trunk, a second
+  after a while. A living baobab once its core is hollow (age 1.1 on) has 1 to 3. Dead standing trees keep theirs.
+  The broken boughs' stubs are at the fork in limb cubes, so they give none.
+- **New land:** the tree's holes are laid with it, before its wild hive is rolled (`GiantTreePiece` lines 226-236), the
+  rot roll worked out from the tree's seed as the tree book will roll it later (`HeartRot.newLand`: its dice come from
+  the seed alone), so the hive can take a hole. A dead standing tree of new land has one one time in 2 (snags are full
+  of holes); a fallen one none.
+- **Old worlds:** trees already past day 16 open theirs only out of sight, as growth catches up (`Forest`, line 889),
+  not all at once in front of a player.
+- **The search for a place** is kept per shape age, so a rotted tree with no place does not search again every day.
+- **Command:** `/antcolonies trees holes`: the holes near, and who is in them.
+- **Balance, measured in a JUnit beside `AcaciaBalanceTest` (targets first, numbers after):** over a square kilometre
+  of new land after the wild hives took theirs, (a) a free hole within the moth's reach of 2 random spots in 3, (b)
+  most wild hives in holes, (c) about as many hives as today. My estimate from the maps (about 95 grown, 16 ancient and
+  43 dead acacias and 17 baobabs a square kilometre; big trees 70 to 83 blocks apart): about 50 trees with holes,
+  which only gives a hole within 64 blocks about half the time, before the bees take any. So the numbers to set by the
+  measuring are: holes a camel thorn and a baobab, the dead trees' share, and the hives' share of holes (step 4).
+- **Tests** (`trees`): a rotting tree opens its hole on day 16 and keeps it through 30 days of growth; an empty hole
+  the trunk grows over heals and one opens anew; a dead tree keeps it silver; a fall takes it; new land's old trees
+  hold holes where the pure rule says.
+
+### Step 3: the hive in the hole, and its guards
+
+- **The hollow's closed look is the hole with the combs inside,** at every stage (1, 3, 5, 6, 7, raided, abandoned),
+  acacia and baobab: written by `tools/tree_hole.py game` from Neon's opened models' combs, as on the page. Broken into
+  (opened), it is Neon's as today. Neon's closed models stay unused; a note for Neon in `docs/HANDOFF.md`.
+- **The guards on the open hole (the user's ask):** new places for the bees on a closed hollow, worked out by the tool
+  from the hole's shape (`beehive/hole_slots.json`; Neon's `curtain_slots.json` untouched): standing on the sill facing
+  out, on the lip round the opening, a few just inside the mouth; as many a stage as Neon's apron has today (7, 11,
+  12, 12, 25, 8, none abandoned). At stage 7, about to swarm, the extra bees hang as a beard on the bark under the
+  hole (real: a crowded hive's bees beard out of the door before swarming). Three to six more on the comb edges seen
+  through the mouth. Shown on the page from the same file first.
+- **One answer for "where the bees sit on a hollow":** `HiveSlots.apron(stage, opened)` gives the hole's places when
+  closed and Neon's apron when opened, and every user goes through it: `HiveSlots.cavity`, `HiveSlots.launchers`
+  (line 182), `HoneyBeeEntity.hiveSlot` (line 445) and the moth's `hiveLanding` (line 1513). So the baked wall, the
+  crawlers, the live guards (2, on the sill, fanning at the mouth 11:00 to 16:00), the warning (20 off the sill and
+  lip) and the eruption all use the hole. `HiveDefence.middle` moves to the mouth's middle when closed.
+- **Tests** (`bees`): the guards sit on the sill and lip; the closed slot counts (`HiveModelsTest`); the defence starts
+  at the mouth; the harvest, smoke and queen tests as they are.
+
+### Step 4: the bees move into holes
+
+- **Homes:** a swarm takes an empty old comb first, then an empty tree hole, then a limb (real: scout bees choose a
+  closed cavity, one with old comb most of all). Its new home must still be 100 blocks from every living hive and at
+  most 120 from its old one (`HiveHomes`, lines 30 and 112), so about half find a hole; the rest hang from a limb.
+  Moving in swaps the hole for the hollow at the young stage (step 1's helper); the calm swarm flies to the mouth
+  (`HiveSwarming.landingPoint`, `found`).
+- **New land:** a tree with a free hole gets its wild hive try in the hole, a tree with none a hanging comb, the odds
+  of each set by step 2's measuring so most hives are in holes and enough holes stay free for moths
+  (`WildHiveBalanceTest`).
+- **Tests** (`bees`): a swarm moves into an empty hole and both halves are the hollow; old comb beats a hole beats a
+  limb.
+
+### Step 5: the moth in the holes
+
+- **Its day roost:** at 4:30 to the nearest free hole within its reach (64 to start, set by step 2's measuring; bark
+  stays 32), else bark as now. It lands on the sill, crawls in on Neon's walk and sits just inside on the chamber's side
+  wall, head up, in the dark: **a player who looks in sees it** (my pick: the user wants a player to know it is
+  resting), drawn a little dimmer there (tried on the page first with Neon's model in the hole).
+- **Day moths too:** one the world's spawner puts on bark by day, with a free hole within 16 blocks, is set in the hole
+  instead (otherwise most moths a player meets by day would still be on bark, the user's first complaint).
+- **One moth a hole** (the moth's own `taken` check, no tenant saved); never a hole with bees.
+- **Getting in and out never sticks:** its flights pass through a hole as through a hive (`HoverFlight.fits`, line 222,
+  lets only hives through today, so a moth would hover stuck inside the trunk); the in-hole perch's way out is at the
+  sill, so every way of leaving (dusk, a player, a hit, the hole taken away under it) crawls out and takes off there;
+  loaded again in a hole that is still there it sits in it, else outside.
+- **Disturbed:** a player's eyes within 1.5 blocks of the mouth (0.8 crouching): it squeaks where it sits, wings up,
+  then crawls out onto the sill and flies off.
+- **Its honey raid into a hollow:** lands on the sill and crawls in through the mouth.
+- **Moths far from players** may vanish (insects go past 64 blocks from every player, `PreyInsect.KEEP_NEAR`); no harm,
+  as nobody sees it, and moths near a player take the holes near the player.
+- **Tests** (`land`): to a free hole at dawn and inside; spawned by day into a hole; two never share one; none in a
+  hive; a player near makes it squeak and leave; the hole broken under it; with no hole, bark as before; the raid and
+  the sting to death updated (`aMothStungToDeathInAHollowFallsOutAndLies`). A film scene written; it waits for the
+  user's go.
+
+### Step 6: the check
+
+A full run after step 2 (three steps) and at the end (and before any merge into `master`); a soak of a few days on new
+land counting the holes, the hives in them and the moths in them; the film scenes listed, waiting for the user. In the
+game, the hole's inside may come out darker than on the page (the game's soft shadows in corners); looked at in step 1.
+
+### My picks and additions, in one list (the user may say no to any)
+
+- Holes low, at eye level first (the page's was 4 up).
+- The dead (silver) and charred (black) looks.
+- Holes open only from heart rot's hollow stage on acacias (a second in a camel thorn), 1 to 3 in an old baobab, one
+  in 2 dead standing trees of new land; an empty hole the trunk grows over heals and opens anew.
+- The stage 7 beard of bees under the hole; a few bees seen on the comb edges.
+- A swarm's homes in order: old comb, empty hole, limb; new land's wild hives mostly in holes.
+- The moth: a reach of about 64 for a hole, day moths put straight into one, seen sitting inside, a little dimmer.
+- Breaking a hole gives nothing.
+
+### Not in this plan
+
+Other tenants (hornbills, owls, bats, genets: later animals), honey badgers breaking into hives, wax moths eating an old
+comb away, holes in the figs or the doum palms (not in the tree book).
