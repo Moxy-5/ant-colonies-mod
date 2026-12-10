@@ -227,6 +227,9 @@ line numbers below are from that day.
     `newLandLaysATreesHolesWhereThePureRuleSays` (the camel thorn's holes laid and listed, a baobab's 1 to 3 apart, a
     snag's one, a log's none, the hive in the first hole, the book's count), `aTreeOpensItsHoleOnlyOutOfSight`;
     `TreeGrowthTests`' count of a tree's blocks takes a hole as the tree's (a baobab grown up opens one).
+  - **The full run** (due after steps 0 to 2; 6 servers, 41 minutes; BUGS 627): 20 required tests failed beside others,
+    none the step's doing (each a listed flake with the same message, or new flakes 628 to 632 in code it did not touch;
+    the one in its own code, `aNewAcaciaDiesWithersShedsAndLies`, passed alone 3 of 3 and in both `trees` runs).
 
 ### Step 3: the hive in the hole, and its guards
 
