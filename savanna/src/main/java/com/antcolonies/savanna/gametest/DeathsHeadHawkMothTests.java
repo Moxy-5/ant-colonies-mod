@@ -10,11 +10,15 @@ import com.antcolonies.savanna.animal.DeathsHeadHawkMothEntity.Phase;
 import com.antcolonies.savanna.animal.HoverFlight;
 import com.antcolonies.savanna.bee.Hive;
 import com.antcolonies.savanna.bee.HiveDefence;
+import com.antcolonies.savanna.bee.HiveHomes;
 import com.antcolonies.savanna.block.AcaciaTrunkBlock;
 import com.antcolonies.savanna.block.bush.RaisinBushBlock;
+import com.antcolonies.savanna.block.hive.CavityHiveBlock;
+import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hive.HiveStage;
 import com.antcolonies.savanna.block.hive.HiveWall;
 import com.antcolonies.savanna.block.lily.GrownLilyBlock;
+import com.antcolonies.savanna.block.hole.TreeHoleBlock;
 import com.antcolonies.savanna.block.lily.RiverLilyBlock;
 import com.antcolonies.savanna.registry.AcaciaBlocks;
 import com.antcolonies.savanna.registry.HiveBlocks;
@@ -34,6 +38,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -715,6 +720,46 @@ public class DeathsHeadHawkMothTests {
             helper.assertTrue(flew[0] && flew[1] && a.position().distanceTo(mouth(broken)) > 2.0 && b.position().distanceTo(mouth(filled)) > 2.0,
                     "both should fly off: " + a.about() + "; " + b.about());
         });
+    }
+
+    /**
+     * At noon a moth rests in a tree hole when a swarm moves in (the hole's two blocks swapped for a young hollow, as
+     * {@code HiveSwarming.found} does): it walks out over the sill and stays out of the bees' hollow (the user, 2026-12-10:
+     * "make sure the moth has a detection of not to enter a tree hole occupied by bees").
+     */
+    @GameTest(template = "arena", timeoutTicks = 500, skyAccess = true)
+    public static void aMothInAHoleWalksOutWhenBeesMoveIn(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        ServerLevel level = helper.getLevel();
+        SmallCreatureTests.field(helper, 0, 0, 16, 16);
+        BlockPos upper = holeTree(helper, 8, 10, 7, 4);
+        DeathsHeadHawkMothEntity m = spawned(helper, 6, FEET + 1, 8);
+        helper.assertTrue(inThe(m, upper), "it should be in the hole: " + m.about());
+        m.setHoleReachForTests(24);
+        net.minecraft.world.phys.AABB hollow = new net.minecraft.world.phys.AABB(upper.below()).expandTowards(0, 1, 0);
+        boolean[] walked = {false};
+        long[] left = {-1};
+        helper.onEachTick(() -> {
+            long tick = helper.getTick();
+            if (tick == 20) {
+                BlockState top = HiveHomes.hollowIn(level, upper, HiveWall.FULL);
+                TreeHoleBlock.setPair(level, upper, top, top.setValue(HiveBlock.HALF, DoubleBlockHalf.LOWER));
+                helper.assertTrue(level.getBlockState(upper).getBlock() instanceof CavityHiveBlock, "bees should have moved into the hole");
+                return;
+            }
+            if (tick < 20) {
+                return;
+            }
+            walked[0] |= m.doing() == DeathsHeadHawkMothEntity.WALK;
+            boolean out = !m.inHoleForTests() && !upper.equals(m.holeForTests()) && !hollow.contains(m.position());
+            if (left[0] < 0 && out) {
+                left[0] = tick;
+            } else if (left[0] >= 0) {
+                helper.assertTrue(out, "it went back into the bees' hollow: " + m.about());
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(walked[0] && left[0] >= 0 && helper.getTick() - left[0] >= 100,
+                "it should walk out of the bees' hollow and stay out: walked " + walked[0] + ", out since " + left[0] + ", " + m.about()));
     }
 
     /** A moth saved in its hole is back on its roost when loaded; saved in one broken since, it is loaded outside it, clear of the trunk. */

@@ -40,7 +40,7 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 <body>
 <header>
   <h1>A tree hole for the savanna trees</h1>
-  <p>The hole as its own block, set in the game's own trees. The empty hole and a hive in it are in the game (/antcolonies trees hole, /antcolonies hive acacia); the bees sit where the game puts them. New to compare: the hive's door left open (as now) or narrowed with bee glue, as real honey bees do. Drag to turn, scroll or pinch to zoom.</p>
+  <p>The hole as its own block, set in the game's own trees. The empty hole and a hive in it are in the game (/antcolonies trees hole, /antcolonies hive acacia); the bees sit where the game puts them. A hive's door has the bees' glue rim, as real honey bees narrow a wide door; the open door and the glue wall stay here to compare. Drag to turn, scroll or pinch to zoom.</p>
 </header>
 <div id="wrap"><canvas id="c" aria-label="A tree with a hole in its trunk, drawn as the game draws blocks"></canvas><div id="labels"></div></div>
 <p id="what"></p>
@@ -60,9 +60,9 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
   <div><b>Crumbs on the sill</b><p>A few crumbs of rotten wood lie on the lower lip, pushed out from inside. Bees carry rubbish out, so a hole with a hive in it has none.</p></div>
   <div><b>The tree's own bark</b><p>The hole's bark is the bark of the trunk it sits in, so it matches every acacia's bark age and the baobab's smooth grey. The lip and the inside have their own paint for each kind of tree.</p></div>
   <div><b>Dead and burnt</b><p>When its tree dies the hole weathers silver-grey with the dead bark, its old gum faded. When the tree burns, its lip and gum char black with the bark, the inside scorched brown under a black rim, ash on the sill. The hole changes with its trunk by itself. A baobab never stands dead in the game: it falls to a heap of fibre.</p></div>
-  <div><b>A hive in the hole</b><p>When a swarm moves in, the bees hang their combs inside: Neon's combs, edge on to the opening, so you see the honey, the brood and the pollen between them. In the game today they leave the opening as it is.</p></div>
+  <div><b>A hive in the hole</b><p>When a swarm moves in, the bees hang their combs inside: Neon's combs, edge on to the opening, so you see the honey, the brood and the pollen between them. In the game they narrow its opening with a rim of bee glue (your pick).</p></div>
   <div><b>Bee glue at the door</b><p>Real honey bees like a small door, low on the hollow: offered a choice, they pick an entrance about 4 cm across over one 10 cm across. A door too wide they narrow with propolis, bee glue: resin from plants worked with a little wax, dark red-brown and glossy, never wood. They build it in from the edges until only the door is left. Some bees nearly shut theirs: one Cape bee nest was found closed but for a few holes, each one bee wide. They never wall over the comb itself, only the opening.</p></div>
-  <div><b>The rim or the wall</b><p>The glue rim (my pick) narrows the opening to a door a third its size at its foot, the glue sloping in from the lip like a funnel, so the comb still shows through it. The glue wall shuts it but for four holes one bee wide, as the Cape bee's: the most real, but the comb is hidden. The two bees that stood on the mouth's walls now stand on the glue. The empty hole has no glue: it is the bees' work. The glue stays on an old empty comb after the bees leave.</p></div>
+  <div><b>The rim or the wall</b><p>The glue rim (your pick, in the game) narrows the opening to a door a third its size at its foot, the glue sloping in from the lip like a funnel, so the comb still shows through it. The glue wall shuts it but for four holes one bee wide, as the Cape bee's: the most real, but the comb is hidden. The comb bees are the ones that show through the door. The empty hole has no glue: it is the bees' work. The glue stays on an old empty comb after the bees leave.</p></div>
   <div><b>As the hive grows</b><p>A young hive has a few combs hanging from the top; a mature one fills the hollow. When the bees leave, their old empty comb stays behind in the hole, ready for a new swarm.</p></div>
   <div><b>The guards</b><p>The bees sit where the game puts them, from the same file: guards standing on the sill looking out, bees on the rolled lip round the opening, one climbing onto the sill, a few just inside the mouth, and some on the comb edges you can see through it. In the game two real guards stand on the sill, fanning there in the hot hours, and the alarm pours out of the mouth.</p></div>
   <div><b>About to swarm</b><p>A crowded hive's bees hang out of the door in a clump before the swarm leaves (bearding). Here they beard on the bark under the hole, two layers deep.</p></div>
@@ -73,7 +73,7 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 {
 const DATA = /*DATA*/null;
 const settings = Viewer.settingsFromHash({tree: 'umbrella', look: 'living', fill: 'mature', door: 'rim', cam: 'close', player: 1, moth: 'none', dim: 1});
-const DOORS = [['open', 'Open (as now)'], ['rim', 'Glue rim (my pick)'], ['wall', 'Glue wall']];
+const DOORS = [['open', 'Open (before)'], ['rim', 'Glue rim (in the game)'], ['wall', 'Glue wall']];
 if (!DOORS.some(([k]) => k === settings.door)) settings.door = 'open';
 settings.tree = String(settings.tree);
 if (!(settings.fill in DATA.fills)) settings.fill = 'mature';

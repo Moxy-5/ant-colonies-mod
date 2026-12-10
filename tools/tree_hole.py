@@ -523,8 +523,8 @@ def glued(models, door):
 
 
 def glued_slots(slots, door):
-    """A stage's bee places with the glue in: a bee standing where the glue now is (the two on the mouth's walls) is
-    set on the glue's front there instead, head up, working the glue."""
+    """A stage's bee places with the glue in: a bee standing where the glue now is (the two on the mouth's walls, in the
+    bark's tunnel; never a comb's bees, deeper in) is set on the glue's front there instead, head up, working the glue."""
     fronts = glue_fronts(door)
     out = []
     for s in slots:
@@ -532,7 +532,7 @@ def glued_slots(slots, door):
         n = s["norm"]
         cell = (math.floor(x + 0.5 * n[0]), math.floor(y + 0.5 * n[1]))
         f = fronts.get(cell)
-        if f is not None and z < f + 0.3:
+        if f is not None and FRONT - BARK_T - 0.5 <= z < f + 0.3:
             s = dict(s, pos=_blocks(cell[0] + 0.5, y, f), norm=list(FRONT_N))
         out.append(s)
     return out
@@ -640,25 +640,43 @@ def _seen(y, x, margin=0.7):
     return hw > 0 and 8 - hw + margin <= x <= 8 + hw - margin
 
 
-def hole_slots():
+def _seen_door(y, x, door, margin=0.7):
+    """Whether a point lies in line with the door the bees' glue leaves (a little in from its sides)."""
+    spans = []
+    for r in (int(y) - 1, int(y), int(y) + 1):
+        xs = [c for c, row in GLUE_DOORS[door] if row == r]
+        if not xs:
+            return False
+        spans.append((min(xs), max(xs) + 1))
+    return max(a for a, _ in spans) + margin <= x <= min(b for _, b in spans) - margin
+
+
+def hole_slots(door=None):
     """The file the game reads (beehive/hole_slots.json): each stage's bees in launch order, and the mouth, door and
-    step. Neon's own file (curtain_slots.json) stays as it is: an opened hollow still uses its apron and combs."""
+    step. Neon's own file (curtain_slots.json) stays as it is: an opened hollow still uses its apron and combs. With the
+    bees' glue in the opening (door, the game's HIVE_DOOR): the mouth's wall bees on the glue, the comb bees first those
+    seen through its door, then (a young hive's combs hang above it) those behind the glue, so each stage keeps its count."""
     neon = json.loads(CURTAIN.read_text(encoding="utf-8"))["cavity"]
     stages = {}
     for stage in HIVE_STAGES:
         rnd = random.Random(f"hole bees {stage}")
         chosen = [_slot(w, x, y, z, n, t, rnd.uniform(0, 6.283)) for w, x, y, z, n, t in OUTSIDE[:OUTSIDE_COUNT[stage]]]
+        if door:
+            chosen = glued_slots(chosen, door)
         if stage == "stage_7":
             chosen += [_slot("beard", x, y, z, FRONT_N, t, rnd.uniform(0, 6.283)) for x, y, z, t in BEARD]
-        combs = []
-        for s in sorted(neon[stage]["interior_slots"], key=lambda s: -s["pos"][2]):
-            x, y, z = 8 + 16 * s["pos"][0], 16 + 16 * s["pos"][1], 8 + 16 * s["pos"][2]
-            if len(combs) >= COMB_SEEN[stage] or not (9 <= y <= 24 and _seen(y, x)):
-                continue
-            if all((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2 >= 4.0 for a, b, c in combs):
-                combs.append((x, y, z))
-                chosen.append({"where": "comb", "pos": s["pos"], "norm": s["norm"], "yaw_j": s["yaw_j"],
-                               "phase": s.get("phase", round(rnd.uniform(0, 6.283), 3))})
+        combs, taken = [], set()
+        looks = ([lambda x, y: _seen_door(y, x, door)] if door else []) + [lambda x, y: 9 <= y <= 24 and _seen(y, x)]
+        for seen in looks:
+            for i, s in enumerate(sorted(neon[stage]["interior_slots"], key=lambda s: -s["pos"][2])):
+                x, y, z = 8 + 16 * s["pos"][0], 16 + 16 * s["pos"][1], 8 + 16 * s["pos"][2]
+                if i in taken or len(combs) >= COMB_SEEN[stage] or not seen(x, y):
+                    continue
+                if all((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2 >= 4.0 for a, b, c in combs):
+                    combs.append((x, y, z))
+                    taken.add(i)
+                    chosen.append({"where": "comb", "pos": s["pos"], "norm": s["norm"], "yaw_j": s["yaw_j"],
+                                   "phase": s.get("phase", round(rnd.uniform(0, 6.283), 3))})
         chosen.sort(key=lambda c: LAUNCH.index(c["where"]))
         stages[stage] = {"slots": chosen}
     return {"format_version": 1,
@@ -772,7 +790,7 @@ def main():
         print(f"  {key}: {len(lo['elements'])} + {len(up['elements'])} elements")
     # the same hives with the bees' glue across the opening (the rim or the wall)
     glued_fills = {door: {k: list(glued(m, door)) for k, m in fills.items() if k != "empty"} for door in GLUE_DOORS}
-    glued_bees = {door: {k: page_bees(glued_slots(slots[s]["slots"], door)) for k, s in of_fill.items()}
+    glued_bees = {door: {k: page_bees(hole_slots(door)["stages"][s]["slots"]) for k, s in of_fill.items()}
                   for door in GLUE_DOORS}
     opening = sum(2 * hw for hw in PROFILE.values())
     for door, gap in GLUE_DOORS.items():
@@ -827,9 +845,9 @@ def game():
     for look in GAME_LOOKS:
         folder = TEX / "tree_hole" / look
         folder.mkdir(parents=True, exist_ok=True)
-        for part, img in paint(look).items():
+        for part, img in {**paint(look), **glue_paint(look)}.items():
             img.save(folder / f"{part}.png", "PNG", optimize=True)
-        missing = [p for p in PARTS if not (folder / f"{p}.png").exists()]
+        missing = [p for p in PARTS + GLUE_PARTS if not (folder / f"{p}.png").exists()]
         if missing:
             raise SystemExit(f"{look}: no paint for {missing}")
         written.append(folder)
@@ -840,22 +858,26 @@ def game():
         print("  wrote", w.relative_to(ROOT))
 
 
+# the bees' door in a hive's hole in the game: the glue rim (the user's pick on the tree hole page, 2026-12-10: "the glue
+# rim"), on every stage (a swarm gathers resin from its first days; an old comb keeps it)
+HIVE_DOOR = "rim"
 # the bark and paint a hive in a hole's models carry for each wood (swapped for the trunk's as drawn, client/TrunkLook)
 HIVE_DRESS = {"acacia": ("antcolonies:block/umbrella_thorn_bark_live_0", "umbrella"),
               "baobab": ("antcolonies:block/baobab_bark", "baobab")}
 
 
 def game_hives():
-    """A closed bee hollow drawn as the hole with Neon's combs inside (the tree holes' plan, step 3): its models
-    (cavity_beehive_<wood>_hole_<stage>_<half>), the closed lines of Neon's state files (rewritten in place, so run this
-    after tools/beehive_export.py), the item, and beehive/hole_slots.json."""
+    """A closed bee hollow drawn as the hole with Neon's combs inside (the tree holes' plan, step 3) and the bees' glue
+    rim across its opening (HIVE_DOOR): its models (cavity_beehive_<wood>_hole_<stage>_<half>), the closed lines of
+    Neon's state files (rewritten in place, so run this after tools/beehive_export.py), the item, and
+    beehive/hole_slots.json."""
     models = ASSETS / "models/block"
     written = []
     for wood, (bark, look) in HIVE_DRESS.items():
         for stage in HIVE_STAGES:
-            for half, m in zip(("lower", "upper"), hive(stage, wood)):
+            for half, m in zip(("lower", "upper"), glued(hive(stage, wood), HIVE_DOOR)):
                 m["textures"]["bark"] = bark
-                for part in PARTS:
+                for part in PARTS + GLUE_PARTS:
                     m["textures"][part] = f"antcolonies:block/tree_hole/{look}/{part}"
                 path = models / f"cavity_beehive_{wood}_hole_{stage}_{half}.json"
                 path.write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
@@ -876,7 +898,7 @@ def game_hives():
         item.write_text(json.dumps({"parent": f"antcolonies:block/cavity_beehive_{wood}_hole_stage_6_upper"}, indent=2) + "\n",
                         encoding="utf-8")
         written.append(item)
-    slots = hole_slots()
+    slots = hole_slots(HIVE_DOOR)
     HOLE_SLOTS.write_text(json.dumps(slots, indent=1) + "\n", encoding="utf-8")
     written.append(HOLE_SLOTS)
     print("hive in a hole, bees a stage:", {k: len(v["slots"]) for k, v in slots["stages"].items()})

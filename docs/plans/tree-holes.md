@@ -492,7 +492,7 @@ game, the hole's inside may come out darker than on the page (the game's soft sh
 Other tenants (hornbills, owls, bats, genets: later animals), honey badgers breaking into hives, wax moths eating an old
 comb away, holes in the figs or the doum palms (not in the tree book).
 
-## Bee glue at the door (2026-12-10; page only, waiting for the user's call)
+## Bee glue at the door (2026-12-10; the user's pick: "the glue rim"; in the game)
 
 The user asked whether real bees cover the opening of an open tree hole. Real honey bees like a small door low on the
 hollow (Seeley and Morse: an entrance of 12.5 cm² chosen over 75 cm²; wild nests in hollow trees mostly 10 to 40 cm²)
@@ -504,13 +504,27 @@ bees walling their doors against the death's-head hawk moth; two searches found 
 (the slit the user turned down, "A hive in the hole" above) stood for this glue but was painted as bark.
 
 The page (`python tools/tree_hole.py`, `GLUE_DOORS`; the artifact "Tree Hole Look", the row "The door") shows a hive's
-door three ways: open (as now), a **glue rim** (my pick: the opening narrowed to a door 36 of its 110 px at its foot,
+door three ways: open (before), a **glue rim** (my pick, the user's: the opening narrowed to a door 36 of its 110 px at its foot,
 the comb seen through it, the glue sloping from 0.3 px behind the bark's face at the lip to 1.1 px at the door) or a
 **glue wall** (shut but for four holes one bee wide, the comb hidden). The glue's paint is the mahogany of Neon's comb
 collar (`beehive_propolis_collar`), smoother than wood, a lighter polished ring where the bees walk, amber at its thin
-edges at the door; charred black on a burnt tree. The two bees on the mouth's walls stand on the glue instead; the
-empty hole has none (it is the bees' work); an old empty comb keeps it.
+edges at the door; charred black on a burnt tree. The empty hole has none (it is the bees' work); an old empty comb
+keeps it.
 
-**If the user picks the rim or the wall, the game step:** the glue in the hive's hole models (`game_hives`), its three
-paints in each look's folder, the bee places (`hole_slots.json`: the mouth bees on the glue, the door and the step for
-crawlers), and the moth's honey raid (through the rim's door, or barred by the wall's bee holes: a rule to decide).
+**In the game (2026-12-10, `claude/glue-rim`):** `python tools/tree_hole.py game` puts the rim (`HIVE_DOOR`) in every
+closed hive's hole models, every stage (a swarm gathers resin from its first days), and writes the glue's three paints
+(`glue`, `glue_worn`, `glue_side`) into each look's folder, so `client/TrunkLook.dress` swaps them with the trunk's
+look as it does the hole's own paint (charred on a burnt tree). No Java changes: the rim leaves the sill, the door
+(where crawlers go in) and the moth's way in (step, sill, inside) as they were, all in the rim's door. The bee places
+(`hole_slots.json`): the comb bees are now those seen through the door, then (a young hive's combs hang above it)
+those behind the glue, so every stage keeps its count; the outside bees are as before (no stage uses the two places
+on the mouth's walls, which would stand on the glue). The page's glue mover had also pulled comb bees onto the glue;
+only a bee within the glue's depth moves now. The moth on the lip is about as wide as the rim's door (the page): on
+its honey raid it squeezes in; its walk through is seen only in a film (waits for the user's go).
+
+**The moth and bee holes (the user, 2026-12-10: "make sure the moth has a detection of not to enter a tree hole
+occupied by bees"):** its day roost already never takes one, three ways: a hollow with bees is off the holes' list it
+picks from (`freeHoles`, tested by `twoMothsNeverShareAHoleAndNeitherGoesIntoAHollow`), it looks again on landing at
+the lip (`atHole`), and bees moving in while it sleeps send it out over the sill (`holeKind` 2, now tested by
+`aMothInAHoleWalksOutWhenBeesMoveIn`). Its night honey raid (prey batch 2 step 4) goes into a calm hive on purpose,
+a hollow's through its hole: kept till the user says otherwise (asked 2026-12-10).
