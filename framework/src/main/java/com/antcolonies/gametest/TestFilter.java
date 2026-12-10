@@ -17,7 +17,9 @@ import net.minecraft.server.MinecraftServer;
 /**
  * Runs only some of the game tests, for quick checks while working: start the test server with the environment
  * variable {@code ANTCOLONIES_TESTS} set to a comma-separated list of words. A word can be a category (see
- * {@link #CATEGORIES}, such as {@code termitefood}): every test of it runs. Otherwise the tests whose name (the method's
+ * {@link #CATEGORIES}, such as {@code termitefood}): every test of it runs but its soaks (named {@code stress...}, which
+ * run only when named or with the {@code stress} category; BUGS 647: a 69-minute impala soak ran in every {@code land}
+ * run and held one server an hour). Otherwise the tests whose name (the method's
  * name in lower case, such as {@code termitesroamalloveracathedralmound}) contains the word, or whose class is named by
  * it (such as {@code termiteclimbingtests}), are run. A word starting with {@code =} picks only the test of exactly
  * that name (test revamp R1: the run script reruns a failed test alone, and a plain word would also pick every test
@@ -134,7 +136,11 @@ public final class TestFilter {
                 }
                 for (Class<?> testClass : classes) {
                     for (java.lang.reflect.Method method : testClass.getDeclaredMethods()) {
-                        named.add(method.getName().toLowerCase(Locale.ROOT));
+                        String name = method.getName().toLowerCase(Locale.ROOT);
+                        if (name.startsWith("stress") && !word.equals("stress")) {
+                            continue; // a soak in a class runs only when named (or with the stress category), never with its class's category
+                        }
+                        named.add(name);
                     }
                 }
             }

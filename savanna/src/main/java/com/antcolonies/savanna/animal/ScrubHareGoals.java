@@ -284,10 +284,16 @@ final class ScrubHareGoals {
      * pick: real scrub hares lie up in a scrape under a bush or in a grass tuft, often the same one day after day.
      */
     static BlockPos findForm(ScrubHareEntity h) {
-        Level level = h.level();
-        BlockPos here = h.blockPosition();
+        return findCover(h.level(), h.blockPosition(), FORM_REACH);
+    }
+
+    /**
+     * The nearest ground spot within {@code reach} blocks of {@code here} in tall cover, else the nearest grass tuft, else
+     * {@code here} (the hare's form, and the leopard tortoise's bed for the night, 2026-12-10).
+     */
+    static BlockPos findCover(Level level, BlockPos here, int reach) {
         BlockPos tuft = null;
-        for (int r = 0; r <= FORM_REACH; r++) {
+        for (int r = 0; r <= reach; r++) {
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {

@@ -196,6 +196,21 @@ public final class SavannaMobCategories {
         return nightMoth;
     }
 
+    private static MobCategory leopardTortoise;
+
+    /**
+     * The leopard tortoises' group (2026-12-10, {@code docs/plans/leopard-tortoise-game.md}, the spawning check list): its
+     * own, so no common kind fills its places and it fills none of theirs. Cap 2 round a player (the land plan's
+     * "sometimes" step: a slow, solitary animal met now and then), each spawned alone, friendly, removed past 128 blocks
+     * (kept within 96, {@code LeopardTortoiseEntity.KEEP_NEAR}); my picks.
+     */
+    public static MobCategory leopardTortoise() {
+        if (leopardTortoise == null) {
+            leopardTortoise = MobCategory.valueOf("ANTCOLONIES_LEOPARD_TORTOISE");
+        }
+        return leopardTortoise;
+    }
+
     private static MobCategory tadpole;
 
     /**

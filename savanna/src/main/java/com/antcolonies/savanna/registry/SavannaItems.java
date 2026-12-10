@@ -216,6 +216,10 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> WARTHOG_SPAWN_EGG =
             ITEMS.register("warthog_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.WARTHOG, 0x5E5650, 0xB08A5A, new Item.Properties()));
+    // Chocolate brown with gold (the leopard tortoise's mosaic shell), my pick.
+    public static final DeferredItem<DeferredSpawnEggItem> LEOPARD_TORTOISE_SPAWN_EGG =
+            ITEMS.register("leopard_tortoise_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.LEOPARD_TORTOISE, 0x4A3220, 0xD8A548, new Item.Properties()));
     // Red-brown with cream (the impala's saddle and its pale belly), my pick.
     public static final DeferredItem<DeferredSpawnEggItem> IMPALA_SPAWN_EGG =
             ITEMS.register("impala_spawn_egg",

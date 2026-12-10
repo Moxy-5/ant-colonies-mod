@@ -68,8 +68,19 @@
     "leg_br_2": "leg_br_2",
     "leg_br_3": "leg_br_3"
   },
+  "gaits": {
+    "about": "The game's one gait (the tortoise in the game, 2026-12-10, docs/plans/leopard-tortoise-game.md; my picks): its walk, made for 0.16 blocks a second at the drawn 0.62, played for about 0.24 (a rate near 1.5) at every size, its pace following its size.",
+    "order": ["walk"],
+    "walk": {"min": 0.5, "max": 2.2}
+  },
+  "postures": {
+    "standing": {"hold": "idle"},
+    "shell": {"hold": "retract_hold", "down": "retract_in", "up": ["retract_out"]},
+    "lying": {"hold": "bask", "down": "bask_down", "up": ["bask_up"]}
+  },
   "checks": {
-    "about": "Offline checks for tools/clip_check.py (adult scale 0.62: 1 model px = 0.03875 blocks). Add controller once LeopardTortoiseEntity.java lands.",
+    "about": "Offline checks for tools/clip_check.py (adult scale 0.62: 1 model px = 0.03875 blocks); the blend is read from the game's controller.",
+    "controller": "savanna/src/main/java/com/antcolonies/savanna/animal/LeopardTortoiseEntity.java",
     "px": 0.03875,
     "blend": 5,
     "feet_parts": [

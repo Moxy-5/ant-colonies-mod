@@ -296,6 +296,18 @@ public class SavannaEntities {
                     .clientTrackingRange(8)
                     .build("african_rock_python"));
 
+    // The African leopard tortoise (M9 savanna land animals, 2026-12-10, docs/plans/leopard-tortoise-game.md): Neon's model
+    // drawn at 0.62 of its size (LeopardTortoiseEntity.MODEL_SCALE: 1.48 blocks long, its shell 1.00 long, 0.80 wide, 0.77
+    // tall). Box 0.9 wide and 0.8 tall at size 1, eyes 0.45 (my picks, square boxes fit one-block gaps). From the spawner,
+    // kept near a player: its own group (SavannaMobCategories).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.LeopardTortoiseEntity>> LEOPARD_TORTOISE =
+            ENTITY_TYPES.register("leopard_tortoise", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.LeopardTortoiseEntity::new, SavannaMobCategories.leopardTortoise())
+                    .sized(0.9F, 0.8F)
+                    .eyeHeight(0.45F)
+                    .clientTrackingRange(6)
+                    .build("leopard_tortoise"));
+
     // The common warthog (M9 savanna land animals, 2026-12-03, docs/plans/warthog-game.md): Neon's three models drawn 1.7
     // times their size (WarthogEntity.MODEL_SCALE: a boar 2.5 blocks long without its tail, a sow 2.3; a newborn piglet at
     // its model's 0.9), one type for all, its look by age and sex. Box 1.3 wide and 1.4 tall at a boar's size 1 (a piglet's

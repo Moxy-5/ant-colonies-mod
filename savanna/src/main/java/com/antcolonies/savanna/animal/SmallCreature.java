@@ -617,34 +617,26 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
 
     // --- its body -----------------------------------------------------------------------------------------------------
 
-    /** Its speed carried over from its last tick's travel (blocks a tick; see {@link #travel}). */
-    private Vec3 carried = Vec3.ZERO;
+    /** Its slow walk's speed kept from tick to tick (see {@link SlowWalk}). */
+    private final SlowWalk slowWalk = new SlowWalk();
 
     /**
-     * On a block move its move places it; else it walks as any animal, with one change: Minecraft drops each part of a
-     * speed under 0.003 blocks a tick before it travels (its stop against jitter), and a small creature's slow walk carries
-     * less than that from one tick to the next, so it never built up speed and walked at under half its pace (measured
-     * 2026-12-03: the cricket's walk 0.10 blocks a second, its clip's 0.22; the spider's walk and every fast walk carry
-     * more and were right). While it walks on the ground its own carried speed is kept.
+     * On a block move its move places it; else it walks as any animal, its slow walk's speed kept from tick to tick
+     * ({@link SlowWalk}: Minecraft dropped it, the cricket walked at under half its pace).
      */
     @Override
     public void travel(Vec3 travelVector) {
         if (placement.placed()) {
-            carried = Vec3.ZERO;
+            slowWalk.stop();
             return;                                      // (its duet sets it on its place: no walking, no falling)
         }
         if (rider.travel(mayStartMove())) {
-            carried = Vec3.ZERO;
+            slowWalk.stop();
             return;
         }
-        Vec3 d = getDeltaMovement();
-        if (onGround() && zza != 0.0F) {
-            double x = d.x == 0.0 && Math.abs(carried.x) < 0.003 ? carried.x : d.x;
-            double z = d.z == 0.0 && Math.abs(carried.z) < 0.003 ? carried.z : d.z;
-            setDeltaMovement(x, d.y, z);
-        }
+        slowWalk.keep(this, zza != 0.0F);
         super.travel(travelVector);
-        carried = getDeltaMovement();
+        slowWalk.carried(this);
     }
 
     /** Whether a block move may start: calm, alive, its kind willing, in no duet. */

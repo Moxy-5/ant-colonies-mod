@@ -1,0 +1,155 @@
+# The leopard tortoise in the game, frame by frame (2026-12-10, CLAUDE.md's hard rule: every clip filmed in the real game,
+# frozen and stepped, from three sides; docs/plans/leopard-tortoise-game.md). WAITING FOR THE USER'S GO (no films till told,
+# 2026-12-09). Each clip on a still tortoise named film:<clip> (it plays only that clip, looped) on flat grass, from the
+# side, three quarters from the front and above, and from the front, each burst covering the whole clip; then a led
+# tortoise sent along a strip at its plod (0.24 blocks a second, setting 0.74) and up a 1-block step (Minecraft's own
+# step), stepped from three sides, its body recorded. The still tortoise faces east (+x), 1.48 blocks long (its head 0.95
+# ahead of its middle, its tail 0.55 behind), 0.8 wide, 0.8 tall: the cameras stand 2.6 off its middle at the side and
+# front, 1.8 and 0.8 up at three quarters, clear of its body on every side and of the grass (nothing else in the scene).
+# Pictures are <clip>_<camera>_<nn>. Each tortoise is sent down into the void when its clip is filmed.
+#   ./gradlew runFilm -PfilmScene=tools/film/leopard_tortoise_frames.film   pictures in run-film/screenshots/leopard_tortoise_frames/
+#   python tools/film_sheet.py run-film/screenshots/leopard_tortoise_frames idle_side_ idle_side.png   (contact sheets)
+scene leopard_tortoise_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 50
+wait 40
+cam side 0 0.05 -2.6
+cam three 1.8 0.8 -1.8
+cam front 2.6 0.05 0
+cmd summon antcolonies:leopard_tortoise 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst idle 22 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:leopard_tortoise] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:leopard_tortoise 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst walk 16 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:leopard_tortoise] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:leopard_tortoise 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:graze"'}
+aim film:graze
+wait 10
+cmd tick freeze
+burst graze 26 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:leopard_tortoise] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:leopard_tortoise 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:bite"'}
+aim film:bite
+wait 10
+cmd tick freeze
+burst bite 19 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:leopard_tortoise] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:leopard_tortoise 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:drink"'}
+aim film:drink
+wait 10
+cmd tick freeze
+burst drink 28 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:leopard_tortoise] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:leopard_tortoise 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:retract_in"'}
+aim film:retract_in
+wait 10
+cmd tick freeze
+burst retract_in 13 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:leopard_tortoise] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:leopard_tortoise 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:retract_hold"'}
+aim film:retract_hold
+wait 10
+cmd tick freeze
+burst retract_hold 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:leopard_tortoise] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:leopard_tortoise 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:retract_out"'}
+aim film:retract_out
+wait 10
+cmd tick freeze
+burst retract_out 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:leopard_tortoise] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:leopard_tortoise 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:bask_down"'}
+aim film:bask_down
+wait 10
+cmd tick freeze
+burst bask_down 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:leopard_tortoise] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:leopard_tortoise 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:bask"'}
+aim film:bask
+wait 10
+cmd tick freeze
+burst bask 21 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:leopard_tortoise] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:leopard_tortoise 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:bask_up"'}
+aim film:bask_up
+wait 10
+cmd tick freeze
+burst bask_up 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:leopard_tortoise] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:leopard_tortoise 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst death 24 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:leopard_tortoise] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cam off
+aim off
+# --- led along a strip at its plod and up a 1-block step (its west face at x -5); its body recorded
+scene leopard_tortoise_moves
+cmd time set noon
+cmd weather clear
+cmd fill -20 -61 -6 20 -55 6 minecraft:air
+cmd fill -20 -63 -6 20 -63 6 minecraft:dirt
+cmd fill -20 -62 -6 20 -62 6 minecraft:grass_block
+cmd fill -5 -62 -6 20 -62 6 minecraft:dirt
+cmd fill -5 -61 -6 20 -61 6 minecraft:grass_block
+lens 50
+wait 20
+walker antcolonies:leopard_tortoise -8.5 -61 0.5 -90 Led:1b
+aim film-walker
+cam side 0 0.3 -2.8
+cam three 1.9 0.9 -2.0
+cam front 2.8 0.3 0
+record on 1 all
+go 4 -60 0 0.74
+step 200
+burst tortoise_walk 40 2
+burst tortoise_step 80 2
+record off
+cam off

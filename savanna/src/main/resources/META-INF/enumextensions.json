@@ -233,6 +233,18 @@
         false,
         64
       ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "ANTCOLONIES_LEOPARD_TORTOISE",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "antcolonies:leopard_tortoise",
+        2,
+        true,
+        false,
+        128
+      ]
     }
   ]
 }

@@ -494,6 +494,13 @@ atnighttheherdliesdownwhereitgrazed 0.12
 atnighttheherdliesintheopenwithoneonwatch 0.57
 atnightthesowwatchesthemouthandcharges 0.72
 atorchdownthechimneyleavesthematabeleroomsopen 0.05
+atortoisebasksinthemorningsun 0.00
+atortoisedrinksatwaterintheafternoon 0.05
+atortoisegrazesandplods 0.05
+atortoiseliesintheshadeatmidday 0.04
+atortoisepullsinfromaplayerandcomesoutwhentheygo 0.03
+atortoisesleepsinitsshellincoveratnight 0.03
+atortoisestruckinthefacesnapsthenpullsin 0.01
 atreeawaycatchesupatonce 0.00
 atreegrowsastepadayaroundaplayersblock 0.00
 atreeholegoeswithitstreeasitfallsinsight 0.01
@@ -618,6 +625,7 @@ insectsnoticemovingplayersbytheirpersonality 0.23
 insectswalktheraidsstaircaseofgrassstepswithoutslidingoff 0.28
 itwaitsoverthewaterforadiverthengoeshome 0.10
 larvaewaitwhenthecolonyhasenoughworkers 5.84
+leopardtortoisesspawnbythemselvesonopengrass 0.00
 lightningisdrawntoabigtreeandscarsit 0.00
 lightthingssinkaquarterheavyoneshalfablock 0.51
 littletreesdieandayoungoneleavesabranch 0.00

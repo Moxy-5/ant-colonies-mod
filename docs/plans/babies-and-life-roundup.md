@@ -57,7 +57,7 @@ surprising findings in the code myself (the crocodile's prey rule, the otter pup
 | Rhinoceros beetle | none | no | none | **nothing** | grubs in rotting wood; a hunter |
 | Dragonfly | none | no (her egg dips leave nothing) | none | nothing | nymphs |
 | Death's-head hawk moth | none | no | none | nothing | the caterpillar on the Sodom apple |
-| Leopard tortoise | **not in the game at all** | - | - | - | Neon's model and 12 clips approved 2026-11-22, never put in |
+| Leopard tortoise | **in the game since 2026-12-10** (`claude/leopard-tortoise`, `docs/plans/leopard-tortoise-game.md`) | - | - | - | Neon's model and 12 clips; no eggs yet |
 
 ### What runs through all of them (nine findings)
 
@@ -379,8 +379,8 @@ spawns; needs a nymph model (Neon); the lowest of these.
 
 ### Not in the game yet
 
-**Leopard tortoise** (Neon's model and 12 clips approved 2026-11-22, `docs/handoff/leopard_tortoise.md`): into the game as
-its own step: grazing, basking, drinking, the shell fortress against a hunter or a hit; its own spawning group, the
+**Leopard tortoise** (Neon's model and 12 clips approved 2026-11-22, `docs/handoff/leopard_tortoise.md`; **in the game
+since 2026-12-10, without its eggs**, `docs/plans/leopard-tortoise-game.md`): into the game as its own step: grazing, basking, drinking, the shell fortress against a hunter or a hit; its own spawning group, the
 spawning check list. *Babies:* a female digs a hole with her hind legs in the rains and lays (real); hatchlings come up 8
 days later, tiny, and hide in grass; they and the grown eat grass, flowers and fallen fruit (kei apples, figs), and now
 and then gnaw an old bone (real: tortoises do it for their shells). *Eaten by:* the eagle (hatchlings).
@@ -446,7 +446,7 @@ phase. Films wait for your say-so (the rule), so each step says which scenes wai
 6. **The python's eggs, the eagle's juvenile and fledglings that settle.**
 7. **The small creatures' young:** the moth's caterpillar, dragonfly nymphs, the spider's mating and spiderlings,
    rhinoceros grubs, cricket and locust young, cricket cannibalism.
-8. **The leopard tortoise into the game**, with its eggs.
+8. **The leopard tortoise into the game** (done 2026-12-10), then its eggs.
 
 ## Stale notes the check found (to fix in passing)
 - `docs/LIVING-THINGS.md`: the spider's burrow, hunt and new-land burrows still "PLANNED" (built); the warthog's "the
