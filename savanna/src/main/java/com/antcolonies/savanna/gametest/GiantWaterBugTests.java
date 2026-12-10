@@ -1,6 +1,7 @@
 package com.antcolonies.savanna.gametest;
 
 import com.antcolonies.animal.Sex;
+import com.antcolonies.gametest.TestClock;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.GiantWaterBugEntity;
 import com.antcolonies.savanna.animal.GiantWaterBugEntity.Hang;
@@ -49,6 +50,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * struck, never hurt); a catfish near sends it off; on land a player near makes it play dead, then bite them if still near
  * and crawl off, and a hit from afar makes it play dead and crawl off unbitten. Players are mock players held where they are
  * put ({@link #put}); a survival one is parked out of reach till then ({@link #survivor}).
+ * <p>
+ * Step 4, night flights (each test with its own still clock): a light on the bank pulls a bug out of its pool at 21:00, it
+ * comes down on the grass by the light, crawls in beside it and flies back to the pool at 4:30; by day, or having left its
+ * water last night, a light does not pull it; hungry a day with no meal it flies to another pool; put on the grass at night
+ * it flies to water, and hit in flight it comes down and plays dead first. In the air its body is always in open air.
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -928,6 +934,181 @@ public class GiantWaterBugTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(dead[0] && crawled[0], "it should have played dead and crawled: " + b.about());
             helper.assertTrue(hanging(b), "it should be back in the water, hanging: " + b.about());
+        });
+    }
+
+    // --- step 4, night flights -----------------------------------------------------------------------------------------------
+
+    /** Grass level with the basins' walls (its top at y 3) from x0, z0 to x1, z1 (relative), over stone. */
+    static void bank(GameTestHelper helper, int x0, int z0, int x1, int z1) {
+        ServerLevel level = helper.getLevel();
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, 0, z)), Blocks.STONE.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(x, 1, z)), Blocks.STONE.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(x, 2, z)), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                for (int y = 3; y <= 8; y++) {
+                    level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+    }
+
+    /**
+     * The checks a flight test keeps each tick: in the air its body is in open air (never in a block or the water), and it
+     * never flies faster than its flight. {@code last} holds its last place; {@code seen} gathers the phases it has been in.
+     */
+    static void fliesClear(GameTestHelper helper, GiantWaterBugEntity b, Vec3[] last, java.util.Set<Phase> seen) {
+        if (!b.isAlive()) {
+            return;
+        }
+        Phase p = b.phaseForTests();
+        seen.add(p);
+        if (p == Phase.FLY) {
+            helper.assertTrue(GiantWaterBugEntity.FLY_WINGS.room(helper.getLevel(), GiantWaterBugEntity.FLY_WINGS.body(b.position())),
+                    "flying, its body is in a block or the water: " + b.about());
+            if (last[0] != null) {
+                double moved = b.position().distanceTo(last[0]);
+                helper.assertTrue(moved <= GiantWaterBugEntity.FLY_WINGS.cruise() + 0.01,
+                        "it flew " + String.format("%.3f", moved) + " in a tick: " + b.about());
+            }
+        }
+        helper.assertTrue(b.getAirSupply() == b.getMaxAirSupply(), "the bug is short of air (" + b.getAirSupply() + "): " + b.about());
+        last[0] = b.position();
+    }
+
+    /**
+     * At 21:00 a glowstone on the grass 12 blocks from a pool's edge pulls a bug hanging in the pool: it swims up to the
+     * surface, takes off, flies to it in open air, comes down on the dry grass within 2 blocks of the light and crawls in
+     * to beside it; at 4:30 it takes off again, flies back to the pool, comes down on the water and hangs.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2400, skyAccess = true)
+    public static void atNightAWaterBugFliesToALightAndBackToWaterBeforeDawn(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 21.0);
+        ServerLevel level = helper.getLevel();
+        basin(helper, 2, 2, 10, 12, 1);
+        bank(helper, 12, 1, 28, 13);
+        BlockPos light = helper.absolutePos(new BlockPos(22, 3, 7));
+        level.setBlock(light, Blocks.GLOWSTONE.defaultBlockState(), 3);
+        GiantWaterBugEntity b = bug(helper, 6.5, 2.02, 7.5);
+        double ground = helper.absolutePos(new BlockPos(0, 3, 0)).getY();
+        Vec3 c = Vec3.atCenterOf(light);
+        Vec3[] last = new Vec3[1];
+        java.util.Set<Phase> out = java.util.EnumSet.noneOf(Phase.class), home = java.util.EnumSet.noneOf(Phase.class);
+        int[] under = {0}, skipped = {-1};
+        helper.onEachTick(() -> {
+            fliesClear(helper, b, last, skipped[0] < 0 ? out : home);
+            if (skipped[0] >= 0 || b.phaseForTests() != Phase.OUT || b.lightForTests() == null) {
+                return;
+            }
+            double flat = Math.hypot(b.getX() - c.x, b.getZ() - c.z);
+            helper.assertTrue(flat <= GiantWaterBugEntity.LIGHT_GROUND + 0.75, "it came down " + String.format("%.2f", flat)
+                    + " blocks from the light: " + b.about());
+            helper.assertTrue(!b.isInWater(), "at the light it is in water: " + b.about());
+            if (b.onGround() && Math.abs(b.getY() - ground) < 0.01 && flat <= 1.0 + GiantWaterBugEntity.LIGHT_NEAR + 0.05
+                    && ++under[0] >= 20) {
+                clock.skipTo(4.5);                       // in beside it: dawn comes near
+                skipped[0] = (int) helper.getTick();
+                SavannaMod.LOGGER.info("[water bug] under the light {} blocks from it at tick {}", String.format("%.2f", flat), helper.getTick());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(skipped[0] >= 0 && out.containsAll(java.util.List.of(Phase.RISE, Phase.TAKEOFF, Phase.FLY, Phase.LAND)),
+                    "it should rise, take off, fly and come down by the light, then sit by it: phases " + out + ", " + b.about());
+            helper.assertTrue(home.containsAll(java.util.List.of(Phase.TAKEOFF, Phase.FLY, Phase.LAND)) && hanging(b) && b.isInWater()
+                    && b.lightForTests() == null, "at 4:30 it should fly back to the pool and hang: phases " + home + ", " + b.about());
+            BlockPos at = b.blockPosition();
+            BlockPos lo = helper.absolutePos(new BlockPos(2, 2, 2)), hi = helper.absolutePos(new BlockPos(10, 2, 12));
+            helper.assertTrue(at.getX() >= lo.getX() && at.getX() <= hi.getX() && at.getZ() >= lo.getZ() && at.getZ() <= hi.getZ(),
+                    "it should be back in the pool: " + b.about());
+        });
+    }
+
+    /**
+     * By day a light on the bank does not pull it; at 21:00, having left its water last night, still not; once it last left
+     * 4 nights ago, it sets off (swimming up first).
+     */
+    @GameTest(template = "arena", timeoutTicks = 1000, skyAccess = true)
+    public static void aLightPullsTheWaterBugOnlyAtNightAndAtMostOnceInFourNights(GameTestHelper helper) {
+        TestClock clock = TestClock.still(helper, 12.0);
+        ServerLevel level = helper.getLevel();
+        basin(helper, 2, 2, 10, 12, 1);
+        bank(helper, 12, 1, 28, 13);
+        level.setBlock(helper.absolutePos(new BlockPos(22, 3, 7)), Blocks.GLOWSTONE.defaultBlockState(), 3);
+        GiantWaterBugEntity b = bug(helper, 6.5, 2.02, 7.5);
+        int[] stage = {0};
+        helper.onEachTick(() -> {
+            boolean off = b.phaseForTests() == Phase.RISE || b.phaseForTests().aloft();
+            long t = helper.getTick();
+            if (stage[0] < 2) {
+                helper.assertTrue(!off, (stage[0] == 0 ? "by day" : "having left its water last night") + " it set off: " + b.about());
+            }
+            if (stage[0] == 0 && t >= 220) {
+                clock.skipTo(21.0);
+                b.setLeftNightsAgoForTests(1);
+                stage[0] = 1;
+            } else if (stage[0] == 1 && t >= 520) {
+                b.setLeftNightsAgoForTests(GiantWaterBugEntity.NIGHTS_BETWEEN);
+                stage[0] = 2;
+            } else if (stage[0] == 2 && off) {
+                stage[0] = 3;
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(stage[0] == 3, "4 nights on, the light should pull it: " + b.about()));
+    }
+
+    /**
+     * At 21:00 a bug hungry a game day with no meal (its pool empty for it; it left its water last night, so no light pulls
+     * it) flies to the other pool 22 to 34 blocks off, comes down on the water there and hangs, its home there now.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1500, skyAccess = true)
+    public static void aWaterBugWithNoMealForADayFliesToOtherWater(GameTestHelper helper) {
+        TestClock.still(helper, 21.0);
+        basin(helper, 2, 2, 8, 8, 1);
+        basin(helper, 30, 2, 36, 8, 1);
+        GiantWaterBugEntity b = bug(helper, 5.5, 2.02, 5.5);
+        b.setHungryForTests(GiantWaterBugEntity.EMPTY_WATER);
+        b.setLeftNightsAgoForTests(1);
+        Vec3[] last = new Vec3[1];
+        java.util.Set<Phase> seen = java.util.EnumSet.noneOf(Phase.class);
+        int far = helper.absolutePos(new BlockPos(30, 0, 0)).getX();
+        helper.onEachTick(() -> fliesClear(helper, b, last, seen));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen.containsAll(java.util.List.of(Phase.RISE, Phase.TAKEOFF, Phase.FLY, Phase.LAND)) && hanging(b)
+                    && b.isInWater() && b.getX() >= far && b.home().getX() >= far,
+                    "it should fly to the other pool and hang there, its home there: phases " + seen + ", home " + b.home().toShortString()
+                            + ", " + b.about());
+        });
+    }
+
+    /**
+     * Put on the grass at 21:00 with a pool 12 blocks off and no light, it takes off for the pool; hit over the grass in
+     * flight it comes down (its landing) and plays dead, then gets up, flies on to the pool and hangs there.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1800, skyAccess = true)
+    public static void onLandAtNightTheWaterBugFliesToWaterHitInFlightItDropsAndPlaysDead(GameTestHelper helper) {
+        TestClock.still(helper, 21.0);
+        ServerLevel level = helper.getLevel();
+        basin(helper, 2, 2, 8, 12, 1);
+        bank(helper, 10, 1, 26, 13);
+        GiantWaterBugEntity b = bug(helper, 22.5, 3.2, 7.5);
+        double ground = helper.absolutePos(new BlockPos(0, 3, 0)).getY();
+        int edge = helper.absolutePos(new BlockPos(12, 0, 0)).getX();
+        Vec3[] last = new Vec3[1];
+        java.util.Set<Phase> seen = java.util.EnumSet.noneOf(Phase.class);
+        boolean[] hit = {false}, dead = {false};
+        helper.onEachTick(() -> {
+            fliesClear(helper, b, last, seen);
+            if (!hit[0] && b.phaseForTests() == Phase.FLY && b.getY() > ground + 1.0 && b.getX() > edge) {
+                b.hurt(level.damageSources().generic(), 0.5F);
+                hit[0] = true;
+                helper.assertTrue(b.phaseForTests() == Phase.LAND, "hit in flight it should come down: " + b.about());
+            }
+            dead[0] |= hit[0] && b.phaseForTests() == Phase.PLAY_DEAD;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hit[0] && dead[0], "hit in flight it should come down and play dead: " + b.about());
+            helper.assertTrue(hanging(b) && b.isInWater() && b.getX() < edge, "then it should be in the pool, hanging: " + b.about());
         });
     }
 

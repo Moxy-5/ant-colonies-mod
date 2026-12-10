@@ -943,6 +943,15 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         return blend();
     }
 
+    /**
+     * Drawing only: its death's clips when its kind plays more than its {@code death} (one made once and kept; null: its
+     * {@code death} alone). The giant water bug killed in flight folds its wings in its {@code land} first (2026-12-10).
+     */
+    @Nullable
+    protected RawAnimation deathAnim() {
+        return null;
+    }
+
     /** Drawing only: a clip of its kind's own that comes before everything but a film's and its death (null: none). */
     @Nullable
     protected RawAnimation ownClip() {
@@ -1042,6 +1051,10 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
             return state.setAndContinue(HELD_CLIPS.computeIfAbsent(duetClip, n -> RawAnimation.begin().thenPlayAndHold(n)));
         }
         if (isDeadOrDying()) {
+            RawAnimation dying = held() ? null : deathAnim();
+            if (dying != null) {
+                return state.setAndContinue(dying);
+            }
             String last = held() ? heldClip() : "death";
             return state.setAndContinue(HELD_CLIPS.computeIfAbsent(last, c -> RawAnimation.begin().thenPlayAndHold(c)));
         }

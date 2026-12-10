@@ -6,6 +6,7 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
+import com.antcolonies.colony.Colony;
 import com.antcolonies.entity.body.BlockMoves;
 import com.antcolonies.entity.body.Placement;
 import com.antcolonies.savanna.SavannaMod;
@@ -13,6 +14,7 @@ import com.antcolonies.savanna.block.HippoGrassBlock;
 import com.antcolonies.savanna.block.ReedBlock;
 import com.antcolonies.savanna.block.plant.BlueNileLotusBlock;
 import com.antcolonies.savanna.registry.WoodlandPlantBlocks;
+import com.antcolonies.season.Seasons;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,6 +52,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animation.RawAnimation;
 
 /**
  * The giant water bug, the "toe-biter" ({@code docs/plans/giant-water-bug-game.md}, "my picks" there; Neon's card
@@ -90,6 +93,18 @@ import net.minecraft.world.phys.Vec3;
  * same reach, or a hit, makes it play dead ({@code play_dead_in}, {@code play_dead} for 6 to 12 s, {@code play_dead_out});
  * a player within {@link #BITE_REACH} when it gets up is bitten ({@code bite}, {@link #LAND_BITE} at its {@code hit} note), and
  * it crawls off ({@code crawl}): to water within {@link #CRAWL_TO_WATER} blocks, else {@link #CRAWL_AWAY} away from them.
+ *
+ * <p>Step 4, night flights ({@link #nightFlight}): on dry nights in the rains (the shared season source), from 20:00 to
+ * 2:00, hanging at its spot, it leaves its water at most once a night, each time for a reason it senses: a light it senses
+ * ({@link LightSense}, the moth's rule, shared) pulls it when it last left its water {@link #NIGHTS_BETWEEN} nights ago or
+ * more, and its water empty for it (hungry a game day with no meal, {@link #EMPTY_WATER}) sends it to other water
+ * {@link #NEW_WATER_NEAR} to {@link #NEW_WATER_FAR} blocks off, its home from then on. It swims up to the surface
+ * ({@code swim}), takes off ({@code takeoff}, its feet lifted into the air over the water as the clip lifts its body),
+ * flies ({@code fly}, {@link #FLY_WINGS} at 3 blocks a second, on the flight planner, up over the ground on a long flight as
+ * the moth) and comes down ({@code land}): on the ground within {@link #LIGHT_GROUND} blocks of the light's foot, where it
+ * crawls in under the light ({@code crawl}) and keeps still ({@code idle}) till 4:30; or on the water, where it settles in
+ * and swims to a spot. From 4:30 at a light, or out of the water on any dry night (put there, crawled off), it flies to the
+ * nearest water it can come down on within {@link #NEW_WATER_FAR} blocks. Hit in the air it drops and plays dead.
  */
 public class GiantWaterBugEntity extends SmallCreature implements Placement.DrawsRider {
     /** Neon's drawn scale (0.51 blocks long, 0.77 across its open wings: 1 model px a hundredth of a block). */
@@ -103,9 +118,9 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     static final int OWN_BLEND = 6;
 
     public static final byte HANG = 1, SWIM = 2, SWIM_FAST = 3, STRIKE = 4, FEED = 5, CRAWL = 6, BITE = 7, DEAD_IN = 8, DEAD = 9,
-            DEAD_OUT = 10;
+            DEAD_OUT = 10, TAKEOFF = 11, FLY = 12, LAND = 13;
     static final String[] CLIPS = {"idle", "hang_breathe", "swim", "swim_fast", "strike", "hold_feed", "crawl", "bite", "play_dead_in",
-            "play_dead", "play_dead_out"};
+            "play_dead", "play_dead_out", "takeoff", "fly", "land"};
 
     /** Its body for the water it needs (half its width and its height, blocks) and its swim's speed (0.6 blocks a second). */
     public static final HoverFlight.Wings WINGS = new HoverFlight.Wings(0.24, 0.12, 0.6 / 20.0, true);
@@ -205,6 +220,41 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     /** Its crawl's pace (blocks a second at size 1: Neon's clip's own, 14 model px a second). */
     static final double CRAWL_PACE = 0.14;
 
+    // ---- night flights (step 4; my picks)
+    /**
+     * Its night (Minecraft's day time, 0 is 6:00): it leaves its water from 20:00 to 2:00, stays at a light till 4:30, and
+     * flies back to water from land any time from 20:00 to 6:00.
+     */
+    public static final long FLIGHT_FROM = 14000, FLIGHT_TO = 20000, LIGHT_TILL = 22500, NIGHT_END = 24000;
+    /** A light pulls it when it last left its water this many nights ago or more (so about once in 4 nights). */
+    public static final int NIGHTS_BETWEEN = 4;
+    /** Hungry in its water this long with no meal (ticks: a game day), its water is empty for it and it flies to other water. */
+    public static final int EMPTY_WATER = 24000;
+    /** Other water is this far from its home (blocks); from land it flies to the nearest water within the far one. */
+    public static final int NEW_WATER_NEAR = 16, NEW_WATER_FAR = 48;
+    /** It looks for a flight every this many ticks hanging, and on land with no water found, again after this long. */
+    static final int FLIGHT_LOOK = 100, LOOK_AGAIN = 1200;
+    /** Its body in the air (half its open wings' width, its height; a little more than its box) and its flight's speed (3 blocks a second). */
+    public static final HoverFlight.Wings FLY_WINGS = new HoverFlight.Wings(0.35, 0.3, 3.0 / 20.0);
+    /** Flights longer than this go up to this over the highest ground under them (blocks), as the moth's. */
+    static final double LONG_FLIGHT = 8.0, FLY_UP = 3.0;
+    /** Under a light it comes down on the ground within this many blocks of the light's column, at most this far under it. */
+    public static final int LIGHT_GROUND = 2, LIGHT_DROP = 6;
+    /** It crawls in to within this of the ground nearest the light (blocks). */
+    public static final double LIGHT_NEAR = 0.7;
+    /** Its flight ends this far over the ground it comes down on (blocks); {@code land} brings it down the rest. */
+    static final double LAND_HIGH = 0.2;
+    /** Over water its flight ends this far over the water block's top (blocks: in the air over it). */
+    static final double AIR_GAP = 0.02;
+    /**
+     * Its body's height over its feet in {@code swim} (blocks at size 1: Neon's clip, 7.5 px); a ground clip ({@code takeoff},
+     * {@code land}) draws it at its feet. Its feet rise or sink this much as the one blends into the other, so its body
+     * keeps its place; on the water its body floats this far under the surface.
+     */
+    static final double SWIM_BODY = 0.075, FLOAT = 0.03;
+    /** The clips' moves: {@code takeoff} lifts its body from clip tick 12 to 18; {@code land} drops it in its first 6. */
+    static final int LIFT_FROM = 12, LIFT_TO = 18, LAND_DROP = 6;
+
     private static final EntityDataAccessor<Byte> DATA_COAT = SynchedEntityData.defineId(GiantWaterBugEntity.class, EntityDataSerializers.BYTE);
     /** When it caught what it holds (game time; -1: none): its prey's clip reads how long it has been held. */
     private static final EntityDataAccessor<Long> DATA_CAUGHT_AT = SynchedEntityData.defineId(GiantWaterBugEntity.class, EntityDataSerializers.LONG);
@@ -214,11 +264,21 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
      * catch; on land still (out), playing dead, biting, crawling off.
      */
     public enum Phase {
-        HANG, SWIM, STALK, STRIKE, FEED, OUT, PLAY_DEAD, BITE, CRAWL;
+        HANG, SWIM, STALK, STRIKE, FEED, OUT, PLAY_DEAD, BITE, CRAWL, RISE, TAKEOFF, FLY, LAND;
 
         /** Whether it is on land in this phase. */
         public boolean ashore() {
             return this == OUT || this == PLAY_DEAD || this == BITE || this == CRAWL;
+        }
+
+        /** Whether it takes off, flies or comes down in this phase (placed by its flight, no physics). */
+        public boolean aloft() {
+            return this == TAKEOFF || this == FLY || this == LAND;
+        }
+
+        /** Whether this phase is part of a flight (the swim up to the surface before it too). */
+        boolean flight() {
+            return this == RISE || aloft();
         }
     }
 
@@ -252,6 +312,32 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     private Vec3 fleeFrom;
     /** Playing dead, its tick it gets up. */
     private int deadUntil;
+    /** Its night flight: its route in the air, where its feet come down and whether on water. */
+    @Nullable
+    private HoverFlight flight;
+    @Nullable
+    private Vec3 downAt;
+    private boolean downOnWater;
+    /**
+     * Its takeoff's lift (its feet from where to where its flight starts; from the water its body is floated up first), and
+     * its landing's start.
+     */
+    @Nullable
+    private Vec3 liftFrom, liftTo;
+    private boolean liftFromWater;
+    /** Knocked out of the air: it comes down in its landing and plays dead there. */
+    private boolean hitDown;
+    /** The light it flew to and the ground nearest it, that it crawls in to (null: none). */
+    @Nullable
+    private BlockPos light;
+    @Nullable
+    private Vec3 underLight;
+    /** The night it last left its water (the shared clock's day number). */
+    private long leftOn = Long.MIN_VALUE / 2;
+    /** How long it has been hungry in the water with no meal (ticks). */
+    private int hungryFor;
+    /** On land with no water found to fly to, it looks again at this tick. */
+    private int lookAgainAt;
 
     public GiantWaterBugEntity(EntityType<? extends GiantWaterBugEntity> type, Level level) {
         super(type, level);
@@ -376,17 +462,26 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         pitchTo(0.0F);
     }
 
-    /** Dead in the water it lies long enough to sink to the bed first. */
+    /** Dead in the water it lies long enough to sink to the bed first; killed in flight, its landing's fold first too. */
     @Override
     protected int liesDead() {
-        return isInWater() ? SINKS : super.liesDead();
+        return isInWater() ? SINKS : super.liesDead() + (doing() == FLY ? doingTicks(LAND) : 0);
     }
 
-    /** In the water: its phases place it, no physics; out of it: it falls and stands as any animal. */
-    private void waterMode(boolean inWater) {
-        noPhysics = inWater;
-        setNoGravity(inWater);
-        if (inWater) {
+    /** Killed in flight it folds its wings in its {@code land} as it drops, then dies (a straight blend snapped them shut). */
+    private static final RawAnimation FALL_DEAD = RawAnimation.begin().thenPlay("land").thenPlayAndHold("death");
+
+    @Override
+    @Nullable
+    protected RawAnimation deathAnim() {
+        return doing() == FLY ? FALL_DEAD : null;
+    }
+
+    /** In the water or the air: its phases place it, no physics; on land: it falls and stands as any animal. */
+    private void placed(boolean placed) {
+        noPhysics = placed;
+        setNoGravity(placed);
+        if (placed) {
             setDeltaMovement(Vec3.ZERO);
         }
     }
@@ -418,6 +513,9 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
             settleWhereItIs(level);
         }
         phaseTicks++;
+        if (hungry() && !phase.ashore() && !phase.aloft()) {
+            hungryFor++;                                 // its water empty for it: a day of this and it flies (step 4)
+        }
         switch (phase) {
             case HANG -> hanging(level);
             case SWIM -> swimming(level);
@@ -428,6 +526,10 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
             case PLAY_DEAD -> playingDead(level);
             case BITE -> biting(level);
             case CRAWL -> crawling(level);
+            case RISE -> rising(level);
+            case TAKEOFF -> takingOff(level);
+            case FLY -> flying(level);
+            case LAND -> landing(level);
         }
     }
 
@@ -444,14 +546,29 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         halt();                                          // (crawling into the water: its route ends)
         if (!wet()) {
             letGo();
-            waterMode(false);
+            placed(false);
             hang = null;
             setDoing(CALM);
             setPhase(Phase.OUT);
             return;
         }
-        waterMode(true);
+        placed(true);
+        sinkIn(level);
         goToSpot(level, null);
+    }
+
+    /** Come into the water at its top (down from a flight, dropped in): its feet sunk to a swim's depth, its body in it. */
+    private void sinkIn(ServerLevel level) {
+        if (WINGS.room(level, WINGS.body(position()))) {
+            return;
+        }
+        BlockPos top = topWater(level, Mth.floor(getX()), Mth.floor(getZ()));
+        if (top != null) {
+            Vec3 under = new Vec3(getX(), top.getY() + surfaceIn(level, top) - (FLOAT + SWIM_BODY) * getScale(), getZ());
+            if (under.y < getY() && WINGS.room(level, WINGS.body(under))) {
+                setPos(under.x, under.y, under.z);
+            }
+        }
     }
 
     /**
@@ -528,6 +645,11 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     private void setPhase(Phase p) {
         phase = p;
         phaseTicks = 0;
+        if (!p.flight()) {
+            flight = null;                               // (a flight cut short: a dart, a hit, a fall)
+            downAt = liftFrom = liftTo = null;
+            hitDown = false;
+        }
     }
 
     private void startHang(Hang h) {
@@ -555,6 +677,9 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
             return;
         }
         setDoing(HANG);
+        if (phaseTicks % FLIGHT_LOOK == 0 && nightFlight(level)) {
+            return;
+        }
         if (!hungry()) {
             return;                                      // full: prey may swim past
         }
@@ -583,17 +708,8 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         if (hang != null && watch(level)) {
             return;                                      // (on a dart, hang null, it is fleeing already)
         }
-        Vec3 at = swim.step(position());
-        Vec3 v = swim.velocity();
-        setPos(at.x, at.y, at.z);
-        setDeltaMovement(v);
-        double flat = Math.sqrt(v.x * v.x + v.z * v.z);
-        if (flat > 0.004) {
-            turnTo((float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90.0F, TURN);
-        }
-        double speed = v.length();
-        pitchTo(speed > 0.004 ? Mth.clamp((float) (Mth.atan2(v.y, flat) * Mth.RAD_TO_DEG), -PITCH_MOST, PITCH_MOST) : 0.0F);
-        setDoing(speed > FAST_FROM ? SWIM_FAST : SWIM);
+        Vec3 at = along(swim);
+        setDoing(swim.velocity().length() > FAST_FROM ? SWIM_FAST : SWIM);
         if (swim.there(at)) {
             swim = null;
             if (hang != null) {
@@ -607,13 +723,41 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         }
     }
 
-    /** Hit: in the water it darts off along the bottom away from what hit it and settles at a spot there; on land it plays dead. */
+    /** One tick along a swim or a flight: placed there, turned to its way, tilted to its climb. Its new place. */
+    private Vec3 along(HoverFlight route) {
+        Vec3 at = route.step(position());
+        Vec3 v = route.velocity();
+        setPos(at.x, at.y, at.z);
+        setDeltaMovement(v);
+        double flat = Math.sqrt(v.x * v.x + v.z * v.z);
+        if (flat > 0.004) {
+            turnTo((float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90.0F, TURN);
+        }
+        pitchTo(v.length() > 0.004 ? Mth.clamp((float) (Mth.atan2(v.y, flat) * Mth.RAD_TO_DEG), -PITCH_MOST, PITCH_MOST) : 0.0F);
+        return at;
+    }
+
+    /**
+     * Hit: in the water it darts off along the bottom away from what hit it and settles at a spot there; on land it plays
+     * dead; in the air it drops (into the water: it darts; onto land: it plays dead).
+     */
     @Override
     protected void hurtBy(DamageSource source) {
         if (!(level() instanceof ServerLevel level)) {
             return;
         }
         Entity by = source.getEntity();
+        if (phase.aloft()) {
+            Vec3 from = by != null ? by.position() : null;
+            if (wet()) {
+                settleWhereItIs(level);
+                flee(level, from != null ? from : position().add(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5));
+            } else if (phase != Phase.FLY || !knockedDown(level, from)) {
+                placed(false);                           // it drops where it is, stiff
+                playDead(from);
+            }
+            return;
+        }
         if (phase.ashore()) {
             if (phase == Phase.PLAY_DEAD && doing() != DEAD_OUT) {
                 deadUntil = tickCount + deadTime();      // hit lying still: it lies on, its time again
@@ -737,7 +881,11 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         return DEAD_LEAST + random.nextInt(DEAD_MOST - DEAD_LEAST + 1);
     }
 
-    /** On land: it keeps still, alarmed by a player near; into the water (crawled or put in), it settles there. */
+    /**
+     * On land: it keeps still, alarmed by a player near; into the water (crawled or put in), it settles there. At a light at
+     * night it crawls in under it; with no light (put on land, crawled off, or 4:30 come) it flies back to water on a dry
+     * night.
+     */
     private void ashore(ServerLevel level) {
         setDoing(CALM);
         if (intoWater(level)) {
@@ -746,6 +894,12 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         Entity near = alarmAt(level, position(), false);
         if (near != null) {
             playDead(near.position());
+            return;
+        }
+        if (light != null) {
+            atLight(level);
+        } else if (tickCount >= lookAgainAt && dryNight(level, FLIGHT_FROM, NIGHT_END) && onGround()) {
+            backToWater(level);
         }
     }
 
@@ -859,6 +1013,405 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
             return;
         }
         setDoing(CRAWL);
+    }
+
+    // --- night flights (step 4) -----------------------------------------------------------------------------------------
+
+    /** The day time on the shared clock here (Minecraft's: 0 is 6:00), within one day. */
+    private long dayTime(Level level) {
+        return Math.floorMod(Colony.dayTimeAt(level, blockPosition()), 24000L);
+    }
+
+    /** Which night it is (the shared clock's day number: a night from 20:00 to 6:00 lies within one). */
+    private long night(Level level) {
+        return Math.floorDiv(Colony.dayTimeAt(level, blockPosition()), 24000L);
+    }
+
+    /** Whether it is a dry night here between these day times. */
+    private boolean dryNight(Level level, long from, long to) {
+        long t = dayTime(level);
+        return t >= from && t < to && !level.isRainingAt(BlockPos.containing(getX(), getY() + 1.0, getZ()));
+    }
+
+    /**
+     * Its night flight out of its water, looked for while it hangs: on a dry night in the rains, 20:00 to 2:00, once a night
+     * at most. A light it senses pulls it, when it left its water {@link #NIGHTS_BETWEEN} nights ago or more; else, hungry
+     * a game day with no meal (its water empty for it), it flies to other water. True when it sets off (swimming up first).
+     */
+    private boolean nightFlight(ServerLevel level) {
+        if (!dryNight(level, FLIGHT_FROM, FLIGHT_TO) || Seasons.now(level, blockPosition()) != Seasons.Season.RAINS) {
+            return false;
+        }
+        long tonight = night(level);
+        if (tonight == leftOn) {
+            return false;
+        }
+        if (tonight - leftOn >= NIGHTS_BETWEEN) {
+            BlockPos l = LightSense.find(level, position());
+            if (l != null) {
+                List<Vec3> grounds = groundsUnder(level, l);
+                if (!grounds.isEmpty()) {
+                    Vec3 down = grounds.get(random.nextInt(grounds.size()));   // it thumps down anywhere near; crawls in after
+                    if (leaveWater(level, down, false)) {
+                        light = l;
+                        underLight = grounds.get(0);
+                        leftOn = tonight;
+                        return true;
+                    }
+                }
+            }
+        }
+        if (hungryFor >= EMPTY_WATER) {
+            BlockPos w = waterToComeDownOn(level, home(), NEW_WATER_NEAR, NEW_WATER_FAR);
+            if (w != null && leaveWater(level, onWater(level, w), true)) {
+                leftOn = tonight;
+                hungryFor = 0;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Off out of the water: it swims up to the surface where it is, then takes off, its flight planned from the air over
+     * the water to where its feet come down; false when there is no way.
+     */
+    private boolean leaveWater(ServerLevel level, Vec3 down, boolean onWater) {
+        BlockPos top = topWater(level, Mth.floor(getX()), Mth.floor(getZ()));
+        if (top == null) {
+            return false;
+        }
+        double s = getScale();
+        Vec3 up = new Vec3(getX(), top.getY() + surfaceIn(level, top) - (FLOAT + SWIM_BODY) * s, getZ());
+        Vec3 off = new Vec3(getX(), top.getY() + 1.0 + AIR_GAP, getZ());
+        if (!WINGS.room(level, WINGS.body(up)) || !FLY_WINGS.room(level, FLY_WINGS.body(off))) {
+            return false;
+        }
+        HoverFlight air = planAir(level, off, down, onWater);
+        HoverFlight rise = air == null ? null : HoverFlight.plan(level, WINGS, position(), up, Vec3.ZERO, WINGS.cruise());
+        if (rise == null) {
+            return false;
+        }
+        target = null;
+        hang = null;
+        swim = rise;
+        setPhase(Phase.RISE);
+        flight = air;
+        downAt = down;
+        downOnWater = onWater;
+        liftTo = off;
+        liftFromWater = true;
+        return true;
+    }
+
+    /** Off from land: it takes off where it stands, its flight planned from there; false when there is no way. */
+    private boolean leaveLand(ServerLevel level, Vec3 down, boolean onWater) {
+        Vec3 up = position().add(0.0, AIR_GAP, 0.0);     // its flight starts just clear of the ground, never resting on it
+        HoverFlight air = planAir(level, up, down, onWater);
+        if (air == null) {
+            return false;
+        }
+        halt();
+        setPhase(Phase.TAKEOFF);
+        flight = air;
+        downAt = down;
+        downOnWater = onWater;
+        liftTo = up;
+        liftFromWater = false;
+        startTakeoff();
+        return true;
+    }
+
+    /** Its route in the air from where it takes off to over where its feet come down. */
+    @Nullable
+    private HoverFlight planAir(ServerLevel level, Vec3 from, Vec3 down, boolean onWater) {
+        Vec3 to = over(down, onWater);
+        if (!FLY_WINGS.room(level, FLY_WINGS.body(to))) {
+            return null;
+        }
+        return HoverFlight.cruise(level, FLY_WINGS, from, to, Vec3.ZERO, FLY_WINGS.cruise(), LONG_FLIGHT, FLY_UP);
+    }
+
+    /** Where its flight ends over where its feet come down: over the ground, or in the air over the water block. */
+    static Vec3 over(Vec3 down, boolean onWater) {
+        return onWater ? new Vec3(down.x, Mth.floor(down.y) + 1.0 + AIR_GAP, down.z) : down.add(0.0, LAND_HIGH, 0.0);
+    }
+
+    /** Where its feet come down on a water block: its middle, its body floating at the surface. */
+    Vec3 onWater(LevelReader level, BlockPos w) {
+        return new Vec3(w.getX() + 0.5, w.getY() + surfaceIn(level, w) - FLOAT * getScale(), w.getZ() + 0.5);
+    }
+
+    /** At the surface or on the ground: the takeoff begins (its feet held, then lifted into the air with the clip's body). */
+    private void startTakeoff() {
+        swim = null;
+        liftFrom = position();
+        placed(true);
+        setPhase(Phase.TAKEOFF);
+        setDoing(TAKEOFF);
+    }
+
+    private void rising(ServerLevel level) {
+        if (swim == null || flight == null) {
+            settleWhereItIs(level);
+            return;
+        }
+        if (watch(level)) {
+            return;                                      // alarmed on its way up: it darts off instead
+        }
+        Vec3 at = along(swim);
+        setDoing(SWIM);
+        if (swim.there(at)) {
+            startTakeoff();
+        } else if (swim.late()) {
+            settleWhereItIs(level);
+        }
+    }
+
+    private void takingOff(ServerLevel level) {
+        if (flight == null || liftFrom == null || liftTo == null) {
+            fall(level);
+            return;
+        }
+        int t = doingFor();
+        double floated = liftFromWater ? Mth.clamp(t / (double) blend(), 0.0, 1.0) * SWIM_BODY * getScale() : 0.0;
+        double lift = Mth.clamp((clipTick() - LIFT_FROM) / (double) (LIFT_TO - LIFT_FROM), 0.0, 1.0);
+        double y = Mth.lerp(lift, liftFrom.y + floated, liftTo.y);
+        setPos(liftFrom.x, y, liftFrom.z);
+        setDeltaMovement(Vec3.ZERO);
+        pitchTo(0.0F);
+        if (playedOut()) {
+            setPos(liftTo.x, liftTo.y, liftTo.z);
+            setPhase(Phase.FLY);
+            setDoing(FLY);
+        }
+    }
+
+    private void flying(ServerLevel level) {
+        if (flight == null) {
+            fall(level);
+            return;
+        }
+        Vec3 at = along(flight);
+        setDoing(FLY);
+        if (flight.there(at)) {
+            liftFrom = position();
+            setPhase(Phase.LAND);
+            setDoing(LAND);
+        } else if (flight.late()) {
+            fall(level);                                 // something put in its way: it drops
+        }
+    }
+
+    /**
+     * Hit in flight: it comes down in its landing (its wings folding) on what is under it, the ground (where it plays dead)
+     * or the water (where it settles in); false when nothing is under it near enough.
+     */
+    private boolean knockedDown(ServerLevel level, @Nullable Vec3 from) {
+        BlockPos.MutableBlockPos p = BlockPos.containing(getX(), getY(), getZ()).mutable();
+        for (int i = 0; i < 16 && level.isLoaded(p); i++, p.move(Direction.DOWN)) {
+            BlockState s = level.getBlockState(p);
+            if (s.getFluidState().is(FluidTags.WATER)) {
+                BlockPos w = topWater(level, p.getX(), p.getZ());
+                if (w == null) {
+                    return false;
+                }
+                downAt = new Vec3(getX(), onWater(level, w).y, getZ());
+                downOnWater = true;
+            } else if (!s.getCollisionShape(level, p).isEmpty()) {
+                double top = p.getY() + s.getCollisionShape(level, p).max(Direction.Axis.Y);
+                if (top > getY() + 1.0E-3) {
+                    return false;                        // (in a block already: it just drops)
+                }
+                downAt = new Vec3(getX(), top, getZ());
+                downOnWater = false;
+            } else {
+                continue;
+            }
+            flight = null;
+            liftFrom = position();
+            hitDown = true;
+            fleeFrom = from;
+            setPhase(Phase.LAND);
+            setDoing(LAND);
+            return true;
+        }
+        return false;
+    }
+
+    /** Its flight cut short: it drops where it is (into the water it settles there). */
+    private void fall(ServerLevel level) {
+        placed(false);
+        setPhase(Phase.OUT);
+        setDoing(CALM);
+    }
+
+    /**
+     * Coming down: it is lowered to where its feet come down as the clip brakes and thumps down; on the water its feet then
+     * sink to a swim's depth as it blends into its swim (its body keeping its place), and it settles in.
+     */
+    private void landing(ServerLevel level) {
+        if (downAt == null || liftFrom == null) {
+            fall(level);
+            return;
+        }
+        int t = doingFor();
+        setDeltaMovement(Vec3.ZERO);
+        if (doing() == LAND) {
+            double share = Mth.clamp(t / (double) (blend() + LAND_DROP), 0.0, 1.0);
+            Vec3 at = liftFrom.lerp(downAt, share);
+            setPos(at.x, at.y, at.z);
+            pitchTo(0.0F);
+            if (!playedOut()) {
+                return;
+            }
+            if (downOnWater) {
+                liftFrom = position();
+                setDoing(SWIM);                          // into the water: its body floats on as its feet sink
+                return;
+            }
+            placed(false);
+            if (hitDown) {
+                Vec3 from = fleeFrom;
+                playDead(from);                          // knocked down: it lies stiff
+                return;
+            }
+            setPhase(Phase.OUT);                         // down on the ground (under its light, or wherever it came)
+            setDoing(CALM);
+            return;
+        }
+        double sink = Mth.clamp(t / (double) blend(), 0.0, 1.0) * SWIM_BODY * getScale();
+        setPos(liftFrom.x, liftFrom.y - sink, liftFrom.z);
+        if (t >= blend()) {
+            BlockPos w = topWater(level, Mth.floor(getX()), Mth.floor(getZ()));
+            setHome(w != null ? w : blockPosition());   // its new water (or its old one, back from a light)
+            light = null;
+            underLight = null;
+            settleWhereItIs(level);
+        }
+    }
+
+    /**
+     * At its light: it crawls in to the ground nearest the light (unless a player there would alarm it) and keeps still
+     * there facing it; at 4:30 (or by day, or its light out) the light holds it no more.
+     */
+    private void atLight(ServerLevel level) {
+        long t = dayTime(level);
+        if (!level.isLoaded(light) || !LightSense.shines(level, light) || t >= LIGHT_TILL || t < FLIGHT_FROM) {
+            light = null;                                // back to water next
+            underLight = null;
+            return;
+        }
+        if (underLight == null || position().distanceTo(underLight) <= LIGHT_NEAR) {
+            Vec3 c = Vec3.atCenterOf(light);
+            turnTo((float) (Mth.atan2(c.z - getZ(), c.x - getX()) * Mth.RAD_TO_DEG) - 90.0F, HANG_TURN * 0.5F);
+            return;                                      // under it: still, facing it
+        }
+        if (phaseTicks % 20 == 10 && onGround() && !alarmed(level, underLight, false)
+                && go(underLight.x, underLight.y, underLight.z, CRAWL_PACE)) {
+            setPhase(Phase.CRAWL);                       // pulled in to the light
+            setDoing(CRAWL);
+        }
+    }
+
+    /** Whether anything would alarm it at a place ({@link #alarmReach}). */
+    private boolean alarmed(ServerLevel level, Vec3 at, boolean inWater) {
+        for (Entity e : level.getEntities(this, new AABB(at, at).inflate(HUNTER_NEAR + 1.0), e -> alarmReach(e, inWater) > 0.0)) {
+            if (e.position().distanceTo(at) <= alarmReach(e, inWater)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Out of the water on a dry night: off to the nearest water it can come down on (none: it looks again in a minute). */
+    private void backToWater(ServerLevel level) {
+        BlockPos w = waterToComeDownOn(level, blockPosition(), 0, NEW_WATER_FAR);
+        if (w == null || !leaveLand(level, onWater(level, w), true)) {
+            lookAgainAt = tickCount + LOOK_AGAIN;
+        }
+    }
+
+    /**
+     * The ground it comes down on under a light: within {@link #LIGHT_GROUND} blocks of its column, at most
+     * {@link #LIGHT_DROP} under it, dry and firm, with room to come down, none where a player would alarm it; nearest the
+     * light's column first.
+     */
+    List<Vec3> groundsUnder(ServerLevel level, BlockPos l) {
+        List<Vec3> out = new ArrayList<>();
+        for (int dx = -LIGHT_GROUND; dx <= LIGHT_GROUND; dx++) {
+            for (int dz = -LIGHT_GROUND; dz <= LIGHT_GROUND; dz++) {
+                if (dx * dx + dz * dz > LIGHT_GROUND * LIGHT_GROUND) {
+                    continue;
+                }
+                for (int y = l.getY() + 1; y >= l.getY() - LIGHT_DROP; y--) {
+                    BlockPos p = new BlockPos(l.getX() + dx, y, l.getZ() + dz);
+                    if (!level.isLoaded(p)) {
+                        break;
+                    }
+                    BlockState s = level.getBlockState(p);
+                    if (!s.getFluidState().isEmpty()) {
+                        break;                           // water under the light: no ground here
+                    }
+                    if (!s.getCollisionShape(level, p).isEmpty()) {
+                        continue;
+                    }
+                    BlockPos below = p.below();
+                    BlockState b = level.getBlockState(below);
+                    if (below.equals(l) || !b.getFluidState().isEmpty() || !b.isFaceSturdy(level, below, Direction.UP)) {
+                        continue;
+                    }
+                    Vec3 feet = new Vec3(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+                    if (FLY_WINGS.room(level, FLY_WINGS.body(feet)) && FLY_WINGS.room(level, FLY_WINGS.body(over(feet, false)))
+                            && !alarmed(level, feet, false)) {
+                        out.add(feet);
+                    }
+                    break;
+                }
+            }
+        }
+        Vec3 c = Vec3.atCenterOf(l);
+        out.sort(Comparator.comparingDouble(f -> Math.hypot(f.x - c.x, f.z - c.z) + Math.abs(f.y - c.y) * 0.1));
+        return out;
+    }
+
+    /**
+     * The nearest water it can come down on from {@code near} to {@code far} blocks of a place (the top water, open over
+     * it to come down, room to swim under its surface), looked for ring by ring outward, or null.
+     */
+    @Nullable
+    BlockPos waterToComeDownOn(ServerLevel level, BlockPos c, int near, int far) {
+        for (int r = near; r <= far; r++) {
+            BlockPos best = null;
+            double bestD = Double.MAX_VALUE;
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+                        continue;                        // this ring only
+                    }
+                    double d = dx * dx + dz * dz;
+                    if (d < (double) near * near || d > (double) far * far || d >= bestD) {
+                        continue;
+                    }
+                    BlockPos w = topWater(level, c.getX() + dx, c.getZ() + dz);
+                    if (w != null && comesDownOn(level, w)) {
+                        best = w;
+                        bestD = d;
+                    }
+                }
+            }
+            if (best != null) {
+                return best;
+            }
+        }
+        return null;
+    }
+
+    /** Whether it can come down on this top water: room in the air over it and to swim under its surface. */
+    private boolean comesDownOn(ServerLevel level, BlockPos w) {
+        Vec3 down = onWater(level, w);
+        return FLY_WINGS.room(level, FLY_WINGS.body(over(down, true)))
+                && WINGS.room(level, WINGS.body(down.subtract(0.0, SWIM_BODY * getScale(), 0.0)));
     }
 
     // --- its hunt (step 2) ------------------------------------------------------------------------------------------------
@@ -1190,6 +1743,7 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         entityData.set(DATA_CAUGHT_AT, -1L);
         level.sendParticles(ParticleTypes.BUBBLE, c.x, c.y, c.z, 8, 0.06, 0.06, 0.06, 0.02);
         hungryAt = tickCount + (bigMeal ? BIG_FULL : SMALL_FULL);
+        hungryFor = 0;
         fedFor = 0;
         if (hang == null) {
             settleWhereItIs(level);
@@ -1438,6 +1992,16 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         super.addAdditionalSaveData(tag);
         tag.putByte("Coat", (byte) coat());
         tag.putInt("FullFor", Math.max(0, hungryAt - tickCount));
+        tag.putInt("HungryFor", hungryFor);
+        if (leftOn > Long.MIN_VALUE / 2) {
+            tag.putLong("LeftOn", leftOn);
+        }
+        if (light != null && underLight != null) {
+            tag.putLong("Light", light.asLong());
+            tag.putDouble("UnderLightX", underLight.x);
+            tag.putDouble("UnderLightY", underLight.y);
+            tag.putDouble("UnderLightZ", underLight.z);
+        }
         boolean feeding = phase == Phase.FEED && holding() != null;
         if (feeding) {                                   // (its catch is saved with it, as its rider)
             tag.putInt("FedFor", fedFor);
@@ -1462,6 +2026,14 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
             setCoat(tag.getByte("Coat"));
         }
         hungryAt = tickCount + tag.getInt("FullFor");
+        hungryFor = tag.getInt("HungryFor");
+        if (tag.contains("LeftOn")) {
+            leftOn = tag.getLong("LeftOn");
+        }
+        if (tag.contains("Light")) {
+            light = BlockPos.of(tag.getLong("Light"));
+            underLight = new Vec3(tag.getDouble("UnderLightX"), tag.getDouble("UnderLightY"), tag.getDouble("UnderLightZ"));
+        }
         if (tag.contains("HangY")) {
             startHang(new Hang(new Vec3(tag.getDouble("HangX"), tag.getDouble("HangY"), tag.getDouble("HangZ")), tag.getFloat("HangYaw"),
                     tag.getByte("HangKind")));
@@ -1485,6 +2057,10 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
                 + (holding() == null ? "" : ", holding " + holding().getType().getDescriptionId() + " fed " + fedFor)
                 + (hang == null ? "" : " at " + String.format("%.2f %.2f %.2f", hang.at.x, hang.at.y, hang.at.z) + " kind " + hang.kind)
                 + (phase == Phase.PLAY_DEAD ? ", up in " + (deadUntil - tickCount) : "")
+                + (downAt == null ? "" : ", coming down " + (downOnWater ? "on water" : "on land") + " at "
+                        + String.format("%.2f %.2f %.2f", downAt.x, downAt.y, downAt.z))
+                + (light == null ? "" : ", at the light " + light.toShortString())
+                + ", hungry with no meal " + hungryFor
                 + ", for " + phaseTicks;
     }
 
@@ -1530,5 +2106,27 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     @Nullable
     public LivingEntity targetForTests() {
         return target;
+    }
+
+    /** Hungry in the water with no meal this long (ticks), so a test need not wait a game day. */
+    public void setHungryForTests(int ticks) {
+        hungryFor = ticks;
+    }
+
+    /** It left its water this many nights ago. */
+    public void setLeftNightsAgoForTests(int nights) {
+        leftOn = night(level()) - nights;
+    }
+
+    /** The light it flew to (null: none). */
+    @Nullable
+    public BlockPos lightForTests() {
+        return light;
+    }
+
+    /** Where its feet come down at the end of its flight (null: no flight). */
+    @Nullable
+    public Vec3 downAtForTests() {
+        return downAt;
     }
 }

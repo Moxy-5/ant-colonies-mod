@@ -15,7 +15,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -162,6 +164,47 @@ public final class HoverFlight {
             at = p;
         }
         return corners.size() < 2 ? null : new HoverFlight(corners, velocity, cruise);
+    }
+
+    /**
+     * A flight that may be long (the moth's, made shared 2026-12-10 for the giant water bug's night flights, never a copy):
+     * longer than {@code longFrom} blocks it goes up to {@code up} over the highest ground under it, along and down
+     * ({@link #cruiseWay}) when that way is clear, else the route search ({@link #plan}); null when there is no way.
+     */
+    @Nullable
+    public static HoverFlight cruise(Level level, Wings wings, Vec3 from, Vec3 to, Vec3 velocity, double speed, double longFrom, double up) {
+        if (new Vec3(to.x - from.x, 0, to.z - from.z).length() > longFrom) {
+            HoverFlight f = through(level, wings, from, cruiseWay(level, from, to, up), velocity, speed);
+            if (f != null) {
+                return f;
+            }
+        }
+        return plan(level, wings, from, to, velocity, speed);
+    }
+
+    /** A long flight's way: up to {@code up} over the highest ground under it, along, down and in. */
+    public static List<Vec3> cruiseWay(LevelReader level, Vec3 from, Vec3 to, double up) {
+        Vec3 flat = new Vec3(to.x - from.x, 0, to.z - from.z);
+        double far = flat.length();
+        Vec3 way = flat.scale(1.0 / far);
+        double edge = Math.min(4.0, far / 3.0);
+        double high = Math.max(from.y, to.y);
+        for (int i = 1; i <= 4; i++) {
+            Vec3 p = from.add(flat.scale(i / 5.0));
+            high = Math.max(high, ground(level, p.x, p.z, from.y) + up);
+        }
+        Vec3 rise = new Vec3(from.x + way.x * edge, high, from.z + way.z * edge);
+        Vec3 down = new Vec3(to.x - way.x * edge, high, to.z - way.z * edge);
+        return List.of(rise, down, to);
+    }
+
+    /** The ground's top in a column (its first free height, water counted as ground), or {@code otherwise} where the land is not loaded. */
+    public static double ground(LevelReader level, double x, double z, double otherwise) {
+        int bx = Mth.floor(x), bz = Mth.floor(z);
+        if (!level.hasChunk(bx >> 4, bz >> 4)) {
+            return otherwise;
+        }
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
     }
 
     /** Where it is going: the end of its route. */

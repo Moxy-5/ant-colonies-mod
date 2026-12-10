@@ -53,7 +53,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -121,9 +120,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     static final int FEEDS_FEWEST = 3, FEEDS_MOST = 5, REST_SHORTEST = 1200, REST_LONGEST = 3600;
     /** It never feeds at one of its last this many places. */
     static final int REMEMBERS = 4;
-    /** A light: sensed at these distances round it; its source gives this much light or more; one within this of one circled tonight pulls it no more. */
-    static final int[] LIGHT_SENSE = {12, 20};
-    static final int LIGHT_LEAST = 10;
+    /** A light ({@link LightSense}) within this of one circled tonight pulls it no more. */
     static final double LIGHT_APART = 8.0;
     /**
      * Round a light: its loops' reach (the nearest clears a light block's corners with its wings at any angle) and how far
@@ -723,7 +720,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         boolean sitting = phase == Phase.PERCHED || phase == Phase.HIVE || phase == Phase.CRAWL;
         Vec3 from = sitting && perch != null ? perch.approach() : position();
         Vec3 velocity = flight != null ? flight.velocity() : phase == Phase.HOLD ? coast : Vec3.ZERO;
-        HoverFlight f = planFlight(level, from, to, velocity, speed);
+        HoverFlight f = HoverFlight.cruise(level, WINGS, from, to, velocity, speed, LONG_FLIGHT, CRUISE_UP);
         if (f == null) {
             return false;
         }
@@ -738,54 +735,12 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         return true;
     }
 
-    /**
-     * Its route from {@code from} to {@code to}: on a long flight up to {@link #CRUISE_UP} over the ground, along and down
-     * when that way is clear, else the flight's own route search; null when there is none.
-     */
-    @Nullable
-    private static HoverFlight planFlight(ServerLevel level, Vec3 from, Vec3 to, Vec3 velocity, double speed) {
-        Vec3 flat = new Vec3(to.x - from.x, 0, to.z - from.z);
-        double far = flat.length();
-        if (far > LONG_FLIGHT) {
-            HoverFlight f = HoverFlight.through(level, WINGS, from, cruiseWay(level, from, to), velocity, speed);
-            if (f != null) {
-                return f;
-            }
-        }
-        return HoverFlight.plan(level, WINGS, from, to, velocity, speed);
-    }
-
-    /** A long flight's way: up to its cruise over the highest ground under it, along, down and in. */
-    private static List<Vec3> cruiseWay(ServerLevel level, Vec3 from, Vec3 to) {
-        Vec3 flat = new Vec3(to.x - from.x, 0, to.z - from.z);
-        double far = flat.length();
-        Vec3 way = flat.scale(1.0 / far);
-        double edge = Math.min(4.0, far / 3.0);
-        double high = Math.max(from.y, to.y);
-        for (int i = 1; i <= 4; i++) {
-            Vec3 p = from.add(flat.scale(i / 5.0));
-            high = Math.max(high, ground(level, p.x, p.z, from.y) + CRUISE_UP);
-        }
-        Vec3 up = new Vec3(from.x + way.x * edge, high, from.z + way.z * edge);
-        Vec3 down = new Vec3(to.x - way.x * edge, high, to.z - way.z * edge);
-        return List.of(up, down, to);
-    }
-
-    /** The ground's top in a column (its first free height), or {@code otherwise} where the land is not loaded. */
-    private static double ground(LevelReader level, double x, double z, double otherwise) {
-        int bx = Mth.floor(x), bz = Mth.floor(z);
-        if (!level.hasChunk(bx >> 4, bz >> 4)) {
-            return otherwise;
-        }
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
-    }
-
     /** With nothing to go to: 8 to 16 blocks a new way, 1.5 to 3 blocks over the ground. */
     private void roam(ServerLevel level) {
         for (int tries = 0; tries < 6; tries++) {
             double a = random.nextDouble() * Math.PI * 2, far = ROAM_NEAR + random.nextDouble() * (ROAM_FAR - ROAM_NEAR);
             double x = getX() + Math.cos(a) * far, z = getZ() + Math.sin(a) * far;
-            Vec3 to = new Vec3(x, ground(level, x, z, getY()) + 1.5 + random.nextDouble() * 1.5, z);
+            Vec3 to = new Vec3(x, HoverFlight.ground(level, x, z, getY()) + 1.5 + random.nextDouble() * 1.5, z);
             if (HoverFlight.fits(level, WINGS.body(to)) && fly(level, to, Why.ROAM, WINGS.cruise())) {
                 return;
             }
@@ -1580,71 +1535,12 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         return lightsTonight;
     }
 
-    /**
-     * A light it senses: block light reaching where it is or a point 12 or 20 blocks round it, followed up to where it is
-     * brightest, and the block there giving {@link #LIGHT_LEAST} or more (never fire or lava); null when none.
-     */
-    @Nullable
-    BlockPos senseLight(ServerLevel level) {
-        BlockPos best = null;
-        int bestLight = 0;
-        List<BlockPos> samples = new ArrayList<>();
-        samples.add(BlockPos.containing(getX(), getY() + 0.2, getZ()));
-        for (int far : LIGHT_SENSE) {
-            for (int i = 0; i < 8; i++) {
-                double a = i * Math.PI / 4;
-                double x = getX() + Math.cos(a) * far, z = getZ() + Math.sin(a) * far;
-                samples.add(BlockPos.containing(x, Math.max(getY() + 0.2, ground(level, x, z, getY()) + 0.5), z));
-            }
-        }
-        for (BlockPos s : samples) {
-            if (!level.isLoaded(s)) {
-                continue;
-            }
-            int l = level.getBrightness(LightLayer.BLOCK, s);
-            if (l > bestLight) {
-                bestLight = l;
-                best = s;
-            }
-        }
-        if (best == null) {
-            return null;
-        }
-        BlockPos at = best;
-        for (int step = 0; step < 24; step++) {
-            BlockPos up = null;
-            int upLight = bestLight;
-            for (Direction d : Direction.values()) {
-                BlockPos n = at.relative(d);
-                if (level.isLoaded(n)) {
-                    int l = level.getBrightness(LightLayer.BLOCK, n);
-                    if (l > upLight) {
-                        upLight = l;
-                        up = n;
-                    }
-                }
-            }
-            if (up == null) {
-                break;
-            }
-            at = up;
-            bestLight = upLight;
-        }
-        for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) {
-            BlockState s = level.getBlockState(p);
-            if (s.getLightEmission(level, p) >= LIGHT_LEAST && !s.is(BlockTags.FIRE) && s.getFluidState().isEmpty()) {
-                return p.immutable();
-            }
-        }
-        return null;
-    }
-
     /** To a light it senses that it has not circled tonight (none within {@link #LIGHT_APART} of one it has). */
     private boolean toLight(ServerLevel level) {
         if (foodsOnly) {
             return false;
         }
-        BlockPos src = senseLight(level);
+        BlockPos src = LightSense.find(level, position());
         if (src == null) {
             return false;
         }
@@ -2165,7 +2061,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         for (int tries = 0; tries < 6; tries++) {
             double far = AWAY_NEAR + random.nextDouble() * (AWAY_FAR - AWAY_NEAR);
             double x = getX() + Math.cos(a) * far, z = getZ() + Math.sin(a) * far;
-            Vec3 to = new Vec3(x, Math.max(ground(level, x, z, getY()) + 1.5, getY()) + random.nextDouble(), z);
+            Vec3 to = new Vec3(x, Math.max(HoverFlight.ground(level, x, z, getY()) + 1.5, getY()) + random.nextDouble(), z);
             if (fly(level, to, Why.AWAY, WINGS.cruise())) {
                 return;
             }
@@ -2570,7 +2466,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         Vec3 from = perch != null && phase == Phase.PERCHED ? perch.approach() : position();
         String nth = i < 0 ? "not among its free holes" : "its free hole " + (i + 1) + " of " + free.size() + " by nearness";
         boolean way = new Vec3(step.approach().x - from.x, 0, step.approach().z - from.z).length() > LONG_FLIGHT
-                && HoverFlight.through(level, WINGS, from, cruiseWay(level, from, step.approach()), Vec3.ZERO, WINGS.cruise()) != null;
+                && HoverFlight.through(level, WINGS, from, HoverFlight.cruiseWay(level, from, step.approach(), CRUISE_UP), Vec3.ZERO, WINGS.cruise()) != null;
         boolean search = !way && HoverFlight.plan(level, WINGS, from, step.approach(), Vec3.ZERO, WINGS.cruise()) != null;
         return String.format(java.util.Locale.ROOT, "%s; %s (%.0f blocks)", nth,
                 way ? "its cruise way there is clear" : search ? "the route search finds a way" : "no flight there: its cruise way is blocked and the route search finds none",

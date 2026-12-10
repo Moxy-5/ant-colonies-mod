@@ -1,6 +1,6 @@
 {
  "model": "giant_water_bug",
- "about": "African Giant Water Bug (Lethocerus cordofanus) \u2014 33 bones, 248/300 boxes, 0.506b core oval hull x 0.765b open wingspan at MODEL_SCALE=0.160 (px=0.010), 2 shared-geo 512x512 RGBA coats (Dead-Leaf Olive-Tan & Dark River Mahogany, entityTranslucent), 15 verified clips + universal prey_socket for held small aquatic prey.",
+ "about": "African Giant Water Bug (Lethocerus cordofanus) — 33 bones, 248/300 boxes, 0.506b core oval hull x 0.765b open wingspan at MODEL_SCALE=0.160 (px=0.010), 2 shared-geo 512x512 RGBA coats (Dead-Leaf Olive-Tan & Dark River Mahogany, entityTranslucent), 15 verified clips + universal prey_socket for held small aquatic prey.",
  "family": "six_legged",
  "root": "root",
  "forebody": "body",
@@ -289,6 +289,38 @@
    ],
    [
     "crawl",
+    "death"
+   ],
+   [
+    "swim",
+    "takeoff"
+   ],
+   [
+    "crawl",
+    "takeoff"
+   ],
+   [
+    "land",
+    "swim"
+   ],
+   [
+    "takeoff",
+    "swim_fast"
+   ],
+   [
+    "takeoff",
+    "play_dead_in"
+   ],
+   [
+    "land",
+    "play_dead_in"
+   ],
+   [
+    "takeoff",
+    "death"
+   ],
+   [
+    "land",
     "death"
    ]
   ]

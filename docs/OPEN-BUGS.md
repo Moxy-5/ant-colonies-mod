@@ -15,7 +15,7 @@ for the number there).
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 226 |
 | Tool faults | 16 |
-| *Test flakes, in `docs/TEST-FLAKES.md`* | *108* |
+| *Test flakes, in `docs/TEST-FLAKES.md`* | *109* |
 
 ## A: it breaks play (1)
 

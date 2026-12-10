@@ -225,6 +225,7 @@ alarvathatisnotfedfortwodaysstarves 0.02
 aleapcannotsteerintheairandmisses 0.43
 aleapcarriesitselfontoitsspotandbites 0.01
 algaegrowsbydepthspreadsandisgrazed 0.00
+alightpullsthewaterbugonlyatnightandatmostonceinfournights 0.06
 alilybyawallleansawayfromit 0.00
 alimperfollowsthetrailhomeandraiderscalledtodefendrejointheraid 0.18
 alinelaidoutofsightliesontheground 0.16
@@ -496,6 +497,7 @@ atmiddaytheherddrinksatitspanandliesdownbyit 0.33
 atmiddaytheherdrestsintheshadeinturns 0.92
 atmiddaytheprideliesinarowandthecubsplay 1.10
 atmosttenbeesareoutofthehivesnearaplayer 0.00
+atnightawaterbugfliestoalightandbacktowaterbeforedawn 0.09
 atnighttheherdliesdownwhereitgrazed 0.12
 atnighttheherdliesintheopenwithoneonwatch 0.57
 atnightthesowwatchesthemouthandcharges 0.72
@@ -530,6 +532,7 @@ awarthogsavedmidlinewakesinitsplace 0.21
 awatchedraidandaraidoutofsightbringhomethesamecatch 0.21
 awatchernearanantoutinthefieldwatchesitscolony 0.09
 awaterbugsmissedstriketakesitbacktoitsspot 0.01
+awaterbugwithnomealforadayfliestootherwater 0.04
 awatercarrierdrinksatthebankinthehothours 0.60
 aworkeratabreaksmouthisstungandonedeeperinisleft 0.08
 aworkerfindsahaybaleandtheforagersgoforitratherthanthegrass 0.42
@@ -692,6 +695,7 @@ oldoxbowis16acrossandshallow 0.00
 onegianttreeinfourhasaneagle 0.00
 onetoonearalivinghiveisleftanemptycomb 0.00
 onetoonearalivinghiveistakenaway 0.00
+onlandatnightthewaterbugfliestowaterhitinflightitdropsandplaysdead 0.04
 onlandthewaterbugplaysdeadthenbitesanearplayerandcrawlsoff 0.05
 ottersamongpostsplaytheoldwaynoduet 0.14
 ottersspawninthewaterbybanksbythemselves 0.01
