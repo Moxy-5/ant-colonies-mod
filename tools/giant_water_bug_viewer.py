@@ -402,15 +402,91 @@ def export_webgl_payload(payload_path):
     return txt
 
 
+def render_paint_sheet(sheet_path):
+    """8-panel Stage 3 Dual-Coat Pixel-Art verification sheet (Dead-Leaf Olive-Tan & Dark River Mahogany)."""
+    presets = get_pose_presets()
+    uv_o, rows_o, tw_o, th_o, st_o = gwb_mod.build_model(coat="olive_tan", look="painted")
+    uv_m, rows_m, tw_m, th_m, st_m = gwb_mod.build_model(coat="mahogany", look="painted")
+
+    qo_rest = _build_quads(uv_o, rows_o, tw_o, th_o, presets["rest"]["pose"])
+    qo_open = _build_quads(uv_o, rows_o, tw_o, th_o, presets["wings_open"]["pose"])
+    qo_stab = _build_quads(uv_o, rows_o, tw_o, th_o, presets["strike"]["pose"])
+
+    qm_rest = _build_quads(uv_m, rows_m, tw_m, th_m, presets["rest"]["pose"])
+    qm_open = _build_quads(uv_m, rows_m, tw_m, th_m, presets["wings_open"]["pose"])
+    qm_hang = _build_quads(uv_m, rows_m, tw_m, th_m, presets["hang"]["pose"])
+
+    tw_p, th_p = 440, 340
+    panels = [
+        _render_tile(tw_p, th_p, qo_rest, 180,  88, (0.0,  5.0, -2.0), 34.0, f"1. Olive-Tan Top Dorsal ({tw_o}x{th_o}, {st_o['clashes']} clashes)"),
+        _render_tile(tw_p, th_p, qo_rest, 136,  24, (0.0,  5.5, -2.0), 30.0, "2. Olive-Tan Hero 3/4 (Dead-Leaf Camo & Banded Legs)"),
+        _render_tile(tw_p, th_p, qo_open, 142,  28, (0.0, 16.0,  0.0), 42.0, "3. Olive-Tan Wings Open (Milky Veined Hindwings + Amber Back)"),
+        _render_tile(tw_p, th_p, qo_stab, 162,  14, (0.0,  5.2,-20.0), 17.5, "4. Olive-Tan Face Close-Up (Glossy Eyes & Amber Needle Beak)"),
+        _render_tile(tw_p, th_p, qm_rest, 180,  88, (0.0,  5.0, -2.0), 34.0, f"5. River Mahogany Top Dorsal ({tw_m}x{th_m}, Tanzania Morph)"),
+        _render_tile(tw_p, th_p, qm_rest, 136,  24, (0.0,  5.5, -2.0), 30.0, "6. River Mahogany Hero 3/4 (Bronze Armor & Chestnut Bands)"),
+        _render_tile(tw_p, th_p, qm_open, 142,  28, (0.0, 16.0,  0.0), 42.0, "7. River Mahogany Wings Open (Champagne Wings + Molten Copper)"),
+        _render_tile(tw_p, th_p, qm_hang, 128, -32, (0.0, 16.0,  0.0), 32.0, "8. River Mahogany Underside & Hang Ambush (Sternites & Siphons)"),
+    ]
+    sheet = Image.new("RGB", (tw_p * 4, th_p * 2), (14, 17, 22))
+    for i, im in enumerate(panels):
+        sheet.paste(im, ((i % 4) * tw_p, (i // 4) * th_p))
+    Path(sheet_path).parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(sheet_path)
+    print(f"Saved Stage 3 paint sheet: {sheet_path} (tex={tw_o}x{th_o}, clashes={st_o['clashes']})")
+
+
+def export_dual_coat_payload(payload_path):
+    """Exports shared UV-mapped bone geometry + BOTH lossless RGBA PNG coats (base64)."""
+    uv_o, rows_o, tw_o, th_o, st_o = gwb_mod.build_model(coat="olive_tan", look="painted")
+    _,    rows_m, tw_m, th_m, _    = gwb_mod.build_model(coat="mahogany",  look="painted")
+    b64_o = _rows_to_b64_png(rows_o, tw_o, th_o)
+    b64_m = _rows_to_b64_png(rows_m, tw_m, th_m)
+    payload = {
+        "name": "African Giant Water Bug (Lethocerus cordofanus)",
+        "stage": "Stage 3 — Dual-Coat Pixel-Art Paint",
+        "scale": gwb_mod.MODEL_SCALE,
+        "texW": tw_o,
+        "texH": th_o,
+        "coats": {
+            "olive_tan": {"label": "Dead-Leaf Olive-Tan", "texB64": b64_o},
+            "mahogany":  {"label": "Dark River Mahogany", "texB64": b64_m},
+        },
+        "bones": _compact_bones(uv_o),
+        "presets": get_pose_presets(),
+        "stats": {
+            "bones": st_o["bones"],
+            "boxes": st_o["boxes"],
+            "clashes": st_o["clashes"],
+            "hull_length_b": round(st_o["hull_length_b"], 3),
+            "hull_width_b": round(st_o["hull_width_b"], 3),
+            "hull_height_b": round(st_o["hull_height_b"], 3),
+            "wingspan_b": round(st_o["wingspan_b"], 3),
+            "min_y_px": round(st_o["min_y_px"], 3),
+        },
+    }
+    txt = json.dumps(payload, separators=(",", ":"))
+    Path(payload_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(payload_path).write_text(txt, encoding="utf-8")
+    print(f"Exported dual-coat payload: {payload_path} ({len(txt)//1024} KB; olive={len(b64_o)//1024}KB, mahogany={len(b64_m)//1024}KB)")
+    return txt
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sheet", default="")
+    ap.add_argument("--mode", default="detail", choices=["detail", "paint"])
     ap.add_argument("--payload", default="")
     args = ap.parse_args()
     if args.sheet:
-        render_stage1_sheet(args.sheet)
+        if args.mode == "paint":
+            render_paint_sheet(args.sheet)
+        else:
+            render_stage1_sheet(args.sheet)
     if args.payload:
-        export_webgl_payload(args.payload)
+        if args.mode == "paint":
+            export_dual_coat_payload(args.payload)
+        else:
+            export_webgl_payload(args.payload)
 
 
 if __name__ == "__main__":

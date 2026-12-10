@@ -40,7 +40,7 @@ if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 
 from model_parts import (  # noqa: E402
-    cube, rot_cube, shade, hash3, paint_faces, face_clashes,
+    cube, rot_cube, mix, shade, hash3, smooth, paint_faces, face_clashes,
     rot, turn_y, turn_z, mat_mul,
 )
 from insect_prey_common import (  # noqa: E402
@@ -48,8 +48,113 @@ from insect_prey_common import (  # noqa: E402
 )
 
 MODEL_SCALE = 0.160  # 100.0 model px = 1.0 real block (1 px = 0.0100 b -> 50 px = 0.500 b!)
-TEXELS = 2.5         # Crisp Stage 2 detail clay texture (upgrades to 4.0 / 512x256 in Stage 3 paint)
-WORKSHOP_LOOK = "detail"
+TEXELS = 3.0         # Crisp 512x256 / 512x512 RGBA pixel-art + translucent hindwings & 2-tier oar fringes!
+WORKSHOP_LOOK = "painted"
+COAT = "olive_tan"
+
+COAT_VARIANTS = [
+    ("olive_tan", "Dead-Leaf Olive-Tan",  "Common (~65%) · Mottled khaki-olive & umber dead-leaf camo, pale pronotum bands, dark/ochre scutellum, banded tan legs & milky-veined hindwings"),
+    ("mahogany",  "Dark River Mahogany",  "Uncommon (~35%) · Tanzania wet-peat mahogany & bronze armor, russet pronotum streaks, smoky obsidian wingtips, chestnut leg bands & glowing amber beak tip"),
+]
+
+COAT_PALETTES = {
+    "olive_tan": {
+        # Warm sunken dead-leaf olive-tan & umber marbling (Wikipedia Lethocerus + sand L. cordofanus)
+        "leaf_deep":       (62, 48, 28),     # dark umber leaf marbling & crevices
+        "leaf_dark":       (92, 74, 44),     # warm olive-umber shadow base
+        "leaf_mid":        (134, 112, 68),   # classic golden-olive dead-leaf midtone
+        "leaf_bright":     (166, 142, 88),   # sunlit ochre-khaki leaf crown & stripes
+        "leaf_pale":       (198, 174, 118),  # creamy-buff costal border & pronotum flange
+        "pron_stripe":     (178, 154, 98),   # twin longitudinal pale tawny pronotum bands
+        "pron_groove":     (54, 42, 24),     # deep transverse furrow & midline suture
+        "scut_dark":       (68, 52, 30),     # crisp dark-umber scutellum core
+        "scut_mid":        (102, 80, 48),    # subtle warm scutellum center ridge
+        "scut_corner":     (184, 158, 102),  # bright sandy-ochre anterolateral corner triangles
+        "memb_base":       (78, 62, 42),     # smoky warm-brown overlapping wingtip membrane
+        "memb_edge":       (54, 42, 28),     # deeper smoky wingtip margin
+        "memb_vein":       (42, 32, 20),     # crisp parallel longitudinal wingtip veins
+        "memb_cell":       (108, 88, 60),    # subtle translucent-look parchment membrane highlight
+        "terg_bright":     (218, 128, 46),   # glowing burnt-amber dorsal tergites (under wings!)
+        "terg_mid":        (184, 96, 32),    # rich copper-orange tergite flanks
+        "terg_dark":       (118, 56, 20),    # intersegmental dark chestnut dorsal seam
+        "spiracle":        (52, 36, 22),     # velvet dark-peat lateral breathing channel
+        "belly_pale":      (184, 164, 122),  # clean sandy-buff hydrofoil underside
+        "belly_mid":       (154, 134, 96),   # muted olive-cream sternite plate
+        "belly_dark":      (108, 90, 60),    # segmental sternite shadow & keel line
+        "connex_dark":     (72, 56, 34),     # dark checkered connexivum segment
+        "connex_light":    (184, 158, 102),  # bright ochre checkered connexivum band
+        "eye_core":        (22, 16, 20),     # glossy obsidian-mahogany kidney compound eye
+        "eye_sheen":       (64, 44, 46),     # subtle warm plum-mahogany dome curvature sheen
+        "eye_rim":         (74, 58, 36),     # orbital socket rim
+        "eye_glint":       (248, 246, 240),  # crisp specular catchlight
+        "rost_collar":     (66, 48, 28),     # dark umber conical rostrum collar
+        "rost_mid":        (134, 88, 42),    # honey-amber mid rostrum sheath
+        "rost_tip":        (222, 132, 38),   # glossy amber-orange piercing dagger tip
+        "hind_spar":       (138, 108, 64),   # structural golden-umber costal & radial spars
+        "hind_vein":       (156, 126, 78),   # fine radiating wing veins on translucent blade
+        "hind_memb":       (236, 240, 232),  # milky-pearl translucent hindwing membrane
+        "hind_smoke":      (206, 204, 186),  # warm smoky outer trailing margin
+        "leg_dark":        (68, 50, 30),     # dark chocolate transverse leg band
+        "leg_mid":         (128, 104, 64),   # warm olive-tan leg chitin
+        "leg_band":        (182, 156, 100),  # bright sandy-ochre transverse leg band
+        "leg_groove":      (58, 42, 24),     # recessed raptorial switchblade groove
+        "leg_claw":        (42, 30, 20),     # glossy dark obsidian hooked claws
+        "setae_o_root":    (152, 118, 58),   # outer golden swimming-hair root
+        "setae_o_tip":     (236, 206, 128),  # sunlit golden-straw comb fringe tip
+        "setae_i_root":    (118, 88, 42),    # deeper 2nd-tier setae root
+        "setae_i_tip":     (194, 160, 88),   # deeper 2nd-tier setae tip
+        "siphon_dark":     (58, 46, 30),     # twin dark retractable tail breathing straps
+        "siphon_tip":      (132, 108, 70),   # hydrofuge snorkel hair tips
+    },
+    "mahogany": {
+        # Tanzania dark glossy wet-peat mahogany & silt-bronze morph (Wikimedia L. cordofanus)
+        "leaf_deep":       (34, 22, 18),     # wet-peat obsidian-mahogany shadow
+        "leaf_dark":       (56, 36, 26),     # deep roasted chocolate armor base
+        "leaf_mid":        (84, 54, 36),     # burnished silt-mahogany midtone
+        "leaf_bright":     (116, 76, 46),    # warm bronze-russet crown highlight
+        "leaf_pale":       (154, 110, 66),   # muted antique-bronze costal edge & pronotum flange
+        "pron_stripe":     (128, 86, 50),    # subtle burnished copper-amber pronotum streaks
+        "pron_groove":     (28, 18, 15),     # crisp dark transverse furrow
+        "scut_dark":       (38, 24, 19),     # dark glossy espresso scutellum core
+        "scut_mid":        (68, 44, 30),     # subtle warm bronze center boss
+        "scut_corner":     (138, 94, 56),    # warm russet-amber scutellum corners
+        "memb_base":       (46, 34, 28),     # deep smoky obsidian-brown wingtip membrane
+        "memb_edge":       (28, 22, 20),     # charcoal-smoky overlapping margin
+        "memb_vein":       (20, 15, 14),     # jet-dark parallel wingtip veins
+        "memb_cell":       (72, 54, 42),     # subtle warm smoky cell sheen
+        "terg_bright":     (206, 98, 34),    # fiery molten-copper dorsal tergites (under wings!)
+        "terg_mid":        (158, 68, 24),    # deep burnt-sienna tergite flanks
+        "terg_dark":       (88, 36, 16),     # dark mahogany intersegmental dorsal seam
+        "spiracle":        (30, 20, 16),     # dark peat lateral breathing channel
+        "belly_pale":      (138, 106, 74),   # warm chestnut-buff hydrofoil underside
+        "belly_mid":       (108, 80, 54),    # roasted tan sternite plate
+        "belly_dark":      (66, 46, 32),     # deep umber sternite crease & keel
+        "connex_dark":     (38, 26, 20),     # dark espresso connexivum segment
+        "connex_light":    (138, 96, 56),    # warm amber-bronze checkered band
+        "eye_core":        (14, 12, 18),     # glossy pitch-obsidian kidney eye
+        "eye_sheen":       (50, 42, 56),     # cool plum-slate dome curvature sheen
+        "eye_rim":         (48, 32, 24),     # dark mahogany orbital socket rim
+        "eye_glint":       (244, 248, 255),  # crisp cool moonlight catchlight
+        "rost_collar":     (40, 26, 20),     # dark espresso rostrum collar
+        "rost_mid":        (114, 64, 30),    # burnished copper mid beak sheath
+        "rost_tip":        (232, 126, 34),   # glowing fiery-amber piercing needle tip!
+        "hind_spar":       (94, 64, 38),     # dark chestnut structural wing spars
+        "hind_vein":       (120, 86, 52),    # warm chestnut radiating wing veins
+        "hind_memb":       (226, 222, 210),  # smoky champagne-ivory translucent hindwing
+        "hind_smoke":      (176, 166, 148),  # dusky trailing wing margin
+        "leg_dark":        (38, 25, 20),     # dark chocolate transverse leg band
+        "leg_mid":         (82, 54, 36),     # mahogany leg chitin
+        "leg_band":        (144, 102, 60),   # warm chestnut-ochre transverse leg bands
+        "leg_groove":      (32, 20, 16),     # recessed raptorial switchblade groove
+        "leg_claw":        (24, 16, 15),     # jet-obsidian hooked claws
+        "setae_o_root":    (128, 86, 38),    # antique honey-gold setae root
+        "setae_o_tip":     (218, 174, 92),   # warm antique-gold swimming fringe tip
+        "setae_i_root":    (96, 62, 26),     # deeper bronze-gold 2nd-tier root
+        "setae_i_tip":     (176, 132, 64),   # deeper 2nd-tier tip
+        "siphon_dark":     (34, 24, 20),     # dark mahogany breathing straps
+        "siphon_tip":      (104, 74, 46),    # bronze hydrofuge snorkel tips
+    },
+}
 
 # Rich Stage 2 Studio-Clay Anatomical Palette (makes every sculpted rib, flange, vein & joint pop clearly!)
 PLAIN_PALETTE = {
@@ -321,14 +426,14 @@ def build_bones():
 
     hull_slices = [
         (-9.6,  -6.4, y_belly + 0.06, y_belly + 5.72,  9.10, 0.00, 0.0),
-        (-6.6,  -3.2, y_belly + 0.00, y_belly + 5.84,  9.88, 6.40, y_belly + 5.42),
-        (-3.4,  +0.4, y_belly + 0.00, y_belly + 5.88, 10.55, 7.20, y_belly + 5.48),
-        (+0.2,  +4.2, y_belly + 0.02, y_belly + 5.82, 10.85, 7.50, y_belly + 5.44),
-        (+4.0,  +8.0, y_belly + 0.14, y_belly + 5.66, 10.55, 7.10, y_belly + 5.26),
-        (+7.8, +11.6, y_belly + 0.34, y_belly + 5.42,  9.80, 6.20, y_belly + 5.02),
-        (+11.4, +15.0, y_belly + 0.62, y_belly + 5.12,  8.62, 5.00, y_belly + 4.76),
-        (+14.8, +18.2, y_belly + 0.98, y_belly + 4.78,  7.05, 3.60, y_belly + 4.46),
-        (+18.0, +21.4, y_belly + 1.42, y_belly + 4.42,  5.05, 2.00, y_belly + 4.16),
+        (-6.6,  -3.2, y_belly + 0.00, y_belly + 5.84,  9.88, 0.00, 0.0),
+        (-3.4,  +0.4, y_belly + 0.00, y_belly + 5.88, 10.55, 7.00, y_belly + 5.26),
+        (+0.2,  +4.2, y_belly + 0.02, y_belly + 5.82, 10.85, 7.35, y_belly + 5.24),
+        (+4.0,  +8.0, y_belly + 0.14, y_belly + 5.66, 10.55, 6.95, y_belly + 5.10),
+        (+7.8, +11.6, y_belly + 0.34, y_belly + 5.42,  9.80, 6.10, y_belly + 4.90),
+        (+11.4, +15.0, y_belly + 0.62, y_belly + 5.12,  8.62, 4.90, y_belly + 4.66),
+        (+14.8, +18.2, y_belly + 0.98, y_belly + 4.78,  7.05, 3.55, y_belly + 4.38),
+        (+18.0, +21.4, y_belly + 1.42, y_belly + 4.42,  5.05, 1.95, y_belly + 4.10),
         (+21.2, +24.4, y_belly + 2.05, y_belly + 4.00,  2.65, 0.00, 0.0),
     ]
     for idx, (z0, z1, yb, yt, rx, rx_t, yt_ab) in enumerate(hull_slices):
@@ -672,10 +777,290 @@ def make_paint_plain():
     return paint
 
 
-def build_model(look=WORKSHOP_LOOK):
+def make_paint_water_bug(coat=COAT, look=WORKSHOP_LOOK):
+    """Stage 3 Pixel-Art Painter (Dead-Leaf Olive-Tan & Dark River Mahogany) + Stage 2 Clay fallback."""
+    if look != "painted":
+        return make_paint_plain()
+
+    pal = COAT_PALETTES[coat]
+    f_bias = {"up": 1.06, "down": 0.80, "north": 1.02, "south": 0.90, "east": 0.96, "west": 0.96}
+
+    def _mottle(wx, wz, freq=0.55):
+        """Smooth organic dead-leaf marbling value in [0..1] (macro-coherent, never harsh TV static)."""
+        m = (
+            0.50 * math.sin(wx * freq + math.cos(wz * freq * 0.72) * 1.4)
+            + 0.32 * math.cos(wz * freq * 0.88 - wx * freq * 0.45)
+            + 0.18 * math.sin((wx + wz) * freq * 1.35)
+        )
+        return smooth(0.5 + 0.5 * m)
+
+    def paint(box, face, x, y, z):
+        part = box["_part"]
+        o, sz = box["origin"], box["size"]
+        ux = (x - o[0]) / max(0.01, sz[0])
+        uy = (y - o[1]) / max(0.01, sz[1])
+        uz = (z - o[2]) / max(0.01, sz[2])
+        fb = f_bias.get(face, 1.0)
+        is_edge = (ux < 0.08 or ux > 0.92 or uz < 0.08 or uz > 0.92)
+        bevel = 0.94 if is_edge else 1.0
+
+        # Subtle crisp Minecraft texel grain (±4%)
+        lx = int(math.floor((x - o[0]) * 2.2))
+        ly = int(math.floor((y - o[1]) * 2.2))
+        lz = int(math.floor((z - o[2]) * 2.2))
+        grain = 0.96 + 0.08 * hash3(lx + 17, ly + 43, lz + 79)
+        ax = abs(x)
+
+        # --- 1. FEATHERED 2-TIER GOLDEN SWIMMING-HAIR FRINGES (ALPHA CUTOUT) ---
+        if part in ("oar_fringe", "oar_fringe_in"):
+            # Fine feathered comb hairs radiating outward along +Z (w = 0 at paddle root -> 1 at outer tip)
+            u = ux
+            w = uz
+            freq = 32.0 if part == "oar_fringe" else 28.0
+            phase = 0.0 if part == "oar_fringe" else 1.57
+            strand = abs(math.sin(u * freq + phase))
+            tip_cut = 0.24 + 0.76 * (strand ** 0.75)
+            if w > tip_cut:
+                return (0, 0, 0, 0)
+            c_root = pal["setae_o_root"] if part == "oar_fringe" else pal["setae_i_root"]
+            c_tip = pal["setae_o_tip"] if part == "oar_fringe" else pal["setae_i_tip"]
+            col = mix(c_root, c_tip, smooth(w * 1.15))
+            return clamp_rgb(shade(col, fb * grain)) + (245,)
+
+        # --- 2. MILKY-TRANSLUCENT FAN HINDWINGS W/ RADIATING VEINS (RGBA TRANSLUCENT) ---
+        if part == "hindwing_memb":
+            # Radial veins fanning outward from wing base (|x| ~ 5, z ~ -4.5)
+            rx = max(0.5, ax - 4.8)
+            rz = z + 4.8
+            ang = math.atan2(rz, rx)
+            rad = math.hypot(rx, rz)
+            # 6 main radiating fan veins + fine cross-vein lattice near leading half
+            vein_s = abs(math.sin(ang * 7.5))
+            cross_s = abs(math.sin(rad * 0.62))
+            is_vein = (vein_s > 0.935) or (rz < 3.0 and cross_s > 0.955 and vein_s > 0.25)
+            if is_vein:
+                col = mix(pal["hind_vein"], pal["hind_spar"], smooth(1.0 - rad / 36.0))
+                return clamp_rgb(shade(col, fb)) + (232,)
+            # Smooth milky-pearl inner glow fading into subtle smoky trailing/outer edge
+            edge_u = smooth((rad - 20.0) / 18.0) * 0.55 + smooth((rz - 3.5) / 7.5) * 0.45
+            col = mix(pal["hind_memb"], pal["hind_smoke"], edge_u)
+            alpha = int(124 + 28 * (1.0 - edge_u))
+            return clamp_rgb(shade(col, fb)) + (alpha,)
+
+        if part == "hindwing_spar":
+            col = mix(pal["hind_spar"], pal["hind_vein"], smooth((ax - 6.0) / 30.0))
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        # --- 3. PRONOTUM: TRAPEZOIDAL ARMOR + TWIN PALE LONGITUDINAL BANDS + DEAD-LEAF MARBLING ---
+        if part in ("pronotum", "pronotum_callus", "pronotum_rear"):
+            m = _mottle(ax * 0.95, z, 0.52)
+            col = mix(pal["leaf_dark"], pal["leaf_mid"], 0.35 + 0.65 * m)
+            if part == "pronotum_callus":
+                # Twin pale longitudinal tawny stripes running through the anterior pronotum calli!
+                band = smooth(1.0 - abs(ax - 2.65) / 1.55)
+                col = mix(col, pal["pron_stripe"], 0.62 * band)
+                if face == "up":
+                    col = mix(col, pal["leaf_bright"], 0.24)
+            elif part == "pronotum_rear":
+                # Subtle paler posterior band & subtle longitudinal continuation streaks
+                band = smooth(1.0 - abs(ax - 3.2) / 1.8)
+                col = mix(col, pal["pron_stripe"], 0.35 * band)
+                if z > -9.6:
+                    col = mix(col, pal["leaf_pale"], 0.28 * smooth((z + 9.6) / 0.9))
+            # Crisp dark border along midline & rear margin
+            if ax < 0.75:
+                col = mix(col, pal["pron_groove"], 0.55 * (1.0 - ax / 0.75))
+            return clamp_rgb(shade(col, fb * bevel * grain)) + (255,)
+
+        if part == "pronotum_flange":
+            col = mix(pal["leaf_bright"], pal["leaf_pale"], 0.55 + 0.35 * uy)
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        if part == "pronotum_groove":
+            return clamp_rgb(shade(pal["pron_groove"], fb * grain)) + (255,)
+
+        # --- 4. TRIANGULAR SCUTELLUM (DARK UMBER CORE + PALE OCHRE CORNERS + SUBTLE MIDLINE) ---
+        if part == "scutellum":
+            # Classic Lethocerus dark-centered triangular shield with fine pale center hair-line!
+            m = _mottle(ax, z, 0.7)
+            col = mix(pal["scut_dark"], pal["scut_mid"], 0.30 + 0.45 * m)
+            if ax < 0.55 and z > -8.2:
+                col = mix(col, pal["leaf_bright"], 0.48 * (1.0 - ax / 0.55))
+            # Darker beveled lateral margin framing the hemelytra
+            if ux < 0.14 or ux > 0.86:
+                col = mix(col, pal["leaf_deep"], 0.42)
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        if part == "scutellum_corner":
+            col = mix(pal["leaf_bright"], pal["scut_corner"], 0.65)
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        # --- 5. HEMELYTRA CORIUM: SUNKEN DEAD-LEAF MARBLING + RETICULATE VEINS + PALE COSTAL RIM ---
+        if part == "corium":
+            if face == "down":
+                return clamp_rgb(shade(pal["leaf_deep"], 0.92 * grain)) + (255,)
+            m = _mottle(ax * 0.92, z * 0.92, 0.48)
+            col = mix(pal["leaf_dark"], pal["leaf_mid"], m)
+            # Organic darker sunken-leaf blotches & warm sunlit ochre streaks
+            blotch = smooth((_mottle(ax + 4.2, z - 3.1, 0.78) - 0.58) * 3.0)
+            col = mix(col, pal["leaf_deep"], 0.48 * blotch)
+            hi = smooth((_mottle(ax - 2.4, z + 5.5, 0.64) - 0.62) * 3.2)
+            col = mix(col, pal["leaf_bright"], 0.45 * hi)
+            # Subtle longitudinal hemelytron venation lines
+            vein = abs(math.sin(ax * 2.15 + math.sin(z * 0.22) * 0.8))
+            if vein > 0.91 and face == "up":
+                col = mix(col, pal["leaf_deep"], 0.34)
+            # Crisp dark midline claval suture shadow
+            if ax < 0.75:
+                col = mix(col, pal["leaf_deep"], 0.52 * (1.0 - ax / 0.75))
+            return clamp_rgb(shade(col, fb * bevel * grain)) + (255,)
+
+        if part == "corium_rim":
+            # Bright pale costal leading border w/ tiny subtle mottled ticks
+            tick = 0.25 if (int(math.floor((z + 10.0) * 0.55)) % 2 == 0) else 0.75
+            col = mix(pal["leaf_bright"], pal["leaf_pale"], tick)
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        if part == "corium_vein":
+            col = mix(pal["leaf_deep"], pal["leaf_dark"], 0.45)
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        # --- 6. SMOKY OVERLAPPING WINGTIP MEMBRANES W/ PARALLEL LONGITUDINAL VENATION ---
+        if part == "membrane":
+            # Crisp parallel branching longitudinal veins across smoky brown parchment!
+            rib = abs(math.sin((ax * 2.85) + (z - 15.0) * 0.35))
+            col = mix(pal["memb_base"], pal["memb_cell"], smooth(1.0 - (z - 14.5) / 11.0) * 0.55)
+            if rib > 0.84 and face == "up":
+                col = mix(col, pal["memb_vein"], 0.78)
+            # Darker smoky trailing tip border
+            if z > 22.0 or ux < 0.12 or ux > 0.88:
+                col = mix(col, pal["memb_edge"], 0.45)
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        if part == "membrane_vein":
+            return clamp_rgb(shade(pal["memb_vein"], fb * grain)) + (255,)
+
+        # --- 7. HIDDEN BURNT-AMBER DORSAL ABDOMEN (EXPOSED IN FLIGHT!) ---
+        if part == "tergite_amber":
+            sheen = smooth(1.0 - ax / 7.8)
+            col = mix(pal["terg_mid"], pal["terg_bright"], 0.35 + 0.65 * sheen)
+            if uz < 0.16 or uz > 0.84:
+                col = mix(col, pal["terg_dark"], 0.55)
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        if part == "tergite_rib":
+            col = mix(pal["terg_dark"], pal["terg_mid"], 0.45 * smooth(1.0 - ax / 7.5))
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        if part == "spiracle_wall":
+            return clamp_rgb(shade(pal["spiracle"], fb * grain)) + (255,)
+
+        # --- 8. HYDROFOIL UNDERSIDE BELLY, STERNITES & CHECKERED CONNEXIVUM RIM ---
+        if part == "hull_belly":
+            col = mix(pal["belly_mid"], pal["belly_pale"], smooth(1.0 - ax / 9.8) * 0.65)
+            if uz < 0.12 or uz > 0.88:
+                col = mix(col, pal["belly_dark"], 0.35)
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        if part in ("hull_sternite", "hull_keel"):
+            col = pal["belly_dark"] if part == "hull_keel" else pal["belly_mid"]
+            return clamp_rgb(shade(col, fb * bevel * grain)) + (255,)
+
+        if part == "connexivum":
+            col = mix(pal["connex_dark"], pal["leaf_dark"], 0.35)
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        if part == "connex_notch":
+            col = mix(pal["connex_light"], pal["leaf_bright"], 0.35)
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        # --- 9. HEAD, GLOSSY KIDNEY COMPOUND EYES & 3-RING AMBER DAGGER ROSTRUM ---
+        if part in ("head", "head_keel"):
+            col = pal["leaf_bright"] if part == "head_keel" else pal["leaf_mid"]
+            if part == "head" and ax > 1.2:
+                col = mix(col, pal["leaf_dark"], 0.35)
+            return clamp_rgb(shade(col, fb * bevel * grain)) + (255,)
+
+        if part == "eye_rim":
+            return clamp_rgb(shade(pal["eye_rim"], fb * grain)) + (255,)
+
+        if part == "eye_glint":
+            return pal["eye_glint"] + (255,)
+
+        if part == "eye":
+            # Glossy dark compound eye with subtle hexagonal facet micro-sheen!
+            facet = 0.08 * ((lx + ly + lz) & 1)
+            dom = smooth(uy * 0.8 + 0.15)
+            col = mix(pal["eye_core"], pal["eye_sheen"], 0.28 * dom + facet)
+            return clamp_rgb(shade(col, fb)) + (255,)
+
+        if part == "antenna":
+            return clamp_rgb(shade(pal["leg_dark"], fb * grain)) + (255,)
+
+        if part == "rostrum_collar":
+            return clamp_rgb(shade(pal["rost_collar"], fb * bevel * grain)) + (255,)
+
+        if part == "rostrum_base":
+            # Smooth dark-to-amber conical transition down the beak sheath
+            col = mix(pal["rost_mid"], pal["rost_collar"], smooth(uy))
+            return clamp_rgb(shade(col, fb * bevel * grain)) + (255,)
+
+        if part == "rostrum_tip":
+            # Glossy glowing amber-orange needle stylet tip (matches Lichen Labs 8X macro!)
+            col = mix(pal["rost_tip"], pal["rost_mid"], smooth(uy) * 0.45)
+            return clamp_rgb(shade(col, fb * 1.04)) + (255,)
+
+        # --- 10. BANDED RAPTORIAL FORELEGS & BROAD SWIMMING OAR LEGS ---
+        if part in ("rapt_femur", "rapt_tibia", "oar_femur", "oar_tibia", "oar_tarsus"):
+            # Authentic Belostomatidae organic mottled-transverse leg banding (natural, never harsh stripes!)
+            freq = 6.8 if "femur" in part else 9.2
+            band_wave = math.sin(ux * freq + (0.4 if "femur" in part else 0.0))
+            if part == "rapt_femur":
+                # Fore-femora are mottled ochre-olive w/ softer dark-umber saddle bands
+                m_leg = _mottle(ux * 6.5, uz * 6.5, 0.72)
+                col = mix(pal["leg_mid"], pal["leg_band"], 0.35 + 0.35 * m_leg)
+                if band_wave < -0.25:
+                    col = mix(col, pal["leg_dark"], 0.58 * smooth((-band_wave - 0.25) / 0.75))
+            else:
+                if band_wave > 0.30:
+                    col = mix(pal["leg_mid"], pal["leg_band"], 0.72)
+                elif band_wave < -0.30:
+                    col = mix(pal["leg_mid"], pal["leg_dark"], 0.78)
+                else:
+                    col = pal["leg_mid"]
+            col = mix(pal["leg_dark"], col, 0.55 + 0.45 * smooth(uy))
+            return clamp_rgb(shade(col, fb * bevel * grain)) + (255,)
+
+        if part == "rapt_lip":
+            col = mix(pal["leg_band"], pal["leaf_pale"], 0.40)
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        if part in ("rapt_groove", "rapt_tooth"):
+            return clamp_rgb(shade(pal["leg_groove"], fb * grain)) + (255,)
+
+        if part in ("rapt_coxa", "oar_coxa", "oar_spine"):
+            col = mix(pal["leg_dark"], pal["leg_mid"], 0.38)
+            return clamp_rgb(shade(col, fb * bevel * grain)) + (255,)
+
+        if part == "rapt_claw":
+            return clamp_rgb(shade(pal["leg_claw"], fb * grain)) + (255,)
+
+        # --- 11. TWIN RETRACTABLE BREATHING STRAPS (SIPHONS) ---
+        if part == "siphon":
+            return clamp_rgb(shade(pal["siphon_dark"], fb * grain)) + (255,)
+        if part == "siphon_tip":
+            col = mix(pal["siphon_dark"], pal["siphon_tip"], smooth(uz))
+            return clamp_rgb(shade(col, fb * grain)) + (255,)
+
+        return clamp_rgb(shade(pal["leaf_mid"], fb * grain)) + (255,)
+
+    return paint
+
+
+def build_model(coat=COAT, look=WORKSHOP_LOOK):
     bones = build_bones()
     clashes = face_clashes(bones)
-    uv_bones, rows, tw, th = paint_faces(bones, TEXELS, make_paint_plain(), world_coords=False)
+    uv_bones, rows, tw, th = paint_faces(bones, TEXELS, make_paint_water_bug(coat=coat, look=look), world_coords=False)
     body_only_bones = [b for b in bones if not b["name"].startswith("hindwing_")]
     mn, mx, bone_min_y = world_bounds(body_only_bones)
     full_mn, full_mx, _ = world_bounds(bones)
@@ -685,6 +1070,7 @@ def build_model(look=WORKSHOP_LOOK):
     h_mn, h_mx, _ = world_bounds(hull_bones)
 
     stats = {
+        "coat": coat,
         "look": look,
         "bones": len(bones),
         "boxes": sum(len(b.get("cubes", [])) for b in bones),
@@ -707,21 +1093,17 @@ def build_model(look=WORKSHOP_LOOK):
 
 
 def main():
-    uv_bones, rows, tw, th, st = build_model()
-    print(
-        f"[giant_water_bug / {st['look']}] bones={st['bones']} boxes={st['boxes']}/300 "
-        f"clashes={st['clashes']} tex={tw}x{th} minY={st['min_y_px']:.4f}px\n"
-        f"  Core Hull:  L={st['hull_length_b']:.3f}b  W={st['hull_width_b']:.3f}b  "
-        f"Thickness={st['hull_height_b']:.3f}b  (L:W={st['hull_length_b']/max(0.001, st['hull_width_b']):.2f}:1)\n"
-        f"  Full Reach: L={st['reach_length_b']:.3f}b  StanceW={st['stance_width_b']:.3f}b  "
-        f"TopH={st['total_height_b']:.3f}b  OpenWingspan={st['wingspan_b']:.3f}b"
-    )
-    if st["clashes"]:
-        for cl in st["clash_list"][:10]:
-            print("  CLASH:", cl)
-    for k in sorted(st["bone_min_y"]):
-        if "tarsus" in k or "rostrum" in k or "body" in k:
-            print(f"    {k:16s} minY = {st['bone_min_y'][k]:.3f} px")
+    for coat_id, label, _ in COAT_VARIANTS:
+        uv_bones, rows, tw, th, st = build_model(coat=coat_id, look="painted")
+        print(
+            f"[giant_water_bug / {coat_id:9s}] bones={st['bones']} boxes={st['boxes']}/300 "
+            f"clashes={st['clashes']} tex={tw}x{th} minY={st['min_y_px']:.4f}px | "
+            f"Hull={st['hull_length_b']:.3f}x{st['hull_width_b']:.3f}x{st['hull_height_b']:.3f}b "
+            f"Span={st['wingspan_b']:.3f}b"
+        )
+        if st["clashes"]:
+            for cl in st["clash_list"][:8]:
+                print("  CLASH:", cl)
 
 
 if __name__ == "__main__":
