@@ -450,8 +450,8 @@ public class DeathsHeadHawkMothTests {
 
     /**
      * At 21:00 a moth goes into a hollow in a trunk and the bees kill it inside (the test sets this raid's fate): it lands
-     * on the apron, crawls up and is gone inside (not drawn); then its body falls out of the slit to the ground and lies
-     * there longer than any small creature's body.
+     * on the front of the hole's sill, crawls up onto it and is gone inside (not drawn); then its body falls out of the
+     * hole to the ground and lies there longer than any small creature's body.
      */
     @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
     public static void aMothStungToDeathInAHollowFallsOutAndLies(GameTestHelper helper) {

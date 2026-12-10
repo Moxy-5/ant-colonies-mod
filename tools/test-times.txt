@@ -51,6 +51,7 @@ acatfishtakesabarbandtheschoolbursts 0.06
 achargerunsataboutfiveblocksasecondanditshitlands 0.02
 achickbegswhenitsmotherlandsandsleepsatnight 0.89
 aclampedanthomeiscaredforintheroomsbyonenestmate 0.75
+aclosedhollowsalarmisfeltfromitsholesmouth 0.03
 acloudwithnobodynearlosesnolandedflies 0.47
 acolonyawayeatsmillsbreadandraisesitsyoungasnumbers 0.55
 acolonyawayfoldsitsfrozeninsectsintothenumbersandputsthingsbackonreturn 0.46
@@ -187,6 +188,7 @@ aholderwithnoroomatherspotletsgo 0.08
 ahollowgoeswithitstreeasitfallsinsight 0.06
 ahollowgoeswithitstreewhenitfallsoutofsight 0.00
 ahollowsguardssitonitsapronanditsbeesgowithit 0.22
+ahollowsguardsstandonitsholessillanditsbeesgowithit 0.05
 ahungrybullfroglungesatabarb 0.01
 ahungrybullfroglungesatatadpole 0.01
 ahungrycatfishhuntsandswallowsatilapia 0.60

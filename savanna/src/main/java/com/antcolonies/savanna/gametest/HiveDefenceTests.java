@@ -189,6 +189,43 @@ public class HiveDefenceTests {
                 .thenSucceed();
     }
 
+    /**
+     * A closed hollow is a tree hole with its combs inside (the tree holes' plan, step 3): its alarm is felt from the
+     * middle of its hole's opening on the bark, so a player on a ledge 2 blocks in front of the hole is warned, and its
+     * angry swarm pours out of the hole over the bees round it (as many as its colony inside launches).
+     */
+    @GameTest(template = "arena", timeoutTicks = 300, skyAccess = true)
+    public static void aClosedHollowsAlarmIsFeltFromItsHolesMouth(GameTestHelper helper) {
+        floor(helper, 12);
+        TestClock.still(helper, 9.0);
+        ServerLevel level = helper.getLevel();
+        BlockPos foot = helper.absolutePos(new BlockPos(6, FLOOR + 1, 7));
+        for (int y = 0; y < 6; y++) {
+            level.setBlockAndUpdate(foot.above(y), Blocks.ACACIA_LOG.defaultBlockState());
+        }
+        BlockPos upper = foot.above(3);
+        helper.assertTrue(com.antcolonies.savanna.registry.HiveBlocks.ACACIA_CAVITY_HIVE.get().put(level, upper, HiveStage.STAGE_6,
+                net.minecraft.core.Direction.NORTH, HiveWall.FULL, false) == null, "a hollow in the trunk");
+        Hive h = HoneyBeeTests.feed(helper, upper, 0);
+        Vec3 middle = HiveDefence.middle(level, upper);
+        helper.assertTrue(Math.abs(middle.x - (upper.getX() + 0.5)) < 1.0E-3 && Math.abs(middle.z - upper.getZ()) < 1.0E-3
+                && Math.abs(middle.y - (upper.getY() + 1 / 16.0)) < 1.0E-3,
+                "felt from the hole's mouth (on the bark facing north, a pixel over the upper block's floor): " + middle + ", the hollow at " + upper);
+        int stage6 = HiveSlots.launched(HiveSlots.cavity("stage_6", true).length);
+        helper.assertTrue(launchers(helper, h) == stage6, "its swarm is as many as its combs inside launch: " + launchers(helper, h) + " of " + stage6);
+        helper.setBlock(new BlockPos(6, FLOOR + 3, 4), Blocks.STONE);       // a ledge 2 blocks in front of the hole
+        playerAt(helper, 6.5, FLOOR + 4, 4.5);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(HiveDefence.mood(level, upper) == HiveDefence.Mood.WARNING,
+                        "a player 2.2 blocks from the hole's mouth is warned: " + HiveDefence.mood(level, upper)))
+                .thenExecute(() -> {
+                    AngryBeeSwarm swarm = HiveDefence.swarmOf(level, upper);
+                    helper.assertTrue(swarm != null && swarm.state() == AngryBeeSwarm.WARN && swarm.bees() == AngryBeeSwarm.WARN_BEES,
+                            "the warning: 20 guards off the hole: " + swarm);
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
     public static void walkingOffInTheWarningCalmsIt(GameTestHelper helper) {
         floor(helper, 12);

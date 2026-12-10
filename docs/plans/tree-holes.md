@@ -249,6 +249,35 @@ line numbers below are from that day.
   lip) and the eruption all use the hole. `HiveDefence.middle` moves to the mouth's middle when closed.
 - **Tests** (`bees`): the guards sit on the sill and lip; the closed slot counts (`HiveModelsTest`); the defence starts
   at the mouth; the harvest, smoke and queen tests as they are.
+- **As built (2026-12-09, `claude/tree-hole-hive`; the user: "start step 3"):**
+  - **The models:** `python tools/tree_hole.py game` writes `cavity_beehive_<wood>_hole_<stage>_<half>` for both woods
+    and all 7 stages (the hole without crumbs and Neon's opened combs, the acacia's carrying the umbrella thorn's bark
+    and paint, the baobab's its own), rewrites the `opened=false` lines of Neon's two state files in place (run it after
+    Neon's `beehive_export.py`, noted in `docs/HANDOFF.md`) and points the items at the mature hole's upper block.
+  - **The drawing:** one place dresses a hole for its trunk, `client/TrunkLook.dress` (its bark for the trunk's, its
+    paint for the trunk look's: dead silver, burnt black), used by the empty hole (`TreeHoleModel`) and the hollow
+    (`HiveWallModel`), so a hive in a dead or burnt tree's hole goes silver or black with it.
+  - **The bees' places** (`beehive/hole_slots.json`, from the same tool; shown on the page, its new "About to swarm"
+    button): 12 places round the hole (2 guards on the sill looking out, 7 on the lip's crest, one climbing onto the
+    sill, 3 just inside the mouth), a beard of 13 on the bark under the hole at stage 7 (two layers, beside and over
+    the gum), and Neon's own comb bees nearest the mouth and in line with it. **Fewer than planned (my pick, by the
+    page):** a bee is about 4 px long, so Neon's apron counts (7 to 12) round an opening 8 px wide hid the combs: a
+    stage takes 4, 6, 7, 8, 8 and 6 of the 12 (stage 1 to raided; none abandoned) and 1 to 3 comb bees (a mature hive 11
+    in all, about to swarm 24). Launch order: beard, lip, sill, mouth, combs (the mouth's and the combs' are kept when
+    smoked).
+  - **One answer for where the bees sit** (`bee/HiveSlots`): `cavity(stage, opened)` (the wall, the crawlers) is the
+    hole's when closed; `perches(stage, opened, guard)` for the real bees (a guard on the sill, others the sill or the
+    lip; opened, Neon's apron); `launchers` pour out of the hole (closed) or over the apron (opened); `wayIn` for the
+    moth's honey raid (closed: lands on the sill's front, crawls up onto it and in at the door; its look in the hole is
+    step 5's); `mouth()` and `place` for `HiveDefence.middle`, now the opening's middle on the bark when closed.
+  - **Kept as it was:** shears reach only an opened hollow's combs (`HiveHarvest.reachable`), so a closed one is broken
+    into first, as planned; smoke, the queen and swarming untouched.
+  - **Tests:** `HiveModelsTest.aClosedHollowsBeesSitRoundItsHole` (JUnit: counts a stage, the sill, the lip, the beard,
+    inside, launch order, the state lines, the mouth, the way in); `HoneyBeeTests.aHollowsGuardsStandOnItsHolesSillAndItsBeesGoWithIt`
+    (was `...SitOnItsApron...`: each guard within 0.15 of a sill place); `HiveDefenceTests.aClosedHollowsAlarmIsFeltFromItsHolesMouth`
+    (the middle on the bark, the swarm's size, a player 2.2 blocks in front warned); the moth's
+    `aMothStungToDeathInAHollowFallsOutAndLies` passes on the new way in. `bees` on 4 servers (the user's ask): all
+    passed but `breakingIntoAHollowShowsItsQueen` (BUGS 611, failed alone 1 of 3, as before).
 
 ### Step 4: the bees move into holes
 

@@ -143,9 +143,63 @@ class HiveModelsTest {
                 assertTrue(s[1] >= 0 && s[1] < 1.5, "an upper bee at " + s[1]);
             }
         }
-        assertEquals(12, com.antcolonies.savanna.bee.HiveSlots.cavity("stage_6", false).length, "the mature hollow's guards on its apron");
+        assertEquals(11, com.antcolonies.savanna.bee.HiveSlots.cavity("stage_6", false).length,
+                "the mature hollow closed: 8 bees round its hole and 3 on the combs seen through it");
         // 12 guards and 110 nurses, less the 30 nurses on the queen's patch (her court, stage 5) so she shows
         assertEquals(92, com.antcolonies.savanna.bee.HiveSlots.cavity("stage_6", true).length, "the mature hollow opened");
+    }
+
+    /**
+     * A closed hollow is the tree hole with Neon's combs inside (the tree holes' plan, step 3): its bees sit round the open
+     * hole ({@code beehive/hole_slots.json}, from {@code tools/tree_hole.py game}): so many a stage, the guards standing
+     * on the sill (the opening's foot, 8 px up the lower block) looking out, the lip's bees on its crest round the opening,
+     * the beard on the bark under the hole at stage 7 only, the comb bees inside the trunk; in launch order (the beard and
+     * the lip fly first, the mouth's and the combs' are kept when smoked); its state lines draw the hole's models.
+     */
+    @Test
+    void aClosedHollowsBeesSitRoundItsHole() throws Exception {
+        Map<String, Integer> outside = Map.of("stage_1", 4, "stage_3", 6, "stage_5", 7, "stage_6", 8, "stage_7", 21, "raided", 6, "abandoned", 0);
+        List<String> order = List.of("beard", "lip", "sill", "mouth", "comb");
+        JsonObject file = json("beehive/hole_slots.json");
+        for (HiveStage stage : HiveStage.CAVITY) {
+            String name = stage.getSerializedName();
+            float[][] all = com.antcolonies.savanna.bee.HiveSlots.hole(name);
+            float[][] round = com.antcolonies.savanna.bee.HiveSlots.hole(name, "sill", "lip", "mouth", "beard");
+            assertEquals((int) outside.get(name), round.length, name + ": bees round the hole");
+            assertEquals(all.length, com.antcolonies.savanna.bee.HiveSlots.cavity(name, false).length, name + ": the closed wall is the hole's bees");
+            assertEquals(name.equals("stage_7") ? 13 : 0, com.antcolonies.savanna.bee.HiveSlots.hole(name, "beard").length, name + ": a beard only about to swarm");
+            int last = -1;
+            for (JsonElement e : file.getAsJsonObject("stages").getAsJsonObject(name).getAsJsonArray("slots")) {
+                int at = order.indexOf(e.getAsJsonObject().get("where").getAsString());
+                assertTrue(at >= last, name + ": the slots are in launch order");
+                last = at;
+            }
+            for (float[] s : com.antcolonies.savanna.bee.HiveSlots.hole(name, "sill")) {
+                assertEquals(-0.5F, s[1], 1.0E-4F, name + ": a guard stands on the sill");
+                assertEquals(1.0F, s[4], 1.0E-4F, name + ": standing up on it");
+                assertTrue(s[2] > 0.5F && s[2] < 0.6F && Math.abs(s[0]) < 0.125F, name + ": on the sill outside the bark, within the opening");
+            }
+            for (float[] s : com.antcolonies.savanna.bee.HiveSlots.hole(name, "lip")) {
+                assertEquals(0.59375F, s[2], 1.0E-4F, name + ": a bee on the lip's crest (1.5 px out of the bark)");
+            }
+            for (float[] s : com.antcolonies.savanna.bee.HiveSlots.hole(name, "beard")) {
+                assertTrue(s[1] >= -1 && s[1] < -0.5F && s[2] >= 0.5F, name + ": the beard hangs on the bark under the sill");
+            }
+            for (float[] s : com.antcolonies.savanna.bee.HiveSlots.hole(name, "comb", "mouth")) {
+                assertTrue(s[2] < 0.5F, name + ": a bee of the mouth or the combs is inside the bark");
+            }
+            for (String wood : new String[] {"acacia", "baobab"}) {
+                for (String half : new String[] {"lower", "upper"}) {
+                    Map<String, String> state = Map.of("facing", "south", "half", half, "opened", "false", "stage", name);
+                    assertEquals("block/cavity_beehive_" + wood + "_hole_" + name + "_" + half, line("cavity_beehive_" + wood, state).model());
+                }
+            }
+        }
+        float[] mouth = com.antcolonies.savanna.bee.HiveSlots.mouth();
+        assertTrue(mouth[0] == 0 && mouth[1] == 0.0625F && mouth[2] == 0.5F, "the mouth's middle on the bark");
+        float[][] way = com.antcolonies.savanna.bee.HiveSlots.wayIn("stage_6", false);
+        assertTrue(way.length == 2 && way[0][2] > 0.5F && way[1][2] < 0.5F && way[1][1] > way[0][1], "the way in: the sill's front, then in");
+        assertEquals(0, com.antcolonies.savanna.bee.HiveSlots.wayIn("abandoned", false).length, "no way in where no bees live");
     }
 
     /** Minecraft turns a model's point about the block's middle by its state file's turn. */

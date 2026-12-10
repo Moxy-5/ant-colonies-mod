@@ -32,7 +32,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The real honey bees a hive sends out (the bees' plan {@code docs/plans/honey-bees-game.md}, stage 3; {@link HiveBees},
  * {@link HoneyBeeEntity}): out by day near a player, guards first; home at dusk; at most 10 near a player; a forager to a
- * flower and home with its pollen, dancing when its hive's flowers are rich; a hollow's guards on its apron; a water
+ * flower and home with its pollen, dancing when its hive's flowers are rich; a hollow's guards on its hole's sill; a water
  * carrier at the bank in the hot hours; a mature hive's drones high over it in the afternoon; a hive taken away takes its
  * bees. Each hive's flowers are its test's own (a look of 12 blocks; no look of its own due).
  */
@@ -235,8 +235,12 @@ public class HoneyBeeTests {
                 "a forager on a poppy behind the leaves: " + list(out(helper, h))));
     }
 
+    /**
+     * A closed hollow's 2 guards stand on its hole's sill (the tree holes' plan, step 3; the user: "make sure the bees guard
+     * the open hole"), each on one of the sill's places as the wall draws them; the hive taken away takes its bees.
+     */
     @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
-    public static void aHollowsGuardsSitOnItsApronAndItsBeesGoWithIt(GameTestHelper helper) {
+    public static void aHollowsGuardsStandOnItsHolesSillAndItsBeesGoWithIt(GameTestHelper helper) {
         floor(helper);
         TestClock.still(helper, 9.0);
         ServerLevel level = helper.getLevel();
@@ -252,10 +256,17 @@ public class HoneyBeeTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(out(helper, h).size() == 2, "a hollow's 2 guards: " + list(out(helper, h))))
                 .thenExecuteAfter(200, () -> {
+                    net.minecraft.world.level.block.state.BlockState s = level.getBlockState(upper);
+                    float[][] sill = com.antcolonies.savanna.bee.HiveSlots.hole("stage_3", "sill");
+                    helper.assertTrue(sill.length == 2, "the young hollow's hole has 2 places on its sill: " + sill.length);
                     for (HoneyBeeEntity bee : out(helper, h)) {
-                        helper.assertTrue(bee.role() == HoneyBeeEntity.Role.GUARD && bee.atHive()
-                                && bee.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(upper)) < 1.2,
-                                "a guard on the apron: " + bee + " " + bee.position());
+                        double near = Double.MAX_VALUE;
+                        for (float[] slot : sill) {
+                            near = Math.min(near, bee.position().distanceTo(com.antcolonies.savanna.bee.HiveSlots.spot(upper, slot,
+                                    com.antcolonies.savanna.block.hive.HiveModels.quarterTurns(s), 0).at()));
+                        }
+                        helper.assertTrue(bee.role() == HoneyBeeEntity.Role.GUARD && bee.atHive() && near < 0.15,
+                                "a guard standing on the hole's sill, " + String.format("%.2f", near) + " from its place: " + bee + " " + bee.position());
                     }
                     level.destroyBlock(upper, false);
                 })
