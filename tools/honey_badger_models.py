@@ -1,29 +1,26 @@
-"""African Honey Badger / Ratel (Mellivora capensis) — Real-Anatomy Sculpt & 4 Coat Variants.
+"""African Honey Badger / Ratel (Mellivora capensis) — Option A Reference Voxel Head + Real-Anatomy Body & 2 Coat Variants.
 
-Clean-slate rebuild informed directly by real wildlife photographs of Mellivora capensis
-(antcolonies:honey_badger, savanna, 'upright_four_legs' family):
+Built for antcolonies:honey_badger (savanna, 'upright_four_legs' family):
   - Native 1:1 Minecraft/GeckoLib scale: MODEL_SCALE = 1.0 (16.0 model px = 1.0 block)
-  - Total length (nose to tail tip):  28.83 px (1.802 blocks) [Z = -14.68 .. +14.15]
-  - Peak back height (mid-back/loin): 10.06 px (0.629 blocks) [Y =   0.000 .. +10.06] -> L/H = 2.87
+  - Total length (nose to tail tip):  27.97 px (1.748 blocks) [Z = -13.82 .. +14.15]
+  - Peak back height (mid-back/loin): 10.06 px (0.629 blocks) [Y =   0.000 .. +10.06] -> L/H = 2.78
   - Max width (rounded barrel):        7.56 px (0.472 blocks) [X =  -3.78 ..  +3.78] -> W/H = 0.75
-  - Real-Anatomy Highlights:
-      * Streamlined bullet-wedge skull & snout (continuous forehead->nasal slope, ZERO 90 deg step,
-        smooth cheek V-taper, small fierce dark eyes, tiny flush dermal C-ridge ears, compact blunt
-        wet nose tip with carved nostrils, 100%-sealed snarl mouth with ivory canines & rosy palate)
-      * Longer, lower forward-reaching armored neck flowing smoothly into a broad, barrel-rounded
-        mid-back & muscular rump (NO bear/hyena shoulder hump; NO boxy overhanging side shelves)
+  - Approved Design Highlights:
+      * Option A Reference Voxel Head: flush arched stepped-voxel white crown (zero visor overhang),
+        wide blunt blocky muzzle (~54% skull width) with sleek chunky nose pad & carved nostrils,
+        true carved 3D corner eye alcoves with tight pure-white catchlights beneath scowling brows,
+        tucked C-tab ears, 100%-sealed rest mouth with bold wide-set ivory canines & crimson interior,
+        coarse Minecraft voxel face paint with baked crevice AO
+      * Muscular bull-neck flowing seamlessly into the approved broad barrel-rounded mid-back & rump
       * Distinctly bow-legged digging forelimbs with broad subtly pigeon-toed paws & 4 long slender
         curved digging claws; long flat semi-plantigrade hind feet with shorter dark traction claws
       * Nimble proportionate shaggy black 3-bone tail (~24% of length, soft silver frost on tail_1 root)
-  - Four Real-World Mellivora capensis Coat Variants (256x256 @ 4 texels/px, 100% opaque RGB):
-      * 'cape'     (Default): Snow-white forehead + grizzled salt-and-pepper cool silver saddle +
-                              gleaming pure-white arching lateral stripe + lustrous raven-black coat
-      * 'savanna'           : Warm sun-bleached parchment-ash mantle + creamy-ivory stripe +
-                              warm espresso-charcoal coat + savanna-dusted paws
-      * 'kalahari'          : Golden-buff / sandy-cream Kalahari mantle + warm dark-umber coat
-      * 'smoky'             : Forest-edge dark/smoky morph (M. c. cottoni inspired) — heavily
-                              grizzled charcoal-pewter saddle + frost brow & crisp pale border
-  - 28 bones, 190/250 boxes, 0 face clashes, minY = 0.000 exact.
+  - Two Real-World Mellivora capensis Coat Variants (256x256 @ 4 texels/px, 100% opaque RGB):
+      * 'cape'  (Default): Snow-white forehead + grizzled salt-and-pepper cool silver saddle +
+                           gleaming pure-white arching lateral stripe + lustrous raven-black coat
+      * 'smoky'          : Forest-edge dark/smoky morph (M. c. cottoni inspired) — heavily
+                           grizzled charcoal-pewter saddle + frost brow & crisp pale border
+  - 28 bones, 184/250 boxes, 0 face clashes, minY = 0.000 exact.
 """
 import math
 import sys
@@ -32,11 +29,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
-from model_parts import cube, rot_cube, shade, mix, paint_faces, face_clashes  # noqa: E402
+from model_parts import (  # noqa: E402
+    cube, rot_cube, shade, mix, paint_faces, png, geo, animations,
+    write_assets, face_clashes, block_moves, write_block_moves,
+)
 
 MODEL_SCALE = 1.00
 TEXELS      = 4.0
-VARIANTS    = ("cape", "savanna", "kalahari", "smoky")
+VARIANTS    = ("cape", "smoky")
 
 WORKSHOP_PARTS = {
     "head":       ["neck", "head", "brow_l", "brow_r", "ear_l", "ear_r", "jaw", "tongue"],
@@ -58,121 +58,110 @@ def _box(x0, x1, y0, y1, z0, z1, part, rot_deg=None, piv=None):
 
 
 def build_head_and_neck():
-    """Build Streamlined Real-Ratel Bullet-Wedge Head + Extended Low Neck (68 boxes, 0 clashes)."""
+    """Build Approved Option A Reference Voxel Head + Muscular Bull-Neck (62 boxes, 0 clashes)."""
     neck_piv = [0.0, 6.45, -6.10]
     neck_cubes = [
-        _box(-2.72, 2.72, 4.90, 7.42, -9.55, -5.65, "body_dark"),
-        _box(-2.18, 2.18, 4.72, 5.76, -9.20, -5.75, "belly_dark", [-6.0, 0.0, 0.0], [0.0, 5.24, -7.45]),
-        _box(-2.96, 2.96, 6.72, 8.10, -9.45, -5.70, "barrel_side", [12.0, 0.0, 0.0], [0.0, 8.10, -5.95]),
-        _box(-2.46, 2.46, 7.82, 8.76, -9.40, -5.75, "mantle_mid",  [12.0, 0.0, 0.0], [0.0, 8.76, -5.95]),
-        _box(-1.74, 1.74, 8.50, 9.26, -9.35, -5.80, "mantle_mid",  [11.5, 0.0, 0.0], [0.0, 9.26, -5.95]),
-        _box(-0.98, 0.98, 9.02, 9.54, -9.30, -5.85, "mantle_top",  [11.0, 0.0, 0.0], [0.0, 9.54, -5.95]),
+        _box(-2.78, 2.78, 4.72, 7.22, -9.20, -5.65, "body_dark"),
+        _box(-2.18, 2.18, 4.56, 5.42, -8.90, -5.75, "belly_dark", [-5.0, 0.0, 0.0], [0.0, 4.98, -7.35]),
+        _box(-2.90, 2.90, 6.66, 8.02, -9.12, -5.70, "barrel_side", [10.0, 0.0, 0.0], [0.0, 8.02, -5.95]),
+        _box(-2.42, 2.42, 7.76, 8.70, -9.08, -5.75, "mantle_mid",  [10.0, 0.0, 0.0], [0.0, 8.70, -5.95]),
+        _box(-1.72, 1.72, 8.46, 9.20, -9.04, -5.80, "mantle_mid",  [10.0, 0.0, 0.0], [0.0, 9.20, -5.95]),
+        _box(-0.98, 0.98, 8.98, 9.50, -9.00, -5.85, "mantle_top",  [9.5,  0.0, 0.0], [0.0, 9.50, -5.95]),
     ]
 
-    head_piv = [0.0, 6.22, -9.25]
+    head_piv = [0.0, 6.25, -8.85]
     head_cubes = [
-        _box(-2.26, 2.26, 4.94, 7.56, -11.35, -8.80, "face_dark"),
-        _box(-1.84, 1.84, 4.98, 6.46, -12.22, -11.02, "face_dark"),
-        _box(-0.84, 0.84, 6.42, 7.52, -12.68, -11.05, "brow_dark", [19.0, 0.0, 0.0], [0.0, 6.98, -11.86]),
+        # 1. Main chunky orthogonal skull & cheeks
+        _box(-2.46, 2.46, 4.76, 7.36, -11.20, -8.35, "face_cheek"),
+        _box(-2.28, 2.28, 4.86, 6.24, -12.00, -11.14, "face_cheek_front"),
+        _box(-1.24, 1.24, 6.12, 7.46, -12.14, -11.08, "face_bridge"),
+        _box(-2.12, 2.12, 7.12, 7.62, -11.96, -10.96, "brow_dark"),
 
-        # Continuous aerodynamic silver-white forehead cap
-        _box(-2.30, 2.30, 7.36, 8.14, -11.42, -8.82, "mantle_side", [11.5, 0.0, 0.0], [0.0, 7.75, -10.12]),
-        _box(-1.86, 1.86, 7.98, 8.68, -11.36, -8.82, "mantle_mid",  [11.5, 0.0, 0.0], [0.0, 8.33, -10.12]),
-        _box(-1.18, 1.18, 8.48, 9.00, -11.26, -8.82, "mantle_top",  [11.0, 0.0, 0.0], [0.0, 8.74, -10.12]),
-        _box(-2.00, 2.00, 7.34, 8.06, -12.42, -10.92, "mantle_side", [21.0, 0.0, 0.0], [0.0, 7.70, -11.25]),
-        _box(-1.54, 1.54, 7.86, 8.48, -12.24, -10.82, "mantle_mid",  [22.0, 0.0, 0.0], [0.0, 8.17, -11.15]),
-        _box(-0.94, 0.94, 8.26, 8.78, -11.96, -10.72, "mantle_top",  [20.5, 0.0, 0.0], [0.0, 8.52, -11.05]),
+        # 2. Arched stepped-voxel white crown (flush dome, zero visor overhang!)
+        _box(-2.48, 2.48, 7.18, 7.82, -11.18, -8.40, "crown_voxel_side"),
+        _box(-2.10, 2.10, 7.56, 8.24, -11.78, -8.44, "crown_voxel_mid"),
+        _box(-1.66, 1.66, 7.48, 8.08, -11.98, -11.30, "crown_voxel_front"),
+        _box(-1.54, 1.54, 8.16, 8.66, -11.34, -8.48, "crown_voxel_top"),
+        _box(-0.96, 0.96, 8.58, 8.98, -10.68, -8.54, "crown_voxel_top"),
 
-        # Streamlined continuous bullet-wedge snout (ZERO 90 deg dog-snout step!)
-        _box(-0.80, 0.80, 6.12, 6.84, -13.52, -11.78, "snout_top", [16.5, 0.0, 0.0], [0.0, 6.48, -12.65]),
-        _box(-0.72, 0.72, 5.84, 6.32, -14.52, -12.96, "snout_top", [10.0, 0.0, 0.0], [0.0, 6.08, -13.74]),
-        _box(-0.75, 0.75, 5.42, 6.20, -14.48, -11.90, "snout_dark"),
-        _box(-0.68, 0.68, 5.38, 5.60, -14.56, -14.08, "lip_dark"),
+        # 3. Wide, stubby, blocky reference snout (~54% skull width)
+        _box(-1.40, 1.40, 5.44, 6.66, -12.76, -11.86, "snout_base"),
+        _box(-1.16, 1.16, 5.42, 6.46, -13.60, -12.64, "snout_block"),
+        _box(-0.96, 0.96, 6.40, 6.60, -13.36, -12.06, "snout_top"),
+        _box(-1.12, 1.12, 5.24, 5.48, -13.56, -11.98, "lip_dark"),
 
-        # Compact blunt rounded wet nose button & carved nostrils
-        _box(-0.62, 0.62, 5.98, 6.22, -14.62, -14.20, "nose_pad", [14.0, 0.0, 0.0], [0.0, 6.10, -14.40]),
-        _box(-0.68, 0.68, 5.86, 6.16, -14.66, -14.22, "nose_pad"),
-        _box(-0.14, 0.14, 5.50, 5.90, -14.68, -14.24, "nose_pad"),
+        # 4. Sleek chunky square nose pad & carved nostrils
+        _box(-0.96, 0.96, 6.02, 6.40, -13.80, -13.48, "nose_pad"),
+        _box(-0.22, 0.22, 5.56, 6.04, -13.82, -13.50, "nose_pad"),
+        _box(-0.92, 0.92, 5.50, 5.72, -13.78, -13.52, "nose_pad"),
 
-        # 100%-sealed snarl mouth cavity & upper incisors
-        _box(-0.52, 0.52, 5.44, 5.70, -14.00, -11.76, "mouth_palate"),
-        _box(-0.50, 0.50, 5.10, 5.78, -11.98, -11.30, "mouth_throat"),
-        _box(-0.30, 0.30, 5.32, 5.50, -14.12, -13.92, "tooth_ivory"),
+        # 5. Wide 100%-sealed snarl mouth cavity & upper incisors
+        _box(-0.84, 0.84, 5.46, 5.76, -13.16, -11.26, "mouth_palate"),
+        _box(-0.82, 0.82, 4.98, 5.82, -11.42, -10.80, "mouth_throat"),
+        _box(-0.48, 0.48, 5.26, 5.46, -13.24, -13.04, "tooth_ivory"),
     ]
 
     brow_bones = []
     for s, tag in ((1, "l"), (-1, "r")):
-        head_cubes.append(_box(
-            s * 1.72, s * 2.26, 7.00, 7.92, -11.82, -8.90, "mantle_side",
-            [12.0, 0.0, s * 17.0], [s * 2.00, 7.46, -10.36],
-        ))
-        head_cubes.append(_box(
-            s * 1.82, s * 2.24, 6.08, 7.44, -12.14, -10.88, "face_dark",
-            [0.0, s * 15.0, 0.0], [s * 2.04, 6.76, -11.30],
-        ))
-        head_cubes.append(_box(s * 0.84, s * 1.82, 6.26, 6.96, -12.06, -11.24, "eye_socket"))
-        head_cubes.append(_box(
-            s * 1.04, s * 1.64, 6.34, 6.86, -12.26, -11.74, "eye_dark",
-            [0.0, s * -17.0, 0.0], [s * 1.34, 6.60, -12.00],
-        ))
-        head_cubes.append(_box(
-            s * 1.24, s * 1.46, 6.56, 6.76, -12.30, -12.08, "eye_glint",
-            [0.0, s * -17.0, 0.0], [s * 1.34, 6.60, -12.00],
-        ))
-        brow_piv = [s * 1.38, 7.10, -11.95]
+        head_cubes.append(_box(s * 0.58, s * 0.94, 5.66, 6.04, -13.79, -13.51, "nose_pad"))
+        head_cubes.append(_box(s * 0.22, s * 0.58, 5.72, 6.02, -13.66, -13.42, "nostril_pit"))
+
+        # True carved 3D corner eye alcove + tight fierce pure-white catchlight
+        head_cubes.append(_box(s * 1.22, s * 2.00, 6.24, 7.10, -11.56, -11.10, "eye_socket"))
+        head_cubes.append(_box(s * 1.28, s * 2.16, 6.28, 7.02, -11.84, -11.34, "eye_dark"))
+        head_cubes.append(_box(s * 1.88, s * 2.18, 6.66, 6.90, -11.88, -11.62, "eye_glint"))
+
+        brow_piv = [s * 1.70, 7.18, -11.62]
         brow_bones.append({
             "name": f"brow_{tag}",
             "parent": "head",
             "pivot": brow_piv,
             "cubes": [
-                _box(s * 0.72, s * 2.08, 6.88, 7.36, -12.48, -11.10, "brow_dark",
-                     [14.0, s * -13.0, s * -8.0], brow_piv),
+                _box(s * 0.98, s * 2.38, 6.90, 7.42, -12.16, -11.02, "brow_dark",
+                     [7.0, 0.0, s * -10.5], brow_piv),
             ],
         })
-        head_cubes.append(_box(
-            s * 1.02, s * 1.90, 4.98, 6.32, -13.12, -11.22, "snout_side",
-            [4.0, s * 31.0, 0.0], [s * 1.90, 5.65, -11.22],
-        ))
-        head_cubes.append(_box(s * 0.44, s * 0.66, 5.56, 5.92, -14.64, -14.26, "nose_pad"))
-        head_cubes.append(_box(s * 0.16, s * 0.42, 5.60, 5.88, -14.54, -14.20, "nostril_pit"))
-        head_cubes.append(_box(s * 0.48, s * 0.60, 5.14, 5.62, -12.82, -11.54, "mouth_throat"))
 
-        fx, fz = s * 0.44, -13.86
-        head_cubes.append(_box(fx - 0.10, fx + 0.10, 5.16, 5.54, fz - 0.10, fz + 0.10, "tooth_ivory", [-5.0, 0.0, s * 4.0], [fx, 5.48, fz]))
-        head_cubes.append(_box(fx - 0.06, fx + 0.06, 4.94, 5.20, fz - 0.06, fz + 0.06, "tooth_tip", [-11.0, 0.0, s * 6.0], [fx, 5.18, fz]))
-        head_cubes.append(_box(s * 0.40, s * 0.50, 5.28, 5.48, -13.48, -12.30, "tooth_ivory"))
+        head_cubes.append(_box(s * 0.80, s * 0.98, 5.10, 5.68, -12.26, -11.04, "mouth_throat"))
 
-    jaw_piv = [0.0, 5.32, -11.62]
+        # Bold wide-set upper canines (hidden inside jaw at rest, prominent in snarl)
+        fx, fz = s * 0.74, -12.96
+        head_cubes.append(_box(fx - 0.13, fx + 0.13, 4.98, 5.44, fz - 0.13, fz + 0.13, "tooth_ivory", [-4.0, 0.0, s * 3.0], [fx, 5.40, fz]))
+        head_cubes.append(_box(fx - 0.08, fx + 0.08, 4.76, 5.04, fz - 0.08, fz + 0.08, "tooth_tip",   [-9.0, 0.0, s * 5.0], [fx, 5.02, fz]))
+        head_cubes.append(_box(s * 0.68, s * 0.82, 5.20, 5.46, -12.64, -11.76, "tooth_ivory"))
+
+    # 6. Heavy tucked lower jaw & wide snarl teeth
+    jaw_piv = [0.0, 5.18, -11.15]
     jaw_cubes = [
-        _box(-0.66, 0.66, 4.84, 5.42, -14.16, -10.98, "jaw_dark"),
-        _box(-1.38, 1.38, 4.80, 5.50, -12.18, -10.18, "jaw_dark"),
-        _box(-0.56, 0.56, 4.76, 5.02, -13.86, -11.12, "belly_dark", [-3.0, 0.0, 0.0], [0.0, 4.88, -12.48]),
-        _box(-0.48, 0.48, 5.22, 5.40, -13.92, -11.60, "mouth_floor"),
-        _box(-0.29, 0.29, 5.30, 5.62, -14.02, -13.82, "tooth_ivory"),
+        _box(-1.02, 1.02, 4.72, 5.34, -13.18, -10.82, "jaw_dark"),
+        _box(-1.80, 1.80, 4.66, 5.38, -11.66, -9.35,  "jaw_dark"),
+        _box(-0.84, 0.84, 4.62, 4.86, -12.92, -10.65, "belly_dark", [-4.0, 0.0, 0.0], [0.0, 4.74, -11.78]),
+        _box(-0.78, 0.78, 5.12, 5.32, -12.96, -11.24, "mouth_floor"),
+        _box(-0.44, 0.44, 5.22, 5.52, -13.06, -12.84, "tooth_ivory"),
     ]
     for s in (1, -1):
-        lx, lz = s * 0.40, -13.80
-        jaw_cubes.append(_box(lx - 0.09, lx + 0.09, 5.34, 5.72, lz - 0.09, lz + 0.09, "tooth_ivory", [10.0, 0.0, s * -5.0], [lx, 5.40, lz]))
-        jaw_cubes.append(_box(lx - 0.06, lx + 0.06, 5.66, 5.90, lz - 0.06, lz + 0.06, "tooth_tip", [15.0, 0.0, s * -7.0], [lx, 5.68, lz]))
-        jaw_cubes.append(_box(s * 0.36, s * 0.46, 5.32, 5.52, -13.40, -12.24, "tooth_ivory"))
+        lx, lz = s * 0.64, -12.88
+        jaw_cubes.append(_box(lx - 0.11, lx + 0.11, 5.24, 5.62, lz - 0.11, lz + 0.11, "tooth_ivory", [8.0, 0.0, s * -4.0], [lx, 5.30, lz]))
+        jaw_cubes.append(_box(lx - 0.07, lx + 0.07, 5.56, 5.80, lz - 0.07, lz + 0.07, "tooth_tip",   [13.0, 0.0, s * -6.0], [lx, 5.58, lz]))
+        jaw_cubes.append(_box(s * 0.62, s * 0.74, 5.22, 5.44, -12.56, -11.68, "tooth_ivory"))
 
-    tongue_piv = [0.0, 5.36, -11.80]
+    tongue_piv = [0.0, 5.26, -11.34]
     tongue_cubes = [
-        _box(-0.36, 0.36, 5.26, 5.44, -13.30, -11.70, "tongue_pink"),
-        _box(-0.26, 0.26, 5.28, 5.42, -13.74, -13.14, "tongue_pink", [8.0, 0.0, 0.0], [0.0, 5.36, -13.18]),
+        _box(-0.48, 0.48, 5.16, 5.36, -12.54, -11.28, "tongue_pink"),
+        _box(-0.36, 0.36, 5.18, 5.33, -12.92, -12.40, "tongue_pink", [8.0, 0.0, 0.0], [0.0, 5.26, -12.46]),
     ]
 
-    # Tiny virtually-earless flush dermal C-ridges
+    # Chunky tucked C-tab ears right beneath white mantle border
     ear_bones = []
     for s, tag in ((1, "l"), (-1, "r")):
-        ep = [s * 2.24, 6.46, -9.90]
+        ep = [s * 2.44, 6.72, -9.40]
         ear_bones.append({
             "name": f"ear_{tag}",
             "parent": "head",
             "pivot": ep,
             "cubes": [
-                _box(s * 2.18, s * 2.44, 6.06, 6.86, -10.22, -9.58, "ear_dark", [0.0, s * -12.0, 0.0], ep),
-                _box(s * 2.28, s * 2.46, 6.18, 6.72, -10.24, -9.84, "ear_inner", [0.0, s * -12.0, 0.0], ep),
+                _box(s * 2.38, s * 2.74, 6.26, 7.16, -9.80, -8.98, "ear_dark"),
+                _box(s * 2.58, s * 2.76, 6.40, 7.00, -9.82, -9.32, "ear_inner"),
             ],
         })
 
@@ -313,8 +302,8 @@ def build_bones():
             _box(cx - 0.86, cx + 0.86, 2.96, 4.46, -2.85, -1.85, "leg_tuft", [-16.0, 0.0, s * 4.5], elb_piv),
         ]
         l_cubes = [
-            _box(cx - 0.98, cx + 0.98, 0.98, 3.46, -4.55, -2.62, "leg_dark", [3.0, 0.0, s * -5.5], wr_piv),
-            _box(cx - 0.78, cx + 0.78, 1.20, 3.18, -4.72, -3.02, "leg_muscle", [4.0, 0.0, s * -4.5], wr_piv),
+            _box(cx - 0.98, cx + 0.98, 0.98, 3.66, -4.55, -2.62, "leg_dark", [3.0, 0.0, s * -5.5], wr_piv),
+            _box(cx - 0.78, cx + 0.78, 1.20, 3.36, -4.72, -3.02, "leg_muscle", [4.0, 0.0, s * -4.5], wr_piv),
         ]
         p_cubes = _build_real_paw(cx - s * 0.04, -5.55, -2.82, 2.30, 1.06, True, s)
         leg_bones.extend([
@@ -332,8 +321,8 @@ def build_bones():
             _box(cx - 0.86, cx + 0.86, 2.82, 4.42, 6.72, 7.78, "leg_tuft", [13.0, 0.0, 0.0], hock_piv),
         ]
         l_cubes = [
-            _box(cx - 0.94, cx + 0.94, 0.92, 3.48, 5.42, 7.36, "leg_dark", [17.0, 0.0, s * -2.0], ank_piv),
-            _box(cx - 0.72, cx + 0.72, 1.44, 3.26, 6.48, 7.56, "leg_tuft", [18.0, 0.0, 0.0], hock_piv),
+            _box(cx - 0.94, cx + 0.94, 0.92, 3.66, 5.42, 7.36, "leg_dark", [17.0, 0.0, s * -2.0], ank_piv),
+            _box(cx - 0.72, cx + 0.72, 1.44, 3.42, 6.48, 7.56, "leg_tuft", [18.0, 0.0, 0.0], hock_piv),
         ]
         p_cubes = _build_real_paw(cx, 4.22, 7.22, 2.10, 0.98, False, s)
         leg_bones.extend([
@@ -357,7 +346,7 @@ def build_bones():
 
 
 # ============================================================================
-# Stage 4: Four Real-World Mellivora capensis Coat Variants (256x256 @ 4 tx/px)
+# Stage 4: Two Real-World Mellivora capensis Coat Variants (256x256 @ 4 tx/px)
 # ============================================================================
 VARIANT_PALETTES = {
     "cape": {
@@ -372,32 +361,6 @@ VARIANT_PALETTES = {
         "hind_claw_mul": 0.72,
         "stripe_width":  1.05,
         "grizzle_mix":   0.24,
-    },
-    "savanna": {
-        "saddle": ((138, 126, 116), (164, 151, 139), (190, 177, 164), (212, 200, 186), (230, 220, 206)),
-        "stripe": ((206, 194, 180), (224, 214, 200), (238, 230, 218)),
-        "brow":   ((204, 192, 178), (222, 212, 198), (236, 228, 214)),
-        "coat":   ((26, 22, 24), (36, 31, 34), (47, 41, 44), (58, 50, 53), (69, 60, 62)),
-        "dust":   (72, 60, 54),
-        "claw_root": (148, 120, 92),
-        "claw_mid":  (196, 168, 136),
-        "claw_tip":  (244, 230, 202),
-        "hind_claw_mul": 0.78,
-        "stripe_width":  0.92,
-        "grizzle_mix":   0.14,
-    },
-    "kalahari": {
-        "saddle": ((154, 136, 114), (180, 162, 138), (204, 186, 160), (222, 206, 182), (238, 224, 202)),
-        "stripe": ((220, 204, 180), (234, 220, 198), (246, 236, 216)),
-        "brow":   ((218, 202, 178), (234, 220, 196), (244, 234, 214)),
-        "coat":   ((28, 23, 21), (39, 32, 29), (50, 41, 37), (62, 51, 46), (74, 62, 55)),
-        "dust":   (98, 74, 58),
-        "claw_root": (142, 114, 86),
-        "claw_mid":  (192, 164, 130),
-        "claw_tip":  (242, 226, 196),
-        "hind_claw_mul": 0.78,
-        "stripe_width":  0.95,
-        "grizzle_mix":   0.12,
     },
     "smoky": {
         "saddle": ((64, 65, 70), (84, 86, 92), (106, 108, 115), (130, 133, 140), (156, 159, 166)),
@@ -558,35 +521,53 @@ def make_painter(variant="cape"):
         micro = (_vnoise(wx, wy, wz, cx * 0.5, cy * 0.5, cz * 0.5, 73) - 0.5) * 0.06
         return shade(col, 1.0 + micro)
 
+    def _baked_head_ao(wx, wy, wz, part, face):
+        ao = 1.0
+        if part in ("face_bridge", "face_cheek", "face_cheek_front") and 6.70 < wy < 7.20 and -12.18 < wz < -11.02 and abs(wx) > 0.90:
+            ao *= 0.70
+        if part == "face_cheek_front" and abs(wx) < 1.56 and wz < -11.62:
+            ao *= 0.76
+        if part == "snout_base" and wz > -12.12 and face in ("east", "west"):
+            ao *= 0.78
+        if part == "jaw_dark" and wy > 5.14:
+            ao *= 0.75
+        if part == "snout_block" and wy < 5.56:
+            ao *= 0.84
+        if part in ("snout_block", "lip_dark") and wz < -13.34 and wy < 5.72:
+            ao *= 0.76
+        if part in ("snout_top", "snout_block") and face == "up":
+            ao *= 1.28
+        if part in ("snout_base", "face_bridge") and face == "up":
+            ao *= 1.16
+        if part in ("face_cheek", "face_cheek_front") and face in ("east", "west") and 5.70 < wy < 6.45:
+            ao *= 1.12
+        if part == "ear_dark" and face in ("north", "up"):
+            ao *= 1.18
+        return ao
+
     def colour(box, face, wx, wy, wz):
         part = box.get("_part", "body_dark")
         bone = box.get("_bone", "")
 
         if part == "eye_glint":
-            return (252, 253, 255)
+            return (255, 255, 255)
         if part == "eye_dark":
-            if face == "north" and wy < 6.56 and abs(wx) > 1.38:
-                return (36, 25, 21)
-            if face == "up":
-                return (22, 20, 24)
-            return (11, 10, 13)
+            return (8, 8, 11)
         if part == "eye_socket":
-            return (13, 11, 14)
+            return (6, 6, 8)
 
         if part == "nostril_pit":
-            return (7, 6, 8)
+            return (4, 4, 6)
         if part == "nose_pad":
-            n = _vnoise(wx, wy, wz, 0.28, 0.28, 0.28, 211)
+            n = _vnoise(wx, wy, wz, 0.50, 0.50, 0.50, 211)
             if face == "up":
-                return (40, 37, 42) if n > 0.48 else (30, 27, 32)
+                return (48, 46, 52) if n > 0.45 else (38, 36, 42)
             if face == "north":
-                return (28, 25, 29) if n > 0.65 else (19, 17, 20)
-            return (23, 21, 24)
+                return (26, 25, 29) if n > 0.55 else (19, 18, 21)
+            return (28, 27, 31)
 
         if part == "ear_inner":
             return (22, 16, 18)
-        if part == "ear_dark":
-            return _face_shade(dark_fur(wx, wy, wz, "ear_dark", face, bone, -0.06), face)
 
         if part == "mouth_throat":
             return (68, 24, 28)
@@ -620,12 +601,202 @@ def make_painter(variant="cape"):
         if part == "paw_pad":
             return (40, 35, 36) if _vnoise(wx, wy, wz, 0.40, 0.40, 0.40, 331) > 0.5 else (30, 26, 27)
 
+        # Approved Option A coarse Minecraft voxel face paint + baked crevice AO
+        if bone in ("head", "jaw", "brow_l", "brow_r", "ear_l", "ear_r"):
+            q = 0.55
+            qx = (math.floor(wx / q) + 0.5) * q
+            qy = (math.floor(wy / q) + 0.5) * q
+            qz = (math.floor(wz / q) + 0.5) * q
+            if part.startswith("crown_voxel"):
+                h1 = _vnoise(qx, qy, qz, q, q, q, 17)
+                h2 = _vnoise(qx, qy, qz, q * 2.0, q * 2.0, q * 2.0, 41)
+                br = p["brow"]
+                sd = p["saddle"]
+                rear_t = max(0.0, min(1.0, (qz + 11.3) / 2.9))
+                v = h1 * 0.62 + h2 * 0.38 - rear_t * 0.20 * (1.0 - min(1.0, abs(qx) / 2.2))
+                col = br[2] if v > 0.72 else (br[1] if v > 0.46 else (br[0] if v > 0.26 else sd[2]))
+                return _face_shade(col, face)
+            h1 = _vnoise(qx, qy, qz, q, q, q, 103)
+            h2 = _vnoise(qx, qy, qz, q * 2.0, q * 2.0, q * 2.0, 149)
+            coat = p["coat"]
+            v = h1 * 0.65 + h2 * 0.35
+            if part == "snout_top":
+                v += 0.28
+            elif part in ("snout_block", "snout_base"):
+                v += 0.14
+            elif part == "brow_dark":
+                v -= 0.12
+            elif part in ("lip_dark", "belly_dark"):
+                v -= 0.16
+            elif part == "ear_dark":
+                v -= 0.04
+            col = coat[0] if v < 0.18 else (coat[1] if v < 0.42 else (coat[2] if v < 0.70 else (coat[3] if v < 0.90 else coat[4])))
+            return _face_shade(shade(col, _baked_head_ao(wx, wy, wz, part, face)), face)
+
         if part in ("mantle_top", "mantle_mid", "mantle_side", "barrel_side", "tail_frost"):
             return _face_shade(mantle_fur(wx, wy, wz, part, face, bone), face)
 
         return _face_shade(dark_fur(wx, wy, wz, part, face, bone, 0.0), face)
 
     return colour
+
+
+def build_body_plan(raw_bones, meta):
+    """Build exact upright_four_legs body_plans/honey_badger.json for body_plan.py & clip_check.py."""
+    bones_map = {b["name"]: b["name"] for b in raw_bones}
+    switches = [
+        ["idle", "walk"], ["walk", "idle"],
+        ["walk", "trot"], ["trot", "walk"],
+        ["trot", "run"],  ["run", "trot"],
+        ["idle", "run"],  ["run", "idle"],
+        ["idle", "mood_alert"], ["mood_alert", "idle"],
+        ["mood_alert", "trot"], ["mood_alert", "run"],
+        ["idle", "sniff_ground"], ["sniff_ground", "idle"],
+        ["idle", "drink"], ["drink", "idle"],
+        ["idle", "eat_honey"], ["eat_honey", "idle"],
+        ["idle", "shake_off"], ["shake_off", "idle"],
+        ["idle", "snarl_threat"], ["snarl_threat", "idle"],
+        ["snarl_threat", "bite_lunge"], ["bite_lunge", "idle"],
+        ["idle", "bite_lunge"],
+        ["idle", "dig_burrow"], ["dig_burrow", "idle"],
+        ["idle", "dig_burrow_rhythm"], ["dig_burrow_rhythm", "idle"],
+        ["idle", "hive_raid_swipe"], ["hive_raid_swipe", "idle"],
+        ["idle", "rest_down"], ["rest_down", "rest"],
+        ["rest", "rest_up"], ["rest_up", "idle"],
+        ["idle", "death"], ["rest", "death_down"], ["rest_down", "death_down"],
+        ["walk", "step_up_1000"],   ["step_up_1000", "walk"],
+        ["idle", "step_up_1000"],   ["step_up_1000", "idle"],
+        ["walk", "step_down_1000"], ["step_down_1000", "walk"],
+        ["idle", "step_down_1000"], ["step_down_1000", "idle"],
+        ["trot", "step_up_fast_1000"],   ["step_up_fast_1000", "trot"],
+        ["run",  "step_up_fast_1000"],   ["step_up_fast_1000", "run"],
+        ["trot", "step_down_fast_1000"], ["step_down_fast_1000", "trot"],
+        ["run",  "step_down_fast_1000"], ["step_down_fast_1000", "run"],
+    ]
+    return {
+        "model": "honey_badger",
+        "about": (
+            "African Honey Badger / Ratel (Mellivora capensis) body plan (Upright Four Legs family): "
+            "1.75 L x 0.63 H x 0.47 W blocks at scale 1.0 (16 px = 1 block). 28-bone real-anatomy rig "
+            "with 2 coat variants: Cape Silver-White (default) and Smoky Dark-Morph."
+        ),
+        "family": "upright_four_legs",
+        "root": "root",
+        "forebody": "chest",
+        "head": {"bone": "head", "jaws": ["jaw"]},
+        "chain": ["head", "neck", "chest", "waist", "hips", "tail_1", "tail_2", "tail_3"],
+        "legs": {
+            "l1": ["leg_fl_upper", "leg_fl_lower", "leg_fl_paw"],
+            "r1": ["leg_fr_upper", "leg_fr_lower", "leg_fr_paw"],
+            "l2": ["leg_hl_upper", "leg_hl_lower", "leg_hl_paw"],
+            "r2": ["leg_hr_upper", "leg_hr_lower", "leg_hr_paw"],
+        },
+        "gaits": {
+            "about": "Three signature Ratel gaits: rolling prowl walk, iconic flagged-tail jog-trot, and fearless bounding charge.",
+            "order": ["walk", "trot", "run"],
+            "walk": {"min": 0.4, "max": 1.8},
+            "trot": {"from": 24.0, "min": 0.6, "max": 1.8},
+            "run":  {"from": 42.0, "min": 0.5, "max": 2.0},
+        },
+        "postures": {
+            "standing": {"hold": "idle"},
+            "lying": {"hold": "rest", "down": "rest_down", "up": ["rest_up"]},
+        },
+        "bones": bones_map,
+        "checks": {
+            "about": "Offline checks for tools/clip_check.py (canonical adult scale 1.0: 1 px = 0.0625 blocks).",
+            "px": 0.0625,
+            "blend": 5,
+            "feet_parts": ["paw"],
+            "feet_free": [
+                "walk", "trot", "run", "bite_lunge", "dig_burrow", "dig_burrow_rhythm", "hive_raid_swipe",
+                "rest_down", "rest", "rest_up", "death", "death_down",
+                "step_up_1000", "step_down_1000", "step_up_fast_1000", "step_down_fast_1000",
+            ],
+            "tuck_ok": [
+                "dig_burrow", "dig_burrow_rhythm", "hive_raid_swipe", "rest_down", "rest", "rest_up",
+                "death", "death_down",
+                "step_up_1000", "step_down_1000", "step_up_fast_1000", "step_down_fast_1000",
+            ],
+            "feet_up_ok": {
+                "bite_lunge": ["l1", "r1"],
+                "dig_burrow": ["l1", "r1"],
+                "dig_burrow_rhythm": ["l1", "r1"],
+                "hive_raid_swipe": ["l1", "r1"],
+                "rest_down": "*",
+                "rest": "*",
+                "rest_up": "*",
+                "death": "*",
+                "death_down": "*",
+            },
+            "body_bones": ["hips", "waist", "chest"],
+            "walks": {
+                "walk": meta["walk_speed"],
+                "trot": meta["trot_speed"],
+                "run":  meta["run_speed"],
+            },
+            "switches": switches,
+        },
+    }
+
+
+def export_game():
+    """Export full game-ready Honey Badger package: geo, 2 variant PNGs, 23 clips + carcass, body_plan & block_moves."""
+    import json
+    import mod_paths
+    import honey_badger_anims
+
+    raw = build_bones()
+    clashes = face_clashes(raw)
+    assert len(clashes) == 0, f"Face clashes on honey_badger: {clashes[:5]}"
+
+    files = {}
+    painted_cape = None
+    tw = th = 0
+    for variant in VARIANTS:
+        painted, rows, w, h = paint_faces(raw, TEXELS, make_painter(variant), world_coords=True)
+        if variant == "cape":
+            painted_cape, tw, th = painted, w, h
+            files["textures/entity/honey_badger.png"] = png(rows)
+        else:
+            assert (w, h) == (tw, th)
+            files[f"textures/entity/honey_badger_{variant}.png"] = png(rows)
+
+    bounds = (2.2, 1.2, [0.0, 0.45, 0.0])
+    files["geo/entity/honey_badger.geo.json"] = geo("honey_badger", painted_cape, tw, th, bounds)
+
+    all_clips, meta = honey_badger_anims.build_clips(raw)
+    files["animations/entity/honey_badger.animation.json"] = animations(all_clips)
+    files["animations/entity/honey_badger_carcass.animation.json"] = animations(honey_badger_anims.carcass_clip(all_clips))
+    write_assets(files, mod="savanna", faces=True)
+
+    plan = build_body_plan(raw, meta)
+    bp_dir = mod_paths.assets("savanna") / "body_plans"
+    plan_path = bp_dir / "honey_badger.json"
+    plan_path.write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8")
+    print("wrote", plan_path.relative_to(mod_paths.PROJECT))
+
+    idx_path = bp_dir / "index.json"
+    idx_data = json.loads(idx_path.read_text(encoding="utf-8"))
+    if "honey_badger" not in idx_data["plans"]:
+        idx_data["plans"].append("honey_badger")
+        idx_path.write_text(json.dumps(idx_data, indent=1) + "\n", encoding="utf-8")
+        print("updated", idx_path.relative_to(mod_paths.PROJECT))
+
+    move_specs = [
+        {"name": "up", "clip": lambda s: "step_up_1000", "ahead_px": meta["step_up_ahead"],
+         "starts_afloat": False, "ends_afloat": False, "goes_down": False, "end_level": 1, "wades": False},
+        {"name": "down", "clip": lambda s: "step_down_1000", "ahead_px": meta["step_down_ahead"],
+         "starts_afloat": False, "ends_afloat": False, "goes_down": True, "end_level": -1, "wades": False},
+        {"name": "up_fast", "clip": lambda s: "step_up_fast_1000", "ahead_px": meta["step_up_fast_ahead"],
+         "starts_afloat": False, "ends_afloat": False, "goes_down": False, "end_level": 1, "wades": False},
+        {"name": "down_fast", "clip": lambda s: "step_down_fast_1000", "ahead_px": meta["step_down_fast_ahead"],
+         "starts_afloat": False, "ends_afloat": False, "goes_down": True, "end_level": -1, "wades": False},
+    ]
+    write_block_moves("honey_badger", block_moves(all_clips, [1.0], lambda s: 16.0 / s, move_specs, lead=5, rest=2),
+                      "tools/honey_badger_models.py game")
+    print(f"Exported Honey Badger full game package: {sum(len(b['cubes']) for b in raw)} boxes ({tw}x{th}), "
+          f"{len(VARIANTS)} variants, {len(all_clips)} clips + carcass + body_plan + block_moves.")
 
 
 def build_model(variant="cape"):
@@ -636,8 +807,11 @@ def build_model(variant="cape"):
 
 
 if __name__ == "__main__":
-    v = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in VARIANTS else "cape"
-    m = build_model(v)
-    boxes = sum(len(b["cubes"]) for b in m["bones"])
-    print(f"Honey Badger ({v}): {len(m['bones'])} bones, {boxes}/250 boxes, "
-          f"tex={m['tex_w']}x{m['tex_h']}, face_clashes={len(m['clashes'])}")
+    if "game" in sys.argv[1:]:
+        export_game()
+    else:
+        v = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in VARIANTS else "cape"
+        m = build_model(v)
+        boxes = sum(len(b["cubes"]) for b in m["bones"])
+        print(f"Honey Badger ({v}): {len(m['bones'])} bones, {boxes}/250 boxes, "
+              f"tex={m['tex_w']}x{m['tex_h']}, face_clashes={len(m['clashes'])}")

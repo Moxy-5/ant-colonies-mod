@@ -1,0 +1,32 @@
+{
+  "length_blocks": 1.85,
+  "views": {
+    "side": {
+      "box": [
+        20,
+        20,
+        356,
+        158
+      ],
+      "head": "right"
+    },
+    "top": {
+      "box": [
+        20,
+        158,
+        356,
+        276
+      ],
+      "head": "right"
+    },
+    "front": {
+      "box": [
+        356,
+        20,
+        474,
+        158
+      ]
+    }
+  },
+  "made_by": "python tools/workshop.py outline honey_badger (from references/outlines/honey_badger.json)"
+}

@@ -1,0 +1,12 @@
+{
+ "note": "v1 ground-up plain 3D clay blockout",
+ "date": "2026-12-08",
+ "boxes": 81,
+ "numbers": {
+  "TORSO_LEN": 1.0,
+  "BODY_WIDTH": 1.0,
+  "BELLY_CLEAR": 1.0,
+  "HEAD_LEN": 1.0,
+  "SNOUT_TAPER": 1.0
+ }
+}

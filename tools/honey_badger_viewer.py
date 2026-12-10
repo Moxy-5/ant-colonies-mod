@@ -1,9 +1,9 @@
-"""African Honey Badger — Z-Buffered Self-Check Renderer & Head Shape Studio Exporter.
+"""African Honey Badger — Z-Buffered Full-Body Self-Check Renderer.
 
-Renders an 8-panel multi-angle + pose contact sheet (Hero 3/4, Head Detail Side, Front,
-Top Crown, Hero Half-Snarl, Wide Defensive Roar, Plain Clay Sculpt, Under-Jaw Seal Check)
-so every contour, brow scowl, nostril, tiny C-ridge ear, and closed-mouth tooth seal is
-visually verified before presenting the interactive 3D Sidebar HTML viewer!
+Renders an 8-panel multi-angle & pose contact sheet matching every view on the user's
+inspiration sheet (Hero 3/4, Left Side, Right Side, Dead-On Front, Dead-On Back, Top Mantle,
+Claw Detail Close-Up, and Plain Clay 3/4) so proportions, mantle flow, leg stance, claw curves,
+and tail drape are visually verified before building the interactive 3D Sidebar HTML viewer!
 
 Run:
     python tools/honey_badger_viewer.py --sheet <png_path>
@@ -29,23 +29,47 @@ FACE_SPEC = [
     ("down",  (0, 0, 1), (1, 0, 1), (1, 0, 0), (0, 0, 0), (0, -1, 0)),
 ]
 
-# Jaw & expression poses matching the inspiration sheet!
-# Reminder: GeckoLib +rx pitches -Z front DOWNWARD -> opening the lower jaw uses +rx!
+# Reference-inspired body & expression poses!
 POSES = {
-    "closed": {},
-    "half_snarl": {
-        "jaw":    {"rotation": [18.0, 0.0, 0.0]},
-        "tongue": {"rotation": [-4.0, 0.0, 0.0]},
-        "brow_l": {"rotation": [ 2.0, 0.0, -5.0]},
-        "brow_r": {"rotation": [ 2.0, 0.0,  5.0]},
-        "head":   {"rotation": [ 4.0, 0.0,  0.0]},
+    "rest": {},
+    "hero_snarl": {
+        "chest":        {"rotation": [ 4.0,  0.0, 0.0]},
+        "neck":         {"rotation": [ 5.0, -4.0, 0.0]},
+        "head":         {"rotation": [-3.0, -5.0, 0.0]},
+        "jaw":          {"rotation": [20.0,  0.0, 0.0]},
+        "tongue":       {"rotation": [-5.0,  0.0, 0.0]},
+        "brow_l":       {"rotation": [ 2.0,  0.0, -6.0]},
+        "brow_r":       {"rotation": [ 2.0,  0.0,  6.0]},
+        "leg_fl_upper": {"rotation": [-18.0, 0.0,  0.0]},
+        "leg_fl_lower": {"rotation": [ 14.0, 0.0,  0.0]},
+        "leg_fl_paw":   {"rotation": [  0.0, 0.0,  0.0]},
+        "leg_fr_upper": {"rotation": [ 12.0, 0.0,  0.0]},
+        "leg_fr_lower": {"rotation": [-10.0, 0.0,  0.0]},
+        "tail_1":       {"rotation": [  6.0, 0.0,  0.0]},
     },
     "wide_roar": {
-        "jaw":    {"rotation": [40.0, 0.0, 0.0]},
-        "tongue": {"rotation": [-10.0, 0.0, 0.0]},
-        "brow_l": {"rotation": [ 3.0, 0.0, -9.0]},
-        "brow_r": {"rotation": [ 3.0, 0.0,  9.0]},
-        "head":   {"rotation": [-6.0, 0.0,  0.0]},
+        "body":         {"position": [0.0, -0.45, 0.0]},
+        "chest":        {"rotation": [-5.0, 0.0, 0.0]},
+        "neck":         {"rotation": [-6.0, 0.0, 0.0]},
+        "head":         {"rotation": [-7.0, 0.0, 0.0]},
+        "jaw":          {"rotation": [40.0, 0.0, 0.0]},
+        "tongue":       {"rotation": [-10.0, 0.0, 0.0]},
+        "brow_l":       {"rotation": [ 3.0, 0.0, -9.0]},
+        "brow_r":       {"rotation": [ 3.0, 0.0,  9.0]},
+        "tail_1":       {"rotation": [16.0, 0.0, 0.0]},
+        "tail_2":       {"rotation": [12.0, 0.0, 0.0]},
+    },
+    "dig": {
+        "body":         {"position": [0.0, -1.1, 0.0], "rotation": [14.0, 0.0, 0.0]},
+        "chest":        {"rotation": [12.0, 0.0, 0.0]},
+        "neck":         {"rotation": [16.0, 0.0, 0.0]},
+        "head":         {"rotation": [ 8.0, 0.0, 0.0]},
+        "leg_fl_upper": {"rotation": [-24.0, 0.0,  4.0]},
+        "leg_fl_lower": {"rotation": [ 10.0, 0.0, -4.0]},
+        "leg_fr_upper": {"rotation": [ -8.0, 0.0, -4.0]},
+        "leg_fr_lower": {"rotation": [ 18.0, 0.0,  4.0]},
+        "leg_hl_upper": {"rotation": [-12.0, 0.0,  0.0]},
+        "leg_hr_upper": {"rotation": [-12.0, 0.0,  0.0]},
     },
 }
 
@@ -67,7 +91,6 @@ def _bone_world_transforms(bones, pose):
         rot = p.get("rotation", [0.0, 0.0, 0.0])
         pos = p.get("position", [0.0, 0.0, 0.0])
         R_loc = _rot_mat(rot)
-        # x' = R_loc (x - piv) + piv + pos = R_loc x + (piv + pos - R_loc piv)
         t_loc = vsub(vadd(piv, pos), mat_vec(R_loc, piv))
         parent = b.get("parent")
         if parent and parent in by_name:
@@ -102,8 +125,8 @@ def _cube_world_verts(c, Rb, tb):
     return verts, R
 
 
-def render_view(model, width, height, yaw_deg, pitch_deg, pose_name="closed",
-                zoom=24.0, target=(0.0, 7.6, -10.5), bg=(34, 38, 44)):
+def render_view(model, width, height, yaw_deg, pitch_deg, pose_name="rest",
+                zoom=9.5, target=(0.0, 5.8, 0.2), bg=(34, 38, 44)):
     bones = model["bones"]
     rows = model["rows"]
     tex_w = model["tex_w"]
@@ -111,7 +134,6 @@ def render_view(model, width, height, yaw_deg, pitch_deg, pose_name="closed",
     pose = POSES.get(pose_name, {})
     world = _bone_world_transforms(bones, pose)
 
-    # Camera basis: yaw around Y (0 looks from +Z toward -Z; -132 looks at front-right 3/4)
     yr = math.radians(yaw_deg)
     pr = math.radians(pitch_deg)
     cam_dir = (
@@ -119,25 +141,19 @@ def render_view(model, width, height, yaw_deg, pitch_deg, pose_name="closed",
         math.sin(pr),
         math.cos(yr) * math.cos(pr),
     )
-    # Right vector = cross((0,1,0), cam_dir)
     rx, ry, rz = cam_dir[2], 0.0, -cam_dir[0]
     rl = math.hypot(rx, rz)
-    if rl < 1e-6:
-        right = (1.0, 0.0, 0.0)
-    else:
-        right = (rx / rl, 0.0, rz / rl)
-    # Up = cross(cam_dir, right)
+    right = (1.0, 0.0, 0.0) if rl < 1e-6 else (rx / rl, 0.0, rz / rl)
     up = (
         cam_dir[1] * right[2] - cam_dir[2] * right[1],
         cam_dir[2] * right[0] - cam_dir[0] * right[2],
         cam_dir[0] * right[1] - cam_dir[1] * right[0],
     )
 
-    # Key light from front-upper-left
     l_raw = (0.45, 0.78, -0.52)
     ll = math.sqrt(sum(v * v for v in l_raw))
     light = tuple(v / ll for v in l_raw)
-    l2_raw = (-0.55, 0.25, 0.40)
+    l2_raw = (-0.55, 0.28, 0.45)
     l2l = math.sqrt(sum(v * v for v in l2_raw))
     light2 = tuple(v / l2l for v in l2_raw)
 
@@ -155,9 +171,8 @@ def render_view(model, width, height, yaw_deg, pitch_deg, pose_name="closed",
         px = dx * right[0] + dy * right[1] + dz * right[2]
         py = dx * up[0] + dy * up[1] + dz * up[2]
         pz = dx * cam_dir[0] + dy * cam_dir[1] + dz * cam_dir[2]
-        # Mild perspective so it reads like our WebGL viewer & Minecraft
-        dist = 52.0
-        persp = dist / max(8.0, dist - pz)
+        dist = 72.0
+        persp = dist / max(10.0, dist - pz)
         sx = cx_scr + px * zoom * persp
         sy = cy_scr - py * zoom * persp
         return sx, sy, pz
@@ -171,7 +186,6 @@ def render_view(model, width, height, yaw_deg, pitch_deg, pose_name="closed",
                 if fname not in uvs:
                     continue
                 nw = mat_vec(Rc, n_loc)
-                # Backface cull against camera look direction
                 ndc = nw[0] * cam_dir[0] + nw[1] * cam_dir[1] + nw[2] * cam_dir[2]
                 if ndc <= -0.02:
                     continue
@@ -188,7 +202,6 @@ def render_view(model, width, height, yaw_deg, pitch_deg, pose_name="closed",
                 p2 = project(verts[c2])
                 p3 = project(verts[c3])
 
-                # Rasterize 2 triangles: (p0,p1,p2) and (p0,p2,p3)
                 for (a, bpt, cpt, ua, va, ub, vb, uc, vc) in (
                     (p0, p1, p2, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0),
                     (p0, p2, p3, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0),
@@ -233,21 +246,21 @@ def render_view(model, width, height, yaw_deg, pitch_deg, pose_name="closed",
 
 
 def render_contact_sheet(out_path):
-    m_mantle = hb_mod.build_model(plain=False, include_neck=True)
-    m_plain  = hb_mod.build_model(plain=True,  include_neck=True)
+    m_mantle = hb_mod.build_model(plain=False, head_only=False)
+    m_plain  = hb_mod.build_model(plain=True,  head_only=False)
 
-    pw, ph = 320, 260
-    tgt = (0.0, 7.8, -10.2)
+    pw, ph = 340, 260
+    tgt = (0.0, 5.8, 0.2)
     panels = [
-        ("1. Hero 3/4 (Half-Snarl)",   render_view(m_mantle, pw, ph, -142, 10, "half_snarl", zoom=26.5, target=tgt, bg=(42, 52, 60))),
-        ("2. Head Detail Side (Calm)", render_view(m_mantle, pw, ph, -106,  5, "closed",     zoom=25.5, target=tgt, bg=(36, 39, 43))),
-        ("3. Dead-On Front (Calm)",    render_view(m_mantle, pw, ph,  180,  4, "closed",     zoom=27.5, target=(0.0, 7.8, -10.8), bg=(36, 39, 43))),
-        ("4. Wide Defensive Roar",     render_view(m_mantle, pw, ph, -146,  6, "wide_roar",  zoom=26.0, target=(0.0, 7.4, -10.5), bg=(42, 52, 60))),
+        ("1. Hero 3/4 (Snarl Stance)",  render_view(m_mantle, pw, ph, -134, 12, "hero_snarl", zoom=10.5, target=tgt, bg=(46, 56, 66))),
+        ("2. True Side Profile (Rest)", render_view(m_mantle, pw, ph,  -90,  0, "rest",       zoom=9.8,  target=tgt, bg=(36, 39, 43))),
+        ("3. Dead-On Front (Rest)",     render_view(m_mantle, pw, ph,  180,  3, "rest",       zoom=14.0, target=(0.0, 5.8, -4.0), bg=(36, 39, 43))),
+        ("4. Dead-On Back (Rest)",      render_view(m_mantle, pw, ph,    0,  4, "rest",       zoom=14.0, target=(0.0, 5.8,  4.0), bg=(36, 39, 43))),
 
-        ("5. Plain Clay Sculpt 3/4",   render_view(m_plain,  pw, ph, -138, 12, "closed",     zoom=25.5, target=tgt, bg=(34, 37, 42))),
-        ("6. True Side Profile",       render_view(m_mantle, pw, ph,  -90,  0, "closed",     zoom=24.0, target=(0.0, 7.8, -9.8), bg=(36, 39, 43))),
-        ("7. Top-Down Crown Mantle",   render_view(m_mantle, pw, ph,  180, 82, "closed",     zoom=23.0, target=(0.0, 7.8, -9.8), bg=(36, 39, 43))),
-        ("8. Under-Jaw Seal Check",    render_view(m_mantle, pw, ph, -155, -24, "closed",    zoom=26.5, target=(0.0, 6.8, -11.0), bg=(36, 39, 43))),
+        ("5. Plain Clay Sculpt 3/4",    render_view(m_plain,  pw, ph, -134, 14, "rest",       zoom=10.4, target=tgt, bg=(34, 37, 42))),
+        ("6. Top-Down Mantle Cape",     render_view(m_mantle, pw, ph,  180, 82, "rest",       zoom=9.6,  target=(0.0, 6.0,  0.4), bg=(36, 39, 43))),
+        ("7. Claw Detail Close-Up",     render_view(m_mantle, pw, ph, -142, 18, "rest",       zoom=34.0, target=(-3.3, 1.0, -5.6), bg=(36, 39, 43))),
+        ("8. Rear 3/4 & Tail Flow",     render_view(m_mantle, pw, ph,  -46, 14, "rest",       zoom=10.4, target=tgt, bg=(42, 50, 58))),
     ]
 
     cols, rows_n = 4, 2
@@ -258,12 +271,12 @@ def render_contact_sheet(out_path):
         cy = (idx // cols) * ph
         sheet.paste(im, (cx, cy))
         draw.rectangle([cx, cy, cx + pw - 1, cy + ph - 1], outline=(58, 64, 76))
-        draw.rectangle([cx + 6, cy + 6, cx + 215, cy + 24], fill=(16, 18, 22))
+        draw.rectangle([cx + 6, cy + 6, cx + 225, cy + 24], fill=(16, 18, 22))
         draw.text((cx + 12, cy + 9), label, fill=(240, 232, 200))
 
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out_path)
-    print(f"Saved Honey Badger Stage 1 head sheet: {out_path} ({sheet.size[0]}x{sheet.size[1]})")
+    print(f"Saved Honey Badger Stage 2 full-body sheet: {out_path} ({sheet.size[0]}x{sheet.size[1]})")
 
 
 if __name__ == "__main__":

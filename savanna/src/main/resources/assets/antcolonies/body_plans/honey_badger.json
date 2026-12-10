@@ -1,0 +1,400 @@
+{
+ "model": "honey_badger",
+ "about": "African Honey Badger / Ratel (Mellivora capensis) body plan (Upright Four Legs family): 1.75 L x 0.63 H x 0.47 W blocks at scale 1.0 (16 px = 1 block). 28-bone real-anatomy rig with 2 coat variants: Cape Silver-White (default) and Smoky Dark-Morph.",
+ "family": "upright_four_legs",
+ "root": "root",
+ "forebody": "chest",
+ "head": {
+  "bone": "head",
+  "jaws": [
+   "jaw"
+  ]
+ },
+ "chain": [
+  "head",
+  "neck",
+  "chest",
+  "waist",
+  "hips",
+  "tail_1",
+  "tail_2",
+  "tail_3"
+ ],
+ "legs": {
+  "l1": [
+   "leg_fl_upper",
+   "leg_fl_lower",
+   "leg_fl_paw"
+  ],
+  "r1": [
+   "leg_fr_upper",
+   "leg_fr_lower",
+   "leg_fr_paw"
+  ],
+  "l2": [
+   "leg_hl_upper",
+   "leg_hl_lower",
+   "leg_hl_paw"
+  ],
+  "r2": [
+   "leg_hr_upper",
+   "leg_hr_lower",
+   "leg_hr_paw"
+  ]
+ },
+ "gaits": {
+  "about": "Three signature Ratel gaits: rolling prowl walk, iconic flagged-tail jog-trot, and fearless bounding charge.",
+  "order": [
+   "walk",
+   "trot",
+   "run"
+  ],
+  "walk": {
+   "min": 0.4,
+   "max": 1.8
+  },
+  "trot": {
+   "from": 24.0,
+   "min": 0.6,
+   "max": 1.8
+  },
+  "run": {
+   "from": 42.0,
+   "min": 0.5,
+   "max": 2.0
+  }
+ },
+ "postures": {
+  "standing": {
+   "hold": "idle"
+  },
+  "lying": {
+   "hold": "rest",
+   "down": "rest_down",
+   "up": [
+    "rest_up"
+   ]
+  }
+ },
+ "bones": {
+  "root": "root",
+  "body": "body",
+  "waist": "waist",
+  "chest": "chest",
+  "neck": "neck",
+  "head": "head",
+  "brow_l": "brow_l",
+  "brow_r": "brow_r",
+  "ear_l": "ear_l",
+  "ear_r": "ear_r",
+  "jaw": "jaw",
+  "tongue": "tongue",
+  "hips": "hips",
+  "tail_1": "tail_1",
+  "tail_2": "tail_2",
+  "tail_3": "tail_3",
+  "leg_fl_upper": "leg_fl_upper",
+  "leg_fl_lower": "leg_fl_lower",
+  "leg_fl_paw": "leg_fl_paw",
+  "leg_fr_upper": "leg_fr_upper",
+  "leg_fr_lower": "leg_fr_lower",
+  "leg_fr_paw": "leg_fr_paw",
+  "leg_hl_upper": "leg_hl_upper",
+  "leg_hl_lower": "leg_hl_lower",
+  "leg_hl_paw": "leg_hl_paw",
+  "leg_hr_upper": "leg_hr_upper",
+  "leg_hr_lower": "leg_hr_lower",
+  "leg_hr_paw": "leg_hr_paw"
+ },
+ "checks": {
+  "about": "Offline checks for tools/clip_check.py (canonical adult scale 1.0: 1 px = 0.0625 blocks).",
+  "px": 0.0625,
+  "blend": 5,
+  "feet_parts": [
+   "paw"
+  ],
+  "feet_free": [
+   "walk",
+   "trot",
+   "run",
+   "bite_lunge",
+   "dig_burrow",
+   "dig_burrow_rhythm",
+   "hive_raid_swipe",
+   "rest_down",
+   "rest",
+   "rest_up",
+   "death",
+   "death_down",
+   "step_up_1000",
+   "step_down_1000",
+   "step_up_fast_1000",
+   "step_down_fast_1000"
+  ],
+  "tuck_ok": [
+   "dig_burrow",
+   "dig_burrow_rhythm",
+   "hive_raid_swipe",
+   "rest_down",
+   "rest",
+   "rest_up",
+   "death",
+   "death_down",
+   "step_up_1000",
+   "step_down_1000",
+   "step_up_fast_1000",
+   "step_down_fast_1000"
+  ],
+  "feet_up_ok": {
+   "bite_lunge": [
+    "l1",
+    "r1"
+   ],
+   "dig_burrow": [
+    "l1",
+    "r1"
+   ],
+   "dig_burrow_rhythm": [
+    "l1",
+    "r1"
+   ],
+   "hive_raid_swipe": [
+    "l1",
+    "r1"
+   ],
+   "rest_down": "*",
+   "rest": "*",
+   "rest_up": "*",
+   "death": "*",
+   "death_down": "*"
+  },
+  "body_bones": [
+   "hips",
+   "waist",
+   "chest"
+  ],
+  "walks": {
+   "walk": 16.0,
+   "trot": 24.0,
+   "run": 32.0
+  },
+  "switches": [
+   [
+    "idle",
+    "walk"
+   ],
+   [
+    "walk",
+    "idle"
+   ],
+   [
+    "walk",
+    "trot"
+   ],
+   [
+    "trot",
+    "walk"
+   ],
+   [
+    "trot",
+    "run"
+   ],
+   [
+    "run",
+    "trot"
+   ],
+   [
+    "idle",
+    "run"
+   ],
+   [
+    "run",
+    "idle"
+   ],
+   [
+    "idle",
+    "mood_alert"
+   ],
+   [
+    "mood_alert",
+    "idle"
+   ],
+   [
+    "mood_alert",
+    "trot"
+   ],
+   [
+    "mood_alert",
+    "run"
+   ],
+   [
+    "idle",
+    "sniff_ground"
+   ],
+   [
+    "sniff_ground",
+    "idle"
+   ],
+   [
+    "idle",
+    "drink"
+   ],
+   [
+    "drink",
+    "idle"
+   ],
+   [
+    "idle",
+    "eat_honey"
+   ],
+   [
+    "eat_honey",
+    "idle"
+   ],
+   [
+    "idle",
+    "shake_off"
+   ],
+   [
+    "shake_off",
+    "idle"
+   ],
+   [
+    "idle",
+    "snarl_threat"
+   ],
+   [
+    "snarl_threat",
+    "idle"
+   ],
+   [
+    "snarl_threat",
+    "bite_lunge"
+   ],
+   [
+    "bite_lunge",
+    "idle"
+   ],
+   [
+    "idle",
+    "bite_lunge"
+   ],
+   [
+    "idle",
+    "dig_burrow"
+   ],
+   [
+    "dig_burrow",
+    "idle"
+   ],
+   [
+    "idle",
+    "dig_burrow_rhythm"
+   ],
+   [
+    "dig_burrow_rhythm",
+    "idle"
+   ],
+   [
+    "idle",
+    "hive_raid_swipe"
+   ],
+   [
+    "hive_raid_swipe",
+    "idle"
+   ],
+   [
+    "idle",
+    "rest_down"
+   ],
+   [
+    "rest_down",
+    "rest"
+   ],
+   [
+    "rest",
+    "rest_up"
+   ],
+   [
+    "rest_up",
+    "idle"
+   ],
+   [
+    "idle",
+    "death"
+   ],
+   [
+    "rest",
+    "death_down"
+   ],
+   [
+    "rest_down",
+    "death_down"
+   ],
+   [
+    "walk",
+    "step_up_1000"
+   ],
+   [
+    "step_up_1000",
+    "walk"
+   ],
+   [
+    "idle",
+    "step_up_1000"
+   ],
+   [
+    "step_up_1000",
+    "idle"
+   ],
+   [
+    "walk",
+    "step_down_1000"
+   ],
+   [
+    "step_down_1000",
+    "walk"
+   ],
+   [
+    "idle",
+    "step_down_1000"
+   ],
+   [
+    "step_down_1000",
+    "idle"
+   ],
+   [
+    "trot",
+    "step_up_fast_1000"
+   ],
+   [
+    "step_up_fast_1000",
+    "trot"
+   ],
+   [
+    "run",
+    "step_up_fast_1000"
+   ],
+   [
+    "step_up_fast_1000",
+    "run"
+   ],
+   [
+    "trot",
+    "step_down_fast_1000"
+   ],
+   [
+    "step_down_fast_1000",
+    "trot"
+   ],
+   [
+    "run",
+    "step_down_fast_1000"
+   ],
+   [
+    "step_down_fast_1000",
+    "run"
+   ]
+  ]
+ }
+}
