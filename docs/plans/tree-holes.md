@@ -189,33 +189,40 @@ line numbers below are from that day.
   the trunk grows over heals and one opens anew; a dead tree keeps it silver; a fall takes it; new land's old trees
   hold holes where the pure rule says.
 
-- **Being built (2026-12-09, `claude/tree-hole-trees`; the user: "perfect start step 2"; notes kept as it goes, so a
-  stopped session can pick it up):**
+- **As built (2026-12-09, `claude/tree-hole-trees`; the user: "perfect start step 2"):**
   - **Where:** `TreeHoles.places(shape)`: every place the shared rule fits in a tree's shape, the lower block 4 or more
-    up, no top, kept per shape (a tree with no place does not search again till its shape changes). The bees'
-    `WildHives.hollows` reads the same list (one height rule).
-  - **How many:** `TreeHoles.wanted(...)`: a living new acacia 1 from rot day 16, a camel thorn 2 from rot day 32 (my
-    pick); a living baobab from age 1.1 one to three by its seed; dead trees open none (they keep theirs). The tree's
-    record keeps `holes`, how many it has opened (saved).
-  - **Opening:** in the book's daily update, a living tree whose shape is up to date and out of sight, wanting more
-    than it has, opens its next place by its own dice where the world still fits and no hole or hollow is within 2.
-  - **Healing dropped (changed from the plan, my pick, fewer rules):** nothing the tree grows goes into the 2 cells in
-    front of a hole or a hollow (`TreePlacer.growing`), so a hole is never grown over; the trunk thickens round its
-    mouth (as real callus rolls round an old wound). One rule for holes and hives, no heal-and-reopen.
-  - **New land:** `TreeHoles.lay` in `GiantTreePiece.putDown` before the hive: the count from the tree's seed (heart
-    rot's new-land dice, now one pure `HeartRot.newLandRotDays`), a dead standing tree one in 2; the holes go on a
-    waiting list (`TreeHoles.laid`, as `HiveBook.laid`) and onto the list once their land is ready; the tree's record
-    takes the count when it joins the book. A new-land hive's hollow goes only into the tree's hole (step 4's new-land
-    rule brought forward so the two never meet), else it hangs.
-  - **Progress:** part 1 written and compiling (2026-12-09): the rules (`TreeHoles.places`, `wanted`, `newLand`, `pick`,
-    `open`, `lay`, the waiting list), the record's `holes`, the daily opening, new land, the bees' hollow on the same
-    rule, the mouth kept clear, `/antcolonies trees holes [open]`. Part 2, the balance measured (`TreeHoleBalanceTest`,
-    `build/tree_hole_balance.txt`): with the plan's numbers only 9% of new land's big trees had a hole (a free hole within
-    64 blocks of 13% of spots), as an umbrella thorn's thin trunk has room for one only when ancient and a baobab waited
-    for 1.1; so (my picks) every grown baobab has 1 to 3 and every dead standing tree one: 17% of big trees (most camel
-    thorns and baobabs), 29 free holes a square km, a free hole within 64 blocks of 32% of spots, within 112 of 69%: the
-    moth's reach for step 5 is 112 (not 64). Hives: 130 of 500 big trees, 30 hollows, 24 in the tree's hole (b, most
-    hives in holes, is step 4's). Next: the game tests in `TreeHoleTests`.
+    up, no top, kept per shape (a tree with no place searches again only when its shape changes, `Forest.Tree.holeSearched`,
+    not saved). The bees' hollows read the same list (`WildHives.hollows` gone: one height rule).
+  - **How many:** `TreeHoles.wanted`: a living new acacia 1 from rot day 16, a camel thorn 2 from rot day 32 (my pick);
+    a grown baobab 1 to 3 by its seed (changed from age 1.1 after measuring, below); dead trees open none (they keep
+    theirs). The tree's record keeps `holes`, how many it has opened (saved). The tree's own dice pick among the free
+    places (`TreeHoles.next`; holes of a tree more than 2 apart sideways or 4 up or down).
+  - **Opening:** in the book's daily update a living tree whose shape is up to date and out of every player's sight,
+    due more than it has, opens its next place where the world still fits and no hole or hollow is near
+    (`TreeHoles.open`). An old world's trees past day 16 open theirs the same way, out of sight.
+  - **Healing dropped (changed from the plan, my pick, fewer rules):** nothing the tree grows goes into the 2 cells
+    straight out from a hole's or a hollow's mouth (`TreePlacer.beforeAMouth`), so a mouth is never grown over and the
+    trunk thickens round it (as real healing bark rolls round an old wound). One rule for holes and hives, no
+    heal-and-reopen.
+  - **New land:** `TreeHoles.lay` in `GiantTreePiece.putDown`, before the hive: the count from the tree's seed (heart
+    rot's new-land dice as one pure `HeartRot.newLandRotDays`), a dead standing tree one (changed from one in 2 after
+    measuring), a log none; the holes go on a saved waiting list (`TreeHoles.second`, as `HiveBook.laid`) and onto the
+    list once their land is ready; the tree's record takes the count when it joins the book. A new-land hive's hollow
+    goes into the tree's first hole when it has one (a tree with a hole is a hollow's tree at any age), else anywhere
+    the rule fits as before (`WildHives.planned`), so the two never meet.
+  - **Command:** `/antcolonies trees holes` (the holes near, all "empty" until steps 4 and 5; the nearest big tree's
+    holes opened and due); `/antcolonies trees holes open` opens a due hole now, in sight, for testing.
+  - **Balance (`TreeHoleBalanceTest`, `build/tree_hole_balance.txt` in the JUnit game folder):** with the plan's numbers
+    only 9% of new land's big trees had a hole (a free hole within 64 blocks of 13% of spots): an umbrella thorn's thin
+    trunk has room for one only when ancient, and a baobab waited for 1.1. With every grown baobab 1 to 3 and every
+    dead standing tree one (my picks): 17% of big trees (most camel thorns and baobabs, 18 of 315 umbrella thorns),
+    0.22 holes a big tree, the lower block 6.1 up on average, 29 free holes a square km, a free hole within 64 blocks of
+    32% of spots and within 112 of 69%: **the moth's reach for step 5 is 112**. Hives: 130 of 500 big trees, 30
+    hollows, 24 in the tree's hole (b, most hives in holes, is step 4's to set); as many hives as before (c).
+  - **Tests** (`TreeHoleTests`, `trees`): `aRottingTreeOpensItsHoleOnDay16AndKeepsIt` (not on day 15; where the pure rule
+    picks; 30 days on still there, its mouth clear, the camel thorn's second), `theTreeGrowsNothingOverAHolesMouth`,
+    `newLandLaysATreesHolesWhereThePureRuleSays` (the camel thorn's holes laid and listed, a baobab's 1 to 3 apart, a
+    snag's one, a log's none, the hive in the first hole, the book's count), `aTreeOpensItsHoleOnlyOutOfSight`.
 
 ### Step 3: the hive in the hole, and its guards
 
