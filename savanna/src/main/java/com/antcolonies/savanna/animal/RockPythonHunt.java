@@ -279,8 +279,13 @@ final class RockPythonHunt {
 
     /** Gives up this plan (a spot it could not reach, or a wait interrupted); after {@link #MISSES} in an evening, the evening. */
     private void miss(String why) {
-        com.antcolonies.savanna.SavannaMod.LOGGER.info("[python] {} at {} gives up its ambush: {}", p.getName().getString(),
-                p.blockPosition().toShortString(), why);
+        com.antcolonies.savanna.SavannaMod.LOGGER.info("[python] {} at {} gives up its ambush: {} (its place {} {} {}, {} blocks off, size {})",
+                p.getName().getString(), p.blockPosition().toShortString(), why,
+                plan == null ? "-" : String.format(java.util.Locale.ROOT, "%.1f", plan.head().x),
+                plan == null ? "-" : String.format(java.util.Locale.ROOT, "%.1f", plan.head().y),
+                plan == null ? "-" : String.format(java.util.Locale.ROOT, "%.1f", plan.head().z),
+                plan == null ? "-" : String.format(java.util.Locale.ROOT, "%.2f", flat(plan.head())),
+                String.format(java.util.Locale.ROOT, "%.2f", p.getScale()));
         if (missesDay != day()) {
             missesDay = day();
             misses = 0;
@@ -385,7 +390,7 @@ final class RockPythonHunt {
                 miss("no way in to its place");
                 return;
             }
-            p.goTo(head.x, head.y, head.z, RockPythonEntity.PROWL_SPEED);
+            p.goToExactly(head.x, head.y, head.z, RockPythonEntity.PROWL_SPEED);
         }
     }
 

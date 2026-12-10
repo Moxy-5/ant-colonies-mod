@@ -183,6 +183,24 @@ user's call; my pick: piglets stay small as piglets (`teen_size` 0.45), then mor
 smaller pythons; then soak again and measure the flat-circle need. Fixed on the way: the hunt takes only young
 warthogs (a giant fitted grown sows).
 
+### The sizes changed, the second soak (2026-12-10): still 0 ambushes, the ground the cause
+
+The user's call ("its for young and teen piglets those were the 2 the animations were made for"): both swallows must
+be met in the world. The warthog's `teen_size` 0.68 to 0.42: piglets stay a newborn's size, teens do the growing. The
+check `PythonHuntTests.everyYoungOutOfItsBurrowFitsSomePython` builds every young out of its burrow (both sexes,
+smallest, middle and largest own size, every quarter day from 2 days to half a day before grown) and finds: piglets
+out fit pythons about 0.82 to 1.29 (the piglet swallow), young teens the ordinary pythons 0.70 to 1.1 and older teens
+the giants (the teen swallow); every ordinary python fits some young. The tests now use real ages (a piglet on its
+first day out, an older teen for the giant). The creep to its place asks the route finder for the very block
+(`RockPythonEntity.goToExactly`: Minecraft's own route stops up to 2 blocks short).
+
+The second soak (3 worlds, 9 pythons, 6 game days): **1 evening with a young of a python's size near, 16 searches
+with no flat circle on the family's way home (about 800 spots, none flat), 0 ambushes.** The size half is fixed; the
+ground half is the plan's own assumption: Neon's swallow plays on a flat stage as wide as the python's whole body (13
+blocks at size 1), and the ground by a burrow (by mud and water) steps every few blocks. On 2 worlds no python had a
+fitting young near at dusk at all; the soak does not count why yet. Two fails on one starting idea: back to the user
+with a new one (CLAUDE.md).
+
 ## Later ideas (the user decides)
 
 - Neon's remake of the python's 21 other clips, with its coil spots fitted and filmed.

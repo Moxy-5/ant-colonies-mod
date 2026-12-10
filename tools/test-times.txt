@@ -563,6 +563,7 @@ everyplantgoesrounditsstages 0.00
 everyplantstandsineveryformandbreakswhole 0.00
 everyriveranimalkeepsitslifethroughasaveandload 0.00
 everytermitestungintheopeniscarriedhomeandnobodyfightspastthespot 0.16
+everyyoungoutofitsburrowfitssomepython 0.00
 fawnskeeptotheirmothersintheircoats 1.00
 femaledipshertailintothewatertolay 0.62
 figblocksplacejoinandhang 0.00

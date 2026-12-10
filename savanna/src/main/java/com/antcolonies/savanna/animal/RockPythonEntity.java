@@ -506,6 +506,20 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         return getNavigation().moveTo(x, y, z, 1.0);
     }
 
+    /**
+     * As {@link #goTo}, to the very block (Minecraft's own route ends anywhere within a block of it, and its walk within
+     * its waypoint reach of that: up to 2 blocks short; the hunt's creep to its place needs the place).
+     */
+    boolean goToExactly(double x, double y, double z, double blocksPerSecond) {
+        pace = blocksPerSecond;
+        if (doing() != CALM) {
+            want(CALM);
+            return false;
+        }
+        net.minecraft.world.level.pathfinder.Path path = getNavigation().createPath(BlockPos.containing(x, y, z), 0);
+        return path != null && getNavigation().moveTo(path, 1.0);
+    }
+
     /** Whether it may move now: lying out (calm), its box back at its head after a coil. */
     boolean mayMove() {
         return doing() == CALM && tickCount - uncoiledAt >= SETTLE && !isDeadOrDying();

@@ -35,10 +35,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class PythonHuntTests {
     static final int FEET = WarthogBurrowTests.FEET;
-    /** A piglet's age (days) when made: a newborn, the size the piglet duet was made at. */
-    static final double NEWBORN = 0.0;
-    /** A teen's age (days): half way through its first teen days. */
-    static final double TEEN = 5.5;
+    /** A piglet's age (days) when made: on its first day out of the burrow (it stays below its first 2). */
+    static final double PIGLET_OUT = 2.5;
+    /** A teen's age (days): an older teen, the giants' (young teens fit ordinary pythons). */
+    static final double TEEN = 6.5;
 
     /** A grown python of this size lying at x, z (relative), heading this way, its own mind on. */
     static RockPythonEntity python(GameTestHelper helper, double x, double z, float yaw, float size) {
@@ -84,6 +84,7 @@ public class PythonHuntTests {
         w.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(at)), MobSpawnType.SPAWN_EGG, null);
         w.life().setUp(youngDays >= 0, sex, level.getRandom());
         if (youngDays >= 0) {
+            w.life().setOwnSize(middleSize(w));
             w.life().setAge((int) Math.round(youngDays * 24000.0));
         }
         w.life().apply();
@@ -100,6 +101,7 @@ public class PythonHuntTests {
     /** A young warthog at x, z (relative) of this age (days), its home there unless given. */
     static WarthogEntity young(GameTestHelper helper, int x, int z, double days, BlockPos home, WarthogEntity mother) {
         WarthogEntity w = WarthogBirthTests.warthog(helper, x, z, x % 2 == 0 ? Sex.MALE : Sex.FEMALE, true, home, null);
+        w.life().setOwnSize(middleSize(w));
         w.life().setAge((int) Math.round(days * 24000.0));
         w.life().apply();
         w.fitHealth();
@@ -110,8 +112,83 @@ public class PythonHuntTests {
         return w;
     }
 
+    /** The middle of its sex's grown sizes (a young one grows to it), so a test's sizes do not hang on a roll. */
+    static float middleSize(WarthogEntity w) {
+        float[] own = w.life().isMale() ? w.life().numbers().maleSize() : w.life().numbers().femaleSize();
+        return 0.5F * (own[0] + own[1]);
+    }
+
     private static double flat(Vec3 a, Entity e) {
         return Math.hypot(a.x - e.getX(), a.z - e.getZ());
+    }
+
+    // --- the sizes: every young out of its burrow fits some python ------------------------------------------------------
+
+    /**
+     * The balance check BUGS 643 asked for (2026-12-10; the soak found pythons in new land never hunting, the young out
+     * of their burrows all too big for the piglet swallow): built from the real animals' life files, every young warthog
+     * out of its burrow, of either sex, its own grown size the smallest, middle or largest of its sex, at every age from
+     * its first day out ({@code WarthogBirths}: 2 days below) to half a day before grown (a teen then is a grown boar's
+     * size: the biggest males' last hours are past even the biggest giant), fits one of the python's two swallows for
+     * some python of the world's sizes (its smallest grown to its giants' largest); and every ordinary python (not a
+     * giant) fits some young. Its table of who takes what is logged.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void everyYoungOutOfItsBurrowFitsSomePython(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RockPythonEntity p = SavannaEntities.ROCK_PYTHON.get().create(level);
+        p.life().setUp(false, level.getRandom());
+        var pn = p.life().numbers();
+        float lo = Math.min(pn.maleSize()[0], pn.femaleSize()[0]), ordinary = Math.max(pn.maleSize()[1], pn.femaleSize()[1]);
+        float hi = pn.maxSize();
+        int steps = Math.round((hi - lo) / 0.01F);
+        boolean[] fed = new boolean[steps + 1];
+        WarthogEntity w = SavannaEntities.WARTHOG.get().create(level);
+        List<String> misses = new ArrayList<>(), table = new ArrayList<>();
+        for (Sex sex : new Sex[] {Sex.MALE, Sex.FEMALE}) {
+            w.life().setUp(true, sex, level.getRandom());
+            float[] own = sex == Sex.MALE ? w.life().numbers().maleSize() : w.life().numbers().femaleSize();
+            for (float o : new float[] {own[0], 0.5F * (own[0] + own[1]), own[1]}) {
+                for (double days = 2.0; ; days += 0.25) {
+                    w.life().setUp(true, sex, level.getRandom());
+                    w.life().setOwnSize(o);
+                    w.life().setAge((int) Math.round(days * 24000.0));
+                    w.life().apply();
+                    if (w.grownUp()) {
+                        break;
+                    }
+                    w.life().setAge((int) Math.round((days + 0.5) * 24000.0));
+                    w.life().apply();
+                    boolean lastHours = w.grownUp();             // half a day from grown: a grown one's size
+                    w.life().setAge((int) Math.round(days * 24000.0));
+                    w.life().apply();
+                    float first = -1, last = -1;
+                    for (int i = 0; i <= steps; i++) {
+                        float s = lo + i * 0.01F;
+                        p.life().setOwnSize(s);
+                        p.life().apply();
+                        if (p.takesForTests(w)) {
+                            first = first < 0 ? s : first;
+                            last = s;
+                            fed[i] = true;
+                        }
+                    }
+                    String row = String.format(java.util.Locale.ROOT, "%s own %.2f, %.2f days (%s, drawn %.2f): pythons %s", sex, o, days,
+                            w.look(), w.drawnSize(), first < 0 ? "none" : String.format(java.util.Locale.ROOT, "%.2f to %.2f", first, last));
+                    table.add(row);
+                    if (first < 0 && !lastHours) {
+                        misses.add(row);
+                    }
+                }
+            }
+        }
+        table.forEach(r -> SavannaMod.LOGGER.info("[python hunt test] sizes: {}", r));
+        helper.assertTrue(misses.isEmpty(), "young out of the burrow no python can take: " + misses);
+        for (int i = 0; i <= steps; i++) {
+            float s = lo + i * 0.01F;
+            helper.assertTrue(s > ordinary + 0.001F || fed[i], "an ordinary python of size " + s + " fits no young warthog at any age");
+        }
+        helper.succeed();
     }
 
     // --- the hunt on a family's way home -----------------------------------------------------------------------------
@@ -132,13 +209,15 @@ public class PythonHuntTests {
         if (giant) {
             family.add(young(helper, 11, 30, TEEN, null, sow));
         } else {
-            family.add(young(helper, 11, 30, NEWBORN, null, sow));
-            family.add(young(helper, 13, 34, NEWBORN, null, sow));
+            family.add(young(helper, 11, 30, PIGLET_OUT, null, sow));
+            family.add(young(helper, 13, 34, PIGLET_OUT, null, sow));
         }
         for (WarthogEntity w : family) {
             w.setBurrow(site);
         }
-        float size = giant ? (float) Mth.clamp(1.25 * family.get(1).drawnSize() / 1.35, 1.25, 1.5) : 1.0F;
+        // the python sized to its young as the duet was made (piglet 1 to 1; teen 1.25 to 1.35), within its kind's sizes
+        float size = giant ? (float) Mth.clamp(1.25 * family.get(1).drawnSize() / 1.35, 1.25, 1.5)
+                : (float) Mth.clamp(family.get(1).drawnSize(), 0.7, 1.1);
         RockPythonEntity p = python(helper, 34.5, 58.5, 0.0F, size);
         for (WarthogEntity w : family.subList(1, family.size())) {
             helper.assertTrue(p.takesForTests(w), "the python (size " + p.getScale() + ") should take the young (drawn " + w.drawnSize() + ")");
@@ -218,7 +297,7 @@ public class PythonHuntTests {
         WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(52, FEET, 32)), Direction.EAST);
         WarthogBurrow.digWhole(helper.getLevel(), site);
         WarthogEntity sow = WarthogBirthTests.warthog(helper, 14, 32, Sex.FEMALE, false, null, null);
-        WarthogEntity piglet = young(helper, 13, 30, NEWBORN, null, sow);
+        WarthogEntity piglet = young(helper, 13, 30, PIGLET_OUT, null, sow);
         sow.setBurrow(site);
         piglet.setBurrow(site);
         RockPythonEntity p = python(helper, 32.5, 54.5, 0.0F, 1.0F);
@@ -240,7 +319,7 @@ public class PythonHuntTests {
         TestClock.still(helper, 17.0);
         WarthogBurrowTests.deepField(helper, 0, 0, 40, 40, 4);
         WarthogEntity sow = WarthogBirthTests.warthog(helper, 8, 10, Sex.FEMALE, false, null, null);
-        WarthogEntity piglet = young(helper, 20, 20, NEWBORN, new BlockPos(8, FEET, 10), sow);
+        WarthogEntity piglet = young(helper, 20, 20, PIGLET_OUT, new BlockPos(8, FEET, 10), sow);
         RockPythonEntity p = python(helper, 26.5, 30.5, 0.0F, 1.0F);
         boolean[] struck = {false}, hit = {false};
         int[] hitTick = {-1};
@@ -318,7 +397,7 @@ public class PythonHuntTests {
                     BlockPos to = BlockPos.containing(x + 10, p.getY(), z);
                     WarthogEntity sow = warthogAt(helper, new Vec3(x - 10, p.getY(), z), Sex.FEMALE, -1, to, null);
                     family.add(sow);
-                    family.add(warthogAt(helper, new Vec3(x - 11, p.getY(), z), Sex.MALE, NEWBORN, to, sow));
+                    family.add(warthogAt(helper, new Vec3(x - 11, p.getY(), z), Sex.MALE, PIGLET_OUT, to, sow));
                     home[0] = Vec3.atBottomCenterOf(to);
                     passBy[0] = Math.abs(z - p.getZ());
                     clock.skipTo(17.5);
@@ -377,7 +456,7 @@ public class PythonHuntTests {
             }
         }
         WarthogEntity sow = WarthogBirthTests.warthog(helper, 13, 31, Sex.FEMALE, false, null, null);
-        WarthogEntity piglet = young(helper, 14, 32, NEWBORN, null, sow);
+        WarthogEntity piglet = young(helper, 14, 32, PIGLET_OUT, null, sow);
         sow.setBurrow(site);
         piglet.setBurrow(site);
         RockPythonEntity p = python(helper, 34.5, 58.5, 0.0F, 1.0F);
