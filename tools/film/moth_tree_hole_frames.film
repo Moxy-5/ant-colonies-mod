@@ -1,0 +1,86 @@
+# The death's-head hawk moth's day roost in a tree hole, frame by frame (2026-12-09, the tree holes' plan
+# docs/plans/tree-holes.md, step 5; CLAUDE.md's hard rule: checked in the game, frozen and stepped, from three sides).
+# WAITS FOR THE USER'S GO (no films till the user says so, 2026-12-09). Run it on its own (another scene's holes in the
+# same launch could be nearer). A trunk of umbrella thorn 3 blocks square and 9 tall with an empty tree hole in the middle
+# of its north side, 3 and 4 up; the clock stands at 5:00 (its morning: off to a day roost).
+#   takes: the empty hole from three sides; the moth (named film-moth) flown in from 5 blocks north-west, landing on the
+#   lip, walking over the sill and in, its flutter up onto the back wall (frozen and stepped, 3 ticks a picture); looking
+#   into the hole from 1.1 blocks off and from 10 blocks off (it sits on the back wall, head up, drawn 5 levels darker);
+#   a hit (the damage command): its wings up and the squeak where it sits, its flutter round to the sill and out on Neon's
+#   walk (frozen and stepped), then off.
+#   ./gradlew runFilm -PfilmScene=tools/film/moth_tree_hole_frames.film   pictures in run-film/screenshots/moth_tree_hole/
+# The ground: grass at y -62 (top -61), air to -50, over x 36..64, z -14..14. The trunk: x 45 to 47, z -1 to 1, y -61 to
+# -53 (its top at -52.0). The hole's lower block at 46 -58 -1, its upper at 46 -57 -1, facing north (its opening on the
+# bark at z -1.0, y -57.5 to -56.44; the mouth's middle 46.5 -56.94 -1.0). The moth's places (tools/tree_hole.py's
+# MOTH_WAY): the lip's front (where it lands) 46.5 -57.56 -0.92 out to its approach at z -1.47; the sill 46.5 -57.5 -1.04;
+# its inner edge 46.5 -57.5 -0.87; the roost on the back wall 46.5 -56.94 -0.17. Markers (armour stands with no box):
+# film-hole 46.5 -57.5 -1.1 (in front of the sill), film-roost 46.5 -56.9 -0.2 (the roost, inside the hole's block).
+# Camera check (2026-12-09, every camera against every block and body for the whole film): the hole takes' cameras 2.6
+# from film-hole: front 46.5 -57.5 -3.7 (north, open air), side 49.1 -57.5 -1.1 (east of the trunk's east face at x 48.0,
+# 0.1 north of its north face: the ray to the marker runs along z -1.1, in front of the bark), three quarters
+# 48.3 -56.7 -2.9 (north-east, open). The moth comes in from 43.5 -58 -5.5 straight to the lip's approach (46.5 -57.2
+# -1.47): at the front camera's z (-3.7) it is 1.6 west of it, so it passes beside the cameras, never through them; after
+# its landing it is inside the hole's two blocks and on the sill in front, which is what is filmed. The look-in cameras
+# aim at film-roost: 46.5 -56.75 -2.1 (1.1 north of the bark, open air; its ray crosses the bark's face at y -56.8, inside
+# the opening) and 46.5 -58.1 -10.2 (10 north, 3 over the grass; its ray crosses the face at y -56.98, inside the
+# opening). Hit, it leaves by the sill and flies 6 to 12 blocks off a random way (no other hole, no bark 6 from the hit):
+# it may cross a camera's view for a frame on its way off; it is what is filmed.
+scene moth_tree_hole
+cmd time set 23000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera 46.5 -59.12 -8.0 0 -5
+wait 40
+cmd fill 36 -61 -14 64 -50 14 minecraft:air
+cmd fill 36 -62 -14 64 -62 14 minecraft:grass_block
+cmd fill 45 -61 -1 47 -53 1 antcolonies:umbrella_thorn_trunk
+cmd setblock 46 -57 -1 antcolonies:tree_hole[facing=north,half=upper]
+cmd setblock 46 -58 -1 antcolonies:tree_hole[facing=north,half=lower]
+cmd summon minecraft:armor_stand 46.5 -57.5 -1.1 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"film-hole"'}
+cmd summon minecraft:armor_stand 46.5 -56.9 -0.2 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"film-roost"'}
+lens 40
+wait 40
+# --- the empty hole, from three sides
+aim film-hole
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot hole_empty
+# --- the moth flies to it, lands on the lip and walks in (frozen and stepped)
+cmd summon antcolonies:deaths_head_hawk_moth 43.5 -58 -5.5 {OwnSize:1.0f,Coat:0b,CustomName:'"film-moth"'}
+until hole=way,name=film-moth 600 freeze
+record on 1 all
+burst moth_hole_in 50 3
+record off
+cmd tick unfreeze
+until hole=in,name=film-moth 200
+cam off
+aim off
+# --- looking in: close, and from afar
+aim film-roost
+cam look 0 0.15 -1.9
+shot moth_in_hole_close
+cam off
+cam afar 0 -1.2 -10
+shot moth_in_hole_afar
+cam off
+aim off
+# --- hit: its warning where it sits, out over the sill (frozen and stepped), and off
+aim film-hole
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+cmd tick freeze
+cmd damage @e[name=film-moth,limit=1] 0.5
+record on 1 all
+burst moth_hole_warn 20 3
+cmd tick unfreeze
+until hole=way,name=film-moth 200 freeze
+burst moth_hole_out 40 3
+record off
+cmd tick unfreeze
+wait 40
+shot moth_hole_off
+cam off
+aim off

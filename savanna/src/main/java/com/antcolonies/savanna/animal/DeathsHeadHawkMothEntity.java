@@ -2,6 +2,7 @@ package com.antcolonies.savanna.animal;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -22,9 +23,11 @@ import com.antcolonies.savanna.block.hive.CavityHiveBlock;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hive.HiveModels;
 import com.antcolonies.savanna.block.hive.HiveStage;
+import com.antcolonies.savanna.block.hole.TreeHoleBlock;
 import com.antcolonies.savanna.block.lily.RiverLilyBlock;
 import com.antcolonies.savanna.registry.SavannaSounds;
 import com.antcolonies.savanna.registry.TreeBlocks;
+import com.antcolonies.savanna.tree.TreeHoles;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -45,6 +48,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -68,7 +72,11 @@ import software.bernie.geckolib.animation.RawAnimation;
  * let it be; now and then they sting it to death inside), to open river lilies' nectar, ripe raisin fruit and living
  * acacias' sap, hovering with its tongue out ({@code feed_sip}); after a few feeds it rests. Disturbed resting, it throws
  * up its wings, flashes its yellow hind wings and squeaks ({@code threat_squeak}), then flies off. At 4:30 it flies to a
- * day roost on bark.
+ * day roost: a free tree hole within {@link #REACH_HOLE} blocks (the tree holes' plan {@code docs/plans/tree-holes.md},
+ * step 5), else bark. At a hole it lands on the lip under the opening, climbs over onto the sill and walks in, flutters
+ * into the dark and rests on the chamber's back wall, head up, its back (the skull) to the opening, drawn a little dimmer
+ * there; every way of leaving goes back out over the sill ({@link #wayOut}). A day moth the world puts on bark near a
+ * free hole is set in it.
  *
  * <p>It never walks on routes (no gait): its phases place it every tick (no physics while it lives, as the dragonfly), flown
  * along a {@link HoverFlight}; its only walk is the crawl into a hive. On what it sits on it is drawn turned as it clings
@@ -146,6 +154,20 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     static final int SCAN_MOVED = 6;
     /** Its hover after a flight (ticks). */
     static final int HOLD_SHORTEST = 10, HOLD_LONGEST = 30;
+    /**
+     * Its day roost in a tree hole (the tree holes' plan, step 5): how far it looks for a free hole at dawn (blocks: step 4
+     * measured a free hole within 128 blocks of 70% of spots once the bees took theirs, my pick there), and how near one a
+     * day moth the world puts on bark is set in it instead; at most this many holes tried for a route.
+     */
+    static final int REACH_HOLE = 128, SPAWN_HOLE = 16, HOLE_TRIES = 3;
+    /** Its flutter inside a hole between the sill's inner edge and its roost on the back wall (ticks). */
+    static final int HOP_TICKS = 12;
+    /**
+     * How much darker it is drawn deep in a hole (light levels off its sky and block light: my pick on the tree hole page,
+     * {@code tools/tree_hole.py}'s {@code MOTH_DIM}), from this deep behind the bark's face to this deep (blocks).
+     */
+    public static final int HOLE_DIM = 5;
+    static final double DIM_FROM = 0.2, DIM_FULL = 0.6;
     /** Its watch is looked at this often (ticks); how far it turns a tick (degrees). */
     static final int WATCH_EVERY = 4;
     static final float TURN = 30.0F;
@@ -185,6 +207,19 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         Quaternionf turn() {
             return HoneyBeeEntity.turnOf(head, out);
         }
+    }
+
+    /**
+     * A leg of its way into or out of a hole or a hive: from and to (its feet), its body's turn at each end (turned between
+     * them on a walk), its doing ({@code walk}, {@code takeoff}, {@code hover_fly} or {@code land}), how long (ticks) and its
+     * heading.
+     */
+    record Leg(Vec3 from, Vec3 to, Quaternionf turnFrom, Quaternionf turnTo, byte doing, int ticks, float yaw) {
+    }
+
+    /** What comes at the end of a way: on its roost in a hole, out on the sill, in a hive, out of a hive. */
+    enum WayEnd {
+        ROOST, LEAVE, RAID_IN, RAID_OUT
     }
 
     /** A feed: what, the plant or trunk block, its tongue's place (its feet there), where it comes in from, its heading, how long. */
@@ -230,12 +265,33 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     /** A raid: the hive, whether it is a hollow, the way out of its comb, where it crawls to, the tick it dies at (-1 none). */
     @Nullable
     private BlockPos raidHive;
-    private boolean raidHollow, crawlOut;
+    private boolean raidHollow;
     private Vec3 raidOut = Vec3.ZERO, crawlFrom = Vec3.ZERO, crawlTo = Vec3.ZERO;
-    private int crawlTicks, stungAt = -1;
+    private int stungAt = -1;
     private long raidNight = Long.MIN_VALUE;
     /** Killed by the bees in a hive: its body lies to be found. */
     private boolean stung;
+    /** A raid into a closed hollow: in through its hole's mouth (the hole's turns, for its places). */
+    private boolean raidHole;
+    private int raidTurns;
+    /**
+     * Its tree hole (the upper block, the way it faces): the one it is flying to (its claim: no other moth takes it), on
+     * its way into or out of, or sitting in ({@link #inHole}); null for none.
+     */
+    @Nullable
+    private BlockPos hole;
+    private Direction holeFacing = Direction.NORTH;
+    private boolean inHole;
+    /** The hole it last found taken on arriving (passed over at its next look). */
+    @Nullable
+    private BlockPos refusedHole;
+    /** Loaded with a hole saved: its first tick puts it back in it (or outside, the hole gone). */
+    private boolean settleHole;
+    /** Its way into or out of a hole or a hive, a leg at a time; what comes at its end and the place it ends on. */
+    private final ArrayDeque<Leg> way = new ArrayDeque<>();
+    private WayEnd wayEnd = WayEnd.LEAVE;
+    @Nullable
+    private Perch wayLast;
     /** Its look round: river lilies, raisin bushes and tree wood 1 to 3 blocks over the ground. */
     private final List<BlockPos> lilies = new ArrayList<>(), bushes = new ArrayList<>(), trunks = new ArrayList<>();
     @Nullable
@@ -314,6 +370,22 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     /** Its body's turn on what it sits on (the renderer's: head up on bark, level on the ground). */
     public Quaternionf surface() {
         return new Quaternionf(entityData.get(DATA_SURFACE));
+    }
+
+    /**
+     * How many light levels darker it is drawn deep in a tree hole (the renderer's): none at the sill, all of
+     * {@link #HOLE_DIM} from {@link #DIM_FULL} blocks behind the bark's face (on its roost on the back wall).
+     */
+    public int holeDim() {
+        BlockPos at = blockPosition();
+        BlockState s = level().getBlockState(at);
+        if (!TreeHoleBlock.is(s)) {
+            return 0;
+        }
+        Direction f = s.getValue(TreeHoleBlock.FACING);
+        Vec3 face = Vec3.atCenterOf(at).add(f.getStepX() * 0.5, 0, f.getStepZ() * 0.5);
+        double deep = (face.x - getX()) * f.getStepX() + (face.z - getZ()) * f.getStepZ();
+        return (int) Math.round(HOLE_DIM * Mth.clamp((deep - DIM_FROM) / (DIM_FULL - DIM_FROM), 0.0, 1.0));
     }
 
     /** Sitting and calm it plays its perch's idle (it has no gait). */
@@ -398,6 +470,10 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         if (led || isDeadOrDying() || duet().on() || held() || !(level() instanceof ServerLevel level)) {
             return;
         }
+        if (settleHole) {
+            settleHole = false;
+            settleInHole(level);
+        }
         if (settle) {
             settle = false;
             settleWhereItIs();
@@ -412,8 +488,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             case FLY -> flying(level);
             case HOLD -> holding(level);
             case SIP -> sipping(level);
-            case LAND -> landing();
-            case CRAWL -> crawling();
+            case LAND -> landing(level);
+            case CRAWL -> crawling(level);
             case HIVE -> inHive(level, false);
             case HIDDEN -> inHive(level, true);
         }
@@ -466,16 +542,35 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         if (d != CALM) {
             return;                                      // its wings coming up, or folding
         }
+        if (inHole) {
+            int k = holeKind(level);
+            if (k == 0) {
+                holeGone();                              // broken or filled under it: off at once
+                return;
+            }
+            if (k == 2) {
+                leaveHole(level);                        // bees moved in: out over the sill
+                return;
+            }
+        }
         if (alarmFrom != null) {
+            if (inHole) {
+                leaveHole(level);                        // out over the sill first, then off from the danger
+                return;
+            }
             Vec3 from = alarmFrom;
             alarmFrom = null;
             flyFrom(level, from);
             return;
         }
         if (!outNow()) {
-            if (!night() && !onBark && !roostTried) {
-                roostTried = true;                       // morning off its bark: to a day roost, once
-                goRoost(level);
+            if (!night() && !inHole && !roostTried) {
+                roostTried = true;                       // morning: to a day roost, once (on bark: to a free hole if
+                if (onBark) {                            // there is one, else it stays)
+                    goHole(level, REACH_HOLE, null);
+                } else {
+                    goRoost(level);
+                }
                 return;
             }
             phaseTicks = Math.min(phaseTicks, 1);        // its day (or the rain): still till its dusk,
@@ -483,7 +578,12 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             return;
         }
         roostTried = false;
+        refusedHole = null;
         if (phaseTicks >= phaseFor) {
+            if (inHole) {
+                leaveHole(level);                        // its dusk: out over the sill, then its night
+                return;
+            }
             next(level);
         }
     }
@@ -617,6 +717,9 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
      * it goes up to {@link #CRUISE_UP} over the ground, along and down, when that way is clear.
      */
     boolean fly(ServerLevel level, Vec3 to, Why reason, double speed) {
+        if (hole != null && !inHole && way.isEmpty() && (landing == null || !hole.equals(landing.on))) {
+            hole = null;                                 // (any flight but to its hole's lip drops its claim on it)
+        }
         boolean sitting = phase == Phase.PERCHED || phase == Phase.HIVE || phase == Phase.CRAWL;
         Vec3 from = sitting && perch != null ? perch.approach() : position();
         Vec3 velocity = flight != null ? flight.velocity() : phase == Phase.HOLD ? coast : Vec3.ZERO;
@@ -696,7 +799,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         setPhase(Phase.LAND, LAND_TICKS);
     }
 
-    private void landing() {
+    private void landing(ServerLevel level) {
         if (landing == null) {
             hold(HOLD_SHORTEST);
             return;
@@ -710,7 +813,16 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             landing = null;
             if (raidHive != null && why == Why.HIVE) {
                 sitAt(p, RAID_STAY);
-                startCrawl(p.at, crawlTo, false);        // in among the bees, or up into the hollow
+                if (raidHole) {                          // over the sill and in through the mouth
+                    Perch sill = holePerch(raidHive, raidTurns, "sill", false), inside = holePerch(raidHive, raidTurns, "inside", false);
+                    startWay(List.of(walk(p, sill), walk(sill, inside)), WayEnd.RAID_IN, inside);
+                } else {
+                    startCrawl(p.at, crawlTo, false);    // in among the bees, or up an opened hollow's apron
+                }
+                return;
+            }
+            if (hole != null && hole.equals(p.on) && !inHole) {
+                atHole(level, p);
                 return;
             }
             sitAt(p, restFor);
@@ -732,8 +844,11 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         setPhase(Phase.PERCHED, lasts);
     }
 
-    /** To a day roost on bark within {@link #REACH_ROOST} blocks (else a rest near). */
+    /** To a day roost: a free tree hole within its reach, else bark within {@link #REACH_ROOST} blocks (else a rest near). */
     private void goRoost(ServerLevel level) {
+        if (goHole(level, REACH_HOLE, null)) {
+            return;
+        }
         Perch p = barkPerch(level, REACH_ROOST, null);
         if (p != null && goPerch(level, p, REST_SHORTEST)) {
             return;
@@ -871,6 +986,218 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             }
         }
         return false;
+    }
+
+    // --- its day roost in a tree hole (the tree holes' plan, step 5) ---------------------------------------------------------------
+
+    /** A hole's quarter turns (its model faces south at none; a state file's y is 90 a step from south through west). */
+    static int holeTurns(Direction facing) {
+        return Math.floorMod(-facing.get2DDataValue(), 4);
+    }
+
+    /**
+     * A place on its way into a hole whose upper block is {@code upper} (the hole's slot file, {@code tools/tree_hole.py}'s
+     * {@code MOTH_WAY}): {@code step} on the lip's front under the opening (head up, where it lands), {@code sill} on the
+     * sill just out from the bark, {@code inside} at the sill's inner edge (level, head in; head out when {@code out}),
+     * {@code roost} on the chamber's back wall (head up, its back to the opening).
+     */
+    static Perch holePerch(BlockPos upper, int q, String key, boolean out) {
+        float[] m = HiveSlots.mothPlace(key);
+        Vec3 norm = HiveSlots.turn(m[3], m[4], m[5], q), head = HiveSlots.turn(m[6], m[7], m[8], q);
+        Vec3 at = HiveSlots.place(upper, new float[] {m[0], m[1], m[2]}, q);
+        boolean face = Math.abs(norm.y) < 0.5;
+        if (face) {
+            at = at.add(norm.scale(CLING));
+        } else if (out) {
+            head = head.reverse();
+        }
+        return new Perch(at, norm, head, face ? yawOf(norm.reverse()) : yawOf(head), face, upper.immutable());
+    }
+
+    /** What its hole is now: 0 gone (broken, or something else put there), 1 still an empty hole, 2 bees moved in. */
+    private int holeKind(ServerLevel level) {
+        if (hole == null) {
+            return 0;
+        }
+        if (!level.isLoaded(hole)) {
+            return 1;
+        }
+        BlockState s = level.getBlockState(hole);
+        if (TreeHoleBlock.is(s) && TreeHoleBlock.upper(s)) {
+            return 1;
+        }
+        return s.getBlock() instanceof CavityHiveBlock && HiveBlock.upper(s) ? 2 : 0;
+    }
+
+    /** The holes other moths have (flying to one, on their way in or out, or in it): one pass over the level's moths. */
+    private Set<BlockPos> holesTaken(ServerLevel level) {
+        Set<BlockPos> out = new HashSet<>();
+        for (DeathsHeadHawkMothEntity o : level.getEntities(EntityTypeTest.forClass(DeathsHeadHawkMothEntity.class),
+                e -> e != this && e.isAlive() && e.hole != null)) {
+            out.add(o.hole);
+        }
+        return out;
+    }
+
+    /**
+     * The free tree holes within reach, nearest first (the holes' own list, never a world search): an empty hole (never
+     * one with bees: a hollow is off the list) no other moth has, not the one it just left or found taken, loaded, with
+     * room to come in to its lip; at least {@link #AWAY_NEAR} from a danger when one is given.
+     */
+    private List<BlockPos> freeHoles(ServerLevel level, double reach, @Nullable Vec3 awayFrom) {
+        double r = Math.min(reach, holeReach);
+        if (r <= 0) {
+            return List.of();
+        }
+        List<BlockPos> near = TreeHoles.get(level).near(blockPosition(), r);
+        if (near.isEmpty()) {
+            return near;
+        }
+        Set<BlockPos> taken = holesTaken(level);
+        List<BlockPos> out = new ArrayList<>();
+        for (BlockPos h : near) {
+            if (taken.contains(h) || h.equals(refusedHole) || !level.isLoaded(h)
+                    || awayFrom != null && Vec3.atCenterOf(h).distanceTo(awayFrom) < AWAY_NEAR) {
+                continue;
+            }
+            BlockState s = level.getBlockState(h);
+            if (!TreeHoleBlock.is(s) || !TreeHoleBlock.upper(s)) {
+                continue;
+            }
+            Perch step = holePerch(h, holeTurns(s.getValue(TreeHoleBlock.FACING)), "step", false);
+            if (HoverFlight.fits(level, WINGS.body(step.approach()))) {
+                out.add(h);
+            }
+        }
+        out.sort(Comparator.comparingDouble(h -> h.distToCenterSqr(position())));
+        return out;
+    }
+
+    /** To the nearest free hole it can fly to within reach (its lip's front, then in); false for none. */
+    private boolean goHole(ServerLevel level, double reach, @Nullable Vec3 awayFrom) {
+        int tries = 0;
+        for (BlockPos h : freeHoles(level, reach, awayFrom)) {
+            if (tries++ >= HOLE_TRIES) {
+                break;
+            }
+            Direction f = level.getBlockState(h).getValue(TreeHoleBlock.FACING);
+            hole = h.immutable();                        // (its claim, before the flight: fly() keeps it for its lip)
+            holeFacing = f;
+            if (goPerch(level, holePerch(h, holeTurns(f), "step", false), REST_SHORTEST)) {
+                return true;
+            }
+            hole = null;
+        }
+        return false;
+    }
+
+    /** Whether another moth is in this hole or on its way into it (it got there first). */
+    private boolean holeInUse(ServerLevel level, BlockPos h) {
+        for (DeathsHeadHawkMothEntity o : level.getEntities(EntityTypeTest.forClass(DeathsHeadHawkMothEntity.class),
+                e -> e != this && e.isAlive() && h.equals(e.hole) && (e.inHole || !e.way.isEmpty()))) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Landed on its hole's lip: over onto the sill and in on Neon's walk, a flutter up into the dark and onto the back
+     * wall, head up (my pick on the tree hole page: on a side wall it would hide behind the opening's edge). A hole gone,
+     * bees in it or another moth there first: it looks again from the lip.
+     */
+    private void atHole(ServerLevel level, Perch step) {
+        if (hole == null || holeKind(level) != 1 || holeInUse(level, hole)) {
+            refusedHole = hole;
+            hole = null;
+            roostTried = false;
+            sitAt(step, 1);
+            return;
+        }
+        int q = holeTurns(holeFacing);
+        Perch sill = holePerch(hole, q, "sill", false), inside = holePerch(hole, q, "inside", false), roost = holePerch(hole, q, "roost", false);
+        sitAt(step, REST_SHORTEST);
+        startWay(List.of(walk(step, sill), walk(sill, inside),
+                new Leg(inside.at, inside.approach(), inside.turn(), inside.turn(), TAKEOFF, TAKEOFF_TICKS, inside.yaw),
+                new Leg(inside.approach(), roost.approach(), inside.turn(), roost.turn(), HOVER, HOP_TICKS, roost.yaw),
+                new Leg(roost.approach(), roost.at, roost.turn(), roost.turn(), LAND, LAND_TICKS, roost.yaw)), WayEnd.ROOST, roost);
+    }
+
+    /**
+     * Out of its hole (its dusk, a player, a hit, bees moving in): off the back wall, a flutter round to the sill's inner
+     * edge, down onto it, and out on Neon's walk to the sill's front, where it takes off as from any perch.
+     */
+    private void leaveHole(ServerLevel level) {
+        if (hole == null) {
+            inHole = false;
+            return;
+        }
+        int q = holeTurns(holeFacing);
+        Perch roost = holePerch(hole, q, "roost", true), inside = holePerch(hole, q, "inside", true), sill = holePerch(hole, q, "sill", true);
+        Perch on = perch != null ? perch : roost;
+        refusedHole = hole;                              // (not straight back in)
+        startWay(List.of(new Leg(on.at, on.approach(), on.turn(), on.turn(), TAKEOFF, TAKEOFF_TICKS, on.yaw),
+                new Leg(on.approach(), inside.approach(), on.turn(), inside.turn(), HOVER, HOP_TICKS, inside.yaw),
+                new Leg(inside.approach(), inside.at, inside.turn(), inside.turn(), LAND, LAND_TICKS, inside.yaw),
+                walk(inside, sill)), WayEnd.LEAVE, sill);
+    }
+
+    /** Its hole broken (or filled) under it: a squeak and off at once, out the front, from wherever it is. */
+    private void holeGone() {
+        BlockPos h = hole;
+        Direction f = holeFacing;
+        way.clear();
+        wayLast = null;
+        inHole = false;
+        hole = null;
+        perch = null;
+        landing = null;
+        onBark = false;
+        roostTried = false;
+        squeaks++;
+        playSound(SavannaSounds.MOTH_SQUEAK.get(), 0.9F, 0.9F + random.nextFloat() * 0.2F);
+        setDoing(HOVER);
+        setPhase(Phase.HOLD, HOLD_SHORTEST);
+        if (!(level() instanceof ServerLevel level) || h == null) {
+            return;
+        }
+        if (!HoverFlight.fits(level, WINGS.body(position()))) {
+            setPos(holePerch(h, holeTurns(f), "step", false).approach());   // (something put where it sat: out in front, never stuck)
+        }
+        flyFrom(level, Vec3.atCenterOf(h).subtract(f.getStepX() * 2.0, 0, f.getStepZ() * 2.0));
+    }
+
+    /** Put straight into a free hole within reach (a day moth the world put on bark near one): on its roost there. */
+    private boolean intoHole(ServerLevel level, double reach) {
+        List<BlockPos> free = freeHoles(level, reach, null);
+        if (free.isEmpty()) {
+            return false;
+        }
+        BlockPos h = free.get(0);
+        hole = h.immutable();
+        holeFacing = level.getBlockState(h).getValue(TreeHoleBlock.FACING);
+        sitAt(holePerch(h, holeTurns(holeFacing), "roost", false), REST_SHORTEST);
+        inHole = true;
+        roostTried = true;
+        return true;
+    }
+
+    /** Loaded with a hole saved: back on its roost when the hole is still there and free, else out in front of it. */
+    private void settleInHole(ServerLevel level) {
+        if (hole == null) {
+            return;
+        }
+        BlockPos h = hole;
+        Direction f = holeFacing;
+        if (holeKind(level) == 1 && !holeInUse(level, h)) {
+            sitAt(holePerch(h, holeTurns(f), "roost", false), REST_SHORTEST);
+            inHole = true;
+            roostTried = !night();
+            return;
+        }
+        hole = null;
+        inHole = false;
+        setPos(holePerch(h, holeTurns(f), "step", false).approach());
+        settleWhereItIs();
     }
 
     // --- its look round: lilies, bushes, bark ----------------------------------------------------------------------------------
@@ -1501,8 +1828,9 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
 
     /**
      * Where it lands at a hive and crawls to ({@link #landing}, {@link #crawlTo}): on a hanging comb, on the curtain of bees
-     * on its side nearest it, crawling up among them; at a hollow, on the front of its hole's sill, crawling up onto it and
-     * in (opened, on the guards' apron, crawling up into it).
+     * on its side nearest it, crawling up among them; at a closed hollow, on the front of its hole's lip, over onto the sill
+     * and in through the mouth, as into a moth's own hole ({@link #holePerch}); opened, on the guards' apron, crawling up
+     * into it.
      */
     private boolean hiveLanding(ServerLevel level, BlockPos upper) {
         BlockState s = level.getBlockState(upper);
@@ -1510,8 +1838,21 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             return false;
         }
         int q = HiveModels.quarterTurns(s);
-        if (hb instanceof CavityHiveBlock) {
-            float[][] way = HiveSlots.wayIn(hb.stage(s).getSerializedName(), s.getValue(CavityHiveBlock.OPENED));
+        raidHole = false;
+        if (hb instanceof CavityHiveBlock && !s.getValue(CavityHiveBlock.OPENED)) {
+            if (HiveSlots.wayIn(hb.stage(s).getSerializedName(), false).length == 0) {
+                return false;                            // (no bees live there)
+            }
+            Perch land = holePerch(upper, q, "step", false);   // the hole's way in, as to a moth's roost
+            if (!HoverFlight.fits(level, WINGS.body(land.approach()))) {
+                return false;
+            }
+            landing = land;
+            raidHollow = true;
+            raidHole = true;
+            raidTurns = q;
+        } else if (hb instanceof CavityHiveBlock) {
+            float[][] way = HiveSlots.wayIn(hb.stage(s).getSerializedName(), true);
             if (way.length == 0) {
                 return false;
             }
@@ -1563,38 +1904,128 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         return true;
     }
 
-    /** Crawls (Neon's {@code walk}, at its pace) from one place to another on what it clings to. */
+    /** Crawls (Neon's {@code walk}, at its pace) from one place to another on what it clings to (a hive's way in or out). */
     private void startCrawl(Vec3 from, Vec3 to, boolean out) {
         crawlFrom = from;
         crawlTo = to;
-        crawlOut = out;
-        double pace = 0.0609 * getScale() / 20.0;        // (the walk clip's pace: 6.5 px a second)
-        crawlTicks = Math.max(1, (int) Math.ceil(from.distanceTo(to) / pace));
-        setDoing(WALK);
-        setPhase(Phase.CRAWL, crawlTicks);
+        Perch on = perch;
+        Quaternionf turn = on != null ? on.turn() : entityData.get(DATA_SURFACE);
+        float yaw = on != null ? on.yaw : getYRot();
+        Perch end = on != null ? new Perch(to, on.out, on.head, on.yaw, true, on.on) : null;
+        startWay(List.of(new Leg(from, to, turn, turn, WALK, walkTicks(from, to), yaw)), out ? WayEnd.RAID_OUT : WayEnd.RAID_IN, end);
     }
 
-    private void crawling() {
+    /** How long it walks from one place to another (ticks: Neon's {@code walk} at its pace, 6.5 px a second). */
+    private int walkTicks(Vec3 from, Vec3 to) {
+        double pace = 0.0609 * getScale() / 20.0;
+        return Math.max(1, (int) Math.ceil(from.distanceTo(to) / pace));
+    }
+
+    /** A walk from one perch to the next, its body turned from the one's way to the other's as it goes. */
+    private Leg walk(Perch from, Perch to) {
+        return new Leg(from.at, to.at, from.turn(), to.turn(), WALK, walkTicks(from.at, to.at), to.yaw);
+    }
+
+    /** Starts a way (its legs in turn), ending on {@code last} with what {@code end} says. */
+    private void startWay(List<Leg> legs, WayEnd end, @Nullable Perch last) {
+        way.clear();
+        way.addAll(legs);
+        wayEnd = end;
+        wayLast = last;
+        flight = null;
+        nextLeg();
+    }
+
+    private void nextLeg() {
+        Leg leg = way.peekFirst();
+        if (leg == null) {
+            return;
+        }
+        if (leg.doing == LAND) {
+            entityData.set(DATA_SURFACE, leg.turnTo);    // (turned from the air onto where it lands, as a landing)
+        } else if (leg.doing != HOVER) {
+            entityData.set(DATA_SURFACE, leg.turnFrom);  // (a takeoff turns from here into the air)
+        }
+        setDoing(leg.doing);
+        setPhase(Phase.CRAWL, leg.ticks);
+    }
+
+    /** On its way: each leg's place a tick (a walk at its pace, the rest eased), its body turned along a walk. */
+    private void crawling(ServerLevel level) {
         setDeltaMovement(Vec3.ZERO);
-        setPos(crawlFrom.lerp(crawlTo, Math.min(1.0, phaseTicks / (double) crawlTicks)));
-        if (phaseTicks < crawlTicks) {
+        Leg leg = way.peekFirst();
+        if (leg == null) {
+            endWay();
             return;
         }
-        setDoing(CALM);
-        Perch here = perch != null ? new Perch(crawlTo, perch.out, perch.head, perch.yaw, true, perch.on) : null;
-        if (here != null) {
-            perch = here;
-        }
-        if (crawlOut || raidHive == null) {
-            endRaid();
-            setPhase(Phase.PERCHED, 1);                  // out: it takes off from here
+        if (hole != null && (wayEnd == WayEnd.ROOST || wayEnd == WayEnd.LEAVE) && holeKind(level) == 0) {
+            holeGone();                                  // the hole broken under it on its way: off at once
             return;
         }
-        if (raidHollow) {
-            setInvisible(true);                          // gone into the hollow
-            setPhase(Phase.HIDDEN, RAID_STAY);
+        double t = Math.min(1.0, phaseTicks / (double) leg.ticks);
+        boolean walking = leg.doing == WALK;
+        setPos(leg.from.lerp(leg.to, walking ? t : ease(t)));
+        turnTo(leg.yaw, leg.doing == HOVER ? TURN : TURN / 2);
+        if (walking && !leg.turnFrom.equals(leg.turnTo)) {
+            entityData.set(DATA_SURFACE, new Quaternionf(leg.turnFrom).slerp(leg.turnTo, (float) ease(t)));
+        }
+        if (phaseTicks < leg.ticks) {
+            return;
+        }
+        way.removeFirst();
+        if (way.isEmpty()) {
+            endWay();
         } else {
-            setPhase(Phase.HIVE, RAID_STAY);             // still among the bees, drinking
+            nextLeg();
+        }
+    }
+
+    /** At its way's end: on its roost in its hole; out on the sill; in a hive (among the bees, or hidden in a hollow); out of one. */
+    private void endWay() {
+        Perch last = wayLast;
+        wayLast = null;
+        way.clear();
+        switch (wayEnd) {
+            case ROOST -> {
+                if (last != null) {
+                    sitAt(last, REST_SHORTEST);
+                }
+                inHole = true;
+            }
+            case LEAVE -> {
+                inHole = false;
+                hole = null;
+                roostTried = false;                      // (by day it looks for a roost again from the sill)
+                if (last != null) {
+                    sitAt(last, 1);                      // on the sill: it takes off from here
+                } else {
+                    setPhase(Phase.PERCHED, 1);
+                }
+            }
+            case RAID_IN -> {
+                setDoing(CALM);
+                if (last != null) {
+                    perch = last;
+                    entityData.set(DATA_SURFACE, last.turn());
+                }
+                if (raidHive == null) {
+                    setPhase(Phase.PERCHED, 1);
+                } else if (raidHollow) {
+                    setInvisible(true);                  // gone into the hollow
+                    setPhase(Phase.HIDDEN, RAID_STAY);
+                } else {
+                    setPhase(Phase.HIVE, RAID_STAY);     // still among the bees, drinking
+                }
+            }
+            case RAID_OUT -> {
+                endRaid();
+                if (last != null) {
+                    sitAt(last, 1);                      // out: it takes off from here
+                } else {
+                    setDoing(CALM);
+                    setPhase(Phase.PERCHED, 1);
+                }
+            }
         }
     }
 
@@ -1614,6 +2045,14 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         }
         drinkHoney(level);
         raids++;
+        if (hidden && raidHole && raidHive != null) {
+            setInvisible(false);                         // out through the mouth, head first, onto the sill
+            Perch inside = holePerch(raidHive, raidTurns, "inside", true), sill = holePerch(raidHive, raidTurns, "sill", true);
+            perch = inside;
+            setPos(inside.at);
+            startWay(List.of(walk(inside, sill)), WayEnd.RAID_OUT, sill);
+            return;
+        }
         if (hidden && perch != null) {
             setInvisible(false);                         // out head first, down the bark onto the apron
             Perch down = new Perch(perch.at, perch.out, DOWN, perch.yaw, true, perch.on);
@@ -1655,20 +2094,24 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
 
     private void endRaid() {
         raidHive = null;
+        raidHole = false;
         stungAt = -1;
-        crawlOut = false;
     }
 
     // --- its watch and its warning ------------------------------------------------------------------------------------------------
 
-    /** Resting, a player near sets off its warning (not one in creative's spectator mode). */
+    /**
+     * Resting, a player near sets off its warning (not one in creative's spectator mode); in a hole, a player's eyes that
+     * near the hole's mouth (looking in).
+     */
     private void watch(ServerLevel level) {
         if (phase != Phase.PERCHED || doing() != CALM || alarmFrom != null) {
             return;
         }
-        for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(PLAYER_NEAR + 1), p -> p.isAlive() && !p.isSpectator())) {
+        Vec3 mouth = inHole && hole != null ? HiveSlots.place(hole, HiveSlots.mouth(), holeTurns(holeFacing)) : null;
+        for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(PLAYER_NEAR + 2), p -> p.isAlive() && !p.isSpectator())) {
             double reach = p.isCrouching() ? CROUCHER_NEAR : PLAYER_NEAR;
-            if (distanceTo(p) < reach) {
+            if ((mouth != null ? p.getEyePosition().distanceTo(mouth) : distanceTo(p)) < reach) {
                 warn(p.position());
                 return;
             }
@@ -1682,14 +2125,18 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         setDoing(SQUEAK_IN);
     }
 
-    /** Off 6 to 12 blocks from a danger (by day to another bark roost away from it). */
+    /** Off 6 to 12 blocks from a danger (by day to another hole or bark roost within 32 blocks, away from it). */
     private void flyFrom(ServerLevel level, Vec3 from) {
         food = null;
         light = null;
         endRaid();
         if (!night()) {
+            if (goHole(level, REACH_ROOST, from)) {
+                return;
+            }
             Perch p = barkPerch(level, REACH_ROOST, from);
             if (p != null && p.at.distanceTo(from) >= AWAY_NEAR && goPerch(level, p, REST_SHORTEST)) {
+                roostTried = true;                       // (it stays on that bark today)
                 return;
             }
         }
@@ -1716,8 +2163,16 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         }
         Entity by = source.getEntity();
         Vec3 from = by != null ? by.position() : position().add(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5);
+        if (phase == Phase.CRAWL && (wayEnd == WayEnd.ROOST || wayEnd == WayEnd.LEAVE)) {
+            squeaks++;                                   // on its way into or out of its hole: a squeak, and its way goes on
+            playSound(SavannaSounds.MOTH_SQUEAK.get(), 0.9F, 0.9F + random.nextFloat() * 0.2F);
+            alarmFrom = from;                            // (in: straight back out; out: off from the sill)
+            return;
+        }
         if (phase == Phase.CRAWL || phase == Phase.HIVE || phase == Phase.HIDDEN) {
             endRaid();
+            way.clear();
+            wayLast = null;
             setInvisible(false);
             if (perch != null) {
                 perch = new Perch(position(), perch.out, perch.head, perch.yaw, true, perch.on);
@@ -1750,6 +2205,9 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         setHome(blockPosition());
         feedsLeft = FEEDS_FEWEST + level.getRandom().nextInt(FEEDS_MOST - FEEDS_FEWEST + 1);
         settleWhereItIs();
+        if (spawnType == MobSpawnType.NATURAL && !night()) {
+            intoHole(level.getLevel(), SPAWN_HOLE);      // by day put on bark: in a free hole near instead
+        }
         return out;
     }
 
@@ -1862,6 +2320,10 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         tag.putByte("Coat", (byte) coat());
         tag.putInt("FeedsLeft", feedsLeft);
         tag.putLong("RaidNight", raidNight);
+        if (hole != null && (inHole || !way.isEmpty() && (wayEnd == WayEnd.ROOST || wayEnd == WayEnd.LEAVE))) {
+            tag.putLong("Hole", hole.asLong());          // (in it, or on its way in or out: back in it when loaded)
+            tag.putByte("HoleFacing", (byte) holeFacing.get3DDataValue());
+        }
         if (phase == Phase.PERCHED && perch != null && raidHive == null) {
             tag.putDouble("PerchX", perch.at.x);
             tag.putDouble("PerchY", perch.at.y);
@@ -1910,6 +2372,12 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             perch = null;
             settle = true;                               // (the world read on its first tick, not while it loads)
         }
+        if (tag.contains("Hole")) {
+            hole = BlockPos.of(tag.getLong("Hole"));
+            holeFacing = Direction.from3DDataValue(tag.getByte("HoleFacing"));
+            settleHole = true;                           // (its first tick: back in it, or outside it gone)
+            settle = false;
+        }
     }
 
     @Override
@@ -1924,6 +2392,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         super.filmFacts(out);
         out.put("phase", phase.name());
         out.put("why", why.name());
+        // its tree hole: none, flying to one, on its way in or out, in it
+        out.put("hole", inHole && way.isEmpty() ? "in" : hole != null && !way.isEmpty() ? "way" : hole != null ? "to" : "none");
     }
 
     // --- for tests -----------------------------------------------------------------------------------------------------------------
@@ -2027,6 +2497,23 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             phaseFor = Math.min(phaseFor, phaseTicks + 1);
         }
     }
+
+    /** Whether it sits in a tree hole now (on its roost there), and the hole (its upper block) it has or goes to. */
+    public boolean inHoleForTests() {
+        return inHole && phase == Phase.PERCHED;
+    }
+
+    @Nullable
+    public BlockPos holeForTests() {
+        return hole;
+    }
+
+    /** How far it looks for a tree hole (a test's own holes only: other tests' holes are on the same list). */
+    public void setHoleReachForTests(int reach) {
+        holeReach = reach;
+    }
+
+    private int holeReach = REACH_HOLE;
 
     /** Its look round done again now (a test changed the blocks). */
     public void rescanForTests() {

@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -20,7 +21,8 @@ import net.minecraft.world.phys.Vec3;
  * solid (Neon's card: its wings are solid boxes, no see-through), its two coats by {@link DeathsHeadHawkMothEntity#coat}. On
  * what it sits on it is turned as it clings there ({@link DeathsHeadHawkMothEntity#surface}: head up on bark, on a comb's
  * bees, head down coming out of a hollow, level on the ground); in the air along its heading; taking off it turns from the
- * one to the other over its takeoff, and landing back, as the honey bee does. Inside a hive's hollow it is not drawn.
+ * one to the other over its takeoff, and landing back, as the honey bee does. Inside a hive's hollow it is not drawn; deep
+ * in a tree hole (its day roost, the tree holes' plan step 5) it is drawn a little dimmer ({@link DeathsHeadHawkMothEntity#holeDim}).
  */
 public class DeathsHeadHawkMothRenderer extends SmallCreatureRenderer<DeathsHeadHawkMothEntity> {
     private static final Vec3 UP = new Vec3(0, 1, 0);
@@ -60,6 +62,17 @@ public class DeathsHeadHawkMothRenderer extends SmallCreatureRenderer<DeathsHead
         t = t * t * (3 - 2 * t);
         Quaternionf surface = moth.surface();
         poseStack.mulPose(t >= 1.0F || surface.lengthSquared() < 0.5F ? air : surface.slerp(air, t));
+    }
+
+    /** Deep in a tree hole it is lit a few levels darker (the dark inside the trunk). */
+    @Override
+    protected int getSkyLightLevel(DeathsHeadHawkMothEntity moth, BlockPos pos) {
+        return Math.max(0, super.getSkyLightLevel(moth, pos) - moth.holeDim());
+    }
+
+    @Override
+    protected int getBlockLightLevel(DeathsHeadHawkMothEntity moth, BlockPos pos) {
+        return Math.max(0, super.getBlockLightLevel(moth, pos) - moth.holeDim());
     }
 
     /** Gone into a hive's hollow, it is not drawn. */

@@ -20,10 +20,12 @@ import com.antcolonies.savanna.registry.AcaciaBlocks;
 import com.antcolonies.savanna.registry.HiveBlocks;
 import com.antcolonies.savanna.registry.SavannaEntities;
 import com.antcolonies.savanna.registry.SavannaMobCategories;
+import com.antcolonies.savanna.tree.TreeHoles;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -41,8 +43,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * the air and by day on bark; it rests on bark by day and flies at its dusk; it sips an open river lily's nectar, feeds at
  * ripe fruit without taking it and at a living acacia's sap (never a dead one's); it circles a light, then rests by it; it
  * warns a player near it (its wings up, its squeak) and flies off; it raids a calm hive at night, the bees letting it be,
- * and now and then dies in there, its body lying to be found. Each test lays its own field ({@link SmallCreatureTests#field}:
- * stone at relative y 0, grass at y 1) and keeps its own clock.
+ * and now and then dies in there, its body lying to be found. By day it roosts in a free tree hole (the tree holes' plan,
+ * {@code docs/plans/tree-holes.md} step 5): one a hole, never one with bees, out over the sill when disturbed. Each test
+ * lays its own field ({@link SmallCreatureTests#field}: stone at relative y 0, grass at y 1) and keeps its own clock; its
+ * moths look for holes only when the test says ({@link DeathsHeadHawkMothEntity#setHoleReachForTests}: every test's holes
+ * are on one list).
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -59,8 +64,47 @@ public class DeathsHeadHawkMothTests {
         m.life().setOwnSize(1.0F);
         m.life().apply();
         m.setPersistenceRequired();
+        m.setHoleReachForTests(0);
         level.addFreshEntity(m);
         return m;
+    }
+
+    /**
+     * A living umbrella thorn trunk 3 blocks square and {@code tall} high, its foot at (x, FEET, z), an empty tree hole in
+     * the middle of its north side with its upper block {@code up} over the foot: the hole's upper block.
+     */
+    static BlockPos holeTree(GameTestHelper helper, int x, int z, int tall, int up) {
+        ServerLevel level = helper.getLevel();
+        BlockState s = AcaciaBlocks.UMBRELLA_THORN.trunk().get().defaultBlockState();
+        BlockPos foot = helper.absolutePos(new BlockPos(x, FEET, z));
+        for (BlockPos p : BlockPos.betweenClosed(foot.offset(-1, 0, -1), foot.offset(1, tall - 1, 1))) {
+            level.setBlock(p, s, 2);
+        }
+        BlockPos upper = foot.offset(0, up, -1);
+        TreeHoles.put(level, upper, Direction.NORTH);
+        helper.assertTrue(TreeHoles.get(level).at(upper) == Direction.NORTH, "an empty tree hole listed in the trunk at " + upper.toShortString());
+        return upper;
+    }
+
+    /** Whether it rests on its roost in this hole: in the hole's upper block, on the back wall, drawn its dimmest. */
+    static boolean inThe(DeathsHeadHawkMothEntity m, BlockPos upper) {
+        return m.inHoleForTests() && upper.equals(m.holeForTests()) && m.blockPosition().equals(upper)
+                && m.holeDim() == DeathsHeadHawkMothEntity.HOLE_DIM;
+    }
+
+    /** One spawned the world's way (by day beside bark: in a free hole within 16 blocks when there is one), kept. */
+    static DeathsHeadHawkMothEntity spawned(GameTestHelper helper, int x, int y, int z) {
+        DeathsHeadHawkMothEntity m = SavannaEntities.DEATHS_HEAD_HAWK_MOTH.get().spawn(helper.getLevel(), helper.absolutePos(new BlockPos(x, y, z)),
+                MobSpawnType.NATURAL);
+        helper.assertTrue(m != null, "no moth spawned");
+        m.setPersistenceRequired();
+        m.setFoodsOnlyForTests(true);
+        return m;
+    }
+
+    /** The middle of a hole's opening on the bark (the hole faces north). */
+    static Vec3 mouth(BlockPos upper) {
+        return new Vec3(upper.getX() + 0.5, upper.getY() + 0.0625, upper.getZ());
     }
 
     /** A column of living umbrella thorn trunk from the ground up this many blocks at x, z (relative). */
@@ -487,6 +531,274 @@ public class DeathsHeadHawkMothTests {
             helper.assertTrue(helper.getTick() > diedAt[0] + 300 && !m.isRemoved(), "its body should still lie there 15 s on");
             helper.assertTrue(m.getY() - foot.getY() < 0.05 && m.position().distanceTo(Vec3.atBottomCenterOf(foot)) < 2.0,
                     "its body should lie on the ground under the hollow: " + m.position());
+        });
+    }
+
+    // --- its day roost in a tree hole (the tree holes' plan, step 5) ---------------------------------------------------------
+
+    /**
+     * At 5:00 a moth hovering near a trunk with an empty tree hole flies to the hole, not the bark: it lands on the lip
+     * under the opening, walks over the sill and in, and rests on the chamber's back wall, drawn dimmer there. A player
+     * standing on the ground below the hole (its eyes 1.7 blocks from the mouth) leaves it be.
+     */
+    @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true)
+    public static void aMothRoostsInAFreeTreeHoleAtDawn(GameTestHelper helper) {
+        TestClock.still(helper, 5.0);
+        SmallCreatureTests.field(helper, 0, 0, 16, 16);
+        BlockPos upper = holeTree(helper, 8, 10, 7, 4);
+        DeathsHeadHawkMothEntity m = moth(helper, 4.5, FEET + 2, 3.5);
+        m.setHoleReachForTests(24);
+        Vec3[] last = new Vec3[2];
+        boolean[] walked = {false};
+        int[] stage = {0}, since = {0};
+        ServerPlayer[] player = {null};
+        helper.onEachTick(() -> {
+            keepsToTheAir(helper, m, last);
+            helper.assertFalse(m.onFaceForTests() && m.holeForTests() == null, "it should go to the hole, not the bark: " + m.about());
+            walked[0] |= m.doing() == DeathsHeadHawkMothEntity.WALK && upper.equals(m.holeForTests());
+            if (stage[0] == 0 && inThe(m, upper)) {
+                stage[0] = 1;
+                since[0] = (int) helper.getTick();
+                player[0] = helper.makeMockServerPlayerInLevel();
+                Vec3 mouth = mouth(upper);
+                player[0].moveTo(mouth.x, helper.absolutePos(new BlockPos(0, FEET, 0)).getY(), mouth.z - 0.8, 180, 0);
+            } else if (stage[0] == 1) {
+                helper.assertTrue(inThe(m, upper) && m.squeaksForTests() == 0, "a player below the hole should leave it be: " + m.about());
+                if (helper.getTick() - since[0] >= 60) {
+                    stage[0] = 2;
+                    player[0].discard();
+                }
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(stage[0] == 2 && walked[0], "it should walk into the hole and rest there: walked "
+                + walked[0] + ", stage " + stage[0] + ", " + m.about()));
+    }
+
+    /**
+     * By day the world puts a moth beside a lone trunk's bark 8 blocks from a free tree hole: it is set in the hole at
+     * once, on its roost. A second put down there finds the hole taken and clings to the bark.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aDayMothTheWorldPutsNearAFreeHoleIsSetInIt(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        SmallCreatureTests.field(helper, 0, 0, 16, 16);
+        BlockPos upper = holeTree(helper, 8, 10, 7, 4);
+        trunk(helper, 3, 3, 4, false);
+        DeathsHeadHawkMothEntity m = spawned(helper, 4, FEET + 1, 3);
+        helper.assertTrue(inThe(m, upper), "put down by day near a free hole it should be in it: " + m.about());
+        DeathsHeadHawkMothEntity n = spawned(helper, 4, FEET + 1, 3);
+        helper.assertTrue(n.onFaceForTests() && n.holeForTests() == null && !n.inHoleForTests(),
+                "the hole is taken: the second should cling to the bark, is " + n.about());
+        m.discard();
+        n.discard();
+        helper.succeed();
+    }
+
+    /**
+     * At 5:00 two moths by a trunk with one empty hole and another with bees in its hollow: one roosts in the hole, the
+     * other on bark (no free hole left), and neither goes into the hollow.
+     */
+    @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true)
+    public static void twoMothsNeverShareAHoleAndNeitherGoesIntoAHollow(GameTestHelper helper) {
+        TestClock.still(helper, 5.0);
+        ServerLevel level = helper.getLevel();
+        SmallCreatureTests.field(helper, 0, 0, 20, 16);
+        BlockPos upper = holeTree(helper, 6, 10, 7, 4);
+        BlockPos hive = holeTree(helper, 14, 10, 7, 4);
+        helper.assertTrue(HiveBlocks.ACACIA_CAVITY_HIVE.get().put(level, hive, HiveStage.STAGE_6, Direction.NORTH, HiveWall.FULL, false) == null,
+                "bees in the second trunk's hollow");
+        helper.assertTrue(TreeHoles.get(level).at(hive) == null, "a hollow with bees is off the holes' list");
+        DeathsHeadHawkMothEntity a = moth(helper, 9.5, FEET + 2, 3.5), b = moth(helper, 11.5, FEET + 2, 3.5);
+        for (DeathsHeadHawkMothEntity m : List.of(a, b)) {
+            m.setHoleReachForTests(24);
+        }
+        net.minecraft.world.phys.AABB hollow = new net.minecraft.world.phys.AABB(hive.below()).expandTowards(0, 1, 0);
+        helper.onEachTick(() -> {
+            for (DeathsHeadHawkMothEntity m : List.of(a, b)) {
+                helper.assertFalse(hollow.contains(m.position()), "a moth went into the bees' hollow: " + m.about());
+            }
+            helper.assertFalse(a.inHoleForTests() && b.inHoleForTests(), "two moths in one hole");
+        });
+        helper.succeedWhen(() -> {
+            DeathsHeadHawkMothEntity in = inThe(a, upper) ? a : b, out = in == a ? b : a;
+            helper.assertTrue(inThe(in, upper), "one should rest in the hole: " + a.about() + "; " + b.about());
+            helper.assertTrue(out.onFaceForTests() && out.holeForTests() == null && !out.inHoleForTests(),
+                    "the other should rest on bark: " + out.about());
+        });
+    }
+
+    /**
+     * At noon a moth rests in a hole 3 blocks up. A player in front on the ground (its eyes 1.6 blocks from the mouth)
+     * leaves it be; up on a block, looking in (0.9 blocks), it throws its wings up and squeaks where it sits, walks out
+     * over the sill and flies off.
+     */
+    @GameTest(template = "arena", timeoutTicks = 900, skyAccess = true)
+    public static void aMothInAHoleSqueaksAtAPlayerLookingInAndLeaves(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        ServerLevel level = helper.getLevel();
+        SmallCreatureTests.field(helper, 0, 0, 16, 16);
+        BlockPos upper = holeTree(helper, 8, 10, 7, 3);
+        DeathsHeadHawkMothEntity m = spawned(helper, 6, FEET + 1, 8);
+        m.setHoleReachForTests(24);
+        helper.assertTrue(inThe(m, upper), "it should be in the hole: " + m.about());
+        Vec3 mouth = mouth(upper);
+        int ground = helper.absolutePos(new BlockPos(0, FEET, 0)).getY();
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.moveTo(mouth.x, ground, mouth.z - 0.8, 180, 0);
+        boolean[] seen = new boolean[4];
+        int[] stage = {0};
+        Vec3[] last = new Vec3[2];
+        helper.onEachTick(() -> {
+            byte d = m.doing();
+            if (stage[0] == 0) {
+                helper.assertTrue(m.squeaksForTests() == 0 && inThe(m, upper), "a player on the ground should leave it be: " + m.about());
+                if (helper.getTick() >= 40) {
+                    stage[0] = 1;
+                    BlockPos under = BlockPos.containing(player.getX(), ground, player.getZ());
+                    level.setBlock(under, Blocks.STONE.defaultBlockState(), 2);
+                    player.moveTo(mouth.x, ground + 1, mouth.z - 0.8, 180, 0);
+                }
+                return;
+            }
+            seen[0] |= d == DeathsHeadHawkMothEntity.SQUEAK && m.inHoleForTests();
+            seen[1] |= d == DeathsHeadHawkMothEntity.WALK && seen[0];
+            seen[2] |= m.phaseForTests() == Phase.FLY && seen[1];
+            if (seen[2]) {
+                keepsToTheAir(helper, m, last);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[0] && seen[1] && seen[2] && m.squeaksForTests() == 1, "its warning in the hole, out over the sill, off: squeak "
+                    + seen[0] + ", walked " + seen[1] + ", flew " + seen[2] + ", squeaks " + m.squeaksForTests());
+            helper.assertTrue(!m.inHoleForTests() && m.holeForTests() == null && m.position().distanceTo(mouth) > 3.0,
+                    "it should be away from the hole: " + m.about());
+            player.discard();
+        });
+    }
+
+    /**
+     * At noon two moths rest in holes; one hole is broken (to air), the other filled with trunk: each squeaks and flies
+     * off at once, its box clear of the blocks (never stuck in the trunk), and neither is in a hole after.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, skyAccess = true)
+    public static void aMothFliesOffWhenItsHoleIsBrokenOrFilled(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        ServerLevel level = helper.getLevel();
+        SmallCreatureTests.field(helper, 0, 0, 24, 16);
+        BlockPos broken = holeTree(helper, 5, 10, 7, 4), filled = holeTree(helper, 17, 10, 7, 4);
+        DeathsHeadHawkMothEntity a = spawned(helper, 3, FEET + 1, 8), b = spawned(helper, 15, FEET + 1, 8);
+        helper.assertTrue(inThe(a, broken) && inThe(b, filled), "both should be in their holes: " + a.about() + "; " + b.about());
+        a.setHoleReachForTests(0);
+        b.setHoleReachForTests(0);
+        boolean[] flew = {false, false};
+        helper.onEachTick(() -> {
+            if (helper.getTick() == 20) {
+                TreeHoles.goes(level, broken);
+                BlockState trunk = AcaciaBlocks.UMBRELLA_THORN.trunk().get().defaultBlockState();
+                level.setBlock(filled, trunk, 3);
+                level.setBlock(filled.below(), trunk, 3);
+                return;
+            }
+            if (helper.getTick() > 20) {
+                DeathsHeadHawkMothEntity[] both = {a, b};
+                for (int i = 0; i < 2; i++) {
+                    DeathsHeadHawkMothEntity m = both[i];
+                    helper.assertTrue(HoverFlight.fits(level, m.getBoundingBox().deflate(0.01)), "the moth is stuck in a block: " + m.about());
+                    flew[i] |= m.phaseForTests() == Phase.FLY;
+                }
+            }
+        });
+        helper.succeedWhen(() -> {
+            for (DeathsHeadHawkMothEntity m : List.of(a, b)) {
+                helper.assertTrue(m.squeaksForTests() == 1 && !m.inHoleForTests() && m.holeForTests() == null, "it should squeak and leave: " + m.about());
+            }
+            helper.assertTrue(flew[0] && flew[1] && a.position().distanceTo(mouth(broken)) > 2.0 && b.position().distanceTo(mouth(filled)) > 2.0,
+                    "both should fly off: " + a.about() + "; " + b.about());
+        });
+    }
+
+    /** A moth saved in its hole is back on its roost when loaded; saved in one broken since, it is loaded outside it, clear of the trunk. */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void aMothSavedInAHoleIsBackInItWhenLoaded(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        ServerLevel level = helper.getLevel();
+        SmallCreatureTests.field(helper, 0, 0, 16, 16);
+        BlockPos upper = holeTree(helper, 8, 10, 7, 4);
+        DeathsHeadHawkMothEntity m = spawned(helper, 6, FEET + 1, 8);
+        helper.assertTrue(inThe(m, upper), "it should be in the hole: " + m.about());
+        CompoundTag tag = m.saveWithoutId(new CompoundTag());
+        tag.remove("UUID");
+        m.discard();
+        DeathsHeadHawkMothEntity back = SavannaEntities.DEATHS_HEAD_HAWK_MOTH.get().create(level);
+        back.load(tag);
+        back.setHoleReachForTests(0);
+        level.addFreshEntity(back);
+        DeathsHeadHawkMothEntity[] outside = {null};
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(inThe(back, upper), "loaded, it should be back in its hole: " + back.about());
+            CompoundTag again = back.saveWithoutId(new CompoundTag());
+            again.remove("UUID");
+            back.discard();
+            TreeHoles.goes(level, upper);
+            DeathsHeadHawkMothEntity o = SavannaEntities.DEATHS_HEAD_HAWK_MOTH.get().create(level);
+            o.load(again);
+            o.setHoleReachForTests(0);
+            level.addFreshEntity(o);
+            outside[0] = o;
+        });
+        helper.runAfterDelay(10, () -> {
+            DeathsHeadHawkMothEntity o = outside[0];
+            helper.assertTrue(o != null && !o.inHoleForTests() && o.holeForTests() == null && o.getZ() < upper.getZ()
+                    && HoverFlight.fits(level, o.getBoundingBox().deflate(0.01)), "its hole gone, it should be loaded outside it: "
+                    + (o == null ? "none" : o.about()));
+            o.discard();
+            helper.succeed();
+        });
+    }
+
+    /**
+     * At 21:00 a moth raids a hollow in a trunk and lives: it lands on the lip under the hole, walks over the sill and in
+     * through the mouth, is gone inside a minute, then walks back out onto the sill head first and flies off, the hive
+     * calm the whole time; outside the hollow it keeps to the hole's mouth.
+     */
+    @GameTest(template = "arena", timeoutTicks = 2600, skyAccess = true)
+    public static void aMothRaidsAHollowInAndOutThroughItsHole(GameTestHelper helper) {
+        TestClock.still(helper, 21.0);
+        ServerLevel level = helper.getLevel();
+        SmallCreatureTests.field(helper, 0, 0, 16, 16);
+        BlockPos foot = helper.absolutePos(new BlockPos(8, FEET, 8));
+        for (int y = 0; y < 6; y++) {
+            level.setBlockAndUpdate(foot.above(y), Blocks.ACACIA_LOG.defaultBlockState());
+        }
+        BlockPos upper = foot.above(3);
+        helper.assertTrue(HiveBlocks.ACACIA_CAVITY_HIVE.get().put(level, upper, HiveStage.STAGE_6, Direction.SOUTH, HiveWall.FULL, false) == null,
+                "a hollow in the trunk");
+        Hive h = HoneyBeeTests.feed(helper, upper, 40);
+        h.honey = 5.0;
+        double before = h.honey;
+        Vec3 mouth = new Vec3(upper.getX() + 0.5, upper.getY() + 0.0625, upper.getZ() + 1.0);
+        DeathsHeadHawkMothEntity m = moth(helper, 8.5, FEET + 3, 13.5);
+        m.setRaidForTests(false);
+        m.setFeedsLeftForTests(5);
+        Vec3[] last = new Vec3[2];
+        boolean[] seen = new boolean[4];
+        helper.onEachTick(() -> {
+            keepsToTheAir(helper, m, last);
+            helper.assertTrue(HiveDefence.mood(level, h.pos) == null, "the hive should stay calm with the moth in it");
+            boolean raiding = m.raidHiveForTests() != null;
+            seen[0] |= m.doing() == DeathsHeadHawkMothEntity.WALK && raiding && !seen[1];
+            seen[1] |= m.phaseForTests() == Phase.HIDDEN && m.isInvisible();
+            seen[2] |= m.doing() == DeathsHeadHawkMothEntity.WALK && seen[1] && !m.isInvisible();
+            seen[3] |= m.phaseForTests() == Phase.FLY && seen[2];
+            if (m.phaseForTests() == Phase.CRAWL) {
+                helper.assertTrue(m.position().distanceTo(mouth) < 0.7, "on its way in or out it should keep to the hole's mouth: " + m.position());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[0] && seen[1] && seen[2] && seen[3] && m.raidsForTests() == 1 && m.isAlive(),
+                    "in over the sill, gone in, back out, off: in " + seen[0] + ", hidden " + seen[1] + ", out " + seen[2] + ", flew " + seen[3]
+                            + ", " + m.about());
+            helper.assertTrue(h.honey < before - 0.005, "it should drink some honey: " + before + " then " + h.honey);
         });
     }
 

@@ -9,6 +9,7 @@ import java.util.PriorityQueue;
 import javax.annotation.Nullable;
 
 import com.antcolonies.savanna.block.hive.HiveBlock;
+import com.antcolonies.savanna.block.hole.TreeHoleBlock;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -30,7 +31,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>Each kind says its body ({@link Wings}: the air it needs) and the speed it flies a route at (a bee 4 blocks a second, a
  * little slower than a player walks, so a bee can be followed to its flowers); its heading turns smoothly toward each next
  * corner and it slows to a hover as it comes to its point. It flies through nothing solid (water, leaves, logs and blocks
- * are walls; plants are not); a hive's own blocks are passed through, as a bee leaves and comes to its comb.
+ * are walls; plants are not); a hive's own blocks are passed through, as a bee leaves and comes to its comb, and a tree
+ * hole's, which a moth roosts in.
  */
 public final class HoverFlight {
     /**
@@ -206,7 +208,10 @@ public final class HoverFlight {
 
     // ---------------------------------------------------------------- the air it may fly through
 
-    /** Whether its body fits here: nothing solid and no water in it (a hive's own blocks and plants let it by). */
+    /**
+     * Whether its body fits here: nothing solid and no water in it (a hive's own blocks, a tree hole's and plants let it
+     * by: a moth roosts inside a hole, the tree holes' plan step 5).
+     */
     public static boolean fits(Level level, AABB box) {
         int x0 = Mth.floor(box.minX), y0 = Mth.floor(box.minY), z0 = Mth.floor(box.minZ);
         int x1 = Mth.floor(box.maxX), y1 = Mth.floor(box.maxY), z1 = Mth.floor(box.maxZ);
@@ -219,7 +224,7 @@ public final class HoverFlight {
                         return false;
                     }
                     BlockState s = level.getBlockState(p);
-                    if (s.getBlock() instanceof HiveBlock) {
+                    if (s.getBlock() instanceof HiveBlock || s.getBlock() instanceof TreeHoleBlock) {
                         continue;
                     }
                     if (!s.getFluidState().isEmpty()) {

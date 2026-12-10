@@ -47,6 +47,7 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 <div class="row" id="trees"><span>Tree</span></div>
 <div class="row" id="looks"><span>The tree</span></div>
 <div class="row" id="fills"><span>In the hole</span></div>
+<div class="row" id="moths"><span>The moth</span></div>
 <div class="row" id="cams"><span>Camera</span></div>
 <div class="row" id="extras"><span>Also</span></div>
 <section class="notes">
@@ -68,7 +69,7 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 <script>
 {
 const DATA = /*DATA*/null;
-const settings = Viewer.settingsFromHash({tree: 'umbrella', look: 'living', fill: 'empty', cam: 'ground', player: 1});
+const settings = Viewer.settingsFromHash({tree: 'umbrella', look: 'living', fill: 'empty', cam: 'ground', player: 1, moth: 'none', dim: 1});
 settings.tree = String(settings.tree);
 if (!(settings.fill in DATA.fills)) settings.fill = 'mature';
 const wrap = document.getElementById('wrap');
@@ -224,11 +225,15 @@ function build() {
   F = new THREE.Vector3(cx + d[0] * 0.5, s.y + 17 / 16, cz + d[2] * 0.5);
   placePlayer();
   if (DATA.bees[settings.fill]) placeBees(s, turns);
+  placeMoth(s, turns);
   const FILL = {empty: '', young: ' A young hive inside.', mature: ' A mature hive inside.', swarm: ' A crowded hive about to swarm, its bees bearding under the hole.', old: ' An old empty comb inside, left by bees that moved on.'};
   const LOOK = {living: '', dead: ' The tree is dead.', burnt: ' The tree has burnt.'};
   const noDead = settings.look === 'dead' && look !== 'dead' ? ' (A baobab never stands dead: it falls to a heap of fibre.)' : '';
+  const MOTH = {none: '', rest: ' A death\'s-head hawk moth rests inside on the back wall, drawn a little dimmer.',
+    step: ' A moth has landed on the lip under the opening.', sill: ' A moth walks in over the sill.',
+    wings: ' The moth throws its wings up and squeaks where it sits.'};
   document.getElementById('what').textContent = `${tree.label}: the hole's foot ${s.y} blocks up the trunk, facing ${s.facing}.`
-    + LOOK[look] + FILL[settings.fill] + noDead;
+    + LOOK[look] + FILL[settings.fill] + noDead + (MOTH[settings.moth] || '');
 }
 
 // the hive's bees where the game puts them (beehive/hole_slots.json, written by the same tool): where each stands (the
@@ -252,6 +257,35 @@ function placeBees(s, turns) {
     bee.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
     bee.position.set(s.x + lp[0] / 16, s.y + lp[1] / 16, s.z + lp[2] / 16).addScaledVector(Y, 0.004);
   });
+}
+
+// the death's-head hawk moth in the hole at one of its places (beehive/hole_slots.json's "moth", from the same tool),
+// posed in its clip as the game draws it there: its feet at the place, its back off the surface, its head along the way
+// given; on its roost on the back wall drawn dimmer (the game takes light levels off it there)
+const MOTH_AT = {rest: ['roost', 'idle_perch', 0], step: ['step', 'idle_perch', 0], sill: ['sill', 'walk', 0.3],
+  wings: ['roost', 'threat_squeak', 0.4]};
+let mothForward = null;
+function placeMoth(s, turns) {
+  const pick = MOTH_AT[settings.moth];
+  if (!pick) return;
+  const M = DATA.moth, [where, clipName, t] = pick, [p, up, head] = M.way[where];
+  const moth = Viewer.buildModel(M, group, {centre: [0, 0]});
+  const clips = Viewer.readClips(M.clips);
+  Viewer.pose(moth, clips[clipName], t);
+  moth.scale.setScalar(M.scale);
+  if (mothForward === null) {
+    moth.updateMatrixWorld(true);
+    const h = new THREE.Vector3(); moth.userData.groups.head.getWorldPosition(h);
+    mothForward = h.z - moth.position.z >= 0 ? 1 : -1;
+  }
+  const turnV = ([x, y, z]) => { for (let i = 0; i < turns; i++) [x, z] = [-z, x]; return new THREE.Vector3(x, y, z); };
+  const lp = turnPt(p, turns), Y = turnV(up).normalize();
+  const F2 = turnV(head); F2.addScaledVector(Y, -F2.dot(Y)).normalize();
+  const Z = F2.clone().multiplyScalar(mothForward), X = new THREE.Vector3().crossVectors(Y, Z);
+  moth.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+  const cling = Math.abs(up[1]) < 0.5 ? M.cling : 0;
+  moth.position.set(s.x + lp[0] / 16, s.y + lp[1] / 16, s.z + lp[2] / 16).addScaledVector(Y, cling / 16);
+  if (where === 'roost' && settings.dim) moth.userData.meshes.forEach(m => m.material.color.setScalar(M.dim));
 }
 
 function placePlayer() {
@@ -282,6 +316,7 @@ function camera(key) {
   reach = Math.max(reach, top * 0.9);
   const views = {
     ground: [new THREE.Vector3(...v(4.5, 1.2, 0).toArray()).setY(1.62), F],
+    afar: [new THREE.Vector3(...v(10, 1.0, 0).toArray()).setY(1.62), F],
     close: [v(3.0, 0.15, -0.15), F.clone().add(new THREE.Vector3(0, -0.15, 0))],
     side: [v(1.3, 1.5, 0.35), F],
     peek: [v(0.62, 0.05, 0.1), F.clone().addScaledVector(N, -0.6)],
@@ -299,8 +334,11 @@ const setLook = Viewer.buttons(document.getElementById('looks'),
 const setFill = Viewer.buttons(document.getElementById('fills'),
   [['empty', 'Empty hole'], ['young', 'Young hive'], ['mature', 'Mature hive'], ['swarm', 'About to swarm'], ['old', 'Old empty comb']],
   k => { settings.fill = k; setFill(k); build(); });
+const setMoth = Viewer.buttons(document.getElementById('moths'),
+  [['none', 'None'], ['rest', 'Resting inside'], ['step', 'Landed'], ['sill', 'Walking in'], ['wings', 'Wings up']],
+  k => { settings.moth = k; setMoth(k); build(); });
 const setCam = Viewer.buttons(document.getElementById('cams'),
-  [['ground', 'From the ground'], ['close', 'Close'], ['side', 'From the side'], ['peek', 'Peer in'], ['tree', 'Whole tree']], camera);
+  [['ground', 'From the ground'], ['afar', 'From afar'], ['close', 'Close'], ['side', 'From the side'], ['peek', 'Peer in'], ['tree', 'Whole tree']], camera);
 const extras = document.getElementById('extras');
 const playerBtn = document.createElement('button');
 playerBtn.textContent = 'Player for size';
@@ -311,6 +349,7 @@ extras.appendChild(playerBtn);
 st.controls.minDistance = 0.05;
 if (!(settings.tree in DATA.trees)) settings.tree = Object.keys(DATA.trees)[0];
 setTree(settings.tree); setLook(settings.look in DATA.looks ? settings.look : 'living'); setFill(settings.fill);
+setMoth(settings.moth in MOTH_AT ? settings.moth : 'none');
 build(); camera(settings.cam);
 st.start();
 }

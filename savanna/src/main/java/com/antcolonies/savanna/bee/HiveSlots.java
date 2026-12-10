@@ -122,6 +122,32 @@ public final class HiveSlots {
         return new float[][] {low, high};
     }
 
+    /**
+     * A place of the death's-head hawk moth's way into a tree hole (the tree holes' plan, step 5; the file's {@code moth},
+     * written by {@code tools/tree_hole.py game}): {@code step} (the front of the lip under the opening, where it lands),
+     * {@code sill} (the sill's front), {@code inside} (the sill's inner edge) and {@code roost} (the chamber's back wall).
+     * Nine numbers: its feet as a slot's place, the way off the surface, the way its head points (before the facing's
+     * turn). A closed hollow is the same hole, so the honey raid goes in the same way.
+     */
+    public static float[] mothPlace(String key) {
+        JsonObject p = holeFile().getAsJsonObject("moth").getAsJsonObject(key);
+        float[] out = new float[9];
+        String[] parts = {"pos", "norm", "head"};
+        for (int i = 0; i < 3; i++) {
+            JsonArray a = p.getAsJsonArray(parts[i]);
+            for (int k = 0; k < 3; k++) {
+                out[3 * i + k] = a.get(k).getAsFloat();
+            }
+        }
+        return out;
+    }
+
+    /** A way (the surface's normal, the way a head points) given before the facing's turn, turned as {@link #place} turns a place. */
+    public static Vec3 turn(float x, float y, float z, int quarterTurns) {
+        Vector3f v = new Vector3f(x, y, z).rotateY((float) (Math.PI / 2) * quarterTurns);
+        return new Vec3(Math.round(v.x() * 1.0E5) / 1.0E5, Math.round(v.y() * 1.0E5) / 1.0E5, Math.round(v.z() * 1.0E5) / 1.0E5);
+    }
+
     /** A place given as a slot's (from the middle of the bottom of the upper block, before the facing's turn) in the world. */
     public static Vec3 place(BlockPos upper, float[] p, int quarterTurns) {
         Vector3f at = new Vector3f(p[0], p[1], p[2]).rotateY((float) (Math.PI / 2) * quarterTurns);

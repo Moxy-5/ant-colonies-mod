@@ -498,6 +498,20 @@ MOUTH = (8.0, 17.0, 16.0)
 DOOR = ("door", 8.0, 8.25, 14.0, UP, 0.0)
 STEP = ("step", 8.0, 7.0, 17.5, FRONT_N, 0.0)
 LAUNCH = ("beard", "lip", "sill", "mouth", "comb")   # who flies off first when angry; the last stay when smoked
+# The death's-head hawk moth's way into a hole and its day roost in it (the tree holes' plan, step 5; my picks, fun
+# first): it lands on the front of the lip under the opening (the step, head up, as the honey raid), climbs over onto
+# the sill (head in), walks in to the sill's inner edge, flutters into the dark and lands on the chamber's back wall,
+# head up, its back (the skull on its thorax) to the opening, in line with it and high enough to be seen from the
+# ground through it. Each: where (hole pixels), the surface's normal (the way off it), the way its head points. The
+# game reads them from beehive/hole_slots.json ("moth"); a hollow's closed look is the same hole, so its honey raid goes
+# in the same way.
+DOWN_N, IN_N = (0, -1, 0), (0, 0, -1)
+MOTH_WAY = {"step": ((8.0, 7.0, 17.5), FRONT_N, UP),
+            "sill": ((8.0, 8.0, 16.6), UP, IN_N),
+            "inside": ((8.0, 8.0, 13.9), UP, IN_N),
+            "roost": ((8.0, 17.0, 2.5), FRONT_N, UP)}
+# how much darker the game draws the moth on its roost (light levels off its sky and block light; my pick, by the page)
+MOTH_DIM = 5
 
 
 def _blocks(x, y, z):
@@ -543,6 +557,7 @@ def hole_slots():
                      "order: the first fly off first when angry, the last stay when smoked.",
             "mouth": _blocks(*MOUTH),
             "door": _slot(*DOOR, 0.0), "step": _slot(*STEP, 0.0),
+            "moth": {k: {"pos": _blocks(*p), "norm": list(n), "head": list(h)} for k, (p, n, h) in MOTH_WAY.items()},
             "stages": stages}
 
 
@@ -580,6 +595,26 @@ def bee_look():
     return {"bones": geo["bones"], "texture": _uri_file(ASSETS / "textures/entity/honey_bee.png"),
             "w": d["texture_width"], "h": d["texture_height"], "scale": 0.142,
             "hidden": ["stinger", "pollen_l", "pollen_r"]}
+
+
+def moth_look():
+    """Neon's death's-head hawk moth (its classic coat) and the clips the page poses it in, at its game size, with its
+    places in the hole (MOTH_WAY) and how much dimmer it is drawn on its roost."""
+    geo = json.loads((ASSETS / "geo/entity/deaths_head_hawk_moth.geo.json").read_text(encoding="utf-8"))["minecraft:geometry"][0]
+    d = geo["description"]
+    clips = json.loads((ASSETS / "animations/entity/deaths_head_hawk_moth.animation.json").read_text(encoding="utf-8"))["animations"]
+    # the game's light curve (Minecraft's lightmap: a level's brightness, 0 to 15, then its default brightness setting,
+    # 0.5, half way to 1 - (1 - c)^4), for the dim factor: daylight in the hole's mouth, 14, against 14 - MOTH_DIM
+    def bright(level):
+        f = level / 15.0
+        c = f / (4.0 - 3.0 * f)
+        return c + (1.0 - (1.0 - c) ** 4 - c) * 0.5
+    dim = bright(14 - MOTH_DIM) / bright(14)
+    return {"bones": geo["bones"], "texture": _uri_file(ASSETS / "textures/entity/deaths_head_hawk_moth.png"),
+            "w": d["texture_width"], "h": d["texture_height"], "scale": 0.150,
+            "clips": {k: clips[k] for k in ("idle_perch", "walk", "threat_squeak")},
+            "way": {k: [list(p), list(n), list(h)] for k, (p, n, h) in MOTH_WAY.items()},
+            "cling": 0.014 * 16, "dim": round(dim, 3)}
 
 
 def main():
@@ -634,7 +669,7 @@ def main():
     looks = {k: {"label": v, "bark": {kind: LOOK_BARK[(kind, k)] for kind in trees if (kind, k) in LOOK_BARK}}
              for k, v in LOOKS.items()}
     data = {"fills": fills, "bees": bees, "trees": trees, "tex": tex, "paints": paints, "beeTex": bee_tex, "bee": bee_look(),
-            "grass": trv.game_texture("grass_block_top"), "looks": looks}
+            "moth": moth_look(), "grass": trv.game_texture("grass_block_top"), "looks": looks}
     viewer_page.build("tree_hole.template.html", data, OUT)
 
 
