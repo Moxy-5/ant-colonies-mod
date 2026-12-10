@@ -79,6 +79,19 @@ public final class Placement {
         return mob.tickCount - placedAt <= 1 || carried(mob);
     }
 
+    /**
+     * A mount that draws its rider itself, in a frame of its own model (a prey in a water bug's claws, drawn at its claws'
+     * bone through every clip): the rider is drawn only there, never on its own, and with none of its own turn
+     * ({@code client/BoneMeshRenderer}).
+     */
+    public interface DrawsRider {
+    }
+
+    /** Whether its mount draws it ({@link DrawsRider}). */
+    public static boolean drawnByMount(Entity e) {
+        return e.getVehicle() instanceof DrawsRider;
+    }
+
     /** Whether a mount carries it without seating it (it places the rider itself, {@link #seat}). */
     public static boolean carried(Entity e) {
         Entity mount = e.getVehicle();

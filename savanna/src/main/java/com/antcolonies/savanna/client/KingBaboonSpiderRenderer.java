@@ -1,21 +1,12 @@
 package com.antcolonies.savanna.client;
 
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.Map;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import com.antcolonies.savanna.animal.Holds;
 import com.antcolonies.savanna.animal.KingBaboonSpiderEntity;
 import com.antcolonies.savanna.animal.SmallCreature;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -52,15 +43,11 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
  * ({@link com.antcolonies.savanna.animal.SpiderDigging#ballFlying}), tumbling once over (my pick), where the block takes it.
  */
 public class KingBaboonSpiderRenderer extends SmallCreatureRenderer<KingBaboonSpiderEntity> {
-    /** One prey's hang in the hold bone's frame, in GeckoLib's frame (x the geo file's the other way). */
-    record Hang(Vector3f tips, Quaternionf turn, Vector3f grip) {
+    /** Its holds (the fang tips, each prey's turn and bite point; the ball of soil's place), read once ({@link Holds}). */
+    private static Holds.Book holds() {
+        return Holds.of("king_baboon_spider");
     }
 
-    private static final String HOLDS = "/assets/antcolonies/holds/king_baboon_spider.json";
-    private static String bone = "body";
-    private static Map<String, Hang> hangs;
-    /** The ball of soil's middle in the hold bone's frame (GeckoLib's: x the geo file's the other way); null: none. */
-    private static Vector3f ballAt;
     /** The ball of soil's model (a block model drawn on its own, its middle at the block's middle). */
     public static final ModelResourceLocation BALL = ModelResourceLocation.standalone(
             ResourceLocation.fromNamespaceAndPath(com.antcolonies.savanna.SavannaMod.MODID, "block/spider_soil_ball"));
@@ -77,12 +64,12 @@ public class KingBaboonSpiderRenderer extends SmallCreatureRenderer<KingBaboonSp
 
     public KingBaboonSpiderRenderer(EntityRendererProvider.Context context) {
         super(context, new SmallCreatureModel<>("king_baboon_spider"), KingBaboonSpiderEntity.MODEL_SCALE, 0.3F);
-        hangs();
+        holds();
         addRenderLayer(new GeoRenderLayer<>(this) {
             @Override
             public void renderForBone(PoseStack poseStack, KingBaboonSpiderEntity spider, GeoBone b, RenderType renderType,
                     MultiBufferSource buffers, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-                if (b.getName().equals(bone)) {
+                if (b.getName().equals(holds().bone())) {
                     bonePose.set(poseStack.last().pose());
                     boneNormal.set(poseStack.last().normal());
                     boneSeen = true;
@@ -91,61 +78,9 @@ public class KingBaboonSpiderRenderer extends SmallCreatureRenderer<KingBaboonSp
         });
     }
 
-    /** The hangs, read once from the file the tools write. */
-    static synchronized Map<String, Hang> hangs() {
-        if (hangs != null) {
-            return hangs;
-        }
-        Map<String, Hang> out = new HashMap<>();
-        try (InputStream in = KingBaboonSpiderRenderer.class.getResourceAsStream(HOLDS)) {
-            if (in != null) {
-                JsonObject json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-                bone = json.get("bone").getAsString();
-                JsonObject prey = json.getAsJsonObject("prey");
-                for (String kind : prey.keySet()) {
-                    JsonObject h = prey.getAsJsonObject(kind);
-                    float[] tips = floats(h.getAsJsonArray("tips")), grip = floats(h.getAsJsonArray("grip"));
-                    JsonArray rows = h.getAsJsonArray("turn");
-                    float[][] t = new float[3][];
-                    for (int r = 0; r < 3; r++) {
-                        t[r] = floats(rows.get(r).getAsJsonArray());
-                    }
-                    // into GeckoLib's frame (x the other way): a point's x negated, a turn's x row and column negated
-                    float[][] g = new float[3][3];
-                    for (int r = 0; r < 3; r++) {
-                        for (int c = 0; c < 3; c++) {
-                            g[r][c] = (r == 0) != (c == 0) ? -t[r][c] : t[r][c];
-                        }
-                    }
-                    Matrix3f m = new Matrix3f(g[0][0], g[1][0], g[2][0], g[0][1], g[1][1], g[2][1], g[0][2], g[1][2], g[2][2]);
-                    out.put(kind, new Hang(new Vector3f(-tips[0], tips[1], tips[2]), new Quaternionf().setFromNormalized(m),
-                            new Vector3f(-grip[0], grip[1], grip[2])));
-                }
-                if (json.has("ball")) {
-                    float[] b = floats(json.getAsJsonObject("ball").getAsJsonArray("at"));
-                    ballAt = new Vector3f(-b[0], b[1], b[2]);
-                }
-            } else {
-                com.antcolonies.savanna.SavannaMod.LOGGER.warn("[spider] no holds file {}: its prey drawn nowhere", HOLDS);
-            }
-        } catch (Exception e) {
-            com.antcolonies.savanna.SavannaMod.LOGGER.error("[spider] holds file {} unreadable", HOLDS, e);
-        }
-        hangs = out;
-        return out;
-    }
-
-    private static float[] floats(JsonArray a) {
-        float[] out = new float[a.size()];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = a.get(i).getAsFloat();
-        }
-        return out;
-    }
-
     /** The bolus in its jaws: its middle at the fang tips' middle, upright, turned the spider's way. */
     private void drawBolus(KingBaboonSpiderEntity spider, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
-        Hang hang = hangs().get("armored_ground_cricket");       // (the fang tips are the same for every prey)
+        Holds.Hold hang = holds().get("armored_ground_cricket");       // (the fang tips are the same for every prey)
         if (hang == null) {
             return;
         }
@@ -192,6 +127,7 @@ public class KingBaboonSpiderRenderer extends SmallCreatureRenderer<KingBaboonSp
         var dig = spider.den().dig();
         double time = spider.level().getGameTime() + partialTick;
         float size = spider.getScale();
+        Vector3f ballAt = holds().ball();
         if (boneSeen && ballAt != null && dig.holdsBall(time)) {
             poseStack.pushPose();
             poseStack.last().pose().set(bonePose);
@@ -235,7 +171,7 @@ public class KingBaboonSpiderRenderer extends SmallCreatureRenderer<KingBaboonSp
             drawDigBall(spider, partialTick, poseStack, buffers, packedLight);
         }
         SmallCreature prey = spider.carried();
-        Hang hang = prey == null ? null : hangs().get(prey.model());
+        Holds.Hold hang = prey == null ? null : holds().get(prey.model());
         if (!boneSeen || hang == null || spider.isInvisible()) {
             return;
         }

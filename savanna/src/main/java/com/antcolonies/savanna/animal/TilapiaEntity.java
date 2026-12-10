@@ -725,6 +725,10 @@ public class TilapiaEntity extends AbstractSchoolingFish implements GeoEntity, H
             player.setAnimationSpeed(1.0);
             return state.setAndContinue(HELD);
         }
+        if (getVehicle() instanceof GiantWaterBugEntity bug) {      // a fry in a water bug's claws: thrashing, then weak
+            player.setAnimationSpeed(bug.heldPace());
+            return state.setAndContinue(CAUGHT);
+        }
         if (caught && fighting) {
             player.setAnimationSpeed(1.0);
             return state.setAndContinue(CAUGHT_FIGHT);

@@ -144,6 +144,7 @@ afullfamilyisnotbredandalitteriscuttotheroom 0.25
 afullfedhiveraisesqueencupsthenswarms 0.08
 afulllivingmoundofnewlandgoesinquickly 0.83
 afullpythonsleepsanddoesnothunt 0.02
+afullwaterbugletspreypass 0.02
 agalleryblocknotermitedigsdoesnotstoptheweb 0.04
 agallopinglionsendstheherdrunningandahurtcalfbringsitsmother 0.01
 agardenawayknowseverypiecebroughtinasfreshcombthoughasmanyoldlayersareeaten 0.42
@@ -523,6 +524,7 @@ awarthoghitturnsitstusksontheplayer 0.15
 awarthogsavedmidlinewakesinitsplace 0.21
 awatchedraidandaraidoutofsightbringhomethesamecatch 0.21
 awatchernearanantoutinthefieldwatchesitscolony 0.09
+awaterbugsmissedstriketakesitbacktoitsspot 0.01
 awatercarrierdrinksatthebankinthehothours 0.60
 aworkeratabreaksmouthisstungandonedeeperinisleft 0.08
 aworkerfindsahaybaleandtheforagersgoforitratherthanthegrass 0.42
@@ -613,9 +615,11 @@ hitafterthelimpthepigletdieswhereitlies 0.22
 hitbeforethelimpthepigletgetsawayhurt 0.10
 hitsonalonganimalsbodylandonit 0.02
 hitwaterbugdartsoffandhangsagain 0.04
+hitwaterbugdropsitscatchdead 0.03
 holestaketurnsnearfoodfirstandmoreintherain 0.60
 hungrybullfrogshuntsnailsonthepondbed 0.74
 hungrydragonflytakesaflyfromacloud 0.16
+hungrywaterbugmovesontowardprey 0.01
 idlematabelenapandwakewhenhurt 0.73
 idletermitesnevernapbutcleantheirantennae 0.08
 idleworkersnapandwakewhenhurt 0.13
@@ -864,9 +868,12 @@ warthogswallowinwetmudatmidday 0.17
 waterbugcoatsaremostlyolivesomemahogany 0.00
 waterbughangsbythebankwithnoplants 0.01
 waterbughangsunderapadsedge 0.01
+waterbugleavesbigornamedpreyalone 0.02
 waterbugmovestoanotherspotafterthreeemptyminutes 0.03
 waterbugneverdrownsorsinks 0.03
 waterbugputonlanddropsandkeepsstill 0.02
+waterbugstalksasnailonthebedandfeedsatthesurface 0.02
+waterbugstrikesatadpoleinreachandfeeds 0.02
 waterbugswimstoareedandhangsatthesurface 0.01
 whatanangryhivecosts 0.02
 whatanantcarriesiskeptafterareload 0.32

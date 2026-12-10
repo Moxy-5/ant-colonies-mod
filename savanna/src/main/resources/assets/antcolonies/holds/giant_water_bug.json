@@ -1,6 +1,7 @@
 {
- "about": "How the giant water bug holds its prey in its claws (tools/water_bug_holds.py write, never by hand): each prey rigid in the frame of the bug's 'prey_socket' bone, its 'grip' (prey px, its left flank at the middle of its length) at 'tips' (bug px, the beak's tip 1.0 px into it), turned by 'turn' (rows; the prey's own axes as the columns: across the claws, head to the bug's left). Geo frame (x to the animal's left), model px at size 1.",
+ "about": "How the giant water bug holds its prey in its claws (tools/water_bug_holds.py write, never by hand): each prey rigid in the frame of the bug's 'prey_socket' bone, its 'grip' (prey px, its left flank at the middle of its length) at 'tips' (bug px, the beak's tip 1.0 px into it), turned by 'turn' (rows; the prey's own axes as the columns: across the claws, head to the bug's left). Geo frame (x to the animal's left), model px at size 1. 'bpx' and 'length' say each prey's drawn size (blocks a px, blocks long at size 1); the bug takes none drawn longer than 'longest' blocks.",
  "bone": "prey_socket",
+ "longest": 0.35,
  "prey": {
   "tadpole": {
    "tips": [
@@ -29,7 +30,9 @@
     1.2234,
     3.5,
     -0.3058
-   ]
+   ],
+   "bpx": 0.00833333,
+   "length": 0.15
   },
   "barb": {
    "tips": [
@@ -58,7 +61,9 @@
     2.75,
     5.5,
     0.0
-   ]
+   ],
+   "bpx": 0.00833333,
+   "length": 0.25
   },
   "tilapia": {
    "tips": [
@@ -87,7 +92,9 @@
     1.1468,
     6.5244,
     1.3122
-   ]
+   ],
+   "bpx": 0.02173913,
+   "length": 0.6174
   },
   "snail": {
    "tips": [
@@ -116,7 +123,9 @@
     1.35,
     2.1611,
     -0.258
-   ]
+   ],
+   "bpx": 0.055,
+   "length": 0.4001
   },
   "bullfrog": {
    "tips": [
@@ -145,7 +154,9 @@
     12.0,
     11.2276,
     1.5238
-   ]
+   ],
+   "bpx": 0.02,
+   "length": 0.8
   }
  }
 }

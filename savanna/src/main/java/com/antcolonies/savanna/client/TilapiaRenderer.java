@@ -39,8 +39,9 @@ public class TilapiaRenderer extends BoneMeshRenderer<TilapiaEntity> {
     @Override
     protected void applyRotations(TilapiaEntity fish, PoseStack poseStack, float ageInTicks, float rotationYaw,
             float partialTick, float nativeScale) {
-        if (fish.getVehicle() instanceof com.antcolonies.savanna.animal.OtterEntity) {
-            // held, the otter places and turns it (OtterRenderer): none of its own turn, nor GeckoLib's turn for a rider
+        if (fish.getVehicle() instanceof com.antcolonies.savanna.animal.OtterEntity
+                || com.antcolonies.entity.body.Placement.drawnByMount(fish)) {
+            // held, the otter (or a water bug) places and turns it (OtterRenderer): none of its own turn, nor GeckoLib's turn for a rider
             // (which follows the vehicle and adds 22 degrees for a rider facing across it: the tilted fish, Neon 2026-11-22)
             return;
         }

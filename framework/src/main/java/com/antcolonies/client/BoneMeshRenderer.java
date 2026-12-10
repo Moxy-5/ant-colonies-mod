@@ -64,10 +64,19 @@ public class BoneMeshRenderer<T extends Entity & GeoAnimatable> extends GeoEntit
     @Override
     protected void applyRotations(T entity, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick,
             float nativeScale) {
+        if (com.antcolonies.entity.body.Placement.drawnByMount(entity)) {
+            return;                                      // its mount draws it in its own frame, turned as it means
+        }
         if (entity instanceof LivingEntity living && com.antcolonies.entity.body.Placement.carried(entity)) {
             rotationYaw = Mth.rotLerp(partialTick, living.yBodyRotO, living.yBodyRot);
         }
         super.applyRotations(entity, poseStack, ageInTicks, rotationYaw, partialTick, nativeScale);
+    }
+
+    /** A rider its mount draws ({@link com.antcolonies.entity.body.Placement.DrawsRider}) is drawn only by its mount. */
+    @Override
+    public boolean shouldRender(T entity, net.minecraft.client.renderer.culling.Frustum camera, double x, double y, double z) {
+        return !com.antcolonies.entity.body.Placement.drawnByMount(entity) && super.shouldRender(entity, camera, x, y, z);
     }
 
     /**

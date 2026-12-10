@@ -7,6 +7,8 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 import com.antcolonies.entity.body.BlockMoves;
+import com.antcolonies.entity.body.Placement;
+import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.HippoGrassBlock;
 import com.antcolonies.savanna.block.ReedBlock;
 import com.antcolonies.savanna.block.plant.BlueNileLotusBlock;
@@ -14,23 +16,30 @@ import com.antcolonies.savanna.registry.WoodlandPlantBlocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -55,8 +64,22 @@ import net.minecraft.world.phys.Vec3;
  * surface, so it never drowns (it is in Minecraft's {@code can_breathe_under_water} entity tag); in the water its phases place it every tick (no physics), so it never sinks or drifts while
  * it lives. Dead, it sinks to the bed. Out of the water (put on land) it drops to the ground and keeps still
  * ({@code idle}) for now: crawling and flying back are steps 3 and 4.
+ *
+ * <p>Step 2, the hunt: hungry ({@link #hungry}), hanging at its spot, prey whose middle comes within {@link #STRIKE_REACH}
+ * of its claws ahead of it is struck ({@code strike}, its body lunging at most {@link #LUNGE_MOST}); at the clip's
+ * {@code hold} note ({@link #HOLD_AT}) it is caught if still within {@link #CATCH_REACH}, else missed; either way the barbs
+ * and tadpoles near burst away. Slow prey within {@link #STALK_FROM} (a still tadpole, a snail, a young frog; never the
+ * quick barbs and fry) it lets go for and swims at slowly ({@link #STALK_SPEED}), striking from the swim. Its prey is
+ * whatever its holds file holds ({@link Holds}: tadpoles, barbs, tilapia fry, snails, young bullfrogs) drawn no longer than
+ * the file's longest, in the water, free, never a named one or one from a bucket ({@link #takes}). Caught, the prey rides
+ * it and is drawn at its claws' bone by its renderer ({@link Placement.DrawsRider}), playing its own held clip, thrashing
+ * {@link #VENOM_TICKS} then weak ({@link #heldPace}); the bug drifts back to its spot (or up to the surface after a stalk)
+ * and feeds in {@code hold_feed} for {@link #FEED_TICKS}, then lets go of an empty skin (gone in a few bubbles) and is full
+ * for 6 game hours, 12 after a barb or a young frog. Hungry with nothing in reach for {@link #MOVE_ON} it moves to the spot
+ * nearest the nearest prey it sees within {@link #SEES} blocks. Hit while feeding it drops its prey (dead once the venom has
+ * worked) and darts off.
  */
-public class GiantWaterBugEntity extends SmallCreature {
+public class GiantWaterBugEntity extends SmallCreature implements Placement.DrawsRider {
     /** Neon's drawn scale (0.51 blocks long, 0.77 across its open wings: 1 model px a hundredth of a block). */
     public static final float MODEL_SCALE = 0.16F;
     /** Its two coats: the olive-tan dead leaf and the dark river mahogany. */
@@ -67,8 +90,8 @@ public class GiantWaterBugEntity extends SmallCreature {
     /** Its clips blend over this many ticks (its body plan's {@code checks.blend}: at the small creatures' 4 one change jumps). */
     static final int OWN_BLEND = 6;
 
-    public static final byte HANG = 1, SWIM = 2, SWIM_FAST = 3;
-    static final String[] CLIPS = {"idle", "hang_breathe", "swim", "swim_fast"};
+    public static final byte HANG = 1, SWIM = 2, SWIM_FAST = 3, STRIKE = 4, FEED = 5;
+    static final String[] CLIPS = {"idle", "hang_breathe", "swim", "swim_fast", "strike", "hold_feed"};
 
     /** Its body for the water it needs (half its width and its height, blocks) and its swim's speed (0.6 blocks a second). */
     public static final HoverFlight.Wings WINGS = new HoverFlight.Wings(0.24, 0.12, 0.6 / 20.0, true);
@@ -108,11 +131,49 @@ public class GiantWaterBugEntity extends SmallCreature {
     static final double SINK = 0.06;
     static final int SINKS = 100;
 
-    private static final EntityDataAccessor<Byte> DATA_COAT = SynchedEntityData.defineId(GiantWaterBugEntity.class, EntityDataSerializers.BYTE);
+    // ---- the hunt (step 2; my picks)
+    /**
+     * Its claws' middle, ahead of its feet and over them (blocks at size 1): its beak's tip is 19 to 25 px ahead and 0 to
+     * 3 px up through the hang, the strike and the feed (measured on Neon's clips; 1 px a hundredth of a block).
+     */
+    public static final double CLAWS_AHEAD = 0.24, CLAWS_UP = 0.02;
+    /** Prey whose middle comes this near its claws is struck (blocks); at the strike's hold it is caught if still this near. */
+    public static final double STRIKE_REACH = 0.55, CATCH_REACH = 0.8;
+    /** It strikes only at prey at most this far round from straight ahead (degrees). */
+    static final float STRIKE_ARC = 70.0F;
+    /** Its strike lunges its body at most this far toward its prey (blocks), turning to it at most this much a tick (degrees). */
+    static final double LUNGE_MOST = 0.3;
+    static final float STRIKE_TURN = 20.0F;
+    /** The strike's clip's {@code hold} note: its claws close this many clip ticks in (0.20 s). */
+    public static final int HOLD_AT = 4;
+    /**
+     * Slow prey (moving under {@link #SLOW} blocks a tick) within this many blocks it lets go for and stalks, at this
+     * pace (blocks a tick: 0.25 a second); it gives up past {@link #STALK_LOSE} blocks or after {@link #STALK_MOST} ticks.
+     */
+    public static final double STALK_FROM = 3.0, SLOW = 0.02, STALK_SPEED = 0.25 / 20.0, STALK_LOSE = 5.0;
+    static final int STALK_MOST = 600;
+    /** Moving on hungry, it goes to the spot nearest the nearest prey it sees within this many blocks. */
+    static final int SEES = 12;
+    /** A meal is held this long (ticks: 40 s); the prey thrashes this long (2 s) and then is weak, its clip at this pace. */
+    public static final int FEED_TICKS = 800, VENOM_TICKS = 40;
+    public static final float WEAK_PACE = 0.3F;
+    /** Fed, it is full this long (ticks): 6 game hours after a small meal, 12 after a big one (a barb, a young frog). */
+    public static final int SMALL_FULL = 6000, BIG_FULL = 12000;
+    /** With its catch it drifts to where it feeds this fast (blocks a tick). */
+    static final double DRIFT = 0.02;
+    /** A strike startles the barbs and tadpoles this near its claws (blocks). */
+    static final double STARTLE_NEAR = 3.0;
 
-    /** What it does now (the server's): hanging at a spot, swimming, or out of the water. */
+    private static final EntityDataAccessor<Byte> DATA_COAT = SynchedEntityData.defineId(GiantWaterBugEntity.class, EntityDataSerializers.BYTE);
+    /** When it caught what it holds (game time; -1: none): its prey's clip reads how long it has been held. */
+    private static final EntityDataAccessor<Long> DATA_CAUGHT_AT = SynchedEntityData.defineId(GiantWaterBugEntity.class, EntityDataSerializers.LONG);
+
+    /**
+     * What it does now (the server's): hanging at a spot, swimming, stalking slow prey, striking, feeding on a catch, or out
+     * of the water.
+     */
     public enum Phase {
-        HANG, SWIM, OUT
+        HANG, SWIM, STALK, STRIKE, FEED, OUT
     }
 
     /** A hang spot: where its feet are, the way it faces and its kind ({@link #REED} to {@link #OPEN}). */
@@ -127,8 +188,17 @@ public class GiantWaterBugEntity extends SmallCreature {
     /** The spot it hangs at or swims to (null on a dart: it looks for one where it ends). */
     @Nullable
     private Hang hang;
-    /** The tick it last ate (step 2: its meals); hungry since. */
-    private int fedAt = -100000;
+    /** Its tick it is hungry again (0: hungry now). */
+    private int hungryAt;
+    /** The prey it stalks or strikes at (null: none). */
+    @Nullable
+    private LivingEntity target;
+    /** Its strike's lunge, from where to where its feet go (null: none). */
+    @Nullable
+    private Vec3 lungeFrom, lungeTo;
+    /** Its meal: how long it has fed yet, whether it is a big one, and whether its prey was kept still before (no AI). */
+    private int fedFor;
+    private boolean bigMeal, preyWasStill;
     /** Put down or loaded with no spot saved: it looks on its first tick where it is ({@link #settleWhereItIs}). */
     private boolean settle = true;
 
@@ -147,6 +217,7 @@ public class GiantWaterBugEntity extends SmallCreature {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_COAT, (byte) OLIVE);
+        builder.define(DATA_CAUGHT_AT, -1L);
     }
 
     // --- what a small creature says -----------------------------------------------------------------------------------
@@ -241,6 +312,7 @@ public class GiantWaterBugEntity extends SmallCreature {
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        letGo();
         swim = null;
         noPhysics = false;
         setNoGravity(false);                             // it sinks (or drops) where it died
@@ -292,19 +364,24 @@ public class GiantWaterBugEntity extends SmallCreature {
         switch (phase) {
             case HANG -> hanging(level);
             case SWIM -> swimming(level);
+            case STALK -> stalking(level);
+            case STRIKE -> striking(level);
+            case FEED -> feeding(level);
             case OUT -> ashore(level);
         }
     }
 
-    /** Whether it is hungry (step 1 has no meals yet: it always is). */
+    /** Whether it is hungry (full for a while after each meal). */
     public boolean hungry() {
-        return tickCount - fedAt > 0;
+        return tickCount >= hungryAt;
     }
 
     /** Put down, loaded with no spot, or come into the water: in the water it goes to a hang spot, out of it it drops. */
     void settleWhereItIs(ServerLevel level) {
         swim = null;
+        target = null;
         if (!wet()) {
+            letGo();
             waterMode(false);
             hang = null;
             setDoing(CALM);
@@ -320,12 +397,35 @@ public class GiantWaterBugEntity extends SmallCreature {
      * is not {@code from}); with none it hangs at the top of the water where it is, and with no way up there where it is.
      */
     private void goToSpot(ServerLevel level, @Nullable Hang from) {
-        List<Hang> spots = freeSpots(level);
+        goToSpot(level, from, null);
+    }
+
+    /**
+     * The same, moving on toward prey it sees ({@code toward}): first a spot round the prey (within its stalk's reach; that
+     * water its home now, as at a dart's end), else the spot round home nearest the prey; with none, one of the few best.
+     */
+    private void goToSpot(ServerLevel level, @Nullable Hang from, @Nullable Vec3 toward) {
+        if (toward != null) {
+            List<Hang> near = freeSpots(level, BlockPos.containing(toward), (int) Math.ceil(STALK_FROM));
+            near.removeIf(h -> h.at.distanceTo(toward) > STALK_FROM || from != null && h.at.distanceTo(from.at) < TAKEN_NEAR);
+            near.sort(Comparator.comparingDouble(h -> h.at.distanceTo(toward)));
+            for (int i = 0; i < Math.min(6, near.size()); i++) {
+                if (swimTo(level, near.get(i), WINGS.cruise())) {
+                    setHome(BlockPos.containing(near.get(i).at));
+                    return;
+                }
+            }
+        }
+        List<Hang> spots = freeSpots(level, home(), REACH);
         if (from != null) {
             spots.removeIf(h -> h.at.distanceTo(from.at) < TAKEN_NEAR);
-            int few = Math.min(4, spots.size());
-            if (few > 1) {                               // one of the few best, so it does not shuttle between two
-                spots.add(0, spots.remove(random.nextInt(few)));
+            if (toward != null) {
+                spots.sort(Comparator.comparingDouble(h -> h.at.distanceTo(toward)));
+            } else {
+                int few = Math.min(4, spots.size());
+                if (few > 1) {                           // one of the few best, so it does not shuttle between two
+                    spots.add(0, spots.remove(random.nextInt(few)));
+                }
             }
         }
         for (int i = 0; i < Math.min(6, spots.size()); i++) {
@@ -390,8 +490,23 @@ public class GiantWaterBugEntity extends SmallCreature {
             return;
         }
         setDoing(HANG);
-        if (hungry() && phaseTicks > MOVE_ON) {
-            goToSpot(level, hang);
+        if (!hungry()) {
+            return;                                      // full: prey may swim past
+        }
+        LivingEntity near = strikable(level);
+        if (near != null) {
+            strikeAt(level, near);
+            return;
+        }
+        if (phaseTicks % 10 == 0) {
+            LivingEntity slow = stalkable(level);
+            if (slow != null && stalkTo(level, slow)) {
+                return;
+            }
+        }
+        if (phaseTicks > MOVE_ON) {
+            LivingEntity seen = nearestPrey(level, SEES);
+            goToSpot(level, hang, seen == null ? null : seen.position());
         }
     }
 
@@ -437,6 +552,8 @@ public class GiantWaterBugEntity extends SmallCreature {
         if (phase == Phase.OUT || !(level() instanceof ServerLevel level)) {
             return;
         }
+        letGo();
+        target = null;
         Entity by = source.getEntity();
         dartFrom(level, by != null ? by.position() : position().add(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5));
     }
@@ -453,6 +570,386 @@ public class GiantWaterBugEntity extends SmallCreature {
             }
             a += (tries % 2 == 0 ? 1 : -1) * (tries + 1) * Math.PI / 8;
         }
+    }
+
+    // --- its hunt (step 2) ------------------------------------------------------------------------------------------------
+
+    /** Its holds: where each prey lies in its claws, and the longest it takes ({@code tools/water_bug_holds.py write}). */
+    static Holds.Book holds() {
+        return Holds.of("giant_water_bug");
+    }
+
+    /** The holds' name of an animal's kind (its entity id's, the model's), or null when it is none of its prey. */
+    @Nullable
+    public static String preyKind(Entity e) {
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());
+        return SavannaMod.MODID.equals(id.getNamespace()) && holds().get(id.getPath()) != null ? id.getPath() : null;
+    }
+
+    /**
+     * Whether it takes this animal: one of its prey (its holds file's) drawn no longer than its claws hold, alive, its middle
+     * in the water (a frog with only its feet in it is not), free (held by nothing, holding nothing), not a named one, nor
+     * one from a bucket.
+     */
+    public static boolean takes(Entity e) {
+        if (!(e instanceof LivingEntity l) || !l.isAlive() || l.isRemoved() || l.isPassenger() || l.isVehicle() || l.hasCustomName()
+                || l.isInvulnerable() || l instanceof Bucketable b && b.fromBucket()
+                || !l.level().getFluidState(BlockPos.containing(middle(l))).is(FluidTags.WATER)) {
+            return false;
+        }
+        String kind = preyKind(l);
+        return kind != null && holds().get(kind).length() * l.getScale() <= holds().longest() + 1.0E-4;
+    }
+
+    /** Whether it takes this animal and it moves slowly enough to be stalked (never a barb or a tilapia fry: too quick). */
+    static boolean slow(LivingEntity e) {
+        if (e instanceof BarbEntity || e instanceof TilapiaEntity) {
+            return false;
+        }
+        double dx = e.getX() - e.xo, dy = e.getY() - e.yo, dz = e.getZ() - e.zo;
+        return dx * dx + dy * dy + dz * dz < SLOW * SLOW;
+    }
+
+    /** Where its claws close: their middle ahead of its feet (as it faces now). */
+    public Vec3 claws() {
+        float yaw = getYRot() * Mth.DEG_TO_RAD;
+        double s = getScale();
+        return new Vec3(getX() - Mth.sin(yaw) * CLAWS_AHEAD * s, getY() + CLAWS_UP * s, getZ() + Mth.cos(yaw) * CLAWS_AHEAD * s);
+    }
+
+    /** An animal's middle. */
+    static Vec3 middle(Entity e) {
+        return e.getBoundingBox().getCenter();
+    }
+
+    /** Prey another bug holds, stalks or strikes at is its. */
+    private boolean claimed(ServerLevel level, LivingEntity prey) {
+        return !level.getEntitiesOfClass(GiantWaterBugEntity.class, prey.getBoundingBox().inflate(STALK_LOSE + 2),
+                b -> b != this && b.isAlive() && b.target == prey).isEmpty();
+    }
+
+    /** Prey within its strike's reach ahead of it now (the nearest), or null. */
+    @Nullable
+    private LivingEntity strikable(ServerLevel level) {
+        Vec3 c = claws();
+        LivingEntity best = null;
+        double bestD = Double.MAX_VALUE;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(c, c).inflate(STRIKE_REACH + 0.3),
+                GiantWaterBugEntity::takes)) {
+            double d = middle(e).distanceTo(c);
+            if (d <= STRIKE_REACH && d < bestD && facing(e.getX(), e.getZ(), STRIKE_ARC) && !claimed(level, e)) {
+                best = e;
+                bestD = d;
+            }
+        }
+        return best;
+    }
+
+    /** Slow prey within its stalk's reach (the nearest), or null. */
+    @Nullable
+    private LivingEntity stalkable(ServerLevel level) {
+        LivingEntity best = null;
+        double bestD = Double.MAX_VALUE;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(STALK_FROM),
+                e -> takes(e) && slow(e))) {
+            double d = middle(e).distanceTo(position());
+            if (d <= STALK_FROM && d < bestD && !claimed(level, e)) {
+                best = e;
+                bestD = d;
+            }
+        }
+        return best;
+    }
+
+    /** The nearest prey it sees within this many blocks, or null. */
+    @Nullable
+    private LivingEntity nearestPrey(ServerLevel level, double reach) {
+        LivingEntity best = null;
+        double bestD = Double.MAX_VALUE;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(reach), GiantWaterBugEntity::takes)) {
+            double d = e.distanceToSqr(this);
+            if (d < bestD && d <= reach * reach) {
+                best = e;
+                bestD = d;
+            }
+        }
+        return best;
+    }
+
+    /** Strikes at prey near its claws: its body lunges at it (as far as the water lets it) as the claws come out. */
+    private void strikeAt(ServerLevel level, LivingEntity prey) {
+        target = prey;
+        swim = null;
+        lungeFrom = position();
+        Vec3 want = middle(prey).subtract(claws());
+        if (want.length() > LUNGE_MOST) {
+            want = want.normalize().scale(LUNGE_MOST);
+        }
+        lungeTo = lungeFrom;
+        for (double share = 1.0; share > 0.1; share -= 0.25) {
+            Vec3 to = lungeFrom.add(want.scale(share));
+            if (WINGS.room(level, WINGS.body(to))) {
+                lungeTo = to;
+                break;
+            }
+        }
+        setDeltaMovement(Vec3.ZERO);
+        pitchTo(0.0F);
+        setPhase(Phase.STRIKE);
+        setDoing(STRIKE);
+        if (doing() == STRIKE && doingFor() > 0) {
+            setDoing(SWIM);                              // (a strike still on: its clip from the start again)
+            setDoing(STRIKE);
+        }
+    }
+
+    private void striking(ServerLevel level) {
+        int t = clipTick();
+        LivingEntity prey = target;
+        if (prey != null && t <= HOLD_AT) {
+            Vec3 to = middle(prey);
+            turnTo((float) (Mth.atan2(to.z - getZ(), to.x - getX()) * Mth.RAD_TO_DEG) - 90.0F, STRIKE_TURN);
+            double share = Mth.clamp((doingFor() + 1) / (double) (blend() + HOLD_AT), 0.0, 1.0);
+            Vec3 at = lungeFrom.lerp(lungeTo, share);
+            setPos(at.x, at.y, at.z);
+        }
+        setDeltaMovement(Vec3.ZERO);
+        if (t == HOLD_AT) {
+            Vec3 c = claws();
+            if (prey != null && takes(prey) && middle(prey).distanceTo(c) <= CATCH_REACH && grab(prey)) {
+                playSound(SoundEvents.FOX_BITE, 0.3F, 1.8F);
+            }
+            startleNear(level, c);
+            target = null;
+        }
+        if (playedOut()) {
+            lungeFrom = lungeTo = null;
+            if (holding() != null) {
+                startFeed(level);
+            } else if (hang != null) {
+                swimTo(level, hang, WINGS.cruise());     // missed: back to its spot
+            } else {
+                goToSpot(level, null);
+            }
+        }
+    }
+
+    /** The barbs and tadpoles near a strike burst away from it. */
+    private void startleNear(ServerLevel level, Vec3 at) {
+        for (net.minecraft.world.entity.animal.AbstractSchoolingFish f : level.getEntitiesOfClass(
+                net.minecraft.world.entity.animal.AbstractSchoolingFish.class, new net.minecraft.world.phys.AABB(at, at).inflate(STARTLE_NEAR),
+                f -> f.isAlive() && !f.isPassenger())) {
+            if (f instanceof BarbEntity barb) {
+                barb.startle(at);
+            } else if (f instanceof TadpoleEntity tadpole) {
+                tadpole.startle(at);
+            }
+        }
+    }
+
+    /** Lets go of its spot and swims slowly at slow prey; false when there is no way to it. */
+    private boolean stalkTo(ServerLevel level, LivingEntity prey) {
+        HoverFlight f = HoverFlight.plan(level, WINGS, position(), stalkAim(prey), swim != null ? swim.velocity() : Vec3.ZERO, STALK_SPEED);
+        if (f == null) {
+            return false;
+        }
+        target = prey;
+        swim = f;
+        hang = null;
+        setPhase(Phase.STALK);
+        return true;
+    }
+
+    /** Where its feet go to have its claws at its prey: short of it by its claws' reach, at its height. */
+    private Vec3 stalkAim(LivingEntity prey) {
+        Vec3 m = middle(prey);
+        Vec3 flat = new Vec3(m.x - getX(), 0, m.z - getZ());
+        Vec3 back = flat.lengthSqr() < 1.0E-6 ? Vec3.ZERO : flat.normalize().scale(CLAWS_AHEAD * getScale());
+        return new Vec3(m.x - back.x, m.y - CLAWS_UP * getScale(), m.z - back.z);
+    }
+
+    private void stalking(ServerLevel level) {
+        LivingEntity prey = target;
+        if (prey == null || !takes(prey) || prey.distanceTo(this) > STALK_LOSE || phaseTicks > STALK_MOST || claimed(level, prey)) {
+            target = null;
+            goToSpot(level, null);                       // given up: to the nearest spot
+            return;
+        }
+        if (middle(prey).distanceTo(claws()) <= STRIKE_REACH && facing(prey.getX(), prey.getZ(), STRIKE_ARC)) {
+            strikeAt(level, prey);
+            return;
+        }
+        if (swim == null || phaseTicks % 10 == 0 || swim.late() || swim.there(position())) {
+            HoverFlight f = HoverFlight.plan(level, WINGS, position(), stalkAim(prey), swim != null ? swim.velocity() : Vec3.ZERO, STALK_SPEED);
+            if (f == null) {
+                target = null;
+                goToSpot(level, null);
+                return;
+            }
+            swim = f;
+        }
+        Vec3 at = swim.step(position());
+        Vec3 v = swim.velocity();
+        setPos(at.x, at.y, at.z);
+        setDeltaMovement(v);
+        Vec3 to = middle(prey);
+        turnTo((float) (Mth.atan2(to.z - getZ(), to.x - getX()) * Mth.RAD_TO_DEG) - 90.0F, TURN);
+        double flat = Math.sqrt(v.x * v.x + v.z * v.z);
+        pitchTo(v.length() > 0.004 ? Mth.clamp((float) (Mth.atan2(v.y, flat) * Mth.RAD_TO_DEG), -PITCH_MOST, PITCH_MOST) : 0.0F);
+        setDoing(SWIM);
+    }
+
+    /**
+     * Its claws close on its catch: the prey rides it from now on (drawn at its claws by its renderer), its own will off
+     * and kept from harm while held.
+     */
+    boolean grab(LivingEntity prey) {
+        boolean still = prey instanceof Mob m && m.isNoAi();
+        if (!prey.startRiding(this, true)) {
+            return false;
+        }
+        preyWasStill = still;
+        if (prey instanceof Mob m) {
+            m.setNoAi(true);
+        }
+        prey.setInvulnerable(true);
+        bigMeal = prey instanceof BarbEntity || prey instanceof BullfrogEntity;
+        fedFor = 0;
+        entityData.set(DATA_CAUGHT_AT, level().getGameTime());
+        return true;
+    }
+
+    /** What it holds in its claws (both sides; null: nothing). */
+    @Nullable
+    public LivingEntity holding() {
+        return getFirstPassenger() instanceof LivingEntity l ? l : null;
+    }
+
+    /** Whether the venom has worked on what it holds (both sides): it is weak, a frog limp. */
+    public boolean venomTook() {
+        long at = entityData.get(DATA_CAUGHT_AT);
+        return at >= 0 && level().getGameTime() - at >= VENOM_TICKS;
+    }
+
+    /** The pace its held prey's clip plays at: thrashing at first, weak once the venom works. */
+    public float heldPace() {
+        return venomTook() ? WEAK_PACE : 1.0F;
+    }
+
+    /** Its meal begins: back to its spot, or after a stalk up to the top of the water where it is, to feed there. */
+    private void startFeed(ServerLevel level) {
+        if (hang == null) {
+            BlockPos top = topWater(level, Mth.floor(getX()), Mth.floor(getZ()));
+            Vec3 up = top == null ? position()
+                    : new Vec3(getX(), top.getY() + surfaceIn(level, top) - STRAPS_UP * getScale(), getZ());
+            hang = new Hang(WINGS.room(level, WINGS.body(up)) ? up : position(), getYRot(), OPEN);
+        }
+        swim = null;
+        setPhase(Phase.FEED);
+        setDoing(FEED);
+    }
+
+    private void feeding(ServerLevel level) {
+        if (holding() == null) {
+            entityData.set(DATA_CAUGHT_AT, -1L);         // its catch gone (a hunter took it, it was unloaded): hungry still
+            if (hang == null || !swimTo(level, hang, WINGS.cruise())) {
+                goToSpot(level, null);
+            }
+            return;
+        }
+        fedFor++;
+        setDoing(FEED);
+        setDeltaMovement(Vec3.ZERO);
+        if (hang != null) {
+            Vec3 to = hang.at.subtract(position());
+            if (to.length() > 0.001) {                   // drifting to where it feeds, its catch held
+                Vec3 at = to.length() <= DRIFT ? hang.at : position().add(to.normalize().scale(DRIFT));
+                if (WINGS.room(level, WINGS.body(at))) {
+                    setPos(at.x, at.y, at.z);
+                }
+            } else if (Math.abs(Mth.wrapDegrees(hang.yaw - getYRot())) > 1.0F) {
+                turnTo(hang.yaw, HANG_TURN);
+            }
+        }
+        if (fedFor >= FEED_TICKS) {
+            eat(level);
+        }
+    }
+
+    /** Its meal is over: it lets go of an empty skin, gone in a few bubbles, and is full for a while. */
+    private void eat(ServerLevel level) {
+        LivingEntity prey = holding();
+        Vec3 c = claws();
+        if (prey != null) {
+            prey.stopRiding();
+            prey.discard();
+        }
+        entityData.set(DATA_CAUGHT_AT, -1L);
+        level.sendParticles(ParticleTypes.BUBBLE, c.x, c.y, c.z, 8, 0.06, 0.06, 0.06, 0.02);
+        hungryAt = tickCount + (bigMeal ? BIG_FULL : SMALL_FULL);
+        fedFor = 0;
+        if (hang == null) {
+            settleWhereItIs(level);
+        } else if (!swimTo(level, hang, WINGS.cruise())) {      // (at its spot it hangs at once; short of it, swims there)
+            startHang(new Hang(position(), hang.yaw, hang.kind));
+        }
+    }
+
+    /**
+     * Drops what it holds: alive and well while it still thrashes, dead once the venom has worked (it sinks, belly up).
+     * On the server.
+     */
+    void letGo() {
+        LivingEntity prey = holding();
+        boolean dead = venomTook();
+        entityData.set(DATA_CAUGHT_AT, -1L);
+        fedFor = 0;
+        if (prey == null || level().isClientSide) {
+            return;
+        }
+        prey.stopRiding();
+        prey.setInvulnerable(false);
+        if (prey instanceof Mob m) {
+            m.setNoAi(preyWasStill);
+        }
+        if (dead) {
+            prey.kill();
+        }
+    }
+
+    /** Nobody steers a water bug: its catch rides it but never drives it. */
+    @Override
+    @Nullable
+    public LivingEntity getControllingPassenger() {
+        return null;
+    }
+
+    @Override
+    public boolean shouldRiderSit() {
+        return false;
+    }
+
+    /** Its catch held across its claws (its renderer draws it there exactly; this is its place for the game). */
+    @Override
+    protected void positionRider(Entity passenger, Entity.MoveFunction callback) {
+        Vec3 c = claws();
+        Placement.seat(passenger, callback, c.x, c.y - passenger.getBbHeight() * 0.5, c.z, getYRot() + 90.0F);
+    }
+
+    /** Gone: what it holds is let go (eaten already in all but name once the venom worked and it is gone for good). */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!level().isClientSide && reason != RemovalReason.UNLOADED_TO_CHUNK && reason != RemovalReason.UNLOADED_WITH_PLAYER
+                && reason != RemovalReason.CHANGED_DIMENSION) {
+            LivingEntity prey = holding();
+            if (prey != null && venomTook() && reason.shouldDestroy()) {
+                prey.stopRiding();
+                prey.discard();
+            } else {
+                letGo();
+            }
+        }
+        super.remove(reason);
     }
 
     // --- its water and its hang spots --------------------------------------------------------------------------------------
@@ -588,9 +1085,9 @@ public class GiantWaterBugEntity extends SmallCreature {
         }
     }
 
-    /** Its spots round home, best first (a better kind, then nearer), none another bug hangs at or swims to. */
-    private List<Hang> freeSpots(ServerLevel level) {
-        List<Hang> spots = hangsNear(level, home(), REACH, getScale());
+    /** Its spots within {@code reach} of a place, best first (a better kind, then nearer), none another bug hangs at or swims to. */
+    private List<Hang> freeSpots(ServerLevel level, BlockPos center, int reach) {
+        List<Hang> spots = hangsNear(level, center, reach, getScale());
         List<GiantWaterBugEntity> others = level.getEntitiesOfClass(GiantWaterBugEntity.class, getBoundingBox().inflate(REACH * 2 + 2),
                 b -> b != this && b.isAlive());
         spots.removeIf(h -> others.stream().anyMatch(b -> b.hang != null && b.hang.at.distanceTo(h.at) < TAKEN_NEAR));
@@ -630,7 +1127,15 @@ public class GiantWaterBugEntity extends SmallCreature {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putByte("Coat", (byte) coat());
-        if (phase == Phase.HANG && hang != null) {
+        tag.putInt("FullFor", Math.max(0, hungryAt - tickCount));
+        boolean feeding = phase == Phase.FEED && holding() != null;
+        if (feeding) {                                   // (its catch is saved with it, as its rider)
+            tag.putInt("FedFor", fedFor);
+            tag.putBoolean("BigMeal", bigMeal);
+            tag.putBoolean("PreyStill", preyWasStill);
+            tag.putLong("CaughtAgo", Math.max(0L, level().getGameTime() - entityData.get(DATA_CAUGHT_AT)));
+        }
+        if ((phase == Phase.HANG || feeding) && hang != null) {
             tag.putDouble("HangX", hang.at.x);
             tag.putDouble("HangY", hang.at.y);
             tag.putDouble("HangZ", hang.at.z);
@@ -646,10 +1151,18 @@ public class GiantWaterBugEntity extends SmallCreature {
         if (tag.contains("Coat")) {
             setCoat(tag.getByte("Coat"));
         }
+        hungryAt = tickCount + tag.getInt("FullFor");
         if (tag.contains("HangY")) {
             startHang(new Hang(new Vec3(tag.getDouble("HangX"), tag.getDouble("HangY"), tag.getDouble("HangZ")), tag.getFloat("HangYaw"),
                     tag.getByte("HangKind")));
             settle = false;
+            if (tag.contains("FedFor")) {                // feeding: on with its meal (its catch comes back as its rider)
+                fedFor = tag.getInt("FedFor");
+                bigMeal = tag.getBoolean("BigMeal");
+                preyWasStill = tag.getBoolean("PreyStill");
+                entityData.set(DATA_CAUGHT_AT, level().getGameTime() - tag.getLong("CaughtAgo"));
+                setPhase(Phase.FEED);
+            }
         } else {
             settle = true;                               // (the world read on its first tick, not while it loads)
         }
@@ -657,7 +1170,9 @@ public class GiantWaterBugEntity extends SmallCreature {
 
     @Override
     protected String aboutMore() {
-        return ", " + (coat() == MAHOGANY ? "mahogany" : "olive") + ", " + phase
+        return ", " + (coat() == MAHOGANY ? "mahogany" : "olive") + ", " + phase + (hungry() ? ", hungry" : ", full for " + (hungryAt - tickCount))
+                + (target == null ? "" : ", after " + target.getType().getDescriptionId() + " " + String.format("%.2f", middle(target).distanceTo(claws())))
+                + (holding() == null ? "" : ", holding " + holding().getType().getDescriptionId() + " fed " + fedFor)
                 + (hang == null ? "" : " at " + String.format("%.2f %.2f %.2f", hang.at.x, hang.at.y, hang.at.z) + " kind " + hang.kind)
                 + ", for " + phaseTicks;
     }
@@ -667,6 +1182,8 @@ public class GiantWaterBugEntity extends SmallCreature {
         super.filmFacts(out);
         out.put("phase", phase.name());
         out.put("hang_kind", hang == null ? -1 : hang.kind);
+        out.put("hungry", hungry());
+        out.put("holding", holding() != null);
     }
 
     // --- for tests -----------------------------------------------------------------------------------------------------------------
@@ -683,5 +1200,24 @@ public class GiantWaterBugEntity extends SmallCreature {
     /** Its hang's clock (ticks), so a test need not wait the 3 minutes before it moves on. */
     public void setPhaseTicksForTests(int ticks) {
         phaseTicks = ticks;
+    }
+
+    /** Full for this many ticks (0: hungry now). */
+    public void setFullForTests(int ticks) {
+        hungryAt = tickCount + ticks;
+    }
+
+    /** How long it has fed on its catch (ticks), set so a test need not wait the 40 s meal. */
+    public void setFedForTests(int ticks) {
+        fedFor = ticks;
+    }
+
+    public int fedForTests() {
+        return fedFor;
+    }
+
+    @Nullable
+    public LivingEntity targetForTests() {
+        return target;
     }
 }

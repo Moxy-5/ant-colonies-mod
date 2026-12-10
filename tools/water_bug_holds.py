@@ -189,7 +189,10 @@ def _beak_tip(cubes):
 
 
 def hold_spec(name):
-    return {"tips": [round(v, 4) for v in beak_tip_in_bone()], "turn": TURN, "grip": [round(v, 4) for v in prey_grip(name)]}
+    """A prey's hold, and for the game its size: 'bpx' (blocks a model px at size 1, its renderer's scale) and 'length'
+    (blocks drawn at size 1), so the bug takes only prey drawn no longer than the file's 'longest' (the sizes checked here)."""
+    return {"tips": [round(v, 4) for v in beak_tip_in_bone()], "turn": TURN, "grip": [round(v, 4) for v in prey_grip(name)],
+            "bpx": round(PREY[name]["bpx"], 8), "length": round(length_px(name) * PREY[name]["bpx"], 4)}
 
 
 def placed(name, size, bug_pose, prey_pose, spec):
@@ -320,8 +323,9 @@ def write():
                       "each prey rigid in the frame of the bug's '" + BONE + "' bone, its 'grip' (prey px, its left "
                       "flank at the middle of its length) at 'tips' (bug px, the beak's tip " + str(GRIP_IN) + " px into "
                       "it), turned by 'turn' (rows; the prey's own axes as the columns: across the claws, head to the "
-                      "bug's left). Geo frame (x to the animal's left), model px at size 1."),
-            "bone": BONE, "prey": {name: hold_spec(name) for name in PREY}}
+                      "bug's left). Geo frame (x to the animal's left), model px at size 1. 'bpx' and 'length' say each prey's drawn "
+                      "size (blocks a px, blocks long at size 1); the bug takes none drawn longer than 'longest' blocks."),
+            "bone": BONE, "longest": LONGEST, "prey": {name: hold_spec(name) for name in PREY}}
     HOLD_FILE.parent.mkdir(parents=True, exist_ok=True)
     with open(HOLD_FILE, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=1)

@@ -348,6 +348,10 @@ public class BarbEntity extends AbstractSchoolingFish implements GeoEntity, Rive
             }
             return state.setAndContinue(HELD);
         }
+        if (getVehicle() instanceof GiantWaterBugEntity bug) {      // in a water bug's claws: thrashing, then weak
+            player.setAnimationSpeed(bug.heldPace());
+            return state.setAndContinue(STRUGGLE);
+        }
         if (getVehicle() != null) {         // in a crocodile's jaws: thrashing
             return state.setAndContinue(STRUGGLE);
         }

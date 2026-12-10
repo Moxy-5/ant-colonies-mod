@@ -366,6 +366,10 @@ public class TadpoleEntity extends AbstractSchoolingFish implements GeoEntity {
         if (film != null) {
             return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film, c -> RawAnimation.begin().thenLoop(c)));
         }
+        if (getVehicle() instanceof GiantWaterBugEntity bug) {      // in a water bug's claws: thrashing, then weak
+            player.setAnimationSpeed(bug.heldPace());
+            return state.setAndContinue(STRUGGLE);
+        }
         if (getVehicle() != null) {
             return state.setAndContinue(STRUGGLE);
         }

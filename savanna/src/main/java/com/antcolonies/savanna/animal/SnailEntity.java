@@ -289,6 +289,9 @@ public class SnailEntity extends PathfinderMob implements GeoEntity, HasLife {
         if (isDeadOrDying()) {
             return state.setAndContinue(DEATH);
         }
+        if (getVehicle() instanceof GiantWaterBugEntity) {         // in a water bug's claws: pulled into its shell
+            return state.setAndContinue(HIDE);
+        }
         switch (doing()) {
             case HIDDEN -> {
                 return state.setAndContinue(HIDE);

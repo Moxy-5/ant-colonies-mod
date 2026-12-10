@@ -30,6 +30,9 @@ public class TadpoleRenderer extends BoneMeshRenderer<TadpoleEntity> {
     @Override
     protected void applyRotations(TadpoleEntity tadpole, PoseStack poseStack, float ageInTicks, float rotationYaw,
             float partialTick, float nativeScale) {
+        if (com.antcolonies.entity.body.Placement.drawnByMount(tadpole)) {
+            return;                                      // held in a water bug's claws: it places and turns it
+        }
         super.applyRotations(tadpole, poseStack, ageInTicks, rotationYaw, partialTick, nativeScale);
         float pitch = tadpole.swimPitch(partialTick);
         if (pitch != 0) {

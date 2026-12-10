@@ -1027,6 +1027,10 @@ public class BullfrogEntity extends Animal implements GeoEntity, HasLife {
         if (isDeadOrDying()) {
             return state.setAndContinue(DEATH);
         }
+        if (getVehicle() instanceof GiantWaterBugEntity bug) {
+            // a young frog in a water bug's claws: blown up (frogs puff when grabbed), then limp as the venom works
+            return state.setAndContinue(bug.venomTook() ? DEATH : PUFF_CLIP);
+        }
         int id = entityData.get(DATA_ACTION_ID);
         if (action() != animatedAction) {       // (an action's end changes no id: counted from here)
             animatedAction = action();
