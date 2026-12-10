@@ -189,6 +189,26 @@ line numbers below are from that day.
   the trunk grows over heals and one opens anew; a dead tree keeps it silver; a fall takes it; new land's old trees
   hold holes where the pure rule says.
 
+- **Being built (2026-12-09, `claude/tree-hole-trees`; the user: "perfect start step 2"; notes kept as it goes, so a
+  stopped session can pick it up):**
+  - **Where:** `TreeHoles.places(shape)`: every place the shared rule fits in a tree's shape, the lower block 4 or more
+    up, no top, kept per shape (a tree with no place does not search again till its shape changes). The bees'
+    `WildHives.hollows` reads the same list (one height rule).
+  - **How many:** `TreeHoles.wanted(...)`: a living new acacia 1 from rot day 16, a camel thorn 2 from rot day 32 (my
+    pick); a living baobab from age 1.1 one to three by its seed; dead trees open none (they keep theirs). The tree's
+    record keeps `holes`, how many it has opened (saved).
+  - **Opening:** in the book's daily update, a living tree whose shape is up to date and out of sight, wanting more
+    than it has, opens its next place by its own dice where the world still fits and no hole or hollow is within 2.
+  - **Healing dropped (changed from the plan, my pick, fewer rules):** nothing the tree grows goes into the 2 cells in
+    front of a hole or a hollow (`TreePlacer.growing`), so a hole is never grown over; the trunk thickens round its
+    mouth (as real callus rolls round an old wound). One rule for holes and hives, no heal-and-reopen.
+  - **New land:** `TreeHoles.lay` in `GiantTreePiece.putDown` before the hive: the count from the tree's seed (heart
+    rot's new-land dice, now one pure `HeartRot.newLandRotDays`), a dead standing tree one in 2; the holes go on a
+    waiting list (`TreeHoles.laid`, as `HiveBook.laid`) and onto the list once their land is ready; the tree's record
+    takes the count when it joins the book. A new-land hive's hollow goes only into the tree's hole (step 4's new-land
+    rule brought forward so the two never meet), else it hangs.
+  - **Progress:** (filled in as parts land)
+
 ### Step 3: the hive in the hole, and its guards
 
 - **The hollow's closed look is the hole with the combs inside,** at every stage (1, 3, 5, 6, 7, raided, abandoned),
