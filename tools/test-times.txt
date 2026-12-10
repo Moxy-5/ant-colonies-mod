@@ -298,6 +298,7 @@ aninsectparalysedonawallletsgoandfalls 0.34
 aninsectsavedwhileitclimbsawallholdsitafterthereload 0.23
 aninsectsavedwhileitclimbsawallholdsitafterthereloadasatermiteworker 0.29
 aninsectwalkingonthesilkwakesthespiderbyday 0.76
+anoldcombbeatsatreeholebeatsalimb 0.00
 anolddeadhumpofnewlandgoesinquickly 0.07
 anoldhumpofnewlandisgrassywithtreesandaburrow 0.03
 anotterafloatinapooldoesnotdrown 1.13
@@ -442,6 +443,7 @@ asunbeetlegoesupanddownablockonitsmoves 0.38
 asunbeetleistakencarriedandeaten 0.83
 aswarmclustersonalimbthenfliestoitshome 0.21
 aswarmintheairunloadedsettlesbythesums 0.34
+aswarmmovesintoanemptytreehole 0.11
 aswarmtakesoveranemptyoldcomb 0.00
 aswollenqueencannolongerwalk 0.65
 atadpolebesidefourfrogsdoesnotbecomeafifth 0.10
