@@ -14,7 +14,6 @@ import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.MobSpawnType;
@@ -90,7 +89,7 @@ public class ImpalaHerds extends Feature<NoneFeatureConfiguration> {
      */
     static boolean candidate(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
         int x = cx * 16 + 8, z = cz * 16 + 8;
-        if (!WarthogFamilyFeature.land(biomes.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromBlock(z), sampler))
+        if (!WarthogFamilyFeature.land(SiteBiomes.at(biomes, sampler, x, z))
                 || !BigSavanna.livesAt(biomes, sampler, x, z)
                 || SpiderBurrowFeature.site(biomes, sampler, seed, cx, cz) || MudSites.dry(biomes, sampler, seed, cx, cz)) {
             return false;

@@ -1,6 +1,5 @@
 package com.antcolonies.savanna.worldgen;
 
-import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 
@@ -43,7 +42,7 @@ public final class NestSites {
 
     private static boolean work(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
         int x = cx * 16 + 8, z = cz * 16 + 8;
-        if (!biomes.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromBlock(z), sampler)
+        if (!SiteBiomes.at(biomes, sampler, x, z)
                 .is(RiverBankFeature.WATERS)) {
             return false;
         }

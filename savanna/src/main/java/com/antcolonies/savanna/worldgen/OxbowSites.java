@@ -1,6 +1,5 @@
 package com.antcolonies.savanna.worldgen;
 
-import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 
@@ -58,6 +57,6 @@ public final class OxbowSites {
     }
 
     private static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome(BiomeSource biomes, Climate.Sampler sampler, int x, int z) {
-        return biomes.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromBlock(z), sampler);
+        return SiteBiomes.at(biomes, sampler, x, z);
     }
 }
