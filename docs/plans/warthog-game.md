@@ -88,7 +88,7 @@ Neon's work (`neon/studio`, card `docs/handoff/warthog.md`): three models on one
 2. **Burrows** (the families with new land are built, "Out in the world and muddy" below): designed in full in "Step 2,
    the burrows (designed 2026-12-03)" at the end, built in its parts A to D.
 3. **Later (not planned yet):** breeding (piglets born in the burrow), Neon's block moves, rubbing on termite mounds and trees
-   after a wallow, a boar visiting the sows; then, with the user: the python's ambush on a piglet (`python_eat_piglet`), the
+   after a wallow, a boar visiting the sows; then, with the user: the python's ambush on a piglet (`python_eat_piglet`; taken and planned 2026-12-10, `docs/plans/python-hunt.md`), the
    eagle's on a piglet, the lions' on grown ones.
 
 ## Step 1, as built (2026-12-03, `claude/warthog-game`)

@@ -2274,6 +2274,22 @@ class Duet:
             if role in self.b.model.by:
                 soft |= lab_descendants(self.b.model, role)
         self.soft_bones = frozenset(soft)
+        # Predation / constriction / engulfment metadata (optional; untouched on standard play/greeting duets!)
+        self.constrict_window = tuple(float(x) for x in spec['constrict_window']) if spec.get('constrict_window') else None
+        self.constrict_depth = float(spec.get('constrict_depth', 2.5))
+        cb = set()
+        for role in spec.get('constrict_bones', []):
+            if role in self.a.model.by:
+                cb |= lab_descendants(self.a.model, role)
+        self.constrict_bones = frozenset(cb)
+        self.engulf_window = tuple(float(x) for x in spec['engulf_window']) if spec.get('engulf_window') else None
+        eb = set()
+        for role in spec.get('engulf_bones', []):
+            if role in self.a.model.by:
+                eb |= lab_descendants(self.a.model, role)
+        self.engulf_bones = frozenset(eb)
+        self.consume_b = bool(spec.get('consume_b', False))
+        self.consume_t = float(spec.get('consume_t', (self.engulf_window[1] if self.engulf_window else self.length))) if self.consume_b else None
 
     def frame_at(self, role, t):
         import motion_kit as mk
@@ -2365,8 +2381,8 @@ def check_duet(animal, name, spec, step=1, partner=None):
              f'B={duet.b.name}:{duet.clip_b} (size {duet.sb:g}), {duet.ticks} ticks ({duet.length:.2f}s), '
              f'arena r={duet.arena_radius:g} px' + (' [water_ok]' if duet.water_ok else '')]
     flags = 0
-    hard_into, soft_into = {}, {}
-    worst_hard, worst_soft = (0.0, None), (0.0, None)
+    hard_into, soft_into, constrict_into = {}, {}, {}
+    worst_hard, worst_soft, worst_constrict = (0.0, None), (0.0, None), (0.0, None)
     ground_a, ground_b = (0.0, None, None), (0.0, None, None)
     max_rad = 0.0
     series_a, series_b = [], []
@@ -2378,13 +2394,20 @@ def check_duet(animal, name, spec, step=1, partner=None):
 
     for k in range(0, duet.ticks + 1, step):
         t = min(k / 20.0, duet.length)
+        b_consumed = duet.consume_b and duet.consume_t is not None and t >= duet.consume_t - 1e-4
+        in_constrict = duet.constrict_window is not None and (duet.constrict_window[0] <= t <= duet.constrict_window[1])
+        in_engulf = duet.engulf_window is not None and (duet.engulf_window[0] <= t <= duet.engulf_window[1])
         pa, _, _ = duet.posed('a', t)
         pb, _, _ = duet.posed('b', t)
         series_a.append(pa)
-        series_b.append(pb)
+        if not b_consumed:
+            series_b.append(pb)
         # 1. Ground clearance & arena bounds
-        for role, posed, sz, fparts, skip in (('A', pa, duet.sa, feet_parts_a, skip_a),
-                                              ('B', pb, duet.sb, feet_parts_b, skip_b)):
+        roles_chk = (('A', pa, duet.sa, feet_parts_a, skip_a),) if b_consumed else (
+            ('A', pa, duet.sa, feet_parts_a, skip_a),
+            ('B', pb, duet.sb, feet_parts_b, skip_b),
+        )
+        for role, posed, sz, fparts, skip in roles_chk:
             for bn, cs, _ in posed:
                 if bn in skip:
                     continue
@@ -2409,33 +2432,48 @@ def check_duet(animal, name, spec, step=1, partner=None):
                 h_pts = [p[1] for bn, cs, _ in posed if bn == head_bn for p in cs]
                 if h_pts:
                     min_water_head = min(min_water_head, max(h_pts))
-        # 2. Body-to-body cutting (both directions)
-        ba, bb = Boxes(pa), Boxes(pb)
-        if ba.overlaps(bb):
-            na, nb = ba.near(bb), bb.near(ba)
-            for label_from, label_to, pts, into in (('A', 'B', with_edges_all(pa), nb),
-                                                    ('B', 'A', with_edges_all(pb), na)):
-                for (bn, hit), d in into.deepest_named(pts).items():
-                    key = (f'{label_from}:{bn}', f'{label_to}:{hit}')
-                    is_soft = bn in duet.soft_bones or hit in duet.soft_bones
-                    if is_soft:
-                        if d > soft_into.get(key, 0.0):
-                            soft_into[key] = d
-                        if d > worst_soft[0]:
-                            worst_soft = (d, k)
-                    else:
-                        if d > hard_into.get(key, 0.0):
-                            hard_into[key] = d
-                        if d > worst_hard[0]:
-                            worst_hard = (d, k)
+        # 2. Body-to-body cutting (both directions; aware of constriction wrap & engulfment windows!)
+        if not b_consumed:
+            ba, bb = Boxes(pa), Boxes(pb)
+            if ba.overlaps(bb):
+                na, nb = ba.near(bb), bb.near(ba)
+                for label_from, label_to, pts, into in (('A', 'B', with_edges_all(pa), nb),
+                                                        ('B', 'A', with_edges_all(pb), na)):
+                    for (bn, hit), d in into.deepest_named(pts).items():
+                        a_bone = bn if label_from == 'A' else hit
+                        if in_engulf and a_bone in duet.engulf_bones:
+                            continue   # Partner B is intentionally inside Partner A's jaws/throat/body!
+                        key = (f'{label_from}:{bn}', f'{label_to}:{hit}')
+                        if in_constrict and a_bone in duet.constrict_bones:
+                            if d > constrict_into.get(key, 0.0):
+                                constrict_into[key] = d
+                            if d > worst_constrict[0]:
+                                worst_constrict = (d, k)
+                            continue
+                        is_soft = bn in duet.soft_bones or hit in duet.soft_bones
+                        if is_soft:
+                            if d > soft_into.get(key, 0.0):
+                                soft_into[key] = d
+                            if d > worst_soft[0]:
+                                worst_soft = (d, k)
+                        else:
+                            if d > hard_into.get(key, 0.0):
+                                hard_into[key] = d
+                            if d > worst_hard[0]:
+                                worst_hard = (d, k)
 
     # Report body-to-body overlaps
     hard_bad = worst_hard[0] > BODIES_IN
     soft_bad = worst_soft[0] > DUET_SOFT_IN
-    flags += hard_bad + soft_bad
+    constrict_bad = duet.constrict_window is not None and worst_constrict[0] > duet.constrict_depth
+    flags += hard_bad + soft_bad + constrict_bad
     lines.append(f'  body cutting (hard > {BODIES_IN:g} px flagged): {named(hard_into)}'
                  + (f' (peak tick {worst_hard[1]})' if worst_hard[1] is not None else '')
                  + ('  FLAGGED' if hard_bad else ''))
+    if duet.constrict_window is not None:
+        lines.append(f'  constriction wrap (> {duet.constrict_depth:g} px flagged): {named(constrict_into)}'
+                     + (f' (peak tick {worst_constrict[1]})' if worst_constrict[1] is not None else '')
+                     + ('  FLAGGED' if constrict_bad else ''))
     if soft_into or duet.soft_bones:
         lines.append(f'  soft contact (paws/muzzle > {DUET_SOFT_IN:g} px flagged): {named(soft_into)}'
                      + (f' (peak tick {worst_soft[1]})' if worst_soft[1] is not None else '')
@@ -2493,13 +2531,18 @@ def check_duet(animal, name, spec, step=1, partner=None):
     for label, actor, clip_n in (('A', duet.a, duet.clip_a), ('B', duet.b, duet.clip_b)):
         ticks_bl = actor.blend_ticks()[0]
         role = label.lower()
-        c_in, c_out = spec.get(f'entry_clip_{role}', entry_c), spec.get(f'exit_clip_{role}', exit_c)
+        c_in = spec.get(f'entry_clip_{role}', entry_c)
+        c_out = None if (role == 'b' and duet.consume_b) else spec.get(f'exit_clip_{role}', exit_c)
         # (a partner may come in from more than one clip, a list: the spider takes a cricket chewing or resting still;
         # each is checked)
         ins = list(c_in) if isinstance(c_in, (list, tuple)) else [c_in]
         lift = float(spec.get(f'entry_lift_{role}', 0.0))
-        seams.append(f'{label}: {" or ".join(ins)}' + (f' (flown {lift:g} px up)' if lift else '') + f' -> duet -> {c_out}')
-        for c0, c1, up in [(c, clip_n, lift) for c in ins] + [(clip_n, c_out, 0.0)]:
+        out_lbl = f'consumed@{round(duet.consume_t * 20)}' if (role == 'b' and duet.consume_b) else str(c_out)
+        seams.append(f'{label}: {" or ".join(ins)}' + (f' (flown {lift:g} px up)' if lift else '') + f' -> duet -> {out_lbl}')
+        pairs = [(c, clip_n, lift) for c in ins]
+        if c_out:
+            pairs.append((clip_n, c_out, 0.0))
+        for c0, c1, up in pairs:
             if c0 not in actor.data or c1 not in actor.data:
                 seam_bad.append(f'{label}:{c0}->{c1} (no such clip)')
                 continue

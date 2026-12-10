@@ -93,7 +93,9 @@ surprising findings in the code myself (the crocodile's prey rule, the otter pup
      `bite_lunge`, `dig_bulldoze` and the three `mouth_burst`s; the locust's swarm coat.
    - *On `neon/studio`, never brought over:* the python's `sleep_in`, `sleep`, `sleep_out`, `hunt_piglet_swallow`,
      `hunt_teen_swallow` and its two duets with warthogs (`python_eat_piglet`, `python_eat_warthog_teen`: the warthog
-     plan says you bring them over); the sun beetle's remade wings (the prey plan's step 5).
+     plan says you bring them over); the sun beetle's remade wings (the prey plan's step 5). **2026-12-10: the python's
+     five and both duets brought over (`claude/python-eats-warthogs`), the hunt planned in `docs/plans/python-hunt.md`;
+     Neon's remake of its other 21 clips still waits there.**
    - *Owed by Neon:* the impala fawn's `hide`, the `suckle` duet, fawn block moves, the lying fix (BUGS 563); the
      warthog's nine burrow clips, its `rest_up` fix (BUGS 552) and the piglet's gaits; the lion's `scent_mark`,
      `roar_lying`, a cub `rest` tucked against a lioness, `drag`, trot and gallop turns, `feed` fitted to a calf; the
