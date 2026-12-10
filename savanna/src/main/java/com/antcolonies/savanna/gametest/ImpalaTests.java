@@ -357,7 +357,7 @@ public class ImpalaTests {
         });
         helper.succeedWhen(() -> {
             for (ImpalaEntity i : herd) {
-                helper.assertTrue(shaded(level, i), "an impala is not in the shade (at " + helper.relativePos(i.blockPosition())
+                helper.assertTrue(shaded(level, i), "an impala is not in the shade (at " + TestIsolation.relative(helper, i.blockPosition())
                         .toShortString() + " in the test; the crown over x 30 to 40, z 22 to 34): " + i.about());
             }
             helper.assertTrue(mixed[0], "they never lay and stood in turns in the shade");

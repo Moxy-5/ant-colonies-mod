@@ -29,6 +29,7 @@ import com.antcolonies.savanna.species.SavannaNumbers;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.registry.SavannaEntities;
 import com.antcolonies.savanna.registry.TreeBlocks;
+import com.antcolonies.gametest.TestIsolation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -896,7 +897,7 @@ public class MatabeleRaidTests {
         helper.assertTrue(!overUpright.equals(picked), "a place was picked on top of an upright plate of mud crust");
         for (BlockPos place : places) {
             helper.assertTrue(com.antcolonies.savanna.colony.RaidGround.canStand(level, place),
-                    "no place to stand at " + helper.relativePos(place).toShortString() + " over " + level.getBlockState(place.below()));
+                    "no place to stand at " + TestIsolation.relative(helper, place).toShortString() + " over " + level.getBlockState(place.below()));
         }
         MatabeleEntity raider = TestAnts.lone(helper, SavannaEntities.MATABELE_MINOR.get(), 15, SURFACE, z);
         int[] next = {0};
@@ -908,7 +909,7 @@ public class MatabeleRaidTests {
             BlockPos place = places.get(next[0]);
             if (!walking[0]) {
                 helper.assertTrue(raider.getNavigator().moveTo(place, 1.0), "a raider found no way to its place at "
-                        + helper.relativePos(place).toShortString() + " over " + level.getBlockState(place.below()));
+                        + TestIsolation.relative(helper, place).toShortString() + " over " + level.getBlockState(place.below()));
                 walking[0] = true;
                 return;
             }
@@ -920,7 +921,7 @@ public class MatabeleRaidTests {
             }
         });
         helper.succeedWhen(() -> helper.assertTrue(next[0] >= places.size(), "the raider got to " + next[0] + " of " + places.size()
-                + " places; it is at " + helper.relativePos(raider.blockPosition()).toShortString()));
+                + " places; it is at " + TestIsolation.relative(helper, raider.blockPosition()).toShortString()));
     }
 
     /**
@@ -1955,7 +1956,7 @@ public class MatabeleRaidTests {
                 }
                 boolean onTrunk = level.getBlockState(p.below()).is(TreeBlocks.TREE_WOOD);
                 if (!com.antcolonies.savanna.colony.RaidGround.canStand(level, p) || onTrunk) {
-                    wrong.add(helper.relativePos(p).toShortString() + (onTrunk ? " on the trunk" : " in the air"));
+                    wrong.add(TestIsolation.relative(helper, p).toShortString() + (onTrunk ? " on the trunk" : " in the air"));
                 }
             }
             helper.assertTrue(wrong.isEmpty(), wrong.size() + " point(s) of the way off the ground: " + wrong);

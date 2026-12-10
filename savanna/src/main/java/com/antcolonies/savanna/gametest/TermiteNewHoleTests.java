@@ -126,7 +126,7 @@ public class TermiteNewHoleTests {
                         && level.getBlockState(hay).isCollisionShapeFullBlock(level, hay);
                 for (TermiteWorkerEntity worker : TestIsolation.insectsOf(level, colony, TermiteWorkerEntity.class)) {
                     helper.assertTrue(!shut || !gallery.contains(worker.blockPosition()) || worker.blockPosition().equals(mouth),
-                            "worker " + worker.getId() + " was walled in in the spent gallery at " + helper.relativePos(worker.blockPosition())
+                            "worker " + worker.getId() + " was walled in in the spent gallery at " + TestIsolation.relative(helper, worker.blockPosition())
                                     + " (its mouth " + level.getBlockState(mouth) + ")");
                 }
                 if (helper.getTick() == keptUntil[0]) {
@@ -229,10 +229,10 @@ public class TermiteNewHoleTests {
                         helper.assertTrue(colony.nest().isInside(level, tunnel[0].tunnel().end()), "the tunnel is no longer part of the nest");
                         helper.assertTrue(!kept[0].isAlive() || !tunnel[0].gallery().contains(kept[0].blockPosition())
                                         || kept[0].blockPosition().equals(galleryMouth(tunnel[0])),
-                                "the worker kept in the gallery never got out: at " + helper.relativePos(kept[0].blockPosition()));
+                                "the worker kept in the gallery never got out: at " + TestIsolation.relative(helper, kept[0].blockPosition()));
                         BlockPos mouth = galleryMouth(tunnel[0]);
                         SavannaMod.LOGGER.info("[new-hole-test] the spent gallery's mouth at the end: {}; the kept worker at {}",
-                                level.getBlockState(mouth), helper.relativePos(kept[0].blockPosition()));
+                                level.getBlockState(mouth), TestIsolation.relative(helper, kept[0].blockPosition()));
                         helper.succeed();
                     }
                 }
@@ -295,7 +295,7 @@ public class TermiteNewHoleTests {
                     outAt.put(id, (int) helper.getTick());
                 } else if (stage.containsKey(id) && level.canSeeSky(at)) {
                     stage.remove(id); // out on the ground again: not on its way home
-                    SavannaMod.LOGGER.info("[long-walk] {} out under the sky at {}: not on its way home", worker.getId(), helper.relativePos(at));
+                    SavannaMod.LOGGER.info("[long-walk] {} out under the sky at {}: not on its way home", worker.getId(), TestIsolation.relative(helper, at));
                 } else if (stage.getOrDefault(id, 0) == 1 && middle.contains(at)) {
                     stage.put(id, 2); // on its way home underground
                 } else if (stage.getOrDefault(id, 0) == 2 && !cells.contains(at) && colony.nest().isInside(level, at)
@@ -305,7 +305,7 @@ public class TermiteNewHoleTests {
                     int took = (int) helper.getTick() - outAt.get(id);
                     tripTicks.add(took);
                     SavannaMod.LOGGER.info("[long-walk] trip {} home in {} ticks, back in at tick {} ({}) at {}", tripTicks.size(), took,
-                            helper.getTick(), clock.describe(), helper.relativePos(at));
+                            helper.getTick(), clock.describe(), TestIsolation.relative(helper, at));
                     helper.assertTrue(took <= LONG_TRIP_TICKS, "a worker took " + took + " ticks to get home from the far hole (at most "
                             + LONG_TRIP_TICKS + "): lost on the way?");
                 }
@@ -320,7 +320,7 @@ public class TermiteNewHoleTests {
                     if (stage.containsKey(w.getUUID())) {
                         // (for a next failure: where those on their way are, how far along the tunnel, what they do)
                         SavannaMod.LOGGER.info("[long-walk] {} stage {} at {}, tunnel cell {} of {}, doing {}", w.getId(), stage.get(w.getUUID()),
-                                helper.relativePos(w.blockPosition()), cells.indexOf(w.blockPosition()), cells.size(),
+                                TestIsolation.relative(helper, w.blockPosition()), cells.indexOf(w.blockPosition()), cells.size(),
                                 w.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList());
                     }
                 }
@@ -392,7 +392,7 @@ public class TermiteNewHoleTests {
                     outwardOf.put(id, end.distSqr(center) > run.get(0).distSqr(center));
                     dueAt.put(id, times[1]);
                     SavannaMod.LOGGER.info("[hidden-test] tick {}: a trip of {} steps, {} ticks a step, from {} to {}", helper.getTick(),
-                            run.size() - 1, String.format("%.1f", perStep), helper.relativePos(run.get(0)), helper.relativePos(end));
+                            run.size() - 1, String.format("%.1f", perStep), TestIsolation.relative(helper, run.get(0)), TestIsolation.relative(helper, end));
                 }
                 helper.assertTrue(now <= dueAt.get(id) + 60, "a hidden trip due out at " + dueAt.get(id) + " is still under way at " + now);
                 lastWhere.put(id, trips.whereNow(id, now));
@@ -411,8 +411,8 @@ public class TermiteNewHoleTests {
                 BlockPos was = lastWhere.get(id);
                 boolean atEnd = at.distManhattan(entry.getValue()) <= 2;
                 helper.assertTrue(atEnd || (was != null && at.distManhattan(was) <= 2), "a termite came out of its hidden trip at "
-                        + helper.relativePos(at) + ", neither at its stretch's end " + helper.relativePos(entry.getValue())
-                        + " nor where it was by then " + (was == null ? "(unknown)" : helper.relativePos(was)));
+                        + TestIsolation.relative(helper, at) + ", neither at its stretch's end " + TestIsolation.relative(helper, entry.getValue())
+                        + " nor where it was by then " + (was == null ? "(unknown)" : TestIsolation.relative(helper, was)));
                 if (atEnd && !putBack.contains(id)) {
                     arrivals[0]++;
                     if (outwardOf.get(id)) {
@@ -470,7 +470,7 @@ public class TermiteNewHoleTests {
                             }
                         }
                         SavannaMod.LOGGER.info("[hidden-test] tick {}: the roof over {} broken, {} travelling there", helper.getTick(),
-                                helper.relativePos(under), putBack.size());
+                                TestIsolation.relative(helper, under), putBack.size());
                         stage[0] = 3;
                         stageAt[0] = helper.getTick();
                         break;
@@ -609,7 +609,7 @@ public class TermiteNewHoleTests {
                         level.setBlock(cell, Blocks.AIR.defaultBlockState(), 3); // the ready-made gallery
                     }
                     SavannaMod.LOGGER.info("[long-walk] a tunnel of {} blocks dug at once, hole at {}", tunnel[0].tunnel().tunnel().size(),
-                            helper.relativePos(tunnel[0].tunnel().hole()));
+                            TestIsolation.relative(helper, tunnel[0].tunnel().hole()));
                 } else {
                     helper.assertTrue(helper.getTick() - hayAt[0] < 1000, "no tunnel was planned to the hay: " + colony.foragingHoles().describeNewHoles(level)
                             + ", hay in the plant scan " + colony.food().plants(level).contains(hay));
@@ -714,12 +714,12 @@ public class TermiteNewHoleTests {
                 java.util.List<BlockPos> cells = tunnel[0].tunnel().tunnel();
                 SavannaMod.LOGGER.info("[new-hole-test] slope: gallery dug {} of {}, next dig {} ({}, stand spots {}), hole {}, tunnel from {} to {}, workers at {}",
                         gallery.stream().filter(c -> Nest.isDugOut(level, c)).count(), gallery.size(),
-                        next == null ? null : helper.relativePos(next), next == null ? null : level.getBlockState(next),
-                        next == null ? null : colony.nest().standSpotsFor(level, next).stream().map(p -> helper.relativePos(p).toShortString()).toList(),
-                        helper.relativePos(hole),
-                        helper.relativePos(cells.get(0)), helper.relativePos(cells.get(cells.size() - 1)),
+                        next == null ? null : TestIsolation.relative(helper, next), next == null ? null : level.getBlockState(next),
+                        next == null ? null : colony.nest().standSpotsFor(level, next).stream().map(p -> TestIsolation.relative(helper, p).toShortString()).toList(),
+                        TestIsolation.relative(helper, hole),
+                        TestIsolation.relative(helper, cells.get(0)), TestIsolation.relative(helper, cells.get(cells.size() - 1)),
                         TestIsolation.insectsOf(level, colony, TermiteWorkerEntity.class).stream()
-                                .map(w -> helper.relativePos(w.blockPosition()).toShortString() + " " + colony.roleOf(level, w)
+                                .map(w -> TestIsolation.relative(helper, w.blockPosition()).toShortString() + " " + colony.roleOf(level, w)
                                         + (w.isCarrying() ? " carrying" : "") + " " + w.goalSelector.getAvailableGoals().stream()
                                                 .filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList())
                                 .toList());

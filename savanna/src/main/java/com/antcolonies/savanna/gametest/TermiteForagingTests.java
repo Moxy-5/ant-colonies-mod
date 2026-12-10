@@ -201,7 +201,7 @@ public class TermiteForagingTests {
                 if (ForagingHoles.isOpen(level, tunnel.hole()) && ForagingHoles.isDug(level, tunnel)) {
                     openNow.add(tunnel.hole());
                     helper.assertTrue(openBefore.contains(tunnel.hole()) || galleries.isInTurn(tunnel.hole()),
-                            "the hole at " + helper.relativePos(tunnel.hole()) + " opened out of turn (in turn: " + galleries.tonight() + ")");
+                            "the hole at " + TestIsolation.relative(helper, tunnel.hole()) + " opened out of turn (in turn: " + galleries.tonight() + ")");
                 }
             }
             openBefore.clear();
@@ -237,7 +237,7 @@ public class TermiteForagingTests {
                         since[0] = tick;
                         stage[0] = 3;
                         SavannaMod.LOGGER.info("[turns-test] tick {}: {} holes, food by the hole at {}, night", tick, tunnels.size(),
-                                helper.relativePos(food[0]));
+                                TestIsolation.relative(helper, food[0]));
                     } else {
                         helper.assertTrue(tick < 800, "too few holes laid out along the tunnels: " + tunnels.size() + galleries.describe(level));
                     }
@@ -329,7 +329,7 @@ public class TermiteForagingTests {
                         // BUGS 65 (the user's game, 2026-10-23): the chicken ran a forager down and fell into the hole it fled to,
                         // and within two seconds pecked it to death (3 pecks: a worker has 3 health, a peck takes 1) and pecked a
                         // second worker once; it stayed there till the player killed it.
-                        net.minecraft.world.entity.animal.Chicken chicken = helper.spawn(net.minecraft.world.entity.EntityType.CHICKEN, helper.relativePos(food[0]));
+                        net.minecraft.world.entity.animal.Chicken chicken = helper.spawn(net.minecraft.world.entity.EntityType.CHICKEN, TestIsolation.relative(helper, food[0]));
                         chicken.setNoAi(true);
                         chickenBox[0] = chicken;
                         for (int peck = 0; peck < 2; peck++) {
@@ -388,18 +388,18 @@ public class TermiteForagingTests {
                             if (flat(cell, spot) <= 6) {
                                 near = true;
                                 helper.assertTrue(colony.part(SavannaParts.CLOSED_HOLES).orElseThrow().closesCell(cell), "a hidden trip may run through the gallery at "
-                                        + helper.relativePos(cell) + ", by the kill");
+                                        + TestIsolation.relative(helper, cell) + ", by the kill");
                             }
                         }
-                        helper.assertTrue(colony.part(SavannaParts.CLOSED_HOLES).orElseThrow().isClosed(level, tunnel.hole()) == near, "the hole at " + helper.relativePos(tunnel.hole())
+                        helper.assertTrue(colony.part(SavannaParts.CLOSED_HOLES).orElseThrow().isClosed(level, tunnel.hole()) == near, "the hole at " + TestIsolation.relative(helper, tunnel.hole())
                                 + (near ? " is not closed, its gallery runs by the kill" : " is closed, far from the kill"));
                         open += near ? 0 : 1;
                     }
                     helper.assertTrue(open > 0, "every hole was closed for one death at the end of an arm");
                     for (BlockPos bush : bushes) {
-                        helper.assertTrue(!colony.mayForageAt(level, bush), "the dead bush at " + helper.relativePos(bush) + " by the kill may still be fetched");
+                        helper.assertTrue(!colony.mayForageAt(level, bush), "the dead bush at " + TestIsolation.relative(helper, bush) + " by the kill may still be fetched");
                         helper.assertTrue("closed_holes".equals(colony.whoKeepsOff(level, bush)), "the closed holes should keep the termites off the dead bush at "
-                                + helper.relativePos(bush) + " (colony parts step 6), not " + colony.whoKeepsOff(level, bush));
+                                + TestIsolation.relative(helper, bush) + " (colony parts step 6), not " + colony.whoKeepsOff(level, bush));
                     }
                     helper.assertTrue(colony.part(SavannaParts.CLOSED_HOLES).orElseThrow().describe(level).contains("closed for danger"), "the colony list does not tell the closed holes");
                     since[0] = tick;
@@ -451,7 +451,7 @@ public class TermiteForagingTests {
                                 + added.size() + " for " + colony.part(SavannaParts.CLOSED_HOLES).orElseThrow().opened());
                         for (BlockPos hole : added) {
                             helper.assertTrue(flat(hole, spot) >= 7 && !colony.part(SavannaParts.CLOSED_HOLES).orElseThrow().isClosed(level, hole), "the new hole at "
-                                    + helper.relativePos(hole) + " is within 7 blocks of the place hit again and again, or closed");
+                                    + TestIsolation.relative(helper, hole) + " is within 7 blocks of the place hit again and again, or closed");
                         }
                         helper.assertTrue(com.antcolonies.colony.Colony.load(colony.save()).part(SavannaParts.CLOSED_HOLES).orElseThrow().left().contains(food[0]),
                                 "the hole left for good was not saved");
@@ -616,7 +616,7 @@ public class TermiteForagingTests {
                             helper.assertTrue(Math.max(Math.abs(hayHole[0].getX() - hay.getX()), Math.abs(hayHole[0].getZ() - hay.getZ())) <= 2,
                                     "the hole " + hayHole[0].toShortString() + " is not beside the hay");
                             helper.assertTrue(galleries.hasPiece(hayHole[0]), "the tunnel to the hay is not a piece of the galleries");
-                            SavannaMod.LOGGER.info("[web-test] tick {}: the piece to the hay, hole at {}", tick, helper.relativePos(hayHole[0]));
+                            SavannaMod.LOGGER.info("[web-test] tick {}: the piece to the hay, hole at {}", tick, TestIsolation.relative(helper, hayHole[0]));
                         } else {
                             helper.assertTrue(galleries.length() == lengthAtStart[0], "the galleries spread before the piece out to the known hay:"
                                     + galleries.describe(level));
@@ -627,14 +627,14 @@ public class TermiteForagingTests {
                     }
                     for (BlockPos piece : galleries.pieceHoles()) {
                         helper.assertTrue(!hayHole[0].equals(galleries.parentOf(piece)), "a tip grew on past the hay while it lasts, to "
-                                + helper.relativePos(piece));
+                                + TestIsolation.relative(helper, piece));
                     }
                     mostTips[0] = Math.max(mostTips[0], galleries.tipCount()); // tips at the reach stop, so count the most at once
                     helper.assertTrue(galleries.length() <= galleries.lengthAllowed() + 2 * (pieceLength + 3),
                             "the galleries grew past what the workers allow:" + galleries.describe(level));
                     for (NestPlan.ForagingTunnel tunnel : tunnels) {
                         double out = Math.hypot(tunnel.hole().getX() - center.getX(), tunnel.hole().getZ() - center.getZ());
-                        helper.assertTrue(out <= reach + 2.5, "a hole at " + helper.relativePos(tunnel.hole()) + " is " + Math.round(out)
+                        helper.assertTrue(out <= reach + 2.5, "a hole at " + TestIsolation.relative(helper, tunnel.hole()) + " is " + Math.round(out)
                                 + " blocks out, past the reach of " + reach);
                     }
                     if (galleries.length() != lastLength[0]) {
@@ -680,7 +680,7 @@ public class TermiteForagingTests {
                         if (toHay.gallery() != null) {
                             toHay.gallery().stream().filter(cell -> com.antcolonies.colony.Nest.isDugOut(level, cell)).forEach(hayCells::add);
                         }
-                        SavannaMod.LOGGER.info("[web-test] tick {}: the hay goes; a dead bush by the piece to {}", tick, helper.relativePos(kept[0]));
+                        SavannaMod.LOGGER.info("[web-test] tick {}: the hay goes; a dead bush by the piece to {}", tick, TestIsolation.relative(helper, kept[0]));
                         since[0] = 0;
                         stage[0] = 3;
                     }
@@ -708,18 +708,18 @@ public class TermiteForagingTests {
                             <= Math.max(galleries.lengthAllowed(), lengthBeforeFills[0]) + 2 * (pieceLength + 3),
                             "the tips spread into the length the filled-in pieces gave back:" + galleries.describe(level));
                     for (BlockPos arm : firstArms) {
-                        helper.assertTrue(galleries.hasPiece(arm), "a first arm was filled in, to " + helper.relativePos(arm));
+                        helper.assertTrue(galleries.hasPiece(arm), "a first arm was filled in, to " + TestIsolation.relative(helper, arm));
                     }
                     for (BlockPos piece : keptChain) {
-                        helper.assertTrue(galleries.hasPiece(piece), "the piece to " + helper.relativePos(piece)
+                        helper.assertTrue(galleries.hasPiece(piece), "the piece to " + TestIsolation.relative(helper, piece)
                                 + " was filled in, though it leads to the dead bush the colony knows");
                     }
                     // A piece whose branch beyond was filled in does not dig that way again (it led nowhere).
                     for (BlockPos piece : galleries.pieceHoles()) {
                         if (!piecesSeen.containsKey(piece)) {
                             piecesSeen.put(piece, galleries.parentOf(piece));
-                            helper.assertTrue(!backfilledAt.contains(galleries.parentOf(piece)), "the piece to " + helper.relativePos(galleries.parentOf(piece))
-                                    + " dug again where its branch was filled in, to " + helper.relativePos(piece));
+                            helper.assertTrue(!backfilledAt.contains(galleries.parentOf(piece)), "the piece to " + TestIsolation.relative(helper, galleries.parentOf(piece))
+                                    + " dug again where its branch was filled in, to " + TestIsolation.relative(helper, piece));
                         }
                     }
                     for (java.util.Map.Entry<BlockPos, BlockPos> seen : piecesSeen.entrySet()) {
@@ -732,7 +732,7 @@ public class TermiteForagingTests {
                         helper.assertTrue(colony.nest().foodWays().newTunnelAt(hayHole[0]) == null, "the filled-in hay piece's feeding spot is still on record");
                         for (BlockPos cell : hayCells) {
                             helper.assertTrue(!com.antcolonies.colony.Nest.isDugOut(level, cell), "a block of the hay's filled-in piece is still open at "
-                                    + helper.relativePos(cell));
+                                    + TestIsolation.relative(helper, cell));
                         }
                         SavannaMod.LOGGER.info("[web-test] tick {}: the hay's piece is filled in ({} blocks)", tick, hayCells.size());
                     }
@@ -745,7 +745,7 @@ public class TermiteForagingTests {
                         helper.assertTrue(galleries.filledLength() > 0, "no length given back:" + galleries.describe(level));
                         for (BlockPos piece : galleries.pieceHoles()) {
                             helper.assertTrue(galleries.isFirstArm(piece) || keptChain.contains(piece) || galleries.lastUsed(piece) >= agedAt[0],
-                                    "the piece to " + helper.relativePos(piece) + " led to no food for 11 days and was not filled in:"
+                                    "the piece to " + TestIsolation.relative(helper, piece) + " led to no food for 11 days and was not filled in:"
                                             + galleries.describe(level));
                         }
                         // Dead bushes the colony knows 8 blocks past a first arm's end, clear of every hole: they pull that tip.
@@ -773,7 +773,7 @@ public class TermiteForagingTests {
                         colony.food().rescanPlantsSoon();
                         filledBeforePull[0] = galleries.filledLength();
                         SavannaMod.LOGGER.info("[web-test] tick {}: {} pieces filled in; dead bushes at {} past the arm to {}", tick,
-                                galleries.fills(), helper.relativePos(pullAim[0]), helper.relativePos(pullTip[0]));
+                                galleries.fills(), TestIsolation.relative(helper, pullAim[0]), TestIsolation.relative(helper, pullTip[0]));
                         since[0] = 0;
                         stage[0] = 5;
                     }
@@ -783,8 +783,8 @@ public class TermiteForagingTests {
                         if (pullTip[0].equals(galleries.parentOf(piece))) {
                             double before = Math.hypot(pullTip[0].getX() - pullAim[0].getX(), pullTip[0].getZ() - pullAim[0].getZ());
                             double after = Math.hypot(piece.getX() - pullAim[0].getX(), piece.getZ() - pullAim[0].getZ());
-                            helper.assertTrue(after < before - 1, "the tip grew from " + helper.relativePos(pullTip[0]) + " to "
-                                    + helper.relativePos(piece) + ", not toward the dead bushes at " + helper.relativePos(pullAim[0]));
+                            helper.assertTrue(after < before - 1, "the tip grew from " + TestIsolation.relative(helper, pullTip[0]) + " to "
+                                    + TestIsolation.relative(helper, piece) + ", not toward the dead bushes at " + TestIsolation.relative(helper, pullAim[0]));
                             helper.assertTrue(galleries.filledLength() < filledBeforePull[0], "growing toward food did not use the length given back");
                             // Four hay bales the colony knows, each 3 blocks from a different hole (the user's bug,
                             // 2026-10-17: known hay near a hole, with the 3 runways in use, got neither a runway nor a piece).
@@ -838,7 +838,7 @@ public class TermiteForagingTests {
                                 colony.nest().foodWays().getRunways().size(), pieces);
                         stage[0] = 7;
                     } else {
-                        helper.assertTrue(++since[0] < 2000, "the known hay at " + helper.relativePos(unserved.get(0))
+                        helper.assertTrue(++since[0] < 2000, "the known hay at " + TestIsolation.relative(helper, unserved.get(0))
                                 + " by a hole got neither a runway nor a gallery piece:" + galleries.describe(level)
                                 + colony.foragingHoles().describeNewHoles(level) + colony.foragingHoles().describeRunways(level)
                                 + colony.foragingHoles().whyNoRunway(level, unserved.get(0)));

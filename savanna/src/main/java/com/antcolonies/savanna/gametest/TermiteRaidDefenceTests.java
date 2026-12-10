@@ -429,7 +429,7 @@ public class TermiteRaidDefenceTests {
                             + mouth.stepsToAnOpening() + " steps, sheltered " + mouth.isSheltered());
                     helper.assertTrue(deep.stepsToAnOpening() < 0 && deep.isSheltered(), "the worker deeper in should be sheltered, not "
                             + deep.stepsToAnOpening() + " steps from an opening");
-                    BlockPos rel = helper.relativePos(breakAt);
+                    BlockPos rel = TestIsolation.relative(helper, breakAt);
                     minor[0] = com.antcolonies.gametest.TestAnts.loneWithAMind(helper, SavannaEntities.MATABELE_MINOR.get(), rel.getX() + 3, TestScenes.SURFACE, rel.getZ());
                     minor[0].orderToFight(breakAt.atY(top), level.getGameTime() + 2400);
                     return;

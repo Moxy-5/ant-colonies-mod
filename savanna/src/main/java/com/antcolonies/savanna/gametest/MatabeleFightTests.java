@@ -140,19 +140,19 @@ public class MatabeleFightTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(bitten[0], "the soldier has not bitten yet");
             helper.assertTrue(worker.isParalysed(), "the Matabele has not stung the termite still yet (the minor at "
-                    + helper.relativePos(minor.blockPosition()) + ")");
+                    + TestIsolation.relative(helper, minor.blockPosition()) + ")");
             helper.assertTrue(worker.isAlive(), "the stung termite died; it should lie paralysed");
             helper.assertTrue(worker.getHealth() >= 2.5F, "a paralysed termite should not be stung again (health "
                     + worker.getHealth() + ")");
             helper.assertTrue(minorSoldier.isParalysed() && minorSoldier.isAlive(),
-                    "the termite minor soldier has not been stung still yet (the major at " + helper.relativePos(hunterMajor.blockPosition()) + ")");
+                    "the termite minor soldier has not been stung still yet (the major at " + TestIsolation.relative(helper, hunterMajor.blockPosition()) + ")");
             helper.assertTrue(majorSoldier.isParalysed() && majorSoldier.isAlive(),
-                    "the termite major soldier has not been stung still yet (the minor at " + helper.relativePos(hunterMinor.blockPosition())
+                    "the termite major soldier has not been stung still yet (the minor at " + TestIsolation.relative(helper, hunterMinor.blockPosition())
                             + ", alive " + hunterMinor.isAlive() + ", goals " + hunterMinor.runningGoals() + ", spot " + hunterMinor.getFightSpot()
-                            + ", missed " + hunterMinor.grabsMissed() + "; the soldier at " + helper.relativePos(majorSoldier.blockPosition())
+                            + ", missed " + hunterMinor.grabsMissed() + "; the soldier at " + TestIsolation.relative(helper, majorSoldier.blockPosition())
                             + ", stings taken? downed " + majorSoldier.isDowned() + ")");
             helper.assertTrue(grabber.grabsMissed() >= 2, "the soldier that always dodges should have made the grabs miss ("
-                    + grabber.grabsMissed() + " missed, the major at " + helper.relativePos(grabber.blockPosition()) + ")");
+                    + grabber.grabsMissed() + " missed, the major at " + TestIsolation.relative(helper, grabber.blockPosition()) + ")");
             helper.assertTrue(grabberBitten[0], "the soldier should have bitten the Matabele as it twisted away");
             helper.assertTrue(!dodger.isDowned(), "a soldier that dodges every grab should never be stung");
         });
@@ -174,7 +174,7 @@ public class MatabeleFightTests {
         major.orderToFight(helper.absolutePos(new BlockPos(8, 1, 6)), helper.getLevel().getGameTime() + 2400);
         helper.succeedWhen(() -> {
             helper.assertTrue(helper.getBlockState(new BlockPos(8, 2, 6)).isAir(), "the major has not bitten the mud open yet (at "
-                    + helper.relativePos(major.blockPosition()) + ")");
+                    + TestIsolation.relative(helper, major.blockPosition()) + ")");
             helper.assertTrue(worker.isParalysed() && worker.isAlive(), "the termite under the mud has not been stung still yet");
         });
     }
@@ -209,9 +209,9 @@ public class MatabeleFightTests {
             helper.assertTrue(!worker.isPinned() || !minor.isClimbing(), "the termite is held by a Matabele on a wall");
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(climbed[0], "the Matabele has not climbed the block yet (at " + helper.relativePos(minor.blockPosition()) + ")");
+            helper.assertTrue(climbed[0], "the Matabele has not climbed the block yet (at " + TestIsolation.relative(helper, minor.blockPosition()) + ")");
             helper.assertTrue(worker.isDowned() && worker.isAlive(), "the Matabele has not stung the termite on top yet (at "
-                    + helper.relativePos(minor.blockPosition()) + ", " + minor.getSurface() + ")");
+                    + TestIsolation.relative(helper, minor.blockPosition()) + ", " + minor.getSurface() + ")");
         });
     }
 
@@ -325,8 +325,8 @@ public class MatabeleFightTests {
                     standsSince.put(ant.getUUID(), tick);
                 }
                 helper.assertTrue(tick - standsSince.get(ant.getUUID()) < 600, "a Matabele has stood at "
-                        + helper.relativePos(ant.blockPosition()) + " for half a minute while the fight is on (the hay at "
-                        + helper.relativePos(hay[0]) + "); it runs " + ant.runningGoals() + ", activity " + ant.getActivity()
+                        + TestIsolation.relative(helper, ant.blockPosition()) + " for half a minute while the fight is on (the hay at "
+                        + TestIsolation.relative(helper, hay[0]) + "); it runs " + ant.runningGoals() + ", activity " + ant.getActivity()
                         + ", idle " + ant.isIdle() + ", climbing " + ant.isClimbing() + ", on the ground " + ant.onGround()
                         + ", fights no more " + ant.fightsNoMore() + " (badly wounded " + ant.badlyWounded() + ", health " + ant.getHealth() + ")");
             }
@@ -697,10 +697,10 @@ public class MatabeleFightTests {
             helper.assertTrue(moundLeft[0] == moundAll, "a block of the mound was bitten: " + (moundAll - moundLeft[0]) + " gone");
             helper.assertTrue(walledIn.isAlive() && com.antcolonies.fight.Fights.isShutIn(level, walledIn.blockPosition()),
                     "the ant walled in by the mound got out (it may never bite the mound)");
-            helper.assertTrue(outAt[0] >= 0, "the major is still shut in at " + helper.relativePos(major.blockPosition()).toShortString());
-            helper.assertTrue(outAt[1] >= 0, "the minor is still shut in at " + helper.relativePos(minor.blockPosition()).toShortString());
+            helper.assertTrue(outAt[0] >= 0, "the major is still shut in at " + TestIsolation.relative(helper, major.blockPosition()).toShortString());
+            helper.assertTrue(outAt[1] >= 0, "the minor is still shut in at " + TestIsolation.relative(helper, minor.blockPosition()).toShortString());
             helper.assertTrue(outAt[2] >= 0, "the major behind a plug of setting termite soil is still shut in at "
-                    + helper.relativePos(plugged.blockPosition()).toShortString() + " (it may bite fresh or setting soil)");
+                    + TestIsolation.relative(helper, plugged.blockPosition()).toShortString() + " (it may bite fresh or setting soil)");
             helper.assertTrue(plugCellLeft[0] == moundAll - 1, "the plugged cell lost " + (moundAll - plugCellLeft[0])
                     + " blocks (only its plug may go: the dry soil round it is too hard)");
             // (it digs one straight way out, not a cave round itself: 2 blocks, about 12 s for a minor)
@@ -745,7 +745,7 @@ public class MatabeleFightTests {
         helper.runAfterDelay(3, () -> helper.assertTrue(major.getNavigator().getSurface() == Direction.UP,
                 "the major does not hang from the pocket's ceiling at the start (surface " + major.getNavigator().getSurface() + ")"));
         helper.runAfterDelay(500, () -> {
-            helper.assertTrue(outAt[0] >= 0, "the major is still shut in after 25 s at " + helper.relativePos(major.blockPosition()).toShortString()
+            helper.assertTrue(outAt[0] >= 0, "the major is still shut in after 25 s at " + TestIsolation.relative(helper, major.blockPosition()).toShortString()
                     + " (" + String.format(java.util.Locale.ROOT, "%.2f", major.getY() - cell.getY()) + " over the pocket's floor, holding its "
                     + major.getNavigator().getSurface() + ")");
             helper.succeed();
@@ -799,7 +799,7 @@ public class MatabeleFightTests {
         });
         helper.runAfterDelay(800, () -> {
             helper.assertTrue(outAt[0] >= 0, "the major is still shut in behind the held cell after 40 s at "
-                    + helper.relativePos(major.blockPosition()).toShortString());
+                    + TestIsolation.relative(helper, major.blockPosition()).toShortString());
             helper.succeed();
         });
     }

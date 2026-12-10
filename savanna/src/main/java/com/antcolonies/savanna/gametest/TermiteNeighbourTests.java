@@ -110,8 +110,8 @@ public class TermiteNeighbourTests {
             for (NestPlan.ForagingTunnel tunnel : old.foragingHoles().tunnels(level)) {
                 for (BlockPos cell : tunnel.tunnel()) {
                     BlockPos theirs = Galleries.of(young).galleryCellNear(cell, 1.0);
-                    helper.assertTrue(theirs == null, "the two colonies' galleries touch at " + helper.relativePos(cell) + " and " + (theirs == null ? null
-                            : helper.relativePos(theirs)));
+                    helper.assertTrue(theirs == null, "the two colonies' galleries touch at " + TestIsolation.relative(helper, cell) + " and " + (theirs == null ? null
+                            : TestIsolation.relative(helper, theirs)));
                 }
             }
             long tick = helper.getTick();

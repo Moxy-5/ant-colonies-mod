@@ -275,7 +275,7 @@ public class TermiteNestLifeTests {
             List<com.antcolonies.entity.AntEggEntity> eggs = colony.brood().getEggs(level);
             helper.assertTrue(eggs.size() == 1, eggs.size() + " eggs, expected 1");
             helper.assertTrue(eggs.get(0).isPlaced(),
-                    "the egg was not set down in its place (at " + helper.relativePos(eggs.get(0).blockPosition()) + ")");
+                    "the egg was not set down in its place (at " + TestIsolation.relative(helper, eggs.get(0).blockPosition()) + ")");
         });
     }
 

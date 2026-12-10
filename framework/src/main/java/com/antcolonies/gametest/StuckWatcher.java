@@ -83,7 +83,7 @@ public final class StuckWatcher {
                 long still = tracker.observe(insect.getUUID(), insect.position(), now);
                 if (still > STUCK_TICKS) {
                     helper.fail(insect.getName().getString() + " " + insect.getId() + " is stuck under the ground at "
-                            + helper.relativePos(insect.blockPosition()) + " for " + still + " ticks: step "
+                            + TestIsolation.relative(helper, insect.blockPosition()) + " for " + still + " ticks: step "
                             + legs.getNextWaypoint() + " of its route " + legs.getRoute() + ", " + legs.getReplans() + " replans; "
                             + describeSpot(level, insect, legs));
                 }

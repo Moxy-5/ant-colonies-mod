@@ -98,13 +98,13 @@ public class MatabeleFoodTests {
                 // M8 step 2c: a nestmate in the nest takes the head off (real: 9 in 10 within a day, Frank et al. 2017).
                 // (review R6-22: these three are in the nest with no foe; one that dies is a fault, never a pass)
                 .thenWaitUntil(() -> helper.assertTrue(clamped[0].isAlive() && !clamped[0].clamp().isOn(),
-                        "nobody in the nest has bitten the termite head off the worker at " + helper.relativePos(clamped[0].blockPosition())
+                        "nobody in the nest has bitten the termite head off the worker at " + TestIsolation.relative(helper, clamped[0].blockPosition())
                                 + " (goals " + clamped[0].runningGoals() + ")"))
                 // M8 step 5: nestmates lick the fresh wound and dab gland secretion on the infected one (Frank et al. 2018, 2023).
                 .thenWaitUntil(() -> helper.assertTrue(wounded[0].isAlive() && wounded[0].wounds().licks() >= 1,
-                        "nobody licked the fresh wound: " + wounded[0].wounds().describe() + " at " + helper.relativePos(wounded[0].blockPosition())))
+                        "nobody licked the fresh wound: " + wounded[0].wounds().describe() + " at " + TestIsolation.relative(helper, wounded[0].blockPosition())))
                 .thenWaitUntil(() -> helper.assertTrue(wounded[1].isAlive() && wounded[1].wounds().isDabbed(),
-                        "nobody treated the infected wound: " + wounded[1].wounds().describe() + " at " + helper.relativePos(wounded[1].blockPosition())))
+                        "nobody treated the infected wound: " + wounded[1].wounds().describe() + " at " + TestIsolation.relative(helper, wounded[1].blockPosition())))
                 .thenExecute(() -> {
                     pile.stock(level, 2); // (the queen may have been fed the rest meanwhile)
                     int good = pile.edible();
@@ -335,9 +335,9 @@ public class MatabeleFoodTests {
             if (heldWrong[0] == null && hurt[0].clamp().isHeldStill()) {
                 BlockPos at = hurt[0].blockPosition();
                 if (!hurt[0].getNavigator().isDone()) {
-                    heldWrong[0] = "held still with a route at " + helper.relativePos(at);
+                    heldWrong[0] = "held still with a route at " + TestIsolation.relative(helper, at);
                 } else if (!colony.nest().getAllRoomCells(level).contains(at)) {
-                    heldWrong[0] = "held still outside the rooms at " + helper.relativePos(at);
+                    heldWrong[0] = "held still outside the rooms at " + TestIsolation.relative(helper, at);
                 }
             }
         });
@@ -362,14 +362,14 @@ public class MatabeleFoodTests {
                     helper.assertTrue(ant.clamp().isOn(), "no head on the worker's leg");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(!hurt[0].isAlive() || !hurt[0].clamp().isOn(),
-                        "nobody has taken the termite head off the worker at " + helper.relativePos(hurt[0].blockPosition())
+                        "nobody has taken the termite head off the worker at " + TestIsolation.relative(helper, hurt[0].blockPosition())
                                 + " (goals " + hurt[0].runningGoals() + "; carers at once at most " + mostCarers[0] + ")"))
                 .thenExecute(() -> {
                     helper.assertTrue(hurt[0].isAlive() && held[0] > 0, "the head did not come off by a nestmate's care: alive "
                             + hurt[0].isAlive() + ", held still " + held[0] + " ticks, " + (level.getGameTime() - held[1]) + " ticks after it was set down");
                     SavannaMod.LOGGER.info("[care] the head came off {} ticks after the worker was set down at the entrance; held still"
                             + " {} ticks; at most {} nestmate(s) set off for it at once; now at {}", level.getGameTime() - held[1], held[0],
-                            mostCarers[0], helper.relativePos(hurt[0].blockPosition()));
+                            mostCarers[0], TestIsolation.relative(helper, hurt[0].blockPosition()));
                     helper.assertTrue(heldWrong[0] == null, "the worker was " + heldWrong[0]);
                     helper.assertTrue(mostCarers[0] == 1, mostCarers[0] + " nestmates set off to take the head off at once");
                 })

@@ -12,6 +12,7 @@ import com.antcolonies.savanna.block.AlgaeBlock;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.registry.SavannaEntities;
 import com.antcolonies.savanna.worldgen.RiverAlgaeFeature;
+import com.antcolonies.gametest.TestIsolation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -4325,8 +4326,8 @@ public class RiverLifeTests {
             grazed[1] |= tadpole.action() == com.antcolonies.savanna.animal.TadpoleEntity.GRAZE && under(tadpole, forSnail, forTadpole);
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(grazed[0], "the snail never grazed under a dying mat (" + helper.relativePos(snail.blockPosition()) + ")");
-            helper.assertTrue(grazed[1], "the tadpole never grazed under a dying mat (" + helper.relativePos(tadpole.blockPosition()) + ")");
+            helper.assertTrue(grazed[0], "the snail never grazed under a dying mat (" + TestIsolation.relative(helper, snail.blockPosition()) + ")");
+            helper.assertTrue(grazed[1], "the tadpole never grazed under a dying mat (" + TestIsolation.relative(helper, tadpole.blockPosition()) + ")");
         });
     }
 
@@ -4344,7 +4345,7 @@ public class RiverLifeTests {
         });
         helper.succeedWhen(() -> helper.assertTrue(picked[0] && !isMat(helper, row[3]), "the crab " + (picked[0] ? "picked" : "never picked")
                 + " at the outer dying mat, which is " + (isMat(helper, row[3]) ? "still there" : "gone") + " (the crab at "
-                + helper.relativePos(crab.blockPosition()) + ")"));
+                + TestIsolation.relative(helper, crab.blockPosition()) + ")"));
     }
 
     /**
@@ -4850,7 +4851,7 @@ public class RiverLifeTests {
             farHid[0] |= far.hiding().hidden();
             for (int i = 0; i < 2; i++) {
                 if (hidden(both[i])) {
-                    helper.assertTrue(inCover(helper, both[i]), "a fish counts as hidden out of the reeds, at " + helper.relativePos(both[i].blockPosition()));
+                    helper.assertTrue(inCover(helper, both[i]), "a fish counts as hidden out of the reeds, at " + TestIsolation.relative(helper, both[i].blockPosition()));
                     hidFor[i]++;
                 } else if (hidFor[i] >= 60) {
                     cameOut[i] = true;
@@ -4860,8 +4861,8 @@ public class RiverLifeTests {
         helper.succeedWhen(() -> {
             helper.assertFalse(farHid[0], "a barb with no cover near hid");
             helper.assertTrue(cameOut[0] && cameOut[1], "barb: hid " + hidFor[0] + " ticks" + (cameOut[0] ? ", came out" : "") + "; tilapia: hid "
-                    + hidFor[1] + " ticks" + (cameOut[1] ? ", came out" : "") + " (barb at " + helper.relativePos(barb.blockPosition())
-                    + ", tilapia at " + helper.relativePos(tilapia.blockPosition()) + ")");
+                    + hidFor[1] + " ticks" + (cameOut[1] ? ", came out" : "") + " (barb at " + TestIsolation.relative(helper, barb.blockPosition())
+                    + ", tilapia at " + TestIsolation.relative(helper, tilapia.blockPosition()) + ")");
         });
     }
 
@@ -4891,7 +4892,7 @@ public class RiverLifeTests {
             }
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(catfish[0] != null, "the barb never hid in the reeds (at " + helper.relativePos(hiding.blockPosition()) + ")");
+            helper.assertTrue(catfish[0] != null, "the barb never hid in the reeds (at " + TestIsolation.relative(helper, hiding.blockPosition()) + ")");
             helper.assertTrue(hiding.isAlive() && !hiding.isRemoved(), "the catfish took the barb hidden in the reeds");
             helper.assertTrue(open[0].isRemoved(), "the catfish has not taken the barb in open water (it is "
                     + String.format("%.1f", catfish[0].distanceTo(open[0])) + " blocks off it)");
@@ -4919,7 +4920,7 @@ public class RiverLifeTests {
         helper.succeedWhen(() -> {
             BlockPos rest = croc.crecheRestSpot();
             helper.assertTrue(rest != null && com.antcolonies.savanna.animal.RiverCover.isCover(helper.getLevel(), rest),
-                    "the hatchling's resting spot " + (rest == null ? "is none" : helper.relativePos(rest) + " is not in the reeds"));
+                    "the hatchling's resting spot " + (rest == null ? "is none" : TestIsolation.relative(helper, rest) + " is not in the reeds"));
             helper.assertTrue(loneCreche.equals(lone.crecheRestSpot()), "with no reeds near, the hatchling rests at " + lone.crecheRestSpot() + ", not its crÃ¨che");
             double off = croc.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(rest));
             helper.assertTrue(off < 4.5, "the hatchling is " + String.format("%.1f", off) + " blocks from its spot in the reeds");
@@ -5012,7 +5013,7 @@ public class RiverLifeTests {
             }
         });
         helper.runAtTickTime(1150, () -> {
-            helper.assertTrue(grazed[0], "the distichodus never grazed (at " + helper.relativePos(fish.blockPosition()) + ")");
+            helper.assertTrue(grazed[0], "the distichodus never grazed (at " + TestIsolation.relative(helper, fish.blockPosition()) + ")");
             helper.assertTrue(bitAt[0] >= 0, "the distichodus grazed but never bit the outer mat away");
             helper.succeed();
         });

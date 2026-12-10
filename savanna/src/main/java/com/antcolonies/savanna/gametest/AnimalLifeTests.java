@@ -14,6 +14,7 @@ import com.antcolonies.savanna.animal.SnailEntity;
 import com.antcolonies.savanna.animal.TilapiaEntity;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.gametest.TestIsolation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -205,9 +206,9 @@ public class AnimalLifeTests {
         net.minecraft.server.level.ServerPlayer[] danger = {null};
         helper.runAtTickTime(2990, () -> helper.fail("stuck at stage " + stage[0] + " (players " + helper.getLevel().players().size()
                 + ", room " + com.antcolonies.animal.RoomToBreed.here(male, male.life().numbers().localLimit()) + "): male nest " + male.nest() + " wants " + male.wantsNestNow
-                + " ready " + male.life().readyToBreed() + " in water " + male.isInWater() + " at " + helper.relativePos(male.blockPosition())
+                + " ready " + male.life().readyToBreed() + " in water " + male.isInWater() + " at " + TestIsolation.relative(helper, male.blockPosition())
                 + "; female ready " + female.life().readyToBreed() + " partner " + female.life().partner() + " eggs " + female.eggsInMouth()
-                + " at " + helper.relativePos(female.blockPosition()) + " stage " + female.life().stage() + " age " + female.life().age()
+                + " at " + TestIsolation.relative(helper, female.blockPosition()) + " stage " + female.life().stage() + " age " + female.life().age()
                 + "; his id " + male.getUUID() + " his partner " + male.life().partner() + " d " + female.distanceTo(male) + " fpos " + female.position()
                 + " mpos " + male.position() + " fnav done " + female.getNavigation().isDone() + " fpath " + female.getNavigation().getPath()
                 + " fgoals " + female.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList()
@@ -334,8 +335,8 @@ public class AnimalLifeTests {
         net.minecraft.world.phys.Vec3 aFrom = a.position(), bFrom = b.position();
         boolean[] laying = {false};
         helper.runAtTickTime(3590, () -> helper.fail("snails stuck: laying " + laying[0] + " a " + a.eggsToLay() + " ready " + a.life().readyToBreed()
-                + " partner " + a.life().partner() + " at " + helper.relativePos(a.blockPosition()) + "; b " + b.eggsToLay() + " ready "
-                + b.life().readyToBreed() + " at " + helper.relativePos(b.blockPosition()) + " hidden " + a.isHidden() + "/" + b.isHidden()
+                + " partner " + a.life().partner() + " at " + TestIsolation.relative(helper, a.blockPosition()) + "; b " + b.eggsToLay() + " ready "
+                + b.life().readyToBreed() + " at " + TestIsolation.relative(helper, b.blockPosition()) + " hidden " + a.isHidden() + "/" + b.isHidden()
                 // (measured for BUGS 242, 270: the pair sat on their spawn blocks for the whole test, which room alone does not explain)
                 + "; alive " + a.isAlive() + "/" + b.isAlive() + " removed " + a.isRemoved() + "/" + b.isRemoved()
                 + " moved " + String.format("%.1f/%.1f", a.position().distanceTo(aFrom), b.position().distanceTo(bFrom))
@@ -362,7 +363,7 @@ public class AnimalLifeTests {
             StringBuilder seen = new StringBuilder();
             for (BlockPos c : clutches) {
                 EggClutchBlockEntity e = (EggClutchBlockEntity) helper.getLevel().getBlockEntity(c);
-                seen.append(helper.relativePos(c).toShortString()).append(" ").append(helper.getLevel().getBlockState(c).getValue(com.antcolonies.savanna.block.SnailEggsBlock.FACING))
+                seen.append(TestIsolation.relative(helper, c).toShortString()).append(" ").append(helper.getLevel().getBlockState(c).getValue(com.antcolonies.savanna.block.SnailEggsBlock.FACING))
                         .append(" x").append(e == null ? -1 : e.count()).append(" at ").append(e == null ? -1 : helper.getLevel().getGameTime() - e.laid()).append("; ");
             }
             helper.assertTrue(clutches.size() == 2, clutches.size() + " clutches laid by the pair (2 wanted): " + seen);
@@ -444,9 +445,9 @@ public class AnimalLifeTests {
         double[] nearest = {Double.MAX_VALUE};
         int[] eggs = {0};
         helper.runAtTickTime(1990, () -> helper.fail("crabs stuck at stage " + stage[0] + ": male ready " + male.life().readyToBreed()
-                + " doing " + male.doing() + " at " + helper.relativePos(male.blockPosition()) + "; female ready "
+                + " doing " + male.doing() + " at " + TestIsolation.relative(helper, male.blockPosition()) + "; female ready "
                 + female.life().readyToBreed() + " doing " + female.doing() + " eggs " + female.eggsUnderFlap() + " at "
-                + helper.relativePos(female.blockPosition()) + " riders " + female.getPassengers().size()
+                + TestIsolation.relative(helper, female.blockPosition()) + " riders " + female.getPassengers().size()
                 + "; closest to the courting distance " + nearest[0]));
         helper.onEachTick(() -> {
             long now = helper.getLevel().getGameTime();
@@ -550,9 +551,9 @@ public class AnimalLifeTests {
         helper.runAtTickTime(3590, () -> {
             AnimalLife.setRainForTests(null);
             helper.fail("catfish stuck at stage " + stage[0] + ": female ready " + female.life().readyToBreed() + " partner "
-                    + female.life().partner() + " eggs " + female.eggsToScatter() + " at " + helper.relativePos(female.blockPosition())
+                    + female.life().partner() + " eggs " + female.eggsToScatter() + " at " + TestIsolation.relative(helper, female.blockPosition())
                     + " shallows " + female.shallows() + "; male partner " + male.life().partner() + " curled " + curled[0]
-                    + " at " + helper.relativePos(male.blockPosition()) + " d " + male.distanceTo(female));
+                    + " at " + TestIsolation.relative(helper, male.blockPosition()) + " d " + male.distanceTo(female));
         });
         helper.onEachTick(() -> {
             curled[0] |= male.isCourting();
@@ -709,8 +710,8 @@ public class AnimalLifeTests {
             com.antcolonies.colony.Watchers.setPretend(List.of());
             helper.fail("crocodiles stuck at stage " + stage[0] + ": seen " + java.util.Arrays.toString(seen) + "; female gravid "
                     + female.gravid + " nest " + female.nestAt() + " show " + female.show() + " carrying " + female.carrying()
-                    + " at " + helper.relativePos(female.blockPosition()) + " in water " + female.isInWater()
-                    + "; male ready " + male.life().readyToBreed() + " show " + male.show() + " at " + helper.relativePos(male.blockPosition()));
+                    + " at " + TestIsolation.relative(helper, female.blockPosition()) + " in water " + female.isInWater()
+                    + "; male ready " + male.life().readyToBreed() + " show " + male.show() + " at " + TestIsolation.relative(helper, male.blockPosition()));
         });
         helper.onEachTick(() -> {
             switch (stage[0]) {
@@ -924,13 +925,13 @@ public class AnimalLifeTests {
         helper.runAtTickTime(2390, () -> {
             AnimalLife.setRainForTests(null);
             helper.fail("the frogs never bred: clasped " + clasped[0] + ", her partner " + female.life().partner() + ", laid at " + female.lastClutch()
-                    + ", she at " + helper.relativePos(female.blockPosition()) + ", he at " + helper.relativePos(male.blockPosition()));
+                    + ", she at " + TestIsolation.relative(helper, female.blockPosition()) + ", he at " + TestIsolation.relative(helper, male.blockPosition()));
         });
         helper.succeedWhen(() -> {
             BlockPos eggs = female.lastClutch();
             helper.assertTrue(clasped[0], "he never clasped her");
             helper.assertTrue(eggs != null, "no eggs laid yet");
-            helper.assertTrue(helper.getLevel().getBlockState(eggs).is(SavannaBlocks.FROG_EGGS.get()), "no eggs at " + helper.relativePos(eggs));
+            helper.assertTrue(helper.getLevel().getBlockState(eggs).is(SavannaBlocks.FROG_EGGS.get()), "no eggs at " + TestIsolation.relative(helper, eggs));
             int count = ((EggClutchBlockEntity) helper.getLevel().getBlockEntity(eggs)).count();
             helper.assertTrue(count >= 8 && count <= 12, count + " eggs (8 to 12 wanted)");
             helper.assertTrue(!male.isPassenger() && !female.isVehicle(), "the pair never parted");
@@ -1016,7 +1017,7 @@ public class AnimalLifeTests {
             helper.assertTrue(puffed[0], "the father never puffed up at the monitor (" + String.format("%.1f", father.distanceTo(monitor)) + " blocks off)");
             helper.assertTrue(monitor.getHealth() < full, "the father never bit the monitor (" + lunges[0] + " lunges, nearest "
                     + String.format("%.2f", nearest[0]) + ", the monitor " + String.format("%.2f", monitor.getBbWidth()) + " wide, the frog at "
-                    + helper.relativePos(father.blockPosition()) + ", the monitor at " + helper.relativePos(monitor.blockPosition()) + ")");
+                    + TestIsolation.relative(helper, father.blockPosition()) + ", the monitor at " + TestIsolation.relative(helper, monitor.blockPosition()) + ")");
         });
     }
 

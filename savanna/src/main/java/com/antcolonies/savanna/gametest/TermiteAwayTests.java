@@ -625,7 +625,7 @@ public class TermiteAwayTests {
                         }
                     }
                     colony.food().rescanPlantsSoon();
-                    SavannaMod.LOGGER.info("[step4-test] tick {}: far hole {}, tufts {}", tick, helper.relativePos(far[0]),
+                    SavannaMod.LOGGER.info("[step4-test] tick {}: far hole {}, tufts {}", tick, TestIsolation.relative(helper, far[0]),
                             java.util.Arrays.stream(spot, 0, 3).map(helper::relativePos).toList());
                     since[0] = 0;
                     stage[0] = 2;
@@ -734,7 +734,7 @@ public class TermiteAwayTests {
                     helper.assertTrue(galleries.length() <= galleries.lengthAllowed() + 2 * (pieceLength + 3),
                             "the galleries grew past what the workers allow:" + galleries.describe(level));
                     for (NestPlan.ForagingTunnel tunnel : tunnels) {
-                        helper.assertTrue(flat(tunnel.hole(), center) <= reach + 2.5, "a hole at " + helper.relativePos(tunnel.hole())
+                        helper.assertTrue(flat(tunnel.hole(), center) <= reach + 2.5, "a hole at " + TestIsolation.relative(helper, tunnel.hole())
                                 + " lies past the reach of " + reach);
                     }
                     // Away again: a known tuft with 1 piece left by the farthest grown piece that leads on from no other, dug out
@@ -749,13 +749,13 @@ public class TermiteAwayTests {
                     }
                     helper.assertTrue(grown[0] != null, "no grown far piece:" + galleries.describe(level));
                     spot[4] = groundSpot(helper, colony, grown[0], 2, 3.5, at -> true);
-                    helper.assertTrue(spot[4] != null, "no room for a tuft by the grown piece " + helper.relativePos(grown[0]));
+                    helper.assertTrue(spot[4] != null, "no room for a tuft by the grown piece " + TestIsolation.relative(helper, grown[0]));
                     level.setBlock(spot[4], com.antcolonies.savanna.registry.SavannaBlocks.DRY_GRASS.get().defaultBlockState(), 3);
                     colony.food().setPiecesCutForTests(spot[4], 3);
                     colony.foodMap().knowForTests(spot[4]);
                     colony.food().rescanPlantsSoon();
                     colony.population().addNewMembers(Caste.WORKER, level.getGameTime() - colony.profile().worker().builderUntilTicks() - 1000, 300);
-                    SavannaMod.LOGGER.info("[step4-test] tick {}: grown {}; a tuft by the piece to {}", tick, report.describe(), helper.relativePos(grown[0]));
+                    SavannaMod.LOGGER.info("[step4-test] tick {}: grown {}; a tuft by the piece to {}", tick, report.describe(), TestIsolation.relative(helper, grown[0]));
                     since[0] = 0;
                     stage[0] = 7;
                 }
@@ -809,7 +809,7 @@ public class TermiteAwayTests {
                             "the branches due should be filled in on return and counted: " + filled + " filled; " + report.describe());
                     for (BlockPos piece : galleries.pieceHoles()) {
                         helper.assertTrue(!piecesBefore.contains(piece) || galleries.isFirstArm(piece) || galleries.lastUsed(piece) >= agedAt[0],
-                                "the piece to " + helper.relativePos(piece) + " led to no food for 11 days and was not filled in at once:"
+                                "the piece to " + TestIsolation.relative(helper, piece) + " led to no food for 11 days and was not filled in at once:"
                                         + galleries.describe(level));
                     }
                     helper.succeed();

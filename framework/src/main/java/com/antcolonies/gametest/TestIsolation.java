@@ -98,6 +98,16 @@ public final class TestIsolation {
     }
 
     /**
+     * Where a world position lies from the test's corner: the plain offset, the opposite of {@code helper.absolutePos}
+     * ({@code helper.absolutePos(relative(helper, p)) == p}). Use this, never Minecraft's {@code helper.relativePos}: in
+     * 1.21.1 that one turns the position 180 degrees about the corner in an unturned test (ours), so it gives the negated
+     * offset and anything placed or compared through it lands on the mirror point (BUGS 642).
+     */
+    public static BlockPos relative(GameTestHelper helper, BlockPos pos) {
+        return pos.subtract(helper.absolutePos(BlockPos.ZERO));
+    }
+
+    /**
      * Whether two spots lie in the arenas of two different running tests (always false outside the test server): a check
      * that keeps things apart in the world, such as new land's mounds, never counts another test's colony (BUGS 152).
      */

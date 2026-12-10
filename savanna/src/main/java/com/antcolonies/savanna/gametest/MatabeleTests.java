@@ -5,6 +5,7 @@ import com.antcolonies.gametest.TestAnts;
 import com.antcolonies.gametest.TestWatch;
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.gametest.TestIsolation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -53,12 +54,12 @@ public class MatabeleTests {
                     phase[i] = 1;
                 } else if (phase[i] == 1 && ant.getNavigator().isDone()) {
                     helper.assertTrue(!ant.getNavigator().hasFailed() && ant.blockPosition().equals(top),
-                            name + " did not get onto the pillar's top (at " + helper.relativePos(ant.blockPosition()) + ")");
+                            name + " did not get onto the pillar's top (at " + TestIsolation.relative(helper, ant.blockPosition()) + ")");
                     helper.assertTrue(ant.getNavigator().moveTo(beyond, 1.0), "no route down the pillar for " + name);
                     phase[i] = 2;
                 } else if (phase[i] == 2 && ant.getNavigator().isDone()) {
                     helper.assertTrue(!ant.getNavigator().hasFailed() && ant.blockPosition().equals(beyond),
-                            name + " did not get back down (at " + helper.relativePos(ant.blockPosition()) + ")");
+                            name + " did not get back down (at " + TestIsolation.relative(helper, ant.blockPosition()) + ")");
                     phase[i] = 3;
                 }
             }
@@ -157,7 +158,7 @@ public class MatabeleTests {
                         stillFrom = here;
                         stillSince = (int) helper.getTick();
                     } else if (helper.getTick() - stillSince > 100) {
-                        helper.fail(name + " stood still 5 s at " + helper.relativePos(ant.blockPosition()) + " ("
+                        helper.fail(name + " stood still 5 s at " + TestIsolation.relative(helper, ant.blockPosition()) + " ("
                                 + String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", here.x, here.y, here.z)
                                 + ") on its way to " + legs[leg].offset(ox, 0, oz));
                     }
@@ -167,7 +168,7 @@ public class MatabeleTests {
                 boolean there = near == 0 ? ant.blockPosition().equals(goal)
                         : ant.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(goal)) <= near;
                 helper.assertTrue(!ant.getNavigator().hasFailed() && there, name + " did not get to " + legs[leg].offset(ox, 0, oz)
-                        + " (at " + helper.relativePos(ant.blockPosition()) + ")");
+                        + " (at " + TestIsolation.relative(helper, ant.blockPosition()) + ")");
             }
             leg++;
             stillFrom = null;

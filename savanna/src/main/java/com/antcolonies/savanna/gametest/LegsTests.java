@@ -54,6 +54,28 @@ public class LegsTests {
         return distanceSquared <= 5 ? 2 : distanceSquared <= 10 ? 1 : 0;
     }
 
+    /**
+     * The test kit's {@code TestIsolation.relative} is the true opposite of {@code helper.absolutePos} (BUGS 642): a block
+     * set at a relative place is found there again, while Minecraft's own {@code relativePos} gives its mirror about the
+     * test's corner in our unturned tests (checked too, so a Minecraft update that fixes it shows here).
+     */
+    @GameTest(template = "arena", timeoutTicks = 20)
+    public static void relativePlacesComeBackWhereTheyWerePut(GameTestHelper helper) {
+        for (BlockPos rel : List.of(new BlockPos(3, SURFACE + 1, 5), new BlockPos(17, SURFACE + 2, 2), new BlockPos(0, 1, 0))) {
+            helper.setBlock(rel, Blocks.GOLD_BLOCK);
+            BlockPos world = helper.absolutePos(rel);
+            helper.assertTrue(helper.getLevel().getBlockState(world).is(Blocks.GOLD_BLOCK), "no block where absolutePos said " + rel);
+            helper.assertTrue(com.antcolonies.gametest.TestIsolation.relative(helper, world).equals(rel),
+                    rel + " came back as " + com.antcolonies.gametest.TestIsolation.relative(helper, world));
+            helper.assertTrue(helper.absolutePos(com.antcolonies.gametest.TestIsolation.relative(helper, world)).equals(world),
+                    "absolutePos(relative(" + world + ")) is not " + world);
+            BlockPos minecrafts = helper.relativePos(world); // only here, to show the fault BUGS 642 works round
+            helper.assertTrue(minecrafts.equals(new BlockPos(-rel.getX(), rel.getY(), -rel.getZ())),
+                    "Minecraft's relativePos no longer mirrors " + rel + " (gives " + minecrafts + "): BUGS 642's note may be out of date");
+        }
+        helper.succeed();
+    }
+
     /** The queen (bigger and slower than a worker) walks from the seed store up the shaft to the surface and back down. */
     @GameTest(template = "arena", timeoutTicks = 5000, skyAccess = true)
     public static void queenWalksFromTheRoomUpToTheSurfaceAndBackDown(GameTestHelper helper) {

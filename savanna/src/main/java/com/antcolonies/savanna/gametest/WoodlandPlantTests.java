@@ -16,6 +16,7 @@ import com.antcolonies.savanna.block.plant.WoodlandFlowerBlock;
 import com.antcolonies.savanna.block.plant.WoodlandPlant;
 import com.antcolonies.savanna.registry.SavannaItems;
 import com.antcolonies.savanna.registry.WoodlandPlantBlocks;
+import com.antcolonies.gametest.TestIsolation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -615,7 +616,7 @@ public class WoodlandPlantTests {
                 BlockPos a = bushes.get(i), c = bushes.get(j);
                 int apart = Math.max(Math.abs(a.getX() - c.getX()), Math.abs(a.getZ() - c.getZ()));
                 helper.assertTrue(clump[i] == clump[j] || apart >= 6, "bushes of two clumps " + apart + " apart (roots): "
-                        + helper.relativePos(a) + ", " + helper.relativePos(c));
+                        + TestIsolation.relative(helper, a) + ", " + TestIsolation.relative(helper, c));
             }
         }
         SavannaMod.LOGGER.info("[woodland plants] new land's rules over 9 squares, 3 passes: {} plants said laid, {} found: {} bushes in {} clumps, "

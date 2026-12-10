@@ -14,6 +14,7 @@ import com.antcolonies.savanna.block.burrow.BurrowAirBlock;
 import com.antcolonies.savanna.block.burrow.SpoilBlock;
 import com.antcolonies.savanna.block.burrow.TurfLipBlock;
 import com.antcolonies.savanna.registry.BurrowBlocks;
+import com.antcolonies.gametest.TestIsolation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -301,7 +302,7 @@ public class WarthogBurrowTests {
     /** A burrow dug facing south with its top at relative (20, FEET, 7) on a deep field, and a sow with this many piglets near it. */
     static List<WarthogEntity> familyAtBurrow(GameTestHelper helper, WarthogBurrow.Site site, int piglets) {
         WarthogBurrow.digWhole(helper.getLevel(), site);
-        BlockPos top = helper.relativePos(site.top());
+        BlockPos top = TestIsolation.relative(helper, site.top());
         List<WarthogEntity> all = new java.util.ArrayList<>();
         all.add(WarthogTests.warthog(helper, 15, 3, Sex.FEMALE, false, top));
         for (int i = 0; i < piglets; i++) {

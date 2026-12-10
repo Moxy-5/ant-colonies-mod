@@ -21,6 +21,7 @@ import com.antcolonies.savanna.registry.WoodlandPlantBlocks;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.registry.SavannaEntities;
 import com.antcolonies.savanna.registry.SavannaMobCategories;
+import com.antcolonies.gametest.TestIsolation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -604,9 +605,9 @@ public class SmallCreatureTests {
         helper.succeedWhen(() -> {
             StringBuilder all = new StringBuilder();
             for (ArmoredGroundCricketEntity c : crickets) {
-                BlockPos rel = helper.relativePos(c.blockPosition());
+                BlockPos rel = TestIsolation.relative(helper, c.blockPosition());
                 all.append(String.format(" [%.2f %.2f %.2f rel %s in %s %s]", c.getX(), c.getY(), c.getZ(), rel.toShortString(),
-                        c.hideBushForTests() == null ? "-" : helper.relativePos(c.hideBushForTests()).toShortString(), c.about()));
+                        c.hideBushForTests() == null ? "-" : TestIsolation.relative(helper, c.hideBushForTests()).toShortString(), c.about()));
             }
             if (!roosted[0]) {
                 boolean[][] sat = new boolean[2][BushHides.PLACES];

@@ -204,7 +204,7 @@ public class WarthogBirthTests {
         WarthogBurrowTests.deepField(helper, 0, 0, 40, 40, 6);
         WarthogBurrow.Site site = new WarthogBurrow.Site(helper.absolutePos(new BlockPos(20, FEET, 8)), Direction.SOUTH);
         WarthogBurrow.digWhole(helper.getLevel(), site);
-        BlockPos top = helper.relativePos(site.top());
+        BlockPos top = TestIsolation.relative(helper, site.top());
         WarthogEntity sow = warthog(helper, 15, 3, Sex.FEMALE, false, top, new UUID(Long.MAX_VALUE, 7L));
         WarthogEntity daughter = warthog(helper, 17, 3, Sex.FEMALE, false, top, new UUID(0L, 1L));
         daughter.setMother(sow.getUUID());
