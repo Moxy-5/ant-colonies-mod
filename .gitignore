@@ -45,6 +45,7 @@ run-test-shards/
 run-test-reruns/
 run-soak/
 run-hole-soak/
+run-python-soak/
 run-flight/
 __pycache__/
 references/anim_lab/

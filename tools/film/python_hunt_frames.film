@@ -1,0 +1,67 @@
+# The rock python's hunt, frame by frame (2026-12-10, docs/plans/python-hunt.md, step 4; CLAUDE.md's hard rule: every
+# move checked in the game, frozen and stepped, from three sides). NOT SHOT YET: no films till the user says so.
+# A burrow facing east (its top at 59 -56 0, the trench x 60 to 71), a sow and two newborn piglets grazing 34 blocks west
+# of it, a python of size 1 to the north-west. The command sets the python hunting at once: it picks a spot on the
+# family's way home (about x 44 to 53, z near 0), slithers to a point behind it and creeps in; once it lies in wait the
+# clock jumps to 17:30 and the family walks home; a piglet comes by, is drawn onto its spot and taken. Filmed: the creep
+# in, the wait, the strike and the coils (stepped 3 ticks a picture, from the three cameras in turn), the swallow, the
+# python lying on swollen and then asleep in the bun.
+# Cameras: all 5 or more blocks up, off the family's line (z 0) and outside the python's body's reach (8 blocks from its
+# head) as far as it can lie; nothing else is put near them. Read the cameras again against where the python lay in
+# the first film (its spot is the duet's, not fixed) before shooting it again.
+#   ./gradlew runFilm -PfilmScene=tools/film/python_hunt_frames.film   pictures in run-film/screenshots/python_hunt_frames/
+scene python_hunt_frames
+cmd gamerule doDaylightCycle false
+cmd time set 10000
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 16 -56 -28 80 -40 28 minecraft:air
+cmd fill 16 -63 -28 80 -58 28 minecraft:dirt
+cmd fill 16 -57 -28 80 -57 28 minecraft:grass_block
+lens 50
+wait 60
+cmd summon antcolonies:warthog 25.5 -56 0.5 {Life:{Sex:"female",Age:400000,OwnSize:1.0f},Home:[I;59,-56,0],Burrow:{Origin:[I;60,-56,0],Facing:"east"},CustomName:'"film-sow"',Rotation:[-90f,0f]}
+cmd summon antcolonies:warthog 24.5 -56 -1.5 {Life:{Sex:"male",Age:0,OwnSize:1.0f},Home:[I;59,-56,0],Burrow:{Origin:[I;60,-56,0],Facing:"east"},CustomName:'"film-p1"',Rotation:[-90f,0f]}
+cmd summon antcolonies:warthog 26.5 -56 2.5 {Life:{Sex:"female",Age:0,OwnSize:1.0f},Home:[I;59,-56,0],Burrow:{Origin:[I;60,-56,0],Facing:"east"},CustomName:'"film-p2"',Rotation:[-90f,0f]}
+cmd antcolonies warthog burrow 60 -56 0 east force
+cmd summon antcolonies:african_rock_python 40.5 -56 22.5 {Life:{Sex:"female",Age:400000,OwnSize:1.0f},CustomName:'"film-python"',PersistenceRequired:1b,Rotation:[180f,0f]}
+wait 20
+cmd antcolonies python hunt
+# --- the creep in, from high in the south-west, three quarters
+camera 30.5 -48.0 18.5 -125 32
+until hunt=creeping,name=film-python 1600
+burst creep_three 40 5
+until hunt=waiting,name=film-python 1600
+wait 40
+shot waiting_three
+# --- the wait seen from the east along the family's way home (over the burrow's bank), then from above
+camera 78.5 -51.0 0.5 90 12
+shot waiting_east
+camera 48.5 -40.0 0.5 0 89
+shot waiting_top
+# --- 17:30: the family walks home; the strike and the coils from the three cameras in turn
+cmd time set 11500
+camera 30.5 -48.0 18.5 -125 32
+until duet=python_eat_piglet,name=film-python 2400 freeze
+burst strike_three 60 3
+cmd tick unfreeze
+wait 60
+camera 78.5 -51.0 0.5 90 12
+burst coils_east 30 4
+camera 48.5 -40.0 0.5 0 89
+burst coils_top 30 4
+# --- the swallow, and lying on swollen
+until duet_tick=209,name=film-python 400
+camera 30.5 -48.0 18.5 -125 32
+burst swallow_three 30 4
+until duet=none,name=film-python 400
+wait 10
+shot full_three
+camera 48.5 -40.0 0.5 0 89
+shot full_top
+# --- asleep the next evening, in the bun
+cmd time set 10000
+until doing=sleep,name=film-python 3000
+wait 40
+shot asleep_top
+cmd gamerule doDaylightCycle true

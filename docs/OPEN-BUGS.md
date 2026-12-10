@@ -10,11 +10,11 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 33 |
+| In the game: B, it looks or plays wrong | 34 |
 | In the game: C, small or rare | 88 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 226 |
-| Tool faults | 15 |
+| Tool faults | 16 |
 | *Test flakes, in `docs/TEST-FLAKES.md`* | *106* |
 
 ## A: it breaks play (1)
@@ -23,7 +23,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (33)
+## B: it looks or plays wrong (34)
 
 A player will likely see it, and the game goes on.
 
@@ -44,6 +44,7 @@ A player will likely see it, and the game goes on.
 - **591** A big spider's legs poke into its burrow's walls on the way down and up; a small one's barely touch them.
 - **639** Moths only reach tree holes about 40 blocks away in woodland (trees block their flight), so most rest on bark though a hole is free farther off.
 - **640** crocodiles never catch impala (or any of our land animals) at the water: their prey rule only counts Minecraft's own animals.
+- **643** pythons in the world almost never hunt: young warthogs out of the burrow are always too big for the python's swallowing animation.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
@@ -559,7 +560,7 @@ given; *half fixed* says what is left; no word means nobody has started it.
   - *Open:* . The notes still say every 96 blocks (`worldgen/EagleHomes.java`'s class note). Since step 8 and the quiet savannas there are a little fewer eagles than counted here: only at big trees still standing (the 72 percent living and ...
 - **R13-27** When one of a pair dies, the other never takes a new mate
 
-## Tool faults (15)
+## Tool faults (16)
 
 Faults in the test and film tools, not in the game.
 
@@ -578,6 +579,7 @@ Faults in the test and film tools, not in the game.
 - **578** A viewer page fault: a bone moving sideways is drawn on the wrong side on the model pages; the game is right. Worked round on the spider's page.
 - **586** The film-reading tool calls a spider's back feet in its burrow "sliding" when they are only stepping on the shaft's walls.
 - **594** A film's first picture taken before its first `aim` camera has settled
+- **642** a Minecraft test helper flips positions, so some of our game tests may check the wrong spot without failing.
 
 ## The code review so far
 

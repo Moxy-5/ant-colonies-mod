@@ -11,8 +11,10 @@ import com.antcolonies.animal.TrueFloors;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.ClipMap;
 import com.antcolonies.entity.body.Clips;
+import com.antcolonies.entity.body.Duets;
 import com.antcolonies.entity.body.GaitShift;
 import com.antcolonies.entity.body.Gaits;
+import com.antcolonies.entity.body.Placement;
 import com.antcolonies.entity.body.SteadyController;
 
 import net.minecraft.core.BlockPos;
@@ -68,7 +70,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * New land lays its families and lone boars ({@code worldgen/WarthogFamilyFeature}, 2026-12-03). Not yet (the plan's later
  * steps): its burrow, breeding, block moves; nothing hunts it yet.
  */
-public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
+public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced). Calm is standing, or moving in its gait. */
     public static final byte CALM = 0, KNEEL_DOWN = 1, KNEEL_GRAZE = 2, KNEEL_UP = 3, GRAZE_STAND = 4, WALLOW_DOWN = 5,
             WALLOW_ROLL = 6, WALLOW_UP = 7, REST_DOWN = 8, REST = 9, REST_UP = 10, DRINK = 11, MOOD_ALERT = 12, SNIFF_GRUNT = 13,
@@ -148,6 +150,8 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     private static final EntityDataAccessor<Byte> DATA_LIFE = AnimalLife.dataFor(WarthogEntity.class);
     /** Where it is about its burrow ({@link WarthogDen}: out, going in or out, backing, inside). */
     private static final EntityDataAccessor<Byte> DATA_DEN = SynchedEntityData.defineId(WarthogEntity.class, EntityDataSerializers.BYTE);
+    /** The duet it plays now (a young one caught by a rock python, B's part of its duets; empty: none). */
+    private static final EntityDataAccessor<CompoundTag> DATA_DUET = SynchedEntityData.defineId(WarthogEntity.class, EntityDataSerializers.COMPOUND_TAG);
     /** Its going into and out of its burrow (step 2, part B). */
     final WarthogDen den = new WarthogDen();
     /** The slope its body lies on (drawing only, degrees, nose up; eased) and the tick before's. */
@@ -223,6 +227,23 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         return TrueFloors.ground(this, level);
     }
 
+    /** Set on its place by a duet, not walking there: nothing pushes it. */
+    final Placement placement = new Placement(this);
+    private final Duets.Player duet = new Duets.Player(this, RockPythonEntity.DUETS, DATA_DUET, placement);
+    /** Drawn onto its start spot by a python lying in wait (the server; {@link WarthogGoals.LureGoal}): the python, its duet, its stage. */
+    @Nullable
+    private RockPythonEntity luredBy;
+    @Nullable
+    Duets.Duet lureDuet;
+    @Nullable
+    Duets.Stage lureStage;
+    /** In a python's duet: the clips' tick it last played (the server; where a cut leaves it). */
+    private int caughtTick = -1;
+    @Nullable
+    private Entity caughtBy;
+    @Nullable
+    private Duets.Duet caughtIn;
+
     @Override
     protected void registerGoals() {
         WarthogGoals.register(this, goalSelector);
@@ -240,11 +261,39 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         builder.define(DATA_DOING, CALM);
         builder.define(DATA_DOING_ID, 0);
         builder.define(DATA_DEN, WarthogDen.OUT);
+        Duets.Player.define(builder, DATA_DUET);
     }
 
-    /** Whether its own mind runs: not led, and not on a line into or out of its burrow nor asleep in it ({@link WarthogDen}). */
+    /**
+     * Whether its own mind runs: not led, not on a line into or out of its burrow nor asleep in it ({@link WarthogDen}),
+     * not caught in a python's duet.
+     */
     boolean free() {
-        return !led && den() == WarthogDen.OUT;
+        return !led && den() == WarthogDen.OUT && !duet.on();
+    }
+
+    /** Its duet player (both sides): B's part of a rock python's duet, caught. */
+    @Override
+    public Duets.Player duet() {
+        return duet;
+    }
+
+    /** The python drawing it onto its start spot (the server; null: none). */
+    @Nullable
+    public RockPythonEntity lure() {
+        return luredBy;
+    }
+
+    /** Draws it onto this duet's start spot for this python (the server), or lets it go (null). */
+    void lure(@Nullable RockPythonEntity python, @Nullable Duets.Duet d, @Nullable Duets.Stage st) {
+        luredBy = python;
+        lureDuet = python == null ? null : d;
+        lureStage = python == null ? null : st;
+    }
+
+    /** Its drawn size: how many times its own model's size it is drawn (a duet's sizes are these). */
+    public double drawnSize() {
+        return getScale() * MODEL_SCALE / look().share;
     }
 
     /** Where it is about its burrow (both sides): {@link WarthogDen#OUT}, {@code GOING}, {@code BACKING}, {@code INSIDE}. */
@@ -660,7 +709,10 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         if (e instanceof LionEntity lion) {
             return !lion.frozen();
         }
-        return e instanceof CrocodileEntity || e instanceof MonitorEntity || e instanceof RockPythonEntity;
+        if (e instanceof RockPythonEntity python) {
+            return !python.still();                          // a python lying still is not seen (its camouflage)
+        }
+        return e instanceof CrocodileEntity || e instanceof MonitorEntity;
     }
 
     private static double catchesEye(Entity seen, double distance, boolean moving) {
@@ -756,6 +808,8 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     @Override
     public void tick() {
         super.tick();
+        Duets.Step played = duet.tick();                // (on its duet's spot this tick, both sides: before the placement)
+        placement.afterTick();
         double dx = getX() - xo, dz = getZ() - zo, moved = Math.sqrt(dx * dx + dz * dz);
         if (moved > 0.004) {
             // a start from standing takes its real first move (BUGS 486)
@@ -774,6 +828,9 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
             burrow = near != null ? near.burrow : null;
         }
         if (led) {
+            return;
+        }
+        if (caught(played)) {
             return;
         }
         den.tick(this);
@@ -801,6 +858,46 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         if (moved > 0.02 && !down() && d != CALM && d != THREAT_CHARGE && d != TUSK_GORE) {
             setDoing(CALM);
         }
+    }
+
+    /**
+     * Caught in a python's duet (the server): while it plays it does nothing of its own. Cut short ({@code docs/plans/python-hunt.md}):
+     * before it went limp in the coils it gets away hurt and runs; after, it dies where it lies. True while it is caught.
+     */
+    private boolean caught(Duets.Step played) {
+        if (played == Duets.Step.ON) {
+            caughtTick = duet.clipTick();
+            caughtIn = duet.duet();
+            Duets.Show s = duet.show();
+            caughtBy = s == null ? null : level().getEntity(s.partner());
+            return true;
+        }
+        Duets.Duet d = caughtIn;
+        Entity by = caughtBy;
+        int at = caughtTick;
+        caughtTick = -1;
+        caughtIn = null;
+        caughtBy = null;
+        if (played != Duets.Step.CUT || at < 0 || d == null) {
+            return false;
+        }
+        int limp = Integer.MAX_VALUE;
+        for (Duets.Beat b : d.beats()) {
+            if (b.name().endsWith("_limp")) {
+                limp = b.tick();
+            }
+        }
+        net.minecraft.world.damagesource.DamageSource bite = by instanceof LivingEntity l ? damageSources().mobAttack(l) : damageSources().generic();
+        if (at >= limp) {
+            setDoing(REST);                                  // limp in the coils: it dies where it lies
+            hurt(bite, Float.MAX_VALUE);
+            return true;
+        }
+        hurt(bite, getMaxHealth() * 0.4F);
+        if (isAlive() && !fleeing()) {
+            flee(by, by == null ? position() : null);        // let go before it went limp: away, hurt
+        }
+        return false;
     }
 
     /** The slope it goes along (drawing only, degrees, nose up): on a line, the rise of its last move over its run along its heading. */
@@ -842,7 +939,7 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     /** Never pushed along while down (kneeling, wallowing, lying) or in its burrow: a family lying together stays put. */
     @Override
     public boolean isPushable() {
-        return !down() && den() == WarthogDen.OUT && super.isPushable();
+        return !down() && den() == WarthogDen.OUT && !placement.placed() && super.isPushable();
     }
 
     @Override
@@ -923,6 +1020,12 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         out.put("doing", DOING_CLIPS[Mth.clamp(doing(), 0, DOING_CLIPS.length - 1)]);
         out.put("doing_for", doingFor());
         out.put("look", look().name().toLowerCase(java.util.Locale.ROOT));
+        Duets.Duet playing = duet.duet();
+        out.put("duet", playing == null ? "none" : playing.name());
+        if (playing != null) {
+            out.put("duet_tick", duet.clipTick());
+        }
+        out.put("lured", luredBy != null);
         out.put("wary", wary == null ? "" : wary.getType().toShortString() + " " + wary.getId());
         out.put("fleeing", fleeing());
         out.put("home", home == null ? "" : home.toShortString());
@@ -1021,10 +1124,15 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
     private static final RawAnimation DEATH_DOWN = RawAnimation.begin().thenPlayAndHold("death_down");
+    private static final java.util.Map<String, RawAnimation> DUET_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate));
+        SteadyController<WarthogEntity> body = new SteadyController<>(this, "body", BLEND, this::animate);
+        body.clock((warthog, clip, tick) -> warthog.duet.clock(clip, tick));     // its duet's clip at the duet's moment
+        body.setCustomInstructionKeyframeHandler(note -> {
+        });         // (the duet clip's stage note is for the tools only)
+        controllers.add(body);
     }
 
     /** How fast its looping clips play: 0.92 to 1.08 of their speed, fixed for each warthog, so a family never breathes in step. */
@@ -1051,6 +1159,10 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         }
         if (isDeadOrDying()) {
             return state.setAndContinue(down() ? DEATH_DOWN : DEATH);     // down already: it dies where it lies
+        }
+        String duetClip = duet.clip();
+        if (duetClip != null) {                         // caught: the duet wins over everything else it does
+            return state.setAndContinue(DUET_CLIPS.computeIfAbsent(duetClip, n -> RawAnimation.begin().thenPlayAndHold(n)));
         }
         byte d = doing();
         int id = entityData.get(DATA_DOING_ID);

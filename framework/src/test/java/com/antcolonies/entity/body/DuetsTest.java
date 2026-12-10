@@ -205,4 +205,56 @@ class DuetsTest {
         assertEquals(64.0, atLead[3], 1.0E-9, "on the stage at the lead's end");
         assertTrue(Double.isNaN(show.pose(d, d.lead() + 2)[3]), "then its height the game's own");
     }
+    /**
+     * An ambush where A lies in wait (2026-12-10, the rock python): B walks across A's snout and is eaten whole at clip
+     * tick 6. A's root lies 34 px behind the stage's middle, facing its forward; B starts 39 px ahead of it, off to its
+     * right, heading 108 degrees to its left (across A's face).
+     */
+    private static Duets.Duet eatsB() {
+        StringBuilder a = new StringBuilder(), b = new StringBuilder();
+        for (int t = 0; t <= 10; t++) {
+            a.append(t == 0 ? "" : ",").append("[0.0,").append(34.0 - t).append(",0.0]");
+            b.append(t == 0 ? "" : ",").append("[-15.2,-38.9,108.0]");
+        }
+        return duet("{\"partner\":\"x\",\"clip_a\":\"a\",\"clip_b\":\"b\",\"size_a\":1.0,\"size_b\":1.0,\"ticks\":10,"
+                + "\"blend_a\":12,\"blend_b\":5,\"arena_radius\":104.0,\"water_ok\":false,\"start_gap\":74.5,\"end_gap\":47.5,"
+                + "\"consume_b\":true,\"consume_tick\":6,\"a\":[" + a + "],\"b\":[" + b + "],\"beats\":[]}");
+    }
+
+    @Test
+    void aDuetThatEatsBSaysSoAndOthersDoNot() {
+        assertTrue(eatsB().consumesB());
+        assertEquals(6, eatsB().consumeTick());
+        assertFalse(faceToFace().consumesB(), "a table without the field: nobody eaten");
+        assertEquals(-1, faceToFace().consumeTick());
+    }
+
+    /** Set on A where it lies: A on its first spot and heading, neither stepping nor turning; B's spot follows. */
+    @Test
+    void aStageSetOnAPutsAOnItsFirstSpot() {
+        Duets.Duet d = eatsB();
+        Random r = new Random(3);
+        for (int i = 0; i < 50; i++) {
+            Vec3 root = new Vec3(r.nextDouble() * 40, 64.0, r.nextDouble() * 40);
+            float yaw = (float) (r.nextDouble() * 360 - 180);
+            double size = 0.7 + r.nextDouble() * 0.8;
+            Duets.Stage st = Duets.Stage.onA(d, root, yaw, size);
+            assertTrue(st.spot(d, false).distanceTo(root) < 1.0E-6, "A where it lies");
+            assertEquals(0.0F, Mth.wrapDegrees(st.firstFacing(d, false) - yaw), 1.0E-3F, "facing as it lies");
+            assertEquals(64.0, st.y(), 1.0E-9, "the stage at A's height");
+            assertEquals(Math.hypot(15.2, 38.9 + 34.0) * size / 16.0, st.spot(d, true).distanceTo(root), 1.0E-6, "B's spot at its size");
+            assertEquals(-108.0F, Mth.wrapDegrees(st.firstFacing(d, true) - yaw), 1.0E-3F, "B heads across A's face");
+        }
+    }
+
+    /** A box ahead of its root: moved along its heading and back again to the same place. */
+    @Test
+    void aBoxAheadOfItsRootLiesAlongItsHeading() {
+        double[] south = Duets.ahead(1.0, 2.0, 0.0F, 3.7);
+        assertArrayEquals(new double[] {1.0, 5.7}, south, 1.0E-6, "facing south (yaw 0): 3.7 blocks south");
+        double[] east = Duets.ahead(1.0, 2.0, -90.0F, 2.0);
+        assertArrayEquals(new double[] {3.0, 2.0}, east, 1.0E-6, "facing east (yaw -90)");
+        double[] back = Duets.ahead(east[0], east[1], -90.0F, -2.0);
+        assertArrayEquals(new double[] {1.0, 2.0}, back, 1.0E-6);
+    }
 }

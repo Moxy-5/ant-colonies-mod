@@ -200,6 +200,22 @@ neoForge {
             }
         }
 
+        // The python hunt's soak (docs/plans/python-hunt.md, step 4; tools/python_soak.sh): headless servers on new
+        // worlds, each keeping a patch of new land with warthog families loaded for -PpythonSoakDays game days with no
+        // player, a rock python put down near each of a few families, counting their hunting (savanna's watch/PythonSoak).
+        // How many: -PpythonSoakShards=n (2).
+        def pythonSoakShards = (project.findProperty('pythonSoakShards') ?: '2') as int
+        def pythonSoakDays = (project.findProperty('pythonSoakDays') ?: '4').toString()
+        (1..pythonSoakShards).each { shard ->
+            register("pythonSoakShard${shard}") {
+                server()
+                programArgument '--nogui'
+                gameDirectory = project.file("run-python-soak/${shard}")
+                systemProperty 'neoforge.enabledGameTestNamespaces', gameTestNamespaces
+                systemProperty 'antcolonies.pythonSoak', pythonSoakDays
+            }
+        }
+
         // The flight run (savanna loading round 2, L1; tools/flight.sh): a headless server makes a new normal world in
         // run-flight and a pretend player flies east from the spawn for -PflightSeconds (120) at view distance 12, then
         // it writes run-flight/flight-report.txt (stalls, land in view made, tick time) and stops (watch/Flight).

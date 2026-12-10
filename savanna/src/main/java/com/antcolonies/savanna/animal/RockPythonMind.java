@@ -63,7 +63,8 @@ final class RockPythonMind {
     static void register(RockPythonEntity p, GoalSelector goals) {
         goals.addGoal(1, new FleeGoal(p));
         goals.addGoal(2, new ThreatGoal(p));
-        goals.addGoal(3, new DayGoal(p));
+        goals.addGoal(3, new RockPythonHunt.HuntGoal(p));
+        goals.addGoal(4, new DayGoal(p));
     }
 
     /** Which part of its day it is in: basking, in shade, or out (the evening and the night). */
@@ -74,6 +75,15 @@ final class RockPythonMind {
     static Part partNow(RockPythonEntity p) {
         long t = com.antcolonies.colony.Colony.dayTimeAt(p.level(), p.blockPosition()) % 24000L;   // the one shared day clock
         return t >= BASK_FROM && t < SHADE_FROM ? Part.BASK : t >= SHADE_FROM && t < OUT_FROM ? Part.SHADE : Part.OUT;
+    }
+
+    /**
+     * The part of its day it lives by: full after a meal ({@link RockPythonHunt}), its evening and night are its midday's,
+     * in shade, asleep ({@link RockPythonEntity#SLEEP}); it still basks in the mornings.
+     */
+    static Part partFor(RockPythonEntity p) {
+        Part part = partNow(p);
+        return part == Part.OUT && p.hunt.full() ? Part.SHADE : part;
     }
 
     /**
@@ -374,7 +384,7 @@ final class RockPythonMind {
 
         private void restart() {
             // a rest broken by a warning goes on where it was (back into its coil), if its part of the day is not over
-            if (phase == Phase.REST && part == partNow(p) && (part != Part.OUT || p.tickCount < restUntil)) {
+            if (phase == Phase.REST && part == partFor(p) && (part != Part.OUT || p.tickCount < restUntil)) {
                 return;
             }
             plan();
@@ -393,7 +403,7 @@ final class RockPythonMind {
 
         /** Picks where to go for the part of the day it is in, and sets off. */
         private void plan() {
-            part = partNow(p);
+            part = partFor(p);
             target = pick(part);
             if (target == null) {
                 target = LandRandomPos.getPos(p, 10, 4);
@@ -468,11 +478,12 @@ final class RockPythonMind {
 
         private void rest() {
             if (coiling) {
-                p.want(RockPythonEntity.COILED);
+                // full, its shade rest is sleep (Neon's cinnamon-roll bun); else its coil
+                p.want(part == Part.SHADE && p.hunt.full() ? RockPythonEntity.SLEEP : RockPythonEntity.COILED);
             } else if (p.doing() != RockPythonEntity.CALM && !p.busy()) {
                 p.want(RockPythonEntity.CALM);
             }
-            boolean over = part != partNow(p) || part == Part.OUT && p.tickCount >= restUntil;
+            boolean over = part != partFor(p) || part == Part.OUT && p.tickCount >= restUntil;
             if (over && wakeAt == 0) {
                 wakeAt = p.tickCount + p.getRandom().nextInt(601);   // not every python at the stroke of the hour
             }

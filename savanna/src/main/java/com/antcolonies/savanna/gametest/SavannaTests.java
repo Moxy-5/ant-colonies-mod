@@ -84,6 +84,7 @@ public final class SavannaTests {
         TestFilter.addCategory("land", RockPythonTests.class);    // the African rock python (2026-12-02)
         TestFilter.addCategory("land", WarthogTests.class);       // the warthog (2026-12-03)
         TestFilter.addCategory("land", WarthogBirthTests.class);  // warthog births (2026-12-10)
+        TestFilter.addCategory("land", PythonHuntTests.class);    // the rock python's hunt (2026-12-10)
         TestFilter.addCategory("land", WarthogBurrowTests.class); // the warthog's burrow (2026-12-03)
         TestFilter.addCategory("land", SmallCreatureTests.class); // the King Baboon spider and three prey insects (2026-12-03)
         TestFilter.addCategory("land", SavannaLocustTests.class); // the savanna locust (2026-12-08)

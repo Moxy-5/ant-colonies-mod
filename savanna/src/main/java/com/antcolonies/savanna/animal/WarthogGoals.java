@@ -1,5 +1,7 @@
 package com.antcolonies.savanna.animal;
 
+import com.antcolonies.entity.body.Duets;
+
 import java.util.EnumSet;
 import java.util.List;
 
@@ -54,6 +56,7 @@ final class WarthogGoals {
     static void register(WarthogEntity w, GoalSelector goals) {
         goals.addGoal(0, new FloatGoal(w));
         goals.addGoal(1, new FleeGoal(w));
+        goals.addGoal(1, new LureGoal(w));
         goals.addGoal(2, new TusksGoal(w));
         goals.addGoal(3, new WatchGoal(w));
         goals.addGoal(4, new NightGoal(w));
@@ -121,6 +124,67 @@ final class WarthogGoals {
         if ((w.tickCount + w.getId()) % FLICK_EVERY == 0 && w.doing() == WarthogEntity.CALM && !w.walking()
                 && !w.level().getEntitiesOfClass(FlyCloudEntity.class, w.getBoundingBox().inflate(FLIES_NEAR)).isEmpty()) {
             w.setDoing(WarthogEntity.EAR_FLICK);
+        }
+    }
+
+    // --- drawn onto a python's spot -----------------------------------------------------------------------------------
+
+    /**
+     * Drawn onto its start spot by a rock python lying in wait (2026-12-10, {@code docs/plans/python-hunt.md}): it has
+     * not seen the still snake; it walks straight to the duet's start spot for it, just off the python's snout, and turns
+     * its way home there, and the python begins the duet ({@link RockPythonHunt}). Anything sending it running ends it.
+     */
+    static final class LureGoal extends Goal {
+        private final WarthogEntity w;
+
+        LureGoal(WarthogEntity w) {
+            this.w = w;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return w.free() && w.lure() != null && w.lureStage != null && !w.fleeing();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            Duets.Duet d = w.lureDuet;
+            Duets.Stage st = w.lureStage;
+            if (d == null || st == null) {
+                return;
+            }
+            Vec3 at = st.spot(d, true);
+            double dx = at.x - w.getX(), dz = at.z - w.getZ(), near = Duets.READY * st.size();
+            if (dx * dx + dz * dz > near * near) {
+                if (!w.onFeet()) {
+                    return;
+                }
+                w.getNavigation().stop();
+                w.getMoveControl().setWantedPosition(at.x, w.getY(), at.z, w.speedFor(WarthogEntity.WALK_PACE));
+                return;
+            }
+            w.getNavigation().stop();
+            w.setDeltaMovement(w.getDeltaMovement().multiply(0.0, 1.0, 0.0));
+            float yaw = Mth.approachDegrees(w.getYRot(), st.firstFacing(d, true), 20.0F);
+            w.setYRot(yaw);
+            w.yBodyRot = yaw;
+            w.yHeadRot = yaw;
+        }
+
+        @Override
+        public void stop() {
+            w.getNavigation().stop();
         }
     }
 

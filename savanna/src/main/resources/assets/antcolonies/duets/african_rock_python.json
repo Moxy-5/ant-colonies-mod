@@ -1,7 +1,7 @@
 {
  "format": 1,
  "animal": "african_rock_python",
- "fingerprint": "61f7192ab3dd8590",
+ "fingerprint": "5d95335667faa9c9",
  "duets": {
   "python_eat_piglet": {
    "partner": "warthog_piglet",
@@ -12,7 +12,7 @@
    "ticks": 360,
    "blend_a": 12,
    "blend_b": 5,
-   "arena_radius": 160.0,
+   "arena_radius": 104.0,
    "water_ok": false,
    "start_gap": 74.51,
    "end_gap": 47.5,
@@ -3672,7 +3672,7 @@
    "ticks": 460,
    "blend_a": 12,
    "blend_b": 5,
-   "arena_radius": 210.0,
+   "arena_radius": 127.0,
    "water_ok": false,
    "start_gap": 99.17,
    "end_gap": 55.0,

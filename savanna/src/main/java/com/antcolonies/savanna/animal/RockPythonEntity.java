@@ -12,7 +12,9 @@ import com.antcolonies.animal.HitChain;
 import com.antcolonies.entity.body.BodyPlans;
 import com.antcolonies.entity.body.ClipMap;
 import com.antcolonies.entity.body.Clips;
+import com.antcolonies.entity.body.Duets;
 import com.antcolonies.entity.body.GaitShift;
+import com.antcolonies.entity.body.Placement;
 import com.antcolonies.entity.body.Gaits;
 import com.antcolonies.entity.body.RailedSnake;
 import com.antcolonies.entity.body.SnakeRail;
@@ -81,14 +83,26 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * ({@link #rail}, {@code client/RockPythonModel}). Coiled (the coils and the turret: Neon's coil gathers the body round the model's middle, behind the head) it is
  * drawn where it coiled ({@link #coilSpot}), its box moved onto the coil while coiled. Its hit boxes lie along the head's
  * track ({@link HitChain}), round the coil when coiled.
+ * <p>
+ * Its hunt (2026-12-10, {@code docs/plans/python-hunt.md}, {@link RockPythonHunt}): hungry in the evening it lies in wait
+ * on a warthog family's way home and takes a young one in Neon's duets ({@link #DUETS}, A's part: the strike, the coils,
+ * the swallow); full, it sleeps its days away in shade ({@link #SLEEP}) till it is hungry again.
  */
-public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLife, com.antcolonies.debug.FilmFacts {
+public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLife, Duets.Dancer, com.antcolonies.debug.FilmFacts {
     /** What it is doing (synced): calm is lying still or moving in its gait or swimming; the rest each play their clip. */
     public static final byte CALM = 0, FLICK = 1, COIL_IN = 2, COILED = 3, COIL_OUT = 4, HISS_IN = 5, HISS = 6, HISS_OUT = 7,
-            TURRET_IN = 8, TURRET = 9, TURRET_OUT = 10, STRIKE = 11, YAWN = 12;
-    /** Each doing's clip (calm: lying still, {@code idle}). */
+            TURRET_IN = 8, TURRET = 9, TURRET_OUT = 10, STRIKE = 11, YAWN = 12,
+            SLEEP_IN = 13, SLEEP = 14, SLEEP_OUT = 15, FULL_PIGLET = 16, FULL_TEEN = 17;
+    /**
+     * Each doing's clip (calm: lying still, {@code idle}). Asleep (Neon's cinnamon-roll bun, 2026-12-10) is drawn round
+     * where it coiled, as the coils. Full: lying on with its swollen middle after a meal, the hunt clip's last frame held
+     * for the clip's length ({@link #clipClock}).
+     */
     static final String[] DOING_CLIPS = {"idle", "tongue_flick", "coil_in", "coil_rest", "coil_out", "alert_hiss_in",
-            "alert_hiss", "alert_hiss_out", "alert_turret_in", "alert_turret", "alert_turret_out", "strike_lunge", "gape_yawn"};
+            "alert_hiss", "alert_hiss_out", "alert_turret_in", "alert_turret", "alert_turret_out", "strike_lunge", "gape_yawn",
+            "sleep_in", "sleep", "sleep_out", "hunt_piglet_swallow", "hunt_teen_swallow"};
+    /** Its duets (Neon's, 2026-12-10: a young warthog taken, coiled and swallowed whole; A's part is the python's). */
+    public static final Duets DUETS = Duets.of(RockPythonEntity.class, com.antcolonies.savanna.SavannaMod.MODID, "african_rock_python");
 
     /** The model is made 8 blocks long (128 px, 16 a block) at size 1; drawn at this share of it. */
     public static final float MODEL_SCALE = 1.0F;
@@ -175,6 +189,8 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
     private static final EntityDataAccessor<CompoundTag> DATA_COIL = SynchedEntityData.defineId(RockPythonEntity.class, EntityDataSerializers.COMPOUND_TAG);
     /** Its route's next points (synced, "n": each a block's place), for the body's look ahead; empty with no route. */
     private static final EntityDataAccessor<CompoundTag> DATA_WAY = SynchedEntityData.defineId(RockPythonEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** The duet it plays now ({@link Duets.Show}; empty: none). */
+    private static final EntityDataAccessor<CompoundTag> DATA_DUET = SynchedEntityData.defineId(RockPythonEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final AnimalLife life;
@@ -202,6 +218,15 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
     /** Its head's way over the ground, newest first, a point every {@link #TRACK_STEP} blocks (both sides; for the beads). */
     private final ArrayDeque<Vec3> track = new ArrayDeque<>();
     static final double TRACK_STEP = 0.25;
+
+    /** Set on its place by a duet (its box ahead of the stage's spot for its model's middle: its box is its head). */
+    final Placement placement = new Placement(this);
+    private final Duets.Player duet = new Duets.Player(this, DUETS, DATA_DUET, placement)
+            .boxAhead(() -> HEAD_PX * MODEL_SCALE * getScale() / 16.0);
+    /** Its hunt's state (the server): hunger, the evening's wait, the meal ({@link RockPythonHunt}). */
+    final RockPythonHunt hunt = new RockPythonHunt(this);
+    /** The server: the last tick it moved or did anything but lie still (a warthog does not see it still 2 s on). */
+    int stirredAt;
 
     /** The game tick its doing started. */
     int doingSince;
@@ -326,11 +351,38 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         builder.define(DATA_PROWL, false);
         builder.define(DATA_COIL, new CompoundTag());
         builder.define(DATA_WAY, new CompoundTag());
+        Duets.Player.define(builder, DATA_DUET);
     }
 
-    /** Whether its own mind runs: not led. */
+    /** Whether its own mind runs: not led, not in a duet. */
     boolean free() {
-        return !led;
+        return !led && !duet.on();
+    }
+
+    /** Its duet player (both sides). */
+    @Override
+    public Duets.Player duet() {
+        return duet;
+    }
+
+    /**
+     * Whether it lies still (the server): it has not moved, nor done anything but lie, coil, sleep or taste the air, for
+     * {@link RockPythonHunt#STILL_FOR} ticks. A warthog does not see a still python (the real snake's camouflage); in a
+     * duet it is still only till its strike is near.
+     */
+    public boolean still() {
+        if (level().isClientSide) {
+            return !duet.on() && !walking() && stillDoing(doing());   // (a screen: for a warthog's eyes only)
+        }
+        if (duet.on()) {
+            return !hunt.struck();
+        }
+        return tickCount - stirredAt >= RockPythonHunt.STILL_FOR;
+    }
+
+    /** Whether this doing is lying still (the tongue's flick and sleeping included). */
+    static boolean stillDoing(byte d) {
+        return d == CALM || d == FLICK || d == COILED || d == SLEEP || d == FULL_PIGLET || d == FULL_TEEN;
     }
 
     // --- what it does -------------------------------------------------------------------------------------------------
@@ -367,7 +419,8 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
 
     /** The coils and the turret: drawn round the model's middle where it coiled. */
     public static boolean coiledDoing(byte d) {
-        return d == COIL_IN || d == COILED || d == COIL_OUT || d == TURRET_IN || d == TURRET || d == TURRET_OUT;
+        return d == COIL_IN || d == COILED || d == COIL_OUT || d == TURRET_IN || d == TURRET || d == TURRET_OUT
+                || d == SLEEP_IN || d == SLEEP || d == SLEEP_OUT;
     }
 
     /** Whether it warns now (the hiss or the turret, their ways in included). */
@@ -632,6 +685,13 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
+        if (hit && !level().isClientSide && isAlive() && !led && duet.on()) {
+            duet.cut();                                      // hit while it eats: it lets go and goes (its prey's half is cut on its own tick)
+            hurtBy = source.getEntity();
+            hurtAt = tickCount;
+            flee(hurtBy != null ? hurtBy.position() : source.getSourcePosition());
+            return hit;
+        }
         if (hit && !level().isClientSide && isAlive() && free()) {
             Entity by = source.getEntity();
             hurtBy = by;
@@ -650,6 +710,8 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
     @Override
     public void tick() {
         super.tick();
+        Duets.Step played = duet.tick();                // (on its duet's spot this tick, both sides: before the placement)
+        placement.afterTick();
         Coil c = coilSpot();
         if (c != null) {
             setYRot(c.yaw());
@@ -673,6 +735,10 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         if (home == null) {
             home = blockPosition();
         }
+        if (moved > 0.01 || !stillDoing(doing()) || walking()) {
+            stirredAt = tickCount;
+        }
+        hunt.tick(played);
         RockPythonMind.look(this);
         byte d = doing();
         if (oneShot(d) && doingFor() >= doingTicks(d)) {
@@ -702,7 +768,7 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
      */
     public boolean railed() {
         Component film = getCustomName();
-        if (film != null && film.getString().startsWith("film:") || drawnCoil != null || coilSpot() != null) {
+        if (film != null && film.getString().startsWith("film:") || drawnCoil != null || coilSpot() != null || duet.on()) {
             return false;
         }
         if (isDeadOrDying()) {
@@ -1067,6 +1133,7 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         if (led) {
             tag.putBoolean("Led", true);
         }
+        hunt.save(tag);
         Coil c = coilSpot();
         if (c != null) {                                     // saved coiled, it comes back lying out: its box at its head
             Vec3 head = c.head(getScale());
@@ -1084,6 +1151,7 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         life.load(tag);
         home = NbtUtils.readBlockPos(tag, "Home").orElse(null);
         led = tag.getBoolean("Led");
+        hunt.load(tag);
         life.apply();
         sizeStats();
     }
@@ -1099,6 +1167,13 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         Coil c = coilSpot();
         out.put("coil", c == null ? "" : String.format("%.2f %.2f %.2f", c.x(), c.y(), c.z()));
         out.put("rail_us", RailedSnake.cost());             // (the film's own screen is in this game: what the body's rail costs a tick)
+        Duets.Duet playing = duet.duet();
+        out.put("duet", playing == null ? "none" : playing.name());
+        if (playing != null) {
+            out.put("duet_tick", duet.clipTick());
+        }
+        out.put("full_days", hunt.fullDaysLeft());
+        out.put("hunt", hunt.phase());
     }
 
     /** What it is about, for tests' messages. */
@@ -1108,7 +1183,67 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
                 + ", foe " + (foe == null ? "-" : foe.getName().getString() + " at " + String.format("%.1f", distanceFrom(foe)))
                 + ", fleeing " + fleeing() + ", strikes " + strikes + ", coil " + coilSpot() + ", at " + blockPosition()
                 + ", route " + (p == null ? "none" : p.getNextNodeIndex() + "/" + p.getNodeCount() + " to " + p.getTarget())
-                + ", day " + com.antcolonies.colony.Colony.dayTimeAt(level(), blockPosition()) % 24000L;
+                + ", day " + com.antcolonies.colony.Colony.dayTimeAt(level(), blockPosition()) % 24000L
+                + ", hunt " + hunt.phase() + ", full days " + String.format("%.2f", hunt.fullDaysLeft())
+                + (duet.on() ? ", duet " + duet.duet().name() + " at " + duet.clipTick() : "");
+    }
+
+    /** Hungry now and off to hunt at once, at any time of day (the command {@code /antcolonies python hunt}). */
+    public void huntNow() {
+        hunt.startByHand();
+    }
+
+    /** Full for this many days from now (0: hungry; the command and tests). */
+    public void setFullDays(double days) {
+        hunt.fedAt = level().getGameTime();
+        hunt.fullUntil = days <= 0.0 ? -1L : hunt.fedAt + Math.round(days * 24000.0);
+    }
+
+    /** Its hunt now: its phase, and how many days it is full for. */
+    public String huntAbout() {
+        return hunt.phase() + (hunt.full() ? String.format(java.util.Locale.ROOT, ", full %.1f days", hunt.fullDaysLeft()) : ", hungry");
+    }
+
+    /** For game tests: whether it is full, its hunt's phase, and the young it struck at and ate. */
+    public boolean fullForTests() {
+        return hunt.full();
+    }
+
+    public double fullDaysForTests() {
+        return hunt.fullDaysLeft();
+    }
+
+    public String huntPhaseForTests() {
+        return hunt.phase();
+    }
+
+    public int takenForTests() {
+        return hunt.taken;
+    }
+
+    public int eatenForTests() {
+        return hunt.eaten;
+    }
+
+    /** Every python's hunting counted so far (the soak's; a copy). */
+    public static java.util.Map<String, Integer> huntTally() {
+        return new java.util.TreeMap<>(RockPythonHunt.TALLY);
+    }
+
+    /** For game tests: whether one of its duets takes this warthog (its look's, in the duet's proportion). */
+    public boolean takesForTests(WarthogEntity w) {
+        return RockPythonHunt.duetFor(this, w) != null;
+    }
+
+    /** For game tests: it strikes at this young where it stands (put on its own spot); false when no duet fits. */
+    public boolean strikeForTests(WarthogEntity w) {
+        return hunt.strikeNow(w);
+    }
+
+    /** For game tests: where it plans to lie in wait (its head's place), or null. */
+    @Nullable
+    public Vec3 ambushForTests() {
+        return hunt.plan == null ? null : hunt.plan.head();
     }
 
     /** For game tests: its doing's ticks, its foe, its hit boxes. */
@@ -1176,10 +1311,28 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation SWIM = RawAnimation.begin().thenLoop("swim");
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("death");
+    private static final java.util.Map<String, RawAnimation> DUET_CLIPS = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new SteadyController<>(this, "body", BLEND, this::animate));
+        SteadyController<RockPythonEntity> body = new SteadyController<>(this, "body", BLEND, this::animate);
+        body.clock(RockPythonEntity::clipClock);
+        body.setCustomInstructionKeyframeHandler(note -> {
+        });         // (the duet clips' stage note is for the tools only)
+        controllers.add(body);
+    }
+
+    /**
+     * Its clips' own clock: a duet's clip at the duet's moment; full after a meal, the hunt clip held on its last frame
+     * (its swollen middle); any other clip on its own.
+     */
+    private double clipClock(String clip, double tick) {
+        double at = duet.clock(clip, tick);
+        if (at >= 0.0) {
+            return at;
+        }
+        byte d = doing();
+        return (d == FULL_PIGLET || d == FULL_TEEN) && clip.equals(DOING_CLIPS[d]) ? clips().ticks(clip) : -1.0;
     }
 
     /** How fast its looping rests play: 0.92 to 1.08 of their speed, fixed for each snake, so no two breathe in step. */
@@ -1197,6 +1350,10 @@ public class RockPythonEntity extends PathfinderMob implements GeoEntity, HasLif
         }
         if (isDeadOrDying()) {
             return state.setAndContinue(DEATH);
+        }
+        String duetClip = duet.clip();
+        if (duetClip != null) {                         // a duet wins over everything else it does
+            return state.setAndContinue(DUET_CLIPS.computeIfAbsent(duetClip, n -> RawAnimation.begin().thenPlayAndHold(n)));
         }
         byte d = doing();
         int id = entityData.get(DATA_DOING_ID);

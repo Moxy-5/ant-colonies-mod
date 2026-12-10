@@ -137,7 +137,7 @@ public class RockPythonModel extends DefaultedEntityGeoModel<RockPythonEntity> {
     private static void look(RockPythonEntity python, Function<String, GeoBone> bones, float pt, double mx, double mz, float heading,
             double scale, boolean coiled) {
         byte d = python.doing();
-        boolean looks = !python.isDeadOrDying() && !python.walking() && !python.swimming()
+        boolean looks = !python.isDeadOrDying() && !python.walking() && !python.swimming() && !python.duet().on()
                 && (d == RockPythonEntity.CALM || d == RockPythonEntity.COILED || d == RockPythonEntity.HISS || d == RockPythonEntity.TURRET)
                 && !(python.getCustomName() != null && python.getCustomName().getString().startsWith("film:"));
         double ahead = coiled ? COILED_EYES * scale : RockPythonEntity.HEAD_PX * scale / 16.0;

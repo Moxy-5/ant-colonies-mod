@@ -122,6 +122,67 @@ offline check (0 of 26 clips, 0 changes flagged). Its own step when films are al
    flat spot means today's ambush); a new-land soak counting how many ambushes find a spot and how many young are taken;
    film `tools/film/python_hunt_frames.film` written, waiting for the user's go.
 
+## As built (2026-12-10, `claude/python-hunt`)
+
+**Step 1, the framework's sockets (`Duets`):** a duet table's `consume_b` and `consume_tick` are read (`Duet.consumesB`,
+`consumeTick`): at that tick A's player takes B out of the world (`discard`, no death, no drops) and plays on alone to the
+clip's end (`Player.ate`). `Stage.onA` sets a stage on partner A where it lies (the mirror of `onB`). A dancer whose box is
+not its model's root (the python's box is its head) says so with `Player.boxAhead`: its root is eased and placed, its box
+put that far ahead along its heading. The python duets' circles are 104 and 127 px (were 160 and 210; the checker's
+reach plus 4; a note for Neon in `docs/HANDOFF.md`). Unit tests in `DuetsTest` and `DuetTablesTest`.
+
+**Step 2, the python (`animal/RockPythonHunt`, its goal between the warning and its day):**
+- **Hungry** unless full; full 3 days after a piglet, 6 after a teen (`FullUntil` saved). From 16:00 to 18:30 a hungry
+  python that has not hunted today looks every 5 s for a warthog family's burrow within 48 blocks with a young out of a
+  size one of its duets takes (`duetFor`: the piglet look the piglet duet, the sow look, teens and grown sows, the teen
+  duet; the duet's own 12% proportion; boars never).
+- **The spot:** on the line from the family's leader to its burrow's way in, 5 to 14 blocks out (my pick, was 4 to 10:
+  the circle, 6.5 blocks round at size 1, must not take in the trench), the line also tried turned 12 and 24 degrees
+  each way; the first where the duet's whole circle is flat and open (`Duets.fits`, the family making room). The young's
+  start spot on the line heading home (`Stage.onB`) fixes where the python lies and which way it faces.
+- **Getting there:** a slither to a point its body's length behind its place, then a creep straight in (steered straight
+  the last 1.6 blocks, at most 2 s); it gives up a spot it cannot reach (three a day at most). Lying there it tastes
+  the air and lies still on its rail. The duet plays on the stage it planned (for another young than the planned one,
+  set from the same planned lie, `Stage.onA`): where it really lies is within 0.8 blocks and a few degrees of it, and
+  the duet eases it the last bit onto its first spot. (First built with the stage set again where it really lay: a
+  python 13 degrees off its planned heading then took the burrow's spoil bank into the giant's bigger circle.)
+- **The wait:** till 18:30 or till the family is all in, then it tries again tomorrow. **A young of a size it takes
+  within 3 blocks of its start spot** (my pick, was 2: young walk up to 2.4 off their mother's line) is drawn onto it
+  (`WarthogGoals.LureGoal`: walks there, turns its way home) and the duet begins.
+- **After:** played out, it lies on swollen (`FULL_PIGLET`, `FULL_TEEN`: the duet clip held on its last frame for its
+  length), then rests; full, its evening and night are its midday's (`RockPythonMind.partFor`) and its shade rest is
+  Neon's sleep (`SLEEP_IN`, `SLEEP`, `SLEEP_OUT`); it still basks in the mornings. Hit while it eats it lets go and flees
+  (a meal after the swallow is kept).
+- **`/antcolonies python hunt`** (hungry now, hunting at once at any hour, waiting till a young comes), **`python full
+  <days>`**, **`python info`** (`command/PythonCommands`).
+- **The bulge waits:** the python's body on the move and lying is drawn on its rail (`RailedBody`), which sets its bones'
+  own scale, so a girth scale on them fights it. The swollen middle shows only while it lies on after the meal (the
+  clip's last frame). Shrinking over the digest days needs the rail to take a girth a bone: its own step.
+
+**Step 3, the warthog:** a python still 2 s or more (lying, tasting the air, coiled, asleep, lying on full) is not seen
+(`WarthogEntity.danger`); moving, or from the strike on in a duet, it is. A warthog in a duet is placed by it and does
+nothing of its own; cut before the duet's `piglet_limp` or `teen_limp` beat it gets away with 40% of its health gone and
+runs; cut after, it dies where it lies (`death_down`).
+
+**Step 4, the check:** `PythonHuntTests` (`land`, 7): a python by a family's way home takes a piglet walking home and is
+full 3 days; a giant takes a teen and is full 6; a full python sleeps and never hunts; hit before and after the limp;
+warthogs walk past a still python and see a moving one; broken ground on the way home and it keeps today's ambush. The
+soak `tools/python_soak.sh [servers] [days]` (`watch/PythonSoak`): new land with warthog families, a python put down
+by its own spawn rule near each of 4 families, the hunt's own tally each morning. Film `tools/film/python_hunt_frames.film`
+written, waiting for the user's go.
+
+### The soak's result (2026-12-10): the hunt almost never happens in new land (BUGS 643)
+
+`tools/python_soak.sh 2 4`: 2 worlds, 6 pythons put down 17 to 26 blocks from 6 warthog families' burrows, 4 game
+days each, 1.5 to 3.7 ms a tick, no crash or hang. The hunt's own count: **1 evening with a young of a python's size
+near, 5 searches with no flat circle on the family's way home, 0 ambushes, 0 young taken.** The cause is sizes: the
+piglet swallow is made for a size-1 python and a newborn piglet, but piglets come out of the burrow already 1.4 to 1.8
+times a newborn's size, so only giants (1 grown python in 15) could take one; ordinary pythons (0.7 to 1.1) never can.
+The game tests passed because they set a newborn out on the grass, which never happens in play. Waiting for the
+user's call; my pick: piglets stay small as piglets (`teen_size` 0.45), then more swallow sizes from Neon for the
+smaller pythons; then soak again and measure the flat-circle need. Fixed on the way: the hunt takes only young
+warthogs (a giant fitted grown sows).
+
 ## Later ideas (the user decides)
 
 - Neon's remake of the python's 21 other clips, with its coil spots fitted and filmed.

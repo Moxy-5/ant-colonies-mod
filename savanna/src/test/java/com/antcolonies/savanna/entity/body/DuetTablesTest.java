@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 class DuetTablesTest {
     private static final Duets OTTER = Duets.of(SavannaMod.class, SavannaMod.MODID, "otter");
     private static final Duets CUB = Duets.of(SavannaMod.class, SavannaMod.MODID, "lion_cub");
+    private static final Duets PYTHON = Duets.of(SavannaMod.class, SavannaMod.MODID, "african_rock_python");
 
     @Test
     void theOttersAndTheCubsDuetsAreRead() {
@@ -42,6 +43,22 @@ class DuetTablesTest {
                     assertTrue(beat.tick() >= 0 && beat.tick() <= d.ticks(), d.name() + ": " + beat.name() + " in its clips");
                 }
             }
+        }
+    }
+    /**
+     * The rock python's two (Neon's, taken 2026-12-10): each eats its young whole at the swallow (the table's
+     * {@code consume_tick}, at the clips' {@code swallow_complete} beat or just before), and its circle is the bodies'
+     * measured reach and a little more ({@code docs/plans/python-hunt.md}).
+     */
+    @Test
+    void thePythonsDuetsEatTheYoungWhole() {
+        assertEquals(List.of("python_eat_piglet", "python_eat_warthog_teen"), PYTHON.all().stream().map(Duets.Duet::name).sorted().toList());
+        for (Duets.Duet d : PYTHON.all()) {
+            assertTrue(d.consumesB(), d.name());
+            int swallowed = d.beats().stream().filter(b -> b.name().equals("swallow_complete")).findFirst().orElseThrow().tick();
+            assertTrue(d.consumeTick() > 0 && d.consumeTick() <= swallowed + 2, d.name() + ": gone at the swallow, " + d.consumeTick());
+            assertTrue(d.arenaRadius() < 130.0, d.name() + ": the measured reach, not Neon's first circle");
+            assertTrue(!d.waterOk(), d.name());
         }
     }
 }
