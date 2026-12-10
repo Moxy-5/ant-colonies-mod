@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
  * warthog): it watches (every few ticks, {@link #look}), runs tail up with its family, turns its tusks on a player who
  * hurts it or a piglet, and by day grazes on its knees, wallows or lies in the shade at midday and drinks; its young keep
  * to their mother and do what she does. Highest first: swimming, the flight, the tusks, watching, the night, the young
- * with their mother, midday, drinking, grazing.
+ * with their mother, midday, a boar's afternoon visit to a sow ({@link WarthogBirths}), drinking, grazing.
  */
 final class WarthogGoals {
     private WarthogGoals() {
@@ -59,6 +59,7 @@ final class WarthogGoals {
         goals.addGoal(4, new NightGoal(w));
         goals.addGoal(5, new KeepToMotherGoal(w));
         goals.addGoal(6, new MiddayGoal(w));
+        goals.addGoal(6, new WarthogBirths.VisitGoal(w));
         goals.addGoal(7, new DrinkGoal(w));
         goals.addGoal(8, new GrazeGoal(w));
     }

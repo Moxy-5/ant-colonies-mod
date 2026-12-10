@@ -352,11 +352,76 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
     private List<WarthogEntity> family = List.of();
     private int familyAt = -1;
 
-    /** A young one's mother: the nearest grown female of its family (null: grown, or none left). */
+    /** Its family looked for anew at its next asking (a litter just born, a son just moved). */
+    void refreshFamily() {
+        familyAt = -1;
+    }
+
+    // --- births (step 3, WarthogBirths) ---
+    /** A sow's litter on the way: ticks until it is due (-1: none; 0: due, born the next time she lies in). */
+    int carrying = -1;
+    /** Its mother (her id; null: not known, a warthog of the spawn egg or one grown before births). */
+    @Nullable
+    java.util.UUID motherId;
+    /** A newborn stays below till this game time (-1: not kept below). */
+    long nestUntil = -1L;
+    /** The day (the shared clock's) a boar last visited a sow. */
+    long visitedDay = -1L;
+    /** Whether its burrow holds newborns kept below (looked at once a second, since this tick). */
+    boolean nursery;
+    int nurseryAt = -1;
+
+    /** Ticks until her litter is due (-1: none). */
+    public int carryingLeft() {
+        return carrying;
+    }
+
+    /** Sets her litter due in this many ticks (-1: none; tests and commands). */
+    public void setCarrying(int ticks) {
+        carrying = ticks;
+    }
+
+    /** Tells it its mother (new land's litters, tests). */
+    public void setMother(@Nullable java.util.UUID mother) {
+        motherId = mother;
+    }
+
+    /** Its mother's id (null: not known). */
+    @Nullable
+    public java.util.UUID motherId() {
+        return motherId;
+    }
+
+    /** Whether it is a newborn kept below in its burrow now. */
+    public boolean nestling() {
+        return WarthogBirths.nestling(this);
+    }
+
+    /** Whether she is the one of her family who breeds (the leading sow). */
+    public boolean breeder() {
+        return WarthogBirths.breeder(this);
+    }
+
+    /** Her litter born now (tests and the command), where she is; the piglets born. */
+    public List<WarthogEntity> giveBirthNow() {
+        return level() instanceof net.minecraft.server.level.ServerLevel level ? WarthogBirths.giveBirth(this, level) : List.of();
+    }
+
+    /**
+     * A young one's mother: its own mother if she is alive in its family, else the nearest grown female of its family (an
+     * orphan taken in, as real sows do); null when grown, or none left.
+     */
     @Nullable
     public WarthogEntity mother() {
         if (grownUp()) {
             return null;
+        }
+        if (motherId != null) {
+            for (WarthogEntity w : family()) {
+                if (w.isAlive() && w.grownUp() && motherId.equals(w.getUUID())) {
+                    return w;
+                }
+            }
         }
         for (WarthogEntity w : family()) {
             if (w.isAlive() && w.grownUp() && !w.life.isMale()) {
@@ -499,9 +564,16 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         return tickCount < fleeUntil;
     }
 
-    /** Whether it is the time it is out (7:00 to 17:30: real warthogs come out after sunrise and are in before dark). */
+    /**
+     * Whether it is the time it is out (7:00 to 17:30: real warthogs come out after sunrise and are in before dark); while
+     * its burrow holds newborns kept below, not the midday heat (11:00 to 14:00: the sow comes back to nurse, her family
+     * with her).
+     */
     public boolean outTime() {
         long t = dayTime();
+        if (t >= MIDDAY_FROM && t < MIDDAY_TO && WarthogBirths.nursing(this)) {
+            return false;                                    // newborns below: the family home for the midday heat
+        }
         return t >= OUT_FROM && t < HOME_FROM;
     }
 
@@ -705,6 +777,7 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
             return;
         }
         den.tick(this);
+        WarthogBirths.tick(this);
         if (!free()) {
             // on a line or asleep inside: its clips still lead on (down into lying, up to standing)
             if (oneShot(doing()) && playedOut()) {
@@ -814,6 +887,14 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         den.save(this, tag);
         tag.putLong("Wallowed", wallowedDay);
         tag.putLong("Drank", drankDay);
+        tag.putInt("Carrying", carrying);
+        if (motherId != null) {
+            tag.putUUID("Mother", motherId);
+        }
+        if (nestUntil >= 0) {
+            tag.putLong("NestUntil", nestUntil);
+        }
+        tag.putLong("Visited", visitedDay);
         if (led) {
             tag.putBoolean("Led", true);
         }
@@ -827,6 +908,10 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         burrow = tag.contains("Burrow") ? WarthogBurrow.Site.load(tag.getCompound("Burrow")) : null;
         wallowedDay = tag.contains("Wallowed") ? tag.getLong("Wallowed") : -1;
         drankDay = tag.contains("Drank") ? tag.getLong("Drank") : -1;
+        carrying = tag.contains("Carrying") ? tag.getInt("Carrying") : -1;
+        motherId = tag.hasUUID("Mother") ? tag.getUUID("Mother") : null;
+        nestUntil = tag.contains("NestUntil") ? tag.getLong("NestUntil") : -1L;
+        visitedDay = tag.contains("Visited") ? tag.getLong("Visited") : -1L;
         led = tag.getBoolean("Led");
         den.load(this, tag);
         life.apply();
@@ -843,6 +928,8 @@ public class WarthogEntity extends PathfinderMob implements GeoEntity, HasLife, 
         out.put("home", home == null ? "" : home.toShortString());
         out.put("burrow", burrow == null ? "" : burrow.origin().toShortString() + " " + burrow.facing().getSerializedName());
         out.put("den", den());
+        out.put("carrying", carrying);
+        out.put("nestling", nestling());
         out.put("tilt", tilt);
     }
 

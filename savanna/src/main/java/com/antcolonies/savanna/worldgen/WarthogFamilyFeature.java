@@ -167,6 +167,7 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
             }
             WarthogEntity piglet = add(level, random, s, familyHome, burrow, heading, true, null, age);
             if (piglet != null) {
+                piglet.setMother(sow.getUUID());                    // her litter knows her (step 3: a daughter never leads over her)
                 age = piglet.life().age();                          // one litter: every piglet the first one's age
                 taken.add(s);
                 laid++;

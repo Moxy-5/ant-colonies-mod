@@ -11,6 +11,7 @@ abiggerrivalstandssparsandloses 0.00
 abigpanis3deeponslopinggroundandholds 0.01
 abigtermitecolonyshowsnomorethanthecap 2.04
 ablockoveragapisbuiltoutfromsetsoilbesideit 0.00
+aboarvisitsareadysowonanafternoon 0.02
 abolusdrawsacricket 0.05
 abrancherflapsandfledgesintoaneaglethatleaves 1.26
 abreakinspreadsthedrummingandsendsthesoldierstothebreach 0.31
@@ -90,6 +91,7 @@ acuriousotterskittersinburstsacalmonestrolls 0.38
 acutgoesovertothedeadtree 0.00
 acuttrunkremembersitscutsidesandrings 0.00
 acutwithoutsmokeerupts 0.00
+adaughterleadsonlyoncehermotherisgone 0.02
 adaymoththeworldputsnearafreeholeissetinit 0.00
 adaytimeraidonafullcolonyismeasured 0.64
 adeadbaobabslumpsintoaheapandisgone 0.00
@@ -136,6 +138,7 @@ afreshdeadmoundofnewlandstillstands 0.03
 afrightenedfamilyrunsintoitsburrowandwaits 0.41
 afterabedtheprideroarsthedawnchorusonce 1.33
 afullcolonyofnewlandisawholelivingcolony 1.43
+afullfamilyisnotbredandalitteriscuttotheroom 0.05
 afullfedhiveraisesqueencupsthenswarms 0.07
 afulllivingmoundofnewlandgoesinquickly 0.29
 agalleryblocknotermitedigsdoesnotstoptheweb 0.04
@@ -145,6 +148,8 @@ agrazingcricketisstalkedtakenandcarrieddown 0.29
 agrazingherdkeepsoneheadup 0.16
 agrownbushstandsinitsblocksandbreakswhole 0.00
 agrownsonisseenoffandsetsupalone 0.00
+agrownsonleavesfortheboarsandstayswithnone 0.03
+agrownsonwithnoboarsnearstayswithhisfamily 0.03
 agrowntreecutthroughatthefootfalls 0.66
 agrowntreediesofoldageandfalls 0.01
 agrownwebsgallerystepdoesnotaskforfoodeverysecond 0.74
@@ -417,6 +422,7 @@ asmallpanis2deepwithitstrampledring 0.00
 asnailandatadpolegrazedyinghippograss 0.47
 asnailgetsbyarootsteponablock 0.34
 asnailgrazesalgaeandhidesfromacrab 0.03
+asowgivesbirthinherburrowandcomeshomeatmidday 0.06
 aspectatorneverangersit 0.00
 aspiderburrowislaidasitspage 0.00
 aspiderburrowislitasitspage 0.02

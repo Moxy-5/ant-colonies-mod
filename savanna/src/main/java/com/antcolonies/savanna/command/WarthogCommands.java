@@ -27,6 +27,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * none fits. {@code force} digs it the way you face whatever the ground (to look at it).</li>
  * <li>{@code /antcolonies warthog burrow <pos> <north|east|south|west> [force]}: the same at a place and facing (the
  * films' way in).</li>
+ * <li>{@code /antcolonies warthog due}: the nearest grown sow's litter is due now (step 3, births): she gives birth the
+ * next time she lies down for the night, in her burrow's chamber (or at home with no burrow).</li>
+ * <li>{@code /antcolonies warthog ready}: the nearest grown sow is ready for a boar at once (her wait since her last
+ * litter over); a grown boar within 160 blocks visits her on an afternoon (14:00 to 17:30).</li>
  * </ul>
  */
 @EventBusSubscriber(modid = SavannaMod.MODID)
@@ -38,7 +42,10 @@ public class WarthogCommands {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("antcolonies")
                 .requires(source -> source.hasPermission(2))
-                .then(Commands.literal("warthog").then(Commands.literal("burrow")
+                .then(Commands.literal("warthog")
+                        .then(Commands.literal("due").executes(c -> due(c.getSource())))
+                        .then(Commands.literal("ready").executes(c -> ready(c.getSource())))
+                        .then(Commands.literal("burrow")
                         .executes(c -> burrow(c.getSource(), BlockPos.containing(c.getSource().getPosition()), facing(c.getSource()), false, true))
                         .then(Commands.literal("force")
                                 .executes(c -> burrow(c.getSource(), BlockPos.containing(c.getSource().getPosition()), facing(c.getSource()), true, false)))
@@ -50,6 +57,41 @@ public class WarthogCommands {
                                                 Direction.byName(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "facing")), false, false))
                                         .then(Commands.literal("force").executes(c -> burrow(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"),
                                                 Direction.byName(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "facing")), true, false))))))));
+    }
+
+    /** The nearest grown sow within {@link #FAMILY_REACH} of the command's place (null: none). */
+    private static WarthogEntity nearestSow(CommandSourceStack source) {
+        net.minecraft.world.phys.Vec3 at = source.getPosition();
+        return source.getLevel().getEntitiesOfClass(WarthogEntity.class, new AABB(BlockPos.containing(at)).inflate(FAMILY_REACH),
+                        w -> w.isAlive() && w.grownUp() && !w.life().isMale()).stream()
+                .min(Comparator.comparingDouble(w -> w.distanceToSqr(at))).orElse(null);
+    }
+
+    private static int due(CommandSourceStack source) {
+        WarthogEntity sow = nearestSow(source);
+        if (sow == null) {
+            source.sendFailure(Component.literal("No grown sow within " + FAMILY_REACH + " blocks."));
+            return 0;
+        }
+        sow.setCarrying(0);
+        String who = sow.breeder() ? "" : " (not her family's leading sow, so she will not breed again by herself)";
+        source.sendSuccess(() -> Component.literal("The sow at " + sow.blockPosition().toShortString()
+                + "'s litter is due: born when she next lies down for the night" + (sow.burrow() != null ? " in her burrow" : " at home") + who + "."), true);
+        return 1;
+    }
+
+    private static int ready(CommandSourceStack source) {
+        WarthogEntity sow = nearestSow(source);
+        if (sow == null) {
+            source.sendFailure(Component.literal("No grown sow within " + FAMILY_REACH + " blocks."));
+            return 0;
+        }
+        sow.life().setRestLeft(0);
+        sow.setCarrying(-1);
+        String who = sow.breeder() ? "" : " She is not her family's leading sow (her mother leads), so no boar will come.";
+        source.sendSuccess(() -> Component.literal("The sow at " + sow.blockPosition().toShortString()
+                + " is ready: a grown boar within 160 blocks will visit her between 14:00 and 17:30." + who), true);
+        return 1;
     }
 
     private static Direction facing(CommandSourceStack source) {

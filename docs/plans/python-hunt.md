@@ -77,7 +77,9 @@ offline check (0 of 26 clips, 0 changes flagged). Its own step when films are al
   110 blocks**, so most families have no python near; a python 48 blocks from a burrow is the usual case.
 - **Young warthogs are short-lived today:** no warthog is born yet (the warthog plan's step 3). New land lays families
   with 2 to 4 piglets, who grow out of the piglet look in 4 days and are grown 4 days later, and none come after. So this
-  hunt is seen in the first days of new land and then never again. **This is the one big call below.**
+  hunt is seen in the first days of new land and then never again. **This is the one big call below.** **Answered
+  2026-12-10 (the user: births first): warthog births built (`claude/warthog-births`); a family breeds about every 10
+  days while under 8, so young of the python's sizes are about most of the time, and a python's meal makes room again.**
 - **One meal and 3 to 6 days' rest** keeps a python from emptying a family: at most one young in 4 evenings, and only
   while the family still has one of its size.
 - **The duets need flat open ground.** The framework plays a duet only where every block column inside its circle is flat

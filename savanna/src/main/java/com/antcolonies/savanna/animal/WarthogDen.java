@@ -160,16 +160,21 @@ public final class WarthogDen {
 
     // --- who leads, who sleeps where ----------------------------------------------------------------------------------
 
-    /** Its family's leader: the grown one of its burrow first by id (the sow, or a lone boar); null if none is near. */
+    /**
+     * Its family's leader: the grown one of its burrow first by id (the sow, or a lone boar), never a grown daughter while
+     * her mother lives in the family ({@link WarthogBirths#underMother}: the mother keeps the doorway, and her litters);
+     * null if none is near.
+     */
     @Nullable
     static WarthogEntity leader(WarthogEntity w) {
         WarthogBurrow.Site site = w.burrow();
         if (site == null) {
             return null;
         }
-        WarthogEntity best = w.grownUp() ? w : null;
+        WarthogEntity best = w.grownUp() && !WarthogBirths.underMother(w) ? w : null;
         for (WarthogEntity o : w.family()) {
-            if (o.grownUp() && site.equals(o.burrow()) && (best == null || o.getUUID().compareTo(best.getUUID()) < 0)) {
+            if (o.grownUp() && site.equals(o.burrow()) && !WarthogBirths.underMother(o)
+                    && (best == null || o.getUUID().compareTo(best.getUUID()) < 0)) {
                 best = o;
             }
         }
@@ -199,6 +204,11 @@ public final class WarthogDen {
         }
         int r = rank(w);
         return r < WarthogBurrow.PIGLET_BEDS.size() ? WarthogBurrow.PIGLET_BEDS.get(r) : FOURTH_BED;
+    }
+
+    /** Whether it is on a line now (into or out of its burrow, or a look out). */
+    public boolean onLine() {
+        return line != null;
     }
 
     /** Whether its burrow is whole (looked at once a second). */
@@ -355,7 +365,7 @@ public final class WarthogDen {
                             start(w, site, peekOut());       // clear for 30 s: a look out
                         }
                     }
-                } else {
+                } else if (!WarthogBirths.nestling(w)) {     // a newborn stays below its first days
                     WarthogEntity lead = leader(w);
                     if (lead == null || lead.den() == OUT || lead.den.leading) {
                         hiding = false;

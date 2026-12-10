@@ -87,8 +87,8 @@ Neon's work (`neon/studio`, card `docs/handoff/warthog.md`): three models on one
    piglets keeping to their mother, the flight tail up, the wallow and its coat, drinking; frame films in the game.
 2. **Burrows** (the families with new land are built, "Out in the world and muddy" below): designed in full in "Step 2,
    the burrows (designed 2026-12-03)" at the end, built in its parts A to D.
-3. **Later (not planned yet):** breeding (piglets born in the burrow), Neon's block moves, rubbing on termite mounds and trees
-   after a wallow, a boar visiting the sows; then, with the user: the python's ambush on a piglet (`python_eat_piglet`; taken and planned 2026-12-10, `docs/plans/python-hunt.md`), the
+3. **Births** (the user, 2026-12-10: "build the warthogs birth then we will do the hunt"): designed in "Step 3, births"
+   at the end. **Later (not planned yet):** Neon's block moves, rubbing on termite mounds and trees after a wallow; then, with the user: the python's ambush on a piglet (`python_eat_piglet`; taken and planned 2026-12-10, `docs/plans/python-hunt.md`), the
    eagle's on a piglet, the lions' on grown ones.
 
 ## Step 1, as built (2026-12-03, `claude/warthog-game`)
@@ -374,3 +374,75 @@ behind it) is gone: the burrow is dug for real.
 - Other animals sharing the holes (hyenas, mongooses, porcupines).
 - The framework's keeping piece (animals held as saved data, as a beehive holds bees), first planned for the burrow and
   dropped for the real chamber: for a later hyena den, the python sheltering or a meerkat burrow.
+
+## Step 3, births (designed and built 2026-12-10, `claude/warthog-births`)
+
+The user: "build the warthogs birth then we will do the hunt" (the python's hunt, `docs/plans/python-hunt.md`, needs
+young warthogs; today none is ever born, so piglets live only in new land's first days). Fun first, inspired by the real
+warthog (a sow drops 2 to 4 piglets in her burrow, which stay below for weeks while she comes back to nurse; a boar
+roams to the sows; young males leave at about two years and join bachelor groups, daughters often stay with their
+mother). Every number my pick.
+
+### What a player sees
+
+- **A boar comes calling.** On an afternoon (14:00 to 17:30) a grown boar trots over to the nearest sow ready to breed
+  within 160 blocks, of another home (never his own mother): 16 blocks a leg at a trot, the last stretch at a walk. Beside
+  her they both sniff and grunt; she is bred, and he grazes his way home (the grazing goal already walks a warthog home
+  from beyond its range, and at dusk he goes straight home).
+- **Who breeds:** the family's leading sow, the one who sleeps in the chamber's doorway (one chamber, one sow's litter):
+  a grown daughter never leads, and so never breeds, while her mother lives in the family. A family with no burrow: its
+  grown females that are nobody's daughter in it.
+- **She carries 4 days**, then gives birth the next time she lies in the chamber (at night), or with no burrow the next
+  night at home: **2 to 4 piglets** at the piglets' places round her, each knowing her as its mother.
+- **The nursery:** the newborns stay below their first **2 days**; she goes out at 7:00 as always and the whole family
+  comes home for the midday heat (11:00 to 14:00) while there are newborns below, the sow backing in to lie with them.
+  After that the piglets come out behind her in the morning as the laid ones do.
+- **Growing up** (the life file: young 4 days, teen 4): a son, grown, leaves to join the nearest home of boars only
+  (a lone boar's, or a bachelor group's) within 160 blocks with fewer than 3 there; with none, he stays with his family,
+  sleeping out. Daughters stay with their mother (real sounders are related females) and lead once she is gone.
+- **An orphan** keeps to the nearest grown female of its family (real warthog sows take in orphans).
+
+### The Minecraft side
+
+- **One place for it all**, `animal/WarthogBirths` (as the impala's `ImpalaRams`): the visit (a goal), breeding and the
+  birth (the sow's tick), the nursery (`outTime` asks it), the sons leaving.
+- **Numbers in the life file** where the kit has them: `breeds`, `breed_every_days` 10 (from breeding: a litter about
+  every 10 days while there is room), `hatch_days` 4 (her carrying), `clutch` 2 to 4, `local_limit` 8.
+- **Room to breed** (the kit's one limit): her whole family wherever its members are and every warthog within 48 blocks,
+  each sow carrying counted with her fewest litter (2), must leave room for a litter of 2; at the birth the litter is cut
+  to the room left then (a family of 5 has one of 3 at most). So a family never passes 8 and stops breeding once full;
+  only losses (the python's hunt next, lions later) make room again.
+- **The game balancer's check:** no new homes are ever made (sons only join boar homes with room, or stay), so the
+  number of warthogs near a player is bounded: about 7 families of at most 8 and 3 boar homes of at most 3 round a
+  player (today's new land: about 10 sites, 30 warthogs, in 12 chunks); with nothing hunting them yet they fill to about
+  that in a few weeks of play and stop. A lone boar lies about 105 blocks from the average family (one site in 3 is a
+  boar's, sites 121 apart), so the 160-block visit finds one for about 5 families in 6; the rest wait for a grown son.
+- **Its mother** is saved by her id (`Mother`), as the impala's and buffalo's; new land's piglets get their sow's.
+- **The newborns' stay** is its own saved time (`NestUntil`), so new land's young piglets are never held below.
+- **Born in the chamber:** each piglet is added at the sow's spot, then set lying at its place (`WarthogDen.settle`),
+  the litter's places counted once all are in.
+- **Game tests are kept apart:** the visit, the room count and a son's leaving never reach into another test's arena
+  (`TestIsolation.inDifferentTests`).
+- **A command:** `/antcolonies warthog due` makes the nearest grown sow's litter due now (she gives birth the next time
+  she lies down for the night); `/antcolonies warthog ready` makes her ready to breed at once.
+
+### The parts (one step, built together)
+
+1. `WarthogBirths` and the warthog's new saved fields (carrying, mother, nest time, the visit's day).
+2. The life file's breeding numbers; new land's piglets told their mother.
+3. The commands.
+4. Tests (`land`, `WarthogBirthTests`): the boar's visit and her carrying; the birth in the chamber, the newborns below
+   at 7:00 and the family home at midday; a full family not bred; a son leaving for a boar home, and staying with none;
+   a daughter not leading while her mother lives.
+
+### As built (2026-12-10)
+
+As designed above, in `animal/WarthogBirths` (the visit `VisitGoal`, `breeder`, `ready`, `room`, `tick`, `giveBirth`,
+`nestling`, `nursing`, `leaveHome`), with `WarthogEntity` keeping the saved fields (`Carrying`, `Mother`, `NestUntil`,
+`Visited`), `outTime` asking `nursing`, `mother()` asking its own mother first, and `WarthogDen.leader` skipping a daughter
+under her mother (and a newborn never following out). The life file: `breeds`, `breed_every_days` 10, `hatch_days` 4,
+`clutch` 2 to 4, `local_limit` 8. The life kit got one setter (`AnimalLife.setRestLeft`, for the `ready` command). New
+land's piglets know their sow. Tests `WarthogBirthTests` (`land`, 6): the visit (and a son never visiting his mother),
+the birth in the chamber with the newborns below at 7:00 and the sow home at midday, a full family not bred and a litter
+cut to the room, a son leaving and a son staying, a daughter leading only once her mother is gone; with the warthog and
+burrow tests 23 of 23. No new clips: the visit uses `sniff_grunt`; a suckle waits for Neon's duet (the round-up's piece C).

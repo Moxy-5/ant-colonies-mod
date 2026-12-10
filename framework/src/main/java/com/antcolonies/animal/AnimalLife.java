@@ -256,6 +256,11 @@ public final class AnimalLife {
         return readyIn;
     }
 
+    /** Sets the ticks left of its wait before it may breed again (tests and commands: 0 makes it ready now). */
+    public void setRestLeft(int ticks) {
+        readyIn = Math.max(0, ticks);
+    }
+
     /** It has bred: the wait before it is ready again starts. */
     public void bred() {
         readyIn = numbers().breedEveryTicks();
