@@ -527,4 +527,4 @@ occupied by bees"):** its day roost already never takes one, three ways: a hollo
 picks from (`freeHoles`, tested by `twoMothsNeverShareAHoleAndNeitherGoesIntoAHollow`), it looks again on landing at
 the lip (`atHole`), and bees moving in while it sleeps send it out over the sill (`holeKind` 2, now tested by
 `aMothInAHoleWalksOutWhenBeesMoveIn`). Its night honey raid (prey batch 2 step 4) goes into a calm hive on purpose,
-a hollow's through its hole: kept till the user says otherwise (asked 2026-12-10).
+a hollow's through its hole (squeezing through the rim's door): kept, the user's call (2026-12-10, "Keep the raids").
