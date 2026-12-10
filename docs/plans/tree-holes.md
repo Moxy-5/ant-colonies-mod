@@ -380,6 +380,53 @@ line numbers below are from that day.
   the sting to death updated (`aMothStungToDeathInAHollowFallsOutAndLies`). A film scene written; it waits for the
   user's go.
 
+#### Step 5, as built (2026-12-09, `claude/tree-hole-moth-bbc3a9`)
+
+- **Tried on the page first** (`python tools/tree_hole.py`, `references/tree_hole_look.html`, the moth row and the new
+  "From afar" view): Neon's moth in the hole, landed on the lip, walking in over the sill, resting, wings up. **My pick:
+  it rests on the chamber's back wall, head up, its back (the skull) to the opening**, not on a side wall as planned: on a
+  side wall it hid behind the opening's edge from every view. Drawn **5 light levels darker** there (my pick; the page
+  shows it as Minecraft's light curve does, 0.56 of its light): a player at the mouth sees it plainly, from the ground 4
+  blocks under a hole it is out of sight, from 10 blocks off a speck in the dark. Its places are written by the page's
+  tool into the hole's slot file (`tools/tree_hole.py game`, `beehive/hole_slots.json`, `moth`: `step` on the lip's front,
+  `sill`, `inside` at the sill's inner edge, `roost`; read by `HiveSlots.mothPlace`).
+- **Its day roost** (`DeathsHeadHawkMothEntity`, the part "its day roost in a tree hole"): at its morning (4:30 on) it
+  flies to the nearest free hole within **128** blocks (`REACH_HOLE`, step 4's measuring), from the holes' own list
+  (`TreeHoles.near`, never a world search), else bark within 32 as before; **a moth already resting on bark at dawn goes
+  to a free hole too** (my pick: else the moths resting by night stayed on bark all day). It lands on the lip's front,
+  walks over the sill and in on Neon's `walk`, flutters up into the dark (`takeoff`, `hover_fly`, 12 ticks, `land`) and
+  rests on the back wall; the walks and flutters are one shared "way" (`Leg`s), the honey raids' crawls now on it too.
+- **Day moths:** one the world's spawner puts down by day with a free hole within **16** blocks is set straight in it
+  (`intoHole`).
+- **One a hole, never with bees:** a hole is taken by a moth flying to it, on its way in or out, or in it (one pass over
+  the level's moths, nothing saved); a hollow with bees is off the holes' list. Arriving at a hole taken a moment before
+  (or gone), it looks again from the lip and passes that hole over till the night.
+- **Getting in and out never sticks:** `HoverFlight.fits` lets flights through a tree hole as through a hive. Every way
+  out goes over the sill: off the back wall, a flutter round to the sill's inner edge, down, out on the walk, and off
+  from the sill's front as from any perch: at its dusk, a player looking in, a hit, bees moving into its hole (then it
+  looks for another roost). **The hole broken or filled under it** (on its roost or on its way): a squeak and off at once,
+  out of the front (set in front of the hole first if a block now fills where it sat). Saved in a hole (or on its way),
+  it is loaded back on its roost if the hole is still there and free, else in front of it.
+- **Disturbed:** a player's eyes within 1.5 blocks of the hole's mouth (0.8 crouching): its wings up and the squeak where
+  it sits, then out over the sill and off; by day to another free hole or bark within 32 blocks at least 6 from the
+  danger (my pick: 32 as for bark), else 6 to 12 blocks away and then to a roost. A hit on its way in: a squeak, and
+  it comes straight back out. A player on the ground under a hole 3 or more up is never near enough.
+- **Its honey raid into a closed hollow** goes the same way: lands on the lip, over the sill, in at the mouth (gone in);
+  out head first onto the sill and off; stung to death in there its body falls out of the mouth, clear of the bark
+  (first set only 0.3 out, it caught on the trunk under the hollow: found by the old test, fixed).
+- **Drawn dimmer** (`DeathsHeadHawkMothEntity.holeDim`, the renderer's sky and block light): none at the sill, all 5
+  levels from 0.6 blocks behind the bark.
+- **Tests** (`land`, `DeathsHeadHawkMothTests`): `aMothRoostsInAFreeTreeHoleAtDawn` (and a player below leaves it be),
+  `aDayMothTheWorldPutsNearAFreeHoleIsSetInIt` (a second clings to bark), `twoMothsNeverShareAHoleAndNeitherGoesIntoAHollow`,
+  `aMothInAHoleSqueaksAtAPlayerLookingInAndLeaves`, `aMothFliesOffWhenItsHoleIsBrokenOrFilled`,
+  `aMothSavedInAHoleIsBackInItWhenLoaded`, `aMothRaidsAHollowInAndOutThroughItsHole`; the older moth tests look for no
+  holes (every test's holes are on one list: `setHoleReachForTests`). Film `tools/film/moth_tree_hole_frames.film`
+  written (the flight in, the walk in, looking in close and from afar, the hit and the way out), waiting for the user's go.
+- **Tests run** (4 servers): the moth's 17 tests all pass (the stung test's body caught on the trunk at first: fixed); `land` and `bees` (16 minutes): every moth and bee test passes; 5 required and 1 optional failed, each listed before in `docs/BUGS.md` on code the step did not touch (the eagles into the arena's barrier, BUGS 539; the newborn piglet's size, 574; the cow round a bush, 593; the dragonfly's chase, 621; the hippo's root step, 572, a flake), a line added to each.
+- **Balance:** a hole holds one moth and a moth roosts once a day, so the holes never run out for the moths a player
+  meets (up to 4 near a player, the night moths' cap); the bees take holes first (59% of wild hives in holes, step 4) and
+  a moth never takes a bee's, so a woodland with few free holes puts its moths on bark, as before.
+
 ### Step 6: the check
 
 A full run after step 2 (three steps) and at the end (and before any merge into `master`); a soak of a few days on new
@@ -396,7 +443,9 @@ game, the hole's inside may come out darker than on the page (the game's soft sh
 - A swarm's homes in order: old comb, empty hole, limb; new land's wild hives mostly in holes (every big living tree
   with a hole tries a hive in it, one with none a hanging comb one time in 5; a hole up to 40 over or under a swarm's
   hive counts by its distance across).
-- The moth: a reach of about 64 for a hole, day moths put straight into one, seen sitting inside, a little dimmer.
+- The moth: a reach of 128 for a hole (was about 64; step 4's measuring), day moths put straight into one within 16,
+  seen sitting inside on the back wall (not a side wall: hidden there), 5 light levels dimmer; disturbed by day, another
+  hole or bark within 32.
 - Breaking a hole gives nothing.
 
 ### Not in this plan
