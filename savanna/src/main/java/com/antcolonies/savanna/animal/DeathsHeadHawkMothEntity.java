@@ -2086,7 +2086,12 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     /** The bees found it out: it dies where it is, and its body falls out (off the comb, out of the slit) to lie there. */
     private void stungToDeath(ServerLevel level) {
         setInvisible(false);
-        setPos(position().add(raidOut.scale(0.3)));
+        if (raidHole && raidHive != null) {              // out of the mouth, its whole box clear of the bark, to fall
+            Vec3 lip = holePerch(raidHive, raidTurns, "step", false).at;
+            setPos(new Vec3(lip.x, position().y, lip.z).add(raidOut.scale(getBbWidth() / 2 + 0.05)));
+        } else {
+            setPos(position().add(raidOut.scale(0.3)));
+        }
         stung = true;
         endRaid();
         hurt(damageSources().generic(), Float.MAX_VALUE);

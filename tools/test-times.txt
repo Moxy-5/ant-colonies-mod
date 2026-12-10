@@ -90,6 +90,7 @@ acuriousotterskittersinburstsacalmonestrolls 0.38
 acutgoesovertothedeadtree 0.00
 acuttrunkremembersitscutsidesandrings 0.00
 acutwithoutsmokeerupts 0.00
+adaymoththeworldputsnearafreeholeissetinit 0.00
 adaytimeraidonafullcolonyismeasured 0.64
 adeadbaobabslumpsintoaheapandisgone 0.00
 adeadbuffaloleavesacarcasseatenbitebybite 0.01
@@ -254,8 +255,13 @@ amonitorwatchestrailsandbitesaplayer 0.28
 amonitorwhosestepisbrokenmidclimbfallsback 0.30
 amothcirclesalightthenrestsbyit 0.06
 amothfeedsatripefruitwithouttakingit 0.05
+amothfliesoffwhenitsholeisbrokenorfilled 0.01
+amothinaholesqueaksataplayerlookinginandleaves 0.04
 amothraidsahangingcombandthebeesletitbe 0.36
+amothraidsahollowinandoutthroughitshole 0.08
 amothrestsonbarkbydayandfliesatdusk 0.37
+amothroostsinafreetreeholeatdawn 0.05
+amothsavedinaholeisbackinitwhenloaded 0.00
 amothsipsnectaratanopenriverlily 0.06
 amothsipssapatalivingacacianeveradeadone 0.13
 amothstungtodeathinahollowfallsoutandlies 0.08
@@ -820,6 +826,7 @@ twocubswrestleaduetandgobacktotheirbeds 0.37
 twofedottersplayaboutahungrypairdoesnot 0.83
 twolionessesbringacowdownandgodownwithitonitsclock 0.35
 twomalesatonebranchfaceoffandthesmallergivesway 0.35
+twomothsnevershareaholeandneithergoesintoahollow 0.03
 twoottersplaytherearsparduettoitsend 0.22
 twoottersplaytherollandtangleondryground 0.02
 twootterssparintheshallows 0.22
