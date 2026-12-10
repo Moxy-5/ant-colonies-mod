@@ -71,7 +71,7 @@ surprising findings in the code myself (the crocodile's prey rule, the otter pup
 3. **A bug: crocodiles cannot take any of our land animals.** A crocodile only hunts Minecraft's own kind of animal
    (`CrocodileEntity.isPrey` asks for Minecraft's `Animal`); the impala, warthog, buffalo and hare are built on another
    base (`PathfinderMob`), so they never count. BUGS 603 was marked fixed (the herd now drinks near a crocodile hidden
-   under the water) but the crocodile still cannot take one. It goes to its own linked session (Part 6, phase 0).
+   under the water) but the crocodile still cannot take one. Written down as **BUGS 640**; its fix is phase 0 (Part 6).
 4. **Babies that never eat.** Otter pups and young catfish are kept from hunting; buffalo calves, impala fawns and
    warthog piglets play a grazing clip that eats nothing; hares eat nothing at any age; no baby ever suckles. Nothing in
    the mod starves (an animal's hunger only decides what it does), so this is about what you see, not deaths.
@@ -431,7 +431,7 @@ rhinoceros beetle grub; the shield bug nymph; the spider's egg sac; the bull sha
 Each phase is several steps, each built, tested, committed and pushed; a full run every 3 steps; a soak at the end of each
 phase. Films wait for your say-so (the rule), so each step says which scenes wait.
 
-0. **Now:** the crocodile's prey bug (a linked session); the stale notes the check found (below) cleaned in passing.
+0. **Now:** the crocodile's prey bug (BUGS 640, its own linked session on your go); the stale notes the check found (below) cleaned in passing.
 1. **Hunters get prey** (the food chain first): the crocodile at the drink (impala, warthogs, buffalo calves); the python's
    prey and constriction; lions on impala and warthogs; the eagle on piglets and fawns; frogs and young monitors on
    insects; the spider's new catches; warthogs and sun beetles at fallen fruit.
