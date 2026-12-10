@@ -159,8 +159,9 @@ class HoneyBadgerRig:
         return P, R
 
     def set_face(self, pose, brow_rx=0.0, brow_rz=0.0, ear_l=(0.0, 0.0, 0.0), ear_r=None,
-                 jaw=0.0, tongue=0.0):
-        """Apply fierce scowl brows, flush ear twitches, crushing jaw open & tongue pitch."""
+                 jaw=0.0, tongue=0.0, blink=0.0, gaze_x=0.0, gaze_y=0.0):
+        """Apply fierce scowl brows, flush ear twitches, crushing jaw open, tongue pitch,
+        position-driven blinking/squinting lids (`lid_l/r`) & glancing pupils (`pupil_l/r`)."""
         if ear_r is None:
             ear_r = (ear_l[0], -ear_l[1], -ear_l[2])
         pose["ear_l"] = {"rotation": [round(ear_l[0], 3), round(ear_l[1], 3), round(ear_l[2], 3)]}
@@ -169,6 +170,13 @@ class HoneyBadgerRig:
         pose["brow_r"] = {"rotation": [round(brow_rx, 3), 0.0, round(brow_rz, 3)]}
         pose["jaw"] = {"rotation": [round(jaw, 3), 0.0, 0.0]}
         pose["tongue"] = {"rotation": [round(tongue, 3), 0.0, 0.0]}
+        lid_y = round(-0.54 * _clamp(blink, 0.0, 1.0), 3)
+        px = round(0.13 * _clamp(gaze_x, -1.0, 1.0), 3)
+        py = round(0.065 * _clamp(gaze_y, -1.0, 1.0), 3)
+        pose["lid_l"] = {"position": [0.0, lid_y, 0.0], "rotation": [0.0, 0.0, 0.0]}
+        pose["lid_r"] = {"position": [0.0, lid_y, 0.0], "rotation": [0.0, 0.0, 0.0]}
+        pose["pupil_l"] = {"position": [px, py, 0.0], "rotation": [0.0, 0.0, 0.0]}
+        pose["pupil_r"] = {"position": [px, py, 0.0], "rotation": [0.0, 0.0, 0.0]}
 
     def solve_leg(self, pose, tag, target_world=None, toe_pitch=0.0, fk=None):
         """Exact analytical 3-bone IK (`upper` -> `lower` -> `paw`) with dead-level planted paws."""
@@ -385,12 +393,19 @@ def build_clips(raw_bones):
                 neck=(2.5 * breath + 2.2 * sniff, look * 0.42, 0.0),
                 head=(-1.6 * breath - 2.6 * sniff, look * 0.48, 1.2 * math.sin(w)),
             )
+            # Living eye saccades (lead head look slightly!) + natural crisp blink
+            eye_blink = max(pulse(t, 1.15, 0.22), pulse(t, 2.65, 0.20))
+            eye_gx = _clamp(-math.sin(w - 0.10) * 0.85, -1.0, 1.0)
+            eye_gy = 0.20 * math.sin(w * 2.0) - 0.35 * abs(sniff)
             rig.set_face(
                 p,
                 brow_rx=1.2 * abs(math.sin(w * 0.5)),
                 brow_rz=1.5 * abs(math.sin(w * 0.5)),
                 ear_l=(2.0 * pulse(t, 1.85, 0.25), -3.5 * pulse(t, 1.85, 0.25), 0.0),
                 ear_r=(1.8 * pulse(t, 2.35, 0.22), 3.0 * pulse(t, 2.35, 0.22), 0.0),
+                blink=eye_blink,
+                gaze_x=eye_gx,
+                gaze_y=eye_gy,
             )
             rig.solve_legs(p, {
                 "fl": {"pos": fl_rest}, "fr": {"pos": fr_rest},
@@ -416,7 +431,13 @@ def build_clips(raw_bones):
                 neck=(-9.5, scan * 0.46, 0.0),
                 head=(5.5, scan * 0.52, -scan * 0.10),
             )
-            rig.set_face(p, brow_rx=4.5, brow_rz=4.5, ear_l=(-4.0, -5.0, 0.0), jaw=4.0 + 3.0 * math.sin(2.0 * w))
+            rig.set_face(
+                p, brow_rx=4.5, brow_rz=4.5, ear_l=(-4.0, -5.0, 0.0),
+                jaw=4.0 + 3.0 * math.sin(2.0 * w),
+                blink=max(0.12, pulse(t, 1.42, 0.16)),
+                gaze_x=-math.sin(w + 0.35),
+                gaze_y=0.35,
+            )
             rig.solve_legs(p, {
                 "fl": {"pos": fl_rest}, "fr": {"pos": fr_rest},
                 "hl": {"pos": hl_rest}, "hr": {"pos": hr_rest},
@@ -442,7 +463,12 @@ def build_clips(raw_bones):
                 neck=(10.2 + dab * 0.40, sweep * 0.46, 0.0),
                 head=(4.4 + dab * 0.45, sweep * 0.42, sweep * 0.10),
             )
-            rig.set_face(p, brow_rx=1.5, brow_rz=1.5, jaw=2.0 * max(0.0, math.sin(4.0 * w)))
+            rig.set_face(
+                p, brow_rx=1.5, brow_rz=1.5, jaw=2.0 * max(0.0, math.sin(4.0 * w)),
+                blink=pulse(t, 1.35, 0.20),
+                gaze_x=-0.75 * math.sin(w + 0.25),
+                gaze_y=-0.80,
+            )
             rig.solve_legs(p, {
                 "fl": {"pos": foot_pos(fl_rest, dx=0.16, dz=0.08)},
                 "fr": {"pos": foot_pos(fr_rest, dx=-0.16, dz=0.08)},
@@ -477,7 +503,7 @@ def build_clips(raw_bones):
                 neck=(3.2 - 1.0 * math.sin(2.0 * w), -yaw * 0.34, -roll * 0.45),
                 head=(-1.8 + 0.6 * math.sin(2.0 * w), -yaw * 0.30, -roll * 0.40),
             )
-            rig.set_face(p, brow_rx=1.5, brow_rz=2.0)
+            rig.set_face(p, brow_rx=1.5, brow_rz=2.0, gaze_x=0.15 * math.sin(w), gaze_y=-0.10)
             targs = {}
             for tag, base, lf in (("fl", fl_rest, lift_f), ("fr", fr_rest, lift_f),
                                   ("hl", hl_rest, lift_h), ("hr", hr_rest, lift_h)):
@@ -512,7 +538,7 @@ def build_clips(raw_bones):
                 neck=(2.0 - 1.4 * math.sin(2.0 * w), -yaw * 0.34, -roll * 0.38),
                 head=(-2.2 + 1.0 * math.sin(2.0 * w), -yaw * 0.28, -roll * 0.38),
             )
-            rig.set_face(p, brow_rx=2.8, brow_rz=3.0)
+            rig.set_face(p, brow_rx=2.8, brow_rz=3.0, blink=0.12, gaze_y=0.05)
             targs = {}
             for tag, base, lf in (("fl", fl_rest, lift_f), ("fr", fr_rest, lift_f),
                                   ("hl", hl_rest, lift_h), ("hr", hr_rest, lift_h)):
@@ -547,7 +573,8 @@ def build_clips(raw_bones):
                 neck=(-2.6 + 2.0 * flex, -1.5 * math.cos(w), 0.0),
                 head=(1.8 - 1.4 * flex, -1.3 * math.cos(w), 0.0),
             )
-            rig.set_face(p, brow_rx=5.5, brow_rz=5.5, ear_l=(-6.0, -8.0, 0.0), jaw=12.0 + 5.0 * max(0.0, flex))
+            rig.set_face(p, brow_rx=5.5, brow_rz=5.5, ear_l=(-6.0, -8.0, 0.0),
+                         jaw=12.0 + 5.0 * max(0.0, flex), blink=0.22, gaze_y=0.15)
             targs = {}
             for tag, base, lf in (("fl", fl_rest, lift_f), ("fr", fr_rest, lift_f),
                                   ("hl", hl_rest, lift_h), ("hr", hr_rest, lift_h)):
@@ -582,6 +609,9 @@ def build_clips(raw_bones):
                 ear_l=(-8.0, -10.0, 0.0),
                 jaw=jaw_open,
                 tongue=-7.0 + 3.0 * math.sin(4.0 * w),
+                blink=0.24,
+                gaze_x=-0.25 * math.sin(w),
+                gaze_y=0.20,
             )
             rig.solve_legs(p, {
                 "fl": {"pos": foot_pos(fl_rest, dx=0.45, dz=-0.35)},
@@ -619,6 +649,8 @@ def build_clips(raw_bones):
                 ear_l=(-9.0 * strike, -10.0 * strike, 0.0),
                 jaw=max(0.0, jaw_open),
                 tongue=-6.0 * pulse(u, 0.16, 0.26),
+                blink=0.28 * coil + 0.72 * snap,
+                gaze_y=0.18 * (coil + strike),
             )
             rig.solve_legs(p, {
                 "fl": {"pos": foot_pos(fl_rest, dx=0.25 * strike, dy=0.55 * strike, dz=-0.95 * strike), "toe": 10.0 * strike},
@@ -682,7 +714,12 @@ def build_clips(raw_bones):
             head=(4.8 - 0.8 * math.cos(2.0 * w), -3.0 * sway, -1.6 * sway),
         )
         p["waist"] = {"rotation": [0.8, round(2.6 * sway, 3), round(1.5 * sway, 3)]}
-        rig.set_face(p, brow_rx=4.5, brow_rz=4.5, ear_l=(-7.0, -8.0, 0.0), jaw=3.5)
+        rig.set_face(
+            p, brow_rx=4.5, brow_rz=4.5, ear_l=(-7.0, -8.0, 0.0), jaw=3.5,
+            blink=0.52 + 0.10 * max(0.0, math.cos(2.0 * w)),  # protective squint against flying dirt!
+            gaze_x=0.30 * sway,
+            gaze_y=-0.85,
+        )
         _dig_arm_ik(p, "fl", ph, 1, 1.0)
         _dig_arm_ik(p, "fr", (ph + 0.5) % 1.0, -1, 1.0)
         rig.solve_leg_exact(p, "hl", foot_pos(hl_rest, dx=0.45, dz=0.55))
@@ -721,7 +758,8 @@ def build_clips(raw_bones):
                 chest=(2.6, 0.0, 0.0), hips=(-3.5, 0.0, 0.0),
                 neck=(7.8, 0.0, 0.0), head=(4.2, 0.0, 0.0),
             )
-            rig.set_face(p, brow_rx=3.5, brow_rz=3.5, ear_l=(-5.0, -6.0, 0.0), jaw=2.0)
+            rig.set_face(p, brow_rx=3.5, brow_rz=3.5, ear_l=(-5.0, -6.0, 0.0), jaw=2.0,
+                         blink=0.18, gaze_y=-0.70)
             rig.solve_leg_exact(p, "fl", foot_pos(fl_rest, dx=0.45, dz=-0.30))
             rig.solve_leg_exact(p, "fr", foot_pos(fr_rest, dx=-0.45, dz=-0.30))
             rig.solve_leg_exact(p, "hl", foot_pos(hl_rest, dx=0.45, dz=0.55))
@@ -750,7 +788,8 @@ def build_clips(raw_bones):
                     head=(3.6 + 0.8 * shove, 0.0, 0.0),
                 )
                 p["waist"] = {"rotation": [round(1.4 * shove, 3), 0.0, 0.0]}
-                rig.set_face(p, brow_rx=5.5, brow_rz=5.5, ear_l=(-9.0, -10.0, 0.0), jaw=5.5 * shove)
+                rig.set_face(p, brow_rx=5.5, brow_rz=5.5, ear_l=(-9.0, -10.0, 0.0), jaw=5.5 * shove,
+                             blink=0.45 + 0.45 * shove, gaze_y=-0.85)
                 sync_ph = 0.04 + 0.80 * f
                 _dig_arm_ik(p, "fl", sync_ph, 1, 1.06)
                 _dig_arm_ik(p, "fr", sync_ph, -1, 1.06)
@@ -772,7 +811,8 @@ def build_clips(raw_bones):
                 neck=(7.8 + 4.0 * dip + 1.8 * sniff, 4.5 * sniff, 0.0),
                 head=(4.2 + 1.8 * dip - 1.4 * sniff, 3.5 * sniff, 0.0),
             )
-            rig.set_face(p, brow_rx=2.2, brow_rz=2.2, ear_l=(-3.0, -4.0, 0.0), jaw=2.0 * max(0.0, sniff))
+            rig.set_face(p, brow_rx=2.2, brow_rz=2.2, ear_l=(-3.0, -4.0, 0.0), jaw=2.0 * max(0.0, sniff),
+                         blink=pulse(f, 0.58, 0.26), gaze_x=-0.55 * sniff, gaze_y=-0.85)
             rig.solve_leg_exact(p, "fl", foot_pos(fl_rest, dx=0.45 + 0.15 * dip, dz=-0.30))
             rig.solve_leg_exact(p, "fr", foot_pos(fr_rest, dx=-0.45 - 0.15 * dip, dz=-0.30))
             rig.solve_leg_exact(p, "hl", foot_pos(hl_rest, dx=0.45, dz=0.55))
@@ -827,6 +867,9 @@ def build_clips(raw_bones):
                 ear_l=(-8.0 * swipe, -10.0 * swipe, 0.0),
                 jaw=jaw_open,
                 tongue=-6.5 * swipe,
+                blink=0.25 * wind + 0.45 * swipe,
+                gaze_x=-0.55 * wind + 0.35 * swipe,
+                gaze_y=0.15 * swipe,
             )
 
             # Right foreleg (`fr`, on -X side) — TRUE HORIZONTAL SIDE-SWIPE:
@@ -883,7 +926,8 @@ def build_clips(raw_bones):
                 neck=(9.0 + 1.8 * chomp, 3.6 * math.sin(w), 0.0),
                 head=(3.5 + 2.2 * chomp, 2.8 * math.sin(w), 2.0 * math.sin(w)),
             )
-            rig.set_face(p, brow_rx=1.0, brow_rz=1.0, jaw=14.0 * chomp, tongue=-7.0 * chomp)
+            rig.set_face(p, brow_rx=1.0, brow_rz=1.0, jaw=14.0 * chomp, tongue=-7.0 * chomp,
+                         blink=max(0.28 * chomp, pulse(t, 0.88, 0.22)), gaze_y=-0.75)
             rig.solve_legs(p, {
                 "fl": {"pos": foot_pos(fl_rest, dx=0.18)},
                 "fr": {"pos": foot_pos(fr_rest, dx=-0.18)},
@@ -910,7 +954,8 @@ def build_clips(raw_bones):
                 neck=(9.8 + 1.4 * lap, 0.0, 0.0),
                 head=(3.6 + 1.6 * lap, 0.0, 0.0),
             )
-            rig.set_face(p, jaw=9.0 * lap, tongue=-9.0 * lap)
+            rig.set_face(p, jaw=9.0 * lap, tongue=-9.0 * lap,
+                         blink=max(0.15, pulse(t, 1.10, 0.22)), gaze_y=-0.80)
             rig.solve_legs(p, {
                 "fl": {"pos": foot_pos(fl_rest, dx=0.30, dz=-0.12)},
                 "fr": {"pos": foot_pos(fr_rest, dx=-0.30, dz=-0.12)},
@@ -940,7 +985,8 @@ def build_clips(raw_bones):
                 neck=(3.0 * env, 5.0 * env * math.cos(w_h), 18.0 * env * math.sin(w_h)),
                 head=(2.0 * env, 6.0 * env * math.cos(w_h), 24.0 * env * math.sin(w_h)),
             )
-            rig.set_face(p, brow_rx=3.0 * env, brow_rz=3.0 * env, ear_l=(0.0, 0.0, 14.0 * env * math.sin(w_h)))
+            rig.set_face(p, brow_rx=3.0 * env, brow_rz=3.0 * env, ear_l=(0.0, 0.0, 14.0 * env * math.sin(w_h)),
+                         blink=0.95 * env)
             rig.solve_legs(p, {
                 "fl": {"pos": foot_pos(fl_rest, dx=0.22 * env)},
                 "fr": {"pos": foot_pos(fr_rest, dx=-0.22 * env)},
@@ -958,7 +1004,7 @@ def build_clips(raw_bones):
         return ease(_clamp((u - a) / max(1e-6, b - a), 0.0, 1.0))
 
     def _eval_rest(f_drop, f_curl, f_head, f_step_f, f_step_h,
-                   pitch_extra=0.0, step_lift_f=0.0, step_lift_h=0.0, breath=0.0, ear_tw=0.0):
+                   pitch_extra=0.0, step_lift_f=0.0, step_lift_h=0.0, breath=0.0, ear_tw=0.0, eye_close=None):
         # Belly settles all the way flush onto dirt (bob = -3.65 -> belly minY ~ +0.16 px, ZERO floating!)
         bob = -3.65 * f_drop + 0.08 * breath * f_drop
         pitch = -0.3 * f_drop + pitch_extra
@@ -973,12 +1019,15 @@ def build_clips(raw_bones):
             head=(-1.8 * f_head - 0.7 * breath * f_head, 15.0 * f_curl, 3.8 * f_curl),
         )
         p["waist"] = {"rotation": [0.0, round(14.0 * f_curl, 3), round(-0.5 * f_curl, 3)]}
+        lid_amt = f_head if eye_close is None else eye_close
         rig.set_face(
             p,
             brow_rx=-2.5 * f_head,
             brow_rz=-2.5 * f_head,
             ear_l=(-3.5 * f_head, 0.0, 5.0 * f_head + 7.5 * ear_tw),
             ear_r=(-3.5 * f_head, 0.0, -5.0 * f_head),
+            blink=lid_amt,
+            gaze_y=-0.35 * f_head,
         )
 
         # Solve all 4 legs via exact 3D IK so all 4 paws stay DEAD-FLAT on Y = 0.00 through crouch & C-curl!
@@ -1025,8 +1074,11 @@ def build_clips(raw_bones):
             pitch_extra = 2.4 * pulse(u, 0.05, 0.42)
             step_lift_f = 0.26 * pulse(u, 0.06, 0.36)
             step_lift_h = 0.18 * pulse(u, 0.14, 0.36)
+            # Peaceful wake-up: eyes open early + one crisp wake-up blink!
+            wake_blink = max(1.0 - _win(u, 0.00, 0.28), pulse(u, 0.42, 0.14))
             return _eval_rest(f_drop, f_curl, f_head, f_step_f, f_step_h,
-                              pitch_extra=pitch_extra, step_lift_f=step_lift_f, step_lift_h=step_lift_h)
+                              pitch_extra=pitch_extra, step_lift_f=step_lift_f, step_lift_h=step_lift_h,
+                              eye_close=wake_blink)
         return _bake_clip(rig, L, 48, frame, loop="hold", physics=0.0, name="rest_down")
 
     def make_rest():
@@ -1052,8 +1104,11 @@ def build_clips(raw_bones):
             pitch_extra = -2.8 * pulse(u, 0.18, 0.52)
             step_lift_f = 0.26 * pulse(u, 0.28, 0.44)
             step_lift_h = 0.18 * pulse(u, 0.30, 0.44)
+            # Peaceful wake-up: eyes open early + one crisp wake-up blink!
+            wake_blink = max(1.0 - _win(u, 0.00, 0.28), pulse(u, 0.42, 0.14))
             return _eval_rest(f_drop, f_curl, f_head, f_step_f, f_step_h,
-                              pitch_extra=pitch_extra, step_lift_f=step_lift_f, step_lift_h=step_lift_h)
+                              pitch_extra=pitch_extra, step_lift_f=step_lift_f, step_lift_h=step_lift_h,
+                              eye_close=wake_blink)
         return _bake_clip(rig, L, 36, frame, loop=False, physics=0.0, name="rest_up")
 
     # =========================================================================
@@ -1072,7 +1127,7 @@ def build_clips(raw_bones):
             "neck":  {"rotation": [round(10.0 * e, 3), round(8.0 * e, 3), 0.0]},
             "head":  {"rotation": [round(6.0 * e, 3), round(7.0 * e, 3), 0.0]},
         }
-        rig.set_face(p, jaw=14.0 * e, tongue=-6.0 * e)
+        rig.set_face(p, jaw=14.0 * e, tongue=-6.0 * e, blink=e)
         fl_fk = ([-28.0 * e - 26.0 * mid, 0.0, 14.0 * e + 18.0 * mid], [34.0 * e + 30.0 * mid, 0.0, 0.0], [18.0 * e, 0.0, 0.0])
         fr_fk = ([12.0 * e, 0.0, -8.0 * e], [18.0 * e, 0.0, 0.0], [12.0 * e, 0.0, 0.0])
         hl_fk = ([24.0 * e + 24.0 * mid, 0.0, 12.0 * e + 16.0 * mid], [-32.0 * e - 28.0 * mid, 0.0, 0.0], [14.0 * e, 0.0, 0.0])
@@ -1145,7 +1200,7 @@ def build_clips(raw_bones):
                 "neck":  {"rotation": [round(-pitch * 0.42 - 8.0 * air, 3), 0.0, 0.0]},
                 "head":  {"rotation": [round(-pitch * 0.34 - 6.0 * air, 3), 0.0, 0.0]},
             }
-            rig.set_face(p, brow_rx=3.5 * air, brow_rz=3.5 * air)
+            rig.set_face(p, brow_rx=3.5 * air, brow_rz=3.5 * air, gaze_y=0.65 * air)
             fl_fk = ([-62.0 * air_f, 0.0, 0.0], [74.0 * air_f, 0.0, 0.0], [20.0 * air_f, 0.0, 0.0])
             hl_fk = ([52.0 * air_h, 0.0, 0.0], [-66.0 * air_h, 0.0, 0.0], [-16.0 * air_h, 0.0, 0.0])
             rig.solve_legs(p, {"fl": {"fk": fl_fk}, "fr": {"fk": fl_fk}, "hl": {"fk": hl_fk}, "hr": {"fk": hl_fk}})
@@ -1194,7 +1249,7 @@ def build_clips(raw_bones):
                 "neck":  {"rotation": [round(-pitch * 0.45, 3), 0.0, 0.0]},
                 "head":  {"rotation": [round(-pitch * 0.30, 3), 0.0, 0.0]},
             }
-            rig.set_face(p, brow_rx=3.0 * air, brow_rz=3.0 * air)
+            rig.set_face(p, brow_rx=3.0 * air, brow_rz=3.0 * air, gaze_y=-0.75 * air)
             fl_fk = ([-40.0 * air_f, 0.0, 0.0], [52.0 * air_f, 0.0, 0.0], [16.0 * air_f, 0.0, 0.0])
             hl_fk = ([48.0 * air_h, 0.0, 0.0], [-62.0 * air_h, 0.0, 0.0], [-14.0 * air_h, 0.0, 0.0])
             rig.solve_legs(p, {"fl": {"fk": fl_fk}, "fr": {"fk": fl_fk}, "hl": {"fk": hl_fk}, "hr": {"fk": hl_fk}})

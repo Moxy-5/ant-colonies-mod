@@ -5,7 +5,7 @@
 - **Maker:** `tools/honey_badger_models.py` (model, paint, body plan, block moves; run `python tools/honey_badger_models.py game`) + `tools/honey_badger_anims.py` (23 clips + carcass). Never hand-edit exported assets.
 
 ## Asset Paths
-- **Geo (28 bones, 184/250 boxes, `game_faces=True`, `0` face clashes, `minY = 0.000`):**
+- **Geo (32 bones incl. animated `lid_l/r` & `pupil_l/r`, 192/250 boxes, `game_faces=True`, `0` face clashes, `minY = 0.000`):**
   - `assets/antcolonies/geo/entity/honey_badger.geo.json` (`256×256` @ 4 texels/px, 100% opaque RGB)
 - **Textures (2 approved coats, identical UV layout — pick on spawn and save in NBT):**
   - **Cape Silver-White (Default, ~75%):** `assets/antcolonies/textures/entity/honey_badger.png` — snow-white forehead crown, grizzled salt-and-pepper cool silver dorsal saddle, gleaming white lateral border stripe, lustrous raven-black coat, ivory digging claws.
@@ -54,12 +54,12 @@
 - **Postures (`body_plans/honey_badger.json`):** `standing` (`idle`), `lying` (`rest_down` → `rest` → `rest_up`).
 
 ## Special Bones (for Java / Renderer)
-- **Head look:** `head` (chain `chest → neck → head`) | **Mouth / fangs:** `jaw`, `tongue` (100% sealed at rest) | **Expression:** `brow_l`, `brow_r`, `ear_l`, `ear_r` | **Tail:** `tail_1 → tail_2 → tail_3`
+- **Head look:** `head` (chain `chest → neck → head`) | **Mouth / fangs:** `jaw`, `tongue` (100% sealed at rest) | **Living Eyes & Expression:** `lid_l`, `lid_r` (position-driven blinks, protective digging squints & closed sleeping/death lids), `pupil_l`, `pupil_r` (position-driven eye saccades & downward tracking inside 360° temple-framed Chestnut Bead sockets), `brow_l`, `brow_r`, `ear_l`, `ear_r` | **Tail:** `tail_1 → tail_2 → tail_3`
 - **Legs (`legs`):** `l1/r1` = `leg_f?_upper → leg_f?_lower → leg_f?_paw`; `l2/r2` = `leg_h?_upper → leg_h?_lower → leg_h?_paw`.
 - **RenderType:** Standard opaque `RenderType.entityCutoutNoCull` or default GeckoLib opaque entity layer (100% opaque RGB PNGs, no translucency needed).
 
 ## Verification
-- [x] `body_plan.py check`: **`honey_badger: OK`** (`184/250` boxes, `0` face clashes, `minY = 0.000`)
+- [x] `body_plan.py check`: **`honey_badger: OK`** (`192/250` boxes, `32` bones, `0` face clashes, `minY = 0.000`)
 - [x] `model_parts.game_faces()` applied on export (`faces=True`)
 - [x] `model_parts.block_moves_behind('honey_badger')`: **`OK`**
 - [x] `clip_check.py honey_badger "*" --switches --fresh`: **`0 of 23 clips flagged, 0 of 77 clip changes flagged`** (`blend = 5` ticks)

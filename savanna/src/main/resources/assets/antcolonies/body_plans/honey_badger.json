@@ -1,6 +1,6 @@
 {
  "model": "honey_badger",
- "about": "African Honey Badger / Ratel (Mellivora capensis) body plan (Upright Four Legs family): 1.75 L x 0.63 H x 0.47 W blocks at scale 1.0 (16 px = 1 block). 28-bone real-anatomy rig with 2 coat variants: Cape Silver-White (default) and Smoky Dark-Morph.",
+ "about": "African Honey Badger / Ratel (Mellivora capensis) body plan (Upright Four Legs family): 1.75 L x 0.63 H x 0.47 W blocks at scale 1.0 (16 px = 1 block). 32-bone real-anatomy rig (incl. animated blinking lids & glancing pupils) with 2 coat variants: Cape Silver-White (default) and Smoky Dark-Morph.",
  "family": "upright_four_legs",
  "root": "root",
  "forebody": "chest",
@@ -85,6 +85,10 @@
   "head": "head",
   "brow_l": "brow_l",
   "brow_r": "brow_r",
+  "pupil_l": "pupil_l",
+  "lid_l": "lid_l",
+  "pupil_r": "pupil_r",
+  "lid_r": "lid_r",
   "ear_l": "ear_l",
   "ear_r": "ear_r",
   "jaw": "jaw",

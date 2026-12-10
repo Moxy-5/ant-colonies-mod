@@ -20,7 +20,7 @@ Built for antcolonies:honey_badger (savanna, 'upright_four_legs' family):
                            gleaming pure-white arching lateral stripe + lustrous raven-black coat
       * 'smoky'          : Forest-edge dark/smoky morph (M. c. cottoni inspired) — heavily
                            grizzled charcoal-pewter saddle + frost brow & crisp pale border
-  - 28 bones, 184/250 boxes, 0 face clashes, minY = 0.000 exact.
+  - 32 bones (incl. animated lid_l/r & pupil_l/r), 192/250 boxes, 0 face clashes, minY = 0.000 exact.
 """
 import math
 import sys
@@ -39,7 +39,7 @@ TEXELS      = 4.0
 VARIANTS    = ("cape", "smoky")
 
 WORKSHOP_PARTS = {
-    "head":       ["neck", "head", "brow_l", "brow_r", "ear_l", "ear_r", "jaw", "tongue"],
+    "head":       ["neck", "head", "brow_l", "brow_r", "lid_l", "lid_r", "pupil_l", "pupil_r", "ear_l", "ear_r", "jaw", "tongue"],
     "torso":      ["body", "waist", "chest", "hips"],
     "tail":       ["tail_1", "tail_2", "tail_3"],
     "front_legs": ["leg_fl_upper", "leg_fl_lower", "leg_fl_paw",
@@ -102,14 +102,42 @@ def build_head_and_neck():
     ]
 
     brow_bones = []
+    eye_bones = []
     for s, tag in ((1, "l"), (-1, "r")):
         head_cubes.append(_box(s * 0.58, s * 0.94, 5.66, 6.04, -13.79, -13.51, "nose_pad"))
         head_cubes.append(_box(s * 0.22, s * 0.58, 5.72, 6.02, -13.66, -13.42, "nostril_pit"))
 
-        # True carved 3D corner eye alcove + tight fierce pure-white catchlight
-        head_cubes.append(_box(s * 1.22, s * 2.00, 6.24, 7.10, -11.56, -11.10, "eye_socket"))
-        head_cubes.append(_box(s * 1.28, s * 2.16, 6.28, 7.02, -11.84, -11.34, "eye_dark"))
-        head_cubes.append(_box(s * 1.88, s * 2.18, 6.66, 6.90, -11.88, -11.62, "eye_glint"))
+        # 360-degree fur-framed Chestnut Bead predator eye:
+        # Outer furry temple/orbital wall covers the entire side of the eyeball cleanly from side profile!
+        head_cubes.append(_box(s * 2.02, s * 2.32, 6.20, 6.98, -11.78, -11.16, "face_cheek_front"))
+        # Subtle dark lower eyelid rim framing the bottom of the eye alcove
+        head_cubes.append(_box(s * 1.26, s * 2.06, 6.23, 6.34, -11.90, -11.38, "face_cheek_front"))
+        # Deep orbital shadow socket + recessed rich espresso-chestnut iris (side hidden behind temple wall!)
+        head_cubes.append(_box(s * 1.25, s * 2.03, 6.26, 6.96, -11.60, -11.18, "eye_socket"))
+        head_cubes.append(_box(s * 1.28, s * 2.05, 6.32, 6.92, -11.84, -11.40, "eye_iris"))
+
+        # Articulated moving pupil + tight soft-ivory moisture pinpoint (glides cleanly inside temple/bridge frame)
+        pupil_piv = [s * 1.69, 6.62, -11.80]
+        eye_bones.append({
+            "name": f"pupil_{tag}",
+            "parent": "head",
+            "pivot": pupil_piv,
+            "cubes": [
+                _box(s * 1.48, s * 1.90, 6.40, 6.84, -11.87, -11.72, "eye_pupil"),
+                _box(s * 1.72, s * 1.85, 6.68, 6.81, -11.89, -11.80, "eye_glint"),
+            ],
+        })
+
+        # Position-driven blinking/squinting upper eyelid (100% hidden inside brow at rest; drops -0.54 px to seal shut!)
+        lid_piv = [s * 1.66, 6.96, -11.80]
+        eye_bones.append({
+            "name": f"lid_{tag}",
+            "parent": "head",
+            "pivot": lid_piv,
+            "cubes": [
+                _box(s * 1.26, s * 2.04, 6.88, 7.36, -11.91, -11.70, "eye_lid"),
+            ],
+        })
 
         brow_piv = [s * 1.70, 7.18, -11.62]
         brow_bones.append({
@@ -169,6 +197,7 @@ def build_head_and_neck():
         {"name": "neck",   "parent": "chest", "pivot": neck_piv,   "cubes": neck_cubes},
         {"name": "head",   "parent": "neck",  "pivot": head_piv,   "cubes": head_cubes},
         *brow_bones,
+        *eye_bones,
         *ear_bones,
         {"name": "jaw",    "parent": "head",  "pivot": jaw_piv,    "cubes": jaw_cubes},
         {"name": "tongue", "parent": "jaw",   "pivot": tongue_piv, "cubes": tongue_cubes},
@@ -550,7 +579,18 @@ def make_painter(variant="cape"):
         bone = box.get("_bone", "")
 
         if part == "eye_glint":
-            return (255, 255, 255)
+            return (226, 220, 210)
+        if part == "eye_pupil":
+            return (9, 8, 11)
+        if part == "eye_iris":
+            # Deep wild ratel espresso-chestnut iris with subtle warm radial richness
+            d_top = max(0.0, min(1.0, (wy - 6.32) / 0.60))
+            n = (_vnoise(wx, wy, wz, 0.16, 0.16, 0.16, 223) - 0.5) * 0.14
+            base = mix((84, 52, 28), (52, 31, 17), d_top)
+            return shade(base, 1.0 + n)
+        if part == "eye_lid":
+            n = _vnoise(wx, wy, wz, 0.36, 0.36, 0.36, 227)
+            return p["coat"][0] if n < 0.35 else (p["coat"][1] if n < 0.80 else p["coat"][2])
         if part == "eye_dark":
             return (8, 8, 11)
         if part == "eye_socket":
@@ -677,8 +717,9 @@ def build_body_plan(raw_bones, meta):
         "model": "honey_badger",
         "about": (
             "African Honey Badger / Ratel (Mellivora capensis) body plan (Upright Four Legs family): "
-            "1.75 L x 0.63 H x 0.47 W blocks at scale 1.0 (16 px = 1 block). 28-bone real-anatomy rig "
-            "with 2 coat variants: Cape Silver-White (default) and Smoky Dark-Morph."
+            "1.75 L x 0.63 H x 0.47 W blocks at scale 1.0 (16 px = 1 block). 32-bone real-anatomy rig "
+            "(incl. animated blinking lids & glancing pupils) with 2 coat variants: Cape Silver-White "
+            "(default) and Smoky Dark-Morph."
         ),
         "family": "upright_four_legs",
         "root": "root",
