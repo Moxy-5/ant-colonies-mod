@@ -8,6 +8,7 @@ import com.antcolonies.savanna.animal.HoneyBeeQueenEntity;
 import com.antcolonies.savanna.bee.Hive;
 import com.antcolonies.savanna.bee.HiveBees;
 import com.antcolonies.savanna.bee.HiveBook;
+import com.antcolonies.savanna.bee.HiveHomes;
 import com.antcolonies.savanna.bee.HiveDefence;
 import com.antcolonies.savanna.bee.HiveHarvest;
 import com.antcolonies.savanna.bee.HiveSmoke;
@@ -40,7 +41,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * {@link HiveHarvest}, {@link HoneyBeeQueenEntity}): a campfire under a comb parts its wall, calms a warning, keeps a
  * player beside it unwarned and its bees in, and the smoke gone the wall is full again; shears and a bottle take comb and
  * honey out of the store; a take without smoke erupts the hive; an empty store gives nothing; breaking into a closed
- * hollow opens it and its queen comes and walks her comb; an abandoned comb gives wax and never angers.
+ * hollow opens it and its queen comes and walks her comb; an abandoned comb gives wax and never angers, a hollow's cut
+ * out leaving an empty tree hole (the tree holes' step 4).
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -246,8 +248,15 @@ public class HiveHarvestTests {
                     helper.assertTrue(level.getBlockState(comb).isAir() && level.getBlockState(comb.below()).isAir(), "the old comb is gone");
                     ItemStack old = HiveHarvest.take(level, upper, HiveHarvest.Take.COMB, player);
                     helper.assertTrue(old != null && old.getCount() == 2 * HiveHarvest.WAX_A_BLOCK, "an empty hollow's old comb too: " + old);
-                    helper.assertTrue(level.getBlockState(upper).is(Blocks.ACACIA_LOG) && level.getBlockState(upper.below()).is(Blocks.ACACIA_LOG),
-                            "the hollow filled with its trunk's wood");
+                    // (the tree holes' step 4, the user's call: the hollow cut out leaves an empty tree hole, both halves, back
+                    // on the holes' list, a home for a later swarm; it filled with its trunk's wood before)
+                    TreeHoleTests.assertHole(helper, upper, Direction.SOUTH);
+                    helper.assertTrue(HiveBook.get(level).at(upper) == null && !HiveBook.get(level).emptyHomes().contains(upper),
+                            "the cut-out hollow is still a hive or an old comb");
+                    helper.assertTrue(level.getBlockState(upper.above()).is(Blocks.ACACIA_LOG) && level.getBlockState(upper.below(2)).is(Blocks.ACACIA_LOG),
+                            "the trunk round the hole is not as it was");
+                    helper.assertTrue(upper.equals(HiveHomes.home(level, upper.offset(20, 0, 20), 20, 30, 1, level.getRandom())),
+                            "the empty hole is not a home for a swarm");
                 })
                 .thenSucceed();
     }

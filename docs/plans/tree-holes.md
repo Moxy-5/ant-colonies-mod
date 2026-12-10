@@ -329,6 +329,13 @@ line numbers below are from that day.
 - **A fix found on the way:** a new-land hollow too near a living hive (`HiveBook.takeIn`) was taken away as a comb is,
   leaving two blocks of air in the trunk; it now leaves its tree hole empty, on the list (`TreeHoles.put`), a home for a
   later swarm or a moth.
+- **Old comb cut out of a hollow leaves the hole** (the user's call, 2026-12-09: "Yes, leave a hole"): shears on an empty
+  or raided hollow's old wax (`HiveHarvest.cutDown`) now leave an empty tree hole facing as the hollow did, through the
+  same swap (`TreeHoles.put`: both halves at once, the trunk round it given no cut marks), back on the holes' list, a
+  home for a later swarm or a moth; with no trunk holding it (a hollow put down in the open), air as before. It filled
+  the two blocks with the trunk's wood before. Test: `HiveHarvestTests.anAbandonedHiveGivesWaxAndStaysCalm` (the hole
+  both halves facing south, listed, no page or old comb left, the trunk over and under it untouched, the home finder
+  takes it).
 - **Commands:** `/antcolonies trees holes` also lists the hollows within 64 blocks (bees and their comb, or an empty old
   comb); `/antcolonies hive wild` puts a tree's hive in its hole, and says when one too near was taken away and its hole
   left empty.
@@ -341,6 +348,11 @@ line numbers below are from that day.
   (a new-land hollow only in its tree's first hole; the land's numbers above, asserted: over half in holes, over 20 a
   square km, a free hole within 128 of 65% and within 112 of 55% of spots), `WildHiveBalanceTest` with the holes.
   On 4 servers (the user's ask): `bees` 54 of 54 and `trees` 47 of 47 passed, no flakes.
+- **BUGS 611 found and fixed on the way** (the `bees` run after the cut-out change: `aSwarmMovesIntoAnEmptyTreeHole`,
+  `aClosedHollowsAlarmIsFeltFromItsHolesMouth` and `breakingIntoAHollowShowsItsQueen` failed, arenas 9 to 12 million
+  blocks out): a hive's places (the mouth, the bees' spots, the queen's perch) were added to its block position in float
+  sums, which round to whole blocks that far out; now in double, checked offline 12 million blocks out
+  (`HiveModelsTest`).
 - **No film** (the user's standing rule); the swarm flying into a hole can be filmed with `tools/film/hive_swarm_frames.film`'s
   set-up once the user says.
 

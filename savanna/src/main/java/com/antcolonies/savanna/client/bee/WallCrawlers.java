@@ -164,7 +164,7 @@ final class WallCrawlers {
             q = walking;
         }
         Vector3f at = new Vector3f(pa).lerp(pb, s).add(new Vector3f(n).mul((float) SwarmRenderer.PROUD));
-        double x = upper.getX() + at.x, y = upper.getY() + at.y, z = upper.getZ() + at.z;
+        double x = upper.getX() + (double) at.x, y = upper.getY() + (double) at.y, z = upper.getZ() + (double) at.z;   // (in double: BUGS 611)
         int light = draw.light(x, y, z);
         if (light < 0) {
             return;
@@ -264,7 +264,7 @@ final class WallCrawlers {
         Vector3f fwd = new Vector3f(pb).sub(pa);
         fwd.sub(new Vector3f(n).mul(fwd.dot(n)));
         Vector3f at = new Vector3f(pa).lerp(pb, e).add(new Vector3f(n).mul((float) (SwarmRenderer.PROUD + HOP * Math.sin(Math.PI * s))));
-        double x = upper.getX() + at.x, y = upper.getY() + at.y, z = upper.getZ() + at.z;
+        double x = upper.getX() + (double) at.x, y = upper.getY() + (double) at.y, z = upper.getZ() + (double) at.z;   // (in double: BUGS 611)
         int light = draw.light(x, y, z);
         if (light < 0) {
             return;

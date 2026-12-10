@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import com.antcolonies.savanna.block.hive.CavityHiveBlock;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hive.HiveStage;
+import com.antcolonies.savanna.tree.TreeHoles;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -134,24 +135,17 @@ public final class HiveHarvest {
     }
 
     /**
-     * Old comb cut down whole: a hanging comb taken away; a hollow's two blocks filled with the trunk's own wood (the
-     * block above or below it that is not a hive), else air.
+     * Old comb cut down whole: a hanging comb taken away; a hollow's two blocks left an empty tree hole facing as it did
+     * (the tree holes' step 4, the user's call: "leave a hole"; through the hole's swap, {@code TreeHoles.put}, so it is
+     * back on the holes' list for a later swarm or a moth and the trunk round it takes no cut marks), or air where no
+     * trunk holds it (it filled them with the trunk's wood before).
      */
     static void cutDown(ServerLevel level, BlockPos upper, BlockState top, HiveBlock hive) {
-        if (!(hive instanceof CavityHiveBlock)) {
+        if (!(hive instanceof CavityHiveBlock) || TreeHoles.trunk(level, upper) == null) {
             HiveBlock.take(level, upper);
             return;
         }
-        BlockState wood = level.getBlockState(upper.above());
-        if (wood.isAir() || wood.getBlock() instanceof HiveBlock || !wood.isCollisionShapeFullBlock(level, upper.above())) {
-            wood = level.getBlockState(upper.below(2));
-        }
-        if (wood.isAir() || wood.getBlock() instanceof HiveBlock || !wood.isCollisionShapeFullBlock(level, upper.below(2))) {
-            wood = Blocks.AIR.defaultBlockState();
-        }
-        HiveBlock.take(level, upper);
-        level.setBlock(upper.below(), wood, Block.UPDATE_ALL);
-        level.setBlock(upper, wood, Block.UPDATE_ALL);
+        TreeHoles.put(level, upper, top.getValue(HiveBlock.FACING));
     }
 
     private static void sound(ServerLevel level, BlockPos pos, Take take) {
