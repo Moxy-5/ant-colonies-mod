@@ -119,9 +119,15 @@ public final class HiveDefence {
         return t == null || t.swarm == null || t.swarm.isRemoved() ? null : t.swarm;
     }
 
-    /** Where its comb is: the middle of its bees (a hanging comb's two blocks meet there; a hollow's apron). */
+    /**
+     * Where its comb is: the middle of its bees (a hanging comb's two blocks meet there; a closed hollow's, the middle of
+     * its hole's opening; an opened one's, its apron).
+     */
     public static Vec3 middle(ServerLevel level, BlockPos hive) {
         BlockState s = level.getBlockState(hive);
+        if (s.getBlock() instanceof CavityHiveBlock && !s.getValue(CavityHiveBlock.OPENED)) {
+            return HiveSlots.place(hive, HiveSlots.mouth(), com.antcolonies.savanna.block.hive.HiveModels.quarterTurns(s));
+        }
         if (s.getBlock() instanceof CavityHiveBlock) {
             Direction f = s.getValue(HiveBlock.FACING);
             return Vec3.atBottomCenterOf(hive).add(f.getStepX() * 0.55, 0.0, f.getStepZ() * 0.55);

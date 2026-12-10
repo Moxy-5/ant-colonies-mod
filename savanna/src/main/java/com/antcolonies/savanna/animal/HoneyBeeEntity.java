@@ -430,8 +430,8 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
     }
 
     /**
-     * A free slot on its hive to sit on: a hanging comb's curtain (a guard in its lowest part) or a hollow's apron, the
-     * slot's way out into open air.
+     * A free slot on its hive to sit on: a hanging comb's curtain (a guard in its lowest part), a closed hollow's hole (a
+     * guard on its sill, others on the sill or the lip) or an opened one's apron, the slot's way out into open air.
      */
     @Nullable
     Perch hiveSlot(Level level, boolean low) {
@@ -442,7 +442,7 @@ public class HoneyBeeEntity extends PathfinderMob implements GeoEntity, com.antc
         HiveBlock block = (HiveBlock) s.getBlock();
         String stage = block.stage(s).getSerializedName();
         boolean hollow = block instanceof CavityHiveBlock;
-        float[][] slots = hollow ? HiveSlots.apron(stage) : HiveSlots.slots("hanging", stage);
+        float[][] slots = hollow ? HiveSlots.perches(stage, s.getValue(CavityHiveBlock.OPENED), low) : HiveSlots.slots("hanging", stage);
         if (!hollow && s.getValue(HiveBlock.WALL) == HiveWall.THINNED) {
             slots = HiveSlots.afterLaunch(slots, HiveSlots.launched(slots.length));
         }

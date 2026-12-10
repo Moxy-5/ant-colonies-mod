@@ -30,6 +30,7 @@ hole"), a few worker bees placed by hand on the sill, the lip and the combs.
 import base64
 import io
 import json
+import math
 import random
 import sys
 from pathlib import Path
@@ -431,13 +432,14 @@ NOT_HIVE = {"#acacia_bark", "#baobab_bark", "#hollow_heartwood", "#bark_cut_rim"
 NEON_CEILING, CEILING = 13.6, CHAMBER_TOP - 16     # its combs' bee glue reaches its ceiling; ours is a little higher
 
 
-def hive(stage):
+def hive(stage, wood="acacia"):
     """The hole (no crumbs) with the hive of Neon's bee hollow at this stage hanging inside it, edge on to the opening, as
     Neon made it (the user, 2026-12-09: the bees should not close the hole up, "it will look really good with just the
-    hive in the hole"). Neon's chamber is the hole's (its walls 2.58 px, ours 2.5), so its combs fit as they are."""
+    hive in the hole"). Neon's chamber is the hole's (its walls 2.58 px, ours 2.5), so its combs fit as they are. The
+    combs of Neon's acacia and baobab hollows are the same; only their bark differs (left out here)."""
     lower, upper = split(hole_elements(crumbs=False))
     for half, m in (("lower", lower), ("upper", upper)):
-        neon = json.loads((ASSETS / f"models/block/cavity_beehive_acacia_{stage}_{half}.json").read_text(encoding="utf-8"))
+        neon = json.loads((ASSETS / f"models/block/cavity_beehive_{wood}_{stage}_{half}.json").read_text(encoding="utf-8"))
         for e in neon["elements"]:
             if {f["texture"] for f in e["faces"].values()} & NOT_HIVE:
                 continue
@@ -449,6 +451,126 @@ def hive(stage):
                 v = f["texture"][1:]
                 m["textures"][v] = neon["textures"][v]
     return lower, upper
+
+
+# --- the bees of a hive in a hole: where they sit (the tree holes' plan, step 3; the user: "make sure the bees guard the
+# open hole") ------------------------------------------------------------------------------------------------------
+CURTAIN = ASSETS / "beehive/curtain_slots.json"
+HOLE_SLOTS = ASSETS / "beehive/hole_slots.json"
+HIVE_STAGES = ("stage_1", "stage_3", "stage_5", "stage_6", "stage_7", "raided", "abandoned")
+UP, FRONT_N, EAST, WEST = (0, 1, 0), (0, 0, 1), (1, 0, 0), (-1, 0, 0)
+# The places round the open hole, in the order a hive fills them: where, x y z in the hole's pixels (x across, y up from
+# the lower block's foot, z out to the bark's face at 16; the lip's crest stands at 17.5), the surface's normal, and
+# the bee's turn about it from its head-up (on a wall) or head-out (on the sill) pose. Every one my pick, fun first:
+# guards standing on the sill looking out, bees on the rolled lip round the opening, one climbing onto the sill, one
+# just inside on the sill, two on the mouth's walls last (they hide the combs' sides).
+OUTSIDE = [
+    ("sill", 6.9, 8, 16.5, UP, 0.3),          # on the sill, looking out
+    ("sill", 9.1, 8, 16.7, UP, -0.25),
+    ("lip", 3.5, 12.5, 17.5, FRONT_N, 0.15),      # on the lip, heads up
+    ("lip", 12.5, 15.0, 17.5, FRONT_N, -0.1),
+    ("lip", 8.0, 7.2, 17.5, FRONT_N, 0.05),       # climbing up onto the sill
+    ("mouth", 7.7, 8, 14.3, UP, 0.1),         # on the sill just inside, looking out
+    ("lip", 4.5, 19.5, 17.5, FRONT_N, 2.9),       # coming down
+    ("lip", 11.5, 21.0, 17.5, FRONT_N, 0.3),
+    ("lip", 8.0, 26.5, 17.5, FRONT_N, 1.4),       # across the top of the opening
+    ("lip", 3.5, 16.5, 17.5, FRONT_N, -0.2),
+    ("mouth", 4.0, 13.5, 14.8, EAST, 0.2),    # on the mouth's walls, inside the lip
+    ("mouth", 12.0, 15.5, 14.6, WEST, -0.3),
+]
+# How many a stage takes (my pick, by the page: a bee is about 4 px long, so Neon's apron's 12 round an opening 8 px
+# wide hid the combs; the hive should show): 4, 6, 7, 8, 8 and 6 (a raided hive's bees out on guard), none abandoned.
+OUTSIDE_COUNT = {"stage_1": 4, "stage_3": 6, "stage_5": 7, "stage_6": 8, "stage_7": 8, "raided": 6, "abandoned": 0}
+# A hive about to swarm (stage 7) is crowded: its bees beard out on the bark under the hole (real: they hang out of the
+# door in a clump before swarming), 13 more in two layers, heads up. The gum's beads
+# stand 0.35 to 0.8 px off the bark at x 7.1 to 8.7, so the first layer keeps beside them and the second lies over.
+BEARD = [(4.8, 6.4, 16.0, 0.2), (6.4, 5.0, 16.0, -0.3), (9.6, 5.0, 16.0, 0.25), (11.2, 6.4, 16.0, -0.15),
+         (5.6, 3.2, 16.0, 0.35), (10.4, 3.2, 16.0, -0.3), (6.9, 1.6, 16.0, 0.1), (9.3, 1.4, 16.0, -0.2),
+         (7.9, 6.0, 17.0, 0.0), (8.0, 3.8, 17.0, 0.3), (5.6, 5.6, 17.0, -0.25), (10.4, 5.6, 17.0, 0.2),
+         (8.0, 1.0, 17.0, -0.1)]
+# The bees on the combs seen through the mouth: Neon's own bees of the opened hollow at this stage (the combs are its),
+# those nearest the opening and in line with it, so many a stage (few, so the combs show), at least 2 px apart.
+COMB_SEEN = {"stage_1": 1, "stage_3": 2, "stage_5": 2, "stage_6": 3, "stage_7": 3, "raided": 1, "abandoned": 0}
+# Where things go in and out (from the middle of the bottom of the upper block, in blocks): the opening's middle on the
+# bark (where the hive's alarm is felt from), the door (on the sill just inside, where a crawler goes in) and the step
+# (the front of the sill's lip, where one lands to climb in).
+MOUTH = (8.0, 17.0, 16.0)
+DOOR = ("door", 8.0, 8.25, 14.0, UP, 0.0)
+STEP = ("step", 8.0, 7.0, 17.5, FRONT_N, 0.0)
+LAUNCH = ("beard", "lip", "sill", "mouth", "comb")   # who flies off first when angry; the last stay when smoked
+
+
+def _blocks(x, y, z):
+    """Hole pixels to a slot's place: from the middle of the bottom of the upper block, in blocks."""
+    return [round((x - 8) / 16, 4), round((y - 16) / 16, 4), round((z - 8) / 16, 4)]
+
+
+def _slot(where, x, y, z, norm, turn, phase):
+    return {"where": where, "pos": _blocks(x, y, z), "norm": list(norm), "yaw_j": round(turn, 3), "phase": round(phase, 3)}
+
+
+def _seen(y, x, margin=0.7):
+    """Whether a point at pixel row y, column x lies in line with the opening (a little in from its sides)."""
+    hw = min(PROFILE.get(int(y), 0), PROFILE.get(int(y) + 1, 0), PROFILE.get(int(y) - 1, 0))
+    return hw > 0 and 8 - hw + margin <= x <= 8 + hw - margin
+
+
+def hole_slots():
+    """The file the game reads (beehive/hole_slots.json): each stage's bees in launch order, and the mouth, door and
+    step. Neon's own file (curtain_slots.json) stays as it is: an opened hollow still uses its apron and combs."""
+    neon = json.loads(CURTAIN.read_text(encoding="utf-8"))["cavity"]
+    stages = {}
+    for stage in HIVE_STAGES:
+        rnd = random.Random(f"hole bees {stage}")
+        chosen = [_slot(w, x, y, z, n, t, rnd.uniform(0, 6.283)) for w, x, y, z, n, t in OUTSIDE[:OUTSIDE_COUNT[stage]]]
+        if stage == "stage_7":
+            chosen += [_slot("beard", x, y, z, FRONT_N, t, rnd.uniform(0, 6.283)) for x, y, z, t in BEARD]
+        combs = []
+        for s in sorted(neon[stage]["interior_slots"], key=lambda s: -s["pos"][2]):
+            x, y, z = 8 + 16 * s["pos"][0], 16 + 16 * s["pos"][1], 8 + 16 * s["pos"][2]
+            if len(combs) >= COMB_SEEN[stage] or not (9 <= y <= 24 and _seen(y, x)):
+                continue
+            if all((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2 >= 4.0 for a, b, c in combs):
+                combs.append((x, y, z))
+                chosen.append({"where": "comb", "pos": s["pos"], "norm": s["norm"], "yaw_j": s["yaw_j"],
+                               "phase": s.get("phase", round(rnd.uniform(0, 6.283), 3))})
+        chosen.sort(key=lambda c: LAUNCH.index(c["where"]))
+        stages[stage] = {"slots": chosen}
+    return {"format_version": 1,
+            "about": "The bees of a hive in a tree hole (tools/tree_hole.py game; the tree holes' plan, step 3). "
+                     "Places from the middle of the bottom of the hive's upper block, in blocks, the hole facing south "
+                     "(+z); a slot's normal and its turn about it as in curtain_slots.json. Each stage's slots in launch "
+                     "order: the first fly off first when angry, the last stay when smoked.",
+            "mouth": _blocks(*MOUTH),
+            "door": _slot(*DOOR, 0.0), "step": _slot(*STEP, 0.0),
+            "stages": stages}
+
+
+def _rotate(v, axis, angle):
+    """v turned by angle about a unit axis (Rodrigues)."""
+    c, s = math.cos(angle), math.sin(angle)
+    k = axis
+    d = sum(a * b for a, b in zip(k, v))
+    cr = (k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0])
+    return tuple(v[i] * c + cr[i] * s + k[i] * d * (1 - c) for i in range(3))
+
+
+def page_bees(slots):
+    """A stage's slots as the page places its bees: where (hole pixels), the way off the surface, the way its head
+    points (as the game's HiveSlots.cling works it out: head up a wall, out along a floor, turned about the normal)."""
+    out = []
+    for s in slots:
+        n = s["norm"]
+        ln = math.sqrt(sum(v * v for v in n))
+        n = tuple(v / ln for v in n)
+        u = (-n[0] * n[1], 1 - n[1] * n[1], -n[2] * n[1])
+        if sum(v * v for v in u) < 1e-4:
+            u = (0.0, 0.0, 1.0)
+        lu = math.sqrt(sum(v * v for v in u))
+        head = _rotate(tuple(v / lu for v in u), n, s["yaw_j"])
+        p = s["pos"]
+        out.append([[8 + 16 * p[0], 16 + 16 * p[1], 8 + 16 * p[2]], list(n), [round(v, 4) for v in head]])
+    return out
 
 
 def bee_look():
@@ -493,7 +615,13 @@ def main():
     paints = {}
     for kind in PAINT:
         paints[kind] = {k: _uri_img(v) for k, v in paint(kind).items()}
-    fills = {"empty": [lower, upper], "young": hive("stage_3"), "mature": hive("stage_6"), "old": hive("abandoned")}
+    fills = {"empty": [lower, upper], "young": hive("stage_3"), "mature": hive("stage_6"), "swarm": hive("stage_7"),
+             "old": hive("abandoned")}
+    slots = hole_slots()["stages"]
+    bees = {"young": page_bees(slots["stage_3"]["slots"]), "mature": page_bees(slots["stage_6"]["slots"]),
+            "swarm": page_bees(slots["stage_7"]["slots"])}
+    for key, b in bees.items():
+        print(f"  {key}: {len(b)} bees")
     for key, (lo, up) in fills.items():
         print(f"  {key}: {len(lo['elements'])} + {len(up['elements'])} elements")
     bee_tex = {}
@@ -505,7 +633,7 @@ def main():
                     bee_tex[name] = _uri_file(TEX / f"{name}.png")
     looks = {k: {"label": v, "bark": {kind: LOOK_BARK[(kind, k)] for kind in trees if (kind, k) in LOOK_BARK}}
              for k, v in LOOKS.items()}
-    data = {"fills": fills, "trees": trees, "tex": tex, "paints": paints, "beeTex": bee_tex, "bee": bee_look(),
+    data = {"fills": fills, "bees": bees, "trees": trees, "tex": tex, "paints": paints, "beeTex": bee_tex, "bee": bee_look(),
             "grass": trv.game_texture("grass_block_top"), "looks": looks}
     viewer_page.build("tree_hole.template.html", data, OUT)
 
@@ -552,8 +680,52 @@ def game():
         written.append(folder)
     faces = sum(len(e["faces"]) for e in lower["elements"] + upper["elements"])
     print(f"tree hole: {len(lower['elements'])} + {len(upper['elements'])} elements, {faces} faces; {len(GAME_LOOKS)} looks")
+    written += game_hives()
     for w in written:
         print("  wrote", w.relative_to(ROOT))
+
+
+# the bark and paint a hive in a hole's models carry for each wood (swapped for the trunk's as drawn, client/TrunkLook)
+HIVE_DRESS = {"acacia": ("antcolonies:block/umbrella_thorn_bark_live_0", "umbrella"),
+              "baobab": ("antcolonies:block/baobab_bark", "baobab")}
+
+
+def game_hives():
+    """A closed bee hollow drawn as the hole with Neon's combs inside (the tree holes' plan, step 3): its models
+    (cavity_beehive_<wood>_hole_<stage>_<half>), the closed lines of Neon's state files (rewritten in place, so run this
+    after tools/beehive_export.py), the item, and beehive/hole_slots.json."""
+    models = ASSETS / "models/block"
+    written = []
+    for wood, (bark, look) in HIVE_DRESS.items():
+        for stage in HIVE_STAGES:
+            for half, m in zip(("lower", "upper"), hive(stage, wood)):
+                m["textures"]["bark"] = bark
+                for part in PARTS:
+                    m["textures"][part] = f"antcolonies:block/tree_hole/{look}/{part}"
+                path = models / f"cavity_beehive_{wood}_hole_{stage}_{half}.json"
+                path.write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
+        written.append(models / f"cavity_beehive_{wood}_hole_*.json")
+        states = ASSETS / f"blockstates/cavity_beehive_{wood}.json"
+        variants = json.loads(states.read_text(encoding="utf-8"))["variants"]
+        closed = 0
+        for key, v in variants.items():
+            when = dict(kv.split("=") for kv in key.split(","))
+            if when["opened"] == "false":
+                v["model"] = f"antcolonies:block/cavity_beehive_{wood}_hole_{when['stage']}_{when['half']}"
+                closed += 1
+        if closed != 4 * 2 * len(HIVE_STAGES):
+            raise SystemExit(f"{states.name}: {closed} closed lines, not {4 * 2 * len(HIVE_STAGES)}")
+        states.write_text(json.dumps({"variants": variants}, indent=2) + "\n", encoding="utf-8")
+        written.append(states)
+        item = ASSETS / f"models/item/cavity_beehive_{wood}.json"
+        item.write_text(json.dumps({"parent": f"antcolonies:block/cavity_beehive_{wood}_hole_stage_6_upper"}, indent=2) + "\n",
+                        encoding="utf-8")
+        written.append(item)
+    slots = hole_slots()
+    HOLE_SLOTS.write_text(json.dumps(slots, indent=1) + "\n", encoding="utf-8")
+    written.append(HOLE_SLOTS)
+    print("hive in a hole, bees a stage:", {k: len(v["slots"]) for k, v in slots["stages"].items()})
+    return written
 
 
 if __name__ == "__main__":

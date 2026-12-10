@@ -2,7 +2,6 @@ package com.antcolonies.savanna.client;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.hole.TreeHoleBlock;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -32,10 +31,6 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
 @EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT)
 public final class TreeHoleModel extends BakedModelWrapper<BakedModel> {
     private static final ModelProperty<TrunkLook.Trunk> TRUNK = new ModelProperty<>();
-    /** The bark the models carry, swapped for the trunk's. */
-    private static final String BARK = SavannaMod.MODID + ":block/umbrella_thorn_bark_live_0";
-    /** The paint the models carry: the umbrella thorn's folder. */
-    private static final String PAINT = SavannaMod.MODID + ":block/tree_hole/umbrella/";
 
     private record Key(BlockState state, Direction side, RenderType type, TrunkLook.Trunk trunk) {
     }
@@ -63,21 +58,7 @@ public final class TreeHoleModel extends BakedModelWrapper<BakedModel> {
         if (trunk == null || quads.isEmpty() || state == null) {
             return quads;
         }
-        return SWAPPED.computeIfAbsent(new Key(state, side, type, trunk), k -> {
-            List<BakedQuad> out = new ArrayList<>(quads.size());
-            for (BakedQuad q : quads) {
-                String name = q.getSprite().contents().name().toString();
-                if (name.equals(BARK)) {
-                    out.add(TrunkLook.swap(q, trunk.bark()));
-                } else if (trunk.look() != TrunkLook.Look.UMBRELLA && name.startsWith(PAINT)) {
-                    out.add(TrunkLook.swap(q, TrunkLook.sprite("block/tree_hole/" + trunk.look().folder() + "/"
-                            + name.substring(PAINT.length()))));
-                } else {
-                    out.add(q);
-                }
-            }
-            return List.copyOf(out);
-        });
+        return SWAPPED.computeIfAbsent(new Key(state, side, type, trunk), k -> TrunkLook.dress(quads, trunk));
     }
 
     @SubscribeEvent

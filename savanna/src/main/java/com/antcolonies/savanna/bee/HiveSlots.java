@@ -26,9 +26,15 @@ import net.minecraft.world.phys.Vec3;
  * <p>A slot is seven numbers: x y z from the middle of the bottom of the hive's upper block, the outward normal x y z,
  * and the bee's turn about that normal. A stage's slots are in the card's launch order: the first fly off first when
  * the hive is angry ({@link #launched}), the last stay when it is smoked ({@link #smoked}).
+ *
+ * <p>A closed hollow is a tree hole with Neon's combs inside (the tree holes' plan, step 3): its bees sit round the open
+ * hole, on places of its own ({@code beehive/hole_slots.json}, written by {@code tools/tree_hole.py game} from the
+ * hole's shape, in the same form): guards on the sill, bees on the rolled lip and just inside the mouth, a few on the
+ * comb edges seen through it, and a beard under it when the hive is about to swarm. Opened (broken into), it is Neon's
+ * hollow with its apron, as before.
  */
 public final class HiveSlots {
-    private static JsonObject file;
+    private static JsonObject file, holeFile;
 
     private HiveSlots() {
     }
@@ -42,6 +48,84 @@ public final class HiveSlots {
             }
         }
         return file;
+    }
+
+    private static synchronized JsonObject holeFile() {
+        if (holeFile == null) {
+            try (var in = HiveSlots.class.getResourceAsStream("/assets/antcolonies/beehive/hole_slots.json")) {
+                holeFile = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            } catch (IOException | RuntimeException e) {
+                throw new IllegalStateException("no beehive/hole_slots.json", e);
+            }
+        }
+        return holeFile;
+    }
+
+    /** The bees round a hive in a tree hole at this stage (a closed hollow), in launch order. */
+    public static float[][] hole(String stage) {
+        return read(holeFile().getAsJsonObject("stages").getAsJsonObject(stage).getAsJsonArray("slots"));
+    }
+
+    /** Those of them on the parts named ({@code sill}, {@code lip}, {@code mouth}, {@code comb}, {@code beard}), in launch order. */
+    public static float[][] hole(String stage, String... where) {
+        JsonArray all = holeFile().getAsJsonObject("stages").getAsJsonObject(stage).getAsJsonArray("slots");
+        JsonArray mine = new JsonArray();
+        for (int i = 0; i < all.size(); i++) {
+            if (Arrays.asList(where).contains(all.get(i).getAsJsonObject().get("where").getAsString())) {
+                mine.add(all.get(i));
+            }
+        }
+        return read(mine);
+    }
+
+    /**
+     * The middle of a hole's opening on the bark (x y z, as a slot's place): where a closed hollow's comb is, for its
+     * alarm ({@code HiveDefence.middle}).
+     */
+    public static float[] mouth() {
+        JsonArray p = holeFile().getAsJsonArray("mouth");
+        return new float[] {p.get(0).getAsFloat(), p.get(1).getAsFloat(), p.get(2).getAsFloat()};
+    }
+
+    /**
+     * Where the real bees of a hollow sit ({@code HoneyBeeEntity}): closed, the hole's sill (a guard) or its sill and lip;
+     * opened, Neon's apron.
+     */
+    public static float[][] perches(String stage, boolean opened, boolean guard) {
+        if (opened) {
+            return apron(stage);
+        }
+        return guard ? hole(stage, "sill") : hole(stage, "sill", "lip");
+    }
+
+    /**
+     * The way a crawler goes into a hollow (the moth's honey raid): two slots, where it lands and where it is gone in.
+     * Closed, the front of the sill's lip, then the door on the sill just inside; opened, the lowest and the highest of
+     * Neon's apron. None when no bees live there.
+     */
+    public static float[][] wayIn(String stage, boolean opened) {
+        float[][] from = opened ? apron(stage) : hole(stage);
+        if (from.length == 0) {
+            return new float[0][];
+        }
+        if (!opened) {
+            JsonArray way = new JsonArray();
+            way.add(holeFile().get("step"));
+            way.add(holeFile().get("door"));
+            return read(way);
+        }
+        float[] low = from[0], high = from[0];
+        for (float[] a : from) {
+            low = a[1] < low[1] ? a : low;
+            high = a[1] > high[1] ? a : high;
+        }
+        return new float[][] {low, high};
+    }
+
+    /** A place given as a slot's (from the middle of the bottom of the upper block, before the facing's turn) in the world. */
+    public static Vec3 place(BlockPos upper, float[] p, int quarterTurns) {
+        Vector3f at = new Vector3f(p[0], p[1], p[2]).rotateY((float) (Math.PI / 2) * quarterTurns);
+        return new Vec3(upper.getX() + at.x() + 0.5, upper.getY() + at.y(), upper.getZ() + at.z() + 0.5);
     }
 
     /** One of the card's numbers about the bee model ({@code bee_model} in the file). */
@@ -60,14 +144,14 @@ public final class HiveSlots {
     }
 
     /**
-     * The bees of a hollow-tree hive's stage: closed, only the guards on the landing apron outside the bark; opened,
-     * those and the bees on the combs inside ({@code interior_slots}).
+     * The bees of a hollow-tree hive's stage: closed, the bees round its hole ({@link #hole}); opened, the guards on
+     * Neon's landing apron and the bees on the combs inside ({@code interior_slots}).
      */
     public static float[][] cavity(String stage, boolean opened) {
-        float[][] out = apron(stage);
         if (!opened) {
-            return out;
+            return hole(stage);
         }
+        float[][] out = apron(stage);
         float[][] in = court(read(file().getAsJsonObject("cavity").getAsJsonObject(stage).getAsJsonArray("interior_slots")), queenPerch(stage));
         float[][] both = Arrays.copyOf(out, out.length + in.length);
         System.arraycopy(in, 0, both, out.length, in.length);
@@ -150,8 +234,8 @@ public final class HiveSlots {
     }
 
     /**
-     * Every bee a hive in this state can show with its wall full: a hanging comb's curtain, a hollow's apron (and the
-     * bees on its combs inside when it is opened).
+     * Every bee a hive in this state can show with its wall full: a hanging comb's curtain, the bees round a closed
+     * hollow's hole, an opened one's apron and the bees on its combs inside.
      */
     public static float[][] all(com.antcolonies.savanna.block.hive.HiveBlock hive, net.minecraft.world.level.block.state.BlockState state) {
         String stage = hive.stage(state).getSerializedName();
@@ -174,12 +258,12 @@ public final class HiveSlots {
      * The places the bees of an angry swarm fly off from (and back onto), lowest launch rank first (the bees' plan, stage
      * 4): a hanging comb's first {@link #launched} curtain slots, the very bees its wall leaves out when it thins; a
      * hollow's colony is inside its trunk, so its swarm is as many as its combs inside would launch and they pour out of
-     * its slit over its apron's guards, round and round them.
+     * its hole over the bees round it (opened, over its apron's guards), round and round them.
      */
     public static float[][] launchers(com.antcolonies.savanna.block.hive.HiveBlock hive, net.minecraft.world.level.block.state.BlockState state) {
         String stage = hive.stage(state).getSerializedName();
         if (hive instanceof com.antcolonies.savanna.block.hive.CavityHiveBlock) {
-            float[][] apron = apron(stage);
+            float[][] apron = state.getValue(com.antcolonies.savanna.block.hive.CavityHiveBlock.OPENED) ? apron(stage) : hole(stage);
             int n = apron.length == 0 ? 0 : launched(cavity(stage, true).length);
             float[][] out = new float[n][];
             for (int i = 0; i < n; i++) {

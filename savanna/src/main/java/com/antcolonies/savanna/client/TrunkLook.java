@@ -4,7 +4,10 @@ import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.AcaciaTrunkBlock;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hole.TreeHoleBlock;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -74,6 +77,38 @@ public final class TrunkLook {
     public static TextureAtlasSprite sprite(String name) {
         return Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS)
                 .getSprite(ResourceLocation.fromNamespaceAndPath(SavannaMod.MODID, name));
+    }
+
+    /**
+     * The bark pictures a hole's and a hollow's models carry (the hole's the umbrella thorn's or the baobab's, Neon's
+     * hollows' their own), each swapped for its trunk's bark as drawn.
+     */
+    private static final Set<String> MODEL_BARKS = Set.of(SavannaMod.MODID + ":block/umbrella_thorn_bark_live_0",
+            SavannaMod.MODID + ":block/baobab_bark", SavannaMod.MODID + ":block/beehive_acacia_bark",
+            SavannaMod.MODID + ":block/beehive_baobab_bark");
+    /** Where a hole's paint lies, one folder a look ({@code tree_hole/<look>/<part>}). */
+    private static final String PAINT = SavannaMod.MODID + ":block/tree_hole/";
+
+    /**
+     * A model's faces dressed for the trunk it sits in: its bark for the trunk's bark, its hole paint for the paint of the
+     * trunk's look (the one place that does it, for the empty hole and for a hive in a hole).
+     */
+    public static List<BakedQuad> dress(List<BakedQuad> quads, Trunk trunk) {
+        List<BakedQuad> out = new ArrayList<>(quads.size());
+        for (BakedQuad q : quads) {
+            String name = q.getSprite().contents().name().toString();
+            if (MODEL_BARKS.contains(name)) {
+                out.add(swap(q, trunk.bark()));
+            } else if (name.startsWith(PAINT) && name.indexOf('/', PAINT.length()) > 0) {
+                String rest = name.substring(PAINT.length());
+                String part = rest.substring(rest.indexOf('/'));
+                out.add(rest.startsWith(trunk.look().folder() + "/") ? q
+                        : swap(q, sprite("block/tree_hole/" + trunk.look().folder() + part)));
+            } else {
+                out.add(q);
+            }
+        }
+        return List.copyOf(out);
     }
 
     /** A face moved onto another picture, at the same place in it. */

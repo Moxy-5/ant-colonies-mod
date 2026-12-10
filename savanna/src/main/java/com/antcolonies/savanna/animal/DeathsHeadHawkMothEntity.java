@@ -1501,7 +1501,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
 
     /**
      * Where it lands at a hive and crawls to ({@link #landing}, {@link #crawlTo}): on a hanging comb, on the curtain of bees
-     * on its side nearest it, crawling up among them; at a hollow, on the guards' apron under the slit, crawling up into it.
+     * on its side nearest it, crawling up among them; at a hollow, on the front of its hole's sill, crawling up onto it and
+     * in (opened, on the guards' apron, crawling up into it).
      */
     private boolean hiveLanding(ServerLevel level, BlockPos upper) {
         BlockState s = level.getBlockState(upper);
@@ -1510,15 +1511,11 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         }
         int q = HiveModels.quarterTurns(s);
         if (hb instanceof CavityHiveBlock) {
-            float[][] apron = HiveSlots.apron(hb.stage(s).getSerializedName());
-            if (apron.length == 0) {
+            float[][] way = HiveSlots.wayIn(hb.stage(s).getSerializedName(), s.getValue(CavityHiveBlock.OPENED));
+            if (way.length == 0) {
                 return false;
             }
-            float[] low = apron[0], high = apron[0];
-            for (float[] a : apron) {
-                low = a[1] < low[1] ? a : low;
-                high = a[1] > high[1] ? a : high;
-            }
+            float[] low = way[0], high = way[1];
             HiveSlots.Spot a = HiveSlots.spot(upper, low, q, PROUD), b = HiveSlots.spot(upper, high, q, PROUD);
             Vec3 out = new Vec3(a.out().x, 0, a.out().z);
             if (out.lengthSqr() < 1.0E-4) {

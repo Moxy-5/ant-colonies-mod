@@ -49,11 +49,12 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
  * The bodies and legs go in the cut-out layer, the wings in the see-through layer (the user's pick by eye, 2026-12-08:
  * a golden cluster with misty wings; cut out, the wings showed as a silvery pattern of hard edges).
  *
- * <p>A hollow-tree hive wears the bark of the trunk it is in ({@link #trunkBark}, read by the shared
- * {@link com.antcolonies.savanna.client.TrunkLook}, one trunk block for both halves): Neon's bark pictures are swapped for
+ * <p>A hollow-tree hive wears the trunk it is in ({@link #trunk}, read by the shared
+ * {@link com.antcolonies.savanna.client.TrunkLook}, one trunk block for both halves): its bark pictures are swapped for
  * the picture of the trunk block above or below it, so the hollow matches an umbrella thorn, a camel thorn or a baobab at
  * any bark age (the first film, 2026-12-08: Neon's acacia bark was warmer and yellower than the new acacias' and showed
- * as a patch). Standing alone, it keeps Neon's bark.
+ * as a patch). Closed, it is the tree hole with Neon's combs inside (the tree holes' plan, step 3), its hole paint
+ * dressed for the trunk's look (dead silver, burnt black) as the empty hole's is. Standing alone, it keeps its own.
  */
 @EventBusSubscriber(modid = SavannaMod.MODID, value = Dist.CLIENT)
 public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
@@ -68,12 +69,10 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
     }
 
     private static final Lists NONE = new Lists(List.of(), List.of());
-    /** The bark of the trunk a hollow is in, found as its chunk is drawn. */
-    private static final ModelProperty<TextureAtlasSprite> BARK = new ModelProperty<>();
-    private static final Set<String> NEON_BARKS = Set.of(SavannaMod.MODID + ":block/beehive_acacia_bark",
-            SavannaMod.MODID + ":block/beehive_baobab_bark");
+    /** The trunk a hollow is in, found as its chunk is drawn. */
+    private static final ModelProperty<com.antcolonies.savanna.client.TrunkLook.Trunk> TRUNK = new ModelProperty<>();
 
-    private record BarkKey(BlockState state, Direction side, RenderType type, TextureAtlasSprite bark) {
+    private record BarkKey(BlockState state, Direction side, RenderType type, com.antcolonies.savanna.client.TrunkLook.Trunk trunk) {
     }
 
     private static final Map<BarkKey, List<BakedQuad>> REBARKED = new ConcurrentHashMap<>();
@@ -122,14 +121,11 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
     }
 
     /**
-     * The picture of the trunk block a hollow is in, the same for both its blocks ({@link
-     * com.antcolonies.savanna.client.TrunkLook#of}: the block over its upper block, else the block under its lower one,
-     * so the halves never disagree); null if none.
+     * The trunk a hollow is in, the same for both its blocks ({@link com.antcolonies.savanna.client.TrunkLook#of}: the
+     * block over its upper block, else the block under its lower one, so the halves never disagree); null if none.
      */
-    static TextureAtlasSprite trunkBark(BlockAndTintGetter level, BlockPos pos, BlockState state) {
-        com.antcolonies.savanna.client.TrunkLook.Trunk trunk = com.antcolonies.savanna.client.TrunkLook.of(level,
-                HiveBlock.upper(state) ? pos : pos.above());
-        return trunk == null ? null : trunk.bark();
+    static com.antcolonies.savanna.client.TrunkLook.Trunk trunk(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+        return com.antcolonies.savanna.client.TrunkLook.of(level, HiveBlock.upper(state) ? pos : pos.above());
     }
 
     @Override
@@ -138,18 +134,8 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
         if (!(state.getBlock() instanceof CavityHiveBlock)) {
             return data;
         }
-        TextureAtlasSprite bark = trunkBark(level, pos, state);
-        return bark == null ? data : data.derive().with(BARK, bark).build();
-    }
-
-    private static List<BakedQuad> rebarked(List<BakedQuad> comb, BlockState state, Direction side, RenderType type, TextureAtlasSprite bark) {
-        return REBARKED.computeIfAbsent(new BarkKey(state, side, type, bark), k -> {
-            List<BakedQuad> out = new ArrayList<>(comb.size());
-            for (BakedQuad q : comb) {
-                out.add(NEON_BARKS.contains(q.getSprite().contents().name().toString()) ? com.antcolonies.savanna.client.TrunkLook.swap(q, bark) : q);
-            }
-            return List.copyOf(out);
-        });
+        com.antcolonies.savanna.client.TrunkLook.Trunk trunk = trunk(level, pos, state);
+        return trunk == null ? data : data.derive().with(TRUNK, trunk).build();
     }
 
     @Override
@@ -157,9 +143,11 @@ public final class HiveWallModel extends BakedModelWrapper<BakedModel> {
         // the comb's own faces only in its own layers (a plain baked model hands out all its faces for any layer)
         List<BakedQuad> comb = type == null || originalModel.getRenderTypes(state, rand, data).contains(type)
                 ? originalModel.getQuads(state, side, rand, data, type) : List.of();
-        TextureAtlasSprite bark = data.get(BARK);
-        if (bark != null && !comb.isEmpty() && state != null) {
-            comb = rebarked(comb, state, side, type, bark);
+        com.antcolonies.savanna.client.TrunkLook.Trunk trunk = data.get(TRUNK);
+        if (trunk != null && !comb.isEmpty() && state != null) {
+            List<BakedQuad> plain = comb;
+            comb = REBARKED.computeIfAbsent(new BarkKey(state, side, type, trunk),
+                    k -> com.antcolonies.savanna.client.TrunkLook.dress(plain, trunk));
         }
         if (side != null || state == null || type == null) {
             return comb;

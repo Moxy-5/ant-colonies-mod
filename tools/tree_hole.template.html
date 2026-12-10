@@ -40,7 +40,7 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 <body>
 <header>
   <h1>A tree hole for the savanna trees</h1>
-  <p>The hole as its own block, set in the game's own trees. The empty hole is in the game now (put one with /antcolonies trees hole); the hives in it come later. Drag to turn, scroll or pinch to zoom.</p>
+  <p>The hole as its own block, set in the game's own trees. The empty hole and a hive in it are in the game (/antcolonies trees hole, /antcolonies hive acacia); the bees sit where the game puts them. Drag to turn, scroll or pinch to zoom.</p>
 </header>
 <div id="wrap"><canvas id="c" aria-label="A tree with a hole in its trunk, drawn as the game draws blocks"></canvas><div id="labels"></div></div>
 <p id="what"></p>
@@ -60,7 +60,9 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
   <div><b>Dead and burnt</b><p>When its tree dies the hole weathers silver-grey with the dead bark, its old gum faded. When the tree burns, its lip and gum char black with the bark, the inside scorched brown under a black rim, ash on the sill. The hole changes with its trunk by itself. A baobab never stands dead in the game: it falls to a heap of fibre.</p></div>
   <div><b>A hive in the hole</b><p>When a swarm moves in, the hole stays just as it is and the bees hang their combs inside: Neon's combs, edge on to the opening, so you see the honey, the brood and the pollen between them. Real bees can narrow a wide door with bee glue, a resin they gather from plants (not wood); here they leave it open so the hive shows.</p></div>
   <div><b>As the hive grows</b><p>A young hive has a few combs hanging from the top; a mature one fills the hollow. When the bees leave, their old empty comb stays behind in the hole, ready for a new swarm.</p></div>
-  <div><b>Left out here</b><p>The bees on this page are a few placed by hand to show the feel; in the game the hive's own bees fly in and out and guard the sill. The acacias show their trunk and limbs without leaves, so the trunk stays clear.</p></div>
+  <div><b>The guards</b><p>The bees sit where the game puts them, from the same file: guards standing on the sill looking out, bees on the rolled lip round the opening, one climbing onto the sill, a few just inside the mouth, and some on the comb edges you can see through it. In the game two real guards stand on the sill, fanning there in the hot hours, and the alarm pours out of the mouth.</p></div>
+  <div><b>About to swarm</b><p>A crowded hive's bees hang out of the door in a clump before the swarm leaves (bearding). Here they beard on the bark under the hole, two layers deep.</p></div>
+  <div><b>Left out here</b><p>The acacias show their trunk and limbs without leaves, so the trunk stays clear.</p></div>
 </section>
 <!--VIEWER-->
 <script>
@@ -221,28 +223,21 @@ function build() {
   N = new THREE.Vector3(d[0], 0, d[2]); P = new THREE.Vector3(-d[2], 0, d[0]);
   F = new THREE.Vector3(cx + d[0] * 0.5, s.y + 17 / 16, cz + d[2] * 0.5);
   placePlayer();
-  if (settings.fill === 'young' || settings.fill === 'mature') placeBees(s, turns);
-  const FILL = {empty: '', young: ' A young hive inside.', mature: ' A mature hive inside.', old: ' An old empty comb inside, left by bees that moved on.'};
+  if (DATA.bees[settings.fill]) placeBees(s, turns);
+  const FILL = {empty: '', young: ' A young hive inside.', mature: ' A mature hive inside.', swarm: ' A crowded hive about to swarm, its bees bearding under the hole.', old: ' An old empty comb inside, left by bees that moved on.'};
   const LOOK = {living: '', dead: ' The tree is dead.', burnt: ' The tree has burnt.'};
   const noDead = settings.look === 'dead' && look !== 'dead' ? ' (A baobab never stands dead: it falls to a heap of fibre.)' : '';
   document.getElementById('what').textContent = `${tree.label}: the hole's foot ${s.y} blocks up the trunk, facing ${s.facing}.`
     + LOOK[look] + FILL[settings.fill] + noDead;
 }
 
-// a few worker bees placed by hand (the hole's own pixels: x across, y up from the lower block's foot, z out to 16 at
-// the bark): where it stands, the way its back faces (off the surface) and the way its head points
-const BEES = [
-  [[7.0, 8, 16.7], [0, 1, 0], [0.2, 0, 1]],          // on the sill, looking out
-  [[9.3, 8, 14.7], [0, 1, 0], [-1, 0, 0.5]],         // on the sill in the mouth
-  [[12.4, 14.5, 17.5], [0, 0, 1], [0, 1, 0]],        // on the lip, climbing up
-  [[3.6, 19.5, 17.5], [0, 0, 1], [0.2, -1, 0]],      // on the lip, coming down
-  [[8.0, 18.5, 12.37], [0, 0, 1], [0, 1, 0]],        // on the middle comb's edge
-  [[5.9, 13.0, 12.37], [0, 0, 1], [0.3, -1, 0]],     // on the next comb's edge
-];
+// the hive's bees where the game puts them (beehive/hole_slots.json, written by the same tool): where each stands (the
+// hole's own pixels: x across, y up from the lower block's foot, z out to 16 at the bark), the way its back faces (off
+// the surface) and the way its head points
 let beeForward = null;
 function placeBees(s, turns) {
   const turnV = ([x, y, z]) => { for (let i = 0; i < turns; i++) [x, z] = [-z, x]; return new THREE.Vector3(x, y, z); };
-  BEES.forEach(([p, up, head]) => {
+  (DATA.bees[settings.fill] || []).forEach(([p, up, head]) => {
     const bee = Viewer.buildModel(DATA.bee, group);
     DATA.bee.hidden.forEach(n => { if (bee.userData.groups[n]) bee.userData.groups[n].visible = false; });
     bee.scale.setScalar(DATA.bee.scale);
@@ -302,7 +297,7 @@ const setTree = Viewer.buttons(document.getElementById('trees'),
 const setLook = Viewer.buttons(document.getElementById('looks'),
   Object.entries(DATA.looks).map(([k, l]) => [k, l.label]), k => { settings.look = k; setLook(k); build(); });
 const setFill = Viewer.buttons(document.getElementById('fills'),
-  [['empty', 'Empty hole'], ['young', 'Young hive'], ['mature', 'Mature hive'], ['old', 'Old empty comb']],
+  [['empty', 'Empty hole'], ['young', 'Young hive'], ['mature', 'Mature hive'], ['swarm', 'About to swarm'], ['old', 'Old empty comb']],
   k => { settings.fill = k; setFill(k); build(); });
 const setCam = Viewer.buttons(document.getElementById('cams'),
   [['ground', 'From the ground'], ['close', 'Close'], ['side', 'From the side'], ['peek', 'Peer in'], ['tree', 'Whole tree']], camera);
