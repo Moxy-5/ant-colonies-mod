@@ -433,6 +433,45 @@ A full run after step 2 (three steps) and at the end (and before any merge into 
 land counting the holes, the hives in them and the moths in them; the film scenes listed, waiting for the user. In the
 game, the hole's inside may come out darker than on the page (the game's soft shadows in corners); looked at in step 1.
 
+#### Step 6, as built (2026-12-09 and 10, `claude/tree-hole-check`; the user: "start step 6")
+
+- **The full run** (4 servers, 57 minutes): 15 required tests failed of 788, and 2 optional; none from the tree holes.
+  13 passed alone 3 of 3; the four that failed alone are listed bugs in code the tree holes never touch (the eagles into
+  the arena's barrier, BUGS 539; the dragonfly's chase, 621; the cow round a bush, 593; a raid's halt, 635, the raid limit
+  of 3 broken in a third test). Two tree tests among the flakes, written down: `aRottingTreeOpensItsHoleOnDay16AndKeepsIt`
+  (637: its hole a block lower than the test works out from the pure shape; the game picks from the world's free places)
+  and `aNewAcaciaGrowsFromASeedlingADayAtATime` (638). The summary is BUGS 634.
+- **The soak on new land** (`tools/hole_soak.sh [servers] [days]`, savanna's `watch/HoleSoak`, a new tool): a headless
+  server makes a new world, holds 25 by 25 chunks of new savanna round the spawn (or the first of 4 places 640 blocks
+  apart east of it with 4 or more trees holding a hole or a hive in a hollow), runs it flat out with no player, puts moths
+  down by their own spawn rule (19:00 up to the night moths' cap scaled to the patch, 8; 10:00 two on tree bark) and
+  counts at 12:00, at 16:00 after letting the land go for a game hour at 14:00, and at 01:00, checking the holes' list
+  and the hive book against the blocks. Its notes: `run-hole-soak/<n>/hole-soak.txt`, `hole-soak-looks.txt`, the
+  report `run-hole-soak/hole-soak-report.txt`.
+- **First soak** (2 worlds, seeds 8675309 and 20261105, 4 game days each, 38 minutes): 49 to 79 trees in each patch, 6
+  and 7 with holes, 4 to 6 empty holes, 4 and 5 hives (0 and 1 in holes); the holes' list and the hive book matched the
+  blocks at every count (0 stale), never two moths in one hole, never a moth in a hole with no hole, no moth in a hole at
+  night, every moth in a hole back in it after the land went and came back (10 and 10, 10 and 11); 7 to 12 ms a tick.
+  **Two things to look at:** at noon only 10 of 31 and 10 of 36 moths were in holes (32% and 28%), and 9 of 16 and 10 of
+  14 moths on bark had a free hole within the moth's 128 (45 to 123 blocks off); and a few moths hovered in place at
+  every count (`HOLD`). No day moth was put down within 16 of a free hole, so that rule was never met.
+- **Second soak, measuring why** (2 game days, the moth answering `roostWhyForTests` and `stateForTests` for each):
+  the four moths on bark with a free hole in reach (52 to 126 blocks) each had that hole as its first free one and
+  tried it, but **no flight there could be planned**: its long flight's one straight cruise 3 blocks over the ground runs
+  into the crowns, and the route search (4,000 cells) gives up long before 50 blocks of woodland. So the moth's reach of
+  128 is about 40 to 50 in woodland: **BUGS 639**, its fix (over the treetops, down outside the crown, in under it) waiting
+  for the user's yes. The hovering moth stood just past the held land's edge, where nothing beyond is loaded for its
+  flights: the soak's own edge, not a game bug (a player's land reaches far past the 64 blocks a moth is kept within).
+  With every hole within a flight taken, the moths filled them (one world: 3 holes, 3 moths). Everything else held as in
+  the first soak; 5 to 8 ms a tick.
+- **The moth's tests again** (after `fly`'s route making moved into `planFlight` and `cruiseWay` for the measuring, no
+  change in what it does): all 17 pass (4 servers).
+- **Films waiting for the user's go:** `tools/film/hive_hole_swarm_frames.film` (step 4, a swarm moving into a hole),
+  `tools/film/moth_tree_hole_frames.film` (step 5, the moth in and out of a hole) and, new, `tools/film/tree_hole_look.film`
+  (the hole's look in the game, never filmed: five empty holes, one a look, and three closed hollows, from three sides at
+  noon, looked into close and from 10 blocks, again at 17:30 and by a torch at night; the plan's step 1 asked whether the
+  game's soft corner shadows make the inside darker than the page).
+
 ### My picks and additions, in one list (the user may say no to any)
 
 - (The user's call, not mine: holes at varied heights, 4 blocks up and over.)

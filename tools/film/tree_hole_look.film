@@ -1,0 +1,239 @@
+# The tree hole's look in the game (2026-12-09, the tree holes' plan docs/plans/tree-holes.md, step 6, the check; the
+# look was approved on the page, references/tree_hole_look.html, and never filmed: the plan's step 1 asked whether the
+# game's soft corner shadows make the inside darker than the page). WAITS FOR THE USER'S GO (no films till the user says
+# so, 2026-12-09). Five empty holes, one a look (umbrella thorn, camel thorn, baobab, dead silver, charred black), and
+# three closed bee hollows (the hole with Neon's combs inside: acacia stage 6 in umbrella thorn, acacia stage 7 with its
+# beard in camel thorn, baobab stage 6 in baobab), each in the middle of the north side of a trunk 3 blocks square and 9
+# tall, 3 and 4 up. Taken at noon from three sides, each empty hole looked into from 1.1 and 10 blocks, then the row
+# again at 17:30 (low sun from the west) and the umbrella thorn's hole at night by a torch.
+#   ./gradlew runFilm -PfilmScene=tools/film/tree_hole_look.film   pictures in run-film/screenshots/tree_hole_look/
+# The ground: grass at y -62 (top -61), air to -50, over x -24..24, z -14..20. Row 1, the empty holes: trunks at x
+# c-1..c+1, z -1..1, y -61..-53, c = -16, -8, 0, 8, 16; each hole's lower block at c -58 -1, its upper at c -57 -1,
+# facing north (its opening on the bark at z -1.0, y -57.5 to -56.44). Row 2, the hollows: trunks at x c-1..c+1,
+# z 9..11, c = -8, 0, 8, the hollow's blocks at c -58 9 and c -57 9, facing north. Markers (armour stands with no
+# box): hole-<look> at c+0.5 -57.5 -1.1 (in front of the sill), back-<look> on the hole's back wall at
+# c+0.5 -56.9 -0.2, hollow-<n> at c+0.5 -57.5 8.9 (in front of each sill); the torch's block at -14 -61 -3.
+# Camera check (2026-12-09, every camera against every block and body for the whole film): each take's cameras stand 2.6
+# from its marker: front 2.6 north (open air; row 2's front cameras at z 6.3, 5.3 north of row 1's trunks' backs at z
+# 2.0, which are behind them); side 2.6 east (0.1 north of the trunk's north face, 1.1 east of its east face, the next
+# trunk 5 blocks further east, the ray along z -1.1 or 8.9 in front of the bark); three quarters 1.8 east, 0.8 up and
+# 1.8 north (open air). The look-ins aim at the back-wall marker, as the moth film's: c+0.5 -56.75 -2.1 (1.1 north of
+# the bark, open air; its ray crosses the bark's face at y -56.84, inside the opening) and c+0.5 -58.1 -10.2 (10 north,
+# 3 over the grass; its ray crosses the face at y -57.0, inside the opening; row 2's trunks are behind it).
+# The hollows' bees (real bees come out of a hive near a player by day: guards on the sill and lip, foragers off): a
+# bee may cross a view for a frame; that is the look being filmed.
+scene tree_hole_look
+cmd time set 6000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera 0.5 -58.12 -12.0 0 -5
+wait 40
+cmd fill -24 -61 -14 24 -50 20 minecraft:air
+cmd fill -24 -62 -14 24 -62 20 minecraft:grass_block
+cmd fill -17 -61 -1 -15 -53 1 antcolonies:umbrella_thorn_trunk
+cmd setblock -16 -57 -1 antcolonies:tree_hole[facing=north,half=upper]
+cmd setblock -16 -58 -1 antcolonies:tree_hole[facing=north,half=lower]
+cmd summon minecraft:armor_stand -15.5 -57.5 -1.1 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"hole-umbrella"'}
+cmd summon minecraft:armor_stand -15.5 -56.9 -0.2 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"back-umbrella"'}
+cmd fill -9 -61 -1 -7 -53 1 antcolonies:camel_thorn_trunk
+cmd setblock -8 -57 -1 antcolonies:tree_hole[facing=north,half=upper]
+cmd setblock -8 -58 -1 antcolonies:tree_hole[facing=north,half=lower]
+cmd summon minecraft:armor_stand -7.5 -57.5 -1.1 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"hole-camel"'}
+cmd summon minecraft:armor_stand -7.5 -56.9 -0.2 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"back-camel"'}
+cmd fill -1 -61 -1 1 -53 1 antcolonies:baobab_log[axis=y]
+cmd setblock 0 -57 -1 antcolonies:tree_hole[facing=north,half=upper]
+cmd setblock 0 -58 -1 antcolonies:tree_hole[facing=north,half=lower]
+cmd summon minecraft:armor_stand 0.5 -57.5 -1.1 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"hole-baobab"'}
+cmd summon minecraft:armor_stand 0.5 -56.9 -0.2 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"back-baobab"'}
+cmd fill 7 -61 -1 9 -53 1 antcolonies:umbrella_thorn_dead_trunk
+cmd setblock 8 -57 -1 antcolonies:tree_hole[facing=north,half=upper]
+cmd setblock 8 -58 -1 antcolonies:tree_hole[facing=north,half=lower]
+cmd summon minecraft:armor_stand 8.5 -57.5 -1.1 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"hole-dead"'}
+cmd summon minecraft:armor_stand 8.5 -56.9 -0.2 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"back-dead"'}
+cmd fill 15 -61 -1 17 -53 1 antcolonies:umbrella_thorn_trunk[charred=true]
+cmd setblock 16 -57 -1 antcolonies:tree_hole[facing=north,half=upper]
+cmd setblock 16 -58 -1 antcolonies:tree_hole[facing=north,half=lower]
+cmd summon minecraft:armor_stand 16.5 -57.5 -1.1 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"hole-charred"'}
+cmd summon minecraft:armor_stand 16.5 -56.9 -0.2 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"back-charred"'}
+cmd fill -9 -61 9 -7 -53 11 antcolonies:umbrella_thorn_trunk
+cmd setblock -8 -57 9 antcolonies:cavity_beehive_acacia[facing=north,half=upper,opened=false,stage=stage_6]
+cmd setblock -8 -58 9 antcolonies:cavity_beehive_acacia[facing=north,half=lower,opened=false,stage=stage_6]
+cmd summon minecraft:armor_stand -7.5 -57.5 8.9 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"hollow_acacia_6"'}
+cmd fill -1 -61 9 1 -53 11 antcolonies:camel_thorn_trunk
+cmd setblock 0 -57 9 antcolonies:cavity_beehive_acacia[facing=north,half=upper,opened=false,stage=stage_7]
+cmd setblock 0 -58 9 antcolonies:cavity_beehive_acacia[facing=north,half=lower,opened=false,stage=stage_7]
+cmd summon minecraft:armor_stand 0.5 -57.5 8.9 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"hollow_acacia_7"'}
+cmd fill 7 -61 9 9 -53 11 antcolonies:baobab_log[axis=y]
+cmd setblock 8 -57 9 antcolonies:cavity_beehive_baobab[facing=north,half=upper,opened=false,stage=stage_6]
+cmd setblock 8 -58 9 antcolonies:cavity_beehive_baobab[facing=north,half=lower,opened=false,stage=stage_6]
+cmd summon minecraft:armor_stand 8.5 -57.5 8.9 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"hollow_baobab_6"'}
+lens 40
+wait 60
+# --- noon: each empty hole from three sides, then looked into close and from afar
+aim hole-umbrella
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot noon_umbrella
+cam off
+aim off
+aim back-umbrella
+cam look 0 0.15 -1.9
+shot noon_umbrella_in_close
+cam off
+cam afar 0 -1.2 -10
+shot noon_umbrella_in_afar
+cam off
+aim off
+aim hole-camel
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot noon_camel
+cam off
+aim off
+aim back-camel
+cam look 0 0.15 -1.9
+shot noon_camel_in_close
+cam off
+cam afar 0 -1.2 -10
+shot noon_camel_in_afar
+cam off
+aim off
+aim hole-baobab
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot noon_baobab
+cam off
+aim off
+aim back-baobab
+cam look 0 0.15 -1.9
+shot noon_baobab_in_close
+cam off
+cam afar 0 -1.2 -10
+shot noon_baobab_in_afar
+cam off
+aim off
+aim hole-dead
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot noon_dead
+cam off
+aim off
+aim back-dead
+cam look 0 0.15 -1.9
+shot noon_dead_in_close
+cam off
+cam afar 0 -1.2 -10
+shot noon_dead_in_afar
+cam off
+aim off
+aim hole-charred
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot noon_charred
+cam off
+aim off
+aim back-charred
+cam look 0 0.15 -1.9
+shot noon_charred_in_close
+cam off
+cam afar 0 -1.2 -10
+shot noon_charred_in_afar
+cam off
+aim off
+# --- noon: the hollows from three sides
+aim hollow_acacia_6
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot noon_hollow_acacia_6
+cam off
+aim off
+aim hollow_acacia_7
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot noon_hollow_acacia_7
+cam off
+aim off
+aim hollow_baobab_6
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot noon_hollow_baobab_6
+cam off
+aim off
+# --- 17:30, the sun low in the west: the empty holes again, front and close
+cmd time set 11500
+wait 40
+aim hole-umbrella
+cam front 0 0 -2.6
+shot evening_umbrella
+cam off
+aim off
+aim back-umbrella
+cam look 0 0.15 -1.9
+shot evening_umbrella_in_close
+cam off
+aim off
+aim hole-camel
+cam front 0 0 -2.6
+shot evening_camel
+cam off
+aim off
+aim back-camel
+cam look 0 0.15 -1.9
+shot evening_camel_in_close
+cam off
+aim off
+aim hole-baobab
+cam front 0 0 -2.6
+shot evening_baobab
+cam off
+aim off
+aim back-baobab
+cam look 0 0.15 -1.9
+shot evening_baobab_in_close
+cam off
+aim off
+aim hole-dead
+cam front 0 0 -2.6
+shot evening_dead
+cam off
+aim off
+aim back-dead
+cam look 0 0.15 -1.9
+shot evening_dead_in_close
+cam off
+aim off
+aim hole-charred
+cam front 0 0 -2.6
+shot evening_charred
+cam off
+aim off
+aim back-charred
+cam look 0 0.15 -1.9
+shot evening_charred_in_close
+cam off
+aim off
+# --- night by a torch on the ground 2 blocks north-west of the umbrella thorn's hole
+cmd time set 18000
+cmd setblock -14 -61 -3 minecraft:torch
+wait 40
+aim hole-umbrella
+cam front 0 0 -2.6
+cam three 1.8 0.8 -1.8
+shot night_umbrella
+cam off
+aim off
+aim back-umbrella
+cam look 0 0.15 -1.9
+shot night_umbrella_in_close
+cam off
+aim off
+wait 20

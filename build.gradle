@@ -185,6 +185,21 @@ neoForge {
             }
         }
 
+        // The tree holes' soak (docs/plans/tree-holes.md, step 6; tools/hole_soak.sh): headless servers on new worlds,
+        // each keeping a patch of new savanna loaded for -PholeSoakDays game days with no player, counting the tree
+        // holes, the hives in them and the moths in them (savanna's watch/HoleSoak). How many: -PholeSoakShards=n (2).
+        def holeSoakShards = (project.findProperty('holeSoakShards') ?: '2') as int
+        def holeSoakDays = (project.findProperty('holeSoakDays') ?: '4').toString()
+        (1..holeSoakShards).each { shard ->
+            register("holeSoakShard${shard}") {
+                server()
+                programArgument '--nogui'
+                gameDirectory = project.file("run-hole-soak/${shard}")
+                systemProperty 'neoforge.enabledGameTestNamespaces', gameTestNamespaces
+                systemProperty 'antcolonies.holeSoak', holeSoakDays
+            }
+        }
+
         // The flight run (savanna loading round 2, L1; tools/flight.sh): a headless server makes a new normal world in
         // run-flight and a pretend player flies east from the spawn for -PflightSeconds (120) at view distance 12, then
         // it writes run-flight/flight-report.txt (stalls, land in view made, tick time) and stops (watch/Flight).

@@ -10,12 +10,12 @@ for the number there).
 | Part | Left |
 |---|---|
 | In the game: A, it breaks play | 1 |
-| In the game: B, it looks or plays wrong | 31 |
-| In the game: C, small or rare | 87 |
+| In the game: B, it looks or plays wrong | 32 |
+| In the game: C, small or rare | 88 |
 | Waiting for your call | 26 |
 | Behind the scenes (code review) | 226 |
 | Tool faults | 15 |
-| *Test flakes, in `docs/TEST-FLAKES.md`* | *103* |
+| *Test flakes, in `docs/TEST-FLAKES.md`* | *106* |
 
 ## A: it breaks play (1)
 
@@ -23,7 +23,7 @@ Something a player meets goes wrong in a way that matters: a crash, a freeze, a 
 
 - **306** The raids were rewritten from scratch (2026-11-24) and three long unattended runs are done: every raid ends, none hangs or crashes, and since the fix of the tail left behind (BUGS 450) the raiding colonies bring home enough to hold their size (151 termites in the last run, 23 and 57 before). Still to do: you watch raids in-game; the smaller raid bugs left are on this list.
 
-## B: it looks or plays wrong (31)
+## B: it looks or plays wrong (32)
 
 A player will likely see it, and the game goes on.
 
@@ -42,6 +42,7 @@ A player will likely see it, and the game goes on.
 - **563** Lying down, getting up and dying, the impala's hooves sink a quarter block into the ground; a fawn lying down has its front legs in the ground.
 - **572** A hippo walking round the corner of a block on land can get stuck on the corner.
 - **591** A big spider's legs poke into its burrow's walls on the way down and up; a small one's barely touch them.
+- **639** Moths only reach tree holes about 40 blocks away in woodland (trees block their flight), so most rest on bark though a hole is free farther off.
 - **R4-18** A busy river costs frames: about 6.5 ms a frame for 103 river animals in view (it was 13.3). *(half fixed)*
 - **R5-7** A short hitch as each mound of new land appears while exploring, worst for big living mounds and for old dead ones; one can go in every half second while places wait. *(half fixed)*
 - **R5-68** The same raid on the same colony is a hard fight unwatched (60% of the soldiers answer, up to 12, a quarter of them taken) and a light one watched (the one to three soldiers at the spot). (What the termites remember of it is the same now, watched or not.) *(half fixed)*
@@ -59,7 +60,7 @@ A player will likely see it, and the game goes on.
 - **R13-14** Watching a nest in spectator, the young eagle pops out of sight while still standing on
 - **R13-15** Away from termite mounds a rebuilt nest, or new land's half-built one, can stall for good
 
-## C: small or rare (87)
+## C: small or rare (88)
 
 Hard to notice, or it needs an unusual case.
 
@@ -101,6 +102,7 @@ Hard to notice, or it needs an unusual case.
 - **592** For a split second one leg of the digging spider flicks to its other bend, on its first way down and a couple of the later climbs up.
 - **617** A buffalo walking round the end of a wall pokes its head and horns into the wall for about a second.
 - **621** a dragonfly chasing a rival sometimes stops short in a single tick (a jerk); the test catches it 2 runs in 3.
+- **635** In raids, four or five ants sometimes go for the same termite where at most three should; now seen in three tests.
 - **R3-10** Big fights cost the server more than they need: a fighter with no foe near still looks round once a second. *(half fixed)*
 - **R3-30** Some ants lose one try (a short pause) when they set off to go in, wait at the nest or follow the queen. *(half fixed)*
 - **R4-13** Fly clouds go silent after F3+T or a new sound device, until you walk 48 blocks away and back.

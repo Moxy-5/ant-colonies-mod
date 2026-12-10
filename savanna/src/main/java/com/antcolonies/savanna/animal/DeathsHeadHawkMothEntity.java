@@ -723,24 +723,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         boolean sitting = phase == Phase.PERCHED || phase == Phase.HIVE || phase == Phase.CRAWL;
         Vec3 from = sitting && perch != null ? perch.approach() : position();
         Vec3 velocity = flight != null ? flight.velocity() : phase == Phase.HOLD ? coast : Vec3.ZERO;
-        HoverFlight f = null;
-        Vec3 flat = new Vec3(to.x - from.x, 0, to.z - from.z);
-        double far = flat.length();
-        if (far > LONG_FLIGHT) {
-            Vec3 way = flat.scale(1.0 / far);
-            double edge = Math.min(4.0, far / 3.0);
-            double high = Math.max(from.y, to.y);
-            for (int i = 1; i <= 4; i++) {
-                Vec3 p = from.add(flat.scale(i / 5.0));
-                high = Math.max(high, ground(level, p.x, p.z, from.y) + CRUISE_UP);
-            }
-            Vec3 up = new Vec3(from.x + way.x * edge, high, from.z + way.z * edge);
-            Vec3 down = new Vec3(to.x - way.x * edge, high, to.z - way.z * edge);
-            f = HoverFlight.through(level, WINGS, from, List.of(up, down, to), velocity, speed);
-        }
-        if (f == null) {
-            f = HoverFlight.plan(level, WINGS, from, to, velocity, speed);
-        }
+        HoverFlight f = planFlight(level, from, to, velocity, speed);
         if (f == null) {
             return false;
         }
@@ -753,6 +736,39 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             setPhase(Phase.FLY, 0);
         }
         return true;
+    }
+
+    /**
+     * Its route from {@code from} to {@code to}: on a long flight up to {@link #CRUISE_UP} over the ground, along and down
+     * when that way is clear, else the flight's own route search; null when there is none.
+     */
+    @Nullable
+    private static HoverFlight planFlight(ServerLevel level, Vec3 from, Vec3 to, Vec3 velocity, double speed) {
+        Vec3 flat = new Vec3(to.x - from.x, 0, to.z - from.z);
+        double far = flat.length();
+        if (far > LONG_FLIGHT) {
+            HoverFlight f = HoverFlight.through(level, WINGS, from, cruiseWay(level, from, to), velocity, speed);
+            if (f != null) {
+                return f;
+            }
+        }
+        return HoverFlight.plan(level, WINGS, from, to, velocity, speed);
+    }
+
+    /** A long flight's way: up to its cruise over the highest ground under it, along, down and in. */
+    private static List<Vec3> cruiseWay(ServerLevel level, Vec3 from, Vec3 to) {
+        Vec3 flat = new Vec3(to.x - from.x, 0, to.z - from.z);
+        double far = flat.length();
+        Vec3 way = flat.scale(1.0 / far);
+        double edge = Math.min(4.0, far / 3.0);
+        double high = Math.max(from.y, to.y);
+        for (int i = 1; i <= 4; i++) {
+            Vec3 p = from.add(flat.scale(i / 5.0));
+            high = Math.max(high, ground(level, p.x, p.z, from.y) + CRUISE_UP);
+        }
+        Vec3 up = new Vec3(from.x + way.x * edge, high, from.z + way.z * edge);
+        Vec3 down = new Vec3(to.x - way.x * edge, high, to.z - way.z * edge);
+        return List.of(up, down, to);
     }
 
     /** The ground's top in a column (its first free height), or {@code otherwise} where the land is not loaded. */
@@ -2511,6 +2527,54 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     @Nullable
     public BlockPos holeForTests() {
         return hole;
+    }
+
+    /** What it is doing, for a soak's notes: its phase, why, its roost try, its hole, where it lands. */
+    public String stateForTests() {
+        return String.format(java.util.Locale.ROOT, "%s %d/%d, why %s, roost tried %s, on bark %s, hole %s%s, refused %s, landing %s", phase,
+                phaseTicks, phaseFor, why, roostTried, onBark, hole == null ? "none" : hole.toShortString(), inHole ? " (in)" : "",
+                refusedHole == null ? "none" : refusedHole.toShortString(), landing == null ? "none" : landing.on == null ? "air" : landing.on.toShortString());
+    }
+
+    /**
+     * Why it does not roost in this hole now (a soak's measure, {@code watch/HoleSoak}): asks the hole rule's own questions
+     * in its order (listed, in reach, free, among the nearest it tries, a flight to its lip).
+     */
+    public String roostWhyForTests(BlockPos h) {
+        if (!(level() instanceof ServerLevel level)) {
+            return "not on the server";
+        }
+        double d = Math.sqrt(h.distToCenterSqr(position()));
+        if (TreeHoles.get(level).at(h) == null) {
+            return "not listed";
+        }
+        if (d > Math.min(REACH_HOLE, holeReach)) {
+            return String.format(java.util.Locale.ROOT, "out of reach (%.0f)", d);
+        }
+        if (h.equals(refusedHole)) {
+            return "the hole it refused or left today";
+        }
+        if (holesTaken(level).contains(h)) {
+            return "another moth has it";
+        }
+        BlockState s = level.getBlockState(h);
+        if (!TreeHoleBlock.is(s) || !TreeHoleBlock.upper(s)) {
+            return "no hole block";
+        }
+        Perch step = holePerch(h, holeTurns(s.getValue(TreeHoleBlock.FACING)), "step", false);
+        if (!HoverFlight.fits(level, WINGS.body(step.approach()))) {
+            return "no room in front of its lip";
+        }
+        List<BlockPos> free = freeHoles(level, REACH_HOLE, null);
+        int i = free.indexOf(h);
+        Vec3 from = perch != null && phase == Phase.PERCHED ? perch.approach() : position();
+        String nth = i < 0 ? "not among its free holes" : "its free hole " + (i + 1) + " of " + free.size() + " by nearness";
+        boolean way = new Vec3(step.approach().x - from.x, 0, step.approach().z - from.z).length() > LONG_FLIGHT
+                && HoverFlight.through(level, WINGS, from, cruiseWay(level, from, step.approach()), Vec3.ZERO, WINGS.cruise()) != null;
+        boolean search = !way && HoverFlight.plan(level, WINGS, from, step.approach(), Vec3.ZERO, WINGS.cruise()) != null;
+        return String.format(java.util.Locale.ROOT, "%s; %s (%.0f blocks)", nth,
+                way ? "its cruise way there is clear" : search ? "the route search finds a way" : "no flight there: its cruise way is blocked and the route search finds none",
+                d);
     }
 
     /** How far it looks for a tree hole (a test's own holes only: other tests' holes are on the same list). */
