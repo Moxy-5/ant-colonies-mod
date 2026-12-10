@@ -142,6 +142,16 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     static final double ROAM_NEAR = 8.0, ROAM_FAR = 16.0;
     /** Flights longer than this (blocks) go up to this over the ground and along. */
     static final double LONG_FLIGHT = 8.0, CRUISE_UP = 3.0;
+    /**
+     * Over the treetops (BUGS 639, my picks): a flight longer than {@link #OVER_FROM} blocks whose low way is blocked goes
+     * over the crowns, {@link #OVER_TOPS} over the highest block under it; it looks for open sky to climb and come down in
+     * within {@link #OPEN_SKY} blocks of either end (where nothing stands more than {@link #OPEN_RISE} over the end), the
+     * best {@link #OPEN_SKY_PICKS} each, trying {@link #OVER_TRIES} pairs; its climbs lean up to {@link #CLIMB_ALONG} along.
+     */
+    static final double OVER_FROM = 24.0, OVER_TOPS = 2.0, OPEN_RISE = 4.0, CLIMB_ALONG = 6.0;
+    static final int OPEN_SKY = 20, OPEN_SKY_PICKS = 3, OVER_TRIES = 6;
+    /** Over the treetops planned, found, and its time (a soak's measure). */
+    static long overPlanned, overFound, overNanos, overWorstNanos;
     /** A hive: the least honey it goes in for (kg), what it drinks (kg), how long it stays (ticks), one raid in this many it dies. */
     static final double HONEY_LEAST = 0.1, HONEY_DRUNK = 0.01;
     static final int RAID_STAY = 1200, STUNG_ONE_IN = 6;
@@ -740,7 +750,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
 
     /**
      * Its route from {@code from} to {@code to}: on a long flight up to {@link #CRUISE_UP} over the ground, along and down
-     * when that way is clear, else the flight's own route search; null when there is none.
+     * when that way is clear, else (farther than {@link #OVER_FROM}) over the treetops, else the flight's own route search;
+     * null when there is none.
      */
     @Nullable
     private static HoverFlight planFlight(ServerLevel level, Vec3 from, Vec3 to, Vec3 velocity, double speed) {
@@ -751,8 +762,172 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             if (f != null) {
                 return f;
             }
+            if (far > OVER_FROM) {
+                f = overTheTops(level, from, to, velocity, speed);
+                if (f != null) {
+                    return f;
+                }
+            }
         }
         return HoverFlight.plan(level, WINGS, from, to, velocity, speed);
+    }
+
+    /**
+     * A long flight over the treetops (BUGS 639: its low way meets the crowns, and the route search gives up long before a
+     * far tree hole across a woodland): out from under its tree to open sky near where it is, up on a slant over the highest
+     * block under its way, across, down in the open near where it goes (outside a hole tree's crown) and in under the crown
+     * on the route search; null when no such way is found in a few tries.
+     */
+    @Nullable
+    private static HoverFlight overTheTops(ServerLevel level, Vec3 from, Vec3 to, Vec3 velocity, double speed) {
+        long t0 = System.nanoTime();
+        HoverFlight found = null;
+        List<Vec3> starts = openSky(level, from, to), ends = openSky(level, to, from);
+        int tries = 0;
+        search:
+        for (Vec3 p : starts) {
+            List<Vec3> out = null;
+            for (Vec3 q : ends) {
+                if (tries++ >= OVER_TRIES) {
+                    break search;
+                }
+                double high = treetops(level, p, q);
+                if (Double.isNaN(high)) {
+                    continue;
+                }
+                Vec3 up = climb(level, p, q, high), down = climb(level, q, p, high);
+                if (up == null || down == null || !WINGS.clear(level, up, down)) {
+                    continue;
+                }
+                if (out == null) {
+                    out = route(level, from, p, speed);
+                    if (out == null) {
+                        continue search;                 // no way out to this patch of sky: the next
+                    }
+                }
+                List<Vec3> in = route(level, q, to, speed);
+                if (in == null) {
+                    continue;
+                }
+                List<Vec3> points = new ArrayList<>(out);
+                points.add(up);
+                points.add(down);
+                if (q.distanceToSqr(to) > 1.0E-6) {
+                    points.add(q);
+                }
+                points.addAll(in);
+                found = HoverFlight.through(level, WINGS, from, points, velocity, speed);
+                if (found != null) {
+                    break;
+                }
+            }
+        }
+        long nanos = System.nanoTime() - t0;
+        overPlanned++;
+        overFound += found != null ? 1 : 0;
+        overNanos += nanos;
+        overWorstNanos = Math.max(overWorstNanos, nanos);
+        return found;
+    }
+
+    /**
+     * Open sky near an end of a long flight, best first: places within {@link #OPEN_SKY} blocks of it where nothing stands
+     * over its body (nothing higher than a few blocks over the end), at the end's height or just over what is under it; a
+     * place toward the other end and near is better (its cost: 1.5 a block out, less what it saves of the way).
+     */
+    private static List<Vec3> openSky(ServerLevel level, Vec3 end, Vec3 other) {
+        double base = Math.hypot(other.x - end.x, other.z - end.z);
+        List<Vec3> found = new ArrayList<>();
+        List<Double> costs = new ArrayList<>();
+        for (int r = 0; r <= OPEN_SKY; r += 2) {
+            int n = r == 0 ? 1 : Math.max(8, r * 3);
+            for (int k = 0; k < n; k++) {
+                double a = Math.PI * 2 * k / n;
+                double x = end.x + Math.cos(a) * r, z = end.z + Math.sin(a) * r;
+                int top = tops(level, x, z, WINGS.half());
+                if (top > end.y + OPEN_RISE) {
+                    continue;
+                }
+                Vec3 low = new Vec3(x, Math.max(end.y, top + 0.05), z);
+                if (!HoverFlight.fits(level, WINGS.body(low))) {
+                    continue;
+                }
+                found.add(low);
+                costs.add(1.5 * r + Math.hypot(other.x - x, other.z - z) - base);
+            }
+        }
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < found.size(); i++) {
+            order.add(i);
+        }
+        order.sort(Comparator.comparingDouble(costs::get));
+        List<Vec3> out = new ArrayList<>();
+        for (int i = 0; i < Math.min(OPEN_SKY_PICKS, order.size()); i++) {
+            out.add(found.get(order.get(i)));
+        }
+        return out;
+    }
+
+    /** The highest top (the first free height, leaves and all) of the columns under its body here; very high where not loaded. */
+    private static int tops(LevelReader level, double x, double z, double half) {
+        int most = Integer.MIN_VALUE;
+        for (int bx = Mth.floor(x - half); bx <= Mth.floor(x + half); bx++) {
+            for (int bz = Mth.floor(z - half); bz <= Mth.floor(z + half); bz++) {
+                if (!level.hasChunk(bx >> 4, bz >> 4)) {
+                    return Integer.MAX_VALUE;
+                }
+                most = Math.max(most, level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz));
+            }
+        }
+        return most;
+    }
+
+    /**
+     * Its height across from {@code p} to {@code q}: {@link #OVER_TOPS} over the highest top under the way and a block
+     * each side of it (so a corner cut at a climb's top still clears), at least a block over either end; NaN where the way
+     * crosses land not loaded.
+     */
+    private static double treetops(LevelReader level, Vec3 p, Vec3 q) {
+        double len = Math.hypot(q.x - p.x, q.z - p.z);
+        int steps = Math.max(1, (int) Math.ceil(len));
+        int most = Integer.MIN_VALUE;
+        for (int i = 0; i <= steps; i++) {
+            double x = p.x + (q.x - p.x) * i / steps, z = p.z + (q.z - p.z) * i / steps;
+            int top = tops(level, x, z, 1.0 + WINGS.half());
+            if (top == Integer.MAX_VALUE) {
+                return Double.NaN;
+            }
+            most = Math.max(most, top);
+        }
+        return Math.max(most + OVER_TOPS, Math.max(p.y, q.y) + 1.0);
+    }
+
+    /**
+     * The top of a climb from {@code low} up to {@code high}, leaning toward {@code other} (along up to
+     * {@link #CLIMB_ALONG} blocks, a block along for each block up), else straight up; null when neither is clear.
+     */
+    @Nullable
+    private static Vec3 climb(ServerLevel level, Vec3 low, Vec3 other, double high) {
+        Vec3 flat = new Vec3(other.x - low.x, 0, other.z - low.z);
+        double len = flat.length();
+        double along = len < 1.0E-6 ? 0 : Math.min(CLIMB_ALONG, Math.min(high - low.y, len / 3));
+        for (double a : along > 0 ? new double[] {along, 0} : new double[] {0}) {
+            Vec3 top = a == 0 ? new Vec3(low.x, high, low.z) : new Vec3(low.x + flat.x / len * a, high, low.z + flat.z / len * a);
+            if (WINGS.clear(level, low, top)) {
+                return top;
+            }
+        }
+        return null;
+    }
+
+    /** The corners of a short route from {@code a} to {@code b} (after {@code a}, its last {@code b}); empty when they meet. */
+    @Nullable
+    private static List<Vec3> route(ServerLevel level, Vec3 a, Vec3 b, double speed) {
+        if (a.distanceToSqr(b) < 1.0E-6) {
+            return List.of();
+        }
+        HoverFlight f = HoverFlight.plan(level, WINGS, a, b, Vec3.ZERO, speed);
+        return f == null ? null : f.corners().subList(1, f.corners().size());
     }
 
     /** A long flight's way: up to its cruise over the highest ground under it, along, down and in. */
@@ -2578,6 +2753,12 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     }
 
     /** How far it looks for a tree hole (a test's own holes only: other tests' holes are on the same list). */
+    /** Its flights over the treetops so far in this server (a soak's measure): planned, found, and their time. */
+    public static String overTheTopsForSoaks() {
+        return String.format(java.util.Locale.ROOT, "over the treetops %d planned, %d found, %.2f ms each, %.2f ms at most", overPlanned,
+                overFound, overPlanned == 0 ? 0.0 : overNanos / 1e6 / overPlanned, overWorstNanos / 1e6);
+    }
+
     public void setHoleReachForTests(int reach) {
         holeReach = reach;
     }

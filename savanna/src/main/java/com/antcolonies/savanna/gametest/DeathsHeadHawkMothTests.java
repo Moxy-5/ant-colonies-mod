@@ -33,6 +33,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -572,6 +573,48 @@ public class DeathsHeadHawkMothTests {
         });
         helper.succeedWhen(() -> helper.assertTrue(stage[0] == 2 && walked[0], "it should walk into the hole and rest there: walked "
                 + walked[0] + ", stage " + stage[0] + ", " + m.about()));
+    }
+
+    /**
+     * BUGS 639: a free tree hole about 70 blocks off across a woodland (a wall of crowns 9 blocks high from side to side
+     * of the arena), the moth at dawn under a low crown of its own and the hole under its tree's crown: it comes out to
+     * open sky, flies over the treetops, comes down in the open beside the hole's tree and in under the crown to the hole.
+     * (Its low way and the route search found no way there: it stayed on bark near where it was.) Never inside a leaf.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
+    public static void aMothFliesOverTheTreetopsToAFarTreeHole(GameTestHelper helper) {
+        TestClock.still(helper, 5.0);
+        ServerLevel level = helper.getLevel();
+        SmallCreatureTests.field(helper, 0, 0, 64, 64);
+        BlockState leaf = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        int wallTop = FEET + 8;
+        for (BlockPos q : BlockPos.betweenClosed(new BlockPos(16, FEET, 0), new BlockPos(46, wallTop, 64))) {
+            level.setBlock(helper.absolutePos(q), leaf, 2);              // the woodland: crowns from side to side
+        }
+        for (BlockPos q : BlockPos.betweenClosed(new BlockPos(0, FEET + 6, 0), new BlockPos(10, FEET + 6, 10))) {
+            level.setBlock(helper.absolutePos(q), leaf, 2);              // its own tree's low crown over it
+        }
+        BlockPos upper = holeTree(helper, 58, 56, 8, 4);
+        for (BlockPos q : BlockPos.betweenClosed(new BlockPos(53, FEET + 8, 51), new BlockPos(63, FEET + 9, 61))) {
+            level.setBlock(helper.absolutePos(q), leaf, 2);              // the hole tree's crown over the hole
+        }
+        DeathsHeadHawkMothEntity m = moth(helper, 4.5, FEET + 2, 4.5);
+        m.setHoleReachForTests(128);                   // (its reach for a hole in the world)
+        Vec3[] last = new Vec3[2];
+        double[] highest = {0};
+        int top = helper.absolutePos(new BlockPos(0, wallTop, 0)).getY();
+        helper.onEachTick(() -> {
+            keepsToTheAir(helper, m, last);
+            helper.assertFalse(m.onFaceForTests() && m.holeForTests() == null, "it should go to the far hole, not bark: " + m.about());
+            helper.assertFalse(level.getBlockState(BlockPos.containing(m.position().add(0, 0.1, 0))).getBlock() == Blocks.OAK_LEAVES,
+                    "the moth flew into the leaves: " + m.about());
+            highest[0] = Math.max(highest[0], m.getY());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(inThe(m, upper), "it should fly to the far hole and roost in it: " + m.about());
+            helper.assertTrue(highest[0] > top + 1, "it should have gone over the treetops: highest " + String.format("%.1f", highest[0])
+                    + ", the woodland's top " + (top + 1));
+        });
     }
 
     /**

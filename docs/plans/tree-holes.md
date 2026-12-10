@@ -459,8 +459,7 @@ game, the hole's inside may come out darker than on the page (the game's soft sh
   the four moths on bark with a free hole in reach (52 to 126 blocks) each had that hole as its first free one and
   tried it, but **no flight there could be planned**: its long flight's one straight cruise 3 blocks over the ground runs
   into the crowns, and the route search (4,000 cells) gives up long before 50 blocks of woodland. So the moth's reach of
-  128 is about 40 to 50 in woodland: **BUGS 639**, its fix (over the treetops, down outside the crown, in under it) waiting
-  for the user's yes. The hovering moth stood just past the held land's edge, where nothing beyond is loaded for its
+  128 is about 40 to 50 in woodland: **BUGS 639**. The hovering moth stood just past the held land's edge, where nothing beyond is loaded for its
   flights: the soak's own edge, not a game bug (a player's land reaches far past the 64 blocks a moth is kept within).
   With every hole within a flight taken, the moths filled them (one world: 3 holes, 3 moths). Everything else held as in
   the first soak; 5 to 8 ms a tick.
@@ -471,6 +470,14 @@ game, the hole's inside may come out darker than on the page (the game's soft sh
   (the hole's look in the game, never filmed: five empty holes, one a look, and three closed hollows, from three sides at
   noon, looked into close and from 10 blocks, again at 17:30 and by a torch at night; the plan's step 1 asked whether the
   game's soft corner shadows make the inside darker than the page).
+- **BUGS 639 fixed (2026-12-10, `claude/moth-long-flights`, the user: "Yea fix it"):** a moth's flight longer than 24
+  blocks whose low way is blocked goes over the treetops (`DeathsHeadHawkMothEntity.overTheTops`, my picks: out to open sky
+  within 20 blocks, 2 over the highest top under its way, down in the open within 20 of where it goes, where nothing
+  stands more than 4 over it, then in under the crown on the short route search). Test
+  `aMothFliesOverTheTreetopsToAFarTreeHole` (`land`; with the old flight the moth never left its spot). The 2-day soak again
+  on the same two worlds: no moth on bark with a free hole in reach (4 before), every hole taken by the second noon, 44% and
+  58% of the moths in holes at noon (33% and 42% before, the second world leaving 2 of its 5 holes free); 9 flights over the treetops in each world in
+  2 days, all found, about 3.3 ms each to plan, 11 ms at most once. The soak's notes now count them.
 
 ### My picks and additions, in one list (the user may say no to any)
 

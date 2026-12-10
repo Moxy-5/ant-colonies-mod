@@ -440,7 +440,8 @@ public final class HoleSoak {
         note(level, String.format(Locale.ROOT, "%-6s trees %d (age 0.8 or more %d, with a hole %d); empty holes %d (%d free of moths, stale %d); "
                 + "hives %d (in holes %d, hanging %d, stale %d), old combs %d; moths %d: in holes %d, on bark %d (%d with a free hole in reach)%s; "
                 + "two in a hole %d, in no hole %d; %.1f ms a tick", when, trees, big, holed, holes.size(), free, stale, hives, inHoles, hanging,
-                staleHives, oldCombs, moths.size(), inHole, onBark, missed, phases.isEmpty() ? "" : ", else " + phases, shared, noHole, ms));
+                staleHives, oldCombs, moths.size(), inHole, onBark, missed, phases.isEmpty() ? "" : ", else " + phases, shared, noHole, ms)
+                + "; " + DeathsHeadHawkMothEntity.overTheTopsForSoaks());
         msSum = 0;
         msN = 0;
         add("counts " + when, 1);

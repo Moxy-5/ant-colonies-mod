@@ -256,6 +256,7 @@ amonitorwhosestepisbrokenmidclimbfallsback 0.30
 amothcirclesalightthenrestsbyit 0.06
 amothfeedsatripefruitwithouttakingit 0.05
 amothfliesoffwhenitsholeisbrokenorfilled 0.01
+amothfliesoverthetreetopstoafartreehole 0.02
 amothinaholesqueaksataplayerlookinginandleaves 0.04
 amothraidsahangingcombandthebeesletitbe 0.36
 amothraidsahollowinandoutthroughitshole 0.08

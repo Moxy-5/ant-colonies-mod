@@ -145,6 +145,11 @@ public final class HoverFlight {
         return corners.size() < 2 ? null : new HoverFlight(corners, velocity, cruise);
     }
 
+    /** Its route's corners, from where it set off to its end (a longer route made of shorter ones, the moth's over the treetops). */
+    public List<Vec3> corners() {
+        return java.util.Collections.unmodifiableList(corners);
+    }
+
     /** Where it is going: the end of its route. */
     public Vec3 end() {
         return corners.get(corners.size() - 1);
