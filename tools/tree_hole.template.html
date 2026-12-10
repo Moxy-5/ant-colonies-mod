@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tree Hole Look</title>
-<meta name="claude:search" content="A 3D look at a tree hole block for a Minecraft savanna mod, set in the trunks of an umbrella thorn, a camel thorn and a baobab. Turn and zoom the tree, peer into the hole, and switch between the empty hole and the same hole with a wild bee hive inside, its honeycombs and bees seen through the opening. Like a block model viewer, with short notes on the real tree holes it copies.">
+<meta name="claude:search" content="A 3D look at a tree hole block for a Minecraft savanna mod, set in the trunks of an umbrella thorn, a camel thorn and a baobab. Turn and zoom the tree, peer into the hole, and switch between the empty hole and the same hole with a wild bee hive inside, its honeycombs and bees seen through the opening, and compare the open door with the bees narrowing it with bee glue. Like a block model viewer, with short notes on the real tree holes it copies.">
 <style>
 /* VOICE everyday look check: one question (does it look like a real old hole in a living tree?), answered by eye
    IDEA a naturalist's walk up to a hollow tree: from the ground, then close, then peering in
@@ -40,13 +40,14 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 <body>
 <header>
   <h1>A tree hole for the savanna trees</h1>
-  <p>The hole as its own block, set in the game's own trees. The empty hole and a hive in it are in the game (/antcolonies trees hole, /antcolonies hive acacia); the bees sit where the game puts them. Drag to turn, scroll or pinch to zoom.</p>
+  <p>The hole as its own block, set in the game's own trees. The empty hole and a hive in it are in the game (/antcolonies trees hole, /antcolonies hive acacia); the bees sit where the game puts them. New to compare: the hive's door left open (as now) or narrowed with bee glue, as real honey bees do. Drag to turn, scroll or pinch to zoom.</p>
 </header>
 <div id="wrap"><canvas id="c" aria-label="A tree with a hole in its trunk, drawn as the game draws blocks"></canvas><div id="labels"></div></div>
 <p id="what"></p>
 <div class="row" id="trees"><span>Tree</span></div>
 <div class="row" id="looks"><span>The tree</span></div>
 <div class="row" id="fills"><span>In the hole</span></div>
+<div class="row" id="doors"><span>The door</span></div>
 <div class="row" id="moths"><span>The moth</span></div>
 <div class="row" id="cams"><span>Camera</span></div>
 <div class="row" id="extras"><span>Also</span></div>
@@ -59,7 +60,9 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
   <div><b>Crumbs on the sill</b><p>A few crumbs of rotten wood lie on the lower lip, pushed out from inside. Bees carry rubbish out, so a hole with a hive in it has none.</p></div>
   <div><b>The tree's own bark</b><p>The hole's bark is the bark of the trunk it sits in, so it matches every acacia's bark age and the baobab's smooth grey. The lip and the inside have their own paint for each kind of tree.</p></div>
   <div><b>Dead and burnt</b><p>When its tree dies the hole weathers silver-grey with the dead bark, its old gum faded. When the tree burns, its lip and gum char black with the bark, the inside scorched brown under a black rim, ash on the sill. The hole changes with its trunk by itself. A baobab never stands dead in the game: it falls to a heap of fibre.</p></div>
-  <div><b>A hive in the hole</b><p>When a swarm moves in, the hole stays just as it is and the bees hang their combs inside: Neon's combs, edge on to the opening, so you see the honey, the brood and the pollen between them. Real bees can narrow a wide door with bee glue, a resin they gather from plants (not wood); here they leave it open so the hive shows.</p></div>
+  <div><b>A hive in the hole</b><p>When a swarm moves in, the bees hang their combs inside: Neon's combs, edge on to the opening, so you see the honey, the brood and the pollen between them. In the game today they leave the opening as it is.</p></div>
+  <div><b>Bee glue at the door</b><p>Real honey bees like a small door, low on the hollow: offered a choice, they pick an entrance about 4 cm across over one 10 cm across. A door too wide they narrow with propolis, bee glue: resin from plants worked with a little wax, dark red-brown and glossy, never wood. They build it in from the edges until only the door is left. Some bees nearly shut theirs: one Cape bee nest was found closed but for a few holes, each one bee wide. They never wall over the comb itself, only the opening.</p></div>
+  <div><b>The rim or the wall</b><p>The glue rim (my pick) narrows the opening to a door a third its size at its foot, the glue sloping in from the lip like a funnel, so the comb still shows through it. The glue wall shuts it but for four holes one bee wide, as the Cape bee's: the most real, but the comb is hidden. The two bees that stood on the mouth's walls now stand on the glue. The empty hole has no glue: it is the bees' work. The glue stays on an old empty comb after the bees leave.</p></div>
   <div><b>As the hive grows</b><p>A young hive has a few combs hanging from the top; a mature one fills the hollow. When the bees leave, their old empty comb stays behind in the hole, ready for a new swarm.</p></div>
   <div><b>The guards</b><p>The bees sit where the game puts them, from the same file: guards standing on the sill looking out, bees on the rolled lip round the opening, one climbing onto the sill, a few just inside the mouth, and some on the comb edges you can see through it. In the game two real guards stand on the sill, fanning there in the hot hours, and the alarm pours out of the mouth.</p></div>
   <div><b>About to swarm</b><p>A crowded hive's bees hang out of the door in a clump before the swarm leaves (bearding). Here they beard on the bark under the hole, two layers deep.</p></div>
@@ -69,7 +72,9 @@ button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 <script>
 {
 const DATA = /*DATA*/null;
-const settings = Viewer.settingsFromHash({tree: 'umbrella', look: 'living', fill: 'empty', cam: 'ground', player: 1, moth: 'none', dim: 1});
+const settings = Viewer.settingsFromHash({tree: 'umbrella', look: 'living', fill: 'mature', door: 'rim', cam: 'close', player: 1, moth: 'none', dim: 1});
+const DOORS = [['open', 'Open (as now)'], ['rim', 'Glue rim (my pick)'], ['wall', 'Glue wall']];
+if (!DOORS.some(([k]) => k === settings.door)) settings.door = 'open';
 settings.tree = String(settings.tree);
 if (!(settings.fill in DATA.fills)) settings.fill = 'mature';
 const wrap = document.getElementById('wrap');
@@ -193,9 +198,11 @@ function build() {
     if (solid.has(nk) || leaves.has(nk)) return;
     batch.quad('tex:baobab_leaves', corners(face, [0, 0, 0], [16, 16, 16]).map(p => at(x, y, z, p)), [0, 0, 16, 16], SHADE[face]);
   }));
-  // the hole's two blocks, or Neon's bee hollow in the same place
+  // the hole's two blocks, or the hole with a hive in it (its door open, or narrowed with the bees' glue)
   const turns = TURNS[s.facing];
-  DATA.fills[settings.fill].forEach((m, half) => {
+  const glued = settings.fill !== 'empty' && settings.door !== 'open';
+  const models = glued ? DATA.glued[settings.door][settings.fill] : DATA.fills[settings.fill];
+  models.forEach((m, half) => {
     const y = s.y + half, bark = barkOf(barkAt.get(half ? upK : lowK));
     const texKey = ref => {
       let v = ref.slice(1);
@@ -224,25 +231,27 @@ function build() {
   N = new THREE.Vector3(d[0], 0, d[2]); P = new THREE.Vector3(-d[2], 0, d[0]);
   F = new THREE.Vector3(cx + d[0] * 0.5, s.y + 17 / 16, cz + d[2] * 0.5);
   placePlayer();
-  if (DATA.bees[settings.fill]) placeBees(s, turns);
+  placeBees(s, turns, (glued ? DATA.gluedBees[settings.door] : DATA.bees)[settings.fill] || []);
   placeMoth(s, turns);
   const FILL = {empty: '', young: ' A young hive inside.', mature: ' A mature hive inside.', swarm: ' A crowded hive about to swarm, its bees bearding under the hole.', old: ' An old empty comb inside, left by bees that moved on.'};
   const LOOK = {living: '', dead: ' The tree is dead.', burnt: ' The tree has burnt.'};
+  const DOOR = {open: '', rim: ' The bees have narrowed the opening with a rim of bee glue, leaving a door at its foot.',
+    wall: ' The bees have shut the opening with a wall of bee glue, leaving four holes one bee wide.'};
   const noDead = settings.look === 'dead' && look !== 'dead' ? ' (A baobab never stands dead: it falls to a heap of fibre.)' : '';
   const MOTH = {none: '', rest: ' A death\'s-head hawk moth rests inside on the back wall, drawn a little dimmer.',
     step: ' A moth has landed on the lip under the opening.', sill: ' A moth walks in over the sill.',
     wings: ' The moth throws its wings up and squeaks where it sits.'};
   document.getElementById('what').textContent = `${tree.label}: the hole's foot ${s.y} blocks up the trunk, facing ${s.facing}.`
-    + LOOK[look] + FILL[settings.fill] + noDead + (MOTH[settings.moth] || '');
+    + LOOK[look] + FILL[settings.fill] + (settings.fill === 'empty' ? '' : DOOR[settings.door]) + noDead + (MOTH[settings.moth] || '');
 }
 
 // the hive's bees where the game puts them (beehive/hole_slots.json, written by the same tool): where each stands (the
 // hole's own pixels: x across, y up from the lower block's foot, z out to 16 at the bark), the way its back faces (off
 // the surface) and the way its head points
 let beeForward = null;
-function placeBees(s, turns) {
+function placeBees(s, turns, bees) {
   const turnV = ([x, y, z]) => { for (let i = 0; i < turns; i++) [x, z] = [-z, x]; return new THREE.Vector3(x, y, z); };
-  (DATA.bees[settings.fill] || []).forEach(([p, up, head]) => {
+  bees.forEach(([p, up, head]) => {
     const bee = Viewer.buildModel(DATA.bee, group);
     DATA.bee.hidden.forEach(n => { if (bee.userData.groups[n]) bee.userData.groups[n].visible = false; });
     bee.scale.setScalar(DATA.bee.scale);
@@ -334,6 +343,8 @@ const setLook = Viewer.buttons(document.getElementById('looks'),
 const setFill = Viewer.buttons(document.getElementById('fills'),
   [['empty', 'Empty hole'], ['young', 'Young hive'], ['mature', 'Mature hive'], ['swarm', 'About to swarm'], ['old', 'Old empty comb']],
   k => { settings.fill = k; setFill(k); build(); });
+const setDoor = Viewer.buttons(document.getElementById('doors'), DOORS,
+  k => { settings.door = k; setDoor(k); build(); });
 const setMoth = Viewer.buttons(document.getElementById('moths'),
   [['none', 'None'], ['rest', 'Resting inside'], ['step', 'Landed'], ['sill', 'Walking in'], ['wings', 'Wings up']],
   k => { settings.moth = k; setMoth(k); build(); });
@@ -349,7 +360,7 @@ extras.appendChild(playerBtn);
 st.controls.minDistance = 0.05;
 if (!(settings.tree in DATA.trees)) settings.tree = Object.keys(DATA.trees)[0];
 setTree(settings.tree); setLook(settings.look in DATA.looks ? settings.look : 'living'); setFill(settings.fill);
-setMoth(settings.moth in MOTH_AT ? settings.moth : 'none');
+setMoth(settings.moth in MOTH_AT ? settings.moth : 'none'); setDoor(settings.door);
 build(); camera(settings.cam);
 st.start();
 }

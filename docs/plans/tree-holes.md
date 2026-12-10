@@ -491,3 +491,26 @@ game, the hole's inside may come out darker than on the page (the game's soft sh
 
 Other tenants (hornbills, owls, bats, genets: later animals), honey badgers breaking into hives, wax moths eating an old
 comb away, holes in the figs or the doum palms (not in the tree book).
+
+## Bee glue at the door (2026-12-10; page only, waiting for the user's call)
+
+The user asked whether real bees cover the opening of an open tree hole. Real honey bees like a small door low on the
+hollow (Seeley and Morse: an entrance of 12.5 cm² chosen over 75 cm²; wild nests in hollow trees mostly 10 to 40 cm²)
+and narrow a wide one with propolis, bee glue (plant resin worked with a little wax, dark red-brown and glossy), built
+in from the edges; never a cover over the comb itself. Caucasian bees nearly shut theirs; a Cape bee cliff nest was
+found shut but for a few holes one bee wide. For the savanna's own bee (*A. m. scutellata*) no report of walling a door
+was found, only that it gathers much propolis (a Kenyan study). Unconfirmed: Huber (1814) is remembered as telling of
+bees walling their doors against the death's-head hawk moth; two searches found no source. Neon's first closed hollow
+(the slit the user turned down, "A hive in the hole" above) stood for this glue but was painted as bark.
+
+The page (`python tools/tree_hole.py`, `GLUE_DOORS`; the artifact "Tree Hole Look", the row "The door") shows a hive's
+door three ways: open (as now), a **glue rim** (my pick: the opening narrowed to a door 36 of its 110 px at its foot,
+the comb seen through it, the glue sloping from 0.3 px behind the bark's face at the lip to 1.1 px at the door) or a
+**glue wall** (shut but for four holes one bee wide, the comb hidden). The glue's paint is the mahogany of Neon's comb
+collar (`beehive_propolis_collar`), smoother than wood, a lighter polished ring where the bees walk, amber at its thin
+edges at the door; charred black on a burnt tree. The two bees on the mouth's walls stand on the glue instead; the
+empty hole has none (it is the bees' work); an old empty comb keeps it.
+
+**If the user picks the rim or the wall, the game step:** the glue in the hive's hole models (`game_hives`), its three
+paints in each look's folder, the bee places (`hole_slots.json`: the mouth bees on the glue, the door and the step for
+crawlers), and the moth's honey raid (through the rim's door, or barred by the wall's bee holes: a rule to decide).

@@ -25,7 +25,9 @@ The hole, from real ones:
 The page shows it in the game's own trees (umbrella and camel thorns as the tree book grows them, a baobab as the game
 shapes it), empty or with a hive in it: Neon's combs at three stages hanging inside the same hole (the user's OK of the
 hole, 2026-12-09: "that looks perfect", and the bees leave it open: "it will look really good with just the hive in the
-hole"), a few worker bees placed by hand on the sill, the lip and the combs.
+hole"), a few worker bees placed by hand on the sill, the lip and the combs. Beside the open door, two looks with the
+bees' glue across it, as real honey bees narrow a wide door (2026-12-10, for the user's call; page only so far): a rim
+that leaves a door a third the size at the foot, or a wall with four holes one bee wide (GLUE_DOORS).
 """
 import base64
 import io
@@ -453,6 +455,115 @@ def hive(stage, wood="acacia"):
     return lower, upper
 
 
+# --- bee glue across the opening (the user, 2026-12-10: "do bees cover the hole to their nest if they live in an open
+# tree hole", then "Yes, make the page") -----------------------------------------------------------------------------
+# Real honey bees like a small door (Seeley and Morse: an entrance of 12.5 cm² chosen over 75 cm², low on the cavity)
+# and narrow a wide one with propolis, bee glue: plant resin worked with a little wax, dark red-brown and glossy, built
+# in from the edges until only the door is left (Caucasian bees nearly shut theirs; a Cape bee nest was found shut but
+# for a few holes one bee wide). Neither covers the comb itself: only the opening. Two looks beside today's open hole,
+# for the user's call, every number my pick:
+#   rim:  the opening narrowed to a door a third its size, an almond at its foot (bees like the door low), so the comb
+#         still shows through it; the glue slopes in from the lip like a funnel
+#   wall: shut but for four holes one bee wide, as the Cape bee's (the comb hidden)
+# The glue sits in the bark's tunnel, its back 2 px behind the bark's face, its front 0.3 to 1.1 px behind it: lowest
+# at the door, highest against the lip.
+def _cells(rows):
+    return frozenset((x, y) for y, xs in rows.items() for x in xs)
+
+
+GLUE_DOORS = {
+    "rim": _cells({**{y: range(6, 10) for y in range(8, 16)}, 16: (7, 8), 17: (7, 8)}),          # 36 of 110 px
+    "wall": _cells({8: (7, 8), 9: (7, 8), 12: (5, 6), 13: (5, 6), 15: (9, 10), 16: (9, 10), 20: (7, 8), 21: (7, 8)}),
+}
+GLUE_BACK, GLUE_LOW, GLUE_RISE, GLUE_STEP = 14.0, 14.9, 0.8, 0.2
+SIDE_OF = {"east": (1, 0), "west": (-1, 0), "up": (0, 1), "down": (0, -1)}
+
+
+def glue_fronts(door):
+    """Each glued pixel's front (z, px): low next to the door, rising toward the lip, in steps of GLUE_STEP."""
+    gap = GLUE_DOORS[door]
+    shut = [(a, b) for a in range(-1, 17) for b in range(-1, 33) if not opened(a, b)]
+    fronts = {}
+    for y in PROFILE:
+        for x in range(16):
+            if not opened(x, y) or (x, y) in gap:
+                continue
+            dg = min(math.hypot(x - a, y - b) for a, b in gap)
+            dl = min(math.hypot(x - a, y - b) for a, b in shut)
+            rise = round(GLUE_RISE * dg / (dg + dl) / GLUE_STEP) * GLUE_STEP
+            fronts[(x, y)] = round(GLUE_LOW + rise, 2)
+    return fronts
+
+
+def glue_elements(door):
+    """The glue's elements (the 16 x 32 space): a box a glued pixel, its front painted glue, its sides showing where
+    they face the door or a lower glued pixel."""
+    gap, fronts = GLUE_DOORS[door], glue_fronts(door)
+    els = []
+    for (x, y), f in sorted(fronts.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        # round the door the glue is worn smooth and glossy by the bees' feet (real: an entrance's propolis is polished)
+        worn = any((x + dx, y + dy) in gap for dx, dy in SIDE_OF.values())
+        faces = {"south": {"texture": "#glue_worn" if worn else "#glue"}}
+        for side, (dx, dy) in SIDE_OF.items():
+            n = (x + dx, y + dy)
+            if n in gap or (n in fronts and fronts[n] < f):
+                faces[side] = {"texture": "#glue_side"}
+        els.append({"from": [x, y, GLUE_BACK], "to": [x + 1, y + 1, f], "faces": faces})
+    return els
+
+
+def glued(models, door):
+    """A hive's two models with the bees' glue across the opening."""
+    lower, upper = (json.loads(json.dumps(m)) for m in models)
+    for m, g in zip((lower, upper), split(glue_elements(door))):
+        m["elements"] += g["elements"]
+        for part in GLUE_PARTS:
+            m["textures"][part] = f"antcolonies:block/tree_hole_{part}"
+    return lower, upper
+
+
+def glued_slots(slots, door):
+    """A stage's bee places with the glue in: a bee standing where the glue now is (the two on the mouth's walls) is
+    set on the glue's front there instead, head up, working the glue."""
+    fronts = glue_fronts(door)
+    out = []
+    for s in slots:
+        x, y, z = 8 + 16 * s["pos"][0], 16 + 16 * s["pos"][1], 8 + 16 * s["pos"][2]
+        n = s["norm"]
+        cell = (math.floor(x + 0.5 * n[0]), math.floor(y + 0.5 * n[1]))
+        f = fronts.get(cell)
+        if f is not None and z < f + 0.3:
+            s = dict(s, pos=_blocks(cell[0] + 0.5, y, f), norm=list(FRONT_N))
+        out.append(s)
+    return out
+
+
+# the glue's paint (my picks): the mahogany of Neon's own bee glue, the collar the combs hang from
+# (beehive_propolis_collar, about #4e2814), smoother than wood, with a few amber glints; the ring the bees walk on
+# lighter and glossier; its thin edges at the door amber, as thin resin lets the light through. On a burnt tree
+# charred black with the rest.
+GLUE_PARTS = ("glue", "glue_worn", "glue_side")
+GLUE_PAINT = {"fresh": {"glue": "#4a240f", "glue_worn": "#6e3412", "glue_side": "#9a531c", "glint": "#c27a2c"},
+              "charred": {"glue": "#1f1712", "glue_worn": "#2a1f18", "glue_side": "#3b2b21", "glint": "#4a3a2e"}}
+
+
+def glue_paint(kind, seed=11):
+    p = {k: _rgb(h) for k, h in GLUE_PAINT["charred" if kind == "charred" else "fresh"].items()}
+    rnd = random.Random(seed)
+    out = {}
+    for part, glints, noise in (("glue", 0.06, 0.10), ("glue_worn", 0.16, 0.08), ("glue_side", 0.0, 0.12)):
+        img = Image.new("RGBA", (16, 16))
+        for v in range(16):
+            for u in range(16):
+                if rnd.random() < glints:
+                    c = _shade(p["glint"], 0.92 + rnd.random() * 0.16)
+                else:   # smeared on in strokes: a gentle wave, and a little noise
+                    c = _shade(p[part], 1 + 0.07 * math.sin(u * 0.9 + v * 0.45) + (rnd.random() - 0.5) * noise)
+                img.putpixel((u, v), c + (255,))
+        out[part] = img
+    return out
+
+
 # --- the bees of a hive in a hole: where they sit (the tree holes' plan, step 3; the user: "make sure the bees guard the
 # open hole") ------------------------------------------------------------------------------------------------------
 CURTAIN = ASSETS / "beehive/curtain_slots.json"
@@ -649,16 +760,24 @@ def main():
         tex[n] = _uri_file(TEX / f"{n}.png")
     paints = {}
     for kind in PAINT:
-        paints[kind] = {k: _uri_img(v) for k, v in paint(kind).items()}
+        paints[kind] = {k: _uri_img(v) for k, v in {**paint(kind), **glue_paint(kind)}.items()}
     fills = {"empty": [lower, upper], "young": hive("stage_3"), "mature": hive("stage_6"), "swarm": hive("stage_7"),
              "old": hive("abandoned")}
     slots = hole_slots()["stages"]
-    bees = {"young": page_bees(slots["stage_3"]["slots"]), "mature": page_bees(slots["stage_6"]["slots"]),
-            "swarm": page_bees(slots["stage_7"]["slots"])}
+    of_fill = {"young": "stage_3", "mature": "stage_6", "swarm": "stage_7"}
+    bees = {k: page_bees(slots[s]["slots"]) for k, s in of_fill.items()}
     for key, b in bees.items():
         print(f"  {key}: {len(b)} bees")
     for key, (lo, up) in fills.items():
         print(f"  {key}: {len(lo['elements'])} + {len(up['elements'])} elements")
+    # the same hives with the bees' glue across the opening (the rim or the wall)
+    glued_fills = {door: {k: list(glued(m, door)) for k, m in fills.items() if k != "empty"} for door in GLUE_DOORS}
+    glued_bees = {door: {k: page_bees(glued_slots(slots[s]["slots"], door)) for k, s in of_fill.items()}
+                  for door in GLUE_DOORS}
+    opening = sum(2 * hw for hw in PROFILE.values())
+    for door, gap in GLUE_DOORS.items():
+        print(f"  glue {door}: door {len(gap)} of {opening} px ({100 * len(gap) // opening}%), "
+              f"{len(glue_elements(door))} glue elements")
     bee_tex = {}
     for lo, up in fills.values():
         for m in (lo, up):
@@ -668,7 +787,8 @@ def main():
                     bee_tex[name] = _uri_file(TEX / f"{name}.png")
     looks = {k: {"label": v, "bark": {kind: LOOK_BARK[(kind, k)] for kind in trees if (kind, k) in LOOK_BARK}}
              for k, v in LOOKS.items()}
-    data = {"fills": fills, "bees": bees, "trees": trees, "tex": tex, "paints": paints, "beeTex": bee_tex, "bee": bee_look(),
+    data = {"fills": fills, "bees": bees, "glued": glued_fills, "gluedBees": glued_bees,
+            "trees": trees, "tex": tex, "paints": paints, "beeTex": bee_tex, "bee": bee_look(),
             "moth": moth_look(), "grass": trv.game_texture("grass_block_top"), "looks": looks}
     viewer_page.build("tree_hole.template.html", data, OUT)
 
