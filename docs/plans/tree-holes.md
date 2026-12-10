@@ -340,6 +340,7 @@ line numbers below are from that day.
   now also takes away a hollow too near and checks its hole is left empty and listed. JUnit: `TreeHoleBalanceTest`
   (a new-land hollow only in its tree's first hole; the land's numbers above, asserted: over half in holes, over 20 a
   square km, a free hole within 128 of 65% and within 112 of 55% of spots), `WildHiveBalanceTest` with the holes.
+  On 4 servers (the user's ask): `bees` 54 of 54 and `trees` 47 of 47 passed, no flakes.
 - **No film** (the user's standing rule); the swarm flying into a hole can be filmed with `tools/film/hive_swarm_frames.film`'s
   set-up once the user says.
 
