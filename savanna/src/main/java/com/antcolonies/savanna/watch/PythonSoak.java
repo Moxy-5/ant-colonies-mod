@@ -6,11 +6,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.animal.RockPythonEntity;
@@ -48,8 +52,13 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 @EventBusSubscriber(modid = SavannaMod.MODID)
 public final class PythonSoak {
     static final int DAYS = Integer.getInteger("antcolonies.pythonSoak", 0);
-    /** The patch kept loaded: so many chunks each way from the place's chunk (8: 17 by 17 chunks, 272 blocks; my pick). */
+    /** The patch counted: so many chunks each way from the place's chunk (8: 17 by 17 chunks, 272 blocks; my pick), kept loaded with {@link #MARGIN} more. */
     static final int CHUNKS = 8;
+    /**
+     * Kept loaded so many chunks more round the patch (48 blocks, past a warthog's grazing range of 40 from home), so a
+     * family living near the patch's edge never grazes out of the live land and stands still there (BUGS 646).
+     */
+    static final int MARGIN = 3;
     /** Places tried, east of the spawn this far apart (blocks), for one with warthog families. */
     static final int PLACES = 6, PLACE_STEP = 640;
     /** A place is taken with at least this many warthog families in their burrows. */
@@ -74,6 +83,10 @@ public final class PythonSoak {
     private static final List<String> lines = new ArrayList<>();
     private static final List<String> looks = new ArrayList<>();
     private static final List<RockPythonEntity> pythons = new ArrayList<>();
+    /** Every warthog of the patch, followed: one that dies or is removed is a look saying why (BUGS 646). */
+    private static final Map<UUID, WarthogEntity> followed = new HashMap<>();
+    /** The warthogs noted standing still outside the live land (noted once each). */
+    private static final Set<UUID> notedOut = new HashSet<>();
     private static double msSum;
     private static int msN;
 
@@ -208,6 +221,7 @@ public final class PythonSoak {
         long now = level.getDayTime();
         msSum += server.getAverageTickTimeNanos() / 1e6;
         msN++;
+        follow(level);
         if (crossed(MORNING, now)) {
             count(level, "6:00");
         }
@@ -225,18 +239,60 @@ public final class PythonSoak {
         return Math.floorDiv(now - at, 24000L) > Math.floorDiv(last - at, 24000L);
     }
 
+    /**
+     * The patch's warthogs: every one whose home lies in the patch (the chunks kept loaded), wherever it stands in loaded
+     * land, and one with no home standing in it. (Counted by where they stood in a square that was not the patch, families
+     * living near its edge and boars off on a visit went in and out of the count, BUGS 646.)
+     */
     private static List<WarthogEntity> warthogs(ServerLevel level) {
-        int r = CHUNKS * 16 + 8;
-        AABB box = new AABB(site.getX() - r, level.getMinBuildHeight(), site.getZ() - r, site.getX() + r, level.getMaxBuildHeight(), site.getZ() + r);
-        return level.getEntities(EntityTypeTest.forClass(WarthogEntity.class), box, w -> w.isAlive());
+        int cx = site.getX() >> 4, cz = site.getZ() >> 4, m = 64;
+        AABB box = new AABB(((cx - CHUNKS) << 4) - m, level.getMinBuildHeight(), ((cz - CHUNKS) << 4) - m,
+                ((cx + CHUNKS + 1) << 4) + m, level.getMaxBuildHeight(), ((cz + CHUNKS + 1) << 4) + m);
+        return level.getEntities(EntityTypeTest.forClass(WarthogEntity.class), box,
+                w -> w.isAlive() && inPatch(w.home() != null ? w.home() : w.blockPosition()));
+    }
+
+    /** Whether a spot lies in the patch: the chunks kept loaded round the place. */
+    private static boolean inPatch(BlockPos p) {
+        return Math.abs((p.getX() >> 4) - (site.getX() >> 4)) <= CHUNKS && Math.abs((p.getZ() >> 4) - (site.getZ() >> 4)) <= CHUNKS;
+    }
+
+    /**
+     * Follows every warthog of the patch (once a second): one that dies or is removed is a look saying why (and of what),
+     * and one standing outside the live land (the patch's ticking chunks: there it stands still till the land round it
+     * is live again) is a look once, saying where.
+     */
+    private static void follow(ServerLevel level) {
+        for (WarthogEntity w : warthogs(level)) {
+            followed.putIfAbsent(w.getUUID(), w);
+        }
+        var it = followed.values().iterator();
+        while (it.hasNext()) {
+            WarthogEntity w = it.next();
+            String who = (w.grownUp() ? (w.life().isMale() ? "a boar" : "a sow") : "a young one") + " of the home at "
+                    + (w.home() == null ? "none" : w.home().toShortString());
+            if (w.isRemoved() || !w.isAlive()) {
+                var src = w.getLastDamageSource();
+                look(level, String.format(Locale.ROOT, "warthog gone: %s, at %s, %s%s", who, w.blockPosition().toShortString(),
+                        w.isRemoved() ? "removed (" + w.getRemovalReason() + ")" : "dead",
+                        src == null ? "" : ", last hurt by " + src.getMsgId()));
+                it.remove();
+            } else if (!level.isPositionEntityTicking(w.blockPosition()) && notedOut.add(w.getUUID())) {
+                look(level, String.format(Locale.ROOT, "warthog standing still outside the live land: %s, at %s", who,
+                        w.blockPosition().toShortString()));
+            }
+        }
     }
 
     // ---------------------------------------------------------------- counting
 
     private static void count(ServerLevel level, String when) {
-        int piglets = 0, teens = 0, grown = 0;
+        int piglets = 0, teens = 0, grown = 0, still = 0;
         List<WarthogEntity> all = warthogs(level);
         for (WarthogEntity w : all) {
+            if (!level.isPositionEntityTicking(w.blockPosition())) {
+                still++;
+            }
             if (w.grownUp()) {
                 grown++;
             } else if (w.look() == WarthogEntity.Look.PIGLET) {
@@ -259,8 +315,8 @@ public final class PythonSoak {
         double ms = msN == 0 ? 0.0 : msSum / msN;
         msSum = 0;
         msN = 0;
-        note(level, String.format(Locale.ROOT, "%-6s warthogs %d (families %d; piglets %d, teens %d, grown %d); pythons: %s; %.1f ms a tick",
-                when, all.size(), families(level).size(), piglets, teens, grown, snakes, ms));
+        note(level, String.format(Locale.ROOT, "%-6s warthogs %d (families %d; piglets %d, teens %d, grown %d; %d standing outside the live land); pythons: %s; %.1f ms a tick",
+                when, all.size(), families(level).size(), piglets, teens, grown, still, snakes, ms));
         if (when.equals("6:00") || when.equals("end")) {
             note(level, "       the hunt so far: " + RockPythonEntity.huntTally());
         }
@@ -290,9 +346,9 @@ public final class PythonSoak {
     // ---------------------------------------------------------------- helpers
 
     private static void hold(ServerLevel level, boolean hold) {
-        int cx = site.getX() >> 4, cz = site.getZ() >> 4;
-        for (int x = cx - CHUNKS; x <= cx + CHUNKS; x++) {
-            for (int z = cz - CHUNKS; z <= cz + CHUNKS; z++) {
+        int cx = site.getX() >> 4, cz = site.getZ() >> 4, r = CHUNKS + MARGIN;
+        for (int x = cx - r; x <= cx + r; x++) {
+            for (int z = cz - r; z <= cz + r; z++) {
                 level.setChunkForced(x, z, hold);
             }
         }

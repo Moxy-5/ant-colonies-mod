@@ -11,7 +11,9 @@ abiggerrivalstandssparsandloses 0.01
 abigpanis3deeponslopinggroundandholds 0.01
 abigtermitecolonyshowsnomorethanthecap 1.21
 ablockoveragapisbuiltoutfromsetsoilbesideit 0.00
+aboarsvisitcutshortisgivenupfortheday 0.15
 aboarvisitsareadysowonanafternoon 0.14
+aboarwadinginapoolstillgetstothesow 0.03
 abolusdrawsacricket 0.28
 abrancherflapsandfledgesintoaneaglethatleaves 1.66
 abreakinspreadsthedrummingandsendsthesoldierstothebreach 1.13
@@ -264,6 +266,7 @@ amothcirclesalightthenrestsbyit 0.25
 amothfeedsatripefruitwithouttakingit 0.26
 amothfliesoffwhenitsholeisbrokenorfilled 0.20
 amothinaholesqueaksataplayerlookinginandleaves 0.14
+amothinaholewalksoutwhenbeesmovein 0.07
 amothraidsahangingcombandthebeesletitbe 1.14
 amothraidsahollowinandoutthroughitshole 0.28
 amothrestsonbarkbydayandfliesatdusk 0.51

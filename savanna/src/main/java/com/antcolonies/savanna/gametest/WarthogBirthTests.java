@@ -73,6 +73,57 @@ public class WarthogBirthTests {
     }
 
     /**
+     * BUGS 646: a boar standing in a pool a block deep still sets off and comes to a ready sow (before, Minecraft's swim
+     * goal took the jump every warthog goal asked for too, so in water over 0.4 deep his visit was stopped as soon as it
+     * began, again and again, and he stood there).
+     */
+    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
+    public static void aBoarWadingInAPoolStillGetsToTheSow(GameTestHelper helper) {
+        TestClock.still(helper, 15.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 40, 40, 4);
+        for (int x = 29; x <= 39; x++) {
+            for (int z = 15; z <= 25; z++) {
+                helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, WarthogBurrowTests.GRASS, z)),
+                        net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+            }
+        }
+        WarthogEntity sow = warthog(helper, 8, 20, Sex.FEMALE, false, null, null);
+        WarthogEntity boar = warthog(helper, 34, 20, Sex.MALE, false, null, null);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(sow.carryingLeft() > 0, "she should be carrying: the boar " + boar.about() + " at "
+                    + boar.blockPosition().toShortString() + ", " + boar.distanceTo(sow) + " off");
+        });
+    }
+
+    /**
+     * BUGS 646: setting off is the boar's one try of the day; a visit cut short (here she stops being ready for a few
+     * seconds on his way) is given up till tomorrow, never begun again at once, so she is not bred that day.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1400, skyAccess = true)
+    public static void aBoarsVisitCutShortIsGivenUpForTheDay(GameTestHelper helper) {
+        TestClock.still(helper, 15.0);
+        WarthogBurrowTests.deepField(helper, 0, 0, 40, 40, 4);
+        WarthogEntity sow = warthog(helper, 8, 20, Sex.FEMALE, false, null, null);
+        WarthogEntity boar = warthog(helper, 34, 20, Sex.MALE, false, null, null);
+        int[] cutAt = {-1};
+        helper.onEachTick(() -> {
+            long t = helper.getTick();
+            if (cutAt[0] < 0 && boar.distanceTo(sow) < 18.0) {
+                cutAt[0] = (int) t;
+                sow.setCarrying(200);                        // not ready for a while: his visit stops
+            } else if (cutAt[0] >= 0 && t == cutAt[0] + 60) {
+                sow.setCarrying(-1);                         // ready again, the same afternoon
+            }
+        });
+        helper.runAtTickTime(1300, () -> {
+            helper.assertTrue(cutAt[0] >= 0, "the boar should have set off towards her, " + boar.about() + ", "
+                    + boar.distanceTo(sow) + " off");
+            helper.assertTrue(sow.carryingLeft() < 0, "she should not be bred again the same day, " + sow.carryingLeft());
+            helper.succeed();
+        });
+    }
+
+    /**
      * The birth: a sow lying in her chamber with her litter due gives birth there to 2 to 4 piglets of her family, each
      * young, knowing her, lying at a place in the chamber; at 7:00 she goes out and the newborns stay below; at midday she
      * comes home to them and backs in.

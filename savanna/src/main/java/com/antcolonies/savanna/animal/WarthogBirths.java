@@ -264,8 +264,11 @@ final class WarthogBirths {
 
     /**
      * A grown boar's afternoon visit to the nearest ready sow of another home within {@link #VISIT_REACH} (never his
-     * mother): 16 blocks a leg at a trot, the last {@link #VISIT_CLOSE} at a walk to her side; within {@link #MATE_NEAR}
-     * both sniff and she is bred (carrying her life file's {@code hatch_days}). Once a day.
+     * mother) standing in live land (where animals move: never one standing still out past it, whom he could only reach
+     * by walking out of it himself and standing still there too, BUGS 646): 16 blocks a leg at a trot, the last
+     * {@link #VISIT_CLOSE} at a walk to her side; within {@link #MATE_NEAR} both sniff and she is bred (carrying her life
+     * file's {@code hatch_days}). One try a day: setting off is the day's visit, so one that stops short (she is no longer
+     * ready, he runs, the day ends) is given up till tomorrow, never begun again at once (my pick).
      */
     static final class VisitGoal extends Goal {
         private final WarthogEntity w;
@@ -275,19 +278,18 @@ final class WarthogBirths {
 
         VisitGoal(WarthogEntity w) {
             this.w = w;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));     // never the jump: WarthogGoals.register
         }
 
-        /** Whether it would set off now: a grown boar, free and calm, in the afternoon, not yet today. */
+        /** Whether it may be on a visit now: a grown boar, free and calm, in the afternoon. */
         private boolean mayGo() {
-            long t = w.dayTime();
             return w.grownUp() && w.life().isMale() && w.free() && !w.fleeing() && w.foe == null && w.outTime()
-                    && t >= VISIT_FROM && w.visitedDay != w.day();
+                    && w.dayTime() >= VISIT_FROM;
         }
 
         @Override
         public boolean canUse() {
-            if ((w.tickCount + w.getId()) % LOOK_EVERY != 0 || !mayGo()) {
+            if ((w.tickCount + w.getId()) % LOOK_EVERY != 0 || w.visitedDay == w.day() || !mayGo()) {
                 return false;
             }
             sow = find();
@@ -301,7 +303,8 @@ final class WarthogBirths {
             double bestD = Double.MAX_VALUE;
             for (WarthogEntity o : w.level().getEntitiesOfClass(WarthogEntity.class, w.getBoundingBox().inflate(VISIT_REACH, 32.0, VISIT_REACH),
                     o -> o.isAlive() && o.grownUp() && !o.life().isMale() && o.home() != null && !o.home().equals(w.home())
-                            && !o.getUUID().equals(w.motherId) && !TestIsolation.inDifferentTests(o.blockPosition(), w.blockPosition()))) {
+                            && !o.getUUID().equals(w.motherId) && !TestIsolation.inDifferentTests(o.blockPosition(), w.blockPosition())
+                            && w.level() instanceof ServerLevel level && level.isPositionEntityTicking(o.blockPosition()))) {
                 double d = w.distanceToSqr(o);
                 if (d < bestD && d <= VISIT_REACH * VISIT_REACH && ready(o, w)) {
                     bestD = d;
@@ -327,6 +330,7 @@ final class WarthogBirths {
         public void start() {
             checked = w.tickCount;
             until = 0;
+            w.visitedDay = w.day();                          // the day's one try
             if (sow != null) {
                 SavannaMod.LOGGER.info("[warthog] a boar at {} sets off to visit a sow {} blocks off", w.blockPosition().toShortString(),
                         Math.round(w.distanceTo(sow)));
@@ -353,7 +357,6 @@ final class WarthogBirths {
                 }
                 s.life().bred();
                 s.carrying = s.life().numbers().hatchTicks();
-                w.visitedDay = w.day();
                 SavannaMod.LOGGER.info("[warthog] a boar visited a sow at {}: she carries {} days", s.blockPosition().toShortString(),
                         s.carrying / LifeNumbers.DAY);
                 sow = null;
@@ -381,6 +384,11 @@ final class WarthogBirths {
 
         @Override
         public void stop() {
+            if (sow != null) {                               // stopped short: given up till tomorrow
+                SavannaMod.LOGGER.info("[warthog] a boar at {} gave up his visit to a sow {} blocks off till tomorrow ({})",
+                        w.blockPosition().toShortString(), Math.round(w.distanceTo(sow)), !sow.isAlive() ? "she is gone"
+                                : !ready(sow, w) ? "she is not ready" : !w.outTime() ? "his day is over" : "he had to stop");
+            }
             w.getNavigation().stop();
             sow = null;
         }

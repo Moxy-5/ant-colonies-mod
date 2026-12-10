@@ -53,6 +53,12 @@ final class WarthogGoals {
     /** Rolling in mud, a step more mud on it this often (ticks), up to a whole coat. */
     static final int MUD_EVERY = 20;
 
+    /**
+     * Its goals. None of them takes the jump ({@code Flag.JUMP}): Minecraft's swim goal ({@link FloatGoal}, the jump only)
+     * runs beside whatever it is doing in water over 0.4 deep, as with Minecraft's own animals. (Each of them taking the
+     * jump too froze a warthog in such water: the swim goal stopped its goal and its route every time it bobbed up, and
+     * the goal began again a moment later, BUGS 646.)
+     */
     static void register(WarthogEntity w, GoalSelector goals) {
         goals.addGoal(0, new FloatGoal(w));
         goals.addGoal(1, new FleeGoal(w));
@@ -139,7 +145,7 @@ final class WarthogGoals {
 
         LureGoal(WarthogEntity w) {
             this.w = w;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
@@ -201,7 +207,7 @@ final class WarthogGoals {
 
         FleeGoal(WarthogEntity w) {
             this.w = w;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
@@ -303,7 +309,7 @@ final class WarthogGoals {
 
         TusksGoal(WarthogEntity w) {
             this.w = w;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
@@ -394,7 +400,7 @@ final class WarthogGoals {
 
         WatchGoal(WarthogEntity w) {
             this.w = w;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
@@ -454,7 +460,7 @@ final class WarthogGoals {
 
         NightGoal(WarthogEntity w) {
             this.w = w;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
@@ -559,7 +565,7 @@ final class WarthogGoals {
 
         KeepToMotherGoal(WarthogEntity w) {
             this.w = w;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
@@ -681,7 +687,7 @@ final class WarthogGoals {
 
         MiddayGoal(WarthogEntity w) {
             this.w = w;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
@@ -773,7 +779,7 @@ final class WarthogGoals {
 
         DrinkGoal(WarthogEntity w) {
             this.w = w;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
@@ -863,7 +869,7 @@ final class WarthogGoals {
 
         GrazeGoal(WarthogEntity w) {
             this.w = w;
-            setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override

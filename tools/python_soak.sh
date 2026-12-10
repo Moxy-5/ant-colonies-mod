@@ -7,7 +7,7 @@
 #
 # Each server is a headless Minecraft server in run-python-soak/<i>/ on a new normal world made from the i-th seed of
 # the list below (the raid soak's seeds, tools/soak.sh). The mod's driver (savanna's watch/PythonSoak, on with
-# -Dantcolonies.pythonSoak=<days>) keeps a patch of 17 by 17 chunks loaded round the first of a few places east of the
+# -Dantcolonies.pythonSoak=<days>) counts a patch of 17 by 17 chunks (23 by 23 kept loaded, BUGS 646) round the first of a few places east of the
 # spawn with warthog families, puts a python down by its own spawn rule near each of the first 4 families (no player, so
 # Minecraft spawns none), runs the game flat out and counts at 6:00 and 19:00 each game day. At the end:
 # run-python-soak/python-soak-report.txt, every server's report one after the other.
