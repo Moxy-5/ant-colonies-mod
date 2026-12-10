@@ -1,6 +1,5 @@
 package com.antcolonies.savanna.worldgen;
 
-import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 
@@ -28,7 +27,7 @@ public final class PodSites {
 
     /** Whether the river at a chunk's middle is a hippo's stretch (the zone, from the noise alone). */
     public static boolean hippoRiver(BiomeSource biomes, Climate.Sampler sampler, int x, int z) {
-        var biome = biomes.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromBlock(z), sampler);
+        var biome = SiteBiomes.at(biomes, sampler, x, z);
         if (!biome.is(RiverZones.RIVER)) {
             return false;
         }

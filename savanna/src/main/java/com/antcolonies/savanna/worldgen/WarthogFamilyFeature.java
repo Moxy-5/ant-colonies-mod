@@ -13,7 +13,6 @@ import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
@@ -77,7 +76,7 @@ public class WarthogFamilyFeature extends Feature<NoneFeatureConfiguration> {
     /** Whether a chunk may hold a site, by the noise alone: its middle savanna land in a big savanna, mud near, no pan beside. */
     static boolean candidate(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
         int x = cx * 16 + 8, z = cz * 16 + 8;
-        if (!land(biomes.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromBlock(z), sampler))
+        if (!land(SiteBiomes.at(biomes, sampler, x, z))
                 || !BigSavanna.livesAt(biomes, sampler, x, z)) {
             return false;
         }

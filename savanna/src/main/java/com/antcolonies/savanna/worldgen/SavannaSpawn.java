@@ -8,7 +8,6 @@ import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.features.MiscOverworldFeatures;
 import net.minecraft.network.chat.Component;
@@ -125,7 +124,7 @@ public final class SavannaSpawn {
 
     static boolean savannaAt(BiomeSource biomes, Climate.Sampler sampler, int x, int z) {
         // (a savanna's own river is inside it, not its edge: BUGS 209, rivers cut every big savanna into "small" ones)
-        Holder<Biome> biome = biomes.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(SAMPLE_Y), QuartPos.fromBlock(z), sampler);
+        Holder<Biome> biome = SiteBiomes.at(biomes, sampler, x, z);
         return biome.is(BiomeTags.IS_SAVANNA) || biome.is(SavannaRegion.SAVANNA_RIVER);
     }
 

@@ -72,17 +72,48 @@ public final class RiverSites {
         }
         long own = rank(seed, cx, cz);
         int r = (apart + 15) / 16;
-        boolean is = true;
-        for (int dx = -r; dx <= r && is; dx++) {
+        double reach = (apart / 16.0) * (apart / 16.0);
+        // the better-ranked chunks within reach
+        int most = (2 * r + 1) * (2 * r + 1), n = 0;
+        long[] ranks = new long[most];
+        int[] dxs = new int[most], dzs = new int[most];
+        for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
-                if (dx == 0 && dz == 0 || dx * dx + dz * dz > (apart / 16.0) * (apart / 16.0)) {
+                if (dx == 0 && dz == 0 || dx * dx + dz * dz > reach) {
                     continue;
                 }
-                // a better-ranked site too near: this one is not (ranks only go up, so this always ends)
-                if (rank(seed, cx + dx, cz + dz) > own && site(biomes, sampler, seed, cx + dx, cz + dz)) {
-                    is = false;
-                    break;
+                long other = rank(seed, cx + dx, cz + dz);
+                if (other > own) {
+                    ranks[n] = other;
+                    dxs[n] = dx;
+                    dzs[n] = dz;
+                    n++;
                 }
+            }
+        }
+        // a better-ranked site too near: this one is not (ranks only go up, so this always ends). Looked at best first:
+        // the best is most often a site, and its own look is short (few chunks outrank it), so the answer comes in a few
+        // looks. The answer is the same in any order; in rows (till 2026-12-10) each look walked chains of ever better
+        // ranks across thousands of chunks, 98 percent of the 80 to 125 s a new world's first chunk took (BUGS 649).
+        boolean is = true;
+        for (int done = 0; done < n; done++) {
+            int best = done;
+            for (int i = done + 1; i < n; i++) {
+                if (ranks[i] > ranks[best]) {
+                    best = i;
+                }
+            }
+            long rk = ranks[best];
+            int bx = dxs[best], bz = dzs[best];
+            ranks[best] = ranks[done];
+            dxs[best] = dxs[done];
+            dzs[best] = dzs[done];
+            ranks[done] = rk;
+            dxs[done] = bx;
+            dzs[done] = bz;
+            if (site(biomes, sampler, seed, cx + bx, cz + bz)) {
+                is = false;
+                break;
             }
         }
         sites.put(key, is);

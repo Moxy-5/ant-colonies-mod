@@ -44,7 +44,6 @@ public final class PanSites {
     }
 
     private static boolean floodplainAt(BiomeSource biomes, Climate.Sampler sampler, int x, int z) {
-        return biomes.getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(x), net.minecraft.core.QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y),
-                net.minecraft.core.QuartPos.fromBlock(z), sampler).is(MudSites.FLOODPLAIN);
+        return SiteBiomes.at(biomes, sampler, x, z).is(MudSites.FLOODPLAIN);
     }
 }

@@ -4,7 +4,6 @@ import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.SavannaMudBlock;
 
 import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -68,7 +67,7 @@ public final class MudSites {
     }
 
     private static Holder<Biome> biome(BiomeSource biomes, Climate.Sampler sampler, int x, int z) {
-        return biomes.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromBlock(z), sampler);
+        return SiteBiomes.at(biomes, sampler, x, z);
     }
 
     private static boolean riverChunk(BiomeSource biomes, Climate.Sampler sampler, long seed, int cx, int cz) {
