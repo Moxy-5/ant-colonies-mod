@@ -463,8 +463,7 @@ public class MatabeleCommands {
         int steps = (int) Math.ceil(blocks / 2.0);
         for (int i = 0; i <= steps; i++) {
             double t = i * (double) blocks / steps;
-            trail.add(level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    BlockPos.containing(entrance.getX() + 0.5 + cos * t, entrance.getY(), entrance.getZ() + 0.5 + sin * t)));
+            trail.add(com.antcolonies.colony.GroundTop.cell(level, BlockPos.containing(entrance.getX() + 0.5 + cos * t, entrance.getY(), entrance.getZ() + 0.5 + sin * t)));
         }
         BlockPos at = trail.get(trail.size() - 1);
         for (int i = 0; i < DEMO_TERMITES; i++) {
@@ -497,7 +496,7 @@ public class MatabeleCommands {
         Integer before = null;
         for (int t = 4; t <= blocks; t++) {
             BlockPos at = BlockPos.containing(entrance.getX() + 0.5 + Math.cos(angle) * t, entrance.getY(), entrance.getZ() + 0.5 + Math.sin(angle) * t);
-            int y = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at).getY();
+            int y = com.antcolonies.colony.GroundTop.cell(level, at).getY();
             if (before != null) {
                 sum += Math.abs(y - before);
             }

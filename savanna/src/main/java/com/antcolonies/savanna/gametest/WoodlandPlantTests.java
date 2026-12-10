@@ -629,6 +629,46 @@ public class WoodlandPlantTests {
         helper.succeed();
     }
 
+    /**
+     * New land reads the ground under a tree's crown (BUGS 641): a crown of acacia leaves 5 blocks over a deep field (the
+     * mod's own leaves, which Minecraft's height map "without leaves" takes for the ground); under it every spot finder of
+     * new land finds the grass as in the open beside it: an impala's and a warthog's stand, a spider's burrow, a raisin
+     * bush, a woodland plant's flat soil and a warthog's burrow.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void newLandFindsTheGroundUnderATreesCrown(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        ServerLevel level = helper.getLevel();
+        WarthogBurrowTests.deepField(helper, 0, 0, 48, 48, 4);
+        BlockState leaf = com.antcolonies.savanna.registry.AcaciaBlocks.UMBRELLA_THORN.leaves().get().defaultBlockState();
+        for (int x = 2; x <= 28; x++) {
+            for (int z = 2; z <= 46; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, FEET + 5, z)), leaf, 2);
+            }
+        }
+        int sea = Integer.MIN_VALUE / 2;                 // the arena lies under the test world's sea
+        int[][] spots = {{14, 14, 1}, {14, 34, 1}, {40, 24, 0}};    // two under the crown, one in the open
+        for (int[] s : spots) {
+            String where = (s[2] == 1 ? "under the crown" : "in the open") + " at " + s[0] + ", " + s[1];
+            BlockPos at = helper.absolutePos(new BlockPos(s[0], FEET, s[1]));
+            int x = at.getX(), z = at.getZ();
+            BlockPos impala = com.antcolonies.savanna.worldgen.ImpalaHerds.stand(level, x, z);
+            helper.assertTrue(at.equals(impala), where + " an impala should stand on the grass, " + impala);
+            BlockPos warthog = com.antcolonies.savanna.worldgen.WarthogFamilyFeature.stand(level, x, z);
+            helper.assertTrue(at.equals(warthog), where + " a warthog should stand on the grass, " + warthog);
+            var spider = com.antcolonies.savanna.worldgen.SpiderBurrowFeature.fits(level, RandomSource.create(5), x, z);
+            helper.assertTrue(spider != null, where + " a spider's burrow should fit in the grass");
+            BlockPos bush = com.antcolonies.savanna.worldgen.RaisinBushFeature.spot(level, x, z, true);
+            helper.assertTrue(at.equals(bush), where + " a raisin bush should stand on the grass, " + bush);
+            BlockPos feet = com.antcolonies.savanna.worldgen.WoodlandPlantFeature.feet(level, x, z);
+            helper.assertTrue(at.equals(feet) && com.antcolonies.savanna.worldgen.WoodlandPlantFeature.flat(level, feet, false),
+                    where + " a woodland plant should find flat soil, its feet at " + feet);
+            var burrow = com.antcolonies.savanna.animal.WarthogBurrow.best(level, at, sea, RandomSource.create(7));
+            helper.assertTrue(burrow != null, where + " a warthog's burrow should fit in the grass");
+        }
+        helper.succeed();
+    }
+
     /** The command puts down every stage of every plant: its sprout and young look as their blocks, each grown stage whole. */
     @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
     public static void theCommandPutsEveryStageOfEveryPlant(GameTestHelper helper) {

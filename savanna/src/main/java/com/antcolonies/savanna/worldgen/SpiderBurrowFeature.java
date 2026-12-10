@@ -21,7 +21,6 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -119,15 +118,15 @@ public class SpiderBurrowFeature extends Feature<NoneFeatureConfiguration> {
      * chamber's way the first of the four that fits; else null. (The mounds' keep-off is asked first, by {@link #lay}.)
      */
     @Nullable
-    static SpiderBurrow.Site fits(WorldGenLevel level, RandomSource random, int x, int z) {
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+    public static SpiderBurrow.Site fits(WorldGenLevel level, RandomSource random, int x, int z) {
+        int y = com.antcolonies.colony.GroundTop.y(level, x, z);
         BlockPos feet = new BlockPos(x, y, z);
         if (!level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK)) {
             return null;
         }
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                if (level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) != y) {
+                if (com.antcolonies.colony.GroundTop.y(level, x + dx, z + dz) != y) {
                     return null;                         // not flat: the silk ring would not lie whole
                 }
             }

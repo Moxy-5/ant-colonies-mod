@@ -25,7 +25,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * A warthog burrow's shape (step 2, {@code docs/plans/warthog-game.md}), copied from the approved preview
@@ -374,7 +373,7 @@ public final class WarthogBurrow {
     /** The ground's top (the first open cell) at a column of the frame. */
     static int ground(LevelAccessor level, Site site, int x, int z) {
         BlockPos at = site.at(x, 0, z);
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
+        return com.antcolonies.colony.GroundTop.y(level, at.getX(), at.getZ());
     }
 
     /** The columns whose ground must lie exactly level with the top: the trench, its mouth and the way in. */

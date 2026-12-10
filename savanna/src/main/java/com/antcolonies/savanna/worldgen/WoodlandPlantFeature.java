@@ -306,9 +306,9 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
         return false;
     }
 
-    /** The block over the ground at the column (the surface), and the ground block itself. */
-    private static BlockPos feet(WorldGenLevel level, int x, int z) {
-        return new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+    /** The block over the ground at the column (the surface), under any tree's crown (BUGS 641). */
+    public static BlockPos feet(WorldGenLevel level, int x, int z) {
+        return new BlockPos(x, com.antcolonies.colony.GroundTop.y(level, x, z), z);
     }
 
     private static boolean plainSoil(BlockState ground) {
@@ -316,10 +316,10 @@ public class WoodlandPlantFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Whether the 9 columns round (x, z) stand at feet's height on plain soil. */
-    private static boolean flat(WorldGenLevel level, BlockPos feet, boolean sandToo) {
+    public static boolean flat(WorldGenLevel level, BlockPos feet, boolean sandToo) {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, feet.getX() + dx, feet.getZ() + dz);
+                int h = com.antcolonies.colony.GroundTop.y(level, feet.getX() + dx, feet.getZ() + dz);
                 BlockState g = level.getBlockState(new BlockPos(feet.getX() + dx, h - 1, feet.getZ() + dz));
                 if (h != feet.getY() || !(plainSoil(g) || sandToo && g.is(BlockTags.SAND))) {
                     return false;

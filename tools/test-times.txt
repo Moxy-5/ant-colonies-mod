@@ -635,6 +635,7 @@ neighbouringtermiteswallofftheirgalleries 0.18
 nestsitsoneblockhigherwhenthestoneistooclose 2.07
 neverinyoungdeadorlyingtreesnorwheretheworlddiffers 0.00
 newlanddigsthefamilysburrow 0.00
+newlandfindsthegroundunderatreescrown 0.00
 newlandhippograssgrowsoutfromthebankandneveronsand 0.00
 newlandhivesaretakeninonthebooksturn 0.34
 newlandlaysabreedingorabachelorherd 0.33

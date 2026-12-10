@@ -955,7 +955,10 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         return List.of(up, down, to);
     }
 
-    /** The ground's top in a column (its first free height), or {@code otherwise} where the land is not loaded. */
+    /**
+     * The top a flight over a column clears (its first free height): the ground, or a crown of the savanna trees' leaves
+     * on purpose (they stop this height map, BUGS 641), or {@code otherwise} where the land is not loaded.
+     */
     private static double ground(LevelReader level, double x, double z, double otherwise) {
         int bx = Mth.floor(x), bz = Mth.floor(z);
         if (!level.hasChunk(bx >> 4, bz >> 4)) {
@@ -1461,9 +1464,10 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     /**
      * Its look round (kept {@link #SCAN_EVERY} ticks unless it moved {@link #SCAN_MOVED} blocks): each column's top within
      * {@link #REACH_LILY} blocks holds a river lily's or raisin bush's root block (they have no collision, so the ground's
-     * height reaches them); a column topped by tree wood or leaves is followed down to the ground, and its tree wood 1 to 3
-     * blocks over the ground is bark it may rest on (the acacias' trunks give sap at the lowest two); a column with leaves
-     * over the ground has its lowest leaf, when {@link #UNDER_LEAVES_UP} or more over the ground, to hang under.
+     * height reaches them); a column topped by tree wood or leaves is followed down to the ground (a lily or bush under a
+     * crown found there, BUGS 641), and its tree wood 1 to 3 blocks over the ground is bark it may rest on (the acacias'
+     * trunks give sap at the lowest two); a column with leaves over the ground has its lowest leaf, when
+     * {@link #UNDER_LEAVES_UP} or more over the ground, to hang under.
      */
     void scan(ServerLevel level) {
         BlockPos at = blockPosition();
@@ -1504,23 +1508,18 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
                 }
                 int h = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;
                 p.set(x, h, z);
-                BlockState s = chunk.getBlockState(p);
-                if (s.getBlock() instanceof RiverLilyBlock) {
-                    lilies.add(p.immutable());
-                    continue;
-                }
-                if (d2 > roost * roost) {
-                    continue;
-                }
-                if (s.getBlock() instanceof RaisinBushBlock) {
-                    if (d2 <= REACH_FRUIT * REACH_FRUIT) {
-                        bushes.add(p.immutable());
-                    }
+                if (plantAt(chunk.getBlockState(p), p, d2)) {
                     continue;
                 }
                 p.setY(h - 1);
                 BlockState top = chunk.getBlockState(p);
-                if (!woody(top) && !top.is(BlockTags.LEAVES)) {
+                // the mod's own leaves are no LeavesBlock, so the height map stops on a crown of them (BUGS 641): a column
+                // topped by one is followed down to the ground, where a lily or a bush may stand, out to a lily's reach
+                boolean crown = top.is(BlockTags.LEAVES);
+                if (d2 > roost * roost && !crown) {
+                    continue;
+                }
+                if (!woody(top) && !crown) {
                     int leaves = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
                     for (int y = h; y <= leaves && leaves >= h + UNDER_LEAVES_UP; y++) {
                         p.setY(y);                       // under a crown: its lowest leaf, high enough over the ground
@@ -1553,6 +1552,10 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
                     }
                     y--;
                 }
+                p.setY(y + 1);
+                if (plantAt(chunk.getBlockState(p), p, d2) || d2 > roost * roost) {
+                    continue;
+                }
                 if (lowLeaf != Integer.MIN_VALUE && !woodUnder && lowLeaf >= y + 1 + UNDER_LEAVES_UP) {
                     canopy.add(new BlockPos(x, lowLeaf, z));
                 }
@@ -1564,6 +1567,24 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
                 }
             }
         }
+    }
+
+    /**
+     * A river lily's or raisin bush's root block at a column's ground: kept (a bush only within {@link #REACH_FRUIT}).
+     * Whether it was one.
+     */
+    private boolean plantAt(BlockState s, BlockPos.MutableBlockPos p, int d2) {
+        if (s.getBlock() instanceof RiverLilyBlock) {
+            lilies.add(p.immutable());
+            return true;
+        }
+        if (s.getBlock() instanceof RaisinBushBlock) {
+            if (d2 <= REACH_FRUIT * REACH_FRUIT) {
+                bushes.add(p.immutable());
+            }
+            return true;
+        }
+        return false;
     }
 
     // --- its foods ---------------------------------------------------------------------------------------------------------
@@ -2564,7 +2585,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         }
         long t = com.antcolonies.colony.Colony.dayTimeAt(l, pos) % 24000L;
         if (t >= DUSK && t < DAWN) {
-            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
+            int ground = com.antcolonies.colony.GroundTop.y(level, pos.getX(), pos.getZ()); // under a crown too (BUGS 641)
             int over = pos.getY() - ground;
             return over >= 1 && over <= 4 && level.getFluidState(new BlockPos(pos.getX(), ground - 1, pos.getZ())).isEmpty();
         }

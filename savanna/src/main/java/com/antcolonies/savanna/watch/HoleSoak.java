@@ -37,7 +37,6 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.entity.EntityTypeTest;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -268,7 +267,7 @@ public final class HoleSoak {
             int r = CHUNKS * 16;
             int x = site.getX() - r + random.nextInt(2 * r);
             int z = site.getZ() - r + random.nextInt(2 * r);
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1 + random.nextInt(4);
+            int y = com.antcolonies.colony.GroundTop.y(level, x, z) + 1 + random.nextInt(4);
             if (spawn(level, new BlockPos(x, y, z))) {
                 put++;
             }
@@ -421,7 +420,7 @@ public final class HoleSoak {
                     int r = CHUNKS * 16;
                     int edge = r - Math.max(Math.abs(at.getX() - site.getX()), Math.abs(at.getZ() - site.getZ()));
                     look(level, when + ": a moth hovering at " + at.toShortString() + " (" + edge + " blocks in from the land's edge, "
-                            + Math.max(0, at.getY() - level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()))
+                            + Math.max(0, at.getY() - com.antcolonies.colony.GroundTop.y(level, at.getX(), at.getZ()))
                             + " over the ground) [" + m.stateForTests() + "]");
                 }
             }
