@@ -253,8 +253,8 @@ public final class HiveBook extends SavedData {
      * A hive new land laid at {@code upper} taken into the book: an old empty comb onto the list of empty combs; a living
      * hive gets its page (its stage's numbers, {@link HiveLife#startAt}), founded {@code daysAgo} days before, unless a
      * living hive is within {@link HiveHomes#SPACING} blocks: then it is taken away again (two hives' chases never
-     * overlap, as stage 6 keeps them; left as empty combs they came to more than the living hives, the plan's balance).
-     * Public for the tests.
+     * overlap, as stage 6 keeps them; left as empty combs they came to more than the living hives, the plan's balance), a
+     * hollow leaving its tree hole empty. Public for the tests.
      */
     public static void takeIn(ServerLevel level, BlockPos upper, int daysAgo) {
         takeIn(level, upper, daysAgo, HiveHomes.SPACING);
@@ -269,7 +269,13 @@ public final class HiveBook extends SavedData {
         }
         HiveStage stage = hive.stage(state);
         if (stage != HiveStage.ABANDONED && stage != HiveStage.RAIDED && !HiveHomes.spaced(book, upper, spacing)) {
-            HiveBlock.take(level, upper);
+            if (hive instanceof CavityHiveBlock) {
+                // a hollow is a tree hole with combs in it: taken away, the hole is left empty (the tree holes' step 4; it
+                // left two blocks of air in the trunk)
+                com.antcolonies.savanna.tree.TreeHoles.put(level, upper, state.getValue(HiveBlock.FACING));
+            } else {
+                HiveBlock.take(level, upper);
+            }
             com.antcolonies.savanna.worldgen.WildHives.count(com.antcolonies.savanna.worldgen.WildHives.Count.TOO_NEAR);
             return;
         }

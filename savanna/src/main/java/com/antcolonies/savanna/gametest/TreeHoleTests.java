@@ -46,9 +46,13 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class TreeHoleTests {
     /** A trunk 3 blocks square and 9 tall of the new umbrella thorn's trunk blocks, its foot at the arena's middle. */
     private static BlockPos pillar(GameTestHelper helper) {
+        return pillar(helper, 32, 32, AcaciaBlocks.UMBRELLA_THORN.trunk().get().defaultBlockState());
+    }
+
+    /** A trunk 3 blocks square and 9 tall of {@code trunk}, its foot at (x, FEET, z) of the arena (the bees' tests too). */
+    static BlockPos pillar(GameTestHelper helper, int x, int z, BlockState trunk) {
         ServerLevel level = helper.getLevel();
-        BlockPos foot = helper.absolutePos(new BlockPos(32, FEET, 32));
-        BlockState trunk = AcaciaBlocks.UMBRELLA_THORN.trunk().get().defaultBlockState();
+        BlockPos foot = helper.absolutePos(new BlockPos(x, FEET, z));
         for (BlockPos p : BlockPos.betweenClosed(foot.offset(-1, 0, -1), foot.offset(1, 8, 1))) {
             level.setBlock(p, trunk, Block.UPDATE_CLIENTS);
         }
@@ -56,11 +60,11 @@ public class TreeHoleTests {
     }
 
     /** The hole's upper block in the pillar: the middle of its north side, 5 up (its foot 4 up). */
-    private static BlockPos upperIn(BlockPos foot) {
+    static BlockPos upperIn(BlockPos foot) {
         return foot.offset(0, 5, -1);
     }
 
-    private static void assertHole(GameTestHelper helper, BlockPos upper, Direction facing) {
+    static void assertHole(GameTestHelper helper, BlockPos upper, Direction facing) {
         ServerLevel level = helper.getLevel();
         BlockState up = level.getBlockState(upper), down = level.getBlockState(upper.below());
         helper.assertTrue(TreeHoleBlock.is(up) && TreeHoleBlock.upper(up) && up.getValue(TreeHoleBlock.FACING) == facing,
@@ -148,27 +152,28 @@ public class TreeHoleTests {
 
     private static final String CAMEL = "camel_thorn_v2";
 
-    /** A grown camel thorn in the tree book with a hole put at its bee hollow site (the same rule); the hole's upper block. */
+    /** A grown camel thorn in the tree book with a hole put at the lowest place the rule finds in it; the hole's upper block. */
     private static BlockPos treeWithHole(GameTestHelper helper, Forest forest, Forest.Tree[] tree) {
         ServerLevel level = helper.getLevel();
         BlockPos foot = helper.absolutePos(new BlockPos(32, FEET, 32));
         for (long seed = 1; seed < 100; seed++) {
-            WildHives.Site s = WildHives.site(TreePlacer.placed(CAMEL, seed, 1.0, TreeStage.LIVING), CAMEL, 1.0, foot);
-            if (s == null || s.kind() != WildHives.Kind.ACACIA_HOLLOW) {
+            java.util.List<TreeHoles.Place> places = TreeHoles.places(TreePlacer.placed(CAMEL, seed, 1.0, TreeStage.LIVING));
+            if (places.isEmpty()) {
                 continue;
             }
+            TreeHoles.Place s = places.get(0);
             Forest.Tree t = forest.add(new Forest.Tree(CAMEL, foot, seed, 1.0, TreeStage.LIVING, -1, Forest.today(level)));
             forest.update(level, t, Forest.today(level));
-            BlockPos upper = foot.offset(s.at());
+            BlockPos upper = foot.offset(s.upper());
             TreeHoles.Cells world = TreeHoles.world(level);
             helper.assertTrue(TreeHoles.fits(world, upper.getX(), upper.getY(), upper.getZ(), s.facing()),
-                    "the hollow site from the shape does not fit the tree in the world");
+                    "the hole's place from the shape does not fit the tree in the world");
             TreeHoles.put(level, upper, s.facing());
             assertHole(helper, upper, s.facing());
             tree[0] = t;
             return upper;
         }
-        helper.fail("no grown camel thorn in 100 with a hollow site");
+        helper.fail("no grown camel thorn in 100 with a place for a hole");
         return null;
     }
 

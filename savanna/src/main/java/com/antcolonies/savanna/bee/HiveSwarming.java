@@ -6,7 +6,9 @@ import com.antcolonies.savanna.animal.BeeSwarm;
 import com.antcolonies.savanna.block.hive.CavityHiveBlock;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hive.HiveStage;
+import com.antcolonies.savanna.block.hive.HiveModels;
 import com.antcolonies.savanna.block.hive.HiveWall;
+import com.antcolonies.savanna.block.hole.TreeHoleBlock;
 import com.antcolonies.savanna.registry.HiveBlocks;
 
 import net.minecraft.core.BlockPos;
@@ -16,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -119,9 +122,18 @@ public final class HiveSwarming {
         return HiveHomes.home(level, from, level.getRandom());
     }
 
-    /** Where a swarm comes down to land on a hive (or the spot one will hang). */
+    /**
+     * Where a swarm comes down to land on a hive (its comb's middle), at an empty tree hole (its mouth on the bark, where
+     * the hollow it makes there will have it: {@link HiveSlots#mouth}), or at the spot a comb will hang.
+     */
     public static Vec3 landingPoint(ServerLevel level, BlockPos upper) {
-        return level.getBlockState(upper).getBlock() instanceof HiveBlock ? HiveDefence.middle(level, upper) : Vec3.atCenterOf(upper);
+        if (level.getBlockState(upper).getBlock() instanceof HiveBlock) {
+            return HiveDefence.middle(level, upper);
+        }
+        if (HiveHomes.emptyHole(level, upper)) {
+            return HiveSlots.place(upper, HiveSlots.mouth(), HiveModels.quarterTurns(HiveHomes.hollowIn(level, upper, HiveWall.THINNED)));
+        }
+        return Vec3.atCenterOf(upper);
     }
 
     // ---------------------------------------------------------------- going out
@@ -219,8 +231,10 @@ public final class HiveSwarming {
 
     /**
      * A hive founded at {@code at} by a swarm of {@code colony} bees with {@code honey} kg, its clock from {@code when}: an
-     * empty old comb taken over (its comb kept), or a new comb ({@code stage_0}) hung under the limb there; a cluster
-     * marked as one, leaving the next morning. Its wall thinned while its swarm lands on it. Null when the spot is not free.
+     * empty old comb taken over (its comb kept); an empty tree hole moved into, its two blocks swapped at once for a young
+     * hollow ({@code stage_1}, no comb yet: the tree holes' step 4), so it leaves the holes' list; or a new comb
+     * ({@code stage_0}) hung under the limb there; a cluster marked as one, leaving the next morning. Its wall thinned
+     * while its swarm lands on it. Null when the spot is not free.
      */
     @Nullable
     static Hive found(ServerLevel level, BlockPos at, double colony, double honey, long when, boolean landing, boolean cluster) {
@@ -233,6 +247,13 @@ public final class HiveSwarming {
             comb = book.emptyComb(at);
             book.takeEmpty(at);
             HiveBook.restate(level, at, s, hive, HiveLife.stageFor(comb, hive instanceof CavityHiveBlock), wall);
+        } else if (!cluster && HiveHomes.emptyHole(level, at)) {
+            BlockState top = HiveHomes.hollowIn(level, at, wall);
+            TreeHoleBlock.setPair(level, at, top, top.setValue(HiveBlock.HALF, DoubleBlockHalf.LOWER));
+            if (!(level.getBlockState(at).getBlock() instanceof CavityHiveBlock)) {
+                return null;
+            }
+            comb = 0;
         } else {
             if (!HiveHomes.free(level, at) || !HiveBlock.holds(level, at.above())) {
                 return null;

@@ -2,8 +2,6 @@ package com.antcolonies.savanna.client;
 
 import com.antcolonies.savanna.SavannaMod;
 import com.antcolonies.savanna.block.AcaciaTrunkBlock;
-import com.antcolonies.savanna.block.hive.HiveBlock;
-import com.antcolonies.savanna.block.hole.TreeHoleBlock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -49,13 +47,8 @@ public final class TrunkLook {
 
     /** The trunk a two-block hole or hollow whose upper block is at {@code upper} sits in; null if there is none. */
     public static @Nullable Trunk of(BlockAndTintGetter level, BlockPos upper) {
-        for (BlockPos p : new BlockPos[] {upper.above(), upper.below(2)}) {
-            BlockState s = level.getBlockState(p);
-            if (!(s.getBlock() instanceof HiveBlock) && !TreeHoleBlock.is(s) && s.isSolidRender(level, p)) {
-                return new Trunk(Minecraft.getInstance().getBlockRenderer().getBlockModel(s).getParticleIcon(ModelData.EMPTY), look(s));
-            }
-        }
-        return null;
+        BlockState s = com.antcolonies.savanna.tree.TreeHoles.trunk(level, upper);
+        return s == null ? null : new Trunk(Minecraft.getInstance().getBlockRenderer().getBlockModel(s).getParticleIcon(ModelData.EMPTY), look(s));
     }
 
     /** A trunk block's look: burnt black, dead (the dead trunk's silver, an old dead tree's bleached wood), else its kind. */

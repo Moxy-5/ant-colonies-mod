@@ -98,6 +98,23 @@ public final class TreeHoles extends SavedData {
         return out;
     }
 
+    /**
+     * The trunk block a two-block hole or bee hollow whose upper block is at {@code upper} sits in: the block over its upper
+     * block, else the block under its lower one, a whole solid block (not a hive or a hole, which let light through); null
+     * if neither is. One block for both halves (a lightning scar chars one column only). Read by the drawing
+     * ({@code client/TrunkLook}: the bark and the paint) and by the bees (a swarm moving in makes a baobab's hollow in a
+     * baobab, step 4).
+     */
+    public static @Nullable BlockState trunk(BlockGetter level, BlockPos upper) {
+        for (BlockPos p : new BlockPos[] {upper.above(), upper.below(2)}) {
+            BlockState s = level.getBlockState(p);
+            if (!(s.getBlock() instanceof com.antcolonies.savanna.block.hive.HiveBlock) && !TreeHoleBlock.is(s) && s.isSolidRender(level, p)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
     // ---------------------------------------------------------------- where a hole fits
 
     /** A tree's cells as the rule reads them: the block in a cell (null for none of the tree), and whether a cell is open. */
@@ -287,6 +304,18 @@ public final class TreeHoles extends SavedData {
         }
         put(level, foot.offset(p.upper()), p.facing());
         return true;
+    }
+
+    /** The tree's places where an empty hole is on the list now, lowest first (the {@code hive wild} command puts its hive in the first). */
+    public static List<Place> listed(ServerLevel level, BlockPos foot, TreePlacer.Placed shape) {
+        TreeHoles list = get(level);
+        List<Place> out = new ArrayList<>();
+        for (Place p : places(shape)) {
+            if (list.at(foot.offset(p.upper())) == p.facing()) {
+                out.add(p);
+            }
+        }
+        return out;
     }
 
     /** The places in a tree's shape where a hole would open now: the world still fits the rule there, and no hole or hollow touches it. */

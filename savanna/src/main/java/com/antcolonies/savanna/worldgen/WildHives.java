@@ -38,16 +38,14 @@ import net.minecraft.world.phys.AABB;
  * New land's wild honey bee hives (the bees' plan {@code docs/plans/honey-bees-game.md}, stage 7; every number my pick,
  * fun first): laid with the big trees, kept for good (the real bees come only from them, stage 3). A big living tree
  * (an umbrella thorn, a camel thorn or a baobab of new land, past its young years, or a grown sycamore fig on the
- * floodplain) rolls a hive one time in {@link #ONE_IN} (a dice from its foot). Where it goes is worked out from the
+ * floodplain) rolls a hive (a dice from its foot): one with a tree hole one time in {@link #HOLE_ONE_IN}, one without one
+ * time in {@link #ONE_IN} (the tree holes' plan, step 4: most wild hives in holes). Where it goes is worked out from the
  * tree's own blocks ({@link #site}), so every chunk the tree crosses finds the same place, and the chunk holding it puts
  * it in:
  * <ul>
- * <li>a <b>hollow</b> in the trunk of a baobab (the classic bee tree) or of an ancient acacia (age 1 or more): two
- * trunk blocks with wood on both sides, the lower {@code TreeHoles.LOWEST} or more blocks up, the entrance facing open
- * air ({@link #FRONT} free cells in front, so never into a baobab's own hollow): the tree holes' one rule
- * ({@code TreeHoles.places}), in the tree's own hole when new land gave it one; the hollow's bark taken from the trunk
- * by its picture (stage 1);</li>
- * <li>else a <b>hanging comb</b> under a limb in the crown: wood whose solid reaches its underside at the middle (stage
+ * <li>a <b>hollow</b> in the tree's first hole ({@code TreeHoles.newLand}: real bees nest in a cavity the tree's rot
+ * opened; a baobab's or an acacia's hollow by the tree), its bark taken from the trunk when drawn;</li>
+ * <li>else (a tree with no hole) a <b>hanging comb</b> under a limb in the crown: wood whose solid reaches its underside at the middle (stage
  * 1's rule; a new acacia's limb by its cubes), the comb's two cells and one more under it free (a new acacia's hanging
  * thorns and wisps cleared for it), leaves within 6 over the wood (stage 6's free limb), at least {@link #HANG_LOW}
  * blocks up: in the new acacias mostly under the trunk where it leans or forks, its front to an open side; of those, one of the lowest
@@ -69,8 +67,13 @@ import net.minecraft.world.phys.AABB;
  * a few days (stage 6), its comb kept for a swarm.
  */
 public final class WildHives {
-    /** A big living tree rolls a hive one time in this many. */
-    static final int ONE_IN = 2;
+    /**
+     * A big living tree with a hole has a hive in it one time in this many, one with none a hanging comb one time in
+     * {@link #ONE_IN} (the tree holes' step 4, my picks after measuring, {@code TreeHoleBalanceTest}: stage 7's 1 in 2 for
+     * every tree put 24 in 100 living hives in holes; these 61, with 12 in 100 fewer hives); a grown fig, which has no holes,
+     * one time in {@link #FIG_ONE_IN} (stage 7's).
+     */
+    public static final int HOLE_ONE_IN = 1, ONE_IN = 5, FIG_ONE_IN = 2;
     /** One laid hive in this many is an old empty comb. */
     static final int EMPTY_ONE_IN = 6;
     /** A hanging comb's upper block at least this many blocks over the tree's foot. */
@@ -132,9 +135,19 @@ public final class WildHives {
         }
     }
 
-    /** Whether the tree with this foot has a hive (the dice). */
-    public static boolean rolls(BlockPos foot) {
-        return dice(foot).nextInt(ONE_IN) == 0;
+    /** Whether the tree with this foot has a hive (the dice): {@code holed}, a tree with a hole for it. */
+    public static boolean rolls(BlockPos foot, boolean holed) {
+        return dice(foot).nextInt(oneIn(holed)) == 0;
+    }
+
+    /** Whether the grown fig with this foot has a hive (the dice). */
+    public static boolean figRolls(BlockPos foot) {
+        return dice(foot).nextInt(FIG_ONE_IN) == 0;
+    }
+
+    /** One time in how many a tree rolls a hive: in its hole, or (none) under a limb. */
+    static int oneIn(boolean holed) {
+        return holed ? HOLE_ONE_IN : ONE_IN;
     }
 
     private static RandomSource dice(BlockPos foot) {
@@ -151,7 +164,7 @@ public final class WildHives {
     /** A giant tree of new land: its hive, if it rolls one, put in by the chunk ({@code box}) that holds it. */
     static void lay(WorldGenLevel level, GiantTreeStructure.Pick pick, TreePlacer.Placed tree, BlockPos foot, BoundingBox box,
                     List<com.antcolonies.savanna.tree.TreeHoles.Place> holes) {
-        if (!mayHold(pick, tree) || !rolls(foot)) {
+        if (!mayHold(pick, tree) || !rolls(foot, !holes.isEmpty())) {
             return;
         }
         settle(level, planned(pick, tree, foot, holes), foot, box);
@@ -163,7 +176,7 @@ public final class WildHives {
      */
     @Nullable
     public static Site planned(GiantTreeStructure.Pick pick, TreePlacer.Placed tree, BlockPos foot, List<com.antcolonies.savanna.tree.TreeHoles.Place> holes) {
-        if (!mayHold(pick, tree) || !rolls(foot)) {
+        if (!mayHold(pick, tree) || !rolls(foot, !holes.isEmpty())) {
             return null;
         }
         String key = pick.kind() + "|" + pick.seed() + "|" + pick.age() + "|" + foot.asLong();
@@ -172,13 +185,13 @@ public final class WildHives {
 
     /** A sycamore fig of the floodplain, grown: a hanging comb under its limbs, if it rolls one. */
     static void layFig(WorldGenLevel level, FloodplainTreeStructure.Tree tree, FloodplainTreePiece.Shape shape, BoundingBox box) {
-        if (!tree.kind().equals("fig") || !(tree.age().equals("grown") || tree.age().equals("mature")) || !rolls(tree.foot())) {
+        if (!tree.kind().equals("fig") || !(tree.age().equals("grown") || tree.age().equals("mature")) || !figRolls(tree.foot())) {
             return;
         }
         String key = "fig|" + tree.seed() + "|" + tree.age() + "|" + tree.foot().asLong();
         Site site = kept(key, () -> {
             Long2ObjectOpenHashMap<BlockState> at = new Long2ObjectOpenHashMap<>(shape.blocks());
-            return site(at, new Long2ObjectOpenHashMap<>(), null, tree.foot());
+            return site(at, new Long2ObjectOpenHashMap<>(), tree.foot());
         });
         settle(level, site, tree.foot(), box);
     }
@@ -215,16 +228,16 @@ public final class WildHives {
         return got == NONE ? null : (Site) got;
     }
 
-    /** The hive of a giant tree's shape (null: none fits), its kind of hollow by the tree's kind and age. */
+    /** The hive of a giant tree's shape with no hole (null: none fits): a hanging comb. */
     @Nullable
     public static Site site(TreePlacer.Placed tree, String kind, double age, BlockPos foot) {
         return site(tree, kind, age, foot, List.of());
     }
 
     /**
-     * {@link #site(TreePlacer.Placed, String, double, BlockPos)} in a tree with these holes (the tree holes' step 2): a
-     * hollow goes into the first of them (a tree with a hole is a hollow's tree at any age, an acacia's or a baobab's),
-     * else into any place the holes' rule finds in its trunk (a baobab, an acacia from age 1).
+     * {@link #site(TreePlacer.Placed, String, double, BlockPos)} in a tree with these holes (the tree holes' steps 2 and 4):
+     * a hollow goes into the first of them (a baobab's or an acacia's by the tree), a tree with none gets a hanging comb.
+     * Real bees nest in a cavity the tree's rot opened, so the tree's holes are the one place a hollow can be.
      */
     @Nullable
     public static Site site(TreePlacer.Placed tree, String kind, double age, BlockPos foot, List<com.antcolonies.savanna.tree.TreeHoles.Place> holes) {
@@ -237,27 +250,26 @@ public final class WildHives {
                 cubes.put(k, tree.cubesAt(i));
             }
         }
-        Kind hollow = TreePlacer.kind(kind).isBaobab() ? Kind.BAOBAB_HOLLOW : age >= 1.0 || !holes.isEmpty() ? Kind.ACACIA_HOLLOW : null;
-        List<com.antcolonies.savanna.tree.TreeHoles.Place> places = hollow == null ? List.of()
-                : !holes.isEmpty() ? holes.subList(0, 1) : com.antcolonies.savanna.tree.TreeHoles.places(tree);
-        return site(at, cubes, hollow, places, foot);
+        Kind hollow = holes.isEmpty() ? null : TreePlacer.kind(kind).isBaobab() ? Kind.BAOBAB_HOLLOW : Kind.ACACIA_HOLLOW;
+        return site(at, cubes, hollow, holes.isEmpty() ? List.of() : holes.subList(0, 1), foot);
     }
 
-    /** {@link #site(Long2ObjectMap, Long2ObjectMap, Kind, List, BlockPos)} with a hollow anywhere the holes' rule finds one. */
+    /** A hanging comb in a tree's blocks round its foot (a fig's; null: none fits). */
     @Nullable
-    static Site site(Long2ObjectMap<BlockState> at, Long2ObjectMap<LimbCubes> cubes, @Nullable Kind hollow, BlockPos foot) {
-        return site(at, cubes, hollow, hollow == null ? List.of() : com.antcolonies.savanna.tree.TreeHoles.places(at), foot);
+    static Site site(Long2ObjectMap<BlockState> at, Long2ObjectMap<LimbCubes> cubes, BlockPos foot) {
+        return site(at, cubes, null, List.of(), foot);
     }
 
     /**
      * The hive in a tree's blocks round its foot at (0, 0, 0) ({@code cubes}: a new acacia's limbs' wood): a hollow of
-     * the kind given if one fits, else a hanging comb, else null; its stage, facing and age by the dice from its foot.
+     * the kind given in one of {@code places} if there are any, else a hanging comb, else null; its stage, facing and age
+     * by the dice from its foot.
      */
     @Nullable
     static Site site(Long2ObjectMap<BlockState> at, Long2ObjectMap<LimbCubes> cubes, @Nullable Kind hollow,
                      List<com.antcolonies.savanna.tree.TreeHoles.Place> places, BlockPos foot) {
         RandomSource dice = dice(foot);
-        dice.nextInt(ONE_IN);                                   // (the roll itself)
+        dice.nextInt(oneIn(hollow != null && !places.isEmpty()));   // (the roll itself)
         boolean empty = dice.nextInt(EMPTY_ONE_IN) == 0;
         int settled = dice.nextInt(SETTLED_MOST + 1);
         if (hollow != null && !places.isEmpty()) {
@@ -417,16 +429,25 @@ public final class WildHives {
         } else {
             for (int d = 0; d <= 1; d++) {
                 BlockPos p = upper.below(d);
-                if (!EagleNests.fullWood(level.getBlockState(p)) || !HiveHomes.free(level, p.relative(site.facing()))) {
+                BlockState s = level.getBlockState(p);
+                // (or the tree's hole itself, its upper half at the hive's upper block, facing the same way)
+                boolean hole = com.antcolonies.savanna.block.hole.TreeHoleBlock.is(s) && com.antcolonies.savanna.block.hole.TreeHoleBlock.upper(s) == (d == 0)
+                        && s.getValue(com.antcolonies.savanna.block.hole.TreeHoleBlock.FACING) == site.facing();
+                if (!(EagleNests.fullWood(s) || hole) || !HiveHomes.free(level, p.relative(site.facing()))) {
                     return false;
                 }
             }
         }
         BlockState top = block.upperState(site.stage(), site.facing(), HiveWall.FULL);
         boolean two = block.twoBlocks(top);
-        level.setBlock(upper, top, Block.UPDATE_CLIENTS);
-        if (two) {
-            level.setBlock(upper.below(), top.setValue(HiveBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS);
+        if (com.antcolonies.savanna.block.hole.TreeHoleBlock.is(level.getBlockState(upper))) {
+            // the tree's hole in loaded land (the command): both halves swapped at once, none lost on the way
+            com.antcolonies.savanna.block.hole.TreeHoleBlock.setPair(level, upper, top, top.setValue(HiveBlock.HALF, DoubleBlockHalf.LOWER));
+        } else {
+            level.setBlock(upper, top, Block.UPDATE_CLIENTS);
+            if (two) {
+                level.setBlock(upper.below(), top.setValue(HiveBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS);
+            }
         }
         if (book) {
             HiveBook.laid(level.getLevel(), upper, site.settledDaysAgo());

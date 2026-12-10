@@ -2,11 +2,18 @@ package com.antcolonies.savanna.bee;
 
 import javax.annotation.Nullable;
 
+import com.antcolonies.savanna.block.hive.CavityHiveBlock;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hive.HiveStage;
+import com.antcolonies.savanna.block.hive.HiveWall;
+import com.antcolonies.savanna.block.hole.TreeHoleBlock;
+import com.antcolonies.savanna.registry.HiveBlocks;
 import com.antcolonies.savanna.registry.TreeBlocks;
+import com.antcolonies.savanna.tree.TreeHoles;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
@@ -21,8 +28,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * bivouac;</li>
  * <li>its <b>new home</b>, {@link #HOME_NEAR} to {@link #HOME_FAR} blocks from where it sets out and at least
  * {@link #SPACING} from every living hive (two hives' chases, 50 blocks each, never overlap: the plan's stage 7 spacing),
- * in loaded land only: an empty old comb first (the real swarm's favourite; the hive book keeps them), else a free limb
- * in a tree's crown ({@link #freeLimb}).</li>
+ * in loaded land only: an empty old comb first (the real swarm's favourite; the hive book keeps them), then an empty tree
+ * hole (the tree holes' step 4: scout bees choose a closed cavity; the holes' own list, {@code tree/TreeHoles}, kept by
+ * the holes themselves, so nothing is searched in the world), else a free limb in a tree's crown ({@link #freeLimb}).</li>
  * </ul>
  */
 public final class HiveHomes {
@@ -32,6 +40,8 @@ public final class HiveHomes {
     static final int TRIES = 48;
     /** A free limb has this much air under it, and leaves within this many blocks over it. */
     public static final int AIR_UNDER = 3, LEAVES_OVER = 6;
+    /** A hole this much over or under where a swarm sets out is still found by its distance across. */
+    static final int HOLE_ABOVE = 40;
 
     private HiveHomes() {
     }
@@ -79,8 +89,8 @@ public final class HiveHomes {
 
     /**
      * A new home {@code near} to {@code far} blocks across from {@code from}, at least {@code spacing} from every living
-     * hive (the tests give smaller numbers): the nearest empty old comb, else a free limb found in {@link #TRIES} random
-     * columns; or null.
+     * hive (the tests give smaller numbers): the nearest empty old comb, else the nearest empty tree hole, else a free limb
+     * found in {@link #TRIES} random columns; or null.
      */
     @Nullable
     public static BlockPos home(ServerLevel level, BlockPos from, int near, int far, int spacing, RandomSource random) {
@@ -91,6 +101,17 @@ public final class HiveHomes {
             double d = across(from, old);
             if (d >= near && d <= far && d < bestD && HiveBook.landReady(level, old) && emptyComb(level, old) && spaced(book, old, spacing)) {
                 best = old;
+                bestD = d;
+            }
+        }
+        if (best != null) {
+            return best;
+        }
+        // (the list finds holes by straight line: a hole up to HOLE_ABOVE over or under counts by its distance across)
+        for (BlockPos hole : TreeHoles.get(level).near(from, far + HOLE_ABOVE)) {
+            double d = across(from, hole);
+            if (d >= near && d <= far && d < bestD && HiveBook.landReady(level, hole) && emptyHole(level, hole) && spaced(book, hole, spacing)) {
+                best = hole;
                 bestD = d;
             }
         }
@@ -117,6 +138,23 @@ public final class HiveHomes {
             }
         }
         return null;
+    }
+
+    /** Whether an empty tree hole (its upper block, on the holes' list) stands at {@code upper}: a home for a swarm. */
+    public static boolean emptyHole(ServerLevel level, BlockPos upper) {
+        BlockState s = level.getBlockState(upper);
+        return TreeHoleBlock.is(s) && TreeHoleBlock.upper(s) && TreeHoles.get(level).at(upper) != null;
+    }
+
+    /**
+     * The young hollow ({@code stage_1}, no comb yet) a swarm makes of the tree hole whose upper block is at {@code upper},
+     * its upper block's state: a baobab's in a baobab's trunk, else an acacia's, facing out as the hole does.
+     */
+    public static BlockState hollowIn(BlockGetter level, BlockPos upper, HiveWall wall) {
+        BlockState trunk = TreeHoles.trunk(level, upper);
+        boolean baobab = trunk != null && BuiltInRegistries.BLOCK.getKey(trunk.getBlock()).getPath().startsWith("baobab");
+        CavityHiveBlock hollow = baobab ? HiveBlocks.BAOBAB_CAVITY_HIVE.get() : HiveBlocks.ACACIA_CAVITY_HIVE.get();
+        return hollow.upperState(HiveLife.stageFor(0, true), level.getBlockState(upper).getValue(TreeHoleBlock.FACING), wall);
     }
 
     /** Whether an old comb left empty (abandoned) still stands at {@code upper}. */

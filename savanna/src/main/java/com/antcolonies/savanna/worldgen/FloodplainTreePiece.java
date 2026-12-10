@@ -151,7 +151,7 @@ public class FloodplainTreePiece extends StructurePiece {
             }
         }
         // a grown fig's wild honey bee hive under a limb (the bees' plan, stage 7), none in a savanna too small to live in
-        if (tree.kind().equals("fig") && WildHives.rolls(foot) && BigSavanna.livesInLand(level.getLevel(), foot)) {
+        if (tree.kind().equals("fig") && WildHives.figRolls(foot) && BigSavanna.livesInLand(level.getLevel(), foot)) {
             WildHives.layFig(level, tree, shape, box);
         }
     }

@@ -373,6 +373,23 @@ public class TreeCommands {
             out.append(String.format("%n  %d %d %d facing %s, %d blocks away: empty", p.getX(), p.getY() - 1, p.getZ(), list.at(p).getName(),
                     (int) Math.sqrt(p.distSqr(at))));
         }
+        // the holes bees live in (step 4): a bee hollow is a hole with combs in it, off the list while they do
+        com.antcolonies.savanna.bee.HiveBook book = com.antcolonies.savanna.bee.HiveBook.get(level);
+        java.util.List<Object[]> bees = new java.util.ArrayList<>();
+        for (com.antcolonies.savanna.bee.Hive h : book.all()) {
+            bees.add(new Object[] {h.pos, h.bivouac ? null : "bees (comb " + h.comb + ")"});
+        }
+        for (BlockPos p : book.emptyHomes()) {
+            bees.add(new Object[] {p, "an empty old comb"});
+        }
+        bees.removeIf(b -> b[1] == null || ((BlockPos) b[0]).distSqr(at) > 64 * 64
+                || !(level.getBlockState((BlockPos) b[0]).getBlock() instanceof com.antcolonies.savanna.block.hive.CavityHiveBlock));
+        bees.sort(Comparator.comparingDouble(b -> ((BlockPos) b[0]).distSqr(at)));
+        out.append(String.format("%n%d holes with bee comb in them within 64 blocks:", bees.size()));
+        for (int i = 0; i < bees.size() && i < 5; i++) {
+            BlockPos p = (BlockPos) bees.get(i)[0];
+            out.append(String.format("%n  %d %d %d, %d blocks away: %s", p.getX(), p.getY() - 1, p.getZ(), (int) Math.sqrt(p.distSqr(at)), bees.get(i)[1]));
+        }
         Forest forest = Forest.get(level);
         java.util.List<Forest.Tree> trees = forest.near(at, 32);
         trees.sort(Comparator.comparingDouble(t -> t.foot.distSqr(at)));

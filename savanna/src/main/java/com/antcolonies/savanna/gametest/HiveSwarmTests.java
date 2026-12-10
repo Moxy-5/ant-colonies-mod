@@ -14,11 +14,15 @@ import com.antcolonies.savanna.bee.HiveHarvest;
 import com.antcolonies.savanna.bee.HiveHomes;
 import com.antcolonies.savanna.bee.HiveLife;
 import com.antcolonies.savanna.bee.HiveSwarming;
+import com.antcolonies.savanna.block.hive.CavityHiveBlock;
 import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hive.HiveStage;
 import com.antcolonies.savanna.block.hive.HiveWall;
+import com.antcolonies.savanna.registry.AcaciaBlocks;
 import com.antcolonies.savanna.registry.HiveBlocks;
 import com.antcolonies.savanna.registry.SavannaEntities;
+import com.antcolonies.savanna.registry.TreeBlocks;
+import com.antcolonies.savanna.tree.TreeHoles;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,9 +31,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -39,6 +45,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * thinner with its comb; a swarm clusters on a limb (Neon's bivouac: its page, gentle) and flies on to its new home; an
  * empty old comb is taken over; the home finder takes a limb in a crown, not bare wood or one near a hive; a hive leaves
  * whole when starving, by a fire at any hour, and robbed too often; a swarm in the air unloaded settles by the sums.
+ * The tree holes' step 4: a swarm moves into an empty tree hole (both halves the young hollow, off the holes' list); an old
+ * comb beats a hole beats a limb.
  * Every swarm's spots are the test's own (given, or a swarm is stopped before it flies), so no test reaches another's.
  */
 @GameTestHolder(SavannaMod.MODID)
@@ -184,6 +192,97 @@ public class HiveSwarmTests {
         helper.assertTrue(n != null && n.comb == HiveLife.MATURE && stage(level, old) == HiveStage.STAGE_6 && stage(level, old.below()) == HiveStage.STAGE_6,
                 "the swarm took the old comb over, its comb kept: " + level.getBlockState(old));
         helper.assertTrue(!HiveBook.get(level).emptyHomes().contains(old), "no longer empty");
+        helper.assertTrue(swarms(helper, h.pos).isEmpty(), "unseen, no swarm flew");
+        helper.succeed();
+    }
+
+    // ---------------------------------------------------------------- tree holes (the tree holes' plan, step 4)
+
+    /**
+     * An empty tree hole, facing north, in a trunk pillar of {@code trunk} with its foot at (x, z) of the arena: its upper
+     * block. (The hole tests' hive stands in the arena's middle and searches 12 to 22 blocks out, spaced 10 from living
+     * hives: a neighbouring arena's holes, combs and hives, 38 and more from the middle, are never in reach.)
+     */
+    private static BlockPos hole(GameTestHelper helper, int x, int z, BlockState trunk) {
+        BlockPos upper = TreeHoleTests.upperIn(TreeHoleTests.pillar(helper, x, z, trunk));
+        TreeHoles.put(helper.getLevel(), upper, Direction.NORTH);
+        TreeHoleTests.assertHole(helper, upper, Direction.NORTH);
+        return upper;
+    }
+
+    private static final int NEAR = 12, FAR = 22, SPACED = 10;
+
+    /** Both halves of a young hollow ({@code stage_1}, closed, facing north) of {@code block} at {@code upper}, off the holes' list. */
+    private static void assertYoungHollow(GameTestHelper helper, BlockPos upper, Block block, HiveWall wall) {
+        ServerLevel level = helper.getLevel();
+        BlockState up = level.getBlockState(upper), down = level.getBlockState(upper.below());
+        helper.assertTrue(up.is(block) && down.is(block) && HiveBlock.upper(up) && !HiveBlock.upper(down),
+                "the hole is not both halves of the hollow: " + up + " over " + down);
+        for (BlockState half : new BlockState[] {up, down}) {
+            helper.assertTrue(((HiveBlock) block).stage(half) == HiveStage.STAGE_1 && half.getValue(HiveBlock.FACING) == Direction.NORTH
+                    && !half.getValue(CavityHiveBlock.OPENED) && half.getValue(HiveBlock.WALL) == wall,
+                    "not a young closed hollow facing out with its wall " + wall + ": " + half);
+        }
+        helper.assertTrue(TreeHoles.get(level).at(upper) == null && !HiveHomes.emptyHole(level, upper), "the hole is still on the holes' list with bees in it");
+    }
+
+    /**
+     * A swarm seen by a player flies to an empty tree hole (the scouts' pick, there being no old comb) and moves in: it
+     * comes down at the hole's mouth on the bark, and both of the hole's blocks become the young hollow (an acacia's in an
+     * acacia), off the holes' list, its page with the swarm's bees.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1800, skyAccess = true)
+    public static void aSwarmMovesIntoAnEmptyTreeHole(GameTestHelper helper) {
+        TestClock.still(helper, 10.0);
+        ServerLevel level = helper.getLevel();
+        Hive h = full(helper, 32, 32);
+        BlockPos hole = hole(helper, 32, 50, AcaciaBlocks.UMBRELLA_THORN.trunk().get().defaultBlockState());   // 17 across
+        playerAt(helper, 44, 44);
+        helper.assertTrue(HiveHomes.cluster(level, h.pos, level.getRandom()) == null, "a cluster spot near the hive: the swarm would hang a day first");
+        helper.assertTrue(hole.equals(HiveHomes.home(level, h.pos, NEAR, FAR, SPACED, level.getRandom())), "the home finder does not take the empty hole");
+        Vec3 mouth = HiveSwarming.landingPoint(level, hole);
+        helper.assertTrue(mouth.distanceTo(new Vec3(hole.getX() + 0.5, hole.getY(), hole.getZ())) < 0.5,
+                "the swarm comes down away from the hole's mouth on the bark's north face: " + mouth);
+        HiveSwarming.go(level, h, HiveSwarming.Why.SWARM, true, null, hole);
+        List<BeeSwarm> flying = swarms(helper, h.pos);
+        helper.assertTrue(flying.size() == 1 && hole.equals(flying.get(0).home()), "no swarm flying to the hole: " + flying);
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    Hive n = HiveBook.get(level).at(hole);
+                    helper.assertTrue(n != null && !n.landing && swarms(helper, h.pos).isEmpty(), "it flies to the hole and moves in");
+                })
+                .thenExecute(() -> {
+                    assertYoungHollow(helper, hole, HiveBlocks.ACACIA_CAVITY_HIVE.get(), HiveWall.FULL);
+                    Hive n = HiveBook.get(level).at(hole);
+                    helper.assertTrue(n.comb == 0 && !n.bivouac && Math.abs(n.bees - 6600) < 50, "a new hive with the swarm's bees and no comb yet: comb "
+                            + n.comb + ", " + n.bees + " bees");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Where a swarm goes, in order: an empty old comb first (though a hole is nearer), then an empty tree hole (though a
+     * limb in a crown is free), then a limb. Unseen it moves in by the sums at once: a baobab's hole becomes a baobab's
+     * hollow, both halves, off the holes' list.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, skyAccess = true)
+    public static void anOldCombBeatsATreeHoleBeatsALimb(GameTestHelper helper) {
+        TestClock.still(helper, 10.0);
+        ServerLevel level = helper.getLevel();
+        Hive h = full(helper, 32, 32);
+        BlockPos old = limb(helper, 52, 32, false);                                                       // 20 across
+        helper.assertTrue(HiveBlocks.HANGING_HIVE.get().put(level, old, HiveStage.ABANDONED, Direction.SOUTH, HiveWall.FULL, false) == null, "no old comb");
+        BlockPos hole = hole(helper, 32, 50, TreeBlocks.BAOBAB.log().get().defaultBlockState());          // 17
+        BlockPos crown = limb(helper, 14, 40, true);                                                      // 19.7
+        helper.assertTrue(HiveHomes.freeLimb(level, crown), "the crown's limb is not free");
+        helper.assertTrue(old.equals(HiveHomes.home(level, h.pos, NEAR, FAR, SPACED, level.getRandom())), "an empty old comb first");
+        HiveBlock.take(level, old);
+        helper.assertTrue(hole.equals(HiveHomes.home(level, h.pos, NEAR, FAR, SPACED, level.getRandom())), "then the empty tree hole, before a limb");
+        HiveSwarming.go(level, h, HiveSwarming.Why.SWARM, false, null, hole);          // unseen: by the sums at once
+        assertYoungHollow(helper, hole, HiveBlocks.BAOBAB_CAVITY_HIVE.get(), HiveWall.FULL);
+        Hive n = HiveBook.get(level).at(hole);
+        helper.assertTrue(n != null && n.comb == 0 && Math.abs(n.bees - 6600) < 50 && !n.landing, "the swarm's new hive in the hole: "
+                + (n == null ? "no page" : n.bees + " bees"));
         helper.assertTrue(swarms(helper, h.pos).isEmpty(), "unseen, no swarm flew");
         helper.succeed();
     }

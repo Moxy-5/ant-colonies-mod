@@ -292,10 +292,62 @@ line numbers below are from that day.
 - **Tests** (`bees`): a swarm moves into an empty hole and both halves are the hollow; old comb beats a hole beats a
   limb.
 
+#### Step 4, as built (2026-12-09, `claude/tree-hole-swarms-a58bf1`)
+
+- **The homes** (`bee/HiveHomes.home`): the nearest empty old comb in reach, else the nearest empty tree hole in reach
+  (from the holes' own list, `TreeHoles.near`, never a world search; a hole up to 40 blocks over or under counts by its
+  distance across, `HOLE_ABOVE`, my pick), else a limb as before; each still 40 to 120 across from its old hive and 100
+  from every living hive. `HiveHomes.emptyHole` (a hole's upper block on the list) and `hollowIn` (the young hollow a
+  swarm makes of it: a baobab's in a baobab's trunk, else an acacia's, facing out as the hole did, `stage_1` with no
+  comb) are the one answer for both.
+- **Moving in** (`bee/HiveSwarming.found`): the hole's two blocks swapped for the hollow's in one go
+  (`TreeHoleBlock.setPair`), so the hole leaves the list by itself (`TreeHoleBlock.onRemove`); the page starts with no
+  comb and the swarm's bees. Seen, the swarm comes down at the hole's mouth on the bark (`HiveSwarming.landingPoint`:
+  `HiveSlots.mouth()` placed for the hollow it will be), lands with the wall thinned, then full; unseen, by the sums at
+  once. Leaving bees still leave the hollow as an empty old comb (step 0's rule: a later swarm takes it first).
+- **The trunk reader shared** (`tree/TreeHoles.trunk`): which trunk a hole or a hollow sits in (the block over it, else
+  two under), used by the drawing (`client/TrunkLook.of`) and by `hollowIn`.
+- **New land, the hive's hollow only in the tree's first hole** (it was anywhere the hollow rule fitted, so a tree could
+  have both a hole and a hollow beside it): `WildHives.site(..., holes)` takes the first of `TreeHoles.newLand`'s places
+  as the hollow's only place, and puts it into the hole's blocks (`WildHives.put`: each half full wood or the tree's
+  own hole half, swapped with `setPair`); a tree with no hole gets a hanging comb or nothing. `GiantTreePiece` and
+  `HiveCommands.wild` pass the tree's holes (`TreeHoles.listed`, the places with an empty hole on the list, for a tree
+  already standing).
+- **The odds, measured** (`TreeHoleBalanceTest.land`: 16.8 square km of new land's big trees, 2,916 trees at 171 a
+  square km on a jittered grid, the hives kept 100 apart in a random order, a hive taken away leaving its hole free, 3,000
+  random spots): **my picks** `WildHives.HOLE_ONE_IN = 1` (every big living tree with a hole tries a hive in it),
+  `ONE_IN = 5` (one with none hangs a comb one time in 5; stage 7's was 2 for every tree), the fig's `FIG_ONE_IN = 2`
+  kept. Measured, old odds against new: living wild hives in holes 24% to **59%**; living hives 26.6 to **23.0** a square
+  km (one every 208 blocks, 14% fewer); empty old combs 137 to 108; free holes 38.3 to **29.0** a square km; a free hole
+  within 64 / 96 / 112 / 128 blocks of 33/59/70/80% of spots to **28/50/61/70%**. Tried and dropped: hanging 1 in 4 (56%
+  in holes) or 1 in 6 (64%, 22.4 a square km); a second hole in every baobab (free holes 40 a square km but within 112
+  only 66%: a baobab's holes stand together, and what counts is how many trees have a free hole, not how many holes).
+- **What fits and what does not:** most hives are in holes (target b) and about as many hives as before (c, 14% fewer).
+  The moth's target (a) does not fit at step 2's reach of 112: a free hole within 112 of 61% of spots, under 2 in 3,
+  because every hole tree now tries a hive first; **at 128 it is 70%**. My pick for step 5: the moth's reach 128 (a moth
+  flies that in under 20 s). The other way, fewer hives in holes, goes against target (b).
+- **A fix found on the way:** a new-land hollow too near a living hive (`HiveBook.takeIn`) was taken away as a comb is,
+  leaving two blocks of air in the trunk; it now leaves its tree hole empty, on the list (`TreeHoles.put`), a home for a
+  later swarm or a moth.
+- **Commands:** `/antcolonies trees holes` also lists the hollows within 64 blocks (bees and their comb, or an empty old
+  comb); `/antcolonies hive wild` puts a tree's hive in its hole, and says when one too near was taken away and its hole
+  left empty.
+- **Tests:** `HiveSwarmTests.aSwarmMovesIntoAnEmptyTreeHole` (seen: the home finder takes the hole, the swarm comes down
+  at its mouth on the north face, both halves become the young acacia hollow, off the list, the page with the swarm's
+  6,600 bees and no comb) and `anOldCombBeatsATreeHoleBeatsALimb` (an old comb 20 across beats a hole 17 across, which
+  beats a crown's free limb; unseen, a baobab's hole becomes a baobab's hollow); their hive in the arena's middle,
+  searching 12 to 22 out, so no neighbouring arena's hole or comb is in reach. `WildHiveTests.oneTooNearALivingHiveIsTakenAway`
+  now also takes away a hollow too near and checks its hole is left empty and listed. JUnit: `TreeHoleBalanceTest`
+  (a new-land hollow only in its tree's first hole; the land's numbers above, asserted: over half in holes, over 20 a
+  square km, a free hole within 128 of 65% and within 112 of 55% of spots), `WildHiveBalanceTest` with the holes.
+- **No film** (the user's standing rule); the swarm flying into a hole can be filmed with `tools/film/hive_swarm_frames.film`'s
+  set-up once the user says.
+
 ### Step 5: the moth in the holes
 
 - **Its day roost:** at 4:30 to the nearest free hole within its reach (112, set by step 2's measuring: a free hole within
-  112 blocks of 2 spots in 3; bark stays 32), else bark as now. It lands on the sill, crawls in on Neon's walk and sits just inside on the chamber's side
+  112 blocks of 2 spots in 3; bark stays 32; **step 4 measured 61% at 112 and 70% at 128 once the hives take their holes:
+  my pick 128**, step 4's "as built"), else bark as now. It lands on the sill, crawls in on Neon's walk and sits just inside on the chamber's side
   wall, head up, in the dark: **a player who looks in sees it** (my pick: the user wants a player to know it is
   resting), drawn a little dimmer there (tried on the page first with Neon's model in the hole).
 - **Day moths too:** one the world's spawner puts on bark by day, with a free hole within 16 blocks, is set in the hole
@@ -328,7 +380,9 @@ game, the hole's inside may come out darker than on the page (the game's soft sh
 - Holes open only from heart rot's hollow stage on acacias (a second in a camel thorn), 1 to 3 in an old baobab, one
   in 2 dead standing trees of new land; an empty hole the trunk grows over heals and opens anew.
 - The stage 7 beard of bees under the hole; a few bees seen on the comb edges.
-- A swarm's homes in order: old comb, empty hole, limb; new land's wild hives mostly in holes.
+- A swarm's homes in order: old comb, empty hole, limb; new land's wild hives mostly in holes (every big living tree
+  with a hole tries a hive in it, one with none a hanging comb one time in 5; a hole up to 40 over or under a swarm's
+  hive counts by its distance across).
 - The moth: a reach of about 64 for a hole, day moths put straight into one, seen sitting inside, a little dimmer.
 - Breaking a hole gives nothing.
 

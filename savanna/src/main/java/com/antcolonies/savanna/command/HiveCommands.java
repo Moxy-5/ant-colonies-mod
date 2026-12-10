@@ -240,7 +240,9 @@ public final class HiveCommands {
             return 0;
         }
         com.antcolonies.savanna.worldgen.TreePlacer.Placed shape = best.placedShape();
-        com.antcolonies.savanna.worldgen.WildHives.Site site = com.antcolonies.savanna.worldgen.WildHives.site(shape, best.kind, best.placedAge, best.foot);
+        // in the tree's first empty hole if it has one (the tree holes' step 4), else under a limb
+        java.util.List<com.antcolonies.savanna.tree.TreeHoles.Place> holes = com.antcolonies.savanna.tree.TreeHoles.listed(level, best.foot, shape);
+        com.antcolonies.savanna.worldgen.WildHives.Site site = com.antcolonies.savanna.worldgen.WildHives.site(shape, best.kind, best.placedAge, best.foot, holes);
         if (site == null) {
             source.sendFailure(Component.literal("The " + best.kind + " at " + best.foot.toShortString() + " has no place for a hive."));
             return 0;
@@ -257,7 +259,7 @@ public final class HiveCommands {
         String stage = state.getBlock() instanceof HiveBlock hive ? hive.stage(state).getSerializedName() : "?";
         String said = "A wild hive (" + site.kind().name().toLowerCase(java.util.Locale.ROOT) + ", " + stage + ") in the " + best.kind
                 + " at " + best.foot.toShortString() + ": its upper block at " + upper.toShortString() + ", facing " + site.facing().getName()
-                + (!(state.getBlock() instanceof HiveBlock) ? " was taken away again: a living hive is within 100 blocks"
+                + (!(state.getBlock() instanceof HiveBlock) ? " was taken away again (a hollow leaves its hole empty): a living hive is within 100 blocks"
                 : HiveBook.get(level).at(upper) == null ? " (an empty old comb)" : "");
         source.sendSuccess(() -> Component.literal(said), true);
         return 1;

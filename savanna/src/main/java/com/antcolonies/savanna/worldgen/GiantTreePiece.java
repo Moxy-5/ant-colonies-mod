@@ -228,10 +228,11 @@ public class GiantTreePiece extends StructurePiece {
             EagleHomes.lay(level, foot, box, nest);
         }
         // Its tree holes (the tree holes' plan, step 2), worked out from its seed as the tree book will rot it, then the wild
-        // honey bee hive (the bees' plan, stage 7): half the big living trees roll one, in the tree's hole if it has one,
-        // else a hollow or under a limb; none in a savanna too small to live in (its trees keep their holes).
+        // honey bee hive (the bees' plan, stage 7; the tree holes' step 4): a big living tree with a hole rolls one in its
+        // first hole, one with none a comb under a limb, each by its own odds; none in a savanna too small to live in (its
+        // trees keep their holes).
         java.util.List<com.antcolonies.savanna.tree.TreeHoles.Place> holes = com.antcolonies.savanna.tree.TreeHoles.newLand(pick, tree);
-        boolean hive = WildHives.mayHold(pick, tree) && WildHives.rolls(foot) && BigSavanna.livesInLand(level.getLevel(), foot);
+        boolean hive = WildHives.mayHold(pick, tree) && WildHives.rolls(foot, !holes.isEmpty()) && BigSavanna.livesInLand(level.getLevel(), foot);
         WildHives.Site site = hive ? WildHives.planned(pick, tree, foot, holes) : null;
         com.antcolonies.savanna.tree.TreeHoles.lay(level, holes, site == null || site.kind() == WildHives.Kind.HANGING ? null : site.at(), foot, box);
         if (hive) {

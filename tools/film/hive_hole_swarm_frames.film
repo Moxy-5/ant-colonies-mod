@@ -1,0 +1,107 @@
+# A swarm moves into a tree hole, frame by frame (2026-12-09, the tree holes' plan docs/plans/tree-holes.md, step 4;
+# CLAUDE.md's hard rule: checked in the game, frozen and stepped, from three sides). WAITS FOR THE USER'S GO (no films
+# till the user says so, 2026-12-09). Run it on its own (an earlier scene's holes or old combs in the same launch could be
+# nearer homes). A mature hanging comb (stage 6) under a log of umbrella thorn trunk, facing north, with no limb within
+# 16 blocks (so its swarm hangs nowhere first); 60 blocks east a trunk 3 blocks square and 9 tall with an empty tree hole
+# in the middle of its north side, 4 and 5 up (the only home: 60 from the hive, no old comb anywhere). The clock stands at
+# 9:00. The camera (a spectator) is the player near: the swarm flies as a real swarm.
+#   takes: the empty hole from three sides; the swarm pouring off the comb (frozen and stepped); flying east (a picture
+#   every 2 s); coming down at the hole's mouth (frozen and stepped); the young hollow (stage 1, Neon's combs in the
+#   hole) from three sides.
+#   ./gradlew runFilm -PfilmScene=tools/film/hive_hole_swarm_frames.film   pictures in run-film/screenshots/hive_hole_swarm_frames/
+# The ground: grass at y -57 (top -56), air to -40, over x -22..97, z -20..20. The hive's log at y -50 from x -3 to 3,
+# z 0; its comb's upper block at 0 -51 0, its lower at 0 -52 0. The trunk: x 59 to 61, z -1 to 1, y -56 to -48; the hole's
+# lower block at 60 -52 -1, its upper at 60 -51 -1, facing north (its opening on the bark at z -1.0; the mouth's middle,
+# where the swarm comes down, at 60.5 -50.94 -1.0). Markers (armour stands with no box): film-hole 60.5 -51.5 -1.1 (the
+# mouth's middle, 0.6 down as the other hive films' markers).
+# Camera check (2026-12-09, every camera against every block and body for the whole film): the hole takes' cameras 2.6
+# from film-hole: front 60.5 -51.5 -3.7 (north, open air), side 63.1 -51.5 -1.1 (east of the trunk's east face at x 62,
+# 0.1 north of its north face: the ray to the marker runs along z -1.1, in front of the bark), three quarters
+# 62.3 -50.7 -2.9 (north-east, open). The pour's cameras 7 from the cloud's middle as hive_swarm_frames (it whirls about
+# 3 north and 2 up of the comb, 0.5 -49.6 -2.5): 0.5 -49.1 -9.5, 7.5 -49.1 -2.5, 5.5 -47.6 -7.5, in the open (the log lies
+# on z 0 at y -50). On the way east it flies about 6 over the grass, under nothing; the cameras follow 7 north, 7 east
+# and 5 east 2 up 5 north of it, over open grass, and the trunk (x 59 to 61) is only met at its end: the side camera is
+# set 3 north of the cloud for the landing (7 east, 0.5 up, 3 north: 67.5 -50.4 -4 at the mouth), so its ray meets the
+# north face at a slant, not along it; the front camera at 60.5 -50.4 -8 and the three quarters at 65.5 -48.9 -6 are in
+# the open north and north-east of the trunk. The swarm's own bees pass through the pictures: they are what is filmed.
+scene hive_hole_swarm_frames
+cmd time set 3000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera 0.5 -54.12 -6.5 0 -10
+wait 60
+cmd fill -22 -56 -20 17 -40 20 minecraft:air
+cmd fill 18 -56 -20 57 -40 20 minecraft:air
+cmd fill 58 -56 -20 97 -40 20 minecraft:air
+cmd fill -22 -60 -20 57 -58 20 minecraft:dirt
+cmd fill 58 -60 -20 97 -58 20 minecraft:dirt
+cmd fill -22 -57 -20 97 -57 20 minecraft:grass_block
+lens 50
+cmd fill -3 -50 0 3 -50 0 antcolonies:umbrella_thorn_trunk
+cmd setblock 0 -51 0 antcolonies:hanging_beehive[facing=north,half=upper,stage=stage_6,wall=full]
+cmd setblock 0 -52 0 antcolonies:hanging_beehive[facing=north,half=lower,stage=stage_6,wall=full]
+cmd fill 59 -56 -1 61 -48 1 antcolonies:umbrella_thorn_trunk
+cmd setblock 60 -51 -1 antcolonies:tree_hole[facing=north,half=upper]
+cmd setblock 60 -52 -1 antcolonies:tree_hole[facing=north,half=lower]
+cmd summon minecraft:armor_stand 60.5 -51.5 -1.1 {Marker:1b,Invisible:1b,NoGravity:1b,CustomName:'"film-hole"'}
+camera 60.5 -53.12 -4.0 0 -9
+wait 300
+# --- the empty hole, from three sides
+aim film-hole
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot hole_empty
+cam off
+aim off
+# --- the swarm: half the bees pour off the comb, frozen and stepped
+camera 0.5 -53.12 -2.6 0 -9
+wait 10
+cmd antcolonies hive swarm 0 -51 0
+until swarm=pour 40 freeze
+aim fact swarm=pour
+cam front 0 0.5 -7
+cam side 7 0.5 0
+cam three 5 2 -5
+burst pour 13 3
+cmd tick unfreeze
+cam off
+aim off
+# --- the cloud whirling, then east to the hole (a picture every 2 s)
+until swarm=fly 400
+aim fact swarm=fly
+cam front 0 0.5 -7
+cam side 7 0.5 0
+cam three 5 2 -5
+shot fly_1
+wait 40
+shot fly_2
+wait 40
+shot fly_3
+wait 40
+shot fly_4
+wait 40
+shot fly_5
+cam off
+aim off
+# --- coming down at the hole's mouth, frozen and stepped
+until swarm=land 800 freeze
+aim fact swarm=land
+cam front 0 0.5 -7
+cam side 7 0.5 -3
+cam three 5 2 -5
+burst land_hole 13 3
+cmd tick unfreeze
+cam off
+aim off
+wait 200
+# --- the young hollow in the hole (stage 1), from three sides
+aim film-hole
+cam front 0 0 -2.6
+cam side 2.6 0 0
+cam three 1.8 0.8 -1.8
+shot hollow
+cam off
+aim off
+quit

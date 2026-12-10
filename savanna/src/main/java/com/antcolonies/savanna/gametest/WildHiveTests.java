@@ -36,9 +36,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * Wild hives in new land (the bees' plan {@code docs/plans/honey-bees-game.md}, stage 7; {@link WildHives}): a real
  * new-land tree's hive goes where the tree's shape says (a comb under a crown limb with leaves over it and air under it,
- * a hollow in a baobab's or an ancient acacia's trunk facing open air), its page comes with its stage's numbers and its
- * founding days back; never in a young, dead or lying tree, never where the world differs from the shape; one too near a
- * living hive is taken away again; new land's hives wait on the book's list till their land is ready. The share of
+ * a hollow in the tree's first hole facing open air, since the tree holes' step 4), its page comes with its stage's numbers
+ * and its founding days back; never in a young, dead or lying tree, never where the world differs from the shape; one too
+ * near a living hive is taken away again (a hollow leaving its tree hole empty); new land's hives wait on the book's list till their land is ready. The share of
  * trees with a place for one is logged for the balance.
  */
 @GameTestHolder(SavannaMod.MODID)
@@ -51,14 +51,24 @@ public class WildHiveTests {
         return helper.absolutePos(new BlockPos(32, FEET, 32));
     }
 
+    /** A living tree's holes as new land lays them (the tree holes' step 2): a hollow goes only into the first. */
+    static java.util.List<com.antcolonies.savanna.tree.TreeHoles.Place> holes(String tree, long seed, double age, TreePlacer.Placed p) {
+        return com.antcolonies.savanna.tree.TreeHoles.newLand(new GiantTreeStructure.Pick(tree, seed, age, TreeStage.LIVING), p);
+    }
+
+    /** The tree's hive as new land works it out (not rolled: every tree has its site), in its first hole if it has one. */
+    private static WildHives.Site site(String tree, long seed, double age, BlockPos foot) {
+        TreePlacer.Placed p = TreePlacer.placed(tree, seed, age, TreeStage.LIVING);
+        return WildHives.site(p, tree, age, foot, holes(tree, seed, age, p));
+    }
+
     /**
      * The first seed of this kind and age whose tree has a hive site of {@code kind} (living or an empty comb: that is
      * the foot's dice).
      */
     private static long seedWith(String tree, double age, WildHives.Kind kind, BlockPos foot) {
         for (long seed = 1; seed < 100; seed++) {
-            TreePlacer.Placed p = TreePlacer.placed(tree, seed, age, TreeStage.LIVING);
-            WildHives.Site s = WildHives.site(p, tree, age, foot);
+            WildHives.Site s = site(tree, seed, age, foot);
             if (s != null && s.kind() == kind) {
                 return seed;
             }
@@ -71,7 +81,7 @@ public class WildHiveTests {
         ServerLevel level = helper.getLevel();
         TreePlacer.Placed p = TreePlacer.placed(tree, seed, age, TreeStage.LIVING);
         TreePlacer.place(level, p, foot, p.box(foot), Block.UPDATE_CLIENTS);
-        WildHives.Site site = WildHives.site(p, tree, age, foot);
+        WildHives.Site site = site(tree, seed, age, foot);
         helper.assertTrue(site != null, "no site in " + tree + " seed " + seed);
         BoundingBox all = BoundingBox.fromCorners(foot.offset(-40, -10, -40), foot.offset(40, 60, 40));
         helper.assertTrue(WildHives.put(level, site, foot, all, false), "the site from its shape did not fit the tree in the world: " + site);
@@ -161,7 +171,7 @@ public class WildHiveTests {
         BlockPos foot = foot(helper);
         long seed = seedWith("umbrella_thorn_v2", 0.8, WildHives.Kind.HANGING, foot);
         TreePlacer.Placed p = TreePlacer.placed("umbrella_thorn_v2", seed, 0.8, TreeStage.LIVING);
-        WildHives.Site site = WildHives.site(p, "umbrella_thorn_v2", 0.8, foot);
+        WildHives.Site site = site("umbrella_thorn_v2", seed, 0.8, foot);
         BoundingBox all = BoundingBox.fromCorners(foot.offset(-40, -10, -40), foot.offset(40, 60, 40));
         helper.assertTrue(!WildHives.put(level, site, foot, all, false), "a comb put with no tree over it");
         TreePlacer.place(level, p, foot, p.box(foot), Block.UPDATE_CLIENTS);
@@ -189,6 +199,17 @@ public class WildHiveTests {
         helper.assertTrue(!(n.getBlock() instanceof HiveBlock) && !(level.getBlockState(near.below()).getBlock() instanceof HiveBlock)
                 && HiveBook.get(level).at(near) == null && !HiveBook.get(level).emptyHomes().contains(near), "the near one is still there: " + n);
         helper.assertTrue(HiveBook.get(level).at(far) != null, "the far one has no page");
+        // a hollow too near is a tree hole with combs in it: taken away, its hole is left empty, on the holes' list (the
+        // tree holes' step 4; it left two blocks of air in the trunk)
+        BlockPos hollow = TreeHoleTests.upperIn(TreeHoleTests.pillar(helper, 8, 30, com.antcolonies.savanna.registry.AcaciaBlocks.UMBRELLA_THORN.trunk().get().defaultBlockState()));
+        BlockState top = com.antcolonies.savanna.registry.HiveBlocks.ACACIA_CAVITY_HIVE.get().upperState(HiveStage.STAGE_5, net.minecraft.core.Direction.NORTH,
+                com.antcolonies.savanna.block.hive.HiveWall.FULL);
+        level.setBlock(hollow.below(), top.setValue(HiveBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS);
+        level.setBlock(hollow, top, Block.UPDATE_CLIENTS);
+        HiveBook.get(level).unbook(hollow);
+        HiveBook.takeIn(level, hollow, 4, SPACING);
+        TreeHoleTests.assertHole(helper, hollow, net.minecraft.core.Direction.NORTH);
+        helper.assertTrue(HiveBook.get(level).at(hollow) == null && !HiveBook.get(level).emptyHomes().contains(hollow), "the near hollow is still a hive");
         helper.succeed();
     }
 
@@ -244,7 +265,7 @@ public class WildHiveTests {
             int share = (Integer) k[2];
             int sites = 0, hollows = 0, n = 24;
             for (long seed = 1; seed <= n; seed++) {
-                WildHives.Site s = WildHives.site(TreePlacer.placed(kind, seed, age, TreeStage.LIVING), kind, age, foot.offset((int) seed * 7, 0, 0));
+                WildHives.Site s = site(kind, seed, age, foot.offset((int) seed * 7, 0, 0));
                 if (s != null) {
                     sites++;
                     hollows += s.kind() == WildHives.Kind.HANGING ? 0 : 1;
@@ -273,7 +294,7 @@ public class WildHiveTests {
     /** A living hive (stage 6) put in the tree's hollow site; its upper block, with its page. */
     private static BlockPos putHollow(GameTestHelper helper, Forest.Tree t) {
         ServerLevel level = helper.getLevel();
-        WildHives.Site site = WildHives.site(TreePlacer.placed(CAMEL, t.seed, 1.0, TreeStage.LIVING), CAMEL, 1.0, t.foot);
+        WildHives.Site site = site(CAMEL, t.seed, 1.0, t.foot);
         BlockPos upper = t.foot.offset(site.at());
         String why = HiveBlocks.ACACIA_CAVITY_HIVE.get().put(level, upper, HiveStage.STAGE_6, site.facing(), HiveWall.FULL, false);
         helper.assertTrue(why == null, "the hollow was not put: " + why);
