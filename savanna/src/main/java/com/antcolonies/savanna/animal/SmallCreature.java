@@ -177,6 +177,15 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     /** Drawn this far off (blocks): Minecraft draws a box this small only a few blocks off. */
     protected abstract double drawDistance();
 
+    /**
+     * GeckoLib's blend into each of its clips (ticks; the clips are checked offline at its body plan's {@code checks.blend}):
+     * {@link #BLEND} unless its kind's clips were made for another (the giant water bug's 6, 2026-12-10: at 4 its let-go
+     * into the hang jumped 4.3 px).
+     */
+    protected int blend() {
+        return BLEND;
+    }
+
     /** Its turn at most a tick (degrees). */
     protected float maxTurn() {
         return 30.0F;
@@ -419,7 +428,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
 
     /** How far into its doing's clip it is (clip ticks; below 0 while the clip is still being eased into). */
     public int clipTick() {
-        return doingFor() - BLEND;
+        return doingFor() - blend();
     }
 
     /** A doing whose clip plays once (its clip file says so). */
@@ -429,7 +438,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
 
     /** How long a one-shot doing lasts (ticks: its clip and its blend in); 0 for the loops. */
     int doingTicks(byte doing) {
-        return oneShot(doing) ? clips().ticks(doingClips()[doing]) + BLEND : 0;
+        return oneShot(doing) ? clips().ticks(doingClips()[doing]) + blend() : 0;
     }
 
     /** Whether its doing is a one-shot that has played out. */
@@ -789,7 +798,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
      * kind says (the moth the bees stung to death lies to be found, 2026-12-09).
      */
     protected int liesDead() {
-        return clips().ticks("death") + BLEND + 20;
+        return clips().ticks("death") + blend() + 20;
     }
 
     /** A body let go of by its hunter lies this long (ticks) before it goes. */
@@ -912,7 +921,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        SteadyController<SmallCreature> body = new SteadyController<>(this, "body", BLEND, this::animate);
+        SteadyController<SmallCreature> body = new SteadyController<>(this, "body", blend(), this::animate);
         body.clock((c, clip, tick) -> c.clipClock(clip, tick));
         body.setCustomInstructionKeyframeHandler(note -> {
         });         // (the clips' stage, arc and place notes are for the tools and the game's own reading)
@@ -931,7 +940,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
 
     /** Drawing only: the blend into its own clip ({@link #ownClip}; ticks, at least 1: GeckoLib divides by it). */
     protected int ownBlend() {
-        return BLEND;
+        return blend();
     }
 
     /** Drawing only: a clip of its kind's own that comes before everything but a film's and its death (null: none). */
@@ -1023,7 +1032,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     private PlayState animate(AnimationState<SmallCreature> state) {
         AnimationController<SmallCreature> player = state.getController();
         player.setAnimationSpeed(1.0);
-        player.transitionLength(BLEND);
+        player.transitionLength(blend());
         Component film = getCustomName();
         if (film != null && film.getString().startsWith("film:")) {
             return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film.getString().substring(5), c -> RawAnimation.begin().thenLoop(c)));

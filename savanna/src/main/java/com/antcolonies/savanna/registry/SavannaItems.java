@@ -256,6 +256,10 @@ public class SavannaItems {
     public static final DeferredItem<DeferredSpawnEggItem> DEATHS_HEAD_HAWK_MOTH_SPAWN_EGG =
             ITEMS.register("deaths_head_hawk_moth_spawn_egg",
                     () -> new DeferredSpawnEggItem(SavannaEntities.DEATHS_HEAD_HAWK_MOTH, 0x4A3526, 0xE8B23A, new Item.Properties()));
+    // The olive-tan dead leaf with its amber beak tip and back (the giant water bug's), my pick.
+    public static final DeferredItem<DeferredSpawnEggItem> GIANT_WATER_BUG_SPAWN_EGG =
+            ITEMS.register("giant_water_bug_spawn_egg",
+                    () -> new DeferredSpawnEggItem(SavannaEntities.GIANT_WATER_BUG, 0x6B6539, 0xC98A2E, new Item.Properties()));
     // Dark chocolate with a white, black-spotted belly (the martial eagle's back and breast), my pick.
     public static final DeferredItem<DeferredSpawnEggItem> MARTIAL_EAGLE_SPAWN_EGG =
             ITEMS.register("martial_eagle_spawn_egg",

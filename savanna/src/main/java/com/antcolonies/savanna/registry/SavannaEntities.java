@@ -451,6 +451,18 @@ public class SavannaEntities {
                     .updateInterval(1)
                     .build("deaths_head_hawk_moth"));
 
+    // The giant water bug (2026-12-10, docs/plans/giant-water-bug-game.md step 1): 0.51 blocks long, 0.22 across its body; the
+    // card's box 0.50 by 0.22; placed by its own phases every tick in the water, so its place is sent every tick (as the
+    // dragonfly's). Spawn egg only until step 5 gives it its own spawn group (MISC till then).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.GiantWaterBugEntity>> GIANT_WATER_BUG =
+            ENTITY_TYPES.register("giant_water_bug", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.GiantWaterBugEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.22F)
+                    .eyeHeight(0.1F)
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .build("giant_water_bug"));
+
     // The martial eagle (M9 savanna land animals, 2026-11-29, docs/plans/martial-eagle-game.md): drawn at half its model
     // (1.25 blocks tall perched, 3.3 blocks across the wings soaring); one box always, 0.7 wide and 1.1 tall (my picks, the
     // card's perched box: flying, its wings overhang it). Laid with the land at giant trees (worldgen/EagleHomes), never

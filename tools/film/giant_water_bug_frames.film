@@ -1,0 +1,105 @@
+# The giant water bug in the game, frame by frame (2026-12-10, CLAUDE.md's hard rule: every clip filmed in the real game,
+# frozen and stepped, from three sides; docs/plans/giant-water-bug-game.md). Waits for the user's go (no films till then).
+# giant_water_bug_frames (step 1): its clips on still bugs named film:<clip> (each plays only that clip, looped; Led, so
+#   nothing moves them), the olive-tan coat: hang_breathe with its feet 0.29 under the surface of a pool 3 deep (the tips
+#   of its breathing straps should just break the surface), swim and swim_fast in mid water, idle and death on the grass;
+#   one still of the mahogany hanging. Side on (in the water), three quarters from above the water, and from the front;
+#   "sized" cameras, 1.3 blocks off (its box is 0.5 wide). Between clips each film bug is sent 90 blocks off.
+# giant_water_bug_reed (step 1): a live bug put on the bed of a pool a block deep swims to a reed column standing in the
+#   water 3 blocks off (a better spot than the bank beside it), turns to face out and hangs; stepped 2 ticks a picture,
+#   recorded. The reed roots in silt; cameras over the water and one under it on the open side (check them against the
+#   reed and the bank before the first film: CLAUDE.md, "cameras clear").
+# The water: Minecraft's flat world has grass at y -61, so a pool filled from -63 to -61 is 3 deep, its surface at
+#   -61 + 8/9 = -60.11; a bug hangs with its feet at -60.40.
+#   ./gradlew runFilm -PfilmScene=tools/film/giant_water_bug_frames.film
+#   pictures in run-film/screenshots/giant_water_bug_frames/ (and _reed); contact sheets:
+#   python tools/film_sheet.py run-film/screenshots/giant_water_bug_frames hang_breathe_side_ hang_side.png
+scene giant_water_bug_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -60 -12 60 -50 12 minecraft:air
+cmd fill 36 -61 -12 60 -61 12 minecraft:grass_block
+cmd fill 42 -63 -4 52 -61 4 minecraft:water
+lens 40
+wait 40
+cam side 0 0.2 -2.6 sized
+cam three 1.9 1.8 -1.9 sized
+cam front 2.6 0.2 0 sized
+cmd summon antcolonies:giant_water_bug 47.5 -60.40 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:hang_breathe"'}
+aim film:hang_breathe
+wait 10
+cmd tick freeze
+burst hang_breathe 16 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:giant_water_bug] 47.5 -60 90.5
+wait 30
+cmd summon antcolonies:giant_water_bug 47.5 -62.0 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:swim"'}
+aim film:swim
+wait 10
+cmd tick freeze
+burst swim 14 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:giant_water_bug] 47.5 -60 90.5
+wait 30
+cmd summon antcolonies:giant_water_bug 47.5 -62.0 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:swim_fast"'}
+aim film:swim_fast
+wait 10
+cmd tick freeze
+burst swim_fast 8 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:giant_water_bug] 47.5 -60 90.5
+wait 30
+cmd summon antcolonies:giant_water_bug 38.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst idle 14 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:giant_water_bug] 47.5 -60 90.5
+wait 30
+cmd summon antcolonies:giant_water_bug 38.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst death 16 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:giant_water_bug] 47.5 -60 90.5
+wait 30
+cmd summon antcolonies:giant_water_bug 47.5 -60.40 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:1b,CustomName:'"film:hang_breathe"'}
+aim film:hang_breathe
+wait 10
+cmd tick freeze
+burst hang_mahogany 4 8
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:giant_water_bug] 47.5 -60 90.5
+wait 30
+cam off
+aim off
+scene giant_water_bug_reed
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -60 -12 60 -50 12 minecraft:air
+cmd fill 36 -61 -12 60 -61 12 minecraft:grass_block
+cmd fill 42 -61 -4 52 -61 4 minecraft:water
+cmd setblock 49 -62 1 antcolonies:silt
+cmd setblock 49 -61 1 antcolonies:reeds[waterlogged=true,top=false]
+cmd setblock 49 -60 1 antcolonies:reeds[waterlogged=false,top=false]
+cmd setblock 49 -59 1 antcolonies:reeds[waterlogged=false,top=true]
+lens 40
+wait 20
+cmd summon antcolonies:giant_water_bug 46.5 -61 -1.5 {Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"hanger"'}
+aim hanger
+cam above 0.3 4.0 0.2 sized
+cam three -1.9 1.8 -1.9 sized
+cam under 0 -0.2 -2.6 sized
+wait 2
+cmd tick freeze
+record on 1 all
+step 2
+burst giant_water_bug_reed 90 2
+record off
+cmd tick unfreeze
+cam off
+aim off

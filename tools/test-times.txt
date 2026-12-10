@@ -551,6 +551,7 @@ crocodilesgrowthroughhatchlingandteenandoldonesloadgrown 0.00
 crocodilesspawnapartandbasktogether 0.58
 deadantsnobodycancarryawaycrumbletodust 2.27
 deadmoundsofrealsavannahavelivingtermitesinreach 0.57
+deadwaterbugsinkstothebed 0.00
 deadwoodnobodyownstakesitswayfromitswood 0.00
 debugtwotufts 0.04
 distichodusspawnalongthesloweredgesbythemselves 0.01
@@ -611,6 +612,7 @@ hipposspawninpoolsbythemselves 0.00
 hitafterthelimpthepigletdieswhereitlies 0.22
 hitbeforethelimpthepigletgetsawayhurt 0.10
 hitsonalonganimalsbodylandonit 0.02
+hitwaterbugdartsoffandhangsagain 0.04
 holestaketurnsnearfoodfirstandmoreintherain 0.60
 hungrybullfrogshuntsnailsonthepondbed 0.74
 hungrydragonflytakesaflyfromacloud 0.16
@@ -859,6 +861,13 @@ warthogsitescomeabout110blocksapartnearmud 1.11
 warthogslookandmeasurebyageandsex 0.16
 warthogswalkpastastillpythonbutseeamovingone 0.27
 warthogswallowinwetmudatmidday 0.17
+waterbugcoatsaremostlyolivesomemahogany 0.00
+waterbughangsbythebankwithnoplants 0.01
+waterbughangsunderapadsedge 0.01
+waterbugmovestoanotherspotafterthreeemptyminutes 0.03
+waterbugneverdrownsorsinks 0.03
+waterbugputonlanddropsandkeepsstill 0.02
+waterbugswimstoareedandhangsatthesurface 0.01
 whatanangryhivecosts 0.02
 whatanantcarriesiskeptafterareload 0.32
 whatatermitecarriesiskeptafterareload 0.80

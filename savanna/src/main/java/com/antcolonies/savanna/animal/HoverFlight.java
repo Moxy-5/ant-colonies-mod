@@ -12,9 +12,11 @@ import com.antcolonies.savanna.block.hive.HiveBlock;
 import com.antcolonies.savanna.block.hole.TreeHoleBlock;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -33,16 +35,30 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * corner and it slows to a hover as it comes to its point. It flies through nothing solid (water, leaves, logs and blocks
  * are walls; plants are not); a hive's own blocks are passed through, as a bee leaves and comes to its comb, and a tree
  * hole's, which a moth roosts in.
+ *
+ * <p>A swimmer (the giant water bug, 2026-12-10, {@code docs/plans/giant-water-bug-game.md} step 1) is moved the same way
+ * through water: its route keeps to water, under the surface, round anything solid ({@link Wings#swims}).
  */
 public final class HoverFlight {
     /**
      * A flier's body for the air it needs, half its width and its height (blocks; a little more than its box, so it never
-     * brushes a leaf), and the speed it flies a route at unless told (blocks a tick).
+     * brushes a leaf), the speed it flies a route at unless told (blocks a tick), and whether it swims: its body then
+     * needs water, not air ({@link #inWater}).
      */
-    public record Wings(double half, double tall, double cruise) {
+    public record Wings(double half, double tall, double cruise, boolean swims) {
+        /** A flier's. */
+        public Wings(double half, double tall, double cruise) {
+            this(half, tall, cruise, false);
+        }
+
         /** Its body at a place (its feet at {@code at}). */
         public AABB body(Vec3 at) {
             return new AABB(at.x - half, at.y, at.z - half, at.x + half, at.y + tall, at.z + half);
+        }
+
+        /** Whether its body fits in this box: the open air for a flier ({@link #fits}), the water for a swimmer ({@link #inWater}). */
+        public boolean room(Level level, AABB box) {
+            return swims ? inWater(level, box) : fits(level, box);
         }
 
         /** Whether the straight line between two places is clear for its body (looked at every 0.2 blocks). */
@@ -50,7 +66,7 @@ public final class HoverFlight {
             double length = a.distanceTo(b);
             int steps = Math.max(1, (int) Math.ceil(length / 0.2));
             for (int i = 0; i <= steps; i++) {
-                if (!fits(level, body(a.lerp(b, (double) i / steps)))) {
+                if (!room(level, body(a.lerp(b, (double) i / steps)))) {
                     return false;
                 }
             }
@@ -60,7 +76,7 @@ public final class HoverFlight {
 
     /** The honey bee's (stage 3): 4 blocks a second. */
     public static final Wings BEE = new Wings(0.16, 0.22, 0.2);
-    /** Its slowest coming in (blocks a tick). */
+    /** Its slowest coming in (blocks a tick), unless it goes slower than that all the way (a water bug stalking its prey). */
     public static final double SLOWEST = 0.03;
     /** How fast its velocity turns toward where it should go (a share a tick). */
     static final double STEER = 0.4;
@@ -76,17 +92,20 @@ public final class HoverFlight {
     private Vec3 velocity;
     private int ticks;
     private final int mostTicks;
+    /** Its slowest coming in (blocks a tick): {@link #SLOWEST}, or its whole route's speed when that is slower. */
+    private final double slowest;
 
     private HoverFlight(List<Vec3> corners, Vec3 velocity, double cruise) {
         this.corners = corners;
         this.velocity = velocity;
         this.cruise = cruise;
         this.passed = Math.max(PASSED, cruise * 1.2);
+        this.slowest = Math.min(SLOWEST, cruise);
         double length = 0;
         for (int i = 1; i < corners.size(); i++) {
             length += corners.get(i).distanceTo(corners.get(i - 1));
         }
-        mostTicks = (int) (length / SLOWEST) + 100;
+        mostTicks = (int) (length / slowest) + 100;
     }
 
     /**
@@ -184,7 +203,7 @@ public final class HoverFlight {
         for (int i = next; i < corners.size() - 1; i++) {
             toEnd += corners.get(i).distanceTo(corners.get(i + 1));
         }
-        double speed = Mth.clamp(toEnd * 0.22, SLOWEST, cruise);
+        double speed = Mth.clamp(toEnd * 0.22, slowest, cruise);
         Vec3 way = aim.subtract(at);
         double far = way.length();
         if (far < 1.0E-6) {
@@ -244,10 +263,50 @@ public final class HoverFlight {
         return true;
     }
 
-    /** Whether a cell is open air for its body (the cell's own middle, low in it). */
+    /** A swimmer's body may reach this far over the water's surface (blocks): its back breaking the surface film. */
+    static final double SURFACE_SLACK = 0.05;
+
+    /**
+     * Whether a swimmer's body fits here: water in every block of it (a waterlogged plant's too), nothing solid in it, and
+     * none of it more than {@link #SURFACE_SLACK} over the water's surface.
+     */
+    public static boolean inWater(Level level, AABB box) {
+        int x0 = Mth.floor(box.minX), y0 = Mth.floor(box.minY), z0 = Mth.floor(box.minZ);
+        int x1 = Mth.floor(box.maxX), y1 = Mth.floor(box.maxY), z1 = Mth.floor(box.maxZ);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = x0; x <= x1; x++) {
+            for (int y = y0; y <= y1; y++) {
+                for (int z = z0; z <= z1; z++) {
+                    p.set(x, y, z);
+                    if (!level.hasChunkAt(p)) {
+                        return false;
+                    }
+                    FluidState f = level.getFluidState(p);
+                    if (!f.is(FluidTags.WATER)) {
+                        return false;
+                    }
+                    if (box.maxY < y + 1.0 && box.maxY > y + f.getHeight(level, p) + SURFACE_SLACK) {
+                        return false;                    // its top over the surface (a block with water over it is full)
+                    }
+                    BlockState s = level.getBlockState(p);
+                    VoxelShape shape = s.getCollisionShape(level, p);
+                    if (!shape.isEmpty() && shape.bounds().move(p).intersects(box)) {
+                        for (AABB part : shape.toAabbs()) {
+                            if (part.move(p).intersects(box)) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Whether a cell is open for its body, air or water as it needs (the cell's own middle, low in it). */
     private static boolean open(Level level, Wings wings, BlockPos cell, Map<Long, Boolean> known) {
         return known.computeIfAbsent(cell.asLong(),
-                c -> fits(level, wings.body(new Vec3(cell.getX() + 0.5, cell.getY() + 0.35, cell.getZ() + 0.5))));
+                c -> wings.room(level, wings.body(new Vec3(cell.getX() + 0.5, cell.getY() + 0.35, cell.getZ() + 0.5))));
     }
 
     private record Node(BlockPos cell, double cost, double guess, @Nullable Node from) {

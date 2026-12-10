@@ -74,6 +74,7 @@ public class SavannaEvents {
         event.put(SavannaEntities.RHINOCEROS_BEETLE.get(), com.antcolonies.savanna.animal.RhinocerosBeetleEntity.createAttributes().build());
         event.put(SavannaEntities.DRAGONFLY.get(), com.antcolonies.savanna.animal.DragonflyEntity.createAttributes().build());
         event.put(SavannaEntities.DEATHS_HEAD_HAWK_MOTH.get(), com.antcolonies.savanna.animal.DeathsHeadHawkMothEntity.createAttributes().build());
+        event.put(SavannaEntities.GIANT_WATER_BUG.get(), com.antcolonies.savanna.animal.GiantWaterBugEntity.createAttributes().build());
         event.put(SavannaEntities.HONEY_BEE.get(), com.antcolonies.savanna.animal.HoneyBeeEntity.createAttributes().build());
         event.put(SavannaEntities.HONEY_BEE_QUEEN.get(), com.antcolonies.savanna.animal.HoneyBeeQueenEntity.createAttributes().build());
         event.put(SavannaEntities.MARTIAL_EAGLE.get(), com.antcolonies.savanna.animal.MartialEagleEntity.createAttributes().build());
@@ -446,6 +447,7 @@ public class SavannaEvents {
             event.accept(SavannaItems.RHINOCEROS_BEETLE_SPAWN_EGG);
             event.accept(SavannaItems.DRAGONFLY_SPAWN_EGG);
             event.accept(SavannaItems.DEATHS_HEAD_HAWK_MOTH_SPAWN_EGG);
+            event.accept(SavannaItems.GIANT_WATER_BUG_SPAWN_EGG);
             event.accept(SavannaItems.MARTIAL_EAGLE_SPAWN_EGG);
             event.accept(SavannaItems.MARTIAL_EAGLE_CHICK_SPAWN_EGG);
             event.accept(SavannaItems.CRAB_SPAWN_EGG);

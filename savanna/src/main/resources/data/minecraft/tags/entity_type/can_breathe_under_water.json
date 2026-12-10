@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "antcolonies:bullfrog"
+    "antcolonies:bullfrog",
+    "antcolonies:giant_water_bug"
   ]
 }
