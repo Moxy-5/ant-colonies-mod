@@ -73,7 +73,7 @@ import software.bernie.geckolib.animation.RawAnimation;
  * acacias' sap, hovering with its tongue out ({@code feed_sip}); after a few feeds it rests. Disturbed resting, it throws
  * up its wings, flashes its yellow hind wings and squeaks ({@code threat_squeak}), then flies off. At 4:30 it flies to a
  * day roost: a free tree hole within {@link #REACH_HOLE} blocks (the tree holes' plan {@code docs/plans/tree-holes.md},
- * step 5), else bark. At a hole it lands on the lip under the opening, climbs over onto the sill and walks in, flutters
+ * step 5), else the nearer of bark and a crown's leaves, hanging belly up under them ({@link #underLeaf}). At a hole it lands on the lip under the opening, climbs over onto the sill and walks in, flutters
  * into the dark and rests on the chamber's back wall, head up, its back (the skull) to the opening, drawn a little dimmer
  * there; every way of leaving goes back out over the sill ({@link #wayOut}). A day moth the world puts on bark near a
  * free hole is set in it.
@@ -113,6 +113,12 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     /** How far it looks for each thing (blocks). */
     static final int REACH_LILY = 48, REACH_FRUIT = 24, REACH_SAP = 24, REACH_HIVE = 32, REACH_ROOST = 32, REACH_REST = 12,
             REACH_GROUND = 6;
+    /**
+     * Under a crown (the user's ask, 2026-12-10: "hang under the leaves"; my pick): a leaf's flat underside with open air
+     * under it, at least this many blocks over the ground (a crown, not a bush), is a roost and a rest as bark is, the
+     * nearer of the two its pick; it hangs there belly up, its back to the ground.
+     */
+    static final int UNDER_LEAVES_UP = 3;
     /** How long it sips at a lily's flower, a berry and bark (ticks: five, sixteen and fourteen runs of {@code feed_sip}). */
     static final int LILY_TICKS = 140, FRUIT_TICKS = 460, SAP_TICKS = 400;
     /** It eases in to its tongue's place and back out (ticks). */
@@ -152,6 +158,9 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     static final int OPEN_SKY = 20, OPEN_SKY_PICKS = 3, OVER_TRIES = 6;
     /** Over the treetops planned, found, and its time (a soak's measure). */
     static long overPlanned, overFound, overNanos, overWorstNanos;
+    /** Its day roosts out of a hole chosen (a soak's measure): on bark, under leaves; with no crown leaf in reach; nearest bark and leaf (blocks, summed). */
+    static long roostBark, roostLeaves, roostNoCanopy;
+    static double roostBarkNear, roostLeafNear;
     /** A hive: the least honey it goes in for (kg), what it drinks (kg), how long it stays (ticks), one raid in this many it dies. */
     static final double HONEY_LEAST = 0.1, HONEY_DRUNK = 0.01;
     static final int RAID_STAY = 1200, STUNG_ONE_IN = 6;
@@ -247,8 +256,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     private float perchYaw;
     /** How long it rests where it lands (ticks). */
     private int restFor = REST_SHORTEST;
-    /** Whether it sits on tree bark now (its day roost). */
-    private boolean onBark;
+    /** Whether it sits on a day roost now: tree bark, or under a crown's leaves. */
+    private boolean onRoost;
     /** It has looked for a day roost this day already (none found). */
     private boolean roostTried;
     /** Its hover's coasting speed after a fast flight (blocks a tick). */
@@ -302,8 +311,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     private WayEnd wayEnd = WayEnd.LEAVE;
     @Nullable
     private Perch wayLast;
-    /** Its look round: river lilies, raisin bushes and tree wood 1 to 3 blocks over the ground. */
-    private final List<BlockPos> lilies = new ArrayList<>(), bushes = new ArrayList<>(), trunks = new ArrayList<>();
+    /** Its look round: river lilies, raisin bushes, tree wood 1 to 3 blocks over the ground and crowns' lowest leaves. */
+    private final List<BlockPos> lilies = new ArrayList<>(), bushes = new ArrayList<>(), trunks = new ArrayList<>(), canopy = new ArrayList<>();
     @Nullable
     private BlockPos scannedFrom;
     private int scannedAt = -100000;
@@ -575,8 +584,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         }
         if (!outNow()) {
             if (!night() && !inHole && !roostTried) {
-                roostTried = true;                       // morning: to a day roost, once (on bark: to a free hole if
-                if (onBark) {                            // there is one, else it stays)
+                roostTried = true;                       // morning: to a day roost, once (on bark or under leaves: to a
+                if (onRoost) {                           // free hole if there is one, else it stays)
                     goHole(level, REACH_HOLE, null);
                 } else {
                     goRoost(level);
@@ -611,7 +620,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         }
         if (phaseTicks >= TAKEOFF_TICKS) {
             perch = null;
-            onBark = false;
+            onRoost = false;
             setDoing(HOVER);
             setPhase(flight == null ? Phase.HOLD : Phase.FLY, HOLD_SHORTEST);
         }
@@ -1024,7 +1033,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
     private void sitAt(Perch p, int lasts) {
         perch = p;
         perchYaw = p.yaw;
-        onBark = p.face && p.on != null && woody(level().getBlockState(p.on));
+        onRoost = p.face && p.on != null && (woody(level().getBlockState(p.on)) || p.out.y < -0.5 && level().getBlockState(p.on).is(BlockTags.LEAVES));
         flight = null;
         setPos(p.at);
         setYRot(p.yaw);
@@ -1035,22 +1044,31 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         setPhase(Phase.PERCHED, lasts);
     }
 
-    /** To a day roost: a free tree hole within its reach, else bark within {@link #REACH_ROOST} blocks (else a rest near). */
+    /**
+     * To a day roost: a free tree hole within its reach, else bark or a crown's leaves within {@link #REACH_ROOST} blocks
+     * (else a rest near).
+     */
     private void goRoost(ServerLevel level) {
         if (goHole(level, REACH_HOLE, null)) {
             return;
         }
-        Perch p = barkPerch(level, REACH_ROOST, null);
+        Perch p = roostPerch(level, REACH_ROOST, null);
+        if (p != null) {
+            countRoost(p);
+        }
         if (p != null && goPerch(level, p, REST_SHORTEST)) {
             return;
         }
         restNear(level, REST_SHORTEST, REST_LONGEST);
     }
 
-    /** A rest: bark within {@link #REACH_REST} blocks, else a plant's top or the ground near; else it hovers and looks again. */
+    /**
+     * A rest: bark or a crown's leaves within {@link #REACH_REST} blocks, else a plant's top or the ground near; else it
+     * hovers and looks again.
+     */
     private void restNear(ServerLevel level, int shortest, int longest) {
         int rest = shortest + random.nextInt(longest - shortest + 1);
-        Perch p = barkPerch(level, REACH_REST, null);
+        Perch p = roostPerch(level, REACH_REST, null);
         if (p != null && goPerch(level, p, rest)) {
             return;
         }
@@ -1086,20 +1104,50 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         return clingRoom(level, p) ? p : null;
     }
 
-    /** Whether its folded body has room on a face perch: out from the face, a little each side, its length up and down. */
+    /**
+     * Whether its folded body has room on a face perch: out from the face, a little each side, its length along its head
+     * (up and down on bark, level under leaves).
+     */
     static boolean clingRoom(LevelReader level, Perch p) {
         if (!(level instanceof Level l)) {
             return true;
         }
-        Vec3 side = new Vec3(-p.out.z, 0, p.out.x);
-        Vec3 a = p.at.add(p.out.scale(0.005)).add(side.scale(0.16)).add(0, -0.22, 0);
-        Vec3 b = p.at.add(p.out.scale(0.2)).add(side.scale(-0.16)).add(0, 0.22, 0);
+        Vec3 side = p.head.cross(p.out).normalize();
+        Vec3 a = p.at.add(p.out.scale(0.005)).add(side.scale(0.16)).add(p.head.scale(-0.22));
+        Vec3 b = p.at.add(p.out.scale(0.2)).add(side.scale(-0.16)).add(p.head.scale(0.22));
         return HoverFlight.fits(l, new AABB(a, b));
     }
 
-    /** The bark perch within reach (from its look round), nearest first with a little chance, none another moth's. */
+    /**
+     * Hanging under a leaf: its feet on the leaf's underside in the middle of the cell, belly up, its back to the ground,
+     * heading {@code yaw}; null unless the leaf's underside is flat the whole cell wide (a whole leaf, or a rim's plate),
+     * the block under it is air (no hanging thorns or pods in the way) and its body has room.
+     */
     @Nullable
-    Perch barkPerch(ServerLevel level, double reach, @Nullable Vec3 awayFrom) {
+    static Perch underLeaf(LevelReader level, BlockPos leaf, float yaw) {
+        BlockState s = level.getBlockState(leaf);
+        if (!s.is(BlockTags.LEAVES) || !level.getBlockState(leaf.below()).isAir()) {
+            return null;
+        }
+        net.minecraft.world.phys.shapes.VoxelShape shape = s.getCollisionShape(level, leaf);
+        if (shape.isEmpty()) {
+            return null;
+        }
+        AABB b = shape.bounds();
+        if (b.minX > 0.01 || b.minZ > 0.01 || b.maxX < 0.99 || b.maxZ < 0.99) {
+            return null;
+        }
+        Vec3 at = new Vec3(leaf.getX() + 0.5, leaf.getY() + b.minY - CLING, leaf.getZ() + 0.5);
+        Perch p = new Perch(at, DOWN, HoneyBeeEntity.headAt(yaw, 0), yaw, true, leaf.immutable());
+        return clingRoom(level, p) ? p : null;
+    }
+
+    /**
+     * The roost within reach (from its look round): bark on a trunk or the underside of a crown's leaves, nearest first with
+     * a little chance, none another moth's. Under leaves it hangs headed the way it comes in from.
+     */
+    @Nullable
+    Perch roostPerch(ServerLevel level, double reach, @Nullable Vec3 awayFrom) {
         scan(level);
         List<DeathsHeadHawkMothEntity> others = otherMoths(level, reach + 4);
         Perch best = null;
@@ -1120,6 +1168,23 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
                     bestScore = score;
                     break;
                 }
+            }
+        }
+        for (BlockPos leaf : canopy) {
+            double d = Math.sqrt(leaf.distToCenterSqr(position()));
+            if (d > reach || perch != null && leaf.equals(perch.on)) {
+                continue;
+            }
+            Vec3 c = Vec3.atBottomCenterOf(leaf);       // (where it would hang)
+            double score = d + random.nextDouble() * 4.0 + (awayFrom != null && awayFrom.distanceTo(c) < AWAY_NEAR ? 50 : 0);
+            if (score >= bestScore) {
+                continue;
+            }
+            float yaw = Math.abs(c.x - getX()) + Math.abs(c.z - getZ()) > 0.1 ? yawOf(c.subtract(position())) : getYRot();
+            Perch p = underLeaf(level, leaf, yaw);
+            if (p != null && !taken(others, p.at) && HoverFlight.fits(level, WINGS.body(p.approach()))) {
+                best = p;
+                bestScore = score;
             }
         }
         return best;
@@ -1342,7 +1407,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         hole = null;
         perch = null;
         landing = null;
-        onBark = false;
+        onRoost = false;
         roostTried = false;
         squeaks++;
         playSound(SavannaSounds.MOTH_SQUEAK.get(), 0.9F, 0.9F + random.nextFloat() * 0.2F);
@@ -1397,7 +1462,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
      * Its look round (kept {@link #SCAN_EVERY} ticks unless it moved {@link #SCAN_MOVED} blocks): each column's top within
      * {@link #REACH_LILY} blocks holds a river lily's or raisin bush's root block (they have no collision, so the ground's
      * height reaches them); a column topped by tree wood or leaves is followed down to the ground, and its tree wood 1 to 3
-     * blocks over the ground is bark it may rest on (the acacias' trunks give sap at the lowest two).
+     * blocks over the ground is bark it may rest on (the acacias' trunks give sap at the lowest two); a column with leaves
+     * over the ground has its lowest leaf, when {@link #UNDER_LEAVES_UP} or more over the ground, to hang under.
      */
     void scan(ServerLevel level) {
         BlockPos at = blockPosition();
@@ -1408,6 +1474,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         lilies.clear();
         bushes.clear();
         trunks.clear();
+        canopy.clear();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         int r = REACH_LILY, roost = Math.max(REACH_ROOST, REACH_SAP);
         // chunk by chunk, each read once (a column's blocks straight from its chunk, not looked up for each block)
@@ -1454,9 +1521,22 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
                 p.setY(h - 1);
                 BlockState top = chunk.getBlockState(p);
                 if (!woody(top) && !top.is(BlockTags.LEAVES)) {
+                    int leaves = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
+                    for (int y = h; y <= leaves && leaves >= h + UNDER_LEAVES_UP; y++) {
+                        p.setY(y);                       // under a crown: its lowest leaf, high enough over the ground
+                        if (chunk.getBlockState(p).is(BlockTags.LEAVES)) {
+                            if (y >= h + UNDER_LEAVES_UP) {
+                                canopy.add(p.immutable());
+                            }
+                            break;
+                        }
+                    }
                     continue;
                 }
-                int y = h - 1, floor = Math.max(level.getMinBuildHeight(), h - 48);
+                // down to the ground, noting the column's lowest leaf with no wood under it (the mod's own leaves are no
+                // LeavesBlock, so the heightmap above stops on them: a crown of them is read here)
+                int y = h - 1, floor = Math.max(level.getMinBuildHeight(), h - 48), lowLeaf = Integer.MIN_VALUE;
+                boolean woodUnder = false;
                 while (y > floor) {
                     p.setY(y);
                     BlockState b = chunk.getBlockState(p);
@@ -1465,7 +1545,16 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
                     if (!through) {
                         break;
                     }
+                    if (b.is(BlockTags.LEAVES)) {
+                        lowLeaf = y;
+                        woodUnder = false;
+                    } else if (woody(b)) {
+                        woodUnder = true;
+                    }
                     y--;
+                }
+                if (lowLeaf != Integer.MIN_VALUE && !woodUnder && lowLeaf >= y + 1 + UNDER_LEAVES_UP) {
+                    canopy.add(new BlockPos(x, lowLeaf, z));
                 }
                 for (int k = 1; k <= 3; k++) {
                     p.setY(y + k);
@@ -2330,7 +2419,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             if (goHole(level, REACH_ROOST, from)) {
                 return;
             }
-            Perch p = barkPerch(level, REACH_ROOST, from);
+            Perch p = roostPerch(level, REACH_ROOST, from);
             if (p != null && p.at.distanceTo(from) >= AWAY_NEAR && goPerch(level, p, REST_SHORTEST)) {
                 roostTried = true;                       // (it stays on that bark today)
                 return;
@@ -2409,7 +2498,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
 
     /**
      * Put down (spawned, an egg, a summon, a test): beside a block's side within 0.6 blocks it clings to it (tree bark,
-     * or any wall); on the ground or a plant's top it sits there; else it hovers.
+     * or any wall); within 0.6 under a leaf it hangs from it; on the ground or a plant's top it sits there; else it hovers.
      */
     void settleWhereItIs() {
         settle = false;
@@ -2443,6 +2532,11 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         }
         if (best != null) {
             sitAt(best, rest);
+            return;
+        }
+        Perch hang = onGround || onPlant ? null : underLeaf(level(), BlockPos.containing(getX(), getY() + 0.6, getZ()), getYRot());
+        if (hang != null && hang.at.y - getY() <= 0.6) {
+            sitAt(hang, rest);                           // just under a leaf: hanging from it
             return;
         }
         if (onGround || onPlant) {
@@ -2563,7 +2657,7 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
             setDoing(CALM);
             setPhase(Phase.PERCHED, REST_SHORTEST);
             settle = false;
-            onBark = p.face;                             // (the block is read on its first tick by its roost)
+            onRoost = p.face;                            // (the block is read on its first tick by its roost)
         } else {
             perch = null;
             settle = true;                               // (the world read on its first tick, not while it loads)
@@ -2590,6 +2684,9 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         out.put("why", why.name());
         // its tree hole: none, flying to one, on its way in or out, in it
         out.put("hole", inHole && way.isEmpty() ? "in" : hole != null && !way.isEmpty() ? "way" : hole != null ? "to" : "none");
+        // hanging under a leaf (perched belly up), or landing to hang there
+        Perch p = phase == Phase.LAND ? landing : perch;
+        out.put("hang", p != null && p.out.y < -0.5 ? (phase == Phase.LAND ? "landing" : "yes") : "no");
     }
 
     // --- for tests -----------------------------------------------------------------------------------------------------------------
@@ -2607,9 +2704,21 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
         return perch != null ? perch.at : null;
     }
 
-    /** Whether it clings to a face (bark, a wall, a comb) now. */
+    /** Whether it clings to a face (bark, a wall, a comb, a leaf's underside) now. */
     public boolean onFaceForTests() {
         return perch != null && perch.face && phase == Phase.PERCHED;
+    }
+
+    /** Whether it hangs under a leaf now (belly up, its back to the ground), and the leaf. */
+    @Nullable
+    public BlockPos underLeafForTests() {
+        return perch != null && phase == Phase.PERCHED && perch.out.y < -0.5 && perch.on != null
+                && level().getBlockState(perch.on).is(BlockTags.LEAVES) ? perch.on : null;
+    }
+
+    /** How many crown leaves its last look round found to hang under. */
+    public int canopyForTests() {
+        return canopy.size();
     }
 
     @Nullable
@@ -2706,8 +2815,8 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
 
     /** What it is doing, for a soak's notes: its phase, why, its roost try, its hole, where it lands. */
     public String stateForTests() {
-        return String.format(java.util.Locale.ROOT, "%s %d/%d, why %s, roost tried %s, on bark %s, hole %s%s, refused %s, landing %s", phase,
-                phaseTicks, phaseFor, why, roostTried, onBark, hole == null ? "none" : hole.toShortString(), inHole ? " (in)" : "",
+        return String.format(java.util.Locale.ROOT, "%s %d/%d, why %s, roost tried %s, on roost %s, hole %s%s, refused %s, landing %s", phase,
+                phaseTicks, phaseFor, why, roostTried, onRoost, hole == null ? "none" : hole.toShortString(), inHole ? " (in)" : "",
                 refusedHole == null ? "none" : refusedHole.toShortString(), landing == null ? "none" : landing.on == null ? "air" : landing.on.toShortString());
     }
 
@@ -2754,6 +2863,35 @@ public class DeathsHeadHawkMothEntity extends SmallCreature {
 
     /** How far it looks for a tree hole (a test's own holes only: other tests' holes are on the same list). */
     /** Its flights over the treetops so far in this server (a soak's measure): planned, found, and their time. */
+    /** A day roost chosen, for a soak's measure: which kind, and how near the nearest of each was. */
+    private void countRoost(Perch p) {
+        if (p.out.y < -0.5) {
+            roostLeaves++;
+        } else {
+            roostBark++;
+        }
+        if (canopy.isEmpty()) {
+            roostNoCanopy++;
+        }
+        roostBarkNear += nearestOf(trunks);
+        roostLeafNear += nearestOf(canopy);
+    }
+
+    private double nearestOf(List<BlockPos> list) {
+        double best = REACH_ROOST;
+        for (BlockPos q : list) {
+            best = Math.min(best, Math.sqrt(q.distToCenterSqr(position())));
+        }
+        return best;
+    }
+
+    public static String roostsForSoaks() {
+        long n = roostBark + roostLeaves;
+        return String.format(java.util.Locale.ROOT, "day roosts out of a hole: bark %d, leaves %d (%d with no crown leaf in reach), nearest bark %.1f, "
+                + "nearest leaf %.1f blocks on average", roostBark, roostLeaves, roostNoCanopy, n == 0 ? 0.0 : roostBarkNear / n,
+                n == 0 ? 0.0 : roostLeafNear / n);
+    }
+
     public static String overTheTopsForSoaks() {
         return String.format(java.util.Locale.ROOT, "over the treetops %d planned, %d found, %.2f ms each, %.2f ms at most", overPlanned,
                 overFound, overPlanned == 0 ? 0.0 : overNanos / 1e6 / overPlanned, overWorstNanos / 1e6);

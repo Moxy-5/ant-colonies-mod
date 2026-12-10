@@ -377,7 +377,7 @@ public final class HoleSoak {
         List<DeathsHeadHawkMothEntity> moths = moths(level);
         Map<Long, Integer> byHole = new HashMap<>();
         Map<String, Integer> phases = new TreeMap<>();
-        int inHole = 0, onBark = 0, missed = 0, noHole = 0;
+        int inHole = 0, onBark = 0, underLeaves = 0, missed = 0, noHole = 0;
         Set<Long> taken = new HashSet<>();
         for (DeathsHeadHawkMothEntity m : moths) {
             BlockPos h = m.holeForTests();
@@ -395,7 +395,10 @@ public final class HoleSoak {
                     look(level, "a moth in a hole with no hole block at " + h.toShortString() + " (moth at " + m.blockPosition().toShortString() + ")");
                 }
             } else if (m.phaseForTests() == DeathsHeadHawkMothEntity.Phase.PERCHED) {
-                onBark++;
+                onBark++;                                // (bark or leaves: its roost out of a hole)
+                if (m.underLeafForTests() != null) {
+                    underLeaves++;
+                }
                 if (when.equals("noon") || when.equals("after")) {
                     BlockPos nearest = null;
                     for (BlockPos free : holes) {
@@ -406,7 +409,7 @@ public final class HoleSoak {
                     }
                     if (nearest != null) {
                         missed++;
-                        look(level, when + ": a moth on bark at " + m.blockPosition().toShortString() + " with a free hole at "
+                        look(level, when + ": a moth on bark or leaves at " + m.blockPosition().toShortString() + " with a free hole at "
                                 + nearest.toShortString() + " (" + Math.round(Math.sqrt(nearest.distToCenterSqr(m.position()))) + " blocks): "
                                 + m.roostWhyForTests(nearest) + " [" + m.stateForTests() + "]");
                     }
@@ -438,10 +441,10 @@ public final class HoleSoak {
         }
         double ms = msN == 0 ? server.getAverageTickTimeNanos() / 1e6 : msSum / msN;
         note(level, String.format(Locale.ROOT, "%-6s trees %d (age 0.8 or more %d, with a hole %d); empty holes %d (%d free of moths, stale %d); "
-                + "hives %d (in holes %d, hanging %d, stale %d), old combs %d; moths %d: in holes %d, on bark %d (%d with a free hole in reach)%s; "
-                + "two in a hole %d, in no hole %d; %.1f ms a tick", when, trees, big, holed, holes.size(), free, stale, hives, inHoles, hanging,
-                staleHives, oldCombs, moths.size(), inHole, onBark, missed, phases.isEmpty() ? "" : ", else " + phases, shared, noHole, ms)
-                + "; " + DeathsHeadHawkMothEntity.overTheTopsForSoaks());
+                + "hives %d (in holes %d, hanging %d, stale %d), old combs %d; moths %d: in holes %d, on bark or leaves %d (%d under leaves, %d with a free hole "
+                + "in reach)%s; two in a hole %d, in no hole %d; %.1f ms a tick", when, trees, big, holed, holes.size(), free, stale, hives, inHoles,
+                hanging, staleHives, oldCombs, moths.size(), inHole, onBark, underLeaves, missed, phases.isEmpty() ? "" : ", else " + phases, shared, noHole, ms)
+                + "; " + DeathsHeadHawkMothEntity.overTheTopsForSoaks() + "; " + DeathsHeadHawkMothEntity.roostsForSoaks());
         msSum = 0;
         msN = 0;
         add("counts " + when, 1);
@@ -452,8 +455,9 @@ public final class HoleSoak {
         if (when.equals("noon")) {
             add("moths at noon", moths.size());
             add("moths in holes at noon", inHole);
-            add("moths on bark at noon", onBark);
-            add("moths on bark at noon with a free hole in reach", missed);
+            add("moths on bark or leaves at noon", onBark);
+            add("moths under leaves at noon", underLeaves);
+            add("moths on bark or leaves at noon with a free hole in reach", missed);
             add("empty holes at noon", holes.size());
             add("hives in holes at noon", inHoles);
             add("hives at noon", hives);

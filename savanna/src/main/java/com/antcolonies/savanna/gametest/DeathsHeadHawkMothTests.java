@@ -618,6 +618,118 @@ public class DeathsHeadHawkMothTests {
     }
 
     /**
+     * At 5:00 a moth with no hole or bark near flies in under a new acacia's crown (a layer of its canopy leaves 4 blocks
+     * over the ground, white thorns hanging under its near edge) and hangs belly up from a leaf's underside, never over the
+     * thorns, never under the low bush of the same leaves nearer it (1 block over the ground), and stays there; saved and
+     * loaded, it hangs there still. (The acacias' leaves are no Minecraft leaves block: the heightmap with no leaves stops on
+     * them, the look round's other way; oak leaves are read in {@link #aMothTakesTheNearerOfBarkAndLeaves}.)
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aMothHangsUnderACrownsLeavesByDay(GameTestHelper helper) {
+        TestClock.still(helper, 5.0);
+        ServerLevel level = helper.getLevel();
+        SmallCreatureTests.field(helper, 0, 0, 24, 24);
+        BlockState leaf = AcaciaBlocks.UMBRELLA_THORN.leaves().get().defaultBlockState();
+        for (BlockPos q : BlockPos.betweenClosed(new BlockPos(12, FEET + 4, 12), new BlockPos(18, FEET + 4, 18))) {
+            level.setBlock(helper.absolutePos(q), leaf, 2);              // the crown
+        }
+        for (BlockPos q : BlockPos.betweenClosed(new BlockPos(12, FEET + 3, 12), new BlockPos(18, FEET + 3, 12))) {
+            level.setBlock(helper.absolutePos(q), AcaciaBlocks.HANGING_THORNS.get().defaultBlockState(), 2);
+        }
+        for (BlockPos q : BlockPos.betweenClosed(new BlockPos(3, FEET, 3), new BlockPos(4, FEET + 1, 4))) {
+            level.setBlock(helper.absolutePos(q), leaf, 2);              // a low bush beside it
+        }
+        DeathsHeadHawkMothEntity m = moth(helper, 6.5, FEET + 2, 6.5);
+        int crownY = helper.absolutePos(new BlockPos(0, FEET + 4, 0)).getY();
+        Vec3[] last = new Vec3[2];
+        int[] hung = {0};
+        helper.onEachTick(() -> {
+            keepsToTheAir(helper, m, last);
+            BlockPos under = m.underLeafForTests();
+            helper.assertFalse(m.phaseForTests() == Phase.PERCHED && under == null && m.tickCount > 5,
+                    "it should hang under the crown, not rest anywhere else: " + m.about());
+            if (under != null) {
+                helper.assertTrue(level.getBlockState(under.below()).isAir(), "it hangs over the thorns at " + under.toShortString());
+                helper.assertTrue(under.getY() == crownY && Math.abs(m.getY() - (crownY - DeathsHeadHawkMothEntity.CLING)) < 1.0E-6,
+                        "it should hang with its feet on the crown's underside, is at " + m.position() + " under " + under.toShortString());
+                hung[0]++;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hung[0] >= 200, "it should hang under the crown and stay: " + hung[0] + " ticks, " + m.about());
+            CompoundTag tag = new CompoundTag();
+            m.saveWithoutId(tag);
+            DeathsHeadHawkMothEntity n = SavannaEntities.DEATHS_HEAD_HAWK_MOTH.get().create(level);
+            n.load(tag);
+            helper.assertTrue(m.underLeafForTests().equals(n.underLeafForTests()), "loaded, it should hang under the same leaf: "
+                    + n.underLeafForTests());
+            helper.assertTrue(m.canopyForTests() == 49, "its look round should find the crown's 49 leaves (not the bush's 4): "
+                    + m.canopyForTests());
+            SavannaMod.LOGGER.info("[moth] hangs under the leaf at {} ({} crown leaves seen)", m.underLeafForTests().toShortString(),
+                    m.canopyForTests());
+        });
+    }
+
+    /**
+     * At noon a player comes within a block of a moth on a trunk's bark under its crown (no other tree near): it warns,
+     * then flies up and hangs under the crown's leaves, 6 or more blocks from the player (the same trunk's bark is too near
+     * the danger).
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aMothDisturbedOnBarkFliesUpUnderItsCrown(GameTestHelper helper) {
+        TestClock.still(helper, 12.0);
+        ServerLevel level = helper.getLevel();
+        SmallCreatureTests.field(helper, 0, 0, 24, 24);
+        BlockState leaf = AcaciaBlocks.UMBRELLA_THORN.leaves().get().defaultBlockState();
+        trunk(helper, 12, 12, 5, false);
+        for (BlockPos q : BlockPos.betweenClosed(new BlockPos(4, FEET + 5, 4), new BlockPos(20, FEET + 5, 20))) {
+            level.setBlock(helper.absolutePos(q), leaf, 2);              // its crown (the acacia's own leaves)
+        }
+        DeathsHeadHawkMothEntity m = moth(helper, 13.5, FEET + 1, 12.5);
+        helper.assertTrue(m.onFaceForTests() && m.underLeafForTests() == null, "it should start on the trunk's bark: " + m.about());
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        Vec3 by = m.position().add(0.6, 0, 0);
+        player.moveTo(by.x, helper.absolutePos(new BlockPos(0, FEET, 0)).getY(), by.z, 90, 0);
+        Vec3 from = player.position();
+        Vec3[] last = new Vec3[2];
+        helper.onEachTick(() -> keepsToTheAir(helper, m, last));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(m.squeaksForTests() == 1 && m.underLeafForTests() != null && m.position().distanceTo(from) >= 6.0,
+                    "disturbed, it should squeak and fly up under its crown, 6 or more from the player: " + m.about());
+            player.discard();
+        });
+    }
+
+    /**
+     * At 5:00 each of two moths takes the nearer roost: one beside a bare trunk clings to its bark with a crown 13 blocks
+     * off, one under a crown's edge hangs under its leaves with the trunk 13 blocks off.
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aMothTakesTheNearerOfBarkAndLeaves(GameTestHelper helper) {
+        TestClock.still(helper, 5.0);
+        ServerLevel level = helper.getLevel();
+        SmallCreatureTests.field(helper, 0, 0, 32, 16);
+        BlockState leaf = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        trunk(helper, 4, 8, 5, false);
+        for (BlockPos q : BlockPos.betweenClosed(new BlockPos(20, FEET + 4, 4), new BlockPos(28, FEET + 4, 12))) {
+            level.setBlock(helper.absolutePos(q), leaf, 2);
+        }
+        DeathsHeadHawkMothEntity atBark = moth(helper, 6.5, FEET + 2, 6.5), atCrown = moth(helper, 19.5, FEET + 2, 8.5);
+        Vec3[] lastA = new Vec3[2], lastB = new Vec3[2];
+        helper.onEachTick(() -> {
+            keepsToTheAir(helper, atBark, lastA);
+            keepsToTheAir(helper, atCrown, lastB);
+        });
+        helper.succeedWhen(() -> {
+            Vec3 a = atBark.perchForTests();
+            helper.assertTrue(atBark.onFaceForTests() && atBark.underLeafForTests() == null && a != null && a.distanceTo(
+                    Vec3.atCenterOf(helper.absolutePos(new BlockPos(4, FEET + 1, 8)))) < 3, "the first should cling to the trunk's bark: "
+                    + atBark.about());
+            helper.assertTrue(atCrown.underLeafForTests() != null, "the second should hang under the crown: " + atCrown.about());
+        });
+    }
+
+    /**
      * By day the world puts a moth beside a lone trunk's bark 8 blocks from a free tree hole: it is set in the hole at
      * once, on its roost. A second put down there finds the hole taken and clings to the bark.
      */

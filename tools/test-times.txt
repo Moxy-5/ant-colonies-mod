@@ -254,9 +254,11 @@ amonitorknockedintothewatersettlesintotheswim 0.79
 amonitorwatchestrailsandbitesaplayer 0.73
 amonitorwhosestepisbrokenmidclimbfallsback 0.30
 amothcirclesalightthenrestsbyit 0.06
+amothdisturbedonbarkfliesupunderitscrown 0.02
 amothfeedsatripefruitwithouttakingit 0.05
 amothfliesoffwhenitsholeisbrokenorfilled 0.01
 amothfliesoverthetreetopstoafartreehole 0.02
+amothhangsunderacrownsleavesbyday 0.05
 amothinaholesqueaksataplayerlookinginandleaves 0.04
 amothraidsahangingcombandthebeesletitbe 0.36
 amothraidsahollowinandoutthroughitshole 0.08
@@ -266,6 +268,7 @@ amothsavedinaholeisbackinitwhenloaded 0.00
 amothsipsnectaratanopenriverlily 0.06
 amothsipssapatalivingacacianeveradeadone 0.13
 amothstungtodeathinahollowfallsoutandlies 0.08
+amothtakesthenearerofbarkandleaves 0.01
 amothwarnsaplayerthenfliesoff 0.08
 amoundaskedwithnoplankeptnevergrowsitonthegamesownthread 0.33
 amoundblockisbuiltinlayersandmustsetbeforemoreisstackedonit 0.00

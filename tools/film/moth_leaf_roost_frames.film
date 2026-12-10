@@ -1,0 +1,66 @@
+# The death's-head hawk moth hanging under a crown's leaves, frame by frame (2026-12-10, the user's ask: "hang under the
+# leaves"; CLAUDE.md's hard rule: checked in the game, frozen and stepped, from three sides). WAITS FOR THE USER'S GO (no
+# films till the user says so, 2026-12-09). A wide umbrella thorn crown (one layer of its canopy leaves, 4 blocks over the
+# grass) on a short trunk; the clock stands at 5:00 (its morning: off to a day roost, no tree hole near).
+#   takes: the moth (named film-moth) flown in from the open east of the crown to the leaf nearest it, its landing roll
+#   under the leaf (frozen and stepped, 2 ticks a picture: it rolls belly up about its length as it rises the last 0.36
+#   blocks to the leaf); hanging there seen from three sides and from a player's eyes on the ground 2.5 blocks off; a hit
+#   (the damage command): its wings up and the squeak hanging, its takeoff roll back upright (frozen and stepped), then off.
+#   ./gradlew runFilm -PfilmScene=tools/film/moth_leaf_roost_frames.film   pictures in run-film/screenshots/moth_leaf_roost/
+# The ground: grass at y -62 (top -61), air to -50, over x 30..64, z -16..16. The crown: umbrella thorn canopy at y -57
+# (its underside -57.0, 4 blocks over the grass) over x 38..54, z -8..8. The trunk: x 46, z 0, y -61 to -58 (under the
+# crown's middle). The moth starts at 57.5 -59 7.5 (east of the crown's corner, open sky over it): the nearest leaves are
+# the crown's east edge, 3.9 blocks off, the trunk's bark 13 off, so it hangs under the edge, somewhere in x 51..54,
+# z 2..8 (the pick's little chance), its feet at y -57.014, its approach 0.36 under them.
+# Camera check (2026-12-10, every camera against every block and body for the whole film): every camera is aimed at the
+# moth and placed from it (2.0 to 2.6 off, 0.4 to 2.4 under it), so all stand in y -59.4 to -57.4: the open air under the
+# crown (the leaves are only at y -57, the grass top at -61), x 48.4 to 57.1 (the trunk is at x 46 to 47: never near),
+# z -0.6 to 10.6 (past z 8 out from under the crown in open air). Nothing else is in the scene; the moth's own box is
+# 0.42 wide and the nearest camera 2.0 from it. Hit, it flies 6 to 12 blocks off, or to another leaf 6 from the hit: it may
+# cross a camera's view for a frame on its way off; it is what is filmed.
+scene moth_leaf_roost
+cmd time set 23000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+camera 50.5 -59.4 20.0 180 -10
+wait 40
+cmd fill 30 -61 -16 64 -50 16 minecraft:air
+cmd fill 30 -62 -16 64 -62 16 minecraft:grass_block
+cmd fill 46 -61 0 46 -58 0 antcolonies:umbrella_thorn_trunk
+cmd fill 38 -57 -8 54 -57 8 antcolonies:umbrella_thorn_canopy
+lens 40
+wait 40
+# --- the moth flies in under the crown's edge, and its landing roll (frozen and stepped)
+cmd summon antcolonies:deaths_head_hawk_moth 57.5 -59 7.5 {OwnSize:1.0f,Coat:0b,CustomName:'"film-moth"'}
+until hang=landing,name=film-moth 600 freeze
+aim film-moth
+cam front 0 -0.4 -2.6
+cam side 2.6 -0.4 0
+cam three 1.8 -0.8 -1.8
+record on 1 all
+burst moth_leaf_land 9 2
+record off
+cmd tick unfreeze
+until hang=yes,name=film-moth 100
+# --- hanging there: three sides, and as a player on the ground sees it
+shot moth_leaf_hang
+cam off
+cam eye 0 -2.4 -2.5
+shot moth_leaf_hang_from_the_ground
+cam off
+# --- hit: its warning hanging, and its takeoff roll back upright (frozen and stepped), then off
+cam front 0 -0.4 -2.6
+cam side 2.6 -0.4 0
+cam three 1.8 -0.8 -1.8
+cmd tick freeze
+cmd damage @e[name=film-moth,limit=1] 0.5
+record on 1 all
+burst moth_leaf_warn 20 3
+cmd tick unfreeze
+until phase=TAKEOFF,name=film-moth 200 freeze
+burst moth_leaf_takeoff 10 2
+record off
+cmd tick unfreeze
+cam off
+aim off

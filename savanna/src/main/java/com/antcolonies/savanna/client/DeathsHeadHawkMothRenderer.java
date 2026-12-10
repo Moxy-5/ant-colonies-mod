@@ -20,8 +20,9 @@ import net.minecraft.world.phys.Vec3;
  * Draws the death's-head hawk moth (Neon's prey batch 2, {@code docs/plans/prey-batch-2-game.md} step 4): a small creature,
  * solid (Neon's card: its wings are solid boxes, no see-through), its two coats by {@link DeathsHeadHawkMothEntity#coat}. On
  * what it sits on it is turned as it clings there ({@link DeathsHeadHawkMothEntity#surface}: head up on bark, on a comb's
- * bees, head down coming out of a hollow, level on the ground); in the air along its heading; taking off it turns from the
- * one to the other over its takeoff, and landing back, as the honey bee does. Inside a hive's hollow it is not drawn; deep
+ * bees, head down coming out of a hollow, belly up under a crown's leaves, level on the ground); in the air along its
+ * heading; taking off it turns from the one to the other over its takeoff, and landing back, as the honey bee does (under
+ * leaves a roll about its length: the two turns share its head's way). Inside a hive's hollow it is not drawn; deep
  * in a tree hole (its day roost, the tree holes' plan step 5) it is drawn a little dimmer ({@link DeathsHeadHawkMothEntity#holeDim}).
  */
 public class DeathsHeadHawkMothRenderer extends SmallCreatureRenderer<DeathsHeadHawkMothEntity> {

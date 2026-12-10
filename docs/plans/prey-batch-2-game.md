@@ -374,3 +374,27 @@ lights circled then rested by; the cruising height on long flights.
   woodland hive's spare honey a day, and the bees' cost does not change (no bee comes out at night for a moth). One raid
   in 6 kills the moth: the group spawns another. The look round at 2 ms once in 20 s for each of at most 4 moths is about
   0.4 ms a second, under 1 in 100 of a tick's time.
+- **Under the leaves (2026-12-10, `claude/moth-leaf-roost`; the user asked about moths on treetops, Claude recommended
+  under the leaves instead, the user: "That sounds great lets add that"):** a crown's lowest leaf with air under it, 3 or
+  more blocks over the ground (my pick: a crown, not a bush), is a roost and a rest as bark is (`underLeaf`, the look
+  round's `canopy`); the nearer of the two wins, with the same little chance (`roostPerch`, was `barkPerch`), a free tree
+  hole still first. It hangs belly up from the leaf's underside in the middle of the cell, its back to the ground, headed
+  the way it came in, on `idle_perch` turned there (the same pose as on bark, turned by its surface: the feet and body
+  sit against the leaf as they sit against bark); its landing and takeoff roll it about its length (the renderer's
+  surface-to-air turn, unchanged). Only a flat underside the cell wide (a whole leaf, an umbrella thorn rim's plate) with
+  air under it (no hanging thorns or pods); a moth put down within 0.6 under a leaf hangs from it. Why not the treetops:
+  the real moth hides by day (bark, foliage), the top of a crown is open sky to the birds and our eagle, and a player on
+  the ground never sees it there; under the leaves a player standing under a tree looks up and sees it. Not changed:
+  spawning by day stays on bark; a player walking under it does not set off its warning (it hangs 3 or more blocks up),
+  a hit does. Disturbed on bark by day, the same trunk's bark is too near the danger, so it flies up under its own crown
+  (the rule as it was: the nearest roost 6 or more from the danger). The mod's leaves are no Minecraft `LeavesBlock`, so
+  the heightmap with no leaves stops on them: the look round reads a crown of them on its way down each column (the first
+  soak found none at all; BUGS 641 for the rest of the mod). Tests `aMothHangsUnderACrownsLeavesByDay` (the acacia's own
+  canopy, thorns hanging under its edge), `aMothTakesTheNearerOfBarkAndLeaves` (oak leaves), `aMothDisturbedOnBarkFliesUpUnderItsCrown`
+  (`land`); film `tools/film/moth_leaf_roost_frames.film` written, cameras checked, **not filmed** (the user's rule).
+  **Measured (the tree holes soak, 2 worlds, 2 days, `HoleSoak` now counts the day roosts):** of 14 day roosts out of a
+  hole, 2 were under leaves: a moth ends its night sipping sap at a trunk, so at dawn the bark is 2 to 7 blocks off and
+  the nearest leaf with open air under it 9 to 16 (the leaves nearer the trunk lie over limbs); leaves win when it ends
+  the night away from trunks, and whenever it is disturbed on bark. No other count changed (every hole taken, none
+  missed, nothing stale). The look round, alone on one server in `theMothsLookRoundFindsItsFoodsCheaply`: 2.1 to 2.3 ms
+  where it was 1.5 without the crowns, once in 20 s a moth (4 moths: about 0.14 ms a second more).
