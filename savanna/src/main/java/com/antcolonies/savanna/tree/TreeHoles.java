@@ -34,8 +34,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  * each (out of the trunk, never into another trunk or a baobab's own hollow core). It reads its cells through
  * {@link Cells}, so the same rule judges a tree's shape before it stands ({@link #places}, the bees' hollows too) and the world.
  *
- * <p><b>A tree's holes</b> (step 2): how many it has ({@link #wanted}: heart rot's hollow stage in a new acacia, an old
- * baobab's hollow core), where ({@link #places}, its lower block {@link #LOWEST} or more up, picked by the tree's own
+ * <p><b>A tree's holes</b> (step 2): how many it has ({@link #wanted}: heart rot's hollow stage in a new acacia, any grown
+ * baobab), where ({@link #places}, its lower block {@link #LOWEST} or more up, picked by the tree's own
  * dice, {@link #next}); opened by the tree book out of sight ({@link #open}), laid by new land with the tree
  * ({@link #lay}), the tree's record counting them.
  */
@@ -168,11 +168,11 @@ public final class TreeHoles extends SavedData {
     static final int APART = 2;
     /** Rot days a camel thorn opens its second hole (my pick: 16 days after its first, its trunk the thickest). */
     static final double SECOND_FROM = HeartRot.HOLLOW_FROM + 16;
-    /** A baobab's core is hollow from this age (its shape, {@code BaobabShape}): from then it has 1 to {@link #BAOBAB_MOST}. */
-    static final double BAOBAB_FROM = 1.1;
+    /**
+     * A grown baobab (past {@link TreeLife#YOUNG_END}) has 1 to this many holes by its seed (my pick after measuring: from
+     * its hollow core's age, 1.1, only 3 of 42 new land's baobabs had one; a baobab is the classic hole tree).
+     */
     static final int BAOBAB_MOST = 3;
-    /** A dead standing tree of new land has a hole one time in this many (a snag is full of holes). */
-    static final int DEAD_ONE_IN = 2;
 
     /** Places worked out, kept per shape (a tree with no place does not search again until its shape changes). */
     private static final java.util.Map<TreePlacer.Placed, List<Place>> PLACES =
@@ -226,8 +226,8 @@ public final class TreeHoles extends SavedData {
 
     /**
      * How many holes a living tree has opened by now: a new acacia one once its heart rot is hollow ({@code rotDays} from
-     * {@link HeartRot#HOLLOW_FROM}; NaN: no rot), a camel thorn a second from {@link #SECOND_FROM}; a baobab 1 to
-     * {@link #BAOBAB_MOST} (by its seed) once its core is hollow. A dead tree opens none (it keeps those it has).
+     * {@link HeartRot#HOLLOW_FROM}; NaN: no rot), a camel thorn a second from {@link #SECOND_FROM}; a grown baobab 1 to
+     * {@link #BAOBAB_MOST} (by its seed). A dead tree opens none (it keeps those it has).
      */
     public static int wanted(String kind, long seed, double age, boolean living, double rotDays) {
         if (!living) {
@@ -235,7 +235,7 @@ public final class TreeHoles extends SavedData {
         }
         TreeKind k = TreePlacer.kind(kind);
         if (k.isBaobab()) {
-            return age >= BAOBAB_FROM ? 1 + TreeLife.dice(seed, -91).nextInt(BAOBAB_MOST) : 0;
+            return age >= TreeLife.YOUNG_END ? 1 + TreeLife.dice(seed, -91).nextInt(BAOBAB_MOST) : 0;
         }
         if (!k.isAcaciaV2() || Double.isNaN(rotDays) || rotDays < HeartRot.HOLLOW_FROM) {
             return 0;
@@ -243,12 +243,15 @@ public final class TreeHoles extends SavedData {
         return kind.startsWith("camel_thorn") && rotDays >= SECOND_FROM ? 2 : 1;
     }
 
-    /** How many holes a tree of new land has: as {@link #wanted} by its new-land rot, a dead standing one one in {@link #DEAD_ONE_IN}. */
+    /**
+     * How many holes a tree of new land has: as {@link #wanted} by its new-land rot; a dead standing one one (a snag is full
+     * of holes; my pick after measuring, the plan's one in 2 left too few), a log none.
+     */
     public static int newLand(String kind, long seed, double age, TreeStage stage) {
         if (stage == TreeStage.LIVING) {
             return wanted(kind, seed, age, true, HeartRot.newLandRotDays(TreePlacer.kind(kind), seed, age, true));
         }
-        return stage != TreeStage.FALLEN && TreeLife.dice(seed, -93).nextInt(DEAD_ONE_IN) == 0 ? 1 : 0;
+        return stage != TreeStage.FALLEN ? 1 : 0;
     }
 
     /**

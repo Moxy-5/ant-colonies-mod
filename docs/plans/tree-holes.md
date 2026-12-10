@@ -209,8 +209,13 @@ line numbers below are from that day.
     rule brought forward so the two never meet), else it hangs.
   - **Progress:** part 1 written and compiling (2026-12-09): the rules (`TreeHoles.places`, `wanted`, `newLand`, `pick`,
     `open`, `lay`, the waiting list), the record's `holes`, the daily opening, new land, the bees' hollow on the same
-    rule, the mouth kept clear, `/antcolonies trees holes [open]`. Next: the balance JUnit (`TreeHoleBalanceTest`), then
-    the game tests in `TreeHoleTests`.
+    rule, the mouth kept clear, `/antcolonies trees holes [open]`. Part 2, the balance measured (`TreeHoleBalanceTest`,
+    `build/tree_hole_balance.txt`): with the plan's numbers only 9% of new land's big trees had a hole (a free hole within
+    64 blocks of 13% of spots), as an umbrella thorn's thin trunk has room for one only when ancient and a baobab waited
+    for 1.1; so (my picks) every grown baobab has 1 to 3 and every dead standing tree one: 17% of big trees (most camel
+    thorns and baobabs), 29 free holes a square km, a free hole within 64 blocks of 32% of spots, within 112 of 69%: the
+    moth's reach for step 5 is 112 (not 64). Hives: 130 of 500 big trees, 30 hollows, 24 in the tree's hole (b, most
+    hives in holes, is step 4's). Next: the game tests in `TreeHoleTests`.
 
 ### Step 3: the hive in the hole, and its guards
 
@@ -246,8 +251,8 @@ line numbers below are from that day.
 
 ### Step 5: the moth in the holes
 
-- **Its day roost:** at 4:30 to the nearest free hole within its reach (64 to start, set by step 2's measuring; bark
-  stays 32), else bark as now. It lands on the sill, crawls in on Neon's walk and sits just inside on the chamber's side
+- **Its day roost:** at 4:30 to the nearest free hole within its reach (112, set by step 2's measuring: a free hole within
+  112 blocks of 2 spots in 3; bark stays 32), else bark as now. It lands on the sill, crawls in on Neon's walk and sits just inside on the chamber's side
   wall, head up, in the dark: **a player who looks in sees it** (my pick: the user wants a player to know it is
   resting), drawn a little dimmer there (tried on the page first with Neon's model in the hole).
 - **Day moths too:** one the world's spawner puts on bark by day, with a free hole within 16 blocks, is set in the hole

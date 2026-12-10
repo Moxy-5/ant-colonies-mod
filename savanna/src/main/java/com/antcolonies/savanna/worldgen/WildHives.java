@@ -162,7 +162,7 @@ public final class WildHives {
      * hole ({@code holes}, the tree holes' step 2) when it has one, else as {@link #site}.
      */
     @Nullable
-    static Site planned(GiantTreeStructure.Pick pick, TreePlacer.Placed tree, BlockPos foot, List<com.antcolonies.savanna.tree.TreeHoles.Place> holes) {
+    public static Site planned(GiantTreeStructure.Pick pick, TreePlacer.Placed tree, BlockPos foot, List<com.antcolonies.savanna.tree.TreeHoles.Place> holes) {
         if (!mayHold(pick, tree) || !rolls(foot)) {
             return null;
         }
