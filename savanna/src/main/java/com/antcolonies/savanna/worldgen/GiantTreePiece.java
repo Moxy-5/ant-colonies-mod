@@ -227,10 +227,15 @@ public class GiantTreePiece extends StructurePiece {
             BlockPos nest = EagleNests.lay(level, pick, tree, foot, box);
             EagleHomes.lay(level, foot, box, nest);
         }
-        // Wild honey bee hives (the bees' plan, stage 7): half the big living trees roll one, in a hollow or under a limb;
-        // none in a savanna too small to live in.
-        if (WildHives.mayHold(pick, tree) && WildHives.rolls(foot) && BigSavanna.livesInLand(level.getLevel(), foot)) {
-            WildHives.lay(level, pick, tree, foot, box);
+        // Its tree holes (the tree holes' plan, step 2), worked out from its seed as the tree book will rot it, then the wild
+        // honey bee hive (the bees' plan, stage 7): half the big living trees roll one, in the tree's hole if it has one,
+        // else a hollow or under a limb; none in a savanna too small to live in (its trees keep their holes).
+        java.util.List<com.antcolonies.savanna.tree.TreeHoles.Place> holes = com.antcolonies.savanna.tree.TreeHoles.newLand(pick, tree);
+        boolean hive = WildHives.mayHold(pick, tree) && WildHives.rolls(foot) && BigSavanna.livesInLand(level.getLevel(), foot);
+        WildHives.Site site = hive ? WildHives.planned(pick, tree, foot, holes) : null;
+        com.antcolonies.savanna.tree.TreeHoles.lay(level, holes, site == null || site.kind() == WildHives.Kind.HANGING ? null : site.at(), foot, box);
+        if (hive) {
+            WildHives.lay(level, pick, tree, foot, box, holes);
         }
         // The tree goes into the tree book (M7.5 step 4), so it grows from here (once, whichever of its chunks is first).
         com.antcolonies.savanna.tree.Forest.queue(level.getLevel(), pick.kind(), foot, pick.seed(), pick.age(), pick.stage());

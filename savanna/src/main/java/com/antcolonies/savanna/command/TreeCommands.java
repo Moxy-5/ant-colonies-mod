@@ -48,6 +48,10 @@ public class TreeCommands {
                                         .executes(c -> hole(c.getSource(), StringArgumentType.getString(c, "facing"), false))
                                         .then(Commands.literal("force")
                                                 .executes(c -> hole(c.getSource(), StringArgumentType.getString(c, "facing"), true)))))
+                        // The tree holes' plan, step 2: the holes near and who is in them; "open": the nearest tree due a
+                        // hole opens it now, in sight (the tree book opens them only out of sight).
+                        .then(Commands.literal("holes").executes(context -> holes(context.getSource()))
+                                .then(Commands.literal("open").executes(context -> openHole(context.getSource()))))
                         // Dead wood for the raids, part 4, for testing: heart rot in the nearest grown acacia, got in so many
                         // days ago (0 hidden, 6 brackets, 16 hollow).
                         .then(Commands.literal("rot").executes(context -> rot(context.getSource(), (int) HeartRot.HOLLOW_FROM))
@@ -354,6 +358,59 @@ public class TreeCommands {
         source.sendSuccess(() -> Component.literal("A tree hole at " + u.getX() + " " + (u.getY() - 1) + " " + u.getZ()
                 + " (its foot), facing " + facing.getName() + "."), true);
         return 1;
+    }
+
+    private static int holes(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        BlockPos at = BlockPos.containing(source.getPosition());
+        com.antcolonies.savanna.tree.TreeHoles list = com.antcolonies.savanna.tree.TreeHoles.get(level);
+        java.util.List<BlockPos> near = list.near(at, 64);
+        near.sort(Comparator.comparingDouble(p -> p.distSqr(at)));
+        StringBuilder out = new StringBuilder(String.format("%d tree holes within 64 blocks (%d on the list in all, %d of new land waiting for their land):",
+                near.size(), list.size(), list.pendingCount()));
+        for (int i = 0; i < near.size() && i < 10; i++) {
+            BlockPos p = near.get(i);
+            out.append(String.format("%n  %d %d %d facing %s, %d blocks away: empty", p.getX(), p.getY() - 1, p.getZ(), list.at(p).getName(),
+                    (int) Math.sqrt(p.distSqr(at))));
+        }
+        Forest forest = Forest.get(level);
+        java.util.List<Forest.Tree> trees = forest.near(at, 32);
+        trees.sort(Comparator.comparingDouble(t -> t.foot.distSqr(at)));
+        for (Forest.Tree t : trees) {
+            if (t.age >= TreeLife.YOUNG_END && t.placedAge >= 0) {
+                out.append(String.format("%nThe nearest big tree, a %s %s at %d %d %d: %d holes opened, %d due (%s).", t.living() ? "living" : "dead",
+                        t.kind.replace('_', ' '), t.foot.getX(), t.foot.getY(), t.foot.getZ(), t.holes, Forest.holesWanted(t),
+                        t.living() ? "heart rot: " + HeartRot.stageName(t, Forest.today(level)) : "a dead tree keeps its holes"));
+                break;
+            }
+        }
+        source.sendSuccess(() -> Component.literal(out.toString()), false);
+        return near.size();
+    }
+
+    private static int openHole(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        Forest forest = Forest.get(level);
+        BlockPos at = BlockPos.containing(source.getPosition());
+        java.util.List<Forest.Tree> near = forest.near(at, 32);
+        near.sort(Comparator.comparingDouble(t -> t.foot.distSqr(at)));
+        for (Forest.Tree t : near) {
+            if (!t.living() || t.placedAge < 0 || Forest.holesWanted(t) <= t.holes) {
+                continue;
+            }
+            String what = t.kind.replace('_', ' ') + " at " + t.foot.getX() + " " + t.foot.getY() + " " + t.foot.getZ();
+            if (!com.antcolonies.savanna.tree.TreeHoles.open(level, t.foot, t.placedShape(), t.seed, t.holes)) {
+                source.sendFailure(Component.literal("The " + what + " is due a hole but no place in its trunk fits one."));
+                return 0;
+            }
+            t.holes++;
+            forest.setDirty();
+            source.sendSuccess(() -> Component.literal("The " + what + " opened a hole (" + t.holes + " now)."), true);
+            return 1;
+        }
+        source.sendFailure(Component.literal("No living tree within 32 blocks is due a hole (an acacia from heart rot day "
+                + (int) HeartRot.HOLLOW_FROM + ": /antcolonies trees rot; a baobab from age 1.1)."));
+        return 0;
     }
 
     private static int rot(CommandSourceStack source, int days) {

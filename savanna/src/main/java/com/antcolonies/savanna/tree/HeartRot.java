@@ -91,7 +91,12 @@ public final class HeartRot {
      * rot with no hollow drawn. Until 2026-10-26 only fully grown ones (age 1).
      */
     public static boolean canRot(Forest.Tree t) {
-        return t.age >= TreeLife.YOUNG_END && (t.treeKind().hollowsOut() || t.treeKind().isAcaciaV2());
+        return canRot(t.treeKind(), t.age);
+    }
+
+    /** {@link #canRot(Forest.Tree)} by a tree's kind and age. */
+    static boolean canRot(TreeKind kind, double age) {
+        return age >= TreeLife.YOUNG_END && (kind.hollowsOut() || kind.isAcaciaV2());
     }
 
     /** The rot's stage as the command tells it: a new acacia's rotted core is no hollow. */
@@ -145,14 +150,23 @@ public final class HeartRot {
 
     /** A tree of new land, written into the book today: an old one may be rotting already. */
     public static void newLand(Forest.Tree t, long today) {
-        if (!t.living() || !canRot(t)) {
-            return;
+        double days = newLandRotDays(t.treeKind(), t.seed, t.age, t.living());
+        if (!Double.isNaN(days)) {
+            t.rotFrom = today - (long) days;
         }
-        Random dice = TreeLife.dice(t.seed, -21);
-        double share = NEW_LAND_SHARE + (NEW_LAND_SHARE_OLD - NEW_LAND_SHARE) * maturity(t.age);
-        if (dice.nextDouble() < share) {
-            t.rotFrom = today - (long) (dice.nextDouble() * NEW_LAND_DAYS);
+    }
+
+    /**
+     * How many days a tree of new land has been rotting as it joins the book (NaN: sound), from its seed alone, so new
+     * land can lay what the rot has made (the tree holes, step 2) before the book rolls it.
+     */
+    public static double newLandRotDays(TreeKind kind, long seed, double age, boolean living) {
+        if (!living || !canRot(kind, age)) {
+            return Double.NaN;
         }
+        Random dice = TreeLife.dice(seed, -21);
+        double share = NEW_LAND_SHARE + (NEW_LAND_SHARE_OLD - NEW_LAND_SHARE) * maturity(age);
+        return dice.nextDouble() < share ? (long) (dice.nextDouble() * NEW_LAND_DAYS) : Double.NaN;
     }
 
     /** Whether a thunderstorm kills a living hollow tree this second. */

@@ -149,10 +149,17 @@ public class Forest extends SavedData {
             }
             q.tree().lastDay = today(level);
             HeartRot.newLand(q.tree(), today(level));
+            q.tree().holes = newLandHoles(q.tree());
             forest.add(q.tree());
             any = true;
         }
         return any;
+    }
+
+    /** How many holes new land laid in a tree joining the book (the tree holes' step 2: the same pure rule). */
+    private static int newLandHoles(Tree t) {
+        int wanted = TreeHoles.newLand(t.kind, t.seed, t.age, t.stage);
+        return wanted == 0 ? 0 : TreeHoles.pick(TreePlacer.placed(t.kind, t.seed, t.age, t.stage), t.seed, wanted).size();
     }
 
     /**
@@ -223,6 +230,10 @@ public class Forest extends SavedData {
         public int brackets;
         /** How many columns of a rot-killed log have crumbled to pulp ({@link HeartRot#crumbleColumn}). */
         public int crumbled;
+        /** How many tree holes it has opened (the tree holes' step 2, {@link TreeHoles}); new land's laid with it. */
+        public int holes;
+        /** The shape it stood in when it last searched for a place for a hole and found none (not saved: searched again after a restart). */
+        TreePlacer.Placed holeSearched;
 
         public Tree(String kind, BlockPos foot, long seed, double age, TreeStage stage, double placedAge, long lastDay) {
             this.kind = kind;
@@ -303,6 +314,7 @@ public class Forest extends SavedData {
             tag.putInt("brackets", brackets);
             tag.putBoolean("woundShown", woundShown);
             tag.putInt("crumbled", crumbled);
+            tag.putInt("holes", holes);
             return tag;
         }
 
@@ -329,6 +341,7 @@ public class Forest extends SavedData {
                 t.woundShown = tag.getBoolean("woundShown");
                 t.crumbled = tag.getInt("crumbled");
             }
+            t.holes = tag.getInt("holes");
             return t;
         }
     }
@@ -519,6 +532,7 @@ public class Forest extends SavedData {
             return;
         }
         takeIn(level, forest);
+        TreeHoles.get(level).second(level);
         boolean timed = Perf.begin(Perf.Part.TREES);
         try {
             forest.second(level, today(level));
@@ -877,6 +891,14 @@ public class Forest extends SavedData {
             // The scar where the rot got in, low on the trunk (the looks picked 2026-10-26).
             t.woundShown = HeartRot.placeWound(level, t.foot, now, TreeLife.dice(t.seed, -43));
         }
+        if (now != null && t.living() && t.upToDate() && t.holeSearched != now && holesWanted(t) > t.holes && outOfSight(level, t, now)) {
+            // The tree holes (step 2): the rot has opened a hole in its trunk, put in while nobody looks.
+            if (TreeHoles.open(level, t.foot, now, t.seed, t.holes)) {
+                t.holes++;
+            } else {
+                t.holeSearched = now; // no place fits: searched again once its shape changes
+            }
+        }
         if (t.upToDate()) {
             t.pendingDays = 0;
             return true;
@@ -905,6 +927,11 @@ public class Forest extends SavedData {
         }
         place(level, t, now, next);
         return true;
+    }
+
+    /** How many holes a tree should have opened by now ({@link TreeHoles#wanted}). */
+    public static int holesWanted(Tree t) {
+        return TreeHoles.wanted(t.kind, t.seed, t.age, t.living(), t.rotFrom == HeartRot.NONE ? Double.NaN : t.lastDay - t.rotFrom);
     }
 
     /** Step 5c: a dead tree starts falling in sight (drawn by {@link TreeFall}; it lands by itself, {@link #landed}). */

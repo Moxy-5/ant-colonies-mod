@@ -1166,6 +1166,27 @@ public final class TreePlacer {
                 || com.antcolonies.savanna.block.hole.TreeHoleBlock.is(there)) && treeWood(was);
     }
 
+    /** How far out from a tree hole's or a bee hollow's mouth the tree grows nothing (the tree holes' step 2). */
+    static final int MOUTH_CLEAR = 2;
+
+    /**
+     * Whether a place is within {@link #MOUTH_CLEAR} straight out from a tree hole's or a bee hollow's mouth: the tree
+     * grows nothing there, so its trunk thickens round the mouth (as healing bark rolls round an old wound) and never
+     * shuts it.
+     */
+    static boolean beforeAMouth(LevelAccessor level, BlockPos pos) {
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            for (int r = 1; r <= MOUTH_CLEAR; r++) {
+                BlockState s = level.getBlockState(pos.relative(d, r));
+                if ((com.antcolonies.savanna.block.hole.TreeHoleBlock.is(s) || s.getBlock() instanceof com.antcolonies.savanna.block.hive.CavityHiveBlock)
+                        && s.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) == d.getOpposite()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static boolean treeWood(BlockState s) {
         return s.is(TreeBlocks.TREE_WOOD) || s.is(BlockTags.LOGS);
     }
@@ -1299,6 +1320,9 @@ public final class TreePlacer {
             }
             if (!own && state.is(TreeBlocks.TREE_LEAVES) && EagleNests.inBowl(level, pos)) {
                 continue;                                   // an eagle's nest keeps its bowl clear (its way in: animal/NestLane)
+            }
+            if (!own && beforeAMouth(level, pos)) {
+                continue;                                   // a tree hole's or a hollow's mouth stays open (the tree holes' step 2)
             }
             if (own && isCharred(there)) {
                 state = charred(state); // a fire's scar stays as the wood changes (step 5d)

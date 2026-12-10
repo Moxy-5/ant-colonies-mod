@@ -207,7 +207,10 @@ line numbers below are from that day.
     waiting list (`TreeHoles.laid`, as `HiveBook.laid`) and onto the list once their land is ready; the tree's record
     takes the count when it joins the book. A new-land hive's hollow goes only into the tree's hole (step 4's new-land
     rule brought forward so the two never meet), else it hangs.
-  - **Progress:** (filled in as parts land)
+  - **Progress:** part 1 written and compiling (2026-12-09): the rules (`TreeHoles.places`, `wanted`, `newLand`, `pick`,
+    `open`, `lay`, the waiting list), the record's `holes`, the daily opening, new land, the bees' hollow on the same
+    rule, the mouth kept clear, `/antcolonies trees holes [open]`. Next: the balance JUnit (`TreeHoleBalanceTest`), then
+    the game tests in `TreeHoleTests`.
 
 ### Step 3: the hive in the hole, and its guards
 

@@ -43,8 +43,9 @@ import net.minecraft.world.phys.AABB;
  * it in:
  * <ul>
  * <li>a <b>hollow</b> in the trunk of a baobab (the classic bee tree) or of an ancient acacia (age 1 or more): two
- * trunk blocks with wood on both sides, {@link #HOLLOW_LOW} to {@link #HOLLOW_HIGH} blocks up, the entrance facing open
- * air ({@link #FRONT} free cells in front, so never into a baobab's own hollow), the hollow's bark taken from the trunk
+ * trunk blocks with wood on both sides, the lower {@code TreeHoles.LOWEST} or more blocks up, the entrance facing open
+ * air ({@link #FRONT} free cells in front, so never into a baobab's own hollow): the tree holes' one rule
+ * ({@code TreeHoles.places}), in the tree's own hole when new land gave it one; the hollow's bark taken from the trunk
  * by its picture (stage 1);</li>
  * <li>else a <b>hanging comb</b> under a limb in the crown: wood whose solid reaches its underside at the middle (stage
  * 1's rule; a new acacia's limb by its cubes), the comb's two cells and one more under it free (a new acacia's hanging
@@ -74,8 +75,6 @@ public final class WildHives {
     static final int EMPTY_ONE_IN = 6;
     /** A hanging comb's upper block at least this many blocks over the tree's foot. */
     static final int HANG_LOW = 4;
-    /** A hollow's lower block from this many blocks up, its upper block to this many. */
-    static final int HOLLOW_LOW = 3, HOLLOW_HIGH = 9;
     /** Free cells in front of a hollow's entrance (out of the trunk, not into a baobab's own hollow): the tree holes' rule's. */
     static final int FRONT = com.antcolonies.savanna.tree.TreeHoles.FRONT;
     /** A living hive was founded up to this many days before the land was made. */
@@ -150,13 +149,25 @@ public final class WildHives {
     // ---------------------------------------------------------------- laying
 
     /** A giant tree of new land: its hive, if it rolls one, put in by the chunk ({@code box}) that holds it. */
-    static void lay(WorldGenLevel level, GiantTreeStructure.Pick pick, TreePlacer.Placed tree, BlockPos foot, BoundingBox box) {
+    static void lay(WorldGenLevel level, GiantTreeStructure.Pick pick, TreePlacer.Placed tree, BlockPos foot, BoundingBox box,
+                    List<com.antcolonies.savanna.tree.TreeHoles.Place> holes) {
         if (!mayHold(pick, tree) || !rolls(foot)) {
             return;
         }
+        settle(level, planned(pick, tree, foot, holes), foot, box);
+    }
+
+    /**
+     * A giant tree of new land's hive (null: it rolls none, or none fits), the same for every chunk: in the tree's first
+     * hole ({@code holes}, the tree holes' step 2) when it has one, else as {@link #site}.
+     */
+    @Nullable
+    static Site planned(GiantTreeStructure.Pick pick, TreePlacer.Placed tree, BlockPos foot, List<com.antcolonies.savanna.tree.TreeHoles.Place> holes) {
+        if (!mayHold(pick, tree) || !rolls(foot)) {
+            return null;
+        }
         String key = pick.kind() + "|" + pick.seed() + "|" + pick.age() + "|" + foot.asLong();
-        Site site = kept(key, () -> site(tree, pick.kind(), pick.age(), foot));
-        settle(level, site, foot, box);
+        return kept(key, () -> site(tree, pick.kind(), pick.age(), foot, holes));
     }
 
     /** A sycamore fig of the floodplain, grown: a hanging comb under its limbs, if it rolls one. */
@@ -207,6 +218,16 @@ public final class WildHives {
     /** The hive of a giant tree's shape (null: none fits), its kind of hollow by the tree's kind and age. */
     @Nullable
     public static Site site(TreePlacer.Placed tree, String kind, double age, BlockPos foot) {
+        return site(tree, kind, age, foot, List.of());
+    }
+
+    /**
+     * {@link #site(TreePlacer.Placed, String, double, BlockPos)} in a tree with these holes (the tree holes' step 2): a
+     * hollow goes into the first of them (a tree with a hole is a hollow's tree at any age, an acacia's or a baobab's),
+     * else into any place the holes' rule finds in its trunk (a baobab, an acacia from age 1).
+     */
+    @Nullable
+    public static Site site(TreePlacer.Placed tree, String kind, double age, BlockPos foot, List<com.antcolonies.savanna.tree.TreeHoles.Place> holes) {
         Long2ObjectOpenHashMap<BlockState> at = new Long2ObjectOpenHashMap<>(tree.size());
         Long2ObjectOpenHashMap<LimbCubes> cubes = new Long2ObjectOpenHashMap<>();
         for (int i = 0; i < tree.size(); i++) {
@@ -216,8 +237,16 @@ public final class WildHives {
                 cubes.put(k, tree.cubesAt(i));
             }
         }
-        Kind hollow = TreePlacer.kind(kind).isBaobab() ? Kind.BAOBAB_HOLLOW : age >= 1.0 ? Kind.ACACIA_HOLLOW : null;
-        return site(at, cubes, hollow, foot);
+        Kind hollow = TreePlacer.kind(kind).isBaobab() ? Kind.BAOBAB_HOLLOW : age >= 1.0 || !holes.isEmpty() ? Kind.ACACIA_HOLLOW : null;
+        List<com.antcolonies.savanna.tree.TreeHoles.Place> places = hollow == null ? List.of()
+                : !holes.isEmpty() ? holes.subList(0, 1) : com.antcolonies.savanna.tree.TreeHoles.places(tree);
+        return site(at, cubes, hollow, places, foot);
+    }
+
+    /** {@link #site(Long2ObjectMap, Long2ObjectMap, Kind, List, BlockPos)} with a hollow anywhere the holes' rule finds one. */
+    @Nullable
+    static Site site(Long2ObjectMap<BlockState> at, Long2ObjectMap<LimbCubes> cubes, @Nullable Kind hollow, BlockPos foot) {
+        return site(at, cubes, hollow, hollow == null ? List.of() : com.antcolonies.savanna.tree.TreeHoles.places(at), foot);
     }
 
     /**
@@ -225,20 +254,17 @@ public final class WildHives {
      * the kind given if one fits, else a hanging comb, else null; its stage, facing and age by the dice from its foot.
      */
     @Nullable
-    static Site site(Long2ObjectMap<BlockState> at, Long2ObjectMap<LimbCubes> cubes, @Nullable Kind hollow, BlockPos foot) {
+    static Site site(Long2ObjectMap<BlockState> at, Long2ObjectMap<LimbCubes> cubes, @Nullable Kind hollow,
+                     List<com.antcolonies.savanna.tree.TreeHoles.Place> places, BlockPos foot) {
         RandomSource dice = dice(foot);
         dice.nextInt(ONE_IN);                                   // (the roll itself)
         boolean empty = dice.nextInt(EMPTY_ONE_IN) == 0;
         int settled = dice.nextInt(SETTLED_MOST + 1);
-        if (hollow != null) {
-            List<BlockPos[]> holes = hollows(at);
-            if (!holes.isEmpty()) {
-                BlockPos[] pick = holes.get(dice.nextInt(holes.size()));
-                Direction facing = Direction.from2DDataValue(pick[1].getX());
-                int roll = dice.nextInt(4);
-                HiveStage stage = empty ? HiveStage.ABANDONED : roll == 0 ? HiveStage.STAGE_3 : roll == 1 ? HiveStage.STAGE_5 : HiveStage.STAGE_6;
-                return new Site(pick[0], hollow, facing, stage, settled);
-            }
+        if (hollow != null && !places.isEmpty()) {
+            com.antcolonies.savanna.tree.TreeHoles.Place pick = places.get(dice.nextInt(places.size()));
+            int roll = dice.nextInt(4);
+            HiveStage stage = empty ? HiveStage.ABANDONED : roll == 0 ? HiveStage.STAGE_3 : roll == 1 ? HiveStage.STAGE_5 : HiveStage.STAGE_6;
+            return new Site(pick.upper(), hollow, pick.facing(), stage, settled);
         }
         List<BlockPos> hangs = hangings(at, cubes);
         if (hangs.isEmpty()) {
@@ -357,45 +383,6 @@ public final class WildHives {
         return s != null && (s.getBlock() instanceof com.antcolonies.savanna.block.TreeLeavesBlock
                 || s.getBlock() instanceof com.antcolonies.savanna.block.AcaciaLeavesBlock || s.is(BlockTags.LEAVES) || s.is(TreeBlocks.TREE_LEAVES)
                 || s.getBlock() instanceof AcaciaLimbBlock && s.getValue(AcaciaLimbBlock.LEAF) != AcaciaLimbBlock.Leaf.NONE);
-    }
-
-    /**
-     * Every place a hollow fits in the trunk: {upper block, (facing's 2D value, 0, 0)}: the two blocks and those over and
-     * under them full wood, wood on both sides of each, {@link #FRONT} free cells in front of each; sorted alike for
-     * every chunk.
-     */
-    static List<BlockPos[]> hollows(Long2ObjectMap<BlockState> at) {
-        List<BlockPos[]> out = new ArrayList<>();
-        // the tree holes' one rule (tree/TreeHoles.fits), read on the tree's shape: open is no block of the tree
-        com.antcolonies.savanna.tree.TreeHoles.Cells cells = new com.antcolonies.savanna.tree.TreeHoles.Cells() {
-            @Override
-            public BlockState at(int x, int y, int z) {
-                return at.get(BlockPos.asLong(x, y, z));
-            }
-
-            @Override
-            public boolean open(int x, int y, int z) {
-                return !at.containsKey(BlockPos.asLong(x, y, z));
-            }
-        };
-        for (int y = HOLLOW_LOW + 1; y <= HOLLOW_HIGH; y++) {
-            for (Long2ObjectMap.Entry<BlockState> e : at.long2ObjectEntrySet()) {
-                long k = e.getLongKey();
-                if (BlockPos.getY(k) != y) {
-                    continue;
-                }
-                int x = BlockPos.getX(k), z = BlockPos.getZ(k);
-                for (Direction f : Direction.Plane.HORIZONTAL) {
-                    if (com.antcolonies.savanna.tree.TreeHoles.fits(cells, x, y, z, f)) {
-                        out.add(new BlockPos[] {new BlockPos(x, y, z), new BlockPos(f.get2DDataValue(), 0, 0)});
-                    }
-                }
-            }
-        }
-        out.sort((a, b) -> a[0].getY() != b[0].getY() ? Integer.compare(a[0].getY(), b[0].getY())
-                : a[0].getX() != b[0].getX() ? Integer.compare(a[0].getX(), b[0].getX())
-                : a[0].getZ() != b[0].getZ() ? Integer.compare(a[0].getZ(), b[0].getZ()) : Integer.compare(a[1].getX(), b[1].getX()));
-        return out;
     }
 
     /**
