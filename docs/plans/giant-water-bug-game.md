@@ -1,0 +1,161 @@
+# The giant water bug in the game, and its hunt (planned 2026-12-10)
+
+The user, 2026-12-10: "Lets add the water bug to the game and its hunting behaviour look to neons handoff and come back to
+me with a plan". Neon's card `docs/handoff/giant_water_bug.md` (on `neon/studio`, commit `92d5f676`, approved by the
+user): *Lethocerus cordofanus*, the "toe-biter", 0.51 blocks long, 0.77 across its open wings, 33 bones, two coats (the
+olive-tan dead leaf about 65 in 100, the dark mahogany 35 in 100), see-through hind wings, 15 clips, and a `prey_socket`
+bone in its claws where any prey it holds is drawn (the user's pick, Option A, in place of a duet for each prey).
+
+Animals are fun first (`CLAUDE.md`): every number here is my pick, inspired by the real bug, no source checking. The
+request it answers is `docs/handoff/mayfly_and_water_bug_request.md` part 2. The mayflies are not made yet: spent
+mayflies join its prey when they come.
+
+## The real bug, in short
+
+A big flat bug of still and slow water. It hangs head down from a stem or the bank just under the surface, the tips of
+its two breathing straps poking up through the surface film, front legs open like a mantis's. Anything small enough that
+swims or crawls into reach is snapped up, stabbed with the beak and held while the bug's spit kills it and turns its
+insides to soup, which it sucks up slowly, leaving an empty skin. It eats fish, tadpoles, frogs, snails, other insects,
+often prey bigger than itself. On warm nights, mostly early in the rains, it climbs out and flies, and it is pulled to
+lights (its other name is "electric light bug"): it thumps down under them and crawls about clumsily. Out of water and
+handled, it plays dead, stiff, then bites; its bite is one of the most painful of any insect, and people wading barefoot
+get bitten on the toes. And a real oddity: the male guards the eggs his mate lays on a stem above the water and climbs
+down to soak himself and drip water on them.
+
+## What I found before starting
+
+- **Neon's files are ready and checked offline** (its card: `body_plan.py check` OK, 0 of 15 clips and 0 of 22 clip
+  changes flagged). The clip file is 1.3 MB, fine. Taken file by file (step 0), not merged: `neon/studio` also holds the
+  honey badger.
+- **The card names the wrong tool for holding prey.** It says to fix the prey to the socket "via `MoveRider`": that is the
+  shared block-step mover, nothing to do with holding. The prey will ride the bug, as a fish rides an otter or a
+  crocodile now, and the bug's renderer draws it at the `prey_socket` bone as it draws each frame (as `OtterRenderer`
+  notes its carry bone), so it follows the claws through every clip.
+- **Not every prey has a held clip, as the card thinks:** tadpoles and barbs play `struggle` on anything that holds them
+  (works now); a tilapia fry plays `caught` only for a crocodile or a catfish (one line to make it any holder); a snail has
+  `hide` (pulled into its shell: right for a held snail); a young bullfrog has none, so it plays its `puff` (frogs blow up
+  when grabbed) and then lies in its `death` pose (the venom works fast). No new clips needed from Neon.
+- **Its clips say where they play:** `hang_breathe`, `swim`, `swim_fast`, `strike` and `hold_feed` are water clips;
+  `idle`, `crawl`, `bite` and the three `play_dead` clips are on the ground; `takeoff`, `fly`, `land` in the air. So it plays
+  dead and bites only out of the water; in the water a toe-bite is its `strike` at a foot.
+- **No swim speed is given** (only the crawl's, 0.14 blocks a second, very slow). My picks below, matched by eye on the
+  offline water view; the oars' push hides a little slip in water.
+- **It must not drown or sink:** it is a walking animal under the hood (like the dragonfly and the moth), and those drown
+  and fall in water. It never runs out of air (it breathes at the surface, the hang is the breath), and in the water it is
+  placed each tick by its own swim, as the moth is placed by its flight.
+- **The river already has stems to hang on:** reed beds (`ReedBlock`, standing in water 1 or 2 deep on the slow rivers and
+  a third of the oxbows' edges), hippo grass mats floating out from the bank (`HippoGrassBlock`), the blue Nile lotus on
+  still water, and every bank. Pans have no reeds: there it hangs from the bank or the lotus.
+- **The light-seeking is already written once, for the moth** (`DeathsHeadHawkMothEntity.senseLight`). Moved out into one
+  shared place for both, never copied.
+
+## How it will play (my picks)
+
+### Its water and its hang
+
+- **Home:** the still or slow water where it spawned (the dragonfly's still-water finder, its zones the dragonfly's: none
+  at the coast, half on the near river, all on the mid river and in the oxbows and pans, a quarter far inland).
+- **Hang spots,** within 8 blocks of home, best first: a reed stem standing in the water; the edge of a hippo grass mat or a
+  lotus pad; the bank. The water block it hangs in must be the top one (open above, or under the mat or pad). It hangs head
+  down (`hang_breathe`, the clip carries the tilt), its breathing straps at the surface, facing out over open water, its
+  back to the stem or bank.
+- **Swimming:** on the same smooth-curve planner the bees, the dragonfly and the moth fly on (`animal/HoverFlight`), taught
+  water: the one change is that its route must stay in water instead of out of it. `swim` at 0.6 blocks a second, `swim_fast`
+  at 1.8. One mover for its swimming and its flying.
+
+### The hunt
+
+- **Hunger:** hungry 6 game hours (5 minutes of play) after a small meal (a tadpole, a fry, a snail), 12 after a big one (a
+  barb, a young bullfrog). A fed bug still hangs; it only lets prey pass.
+- **Prey:** tadpoles, barbs, tilapia fry, snails and young bullfrogs, drawn no longer than 0.35 blocks (about 70 percent of
+  its own length: a grown barb or tilapia is safe). Spent mayflies when they come. Never a named one or one from a bucket.
+- **The ambush:** hanging hungry, prey whose middle comes within 0.55 blocks of its claws: it strikes (`strike`, 0.45 s). At
+  the clip's `hold` mark (tick 4) the prey is caught if it is still within 0.8 of the claws; else the strike misses and it
+  goes back to hanging. A strike (caught or missed) makes a barb or tadpole school burst outward (their own `startle`).
+- **The stalk:** slow prey (a grazing tadpole, a snail on the bed or a reed, a young frog sitting in the shallows) within 3
+  blocks: it lets go and swims at it slowly (`swim` at 0.25 blocks a second, half the clip's pace) and strikes from the swim
+  when in reach. Barbs and fry are too quick: those only by ambush (the bullfrog's rule, the same for both).
+- **Moving on:** hungry and nothing in reach for 3 minutes, it swims to the hang spot nearest the nearest prey it can see
+  within 12 blocks (or another spot at random); so a player watching a reed bed sees it hunt within a few minutes.
+- **The meal:** caught, the prey struggles in its claws 2 s (its own struggle clip) and then goes limp (the venom), held in
+  `hold_feed` for 40 s while the bug feeds, head still down on its hang. Then it lets go and the prey is gone in a few
+  bubbles (fully sucked out; an empty skin left drifting down could come later). A tilapia mother whose fry is taken
+  does nothing new for now.
+
+### Danger, playing dead and the bite
+
+- **In the water:** a player swimming or wading within 2 blocks (crouching 1), or a crocodile, catfish or otter within 3:
+  it lets go and darts (`swim_fast`) 3 to 5 blocks away along the bottom, then finds a hang spot there. Holding prey it stays
+  put unless hit (busy feeding). Hit: it drops its prey and darts off.
+- **The toe-bite:** a survival player standing in the water with their feet within 0.6 blocks of its claws: it strikes the
+  feet (`strike`), 1.5 hearts, once (it then darts off). Wading barefoot through a reed bed at dusk has a price. Creative
+  players are never hurt (as the bees).
+- **On land** (under a light, or crawled out): a player within 2 blocks not crouching, or a hit: it plays dead
+  (`play_dead_in`, `play_dead` for 6 to 12 s, `play_dead_out`); if a player is then within 1.5 blocks it bites (`bite`, the
+  `hit` mark, 1 heart), and crawls off.
+- **Killed:** `death`; in water it sinks to the bed first.
+
+### Night flights to lights
+
+- **When:** on dry nights in the rains (asked of the shared season source, `Seasons`; until seasons come it is always the
+  rains), from 20:00 to 2:00, a bug not holding prey flies once in about 4 nights.
+- **Where:** to a light it senses (the moth's rule, made shared: a light of 10 or more within 24 blocks, one light a night),
+  else to other still water 16 to 48 blocks away, which becomes its new home.
+- **How:** it rises to the surface and takes off from the water (`takeoff`, the wings lifting off its back, the amber back
+  showing), flies (`fly`, heavy, legs hanging) on the flight planner at 3 blocks a second, and comes down on the ground
+  within 2 blocks under the light (`land`, a thump). There it idles and crawls clumsily about (`idle`, `crawl`, within 2
+  blocks of the light's foot) till 4:30, then flies to the nearest still water within 48 blocks and comes down on it.
+- **Why it matters for play:** a big bug buzzing into a player's camp at night and thumping down by the lantern, and the
+  player who picks a fight with it learning why it is called the toe-biter.
+
+### Looks and life
+
+- Coats: 65 in 100 olive-tan, 35 mahogany (Neon's shares). Size 0.9 to 1.1. Hind wings see-through (as the dragonfly's).
+- No breeding yet: the eggs on a stem and the male watering them wait for Neon's clips (`guard`, `water_eggs`, the egg
+  column; asked for later in the request).
+
+### Spawning (the check list in `CLAUDE.md`)
+
+- Its own group (`water_bug`, cap 2, gone past 64 as the other insects), weight 10, one at a spot; in the water at a hang
+  spot by still or slow water in the zones above. A walking animal spawning in water needs the water animals' answer to
+  Minecraft's "no water in the box" check (`animal/RiverBed`, as the crab and snail). Proved with the world's own checks
+  in a game test (`worldWouldSpawn`), never an egg. A spawn egg too.
+
+## Balance (the game balancer's check)
+
+- **Meals against prey:** 2 bugs near a player, each up to about 4 meals a game day: at most about 8 prey a day near a
+  player, against 16 tadpoles and 40 barbs that the spawner keeps topping up, and the fry and young frogs born all the
+  time. Nothing runs out; a pond with tadpoles visibly loses a few.
+- **Seen in play:** hungry every 5 to 10 minutes, moving on after 3 empty minutes, stalking slow prey within 3 blocks:
+  a player watching a reed bed with tadpoles should see a catch within about 5 minutes. To be measured in step 5's soak.
+- **The bite:** 1.5 hearts once, then it leaves: a sting, not a danger; the bees' swarm stays the river's real threat.
+- **What does not fit yet:** nothing eats the bug; only its spawn cap holds its numbers (fine at cap 2). The spider
+  catching one under a light, a bullfrog or a catfish eating one: later, each a duet or a clip of its own.
+
+## The steps
+
+0. **Neon's files in** (the water bug only: geo, the two coats, the clips, its body plan and its index line, Neon's two
+   tools, its card, its `HANDOFF.md` and `LIVING-THINGS.md` lines); `body_plan.py check`, the build's model checks
+   (`ModelFilesTest`); the held prey checked offline at the `prey_socket` (a tadpole, a barb, a fry, a snail, a young frog).
+1. **The bug in the water:** the animal, its renderer (see-through wings), the swim taught to the flight planner, its home
+   and hang spots (reeds, mats, pads, the bank), never drowning, the coats, a spawn egg.
+2. **The hunt:** hunger, the ambush, the stalk, the strike's `hold` mark, the prey held at the socket and drawn there, each
+   prey's held clip (the tilapia fry's one line, the snail's `hide`, the young frog's `puff`), the feed, moving on, the
+   schools bursting.
+3. **Danger:** darting off in water, the toe-bite, playing dead on land and the bite.
+4. **Night flights:** the moth's light sense made shared, takeoff from the water, the flight, under the light, home before
+   dawn; dispersal to new water.
+5. **Spawning and the check:** its spawn group and the check list's game test; a soak of a pond with tadpoles and barbs (how
+   many catches a game day, how long a player waits to see one); frames with 2 bugs.
+
+Every step: `./gradlew build`, the game tests of the categories it touches (the bug's own tests in `river`, with the
+river animals it eats; the moth's `land` tests when its light code moves in step 4), the offline clip checks. The films
+(`tools/film/giant_water_bug_frames.film`: the hang, the ambush, the stalk, a catch held, the toe-bite, play dead and bite,
+the flight to a lantern) are written as each step goes and **wait for the user's go** (no films till the user says).
+
+**Later, not now:** the eggs and the male watering them (Neon's clips first); spent mayflies as prey (with the mayflies);
+who eats the bug; an empty skin left after a meal; the spider catching one under a light.
+
+**My additions, listed so the user can say no:** the stalk of slow prey (real bugs mostly wait; without it the hunt is
+rarely seen), moving to a new hang spot after 3 empty minutes, the barb schools bursting at a strike, the toe-bite in the
+water, flights also to new water when no light is near, a fed bug letting prey pass.
