@@ -138,7 +138,7 @@ public class HoneyBeeQueenEntity extends PathfinderMob implements GeoEntity, com
         Vector3f n = m.getColumn(1, new Vector3f()).normalize(), head = m.getColumn(2, new Vector3f()).negate().normalize();
         out = new Vec3(n.x, n.y, n.z);
         up = new Vec3(head.x, head.y, head.z);
-        perch = new Vec3(upper.getX() + at.x, upper.getY() + at.y, upper.getZ() + at.z).add(out.scale(PROUD));
+        perch = new Vec3(upper.getX() + (double) at.x, upper.getY() + (double) at.y, upper.getZ() + (double) at.z).add(out.scale(PROUD));   // (in double: BUGS 611)
         entityData.set(DATA_BASE, new Quaternionf().setFromNormalized(new Matrix3f(m)));
         return true;
     }

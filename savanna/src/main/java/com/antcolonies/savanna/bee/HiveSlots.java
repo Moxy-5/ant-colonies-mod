@@ -151,7 +151,8 @@ public final class HiveSlots {
     /** A place given as a slot's (from the middle of the bottom of the upper block, before the facing's turn) in the world. */
     public static Vec3 place(BlockPos upper, float[] p, int quarterTurns) {
         Vector3f at = new Vector3f(p[0], p[1], p[2]).rotateY((float) (Math.PI / 2) * quarterTurns);
-        return new Vec3(upper.getX() + at.x() + 0.5, upper.getY() + at.y(), upper.getZ() + at.z() + 0.5);
+        // (each sum in double: a whole block number plus a float rounds far from the world's middle, BUGS 611)
+        return new Vec3(upper.getX() + 0.5 + at.x(), upper.getY() + (double) at.y(), upper.getZ() + 0.5 + at.z());
     }
 
     /** One of the card's numbers about the bee model ({@code bee_model} in the file). */
@@ -345,7 +346,7 @@ public final class HiveSlots {
         Matrix4f m = cling(slot, quarterTurns);
         Vector3f at = m.getTranslation(new Vector3f());
         Vector3f out = m.getColumn(1, new Vector3f()).normalize(), head = m.getColumn(2, new Vector3f()).negate().normalize();
-        return new Spot(new Vec3(upper.getX() + at.x() + out.x() * proud, upper.getY() + at.y() + out.y() * proud,
-                upper.getZ() + at.z() + out.z() * proud), new Vec3(out.x(), out.y(), out.z()), new Vec3(head.x(), head.y(), head.z()));
+        return new Spot(new Vec3(upper.getX() + (double) at.x() + out.x() * proud, upper.getY() + (double) at.y() + out.y() * proud,
+                upper.getZ() + (double) at.z() + out.z() * proud), new Vec3(out.x(), out.y(), out.z()), new Vec3(head.x(), head.y(), head.z()));
     }
 }

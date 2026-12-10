@@ -200,6 +200,19 @@ class HiveModelsTest {
         float[][] way = com.antcolonies.savanna.bee.HiveSlots.wayIn("stage_6", false);
         assertTrue(way.length == 2 && way[0][2] > 0.5F && way[1][2] < 0.5F && way[1][1] > way[0][1], "the way in: the sill's front, then in");
         assertEquals(0, com.antcolonies.savanna.bee.HiveSlots.wayIn("abandoned", false).length, "no way in where no bees live");
+        // (BUGS 611) a place sits as exactly round a hive 12 million blocks out as round one at the world's middle
+        net.minecraft.core.BlockPos near = new net.minecraft.core.BlockPos(3, 64, -7), far = near.offset(12_258_643, 0, -12_258_601);
+        for (int turns = 0; turns < 4; turns++) {
+            for (float[] at : new float[][] {mouth, way[0], way[1]}) {
+                net.minecraft.world.phys.Vec3 a = com.antcolonies.savanna.bee.HiveSlots.place(near, at, turns),
+                        b = com.antcolonies.savanna.bee.HiveSlots.place(far, at, turns);
+                assertTrue(b.subtract(a).subtract(12_258_643, 0, -12_258_601).length() < 1.0E-6, "a place far out is rounded: " + a + " / " + b);
+            }
+            float[] slot = com.antcolonies.savanna.bee.HiveSlots.hole("stage_6", "sill")[0];
+            net.minecraft.world.phys.Vec3 a = com.antcolonies.savanna.bee.HiveSlots.spot(near, slot, turns, 0.05).at(),
+                    b = com.antcolonies.savanna.bee.HiveSlots.spot(far, slot, turns, 0.05).at();
+            assertTrue(b.subtract(a).subtract(12_258_643, 0, -12_258_601).length() < 1.0E-6, "a bee's spot far out is rounded: " + a + " / " + b);
+        }
     }
 
     /** Minecraft turns a model's point about the block's middle by its state file's turn. */
