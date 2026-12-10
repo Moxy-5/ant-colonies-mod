@@ -196,10 +196,12 @@ line numbers below are from that day.
   - **How many:** `TreeHoles.wanted`: a living new acacia 1 from rot day 16, a camel thorn 2 from rot day 32 (my pick);
     a grown baobab 1 to 3 by its seed (changed from age 1.1 after measuring, below); dead trees open none (they keep
     theirs). The tree's record keeps `holes`, how many it has opened (saved). The tree's own dice pick among the free
-    places (`TreeHoles.next`; holes of a tree more than 2 apart sideways or 4 up or down).
-  - **Opening:** in the book's daily update a living tree whose shape is up to date and out of every player's sight,
-    due more than it has, opens its next place where the world still fits and no hole or hollow is near
-    (`TreeHoles.open`). An old world's trees past day 16 open theirs the same way, out of sight.
+    places (`TreeHoles.next`; two holes never touch, side, corner, over or under: first kept more than 2 apart, which left no
+    camel thorn room for a second, its trunk about 3 wide).
+  - **Opening:** in the book's daily update a living tree whose shape is up to date (or has just been brought up to
+    date, so the rot's day 16 shape and its hole come the same day) and out of every player's sight, due more than it
+    has, opens its next place where the world still fits and no hole or hollow touches it (`TreeHoles.free`, `open`).
+    An old world's trees past day 16 open theirs the same way, out of sight.
   - **Healing dropped (changed from the plan, my pick, fewer rules):** nothing the tree grows goes into the 2 cells
     straight out from a hole's or a hollow's mouth (`TreePlacer.beforeAMouth`), so a mouth is never grown over and the
     trunk thickens round it (as real healing bark rolls round an old wound). One rule for holes and hives, no
@@ -216,13 +218,15 @@ line numbers below are from that day.
     only 9% of new land's big trees had a hole (a free hole within 64 blocks of 13% of spots): an umbrella thorn's thin
     trunk has room for one only when ancient, and a baobab waited for 1.1. With every grown baobab 1 to 3 and every
     dead standing tree one (my picks): 17% of big trees (most camel thorns and baobabs, 18 of 315 umbrella thorns),
-    0.22 holes a big tree, the lower block 6.1 up on average, 29 free holes a square km, a free hole within 64 blocks of
-    32% of spots and within 112 of 69%: **the moth's reach for step 5 is 112**. Hives: 130 of 500 big trees, 30
+    0.23 holes a big tree, the lower block 6.3 up on average, 31 free holes a square km, a free hole within 64 blocks of
+    33% of spots and within 112 of 71%: **the moth's reach for step 5 is 112**. Hives: 130 of 500 big trees, 30
     hollows, 24 in the tree's hole (b, most hives in holes, is step 4's to set); as many hives as before (c).
   - **Tests** (`TreeHoleTests`, `trees`): `aRottingTreeOpensItsHoleOnDay16AndKeepsIt` (not on day 15; where the pure rule
-    picks; 30 days on still there, its mouth clear, the camel thorn's second), `theTreeGrowsNothingOverAHolesMouth`,
+    picks; the camel thorn's second on rot day 32; 30 days of growth on both there, their mouths clear),
+    `theTreeGrowsNothingOverAHolesMouth`,
     `newLandLaysATreesHolesWhereThePureRuleSays` (the camel thorn's holes laid and listed, a baobab's 1 to 3 apart, a
-    snag's one, a log's none, the hive in the first hole, the book's count), `aTreeOpensItsHoleOnlyOutOfSight`.
+    snag's one, a log's none, the hive in the first hole, the book's count), `aTreeOpensItsHoleOnlyOutOfSight`;
+    `TreeGrowthTests`' count of a tree's blocks takes a hole as the tree's (a baobab grown up opens one).
 
 ### Step 3: the hive in the hole, and its guards
 

@@ -377,6 +377,7 @@ areedcolumngrowstoitsheightandfallswithitsfoot 0.21
 ariverlilygoesrounditsstagesfullofnectar 0.00
 ariverlilystandsiswalkedthroughandbreakswhole 0.00
 arottenloglyingupaslopecrumblesawaywhole 0.01
+arottingtreeopensitsholeonday16andkeepsit 0.01
 ascoutfromatalldeadmoundgetsoffthehumpontotheland 0.20
 ascoutleadsaraidcolumnalongitstrailthatstopsshortattackstheworkersandcomeshome 0.16
 ascoutoutasnumbersisshownwhenawatchercomesnear 0.04
@@ -477,6 +478,7 @@ atreeholegoeswithitstreeasitfallsinsight 0.02
 atreeholegoeswithitstreewhenitfallsoutofsight 0.00
 atreeholeisputwholeandlistedandcutsnothing 0.00
 atreeholeswapswithabeehollowkeepingbothhalves 0.00
+atreeopensitsholeonlyoutofsight 0.02
 awalkingandatrottingbuffalowheelontheirturnclips 0.69
 awalkingplayeriswarnedbluffedthenstruckforsteppingin 0.95
 awalkingplayeriswarnedthenchargedandasecondgetstheirownwarning 0.16
@@ -623,6 +625,7 @@ newlandhippograssgrowsoutfromthebankandneveronsand 0.00
 newlandhivesaretakeninonthebooksturn 0.18
 newlandlaysabreedingorabachelorherd 0.26
 newlandlaysaspiderinitsburrow 0.34
+newlandlaysatreesholeswherethepurerulesays 0.02
 newlandlaysawarthogfamilyoraloneboar 0.00
 newlandlayscrocodilenestsonthesandbank 0.00
 newlandlayslooseclumpsonlevelopengroundonly 0.00
@@ -798,6 +801,7 @@ thesunbeetlefliesofffromaplayer 0.15
 thesunbeetlefliestoaflowerandlandsonit 0.32
 thetermitenestplanisthesameafterareload 0.20
 thetermitesfeedingunderthemudstandintheirgallerywhenraidersbreakin 0.03
+thetreegrowsnothingoveraholesmouth 0.00
 thetreeholeshalvesgotogether 0.00
 thornytwigsprickbiganimalsbutnotinsects 0.04
 tilapiaandcrabseattheeggs 0.00

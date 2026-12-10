@@ -891,16 +891,9 @@ public class Forest extends SavedData {
             // The scar where the rot got in, low on the trunk (the looks picked 2026-10-26).
             t.woundShown = HeartRot.placeWound(level, t.foot, now, TreeLife.dice(t.seed, -43));
         }
-        if (now != null && t.living() && t.upToDate() && t.holeSearched != now && holesWanted(t) > t.holes && outOfSight(level, t, now)) {
-            // The tree holes (step 2): the rot has opened a hole in its trunk, put in while nobody looks.
-            if (TreeHoles.open(level, t.foot, now, t.seed, t.holes)) {
-                t.holes++;
-            } else {
-                t.holeSearched = now; // no place fits: searched again once its shape changes
-            }
-        }
         if (t.upToDate()) {
             t.pendingDays = 0;
+            openHoles(level, t, now);
             return true;
         }
         TreePlacer.Placed next = soon(t, t.age, t.stage, t.step, t.termites, HeartRot.hollow(t));
@@ -926,7 +919,23 @@ public class Forest extends SavedData {
             return true;
         }
         place(level, t, now, next);
+        openHoles(level, t, next);
         return true;
+    }
+
+    /**
+     * The tree holes (step 2): a living tree whose shape in the world is up to date ({@code shape}) and due more holes
+     * than it has opened opens the next, put in while nobody looks (an old world's trees past the rot's hollow day too).
+     */
+    private void openHoles(ServerLevel level, Tree t, TreePlacer.Placed shape) {
+        if (shape == null || !t.living() || !t.upToDate() || t.holeSearched == shape || holesWanted(t) <= t.holes || !outOfSight(level, t, shape)) {
+            return;
+        }
+        if (TreeHoles.open(level, t.foot, shape, t.seed, t.holes)) {
+            t.holes++;
+        } else {
+            t.holeSearched = shape; // no place fits: searched again once its shape changes
+        }
     }
 
     /** How many holes a tree should have opened by now ({@link TreeHoles#wanted}). */

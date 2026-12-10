@@ -155,17 +155,15 @@ public final class TreeHoles extends SavedData {
 
     /** A hole's place in a tree: its upper block from the tree's foot at (0, 0, 0), and the way it faces. */
     public record Place(BlockPos upper, Direction facing) {
-        /** Whether another hole here would be too near this one: within {@link #APART} sideways and its blocks within 3 up or down. */
+        /** Whether a hole with its upper block at {@code other} would touch this one (side, corner, over or under). */
         public boolean near(BlockPos other) {
-            return Math.abs(other.getX() - upper.getX()) <= APART && Math.abs(other.getZ() - upper.getZ()) <= APART
-                    && Math.abs(other.getY() - upper.getY()) <= 3;
+            return Math.abs(other.getX() - upper.getX()) <= 1 && Math.abs(other.getZ() - upper.getZ()) <= 1
+                    && Math.abs(other.getY() - upper.getY()) <= 2;
         }
     }
 
     /** A hole's lower block at least this many blocks over the tree's foot (the user's call: "the minimum height is 4 blocks"). */
     public static final int LOWEST = 4;
-    /** Two holes of a tree more than this many blocks apart sideways, or 4 or more up or down. */
-    static final int APART = 2;
     /** Rot days a camel thorn opens its second hole (my pick: 16 days after its first, its trunk the thickest). */
     static final double SECOND_FROM = HeartRot.HOLLOW_FROM + 16;
     /**
@@ -283,6 +281,16 @@ public final class TreeHoles extends SavedData {
      * world still fits the rule and no hole or hollow is near, by its own dice. Whether one was opened.
      */
     public static boolean open(ServerLevel level, BlockPos foot, TreePlacer.Placed shape, long seed, int opened) {
+        Place p = next(free(level, foot, shape), seed, opened);
+        if (p == null) {
+            return false;
+        }
+        put(level, foot.offset(p.upper()), p.facing());
+        return true;
+    }
+
+    /** The places in a tree's shape where a hole would open now: the world still fits the rule there, and no hole or hollow touches it. */
+    public static List<Place> free(BlockGetter level, BlockPos foot, TreePlacer.Placed shape) {
         Cells world = world(level);
         List<Place> free = new ArrayList<>();
         for (Place p : places(shape)) {
@@ -291,17 +299,12 @@ public final class TreeHoles extends SavedData {
                 free.add(p);
             }
         }
-        Place p = next(free, seed, opened);
-        if (p == null) {
-            return false;
-        }
-        put(level, foot.offset(p.upper()), p.facing());
-        return true;
+        return free;
     }
 
-    /** Whether a hole or a bee hollow stands too near a hole whose upper block would be at {@code upper} ({@link Place#near}). */
+    /** Whether a hole or a bee hollow touches a hole whose upper block would be at {@code upper} ({@link Place#near}). */
     static boolean homeNear(BlockGetter level, BlockPos upper) {
-        for (BlockPos q : BlockPos.betweenClosed(upper.offset(-APART, -4, -APART), upper.offset(APART, 3, APART))) {
+        for (BlockPos q : BlockPos.betweenClosed(upper.offset(-1, -3, -1), upper.offset(1, 2, 1))) {
             BlockState s = level.getBlockState(q);
             if (TreeHoleBlock.is(s) || s.getBlock() instanceof com.antcolonies.savanna.block.hive.CavityHiveBlock) {
                 return true;

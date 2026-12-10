@@ -78,7 +78,9 @@ public class TreeGrowthTests {
             }
             BlockState state = level.getBlockState(t.foot.offset(shape.xs()[i], shape.ys()[i], shape.zs()[i]));
             boolean is = state.is(shape.states()[i].getBlock());
-            n += there ? (is ? 1 : 0) : (is || state.is(Blocks.BARRIER) ? 0 : 1);
+            // a tree hole the tree opened in its trunk is the tree's (the tree holes' step 2: a grown baobab has 1 to 3)
+            boolean hole = com.antcolonies.savanna.block.hole.TreeHoleBlock.is(state);
+            n += there ? (is ? 1 : 0) : (is || hole || state.is(Blocks.BARRIER) ? 0 : 1);
         }
         return n;
     }
