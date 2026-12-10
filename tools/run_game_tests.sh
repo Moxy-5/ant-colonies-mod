@@ -3,8 +3,12 @@
 # split every server loads every mod (the framework and the savanna mod) and runs the species mod's tests, from the
 # root folder as before.
 #
-#   tools/run_game_tests.sh          every game test, split over 6 servers
-#   tools/run_game_tests.sh 8        the same over 8 servers (default 6, the user 2026-11-05: back from 4)
+#   ANTCOLONIES_FULL_RUN=yes tools/run_game_tests.sh
+#                                    every game test, split over 6 servers: ONLY when the user has said to run the
+#                                    full tests (the user, 2026-12-10, a hard rule); without ANTCOLONIES_FULL_RUN=yes
+#                                    a run with no ANTCOLONIES_TESTS refuses to start
+#   ANTCOLONIES_FULL_RUN=yes tools/run_game_tests.sh 8
+#                                    the same over 8 servers (default 6, the user 2026-11-05: back from 4)
 #   ANTCOLONIES_TESTS=antnest,away tools/run_game_tests.sh
 #                                    only those categories or tests (see gametest/TestFilter), still split
 #   ANTCOLONIES_MODS=savanna tools/run_game_tests.sh
@@ -35,6 +39,14 @@ set -u
 cd "$(dirname "$0")/.."
 
 shards="${1:-6}"
+# The hard rule (the user, 2026-12-10, "no matter what we only run full tests when I tell you to"): a full run, every
+# game test, starts only when the user has said so; every other run names the categories the change affects.
+if [ -z "${ANTCOLONIES_TESTS:-}" ] && [ "${ANTCOLONIES_FULL_RUN:-}" != "yes" ]; then
+    echo "Refused: a full run (every game test) runs only when the user says so (CLAUDE.md, Testing, the user's hard rule)."
+    echo "Run the categories the change affects:  ANTCOLONIES_TESTS=<categories> tools/run_game_tests.sh"
+    echo "Only when the user has asked for the full tests:  ANTCOLONIES_FULL_RUN=yes tools/run_game_tests.sh"
+    exit 2
+fi
 start=$(date +%s)
 rm -rf run-test-shards/*/world
 mkdir -p run-test-shards
