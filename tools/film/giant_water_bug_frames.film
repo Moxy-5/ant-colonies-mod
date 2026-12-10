@@ -14,6 +14,12 @@
 #   claws closing at the strike's hold, the snail drawn in its claws pulled into its shell), then drifts up with it and
 #   feeds at the surface (hold_feed); stepped 2 ticks a picture, recorded. Its still clips strike and hold_feed on film
 #   bugs come first. Check the cameras against the reed, the bank and the snail before the first film ("cameras clear").
+# giant_water_bug_danger (step 3): its land clips on still film bugs on the grass (crawl, bite, play_dead_in, play_dead,
+#   play_dead_out), then a live bug put on the grass 1.5 blocks from a pool a block deep, hit (the damage command, no
+#   player: the film's camera is a spectator, which it never minds): it plays dead 6 to 12 s, gets up and crawls into the
+#   pool, then swims to the bank and hangs; stepped 2 ticks a picture, recorded. The toe-bite needs a player wading at its
+#   claws, so it is in the game tests only (aSurvivalPlayersFeetAtTheWaterBugsClawsAreBittenOnce); its strike is filmed in
+#   giant_water_bug_hunt. Check the cameras against the bank and the pool's edge before the first film ("cameras clear").
 # The water: Minecraft's flat world has grass at y -61, so a pool filled from -63 to -61 is 3 deep, its surface at
 #   -61 + 8/9 = -60.11; a bug hangs with its feet at -60.40.
 #   ./gradlew runFilm -PfilmScene=tools/film/giant_water_bug_frames.film
@@ -153,6 +159,74 @@ cmd tick freeze
 record on 1 all
 step 2
 burst giant_water_bug_hunt 300 2
+record off
+cmd tick unfreeze
+cam off
+aim off
+scene giant_water_bug_danger
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -60 -12 60 -50 12 minecraft:air
+cmd fill 36 -61 -12 60 -61 12 minecraft:grass_block
+cmd fill 44 -61 -4 52 -61 4 minecraft:water
+lens 40
+wait 20
+cam side 0 0.2 -2.6 sized
+cam three 1.9 1.8 -1.9 sized
+cam front 2.6 0.2 0 sized
+cmd summon antcolonies:giant_water_bug 38.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:crawl"'}
+aim film:crawl
+wait 10
+cmd tick freeze
+burst crawl 18 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:giant_water_bug] 47.5 -60 90.5
+wait 30
+cmd summon antcolonies:giant_water_bug 38.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:bite"'}
+aim film:bite
+wait 10
+cmd tick freeze
+burst bite 14 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:giant_water_bug] 47.5 -60 90.5
+wait 30
+cmd summon antcolonies:giant_water_bug 38.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:play_dead_in"'}
+aim film:play_dead_in
+wait 10
+cmd tick freeze
+burst play_dead_in 10 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:giant_water_bug] 47.5 -60 90.5
+wait 30
+cmd summon antcolonies:giant_water_bug 38.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:play_dead"'}
+aim film:play_dead
+wait 10
+cmd tick freeze
+burst play_dead 10 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:giant_water_bug] 47.5 -60 90.5
+wait 30
+cmd summon antcolonies:giant_water_bug 38.5 -60 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"film:play_dead_out"'}
+aim film:play_dead_out
+wait 10
+cmd tick freeze
+burst play_dead_out 12 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:giant_water_bug] 47.5 -60 90.5
+wait 30
+cmd kill @e[type=antcolonies:giant_water_bug]
+cmd summon antcolonies:giant_water_bug 42.5 -60 0.5 {Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"crawler"'}
+aim crawler
+cam above 0.3 4.0 0.2 sized
+cam three -1.9 1.8 -1.9 sized
+cam side 0 0.6 -2.6 sized
+wait 20
+cmd damage @e[name=crawler,limit=1] 0.5
+cmd tick freeze
+record on 1 all
+step 2
+burst giant_water_bug_danger 420 2
 record off
 cmd tick unfreeze
 cam off

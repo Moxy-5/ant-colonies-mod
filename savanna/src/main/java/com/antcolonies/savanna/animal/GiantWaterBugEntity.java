@@ -40,6 +40,7 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Bucketable;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -47,6 +48,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -78,6 +80,16 @@ import net.minecraft.world.phys.Vec3;
  * for 6 game hours, 12 after a barb or a young frog. Hungry with nothing in reach for {@link #MOVE_ON} it moves to the spot
  * nearest the nearest prey it sees within {@link #SEES} blocks. Hit while feeding it drops its prey (dead once the venom has
  * worked) and darts off.
+ *
+ * <p>Step 3, danger: in the water it keeps watch ({@link #watch}, while it hangs, swims to a spot or stalks; not on a dart,
+ * not with prey in its claws). A player in the water whose feet come within {@link #TOE_REACH} of its claws ahead of it gets
+ * its strike at the feet ({@code strike}, {@link #TOE_BITE} at the clip's {@code hold} note; a creative player is never
+ * hurt), and it darts off. A player in the water within {@link #PLAYER_NEAR} ({@link #CROUCHER_NEAR} crouching), or a
+ * crocodile, catfish or otter within {@link #HUNTER_NEAR}, sends it darting 3 to 5 blocks off along the bottom (one dart,
+ * the hit's), and it never takes a spot that near one ({@link #alarmReach}, one judge for both). On land a player within the
+ * same reach, or a hit, makes it play dead ({@code play_dead_in}, {@code play_dead} for 6 to 12 s, {@code play_dead_out});
+ * a player within {@link #BITE_REACH} when it gets up is bitten ({@code bite}, {@link #LAND_BITE} at its {@code hit} note), and
+ * it crawls off ({@code crawl}): to water within {@link #CRAWL_TO_WATER} blocks, else {@link #CRAWL_AWAY} away from them.
  */
 public class GiantWaterBugEntity extends SmallCreature implements Placement.DrawsRider {
     /** Neon's drawn scale (0.51 blocks long, 0.77 across its open wings: 1 model px a hundredth of a block). */
@@ -90,8 +102,10 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     /** Its clips blend over this many ticks (its body plan's {@code checks.blend}: at the small creatures' 4 one change jumps). */
     static final int OWN_BLEND = 6;
 
-    public static final byte HANG = 1, SWIM = 2, SWIM_FAST = 3, STRIKE = 4, FEED = 5;
-    static final String[] CLIPS = {"idle", "hang_breathe", "swim", "swim_fast", "strike", "hold_feed"};
+    public static final byte HANG = 1, SWIM = 2, SWIM_FAST = 3, STRIKE = 4, FEED = 5, CRAWL = 6, BITE = 7, DEAD_IN = 8, DEAD = 9,
+            DEAD_OUT = 10;
+    static final String[] CLIPS = {"idle", "hang_breathe", "swim", "swim_fast", "strike", "hold_feed", "crawl", "bite", "play_dead_in",
+            "play_dead", "play_dead_out"};
 
     /** Its body for the water it needs (half its width and its height, blocks) and its swim's speed (0.6 blocks a second). */
     public static final HoverFlight.Wings WINGS = new HoverFlight.Wings(0.24, 0.12, 0.6 / 20.0, true);
@@ -164,16 +178,48 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     /** A strike startles the barbs and tadpoles this near its claws (blocks). */
     static final double STARTLE_NEAR = 3.0;
 
+    // ---- danger (step 3; my picks)
+    /**
+     * A player this near (blocks, from its feet to theirs; in the water only while it is in the water) alarms it, this
+     * near crouching; a crocodile, catfish or otter this near alarms it in the water.
+     */
+    public static final double PLAYER_NEAR = 2.0, CROUCHER_NEAR = 1.0, HUNTER_NEAR = 3.0;
+    /**
+     * A player in the water whose feet (the bottom {@link #FEET_TALL} of their body, toes to shins) come this near its claws
+     * ahead of it gets its strike at them (blocks), for this much harm (1.5 hearts; Minecraft scales it by difficulty).
+     */
+    public static final double TOE_REACH = 0.6;
+    static final double FEET_TALL = 0.5;
+    public static final float TOE_BITE = 3.0F;
+    /** On land it plays dead from this many ticks to this many (6 to 12 s). */
+    public static final int DEAD_LEAST = 120, DEAD_MOST = 240;
+    /** A player this near when it gets up is bitten (blocks), for this much harm (1 heart). */
+    public static final double BITE_REACH = 1.5;
+    public static final float LAND_BITE = 2.0F;
+    /** The bite's clip's {@code hit} note: its beak goes in this many clip ticks in (0.30 s). */
+    public static final int BITE_AT = 6;
+    /** Crawling off it makes for water this near (blocks), else this far straight away from the danger; at most this long. */
+    static final int CRAWL_TO_WATER = 4;
+    static final double CRAWL_AWAY = 2.0;
+    static final int CRAWL_MOST = 600;
+    /** Its crawl's pace (blocks a second at size 1: Neon's clip's own, 14 model px a second). */
+    static final double CRAWL_PACE = 0.14;
+
     private static final EntityDataAccessor<Byte> DATA_COAT = SynchedEntityData.defineId(GiantWaterBugEntity.class, EntityDataSerializers.BYTE);
     /** When it caught what it holds (game time; -1: none): its prey's clip reads how long it has been held. */
     private static final EntityDataAccessor<Long> DATA_CAUGHT_AT = SynchedEntityData.defineId(GiantWaterBugEntity.class, EntityDataSerializers.LONG);
 
     /**
-     * What it does now (the server's): hanging at a spot, swimming, stalking slow prey, striking, feeding on a catch, or out
-     * of the water.
+     * What it does now (the server's): in the water hanging at a spot, swimming, stalking slow prey, striking, feeding on a
+     * catch; on land still (out), playing dead, biting, crawling off.
      */
     public enum Phase {
-        HANG, SWIM, STALK, STRIKE, FEED, OUT
+        HANG, SWIM, STALK, STRIKE, FEED, OUT, PLAY_DEAD, BITE, CRAWL;
+
+        /** Whether it is on land in this phase. */
+        public boolean ashore() {
+            return this == OUT || this == PLAY_DEAD || this == BITE || this == CRAWL;
+        }
     }
 
     /** A hang spot: where its feet are, the way it faces and its kind ({@link #REED} to {@link #OPEN}). */
@@ -201,6 +247,11 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     private boolean bigMeal, preyWasStill;
     /** Put down or loaded with no spot saved: it looks on its first tick where it is ({@link #settleWhereItIs}). */
     private boolean settle = true;
+    /** Where the danger it will flee was (a foot it struck at, a player or hitter while it plays dead; null: none). */
+    @Nullable
+    private Vec3 fleeFrom;
+    /** Playing dead, its tick it gets up. */
+    private int deadUntil;
 
     public GiantWaterBugEntity(EntityType<? extends GiantWaterBugEntity> type, Level level) {
         super(type, level);
@@ -241,6 +292,12 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     @Override
     protected BlockMoves moves() {
         return null;
+    }
+
+    /** Its one pace on land is its crawl's (it has no walking gait; the shared walk turn reads its pace from this). */
+    @Override
+    public double pace(String gait) {
+        return CRAWL_PACE;
     }
 
     @Override
@@ -284,7 +341,7 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
             Vec3 m = getDeltaMovement();
             setDeltaMovement(m.x * 0.5, -SINK, m.z * 0.5);
             move(MoverType.SELF, getDeltaMovement());
-        } else if (isDeadOrDying() || phase == Phase.OUT) {
+        } else if (isDeadOrDying() || phase.ashore()) {
             super.travel(travelVector);
         }
     }
@@ -368,6 +425,9 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
             case STRIKE -> striking(level);
             case FEED -> feeding(level);
             case OUT -> ashore(level);
+            case PLAY_DEAD -> playingDead(level);
+            case BITE -> biting(level);
+            case CRAWL -> crawling(level);
         }
     }
 
@@ -380,6 +440,8 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     void settleWhereItIs(ServerLevel level) {
         swim = null;
         target = null;
+        fleeFrom = null;
+        halt();                                          // (crawling into the water: its route ends)
         if (!wet()) {
             letGo();
             waterMode(false);
@@ -484,6 +546,9 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         }
         setPos(hang.at.x, hang.at.y, hang.at.z);
         setDeltaMovement(Vec3.ZERO);
+        if (watch(level)) {
+            return;
+        }
         if (Math.abs(Mth.wrapDegrees(hang.yaw - getYRot())) > 1.0F) {
             turnTo(hang.yaw, HANG_TURN);                 // round to face out, its oars paddling
             setDoing(SWIM);
@@ -515,6 +580,9 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
             settleWhereItIs(level);
             return;
         }
+        if (hang != null && watch(level)) {
+            return;                                      // (on a dart, hang null, it is fleeing already)
+        }
         Vec3 at = swim.step(position());
         Vec3 v = swim.velocity();
         setPos(at.x, at.y, at.z);
@@ -539,37 +607,258 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         }
     }
 
-    private void ashore(ServerLevel level) {
-        setDoing(CALM);
-        if (phaseTicks % 10 == 0 && wet()) {
-            settleWhereItIs(level);                      // fallen or put into the water
-        }
-    }
-
-    /** Hit: in the water it darts off along the bottom away from what hit it and settles at a spot there. */
+    /** Hit: in the water it darts off along the bottom away from what hit it and settles at a spot there; on land it plays dead. */
     @Override
     protected void hurtBy(DamageSource source) {
-        if (phase == Phase.OUT || !(level() instanceof ServerLevel level)) {
+        if (!(level() instanceof ServerLevel level)) {
+            return;
+        }
+        Entity by = source.getEntity();
+        if (phase.ashore()) {
+            if (phase == Phase.PLAY_DEAD && doing() != DEAD_OUT) {
+                deadUntil = tickCount + deadTime();      // hit lying still: it lies on, its time again
+            } else if (phase == Phase.OUT || phase == Phase.CRAWL) {
+                playDead(by != null ? by.position() : null);
+            }                                            // (getting up or biting: it goes on)
             return;
         }
         letGo();
         target = null;
-        Entity by = source.getEntity();
-        dartFrom(level, by != null ? by.position() : position().add(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5));
+        flee(level, by != null ? by.position() : position().add(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5));
     }
 
-    /** Darts 3 to 5 blocks straight away from a place (a little to one side), along the bottom. */
-    void dartFrom(ServerLevel level, Vec3 from) {
+    /** Darts off from a place ({@link #dartFrom}); with no way to dart it swims to its nearest safe spot. */
+    private void flee(ServerLevel level, Vec3 from) {
+        fleeFrom = null;
+        target = null;
+        if (!dartFrom(level, from)) {
+            goToSpot(level, null);
+        }
+    }
+
+    /** Darts 3 to 5 blocks straight away from a place (a little to one side), along the bottom; false when no way off. */
+    boolean dartFrom(ServerLevel level, Vec3 from) {
         double a = Math.atan2(getZ() - from.z, getX() - from.x) + (random.nextDouble() - 0.5) * Math.PI / 3;
         for (int tries = 0; tries < 8; tries++) {
             double far = DART_NEAR + random.nextDouble() * (DART_FAR - DART_NEAR);
             double x = getX() + Math.cos(a) * far, z = getZ() + Math.sin(a) * far;
             BlockPos bed = bedWater(level, Mth.floor(x), Mth.floor(z));
             if (bed != null && swimTo(level, new Hang(new Vec3(x, bed.getY() + 0.02, z), getYRot(), -1), DART_SPEED)) {
-                return;
+                return true;
             }
             a += (tries % 2 == 0 ? 1 : -1) * (tries + 1) * Math.PI / 8;
         }
+        return false;
+    }
+
+    // --- danger (step 3) ---------------------------------------------------------------------------------------------------
+
+    /**
+     * How near this comes before it alarms the bug (blocks, feet to feet; 0: never): a player (not a spectator; while the bug
+     * is in the water, only a player in the water) {@link #PLAYER_NEAR}, crouching {@link #CROUCHER_NEAR}; in the water a
+     * crocodile, catfish or otter {@link #HUNTER_NEAR}. The one judge of what alarms it, for its watch and the spots it takes.
+     */
+    static double alarmReach(Entity e, boolean inWater) {
+        if (!e.isAlive() || e.isRemoved() || e.isPassenger()) {
+            return 0.0;
+        }
+        if (e instanceof Player p) {
+            return p.isSpectator() || inWater && !wading(p) ? 0.0 : p.isCrouching() ? CROUCHER_NEAR : PLAYER_NEAR;
+        }
+        return inWater && (e instanceof CrocodileEntity || e instanceof CatfishEntity || e instanceof OtterEntity) ? HUNTER_NEAR : 0.0;
+    }
+
+    /** Whether something stands or swims in water (its feet in it: the world's own water, so it holds for any player). */
+    static boolean wading(Entity e) {
+        return e.level().getFluidState(BlockPos.containing(e.getX(), e.getY() + 0.1, e.getZ())).is(FluidTags.WATER);
+    }
+
+    /** What alarms it nearest (as a share of its reach) within its reach of a place, or null. */
+    @Nullable
+    private Entity alarmAt(ServerLevel level, Vec3 at, boolean inWater) {
+        Entity best = null;
+        double bestShare = 1.0;
+        for (Entity e : level.getEntities(this, new AABB(at, at).inflate(HUNTER_NEAR + 1.0), e -> alarmReach(e, inWater) > 0.0)) {
+            double share = e.position().distanceTo(at) / alarmReach(e, inWater);
+            if (share <= bestShare) {
+                best = e;
+                bestShare = share;
+            }
+        }
+        return best;
+    }
+
+    /** A player's feet: the bottom of their body, toes to shins. */
+    static AABB feet(Entity e) {
+        AABB b = e.getBoundingBox();
+        return new AABB(b.minX, b.minY, b.minZ, b.maxX, Math.min(b.maxY, b.minY + FEET_TALL), b.maxZ);
+    }
+
+    /** Where it aims a strike: a prey's middle, a player's feet where they are nearest its claws. */
+    Vec3 aim(LivingEntity e) {
+        if (!(e instanceof Player)) {
+            return middle(e);
+        }
+        AABB f = feet(e);
+        Vec3 c = claws();
+        return new Vec3(Mth.clamp(c.x, f.minX, f.maxX), Mth.clamp(c.y, f.minY, f.maxY), Mth.clamp(c.z, f.minZ, f.maxZ));
+    }
+
+    /**
+     * Its watch in the water (hanging, swimming to a spot, stalking): a player's feet in the water at its claws ahead of it
+     * get its strike; else anything that alarms it near sends it darting off. True when it acts.
+     */
+    private boolean watch(ServerLevel level) {
+        Vec3 c = claws();
+        for (Player p : level.getEntitiesOfClass(Player.class, new AABB(c, c).inflate(TOE_REACH + 1.0), p -> alarmReach(p, true) > 0.0)) {
+            if (aim(p).distanceTo(c) <= TOE_REACH && facing(p.getX(), p.getZ(), STRIKE_ARC)) {
+                strikeAt(level, p);                      // a foot in front of its claws: taken for prey
+                return true;
+            }
+        }
+        Entity near = alarmAt(level, position(), true);
+        if (near == null) {
+            return false;
+        }
+        flee(level, near.position());
+        return true;
+    }
+
+    /** The harm it does a player (its toe-bite, its bite on land): never a creative player or a spectator. */
+    private void bitePlayer(Player p, float harm) {
+        playSound(SoundEvents.FOX_BITE, 0.5F, 1.5F);
+        if (!p.isCreative() && !p.isSpectator()) {
+            p.hurt(damageSources().mobAttack(this), harm);
+        }
+    }
+
+    /** How long it plays dead this time (ticks). */
+    private int deadTime() {
+        return DEAD_LEAST + random.nextInt(DEAD_MOST - DEAD_LEAST + 1);
+    }
+
+    /** On land: it keeps still, alarmed by a player near; into the water (crawled or put in), it settles there. */
+    private void ashore(ServerLevel level) {
+        setDoing(CALM);
+        if (intoWater(level)) {
+            return;
+        }
+        Entity near = alarmAt(level, position(), false);
+        if (near != null) {
+            playDead(near.position());
+        }
+    }
+
+    /** Whether it has come into the water (and so settles there). */
+    private boolean intoWater(ServerLevel level) {
+        if (!wet()) {
+            return false;
+        }
+        settleWhereItIs(level);                          // fallen, crawled or put into the water
+        return true;
+    }
+
+    /** Stiff on its back: it plays dead (its time from {@link #DEAD_LEAST} to {@link #DEAD_MOST} once it is down). */
+    private void playDead(@Nullable Vec3 from) {
+        halt();
+        fleeFrom = from;
+        target = null;
+        deadUntil = tickCount + doingTicks(DEAD_IN) + deadTime();
+        setPhase(Phase.PLAY_DEAD);
+        setDoing(DEAD_IN);
+    }
+
+    private void playingDead(ServerLevel level) {
+        if (intoWater(level)) {
+            return;
+        }
+        byte d = doing();
+        if (d == DEAD_IN && playedOut()) {
+            setDoing(DEAD);
+        } else if (d == DEAD && tickCount >= deadUntil) {
+            setDoing(DEAD_OUT);
+        } else if (d == DEAD_OUT && playedOut()) {
+            Player near = nearestPlayer(level, BITE_REACH);
+            Player seen = near != null ? near : nearestPlayer(level, SEES);
+            if (seen != null) {
+                fleeFrom = seen.position();
+            }
+            if (near != null) {
+                target = near;                           // up, and a player right there: it bites
+                setPhase(Phase.BITE);
+                setDoing(BITE);
+            } else {
+                crawlOff(level);
+            }
+        } else if (d != DEAD_IN && d != DEAD && d != DEAD_OUT) {
+            setDoing(DEAD);                              // (loaded or cut short: down again)
+        }
+    }
+
+    /** The nearest player (not a spectator) within this many blocks of it, or null. */
+    @Nullable
+    private Player nearestPlayer(ServerLevel level, double reach) {
+        Player best = null;
+        double bestD = reach;
+        for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(reach), p -> p.isAlive() && !p.isSpectator())) {
+            double d = p.position().distanceTo(position());
+            if (d <= bestD) {
+                best = p;
+                bestD = d;
+            }
+        }
+        return best;
+    }
+
+    private void biting(ServerLevel level) {
+        LivingEntity p = target;
+        int t = clipTick();
+        if (p != null && t <= BITE_AT) {
+            turnTo((float) (Mth.atan2(p.getZ() - getZ(), p.getX() - getX()) * Mth.RAD_TO_DEG) - 90.0F, STRIKE_TURN);
+        }
+        if (t == BITE_AT && p instanceof Player player) {
+            if (player.isAlive() && player.position().distanceTo(position()) <= BITE_REACH) {
+                bitePlayer(player, LAND_BITE);
+            }
+            target = null;
+        }
+        if (playedOut() || doing() != BITE) {
+            target = null;
+            crawlOff(level);
+        }
+    }
+
+    /** It crawls off: to water near if there is any, else straight away from the danger; with no way, it keeps still. */
+    private void crawlOff(ServerLevel level) {
+        Vec3 from = fleeFrom;
+        fleeFrom = null;
+        BlockPos w = waterNear(level, blockPosition(), CRAWL_TO_WATER);
+        boolean sent = w != null && go(w.getX() + 0.5, w.getY(), w.getZ() + 0.5, CRAWL_PACE);
+        if (!sent && from != null) {
+            Vec3 away = new Vec3(getX() - from.x, 0.0, getZ() - from.z);
+            away = (away.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0.0F, getYRot() + 180.0F) : away).normalize().scale(CRAWL_AWAY);
+            sent = go(getX() + away.x, getY(), getZ() + away.z, CRAWL_PACE);
+        }
+        if (sent) {
+            setPhase(Phase.CRAWL);
+            setDoing(CRAWL);
+        } else {
+            setPhase(Phase.OUT);
+            setDoing(CALM);
+        }
+    }
+
+    private void crawling(ServerLevel level) {
+        if (intoWater(level)) {
+            return;
+        }
+        if (!onTheWay() || phaseTicks > CRAWL_MOST) {
+            halt();
+            setPhase(Phase.OUT);                         // there (or given up): still again
+            setDoing(CALM);
+            return;
+        }
+        setDoing(CRAWL);
     }
 
     // --- its hunt (step 2) ------------------------------------------------------------------------------------------------
@@ -634,7 +923,7 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         Vec3 c = claws();
         LivingEntity best = null;
         double bestD = Double.MAX_VALUE;
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(c, c).inflate(STRIKE_REACH + 0.3),
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(STRIKE_REACH + 0.3),
                 GiantWaterBugEntity::takes)) {
             double d = middle(e).distanceTo(c);
             if (d <= STRIKE_REACH && d < bestD && facing(e.getX(), e.getZ(), STRIKE_ARC) && !claimed(level, e)) {
@@ -676,12 +965,16 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         return best;
     }
 
-    /** Strikes at prey near its claws: its body lunges at it (as far as the water lets it) as the claws come out. */
+    /**
+     * Strikes at prey near its claws (or a player's foot, taken for prey: it darts off after): its body lunges at it (as far
+     * as the water lets it) as the claws come out.
+     */
     private void strikeAt(ServerLevel level, LivingEntity prey) {
         target = prey;
+        fleeFrom = prey instanceof Player ? prey.position() : null;
         swim = null;
         lungeFrom = position();
-        Vec3 want = middle(prey).subtract(claws());
+        Vec3 want = aim(prey).subtract(claws());
         if (want.length() > LUNGE_MOST) {
             want = want.normalize().scale(LUNGE_MOST);
         }
@@ -707,7 +1000,7 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         int t = clipTick();
         LivingEntity prey = target;
         if (prey != null && t <= HOLD_AT) {
-            Vec3 to = middle(prey);
+            Vec3 to = aim(prey);
             turnTo((float) (Mth.atan2(to.z - getZ(), to.x - getX()) * Mth.RAD_TO_DEG) - 90.0F, STRIKE_TURN);
             double share = Mth.clamp((doingFor() + 1) / (double) (blend() + HOLD_AT), 0.0, 1.0);
             Vec3 at = lungeFrom.lerp(lungeTo, share);
@@ -716,7 +1009,12 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         setDeltaMovement(Vec3.ZERO);
         if (t == HOLD_AT) {
             Vec3 c = claws();
-            if (prey != null && takes(prey) && middle(prey).distanceTo(c) <= CATCH_REACH && grab(prey)) {
+            if (prey instanceof Player p) {
+                if (p.isAlive() && aim(p).distanceTo(c) <= CATCH_REACH) {
+                    bitePlayer(p, TOE_BITE);             // the toe-bite: once, then it darts off
+                }
+                fleeFrom = p.position();
+            } else if (prey != null && takes(prey) && middle(prey).distanceTo(c) <= CATCH_REACH && grab(prey)) {
                 playSound(SoundEvents.FOX_BITE, 0.3F, 1.8F);
             }
             startleNear(level, c);
@@ -726,6 +1024,8 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
             lungeFrom = lungeTo = null;
             if (holding() != null) {
                 startFeed(level);
+            } else if (fleeFrom != null) {
+                flee(level, fleeFrom);                   // it struck at a foot: off it goes
             } else if (hang != null) {
                 swimTo(level, hang, WINGS.cruise());     // missed: back to its spot
             } else {
@@ -769,6 +1069,9 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
     }
 
     private void stalking(ServerLevel level) {
+        if (watch(level)) {
+            return;
+        }
         LivingEntity prey = target;
         if (prey == null || !takes(prey) || prey.distanceTo(this) > STALK_LOSE || phaseTicks > STALK_MOST || claimed(level, prey)) {
             target = null;
@@ -1085,12 +1388,19 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
         }
     }
 
-    /** Its spots within {@code reach} of a place, best first (a better kind, then nearer), none another bug hangs at or swims to. */
+    /**
+     * Its spots within {@code reach} of a place, best first (a better kind, then nearer), none another bug hangs at or swims
+     * to, none within the reach of anything that alarms it ({@link #alarmReach}: so a dart never ends back beside it).
+     */
     private List<Hang> freeSpots(ServerLevel level, BlockPos center, int reach) {
         List<Hang> spots = hangsNear(level, center, reach, getScale());
         List<GiantWaterBugEntity> others = level.getEntitiesOfClass(GiantWaterBugEntity.class, getBoundingBox().inflate(REACH * 2 + 2),
                 b -> b != this && b.isAlive());
         spots.removeIf(h -> others.stream().anyMatch(b -> b.hang != null && b.hang.at.distanceTo(h.at) < TAKEN_NEAR));
+        List<Entity> alarms = level.getEntities(this, new AABB(center).inflate(reach + HUNTER_NEAR + 1.0), e -> alarmReach(e, true) > 0.0);
+        if (!alarms.isEmpty()) {
+            spots.removeIf(h -> alarms.stream().anyMatch(e -> e.position().distanceTo(h.at) <= alarmReach(e, true)));
+        }
         Vec3 me = position();
         spots.sort(Comparator.comparingDouble(h -> h.at.distanceTo(me) + h.kind * KIND_BLOCKS));
         return spots;
@@ -1174,6 +1484,7 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
                 + (target == null ? "" : ", after " + target.getType().getDescriptionId() + " " + String.format("%.2f", middle(target).distanceTo(claws())))
                 + (holding() == null ? "" : ", holding " + holding().getType().getDescriptionId() + " fed " + fedFor)
                 + (hang == null ? "" : " at " + String.format("%.2f %.2f %.2f", hang.at.x, hang.at.y, hang.at.z) + " kind " + hang.kind)
+                + (phase == Phase.PLAY_DEAD ? ", up in " + (deadUntil - tickCount) : "")
                 + ", for " + phaseTicks;
     }
 

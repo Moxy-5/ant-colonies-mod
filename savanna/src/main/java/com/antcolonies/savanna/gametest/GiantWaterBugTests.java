@@ -23,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -42,6 +43,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * it full; a full bug lets prey pass; a strike at prey gone by its hold misses and it goes back to its spot; slow prey near
  * it is stalked; hit, it drops its catch, dead once the venom has worked; moving on, it heads for prey it sees; prey too big
  * or named is left alone. Prey is put down still ({@link #prey}: no will of its own, so it stays where it is put).
+ * <p>
+ * Step 3, danger: a player wading near sends it darting off to hang out of their reach; a crouching player 1.5 blocks off
+ * is left be, standing up there sends it off; a survival player's feet at its claws are bitten once (a creative player's
+ * struck, never hurt); a catfish near sends it off; on land a player near makes it play dead, then bite them if still near
+ * and crawl off, and a hit from afar makes it play dead and crawl off unbitten. Players are mock players held where they are
+ * put ({@link #put}); a survival one is parked out of reach till then ({@link #survivor}).
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -579,6 +586,348 @@ public class GiantWaterBugTests {
                     "it should keep still out of the water: " + b.about());
             helper.assertTrue(Math.abs(b.getY() - feet) < 0.01, "it is at " + String.format("%.2f", b.getY() - feet) + " over the ground: " + b.about());
             helper.succeed();
+        });
+    }
+
+    // --- step 3, danger ------------------------------------------------------------------------------------------------------
+
+    /** The bed of the basins (absolute y): where a wading player stands. */
+    static double bedY(GameTestHelper helper) {
+        return helper.absolutePos(new BlockPos(0, 2, 0)).getY();
+    }
+
+    /** A survival player (never creative; {@link MatabeleDefenceTests#survivalPlayer}), parked in the air over the arena's corner, out of every bug's reach till the test puts them. */
+    static ServerPlayer survivor(GameTestHelper helper) {
+        ServerPlayer p = MatabeleDefenceTests.survivalPlayer(helper);
+        Vec3 park = Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(0, 9, 0)));
+        put(p, park, false);
+        return p;
+    }
+
+    /** Holds a player where they are put (absolute), standing or crouching (a mock player never moves on its own). */
+    static void put(ServerPlayer p, Vec3 at, boolean crouching) {
+        p.moveTo(at.x, at.y, at.z, p.getYRot(), 0.0F);
+        p.setDeltaMovement(Vec3.ZERO);
+        p.setShiftKeyDown(crouching);
+        p.setPose(crouching ? Pose.CROUCHING : Pose.STANDING);
+    }
+
+    /** The player gone from the world at the test's end. */
+    static void gone(GameTestHelper helper, ServerPlayer p) {
+        helper.getLevel().getServer().getPlayerList().remove(p);
+    }
+
+    /** The harm a player takes from a mob's attack of this much at the level's difficulty (Minecraft's own scaling). */
+    static float scaled(GameTestHelper helper, float harm) {
+        return switch (helper.getLevel().getDifficulty()) {
+            case PEACEFUL -> 0.0F;
+            case EASY -> Math.min(harm / 2.0F + 1.0F, harm);
+            case NORMAL -> harm;
+            case HARD -> harm * 1.5F;
+        };
+    }
+
+    /** A place this far to its side (to its left, square to the way it faces) at the bed. */
+    static Vec3 besideOnTheBed(GameTestHelper helper, GiantWaterBugEntity b, double far) {
+        Vec3 side = Vec3.directionFromRotation(0.0F, b.getYRot() + 90.0F).scale(far);
+        return new Vec3(b.getX() + side.x, bedY(helper), b.getZ() + side.z);
+    }
+
+    /**
+     * A player wading 1.6 blocks beside it (its feet 1.7 from its own, inside the 2 a player alarms it from): it darts off
+     * (its fast swim), never striking at them, and hangs again at a spot out of their reach.
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aPlayerWadingNearMakesTheWaterBugDartAndHangElsewhere(GameTestHelper helper) {
+        basin(helper, 2, 2, 16, 12, 1);
+        reeds(helper, 9, 7, 1);
+        GiantWaterBugEntity b = bug(helper, 9.5, 2.02, 4.5);
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Vec3[] last = new Vec3[1];
+        Vec3[] wade = new Vec3[1];
+        Hang[] first = new Hang[1];
+        boolean[] fast = {false};
+        helper.onEachTick(() -> {
+            keepsToTheWater(helper, b, last);
+            if (wade[0] == null) {
+                put(p, Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(0, 9, 0))), false);
+                if (hanging(b)) {
+                    first[0] = b.hangForTests();
+                    wade[0] = besideOnTheBed(helper, b, 1.6);
+                }
+                return;
+            }
+            put(p, wade[0], false);
+            helper.assertTrue(b.doing() != GiantWaterBugEntity.STRIKE, "it struck at a player beside it: " + b.about());
+            fast[0] |= b.doing() == GiantWaterBugEntity.SWIM_FAST;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(fast[0] && hanging(b) && b.hangForTests() != first[0], "it should have darted off and hang again: " + b.about());
+            double d = b.position().distanceTo(wade[0]);
+            helper.assertTrue(d > GiantWaterBugEntity.PLAYER_NEAR, "it hangs " + String.format("%.2f", d) + " from the player: " + b.about());
+            gone(helper, p);
+        });
+    }
+
+    /**
+     * A player crouching 1.5 blocks beside it (1.6 from its feet, past the 1 a crouching player alarms it from) is left be 5
+     * seconds: it hangs on where it is. Standing up there, they send it off.
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aCrouchingPlayerBesideTheWaterBugIsLeftBeStandingUpSendsItOff(GameTestHelper helper) {
+        basin(helper, 2, 2, 16, 12, 1);
+        reeds(helper, 9, 7, 1);
+        GiantWaterBugEntity b = bug(helper, 9.5, 2.02, 4.5);
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Vec3[] at = new Vec3[1];
+        Vec3[] spot = new Vec3[1];
+        int[] since = {-1};
+        boolean[] fast = {false};
+        helper.onEachTick(() -> {
+            if (at[0] == null) {
+                put(p, Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(0, 9, 0))), false);
+                if (hanging(b)) {
+                    spot[0] = b.position();
+                    at[0] = besideOnTheBed(helper, b, 1.5);
+                    since[0] = 0;
+                }
+                return;
+            }
+            since[0]++;
+            boolean crouching = since[0] <= 100;
+            put(p, at[0], crouching);
+            if (crouching) {
+                helper.assertTrue(hanging(b) && b.position().distanceTo(spot[0]) < 1.0E-4,
+                        "a player crouching 1.5 blocks off should be left be: " + b.about());
+            } else {
+                fast[0] |= b.doing() == GiantWaterBugEntity.SWIM_FAST;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(since[0] > 100 && fast[0], "standing up, the player should send it off: " + b.about());
+            gone(helper, p);
+        });
+    }
+
+    /**
+     * A survival player's feet put just in front of its claws (wading on the bed): it strikes at them, bites once for 1.5
+     * hearts (at the level's difficulty), darts off and hangs again out of their reach, never biting again.
+     */
+    @GameTest(template = "arena", timeoutTicks = 700, skyAccess = true)
+    public static void aSurvivalPlayersFeetAtTheWaterBugsClawsAreBittenOnce(GameTestHelper helper) {
+        basin(helper, 2, 2, 16, 12, 1);
+        reeds(helper, 9, 7, 1);
+        GiantWaterBugEntity b = bug(helper, 9.5, 2.02, 4.5);
+        ServerPlayer p = survivor(helper);
+        float full = p.getHealth();
+        float want = scaled(helper, GiantWaterBugEntity.TOE_BITE);
+        Vec3[] last = new Vec3[1];
+        Vec3[] at = new Vec3[1];
+        boolean[] struck = {false}, fast = {false};
+        helper.onEachTick(() -> {
+            keepsToTheWater(helper, b, last);
+            if (at[0] == null) {
+                if (hanging(b)) {
+                    Vec3 ahead = Vec3.directionFromRotation(0.0F, b.getYRot());
+                    Vec3 c = b.claws();                  // its feet's front 0.1 ahead of the claws (its body 0.6 wide)
+                    at[0] = new Vec3(c.x + ahead.x * 0.4, bedY(helper), c.z + ahead.z * 0.4);
+                } else {
+                    return;
+                }
+            }
+            put(p, at[0], false);
+            struck[0] |= b.doing() == GiantWaterBugEntity.STRIKE;
+            fast[0] |= struck[0] && b.doing() == GiantWaterBugEntity.SWIM_FAST;
+            helper.assertTrue(p.getHealth() >= full - want - 1.0E-3, "bitten more than once: health " + p.getHealth() + ", " + b.about());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(struck[0] && fast[0] && hanging(b), "it should have struck, darted off and hang again: " + b.about());
+            helper.assertTrue(Math.abs(full - p.getHealth() - want) < 1.0E-3, "the bite took " + (full - p.getHealth()) + ", not " + want);
+            helper.assertTrue(b.position().distanceTo(at[0]) > GiantWaterBugEntity.PLAYER_NEAR, "it hangs within the player's reach: " + b.about());
+            gone(helper, p);
+        });
+    }
+
+    /** A creative player's feet in front of its claws: it strikes at them all the same, never hurts them, and darts off. */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aCreativePlayerIsStruckByTheWaterBugButNeverHurt(GameTestHelper helper) {
+        basin(helper, 2, 2, 16, 12, 1);
+        reeds(helper, 9, 7, 1);
+        GiantWaterBugEntity b = bug(helper, 9.5, 2.02, 4.5);
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        helper.assertTrue(p.isCreative(), "the mock player should count as creative");
+        float full = p.getHealth();
+        Vec3[] at = new Vec3[1];
+        boolean[] struck = {false}, fast = {false};
+        helper.onEachTick(() -> {
+            if (at[0] == null) {
+                put(p, Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(0, 9, 0))), false);
+                if (hanging(b)) {
+                    Vec3 ahead = Vec3.directionFromRotation(0.0F, b.getYRot());
+                    Vec3 c = b.claws();
+                    at[0] = new Vec3(c.x + ahead.x * 0.4, bedY(helper), c.z + ahead.z * 0.4);
+                }
+                return;
+            }
+            put(p, at[0], false);
+            struck[0] |= b.doing() == GiantWaterBugEntity.STRIKE;
+            fast[0] |= struck[0] && b.doing() == GiantWaterBugEntity.SWIM_FAST;
+            helper.assertTrue(p.getHealth() == full, "a creative player was hurt: " + p.getHealth());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(struck[0] && fast[0], "it should have struck at the feet and darted off: " + b.about());
+            gone(helper, p);
+        });
+    }
+
+    /** A catfish lying 2 blocks beside it (within the 3 a hunter alarms it from): it darts off and hangs out of its reach. */
+    @GameTest(template = "arena", timeoutTicks = 600, skyAccess = true)
+    public static void aCatfishNearSendsTheWaterBugOff(GameTestHelper helper) {
+        basin(helper, 2, 2, 16, 12, 1);
+        reeds(helper, 9, 7, 1);
+        GiantWaterBugEntity b = bug(helper, 9.5, 2.02, 4.5);
+        Vec3[] last = new Vec3[1];
+        Mob[] catfish = new Mob[1];
+        boolean[] fast = {false};
+        helper.onEachTick(() -> {
+            keepsToTheWater(helper, b, last);
+            if (catfish[0] == null && hanging(b)) {
+                Vec3 at = besideOnTheBed(helper, b, 2.0);
+                catfish[0] = prey(helper, SavannaEntities.CATFISH.get(), at.add(0.0, 0.2, 0.0));
+                catfish[0].moveTo(at.x, at.y, at.z);
+                return;
+            }
+            fast[0] |= catfish[0] != null && b.doing() == GiantWaterBugEntity.SWIM_FAST;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(fast[0] && hanging(b), "it should have darted off and hang again: " + b.about());
+            double d = b.position().distanceTo(catfish[0].position());
+            helper.assertTrue(d > GiantWaterBugEntity.HUNTER_NEAR, "it hangs " + String.format("%.2f", d) + " from the catfish: " + b.about());
+        });
+    }
+
+    /**
+     * On land, a survival player stepping up 1 block from it: it plays dead (down, still on its back, up again 6 to 12 s
+     * later), then with the player still within 1.5 it bites them once for a heart (at the level's difficulty) and crawls
+     * off away from them.
+     */
+    @GameTest(template = "arena", timeoutTicks = 800, skyAccess = true)
+    public static void onLandTheWaterBugPlaysDeadThenBitesANearPlayerAndCrawlsOff(GameTestHelper helper) {
+        SmallCreatureTests.field(helper, 0, 0, 9, 6);
+        GiantWaterBugEntity b = bug(helper, 5.5, SmallCreatureTests.FEET + 0.5, 3.5);
+        ServerPlayer p = survivor(helper);
+        float full = p.getHealth();
+        float want = scaled(helper, GiantWaterBugEntity.LAND_BITE);
+        Vec3[] at = new Vec3[1];
+        Vec3[] still = new Vec3[1];
+        double[] startOff = {0};
+        boolean[] in = {false}, dead = {false}, out = {false}, bit = {false}, crawled = {false};
+        helper.onEachTick(() -> {
+            if (at[0] == null) {
+                if (helper.getTick() > 20 && b.phaseForTests() == Phase.OUT && b.onGround()) {
+                    at[0] = b.position().add(1.0, 0.0, 0.0);
+                    startOff[0] = 1.0;
+                } else {
+                    return;
+                }
+            }
+            put(p, at[0], false);
+            Phase ph = b.phaseForTests();
+            byte d = b.doing();
+            if (ph == Phase.PLAY_DEAD) {
+                in[0] |= d == GiantWaterBugEntity.DEAD_IN;
+                dead[0] |= in[0] && d == GiantWaterBugEntity.DEAD;
+                out[0] |= dead[0] && d == GiantWaterBugEntity.DEAD_OUT;
+                if (still[0] == null) {
+                    still[0] = b.position();
+                }
+                helper.assertTrue(Math.hypot(b.getX() - still[0].x, b.getZ() - still[0].z) < 0.01, "it moved playing dead: " + b.about());
+            }
+            bit[0] |= out[0] && ph == Phase.BITE && d == GiantWaterBugEntity.BITE;
+            crawled[0] |= bit[0] && ph == Phase.CRAWL && d == GiantWaterBugEntity.CRAWL;
+            helper.assertTrue(p.getHealth() >= full - want - 1.0E-3, "bitten more than once: health " + p.getHealth() + ", " + b.about());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(in[0] && dead[0] && out[0], "it should have played dead and got up: " + b.about());
+            helper.assertTrue(bit[0] && Math.abs(full - p.getHealth() - want) < 1.0E-3,
+                    "it should have bitten once for " + want + ": took " + (full - p.getHealth()) + ", " + b.about());
+            double off = Math.hypot(b.getX() - at[0].x, b.getZ() - at[0].z);
+            helper.assertTrue(crawled[0] && off >= startOff[0] + 0.3, "it should crawl off away (now " + String.format("%.2f", off) + " off): " + b.about());
+            gone(helper, p);
+        });
+    }
+
+    /**
+     * On land, hit by a player 4 blocks off: it plays dead, and getting up with nobody within its bite's reach it crawls off
+     * away from them, biting nobody.
+     */
+    @GameTest(template = "arena", timeoutTicks = 800, skyAccess = true)
+    public static void hitOnLandTheWaterBugPlaysDeadAndCrawlsOffUnbitten(GameTestHelper helper) {
+        SmallCreatureTests.field(helper, 0, 0, 11, 6);
+        GiantWaterBugEntity b = bug(helper, 5.5, SmallCreatureTests.FEET + 0.5, 3.5);
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Vec3[] at = new Vec3[1];
+        double[] hitOff = {0};
+        boolean[] dead = {false}, crawled = {false};
+        helper.onEachTick(() -> {
+            if (at[0] == null) {
+                put(p, Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(0, 9, 0))), false);
+                if (b.phaseForTests() == Phase.OUT && b.onGround() && helper.getTick() > 20) {
+                    at[0] = b.position().add(4.0, 0.0, 0.0);
+                    put(p, at[0], false);
+                    b.hurt(helper.getLevel().damageSources().playerAttack(p), 0.5F);
+                }
+                return;
+            }
+            put(p, at[0], false);
+            if (b.phaseForTests() == Phase.PLAY_DEAD) {
+                dead[0] = true;
+                hitOff[0] = Math.hypot(b.getX() - at[0].x, b.getZ() - at[0].z);
+            }
+            helper.assertTrue(b.phaseForTests() != Phase.BITE, "it bit with nobody near: " + b.about());
+            crawled[0] |= dead[0] && b.phaseForTests() == Phase.CRAWL && b.doing() == GiantWaterBugEntity.CRAWL;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(at[0] != null, "not hit yet: " + b.about());
+            double off = Math.hypot(b.getX() - at[0].x, b.getZ() - at[0].z);
+            helper.assertTrue(dead[0] && crawled[0] && off >= hitOff[0] + 0.3,
+                    "it should have played dead and crawled off away (now " + String.format("%.2f", off) + " off): " + b.about());
+            gone(helper, p);
+        });
+    }
+
+    /**
+     * On the grass beside a pond (level with the water's top), hurt with nobody behind the blow (no knockback: a player's
+     * punch flings it a block or two, here into the pond): it plays dead, then crawls into the pond (water within 4
+     * blocks), and in the water it swims to a spot and hangs.
+     */
+    @GameTest(template = "arena", timeoutTicks = 1000, skyAccess = true)
+    public static void hitOnLandBesideAPondTheWaterBugCrawlsBackIntoTheWater(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        basin(helper, 6, 2, 12, 8, 1);
+        for (int x = 0; x <= 4; x++) {                   // the bank: grass level with the basin's walls
+            for (int z = 1; z <= 9; z++) {
+                level.setBlock(helper.absolutePos(new BlockPos(x, 0, z)), Blocks.STONE.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(x, 1, z)), Blocks.STONE.defaultBlockState(), 2);
+                level.setBlock(helper.absolutePos(new BlockPos(x, 2, z)), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            }
+        }
+        GiantWaterBugEntity b = bug(helper, 4.5, 3.2, 5.5);
+        boolean[] hit = {false}, dead = {false}, crawled = {false};
+        helper.onEachTick(() -> {
+            if (!hit[0]) {
+                if (b.phaseForTests() == Phase.OUT && b.onGround() && helper.getTick() > 20) {
+                    b.hurt(level.damageSources().generic(), 0.5F);
+                    hit[0] = true;
+                }
+                return;
+            }
+            dead[0] |= b.phaseForTests() == Phase.PLAY_DEAD;
+            crawled[0] |= dead[0] && b.phaseForTests() == Phase.CRAWL;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(dead[0] && crawled[0], "it should have played dead and crawled: " + b.about());
+            helper.assertTrue(hanging(b), "it should be back in the water, hanging: " + b.about());
         });
     }
 

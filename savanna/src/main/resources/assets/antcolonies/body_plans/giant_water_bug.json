@@ -250,6 +250,46 @@
    [
     "hold_feed",
     "hang_breathe"
+   ],
+   [
+    "hang_breathe",
+    "swim_fast"
+   ],
+   [
+    "strike",
+    "swim_fast"
+   ],
+   [
+    "hold_feed",
+    "swim_fast"
+   ],
+   [
+    "swim_fast",
+    "hang_breathe"
+   ],
+   [
+    "crawl",
+    "play_dead_in"
+   ],
+   [
+    "play_dead_out",
+    "crawl"
+   ],
+   [
+    "play_dead_out",
+    "bite"
+   ],
+   [
+    "bite",
+    "crawl"
+   ],
+   [
+    "play_dead",
+    "death"
+   ],
+   [
+    "crawl",
+    "death"
    ]
   ]
  }

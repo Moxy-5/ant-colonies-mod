@@ -49,6 +49,7 @@ acalmtermiteneststandsstillmostofthetime 0.25
 acatchcutshortletsalivecricketgo 0.29
 acatchsavedinanottersjawsisletgoafteraload 0.05
 acatfishcomesuptogulpair 0.58
+acatfishnearsendsthewaterbugoff 0.03
 acatfishpassesoverabarbhiddeninthereeds 0.14
 acatfishtakesabarbandtheschoolbursts 0.04
 achargerunsataboutfiveblocksasecondanditshitlands 0.05
@@ -74,6 +75,7 @@ acrabcracksasnailandleavesitsshell 0.80
 acrabgetsbyarootsteponablock 0.48
 acrabpicksatdyinghippograss 0.45
 acrabwhosefirstbitetakesthelastofthefoodisfed 0.59
+acreativeplayerisstruckbythewaterbugbutneverhurt 0.02
 acreepingspiderisnotnoticedbutawalkingoneis 0.87
 acrewworkswhilenobodyisnearandmorecomeoutwhenaplayeris 3.32
 acricketputdownatnightwalkstothegrass 0.57
@@ -87,6 +89,7 @@ acrocodilenevertakesagrownbuffalo 0.18
 acrocodilesnapsupfishandcallsotherstotheschool 0.93
 acrocodileswimstoasandbanktobask 0.58
 acrocodiletakesadistichodus 0.10
+acrouchingplayerbesidethewaterbugisleftbestandingupsendsitoff 0.04
 acubhopsupanddownablockonitsmoves 0.46
 acubstalksitssiblingstailandswatsit 0.34
 acuriousotterskittersinburstsacalmonestrolls 0.98
@@ -364,6 +367,7 @@ aplayeratthemouthgetsthedisplayandthestrike 0.62
 aplayerrunningfromnineandahalfgetsaway 0.09
 aplayerrunningfromsixiscaughtonce 0.75
 aplayertooneariswarnedandstayingeruptsitcreativeunhurt 0.21
+aplayerwadingnearmakesthewaterbugdartandhangelsewhere 0.05
 aprideislaidwithitspanandkeptforgood 0.23
 apushedreedcolumnstayspushedwhiletouchedthensettles 0.16
 apythonbyafamilyswayhometakesapigletwalkinghome 0.26
@@ -460,6 +464,7 @@ asunbeetleasleepisstalkedunnoticed 0.34
 asunbeetlegetsbyarootsteponablock 0.59
 asunbeetlegoesupanddownablockonitsmoves 1.04
 asunbeetleistakencarriedandeaten 1.16
+asurvivalplayersfeetatthewaterbugsclawsarebittenonce 0.04
 aswarmclustersonalimbthenfliestoitshome 1.03
 aswarmintheairunloadedsettlesbythesums 0.51
 aswarmmovesintoanemptytreehole 0.31
@@ -613,6 +618,8 @@ hippopodsitescomeabout250blocksapartontheirrivers 0.90
 hipposspawninpoolsbythemselves 0.00
 hitafterthelimpthepigletdieswhereitlies 0.22
 hitbeforethelimpthepigletgetsawayhurt 0.10
+hitonlandbesideapondthewaterbugcrawlsbackintothewater 0.04
+hitonlandthewaterbugplaysdeadandcrawlsoffunbitten 0.05
 hitsonalonganimalsbodylandonit 0.02
 hitwaterbugdartsoffandhangsagain 0.04
 hitwaterbugdropsitscatchdead 0.03
@@ -685,6 +692,7 @@ oldoxbowis16acrossandshallow 0.00
 onegianttreeinfourhasaneagle 0.00
 onetoonearalivinghiveisleftanemptycomb 0.00
 onetoonearalivinghiveistakenaway 0.00
+onlandthewaterbugplaysdeadthenbitesanearplayerandcrawlsoff 0.05
 ottersamongpostsplaytheoldwaynoduet 0.14
 ottersspawninthewaterbybanksbythemselves 0.01
 oxbowandpanroomismeasured 8.21
