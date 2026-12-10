@@ -156,7 +156,7 @@ public final class TreeHoles extends SavedData {
     /** A hole's place in a tree: its upper block from the tree's foot at (0, 0, 0), and the way it faces. */
     public record Place(BlockPos upper, Direction facing) {
         /** Whether another hole here would be too near this one: within {@link #APART} sideways and its blocks within 3 up or down. */
-        boolean near(BlockPos other) {
+        public boolean near(BlockPos other) {
             return Math.abs(other.getX() - upper.getX()) <= APART && Math.abs(other.getZ() - upper.getZ()) <= APART
                     && Math.abs(other.getY() - upper.getY()) <= 3;
         }
