@@ -77,6 +77,45 @@ up" behaviour).
 - **The comb:** `raided` at the hit, and one cut in the hive book (robbed 6 times, the bees leave: the bees' stage 6).
 - **Cost:** the way found once when he sets out (15 ms a tree measured, so spread over ticks or cached), never every tick.
 
+## Keeping the paws right (the user's worry, 2026-12-10: "the paws can easily go weird janky and unnatural")
+
+What jank is, each one a number with a line it must not cross, checked on every frame of every clip on every surveyed
+tree before the user sees anything:
+
+| Jank | The check (my picks for the lines) | Has it today? |
+|---|---|---|
+| A gripping paw slides on the bark | moves under 0.15 px a tick while it holds (the game's own line for a sliding foot, `recording.SLIDE_PX`) | on flat ground only: bark is new |
+| A paw floats off the bark or sinks into it | its claw tips within 0.5 px of the bark's surface while holding, never deeper than the claws | the ground, steps, banks and a bird's perch only: the trunk and a sloped limb are new grounds |
+| A paw asked to reach too far | no gripping paw out of its leg's reach | yes, for the ground |
+| Elbows, wrists or knees bending the wrong way | every leg joint inside its own range (a new list in his body plan: the model's rest and a real badger's limbs) | no: new |
+| Too few paws holding | on the bark at least 3 paws hold at any moment, 2 only while the hind pair pushes together | no: new |
+| A paw popping between pieces | each paw where the next piece starts it, on every tree (the blend between clips checked as the game plays it) | yes |
+| Snaps and jumps | no part faster than the clip's own swing in one tick | yes |
+| Paws through each other, the body, the comb or the chunk | parts in each other flagged over 1 px | yes between two animals (duets); his own parts against each other is new |
+| The chunk not in his paws, the tongue missing the paw | both paws touching the chunk while held, the tongue on the paw it licks | yes (a duet's contact beats) |
+
+How it is made, so the paws are right by building, not by luck:
+1. **Real paws first.** Real honey badger climbing footage, read frame by frame in the browser pane (muted, by time):
+   which paw moves when, how the claws hook, how far up each front paw reaches, how the hind feet push. That gives a
+   paw script before any pose is made.
+2. **Grips before bodies.** Each paw's grip spot is picked on the real bark of the surveyed trees first, then the body
+   is posed so each paw lands there (the way the spider's burrow climb was fixed after the user found it jerky:
+   footholds first, each leg in its own lane, straight from hold to hold).
+3. **One rule, offline and in the game.** How the pieces are laid along a tree is written once offline, then copied
+   into the game with a test that the two agree to a fraction of a pixel (as the python's rail, `SnakeRailTest`), so
+   a clip checked clean offline is clean on the same tree in the game.
+4. **Every awkward tree.** The checks run on the surveyed trees picked for trouble: a leaning trunk's step-out corner,
+   the steepest limb, the thinnest, a fig's thick trunk.
+5. **Eyes after numbers.** Only clips with no red go on the page: a paw close-up camera, quarter speed, the faults
+   drawn red, and a video beside the real footage, stride matched (`clip_check.py --video --ref`). Claude looks at
+   every picture first; the user's OK comes last, on the still key poses (step 1) before any motion.
+6. **In the game,** when the user says films may run: the paws close up from three sides, the recording read for any
+   gripping paw that slides (`replay_strips.py`).
+7. **Two fails, then rethink** (CLAUDE.md): if the climb fails twice, a new starting idea instead of a third patch.
+
+What no check can promise: that a move with no measured fault looks natural. The footage beside it and the user's eye
+judge that.
+
 ## How the numbers meet in play (the balancer's check)
 
 - At my picks of 1 block a second climbing and 0.8 walking the limb, about 20 s up, 15 s for the raid, 12 s down: about
