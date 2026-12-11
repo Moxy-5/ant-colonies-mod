@@ -245,6 +245,18 @@
         false,
         128
       ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "ANTCOLONIES_WATER_BUG",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "antcolonies:water_bug",
+        2,
+        true,
+        false,
+        64
+      ]
     }
   ]
 }

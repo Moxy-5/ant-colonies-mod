@@ -605,6 +605,7 @@ foragerswearlastingtrunktrailsthatfadeandgrowback 2.23
 freshoxbowis32acrossandfourdeep 0.01
 frogeggshatchintoaschoolthefatherguardsandnevereats 0.01
 gianttreesstandinnewland 0.01
+giantwaterbugsspawnbythemselvesinstillwaterbesidehangspots 0.01
 growthkeepscutsandleaveschopsopen 0.00
 halfthedragonfliesspawnasacouple 0.00
 haresgrazeandhopaboutatnight 1.27
@@ -778,6 +779,7 @@ stressimpalaherds 0.06
 stressimpalarams 0.82
 stressimpalariverherd 69.08
 stresssavannashapes 2.14
+stresswaterbugpond 0.30
 tadpolesgrazethealgae 0.41
 tadpolesspawnintheshallowsbythemselves 0.00
 tenmatabelesatafeedingspottakeminutesandmanytermitesescape 0.31

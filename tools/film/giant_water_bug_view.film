@@ -1,0 +1,70 @@
+# What giant water bugs cost to draw (2026-12-10, docs/plans/giant-water-bug-game.md step 5, the plan's "frames with 2
+# bugs"): a pond 21 by 17 blocks and 3 deep on the flat world's grass, filmed from one camera 7 blocks up north of it,
+# first empty, then with 2 bugs (the group's cap round a player), then with 20 (so a bug's own cost stands clear of the
+# frame's noise). Each bug is put in the water by a bank and swims to a spot of its own on the banks, all in view; noon,
+# so none flies. The frame times are in run-film/screenshots/frames.txt (scenes water_bug_view_empty, water_bug_view_two
+# and water_bug_view_twenty; the "middle by time" column). Waits for the user's go (no films till then).
+# Camera check: it hangs 7 blocks over open grass 6 blocks north of the pond's north bank, looking south and down; the
+# bugs stay in the water 6 to 25 blocks from it, nothing is built near it and nothing in the scene climbs or flies.
+#   ./gradlew runFilm -PfilmScene=tools/film/giant_water_bug_view.film
+scene water_bug_view_empty
+cmd time set 6000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 300 -60 -24 340 -50 20 minecraft:air
+cmd fill 300 -61 -24 340 -61 20 minecraft:grass_block
+cmd fill 310 -63 -8 330 -61 8 minecraft:water
+view 12
+lens 70
+camera 320 -54 -14 0 35
+wait 600
+shot empty
+scene water_bug_view_two
+cmd time set 6000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 300 -60 -24 340 -50 20 minecraft:air
+cmd fill 300 -61 -24 340 -61 20 minecraft:grass_block
+cmd fill 310 -63 -8 330 -61 8 minecraft:water
+view 12
+lens 70
+camera 320 -54 -14 0 35
+cmd summon antcolonies:giant_water_bug 311.5 -61.4 0.5 {Coat:0b}
+cmd summon antcolonies:giant_water_bug 329.5 -61.4 2.5 {Coat:1b}
+wait 600
+shot two
+scene water_bug_view_twenty
+cmd time set 6000
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd kill @e[type=!player]
+cmd fill 300 -60 -24 340 -50 20 minecraft:air
+cmd fill 300 -61 -24 340 -61 20 minecraft:grass_block
+cmd fill 310 -63 -8 330 -61 8 minecraft:water
+view 12
+lens 70
+camera 320 -54 -14 0 35
+cmd summon antcolonies:giant_water_bug 311.5 -61.4 -6.5 {Coat:0b}
+cmd summon antcolonies:giant_water_bug 311.5 -61.4 -2.5 {Coat:1b}
+cmd summon antcolonies:giant_water_bug 311.5 -61.4 1.5 {Coat:0b}
+cmd summon antcolonies:giant_water_bug 311.5 -61.4 5.5 {Coat:0b}
+cmd summon antcolonies:giant_water_bug 329.5 -61.4 -6.5 {Coat:1b}
+cmd summon antcolonies:giant_water_bug 329.5 -61.4 -2.5 {Coat:0b}
+cmd summon antcolonies:giant_water_bug 329.5 -61.4 1.5 {Coat:0b}
+cmd summon antcolonies:giant_water_bug 329.5 -61.4 5.5 {Coat:1b}
+cmd summon antcolonies:giant_water_bug 313.5 -61.4 7.5 {Coat:0b}
+cmd summon antcolonies:giant_water_bug 316.5 -61.4 7.5 {Coat:0b}
+cmd summon antcolonies:giant_water_bug 319.5 -61.4 7.5 {Coat:1b}
+cmd summon antcolonies:giant_water_bug 322.5 -61.4 7.5 {Coat:0b}
+cmd summon antcolonies:giant_water_bug 325.5 -61.4 7.5 {Coat:0b}
+cmd summon antcolonies:giant_water_bug 328.5 -61.4 7.5 {Coat:1b}
+cmd summon antcolonies:giant_water_bug 313.5 -61.4 -7.5 {Coat:0b}
+cmd summon antcolonies:giant_water_bug 316.5 -61.4 -7.5 {Coat:1b}
+cmd summon antcolonies:giant_water_bug 319.5 -61.4 -7.5 {Coat:0b}
+cmd summon antcolonies:giant_water_bug 322.5 -61.4 -7.5 {Coat:0b}
+cmd summon antcolonies:giant_water_bug 325.5 -61.4 -7.5 {Coat:1b}
+cmd summon antcolonies:giant_water_bug 328.5 -61.4 -7.5 {Coat:0b}
+wait 600
+shot twenty

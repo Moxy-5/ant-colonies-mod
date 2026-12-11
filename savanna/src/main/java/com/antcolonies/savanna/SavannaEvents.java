@@ -167,6 +167,11 @@ public class SavannaEvents {
         event.register(SavannaEntities.DEATHS_HEAD_HAWK_MOTH.get(), net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.DeathsHeadHawkMothEntity::canSpawn),
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        // the giant water bug (2026-12-10, docs/plans/giant-water-bug-game.md step 5): any height in a column's still water
+        // with a hang spot near, then set down on that spot (GiantWaterBugEntity.finalizeSpawn)
+        event.register(SavannaEntities.GIANT_WATER_BUG.get(), net.minecraft.world.entity.SpawnPlacementTypes.IN_WATER,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, inBigSavanna(com.antcolonies.savanna.animal.GiantWaterBugEntity::canSpawn),
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
     /**

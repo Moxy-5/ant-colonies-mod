@@ -13,6 +13,8 @@ import com.antcolonies.savanna.block.ReedBlock;
 import com.antcolonies.savanna.registry.SavannaBlocks;
 import com.antcolonies.savanna.registry.SavannaEntities;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -55,6 +57,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * comes down on the grass by the light, crawls in beside it and flies back to the pool at 4:30; by day, or having left its
  * water last night, a light does not pull it; hungry a day with no meal it flies to another pool; put on the grass at night
  * it flies to water, and hit in flight it comes down and plays dead first. In the air its body is always in open air.
+ * <p>
+ * Step 5, in the world: the spawning check list's test (its own group, the world's own checks round a basin, set down on
+ * its spot), and the pond soak {@code stressWaterBugPond} (run only when named: a game day, catches and cost).
  */
 @GameTestHolder(SavannaMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -1109,6 +1114,203 @@ public class GiantWaterBugTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(hit[0] && dead[0], "hit in flight it should come down and play dead: " + b.about());
             helper.assertTrue(hanging(b) && b.isInWater() && b.getX() < edge, "then it should be in the pool, hanging: " + b.about());
+        });
+    }
+
+    // --- step 5, in the world -------------------------------------------------------------------------------------------------
+
+    /**
+     * The spawning check list (CLAUDE.md): the water bugs' own group (cap 2, friendly, tried every tick, gone past 64 like
+     * the insects) with no other kind in it, one at a spot, every savanna water biome listing it at weight 10 one at a time.
+     * In a basin 3 deep the world's own checks pass it at every height of the water within 3 blocks of a bank, never in
+     * the bed, over the water, 4 or more blocks from any hang spot, or under a stone lid; a reed column in the middle makes
+     * the middle a place too. Spawned the world's way beside the reed it is set down on the reed's spot and hangs there.
+     * The share of the basin's heights it passes at is logged.
+     */
+    @GameTest(template = "arena", timeoutTicks = 200, skyAccess = true)
+    public static void giantWaterBugsSpawnByThemselvesInStillWaterBesideHangSpots(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var group = com.antcolonies.savanna.registry.SavannaMobCategories.waterBug();
+        var kind = SavannaEntities.GIANT_WATER_BUG.get();
+        helper.assertTrue(group.getMaxInstancesPerChunk() == 2 && group.getDespawnDistance() == 64 && group.isFriendly()
+                && !group.isPersistent(), "the water bugs' group should be cap 2, friendly, tried every tick and gone past 64, is "
+                + group.getName() + " cap " + group.getMaxInstancesPerChunk() + " gone past " + group.getDespawnDistance()
+                + (group.isPersistent() ? ", tried every 20 seconds" : ""));
+        helper.assertTrue(kind.getCategory() == group, "the water bug is in group " + kind.getCategory().getName());
+        GiantWaterBugEntity one = kind.create(level);
+        helper.assertTrue(one.getMaxSpawnClusterSize() == 1, "the spawner should put water bugs down one at a spot, puts up to "
+                + one.getMaxSpawnClusterSize());
+        one.discard();
+        var biomes = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        int[] waters = {0};
+        biomes.holders().forEach(b -> {
+            var list = b.value().getMobSettings().getMobs(group).unwrap();
+            helper.assertTrue(list.stream().allMatch(d -> d.type == kind), b.key().location() + " spawns another kind in the water bugs' group");
+            if (b.is(com.antcolonies.savanna.worldgen.RiverBankFeature.WATERS)) {
+                waters[0]++;
+                helper.assertTrue(list.stream().anyMatch(d -> d.type == kind && d.getWeight().asInt() == 10 && d.minCount == 1 && d.maxCount == 1),
+                        b.key().location() + " does not list the water bug at weight 10 one at a time");
+            }
+        });
+        helper.assertTrue(waters[0] > 0, "no savanna water biome found");
+        basin(helper, 2, 2, 16, 16, 3);
+        level.setBlock(helper.absolutePos(new BlockPos(3, 5, 3)), Blocks.STONE.defaultBlockState(), 2);   // a lid over one column
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        java.util.function.BiConsumer<int[][], Boolean> heights = (columns, water) -> {
+            for (int[] c : columns) {
+                for (int y = 0; y <= 6; y++) {
+                    boolean passes = RiverLifeTests.worldWouldSpawn(level, kind, helper.absolutePos(p.set(c[0], y, c[1])));
+                    boolean want = water && y >= 2 && y <= 4;
+                    helper.assertTrue(passes == want, "at " + c[0] + ", " + y + ", " + c[1] + " the world " + (passes ? "would" : "would not")
+                            + " spawn the water bug");
+                }
+            }
+        };
+        heights.accept(new int[][] {{2, 9}, {5, 9}, {9, 16}, {9, 13}}, true);       // by a bank and up to 3 blocks off it
+        heights.accept(new int[][] {{9, 9}, {6, 6}, {6, 9}, {3, 3}, {0, 9}}, false); // 4 or more off, under the lid, outside
+        int spots = 0, tried = 0;
+        for (int x = 2; x <= 16; x++) {
+            for (int y = 1; y <= 5; y++) {
+                tried++;
+                spots += RiverLifeTests.worldWouldSpawn(level, kind, helper.absolutePos(p.set(x, y, 9))) ? 1 : 0;
+            }
+        }
+        reeds(helper, 9, 9, 3);
+        heights.accept(new int[][] {{9, 9}, {11, 9}, {6, 9}}, true);                // the reed's own column and 2 and 3 off
+        heights.accept(new int[][] {{6, 6}, {12, 12}}, false);
+        int withReed = 0;
+        for (int x = 2; x <= 16; x++) {
+            for (int y = 1; y <= 5; y++) {
+                withReed += RiverLifeTests.worldWouldSpawn(level, kind, helper.absolutePos(p.set(x, y, 9))) ? 1 : 0;
+            }
+        }
+        SavannaMod.LOGGER.info("[water bug spawns] across a 15-block basin 3 deep the world would spawn it at {} of {} heights, {} with a reed in the middle",
+                spots, tried, withReed);
+        GiantWaterBugEntity b = kind.spawn(level, helper.absolutePos(new BlockPos(11, 2, 9)), MobSpawnType.NATURAL);
+        helper.assertTrue(b != null, "the world's way made no water bug");
+        b.setPersistenceRequired();
+        Vec3 reed = Vec3.atCenterOf(helper.absolutePos(new BlockPos(9, 4, 9)));
+        helper.assertTrue(Math.hypot(b.getX() - reed.x, b.getZ() - reed.z) < 0.75 && level.getFluidState(b.blockPosition()).is(FluidTags.WATER),
+                "spawned the world's way it should be set down at the reed's spot, is at " + b.position() + ": " + b.about());
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(hanging(b) && Math.hypot(b.getX() - reed.x, b.getZ() - reed.z) < 0.75,
+                    "it should hang at the reed: " + b.about());
+            hangsRight(helper, b, surface(helper, 3));
+            b.discard();
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The pond soak (run only when named: {@code ANTCOLONIES_TESTS==stressWaterBugPond}): a game day from 6:00 in a pond 19
+     * blocks across and 2 deep with five reed columns, 2 water bugs (the group's cap), a school of 8 tadpoles and 10 barbs
+     * kept topped up a minute after each is eaten (as the spawner refills them). Counts the catches (each bug's start of a
+     * meal) by hour and kind, the longest a player watching the pond waits between catches, and times the two bugs' own
+     * ticks. Logged; it fails only with no catch in the day or the bugs past 1 ms a tick.
+     */
+    @GameTest(template = "arena", timeoutTicks = 24600, skyAccess = true)
+    public static void stressWaterBugPond(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestClock.moving(helper, 6.0);
+        basin(helper, 4, 4, 22, 22, 2);
+        int[][] reedAt = {{8, 8}, {9, 8}, {16, 12}, {12, 18}, {20, 6}};
+        for (int[] r : reedAt) {
+            reeds(helper, r[0], r[1], 2);
+        }
+        List<GiantWaterBugEntity> bugs = List.of(bug(helper, 8.5, 2.02, 12.5), bug(helper, 18.5, 2.02, 16.5));
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(19L);
+        List<Mob> tadpoles = new ArrayList<>(), barbs = new ArrayList<>();
+        java.util.function.Function<net.minecraft.world.entity.EntityType<? extends Mob>, Mob> free = type -> {
+            BlockPos at = helper.absolutePos(new BlockPos(5 + random.nextInt(17), 2, 5 + random.nextInt(17)));
+            Mob m = type.spawn(level, at, MobSpawnType.SPAWN_EGG);
+            if (m != null) {
+                m.setPersistenceRequired();
+            }
+            return m;
+        };
+        for (int i = 0; i < 8; i++) {
+            tadpoles.add(free.apply(SavannaEntities.TADPOLE.get()));
+        }
+        for (int i = 0; i < 10; i++) {
+            barbs.add(free.apply(SavannaEntities.BARB.get()));
+        }
+        java.util.Set<net.minecraft.world.entity.Entity> ours = new java.util.HashSet<>(bugs);
+        long[] began = {0L}, spent = {0L};
+        java.util.function.Consumer<net.neoforged.neoforge.event.tick.EntityTickEvent.Pre> pre = e -> {
+            if (ours.contains(e.getEntity())) {
+                began[0] = System.nanoTime();
+            }
+        };
+        java.util.function.Consumer<net.neoforged.neoforge.event.tick.EntityTickEvent.Post> post = e -> {
+            if (began[0] != 0L && ours.contains(e.getEntity())) {
+                spent[0] += System.nanoTime() - began[0];
+                began[0] = 0L;
+            }
+        };
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false, net.neoforged.neoforge.event.tick.EntityTickEvent.Pre.class, pre);
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, net.neoforged.neoforge.event.tick.EntityTickEvent.Post.class, post);
+        final int day = 24000, refill = 1200;
+        Phase[] was = new Phase[bugs.size()];
+        List<int[]> catches = new ArrayList<>();                // {tick, bug, kind: 0 tadpole, 1 barb, 2 other}
+        int[] tick = {0}, short_ = {-1, -1};                     // ticks since the tadpoles and barbs fell short
+        helper.onEachTick(() -> {
+            int t = ++tick[0];
+            for (int i = 0; i < bugs.size(); i++) {
+                GiantWaterBugEntity b = bugs.get(i);
+                Phase now = b.isAlive() ? b.phaseForTests() : null;
+                if (now == Phase.FEED && was[i] != Phase.FEED) {
+                    net.minecraft.world.entity.Entity held = b.getFirstPassenger();
+                    catches.add(new int[] {t, i, held != null && held.getType() == SavannaEntities.TADPOLE.get() ? 0
+                            : held != null && held.getType() == SavannaEntities.BARB.get() ? 1 : 2});
+                }
+                was[i] = now;
+            }
+            tadpoles.removeIf(m -> m == null || !m.isAlive() || m.getType() != SavannaEntities.TADPOLE.get());
+            barbs.removeIf(m -> m == null || !m.isAlive());
+            short_[0] = tadpoles.size() < 8 ? short_[0] + 1 : -1;
+            short_[1] = barbs.size() < 10 ? short_[1] + 1 : -1;
+            if (short_[0] >= refill) {
+                tadpoles.add(free.apply(SavannaEntities.TADPOLE.get()));
+                short_[0] = -1;
+            }
+            if (short_[1] >= refill) {
+                barbs.add(free.apply(SavannaEntities.BARB.get()));
+                short_[1] = -1;
+            }
+            if (t < day) {
+                return;
+            }
+            bus.unregister(pre);
+            bus.unregister(post);
+            int[] byKind = new int[3], byBug = new int[bugs.size()], byHour = new int[24];
+            int longest = 0, last = 0;
+            for (int[] c : catches) {
+                byKind[c[2]]++;
+                byBug[c[1]]++;
+                byHour[(6 + c[0] / 1000) % 24]++;
+                longest = Math.max(longest, c[0] - last);
+                last = c[0];
+            }
+            longest = Math.max(longest, day - last);
+            double cost = spent[0] / 1.0e6 / day;
+            StringBuilder hours = new StringBuilder();
+            for (int h = 0; h < 24; h++) {
+                hours.append(byHour[h]);
+            }
+            SavannaMod.LOGGER.info("[water bug pond] {} catches in a game day ({} tadpoles, {} barbs, {} other; {} and {} by each bug), "
+                    + "by hour from 0:00 {}; the first after {} s, the longest wait between catches {} s ({} min); the two bugs cost {} ms a tick; "
+                    + "{} of 2 bugs alive at the end, {} tadpoles and {} barbs in the pond",
+                    catches.size(), byKind[0], byKind[1], byKind[2], byBug[0], byBug[1], hours,
+                    catches.isEmpty() ? "-" : String.format("%.0f", catches.get(0)[0] / 20.0), String.format("%.0f", longest / 20.0),
+                    String.format("%.1f", longest / 1200.0), String.format("%.4f", cost),
+                    bugs.stream().filter(GiantWaterBugEntity::isAlive).count(), tadpoles.size(), barbs.size());
+            helper.assertTrue(!catches.isEmpty(), "no catch in a whole game day: " + bugs.get(0).about() + " / " + bugs.get(1).about());
+            helper.assertTrue(cost < 1.0, "two water bugs should cost well under 1 ms a tick, cost " + cost);
+            bugs.forEach(net.minecraft.world.entity.Entity::discard);
+            tadpoles.forEach(net.minecraft.world.entity.Entity::discard);
+            barbs.forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
         });
     }
 

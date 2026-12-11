@@ -29,6 +29,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -44,6 +45,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
@@ -1969,14 +1971,71 @@ public class GiantWaterBugEntity extends SmallCreature implements Placement.Draw
 
     // --- in the world --------------------------------------------------------------------------------------------------------
 
+    /** The world spawns one only where a hang spot lies within this many blocks of the column it drew (my pick). */
+    static final int SPAWN_SPOT = 3;
+
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData data) {
         SpawnGroupData out = super.finalizeSpawn(level, difficulty, spawnType, data);
         setCoat(level.getRandom().nextInt(100) < MAHOGANY_IN_100 ? MAHOGANY : OLIVE);
+        if (spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION) {
+            Hang h = spawnSpot(level.getLevel(), blockPosition(), getScale());
+            if (h != null) {                             // the world's own: set down on the spot by where it was drawn
+                moveTo(h.at().x, h.at().y, h.at().z, h.yaw(), 0.0F);
+                yBodyRot = yHeadRot = h.yaw();
+            }
+        }
         BlockPos w = waterNear(level, blockPosition(), REACH);
         setHome(w != null ? w : blockPosition());
         settle = true;                                   // (where it is looked at on its first tick)
         return out;
+    }
+
+    /**
+     * Where the world may spawn one by itself (Minecraft's spawner draws one height in a column and keeps it): anywhere in
+     * the water of a column whose top water is still and open above (nothing but a floating plant over it), all water from
+     * there up to the top, with a hang spot within {@link #SPAWN_SPOT} blocks; {@link #finalizeSpawn} sets it down on it.
+     */
+    public static boolean canSpawn(EntityType<GiantWaterBugEntity> type, LevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
+        if (!level.getFluidState(pos).is(FluidTags.WATER)) {
+            return false;
+        }
+        BlockPos top = topWater(level, pos.getX(), pos.getZ());
+        if (top == null || top.getY() < pos.getY()) {
+            return false;
+        }
+        for (BlockPos.MutableBlockPos p = pos.mutable(); p.getY() < top.getY(); p.move(Direction.UP)) {
+            if (!level.getFluidState(p.above()).is(FluidTags.WATER)) {
+                return false;                            // a pocket under the bed, not this water
+            }
+        }
+        Level world = level instanceof Level l ? l : level instanceof ServerLevelAccessor a ? a.getLevel() : null;
+        return world != null && spawnSpot(world, top, 1.0) != null;
+    }
+
+    /** The best hang spot within {@link #SPAWN_SPOT} blocks of a column's top water (a better kind, then nearer), or null. */
+    @Nullable
+    static Hang spawnSpot(Level level, BlockPos at, double scale) {
+        BlockPos top = topWater(level, at.getX(), at.getZ());
+        if (top == null) {
+            return null;
+        }
+        Vec3 middle = Vec3.atCenterOf(top);
+        return hangsNear(level, top, SPAWN_SPOT, scale).stream()
+                .min(Comparator.comparingDouble(h -> Math.hypot(h.at().x - middle.x, h.at().z - middle.z) + h.kind() * KIND_BLOCKS))
+                .orElse(null);
+    }
+
+    /** One at a spot: Minecraft's spawner makes up to 4 at each spot it tries by default. A lone ambusher. */
+    @Override
+    public int getMaxSpawnClusterSize() {
+        return 1;
+    }
+
+    /** Water in its box is no matter (it lives in it): only other mobs in the way stop a spawn. */
+    @Override
+    public boolean checkSpawnObstruction(LevelReader level) {
+        return level.isUnobstructed(this);
     }
 
     /** Gone once no player is within the insects' reach; kept while named or led. */

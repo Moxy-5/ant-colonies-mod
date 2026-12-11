@@ -196,6 +196,22 @@ public final class SavannaMobCategories {
         return nightMoth;
     }
 
+    private static MobCategory waterBug;
+
+    /**
+     * The giant water bugs' group (2026-12-10, {@code docs/plans/giant-water-bug-game.md} step 5, the spawning check list):
+     * its own, so neither the river's fish nor the dragonflies fill its places. Cap 2 round a player (the plan's: about 2
+     * bugs by any water a player stands at, each up to about 4 meals a game day against the tadpoles' 16 and the barbs'
+     * 40), friendly, tried every tick as the moths are; one at a spot ({@code GiantWaterBugEntity.getMaxSpawnClusterSize});
+     * gone past 64 blocks like the insects ({@code PreyInsect.KEEP_NEAR}). My picks.
+     */
+    public static MobCategory waterBug() {
+        if (waterBug == null) {
+            waterBug = MobCategory.valueOf("ANTCOLONIES_WATER_BUG");
+        }
+        return waterBug;
+    }
+
     private static MobCategory leopardTortoise;
 
     /**

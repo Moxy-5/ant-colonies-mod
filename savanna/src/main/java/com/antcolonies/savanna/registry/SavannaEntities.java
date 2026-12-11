@@ -453,10 +453,10 @@ public class SavannaEntities {
 
     // The giant water bug (2026-12-10, docs/plans/giant-water-bug-game.md step 1): 0.51 blocks long, 0.22 across its body; the
     // card's box 0.50 by 0.22; placed by its own phases every tick in the water, so its place is sent every tick (as the
-    // dragonfly's). Spawn egg only until step 5 gives it its own spawn group (MISC till then).
+    // dragonfly's). Its own spawn group since step 5 (SavannaMobCategories.waterBug, cap 2), at hang spots in still water.
     public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.GiantWaterBugEntity>> GIANT_WATER_BUG =
             ENTITY_TYPES.register("giant_water_bug", () -> EntityType.Builder
-                    .of(com.antcolonies.savanna.animal.GiantWaterBugEntity::new, MobCategory.MISC)
+                    .of(com.antcolonies.savanna.animal.GiantWaterBugEntity::new, SavannaMobCategories.waterBug())
                     .sized(0.5F, 0.22F)
                     .eyeHeight(0.1F)
                     .clientTrackingRange(4)
