@@ -113,10 +113,11 @@ class Shapes(P.Tree):
                 for c, ax, h in self.boxes]
 
 
-def standard(height=None, limb=True):
+def standard(height=None, limb=True, length=None):
     """The standard tree: the trunk (x -1 to 1, z -1 to 1, height blocks), and the limb leaving its west top edge
-    (x -1, y height) at STANDARD's angle toward +x, its top face starting on that edge."""
-    s = STANDARD
+    (x -1, y height) at STANDARD's angle toward +x, its top face starting on that edge (length: its own, if not
+    STANDARD's)."""
+    s = dict(STANDARD, **({"length": length} if length else {}))
     h = s["height"] if height is None else height
     boxes = [([0.0, h / 2, 0.0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [1.0, h / 2, 1.0])]
     if limb:
@@ -220,8 +221,10 @@ def bake(name, ticks, S, loop=False, advance=None, about=""):
     for tk in ticks:
         out.append({"at": to_rel(S, tk["frame"].at), "m": mat_mul(S.mt, tk["frame"].m), "pose": copy.deepcopy(tk["pose"]),
                     "what": tk.get("what", ""), "air": tk.get("air", False),
+                    "poles": {t: list(v) for t, v in tk.get("poles", {}).items()},
                     "paws": {t: {"holds": p["holds"], "wrist": to_rel(S, p["wrist"]), "R": mat_mul(S.mt, p["R"]),
-                                 "n": mat_vec(S.mt, p["n"])} for t, p in tk["paws"].items()}})
+                                 "n": mat_vec(S.mt, p["n"]), "loose": p.get("loose", False)}
+                             for t, p in tk["paws"].items()}})
     return {"name": name, "loop": loop, "about": about, "ticks": out, "advance": advance}
 
 
@@ -243,9 +246,9 @@ def lay(clip, S, scale=1.0, reverse=False):
             at = vadd(at, sc(adv, (scale - 1.0) * k))
         fr = P.Frame(to_world(S, at), *[list(c) for c in zip(*mat_mul(S.m, tk["m"]))])
         paws = {t: {"holds": p["holds"], "wrist": to_world(S, p["wrist"]), "R": mat_mul(S.m, p["R"]),
-                    "n": mat_vec(S.m, p["n"])} for t, p in tk["paws"].items()}
+                    "n": mat_vec(S.m, p["n"]), "loose": p.get("loose", False)} for t, p in tk["paws"].items()}
         out.append({"frame": fr, "pose": tk["pose"], "paws": paws, "what": tk["what"], "clip": clip["name"],
-                    "air": tk.get("air", False)})
+                    "air": tk.get("air", False), "poles": tk.get("poles", {})})
     return out
 
 
@@ -440,6 +443,7 @@ class Chain:
         for t in TAGS:   # a paw hanging loose (no hold, no swing to one): where its leg puts it, nothing to reach
             if paws[t].get("loose"):
                 wp[t]["wrist"] = fr.world(self.badger.rig.bone_world(pose, LEGS[t][2])[0])
+                wp[t]["loose"] = True
         rows = check_tick(self.tree, self.badger, fr, pose, wp, last, air)
         return {"frame": fr, "pose": pose, "paws": wp, "rows": rows, "what": what, "poles": dict(poles), "air": air}
 
@@ -935,9 +939,16 @@ class Maker:
         return clip, ticks, S_b
 
     # every clip, and the whole climb laid from them ------------------------------------------------------------------
-    def make(self, limb_loops=8, pause=20):
-        """Every clip on its standard shape, then the whole climb on one standard tree laid end to end from them, every
-        tick checked where it is laid. Returns (clips {name: clip}, the whole climb's laid ticks, its tree)."""
+    def make_clips(self):
+        """Every clip on its standard shape (kept in CACHE while this file, the climb's and the keys are the same):
+        {name: clip}, with each clip's shape frame S."""
+        import hashlib
+        import pickle
+        src = "".join((HERE / f).read_text(encoding="utf-8") for f in ("badger_clips.py", "badger_climb.py"))
+        src += KEYS_FILE.read_text(encoding="utf-8") if KEYS_FILE.exists() else ""
+        f = CACHE / ("clips_%s.pkl" % hashlib.sha1(src.encode()).hexdigest()[:16])
+        if f.exists() and not self.refit:
+            return pickle.loads(f.read_bytes())
         cyc = lambda g: TIMING[g]["cycle"]
         F0 = face_frame(0.0)
         up = self.climbs["up"]
@@ -956,21 +967,14 @@ class Maker:
         k0 = clips["haul"]["start"]
         clips["trunk_turn"], S_turn = self.trunk_turn(k0)
         clips["trunk_turn"]["S"] = face_frame(self.H)
+        clips["trunk_turn"]["down_from"] = S_turn   # the first down loop's shape on the standard tree
         clips["trunk_down"] = self.loop("trunk_down", "down", DOWN_LOOP, cyc("cling"), self.face_at,
                                         "tail first down the face, hind feet one after the other")
-        # the whole tree's height: the trunk loops from the climb's start end exactly at the haul's first pose (the
-        # haul's first pose is the loop's first pose moved up the face, so n loops meet it on a tree lift taller)
-        S_up = clips["trunk_up"]["S"]
-        stride = frame_after(S_up, clips["trunk_up"]["advance"]).at[1] - S_up.at[1]
-        y48, yk0 = up[UP_LOOP]["frame"].at[1], k0.frame.at[1]
-        n_up = round((yk0 - y48) / stride)
-        lift = y48 + n_up * stride - yk0
-        H2 = self.H + lift
-        whole = standard(H2)
-        up_at = lambda S: shifted(S, [0.0, lift, 0.0])
-        # how far down: the down loops end with his middle about a block and a quarter up (step 1's hop off)
+        # the hop off, made once where the down loops of the standard tree end: its middle about a block and a quarter
+        # up (step 1's hop off); on another tree the down loops are stretched a little to end there
+        n_up, lift = self.hitches(clips, self.H)
         dn = self.climbs["down"][DOWN_LOOP]
-        S_dn = up_at(S_turn)
+        S_dn = shifted(S_turn, [0.0, lift, 0.0])
         drop = frame_after(S_dn, clips["trunk_down"]["advance"]).at[1] - S_dn.at[1]
         off = dn["frame"].at[1] - self.face_at(dn["s"]).at[1]
         n_dn = max(1, round((S_dn.at[1] + off - 1.29) / -drop))
@@ -983,45 +987,91 @@ class Maker:
                                   about="the walk played backward: backing down the limb, facing up it")
         clips["haul_down"] = dict(clips["haul"], name="haul_down", reverse=True,
                                   about="the haul played backward: backing off the limb, hind feet first over the edge")
-        # the whole climb, clip by clip
-        plan = [("stand_to_rear", F0, 1), ("trunk_start", F0, 1)]
-        S = S_up
-        for _ in range(n_up):
-            plan.append(("trunk_up", S, 1))
-            S = frame_after(S, clips["trunk_up"]["advance"])
-        plan.append(("haul", face_frame(H2), 1))
+        f.write_bytes(pickle.dumps(clips))
+        return clips
+
+    def hitches(self, clips, H):
+        """How many hitches up a tree about H blocks to the edge takes, and how much taller it must be for them to end
+        exactly at the haul's first pose (the haul's first pose is the loop's first pose moved up the face)."""
+        S_up = clips["trunk_up"]["S"]
+        stride = frame_after(S_up, clips["trunk_up"]["advance"]).at[1] - S_up.at[1]
+        y48 = self.climbs["up"][UP_LOOP]["frame"].at[1]
+        yk0 = clips["haul"]["start"].frame.at[1] + (H - self.H)
+        n_up = max(0, round((yk0 - y48) / stride))
+        return n_up, y48 + n_up * stride - yk0
+
+    def whole(self, clips, height=None, limb_loops=8, pause=20, limb=True, check=True):
+        """The whole climb laid end to end from the clips on a standard tree about height blocks to the edge (a little
+        taller, so the hitches meet the haul), every tick checked where it is laid. With limb False the tree has no
+        limb: up the face to the haul's first pose, the pause, the turn and down. Returns (the laid ticks, the tree, its
+        height to the edge, the hitches up and down)."""
+        H = self.H if height is None else height
+        n_up, lift = self.hitches(clips, H)
+        H2 = H + lift
+        dH = H2 - self.H   # what was made at the standard tree's edge is laid this much higher
         S_l0 = limb_frame(H2, self.climbs["limb"][LIMB_LOOP]["s"])
         S = S_l0
         shapes = []
-        for _ in range(limb_loops):
-            plan.append(("limb_up", S, 1))
+        for _ in range(limb_loops if limb else 0):
             shapes.append(S)
             S = frame_after(S, clips["limb_up"]["advance"])
-        plan.append(("pause", S, pause))
-        for Sk in reversed(shapes):
-            plan.append(("limb_back", Sk, 1))
-        plan.append(("haul_down", face_frame(H2), 1))
+        S_top = S
+        if limb:
+            length = vlen(vsub(S_top.at, edge(H2)[0])) + 1.5
+            tree = standard(H2, limb=True, length=length)
+        else:
+            tree = standard(H2, limb=False)
+        # the way down: from the turn's end, stretched a little so the last loop ends where the hop off was made
+        S_dn = shifted(clips["trunk_turn"]["down_from"], [0.0, dH, 0.0])
+        S_b = clips["hop_off"]["S"]
+        adv_at, adv_m = clips["trunk_down"]["advance"]
+        drop = frame_after(S_dn, (adv_at, adv_m)).at[1] - S_dn.at[1]
+        n_dn = max(1, round((S_b.at[1] - S_dn.at[1]) / drop))
+        scale = (S_b.at[1] - S_dn.at[1]) / (n_dn * drop)
+        plan = [("stand_to_rear", face_frame(0.0), 1), ("trunk_start", face_frame(0.0), 1)]
+        S = clips["trunk_up"]["S"]
+        for _ in range(n_up):
+            plan.append(("trunk_up", S, 1))
+            S = frame_after(S, clips["trunk_up"]["advance"])
+        if limb:
+            plan.append(("haul", face_frame(H2), 1))
+            for Sk in shapes:
+                plan.append(("limb_up", Sk, 1))
+            plan.append(("pause", S_top, pause))
+            for Sk in reversed(shapes):
+                plan.append(("limb_back", Sk, 1))
+            plan.append(("haul_down", face_frame(H2), 1))
+        else:
+            plan.append(("pause", face_frame(H2), pause))
         plan.append(("trunk_turn", face_frame(H2), 1))
         S = S_dn
         for _ in range(n_dn):
-            plan.append(("trunk_down", S, 1))
-            S = frame_after(S, clips["trunk_down"]["advance"])
+            plan.append(("trunk_down", S, scale))
+            S = frame_after(S, (sc(adv_at, scale), adv_m))
         plan.append(("hop_off", S_b, 1))
         ticks = []
         for name, S, k in plan:
-            if name == "pause":   # at the comb: still (the raid's own clips go here)
-                t0 = lay(clips["limb_up"], S)[0]
+            if name == "pause":   # at the comb (or the face's top): still (the raid's own clips go here)
+                t0 = (lay(clips["limb_up"], S)[0] if limb else lay(clips["haul"], S)[0])
                 for _ in range(k):
                     ticks.append(dict(t0, clip="pause", what="at the comb: the raid's own clips will go here"))
                 continue
             c = clips[name]
-            laid = lay(c, S, reverse=c.get("reverse", False))
+            laid = lay(c, S, scale=k if name == "trunk_down" else 1.0, reverse=c.get("reverse", False))
             if name == "trunk_turn":
                 laid = laid[1:]   # its first tick is the haul's first pose, where the haul down ended
             for tk in laid:
                 tk["clip"] = name
             ticks += laid
-        check_all(whole, self.badger, ticks)
+        if check:
+            check_all(tree, self.badger, ticks)
+        return ticks, tree, H2, n_up, n_dn
+
+    def make(self, limb_loops=8, pause=20):
+        """Every clip on its standard shape, then the whole climb on one standard tree laid end to end from them, every
+        tick checked where it is laid. Returns (clips {name: clip}, the whole climb's laid ticks, its tree, its height)."""
+        clips = self.make_clips()
+        ticks, whole, H2, n_up, n_dn = self.whole(clips, None, limb_loops, pause)
         self.say("whole climb: %d ticks (%.1f s), %d with a fault; tree %.3f blocks to the limb, %d hitches up, "
                  "%d limb steps, %d hitches down" % (len(ticks), len(ticks) / 20, sum(1 for t in ticks if bad_rows(t)),
                                                      H2, n_up, limb_loops, n_dn))

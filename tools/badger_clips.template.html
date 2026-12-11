@@ -73,6 +73,11 @@
 <script>
 {
 const DATA = /*DATA*/null;
+if (DATA.head) {   // another page made from this one (the clips laid on real trees): its own title and words
+  document.title = DATA.head.title;
+  document.querySelector('header h1').textContent = DATA.head.h1;
+  document.querySelector('header p').textContent = DATA.head.p;
+}
 const S = Viewer.settingsFromHash({tree: DATA.clips[0].name, cam: 'side', tick: '0', speed: '1', play: '0'});
 const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.getElementById('wrap'),
                          labels: document.getElementById('labels'), sky: '#c3d8e2', fog: [40, 120], shadow: 12});
@@ -88,9 +93,44 @@ const WOOD = new THREE.MeshLambertMaterial({color: '#a68461'});
 const built = {};
 let shown = null;
 
+const LEAF = new THREE.MeshLambertMaterial({color: '#6f8f3a', transparent: true, opacity: 0.3, depthWrite: false});
+const box1 = new THREE.BoxGeometry(1, 1, 1), box4 = new THREE.BoxGeometry(0.25, 0.25, 0.25);
+const dummy = new THREE.Object3D();
+function bits(hex) {
+  const b = BigInt('0x' + hex), out = [];
+  for (let i = 0; i < 64; i++) if ((b >> BigInt(i)) & 1n) out.push(i);
+  return out;
+}
+// a surveyed tree: its whole blocks, its quarters, its leaves and its combs
+function cellsGroup(c, g) {
+  const full = [], quarters = [], leaves = [];
+  c.cells.forEach(cell => {
+    const [x, y, z, k, m] = cell;
+    if (k === 1 || k === 5) full.push([x, y, z]);
+    else if (k === 2 || k === 4) {
+      const bs = m ? bits(m) : [1 + (1 << 4) + (1 << 2)];
+      bs.forEach(b => quarters.push([x + ((b & 3) + 0.5) / 4, y + ((b >> 4) + 0.5) / 4, z + (((b >> 2) & 3) + 0.5) / 4]));
+      if (k === 4) leaves.push([x, y, z]);
+    } else if (k === 3) leaves.push([x, y, z]);
+  });
+  function inst(geo, mat, list, centre, shadow) {
+    const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length));
+    list.forEach((p, j) => { dummy.position.set(p[0] + centre, p[1] + centre, p[2] + centre); dummy.updateMatrix(); m.setMatrixAt(j, dummy.matrix); });
+    m.count = list.length; m.castShadow = shadow; m.receiveShadow = shadow; g.add(m); return m;
+  }
+  inst(box1, WOOD, full, 0.5, true);
+  inst(box4, WOOD, quarters, 0, true);
+  inst(box1, LEAF, leaves, 0.5, false);
+  (c.combs || []).forEach(b => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(b[3] - b[0], b[4] - b[1], b[5] - b[2]), new THREE.MeshLambertMaterial({color: b[6]}));
+    m.position.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); m.castShadow = true; g.add(m);
+  });
+}
+
 function treeGroup(c) {
   if (built[c.name]) return built[c.name];
   const g = new THREE.Group();
+  if (c.cells) { cellsGroup(c, g); built[c.name] = g; return g; }
   c.boxes.forEach(([centre, ax, size]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), WOOD);
     const basis = new THREE.Matrix4().makeBasis(new THREE.Vector3(...ax[0]), new THREE.Vector3(...ax[1]), new THREE.Vector3(...ax[2]));
@@ -133,7 +173,7 @@ function view(t) {
   if (cam === 'other') return [eye(-2.6, 1.6, 0.4, 0.3), mid];
   if (cam === 'below') return [eye(0.9, 2.2, 2.6, 0), mid];
   if (cam === 'paws') return [eye(1.4, 0.9, 0.1, 0.1), mid];
-  if (cam === 'fixed') return [[-9.5, 6.0, 9.0], [0.8, 4.2, 0]];
+  if (cam === 'fixed') return climb.fixed || [[-9.5, 6.0, 9.0], [0.8, 4.2, 0]];
   return [eye(3.5, 6.5, 2.0, 0.5), add(mid, [0, -1.5, 0])];   // the tree round him, from well out
 }
 let follow = true;

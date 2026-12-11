@@ -207,9 +207,40 @@ ground while his body was still above it; the new idea: his paws hang loose as h
 A front paw lifting off the bark while he is reared against it goes into his chest; a paw slid up the bark with its
 claws close to it does not.
 
-**Left in step 2:** laying the clips on real surveyed trees (each trunk's way, its edge, its limb), each paw planted
-where it lands on the real bark (the clips are made on flat wood; a real trunk's quarters are not), the root ledges at
-the foot (trees 2, 8, 12, 14), the user's OK.
+**Laid on real trees: two tries failed, a new starting idea waits for the user (2026-12-11; the user: "Looks right"
+to the clips).** `python tools/badger_lay.py [--trees=8,1] [out.html]` lays the whole climb on surveyed trees by two rules
+and builds the page "The Badger Climbs Real Trees" (same viewer, the real tree drawn): (1) **the bend**, a line through
+the standard tree's way (face, edge, limb) and one through the real tree's (the survey's way search, hauling where the
+over pose fits), every point of a clip moved from the one line to the other keeping its place across, out and along,
+the lengths matched at the face's foot, the edge and the walk's end; (2) **planting**, each holding paw set on the real
+wood where it lands and lifted out of it. `badger_clips.py` now makes the clips once (`make_clips`, kept in
+`build/badger_clips/`) and lays a climb of any height and limb (`whole`).
+
+Only trees 1 and 8 of the 16 have the clips' shape (up a face, over an edge, along a limb): six climb a face all the way
+to beside the comb (2, 4, 5, 6, 7, 12), six start with a root ledge (3, 9, 13 to 16), two have no way (10's search ran
+past 25 minutes, 11 has none). On the two: tree 8 (11.5 blocks of face, 9.3 of limb) 1152 of 2888 ticks with a fault,
+tree 1 1570 of 2900, against 18 of 1040 on the standard tree. Most are in the limb walk (half its ticks and more:
+wrists, reach, paws over the wood or in it), the haul (70 to 95% of its ticks; the real tops past the edge run 0 to 45
+degrees, the haul was made for 30), and on the trunk at its root flare and where it steps out. The first try dropped
+each paw straight onto the wood; the second let it take the nearest firm wood within 3 px (`REACH_PX`): tree 8 1136,
+tree 1 1391, the limb walk still faulty in half its ticks.
+
+**Why:** the clips' limb is a smooth plank; every real limb is a chain of quarter-block cubes, a staircase at its own
+slope and often turned sideways. A paw laid where the plank's would be lands up to 4 px over a tread or inside a riser,
+and twists with the turn; moving the paw alone leaves his body where the line put it, and his legs cannot bridge the
+gap. **What the bend assumed:** that a real tree is the standard tree stretched and curved, so each paw needs moving a
+pixel or two. It is not, and a real badger works the other way round: each paw goes where the bark gives a grip and
+his body follows his paws.
+
+**The new starting idea (my recommendation, waiting for the user): grips first, body after**, this plan's own rule 2
+("Keeping the paws right"), which the bend skipped. On each real tree each hold is picked on the real wood first, near
+where the clip's stride would put it (a tread of the staircase, a block's face), and every tick his body is placed from
+the paws that hold (fitted to them, eased between holds). The clips keep what they are good at: the order and timing of
+the moves, his lean over his paws, the paths of the swinging paws. One rule for every shape (a staircase limb, a trunk
+stepping out, a root ledge, a haul onto any slope) instead of a new piece for each. Unsure: the steepest, most turned
+limbs; a limb it cannot climb clean would be left out of his ways. **Simpler, if the user prefers:** he climbs trunks
+only (whole blocks, flat faces as the clips were made, with a piece where a leaning trunk steps out) to the hives in
+tree holes (59% of wild hives since the tree holes) and raids from the bark (B); no limb walk.
 
 ## What a player sees (my picks inside the user's picture)
 
