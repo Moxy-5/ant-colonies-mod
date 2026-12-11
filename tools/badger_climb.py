@@ -432,7 +432,7 @@ TIMING = {   # my picks: the cycle (ticks), each paw's swing (start, length as p
     # and when in the cycle his body moves (eased from start to end; None: evenly all through it)
     "cling": {"cycle": 16, "move": (0.0, 0.4),   # the push, then the front paws reach in turn, then the gather
               "up": {"fl": (0.2, 0.24), "fr": (0.46, 0.24), "hl": (0.76, 0.24), "hr": (0.76, 0.24)},
-              "down": {"hl": (0.2, 0.24), "hr": (0.46, 0.24), "fl": (0.76, 0.24), "fr": (0.76, 0.24)}},
+              "down": {"hl": (0.2, 0.24), "hr": (0.46, 0.24), "fl": (0.72, 0.14), "fr": (0.86, 0.14)}},   # tail first: the front paws one after the other (three always holding)
     "stand": {"cycle": 14, "move": None,   # a careful walk, one paw at a time
               "up": {"hl": (0.0, 0.25), "fl": (0.25, 0.25), "hr": (0.5, 0.25), "fr": (0.75, 0.25)},
               "down": {"fr": (0.0, 0.25), "hr": (0.25, 0.25), "fl": (0.5, 0.25), "hl": (0.75, 0.25)}},
@@ -820,7 +820,7 @@ class Climb:
         gb = self.gaits.blend(st)
         p = gb["paws"][tag]
         ends = []
-        for t in (t_land, (t_land + t_lift) // 2, t_lift):   # comfortable while it holds, the push between included
+        for t in (t_land, (t_land + t_lift) // 2, t_lift):
             tpl = {b: {"rotation": list(r)} for b, r in self.key_spine(t)["spine"].items()}
             ends.append((self.planned(t), tpl, self.pole(tag, t)))
         best = None

@@ -161,9 +161,9 @@ function strip() {
   const cv = document.getElementById('strip'), n = climb.ticks.length;
   cv.width = Math.max(200, n);
   const g = cv.getContext('2d');
-  g.fillStyle = getComputedStyle(document.body).getPropertyValue('--good') || '#2f7d3a';
+  g.fillStyle = '#3fbf5a';   // fixed: a canvas can not read the page's light-dark() colours
   g.fillRect(0, 0, cv.width, 8);
-  g.fillStyle = getComputedStyle(document.body).getPropertyValue('--bad') || '#b3261e';
+  g.fillStyle = '#e0342b';
   climb.ticks.forEach((t, i) => { if (t.bad.length) g.fillRect(i * cv.width / n, 0, Math.max(1, cv.width / n), 8); });
 }
 

@@ -160,9 +160,56 @@ over pose is (`kept`, `put`) and checked there, an edge kept only where all four
 (or the hind pair) moves while his body eases a short way, so every tick is near a clean key pose. The same chain
 backwards is the way down over the edge, and its first poses may serve the low root ledges.
 
-**Left in step 2:** the haul (the chain above, if the user agrees), the limb walk made clean (up limbs it passes about
-60 to 90% of ticks), root ledges at the foot (trees 2, 8, 12, 14), the way down (backing down, the hop off), about 10
-trees, the user's OK.
+**Simpler: the climb as ready-made clips (2026-12-11; the user asked whether this was overcomplicating it, and on my
+yes: "yes simpler clips and show me in the viewer of the full animations").** Rules fitting every move to each tree
+at play time had grown past what is needed. Now each move is made **once**, on a plain standard tree (a trunk two blocks
+square, a limb three quarters of a block wide leaving its top at 30 degrees: the surveyed limbs slope 22 to 37 degrees,
+mostly 3 or 4 quarters wide), and kept as a clip: each tick his body's place and turn in the shape's own frame, his
+bones, and each paw (holding or not, its wrist, its turn). The game will lay the clips end to end along a tree's way.
+`python tools/badger_clips.py [out.html]` (about 5 minutes; `--refit` fits every key again) makes them all, lays the whole climb on one standard tree, checks every tick
+where it is laid (a paw sliding across a join too) and builds the page "The Badger's Climbing Clips" (the artifact of
+that name): the whole climb and each clip alone, play, quarter speed, the joins named under the timeline. The fitted
+key poses are kept in `tools/badger_clips_keys.json` (refitted only when what a key asks for changes); the gait
+climbs are kept in `build/badger_clips/`.
+
+The clips (ticks at 20 a second):
+- `stand_to_rear` (50): standing at the foot, nose to the bark, he rears back on his hind legs (front paws off the
+  ground), hops in to the trunk landing with his front paws low on the bark, steps each hind foot in, and slides each
+  front paw up the bark into the rear. (Standing, his hind feet are a block behind the rear's and his front paws
+  11 px short of the bark: a blend from standing failed, so he hops in, as a badger does.)
+- `trunk_start` (48): reared, both hind feet hop up onto the bark and the hitch begins (the climb's own start).
+- `trunk_up` (16, a loop): the hitch, 4.4 px a loop.
+- `haul` (90): over the edge onto the limb, **a chain of fitted key poses** (the user's yes): a push and the front
+  claws hooked over the edge (each paw lying across the corner), the hind feet brought up, the pull-up on the hooked
+  claws, the front paws onto the top one at a time, the hind feet up under the edge, each front paw a step up the limb,
+  both hind feet scrambling over the edge together, into the limb walk. Each key fitted till every check passes; one
+  paw (or the hind pair) moves at a time while his body eases.
+- `limb_up` (14, a loop): the careful limb walk, 2.55 px a loop; `limb_back`: the same played backward.
+- `haul_down`: the haul played backward.
+- `trunk_turn` (16): under the edge each paw re-gripped in turn, into the hitch down.
+- `trunk_down` (16, a loop): tail first, hind feet one after the other, then the front paws.
+- `hop_off` (23): low on the bark the front paws let go and push him off (step 1's hop off pose), he drops back
+  turning level, his paws hanging loose, and lands on all four facing the trunk, each paw planted as he touches down.
+
+**Checked:** step 1's checks every tick, plus a swinging paw in the wood and a holding paw sliding. A paw hanging loose
+(off the wood, not swinging to a hold) is judged where its leg puts it: it has nothing to reach. The whole climb on the
+standard tree (the limb 6.02 blocks up: 15 hitches up, the haul, 8 limb steps, a second's pause at the comb, back, the
+haul down, the turn, 15 hitches down, the hop off): 1040 ticks, 52 seconds; 18 with a fault (15 of them the ankle below). Every clip alone is clean but
+the rear (3 ticks of 50) and the hitch down (the ankle). The faults left: the right hind ankle on the way down, 41/50/-24 once a hitch (50.11 against a line of
+50, a tenth of a degree; two tries changed nothing, so it shows red, not hidden by moving the line); and three single ticks of the rear: a hind foot 0.11 px off its swing path (the line
+0.05), a front paw 0.06 px, and a front paw's toes in his chest for one tick as it slides up the bark (64, 18, then 8
+points inside him over two tries; left showing).
+
+**How the fixes went (each found by the checks, not guessed):** the haul's last moves failed while his body moved
+before his paws (a hind foot out of reach by 4 px): one paw a move, the hind pair over the edge together, fixed it.
+The rear failed twice as a blend from standing, so it became the hop in. The landing failed twice reaching for the
+ground while his body was still above it; the new idea: his paws hang loose as he falls and plant as he touches down.
+A front paw lifting off the bark while he is reared against it goes into his chest; a paw slid up the bark with its
+claws close to it does not.
+
+**Left in step 2:** laying the clips on real surveyed trees (each trunk's way, its edge, its limb), each paw planted
+where it lands on the real bark (the clips are made on flat wood; a real trunk's quarters are not), the root ledges at
+the foot (trees 2, 8, 12, 14), the user's OK.
 
 ## What a player sees (my picks inside the user's picture)
 
