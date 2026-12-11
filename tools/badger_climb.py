@@ -20,8 +20,10 @@ on the line at the paw's own place along it, toes along it, chosen by his leg's 
 round his side as far as the wood beside him leaves room, his tail lifts off the wood just as far as it must. Every tick
 is checked with step 1's checks (badger_raid_poses.check) plus a swinging paw in the wood and a holding paw sliding.
 
-Up a trunk it is clean (2026-12-11). Where the trunk meets the limb (a fork) it is not: two tries failed, a new
-starting idea waits for the user (docs/plans/honey-badger-hive-raid.md, "Step 2").
+Up a trunk it is clean (2026-12-11). Onto a limb's top he goes only by a haul, where step 1's over key pose fits the
+edge clean (Gaits.over_at), straight up the face under it (Way's fit, route_for: the way's pieces); the haul itself is
+not made yet: two tries failed, the haul as a chain of key poses waits for the user (docs/plans/honey-badger-hive-
+raid.md, "Step 2"). The page still climbs each tree's trunk on rail_for.
 """
 import json
 import math
@@ -56,6 +58,7 @@ def lerpv(a, b, t):
 WOOD_DIR = {"up": (0, -1, 0), "+x": (1, 0, 0), "-x": (-1, 0, 0), "+z": (0, 0, 1), "-z": (0, 0, -1)}
 NEIGHBOURS = [(dx, dy, dz) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1) if (dx, dy, dz) != (0, 0, 0)]
 TURN = 6.0       # going round a corner of the bark (his back turning a quarter), in quarters walked
+APPROACH = 4     # a haul over an edge comes straight up the face under it this many quarters (my pick: a block)
 
 
 def leafy(tree, q):
@@ -71,11 +74,17 @@ class Way:
     paws' lanes) costs more (so he keeps to a face's middle). The survey's way was found for a point and winds round
     the trunk from face to face; a body doing that twists."""
 
-    def __init__(self, tree, start, goal, foot=3):
+    def __init__(self, tree, start, goal, foot=3, fit=None):
         """From the open ground within foot blocks of start (he walks there on the ground first, so the way starts
-        where he leaves it: at the foot of the bark he climbs, not on a root step he would scramble over)."""
+        where he leaves it: at the foot of the bark he climbs, not on a root step he would scramble over). fit(q, f):
+        the haul over the edge above the face quarter q (Gaits.over_at), or None where it does not fit; given, the way
+        goes from a face up onto a top only by a haul, at an edge where it fits, straight up the face for APPROACH
+        quarters under it (so he arrives square under the edge, in the hitch); overs: where it hauls (the edge's node
+        index in nodes, the fit)."""
         self.tree = tree
         self.memo = {}
+        self.fit = fit
+        via = {}   # a node reached by a haul: the face nodes straight under its edge, in order
         q0 = tuple(math.floor(v * 4) for v in start)
         qg = tuple(math.floor(v * 4) for v in goal)
         import heapq
@@ -100,12 +109,28 @@ class Way:
             if max(abs(a - b) for a, b in zip(q, qg)) <= 1:
                 end = node
                 break
+            if fit and f != "up":   # the haul: straight up this face to an edge where the over pose fits, onto its top
+                wd = WOOD_DIR[f]
+                ups = [(q[0], q[1] + j, q[2]) for j in range(1, APPROACH + 1)]
+                qe = ups[-1]
+                qt = (qe[0] + wd[0], qe[1] + 1, qe[2] + wd[2])
+                pens = [self.penalty(u, f) for u in ups]
+                top = self.penalty(qt, "up") if None not in pens else None
+                if top is not None and fit(qe, f):
+                    nc = cost + sum(2.0 + p for p in pens) + 1.5 + TURN + top
+                    if nc < best.get((qt, "up"), 1e18):
+                        best[(qt, "up")] = nc
+                        back[(qt, "up")] = node
+                        via[(qt, "up")] = [(u, f) for u in ups]
+                        heapq.heappush(frontier, (nc + self.h(qt, qg), nc, (qt, "up")))
             for d in NEIGHBOURS + [(0, 0, 0)]:
                 q2 = (q[0] + d[0], q[1] + d[1], q[2] + d[2])
                 L = math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2)
                 for f2 in WOOD_DIR:
                     if f2 == f and L == 0:
                         continue
+                    if fit and f != "up" and f2 == "up" and not self.on_ground(q2):   # off a face onto a top in the
+                        continue   # tree (over its edge, or sideways or down onto a limb beside him): only by the haul
                     pen = self.penalty(q2, f2)
                     if pen is None:
                         continue
@@ -118,15 +143,20 @@ class Way:
                     if nc < best.get((q2, f2), 1e18):
                         best[(q2, f2)] = nc
                         back[(q2, f2)] = node
+                        via.pop((q2, f2), None)
                         heapq.heappush(frontier, (nc + self.h(q2, qg), nc, (q2, f2)))
-        self.nodes = []
+        self.nodes, hauls = [], []
         node = end
         while node is not None:
             self.nodes.append(node)
+            if node in via:
+                self.nodes += via[node][::-1]
+                hauls.append(via[node][-1])
             node = back.get(node)
         self.nodes.reverse()
         j = next((k for k, (q, f) in enumerate(self.nodes) if not (f == "up" and self.on_ground(q))), 0)
         self.nodes = self.nodes[max(0, j - 1):]   # the walk over the ground is the game's: from his last step on it
+        self.overs = [(self.nodes.index(e), fit(*e)) for e in hauls[::-1] if e in self.nodes]
 
     @staticmethod
     def on_ground(q):
@@ -321,6 +351,25 @@ class Rail:
         return P.frame(p, t, n)
 
 
+def route_for(tree, gaits):
+    """His way up a surveyed tree in pieces, split at each haul over an edge (the way goes from a face onto a top only
+    there, where the over key pose fits): each piece its own rail (a rail never flows round the edge he hauls over), with
+    the haul it begins with (the one the piece before ends with) and the one it ends with. None where there is no way
+    with hauls (an edge nowhere fits)."""
+    path = tree.t["roomy"]["path"]
+    way = Way(tree, path[0], path[-1], fit=lambda q, f: gaits.over_at(tree, q, f))
+    if not way.nodes:
+        return None
+    pts = way.points()
+    k = next((i for i, (q, f) in enumerate(way.nodes) if not (f == "up" and way.on_ground(q))), 0)
+    pieces, a, begin = [], k, None
+    for i, fit in way.overs + [(len(pts) - 1, None)]:
+        pieces.append({"rail": Rail(tree, pts[a:i + 1], lead=0, tube=gaits.tube), "begin": begin, "finish": fit,
+                       "nodes": way.nodes[a:i + 1]})
+        a, begin = i + 1, fit
+    return pieces
+
+
 def rail_for(tree, gaits=None):
     """The rail up a surveyed tree: his own way from the survey's start to its end, from where he leaves the ground
     (he rears up there first: the rear key pose, put at the rail's foot by the climb), kept clear for his body."""
@@ -461,17 +510,31 @@ class Gaits:
         rig = badger.rig
         samples = json.loads(P.SAMPLES.read_text(encoding="utf-8"))
         trees = [P.Tree(samples[i]) for i in P.PICKED]
-        names = sum(KEYS.values(), []) + ["rear"]
+        names = sum(KEYS.values(), []) + ["rear", "over"]
         specs = {sp["name"]: sp for sp in P.specs(trees) if sp["name"] in names}
         # the rear at the foot, kept as it stands to its face (posed on tree 0's west face, x = -1, its ground y = 0),
         # so it can be put at any face's foot
         self.rear = specs["rear"]
         fr = self.rear["frame"]
-        foot, n0, l0 = [-1.0, 0.0, fr.at[2]], [-1.0, 0.0, 0.0], cross([-1.0, 0.0, 0.0], UP)
-        on = lambda v: [dot(v, n0), v[1], dot(v, l0)]
-        self.rear_rel = (on(vsub(fr.at, foot)), on(fr.to_world([0.0, 0.0, -1.0])), on(fr.to_world([0.0, 1.0, 0.0])))
+        self.rear_rel = self.kept(fr, [-1.0, 0.0, fr.at[2]], [-1.0, 0.0, 0.0])
         self.rear_spine = {"spine": self.rear.get("spine", {}), "tail": self.rear.get("tail", ()),
                            "face": self.rear.get("face", {})}
+        # the haul over an edge, kept as it stands to its edge (posed on tree 0's north face, z = -2, at the trunk's top,
+        # y = 9), its paws given in his own frame, so it can be put at any edge
+        ov = specs["over"]
+        fr = ov["frame"]
+        paws = {}
+        for tag, g in ov["paws"].items():
+            g = dict(g)
+            for k in ("at", "onto", "toe", "sole", "lay"):
+                if k + "_w" in g:
+                    v = g.pop(k + "_w")
+                    g[k] = fr.model(v) if k == "at" else fr.to_model(v)
+            paws[tag] = g
+        self.over = dict(ov, paws=paws)
+        self.over_rel = self.kept(fr, [fr.at[0], 9.0, -2.0], [0.0, 0.0, -1.0])
+        self.over_spine = {"spine": ov.get("spine", {}), "tail": ov.get("tail", ()), "face": ov.get("face", {})}
+        self.fits = {}
         rest = [q for b in ("waist", "chest", "hips") for q, k in badger.points({}, b)]   # his body's cross-section
         self.torso = (max(abs(q[0]) for q in rest), min(q[1] for q in rest), max(q[1] for q in rest))
         self.g = {}
@@ -558,12 +621,48 @@ class Gaits:
         h = self.blend(st)["h"]
         return self.torso[0], self.torso[1] + h, self.torso[2] + h
 
-    def rear_on(self, foot, n):
-        """The rear key pose at another face's foot (foot: the face at the ground under his middle; n: out of it)."""
+    @staticmethod
+    def kept(fr, at, n):
+        """A key pose's frame as it stands to a place on a face (at; n: out of the face): its origin, head and back in
+        (out of the face, up, along it)."""
+        l = cross(n, UP)
+        on = lambda v: [dot(v, n), v[1], dot(v, l)]
+        return on(vsub(fr.at, at)), on(fr.to_world([0.0, 0.0, -1.0])), on(fr.to_world([0.0, 1.0, 0.0]))
+
+    @staticmethod
+    def put(rel, at, n):
+        """A frame kept by kept() put at another place on another face."""
         l = cross(n, UP)
         back = lambda c: vadd(vadd(sc(n, c[0]), sc(UP, c[1])), sc(l, c[2]))
-        at, fwd, bk = self.rear_rel
-        return dict(self.rear, frame=P.frame(vadd(foot, back(at)), back(fwd), back(bk)))
+        return P.frame(vadd(at, back(rel[0])), back(rel[1]), back(rel[2]))
+
+    def rear_on(self, foot, n):
+        """The rear key pose at another face's foot (foot: the face at the ground under his middle; n: out of it)."""
+        return dict(self.rear, frame=self.put(self.rear_rel, foot, n))
+
+    def over_at(self, tree, q, f):
+        """The haul over the edge above his belly's quarter q on a face (the wood on side f): the over key pose put at
+        that edge (the face's plane, the wood's top, his quarter's middle along it), its paws on the tree's real top and
+        face; with its holds, poles and spine, or None where it does not pass every check there. Kept per tree."""
+        key = (id(tree), q, f)
+        if key not in self.fits:
+            wd = WOOD_DIR[f]
+            n = [-float(v) for v in wd]
+            E = [(q[i] + (1 if wd[i] > 0 else 0)) / 4 if wd[i] else (q[i] + 0.5) / 4 for i in range(3)]
+            E[1] = (q[1] + 1) / 4
+            spec = dict(self.over, frame=self.put(self.over_rel, E, n))
+            made = P.build_pose(spec, tree, self.badger)
+            out = None
+            if all("hit" in g for g in made["grips"].values()) and all(
+                    r["ok"] for r in P.check(spec, made, tree, self.badger)):
+                fr, rig = spec["frame"], self.badger.rig
+                out = {"frame": fr, "spec": spec, "edge": E, "n": n, "spine": self.over_spine,
+                       "waist": fr.world(rig.bone_world(made["pose"], "waist")[0]),
+                       "holds": {tag: {"wrist": fr.world(g["wrist"]), "R": mat_mul(fr.m, g["R"]), "n": g["n"]}
+                                 for tag, g in made["grips"].items()},
+                       "poles": {tag: g.get("pole", rig.legs[tag]["pole"]) for tag, g in spec["paws"].items()}}
+            self.fits[key] = out
+        return self.fits[key]
 
     def blend(self, st):
         """The gait's numbers at st (0 clinging, 1 standing): settle, h, and each paw's x, home, hook, splay, pole."""

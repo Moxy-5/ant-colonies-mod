@@ -124,10 +124,45 @@ then walks; and it goes over where the limb's top meets the trunk square, not tw
 the rear at the foot was (it made the start clean): step 1's "over the top" key pose is tried at every place on the
 tree where a trunk face meets the top of the limb toward the comb; the place where it fits clean (every paw holding,
 nothing in the wood) is picked, his way up the trunk is found to arrive square under it, and the hitch hands over to
-the haul-over, then the hind feet come up, then the limb walk.
+the haul-over, then the hind feet come up, then the limb walk. (The user, 2026-12-11: "yes that sounds good".)
 
-**Left in step 2:** the fork piece, the limb walk made clean (up limbs it passes about 60 to 90% of ticks), root
-ledges at the foot (trees 2, 8, 12, 14), the way down (backing down, the hop off), about 10 trees, the user's OK.
+**The fitted edge, built (2026-12-11):** `Gaits.over_at` puts step 1's over key pose at any edge (kept as it stands to
+its edge, as the rear is to its foot) with its paws on that tree's real top and face, and keeps it only where every
+check passes (0.06 s a try; about 80 to 115 edges fit on each tree, many on low root ledges). `Way(fit=...)` goes from
+a face onto a top in the tree **only by a haul**, at an edge where the pose fits, after a straight block of face under
+it (`APPROACH`, 4 quarters, my pick); stepping from a top up onto a face rising from it, and the start at the ground,
+are as before. `route_for` splits the way at each haul into its own rails. The ways now: tree 0 one straight face (35
+quarters) and a haul onto the trunk's top at 9 blocks (its old way twisted 120 degrees round the trunk's corner and
+stepped sideways down onto a limb); tree 7 a haul at 12 blocks; trees 1 and 4 cling up faces all the way to the comb
+(raid B there: no fork).
+
+**The haul failed twice (2026-12-11), so it stops for a new starting idea:**
+1. His body blended from the over pose to standing on the top (frame, spine and elbows together), the paws stepping
+   between: measured before building (`haulprobe.py`, his body a fifth of the way): every leg is out of reach at once
+   (the front paws past their reach over the top, the hind feet past theirs on the face), and the hind feet can land on
+   the top only once he is nearly over. A body cannot turn over an edge as one stiff piece.
+2. His body bent round the edge on one rail laid exactly through the edge's corner (no rounding cut into the wood),
+   his back turning over 6, 10 or 14 px, and each paw's elbow or knee taken from the over pose where it holds wood
+   square to his back: tree 0, 1.5 blocks either side of the edge, 77 of 241 ticks clean (48 with the old rail on the
+   same square way); the span of the bend changed nothing. At the edge the paws break: wrists turned 95 to 176 degrees,
+   elbows and knees flipping forward, ankles 110 to 129; past it the limb walk's own faults (front reach, the elbow in
+   the wood). Both taken out again; the trunk climb is as published (tree 0: the same 7 faulty ticks of 373).
+
+**What both assumed:** that the haul is a move rules can make on their own: a blend, or a gait's rule for where the
+paws go and how they turn, read from his body's state, once given the right corner. A real badger's haul is not a
+gait: it is a short one-off chain of different moves (the front claws hooked over the top pull, the hind feet walk up
+the face, one hind foot then the other steps over the edge, then he walks), each with its own way of holding the legs.
+**The new starting idea (my recommendation, waiting for the user): the haul as a short chain of key poses, as step 1
+made its poses.** The over pose and three new ones made at tree 0's edge and fitted clean with `badger_pose_fit.py`:
+(a) the pull, his front paws a step further on the top and his body slid up and over; (b) the hind feet walked up to
+the edge; (c) his first stand on the top, the hind feet just over the edge. Each is put at every tree's edge as the
+over pose is (`kept`, `put`) and checked there, an edge kept only where all four fit; between two neighbours one paw
+(or the hind pair) moves while his body eases a short way, so every tick is near a clean key pose. The same chain
+backwards is the way down over the edge, and its first poses may serve the low root ledges.
+
+**Left in step 2:** the haul (the chain above, if the user agrees), the limb walk made clean (up limbs it passes about
+60 to 90% of ticks), root ledges at the foot (trees 2, 8, 12, 14), the way down (backing down, the hop off), about 10
+trees, the user's OK.
 
 ## What a player sees (my picks inside the user's picture)
 
