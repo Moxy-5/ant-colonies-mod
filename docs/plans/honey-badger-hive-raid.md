@@ -207,40 +207,86 @@ ground while his body was still above it; the new idea: his paws hang loose as h
 A front paw lifting off the bark while he is reared against it goes into his chest; a paw slid up the bark with its
 claws close to it does not.
 
-**Laid on real trees: two tries failed, a new starting idea waits for the user (2026-12-11; the user: "Looks right"
-to the clips).** `python tools/badger_lay.py [--trees=8,1] [out.html]` lays the whole climb on surveyed trees by two rules
-and builds the page "The Badger Climbs Real Trees" (same viewer, the real tree drawn): (1) **the bend**, a line through
-the standard tree's way (face, edge, limb) and one through the real tree's (the survey's way search, hauling where the
-over pose fits), every point of a clip moved from the one line to the other keeping its place across, out and along,
-the lengths matched at the face's foot, the edge and the walk's end; (2) **planting**, each holding paw set on the real
-wood where it lands and lifted out of it. `badger_clips.py` now makes the clips once (`make_clips`, kept in
-`build/badger_clips/`) and lays a climb of any height and limb (`whole`).
+**Laid on real trees, grips first and body after (2026-12-11; the user: "grips first").** `python tools/badger_lay.py
+[--trees=7,0,...] [--jobs=8] [out.html]` lays the whole climb on surveyed trees and builds the page "The Badger Climbs
+Real Trees" (the artifact of that name; the clips page's viewer, the real tree drawn). About 16 minutes for all eight
+trees with `--jobs=8` (2 to 16 a tree). For each tree the whole climb is laid on a standard tree sized to it
+(`badger_clips.whole`), then laid on the real tree in this order:
+1. **The bend, now only the guide.** A line through the standard tree's way and one through the real tree's; a point
+   keeps its place along, across and out from its line (the lengths matched at the face's foot, the edge and the
+   walk's end). His body's bent frame is only where his paws are looked for from.
+2. **The grips.** Each hold of each paw (the ticks it holds still in the clip) gets one grip on the real wood. The
+   spots tried: round where the clip's stride puts the paw against his body (the spot itself, 8 at 1.5 px, 8 at 3 px;
+   8 at 4.5 and 6 only where none of those holds). Each is dropped onto the wood along the clip's wood's way out, and
+   the paw seated flat on the quarter's face it lands on (if within 50 degrees, my pick) or laid along the clip's wood
+   across an edge, lifted till no pad is in the wood. Each is scored by how far his leg is past the checks' lines, how
+   far it moved and how far it was lifted.
+3. **His body after.** Every tick his body is the bent frame carried by the rigid turn and shift that best fits his
+   four paws (Horn's method, least squares):
+   - a holding paw pulls toward its grip;
+   - a swinging paw pulls toward its place eased from its last grip to its next against his body, so his body never
+     jumps as a paw lifts or lands (a quarter as hard mid-swing);
+   - each sole turns him a little square to its wood;
+   - a leg stretched past 0.95 of its length pulls harder, up to five times over, till his body comes to it.
+4. **Rounds.** Grips and body three rounds over, each round's grips looked for from the last body. Then the last
+   grips are judged on his body at **every** tick of each hold, not three (a forearm is only 2.2 px long, so a paw a
+   pixel and a half aside turned the wrist 30 degrees mid-hold: the hitch down's left wrist, 22 sampled faults on tree
+   8). His body is fitted once more, and any hold his last body leaves uncomfortable is looked for again.
+5. **The swings and the tail.** A paw between two holds swings as the clip swings it, the difference between its two
+   grips eased in. It goes out round his side only as far as the wood beside him leaves room (all of the clip's swing,
+   half, or none: an inside corner beside his way), and is lifted along its wood where it must be. His tail is lifted
+   toward his back where it would be in the real wood (5-degree steps, at most 4 degrees a tick).
 
-Only trees 1 and 8 of the 16 have the clips' shape (up a face, over an edge, along a limb): six climb a face all the way
-to beside the comb (2, 4, 5, 6, 7, 12), six start with a root ledge (3, 9, 13 to 16), two have no way (10's search ran
-past 25 minutes, 11 has none). On the two: tree 8 (11.5 blocks of face, 9.3 of limb) 1152 of 2888 ticks with a fault,
-tree 1 1570 of 2900, against 18 of 1040 on the standard tree. Most are in the limb walk (half its ticks and more:
-wrists, reach, paws over the wood or in it), the haul (70 to 95% of its ticks; the real tops past the edge run 0 to 45
-degrees, the haul was made for 30), and on the trunk at its root flare and where it steps out. The first try dropped
-each paw straight onto the wood; the second let it take the nearest firm wood within 3 px (`REACH_PX`): tree 8 1136,
-tree 1 1391, the limb walk still faulty in half its ticks.
+His ways now include the **face-only trees** (`real_way`): up the bark all the way to beside the comb (raid B's tree),
+laid as a standard trunk with no limb, sized so his stop lands at the way's end.
 
-**Why:** the clips' limb is a smooth plank; every real limb is a chain of quarter-block cubes, a staircase at its own
-slope and often turned sideways. A paw laid where the plank's would be lands up to 4 px over a tread or inside a riser,
-and twists with the turn; moving the paw alone leaves his body where the line put it, and his legs cannot bridge the
-gap. **What the bend assumed:** that a real tree is the standard tree stretched and curved, so each paw needs moving a
-pixel or two. It is not, and a real badger works the other way round: each paw goes where the bark gives a grip and
-his body follows his paws.
+**Checked:** the clips' checks every tick (slides and a swinging paw in the wood included). Ticks with a fault:
 
-**The new starting idea (my recommendation, waiting for the user): grips first, body after**, this plan's own rule 2
-("Keeping the paws right"), which the bend skipped. On each real tree each hold is picked on the real wood first, near
-where the clip's stride would put it (a tread of the staircase, a block's face), and every tick his body is placed from
-the paws that hold (fitted to them, eased between holds). The clips keep what they are good at: the order and timing of
-the moves, his lean over his paws, the paths of the swinging paws. One rule for every shape (a staircase limb, a trunk
-stepping out, a root ledge, a haul onto any slope) instead of a new piece for each. Unsure: the steepest, most turned
-limbs; a limb it cannot climb clean would be left out of his ways. **Simpler, if the user prefers:** he climbs trunks
-only (whole blocks, flat faces as the clips were made, with a piece where a leaning trunk steps out) to the hives in
-tree holes (59% of wild hives since the tree holes) and raids from the bark (B); no limb walk.
+| Tree | Shape | With a fault | Before (the bend) |
+|---|---|---|---|
+| 8 | 11.5 blocks of face, 9.3 of limb | 154 of 2888 (5%) | 1136 |
+| 1 | 8.5 of face, 11.2 of limb | 326 of 2900 (11%) | 1391 |
+| 7 | 3.6 up the bark | 34 of 444 (8%) | not laid |
+| 5 | 14.8 up the bark, round 1 corner | 263 of 1788 (15%) | not laid |
+| 4 | 7.9 up the bark, round 1 corner | 227 of 988 (23%) | not laid |
+| 12 | 16.7 up the bark, round 2 corners | 540 of 2012 (27%) | not laid |
+| 2 | 11.8 up the bark, round 1 corner | 402 of 1436 (28%) | not laid |
+| 6 | 18.9 up the bark, round 8 corners | 1014 of 2236 (45%) | not laid |
+
+The standard tree has 18 of 1040.
+
+**The faults left (each shows red on the page, no line moved):**
+- **The haul over a real edge** (trees 8 and 1: 24 and 54 of its 90 ticks up, 35 and 59 down). The real tops past
+  the edge run 0 to 45 degrees; the haul was made for 30. His hind upper legs press 0.1 to 1.2 px into the edge, and
+  on tree 1 his head goes up into the limb's underside (up to 3.6 px).
+- **Tree 1's limb.** It has two short steep stretches of whole-block steps where the walk's paws cannot reach the
+  next tread (reach, a paw with no wood under it); his hips and the root of his tail touch the step behind him. These
+  are most of its 96 faulty ticks each way.
+- **The face-only trees climb the side of a sloping limb.** Above the trunk their ways go up the side of a sloping
+  limb: a staircase of whole blocks at about 45 degrees, clinging. The hitch was made for a flat face, so his straight
+  body rests on the steps' corners: his waist and upper legs 0.1 to 0.5 px past the allowance. This is most of those
+  trees' faults; it is worst on tree 6 (8 corners). On the plain trunks below, the hitch is nearly clean (trees 8 and
+  1: 6 and 5 of 576 and 400 ticks up).
+- **The pause at the comb.** On tree 8 his head dips 1.1 px into a step; on tree 2 a front wrist is past its line.
+  The raid's own clips will replace the pause.
+- **Smaller:** a hind ankle once a hitch down (as on the standard tree); tree 7's rear at its foot (its neck and
+  jaw near the bark, 34 ticks); the hop off's hind leg 0.1 px into the bark.
+
+**Tried and taken out:** lifting his body along his back just till it was out of the wood, eased over the ticks. It
+left his paws out of reach (tree 1 from 80 to 101 sampled faulty ticks, tree 8 from 38 to 49), because a head going
+into wood ahead is not cleared by lifting. A second try at keeping his body off the wood would need a different
+starting idea (the wood's own push in the body's fit, or a different clip for those shapes), so it stops here.
+
+**Not laid yet:**
+- Trees 3, 9 and 13 to 16 start with a root ledge at the foot. They need a haul over a low ledge before the trunk;
+  `real_way` refuses them.
+- Tree 10's way search runs past 25 minutes; tree 11 has no way.
+
+**Next, for the user to pick:**
+- The haul made at a few top slopes (0, 15, 30 and 45 degrees), the nearest one laid.
+- A cling for sloping limbs: the hitch with his body bowed to a staircase. Or his ways kept off them: a way up a
+  sloping limb's side is taken only by the walk on its top.
+- The root-ledge start.
 
 ## What a player sees (my picks inside the user's picture)
 
