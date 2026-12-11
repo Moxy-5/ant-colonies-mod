@@ -43,6 +43,12 @@ import net.minecraft.world.phys.AABB;
  * near he gets to the comb's blocks is measured two ways: <b>on top</b> of wood (the user's picture: out on the branch,
  * leaning off the side) and <b>clinging</b> beside it; each with leaves stopping him (they are solid in the game) and
  * with leaves no bar (as if a clip carried him through and they showed through him).
+ * <b>Whether his paw reaches the wax</b> (step 1, 2026-12-11, after posing him on the real trees: his front leg with its
+ * paw is only about half a block long, {@link #PAW}): from every spot he can get to, the comb's wax as one box
+ * ({@link Scene#fromWax}), reached <b>leaning</b> from on top (his shoulder pushed up to {@link #LEAN} out from just over
+ * the spot), <b>hanging</b> over the side by his hind claws (the shoulder anywhere down to {@link #HANG} below the spot,
+ * {@link #LEAN} out) or <b>clinging</b> beside it (the shoulder {@link #LEAN} about the spot). My estimates of his reach,
+ * not a posed check: the key poses page (tools/badger_raid_poses.py) poses him for real on the sample trees.
  * Written to {@code build/badger_hive_reach.txt}, and some trees with their combs and ways up to
  * {@code build/badger_hive_samples.json} for a picture page (both in the JUnit game folder).
  */
@@ -55,6 +61,12 @@ public class BadgerHiveReachTest {
     /** He sets off from the ground within this many blocks of the tree's foot. */
     static final int START = 5;
     static final byte OPEN = 0, WOOD = 1, LEAF = 2, COMB = 3, GROUND = 4;
+    /** His front leg and paw from the shoulder (5 px of leg, 3 of paw: half a block). */
+    static final double PAW = 0.5;
+    /** How far his shoulder goes out from where he stands or clings when he leans (blocks). */
+    static final double LEAN = 0.3;
+    /** How far below the spot his shoulder gets hanging over the side by his hind claws (hips to shoulders 0.6). */
+    static final double HANG = 0.9;
 
     /** One tree with its comb, read at quarter-block size. */
     static final class Scene {
@@ -228,6 +240,28 @@ public class BadgerHiveReachTest {
             return Math.sqrt(dx * dx + dy * dy + dz * dz);
         }
 
+        /** How far a point is from the comb's wax: its sheets fill the block across but for a rim (0.02 at stages 5 and 6,
+         * 0.12 younger), from its foot (measured on the block models: a quarter of the lower block up at stage 6 and
+         * abandoned, 0.44 at stage 5, 0.6 at stage 4, 0.84 at stage 3; a one-block comb from 0.1) to the upper block's top.
+         * A box round a rounded comb: a little near at its corners. */
+        double fromWax(double x, double y, double z) {
+            String stage = site.stage().getSerializedName();
+            double rim = stage.equals("stage_5") || stage.equals("stage_6") || stage.equals("abandoned") ? 0.02 : 0.12;
+            double foot = !lower.equals(upper) ? switch (stage) {
+                case "stage_5" -> 0.44;
+                case "stage_4" -> 0.6;
+                case "stage_3" -> 0.84;
+                default -> 0.26;
+            } : 0.1;
+            double x0w = upper.getX() + rim, x1w = upper.getX() + 1 - rim;
+            double z0w = upper.getZ() + rim, z1w = upper.getZ() + 1 - rim;
+            double y0w = lower.getY() + foot, y1w = upper.getY() + 1;
+            double dx = Math.max(0, Math.max(x0w - x, x - x1w));
+            double dy = Math.max(0, Math.max(y0w - y, y - y1w));
+            double dz = Math.max(0, Math.max(z0w - z, z - z1w));
+            return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
+
         /** How high the wood the comb hangs from reaches over the comb's top, in blocks. */
         double thickness() {
             int bx = holder.getX(), bz = holder.getZ();
@@ -288,6 +322,9 @@ public class BadgerHiveReachTest {
         double drop = Double.NaN, side = Double.NaN;
         /** The last stretch walked (after his last climb): its slope in degrees (up positive) and length in blocks. */
         double walkSlope = Double.NaN, walkLength;
+        /** How far his reach falls short of the wax at best (blocks, 0 or less: he reaches it), leaning from on top,
+         * hanging over the side, clinging beside. */
+        double leanShort = 99, hangShort = 99, clingShort = 99;
 
         double near() {
             return Math.min(topNear, clingNear);
@@ -350,6 +387,17 @@ public class BadgerHiveReachTest {
             }
             int qx = p % s.nx, qz = (p / s.nx) % s.nz, qy = p / (s.nx * s.nz);
             double d = s.fromComb(s.bx(qx), s.by(qy), s.bz(qz));
+            if (d <= 2.0) {
+                double x = s.bx(qx), y = s.by(qy), z = s.bz(qz);
+                if (onWood(s, qx, qy, qz)) {
+                    w.leanShort = Math.min(w.leanShort, s.fromWax(x, y + 0.1, z) - LEAN - PAW);
+                    for (double k = 0; k <= HANG + 1e-9; k += 0.125) {
+                        w.hangShort = Math.min(w.hangShort, s.fromWax(x, y - k, z) - LEAN - PAW);
+                    }
+                } else {
+                    w.clingShort = Math.min(w.clingShort, s.fromWax(x, y, z) - LEAN - PAW);
+                }
+            }
             if (d <= 1.5) {
                 if (onWood(s, qx, qy, qz)) {
                     if (d < w.topNear - 1e-9) {
@@ -578,6 +626,17 @@ public class BadgerHiveReachTest {
             b.append(row("on top of wood, the comb within", top, reach, n));
             b.append(row("clinging beside, the comb within", cling, reach, n));
             b.append(row("either, the comb within", either, reach, n));
+            int lean = 0, hang = 0, clingR = 0, leanOrCling = 0, any = 0;
+            for (Found f : all) {
+                Way w = pick.apply(f);
+                lean += w.leanShort <= 0 ? 1 : 0;
+                hang += w.hangShort <= 0 ? 1 : 0;
+                clingR += w.clingShort <= 0 ? 1 : 0;
+                leanOrCling += w.leanShort <= 0 || w.clingShort <= 0 ? 1 : 0;
+                any += w.leanShort <= 0 || w.hangShort <= 0 || w.clingShort <= 0 ? 1 : 0;
+            }
+            b.append(String.format(Locale.ROOT, "      his paw reaches the wax (my estimate of his reach): leaning from on top %3.0f%%, hanging over the side by his hind claws %3.0f%%, clinging beside %3.0f%%; leaning or clinging %3.0f%%, any %3.0f%%%n",
+                    100.0 * lean / n, 100.0 * hang / n, 100.0 * clingR / n, 100.0 * leanOrCling / n, 100.0 * any / n));
             b.append(String.format(Locale.ROOT, "      the way to a spot within 1 block: %.1f blocks, %.0f%% of it clinging (climbing), longest straight climb %.1f blocks; over a twig (half a block or less) %d of %d%n",
                     paths == 0 ? 0 : blocks / paths, paths == 0 ? 0 : 100 * climbShare / paths, paths == 0 ? 0 : longest / paths, twig, paths));
             // standing on the wood within 1 block of the comb: how far down to the comb's top, and how far out to its side
@@ -735,7 +794,8 @@ public class BadgerHiveReachTest {
             b.append("null");
             return;
         }
-        b.append(String.format(Locale.ROOT, "{\"onTop\":%s,\"topNear\":%.2f,\"clingNear\":%.2f,\"path\":[", w.pathOnTop, w.topNear, w.clingNear));
+        b.append(String.format(Locale.ROOT, "{\"onTop\":%s,\"topNear\":%.2f,\"clingNear\":%.2f,\"leanShort\":%.2f,\"hangShort\":%.2f,\"clingShort\":%.2f,\"path\":[",
+                w.pathOnTop, w.topNear, w.clingNear, w.leanShort, w.hangShort, w.clingShort));
         for (int i = 0; i < w.path.length; i++) {
             double[] q = w.path[i];
             b.append(i == 0 ? "" : ",").append(String.format(Locale.ROOT, "[%.3f,%.3f,%.3f]", q[0], q[1], q[2]));

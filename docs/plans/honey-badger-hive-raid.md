@@ -30,6 +30,50 @@ solid to him (they are in the game). Report: `savanna/build/minecraft-junit/buil
 What the measure does not know: his real body and its turns (a point with room round it), how the game will move him
 (his box against whole-block trunks), the leaves he brushes past at the edge of the room.
 
+## Step 1, the key poses (built 2026-12-11, `claude/badger-tree-survey`; the user: "yes start step 1")
+
+`python tools/badger_raid_poses.py [out.html]` builds the page "The Badger's Raid: Key Poses" (the artifact of that
+name); `--check` prints the checks only. 16 still poses on two surveyed trees (the survey's samples 0 and 8, both
+umbrella thorns): A's 14 on tree 0 (its comb under a limb 12 to 13 blocks up), B's 2 on tree 8 (its comb against the
+trunk's north face 8 to 10 blocks up). Each pose is posed grips first: the body's place on the real quarter-block wood,
+then each paw's spot found on the bark, the limb's step or the comb's wax, the paw laid flat to it (along a slope's line
+on the limb's quarter steps, lifted till no pad is in the wood), then Neon's rig solves the leg to put it there.
+`tools/badger_pose_fit.py <pose>` then nudges the body's place and turn, the paws' spots and (with `--spine`) the chest,
+neck and head inside their limits until every check passes; its best is copied into the pose. Neon's model untouched.
+
+**The checks** (the jank table above, as lines on every paw; every pose passes all of them): the leg reaches its spot
+(0.05 px); elbows and knees bend back or out, never forward, never past 150 degrees; wrists inside 90 up or down, 50
+sideways, 55 rolled; a holding paw touches (0.5 px), pads no deeper than 0.1 px, claws no deeper than 0.9; no paw in
+his own body (1 px); 3 paws hold (2 while the hind pair pushes or he lies); nothing of him but claws in the wood (0.3
+px, a forearm 0.5); the paws holding the chunk on it (0.5 px); the chunk at his mouth, between jaw and snout (1 px; the
+first check only asked that it touch his head, and a chunk against his cheek passed: tightened); the chunk never in the
+wood (0.3 px); the tongue on the paw it licks (0.6 px); a raking paw's claws 0.2 to 1.2 px into the wax, its pads out.
+
+**What the poses found:**
+- **His reach, measured again.** The comb's wax fills its block across (step 0 took 0.41 of it). From where he stands,
+  with his paw reaching half a block (my estimate of his reach from the model: the front leg and paw about 8 px), the
+  comb is in reach: leaning from on top of the limb 33% of acacia combs, hanging off the limb's side by his hind claws
+  56%, clinging to the bark beside it 93% (through leaves 70, 92, 100; umbrella thorns 37, 64, 94; camel thorns 22, 30,
+  89; figs only by clinging, 100). So the user's picture as a pure lean fits a third of combs; with the hang (his chest
+  over the side, hind claws dug in, as the swipe pose does) about half. **B is the raid most combs get.**
+- **The limb's end is stepped.** The new acacias' limbs climb in quarter steps (about 45 degrees on tree 0); the flat at
+  the comb limb's end is a block across and half a block deep, a step up ahead of it. The swipe lies flat along it, his
+  right front claws hooked over the comb's top edge, his left front paw lifted clear of the step ahead.
+- **Eating lying down** (my pick; the leaves are three quarters of a block over the limb): his chest on the flat, hind
+  feet on the steps behind, head down to the chunk. **The chunk comes up in the claws that tore it** (my pick, changed
+  from both paws: the end is narrow and stepped, so the other front paw stays braced on it).
+- **A badger's wrist cannot turn its palm flat to a wall beside it** (the rip on B's bark needed a wrist bent 120
+  degrees): **B's rip is a rake**, the paw in line with the forearm, the claws curled into the wax.
+- **Licking lying down:** a paw lifted under his chin cannot meet his mouth (the mouth is 6.6 px ahead of the neck's
+  joint, such a paw only 3 px from it; two tries failed on that idea): the paw reaches forward low with its pads turned
+  up and the head comes down over it, turned to that side.
+- **Looked at, not only measured:** every pose from behind and close at the head; one fix came from the look: the chunk was bigger than his head (0.29 of a block) and is now a fist-size piece (3.4 by 2.4 by 3 px), smaller after the first bite.
+- **Tree 0's fork is a tangle of limbs,** so "over the top" stands on the trunk's bare north face at its top as a
+  general haul over an edge; the real moves onto each tree's limb are fitted in step 2.
+
+**Waiting for the user:** the poses' look (the page), and one call: may he hang off the limb's side by his hind claws
+for the swipe (half the combs) or only lean (a third), the rest raided from the bark (B)?
+
 ## What a player sees (my picks inside the user's picture)
 
 **A, from the limb (the user's picture; 56% of acacia combs):**
@@ -42,7 +86,8 @@ What the measure does not know: his real body and its turns (a point with room r
 5. **The swipe:** he stops on the step beside the comb (it hangs at his shoulder, its top level with his feet or a little
    below), leans off the limb's side and hooks the comb with one front paw (Neon's `hive_raid_swipe` as the starting
    idea, its hit at tick 9), tearing a chunk off. The comb's block turns `raided` (the stage exists).
-6. **Chunk to mouth:** braced on the limb by his hind claws, he brings the chunk up in both front paws and chews it
+6. **Chunk to mouth:** braced on the limb by his hind claws, he brings the chunk up in the claws that tore it (step
+   1's pick; it was both front paws) and chews it
    (Neon's `eat_honey` as the starting idea), the chunk smaller at each bite.
 7. **Licks his paws:** one, then the other, the honey on them less with each lick (a layer, below).
 8. **The bees:** the hive erupts at the swipe (the bees' stage 4); the swarm round him; he flinches and shakes his head
@@ -52,7 +97,7 @@ What the measure does not know: his real body and its turns (a point with room r
    away with the bees after him a little way.
 
 **B, from the bark (for combs against a trunk or fork, and every fig; another 36%, 92% with A):** up the trunk as in A,
-then up the bark beside the comb; hanging on by his hind claws and one front paw he rips the comb with the other and
+then up the bark beside the comb; hanging on by his hind claws and one front paw he rakes the comb with the other (claws curled into it) and
 takes the chunk in his jaws; he climbs down with it in his mouth and eats it at the tree's foot, lying with it between
 his paws, then licks his paws there.
 
@@ -128,7 +173,7 @@ judge that.
 ## Steps (each ends at a page for the user's OK, as the model workshop's stages)
 
 0. **The trees measured.** Done.
-1. **Key poses** (about 14: the rear at the foot, the climb's two holds, over onto the limb, the limb walk, the lean and
+1. **Key poses**, done 2026-12-11 (16, above; about 14 planned: the rear at the foot, the climb's two holds, over onto the limb, the limb walk, the lean and
    hook, the tear, chunk to mouth, chewing, each paw licked, backing down, tail first down the trunk, the hop off; B's
    cling and rip, the chunk in the jaws), offline on surveyed trees: the user's OK.
 2. **The climbing loops offline**, strung along about 10 surveyed trees' real ways on the page and checked

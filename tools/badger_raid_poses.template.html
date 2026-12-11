@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Badger's Raid: Key Poses</title>
+<meta name="claude:search" content="Key poses for a honey badger climbing a savanna tree to raid a wild bee comb, each posed on a real measured Minecraft-style acacia: up the trunk, onto the limb, the swipe at the comb (or a rake at it clinging to the bark beside it), eating, licking honey off the paws, and down again. Every paw's grip is checked against the real bark (touching, not sunk, claws in, reach, joints, paws holding) and shown green or red.">
+<style>
+  /* VOICE: a careful animator's pose sheet: each pose named, what it shows, and its measured paws.
+     IDEA: an animator's key pose sheet pinned beside the tree it plays on.
+     PICTURE: the live 3D badger on the real tree, big, the paws marked where they hold.
+     COLOUR and TYPE: bark brown, leaf green, honey amber; the grips green (sound) or red (a fault); system sans.
+     LAYOUT: one line of what this is, the pose buttons, the 3D view, the pose's note and its paw checks. */
+  :root { color-scheme: light dark;
+          --bg: light-dark(#f0ede6, #17171a); --panel: light-dark(#fbfaf7, #222226); --ink: light-dark(#1d1d20, #ecebe6);
+          --muted: light-dark(#5f5d57, #a9a7a0); --line: light-dark(#d6d1c6, #3a3a40); --accent: light-dark(#8c5a1c, #e3ad62);
+          --good: light-dark(#2f7d3a, #6cc27a); --bad: light-dark(#b3261e, #ff7b72); }
+  :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: clip; }
+  header { padding: 18px 16px 4px; max-width: 1240px; }
+  h1 { margin: 0 0 4px; font-size: clamp(26px, 4vw, 34px); line-height: 1.1; }
+  header p { margin: 0; color: var(--muted); max-width: 80ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px 0; align-items: center; }
+  .controls .what { color: var(--muted); font-size: 14px; width: 5.5em; flex: none; }
+  .controls span.row { display: contents; }
+  button { font: inherit; font-size: 15px; min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  button.bad::after { content: " \25CF"; color: var(--bad); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #wrap { position: relative; height: 62vh; min-height: 360px; margin: 12px 16px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .tag { position: absolute; transform: translate(-50%, -100%); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .key { position: absolute; left: 10px; bottom: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 12px; max-width: calc(100% - 20px); }
+  .key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  #note { margin: 2px 16px 10px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--panel); max-width: 80ch; }
+  #note b { color: var(--accent); }
+  .tablewrap { margin: 0 16px 28px; overflow-x: auto; max-width: 980px; }
+  table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid var(--line); padding: 4px 10px; text-align: left; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; }
+  td.ok { color: var(--good); } td.bad { color: var(--bad); font-weight: 700; }
+  @media (max-width: 600px) { #wrap { height: 52vh; } .controls .what { width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>The badger's raid: key poses</h1>
+  <p>Each pose stands on a real tree as new land grows it. His paws were put on the bark first and his legs solved to reach them;
+     then every paw was measured. A green ball is a paw that passes every check; red is a fault. Drag to turn, scroll to zoom.</p>
+</header>
+<div class="controls"><span class="what">Pose</span><span class="row" id="poses"></span></div>
+<div class="controls"><span class="what">Camera</span><span class="row" id="cams"></span></div>
+<div class="controls"><span class="what">Leaves</span><span class="row" id="leafs"></span></div>
+<div id="wrap"><canvas id="c"></canvas><div id="labels"></div>
+  <div class="key"><span><i style="background:#3fbf5a"></i>Paw holds, every check passed</span><span><i style="background:#e0342b"></i>A fault</span></div></div>
+<div id="note"></div>
+<div class="tablewrap"><table id="checks"></table></div>
+<pre id="viewer-state" hidden></pre>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const S = Viewer.settingsFromHash({pose: DATA.poses[0].name, cam: 'badger', leaves: 'faint'});
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.getElementById('wrap'),
+                         labels: document.getElementById('labels'), sky: '#c3d8e2', fog: [40, 120], shadow: 10});
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({color: '#a8966e'}));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; st.prop(ground);
+
+const badger = Viewer.buildModel({bones: DATA.badger.bones, texture: DATA.badger.texture, w: DATA.badger.w, h: DATA.badger.h},
+                                 st.scene, {centre: [0, 0]});
+badger.traverse(o => { if (o.isMesh) o.castShadow = true; });
+badger.matrixAutoUpdate = false;
+
+const WOOD = new THREE.MeshLambertMaterial({color: '#a68461'});   // lighter than the survey's, so his black legs show on it
+const LEAF = {shown: new THREE.MeshLambertMaterial({color: '#5f9a3a'}),
+              faint: new THREE.MeshLambertMaterial({color: '#5f9a3a', transparent: true, opacity: 0.18, depthWrite: false})};
+const box1 = new THREE.BoxGeometry(1, 1, 1), box4 = new THREE.BoxGeometry(0.25, 0.25, 0.25);
+const dummy = new THREE.Object3D();
+const built = {};
+let shown = null;
+
+function bits(hex) {
+  const b = BigInt('0x' + hex), out = [];
+  for (let i = 0; i < 64; i++) if ((b >> BigInt(i)) & 1n) out.push(i);
+  return out;
+}
+function treeGroup(i) {
+  if (built[i]) return built[i];
+  const t = DATA.trees[i], g = new THREE.Group(), full = [], quarters = [], leaves = [];
+  t.cells.forEach(c => {
+    const [x, y, z, k, m] = c;
+    if (k === 1 || k === 5) full.push([x, y, z]);
+    else if (k === 2 || k === 4) {
+      const bs = m ? bits(m) : [1 + (1 << 4) + (1 << 2)];
+      bs.forEach(b => quarters.push([x + ((b & 3) + 0.5) / 4, y + ((b >> 4) + 0.5) / 4, z + (((b >> 2) & 3) + 0.5) / 4]));
+      if (k === 4) leaves.push([x, y, z]);
+    } else if (k === 3) leaves.push([x, y, z]);
+  });
+  function inst(geo, mat, list, centre, shadow) {
+    const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length));
+    list.forEach((p, j) => { dummy.position.set(p[0] + centre, p[1] + centre, p[2] + centre); dummy.updateMatrix(); m.setMatrixAt(j, dummy.matrix); });
+    m.count = list.length; m.castShadow = shadow; m.receiveShadow = shadow; g.add(m); return m;
+  }
+  inst(box1, WOOD, full, 0.5, true);
+  inst(box4, WOOD, quarters, 0, true);
+  g.userData.leaves = inst(box1, LEAF.faint, leaves, 0.5, false);
+  t.combs.forEach(b => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(b[3] - b[0], b[4] - b[1], b[5] - b[2]), new THREE.MeshLambertMaterial({color: b[6]}));
+    m.position.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); m.castShadow = true; g.add(m);
+  });
+  built[i] = g;
+  return g;
+}
+
+const marks = new THREE.Group(); st.scene.add(marks);
+const GOOD = new THREE.MeshLambertMaterial({color: '#3fbf5a'}), BAD = new THREE.MeshLambertMaterial({color: '#e0342b'});
+const ball = new THREE.SphereGeometry(0.03, 12, 8);
+const CHUNK = new THREE.MeshLambertMaterial({color: '#e0a83a'});
+
+let pick = Math.max(0, DATA.poses.findIndex(p => p.name === S.pose));
+let cam = S.cam, leafLook = ['shown', 'faint', 'hidden'].includes(S.leaves) ? S.leaves : 'faint';
+
+function leavesLook() {
+  const m = shown && shown.userData.leaves;
+  if (!m) return;
+  m.visible = leafLook !== 'hidden';
+  m.material = LEAF[leafLook === 'shown' ? 'shown' : 'faint'];
+}
+
+function poseBadger(p) {
+  const bones = {};
+  Object.entries(p.bones).forEach(([b, r]) => { bones[b] = {rotation: [[0, r]]}; });
+  Object.entries(p.pos || {}).forEach(([b, v]) => { (bones[b] = bones[b] || {}).position = [[0, v]]; });
+  Viewer.pose(badger, {bones}, 0);
+  const m = p.m, a = p.at;
+  badger.matrix.set(m[0][0], m[0][1], m[0][2], a[0], m[1][0], m[1][1], m[1][2], a[1], m[2][0], m[2][1], m[2][2], a[2], 0, 0, 0, 1);
+  badger.matrixWorldNeedsUpdate = true;
+}
+
+const PAWS = ['left front', 'right front', 'left hind', 'right hind'];
+const WHAT = {reach: 'Reach (how far the wrist missed)', elbow: 'Elbow', knee: 'Knee', wrist: 'Wrist turn (up / side / roll)',
+              ankle: 'Ankle turn (up / side / roll)', touching: 'Touching the wood', 'pads in': 'Pads in the wood',
+              'claws in': 'Claws in the wood', 'in himself': 'Points inside his own body', 'on the chunk': 'Touching the chunk', 'tongue on the paw': 'Tongue on the paw'};
+function table(p) {
+  const rows = {}, extra = [];
+  p.checks.forEach(r => {
+    if (!r.paw || !PAWS.includes(sayPaw(r.paw))) { extra.push(r); return; }
+    const key = r.what === 'knee' ? 'elbow' : r.what === 'ankle' ? 'wrist' : r.what;
+    (rows[key] = rows[key] || {})[sayPaw(r.paw)] = r;
+  });
+  let h = '<tr><th>Check</th>' + PAWS.map(s => '<th>' + s + '</th>').join('') + '<th>Line</th></tr>';
+  Object.entries(rows).forEach(([k, byPaw]) => {
+    const any = Object.values(byPaw)[0];
+    const name = k === 'elbow' ? 'Elbow / knee (bend)' : k === 'wrist' ? 'Wrist / ankle (up / side / roll)' : (WHAT[k] || k);
+    h += '<tr><td>' + name + '</td>' + PAWS.map(s => {
+      const r = byPaw[s];
+      return r ? '<td class="' + (r.ok ? 'ok' : 'bad') + '">' + r.value + '</td>' : '<td>–</td>';
+    }).join('') + '<td>' + any.line + '</td></tr>';
+  });
+  extra.forEach(r => {
+    const name = {'paws holding': 'Paws holding', 'chunk in the jaws': 'Chunk in his jaws'}[r.what] ||
+                 'Body in the wood' + (r.paw ? ' (' + r.paw + ')' : '');
+    h += '<tr><td>' + name +
+         '</td><td class="' + (r.ok ? 'ok' : 'bad') + '" colspan="4">' + r.value + '</td><td>' + r.line + '</td></tr>';
+  });
+  document.getElementById('checks').innerHTML = h;
+}
+function sayPaw(t) { return {fl: 'left front', fr: 'right front', hl: 'left hind', hr: 'right hind'}[t] || t; }
+
+function cameraAt() {
+  const v = DATA.poses[pick].views[cam] || DATA.poses[pick].views.badger;
+  st.setView(null, v);
+}
+
+function show() {
+  const p = DATA.poses[pick];
+  const g = treeGroup(p.tree);
+  if (shown !== g) { if (shown) st.scene.remove(shown); st.scene.add(g); shown = g; }
+  leavesLook();
+  poseBadger(p);
+  while (marks.children.length) marks.remove(marks.children[0]);
+  p.grips.forEach(gr => { const m = new THREE.Mesh(ball, gr.ok ? GOOD : BAD); m.position.set(...gr.at); marks.add(m); });
+  if (p.chunk) {   // the torn piece of comb: wax over honey
+    const c = p.chunk, m = c.m, piece = new THREE.Mesh(new THREE.BoxGeometry(...c.size), CHUNK);
+    piece.matrixAutoUpdate = false;
+    piece.matrix.set(m[0][0], m[0][1], m[0][2], c.at[0], m[1][0], m[1][1], m[1][2], c.at[1], m[2][0], m[2][1], m[2][2], c.at[2], 0, 0, 0, 1);
+    piece.castShadow = true; marks.add(piece);
+  }
+  const faults = p.checks.filter(r => !r.ok).length;
+  document.getElementById('note').innerHTML = '<b>' + p.title + '.</b> ' + p.note + ' ' +
+    (faults ? '<b>' + faults + ' fault' + (faults > 1 ? 's' : '') + '.</b>' : 'Every check passes.');
+  table(p);
+  cameraAt();
+  markPose(p.name); markCam(cam); markLeaf(leafLook);
+  document.getElementById('viewer-state').textContent = JSON.stringify({pose: p.name, cam, leaves: leafLook, faults});
+}
+
+const markPose = Viewer.buttons(document.getElementById('poses'), DATA.poses.map(p => [p.name, p.title]), k => { pick = DATA.poses.findIndex(p => p.name === k); show(); });
+DATA.poses.forEach((p, i) => { if (p.checks.some(r => !r.ok)) document.querySelectorAll('#poses button')[i]?.classList.add('bad'); });
+const markCam = Viewer.buttons(document.getElementById('cams'), [['badger', 'The badger'], ['paws', 'His paws close'], ['other', 'His other side'], ['comb', 'The comb'], ['tree', 'The tree']], k => { cam = k; cameraAt(); markCam(k); });
+const markLeaf = Viewer.buttons(document.getElementById('leafs'), [['faint', 'See-through'], ['shown', 'Solid'], ['hidden', 'Hidden']], k => { leafLook = k; leavesLook(); markLeaf(k); });
+show();
+st.start();
+}
+</script>
+</body>
+</html>
