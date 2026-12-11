@@ -187,14 +187,21 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     }
 
     /**
-     * Drawing only: whether its first clip is still blending in from the model's rest pose (its first {@link #blend} ticks
-     * after it is first drawn here), when it is not drawn: GeckoLib blends a creature new to sight in from its model's rest
-     * pose, and the giant water bug's has its wings open (they flicked shut over its first frames and its legs dipped into
-     * the bed: the water bug's films, 2026-12-10). A blend of 0 is no way round it: GeckoLib then skips the first clip.
+     * Drawing only: whether its first clip is still blending in from the model's rest pose, when it is not drawn. GeckoLib
+     * blends a creature new to sight in from its model's rest pose, and the giant water bug's has its wings open (they
+     * flicked shut over its first frames and its legs dipped into the bed: the water bug's films, 2026-12-10). So its first
+     * clip blends in over {@link #FIRST_BLEND} tick and it is hidden for {@link #FIRST_SEEN} (hidden for its whole blend, a
+     * creature first seen popped in 0.3 s late and the films lost a still clip's first 6 ticks). A blend of 0 is no way
+     * round it: GeckoLib then skips the first clip.
      */
     public boolean blendingIn() {
-        return firstDrawn < 0L || level().getGameTime() - firstDrawn < Math.max(blend(), ownBlend());
+        return firstDrawn < 0L || level().getGameTime() - firstDrawn < FIRST_SEEN;
     }
+
+    /** Ticks: its first clip's blend in from the rest pose ({@link #blendingIn}). */
+    private static final int FIRST_BLEND = 1;
+    /** Ticks: how long it is hidden when first drawn, its first blend over whatever part of a tick it was first drawn in. */
+    private static final int FIRST_SEEN = FIRST_BLEND + 1;
 
     /** Its turn at most a tick (degrees). */
     protected float maxTurn() {
@@ -1056,7 +1063,8 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         if (firstDrawn < 0L) {
             firstDrawn = level().getGameTime();             // new to this player's sight: hidden while its first clip blends in
         }
-        player.transitionLength(blend());
+        boolean first = blendingIn();
+        player.transitionLength(first ? FIRST_BLEND : blend());
         Component film = getCustomName();
         if (film != null && film.getString().startsWith("film:")) {
             return state.setAndContinue(FILM_CLIPS.computeIfAbsent(film.getString().substring(5), c -> RawAnimation.begin().thenLoop(c)));
@@ -1075,7 +1083,7 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         }
         RawAnimation own = ownClip();
         if (own != null) {
-            player.transitionLength(ownBlend());
+            player.transitionLength(first ? FIRST_BLEND : ownBlend());
             return state.setAndContinue(own);
         }
         BlockMoves.Play move = rider.play();
