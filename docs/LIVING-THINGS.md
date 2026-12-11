@@ -149,7 +149,7 @@ Every living thing in the mod, built or planned, plants and fungi included, in o
   - African lion (prides): BUILT 2026-11-25 (step 1, `docs/plans/lion.md`: the pride laid with one pan in three, its den in a tree's shade, its day and roar chorus, the temper; Neon's models, coats and clips, `docs/handoff/lion.md`). Step 2, the hunt, BUILT 2026-11-25 (`docs/plans/lion-hunt.md`: dusk and dawn tries, spread, stalk and freeze, the rush and the grip, the carcass and the feast). Step 3 (cubs growing) PLANNED.
   - Cheetah (sprints), spotted hyena (clans, scavenge and hunt), African wild dog (packs): user's list 2026-11-16.
   - Black-backed jackal (nimble mid-size scavenger and hunter between meerkat and hyena; follows lion kills to snatch scraps, hunts small prey and dung beetles, yips at dusk): user's list 2026-11-26.
-  - Honey badger (digs, raids bee hives, fights snakes): user's list 2026-11-16.
+  - Honey badger (digs, raids bee hives, fights snakes): user's list 2026-11-16. LOOKS: Neon's model and 23 clips (`neon-studio/docs/handoff/honey_badger.md`; the honey-amber eyes Neon's change, not yet saved). Its hive raid PLANNED 2026-12-10 (`docs/plans/honey-badger-hive-raid.md`: climbs the tree, swipes a chunk of comb from the limb or the bark, eats it, licks the honey off his paws; step 0, the trees measured, done).
   - Leopard (gallery forest).
 - *5g. Small mammals:*
   - Meerkat (mobs on dry open ground, a sentinel standing guard, digging burrows; eats scorpions, beetles and termites; real home the dry southern savanna, a stretch here, fine fun first): user's list 2026-11-18.

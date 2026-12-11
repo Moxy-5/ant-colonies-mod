@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Badger's Way Up</title>
+<meta name="claude:search" content="Measured Minecraft-style savanna trees, each with a hanging wild bee comb where the mod's world generation puts it, and the shortest way a climbing honey badger can reach it. Turn and zoom each tree in 3D, see the leaves, the wood and the comb, and compare reaching the comb from on top of the branch or clinging beside it. The measures from 481 acacias and 80 figs are summed up in plain words.">
+<style>
+  /* VOICE: a field survey sheet: plain findings, the trees as the evidence.
+     IDEA: a naturalist's tree survey: each specimen tree drawn, the route traced on it in chalk colours.
+     PICTURE: the live 3D tree with the comb and the badger's way up, big.
+     COLOUR and TYPE: acacia bark brown, leaf green, honey amber; the route in two chalk colours (walking, climbing); system sans.
+     LAYOUT: the findings in a few lines, then the tree, its controls and its own note under it. */
+  :root { color-scheme: light dark;
+          --bg: light-dark(#f0ede6, #17171a); --panel: light-dark(#fbfaf7, #222226); --ink: light-dark(#1d1d20, #ecebe6);
+          --muted: light-dark(#5f5d57, #a9a7a0); --line: light-dark(#d6d1c6, #3a3a40); --accent: light-dark(#8c5a1c, #e3ad62);
+          --walk: #e8792b; --climb: #3a7bd5; }
+  :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: clip; }
+  header { padding: 18px 16px 4px; max-width: 1240px; }
+  h1 { margin: 0 0 4px; font-size: clamp(26px, 4vw, 34px); line-height: 1.1; }
+  h2 { font-size: 19px; margin: 22px 16px 8px; }
+  header p { margin: 0; color: var(--muted); max-width: 78ch; }
+  .finds { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 12px 16px 4px; max-width: 1240px; }
+  .find { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .find .big { font-size: 26px; font-weight: 700; color: var(--accent); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .find .say { font-size: 14px; color: var(--muted); }
+  #wrap { position: relative; height: 64vh; min-height: 360px; margin: 12px 16px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .tag { position: absolute; transform: translate(-50%, -100%); background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+         padding: 1px 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .key { position: absolute; left: 10px; bottom: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; font-size: 13px;
+         display: flex; flex-wrap: wrap; gap: 4px 12px; max-width: calc(100% - 20px); }
+  .key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 8px; padding: 0 16px 10px; align-items: center; }
+  .controls .what { color: var(--muted); font-size: 14px; width: 5.5em; flex: none; }
+  .controls span.row { display: contents; }
+  button { font: inherit; font-size: 15px; min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #note { margin: 2px 16px 10px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--panel); max-width: 78ch; }
+  #note b { color: var(--accent); }
+  ul { margin: 6px 16px 28px; padding-left: 22px; max-width: 78ch; }
+  li { margin: 5px 0; }
+  li b { color: var(--accent); }
+  @media (max-width: 600px) { #wrap { height: 54vh; } .controls .what { width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>The badger's way up</h1>
+  <p>Trees exactly as new land grows them, each with its wild comb where new land hangs it. The coloured line is the shortest
+     way a honey badger can climb to the comb: orange where he walks on wood, blue where he clings to bark. Drag to turn, scroll to zoom, right-drag to slide.</p>
+</header>
+<div class="finds" id="finds"></div>
+<div id="wrap"><canvas id="c"></canvas><div id="labels"></div>
+  <div class="key"><span><i style="background:#7a5434"></i>Wood</span><span><i style="background:#5f9a3a"></i>Leaves</span>
+    <span><i style="background:#e0a23a"></i>Comb</span><span><i style="background:var(--walk)"></i>Walking on wood</span>
+    <span><i style="background:var(--climb)"></i>Clinging to bark</span><span><i style="background:#d22"></i>Where he ends</span></div></div>
+<div class="controls"><span class="what">Tree</span><span class="row" id="trees"></span></div>
+<div class="controls"><span class="what">His way</span><span class="row" id="ways"></span></div>
+<div class="controls"><span class="what">Leaves</span><span class="row" id="leafs"></span></div>
+<div class="controls"><span class="what">Camera</span><span class="row" id="cams"></span></div>
+<div id="note"></div>
+<h2>How it was measured</h2>
+<ul>
+  <li><b>The trees:</b> 1,000 big trees picked by new land's own dice; the 481 living acacias with no hole that hang a comb (trees with a hole take a hollow in it instead; baobabs always have one). And 80 grown figs of the floodplain.</li>
+  <li><b>The badger:</b> a point on the wood's surface, a quarter block at a time, with half a block clear of the bark for his body. He stands on wood or clings to its side, never hangs under it.</li>
+  <li><b>Leaves:</b> solid in the game, so they stop him. "Through the leaves" shows the way if they did not.</li>
+  <li>The badger at the tree's foot is Neon's model, to scale (1.75 blocks long).</li>
+</ul>
+<pre id="viewer-state" hidden></pre>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const S = Viewer.settingsFromHash({tree: 0, way: 'solid', leaves: 'faint', cam: 'comb'});
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.getElementById('wrap'),
+                         labels: document.getElementById('labels'), sky: '#c3d8e2', fog: [60, 140], shadow: 22});
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({color: '#a8966e'}));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; st.prop(ground);
+
+// the findings
+document.getElementById('finds').innerHTML = DATA.finds.map(f =>
+  '<div class="find"><div class="big">' + f[0] + '</div><div class="say">' + f[1] + '</div></div>').join('');
+
+const badger = Viewer.buildModel({bones: DATA.badger.bones, texture: DATA.badger.texture, w: DATA.badger.w, h: DATA.badger.h}, st.scene);
+badger.traverse(o => { if (o.isMesh) o.castShadow = true; });
+
+const WOOD = new THREE.MeshLambertMaterial({color: '#7a5434'});
+const LEAF = {
+  shown: new THREE.MeshLambertMaterial({color: '#5f9a3a'}),
+  faint: new THREE.MeshLambertMaterial({color: '#5f9a3a', transparent: true, opacity: 0.22, depthWrite: false}),
+};
+const COMB = new THREE.MeshLambertMaterial({color: '#e0a23a'});
+const box1 = new THREE.BoxGeometry(1, 1, 1), box4 = new THREE.BoxGeometry(0.25, 0.25, 0.25);
+let tree = null;
+const dummy = new THREE.Object3D();
+
+function bits(hex) {
+  const b = BigInt('0x' + hex), out = [];
+  for (let i = 0; i < 64; i++) if ((b >> BigInt(i)) & 1n) out.push(i);
+  return out;
+}
+
+function build(t) {
+  if (tree) { st.scene.remove(tree); tree.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); }
+  tree = new THREE.Group();
+  const full = [], quarters = [], leaves = [];
+  const wood = new Map();   // "x,y,z" -> true (whole) or a Set of quarter bits
+  t.cells.forEach(c => {
+    const [x, y, z, k, m] = c, key = x + ',' + y + ',' + z;
+    if (k === 1 || k === 5) { full.push([x, y, z]); wood.set(key, true); }
+    else if (k === 2 || k === 4) {
+      const bs = m ? bits(m) : [1 + (1 << 4) + (1 << 2)];
+      wood.set(key, new Set(bs));
+      bs.forEach(b => quarters.push([x + ((b & 3) + 0.5) / 4, y + ((b >> 4) + 0.5) / 4, z + (((b >> 2) & 3) + 0.5) / 4]));
+      if (k === 4) leaves.push([x, y, z]);
+    } else if (k === 3) leaves.push([x, y, z]);
+  });
+  function inst(geo, mat, list, centre, shadow) {
+    const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length));
+    list.forEach((p, i) => { dummy.position.set(p[0] + centre, p[1] + centre, p[2] + centre); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); });
+    m.count = list.length; m.castShadow = shadow; m.receiveShadow = shadow;
+    tree.add(m); return m;
+  }
+  inst(box1, WOOD, full, 0.5, true);
+  inst(box4, WOOD, quarters, 0, true);
+  tree.userData.leaves = inst(box1, LEAF.faint, leaves, 0.5, false);
+  // the comb: its blocks, a little in from their sides
+  const c = t.comb, combs = [];
+  for (let y = c[4]; y <= c[1]; y++) combs.push([c[0], y, c[2]]);
+  const cm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.8, 1, 0.8), COMB, combs.length);
+  combs.forEach((p, i) => { dummy.position.set(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); dummy.updateMatrix(); cm.setMatrixAt(i, dummy.matrix); });
+  cm.castShadow = true; tree.add(cm);
+  tree.userData.wood = wood;
+  st.scene.add(tree);
+}
+
+function isWood(wood, qx, qy, qz) {
+  if (qy < 0) return true;
+  const x = Math.floor(qx / 4), y = Math.floor(qy / 4), z = Math.floor(qz / 4), w = wood.get(x + ',' + y + ',' + z);
+  if (w === true) return true;
+  if (!w) return false;
+  return w.has(((qy - y * 4) << 4) | ((qz - z * 4) << 2) | (qx - x * 4));
+}
+
+let route = null;
+function drawWay(t) {
+  if (route) { st.scene.remove(route); route = null; }
+  const w = way === 'solid' ? t.roomy : t.roomyLeaves;
+  if (!w) return null;
+  route = new THREE.Group();
+  const pts = w.path, wood = tree.userData.wood, n = pts.length;
+  const ball = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshLambertMaterial({color: '#fff'}), n);
+  const walk = new THREE.Color('#e8792b'), climb = new THREE.Color('#3a7bd5');
+  let walking = 0;
+  pts.forEach((p, i) => {
+    const qx = Math.floor(p[0] * 4), qy = Math.floor(p[1] * 4), qz = Math.floor(p[2] * 4);
+    const on = isWood(wood, qx, qy - 1, qz);
+    walking += on ? 1 : 0;
+    dummy.position.set(p[0], p[1], p[2]); dummy.updateMatrix(); ball.setMatrixAt(i, dummy.matrix);
+    ball.setColorAt(i, on ? walk : climb);
+  });
+  route.add(ball);
+  const lg = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+  route.add(new THREE.Line(lg, new THREE.LineBasicMaterial({color: '#333'})));
+  const end = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshLambertMaterial({color: '#d22'}));
+  end.position.set(...pts[n - 1]); route.add(end);
+  st.scene.add(route);
+  // the badger at the way's start, facing the tree's foot
+  const s0 = pts[0], L = Math.hypot(s0[0], s0[2]) || 1, ox = s0[0] / L, oz = s0[2] / L;
+  badger.rotation.y = Math.atan2(ox, oz);   // the model's head points to -z: turned to face (-ox, -oz)
+  badger.position.set(s0[0] + ox * 1.1, 0, s0[2] + oz * 1.1);
+  return {n, walking, onTop: w.onTop, top: w.topNear, cling: w.clingNear};
+}
+
+let pick = Math.min(Math.max(0, S.tree | 0), DATA.trees.length - 1);
+let way = S.way === 'leaves' ? 'leaves' : 'solid';
+let leafLook = ['shown', 'faint', 'hidden'].includes(S.leaves) ? S.leaves : 'faint';
+let cam = S.cam;
+
+function leavesLook() {
+  const m = tree.userData.leaves;
+  m.visible = leafLook !== 'hidden';
+  m.material = LEAF[leafLook === 'shown' ? 'shown' : 'faint'];
+}
+
+const NAMES = {umbrella_thorn_v2: 'Umbrella thorn', camel_thorn_v2: 'Camel thorn', fig_mature: 'Fig (mature)', fig_grown: 'Fig (grown)'};
+const HOLDS = {limb: 'an acacia limb', trunk: 'the trunk (a lean or fork)', branch: 'a branch'};
+const OVER = {open: 'open air', some: 'part wood, part leaves', wood: 'more wood', leaves: 'leaves'};
+function fmt(d) { return d > 50 ? 'can\'t get within 1.5 blocks' : d.toFixed(2) + ' blocks'; }
+function note(t, r) {
+  const c = t.comb;
+  let s = '<b>' + (NAMES[t.kind] || t.kind) + '</b>, comb ' + (c[1] + 1) + ' blocks up, hung under ' + HOLDS[t.holder] +
+    ' ' + t.thickness.toFixed(2) + ' blocks thick; over that wood: ' + OVER[t.over] + '.<br>';
+  const a = t.roomy, b = t.roomyLeaves;
+  s += 'Nearest he gets to the comb, <b>standing on wood</b>: ' + (a ? fmt(a.topNear) : 'can\'t get there') + ' (through the leaves ' + (b ? fmt(b.topNear) : '–') + '); ' +
+       '<b>clinging beside it</b>: ' + (a ? fmt(a.clingNear) : 'can\'t get there') + ' (through the leaves ' + (b ? fmt(b.clingNear) : '–') + ').<br>';
+  if (r) s += 'This way: ' + (r.n / 4).toFixed(1) + ' blocks long, ' + Math.round(100 * (r.n - r.walking) / r.n) + '% of it clinging, ending ' +
+              (r.onTop ? 'standing on the wood over the comb.' : 'clinging beside the comb.');
+  else s += 'With the leaves solid he has no way up to this comb.';
+  document.getElementById('note').innerHTML = s;
+}
+
+function cameraAt() {
+  const t = DATA.trees[pick], c = t.comb;
+  const cx = c[0] + 0.5, cy = (c[1] + c[4]) / 2 + 0.5, cz = c[2] + 0.5;
+  let ox = cx, oz = cz; const len = Math.hypot(ox, oz) || 1; ox /= len; oz /= len;
+  if (cam === 'tree') st.setView(null, [[ox * 26 + oz * 14, 9, oz * 26 - ox * 14], [0, 8, 0]]);
+  else if (cam === 'ground') st.setView(null, [[ox * 9 + oz * 4, 1.6, oz * 9 - ox * 4], [cx, cy, cz]]);
+  else st.setView(null, [[cx + ox * 6 + oz * 4, cy + 2.5, cz + oz * 6 - ox * 4], [cx, cy, cz]]);
+}
+
+function show() {
+  const t = DATA.trees[pick];
+  build(t); leavesLook();
+  const r = drawWay(t);
+  note(t, r);
+  cameraAt();
+  markTree(String(pick)); markWay(way); markLeaf(leafLook); markCam(cam);
+  document.getElementById('viewer-state').textContent = JSON.stringify({tree: pick, way, leaves: leafLook, cam});
+}
+
+const markTree = Viewer.buttons(document.getElementById('trees'), DATA.trees.map((t, i) => [String(i), t.label]), k => { pick = +k; show(); });
+const markWay = Viewer.buttons(document.getElementById('ways'), [['solid', 'Leaves stop him'], ['leaves', 'Through the leaves']], k => { way = k; show(); });
+const markLeaf = Viewer.buttons(document.getElementById('leafs'), [['faint', 'See-through'], ['shown', 'Solid'], ['hidden', 'Hidden']], k => { leafLook = k; leavesLook(); markLeaf(k); });
+const markCam = Viewer.buttons(document.getElementById('cams'), [['comb', 'Near the comb'], ['tree', 'Whole tree'], ['ground', 'From the ground']], k => { cam = k; cameraAt(); markCam(k); });
+show();
+st.start();
+}
+</script>
+</body>
+</html>

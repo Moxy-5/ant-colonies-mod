@@ -1,0 +1,103 @@
+# The honey badger's hive raid (planned 2026-12-10)
+
+**The user's ask (2026-12-10):** "making a duet animation of him climbing up a tree with his claws than he goes to the
+branch of the beehive than leans off the side of it and swipes it taking a chunck of the beehive with his paws than
+putting the chunk in his mouth while his paws are covered in honey he licks them than goes down the tree ... lets plan it
+out thoroughly". **Claude makes the clips** (the user: "ill have you make them"). **Neon's model is not changed** without
+the user's word (the user: "I spent alot of time on it"); the honey-amber eyes are Neon's own change, waiting for Neon
+to save it on `neon/studio`. Animals are fun first, inspired by real life (CLAUDE.md).
+
+## Step 0, the trees measured (done 2026-12-10, `claude/badger-tree-survey`)
+
+`BadgerHiveReachTest` (`savanna/src/test/.../worldgen/`, a plain test, about 15 ms a tree) takes 1,000 big trees by new
+land's own dice and 80 grown figs, puts each wild comb where new land hangs it (`WildHives.site`; trees with a hole take
+a hollow instead and are left out), reads every tree at quarter-block size (the new acacias' limbs are quarter-block
+cubes) and finds the cheapest way up for a badger: a point on the wood's surface with half a block clear of the bark,
+standing on wood or clinging to its side, never hanging under it, walking costing half what clinging does. Leaves are
+solid to him (they are in the game). Report: `savanna/build/minecraft-junit/build/badger_hive_reach.txt`. The page
+`python tools/badger_way_up.py` draws 16 of the trees with their way (the artifact "The Badger's Way Up").
+
+| What | Measured (481 acacia combs, leaves solid) |
+|---|---|
+| How high the comb hangs | its top 12.4 blocks up on average (5 to 18), 6.9 blocks out from the trunk's foot |
+| What holds it | an acacia limb 424 (88%), a trunk lean 57; the wood over it about 1.2 blocks thick; on figs always the trunk |
+| Standing on the limb beside it | 56% (87% if leaves were no bar): on the limb's step right beside the comb, his feet level with its top or up to half a block over it (0.25 or less 174, 0.5 87, 0.75 11) |
+| Clinging to the bark beside it | 92% within half a block (100% through leaves); every fig comb |
+| No way at all | 8% (leaves in every way) |
+| The way up | about 16 blocks: about 7 straight up the trunk's bark, then about 5 walking up the limb, 130 of 160 limbs 30 to 45 degrees steep, 26 of them 15 to 30, level 4 |
+| Twigs | never: the limbs he walks are broad |
+
+What the measure does not know: his real body and its turns (a point with room round it), how the game will move him
+(his box against whole-block trunks), the leaves he brushes past at the edge of the room.
+
+## What a player sees (my picks inside the user's picture)
+
+**A, from the limb (the user's picture; 56% of acacia combs):**
+1. A hungry badger within smell of a comb with honey stops at the tree's foot, rears up against the trunk and sniffs up
+   at it (the reason the clips play; no dice).
+2. **Up the trunk:** claws hooked in the bark, belly to it, the front paws reaching up in turn and the hind feet pushing
+   together (a hitching climb, my pick), about 7 blocks.
+3. **Onto the limb:** at the fork he hauls himself over onto the limb's top.
+4. **Up the limb:** a careful steep walk, 30 to 45 degrees, belly low, claws gripping, tail down for balance, about 5 blocks.
+5. **The swipe:** he stops on the step beside the comb (it hangs at his shoulder, its top level with his feet or a little
+   below), leans off the limb's side and hooks the comb with one front paw (Neon's `hive_raid_swipe` as the starting
+   idea, its hit at tick 9), tearing a chunk off. The comb's block turns `raided` (the stage exists).
+6. **Chunk to mouth:** braced on the limb by his hind claws, he brings the chunk up in both front paws and chews it
+   (Neon's `eat_honey` as the starting idea), the chunk smaller at each bite.
+7. **Licks his paws:** one, then the other, the honey on them less with each lick (a layer, below).
+8. **The bees:** the hive erupts at the swipe (the bees' stage 4); the swarm round him; he flinches and shakes his head
+   but eats on (real honey badgers take many stings; fun first: they never kill him, my pick).
+9. **Down:** he backs down the limb the way he came (turning round on a steep limb would look wrong), down the trunk
+   tail first (my pick; unsure what real ones do most), a hop off the last block or so, then `shake_off` at the foot and
+   away with the bees after him a little way.
+
+**B, from the bark (for combs against a trunk or fork, and every fig; another 36%, 92% with A):** up the trunk as in A,
+then up the bark beside the comb; hanging on by his hind claws and one front paw he rips the comb with the other and
+takes the chunk in his jaws; he climbs down with it in his mouth and eats it at the tree's foot, lying with it between
+his paws, then licks his paws there.
+
+**Not raided:** the 8% with leaves in every way: his way finder finds none, so he never sets out (fewer rules: no "give
+up" behaviour).
+
+## The Minecraft side
+
+- **Every tree differs, so the climb is pieces, the raid is a duet.** His way is found on the real tree in the world
+  (the survey's search) and short loops are strung along it, each placed tick by tick as the spider's burrow clips are
+  (the framework's `Clips.place`): `trunk_start` (ground to bark), `trunk_up`, `trunk_corner` (where a leaning trunk
+  steps out a block), `trunk_to_limb`, `limb_up`, then for the way back `limb_down_back`, `limb_to_trunk`,
+  `trunk_down` (tail first), `trunk_hop_off`. The raid is baked offline as one duet of the badger and the chunk:
+  `raid_limb` (lean, hook, tear, to mouth, chew, lick) at two or three heights (his feet 0, 0.25, 0.5 over the comb's
+  top: the measure's spread), `raid_bark` (cling, rip, chunk in the jaws) with `eat_chunk_ground`.
+- **Bark and box:** trunks are whole blocks, limbs quarter-block cubes; his box stays outside the wood, his body drawn
+  flat to the bark.
+- **Leaves:** solid to him; his way needs half a block clear (his model is 0.63 blocks tall: a fit to check in step 2).
+- **The honey on his paws:** a layer drawn over the paws and muzzle, as the warthog's mud coat (`MudCoatLayer`), so
+  Neon's model is untouched.
+- **The chunk:** a small comb piece (about 0.3 blocks), its own little model, held at his paws and jaws.
+- **The comb:** `raided` at the hit, and one cut in the hive book (robbed 6 times, the bees leave: the bees' stage 6).
+- **Cost:** the way found once when he sets out (15 ms a tree measured, so spread over ticks or cached), never every tick.
+
+## How the numbers meet in play (the balancer's check)
+
+- At my picks of 1 block a second climbing and 0.8 walking the limb, about 20 s up, 15 s for the raid, 12 s down: about
+  50 s, long enough to be seen, short enough to watch whole.
+- One raid a hive at most every 3 days (my pick): 6 raids and the bees leave, so a hive one badger works lasts about 18
+  days; players' cuts add to the same count.
+- Wild hives lie about one per 100 blocks (the bees' stage 6 soak); how far a badger roams and how many there are is the
+  badger's game page's job (step 5).
+
+## Steps (each ends at a page for the user's OK, as the model workshop's stages)
+
+0. **The trees measured.** Done.
+1. **Key poses** (about 14: the rear at the foot, the climb's two holds, over onto the limb, the limb walk, the lean and
+   hook, the tear, chunk to mouth, chewing, each paw licked, backing down, tail first down the trunk, the hop off; B's
+   cling and rip, the chunk in the jaws), offline on surveyed trees: the user's OK.
+2. **The climbing loops offline**, strung along about 10 surveyed trees' real ways on the page and checked
+   (`clip_check.py`): the user's OK. The hard part: no mammal in the mod climbs bark yet (the monitor's step climb
+   took two hours). Two fails, then a new starting idea.
+3. **The raid duets offline**, A and B, with the chunk and the honey layer: the user's OK.
+4. **The whole raid on the page**, up, raid and down on several trees, both ways: the user's OK.
+5. **The honey badger into the game**, his own life first (its own plan page from Neon's card), so the raid has a
+   badger to play on.
+6. **The raid in the game:** he finds a comb, finds the way, plays the pieces, the comb is raided, the bees come;
+   tests `bees` and `land`; films wait for the user's go.
