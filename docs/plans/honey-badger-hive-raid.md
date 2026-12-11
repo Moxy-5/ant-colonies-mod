@@ -71,8 +71,9 @@ wood (0.3 px); the tongue on the paw it licks (0.6 px); a raking paw's claws 0.2
 - **Tree 0's fork is a tangle of limbs,** so "over the top" stands on the trunk's bare north face at its top as a
   general haul over an edge; the real moves onto each tree's limb are fitted in step 2.
 
-**Waiting for the user:** the poses' look (the page), and one call: may he hang off the limb's side by his hind claws
-for the swipe (half the combs) or only lean (a third), the rest raided from the bark (B)?
+**Call made (2026-12-11, the user: "Yes, let him hang"):** for the swipe he may hang off the limb's side, his hind
+claws dug into the limb and his chest over its edge, so raid A takes every comb in reach that way (56% of acacia
+combs) and B the rest he can cling beside (another 37%, 93% in all).
 
 ## What a player sees (my picks inside the user's picture)
 
@@ -84,7 +85,7 @@ for the swipe (half the combs) or only lean (a third), the rest raided from the 
 3. **Onto the limb:** at the fork he hauls himself over onto the limb's top.
 4. **Up the limb:** a careful steep walk, 30 to 45 degrees, belly low, claws gripping, tail down for balance, about 5 blocks.
 5. **The swipe:** he stops on the step beside the comb (it hangs at his shoulder, its top level with his feet or a little
-   below), leans off the limb's side and hooks the comb with one front paw (Neon's `hive_raid_swipe` as the starting
+   below), hangs off the limb's side by his hind claws, chest over its edge (the user's call, 2026-12-11), and hooks the comb with one front paw (Neon's `hive_raid_swipe` as the starting
    idea, its hit at tick 9), tearing a chunk off. The comb's block turns `raided` (the stage exists).
 6. **Chunk to mouth:** braced on the limb by his hind claws, he brings the chunk up in the claws that tore it (step
    1's pick; it was both front paws) and chews it
@@ -96,7 +97,7 @@ for the swipe (half the combs) or only lean (a third), the rest raided from the 
    tail first (my pick; unsure what real ones do most), a hop off the last block or so, then `shake_off` at the foot and
    away with the bees after him a little way.
 
-**B, from the bark (for combs against a trunk or fork, and every fig; another 36%, 92% with A):** up the trunk as in A,
+**B, from the bark (for combs against a trunk or fork, and every fig; another 37%, 93% with A):** up the trunk as in A,
 then up the bark beside the comb; hanging on by his hind claws and one front paw he rakes the comb with the other (claws curled into it) and
 takes the chunk in his jaws; he climbs down with it in his mouth and eats it at the tree's foot, lying with it between
 his paws, then licks his paws there.
@@ -111,7 +112,7 @@ up" behaviour).
   (the framework's `Clips.place`): `trunk_start` (ground to bark), `trunk_up`, `trunk_corner` (where a leaning trunk
   steps out a block), `trunk_to_limb`, `limb_up`, then for the way back `limb_down_back`, `limb_to_trunk`,
   `trunk_down` (tail first), `trunk_hop_off`. The raid is baked offline as one duet of the badger and the chunk:
-  `raid_limb` (lean, hook, tear, to mouth, chew, lick) at two or three heights (his feet 0, 0.25, 0.5 over the comb's
+  `raid_limb` (hang, hook, tear, to mouth, chew, lick) at two or three heights (his feet 0, 0.25, 0.5 over the comb's
   top: the measure's spread), `raid_bark` (cling, rip, chunk in the jaws) with `eat_chunk_ground`.
 - **Bark and box:** trunks are whole blocks, limbs quarter-block cubes; his box stays outside the wood, his body drawn
   flat to the bark.
@@ -175,7 +176,8 @@ judge that.
 0. **The trees measured.** Done.
 1. **Key poses**, done 2026-12-11 (16, above; about 14 planned: the rear at the foot, the climb's two holds, over onto the limb, the limb walk, the lean and
    hook, the tear, chunk to mouth, chewing, each paw licked, backing down, tail first down the trunk, the hop off; B's
-   cling and rip, the chunk in the jaws), offline on surveyed trees: the user's OK.
+   cling and rip, the chunk in the jaws), offline on surveyed trees: the user's OK; the call made: he hangs off the
+   limb's side for the swipe.
 2. **The climbing loops offline**, strung along about 10 surveyed trees' real ways on the page and checked
    (`clip_check.py`): the user's OK. The hard part: no mammal in the mod climbs bark yet (the monitor's step climb
    took two hours). Two fails, then a new starting idea.
