@@ -330,24 +330,44 @@ class Badger:
 
     def inside_any(self, pose, bones, pts, shrink):
         """The model points lying inside any cube of the bones (each shrunk by shrink px on every side)."""
-        boxes = []
+        groups = []   # each bone once: its turn, and its cubes with a box round them all (in the bone's own frame)
         for bone in bones:
             P, R = self.rig.bone_world(pose, bone)
             Rt, piv = transpose(R), self.bones[bone]["pivot"]
+            cubes = []
             for c in self.bones[bone].get("cubes", []):
                 r = c.get("rotation")
                 turned = r and any(abs(v) > 1e-6 for v in r)
-                boxes.append((P, Rt, piv, c["origin"], c["size"], c.get("pivot", [0, 0, 0]),
-                              transpose(euler(r)) if turned else None))
+                cubes.append((c["origin"], c["size"], c.get("pivot", [0, 0, 0]), transpose(euler(r)) if turned else None))
+            if cubes:
+                lo, hi = [1e9] * 3, [-1e9] * 3
+                for o, s, cp, ct in cubes:   # a turned cube can lie anywhere within its corners' reach of its pivot
+                    if ct is None:
+                        a, b = o, [o[i] + s[i] for i in range(3)]
+                    else:
+                        r = max(vlen(vsub([o[0] + s[0] * i, o[1] + s[1] * j, o[2] + s[2] * k], cp))
+                                for i in (0, 1) for j in (0, 1) for k in (0, 1))
+                        a, b = [cp[i] - r for i in range(3)], [cp[i] + r for i in range(3)]
+                    lo = [min(lo[i], a[i]) for i in range(3)]
+                    hi = [max(hi[i], b[i]) for i in range(3)]
+                groups.append((P, Rt, piv, cubes, lo, hi))
         out = []
         for p in pts:
-            for P, Rt, piv, o, s, cp, ct in boxes:
-                q = vadd(piv, mat_vec(Rt, vsub(p, P)))
-                if ct is not None:
-                    q = vadd(cp, mat_vec(ct, vsub(q, cp)))
-                if all(o[i] + shrink < q[i] < o[i] + s[i] - shrink for i in range(3)):
-                    out.append(p)
+            hit = False
+            for P, Rt, piv, cubes, lo, hi in groups:
+                d = vsub(p, P)
+                q = [piv[i] + Rt[i][0] * d[0] + Rt[i][1] * d[1] + Rt[i][2] * d[2] for i in range(3)]
+                if not all(lo[i] + shrink < q[i] < hi[i] - shrink for i in range(3)):
+                    continue
+                for o, s, cp, ct in cubes:
+                    qq = vadd(cp, mat_vec(ct, vsub(q, cp))) if ct is not None else q
+                    if all(o[i] + shrink < qq[i] < o[i] + s[i] - shrink for i in range(3)):
+                        hit = True
+                        break
+                if hit:
                     break
+            if hit:
+                out.append(p)
         return out
 
     def inside(self, pose, bone, p, shrink):
