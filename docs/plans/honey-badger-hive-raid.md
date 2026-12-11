@@ -75,6 +75,60 @@ wood (0.3 px); the tongue on the paw it licks (0.6 px); a raking paw's claws 0.2
 claws dug into the limb and his chest over its edge, so raid A takes every comb in reach that way (56% of acacia
 combs) and B the rest he can cling beside (another 37%, 93% in all).
 
+## Step 2, the climbing loops offline (begun 2026-12-11, `claude/badger-tree-survey`; the user: "Yes, start step 2")
+
+`python tools/badger_climb.py [out.html] [--trees=0:6,1:7.5]` builds the page "The Badger Climbs" (the artifact of
+that name): each tree's climb played tick by tick (play, quarter speed, a slider; cameras on his side, his other side,
+from below, his paws, the tree round him), every tick checked, the strip under the timeline red at a fault.
+
+**How it was found (three starting ideas; the rule "two fails, then rethink" held twice):**
+1. His body glided along a smooth line on the tree's way and each paw stepped to a hold near it: the legs' turns and
+   reach were made up as it went; failed.
+2. Footholds first, the legs guessed to reach them: the same; failed.
+3. **The gaits made from step 1's key poses** (the user: "That sounds perfect"): on the bark the hitch (`climb_reach`,
+   `climb_gather`: the front paws reach up in turn, both hind feet come up together, then they push him up the key
+   poses' own stride, 4.4 px, 16 ticks a hitch: 0.34 blocks a second, a third of the 1 a second the balance check below took), on top of a limb the walk (`limb_walk`, one paw
+   at a time, 14 ticks). Each paw keeps the turn, splay and hook of the key pose it lands in; his spine goes from the
+   reach to the gather and back. **This one works up a trunk.**
+
+**What makes it work** (each a rule written once, no per-tree numbers):
+- **His own way** (`Way`): found for his whole body, not a point: from the open ground near the comb's tree (so he never
+  starts on a root step), never in leaves, half a block clear behind his back, a quarter open each side of his middle.
+  Smoothed into a line kept clear of the wood for his body's cross-section (`Rail.clear`).
+- **The start is the rear key pose fitted to that tree's foot** (its paws on the real ground and bark), then both hind
+  feet hop up onto the bark.
+- **Every hold picked before he moves,** on the real quarters, on the line at the paw's own place along it (toes along
+  it), chosen by his leg's comfort where it lands, halfway through the hold and where it lifts; a hold that would sit
+  clear of the bark (lifted off a step's edge) is never taken.
+- **A swinging paw** swings out round his side as far as the wood beside him leaves room, its leg neither in the wood
+  nor folded past its line; across a corner (the ground to the bark) it goes straight, as lifting it off along both
+  faces would put it into his body (his hind feet's hop first did: a knee folded 161 degrees).
+- **His tail** lifts off the wood just as far as it must (low on the trunk it would be in the ground).
+
+**Checked:** step 1's checks every tick, plus a swinging paw in the wood (0.3 px) and a holding paw sliding (0.15 px a
+tick). Up the trunks of four surveyed trees (the page): tree 0's first 6 blocks, 7 ticks of 373 with a fault; tree 1's
+7.5, 17 of 469; tree 4's 8, 7 of 485; tree 7's 10, 10 of 613. The faults: at the top of each push on the lower trunk
+his right elbow is 0.31 px into the bark (the line 0.3: a hundredth of a pixel; a real badger's forearms press the
+bark when it pushes; three tries at it changed nothing, so it is left showing, not hidden by moving the line); tree 7
+has one stumble of a hind foot (5 ticks).
+
+**The forks fail.** Where the trunk meets the limb his way twists round the trunk's corner and over onto the limb's top
+in about a block and a half (tree 0: his back turns 120 degrees between two limbs' bases): his hips go 3.7 px into
+the wood, paws land on odd quarter cubes, hardly a tick is clean (tree 0 from 7 to 9 blocks: 0 of 180 at first; after
+the holds were laid on the line at each paw's own place, 19). Two tries on the same idea, so it stops there. **The
+idea that failed:** he can flow through a fork on the same smooth line as up a straight trunk, the paws finding holds
+round where the gait puts them. A real badger does not: at a fork it stops below the limb, reaches both front paws
+onto its top, hauls itself over (back bent over the edge, hind feet pushing on the trunk), brings the hind feet up,
+then walks; and it goes over where the limb's top meets the trunk square, not twisting round a corner.
+**The new starting idea (my recommendation, waiting for the user):** the fork as its own piece fitted to the spot, as
+the rear at the foot was (it made the start clean): step 1's "over the top" key pose is tried at every place on the
+tree where a trunk face meets the top of the limb toward the comb; the place where it fits clean (every paw holding,
+nothing in the wood) is picked, his way up the trunk is found to arrive square under it, and the hitch hands over to
+the haul-over, then the hind feet come up, then the limb walk.
+
+**Left in step 2:** the fork piece, the limb walk made clean (up limbs it passes about 60 to 90% of ticks), root
+ledges at the foot (trees 2, 8, 12, 14), the way down (backing down, the hop off), about 10 trees, the user's OK.
+
 ## What a player sees (my picks inside the user's picture)
 
 **A, from the limb (the user's picture; 56% of acacia combs):**

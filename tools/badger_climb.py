@@ -1,23 +1,27 @@
 """The honey badger's hive raid, step 2: the climb, offline (docs/plans/honey-badger-hive-raid.md).
 
-    python tools/badger_climb.py [out.html] [--trees 0,1,2] [--check]
+    python tools/badger_climb.py [out.html] [--trees=0,1:7.5,4]
 
-The climb is a rule, not a baked loop: every tree differs, so his body glides along a smooth line laid on the tree's
-real way (the survey's, step 0) and each paw, when the gait lifts it, steps to a hold found on the real quarter-block
-wood ahead (grips before bodies, the plan's "Keeping the paws right"), then Neon's rig solves each leg to put the paw
-there. A holding paw never moves in the world, so it cannot slide; what can go wrong is a hold out of reach, a leg bent
-wrongly, a paw in the wood, his body in the wood or the leaves, too few paws holding: every tick is checked for all of
-them (the step 1 checks, badger_raid_poses.check, plus the swinging paws, the leaves and the jumps).
+builds the page "The Badger Climbs" (references/badger_climb.html by default): each named survey tree's climb ("1:7.5":
+its first 7.5 blocks only), played tick by tick, every tick checked, the faults red on the timeline.
 
-The line (Rail): the way's quarter points smoothed, each point given the wood's side (the way out of the wood near
-it, "his back") and dropped onto the wood along it; his middle rides that line, his chest and hips turned to the line
-ahead and behind (so he bends over an edge as the line does), his belly 1.6 px off the bark when clinging and his
-feet under him when he stands on a limb.
+The climb is a rule, not a baked loop: every tree differs. His way (Way) is found for his whole body from the open
+ground near the survey's start to its comb (never in leaves, half a block clear behind his back, a quarter open each
+side of his middle), then smoothed into a line on the wood (Rail) kept clear of the wood for his body's cross-section.
 
-The gaits (my picks): on the bark a hitch, the front paws reaching up in turn, then both hind feet brought up together
-while the front pair hold (the step 1 poses climb_reach and climb_gather), the body surging up as the hind feet push;
-on a limb or the ground a slow walk, one paw at a time (hind left, front left, hind right, front right). Down, he backs
-the same way: tail first down the trunk, the hind feet feeling down one at a time, then the front paws.
+The gaits (Gaits) are made from step 1's key poses (badger_raid_poses), not invented: on the bark the hitch (the front
+paws reach up in turn, both hind feet come up together, then they push him up: climb_reach and climb_gather, their
+spines, each paw's turn, splay and hook, their stride of 4.4 px), on top of a limb the walk (limb_walk, one paw at a
+time). He starts in the rear key pose fitted to the tree's own foot, both hind feet hopping up onto the bark.
+
+Grips before bodies (the plan's "Keeping the paws right"): every hold is picked before he moves, on the real quarters,
+on the line at the paw's own place along it, toes along it, chosen by his leg's comfort through the hold; Neon's rig
+(read only) solves each leg to put the paw there. A holding paw never moves in the world, a swinging paw swings out
+round his side as far as the wood beside him leaves room, his tail lifts off the wood just as far as it must. Every tick
+is checked with step 1's checks (badger_raid_poses.check) plus a swinging paw in the wood and a holding paw sliding.
+
+Up a trunk it is clean (2026-12-11). Where the trunk meets the limb (a fork) it is not: two tries failed, a new
+starting idea waits for the user (docs/plans/honey-badger-hive-raid.md, "Step 2").
 """
 import json
 import math
@@ -33,13 +37,6 @@ from model_parts import cross, euler, mat_mul, mat_vec, rot, transpose, unit, va
 
 UP = [0.0, 1.0, 0.0]
 TICK = 1.0 / 20.0
-# the model's feet level behind the wood's surface along his back, px: on the bark his belly 1.6 px off it; on a limb
-# crouched, belly low, his legs bent (standing tall his legs are straight and a paw ahead or behind is out of reach)
-H_CLING, H_STAND = -2.4, -1.2
-# his body rides on the paws holding (as step 1's settle): their wrists' mean height in his frame, px, on the bark and
-# standing, reached a quarter of the way each tick (the steps under them differ by a pixel or more)
-SETTLE = (3.4, 2.4)
-SETTLE_RATE = 0.25
 
 
 def smoothstep(a, b, x):
@@ -74,20 +71,26 @@ class Way:
     paws' lanes) costs more (so he keeps to a face's middle). The survey's way was found for a point and winds round
     the trunk from face to face; a body doing that twists."""
 
-    def __init__(self, tree, start, goal):
+    def __init__(self, tree, start, goal, foot=3):
+        """From the open ground within foot blocks of start (he walks there on the ground first, so the way starts
+        where he leaves it: at the foot of the bark he climbs, not on a root step he would scramble over)."""
         self.tree = tree
         self.memo = {}
         q0 = tuple(math.floor(v * 4) for v in start)
         qg = tuple(math.floor(v * 4) for v in goal)
         import heapq
         frontier, best, back = [], {}, {}
-        for f in WOOD_DIR:
-            for d in [(0, 0, 0)] + NEIGHBOURS:
-                q = (q0[0] + d[0], q0[1] + d[1], q0[2] + d[2])
-                pen = self.penalty(q, f)
-                if pen is not None:
-                    best[(q, f)] = pen
-                    heapq.heappush(frontier, (pen + self.h(q, qg), pen, (q, f)))
+        r = 4 * foot
+        for dx in range(-r, r + 1):
+            for dz in range(-r, r + 1):
+                for dy in range(-4, 5):
+                    q = (q0[0] + dx, q0[1] + dy, q0[2] + dz)
+                    if not self.on_ground(q):
+                        continue
+                    pen = self.penalty(q, "up")
+                    if pen is not None:
+                        best[(q, "up")] = pen
+                        heapq.heappush(frontier, (pen + self.h(q, qg), pen, (q, "up")))
         end = None
         while frontier:
             _, cost, node = heapq.heappop(frontier)
@@ -122,6 +125,13 @@ class Way:
             self.nodes.append(node)
             node = back.get(node)
         self.nodes.reverse()
+        j = next((k for k, (q, f) in enumerate(self.nodes) if not (f == "up" and self.on_ground(q))), 0)
+        self.nodes = self.nodes[max(0, j - 1):]   # the walk over the ground is the game's: from his last step on it
+
+    @staticmethod
+    def on_ground(q):
+        """Standing on the ground, not on the tree (its root steps are the tree's: the survey's other solids)."""
+        return q[1] == 0
 
     @staticmethod
     def h(q, g):
@@ -149,9 +159,10 @@ class Way:
                 for k, w in ((1, 4.0), (-1, 4.0), (2, 1.0), (-2, 1.0)):
                     if not t.wood(*add(add(q, wd), lat, k)):
                         out += w
-                for k in (1, -1):
-                    if not self.open(add(q, lat, k)):
-                        out += 4.0
+                for k in (1, -1):   # his body is half a block wide: it needs a quarter open each side of his middle
+                    if not self.open(add(q, lat, k)) or not self.open(add(add(q, lat, k), wd, -1)):
+                        out = None
+                        break
         self.memo[key] = out
         return out
 
@@ -172,8 +183,9 @@ class Rail:
 
     STEP = PX / 2
 
-    def __init__(self, tree, way, lead=1.25):
-        """way: [(a point on the wood's surface, his back there)], as Way.points gives it."""
+    def __init__(self, tree, way, lead=1.25, tube=None):
+        """way: [(a point on the wood's surface, his back there)], as Way.points gives it; tube: his body's cross-section
+        (Gaits.tube), to keep it out of the wood."""
         self.tree = tree
         pts = [list(p) for p, n in way]
         nrm = [list(n) for p, n in way]
@@ -203,10 +215,38 @@ class Rail:
         on = dense   # the way's steps lie on the wood; smoothed, the line runs through a staircase's middle
         self.pts = on
         self.backs = backs
+        self.measure()
+        if tube:
+            self.clear(tube)
+
+    def measure(self):
         self.s = [0.0]
-        for a, b in zip(on, on[1:]):
+        for a, b in zip(self.pts, self.pts[1:]):
             self.s.append(self.s[-1] + vlen(vsub(b, a)))
         self.length = self.s[-1]
+
+    def clear(self, tube):
+        """His body as a tube along the line, its cross-section at each point (tube(stand): half its width, and how far
+        off the line its belly and back are, px): where wood pokes into it (wood beside his way, a step's corner the
+        smoothed line cuts) the line moves sideways or out just as far as clears it, the moves smoothed along."""
+        moves = []
+        tries = sorted(((a * 0.5, b * 0.5) for a in range(-8, 9) for b in range(0, 7)), key=lambda m: abs(m[0]) + 2 * m[1])
+        for i, p in enumerate(self.pts):
+            s = self.s[i]
+            _, n, t = self.at(s)
+            l = cross(t, n)
+            half, lo, hi = tube(self.stand(s))
+            grid = [(x * half / 3, lo + (hi - lo) * y / 5) for x in range(-3, 4) for y in range(6)]
+            got = (0.0, 0.0)
+            for a, b in tries:
+                if not any(self.tree.solid(vadd(p, vadd(sc(l, (x + a) * PX), sc(n, (y + b) * PX)))) for x, y in grid):
+                    got = (a, b)
+                    break
+            moves.append(vadd(sc(l, got[0] * PX), sc(n, got[1] * PX)))
+        moves = self.gauss(moves, 8)
+        moves[0], moves[-1] = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+        self.pts = [vadd(p, m) for p, m in zip(self.pts, moves)]
+        self.measure()
 
     @staticmethod
     def gauss(pts, sigma, unit_out=False):
@@ -276,15 +316,18 @@ class Rail:
         return smoothstep(0.35, 0.75, self.at(s)[1][1])
 
     def frame(self, s):
+        """The rail's own frame at s, on the line (the climb puts his frame over it at the gait's height)."""
         p, n, t = self.at(s)
-        h = lerp(H_CLING, H_STAND, self.stand(s))
-        return P.frame(vadd(p, sc(n, h * PX)), t, n)
+        return P.frame(p, t, n)
 
 
-def rail_for(tree):
-    """The rail up a surveyed tree: his own way from the survey's start to its end."""
+def rail_for(tree, gaits=None):
+    """The rail up a surveyed tree: his own way from the survey's start to its end, from where he leaves the ground
+    (he rears up there first: the rear key pose, put at the rail's foot by the climb), kept clear for his body."""
     path = tree.t["roomy"]["path"]
-    return Rail(tree, Way(tree, path[0], path[-1]).points())
+    way = Way(tree, path[0], path[-1])
+    k = next((i for i, (q, f) in enumerate(way.nodes) if not (f == "up" and way.on_ground(q))), 0)
+    return Rail(tree, way.points()[k:], lead=0, tube=gaits.tube if gaits else None)
 
 
 # --- turns as quaternions (for a paw's turn between two holds) ---------------------------------------------------------
@@ -327,35 +370,34 @@ def slerp(ma, mb, t):
     return quat_mat([v / L for v in q])
 
 
-# --- the gaits (my picks) ----------------------------------------------------------------------------------------------
-# cycle in ticks, stride in px (how far the body goes a cycle), each paw's swing (start, length) as parts of the cycle,
-# and the body's surge: (how strongly its speed swells, the part of the cycle where it is fastest).
-GAITS = {
-    "hitch": {"cycle": 16, "stride": 6.0, "surge": (0.6, 0.9),
-              "swing": {"fl": (0.02, 0.24), "fr": (0.28, 0.24), "hl": (0.58, 0.24), "hr": (0.58, 0.24)}},
-    "walk": {"cycle": 18, "stride": 7.0, "surge": (0.15, 0.25),
-             "swing": {"hl": (0.0, 0.22), "fl": (0.25, 0.22), "hr": (0.5, 0.22), "fr": (0.75, 0.22)}},
+# --- the gaits, from step 1's approved key poses ------------------------------------------------------------------------
+# Each gait's leg shapes come from the key poses (his paws' height under him, each paw's place across him, its claws'
+# hook and splay, which way its elbow or knee points, the spine, the tail, the face); only the timing is my pick.
+# The hitch up the bark is the key poses' own story: the front paws hold high (climb_reach's spots) while both hind feet
+# come up under him (climb_gather's), the back arched; then the hind feet push him up a stride (from the gather's hind
+# spots to the reach's) while the front paws reach again in turn. On a limb, a careful walk: each paw's home (where it
+# is at the middle of its hold) is the middle of the stretch along him where its leg passes every leg check at
+# limb_walk's height (measured when the gaits are made), and the stride is what the shortest stretch allows.
+KEYS = {"cling": ["climb_reach", "climb_gather"], "stand": ["limb_walk"]}
+TIMING = {   # my picks: the cycle (ticks), each paw's swing (start, length as parts of the cycle) up and backing down,
+    # and when in the cycle his body moves (eased from start to end; None: evenly all through it)
+    "cling": {"cycle": 16, "move": (0.0, 0.4),   # the push, then the front paws reach in turn, then the gather
+              "up": {"fl": (0.2, 0.24), "fr": (0.46, 0.24), "hl": (0.76, 0.24), "hr": (0.76, 0.24)},
+              "down": {"hl": (0.2, 0.24), "hr": (0.46, 0.24), "fl": (0.76, 0.24), "fr": (0.76, 0.24)}},
+    "stand": {"cycle": 14, "move": None,   # a careful walk, one paw at a time
+              "up": {"hl": (0.0, 0.25), "fl": (0.25, 0.25), "hr": (0.5, 0.25), "fr": (0.75, 0.25)},
+              "down": {"fr": (0.0, 0.25), "hr": (0.25, 0.25), "fl": (0.5, 0.25), "hl": (0.75, 0.25)}},
 }
-# backing down: the same gaits with the hind paws leading (tail first down the trunk, one hind foot at a time)
-DOWN_SWING = {"hitch": {"hl": (0.02, 0.24), "hr": (0.28, 0.24), "fl": (0.58, 0.24), "fr": (0.58, 0.24)},
-              "walk": {"fr": (0.0, 0.22), "hr": (0.25, 0.22), "fl": (0.5, 0.22), "hl": (0.75, 0.22)}}
-
-# each paw's spot under him at the middle of its hold, model px (x across, z along; the wood found under it): on the
-# bark his elbows and knees out to the sides (the step 1 climb poses), on top of a limb in narrow lanes
-HOME = {"cling": {"fl": [3.0, -5.2], "fr": [-3.0, -5.2], "hl": [3.9, 5.8], "hr": [-3.9, 5.8]},
-        "stand": {"fl": [2.0, -4.0], "fr": [-2.0, -4.0], "hl": [2.0, 6.2], "hr": [-2.0, 6.2]}}
-GRIP = {"cling": {"f": {"hook": 28, "splay": 8}, "h": {"hook": 18, "splay": 22}},
-        "stand": {"f": {"hook": 20, "splay": 6}, "h": {"hook": 14, "splay": 10}}}
-POLES = {"cling": {"f": [1.0, 0.55, 0.35], "h": [1.0, 0.45, 0.6]}, "stand": {"f": [0.28, 0.5, 1.0], "h": [0.22, 0.5, 1.0]}}
-# the spine at rest for each (degrees: neck, head; the tail), and the hitch's gathered arch on top
-SPINE = {"cling": {"neck": [-14, 0, 0], "head": [-8, 0, 0], "tail": ([6, 0, 0], [3, 0, 0], [1, 0, 0])},
-         "stand": {"neck": [-4, 0, 0], "head": [4, 0, 0], "tail": ([10, 0, 0], [2, 0, 0], [1, 0, 0])}}
-ARCH = {"waist": [6, 0, 0], "chest": [-2, 0, 0], "hips": [7, 0, 0]}
+GATHER = (0.76, 1.0)   # the hitch's back arches as the hind feet come up, and straightens through the push
+MARGIN = (88.0, 48.0, 53.0)   # a planned hold keeps its wrist this far inside the checks' lines (90 / 50 / 55)
+REACH_USE = 0.94              # and its leg no longer than this much of its length (the solver's limit is 0.985)
+SWING_OUT = 1.5               # on the bark a swinging paw goes out round his side, px at the middle of its swing
+STRIDE_USE = 0.85             # the stride uses this much of the shortest comfortable stretch
+CLEAR = 1.0                   # a swinging paw's lift off the wood at the middle of its swing, px
+CURL = 25.0                   # its claws curled in mid-swing, degrees
+WRIST = (85.0, 45.0, 50.0)    # a swinging paw hangs from its forearm inside these
 CHEST_AHEAD, HIPS_BEHIND, NECK_AHEAD = 4.35 * PX, 5.0 * PX, 8.0 * PX
-CLEAR = 1.0      # a swinging paw's lift off the wood at the middle of its swing, px
-CURL = 25.0      # its claws curled in mid-swing, degrees
-WRIST = (85.0, 45.0, 50.0)   # a swinging paw hangs from its forearm inside these (the checks' lines less 5 degrees)
-TRIES = [(dx, dz) for dz in (0, -0.5, 0.5, -1.0, 1.0, -1.5, 1.5, -2.0, 2.0) for dx in (0, -0.75, 0.75)]
+TRIES = [(dx, dz) for dz in (0, -0.5, 0.5, -1.0, 1.0, -1.5, 1.5, -2.0, 2.0) for dx in (0, -0.5, 0.5, -1.0, 1.0)]
 
 
 def mix(a, b, t):
@@ -363,98 +405,351 @@ def mix(a, b, t):
     return [mix(x, y, t) if isinstance(x, (list, tuple)) else lerp(x, y, t) for x, y in zip(a, b)]
 
 
+def progress(ph, move):
+    """How far through its strides the body is at ph (0 to 1 a cycle, past 1 into the next ones)."""
+    k = math.floor(ph)
+    f = ph - k
+    return k + (f if move is None else smoothstep(move[0], move[1], f))
+
+
+def leg_excess(rig, pose, tag, wrist_m, R_m, pole):
+    """How far a leg reaching wrist_m with its paw turned R_m is past the checks' lines (0: comfortable): its reach past
+    REACH_USE of the leg (px, weighted: a planted paw keeps a little reach in hand for his body's small moves), the
+    elbow or knee bent past 150 degrees or pointing forward, the wrist's three turns past MARGIN."""
+    paw = LEGS[tag][2]
+    leg = rig.legs[tag]
+    sh = rig.bone_world(pose, LEGS[tag][0])[0]
+    e = 20.0 * max(0.0, vlen(vsub(wrist_m, sh)) - REACH_USE * (leg["l0"] + leg["l1"]))
+    rig.solve_leg_exact(pose, tag, wrist_m, pole=pole)
+    P.set_paw(rig, pose, tag, R_m)
+    e += 20.0 * max(0.0, vlen(vsub(rig.bone_world(pose, paw)[0], wrist_m)) - 0.05)
+    flex, bend, off, _ = P.leg_angles(rig, pose, tag)
+    e += max(0.0, flex - 150.0)
+    if off >= 0.3 and bend < -0.25:
+        e += 30.0 + 100.0 * (-0.25 - bend)
+    w = pose[paw]["rotation"]
+    return e + sum(max(0.0, abs(v) - m) for v, m in zip(w, MARGIN))
+
+
+def mix_spine(a, b, t):
+    """Two key spines (their bones, tail, face) blended."""
+    sp = {k: mix(a["spine"].get(k, [0, 0, 0]), b["spine"].get(k, [0, 0, 0]), t)
+          for k in set(a["spine"]) | set(b["spine"])}
+    tail = [mix(x, y, t) for x, y in zip(a["tail"], b["tail"])] if a["tail"] and b["tail"] else list(a["tail"] or b["tail"])
+    face = {}
+    for k in set(a["face"]) | set(b["face"]):
+        x, y = a["face"].get(k, b["face"].get(k)), b["face"].get(k, a["face"].get(k))
+        face[k] = tuple(mix(x, y, t)) if isinstance(x, (list, tuple)) else lerp(x, y, t)
+    return {"spine": sp, "tail": tail, "face": face}
+
+
+def mirror(k):
+    out = dict(k)
+    out["at"] = [-k["at"][0]] + list(k["at"][1:])
+    if "pole" in k:
+        out["pole"] = [-k["pole"][0]] + list(k["pole"][1:])
+    return out
+
+
+class Gaits:
+    """The two gaits made from the key poses: for each ("cling" on the bark, "stand" on top of a limb) his paws' height
+    under him (settle), his frame's height over the line of the wood (h), each paw's place across him, hook, splay,
+    pole, home and comfortable stretch, the key spines, and the stride."""
+
+    def __init__(self, badger):
+        self.badger = badger
+        rig = badger.rig
+        samples = json.loads(P.SAMPLES.read_text(encoding="utf-8"))
+        trees = [P.Tree(samples[i]) for i in P.PICKED]
+        names = sum(KEYS.values(), []) + ["rear"]
+        specs = {sp["name"]: sp for sp in P.specs(trees) if sp["name"] in names}
+        # the rear at the foot, kept as it stands to its face (posed on tree 0's west face, x = -1, its ground y = 0),
+        # so it can be put at any face's foot
+        self.rear = specs["rear"]
+        fr = self.rear["frame"]
+        foot, n0, l0 = [-1.0, 0.0, fr.at[2]], [-1.0, 0.0, 0.0], cross([-1.0, 0.0, 0.0], UP)
+        on = lambda v: [dot(v, n0), v[1], dot(v, l0)]
+        self.rear_rel = (on(vsub(fr.at, foot)), on(fr.to_world([0.0, 0.0, -1.0])), on(fr.to_world([0.0, 1.0, 0.0])))
+        self.rear_spine = {"spine": self.rear.get("spine", {}), "tail": self.rear.get("tail", ()),
+                           "face": self.rear.get("face", {})}
+        rest = [q for b in ("waist", "chest", "hips") for q, k in badger.points({}, b)]   # his body's cross-section
+        self.torso = (max(abs(q[0]) for q in rest), min(q[1] for q in rest), max(q[1] for q in rest))
+        self.g = {}
+        for state, keys in KEYS.items():
+            built = [(specs[k], P.pose_of(specs[k], trees[specs[k]["tree"]], badger)) for k in keys]
+            ys = [g["wrist"][1] for sp, md in built for g in md["grips"].values() if "hit" in g]
+            paws = {}
+            for tag in LEGS:
+                pair = tag[0] + ("r" if tag[1] == "l" else "l")
+                ks = [sp["paws"][tag] if "at" in sp["paws"][tag] else mirror(sp["paws"][pair]) for sp, md in built]
+                if state == "cling":   # a paw keeps its turn while it holds: the one of the pose it lands in
+                    ks = [ks[0 if tag[0] == "f" else 1]]
+                side = 1.0 if tag[1] == "l" else -1.0
+                paws[tag] = {"x": side * sum(abs(k["at"][0]) for k in ks) / len(ks),
+                             "hook": sum(k.get("hook", 0.0) for k in ks) / len(ks),
+                             "splay": sum(k.get("splay", 0.0) for k in ks) / len(ks),
+                             "pole": ks[0].get("pole", rig.legs[tag]["pole"])}
+            spines = [{"spine": sp.get("spine", {}), "tail": sp.get("tail", ()), "face": sp.get("face", {})}
+                      for sp, md in built]
+            self.g[state] = {"settle": sum(ys) / len(ys), "paws": paws, "spines": spines}
+        self.spines = {"reach": self.g["cling"]["spines"][0], "gather": self.g["cling"]["spines"][1],
+                       "walk": self.g["stand"]["spines"][0]}
+        for state, g in self.g.items():
+            seats = []
+            t = TIMING[state]
+            travel = {tag: progress(a + 1.0, t["move"]) - progress(a + ln, t["move"]) for tag, (a, ln) in t["up"].items()}
+            if state == "cling":   # the key poses' own stride: the hind feet from the gather's spots to the reach's
+                kz = lambda k, tag: specs[KEYS["cling"][k]]["paws"][tag]["at"][2]
+                g["stride"] = sum(kz(0, tag) - kz(1, tag) for tag in ("hl", "hr")) / 2
+            for tag, p in g["paws"].items():
+                p["R"] = self.turn(state, tag, [0.0, 1.0, 0.0])
+                seats.append(self.seat_height(tag, p["R"]))
+                if state == "cling":   # lands where the key pose has it: the front paws high, the hind feet gathered
+                    land = specs[KEYS["cling"][0 if tag[0] == "f" else 1]]["paws"][tag]["at"][2]
+                    p["run"] = (land, land + g["stride"] * travel[tag])
+                    p["home"] = land + g["stride"] * travel[tag] / 2
+                    continue
+                ok = None
+                for k in range(len(g["spines"])):   # comfortable in every key spine of the gait
+                    zs = set()
+                    for i in range(-48, 49):
+                        z = i * 0.25
+                        if leg_excess(rig, self.template(state, k), tag, [p["x"], g["settle"], z], p["R"], p["pole"]) == 0:
+                            zs.add(i)
+                    ok = zs if ok is None else ok & zs
+                runs, cur = [], None
+                for i in sorted(ok):
+                    if cur and i == cur[1] + 1:
+                        cur[1] = i
+                    else:
+                        cur = [i, i]
+                        runs.append(cur)
+                a, b = max(runs, key=lambda r: r[1] - r[0]) if runs else (0, 0)
+                p["run"] = (a * 0.25, b * 0.25)
+                p["home"] = (a + b) * 0.125
+            g["h"] = sum(seats) / len(seats) - g["settle"]   # his feet's level over the wood's line (minus: behind it)
+            if state == "stand":
+                g["stride"] = STRIDE_USE * min((p["run"][1] - p["run"][0]) / travel[tag] for tag, p in g["paws"].items())
+            g["travel"] = {tag: g["stride"] * f for tag, f in travel.items()}   # each paw's way back under him, px
+
+    def turn(self, state, tag, n_m):
+        p = self.g[state]["paws"][tag]
+        side = 1.0 if tag[1] == "l" else -1.0
+        return P.paw_turn(n_m, [0.0, 0.0, -1.0], splay=side * p["splay"], hook=p["hook"])
+
+    def seat_height(self, tag, R_m):
+        """How high a paw turned R_m holds its wrist over flat wood (pads on it, claws in up to 0.6 px), px."""
+        b = self.badger
+        paw = LEGS[tag][2]
+        piv = b.bones[paw]["pivot"]
+        lows = [(mat_vec(R_m, vsub(q, piv))[1], k) for q, k in b.pts[paw]]
+        pad = min(v for v, k in lows if k == "pad")
+        claw = min([v for v, k in lows if k == "claw"] + [pad])
+        return max(-pad, -claw - 0.6)
+
+    def template(self, state, k=0):
+        """A pose with only the spine of the gait's k-th key pose (for measuring legs)."""
+        sp = self.g[state]["spines"][k]["spine"]
+        return {b: {"rotation": list(r)} for b, r in sp.items()}
+
+    def tube(self, st):
+        """His body's cross-section where he stands st (0 clinging, 1 standing): half its width, and how far off the
+        line of the wood its belly and back are (px)."""
+        h = self.blend(st)["h"]
+        return self.torso[0], self.torso[1] + h, self.torso[2] + h
+
+    def rear_on(self, foot, n):
+        """The rear key pose at another face's foot (foot: the face at the ground under his middle; n: out of it)."""
+        l = cross(n, UP)
+        back = lambda c: vadd(vadd(sc(n, c[0]), sc(UP, c[1])), sc(l, c[2]))
+        at, fwd, bk = self.rear_rel
+        return dict(self.rear, frame=P.frame(vadd(foot, back(at)), back(fwd), back(bk)))
+
+    def blend(self, st):
+        """The gait's numbers at st (0 clinging, 1 standing): settle, h, and each paw's x, home, hook, splay, pole."""
+        c, s = self.g["cling"], self.g["stand"]
+        out = {"settle": lerp(c["settle"], s["settle"], st), "h": lerp(c["h"], s["h"], st), "paws": {}}
+        for tag in LEGS:
+            a, b = c["paws"][tag], s["paws"][tag]
+            out["paws"][tag] = {k: (mix(a[k], b[k], st) if isinstance(a[k], (list, tuple)) else lerp(a[k], b[k], st))
+                                for k in ("x", "home", "hook", "splay", "pole")}
+        return out
+
+    def report(self):
+        for state, g in self.g.items():
+            print("%s: settle %.2f px, frame %.2f px over the line, stride %.2f px" % (state, g["settle"], g["h"],
+                                                                                    g["stride"]))
+            for tag, p in g["paws"].items():
+                print("   %s x %5.2f home %5.2f (comfortable %5.2f to %5.2f) hook %4.1f splay %4.1f pole %s" % (
+                    tag, p["x"], p["home"], p["run"][0], p["run"][1], p["hook"], p["splay"],
+                    [round(v, 2) for v in p["pole"]]))
+
+
 class Climb:
     """One way along a rail, up (s rising) or down (backing, s falling), tick by tick."""
 
-    def __init__(self, tree, badger, rail, down=False, part=None):
-        self.tree, self.badger, self.rail, self.down = tree, badger, rail, down
+    def __init__(self, tree, badger, rail, gaits, down=False, part=None):
+        self.tree, self.badger, self.rail, self.gaits, self.down = tree, badger, rail, gaits, down
         self.dir = -1.0 if down else 1.0
         a, b = part or (0.0, rail.length)   # a stretch of the rail only (for trying a piece)
         self.start, self.end = (b, a) if down else (a, b)
         self.cycles = []
         t, s = 0, self.start
+        self.rear = None if down or a > 0 else self.rear_at_foot()
+        if self.rear:   # reared at the foot, sniffing; then both hind feet jump up onto the bark under him
+            s = self.rear["s"]
+            self.cycles.append({"t0": 0, "s0": s, "gait": "cling", "cycle": TIMING["cling"]["cycle"], "dist": 0.0,
+                                "start": True})
+            t = TIMING["cling"]["cycle"]
         while (self.end - s) * self.dir > 1e-4:
-            mid = s + self.dir * 0.5 * GAITS["walk"]["stride"] * PX
-            gait = "walk" if self.rail.stand(mid) >= 0.5 else "hitch"
-            g = GAITS[gait]
-            dist = min(g["stride"] * PX, (self.end - s) * self.dir)
-            self.cycles.append({"t0": t, "s0": s, "gait": gait, "cycle": g["cycle"], "dist": dist})
+            look = s + self.dir * 0.5 * gaits.g["stand"]["stride"] * PX
+            gait = "stand" if self.rail.stand(look) >= 0.5 else "cling"
+            tm = TIMING[gait]
+            dist = min(gaits.g[gait]["stride"] * PX, (self.end - s) * self.dir)
+            self.cycles.append({"t0": t, "s0": s, "gait": gait, "cycle": tm["cycle"], "dist": dist})
             s += self.dir * dist
-            t += g["cycle"]
-        last = self.cycles[-1]["gait"] if self.cycles else "walk"
-        self.cycles.append({"t0": t, "s0": s, "gait": last, "cycle": GAITS[last]["cycle"], "dist": 0.0})   # settle
-        self.ticks = t + GAITS[last]["cycle"] + 4
+            t += tm["cycle"]
+        last = self.cycles[-1]["gait"] if self.cycles else "stand"
+        self.cycles.append({"t0": t, "s0": s, "gait": last, "cycle": TIMING[last]["cycle"], "dist": 0.0})   # settle
+        self.ticks = t + TIMING[last]["cycle"] + 4
         self.swings = {tag: [] for tag in LEGS}
         for c in self.cycles:
-            order = (DOWN_SWING if down else {k: v["swing"] for k, v in GAITS.items()})[c["gait"]]
-            for tag, (a, ln) in order.items():
-                ts = c["t0"] + a * c["cycle"]
-                te = ts + ln * c["cycle"]
-                mid = te + 0.5 * (1.0 - ln) * c["cycle"]
-                self.swings[tag].append({"ts": ts, "te": te, "aim": self.s_at(mid)})
-        self.sole, self.reach = {}, {}
-        for tag in LEGS:   # each paw's sole middle from its wrist (the paw unturned), and how far its leg reaches
-            paw = LEGS[tag][2]
-            piv = badger.bones[paw]["pivot"]
-            pads = [vsub(q, piv) for q, k in badger.pts[paw] if k == "pad"]
-            self.sole[tag] = sc([sum(c) for c in zip(*pads)], 1.0 / len(pads))
-            leg = badger.rig.legs[tag]
-            self.reach[tag] = 0.95 * (leg["l0"] + leg["l1"])
+            for tag, (a, ln) in TIMING[c["gait"]]["down" if down else "up"].items():
+                if c.get("start") and tag[0] == "f":   # the front paws already on the bark, as high as he reaches
+                    continue
+                ts = c["t0"] + round(a * c["cycle"])   # on whole ticks: a paw is up or down, never 0.99 of a swing
+                self.swings[tag].append({"ts": ts, "te": ts + round(ln * c["cycle"])})
         self.plan()
 
+    def rear_at_foot(self):
+        """Where the rail starts at a face's foot: the rear key pose put there (its paws on this tree's real ground and
+        bark), and how far up the rail his body is once both hind feet have come up (his front paws then where the
+        hitch's reach has them). None where the rail does not start at a foot, or a paw finds nothing to hold."""
+        p0, n0, t0 = self.rail.at(0.0)
+        if p0[1] > 0.75 or abs(n0[1]) > 0.5:
+            return None
+        n = unit([n0[0], 0.0, n0[2]])
+        spec = self.gaits.rear_on([p0[0], 0.0, p0[2]], n)
+        made = P.build_pose(spec, self.tree, self.badger)
+        fr = spec["frame"]
+        holds = {}
+        for tag, g in made["grips"].items():
+            if "hit" not in g:
+                return None
+            holds[tag] = {"wrist": fr.world(g["wrist"]), "R": mat_mul(fr.m, g["R"]), "n": g["n"]}
+        front = sc(vadd(holds["fl"]["wrist"], holds["fr"]["wrist"]), 0.5)
+        want = sum(self.gaits.g["cling"]["paws"][t]["run"][0] for t in ("fl", "fr")) / 2
+        s = 0.0
+        for _ in range(4):
+            s = max(0.0, s + (want - self.frame(s).model(front)[2]) * PX)
+        return {"frame": fr, "spec": spec, "holds": holds, "s": s,
+                "poles": {tag: g.get("pole", self.badger.rig.legs[tag]["pole"]) for tag, g in spec["paws"].items()}}
+
+    def reared(self, t):
+        """How much he is still in the rear at tick t: 1 till the first gather, 0 once his hind feet are on the bark."""
+        if not self.rear or t >= self.cycles[0]["cycle"]:
+            return 0.0
+        return 1.0 - smoothstep(GATHER[0], GATHER[1], t / self.cycles[0]["cycle"])
+
+    def planned(self, t):
+        """His planned frame at tick t: on the rail (frame), or the rear's as he rises from it."""
+        f = self.frame(self.s_at(t))
+        r = self.reared(t)
+        if r <= 0.0:
+            return f
+        g = self.rear["frame"]
+        return P.Frame(lerpv(f.at, g.at, r), *[list(c) for c in zip(*slerp(f.m, g.m, r))])
+
+    def pole(self, tag, t):
+        pl = self.gaits.blend(self.state(self.s_at(t)))["paws"][tag]["pole"]
+        r = self.reared(t)
+        return mix(pl, self.rear["poles"][tag], r) if r > 0.0 else pl
+
+    def cycle_at(self, t):
+        for i in range(len(self.cycles) - 1, -1, -1):
+            if t >= self.cycles[i]["t0"]:
+                return i, min(1.0, (t - self.cycles[i]["t0"]) / self.cycles[i]["cycle"])
+        return 0, 0.0
+
     def s_at(self, t):
-        """Where his middle is on the rail at tick t: each cycle's stride, faster at its surge."""
-        for c in reversed(self.cycles):
-            if t >= c["t0"]:
-                ph = min(1.0, (t - c["t0"]) / c["cycle"])
-                a, top = GAITS[c["gait"]]["surge"]
-                f = ph + a / (2 * math.pi) * (math.sin(2 * math.pi * (ph - top)) + math.sin(2 * math.pi * top))
-                return c["s0"] + self.dir * c["dist"] * f
-        return self.start
+        """Where his middle is on the rail at tick t: each cycle's stride, moving when its gait moves him."""
+        i, ph = self.cycle_at(t)
+        c = self.cycles[i]
+        return c["s0"] + self.dir * c["dist"] * progress(ph, TIMING[c["gait"]]["move"])
+
+    def gather(self, t):
+        """How far the hitch's back is arched at tick t: up as the hind feet come up, down again through the push."""
+        i, ph = self.cycle_at(t)
+        if self.cycles[i]["gait"] != "cling":
+            return 0.0
+        if ph >= GATHER[0]:
+            return smoothstep(GATHER[0], GATHER[1], ph)
+        if i > 0 and self.cycles[i - 1]["gait"] == "cling":
+            m = TIMING["cling"]["move"]
+            return 1.0 - smoothstep(m[0], m[1], ph)
+        return 0.0
+
+    def key_spine(self, t):
+        """The key poses' spine at tick t: the reach and the gather on the bark, the limb walk's on a limb."""
+        sp = self.gaits.spines
+        cl = mix_spine(sp["reach"], sp["gather"], self.gather(t))
+        k = mix_spine(cl, sp["walk"], self.state(self.s_at(t)))
+        r = self.reared(t)
+        return mix_spine(k, self.gaits.rear_spine, r) if r > 0.0 else k
 
     def state(self, s):
         return self.rail.stand(s)
 
-    def hold(self, tag, s, s_land, s_lift):
-        """A paw's hold, chosen on the real wood before he moves (footholds first). A climber's paws follow the branch's
-        own surface, not the blocks' faces: up a sloping limb a paw lies along the slope gripping the steps' edges, on
-        the bark it lies flat on it (an animal's legs on a sloping branch stay crouched and square to it). Spots round
-        where the paw should be at the middle of its hold (his middle at s) are dropped onto the wood along his down;
-        the paw is laid on the line's smoothed surface there (the rail's back where the paw is) and seated on the real
-        quarters (lifted till no pad is in a step's edge). Each is scored by how far it is from that spot, how far it
-        drops below the surface's line or was lifted, and whether his leg reaches it from where his body will be when
-        the paw lands (s_land) and lifts again (s_lift). Its wrist and turn in the world."""
-        tree = self.tree
-        fr = self.rail.frame(s)
+    def frame(self, s):
+        """His planned frame at s: on the rail, his feet's level h px over the line of the wood."""
+        p, n, t = self.rail.at(s)
+        return P.frame(vadd(p, sc(n, self.gaits.blend(self.state(s))["h"] * PX)), t, n)
+
+    def hold(self, tag, t_land, t_lift):
+        """A paw's hold, chosen on the real wood before he moves (footholds first): spots round its home with his middle
+        halfway through the hold are dropped onto the wood along his down, the paw laid on the line's smoothed surface
+        there (the rail's back where the paw is: flat on the bark, along a sloping limb gripping its steps' edges, as
+        the key poses lay it) and seated on the real quarters (lifted till no pad is in a step's edge). Each is scored
+        by whether his leg is comfortable reaching it from where his body is when the paw lands (s_land) and when it
+        lifts (s_lift), then by how far it is from home, how far it sits off the key poses' height, and how far it was
+        lifted. Its wrist and turn in the world."""
+        tree, rig = self.tree, self.badger.rig
+        s_land, s_lift = self.s_at(t_land), self.s_at(t_lift)
+        s = 0.5 * (s_land + s_lift)
+        fr = self.frame(s)
         st = self.state(s)
-        home = mix(HOME["cling"][tag], HOME["stand"][tag], st)
-        surface = -lerp(H_CLING, H_STAND, st)
-        grip = {k: lerp(GRIP["cling"][tag[0]][k], GRIP["stand"][tag[0]][k], st) for k in ("hook", "splay")}
-        side = 1.0 if tag[1] == "l" else -1.0
-        down = fr.to_world([0.0, -1.0, 0.0])
-        ends = [self.rail.frame(v) for v in (s_land, s_lift)]
-        sh = self.badger.rig.legs[tag]["p0"]
+        gb = self.gaits.blend(st)
+        p = gb["paws"][tag]
+        ends = []
+        for t in (t_land, (t_land + t_lift) // 2, t_lift):   # comfortable while it holds, the push between included
+            tpl = {b: {"rotation": list(r)} for b, r in self.key_spine(t)["spine"].items()}
+            ends.append((self.planned(t), tpl, self.pole(tag, t)))
         best = None
+        lie = gb["settle"] + gb["h"]   # how high the key poses hold a wrist over the line of the wood, px
         for dx, dz in TRIES:
-            at = [home[0] + dx, surface + 5.0, home[1] + dz]
-            hit = tree.cast(fr.world(at), down, 0.75)
+            # the paw's own place along the rail (over an edge the front paws are on top while his middle is on the
+            # face below): looked for from there, down its back, the toes along the rail there
+            q, n, t = self.rail.at(s - (p["home"] + dz) * PX)
+            l = cross(t, n)
+            hit = tree.cast(vadd(q, vadd(sc(l, (p["x"] + dx) * PX), sc(n, 5.0 * PX))), sc(n, -1.0), 0.75)
             if not hit or hit["what"] != "wood":
                 continue
-            drop = surface - fr.model(hit["at"])[1]   # below the surface's line, px
-            if drop > 4.0:
-                continue
-            n = self.rail.at(s - at[2] * PX)[1]
             n_m = fr.to_model(n)
-            R_m = P.paw_turn(n_m, [0.0, 0.0, -1.0], splay=side * grip["splay"], hook=grip["hook"])
+            side = 1.0 if tag[1] == "l" else -1.0
+            R_m = P.paw_turn(n_m, fr.to_model(t), splay=side * p["splay"], hook=p["hook"])
             wrist, lifted = self.seat(fr, tag, R_m, n_m, fr.model(hit["at"]))
+            if lifted > 3.0 or self.gap(fr, tag, wrist, R_m, n) > 0.45:   # lifted off a step's edge clear of the bark
+                continue
             w = fr.world(wrist)
-            far = sum(max(0.0, vlen(vsub(e.model(w), sh)) - self.reach[tag]) for e in ends)
-            score = dx * dx + dz * dz + 0.5 * drop * drop + 4.0 * lifted + 10.0 * far
+            R_w = mat_mul(fr.m, R_m)
+            bad = sum(leg_excess(rig, dict(tpl), tag, e.model(w), mat_mul(e.mt, R_w), pole) for e, tpl, pole in ends)
+            off = dot(vsub(w, q), n) / PX - lie
+            score = 10.0 * bad + dx * dx + dz * dz + 0.5 * off * off + 4.0 * lifted
             if best is None or score < best[0]:
-                best = (score, w, mat_mul(fr.m, R_m), n)
+                best = (score, w, R_w, n)
         if best is None:
             return None
-        return {"wrist": best[1], "R": best[2], "n": best[3], "s": s}
+        return {"wrist": best[1], "R": best[2], "n": best[3]}
 
     def seat(self, fr, tag, R_m, n_m, at_m):
         """A paw turned R_m set on the wood at at_m: its pads flat on it, claws in up to 0.6 px, lifted till no pad is in
@@ -469,7 +764,7 @@ class Climb:
         wrist = vadd(at_m, sc(n_m, max(-pad, -claw - 0.6)))
         n_w = fr.to_world(n_m)
         lifted = 0.0
-        for _ in range(12):
+        for _ in range(16):
             ins = [(tree.depth(fr.world(vadd(wrist, r)), n_w), k) for r, k in rel]
             lift = max([d - 0.05 for d, k in ins if k == "pad"] + [d - 0.6 for d, k in ins if k == "claw"] + [0.0])
             if lift <= 0.0 or lifted > 3.0:
@@ -478,48 +773,96 @@ class Climb:
             lifted += lift + 0.02
         return wrist, lifted
 
+    def gap(self, fr, tag, wrist, R_m, n):
+        """How far a seated paw's nearest point is off the wood along n, px (the checks' "touching")."""
+        badger = self.badger
+        piv = badger.bones[LEGS[tag][2]]["pivot"]
+        return min(self.tree.height(fr.world(vadd(wrist, mat_vec(R_m, vsub(q, piv)))), n) for q, k in badger.pts[LEGS[tag][2]])
+
     def plan(self):
-        """Every hold of every paw, before he moves: the first under him where he starts, then one each swing."""
+        """Every hold of every paw, before he moves: the first under him where he starts, then one each swing, and how
+        far out round his side each swing goes (as far as SWING_OUT where the wood beside him leaves room)."""
         self.first = {}
         for tag in LEGS:
             sw = self.swings[tag]
-            self.first[tag] = self.hold(tag, self.start, self.start, self.s_at(sw[0]["ts"]) if sw else self.end)
+            self.first[tag] = (self.rear["holds"][tag] if self.rear else
+                               self.hold(tag, 0, sw[0]["ts"] if sw else self.ticks))
             last = self.first[tag]
             for k, w in enumerate(sw):
-                lift = self.s_at(sw[k + 1]["ts"]) if k + 1 < len(sw) else self.end
-                w["to"] = self.hold(tag, w["aim"], self.s_at(w["te"]), lift) or last
+                w["to"] = self.hold(tag, w["te"], sw[k + 1]["ts"] if k + 1 < len(sw) else self.ticks) or last
+                w["from"] = last
+                for out in (1.0, 0.75, 0.5, 0.25, 0.0):   # the widest swing whose paw and leg stay out of the wood
+                    w["out"] = out * SWING_OUT
+                    if out == 0.0 or self.swing_room(tag, w) <= -0.1:
+                        break
                 last = w["to"]
 
-    @staticmethod
-    def swing_at(a, b, n, u):
-        """A swinging paw at u (0 lifted, 1 set down) from wrist a to wrist b: up a step it rises first and then goes
-        over, down a step it goes over first and then drops (never through the step's edge), CLEAR off the wood."""
-        ha, hb = dot(a, n), dot(b, n)
-        h = ha + (hb - ha) * (smoothstep(0.0, 0.5, u) if hb >= ha else smoothstep(0.5, 1.0, u))
-        p = lerpv(a, b, smoothstep(0.1, 0.9, u))
-        return vadd(vsub(p, sc(n, dot(p, n))), sc(n, h + CLEAR * PX * math.sin(math.pi * u)))
+    def swing_paw(self, tag, w, tick):
+        """A swinging paw at tick (inside swing w): its wrist, turn and the wood's normal under it, world."""
+        u = (tick - w["ts"]) / (w["te"] - w["ts"])
+        e = smoothstep(0.0, 1.0, u)
+        a, b = w["from"], w["to"]
+        n = unit(vadd(a["n"], b["n"]))
+        side = 1.0 if tag[1] == "l" else -1.0
+        s = self.s_at(tick)
+        wide = self.planned(tick).to_world([side * w["out"] * PX * (1.0 - self.state(s)), 0.0, 0.0])
+        wrist = self.swing_at(a["wrist"], b["wrist"], n, u, wide, max(0.0, dot(a["n"], b["n"])))
+        # the claws unhooked through the swing (toes lifted off the wood), hooking in again as it lands
+        R = mat_mul(slerp(a["R"], b["R"], e), euler([-CURL * math.sin(math.pi * u), 0.0, 0.0]))
+        return wrist, R, n
 
-    def body(self, s, sup, state):
-        """His body's frame from the paws (as step 1's settle): the rail's frame at s moved along his back till the
-        paws' wrists sit at their usual height under him, and tipped nose up or down till the front pair sits as high as
-        the hind pair; each eased a little every tick (state keeps the last)."""
-        fr = self.rail.frame(s)
-        st = self.state(s)
+    def swing_room(self, tag, w):
+        """How far a swing's leg goes past the checks' lines in the wood, px (the paw's 0.3, the lower leg's 0.5; the
+        leg reached from his planned frame in the key spine, a tick at a time; minus: that much room left)."""
+        rig, badger = self.badger.rig, self.badger
+        lower, paw = LEGS[tag][1], LEGS[tag][2]
+        worst = -9.0
+        for tick in range(int(w["ts"]) + 1, int(math.ceil(w["te"]))):
+            wrist, R, n = self.swing_paw(tag, w, tick)
+            fr = self.planned(tick)
+            pose = {b: {"rotation": list(r)} for b, r in self.key_spine(tick)["spine"].items()}
+            rig.solve_leg_exact(pose, tag, fr.model(wrist), pole=self.pole(tag, tick))
+            P.set_paw(rig, pose, tag, mat_mul(fr.mt, R))
+            for bone, line in ((paw, 0.3), (lower, 0.5)):
+                for q, k in badger.points(pose, bone):
+                    worst = max(worst, self.tree.depth(fr.world(q)) - line)
+            worst = max(worst, (P.leg_angles(rig, pose, tag)[0] - 150.0) / 10.0)   # nor the leg folded past its line
+        return worst
+
+    @staticmethod
+    def swing_at(a, b, n, u, out, same=1.0):
+        """A swinging paw at u (0 lifted, 1 set down) from wrist a to wrist b: up a step it rises first and then goes
+        over, down a step it goes over first and then drops (never through the step's edge), CLEAR off the wood, and
+        out round his side along out (world, blocks at the middle of the swing: on the bark lifting it straight off
+        would put it into his chest). same: how far the two holds face the same way (1 one face, 0 across a corner,
+        as the ground to the bark): across a corner the straight way between them is clear of both, and rising or
+        lifting along their mean would put the paw into his body, so it goes straight."""
+        ha, hb = dot(a, n), dot(b, n)
+        e = smoothstep(0.1, 0.9, u)
+        step = ha + (hb - ha) * (smoothstep(0.0, 0.5, u) if hb >= ha else smoothstep(0.5, 1.0, u))
+        h = lerp(ha + (hb - ha) * e, step, same)
+        p = lerpv(a, b, e)
+        arc = math.sin(math.pi * u)
+        return vadd(vadd(vsub(p, sc(n, dot(p, n))), sc(n, h + same * CLEAR * PX * arc)), sc(out, arc))
+
+    def body(self, tick, sup, state):
+        """His body's frame from the paws (as step 1's settle): his planned frame at the tick moved along his back till
+        the paws' wrists sit at the key poses' height under him on average, and tipped nose up or down till the front
+        pair sits as high as the hind pair; eased a quarter of the way each tick (state keeps the last). Reared, the
+        rear key pose's own frame stands."""
+        fr = self.planned(tick)
+        s = self.s_at(tick)
+        want = self.gaits.blend(self.state(s))["settle"]
         m = {t: fr.model(p) for t, p in sup.items()}
-        want = lerp(SETTLE[0], SETTLE[1], st)
         of, oh = (m["fl"][1] + m["fr"][1]) / 2 - want, (m["hl"][1] + m["hr"][1]) / 2 - want
         span = max(4.0, (m["hl"][2] + m["hr"][2] - m["fl"][2] - m["fr"][2]) / 2)
-        goal = ((of + oh) / 2, math.atan2(of - oh, span))
-        if state.get("v") is None:
-            state["v"] = goal
-        else:
-            state["v"] = tuple(a + (b - a) * SETTLE_RATE for a, b in zip(state["v"], goal))
+        k = 1.0 - self.reared(tick)
+        goal = (k * (of + oh) / 2, k * math.atan2(of - oh, span))
+        state["v"] = goal if state.get("v") is None else tuple(a + (b - a) * 0.25 for a, b in zip(state["v"], goal))
         lift, tilt = state["v"]
         x, yy, z = [list(c) for c in zip(*fr.m)]
         c, sn = math.cos(tilt), math.sin(tilt)
-        y2 = vadd(sc(yy, c), sc(z, sn))
-        z2 = vsub(sc(z, c), sc(yy, sn))
-        return fr, P.Frame(vadd(fr.at, sc(yy, lift * PX)), x, y2, z2)
+        return fr, P.Frame(vadd(fr.at, sc(yy, lift * PX)), x, vadd(sc(yy, c), sc(z, sn)), vsub(sc(z, c), sc(yy, sn)))
 
     def run(self, every=1):
         """Every tick: the pose, its checks; returns the ticks (frame, bones, paws, faults)."""
@@ -539,26 +882,21 @@ class Climb:
                 cur = sw[nxt[tag]] if nxt[tag] < len(sw) else None
                 if cur and cur["ts"] < tick < cur["te"]:
                     u = (tick - cur["ts"]) / (cur["te"] - cur["ts"])
-                    e = smoothstep(0.0, 1.0, u)
-                    a, b = holds[tag], cur["to"]
-                    n = unit(vadd(a["n"], b["n"]))
-                    sup[tag] = lerpv(a["wrist"], b["wrist"], e)
-                    w = self.swing_at(a["wrist"], b["wrist"], n, u)
-                    R = mat_mul(slerp(a["R"], b["R"], e), euler([CURL * math.sin(math.pi * u), 0.0, 0.0]))
+                    sup[tag] = lerpv(cur["from"]["wrist"], cur["to"]["wrist"], smoothstep(0.0, 1.0, u))
+                    w, R, n = self.swing_paw(tag, cur, tick)
                     paws[tag] = {"wrist": w, "R": R, "n": n, "holds": False}
                 else:
                     paws[tag] = dict(holds[tag], holds=True)
                     sup[tag] = holds[tag]["wrist"]
-            rail_fr, fr = self.body(s, sup, state)
+            rail_fr, fr = self.body(tick, sup, state)
             if tick % every:
                 continue
-            pose = self.spine(s, rail_fr, fr, st, paws)
+            pose = self.spine(tick, s, rail_fr)
+            self.tail_clear(fr, pose)
             grips = {}
             for tag, p in paws.items():
-                side = 1.0 if tag[1] == "l" else -1.0
-                pole = mix(POLES["cling"][tag[0]], POLES["stand"][tag[0]], st)
                 wm = fr.model(p["wrist"])
-                rig.solve_leg_exact(pose, tag, wm, pole=[side * pole[0], pole[1], pole[2]])
+                rig.solve_leg_exact(pose, tag, wm, pole=self.pole(tag, tick))
                 P.set_paw(rig, pose, tag, mat_mul(fr.mt, p["R"]))
                 if not p["holds"]:   # a swinging paw hangs inside its wrist's turns
                     w = pose[LEGS[tag][2]]["rotation"]
@@ -574,30 +912,46 @@ class Climb:
             out.append({"tick": tick, "s": s, "frame": fr, "pose": pose, "paws": paws, "rows": rows})
         return out
 
-    def spine(self, s, rail_fr, fr, st, paws):
-        """His spine along the rail: the chest turned to the rail ahead, the hips to the rail behind, the neck and head
-        to the rail further ahead (each as the rail turns from where he is, so his body's tip on his paws stays); on the
-        bark the hitch's arch as the hind feet come up under him."""
+    def spine(self, tick, s, rail_fr):
+        """His spine from the key poses, bent along the rail: the chest turned to the rail ahead, the hips to the rail
+        behind, the neck to the rail further ahead (each as the rail turns from where he is, so his tip on his paws
+        stays). On the bark it goes from the reach to the gather as the hind feet come up under him and back as they
+        push; on a limb the limb walk's."""
         rig = self.badger.rig
+        k = self.key_spine(tick)
         fc, fh, fn = self.rail.frame(s + CHEST_AHEAD), self.rail.frame(s - HIPS_BEHIND), self.rail.frame(s + NECK_AHEAD)
-        rel = lambda f: mat_mul(rail_fr.mt, f.m)
-        hz = sum(fr.model(paws[t]["wrist"])[2] for t in ("hl", "hr")) / 2
-        g = smoothstep(6.5, 3.2, hz) * (1.0 - st)
-        e = lambda r: euler(r)
-        waist = e(sc(ARCH["waist"], g))
-        chest = mat_mul(rel(fc), e(sc(ARCH["chest"], g)))
-        hips = mat_mul(rel(fh), e(sc(ARCH["hips"], g)))
-        base = {k: mix(SPINE["cling"][k], SPINE["stand"][k], st) for k in ("neck", "head")}
-        neck = mat_mul(rel(fn), e(base["neck"]))
+        base, r = self.frame(s), self.reared(tick)   # reared, his spine is the rear's own, not bent to the rail
+        I = euler([0.0, 0.0, 0.0])
+        rel = lambda f: slerp(I, mat_mul(base.mt, f.m), 1.0 - r)
+        sp = k["spine"]
+        waist = euler(sp.get("waist", [0, 0, 0]))
+        chest = mat_mul(rel(fc), euler(sp.get("chest", [0, 0, 0])))
+        hips = mat_mul(rel(fh), euler(sp.get("hips", [0, 0, 0])))
+        neck = mat_mul(rel(fn), euler(sp.get("neck", [0, 0, 0])))
         pose = {"waist": {"rotation": rot(waist)},
                 "chest": {"rotation": rot(mat_mul(transpose(waist), chest))},
                 "hips": {"rotation": rot(mat_mul(transpose(waist), hips))},
                 "neck": {"rotation": rot(mat_mul(transpose(chest), neck))},
-                "head": {"rotation": list(base["head"])}}
-        for i, r in enumerate(mix(SPINE["cling"]["tail"], SPINE["stand"]["tail"], st)):
+                "head": {"rotation": list(sp.get("head", [0, 0, 0]))}}
+        for i, r in enumerate(k["tail"]):
             pose["tail_%d" % (i + 1)] = {"rotation": list(r)}
-        rig.set_face(pose, brow_rx=2.0, brow_rz=2.0, gaze_y=lerp(0.6, 0.2, st))
+        rig.set_face(pose, **k["face"])
         return pose
+
+    def tail_clear(self, fr, pose):
+        """His tail is soft: where the key poses' tail would go into the wood or the ground (low on the trunk, over a
+        limb's edge) it is lifted toward his back just till it is out (the base most, the tip a little), as a real
+        tail rests on what it meets."""
+        tails = [b for b in ("tail_1", "tail_2", "tail_3") if b in pose]
+        deep = lambda: max(self.tree.depth(fr.world(q)) for b in tails for q, k in self.badger.points(pose, b))
+        if not tails or deep() <= 0.3:
+            return
+        base = [list(pose[b]["rotation"]) for b in tails]
+        for lift in range(5, 95, 5):
+            for b, r, w in zip(tails, base, (1.0, 0.4, 0.2)):
+                pose[b]["rotation"] = [r[0] + w * lift, r[1], r[2]]
+            if deep() <= 0.3:
+                return
 
     def extra(self, fr, pose, paws, last_paw, tick):
         """The checks a still pose has no need of: a swinging paw in the wood, a holding paw sliding, any part jumping,
@@ -619,3 +973,80 @@ class Climb:
                              "ok": sl <= 0.15})
             last_paw[tag] = (got, p["holds"])
         return rows
+
+
+# --- the page -------------------------------------------------------------------------------------------------------
+KIND = {"umbrella_thorn_v2": "umbrella thorn", "camel_thorn_v2": "camel thorn", "baobab": "baobab", "fig": "fig"}
+BONES_SHOWN = []
+
+
+def doing(cl, tick):
+    """What he is doing at a tick, in words."""
+    if cl.reared(tick) >= 1.0:
+        return "reared at the foot, sniffing up the trunk"
+    if cl.reared(tick) > 0.0:
+        return "both hind feet jumping up onto the bark"
+    i, ph = cl.cycle_at(tick)
+    c = cl.cycles[i]
+    moving = [SAY[tag] for tag, sw in cl.swings.items() if any(w["ts"] < tick < w["te"] for w in sw)]
+    if c["gait"] == "cling":
+        if len(moving) == 2 and all("hind" in m for m in moving):
+            return "the hitch: both hind feet coming up under him"
+        if moving:
+            return "the hitch: reaching up with the " + moving[0] + " paw"
+        m = TIMING["cling"]["move"]
+        return "the hitch: pushing up with both hind feet" if c["dist"] > 0 and m[0] <= ph <= m[1] else "the hitch: holding"
+    return "walking up the limb" + (": the " + moving[0] + " paw stepping" if moving else "")
+
+
+def climb_data(i, tree, badger, gaits, upto=None):
+    """One tree's climb for the page (up to upto blocks along his way, or all of it): each tick's frame, bone turns,
+    paws and faults."""
+    rail = rail_for(tree, gaits)
+    cl = Climb(tree, badger, rail, gaits, part=(0.0, min(upto, rail.length)) if upto else None)
+    ticks = cl.run(1)
+    r = lambda v, k: [round(c, k) for c in v]
+    out, faults = [], 0
+    for tk in ticks:
+        fr, pose = tk["frame"], tk["pose"]
+        bad = [x for x in tk["rows"] if not x["ok"]]
+        faults += bool(bad)
+        out.append({"at": r(fr.at, 4), "m": [r(row, 5) for row in fr.m],
+                    "r": [r(pose.get(b, {}).get("rotation", [0, 0, 0]), 2) for b in BONES_SHOWN],
+                    "paws": [{"at": r(p["wrist"], 4), "holds": p["holds"],
+                              "ok": all(x["ok"] for x in tk["rows"] if x["paw"] == tag)} for tag, p in tk["paws"].items()],
+                    "bad": ["%s %s %s" % (x["what"], SAY.get(x["paw"], x["paw"]), x["value"]) for x in bad],
+                    "what": doing(cl, tk["tick"])})
+    kind = KIND.get(tree.t["kind"], tree.t["kind"])
+    print("tree %d: %d ticks, %d with a fault" % (i, len(out), faults))
+    way = ("up its trunk, %.1f blocks of his %.1f-block way to the comb" % (upto, rail.length) if upto else
+           "his whole way up, %.1f blocks" % rail.length)
+    return {"name": "t%d" % i, "label": "Tree %d" % i, "faults": faults, "title": "Tree %d, a %s" % (i, kind),
+            "note": "He climbs %s: %.1f seconds; %d of %d ticks have a fault." % (way, len(out) / 20.0, faults, len(out)),
+            "cells": tree.t["cells"], "combs": tree.combs, "ticks": out}
+
+
+def main():
+    import base64
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    out = Path(args[0]) if args else ROOT / "references" / "badger_climb.html"
+    pick = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--trees=")), "0,1,4,8")
+    samples = json.loads(P.SAMPLES.read_text(encoding="utf-8"))
+    base = P.model_home()
+    geo = json.loads((base / P.GEO).read_text(encoding="utf-8"))["minecraft:geometry"][0]
+    badger = P.Badger(geo["bones"], P.load_rig_class()(geo["bones"]))
+    gaits = Gaits(badger)
+    BONES_SHOWN[:] = [b["name"] for b in geo["bones"]]
+    climbs = []
+    for v in pick.split(","):   # "0" a whole climb, "0:6.5" its first 6.5 blocks
+        i, _, upto = v.partition(":")
+        climbs.append(climb_data(int(i), P.Tree(samples[int(i)]), badger, gaits, float(upto) if upto else None))
+    tex = "data:image/png;base64," + base64.b64encode((base / P.TEX).read_bytes()).decode()
+    data = {"badger": {"bones": geo["bones"], "w": geo["description"]["texture_width"],
+                       "h": geo["description"]["texture_height"], "texture": tex},
+            "bones": BONES_SHOWN, "climbs": climbs}
+    P.build("badger_climb.template.html", data, out)
+
+
+if __name__ == "__main__":
+    main()
