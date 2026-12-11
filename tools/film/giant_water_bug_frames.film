@@ -28,6 +28,13 @@
 #   on the water and swims to the bank to hang; stepped 2 ticks a picture, recorded. The cameras stay on the pool's side
 #   (-x) and over it, never with the post between them and the bug (the post is +x of where it crawls to); check them
 #   against the post, the lantern and the bank before the first film ("cameras clear").
+# Cameras checked before the first film (2026-12-10, CLAUDE.md's "cameras clear"): a camera straight over a bug hanging at
+#   a reed would sit in the reed's top block with two reed blocks between it and the bug, so the reed and hunt scenes
+#   look down from 1.5 out, 1.5 back and 3.5 up ("high", clear of the reed's top); the hunt's low camera would graze the
+#   bed while the bug stalks along it (and the reed scene's at its start), so both film from mid-water height ("side");
+#   the danger scene's three-quarter
+#   camera looks from the pool's side, so the bank never stands between it and the bug once it is back in the water.
+#   Cameras add up within a scene, so the hunt and danger scenes drop the still clips' cameras before the live part.
 # The water: Minecraft's flat world has grass at y -61, so a pool filled from -63 to -61 is 3 deep, its surface at
 #   -61 + 8/9 = -60.11; a bug hangs with its feet at -60.40.
 #   ./gradlew runFilm -PfilmScene=tools/film/giant_water_bug_frames.film
@@ -110,9 +117,9 @@ lens 40
 wait 20
 cmd summon antcolonies:giant_water_bug 46.5 -61 -1.5 {Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"hanger"'}
 aim hanger
-cam above 0.3 4.0 0.2 sized
+cam high 3.0 7.0 -3.0 sized
 cam three -1.9 1.8 -1.9 sized
-cam under 0 -0.2 -2.6 sized
+cam side 0 0.2 -2.6 sized
 wait 2
 cmd tick freeze
 record on 1 all
@@ -159,14 +166,18 @@ cmd kill @e[type=antcolonies:giant_water_bug]
 cmd summon antcolonies:snail 47.5 -62 1.5 {NoAI:1b,young:1b,PersistenceRequired:1b}
 cmd summon antcolonies:giant_water_bug 47.5 -62 -0.5 {Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"hunter"'}
 aim hunter
-cam above 0.3 4.0 0.2 sized
+cam off
+cam high 3.0 7.0 -3.0 sized
 cam three -1.9 1.8 -1.9 sized
-cam under 0 -0.2 -2.6 sized
+cam side 0 0.2 -2.6 sized
 wait 2
 cmd tick freeze
 record on 1 all
 step 2
-burst giant_water_bug_hunt 300 2
+# the catch every tick (the strike starts about 264 ticks in, the hold at 274: the pull into the claws lasts 3 ticks)
+burst giant_water_bug_hunt 128 2
+burst giant_water_bug_hunt_catch 24 1
+burst giant_water_bug_hunt_feed 150 2
 record off
 cmd tick unfreeze
 cam off
@@ -226,8 +237,9 @@ wait 30
 cmd kill @e[type=antcolonies:giant_water_bug]
 cmd summon antcolonies:giant_water_bug 42.5 -60 0.5 {Rotation:[-90f,0f],OwnSize:1.0f,Coat:0b,CustomName:'"crawler"'}
 aim crawler
+cam off
 cam above 0.3 4.0 0.2 sized
-cam three -1.9 1.8 -1.9 sized
+cam three 1.9 1.8 -1.9 sized
 cam side 0 0.6 -2.6 sized
 wait 20
 cmd damage @e[name=crawler,limit=1] 0.5

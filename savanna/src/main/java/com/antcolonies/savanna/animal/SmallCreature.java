@@ -186,6 +186,16 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
         return BLEND;
     }
 
+    /**
+     * Drawing only: whether its first clip is still blending in from the model's rest pose (its first {@link #blend} ticks
+     * after it is first drawn here), when it is not drawn: GeckoLib blends a creature new to sight in from its model's rest
+     * pose, and the giant water bug's has its wings open (they flicked shut over its first frames and its legs dipped into
+     * the bed: the water bug's films, 2026-12-10). A blend of 0 is no way round it: GeckoLib then skips the first clip.
+     */
+    public boolean blendingIn() {
+        return firstDrawn < 0L || level().getGameTime() - firstDrawn < Math.max(blend(), ownBlend());
+    }
+
     /** Its turn at most a tick (degrees). */
     protected float maxTurn() {
         return 30.0F;
@@ -204,6 +214,8 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     static final float PIVOT_OVER = 20.0F;
     /** Sent on a new route, not yet set off: it may first turn on the spot ({@link #turnOnTheSpot}). */
     private boolean settingOff;
+    /** Drawing only: the game tick its clips were first played here (-1: not yet; {@link #blendingIn}). */
+    private long firstDrawn = -1L;
 
     /**
      * Its turn at most a tick walking (degrees), going {@code walked} blocks a tick: {@link #TURN_SLIDE_PX} at its feet at
@@ -1041,6 +1053,9 @@ public abstract class SmallCreature extends PathfinderMob implements GeoEntity, 
     private PlayState animate(AnimationState<SmallCreature> state) {
         AnimationController<SmallCreature> player = state.getController();
         player.setAnimationSpeed(1.0);
+        if (firstDrawn < 0L) {
+            firstDrawn = level().getGameTime();             // new to this player's sight: hidden while its first clip blends in
+        }
         player.transitionLength(blend());
         Component film = getCustomName();
         if (film != null && film.getString().startsWith("film:")) {
