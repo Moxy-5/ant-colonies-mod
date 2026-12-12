@@ -744,17 +744,22 @@ public class TreeTests {
     @GameTest(template = "arena", timeoutTicks = 100)
     public static void giantTreesStandInNewLand(GameTestHelper helper) {
         var level = helper.getLevel();
-        Biome savanna = level.registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(Biomes.SAVANNA);
-        for (var step : savanna.getGenerationSettings().features()) {
-            for (var feature : step) {
-                String id = feature.unwrapKey().map(k -> k.location().toString()).orElse("");
-                if (id.equals("minecraft:trees_savanna") || id.equals("minecraft:trees_windswept_savanna")) {
-                    helper.fail("the savanna still grows Minecraft's trees (" + id + ")");
+        // (the dry savanna and the open woodland, 2026-12-12, are savanna land by another name: the same rules)
+        for (var key : java.util.List.of(Biomes.SAVANNA, com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA,
+                com.antcolonies.savanna.worldgen.Drylands.OPEN_WOODLAND)) {
+            Biome savanna = level.registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(key);
+            for (var step : savanna.getGenerationSettings().features()) {
+                for (var feature : step) {
+                    String id = feature.unwrapKey().map(k -> k.location().toString()).orElse("");
+                    if (id.equals("minecraft:trees_savanna") || id.equals("minecraft:trees_windswept_savanna")) {
+                        helper.fail(key.location() + " still grows Minecraft's trees (" + id + ")");
+                    }
                 }
             }
         }
         // It rains in every savanna (Minecraft's never do; real ones have a rainy season), and they stay warm (rain, not snow).
-        for (var key : java.util.List.of(Biomes.SAVANNA, Biomes.SAVANNA_PLATEAU, Biomes.WINDSWEPT_SAVANNA)) {
+        for (var key : java.util.List.of(Biomes.SAVANNA, Biomes.SAVANNA_PLATEAU, Biomes.WINDSWEPT_SAVANNA,
+                com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA, com.antcolonies.savanna.worldgen.Drylands.OPEN_WOODLAND)) {
             Biome biome = level.registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(key);
             if (!biome.hasPrecipitation()) {
                 helper.fail(key.location() + " never rains");

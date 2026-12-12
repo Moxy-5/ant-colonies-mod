@@ -202,3 +202,7 @@ At today's width (shape 0) the same rule gives almost the same split (dry 60.5 p
   (`stressDrylandsClimateDump`), `tools/drylands/tune.js`, `tools/drylands/far.js`.
 - Pictures: `references/drylands/`. Notes: the last section of `docs/plans/dry-savanna.md`.
 - Game code and data: untouched. `C:\Ant Mod` is on `claude/honey-badger-game`.
+
+## Built (2026-12-12, for Astra)
+
+Step 1 is built on Astra's recommendation (today's outline, rivers ending, the limit read as 31 percent): typical 3,125, 29.9 percent of land, dry 59.3 / woodland 26.1 / river and floodplain 14.3. How, the numbers and what is not checked: `docs/plans/dry-savanna.md`, "Step 1, as built". For Termites 2.0: every savanna land biome is in `#minecraft:is_savanna`; `Drylands.dryness(level, pos)` is the one place to ask how dry a spot is (0 woodland, 1 driest).

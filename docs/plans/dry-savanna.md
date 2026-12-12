@@ -1,4 +1,4 @@
-# The dry savanna, the user's "outback" (planned 2026-12-07, nothing built)
+# The dry savanna, the user's "outback" (planned 2026-12-07; step 1, the map, built 2026-12-12)
 
 The user, 2026-12-07: "there's a big part of the real savannah ... completely missing from our savannah. Everything is
 green and has trees, which makes sense close to the river, but on the outskirts, the outback, that's what we're missing.
@@ -329,3 +329,96 @@ server) and an offline tuner (`node tools/drylands/tune.js <folder> shapes | spl
   (`tune.js ends 8 dryAt=0.08 fade=0.06`): dry 60.4 percent, woodland with open woodland 27.1, river and floodplain
   12.2; dry stretches 1,450 to 1,750 across; the fade about 65 blocks, not 200 to 250. **Nothing built: the user asked
   for Astra's second opinion first.** Every number, the costs and the questions: `docs/reviews/drylands-map-findings.md`.
+
+## Step 1, as built (2026-12-12, branch `claude/drylands-map`; the user: "That sounds perfect start")
+
+**What the user said yes to** (after Astra's review, `docs/reviews/drylands-second-opinion.md`): today's savanna
+outline kept (no widening: Astra caught that the 3,200 and 29.1 percent above were measured with the rivers still in
+place, and that a savanna whose rivers end counts as one bigger patch), the rivers ending where the land turns dry
+with the ground filled level, the trees fading over a long stretch by the dryness number, the map test's limit read
+as 31 percent.
+
+**In the game now (new land only; old chunks keep their rivers):**
+- Savanna land has three names by the humidity (`worldgen/Drylands`, cut into `SavannaRegion`'s table):
+  `antcolonies:dry_savanna` (humidity under 0.02), `antcolonies:open_woodland` (0.02 to 0.14), `minecraft:savanna`
+  (the woodland, from 0.14). The two new biome files are copies of Minecraft's savanna (today's look everywhere, as
+  the plan says for step 1); both are in every biome tag the savanna is in.
+- **The rivers end.** Inside a savanna a river narrows and ends as the land turns dry: whole where the humidity is
+  0.12 or more, gone at -0.02 (about 30 to 140 blocks of narrowing, a median 64). Water, river biome and floodplain
+  biome narrow together, so no dry river-biome strip and no water left in savanna land.
+- The dryness number (`Drylands.dryness`: 0 in woodland, 1 in the driest land, a smooth slope from humidity 0.26 down
+  to -0.16, about 220 blocks) has its one answering place. Nothing reads it yet (step 3's trees and plants will).
+
+**How (my pick, design B):** Minecraft's rivers run where its "weirdness" noise crosses zero, and both the land's
+shape and the biome table read that one number. So the mod moves the number itself: `minecraft:overworld/ridges` is
+now `antcolonies:rivers_end`, which pushes the weirdness out of its valley by the river dryness
+(`Drylands.moved`), and the valley, the water and the river biomes all follow with no second rule. Tried and dropped
+first (design A): scaling the valley in the land shaping and cutting the biome table into humidity bands; the two
+never agreed at their steps (dry river-biome strips, or water in savanna land) and the table grew sixfold.
+- The river dryness (`antcolonies:<size>/river_dryness`, written by `tools/flat_savannas/flat_json.py`) is the
+  humidity step, times the savanna's own warm band (0 at its two temperature edges, whole 0.02 inside), times the
+  shore mask. So nothing outside a savanna moves, and neither does the sea. Found and fixed while building: masked by
+  the land's flattening mask (which fades out over 0.1 of temperature) rivers thinned up to 350 blocks out into the
+  plains, forest and desert round a savanna, and sea columns changed their climate.
+- A river that comes in from the plains or the desert runs about 60 blocks into the dry savanna and ends; an ended
+  river's mouth stays at the sea.
+- Beaches: where a dry savanna meets the sea the move would have turned the beach into savanna land (the beach is
+  told from a valley by the weirdness too); `SavannaRegion.addCoast` keeps the beach there.
+- River bends, sand banks and nest sites read the slope of the weirdness across the river line; they read Minecraft's
+  own weirdness now (`Drylands.rawWeirdness`), so banks and bends lie where they did on the rivers that stay.
+- Large Biomes worlds share the one `ridges` file with normal worlds, so the function holds both sizes' dryness and
+  uses the running world's (`Drylands.setLargeWorld`, set as the server starts).
+- Speed: the function keeps its last answer per thread, and reads the dryness only inside a valley. A ground height
+  in savanna 2.3 ms (2.4 before the change, 3.5 without the memory), outside 1.7 (1.8); a biome read 0.05 ms (0.05).
+
+**Measured on the four map seeds** (`SavannaWorldTests.theDrySavannaIsTheBiggerHalfAndItsRiversEnd`,
+`bigSavannasHaveTheAgreedSizeAndRarity`):
+
+| | built | before |
+|---|---|---|
+| typical savanna across | 3,125 blocks (seeds 2,661, 3,073, 3,178, 4,231) | 2,635 |
+| biggest | 5,376 | |
+| savanna, share of all land | 29.9 percent | 25.3 (32.5 with its rivers counted) |
+| dry savanna, share of a savanna | 59.3 percent | |
+| woodland with open woodland | 26.1 percent (open woodland 14.4) | |
+| river and floodplain | 14.3 percent | about 41 |
+| high ground (plateau, windswept) | 0.3 percent | |
+
+- River or floodplain cells where the rivers should be gone: 0 on all four maps. Old river lines in dry land (150 a
+  seed): none under water, none in a dip of 3 blocks or more (the test compares them with dry land that never was a
+  valley); of the river-biome cells that stay, 87 percent are under water (the rest banks and bars).
+- The land fingerprints (`data/antcolonies/land_check/`) are regenerated. Read column by column against the old
+  ones: outside savannas nothing moved but beaches on savanna coasts (99 columns, most the ended rivers' mouths) and
+  one sea column; inside, 477 columns changed only their name, and river and floodplain columns in dry land rose 6
+  to 9 blocks to the land's level.
+- The typical dry stretch is about 1,400 to 1,650 blocks across (read from the built maps with
+  `node tools/drylands/tune.js <folder> ends 0 built=1`); the plan's "deep outback" is there without widening.
+
+**The game balancer's look (what a dry savanna means for what is built):**
+- River life (crocodile, hippo, fish, otter, monitor, crab) keeps to the rivers that stay: about a third of the
+  river and floodplain there was. Near a river nothing changes (their spawn groups count round the player).
+- Dry land keeps its water in the pans (`PanSites`: dry land 48 blocks or more from a river, 160 apart), and there
+  is now far more land a pan may stand on. Impala herds (water within 4 chunks: a river, an oxbow or a pan), warthog
+  families (mud within 3 chunks: a pan or a mud site), buffalo and lions (by the pans) all find their places by
+  those, so they follow the pans out into the dry land. **Not counted yet:** how many pans, herds and families a
+  dry savanna gets against a woodland; that is step 3's balance soak, and nothing in step 1 changes their rules.
+- Mounds, trees, bushes, insects, hives: placed by `#minecraft:is_savanna`, which holds the new biomes, so they
+  stand in all three lands as today (the plan: the same look everywhere until steps 2 and 3).
+
+**Checked:** `DrylandsTest` (the maths, the numbers in the data files against the code, the ten tags); the map
+tests above; `worldgen`, `mound`, the Matabele new-land tests and the tree test for the new biomes (6 servers: all passed but the three river tests below and one known flake, BUGS 440).
+**Three older tests changed on purpose** (they read the land the old way): the tests that walk a river's middle line
+(`riverBendsAreMeasured`, the crocodile nest, hippo pod and river mud site tests) walked on along an ended river's old
+line through dry land and counted it as river (a hippo pod "every 403 blocks"); they now follow Minecraft's own
+weirdness and stop where the river's biome ends: a nest site every 243 blocks of river, a pod every 232, river mud
+every 53, sand banks as before. The nest sites' "no two close" check reads "under 130" for "under 150" (the sites'
+own rule is 150 apart; the walk reads a gap up to 20 short, and with shorter rivers only 17 gaps are read). The
+floodplain's share of a savanna may be as low as 5 percent (it is 8.0: a river keeps its floodplain, median 32 blocks
+wide, but most of a savanna has no river now).
+
+**Not checked, said plainly:** a Large Biomes world (the code path is written, no map drawn); the maps read every
+32 blocks, so a river thinner than that shows only as cells; the user's own flight over a new world.
+
+**Left for later steps:** `TreeLands.woodland()` still calls every savanna woodland; the look (step 2); the trees,
+plants and animals by the dryness number (step 3); a single-biome "savanna" world loses its rivers in its dry parts
+too (it is savanna everywhere).

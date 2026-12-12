@@ -34,6 +34,7 @@ public final class FlatSavanna {
     static {
         DENSITY_FUNCTION_TYPES.register("whole_savanna", () -> WholeSavanna.CODEC.codec());
         DENSITY_FUNCTION_TYPES.register("shared", () -> Shared.CODEC.codec());
+        DENSITY_FUNCTION_TYPES.register("rivers_end", () -> Drylands.RiversEnd.CODEC.codec()); // the drylands, 2026-12-12
     }
 
     /** True while the running world is one biome, a savanna: the mask is 1 everywhere. */
@@ -55,6 +56,7 @@ public final class FlatSavanna {
     @SubscribeEvent
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
         wholeWorld = isSingleBiomeSavanna(event.getServer());
+        Drylands.setLargeWorld(isLargeBiomes(event.getServer()));
         if (wholeWorld) {
             SavannaMod.LOGGER.info("[flat savannas] single-biome savanna world: the whole world is flattened");
         }
@@ -63,6 +65,7 @@ public final class FlatSavanna {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         wholeWorld = false;
+        Drylands.setLargeWorld(false);
     }
 
     private static boolean isSingleBiomeSavanna(MinecraftServer server) {
@@ -70,6 +73,15 @@ public final class FlatSavanna {
                 .map(stems -> stems.get(LevelStem.OVERWORLD))
                 .map(stem -> stem.generator().getBiomeSource() instanceof FixedBiomeSource fixed
                         && fixed.possibleBiomes().stream().allMatch(b -> b.is(BiomeTags.IS_SAVANNA)))
+                .orElse(false);
+    }
+
+    /** Whether the overworld is a Large Biomes world: its climate is another noise ({@link Drylands.RiversEnd}). */
+    private static boolean isLargeBiomes(MinecraftServer server) {
+        return server.registryAccess().registry(Registries.LEVEL_STEM)
+                .map(stems -> stems.get(LevelStem.OVERWORLD))
+                .map(stem -> stem.generator() instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator noise
+                        && noise.generatorSettings().is(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.LARGE_BIOMES))
                 .orElse(false);
     }
 

@@ -91,7 +91,7 @@ public final class SandBanks {
     /** The chooser for one chunk of the world being made, from the land's noise. */
     public static Chooser forChunk(WorldGenLevel level, int x0, int z0) {
         var sampler = level.getLevel().getChunkSource().randomState().sampler();
-        return new World(sampler.weirdness(), sampler.continentalness(), level.getSeed(), x0, z0);
+        return new World(RiverBends.weirdness(sampler), sampler.continentalness(), level.getSeed(), x0, z0);
     }
 
     /** The chooser over the land's noise for the chunk at {@code x0, z0} (a test can give its own noise). */

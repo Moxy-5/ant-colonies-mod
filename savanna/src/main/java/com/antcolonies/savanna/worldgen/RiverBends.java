@@ -44,9 +44,17 @@ public final class RiverBends {
         }
     }
 
-    /** The weirdness noise of the world being made (from the server's own wiring of the land recipe). */
+    /**
+     * The weirdness noise of the world being made (from the server's own wiring of the land recipe), as Minecraft's
+     * noise gives it: where a river narrows toward the dry savanna the land's own weirdness is moved away from zero and
+     * jumps across the river's line ({@link Drylands}), so its slopes there say nothing of the bend.
+     */
     public static DensityFunction weirdness(WorldGenLevel level) {
-        return level.getLevel().getChunkSource().randomState().sampler().weirdness();
+        return weirdness(level.getLevel().getChunkSource().randomState().sampler());
+    }
+
+    public static DensityFunction weirdness(net.minecraft.world.level.biome.Climate.Sampler sampler) {
+        return Drylands.rawWeirdness(sampler.weirdness());
     }
 
     public static Reading read(DensityFunction weird, int x, int z) {

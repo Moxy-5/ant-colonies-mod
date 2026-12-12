@@ -65,7 +65,7 @@ public class SavannaWorldTests {
             }
         }
         helper.assertTrue(seen.contains("antcolonies:savanna_river") && seen.contains("antcolonies:savanna_floodplain")
-                && seen.contains("minecraft:savanna"), "the savanna and its waters are not all in the tag: " + seen);
+                && seen.contains("minecraft:savanna") && seen.contains("antcolonies:dry_savanna") && seen.contains("antcolonies:open_woodland"), "the savanna and its waters are not all in the tag: " + seen);
         helper.assertTrue(carved.isEmpty(), "ravines or caves can still start in " + carved);
         helper.succeed();
     }
@@ -76,9 +76,16 @@ public class SavannaWorldTests {
      * (my pick, a little wider than the target, as each seed differs): typical 1,300 to 3,000 across, the biggest at
      * least 3,000, a big savanna (1,000 or more across) in every 4,500 blocks square of land or less, and savanna no
      * more than 30 percent of the land.
+     *
+     * <p>The drylands (the user, 2026-12-12, "i do want 3200"; {@code docs/plans/dry-savanna.md}, "Step 1, as built"): a
+     * typical savanna about 3,200 across. The savanna's outline did not move for it: the rivers end in the dry savanna
+     * ({@link com.antcolonies.savanna.worldgen.Drylands}), their water became land and pieces a river parted are one,
+     * so the same savannas measure 3,140 typical (seeds 2,690 to 4,260) and 30.5 percent of the land, where with their
+     * rivers they measured 2,630 and 25.3 (Astra's catch; savanna with its rivers was and is 32.5 percent). So the
+     * typical band's top is 3,600 and the share's 31 percent (the user's yes).
      */
-    static final int TYPICAL_LEAST = 1500, TYPICAL_MOST = 3000, BIGGEST_LEAST = 3000, SPACING_MOST = 4500;
-    static final double COVERAGE_MOST = 0.30;
+    static final int TYPICAL_LEAST = 1500, TYPICAL_MOST = 3600, BIGGEST_LEAST = 3000, SPACING_MOST = 4500;
+    static final double COVERAGE_MOST = 0.31;
 
     /**
      * No small savannas (2026-11-16, {@code docs/plans/big-savannas-big-rivers.md}, steps 2 and 2a): every zone has the
@@ -971,7 +978,8 @@ public class SavannaWorldTests {
         for (long seed : GROUND_SEEDS) {
             Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
             MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
-            var weird = sampler.weirdness();
+            // (Minecraft's own weirdness, whose zero is the river's middle line; the world's is moved off it where rivers end)
+            var weird = com.antcolonies.savanna.worldgen.RiverBends.weirdness(sampler);
             byte[] map = BiomeMaps.map(source, sampler);
             int side = BiomeMaps.SIDE;
             List<Integer> starts = new ArrayList<>();
@@ -1007,6 +1015,9 @@ public class SavannaWorldTests {
                         int cc = ci * side + cj;
                         if (map[cc] != BiomeMaps.SAVANNA && !(map[cc] == BiomeMaps.RIVER && BiomeMaps.riverBeside(map, cc, BiomeMaps.SAVANNA))) {
                             break;
+                        }
+                        if (!riverAt(source, sampler, q)) {
+                            break; // the river has ended here (the drylands)
                         }
                         long key = cellKey(q);
                         if (walked.contains(key) && !mine.contains(key)) {
@@ -1172,7 +1183,7 @@ public class SavannaWorldTests {
     private static int sandSide(Climate.Sampler sampler, long seed, int x, int z, double nx, double nz) {
         for (int sign : new int[] {1, -1}) {
             int bx = (int) Math.floor(x + sign * 12 * nx), bz = (int) Math.floor(z + sign * 12 * nz);
-            var chooser = com.antcolonies.savanna.worldgen.SandBanks.over(sampler.weirdness(), sampler.continentalness(), seed, bx & ~15, bz & ~15);
+            var chooser = com.antcolonies.savanna.worldgen.SandBanks.over(com.antcolonies.savanna.worldgen.RiverBends.weirdness(sampler), sampler.continentalness(), seed, bx & ~15, bz & ~15);
             if (chooser.at(bx, bz).strength() > 0.5) {
                 return sign;
             }
@@ -1194,19 +1205,22 @@ public class SavannaWorldTests {
      * walks them (from river spots beside savanna, both ways, {@link #BEND_STEP}-block steps while in savanna or its
      * river); every site chunk within two chunks of the line (wide rivers' far banks) is met once; reported: blocks of river per site and the gaps
      * between one site and the next along a walk. Fails when a site comes on average less than every 230 or more than
-     * every 400 blocks, or one gap in 10 is under 150.
+     * every 400 blocks, or one gap in 10 is under 130. (Sites stand 150 apart by their own rule,
+     * {@code NestSites.APART}; a site is met when the walk comes within two chunks of it, so a gap along the walk reads
+     * up to some 20 blocks short. Was "under 150" until the drylands, 2026-12-12: with rivers ending in dry land the
+     * walks are shorter and hold 17 gaps where they held far more, two of them read at 144, which failed one in 10.)
      */
     @GameTest(template = "arena", timeoutTicks = 600, batch = "savanna_maps")
     public static void crocodileNestSitesComeEvery250To350BlocksOfRiver(GameTestHelper helper) {
         List<Integer> gaps = new ArrayList<>();
         double[] r = walkSites(helper, com.antcolonies.savanna.worldgen.NestSites::site, (source, sampler, x, z) -> true, gaps);
         double length = r[0], every = r[1] == 0 ? Double.MAX_VALUE : length / r[1];
-        int shortGaps = (int) gaps.stream().filter(g -> g < 150).count();
-        SavannaMod.LOGGER.info("[nest sites] {} blocks of river walked, {} sites: one every {} blocks; gaps along a walk (n {}): 10% {}, 25% {}, middle {}, 75% {}, 90% {}; under 150: {} ({} s)",
+        int shortGaps = (int) gaps.stream().filter(g -> g < 130).count();
+        SavannaMod.LOGGER.info("[nest sites] {} blocks of river walked, {} sites: one every {} blocks; gaps along a walk (n {}): 10% {}, 25% {}, middle {}, 75% {}, 90% {}; under 130: {} ({} s)",
                 (int) length, (int) r[1], String.format("%.0f", every), gaps.size(), pct(gaps, 10), pct(gaps, 25), pct(gaps, 50), pct(gaps, 75), pct(gaps, 90),
                 shortGaps, String.format("%.0f", r[2]));
         helper.assertTrue(every >= 230 && every <= 400, String.format("a crocodile nest site every %.0f blocks of river (250 to 350 wanted)", every));
-        helper.assertTrue(shortGaps * 10 <= gaps.size(), shortGaps + " of " + gaps.size() + " gaps between sites under 150 blocks");
+        helper.assertTrue(shortGaps * 10 <= gaps.size(), shortGaps + " of " + gaps.size() + " gaps between sites under 130 blocks");
         helper.succeed();
     }
 
@@ -1466,7 +1480,8 @@ public class SavannaWorldTests {
         for (long seed : GROUND_SEEDS) {
             Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
             MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
-            var weird = sampler.weirdness();
+            // (Minecraft's own weirdness, whose zero is the river's middle line; the world's is moved off it where rivers end)
+            var weird = com.antcolonies.savanna.worldgen.RiverBends.weirdness(sampler);
             byte[] map = BiomeMaps.map(source, sampler);
             int side = BiomeMaps.SIDE;
             List<Integer> starts = new ArrayList<>();
@@ -1500,6 +1515,9 @@ public class SavannaWorldTests {
                         int cc = ci * side + cj;
                         if (map[cc] != BiomeMaps.SAVANNA && !(map[cc] == BiomeMaps.RIVER && BiomeMaps.riverBeside(map, cc, BiomeMaps.SAVANNA))) {
                             break;
+                        }
+                        if (!riverAt(source, sampler, q)) {
+                            break;      // the river has ended here (the drylands)
                         }
                         long key = cellKey(q);
                         if (walked.contains(key) && !mine.contains(key)) {
@@ -1568,6 +1586,15 @@ public class SavannaWorldTests {
         return Math.abs(com.antcolonies.savanna.worldgen.RiverBends.read(weird, (int) Math.floor(p[0]), (int) Math.floor(p[1])).offset()) < 3;
     }
 
+    /**
+     * Whether a river still runs at a spot on its old middle line: the biome there is a river's. In the drylands
+     * (2026-12-12) a river narrows and ends inside the savanna, and its old line goes on through dry land.
+     */
+    private static boolean riverAt(MultiNoiseBiomeSource source, Climate.Sampler sampler, double[] p) {
+        return BiomeMaps.kind(source.getNoiseBiome(QuartPos.fromBlock((int) Math.floor(p[0])), QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y),
+                QuartPos.fromBlock((int) Math.floor(p[1])), sampler)) == BiomeMaps.RIVER;
+    }
+
     private static long cellKey(double[] p) {
         return ((long) Math.floor(p[0] / 16) << 32) ^ ((long) Math.floor(p[1] / 16) & 0xffffffffL);
     }
@@ -1609,11 +1636,13 @@ public class SavannaWorldTests {
     /**
      * Measured 2026-11-13 on {@link #GROUND_SEEDS}: width median 20 (10 in 100 banks 0, 90 in 100 at most 76), none on
      * 19 percent of banks, the floodplain 22.4 percent of the savanna; the floodplain trees' spacing was picked for it, so
-     * these limits flag a change in the land that would leave them no room (or the dry trees too little).
+     * these limits flag a change in the land that would leave them no room (or the dry trees too little). The drylands
+     * (2026-12-12): rivers end in dry land, so a river keeps its floodplain (width median 32, none on 13 percent of
+     * banks) but the floodplain is 8.0 percent of a savanna, most of which now has no river; the share's low end with it.
      */
     static final int FLOOD_WIDTH_LEAST = 12;
     static final double FLOOD_NONE_MOST = 0.35;
-    static final double[] FLOOD_SHARE = {0.10, 0.35};
+    static final double[] FLOOD_SHARE = {0.05, 0.35};
 
     private static boolean floodplain(MultiNoiseBiomeSource source, Climate.Sampler sampler, int x, int z) {
         return source.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y), QuartPos.fromBlock(z), sampler)
@@ -2432,7 +2461,12 @@ public class SavannaWorldTests {
      * a savanna into woodland, open woodland and dry savanna can be tuned offline in seconds
      * ({@code tools/drylands/tune.js}). The file: an int side, an int step, an int count of shapes, each shape's three
      * floats; then five float arrays (temperature, humidity, continentalness, erosion, weirdness), then one byte array a
-     * shape: 1 savanna, 2 savanna plateau, 3 windswept savanna, 4 floodplain, 5 savanna river, else 16 + the map's kind.
+     * shape: 1 savanna, 2 savanna plateau, 3 windswept savanna, 4 floodplain, 5 savanna river, 6 open woodland, 7 dry
+     * savanna, else 16 + the map's kind.
+     *
+     * <p>Since the rivers end in the dry savanna (2026-12-12) the weirdness written is the land's own, already moved, and
+     * the biomes are the game's: the tuner reads such a dump with {@code ends <shape> built=1}. Its rules that end the
+     * rivers themselves ({@code ends}, {@code split}) need a dump from before (the tests at commit {@code 69e0f3c5}).
      */
     @GameTest(template = "arena", timeoutTicks = 100, batch = "savanna_maps")
     public static void stressDrylandsClimateDump(GameTestHelper helper) {
@@ -2485,7 +2519,9 @@ public class SavannaWorldTests {
                                     : biome.is(net.minecraft.world.level.biome.Biomes.SAVANNA_PLATEAU) ? 2
                                     : biome.is(net.minecraft.world.level.biome.Biomes.WINDSWEPT_SAVANNA) ? 3
                                     : biome.is(SavannaRegion.SAVANNA_FLOODPLAIN) ? 4
-                                    : biome.is(SavannaRegion.SAVANNA_RIVER) ? 5 : (byte) (16 + BiomeMaps.kind(biome));
+                                    : biome.is(SavannaRegion.SAVANNA_RIVER) ? 5
+                                    : biome.is(com.antcolonies.savanna.worldgen.Drylands.OPEN_WOODLAND) ? 6
+                                    : biome.is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA) ? 7 : (byte) (16 + BiomeMaps.kind(biome));
                         }
                         out.write(codes);
                     }
@@ -2585,6 +2621,144 @@ public class SavannaWorldTests {
     }
 
     /**
+     * The drylands' map (2026-12-12, {@code docs/plans/dry-savanna.md}, "Step 1, as built"; target 60 dry, 30 woodland,
+     * 10 river and floodplain). The bands the four maps must land in (my picks, a little wider than the measure: dry
+     * 60.5 percent of a savanna with its rivers, woodland with open woodland 25.9, river and floodplain 13.4).
+     */
+    static final double[] DRY_SHARE = {0.52, 0.68}, WOODLAND_SHARE = {0.18, 0.36}, WATERS_SHARE = {0.07, 0.19};
+    /**
+     * Spots read a seed on the land: old river lines deep in the dry savanna, as many spots of the same land that never
+     * were a valley (weirdness {@link #NEVER_VALLEY} from zero, to compare: the sea's edge and low coast are under water
+     * on any land), and cells of the river's biome.
+     */
+    static final int DRY_LINE_SPOTS = 150, RIVER_SPOTS = 150;
+    static final double[] NEVER_VALLEY = {0.38, 0.62};
+    /** How much more of the old river lines may be under water than of the land beside them (a share of the spots). */
+    static final double LINE_WET_OVER = 0.02;
+    /** Just inside the shore (continentalness; the land's shore mask is whole from -0.17, {@code flat_offset.py}). */
+    static final double SHORE_INSIDE = -0.16;
+    /** An old river line: Minecraft's own weirdness this near zero (a river's middle is zero; its narrowest half 0.05). */
+    static final double OLD_LINE = 0.03;
+    /** The least of the river biome's cells that must be under water (the rest: banks, bars, the last shallow reach). */
+    static final double RIVER_WET_LEAST = 0.75;
+
+    /**
+     * The dry savanna is the bigger half of a savanna and its rivers end: on the four maps the savanna's land is split
+     * into dry savanna, open woodland and woodland in the agreed shares; no river or floodplain biome lies where the
+     * humidity says the rivers are gone; where a river ran through what is now deep dry savanna the ground is dry land
+     * (no dip left, and under water no more often than the dry savanna that never was a valley: its low coast); and the river's biome still lies on water where rivers remain (the water and its biome
+     * are cut by one noise, {@link com.antcolonies.savanna.worldgen.Drylands.RiversEnd}).
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, batch = "savanna_maps")
+    public static void theDrySavannaIsTheBiggerHalfAndItsRiversEnd(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        int side = BiomeMaps.SIDE, qy = net.minecraft.core.QuartPos.fromBlock(SavannaSpawn.SAMPLE_Y);
+        long[] all = new long[6]; // river, floodplain, woodland, open woodland, dry savanna, high ground
+        long[] edge = new long[2]; // at the savanna's two temperature edges: river and floodplain cells, land cells
+        long wrongRivers = 0, lineSpots = 0, lineWet = 0, lineLow = 0, riverSpots = 0, riverWet = 0, besideSpots = 0, besideWet = 0;
+        StringBuilder report = new StringBuilder();
+        for (long seed : SEEDS) {
+            Climate.Sampler sampler = BiomeMaps.sampler(registries, seed);
+            MultiNoiseBiomeSource source = BiomeMaps.bigSavannaSource(registries, seed);
+            BiomeMaps.Ground ground = BiomeMaps.ground(registries, source, seed, helper.getLevel());
+            var raw = com.antcolonies.savanna.worldgen.Drylands.rawWeirdness(sampler.weirdness());
+            helper.assertTrue(raw != sampler.weirdness(), "the world's weirdness is not the rivers-end function: the rivers cannot end");
+            long[] here = new long[6];
+            List<Integer> oldLines = new ArrayList<>(), rivers = new ArrayList<>(), never = new ArrayList<>();
+            for (int c = 0; c < side * side; c++) {
+                int x = -BiomeMaps.HALF + (c / side) * BiomeMaps.STEP, z = -BiomeMaps.HALF + (c % side) * BiomeMaps.STEP;
+                var biome = source.getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(x), qy, net.minecraft.core.QuartPos.fromBlock(z), sampler);
+                int kind = biome.is(SavannaRegion.SAVANNA_RIVER) ? 0 : biome.is(SavannaRegion.SAVANNA_FLOODPLAIN) ? 1
+                        : biome.is(net.minecraft.world.level.biome.Biomes.SAVANNA) ? 2
+                        : biome.is(com.antcolonies.savanna.worldgen.Drylands.OPEN_WOODLAND) ? 3
+                        : biome.is(com.antcolonies.savanna.worldgen.Drylands.DRY_SAVANNA) ? 4
+                        : biome.is(BiomeTags.IS_SAVANNA) ? 5 : -1;
+                if (kind < 0) {
+                    continue;
+                }
+                here[kind]++;
+                var spot = new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, 0, z);
+                double humidity = sampler.humidity().compute(spot);
+                // (well inside the savanna: at its two temperature edges the rivers come in whole and end a little way in,
+                // and at the sea's edge, where the sea keeps Minecraft's own weirdness, an ended river leaves its mouth)
+                double temperature = sampler.temperature().compute(spot);
+                boolean inside = temperature > SavannaRegion.SHAPE.warmFrom() + com.antcolonies.savanna.worldgen.Drylands.EDGE + 0.01
+                        && temperature < SavannaRegion.SHAPE.warmTo() - com.antcolonies.savanna.worldgen.Drylands.EDGE - 0.01
+                        && sampler.continentalness().compute(spot) > SHORE_INSIDE;
+                if (!inside) {
+                    edge[kind <= 1 ? 0 : 1]++;
+                } else if (kind <= 1 && humidity < com.antcolonies.savanna.worldgen.Drylands.RIVERS_END - 0.01) {
+                    wrongRivers++;
+                }
+                if (kind == 0) {
+                    rivers.add(c);
+                } else if (kind == 4 && inside && humidity < com.antcolonies.savanna.worldgen.Drylands.RIVERS_END - 0.05) {
+                    double w = Math.abs(raw.compute(spot));
+                    if (w < OLD_LINE) {
+                        oldLines.add(c);
+                    } else if (w >= NEVER_VALLEY[0] && w <= NEVER_VALLEY[1]) {
+                        never.add(c);
+                    }
+                }
+            }
+            long savanna = java.util.Arrays.stream(here).sum();
+            report.append(String.format("%n  seed %d: river %.1f%%, floodplain %.1f%%, woodland %.1f%%, open woodland %.1f%%, dry savanna %.1f%%,"
+                    + " high ground %.1f%%", seed, 100.0 * here[0] / savanna, 100.0 * here[1] / savanna, 100.0 * here[2] / savanna,
+                    100.0 * here[3] / savanna, 100.0 * here[4] / savanna, 100.0 * here[5] / savanna));
+            for (int k = 0; k < 6; k++) {
+                all[k] += here[k];
+            }
+            java.util.Collections.shuffle(oldLines, new java.util.Random(seed));
+            java.util.Collections.shuffle(rivers, new java.util.Random(seed));
+            int wet = 0, low = 0, n = Math.min(DRY_LINE_SPOTS, oldLines.size());
+            for (int c : oldLines.subList(0, n)) {
+                int x = -BiomeMaps.HALF + (c / side) * BiomeMaps.STEP, z = -BiomeMaps.HALF + (c % side) * BiomeMaps.STEP;
+                int h = ground.height(x, z);
+                wet += h <= SEA_TOP + 1 ? 1 : 0;
+                // no dip left: the old line no lower than the ground 96 blocks to either side, give or take the small lumps
+                int beside = Math.min(Math.min(ground.height(x + 96, z), ground.height(x - 96, z)), Math.min(ground.height(x, z + 96), ground.height(x, z - 96)));
+                low += h < beside - 3 ? 1 : 0;
+            }
+            java.util.Collections.shuffle(never, new java.util.Random(seed));
+            int neverWet = 0, nn = Math.min(DRY_LINE_SPOTS, never.size());
+            for (int c : never.subList(0, nn)) {
+                neverWet += ground.height(-BiomeMaps.HALF + (c / side) * BiomeMaps.STEP, -BiomeMaps.HALF + (c % side) * BiomeMaps.STEP) <= SEA_TOP + 1 ? 1 : 0;
+            }
+            besideSpots += nn;
+            besideWet += neverWet;
+            int under = 0, m = Math.min(RIVER_SPOTS, rivers.size());
+            for (int c : rivers.subList(0, m)) {
+                under += ground.height(-BiomeMaps.HALF + (c / side) * BiomeMaps.STEP, -BiomeMaps.HALF + (c % side) * BiomeMaps.STEP) <= SEA_TOP + 1 ? 1 : 0;
+            }
+            report.append(String.format("%n    old river lines in deep dry savanna: %d read, %d under water, %d in a dip (land that never was a valley:"
+                    + " %d read, %d under water); river biome cells: %d read, %d under water", n, wet, low, nn, neverWet, m, under));
+            lineSpots += n;
+            lineWet += wet;
+            lineLow += low;
+            riverSpots += m;
+            riverWet += under;
+        }
+        double savanna = java.util.Arrays.stream(all).sum();
+        double dry = all[4] / savanna, woodland = (all[2] + all[3]) / savanna, waters = (all[0] + all[1]) / savanna;
+        String line = String.format("dry savanna %.1f%% of a savanna, woodland %.1f%% (open woodland %.1f%% of it), river and floodplain %.1f%%,"
+                + " high ground %.1f%%; rivers where they are gone: %d cells (at the savannas' temperature edges and the shore, %.1f%% of a savanna, %.1f%% is"
+                + " river or floodplain)%s", 100 * dry, 100 * woodland, 100.0 * all[3] / savanna, 100 * waters, 100.0 * all[5] / savanna,
+                wrongRivers, 100.0 * (edge[0] + edge[1]) / savanna, 100.0 * edge[0] / Math.max(1, edge[0] + edge[1]), report);
+        SavannaMod.LOGGER.info("[biome maps] the drylands: {}", line);
+        helper.assertTrue(dry >= DRY_SHARE[0] && dry <= DRY_SHARE[1], "the dry savanna's share is outside its band: " + line);
+        helper.assertTrue(woodland >= WOODLAND_SHARE[0] && woodland <= WOODLAND_SHARE[1], "the woodland's share is outside its band: " + line);
+        helper.assertTrue(waters >= WATERS_SHARE[0] && waters <= WATERS_SHARE[1], "the rivers' share is outside its band: " + line);
+        helper.assertTrue(wrongRivers == 0, "river or floodplain biome where the rivers are gone: " + line);
+        helper.assertTrue(lineSpots >= DRY_LINE_SPOTS, "too few old river lines read: " + line);
+        helper.assertTrue(besideSpots >= DRY_LINE_SPOTS, "too little land beside the old river lines read: " + line);
+        helper.assertTrue(lineWet / (double) lineSpots <= besideWet / (double) besideSpots + LINE_WET_OVER,
+                "more water where rivers ended in the dry savanna than on the land beside: " + line);
+        helper.assertTrue(lineLow <= lineSpots / 20, "the ended rivers left dips in the dry savanna: " + line);
+        helper.assertTrue(riverWet >= RIVER_WET_LEAST * riverSpots, "the river's biome lies on dry ground: " + line);
+        helper.succeed();
+    }
+
+    /**
      * No vanilla mobs in the savanna (the user, 2026-11-21): the savanna's biomes and its own river and floodplain list no
      * Minecraft mob in any spawn group but the chicken (it hunts termites) and the armadillo; plains keep their cows; no
      * savanna village grows there, no patrol comes and no pillager outpost grows (plains keep theirs).
@@ -2595,7 +2769,7 @@ public class SavannaWorldTests {
         java.util.Set<String> kept = java.util.Set.of("minecraft:chicken", "minecraft:armadillo");
         StringBuilder wrong = new StringBuilder();
         for (String id : List.of("minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "antcolonies:savanna_river",
-                "antcolonies:savanna_floodplain")) {
+                "antcolonies:savanna_floodplain", "antcolonies:dry_savanna", "antcolonies:open_woodland")) {
             var biome = biomes.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(id)));
             for (net.minecraft.world.entity.MobCategory group : net.minecraft.world.entity.MobCategory.values()) {
                 for (var spawn : biome.value().getMobSettings().getMobs(group).unwrap()) {
