@@ -46,7 +46,7 @@ public final class NestSites {
                 .is(RiverBankFeature.WATERS)) {
             return false;
         }
-        SandBanks.Chooser sand = SandBanks.over(sampler.weirdness(), sampler.continentalness(), seed, cx * 16, cz * 16);
+        SandBanks.Chooser sand = SandBanks.over(RiverBends.weirdness(sampler), sampler.continentalness(), seed, cx * 16, cz * 16);
         int[][] at = {{0, 0}, {READ, 0}, {-READ, 0}, {0, READ}, {0, -READ}};
         for (int[] d : at) {
             if (sand.at(x + d[0], z + d[1]).strength() >= SAND) {

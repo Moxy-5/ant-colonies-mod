@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "antcolonies:savanna_floodplain",
-    "antcolonies:savanna_river"
+    "antcolonies:savanna_river",
+    "antcolonies:dry_savanna",
+    "antcolonies:open_woodland"
   ]
 }

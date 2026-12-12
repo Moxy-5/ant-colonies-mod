@@ -254,11 +254,18 @@ if (mode === 'shapes') {
     // The rivers end where the land turns dry: wet side (rivers, floodplain, woodland between them), a fade where the
     // rivers narrow to nothing (open woodland), then dry savanna with no river at all. All by the humidity.
     const s = parseInt(rest[0] || '0', 10);
-    const rule = {dryAt: -0.05, fade: 0.06};
+    // The game's own rule (worldgen/Drylands): the land's valleys are scaled by the wetness t (0 at humidity endAt or
+    // less, 1 at fullAt or more, a smooth step between, as the land's spline), so a river whose edge is at weirdness r
+    // on wet land has its edge at (1 - (1 - 3r) / t) / 3, and is gone once t is 1 - 3r or less. The names of the land
+    // (dry savanna, open woodland, woodland) are cut by the humidity: dry under dryTo, woodland from woodFrom.
+    // The first try (the rivers' width simply times t, 0 at dryAt - fade, 1 at dryAt + fade) with linear=1.
+    // built=1: the dump is of the game with its rivers ended (2026-12-12 on), so the lands are read from its biomes.
+    const rule = {endAt: -0.02, fullAt: 0.12, dryTo: 0.02, woodFrom: 0.14, linear: 0, dryAt: 0.08, fade: 0.06, built: 0};
     for (const kv of rest.slice(1)) {
         const [k, v] = kv.split('=');
         rule[k] = parseFloat(v);
     }
+    const narrowed = (r, t) => t <= 0 ? 0 : Math.max(0, (1 - (1 - 3 * r) / t) / 3);
     const RIVER_HALF = [0.05, 0.15, 0.17, 0.125, 0.10, 0.07, 0.05];
     const sum = {river: 0, flood: 0, wood: 0, open: 0, dry: 0, high: 0};
     const fadeWidth = [], dryAcross = [], typicalDry = [], before = [], after = [];
@@ -267,13 +274,21 @@ if (mode === 'shapes') {
         const cls = new Uint8Array(n).fill(255); // 0 river 1 flood 2 wood 3 open 4 dry 5 high
         for (let c = 0; c < n; c++) {
             const code = codes[c];
-            if (code < 1 || code > 5) continue;
+            if (code < 1 || code > 7) continue;
             if (code === 2 || code === 3) { cls[c] = 5; continue; }
-            const t = Math.max(0, Math.min(1, (m.humidity[c] - (rule.dryAt - rule.fade)) / (2 * rule.fade)));
+            if (rule.built) { cls[c] = code === 5 ? 0 : code === 4 ? 1 : code === 1 ? 2 : code === 6 ? 3 : 4; continue; }
             let slice = 0;
             while (slice < INLAND_EDGES.length && m.inland[c] >= INLAND_EDGES[slice]) slice++;
-            const w = Math.abs(m.weirdness[c]);
-            cls[c] = t <= 0 ? 4 : w < RIVER_HALF[slice] * t ? 0 : w < FLOOD_HALF[slice] * t ? 1 : t >= 1 ? 2 : 3;
+            const w = Math.abs(m.weirdness[c]), h = m.humidity[c];
+            if (rule.linear) {
+                const t = Math.max(0, Math.min(1, (h - (rule.dryAt - rule.fade)) / (2 * rule.fade)));
+                cls[c] = t <= 0 ? 4 : w < RIVER_HALF[slice] * t ? 0 : w < FLOOD_HALF[slice] * t ? 1 : t >= 1 ? 2 : 3;
+            } else {
+                const x = Math.max(0, Math.min(1, (h - rule.endAt) / (rule.fullAt - rule.endAt)));
+                const t = x * x * (3 - 2 * x);
+                cls[c] = w < narrowed(RIVER_HALF[slice], t) ? 0 : w < narrowed(FLOOD_HALF[slice], t) ? 1
+                    : h < rule.dryTo ? 4 : h < rule.woodFrom ? 3 : 2;
+            }
         }
         const names = ['river', 'flood', 'wood', 'open', 'dry', 'high'];
         const here = {river: 0, flood: 0, wood: 0, open: 0, dry: 0, high: 0};

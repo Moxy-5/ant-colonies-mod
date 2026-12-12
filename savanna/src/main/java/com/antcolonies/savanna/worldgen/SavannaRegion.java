@@ -201,15 +201,79 @@ public final class SavannaRegion extends Region {
                 }
                 for (int k = 0; k < 5; k++) {
                     if (cuts[k + 1] > cuts[k] || (a == b && k == pieceOfWeirdness(a, edges))) {
-                        ResourceKey<Biome> here = k == 2 ? SAVANNA_RIVER : k == 1 || k == 3 ? SAVANNA_FLOODPLAIN : Biomes.SAVANNA;
-                        out.add(Pair.of(new Climate.ParameterPoint(temperature, humidity, inland, p.erosion(), p.depth(),
-                                new Climate.Parameter(cuts[k], cuts[k + 1]), p.offset()), here));
+                        Climate.Parameter weirdness = new Climate.Parameter(cuts[k], cuts[k + 1]);
+                        if (k == 4 && slice == COAST_SLICE) {
+                            addCoast(out, temperature, humidity, inland, p, weirdness);
+                        } else if (k == 0 || k == 4) {
+                            addLands(out, temperature, humidity, inland, p, weirdness);
+                        } else {
+                            out.add(Pair.of(new Climate.ParameterPoint(temperature, humidity, inland, p.erosion(), p.depth(),
+                                    weirdness, p.offset()), k == 2 ? SAVANNA_RIVER : SAVANNA_FLOODPLAIN));
+                        }
                     }
                 }
             }
             return;
         }
         out.add(point(temperature, humidity, p, p.weirdness(), biome));
+    }
+
+    /**
+     * The savanna's land off the river and its floodplain, named by how wet it is (the drylands, 2026-12-12,
+     * {@link Drylands}): the dry savanna, the open woodland, and the woodland, which is Minecraft's own savanna biome.
+     * The rivers need no cut of their own here: the weirdness they are cut by is itself moved away from zero where the
+     * land is dry ({@link Drylands.RiversEnd}), so the river and floodplain bands narrow and end with the water.
+     */
+    private static void addLands(List<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> out, Climate.Parameter temperature,
+            Climate.Parameter humidity, Climate.Parameter inland, Climate.ParameterPoint p, Climate.Parameter weirdness) {
+        long lo = humidity.min(), hi = humidity.max();
+        long[] cuts = {lo, Math.max(lo, Math.min(hi, Climate.quantizeCoord(Drylands.DRY_TO))),
+                Math.max(lo, Math.min(hi, Climate.quantizeCoord(Drylands.WOOD_FROM))), hi};
+        List<ResourceKey<Biome>> lands = List.of(Drylands.DRY_SAVANNA, Drylands.OPEN_WOODLAND, Biomes.SAVANNA);
+        boolean any = false;
+        for (int k = 0; k < 3; k++) {
+            if (cuts[k + 1] > cuts[k]) {
+                out.add(Pair.of(new Climate.ParameterPoint(temperature, new Climate.Parameter(cuts[k], cuts[k + 1]), inland, p.erosion(),
+                        p.depth(), weirdness, p.offset()), lands.get(k)));
+                any = true;
+            }
+        }
+        if (!any) { // a point with no width in humidity: the land its one humidity names
+            ResourceKey<Biome> here = lo < Climate.quantizeCoord(Drylands.DRY_TO) ? Drylands.DRY_SAVANNA
+                    : lo < Climate.quantizeCoord(Drylands.WOOD_FROM) ? Drylands.OPEN_WOODLAND : Biomes.SAVANNA;
+            out.add(Pair.of(new Climate.ParameterPoint(temperature, humidity, inland, p.erosion(), p.depth(), weirdness, p.offset()), here));
+        }
+    }
+
+    /** The slice of {@link #INLAND_EDGES} that is Minecraft's coast (continentalness -0.19 to -0.11), where its beaches lie. */
+    private static final int COAST_SLICE = 1;
+    /** Just past a valley's edge (weirdness a third): where the land of an ended river lies after the move. */
+    private static final float PAST_VALLEY = 0.3334F;
+
+    /**
+     * The coast's land on the side of weirdness over zero, where the rivers narrow or are gone: Minecraft puts a beach
+     * on a valley's low land on both sides of the river, but past weirdness 0.27 only on the side under zero. The land
+     * of an ended river is moved to just under a third ({@link Drylands#moved}), so on this side it would lose its beach
+     * and the dry savanna's grass would run into the sea along a third of its coast (measured 2026-12-12: 4,400 of the
+     * four maps' beach cells). So out to a third the coast stays beach here, as it was.
+     */
+    private static void addCoast(List<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> out, Climate.Parameter temperature,
+            Climate.Parameter humidity, Climate.Parameter inland, Climate.ParameterPoint p, Climate.Parameter weirdness) {
+        long moved = Math.max(humidity.min(), Math.min(humidity.max(), Climate.quantizeCoord(Drylands.RIVERS_FULL)));
+        long beachTo = Math.max(weirdness.min(), Math.min(weirdness.max(), Climate.quantizeCoord(PAST_VALLEY)));
+        if (moved > humidity.min() && beachTo > weirdness.min()) {
+            Climate.Parameter dry = new Climate.Parameter(humidity.min(), moved);
+            out.add(Pair.of(new Climate.ParameterPoint(temperature, dry, inland, p.erosion(), p.depth(),
+                    new Climate.Parameter(weirdness.min(), beachTo), p.offset()), Biomes.BEACH));
+            if (weirdness.max() > beachTo) {
+                addLands(out, temperature, dry, inland, p, new Climate.Parameter(beachTo, weirdness.max()));
+            }
+            if (humidity.max() > moved) {
+                addLands(out, temperature, new Climate.Parameter(moved, humidity.max()), inland, p, weirdness);
+            }
+        } else {
+            addLands(out, temperature, humidity, inland, p, weirdness);
+        }
     }
 
     private static Pair<Climate.ParameterPoint, ResourceKey<Biome>> point(Climate.Parameter temperature, Climate.Parameter humidity,
