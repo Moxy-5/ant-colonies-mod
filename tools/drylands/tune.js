@@ -261,7 +261,7 @@ if (mode === 'shapes') {
     }
     const RIVER_HALF = [0.05, 0.15, 0.17, 0.125, 0.10, 0.07, 0.05];
     const sum = {river: 0, flood: 0, wood: 0, open: 0, dry: 0, high: 0};
-    const fadeWidth = [], dryAcross = [], typicalDry = [];
+    const fadeWidth = [], dryAcross = [], typicalDry = [], before = [], after = [];
     for (const m of maps) {
         const n = m.side * m.side, codes = m.codes[s], side = m.side;
         const cls = new Uint8Array(n).fill(255); // 0 river 1 flood 2 wood 3 open 4 dry 5 high
@@ -291,6 +291,12 @@ if (mode === 'shapes') {
         }
         const kinds = Uint8Array.from(cls, v => v === 4 ? SAVANNA : v === 255 ? OCEAN : 2);
         typicalDry.push(patches(kinds, side, m.step, SAVANNA).typical);
+        // BiomeMaps counts floodplain and both woodland types toward savanna area. Only surviving
+        // rivers can bridge patches without adding area. Preserve the surrounding biomes.
+        const original = Uint8Array.from(codes, kindOf);
+        const finalMap = Uint8Array.from(cls, (v, c) => v === 255 ? original[c] : v === 0 ? RIVER : SAVANNA);
+        before.push(patches(original, side, m.step, SAVANNA));
+        after.push(patches(finalMap, side, m.step, SAVANNA));
         const rgb = new Int32Array(n);
         const col = [COLOURS.river, COLOURS.flood, COLOURS.wood, COLOURS.open, COLOURS.dry, COLOURS.high];
         for (let c = 0; c < n; c++) rgb[c] = cls[c] !== 255 ? col[cls[c]] : KIND_COLOURS[codes[c] - 16];
@@ -302,6 +308,14 @@ if (mode === 'shapes') {
     console.log('  the fade, wet land to dry land (10/25/50/75/90):', quantiles(fadeWidth));
     console.log('  dry land across at its widest places:          ', quantiles(dryAcross));
     console.log('  typical dry stretch (as a round patch) by seed:', typicalDry.join(' '));
+    for (const [label, results] of [['before', before], ['after', after]]) {
+        const widths = results.map(p => p.typical);
+        const sorted = [...widths].sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        const typical = Math.floor((sorted[mid] + sorted[sorted.length - 1 - mid]) / 2);
+        const coverage = results.reduce((sum, p) => sum + p.coverage, 0) / results.length;
+        console.log(`  ${label} ends: savanna by seed ${widths.join(' ')}, typical ${typical}, mean land share ${(100 * coverage).toFixed(2)}%`);
+    }
 } else {
     console.log('modes: shapes | split <shape index> [k=v ...]');
 }

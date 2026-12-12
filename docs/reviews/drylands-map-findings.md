@@ -1,5 +1,8 @@
 # Drylands step 1: what the maps say, for Astra's second opinion
 
+**[Astra's reply and rerun](drylands-second-opinion.md)** — The 29.1% below is before rivers end.
+Afterward shape 8 reaches 35.06% and 3,966 blocks. Try shape 0 first. See the reply for all five questions.
+
 12 December 2026. Written by Claude on branch `claude/drylands-map` (pushed). The owner asked for a second opinion
 before the land's shape is changed: "this is a big change ... always good to have a second opinion".
 

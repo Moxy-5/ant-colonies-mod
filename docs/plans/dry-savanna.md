@@ -304,6 +304,10 @@ Large Biomes.
 
 ## Step 1, measured before building (2026-12-12, branch `claude/drylands-map`; nothing changes in-game yet)
 
+**[Astra's second opinion](../reviews/drylands-second-opinion.md)** — The size figures below apply with existing
+rivers. With the proposed river endings, today's boundaries yield 3,143 blocks and 30.49% of land, the wider ones
+3,966 and 35.06%. Neither passes the 30% cap. Test today's boundaries first. This is a recommendation only.
+
 The user's go that day, with Astra's brief (`docs/projects/termites-2/Handoff.md` on `codex/astra-colonies`): "3,200".
 Measured on the four map seeds with a climate dump (`SavannaWorldTests.stressDrylandsClimateDump`, run alone on one
 server) and an offline tuner (`node tools/drylands/tune.js <folder> shapes | split <shape> [k=v]`).
