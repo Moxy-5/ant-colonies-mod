@@ -288,6 +288,10 @@ starting idea (the wood's own push in the body's fit, or a different clip for th
   sloping limb's side is taken only by the walk on its top.
 - The root-ledge start.
 
+**First, his body (the user, 2026-12-11: stiff, jolting as his paws land, his middle cracking at the haul):** planned in
+`docs/plans/soft-spine.md` (BUGS 652, 653): soft joints so his spine bends without cracking, his body's path solved for
+the whole climb, his front and back halves fitted to their own paws, the climb's own spine motion.
+
 ## What a player sees (my picks inside the user's picture)
 
 **A, from the limb (the user's picture; 56% of acacia combs):**
