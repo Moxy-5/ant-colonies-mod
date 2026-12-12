@@ -1180,7 +1180,7 @@ def main():
     base = P.model_home()
     tex = "data:image/png;base64," + base64.b64encode((base / P.TEX).read_bytes()).decode()
     data = {"badger": {"bones": geo["bones"], "w": geo["description"]["texture_width"],
-                       "h": geo["description"]["texture_height"], "texture": tex},
+                       "h": geo["description"]["texture_height"], "texture": tex, "soft": P.SOFT},
             "bones": BONES_SHOWN, "clips": items}
     P.build("badger_clips.template.html", data, out)
     m.say("wrote %s (%.0f s)" % (out, time.time() - t))

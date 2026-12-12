@@ -84,7 +84,8 @@ const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.ge
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({color: '#a8966e'}));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; st.prop(ground);
 
-const badger = Viewer.buildModel({bones: DATA.badger.bones, texture: DATA.badger.texture, w: DATA.badger.w, h: DATA.badger.h},
+const badger = Viewer.buildModel({bones: DATA.badger.bones, texture: DATA.badger.texture, w: DATA.badger.w, h: DATA.badger.h,
+                                  soft: DATA.badger.soft},
                                  st.scene, {centre: [0, 0]});
 badger.traverse(o => { if (o.isMesh) o.castShadow = true; });
 badger.matrixAutoUpdate = false;

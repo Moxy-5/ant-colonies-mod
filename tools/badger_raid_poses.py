@@ -46,6 +46,7 @@ sys.path.insert(0, str(TOOLS))
 import motion_kit  # noqa: E402,F401  (loaded first, so Neon's script uses the shared one)
 from model_parts import cross, euler, from_axes, mat_mul, mat_vec, rot, transpose, turn_y, unit, vadd, vlen, vsub  # noqa: E402
 from viewer_page import build  # noqa: E402
+from soft_joints import SoftBody  # noqa: E402
 
 A = "savanna/src/main/resources/assets/antcolonies/"
 NEON = Path(r"C:/Ant Mod/neon-studio")
@@ -55,6 +56,7 @@ SAMPLES = ROOT / "savanna/build/minecraft-junit/build/badger_hive_samples.json"
 PICKED = [0, 8]                   # sample index of each tree the poses use (A on the first, B on the second)
 MOUTH = [0.0, 5.2, -12.6]         # the gap between his jaw and snout at rest, model px (the jaw runs z -11.15 to -13.18)
 PX = 1.0 / 16.0
+SOFT = {"chest": 1.2, "hips": 1.2}   # his soft joints: each bone against the waist, blend px (docs/plans/soft-spine.md)
 
 LEGS = {"fl": ("leg_fl_upper", "leg_fl_lower", "leg_fl_paw"), "fr": ("leg_fr_upper", "leg_fr_lower", "leg_fr_paw"),
         "hl": ("leg_hl_upper", "leg_hl_lower", "leg_hl_paw"), "hr": ("leg_hr_upper", "leg_hr_lower", "leg_hr_paw")}
@@ -300,9 +302,15 @@ def frame(at, fwd, back, pin=None):
 
 
 class Badger:
-    def __init__(self, bones, rig):
+    """His bones, his rig and the points the checks judge. His middle bends at soft joints (SOFT, tools/soft_joints.py):
+    the waist's, chest's and hips' points near a joint (each slice's corners) are placed as the pages draw them;
+    inside_any still takes his boxes whole (near a joint a point may be judged up to about half a pixel off)."""
+
+    def __init__(self, bones, rig, soft=None):
         self.bones = {b["name"]: b for b in bones}
         self.rig = rig
+        self.soft = SoftBody(bones, SOFT if soft is None else soft)
+        self.wts = {}   # a soft bone's points' weights, beside self.pts
         self.pts = {}
         for b in bones:
             pts = []
@@ -321,9 +329,21 @@ class Badger:
                     corners = [vadd(cp, mat_vec(rm, vsub(q, cp))) for q in corners]
                 pts += [(q, kind) for q in corners]
             self.pts[b["name"]] = pts
+            if b["name"] in self.soft.soft:
+                got = self.soft.points(b["name"])
+                self.pts[b["name"]] = [(q, "body") for q, w in got]
+                self.wts[b["name"]] = [w for q, w in got]
 
     def points(self, pose, bone):
-        """(model point, kind) of every corner and centre of the bone's cubes in this pose."""
+        """(model point, kind) of every corner and centre of the bone's cubes in this pose (a soft bone's slices too)."""
+        if bone in self.wts:
+            seen = {}
+
+            def world(b):
+                if b not in seen:
+                    seen[b] = self.rig.bone_world(pose, b)
+                return seen[b]
+            return [(self.soft.place(q, w, world), k) for (q, k), w in zip(self.pts[bone], self.wts[bone])]
         P, R = self.rig.bone_world(pose, bone)
         piv = self.bones[bone]["pivot"]
         return [(vadd(P, mat_vec(R, vsub(q, piv))), k) for q, k in self.pts[bone]]
@@ -1008,7 +1028,7 @@ def main():
         "trees": [{"cells": tr.t["cells"], "comb": tr.t["comb"], "combs": tr.combs, "kind": tr.t["kind"],
                    "label": "tree %d" % (i + 1)} for i, tr in enumerate(trees)],
         "badger": {"bones": geo["bones"], "w": geo["description"]["texture_width"],
-                   "h": geo["description"]["texture_height"], "texture": tex},
+                   "h": geo["description"]["texture_height"], "texture": tex, "soft": SOFT},
         "poses": poses,
     }
     out = Path(args[0]) if args else ROOT / "references/badger_raid_poses.html"

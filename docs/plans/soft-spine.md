@@ -45,6 +45,35 @@ middle swept through its bends.
 - If it looks wrong: keep every joint under about 9 degrees (a stiffer badger, what the user did not want), or Neon adds
   joint covers to the model (it changes the model: the user's call).
 
+**Step 1, as built (2026-12-11, the user: "start step 1").** `tools/soft_joints.py` (the rule, `SoftBody`: the slices,
+each corner's share, `place`), `tools/viewer_common.js` (`buildModel` with `look.soft` or `opts.soft`, `softPose` called
+by `Viewer.pose`; a model without soft joints is drawn exactly as before), the badger's `SOFT` (chest and hips, 1.2 px)
+in `tools/badger_raid_poses.py`, whose `Badger.points` gives the checks his middle as drawn (each slice's corners within
+a joint's blend: 621 body points where there were 279; `inside_any`, the paw-in-himself check, still takes his boxes
+whole). Every badger page that bends him passes `SOFT` (`badger_clips`, `badger_lay`, `badger_climb`,
+`badger_raid_poses`); the clips themselves are unchanged. The page "The Badger's Soft Middle" (`tools/badger_soft.py`,
+`references/badger_soft_joints.html`) plays the same move on a hinged and a soft badger: the haul, Neon's lying curled
+up, raid swipe and shake-off, and his chest and hips swept 40 degrees each way.
+- Found on the way: blending the two bones' places (the usual skinning) sags the bend's corners toward the joint (0.12 px
+  at 31 degrees, 0.25 at 45, a crease on the bend's inside); so a corner is placed on the parent and turned about the
+  joint's pivot by its share of the joint's own turn, which keeps its distance from the joint.
+- Measured on the quads the page draws, at 31 degrees: the crack on the bend's outside goes from 1.6 to 2.1 px hinged to
+  0.00 to 0.04 soft (chest and hips, nod and side bend; at 45 degrees 1.3 to 1.5 px hinged, 0.00 to 0.11 soft, the most
+  at the hips' top). The haul's most bent tick: 1.6 px to 0.00.
+  On the bend's inside a dip of 0.17 to 0.38 px is left, the same hinged and soft but for the chest's nod (0.02 hinged,
+  0.18 soft): the model's own small steps where chest, waist and hips meet (the chest's top 0.17 px below the waist's),
+  turned. So the plan's "under 0.1 px every way" holds for the crack, not for those steps. Blend lengths 0.8 and 1.6 px
+  measured the same within 0.05 px; 1.2 kept (the legs' joints stay wholly on their bone).
+- Looked at (pictures, `references/viewer_shots/badger_soft_joints/`): the haul from the side, hinged his back broken in
+  two with a V, soft one curve; his hips nodding 40 degrees, hinged the rump's plates fanned open, soft one curve; his
+  chest bent sideways from above, hinged a stepped corner, soft round; lying curled, both close, soft smoother. No legs
+  loose and no paint stretched where the slices bend. Not tried: the game's drawing (step 5).
+- The pages built again with his middle as drawn: the made climb the same (1,040 ticks, 18 with a fault); on the real
+  trees the trees with limbs the same (tree 8 154, tree 1 326, tree 7 34), the trunk climbs more (tree 2 402 to 406,
+  4 227 to 236, 5 263 to 287, 6 1,014 to 1,112, 12 540 to 577 ticks): every new one his chest or waist past the bark's
+  0.3 px, where his bent middle now fills what was the crack's empty V. Steps 2 and 3 place his body; they judge it on
+  these points.
+
 **Step 2, his body's path solved for the whole climb (the jolts).** Each tick's fit is pulled toward the path of the
 round before, smoothed (a spring to the ticks either side), a few rounds over, so his body glides as the guide does and
 still meets his paws. Done when: on every laid tree the turn's change from tick to tick is no worse than the guide's own

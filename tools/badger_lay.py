@@ -824,7 +824,7 @@ def write_page(items, skipped, out):
                  "is a holding paw that passes every check, red a fault; the strip under the timeline is red where a "
                  "tick has a fault. Drag to turn, scroll to zoom."}
     data = {"badger": {"bones": geo["bones"], "w": geo["description"]["texture_width"],
-                       "h": geo["description"]["texture_height"], "texture": tex},
+                       "h": geo["description"]["texture_height"], "texture": tex, "soft": P.SOFT},
             "bones": K.BONES_SHOWN, "clips": items, "head": head, "skipped": skipped}
     P.build("badger_clips.template.html", data, out)
     page = Path(out).read_text(encoding="utf-8")   # the template's own title and search line are the clips page's

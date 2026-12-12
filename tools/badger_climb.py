@@ -1142,7 +1142,7 @@ def main():
         climbs.append(climb_data(int(i), P.Tree(samples[int(i)]), badger, gaits, float(upto) if upto else None))
     tex = "data:image/png;base64," + base64.b64encode((base / P.TEX).read_bytes()).decode()
     data = {"badger": {"bones": geo["bones"], "w": geo["description"]["texture_width"],
-                       "h": geo["description"]["texture_height"], "texture": tex},
+                       "h": geo["description"]["texture_height"], "texture": tex, "soft": P.SOFT},
             "bones": BONES_SHOWN, "climbs": climbs}
     P.build("badger_climb.template.html", data, out)
 

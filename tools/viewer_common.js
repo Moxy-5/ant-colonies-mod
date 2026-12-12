@@ -35,20 +35,142 @@ const Viewer = (() => {
 
   // --- a model from its bones (GeckoLib geo layout: bones with pivots, cubes with per-face uv) ---------------------
   const FACES = ['east', 'west', 'up', 'down', 'south', 'north'];
-  function boxGeometry(c, tw, th) {
-    const g = new THREE.BoxGeometry(Math.max(c.size[0], 0.02), Math.max(c.size[1], 0.02), Math.max(c.size[2], 0.02));
+  // segs: slices along the box's own x, y, z (soft joints cut a box near a joint into thin slices; 1 each otherwise)
+  function boxGeometry(c, tw, th, segs = [1, 1, 1]) {
+    const g = new THREE.BoxGeometry(Math.max(c.size[0], 0.02), Math.max(c.size[1], 0.02), Math.max(c.size[2], 0.02),
+                                    segs[0], segs[1], segs[2]);
     const uv = g.attributes.uv;
+    const [sx, sy, sz] = segs;   // three.js lays the faces +x, -x, +y, -y, +z, -z, each a grid of corners
+    const counts = [(sz + 1) * (sy + 1), (sz + 1) * (sy + 1), (sx + 1) * (sz + 1), (sx + 1) * (sz + 1),
+                    (sx + 1) * (sy + 1), (sx + 1) * (sy + 1)];
+    let start = 0;
     FACES.forEach((f, i) => {
       const face = c.uv && c.uv[f];
-      if (!face) return;
-      const [u0, v0] = face.uv, [w, h] = face.uv_size;
-      for (let k = 0; k < 4; k++) {
-        const j = i * 4 + k;
-        uv.setXY(j, (u0 + uv.getX(j) * w) / tw, 1 - (v0 + (1 - uv.getY(j)) * h) / th);
+      if (face) {
+        const [u0, v0] = face.uv, [w, h] = face.uv_size;
+        for (let j = start; j < start + counts[i]; j++)
+          uv.setXY(j, (u0 + uv.getX(j) * w) / tw, 1 - (v0 + (1 - uv.getY(j)) * h) / th);
       }
+      start += counts[i];
     });
     uv.needsUpdate = true;
     return g;
+  }
+
+  // --- soft joints (docs/plans/soft-spine.md, step 1; the same rule as tools/soft_joints.py) --------------------------
+  // At a joint named soft (look.soft or opts.soft: {child bone: blend length px}) the boxes of the two bones near it
+  // are cut into slices along the body, and each corner is placed on the parent, turned about the joint's pivot by the
+  // child's share w of the joint's own turn: w = smoothstep(-length, length, d), d its rest distance from the joint
+  // along the body into the child; outside |d| < length a corner keeps to its own bone. The two bones' boxes then meet
+  // as the joint bends, like a hose, where they would hinge apart. At rest nothing changes.
+  const SLICE = 0.4;
+  const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+  function relMatrices(groups, parents, names) {   // each bone's matrix against the model's root, as posed now
+    const rel = {};
+    const get = b => {
+      if (rel[b]) return rel[b];
+      const g = groups[b];
+      g.updateMatrix();
+      rel[b] = parents[b] ? get(parents[b]).clone().multiply(g.matrix) : g.matrix.clone();
+      return rel[b];
+    };
+    names.forEach(get);
+    return rel;
+  }
+  function makeSoft(root, look, soft, groups, meshes, byName, tw, th) {
+    const parents = {};
+    look.bones.forEach(b => parents[b.name] = b.parent || null);
+    const joints = Object.entries(soft).map(([child, length]) => {
+      const b = byName[child], cubes = b.cubes || [];
+      const mid = cubes.reduce((s, c) => s + c.origin[2] + c.size[2] / 2, 0) / Math.max(1, cubes.length);
+      return {child, parent: b.parent, length, way: new THREE.Vector3(0, 0, mid < b.pivot[2] ? -1 : 1),
+              pivot: new THREE.Vector3(...b.pivot)};
+    });
+    const bonesUsed = [...new Set(joints.flatMap(j => [j.child, j.parent]))];
+    const restRel = relMatrices(groups, parents, bonesUsed);
+    const restInv = {};
+    bonesUsed.forEach(b => restInv[b] = restRel[b].clone().invert());
+    const items = [];
+    meshes.forEach((mesh, mi) => {
+      const bone = mesh.userData.bone;
+      const mine = joints.map((j, ji) => (j.child === bone || j.parent === bone) ? ji : -1).filter(ji => ji >= 0);
+      if (!mine.length) return;
+      // the box's rest matrix against the root
+      const chain = [mesh.matrix];
+      mesh.updateMatrix();
+      if (mesh.parent !== groups[bone]) { mesh.parent.updateMatrix(); chain.unshift(mesh.parent.matrix); }
+      const M = restRel[bone].clone();
+      chain.forEach(m => M.multiply(m));
+      const c = mesh.userData.cube, sz = c.size.map(v => Math.max(v, 0.02));
+      const corners = [];
+      for (const i of [-0.5, 0.5]) for (const j of [-0.5, 0.5]) for (const k of [-0.5, 0.5])
+        corners.push(new THREE.Vector3(i * sz[0], j * sz[1], k * sz[2]).applyMatrix4(M));
+      const near = mine.some(ji => {
+        const jt = joints[ji], ds = corners.map(p => p.clone().sub(jt.pivot).dot(jt.way));
+        return Math.min(...ds) < jt.length && Math.max(...ds) > -jt.length;
+      });
+      if (!near) return;
+      const axes = [0, 1, 2].map(i => new THREE.Vector3().setFromMatrixColumn(M, i).normalize());
+      const along = i => c.size[i] > 1e-6 ? Math.abs(axes[i].z) : -1;   // the box's own axis most along the body
+      const k = [0, 1, 2].reduce((a, i) => (along(i) > along(a) ? i : a), 0);
+      const segs = [1, 1, 1];
+      segs[k] = Math.max(1, Math.ceil(c.size[k] / SLICE - 1e-9));
+      const geo = boxGeometry(c, tw, th, segs);
+      const pos = geo.attributes.position, n = pos.count;
+      const rest = new Float32Array(n * 3), jw = new Float32Array(n), ji = new Int16Array(n);
+      const v = new THREE.Vector3();
+      for (let q = 0; q < n; q++) {
+        v.fromBufferAttribute(pos, q).applyMatrix4(M);
+        rest[3 * q] = v.x; rest[3 * q + 1] = v.y; rest[3 * q + 2] = v.z;
+        pos.setXYZ(q, v.x, v.y, v.z);   // at rest till first posed (the model's bounds are measured from it)
+        ji[q] = -1; jw[q] = 0;
+        for (const jj of mine) {
+          const jt = joints[jj], d = v.clone().sub(jt.pivot).dot(jt.way);
+          if (Math.abs(d) < jt.length) { ji[q] = jj; jw[q] = smooth(-jt.length, jt.length, d); break; }
+        }
+      }
+      geo.computeVertexNormals();
+      const soft = new THREE.Mesh(geo, mesh.material);
+      soft.userData = Object.assign({}, mesh.userData, {soft: true});
+      soft.castShadow = true; soft.receiveShadow = true; soft.frustumCulled = false;
+      soft.layers.enable(1);
+      mesh.parent.remove(mesh);
+      root.add(soft);
+      meshes[mi] = soft;
+      items.push({mesh: soft, bone, rest, jw, ji});
+    });
+    return {joints, parents, restInv, items, bones: bonesUsed};
+  }
+  // the soft boxes placed for the bones' turns now (Viewer.pose calls it; call it after turning bones any other way)
+  const _qw = new THREE.Quaternion(), _qi = new THREE.Quaternion();
+  function softPose(model) {
+    const s = model.userData.soft;
+    if (!s) return;
+    const rel = relMatrices(model.userData.groups, s.parents, s.bones);
+    const S = {};
+    s.bones.forEach(b => S[b] = rel[b].clone().multiply(s.restInv[b]));
+    const J = s.joints.map(j => {   // the joint's own move, against its parent: a turn about its pivot and a shift
+      const m = S[j.parent].clone().invert().multiply(S[j.child]);
+      const q = new THREE.Quaternion().setFromRotationMatrix(m);
+      return {q, shift: j.pivot.clone().applyMatrix4(m).sub(j.pivot)};
+    });
+    const v = new THREE.Vector3();
+    s.items.forEach(it => {
+      const pos = it.mesh.geometry.attributes.position, n = pos.count;
+      for (let q = 0; q < n; q++) {
+        v.set(it.rest[3 * q], it.rest[3 * q + 1], it.rest[3 * q + 2]);
+        const jj = it.ji[q];
+        if (jj < 0) v.applyMatrix4(S[it.bone]);
+        else {
+          const jt = s.joints[jj], w = it.jw[q];
+          _qw.slerpQuaternions(_qi, J[jj].q, w);
+          v.sub(jt.pivot).applyQuaternion(_qw).add(jt.pivot).addScaledVector(J[jj].shift, w).applyMatrix4(S[jt.parent]);
+        }
+        pos.setXYZ(q, v.x, v.y, v.z);
+      }
+      pos.needsUpdate = true;
+      it.mesh.geometry.computeVertexNormals();
+    });
   }
 
   // every bone a tint of its own, for "Show the pieces"
@@ -74,7 +196,7 @@ const Viewer = (() => {
       const tint = new THREE.MeshLambertMaterial({color: TINTS[bi % TINTS.length]});
       (b.cubes || []).forEach(c => {
         const mesh = new THREE.Mesh(boxGeometry(c, look.w, look.h), mat);
-        mesh.userData = {mat, tint, bone: b.name};
+        mesh.userData = {mat, tint, bone: b.name, cube: c};
         mesh.castShadow = true; mesh.receiveShadow = true;
         mesh.layers.enable(1);
         if (c.rotation && c.rotation.some(v => Math.abs(v) > 1e-6)) {
@@ -94,6 +216,8 @@ const Viewer = (() => {
       });
     });
     look.bones.forEach(b => (b.parent ? groups[b.parent] : root).add(groups[b.name]));
+    const softSpec = opts.soft || look.soft;
+    const soft = softSpec && Object.keys(softSpec).length ? makeSoft(root, look, softSpec, groups, meshes, byName, look.w, look.h) : null;
     root.scale.setScalar(1 / 16);
     const bounds = new THREE.Box3().setFromObject(root);
     const c = bounds.getCenter(new THREE.Vector3());
@@ -102,7 +226,7 @@ const Viewer = (() => {
     const yaw = new THREE.Group(); yaw.add(root);
     const parents = {};
     look.bones.forEach(b => parents[b.name] = b.parent || null);
-    yaw.userData = {groups, meshes, parents, centre, length: bounds.max.z - bounds.min.z, height: bounds.max.y};
+    yaw.userData = {groups, meshes, parents, centre, length: bounds.max.z - bounds.min.z, height: bounds.max.y, soft};
     scene.add(yaw);
     return yaw;
   }
@@ -141,7 +265,7 @@ const Viewer = (() => {
   function pose(model, clip, t) {
     const groups = model.userData.groups;
     Object.values(groups).forEach(g => { setRot(g, g.userData.rest); g.position.copy(g.userData.base); g.scale.set(1, 1, 1); });
-    if (!clip) return;
+    if (!clip) { softPose(model); return; }
     Object.entries(clip.bones).forEach(([bone, chans]) => {
       const g = groups[bone];
       if (!g) return;
@@ -149,6 +273,7 @@ const Viewer = (() => {
       if (chans.position) { const p = sample(chans.position, t); g.position.set(g.userData.base.x - p[0], g.userData.base.y + p[1], g.userData.base.z + p[2]); }
       if (chans.scale) { const sc = sample(chans.scale, t); g.scale.set(sc[0], sc[1], sc[2]); }
     });
+    softPose(model);
   }
 
   // --- the stage: renderer, sky, sun, the turning camera, labels and the drawing loop ---------------------------------
@@ -483,6 +608,6 @@ const Viewer = (() => {
     return {refresh, place};
   }
 
-  return {deg, setRot, loadTexture, settingsFromHash, boxGeometry, buildModel, showPieces, readClips, sample, pose,
+  return {deg, setRot, loadTexture, settingsFromHash, boxGeometry, buildModel, softPose, showPieces, readClips, sample, pose,
           stage, scaleProps, perchProp, ground, buttons, compare, VIEWS};
 })();

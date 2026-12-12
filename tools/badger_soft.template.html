@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Badger's Soft Middle</title>
+<meta name="claude:search" content="A honey badger model's middle before and after soft joints: on the left his body boxes hinge apart at the joints and crack when he bends, on the right they bend smoothly like a hose. Shown on the climb's haul over the edge, three of his own clips (lying curled up, the raid swipe, the shake-off) and his chest and hips swept through their bends.">
+<style>
+  /* VOICE: a side-by-side fix check: the same move twice, today's hinge on the left, the soft joints on the right.
+     IDEA: the user saw his middle crack in two at the haul; here every move that bends it is played on both.
+     PICTURE: two live 3D badgers on plain ground, labelled, the camera able to close in on either middle.
+     COLOUR and TYPE: honey amber accent on warm paper; system sans.
+     LAYOUT: a line of what this is, the move and camera buttons, the 3D view, play and the time, then the move's note. */
+  :root { color-scheme: light dark;
+          --bg: light-dark(#f0ede6, #17171a); --panel: light-dark(#fbfaf7, #222226); --ink: light-dark(#1d1d20, #ecebe6);
+          --muted: light-dark(#5f5d57, #a9a7a0); --line: light-dark(#d6d1c6, #3a3a40); --accent: light-dark(#8c5a1c, #e3ad62); }
+  :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: clip; }
+  header { padding: 18px 16px 4px; max-width: 1240px; }
+  h1 { margin: 0 0 4px; font-size: clamp(26px, 4vw, 34px); line-height: 1.1; }
+  header p { margin: 0; color: var(--muted); max-width: 80ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px 0; align-items: center; }
+  .controls .what { color: var(--muted); font-size: 14px; width: 5.5em; flex: none; }
+  .controls span.row { display: contents; }
+  button { font: inherit; font-size: 15px; min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #wrap { position: relative; height: 60vh; min-height: 340px; margin: 12px 16px 6px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .tag { position: absolute; transform: translate(-50%, -100%); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font-size: 13px; white-space: nowrap; }
+  .timeline { display: flex; gap: 10px; align-items: center; padding: 0 16px; flex-wrap: wrap; }
+  .timeline input { flex: 1 1 320px; accent-color: var(--accent); }
+  #time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 12em; }
+  #note { margin: 10px 16px 28px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--panel); max-width: 86ch; }
+  #note b { color: var(--accent); }
+  @media (max-width: 600px) { #wrap { height: 50vh; } .controls .what { width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>The badger's soft middle</h1>
+  <p>The same move on two badgers. On the left, his body as it is drawn today: the chest, waist and hips are boxes
+     hinged at two joints, and a bend past about 10 degrees opens a crack in his back. On the right, soft joints: near
+     each joint the boxes are cut into thin slices that turn part way, so his back bends like a hose. Neon's model is
+     not changed, and standing still he looks the same. Drag to turn, scroll to zoom.</p>
+</header>
+<div class="controls"><span class="what">Move</span><span class="row" id="moves"></span></div>
+<div class="controls"><span class="what">Camera</span><span class="row" id="cams"></span></div>
+<div id="wrap"><canvas id="c"></canvas><div id="labels"></div></div>
+<div class="timeline">
+  <button id="play">Pause</button>
+  <button id="peak" title="The haul at its most bent">Most bent</button>
+  <input id="slider" type="range" min="0" max="1000" value="0" aria-label="Time">
+  <span id="time"></span>
+</div>
+<div id="note"></div>
+<pre id="viewer-state" hidden></pre>
+<!--VIEWER-->
+<script>
+{
+const DATA = /*DATA*/null;
+const S = Viewer.settingsFromHash({move: 'haul', cam: 'side', t: -1, play: '1'});
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.getElementById('wrap'),
+                         labels: document.getElementById('labels'), sky: '#c3d8e2', fog: [40, 120], shadow: 6});
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshLambertMaterial({color: '#a8966e'}));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; st.prop(ground);
+
+const look = {bones: DATA.badger.bones, texture: DATA.badger.texture, w: DATA.badger.w, h: DATA.badger.h};
+const GAP = 1.15, LIFT = 0.12;   // half the space between them, and how high he stands (a haul's paws hang down)
+const hinged = Viewer.buildModel(look, st.scene, {centre: [0, 0]});
+const soft = Viewer.buildModel(Object.assign({}, look, {soft: DATA.badger.soft}), st.scene, {centre: [0, 0]});
+[[hinged, -GAP], [soft, GAP]].forEach(([m, x]) => {
+  m.rotation.y = Math.PI / 2; m.position.set(x, LIFT, 0);
+  m.traverse(o => { if (o.isMesh) o.castShadow = true; });
+});
+st.tag('Today: hinged', hinged, () => 0.8);
+st.tag('Soft joints', soft, () => 0.8);
+
+const neon = Viewer.readClips(DATA.neon);
+const moves = {};
+DATA.moves.forEach(m => moves[m.key] = m);
+let move = moves[S.move] || DATA.moves[0];
+const length = m => m.kind === 'ticks' ? m.frames.length / 20 : m.kind === 'clip' ? neon[m.key].length : 4;
+let t = S.t >= 0 ? +S.t : 0, playing = String(S.play) !== '0';
+
+function clipAt(m, time) {
+  if (m.kind === 'ticks') {
+    const f = m.frames[Math.min(m.frames.length - 1, Math.floor(time * 20))], bones = {};
+    DATA.names.forEach((b, i) => bones[b] = {rotation: [[0, f[i]]]});
+    return {clip: {bones}, at: 0};
+  }
+  if (m.kind === 'clip') return {clip: neon[m.key], at: time};
+  const r = [0, 0, 0];
+  r[m.axis] = m.amp * Math.sin(2 * Math.PI * time / 4);
+  return {clip: {bones: {[m.bone]: {rotation: [[0, r]]}}}, at: 0};
+}
+function show() {
+  const L = length(move);
+  t = ((t % L) + L) % L;
+  const {clip, at} = clipAt(move, t);
+  Viewer.pose(hinged, clip, at);
+  Viewer.pose(soft, clip, at);
+  document.getElementById('slider').value = Math.round(1000 * t / L);
+  let say = t.toFixed(2) + ' s of ' + L.toFixed(2);
+  if (move.kind === 'ticks') say = 'tick ' + Math.min(move.frames.length - 1, Math.floor(t * 20)) + ' of ' + move.frames.length;
+  if (move.kind === 'sweep') say = Math.round(move.amp * Math.sin(2 * Math.PI * t / 4)) + ' degrees';
+  document.getElementById('time').textContent = say;
+  document.getElementById('note').innerHTML = '<b>' + move.label + '.</b> ' + move.note;
+  document.getElementById('viewer-state').textContent = JSON.stringify({move: move.key, cam, t: +t.toFixed(3), playing});
+}
+
+// cameras: both from the side, the other side, above and three quarters; each middle close
+const MID = [0.05, 0.42, 0];
+let cam = S.cam;
+function view() {
+  const at = (x, y, z) => [x, y, z];
+  if (cam === 'other') return [at(0, 0.7, -4.4), at(0, 0.4, 0)];
+  if (cam === 'above') return [at(0, 5.2, 0.6), at(0, 0.3, 0)];
+  if (cam === 'three') return [at(3.1, 2.3, 3.4), at(0, 0.35, 0)];
+  if (cam === 'close_hinged') return [at(-GAP + MID[0] - 0.1, 0.75, 1.45), at(-GAP + MID[0] - 0.1, MID[1] + 0.1, 0)];
+  if (cam === 'close_soft') return [at(GAP + MID[0] - 0.1, 0.75, 1.45), at(GAP + MID[0] - 0.1, MID[1] + 0.1, 0)];
+  if (cam === 'close_top') return [at(0, 2.6, 0.9), at(0, 0.4, 0)];
+  return [at(0, 0.7, 4.4), at(0, 0.4, 0)];
+}
+const pickMove = Viewer.buttons(document.getElementById('moves'), DATA.moves.map(m => [m.key, m.label]), k => {
+  move = moves[k]; t = 0; pickMove(k); show();
+});
+const pickCam = Viewer.buttons(document.getElementById('cams'), [
+  ['side', 'Side'], ['other', 'Other side'], ['above', 'From above'], ['three', 'Three quarters'],
+  ['close_hinged', 'Close: today'], ['close_soft', 'Close: soft'], ['close_top', 'Both backs, close']], k => {
+  cam = k; pickCam(k); st.setView(null, view()); show();
+});
+pickMove(move.key); pickCam(cam); st.setView(null, view());
+const playBtn = document.getElementById('play');
+const setPlay = on => { playing = on; playBtn.textContent = on ? 'Pause' : 'Play'; };
+playBtn.onclick = () => setPlay(!playing);
+document.getElementById('peak').onclick = () => {
+  move = moves.haul; pickMove('haul'); t = (move.peak + 0.5) / 20; setPlay(false); show();
+};
+document.getElementById('slider').oninput = e => { setPlay(false); t = e.target.value / 1000 * length(move); show(); };
+setPlay(playing);
+st.onFrame.push(dt => { if (playing) { t += dt; show(); } });
+show();
+st.start();
+}
+</script>
+</body>
+</html>
