@@ -16,11 +16,12 @@ many limb steps as its top is long), then laid on the real tree grips first, bod
    way out of the wood under it in the clip, the paw seated flat on the quarter's face it lands on (or laid along the
    clip's wood across an edge), lifted till no pad is in the wood; each is scored by how far his leg is past the
    checks' lines through the hold, how far it moved and how far it was lifted. Where nothing near holds, a wider ring.
-3. His body after. Every tick his body is the bent frame carried by the rigid turn and shift that best fit his four
-   paws (Horn's method): a holding paw pulls toward its grip, a swinging paw toward its place eased from its last grip
-   to its next against his body (so his body never jumps as a paw lifts or lands), each sole turns him a little square
-   to its wood, and a leg stretched too far pulls harder. Grips and body are found three rounds over, each round's
-   grips looked for from the last round's body.
+3. His body after (docs/plans/soft-spine.md, steps 2 and 3). His body against the bent frame is three smooth curves
+   through the whole climb (his waist's turn and shift, his chest's and hips' bends at their soft joints), fitted at
+   once to his four paws: a holding paw pulls toward its grip, a swinging paw toward its place eased from its last
+   grip to its next against his body, each sole turns him a little square to its wood; then his body's points in the
+   wood are pushed out and a leg stretched too far pulled in, in the same solve. No tick is fitted on its own, so none
+   jolts. Grips and body are found three rounds over, each round's grips looked for from the last round's body.
 4. The swings and the tail. A paw between two holds swings as the clip swings it, the difference between its grips
    eased in, out round his side only as far as the wood beside him leaves room, lifted along its wood where it must
    be; his tail is lifted toward his back where the clip's tail would go into the real wood, eased a few degrees a
@@ -182,18 +183,23 @@ def real_way(tree, gaits):
 
 # --- rule 2: grips first, body after ----------------------------------------------------------------------------------
 TILT = 50.0       # a quarter's face a paw may grip: within this of the wood under it in the clip (degrees)
-W_SWING = 1.0     # a swinging paw's pull on his body at the middle of its swing (a holding paw pulls 1; 0.25 till
-                  # 2026-12-11: a short swing's pull then dropped by half in one tick, and his body jolted with it)
+W_SWING = 0.25    # a swinging paw's pull on his body at the middle of its swing (a holding paw pulls 1)
 KEEP_TURN = 0.02  # how hard his body keeps the bend's turn against what the paws ask (blocks squared, as Horn's sum)
 W_SOLE = 0.03     # how hard each paw's sole turns his body square to the wood it grips (the same measure)
 STRETCH = 0.95    # a leg reaching past this much of its length pulls his body harder (the solver stops at 0.985)
 ROUNDS = 3        # grips, then his body, this many times (each round's grips are looked for from the last body)
-# his body in two halves on a smooth path (docs/plans/soft-spine.md, steps 2 and 3; my picks)
-W_OTHER = 0.2     # the other half's paws' pull on a half of his body (its own paws pull 1)
+# his body first, as smooth curves through the whole climb (docs/plans/soft-spine.md, steps 2 and 3; my picks)
+KNOT = 8          # ticks between his curves' knots (a hitch up the trunk takes about 16, a limb step about 14)
+W_BEND = 0.05     # how hard his chest and hips keep in line with his waist (as KEEP_TURN: per radian squared)
 BEND_MAX = 25.0   # the most his chest or hips bends against his waist on top of the clip's own bend (degrees)
-SMOOTH = 2.0      # each half's path against the guide smoothed over the ticks this wide (a Gauss curve's sigma, ticks)
-W_PATH = 10.0     # how hard each tick's fit is pulled toward that smoothed path (as ten holding paws pull)
-PATH_ROUNDS = 4   # fits and smoothings, each fit pulled toward the last one smoothed
+W_KEEP = 4.0      # how hard his body is kept out of the wood and each holding leg within its reach (as four paws pull)
+WOOD_AIM = 0.1    # his body pushed out of the wood till no deeper than this (px; the check allows 0.3, legs' lower 0.5)
+KEEP_PTS = 16     # points each of his bones is kept out of the wood by, spread over its cubes (for speed)
+KEEP_BONES = {"waist": None, "chest": "front", "neck": "front", "head": "front", "jaw": "front",
+              "leg_fl_upper": "front", "leg_fr_upper": "front", "hips": "hind", "tail_1": "hind",
+              "leg_hl_upper": "hind", "leg_hr_upper": "hind"}   # his bones kept out of the wood, and the half each is in
+BODY_ROUNDS = 4   # his curves solved (his waist, then his chest's and hips' bends, twice), then what is still in the
+                  # wood or past reach looked for again, this many times
 HALVES = {"front": ("fl", "fr"), "hind": ("hl", "hr")}
 JOINT = {"front": "chest", "hind": "hips"}
 TAIL_RATE = 4.0   # his tail lifts off the wood or settles back at most this many degrees a tick
@@ -277,8 +283,139 @@ def cap_turn(D, most):
     return K.euler_axis([D[2][1] - D[1][2], D[0][2] - D[2][0], D[1][0] - D[0][1]], most), deg
 
 
-AXES = [[0.0, 6.6, 1.0], [6.0, 6.6, 1.0], [-6.0, 6.6, 1.0], [0.0, 12.6, 1.0], [0.0, 0.6, 1.0], [0.0, 6.6, 9.0],
-        [0.0, 6.6, -7.0]]   # points round his middle (px) a fit is pulled toward a path by
+def angle_of(M):
+    """A turn's angle, degrees."""
+    return math.degrees(math.acos(max(-1.0, min(1.0, (M[0][0] + M[1][1] + M[2][2] - 1.0) / 2.0))))
+
+
+def rot_vec(M):
+    """A turn as its axis times its angle (radians)."""
+    a = math.radians(angle_of(M))
+    w = [M[2][1] - M[1][2], M[0][2] - M[2][0], M[1][0] - M[0][1]]
+    s = vlen(w)
+    return [0.0, 0.0, 0.0] if s < 1e-12 else sc(w, a / s)
+
+
+def turn_of(w):
+    """The turn about axis w by its length (radians)."""
+    a = vlen(w)
+    return [list(r) for r in EYE] if a < 1e-12 else K.euler_axis(w, math.degrees(a))
+
+
+def add_point(h, g, v, e, w, turn_only=False):
+    """Into a tick's sums (h, g; least squares): a place v that a small turn x[:3] (and a shift x[3:]) should carry by e,
+    weight w: v + x[:3] cross v (+ x[3:]) = v + e."""
+    vv = dot(v, v)
+    for a in range(3):
+        for b in range(3):
+            h[a][b] += w * ((vv if a == b else 0.0) - v[a] * v[b])
+    c = cross(v, e)
+    for a in range(3):
+        g[a] += w * c[a]
+    if turn_only:
+        return
+    sk = [[0.0, -v[2], v[1]], [v[2], 0.0, -v[0]], [-v[1], v[0], 0.0]]   # v cross
+    for a in range(3):
+        for b in range(3):
+            h[a][3 + b] += w * sk[a][b]
+            h[3 + a][b] -= w * sk[a][b]
+        h[3 + a][3 + a] += w
+        g[3 + a] += w * e[a]
+
+
+def add_way(h, g, u, e, w):
+    """Into a tick's sums: a way u that a small turn x[:3] should carry by e, weight w (a sole)."""
+    add_point(h, g, u, e, w, turn_only=True)
+
+
+def way_out(tree, p):
+    """How deep p lies in the wood or comb (px, 0 outside) and the way out (the shortest of the six)."""
+    if not tree.solid(p, True):
+        return 0.0, None
+    best, way = 4.0, None
+    for d in ([1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]):
+        for k in range(1, 65):
+            if k / 16 >= best:
+                break
+            if not tree.solid(vadd(p, sc(d, k / 256)), True):
+                best, way = k / 16, d
+                break
+    return best, way
+
+
+def curve_at(i):
+    """Tick i on a curve with a knot every KNOT ticks (a cubic B-spline): its first control point, the four weights."""
+    u = i / KNOT
+    k = int(u)
+    f = u - k
+    return k, [(1 - f) ** 3 / 6, (3 * f ** 3 - 6 * f * f + 4) / 6, (-3 * f ** 3 + 3 * f * f + 3 * f + 1) / 6, f ** 3 / 6]
+
+
+def solve_curve(n, dof, H, G, bend=1e-5):
+    """The curve (dof numbers a tick, a knot every KNOT ticks) that best meets each tick's sums (least squares: tick i
+    asks x_i' H_i x_i - 2 G_i' x_i least), its control points kept from bending sharply where no tick asks (a small
+    sum of their second differences, bend); solved as one banded system. Each tick's x."""
+    m = (n - 1) // KNOT + 4
+    N, hb = m * dof, 4 * dof - 1
+    A = [[0.0] * (hb + 1) for _ in range(N)]
+    rhs = [0.0] * N
+    for i in range(n):
+        k, bs = curve_at(i)
+        h, g = H[i], G[i]
+        for a in range(4):
+            ra = (k + a) * dof
+            for d in range(dof):
+                rhs[ra + d] += bs[a] * g[d]
+            for c in range(a, 4):
+                rc, wac = (k + c) * dof, bs[a] * bs[c]
+                for d in range(dof):
+                    row, hd = A[ra + d], h[d]
+                    off = rc - ra - d
+                    for e in range(dof if c > a else dof):
+                        if c > a or e >= d:
+                            row[off + e] += wac * hd[e]
+    for j in range(1, m - 1):   # second differences of the control points
+        for d in range(dof):
+            idx = [(j - 1) * dof + d, j * dof + d, (j + 1) * dof + d]
+            for x, cx in zip(idx, (1.0, -2.0, 1.0)):
+                for y, cy in zip(idx, (1.0, -2.0, 1.0)):
+                    if y >= x:
+                        A[x][y - x] += bend * cx * cy
+    for r in range(N):
+        A[r][0] += 1e-9
+    for r in range(N):   # banded Cholesky, in place: A = U' U
+        row = A[r]
+        dg = math.sqrt(max(row[0], 1e-15))
+        row[0] = dg
+        for j in range(1, hb + 1):
+            row[j] /= dg
+        for j in range(1, hb + 1):
+            if r + j >= N:
+                break
+            v = row[j]
+            if v == 0.0:
+                continue
+            tgt = A[r + j]
+            for l in range(j, hb + 1):
+                tgt[l - j] -= v * row[l]
+    y = rhs
+    for r in range(N):
+        y[r] /= A[r][0]
+        yr = y[r]
+        row = A[r]
+        for j in range(1, min(hb, N - 1 - r) + 1):
+            y[r + j] -= row[j] * yr
+    for r in range(N - 1, -1, -1):
+        row = A[r]
+        sm = y[r]
+        for j in range(1, min(hb, N - 1 - r) + 1):
+            sm -= row[j] * y[r + j]
+        y[r] = sm / row[0]
+    out = []
+    for i in range(n):
+        k, bs = curve_at(i)
+        out.append([sum(bs[a] * y[(k + a) * dof + d] for a in range(4)) for d in range(dof)])
+    return out
 
 
 def holds_of(ticks, tag):
@@ -341,7 +478,7 @@ class Layer:
         # each leg's shoulder or hip on his body as the clip bends it (px), and how far the leg reaches
         self.sh0 = {t: [rig.bone_world(tk["pose"], LEGS[t][0])[0] for tk in ticks] for t in TAGS}
         self.poles0 = self.poles
-        self.Ff, self.Fh = list(self.Fb), list(self.Fb)
+        self.Fw, self.D = list(self.Fb), {h: [EYE] * len(ticks) for h in HALVES}
         self.join()   # his body as the clip bends it, on the guide
         self.span = {t: (abs(rig.legs[t]["l0"] - rig.legs[t]["l1"]) + 0.3, rig.legs[t]["l0"] + rig.legs[t]["l1"])
                      for t in TAGS}
@@ -510,116 +647,187 @@ class Layer:
         Km = C.slerp(ask(k0, b0), ask(k1, a1), smoothstep(0.0, 1.0, u))
         return a, F[i].to_world(mat_vec(Km, self.nrel0[tag][i])), W_SOLE * (1.0 - (1.0 - W_SWING) * math.sin(math.pi * u))
 
-    def fit_half(self, i, half, path=None, more=(1.0, 1.0, 1.0, 1.0)):
-        """One half of his body at tick i (front: his chest and front paws; hind: his hips and hind paws): the bend's
-        frame carried by the turn and shift that best fit its own paws' pulls and soles' turns, the other half's paws
-        pulling W_OTHER as hard (least squares), each paw's pull times more (a stretched leg's, from stretched);
-        path: a frame the fit is pulled toward as hard as W_PATH (the last round smoothed)."""
-        own = HALVES[half]
-        src, tgt, w, ways = [], [], [], []
-        for t, k1 in zip(TAGS, more):
-            k0 = 1.0 if t in own else W_OTHER
-            s, g, k = self.pull(t, i, self.Fb)
-            src.append(s)
-            tgt.append(g)
-            w.append(k * k0 * k1)
-            a, b, k = self.sole(t, i, self.Fb)
-            if k > 0.0:
-                ways.append((a, b, k * k0))
-        if path is not None:
-            for q in AXES:
-                src.append(self.Fb[i].world(q))
-                tgt.append(path.world(q))
-                w.append(W_PATH / len(AXES))
-        R, sh = fit_rigid(src, tgt, w, KEEP_TURN, ways)
-        return turned(self.Fb[i], R, sh)
-
-    def stretched(self, Fs, half):
-        """How far each of a half's own legs is past STRETCH of its length (or folded too short) on the frames Fs,
-        each tick, spread over the ticks round it on a Gauss curve SMOOTH wide (the most of them): so a stretched leg
-        starts pulling his body to it a few ticks before and lets go a few after, never on one tick alone."""
-        n = len(Fs)
-        over = []
-        for i in range(n):
-            row = [0.0] * 4
-            for j, t in enumerate(TAGS):
-                if t not in HALVES[half] or self.ticks[i]["paws"][t].get("loose"):
-                    continue
-                g = self.pull(t, i, self.Fb)[1]
-                lo, L = self.span[t]
-                d = vlen(vsub(Fs[i].model(g), self.sh0[t][i]))
-                row[j] = max(0.0, d - STRETCH * L, lo + 0.2 - d)
-            over.append(row)
-        reach = int(3 * SMOOTH) + 1
-        ws = [math.exp(-0.5 * (k / SMOOTH) ** 2) for k in range(reach + 1)]
-        return [[max(over[k][j] * ws[abs(k - i)] for k in range(max(0, i - reach), min(n, i + reach + 1)))
-                 for j in range(4)] for i in range(n)]
-
-    def smoothed(self, Fs):
-        """A half's path smoothed: each tick's difference from the guide (its turn and its shift, against his body)
-        averaged with the ticks round it on a Gauss curve SMOOTH wide, put back on the guide. The guide's own moves (a
-        hitch's surge) are kept; only the fitting's tick to tick wobble goes."""
-        n = len(Fs)
-        Q = [C.quat(mat_mul(self.Fb[i].mt, Fs[i].m)) for i in range(n)]
-        q = [self.Fb[i].model(Fs[i].at) for i in range(n)]
-        reach = int(3 * SMOOTH) + 1
-        ws = [math.exp(-0.5 * (k / SMOOTH) ** 2) for k in range(reach + 1)]
+    def demands(self):
+        """What each paw asks of his body each tick, against the guide (px, his model's own axes): [(the paw's place
+        on him as the clip made it, where it is wanted, how hard), (its sole's way out, the way wanted, how hard)]."""
         out = []
-        for i in range(n):
-            qa, sh, W = [0.0] * 4, [0.0] * 3, 0.0
-            for j in range(max(0, i - reach), min(n, i + reach + 1)):
-                wk = ws[abs(j - i)]
-                qj = Q[j] if sum(x * y for x, y in zip(Q[j], Q[i])) >= 0.0 else [-x for x in Q[j]]
-                qa = [x + wk * y for x, y in zip(qa, qj)]
-                sh = [x + wk * y for x, y in zip(sh, q[j])]
-                W += wk
-            L = math.sqrt(sum(x * x for x in qa))
-            M = mat_mul(self.Fb[i].m, C.quat_mat([x / L for x in qa]))
-            out.append(P.Frame(self.Fb[i].world(sc(sh, 1.0 / W)), *[list(c) for c in zip(*M)]))
+        for i in range(len(self.ticks)):
+            Fb, row = self.Fb[i], []
+            for t in TAGS:
+                s, g, k = self.pull(t, i, self.Fb)
+                a, b, ks = self.sole(t, i, self.Fb)
+                row.append(((self.rel0[t][i], Fb.model(g), k), (self.nrel0[t][i], Fb.to_model(b), ks)))
+            out.append(row)
         return out
 
     def fit_body(self):
-        """His body every tick, in two halves on a smooth path (docs/plans/soft-spine.md, steps 2 and 3): each half
-        fitted to its own paws (fit_half), then PATH_ROUNDS times over pulled toward its last path smoothed, so it
-        glides as the guide does, a leg stretched too far pulling harder each round (stretched: spread over the
-        ticks round it), so it still comes to its paws; then the halves joined (join)."""
+        """His body, first, as smooth curves through the whole climb (docs/plans/soft-spine.md, steps 2 and 3): his
+        waist's turn and shift against the guide, and his chest's and hips' bends at their soft joints, each a curve
+        with a knot every KNOT ticks, fitted to every paw's pull and sole at once (least squares, each tick's turn
+        linearised round the last answer); so no tick is fitted on its own and none can jolt. Then what his body
+        still has in the wood, and each holding leg stretched past STRETCH of its length (or folded too short), is
+        pushed out from where it lies (kept), and all solved again, BODY_ROUNDS times."""
         n = len(self.ticks)
-        got = {}
-        for half in HALVES:
-            more = [[1.0] * 4 for _ in range(n)]
-            Fs = [self.fit_half(i, half) for i in range(n)]
-            for _ in range(PATH_ROUNDS):
-                for i, row in enumerate(self.stretched(Fs, half)):
-                    more[i] = [m * (1.0 + 3.0 * o) for m, o in zip(more[i], row)]
-                path = self.smoothed(Fs)
-                Fs = [self.fit_half(i, half, path[i], more[i]) for i in range(n)]
-            got[half] = Fs
-        self.Ff, self.Fh = got["front"], got["hind"]
-        self.join()
+        dem = self.demands()
+        R = [EYE] * n
+        q = [[0.0, 0.0, 0.0]] * n
+        B = {h: [EYE] * n for h in HALVES}
+        keep = [[] for _ in range(n)]
+        stiff = {h: [1.0] * n for h in HALVES}
+        for r in range(BODY_ROUNDS):
+            for _ in range(2):
+                R, q = self.solve_waist(dem, keep, R, q, B)
+                for h in HALVES:
+                    B[h] = self.solve_bend(dem, keep, R, q, B[h], h, stiff[h])
+            self.Fw = [P.Frame(self.Fb[i].world(q[i]), *[list(c) for c in zip(*mat_mul(self.Fb[i].m, R[i]))])
+                       for i in range(n)]
+            self.D = B
+            self.join()
+            if r < BODY_ROUNDS - 1:   # what was pushed once is kept where it was pushed (so it never springs back)
+                keep = [a + b for a, b in zip(keep, self.kept(dem))]
+                for h in HALVES:   # a bend past BEND_MAX made stiffer there
+                    for i in range(n):
+                        stiff[h][i] *= 1.0 + 3.0 * max(0.0, angle_of(B[h][i]) - BEND_MAX) / BEND_MAX
+
+    def some_points(self, pose, bone):
+        """KEEP_PTS of the bone's points in this pose (model px), spread over its cubes (badger.points, fewer)."""
+        b = self.badger
+        pts = b.pts[bone]
+        step = max(1, len(pts) // KEEP_PTS)
+        if bone in b.wts:
+            seen = {}
+
+            def world(x):
+                if x not in seen:
+                    seen[x] = b.rig.bone_world(pose, x)
+                return seen[x]
+            return [b.soft.place(pts[k][0], b.wts[bone][k], world) for k in range(0, len(pts), step)]
+        Pb, Rb = b.rig.bone_world(pose, bone)
+        piv = b.bones[bone]["pivot"]
+        return [vadd(Pb, mat_vec(Rb, vsub(pts[k][0], piv))) for k in range(0, len(pts), step)]
+
+    def kept(self, dem):
+        """What his body as it lies (self.F, self.pose) must still move, each tick: [(the half it bends with or None,
+        its place on him unbent, px; where it is wanted, px against the guide)]: each of his points in the wood deeper
+        than WOOD_AIM out by its way out, each holding leg's shoulder or hip toward its paw past STRETCH of its length
+        (away from it, folded tighter than its shortest)."""
+        out = []
+        for i, tk in enumerate(self.ticks):
+            Fw, Fb, pose, row = self.F[i], self.Fb[i], self.pose[i], []
+            D = {h: cap_turn(self.D[h][i], BEND_MAX)[0] for h in HALVES}
+            def unbent(half, pb):
+                if half is None:
+                    return pb
+                J = self.joint0[half][i]
+                return vadd(J, mat_vec(transpose(D[half]), vsub(pb, J)))
+            for bone, half in KEEP_BONES.items():
+                for qm in self.some_points(pose, bone):
+                    w = Fw.world(qm)
+                    d, way = way_out(self.tree, w)
+                    if d > WOOD_AIM and way is not None:   # (none: over 4 px deep, no way out to push it by)
+                        row.append((half, unbent(half, qm),
+                                    vadd(Fb.model(w), sc(Fb.to_model(way), d - WOOD_AIM))))
+            for j, t in enumerate(TAGS):
+                if self.where[t][i][0] != "hold" or tk["paws"][t].get("loose"):
+                    continue
+                half = "front" if t in HALVES["front"] else "hind"
+                lo, L = self.span[t]
+                s = Fb.model(Fw.world(self.sh[t][i]))
+                g = dem[i][j][0][1]
+                d = vlen(vsub(g, s))
+                if d < 1e-6:
+                    continue
+                u = sc(vsub(g, s), 1.0 / d)
+                far, near = d - STRETCH * L, lo + 0.2 - d
+                if far > 0.0:
+                    row.append((half, unbent(half, self.sh[t][i]), vadd(s, sc(u, far))))
+                elif near > 0.0:
+                    row.append((half, unbent(half, self.sh[t][i]), vadd(s, sc(u, -near))))
+            out.append(row)
+        return out
+
+    def solve_waist(self, dem, keep, R0, q0, B):
+        """His waist's curves, one step: each tick's turn R (a small turn more on top of R0) and shift q (px) that
+        best carry every paw's place (bent at his chest or hips by B) and sole to what it asks, the turn kept near the
+        guide's by KEEP_TURN."""
+        n = len(self.ticks)
+        H, G = [], []
+        for i in range(n):
+            h = [[0.0] * 6 for _ in range(6)]
+            g = [0.0] * 6
+            for j, t in enumerate(TAGS):
+                half = "front" if t in HALVES["front"] else "hind"
+                J, D = self.joint0[half][i], B[half][i]
+                (p, gm, w), (a, b, ws) = dem[i][j]
+                v = mat_vec(R0[i], vadd(J, mat_vec(D, vsub(p, J))))
+                add_point(h, g, v, vsub(gm, v), w / 256.0)   # the shift is solved whole, the turn as a small turn more
+                if ws > 0.0:
+                    u = mat_vec(R0[i], mat_vec(D, a))
+                    add_way(h, g, u, vsub(b, u), ws)
+            for half, p, gm in keep[i]:
+                pb = p if half is None else vadd(self.joint0[half][i], mat_vec(B[half][i], vsub(p, self.joint0[half][i])))
+                v = mat_vec(R0[i], pb)
+                add_point(h, g, v, vsub(gm, v), W_KEEP / 256.0)
+            w0 = rot_vec(R0[i])
+            for d in range(3):
+                h[d][d] += KEEP_TURN
+                g[d] -= KEEP_TURN * w0[d]
+                h[3 + d][3 + d] += 1e-6
+            H.append(h)
+            G.append(g)
+        x = solve_curve(n, 6, H, G)
+        return ([mat_mul(turn_of(x[i][:3]), R0[i]) for i in range(n)], [x[i][3:] for i in range(n)])
+
+    def solve_bend(self, dem, keep, R, q, B0, half, stiff):
+        """A half's bend's curve, one step: each tick's turn of his chest (front) or hips (hind) about its soft joint
+        on his waist (a small turn more on top of B0) that best carries its own paws' places and soles to what they
+        ask, kept straight by W_BEND (stiff: harder where it bent past BEND_MAX)."""
+        n = len(self.ticks)
+        H, G = [], []
+        for i in range(n):
+            h = [[0.0] * 3 for _ in range(3)]
+            g = [0.0] * 3
+            J, Rt = self.joint0[half][i], transpose(R[i])
+            for j, t in enumerate(TAGS):
+                if t not in HALVES[half]:
+                    continue
+                (p, gm, w), (a, b, ws) = dem[i][j]
+                wv = mat_vec(B0[i], vsub(p, J))
+                e = mat_vec(Rt, vsub(vsub(gm, q[i]), mat_vec(R[i], vadd(J, wv))))   # in his waist's own axes
+                add_point(h, g, wv, e, w / 256.0, turn_only=True)
+                if ws > 0.0:
+                    u = mat_vec(B0[i], a)
+                    add_way(h, g, u, mat_vec(Rt, vsub(b, mat_vec(R[i], u))), ws)
+            for hk, p, gm in keep[i]:
+                if hk != half:
+                    continue
+                wv = mat_vec(B0[i], vsub(p, J))
+                e = mat_vec(Rt, vsub(vsub(gm, q[i]), mat_vec(R[i], vadd(J, wv))))
+                add_point(h, g, wv, e, W_KEEP / 256.0, turn_only=True)
+            k = W_BEND * stiff[i]
+            b0 = rot_vec(B0[i])
+            for d in range(3):
+                h[d][d] += k
+                g[d] -= k * b0[d]
+            H.append(h)
+            G.append(g)
+        x = solve_curve(n, 3, H, G)
+        return [mat_mul(turn_of(x[i]), B0[i]) for i in range(n)]
 
     def join(self):
-        """His body from its two halves, each tick: his waist laid from his chest's joint (where the front half puts
-        it) to his hips' joint (where the hind half puts it), turned half way between the halves; his chest and hips
-        bent at their soft joints by what is left of each half's turn against the waist (at most BEND_MAX on top of
-        the clip's own bend). His frame (self.F), his bones (self.pose) and each paw's, shoulder's and knee's place
-        against his body (rel, Rrel, nrel, sh, poles) as that bends them."""
+        """His frame (self.F: his waist's), his bones (self.pose: his chest and hips bent at their soft joints by D,
+        at most BEND_MAX on top of the clip's own bend) and each paw's, shoulder's and knee's place against his body
+        (rel, Rrel, nrel, sh, poles) as that bends them."""
         n = len(self.ticks)
-        self.F, self.pose, self.bends = [], [], []
+        self.F, self.pose, self.bends = list(self.Fw), [], []
         self.rel, self.Rrel, self.nrel, self.sh = ({t: [None] * n for t in TAGS} for _ in range(4))
         self.poles = [dict() for _ in range(n)]
         for i in range(n):
-            Ff, Fh = self.Ff[i], self.Fh[i]
-            Pc, Ph = self.joint0["front"][i], self.joint0["hind"][i]
-            Rm = C.slerp(Ff.m, Fh.m, 0.5)
-            Jc, Jh = Ff.world(Pc), Fh.world(Ph)
-            Rw = mat_mul(minrot(C.unit(mat_vec(Rm, vsub(Ph, Pc))), C.unit(vsub(Jh, Jc))), Rm)
-            at = vsub(sc(vadd(Jc, Jh), 0.5), sc(mat_vec(Rw, sc(vadd(Pc, Ph), 0.5)), PX))
-            Fw = P.Frame(at, *[list(c) for c in zip(*Rw)])
             pose = dict(self.pose0[i])
             Rpar = self.Rwaist0[i]
             bend = {}
-            for half, Fhalf in (("front", Ff), ("hind", Fh)):
-                D, deg = cap_turn(mat_mul(transpose(Rw), Fhalf.m), BEND_MAX)
+            for half in HALVES:
+                D, deg = cap_turn(self.D[half][i], BEND_MAX)
                 bend[half] = deg
                 bone = JOINT[half]
                 local = pose.get(bone, {}).get("rotation", [0.0, 0.0, 0.0])
@@ -632,7 +840,6 @@ class Layer:
                     self.nrel[t][i] = mat_vec(D, self.nrel0[t][i])
                     self.sh[t][i] = vadd(J, mat_vec(D, vsub(self.sh0[t][i], J)))
                     self.poles[i][t] = mat_vec(D, self.poles0[i][t])
-            self.F.append(Fw)
             self.pose.append(pose)
             self.bends.append(bend)
 

@@ -119,6 +119,44 @@ most 25 degrees). Measured on tree 8 (turn jolt: the change of his turn from tic
   tick is fitted on its own, so no jolt can come from one.
 - Kept in the tool meanwhile (better on every number than before, not yet used for the pages): try 2's settings.
 
+**Steps 2 and 3, body first (2026-12-11 and 12, the user: "Yes, body first"; `tools/badger_lay.py`'s `fit_body`,
+`solve_waist`, `solve_bend`, `solve_curve`, `kept`, `join`).** His body's place against the guide is a curve through
+the whole climb (a cubic B-spline, a knot every `KNOT` 8 ticks, my pick: 6 and 4 measured worse), his waist's turn
+and shift one curve, his chest's and hips' bends at their soft joints two more, all fitted at once to every paw's pull
+and sole (least squares, one banded system, the turns linearised round the last answer, four rounds); the halves can
+never disagree, since they are bends on the one waist. The bends kept straight by `W_BEND` 0.05, stiffer past
+`BEND_MAX` 25 degrees; the stretched-leg weights and the two halves' paths gone.
+
+- **Try 1, the curves alone.** The jolts are gone. On every tree his worst tick now matches the guide's own (the
+  guide's own corners and over-the-edge moves), the average 0.1 to 0.3 degrees above it (tree 8 all 0.39/1.24/8.58
+  against the guide's 0.31/1.14/8.70; its limb walk 0.42/1.03/3.39 against 0.34/0.93/3.26, today 1.81/6.43/20.70;
+  tree 12 had one tick turned 178 degrees, tree 6 one 61, now 5.5 and 15.8, the guide 5.4 and 14.8). All eight trees:
+  faulty ticks 3,132 to 2,852, body in the wood 2,781 to 2,529, wrist 589 to 424, paws not touching 82 to 17; but
+  reach misses 294 to 318, and body in the wood up on trees 2 (399 to 426) and 5 (256 to 304): neither fit ever
+  looked at the wood.
+- **Try 2, the wood and the reach in the same solve** (`kept`: each of his body's points deeper in the wood than
+  `WOOD_AIM` 0.1 px pushed out its shortest way, each holding leg past `STRETCH` of its length pulled toward its paw,
+  each push kept once found, as hard as `W_KEEP` 4 paws). Trees 8, 2 and 5 (today / try 1 / try 2):
+
+| | tree 8 | tree 2 | tree 5 |
+|---|---|---|---|
+| faulty ticks | 154 / 97 / 94 | 406 / 442 / 252 | 287 / 329 / 259 |
+| body in the wood | 123 / 77 / 59 | 399 / 426 / 234 | 256 / 304 / 194 |
+| reach misses | 21 / 25 / 27 | 9 / 26 / 13 | 4 / 18 / 28 |
+| worst reach miss, px | 0.56 / 0.26 / 0.64 | 1.01 / - / 0.83 | 0.11 / - / 0.95 |
+
+  The jolts as try 1 (tree 8's limb walk 0.42/0.99/3.36).
+- Two tries on one starting idea and the reach line missed both times, so stopped (the rule). **The idea assumed** the
+  grips can stay where they were picked while his body moves: moving him smooth and out of the bark never takes a paw
+  out of his leg's reach. It does: lifted off a bulge of bark, his shoulder leaves a grip picked in the hollow beside it
+  (tree 5: 4 misses to 28). A real badger does the other thing: his paw goes down where his leg reaches from where his
+  body is, on the bulge if that is where it reaches.
+- **A new starting idea, for the user's yes: the grips last.** His body as try 2 makes it (smooth, out of the wood);
+  then each hold's grip looked for again around where that body's leg reaches, a grip past reach never taken (a wider
+  ring if nothing near holds), and his body not moved again after, so nothing can undo it. `mend_grips` already looks
+  again, but around the clip's stride spot and only to beat the old grip's score.
+- Kept in the tool meanwhile: try 2. The pages still show today's fit.
+
 **Step 4, the climb's own spine motion (the life).** The clips get the moves a climbing badger's back makes, real ideas
 used for the look: each stride bends his spine to the side, shoulders and hips swinging opposite ways (my pick 6 degrees
 at the chest and 5 at the hips on the limb walk); his shoulders roll toward the front paw that reaches (4 degrees); his
