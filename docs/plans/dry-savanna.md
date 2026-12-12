@@ -477,41 +477,18 @@ upper block, the 5 growth forms, the wall-hugging form and the plant gate's chec
 **Waiting for the user's look.** Then each approved block goes into the game by the plant maker's and the acacias'
 ways, and new land places them by the dryness number (this plan's steps 2 and 3).
 
-## The grass of Astra's picture (2026-12-12, branch `claude/astra-grass`; looks only)
+## The grass: left for another time (2026-12-12, branch `claude/drylands-plants`)
 
-**How it got here.** The user: "I like Astra's grass a lot more, it just looks prettier", then, shown a remake
-painted on flat cards in an orange gold: "delete that, let's start over, I should have specified I meant this
-grass [`ground-seasons.png`] and give it more colour". The card remake and the first pale straw turf are deleted
-(in git at `2083fcc7`). Two tries had painted the grass from the picture's average colours; this one starts from
-what a tuft in the picture is made of.
+The user liked the grass of Astra's `ground-seasons.png` more than today's dry grass. Two remakes were tried on the
+page (flat cards in gold; then blades a pixel square with pale tips, in four colour families) and neither was it.
+The user: "Let's just delete the grass, I'll make it another time; all the other plants look great so let's stick
+with those." Both remakes are off the page (kept in git at `2083fcc7` and `c0f05476`), and the page is as it was
+first shown: the scenes stand in the game's own dry grass on the pale straw turf.
 
-**What a tuft in the picture is:** a handful of upright posts a pixel square, standing apart with the turf showing
-between them, uneven in height, flat in colour with a lit front and a darker side, red-brown at the foot, many
-ending in a pale pixel set off to one side. The turf is a patchwork, every pixel its own flat colour.
+**Settled by this:** the other looks are approved (the shepherd's tree, mopane, corkwood, black thorn, aloe,
+sansevieria, sickle bush, devil's claw, tsamma melon, stones and twigs). **Not settled, the user's to make:** the
+dry grass's new look, and with it the turf's colour, since the two have to match (and the silver Bushman grass
+and the first shoots after rain, which are grass too). Do not remake the grass unasked.
 
-**On the page now** (`tools/drylands/look_plants.py` `grass_tuft`, `grass_sheet`, `gold_grass`, `silver_grass`;
-`look_paint.py` `patchwork`, `gold_top`; the pad "The grass"; the switch "Grass" puts today's dry grass back):
-
-- **The grass:** each blade a box a pixel square, each tip a pixel cube beside its top; the light painted on
-  (elements with `"shade": false`: sunlit to the south, half lit east and west, shaded north; four blades in ten
-  a tone darker, as if in the others' shade), so a tuft keeps the picture's colours in the game and is never turned.
-  Fourteen shapes: low, short and mid (the game's `dry_grass` block, one picked at random by its block state) and
-  tall (`tall_dry_grass`).
-- **More colour:** four families mixed through a field, gold (the picture's own), a deeper amber, a pale blond and
-  a rust red, a tuft mostly one family with a blade or two of another; every blade red-brown at the foot and pale
-  at the tip. One 32 x 32 sheet, a column of paint a tone.
-- **Green, drying, dry:** the game's three steps as three sheets, the green from the picture's own shoots (its
-  right half); the first shoots after rain are the low tufts in green.
-- **Silver Bushman grass:** the same blades, the tallest ending in cream feathery heads (it was flat cards).
-- **Gold turf and red earth:** both a patchwork from the picture's measured colours, the turf with olive gold,
-  warm orange and pale straw added. The turf is still a block of our own (the finding above stands).
-- **The woodland:** no second grass. The same grass on Minecraft's olive floor, more of it tall and more of it
-  green or green at the foot, the wetter the land (scene "The last shade").
-
-**Into the game (not built; the code half):** the blocks, their growth steps, what termites and grazers eat, fire
-and the bare patches stay as they are; only the models and textures of `dry_grass` and `tall_dry_grass` change.
-**The cost is the open question:** a tuft is 25 to 105 faces where today's crossed cards are 4 (about fifteen
-times as many on average), in every chunk of savanna. It must be measured in the game (frames over a grass field,
-chunk build time) before it is built for good; if it is too heavy, the first lever is fewer blades a tuft, the
-second the tall form on cards. The painted light means a field is brightest seen from the south and dimmer from
-the north.
+One thing learned for whoever builds it: blades as little boxes cost 25 to 105 faces a tuft where today's crossed
+cards are 4, so that way needs measuring in the game first.
