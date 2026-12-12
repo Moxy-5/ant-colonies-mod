@@ -250,6 +250,58 @@ if (mode === 'shapes') {
     console.log('  dry land across (at its widest places):          ', quantiles(core));
     console.log('  the same on the drier half:                      ', quantiles(coreDrySide));
     console.log('  river to river (at the middles between rivers):  ', quantiles(gaps));
+} else if (mode === 'ends') {
+    // The rivers end where the land turns dry: wet side (rivers, floodplain, woodland between them), a fade where the
+    // rivers narrow to nothing (open woodland), then dry savanna with no river at all. All by the humidity.
+    const s = parseInt(rest[0] || '0', 10);
+    const rule = {dryAt: -0.05, fade: 0.06};
+    for (const kv of rest.slice(1)) {
+        const [k, v] = kv.split('=');
+        rule[k] = parseFloat(v);
+    }
+    const RIVER_HALF = [0.05, 0.15, 0.17, 0.125, 0.10, 0.07, 0.05];
+    const sum = {river: 0, flood: 0, wood: 0, open: 0, dry: 0, high: 0};
+    const fadeWidth = [], dryAcross = [], typicalDry = [];
+    for (const m of maps) {
+        const n = m.side * m.side, codes = m.codes[s], side = m.side;
+        const cls = new Uint8Array(n).fill(255); // 0 river 1 flood 2 wood 3 open 4 dry 5 high
+        for (let c = 0; c < n; c++) {
+            const code = codes[c];
+            if (code < 1 || code > 5) continue;
+            if (code === 2 || code === 3) { cls[c] = 5; continue; }
+            const t = Math.max(0, Math.min(1, (m.humidity[c] - (rule.dryAt - rule.fade)) / (2 * rule.fade)));
+            let slice = 0;
+            while (slice < INLAND_EDGES.length && m.inland[c] >= INLAND_EDGES[slice]) slice++;
+            const w = Math.abs(m.weirdness[c]);
+            cls[c] = t <= 0 ? 4 : w < RIVER_HALF[slice] * t ? 0 : w < FLOOD_HALF[slice] * t ? 1 : t >= 1 ? 2 : 3;
+        }
+        const names = ['river', 'flood', 'wood', 'open', 'dry', 'high'];
+        const here = {river: 0, flood: 0, wood: 0, open: 0, dry: 0, high: 0};
+        for (let c = 0; c < n; c++) if (cls[c] !== 255) here[names[cls[c]]]++;
+        const all = Object.values(here).reduce((a, b) => a + b, 0);
+        console.log(`seed ${m.seed}: ` + Object.entries(here).map(([k, v]) => `${k} ${(100 * v / all).toFixed(1)}%`).join(', '));
+        for (const k in here) sum[k] += here[k];
+        const fromWet = distance(Uint8Array.from(cls, v => v <= 2 ? 1 : 0), side, m.step);
+        const intoDry = distance(Uint8Array.from(cls, v => v === 4 ? 0 : 1), side, m.step);
+        for (let i = 1; i < side - 1; i++) for (let j = 1; j < side - 1; j++) {
+            const c = i * side + j;
+            const around = [c - 1, c + 1, c - side, c + side, c - side - 1, c - side + 1, c + side - 1, c + side + 1];
+            if (cls[c] === 3 && around.some(k => cls[k] === 4)) fadeWidth.push(fromWet[c]);
+            if (cls[c] === 4 && intoDry[c] >= 2 * m.step && around.every(k => intoDry[k] <= intoDry[c])) dryAcross.push(2 * intoDry[c]);
+        }
+        const kinds = Uint8Array.from(cls, v => v === 4 ? SAVANNA : v === 255 ? OCEAN : 2);
+        typicalDry.push(patches(kinds, side, m.step, SAVANNA).typical);
+        const rgb = new Int32Array(n);
+        const col = [COLOURS.river, COLOURS.flood, COLOURS.wood, COLOURS.open, COLOURS.dry, COLOURS.high];
+        for (let c = 0; c < n; c++) rgb[c] = cls[c] !== 255 ? col[cls[c]] : KIND_COLOURS[codes[c] - 16];
+        png(path.join(folder, `drylands_ends_${m.seed}.png`), side, rgb);
+    }
+    const all = Object.values(sum).reduce((a, b) => a + b, 0);
+    console.log('rule', JSON.stringify(rule));
+    console.log('ALL: ' + Object.entries(sum).map(([k, v]) => `${k} ${(100 * v / all).toFixed(1)}%`).join(', '));
+    console.log('  the fade, wet land to dry land (10/25/50/75/90):', quantiles(fadeWidth));
+    console.log('  dry land across at its widest places:          ', quantiles(dryAcross));
+    console.log('  typical dry stretch (as a round patch) by seed:', typicalDry.join(' '));
 } else {
     console.log('modes: shapes | split <shape index> [k=v ...]');
 }
