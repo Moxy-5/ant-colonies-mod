@@ -21,7 +21,10 @@ many limb steps as its top is long), then laid on the real tree grips first, bod
    once to his four paws: a holding paw pulls toward its grip, a swinging paw toward its place eased from its last
    grip to its next against his body, each sole turns him a little square to its wood; then his body's points in the
    wood are pushed out and a leg stretched too far pulled in, in the same solve. No tick is fitted on its own, so none
-   jolts. Grips and body are found three rounds over, each round's grips looked for from the last round's body.
+   jolts. Grips and body are found three rounds over, each round's grips looked for from the last round's body; then
+   the grips last: each grip his finished body's leg cannot reach through its hold, or that puts his paw inside
+   himself, is looked for again every half px round it, one that reaches and stays out of him taken; his body is not
+   moved after.
 4. The swings and the tail. A paw between two holds swings as the clip swings it, the difference between its grips
    eased in, out round his side only as far as the wood beside him leaves room, lifted along its wood where it must
    be; his tail is lifted toward his back where the clip's tail would go into the real wood, eased a few degrees a
@@ -206,6 +209,9 @@ TAIL_RATE = 4.0   # his tail lifts off the wood or settles back at most this man
 RING = [(0.0, 0.0)] + [(r * math.cos(k * math.pi / 4), r * math.sin(k * math.pi / 4))
                        for r in (1.5, REACH_PX) for k in range(8)]   # where round the stride's spot a grip is tried, px
 WIDE_RING = [(r * math.cos(k * math.pi / 4), r * math.sin(k * math.pi / 4)) for r in (4.5, 6.0) for k in range(8)]
+FINE = [(x * 0.5, y * 0.5) for x in range(-8, 9) for y in range(-8, 9) if x * x + y * y <= 64]   # grips last: every
+                  # half px out to 4 px round a spot (docs/plans/soft-spine.md, "grips last")
+SOLVER_REACH = 0.985   # a leg reaches this much of its length at most (badger_clips' leg solver); past it a paw misses
 EYE = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 
 
@@ -585,20 +591,90 @@ class Layer:
                          "n": C.unit(F.to_world(self.nrel[t][mid])), "lifted": 0.0, "moved": 0.0, "none": True}
                 self.grips[t][k] = g
 
-    def mend_grips(self):
-        """After his last body: each hold whose leg is past the checks' lines somewhere in it (his body moved a little
-        since its grip was picked) looks again on this body, and takes the new grip if his leg is better off."""
+    def in_reach(self, tag, wrist, a, b):
+        """Whether his leg reaches a grip at every tick of the hold a to b, his body where it is now."""
+        lo, L = self.span[tag]
+        for i in range(a, b + 1):
+            d = vlen(vsub(wrist, self.F[i].world(self.sh[tag][i]))) / PX
+            if d > SOLVER_REACH * L or d < lo:
+                return False
+        return True
+
+    def free(self, tag, wrist, R, a, b):
+        """Whether a paw gripping here stays out of his own body (the checks' "in himself") at every tick of the hold
+        a to b, his body where it is now."""
+        piv = self.badger.bones[LEGS[tag][2]]["pivot"]
+        pts = [vadd(wrist, sc(mat_vec(R, vsub(q, piv)), PX)) for q, k in self.badger.pts[LEGS[tag][2]]]
+        for i in range(a, b + 1):
+            if self.badger.inside_any(self.pose[i], P.TORSO, [self.F[i].model(q) for q in pts], 1.0):
+                return False
+        return True
+
+    def last_grip(self, tag, a, b, g0):
+        """Grips last (docs/plans/soft-spine.md, "grips last"): a hold's grip looked for again on his finished body,
+        every half px round its grip and round the clip's stride spot (then the wide ring), dropped and seated as grip
+        does; a grip his leg cannot reach at every tick of the hold, or that puts his paw inside himself, is never
+        taken, the rest scored as grip scores them (his leg's comfort through the hold, how far from the stride's spot, how far lifted). The grip or None."""
+        tree, full = self.tree, self.badger.pts[LEGS[tag][2]]
+        mid = (a + b) // 2
+        F = self.F[mid]
+        w = F.world(self.rel[tag][mid])
+        n0 = C.unit(F.to_world(self.nrel[tag][mid]))
+        R0 = mat_mul(F.m, self.Rrel[tag][mid])
+        e1 = C.unit(cross(n0, [1.0, 0.0, 0.0] if abs(n0[0]) < 0.9 else [0.0, 0.0, 1.0]))
+        e2 = cross(n0, e1)
+        h0 = dot(w, n0)
+        seen = set()
+        for spots in ([(g0["wrist"], d) for d in FINE] + [(w, d) for d in FINE], [(w, d) for d in WIDE_RING]):
+            cands = []
+            for c, (da, db) in spots:
+                hit = tree.cast(vadd(vadd(c, vadd(sc(e1, da * PX), sc(e2, db * PX))), sc(n0, 6 * PX)), sc(n0, -1.0), 0.75)
+                if not hit or hit["what"] != "wood":
+                    continue
+                key = tuple(round(x * 512) for x in hit["at"])
+                if key in seen:
+                    continue
+                seen.add(key)
+                nf = hit["normal"]
+                for n in ([nf] if dot(nf, n0) >= math.cos(math.radians(TILT)) else []) + (
+                        [n0] if dot(nf, n0) < math.cos(math.radians(5.0)) else []):
+                    R = mat_mul(minrot(n0, n), R0)
+                    wrist, lifted = self.seat(tag, hit["at"], R, n, self.few[tag])
+                    if lifted <= 3.0 and self.in_reach(tag, wrist, a, b):
+                        off = (dot(wrist, n0) - h0) / PX
+                        cands.append(((vlen(vsub(wrist, w)) / PX) ** 2 + 0.25 * off * off + 4.0 * lifted, hit, n, R))
+            best = None
+            for _, hit, n, R in sorted(cands, key=lambda c: c[0])[:12]:
+                wrist, lifted = self.seat(tag, hit["at"], R, n, full)
+                if lifted > 3.0 or not self.in_reach(tag, wrist, a, b) or self.gap(tag, wrist, R, n) > 0.45 \
+                        or not self.free(tag, wrist, R, a, b):
+                    continue
+                moved = vlen(vsub(wrist, w)) / PX
+                off = (dot(wrist, n0) - h0) / PX
+                over = self.comfort(tag, wrist, R, range(a, b + 1)) * 3.0 / (b - a + 1)
+                score = 10.0 * over + moved ** 2 + 0.25 * off * off + 4.0 * lifted
+                if best is None or score < best[0]:
+                    best = (score, {"wrist": wrist, "R": R, "n": list(n), "lifted": lifted, "moved": moved})
+            if best:
+                return best[1]
+        return None
+
+    def last_grips(self):
+        """Grips last: after his last body, each hold his leg cannot reach through, whose paw is inside himself, or
+        that holds past the checks' lines somewhere, looks again (last_grip): a grip within reach and out of himself
+        is taken where the old one was not, or where his leg is better off. His body is not moved again after, so nothing undoes it."""
         mended = 0
         for t in TAGS:
             for k, (a, b) in enumerate(self.holds[t]):
                 g0 = self.grips[t][k]
                 if g0.get("none"):
                     continue
+                ok0 = self.in_reach(t, g0["wrist"], a, b) and self.free(t, g0["wrist"], g0["R"], a, b)
                 was = self.comfort(t, g0["wrist"], g0["R"], range(a, b + 1))
-                if was <= 0.0:
+                if ok0 and was <= 0.0:
                     continue
-                g = self.grip(t, a, b, True)
-                if g is not None and self.comfort(t, g["wrist"], g["R"], range(a, b + 1)) < was:
+                g = self.last_grip(t, a, b, g0)
+                if g is not None and (not ok0 or self.comfort(t, g["wrist"], g["R"], range(a, b + 1)) < was):
                     self.grips[t][k] = g
                     mended += 1
         return mended
@@ -985,7 +1061,7 @@ class Layer:
             self.fit_body()
         self.pick_grips(whole=True)   # the last grips judged on his body, every tick of each hold
         self.fit_body()               # his body fitted to them (a leg stretched too far pulls him to it)
-        self.mended = self.mend_grips()   # and a grip his last body has left uncomfortable looked for again
+        self.mended = self.last_grips()   # and the grips last: each looked for again within his finished body's reach
         paws, bones = self.lay()
         last = {}
         out = [self.posed(i, paws, bones, last) for i in range(len(self.ticks))]

@@ -157,6 +157,49 @@ never disagree, since they are bends on the one waist. The bends kept straight b
   again, but around the clip's stride spot and only to beat the old grip's score.
 - Kept in the tool meanwhile: try 2. The pages still show today's fit.
 
+**Grips last, as built (2026-12-12, the user: "Yes, grips last"; `tools/badger_lay.py`'s `last_grips`, `last_grip`,
+`in_reach`, `free`; replaces `mend_grips`).** After the last body fit, each hold whose grip his leg cannot reach at
+some tick of the hold (past `SOLVER_REACH` 0.985 of its length, the leg solver's limit, or folded shorter than its
+shortest), or whose paw lies inside himself (the checks' own "in himself" test, every point of the paw), or that is
+past the checks' lines somewhere, is looked for again: every half px round its grip and round the clip's stride spot
+out to 4 px (`FINE`), then the wide ring; a grip out of reach or inside him is never taken, the rest scored as `grip`
+scores them. His body is not moved after. Found on the way: on tree 5, 13 of its 15 holds past reach had wood in
+reach for the whole hold within 2.5 px of its grip; the old search tried a coarse ring and swapped only for a better
+score. Trying it: with reach alone his paws went into his chest (tree 2: 16 to 43 ticks); with the inside test too,
+first on a quarter of the paw's points (it missed them), then on all.
+
+All eight trees, today (step 1 only) / try 1 of body first / as built:
+
+| | faulty ticks | reach | body in the wood | in himself | wrist | touching | slides |
+|---|---|---|---|---|---|---|---|
+| tree 8 | 154 / 97 / 117 | 21 / 25 / 12 | 123 / 77 / 68 | 26 / 9 / 2 | 11 / 10 / 53 | 2 / 0 / 0 | 2 / 4 / 4 |
+| tree 1 | 326 / 298 / 151 | 104 / 70 / 46 | 264 / 239 / 118 | 40 / 23 / 6 | 75 / 46 / 44 | 48 / 8 / 5 | 32 / 18 / 26 |
+| tree 2 | 406 / 442 / 221 | 9 / 26 / 6 | 399 / 426 / 203 | 16 / 19 / 8 | 80 / 33 / 40 | 0 / 0 / 0 | 3 / 14 / 3 |
+| tree 4 | 236 / 230 / 190 | 15 / 14 / 10 | 221 / 207 / 112 | 21 / 17 / 8 | 56 / 43 / 55 | 0 / 1 / 0 | 6 / 5 / 4 |
+| tree 5 | 287 / 329 / 260 | 4 / 18 / 16 | 256 / 304 / 196 | 8 / 19 / 19 | 36 / 51 / 67 | 0 / 0 / 0 | 0 / 16 / 5 |
+| tree 6 | 1,112 / 994 / 863 | 84 / 125 / 57 | 988 / 885 / 701 | 47 / 97 / 56 | 211 / 206 / 206 | 13 / 5 / 0 | 27 / 68 / 27 |
+| tree 7 | 34 / 6 / 2 | 1 / 4 / 0 | 19 / 0 / 0 | 6 / 1 / 1 | 20 / 1 / 1 | 0 / 0 / 0 | 2 / 0 / 0 |
+| tree 12 | 577 / 456 / 368 | 56 / 36 / 11 | 511 / 391 / 282 | 31 / 35 / 8 | 100 / 34 / 122 | 19 / 3 / 2 | 32 / 15 / 7 |
+| all | 3,132 / 2,852 / 2,172 | 294 / 318 / 158 | 2,781 / 2,529 / 1,680 | 195 / 220 / 108 | 589 / 424 / 588 | 82 / 17 / 7 | 104 / 140 / 76 |
+
+The jolts (turn change a tick, degrees, mean/95th in 100/worst; the guide's own in brackets): tree 8 0.38/1.15/8.61
+(0.31/1.14/8.70), tree 1 0.54/2.90/8.01 (0.45/2.81/7.87), tree 2 0.35/1.56/6.01 (0.27/1.74/6.01), tree 4
+0.34/1.28/6.00 (0.24/1.45/6.01), tree 5 0.30/1.06/6.49 (0.21/1.02/6.93), tree 6 0.46/1.34/15.25 (0.32/1.16/14.83),
+tree 7 0.33/2.04/5.11 (0.28/2.10/5.11), tree 12 0.36/1.27/5.43 (0.24/1.13/5.44); today's worst ticks were 20.7, 64.3,
+18.4, 45.9, 16.0, 61.2, 11.7 and 177.8.
+
+- **Against the done lines:** the jolts meet step 2's (every tree's worst tick the guide's own, the average 0.05 to
+  0.14 degrees above it). Step 3's: body in the wood fewer on every tree; holds past reach fewer on every tree but tree
+  5 (4 to 16, at most 0.95 px): there his body kept off the bark, his paws in reach and out of his chest cannot all be
+  had with the clip's stride (today kept its 4 by leaving his body in the bark on 256 ticks). Wrist faults the same in
+  all, more on trees 8, 5 and 12 (a grip in reach taken over one with a straighter wrist). Two tries on grips last;
+  not tuned further.
+- Pictures looked at (today beside new): tree 2 and 5 up and down the trunk, trees 8 and 1 on the limb; his chest
+  bends over a step on the limb with his hips level, nothing broken or folded wrong. "The Badger Climbs Real Trees"
+  republished (version 1797074071-3e9c).
+- If more is wanted on tree 5: a stride that shortens where the bark will not let his legs reach (the clips' timing,
+  which this plan does not change: the user's call).
+
 **Step 4, the climb's own spine motion (the life).** The clips get the moves a climbing badger's back makes, real ideas
 used for the look: each stride bends his spine to the side, shoulders and hips swinging opposite ways (my pick 6 degrees
 at the chest and 5 at the hips on the limb walk); his shoulders roll toward the front paw that reaches (4 degrees); his
