@@ -1056,13 +1056,20 @@ class Layer:
                 "air": tk.get("air", False),
                 "rows": K.check_tick(self.tree, badger, fr, pose, pw, last, tk.get("air", False))}
 
-    def run(self):
+    def run(self, note=lambda stage: None):
+        """note: told after each stage ("grips", "body", "last"), so the game's copy of the rule can be held to every
+        stage's answer (tools/badger_climb_game.py golden)."""
         for _ in range(ROUNDS):
             self.pick_grips()
+            note("grips")
             self.fit_body()
+            note("body")
         self.pick_grips(whole=True)   # the last grips judged on his body, every tick of each hold
+        note("grips")
         self.fit_body()               # his body fitted to them (a leg stretched too far pulls him to it)
+        note("body")
         self.mended = self.last_grips()   # and the grips last: each looked for again within his finished body's reach
+        note("last")
         paws, bones = self.lay()
         last = {}
         out = [self.posed(i, paws, bones, last) for i in range(len(self.ticks))]

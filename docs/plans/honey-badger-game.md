@@ -11,7 +11,8 @@ step 5 of `docs/plans/honey-badger-hive-raid.md`: his own life first, so the rai
 2. **His soft back drawn in the game: built 2026-12-12** (`docs/plans/soft-spine.md`, "Step 5, as built": the framework's
    `client/SoftMesh`, the body plan's `soft`): his curl asleep and the climb bend his spine past where his boxes open a notch.
 3. The climb on real trees in the game (the raid plan's way up, `tools/badger_lay.py`'s rule copied into Java): **planned
-   2026-12-12, `docs/plans/honey-badger-climb-game.md`** (steps A to D; by command only till the raid is in).
+   2026-12-12, `docs/plans/honey-badger-climb-game.md`** (steps A to D; by command only till the raid is in). **Step A, the
+   rule in the game's code, built 2026-12-12;** next B, he climbs by command.
 4. The raid at the comb, with the bees' answer (the raid plan; its moves are being made offline in their own session).
 5. Later, each its own step: his own burrow; snakes and the spider's burrow dug out; young ones.
 

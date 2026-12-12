@@ -14,8 +14,10 @@ import org.junit.jupiter.api.Test;
 
 import com.antcolonies.savanna.block.AcaciaLeavesBlock;
 import com.antcolonies.savanna.block.AcaciaLimbBlock;
+import com.antcolonies.savanna.block.AcaciaRootBlock;
 import com.antcolonies.savanna.block.TreeLeavesBlock;
 import com.antcolonies.savanna.block.hive.HiveStage;
+import com.antcolonies.savanna.climb.WoodReader;
 import com.antcolonies.savanna.registry.TreeBlocks;
 import com.antcolonies.savanna.tree.TreeHoles;
 import com.antcolonies.savanna.tree.acacia.LimbCubes;
@@ -28,7 +30,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 
 /**
  * The honey badger's hive raid, step 0 (the user, 2026-12-10: "lets measure the trees first than we can make a proper
@@ -142,46 +143,18 @@ public class BadgerHiveReachTest {
                 if (y < 0) {
                     continue;
                 }
-                BlockState s = e.getValue();
-                LimbCubes c = cubes.get(k);
-                if (s.getBlock() instanceof AcaciaLimbBlock) {
-                    if (c != null) {
-                        for (int b = 0; b < 64; b++) {
-                            if ((c.all() & (1L << b)) != 0) {
-                                put(x, y, z, b & 3, b >> 4, (b >> 2) & 3, WOOD);
-                            }
-                        }
-                    } else {
-                        put(x, y, z, 1, 1, 1, WOOD);
-                    }
-                    AcaciaLimbBlock.Leaf leaf = s.getValue(AcaciaLimbBlock.LEAF);
-                    if (leaf != AcaciaLimbBlock.Leaf.NONE) {
-                        cell(x, y, z, LEAF, leaf.rim() ? 2 : 0);
-                    }
-                } else if (WildHives.passable(s)) {
-                    continue;
-                } else if (leafy(s)) {
-                    cell(x, y, z, LEAF, 0);
-                } else if (EagleNests.fullWood(s)) {
-                    cell(x, y, z, WOOD, 0);
-                } else {
-                    // a branch or another part-block of wood: its collision boxes
-                    for (AABB box : s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs()) {
-                        for (int ly = 0; ly < 4; ly++) {
-                            for (int lz = 0; lz < 4; lz++) {
-                                for (int lx = 0; lx < 4; lx++) {
-                                    double cx = (lx + 0.5) / 4, cy = (ly + 0.5) / 4, cz = (lz + 0.5) / 4;
-                                    if (cx > box.minX && cx < box.maxX && cy > box.minY && cy < box.maxY && cz > box.minZ && cz < box.maxZ) {
-                                        put(x, y, z, lx, ly, lz, EagleNests.wood(s) ? WOOD : LEAF);
-                                    }
-                                }
-                            }
-                        }
+                WoodReader.Quarters q = WoodReader.of(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, e.getValue(), cubes.get(k));
+                boolean root = e.getValue().getBlock() instanceof AcaciaRootBlock;   // (in this survey only in his way)
+                for (int b = 0; b < 64; b++) {
+                    if (((q.wood() | q.inWay() | q.ground()) & (1L << b)) != 0) {
+                        put(x, y, z, b & 3, b >> 4, (b >> 2) & 3, (q.wood() & (1L << b)) != 0 && !root ? WOOD : LEAF);
                     }
                 }
             }
             for (int y = lower.getY(); y <= upper.getY(); y++) {
-                cell(upper.getX(), y, upper.getZ(), COMB, 0);
+                for (int b = 0; b < 64; b++) {
+                    put(upper.getX(), y, upper.getZ(), b & 3, b >> 4, (b >> 2) & 3, COMB);
+                }
             }
             for (int i = 0; i < v.length; i++) {
                 if (v[i] == WOOD) {
@@ -195,17 +168,6 @@ public class BadgerHiveReachTest {
                     double x = x0 + (qx + 0.5) / 4, z = z0 + (qz + 0.5) / 4;
                     if (x * x + z * z <= START * START) {
                         supports.add(idx(qx, qy, qz));
-                    }
-                }
-            }
-        }
-
-        /** Fills a cell's quarters from layer {@code fromLy} up (keeping wood already there). */
-        private void cell(int x, int y, int z, byte what, int fromLy) {
-            for (int ly = fromLy; ly < 4; ly++) {
-                for (int lz = 0; lz < 4; lz++) {
-                    for (int lx = 0; lx < 4; lx++) {
-                        put(x, y, z, lx, ly, lz, what);
                     }
                 }
             }

@@ -59,6 +59,8 @@ WOOD_DIR = {"up": (0, -1, 0), "+x": (1, 0, 0), "-x": (-1, 0, 0), "+z": (0, 0, 1)
 NEIGHBOURS = [(dx, dy, dz) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1) if (dx, dy, dz) != (0, 0, 0)]
 TURN = 6.0       # going round a corner of the bark (his back turning a quarter), in quarters walked
 APPROACH = 4     # a haul over an edge comes straight up the face under it this many quarters (my pick: a block)
+FENCE = 3        # he looks for a way no further than this many blocks out from the tree's own blocks (with no way up the
+                 # search went on over the open ground for ever)
 
 
 def leafy(tree, q):
@@ -84,6 +86,8 @@ class Way:
         self.tree = tree
         self.memo = {}
         self.fit = fit
+        self.yard = [(4 * (min(c[i] for c in tree.cells) - FENCE), 4 * (max(c[i] for c in tree.cells) + FENCE + 1))
+                     for i in (0, 2)]
         via = {}   # a node reached by a haul: the face nodes straight under its edge, in order
         q0 = tuple(math.floor(v * 4) for v in start)
         qg = tuple(math.floor(v * 4) for v in goal)
@@ -129,8 +133,9 @@ class Way:
                 for f2 in WOOD_DIR:
                     if f2 == f and L == 0:
                         continue
-                    if fit and f != "up" and f2 == "up" and not self.on_ground(q2):   # off a face onto a top in the
-                        continue   # tree (over its edge, or sideways or down onto a limb beside him): only by the haul
+                    if fit and f2 == "up" and not self.on_ground(q2) and (f != "up" or self.on_ground(q)):
+                        continue   # onto a top in the tree (off a face over its edge, or sideways or down onto a limb
+                        # beside him, or from the ground onto a low root step): only by the haul
                     pen = self.penalty(q2, f2)
                     if pen is None:
                         continue
@@ -179,7 +184,8 @@ class Way:
         t, wd = self.tree, WOOD_DIR[f]
         out = None
         add = lambda a, b, k=1: (a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2])
-        if (self.open(q) and t.wood(*add(q, wd)) and self.open(add(q, wd, -1)) and self.open(add(q, wd, -2))):
+        (x0, x1), (z0, z1) = self.yard
+        if (x0 <= q[0] < x1 and z0 <= q[2] < z1 and self.open(q) and t.wood(*add(q, wd)) and self.open(add(q, wd, -1)) and self.open(add(q, wd, -2))):
             if f == "up":
                 out = 2.0 * min(sum(0 if t.wood(*add(add(q, wd), a, k)) else 1 for k in (-1, 1))
                                 for a in ((1, 0, 0), (0, 0, 1)))

@@ -1,4 +1,4 @@
-# The honey badger climbs real trees in the game (planned 2026-12-12; no code yet)
+# The honey badger climbs real trees in the game (planned 2026-12-12; step A built 2026-12-12)
 
 The user, 2026-12-12: "Yes plan out his climb up real trees". Step 3 of `docs/plans/honey-badger-game.md`: the climb the user
 approved on the pages "The Badger Climbs Real Trees" and "The Badger's Back Comes Alive" (made offline:
@@ -37,15 +37,16 @@ along it, finds each paw's grip on the real wood, and fits his body to them); th
    No way, or ground that is not flat for his body's length before the face: he does not go.
 3. **The climb laid** (`climb/ClimbLayer`: the offline `Layer`): every game tick's place of his body and turn of each bone.
    The way up first, the way down while he climbs.
-4. **Judged before he goes:** the offline checks run on it too; a tree where more than one tick in five has a fault he leaves
-   alone (of the page's eight trees that is only tree 6, 35 in 100; the others 0 to 14). One rule instead of special ones for odd trees.
+4. **Judged before he goes:** the offline checks run on it too; a tree where something of him is over a pixel out of place on more
+   than one tick in twenty he leaves alone. One rule instead of special ones for odd trees. (Corrected in step A: the plan's line
+   was one tick in five with any fault, which turned down climbs that look right; "Step A, as built".)
 5. **Played:** the server moves his box along his body's place, no falling, no pushing, no pathfinding (`noPhysics`, as the spider
    in its shaft, `SpiderDen`); the game draws him exactly where the laid climb has him, his bones straight from it. No leg
    sums while drawing: **measured**, between two ticks a holding paw drifts at most 0.10 px (the line for a sliding foot is 0.15).
    In multiplayer the laid climb is sent once to who sees him (**measured** about 42 KB packed on the standard tree, less than a chunk or two).
 6. **The wood watched:** the blocks within his next second of climbing are compared with what was read; one differs, he lets go.
 
-The moves themselves come from a data file written by `tools/badger_clips.py` (`climbs/honey_badger.json`), so a move changed
+The moves themselves come from a data file written by `tools/badger_climb_game.py moves` (`climbs/honey_badger.json`), so a move changed
 offline changes in the game with no code. `badger_lay.py` stays the rule's home: changed there first, then copied, as the
 python's rail and the soft joints.
 
@@ -83,7 +84,7 @@ smell a hive from further than he roams (about 160 blocks; the hive book knows t
 
 ## The steps
 
-- **A. The rule in Java, matched to the page.** `Wood`, `ClimbWay`, `ClimbLayer`, the moves' data file. `badger_lay.py golden` writes its
+- **A. The rule in Java, matched to the page: built 2026-12-12 (below).** `Wood`, `ClimbWay`, `ClimbLayer`, the moves' data file. `badger_climb_game.py golden` writes its
   answers for three page trees (7: short and straight up; 2: round a corner; 8: over the edge and out on the limb); a build test holds the game to them,
   stage by stage (the way, the line, the grips, his body, every bone): done when no part of him is more than 0.05 px off. Where two grips score
   the same to the last digit the test takes either. The laid climbs drawn from the game's own numbers on the page's viewer,
@@ -114,3 +115,53 @@ Films of B and D are written as scenes and wait for the user's go.
   fed the offline answer of the one before, so a real mistake is told from a coin toss.
 - **The ground at real trees' feet.** Known only after C's count.
 - **Faults still left in the approved climbs** (one tick in 20 to one in 7, mostly a tenth to half a pixel): unseen at play distance I think; the film will tell.
+
+## Step A, as built (2026-12-12, the user: "Yes start step A")
+
+**The game works out the approved climbs itself, to a ten-thousandth of a pixel.** Package `com.antcolonies.savanna.climb`, with no badger in
+it but in the data file, so another climber can use it:
+
+| | |
+|---|---|
+| `TreeClimb.plan(moves, wood, start, goal)` | the whole climb, up and down; `why` says why not (null: he climbs) |
+| `WoodReader` | the world's blocks at quarter size: wood, leaves in the way, ground, a comb's wax (`read(level, foot, from, to)` for step B; the tree survey reads through it too, one copy) |
+| `Wood` | that copy, asked by everything else; on no game thread |
+| `ClimbWay`, `Rail` | his way and the smooth line along it |
+| `PlainClimb` | the ready-made moves laid end to end |
+| `ClimbLayer`, `Paw`, `Curve` | the grips, his body fitted to them, the last grips |
+| `Posture`, `LegReach`, `ClimbCheck` | his bones posed, the legs solved, the checks |
+| `Moves` | `assets/antcolonies/climbs/honey_badger.json` (506 KB) |
+
+- **The match** (`ClimbRuleTest`, in every build, 30 s): page trees 7, 2 and 8, each stage fed the offline answer of the one before: 4,768 ticks, no
+  part of him more than 0.0001 px off, the faults the same ones. Where two grips are as good as each other to the last digit (one each side of
+  his stride's spot) the two sides may pick differently; the test counts that as right. `python tools/badger_climb_game.py look` lets the
+  game climb the page's eight trees with nothing fed to it, beside the page's: the same climbs but for such a pick near the foot of four of them
+  (about 70 ticks each, 1 to 3 px, looked at: as good).
+- **The time** (481 trees, the whole climb up and down, one thread): half within 2.6 s, **9 in 10 within 4.9 s**, the longest 8.6. The
+  done line (the way up in 5 s on 9 in 10) is met with the way down thrown in. A hundred times faster than offline.
+- **The trees** (all 481 of the survey's with a hanging comb):
+
+| | trees |
+|---|---|
+| **he climbs** | **290 (60%)** |
+| it would look wrong | 64 (13%) |
+| the top over the edge under two blocks long (the shelf, step D) | 58 (12%) |
+| no way up (why is not looked at yet; step D may open some) | 44 (9%) |
+| leaves in every way | 23 (5%) |
+| no flat ground at the foot | 2 |
+
+- **What "would look wrong" means was changed.** The plan's line (one tick in five with any fault) turned down 50 more trees whose climbs look
+  right: the checks are far finer than an eye, and most of their faults are a belly a third to half a pixel into the bark. Now each tick has
+  one number, how far the worst of him is out of place (`ClimbCheck.off`: himself in the wood, a paw off its hold or in the wood, a
+  slide), and he leaves a tree alone when it is over a pixel on more than one tick in twenty. All the page's trees pass (tree 6, the worst,
+  2 in 100). Looked at: the worst moments of three trees just inside the line.
+- **Corrected from the plan.** The 16 trees "not answered in 4 minutes" have no way up with today's moves: the search went on over the open ground
+  for ever. It now stays within 3 blocks of the tree (offline too, `badger_climb.FENCE`). And an acacia's root step is the tree's wood by its
+  own low shape, not a full block: he does not start his climb standing on one, nor step from the ground onto a low top but by the haul.
+- The tree survey (`BadgerHiveReachTest`) gives the same answers as before for every acacia; the figs' numbers moved a little (their root steps
+  read by their real shape).
+
+**For step B, found on the way:**
+- `ClimbWay` needs to be told where to go: today the survey's own search (`BadgerHiveReachTest.search`) gives the foot and the spot beside the
+  comb. In the game `ClimbWay` should pick the spot itself: the cheapest one from which the comb is in his reach.
+- The command should be able to send him up a tree he would leave alone, so the user can judge the line himself.
