@@ -320,3 +320,8 @@ server) and an offline tuner (`node tools/drylands/tune.js <folder> shapes | spl
 - So 60/30/10 and a deep outback cannot be had by sorting today's land into bands. **Waiting for the user's call**
   (Claude's pick: in the dry part of a savanna most river lines become dry sand beds, the plan's own "dry sand rivers",
   so the land's shaping fades the channel out by how dry the place is; the land shaping already reads the climate).
+- **The user on dry sand beds (2026-12-12):** real ones fill with sand and dirt, and empty channels would look weird in
+  the game. Claude's new pick: the rivers end where the land turns dry and the ground is filled level. Tried offline
+  (`tune.js ends 8 dryAt=0.08 fade=0.06`): dry 60.4 percent, woodland with open woodland 27.1, river and floodplain
+  12.2; dry stretches 1,450 to 1,750 across; the fade about 65 blocks, not 200 to 250. **Nothing built: the user asked
+  for Astra's second opinion first.** Every number, the costs and the questions: `docs/reviews/drylands-map-findings.md`.
