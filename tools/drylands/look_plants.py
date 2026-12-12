@@ -579,6 +579,73 @@ def shoots():
 
 
 # --- what the mod already has, drawn from its own files -------------------------------------------------------------
+# --- the gold grass (the dry grass remade after Astra's picture) -----------------------------------------------------
+GG_TONES = {   # a blade's foot, its shaded, plain and sunlit sides, its tip; a seed head where the grass carries one
+    "gold": {"base": (145, 100, 42), "shade": (178, 122, 50), "body": (218, 150, 56), "lit": (241, 172, 67),
+             "tip": (251, 203, 107), "head": None},
+    "olive": {"base": (84, 86, 38), "shade": (106, 104, 44), "body": (128, 122, 50), "lit": (146, 138, 56),
+              "tip": (146, 138, 56), "head": None},
+    "green": {"base": (78, 90, 24), "shade": (112, 126, 32), "body": (146, 160, 40), "lit": (172, 184, 50),
+              "tip": (202, 208, 88), "head": None},
+}
+GG_BOX = {"tall_a": (0, 0, 16, 28), "tall_b": (16, 0, 16, 28), "tall_c": (32, 0, 16, 22), "tall_d": (48, 0, 16, 22),
+          "mid_a": (0, 28, 16, 18), "mid_b": (16, 28, 16, 18), "short_a": (32, 22, 16, 13), "short_b": (48, 22, 16, 13),
+          "low_a": (32, 35, 16, 8), "low_b": (48, 35, 16, 8)}
+GG_SPAN = {"tall": (3, 12, 1), "mid": (3, 12, 1), "short": (4, 11, 1), "low": (4, 11, 2)}    # first and last column, step
+
+
+def gold_grass_sheet(look):
+    """Every tuft of the sheet in one look. The blades are the same in every look (one seed a tuft): a look is a
+    change of paint. drying: green at the foot, gold from the middle up (the game's grass dries from its tips).
+    wood: the woodland's, its foot the olive of Minecraft's savanna grass floor (a tuft's foot is its ground's colour)."""
+    img = sheet(64, 64)
+    for i, (key, (u0, v0, w, h)) in enumerate(GG_BOX.items()):
+        r = P.rng(300 + i)
+        x0, x1, step = GG_SPAN[key.split("_")[0]]
+        half = (x1 - x0) / 2 + 1
+        blades = []
+        for x in range(x0, x1 + 1, step):                  # upright blades side by side, a pixel wide, uneven in height
+            mid = 1 - abs(x - 7.5) / half
+            ht = h * (0.34 + 0.66 * r.random() ** 0.8) * (0.6 + 0.4 * mid)
+            if r.random() < 0.16:
+                ht *= 0.45                                 # a gap in the comb
+            out = (1 if x > 7.5 else -1) if abs(x - 7.5) > half - 3 or r.random() < 0.2 else 0
+            blades.append({"x": x, "ht": max(2.0, ht), "out": out,
+                           "tone": ("lit", "shade", "body")[(x + i) % 3] if r.random() < 0.75 else r.choice(("lit", "body"))})
+        blades.sort(key=lambda b: ("shade", "body", "lit").index(b["tone"]))    # the sunlit blades in front
+        for b in blades:
+            rows = int(round(b["ht"]))
+            for y in range(rows):
+                t = y / max(1, rows - 1)
+                x = b["x"] + b["out"] * ((t > 0.5) + (t > 0.8 and rows > 7))    # the outer blades lean out near the top
+                if not 0 <= x < w:
+                    continue
+                pal = GG_TONES["green" if look == "green" or (look == "drying" and t < 0.45) else
+                               ("olive" if look == "wood" and y < h * (0.16 + 0.16 * ((x * 7 + i) % 5) / 4) else "gold")]
+                c = pal[b["tone"]]
+                if y < max(1, h * 0.12):                   # the foot a step darker, the blade still showing
+                    c = P.mix(c, pal["base"], 0.55)
+                if y >= rows - (2 if rows > 9 else 1) and b["tone"] != "shade":
+                    c = pal["tip"]
+                img.putpixel((u0 + x, v0 + h - 1 - y), c + (255,))
+    return img
+
+
+def gold_grass():
+    low, short, mid, tall, thick = Model(), Model(), Model(), Model(), Model()
+    for m, a, b in ((low, "low_a", "low_b"), (short, "short_a", "short_b"), (mid, "mid_a", "mid_b"),
+                    (tall, "tall_a", "tall_b"), (thick, "tall_a", "tall_b")):
+        m.card(45, 0, 0, 16, GG_BOX[a][3], GG_BOX[a])
+        m.card(135, 0, 0, 16, GG_BOX[b][3], GG_BOX[b])
+    for m, parts in ((tall, (90,)), (thick, (90, 0))):
+        for part in parts:
+            m.card(part, 0, 0, 16, 22, GG_BOX["tall_c"], z=-4)
+            m.card(part, 0, 0, 16, 22, GG_BOX["tall_d"], z=4)
+    return plant(64, 64, {look: gold_grass_sheet(look) for look in ("gold", "wood", "drying", "green")},
+                 {"low": low, "short": short, "mid": mid, "tall": tall, "thick": thick},
+                 "The dry grass remade after Astra's picture: tufts of single blades, dark at the foot and lit at the tip.")
+
+
 def dry_grass():
     tex = ASSETS / "textures/block"
     sheets = {}
@@ -622,7 +689,7 @@ def all_plants():
     return {
         "black_thorn": black_thorn(), "aloe": aloe(), "silver_grass": silver_grass(), "sansevieria": sansevieria(),
         "sickle_bush": sickle_bush(), "devils_claw": devils_claw(), "tsamma": tsamma(), "stones": stones(),
-        "twigs": twigs(), "shoots": shoots(), "dry_grass": dry_grass(),
+        "twigs": twigs(), "shoots": shoots(), "dry_grass": dry_grass(), "gold_grass": gold_grass(),
         "raisin_bush": from_game("raisin_bush", "grown_0_leafy", "grown_0_leafy.png", "The raisin bush, in the game today."),
         "raisin_bush_ripe": from_game("raisin_bush", "grown_1_ripe", "grown_1_ripe.png", "The raisin bush with ripe fruit."),
         "impala_lily": from_game("impala_lily", "grown_0_flowering", "sheet.png", "The impala lily, in the game today."),

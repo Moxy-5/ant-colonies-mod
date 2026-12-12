@@ -22,6 +22,8 @@ RED = (174, 88, 56)
 DAMP = (128, 69, 47)
 SEED = (231, 205, 145)
 SHOOT = (132, 147, 67)
+GOLD = (198, 150, 64)      # the gold turf of Astra's picture (ground-seasons.png: 197, 140, 58), a little yellower
+WOOD_TINT = (191, 183, 85)  # Minecraft's own savanna grass colour: the woodland floor as it is today
 GRASS_TINT = TURF          # the dry savanna's grass colour, were it only a biome colour on Minecraft's grass block
 
 
@@ -105,6 +107,13 @@ def straw_top(seed=11, base=TURF):
             for i in range(ln):
                 img.putpixel((x, (y + i) % 16), colour + (255,))
     return img
+
+
+def gold_top(seed=14):
+    """The gold turf's top, from Astra's picture: a warm gold in loose blotches, darker thatch and lit straw mixed
+    pixel by pixel, with no strokes."""
+    return ground(GOLD, seed, 0.14, (((154, 112, 50), 16, 1), ((228, 180, 86), 14, 1), ((172, 126, 54), 10, 2),
+                                     ((214, 164, 72), 8, 2), ((140, 118, 54), 6, 1)))
 
 
 def turf_side(top, soil, seed=12):
@@ -333,14 +342,20 @@ def ground_set():
         "dirt": dirt, "coarse_dirt": vanilla("coarse_dirt"), "red_sand": vanilla("red_sand"),
         "gravel": vanilla("gravel"), "stone": vanilla("stone"),
         "grass_tinted_top": tinted(vanilla("grass_block_top"), GRASS_TINT),
+        "gold_turf_top": gold_top(),
+        "wood_grass_top": tinted(vanilla("grass_block_top"), WOOD_TINT),
     }
+    t["gold_turf_side"] = turf_side(t["gold_turf_top"], dirt, 15)
+    wood = vanilla("grass_block_side")
+    wood.alpha_composite(tinted(vanilla("grass_block_side_overlay"), WOOD_TINT))
+    t["wood_grass_side"] = wood
     t["straw_turf_side"] = turf_side(t["straw_turf_top"], dirt)
     side = vanilla("grass_block_side")
     over = tinted(vanilla("grass_block_side_overlay"), GRASS_TINT)
     side.alpha_composite(over)
     t["grass_tinted_side"] = side
     for name, top in (("turf", "straw_turf_top"), ("grass", "grass_tinted_top"), ("ochre", "ochre_earth"),
-                      ("stony", "stony_earth")):
+                      ("stony", "stony_earth"), ("gold", "gold_turf_top"), ("wood", "wood_grass_top")):
         for i in range(3):
             t["fringe_%s_%d" % (name, i)] = fringe(t[top], 50 + i * 7 + len(name))
         t["fringe_%s_c" % name] = fringe(t[top], 71 + len(name), corner=True)

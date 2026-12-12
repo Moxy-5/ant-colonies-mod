@@ -476,3 +476,34 @@ upper block, the 5 growth forms, the wall-hugging form and the plant gate's chec
 
 **Waiting for the user's look.** Then each approved block goes into the game by the plant maker's and the acacias'
 ways, and new land places them by the dryness number (this plan's steps 2 and 3).
+
+## The grass remade after Astra's picture (2026-12-12, branch `claude/drylands-grass`; the user: "I like Astra's grass a lot more, it just looks prettier ... it would mean remaking the current dead grass as well ... maybe we can make it look different for the woodland"; looks only)
+
+**What was wrong with the first try:** a pale lemon turf under today's beige dry grass with brown heads: two colours
+that do not belong together. Astra's picture (`ground-seasons.png`) is one warm gold: the turf (measured 197, 140,
+58) and the tufts on it (foot 145, 100, 42; blades 178 to 241; tips 251, 203, 107) are the same colour family, so a
+field reads as one sea of grass.
+
+**On the page now** (`tools/drylands/look_plants.py` `gold_grass`, `look_paint.py` `gold_top`; the pad "The grass";
+the switches "Grass" and "Turf" put today's dry grass and the first pale turf back to compare):
+
+- **Gold turf** (198, 150, 64, a little yellower than the picture so red earth keeps its contrast), mixed pixel by
+  pixel from five tones. Still a block of our own (the finding above stands).
+- **The grass:** each tuft a comb of upright blades a pixel wide, uneven in height, the outer ones leaning out, a
+  step darker at the foot and pale at the tip. Four heights: low, short, mid (all the game's `dry_grass` block,
+  three models picked at random by its block state) and tall (`tall_dry_grass`; a thick form with two more pairs
+  of cards for the woodland). The game's three growth steps in the new paint: green, drying (a green foot under
+  gold) and dry (gold).
+- **The woodland (my pick):** the same grass with one change of paint, its foot the olive of the woodland's floor
+  (Minecraft's grass block in the savanna's own colour, as today) under the same gold, and more of it tall and
+  thick. A russet red-gold with dark heads was tried first and read as burnt bracken on the green floor. The rule
+  that makes Astra's picture work is that a tuft's foot is its ground's colour; this keeps it in both lands.
+- The scenes' grass is now about as thick as the game places dry grass today (4 patches of 32 tries and one of 24
+  tall a chunk); the first pictures had it thinner.
+
+**Into the game (not built; the code half):** a look change only. The blocks, their growth steps, what termites
+and grazers eat, fire and the bare patches stay as they are; the textures and models of `dry_grass` and
+`tall_dry_grass` are replaced, the short block gaining three random models. The woodland's olive foot wants the
+tuft to know its land: my pick is a foot layer tinted by the biome's grass colour, as Minecraft tints its own grass
+(olive in the woodland, gold where the dry savanna's grass colour is gold), so no new block or state. The number of
+tufts does not change, so the termites' food does not either.

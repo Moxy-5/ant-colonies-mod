@@ -13,7 +13,7 @@ from . import look_paint as P
 from .look_trees import h3
 
 KINDS = ["turf", "straw", "grass", "ochre", "red", "redearth", "damp", "stony", "rock", "gravel", "coarse_dirt",
-         "red_sand", "dirt"]
+         "red_sand", "dirt", "gold", "wood"]
 
 
 def vn(x, z, scale, seed):
@@ -89,8 +89,8 @@ class Scene:
         self.things.append({"k": "player", "x": x + 0.5, "y": self.h[x][z], "z": z + 0.5})
         self.used.add((x, z))
 
-    def grass(self, look="dry", dense=0.55, tall=0.22, where=("turf",), field=None):
-        """The mod's dry grass in loose islands on the turf."""
+    def grass(self, look="gold", dense=0.55, tall=0.22, where=("turf",), field=None, thick=0.0):
+        """The gold grass in loose islands on the turf (the page's Grass switch shows today's dry grass in its place)."""
         for x, z in self.cells():
             if self.kind[x][z] not in where or (x, z) in self.used:
                 continue
@@ -99,7 +99,11 @@ class Scene:
                 continue
             if h3(x, 2, z, self.seed) < dense * max(0.0, min(1.0, (isle - 0.38) * 3.5)):
                 lk = look(x, z) if callable(look) else look
-                self.put("dry_grass", "tall" if h3(x, 3, z, self.seed) < tall else "short", x, z, lk, rot=0)
+                if h3(x, 3, z, self.seed) < tall:
+                    form = "thick" if h3(x, 4, z, self.seed) < thick else "tall"
+                else:
+                    form = ("low", "short", "short", "mid", "mid")[int(h3(x, 7, z, self.seed) * 5)]
+                self.put("gold_grass", form, x, z, lk, rot=90 * int(h3(x, 8, z, self.seed) * 4))
 
     def scatter(self, name, forms, n, where, look="", **more):
         tries = 0
@@ -147,13 +151,13 @@ def gold_plain():
         if s.kind[x][z] == "turf" and d < 1 and h3(x, 5, z, 7) < 0.6 * (1.1 - d):
             s.put("silver_grass", "tall" if h3(x, 6, z, 7) < 0.7 else "short", x, z, "dry", rot=s.r.choice((0, 180)) + s.r.uniform(-12, 12))
     s.player(41, 51)
-    s.grass()
+    s.grass(dense=0.85)
     shoots(s, 60)
     s.cam("walk", "Walking in", [36, 1.75, 62], [34, 3.0, 30], 52)
     s.cam("rise", "From a rise", [30, 9, 66], [34, 1.5, 34], 50)
     s.cam("shade", "Under the shepherd's tree", [52.5, 1.7, 44.5], [43, 3.6, 36], 62)
     s.cam("above", "From above", [32, 46, 78], [32, 0, 30], 40)
-    s.note("What you are looking at", "Open dry savanna far from water: straw-gold turf to the horizon, dry grass in loose islands with bare turf between, so you can see a long way.")
+    s.note("What you are looking at", "Open dry savanna far from water: gold turf to the horizon, the grass the same gold in loose islands with bare turf between, about as thick as the game places dry grass today. The Grass and Turf switches put today's dry grass and my first pale turf back, to compare.")
     s.note("Small bare openings", "Now and then the turf opens on a patch of red earth 3 to 7 blocks across, with a worn ochre rim. These are small on the gold plain; the big ones are in thorn country.")
     s.note("The silver drift", "A drift of silver Bushman grass crosses the front: cream plumes all leaning one way over a tawny base. It only looks different; as food it is the same dry grass.")
     s.note("The reward", "The plain's landmarks are a lone camel thorn, the shepherd's tree with its pale trunk and dark shade, and a baobab far off. The camel thorn and baobab are the game's own trees, as they are today.")
@@ -196,7 +200,7 @@ def red_thorn():
     s.scatter("stones", ["a", "b", "c"], 9, ("red", "ochre"))
     s.scatter("silver_grass", ["tall", "short"], 14, ("ochre",), "dry")
     s.player(30, 36)
-    s.grass(dense=0.4)
+    s.grass(dense=0.6)
     shoots(s, 50)
     s.cam("walk", "Walking in", [30, 2.0, 51], [33, 1.6, 30], 55)
     s.cam("rise", "From a rise", [30, 9, 62], [32, 0.5, 32], 50)
@@ -245,7 +249,7 @@ def rock_foot():
     s.scatter("stones", ["a", "c"], 6, ("ochre",))
     s.scatter("silver_grass", ["tall", "short"], 16, ("ochre",), "dry")
     s.player(30, 28)
-    s.grass(dense=0.45)
+    s.grass(dense=0.6)
     shoots(s, 30)
     s.cam("walk", "Walking in", [26, 2.0, 36], [24, 1.6, 16], 55)
     s.cam("rise", "From a rise", [28, 8, 44], [24, 0.5, 20], 50)
@@ -284,15 +288,21 @@ def last_shade():
         if s.kind[x][z] == "turf" and d < 1 and h3(x, 5, z, 9) < 0.5 * (1.1 - d):
             s.put("silver_grass", "tall" if h3(x, 6, z, 9) < 0.7 else "short", x, z, "dry", rot=s.r.choice((0, 180)) + s.r.uniform(-12, 12))
     s.player(38, 40)
-    s.grass(look=lambda x, z: "drying" if x + 6 * vn(x, z, 4, 5) < 21 else "dry", dense=0.75, tall=0.3, field=lambda x, z: x < 26)
-    s.grass(dense=0.5, field=lambda x, z: x >= 26)
+    edge = lambda x, z: x + 7 * vn(x, z, 5, 5)             # the woodland's floor ends in a ragged line
+    for x, z in s.cells():
+        if s.kind[x][z] == "turf" and edge(x, z) < 24:
+            s.kind[x][z] = "wood"
+    s.grass(look="wood", dense=1.0, tall=0.5, thick=0.45, where=("wood",))
+    s.grass(dense=0.9, tall=0.3, field=lambda x, z: edge(x, z) < 34)
+    s.grass(dense=0.7, field=lambda x, z: edge(x, z) >= 34)
     shoots(s, 50)
     s.cam("walk", "Walking out of the woodland", [3, 2.2, 36], [44, 3.2, 33], 55)
     s.cam("rise", "From a rise", [-2, 10, 52], [36, 1.0, 32], 50)
     s.cam("back", "Looking back at the trees", [58, 1.75, 42], [20, 4.0, 30], 58)
     s.cam("above", "From above", [32, 46, 78], [32, 0, 32], 40)
-    s.note("What you are looking at", "The edge where woodland gives way to the dry savanna. On the left the game's umbrella thorns, raisin bushes and an impala lily, the grass thicker and still a little green.")
-    s.note("How it thins", "Walking right, the tall green goes first, then the trees stand further apart (a camel thorn), then bare soil starts to show.")
+    s.note("What you are looking at", "The edge where woodland gives way to the dry savanna. On the left the woodland as it is today: Minecraft's grass floor, the game's umbrella thorns, raisin bushes and an impala lily.")
+    s.note("The woodland's grass (my pick)", "The same grass with one change of paint: its foot is the olive of the woodland's floor, its upper half the same gold, and more of it stands tall and thick. Same block, same shapes, same food for the termites.")
+    s.note("How it thins", "Walking right, the floor turns from Minecraft's olive grass to gold turf, the grass gets shorter, the trees stand further apart (a camel thorn), then bare soil starts to show.")
     s.note("The last shade", "The last tree before the open plain is a shepherd's tree, here in its wind-swept shape: the one patch of deep shade for a long way.")
     return s
 
@@ -308,8 +318,8 @@ def row(s, items, z, x0, step, tag_h=0):
 def pads():
     out = []
 
-    g = Scene("ground", "The ground", "block", 43, 15, 1, base="dirt", far=False, soft=False)
-    for i, (kind, label) in enumerate((("straw", "Straw turf (new block)"), ("grass", "Minecraft's grass, dry savanna colour"),
+    g = Scene("ground", "The ground", "block", 49, 15, 1, base="dirt", far=False, soft=False)
+    for i, (kind, label) in enumerate((("gold", "Gold turf, after Astra's picture (new block)"), ("straw", "Pale straw turf (my first try)"), ("grass", "Minecraft's grass, dry savanna colour"),
                                        ("ochre", "Worn ochre earth (new)"), ("redearth", "Red earth (new)"),
                                        ("damp", "Red earth, damp after rain"), ("stony", "Stony earth (new)"),
                                        ("rock", "Dusty stone (maybe)"))):
@@ -320,9 +330,9 @@ def pads():
         g.fill(13 + i * 6, 9, 17 + i * 6, 13, kind)
         g.things.append({"k": "tag", "x": 15.5 + i * 6, "y": 0, "z": 11.5, "tag": label, "th": 0.6})
     g.player(8, 11)
-    g.cam("walk", "Side by side", [21.5, 24, 40], [21.5, 0, 7.5], 40)
+    g.cam("walk", "Side by side", [24.5, 27, 44], [24.5, 0, 7.5], 40)
     g.cam("close", "Close", [12, 4.5, 11], [15.5, 0, 3.5], 40)
-    g.note("Straw turf", "Minecraft tints its grass block by the biome, and its grass texture is a mid grey, so even the gold colour #CCB060 comes out a dull mustard (second swatch). To get real straw gold the turf needs its own texture: the first swatch. My pick: our own straw turf.")
+    g.note("Gold turf", "The first swatch is the warm gold of Astra's picture, mixed pixel by pixel from five tones. The second is my first try, paler and yellower. Minecraft tints its grass block by the biome, and its grass texture is a mid grey, so even a gold biome colour comes out a dull mustard (third swatch): the gold needs a turf block of our own.")
     g.note("Red earth", "Matte rust red with tiny dark grains. Minecraft's red sand (bottom row) is brighter and orange, reads as desert, and falls into termite galleries, so this is a block of our own that termites and ants can dig like dirt.")
     g.note("Worn ochre earth", "The pale rim between turf and red earth, with bits of straw chaff. Minecraft's coarse dirt (bottom row) is much darker and browner, so I painted our own.")
     g.note("Stony earth", "Ochre-red soil with grey gravel flecks, for the ground near rock.")
@@ -370,6 +380,21 @@ def pads():
             s.note(*n)
         out.append(s)
         return s
+
+    plant_pad("gold_grass", "The grass", (
+        ("Low", ("gold_grass", "low", "gold"), {"keep": 1}), ("Short", ("gold_grass", "short", "gold"), {"keep": 1}),
+        ("Mid", ("gold_grass", "mid", "gold"), {"keep": 1}), ("Tall", ("gold_grass", "tall", "gold"), {"keep": 1}),
+        ("Woodland: tall", ("gold_grass", "tall", "wood"), {"keep": 1}),
+        ("Woodland: thick", ("gold_grass", "thick", "wood"), {"keep": 1}),
+        ("Drying (green foot)", ("gold_grass", "mid", "drying"), {"keep": 1}),
+        ("Green, regrown or after rain", ("gold_grass", "mid", "green"), {"keep": 1}),
+        ("Today's dry grass", ("dry_grass", "short", "dry"), {}), ("Today's tall dry grass", ("dry_grass", "tall", "dry"), {})),
+        2, "turf",
+        (("The grass, remade", "After Astra's picture: each tuft is a fan of single blades, dark amber at the foot, gold in the body and pale where the sun catches the tip, the same gold as the turf so a field reads as one sea of grass. Today's dry grass (the last two) is beige with brown heads."),
+         ("One block, four heights", "Low, short and mid are all the game's short grass block, picked at random as it is placed; tall is the tall grass block. Nothing changes for the termites or the grazers: the same blocks, the same food."),
+         ("Green, drying, dry", "The game's grass already grows back green, dries from the tips and ends dry. The same three steps in the new paint: green, a green foot under gold, gold."),
+         ("The woodland (my pick)", "The same grass with an olive foot, the colour of the woodland's floor, under the same gold, and standing taller and thicker. See it at the woodland's edge in the scene The last shade.")),
+        cam=(2.2, 1.5), near=2.6)
 
     plant_pad("black_thorn", "Black thorn", (
         ("Low fan", ("black_thorn", "fan", "leafy"), {}), ("Crooked fork", ("black_thorn", "fork", "leafy"), {}),
