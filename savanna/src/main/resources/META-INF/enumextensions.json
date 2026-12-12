@@ -257,6 +257,18 @@
         false,
         64
       ]
+    },
+    {
+      "enum": "net/minecraft/world/entity/MobCategory",
+      "name": "ANTCOLONIES_HONEY_BADGER",
+      "constructor": "(Ljava/lang/String;IZZI)V",
+      "parameters": [
+        "antcolonies:honey_badger",
+        1,
+        true,
+        false,
+        128
+      ]
     }
   ]
 }

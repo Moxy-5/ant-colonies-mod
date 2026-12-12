@@ -401,6 +401,7 @@ judge that.
 3. **The raid duets offline**, A and B, with the chunk and the honey layer: the user's OK.
 4. **The whole raid on the page**, up, raid and down on several trees, both ways: the user's OK.
 5. **The honey badger into the game**, his own life first (its own plan page from Neon's card), so the raid has a
-   badger to play on.
+   badger to play on. **Begun 2026-12-12 (`claude/honey-badger-game`, `docs/plans/honey-badger-game.md`): his life on the
+   ground is built; next his soft back in the game, then the climb.**
 6. **The raid in the game:** he finds a comb, finds the way, plays the pieces, the comb is raided, the bees come;
    tests `bees` and `land`; films wait for the user's go.

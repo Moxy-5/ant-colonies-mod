@@ -1,0 +1,236 @@
+# The honey badger in the game, frame by frame (2026-12-12, CLAUDE.md's hard rule: every clip filmed in the real game, frozen
+# and stepped, from three sides; docs/plans/honey-badger-game.md). WAITING FOR THE USER'S GO (no films till told, 2026-12-09).
+# Each clip on a still badger named film:<clip> (he plays only that clip, looped) on flat grass, from the side, three
+# quarters from the front and above, and from the front, each burst covering the whole clip; then a led badger sent along a
+# strip at his walk (1.0 blocks a second, setting 0.60) and his trot (1.7, setting 0.79), each up a 1-block step and on, and
+# back down it, his body recorded. The still badger faces east (+x): his nose 0.86 blocks ahead of his middle, his tail's
+# tip 0.88 behind, 0.5 wide, 0.65 tall: the cameras stand 2.8 off his middle at the side and front, 1.9 and 0.9 up at
+# three quarters, clear of him on every side (nothing else in the scene). Pictures are <clip>_<camera>_<nn>. Each badger is
+# sent down into the void when his clip is filmed.
+#   ./gradlew runFilm -PfilmScene=tools/film/honey_badger_frames.film   pictures in run-film/screenshots/honey_badger_frames/
+#   python tools/film_sheet.py run-film/screenshots/honey_badger_frames idle_side_ idle_side.png   (contact sheets)
+scene honey_badger_frames
+cmd time set noon
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 36 -61 -12 60 -50 12 minecraft:air
+cmd fill 36 -62 -12 60 -62 12 minecraft:grass_block
+lens 50
+wait 40
+cam side 0 0.05 -2.8
+cam three 1.9 0.9 -1.9
+cam front 2.8 0.05 0
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:idle"'}
+aim film:idle
+wait 10
+cmd tick freeze
+burst idle 18 4
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:mood_alert"'}
+aim film:mood_alert
+wait 10
+cmd tick freeze
+burst mood_alert 14 3
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:sniff_ground"'}
+aim film:sniff_ground
+wait 10
+cmd tick freeze
+burst sniff_ground 15 3
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:walk"'}
+aim film:walk
+wait 10
+cmd tick freeze
+burst walk 14 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:trot"'}
+aim film:trot
+wait 10
+cmd tick freeze
+burst trot 12 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:run"'}
+aim film:run
+wait 10
+cmd tick freeze
+burst run 11 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:snarl_threat"'}
+aim film:snarl_threat
+wait 10
+cmd tick freeze
+burst snarl_threat 16 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:bite_lunge"'}
+aim film:bite_lunge
+wait 10
+cmd tick freeze
+burst bite_lunge 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:dig_burrow"'}
+aim film:dig_burrow
+wait 10
+cmd tick freeze
+burst dig_burrow 17 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:dig_burrow_rhythm"'}
+aim film:dig_burrow_rhythm
+wait 10
+cmd tick freeze
+burst dig_burrow_rhythm 18 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:eat_honey"'}
+aim film:eat_honey
+wait 10
+cmd tick freeze
+burst eat_honey 16 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:drink"'}
+aim film:drink
+wait 10
+cmd tick freeze
+burst drink 14 3
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:shake_off"'}
+aim film:shake_off
+wait 10
+cmd tick freeze
+burst shake_off 20 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:rest_down"'}
+aim film:rest_down
+wait 10
+cmd tick freeze
+burst rest_down 18 3
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:rest"'}
+aim film:rest
+wait 10
+cmd tick freeze
+burst rest 13 8
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:rest_up"'}
+aim film:rest_up
+wait 10
+cmd tick freeze
+burst rest_up 20 2
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:death"'}
+aim film:death
+wait 10
+cmd tick freeze
+burst death 24 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cmd summon antcolonies:honey_badger 46.5 -61 0.5 {NoAI:1b,Led:1b,Rotation:[-90f,0f],CustomName:'"film:death_down"'}
+aim film:death_down
+wait 10
+cmd tick freeze
+burst death_down 19 1
+cmd tick unfreeze
+cmd tp @e[type=antcolonies:honey_badger] 46.5 -250 0.5
+wait 40
+cmd kill @e[type=item]
+cam off
+aim off
+# --- led along a strip at his walk, up a 1-block step (its west face at x -5) and back down it; his body recorded
+scene honey_badger_walk
+cmd time set noon
+cmd weather clear
+cmd fill -20 -61 -6 20 -55 6 minecraft:air
+cmd fill -20 -63 -6 20 -63 6 minecraft:dirt
+cmd fill -20 -62 -6 20 -62 6 minecraft:grass_block
+cmd fill -5 -62 -6 20 -62 6 minecraft:dirt
+cmd fill -5 -61 -6 20 -61 6 minecraft:grass_block
+lens 50
+wait 20
+walker antcolonies:honey_badger -11.5 -61 0.5 -90 Led:1b
+aim film-walker
+cam side 0 0.3 -3.0
+cam three 2.0 1.0 -2.1
+cam front 3.0 0.3 0
+record on 1 all
+go 2 -60 0 0.603
+burst badger_walk_up 80 2
+step 160
+go -11 -61 0 0.603
+burst badger_walk_down 80 2
+record off
+cam off
+aim off
+# --- led along a strip at his trot, up a 1-block step (its west face at x -5) and back down it; his body recorded
+scene honey_badger_trot
+cmd time set noon
+cmd weather clear
+cmd fill -20 -61 -6 20 -55 6 minecraft:air
+cmd fill -20 -63 -6 20 -63 6 minecraft:dirt
+cmd fill -20 -62 -6 20 -62 6 minecraft:grass_block
+cmd fill -5 -62 -6 20 -62 6 minecraft:dirt
+cmd fill -5 -61 -6 20 -61 6 minecraft:grass_block
+lens 50
+wait 20
+walker antcolonies:honey_badger -11.5 -61 0.5 -90 Led:1b
+aim film-walker
+cam side 0 0.3 -3.0
+cam three 2.0 1.0 -2.1
+cam front 3.0 0.3 0
+record on 1 all
+go 2 -60 0 0.786
+burst badger_trot_up 110 1
+step 160
+go -11 -61 0 0.786
+burst badger_trot_down 110 1
+record off
+cam off
+aim off

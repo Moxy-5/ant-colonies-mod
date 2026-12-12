@@ -308,6 +308,17 @@ public class SavannaEntities {
                     .clientTrackingRange(6)
                     .build("leopard_tortoise"));
 
+    // The honey badger (M9 savanna land animals, 2026-12-12, docs/plans/honey-badger-game.md): Neon's model at its own size
+    // (1.75 blocks long, 0.63 tall, 0.47 wide). Box 0.75 wide and 0.65 tall (Neon's card), eyes 0.45. From the spawner,
+    // kept near a player: its own group (SavannaMobCategories).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.antcolonies.savanna.animal.HoneyBadgerEntity>> HONEY_BADGER =
+            ENTITY_TYPES.register("honey_badger", () -> EntityType.Builder
+                    .of(com.antcolonies.savanna.animal.HoneyBadgerEntity::new, SavannaMobCategories.honeyBadger())
+                    .sized(0.75F, 0.65F)
+                    .eyeHeight(0.45F)
+                    .clientTrackingRange(8)
+                    .build("honey_badger"));
+
     // The common warthog (M9 savanna land animals, 2026-12-03, docs/plans/warthog-game.md): Neon's three models drawn 1.7
     // times their size (WarthogEntity.MODEL_SCALE: a boar 2.5 blocks long without its tail, a sow 2.3; a newborn piglet at
     // its model's 0.9), one type for all, its look by age and sex. Box 1.3 wide and 1.4 tall at a boar's size 1 (a piglet's

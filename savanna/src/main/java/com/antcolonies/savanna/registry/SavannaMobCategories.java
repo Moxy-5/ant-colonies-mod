@@ -227,6 +227,20 @@ public final class SavannaMobCategories {
         return leopardTortoise;
     }
 
+    private static MobCategory honeyBadger;
+
+    /**
+     * The honey badgers' group (2026-12-12, {@code docs/plans/honey-badger-game.md}, the spawning check list): its own, so
+     * no common kind fills its place. Cap 1 round a player (a lone, wide-ranging animal: the land plan's "rare" step),
+     * spawned alone, friendly, removed past 128 blocks (kept within 96, {@code HoneyBadgerEntity.KEEP_NEAR}); my picks.
+     */
+    public static MobCategory honeyBadger() {
+        if (honeyBadger == null) {
+            honeyBadger = MobCategory.valueOf("ANTCOLONIES_HONEY_BADGER");
+        }
+        return honeyBadger;
+    }
+
     private static MobCategory tadpole;
 
     /**

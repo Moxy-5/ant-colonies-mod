@@ -73,6 +73,7 @@ Big animals (laid with the land):
 | Meerkat | open grass (a burrow laid with them) | a mob of 5 to 12 | sometimes |
 | Monkeys | trees near water | a troop | sometimes |
 | Leopard tortoise (BUILT 2026-12-10, spawner) | open grass | 1 | sometimes |
+| Honey badger (BUILT 2026-12-12, spawner) | open grass | 1 | sometimes |
 | Black rhino | trees | 1, or a mother and calf | rare |
 | Cheetah | open grass, mound lookouts | 1 to 3 | rare |
 | Leopard | giant trees | 1 | rare |

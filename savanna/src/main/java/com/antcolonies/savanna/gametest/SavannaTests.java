@@ -95,6 +95,7 @@ public final class SavannaTests {
         TestFilter.addCategory("land", RootTrapTests.class);      // every land animal past a root step on a block (2026-12-04, BUGS 567)
         TestFilter.addCategory("land", ImpalaTests.class);        // the impala (2026-12-04)
         TestFilter.addCategory("land", LeopardTortoiseTests.class);   // the leopard tortoise (2026-12-10)
+        TestFilter.addCategory("land", HoneyBadgerTests.class);       // the honey badger (2026-12-12)
         TestFilter.addCategory("land", SpiderBurrowTests.class);  // the spider's burrow (2026-12-03)
         TestFilter.addCategory("land", SpiderHuntTests.class);    // the spider's hunt (2026-12-04)
         TestFilter.addCategory("land", SpiderDigTests.class);     // the spider's dig, its blocks (2026-12-05)
