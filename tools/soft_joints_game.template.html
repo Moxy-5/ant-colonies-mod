@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soft joints as the game draws them</title>
+<style>
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #f0ede6; color: #1d1d20; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; }
+  button { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid #cfc9bc; border-radius: 6px; background: #fbfaf7; }
+  button.on { border-color: #8c5a1c; color: #8c5a1c; font-weight: 600; }
+  #wrap { position: relative; height: 70vh; min-height: 420px; margin: 0 12px; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .tag { position: absolute; transform: translate(-50%, -100%); background: #fbfaf7; border: 1px solid #cfc9bc; border-radius: 6px; padding: 2px 8px; font-size: 13px; }
+  #note { padding: 8px 12px; }
+</style>
+</head>
+<body>
+<div class="controls" id="shows"></div>
+<div class="controls" id="cams"></div>
+<div id="wrap"><canvas id="c"></canvas><div id="labels"></div></div>
+<div id="note"></div>
+<pre id="viewer-state" hidden></pre>
+<!--VIEWER-->
+<script>
+{
+// The faces the game's own drawing code made (SoftMeshTest), hinged on the left, soft on the right.
+const DATA = /*DATA*/null;
+const S = Viewer.settingsFromHash({show: DATA.shows[0].name, cam: 'side'});
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap: document.getElementById('wrap'),
+                         labels: document.getElementById('labels'), sky: '#c3d8e2', fog: [40, 120], shadow: 6});
+const mat = new THREE.MeshLambertMaterial({map: Viewer.loadTexture(DATA.texture), alphaTest: 0.5, side: THREE.DoubleSide});
+const GAP = 1.1;
+let parts = [];
+function mesh(faces) {
+  const pos = [], uv = [], at = [];
+  faces.forEach((f, i) => { f.forEach(c => { pos.push(c[0] / 16, c[1] / 16, c[2] / 16); uv.push(c[3], 1 - c[4]); });
+                            at.push(4 * i, 4 * i + 1, 4 * i + 2, 4 * i, 4 * i + 2, 4 * i + 3); });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(at); g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+function show(name) {
+  S.show = name;
+  parts.forEach(p => st.scene.remove(p));
+  const s = DATA.shows.find(x => x.name === name);
+  parts = [mesh(s.faces.hinged), mesh(s.faces.soft)];
+  parts.forEach((m, i) => { m.position.set((i ? GAP : -GAP) + 0.1, 0.1, 0); m.rotation.y = Math.PI / 2; st.scene.add(m); });
+  document.getElementById('note').textContent = s.about + (s.say ? '. ' + s.say : '');
+  document.querySelectorAll('#shows button').forEach(b => b.classList.toggle('on', b.textContent === name));
+}
+const CAMS = {side: [[0, 0.8, 4.6], [0, 0.45, 0]], top: [[0, 5.0, 0.01], [0, 0.4, 0]], three: [[1.6, 2.2, 3.9], [0, 0.4, 0]],
+              soft: [[GAP - 0.3, 1.5, 1.7], [GAP - 0.3, 0.5, 0]], hinged: [[-GAP - 0.3, 1.5, 1.7], [-GAP - 0.3, 0.5, 0]]};
+function cam(k) { S.cam = k; const [p, t] = CAMS[k]; st.camera.position.set(...p); st.controls.target.set(...t); st.controls.update();
+  document.querySelectorAll('#cams button').forEach(b => b.classList.toggle('on', b.textContent === k)); }
+const btn = (row, t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; document.getElementById(row).append(b); };
+DATA.shows.forEach(s => btn('shows', s.name, () => show(s.name)));
+Object.keys(CAMS).forEach(k => btn('cams', k, () => cam(k)));
+show(S.show); cam(S.cam);
+st.start && st.start();
+document.getElementById('viewer-state').textContent = JSON.stringify({ready: true});
+}
+</script>
+</body>
+</html>

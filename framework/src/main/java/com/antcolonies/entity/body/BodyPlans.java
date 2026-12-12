@@ -36,10 +36,12 @@ public final class BodyPlans {
 
     /**
      * One model's plan: role to bone, the head player's bones, the spine (the pieces of the body behind the thorax, front
-     * to back) and how the body climbs.
+     * to back), how the body climbs, and its soft joints (2026-12-12): the bones whose boxes bend into their parent's like a
+     * hose where they would hinge, each with how far either side of the joint they blend (model pixels;
+     * {@code client/SoftMesh}).
      */
     public record Plan(String model, Map<String, String> bones, Set<String> headPlayer, List<Piece> spine, Climb climb,
-                       @Nullable Gaits gaits, @Nullable ClipMap clipMap, @Nullable Turns turns) {
+                       @Nullable Gaits gaits, @Nullable ClipMap clipMap, @Nullable Turns turns, Map<String, Float> soft) {
         /** The model's bone for a role (the role itself if the plan does not name it). */
         public String bone(String role) {
             return bones.getOrDefault(role, role);
@@ -267,8 +269,12 @@ public final class BodyPlans {
                     c.get("tightest_curve").getAsDouble(), c.has("lift") ? c.get("lift").getAsDouble() : Double.NaN,
                     c.has("into_wall") ? c.get("into_wall").getAsDouble() : Double.NaN);
         }
+        Map<String, Float> soft = new HashMap<>();
+        if (json.has("soft")) {
+            json.getAsJsonObject("soft").entrySet().forEach(e -> soft.put(bones.getOrDefault(e.getKey(), e.getKey()), e.getValue().getAsFloat()));
+        }
         return new Plan(model, Collections.unmodifiableMap(bones), Collections.unmodifiableSet(head), List.copyOf(spine), climb,
-                Gaits.read(json), ClipMap.read(json), Turns.read(json));
+                Gaits.read(json), ClipMap.read(json), Turns.read(json), Map.copyOf(soft));
     }
 
     @Nullable

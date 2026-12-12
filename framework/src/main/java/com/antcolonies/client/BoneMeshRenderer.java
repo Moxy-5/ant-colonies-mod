@@ -193,6 +193,12 @@ public class BoneMeshRenderer<T extends Entity & GeoAnimatable> extends GeoEntit
         return light;
     }
 
+    /** The soft joints of the model drawn now, by its body plan (2026-12-12, {@link SoftMesh}): where its boxes bend and do not hinge. */
+    private final java.util.function.Supplier<java.util.Map<String, Float>> softJoints = () -> {
+        var plan = animatable == null ? null : com.antcolonies.entity.body.BodyPlans.ofGeo(getGeoModel().getModelResource(animatable, this));
+        return plan == null ? java.util.Map.of() : plan.soft();
+    };
+
     /** A bone's boxes from its ready-made faces ({@link BoneMesh}), the buried ones and those turned away from the eye left out. */
     @Override
     public void renderCubesOfBone(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight,
@@ -203,7 +209,7 @@ public class BoneMeshRenderer<T extends Entity & GeoAnimatable> extends GeoEntit
         if (BoneMesh.PLAIN) {
             super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, colour);
         } else if (!bone.isHidden()) {
-            BoneMesh.draw(poseStack.last(), bone, buffer, packedLight, packedOverlay, colour, BoneMesh.eyeAtTheMiddle());
+            BoneMesh.draw(poseStack.last(), bone, buffer, packedLight, packedOverlay, colour, BoneMesh.eyeAtTheMiddle(), softJoints);
         }
     }
 }

@@ -61,7 +61,7 @@ const Viewer = (() => {
   // At a joint named soft (look.soft or opts.soft: {child bone: blend length px}) the boxes of the two bones near it
   // are cut into slices along the body, and each corner is placed on the parent, turned about the joint's pivot by the
   // child's share w of the joint's own turn: w = smoothstep(-length, length, d), d its rest distance from the joint
-  // along the body into the child; outside |d| < length a corner keeps to its own bone. The two bones' boxes then meet
+  // along the body into the child; past the blend w is 0 or 1. The two bones' boxes then meet
   // as the joint bends, like a hose, where they would hinge apart. At rest nothing changes.
   const SLICE = 0.4;
   const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
@@ -126,7 +126,7 @@ const Viewer = (() => {
         ji[q] = -1; jw[q] = 0;
         for (const jj of mine) {
           const jt = joints[jj], d = v.clone().sub(jt.pivot).dot(jt.way);
-          if (Math.abs(d) < jt.length) { ji[q] = jj; jw[q] = smooth(-jt.length, jt.length, d); break; }
+          if (jt.child === bone ? d < jt.length : d > -jt.length) { ji[q] = jj; jw[q] = smooth(-jt.length, jt.length, d); break; }
         }
       }
       geo.computeVertexNormals();

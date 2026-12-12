@@ -6,7 +6,8 @@ cracked in two. At a joint named soft, the boxes of the two bones near it are cu
 each slice's corners are moved by a blend of the two bones' turns, by how far they lie from the joint:
 
     d = (corner at rest - the joint's pivot) . the way from the joint into the child bone (the body's axis, z)
-    the child's share w = smoothstep(-length, length, d); outside |d| < length, its own bone wholly
+    the child's share w = smoothstep(-length, length, d); past the blend (|d| over the length) that is 0 or 1, the
+    parent's wholly or the child's, whichever bone's box it is (so a long box reaching through a joint bends too)
     the corner placed on the parent, turned about the joint's pivot by w of the joint's own turn (and moved by w of
     its shift): no sag toward the joint, as blending the two bones' places would give
 
@@ -15,8 +16,11 @@ model's file is not touched; at rest both turns are the same and nothing moves. 
 bones stay firm on their bone (keep the length short of them: the badger's 1.2 px leaves his legs' joints, 1.45 and
 1.95 px off, wholly on the chest and hips).
 
-The same rule is drawn by the shared offline viewer (tools/viewer_common.js, buildModel's opts.soft) and used by the
-checks (tools/badger_raid_poses.py's Badger); later by the game's drawing (client/BoneMesh, the plan's step 5).
+The same rule is drawn by the shared offline viewer (tools/viewer_common.js, buildModel's opts.soft), used by the
+checks (tools/badger_raid_poses.py's Badger) and drawn by the game (the framework's client/SoftMesh, since 2026-12-12), which
+must match this file corner for corner: after a change here run python tools/soft_joints_game.py golden, change
+SoftMesh the same way, and SoftMeshTest (./gradlew build) says whether they agree. Which joints are soft is the body plan's
+"soft" (tools/body_plan.py), one place for the game and the tools.
 
     soft = SoftBody(geo_bones, {"chest": 1.2, "hips": 1.2})
     soft.quads(bone)              every face of the bone's boxes as quads of (rest point, weights), sliced near a joint
@@ -92,7 +96,7 @@ class SoftBody:
         for j in self.joints:
             if bone in (j.child, j.parent):
                 d = _dot(_sub(p, j.pivot), j.way)
-                if abs(d) < j.length:
+                if d < j.length if bone == j.child else d > -j.length:
                     w = smoothstep(-j.length, j.length, d)
                     return [(b, s) for b, s in ((j.child, w), (j.parent, 1.0 - w)) if s > 1e-9]
         return [(bone, 1.0)]

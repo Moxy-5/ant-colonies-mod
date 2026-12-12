@@ -4,11 +4,16 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+import javax.annotation.Nullable;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.antcolonies.entity.body.BodyPlans;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -43,7 +48,8 @@ import software.bernie.geckolib.util.RenderUtil;
  * off it (the view bobs as the player walks).
  *
  * <p>The look is the same as GeckoLib's own drawing, corner for corner (its flat-box normal fix included); only the
- * order of the sums differs, by a rounding. {@code -Dantcolonies.plainBoxes=true} draws GeckoLib's way, to compare;
+ * order of the sums differs, by a rounding. But for a bone at a <b>soft joint</b> of its body plan (2026-12-12): its boxes bend
+ * there with the next bone's ({@link SoftMesh}). {@code -Dantcolonies.plainBoxes=true} draws GeckoLib's way, to compare;
  * {@code -Dantcolonies.allFaces=true} keeps the faces turned away.
  */
 public final class BoneMesh {
@@ -57,12 +63,12 @@ public final class BoneMesh {
      */
     private static final int FACE = 24;
     /** Marks of a face: its box is whole and not flat, so the face never shows from behind; its normal points into its box (a mirrored box). */
-    private static final int WHOLE = 8, INWARD = 16;
+    static final int WHOLE = 8, INWARD = 16;
     /**
      * How far the eye may be from the middle the corners are measured from (blocks): a face is left out only when
      * that middle is this far behind it. The view's bob as the player walks moves the eye up to about 0.11.
      */
-    private static final float EYE_SLACK = 0.15F;
+    static final float EYE_SLACK = 0.15F;
     /** How far inside another box a corner must be to count as buried (model units; a 16th of a block is 1). */
     private static final float INSIDE = 0.001F;
     /**
@@ -72,10 +78,16 @@ public final class BoneMesh {
     public static final float CARD = 0.25F;
     /**
      * The ready faces of each bone, by the bone itself (two models' bones of one name are equal to GeckoLib). A reload
-     * of the models makes new bones, so the old ones are dropped once this many have piled up.
+     * of the models makes new bones, so the old ones are dropped once this many have piled up, or when the body plans were
+     * read again (their soft joints may have changed).
      */
-    private static final Map<GeoBone, float[]> MESHES = new IdentityHashMap<>();
+    private static final Map<GeoBone, Ready> MESHES = new IdentityHashMap<>();
     private static final int MOST = 4096;
+    private static int plansRead;
+
+    /** A bone made ready: its faces, or with a soft joint its slices. */
+    private record Ready(float[] firm, @Nullable SoftMesh soft) {
+    }
 
     private BoneMesh() {
     }
@@ -99,17 +111,25 @@ public final class BoneMesh {
      * Draws the bone's boxes: what {@code GeoRenderer.renderCubesOfBone} draws for a bone that is not hidden.
      *
      * @param eyeAtTheMiddle {@link #eyeAtTheMiddle}: the faces turned away from the eye are left out
+     * @param softJoints     the soft joints of the model the bone is of (asked only as the bone is made ready)
      */
     public static void draw(PoseStack.Pose pose, GeoBone bone, VertexConsumer buffer, int packedLight, int packedOverlay,
-            int colour, boolean eyeAtTheMiddle) {
-        float[] mesh = MESHES.get(bone);
-        if (mesh == null) {
-            if (MESHES.size() >= MOST) {
+            int colour, boolean eyeAtTheMiddle, Supplier<Map<String, Float>> softJoints) {
+        Ready ready = MESHES.get(bone);
+        if (ready == null || plansRead != BodyPlans.reads()) {
+            if (MESHES.size() >= MOST || plansRead != BodyPlans.reads()) {
                 MESHES.clear();
+                plansRead = BodyPlans.reads();
             }
-            mesh = bake(bone);
-            MESHES.put(bone, mesh);
+            SoftMesh soft = SoftMesh.of(bone, softJoints.get());
+            ready = new Ready(soft == null ? bake(bone) : null, soft);
+            MESHES.put(bone, ready);
         }
+        if (ready.soft() != null) {
+            ready.soft().draw(pose, buffer, packedLight, packedOverlay, colour, eyeAtTheMiddle);
+            return;
+        }
+        float[] mesh = ready.firm();
         Matrix4f m = pose.pose();
         Matrix3f n = pose.normal();
         float m00 = m.m00(), m01 = m.m01(), m02 = m.m02(), m10 = m.m10(), m11 = m.m11(), m12 = m.m12();
@@ -166,6 +186,16 @@ public final class BoneMesh {
     }
 
     private static float[] bake(GeoBone bone) {
+        List<float[]> faces = faces(bone, List::of);
+        float[] mesh = new float[faces.size() * FACE];
+        for (int i = 0; i < faces.size(); i++) {
+            System.arraycopy(faces.get(i), 0, mesh, i * FACE, FACE);
+        }
+        return mesh;
+    }
+
+    /** The bone's faces, each {@link #FACE} numbers, cut up by {@code cut} and the buried pieces left out. */
+    static List<float[]> faces(GeoBone bone, Function<float[], List<float[]>> cut) {
         List<Box> boxes = new ArrayList<>();
         for (GeoCube cube : bone.getCubes()) {
             PoseStack stack = new PoseStack();  // exactly GeoRenderer.renderCube's own steps, on a clean matrix
@@ -232,16 +262,14 @@ public final class BoneMesh {
                     }
                 }
                 face[3] = marks;
-                if (!buried(face, box, boxes)) {
-                    faces.add(face);
+                for (float[] piece : cut.apply(face)) {
+                    if (!buried(piece, box, boxes)) {
+                        faces.add(piece);
+                    }
                 }
             }
         }
-        float[] mesh = new float[faces.size() * FACE];
-        for (int i = 0; i < faces.size(); i++) {
-            System.arraycopy(faces.get(i), 0, mesh, i * FACE, FACE);
-        }
-        return mesh;
+        return faces;
     }
 
     /** Whether the box is a card: thinner than {@link #CARD} on some side (flat boxes are cards too). */

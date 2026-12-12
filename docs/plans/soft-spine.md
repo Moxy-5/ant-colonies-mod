@@ -260,6 +260,31 @@ both bones' matrices. Measured: a crowd's frame cost, unchanged within noise. Ot
 measured (the lion, buffalo, warthog, impala, otter and the rest), switched on only where it cracks in play, the user
 looking at each.
 
+**Step 5, as built (2026-12-12, `claude/honey-badger-game`, the user: "Great job start on his soft back").** The framework's new
+`client/SoftMesh`, used by `BoneMesh` for a bone at a soft joint (every other bone and animal is drawn as before). Which joints: the
+body plan's new `"soft"` (the badger's chest, hips and neck, 1.2 px), read by the game (`BodyPlans.Plan.soft`) and by the
+tools (`badger_raid_poses.SOFT` is now read from it, one place). Cut once, at seven planes across the body in each blend, so
+neighbouring slices share corners and only about 100 matrices are worked out a frame; buried slices and those turned from the eye
+are left out (judged by their bent corners). `-PplainBoxes` draws the old hinged way, to compare.
+- **Held to the offline rule:** `python tools/soft_joints_game.py golden` writes where the rule puts every corner in 23
+  poses (his five most bent clip moments; each joint 31 degrees each way); `SoftMeshTest` (the build) draws them with the game's
+  own code: worst 0.00009 px off; at rest the same surface as before; every slice left out for facing away really does. After a
+  change to the model, the plan's `soft` or the rule: run `golden` again.
+- **Looked at without filming:** `python tools/soft_joints_game.py look` (after a build) shows the very faces the game's code made,
+  hinged beside soft, and measures the crack on them: at 31 degrees chest 1.1 to 2.1 px to 0.00 to 0.01, hips 0.8 to 1.9 to 0.00
+  to 0.04. His raid swipe, shake-off and curled sleep: one smooth back where the plates fanned.
+- **His neck** never cracked deep (its boxes sit 1.8 px into his chest): soft, its plates no longer fan, but the inside of a
+  sharp bend creases a little more (0.8 px at 31 degrees to the side, 0.3 hinged); his clips and his looking about bend it 20 at
+  most. Kept soft, as in the climb the user approved.
+- **The rule made whole:** a box reaching right through a joint's blend used to spring back to its own bone past it; now it goes
+  wholly with the bone it has reached. No badger box reaches that far, so no page changed.
+- **Cost, measured** (the build's test machine, every badger bone written to a real buffer): about 80 microseconds a badger a frame
+  where the hinged drawing took 35, half a percent of a frame at 60 a second, and one badger is all there ever is round a
+  player. For a herd (20 impala would cost about 1 ms more a frame) draw far ones, and ones hardly bent, the firm way first.
+- **Left:** the other animals (each spine's notch measured, switched on where it cracks in play, the user looking at
+  each; the otter's waist, chest and neck are turned in the model at rest, which the rule does not know yet:
+  `body_plan.py check` says so). Not seen in the running game yet: no films till the user says.
+
 **Neon's clips** (walk, trot and run bend his spine 1 to 3 degrees): once soft joints are in, Neon may bend them more; a
 note for Neon in `docs/HANDOFF.md`, not Claude's to change.
 

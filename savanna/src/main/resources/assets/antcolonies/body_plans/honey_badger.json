@@ -20,6 +20,11 @@
   "tail_2",
   "tail_3"
  ],
+ "soft": {
+  "chest": 1.2,
+  "hips": 1.2,
+  "neck": 1.2
+ },
  "legs": {
   "l1": [
    "leg_fl_upper",

@@ -53,6 +53,11 @@ def _notch(sb, bones, part, r):
                 out += [(pts[0], pts[1], pts[2]), (pts[0], pts[2], pts[3])]
         return out
 
+    return notch_of(tris([0, 0, 0]), tris(r), piv[part], r)
+
+
+def notch_of(rest, bent, pivot, r):
+    """The same on any drawing of it: the triangles at rest and bent (file px), the joint's place, the turn."""
     def line(ts, across, c0, c1):   # where a line along y (across 0) or x (across 1) meets the triangles
         hit = []
         for A, B, C in ts:
@@ -69,7 +74,7 @@ def _notch(sb, bones, part, r):
         return hit
 
     def worst(ts, across, side):
-        z0 = piv[part][2]
+        z0 = pivot[2]
         prof = []
         for k in range(-60, 61):
             hs = line(ts, across, 0.0 if across == 0 else 7.0, z0 + 0.05 * k)
@@ -84,7 +89,6 @@ def _notch(sb, bones, part, r):
                 w = max(w, min(max(left), max(right)) - h)
         return w
     across = 0 if abs(r[0]) >= abs(r[1]) else 1
-    rest, bent = tris([0, 0, 0]), tris(r)
     return [worst(bent, across, s) - worst(rest, across, s) for s in (1, -1)]
 
 
