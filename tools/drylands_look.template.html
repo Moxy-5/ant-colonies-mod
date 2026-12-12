@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Drylands: the New Blocks</title>
+<meta name="claude:search" content="A 3D look at the new ground blocks, trees and plants planned for the dry savanna of a Minecraft ant and termite mod: straw turf, red earth, shepherd's tree, mopane, corkwood, black thorn, aloe and more, each on its own and together in four savanna scenes.">
+<style>
+/* VOICE everyday look check: does the dry savanna look right, block by block and all together?
+   IDEA a walk out of the woodland into dry country: four places to stand, then each new block on its own
+   PICTURE the live 3D scene drawn as the game draws blocks; buttons for where to stand and what to compare
+   COLOUR straw page, dark earth ink, the red earth's rust as the one accent
+   TYPE system sans, heavy titles
+   LAYOUT title across the top, the scene full width beneath, controls in rows under it, short notes last */
+:root{color-scheme:light dark;--bg:light-dark(#f4ecd8,#17120d);--panel:light-dark(#fffaf0,#221b14);--ink:light-dark(#23180f,#efe4d2);--muted:light-dark(#6b5a44,#b3a38b);--line:light-dark(#dccba6,#3b3125);--accent:light-dark(#9a4426,#ea8a5e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(30px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:66ch}
+#wrap{position:relative;height:min(70vh,760px);min-height:340px;margin:8px max(4vw,16px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#d9dccb}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+#what{margin:0 max(4vw,16px);color:var(--muted);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px max(4vw,16px)}
+.row>span{font-weight:600;min-width:8em}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px 28px;padding:14px max(4vw,16px) 32px;max-width:1240px}
+.notes div{border-top:2px solid var(--line);padding-top:8px}
+.notes b{display:block;font-size:19px;font-weight:800;color:var(--accent)}
+.notes p{margin:2px 0 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>The drylands: the new blocks</h1>
+  <p>Every new ground block, tree and plant for the dry savanna, drawn the way the game draws blocks. Looks only: none of it is in the game yet. Stand in a scene, or look at each block on its own. Drag to turn, scroll to zoom, right-drag to slide.</p>
+</header>
+<div id="wrap"><canvas id="c" aria-label="A piece of dry savanna drawn as the game draws blocks"></canvas><div id="labels"></div></div>
+<p id="what"></p>
+<div class="row" id="scenes"><span>Scenes</span></div>
+<div class="row" id="blocks"><span>Each new block</span></div>
+<div class="row" id="cams"><span>Camera</span></div>
+<div class="row" id="edges"><span>Ground edges</span></div>
+<div class="row" id="turfs"><span>Turf</span></div>
+<div class="row" id="seasons"><span>Season</span></div>
+<div class="row" id="extras"><span>Also</span></div>
+<section class="notes" id="notes"></section>
+<!--VIEWER-->
+<script>
+{
+const D = /*DATA*/null;
+const S = Viewer.settingsFromHash({view: 'red_thorn', cam: 'walk', soft: 1, turf: 'straw', rain: 0, tags: 1});
+const HAZE = '#e7dec4', BLUE = '#8dbde6';
+const wrap = document.getElementById('wrap');
+const st = Viewer.stage({canvas: document.getElementById('c'), wrap, labels: document.getElementById('labels'), sky: HAZE, fog: [60, 260], shadow: 20});
+st.camera.far = 700; st.camera.near = 0.15;
+
+// --- the sky: blue overhead, a warm dusty haze at the horizon (the fog's own colour) --------------------------------
+{
+  const g = new THREE.SphereGeometry(520, 32, 20), c = [], lo = new THREE.Color(HAZE), hi = new THREE.Color(BLUE), m = new THREE.Color();
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const t = Math.pow(Math.max(0, Math.min(1, (pos.getY(i) / 520 - 0.02) / 0.5)), 0.7);
+    m.copy(lo).lerp(hi, t); c.push(m.r, m.g, m.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  const dome = new THREE.Mesh(g, new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false}));
+  dome.renderOrder = -1;
+  st.scene.add(dome);
+  st.onFrame.push(() => dome.position.copy(st.camera.position));
+}
+
+// --- textures and materials -------------------------------------------------------------------------------------
+const maps = {};
+function load(uri, mip, repeat) {
+  const t = new THREE.TextureLoader().load(uri);
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.NearestFilter;
+  t.generateMipmaps = !!mip;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); }
+  return t;
+}
+const tex = key => maps[key] || (maps[key] = load(D.tex[key], true));
+const sheet = (plant, look) => maps[plant + ':' + look] || (maps[plant + ':' + look] = load(D.plants[plant].sheets[look], false));
+const mats = {};
+const mat = (key, map, cutout) => mats[key] || (mats[key] = new THREE.MeshBasicMaterial({map, vertexColors: true,
+  alphaTest: cutout ? 0.35 : 0, side: cutout ? THREE.DoubleSide : THREE.FrontSide}));
+
+// --- quads, lit flat the way Minecraft lights a face by the way it points -----------------------------------------
+function Quads() {
+  const p = [], u = [], c = [];
+  return {
+    empty: () => p.length === 0,
+    quad(pts, uvs, light) {
+      for (const i of [0, 3, 2, 0, 2, 1]) { p.push(pts[i][0], pts[i][1], pts[i][2]); u.push(uvs[i][0], 1 - uvs[i][1]); c.push(light, light, light); }
+    },
+    geometry() {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+      return g;
+    },
+  };
+}
+const DIRS = [['east', 1, 0, 0], ['west', -1, 0, 0], ['up', 0, 1, 0], ['down', 0, -1, 0], ['south', 0, 0, 1], ['north', 0, 0, -1]];
+const SHADE = {up: 1, down: 0.5, north: 0.8, south: 0.8, west: 0.6, east: 0.6};
+const shade = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; return x * x * 0.6 + y * y * (y > 0 ? 1 : 0.5) + z * z * 0.8; };
+function corners(face, [x0, y0, z0], [x1, y1, z1]) {      // top left, top right, bottom right, bottom left
+  switch (face) {
+    case 'north': return [[x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0]];
+    case 'south': return [[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]];
+    case 'west': return [[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0]];
+    case 'east': return [[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1]];
+    case 'up': return [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
+    default: return [[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]];
+  }
+}
+function turn(p, o, axis, deg) {
+  const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), x = p[0] - o[0], y = p[1] - o[1], z = p[2] - o[2];
+  if (axis === 'x') return [o[0] + x, o[1] + y * c - z * s, o[2] + y * s + z * c];
+  if (axis === 'y') return [o[0] + x * c + z * s, o[1] + y, o[2] - x * s + z * c];
+  return [o[0] + x * c - y * s, o[1] + x * s + y * c, o[2] + z];
+}
+
+// --- a plant: boxes and cards, a pixel of paint to a pixel of model, as a game block model -------------------------
+const plantGeo = {};
+function plantGeometry(name, form) {
+  const key = name + '|' + form;
+  if (plantGeo[key]) return plantGeo[key];
+  const P = D.plants[name], q = Quads();
+  for (const e of P.forms[form]) {
+    for (const face in e.q) {
+      let pts = corners(face, e.f, e.t);
+      if (e.r) pts = pts.map(p => turn(p, e.r, e.r[3], e.r[4]));
+      if (e.p) pts = pts.map(p => turn(p, [8, 0, 8], 'y', e.p));
+      pts = pts.map(p => [(p[0] - 8) / 16, p[1] / 16, (p[2] - 8) / 16]);
+      const a = [pts[3][0] - pts[0][0], pts[3][1] - pts[0][1], pts[3][2] - pts[0][2]];
+      const b = [pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]];
+      const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      const uv = e.q[face], uvs = [0, 2, 4, 6].map(i => [uv[i] / P.w, uv[i + 1] / P.h]);
+      q.quad(pts, uvs, shade(n[0], Math.abs(n[1]), n[2]));
+    }
+  }
+  return plantGeo[key] = q.geometry();
+}
+
+// --- a tree: whole wood blocks, quarter-block limb cubes, whole leaf blocks ------------------------------------------
+const treeGeo = {};
+const K = (x, y, z) => (x + 512) + (y + 64) * 1024 + (z + 512) * 262144;
+function cube(q, x, y, z, s, dir, bx, by, bz) {
+  const pts = corners(dir, [x, y, z], [x + s, y + s, z + s]);
+  const uvs = pts.map(p => {
+    const fx = p[0] - bx, fy = p[1] - by, fz = p[2] - bz;
+    switch (dir) {
+      case 'north': return [1 - fx, 1 - fy];
+      case 'south': return [fx, 1 - fy];
+      case 'west': return [fz, 1 - fy];
+      case 'east': return [1 - fz, 1 - fy];
+      case 'up': return [fx, fz];
+      default: return [fx, 1 - fz];
+    }
+  });
+  q.quad(pts, uvs, SHADE[dir]);
+}
+function treeParts(name) {
+  if (treeGeo[name]) return treeGeo[name];
+  const T = D.trees[name], full = new Set(), qs = new Set(), leaf = new Map();
+  for (let i = 0; i < T.full.length; i += 3) full.add(K(T.full[i], T.full[i + 1], T.full[i + 2]));
+  for (let i = 0; i < T.q.length; i += 3) qs.add(K(T.q[i], T.q[i + 1], T.q[i + 2]));
+  for (let i = 0; i < T.leaves.length; i += 4) leaf.set(K(T.leaves[i], T.leaves[i + 1], T.leaves[i + 2]), T.leaves[i + 3]);
+  const fl = v => Math.floor(v / 4);
+  const solid = (x, y, z) => qs.has(K(x, y, z)) || full.has(K(fl(x), fl(y), fl(z)));
+  const wood = Quads(), lq = T.leaf.map(() => Quads());
+  for (let i = 0; i < T.full.length; i += 3) {
+    const x = T.full[i], y = T.full[i + 1], z = T.full[i + 2];
+    for (const [d, dx, dy, dz] of DIRS) if (!full.has(K(x + dx, y + dy, z + dz)) && !(d === 'down' && y === 0)) cube(wood, x, y, z, 1, d, x, y, z);
+  }
+  for (let i = 0; i < T.q.length; i += 3) {
+    const x = T.q[i], y = T.q[i + 1], z = T.q[i + 2];
+    if (full.has(K(fl(x), fl(y), fl(z)))) continue;
+    for (const [d, dx, dy, dz] of DIRS) if (!solid(x + dx, y + dy, z + dz) && !(d === 'down' && y === 0)) cube(wood, x / 4, y / 4, z / 4, 0.25, d, fl(x), fl(y), fl(z));
+  }
+  for (let i = 0; i < T.leaves.length; i += 4) {
+    const x = T.leaves[i], y = T.leaves[i + 1], z = T.leaves[i + 2];
+    for (const [d, dx, dy, dz] of DIRS) { const n = K(x + dx, y + dy, z + dz); if (!leaf.has(n) && !full.has(n)) cube(lq[T.leaves[i + 3]], x, y, z, 1, d, x, y, z); }
+  }
+  return treeGeo[name] = {wood: wood.geometry(), leaves: lq.map(q => q.empty() ? null : q.geometry())};
+}
+function treeMesh(name) {
+  const T = D.trees[name], parts = treeParts(name), g = new THREE.Group();
+  g.add(new THREE.Mesh(parts.wood, mat('t:' + T.bark, tex(T.bark), false)));
+  parts.leaves.forEach((geo, i) => { if (geo) g.add(new THREE.Mesh(geo, mat('l:' + T.leaf[i], tex(T.leaf[i]), true))); });
+  return g;
+}
+
+// --- the ground: blocks with a top and sides, one ground lying ragged over the next ---------------------------------
+const GROUND = {
+  straw: {top: 'straw_turf_top', side: 'straw_turf_side', under: 'dirt', rank: 4, fringe: 'turf'},
+  grass: {top: 'grass_tinted_top', side: 'grass_tinted_side', under: 'dirt', rank: 4, fringe: 'grass'},
+  ochre: {top: 'ochre_earth', rank: 3, fringe: 'ochre'},
+  stony: {top: 'stony_earth', rank: 2, fringe: 'stony'},
+  redearth: {top: 'red_earth', rank: 1}, damp: {top: 'damp_earth', rank: 1},
+  rock: {top: 'dusty_stone', rank: 0}, gravel: {top: 'gravel', rank: 0}, coarse_dirt: {top: 'coarse_dirt', rank: 0},
+  red_sand: {top: 'red_sand', rank: 0}, dirt: {top: 'dirt', rank: 0},
+};
+const groundOf = name => GROUND[name === 'turf' ? (S.turf === 'grass' ? 'grass' : 'straw') : name === 'red' ? (S.rain ? 'damp' : 'redearth') : name];
+const hash = (x, z, s) => { let n = (x * 73856093) ^ (z * 83492791) ^ (s * 19349663); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) % 65536 / 65536; };
+const BASE = [[0, 0], [1, 0], [1, 1], [0, 1]];
+const spun = k => [0, 1, 2, 3].map(i => BASE[(i + k) % 4]);
+function groundGroup(sc) {
+  const by = {}, over = {}, group = new THREE.Group();
+  const Q = (set, key) => set[key] || (set[key] = Quads());
+  const kind = (x, z) => x < 0 || z < 0 || x >= sc.w || z >= sc.d ? null : groundOf(D.kinds[sc.kind[x * sc.d + z]]);
+  const high = (x, z) => x < 0 || z < 0 || x >= sc.w || z >= sc.d ? (sc.far ? 0 : -2) : sc.h[x * sc.d + z];
+  const SIDES = [['north', 0, -1, 0], ['east', 1, 0, 3], ['south', 0, 1, 2], ['west', -1, 0, 1]];
+  for (let x = 0; x < sc.w; x++) for (let z = 0; z < sc.d; z++) {
+    const g = kind(x, z), h = high(x, z);
+    Q(by, g.top).quad(corners('up', [x, h - 1, z], [x + 1, h, z + 1]), spun(Math.floor(hash(x, z, 1) * 4)), 1);
+    for (const [d, dx, dz] of SIDES) {
+      const hn = high(x + dx, z + dz);
+      for (let y = hn; y < h; y++) {
+        const key = y === h - 1 ? (g.side || g.top) : (g.under || g.top);
+        Q(by, key).quad(corners(d, [x, y, z], [x + 1, y + 1, z + 1]), BASE, SHADE[d]);
+      }
+    }
+    if (!S.soft || !sc.soft) continue;
+    const lift = pts => pts.map(p => [p[0], p[1] + 0.004 + 0.002, p[2]]);
+    const top = corners('up', [x, h - 1, z], [x + 1, h, z + 1]);
+    for (const [d, dx, dz, k] of SIDES) {
+      const n = kind(x + dx, z + dz);
+      if (n && n.fringe && n.rank > g.rank && high(x + dx, z + dz) === h)
+        Q(over, 'fringe_' + n.fringe + '_' + Math.floor(hash(x, z, 5 + k) * 3)).quad(lift(top).map(p => [p[0], p[1] + n.rank * 0.002, p[2]]), spun(k), 1);
+    }
+    [[-1, -1, 0], [1, -1, 3], [1, 1, 2], [-1, 1, 1]].forEach(([dx, dz, k]) => {
+      const n = kind(x + dx, z + dz), a = kind(x + dx, z), b = kind(x, z + dz);
+      if (n && n.fringe && n.rank > g.rank && high(x + dx, z + dz) === h && !(a && a.rank > g.rank) && !(b && b.rank > g.rank))
+        Q(over, 'fringe_' + n.fringe + '_c').quad(lift(top).map(p => [p[0], p[1] + n.rank * 0.002, p[2]]), spun(k), 1);
+    });
+  }
+  Object.entries(by).forEach(([key, q]) => group.add(new THREE.Mesh(q.geometry(), mat('g:' + key, tex(key), false))));
+  Object.entries(over).forEach(([key, q]) => {
+    const m = mat('f:' + key, load(D.tex[key], false), true);
+    m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
+    group.add(new THREE.Mesh(q.geometry(), m));
+  });
+  if (sc.far) {                                            // the plain running on to the horizon
+    const g = groundOf('turf'), R = 320, far = new THREE.MeshBasicMaterial({map: load(D.tex[g.top], true, 1)});
+    [[-R, -R, sc.w + R, 0], [-R, sc.d, sc.w + R, sc.d + R], [-R, 0, 0, sc.d], [sc.w, 0, sc.w + R, sc.d]].forEach(([x0, z0, x1, z1]) => {
+      const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0), uv = geo.attributes.uv;       // four strips round the scene
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0), uv.getY(i) * (z1 - z0));
+      const m = new THREE.Mesh(geo, far);
+      m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+      group.add(m);
+    });
+  }
+  return group;
+}
+
+// --- a scene: its ground and everything standing on it --------------------------------------------------------------
+let world = null, scene = null;
+function playerFigure() {
+  const g = new THREE.Group();
+  [[0.5, 0.75, 0.25, 0.375, '#3b4a8f'], [0.5, 0.75, 0.25, 1.125, '#2f9c9c'], [0.5, 0.5, 0.5, 1.55, '#b98a68']].forEach(([w, h, d, y, col]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({color: col}));
+    m.position.y = y; g.add(m);
+  });
+  return g;
+}
+function build() {
+  if (world) { st.scene.remove(world); world.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); }
+  st.tags.forEach(t => t.el.remove()); st.tags.length = 0;
+  scene = D.scenes.find(s => s.key === S.view) || D.scenes[0];
+  world = new THREE.Group();
+  world.add(groundGroup(scene));
+  const lists = {}, dummy = new THREE.Object3D();
+  const tag = (t, x, y, z, h) => {
+    if (!t.tag || !S.tags) return;
+    const o = new THREE.Object3D(); o.position.set(x, y, z); world.add(o);
+    st.tag(t.tag, o, () => h);
+  };
+  for (const t of scene.things) {
+    if (t.on === 'rain' && !S.rain) continue;
+    if (t.k === 't') {
+      const m = treeMesh(t.n);
+      m.position.set(t.x, t.y, t.z); m.rotation.y = t.r * Math.PI / 2;
+      world.add(m); tag(t, t.x, t.y, t.z, t.th || 8);
+    } else if (t.k === 'player') {
+      const m = playerFigure(); m.position.set(t.x, t.y, t.z); world.add(m);
+      if (S.tags) st.tag('Player, 1.8 blocks', m, () => 1.9);
+    } else if (t.k === 'tag') {
+      tag(t, t.x, t.y, t.z, t.th || 1);
+    } else {
+      const P = D.plants[t.n];
+      let look = S.rain && t.rl ? t.rl : t.l;
+      if (!(look in P.sheets)) look = Object.keys(P.sheets)[0];
+      (lists[t.n + '|' + t.f + '|' + look] || (lists[t.n + '|' + t.f + '|' + look] = [])).push(t);
+      tag(t, t.x, t.y, t.z, t.th || 2.4);
+    }
+  }
+  Object.entries(lists).forEach(([key, list]) => {
+    const [n, f, look] = key.split('|');
+    const m = new THREE.InstancedMesh(plantGeometry(n, f), mat('p:' + n + ':' + look, sheet(n, look), true), list.length);
+    list.forEach((t, i) => {
+      dummy.position.set(t.x, t.y, t.z); dummy.rotation.set(0, t.r * Math.PI / 180, 0); dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    });
+    m.frustumCulled = false;
+    world.add(m);
+  });
+  st.scene.add(world);
+  st.scene.fog.near = scene.far ? 60 : 200; st.scene.fog.far = scene.far ? 260 : 900;
+  document.getElementById('what').textContent = scene.label + (scene.group === 'scene' ? ': a piece of dry savanna 64 blocks or so across, the plain running on beyond it.' : ': each form side by side, with a player for size.');
+  document.getElementById('notes').innerHTML = scene.notes.map(([b, p]) => '<div><b>' + b + '</b><p>' + p + '</p></div>').join('');
+  camRow();
+}
+function view() {
+  const c = scene.cams.find(c => c.key === S.cam) || scene.cams[0];
+  st.camera.fov = c.fov; st.camera.updateProjectionMatrix();
+  st.setView(null, [c.pos, c.target]);
+  markCam(c.key);
+}
+
+// --- the buttons ------------------------------------------------------------------------------------------------
+let markCam = () => {};
+function camRow() {
+  const box = document.getElementById('cams');
+  box.querySelectorAll('button').forEach(b => b.remove());
+  markCam = Viewer.buttons(box, scene.cams.map(c => [c.key, c.label]), key => { S.cam = key; view(); });
+}
+const pick = key => { S.view = key; S.cam = 'walk'; build(); view(); marks(); };
+const markScene = Viewer.buttons(document.getElementById('scenes'), D.scenes.filter(s => s.group === 'scene').map(s => [s.key, s.label]), pick);
+const markBlock = Viewer.buttons(document.getElementById('blocks'), D.scenes.filter(s => s.group === 'block').map(s => [s.key, s.label]), pick);
+const again = () => { const p = st.camera.position.clone(), t = st.controls.target.clone(); build(); st.camera.position.copy(p); st.controls.target.copy(t); st.controls.update(); markCam(S.cam); marks(); };
+const markEdge = Viewer.buttons(document.getElementById('edges'), [[1, 'Ragged (one ground lying over the next)'], [0, 'Hard block edges']], k => { S.soft = +k; again(); });
+const markTurf = Viewer.buttons(document.getElementById('turfs'), [['straw', 'Our own straw turf'], ['grass', "Minecraft's grass, dry savanna colour"]], k => { S.turf = k; again(); });
+const markRain = Viewer.buttons(document.getElementById('seasons'), [[0, 'Dry season'], [1, 'After the first rain']], k => { S.rain = +k; again(); });
+const markTags = Viewer.buttons(document.getElementById('extras'), [[1, 'Labels on'], [0, 'Labels off']], k => { S.tags = +k; again(); });
+function marks() { markScene(S.view); markBlock(S.view); markEdge(String(S.soft)); markTurf(S.turf); markRain(String(S.rain)); markTags(String(S.tags)); }
+
+build(); view(); marks();
+st.start();
+}
+</script>
+</body>
+</html>

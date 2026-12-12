@@ -422,3 +422,57 @@ wide, but most of a savanna has no river now).
 **Left for later steps:** `TreeLands.woodland()` still calls every savanna woodland; the look (step 2); the trees,
 plants and animals by the dryness number (step 3); a single-biome "savanna" world loses its rivers in its dry parts
 too (it is savanna everywhere).
+
+## The look, offline: every new block on one page (2026-12-12, branch `claude/drylands-look`; the user: "build all the new blocks and I'll look over them in the viewer, make scenes of them together"; looks only, nothing in the game)
+
+**The page:** `python tools/drylands_look.py` writes `references/drylands_look.html` (the artifact "The Drylands:
+the New Blocks"); its parts are in `tools/drylands/` (`look_paint.py` the textures, `look_plants.py` the small
+plants, `look_trees.py` the trees, `look_scenes.py` the scenes), the page's code in
+`tools/drylands_look.template.html`. What to make came from Astra's brief (`docs/projects/termites-2/Ground.md`,
+`Vegetation.md`, `Drylands.md` on `codex/astra-colonies`) and this plan. Check a view with
+`python tools/viewer_shot.py references/drylands_look.html --hash "view=red_thorn&cam=walk"`.
+
+**What is on it** (each on its own pad with a player for size, and together in four scenes: the gold plain, red
+thorn country, a rock foot, the last shade at the woodland's edge; the game's own camel thorn, umbrella thorn,
+baobab, dry grass, raisin bush and impala lily stand in the scenes as they are in the game today):
+
+| | New | Size | Forms and looks |
+|---|---|---|---|
+| Ground | straw turf, red earth, worn ochre earth, stony earth (and red earth damp after rain; a dusty stone, only to give the rock foot a rock) | a block | beside Minecraft's grass in the dry savanna's colour, coarse dirt, red sand and gravel |
+| Ground | ragged edges: one ground lying over the next (turf over ochre over stony over red) | a thin overlay | a switch on the page: ragged or hard block edges |
+| Tree | shepherd's tree | 7 to 8 high, crown 11 to 13 | broad fork (two), wind-swept |
+| Tree | mopane | 5 to 8 high | green, turning, copper; cut low and sprouting |
+| Tree | corkwood | 4 to 5 high | in leaf (two), bare |
+| Bush | black thorn | 1.5 to 2 high, 3 across | low fan, crooked fork, half dead; leafy, bare, in flower |
+| Plant | aloe | rosette 0.6 high, torch to 2 | small, grown, one torch, two torches, spent stalk |
+| Plant | silver Bushman grass | 1.5 and 0.75 high | tall, short broken |
+| Plant | sansevieria | to 1 high | one, two, three fans |
+| Bush | sickle bush | 2.3 high, 2.5 across | in leaf, in flower (pink over yellow lanterns), with pods |
+| Plant | devil's claw | a mat under 0.35 high | leaves, in bloom, with its pod |
+| Plant | tsamma melon | a vine of 2 to 4 blocks | run, end, each with or without a melon |
+| Bits | small stones, dead twigs, first green shoots (after rain) | under a block | three, two, two |
+
+**How they are built, so the game can take them without a remake:** the small plants as the game's plants are
+(`docs/PLANT-MAKER-ENGINE.md`): boxes and cutout cards, a pixel of paint to a pixel of model, tilts of 22.5 and 45
+degrees about one axis, parts turned about the block's middle; a look (leafy, bare, in flower, with pods) is a
+change of paint only, as the raisin bush's round is. The trees as the new acacias are: whole leaf blocks and
+quarter-block limb cubes along a skeleton. Not yet done for the game: the plants taller than 2 blocks split into an
+upper block, the 5 growth forms, the wall-hugging form and the plant gate's checks.
+
+**What the page found (my picks marked):**
+
+- **The straw gold needs its own turf block.** Minecraft tints its grass block by the biome, and its grass texture
+  is a mid grey (147 of 255), so the plan's grass colour `#CCB060` comes out a dull mustard (118, 101, 55), and no
+  tint can reach the gold. The page's "Turf" switch shows both. My pick: our own straw turf block (its top painted
+  at `#CCB060`), for the dry savanna only. In the game that means a block that behaves as grass does (spreading,
+  what grows on it, what the termites and animals do with it), to be planned before it is built.
+- **Red earth and worn ochre earth as blocks of our own** (my pick): red sand is brighter and orange and falls into
+  galleries; coarse dirt is far darker and browner than the ochre rim. Both must be diggable by the termites and
+  ants as dirt is (this plan's step 2 already says so).
+- **Ragged edges** (my pick: on): a thin overlay of the higher ground on the next one's top wherever they meet
+  level, in three paints and a corner piece, makes the patches read as soil showing through turf instead of
+  squares. In the game it would be drawn by the lower block from its neighbours, with no block of its own.
+- The dusty stone is only a stand-in: kopjes are left out of this build (the owner's call in Astra's brief).
+
+**Waiting for the user's look.** Then each approved block goes into the game by the plant maker's and the acacias'
+ways, and new land places them by the dryness number (this plan's steps 2 and 3).
